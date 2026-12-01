@@ -12,7 +12,7 @@ INSERT INTO alarm_reference SELECT point_id FROM graphics_reference;
 
 INSERT INTO scada_point_bindings (point_id, address)
 SELECT point_id, 'coil:1' FROM graphics_reference;
-UPDATE scada_point_bindings SET address = 'coil:2' WHERE point_id IN (SELECT point_id FROM graphics_reference);
+UPDATE scada_point_bindings SET address = 'coil:3' WHERE point_id IN (SELECT point_id FROM graphics_reference);
 
 DO $$
 BEGIN
