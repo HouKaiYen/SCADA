@@ -1,5 +1,7 @@
 # Windows 服務發佈
 
+需在獨立主機、跨網段或接實體設備執行的項目列於 [Windows 現場驗收清單](acceptance-checklist.md)。
+
 在開發或建置端準備 .NET SDK、Node.js 與 PowerShell 7，再執行以下命令。輸出路徑須尚未存在。
 
 ```powershell
