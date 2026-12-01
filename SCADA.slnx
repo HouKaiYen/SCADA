@@ -1,8 +1,10 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Scada.Server/Scada.Server.csproj" />
+    <Project Path="src/Scada.Tray/Scada.Tray.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Scada.ProtocolTests/Scada.ProtocolTests.csproj" />
+    <Project Path="tests/Scada.Tray.Tests/Scada.Tray.Tests.csproj" />
   </Folder>
 </Solution>
