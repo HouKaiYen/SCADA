@@ -1,0 +1,46 @@
+using System.Text.Json;
+using Scada.Server.Modules.Accounts;
+
+namespace Scada.Server.Modules.Licensing;
+
+internal static class LicensingModule
+{
+    public static void AddLicensing(this IServiceCollection services)
+    {
+        services.AddSingleton<OfflineLicense>();
+        services.AddScoped<PostgresLicenseStore>();
+    }
+
+    public static void MapLicensing(this WebApplication app)
+    {
+        var routes = app.MapGroup("/api/licensing")
+            .RequireAuthorization(policy => policy.RequireRole(AccountsModule.Administrator));
+
+        routes.MapGet("/request", () => Results.File(
+            JsonSerializer.SerializeToUtf8Bytes(new { version = 1, hostId = HostIdentity.Current() }),
+            "application/json", "scada-license-request.json"));
+        routes.MapGet("/status", async (OfflineLicense validator, PostgresLicenseStore store, CancellationToken cancellationToken) =>
+        {
+            var document = await store.ReadAsync(cancellationToken);
+            var grant = document is null ? null : validator.Verify(document, HostIdentity.Current());
+            return grant is null ? Results.Ok(new { active = false }) : Results.Ok(grant);
+        });
+        routes.MapPost("/import", async (OfflineLicense.Document document, OfflineLicense validator,
+            PostgresLicenseStore store, CancellationToken cancellationToken) =>
+        {
+            if (!validator.IsConfigured)
+            {
+                return Results.Problem("The SCADA license verification key is not configured.", statusCode: 503);
+            }
+
+            var grant = validator.Verify(document, HostIdentity.Current());
+            if (grant is null)
+            {
+                return Results.BadRequest(new { error = "Invalid license signature, contents, or host." });
+            }
+
+            await store.SaveAsync(document, cancellationToken);
+            return Results.Ok(grant);
+        });
+    }
+}

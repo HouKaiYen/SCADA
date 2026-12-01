@@ -39,7 +39,9 @@ export async function verifyAccounts(url) {
   assert.equal((await send('accounts', { ...reader, role: 'administrator' }, readerCookie)).status, 403);
   return async () => {
     assert.equal((await send('login', temporary)).status, 401);
-    assert.equal((await send('login', { username: 'admin', password })).status, 204);
+    const login = await send('login', { username: 'admin', password });
+    assert.equal(login.status, 204);
     console.log('PASS: access-and-licensing / 安裝後首次管理員登入、帳號與權限驗收');
+    return login.headers.get('set-cookie').split(';')[0];
   };
 }

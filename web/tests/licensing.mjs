@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import { generateKeyPairSync, randomBytes } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const keys = generateKeyPairSync('rsa', {
+  modulusLength: 3072,
+  publicKeyEncoding: { type: 'spki', format: 'pem' },
+  privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+});
+export const licensePublicKey = keys.publicKey;
+
+function issue(request, points, privateKey = keys.privateKey) {
+  const directory = mkdtempSync(join(tmpdir(), 'scada-issuer-'));
+  try {
+    const requestPath = join(directory, 'request.json');
+    const keyPath = join(directory, 'key.pem');
+    const resultPath = join(directory, 'license.json');
+    writeFileSync(requestPath, JSON.stringify(request));
+    writeFileSync(keyPath, privateKey, { mode: 0o600 });
+    const result = spawnSync('pwsh', [
+      '-NoProfile', '-File', fileURLToPath(new URL('../../tools/licensing/Issue-License.ps1', import.meta.url)),
+      '-RequestFile', requestPath, '-PrivateKeyFile', keyPath, '-PointLimit', String(points), '-OutputFile', resultPath,
+    ], { encoding: 'utf8', windowsHide: true });
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(readFileSync(resultPath, 'utf8'));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+// OpenSpec access-and-licensing / 離線綁機授權驗收、離線驗證授權.
+export async function verifyLicensing(url, cookie) {
+  const endpoint = url + '/api/licensing/';
+  const request = await fetch(endpoint + 'request', { headers: { Cookie: cookie } });
+  assert.equal(request.status, 200);
+  const target = await request.json();
+
+  async function upload(document, session = cookie) {
+    return fetch(endpoint + 'import', {
+      method: 'POST',
+      headers: { Cookie: session, 'Content-Type': 'application/json' },
+      body: JSON.stringify(document),
+    });
+  }
+
+  const original = issue({ ...target, hostId: randomBytes(32).toString('hex') }, 10);
+  assert.equal((await upload(original)).status, 400);
+  const reissued = issue(target, 10);
+  assert.equal((await upload(reissued, '')).status, 401);
+  assert.equal((await upload(reissued)).status, 200);
+
+  const invalidSignature = { ...reissued, signature: Buffer.alloc(384).toString('base64') };
+  assert.equal((await upload(invalidSignature)).status, 400);
+  const status = await fetch(endpoint + 'status', { headers: { Cookie: cookie } });
+  assert.equal((await status.json()).pointLimit, 10);
+  const increased = await upload(issue(target, 20));
+  assert.equal(increased.status, 200);
+  assert.equal((await increased.json()).pointLimit, 20);
+  console.log('PASS: access-and-licensing / 離線綁機授權驗收、離線驗證授權');
+}

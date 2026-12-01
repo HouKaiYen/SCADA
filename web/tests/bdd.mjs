@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { verifyAccounts } from './accounts.mjs';
+import { licensePublicKey, verifyLicensing } from './licensing.mjs';
+import { verifyPointQuota } from './point-quota.mjs';
 
 const project = fileURLToPath(new URL('../../src/Scada.Server/', import.meta.url));
 const fixtures = new URL('../../tests/', import.meta.url);
@@ -15,12 +17,13 @@ if (!process.env.ConnectionStrings__Scada || !process.env.PGDATABASE) {
 }
 
 function startServer() {
-  const process = spawn('dotnet', ['bin/Debug/net10.0/Scada.Server.dll', '--urls', url], {
+  const child = spawn('dotnet', ['bin/Debug/net10.0/Scada.Server.dll', '--urls', url], {
     cwd: project,
+    env: { ...process.env, Licensing__PublicKey: licensePublicKey },
     stdio: 'inherit',
     windowsHide: true,
   });
-  return { process, exited: once(process, 'exit') };
+  return { process: child, exited: once(child, 'exit') };
 }
 
 async function stopServer({ process, exited }) {
@@ -55,7 +58,9 @@ try {
   await stopServer(server);
   server = startServer();
   await ready(server);
-  await verifyAfterRestart();
+  const administrator = await verifyAfterRestart();
+  await verifyLicensing(url, administrator);
+  await verifyPointQuota(url, administrator);
 
   // OpenSpec point-management / 點位編輯與匯入驗收 (stable identity portion).
   const client = new pg.Client({ connectionTimeoutMillis: 5000 });
