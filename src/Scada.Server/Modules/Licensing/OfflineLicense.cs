@@ -4,7 +4,7 @@ using Npgsql;
 
 namespace Scada.Server.Modules.Licensing;
 
-internal sealed class OfflineLicense(IConfiguration configuration)
+internal sealed class OfflineLicense(IConfiguration configuration, IHostIdentity hostIdentity)
 {
     internal sealed record Document(string? Payload, string? Signature);
     internal sealed record Grant(int Version, string HostId, int PointLimit);
@@ -21,10 +21,10 @@ internal sealed class OfflineLicense(IConfiguration configuration)
         NpgsqlConnection connection, NpgsqlTransaction transaction, CancellationToken cancellationToken)
     {
         Document? document = await PostgresLicenseStore.ReadForActivationAsync(connection, transaction, cancellationToken);
-        return document is null ? 0 : Verify(document, HostIdentity.Current())?.PointLimit ?? 0;
+        return document is null ? 0 : Verify(document)?.PointLimit ?? 0;
     }
 
-    public Grant? Verify(Document document, string hostId)
+    public Grant? Verify(Document document)
     {
         if (document.Payload is not { Length: > 0 and <= 2048 }
             || document.Signature is not { Length: > 0 and <= 2048 }
@@ -46,7 +46,7 @@ internal sealed class OfflineLicense(IConfiguration configuration)
             }
 
             Grant? grant = JsonSerializer.Deserialize<Grant>(bytes, Json);
-            return grant is { Version: 1, PointLimit: > 0 } && grant.HostId == hostId ? grant : null;
+            return grant is { Version: 1, PointLimit: > 0 } && grant.HostId == hostIdentity.GetHostId() ? grant : null;
         }
         catch (Exception error) when (error is FormatException or CryptographicException or JsonException or ArgumentException)
         {

@@ -4,9 +4,9 @@ using Microsoft.Win32;
 
 namespace Scada.Server.Modules.Licensing;
 
-internal static class HostIdentity
+internal sealed class HostIdentity : IHostIdentity
 {
-    public static string Current()
+    public string GetHostId()
     {
         string? identifier;
         if (OperatingSystem.IsWindows())
