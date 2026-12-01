@@ -24,6 +24,8 @@ SCADA 使用 `CameraVideo__Streams__<攝影機代號>` 對應 MediaMTX 的 HLS �
 
 攝影機 RTSP 帳密須由部署端透過受保護的設定交給 MediaMTX。使用專用的唯讀攝影機帳號，限制 MediaMTX 設定與程序日誌的存取。完整 RTSP URL 屬於秘密，不可寫入 Git、SCADA 串流對照或散布包；URL 編碼不會加密帳密。攝影機支援時可使用 RTSPS 並驗證攝影機憑證。
 
+MediaMTX 的 HLS 入口必須要求專用的 `scada-relay` 帳號。移除預設匿名讀取權限，僅允許本機回環上的中繼帳號讀取核准的攝影機路徑。把同一份獨立中繼密碼透過受保護的服務設定提供給 MediaMTX 和 SCADA 的 `CameraVideo__RelayPassword`，缺少有效密碼時 SCADA 會拒絕轉發。停用不使用的 MediaMTX 輸出與管理介面，並由設備網段 ACL 限制攝影機或 NVR 的 RTSP 入口只能由核准的中繼主機存取。配置後驗證直接連入 MediaMTX 或攝影機的非中繼端均無法播放。
+
 ## 組裝離線安裝素材
 
 準備可重新散布的 Windows x64 PostgreSQL 二進位檔，其目錄含 bin、lib 與 share。將它與 SCADA 發佈檔組裝成 ZIP。

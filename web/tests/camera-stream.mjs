@@ -4,10 +4,15 @@ import { once } from 'node:events';
 
 export async function startCameraFixture() {
   const requests = [];
+  const relayPassword = crypto.randomUUID();
+  const relayAuthorization = 'Basic ' + Buffer.from('scada-relay:' + relayPassword).toString('base64');
   const upstream = createServer((req, res) => {
-    requests.push(req.url);
+    if (req.headers.authorization !== relayAuthorization) {
+      res.writeHead(401).end();
+      return;
+    }
     assert.equal(req.headers.cookie, undefined);
-    assert.equal(req.headers.authorization, undefined);
+    requests.push(req.url);
     if (req.url === '/fixture/index.m3u8') {
       res.end('#EXTM3U\n#EXT-X-MAP:URI="init.mp4"\n#EXTINF:1,\nsegment.mp4\n');
     } else if (req.url === '/fixture/segment.mp4') {
@@ -24,11 +29,15 @@ export async function startCameraFixture() {
   await once(upstream, 'listening');
 
   return {
+    relayPassword,
     port: upstream.address().port,
     close: () => new Promise((resolve) => upstream.close(resolve)),
     async verify(url, administrator) {
       const route = url + '/api/cameras/demo/';
+      const direct = 'http://127.0.0.1:' + upstream.address().port + '/fixture/';
       const headers = { Cookie: administrator };
+      assert.equal((await fetch(direct + 'index.m3u8')).status, 401);
+      assert.equal((await fetch(direct + 'segment.mp4', { headers })).status, 401);
       assert.equal((await fetch(route + 'index.m3u8')).status, 401);
       assert.equal((await fetch(route + 'segment.mp4')).status, 401);
       const login = { username: 'camera-viewer', password: crypto.randomUUID() };
@@ -48,6 +57,7 @@ export async function startCameraFixture() {
       const manifest = await fetch(route + 'index.m3u8', { headers });
       assert.equal(manifest.status, 200);
       assert.equal(manifest.headers.get('cache-control'), 'private, no-store');
+      assert.equal(manifest.headers.get('cross-origin-resource-policy'), 'same-origin');
       assert.match(await manifest.text(), /segment\.mp4/);
       assert.equal(await (await fetch(route + 'segment.mp4', { headers })).text(), 'segment bytes');
       const unsafe = await fetch(route + 'unsafe.m3u8', { headers });

@@ -37,6 +37,7 @@ function startServer() {
       ...process.env,
       Licensing__PublicKey: licensePublicKey,
       CameraVideo__LocalHlsPort: String(camera.port),
+      CameraVideo__RelayPassword: camera.relayPassword,
       CameraVideo__Streams__demo: 'fixture',
     },
     stdio: 'inherit',

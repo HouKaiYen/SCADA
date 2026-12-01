@@ -1,4 +1,6 @@
 using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
 using System.Text.RegularExpressions;
 using Scada.Server.Modules.Accounts;
 
@@ -6,6 +8,7 @@ namespace Scada.Server.Modules.Graphics;
 
 internal static partial class CameraStream
 {
+    private const string RelayUser = "scada-relay";
     public static void AddCameraStream(this IServiceCollection services) =>
         services.AddHttpClient(nameof(CameraStream), (provider, client) =>
         {
@@ -39,12 +42,22 @@ internal static partial class CameraStream
             return;
         }
 
+        string? relayPassword = configuration["CameraVideo:RelayPassword"];
+        if (relayPassword is not { Length: >= 32 and <= 128 } || relayPassword.Any(char.IsWhiteSpace))
+        {
+            context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+            return;
+        }
+
         using HttpClient client = clients.CreateClient(nameof(CameraStream));
         using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(15));
         try
         {
-            using HttpResponseMessage upstream = await client.GetAsync($"{path}/{asset}",
+            using HttpRequestMessage request = new(HttpMethod.Get, $"{path}/{asset}");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Basic",
+                Convert.ToBase64String(Encoding.UTF8.GetBytes($"{RelayUser}:{relayPassword}")));
+            using HttpResponseMessage upstream = await client.SendAsync(request,
                 HttpCompletionOption.ResponseHeadersRead, timeout.Token);
             if (!upstream.IsSuccessStatusCode)
             {
@@ -54,6 +67,7 @@ internal static partial class CameraStream
 
             context.Response.Headers.CacheControl = "private, no-store";
             context.Response.Headers.XContentTypeOptions = "nosniff";
+            context.Response.Headers["Cross-Origin-Resource-Policy"] = "same-origin";
             if (asset.EndsWith(".m3u8", StringComparison.Ordinal))
             {
                 await upstream.Content.LoadIntoBufferAsync(256 * 1024, timeout.Token);
