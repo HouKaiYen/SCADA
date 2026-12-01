@@ -40,6 +40,7 @@ app.MapAlarms();
 app.MapGraphics();
 app.MapCameraStream();
 app.MapFallbackToFile("/graphics/{slug:nonfile?}", "index.html");
+app.MapFallbackToFile("/events/{id:guid}", "index.html");
 DatabaseStartup.MapDatabaseHealth(app);
 
 await app.RunAsync();

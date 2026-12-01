@@ -10,6 +10,7 @@
     "test:bdd": "node tests/bdd.mjs"
   },
   "dependencies": {
+    "hls.js": "1.7.3",
     "react": "^19",
     "react-dom": "^19"
   },

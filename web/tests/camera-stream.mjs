@@ -6,6 +6,7 @@ export async function startCameraFixture() {
   const requests = [];
   const relayPassword = crypto.randomUUID();
   const relayAuthorization = 'Basic ' + Buffer.from('scada-relay:' + relayPassword).toString('base64');
+  let online = true;
   const upstream = createServer((req, res) => {
     if (req.headers.authorization !== relayAuthorization) {
       res.writeHead(401).end();
@@ -14,7 +15,8 @@ export async function startCameraFixture() {
     assert.equal(req.headers.cookie, undefined);
     requests.push(req.url);
     if (req.url === '/fixture/index.m3u8') {
-      res.end('#EXTM3U\n#EXT-X-MAP:URI="init.mp4"\n#EXTINF:1,\nsegment.mp4\n');
+      if (online) res.end('#EXTM3U\n#EXT-X-MAP:URI="init.mp4"\n#EXTINF:1,\nsegment.mp4\n');
+      else res.writeHead(404).end();
     } else if (req.url === '/fixture/segment.mp4') {
       res.end('segment bytes');
     } else if (req.url === '/fixture/unsafe.m3u8') {
@@ -30,6 +32,7 @@ export async function startCameraFixture() {
 
   return {
     relayPassword,
+    takeOffline: () => { online = false; },
     port: upstream.address().port,
     close: () => new Promise((resolve) => upstream.close(resolve)),
     async verify(url, administrator) {
@@ -69,6 +72,7 @@ export async function startCameraFixture() {
       assert.equal((await fetch(route + 'offline.m3u8', { headers })).status, 503);
       assert.equal((await fetch(url + '/api/cameras/unknown/index.m3u8', { headers })).status, 404);
       console.log('PASS: graphics-and-video / HLS authorization, relative playlist and credential isolation');
+      return denied.Cookie;
     },
   };
 }

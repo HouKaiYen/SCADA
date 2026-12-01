@@ -9,7 +9,12 @@ namespace Scada.Server.Modules.Graphics;
 internal static partial class CameraStream
 {
     private const string RelayUser = "scada-relay";
-    public static void AddCameraStream(this IServiceCollection services) =>
+    public const string ViewPolicy = "camera-view";
+
+    public static void AddCameraStream(this IServiceCollection services)
+    {
+        services.AddAuthorizationBuilder().AddPolicy(ViewPolicy,
+            policy => policy.RequireRole(AccountsModule.Administrator, "engineer", "operator"));
         services.AddHttpClient(nameof(CameraStream), (provider, client) =>
         {
             int port = provider.GetRequiredService<IConfiguration>().GetValue("CameraVideo:LocalHlsPort", 8888);
@@ -21,10 +26,20 @@ internal static partial class CameraStream
             UseCookies = false,
             UseProxy = false
         });
+    }
 
     public static void MapCameraStream(this WebApplication app) =>
         app.MapGet("/api/cameras/{camera}/{asset}", RelayAsync)
-            .RequireAuthorization(policy => policy.RequireRole(AccountsModule.Administrator, "engineer", "operator"));
+            .RequireAuthorization(ViewPolicy);
+
+    public static string? PlaylistPath(string camera, IConfiguration configuration) =>
+        ConfiguredPath(camera, configuration) is null ? null : $"/api/cameras/{camera}/index.m3u8";
+
+    private static string? ConfiguredPath(string camera, IConfiguration configuration)
+    {
+        string? path = Alias().IsMatch(camera) ? configuration[$"CameraVideo:Streams:{camera}"] : null;
+        return path is not null && Alias().IsMatch(path) ? path : null;
+    }
 
     private static async Task RelayAsync(string camera, string asset, IConfiguration configuration,
         IHttpClientFactory clients, HttpContext context, CancellationToken cancellationToken)
@@ -35,8 +50,8 @@ internal static partial class CameraStream
             return;
         }
 
-        string? path = Alias().IsMatch(camera) ? configuration[$"CameraVideo:Streams:{camera}"] : null;
-        if (path is null || !Alias().IsMatch(path) || !Asset().IsMatch(asset))
+        string? path = ConfiguredPath(camera, configuration);
+        if (path is null || !Asset().IsMatch(asset))
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
             return;

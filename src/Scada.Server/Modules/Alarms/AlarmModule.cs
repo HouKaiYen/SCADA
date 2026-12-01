@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 using Scada.Server.Database;
 using Scada.Server.Modules.Accounts;
+using Scada.Server.Modules.Graphics;
 
 namespace Scada.Server.Modules.Alarms;
 
@@ -33,7 +35,30 @@ internal static class AlarmModule
         alarms.MapGet("/points", PointCatalogAsync);
         alarms.MapGet("/live", LiveAsync);
         alarms.MapGet("/history", HistoryAsync);
+        alarms.MapGet("/{id:guid}/event", EventAsync);
         alarms.MapPost("/{id:guid}/acknowledge", AcknowledgeAsync).RequireAuthorization(AccountsModule.Control);
+    }
+
+    private static async Task<IResult> EventAsync(Guid id, ScadaDbContext database, IConfiguration configuration,
+        IAuthorizationService authorization, HttpContext context, CancellationToken cancellationToken)
+    {
+        List<AlarmEntry> entries = await AddSourcesAsync(database,
+            Entries(database).Where(item => item.Id == id), cancellationToken);
+        if (entries.Count == 0)
+        {
+            return Results.NotFound();
+        }
+
+        AlarmEntry alarm = entries[0];
+        const string prefix = "/events/";
+        string? playlistPath = null;
+        if (alarm.PagePath is string path && path.StartsWith(prefix, StringComparison.Ordinal)
+            && (await authorization.AuthorizeAsync(context.User, CameraStream.ViewPolicy)).Succeeded)
+        {
+            playlistPath = CameraStream.PlaylistPath(path[prefix.Length..], configuration);
+        }
+
+        return Results.Ok(new { alarm, playlistPath });
     }
 
     private static async Task<IResult> PointCatalogAsync(ScadaDbContext database, CancellationToken cancellationToken) =>

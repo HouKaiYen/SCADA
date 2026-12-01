@@ -20,6 +20,8 @@ BACnet/IP 使用 BACnet 4.0.0。散布時須保留其 MIT 授權全文及版權�
 
 ## 攝影機串流代理
 
+建立警報規則時，將圖控路徑填成 `/events/<攝影機代號>` 以關聯已配置的攝影機。警報清單會依每筆事件開啟獨立頁面。播放器隨 Web 資源離線發佈，HLS.js 授權隨 Windows 輸出保留於 `Licenses/HLS.js-LICENSE.txt`。
+
 SCADA 使用 `CameraVideo__Streams__<攝影機代號>` 對應 MediaMTX 的 HLS 路徑名稱，例如以 `CameraVideo__Streams__lobby=entrance` 提供 `/api/cameras/lobby/index.m3u8`。SCADA 只會連到本機回環位址，預設使用 8888 埠。可用 `CameraVideo__LocalHlsPort` 指定其他本機埠。MediaMTX 的 HLS 端點須綁定本機回環，使用一般 fMP4 HLS 並輸出同一路徑下的相對資源。遠端用戶透過 SCADA 的 HTTPS 入口登入並取得影像。
 
 攝影機 RTSP 帳密須由部署端透過受保護的設定交給 MediaMTX。使用專用的唯讀攝影機帳號，限制 MediaMTX 設定與程序日誌的存取。完整 RTSP URL 屬於秘密，不可寫入 Git、SCADA 串流對照或散布包；URL 編碼不會加密帳密。攝影機支援時可使用 RTSPS 並驗證攝影機憑證。

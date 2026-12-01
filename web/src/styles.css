@@ -222,6 +222,19 @@ th {
   font-weight: 600;
   white-space: nowrap;
 }
+.event-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 0.75rem;
+}
+.event-video {
+  width: 100%;
+  background: #13283a;
+  aspect-ratio: 16 / 9;
+}
+.event-back {
+  color: #fff;
+}
 .movable {
   touch-action: none;
   cursor: grab;

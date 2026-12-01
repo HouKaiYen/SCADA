@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AlarmRules } from './AlarmRules';
+import { CameraEvent } from './CameraEvent';
 import { Graphics } from './Graphics';
 import {
   jsonPost,
@@ -150,7 +151,11 @@ function AlarmTable({
                     </ul>
                   </details>
                 )}
-                {alarm.pagePath && <a href={alarm.pagePath}>開啟圖控</a>}
+                {alarm.pagePath?.startsWith('/events/') ? (
+                  <a href={'/events/' + alarm.id}>開啟攝影機事件</a>
+                ) : (
+                  alarm.pagePath && <a href={alarm.pagePath}>開啟圖控</a>
+                )}
               </td>
               <td>
                 <span
@@ -452,6 +457,11 @@ function App() {
       </main>
     );
   if (!permissions) return <SignIn onSignedIn={setPermissions} />;
+  const cameraEvent = window.location.pathname.match(
+    /^\/events\/([0-9a-f-]{36})\/?$/i,
+  );
+  if (cameraEvent)
+    return <CameraEvent id={cameraEvent[1]} canConfirm={permissions.control} />;
   const graphicalPage = window.location.pathname.match(
     /^\/graphics(?:\/([a-z0-9][a-z0-9-]{0,63}))?\/?$/,
   );

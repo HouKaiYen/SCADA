@@ -16,8 +16,9 @@ try {
     npm --prefix web ci
     npm --prefix web run build
     dotnet publish src/Scada.Server/Scada.Server.csproj --configuration Release --runtime win-x64 --self-contained --output $destination
+    Copy-Item -LiteralPath 'web/node_modules/hls.js/LICENSE' -Destination (Join-Path $destination 'Licenses/HLS.js-LICENSE.txt')
 
-    foreach ($file in 'Scada.Server.exe', 'coreclr.dll', 'Microsoft.Extensions.Hosting.WindowsServices.dll', 'wwwroot/index.html', 'Licenses/BACnet-4.0.0.txt') {
+    foreach ($file in 'Scada.Server.exe', 'coreclr.dll', 'Microsoft.Extensions.Hosting.WindowsServices.dll', 'wwwroot/index.html', 'Licenses/BACnet-4.0.0.txt', 'Licenses/HLS.js-LICENSE.txt') {
         if (!(Test-Path -LiteralPath (Join-Path $destination $file) -PathType Leaf)) {
             throw "Publish verification failed. Missing $file."
         }

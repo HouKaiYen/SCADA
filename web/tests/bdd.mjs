@@ -79,7 +79,7 @@ try {
   server = startServer();
   await ready(server);
   const administrator = await verifyAfterRestart();
-  await camera.verify(url, administrator);
+  const cameraViewer = await camera.verify(url, administrator);
   await verifyLicensing(url, administrator);
   await verifyPointQuota(url, administrator);
 
@@ -101,7 +101,7 @@ try {
     await verifyGraphics(client, url, administrator);
     await verifyModbusConfiguration(client);
     await verifyModbusTcp(client, url, administrator);
-    await verifyAlarms(client, url, administrator);
+    await verifyAlarms(client, url, administrator, cameraViewer, camera.takeOffline);
     await verifyBacnetIp(client, url, administrator);
   } finally {
     await client.end();

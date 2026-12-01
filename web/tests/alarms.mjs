@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-export async function verifyAlarms(client, url, administrator) {
+export async function verifyAlarms(client, url, administrator, cameraViewer, takeCameraOffline) {
   const headers = { Cookie: administrator, 'Content-Type': 'application/json' };
   const send = (path, options = {}) => fetch(url + path, { headers, ...options });
   const { rows: [device] } = await client.query(`
@@ -27,8 +27,8 @@ export async function verifyAlarms(client, url, administrator) {
     })).status, 204);
   }
 
-  async function rule(name, priority, members) {
-    const input = { name, priority, category: 'fire', pagePath: '/graphics/3f', sources: members };
+  async function rule(name, priority, members, pagePath = '/graphics/3f') {
+    const input = { name, priority, category: 'fire', pagePath, sources: members };
     const response = await send('/api/alarms/rules', { method: 'POST', body: JSON.stringify(input) });
     assert.equal(response.status, 201);
     return (await response.json()).id;
@@ -51,16 +51,33 @@ export async function verifyAlarms(client, url, administrator) {
   assert.equal(catalog.status, 200);
   assert.ok((await catalog.json()).some((item) => item.pointId === corridor.pointId && item.deviceId === device.id));
   for (const source of sources) await set(source, 0);
-  const fire = await rule('3F 火警', 5, [corridor, lobby]);
+  const fire = await rule('3F 火警', 5, [corridor, lobby], '/events/demo');
   const equipmentFault = await rule('3F 消防設備故障', 3, [fault]);
   const standalone = await rule('單點警報', 2, [individual]);
 
   await set(corridor, 1);
   const raised = await waitFor(fire, (item) => item.triggeredPointIds.includes(corridor.pointId));
+  const eventApi = '/api/alarms/' + raised.id + '/event';
+  assert.equal((await fetch(url + eventApi)).status, 401, '攝影機事件資料應受登入保護');
+  const eventPage = await send(eventApi);
+  assert.equal(eventPage.status, 200);
+  const event = await eventPage.json();
+  assert.equal(event.alarm.id, raised.id);
+  assert.equal(event.playlistPath, '/api/cameras/demo/index.m3u8');
+  const viewerEvent = await send(eventApi, { headers: { Cookie: cameraViewer } });
+  assert.equal(viewerEvent.status, 200);
+  const viewerDetails = await viewerEvent.json();
+  assert.equal(viewerDetails.alarm.id, raised.id);
+  assert.equal(viewerDetails.playlistPath, null);
+  assert.equal((await fetch(url + '/events/' + raised.id)).status, 200);
+  assert.equal((await send(event.playlistPath)).status, 200);
+  takeCameraOffline();
+  assert.equal((await send(event.playlistPath)).status, 503);
+  assert.equal((await send(eventApi)).status, 200);
   await set(lobby, 1);
   const both = await waitFor(fire, (item) => item.triggeredPointIds.length === 2);
   assert.equal(both.id, raised.id);
-  assert.equal(both.pagePath, '/graphics/3f');
+  assert.equal(both.pagePath, '/events/demo');
   assert.deepEqual(both.triggeredSources.map((source) => source.pointName).sort(), ['corridor', 'lobby']);
   assert.ok(both.triggeredSources.every((source) => source.deviceId === device.id));
 
@@ -89,6 +106,7 @@ export async function verifyAlarms(client, url, administrator) {
   const recovered = await waitFor(fire, (item) => !!item.recoveredAt);
   assert.equal(recovered.acknowledgedAt, null);
   assert.equal((await send('/api/alarms/' + recovered.id + '/acknowledge', { method: 'POST' })).status, 204);
+  assert.equal((await (await send(eventApi)).json()).alarm.acknowledgedBy, 'admin');
 
   const query = new URLSearchParams({
     category: 'fire', deviceId: device.id, pointId: corridor.pointId, priority: '5', from: raised.raisedAt,
