@@ -2,6 +2,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
 import pg from 'pg';
 import { verifyAccounts } from './accounts.mjs';
 import { licensePublicKey, verifyLicensing } from './licensing.mjs';
@@ -17,8 +18,11 @@ if (!process.env.ConnectionStrings__Scada || !process.env.PGDATABASE) {
 }
 
 function startServer() {
-  const child = spawn('dotnet', ['bin/Debug/net10.0/Scada.Server.dll', '--urls', url], {
-    cwd: project,
+  const published = process.env.SCADA_BDD_SERVER_EXE;
+  const executable = published ? resolve(published) : 'dotnet';
+  const args = published ? [] : ['bin/Debug/net10.0/Scada.Server.dll'];
+  const child = spawn(executable, [...args, '--urls', url], {
+    cwd: published ? dirname(executable) : project,
     env: { ...process.env, Licensing__PublicKey: licensePublicKey },
     stdio: 'inherit',
     windowsHide: true,

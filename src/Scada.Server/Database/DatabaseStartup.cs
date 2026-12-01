@@ -4,13 +4,20 @@ namespace Scada.Server.Database;
 
 internal static class DatabaseStartup
 {
-    public static async Task InitializeDatabaseAsync(this WebApplication app,
+    public static void AddDatabaseStartup(this IServiceCollection services,
         Func<NpgsqlConnection, NpgsqlTransaction, Task> seed)
     {
-        var database = app.Services.GetRequiredService<NpgsqlDataSource>();
-        await using (var connection = await database.OpenConnectionAsync())
-        await using (var transaction = await connection.BeginTransactionAsync())
+        services.AddHostedService(provider =>
+            new DatabaseInitializer(provider.GetRequiredService<NpgsqlDataSource>(), seed));
+    }
+
+    private sealed class DatabaseInitializer(
+        NpgsqlDataSource database, Func<NpgsqlConnection, NpgsqlTransaction, Task> seed) : IHostedService
+    {
+        public async Task StartAsync(CancellationToken cancellationToken)
         {
+            await using var connection = await database.OpenConnectionAsync(cancellationToken);
+            await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
             var assembly = typeof(DatabaseStartup).Assembly;
             var migrations = assembly.GetManifestResourceNames()
                 .Where(name => name.StartsWith("Scada.Server.Database.", StringComparison.Ordinal)
@@ -22,13 +29,16 @@ internal static class DatabaseStartup
                 await using var resource = assembly.GetManifestResourceStream(name)
                     ?? throw new InvalidOperationException($"Database migration is missing: {name}");
                 using var migration = new StreamReader(resource);
-                await using var command = new NpgsqlCommand(await migration.ReadToEndAsync(), connection, transaction);
-                await command.ExecuteNonQueryAsync();
+                await using var command = new NpgsqlCommand(
+                    await migration.ReadToEndAsync(cancellationToken), connection, transaction);
+                await command.ExecuteNonQueryAsync(cancellationToken);
             }
 
             await seed(connection, transaction);
-            await transaction.CommitAsync();
+            await transaction.CommitAsync(cancellationToken);
         }
+
+        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     public static void MapDatabaseHealth(this WebApplication app)
