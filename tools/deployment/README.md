@@ -11,3 +11,13 @@ pwsh -File tools/deployment/Publish-WindowsServer.ps1 -OutputDirectory C:\Temp\S
 可設定 `SCADA_BDD_SERVER_EXE` 為發佈可執行檔的絕對路徑，再以隔離的 PostgreSQL 測試庫執行 `npm --prefix web run test:bdd`。
 
 此輸出是安裝包的應用程式來源，還需整合 PostgreSQL 離線安裝、Windows 服務註冊及重開機驗收。
+
+## 組裝離線安裝素材
+
+準備可重新散布的 Windows x64 PostgreSQL 二進位檔，其目錄含 bin、lib 與 share。將它與 SCADA 發佈檔組裝成 ZIP。
+
+```powershell
+pwsh -File tools/deployment/New-WindowsOfflineBundle.ps1 -ServerDirectory C:\Temp\ScadaServer -PostgreSqlDirectory C:\Temp\PostgreSQL -OutputFile C:\Temp\SCADA-offline.zip
+```
+
+ZIP 內含 server、postgresql 兩組檔案及 manifest.json，逐檔列出 SHA-256 與大小。此素材包提供安裝程式的輸入。安裝程式的簽章驗證依 OpenSpec 第 2.8 項實作。
