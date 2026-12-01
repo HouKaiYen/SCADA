@@ -20,6 +20,13 @@ if ($LASTEXITCODE -eq 0) { throw 'Staged secret passed' }
 if ((git -C $repo ls-files --stage) -ne $before) { throw 'Index changed' }
 
 git -C $repo add fixture.txt
-git -C $repo commit -qm 'test(hooks): accept clean commit'
+$subject = 'test(hooks): 驗證繁體中文提交訊息'
+$body = '確認 Git 能完整保存繁體中文摘要與正文。'
+git -C $repo commit -q -m $subject -m $body
 if ($LASTEXITCODE -ne 0) { throw 'Clean commit rejected' }
+$actualSubject = git -C $repo log -1 --encoding=UTF-8 --format=%s
+if ($LASTEXITCODE -ne 0 -or $actualSubject -cne $subject) { throw 'Commit subject changed' }
+$actualBody = git -C $repo log -1 --encoding=UTF-8 --format=%b
+if ($LASTEXITCODE -ne 0 -or ($actualBody -join "`n").TrimEnd() -cne $body) { throw 'Commit body changed' }
+
 Write-Output "Git hook scenarios passed in $repo"
