@@ -46,6 +46,10 @@ export async function verifyAlarms(client, url, administrator) {
   }
 
   assert.equal((await fetch(url + '/api/alarms/live')).status, 401);
+  assert.equal((await fetch(url + '/api/alarms/points')).status, 401);
+  const catalog = await send('/api/alarms/points');
+  assert.equal(catalog.status, 200);
+  assert.ok((await catalog.json()).some((item) => item.pointId === corridor.pointId && item.deviceId === device.id));
   for (const source of sources) await set(source, 0);
   const fire = await rule('3F 火警', 5, [corridor, lobby]);
   const equipmentFault = await rule('3F 消防設備故障', 3, [fault]);

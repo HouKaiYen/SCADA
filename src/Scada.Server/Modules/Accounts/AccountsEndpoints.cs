@@ -13,6 +13,11 @@ internal static class AccountsEndpoints
         RouteGroupBuilder routes = app.MapGroup("/api/auth");
         routes.MapPost("/login", LoginAsync);
         routes.MapPost("/initial-password", ChangeInitialPasswordAsync);
+        routes.MapPost("/logout", async (HttpContext context) =>
+        {
+            await context.SignOutAsync();
+            return Results.NoContent();
+        }).RequireAuthorization();
         routes.MapPost("/accounts", CreateAccountAsync)
             .RequireAuthorization(policy => policy.RequireRole(AccountsModule.Administrator));
         routes.MapGet("/permissions", async (HttpContext context, IAuthorizationService authorization) =>

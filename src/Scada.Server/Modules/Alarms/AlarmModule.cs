@@ -30,10 +30,19 @@ internal static class AlarmModule
     {
         RouteGroupBuilder alarms = app.MapGroup("/api/alarms").RequireAuthorization();
         alarms.MapPost("/rules", CreateAsync).RequireAuthorization(AccountsModule.Import);
+        alarms.MapGet("/points", PointCatalogAsync);
         alarms.MapGet("/live", LiveAsync);
         alarms.MapGet("/history", HistoryAsync);
         alarms.MapPost("/{id:guid}/acknowledge", AcknowledgeAsync).RequireAuthorization(AccountsModule.Control);
     }
+
+    private static async Task<IResult> PointCatalogAsync(ScadaDbContext database, CancellationToken cancellationToken) =>
+        Results.Ok(await (
+            from point in database.Set<EquipmentData.Point>().AsNoTracking()
+            join device in database.Set<EquipmentData.Device>() on point.DeviceId equals device.Id
+            orderby device.Name, point.Name, point.Id
+            select new { pointId = point.Id, pointName = point.Name, deviceId = device.Id, deviceName = device.Name })
+            .ToListAsync(cancellationToken));
 
     private static async Task<IResult> CreateAsync(RuleInput input, ScadaDbContext database, CancellationToken cancellationToken)
     {
