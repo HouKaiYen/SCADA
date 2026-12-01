@@ -72,6 +72,9 @@ jobs:
       - name: Build SCADA
         run: dotnet build SCADA.slnx --no-restore
 
+      - name: Verify Modbus protocol simulations
+        run: dotnet run --project tests/Scada.ProtocolTests --no-build
+
       - name: Verify bootstrap and point identity
         env:
           ConnectionStrings__Scada: Host=127.0.0.1;Port=5432;Database=scada_ci;Username=scada_ci;Password=scada-ci-disposable

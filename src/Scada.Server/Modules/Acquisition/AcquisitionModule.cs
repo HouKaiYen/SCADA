@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
+using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.Accounts;
 
 namespace Scada.Server.Modules.Acquisition;
@@ -12,6 +13,7 @@ internal static class AcquisitionModule
     {
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<SimulatedPointDriver>();
+        services.AddSingleton<ModbusDriver>();
         services.AddSingleton<IPointReader>(provider => provider.GetRequiredService<SimulatedPointDriver>());
         services.AddHostedService<PointSampler>();
     }

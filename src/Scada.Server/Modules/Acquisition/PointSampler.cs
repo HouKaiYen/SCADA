@@ -1,13 +1,17 @@
 using Microsoft.EntityFrameworkCore;
+using System.Net.Sockets;
+using NModbus;
 using Npgsql;
 using Scada.Server.Database;
+using Scada.Server.Modules.Acquisition.Modbus;
 
 namespace Scada.Server.Modules.Acquisition;
 
 internal sealed class PointSampler(
-    IServiceScopeFactory scopes, IPointReader reader, TimeProvider clock, ILogger<PointSampler> logger) : BackgroundService
+    IServiceScopeFactory scopes, IPointReader reader, ModbusDriver modbus, TimeProvider clock, ILogger<PointSampler> logger) : BackgroundService
 {
     private sealed record Target(Guid PointId, string Address, PointSample? Previous);
+    private sealed record ModbusTarget(ModbusConnection Connection, ModbusDevice Device, ModbusPoint Point, PointSample? Previous);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -43,24 +47,54 @@ internal sealed class PointSampler(
         foreach (Target target in targets)
         {
             double? value = await reader.ReadAsync(target.Address, cancellationToken);
-            string quality = value.HasValue ? "good" : "communicationLost";
-            PointSample? previous = target.Previous;
-            if (previous is not null && previous.Value == value && previous.Quality == quality)
-            {
-                continue;
-            }
+            AddSample(samples, target.PointId, value, target.Previous);
+        }
 
-            DateTime sampledAt = clock.GetUtcNow().UtcDateTime;
-            if (previous is not null)
+        List<ModbusTarget> modbusTargets = await (
+            from binding in database.Set<ModbusPoint>()
+            join point in database.Set<EquipmentData.Point>() on binding.PointId equals point.Id
+            join equipment in database.Set<EquipmentData.Device>() on point.DeviceId equals equipment.Id
+            join device in database.Set<ModbusDevice>() on equipment.Id equals device.DeviceId
+            join connection in database.Set<ModbusConnection>() on device.ConnectionId equals connection.Id
+            where point.Enabled && !point.IsCalculated && equipment.Protocol == "modbus"
+            orderby device.ConnectionId, device.UnitId, point.Id
+            select new ModbusTarget(connection, device, binding, samples.Where(sample => sample.PointId == point.Id)
+                .OrderByDescending(sample => sample.SampledAt).FirstOrDefault()))
+            .AsNoTracking().ToListAsync(cancellationToken);
+        foreach (ModbusTarget target in modbusTargets)
+        {
+            double? value = null;
+            try
             {
-                DateTime nextTimestamp = previous.SampledAt.AddTicks(TimeSpan.TicksPerMicrosecond);
-                if (sampledAt < nextTimestamp)
-                {
-                    sampledAt = nextTimestamp;
-                }
+                value = await modbus.ReadAsync(target.Connection, target.Device, target.Point, cancellationToken);
             }
-            samples.Add(new PointSample(target.PointId, sampledAt, value, quality));
+            catch (Exception error) when (error is IOException or SocketException or TimeoutException
+                or UnauthorizedAccessException or SlaveException)
+            {
+                logger.LogDebug(error, "Unable to read Modbus point {PointId}.", target.Point.PointId);
+            }
+            AddSample(samples, target.Point.PointId, value, target.Previous);
         }
         await database.SaveChangesAsync(cancellationToken);
+    }
+
+    private void AddSample(DbSet<PointSample> samples, Guid pointId, double? value, PointSample? previous)
+    {
+        string quality = value.HasValue ? "good" : "communicationLost";
+        if (previous is not null && previous.Value == value && previous.Quality == quality)
+        {
+            return;
+        }
+
+        DateTime sampledAt = clock.GetUtcNow().UtcDateTime;
+        if (previous is not null)
+        {
+            DateTime nextTimestamp = previous.SampledAt.AddTicks(TimeSpan.TicksPerMicrosecond);
+            if (sampledAt < nextTimestamp)
+            {
+                sampledAt = nextTimestamp;
+            }
+        }
+        samples.Add(new PointSample(pointId, sampledAt, value, quality));
     }
 }

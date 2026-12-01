@@ -1,0 +1,156 @@
+using System.Buffers.Binary;
+using System.Net;
+using System.Net.Sockets;
+using NModbus;
+using NModbus.IO;
+using Scada.Server.Modules.Acquisition.Modbus;
+
+ModbusConnection connection = new(Guid.NewGuid(), "rtu", null, null, "COM7", 19200, 8, "even", 1);
+Dictionary<byte, ushort> registers = new() { [1] = 100, [2] = 200 };
+List<byte> requests = [];
+ModbusDriver driver = new(config =>
+{
+    Expect(config == connection, "The serial bus settings were not passed to the transport.");
+    return new SimulatedRtu(registers, requests);
+});
+ModbusPoint point = new(Guid.NewGuid(), "holdingRegister", 0);
+ModbusDevice first = new(Guid.NewGuid(), connection.Id, "rtu", 1);
+ModbusDevice second = new(Guid.NewGuid(), connection.Id, "rtu", 2);
+
+Expect(await driver.ReadAsync(connection, first, point, default) == 100, "Unit 1 register did not match.");
+Expect(await driver.ReadAsync(connection, second, point, default) == 200, "Unit 2 register did not match.");
+await driver.WriteAsync(connection, second, point, 250, default);
+Expect(await driver.ReadAsync(connection, second, point, default) == 250, "The write did not reach unit 2.");
+try
+{
+    await driver.ReadAsync(connection, second with { UnitId = 3 }, point, default);
+    throw new InvalidOperationException("The silent device should time out.");
+}
+catch (TimeoutException)
+{
+}
+Expect(requests.SequenceEqual(new byte[] { 1, 2, 2, 2, 3 }), "Unexpected RTU request order.");
+Console.WriteLine("PASS: point-management / RTU frame checksum, shared bus order, read, write and timeout");
+
+TcpListener listener = new(IPAddress.Loopback, 0);
+listener.Start();
+using CancellationTokenSource stopListening = new();
+ModbusFactory factory = new();
+using IModbusSlaveNetwork network = factory.CreateSlaveNetwork(listener);
+network.AddSlave(factory.CreateSlave(1));
+network.AddSlave(factory.CreateSlave(2));
+Task server = network.ListenAsync(stopListening.Token);
+try
+{
+    ModbusConnection tcp = new(Guid.NewGuid(), "tcp", "127.0.0.1",
+        ((IPEndPoint)listener.LocalEndpoint).Port, null, null, null, null, null);
+    ModbusDevice tcpFirst = first with { ConnectionId = tcp.Id, Transport = "tcp" };
+    ModbusDevice tcpSecond = second with { ConnectionId = tcp.Id, Transport = "tcp" };
+    await driver.WriteAsync(tcp, tcpFirst, point, 101, default);
+    await driver.WriteAsync(tcp, tcpSecond, point, 202, default);
+    Expect(await driver.ReadAsync(tcp, tcpFirst, point, default) == 101, "TCP unit 1 register did not match.");
+    Expect(await driver.ReadAsync(tcp, tcpSecond, point, default) == 202, "TCP unit 2 register did not match.");
+    Console.WriteLine("PASS: point-management / TCP Gateway read and write stay isolated by Unit ID");
+}
+finally
+{
+    await stopListening.CancelAsync();
+    try
+    {
+        await server;
+    }
+    catch (OperationCanceledException) when (stopListening.IsCancellationRequested)
+    {
+    }
+    catch (SocketException error) when (stopListening.IsCancellationRequested
+        && error.SocketErrorCode == SocketError.OperationAborted)
+    {
+    }
+    finally
+    {
+        listener.Stop();
+    }
+}
+
+static void Expect(bool condition, string message)
+{
+    if (!condition)
+    {
+        throw new InvalidOperationException(message);
+    }
+}
+
+internal sealed class SimulatedRtu(Dictionary<byte, ushort> registers, List<byte> requests) : IStreamResource
+{
+    private byte[] response = [];
+    private int position;
+
+    public int InfiniteTimeout => -1;
+    public int ReadTimeout { get; set; }
+    public int WriteTimeout { get; set; }
+
+    public void DiscardInBuffer()
+    {
+        response = [];
+        position = 0;
+    }
+
+    public int Read(byte[] buffer, int offset, int count)
+    {
+        int length = Math.Min(count, response.Length - position);
+        if (length == 0)
+        {
+            throw new TimeoutException("The simulated unit did not respond.");
+        }
+        response.AsSpan(position, length).CopyTo(buffer.AsSpan(offset, length));
+        position += length;
+        return length;
+    }
+
+    public void Write(byte[] buffer, int offset, int count)
+    {
+        ReadOnlySpan<byte> frame = buffer.AsSpan(offset, count);
+        if (frame.Length != 8 || Checksum(frame[..^2]) != BinaryPrimitives.ReadUInt16LittleEndian(frame[^2..])
+            || BinaryPrimitives.ReadUInt16BigEndian(frame[2..4]) != 0 || ReadTimeout <= 0)
+        {
+            throw new InvalidOperationException("Invalid Modbus RTU request.");
+        }
+
+        byte unit = frame[0];
+        requests.Add(unit);
+        if (!registers.TryGetValue(unit, out ushort current))
+        {
+            return;
+        }
+
+        switch (frame[1])
+        {
+            case 3:
+                response = [unit, 3, 2, (byte)(current >> 8), (byte)current, 0, 0];
+                BinaryPrimitives.WriteUInt16LittleEndian(response.AsSpan(^2), Checksum(response.AsSpan(..^2)));
+                break;
+            case 6:
+                registers[unit] = BinaryPrimitives.ReadUInt16BigEndian(frame[4..6]);
+                response = frame.ToArray();
+                break;
+            default:
+                throw new InvalidOperationException("Unexpected Modbus function.");
+        }
+    }
+
+    public void Dispose() { }
+
+    private static ushort Checksum(ReadOnlySpan<byte> bytes)
+    {
+        ushort crc = 0xFFFF;
+        foreach (byte value in bytes)
+        {
+            crc ^= value;
+            for (int bit = 0; bit < 8; bit++)
+            {
+                crc = (ushort)((crc >> 1) ^ ((crc & 1) == 0 ? 0 : 0xA001));
+            }
+        }
+        return crc;
+    }
+}

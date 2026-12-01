@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Scada.Server/Scada.Server.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Scada.ProtocolTests/Scada.ProtocolTests.csproj" />
+  </Folder>
 </Solution>
