@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AlarmRules } from './AlarmRules';
 import { CameraEvent } from './CameraEvent';
+import { destinationForAlarm } from './alarm-navigation';
+import { useAutomaticAlarmNavigation } from './automatic-alarm-navigation';
 import { Graphics } from './Graphics';
 import {
   jsonPost,
@@ -151,10 +153,12 @@ function AlarmTable({
                     </ul>
                   </details>
                 )}
-                {alarm.pagePath?.startsWith('/events/') ? (
-                  <a href={'/events/' + alarm.id}>開啟攝影機事件</a>
-                ) : (
-                  alarm.pagePath && <a href={alarm.pagePath}>開啟圖控</a>
+                {destinationForAlarm(alarm) && (
+                  <a href={destinationForAlarm(alarm) ?? undefined}>
+                    {alarm.pagePath?.startsWith('/events/')
+                      ? '開啟攝影機事件'
+                      : '開啟圖控'}
+                  </a>
                 )}
               </td>
               <td>
@@ -194,7 +198,13 @@ function AlarmTable({
   );
 }
 
-function AlarmCenter({ permissions }: { permissions: Permissions }) {
+function AlarmCenter({
+  permissions,
+  automatic,
+}: {
+  permissions: Permissions;
+  automatic: { enabled: boolean; change: (value: boolean) => void };
+}) {
   const [view, setView] = useState<View>('live');
   const [live, setLive] = useState<Alarm[]>([]);
   const [history, setHistory] = useState<Alarm[]>([]);
@@ -310,6 +320,16 @@ function AlarmCenter({ permissions }: { permissions: Permissions }) {
       <main className="workspace">
         <nav aria-label="警報功能">
           <a href="/graphics">圖控頁面</a>
+          {permissions.control && (
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={automatic.enabled}
+                onChange={(event) => automatic.change(event.target.checked)}
+              />
+              啟用自動跳圖
+            </label>
+          )}
           <button
             aria-pressed={view === 'live'}
             onClick={() => setView('live')}
@@ -439,6 +459,7 @@ function AlarmCenter({ permissions }: { permissions: Permissions }) {
 
 function App() {
   const [permissions, setPermissions] = useState<Permissions | null>();
+  const automatic = useAutomaticAlarmNavigation(permissions?.control === true);
   useEffect(() => {
     const controller = new AbortController();
     void request<Permissions>('/api/auth/permissions', {
@@ -487,7 +508,7 @@ function App() {
       </>
     );
   }
-  return <AlarmCenter permissions={permissions} />;
+  return <AlarmCenter permissions={permissions} automatic={automatic} />;
 }
 
 const root = document.getElementById('root');

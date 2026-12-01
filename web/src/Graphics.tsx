@@ -52,6 +52,7 @@ export function Graphics({
   const [message, setMessage] = useState('');
   const [offline, setOffline] = useState(false);
   const canvas = useRef<HTMLDivElement>(null);
+  const focusMarker = useRef<HTMLSpanElement>(null);
   const drag = useRef<{ id: string; pointer: number } | null>(null);
 
   useEffect(() => {
@@ -214,6 +215,12 @@ export function Graphics({
   const image = background
     ? 'data:' + background.mediaType + ';base64,' + background.base64
     : page?.backgroundPath;
+  const linkedPoints = new URLSearchParams(window.location.search).getAll(
+    'point',
+  );
+  const focusedPoint = linkedPoints.find((pointId) =>
+    markers.some((marker) => marker.pointId === pointId),
+  );
   const available = points.filter(
     (point) => !markers.some((marker) => marker.pointId === point.pointId),
   );
@@ -335,7 +342,17 @@ export function Graphics({
       )}
       {image && (
         <div className="diagram" ref={canvas}>
-          <img src={image} alt="圖控背景" />
+          <img
+            src={image}
+            alt="圖控背景"
+            onLoad={() => {
+              focusMarker.current?.scrollIntoView({
+                block: 'center',
+                inline: 'nearest',
+              });
+              focusMarker.current?.focus({ preventScroll: true });
+            }}
+          />
           {markers.map((marker) => {
             const reading = readings.find(
               (item) => item.pointId === marker.pointId,
@@ -381,7 +398,13 @@ export function Graphics({
               </button>
             ) : (
               <span
-                className="diagram-marker"
+                ref={marker.pointId === focusedPoint ? focusMarker : undefined}
+                tabIndex={marker.pointId === focusedPoint ? -1 : undefined}
+                className={
+                  marker.pointId === focusedPoint
+                    ? 'diagram-marker diagram-marker-alarm'
+                    : 'diagram-marker'
+                }
                 style={style}
                 key={marker.pointId}
               >

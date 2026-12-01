@@ -15,6 +15,7 @@ export type Alarm = {
   acknowledgedAt: string | null;
   acknowledgedBy: string | null;
   incomplete: boolean;
+  triggeredPointIds: string[];
   triggeredSources: Point[];
 };
 export type Permissions = { control: boolean; import: boolean };

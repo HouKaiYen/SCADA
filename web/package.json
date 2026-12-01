@@ -7,7 +7,7 @@
     "lint": "eslint src --max-warnings 0",
     "format:check": "prettier --check src index.html eslint.config.js",
     "typecheck": "tsc --noEmit",
-    "test:bdd": "node tests/bdd.mjs"
+    "test:bdd": "node tests/alarm-navigation.mjs && node tests/bdd.mjs"
   },
   "dependencies": {
     "hls.js": "1.7.3",

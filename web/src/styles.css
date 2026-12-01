@@ -242,6 +242,11 @@ th {
 .movable:active {
   cursor: grabbing;
 }
+.diagram-marker-alarm {
+  outline: 3px solid #ffb962;
+  outline-offset: 3px;
+  z-index: 1;
+}
 .diagram-actions,
 .diagram-markers li {
   display: flex;
