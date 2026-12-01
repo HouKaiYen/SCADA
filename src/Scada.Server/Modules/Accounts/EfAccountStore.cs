@@ -1,9 +1,10 @@
+using Scada.Server.Database;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace Scada.Server.Modules.Accounts;
 
-internal sealed class EfAccountStore(AccountsDbContext database) : IAccountStore
+internal sealed class EfAccountStore(ScadaDbContext database) : IAccountStore
 {
     public Task<StoredAccount?> FindAsync(string username, CancellationToken cancellationToken) =>
         database.Accounts.AsNoTracking()
@@ -26,7 +27,7 @@ internal sealed class EfAccountStore(AccountsDbContext database) : IAccountStore
 
     public async Task<bool> InsertAsync(string username, string hash, string role, CancellationToken cancellationToken)
     {
-        AccountsDbContext.Account account = new() { Username = username, PasswordHash = hash, Role = role };
+        ScadaDbContext.Account account = new() { Username = username, PasswordHash = hash, Role = role };
         database.Accounts.Add(account);
         try
         {

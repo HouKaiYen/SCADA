@@ -1,3 +1,4 @@
+using Scada.Server.Database;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -15,7 +16,7 @@ internal static class AccountsModule
 
     public static void AddAccounts(this IServiceCollection services)
     {
-        services.AddDbContext<AccountsDbContext>((provider, options) =>
+        services.AddDbContext<ScadaDbContext>((provider, options) =>
             options.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>()));
         services.AddScoped<AccountService>();
         services.AddScoped<IAccountStore, EfAccountStore>();

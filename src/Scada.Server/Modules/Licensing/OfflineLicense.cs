@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using Npgsql;
 
 namespace Scada.Server.Modules.Licensing;
 
@@ -16,13 +15,6 @@ internal sealed class OfflineLicense(IConfiguration configuration, IHostIdentity
     public bool IsConfigured => PublicKey is { } pem
         && pem.StartsWith("-----BEGIN PUBLIC KEY-----", StringComparison.Ordinal)
         && pem.EndsWith("-----END PUBLIC KEY-----", StringComparison.Ordinal);
-
-    public async Task<int> ReadPointLimitAsync(
-        NpgsqlConnection connection, NpgsqlTransaction transaction, CancellationToken cancellationToken)
-    {
-        Document? document = await PostgresLicenseStore.ReadForActivationAsync(connection, transaction, cancellationToken);
-        return document is null ? 0 : Verify(document)?.PointLimit ?? 0;
-    }
 
     public Grant? Verify(Document document)
     {

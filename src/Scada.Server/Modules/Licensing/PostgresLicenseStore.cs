@@ -1,41 +1,27 @@
-using Npgsql;
+using Microsoft.EntityFrameworkCore;
+using Scada.Server.Database;
 
 namespace Scada.Server.Modules.Licensing;
 
-internal sealed class PostgresLicenseStore(NpgsqlDataSource database)
+internal sealed class PostgresLicenseStore(ScadaDbContext database)
 {
     public async Task SaveAsync(OfflineLicense.Document document, CancellationToken cancellationToken)
     {
-        await using NpgsqlCommand command = database.CreateCommand("""
+        await database.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO scada_offline_license (payload, signature)
-            VALUES (@payload, @signature)
+            VALUES ({document.Payload}, {document.Signature})
             ON CONFLICT (singleton) DO UPDATE SET payload = EXCLUDED.payload, signature = EXCLUDED.signature
-            """);
-        command.Parameters.AddWithValue("payload", document.Payload!);
-        command.Parameters.AddWithValue("signature", document.Signature!);
-        await command.ExecuteNonQueryAsync(cancellationToken);
+            """, cancellationToken);
     }
 
-    private const string ReadSql = "SELECT payload, signature FROM scada_offline_license";
+    public Task<OfflineLicense.Document?> ReadAsync(CancellationToken cancellationToken) =>
+        database.Set<EquipmentData.StoredLicense>().AsNoTracking()
+            .Select(license => new OfflineLicense.Document(license.Payload, license.Signature))
+            .SingleOrDefaultAsync(cancellationToken);
 
-    public async Task<OfflineLicense.Document?> ReadAsync(CancellationToken cancellationToken)
+    public async Task<OfflineLicense.Document?> ReadForActivationAsync(CancellationToken cancellationToken)
     {
-        await using NpgsqlCommand command = database.CreateCommand(ReadSql);
-        return await ReadAsync(command, cancellationToken);
-    }
-
-    public static async Task<OfflineLicense.Document?> ReadForActivationAsync(
-        NpgsqlConnection connection, NpgsqlTransaction transaction, CancellationToken cancellationToken)
-    {
-        await using NpgsqlCommand command = new NpgsqlCommand(
-            "LOCK TABLE scada_offline_license IN SHARE MODE; " + ReadSql, connection, transaction);
-        return await ReadAsync(command, cancellationToken);
-    }
-
-    private static async Task<OfflineLicense.Document?> ReadAsync(
-        NpgsqlCommand command, CancellationToken cancellationToken)
-    {
-        await using NpgsqlDataReader row = await command.ExecuteReaderAsync(cancellationToken);
-        return await row.ReadAsync(cancellationToken) ? new(row.GetString(0), row.GetString(1)) : null;
+        await database.Database.ExecuteSqlRawAsync("LOCK TABLE scada_offline_license IN SHARE MODE", cancellationToken);
+        return await ReadAsync(cancellationToken);
     }
 }

@@ -1,13 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace Scada.Server.Modules.Accounts;
+namespace Scada.Server.Database;
 
-internal sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> options) : DbContext(options)
+internal sealed class ScadaDbContext(DbContextOptions<ScadaDbContext> options) : DbContext(options)
 {
     public DbSet<Account> Accounts => Set<Account>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        EquipmentData.Configure(modelBuilder);
         modelBuilder.Entity<Account>(account =>
         {
             account.ToTable("scada_accounts", table => table.HasCheckConstraint("scada_accounts_role_check",

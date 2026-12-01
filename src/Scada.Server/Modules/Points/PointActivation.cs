@@ -1,57 +1,51 @@
-using Npgsql;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Scada.Server.Database;
 using Scada.Server.Modules.Licensing;
 
 namespace Scada.Server.Modules.Points;
 
-internal sealed class PointActivation(NpgsqlDataSource database, OfflineLicense licensing)
+internal sealed class PointActivation(
+    ScadaDbContext database, PostgresLicenseStore licenseStore, OfflineLicense licensing)
 {
     internal enum Outcome { Applied, UnknownPoint, CapacityExceeded }
 
     public async Task<Outcome> ApplyAsync(Guid[] pointIds, bool enabled, CancellationToken cancellationToken)
     {
-        await using NpgsqlConnection connection = await database.OpenConnectionAsync(cancellationToken);
-        await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync(cancellationToken);
-        int limit = enabled ? await licensing.ReadPointLimitAsync(connection, transaction, cancellationToken) : 0;
+        await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        int limit = enabled ? await ReadPointLimitAsync(cancellationToken) : 0;
 
-        // Serialize changes to enabled points until the quota check and write are both committed.
-        await using (NpgsqlCommand lockPoints = new NpgsqlCommand(
-            "LOCK TABLE scada_points IN SHARE ROW EXCLUSIVE MODE", connection, transaction))
+        // Keep this lock until the quota check and batch write are both committed.
+        await database.Database.ExecuteSqlRawAsync("LOCK TABLE scada_points IN SHARE ROW EXCLUSIVE MODE", cancellationToken);
+        DbSet<EquipmentData.Point> points = database.Set<EquipmentData.Point>();
+        IQueryable<EquipmentData.Point> selected = points.Where(point => pointIds.Contains(point.Id));
+
+        if (await selected.CountAsync(cancellationToken) != pointIds.Length)
         {
-            await lockPoints.ExecuteNonQueryAsync(cancellationToken);
+            return Outcome.UnknownPoint;
         }
 
-        long current;
-        long added;
-        await using (NpgsqlCommand read = new NpgsqlCommand("""
-            SELECT count(*) FILTER (WHERE id = ANY(@ids)),
-                   count(*) FILTER (WHERE enabled AND NOT is_calculated),
-                   count(*) FILTER (WHERE id = ANY(@ids) AND NOT enabled AND NOT is_calculated)
-            FROM scada_points
-            """, connection, transaction))
+        if (enabled)
         {
-            read.Parameters.AddWithValue("ids", pointIds);
-            await using NpgsqlDataReader rows = await read.ExecuteReaderAsync(cancellationToken);
-            await rows.ReadAsync(cancellationToken);
-            if (rows.GetInt64(0) != pointIds.Length)
+            long added = await selected.LongCountAsync(point => !point.Enabled && !point.IsCalculated, cancellationToken);
+            if (added > 0)
             {
-                return Outcome.UnknownPoint;
+                long current = await points.LongCountAsync(point => point.Enabled && !point.IsCalculated, cancellationToken);
+                if (current + added > limit)
+                {
+                    return Outcome.CapacityExceeded;
+                }
             }
-            current = rows.GetInt64(1);
-            added = rows.GetInt64(2);
         }
 
-        if (enabled && added > 0 && current + added > limit)
-        {
-            return Outcome.CapacityExceeded;
-        }
-
-        await using NpgsqlCommand update = new NpgsqlCommand(
-            "UPDATE scada_points SET enabled = @enabled WHERE id = ANY(@ids)",
-            connection, transaction);
-        update.Parameters.AddWithValue("enabled", enabled);
-        update.Parameters.AddWithValue("ids", pointIds);
-        await update.ExecuteNonQueryAsync(cancellationToken);
+        await selected.ExecuteUpdateAsync(update => update.SetProperty(point => point.Enabled, enabled), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Outcome.Applied;
+    }
+
+    private async Task<int> ReadPointLimitAsync(CancellationToken cancellationToken)
+    {
+        OfflineLicense.Document? document = await licenseStore.ReadForActivationAsync(cancellationToken);
+        return document is null ? 0 : licensing.Verify(document)?.PointLimit ?? 0;
     }
 }
