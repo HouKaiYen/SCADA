@@ -20,7 +20,7 @@ internal sealed class OfflineLicense(IConfiguration configuration)
     public async Task<int> ReadPointLimitAsync(
         NpgsqlConnection connection, NpgsqlTransaction transaction, CancellationToken cancellationToken)
     {
-        var document = await PostgresLicenseStore.ReadForActivationAsync(connection, transaction, cancellationToken);
+        Document? document = await PostgresLicenseStore.ReadForActivationAsync(connection, transaction, cancellationToken);
         return document is null ? 0 : Verify(document, HostIdentity.Current())?.PointLimit ?? 0;
     }
 
@@ -35,9 +35,9 @@ internal sealed class OfflineLicense(IConfiguration configuration)
 
         try
         {
-            var bytes = Convert.FromBase64String(document.Payload);
-            var signature = Convert.FromBase64String(document.Signature);
-            using var key = RSA.Create();
+            byte[] bytes = Convert.FromBase64String(document.Payload);
+            byte[] signature = Convert.FromBase64String(document.Signature);
+            using RSA key = RSA.Create();
             key.ImportFromPem(PublicKey);
             if (key.KeySize < 3072
                 || !key.VerifyData(bytes, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pss))
@@ -45,7 +45,7 @@ internal sealed class OfflineLicense(IConfiguration configuration)
                 return null;
             }
 
-            var grant = JsonSerializer.Deserialize<Grant>(bytes, Json);
+            Grant? grant = JsonSerializer.Deserialize<Grant>(bytes, Json);
             return grant is { Version: 1, PointLimit: > 0 } && grant.HostId == hostId ? grant : null;
         }
         catch (Exception error) when (error is FormatException or CryptographicException or JsonException or ArgumentException)

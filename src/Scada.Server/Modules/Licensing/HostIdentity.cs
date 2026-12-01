@@ -11,8 +11,8 @@ internal static class HostIdentity
         string? identifier;
         if (OperatingSystem.IsWindows())
         {
-            using var hive = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
-            using var key = hive.OpenSubKey(@"SOFTWARE\Microsoft\Cryptography");
+            using RegistryKey hive = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+            using RegistryKey? key = hive.OpenSubKey(@"SOFTWARE\Microsoft\Cryptography");
             identifier = key?.GetValue("MachineGuid") as string;
         }
         else
@@ -25,7 +25,7 @@ internal static class HostIdentity
             throw new InvalidOperationException("A stable SCADA host identity could not be read.");
         }
 
-        var canonical = "scada-license-v1:" + identifier.Trim().ToLowerInvariant();
+        string canonical = "scada-license-v1:" + identifier.Trim().ToLowerInvariant();
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
     }
 }

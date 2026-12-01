@@ -10,7 +10,7 @@ internal static class AccountsEndpoints
 {
     public static void MapAccounts(this WebApplication app)
     {
-        var routes = app.MapGroup("/api/auth");
+        RouteGroupBuilder routes = app.MapGroup("/api/auth");
         routes.MapPost("/login", LoginAsync);
         routes.MapPost("/initial-password", ChangeInitialPasswordAsync);
         routes.MapPost("/accounts", CreateAccountAsync)
@@ -26,13 +26,13 @@ internal static class AccountsEndpoints
     private static async Task<IResult> LoginAsync(
         Credentials input, HttpContext context, AccountService accounts, CancellationToken cancellationToken)
     {
-        var local = IsLocal(context);
+        bool local = IsLocal(context);
         if (!context.Request.IsHttps && !local)
         {
             return Results.Unauthorized();
         }
 
-        var account = await accounts.AuthenticateAsync(input.Username, input.Password, cancellationToken);
+        AccountService.Login? account = await accounts.AuthenticateAsync(input.Username, input.Password, cancellationToken);
         if (account is null)
         {
             return Results.Unauthorized();
@@ -44,7 +44,7 @@ internal static class AccountsEndpoints
         }
 
         Claim[] claims = [new(ClaimTypes.Name, account.Username), new(ClaimTypes.Role, account.Role)];
-        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+        ClaimsIdentity identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         await context.SignInAsync(new ClaimsPrincipal(identity));
         return Results.NoContent();
     }
@@ -57,14 +57,14 @@ internal static class AccountsEndpoints
             return Results.StatusCode(StatusCodes.Status403Forbidden);
         }
 
-        var result = await accounts.ChangeInitialPasswordAsync(input.CurrentPassword, input.NewPassword, cancellationToken);
+        AccountService.SaveResult result = await accounts.ChangeInitialPasswordAsync(input.CurrentPassword, input.NewPassword, cancellationToken);
         return MapSaveResult(result, StatusCodes.Status204NoContent);
     }
 
     private static async Task<IResult> CreateAccountAsync(
         NewAccount input, AccountService accounts, CancellationToken cancellationToken)
     {
-        var result = await accounts.CreateAccountAsync(input.Username, input.Password, input.Role, cancellationToken);
+        AccountService.SaveResult result = await accounts.CreateAccountAsync(input.Username, input.Password, input.Role, cancellationToken);
         return MapSaveResult(result, StatusCodes.Status201Created);
     }
 
@@ -80,7 +80,7 @@ internal static class AccountsEndpoints
     private static bool IsLocal(HttpContext context) =>
         context.Connection.RemoteIpAddress is { } address && IPAddress.IsLoopback(address)
         && (context.Request.Host.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
-            || (IPAddress.TryParse(context.Request.Host.Host.Trim('[', ']'), out var host) && IPAddress.IsLoopback(host)));
+            || (IPAddress.TryParse(context.Request.Host.Host.Trim('[', ']'), out IPAddress? host) && IPAddress.IsLoopback(host)));
 
     private sealed record Credentials(string? Username, string? Password);
     private sealed record InitialPassword(string? CurrentPassword, string? NewPassword);

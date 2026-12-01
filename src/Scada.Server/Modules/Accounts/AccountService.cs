@@ -23,8 +23,8 @@ internal sealed class AccountService(PostgresAccountStore store)
             return null;
         }
 
-        var name = username!.ToLowerInvariant();
-        var account = await store.FindAsync(name, cancellationToken);
+        string name = username!.ToLowerInvariant();
+        PostgresAccountStore.Account? account = await store.FindAsync(name, cancellationToken);
         return account is not null && Matches(name, account.Hash, password)
             ? new Login(name, account.Role, account.MustChange)
             : null;
@@ -38,13 +38,13 @@ internal sealed class AccountService(PostgresAccountStore store)
             return SaveResult.Invalid;
         }
 
-        var account = await store.FindAsync(DefaultAdmin, cancellationToken);
+        PostgresAccountStore.Account? account = await store.FindAsync(DefaultAdmin, cancellationToken);
         if (account is not { MustChange: true } || !Matches(DefaultAdmin, account.Hash, currentPassword))
         {
             return SaveResult.Unauthorized;
         }
 
-        var hash = Hasher.HashPassword(DefaultAdmin, newPassword!);
+        string hash = Hasher.HashPassword(DefaultAdmin, newPassword!);
         return await store.UpdateInitialPasswordAsync(hash, account.Hash, cancellationToken)
             ? SaveResult.Saved : SaveResult.Conflict;
     }
@@ -58,8 +58,8 @@ internal sealed class AccountService(PostgresAccountStore store)
             return SaveResult.Invalid;
         }
 
-        var name = username!.ToLowerInvariant();
-        var hash = Hasher.HashPassword(name, password!);
+        string name = username!.ToLowerInvariant();
+        string hash = Hasher.HashPassword(name, password!);
         return await store.InsertAsync(name, hash, role, cancellationToken)
             ? SaveResult.Saved : SaveResult.Conflict;
     }

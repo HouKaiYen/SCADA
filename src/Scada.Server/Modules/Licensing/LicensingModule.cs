@@ -13,7 +13,7 @@ internal static class LicensingModule
 
     public static void MapLicensing(this WebApplication app)
     {
-        var routes = app.MapGroup("/api/licensing")
+        RouteGroupBuilder routes = app.MapGroup("/api/licensing")
             .RequireAuthorization(policy => policy.RequireRole(AccountsModule.Administrator));
 
         routes.MapGet("/request", () => Results.File(
@@ -21,8 +21,8 @@ internal static class LicensingModule
             "application/json", "scada-license-request.json"));
         routes.MapGet("/status", async (OfflineLicense validator, PostgresLicenseStore store, CancellationToken cancellationToken) =>
         {
-            var document = await store.ReadAsync(cancellationToken);
-            var grant = document is null ? null : validator.Verify(document, HostIdentity.Current());
+            OfflineLicense.Document? document = await store.ReadAsync(cancellationToken);
+            OfflineLicense.Grant? grant = document is null ? null : validator.Verify(document, HostIdentity.Current());
             return grant is null ? Results.Ok(new { active = false }) : Results.Ok(grant);
         });
         routes.MapPost("/import", async (OfflineLicense.Document document, OfflineLicense validator,
@@ -33,7 +33,7 @@ internal static class LicensingModule
                 return Results.Problem("The SCADA license verification key is not configured.", statusCode: 503);
             }
 
-            var grant = validator.Verify(document, HostIdentity.Current());
+            OfflineLicense.Grant? grant = validator.Verify(document, HostIdentity.Current());
             if (grant is null)
             {
                 return Results.BadRequest(new { error = "Invalid license signature, contents, or host." });

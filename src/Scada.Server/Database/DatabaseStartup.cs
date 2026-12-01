@@ -16,20 +16,20 @@ internal static class DatabaseStartup
     {
         public async Task StartAsync(CancellationToken cancellationToken)
         {
-            await using var connection = await database.OpenConnectionAsync(cancellationToken);
-            await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-            var assembly = typeof(DatabaseStartup).Assembly;
-            var migrations = assembly.GetManifestResourceNames()
+            await using NpgsqlConnection connection = await database.OpenConnectionAsync(cancellationToken);
+            await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync(cancellationToken);
+            System.Reflection.Assembly assembly = typeof(DatabaseStartup).Assembly;
+            IOrderedEnumerable<string> migrations = assembly.GetManifestResourceNames()
                 .Where(name => name.StartsWith("Scada.Server.Database.", StringComparison.Ordinal)
                     && name.EndsWith(".sql", StringComparison.Ordinal))
                 .Order(StringComparer.Ordinal);
 
-            foreach (var name in migrations)
+            foreach (string name in migrations)
             {
-                await using var resource = assembly.GetManifestResourceStream(name)
+                await using Stream resource = assembly.GetManifestResourceStream(name)
                     ?? throw new InvalidOperationException($"Database migration is missing: {name}");
-                using var migration = new StreamReader(resource);
-                await using var command = new NpgsqlCommand(
+                using StreamReader migration = new StreamReader(resource);
+                await using NpgsqlCommand command = new NpgsqlCommand(
                     await migration.ReadToEndAsync(cancellationToken), connection, transaction);
                 await command.ExecuteNonQueryAsync(cancellationToken);
             }
@@ -47,7 +47,7 @@ internal static class DatabaseStartup
         {
             try
             {
-                await using var command = dataSource.CreateCommand("SELECT 1 FROM scada_schema_migrations WHERE version = 2");
+                await using NpgsqlCommand command = dataSource.CreateCommand("SELECT 1 FROM scada_schema_migrations WHERE version = 2");
                 return await command.ExecuteScalarAsync(cancellationToken) is int
                     ? Results.Ok(new { database = "ready" })
                     : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);

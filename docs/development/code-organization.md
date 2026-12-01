@@ -11,6 +11,11 @@
 
 帳號位於 Modules/Accounts/，包含 AccountsModule、AccountsEndpoints、AccountService 及 PostgresAccountStore。後續離線授權位於 Modules/Licensing/，由授權模組管理驗證流程，透過帳號模組的政策保護入口。
 
+### 明確型別
+
+- 區域變數、using、foreach 及 out 在型別可命名時明確宣告，保留可空性。例如 NpgsqlConnection、Guid[]、Account?。
+- 匿名型別及語言要求推斷的情況可使用 var。既有 CI 透過 .editorconfig 與 dotnet format 驗證明確型別。
+
 ## React 與測試
 
 - 新增功能放在 web/src/features/<feature>/，例如 features/accounts/ 和 features/licensing/。元件、API 呼叫與狀態就近維護。入口保留 web/src/main.tsx。

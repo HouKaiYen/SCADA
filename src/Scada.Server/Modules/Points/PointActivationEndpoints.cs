@@ -14,7 +14,7 @@ internal static class PointActivationEndpoints
                 return Results.BadRequest();
             }
 
-            var ids = request.PointIds.Distinct().ToArray();
+            Guid[] ids = request.PointIds.Distinct().ToArray();
             return await activation.ApplyAsync(ids, enabled, cancellationToken) switch
             {
                 PointActivation.Outcome.Applied => Results.Ok(),

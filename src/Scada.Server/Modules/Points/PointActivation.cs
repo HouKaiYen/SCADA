@@ -9,12 +9,12 @@ internal sealed class PointActivation(NpgsqlDataSource database, OfflineLicense 
 
     public async Task<Outcome> ApplyAsync(Guid[] pointIds, bool enabled, CancellationToken cancellationToken)
     {
-        await using var connection = await database.OpenConnectionAsync(cancellationToken);
-        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        var limit = enabled ? await licensing.ReadPointLimitAsync(connection, transaction, cancellationToken) : 0;
+        await using NpgsqlConnection connection = await database.OpenConnectionAsync(cancellationToken);
+        await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync(cancellationToken);
+        int limit = enabled ? await licensing.ReadPointLimitAsync(connection, transaction, cancellationToken) : 0;
 
         // Serialize changes to enabled points until the quota check and write are both committed.
-        await using (var lockPoints = new NpgsqlCommand(
+        await using (NpgsqlCommand lockPoints = new NpgsqlCommand(
             "LOCK TABLE scada_points IN SHARE ROW EXCLUSIVE MODE", connection, transaction))
         {
             await lockPoints.ExecuteNonQueryAsync(cancellationToken);
@@ -22,7 +22,7 @@ internal sealed class PointActivation(NpgsqlDataSource database, OfflineLicense 
 
         long current;
         long added;
-        await using (var read = new NpgsqlCommand("""
+        await using (NpgsqlCommand read = new NpgsqlCommand("""
             SELECT count(*) FILTER (WHERE id = ANY(@ids)),
                    count(*) FILTER (WHERE enabled AND NOT is_calculated),
                    count(*) FILTER (WHERE id = ANY(@ids) AND NOT enabled AND NOT is_calculated)
@@ -30,7 +30,7 @@ internal sealed class PointActivation(NpgsqlDataSource database, OfflineLicense 
             """, connection, transaction))
         {
             read.Parameters.AddWithValue("ids", pointIds);
-            await using var rows = await read.ExecuteReaderAsync(cancellationToken);
+            await using NpgsqlDataReader rows = await read.ExecuteReaderAsync(cancellationToken);
             await rows.ReadAsync(cancellationToken);
             if (rows.GetInt64(0) != pointIds.Length)
             {
@@ -45,7 +45,7 @@ internal sealed class PointActivation(NpgsqlDataSource database, OfflineLicense 
             return Outcome.CapacityExceeded;
         }
 
-        await using var update = new NpgsqlCommand(
+        await using NpgsqlCommand update = new NpgsqlCommand(
             "UPDATE scada_points SET enabled = @enabled WHERE id = ANY(@ids)",
             connection, transaction);
         update.Parameters.AddWithValue("enabled", enabled);
