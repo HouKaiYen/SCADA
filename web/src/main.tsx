@@ -5,6 +5,7 @@ import { CameraEvent } from './CameraEvent';
 import { destinationForAlarm } from './alarm-navigation';
 import { useAutomaticAlarmNavigation } from './automatic-alarm-navigation';
 import { Graphics } from './Graphics';
+import { Reliability } from './Reliability';
 import {
   jsonPost,
   request,
@@ -320,6 +321,7 @@ function AlarmCenter({
       <main className="workspace">
         <nav aria-label="警報功能">
           <a href="/graphics">圖控頁面</a>
+          <a href="/reliability">可靠度分析</a>
           {permissions.control && (
             <label className="check">
               <input
@@ -478,6 +480,12 @@ function App() {
       </main>
     );
   if (!permissions) return <SignIn onSignedIn={setPermissions} />;
+  if (
+    window.location.pathname === '/reliability' ||
+    window.location.pathname === '/reliability/'
+  ) {
+    return <Reliability mayEdit={permissions.import} />;
+  }
   const cameraEvent = window.location.pathname.match(
     /^\/events\/([0-9a-f-]{36})\/?$/i,
   );

@@ -510,6 +510,44 @@ namespace Scada.Server.Database.Migrations
                     b.ToTable("scada_graphic_pages", (string)null);
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Reliability.ReliabilityBinding", b =>
+                {
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("device_id");
+
+                    b.Property<DateTime>("EffectiveAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("effective_at");
+
+                    b.Property<Guid>("FaultPointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fault_point_id");
+
+                    b.Property<double>("FaultValue")
+                        .HasColumnType("double precision")
+                        .HasColumnName("fault_value");
+
+                    b.Property<Guid>("OperatingPointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("operating_point_id");
+
+                    b.Property<double>("OperatingValue")
+                        .HasColumnType("double precision")
+                        .HasColumnName("operating_value");
+
+                    b.Property<int>("ValidForSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("valid_for_seconds");
+
+                    b.HasKey("DeviceId", "EffectiveAt");
+
+                    b.ToTable("scada_reliability_bindings", null, t =>
+                        {
+                            t.HasCheckConstraint("scada_reliability_valid_for_check", "valid_for_seconds BETWEEN 1 AND 86400");
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Database.EquipmentData+Device", b =>
                 {
                     b.HasOne("Scada.Server.Database.EquipmentData+DeviceCategory", null)
@@ -613,6 +651,27 @@ namespace Scada.Server.Database.Migrations
                     b.HasOne("Scada.Server.Modules.Alarms.AlarmRule", null)
                         .WithMany()
                         .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Reliability.ReliabilityBinding", b =>
+                {
+                    b.HasOne("Scada.Server.Database.EquipmentData+Device", null)
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Scada.Server.Database.EquipmentData+Point", null)
+                        .WithMany()
+                        .HasForeignKey("FaultPointId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Scada.Server.Database.EquipmentData+Point", null)
+                        .WithMany()
+                        .HasForeignKey("OperatingPointId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });

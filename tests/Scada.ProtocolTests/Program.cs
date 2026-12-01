@@ -73,6 +73,7 @@ finally
 }
 
 BacnetSimulation.Verify();
+ReliabilityScenarios.Verify();
 
 static void Expect(bool condition, string message)
 {

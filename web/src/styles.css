@@ -235,6 +235,35 @@ th {
 .event-back {
   color: #fff;
 }
+.reliability {
+  display: grid;
+  gap: 0.75rem;
+}
+.reliability-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.2rem;
+  margin-block: 0.9rem;
+}
+.reliability-chart {
+  width: min(11rem, 100%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(#14666a var(--reliability), #dce6ec 0);
+}
+.reliability-chart strong {
+  display: grid;
+  place-items: center;
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 1.55rem;
+  font-variant-numeric: tabular-nums;
+}
 .movable {
   touch-action: none;
   cursor: grab;

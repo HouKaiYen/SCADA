@@ -7,6 +7,7 @@ using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Graphics;
 using Scada.Server.Modules.Licensing;
 using Scada.Server.Modules.Points;
+using Scada.Server.Modules.Reliability;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
@@ -39,8 +40,10 @@ app.MapAcquisition();
 app.MapAlarms();
 app.MapGraphics();
 app.MapCameraStream();
+app.MapReliability();
 app.MapFallbackToFile("/graphics/{slug:nonfile?}", "index.html");
 app.MapFallbackToFile("/events/{id:guid}", "index.html");
+app.MapFallbackToFile("/reliability", "index.html");
 DatabaseStartup.MapDatabaseHealth(app);
 
 await app.RunAsync();

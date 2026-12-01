@@ -5,6 +5,7 @@ using Npgsql;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition.Modbus;
+using Scada.Server.Modules.Reliability;
 
 namespace Scada.Server.Modules.Acquisition;
 
@@ -38,6 +39,7 @@ internal sealed class PointSampler(
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
         ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
         DbSet<PointSample> samples = database.Set<PointSample>();
+        IReadOnlyDictionary<Guid, TimeSpan> heartbeats = await ReliabilityModule.HeartbeatIntervalsAsync(database, cancellationToken);
         List<Target> targets = await (
             from binding in database.Set<EquipmentData.PointBinding>()
             join point in database.Set<EquipmentData.Point>() on binding.PointId equals point.Id
@@ -50,7 +52,7 @@ internal sealed class PointSampler(
         foreach (Target target in targets)
         {
             double? value = await reader.ReadAsync(target.Address, cancellationToken);
-            AddSample(samples, target.PointId, value, target.Previous);
+            AddSample(samples, target.PointId, value, target.Previous, heartbeats);
         }
 
         List<ModbusTarget> modbusTargets = await (
@@ -76,7 +78,7 @@ internal sealed class PointSampler(
             {
                 logger.LogDebug(error, "Unable to read Modbus point {PointId}.", target.Point.PointId);
             }
-            AddSample(samples, target.Point.PointId, value, target.Previous);
+            AddSample(samples, target.Point.PointId, value, target.Previous, heartbeats);
         }
 
         List<BacnetTarget> bacnetTargets = await (
@@ -100,20 +102,23 @@ internal sealed class PointSampler(
             {
                 logger.LogDebug(error, "Unable to read BACnet point {PointId}.", target.Point.PointId);
             }
-            AddSample(samples, target.Point.PointId, value, target.Previous);
+            AddSample(samples, target.Point.PointId, value, target.Previous, heartbeats);
         }
         await database.SaveChangesAsync(cancellationToken);
     }
 
-    private void AddSample(DbSet<PointSample> samples, Guid pointId, double? value, PointSample? previous)
+    private void AddSample(DbSet<PointSample> samples, Guid pointId, double? value, PointSample? previous,
+        IReadOnlyDictionary<Guid, TimeSpan> heartbeats)
     {
         string quality = value.HasValue ? "good" : "communicationLost";
-        if (previous is not null && previous.Value == value && previous.Quality == quality)
+        DateTime sampledAt = clock.GetUtcNow().UtcDateTime;
+        if (previous is not null && previous.Value == value && previous.Quality == quality
+            && (!value.HasValue || !heartbeats.TryGetValue(pointId, out TimeSpan interval)
+                || sampledAt - previous.SampledAt < interval))
         {
             return;
         }
 
-        DateTime sampledAt = clock.GetUtcNow().UtcDateTime;
         if (previous is not null)
         {
             DateTime nextTimestamp = previous.SampledAt.AddTicks(TimeSpan.TicksPerMicrosecond);

@@ -15,6 +15,7 @@ import { licensePublicKey, verifyLicensing } from './licensing.mjs';
 import { verifyModbusConfiguration } from './modbus-configuration.mjs';
 import { verifyModbusTcp } from './modbus-tcp.mjs';
 import { verifyPointQuota } from './point-quota.mjs';
+import { verifyReliability } from './reliability.mjs';
 
 const project = fileURLToPath(new URL('../../src/Scada.Server/', import.meta.url));
 const fixtures = new URL('../../tests/', import.meta.url);
@@ -103,6 +104,7 @@ try {
     await verifyModbusTcp(client, url, administrator);
     await verifyAlarms(client, url, administrator, cameraViewer, camera.takeOffline);
     await verifyBacnetIp(client, url, administrator);
+    await verifyReliability(client, url, administrator);
   } finally {
     await client.end();
   }
