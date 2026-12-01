@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition.Modbus;
+using Scada.Server.Modules.Alarms;
 
 namespace Scada.Server.Database;
 
@@ -19,6 +20,7 @@ internal sealed class ScadaDbContext(DbContextOptions<ScadaDbContext> options) :
         AcquisitionData.Configure(modelBuilder);
         BacnetData.Configure(modelBuilder);
         ModbusData.Configure(modelBuilder);
+        AlarmData.Configure(modelBuilder);
         modelBuilder.Entity<Account>(account =>
         {
             account.ToTable("scada_accounts", table => table.HasCheckConstraint("scada_accounts_role_check",

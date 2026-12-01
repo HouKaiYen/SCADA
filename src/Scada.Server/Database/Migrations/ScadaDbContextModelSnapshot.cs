@@ -368,6 +368,109 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Alarms.AlarmEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("AcknowledgedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("acknowledged_at");
+
+                    b.Property<string>("AcknowledgedBy")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("acknowledged_by");
+
+                    b.Property<bool>("Incomplete")
+                        .HasColumnType("boolean")
+                        .HasColumnName("incomplete");
+
+                    b.Property<DateTime>("RaisedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("raised_at");
+
+                    b.Property<DateTime?>("RecoveredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recovered_at");
+
+                    b.Property<Guid>("RuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rule_id");
+
+                    b.PrimitiveCollection<Guid[]>("TriggeredPointIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("triggered_point_ids");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RuleId")
+                        .IsUnique()
+                        .HasFilter("recovered_at IS NULL");
+
+                    b.HasIndex("RaisedAt", "Id");
+
+                    b.ToTable("scada_alarm_events", (string)null);
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Alarms.AlarmRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("category");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("PagePath")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("page_path");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("integer")
+                        .HasColumnName("priority");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("scada_alarm_rules", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_alarm_priority", "priority BETWEEN 1 AND 5");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Alarms.AlarmSource", b =>
+                {
+                    b.Property<Guid>("RuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rule_id");
+
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id");
+
+                    b.Property<double>("ActiveValue")
+                        .HasColumnType("double precision")
+                        .HasColumnName("active_value");
+
+                    b.HasKey("RuleId", "PointId");
+
+                    b.ToTable("scada_alarm_sources", (string)null);
+                });
+
             modelBuilder.Entity("Scada.Server.Database.EquipmentData+Device", b =>
                 {
                     b.HasOne("Scada.Server.Database.EquipmentData+DeviceCategory", null)
@@ -449,6 +552,30 @@ namespace Scada.Server.Database.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("scada_point_samples_point_id_fkey");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Alarms.AlarmEvent", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Alarms.AlarmRule", null)
+                        .WithMany()
+                        .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Alarms.AlarmSource", b =>
+                {
+                    b.HasOne("Scada.Server.Database.EquipmentData+Point", null)
+                        .WithMany()
+                        .HasForeignKey("PointId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Scada.Server.Modules.Alarms.AlarmRule", null)
+                        .WithMany()
+                        .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

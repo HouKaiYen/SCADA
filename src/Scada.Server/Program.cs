@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Accounts;
+using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Licensing;
 using Scada.Server.Modules.Points;
 
@@ -20,6 +21,7 @@ builder.Services.AddLicensing();
 builder.Services.AddScoped<PointActivation>();
 builder.Services.AddHostedService<DatabaseStartup>();
 builder.Services.AddAcquisition();
+builder.Services.AddHostedService<AlarmMonitor>();
 
 WebApplication app = builder.Build();
 
@@ -32,6 +34,7 @@ app.MapAccounts();
 app.MapLicensing();
 app.MapPointActivation();
 app.MapAcquisition();
+app.MapAlarms();
 DatabaseStartup.MapDatabaseHealth(app);
 
 await app.RunAsync();
