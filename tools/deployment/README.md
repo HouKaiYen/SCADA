@@ -18,6 +18,12 @@ BACnet/IP 使用 BACnet 4.0.0。散布時須保留其 MIT 授權全文及版權�
 
 準備空白 PostgreSQL 資料庫，並以可建立資料表的帳號設定 SCADA 連線。服務第一次啟動會離線執行包內的 EF Core 遷移，建立資料表、設備分類與初始管理員。確認 `/api/health` 回報 `ready` 後，使用初始管理員登入並依提示變更密碼。
 
+## 攝影機串流代理
+
+SCADA 使用 `CameraVideo__Streams__<攝影機代號>` 對應 MediaMTX 的 HLS 路徑名稱，例如以 `CameraVideo__Streams__lobby=entrance` 提供 `/api/cameras/lobby/index.m3u8`。SCADA 只會連到本機回環位址，預設使用 8888 埠。可用 `CameraVideo__LocalHlsPort` 指定其他本機埠。MediaMTX 的 HLS 端點須綁定本機回環，使用一般 fMP4 HLS 並輸出同一路徑下的相對資源。遠端用戶透過 SCADA 的 HTTPS 入口登入並取得影像。
+
+攝影機 RTSP 帳密須由部署端透過受保護的設定交給 MediaMTX。使用專用的唯讀攝影機帳號，限制 MediaMTX 設定與程序日誌的存取。完整 RTSP URL 屬於秘密，不可寫入 Git、SCADA 串流對照或散布包；URL 編碼不會加密帳密。攝影機支援時可使用 RTSPS 並驗證攝影機憑證。
+
 ## 組裝離線安裝素材
 
 準備可重新散布的 Windows x64 PostgreSQL 二進位檔，其目錄含 bin、lib 與 share。將它與 SCADA 發佈檔組裝成 ZIP。

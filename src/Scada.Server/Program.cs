@@ -22,6 +22,7 @@ builder.Services.AddLicensing();
 builder.Services.AddScoped<PointActivation>();
 builder.Services.AddHostedService<DatabaseStartup>();
 builder.Services.AddAcquisition();
+builder.Services.AddCameraStream();
 builder.Services.AddHostedService<AlarmMonitor>();
 
 WebApplication app = builder.Build();
@@ -37,6 +38,7 @@ app.MapPointActivation();
 app.MapAcquisition();
 app.MapAlarms();
 app.MapGraphics();
+app.MapCameraStream();
 app.MapFallbackToFile("/graphics/{slug:nonfile?}", "index.html");
 DatabaseStartup.MapDatabaseHealth(app);
 

@@ -1,0 +1,127 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using Scada.Server.Modules.Accounts;
+
+namespace Scada.Server.Modules.Graphics;
+
+internal static partial class CameraStream
+{
+    public static void AddCameraStream(this IServiceCollection services) =>
+        services.AddHttpClient(nameof(CameraStream), (provider, client) =>
+        {
+            int port = provider.GetRequiredService<IConfiguration>().GetValue("CameraVideo:LocalHlsPort", 8888);
+            client.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, "127.0.0.1", port).Uri;
+            client.Timeout = System.Threading.Timeout.InfiniteTimeSpan;
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+        {
+            AllowAutoRedirect = false,
+            UseCookies = false,
+            UseProxy = false
+        });
+
+    public static void MapCameraStream(this WebApplication app) =>
+        app.MapGet("/api/cameras/{camera}/{asset}", RelayAsync)
+            .RequireAuthorization(policy => policy.RequireRole(AccountsModule.Administrator, "engineer", "operator"));
+
+    private static async Task RelayAsync(string camera, string asset, IConfiguration configuration,
+        IHttpClientFactory clients, HttpContext context, CancellationToken cancellationToken)
+    {
+        if (!context.Request.IsHttps && (context.Connection.RemoteIpAddress is not { } remote || !IPAddress.IsLoopback(remote)))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+
+        string? path = Alias().IsMatch(camera) ? configuration[$"CameraVideo:Streams:{camera}"] : null;
+        if (path is null || !Alias().IsMatch(path) || !Asset().IsMatch(asset))
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+
+        using HttpClient client = clients.CreateClient(nameof(CameraStream));
+        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(15));
+        try
+        {
+            using HttpResponseMessage upstream = await client.GetAsync($"{path}/{asset}",
+                HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            if (!upstream.IsSuccessStatusCode)
+            {
+                context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                return;
+            }
+
+            context.Response.Headers.CacheControl = "private, no-store";
+            context.Response.Headers.XContentTypeOptions = "nosniff";
+            if (asset.EndsWith(".m3u8", StringComparison.Ordinal))
+            {
+                await upstream.Content.LoadIntoBufferAsync(256 * 1024, timeout.Token);
+                string playlist = await upstream.Content.ReadAsStringAsync(timeout.Token);
+                if (!SafePlaylist(playlist))
+                {
+                    context.Response.StatusCode = StatusCodes.Status502BadGateway;
+                    return;
+                }
+                context.Response.ContentType = "application/vnd.apple.mpegurl";
+                await context.Response.WriteAsync(playlist, timeout.Token);
+                return;
+            }
+
+            context.Response.ContentType = asset.EndsWith(".ts", StringComparison.Ordinal) ? "video/mp2t" : "video/mp4";
+            context.Response.ContentLength = upstream.Content.Headers.ContentLength;
+            await upstream.Content.CopyToAsync(context.Response.Body, timeout.Token);
+        }
+        catch (Exception error) when (error is HttpRequestException or IOException
+            || error is OperationCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            if (context.Response.HasStarted)
+            {
+                context.Abort();
+            }
+            else
+            {
+                context.Response.ContentLength = null;
+                context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+            }
+        }
+    }
+
+    private static bool SafePlaylist(string playlist)
+    {
+        if (!playlist.StartsWith("#EXTM3U", StringComparison.Ordinal)
+            || playlist.Contains("://", StringComparison.Ordinal) || playlist.Contains('@'))
+        {
+            return false;
+        }
+        foreach (string raw in playlist.Split('\n'))
+        {
+            string line = raw.Trim();
+            if (line.Length == 0)
+            {
+                continue;
+            }
+            if (!line.StartsWith('#') && !Asset().IsMatch(line))
+            {
+                return false;
+            }
+            foreach (Match match in PlaylistUri().Matches(line))
+            {
+                if (!Asset().IsMatch(match.Groups[1].Value))
+                {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    [GeneratedRegex("\\A[a-zA-Z0-9_-]{1,80}\\z")]
+    private static partial Regex Alias();
+
+    [GeneratedRegex("\\A[a-zA-Z0-9_-]{1,128}\\.(m3u8|mp4|m4s|ts|mp)\\z")]
+    private static partial Regex Asset();
+
+    [GeneratedRegex("URI=\"([^\"]*)\"")]
+    private static partial Regex PlaylistUri();
+}

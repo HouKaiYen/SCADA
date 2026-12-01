@@ -8,6 +8,7 @@ import pg from 'pg';
 import { verifyAcquisition } from './acquisition.mjs';
 import { verifyAlarms } from './alarms.mjs';
 import { verifyBacnetIp } from './bacnet-ip.mjs';
+import { startCameraFixture } from './camera-stream.mjs';
 import { verifyGraphics } from './graphics.mjs';
 import { verifyAccounts } from './accounts.mjs';
 import { licensePublicKey, verifyLicensing } from './licensing.mjs';
@@ -24,13 +25,20 @@ if (!process.env.ConnectionStrings__Scada || !process.env.PGDATABASE) {
   throw new Error('Configure ConnectionStrings__Scada and PGDATABASE for a dedicated test database.');
 }
 
+const camera = await startCameraFixture();
+
 function startServer() {
   const published = process.env.SCADA_BDD_SERVER_EXE;
   const executable = published ? resolve(published) : 'dotnet';
   const args = published ? [] : ['bin/Debug/net10.0/Scada.Server.dll'];
   const child = spawn(executable, [...args, '--urls', url], {
     cwd: published ? dirname(executable) : project,
-    env: { ...process.env, Licensing__PublicKey: licensePublicKey },
+    env: {
+      ...process.env,
+      Licensing__PublicKey: licensePublicKey,
+      CameraVideo__LocalHlsPort: String(camera.port),
+      CameraVideo__Streams__demo: 'fixture',
+    },
     stdio: 'inherit',
     windowsHide: true,
   });
@@ -70,6 +78,7 @@ try {
   server = startServer();
   await ready(server);
   const administrator = await verifyAfterRestart();
+  await camera.verify(url, administrator);
   await verifyLicensing(url, administrator);
   await verifyPointQuota(url, administrator);
 
@@ -98,4 +107,5 @@ try {
   }
 } finally {
   await stopServer(server);
+  await camera.close();
 }
