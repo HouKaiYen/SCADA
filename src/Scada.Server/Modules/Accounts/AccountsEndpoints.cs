@@ -11,8 +11,8 @@ internal static class AccountsEndpoints
     public static void MapAccounts(this WebApplication app)
     {
         RouteGroupBuilder routes = app.MapGroup("/api/auth");
-        routes.MapPost("/login", LoginAsync);
-        routes.MapPost("/initial-password", ChangeInitialPasswordAsync);
+        routes.MapPost("/login", LoginAsync).RequireRateLimiting(AccountsModule.CredentialRequests);
+        routes.MapPost("/initial-password", ChangeInitialPasswordAsync).RequireRateLimiting(AccountsModule.CredentialRequests);
         routes.MapPost("/logout", async (HttpContext context) =>
         {
             await context.SignOutAsync();

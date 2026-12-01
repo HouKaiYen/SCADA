@@ -104,6 +104,22 @@ try {
     await verifyModbusTcp(client, url, administrator);
     await verifyAlarms(client, url, administrator, cameraViewer, camera.takeOffline);
     await verifyBacnetIp(client, url, administrator);
+    let throttled = false;
+    for (let attempt = 0; attempt < 25; attempt++) {
+      const response = await fetch(url + '/api/auth/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'unknown-bdd', password: 'intentionally-invalid' }),
+      });
+      if (response.status === 429) {
+        assert.ok(Number(response.headers.get('retry-after')) > 0);
+        throttled = true;
+        break;
+      }
+      assert.equal(response.status, 401);
+    }
+    assert.equal(throttled, true, '連續登入失敗應受到限制');
+    assert.equal((await fetch(url + '/api/alarms/live', { headers: { Cookie: administrator } })).status, 200);
+    console.log('PASS: access-and-licensing / login throttling preserves authenticated monitoring');
     await verifyReliability(client, url, administrator);
   } finally {
     await client.end();

@@ -60,6 +60,8 @@ function SignIn({
       if (error instanceof RequestError && error.status === 428) {
         form.reset();
         setChangePassword(true);
+      } else if (error instanceof RequestError && error.status === 429) {
+        setMessage('登入嘗試過於頻繁，請稍後再試。');
       } else {
         setMessage(
           error instanceof RequestError && error.status === 401
