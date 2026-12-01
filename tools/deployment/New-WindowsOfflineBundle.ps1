@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$ServerDirectory,
     [Parameter(Mandatory)][string]$PostgreSqlDirectory,
+    [Parameter(Mandatory)][string]$MediaMtxDirectory,
     [Parameter(Mandatory)][string]$OutputFile
 )
 
@@ -17,10 +18,19 @@ function Resolve-PayloadRoot([string]$Path, [string[]]$RequiredFiles) {
 }
 
 $server = Resolve-PayloadRoot $ServerDirectory @(
-    'Scada.Server.exe', 'coreclr.dll', 'Microsoft.Extensions.Hosting.WindowsServices.dll', 'wwwroot/index.html'
+    'Scada.Server.exe', 'coreclr.dll', 'Microsoft.Extensions.Hosting.WindowsServices.dll',
+    'wwwroot/index.html', 'Licenses/BACnet-4.0.0.txt', 'Licenses/HLS.js-LICENSE.txt'
 )
 $postgres = Resolve-PayloadRoot $PostgreSqlDirectory @(
     'bin/postgres.exe', 'bin/initdb.exe', 'bin/pg_ctl.exe', 'share/postgres.bki', 'share/pg_hba.conf.sample'
+)
+$mediaMtx = Resolve-PayloadRoot $MediaMtxDirectory @('mediamtx.exe', 'LICENSE')
+$mediaTemplate = Get-Item -LiteralPath (Join-Path $PSScriptRoot 'mediamtx.template.yml')
+$payloads = @(
+    @{ Name = 'server'; Root = $server }
+    @{ Name = 'postgresql'; Root = $postgres }
+    @{ Name = 'mediamtx'; Root = $mediaMtx; Files = @('mediamtx.exe', 'LICENSE') }
+    @{ Name = 'mediamtx'; Root = $mediaTemplate.DirectoryName; Files = @($mediaTemplate.Name) }
 )
 $destination = [IO.Path]::GetFullPath($OutputFile, (Get-Location).Path)
 if (![IO.Path]::GetExtension($destination).Equals('.zip', [StringComparison]::OrdinalIgnoreCase)) {
@@ -29,10 +39,10 @@ if (![IO.Path]::GetExtension($destination).Equals('.zip', [StringComparison]::Or
 if (Test-Path -LiteralPath $destination) {
     throw 'The offline bundle output path must be new.'
 }
-foreach ($root in $server, $postgres) {
+foreach ($root in $server, $postgres, $mediaMtx) {
     $prefix = [IO.Path]::TrimEndingDirectorySeparator($root) + [IO.Path]::DirectorySeparatorChar
     if ($destination.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) {
-        throw 'Bundle output must be outside both input directories.'
+        throw 'Bundle output must be outside the input directories.'
     }
 }
 
@@ -43,8 +53,14 @@ try {
     try {
         $archive = [IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Create, $true)
         try {
-            foreach ($payload in @{ Name = 'server'; Root = $server }, @{ Name = 'postgresql'; Root = $postgres }) {
-                $files = Get-ChildItem -LiteralPath $payload.Root -File -Recurse -Force | Sort-Object FullName
+            foreach ($payload in $payloads) {
+                $files = if ($payload.ContainsKey('Files')) {
+                    foreach ($relativePath in $payload.Files) {
+                        Get-Item -LiteralPath (Join-Path $payload.Root $relativePath)
+                    }
+                } else {
+                    Get-ChildItem -LiteralPath $payload.Root -File -Recurse -Force | Sort-Object FullName
+                }
                 foreach ($file in $files) {
                     if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) {
                         throw "Payload contains a linked file: $($file.Name)"

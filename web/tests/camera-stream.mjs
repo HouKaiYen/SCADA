@@ -7,6 +7,7 @@ export async function startCameraFixture() {
   const relayPassword = crypto.randomUUID();
   const relayAuthorization = 'Basic ' + Buffer.from('scada-relay:' + relayPassword).toString('base64');
   let online = true;
+  const session = crypto.randomUUID();
   const upstream = createServer((req, res) => {
     if (req.headers.authorization !== relayAuthorization) {
       res.writeHead(401).end();
@@ -23,6 +24,10 @@ export async function startCameraFixture() {
       res.end('#EXTM3U\nrtsp://placeholder:placeholder@camera.invalid/private\n');
     } else if (req.url === '/fixture/redirect.m3u8') {
       res.writeHead(302, { Location: 'http://camera.invalid/index.m3u8' }).end();
+    } else if (req.url === '/fixture/session.m3u8') {
+      res.writeHead(302, { Location: '/fixture/session.m3u8?cookieCheck=1' }).end();
+    } else if (req.url === '/fixture/session.m3u8?cookieCheck=1') {
+      res.end('#EXTM3U\n#EXTINF:1,\nsegment.mp4?session=' + session + '\n');
     } else {
       res.writeHead(404).end();
     }
@@ -69,6 +74,11 @@ export async function startCameraFixture() {
       const redirect = await fetch(route + 'redirect.m3u8', { headers });
       assert.equal(redirect.status, 503);
       assert.equal(redirect.headers.get('location'), null);
+      const sessionManifest = await fetch(route + 'session.m3u8', { headers });
+      assert.equal(sessionManifest.status, 200);
+      assert.equal(sessionManifest.url, route + 'session.m3u8?cookieCheck=1');
+      assert.match(await sessionManifest.text(), /segment\.mp4\?session=/);
+      assert.equal((await fetch(route + 'session.m3u8?notAllowed=anything', { headers })).status, 404);
       assert.equal((await fetch(route + 'offline.m3u8', { headers })).status, 503);
       assert.equal((await fetch(url + '/api/cameras/unknown/index.m3u8', { headers })).status, 404);
       console.log('PASS: graphics-and-video / HLS authorization, relative playlist and credential isolation');

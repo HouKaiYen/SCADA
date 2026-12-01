@@ -51,7 +51,8 @@ internal static partial class CameraStream
         }
 
         string? path = ConfiguredPath(camera, configuration);
-        if (path is null || !Asset().IsMatch(asset))
+        string suffix = context.Request.QueryString.Value ?? "";
+        if (path is null || !Asset().IsMatch(asset) || (suffix.Length != 0 && !PlaybackQuery(suffix)))
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
             return;
@@ -69,11 +70,21 @@ internal static partial class CameraStream
         timeout.CancelAfter(TimeSpan.FromSeconds(15));
         try
         {
-            using HttpRequestMessage request = new(HttpMethod.Get, $"{path}/{asset}");
+            using HttpRequestMessage request = new(HttpMethod.Get, $"{path}/{asset}{suffix}");
             request.Headers.Authorization = new AuthenticationHeaderValue("Basic",
                 Convert.ToBase64String(Encoding.UTF8.GetBytes($"{RelayUser}:{relayPassword}")));
             using HttpResponseMessage upstream = await client.SendAsync(request,
                 HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            string? location = upstream.Headers.Location?.OriginalString;
+            string expectedRedirect = $"/{path}/{asset}";
+            if (upstream.StatusCode == HttpStatusCode.Found && suffix.Length == 0
+                && location is not null && location.StartsWith(expectedRedirect, StringComparison.Ordinal)
+                && PlaybackQuery(location[expectedRedirect.Length..]))
+            {
+                context.Response.Headers.CacheControl = "private, no-store";
+                context.Response.Redirect($"/api/cameras/{camera}/{asset}{location[expectedRedirect.Length..]}");
+                return;
+            }
             if (!upstream.IsSuccessStatusCode)
             {
                 context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
@@ -130,13 +141,13 @@ internal static partial class CameraStream
             {
                 continue;
             }
-            if (!line.StartsWith('#') && !Asset().IsMatch(line))
+            if (!line.StartsWith('#') && !SafeAssetReference(line))
             {
                 return false;
             }
             foreach (Match match in PlaylistUri().Matches(line))
             {
-                if (!Asset().IsMatch(match.Groups[1].Value))
+                if (!SafeAssetReference(match.Groups[1].Value))
                 {
                     return false;
                 }
@@ -145,11 +156,23 @@ internal static partial class CameraStream
         return true;
     }
 
+    private static bool SafeAssetReference(string reference)
+    {
+        int query = reference.IndexOf('?');
+        return query < 0 ? Asset().IsMatch(reference)
+            : Asset().IsMatch(reference[..query]) && SessionQuery().IsMatch(reference[query..]);
+    }
+
+    private static bool PlaybackQuery(string value) => value == "?cookieCheck=1" || SessionQuery().IsMatch(value);
+
     [GeneratedRegex("\\A[a-zA-Z0-9_-]{1,80}\\z")]
     private static partial Regex Alias();
 
     [GeneratedRegex("\\A[a-zA-Z0-9_-]{1,128}\\.(m3u8|mp4|m4s|ts|mp)\\z")]
     private static partial Regex Asset();
+
+    [GeneratedRegex("\\A\\?session=[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\\z")]
+    private static partial Regex SessionQuery();
 
     [GeneratedRegex("URI=\"([^\"]*)\"")]
     private static partial Regex PlaylistUri();

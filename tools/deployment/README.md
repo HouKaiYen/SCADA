@@ -28,12 +28,16 @@ SCADA 使用 `CameraVideo__Streams__<攝影機代號>` 對應 MediaMTX 的 HLS �
 
 MediaMTX 的 HLS 入口必須要求專用的 `scada-relay` 帳號。移除預設匿名讀取權限，僅允許本機回環上的中繼帳號讀取核准的攝影機路徑。把同一份獨立中繼密碼透過受保護的服務設定提供給 MediaMTX 和 SCADA 的 `CameraVideo__RelayPassword`，缺少有效密碼時 SCADA 會拒絕轉發。停用不使用的 MediaMTX 輸出與管理介面，並由設備網段 ACL 限制攝影機或 NVR 的 RTSP 入口只能由核准的中繼主機存取。配置後驗證直接連入 MediaMTX 或攝影機的非中繼端均無法播放。
 
+離線包內的 `mediamtx/mediamtx.template.yml` 已設定本機 HLS、fMP4 和停用其他監聽服務。使用 MediaMTX 啟動環境的 `MTX_AUTHINTERNALUSERS_0_PASS` 傳入中繼密碼，將 `MTX_AUTHINTERNALUSERS_0_PERMISSIONS_0_PATH` 設為核准的串流路徑，例如 `entrance`。用 `MTX_PATHS_ENTRANCE_SOURCE` 提供 RTSP 來源，再由 SCADA 的 `CameraVideo__Streams__lobby` 指向 `entrance`。多部攝影機可由部署設定為中繼帳號加入多個明列的路徑權限。實際啟動前可先執行 `mediamtx.exe --validate-conf=mediamtx.template.yml` 檢查設定。[MediaMTX 設定參考](https://mediamtx.org/docs/references/configuration-file)
+
+本機整合測試使用 FFmpeg 產生測試圖案，透過受控的回環 RTSP 來源驗證 MediaMTX 轉發、SCADA 授權、fMP4 影像和斷線回應。將 `SCADA_BDD_SERVER_EXE`、`SCADA_MEDIAMTX_EXE`、`SCADA_FFMPEG_EXE` 設成各自的執行檔路徑，將 `ConnectionStrings__Scada` 指向新的隔離資料庫，再執行 `node web/tests/camera-mediamtx.mjs`。FFmpeg 只用於測試。
+
 ## 組裝離線安裝素材
 
-準備可重新散布的 Windows x64 PostgreSQL 二進位檔，其目錄含 bin、lib 與 share。將它與 SCADA 發佈檔組裝成 ZIP。
+準備可重新散布的 Windows x64 PostgreSQL 二進位檔，其目錄含 bin、lib 與 share。另解壓 [MediaMTX v1.21.4 Windows x64 官方發行包](https://github.com/bluenviron/mediamtx/releases/tag/v1.21.4)，保留 `mediamtx.exe` 與 MIT 授權全文 `LICENSE`。將兩組依賴與 SCADA 發佈檔組裝成 ZIP。
 
 ```powershell
-pwsh -File tools/deployment/New-WindowsOfflineBundle.ps1 -ServerDirectory C:\Temp\ScadaServer -PostgreSqlDirectory C:\Temp\PostgreSQL -OutputFile C:\Temp\SCADA-offline.zip
+pwsh -File tools/deployment/New-WindowsOfflineBundle.ps1 -ServerDirectory C:\Temp\ScadaServer -PostgreSqlDirectory C:\Temp\PostgreSQL -MediaMtxDirectory C:\Temp\MediaMTX -OutputFile C:\Temp\SCADA-offline.zip
 ```
 
-ZIP 內含 server、postgresql 兩組檔案及 manifest.json，逐檔列出 SHA-256 與大小。此素材包提供安裝程式的輸入。安裝程式的簽章驗證依 OpenSpec 第 2.8 項實作。
+ZIP 內含 `server`、`postgresql`、`mediamtx` 和 `manifest.json`，逐檔列出 SHA-256 與大小。MediaMTX 只收錄執行檔、授權原文與 SCADA 設定範本，部署現場的串流設定與密碼另由服務環境注入。此素材包提供安裝程式的輸入。安裝程式的簽章驗證依 OpenSpec 第 2.8 項實作。
