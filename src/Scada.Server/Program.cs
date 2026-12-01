@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Hosting.WindowsServices;
-using Npgsql;
+using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Licensing;
@@ -13,11 +13,11 @@ WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationO
 builder.Services.AddWindowsService(options => options.ServiceName = "SCADA");
 string connectionString = builder.Configuration.GetConnectionString("Scada")
     ?? throw new InvalidOperationException("Configure ConnectionStrings__Scada before starting SCADA.");
-builder.Services.AddSingleton<NpgsqlDataSource>(_ => NpgsqlDataSource.Create(connectionString));
+builder.Services.AddDbContext<ScadaDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddAccounts();
 builder.Services.AddLicensing();
 builder.Services.AddScoped<PointActivation>();
-builder.Services.AddDatabaseStartup(AccountsModule.SeedAsync);
+builder.Services.AddHostedService<DatabaseStartup>();
 
 WebApplication app = builder.Build();
 
@@ -29,6 +29,6 @@ app.UseAuthorization();
 app.MapAccounts();
 app.MapLicensing();
 app.MapPointActivation();
-app.MapDatabaseHealth();
+DatabaseStartup.MapDatabaseHealth(app);
 
 await app.RunAsync();

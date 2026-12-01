@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import pg from 'pg';
 import { verifyAccounts } from './accounts.mjs';
+import { verifyDatabaseMigration } from './database-migration.mjs';
 import { licensePublicKey, verifyLicensing } from './licensing.mjs';
 import { verifyPointQuota } from './point-quota.mjs';
 
@@ -17,17 +18,27 @@ if (!process.env.ConnectionStrings__Scada || !process.env.PGDATABASE) {
   throw new Error('Configure ConnectionStrings__Scada and PGDATABASE for a dedicated test database.');
 }
 
-function startServer() {
+function startServer(connectionString = process.env.ConnectionStrings__Scada, expectedFailure) {
   const published = process.env.SCADA_BDD_SERVER_EXE;
   const executable = published ? resolve(published) : 'dotnet';
   const args = published ? [] : ['bin/Debug/net10.0/Scada.Server.dll'];
   const child = spawn(executable, [...args, '--urls', url], {
     cwd: published ? dirname(executable) : project,
-    env: { ...process.env, Licensing__PublicKey: licensePublicKey },
-    stdio: 'inherit',
+    env: { ...process.env, ConnectionStrings__Scada: connectionString, Licensing__PublicKey: licensePublicKey },
+    stdio: expectedFailure ? ['ignore', 'pipe', 'pipe'] : 'inherit',
     windowsHide: true,
   });
-  return { process: child, exited: once(child, 'exit') };
+  let output = '';
+  if (expectedFailure) {
+    for (const stream of [child.stdout, child.stderr]) {
+      stream.on('data', (chunk) => { output += chunk; });
+    }
+  }
+  return {
+    process: child,
+    exited: once(child, 'close'),
+    expectedFailureObserved: () => output.includes(expectedFailure),
+  };
 }
 
 async function stopServer({ process, exited }) {
@@ -76,6 +87,8 @@ try {
   } finally {
     await client.end();
   }
+  await stopServer(server);
+  await verifyDatabaseMigration(startServer, stopServer, ready, verifyAfterRestart);
 } finally {
   await stopServer(server);
 }

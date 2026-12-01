@@ -48,7 +48,7 @@ internal static class EquipmentData
         {
             entity.ToTable("scada_offline_license", table => table.HasCheckConstraint("scada_offline_license_singleton_check", "singleton"));
             entity.HasKey(item => item.Singleton).HasName("scada_offline_license_pkey");
-            entity.Property(item => item.Singleton).HasColumnName("singleton").HasDefaultValue(true);
+            entity.Property(item => item.Singleton).HasColumnName("singleton").HasDefaultValueSql("true");
             entity.Property(item => item.Payload).HasColumnName("payload");
             entity.Property(item => item.Signature).HasColumnName("signature");
         });

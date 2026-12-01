@@ -1,61 +1,37 @@
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace Scada.Server.Database;
 
-internal static class DatabaseStartup
+internal sealed class DatabaseStartup(IServiceScopeFactory scopes) : IHostedService
 {
-    public static void AddDatabaseStartup(this IServiceCollection services,
-        Func<NpgsqlConnection, NpgsqlTransaction, Task> seed)
+    public async Task StartAsync(CancellationToken cancellationToken)
     {
-        services.AddHostedService(provider =>
-            new DatabaseInitializer(provider.GetRequiredService<NpgsqlDataSource>(), seed));
+        await using AsyncServiceScope scope = scopes.CreateAsyncScope();
+        ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
+        await database.Database.MigrateAsync(cancellationToken);
     }
 
-    private sealed class DatabaseInitializer(
-        NpgsqlDataSource database, Func<NpgsqlConnection, NpgsqlTransaction, Task> seed) : IHostedService
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public static void MapDatabaseHealth(WebApplication app)
     {
-        public async Task StartAsync(CancellationToken cancellationToken)
-        {
-            await using NpgsqlConnection connection = await database.OpenConnectionAsync(cancellationToken);
-            await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync(cancellationToken);
-            System.Reflection.Assembly assembly = typeof(DatabaseStartup).Assembly;
-            IOrderedEnumerable<string> migrations = assembly.GetManifestResourceNames()
-                .Where(name => name.StartsWith("Scada.Server.Database.", StringComparison.Ordinal)
-                    && name.EndsWith(".sql", StringComparison.Ordinal))
-                .Order(StringComparer.Ordinal);
-
-            foreach (string name in migrations)
-            {
-                await using Stream resource = assembly.GetManifestResourceStream(name)
-                    ?? throw new InvalidOperationException($"Database migration is missing: {name}");
-                using StreamReader migration = new StreamReader(resource);
-                await using NpgsqlCommand command = new NpgsqlCommand(
-                    await migration.ReadToEndAsync(cancellationToken), connection, transaction);
-                await command.ExecuteNonQueryAsync(cancellationToken);
-            }
-
-            await seed(connection, transaction);
-            await transaction.CommitAsync(cancellationToken);
-        }
-
-        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-    }
-
-    public static void MapDatabaseHealth(this WebApplication app)
-    {
-        app.MapGet("/api/health", async (NpgsqlDataSource dataSource, CancellationToken cancellationToken) =>
+        app.MapGet("/api/health", async (ScadaDbContext database, CancellationToken cancellationToken) =>
         {
             try
             {
-                await using NpgsqlCommand command = dataSource.CreateCommand("SELECT 1 FROM scada_schema_migrations WHERE version = 2");
-                return await command.ExecuteScalarAsync(cancellationToken) is int
-                    ? Results.Ok(new { database = "ready" })
-                    : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+                if (await database.Database.CanConnectAsync(cancellationToken)
+                    && !(await database.Database.GetPendingMigrationsAsync(cancellationToken)).Any())
+                {
+                    return Results.Ok(new { database = "ready" });
+                }
             }
             catch (NpgsqlException)
             {
-                return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+                // A database connection can fail after the successful connectivity probe.
             }
+
+            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
         });
     }
 }

@@ -1,10 +1,14 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 
 namespace Scada.Server.Database;
 
 internal sealed class ScadaDbContext(DbContextOptions<ScadaDbContext> options) : DbContext(options)
 {
     public DbSet<Account> Accounts => Set<Account>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+        configurationBuilder.Conventions.Remove(typeof(ForeignKeyIndexConvention));
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
