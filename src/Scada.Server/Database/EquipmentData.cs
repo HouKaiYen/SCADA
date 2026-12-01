@@ -22,6 +22,7 @@ internal static class EquipmentData
             entity.Property(item => item.Name).HasColumnName("name");
             entity.HasOne<DeviceCategory>().WithMany().HasForeignKey(item => item.CategoryCode)
                 .OnDelete(DeleteBehavior.NoAction).HasConstraintName("scada_devices_category_code_fkey");
+            entity.Property(item => item.Protocol).HasColumnName("protocol");
         });
         model.Entity<Point>(entity =>
         {
@@ -55,7 +56,7 @@ internal static class EquipmentData
     }
 
     internal sealed record DeviceCategory(string Code, string Name);
-    internal sealed record Device(Guid Id, string CategoryCode, string Name);
+    internal sealed record Device(Guid Id, string CategoryCode, string Name, string? Protocol);
     internal sealed record Point(Guid Id, Guid DeviceId, string Name, bool Enabled, bool IsCalculated);
     internal sealed record PointBinding(Guid PointId, string Address);
     internal sealed record StoredLicense(bool Singleton, string Payload, string Signature);

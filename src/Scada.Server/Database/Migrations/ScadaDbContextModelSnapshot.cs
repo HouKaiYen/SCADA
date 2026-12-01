@@ -40,6 +40,10 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnType("text")
                         .HasColumnName("name");
 
+                    b.Property<string>("Protocol")
+                        .HasColumnType("text")
+                        .HasColumnName("protocol");
+
                     b.HasKey("Id")
                         .HasName("scada_devices_pkey");
 
@@ -182,6 +186,34 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Acquisition.PointSample", b =>
+                {
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id");
+
+                    b.Property<DateTime>("SampledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sampled_at");
+
+                    b.Property<string>("Quality")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("quality");
+
+                    b.Property<double?>("Value")
+                        .HasColumnType("double precision")
+                        .HasColumnName("value");
+
+                    b.HasKey("PointId", "SampledAt")
+                        .HasName("scada_point_samples_pkey");
+
+                    b.ToTable("scada_point_samples", null, t =>
+                        {
+                            t.HasCheckConstraint("scada_point_samples_quality_check", "(quality = 'good' AND value IS NOT NULL) OR (quality = 'communicationLost' AND value IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Database.EquipmentData+Device", b =>
                 {
                     b.HasOne("Scada.Server.Database.EquipmentData+DeviceCategory", null)
@@ -210,6 +242,16 @@ namespace Scada.Server.Database.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("scada_point_bindings_point_id_fkey");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Acquisition.PointSample", b =>
+                {
+                    b.HasOne("Scada.Server.Database.EquipmentData+Point", null)
+                        .WithMany()
+                        .HasForeignKey("PointId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("scada_point_samples_point_id_fkey");
                 });
 #pragma warning restore 612, 618
         }

@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import pg from 'pg';
+import { verifyAcquisition } from './acquisition.mjs';
 import { verifyAccounts } from './accounts.mjs';
 import { licensePublicKey, verifyLicensing } from './licensing.mjs';
 import { verifyPointQuota } from './point-quota.mjs';
@@ -71,7 +72,8 @@ try {
   const client = new pg.Client({ connectionTimeoutMillis: 5000 });
   await client.connect();
   try {
-    const history = await client.query('SELECT "MigrationId" FROM "__EFMigrationsHistory"');
+    const history = await client.query('SELECT "MigrationId" FROM "__EFMigrationsHistory" WHERE "MigrationId" = $1',
+      ['20261201112430_Baseline']);
     assert.deepEqual(history.rows, [{ MigrationId: '20261201112430_Baseline' }]);
     const categories = await client.query('SELECT count(*)::integer AS count FROM scada_device_categories');
     assert.equal(categories.rows[0].count, 12);
@@ -80,6 +82,7 @@ try {
     const scenario = await readFile(new URL('point-identity.sql', fixtures), 'utf8');
     await client.query(scenario);
     console.log('PASS: point-management / 點位編輯與匯入驗收 (stable identity)');
+    await verifyAcquisition(client, url, administrator);
   } finally {
     await client.end();
   }

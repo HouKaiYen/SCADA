@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions;
+using Scada.Server.Modules.Acquisition;
 
 namespace Scada.Server.Database;
 
@@ -13,6 +14,7 @@ internal sealed class ScadaDbContext(DbContextOptions<ScadaDbContext> options) :
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         EquipmentData.Configure(modelBuilder);
+        AcquisitionData.Configure(modelBuilder);
         modelBuilder.Entity<Account>(account =>
         {
             account.ToTable("scada_accounts", table => table.HasCheckConstraint("scada_accounts_role_check",

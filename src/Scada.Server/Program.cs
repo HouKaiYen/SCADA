@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Hosting.WindowsServices;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
+using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Licensing;
 using Scada.Server.Modules.Points;
@@ -18,6 +19,7 @@ builder.Services.AddAccounts();
 builder.Services.AddLicensing();
 builder.Services.AddScoped<PointActivation>();
 builder.Services.AddHostedService<DatabaseStartup>();
+builder.Services.AddAcquisition();
 
 WebApplication app = builder.Build();
 
@@ -29,6 +31,7 @@ app.UseAuthorization();
 app.MapAccounts();
 app.MapLicensing();
 app.MapPointActivation();
+app.MapAcquisition();
 DatabaseStartup.MapDatabaseHealth(app);
 
 await app.RunAsync();
