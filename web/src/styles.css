@@ -201,3 +201,39 @@ th {
   gap: 0.65rem;
   margin-top: 0.75rem;
 }
+.diagram {
+  position: relative;
+  margin: 1rem 0;
+  overflow: hidden;
+  background: #e6edf2;
+}
+.diagram img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.diagram-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0.4rem 0.7rem;
+  border-radius: 0.35rem;
+  background: #152d42;
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.movable {
+  touch-action: none;
+  cursor: grab;
+}
+.movable:active {
+  cursor: grabbing;
+}
+.diagram-actions,
+.diagram-markers li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  margin-top: 0.75rem;
+}

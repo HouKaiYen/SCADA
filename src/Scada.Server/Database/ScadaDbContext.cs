@@ -4,6 +4,7 @@ using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.Alarms;
+using Scada.Server.Modules.Graphics;
 
 namespace Scada.Server.Database;
 
@@ -21,6 +22,7 @@ internal sealed class ScadaDbContext(DbContextOptions<ScadaDbContext> options) :
         BacnetData.Configure(modelBuilder);
         ModbusData.Configure(modelBuilder);
         AlarmData.Configure(modelBuilder);
+        GraphicPage.Configure(modelBuilder);
         modelBuilder.Entity<Account>(account =>
         {
             account.ToTable("scada_accounts", table => table.HasCheckConstraint("scada_accounts_role_check",

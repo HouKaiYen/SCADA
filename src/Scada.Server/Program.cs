@@ -4,6 +4,7 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Alarms;
+using Scada.Server.Modules.Graphics;
 using Scada.Server.Modules.Licensing;
 using Scada.Server.Modules.Points;
 
@@ -35,6 +36,8 @@ app.MapLicensing();
 app.MapPointActivation();
 app.MapAcquisition();
 app.MapAlarms();
+app.MapGraphics();
+app.MapFallbackToFile("/graphics/{slug:nonfile?}", "index.html");
 DatabaseStartup.MapDatabaseHealth(app);
 
 await app.RunAsync();

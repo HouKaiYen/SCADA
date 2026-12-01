@@ -471,6 +471,45 @@ namespace Scada.Server.Database.Migrations
                     b.ToTable("scada_alarm_sources", (string)null);
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Graphics.GraphicPage", b =>
+                {
+                    b.Property<string>("Slug")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("slug");
+
+                    b.Property<byte[]>("Background")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("background");
+
+                    b.Property<string>("Layout")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("layout");
+
+                    b.Property<string>("MediaType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("media_type");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("title");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Slug");
+
+                    b.ToTable("scada_graphic_pages", (string)null);
+                });
+
             modelBuilder.Entity("Scada.Server.Database.EquipmentData+Device", b =>
                 {
                     b.HasOne("Scada.Server.Database.EquipmentData+DeviceCategory", null)

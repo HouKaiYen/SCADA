@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AlarmRules } from './AlarmRules';
+import { Graphics } from './Graphics';
 import {
   jsonPost,
   request,
@@ -303,6 +304,7 @@ function AlarmCenter({ permissions }: { permissions: Permissions }) {
       </header>
       <main className="workspace">
         <nav aria-label="警報功能">
+          <a href="/graphics">圖控頁面</a>
           <button
             aria-pressed={view === 'live'}
             onClick={() => setView('live')}
@@ -449,11 +451,33 @@ function App() {
         正在連線…
       </main>
     );
-  return permissions ? (
-    <AlarmCenter permissions={permissions} />
-  ) : (
-    <SignIn onSignedIn={setPermissions} />
+  if (!permissions) return <SignIn onSignedIn={setPermissions} />;
+  const graphicalPage = window.location.pathname.match(
+    /^\/graphics(?:\/([a-z0-9][a-z0-9-]{0,63}))?\/?$/,
   );
+  if (graphicalPage) {
+    return (
+      <>
+        <header className="top">
+          <div>
+            <span>SCADA</span>
+            <h1>圖控</h1>
+          </div>
+        </header>
+        <main className="workspace">
+          <nav aria-label="圖控導覽">
+            <a href="/">警報中心</a>
+            <a href="/graphics">圖控頁面</a>
+          </nav>
+          <Graphics
+            slug={graphicalPage[1] ?? null}
+            mayEdit={permissions.import}
+          />
+        </main>
+      </>
+    );
+  }
+  return <AlarmCenter permissions={permissions} />;
 }
 
 const root = document.getElementById('root');
