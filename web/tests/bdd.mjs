@@ -1,0 +1,72 @@
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import pg from 'pg';
+import { verifyAccounts } from './accounts.mjs';
+
+const project = fileURLToPath(new URL('../../src/Scada.Server/', import.meta.url));
+const fixtures = new URL('../../tests/', import.meta.url);
+const port = process.env.SCADA_BDD_PORT ?? '5080';
+const url = 'http://127.0.0.1:' + port;
+
+if (!process.env.ConnectionStrings__Scada || !process.env.PGDATABASE) {
+  throw new Error('Configure ConnectionStrings__Scada and PGDATABASE for a dedicated test database.');
+}
+
+function startServer() {
+  const process = spawn('dotnet', ['bin/Debug/net10.0/Scada.Server.dll', '--urls', url], {
+    cwd: project,
+    stdio: 'inherit',
+    windowsHide: true,
+  });
+  return { process, exited: once(process, 'exit') };
+}
+
+async function stopServer({ process, exited }) {
+  if (process.exitCode === null && process.signalCode === null) process.kill();
+  await exited;
+}
+
+async function ready({ process }) {
+  for (let attempt = 0; attempt < 30; attempt++) {
+    if (process.exitCode !== null) throw new Error('SCADA exited before becoming ready.');
+    const response = await fetch(url + '/api/health', {
+      signal: AbortSignal.timeout(1000),
+    }).catch(() => null);
+    if (response?.ok) return;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  throw new Error('SCADA did not become ready.');
+}
+
+let server = startServer();
+try {
+  await ready(server);
+  const bootstrap = spawnSync(
+    'pwsh',
+    ['-NoProfile', '-File', fileURLToPath(new URL('Test-Bootstrap.ps1', fixtures)), '-BaseUrl', url],
+    { stdio: 'inherit', windowsHide: true },
+  );
+  if (bootstrap.error) throw bootstrap.error;
+  if (bootstrap.status !== 0) throw new Error('Bootstrap scenario failed.');
+
+  const verifyAfterRestart = await verifyAccounts(url);
+  await stopServer(server);
+  server = startServer();
+  await ready(server);
+  await verifyAfterRestart();
+
+  // OpenSpec point-management / 點位編輯與匯入驗收 (stable identity portion).
+  const client = new pg.Client({ connectionTimeoutMillis: 5000 });
+  await client.connect();
+  try {
+    const scenario = await readFile(new URL('point-identity.sql', fixtures), 'utf8');
+    await client.query(scenario);
+    console.log('PASS: point-management / 點位編輯與匯入驗收 (stable identity)');
+  } finally {
+    await client.end();
+  }
+} finally {
+  await stopServer(server);
+}

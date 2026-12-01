@@ -51,6 +51,9 @@ jobs:
 
       - name: Restore and audit NuGet dependencies
         run: dotnet restore SCADA.slnx -p:NuGetAudit=true -p:NuGetAuditMode=all -p:WarningsAsErrors=NU1900%3BNU1903%3BNU1904%3BNU1905
+      - name: Check server code organization
+        shell: pwsh
+        run: ./tests/Test-CodeOrganization.ps1
       - name: Check C# formatting and analyzers
         run: dotnet format SCADA.slnx --verify-no-changes --no-restore
 
@@ -77,18 +80,7 @@ jobs:
           PGDATABASE: scada_ci
           PGUSER: scada_ci
           PGPASSWORD: scada-ci-disposable
-        run: |
-          dotnet run --project src/Scada.Server --no-build -- --urls http://127.0.0.1:5080 &
-          server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
-          for attempt in $(seq 1 30); do
-            if curl --silent --fail http://127.0.0.1:5080/api/health >/dev/null; then
-              break
-            fi
-            sleep 1
-          done
-          pwsh -NoProfile -File tests/Test-Bootstrap.ps1
-          psql --no-psqlrc --set ON_ERROR_STOP=on --file tests/point-identity.sql
+        run: npm --prefix web run test:bdd
 
   windows-hooks:
     runs-on: windows-latest
