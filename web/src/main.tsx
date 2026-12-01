@@ -22,10 +22,11 @@ const date = (value: string | null) =>
 
 function SignIn({
   onSignedIn,
+  changePassword = false,
 }: {
   onSignedIn: (permissions: Permissions) => void;
+  changePassword?: boolean;
 }) {
-  const [changePassword, setChangePassword] = useState(false);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -43,9 +44,7 @@ function SignIn({
             newPassword: data.get('newPassword'),
           }),
         );
-        form.reset();
-        setChangePassword(false);
-        setMessage('密碼已更新。請使用新密碼登入。');
+        window.location.replace('/');
         return;
       }
       await request(
@@ -57,11 +56,14 @@ function SignIn({
       );
       onSignedIn(await request<Permissions>('/api/auth/permissions'));
     } catch (error) {
-      if (error instanceof RequestError && error.status === 428) {
-        form.reset();
-        setChangePassword(true);
-      } else if (error instanceof RequestError && error.status === 429) {
+      if (error instanceof RequestError && error.status === 429) {
         setMessage('登入嘗試過於頻繁，請稍後再試。');
+      } else if (
+        changePassword &&
+        error instanceof RequestError &&
+        error.status === 403
+      ) {
+        setMessage('請在 SCADA 主機本機更換初始密碼。');
       } else {
         setMessage(
           error instanceof RequestError && error.status === 401
@@ -107,6 +109,7 @@ function SignIn({
         <button className="primary" disabled={busy}>
           {changePassword ? '變更密碼' : '登入'}
         </button>
+        {changePassword && <a href="/">稍後再說</a>}
         <p role="status">{message}</p>
       </form>
     </main>
@@ -463,7 +466,11 @@ function AlarmCenter({
 
 function App() {
   const [permissions, setPermissions] = useState<Permissions | null>();
-  const automatic = useAutomaticAlarmNavigation(permissions?.control === true);
+  const changingPassword =
+    new URLSearchParams(window.location.search).get('change-password') === '1';
+  const automatic = useAutomaticAlarmNavigation(
+    permissions?.control === true && !changingPassword,
+  );
   useEffect(() => {
     const controller = new AbortController();
     void request<Permissions>('/api/auth/permissions', {
@@ -482,6 +489,29 @@ function App() {
       </main>
     );
   if (!permissions) return <SignIn onSignedIn={setPermissions} />;
+  if (permissions.passwordChangeRecommended && changingPassword) {
+    return <SignIn onSignedIn={setPermissions} changePassword />;
+  }
+  return (
+    <>
+      {permissions.passwordChangeRecommended && (
+        <aside className="password-reminder" role="status">
+          目前使用初始管理員密碼，建議更換。{' '}
+          <a href="/?change-password=1">更換密碼</a>
+        </aside>
+      )}
+      <AuthenticatedView permissions={permissions} automatic={automatic} />
+    </>
+  );
+}
+
+function AuthenticatedView({
+  permissions,
+  automatic,
+}: {
+  permissions: Permissions;
+  automatic: ReturnType<typeof useAutomaticAlarmNavigation>;
+}) {
   if (
     window.location.pathname === '/reliability' ||
     window.location.pathname === '/reliability/'

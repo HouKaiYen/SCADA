@@ -10,6 +10,11 @@ body {
   margin: 0;
   line-height: 1.5;
 }
+.password-reminder {
+  padding: 0.45rem 1rem;
+  background: #fff2d7;
+  color: #673800;
+}
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,

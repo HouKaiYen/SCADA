@@ -11,6 +11,7 @@ internal static class AccountsModule
     internal const string Import = "point-import";
     internal const string Administrator = "administrator";
     internal const string CredentialRequests = "credential-requests";
+    internal const string InitialPasswordSession = "scada-initial-password";
 
     public static void AddAccounts(this IServiceCollection services)
     {
@@ -44,6 +45,20 @@ internal static class AccountsModule
             options.Cookie.SameSite = SameSiteMode.Strict;
             options.ExpireTimeSpan = TimeSpan.FromHours(8);
             options.SlidingExpiration = false;
+            options.Events.OnValidatePrincipal = async context =>
+            {
+                if (context.Principal?.HasClaim(InitialPasswordSession, "true") != true)
+                {
+                    return;
+                }
+                string username = context.Principal.Identity!.Name!;
+                IAccountStore accounts = context.HttpContext.RequestServices.GetRequiredService<IAccountStore>();
+                StoredAccount? account = await accounts.FindAsync(username, context.HttpContext.RequestAborted);
+                if (account is not { MustChange: true })
+                {
+                    context.RejectPrincipal();
+                }
+            };
             options.Events.OnRedirectToLogin = context =>
             {
                 context.Response.StatusCode = StatusCodes.Status401Unauthorized;

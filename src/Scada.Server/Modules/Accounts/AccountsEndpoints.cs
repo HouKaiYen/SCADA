@@ -24,7 +24,8 @@ internal static class AccountsEndpoints
             Results.Ok(new
             {
                 control = (await authorization.AuthorizeAsync(context.User, AccountsModule.Control)).Succeeded,
-                import = (await authorization.AuthorizeAsync(context.User, AccountsModule.Import)).Succeeded
+                import = (await authorization.AuthorizeAsync(context.User, AccountsModule.Import)).Succeeded,
+                passwordChangeRecommended = context.User.HasClaim(AccountsModule.InitialPasswordSession, "true")
             })).RequireAuthorization();
     }
 
@@ -43,12 +44,11 @@ internal static class AccountsEndpoints
             return Results.Unauthorized();
         }
 
+        List<Claim> claims = [new(ClaimTypes.Name, account.Username), new(ClaimTypes.Role, account.Role)];
         if (account.MustChange)
         {
-            return local ? Results.StatusCode(StatusCodes.Status428PreconditionRequired) : Results.Unauthorized();
+            claims.Add(new Claim(AccountsModule.InitialPasswordSession, "true"));
         }
-
-        Claim[] claims = [new(ClaimTypes.Name, account.Username), new(ClaimTypes.Role, account.Role)];
         ClaimsIdentity identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         await context.SignInAsync(new ClaimsPrincipal(identity));
         return Results.NoContent();

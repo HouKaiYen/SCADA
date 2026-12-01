@@ -18,7 +18,11 @@ export type Alarm = {
   triggeredPointIds: string[];
   triggeredSources: Point[];
 };
-export type Permissions = { control: boolean; import: boolean };
+export type Permissions = {
+  control: boolean;
+  import: boolean;
+  passwordChangeRecommended: boolean;
+};
 
 export class RequestError extends Error {
   constructor(public status: number) {

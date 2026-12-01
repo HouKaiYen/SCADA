@@ -14,8 +14,12 @@ export async function verifyAccounts(url) {
 
   const temporary = { username: 'admin', password: 'admin' };
   const firstLogin = await send('login', temporary);
-  assert.equal(firstLogin.status, 428);
-  assert.equal(firstLogin.headers.get('set-cookie'), null);
+  assert.equal(firstLogin.status, 204);
+  const initialCookie = firstLogin.headers.get('set-cookie').split(';')[0];
+  assert.deepEqual(await (await send('permissions', undefined, initialCookie)).json(), {
+    control: true, import: true, passwordChangeRecommended: true,
+  });
+  assert.equal((await fetch(url + '/api/alarms/live', { headers: { Cookie: initialCookie } })).status, 200);
 
   const passwords = [crypto.randomUUID(), crypto.randomUUID()];
   const passwordChanges = await Promise.all(passwords.map((newPassword) =>
@@ -26,9 +30,11 @@ export async function verifyAccounts(url) {
   assert.ok([401, 409].includes(passwordChanges[1 - winner].status));
   const password = passwords[winner];
   assert.equal((await send('login', temporary)).status, 401);
+  assert.equal((await send('permissions', undefined, initialCookie)).status, 401);
   const adminLogin = await send('login', { username: 'admin', password });
   assert.equal(adminLogin.status, 204);
   const adminCookie = adminLogin.headers.get('set-cookie').split(';')[0];
+  assert.equal((await (await send('permissions', undefined, adminCookie)).json()).passwordChangeRecommended, false);
 
   const reader = { username: 'reader', password: crypto.randomUUID() };
   const duplicate = await Promise.all([
@@ -42,6 +48,7 @@ export async function verifyAccounts(url) {
   assert.deepEqual(await (await send('permissions', undefined, readerCookie)).json(), {
     control: false,
     import: false,
+    passwordChangeRecommended: false,
   });
   assert.equal((await send('accounts', { ...reader, role: 'administrator' }, readerCookie)).status, 403);
   return async () => {
