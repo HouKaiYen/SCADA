@@ -1,5 +1,6 @@
 using System;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Scada.Server.Modules.Accounts;
 
 #nullable disable
 
@@ -11,8 +12,6 @@ namespace Scada.Server.Database.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.Sql(LegacyBaseline.Prepare);
-
             migrationBuilder.CreateTable(
                 name: "scada_accounts",
                 columns: table => new
@@ -111,11 +110,24 @@ namespace Scada.Server.Database.Migrations
                         principalTable: "scada_points",
                         principalColumn: "id");
                 });
-            migrationBuilder.Sql(LegacyBaseline.Complete());
+            migrationBuilder.InsertData(
+                table: "scada_device_categories",
+                columns: ["code", "name"],
+                values: new object[,]
+                {
+                    { "ventilation", "送排風" }, { "water", "給排水" }, { "security", "安全" },
+                    { "power", "電力" }, { "fire", "消防" }, { "lighting", "照明" },
+                    { "intercom", "對講機" }, { "parking", "停管" }, { "elevator", "電梯" },
+                    { "surveillance", "監視" }, { "hvac", "空調" }, { "access-control", "門禁" }
+                });
+            migrationBuilder.InsertData(
+                table: "scada_accounts",
+                columns: ["username", "password_hash", "role", "password_change_required"],
+                values: ["admin", AccountService.HashInitialPassword(), "administrator", true]);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder) =>
-            throw new NotSupportedException("Restore the pre-upgrade backup to reverse this migration.");
+            throw new NotSupportedException("Reverting the baseline would remove SCADA data.");
     }
 }

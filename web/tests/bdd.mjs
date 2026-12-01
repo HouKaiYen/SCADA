@@ -1,11 +1,11 @@
 import { spawn, spawnSync } from 'node:child_process';
+import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import pg from 'pg';
 import { verifyAccounts } from './accounts.mjs';
-import { verifyDatabaseMigration } from './database-migration.mjs';
 import { licensePublicKey, verifyLicensing } from './licensing.mjs';
 import { verifyPointQuota } from './point-quota.mjs';
 
@@ -18,27 +18,17 @@ if (!process.env.ConnectionStrings__Scada || !process.env.PGDATABASE) {
   throw new Error('Configure ConnectionStrings__Scada and PGDATABASE for a dedicated test database.');
 }
 
-function startServer(connectionString = process.env.ConnectionStrings__Scada, expectedFailure) {
+function startServer() {
   const published = process.env.SCADA_BDD_SERVER_EXE;
   const executable = published ? resolve(published) : 'dotnet';
   const args = published ? [] : ['bin/Debug/net10.0/Scada.Server.dll'];
   const child = spawn(executable, [...args, '--urls', url], {
     cwd: published ? dirname(executable) : project,
-    env: { ...process.env, ConnectionStrings__Scada: connectionString, Licensing__PublicKey: licensePublicKey },
-    stdio: expectedFailure ? ['ignore', 'pipe', 'pipe'] : 'inherit',
+    env: { ...process.env, Licensing__PublicKey: licensePublicKey },
+    stdio: 'inherit',
     windowsHide: true,
   });
-  let output = '';
-  if (expectedFailure) {
-    for (const stream of [child.stdout, child.stderr]) {
-      stream.on('data', (chunk) => { output += chunk; });
-    }
-  }
-  return {
-    process: child,
-    exited: once(child, 'close'),
-    expectedFailureObserved: () => output.includes(expectedFailure),
-  };
+  return { process: child, exited: once(child, 'close') };
 }
 
 async function stopServer({ process, exited }) {
@@ -81,14 +71,18 @@ try {
   const client = new pg.Client({ connectionTimeoutMillis: 5000 });
   await client.connect();
   try {
+    const history = await client.query('SELECT "MigrationId" FROM "__EFMigrationsHistory"');
+    assert.deepEqual(history.rows, [{ MigrationId: '20261201112430_Baseline' }]);
+    const categories = await client.query('SELECT count(*)::integer AS count FROM scada_device_categories');
+    assert.equal(categories.rows[0].count, 12);
+    console.log('PASS: adopt-ef-core / baseline and initial categories persist across restart');
+
     const scenario = await readFile(new URL('point-identity.sql', fixtures), 'utf8');
     await client.query(scenario);
     console.log('PASS: point-management / 點位編輯與匯入驗收 (stable identity)');
   } finally {
     await client.end();
   }
-  await stopServer(server);
-  await verifyDatabaseMigration(startServer, stopServer, ready, verifyAfterRestart);
 } finally {
   await stopServer(server);
 }
