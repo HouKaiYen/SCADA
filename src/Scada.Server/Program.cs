@@ -17,7 +17,7 @@ builder.Services.AddSingleton<NpgsqlDataSource>(_ => NpgsqlDataSource.Create(con
 builder.Services.AddAccounts();
 builder.Services.AddLicensing();
 builder.Services.AddScoped<PointActivation>();
-builder.Services.AddDatabaseStartup(AccountService.SeedAsync);
+builder.Services.AddDatabaseStartup(AccountsModule.SeedAsync);
 
 WebApplication app = builder.Build();
 

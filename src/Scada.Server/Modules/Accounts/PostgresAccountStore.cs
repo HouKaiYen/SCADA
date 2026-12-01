@@ -2,7 +2,7 @@ using Npgsql;
 
 namespace Scada.Server.Modules.Accounts;
 
-internal sealed class PostgresAccountStore(NpgsqlDataSource database)
+internal sealed class PostgresAccountStore(NpgsqlDataSource database) : IAccountStore
 {
     public static async Task SeedAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, string hash)
     {
@@ -19,7 +19,7 @@ internal sealed class PostgresAccountStore(NpgsqlDataSource database)
         await command.ExecuteNonQueryAsync();
     }
 
-    public async Task<Account?> FindAsync(
+    public async Task<StoredAccount?> FindAsync(
         string username, CancellationToken cancellationToken)
     {
         await using NpgsqlCommand query = database.CreateCommand("""
@@ -28,7 +28,7 @@ internal sealed class PostgresAccountStore(NpgsqlDataSource database)
         query.Parameters.AddWithValue("name", username);
         await using NpgsqlDataReader row = await query.ExecuteReaderAsync(cancellationToken);
         return await row.ReadAsync(cancellationToken)
-            ? new Account(row.GetString(0), row.GetString(1), row.GetBoolean(2))
+            ? new StoredAccount(row.GetString(0), row.GetString(1), row.GetBoolean(2))
             : null;
     }
 
@@ -55,6 +55,4 @@ internal sealed class PostgresAccountStore(NpgsqlDataSource database)
         insert.Parameters.AddWithValue("role", role);
         return await insert.ExecuteNonQueryAsync(cancellationToken) == 1;
     }
-
-    internal sealed record Account(string Hash, string Role, bool MustChange);
 }

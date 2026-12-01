@@ -1,9 +1,8 @@
 using Microsoft.AspNetCore.Identity;
-using Npgsql;
 
 namespace Scada.Server.Modules.Accounts;
 
-internal sealed class AccountService(PostgresAccountStore store)
+internal sealed class AccountService(IAccountStore store)
 {
     private const string DefaultAdmin = "admin";
     private static readonly PasswordHasher<string> Hasher = new();
@@ -12,8 +11,7 @@ internal sealed class AccountService(PostgresAccountStore store)
 
     internal sealed record Login(string Username, string Role, bool MustChange);
 
-    public static Task SeedAsync(NpgsqlConnection connection, NpgsqlTransaction transaction) =>
-        PostgresAccountStore.SeedAsync(connection, transaction, Hasher.HashPassword(DefaultAdmin, "admin"));
+    internal static string HashInitialPassword() => Hasher.HashPassword(DefaultAdmin, "admin");
 
     public async Task<Login?> AuthenticateAsync(
         string? username, string? password, CancellationToken cancellationToken)
@@ -24,7 +22,7 @@ internal sealed class AccountService(PostgresAccountStore store)
         }
 
         string name = username!.ToLowerInvariant();
-        PostgresAccountStore.Account? account = await store.FindAsync(name, cancellationToken);
+        StoredAccount? account = await store.FindAsync(name, cancellationToken);
         return account is not null && Matches(name, account.Hash, password)
             ? new Login(name, account.Role, account.MustChange)
             : null;
@@ -38,7 +36,7 @@ internal sealed class AccountService(PostgresAccountStore store)
             return SaveResult.Invalid;
         }
 
-        PostgresAccountStore.Account? account = await store.FindAsync(DefaultAdmin, cancellationToken);
+        StoredAccount? account = await store.FindAsync(DefaultAdmin, cancellationToken);
         if (account is not { MustChange: true } || !Matches(DefaultAdmin, account.Hash, currentPassword))
         {
             return SaveResult.Unauthorized;
