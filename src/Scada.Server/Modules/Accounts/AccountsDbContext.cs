@@ -1,0 +1,31 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace Scada.Server.Modules.Accounts;
+
+internal sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> options) : DbContext(options)
+{
+    public DbSet<Account> Accounts => Set<Account>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Account>(account =>
+        {
+            account.ToTable("scada_accounts", table => table.HasCheckConstraint("scada_accounts_role_check",
+                "role IN ('administrator', 'engineer', 'operator', 'viewer')"));
+            account.HasKey(item => item.Username).HasName("scada_accounts_pkey");
+            account.Property(item => item.Username).HasColumnName("username");
+            account.Property(item => item.PasswordHash).HasColumnName("password_hash");
+            account.Property(item => item.Role).HasColumnName("role");
+            account.Property(item => item.PasswordChangeRequired).HasColumnName("password_change_required")
+                .HasDefaultValue(false);
+        });
+    }
+
+    internal sealed class Account
+    {
+        public required string Username { get; init; }
+        public required string PasswordHash { get; init; }
+        public required string Role { get; init; }
+        public bool PasswordChangeRequired { get; init; }
+    }
+}

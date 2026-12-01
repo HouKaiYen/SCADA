@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace Scada.Server.Modules.Accounts;
@@ -10,12 +11,14 @@ internal static class AccountsModule
     internal const string Administrator = "administrator";
 
     public static Task SeedAsync(NpgsqlConnection connection, NpgsqlTransaction transaction) =>
-        PostgresAccountStore.SeedAsync(connection, transaction, AccountService.HashInitialPassword());
+        AccountBootstrap.SeedAsync(connection, transaction, AccountService.HashInitialPassword());
 
     public static void AddAccounts(this IServiceCollection services)
     {
+        services.AddDbContext<AccountsDbContext>((provider, options) =>
+            options.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>()));
         services.AddScoped<AccountService>();
-        services.AddScoped<IAccountStore, PostgresAccountStore>();
+        services.AddScoped<IAccountStore, EfAccountStore>();
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
         {
             options.Cookie.Name = "__Host-scada-session";

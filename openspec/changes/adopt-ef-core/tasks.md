@@ -2,8 +2,8 @@
 
 ## 1. EF Core 帳號存取
 
-- [ ] 1.1 加入相容 provider、註冊 DbContext 並對應既有帳號表。驗證專案建置及既有 SQL 遷移仍是唯一的結構來源。
-- [ ] 1.2 實作 EF Core 的 IAccountStore，驗證首次換密、重複帳號拒絕、重啟後登入與既有資料相容。
+- [x] 1.1 加入相容 provider、註冊 DbContext 並對應既有帳號表。驗證專案建置及既有 SQL 遷移仍是唯一的結構來源。
+- [x] 1.2 實作 EF Core 的 IAccountStore，驗證首次換密、重複帳號拒絕、重啟後登入與既有資料相容。
 
 ## 2. 遷移接管
 

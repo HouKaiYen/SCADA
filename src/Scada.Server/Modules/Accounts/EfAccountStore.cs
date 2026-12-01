@@ -1,0 +1,43 @@
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace Scada.Server.Modules.Accounts;
+
+internal sealed class EfAccountStore(AccountsDbContext database) : IAccountStore
+{
+    public Task<StoredAccount?> FindAsync(string username, CancellationToken cancellationToken) =>
+        database.Accounts.AsNoTracking()
+            .Where(account => account.Username == username)
+            .Select(account => new StoredAccount(account.PasswordHash, account.Role, account.PasswordChangeRequired))
+            .SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<bool> UpdateInitialPasswordAsync(
+        string newHash, string oldHash, CancellationToken cancellationToken)
+    {
+        int affected = await database.Accounts
+            .Where(account => account.Username == "admin" && account.PasswordChangeRequired
+                && account.PasswordHash == oldHash)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(account => account.PasswordHash, newHash)
+                .SetProperty(account => account.PasswordChangeRequired, false), cancellationToken);
+
+        return affected == 1;
+    }
+
+    public async Task<bool> InsertAsync(string username, string hash, string role, CancellationToken cancellationToken)
+    {
+        AccountsDbContext.Account account = new() { Username = username, PasswordHash = hash, Role = role };
+        database.Accounts.Add(account);
+        try
+        {
+            await database.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException error) when (error.InnerException is PostgresException
+        { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "scada_accounts_pkey" })
+        {
+            database.Entry(account).State = EntityState.Detached;
+            return false;
+        }
+    }
+}

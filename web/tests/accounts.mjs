@@ -17,18 +17,25 @@ export async function verifyAccounts(url) {
   assert.equal(firstLogin.status, 428);
   assert.equal(firstLogin.headers.get('set-cookie'), null);
 
-  const password = crypto.randomUUID();
-  assert.equal(
-    (await send('initial-password', { currentPassword: temporary.password, newPassword: password })).status,
-    204,
-  );
+  const passwords = [crypto.randomUUID(), crypto.randomUUID()];
+  const passwordChanges = await Promise.all(passwords.map((newPassword) =>
+    send('initial-password', { currentPassword: temporary.password, newPassword }),
+  ));
+  const winner = passwordChanges.findIndex((response) => response.status === 204);
+  assert.notEqual(winner, -1);
+  assert.ok([401, 409].includes(passwordChanges[1 - winner].status));
+  const password = passwords[winner];
   assert.equal((await send('login', temporary)).status, 401);
   const adminLogin = await send('login', { username: 'admin', password });
   assert.equal(adminLogin.status, 204);
   const adminCookie = adminLogin.headers.get('set-cookie').split(';')[0];
 
   const reader = { username: 'reader', password: crypto.randomUUID() };
-  assert.equal((await send('accounts', { ...reader, role: 'viewer' }, adminCookie)).status, 201);
+  const duplicate = await Promise.all([
+    send('accounts', { ...reader, role: 'viewer' }, adminCookie),
+    send('accounts', { ...reader, role: 'viewer' }, adminCookie),
+  ]);
+  assert.deepEqual(duplicate.map((response) => response.status).sort(), [201, 409]);
   const readerLogin = await send('login', reader);
   assert.equal(readerLogin.status, 204);
   const readerCookie = readerLogin.headers.get('set-cookie').split(';')[0];
