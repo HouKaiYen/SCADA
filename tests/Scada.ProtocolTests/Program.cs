@@ -72,6 +72,8 @@ finally
     }
 }
 
+BacnetSimulation.Verify();
+
 static void Expect(bool condition, string message)
 {
     if (!condition)

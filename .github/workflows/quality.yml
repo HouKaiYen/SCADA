@@ -72,7 +72,7 @@ jobs:
       - name: Build SCADA
         run: dotnet build SCADA.slnx --no-restore
 
-      - name: Verify Modbus protocol simulations
+      - name: Verify Modbus and BACnet protocol simulations
         run: dotnet run --project tests/Scada.ProtocolTests --no-build
 
       - name: Verify bootstrap and point identity

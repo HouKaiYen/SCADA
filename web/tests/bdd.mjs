@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import pg from 'pg';
 import { verifyAcquisition } from './acquisition.mjs';
+import { verifyBacnetIp } from './bacnet-ip.mjs';
 import { verifyAccounts } from './accounts.mjs';
 import { licensePublicKey, verifyLicensing } from './licensing.mjs';
 import { verifyModbusConfiguration } from './modbus-configuration.mjs';
@@ -87,6 +88,7 @@ try {
     await verifyAcquisition(client, url, administrator);
     await verifyModbusConfiguration(client);
     await verifyModbusTcp(client, url, administrator);
+    await verifyBacnetIp(client, url, administrator);
   } finally {
     await client.end();
   }

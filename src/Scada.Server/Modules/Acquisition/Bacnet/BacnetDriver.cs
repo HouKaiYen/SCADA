@@ -1,0 +1,69 @@
+using System.IO.BACnet;
+using System.Net;
+using System.Net.Sockets;
+
+namespace Scada.Server.Modules.Acquisition.Bacnet;
+
+internal sealed class BacnetDriver
+{
+    public double Read(BacnetDevice device, BacnetPoint point, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        using BacnetClient client = OpenClient(device);
+        if (!client.ReadPropertyRequest(Address(device), Object(point), (BacnetPropertyIds)point.PropertyId,
+            out IList<BacnetValue> values))
+        {
+            throw new TimeoutException("BACnet/IP did not respond to ReadProperty.");
+        }
+
+        double? number = values.Count == 1 ? values[0].Value switch
+        {
+            bool item => item ? 1 : 0,
+            int item => item,
+            uint item => item,
+            float item => item,
+            double item => item,
+            _ => null
+        } : null;
+        return number is double value && double.IsFinite(value)
+            ? value
+            : throw new InvalidDataException("The BACnet/IP property did not contain a finite scalar.");
+    }
+
+    public void Write(BacnetDevice device, BacnetPoint point, BacnetValue value, byte? priority,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        using BacnetClient client = OpenClient(device);
+        if (!client.WritePropertyRequest(Address(device), Object(point), (BacnetPropertyIds)point.PropertyId, [value],
+            priority: priority))
+        {
+            throw new TimeoutException("BACnet/IP did not acknowledge WriteProperty.");
+        }
+    }
+
+    private static BacnetAddress Address(BacnetDevice device) =>
+        new(BacnetAddressTypes.IP, new IPEndPoint(device.Address, device.Port).ToString());
+
+    private static BacnetObjectId Object(BacnetPoint point) =>
+        new((BacnetObjectTypes)point.ObjectType, (uint)point.ObjectInstance);
+
+    private static BacnetClient OpenClient(BacnetDevice device)
+    {
+        using UdpClient route = new(AddressFamily.InterNetwork);
+        route.Connect(device.Address, device.Port);
+        string localAddress = ((IPEndPoint)route.Client.LocalEndPoint!).Address.ToString();
+        BacnetClient client = new(new BacnetIpUdpProtocolTransport(0, true, localEndpointIp: localAddress),
+            timeout: 1000, retries: 1);
+        try
+        {
+            client.Start();
+            return client;
+        }
+        catch
+        {
+            client.Dispose();
+            throw;
+        }
+    }
+}

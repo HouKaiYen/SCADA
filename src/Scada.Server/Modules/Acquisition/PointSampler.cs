@@ -3,15 +3,18 @@ using System.Net.Sockets;
 using NModbus;
 using Npgsql;
 using Scada.Server.Database;
+using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition.Modbus;
 
 namespace Scada.Server.Modules.Acquisition;
 
 internal sealed class PointSampler(
-    IServiceScopeFactory scopes, IPointReader reader, ModbusDriver modbus, TimeProvider clock, ILogger<PointSampler> logger) : BackgroundService
+    IServiceScopeFactory scopes, IPointReader reader, ModbusDriver modbus, BacnetDriver bacnet,
+    TimeProvider clock, ILogger<PointSampler> logger) : BackgroundService
 {
     private sealed record Target(Guid PointId, string Address, PointSample? Previous);
     private sealed record ModbusTarget(ModbusConnection Connection, ModbusDevice Device, ModbusPoint Point, PointSample? Previous);
+    private sealed record BacnetTarget(BacnetDevice Device, BacnetPoint Point, PointSample? Previous);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -72,6 +75,30 @@ internal sealed class PointSampler(
                 or UnauthorizedAccessException or SlaveException)
             {
                 logger.LogDebug(error, "Unable to read Modbus point {PointId}.", target.Point.PointId);
+            }
+            AddSample(samples, target.Point.PointId, value, target.Previous);
+        }
+
+        List<BacnetTarget> bacnetTargets = await (
+            from binding in database.Set<BacnetPoint>()
+            join point in database.Set<EquipmentData.Point>() on binding.PointId equals point.Id
+            join equipment in database.Set<EquipmentData.Device>() on point.DeviceId equals equipment.Id
+            join device in database.Set<BacnetDevice>() on equipment.Id equals device.DeviceId
+            where point.Enabled && !point.IsCalculated && equipment.Protocol == "bacnetIp"
+            select new BacnetTarget(device, binding, samples.Where(sample => sample.PointId == point.Id)
+                .OrderByDescending(sample => sample.SampledAt).FirstOrDefault()))
+            .AsNoTracking().ToListAsync(cancellationToken);
+        foreach (BacnetTarget target in bacnetTargets)
+        {
+            double? value = null;
+            try
+            {
+                value = bacnet.Read(target.Device, target.Point, cancellationToken);
+            }
+            catch (Exception error) when (error is IOException or SocketException or TimeoutException
+                || error.GetType() == typeof(Exception))
+            {
+                logger.LogDebug(error, "Unable to read BACnet point {PointId}.", target.Point.PointId);
             }
             AddSample(samples, target.Point.PointId, value, target.Previous);
         }

@@ -17,7 +17,7 @@ try {
     npm --prefix web run build
     dotnet publish src/Scada.Server/Scada.Server.csproj --configuration Release --runtime win-x64 --self-contained --output $destination
 
-    foreach ($file in 'Scada.Server.exe', 'coreclr.dll', 'Microsoft.Extensions.Hosting.WindowsServices.dll', 'wwwroot/index.html') {
+    foreach ($file in 'Scada.Server.exe', 'coreclr.dll', 'Microsoft.Extensions.Hosting.WindowsServices.dll', 'wwwroot/index.html', 'Licenses/BACnet-4.0.0.txt') {
         if (!(Test-Path -LiteralPath (Join-Path $destination $file) -PathType Leaf)) {
             throw "Publish verification failed. Missing $file."
         }

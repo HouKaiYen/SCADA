@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 using Scada.Server.Modules.Acquisition;
+using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition.Modbus;
 
 namespace Scada.Server.Database;
@@ -16,6 +17,7 @@ internal sealed class ScadaDbContext(DbContextOptions<ScadaDbContext> options) :
     {
         EquipmentData.Configure(modelBuilder);
         AcquisitionData.Configure(modelBuilder);
+        BacnetData.Configure(modelBuilder);
         ModbusData.Configure(modelBuilder);
         modelBuilder.Entity<Account>(account =>
         {
