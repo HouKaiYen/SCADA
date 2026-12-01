@@ -8,6 +8,7 @@ import pg from 'pg';
 import { verifyAcquisition } from './acquisition.mjs';
 import { verifyAccounts } from './accounts.mjs';
 import { licensePublicKey, verifyLicensing } from './licensing.mjs';
+import { verifyModbusConfiguration } from './modbus-configuration.mjs';
 import { verifyPointQuota } from './point-quota.mjs';
 
 const project = fileURLToPath(new URL('../../src/Scada.Server/', import.meta.url));
@@ -83,6 +84,7 @@ try {
     await client.query(scenario);
     console.log('PASS: point-management / 點位編輯與匯入驗收 (stable identity)');
     await verifyAcquisition(client, url, administrator);
+    await verifyModbusConfiguration(client);
   } finally {
     await client.end();
   }

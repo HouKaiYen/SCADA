@@ -186,6 +186,110 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Acquisition.Modbus.ModbusConnection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int?>("BaudRate")
+                        .HasColumnType("integer")
+                        .HasColumnName("baud_rate");
+
+                    b.Property<int?>("DataBits")
+                        .HasColumnType("integer")
+                        .HasColumnName("data_bits");
+
+                    b.Property<string>("Host")
+                        .HasColumnType("text")
+                        .HasColumnName("host");
+
+                    b.Property<string>("Parity")
+                        .HasColumnType("text")
+                        .HasColumnName("parity");
+
+                    b.Property<int?>("Port")
+                        .HasColumnType("integer")
+                        .HasColumnName("port");
+
+                    b.Property<string>("SerialPort")
+                        .HasColumnType("text")
+                        .HasColumnName("serial_port");
+
+                    b.Property<int?>("StopBits")
+                        .HasColumnType("integer")
+                        .HasColumnName("stop_bits");
+
+                    b.Property<string>("Transport")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("transport");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SerialPort")
+                        .IsUnique();
+
+                    b.ToTable("scada_modbus_connections", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_modbus_connection_parameters", "(transport = 'tcp' AND host IS NOT NULL AND btrim(host) <> ''\n    AND port IS NOT NULL AND port BETWEEN 1 AND 65535\n    AND serial_port IS NULL AND baud_rate IS NULL AND data_bits IS NULL\n    AND parity IS NULL AND stop_bits IS NULL)\nOR\n(transport = 'rtu' AND host IS NULL AND port IS NULL\n    AND serial_port IS NOT NULL AND serial_port ~ '^COM[1-9][0-9]*$'\n    AND baud_rate IS NOT NULL AND baud_rate > 0 AND data_bits = 8 AND data_bits IS NOT NULL\n    AND parity IS NOT NULL AND parity IN ('none', 'even', 'odd')\n    AND stop_bits IS NOT NULL AND stop_bits IN (1, 2))");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Acquisition.Modbus.ModbusDevice", b =>
+                {
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("device_id");
+
+                    b.Property<Guid>("ConnectionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("connection_id");
+
+                    b.Property<string>("Transport")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("transport");
+
+                    b.Property<int>("UnitId")
+                        .HasColumnType("integer")
+                        .HasColumnName("unit_id");
+
+                    b.HasKey("DeviceId");
+
+                    b.HasIndex("ConnectionId", "UnitId")
+                        .IsUnique();
+
+                    b.ToTable("scada_modbus_devices", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_modbus_device_unit_id", "(transport = 'tcp' AND unit_id BETWEEN 0 AND 255) OR (transport = 'rtu' AND unit_id BETWEEN 1 AND 247)");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Acquisition.Modbus.ModbusPoint", b =>
+                {
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id");
+
+                    b.Property<int>("Address")
+                        .HasColumnType("integer")
+                        .HasColumnName("address");
+
+                    b.Property<string>("Area")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("area");
+
+                    b.HasKey("PointId");
+
+                    b.ToTable("scada_modbus_points", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_modbus_point_address", "area IN ('coil', 'discreteInput', 'inputRegister', 'holdingRegister') AND address BETWEEN 0 AND 65535");
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Acquisition.PointSample", b =>
                 {
                     b.Property<Guid>("PointId")
@@ -242,6 +346,31 @@ namespace Scada.Server.Database.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("scada_point_bindings_point_id_fkey");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Acquisition.Modbus.ModbusDevice", b =>
+                {
+                    b.HasOne("Scada.Server.Database.EquipmentData+Device", null)
+                        .WithOne()
+                        .HasForeignKey("Scada.Server.Modules.Acquisition.Modbus.ModbusDevice", "DeviceId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Scada.Server.Modules.Acquisition.Modbus.ModbusConnection", null)
+                        .WithMany()
+                        .HasForeignKey("ConnectionId", "Transport")
+                        .HasPrincipalKey("Id", "Transport")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Acquisition.Modbus.ModbusPoint", b =>
+                {
+                    b.HasOne("Scada.Server.Database.EquipmentData+Point", null)
+                        .WithOne()
+                        .HasForeignKey("Scada.Server.Modules.Acquisition.Modbus.ModbusPoint", "PointId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Acquisition.PointSample", b =>
