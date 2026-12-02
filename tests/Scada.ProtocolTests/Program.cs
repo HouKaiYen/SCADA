@@ -10,6 +10,7 @@ EquipmentCommandPriorityScenarios.Run();
 EquipmentScheduleScenarios.Run();
 EquipmentInterlockScenarios.Run();
 EnergyUsageScenarios.Run();
+DemandSheddingScenarios.Run();
 if (Environment.GetEnvironmentVariable("SCADA_INTERLOCK_TEST_CONNECTION") is string interlockConnection)
 {
     await EquipmentInterlockScenarios.VerifyPostgresAsync(interlockConnection);

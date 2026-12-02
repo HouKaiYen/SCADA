@@ -50,6 +50,7 @@
 | `PUT /api/reliability/devices/{deviceId}/binding` | 具匯入權限可送 `{operatingPointId,operatingValue,faultPointId,faultValue,validForSeconds}` |
 | `GET /api/reliability/devices/{deviceId}/report` | 必填 `from,to`，回傳可靠度及區間明細 |
 | `GET /api/energy/points/{pointId}/usage` | 必填 `from,to`，水電累積表趨勢，詳見下節 |
+| `POST /api/energy/demand/simulation` | 登入後可重播模擬需量，回傳階段事件 |
 
 ### 水電用量查詢
 
@@ -71,6 +72,12 @@
   ]
 }
 ```
+
+### 需量模擬重播
+
+請求傳入 `stageCount`、`stages` 和 `readings`。省略 `stageCount` 時使用三階段。每階段需傳 `shedAbove`、`restoreAtOrBelow`、`delaySeconds` 與設備 UUID 陣列 `devices`。卸載門檻須遞增，復歸門檻不得遞減，且各階段復歸門檻須低於同階段卸載門檻。採樣須依時間遞增，每筆含 `at` 和 `kilowatts`，null 表示資料中斷並重設待觸發延遲。
+
+成功回傳 `{stageCount,events}`。每筆事件提供 `stage`（從 1 起算）、`direction`（`shed` 或 `restore`）、`at`、`kilowatts` 及 `devices`。卸載先低後高，復歸先高後低，兩者都套用個別階段延遲。無效輸入回傳 400。此端點只重播呼叫端提供的採樣，事件由回應傳回。
 
 ## 即時更新
 

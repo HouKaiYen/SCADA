@@ -40,4 +40,27 @@ export async function verifyEnergyUsage(database, url, administrator) {
     assert.deepEqual(result.intervals.map(({ usage, quality }) => [usage, quality]), [[5, 'good'], [null, 'missing']]);
   }
   console.log('PASS: energy-management / shared graphic meter, electricity and water usage with missing intervals');
+
+  const simulation = url + '/api/energy/demand/simulation';
+  const input = {
+    stageCount: 2,
+    stages: [100, 120].map(shedAbove => ({
+      shedAbove, restoreAtOrBelow: shedAbove - 10, delaySeconds: 0, devices: [crypto.randomUUID()],
+    })),
+    readings: [
+      { at: '2026-01-01T00:00:00Z', kilowatts: 130 },
+      { at: '2026-01-01T00:00:01Z', kilowatts: 80 },
+    ],
+  };
+  const replay = (body, authenticated = true) => fetch(simulation, {
+    method: 'POST', headers: authenticated ? headers : { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  assert.equal((await replay(input, false)).status, 401);
+  assert.equal((await replay({ ...input, stageCount: null })).status, 400);
+  const result = await replay(input);
+  assert.equal(result.status, 200);
+  assert.deepEqual((await result.json()).events.map(({ stage, direction }) => [stage, direction]),
+    [[1, 'shed'], [2, 'shed'], [2, 'restore'], [1, 'restore']]);
+  console.log('PASS: energy-management / authorized demand replay API and stage events');
 }
