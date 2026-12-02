@@ -91,7 +91,7 @@ internal sealed class PointBindingService(ScadaDbContext database, TimeProvider 
 
     public async Task<OperationResult> HistoryAsync(Guid id, CancellationToken token)
     {
-        if (await FindAsync(id, token) is null)
+        if (!await database.Set<EquipmentData.Point>().AnyAsync(point => point.Id == id && !point.IsCalculated, token))
         {
             return OperationResult.Missing;
         }

@@ -15,14 +15,15 @@ export async function verifyModbusTcp(client, url, administrator) {
         const unit = frame[6];
         if (unit === 3) continue;
         assert.equal(frame[7], 3);
-        assert.equal(frame.readUInt16BE(8), 0);
+        const address = frame.readUInt16BE(8);
+        assert.ok(address === 0 || (unit === 1 && address === 7));
         assert.equal(frame.readUInt16BE(10), 1);
         const reply = Buffer.alloc(11);
         frame.copy(reply, 0, 0, 7);
         reply.writeUInt16BE(5, 4);
         reply[7] = 3;
         reply[8] = 2;
-        reply.writeUInt16BE(unit * 100, 9);
+        reply.writeUInt16BE(unit * 100 + address, 9);
         socket.write(reply);
       }
     });
@@ -62,6 +63,34 @@ export async function verifyModbusTcp(client, url, administrator) {
         return [sample.value, sample.quality];
       }));
       if (JSON.stringify(samples) === JSON.stringify(expected)) {
+        const urlForPoint = url + '/api/points/' + points[0];
+        const binding = urlForPoint + '/binding/modbus';
+        const before = await (await fetch(binding, { headers })).json();
+        assert.deepEqual(before.address, { area: 'holdingRegister', address: 0 });
+        const put = (expectedAddress, address) => fetch(binding, {
+          method: 'PUT', headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ expectedAddress, address: { area: 'holdingRegister', address } }),
+        });
+        assert.equal((await put(before.address, 65536)).status, 400);
+        const updates = await Promise.all([put(before.address, 7), put(before.address, 7)]);
+        assert.deepEqual(updates.map(response => response.status).sort(), [200, 409]);
+        let applied = false;
+        for (let retry = 0; retry < 120; retry++) {
+          const latest = await (await fetch(urlForPoint + '/latest', { headers })).json();
+          if (latest.value === 107) {
+            applied = true;
+            break;
+          }
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        assert.ok(applied);
+        const retained = await (await fetch(urlForPoint + '/history', { headers })).json();
+        assert.ok(retained.some(sample => sample.value === 100));
+        assert.ok(retained.some(sample => sample.value === 107));
+        const changes = await (await fetch(urlForPoint + '/binding/changes', { headers })).json();
+        assert.equal(changes.length, 1);
+        assert.equal(changes[0].previousAddress, 'holdingRegister:0');
+        assert.equal(changes[0].address, 'holdingRegister:7');
         console.log('PASS: point-management / TCP Gateway routes Unit IDs and records a timed-out unit');
         return;
       }

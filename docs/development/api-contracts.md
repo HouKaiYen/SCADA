@@ -35,6 +35,8 @@
 | `GET /api/points/{id}/binding` | 具匯入權限可查詢目前的模擬點位位址 |
 | `PUT /api/points/{id}/binding` | 具匯入權限可送 `{expectedAddress,address}` 變更模擬點位位址，保留點位 ID |
 | `GET /api/points/{id}/binding/changes` | 具匯入權限可查詢最近 100 筆位址異動，包含原位址、新位址、操作者與時間 |
+| `GET /api/points/{id}/binding/modbus`、`PUT /api/points/{id}/binding/modbus` | 讀取或用 `{expectedAddress,address}` 改綁 Modbus。位址為 `{area,address}` |
+| `GET /api/points/{id}/binding/bacnet`、`PUT /api/points/{id}/binding/bacnet` | 讀取或用 `{expectedAddress,address}` 改綁 BACnet。位址為 `{objectType,objectInstance,propertyId}` |
 | `GET /api/points/{id}/references` | 具匯入權限可查詢關聯，回傳 `{pointId,references}`，圖控項目依使用者可見頁面篩選 |
 | `POST /api/points/binding-import/preview` | 具匯入權限可預覽 CSV 或 Excel 模擬點位改綁 |
 | `POST /api/points/binding-import/publish` | 具匯入權限可重新驗證並發布，任一資料列有問題時整批回傳 409 |
@@ -58,6 +60,8 @@
 | `GET /api/cameras/{camera}/{asset}` | 具攝影機權限可讀取同來源 HLS 播放清單或影像分段 |
 
 模擬點位改綁時，`expectedAddress` 需與目前位址相同。原位址已變更或新位址已被占用時回傳 `409`。填入目前位址則回傳 `200`，省略位址異動紀錄。找不到點位或點位類型未支援時回傳 `404`。
+
+Modbus／BACnet 改綁同樣需要匯入權限，回應包含 `deviceId` 和目前 `address`。Modbus 位址採零起算，範圍 0–65535，區域為 `coil`、`discreteInput`、`inputRegister` 或 `holdingRegister`。BACnet 採物件類型、實例與屬性的組合。同設備位址衝突或原位址已變更時回傳 409。既有設備、點位 ID 和歷史資料會保留。
 
 批次預覽與發布採 `multipart/form-data`，檔案欄位為 `file`，上限 1 MiB、500 筆。UTF-8 CSV 或 `.xlsx` 第一張工作表的前三欄依序為 `pointId,expectedAddress,address`，首列為欄名。Excel 位址應設為文字，匯入拒絕公式。回應包含 `valid`、`published` 與逐列檢查結果。可辨識的點位會附 `referencesPath`，供操作員查看影響。參照項目包含 `kind`、`resourceId`、`use`，可靠度參照另有 `effectiveAt`。
 

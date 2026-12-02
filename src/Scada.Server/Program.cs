@@ -60,6 +60,7 @@ builder.Services.AddScoped<AuditQueries>();
 builder.Services.AddLicensing();
 builder.Services.AddScoped<PointActivation>();
 builder.Services.AddScoped<PointBindingService>();
+builder.Services.AddScoped<ProtocolPointBindings>();
 builder.Services.AddScoped<PointReferenceQueries>();
 builder.Services.AddHostedService<DatabaseStartup>();
 builder.Services.AddAcquisition();

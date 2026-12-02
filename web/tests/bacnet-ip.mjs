@@ -31,6 +31,22 @@ export async function verifyBacnetIp(client, url, administrator) {
         assert.equal(received, true);
         assert.equal(sample.value, null);
         assert.equal(sample.quality, 'communicationLost');
+        const pointUrl = url + '/api/points/' + point.point_id;
+        const bindingUrl = pointUrl + '/binding/bacnet';
+        const original = await (await fetch(bindingUrl, { headers })).json();
+        const next = { ...original.address, objectInstance: 7 };
+        const rebind = (address) => fetch(bindingUrl, {
+          method: 'PUT', headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ expectedAddress: original.address, address }),
+        });
+        assert.equal((await rebind({ ...next, objectType: 1024 })).status, 400);
+        assert.equal((await rebind(next)).status, 200);
+        assert.equal((await rebind(next)).status, 409);
+        assert.deepEqual((await (await fetch(bindingUrl, { headers })).json()).address, next);
+        const history = await (await fetch(pointUrl + '/history', { headers })).json();
+        assert.ok(history.some(item => item.sampledAt === sample.sampledAt));
+        const changes = await (await fetch(pointUrl + '/binding/changes', { headers })).json();
+        assert.equal(changes[0].address, '2:7:85');
         console.log('PASS: point-management / BACnet/IP polling persists timeout quality');
         return;
       }
