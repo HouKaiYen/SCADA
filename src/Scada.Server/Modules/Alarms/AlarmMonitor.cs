@@ -2,11 +2,12 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
+using Scada.Server.Modules.Realtime;
 
 namespace Scada.Server.Modules.Alarms;
 
 internal sealed class AlarmMonitor(
-    IServiceScopeFactory scopes, TimeProvider clock, ILogger<AlarmMonitor> logger) : BackgroundService
+    IServiceScopeFactory scopes, TimeProvider clock, IRealtimeUpdates updates, ILogger<AlarmMonitor> logger) : BackgroundService
 {
     private sealed record Reading(AlarmSource Source, bool Enabled, PointSample? Latest);
 
@@ -78,7 +79,10 @@ internal sealed class AlarmMonitor(
             }
         }
 
-        await database.SaveChangesAsync(cancellationToken);
+        if (await database.SaveChangesAsync(cancellationToken) > 0)
+        {
+            await updates.AlarmsChangedAsync();
+        }
     }
 
     private static bool IsValid(Reading reading) =>

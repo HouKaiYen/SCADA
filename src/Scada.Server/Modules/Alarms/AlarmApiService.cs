@@ -1,10 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Graphics;
+using Scada.Server.Modules.Realtime;
 
 namespace Scada.Server.Modules.Alarms;
 
-internal sealed class AlarmApiService(ScadaDbContext database, IConfiguration configuration, TimeProvider clock)
+internal sealed class AlarmApiService(ScadaDbContext database, IConfiguration configuration, TimeProvider clock,
+    IRealtimeUpdates updates)
 {
     internal sealed record SourceInput(Guid PointId, double ActiveValue);
     internal sealed record RuleInput(string Name, string Category, int Priority, string? PagePath, SourceInput[] Sources);
@@ -133,6 +135,11 @@ internal sealed class AlarmApiService(ScadaDbContext database, IConfiguration co
         int updated = await events.Where(item => item.AcknowledgedAt == null).ExecuteUpdateAsync(setters => setters
             .SetProperty(item => item.AcknowledgedAt, timestamp)
             .SetProperty(item => item.AcknowledgedBy, username), cancellationToken);
+
+        if (updated > 0)
+        {
+            await updates.AlarmsChangedAsync();
+        }
 
         return updated > 0 || await events.AnyAsync(cancellationToken) ? OperationResult.Applied : OperationResult.Missing;
     }

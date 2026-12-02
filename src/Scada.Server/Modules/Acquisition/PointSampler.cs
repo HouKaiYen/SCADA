@@ -6,12 +6,13 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.Reliability;
+using Scada.Server.Modules.Realtime;
 
 namespace Scada.Server.Modules.Acquisition;
 
 internal sealed class PointSampler(
     IServiceScopeFactory scopes, IPointReader reader, ModbusDriver modbus, BacnetDriver bacnet,
-    TimeProvider clock, ILogger<PointSampler> logger) : BackgroundService
+    TimeProvider clock, IRealtimeUpdates updates, ILogger<PointSampler> logger) : BackgroundService
 {
     private sealed record Target(Guid PointId, string Address, PointSample? Previous);
     private sealed record ModbusTarget(ModbusConnection Connection, ModbusDevice Device, ModbusPoint Point, PointSample? Previous);
@@ -104,7 +105,10 @@ internal sealed class PointSampler(
             }
             AddSample(samples, target.Point.PointId, value, target.Previous, heartbeats);
         }
-        await database.SaveChangesAsync(cancellationToken);
+        if (await database.SaveChangesAsync(cancellationToken) > 0)
+        {
+            await updates.PointSamplesChangedAsync();
+        }
     }
 
     private void AddSample(DbSet<PointSample> samples, Guid pointId, double? value, PointSample? previous,

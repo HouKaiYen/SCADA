@@ -13,6 +13,7 @@ using Scada.Server.Modules.Graphics;
 using Scada.Server.Modules.Licensing;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Reliability;
+using Scada.Server.Modules.Realtime;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
@@ -27,6 +28,8 @@ DeploymentAccess deploymentAccess = new(builder.Configuration.GetSection("Deploy
     .GetChildren().Select(setting => setting.Value));
 builder.Services.AddDbContext<ScadaDbContext>(options => options.UseNpgsql(localConnectionString));
 builder.Services.AddScadaControllers();
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<IRealtimeUpdates, RealtimeUpdates>();
 builder.Services.AddAccounts();
 builder.Services.AddScoped<AuditQueries>();
 builder.Services.AddLicensing();
@@ -59,6 +62,7 @@ app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<RealtimeHub>("/hubs/realtime", options => options.CloseOnAuthenticationExpiration = true);
 app.MapFallbackToFile("/graphics/{slug:nonfile?}", "index.html");
 app.MapFallbackToFile("/events/{id:guid}", "index.html");
 app.MapFallbackToFile("/reliability", "index.html");

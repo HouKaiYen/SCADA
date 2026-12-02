@@ -74,6 +74,11 @@
 
 ## 即時更新
 
-目前使用 HTTP 快照或輪詢。警報輪詢 `/api/alarms/live`，圖控輪詢 `/api/graphics/{slug}/samples`，個別點位輪詢 `/api/points/{pointId}/latest`。每次重新上線後可重新讀取快照；收到 401 時回到登入流程。
+SignalR Hub 路徑為 `/hubs/realtime`，同來源客戶端使用登入 Cookie。使用 SignalR 客戶端連線，由 `POST /hubs/realtime/negotiate?negotiateVersion=1` 協商。可使用 WebSocket，受網路限制時可由客戶端選擇其他協商提供的傳輸。未登入時協商回傳 401，認證到期後連線關閉。
 
-SignalR 是待實作的後端項目。目前沒有可連線的 Hub、WebSocket 路徑或事件合約。完成後需補齊 Hub 路徑、認證方式、事件格式、訂閱權限及重連補資料的行為，再供前端整合。
+| 伺服器事件 | 參數 | 收到事件後 |
+|---|---|---|
+| `PointSamplesChanged` | 無 | 重新讀取目前開啟的 `/api/graphics/{slug}/samples` 或 `/api/points/{pointId}/latest` |
+| `AlarmsChanged` | 無 | 重新讀取 `/api/alarms/live`，需要時更新已開啟的警報詳情 |
+
+各事件會在資料寫入成功後送出。登入後的 Hub 連線會收到更新通知，Hub 無客戶端可呼叫的業務方法。資料內容由原本的 HTTP API 回傳並套用其權限。客戶端應先註冊事件，再建立連線並讀取快照。每次重連後重新讀取快照，服務不重播離線期間的通知。無法建立連線時可用上述 HTTP 端點輪詢，收到 401 時重新登入。
