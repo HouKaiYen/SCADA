@@ -25,7 +25,15 @@ caddy validate --config tools/deployment/Caddyfile.scada --adapter caddyfile
 caddy run --config tools/deployment/Caddyfile.scada --adapter caddyfile
 ```
 
-範本先清除客戶端傳來的代理資訊，再以 TCP 對端設定來源 IP，並限制轉送到明列的網站、API、SignalR 與 HLS 路徑。本機改密、模擬器與健康檢查維持本機使用。代理關閉管理端口和 HTTP 轉址，並支援 WebSocket 升級。正式憑證、Windows 自啟與公網驗收仍須按案場完成。 [Caddy 代理設定](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
+範本先清除客戶端傳來的代理資訊，再以 TCP 對端設定來源 IP，並限制轉送到明列的網站、API、SignalR 與 HLS 路徑。本機改密、模擬器與健康檢查維持本機使用。代理關閉管理端口和 HTTP 轉址，並支援 WebSocket 升級。 [Caddy 代理設定](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
+
+將上述 `SCADA_PROXY_*` 變數放進部署用的 Caddy 環境檔，每行一筆 `NAME=value`。含空白的值以雙引號括起。限制代理執行檔及設定目錄的寫入權限，並授予 Windows `LOCAL SERVICE` 必要的讀取權限，包含環境檔、憑證和私鑰。環境檔與私鑰須存放在案場的受保護目錄。完成後以管理員執行下列命令註冊開機工作。
+
+```powershell
+pwsh -File tools/deployment/Register-ScadaProxyStartup.ps1 -CaddyExecutable C:\SCADA\Proxy\caddy.exe -ConfigFile C:\SCADA\Proxy\Caddyfile.scada -EnvironmentFile C:\SCADA\Proxy\protected\proxy.env
+```
+
+加上 `-WhatIf` 可先驗證檔案及 Caddy 設定。註冊使用開機觸發的工作排程，帳號為 `LOCAL SERVICE`，無須互動登入。同名工作需要由維護人員另外管理。正式憑證、服務帳號讀取權限、開機及公網使用仍須按案場驗收。 [Microsoft 工作排程帳號](https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/new-scheduledtaskprincipal)
 
 本機維護可直接使用回環 HTTP。部署時將 PostgreSQL 的監聽位址設定為本機回環，並將 `ConnectionStrings__Scada` 的 Host 設為本機回環或 `localhost`。本機服務的專用執行帳號及跨網段驗收沿用現場驗收清單。
 
