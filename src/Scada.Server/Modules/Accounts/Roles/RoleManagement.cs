@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
 
-namespace Scada.Server.Modules.Accounts;
+namespace Scada.Server.Modules.Accounts.Roles;
 
 internal sealed class RoleManagement(ScadaDbContext database)
 {

@@ -5,6 +5,8 @@ using Microsoft.Extensions.Logging;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.EquipmentControl;
+using Scada.Server.Modules.EquipmentControl.Interlocks;
+using Scada.Server.Modules.Accounts.Roles;
 
 internal static class EquipmentInterlockScenarios
 {
@@ -39,16 +41,20 @@ internal static class EquipmentInterlockScenarios
         IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             [$"EquipmentControl:Points:{first}:Writable"] = "true",
-            [$"EquipmentControl:Points:{first}:ManualRoles:0"] = "operator",
+            [$"EquipmentControl:Points:{first}:ManualActions:set-level"] = "5",
             [$"EquipmentControl:Points:{second}:Writable"] = "true"
         }).Build();
         ServiceCollection services = new();
         services.AddLogging();
         services.AddDbContext<ScadaDbContext>(options => options.UseNpgsql(connection));
+        services.AddScoped<RoleAccess>();
         await using ServiceProvider provider = services.BuildServiceProvider();
         await using AsyncServiceScope scope = provider.CreateAsyncScope();
         ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
         await database.Database.MigrateAsync(token);
+        string operatorName = $"fixture-{ruleId:N}";
+        database.Accounts.Add(new ScadaDbContext.Account { Username = operatorName, PasswordHash = "fixture", Role = "operator" });
+        database.Add(new RoleGrant("operator", "manual-control", ventilation.ToString(), "set-level"));
         database.AddRange(new EquipmentData.Device(ventilation, "ventilation", "Fixture ventilation", "simulation"),
             new EquipmentData.Device(lighting, "lighting", "Fixture lighting", "simulation"));
         database.AddRange(new EquipmentData.Point(source, lighting, "Source", true, false),
@@ -115,7 +121,7 @@ internal static class EquipmentInterlockScenarios
 
             EquipmentControlAudit[] conflict = await Task.WhenAll(
                 control.ExecuteAsync(new EquipmentControlRequest(first, 4, "fixture-schedule", EquipmentCommandSource.Schedule), token),
-                control.ExecuteAsync(new EquipmentControlRequest(first, 5, "fixture-operator", EquipmentCommandSource.Manual, "operator"), token),
+                control.ExecuteAsync(new EquipmentControlRequest(first, 5, operatorName, EquipmentCommandSource.Manual), token),
                 control.ExecuteAsync(new EquipmentControlRequest(first, 6, "fixture-rule", EquipmentCommandSource.Interlock), token));
             Expect(conflict.Select(item => item.Source).SequenceEqual(["Schedule", "Manual", "Interlock"]));
             Expect(conflict.Select(item => item.Outcome).SequenceEqual(["superseded", "superseded", "written"]));

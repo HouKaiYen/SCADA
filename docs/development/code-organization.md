@@ -4,6 +4,7 @@
 
 - Scada.Server 根目錄放 Program.cs 及主機或專案設定。Program.cs 組合服務、啟動流程、中介軟體及路由。
 - 業務程式放在 src/Scada.Server/Modules/<Feature>/。小型功能可採扁平目錄，責任增加後再依用途分層。
+- 模組內出現具有獨立用途的業務功能時，使用具業務名稱的子目錄，並同步調整命名空間。角色管理放在 `Accounts/Roles`，排程與設備連動分別放在 `EquipmentControl/Schedules` 和 `EquipmentControl/Interlocks`。共用命令契約、派送與稽核留在設備控制模組。
 - HTTP 端點管理路由、狀態碼、Cookie、Claims 及傳輸 DTO。服務管理業務流程。資料存取類別管理參數化 SQL、交易及資料映射。
 - 模組內型別使用 internal。跨模組透過具名服務或授權政策，共用元件須有實際跨功能使用者。
 - 採檔案範圍命名空間並對應相對目錄。主要型別與檔名一致。緊密相關的小型 DTO 可放在同一契約檔。非同步方法用 Async 後綴，外部 I/O 向下傳遞 CancellationToken。

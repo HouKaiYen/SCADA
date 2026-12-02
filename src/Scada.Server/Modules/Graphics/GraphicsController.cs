@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Api;
+using Scada.Server.Modules.Accounts.Roles;
 
 namespace Scada.Server.Modules.Graphics;
 

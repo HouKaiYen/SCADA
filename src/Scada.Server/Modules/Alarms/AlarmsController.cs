@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Graphics;
 using Scada.Server.Api;
+using Scada.Server.Modules.Accounts.Roles;
 
 namespace Scada.Server.Modules.Alarms;
 

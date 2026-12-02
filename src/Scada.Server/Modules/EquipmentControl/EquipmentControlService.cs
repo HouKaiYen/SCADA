@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Acquisition;
+using Scada.Server.Modules.Accounts.Roles;
 
 namespace Scada.Server.Modules.EquipmentControl;
 

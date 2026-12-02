@@ -1,4 +1,5 @@
-using Scada.Server.Modules.EquipmentControl;
+
+using Scada.Server.Modules.EquipmentControl.Schedules;
 
 internal static class EquipmentScheduleScenarios
 {

@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
-namespace Scada.Server.Modules.EquipmentControl;
+namespace Scada.Server.Modules.EquipmentControl.Interlocks;
 
 internal sealed class EquipmentInterlockRule
 {

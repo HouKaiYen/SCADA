@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions;
-using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition.Modbus;
@@ -11,6 +10,9 @@ using Scada.Server.Modules.Energy;
 using Scada.Server.Modules.Graphics;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Reliability;
+using Scada.Server.Modules.EquipmentControl.Interlocks;
+using Scada.Server.Modules.EquipmentControl.Schedules;
+using Scada.Server.Modules.Accounts.Roles;
 
 namespace Scada.Server.Database;
 

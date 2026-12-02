@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.SignalR;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Graphics;
+using Scada.Server.Modules.Accounts.Roles;
 
 namespace Scada.Server.Modules.Realtime;
 

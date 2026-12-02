@@ -15,6 +15,8 @@ using Scada.Server.Modules.Licensing;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Reliability;
 using Scada.Server.Modules.Realtime;
+using Scada.Server.Modules.EquipmentControl.Interlocks;
+using Scada.Server.Modules.EquipmentControl.Schedules;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {

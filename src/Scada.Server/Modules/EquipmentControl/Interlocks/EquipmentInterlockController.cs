@@ -4,7 +4,7 @@ using Scada.Server.Api;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Audit;
 
-namespace Scada.Server.Modules.EquipmentControl;
+namespace Scada.Server.Modules.EquipmentControl.Interlocks;
 
 [Controller]
 [Route("api/control/interlocks/{id:guid}")]

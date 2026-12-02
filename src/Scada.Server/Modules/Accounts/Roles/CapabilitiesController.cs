@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Scada.Server.Modules.Accounts;
+namespace Scada.Server.Modules.Accounts.Roles;
 
 [Controller]
 [Route("api/auth/capabilities")]

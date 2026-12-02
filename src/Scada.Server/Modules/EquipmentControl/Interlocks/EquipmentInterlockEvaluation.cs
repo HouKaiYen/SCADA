@@ -1,4 +1,4 @@
-namespace Scada.Server.Modules.EquipmentControl;
+namespace Scada.Server.Modules.EquipmentControl.Interlocks;
 
 internal sealed record InterlockCondition(Guid PointId, string Comparison, double Value);
 internal sealed record InterlockAction(Guid PointId, double Value);

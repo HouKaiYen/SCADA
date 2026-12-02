@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 
-namespace Scada.Server.Modules.EquipmentControl;
+namespace Scada.Server.Modules.EquipmentControl.Schedules;
 
 internal sealed class EquipmentScheduleWorker(IServiceScopeFactory scopes, IConfiguration configuration,
     IEquipmentControl control, TimeProvider clock, ILogger<EquipmentScheduleWorker> logger) : BackgroundService

@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
 
-namespace Scada.Server.Modules.EquipmentControl;
+namespace Scada.Server.Modules.EquipmentControl.Interlocks;
 
 internal sealed class EquipmentInterlockWorker(IServiceScopeFactory scopes, IEquipmentControl control,
     TimeProvider clock, ILogger<EquipmentInterlockWorker> logger) : BackgroundService

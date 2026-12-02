@@ -1,6 +1,7 @@
 using Scada.Server.Database;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Scada.Server.Modules.Accounts.Roles;
 
 namespace Scada.Server.Modules.Accounts;
 

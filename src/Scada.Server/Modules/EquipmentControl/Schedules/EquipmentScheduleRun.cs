@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace Scada.Server.Modules.EquipmentControl;
+namespace Scada.Server.Modules.EquipmentControl.Schedules;
 
 internal sealed record EquipmentScheduleRun(string ScheduleId, DateTimeOffset ScheduledAt)
 {

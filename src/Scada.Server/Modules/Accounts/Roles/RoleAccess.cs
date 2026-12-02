@@ -2,7 +2,7 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 
-namespace Scada.Server.Modules.Accounts;
+namespace Scada.Server.Modules.Accounts.Roles;
 
 internal sealed class RoleAccess(ScadaDbContext database)
 {

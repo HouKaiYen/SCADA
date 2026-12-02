@@ -1,4 +1,4 @@
-namespace Scada.Server.Modules.EquipmentControl;
+namespace Scada.Server.Modules.EquipmentControl.Schedules;
 
 internal sealed record EquipmentSchedule(Guid PointId, double Value, DateTimeOffset FirstAt,
     bool Weekly, DateOnly[] Holidays)
