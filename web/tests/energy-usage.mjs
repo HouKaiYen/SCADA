@@ -62,5 +62,20 @@ export async function verifyEnergyUsage(database, url, administrator) {
   assert.equal(result.status, 200);
   assert.deepEqual((await result.json()).events.map(({ stage, direction }) => [stage, direction]),
     [[1, 'shed'], [2, 'shed'], [2, 'restore'], [1, 'restore']]);
+  const runs = simulation + '/runs';
+  const stored = await fetch(runs, { method: 'POST', headers, body: JSON.stringify(input) });
+  assert.equal(stored.status, 201);
+  const summary = await stored.json();
+  assert.equal(summary.stageCount, 2);
+  assert.equal(stored.headers.get('location'), '/api/energy/demand/simulation/runs/' + summary.id);
+  assert.equal((await fetch(runs + '/' + summary.id)).status, 401);
+  const saved = await (await fetch(runs + '/' + summary.id, { headers })).json();
+  assert.equal(saved.replay.readings[1].kilowatts, 80);
+  assert.equal(saved.replay.stages[0].shedAbove, 100);
+  assert.deepEqual(saved.replay.events.map(({ stage, direction }) => [stage, direction]),
+    [[1, 'shed'], [2, 'shed'], [2, 'restore'], [1, 'restore']]);
+  assert.ok((await (await fetch(runs, { headers })).json()).some(run => run.id === summary.id));
+  const { rowCount } = await database.query('SELECT 1 FROM scada_demand_simulation_runs WHERE "Id" = $1', [summary.id]);
+  assert.equal(rowCount, 1);
   console.log('PASS: energy-management / authorized demand replay API and stage events');
 }

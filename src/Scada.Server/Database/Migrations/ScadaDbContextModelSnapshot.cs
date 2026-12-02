@@ -501,6 +501,29 @@ namespace Scada.Server.Database.Migrations
                     b.ToTable("scada_audit_events", (string)null);
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Energy.DemandSimulationRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReplayJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("StageCount")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.ToTable("scada_demand_simulation_runs", (string)null);
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.EquipmentControl.EquipmentControlAudit", b =>
                 {
                     b.Property<Guid>("Id")

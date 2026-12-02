@@ -51,6 +51,9 @@
 | `GET /api/reliability/devices/{deviceId}/report` | 必填 `from,to`，回傳可靠度及區間明細 |
 | `GET /api/energy/points/{pointId}/usage` | 必填 `from,to`，水電累積表趨勢，詳見下節 |
 | `POST /api/energy/demand/simulation` | 登入後可重播模擬需量，回傳階段事件 |
+| `POST /api/energy/demand/simulation/runs` | 具匯入權限可保存模擬批次，回傳 201、摘要及詳情路徑 |
+| `GET /api/energy/demand/simulation/runs` | 登入後可查詢最近 100 筆摘要 |
+| `GET /api/energy/demand/simulation/runs/{id}` | 登入後可讀取已保存的採樣、門檻與事件 |
 
 ### 水電用量查詢
 
@@ -77,7 +80,9 @@
 
 請求傳入 `stageCount`、`stages` 和 `readings`。省略 `stageCount` 時使用三階段。每階段需傳 `shedAbove`、`restoreAtOrBelow`、`delaySeconds` 與設備 UUID 陣列 `devices`。卸載門檻須遞增，復歸門檻不得遞減，且各階段復歸門檻須低於同階段卸載門檻。採樣須依時間遞增，每筆含 `at` 和 `kilowatts`，null 表示資料中斷並重設待觸發延遲。
 
-成功回傳 `{stageCount,events}`。每筆事件提供 `stage`（從 1 起算）、`direction`（`shed` 或 `restore`）、`at`、`kilowatts` 及 `devices`。卸載先低後高，復歸先高後低，兩者都套用個別階段延遲。無效輸入回傳 400。此端點只重播呼叫端提供的採樣，事件由回應傳回。
+成功回傳 `{stageCount,events}`。每筆事件提供 `stage`（從 1 起算）、`direction`（`shed` 或 `restore`）、`at`、`kilowatts` 及 `devices`。卸載先低後高，復歸先高後低，兩者都套用個別階段延遲。上限為 10,000 筆採樣、每階段 500 台設備，採樣筆數乘以各階段設備數量總和不得超過 100,000。無效輸入回傳 400。此端點只重播呼叫端提供的採樣，事件由回應傳回。
+
+用相同請求格式 POST 到 `/api/energy/demand/simulation/runs` 可保存重播結果。需要匯入權限，成功時回傳 201、`{id,createdAt,stageCount}` 及 `Location`。GET 詳情回傳 `{id,createdAt,replay}`，其中 `replay` 含 `stageCount,stages,readings,events`，階段延遲在詳情中以 TimeSpan 字串 `delay` 表示。找不到批次時回傳 404。每批保存當時的設定快照，供折線圖重現原始曲線及事件。
 
 ## 即時更新
 

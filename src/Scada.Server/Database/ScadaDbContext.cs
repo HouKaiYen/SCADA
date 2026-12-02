@@ -6,6 +6,7 @@ using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Audit;
 using Scada.Server.Modules.EquipmentControl;
+using Scada.Server.Modules.Energy;
 using Scada.Server.Modules.Graphics;
 using Scada.Server.Modules.Reliability;
 
@@ -29,6 +30,7 @@ internal sealed class ScadaDbContext(DbContextOptions<ScadaDbContext> options) :
         EquipmentControlAudit.Configure(modelBuilder);
         EquipmentScheduleRun.Configure(modelBuilder);
         EquipmentInterlockRule.Configure(modelBuilder);
+        DemandSimulationRun.Configure(modelBuilder);
         GraphicPage.Configure(modelBuilder);
         ReliabilityBinding.Configure(modelBuilder);
         modelBuilder.Entity<Account>(account =>

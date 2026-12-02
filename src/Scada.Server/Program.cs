@@ -46,6 +46,7 @@ builder.Services.AddCameraStream();
 builder.Services.AddHostedService<AlarmMonitor>();
 builder.Services.AddScoped<AlarmApiService>();
 builder.Services.AddScoped<EnergyUsageService>();
+builder.Services.AddScoped<DemandSimulationHistory>();
 builder.Services.AddScoped<AcquisitionApiService>();
 builder.Services.AddScoped<GraphicsApiService>();
 builder.Services.AddScoped<ReliabilityApiService>();

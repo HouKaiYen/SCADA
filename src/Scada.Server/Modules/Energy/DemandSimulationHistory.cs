@@ -1,0 +1,32 @@
+using Microsoft.EntityFrameworkCore;
+using Scada.Server.Database;
+using System.Text.Json;
+
+namespace Scada.Server.Modules.Energy;
+
+internal sealed record DemandReplay(int StageCount, DemandStage[] Stages, DemandReading[] Readings, DemandStageEvent[] Events);
+
+internal sealed class DemandSimulationHistory(ScadaDbContext database, TimeProvider clock)
+{
+    internal sealed record Summary(Guid Id, DateTimeOffset CreatedAt, int StageCount);
+    internal sealed record SavedRun(Guid Id, DateTimeOffset CreatedAt, DemandReplay Replay);
+
+    public async Task<Summary> SaveAsync(DemandReplay replay, CancellationToken token)
+    {
+        DemandSimulationRun row = new(Guid.NewGuid(), clock.GetUtcNow(), replay.StageCount, JsonSerializer.Serialize(replay));
+        database.Add(row);
+        await database.SaveChangesAsync(token);
+        return new Summary(row.Id, row.CreatedAt, row.StageCount);
+    }
+
+    public Task<List<Summary>> ListAsync(CancellationToken token) =>
+        database.Set<DemandSimulationRun>().AsNoTracking().OrderByDescending(run => run.CreatedAt).ThenByDescending(run => run.Id)
+            .Take(100).Select(run => new Summary(run.Id, run.CreatedAt, run.StageCount)).ToListAsync(token);
+
+    public async Task<SavedRun?> ReadAsync(Guid id, CancellationToken token)
+    {
+        DemandSimulationRun? row = await database.Set<DemandSimulationRun>().AsNoTracking()
+            .SingleOrDefaultAsync(run => run.Id == id, token);
+        return row is null ? null : new SavedRun(row.Id, row.CreatedAt, JsonSerializer.Deserialize<DemandReplay>(row.ReplayJson)!);
+    }
+}
