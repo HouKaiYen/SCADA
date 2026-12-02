@@ -1,13 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Scada.Server.Modules.Accounts;
-using System.Security.Claims;
 
 namespace Scada.Server.Modules.EquipmentControl;
 
 [Controller]
 [Route("api/points/{pointId:guid}/control")]
-[Authorize(Policy = AccountsModule.Control)]
+[Authorize]
 internal sealed class EquipmentControlController(IEquipmentControl control) : ControllerBase
 {
     internal sealed record ControlInput(double? Value);
@@ -21,8 +19,7 @@ internal sealed class EquipmentControlController(IEquipmentControl control) : Co
             return Results.BadRequest();
         }
 
-        EquipmentControlRequest request = new(pointId, value, User.Identity!.Name!, EquipmentCommandSource.Manual,
-            User.FindFirstValue(ClaimTypes.Role));
+        EquipmentControlRequest request = new(pointId, value, User.Identity!.Name!, EquipmentCommandSource.Manual);
         EquipmentControlAudit result = await control.ExecuteAsync(request, cancellationToken);
         object response = new
         {

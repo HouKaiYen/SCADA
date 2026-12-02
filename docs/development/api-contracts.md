@@ -55,7 +55,7 @@
 
 | 方法與路徑 | 請求或回應 |
 |---|---|
-| `POST /api/points/{pointId}/control` | 送 `{value}`。需要控制權限及點位允許的角色。結果含 `outcome,feedback,observedValue` |
+| `POST /api/points/{pointId}/control` | 送 `{value}`。點位須可寫。一般角色需取得該設備與動作的手動控制授權。結果含 `outcome,feedback,observedValue` |
 | `GET /api/control/interlocks/{id}` | 具匯入權限可讀取連動規則 |
 | `PUT /api/control/interlocks/{id}` | 具匯入權限可送 `{revision,enabled,definition}`，資料結構見[開發規範](./code-organization.md) |
 | `GET /api/reliability/devices` | 可靠度報表可選設備 |

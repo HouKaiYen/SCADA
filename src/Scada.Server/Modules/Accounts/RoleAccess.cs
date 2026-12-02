@@ -9,6 +9,16 @@ internal sealed class RoleAccess(ScadaDbContext database)
     private const string GraphicPage = "graphic-page";
     private const string View = "view";
 
+    public Task<bool> CanControlAsync(string username, Guid deviceId, string? action, bool administratorAllowed,
+        CancellationToken token)
+    {
+        string resource = deviceId.ToString();
+        return database.Accounts.AnyAsync(account => account.Username == username &&
+            (account.Role == AccountsModule.Administrator ? administratorAllowed : action != null
+                && database.Set<RoleGrant>().Any(grant => grant.RoleId == account.Role
+                    && grant.ResourceType == "manual-control" && grant.ResourceId == resource && grant.Action == action)), token);
+    }
+
     public async Task<object> CapabilitiesAsync(ClaimsPrincipal principal, CancellationToken token)
     {
         string? role = await CurrentRoleAsync(principal, token);

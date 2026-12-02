@@ -1,6 +1,7 @@
 using System.Threading.Channels;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
+using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Acquisition;
 
 namespace Scada.Server.Modules.EquipmentControl;
@@ -72,6 +73,7 @@ internal sealed class EquipmentControlService(IServiceScopeFactory scopes, IConf
     {
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
         ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
+        RoleAccess access = scope.ServiceProvider.GetRequiredService<RoleAccess>();
         Guid[] points = batch.Select(item => item.Request.PointId).Distinct().ToArray();
         Dictionary<Guid, Target> targets = await (
             from binding in database.Set<EquipmentData.PointBinding>().AsNoTracking()
@@ -91,10 +93,10 @@ internal sealed class EquipmentControlService(IServiceScopeFactory scopes, IConf
             audits.Add(audit);
             database.Add(audit);
             IConfigurationSection settings = configuration.GetSection($"EquipmentControl:Points:{request.PointId}");
-            string[] roles = settings.GetSection("ManualRoles").Get<string[]>() ?? [];
             if (!double.IsFinite(request.Value) || !Enum.IsDefined(request.Source)
                 || !targets.TryGetValue(request.PointId, out Target? target) || !settings.GetValue<bool>("Writable")
-                || (request.Source == EquipmentCommandSource.Manual && !roles.Contains(request.Role, StringComparer.Ordinal)))
+                || (request.Source == EquipmentCommandSource.Manual
+                    && !await CanWriteManuallyAsync(access, request.Actor, target, request.Value, token)))
             {
                 audit.Outcome = "rejected";
                 continue;
@@ -125,7 +127,14 @@ internal sealed class EquipmentControlService(IServiceScopeFactory scopes, IConf
             }
             foreach (PendingEquipmentCommand eligible in decision.Eligible)
             {
-                await WriteAsync(database, byId[eligible.CommandId], token);
+                Prepared item = byId[eligible.CommandId];
+                if (eligible.Source == EquipmentCommandSource.Manual
+                    && !await CanWriteManuallyAsync(access, item.Audit.Actor, item.Target, eligible.Value, token))
+                {
+                    item.Audit.Outcome = "rejected";
+                    continue;
+                }
+                await WriteAsync(database, item, token);
             }
         }
 
@@ -134,6 +143,19 @@ internal sealed class EquipmentControlService(IServiceScopeFactory scopes, IConf
         {
             batch[index].Result.TrySetResult(audits[index]);
         }
+    }
+
+    private Task<bool> CanWriteManuallyAsync(RoleAccess access, string actor, Target target, double value,
+        CancellationToken token)
+    {
+        IConfigurationSection settings = configuration.GetSection($"EquipmentControl:Points:{target.PointId}");
+        string[] matches = settings.GetSection("ManualActions").GetChildren()
+            .Where(action => double.TryParse(action.Value, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out double configured) && configured == value)
+            .Select(action => action.Key).Take(2).ToArray();
+        string[] legacyRoles = settings.GetSection("ManualRoles").Get<string[]>() ?? [];
+        return access.CanControlAsync(actor, target.DeviceId, matches is [string action] ? action : null,
+            legacyRoles.Contains(AccountsModule.Administrator, StringComparer.Ordinal), token);
     }
 
     private EquipmentCommandPriority GetPriority(Guid deviceId)

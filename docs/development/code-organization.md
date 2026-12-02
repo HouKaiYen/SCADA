@@ -30,7 +30,9 @@ public Task<IResult> ListAsync(CancellationToken cancellationToken)
 
 回歸檢查可用 `dotnet build SCADA.slnx`、`dotnet format SCADA.slnx --verify-no-changes --no-restore`、`npm --prefix web run lint`、`npm --prefix web run typecheck` 及 `npm --prefix web run test:bdd`。BDD 需要專用的 PostgreSQL 測試資料庫，使用與 CI 相同的 `ConnectionStrings__Scada` 和 `PG*` 連線設定。
 
-首版設備控制介面為 `POST /api/points/{pointId}/control`，JSON 請求提供數值 `value`。以 `EquipmentControl:Points:{pointId}:Writable` 明確啟用模擬點位，並在 `ManualRoles` 指定可操作的角色。 `FeedbackPointId` 可指定同設備的回饋點，省略時讀取命令點。 `FeedbackTimeoutMs` 預設為 1000。 `EquipmentControl:Devices:{deviceId}:Priority` 可設定 `Interlock`、`Manual`、`Schedule` 的順序。API 分別回傳寫入結果與回饋狀態，衝突落選為 409。
+首版設備控制介面為 `POST /api/points/{pointId}/control`，JSON 請求提供數值 `value`。以 `EquipmentControl:Points:{pointId}:Writable` 啟用模擬點位。管理員仍須列在點位的 `ManualRoles`。其他角色須取得以設備 ID 為資源的 `manual-control` 授權，並由點位 `ManualActions` 唯一對應請求值與動作，例如 `start` 對應 1、`stop` 對應 0。無對應或對應不唯一時回傳 403。
+
+`FeedbackPointId` 可指定同設備的回饋點，省略時讀取命令點。`FeedbackTimeoutMs` 預設為 1000。`EquipmentControl:Devices:{deviceId}:Priority` 可設定 `Interlock`、`Manual`、`Schedule` 的順序。API 分別回傳寫入結果與回饋狀態，衝突落選為 409。
 
 排程目前從主機的 `EquipmentControl:Schedules:{scheduleId}` 設定，包含 `Enabled`、`PointId`、`Value`、`FirstAt`、`Weekly` 及 `Holidays`。`FirstAt` 格式為 `yyyy-MM-ddTHH:mm:ss±HH:mm`，每週排程沿用同一固定偏移，假日以該偏移下的日期 `yyyy-MM-dd` 指定。每次排程在 PostgreSQL 以排程 ID 與執行時間唯一識別。服務啟動前錯過的排程記為 `missed`，假日例外記為 `holiday`，送入控制服務的排程可用命令 ID 查到設備回饋。排程 ID 應穩定對應同一排程，建立新的排程時使用新 ID。
 

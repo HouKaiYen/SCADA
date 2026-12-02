@@ -6,6 +6,8 @@ const feedback = 'c7d0861a-08b2-4ee2-b022-cf69cf30d003';
 export const controlSettings = {
   [`EquipmentControl__Points__${run}__Writable`]: 'true',
   [`EquipmentControl__Points__${run}__ManualRoles__0`]: 'administrator',
+  [`EquipmentControl__Points__${run}__ManualActions__start`]: '1',
+  [`EquipmentControl__Points__${run}__ManualActions__stop`]: '0',
   [`EquipmentControl__Points__${speed}__Writable`]: 'true',
   [`EquipmentControl__Points__${speed}__ManualRoles__0`]: 'administrator',
   [`EquipmentControl__Points__${speed}__FeedbackPointId`]: feedback,
@@ -78,5 +80,27 @@ export async function verifyEquipmentControl(client, url, administrator) {
   assert.equal(displaced.outcome, 'superseded');
   const conflict = await client.query('SELECT "Outcome", "ExecutedAt" FROM scada_equipment_control_audit WHERE "Id" = $1', [displaced.id]);
   assert.deepEqual(conflict.rows, [{ Outcome: 'superseded', ExecutedAt: null }]);
+
+  const { rows: [{ device_id: deviceId }] } = await client.query('SELECT device_id FROM scada_points WHERE id = $1', [run]);
+  const put = (path, body) => fetch(url + path, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json', Cookie: administrator }, body: JSON.stringify(body),
+  });
+  const grant = (resourceType, action) => ({ resourceType, resourceId: deviceId, action });
+  const saveRole = async grants => assert.equal((await put('/api/auth/roles/start-only', { name: 'Start only', grants })).status, 200);
+  const assign = async roleId => assert.equal((await put('/api/auth/accounts/control-viewer/role', { roleId })).status, 200);
+  await saveRole([grant('manual-control', 'start'), grant('schedule', 'stop')]);
+  await assign('start-only');
+  assert.equal((await control(run, 1, viewer)).status, 200);
+  const stopped = await control(run, 0, viewer);
+  assert.equal(stopped.status, 403);
+  assert.equal((await control(run, 2, viewer)).status, 403);
+  const denied = await client.query(
+    'SELECT "Outcome", "ExecutedAt" FROM scada_equipment_control_audit WHERE "Actor" = $1 AND "PointId" = $2 AND "Value" = 0',
+    [account.username, run],
+  );
+  assert.deepEqual(denied.rows, [{ Outcome: 'rejected', ExecutedAt: null }]);
+  await saveRole([grant('schedule', 'start')]);
+  assert.equal((await control(run, 1, viewer)).status, 403);
+  await assign('viewer');
   console.log('PASS: equipment-control / HTTP authorization, simulated write, feedback timeout and conflict audit');
 }
