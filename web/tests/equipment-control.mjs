@@ -10,6 +10,7 @@ export const controlSettings = {
   [`EquipmentControl__Points__${run}__ManualActions__stop`]: '0',
   [`EquipmentControl__Points__${speed}__Writable`]: 'true',
   [`EquipmentControl__Points__${speed}__ManualRoles__0`]: 'administrator',
+  [`EquipmentControl__Points__${speed}__ManualActions__set-speed`]: '60',
   [`EquipmentControl__Points__${speed}__FeedbackPointId`]: feedback,
   [`EquipmentControl__Points__${speed}__FeedbackTimeoutMs`]: '800',
 };
@@ -101,6 +102,41 @@ export async function verifyEquipmentControl(client, url, administrator) {
   assert.deepEqual(denied.rows, [{ Outcome: 'rejected', ExecutedAt: null }]);
   await saveRole([grant('schedule', 'start')]);
   assert.equal((await control(run, 1, viewer)).status, 403);
+  const scheduleId = crypto.randomUUID();
+  const schedule = '/api/control/schedules/' + scheduleId;
+  const editDraft = (definition, revision, cookie) => fetch(url + schedule + '/draft', {
+    method: 'PUT', headers: { 'Content-Type': 'application/json', Cookie: cookie },
+    body: JSON.stringify({ revision, definition }),
+  });
+  const firstAt = new Date(Date.now() + 12000).toISOString();
+  const definition = { firstAt, weekly: false, holidays: [], targets: [{ pointId: run, action: 'start' }] };
+  await saveRole([grant('schedule', 'edit-start'), grant('schedule', 'view-start')]);
+  assert.equal((await editDraft(definition, 0, viewer)).status, 200);
+  assert.equal((await post(schedule + '/publish?revision=1', {}, viewer)).status, 403);
+  const unauthorized = { ...definition, targets: [...definition.targets, { pointId: speed, action: 'set-speed' }] };
+  assert.equal((await editDraft(unauthorized, 1, viewer)).status, 403);
+  assert.equal((await post(schedule + '/enable?revision=1', {}, viewer)).status, 403);
+  assert.equal((await post(schedule + '/disable?revision=1', {}, viewer)).status, 403);
+  assert.equal((await fetch(url + schedule + '?revision=1', { method: 'DELETE', headers: { Cookie: viewer } })).status, 403);
+  const stored = await (await fetch(url + schedule, { headers: { Cookie: viewer } })).json();
+  assert.equal(stored.revision, 1);
+  assert.equal(stored.draft.targets[0].action, 'start');
+  assert.equal(stored.published, null);
+  assert.equal(stored.draft.targets.length, 1);
+  assert.equal((await post(schedule + '/publish?revision=1', {}, administrator)).status, 200);
+  assert.equal((await post(schedule + '/enable?revision=2', {}, administrator)).status, 200);
+  let executions;
+  for (let attempt = 0; attempt < 200; attempt++) {
+    executions = await client.query(
+      'SELECT "CommandId" FROM scada_equipment_schedule_runs WHERE "ScheduleId" = $1',
+      ['managed:' + scheduleId.replaceAll('-', '') + ':' + run.replaceAll('-', '')],
+    );
+    if (executions.rows[0]?.CommandId) break;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  assert.ok(executions.rows[0]?.CommandId);
+  assert.equal((await post(schedule + '/disable?revision=3', {}, administrator)).status, 200);
+  assert.equal((await fetch(url + schedule + '?revision=4', { method: 'DELETE', headers: { Cookie: administrator } })).status, 204);
   await assign('viewer');
   console.log('PASS: equipment-control / HTTP authorization, simulated write, feedback timeout and conflict audit');
 }

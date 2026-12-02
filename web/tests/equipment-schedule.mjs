@@ -48,6 +48,7 @@ export async function verifyEquipmentSchedules(database) {
       SELECT run."ScheduleId", run."Outcome", audit."Source", audit."Feedback"
       FROM scada_equipment_schedule_runs run
       LEFT JOIN scada_equipment_control_audit audit ON audit."Id" = run."CommandId"
+      WHERE run."ScheduleId" IN ('bdd-holiday', 'bdd-missed', 'bdd-once', 'bdd-weekly')
       ORDER BY run."ScheduleId"
     `));
     if (rows.length === 4 && rows.filter(row => row.Feedback === 'confirmed').length === 2) break;

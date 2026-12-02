@@ -27,15 +27,14 @@ internal sealed class EquipmentScheduleWorker(IServiceScopeFactory scopes, IConf
     private async Task PollAsync(DateTimeOffset startedAt, CancellationToken token)
     {
         IConfigurationSection[] settings = configuration.GetSection("EquipmentControl:Schedules").GetChildren().ToArray();
-        if (settings.Length == 0)
-        {
-            return;
-        }
-
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
         ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
+        await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction claim = await database.Database.BeginTransactionAsync(token);
+        // A schedule edit or disable can take effect before or after a claim, never during it.
+        await database.Database.ExecuteSqlRawAsync("LOCK TABLE scada_managed_schedules IN SHARE MODE", token);
         DateTimeOffset now = clock.GetUtcNow();
         List<(EquipmentScheduleRun Run, EquipmentSchedule Schedule)> due = [];
+        List<(string Id, EquipmentSchedule Schedule, DateTimeOffset? EffectiveAt)> schedules = [];
         foreach (IConfigurationSection setting in settings)
         {
             if (!setting.GetValue<bool>("Enabled"))
@@ -50,16 +49,41 @@ internal sealed class EquipmentScheduleWorker(IServiceScopeFactory scopes, IConf
                 continue;
             }
 
+            schedules.Add((setting.Key, schedule, null));
+        }
+        List<ManagedSchedule> published = await database.Set<ManagedSchedule>().AsNoTracking()
+            .Where(item => item.Enabled && item.Published != null).ToListAsync(token);
+        foreach (ManagedSchedule row in published)
+        {
+            ScheduleManagement.Definition definition = ScheduleManagement.Read(row.Published)!;
+            ScheduleManagement.Resolved[]? targets = await ScheduleManagement.ResolveAsync(database, configuration, definition, token);
+            if (targets is null)
+            {
+                logger.LogWarning("Managed schedule {ScheduleId} contains an unavailable target.", row.Id);
+                continue;
+            }
+            schedules.AddRange(targets.Select(item => ($"managed:{row.Id:N}:{item.Schedule.PointId:N}", item.Schedule, row.EffectiveAt)));
+        }
+
+        foreach ((string id, EquipmentSchedule schedule, DateTimeOffset? effectiveAt) in schedules)
+        {
             DateTimeOffset? previous = await database.Set<EquipmentScheduleRun>()
-                .Where(run => run.ScheduleId == setting.Key)
+                .Where(run => run.ScheduleId == id)
                 .MaxAsync(run => (DateTimeOffset?)run.ScheduledAt, token);
             DateTimeOffset? occurrence = schedule.GetNext(previous);
+            if (effectiveAt is DateTimeOffset start && occurrence is DateTimeOffset next && next < start)
+            {
+                long period = TimeSpan.FromDays(7).Ticks;
+                long elapsed = (start - next).Ticks;
+                long periods = (elapsed + period - 1) / period;
+                occurrence = schedule.Weekly ? next.AddTicks(periods * period) : null;
+            }
             // Catch up the audit in bounded batches. Missed commands are never submitted.
             for (int count = 0; count < 64 && occurrence is DateTimeOffset at && at <= now; count++)
             {
                 string outcome = EquipmentSchedule.IsMissed(at, startedAt) ? "missed"
                     : schedule.ShouldSkipHoliday(at) ? "holiday" : "submitted";
-                EquipmentScheduleRun run = new(setting.Key, at.ToUniversalTime()) { Outcome = outcome };
+                EquipmentScheduleRun run = new(id, at.ToUniversalTime()) { Outcome = outcome };
                 database.Add(run);
                 if (outcome == "submitted")
                 {
@@ -72,6 +96,7 @@ internal sealed class EquipmentScheduleWorker(IServiceScopeFactory scopes, IConf
 
         // Claim each occurrence before sending so a process restart cannot replay it.
         await database.SaveChangesAsync(token);
+        await claim.CommitAsync(token);
         await Task.WhenAll(due.Select(item => SubmitAsync(item.Run, item.Schedule, token)));
         await database.SaveChangesAsync(token);
     }

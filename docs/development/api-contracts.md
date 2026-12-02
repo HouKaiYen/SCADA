@@ -57,6 +57,10 @@
 |---|---|
 | `POST /api/points/{pointId}/control` | 送 `{value}`。點位須可寫。一般角色需取得該設備與動作的手動控制授權。結果含 `outcome,feedback,observedValue` |
 | `GET /api/control/interlocks/{id}` | 具匯入權限可讀取連動規則 |
+| `GET /api/control/schedules/{id}` | 讀取草稿、發布版本、啟用狀態及修訂號 |
+| `PUT /api/control/schedules/{id}/draft` | 送 `{revision,definition}`，建立用修訂號 0 |
+| `POST /api/control/schedules/{id}/{publish\|enable\|disable}?revision=N` | 分別發布、啟用或停用，回傳新修訂號 |
+| `DELETE /api/control/schedules/{id}?revision=N` | 刪除排程，成功為 204 |
 | `PUT /api/control/interlocks/{id}` | 具匯入權限可送 `{revision,enabled,definition}`，資料結構見[開發規範](./code-organization.md) |
 | `GET /api/reliability/devices` | 可靠度報表可選設備 |
 | `GET /api/reliability/devices/{deviceId}/binding` | 運轉與故障訊號綁定 |
@@ -96,6 +100,12 @@
 成功回傳 `{stageCount,events}`。每筆事件提供 `stage`（從 1 起算）、`direction`（`shed` 或 `restore`）、`at`、`kilowatts` 及 `devices`。卸載先低後高，復歸先高後低，兩者都套用個別階段延遲。上限為 10,000 筆採樣、每階段 500 台設備，採樣筆數乘以各階段設備數量總和不得超過 100,000。無效輸入回傳 400。此端點只重播呼叫端提供的採樣，事件由回應傳回。
 
 用相同請求格式 POST 到 `/api/energy/demand/simulation/runs` 可保存重播結果。需要匯入權限，成功時回傳 201、`{id,createdAt,stageCount}` 及 `Location`。GET 詳情回傳 `{id,createdAt,replay}`，其中 `replay` 含 `stageCount,stages,readings,events`，階段延遲在詳情中以 TimeSpan 字串 `delay` 表示。找不到批次時回傳 404。每批保存當時的設定快照，供折線圖重現原始曲線及事件。
+
+### 排程管理
+
+`definition` 包含 `firstAt`（ISO 8601 含時區）、`weekly`、`holidays`（日期陣列）及 `targets`（`{pointId,action}` 陣列）。動作由伺服器的點位 `ManualActions` 對應設備寫入值。一般角色根據設備 ID 取得 `schedule` 權限，動作鍵格式為「操作-設備動作」，例如 `edit-start`、`publish-start` 或 `enable-start`。讀取使用 `view-start`。涉及多個目標時，每個目標都須通過授權。
+
+新排程先保存草稿，發布後須另行啟用。已啟用排程的草稿可獨立修改，發布才替換執行版本。只有生效時間之後的排定時刻會執行。修訂號不符回傳 409。既有主機設定檔排程仍以原流程執行。
 
 ## 即時更新
 

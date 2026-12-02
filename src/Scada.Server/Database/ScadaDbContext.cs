@@ -34,6 +34,7 @@ internal sealed class ScadaDbContext(DbContextOptions<ScadaDbContext> options) :
         AuditEvent.Configure(modelBuilder);
         EquipmentControlAudit.Configure(modelBuilder);
         EquipmentScheduleRun.Configure(modelBuilder);
+        ManagedSchedule.Configure(modelBuilder);
         EquipmentInterlockRule.Configure(modelBuilder);
         DemandSimulationRun.Configure(modelBuilder);
         GraphicPage.Configure(modelBuilder);
