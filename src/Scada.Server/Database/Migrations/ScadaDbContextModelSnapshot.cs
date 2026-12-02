@@ -471,6 +471,36 @@ namespace Scada.Server.Database.Migrations
                     b.ToTable("scada_alarm_sources", (string)null);
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Audit.AuditEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Actor")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Operation")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("StatusCode")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Target")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OccurredAt");
+
+                    b.ToTable("scada_audit_events", (string)null);
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.EquipmentControl.EquipmentControlAudit", b =>
                 {
                     b.Property<Guid>("Id")

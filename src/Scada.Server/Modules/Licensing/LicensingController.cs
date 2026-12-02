@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Text.Json;
 using Scada.Server.Modules.Accounts;
+using Scada.Server.Modules.Audit;
 
 namespace Scada.Server.Modules.Licensing;
 
@@ -23,6 +24,7 @@ internal sealed class LicensingController(IHostIdentity hostIdentity, LicensingS
     }
 
     [HttpPost("import")]
+    [AuditedOperation("licensing.import", "offline-license")]
     public async Task<IResult> ImportAsync([FromBody] OfflineLicense.Document document, CancellationToken cancellationToken)
     {
         if (!licensing.IsConfigured)

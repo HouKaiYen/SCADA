@@ -26,6 +26,8 @@
 
 一般設備連動以 `GET /api/control/interlocks/{id}` 讀取，以 `PUT` 建立、修改或停用。沿用管理員與工程人員的設定權限。建立送 `revision: 0`，更新需提交目前的 `revision`。規則包含 `enabled` 與 `definition`，後者包含 `matchAll`、`conditions` 和 `actions`。條件使用 `pointId`、`comparison` 和 `value`，動作使用 `pointId` 和 `value`。有效資料使條件成立時觸發，持續成立或資料暫缺時保留去重狀態。儲存新版本會重新判斷新規則，若新版本啟用且條件已成立就觸發。每個動作各自經共用控制服務執行與稽核。
 
+`GET /api/audit?limit=50` 提供管理員查詢，按時間由新到舊排列，單次最多 200 筆。回應整合已標記 HTTP 操作的狀態碼，以及控制命令的來源與設備回饋。HTTP 稽核只取操作代碼、登入身分、固定或 GUID 對象、時間及結果。資料庫寫入失敗時記錄服務錯誤。新增點位改綁與備份還原入口時，需一併接上稽核並驗證成功及拒絕情境。
+
 ### 明確型別
 
 - 區域變數、using、foreach 及 out 在型別可命名時明確宣告，保留可空性。例如 NpgsqlConnection、Guid[]、Account?。

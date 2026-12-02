@@ -4,6 +4,7 @@ using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.Alarms;
+using Scada.Server.Modules.Audit;
 using Scada.Server.Modules.EquipmentControl;
 using Scada.Server.Modules.Graphics;
 using Scada.Server.Modules.Reliability;
@@ -24,6 +25,7 @@ internal sealed class ScadaDbContext(DbContextOptions<ScadaDbContext> options) :
         BacnetData.Configure(modelBuilder);
         ModbusData.Configure(modelBuilder);
         AlarmData.Configure(modelBuilder);
+        AuditEvent.Configure(modelBuilder);
         EquipmentControlAudit.Configure(modelBuilder);
         EquipmentScheduleRun.Configure(modelBuilder);
         EquipmentInterlockRule.Configure(modelBuilder);

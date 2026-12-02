@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Api;
 using Scada.Server.Modules.Accounts;
+using Scada.Server.Modules.Audit;
 
 namespace Scada.Server.Modules.EquipmentControl;
 
@@ -17,6 +18,7 @@ internal sealed class EquipmentInterlockController(EquipmentInterlockSettings se
         settings.GetAsync(id, token).ToHttpAsync();
 
     [HttpPut]
+    [AuditedOperation("control.interlock-settings")]
     public Task<IResult> PutAsync([FromRoute] Guid id, [FromBody] RuleInput input, CancellationToken token) =>
         settings.SaveAsync(id, input.Revision, input.Enabled, input.Definition, token).ToHttpAsync();
 }

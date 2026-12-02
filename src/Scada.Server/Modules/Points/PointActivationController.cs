@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Modules.Accounts;
+using Scada.Server.Modules.Audit;
 
 namespace Scada.Server.Modules.Points;
 
@@ -12,6 +13,7 @@ internal sealed class PointActivationController(PointActivation activation) : Co
     internal sealed record ActivationRequest(Guid[]? PointIds, bool? Enabled);
 
     [HttpPost]
+    [AuditedOperation("point.activation", "point-batch")]
     public async Task<IResult> ActivateAsync([FromBody] ActivationRequest request, CancellationToken cancellationToken)
     {
         if (request.PointIds is not { Length: > 0 and <= 10000 } || request.Enabled is not { } enabled)

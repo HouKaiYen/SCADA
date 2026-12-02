@@ -11,6 +11,7 @@ import { verifyBacnetIp } from './bacnet-ip.mjs';
 import { startCameraFixture } from './camera-stream.mjs';
 import { verifyGraphics } from './graphics.mjs';
 import { verifyAccounts } from './accounts.mjs';
+import { verifyAudit } from './audit.mjs';
 import { controlSettings, verifyEquipmentControl } from './equipment-control.mjs';
 import { interlockSettings, verifyEquipmentInterlock } from './equipment-interlock.mjs';
 import { prepareEquipmentSchedules, verifyEquipmentSchedules } from './equipment-schedule.mjs';
@@ -140,6 +141,7 @@ try {
     await verifyAcquisition(client, url, administrator);
     await verifyEquipmentControl(client, url, administrator);
     await verifyEquipmentInterlock(client, url, administrator);
+    await verifyAudit(url, administrator);
     await verifyGraphics(client, url, administrator);
     await verifyModbusConfiguration(client);
     await verifyModbusTcp(client, url, administrator);

@@ -6,6 +6,7 @@ using Scada.Server.Deployment;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Alarms;
+using Scada.Server.Modules.Audit;
 using Scada.Server.Modules.EquipmentControl;
 using Scada.Server.Modules.Graphics;
 using Scada.Server.Modules.Licensing;
@@ -26,6 +27,7 @@ DeploymentAccess deploymentAccess = new(builder.Configuration.GetSection("Deploy
 builder.Services.AddDbContext<ScadaDbContext>(options => options.UseNpgsql(localConnectionString));
 builder.Services.AddScadaControllers();
 builder.Services.AddAccounts();
+builder.Services.AddScoped<AuditQueries>();
 builder.Services.AddLicensing();
 builder.Services.AddScoped<PointActivation>();
 builder.Services.AddHostedService<DatabaseStartup>();
@@ -50,6 +52,7 @@ deploymentAccess.Apply(app);
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseAuthentication();
+app.UseMiddleware<AuditMiddleware>();
 app.UseRateLimiter();
 app.UseAuthorization();
 

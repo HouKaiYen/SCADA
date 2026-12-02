@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Net;
+using Scada.Server.Modules.Audit;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -14,6 +15,7 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
 {
 
     [HttpPost("login")]
+    [AuditedOperation("account.login", "local-accounts")]
     [EnableRateLimiting(AccountsModule.CredentialRequests)]
     public async Task<IResult> LoginAsync([FromBody] Credentials input, CancellationToken cancellationToken)
     {
@@ -40,6 +42,7 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
     }
 
     [HttpPost("initial-password")]
+    [AuditedOperation("account.password-change", "initial-administrator")]
     [EnableRateLimiting(AccountsModule.CredentialRequests)]
     public async Task<IResult> ChangeInitialPasswordAsync([FromBody] InitialPassword input, CancellationToken cancellationToken)
     {
@@ -53,6 +56,7 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
     }
 
     [HttpPost("accounts")]
+    [AuditedOperation("account.create", "local-accounts")]
     [Authorize(Roles = AccountsModule.Administrator)]
     public async Task<IResult> CreateAccountAsync([FromBody] NewAccount input, CancellationToken cancellationToken)
     {
