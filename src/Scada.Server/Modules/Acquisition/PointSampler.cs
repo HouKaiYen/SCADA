@@ -39,7 +39,7 @@ internal sealed class PointSampler(
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
         ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
         DbSet<PointSample> samples = database.Set<PointSample>();
-        IReadOnlyDictionary<Guid, TimeSpan> heartbeats = await ReliabilityModule.HeartbeatIntervalsAsync(database, cancellationToken);
+        IReadOnlyDictionary<Guid, TimeSpan> heartbeats = await ReliabilityApiService.HeartbeatIntervalsAsync(database, cancellationToken);
         List<Target> targets = await (
             from binding in database.Set<EquipmentData.PointBinding>()
             join point in database.Set<EquipmentData.Point>() on binding.PointId equals point.Id

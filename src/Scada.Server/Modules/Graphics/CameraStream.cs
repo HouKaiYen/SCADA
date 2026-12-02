@@ -28,10 +28,6 @@ internal static partial class CameraStream
         });
     }
 
-    public static void MapCameraStream(this WebApplication app) =>
-        app.MapGet("/api/cameras/{camera}/{asset}", RelayAsync)
-            .RequireAuthorization(ViewPolicy);
-
     public static string? PlaylistPath(string camera, IConfiguration configuration) =>
         ConfiguredPath(camera, configuration) is null ? null : $"/api/cameras/{camera}/index.m3u8";
 
@@ -41,7 +37,7 @@ internal static partial class CameraStream
         return path is not null && Alias().IsMatch(path) ? path : null;
     }
 
-    private static async Task RelayAsync(string camera, string asset, IConfiguration configuration,
+    public static async Task RelayAsync(string camera, string asset, IConfiguration configuration,
         IHttpClientFactory clients, HttpContext context, CancellationToken cancellationToken)
     {
         if (!context.Request.IsHttps && (context.Connection.RemoteIpAddress is not { } remote || !IPAddress.IsLoopback(remote)))

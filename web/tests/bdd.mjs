@@ -84,6 +84,35 @@ try {
   server = startServer();
   await ready(server);
   const administrator = await verifyAfterRestart();
+  const headers = { Cookie: administrator };
+  const unauthorized = await fetch(url + '/api/graphics/');
+  assert.equal(unauthorized.status, 401);
+  assert.equal(unauthorized.headers.get('location'), null);
+  for (const path of [
+    '/api/alarms/history?limit=invalid',
+    '/api/alarms/history?limit=',
+    '/api/alarms/history?limit=1&limit=2',
+    '/api/reliability/devices/00000000-0000-0000-0000-000000000000/report',
+  ]) {
+    const invalid = await fetch(url + path, { headers });
+    assert.equal(invalid.status, 400);
+    assert.equal(await invalid.text(), '');
+  }
+  const malformed = await fetch(url + '/api/points/activation', {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: '{',
+  });
+  assert.equal(malformed.status, 400);
+  assert.equal(await malformed.text(), '');
+  const unsupported = await fetch(url + '/api/points/activation', {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'text/plain' },
+    body: '{}',
+  });
+  assert.equal(unsupported.status, 415);
+  assert.equal(await unsupported.text(), '');
+  console.log('PASS: api-architecture / request binding, authorization and error contract');
   const cameraViewer = await camera.verify(url, administrator);
   await verifyLicensing(url, administrator);
   await verifyPointQuota(url, administrator);

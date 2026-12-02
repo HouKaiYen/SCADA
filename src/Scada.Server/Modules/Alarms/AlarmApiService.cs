@@ -1,15 +1,13 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.Authorization;
 using Scada.Server.Database;
-using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Graphics;
 
 namespace Scada.Server.Modules.Alarms;
 
-internal static class AlarmModule
+internal sealed class AlarmApiService(ScadaDbContext database, IConfiguration configuration, TimeProvider clock)
 {
-    private sealed record SourceInput(Guid PointId, double ActiveValue);
-    private sealed record RuleInput(string Name, string Category, int Priority, string? PagePath, SourceInput[] Sources);
+    internal sealed record SourceInput(Guid PointId, double ActiveValue);
+    internal sealed record RuleInput(string Name, string Category, int Priority, string? PagePath, SourceInput[] Sources);
     private sealed record TriggeredSource(Guid PointId, string PointName, Guid DeviceId, string DeviceName);
     private sealed class AlarmEntry
     {
@@ -28,48 +26,36 @@ internal static class AlarmModule
         public IReadOnlyList<TriggeredSource> TriggeredSources { get; set; } = [];
     }
 
-    public static void MapAlarms(this WebApplication app)
-    {
-        RouteGroupBuilder alarms = app.MapGroup("/api/alarms").RequireAuthorization();
-        alarms.MapPost("/rules", CreateAsync).RequireAuthorization(AccountsModule.Import);
-        alarms.MapGet("/points", PointCatalogAsync);
-        alarms.MapGet("/live", LiveAsync);
-        alarms.MapGet("/history", HistoryAsync);
-        alarms.MapGet("/{id:guid}/event", EventAsync);
-        alarms.MapPost("/{id:guid}/acknowledge", AcknowledgeAsync).RequireAuthorization(AccountsModule.Control);
-    }
-
-    private static async Task<IResult> EventAsync(Guid id, ScadaDbContext database, IConfiguration configuration,
-        IAuthorizationService authorization, HttpContext context, CancellationToken cancellationToken)
+    public async Task<OperationResult> EventAsync(Guid id, bool canViewCamera, CancellationToken cancellationToken)
     {
         List<AlarmEntry> entries = await AddSourcesAsync(database,
             Entries(database).Where(item => item.Id == id), cancellationToken);
         if (entries.Count == 0)
         {
-            return Results.NotFound();
+            return OperationResult.Missing;
         }
 
         AlarmEntry alarm = entries[0];
         const string prefix = "/events/";
         string? playlistPath = null;
         if (alarm.PagePath is string path && path.StartsWith(prefix, StringComparison.Ordinal)
-            && (await authorization.AuthorizeAsync(context.User, CameraStream.ViewPolicy)).Succeeded)
+            && canViewCamera)
         {
             playlistPath = CameraStream.PlaylistPath(path[prefix.Length..], configuration);
         }
 
-        return Results.Ok(new { alarm, playlistPath });
+        return OperationResult.Completed(new { alarm, playlistPath });
     }
 
-    private static async Task<IResult> PointCatalogAsync(ScadaDbContext database, CancellationToken cancellationToken) =>
-        Results.Ok(await (
+    public async Task<OperationResult> PointCatalogAsync(CancellationToken cancellationToken) =>
+        OperationResult.Completed(await (
             from point in database.Set<EquipmentData.Point>().AsNoTracking()
             join device in database.Set<EquipmentData.Device>() on point.DeviceId equals device.Id
             orderby device.Name, point.Name, point.Id
             select new { pointId = point.Id, pointName = point.Name, deviceId = device.Id, deviceName = device.Name })
             .ToListAsync(cancellationToken));
 
-    private static async Task<IResult> CreateAsync(RuleInput input, ScadaDbContext database, CancellationToken cancellationToken)
+    public async Task<OperationResult> CreateAsync(RuleInput input, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(input.Name) || input.Name.Length > 160
             || string.IsNullOrWhiteSpace(input.Category) || input.Category.Length > 80 || input.Priority is < 1 or > 5
@@ -78,36 +64,35 @@ internal static class AlarmModule
             || input.Sources is not { Length: >= 1 and <= 500 }
             || input.Sources.Any(source => source is null || !double.IsFinite(source.ActiveValue)))
         {
-            return Results.BadRequest();
+            return OperationResult.Invalid;
         }
         Guid[] pointIds = input.Sources.Select(source => source.PointId).Distinct().ToArray();
         if (pointIds.Length != input.Sources.Length
             || await database.Set<EquipmentData.Point>().CountAsync(point => pointIds.Contains(point.Id), cancellationToken) != pointIds.Length)
         {
-            return Results.BadRequest();
+            return OperationResult.Invalid;
         }
 
         Guid ruleId = Guid.NewGuid();
         database.Add(new AlarmRule(ruleId, input.Name.Trim(), input.Category.Trim(), input.Priority, input.PagePath));
         database.AddRange(input.Sources.Select(source => new AlarmSource(ruleId, source.PointId, source.ActiveValue)));
         await database.SaveChangesAsync(cancellationToken);
-        return Results.Json(new { id = ruleId }, statusCode: StatusCodes.Status201Created);
+        return OperationResult.Created(new { id = ruleId });
     }
 
-    private static async Task<IResult> LiveAsync(ScadaDbContext database, CancellationToken cancellationToken) =>
-        Results.Ok(await AddSourcesAsync(database, Entries(database).Where(item => item.RecoveredAt == null || item.AcknowledgedAt == null)
+    public async Task<OperationResult> LiveAsync(CancellationToken cancellationToken) =>
+        OperationResult.Completed(await AddSourcesAsync(database, Entries(database).Where(item => item.RecoveredAt == null || item.AcknowledgedAt == null)
             .OrderByDescending(item => item.Priority).ThenBy(item => item.RaisedAt).ThenBy(item => item.Id),
             cancellationToken));
 
-    private static async Task<IResult> HistoryAsync(DateTimeOffset? from, DateTimeOffset? to, string? category,
-        Guid? pointId, Guid? deviceId, int? priority, int? limit, int? offset, ScadaDbContext database,
-        CancellationToken cancellationToken)
+    public async Task<OperationResult> HistoryAsync(DateTimeOffset? from, DateTimeOffset? to, string? category,
+        Guid? pointId, Guid? deviceId, int? priority, int? limit, int? offset, CancellationToken cancellationToken)
     {
         int take = limit ?? 100;
         int skip = offset ?? 0;
         if (take is < 1 or > 1000 || skip < 0 || priority is < 1 or > 5 || from > to)
         {
-            return Results.BadRequest();
+            return OperationResult.Invalid;
         }
         IQueryable<AlarmEntry> query = Entries(database);
         if (from is DateTimeOffset start)
@@ -136,22 +121,20 @@ internal static class AlarmModule
             query = query.Where(item => item.Priority == priority.Value);
         }
 
-        return Results.Ok(await AddSourcesAsync(database,
+        return OperationResult.Completed(await AddSourcesAsync(database,
             query.OrderByDescending(item => item.RaisedAt).ThenByDescending(item => item.Id).Skip(skip).Take(take),
             cancellationToken));
     }
 
-    private static async Task<IResult> AcknowledgeAsync(Guid id, HttpContext context, TimeProvider clock,
-        ScadaDbContext database, CancellationToken cancellationToken)
+    public async Task<OperationResult> AcknowledgeAsync(Guid id, string username, CancellationToken cancellationToken)
     {
-        string username = context.User.Identity!.Name!;
         DateTime timestamp = clock.GetUtcNow().UtcDateTime;
         IQueryable<AlarmEvent> events = database.Set<AlarmEvent>().Where(item => item.Id == id);
         int updated = await events.Where(item => item.AcknowledgedAt == null).ExecuteUpdateAsync(setters => setters
             .SetProperty(item => item.AcknowledgedAt, timestamp)
             .SetProperty(item => item.AcknowledgedBy, username), cancellationToken);
 
-        return updated > 0 || await events.AnyAsync(cancellationToken) ? Results.NoContent() : Results.NotFound();
+        return updated > 0 || await events.AnyAsync(cancellationToken) ? OperationResult.Applied : OperationResult.Missing;
     }
 
     private static IQueryable<AlarmEntry> Entries(ScadaDbContext database) =>

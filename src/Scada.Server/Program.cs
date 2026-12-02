@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Hosting.WindowsServices;
 using Microsoft.EntityFrameworkCore;
+using Scada.Server.Api;
 using Scada.Server.Database;
 using Scada.Server.Deployment;
 using Scada.Server.Modules.Acquisition;
@@ -22,6 +23,7 @@ string localConnectionString = DeploymentAccess.RequireLocalDatabase(connectionS
 DeploymentAccess deploymentAccess = new(builder.Configuration.GetSection("Deployment:AllowedNetworks")
     .GetChildren().Select(setting => setting.Value));
 builder.Services.AddDbContext<ScadaDbContext>(options => options.UseNpgsql(localConnectionString));
+builder.Services.AddScadaControllers();
 builder.Services.AddAccounts();
 builder.Services.AddLicensing();
 builder.Services.AddScoped<PointActivation>();
@@ -29,6 +31,11 @@ builder.Services.AddHostedService<DatabaseStartup>();
 builder.Services.AddAcquisition();
 builder.Services.AddCameraStream();
 builder.Services.AddHostedService<AlarmMonitor>();
+builder.Services.AddScoped<AlarmApiService>();
+builder.Services.AddScoped<AcquisitionApiService>();
+builder.Services.AddScoped<GraphicsApiService>();
+builder.Services.AddScoped<ReliabilityApiService>();
+builder.Services.AddScoped<LicensingService>();
 
 WebApplication app = builder.Build();
 
@@ -39,14 +46,7 @@ app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
 
-app.MapAccounts();
-app.MapLicensing();
-app.MapPointActivation();
-app.MapAcquisition();
-app.MapAlarms();
-app.MapGraphics();
-app.MapCameraStream();
-app.MapReliability();
+app.MapControllers();
 app.MapFallbackToFile("/graphics/{slug:nonfile?}", "index.html");
 app.MapFallbackToFile("/events/{id:guid}", "index.html");
 app.MapFallbackToFile("/reliability", "index.html");

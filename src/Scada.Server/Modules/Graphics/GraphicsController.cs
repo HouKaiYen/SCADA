@@ -1,0 +1,43 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Scada.Server.Modules.Accounts;
+using Scada.Server.Api;
+
+namespace Scada.Server.Modules.Graphics;
+
+[Controller]
+[Route("api/graphics")]
+[Authorize]
+internal sealed class GraphicsController(GraphicsApiService graphics) : ControllerBase
+{
+    [HttpGet]
+    public Task<IResult> ListAsync(CancellationToken cancellationToken) =>
+        graphics.ListAsync(cancellationToken).ToHttpAsync();
+
+    [HttpGet("{slug}")]
+    public Task<IResult> GetAsync([FromRoute] string slug, CancellationToken cancellationToken) =>
+        graphics.GetAsync(slug, cancellationToken).ToHttpAsync();
+
+    [HttpGet("{slug}/background")]
+    public async Task<IResult> BackgroundAsync([FromRoute] string slug, CancellationToken cancellationToken)
+    {
+        GraphicsApiService.BackgroundRow? background = await graphics.BackgroundAsync(slug, cancellationToken);
+        if (background is null)
+        {
+            return Results.NotFound();
+        }
+
+        Response.Headers.CacheControl = "private, no-store";
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return Results.File(background.Background, background.MediaType);
+    }
+
+    [HttpGet("{slug}/samples")]
+    public Task<IResult> SamplesAsync([FromRoute] string slug, CancellationToken cancellationToken) =>
+        graphics.SamplesAsync(slug, cancellationToken).ToHttpAsync();
+
+    [HttpPut("{slug}")]
+    [Authorize(Policy = AccountsModule.Import)]
+    public Task<IResult> SaveAsync([FromRoute] string slug, [FromBody] GraphicsApiService.PageInput input, CancellationToken cancellationToken) =>
+        graphics.SaveAsync(slug, input, cancellationToken).ToHttpAsync();
+}

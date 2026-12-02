@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Net;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
@@ -6,34 +8,17 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace Scada.Server.Modules.Accounts;
 
-internal static class AccountsEndpoints
+[Controller]
+[Route("api/auth")]
+internal sealed class AccountsController(AccountService accounts, IAuthorizationService authorization) : ControllerBase
 {
-    public static void MapAccounts(this WebApplication app)
-    {
-        RouteGroupBuilder routes = app.MapGroup("/api/auth");
-        routes.MapPost("/login", LoginAsync).RequireRateLimiting(AccountsModule.CredentialRequests);
-        routes.MapPost("/initial-password", ChangeInitialPasswordAsync).RequireRateLimiting(AccountsModule.CredentialRequests);
-        routes.MapPost("/logout", async (HttpContext context) =>
-        {
-            await context.SignOutAsync();
-            return Results.NoContent();
-        }).RequireAuthorization();
-        routes.MapPost("/accounts", CreateAccountAsync)
-            .RequireAuthorization(policy => policy.RequireRole(AccountsModule.Administrator));
-        routes.MapGet("/permissions", async (HttpContext context, IAuthorizationService authorization) =>
-            Results.Ok(new
-            {
-                control = (await authorization.AuthorizeAsync(context.User, AccountsModule.Control)).Succeeded,
-                import = (await authorization.AuthorizeAsync(context.User, AccountsModule.Import)).Succeeded,
-                passwordChangeRecommended = context.User.HasClaim(AccountsModule.InitialPasswordSession, "true")
-            })).RequireAuthorization();
-    }
 
-    private static async Task<IResult> LoginAsync(
-        Credentials input, HttpContext context, AccountService accounts, CancellationToken cancellationToken)
+    [HttpPost("login")]
+    [EnableRateLimiting(AccountsModule.CredentialRequests)]
+    public async Task<IResult> LoginAsync([FromBody] Credentials input, CancellationToken cancellationToken)
     {
-        bool local = IsLocal(context);
-        if (!context.Request.IsHttps && !local)
+        bool local = IsLocal(HttpContext);
+        if (!Request.IsHttps && !local)
         {
             return Results.Unauthorized();
         }
@@ -50,14 +35,15 @@ internal static class AccountsEndpoints
             claims.Add(new Claim(AccountsModule.InitialPasswordSession, "true"));
         }
         ClaimsIdentity identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-        await context.SignInAsync(new ClaimsPrincipal(identity));
+        await HttpContext.SignInAsync(new ClaimsPrincipal(identity));
         return Results.NoContent();
     }
 
-    private static async Task<IResult> ChangeInitialPasswordAsync(
-        InitialPassword input, HttpContext context, AccountService accounts, CancellationToken cancellationToken)
+    [HttpPost("initial-password")]
+    [EnableRateLimiting(AccountsModule.CredentialRequests)]
+    public async Task<IResult> ChangeInitialPasswordAsync([FromBody] InitialPassword input, CancellationToken cancellationToken)
     {
-        if (!IsLocal(context))
+        if (!IsLocal(HttpContext))
         {
             return Results.StatusCode(StatusCodes.Status403Forbidden);
         }
@@ -66,12 +52,30 @@ internal static class AccountsEndpoints
         return MapSaveResult(result, StatusCodes.Status204NoContent);
     }
 
-    private static async Task<IResult> CreateAccountAsync(
-        NewAccount input, AccountService accounts, CancellationToken cancellationToken)
+    [HttpPost("accounts")]
+    [Authorize(Roles = AccountsModule.Administrator)]
+    public async Task<IResult> CreateAccountAsync([FromBody] NewAccount input, CancellationToken cancellationToken)
     {
         AccountService.SaveResult result = await accounts.CreateAccountAsync(input.Username, input.Password, input.Role, cancellationToken);
         return MapSaveResult(result, StatusCodes.Status201Created);
     }
+
+    [HttpPost("logout")]
+    [Authorize]
+    public async Task<IResult> LogoutAsync()
+    {
+        await HttpContext.SignOutAsync();
+        return Results.NoContent();
+    }
+
+    [HttpGet("permissions")]
+    [Authorize]
+    public async Task<IResult> PermissionsAsync() => Results.Ok(new
+    {
+        control = (await authorization.AuthorizeAsync(User, AccountsModule.Control)).Succeeded,
+        import = (await authorization.AuthorizeAsync(User, AccountsModule.Import)).Succeeded,
+        passwordChangeRecommended = User.HasClaim(AccountsModule.InitialPasswordSession, "true")
+    });
 
     private static IResult MapSaveResult(AccountService.SaveResult result, int successStatus) => result switch
     {
@@ -87,7 +91,7 @@ internal static class AccountsEndpoints
         && (context.Request.Host.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
             || (IPAddress.TryParse(context.Request.Host.Host.Trim('[', ']'), out IPAddress? host) && IPAddress.IsLoopback(host)));
 
-    private sealed record Credentials(string? Username, string? Password);
-    private sealed record InitialPassword(string? CurrentPassword, string? NewPassword);
-    private sealed record NewAccount(string? Username, string? Password, string? Role);
+    internal sealed record Credentials(string? Username, string? Password);
+    internal sealed record InitialPassword(string? CurrentPassword, string? NewPassword);
+    internal sealed record NewAccount(string? Username, string? Password, string? Role);
 }

@@ -1,24 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Scada.Server.Database;
-using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Acquisition;
 
 namespace Scada.Server.Modules.Reliability;
 
-internal static class ReliabilityModule
+internal sealed class ReliabilityApiService(ScadaDbContext database, TimeProvider clock)
 {
-    private sealed record BindingInput(Guid OperatingPointId, double? OperatingValue,
+    internal sealed record BindingInput(Guid OperatingPointId, double? OperatingValue,
         Guid FaultPointId, double? FaultValue, int ValidForSeconds);
-
-    public static void MapReliability(this WebApplication app)
-    {
-        RouteGroupBuilder endpoints = app.MapGroup("/api/reliability").RequireAuthorization();
-        endpoints.MapGet("/devices", ListDevicesAsync);
-        endpoints.MapGet("/devices/{deviceId:guid}/binding", GetBindingAsync);
-        endpoints.MapPut("/devices/{deviceId:guid}/binding", SaveBindingAsync).RequireAuthorization(AccountsModule.Import);
-        endpoints.MapGet("/devices/{deviceId:guid}/report", ReportAsync);
-    }
 
     public static async Task<IReadOnlyDictionary<Guid, TimeSpan>> HeartbeatIntervalsAsync(ScadaDbContext database,
         CancellationToken cancellationToken)
@@ -35,42 +25,51 @@ internal static class ReliabilityModule
             .ToDictionary(group => group.Key, group => TimeSpan.FromSeconds(group.Min(signal => signal.ValidForSeconds) / 2.0));
     }
 
-    private static async Task<IResult> ListDevicesAsync(ScadaDbContext database, CancellationToken cancellationToken) =>
-        Results.Ok(await database.Set<EquipmentData.Device>().AsNoTracking()
+    public async Task<OperationResult> ListDevicesAsync(CancellationToken cancellationToken) =>
+        OperationResult.Completed(await database.Set<EquipmentData.Device>().AsNoTracking()
             .OrderBy(device => device.Name).ThenBy(device => device.Id)
             .Select(device => new { device.Id, device.Name, device.CategoryCode }).ToListAsync(cancellationToken));
+
+    private static object ToResponse(ReliabilityBinding binding) => new
+    {
+        binding.DeviceId,
+        binding.EffectiveAt,
+        binding.OperatingPointId,
+        binding.OperatingValue,
+        binding.FaultPointId,
+        binding.FaultValue,
+        binding.ValidForSeconds
+    };
 
     private static IQueryable<ReliabilityBinding> Bindings(ScadaDbContext database, Guid deviceId) =>
         database.Set<ReliabilityBinding>().AsNoTracking().Where(binding => binding.DeviceId == deviceId);
 
-    private static async Task<IResult> GetBindingAsync(Guid deviceId, ScadaDbContext database,
-        CancellationToken cancellationToken)
+    public async Task<OperationResult> GetBindingAsync(Guid deviceId, CancellationToken cancellationToken)
     {
         ReliabilityBinding? binding = await Bindings(database, deviceId).OrderByDescending(item => item.EffectiveAt)
             .FirstOrDefaultAsync(cancellationToken);
-        return binding is null ? Results.NotFound() : Results.Ok(binding);
+        return binding is null ? OperationResult.Missing : OperationResult.Completed(ToResponse(binding));
     }
 
-    private static async Task<IResult> SaveBindingAsync(Guid deviceId, BindingInput input, ScadaDbContext database,
-        TimeProvider clock, CancellationToken cancellationToken)
+    public async Task<OperationResult> SaveBindingAsync(Guid deviceId, BindingInput input, CancellationToken cancellationToken)
     {
         if (input.OperatingPointId == input.FaultPointId || input.ValidForSeconds is < 1 or > 86400
             || input.OperatingValue is not double operatingValue || !double.IsFinite(operatingValue)
             || input.FaultValue is not double faultValue || !double.IsFinite(faultValue))
         {
-            return Results.BadRequest();
+            return OperationResult.Invalid;
         }
 
         if (!await database.Set<EquipmentData.Device>().AnyAsync(device => device.Id == deviceId, cancellationToken))
         {
-            return Results.NotFound();
+            return OperationResult.Missing;
         }
 
         int signals = await database.Set<EquipmentData.Point>().CountAsync(point =>
             point.Id == input.OperatingPointId || point.Id == input.FaultPointId, cancellationToken);
         if (signals != 2)
         {
-            return Results.BadRequest();
+            return OperationResult.Invalid;
         }
 
         DateTime current = clock.GetUtcNow().UtcDateTime;
@@ -79,7 +78,7 @@ internal static class ReliabilityModule
         DateTime? last = await Bindings(database, deviceId).MaxAsync(binding => (DateTime?)binding.EffectiveAt, cancellationToken);
         if (last.HasValue && effectiveAt <= last.Value)
         {
-            return Results.Conflict();
+            return OperationResult.Conflict;
         }
 
         ReliabilityBinding binding = new(deviceId, effectiveAt, input.OperatingPointId, operatingValue,
@@ -92,17 +91,16 @@ internal static class ReliabilityModule
         catch (DbUpdateException error) when (error.InnerException is PostgresException
         { SqlState: PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.ForeignKeyViolation })
         {
-            return Results.Conflict();
+            return OperationResult.Conflict;
         }
-        return Results.Ok(binding);
+        return OperationResult.Completed(ToResponse(binding));
     }
 
-    private static async Task<IResult> ReportAsync(Guid deviceId, DateTimeOffset from, DateTimeOffset to,
-        ScadaDbContext database, TimeProvider clock, CancellationToken cancellationToken)
+    public async Task<OperationResult> ReportAsync(Guid deviceId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
         if (from >= to || to > clock.GetUtcNow())
         {
-            return Results.BadRequest();
+            return OperationResult.Invalid;
         }
 
         DateTime fromUtc = from.UtcDateTime;
@@ -118,7 +116,7 @@ internal static class ReliabilityModule
         }
         if (revisions.Count == 0 && !await Bindings(database, deviceId).AnyAsync(cancellationToken))
         {
-            return Results.NotFound();
+            return OperationResult.Missing;
         }
 
         TimeSpan operating = TimeSpan.Zero;
@@ -144,7 +142,7 @@ internal static class ReliabilityModule
         }
 
         ReliabilityReport total = new(operating, faultOrMissing, intervals);
-        return Results.Ok(new
+        return OperationResult.Completed(new
         {
             deviceId,
             from = fromUtc,
