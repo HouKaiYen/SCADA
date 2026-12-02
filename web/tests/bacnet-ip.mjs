@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createSocket } from 'node:dgram';
 import { once } from 'node:events';
+import { verifyProtocolBindingImport } from './protocol-binding-import.mjs';
 
 export async function verifyBacnetIp(client, url, administrator) {
   const device = createSocket('udp4');
@@ -47,6 +48,7 @@ export async function verifyBacnetIp(client, url, administrator) {
         assert.ok(history.some(item => item.sampledAt === sample.sampledAt));
         const changes = await (await fetch(pointUrl + '/binding/changes', { headers })).json();
         assert.equal(changes[0].address, '2:7:85');
+        await verifyProtocolBindingImport(url, headers, point.point_id, 'bacnet', '2:7:85', '2:8:85');
         console.log('PASS: point-management / BACnet/IP polling persists timeout quality');
         return;
       }

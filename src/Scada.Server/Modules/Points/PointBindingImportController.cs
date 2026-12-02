@@ -12,24 +12,24 @@ namespace Scada.Server.Modules.Points;
 [Authorize(Policy = AccountsModule.Import)]
 [Route("api/points/binding-import")]
 [RequestSizeLimit(1_100_000)]
-internal sealed class PointBindingImportController(PointBindingService bindings) : ControllerBase
+internal sealed class PointBindingImportController(PointBindingService bindings, ProtocolPointBindings protocols) : ControllerBase
 {
     [HttpPost("preview")]
-    public Task<IResult> PreviewAsync([FromForm] IFormFile file, CancellationToken token)
+    public Task<IResult> PreviewAsync([FromForm] IFormFile file, [FromQuery] string? protocol, CancellationToken token)
     {
-        return ImportAsync(file, null, token);
+        return ImportAsync(file, protocol, null, token);
     }
 
     [HttpPost("publish")]
     [AuditedOperation("point.binding-import", "point-bindings")]
-    public Task<IResult> PublishAsync([FromForm] IFormFile file, CancellationToken token)
+    public Task<IResult> PublishAsync([FromForm] IFormFile file, [FromQuery] string? protocol, CancellationToken token)
     {
-        return ImportAsync(file, User.Identity!.Name!, token);
+        return ImportAsync(file, protocol, User.Identity!.Name!, token);
     }
 
-    private async Task<IResult> ImportAsync(IFormFile file, string? actor, CancellationToken token)
+    private async Task<IResult> ImportAsync(IFormFile file, string? protocol, string? actor, CancellationToken token)
     {
-        if (file.Length is < 1 or > 1_048_576)
+        if (file.Length is < 1 or > 1_048_576 || protocol is not (null or "simulation" or "modbus" or "bacnet"))
         {
             return Results.BadRequest();
         }
@@ -46,7 +46,9 @@ internal sealed class PointBindingImportController(PointBindingService bindings)
         {
             return Results.BadRequest();
         }
-        OperationResult result = await bindings.ImportAsync(rows, actor, token);
+        OperationResult result = protocol is "modbus" or "bacnet"
+            ? await protocols.ImportAsync(protocol, rows, actor, token)
+            : await bindings.ImportAsync(rows, actor, token);
         return result.Status == OperationStatus.Conflict ? Results.Conflict(result.Data) : Results.Ok(result.Data);
     }
 }

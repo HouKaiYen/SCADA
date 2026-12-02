@@ -65,6 +65,8 @@ Modbus／BACnet 改綁同樣需要匯入權限，回應包含 `deviceId` 和目�
 
 批次預覽與發布採 `multipart/form-data`，檔案欄位為 `file`，上限 1 MiB、500 筆。UTF-8 CSV 或 `.xlsx` 第一張工作表的前三欄依序為 `pointId,expectedAddress,address`，首列為欄名。Excel 位址應設為文字，匯入拒絕公式。回應包含 `valid`、`published` 與逐列檢查結果。可辨識的點位會附 `referencesPath`，供操作員查看影響。參照項目包含 `kind`、`resourceId`、`use`，可靠度參照另有 `effectiveAt`。
 
+一個匯入檔使用一種協定。預設為 `simulation`。Modbus 使用 `?protocol=modbus`，位址欄格式如 `holdingRegister:7`。BACnet 使用 `?protocol=bacnet`，位址欄格式為 `物件類型:實例:屬性`，例如 `2:7:85`。兩個位址欄皆使用同一格式。
+
 衍生點規則的 `sources` 是按順序排列的原始點位 ID。位元拆分用 `registerBit` 與 `bit`，代碼對照用 `codeMap` 與 `codes`，多暫存器用 `registers` 與 `format`，電梯逐樓 DI 用 `discreteInputs` 與 `discreteValues`。多暫存器可設定 `lowWordFirst`、`swapBytes`、`decimalPlaces`、`decimalPlacesSource`、`multiplier` 及 `multiplierSource`。解碼使用各來源點的採樣值，來源缺資料、DI 衝突或未知代碼時會回傳 `indeterminate`。
 
 ## 控制與分析

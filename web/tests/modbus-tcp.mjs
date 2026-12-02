@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
+import { verifyProtocolBindingImport } from './protocol-binding-import.mjs';
 
 export async function verifyModbusTcp(client, url, administrator) {
   const gateway = createServer((socket) => {
@@ -16,7 +17,7 @@ export async function verifyModbusTcp(client, url, administrator) {
         if (unit === 3) continue;
         assert.equal(frame[7], 3);
         const address = frame.readUInt16BE(8);
-        assert.ok(address === 0 || (unit === 1 && address === 7));
+        assert.ok(address === 0 || (unit === 1 && [7, 8].includes(address)));
         assert.equal(frame.readUInt16BE(10), 1);
         const reply = Buffer.alloc(11);
         frame.copy(reply, 0, 0, 7);
@@ -91,6 +92,7 @@ export async function verifyModbusTcp(client, url, administrator) {
         assert.equal(changes.length, 1);
         assert.equal(changes[0].previousAddress, 'holdingRegister:0');
         assert.equal(changes[0].address, 'holdingRegister:7');
+        await verifyProtocolBindingImport(url, headers, points[0], 'modbus', 'holdingRegister:7', 'holdingRegister:8');
         console.log('PASS: point-management / TCP Gateway routes Unit IDs and records a timed-out unit');
         return;
       }
