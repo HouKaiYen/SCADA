@@ -310,6 +310,27 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Acquisition.Decoding.PointDecodingConfiguration", b =>
+                {
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id");
+
+                    b.Property<string>("Definition")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("definition");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.HasKey("PointId");
+
+                    b.ToTable("scada_point_decoding", (string)null);
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Acquisition.Modbus.ModbusConnection", b =>
                 {
                     b.Property<Guid>("Id")
@@ -438,7 +459,7 @@ namespace Scada.Server.Database.Migrations
 
                     b.ToTable("scada_point_samples", null, t =>
                         {
-                            t.HasCheckConstraint("scada_point_samples_quality_check", "(quality = 'good' AND value IS NOT NULL) OR (quality = 'communicationLost' AND value IS NULL)");
+                            t.HasCheckConstraint("scada_point_samples_quality_check", "(quality = 'good' AND value IS NOT NULL) OR (quality IN ('communicationLost', 'indeterminate') AND value IS NULL)");
                         });
                 });
 
@@ -883,6 +904,15 @@ namespace Scada.Server.Database.Migrations
                         .WithOne()
                         .HasForeignKey("Scada.Server.Modules.Acquisition.Bacnet.BacnetPoint", "PointId")
                         .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Acquisition.Decoding.PointDecodingConfiguration", b =>
+                {
+                    b.HasOne("Scada.Server.Database.EquipmentData+Point", null)
+                        .WithMany()
+                        .HasForeignKey("PointId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

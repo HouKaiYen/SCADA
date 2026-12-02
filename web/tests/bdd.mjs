@@ -15,6 +15,7 @@ import { verifyAudit } from './audit.mjs';
 import { verifyEnergyUsage } from './energy-usage.mjs';
 import { verifyPointBinding } from './point-binding.mjs';
 import { verifyPointBindingImport } from './point-binding-import.mjs';
+import { verifyPointDecoding } from './point-decoding.mjs';
 import { verifyPointReferences } from './point-references.mjs';
 import { verifyRealtimeNotification } from './realtime.mjs';
 import { verifyPageSubscriptions } from './page-subscriptions.mjs';
@@ -154,6 +155,7 @@ try {
     await verifyPointBinding(url, administrator);
     await verifyPointReferences(client, url, administrator);
     await verifyPointBindingImport(url, administrator);
+    await verifyPointDecoding(client, url, administrator);
     await verifyEnergyUsage(client, url, administrator);
     await verifyRoleAccess(url, administrator);
     await verifyModbusConfiguration(client);

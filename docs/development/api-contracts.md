@@ -38,6 +38,9 @@
 | `GET /api/points/{id}/references` | 具匯入權限可查詢關聯，回傳 `{pointId,references}`，圖控項目依使用者可見頁面篩選 |
 | `POST /api/points/binding-import/preview` | 具匯入權限可預覽 CSV 或 Excel 模擬點位改綁 |
 | `POST /api/points/binding-import/publish` | 具匯入權限可重新驗證並發布，任一資料列有問題時整批回傳 409 |
+| `GET /api/points/{id}/decoding` | 具匯入權限可讀取衍生點規則與修訂號 |
+| `PUT /api/points/{id}/decoding` | 送 `{revision,rule}`。新建時使用修訂號 0，另提供 `deviceId,name` |
+| `POST /api/points/decoding/preview` | 送 `rule`，回傳原始來源和解碼結果及品質 |
 | `PUT /api/simulator/{address}` | 管理員寫入模擬來源，`{value}`，可用 null 模擬失聯 |
 | `GET /api/graphics` | 圖控頁面陣列 |
 | `GET /api/graphics/{slug}` | `{slug,title,version,backgroundPath,placements}` |
@@ -55,6 +58,8 @@
 模擬點位改綁時，`expectedAddress` 需與目前位址相同。原位址已變更或新位址已被占用時回傳 `409`。填入目前位址則回傳 `200`，省略位址異動紀錄。找不到點位或點位類型未支援時回傳 `404`。
 
 批次預覽與發布採 `multipart/form-data`，檔案欄位為 `file`，上限 1 MiB、500 筆。UTF-8 CSV 或 `.xlsx` 第一張工作表的前三欄依序為 `pointId,expectedAddress,address`，首列為欄名。Excel 位址應設為文字，匯入拒絕公式。回應包含 `valid`、`published` 與逐列檢查結果。可辨識的點位會附 `referencesPath`，供操作員查看影響。參照項目包含 `kind`、`resourceId`、`use`，可靠度參照另有 `effectiveAt`。
+
+衍生點規則的 `sources` 是按順序排列的原始點位 ID。位元拆分用 `registerBit` 與 `bit`，代碼對照用 `codeMap` 與 `codes`，多暫存器用 `registers` 與 `format`，電梯逐樓 DI 用 `discreteInputs` 與 `discreteValues`。多暫存器可設定 `lowWordFirst`、`swapBytes`、`decimalPlaces`、`decimalPlacesSource`、`multiplier` 及 `multiplierSource`。解碼使用各來源點的採樣值，來源缺資料、DI 衝突或未知代碼時會回傳 `indeterminate`。
 
 ## 控制與分析
 
