@@ -51,6 +51,8 @@
 | `GET /api/graphics/{slug}/samples` | 回傳該頁點位的最新狀態與品質 |
 | `GET /api/graphics/{slug}/backup` | 管理員下載單頁 JSON，保留圖控背景與原點位 ID |
 | `PUT /api/graphics/{slug}/backup?expectedVersion=N` | 管理員送入原始 JSON 恢復同一 slug。建立缺少的頁面時省略 `expectedVersion`。資料版本、摘要、素材或引用不符回傳 400，頁面修訂衝突回傳 409 |
+| `GET /api/graphics/backup/bundle` | 管理員下載多頁圖控 JSON，包含每頁原修訂號、素材與點位引用 |
+| `PUT /api/graphics/backup/bundle` | 管理員送 `{bundle,expectedVersions}`，整批恢復圖控 |
 | `POST /api/alarms/rules` | 具匯入權限可送 `{name,category,priority,pagePath,sources}`，來源為 `{pointId,activeValue}` |
 | `GET /api/alarms/points` | 規則可引用的點位清單 |
 | `GET /api/alarms/live` | 即時警報快照 |
@@ -60,6 +62,8 @@
 | `GET /api/cameras/{camera}/{asset}` | 具攝影機權限可讀取同來源 HLS 播放清單或影像分段 |
 
 模擬點位改綁時，`expectedAddress` 需與目前位址相同。原位址已變更或新位址已被占用時回傳 `409`。填入目前位址則回傳 `200`，省略位址異動紀錄。找不到點位或點位類型未支援時回傳 `404`。
+
+圖控整批還原的 `expectedVersions` 採頁面 slug 對應目前修訂號，目標頁面尚未建立時填 null。每頁都要提供一筆。格式、摘要、素材及點位引用須通過驗證，任何頁面失敗都會回滾整批。上限為 128 頁及 24 MiB 的還原請求，匯出的背景原始資料總計最多 16 MiB。點位須預先存在於目的端。
 
 Modbus／BACnet 改綁同樣需要匯入權限，回應包含 `deviceId` 和目前 `address`。Modbus 位址採零起算，範圍 0–65535，區域為 `coil`、`discreteInput`、`inputRegister` 或 `holdingRegister`。BACnet 採物件類型、實例與屬性的組合。同設備位址衝突或原位址已變更時回傳 409。既有設備、點位 ID 和歷史資料會保留。
 

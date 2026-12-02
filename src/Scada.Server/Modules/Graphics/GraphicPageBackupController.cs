@@ -38,4 +38,30 @@ internal sealed class GraphicPageBackupController(GraphicsApiService graphics) :
     {
         return graphics.RestoreBackupAsync(slug, expectedVersion, backup, cancellationToken).ToHttpAsync();
     }
+
+    [HttpGet("/api/graphics/backup/bundle")]
+    [AuditedOperation("graphics.bundle-export", "graphic-pages")]
+    public async Task<IResult> ExportBundleAsync(CancellationToken token)
+    {
+        OperationResult result = await graphics.ExportBundleAsync(token);
+        if (result.Data is not GraphicsApiService.PageBundle bundle)
+        {
+            return Results.BadRequest();
+        }
+        byte[] content = JsonSerializer.SerializeToUtf8Bytes(bundle, Json);
+        if (content.Length > GraphicsApiService.BundleLimitBytes - 32 * 1024)
+        {
+            return Results.BadRequest();
+        }
+        Response.Headers.CacheControl = "private, no-store";
+        return Results.File(content, "application/json", "scada-graphics-bundle.json");
+    }
+
+    [HttpPut("/api/graphics/backup/bundle")]
+    [RequestSizeLimit(GraphicsApiService.BundleLimitBytes)]
+    [AuditedOperation("graphics.bundle-restore", "graphic-pages")]
+    public Task<IResult> RestoreBundleAsync([FromBody] GraphicsApiService.RestoreBundle input, CancellationToken token)
+    {
+        return graphics.RestoreBundleAsync(input, token).ToHttpAsync();
+    }
 }

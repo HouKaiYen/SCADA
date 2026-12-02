@@ -34,5 +34,34 @@ export async function verifyGraphicBackup(url, administrator, viewer) {
   assert.deepEqual(saved.placements, original.placements);
   const image = await fetch(url + saved.backgroundPath, { headers });
   assert.equal(Buffer.from(await image.arrayBuffer()).toString('base64'), backup.page.background.base64);
+
+  const endpointBundle = url + '/api/graphics/backup/bundle';
+  const secondUrl = url + '/api/graphics/z-backup-fixture';
+  const put = (path, body) => fetch(path, { method: 'PUT', headers, body: JSON.stringify(body) });
+  const get = async path => (await (await fetch(path, { headers })).json());
+  assert.equal((await put(secondUrl, {
+    title: 'Second backup page', image: backup.page.background, placements: original.placements,
+  })).status, 200);
+  assert.equal((await fetch(endpointBundle, { headers: { Cookie: viewer } })).status, 403);
+  const bundle = await get(endpointBundle);
+  assert.equal(bundle.version, 1);
+  assert.ok(bundle.pages.length >= 2);
+  assert.equal((await put(page, { title: 'Edited first', version: saved.version, placements: [] })).status, 200);
+  assert.equal((await put(secondUrl, { title: 'Edited second', version: 1, placements: [] })).status, 200);
+  const firstEdited = await read();
+  const secondEdited = await get(secondUrl);
+  const expectedVersions = Object.fromEntries(bundle.pages.map(entry => [entry.backup.page.slug, entry.revision]));
+  expectedVersions['demo-fan'] = firstEdited.version;
+  const upload = () => put(endpointBundle, { bundle, expectedVersions });
+  assert.equal((await upload()).status, 409);
+  assert.deepEqual(await read(), firstEdited);
+  assert.deepEqual(await get(secondUrl), secondEdited);
+  expectedVersions['z-backup-fixture'] = secondEdited.version;
+  assert.equal((await put(endpointBundle, { bundle: { ...bundle, pages: bundle.pages.slice().reverse() }, expectedVersions })).status, 400);
+  const restored = await upload();
+  assert.equal(restored.status, 200);
+  assert.equal((await restored.json()).restored, bundle.pages.length);
+  assert.deepEqual((await read()).placements, original.placements);
+  assert.equal((await get(secondUrl)).title, 'Second backup page');
   console.log('PASS: project-backup / graphic version, integrity, authorization and restoration');
 }
