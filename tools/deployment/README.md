@@ -18,7 +18,14 @@ Windows 發佈檔內的 `tray/Scada.Tray.exe` 供登入後的通知區使用。�
 
 固定公網 IP 部署由案場反向代理在 HTTPS 443 提供入口，使用涵蓋該 IP 的受信任憑證。啟用 SCADA 的代理模式時設定 `Deployment__Proxy__PublicIp`、`Deployment__Proxy__BackendPort` 與 `Deployment__Proxy__SharedKey`，後端會在 `127.0.0.1` 以 HTTP 監聽指定埠。共用金鑰須是 32 至 128 字元的隨機英數字，只配置於受保護的代理與服務設定。
 
-代理須先移除客戶端提供的轉送標頭與 `X-Scada-Proxy-Key`，保留公網 IP 作為 Host，再自行填入單一來源 IP 的 `X-Forwarded-For`、`X-Forwarded-Proto: https` 和正確的 `X-Scada-Proxy-Key`。代理與後端均限制核准來源，後端以 `Deployment__AllowedNetworks__0` 等設定接受 CIDR。代理只轉送核准的網站、API、SignalR 與 HLS 路徑。代理產品的設定、自動續期與公網驗收仍須按案場完成。
+隨附 `Caddyfile.scada` 作為固定 IPv4 入口範本，本機驗證使用 Caddy v2.11.9。案場另外準備驗過官方雜湊的 Caddy 執行檔。將 `SCADA_PROXY_PUBLIC_IP`、`SCADA_PROXY_BACKEND_PORT` 和 `SCADA_PROXY_SHARED_KEY` 設成與後端相同的值。另設定 `SCADA_PROXY_CERT_FILE`、`SCADA_PROXY_CERT_KEY_FILE` 及 `SCADA_PROXY_ALLOWED_CIDRS`。多個 CIDR 用空格分隔，後端也須透過 `Deployment__AllowedNetworks__0` 等設定相同範圍。代理使用案場提供的 PEM 憑證與私鑰，更新後需重新啟動代理以載入憑證。 `SCADA_PROXY_HTTPS_PORT` 省略時為 443。 [Caddy 官方發行檔](https://github.com/caddyserver/caddy/releases/tag/v2.11.9)
+
+```powershell
+caddy validate --config tools/deployment/Caddyfile.scada --adapter caddyfile
+caddy run --config tools/deployment/Caddyfile.scada --adapter caddyfile
+```
+
+範本先清除客戶端傳來的代理資訊，再以 TCP 對端設定來源 IP，並限制轉送到明列的網站、API、SignalR 與 HLS 路徑。本機改密、模擬器與健康檢查維持本機使用。代理關閉管理端口和 HTTP 轉址，並支援 WebSocket 升級。正式憑證、Windows 自啟與公網驗收仍須按案場完成。 [Caddy 代理設定](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
 
 本機維護可直接使用回環 HTTP。部署時將 PostgreSQL 的監聽位址設定為本機回環，並將 `ConnectionStrings__Scada` 的 Host 設為本機回環或 `localhost`。本機服務的專用執行帳號及跨網段驗收沿用現場驗收清單。
 
