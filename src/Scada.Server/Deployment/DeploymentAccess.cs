@@ -27,12 +27,30 @@ internal sealed class DeploymentAccess
         approvedNetworks = networks.ToArray();
     }
 
-    public void Apply(WebApplication app)
+    public void Apply(WebApplication app, LoopbackProxyAccess? proxy = null)
     {
         app.Use(async (context, next) =>
         {
             bool forwarded = ForwardingHeaders.Any(context.Request.Headers.ContainsKey);
-            if (!Allows(context.Connection.RemoteIpAddress, context.Request.Host.Host, context.Request.IsHttps, forwarded))
+            bool allowed;
+            if (proxy is null)
+            {
+                allowed = !context.Request.Headers.ContainsKey(LoopbackProxyAccess.KeyHeader)
+                    && Allows(context.Connection.RemoteIpAddress, context.Request.Host.Host, context.Request.IsHttps, forwarded);
+            }
+            else if (forwarded || context.Request.Headers.ContainsKey(LoopbackProxyAccess.KeyHeader))
+            {
+                allowed = !ForwardingHeaders.Any(name => name is not ("X-Forwarded-For" or "X-Forwarded-Proto")
+                    && context.Request.Headers.ContainsKey(name)) && proxy.TryApply(context, this);
+            }
+            else
+            {
+                allowed = context.Connection.RemoteIpAddress is { } peer
+                    && IPAddress.IsLoopback(peer.IsIPv4MappedToIPv6 ? peer.MapToIPv4() : peer)
+                    && IsLocalHost(context.Request.Host.Host);
+            }
+
+            if (!allowed)
             {
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
                 return;

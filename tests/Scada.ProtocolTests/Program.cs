@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Net;
 using Scada.Server.Deployment;
+using Microsoft.AspNetCore.Http;
 using System.Net.Sockets;
 using NModbus;
 using NModbus.IO;
@@ -92,6 +93,35 @@ Expect(!access.Allows(IPAddress.Parse("198.51.100.21"), "scada.invalid", true, f
 Expect(!access.Allows(IPAddress.Loopback, "localhost", false, true), "Forwarding headers bypassed the local listener policy.");
 Expect(access.Allows(IPAddress.IPv6Loopback, "[::1]", false, false), "Local maintenance connection was denied.");
 Expect(!access.Allows(IPAddress.Loopback, "scada.invalid", false, false), "A non-local host bypassed the local listener policy.");
+string proxyKey = new('x', 48);
+LoopbackProxyAccess proxy = new(IPAddress.Parse("203.0.113.5"), proxyKey);
+DefaultHttpContext ValidProxyRequest()
+{
+    DefaultHttpContext context = new();
+    context.Connection.RemoteIpAddress = IPAddress.Loopback;
+    context.Request.Host = new HostString("203.0.113.5");
+    context.Request.Headers[LoopbackProxyAccess.KeyHeader] = proxyKey;
+    context.Request.Headers["X-Forwarded-For"] = "192.0.2.21";
+    context.Request.Headers["X-Forwarded-Proto"] = "https";
+    return context;
+}
+
+DefaultHttpContext proxyRequest = ValidProxyRequest();
+Expect(proxy.TryApply(proxyRequest, access) && proxyRequest.Request.IsHttps
+    && proxyRequest.Connection.RemoteIpAddress!.Equals(IPAddress.Parse("192.0.2.21"))
+    && !proxyRequest.Request.Headers.ContainsKey(LoopbackProxyAccess.KeyHeader), "Trusted proxy context was not established.");
+DefaultHttpContext forged = ValidProxyRequest();
+forged.Connection.RemoteIpAddress = IPAddress.Parse("192.0.2.21");
+Expect(!proxy.TryApply(forged, access), "A non-loopback peer was trusted as a proxy.");
+DefaultHttpContext wrongKey = ValidProxyRequest();
+wrongKey.Request.Headers[LoopbackProxyAccess.KeyHeader] = new string('y', 48);
+Expect(!proxy.TryApply(wrongKey, access), "A request with the wrong proxy key was trusted.");
+DefaultHttpContext chain = ValidProxyRequest();
+chain.Request.Headers["X-Forwarded-For"] = "192.0.2.21,198.51.100.21";
+Expect(!proxy.TryApply(chain, access), "A forwarding chain was accepted.");
+DefaultHttpContext unapproved = ValidProxyRequest();
+unapproved.Request.Headers["X-Forwarded-For"] = "198.51.100.21";
+Expect(!proxy.TryApply(unapproved, access), "An unapproved forwarded client was allowed.");
 Expect(DeploymentAccess.RequireLocalDatabase("Host=127.0.0.1;Database=scada") == "Host=127.0.0.1;Database=scada", "Local database changed.");
 bool rejectedRemoteDatabase = false;
 try

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Hosting.WindowsServices;
 using Microsoft.EntityFrameworkCore;
+using System.Net;
 using Scada.Server.Api;
 using Scada.Server.Database;
 using Scada.Server.Deployment;
@@ -26,6 +27,27 @@ string connectionString = builder.Configuration.GetConnectionString("Scada")
 string localConnectionString = DeploymentAccess.RequireLocalDatabase(connectionString);
 DeploymentAccess deploymentAccess = new(builder.Configuration.GetSection("Deployment:AllowedNetworks")
     .GetChildren().Select(setting => setting.Value));
+LoopbackProxyAccess? proxyAccess = null;
+IConfigurationSection proxySettings = builder.Configuration.GetSection("Deployment:Proxy");
+if (proxySettings.Exists())
+{
+    int backendPort = proxySettings.GetValue<int>("BackendPort");
+    string? proxyKey = proxySettings["SharedKey"];
+    if (backendPort is < 1 or > 65535 || proxyKey is not { Length: >= 32 and <= 128 }
+        || proxyKey.Any(character => !char.IsAsciiLetterOrDigit(character))
+        || !IPAddress.TryParse(proxySettings["PublicIp"], out IPAddress? publicIp)
+        || IPAddress.IsLoopback(publicIp))
+    {
+        throw new InvalidOperationException("Configure the SCADA proxy backend port, public IP and shared key.");
+    }
+
+    proxyAccess = new LoopbackProxyAccess(publicIp, proxyKey);
+    builder.WebHost.ConfigureKestrel(options =>
+    {
+        options.Configure(new ConfigurationBuilder().Build());
+        options.Listen(IPAddress.Loopback, backendPort);
+    });
+}
 builder.Services.AddDbContext<ScadaDbContext>(options => options.UseNpgsql(localConnectionString));
 builder.Services.AddScadaControllers();
 builder.Services.AddSignalR();
@@ -54,7 +76,7 @@ builder.Services.AddScoped<LicensingService>();
 
 WebApplication app = builder.Build();
 
-deploymentAccess.Apply(app);
+deploymentAccess.Apply(app, proxyAccess);
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseAuthentication();
