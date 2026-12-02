@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+
+const run = 'c7d0861a-08b2-4ee2-b022-cf69cf30d001';
+const speed = 'c7d0861a-08b2-4ee2-b022-cf69cf30d002';
+const feedback = 'c7d0861a-08b2-4ee2-b022-cf69cf30d003';
+export const controlSettings = {
+  [`EquipmentControl__Points__${run}__Writable`]: 'true',
+  [`EquipmentControl__Points__${run}__ManualRoles__0`]: 'administrator',
+  [`EquipmentControl__Points__${speed}__Writable`]: 'true',
+  [`EquipmentControl__Points__${speed}__ManualRoles__0`]: 'administrator',
+  [`EquipmentControl__Points__${speed}__FeedbackPointId`]: feedback,
+  [`EquipmentControl__Points__${speed}__FeedbackTimeoutMs`]: '800',
+};
+
+export async function verifyEquipmentControl(client, url, administrator) {
+  await client.query(`
+    WITH device AS (
+      INSERT INTO scada_devices(category_code, name, protocol)
+      VALUES ('ventilation', 'Control simulator', 'simulation') RETURNING id
+    ), points AS (
+      INSERT INTO scada_points(id, device_id, name, enabled)
+      SELECT fixture.id, device.id, fixture.name, true FROM device CROSS JOIN
+        (VALUES ($1::uuid, 'Run'), ($2::uuid, 'Speed'), ($3::uuid, 'Feedback')) AS fixture(id, name)
+      RETURNING id, name
+    )
+    INSERT INTO scada_point_bindings(point_id, address)
+    SELECT id, 'control-test-' || name FROM points
+  `, [run, speed, feedback]);
+
+  const post = (path, body, cookie) => fetch(url + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) },
+    body: JSON.stringify(body),
+  });
+  const account = { username: 'control-viewer', password: 'ControlViewer2026!' };
+  assert.equal((await post('/api/auth/accounts', { ...account, role: 'viewer' }, administrator)).status, 201);
+  const session = await post('/api/auth/login', account);
+  assert.equal(session.status, 204);
+  const viewer = session.headers.get('set-cookie').split(';')[0];
+  const control = (id, value, cookie) => post(`/api/points/${id}/control`, { value }, cookie);
+
+  assert.equal((await control(run, 1)).status, 401);
+  assert.equal((await control(run, 1, viewer)).status, 403);
+  const deniedSample = await fetch(url + `/api/points/${run}/latest`, { headers: { Cookie: administrator } });
+  if (deniedSample.ok) assert.notEqual((await deniedSample.json()).value, 1);
+  assert.equal((await control(feedback, 1, administrator)).status, 403);
+  const applied = await control(run, 1, administrator);
+  assert.equal(applied.status, 200);
+  const appliedResult = await applied.json();
+  assert.equal(appliedResult.outcome, 'written');
+  assert.equal(appliedResult.feedback, 'confirmed');
+  assert.equal(appliedResult.observedValue, 1);
+  const delayed = control(speed, 60, administrator);
+  let written = false;
+  for (let attempt = 0; attempt < 100 && !written; attempt++) {
+    const state = await client.query(
+      'SELECT "Outcome" FROM scada_equipment_control_audit WHERE "PointId" = $1 AND "Outcome" = $2 AND "Feedback" IS NULL',
+      [speed, 'written'],
+    );
+    written = state.rowCount === 1;
+    if (!written) await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  assert.equal(written, true, 'The simulated command must be waiting for its feedback.');
+  const queued = Promise.all([control(run, 0, administrator), control(run, 1, administrator)]);
+  const timedOut = await delayed;
+  assert.equal(timedOut.status, 200);
+  const timedOutResult = await timedOut.json();
+  assert.equal(timedOutResult.outcome, 'written');
+  assert.equal(timedOutResult.feedback, 'timedOut');
+  const { rows } = await client.query(
+    'SELECT "Actor", "Outcome", "Feedback" FROM scada_equipment_control_audit WHERE "Id" = $1',
+    [timedOutResult.id],
+  );
+  assert.deepEqual(rows, [{ Actor: 'admin', Outcome: 'written', Feedback: 'timedOut' }]);
+  const responses = await queued;
+  assert.deepEqual(responses.map(response => response.status).sort(), [200, 409]);
+  const displaced = await responses.find(response => response.status === 409).json();
+  assert.equal(displaced.outcome, 'superseded');
+  const conflict = await client.query('SELECT "Outcome", "ExecutedAt" FROM scada_equipment_control_audit WHERE "Id" = $1', [displaced.id]);
+  assert.deepEqual(conflict.rows, [{ Outcome: 'superseded', ExecutedAt: null }]);
+  console.log('PASS: equipment-control / HTTP authorization, simulated write, feedback timeout and conflict audit');
+}

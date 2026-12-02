@@ -20,6 +20,8 @@
 
 回歸檢查可用 `dotnet build SCADA.slnx`、`dotnet format SCADA.slnx --verify-no-changes --no-restore`、`npm --prefix web run lint`、`npm --prefix web run typecheck` 及 `npm --prefix web run test:bdd`。BDD 需要專用的 PostgreSQL 測試資料庫，使用與 CI 相同的 `ConnectionStrings__Scada` 和 `PG*` 連線設定。
 
+首版設備控制介面為 `POST /api/points/{pointId}/control`，JSON 請求提供數值 `value`。以 `EquipmentControl:Points:{pointId}:Writable` 明確啟用模擬點位，並在 `ManualRoles` 指定可操作的角色。 `FeedbackPointId` 可指定同設備的回饋點，省略時讀取命令點。 `FeedbackTimeoutMs` 預設為 1000。 `EquipmentControl:Devices:{deviceId}:Priority` 可設定 `Interlock`、`Manual`、`Schedule` 的順序。API 分別回傳寫入結果與回饋狀態，衝突落選為 409。
+
 ### 明確型別
 
 - 區域變數、using、foreach 及 out 在型別可命名時明確宣告，保留可空性。例如 NpgsqlConnection、Guid[]、Account?。

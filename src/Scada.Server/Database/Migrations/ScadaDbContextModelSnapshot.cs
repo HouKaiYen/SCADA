@@ -471,6 +471,47 @@ namespace Scada.Server.Database.Migrations
                     b.ToTable("scada_alarm_sources", (string)null);
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.EquipmentControl.EquipmentControlAudit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Actor")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("ExecutedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Feedback")
+                        .HasColumnType("text");
+
+                    b.Property<double?>("ObservedValue")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<double>("Value")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("scada_equipment_control_audit", (string)null);
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Graphics.GraphicPage", b =>
                 {
                     b.Property<string>("Slug")

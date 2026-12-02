@@ -11,6 +11,7 @@ import { verifyBacnetIp } from './bacnet-ip.mjs';
 import { startCameraFixture } from './camera-stream.mjs';
 import { verifyGraphics } from './graphics.mjs';
 import { verifyAccounts } from './accounts.mjs';
+import { controlSettings, verifyEquipmentControl } from './equipment-control.mjs';
 import { licensePublicKey, verifyLicensing } from './licensing.mjs';
 import { verifyModbusConfiguration } from './modbus-configuration.mjs';
 import { verifyModbusTcp } from './modbus-tcp.mjs';
@@ -36,6 +37,7 @@ function startServer() {
     cwd: published ? dirname(executable) : project,
     env: {
       ...process.env,
+      ...controlSettings,
       Licensing__PublicKey: licensePublicKey,
       CameraVideo__LocalHlsPort: String(camera.port),
       CameraVideo__RelayPassword: camera.relayPassword,
@@ -132,6 +134,7 @@ try {
     await client.query(scenario);
     console.log('PASS: point-management / 點位編輯與匯入驗收 (stable identity)');
     await verifyAcquisition(client, url, administrator);
+    await verifyEquipmentControl(client, url, administrator);
     await verifyGraphics(client, url, administrator);
     await verifyModbusConfiguration(client);
     await verifyModbusTcp(client, url, administrator);
