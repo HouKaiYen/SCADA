@@ -10,6 +10,8 @@ namespace Scada.Server.Modules.Audit;
 internal sealed class AuditController(AuditQueries queries) : ControllerBase
 {
     [HttpGet]
-    public async Task<IResult> ListAsync([FromQuery] int? limit, CancellationToken token) =>
-        limit is < 1 or > 200 ? Results.BadRequest() : Results.Ok(await queries.ListAsync(limit ?? 50, token));
+    public async Task<IResult> ListAsync([FromQuery] int? limit, CancellationToken token)
+    {
+        return limit is < 1 or > 200 ? Results.BadRequest() : Results.Ok(await queries.ListAsync(limit ?? 50, token));
+    }
 }

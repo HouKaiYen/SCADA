@@ -12,6 +12,8 @@ internal sealed class EnergyUsageController(EnergyUsageService usage) : Controll
 {
     [HttpGet]
     public Task<IResult> GetAsync([FromRoute] Guid pointId, [FromQuery, BindRequired] DateTimeOffset from,
-        [FromQuery, BindRequired] DateTimeOffset to, CancellationToken token) =>
-        usage.ReadAsync(pointId, from, to, token).ToHttpAsync();
+        [FromQuery, BindRequired] DateTimeOffset to, CancellationToken token)
+    {
+        return usage.ReadAsync(pointId, from, to, token).ToHttpAsync();
+    }
 }

@@ -14,15 +14,21 @@ internal sealed class PointBindingController(PointBindingService bindings) : Con
     internal sealed record BindingInput(string? ExpectedAddress, string? Address);
 
     [HttpGet]
-    public Task<IResult> GetAsync([FromRoute] Guid id, CancellationToken token) =>
-        bindings.ReadAsync(id, token).ToHttpAsync();
+    public Task<IResult> GetAsync([FromRoute] Guid id, CancellationToken token)
+    {
+        return bindings.ReadAsync(id, token).ToHttpAsync();
+    }
 
     [HttpGet("changes")]
-    public Task<IResult> HistoryAsync([FromRoute] Guid id, CancellationToken token) =>
-        bindings.HistoryAsync(id, token).ToHttpAsync();
+    public Task<IResult> HistoryAsync([FromRoute] Guid id, CancellationToken token)
+    {
+        return bindings.HistoryAsync(id, token).ToHttpAsync();
+    }
 
     [HttpPut]
     [AuditedOperation("point.rebind")]
-    public Task<IResult> PutAsync([FromRoute] Guid id, [FromBody] BindingInput input, CancellationToken token) =>
-        bindings.RebindAsync(id, input.ExpectedAddress, input.Address, User.Identity!.Name!, token).ToHttpAsync();
+    public Task<IResult> PutAsync([FromRoute] Guid id, [FromBody] BindingInput input, CancellationToken token)
+    {
+        return bindings.RebindAsync(id, input.ExpectedAddress, input.Address, User.Identity!.Name!, token).ToHttpAsync();
+    }
 }

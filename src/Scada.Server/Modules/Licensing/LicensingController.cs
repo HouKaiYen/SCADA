@@ -12,9 +12,12 @@ namespace Scada.Server.Modules.Licensing;
 internal sealed class LicensingController(IHostIdentity hostIdentity, LicensingService licensing) : ControllerBase
 {
     [HttpGet("request")]
-    public IResult RequestLicense() => Results.File(
-        JsonSerializer.SerializeToUtf8Bytes(new { version = 1, hostId = hostIdentity.GetHostId() }),
-        "application/json", "scada-license-request.json");
+    public IResult RequestLicense()
+    {
+        return Results.File(
+            JsonSerializer.SerializeToUtf8Bytes(new { version = 1, hostId = hostIdentity.GetHostId() }),
+            "application/json", "scada-license-request.json");
+    }
 
     [HttpGet("status")]
     public async Task<IResult> StatusAsync(CancellationToken cancellationToken)

@@ -13,6 +13,16 @@
 
 ### HTTP API 架構
 
+公開 HTTP Controller action 一律使用 `{ ... }` 區塊。只有轉呼叫服務時，直接回傳服務的結果即可。私有方法與屬性仍可使用 `=>`。執行 `pwsh -File tests/Test-CodeOrganization.ps1` 可檢查這項規則。
+
+```csharp
+[HttpGet]
+public Task<IResult> ListAsync(CancellationToken cancellationToken)
+{
+    return graphics.ListAsync(cancellationToken).ToHttpAsync();
+}
+```
+
 - 模組端點使用屬性路由，Controller 放在功能模組內。以 `GraphicsController` 為例，內部類別加上 `[Controller]`，由 `Api/ScadaControllers.cs` 註冊的探索機制載入。主機以 `MapControllers()` 統一映射模組路由。部署探針 `GET /api/health` 與 SPA fallback 維持主機基礎設施的映射。
 - Controller 宣告 HTTP 方法、路徑、路由／查詢／JSON 繫結及授權政策，傳遞取消權杖，並負責 Cookie、回應標頭和結果轉譯。JSON 沿用 camelCase。格式錯誤回傳空白 400，非支援的請求媒體類型回傳 415。這些既有端點應保留目前的錯誤內文及狀態碼。
 - 請求與回應使用傳輸 DTO 或明確投影。模組服務透過建構函式注入，執行業務驗證及資料操作，回傳資料或操作結果。Controller 將結果轉成 HTTP 回應，可參考 `AlarmsController` 與 `AlarmApiService`。

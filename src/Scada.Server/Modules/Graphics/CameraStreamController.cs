@@ -9,6 +9,8 @@ namespace Scada.Server.Modules.Graphics;
 internal sealed class CameraStreamController(IConfiguration configuration, IHttpClientFactory clients) : ControllerBase
 {
     [HttpGet("{camera}/{asset}")]
-    public Task StreamAsync([FromRoute] string camera, [FromRoute] string asset, CancellationToken cancellationToken) =>
-        CameraStream.RelayAsync(camera, asset, configuration, clients, HttpContext, cancellationToken);
+    public Task StreamAsync([FromRoute] string camera, [FromRoute] string asset, CancellationToken cancellationToken)
+    {
+        return CameraStream.RelayAsync(camera, asset, configuration, clients, HttpContext, cancellationToken);
+    }
 }

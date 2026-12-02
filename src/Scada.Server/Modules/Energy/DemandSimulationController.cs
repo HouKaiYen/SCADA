@@ -14,8 +14,10 @@ internal sealed class DemandSimulationController(DemandSimulationHistory history
     internal sealed record ReadingInput(DateTimeOffset? At, double? Kilowatts);
 
     [HttpPost]
-    public IResult Replay([FromBody] SimulationInput input) =>
-        Build(input) is { } replay ? Results.Ok(new { replay.StageCount, replay.Events }) : Results.BadRequest();
+    public IResult Replay([FromBody] SimulationInput input)
+    {
+        return Build(input) is { } replay ? Results.Ok(new { replay.StageCount, replay.Events }) : Results.BadRequest();
+    }
 
     [HttpPost("runs")]
     [Authorize(Policy = AccountsModule.Import)]
@@ -31,11 +33,16 @@ internal sealed class DemandSimulationController(DemandSimulationHistory history
     }
 
     [HttpGet("runs")]
-    public async Task<IResult> ListAsync(CancellationToken token) => Results.Ok(await history.ListAsync(token));
+    public async Task<IResult> ListAsync(CancellationToken token)
+    {
+        return Results.Ok(await history.ListAsync(token));
+    }
 
     [HttpGet("runs/{id:guid}")]
-    public async Task<IResult> GetAsync([FromRoute] Guid id, CancellationToken token) =>
-        await history.ReadAsync(id, token) is { } run ? Results.Ok(run) : Results.NotFound();
+    public async Task<IResult> GetAsync([FromRoute] Guid id, CancellationToken token)
+    {
+        return await history.ReadAsync(id, token) is { } run ? Results.Ok(run) : Results.NotFound();
+    }
 
     private static DemandReplay? Build(SimulationInput input)
     {

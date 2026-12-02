@@ -14,11 +14,15 @@ internal sealed class EquipmentInterlockController(EquipmentInterlockSettings se
     internal sealed record RuleInput(int Revision, bool Enabled, InterlockDefinition? Definition);
 
     [HttpGet]
-    public Task<IResult> GetAsync([FromRoute] Guid id, CancellationToken token) =>
-        settings.GetAsync(id, token).ToHttpAsync();
+    public Task<IResult> GetAsync([FromRoute] Guid id, CancellationToken token)
+    {
+        return settings.GetAsync(id, token).ToHttpAsync();
+    }
 
     [HttpPut]
     [AuditedOperation("control.interlock-settings")]
-    public Task<IResult> PutAsync([FromRoute] Guid id, [FromBody] RuleInput input, CancellationToken token) =>
-        settings.SaveAsync(id, input.Revision, input.Enabled, input.Definition, token).ToHttpAsync();
+    public Task<IResult> PutAsync([FromRoute] Guid id, [FromBody] RuleInput input, CancellationToken token)
+    {
+        return settings.SaveAsync(id, input.Revision, input.Enabled, input.Definition, token).ToHttpAsync();
+    }
 }

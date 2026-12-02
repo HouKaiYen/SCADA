@@ -74,12 +74,15 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
 
     [HttpGet("permissions")]
     [Authorize]
-    public async Task<IResult> PermissionsAsync() => Results.Ok(new
+    public async Task<IResult> PermissionsAsync()
     {
-        control = (await authorization.AuthorizeAsync(User, AccountsModule.Control)).Succeeded,
-        import = (await authorization.AuthorizeAsync(User, AccountsModule.Import)).Succeeded,
-        passwordChangeRecommended = User.HasClaim(AccountsModule.InitialPasswordSession, "true")
-    });
+        return Results.Ok(new
+        {
+            control = (await authorization.AuthorizeAsync(User, AccountsModule.Control)).Succeeded,
+            import = (await authorization.AuthorizeAsync(User, AccountsModule.Import)).Succeeded,
+            passwordChangeRecommended = User.HasClaim(AccountsModule.InitialPasswordSession, "true")
+        });
+    }
 
     private static IResult MapSaveResult(AccountService.SaveResult result, int successStatus) => result switch
     {

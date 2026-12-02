@@ -11,12 +11,16 @@ namespace Scada.Server.Modules.Graphics;
 internal sealed class GraphicsController(GraphicsApiService graphics) : ControllerBase
 {
     [HttpGet]
-    public Task<IResult> ListAsync(CancellationToken cancellationToken) =>
-        graphics.ListAsync(cancellationToken).ToHttpAsync();
+    public Task<IResult> ListAsync(CancellationToken cancellationToken)
+    {
+        return graphics.ListAsync(cancellationToken).ToHttpAsync();
+    }
 
     [HttpGet("{slug}")]
-    public Task<IResult> GetAsync([FromRoute] string slug, CancellationToken cancellationToken) =>
-        graphics.GetAsync(slug, cancellationToken).ToHttpAsync();
+    public Task<IResult> GetAsync([FromRoute] string slug, CancellationToken cancellationToken)
+    {
+        return graphics.GetAsync(slug, cancellationToken).ToHttpAsync();
+    }
 
     [HttpGet("{slug}/background")]
     public async Task<IResult> BackgroundAsync([FromRoute] string slug, CancellationToken cancellationToken)
@@ -33,11 +37,15 @@ internal sealed class GraphicsController(GraphicsApiService graphics) : Controll
     }
 
     [HttpGet("{slug}/samples")]
-    public Task<IResult> SamplesAsync([FromRoute] string slug, CancellationToken cancellationToken) =>
-        graphics.SamplesAsync(slug, cancellationToken).ToHttpAsync();
+    public Task<IResult> SamplesAsync([FromRoute] string slug, CancellationToken cancellationToken)
+    {
+        return graphics.SamplesAsync(slug, cancellationToken).ToHttpAsync();
+    }
 
     [HttpPut("{slug}")]
     [Authorize(Policy = AccountsModule.Import)]
-    public Task<IResult> SaveAsync([FromRoute] string slug, [FromBody] GraphicsApiService.PageInput input, CancellationToken cancellationToken) =>
-        graphics.SaveAsync(slug, input, cancellationToken).ToHttpAsync();
+    public Task<IResult> SaveAsync([FromRoute] string slug, [FromBody] GraphicsApiService.PageInput input, CancellationToken cancellationToken)
+    {
+        return graphics.SaveAsync(slug, input, cancellationToken).ToHttpAsync();
+    }
 }
