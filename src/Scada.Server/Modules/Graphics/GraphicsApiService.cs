@@ -39,6 +39,12 @@ internal sealed partial class GraphicsApiService(ScadaDbContext database)
         return page is null ? OperationResult.Missing : OperationResult.Completed(page);
     }
 
+    internal async Task<Guid[]?> PagePointsAsync(string slug, CancellationToken token)
+    {
+        PageInfo? page = await ReadPageAsync(slug, database, token);
+        return page?.Placements.Select(marker => marker.PointId).ToArray();
+    }
+
     public Task<BackgroundRow?> BackgroundAsync(string slug, CancellationToken token) =>
         database.Set<GraphicPage>().AsNoTracking().Where(page => page.Slug == slug)
             .Select(page => new BackgroundRow(page.Background, page.MediaType)).SingleOrDefaultAsync(token);
@@ -62,6 +68,7 @@ internal sealed partial class GraphicsApiService(ScadaDbContext database)
             item.Name,
             value = item.Enabled ? item.Sample?.Value : null,
             sampledAt = item.Sample?.SampledAt,
+            version = item.Sample?.Version,
             quality = item.Enabled ? item.Sample?.Quality ?? "noData" : "disabled"
         }));
     }

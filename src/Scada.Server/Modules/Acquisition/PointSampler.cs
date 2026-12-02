@@ -105,9 +105,10 @@ internal sealed class PointSampler(
             }
             AddSample(samples, target.Point.PointId, value, target.Previous, heartbeats);
         }
+        PointSample[] changed = database.ChangeTracker.Entries<PointSample>().Select(entry => entry.Entity).ToArray();
         if (await database.SaveChangesAsync(cancellationToken) > 0)
         {
-            await updates.PointSamplesChangedAsync();
+            await updates.PointSamplesChangedAsync(changed);
         }
     }
 
@@ -116,6 +117,7 @@ internal sealed class PointSampler(
     {
         string quality = value.HasValue ? "good" : "communicationLost";
         DateTime sampledAt = clock.GetUtcNow().UtcDateTime;
+        sampledAt = sampledAt.AddTicks(-(sampledAt.Ticks % TimeSpan.TicksPerMicrosecond));
         if (previous is not null && previous.Value == value && previous.Quality == quality
             && (!value.HasValue || !heartbeats.TryGetValue(pointId, out TimeSpan interval)
                 || sampledAt - previous.SampledAt < interval))

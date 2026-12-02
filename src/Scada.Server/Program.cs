@@ -51,6 +51,7 @@ if (proxySettings.Exists())
 builder.Services.AddDbContext<ScadaDbContext>(options => options.UseNpgsql(localConnectionString));
 builder.Services.AddScadaControllers();
 builder.Services.AddSignalR();
+builder.Services.AddSingleton<RealtimeSubscriptions>();
 builder.Services.AddSingleton<IRealtimeUpdates, RealtimeUpdates>();
 builder.Services.AddAccounts();
 builder.Services.AddScoped<AuditQueries>();

@@ -106,4 +106,16 @@ SignalR Hub 路徑為 `/hubs/realtime`，同來源客戶端使用登入 Cookie�
 | `PointSamplesChanged` | 無 | 重新讀取目前開啟的 `/api/graphics/{slug}/samples` 或 `/api/points/{pointId}/latest` |
 | `AlarmsChanged` | 無 | 重新讀取 `/api/alarms/live`，需要時更新已開啟的警報詳情 |
 
-各事件會在資料寫入成功後送出。登入後的 Hub 連線會收到更新通知，Hub 無客戶端可呼叫的業務方法。資料內容由原本的 HTTP API 回傳並套用其權限。客戶端應先註冊事件，再建立連線並讀取快照。每次重連後重新讀取快照，服務不重播離線期間的通知。無法建立連線時可用上述 HTTP 端點輪詢，收到 401 時重新登入。
+各事件會在資料寫入成功後送出。未啟用逐頁訂閱的連線持續接收上述通知。所有登入連線都保留 `AlarmsChanged`，控制與設定仍由 HTTP API 處理。
+
+### 逐頁訂閱
+
+呼叫 Hub 方法 `SubscribePage(slug)` 訂閱或切換一個圖控頁面。只有具備該頁面讀取權限的工作階段可訂閱。呼叫 `UnsubscribePage()` 停止該頁更新。成功訂閱或取消後，該連線停收全域 `PointSamplesChanged`。
+
+`PagePointSamplesChanged` 帶一個 `{page,changes}` 物件。每筆變更為 `{pointId,value,quality,sampledAt,version}`。圖控 HTTP 快照也回傳每筆 `version`，沒有歷史採樣時為 null。版本是固定六位小數的 UTC 字串，可用字串順序比較同一點位的更新，避免 JavaScript 日期轉換丟失微秒精度。
+
+1. 先註冊事件處理程序，再連線與訂閱。快照載入期間暫存該頁事件。
+2. 讀取 `GET /api/graphics/{slug}/samples`，逐點套用版本嚴格大於快照中版本的事件。略過其他頁面、重複及舊版本。換頁時清除上頁暫存並重新讀取快照。
+3. 遇到 `PageSnapshotRequired` 時重新讀取快照。斷線時可暫用 HTTP 輪詢，連線恢復後重新訂閱並採用相同的快照合併流程。服務不重播離線事件。
+
+登出後伺服器會撤銷該工作階段的監控資格。服務重啟會清除伺服器端工作階段，新版登入 Cookie 須重新登入。升級前發出的 Cookie 可沿用原有 HTTP 契約，重新登入後可開啟逐頁訂閱。

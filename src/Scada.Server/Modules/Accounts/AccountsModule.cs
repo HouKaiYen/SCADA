@@ -19,6 +19,7 @@ internal static class AccountsModule
         services.AddScoped<AccountService>();
         services.AddScoped<RoleAccess>();
         services.AddScoped<RoleManagement>();
+        services.AddSingleton<AccountSessions>();
         services.AddScoped<IAccountStore, EfAccountStore>();
         services.AddRateLimiter(options =>
         {
@@ -46,11 +47,17 @@ internal static class AccountsModule
             options.Cookie.Name = "__Host-scada-session";
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             options.Cookie.SameSite = SameSiteMode.Strict;
-            options.ExpireTimeSpan = TimeSpan.FromHours(8);
+            options.ExpireTimeSpan = AccountSessions.Lifetime;
             options.SlidingExpiration = false;
             options.Events.OnValidatePrincipal = async context =>
             {
                 if (context.Principal is not { Identity: ClaimsIdentity { Name: string username } identity } principal)
+                {
+                    context.RejectPrincipal();
+                    return;
+                }
+                if (principal.HasClaim(claim => claim.Type == AccountSessions.ClaimType)
+                    && !context.HttpContext.RequestServices.GetRequiredService<AccountSessions>().IsActive(principal))
                 {
                     context.RejectPrincipal();
                     return;

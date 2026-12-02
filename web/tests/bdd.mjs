@@ -15,6 +15,7 @@ import { verifyAudit } from './audit.mjs';
 import { verifyEnergyUsage } from './energy-usage.mjs';
 import { verifyPointBinding } from './point-binding.mjs';
 import { verifyRealtimeNotification } from './realtime.mjs';
+import { verifyPageSubscriptions } from './page-subscriptions.mjs';
 import { verifyRoleAccess } from './role-access.mjs';
 import { controlSettings, verifyEquipmentControl } from './equipment-control.mjs';
 import { interlockSettings, verifyEquipmentInterlock } from './equipment-interlock.mjs';
@@ -155,6 +156,7 @@ try {
     await verifyModbusTcp(client, url, administrator);
     await verifyRealtimeNotification(url, administrator, 'AlarmsChanged',
       () => verifyAlarms(client, url, administrator, cameraViewer, camera.takeOffline));
+    await verifyPageSubscriptions(client, url, administrator);
     await verifyBacnetIp(client, url, administrator);
     let throttled = false;
     for (let attempt = 0; attempt < 25; attempt++) {

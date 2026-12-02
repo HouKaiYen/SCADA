@@ -11,7 +11,8 @@ namespace Scada.Server.Modules.Accounts;
 
 [Controller]
 [Route("api/auth")]
-internal sealed class AccountsController(AccountService accounts, IAuthorizationService authorization) : ControllerBase
+internal sealed class AccountsController(AccountService accounts, IAuthorizationService authorization,
+    AccountSessions sessions) : ControllerBase
 {
 
     [HttpPost("login")]
@@ -31,7 +32,8 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
             return Results.Unauthorized();
         }
 
-        List<Claim> claims = [new(ClaimTypes.Name, account.Username), new(ClaimTypes.Role, account.Role)];
+        List<Claim> claims = [new(ClaimTypes.Name, account.Username), new(ClaimTypes.Role, account.Role),
+            new(AccountSessions.ClaimType, sessions.Create())];
         if (account.MustChange)
         {
             claims.Add(new Claim(AccountsModule.InitialPasswordSession, "true"));
@@ -68,6 +70,7 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
     [Authorize]
     public async Task<IResult> LogoutAsync()
     {
+        sessions.Revoke(User);
         await HttpContext.SignOutAsync();
         return Results.NoContent();
     }

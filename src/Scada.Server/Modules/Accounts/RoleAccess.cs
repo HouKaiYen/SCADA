@@ -37,9 +37,13 @@ internal sealed class RoleAccess(ScadaDbContext database)
         };
     }
 
-    private Task<string?> CurrentRoleAsync(ClaimsPrincipal principal, CancellationToken token) =>
-        database.Accounts.Where(account => account.Username == principal.Identity!.Name)
+    private Task<string?> CurrentRoleAsync(ClaimsPrincipal principal, CancellationToken token)
+    {
+        bool initial = principal.HasClaim(AccountsModule.InitialPasswordSession, "true");
+        return database.Accounts.Where(account => account.Username == principal.Identity!.Name
+                && (!initial || account.PasswordChangeRequired))
             .Select(account => (string?)account.Role).SingleOrDefaultAsync(token);
+    }
 
     private IQueryable<RoleGrant> ViewGrants(string role) => database.Set<RoleGrant>()
         .Where(grant => grant.RoleId == role && grant.ResourceType == GraphicPage && grant.Action == View);

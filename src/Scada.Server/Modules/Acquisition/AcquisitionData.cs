@@ -22,4 +22,8 @@ internal static class AcquisitionData
     }
 }
 
-internal sealed record PointSample(Guid PointId, DateTime SampledAt, double? Value, string Quality);
+internal sealed record PointSample(Guid PointId, DateTime SampledAt, double? Value, string Quality)
+{
+    internal string Version => SampledAt.ToString("yyyy-MM-dd'T'HH:mm:ss.ffffff'Z'",
+        System.Globalization.CultureInfo.InvariantCulture);
+}
