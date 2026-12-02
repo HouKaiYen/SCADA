@@ -8,6 +8,7 @@ using Scada.Server.Modules.Audit;
 using Scada.Server.Modules.EquipmentControl;
 using Scada.Server.Modules.Energy;
 using Scada.Server.Modules.Graphics;
+using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Reliability;
 
 namespace Scada.Server.Database;
@@ -22,6 +23,7 @@ internal sealed class ScadaDbContext(DbContextOptions<ScadaDbContext> options) :
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         EquipmentData.Configure(modelBuilder);
+        PointBindingChange.Configure(modelBuilder);
         AcquisitionData.Configure(modelBuilder);
         BacnetData.Configure(modelBuilder);
         ModbusData.Configure(modelBuilder);

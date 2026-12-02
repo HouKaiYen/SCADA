@@ -13,6 +13,7 @@ import { verifyGraphics } from './graphics.mjs';
 import { verifyAccounts } from './accounts.mjs';
 import { verifyAudit } from './audit.mjs';
 import { verifyEnergyUsage } from './energy-usage.mjs';
+import { verifyPointBinding } from './point-binding.mjs';
 import { verifyRealtimeNotification } from './realtime.mjs';
 import { controlSettings, verifyEquipmentControl } from './equipment-control.mjs';
 import { interlockSettings, verifyEquipmentInterlock } from './equipment-interlock.mjs';
@@ -146,6 +147,7 @@ try {
     await verifyEquipmentInterlock(client, url, administrator);
     await verifyAudit(url, administrator);
     await verifyGraphics(client, url, administrator);
+    await verifyPointBinding(url, administrator);
     await verifyEnergyUsage(client, url, administrator);
     await verifyModbusConfiguration(client);
     await verifyModbusTcp(client, url, administrator);

@@ -24,6 +24,9 @@
 | `GET /api/points/{pointId}/latest` | 最近一筆 `{pointId,sampledAt,value,quality}` |
 | `GET /api/points/{pointId}/history` | 選填 `from`、`to`、`limit`，回傳按時間排序的採樣陣列 |
 | `POST /api/points/activation` | 具匯入權限可送 `{pointIds,enabled}` |
+| `GET /api/points/{id}/binding` | 具匯入權限可查詢目前的模擬點位位址 |
+| `PUT /api/points/{id}/binding` | 具匯入權限可送 `{expectedAddress,address}` 變更模擬點位位址，保留點位 ID |
+| `GET /api/points/{id}/binding/changes` | 具匯入權限可查詢最近 100 筆位址異動，包含原位址、新位址、操作者與時間 |
 | `PUT /api/simulator/{address}` | 管理員寫入模擬來源，`{value}`，可用 null 模擬失聯 |
 | `GET /api/graphics` | 圖控頁面陣列 |
 | `GET /api/graphics/{slug}` | `{slug,title,version,backgroundPath,placements}` |
@@ -37,6 +40,8 @@
 | `GET /api/alarms/{id}/event` | `{alarm,playlistPath}`，未具攝影機權限時不提供播放清單路徑 |
 | `POST /api/alarms/{id}/acknowledge` | 具控制權限可確認警報 |
 | `GET /api/cameras/{camera}/{asset}` | 具攝影機權限可讀取同來源 HLS 播放清單或影像分段 |
+
+模擬點位改綁時，`expectedAddress` 需與目前位址相同。原位址已變更或新位址已被占用時回傳 `409`。填入目前位址則回傳 `200`，省略位址異動紀錄。找不到點位或點位類型未支援時回傳 `404`。
 
 ## 控制與分析
 

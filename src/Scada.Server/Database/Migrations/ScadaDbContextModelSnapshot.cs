@@ -649,6 +649,37 @@ namespace Scada.Server.Database.Migrations
                     b.ToTable("scada_graphic_pages", (string)null);
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Points.PointBindingChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Actor")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PreviousAddress")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PointId", "ChangedAt");
+
+                    b.ToTable("scada_point_binding_changes", (string)null);
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Reliability.ReliabilityBinding", b =>
                 {
                     b.Property<Guid>("DeviceId")

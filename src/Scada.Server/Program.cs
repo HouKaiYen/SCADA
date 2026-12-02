@@ -56,6 +56,7 @@ builder.Services.AddAccounts();
 builder.Services.AddScoped<AuditQueries>();
 builder.Services.AddLicensing();
 builder.Services.AddScoped<PointActivation>();
+builder.Services.AddScoped<PointBindingService>();
 builder.Services.AddHostedService<DatabaseStartup>();
 builder.Services.AddAcquisition();
 builder.Services.AddSingleton<EquipmentControlService>();
