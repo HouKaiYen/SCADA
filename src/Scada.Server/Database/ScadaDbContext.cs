@@ -26,6 +26,7 @@ internal sealed class ScadaDbContext(DbContextOptions<ScadaDbContext> options) :
         AlarmData.Configure(modelBuilder);
         EquipmentControlAudit.Configure(modelBuilder);
         EquipmentScheduleRun.Configure(modelBuilder);
+        EquipmentInterlockRule.Configure(modelBuilder);
         GraphicPage.Configure(modelBuilder);
         ReliabilityBinding.Configure(modelBuilder);
         modelBuilder.Entity<Account>(account =>

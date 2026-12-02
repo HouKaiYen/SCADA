@@ -24,6 +24,8 @@
 
 排程目前從主機的 `EquipmentControl:Schedules:{scheduleId}` 設定，包含 `Enabled`、`PointId`、`Value`、`FirstAt`、`Weekly` 及 `Holidays`。`FirstAt` 格式為 `yyyy-MM-ddTHH:mm:ss±HH:mm`，每週排程沿用同一固定偏移，假日以該偏移下的日期 `yyyy-MM-dd` 指定。每次排程在 PostgreSQL 以排程 ID 與執行時間唯一識別。服務啟動前錯過的排程記為 `missed`，假日例外記為 `holiday`，送入控制服務的排程可用命令 ID 查到設備回饋。排程 ID 應穩定對應同一排程，建立新的排程時使用新 ID。
 
+一般設備連動以 `GET /api/control/interlocks/{id}` 讀取，以 `PUT` 建立、修改或停用。沿用管理員與工程人員的設定權限。建立送 `revision: 0`，更新需提交目前的 `revision`。規則包含 `enabled` 與 `definition`，後者包含 `matchAll`、`conditions` 和 `actions`。條件使用 `pointId`、`comparison` 和 `value`，動作使用 `pointId` 和 `value`。有效資料使條件成立時觸發，持續成立或資料暫缺時保留去重狀態。儲存新版本會重新判斷新規則，若新版本啟用且條件已成立就觸發。每個動作各自經共用控制服務執行與稽核。
+
 ### 明確型別
 
 - 區域變數、using、foreach 及 out 在型別可命名時明確宣告，保留可空性。例如 NpgsqlConnection、Guid[]、Account?。

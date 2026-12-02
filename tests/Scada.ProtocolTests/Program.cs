@@ -8,6 +8,11 @@ using Scada.Server.Modules.Acquisition.Modbus;
 
 EquipmentCommandPriorityScenarios.Run();
 EquipmentScheduleScenarios.Run();
+EquipmentInterlockScenarios.Run();
+if (Environment.GetEnvironmentVariable("SCADA_INTERLOCK_TEST_CONNECTION") is string interlockConnection)
+{
+    await EquipmentInterlockScenarios.VerifyPostgresAsync(interlockConnection);
+}
 
 ModbusConnection connection = new(Guid.NewGuid(), "rtu", null, null, "COM7", 19200, 8, "even", 1);
 Dictionary<byte, ushort> registers = new() { [1] = 100, [2] = 200 };

@@ -34,6 +34,8 @@ builder.Services.AddSingleton<EquipmentControlService>();
 builder.Services.AddSingleton<IEquipmentControl>(provider => provider.GetRequiredService<EquipmentControlService>());
 builder.Services.AddHostedService(provider => provider.GetRequiredService<EquipmentControlService>());
 builder.Services.AddHostedService<EquipmentScheduleWorker>();
+builder.Services.AddScoped<EquipmentInterlockSettings>();
+builder.Services.AddHostedService<EquipmentInterlockWorker>();
 builder.Services.AddCameraStream();
 builder.Services.AddHostedService<AlarmMonitor>();
 builder.Services.AddScoped<AlarmApiService>();

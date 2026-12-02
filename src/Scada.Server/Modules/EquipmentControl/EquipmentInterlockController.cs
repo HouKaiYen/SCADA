@@ -1,0 +1,22 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Scada.Server.Api;
+using Scada.Server.Modules.Accounts;
+
+namespace Scada.Server.Modules.EquipmentControl;
+
+[Controller]
+[Route("api/control/interlocks/{id:guid}")]
+[Authorize(Policy = AccountsModule.Import)]
+internal sealed class EquipmentInterlockController(EquipmentInterlockSettings settings) : ControllerBase
+{
+    internal sealed record RuleInput(int Revision, bool Enabled, InterlockDefinition? Definition);
+
+    [HttpGet]
+    public Task<IResult> GetAsync([FromRoute] Guid id, CancellationToken token) =>
+        settings.GetAsync(id, token).ToHttpAsync();
+
+    [HttpPut]
+    public Task<IResult> PutAsync([FromRoute] Guid id, [FromBody] RuleInput input, CancellationToken token) =>
+        settings.SaveAsync(id, input.Revision, input.Enabled, input.Definition, token).ToHttpAsync();
+}

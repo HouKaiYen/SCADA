@@ -512,6 +512,31 @@ namespace Scada.Server.Database.Migrations
                     b.ToTable("scada_equipment_control_audit", (string)null);
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.EquipmentControl.EquipmentInterlockRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DefinitionJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("WasTrue")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("scada_equipment_interlock_rules", (string)null);
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.EquipmentControl.EquipmentScheduleRun", b =>
                 {
                     b.Property<string>("ScheduleId")

@@ -12,6 +12,7 @@ import { startCameraFixture } from './camera-stream.mjs';
 import { verifyGraphics } from './graphics.mjs';
 import { verifyAccounts } from './accounts.mjs';
 import { controlSettings, verifyEquipmentControl } from './equipment-control.mjs';
+import { interlockSettings, verifyEquipmentInterlock } from './equipment-interlock.mjs';
 import { prepareEquipmentSchedules, verifyEquipmentSchedules } from './equipment-schedule.mjs';
 import { licensePublicKey, verifyLicensing } from './licensing.mjs';
 import { verifyModbusConfiguration } from './modbus-configuration.mjs';
@@ -39,6 +40,7 @@ function startServer(scheduleSettings = {}) {
     env: {
       ...process.env,
       ...controlSettings,
+      ...interlockSettings,
       ...scheduleSettings,
       Licensing__PublicKey: licensePublicKey,
       CameraVideo__LocalHlsPort: String(camera.port),
@@ -137,6 +139,7 @@ try {
     console.log('PASS: point-management / 點位編輯與匯入驗收 (stable identity)');
     await verifyAcquisition(client, url, administrator);
     await verifyEquipmentControl(client, url, administrator);
+    await verifyEquipmentInterlock(client, url, administrator);
     await verifyGraphics(client, url, administrator);
     await verifyModbusConfiguration(client);
     await verifyModbusTcp(client, url, administrator);
