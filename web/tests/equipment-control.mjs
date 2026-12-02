@@ -123,13 +123,25 @@ export async function verifyEquipmentControl(client, url, administrator) {
   assert.equal(stored.draft.targets[0].action, 'start');
   assert.equal(stored.published, null);
   assert.equal(stored.draft.targets.length, 1);
+  await assign('viewer');
+  assert.equal((await post(schedule + '/publish?revision=1', {})).status, 401);
+  assert.equal((await post(schedule + '/publish?revision=1', {}, viewer)).status, 403);
+  const managedRunId = 'managed:' + scheduleId.replaceAll('-', '') + ':' + run.replaceAll('-', '');
+  const rejectedState = await client.query(
+    'SELECT "Revision", "Published", "Enabled" FROM scada_managed_schedules WHERE "Id" = $1', [scheduleId],
+  );
+  assert.deepEqual(rejectedState.rows, [{ Revision: 1, Published: null, Enabled: false }]);
+  const rejectedRuns = await client.query(
+    'SELECT 1 FROM scada_equipment_schedule_runs WHERE "ScheduleId" = $1', [managedRunId],
+  );
+  assert.equal(rejectedRuns.rowCount, 0);
   assert.equal((await post(schedule + '/publish?revision=1', {}, administrator)).status, 200);
   assert.equal((await post(schedule + '/enable?revision=2', {}, administrator)).status, 200);
   let executions;
   for (let attempt = 0; attempt < 200; attempt++) {
     executions = await client.query(
       'SELECT "CommandId" FROM scada_equipment_schedule_runs WHERE "ScheduleId" = $1',
-      ['managed:' + scheduleId.replaceAll('-', '') + ':' + run.replaceAll('-', '')],
+      [managedRunId],
     );
     if (executions.rows[0]?.CommandId) break;
     await new Promise(resolve => setTimeout(resolve, 100));
@@ -137,6 +149,5 @@ export async function verifyEquipmentControl(client, url, administrator) {
   assert.ok(executions.rows[0]?.CommandId);
   assert.equal((await post(schedule + '/disable?revision=3', {}, administrator)).status, 200);
   assert.equal((await fetch(url + schedule + '?revision=4', { method: 'DELETE', headers: { Cookie: administrator } })).status, 204);
-  await assign('viewer');
   console.log('PASS: equipment-control / HTTP authorization, simulated write, feedback timeout and conflict audit');
 }
