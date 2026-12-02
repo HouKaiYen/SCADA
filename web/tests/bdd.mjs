@@ -12,6 +12,7 @@ import { startCameraFixture } from './camera-stream.mjs';
 import { verifyGraphics } from './graphics.mjs';
 import { verifyAccounts } from './accounts.mjs';
 import { verifyAudit } from './audit.mjs';
+import { verifyEnergyUsage } from './energy-usage.mjs';
 import { controlSettings, verifyEquipmentControl } from './equipment-control.mjs';
 import { interlockSettings, verifyEquipmentInterlock } from './equipment-interlock.mjs';
 import { prepareEquipmentSchedules, verifyEquipmentSchedules } from './equipment-schedule.mjs';
@@ -143,6 +144,7 @@ try {
     await verifyEquipmentInterlock(client, url, administrator);
     await verifyAudit(url, administrator);
     await verifyGraphics(client, url, administrator);
+    await verifyEnergyUsage(client, url, administrator);
     await verifyModbusConfiguration(client);
     await verifyModbusTcp(client, url, administrator);
     await verifyAlarms(client, url, administrator, cameraViewer, camera.takeOffline);

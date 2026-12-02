@@ -9,6 +9,7 @@ using Scada.Server.Modules.Acquisition.Modbus;
 EquipmentCommandPriorityScenarios.Run();
 EquipmentScheduleScenarios.Run();
 EquipmentInterlockScenarios.Run();
+EnergyUsageScenarios.Run();
 if (Environment.GetEnvironmentVariable("SCADA_INTERLOCK_TEST_CONNECTION") is string interlockConnection)
 {
     await EquipmentInterlockScenarios.VerifyPostgresAsync(interlockConnection);
