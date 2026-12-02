@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Hosting.WindowsServices;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
+using Scada.Server.Deployment;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Alarms;
@@ -17,7 +18,10 @@ WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationO
 builder.Services.AddWindowsService(options => options.ServiceName = "SCADA");
 string connectionString = builder.Configuration.GetConnectionString("Scada")
     ?? throw new InvalidOperationException("Configure ConnectionStrings__Scada before starting SCADA.");
-builder.Services.AddDbContext<ScadaDbContext>(options => options.UseNpgsql(connectionString));
+string localConnectionString = DeploymentAccess.RequireLocalDatabase(connectionString);
+DeploymentAccess deploymentAccess = new(builder.Configuration.GetSection("Deployment:AllowedNetworks")
+    .GetChildren().Select(setting => setting.Value));
+builder.Services.AddDbContext<ScadaDbContext>(options => options.UseNpgsql(localConnectionString));
 builder.Services.AddAccounts();
 builder.Services.AddLicensing();
 builder.Services.AddScoped<PointActivation>();
@@ -28,6 +32,7 @@ builder.Services.AddHostedService<AlarmMonitor>();
 
 WebApplication app = builder.Build();
 
+deploymentAccess.Apply(app);
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseAuthentication();

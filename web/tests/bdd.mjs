@@ -74,6 +74,10 @@ try {
   );
   if (bootstrap.error) throw bootstrap.error;
   if (bootstrap.status !== 0) throw new Error('Bootstrap scenario failed.');
+  const spoofedRemote = await fetch(url + '/api/health', {
+    headers: { 'X-Forwarded-For': '198.51.100.20', 'X-Forwarded-Proto': 'https' },
+  });
+  assert.equal(spoofedRemote.status, 403, '未核准的轉發標頭不得繞過本機入口限制');
 
   const verifyAfterRestart = await verifyAccounts(url);
   await stopServer(server);

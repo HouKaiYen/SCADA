@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Net;
+using Scada.Server.Deployment;
 using System.Net.Sockets;
 using NModbus;
 using NModbus.IO;
@@ -73,6 +74,26 @@ finally
 }
 
 BacnetSimulation.Verify();
+DeploymentAccess access = new(["192.0.2.0/24", "2001:db8:1::/48"]);
+Expect(access.Allows(IPAddress.Parse("192.0.2.21"), "scada.invalid", true, false), "Approved HTTPS subnet was denied.");
+Expect(access.Allows(IPAddress.Parse("::ffff:192.0.2.21"), "scada.invalid", true, false), "IPv4-mapped peer was denied.");
+Expect(!access.Allows(IPAddress.Parse("192.0.2.21"), "scada.invalid", false, false), "Remote HTTP was allowed.");
+Expect(!access.Allows(IPAddress.Parse("198.51.100.21"), "scada.invalid", true, false), "Unapproved subnet was allowed.");
+Expect(!access.Allows(IPAddress.Loopback, "localhost", false, true), "Forwarding headers bypassed the local listener policy.");
+Expect(access.Allows(IPAddress.IPv6Loopback, "[::1]", false, false), "Local maintenance connection was denied.");
+Expect(!access.Allows(IPAddress.Loopback, "scada.invalid", false, false), "A non-local host bypassed the local listener policy.");
+Expect(DeploymentAccess.RequireLocalDatabase("Host=127.0.0.1;Database=scada") == "Host=127.0.0.1;Database=scada", "Local database changed.");
+bool rejectedRemoteDatabase = false;
+try
+{
+    DeploymentAccess.RequireLocalDatabase("Host=localhost,192.0.2.1;Database=scada");
+}
+catch (InvalidOperationException)
+{
+    rejectedRemoteDatabase = true;
+}
+Expect(rejectedRemoteDatabase, "A database list containing a remote host was accepted.");
+Console.WriteLine("PASS: windows-deployment / HTTPS, approved subnets and local PostgreSQL");
 ReliabilityScenarios.Verify();
 
 static void Expect(bool condition, string message)
