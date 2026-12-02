@@ -14,6 +14,8 @@ import { verifyAccounts } from './accounts.mjs';
 import { verifyAudit } from './audit.mjs';
 import { verifyEnergyUsage } from './energy-usage.mjs';
 import { verifyPointBinding } from './point-binding.mjs';
+import { verifyPointBindingImport } from './point-binding-import.mjs';
+import { verifyPointReferences } from './point-references.mjs';
 import { verifyRealtimeNotification } from './realtime.mjs';
 import { verifyPageSubscriptions } from './page-subscriptions.mjs';
 import { verifyRoleAccess } from './role-access.mjs';
@@ -150,6 +152,8 @@ try {
     await verifyAudit(url, administrator);
     await verifyGraphics(client, url, administrator);
     await verifyPointBinding(url, administrator);
+    await verifyPointReferences(client, url, administrator);
+    await verifyPointBindingImport(url, administrator);
     await verifyEnergyUsage(client, url, administrator);
     await verifyRoleAccess(url, administrator);
     await verifyModbusConfiguration(client);
