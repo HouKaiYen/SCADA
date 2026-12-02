@@ -8,23 +8,29 @@ namespace Scada.Server.Modules.Graphics;
 [Controller]
 [Route("api/graphics")]
 [Authorize]
-internal sealed class GraphicsController(GraphicsApiService graphics) : ControllerBase
+internal sealed class GraphicsController(GraphicsApiService graphics, RoleAccess access) : ControllerBase
 {
     [HttpGet]
-    public Task<IResult> ListAsync(CancellationToken cancellationToken)
+    public async Task<IResult> ListAsync(CancellationToken cancellationToken)
     {
-        return graphics.ListAsync(cancellationToken).ToHttpAsync();
+        return await graphics.ListAsync(await access.VisiblePagesAsync(User, cancellationToken), cancellationToken).ToHttpAsync();
     }
 
     [HttpGet("{slug}")]
-    public Task<IResult> GetAsync([FromRoute] string slug, CancellationToken cancellationToken)
+    public async Task<IResult> GetAsync([FromRoute] string slug, CancellationToken cancellationToken)
     {
-        return graphics.GetAsync(slug, cancellationToken).ToHttpAsync();
+        return await access.CanViewPageAsync(User, slug, cancellationToken)
+            ? await graphics.GetAsync(slug, cancellationToken).ToHttpAsync() : Results.StatusCode(403);
     }
 
     [HttpGet("{slug}/background")]
     public async Task<IResult> BackgroundAsync([FromRoute] string slug, CancellationToken cancellationToken)
     {
+        if (!await access.CanViewPageAsync(User, slug, cancellationToken))
+        {
+            return Results.StatusCode(403);
+        }
+
         GraphicsApiService.BackgroundRow? background = await graphics.BackgroundAsync(slug, cancellationToken);
         if (background is null)
         {
@@ -37,9 +43,10 @@ internal sealed class GraphicsController(GraphicsApiService graphics) : Controll
     }
 
     [HttpGet("{slug}/samples")]
-    public Task<IResult> SamplesAsync([FromRoute] string slug, CancellationToken cancellationToken)
+    public async Task<IResult> SamplesAsync([FromRoute] string slug, CancellationToken cancellationToken)
     {
-        return graphics.SamplesAsync(slug, cancellationToken).ToHttpAsync();
+        return await access.CanViewPageAsync(User, slug, cancellationToken)
+            ? await graphics.SamplesAsync(slug, cancellationToken).ToHttpAsync() : Results.StatusCode(403);
     }
 
     [HttpPut("{slug}")]

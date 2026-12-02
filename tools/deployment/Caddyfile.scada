@@ -14,6 +14,7 @@ https://{$SCADA_PROXY_PUBLIC_IP}:{$SCADA_PROXY_HTTPS_PORT:443} {
 		remote_ip {$SCADA_PROXY_ALLOWED_CIDRS:192.0.2.255/32}
 		path / /index.html /assets/* /graphics /graphics/* /events/* /reliability
 		path /api/auth/login /api/auth/logout /api/auth/accounts /api/auth/permissions
+		path /api/auth/capabilities /api/auth/roles /api/auth/roles/* /api/auth/accounts/*/role
 		path /api/alarms/* /api/graphics /api/graphics/* /api/cameras/* /api/points/*
 		path /api/reliability/* /api/licensing/* /api/control/interlocks/* /api/audit /api/energy/*
 		path /hubs/realtime /hubs/realtime/negotiate

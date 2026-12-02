@@ -18,7 +18,7 @@ internal sealed class AlarmApiService(ScadaDbContext database, IConfiguration co
         public required string Name { get; init; }
         public required string Category { get; init; }
         public int Priority { get; init; }
-        public string? PagePath { get; init; }
+        public string? PagePath { get; set; }
         public DateTime RaisedAt { get; init; }
         public DateTime? RecoveredAt { get; init; }
         public DateTime? AcknowledgedAt { get; init; }
@@ -28,7 +28,8 @@ internal sealed class AlarmApiService(ScadaDbContext database, IConfiguration co
         public IReadOnlyList<TriggeredSource> TriggeredSources { get; set; } = [];
     }
 
-    public async Task<OperationResult> EventAsync(Guid id, bool canViewCamera, CancellationToken cancellationToken)
+    public async Task<OperationResult> EventAsync(Guid id, bool canViewCamera, string[]? visiblePages,
+        CancellationToken cancellationToken)
     {
         List<AlarmEntry> entries = await AddSourcesAsync(database,
             Entries(database).Where(item => item.Id == id), cancellationToken);
@@ -38,6 +39,7 @@ internal sealed class AlarmApiService(ScadaDbContext database, IConfiguration co
         }
 
         AlarmEntry alarm = entries[0];
+        ApplyPageAccess(entries, visiblePages);
         const string prefix = "/events/";
         string? playlistPath = null;
         if (alarm.PagePath is string path && path.StartsWith(prefix, StringComparison.Ordinal)
@@ -82,13 +84,18 @@ internal sealed class AlarmApiService(ScadaDbContext database, IConfiguration co
         return OperationResult.Created(new { id = ruleId });
     }
 
-    public async Task<OperationResult> LiveAsync(CancellationToken cancellationToken) =>
-        OperationResult.Completed(await AddSourcesAsync(database, Entries(database).Where(item => item.RecoveredAt == null || item.AcknowledgedAt == null)
+    public async Task<OperationResult> LiveAsync(string[]? visiblePages, CancellationToken cancellationToken)
+    {
+        List<AlarmEntry> entries = await AddSourcesAsync(database, Entries(database).Where(item => item.RecoveredAt == null || item.AcknowledgedAt == null)
             .OrderByDescending(item => item.Priority).ThenBy(item => item.RaisedAt).ThenBy(item => item.Id),
-            cancellationToken));
+            cancellationToken);
+        ApplyPageAccess(entries, visiblePages);
+        return OperationResult.Completed(entries);
+    }
 
     public async Task<OperationResult> HistoryAsync(DateTimeOffset? from, DateTimeOffset? to, string? category,
-        Guid? pointId, Guid? deviceId, int? priority, int? limit, int? offset, CancellationToken cancellationToken)
+        Guid? pointId, Guid? deviceId, int? priority, int? limit, int? offset, string[]? visiblePages,
+        CancellationToken cancellationToken)
     {
         int take = limit ?? 100;
         int skip = offset ?? 0;
@@ -123,9 +130,30 @@ internal sealed class AlarmApiService(ScadaDbContext database, IConfiguration co
             query = query.Where(item => item.Priority == priority.Value);
         }
 
-        return OperationResult.Completed(await AddSourcesAsync(database,
+        List<AlarmEntry> entries = await AddSourcesAsync(database,
             query.OrderByDescending(item => item.RaisedAt).ThenByDescending(item => item.Id).Skip(skip).Take(take),
-            cancellationToken));
+            cancellationToken);
+        ApplyPageAccess(entries, visiblePages);
+        return OperationResult.Completed(entries);
+    }
+
+    private static void ApplyPageAccess(List<AlarmEntry> entries, string[]? visiblePages)
+    {
+        if (visiblePages is null)
+        {
+            return;
+        }
+
+        const string prefix = "/graphics/";
+        HashSet<string> allowed = visiblePages.ToHashSet(StringComparer.Ordinal);
+        foreach (AlarmEntry entry in entries)
+        {
+            if (entry.PagePath is string path && path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                && !allowed.Contains(path[prefix.Length..].Split('?', '#', '/')[0]))
+            {
+                entry.PagePath = null;
+            }
+        }
     }
 
     public async Task<OperationResult> AcknowledgeAsync(Guid id, string username, CancellationToken cancellationToken)

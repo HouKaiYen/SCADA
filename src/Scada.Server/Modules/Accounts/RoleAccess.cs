@@ -1,0 +1,46 @@
+using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
+using Scada.Server.Database;
+
+namespace Scada.Server.Modules.Accounts;
+
+internal sealed class RoleAccess(ScadaDbContext database)
+{
+    private const string GraphicPage = "graphic-page";
+    private const string View = "view";
+
+    public async Task<object> CapabilitiesAsync(ClaimsPrincipal principal, CancellationToken token)
+    {
+        string? role = await CurrentRoleAsync(principal, token);
+        List<RoleGrant> grants = await database.Set<RoleGrant>().AsNoTracking()
+            .Where(grant => grant.RoleId == role).OrderBy(grant => grant.ResourceType)
+            .ThenBy(grant => grant.ResourceId).ThenBy(grant => grant.Action).ToListAsync(token);
+        return new { roleId = role, manageRoles = role == AccountsModule.Administrator, grants };
+    }
+
+    public async Task<bool> CanViewPageAsync(ClaimsPrincipal principal, string slug, CancellationToken token)
+    {
+        string? role = await CurrentRoleAsync(principal, token);
+        return role == AccountsModule.Administrator || (role is not null
+            && await ViewGrants(role).AnyAsync(grant => grant.ResourceId == slug, token));
+    }
+
+    // Null represents unrestricted access for the built-in administrator.
+    public async Task<string[]?> VisiblePagesAsync(ClaimsPrincipal principal, CancellationToken token)
+    {
+        string? role = await CurrentRoleAsync(principal, token);
+        return role switch
+        {
+            null => [],
+            AccountsModule.Administrator => null,
+            _ => await ViewGrants(role).Select(grant => grant.ResourceId).ToArrayAsync(token)
+        };
+    }
+
+    private Task<string?> CurrentRoleAsync(ClaimsPrincipal principal, CancellationToken token) =>
+        database.Accounts.Where(account => account.Username == principal.Identity!.Name)
+            .Select(account => (string?)account.Role).SingleOrDefaultAsync(token);
+
+    private IQueryable<RoleGrant> ViewGrants(string role) => database.Set<RoleGrant>()
+        .Where(grant => grant.RoleId == role && grant.ResourceType == GraphicPage && grant.Action == View);
+}

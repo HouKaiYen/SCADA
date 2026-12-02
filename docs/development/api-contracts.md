@@ -10,14 +10,22 @@
 | `POST /api/auth/login` | `{username,password}`。成功為 204 並設定 Cookie。連續請求受速率限制，429 提供 `Retry-After` |
 | `POST /api/auth/initial-password` | `{currentPassword,newPassword}`。限主機本機，成功為 204 |
 | `POST /api/auth/accounts` | `{username,password,role}`。限管理員，成功為 201 |
+| `GET /api/auth/roles` | 管理員讀取角色與授權明細 |
+| `PUT /api/auth/roles/{id}` | 管理員送 `{name,grants}` 建立或更新角色，成功為 200。每筆授權為 `{resourceType,resourceId,action}`。更新會取代整份授權清單 |
+| `PUT /api/auth/accounts/{username}/role` | 管理員送 `{roleId}` 指派角色，成功為 200。改派最後一位管理員會回傳 409 |
 | `POST /api/auth/logout` | 登入後可呼叫，成功為 204 並清除 Cookie |
 | `GET /api/auth/permissions` | `{control,import,passwordChangeRecommended}` |
+| `GET /api/auth/capabilities` | 目前工作階段的 `{roleId,manageRoles,grants}` |
 | `GET /api/licensing/request` | 管理員下載授權申請 JSON |
 | `GET /api/licensing/status` | 管理員查詢授權狀態或額度 |
 | `POST /api/licensing/import` | 管理員提交 `{payload,signature}` 簽章授權 |
 | `GET /api/audit?limit=50` | 管理員唯讀查詢，`limit` 為 1–200 |
 
 ## 點位、圖控及警報
+
+管理員可瀏覽所有圖控，其他角色的清單、頁面配置、背景與即時快照依 `graphic-page` 類型的 `view` 授權判斷，資源 ID 使用頁面 slug。已登入且無權限的直接請求回傳 403。修改角色授權後，現有登入工作階段的後續 HTTP 請求會套用新權限。
+
+使用者無權查看警報所指的圖控時，警報回應的 `pagePath` 為 null。
 
 | 方法與路徑 | 請求或回應 |
 |---|---|

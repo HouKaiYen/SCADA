@@ -9,7 +9,7 @@ namespace Scada.Server.Modules.Alarms;
 [Controller]
 [Route("api/alarms")]
 [Authorize]
-internal sealed class AlarmsController(AlarmApiService alarms, IAuthorizationService authorization) : ControllerBase
+internal sealed class AlarmsController(AlarmApiService alarms, IAuthorizationService authorization, RoleAccess access) : ControllerBase
 {
     [HttpPost("rules")]
     [Authorize(Policy = AccountsModule.Import)]
@@ -25,23 +25,26 @@ internal sealed class AlarmsController(AlarmApiService alarms, IAuthorizationSer
     }
 
     [HttpGet("live")]
-    public Task<IResult> LiveAsync(CancellationToken cancellationToken)
+    public async Task<IResult> LiveAsync(CancellationToken cancellationToken)
     {
-        return alarms.LiveAsync(cancellationToken).ToHttpAsync();
+        return await alarms.LiveAsync(await access.VisiblePagesAsync(User, cancellationToken), cancellationToken).ToHttpAsync();
     }
 
     [HttpGet("history")]
-    public Task<IResult> HistoryAsync([FromQuery] DateTimeOffset? from, [FromQuery] DateTimeOffset? to,
+    public async Task<IResult> HistoryAsync([FromQuery] DateTimeOffset? from, [FromQuery] DateTimeOffset? to,
         [FromQuery] string? category, [FromQuery] Guid? pointId, [FromQuery] Guid? deviceId,
         [FromQuery] int? priority, [FromQuery] int? limit, [FromQuery] int? offset, CancellationToken cancellationToken)
     {
-        return alarms.HistoryAsync(from, to, category, pointId, deviceId, priority, limit, offset, cancellationToken).ToHttpAsync();
+        return await alarms.HistoryAsync(from, to, category, pointId, deviceId, priority, limit, offset,
+            await access.VisiblePagesAsync(User, cancellationToken), cancellationToken).ToHttpAsync();
     }
 
     [HttpGet("{id:guid}/event")]
     public async Task<IResult> EventAsync([FromRoute] Guid id, CancellationToken cancellationToken)
     {
-        return await alarms.EventAsync(id, (await authorization.AuthorizeAsync(User, CameraStream.ViewPolicy)).Succeeded, cancellationToken).ToHttpAsync();
+        bool canViewCamera = (await authorization.AuthorizeAsync(User, CameraStream.ViewPolicy)).Succeeded;
+        return await alarms.EventAsync(id, canViewCamera, await access.VisiblePagesAsync(User, cancellationToken),
+            cancellationToken).ToHttpAsync();
     }
 
     [HttpPost("{id:guid}/acknowledge")]

@@ -84,7 +84,13 @@ export async function verifyAlarms(client, url, administrator, cameraViewer, tak
   await set(fault, 1);
   await set(individual, 1);
   await waitFor(equipmentFault, (item) => item.triggeredPointIds.includes(fault.pointId));
-  await waitFor(standalone, (item) => item.triggeredPointIds.includes(individual.pointId));
+  const individualAlarm = await waitFor(standalone, (item) => item.triggeredPointIds.includes(individual.pointId));
+  assert.equal(individualAlarm.pagePath, '/graphics/3f');
+  const restricted = await fetch(url + '/api/alarms/' + individualAlarm.id + '/event', {
+    headers: { Cookie: cameraViewer },
+  });
+  assert.equal(restricted.status, 200);
+  assert.equal((await restricted.json()).alarm.pagePath, null);
 
   await set(lobby, null);
   await waitFor(fire, (item) => item.incomplete && !item.recoveredAt);

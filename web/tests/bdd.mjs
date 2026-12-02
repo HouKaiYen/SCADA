@@ -15,6 +15,7 @@ import { verifyAudit } from './audit.mjs';
 import { verifyEnergyUsage } from './energy-usage.mjs';
 import { verifyPointBinding } from './point-binding.mjs';
 import { verifyRealtimeNotification } from './realtime.mjs';
+import { verifyRoleAccess } from './role-access.mjs';
 import { controlSettings, verifyEquipmentControl } from './equipment-control.mjs';
 import { interlockSettings, verifyEquipmentInterlock } from './equipment-interlock.mjs';
 import { prepareEquipmentSchedules, verifyEquipmentSchedules } from './equipment-schedule.mjs';
@@ -149,6 +150,7 @@ try {
     await verifyGraphics(client, url, administrator);
     await verifyPointBinding(url, administrator);
     await verifyEnergyUsage(client, url, administrator);
+    await verifyRoleAccess(url, administrator);
     await verifyModbusConfiguration(client);
     await verifyModbusTcp(client, url, administrator);
     await verifyRealtimeNotification(url, administrator, 'AlarmsChanged',

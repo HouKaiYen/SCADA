@@ -19,8 +19,9 @@ internal sealed partial class GraphicsApiService(ScadaDbContext database)
     internal sealed record BackgroundRow(byte[] Background, string MediaType);
     private sealed record SampleRow(Guid PointId, string Name, bool Enabled, PointSample? Sample);
 
-    public async Task<OperationResult> ListAsync(CancellationToken token) =>
+    public async Task<OperationResult> ListAsync(string[]? visiblePages, CancellationToken token) =>
         OperationResult.Completed(await database.Set<GraphicPage>().AsNoTracking()
+            .Where(page => visiblePages == null || visiblePages.Contains(page.Slug))
             .OrderBy(page => page.Title).ThenBy(page => page.Slug)
             .Select(page => new { page.Slug, page.Title }).ToListAsync(token));
 

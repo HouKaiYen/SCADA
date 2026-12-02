@@ -12,6 +12,9 @@ internal sealed class EfAccountStore(ScadaDbContext database) : IAccountStore
             .Select(account => new StoredAccount(account.PasswordHash, account.Role, account.PasswordChangeRequired))
             .SingleOrDefaultAsync(cancellationToken);
 
+    public Task<bool> RoleExistsAsync(string role, CancellationToken cancellationToken) =>
+        database.Set<AccessRole>().AnyAsync(item => item.Id == role, cancellationToken);
+
     public async Task<bool> UpdateInitialPasswordAsync(
         string newHash, string oldHash, CancellationToken cancellationToken)
     {

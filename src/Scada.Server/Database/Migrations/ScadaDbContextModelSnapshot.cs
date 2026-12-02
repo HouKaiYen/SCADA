@@ -175,16 +175,90 @@ namespace Scada.Server.Database.Migrations
 
                     b.Property<string>("Role")
                         .IsRequired()
-                        .HasColumnType("text")
+                        .HasColumnType("character varying(64)")
                         .HasColumnName("role");
 
                     b.HasKey("Username")
                         .HasName("scada_accounts_pkey");
 
-                    b.ToTable("scada_accounts", null, t =>
+                    b.HasIndex("Role");
+
+                    b.ToTable("scada_accounts", (string)null);
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Accounts.AccessRole", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("IsBuiltIn")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_built_in");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("scada_roles", (string)null);
+
+                    b.HasData(
+                        new
                         {
-                            t.HasCheckConstraint("scada_accounts_role_check", "role IN ('administrator', 'engineer', 'operator', 'viewer')");
+                            Id = "administrator",
+                            IsBuiltIn = true,
+                            Name = "管理員"
+                        },
+                        new
+                        {
+                            Id = "engineer",
+                            IsBuiltIn = true,
+                            Name = "工程人員"
+                        },
+                        new
+                        {
+                            Id = "operator",
+                            IsBuiltIn = true,
+                            Name = "操作員"
+                        },
+                        new
+                        {
+                            Id = "viewer",
+                            IsBuiltIn = true,
+                            Name = "唯讀"
                         });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Accounts.RoleGrant", b =>
+                {
+                    b.Property<string>("RoleId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("role_id");
+
+                    b.Property<string>("ResourceType")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("resource_type");
+
+                    b.Property<string>("ResourceId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("resource_id");
+
+                    b.Property<string>("Action")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("action");
+
+                    b.HasKey("RoleId", "ResourceType", "ResourceId", "Action");
+
+                    b.ToTable("scada_role_grants", (string)null);
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Acquisition.Bacnet.BacnetDevice", b =>
@@ -746,6 +820,24 @@ namespace Scada.Server.Database.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("scada_point_bindings_point_id_fkey");
+                });
+
+            modelBuilder.Entity("Scada.Server.Database.ScadaDbContext+Account", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Accounts.AccessRole", null)
+                        .WithMany()
+                        .HasForeignKey("Role")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Accounts.RoleGrant", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Accounts.AccessRole", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Acquisition.Bacnet.BacnetDevice", b =>

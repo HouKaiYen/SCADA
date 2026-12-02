@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Globalization;
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 
 namespace Scada.Server.Modules.Accounts;
@@ -16,6 +17,8 @@ internal static class AccountsModule
     public static void AddAccounts(this IServiceCollection services)
     {
         services.AddScoped<AccountService>();
+        services.AddScoped<RoleAccess>();
+        services.AddScoped<RoleManagement>();
         services.AddScoped<IAccountStore, EfAccountStore>();
         services.AddRateLimiter(options =>
         {
@@ -47,16 +50,26 @@ internal static class AccountsModule
             options.SlidingExpiration = false;
             options.Events.OnValidatePrincipal = async context =>
             {
-                if (context.Principal?.HasClaim(InitialPasswordSession, "true") != true)
-                {
-                    return;
-                }
-                string username = context.Principal.Identity!.Name!;
-                IAccountStore accounts = context.HttpContext.RequestServices.GetRequiredService<IAccountStore>();
-                StoredAccount? account = await accounts.FindAsync(username, context.HttpContext.RequestAborted);
-                if (account is not { MustChange: true })
+                if (context.Principal is not { Identity: ClaimsIdentity { Name: string username } identity } principal)
                 {
                     context.RejectPrincipal();
+                    return;
+                }
+                IAccountStore accounts = context.HttpContext.RequestServices.GetRequiredService<IAccountStore>();
+                StoredAccount? account = await accounts.FindAsync(username, context.HttpContext.RequestAborted);
+                if (account is null || (principal.HasClaim(InitialPasswordSession, "true") && !account.MustChange))
+                {
+                    context.RejectPrincipal();
+                    return;
+                }
+
+                if (!principal.IsInRole(account.Role))
+                {
+                    foreach (Claim claim in identity.FindAll(identity.RoleClaimType).ToArray())
+                    {
+                        identity.RemoveClaim(claim);
+                    }
+                    identity.AddClaim(new Claim(identity.RoleClaimType, account.Role));
                 }
             };
             options.Events.OnRedirectToLogin = context =>

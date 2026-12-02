@@ -50,8 +50,8 @@ internal sealed class AccountService(IAccountStore store)
     public async Task<SaveResult> CreateAccountAsync(
         string? username, string? password, string? role, CancellationToken cancellationToken)
     {
-        if (!ValidUsername(username) || !ValidPassword(password)
-            || role is not (AccountsModule.Administrator or "engineer" or "operator" or "viewer"))
+        if (!ValidUsername(username) || !ValidPassword(password) || role is not { Length: > 0 and <= 64 }
+            || !await store.RoleExistsAsync(role, cancellationToken))
         {
             return SaveResult.Invalid;
         }
