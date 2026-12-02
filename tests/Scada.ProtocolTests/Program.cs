@@ -7,6 +7,7 @@ using NModbus.IO;
 using Scada.Server.Modules.Acquisition.Modbus;
 
 EquipmentCommandPriorityScenarios.Run();
+EquipmentScheduleScenarios.Run();
 
 ModbusConnection connection = new(Guid.NewGuid(), "rtu", null, null, "COM7", 19200, 8, "even", 1);
 Dictionary<byte, ushort> registers = new() { [1] = 100, [2] = 200 };

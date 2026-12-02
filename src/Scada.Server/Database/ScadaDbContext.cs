@@ -25,6 +25,7 @@ internal sealed class ScadaDbContext(DbContextOptions<ScadaDbContext> options) :
         ModbusData.Configure(modelBuilder);
         AlarmData.Configure(modelBuilder);
         EquipmentControlAudit.Configure(modelBuilder);
+        EquipmentScheduleRun.Configure(modelBuilder);
         GraphicPage.Configure(modelBuilder);
         ReliabilityBinding.Configure(modelBuilder);
         modelBuilder.Entity<Account>(account =>

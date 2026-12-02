@@ -12,6 +12,7 @@ import { startCameraFixture } from './camera-stream.mjs';
 import { verifyGraphics } from './graphics.mjs';
 import { verifyAccounts } from './accounts.mjs';
 import { controlSettings, verifyEquipmentControl } from './equipment-control.mjs';
+import { prepareEquipmentSchedules, verifyEquipmentSchedules } from './equipment-schedule.mjs';
 import { licensePublicKey, verifyLicensing } from './licensing.mjs';
 import { verifyModbusConfiguration } from './modbus-configuration.mjs';
 import { verifyModbusTcp } from './modbus-tcp.mjs';
@@ -29,7 +30,7 @@ if (!process.env.ConnectionStrings__Scada || !process.env.PGDATABASE) {
 
 const camera = await startCameraFixture();
 
-function startServer() {
+function startServer(scheduleSettings = {}) {
   const published = process.env.SCADA_BDD_SERVER_EXE;
   const executable = published ? resolve(published) : 'dotnet';
   const args = published ? [] : ['bin/Debug/net10.0/Scada.Server.dll'];
@@ -38,6 +39,7 @@ function startServer() {
     env: {
       ...process.env,
       ...controlSettings,
+      ...scheduleSettings,
       Licensing__PublicKey: licensePublicKey,
       CameraVideo__LocalHlsPort: String(camera.port),
       CameraVideo__RelayPassword: camera.relayPassword,
@@ -157,6 +159,10 @@ try {
     assert.equal((await fetch(url + '/api/alarms/live', { headers: { Cookie: administrator } })).status, 200);
     console.log('PASS: access-and-licensing / login throttling preserves authenticated monitoring');
     await verifyReliability(client, url, administrator);
+    await stopServer(server);
+    server = startServer(await prepareEquipmentSchedules());
+    await ready(server);
+    await verifyEquipmentSchedules(client);
   } finally {
     await client.end();
   }

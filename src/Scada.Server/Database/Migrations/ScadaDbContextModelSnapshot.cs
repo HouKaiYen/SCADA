@@ -512,6 +512,26 @@ namespace Scada.Server.Database.Migrations
                     b.ToTable("scada_equipment_control_audit", (string)null);
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.EquipmentControl.EquipmentScheduleRun", b =>
+                {
+                    b.Property<string>("ScheduleId")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("ScheduledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CommandId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("ScheduleId", "ScheduledAt");
+
+                    b.ToTable("scada_equipment_schedule_runs", (string)null);
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Graphics.GraphicPage", b =>
                 {
                     b.Property<string>("Slug")
