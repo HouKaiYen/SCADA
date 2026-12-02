@@ -46,4 +46,15 @@ MediaMTX 的 HLS 入口必須要求專用的 `scada-relay` 帳號。移除預設
 pwsh -File tools/deployment/New-WindowsOfflineBundle.ps1 -ServerDirectory C:\Temp\ScadaServer -PostgreSqlDirectory C:\Temp\PostgreSQL -MediaMtxDirectory C:\Temp\MediaMTX -OutputFile C:\Temp\SCADA-offline.zip
 ```
 
-ZIP 內含 `server`、`postgresql`、`mediamtx` 和 `manifest.json`，逐檔列出 SHA-256 與大小。MediaMTX 只收錄執行檔、授權原文與 SCADA 設定範本，部署現場的串流設定與密碼另由服務環境注入。此素材包提供安裝程式的輸入。安裝程式的簽章驗證依 OpenSpec 第 2.8 項實作。
+ZIP 內含 `server`、`postgresql`、`mediamtx` 和 `manifest.json`，逐檔列出 SHA-256 與大小。MediaMTX 只收錄執行檔、授權原文與 SCADA 設定範本，部署現場的串流設定與密碼另由服務環境注入。此素材包提供安裝程式的輸入。
+
+### 離線套件簽章
+
+發布端以獨立保管的 RSA 私鑰簽署 ZIP 完整內容，以 RSA-PSS 與 SHA-256 產生二進位 `.sig`。案場以事先配置的發布公鑰驗證。公鑰須從受信任的部署設定取得，避免由同一套件提供。發布簽章金鑰與離線點位授權金鑰應分開。
+
+```powershell
+pwsh -File tools/deployment/New-OfflineBundleSignature.ps1 -Bundle SCADA-offline.zip -PrivateKeyFile release-private.pem -SignatureFile SCADA-offline.zip.sig
+pwsh -File tools/deployment/Test-OfflineBundleSignature.ps1 -Bundle SCADA-offline.zip -PublicKeyFile release-public.pem -SignatureFile SCADA-offline.zip.sig
+```
+
+驗證會檢查整份 ZIP。加上 `-VerifiedDirectory C:\Temp\ScadaVerified` 可在驗證後直接解壓同一份已開啟的套件，輸出路徑須為新目錄。安裝器接入與更新回復流程仍待第 2.8 項整合。
