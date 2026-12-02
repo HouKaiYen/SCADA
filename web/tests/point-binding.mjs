@@ -50,5 +50,7 @@ export async function verifyPointBinding(url, administrator) {
   for (const sample of history) assert.ok(retained.some(item => item.sampledAt === sample.sampledAt && item.value === sample.value));
   const audit = await (await fetch(url + '/api/audit', { headers })).json();
   assert.ok(audit.some(item => item.operation === 'point.rebind' && item.target === pointId && item.outcome === '200'));
+  assert.ok(audit.some(item => item.operation === 'point.rebind' && item.target === pointId
+    && item.actor === 'control-viewer' && item.outcome === '403'));
   console.log('PASS: point-management / rebind authorization, conflicts, retained samples and graphic references');
 }

@@ -103,6 +103,8 @@
 
 ### 排程管理
 
+稽核依操作記為 `schedule.edit`、`schedule.publish`、`schedule.enable`、`schedule.disable` 或 `schedule.delete`，包含排程 ID、操作者及 HTTP 結果。
+
 `definition` 包含 `firstAt`（ISO 8601 含時區）、`weekly`、`holidays`（日期陣列）及 `targets`（`{pointId,action}` 陣列）。動作由伺服器的點位 `ManualActions` 對應設備寫入值。一般角色根據設備 ID 取得 `schedule` 權限，動作鍵格式為「操作-設備動作」，例如 `edit-start`、`publish-start` 或 `enable-start`。讀取使用 `view-start`。涉及多個目標時，每個目標都須通過授權。
 
 新排程先保存草稿，發布後須另行啟用。已啟用排程的草稿可獨立修改，發布才替換執行版本。只有生效時間之後的排定時刻會執行。修訂號不符回傳 409。既有主機設定檔排程仍以原流程執行。

@@ -149,5 +149,19 @@ export async function verifyEquipmentControl(client, url, administrator) {
   assert.ok(executions.rows[0]?.CommandId);
   assert.equal((await post(schedule + '/disable?revision=3', {}, administrator)).status, 200);
   assert.equal((await fetch(url + schedule + '?revision=4', { method: 'DELETE', headers: { Cookie: administrator } })).status, 204);
+  const { rows: scheduleAudit } = await client.query(
+    'SELECT "Operation", "Actor", "StatusCode" FROM scada_audit_events WHERE "Target" = $1',
+    [scheduleId],
+  );
+  for (const [operation, actor, status] of [
+    ['schedule.publish', 'anonymous', 401],
+    ['schedule.publish', account.username, 403],
+    ['schedule.publish', 'admin', 200],
+    ['schedule.enable', 'admin', 200],
+    ['schedule.disable', 'admin', 200],
+  ]) {
+    assert.ok(scheduleAudit.some(row => row.Operation === operation && row.Actor === actor && row.StatusCode === status),
+      `Missing audit for ${operation} by ${actor} with status ${status}`);
+  }
   console.log('PASS: equipment-control / HTTP authorization, simulated write, feedback timeout and conflict audit');
 }

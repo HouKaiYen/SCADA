@@ -22,12 +22,25 @@ internal sealed class ScheduleController(ScheduleManagement schedules) : Control
         return schedules.ExecuteAsync(id, User.Identity!.Name!, "edit", edit.Revision, edit.Definition, token);
     }
 
-    [HttpPost("{operation:regex(^(publish|enable|disable)$)}")]
-    [AuditedOperation("schedule.change")]
-    public Task<IResult> ChangeAsync([FromRoute] Guid id, [FromRoute] string operation, [FromQuery] int revision,
-        CancellationToken token)
+    [HttpPost("publish")]
+    [AuditedOperation("schedule.publish")]
+    public Task<IResult> PublishAsync([FromRoute] Guid id, [FromQuery] int revision, CancellationToken token)
     {
-        return schedules.ExecuteAsync(id, User.Identity!.Name!, operation.ToLowerInvariant(), revision, null, token);
+        return schedules.ExecuteAsync(id, User.Identity!.Name!, "publish", revision, null, token);
+    }
+
+    [HttpPost("enable")]
+    [AuditedOperation("schedule.enable")]
+    public Task<IResult> EnableAsync([FromRoute] Guid id, [FromQuery] int revision, CancellationToken token)
+    {
+        return schedules.ExecuteAsync(id, User.Identity!.Name!, "enable", revision, null, token);
+    }
+
+    [HttpPost("disable")]
+    [AuditedOperation("schedule.disable")]
+    public Task<IResult> DisableAsync([FromRoute] Guid id, [FromQuery] int revision, CancellationToken token)
+    {
+        return schedules.ExecuteAsync(id, User.Identity!.Name!, "disable", revision, null, token);
     }
 
     [HttpDelete]
