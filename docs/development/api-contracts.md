@@ -47,6 +47,8 @@
 | `PUT /api/graphics/{slug}` | 具匯入權限可送 `{title,version,image,placements}`。圖檔為 `{mediaType,base64}`，點位為 `{pointId,x,y}` |
 | `GET /api/graphics/{slug}/background` | 回傳圖片位元組，也可直接使用 `backgroundPath` |
 | `GET /api/graphics/{slug}/samples` | 回傳該頁點位的最新狀態與品質 |
+| `GET /api/graphics/{slug}/backup` | 管理員下載單頁 JSON，保留圖控背景與原點位 ID |
+| `PUT /api/graphics/{slug}/backup?expectedVersion=N` | 管理員送入原始 JSON 恢復同一 slug。建立缺少的頁面時省略 `expectedVersion`。資料版本、摘要、素材或引用不符回傳 400，頁面修訂衝突回傳 409 |
 | `POST /api/alarms/rules` | 具匯入權限可送 `{name,category,priority,pagePath,sources}`，來源為 `{pointId,activeValue}` |
 | `GET /api/alarms/points` | 規則可引用的點位清單 |
 | `GET /api/alarms/live` | 即時警報快照 |

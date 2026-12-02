@@ -10,6 +10,7 @@ import { verifyAlarms } from './alarms.mjs';
 import { verifyBacnetIp } from './bacnet-ip.mjs';
 import { startCameraFixture } from './camera-stream.mjs';
 import { verifyGraphics } from './graphics.mjs';
+import { verifyGraphicBackup } from './graphic-backup.mjs';
 import { verifyAccounts } from './accounts.mjs';
 import { verifyAudit } from './audit.mjs';
 import { verifyEnergyUsage } from './energy-usage.mjs';
@@ -152,6 +153,7 @@ try {
     await verifyEquipmentInterlock(client, url, administrator);
     await verifyAudit(url, administrator);
     await verifyGraphics(client, url, administrator);
+    await verifyGraphicBackup(url, administrator, cameraViewer);
     await verifyPointBinding(url, administrator);
     await verifyPointReferences(client, url, administrator);
     await verifyPointBindingImport(url, administrator);
