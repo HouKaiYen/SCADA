@@ -16,12 +16,31 @@ internal sealed class EquipmentCommandPriority
         }
     }
 
-    // Each batch contains conflicting commands for one device that have not been dispatched.
+    // Each batch contains pending commands for the device to which this priority applies.
     public EquipmentCommandDecision ResolveConflict(IReadOnlyList<PendingEquipmentCommand> pending)
     {
-        ArgumentOutOfRangeException.ThrowIfZero(pending.Count);
-        PendingEquipmentCommand selected = pending.MinBy(command => (Rank(command.Source), command.AcceptanceOrder))!;
-        return new EquipmentCommandDecision(selected, pending.Where(command => command.CommandId != selected.CommandId).ToArray());
+        Dictionary<Guid, double> selectedValues = new();
+        foreach (IGrouping<Guid, PendingEquipmentCommand> point in pending.GroupBy(command => command.PointId))
+        {
+            PendingEquipmentCommand selected = point.MinBy(command => (Rank(command.Source), command.AcceptanceOrder))!;
+            selectedValues.Add(point.Key, selected.Value);
+        }
+
+        List<PendingEquipmentCommand> eligible = [];
+        List<PendingEquipmentCommand> superseded = [];
+        foreach (PendingEquipmentCommand command in pending.OrderBy(command => command.AcceptanceOrder))
+        {
+            if (command.Value.Equals(selectedValues[command.PointId]))
+            {
+                eligible.Add(command);
+            }
+            else
+            {
+                superseded.Add(command);
+            }
+        }
+
+        return new EquipmentCommandDecision(eligible, superseded);
     }
 
     private int Rank(EquipmentCommandSource source)
@@ -38,6 +57,7 @@ internal enum EquipmentCommandSource
     Schedule
 }
 
-internal sealed record PendingEquipmentCommand(Guid CommandId, EquipmentCommandSource Source, long AcceptanceOrder);
+internal sealed record PendingEquipmentCommand(Guid CommandId, Guid PointId, double Value, EquipmentCommandSource Source, long AcceptanceOrder);
 
-internal sealed record EquipmentCommandDecision(PendingEquipmentCommand Selected, IReadOnlyList<PendingEquipmentCommand> Superseded);
+internal sealed record EquipmentCommandDecision(IReadOnlyList<PendingEquipmentCommand> Eligible,
+    IReadOnlyList<PendingEquipmentCommand> Superseded);
