@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AlarmRules } from './AlarmRules';
 import { CameraEvent } from './CameraEvent';
+import { DemandHistory } from './DemandHistory';
 import { destinationForAlarm } from './alarm-navigation';
 import { useAutomaticAlarmNavigation } from './automatic-alarm-navigation';
 import { Graphics } from './Graphics';
@@ -327,6 +328,7 @@ function AlarmCenter({
         <nav aria-label="警報功能">
           <a href="/graphics">圖控頁面</a>
           <a href="/reliability">可靠度分析</a>
+          <a href="/energy/demand">需量卸載紀錄</a>
           {permissions.control && (
             <label className="check">
               <input
@@ -517,6 +519,9 @@ function AuthenticatedView({
     window.location.pathname === '/reliability/'
   ) {
     return <Reliability mayEdit={permissions.import} />;
+  }
+  if (/^\/energy\/demand\/?$/.test(window.location.pathname)) {
+    return <DemandHistory />;
   }
   const cameraEvent = window.location.pathname.match(
     /^\/events\/([0-9a-f-]{36})\/?$/i,

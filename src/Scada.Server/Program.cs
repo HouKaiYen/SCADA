@@ -96,6 +96,7 @@ app.MapHub<RealtimeHub>("/hubs/realtime", options => options.CloseOnAuthenticati
 app.MapFallbackToFile("/graphics/{slug:nonfile?}", "index.html");
 app.MapFallbackToFile("/events/{id:guid}", "index.html");
 app.MapFallbackToFile("/reliability", "index.html");
+app.MapFallbackToFile("/energy/demand", "index.html");
 DatabaseStartup.MapDatabaseHealth(app);
 
 await app.RunAsync();
