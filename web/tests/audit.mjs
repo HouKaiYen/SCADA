@@ -12,6 +12,7 @@ export async function verifyAudit(url, administrator) {
   assert.equal(login.status, 204);
   const viewer = { Cookie: login.headers.get('set-cookie').split(';')[0] };
   assert.equal((await fetch(path, { headers: viewer })).status, 403);
+  assert.equal((await fetch(path, { method: 'DELETE', headers: viewer })).status, 405);
   assert.equal((await fetch(path, { method: 'DELETE', headers })).status, 405);
   assert.equal((await fetch(path + '?limit=201', { headers })).status, 400);
 
@@ -23,6 +24,14 @@ export async function verifyAudit(url, administrator) {
     ['account.create', '201'],
     ['licensing.import', '200'],
     ['point.activation', '200'],
+    ['point.rebind', '200'],
+    ['role.assign', '200'],
+    ['role.save', '200'],
+    ['graphics.backup-export', '200'],
+    ['graphics.backup-restore', '200'],
+    ['graphics.backup-restore', '400'],
+    ['graphics.bundle-export', '200'],
+    ['graphics.bundle-restore', '200'],
     ['control.interlock-settings', '200'],
     ['control.execute', 'written'],
   ]) {

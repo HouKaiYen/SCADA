@@ -153,7 +153,6 @@ try {
       () => verifyAcquisition(client, url, administrator));
     await verifyEquipmentControl(client, url, administrator);
     await verifyEquipmentInterlock(client, url, administrator);
-    await verifyAudit(url, administrator);
     await verifyGraphics(client, url, administrator);
     await verifyGraphicBackup(url, administrator, cameraViewer);
     await verifyPointBinding(url, administrator);
@@ -162,6 +161,7 @@ try {
     await verifyPointDecoding(client, url, administrator);
     await verifyEnergyUsage(client, url, administrator);
     await verifyRoleAccess(url, administrator);
+    await verifyAudit(url, administrator);
     await verifyModbusConfiguration(client);
     await verifyModbusTcp(client, url, administrator);
     await verifyRealtimeNotification(url, administrator, 'AlarmsChanged',
