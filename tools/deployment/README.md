@@ -82,4 +82,12 @@ pwsh -File tools/deployment/New-OfflineBundleSignature.ps1 -Bundle SCADA-offline
 pwsh -File tools/deployment/Test-OfflineBundleSignature.ps1 -Bundle SCADA-offline.zip -PublicKeyFile release-public.pem -SignatureFile SCADA-offline.zip.sig
 ```
 
-驗證會檢查整份 ZIP。加上 `-VerifiedDirectory C:\Temp\ScadaVerified` 可在驗證後直接解壓同一份已開啟的套件，輸出路徑須為新目錄。安裝器接入與更新回復流程仍待第 2.8 項整合。
+驗證會檢查整份 ZIP。加上 `-VerifiedDirectory C:\Temp\ScadaVerified` 可在驗證後直接解壓同一份已開啟的套件，輸出路徑須為新目錄。
+
+已有 PostgreSQL Windows 服務時，可在系統管理員的 PowerShell 7 中一次驗證套件、安置檔案並註冊 SCADA 自啟服務。
+
+```powershell
+pwsh -File tools/deployment/Install-WindowsOfflineScada.ps1 -Bundle SCADA-offline.zip -SignatureFile SCADA-offline.zip.sig -PublicKeyFile release-public.pem -InstallDirectory 'C:\Program Files\SCADA' -PostgreSqlService postgresql-x64-17
+```
+
+安裝目錄須為新目錄。服務註冊後依本文件設定資料庫連線與服務帳號權限，再啟動服務。若註冊失敗，已驗證的安裝檔案會留在安裝目錄，可排除錯誤後執行 `Register-ScadaService.ps1` 重試。更新回復流程仍待第 2.8 項整合。
