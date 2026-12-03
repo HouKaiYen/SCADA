@@ -2,7 +2,11 @@ namespace Scada.Server.Modules.Energy;
 
 internal sealed record DemandReading(DateTimeOffset At, double? Kilowatts);
 internal sealed record DemandStage(double ShedAbove, double RestoreAtOrBelow, TimeSpan Delay, Guid[] Devices);
-internal sealed record DemandStageEvent(int Stage, string Direction, DateTimeOffset At, double Kilowatts, Guid[] Devices);
+internal sealed record DemandDeviceFeedback(Guid DeviceId, bool IsShed);
+internal sealed record DemandStageEvent(int Stage, string Direction, DateTimeOffset At, double Kilowatts, Guid[] Devices)
+{
+    public DemandDeviceFeedback[] Feedback { get; init; } = [];
+}
 
 internal sealed class DemandSheddingSimulation
 {
@@ -84,6 +88,22 @@ internal sealed class DemandSheddingSimulation
             }
         }
 
-        return history.ToArray();
+        return AddFeedback(history);
+    }
+
+    internal static DemandStageEvent[] AddFeedback(IEnumerable<DemandStageEvent> history)
+    {
+        Dictionary<Guid, int> activeStagesByDevice = [];
+        return history.Select(stageEvent =>
+        {
+            int change = stageEvent.Direction == "shed" ? 1 : -1;
+            DemandDeviceFeedback[] feedback = stageEvent.Devices.Select(deviceId =>
+            {
+                int activeStages = activeStagesByDevice.GetValueOrDefault(deviceId) + change;
+                activeStagesByDevice[deviceId] = activeStages;
+                return new DemandDeviceFeedback(deviceId, activeStages > 0);
+            }).ToArray();
+            return stageEvent with { Feedback = feedback };
+        }).ToArray();
     }
 }

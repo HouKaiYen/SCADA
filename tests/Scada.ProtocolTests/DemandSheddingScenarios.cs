@@ -23,6 +23,10 @@ internal static class DemandSheddingScenarios
             [(1, "shed"), (2, "shed"), (3, "shed"), (3, "restore"), (2, "restore"), (1, "restore")]));
         Expect(defaults[0].At == start.AddSeconds(4));
         Expect(defaults[0].Devices.SequenceEqual(stages[0].Devices));
+        DemandStage[] shared = [stages[0], stages[1] with { Devices = stages[0].Devices }];
+        DemandStageEvent[] sharedEvents = new DemandSheddingSimulation(2, shared).Run(readings);
+        Expect(sharedEvents.Select(item => item.Feedback.Single().IsShed).SequenceEqual([true, true, true, false]));
+        Expect(sharedEvents.All(item => item.Feedback.Single().DeviceId == stages[0].Devices[0]));
         DemandStageEvent[] two = new DemandSheddingSimulation(2, stages[..2]).Run(readings);
         Expect(two.Select(item => item.Stage).SequenceEqual([1, 2, 2, 1]));
         DemandStageEvent[] afterGap = new DemandSheddingSimulation(2, stages[..2]).Run(

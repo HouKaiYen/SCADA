@@ -123,6 +123,8 @@ Modbus／BACnet 改綁同樣需要匯入權限，回應包含 `deviceId` 和目�
 
 用相同請求格式 POST 到 `/api/energy/demand/simulation/runs` 可保存重播結果。需要匯入權限，成功時回傳 201、`{id,createdAt,stageCount}` 及 `Location`。GET 詳情回傳 `{id,createdAt,replay}`，其中 `replay` 含 `stageCount,stages,readings,events`，階段延遲在詳情中以 TimeSpan 字串 `delay` 表示。找不到批次時回傳 404。每批保存當時的設定快照，供折線圖重現原始曲線及事件。
 
+重播及歷史詳情中的每個事件包含 `feedback`，元素為 `{deviceId,isShed}`，表示該事件後的模擬設備狀態。若設備仍受其他啟用階段卸載，單一階段復歸後仍回傳 `isShed: true`。既有批次由保存的事件順序補出回饋。
+
 ### 排程管理
 
 稽核依操作記為 `schedule.edit`、`schedule.publish`、`schedule.enable`、`schedule.disable` 或 `schedule.delete`，包含排程 ID、操作者及 HTTP 結果。

@@ -27,6 +27,17 @@ internal sealed class DemandSimulationHistory(ScadaDbContext database, TimeProvi
     {
         DemandSimulationRun? row = await database.Set<DemandSimulationRun>().AsNoTracking()
             .SingleOrDefaultAsync(run => run.Id == id, token);
-        return row is null ? null : new SavedRun(row.Id, row.CreatedAt, JsonSerializer.Deserialize<DemandReplay>(row.ReplayJson)!);
+        if (row is null)
+        {
+            return null;
+        }
+
+        DemandReplay replay = JsonSerializer.Deserialize<DemandReplay>(row.ReplayJson)!;
+        if (replay.Events.Any(stageEvent => stageEvent.Feedback.Length == 0))
+        {
+            replay = replay with { Events = DemandSheddingSimulation.AddFeedback(replay.Events) };
+        }
+
+        return new SavedRun(row.Id, row.CreatedAt, replay);
     }
 }
