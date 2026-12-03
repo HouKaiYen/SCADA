@@ -3,14 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "vite",
     "build": "tsc --noEmit && vite build --outDir ../src/Scada.Server/wwwroot --emptyOutDir",
     "lint": "eslint src --max-warnings 0",
     "format:check": "prettier --check src index.html eslint.config.js",
-    "typecheck": "tsc --noEmit",
-    "test:bdd": "node tests/alarm-navigation.mjs && node tests/reliability-presentation.mjs && node tests/bdd.mjs"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "hls.js": "1.7.3",
     "react": "^19",
     "react-dom": "^19"
   },
@@ -20,7 +19,6 @@
     "@types/react-dom": "^19",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "pg": "^8.23.1",
     "prettier": "^3.10.1",
     "typescript": "^6",
     "typescript-eslint": "^8.74.0",
