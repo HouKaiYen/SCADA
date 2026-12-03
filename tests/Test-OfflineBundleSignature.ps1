@@ -21,11 +21,19 @@ $other = Join-Path $scratch 'other-public.pem'
 $signature = Join-Path $scratch 'offline.zip.sig'
 $verified = Join-Path $scratch 'verified'
 $rejected = Join-Path $scratch 'rejected'
+$prepare = Join-Path $tools 'Prepare-WindowsOfflineInstall.ps1'
+$prepared = Join-Path $scratch 'prepared'
+$payloadFiles = @('manifest.json', 'server/Scada.Server.exe', 'postgresql/bin/postgres.exe',
+    'postgresql/bin/initdb.exe', 'postgresql/bin/pg_ctl.exe', 'mediamtx/mediamtx.exe', 'mediamtx/LICENSE')
 $rsa = [Security.Cryptography.RSA]::Create(3072)
 $otherRsa = [Security.Cryptography.RSA]::Create(3072)
 try {
     [IO.File]::WriteAllText($content, 'SCADA offline bundle test')
     Compress-Archive -LiteralPath $content -DestinationPath $bundle
+    $zip = [IO.Compression.ZipFile]::Open($bundle, [IO.Compression.ZipArchiveMode]::Update)
+    try {
+        foreach ($entry in $payloadFiles) { $null = $zip.CreateEntry($entry) }
+    } finally { $zip.Dispose() }
     [IO.File]::WriteAllText($private, $rsa.ExportPkcs8PrivateKeyPem())
     [IO.File]::WriteAllText($public, $rsa.ExportSubjectPublicKeyInfoPem())
     [IO.File]::WriteAllText($other, $otherRsa.ExportSubjectPublicKeyInfoPem())
@@ -38,6 +46,10 @@ try {
     Expect-Rejection {
         & $verify -Bundle $bundle -PublicKeyFile $other -SignatureFile $signature
     } '*signature is invalid*'
+    & $prepare -Bundle $bundle -PublicKeyFile $public -SignatureFile $signature -OutputDirectory $prepared
+    if (!(Test-Path -LiteralPath (Join-Path $prepared 'server/Scada.Server.exe') -PathType Leaf)) {
+        throw 'The signed installation payload was not prepared.'
+    }
 
     $stream = [IO.File]::OpenWrite($bundle)
     try {
@@ -47,6 +59,9 @@ try {
     Expect-Rejection {
         & $verify -Bundle $bundle -PublicKeyFile $public -SignatureFile $signature -VerifiedDirectory $rejected
     } '*signature is invalid*'
+    Expect-Rejection {
+        & $prepare -Bundle $bundle -PublicKeyFile $public -SignatureFile $signature -OutputDirectory $rejected
+    } '*signature is invalid*'
     if (Test-Path -LiteralPath $rejected) { throw 'Tampered payload must not be staged.' }
     Write-Output 'PASS: windows-deployment / valid detached offline signature, wrong key and altered bundle'
 } finally {
@@ -55,8 +70,13 @@ try {
     foreach ($path in $bundle, $content, $private, $public, $other, $signature) {
         if (Test-Path -LiteralPath $path -PathType Leaf) { Remove-Item -LiteralPath $path }
     }
-    $verifiedFixture = Join-Path $verified 'fixture.txt'
-    if (Test-Path -LiteralPath $verifiedFixture) { Remove-Item -LiteralPath $verifiedFixture }
-    if (Test-Path -LiteralPath $verified) { Remove-Item -LiteralPath $verified }
+    $scratchRoot = [IO.Path]::GetFullPath($scratch)
+    foreach ($path in $verified, $prepared) {
+        if (Test-Path -LiteralPath $path) {
+            $resolved = (Resolve-Path -LiteralPath $path).Path
+            if ([IO.Path]::GetDirectoryName($resolved) -ne $scratchRoot) { throw 'Unexpected test output path.' }
+            Remove-Item -LiteralPath $resolved -Recurse -Force
+        }
+    }
     Remove-Item -LiteralPath $scratch
 }
