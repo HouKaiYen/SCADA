@@ -37,7 +37,13 @@ pwsh -File tools/deployment/Register-ScadaProxyStartup.ps1 -CaddyExecutable C:\S
 
 本機維護可直接使用回環 HTTP。部署時將 PostgreSQL 的監聽位址設定為本機回環，並將 `ConnectionStrings__Scada` 的 Host 設為本機回環或 `localhost`。本機服務的專用執行帳號及跨網段驗收沿用現場驗收清單。
 
-此輸出是安裝包的應用程式來源，還需整合 PostgreSQL 離線安裝、Windows 服務註冊及重開機驗收。
+在 PostgreSQL 服務與 SCADA 連線設定就緒後，使用管理員 PowerShell 7.3 以上版本註冊 SCADA。將下列 PostgreSQL 服務名稱換成部署主機上的實際名稱。
+
+```powershell
+./tools/deployment/Register-ScadaService.ps1 -ServerExecutable 'C:\SCADA\server\Scada.Server.exe' -PostgreSqlService postgresql
+```
+
+服務使用專用虛擬帳號 `NT SERVICE\SCADA`，開機時由 Windows 依 PostgreSQL 相依性啟動。部署時授予該帳號讀取程式與受保護設定的權限。可先以 `-WhatIf` 預覽。完整離線安裝與重開機驗收見現場驗收清單。
 
 ## 首次初始化資料庫
 
