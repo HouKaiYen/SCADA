@@ -32,9 +32,7 @@ internal static class DemandSheddingScenarios
         DemandStageEvent[] afterGap = new DemandSheddingSimulation(2, stages[..2]).Run(
             [new(start, 105), new(start.AddSeconds(1), null), new(start.AddSeconds(3), 105), new(start.AddSeconds(5), 105)]);
         Expect(afterGap.Single().At == start.AddSeconds(5));
-        Expect(!DemandSheddingSimulation.CanReduce(stages, 2));
-        Expect(DemandSheddingSimulation.CanReduce([stages[0], stages[1], stages[2] with { Devices = [] }], 2));
-        Console.WriteLine("PASS: energy-management / default and two-stage simulation, delays, reverse restoration and reduction guard");
+        Console.WriteLine("PASS: energy-management / default and two-stage simulation, delays and reverse restoration");
     }
 
     private static void Expect(bool condition)

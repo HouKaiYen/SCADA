@@ -14,6 +14,7 @@ import { verifyGraphicBackup } from './graphic-backup.mjs';
 import { verifyAccounts } from './accounts.mjs';
 import { verifyAudit } from './audit.mjs';
 import { verifyEnergyUsage } from './energy-usage.mjs';
+import { verifyDemandConfiguration } from './demand-configuration.mjs';
 import { verifyPointBinding } from './point-binding.mjs';
 import { verifyPointBindingImport } from './point-binding-import.mjs';
 import { verifyPointDecoding } from './point-decoding.mjs';
@@ -137,6 +138,7 @@ try {
   const client = new pg.Client({ connectionTimeoutMillis: 5000 });
   await client.connect();
   try {
+    await verifyDemandConfiguration(client, url, administrator, cameraViewer);
     const history = await client.query('SELECT "MigrationId" FROM "__EFMigrationsHistory" WHERE "MigrationId" = $1',
       ['20261201112430_Baseline']);
     assert.deepEqual(history.rows, [{ MigrationId: '20261201112430_Baseline' }]);

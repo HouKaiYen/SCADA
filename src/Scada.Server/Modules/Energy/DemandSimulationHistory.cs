@@ -5,11 +5,27 @@ using System.Text.Json;
 namespace Scada.Server.Modules.Energy;
 
 internal sealed record DemandReplay(int StageCount, DemandStage[] Stages, DemandReading[] Readings, DemandStageEvent[] Events);
+internal sealed record SiteDemandConfiguration(bool Enabled, int StageCount, DemandSimulationController.StageInput[] Stages);
 
 internal sealed class DemandSimulationHistory(ScadaDbContext database, TimeProvider clock)
 {
     internal sealed record Summary(Guid Id, DateTimeOffset CreatedAt, int StageCount);
     internal sealed record SavedRun(Guid Id, DateTimeOffset CreatedAt, DemandReplay Replay);
+
+    public async Task<SiteDemandConfiguration> ConfigurationAsync(CancellationToken token)
+    {
+        string? json = await database.Database.SqlQuery<string>(
+            $"""SELECT configuration::text AS "Value" FROM scada_demand_configuration WHERE singleton""")
+            .SingleOrDefaultAsync(token);
+        return json is null ? new(false, 3, []) : JsonSerializer.Deserialize<SiteDemandConfiguration>(json)!;
+    }
+
+    public Task SaveConfigurationAsync(SiteDemandConfiguration configuration, CancellationToken token) =>
+        database.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO scada_demand_configuration (singleton, configuration)
+            VALUES (true, CAST({JsonSerializer.Serialize(configuration)} AS jsonb))
+            ON CONFLICT (singleton) DO UPDATE SET configuration = EXCLUDED.configuration
+            """, token);
 
     public async Task<Summary> SaveAsync(DemandReplay replay, CancellationToken token)
     {

@@ -37,9 +37,6 @@ internal sealed class DemandSheddingSimulation
         this.stages = stages.Select(stage => stage with { Devices = [.. stage.Devices] }).ToArray();
     }
 
-    public static bool CanReduce(IReadOnlyList<DemandStage> previous, int stageCount) =>
-        stageCount is 2 or 3 && previous.Skip(stageCount).All(stage => stage.Devices.Length == 0);
-
     public DemandStageEvent[] Run(IReadOnlyList<DemandReading> readings)
     {
         List<DemandStageEvent> history = [];
