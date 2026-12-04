@@ -263,32 +263,90 @@ form .primary {
 }
 
 .floor-marker {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px;
+  position: relative;
+}
+
+.floor-marker[data-open='true'] {
+  z-index: 2;
+}
+
+.floor-marker__button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 2px solid #384a62;
   border-radius: 8px;
   background: #fff;
   color: #172d44;
-  font-size: 0.875rem;
-  line-height: 1.35;
 }
 
-.floor-marker .equipment-icon {
+.floor-marker__button .equipment-icon {
   width: 28px;
   height: 28px;
   color: #14273f;
   stroke-width: 3;
 }
 
-.floor-marker strong,
-.floor-marker__status {
-  display: block;
+.floor-marker__badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #43576d;
+  color: #fff;
+  font-weight: 800;
+  line-height: 1;
 }
 
-.floor-marker[data-state='fault'] {
+.floor-marker__detail {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  display: grid;
+  gap: 3px;
+  width: min(150px, 38vw);
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid #aebed1;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 5px 14px #172d4433;
+  color: #172d44;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 4px);
+}
+
+.floor-marker[data-open='true'] .floor-marker__detail {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .floor-marker__detail {
+    transition:
+      opacity 120ms ease-out,
+      transform 120ms ease-out;
+  }
+}
+
+.floor-marker[data-state='fault'] .floor-marker__button {
   border-color: #a3292e;
+}
+
+.floor-marker[data-state='fault'] .floor-marker__badge {
+  background: #a3292e;
 }
 
 .floor-marker[data-state='fault'] .floor-marker__status {

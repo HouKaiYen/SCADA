@@ -1,5 +1,6 @@
 import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
 import type { ComponentProps } from 'react';
+import { useEffect, useState } from 'react';
 import { LightingCircuitPreview } from './LightingCircuitPreview';
 import { CameraCoveragePreview } from './CameraCoveragePreview';
 
@@ -93,6 +94,7 @@ const floorPoints = [
   {
     kind: 'door',
     state: 'stopped',
+    id: 'DOOR-01',
     label: '大門',
     room: '入口',
     status: '關閉',
@@ -100,6 +102,7 @@ const floorPoints = [
   {
     kind: 'intercom',
     state: 'fault',
+    id: 'IC-01',
     label: '對講機',
     room: '梯廳',
     status: '緊急求救',
@@ -107,6 +110,7 @@ const floorPoints = [
   {
     kind: 'tankHatch',
     state: 'stopped',
+    id: 'TK-01',
     label: '水箱蓋',
     room: '設備間',
     status: '開啟',
@@ -114,6 +118,7 @@ const floorPoints = [
   {
     kind: 'infrared',
     state: 'offline',
+    id: 'PIR-01',
     label: '紅外線',
     room: '走廊',
     status: '離線',
@@ -121,18 +126,80 @@ const floorPoints = [
 ] as const;
 
 function FloorPlanIconPreview() {
+  const [hovered, setHovered] = useState<string>();
+  const [focused, setFocused] = useState<string>();
+  const [pinned, setPinned] = useState<string>();
+  const active = pinned ?? focused ?? hovered;
+
+  useEffect(() => {
+    function dismiss(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setPinned(undefined);
+        setHovered(undefined);
+        setFocused(undefined);
+      }
+    }
+    window.addEventListener('keydown', dismiss);
+    return () => window.removeEventListener('keydown', dismiss);
+  }, []);
+
   return (
     <section className="panel wide">
       <h2>平面圖標記預覽</h2>
+      <p>移到設備圖示上可看詳情，點選可固定卡片，再點一次收起。</p>
       <div className="floor-plan">
-        {floorPoints.map(({ kind, state, label, room, status }) => (
-          <div className="floor-plan__room" key={room}>
+        {floorPoints.map(({ id, kind, state, label, room, status }) => (
+          <div className="floor-plan__room" key={id}>
             <span className="floor-plan__room-name">{room}</span>
-            <div className="floor-marker" data-state={state}>
-              <EquipmentIcon kind={kind} state="stopped" />
-              <div>
+            <div
+              className="floor-marker"
+              data-state={state}
+              data-open={active === id}
+              onPointerEnter={(event) => {
+                if (event.pointerType === 'mouse') setHovered(id);
+              }}
+              onPointerLeave={() =>
+                setHovered((current) => (current === id ? undefined : current))
+              }
+            >
+              <button
+                type="button"
+                className="floor-marker__button"
+                aria-label={`${label}，${status}`}
+                aria-expanded={active === id}
+                aria-controls={`floor-detail-${id}`}
+                onFocus={(event) => {
+                  if (event.currentTarget.matches(':focus-visible'))
+                    setFocused(id);
+                }}
+                onBlur={() =>
+                  setFocused((current) =>
+                    current === id ? undefined : current,
+                  )
+                }
+                onClick={() => {
+                  setPinned(pinned === id ? undefined : id);
+                  setHovered(undefined);
+                  setFocused(undefined);
+                }}
+              >
+                <EquipmentIcon kind={kind} state="stopped" />
+                {state !== 'stopped' && (
+                  <span className="floor-marker__badge" aria-hidden="true">
+                    {state === 'fault' ? '!' : '×'}
+                  </span>
+                )}
+              </button>
+              <div
+                className="floor-marker__detail"
+                id={`floor-detail-${id}`}
+                aria-hidden={active !== id}
+              >
                 <strong>{label}</strong>
                 <span className="floor-marker__status">{status}</span>
+                <small>
+                  {id} · {room}
+                </small>
               </div>
             </div>
           </div>
