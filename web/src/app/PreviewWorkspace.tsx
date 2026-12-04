@@ -19,8 +19,15 @@ export function PreviewWorkspace({
   children: ReactNode;
 }) {
   const showSidebar = !overview && !engineering;
+  const isLightingGraphic = path === '/monitoring/subsystems/lighting';
   return (
-    <div className="workspace-shell">
+    <div
+      className={
+        isLightingGraphic
+          ? 'workspace-shell workspace-shell--lighting'
+          : 'workspace-shell'
+      }
+    >
       <header className="workspace-header">
         <div className="topbar">
           <a className="brand" href="/">

@@ -227,7 +227,7 @@ export function LightingCircuitPreview({ floor }: { floor?: number }) {
               </div>
             ))}
           </div>
-          {activeSwitch && (
+          {floor === undefined && activeSwitch && (
             <div aria-live="polite">
               <h3>{activeSwitch.name}控制範圍</h3>
               <ul className="lighting-preview__controlled">

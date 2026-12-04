@@ -103,7 +103,7 @@ export function PreviewGraphic({
 
   if (!editing && subsystem.id === 'lighting') {
     return (
-      <div className="overview">
+      <div className="lighting-graphic-page">
         {floorPicker}
         <LightingCircuitPreview floor={floor} />
       </div>

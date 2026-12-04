@@ -32,6 +32,66 @@
   z-index: 5;
   background: white;
 }
+@media (min-height: 480px) {
+  .workspace-shell--lighting {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .workspace-shell--lighting .workspace {
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .workspace-shell--lighting .workspace-sidebar {
+    min-height: 0;
+    gap: 10px;
+    padding-block: 8px;
+    overflow-y: auto;
+  }
+
+  .workspace-shell--lighting .workspace-sidebar section {
+    gap: 2px;
+  }
+
+  .workspace-shell--lighting .workspace-sidebar a {
+    padding-block: 4px;
+  }
+
+  .workspace-shell--lighting .content {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 12px clamp(10px, 2vw, 24px);
+  }
+
+  .workspace-shell--lighting .content > h1 {
+    margin-bottom: 8px;
+  }
+}
+
+@media (max-width: 700px) and (min-height: 480px) {
+  .workspace-shell--lighting .workspace {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .workspace-shell--lighting .workspace-sidebar {
+    grid-auto-flow: column;
+    justify-content: start;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .workspace-shell--lighting .workspace-sidebar section {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+
+  .workspace-shell--lighting .workspace-sidebar h2 {
+    display: none;
+  }
+}
 .workspace-nav {
   display: flex;
   flex-wrap: wrap;
