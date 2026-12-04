@@ -39,12 +39,13 @@ export function PreviewGraphic({
   );
   const [saved, setSaved] = useState(false);
   const [showAlternate, setShowAlternate] = useState(false);
+  const canControlHvac = !editing && subsystem.id === 'hvac';
   const reading = showAlternate ? subsystem.alternate : subsystem;
 
   return (
     <div className="overview">
       <FloorPlanIconPreview
-        key={String(showAlternate)}
+        key={canControlHvac ? subsystem.id : String(showAlternate)}
         isGallery={false}
         background={previewFloor}
         points={[
@@ -56,10 +57,26 @@ export function PreviewGraphic({
             status: reading.state,
             reading: reading.unit,
             position,
+            control: canControlHvac ? (
+              <button
+                type="button"
+                className="graphic-equipment-switch"
+                role="switch"
+                aria-label="空調啟停"
+                aria-checked={showAlternate}
+                onClick={() => setShowAlternate((current) => !current)}
+              >
+                <EquipmentIcon
+                  kind="switch"
+                  state={showAlternate ? 'on' : 'off'}
+                />
+                {showAlternate ? '開啟' : '關閉'}
+              </button>
+            ) : undefined,
           },
         ]}
       />
-      {!editing && (
+      {!editing && !canControlHvac && (
         <div className="wide">
           <button
             type="button"

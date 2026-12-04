@@ -14,6 +14,17 @@
   align-items: center;
   gap: 10px;
 }
+.graphic-equipment-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-inline: 6px;
+}
+.graphic-equipment-switch .equipment-icon {
+  width: 34px;
+  height: 34px;
+}
 .diagram {
   position: relative;
   min-height: 220px;

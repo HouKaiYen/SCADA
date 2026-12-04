@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, useState, type ComponentProps } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 import {
   EquipmentIcon,
   isEquipmentAlarmState,
@@ -105,6 +112,7 @@ export type FloorPlanPoint = Required<ComponentProps<typeof EquipmentIcon>> & {
   status: string;
   reading?: string;
   position?: number;
+  control?: ReactNode;
 };
 
 export function FloorPlanIconPreview({
@@ -263,10 +271,15 @@ export function FloorPlanIconPreview({
                 >
                   <strong>{label}</strong>
                   <span className="floor-marker__status">{status}</span>
-                  {'reading' in point && <span>{point.reading}</span>}
+                  {point.reading && (
+                    <span aria-live={point.control ? 'polite' : undefined}>
+                      {point.reading}
+                    </span>
+                  )}
                   <small>
                     {id} · {room}
                   </small>
+                  {point.control}
                   {isAlarm && (
                     <button
                       type="button"
