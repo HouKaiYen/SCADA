@@ -1,6 +1,7 @@
 import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
 import type { ComponentProps } from 'react';
 import { LightingCircuitPreview } from './LightingCircuitPreview';
+import { CameraCoveragePreview } from './CameraCoveragePreview';
 
 type IconSample = ComponentProps<typeof EquipmentIcon> & { label: string };
 
@@ -145,6 +146,7 @@ export function EquipmentIconGallery() {
   return (
     <div className="overview">
       <LightingCircuitPreview />
+      <CameraCoveragePreview />
       <FloorPlanIconPreview />
       <section className="panel wide">
         <h2>ATS 自動切換開關</h2>

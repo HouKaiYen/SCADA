@@ -1,0 +1,83 @@
+.camera-preview__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.camera-preview__layout svg {
+  display: block;
+  width: 100%;
+  max-width: 600px;
+  background: #eef3f8;
+  border-radius: 8px;
+}
+
+.camera-preview__floor {
+  fill: #fff;
+  stroke: #52677c;
+  stroke-width: 2;
+}
+
+.camera-preview__walls {
+  fill: none;
+  stroke: #52677c;
+  stroke-width: 3;
+}
+
+.camera-preview__sector {
+  fill: #77b6ef55;
+  stroke: #1764a5;
+  stroke-width: 2;
+}
+
+.camera-preview__centerline {
+  stroke: #1764a5;
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.camera-preview__map-label {
+  fill: #203850;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.camera-preview__marker circle {
+  fill: #fff;
+  stroke: #14273f;
+  stroke-width: 2;
+}
+
+.camera-preview__marker path {
+  fill: #14273f;
+}
+
+.camera-preview__controls {
+  display: grid;
+  gap: 8px;
+}
+
+.camera-preview__controls label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 650;
+}
+
+.camera-preview__controls input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0;
+}
+
+.camera-preview__controls small {
+  color: #50617a;
+  margin-bottom: 8px;
+}
+
+@media (max-width: 720px) {
+  .camera-preview__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
