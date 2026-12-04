@@ -9,6 +9,11 @@
   padding: 0;
   list-style: none;
 }
+.graphic-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 .diagram {
   position: relative;
   min-height: 220px;

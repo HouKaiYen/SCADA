@@ -33,7 +33,12 @@ export const subsystems = [
     asset: '排風機 EF-01',
     state: '正常',
     unit: '運轉中 · 42 Hz',
-    alternate: { state: '異常', unit: '故障回饋 · 已停止' },
+    icon: { kind: 'fan', state: 'running' },
+    alternate: {
+      state: '異常',
+      unit: '故障回饋 · 已停止',
+      icon: { kind: 'fan', state: 'fault' },
+    },
   },
   {
     id: 'water',
@@ -41,7 +46,12 @@ export const subsystems = [
     asset: '地下蓄水池 WT-01',
     state: '正常',
     unit: '水位 67%',
-    alternate: { state: '異常', unit: '水位 18% · 低水位警報' },
+    icon: { kind: 'waterLevel', state: 'water-normal' },
+    alternate: {
+      state: '異常',
+      unit: '水位 18% · 低水位警報',
+      icon: { kind: 'waterLevel', state: 'water-low' },
+    },
   },
   {
     id: 'safety',
@@ -49,7 +59,12 @@ export const subsystems = [
     asset: '地下室一氧化碳感知器 CO-01',
     state: '正常',
     unit: '一氧化碳 8 ppm',
-    alternate: { state: '異常', unit: '一氧化碳濃度警報' },
+    icon: { kind: 'carbonMonoxide', state: 'normal' },
+    alternate: {
+      state: '異常',
+      unit: '一氧化碳濃度警報',
+      icon: { kind: 'carbonMonoxide', state: 'fault' },
+    },
   },
   {
     id: 'fire',
@@ -57,7 +72,12 @@ export const subsystems = [
     asset: '消防受信總機 FACP-01',
     state: '正常',
     unit: '一樓迴路正常',
-    alternate: { state: '異常', unit: '一樓火警回饋' },
+    icon: { kind: 'alarmHorn', state: 'stopped' },
+    alternate: {
+      state: '異常',
+      unit: '一樓火警回饋',
+      icon: { kind: 'alarmHorn', state: 'sounding' },
+    },
   },
   {
     id: 'parking',
@@ -65,7 +85,12 @@ export const subsystems = [
     asset: '地下停車場 PK-01',
     state: '正常',
     unit: '剩餘 24 個車位',
-    alternate: { state: '正常', unit: '剩餘 0 個車位 · 滿位' },
+    icon: { kind: 'normal', state: 'normal' },
+    alternate: {
+      state: '正常',
+      unit: '剩餘 0 個車位 · 滿位',
+      icon: { kind: 'normal', state: 'stopped' },
+    },
   },
   {
     id: 'elevator',
@@ -73,7 +98,12 @@ export const subsystems = [
     asset: '客梯 EL-01',
     state: '正常',
     unit: '3 樓 · 上行',
-    alternate: { state: '正常', unit: '8 樓 · 停止' },
+    icon: { kind: 'elevator', state: 'going-up' },
+    alternate: {
+      state: '正常',
+      unit: '8 樓 · 停止',
+      icon: { kind: 'elevator', state: 'stopped' },
+    },
   },
   {
     id: 'surveillance',
@@ -81,7 +111,12 @@ export const subsystems = [
     asset: '大廳攝影機 CAM-01',
     state: '正常',
     unit: '串流連線正常',
-    alternate: { state: '離線', unit: '串流中斷' },
+    icon: { kind: 'camera', state: 'normal' },
+    alternate: {
+      state: '離線',
+      unit: '串流中斷',
+      icon: { kind: 'camera', state: 'offline' },
+    },
   },
   {
     id: 'access',
@@ -89,7 +124,12 @@ export const subsystems = [
     asset: '一樓門禁 AC-01',
     state: '正常',
     unit: '門扇已關閉',
-    alternate: { state: '異常', unit: '門扇逾時未關閉' },
+    icon: { kind: 'doorClosed', state: 'normal' },
+    alternate: {
+      state: '異常',
+      unit: '門扇逾時未關閉',
+      icon: { kind: 'door', state: 'fault' },
+    },
   },
 ] as const;
 
