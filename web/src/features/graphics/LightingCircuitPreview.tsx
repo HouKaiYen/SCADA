@@ -41,8 +41,8 @@ export function LightingCircuitPreview() {
   });
   const [hovered, setHovered] = useState<SwitchId>();
   const [focused, setFocused] = useState<SwitchId>();
-  const [pinned, setPinned] = useState<SwitchId>();
-  const previewed = hovered ?? focused ?? pinned;
+  const [touchPreview, setTouchPreview] = useState<SwitchId>();
+  const previewed = hovered ?? focused ?? touchPreview;
   const activeSwitch = switches.find(({ id }) => id === previewed);
   const controlled = new Set<string>(activeSwitch?.circuits);
   const lit = new Set(
@@ -72,7 +72,7 @@ export function LightingCircuitPreview() {
           )),
         )}
       </ul>
-      <p>滑過開關可查看控制範圍，點選開關可切換示範燈光。</p>
+      <p>滑過卡片可查看控制範圍，點選開關可切換示範燈光。</p>
       <div className="lighting-preview__layout">
         <div className="lighting-preview__drawing">
           <svg
@@ -163,21 +163,19 @@ export function LightingCircuitPreview() {
                 className="lighting-preview__switch-row"
                 data-previewed={previewed === id}
                 key={id}
+                onPointerEnter={(event) => {
+                  if (event.pointerType === 'mouse') setHovered(id);
+                }}
+                onPointerLeave={(event) => {
+                  if (event.pointerType === 'mouse') setHovered(undefined);
+                }}
+                onPointerDown={(event) => {
+                  if (event.pointerType === 'touch') setTouchPreview(id);
+                }}
               >
                 <div>
                   <strong>{name}</strong>
                   <small>{id}</small>
-                  <button
-                    type="button"
-                    className="lighting-preview__range-button"
-                    aria-label={`查看${name}範圍`}
-                    aria-pressed={pinned === id}
-                    onClick={() =>
-                      setPinned((current) => (current === id ? undefined : id))
-                    }
-                  >
-                    查看範圍
-                  </button>
                 </div>
                 <button
                   type="button"
@@ -185,10 +183,6 @@ export function LightingCircuitPreview() {
                   role="switch"
                   aria-checked={enabled[id]}
                   aria-label={name}
-                  onPointerEnter={(event) => {
-                    if (event.pointerType === 'mouse') setHovered(id);
-                  }}
-                  onPointerLeave={() => setHovered(undefined)}
                   onFocus={(event) => {
                     if (event.currentTarget.matches(':focus-visible'))
                       setFocused(id);
@@ -201,9 +195,9 @@ export function LightingCircuitPreview() {
                     }))
                   }
                 >
-                  <span
-                    className="lighting-preview__toggle-track"
-                    aria-hidden="true"
+                  <EquipmentIcon
+                    kind="switch"
+                    state={enabled[id] ? 'on' : 'off'}
                   />
                   <span>{enabled[id] ? '開啟' : '關閉'}</span>
                 </button>
