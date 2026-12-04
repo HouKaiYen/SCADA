@@ -7,6 +7,14 @@ const navigationIcons = {
   power: 'power',
   lighting: 'light',
   intercom: 'intercom',
+  ventilation: 'fan',
+  water: 'water',
+  safety: 'carbonMonoxide',
+  fire: 'alarmHorn',
+  parking: 'shutter',
+  elevator: 'elevator',
+  surveillance: 'camera',
+  access: 'doorClosed',
 } as const;
 
 export function PreviewSubsystemList({

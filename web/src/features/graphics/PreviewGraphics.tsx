@@ -16,6 +16,9 @@ export function PreviewGraphic({
     Number(localStorage.getItem(key) ?? 50),
   );
   const [saved, setSaved] = useState(false);
+  const [showAlternate, setShowAlternate] = useState(false);
+  const alternate = 'alternate' in subsystem ? subsystem.alternate : null;
+  const reading = alternate && showAlternate ? alternate : subsystem;
   const states =
     subsystem.id === 'lighting' ? ['正常', '離線'] : ['正常', '異常', '離線'];
 
@@ -24,13 +27,22 @@ export function PreviewGraphic({
       <h2>{editing ? '圖控編輯' : '即時圖控'}</h2>
       <div className="diagram">
         <div className="diagram-node" style={{ left: `${position}%` }}>
-          <span className="status" data-state={subsystem.state}>
-            {subsystem.state}
+          <span className="status" data-state={reading.state}>
+            {reading.state}
           </span>
           <strong>{subsystem.asset}</strong>
-          <small>{subsystem.unit}</small>
+          <small>{reading.unit}</small>
         </div>
       </div>
+      {!editing && alternate && (
+        <button
+          type="button"
+          aria-pressed={showAlternate}
+          onClick={() => setShowAlternate((current) => !current)}
+        >
+          切換模擬狀態
+        </button>
+      )}
       {editing && (
         <form
           onSubmit={(event) => {
