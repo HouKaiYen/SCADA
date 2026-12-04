@@ -311,6 +311,7 @@ export function ScadaIconCatalog() {
         <a href="#alarm-states">警報與確認</a>
         <a href="#subsystem-icons">子系統導覽</a>
         <a href="#intercom-subsystem">對講機圖示</a>
+        <a href="#ats-preview">ATS 圖示</a>
         <a href="#floor-point-preview">平面圖示範</a>
       </div>
       <section className="panel wide" id="equipment-states">

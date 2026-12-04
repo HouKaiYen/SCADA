@@ -44,8 +44,7 @@
   display: none;
 }
 
-.equipment-icon[data-state='ats-normal'],
-.equipment-icon[data-state='ats-backup'] {
+.equipment-icon[data-state='ats-normal'] {
   color: #174f9f;
 }
 
@@ -60,6 +59,7 @@
 }
 
 .equipment-icon[data-state='fault'],
+.equipment-icon[data-state='ats-backup'],
 .equipment-icon[data-state='sounding'] {
   color: #a3292e;
 }
