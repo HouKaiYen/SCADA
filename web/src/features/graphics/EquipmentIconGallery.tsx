@@ -3,24 +3,11 @@ import {
   isEquipmentAlarmState,
 } from '../../shared/ui/EquipmentIcon';
 import { PointStatusBadge } from '../../shared/ui/PointStatusBadge';
-import type { ComponentProps } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { LightingCircuitPreview } from './LightingCircuitPreview';
 import { CameraCoveragePreview } from './CameraCoveragePreview';
 import { ScadaIconCatalog } from './ScadaIconCatalog';
 import { AtsIconPreview } from './AtsIconPreview';
-
-type IconSample = ComponentProps<typeof EquipmentIcon> & { label: string };
-
-const additionalGroups: { name: string; samples: IconSample[] }[] = [
-  {
-    name: '空調與通風',
-    samples: [
-      { kind: 'acSwitch', state: 'on', label: '空調開關開啟' },
-      { kind: 'acSwitch', state: 'off', label: '空調開關關閉' },
-    ],
-  },
-];
 
 const floorPoints = [
   {
@@ -260,21 +247,7 @@ export function EquipmentIconGallery() {
       <LightingCircuitPreview />
       <CameraCoveragePreview />
       <FloorPlanIconPreview />
-      <h2 className="wide">補充設備圖例</h2>
       <AtsIconPreview />
-      {additionalGroups.map(({ name, samples }) => (
-        <section className="panel" key={name}>
-          <h2>{name}</h2>
-          <ul className="icon-samples">
-            {samples.map(({ label, ...icon }) => (
-              <li key={label}>
-                <EquipmentIcon {...icon} />
-                <span>{label}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
     </div>
   );
 }
