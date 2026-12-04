@@ -19,8 +19,10 @@
 
 .floor-plan__placement {
   position: absolute;
-  top: 49%;
   transform: translate(-50%, -50%);
+}
+.floor-plan__placement:has(.floor-marker[data-open='true']) {
+  z-index: 2;
 }
 
 .floor-plan__room {

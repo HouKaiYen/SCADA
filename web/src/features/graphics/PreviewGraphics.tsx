@@ -5,6 +5,7 @@ import {
 } from '../../shared/ui/EquipmentIcon';
 import { PointStatusBadge } from '../../shared/ui/PointStatusBadge';
 import { FloorPlanIconPreview } from './gallery/FloorPlanIconPreview';
+import { getPreviewPowerPoints } from './preview-power-points';
 import previewFloor from './preview-floor-3-12f.png';
 import type { PreviewSubsystem } from '../subsystems/preview-subsystems';
 import './gallery/scada-icon-catalog.css';
@@ -12,12 +13,14 @@ import './preview-graphics.css';
 
 const floors = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 
-function GraphicLegendIcon(
-  icon: Required<ComponentProps<typeof EquipmentIcon>>,
-) {
-  const alarm = isEquipmentAlarmState(icon.state)
-    ? 'unacknowledged'
-    : undefined;
+function GraphicLegendIcon({
+  alarm: isAlarm,
+  ...icon
+}: Required<ComponentProps<typeof EquipmentIcon>> & { alarm?: boolean }) {
+  const alarm =
+    (isAlarm ?? isEquipmentAlarmState(icon.state))
+      ? 'unacknowledged'
+      : undefined;
   const badge = icon.state === 'offline' ? 'offline' : alarm;
 
   return (
@@ -53,6 +56,10 @@ export function PreviewGraphic({
   const showAlternate = alternateByFloor[floor] ?? false;
   const canControlHvac = !editing && subsystem.id === 'hvac';
   const reading = showAlternate ? subsystem.alternate : subsystem;
+  const powerPoints =
+    subsystem.id === 'power'
+      ? getPreviewPowerPoints(floor, position, showAlternate)
+      : null;
 
   function toggleReading() {
     setAlternateByFloor((current) => ({
@@ -86,33 +93,35 @@ export function PreviewGraphic({
         key={canControlHvac ? floor : `${floor}-${showAlternate}`}
         isGallery={false}
         background={previewFloor}
-        points={[
-          {
-            ...reading.icon,
-            id: `${floor}F-${subsystem.id}`,
-            label: subsystem.asset,
-            room: `${floor} 樓`,
-            status: reading.state,
-            reading: reading.unit,
-            position,
-            control: canControlHvac ? (
-              <button
-                type="button"
-                className="graphic-equipment-switch"
-                role="switch"
-                aria-label="空調啟停"
-                aria-checked={showAlternate}
-                onClick={toggleReading}
-              >
-                <EquipmentIcon
-                  kind="switch"
-                  state={showAlternate ? 'on' : 'off'}
-                />
-                {showAlternate ? '開啟' : '關閉'}
-              </button>
-            ) : undefined,
-          },
-        ]}
+        points={
+          powerPoints ?? [
+            {
+              ...reading.icon,
+              id: `${floor}F-${subsystem.id}`,
+              label: subsystem.asset,
+              room: `${floor} 樓`,
+              status: reading.state,
+              reading: reading.unit,
+              position,
+              control: canControlHvac ? (
+                <button
+                  type="button"
+                  className="graphic-equipment-switch"
+                  role="switch"
+                  aria-label="空調啟停"
+                  aria-checked={showAlternate}
+                  onClick={toggleReading}
+                >
+                  <EquipmentIcon
+                    kind="switch"
+                    state={showAlternate ? 'on' : 'off'}
+                  />
+                  {showAlternate ? '開啟' : '關閉'}
+                </button>
+              ) : undefined,
+            },
+          ]
+        }
       />
       {!editing && !canControlHvac && (
         <div className="wide">
@@ -157,10 +166,17 @@ export function PreviewGraphic({
       <section className="panel wide">
         <h2>本頁圖例</h2>
         <ul className="legend">
-          {[
-            { ...subsystem.icon, label: subsystem.unit },
-            { ...subsystem.alternate.icon, label: subsystem.alternate.unit },
-          ].map(({ label, ...icon }) => (
+          {(
+            powerPoints?.map(({ kind, state, alarm, label }) => ({
+              kind,
+              state,
+              alarm,
+              label,
+            })) ?? [
+              { ...subsystem.icon, label: subsystem.unit },
+              { ...subsystem.alternate.icon, label: subsystem.alternate.unit },
+            ]
+          ).map(({ label, ...icon }) => (
             <li className="graphic-legend-item" key={label}>
               <GraphicLegendIcon {...icon} />
               <span>{label}</span>

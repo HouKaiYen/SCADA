@@ -112,6 +112,8 @@ export type FloorPlanPoint = Required<ComponentProps<typeof EquipmentIcon>> & {
   status: string;
   reading?: string;
   position?: number;
+  verticalPosition?: number;
+  alarm?: boolean;
   control?: ReactNode;
 };
 
@@ -199,7 +201,7 @@ export function FloorPlanIconPreview({
         {points.map((point) => {
           const { id, kind, state, label, room, status } = point;
           const isOpen = pinned.has(id) || hovered === id || focused === id;
-          const isAlarm = isEquipmentAlarmState(state);
+          const isAlarm = point.alarm ?? isEquipmentAlarmState(state);
           const isAcknowledged = isAlarm && acknowledged.has(id);
           const alarmState = isAcknowledged ? 'acknowledged' : 'unacknowledged';
           return (
@@ -208,7 +210,12 @@ export function FloorPlanIconPreview({
                 background ? 'floor-plan__placement' : 'floor-plan__room'
               }
               style={
-                background ? { left: `${point.position ?? 50}%` } : undefined
+                background
+                  ? {
+                      left: `${point.position ?? 50}%`,
+                      top: `${point.verticalPosition ?? 49}%`,
+                    }
+                  : undefined
               }
               key={id}
             >
