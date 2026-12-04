@@ -266,7 +266,13 @@ const equipment = {
   meter: (
     <>
       <rect x="7" y="7" width="34" height="34" rx="5" />
-      <path d="M13 16h22v12H13zM15 34h4m10 0h4m-12-9 4-6h-4l4 6" />
+      <path d="M13 14h22v16H13zM15 35h4m10 0h4M25 17l-5 6h4l-1 5 5-7h-4z" />
+    </>
+  ),
+  waterMeter: (
+    <>
+      <rect x="7" y="7" width="34" height="34" rx="5" />
+      <path d="M13 14h22v16H13zM15 35h4m10 0h4M24 17c-2 3-4 5-4 7a4 4 0 0 0 8 0c0-2-2-4-4-7z" />
     </>
   ),
   camera: (

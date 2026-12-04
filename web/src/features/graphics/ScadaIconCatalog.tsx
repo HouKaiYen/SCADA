@@ -255,7 +255,9 @@ const alarmRows: Row[] = [
 const subsystemIcons: Sample[] = [
   sample('acSwitch', 'stopped', '空調與通風'),
   sample('water', 'stopped', '給排水'),
+  sample('waterMeter', 'stopped', '水表頁面'),
   sample('power', 'stopped', '電力'),
+  sample('meter', 'stopped', '電表頁面'),
   sample('light', 'stopped', '照明'),
   sample('elevator', 'stopped', '電梯'),
   sample('doorClosed', 'stopped', '門禁與出入口'),
@@ -384,7 +386,10 @@ export function ScadaIconCatalog() {
         <h2>子系統導覽圖示</h2>
         <ul className="icon-catalog__samples">
           {subsystemIcons.map(({ label, ...icon }) => (
-            <li key={label}>
+            <li
+              key={label}
+              id={icon.kind === 'meter' ? 'power-page-icons' : undefined}
+            >
               <EquipmentIcon {...icon} />
               {icon.kind === 'intercom' ? (
                 <a href="#intercom-subsystem">{label}</a>
@@ -393,15 +398,6 @@ export function ScadaIconCatalog() {
               )}
             </li>
           ))}
-        </ul>
-      </section>
-      <section className="panel wide" id="power-page-icons">
-        <h2>電力頁面圖示</h2>
-        <ul className="icon-catalog__samples">
-          <li>
-            <EquipmentIcon kind="meter" state="stopped" />
-            <span>電表頁面</span>
-          </li>
         </ul>
       </section>
       <section className="panel wide" id="intercom-subsystem">
