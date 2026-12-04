@@ -57,6 +57,12 @@
   stroke-dasharray: none;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .lighting-preview__circuit :is(polygon, circle) {
+    transition: fill 160ms ease-out;
+  }
+}
+
 .lighting-preview__legend {
   margin: 0;
   padding: 4px 12px 12px;
