@@ -11,8 +11,30 @@
 }
 
 .equipment-icon[data-state='on'],
-.equipment-icon[data-state='running'] {
+.equipment-icon[data-state='running'],
+.equipment-icon[data-state='normal'] {
   color: #176345;
+}
+
+.equipment-icon__ats-normal,
+.equipment-icon__ats-backup,
+.equipment-icon__ats-dual {
+  display: none;
+}
+
+.equipment-icon[data-state='ats-normal'],
+.equipment-icon[data-state='ats-backup'] {
+  color: #174f9f;
+}
+
+.equipment-icon[data-state='ats-dual-feedback'] {
+  color: #875308;
+}
+
+.equipment-icon[data-state='ats-normal'] .equipment-icon__ats-normal,
+.equipment-icon[data-state='ats-backup'] .equipment-icon__ats-backup,
+.equipment-icon[data-state='ats-dual-feedback'] .equipment-icon__ats-dual {
+  display: inline;
 }
 
 .equipment-icon[data-state='fault'] {

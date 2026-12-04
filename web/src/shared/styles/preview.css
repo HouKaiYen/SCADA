@@ -155,6 +155,17 @@ nav a:focus-visible {
   background: #e6f4ea;
   color: #175938;
 }
+
+.status[data-state='正常']::before {
+  content: '';
+  display: inline-block;
+  width: 0.46em;
+  height: 0.46em;
+  margin-inline-end: 0.45em;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 0.08em;
+}
 .status[data-state='異常'] {
   background: #fce8e7;
   color: #99282c;

@@ -9,6 +9,23 @@ const blades = (
 );
 
 const equipment = {
+  ats: (
+    <>
+      <circle cx="11" cy="13" r="3" />
+      <circle cx="37" cy="13" r="3" />
+      <circle cx="24" cy="34" r="3" />
+      <path d="M11 6v4m26-4v4M24 37v6" />
+      <path className="equipment-icon__ats-normal" d="M22 32 13 16" />
+      <path className="equipment-icon__ats-backup" d="m26 32 9-16" />
+      <path className="equipment-icon__ats-dual" d="M24 11v7m0 4v1" />
+    </>
+  ),
+  normal: (
+    <>
+      <circle cx="24" cy="24" r="16" />
+      <path d="m16 24 5 5 11-11" />
+    </>
+  ),
   fan: (
     <>
       <circle cx="24" cy="24" r="18" />
@@ -82,7 +99,17 @@ const equipment = {
 
 type EquipmentKind = keyof typeof equipment;
 type EquipmentState =
-  'running' | 'stopped' | 'on' | 'off' | 'fault' | 'offline';
+  | 'running'
+  | 'stopped'
+  | 'on'
+  | 'off'
+  | 'fault'
+  | 'offline'
+  | 'normal'
+  | 'ats-normal'
+  | 'ats-backup'
+  | 'ats-no-feedback'
+  | 'ats-dual-feedback';
 
 export function EquipmentIcon({
   kind,

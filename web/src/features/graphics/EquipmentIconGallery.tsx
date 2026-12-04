@@ -3,10 +3,18 @@ import type { ComponentProps } from 'react';
 
 type IconSample = ComponentProps<typeof EquipmentIcon> & { label: string };
 
+const atsFeedback = [
+  { normal: 1, backup: 0, state: 'ats-normal', label: '常用側到位' },
+  { normal: 0, backup: 1, state: 'ats-backup', label: '備用側到位' },
+  { normal: 0, backup: 0, state: 'ats-no-feedback', label: '無到位回授' },
+  { normal: 1, backup: 1, state: 'ats-dual-feedback', label: '兩側皆有回授' },
+] as const;
+
 const groups: { name: string; samples: IconSample[] }[] = [
   {
     name: '共用狀態',
     samples: [
+      { kind: 'normal', state: 'normal', label: '正常' },
       { kind: 'fault', state: 'fault', label: '故障' },
       { kind: 'offline', state: 'offline', label: '通訊離線' },
     ],
@@ -52,6 +60,24 @@ const groups: { name: string; samples: IconSample[] }[] = [
 export function EquipmentIconGallery() {
   return (
     <div className="overview">
+      <section className="panel wide">
+        <h2>ATS 自動切換開關</h2>
+        <p>
+          左側為常用電源，右側為備用電源，下方為負載。DI 1
+          代表該側到位回授有效。
+        </p>
+        <ul className="icon-samples">
+          {atsFeedback.map(({ normal, backup, state, label }) => (
+            <li key={state}>
+              <EquipmentIcon kind="ats" state={state} />
+              <strong>{label}</strong>
+              <small>
+                常用 DI {normal} · 備用 DI {backup}
+              </small>
+            </li>
+          ))}
+        </ul>
+      </section>
       {groups.map(({ name, samples }) => (
         <section className="panel" key={name}>
           <h2>{name}</h2>
@@ -59,7 +85,13 @@ export function EquipmentIconGallery() {
             {samples.map(({ label, ...icon }) => (
               <li key={label}>
                 <EquipmentIcon {...icon} />
-                <span>{label}</span>
+                {icon.state === 'normal' ? (
+                  <span className="status" data-state="正常">
+                    {label}
+                  </span>
+                ) : (
+                  <span>{label}</span>
+                )}
               </li>
             ))}
           </ul>
