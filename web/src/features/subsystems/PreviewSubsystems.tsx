@@ -1,9 +1,6 @@
 import { useState } from 'react';
-import { subsystems } from '../graphics/PreviewGraphics';
-
-export function isConfigured(id: string) {
-  return localStorage.getItem(`scada-preview-subsystem-${id}`) !== 'disabled';
-}
+import { isConfigured, subsystems } from './preview-subsystems';
+import './preview-subsystems.css';
 
 export function PreviewSubsystemSettings() {
   const [saved, setSaved] = useState(false);

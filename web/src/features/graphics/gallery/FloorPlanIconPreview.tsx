@@ -1,13 +1,10 @@
+import { useEffect, useRef, useState } from 'react';
 import {
   EquipmentIcon,
   isEquipmentAlarmState,
-} from '../../shared/ui/EquipmentIcon';
-import { PointStatusBadge } from '../../shared/ui/PointStatusBadge';
-import { useEffect, useRef, useState } from 'react';
-import { LightingCircuitPreview } from './LightingCircuitPreview';
-import { CameraCoveragePreview } from './CameraCoveragePreview';
-import { ScadaIconCatalog } from './ScadaIconCatalog';
-import { AtsIconPreview } from './AtsIconPreview';
+} from '../../../shared/ui/EquipmentIcon';
+import { PointStatusBadge } from '../../../shared/ui/PointStatusBadge';
+import './floor-plan-preview.css';
 
 const floorPoints = [
   {
@@ -101,7 +98,7 @@ const floorPoints = [
   },
 ] as const;
 
-function FloorPlanIconPreview() {
+export function FloorPlanIconPreview() {
   const floorPlan = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState<string>();
   const [focused, setFocused] = useState<string>();
@@ -237,17 +234,5 @@ function FloorPlanIconPreview() {
         })}
       </div>
     </section>
-  );
-}
-
-export function EquipmentIconGallery() {
-  return (
-    <div className="overview">
-      <ScadaIconCatalog />
-      <LightingCircuitPreview />
-      <CameraCoveragePreview />
-      <FloorPlanIconPreview />
-      <AtsIconPreview />
-    </div>
   );
 }

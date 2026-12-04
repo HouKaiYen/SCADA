@@ -1,5 +1,5 @@
-import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
-import { PointStatusBadge } from '../../shared/ui/PointStatusBadge';
+import { EquipmentIcon } from '../../../shared/ui/EquipmentIcon';
+import { PointStatusBadge } from '../../../shared/ui/PointStatusBadge';
 import './ats-icon-preview.css';
 
 const atsFeedback = [

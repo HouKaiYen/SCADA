@@ -2,9 +2,9 @@ import { useState, type ComponentProps } from 'react';
 import {
   EquipmentIcon,
   isEquipmentAlarmState,
-} from '../../shared/ui/EquipmentIcon';
-import { PointStatusBadge } from '../../shared/ui/PointStatusBadge';
-import { PreviewIntercomCard } from '../intercom/PreviewIntercomCard';
+} from '../../../shared/ui/EquipmentIcon';
+import { PointStatusBadge } from '../../../shared/ui/PointStatusBadge';
+import { PreviewIntercomCard } from '../../intercom/PreviewIntercomCard';
 import './scada-icon-catalog.css';
 
 type Icon = ComponentProps<typeof EquipmentIcon>;

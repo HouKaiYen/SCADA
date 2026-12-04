@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import './preview-alarms.css';
 
 const alarm = {
   title: '空調箱送風溫度偏高',

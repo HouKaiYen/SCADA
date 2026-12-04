@@ -1,0 +1,32 @@
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.legend {
+  padding: 0;
+  list-style: none;
+}
+.diagram {
+  position: relative;
+  min-height: 220px;
+  background: #f4f7fb;
+  border: 1px solid #dae4f0;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+.diagram-node {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+  min-width: 100px;
+  padding: 10px;
+  border: 1px solid #acc4e2;
+  border-radius: 8px;
+  background: white;
+}

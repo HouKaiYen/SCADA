@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
+import { EquipmentIcon } from '../../../shared/ui/EquipmentIcon';
 import './lighting-circuit-preview.css';
 
 const circuits = [
