@@ -1,0 +1,90 @@
+.lighting-preview__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.lighting-preview__drawing {
+  background: #eef3f8;
+  border: 1px solid #c4ccd8;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.lighting-preview__drawing svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lighting-preview__floor {
+  fill: white;
+  stroke: #52677c;
+  stroke-width: 3px;
+}
+
+.lighting-preview__wall {
+  fill: none;
+  stroke: #52677c;
+  stroke-width: 3px;
+}
+
+.lighting-preview__room-name,
+.lighting-preview__circuit text {
+  fill: #203850;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.lighting-preview__circuit polygon,
+.lighting-preview__circuit circle {
+  fill: #edf1f6;
+  stroke: #78899c;
+  stroke-width: 2px;
+  stroke-dasharray: 5 4;
+}
+
+.lighting-preview__circuit[data-active='true'] polygon,
+.lighting-preview__circuit[data-active='true'] circle {
+  fill: #fce693;
+  stroke: #86510a;
+  stroke-width: 3px;
+  stroke-dasharray: none;
+}
+
+.lighting-preview__legend {
+  margin: 0;
+  padding: 4px 12px 12px;
+  font-size: 0.875rem;
+}
+
+.lighting-preview__legend span {
+  margin-inline: 0.35em;
+}
+
+.lighting-preview__switches {
+  display: grid;
+  gap: 8px;
+}
+
+.lighting-preview__switches button {
+  text-align: left;
+}
+
+.lighting-preview__switches button[aria-pressed='true'] {
+  border: 2px solid #174f9f;
+  background: #e9f2ff;
+  color: #123e7a;
+  font-weight: 700;
+}
+
+.lighting-preview__controlled {
+  padding-left: 1.2em;
+}
+
+@media (max-width: 720px) {
+  .lighting-preview__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
