@@ -1,4 +1,7 @@
-import { PreviewAlarms } from '../features/alarms/PreviewAlarms';
+import {
+  PreviewAlarmHistory,
+  PreviewAlarms,
+} from '../features/alarms/PreviewAlarms';
 import { PreviewGraphic } from '../features/graphics/PreviewGraphics';
 import { PreviewSchedules } from '../features/schedules/PreviewSchedules';
 import { PreviewSubsystemList } from '../features/subsystems/PreviewSubsystemList';
@@ -16,7 +19,10 @@ export function resolvePreviewRoute(path: string) {
     case '/monitoring/alarms':
       return { title: '即時警報', content: <PreviewAlarms view="live" /> };
     case '/monitoring/alarms/history':
-      return { title: '警報歷史', content: <PreviewAlarms view="history" /> };
+      return {
+        title: '警報歷史',
+        content: <PreviewAlarmHistory summary={false} />,
+      };
     case '/monitoring/alarms/event':
       return { title: '警報詳情', content: <PreviewAlarms view="event" /> };
     case '/monitoring/schedules':

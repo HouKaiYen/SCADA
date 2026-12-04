@@ -8,24 +8,98 @@ const alarm = {
 };
 const confirmKey = 'scada-preview-acknowledged';
 
+const liveAlarms = [
+  alarm,
+  { title: '梯廳對講機求救', location: '梯廳對講機 IC-01', time: '今日 09:35' },
+  { title: '公共照明通訊中斷', location: '公共照明 L-01', time: '今日 09:28' },
+];
+
+const historyEvents = [
+  ...liveAlarms.map(({ time, title }) => ({ time, title, recovered: false })),
+  { time: '今日 08:16', title: '照明控制器通訊暫停', recovered: true },
+  { time: '今日 08:12', title: '照明控制器通訊暫停', recovered: false },
+  { time: '今日 07:58', title: '主配電盤電壓偏低', recovered: true },
+  { time: '今日 07:51', title: '主配電盤電壓偏低', recovered: false },
+  { time: '昨日 18:42', title: '空調箱濾網壓差偏高', recovered: true },
+  { time: '昨日 18:29', title: '空調箱濾網壓差偏高', recovered: false },
+  { time: '昨日 17:53', title: '梯廳對講機通訊逾時', recovered: true },
+];
+
+export function PreviewAlarmHistory({ summary = true }: { summary?: boolean }) {
+  return (
+    <section className="panel">
+      <div className="alarm-section-heading">
+        <h2>警報歷史</h2>
+        {summary ? (
+          <a href="/monitoring/alarms/history">查看完整歷史</a>
+        ) : (
+          <a href="/monitoring/alarms/event">查看最新事件</a>
+        )}
+      </div>
+      <ol
+        className={
+          summary ? 'alarm-history alarm-history-scroll' : 'alarm-history'
+        }
+        tabIndex={summary ? 0 : undefined}
+        aria-label="最近 10 筆警報紀錄"
+      >
+        {historyEvents.map(({ time, title, recovered }) => (
+          <li key={time}>
+            <div>
+              <strong>{title}</strong>
+              <small>{time}</small>
+            </div>
+            <span className="status" data-state={recovered ? '正常' : '異常'}>
+              {recovered ? '復歸' : '觸發'}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 export function PreviewAlarms({
   view,
 }: {
-  view: 'summary' | 'live' | 'history' | 'event';
+  view: 'summary' | 'live' | 'event';
 }) {
   const [confirmed, setConfirmed] = useState(() =>
     localStorage.getItem(confirmKey),
   );
-  const history = view === 'history';
+  const confirmation = confirmed
+    ? `demo 已確認 · ${new Date(confirmed).toLocaleString('zh-TW')}`
+    : '尚未確認';
+
+  if (view === 'summary') {
+    return (
+      <section className="panel wide">
+        <div className="alarm-section-heading">
+          <h2>即時警報</h2>
+          <a href="/monitoring/alarms">查看即時警報</a>
+        </div>
+        <ul className="alarm-cards">
+          {liveAlarms.map((item) => (
+            <li className="alarm-card" key={item.title}>
+              <small className="alarm-card-time">{item.time}</small>
+              <div>
+                <strong>{item.title}</strong>
+                <small>{item.location}</small>
+              </div>
+              <span className="status" data-state="異常">
+                尚未恢復
+              </span>
+              <small>{item === alarm ? confirmation : '尚未確認'}</small>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  }
 
   return (
     <section className="panel">
-      <h2>
-        {history ? '警報歷史' : view === 'event' ? '警報事件詳情' : '即時警報'}
-      </h2>
-      {history && (
-        <p className="history-item">今日 08:16 · 照明控制器通訊暫停 · 已恢復</p>
-      )}
+      <h2>{view === 'event' ? '警報事件詳情' : '即時警報'}</h2>
       <p>
         <span className="status" data-state="異常">
           尚未恢復
@@ -35,20 +109,13 @@ export function PreviewAlarms({
       <p>
         {alarm.time} · {alarm.location}
       </p>
-      <p>
-        {confirmed
-          ? `demo 已確認 · ${new Date(confirmed).toLocaleString('zh-TW')}`
-          : '尚未確認'}
-      </p>
+      <p>{confirmation}</p>
       <div className="actions">
-        {view === 'summary' && <a href="/monitoring/alarms">查看即時警報</a>}
-        {view !== 'event' && view !== 'summary' && (
-          <a href="/monitoring/alarms/event">查看事件</a>
-        )}
+        {view !== 'event' && <a href="/monitoring/alarms/event">查看事件</a>}
         {view === 'event' && (
           <a href="/monitoring/subsystems/hvac">開啟對應圖控</a>
         )}
-        {(view === 'live' || view === 'event') && !confirmed && (
+        {!confirmed && (
           <button
             className="primary"
             onClick={() => {

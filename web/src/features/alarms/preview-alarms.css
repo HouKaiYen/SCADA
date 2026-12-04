@@ -5,7 +5,64 @@
   gap: 12px;
 }
 
-.history-item {
+.alarm-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-bottom: 14px;
+}
+.alarm-section-heading h2 {
+  margin: 0;
+}
+.alarm-cards,
+.alarm-history {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.alarm-cards {
+  display: grid;
+  gap: 8px;
+}
+.alarm-card {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr) auto minmax(5rem, auto);
+  align-items: center;
+  justify-items: start;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  border: 1px solid #dbe3ee;
+  border-radius: 8px;
+}
+.alarm-card-time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .alarm-card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}
+.alarm-card small,
+.alarm-history small {
+  display: block;
+  color: #50617a;
+}
+.alarm-history-scroll {
+  max-height: 14rem;
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
+  padding-inline-end: 8px;
+}
+.alarm-history li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 10px 0;
-  border-bottom: 1px solid #dde4ee;
+}
+.alarm-history li + li {
+  border-top: 1px solid #dde4ee;
 }

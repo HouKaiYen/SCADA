@@ -51,6 +51,20 @@
   align-items: center;
   gap: 16px;
 }
+.schedule-entry {
+  display: flex;
+  align-self: start;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-decoration: none;
+}
+.schedule-entry h2 {
+  margin: 0;
+}
+.schedule-entry:hover {
+  background: #f4f8ff;
+}
 .login {
   min-height: 100svh;
   display: grid;
