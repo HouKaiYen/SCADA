@@ -8,7 +8,7 @@ import { PreviewIntercomCard } from '../intercom/PreviewIntercomCard';
 import './scada-icon-catalog.css';
 
 type Icon = ComponentProps<typeof EquipmentIcon>;
-type Sample = Icon & { label: string };
+type Sample = Icon & { label: string; alarm?: boolean };
 type Row = { name: string; samples: Sample[] };
 type AlarmPreviewState = 'unacknowledged' | 'acknowledged';
 
@@ -21,6 +21,13 @@ function sample(
 }
 
 const equipmentRows: Row[] = [
+  {
+    name: '斷路器 · 只顯示狀態',
+    samples: [
+      sample('breaker', 'on', '合閘'),
+      sample('breaker', 'off', '分閘'),
+    ],
+  },
   {
     name: '通用開關',
     samples: [sample('switch', 'on', '開啟'), sample('switch', 'off', '關閉')],
@@ -85,6 +92,13 @@ const equipmentRows: Row[] = [
 ];
 
 const alarmRows: Row[] = [
+  {
+    name: '斷路器 · 附警報',
+    samples: [
+      { ...sample('breaker', 'on', '合閘・有警報'), alarm: true },
+      { ...sample('breaker', 'off', '分閘・有警報'), alarm: true },
+    ],
+  },
   {
     name: '空調',
     samples: [
@@ -264,10 +278,11 @@ function CatalogRows({
         <section className="icon-catalog__row" key={name}>
           <h3>{name}</h3>
           <ul className="icon-catalog__samples">
-            {samples.map(({ label, ...icon }) => {
-              const pointAlarm = isEquipmentAlarmState(icon.state)
-                ? alarmState
-                : undefined;
+            {samples.map(({ label, alarm, ...icon }) => {
+              const pointAlarm =
+                (alarm ?? isEquipmentAlarmState(icon.state))
+                  ? alarmState
+                  : undefined;
               return (
                 <li key={label}>
                   <span
@@ -378,6 +393,15 @@ export function ScadaIconCatalog() {
               )}
             </li>
           ))}
+        </ul>
+      </section>
+      <section className="panel wide" id="power-page-icons">
+        <h2>電力頁面圖示</h2>
+        <ul className="icon-catalog__samples">
+          <li>
+            <EquipmentIcon kind="meter" state="stopped" />
+            <span>電表頁面</span>
+          </li>
         </ul>
       </section>
       <section className="panel wide" id="intercom-subsystem">

@@ -20,14 +20,6 @@ const additionalGroups: { name: string; samples: IconSample[] }[] = [
       { kind: 'acSwitch', state: 'off', label: '空調開關關閉' },
     ],
   },
-  {
-    name: '電力',
-    samples: [
-      { kind: 'breaker', state: 'on', label: '斷路器合閘' },
-      { kind: 'breaker', state: 'off', label: '斷路器分閘' },
-      { kind: 'meter', state: 'stopped', label: '電表' },
-    ],
-  },
 ];
 
 const floorPoints = [
