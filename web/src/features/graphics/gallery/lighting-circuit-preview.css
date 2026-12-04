@@ -157,6 +157,21 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+.lighting-preview--primary .lighting-preview__drawing {
+  background: white;
+}
+
+.lighting-preview--primary .lighting-preview__circuit :is(polygon, circle) {
+  fill-opacity: 0.55;
+}
+
+.lighting-preview--primary .lighting-preview__circuit text {
+  paint-order: stroke;
+  stroke: white;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
 @container lighting-graphic (min-width: 740px) {
   .lighting-preview--primary .lighting-preview__layout {
     grid-template-columns: minmax(0, 1fr) 220px;

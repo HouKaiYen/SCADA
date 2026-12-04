@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { EquipmentIcon } from '../../../shared/ui/EquipmentIcon';
+import previewFloor from '../preview-floor-3-12f.png';
 import './lighting-circuit-preview.css';
 
 const circuits = [
@@ -75,7 +76,7 @@ export function LightingCircuitPreview({ floor }: { floor?: number }) {
       <div className="lighting-preview__layout">
         <div className="lighting-preview__drawing">
           <svg
-            viewBox={floor === undefined ? '0 0 720 330' : '24 12 672 306'}
+            viewBox={floor === undefined ? '0 0 720 330' : '0 0 1515 1080'}
             role="img"
             aria-labelledby="lighting-map-title lighting-map-description"
           >
@@ -87,55 +88,73 @@ export function LightingCircuitPreview({ floor }: { floor?: number }) {
                 ? `${activeSwitch.name}控制${controlledCircuits.map(({ name }) => name).join('、')}。`
                 : '黃色表示已開啟的照明。藍框表示正在查看的控制範圍。'}
             </desc>
-            <rect
-              className="lighting-preview__floor"
-              x="50"
-              y="30"
-              width="620"
-              height="270"
-              rx="3"
-            />
-            <path
-              className="lighting-preview__wall"
-              d="M50 192h120m52 0h265m54 0h129M400 30v162"
-            />
-            <text className="lighting-preview__room-name" x="72" y="56">
-              梯廳
-            </text>
-            <text className="lighting-preview__room-name" x="424" y="56">
-              設備間
-            </text>
-            <text className="lighting-preview__room-name" x="72" y="216">
-              走廊
-            </text>
-            {circuits.map((circuit) => (
-              <g
-                key={circuit.id}
-                className="lighting-preview__circuit"
-                data-previewed={controlled.has(circuit.id)}
-                data-lit={lit.has(circuit.id)}
-              >
-                {circuit.kind === 'area' ? (
-                  <>
-                    <polygon points={circuit.outline} />
-                    <text
-                      x={circuit.id === 'L-01' ? 176 : 350}
-                      y={circuit.id === 'L-01' ? 111 : 252}
-                      textAnchor="middle"
-                    >
-                      {circuit.id}
-                    </text>
-                  </>
-                ) : (
-                  <>
-                    <circle cx={circuit.x} cy={circuit.y} r="16" />
-                    <text x={circuit.x} y={circuit.y + 39} textAnchor="middle">
-                      {circuit.id}
-                    </text>
-                  </>
-                )}
-              </g>
-            ))}
+            {floor === undefined ? (
+              <>
+                <rect
+                  className="lighting-preview__floor"
+                  x="50"
+                  y="30"
+                  width="620"
+                  height="270"
+                  rx="3"
+                />
+                <path
+                  className="lighting-preview__wall"
+                  d="M50 192h120m52 0h265m54 0h129M400 30v162"
+                />
+                <text className="lighting-preview__room-name" x="72" y="56">
+                  梯廳
+                </text>
+                <text className="lighting-preview__room-name" x="424" y="56">
+                  設備間
+                </text>
+                <text className="lighting-preview__room-name" x="72" y="216">
+                  走廊
+                </text>
+              </>
+            ) : (
+              <image href={previewFloor} width={1515} height={1080} />
+            )}
+            <g
+              transform={
+                floor === undefined
+                  ? undefined
+                  : 'translate(305 280) scale(1.3)'
+              }
+            >
+              {circuits.map((circuit) => (
+                <g
+                  key={circuit.id}
+                  className="lighting-preview__circuit"
+                  data-previewed={controlled.has(circuit.id)}
+                  data-lit={lit.has(circuit.id)}
+                >
+                  {circuit.kind === 'area' ? (
+                    <>
+                      <polygon points={circuit.outline} />
+                      <text
+                        x={circuit.id === 'L-01' ? 176 : 350}
+                        y={circuit.id === 'L-01' ? 111 : 252}
+                        textAnchor="middle"
+                      >
+                        {circuit.id}
+                      </text>
+                    </>
+                  ) : (
+                    <>
+                      <circle cx={circuit.x} cy={circuit.y} r="16" />
+                      <text
+                        x={circuit.x}
+                        y={circuit.y + 39}
+                        textAnchor="middle"
+                      >
+                        {circuit.id}
+                      </text>
+                    </>
+                  )}
+                </g>
+              ))}
+            </g>
           </svg>
           <p className="lighting-preview__legend">
             <span aria-hidden="true">▰</span> 區域照明{' '}
