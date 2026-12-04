@@ -7,7 +7,7 @@ import { PointStatusBadge } from '../../../shared/ui/PointStatusBadge';
 import { PreviewIntercomCard } from '../../intercom/PreviewIntercomCard';
 import './scada-icon-catalog.css';
 
-type Icon = ComponentProps<typeof EquipmentIcon>;
+type Icon = Required<ComponentProps<typeof EquipmentIcon>>;
 type Sample = Icon & { label: string; alarm?: boolean };
 type Row = { name: string; samples: Sample[] };
 type AlarmPreviewState = 'unacknowledged' | 'acknowledged';

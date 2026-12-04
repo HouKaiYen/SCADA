@@ -332,7 +332,7 @@ export function EquipmentIcon({
   state,
 }: {
   kind: EquipmentKind;
-  state: EquipmentState;
+  state?: EquipmentState;
 }) {
   return (
     <svg

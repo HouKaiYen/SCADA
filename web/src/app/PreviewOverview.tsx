@@ -4,6 +4,7 @@ import { PreviewSubsystemList } from '../features/subsystems/PreviewSubsystemLis
 export function PreviewOverview() {
   return (
     <div className="overview">
+      <PreviewSubsystemList />
       <PreviewAlarms view="summary" />
       <section className="panel">
         <h2>警報歷史</h2>
@@ -19,11 +20,6 @@ export function PreviewOverview() {
         <h2>排程設定</h2>
         <p>查看照明與設備的排程。</p>
         <a href="/monitoring/schedules">查看排程</a>
-      </section>
-      <PreviewSubsystemList />
-      <section className="panel wide property">
-        <h2>物業管理</h2>
-        <p>選購模組 · 此預覽案場尚未啟用</p>
       </section>
     </div>
   );

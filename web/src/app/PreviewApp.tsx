@@ -28,9 +28,23 @@ export function PreviewApp() {
           <span className="brand">SCADA</span>
           <h1>案場監控與工程管理</h1>
           <p>介面預覽 · 示範案場</p>
-          <a className="primary" href={role ? '/monitoring' : '/login'}>
-            進入系統
-          </a>
+          <div className="entry-links">
+            <a className="primary" href={role ? '/monitoring' : '/login'}>
+              進入 SCADA
+            </a>
+            <a href="/property">物業管理</a>
+          </div>
+        </section>
+      </main>
+    );
+  }
+  if (path === '/property') {
+    return (
+      <main className="login">
+        <section className="panel login-panel">
+          <h1>物業管理</h1>
+          <p>選購模組 · 此預覽案場尚未啟用</p>
+          <a href="/">返回首頁</a>
         </section>
       </main>
     );
@@ -61,6 +75,7 @@ export function PreviewApp() {
     <PreviewWorkspace
       title={current.title}
       engineering={engineering}
+      overview={path === '/monitoring'}
       canEngineer={role === 'engineer'}
       onLogout={() => {
         sessionStorage.removeItem(sessionKey);
