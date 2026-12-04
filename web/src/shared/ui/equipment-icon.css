@@ -37,8 +37,18 @@
   display: inline;
 }
 
-.equipment-icon[data-state='fault'] {
+.equipment-icon[data-state='fault'],
+.equipment-icon[data-state='sounding'] {
   color: #a3292e;
+}
+
+.equipment-icon__sound-waves {
+  display: none;
+  stroke: #a3292e;
+}
+
+.equipment-icon[data-state='sounding'] .equipment-icon__sound-waves {
+  display: inline;
 }
 
 .equipment-icon[data-state='offline'] {
@@ -106,8 +116,18 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .equipment-icon[data-state='sounding'] .equipment-icon__sound-waves {
+    animation: alarm-horn-pulse 1.4s ease-in-out infinite alternate;
+  }
+
   .equipment-icon[data-state='running'] .equipment-icon__rotor {
     animation: equipment-rotation 2s linear infinite;
+  }
+}
+
+@keyframes alarm-horn-pulse {
+  to {
+    opacity: 0.55;
   }
 }
 

@@ -90,6 +90,8 @@ const groups: { name: string; samples: IconSample[] }[] = [
       { kind: 'sos', state: 'fault', label: '緊急求救' },
       { kind: 'intercom', state: 'stopped', label: '對講機' },
       { kind: 'pushButton', state: 'stopped', label: '押扣' },
+      { kind: 'alarmHorn', state: 'stopped', label: '喇叭待命' },
+      { kind: 'alarmHorn', state: 'sounding', label: '喇叭警報鳴響' },
     ],
   },
   {
@@ -169,6 +171,14 @@ const floorPoints = [
     room: '管道間',
     status: '漏水警報',
   },
+  {
+    kind: 'alarmHorn',
+    state: 'sounding',
+    id: 'HORN-01',
+    label: '警報喇叭',
+    room: '警衛室',
+    status: '鳴響中',
+  },
 ] as const;
 
 function FloorPlanIconPreview() {
@@ -196,12 +206,13 @@ function FloorPlanIconPreview() {
       <div className="floor-plan">
         {floorPoints.map((point) => {
           const { id, kind, state, label, room, status } = point;
+          const isAlarm = state === 'fault' || state === 'sounding';
           return (
             <div className="floor-plan__room" key={id}>
               <span className="floor-plan__room-name">{room}</span>
               <div
                 className="floor-marker"
-                data-state={state}
+                data-state={isAlarm ? 'fault' : state}
                 data-open={active === id}
                 onPointerEnter={(event) => {
                   if (event.pointerType === 'mouse') setHovered(id);
@@ -233,10 +244,10 @@ function FloorPlanIconPreview() {
                     setFocused(undefined);
                   }}
                 >
-                  <EquipmentIcon kind={kind} state="stopped" />
-                  {(state === 'fault' || state === 'offline') && (
+                  <EquipmentIcon kind={kind} state={state} />
+                  {(isAlarm || state === 'offline') && (
                     <span className="floor-marker__badge" aria-hidden="true">
-                      {state === 'fault' ? '!' : '×'}
+                      {isAlarm ? '!' : '×'}
                     </span>
                   )}
                 </button>

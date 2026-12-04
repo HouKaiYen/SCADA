@@ -9,6 +9,15 @@ const blades = (
 );
 
 const equipment = {
+  alarmHorn: (
+    <>
+      <path d="M6 18h8l12-8v28l-12-8H6zM12 30l3 10h6l-3-7" />
+      <path
+        className="equipment-icon__sound-waves"
+        d="M32 19a7 7 0 0 1 0 10m4-15a14 14 0 0 1 0 20m4-25a21 21 0 0 1 0 30"
+      />
+    </>
+  ),
   voltage: (
     <>
       <rect x="6" y="8" width="36" height="30" rx="5" />
@@ -229,6 +238,7 @@ type EquipmentState =
   | 'on'
   | 'off'
   | 'fault'
+  | 'sounding'
   | 'offline'
   | 'normal'
   | 'ats-normal'
