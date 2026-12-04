@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PreviewIntercomPoints } from '../intercom/PreviewIntercomPoints';
 
 export const subsystems = [
   {
@@ -21,6 +22,13 @@ export const subsystems = [
     asset: '公共照明 L-01',
     state: '離線',
     unit: '通訊中斷',
+  },
+  {
+    id: 'intercom',
+    name: '對講機',
+    asset: '梯廳對講機 IC-01',
+    state: '異常',
+    unit: '1 筆未確認求救警報',
   },
 ] as const;
 
@@ -77,6 +85,7 @@ export function PreviewGraphic({
           </output>
         </form>
       )}
+      {subsystem.id === 'intercom' && <PreviewIntercomPoints />}
       <h3>本頁圖例</h3>
       <ul className="legend">
         {states.map((state) => (
