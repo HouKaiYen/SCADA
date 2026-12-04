@@ -77,7 +77,7 @@ export function getPreviewPowerPoints(
   return powerPoints.map(({ normal, backup, ...point }) => ({
     ...point,
     ...(showAlternate ? backup : normal),
-    id: `${floor}F-${point.id}`,
+    displayId: `${floor}F-${point.id}`,
     room: `${floor} 樓`,
     position: point.position ?? position,
   }));

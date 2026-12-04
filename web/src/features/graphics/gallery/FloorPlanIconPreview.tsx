@@ -107,6 +107,7 @@ const floorPoints = [
 
 export type FloorPlanPoint = Required<ComponentProps<typeof EquipmentIcon>> & {
   id: string;
+  displayId?: string;
   label: string;
   room: string;
   status: string;
@@ -122,11 +123,13 @@ export function FloorPlanIconPreview({
   title = '平面圖標記預覽',
   isGallery = true,
   background,
+  scope,
 }: {
   points?: readonly FloorPlanPoint[];
   title?: string;
   isGallery?: boolean;
   background?: string;
+  scope?: string;
 }) {
   const detailPrefix = useId();
   const floorPlan = useRef<HTMLDivElement>(null);
@@ -136,6 +139,14 @@ export function FloorPlanIconPreview({
   const [acknowledged, setAcknowledged] = useState(
     () => new Set(isGallery ? ['WL-01'] : []),
   );
+  const [previousScope, setPreviousScope] = useState(scope);
+  if (scope !== previousScope) {
+    setPreviousScope(scope);
+    setHovered(undefined);
+    setFocused(undefined);
+    setPinned(new Set());
+    setAcknowledged(new Set());
+  }
 
   function keepOpen(id: string) {
     setPinned((current) =>
@@ -284,7 +295,7 @@ export function FloorPlanIconPreview({
                     </span>
                   )}
                   <small>
-                    {id} · {room}
+                    {point.displayId ?? id} · {room}
                   </small>
                   {point.control}
                   {isAlarm && (

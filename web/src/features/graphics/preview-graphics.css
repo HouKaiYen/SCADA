@@ -63,6 +63,9 @@
   border: 1px solid #dbe3ee;
   border-radius: 8px;
 }
+.hvac-environment__thresholds fieldset[hidden] {
+  display: none;
+}
 .hvac-environment__thresholds input {
   box-sizing: border-box;
   width: 100%;

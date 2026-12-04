@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const sensors = [
   { id: 'temperature', label: '溫度', unit: '°C', lower: 24, upper: 27 },
@@ -48,24 +48,34 @@ export function PreviewHvacEnvironment({
   linkage?: HvacLinkage;
   onApply: (settings: HvacLinkage) => void;
 }) {
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState<{ floor: number; text: string }>();
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    formRef.current?.reset();
+  }, [floor]);
   const readings = previewReadings[floor];
-  if (!readings) return null;
-  const activeSensors = sensors.filter(({ id }) => readings[id] !== undefined);
+  const activeSensors = sensors.filter(
+    ({ id }) => readings?.[id] !== undefined,
+  );
 
   return (
-    <section className="panel wide hvac-environment">
+    <section className="panel wide hvac-environment" hidden={!readings}>
       <h2>溫濕度與空調連動</h2>
       <dl className="hvac-environment__readings">
-        {activeSensors.map(({ id, label, unit }) => (
-          <div key={id}>
+        {sensors.map(({ id, label, unit }) => (
+          <div key={id} hidden={readings?.[id] === undefined}>
             <dt>{label}</dt>
-            <dd>{`${readings[id]}${id === 'temperature' ? ' ' : ''}${unit}`}</dd>
+            <dd>
+              {readings?.[id] === undefined
+                ? ''
+                : `${readings[id]}${id === 'temperature' ? ' ' : ''}${unit}`}
+            </dd>
           </div>
         ))}
       </dl>
       <form
-        onChange={() => setMessage('')}
+        ref={formRef}
+        onChange={() => setMessage(undefined)}
         onSubmit={(event) => {
           event.preventDefault();
           const form = new FormData(event.currentTarget);
@@ -74,13 +84,13 @@ export function PreviewHvacEnvironment({
             const lower = Number(form.get(`${id}-lower`));
             const upper = Number(form.get(`${id}-upper`));
             if (lower >= upper) {
-              setMessage(`${label}下限須小於上限。`);
+              setMessage({ floor, text: `${label}下限須小於上限。` });
               return;
             }
             thresholds[id] = { lower, upper };
           }
           onApply({ enabled: form.has('enabled'), thresholds });
-          setMessage('已套用本樓層的連動設定。');
+          setMessage({ floor, text: '已套用本樓層的連動設定。' });
         }}
       >
         <label className="hvac-environment__enable">
@@ -93,8 +103,12 @@ export function PreviewHvacEnvironment({
         </label>
         <p>任一讀值達上限時啟動；所有讀值降到下限時停止。其餘情況維持原狀。</p>
         <div className="hvac-environment__thresholds">
-          {activeSensors.map(({ id, label, unit, lower, upper }) => (
-            <fieldset key={id}>
+          {sensors.map(({ id, label, unit, lower, upper }) => (
+            <fieldset
+              key={id}
+              hidden={readings?.[id] === undefined}
+              disabled={readings?.[id] === undefined}
+            >
               <legend>
                 {label}（{unit}）
               </legend>
@@ -126,7 +140,9 @@ export function PreviewHvacEnvironment({
           ))}
         </div>
         <button type="submit">套用連動設定</button>
-        <output aria-live="polite">{message}</output>
+        <output aria-live="polite">
+          {message?.floor === floor ? message.text : ''}
+        </output>
       </form>
     </section>
   );

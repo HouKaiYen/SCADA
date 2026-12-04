@@ -99,14 +99,15 @@ export function PreviewGraphic({
         </select>
       </div>
       <FloorPlanIconPreview
-        key={canControlHvac ? floor : `${floor}-${showAlternate}`}
+        scope={canControlHvac ? String(floor) : `${floor}-${showAlternate}`}
         isGallery={false}
         background={previewFloor}
         points={
           powerPoints ?? [
             {
               ...reading.icon,
-              id: `${floor}F-${subsystem.id}`,
+              id: subsystem.id,
+              displayId: `${floor}F-${subsystem.id}`,
               label: subsystem.asset,
               room: `${floor} 樓`,
               status: reading.state,
@@ -139,7 +140,6 @@ export function PreviewGraphic({
       />
       {canControlHvac && (
         <PreviewHvacEnvironment
-          key={floor}
           floor={floor}
           linkage={linkage}
           onApply={(settings) => {
