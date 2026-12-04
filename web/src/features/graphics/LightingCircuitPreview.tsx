@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
 import './lighting-circuit-preview.css';
 
 const circuits = [
@@ -24,6 +25,12 @@ const switches = [
   { id: 'SW-03', name: '設備間開關', circuits: ['L-04'] },
 ] as const;
 
+const lightingKinds = [
+  { kind: 'light', label: '燈具' },
+  { kind: 'pointLight', label: '點燈' },
+  { kind: 'areaLight', label: '區域照明' },
+] as const;
+
 type SwitchId = (typeof switches)[number]['id'];
 
 export function LightingCircuitPreview() {
@@ -34,9 +41,23 @@ export function LightingCircuitPreview() {
   return (
     <section
       className="panel wide lighting-preview"
+      id="lighting-preview"
       aria-labelledby="lighting-preview-title"
     >
       <h2 id="lighting-preview-title">樓層照明控制範圍</h2>
+      <ul className="icon-samples">
+        {lightingKinds.flatMap(({ kind, label }) =>
+          (['on', 'off'] as const).map((state) => (
+            <li key={`${kind}-${state}`}>
+              <EquipmentIcon kind={kind} state={state} />
+              <span>
+                {label}
+                {state === 'on' ? '開啟' : '關閉'}
+              </span>
+            </li>
+          )),
+        )}
+      </ul>
       <p>選取開關以查看控制範圍。這是迴路對照預覽。</p>
       <div className="lighting-preview__layout">
         <div className="lighting-preview__drawing">

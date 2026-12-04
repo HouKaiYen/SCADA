@@ -21,33 +21,12 @@ const additionalGroups: { name: string; samples: IconSample[] }[] = [
     ],
   },
   {
-    name: '給排水',
-    samples: [{ kind: 'valve', state: 'stopped', label: '閥門' }],
-  },
-  {
-    name: '照明',
-    samples: [
-      { kind: 'light', state: 'on', label: '燈光開啟' },
-      { kind: 'light', state: 'off', label: '燈光關閉' },
-      { kind: 'switch', state: 'on', label: '開關開啟' },
-      { kind: 'switch', state: 'off', label: '開關關閉' },
-      { kind: 'pointLight', state: 'on', label: '點光開啟' },
-      { kind: 'pointLight', state: 'off', label: '點光關閉' },
-      { kind: 'areaLight', state: 'on', label: '區域照明開啟' },
-      { kind: 'areaLight', state: 'off', label: '區域照明關閉' },
-    ],
-  },
-  {
     name: '電力',
     samples: [
       { kind: 'breaker', state: 'on', label: '斷路器合閘' },
       { kind: 'breaker', state: 'off', label: '斷路器分閘' },
       { kind: 'meter', state: 'stopped', label: '電表' },
     ],
-  },
-  {
-    name: '門位與出入口',
-    samples: [{ kind: 'shutter', state: 'stopped', label: '捲門' }],
   },
 ];
 

@@ -129,6 +129,11 @@ const equipment = {
       <path d="M7 41V8h34v33M12 14h24v23H12zM12 20h24m-24 6h24m-24 6h24" />
     </>
   ),
+  shutterOpen: (
+    <>
+      <path d="M7 41V8h34v33M12 14h24v9H12zm0 4h24M12 23v18m24-18v18" />
+    </>
+  ),
   acSwitch: (
     <>
       <rect x="6" y="8" width="36" height="30" rx="5" />
@@ -241,11 +246,6 @@ const equipment = {
         className="equipment-icon__rays"
         d="M4 18h4m32 0h4M8 7l3 3m26 0 3-3"
       />
-    </>
-  ),
-  valve: (
-    <>
-      <path d="M4 25h6m28 0h6M10 16l28 18V16L10 34zM24 25V10m-7 0h14" />
     </>
   ),
   switch: (

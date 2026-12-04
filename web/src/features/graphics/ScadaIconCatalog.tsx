@@ -22,6 +22,10 @@ function sample(
 
 const equipmentRows: Row[] = [
   {
+    name: '通用開關',
+    samples: [sample('switch', 'on', '開啟'), sample('switch', 'off', '關閉')],
+  },
+  {
     name: '泵浦',
     samples: [
       sample('pump', 'running', '運轉'),
@@ -128,6 +132,20 @@ const alarmRows: Row[] = [
     samples: [
       sample('window', 'normal', '關閉・無警報'),
       sample('windowOpen', 'fault', '開啟警報'),
+    ],
+  },
+  {
+    name: '捲門 · 常開',
+    samples: [
+      sample('shutterOpen', 'normal', '開啟・無警報'),
+      sample('shutter', 'fault', '關閉警報'),
+    ],
+  },
+  {
+    name: '捲門 · 常關',
+    samples: [
+      sample('shutter', 'normal', '關閉・無警報'),
+      sample('shutterOpen', 'fault', '開啟警報'),
     ],
   },
   {
@@ -324,6 +342,7 @@ export function ScadaIconCatalog() {
         <a href="#subsystem-icons">子系統導覽</a>
         <a href="#intercom-subsystem">對講機卡片</a>
         <a href="#ats-preview">ATS 圖示</a>
+        <a href="#lighting-preview">照明圖例與迴路</a>
         <a href="#floor-point-preview">平面圖示範</a>
       </div>
       <section className="panel wide" id="equipment-states">
@@ -334,7 +353,7 @@ export function ScadaIconCatalog() {
       <section className="panel wide" id="alarm-states">
         <h2>平面圖 · 警報與確認</h2>
         <p>
-          門位與窗戶範例以異於設定的常態位置示範警報。點位接線與觸發條件依案場設定。
+          門位、窗戶與捲門範例以異於設定的常態位置示範警報。點位接線與觸發條件依案場設定。
         </p>
         <AcknowledgmentPreview
           alarmState={alarmState}
