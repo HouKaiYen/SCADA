@@ -290,20 +290,10 @@ form .primary {
   stroke-width: 3;
 }
 
-.floor-marker__badge {
+.floor-marker__button .point-status-badge {
   position: absolute;
   top: -7px;
   right: -7px;
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: #43576d;
-  color: #fff;
-  font-weight: 800;
-  line-height: 1;
 }
 
 .floor-marker__detail {
@@ -343,10 +333,6 @@ form .primary {
 
 .floor-marker[data-state='fault'] .floor-marker__button {
   border-color: #a3292e;
-}
-
-.floor-marker[data-state='fault'] .floor-marker__badge {
-  background: #a3292e;
 }
 
 .floor-marker[data-state='fault'] .floor-marker__status {

@@ -1,5 +1,6 @@
 import { useState, type ComponentProps } from 'react';
 import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
+import { PointStatusBadge } from '../../shared/ui/PointStatusBadge';
 import './scada-icon-catalog.css';
 
 type Icon = ComponentProps<typeof EquipmentIcon>;
@@ -244,9 +245,7 @@ function CatalogRows({
                 <span className="icon-catalog__marker">
                   <EquipmentIcon {...icon} />
                   {showAlarmBadge && isAlarm(icon.state) && (
-                    <span className="icon-catalog__alarm" aria-hidden="true">
-                      !
-                    </span>
+                    <PointStatusBadge state="unacknowledged" />
                   )}
                 </span>
                 <span>{label}</span>
@@ -270,6 +269,9 @@ function AcknowledgmentPreview() {
       <div>
         <h3>警報確認圖示</h3>
         <div role="status">
+          <PointStatusBadge
+            state={acknowledged ? 'acknowledged' : 'unacknowledged'}
+          />{' '}
           <span className="status" data-state="異常">
             異常持續
           </span>{' '}

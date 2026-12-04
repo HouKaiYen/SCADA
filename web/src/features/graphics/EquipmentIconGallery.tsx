@@ -1,4 +1,5 @@
 import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
+import { PointStatusBadge } from '../../shared/ui/PointStatusBadge';
 import type { ComponentProps } from 'react';
 import { useEffect, useState } from 'react';
 import { LightingCircuitPreview } from './LightingCircuitPreview';
@@ -247,9 +248,9 @@ function FloorPlanIconPreview() {
                 >
                   <EquipmentIcon kind={kind} state={state} />
                   {(isAlarm || state === 'offline') && (
-                    <span className="floor-marker__badge" aria-hidden="true">
-                      {isAlarm ? '!' : '×'}
-                    </span>
+                    <PointStatusBadge
+                      state={isAlarm ? 'unacknowledged' : 'offline'}
+                    />
                   )}
                 </button>
                 <div

@@ -1,0 +1,31 @@
+.point-status-badge {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #a3292e;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.point-status-badge[data-status='offline'] {
+  background: #43576d;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .point-status-badge[data-status='unacknowledged'] {
+    animation: unacknowledged-alarm-pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes unacknowledged-alarm-pulse {
+  50% {
+    box-shadow: 0 0 0 4px #a3292e45;
+    opacity: 0.68;
+  }
+}
