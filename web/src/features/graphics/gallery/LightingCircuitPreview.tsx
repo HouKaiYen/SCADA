@@ -26,16 +26,30 @@ const switches = [
 ] as const;
 
 type SwitchId = (typeof switches)[number]['id'];
+type SwitchStates = Record<SwitchId, boolean>;
 
-export function LightingCircuitPreview() {
-  const [enabled, setEnabled] = useState<Record<SwitchId, boolean>>({
-    'SW-01': true,
-    'SW-02': false,
-    'SW-03': false,
-  });
+const initialSwitches: SwitchStates = {
+  'SW-01': true,
+  'SW-02': false,
+  'SW-03': false,
+};
+
+export function LightingCircuitPreview({ floor }: { floor?: number }) {
+  const floorKey = floor ?? 1;
+  const [enabledByFloor, setEnabledByFloor] = useState<
+    Partial<Record<number, SwitchStates>>
+  >({});
+  const enabled = enabledByFloor[floorKey] ?? initialSwitches;
   const [hovered, setHovered] = useState<SwitchId>();
   const [focused, setFocused] = useState<SwitchId>();
   const [touchPreview, setTouchPreview] = useState<SwitchId>();
+  const [previousFloor, setPreviousFloor] = useState(floorKey);
+  if (previousFloor !== floorKey) {
+    setPreviousFloor(floorKey);
+    setHovered(undefined);
+    setFocused(undefined);
+    setTouchPreview(undefined);
+  }
   const previewed = hovered ?? focused ?? touchPreview;
   const activeSwitch = switches.find(({ id }) => id === previewed);
   const controlled = new Set<string>(activeSwitch?.circuits);
@@ -48,7 +62,11 @@ export function LightingCircuitPreview() {
 
   return (
     <section
-      className="panel wide lighting-preview"
+      className={
+        floor === undefined
+          ? 'panel wide lighting-preview'
+          : 'panel wide lighting-preview lighting-preview--primary'
+      }
       id="lighting-preview"
       aria-labelledby="lighting-preview-title"
     >
@@ -57,11 +75,13 @@ export function LightingCircuitPreview() {
       <div className="lighting-preview__layout">
         <div className="lighting-preview__drawing">
           <svg
-            viewBox="0 0 720 330"
+            viewBox={floor === undefined ? '0 0 720 330' : '24 12 672 306'}
             role="img"
             aria-labelledby="lighting-map-title lighting-map-description"
           >
-            <title id="lighting-map-title">一樓照明迴路示意</title>
+            <title id="lighting-map-title">
+              {`${floor === undefined ? '一樓' : `${floor} 樓`}照明迴路示意`}
+            </title>
             <desc id="lighting-map-description">
               {activeSwitch
                 ? `${activeSwitch.name}控制${controlledCircuits.map(({ name }) => name).join('、')}。`
@@ -170,9 +190,12 @@ export function LightingCircuitPreview() {
                   }}
                   onBlur={() => setFocused(undefined)}
                   onClick={() =>
-                    setEnabled((current) => ({
+                    setEnabledByFloor((current) => ({
                       ...current,
-                      [id]: !current[id],
+                      [floorKey]: {
+                        ...(current[floorKey] ?? initialSwitches),
+                        [id]: !(current[floorKey] ?? initialSwitches)[id],
+                      },
                     }))
                   }
                 >

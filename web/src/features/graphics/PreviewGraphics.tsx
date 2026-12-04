@@ -5,6 +5,7 @@ import {
 } from '../../shared/ui/EquipmentIcon';
 import { PointStatusBadge } from '../../shared/ui/PointStatusBadge';
 import { FloorPlanIconPreview } from './gallery/FloorPlanIconPreview';
+import { LightingCircuitPreview } from './gallery/LightingCircuitPreview';
 import { getPreviewPowerPoints } from './preview-power-points';
 import {
   getHvacLinkageFeedback,
@@ -77,27 +78,40 @@ export function PreviewGraphic({
     }));
   }
 
+  const floorPicker = (
+    <div className="wide graphic-floor-picker">
+      <label htmlFor="graphic-floor">樓層</label>
+      <select
+        id="graphic-floor"
+        value={floor}
+        onChange={(event) => {
+          const selectedFloor = Number(event.currentTarget.value);
+          setFloor(selectedFloor);
+          setPosition(readPosition(selectedFloor));
+          setSaved(false);
+        }}
+      >
+        {floors.map((level) => (
+          <option key={level} value={level}>
+            {level} 樓
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
+  if (!editing && subsystem.id === 'lighting') {
+    return (
+      <div className="overview">
+        {floorPicker}
+        <LightingCircuitPreview floor={floor} />
+      </div>
+    );
+  }
+
   return (
     <div className="overview">
-      <div className="wide graphic-floor-picker">
-        <label htmlFor="graphic-floor">樓層</label>
-        <select
-          id="graphic-floor"
-          value={floor}
-          onChange={(event) => {
-            const selectedFloor = Number(event.currentTarget.value);
-            setFloor(selectedFloor);
-            setPosition(readPosition(selectedFloor));
-            setSaved(false);
-          }}
-        >
-          {floors.map((level) => (
-            <option key={level} value={level}>
-              {level} 樓
-            </option>
-          ))}
-        </select>
-      </div>
+      {floorPicker}
       <FloorPlanIconPreview
         scope={canControlHvac ? String(floor) : `${floor}-${showAlternate}`}
         isGallery={false}
