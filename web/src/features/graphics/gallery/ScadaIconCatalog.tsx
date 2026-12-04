@@ -93,6 +93,13 @@ const equipmentRows: Row[] = [
 
 const alarmRows: Row[] = [
   {
+    name: '風機 · 獨立故障回饋',
+    samples: [
+      { ...sample('fan', 'running', '運轉中・故障'), alarm: true },
+      { ...sample('fan', 'stopped', '停止・故障'), alarm: true },
+    ],
+  },
+  {
     name: '斷路器 · 附警報',
     samples: [
       { ...sample('breaker', 'on', '合閘・有警報'), alarm: true },

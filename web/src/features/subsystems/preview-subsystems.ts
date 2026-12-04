@@ -56,12 +56,12 @@ export const subsystems = [
     name: '送排風',
     asset: '排風機 EF-01',
     state: '正常',
-    unit: '運轉中 · 42 Hz',
+    unit: '運轉中',
     icon: { kind: 'fan', state: 'running' },
     alternate: {
-      state: '異常',
-      unit: '故障回饋 · 已停止',
-      icon: { kind: 'fan', state: 'fault' },
+      state: '正常',
+      unit: '停止',
+      icon: { kind: 'fan', state: 'stopped' },
     },
   },
   {

@@ -19,6 +19,11 @@
   align-items: center;
   gap: 10px;
 }
+.graphic-feedback-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .graphic-equipment-switch {
   display: inline-flex;
   align-items: center;

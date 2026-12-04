@@ -62,6 +62,11 @@ export function PreviewGraphic({
   >({});
   const showAlternate = alternateByFloor[floor] ?? false;
   const canControlHvac = !editing && subsystem.id === 'hvac';
+  const isFan = subsystem.id === 'ventilation';
+  const [fanFaultByFloor, setFanFaultByFloor] = useState<
+    Partial<Record<number, boolean>>
+  >({});
+  const fanFault = isFan ? (fanFaultByFloor[floor] ?? false) : undefined;
   const [linkageByFloor, setLinkageByFloor] = useState<
     Partial<Record<number, HvacLinkage>>
   >({});
@@ -125,7 +130,11 @@ export function PreviewGraphic({
     <div className="overview">
       {floorPicker}
       <FloorPlanIconPreview
-        scope={canControlHvac ? String(floor) : `${floor}-${showAlternate}`}
+        scope={
+          canControlHvac
+            ? String(floor)
+            : `${floor}-${fanFault ?? showAlternate}`
+        }
         isGallery={false}
         background={previewFloor}
         points={
@@ -136,8 +145,13 @@ export function PreviewGraphic({
               displayId: `${floor}F-${subsystem.id}`,
               label: subsystem.asset,
               room: `${floor} 樓`,
-              status: reading.state,
-              reading: reading.unit,
+              status: isFan
+                ? `${reading.unit} · ${fanFault ? '故障' : '無故障'}`
+                : reading.state,
+              reading: isFan
+                ? `運轉 DI ${Number(!showAlternate)} · 故障 DI ${Number(fanFault)}`
+                : reading.unit,
+              alarm: fanFault,
               position,
               control: canControlHvac ? (
                 <button
@@ -181,7 +195,38 @@ export function PreviewGraphic({
           }}
         />
       )}
-      {!editing && !canControlHvac && (
+      {!editing && isFan && (
+        <div
+          className="wide graphic-feedback-controls"
+          role="group"
+          aria-label="風機模擬回饋"
+        >
+          <button
+            type="button"
+            role="switch"
+            aria-label="模擬運轉 DI"
+            aria-checked={!showAlternate}
+            onClick={toggleReading}
+          >
+            運轉 DI {showAlternate ? '0' : '1'} · {reading.unit}
+          </button>
+          <button
+            type="button"
+            role="switch"
+            aria-label="模擬故障 DI"
+            aria-checked={fanFault}
+            onClick={() =>
+              setFanFaultByFloor((current) => ({
+                ...current,
+                [floor]: !current[floor],
+              }))
+            }
+          >
+            故障 DI {fanFault ? '1 · 故障' : '0 · 無故障'}
+          </button>
+        </div>
+      )}
+      {!editing && !canControlHvac && !isFan && (
         <div className="wide">
           <button
             type="button"
@@ -230,10 +275,31 @@ export function PreviewGraphic({
               state,
               alarm,
               label,
-            })) ?? [
-              { ...subsystem.icon, label: subsystem.unit },
-              { ...subsystem.alternate.icon, label: subsystem.alternate.unit },
-            ]
+            })) ??
+            (isFan
+              ? ([
+                  { kind: 'fan', state: 'running', label: '運轉中 · 無故障' },
+                  { kind: 'fan', state: 'stopped', label: '停止 · 無故障' },
+                  {
+                    kind: 'fan',
+                    state: 'running',
+                    alarm: true,
+                    label: '運轉中・故障',
+                  },
+                  {
+                    kind: 'fan',
+                    state: 'stopped',
+                    alarm: true,
+                    label: '停止・故障',
+                  },
+                ] as const)
+              : [
+                  { ...subsystem.icon, label: subsystem.unit },
+                  {
+                    ...subsystem.alternate.icon,
+                    label: subsystem.alternate.unit,
+                  },
+                ])
           ).map(({ label, ...icon }) => (
             <li className="graphic-legend-item" key={label}>
               <GraphicLegendIcon {...icon} />
