@@ -148,3 +148,18 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.lighting-preview--primary {
+  container: lighting-graphic / inline-size;
+}
+
+.lighting-preview--primary .lighting-preview__layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container lighting-graphic (min-width: 740px) {
+  .lighting-preview--primary .lighting-preview__layout {
+    grid-template-columns: minmax(0, 1fr) 220px;
+    gap: 16px;
+  }
+}

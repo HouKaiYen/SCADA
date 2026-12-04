@@ -27,7 +27,11 @@ const switches = [
 
 type SwitchId = (typeof switches)[number]['id'];
 
-export function LightingCircuitPreview() {
+export function LightingCircuitPreview({
+  primary = false,
+}: {
+  primary?: boolean;
+}) {
   const [enabled, setEnabled] = useState<Record<SwitchId, boolean>>({
     'SW-01': true,
     'SW-02': false,
@@ -48,7 +52,11 @@ export function LightingCircuitPreview() {
 
   return (
     <section
-      className="panel wide lighting-preview"
+      className={
+        primary
+          ? 'panel wide lighting-preview lighting-preview--primary'
+          : 'panel wide lighting-preview'
+      }
       id="lighting-preview"
       aria-labelledby="lighting-preview-title"
     >
@@ -57,7 +65,7 @@ export function LightingCircuitPreview() {
       <div className="lighting-preview__layout">
         <div className="lighting-preview__drawing">
           <svg
-            viewBox="0 0 720 330"
+            viewBox={primary ? '24 12 672 306' : '0 0 720 330'}
             role="img"
             aria-labelledby="lighting-map-title lighting-map-description"
           >

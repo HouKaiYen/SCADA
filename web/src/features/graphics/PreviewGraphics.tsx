@@ -48,6 +48,9 @@ export function PreviewGraphic({
 
   return (
     <div className="overview">
+      {!editing && subsystem.id === 'lighting' && (
+        <LightingCircuitPreview primary />
+      )}
       {!editing && (
         <div className="wide">
           <button
@@ -126,7 +129,6 @@ export function PreviewGraphic({
       </section>
       {!editing && subsystem.id === 'intercom' && <PreviewIntercomCard />}
       {!editing && subsystem.id === 'surveillance' && <CameraCoveragePreview />}
-      {!editing && subsystem.id === 'lighting' && <LightingCircuitPreview />}
       {!editing && subsystem.id === 'power' && <AtsIconPreview />}
     </div>
   );
