@@ -1,5 +1,8 @@
 import { useState, type ComponentProps } from 'react';
-import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
+import {
+  EquipmentIcon,
+  isEquipmentAlarmState,
+} from '../../shared/ui/EquipmentIcon';
 import { PointStatusBadge } from '../../shared/ui/PointStatusBadge';
 import { PreviewIntercomCard } from '../intercom/PreviewIntercomCard';
 import './scada-icon-catalog.css';
@@ -77,6 +80,20 @@ const equipmentRows: Row[] = [
 ];
 
 const alarmRows: Row[] = [
+  {
+    name: '空調',
+    samples: [
+      sample('acSwitch', 'normal', '空調正常'),
+      sample('acSwitch', 'fault', '空調故障警報'),
+    ],
+  },
+  {
+    name: '淹水感知',
+    samples: [
+      sample('flood', 'normal', '未偵測淹水'),
+      sample('flood', 'flood-detected', '淹水警報'),
+    ],
+  },
   {
     name: '押扣',
     samples: [
@@ -174,8 +191,8 @@ const alarmRows: Row[] = [
   {
     name: '設備狀態',
     samples: [
-      sample('equipmentStatus', 'normal', '正常'),
-      sample('equipmentStatus', 'fault', '設備故障'),
+      sample('normal', 'normal', '正常'),
+      sample('fault', 'fault', '通用設備故障'),
       sample('offline', 'offline', '通訊離線'),
     ],
   },
@@ -226,15 +243,6 @@ const intercomRows: Row[] = [
   },
 ];
 
-function isAlarm(state: Icon['state']) {
-  return (
-    state === 'fault' ||
-    state === 'sounding' ||
-    state === 'water-high' ||
-    state === 'water-low'
-  );
-}
-
 function CatalogRows({
   rows,
   showAlarmBadge = false,
@@ -253,13 +261,13 @@ function CatalogRows({
                 <span
                   className="icon-catalog__marker"
                   data-point-alarm={
-                    showAlarmBadge && isAlarm(icon.state)
+                    showAlarmBadge && isEquipmentAlarmState(icon.state)
                       ? 'unacknowledged'
                       : undefined
                   }
                 >
                   <EquipmentIcon {...icon} />
-                  {showAlarmBadge && isAlarm(icon.state) && (
+                  {showAlarmBadge && isEquipmentAlarmState(icon.state) && (
                     <PointStatusBadge state="unacknowledged" />
                   )}
                 </span>

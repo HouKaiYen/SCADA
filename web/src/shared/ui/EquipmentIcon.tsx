@@ -38,12 +38,6 @@ const equipment = {
       <path d="M28 10c-2 4-6 8-6 12a6 6 0 0 0 12 0c0-4-4-8-6-12z" />
     </>
   ),
-  equipmentStatus: (
-    <>
-      <rect x="5" y="9" width="38" height="28" rx="4" />
-      <path d="M11 24h6l3-7 4 14 4-7h9M19 42h10m-5-5v5" />
-    </>
-  ),
   acknowledged: (
     <>
       <rect x="9" y="9" width="30" height="33" rx="4" />
@@ -310,6 +304,16 @@ type EquipmentState =
   | 'water-normal'
   | 'water-low'
   | 'flood-detected';
+
+export function isEquipmentAlarmState(state: EquipmentState) {
+  return (
+    state === 'fault' ||
+    state === 'sounding' ||
+    state === 'water-high' ||
+    state === 'water-low' ||
+    state === 'flood-detected'
+  );
+}
 
 export function EquipmentIcon({
   kind,

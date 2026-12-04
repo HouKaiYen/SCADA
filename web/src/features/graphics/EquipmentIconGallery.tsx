@@ -1,4 +1,7 @@
-import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
+import {
+  EquipmentIcon,
+  isEquipmentAlarmState,
+} from '../../shared/ui/EquipmentIcon';
 import { PointStatusBadge } from '../../shared/ui/PointStatusBadge';
 import type { ComponentProps } from 'react';
 import { useEffect, useState } from 'react';
@@ -19,11 +22,7 @@ const additionalGroups: { name: string; samples: IconSample[] }[] = [
   },
   {
     name: '給排水',
-    samples: [
-      { kind: 'valve', state: 'stopped', label: '閥門' },
-      { kind: 'flood', state: 'normal', label: '未偵測淹水' },
-      { kind: 'flood', state: 'flood-detected', label: '偵測到淹水' },
-    ],
+    samples: [{ kind: 'valve', state: 'stopped', label: '閥門' }],
   },
   {
     name: '照明',
@@ -126,6 +125,22 @@ const floorPoints = [
     room: '警衛室',
     status: '鳴響中',
   },
+  {
+    kind: 'flood',
+    state: 'flood-detected',
+    id: 'FL-01',
+    label: '淹水感知器',
+    room: '地下室',
+    status: '淹水警報',
+  },
+  {
+    kind: 'acSwitch',
+    state: 'fault',
+    id: 'AC-01',
+    label: '空調設備',
+    room: '機房',
+    status: '空調故障警報',
+  },
 ] as const;
 
 function FloorPlanIconPreview() {
@@ -160,7 +175,7 @@ function FloorPlanIconPreview() {
       <div className="floor-plan">
         {floorPoints.map((point) => {
           const { id, kind, state, label, room, status } = point;
-          const isAlarm = state === 'fault' || state === 'sounding';
+          const isAlarm = isEquipmentAlarmState(state);
           const isAcknowledged = isAlarm && acknowledged.has(id);
           const alarmState = isAcknowledged ? 'acknowledged' : 'unacknowledged';
           return (
