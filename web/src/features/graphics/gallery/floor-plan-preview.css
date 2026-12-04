@@ -124,17 +124,3 @@
   color: #a3292e;
   font-weight: 700;
 }
-
-.floor-marker__measurements {
-  margin: 4px 0;
-}
-.floor-marker__measurements div {
-  display: flex;
-  justify-content: space-between;
-  gap: 4px;
-}
-.floor-marker__measurements dd {
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}

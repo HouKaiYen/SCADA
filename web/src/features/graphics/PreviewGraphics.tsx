@@ -6,19 +6,17 @@ import {
 import { PointStatusBadge } from '../../shared/ui/PointStatusBadge';
 import { FloorPlanIconPreview } from './gallery/FloorPlanIconPreview';
 import { getPreviewPowerPoints } from './preview-power-points';
+import {
+  getHvacLinkageFeedback,
+  PreviewHvacEnvironment,
+  type HvacLinkage,
+} from './PreviewHvacEnvironment';
 import previewFloor from './preview-floor-3-12f.png';
 import type { PreviewSubsystem } from '../subsystems/preview-subsystems';
 import './gallery/scada-icon-catalog.css';
 import './preview-graphics.css';
 
 const floors = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
-const previewHvacReadings: Partial<
-  Record<number, { temperature?: number; humidity?: number }>
-> = {
-  3: { temperature: 24.6, humidity: 56 },
-  4: { temperature: 25.1 },
-  5: { humidity: 61 },
-};
 
 function GraphicLegendIcon({
   alarm: isAlarm,
@@ -62,8 +60,10 @@ export function PreviewGraphic({
   >({});
   const showAlternate = alternateByFloor[floor] ?? false;
   const canControlHvac = !editing && subsystem.id === 'hvac';
-  const environment =
-    subsystem.id === 'hvac' ? previewHvacReadings[floor] : undefined;
+  const [linkageByFloor, setLinkageByFloor] = useState<
+    Partial<Record<number, HvacLinkage>>
+  >({});
+  const linkage = linkageByFloor[floor];
   const reading = showAlternate ? subsystem.alternate : subsystem;
   const powerPoints =
     subsystem.id === 'power'
@@ -111,26 +111,6 @@ export function PreviewGraphic({
               room: `${floor} 樓`,
               status: reading.state,
               reading: reading.unit,
-              measurements: environment
-                ? [
-                    ...(environment.temperature !== undefined
-                      ? [
-                          {
-                            label: '溫度',
-                            value: `${environment.temperature} °C`,
-                          },
-                        ]
-                      : []),
-                    ...(environment.humidity !== undefined
-                      ? [
-                          {
-                            label: '濕度',
-                            value: `${environment.humidity}% RH`,
-                          },
-                        ]
-                      : []),
-                  ]
-                : undefined,
               position,
               control: canControlHvac ? (
                 <button
@@ -139,19 +119,42 @@ export function PreviewGraphic({
                   role="switch"
                   aria-label="空調啟停"
                   aria-checked={showAlternate}
+                  disabled={linkage?.enabled}
                   onClick={toggleReading}
                 >
                   <EquipmentIcon
                     kind="switch"
                     state={showAlternate ? 'on' : 'off'}
                   />
-                  {showAlternate ? '開啟' : '關閉'}
+                  {linkage?.enabled
+                    ? '自動連動中'
+                    : showAlternate
+                      ? '開啟'
+                      : '關閉'}
                 </button>
               ) : undefined,
             },
           ]
         }
       />
+      {canControlHvac && (
+        <PreviewHvacEnvironment
+          key={floor}
+          floor={floor}
+          linkage={linkage}
+          onApply={(settings) => {
+            setLinkageByFloor((current) => ({ ...current, [floor]: settings }));
+            setAlternateByFloor((current) => ({
+              ...current,
+              [floor]: getHvacLinkageFeedback(
+                floor,
+                settings,
+                current[floor] ?? false,
+              ),
+            }));
+          }}
+        />
+      )}
       {!editing && !canControlHvac && (
         <div className="wide">
           <button

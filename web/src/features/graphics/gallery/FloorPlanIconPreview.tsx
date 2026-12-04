@@ -111,7 +111,6 @@ export type FloorPlanPoint = Required<ComponentProps<typeof EquipmentIcon>> & {
   room: string;
   status: string;
   reading?: string;
-  measurements?: readonly { label: string; value: string }[];
   position?: number;
   verticalPosition?: number;
   alarm?: boolean;
@@ -283,16 +282,6 @@ export function FloorPlanIconPreview({
                     <span aria-live={point.control ? 'polite' : undefined}>
                       {point.reading}
                     </span>
-                  )}
-                  {!!point.measurements?.length && (
-                    <dl className="floor-marker__measurements">
-                      {point.measurements.map(({ label, value }) => (
-                        <div key={label}>
-                          <dt>{label}</dt>
-                          <dd>{value}</dd>
-                        </div>
-                      ))}
-                    </dl>
                   )}
                   <small>
                     {id} · {room}
