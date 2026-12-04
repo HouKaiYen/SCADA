@@ -34,9 +34,23 @@ const lightingKinds = [
 type SwitchId = (typeof switches)[number]['id'];
 
 export function LightingCircuitPreview() {
-  const [selected, setSelected] = useState<SwitchId>('SW-01');
-  const activeSwitch = switches.find(({ id }) => id === selected);
+  const [enabled, setEnabled] = useState<Record<SwitchId, boolean>>({
+    'SW-01': true,
+    'SW-02': false,
+    'SW-03': false,
+  });
+  const [hovered, setHovered] = useState<SwitchId>();
+  const [focused, setFocused] = useState<SwitchId>();
+  const [pinned, setPinned] = useState<SwitchId>();
+  const previewed = hovered ?? focused ?? pinned;
+  const activeSwitch = switches.find(({ id }) => id === previewed);
   const controlled = new Set<string>(activeSwitch?.circuits);
+  const lit = new Set(
+    switches
+      .filter(({ id }) => enabled[id])
+      .flatMap<string>(({ circuits }) => circuits),
+  );
+  const controlledCircuits = circuits.filter(({ id }) => controlled.has(id));
 
   return (
     <section
@@ -58,7 +72,7 @@ export function LightingCircuitPreview() {
           )),
         )}
       </ul>
-      <p>選取開關以查看控制範圍。這是迴路對照預覽。</p>
+      <p>滑過開關可查看控制範圍，點選開關可切換示範燈光。</p>
       <div className="lighting-preview__layout">
         <div className="lighting-preview__drawing">
           <svg
@@ -68,12 +82,9 @@ export function LightingCircuitPreview() {
           >
             <title id="lighting-map-title">一樓照明迴路示意</title>
             <desc id="lighting-map-description">
-              {activeSwitch?.name}控制
-              {circuits
-                .filter(({ id }) => controlled.has(id))
-                .map(({ name }) => name)
-                .join('、')}
-              。
+              {activeSwitch
+                ? `${activeSwitch.name}控制${controlledCircuits.map(({ name }) => name).join('、')}。`
+                : '黃色表示已開啟的照明。藍框表示正在查看的控制範圍。'}
             </desc>
             <rect
               className="lighting-preview__floor"
@@ -100,7 +111,8 @@ export function LightingCircuitPreview() {
               <g
                 key={circuit.id}
                 className="lighting-preview__circuit"
-                data-active={controlled.has(circuit.id)}
+                data-previewed={controlled.has(circuit.id)}
+                data-lit={lit.has(circuit.id)}
               >
                 {circuit.kind === 'area' ? (
                   <>
@@ -127,38 +139,90 @@ export function LightingCircuitPreview() {
           <p className="lighting-preview__legend">
             <span aria-hidden="true">▰</span> 區域照明{' '}
             <span aria-hidden="true">●</span> 點燈
+            <span
+              className="lighting-preview__legend-lit"
+              aria-hidden="true"
+            />{' '}
+            已開啟
+            <span
+              className="lighting-preview__legend-range"
+              aria-hidden="true"
+            />{' '}
+            控制範圍
           </p>
         </div>
         <div>
+          <h3 className="lighting-preview__controls-title">照明控制</h3>
           <div
             className="lighting-preview__switches"
             role="group"
-            aria-label="示範樓層開關"
+            aria-label="照明控制開關"
           >
-            {switches.map((item) => (
-              <button
-                type="button"
-                key={item.id}
-                aria-pressed={selected === item.id}
-                onClick={() => setSelected(item.id)}
+            {switches.map(({ id, name }) => (
+              <div
+                className="lighting-preview__switch-row"
+                data-previewed={previewed === id}
+                key={id}
               >
-                {item.id} · {item.name}
-              </button>
+                <div>
+                  <strong>{name}</strong>
+                  <small>{id}</small>
+                  <button
+                    type="button"
+                    className="lighting-preview__range-button"
+                    aria-label={`查看${name}範圍`}
+                    aria-pressed={pinned === id}
+                    onClick={() =>
+                      setPinned((current) => (current === id ? undefined : id))
+                    }
+                  >
+                    查看範圍
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className="lighting-preview__toggle"
+                  role="switch"
+                  aria-checked={enabled[id]}
+                  aria-label={name}
+                  onPointerEnter={(event) => {
+                    if (event.pointerType === 'mouse') setHovered(id);
+                  }}
+                  onPointerLeave={() => setHovered(undefined)}
+                  onFocus={(event) => {
+                    if (event.currentTarget.matches(':focus-visible'))
+                      setFocused(id);
+                  }}
+                  onBlur={() => setFocused(undefined)}
+                  onClick={() =>
+                    setEnabled((current) => ({
+                      ...current,
+                      [id]: !current[id],
+                    }))
+                  }
+                >
+                  <span
+                    className="lighting-preview__toggle-track"
+                    aria-hidden="true"
+                  />
+                  <span>{enabled[id] ? '開啟' : '關閉'}</span>
+                </button>
+              </div>
             ))}
           </div>
-          <div aria-live="polite">
-            <h3>控制的迴路與燈具</h3>
-            <ul className="lighting-preview__controlled">
-              {circuits
-                .filter(({ id }) => controlled.has(id))
-                .map(({ id, name, kind }) => (
+          {activeSwitch && (
+            <div aria-live="polite">
+              <h3>{activeSwitch.name}控制範圍</h3>
+              <ul className="lighting-preview__controlled">
+                {controlledCircuits.map(({ id, name, kind }) => (
                   <li key={id}>
                     <strong>{id}</strong> {name}{' '}
                     <small>{kind === 'area' ? '區域' : '點燈'}</small>
                   </li>
                 ))}
-            </ul>
-          </div>
+              </ul>
+            </div>
+          )}
         </div>
       </div>
     </section>

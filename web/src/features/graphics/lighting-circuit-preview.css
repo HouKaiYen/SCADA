@@ -45,11 +45,15 @@
   stroke-dasharray: 5 4;
 }
 
-.lighting-preview__circuit[data-active='true'] polygon,
-.lighting-preview__circuit[data-active='true'] circle {
+.lighting-preview__circuit[data-lit='true'] :is(polygon, circle) {
   fill: #fce693;
   stroke: #86510a;
-  stroke-width: 3px;
+  stroke-dasharray: none;
+}
+
+.lighting-preview__circuit[data-previewed='true'] :is(polygon, circle) {
+  stroke: #1859a9;
+  stroke-width: 5px;
   stroke-dasharray: none;
 }
 
@@ -68,15 +72,97 @@
   gap: 8px;
 }
 
-.lighting-preview__switches button {
-  text-align: left;
+.lighting-preview__legend-lit,
+.lighting-preview__legend-range {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  vertical-align: middle;
 }
 
-.lighting-preview__switches button[aria-pressed='true'] {
-  border: 2px solid #174f9f;
+.lighting-preview__legend-lit {
+  background: #fce693;
+  border: 1px solid #86510a;
+}
+
+.lighting-preview__legend-range {
+  border: 2px solid #1859a9;
+}
+
+.lighting-preview__controls-title {
+  margin: 0 0 8px;
+}
+
+.lighting-preview__switch-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #dbe3ee;
+  border-radius: 8px;
+}
+
+.lighting-preview__switch-row[data-previewed='true'] {
+  border-color: #174f9f;
   background: #e9f2ff;
-  color: #123e7a;
-  font-weight: 700;
+}
+
+.lighting-preview__switch-row strong,
+.lighting-preview__switch-row small {
+  display: block;
+}
+
+.lighting-preview__switch-row small {
+  color: #50617a;
+}
+
+.lighting-preview__range-button {
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #174f9f;
+  text-decoration: underline;
+}
+
+.lighting-preview__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 5px;
+  border-color: transparent;
+  white-space: nowrap;
+}
+
+.lighting-preview__toggle-track {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  border-radius: 12px;
+  background: #586981;
+}
+
+.lighting-preview__toggle-track::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: white;
+  content: '';
+}
+
+.lighting-preview__toggle[aria-checked='true'] .lighting-preview__toggle-track {
+  background: #176345;
+}
+
+.lighting-preview__toggle[aria-checked='true']
+  .lighting-preview__toggle-track::after {
+  transform: translateX(16px);
 }
 
 .lighting-preview__controlled {
