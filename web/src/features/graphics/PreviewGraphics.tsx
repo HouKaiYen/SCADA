@@ -10,6 +10,8 @@ import type { PreviewSubsystem } from '../subsystems/preview-subsystems';
 import './gallery/scada-icon-catalog.css';
 import './preview-graphics.css';
 
+const floors = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
+
 function GraphicLegendIcon(
   icon: Required<ComponentProps<typeof EquipmentIcon>>,
 ) {
@@ -33,27 +35,63 @@ export function PreviewGraphic({
   subsystem: PreviewSubsystem;
   editing: boolean;
 }) {
-  const key = 'scada-preview-position-' + subsystem.id;
-  const [position, setPosition] = useState(() =>
-    Number(localStorage.getItem(key) ?? 50),
-  );
+  const baseKey = 'scada-preview-position-' + subsystem.id;
+  const [floor, setFloor] = useState<number>(floors[0]);
+  const key = `${baseKey}-${floor}F`;
+  function readPosition(selectedFloor: number) {
+    return Number(
+      localStorage.getItem(`${baseKey}-${selectedFloor}F`) ??
+        localStorage.getItem(baseKey) ??
+        50,
+    );
+  }
+  const [position, setPosition] = useState(() => readPosition(floors[0]));
   const [saved, setSaved] = useState(false);
-  const [showAlternate, setShowAlternate] = useState(false);
+  const [alternateByFloor, setAlternateByFloor] = useState<
+    Record<number, boolean>
+  >({});
+  const showAlternate = alternateByFloor[floor] ?? false;
   const canControlHvac = !editing && subsystem.id === 'hvac';
   const reading = showAlternate ? subsystem.alternate : subsystem;
 
+  function toggleReading() {
+    setAlternateByFloor((current) => ({
+      ...current,
+      [floor]: !current[floor],
+    }));
+  }
+
   return (
     <div className="overview">
+      <div className="wide graphic-floor-picker">
+        <label htmlFor="graphic-floor">樓層</label>
+        <select
+          id="graphic-floor"
+          value={floor}
+          onChange={(event) => {
+            const selectedFloor = Number(event.currentTarget.value);
+            setFloor(selectedFloor);
+            setPosition(readPosition(selectedFloor));
+            setSaved(false);
+          }}
+        >
+          {floors.map((level) => (
+            <option key={level} value={level}>
+              {level} 樓
+            </option>
+          ))}
+        </select>
+      </div>
       <FloorPlanIconPreview
-        key={canControlHvac ? subsystem.id : String(showAlternate)}
+        key={canControlHvac ? floor : `${floor}-${showAlternate}`}
         isGallery={false}
         background={previewFloor}
         points={[
           {
             ...reading.icon,
-            id: subsystem.id,
+            id: `${floor}F-${subsystem.id}`,
             label: subsystem.asset,
-            room: '3–12 樓',
+            room: `${floor} 樓`,
             status: reading.state,
             reading: reading.unit,
             position,
@@ -64,7 +102,7 @@ export function PreviewGraphic({
                 role="switch"
                 aria-label="空調啟停"
                 aria-checked={showAlternate}
-                onClick={() => setShowAlternate((current) => !current)}
+                onClick={toggleReading}
               >
                 <EquipmentIcon
                   kind="switch"
@@ -81,7 +119,7 @@ export function PreviewGraphic({
           <button
             type="button"
             aria-pressed={showAlternate}
-            onClick={() => setShowAlternate((current) => !current)}
+            onClick={toggleReading}
           >
             切換模擬狀態
           </button>
