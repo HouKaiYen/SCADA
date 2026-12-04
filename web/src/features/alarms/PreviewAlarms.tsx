@@ -57,9 +57,9 @@ export function PreviewAlarms({
   const [confirmed, setConfirmed] = useState(() =>
     localStorage.getItem(confirmKey),
   );
-  const confirmation = confirmed
-    ? `demo 已確認 · ${new Date(confirmed).toLocaleString('zh-TW')}`
-    : '尚未確認';
+  const confirmationTime = confirmed
+    ? new Date(confirmed).toLocaleString('zh-TW')
+    : null;
 
   if (view === 'summary') {
     return (
@@ -69,19 +69,31 @@ export function PreviewAlarms({
           <a href="/monitoring/alarms">查看即時警報</a>
         </div>
         <ul className="alarm-cards">
-          {liveAlarms.map((item) => (
-            <li className="alarm-card" key={item.title}>
-              <small className="alarm-card-time">{item.time}</small>
-              <div>
-                <strong>{item.title}</strong>
-                <small>{item.location}</small>
-              </div>
-              <span className="status" data-state="異常">
-                尚未恢復
-              </span>
-              <small>{item === alarm ? confirmation : '尚未確認'}</small>
-            </li>
-          ))}
+          {liveAlarms.map((item) => {
+            const acknowledgedAt = item === alarm ? confirmed : null;
+            return (
+              <li className="alarm-card" key={item.title}>
+                <small className="alarm-card-time">{item.time}</small>
+                <div>
+                  <strong>{item.title}</strong>
+                  <small>{item.location}</small>
+                </div>
+                <span
+                  className="status"
+                  data-state={acknowledgedAt ? '已確認' : '異常'}
+                >
+                  {acknowledgedAt ? '已確認' : '尚未恢復'}
+                </span>
+                <small>
+                  {acknowledgedAt ? (
+                    <time dateTime={acknowledgedAt}>{confirmationTime}</time>
+                  ) : (
+                    '尚未確認'
+                  )}
+                </small>
+              </li>
+            );
+          })}
         </ul>
       </section>
     );
@@ -99,7 +111,9 @@ export function PreviewAlarms({
       <p>
         {alarm.time} · {alarm.location}
       </p>
-      <p>{confirmation}</p>
+      <p>
+        {confirmationTime ? `demo 已確認 · ${confirmationTime}` : '尚未確認'}
+      </p>
       <div className="actions">
         {view !== 'event' && <a href="/monitoring/alarms/event">查看事件</a>}
         {view === 'event' && (
