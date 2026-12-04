@@ -12,8 +12,28 @@
 
 .equipment-icon[data-state='on'],
 .equipment-icon[data-state='running'],
+.equipment-icon[data-state='going-up'],
+.equipment-icon[data-state='going-down'],
 .equipment-icon[data-state='normal'] {
   color: #176345;
+}
+
+.equipment-icon[data-state='acknowledged'] {
+  color: #174f9f;
+}
+
+.equipment-icon__direction-up,
+.equipment-icon__direction-down,
+.equipment-icon__direction-stop,
+.equipment-icon__running-indicator {
+  display: none;
+}
+
+.equipment-icon[data-state='going-up'] .equipment-icon__direction-up,
+.equipment-icon[data-state='going-down'] .equipment-icon__direction-down,
+.equipment-icon[data-state='stopped'] .equipment-icon__direction-stop,
+.equipment-icon[data-state='running'] .equipment-icon__running-indicator {
+  display: inline;
 }
 
 .equipment-icon__ats-normal,

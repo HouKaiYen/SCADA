@@ -1,0 +1,295 @@
+import { useState, type ComponentProps } from 'react';
+import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
+import './scada-icon-catalog.css';
+
+type Icon = ComponentProps<typeof EquipmentIcon>;
+type Sample = Icon & { label: string };
+type Row = { name: string; samples: Sample[] };
+
+function sample(
+  kind: Icon['kind'],
+  state: Icon['state'],
+  label: string,
+): Sample {
+  return { kind, state, label };
+}
+
+const equipmentRows: Row[] = [
+  {
+    name: '泵浦',
+    samples: [
+      sample('pump', 'running', '運轉'),
+      sample('pump', 'stopped', '停止'),
+    ],
+  },
+  {
+    name: '發電機',
+    samples: [
+      sample('generator', 'running', '運轉'),
+      sample('generator', 'stopped', '停止'),
+    ],
+  },
+  {
+    name: '風機',
+    samples: [
+      sample('fan', 'running', '運轉'),
+      sample('fan', 'stopped', '停止'),
+    ],
+  },
+  {
+    name: '空調',
+    samples: [
+      sample('acSwitch', 'running', '運轉'),
+      sample('acSwitch', 'stopped', '停止'),
+    ],
+  },
+  {
+    name: '電梯',
+    samples: [
+      sample('elevator', 'going-up', '上行'),
+      sample('elevator', 'going-down', '下行'),
+      sample('elevator', 'stopped', '停止'),
+    ],
+  },
+  {
+    name: '門位 · 常開',
+    samples: [
+      sample('door', 'normal', '開啟'),
+      sample('doorClosed', 'stopped', '關閉'),
+    ],
+  },
+  {
+    name: '門位 · 常關',
+    samples: [
+      sample('doorClosed', 'normal', '關閉'),
+      sample('door', 'stopped', '開啟'),
+    ],
+  },
+  {
+    name: '喇叭',
+    samples: [
+      sample('alarmHorn', 'stopped', '待命'),
+      sample('alarmHorn', 'sounding', '鳴響'),
+    ],
+  },
+];
+
+const alarmRows: Row[] = [
+  {
+    name: '押扣',
+    samples: [
+      sample('pushButton', 'normal', '未觸發'),
+      sample('pushButton', 'fault', '押扣觸發'),
+    ],
+  },
+  {
+    name: '門位 · 常開',
+    samples: [
+      sample('door', 'normal', '開啟'),
+      sample('doorClosed', 'fault', '關閉警報'),
+    ],
+  },
+  {
+    name: '門位 · 常關',
+    samples: [
+      sample('doorClosed', 'normal', '關閉'),
+      sample('door', 'fault', '開啟警報'),
+    ],
+  },
+  {
+    name: '水箱蓋',
+    samples: [
+      sample('tankHatch', 'normal', '關閉'),
+      sample('tankHatch', 'fault', '開啟警報'),
+    ],
+  },
+  {
+    name: '水位',
+    samples: [
+      sample('waterLevel', 'water-normal', '水位正常'),
+      sample('waterLevel', 'water-high', '高水位警報'),
+      sample('waterLevel', 'water-low', '低水位警報'),
+    ],
+  },
+  {
+    name: '緊急求救',
+    samples: [
+      sample('sos', 'normal', '待命'),
+      sample('sos', 'fault', '緊急求救警報'),
+      sample('intercom', 'fault', '對講機求救'),
+    ],
+  },
+  {
+    name: '電壓',
+    samples: [
+      sample('voltage', 'normal', '電壓正常'),
+      sample('voltage', 'fault', '電壓異常'),
+    ],
+  },
+  {
+    name: '油位',
+    samples: [
+      sample('oilLevel', 'normal', '油位正常'),
+      sample('oilLevel', 'fault', '高油位警報'),
+      sample('oilLevel', 'fault', '低油位警報'),
+    ],
+  },
+  {
+    name: '爬梯蓋',
+    samples: [
+      sample('ladderHatch', 'normal', '關閉'),
+      sample('ladderHatch', 'fault', '開啟警報'),
+    ],
+  },
+  {
+    name: '喇叭',
+    samples: [
+      sample('alarmHorn', 'stopped', '待命'),
+      sample('alarmHorn', 'sounding', '警報鳴響'),
+    ],
+  },
+  {
+    name: '紅外線',
+    samples: [
+      sample('infrared', 'normal', '未偵測'),
+      sample('infrared', 'fault', '偵測警報'),
+    ],
+  },
+  {
+    name: '漏水',
+    samples: [
+      sample('waterLeak', 'normal', '未偵測漏水'),
+      sample('waterLeak', 'fault', '漏水警報'),
+    ],
+  },
+  {
+    name: '一氧化碳',
+    samples: [
+      sample('carbonMonoxide', 'normal', '一氧化碳正常'),
+      sample('carbonMonoxide', 'fault', '一氧化碳警報'),
+    ],
+  },
+  {
+    name: '設備狀態',
+    samples: [
+      sample('equipmentStatus', 'normal', '正常'),
+      sample('equipmentStatus', 'fault', '設備故障'),
+      sample('offline', 'offline', '通訊離線'),
+    ],
+  },
+];
+
+const subsystemIcons: Sample[] = [
+  sample('acSwitch', 'stopped', '空調與通風'),
+  sample('water', 'stopped', '給排水'),
+  sample('power', 'stopped', '電力'),
+  sample('light', 'stopped', '照明'),
+  sample('elevator', 'stopped', '電梯'),
+  sample('doorClosed', 'stopped', '門禁與出入口'),
+  sample('camera', 'stopped', '影像監控'),
+  sample('intercom', 'stopped', '對講與緊急求救'),
+  sample('gasLeak', 'stopped', '環境與氣體偵測'),
+  sample('property', 'stopped', '物業管理'),
+];
+
+function isAlarm(state: Icon['state']) {
+  return (
+    state === 'fault' ||
+    state === 'sounding' ||
+    state === 'water-high' ||
+    state === 'water-low'
+  );
+}
+
+function CatalogRows({
+  rows,
+  showAlarmBadge = false,
+}: {
+  rows: Row[];
+  showAlarmBadge?: boolean;
+}) {
+  return (
+    <div className="icon-catalog__rows">
+      {rows.map(({ name, samples }) => (
+        <section className="icon-catalog__row" key={name}>
+          <h3>{name}</h3>
+          <ul className="icon-catalog__samples">
+            {samples.map(({ label, ...icon }) => (
+              <li key={label}>
+                <span className="icon-catalog__marker">
+                  <EquipmentIcon {...icon} />
+                  {showAlarmBadge && isAlarm(icon.state) && (
+                    <span className="icon-catalog__alarm" aria-hidden="true">
+                      !
+                    </span>
+                  )}
+                </span>
+                <span>{label}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function AcknowledgmentPreview() {
+  const [acknowledged, setAcknowledged] = useState(false);
+  return (
+    <div className="icon-catalog__acknowledgment">
+      <EquipmentIcon
+        kind={acknowledged ? 'acknowledged' : 'fault'}
+        state={acknowledged ? 'acknowledged' : 'fault'}
+      />
+      <div>
+        <h3>警報確認圖示</h3>
+        <div role="status">
+          <span className="status" data-state="異常">
+            異常持續
+          </span>{' '}
+          <span>{acknowledged ? '已確認' : '未確認'}</span>
+        </div>
+      </div>
+      <button type="button" onClick={() => setAcknowledged(!acknowledged)}>
+        {acknowledged ? '重置示範' : '示範確認警報'}
+      </button>
+    </div>
+  );
+}
+
+export function ScadaIconCatalog() {
+  return (
+    <>
+      <div className="icon-catalog__links">
+        <a href="#equipment-states">設備運轉狀態</a>
+        <a href="#alarm-states">警報與確認</a>
+        <a href="#subsystem-icons">子系統導覽</a>
+        <a href="#floor-point-preview">平面圖示範</a>
+      </div>
+      <section className="panel wide" id="equipment-states">
+        <h2>平面圖 · 設備運轉狀態</h2>
+        <CatalogRows rows={equipmentRows} />
+      </section>
+      <section className="panel wide" id="alarm-states">
+        <h2>平面圖 · 警報與確認</h2>
+        <p>
+          門位範例以異於設定的常態位置示範警報。點位接線與觸發條件依案場設定。
+        </p>
+        <AcknowledgmentPreview />
+        <CatalogRows rows={alarmRows} showAlarmBadge />
+      </section>
+      <section className="panel wide" id="subsystem-icons">
+        <h2>子系統導覽圖示</h2>
+        <ul className="icon-catalog__samples">
+          {subsystemIcons.map(({ label, ...icon }) => (
+            <li key={label}>
+              <EquipmentIcon {...icon} />
+              <span>{label}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}

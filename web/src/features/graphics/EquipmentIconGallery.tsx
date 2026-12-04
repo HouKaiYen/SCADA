@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 import { useEffect, useState } from 'react';
 import { LightingCircuitPreview } from './LightingCircuitPreview';
 import { CameraCoveragePreview } from './CameraCoveragePreview';
+import { ScadaIconCatalog } from './ScadaIconCatalog';
 
 type IconSample = ComponentProps<typeof EquipmentIcon> & { label: string };
 
@@ -200,7 +201,7 @@ function FloorPlanIconPreview() {
   }, []);
 
   return (
-    <section className="panel wide">
+    <section className="panel wide" id="floor-point-preview">
       <h2>平面圖標記預覽</h2>
       <p>移到設備圖示上可看詳情，點選可固定卡片，再點一次收起。</p>
       <div className="floor-plan">
@@ -275,9 +276,11 @@ function FloorPlanIconPreview() {
 export function EquipmentIconGallery() {
   return (
     <div className="overview">
+      <ScadaIconCatalog />
       <LightingCircuitPreview />
       <CameraCoveragePreview />
       <FloorPlanIconPreview />
+      <h2 className="wide">其他設備與既有圖例</h2>
       <section className="panel wide">
         <h2>ATS 自動切換開關</h2>
         <p>

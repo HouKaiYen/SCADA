@@ -9,6 +9,54 @@ const blades = (
 );
 
 const equipment = {
+  generator: (
+    <>
+      <rect x="6" y="11" width="36" height="27" rx="4" />
+      <path d="M11 38v4m26-4v4m-24-26h7m-7 6h7m-7 6h7" />
+      <circle cx="31" cy="24" r="6" />
+      <path className="equipment-icon__running-indicator" d="M28 24h6m-3-3v6" />
+    </>
+  ),
+  elevator: (
+    <>
+      <rect x="5" y="10" width="23" height="31" rx="3" />
+      <path d="M16.5 11v29" />
+      <path
+        className="equipment-icon__direction-up"
+        d="M37 34V14m-5 5 5-5 5 5"
+      />
+      <path
+        className="equipment-icon__direction-down"
+        d="M37 14v20m-5-5 5 5 5-5"
+      />
+      <path className="equipment-icon__direction-stop" d="M34 21v6m6-6v6" />
+    </>
+  ),
+  oilLevel: (
+    <>
+      <path d="M8 10v28h32V10M12 17h4m-4 8h4m-4 8h4M9 33h30" />
+      <path d="M28 10c-2 4-6 8-6 12a6 6 0 0 0 12 0c0-4-4-8-6-12z" />
+    </>
+  ),
+  equipmentStatus: (
+    <>
+      <rect x="5" y="9" width="38" height="28" rx="4" />
+      <path d="M11 24h6l3-7 4 14 4-7h9M19 42h10m-5-5v5" />
+    </>
+  ),
+  acknowledged: (
+    <>
+      <rect x="9" y="9" width="30" height="33" rx="4" />
+      <path d="M18 6h12v7H18zM16 26l5 5 11-11" />
+    </>
+  ),
+  power: <path d="M27 5 10 27h12l-1 16 17-22H26z" />,
+  water: (
+    <path d="M24 5c-3 8-14 17-14 25a14 14 0 0 0 28 0C38 22 27 13 24 5zM16 30a8 8 0 0 0 8 8" />
+  ),
+  property: (
+    <path d="M7 41V16h12V7h22v34H7zm15-25h4m6 0h4m-14 7h4m6 0h4m-14 7h4m6 0h4M12 22h3m-3 7h3" />
+  ),
   alarmHorn: (
     <>
       <path d="M6 18h8l12-8v28l-12-8H6zM12 30l3 10h6l-3-7" />
@@ -41,6 +89,12 @@ const equipment = {
     <>
       <path d="M10 41V7h27v34M17 41V12l16 4v21z" />
       <circle cx="28" cy="26" r="1.5" fill="currentColor" />
+    </>
+  ),
+  doorClosed: (
+    <>
+      <path d="M10 41V7h27v34zM15 12h17v24H15z" />
+      <circle cx="27" cy="24" r="1.5" fill="currentColor" />
     </>
   ),
   sos: (
@@ -235,6 +289,9 @@ type EquipmentKind = keyof typeof equipment;
 type EquipmentState =
   | 'running'
   | 'stopped'
+  | 'going-up'
+  | 'going-down'
+  | 'acknowledged'
   | 'on'
   | 'off'
   | 'fault'
