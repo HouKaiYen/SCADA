@@ -201,8 +201,7 @@ export function PreviewGraphic({
                     風機啟停
                   </button>
                   <small aria-live="polite">
-                    {`命令：${fanCommand ? '啟動' : '停止'}`}
-                    {fanCommand !== fanRunning && ' · 等待運轉回饋'}
+                    {fanCommand !== fanRunning && '等待運轉回饋'}
                   </small>
                 </>
               ) : undefined,
