@@ -5,6 +5,12 @@ export const subsystems = [
     asset: '空調箱 AHU-01',
     state: '異常',
     unit: '溫度 29.4 °C',
+    icon: { kind: 'acSwitch', state: 'fault' },
+    alternate: {
+      state: '正常',
+      unit: '溫度 24.6 °C · 運轉中',
+      icon: { kind: 'acSwitch', state: 'running' },
+    },
   },
   {
     id: 'power',
@@ -12,6 +18,12 @@ export const subsystems = [
     asset: '主配電盤 MDB-01',
     state: '正常',
     unit: '需量 128 kW',
+    icon: { kind: 'meter', state: 'normal' },
+    alternate: {
+      state: '異常',
+      unit: '需量 162 kW · 超過模擬門檻',
+      icon: { kind: 'meter', state: 'fault' },
+    },
   },
   {
     id: 'lighting',
@@ -19,6 +31,12 @@ export const subsystems = [
     asset: '公共照明 L-01',
     state: '離線',
     unit: '通訊中斷',
+    icon: { kind: 'light', state: 'offline' },
+    alternate: {
+      state: '正常',
+      unit: '公共照明迴路已開啟',
+      icon: { kind: 'light', state: 'on' },
+    },
   },
   {
     id: 'intercom',
@@ -26,6 +44,12 @@ export const subsystems = [
     asset: '梯廳對講機 IC-01',
     state: '異常',
     unit: '1 筆未確認求救警報',
+    icon: { kind: 'sos', state: 'fault' },
+    alternate: {
+      state: '正常',
+      unit: '對講機待命',
+      icon: { kind: 'intercom', state: 'normal' },
+    },
   },
   {
     id: 'ventilation',

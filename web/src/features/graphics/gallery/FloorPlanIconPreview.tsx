@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentProps } from 'react';
 import {
   EquipmentIcon,
   isEquipmentAlarmState,
@@ -98,12 +98,32 @@ const floorPoints = [
   },
 ] as const;
 
-export function FloorPlanIconPreview() {
+export type FloorPlanPoint = Required<ComponentProps<typeof EquipmentIcon>> & {
+  id: string;
+  label: string;
+  room: string;
+  status: string;
+  reading?: string;
+  position?: number;
+};
+
+export function FloorPlanIconPreview({
+  points = floorPoints,
+  title = '平面圖標記預覽',
+  isGallery = true,
+}: {
+  points?: readonly FloorPlanPoint[];
+  title?: string;
+  isGallery?: boolean;
+}) {
+  const detailPrefix = useId();
   const floorPlan = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState<string>();
   const [focused, setFocused] = useState<string>();
   const [pinned, setPinned] = useState(() => new Set<string>());
-  const [acknowledged, setAcknowledged] = useState(() => new Set(['WL-01']));
+  const [acknowledged, setAcknowledged] = useState(
+    () => new Set(isGallery ? ['WL-01'] : []),
+  );
 
   function keepOpen(id: string) {
     setPinned((current) =>
@@ -146,11 +166,14 @@ export function FloorPlanIconPreview() {
   }, []);
 
   return (
-    <section className="panel wide" id="floor-point-preview">
-      <h2>平面圖標記預覽</h2>
+    <section
+      className="panel wide"
+      id={isGallery ? 'floor-point-preview' : undefined}
+    >
+      <h2>{title}</h2>
       <p>點選設備可同時開啟多張卡片。點空白處或按 Esc 可全部收起。</p>
       <div className="floor-plan" ref={floorPlan}>
-        {floorPoints.map((point) => {
+        {points.map((point) => {
           const { id, kind, state, label, room, status } = point;
           const isOpen = pinned.has(id) || hovered === id || focused === id;
           const isAlarm = isEquipmentAlarmState(state);
@@ -161,6 +184,11 @@ export function FloorPlanIconPreview() {
               <span className="floor-plan__room-name">{room}</span>
               <div
                 className="floor-marker"
+                style={
+                  point.position === undefined
+                    ? undefined
+                    : { left: `${point.position - 50}%` }
+                }
                 data-state={isAlarm ? 'fault' : state}
                 data-open={isOpen}
                 onBlur={(event) => {
@@ -184,7 +212,7 @@ export function FloorPlanIconPreview() {
                   className="floor-marker__button"
                   aria-label={`${label}，${status}${isAcknowledged ? '，已確認' : ''}`}
                   aria-expanded={isOpen}
-                  aria-controls={`floor-detail-${id}`}
+                  aria-controls={`${detailPrefix}-${id}`}
                   data-point-alarm={isAlarm ? alarmState : undefined}
                   onFocus={(event) => {
                     if (event.currentTarget.matches(':focus-visible'))
@@ -205,7 +233,7 @@ export function FloorPlanIconPreview() {
                 </button>
                 <div
                   className="floor-marker__detail"
-                  id={`floor-detail-${id}`}
+                  id={`${detailPrefix}-${id}`}
                   aria-hidden={!isOpen}
                 >
                   <strong>{label}</strong>
