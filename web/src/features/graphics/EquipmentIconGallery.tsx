@@ -185,7 +185,6 @@ function FloorPlanIconPreview() {
                 className="floor-marker"
                 data-state={isAlarm ? 'fault' : state}
                 data-open={active === id}
-                data-acknowledged={isAcknowledged}
                 onBlur={(event) => {
                   if (!event.currentTarget.contains(event.relatedTarget)) {
                     setFocused((current) =>
@@ -205,7 +204,7 @@ function FloorPlanIconPreview() {
                 <button
                   type="button"
                   className="floor-marker__button"
-                  aria-label={`${label}，${status}${isAcknowledged ? '，已確認・未復歸' : ''}`}
+                  aria-label={`${label}，${status}${isAcknowledged ? '，已確認' : ''}`}
                   aria-expanded={active === id}
                   aria-controls={`floor-detail-${id}`}
                   data-point-alarm={isAlarm ? alarmState : undefined}
@@ -226,11 +225,6 @@ function FloorPlanIconPreview() {
                     />
                   )}
                 </button>
-                {isAcknowledged && (
-                  <span className="floor-marker__ack-label">
-                    已確認・未復歸
-                  </span>
-                )}
                 <div
                   className="floor-marker__detail"
                   id={`floor-detail-${id}`}
@@ -252,7 +246,7 @@ function FloorPlanIconPreview() {
                         setAcknowledged((current) => new Set([...current, id]));
                       }}
                     >
-                      {isAcknowledged ? '已確認・未復歸' : '示範確認警報'}
+                      {isAcknowledged ? '已確認' : '示範確認警報'}
                     </button>
                   )}
                 </div>
