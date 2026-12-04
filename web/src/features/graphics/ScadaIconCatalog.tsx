@@ -187,9 +187,34 @@ const subsystemIcons: Sample[] = [
   sample('elevator', 'stopped', '電梯'),
   sample('doorClosed', 'stopped', '門禁與出入口'),
   sample('camera', 'stopped', '影像監控'),
-  sample('intercom', 'stopped', '對講與緊急求救'),
+  sample('intercom', 'stopped', '對講機'),
   sample('gasLeak', 'stopped', '環境與氣體偵測'),
   sample('property', 'stopped', '物業管理'),
+];
+
+const intercomRows: Row[] = [
+  {
+    name: '門位與磁簧',
+    samples: [
+      sample('door', 'stopped', '門位開啟'),
+      sample('doorClosed', 'normal', '門位關閉'),
+      sample('window', 'stopped', '窗戶磁簧'),
+    ],
+  },
+  {
+    name: '一氧化碳',
+    samples: [
+      sample('carbonMonoxide', 'normal', '一氧化碳正常'),
+      sample('carbonMonoxide', 'fault', '一氧化碳警報'),
+    ],
+  },
+  {
+    name: '緊急求救（依案場配置）',
+    samples: [
+      sample('intercom', 'stopped', '對講機待命'),
+      sample('intercom', 'fault', '對講機求救'),
+    ],
+  },
 ];
 
 function isAlarm(state: Icon['state']) {
@@ -285,10 +310,21 @@ export function ScadaIconCatalog() {
           {subsystemIcons.map(({ label, ...icon }) => (
             <li key={label}>
               <EquipmentIcon {...icon} />
-              <span>{label}</span>
+              {icon.kind === 'intercom' ? (
+                <a href="#intercom-subsystem">{label}</a>
+              ) : (
+                <span>{label}</span>
+              )}
             </li>
           ))}
         </ul>
+      </section>
+      <section className="panel wide" id="intercom-subsystem">
+        <h2>對講機子系統</h2>
+        <p>
+          磁簧點位依實際安裝位置顯示為門位或窗戶。點位是否配置與警報條件由案場決定。
+        </p>
+        <CatalogRows rows={intercomRows} showAlarmBadge />
       </section>
     </>
   );
