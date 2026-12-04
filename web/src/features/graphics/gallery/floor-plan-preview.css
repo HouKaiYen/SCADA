@@ -5,6 +5,24 @@
   background: #e2e8ef;
 }
 
+.floor-plan--image {
+  position: relative;
+  display: block;
+  background: white;
+}
+
+.floor-plan--image img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.floor-plan__placement {
+  position: absolute;
+  top: 49%;
+  transform: translate(-50%, -50%);
+}
+
 .floor-plan__room {
   position: relative;
   min-width: 0;

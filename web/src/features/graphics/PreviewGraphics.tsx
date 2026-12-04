@@ -1,15 +1,11 @@
 import { useState, type ComponentProps } from 'react';
-import { PreviewIntercomCard } from '../intercom/PreviewIntercomCard';
 import {
   EquipmentIcon,
   isEquipmentAlarmState,
 } from '../../shared/ui/EquipmentIcon';
 import { PointStatusBadge } from '../../shared/ui/PointStatusBadge';
-import { AtsIconPreview } from './gallery/AtsIconPreview';
-import { CameraCoveragePreview } from './gallery/CameraCoveragePreview';
 import { FloorPlanIconPreview } from './gallery/FloorPlanIconPreview';
-import { LightingCircuitPreview } from './gallery/LightingCircuitPreview';
-import { previewFloorPoints } from './preview-floor-points';
+import previewFloor from './preview-floor-3-12f.png';
 import type { PreviewSubsystem } from '../subsystems/preview-subsystems';
 import './gallery/scada-icon-catalog.css';
 import './preview-graphics.css';
@@ -44,13 +40,25 @@ export function PreviewGraphic({
   const [saved, setSaved] = useState(false);
   const [showAlternate, setShowAlternate] = useState(false);
   const reading = showAlternate ? subsystem.alternate : subsystem;
-  const { room, companion } = previewFloorPoints[subsystem.id];
 
   return (
     <div className="overview">
-      {!editing && subsystem.id === 'lighting' && (
-        <LightingCircuitPreview primary />
-      )}
+      <FloorPlanIconPreview
+        key={String(showAlternate)}
+        isGallery={false}
+        background={previewFloor}
+        points={[
+          {
+            ...reading.icon,
+            id: subsystem.id,
+            label: subsystem.asset,
+            room: '3–12 樓',
+            status: reading.state,
+            reading: reading.unit,
+            position,
+          },
+        ]}
+      />
       {!editing && (
         <div className="wide">
           <button
@@ -62,23 +70,6 @@ export function PreviewGraphic({
           </button>
         </div>
       )}
-      <FloorPlanIconPreview
-        key={String(showAlternate)}
-        title={subsystem.name + '示範圖控'}
-        isGallery={false}
-        points={[
-          {
-            ...reading.icon,
-            id: subsystem.id,
-            label: subsystem.asset,
-            room,
-            status: reading.state,
-            reading: reading.unit,
-            position,
-          },
-          companion,
-        ]}
-      />
       {editing && (
         <section className="panel wide">
           <h2>圖控編輯</h2>
@@ -114,11 +105,6 @@ export function PreviewGraphic({
           {[
             { ...subsystem.icon, label: subsystem.unit },
             { ...subsystem.alternate.icon, label: subsystem.alternate.unit },
-            {
-              kind: companion.kind,
-              state: companion.state,
-              label: companion.status,
-            },
           ].map(({ label, ...icon }) => (
             <li className="graphic-legend-item" key={label}>
               <GraphicLegendIcon {...icon} />
@@ -127,9 +113,6 @@ export function PreviewGraphic({
           ))}
         </ul>
       </section>
-      {!editing && subsystem.id === 'intercom' && <PreviewIntercomCard />}
-      {!editing && subsystem.id === 'surveillance' && <CameraCoveragePreview />}
-      {!editing && subsystem.id === 'power' && <AtsIconPreview />}
     </div>
   );
 }

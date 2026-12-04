@@ -111,10 +111,12 @@ export function FloorPlanIconPreview({
   points = floorPoints,
   title = '平面圖標記預覽',
   isGallery = true,
+  background,
 }: {
   points?: readonly FloorPlanPoint[];
   title?: string;
   isGallery?: boolean;
+  background?: string;
 }) {
   const detailPrefix = useId();
   const floorPlan = useRef<HTMLDivElement>(null);
@@ -170,9 +172,22 @@ export function FloorPlanIconPreview({
       className="panel wide"
       id={isGallery ? 'floor-point-preview' : undefined}
     >
-      <h2>{title}</h2>
-      <p>點選設備可同時開啟多張卡片。點空白處或按 Esc 可全部收起。</p>
-      <div className="floor-plan" ref={floorPlan}>
+      {!background && <h2>{title}</h2>}
+      {!background && (
+        <p>點選設備可同時開啟多張卡片。點空白處或按 Esc 可全部收起。</p>
+      )}
+      <div
+        className={background ? 'floor-plan floor-plan--image' : 'floor-plan'}
+        ref={floorPlan}
+      >
+        {background && (
+          <img
+            src={background}
+            alt="3–12 樓平面圖"
+            width={1515}
+            height={1080}
+          />
+        )}
         {points.map((point) => {
           const { id, kind, state, label, room, status } = point;
           const isOpen = pinned.has(id) || hovered === id || focused === id;
@@ -180,12 +195,22 @@ export function FloorPlanIconPreview({
           const isAcknowledged = isAlarm && acknowledged.has(id);
           const alarmState = isAcknowledged ? 'acknowledged' : 'unacknowledged';
           return (
-            <div className="floor-plan__room" key={id}>
-              <span className="floor-plan__room-name">{room}</span>
+            <div
+              className={
+                background ? 'floor-plan__placement' : 'floor-plan__room'
+              }
+              style={
+                background ? { left: `${point.position ?? 50}%` } : undefined
+              }
+              key={id}
+            >
+              {!background && (
+                <span className="floor-plan__room-name">{room}</span>
+              )}
               <div
                 className="floor-marker"
                 style={
-                  point.position === undefined
+                  background || point.position === undefined
                     ? undefined
                     : { left: `${point.position - 50}%` }
                 }
