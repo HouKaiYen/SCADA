@@ -74,3 +74,8 @@
   color: #8c2027;
   font-weight: 700;
 }
+
+.intercom-card__acknowledge {
+  grid-column: 2 / -1;
+  justify-self: end;
+}

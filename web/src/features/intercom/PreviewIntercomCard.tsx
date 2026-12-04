@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
 import { PointStatusBadge } from '../../shared/ui/PointStatusBadge';
 import './preview-intercom-card.css';
@@ -35,21 +36,28 @@ const points = [
   },
 ] as const;
 
-export function PreviewIntercomCard() {
+export function PreviewIntercomCard({ floor }: { floor?: number }) {
+  const [acknowledgedFloors, setAcknowledgedFloors] = useState(
+    () => new Set<number>(),
+  );
+  const acknowledged = floor !== undefined && acknowledgedFloors.has(floor);
+  const alarmState = acknowledged ? 'acknowledged' : 'unacknowledged';
+  const location = floor === undefined ? '一樓梯廳' : `${floor} 樓梯廳`;
+
   return (
     <section className="intercom-card" aria-label="對講機監控卡片">
       <header className="intercom-card__header">
         <EquipmentIcon kind="intercom" state="stopped" />
         <div>
           <h3>梯廳對講機</h3>
-          <span>IC-01 · 一樓梯廳</span>
+          <span>{`IC-01 · ${location}`}</span>
         </div>
       </header>
       <ul className="intercom-card__points">
         {points.map(({ id, kind, label, description }) => (
           <li
             key={id}
-            data-point-alarm={kind === 'sos' ? 'unacknowledged' : undefined}
+            data-point-alarm={kind === 'sos' ? alarmState : undefined}
           >
             <EquipmentIcon
               kind={kind}
@@ -59,10 +67,27 @@ export function PreviewIntercomCard() {
               <strong>{label}</strong>
               <small>{id}</small>
             </span>
-            <span className="intercom-card__state">
-              {kind === 'sos' && <PointStatusBadge state="unacknowledged" />}
-              {description}
+            <span
+              className="intercom-card__state"
+              aria-live={kind === 'sos' ? 'polite' : undefined}
+            >
+              {kind === 'sos' && <PointStatusBadge state={alarmState} />}
+              {kind === 'sos' && acknowledged ? '已確認・未復歸' : description}
             </span>
+            {kind === 'sos' && floor !== undefined && (
+              <button
+                type="button"
+                className="intercom-card__acknowledge"
+                disabled={acknowledged}
+                onClick={() =>
+                  setAcknowledgedFloors(
+                    (current) => new Set([...current, floor]),
+                  )
+                }
+              >
+                {acknowledged ? '已確認' : '確認緊急求救警報'}
+              </button>
+            )}
           </li>
         ))}
       </ul>

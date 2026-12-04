@@ -4,6 +4,7 @@ import {
   isEquipmentAlarmState,
 } from '../../shared/ui/EquipmentIcon';
 import { PointStatusBadge } from '../../shared/ui/PointStatusBadge';
+import { PreviewIntercomCard } from '../intercom/PreviewIntercomCard';
 import { FloorPlanIconPreview } from './gallery/FloorPlanIconPreview';
 import { LightingCircuitPreview } from './gallery/LightingCircuitPreview';
 import { getPreviewPowerPoints } from './preview-power-points';
@@ -105,6 +106,17 @@ export function PreviewGraphic({
       <div className="overview">
         {floorPicker}
         <LightingCircuitPreview floor={floor} />
+      </div>
+    );
+  }
+
+  if (!editing && subsystem.id === 'intercom') {
+    return (
+      <div className="overview">
+        {floorPicker}
+        <div className="wide">
+          <PreviewIntercomCard floor={floor} />
+        </div>
       </div>
     );
   }
