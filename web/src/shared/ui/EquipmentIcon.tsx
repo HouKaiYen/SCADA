@@ -9,6 +9,45 @@ const blades = (
 );
 
 const equipment = {
+  waterLevel: (
+    <>
+      <path d="M8 9v29h32V9M12 15h5m-5 9h5m-5 9h5" />
+      <path
+        className="equipment-icon__water-high"
+        d="M20 15q4-3 8 0t8 0m-8-7v4m-3-1 3-3 3 3"
+      />
+      <path className="equipment-icon__water-normal" d="M20 24q4-3 8 0t8 0" />
+      <path
+        className="equipment-icon__water-low"
+        d="M20 33q4-3 8 0t8 0m-8-9v5m-3-3 3 3 3-3"
+      />
+    </>
+  ),
+  flood: (
+    <>
+      <rect x="14" y="9" width="20" height="13" rx="3" />
+      <path d="M19 22v5m10-5v5M8 38h32" />
+      <path
+        className="equipment-icon__flood-water"
+        d="M6 31q3-4 6 0t6 0 6 0 6 0 6 0 6 0"
+      />
+    </>
+  ),
+  pointLight: (
+    <>
+      <circle cx="24" cy="24" r="5" className="equipment-icon__light-fill" />
+      <path
+        className="equipment-icon__rays"
+        d="M24 6v7m0 22v7M6 24h7m22 0h7M11 11l5 5m16 16 5 5m0-26-5 5M16 32l-5 5"
+      />
+    </>
+  ),
+  areaLight: (
+    <>
+      <path className="equipment-icon__light-fill" d="M9 12h24l6 11-7 14H9z" />
+      <path d="M16 21h16m-16 7h11" />
+    </>
+  ),
   ats: (
     <>
       <circle cx="11" cy="13" r="3" />
@@ -109,7 +148,11 @@ type EquipmentState =
   | 'ats-normal'
   | 'ats-backup'
   | 'ats-no-feedback'
-  | 'ats-dual-feedback';
+  | 'ats-dual-feedback'
+  | 'water-high'
+  | 'water-normal'
+  | 'water-low'
+  | 'flood-detected';
 
 export function EquipmentIcon({
   kind,

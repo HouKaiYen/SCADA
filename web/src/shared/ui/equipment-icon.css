@@ -45,6 +45,42 @@
   color: #57687c;
 }
 
+.equipment-icon[data-state='water-high'],
+.equipment-icon[data-state='water-low'] {
+  color: #875308;
+}
+
+.equipment-icon[data-state='water-normal'] {
+  color: #174f9f;
+}
+
+.equipment-icon[data-state='flood-detected'] {
+  color: #a3292e;
+}
+
+.equipment-icon__water-high,
+.equipment-icon__water-normal,
+.equipment-icon__water-low,
+.equipment-icon__flood-water {
+  display: none;
+}
+
+.equipment-icon[data-state='water-high'] .equipment-icon__water-high,
+.equipment-icon[data-state='water-normal'] .equipment-icon__water-normal,
+.equipment-icon[data-state='water-low'] .equipment-icon__water-low,
+.equipment-icon[data-state='flood-detected'] .equipment-icon__flood-water {
+  display: inline;
+}
+
+.equipment-icon[data-state='on'] .equipment-icon__light-fill {
+  fill: #fef0ba;
+  stroke: #875308;
+}
+
+.equipment-icon[data-state='on']:has(.equipment-icon__light-fill) {
+  color: #875308;
+}
+
 .equipment-icon__rotor {
   transform-origin: center;
   transform-box: fill-box;

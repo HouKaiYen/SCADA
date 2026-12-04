@@ -32,6 +32,11 @@ const groups: { name: string; samples: IconSample[] }[] = [
       { kind: 'pump', state: 'running', label: '泵浦運轉' },
       { kind: 'pump', state: 'stopped', label: '泵浦停止' },
       { kind: 'valve', state: 'stopped', label: '閥門' },
+      { kind: 'waterLevel', state: 'water-high', label: '高水位' },
+      { kind: 'waterLevel', state: 'water-normal', label: '水位正常' },
+      { kind: 'waterLevel', state: 'water-low', label: '低水位' },
+      { kind: 'flood', state: 'normal', label: '未偵測淹水' },
+      { kind: 'flood', state: 'flood-detected', label: '偵測到淹水' },
     ],
   },
   {
@@ -41,6 +46,10 @@ const groups: { name: string; samples: IconSample[] }[] = [
       { kind: 'light', state: 'off', label: '燈光關閉' },
       { kind: 'switch', state: 'on', label: '開關開啟' },
       { kind: 'switch', state: 'off', label: '開關關閉' },
+      { kind: 'pointLight', state: 'on', label: '點光開啟' },
+      { kind: 'pointLight', state: 'off', label: '點光關閉' },
+      { kind: 'areaLight', state: 'on', label: '區域照明開啟' },
+      { kind: 'areaLight', state: 'off', label: '區域照明關閉' },
     ],
   },
   {
@@ -85,7 +94,7 @@ export function EquipmentIconGallery() {
             {samples.map(({ label, ...icon }) => (
               <li key={label}>
                 <EquipmentIcon {...icon} />
-                {icon.state === 'normal' ? (
+                {icon.kind === 'normal' ? (
                   <span className="status" data-state="正常">
                     {label}
                   </span>
