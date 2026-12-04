@@ -340,8 +340,24 @@ form .primary {
   }
 }
 
-.floor-marker[data-state='fault'] .floor-marker__button {
-  border-color: #a3292e;
+.floor-marker__ack-label {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: max-content;
+  transform: translateX(-50%);
+  padding: 1px 5px;
+  border: 1px solid #a3292e;
+  border-radius: 4px;
+  background: #fff;
+  color: #8c2027;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.floor-marker[data-acknowledged='true'] .floor-marker__detail {
+  top: calc(100% + 20px);
 }
 
 .floor-marker[data-state='fault'] .floor-marker__status {

@@ -17,15 +17,20 @@
   background: #43576d;
 }
 
+:is(.floor-marker__button, .icon-catalog__marker)[data-point-alarm] {
+  background-color: #fff1f1;
+  border-color: #a3292e;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .point-status-badge[data-status='unacknowledged'] {
-    animation: unacknowledged-alarm-pulse 1.6s ease-in-out infinite;
+  [data-point-alarm='unacknowledged'] {
+    animation: unacknowledged-marker-pulse 1.5s ease-in-out infinite;
   }
 }
 
-@keyframes unacknowledged-alarm-pulse {
+@keyframes unacknowledged-marker-pulse {
   50% {
-    box-shadow: 0 0 0 4px #a3292e45;
-    opacity: 0.68;
+    background-color: #ee989b;
+    box-shadow: 0 0 0 5px #a3292e65;
   }
 }

@@ -242,7 +242,14 @@ function CatalogRows({
           <ul className="icon-catalog__samples">
             {samples.map(({ label, ...icon }) => (
               <li key={label}>
-                <span className="icon-catalog__marker">
+                <span
+                  className="icon-catalog__marker"
+                  data-point-alarm={
+                    showAlarmBadge && isAlarm(icon.state)
+                      ? 'unacknowledged'
+                      : undefined
+                  }
+                >
                   <EquipmentIcon {...icon} />
                   {showAlarmBadge && isAlarm(icon.state) && (
                     <PointStatusBadge state="unacknowledged" />
@@ -260,25 +267,28 @@ function CatalogRows({
 
 function AcknowledgmentPreview() {
   const [acknowledged, setAcknowledged] = useState(false);
+  const alarmState = acknowledged ? 'acknowledged' : 'unacknowledged';
   return (
     <div className="icon-catalog__acknowledgment">
-      <EquipmentIcon
-        kind={acknowledged ? 'acknowledged' : 'fault'}
-        state={acknowledged ? 'acknowledged' : 'fault'}
-      />
+      <span className="icon-catalog__marker" data-point-alarm={alarmState}>
+        <EquipmentIcon kind="waterLeak" state="fault" />
+        <PointStatusBadge state={alarmState} />
+      </span>
       <div>
         <h3>警報確認圖示</h3>
         <div role="status">
-          <PointStatusBadge
-            state={acknowledged ? 'acknowledged' : 'unacknowledged'}
-          />{' '}
           <span className="status" data-state="異常">
-            異常持續
+            未復歸
           </span>{' '}
           <span>{acknowledged ? '已確認' : '未確認'}</span>
         </div>
       </div>
-      <button type="button" onClick={() => setAcknowledged(!acknowledged)}>
+      <button
+        className="icon-catalog__ack-action"
+        type="button"
+        onClick={() => setAcknowledged(!acknowledged)}
+      >
+        <EquipmentIcon kind="acknowledged" state="acknowledged" />
         {acknowledged ? '重置示範' : '示範確認警報'}
       </button>
     </div>

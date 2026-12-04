@@ -187,11 +187,18 @@ function FloorPlanIconPreview() {
   const [hovered, setHovered] = useState<string>();
   const [focused, setFocused] = useState<string>();
   const [pinned, setPinned] = useState<string>();
+  const [acknowledged, setAcknowledged] = useState(() => new Set(['WL-01']));
   const active = pinned ?? focused ?? hovered;
 
   useEffect(() => {
     function dismiss(event: KeyboardEvent) {
       if (event.key === 'Escape') {
+        document.activeElement
+          ?.closest('.floor-marker__detail')
+          ?.parentElement?.querySelector<HTMLButtonElement>(
+            '.floor-marker__button',
+          )
+          ?.focus();
         setPinned(undefined);
         setHovered(undefined);
         setFocused(undefined);
@@ -209,6 +216,8 @@ function FloorPlanIconPreview() {
         {floorPoints.map((point) => {
           const { id, kind, state, label, room, status } = point;
           const isAlarm = state === 'fault' || state === 'sounding';
+          const isAcknowledged = isAlarm && acknowledged.has(id);
+          const alarmState = isAcknowledged ? 'acknowledged' : 'unacknowledged';
           return (
             <div className="floor-plan__room" key={id}>
               <span className="floor-plan__room-name">{room}</span>
@@ -216,6 +225,14 @@ function FloorPlanIconPreview() {
                 className="floor-marker"
                 data-state={isAlarm ? 'fault' : state}
                 data-open={active === id}
+                data-acknowledged={isAcknowledged}
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) {
+                    setFocused((current) =>
+                      current === id ? undefined : current,
+                    );
+                  }
+                }}
                 onPointerEnter={(event) => {
                   if (event.pointerType === 'mouse') setHovered(id);
                 }}
@@ -228,18 +245,14 @@ function FloorPlanIconPreview() {
                 <button
                   type="button"
                   className="floor-marker__button"
-                  aria-label={`${label}，${status}`}
+                  aria-label={`${label}，${status}${isAcknowledged ? '，已確認・未復歸' : ''}`}
                   aria-expanded={active === id}
                   aria-controls={`floor-detail-${id}`}
+                  data-point-alarm={isAlarm ? alarmState : undefined}
                   onFocus={(event) => {
                     if (event.currentTarget.matches(':focus-visible'))
                       setFocused(id);
                   }}
-                  onBlur={() =>
-                    setFocused((current) =>
-                      current === id ? undefined : current,
-                    )
-                  }
                   onClick={() => {
                     setPinned(pinned === id ? undefined : id);
                     setHovered(undefined);
@@ -249,10 +262,15 @@ function FloorPlanIconPreview() {
                   <EquipmentIcon kind={kind} state={state} />
                   {(isAlarm || state === 'offline') && (
                     <PointStatusBadge
-                      state={isAlarm ? 'unacknowledged' : 'offline'}
+                      state={isAlarm ? alarmState : 'offline'}
                     />
                   )}
                 </button>
+                {isAcknowledged && (
+                  <span className="floor-marker__ack-label">
+                    已確認・未復歸
+                  </span>
+                )}
                 <div
                   className="floor-marker__detail"
                   id={`floor-detail-${id}`}
@@ -264,6 +282,19 @@ function FloorPlanIconPreview() {
                   <small>
                     {id} · {room}
                   </small>
+                  {isAlarm && (
+                    <button
+                      type="button"
+                      aria-disabled={isAcknowledged}
+                      onClick={() => {
+                        if (isAcknowledged) return;
+                        setPinned(id);
+                        setAcknowledged((current) => new Set([...current, id]));
+                      }}
+                    >
+                      {isAcknowledged ? '已確認・未復歸' : '示範確認警報'}
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

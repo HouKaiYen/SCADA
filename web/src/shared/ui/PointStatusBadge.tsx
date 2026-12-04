@@ -7,7 +7,7 @@ export function PointStatusBadge({
 }) {
   return (
     <span className="point-status-badge" data-status={state} aria-hidden="true">
-      {state === 'offline' ? '×' : '!'}
+      {state === 'offline' ? '×' : state === 'acknowledged' ? '✓' : '!'}
     </span>
   );
 }
