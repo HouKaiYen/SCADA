@@ -28,9 +28,7 @@
   left: 50%;
   z-index: 1;
   box-sizing: border-box;
-  width: min(calc(100% - 16px), 360px);
-  max-height: calc(50% - 8px);
-  overflow: auto;
+  width: min(calc(100% - 12px), 330px);
   transform: translateX(-50%);
   border: 1px solid #8c9bad;
   border-radius: 10px;
@@ -40,66 +38,88 @@
 }
 
 @media (max-width: 550px) {
+  .intercom-floor-plan:has(.intercom-card:not([hidden])) {
+    min-height: 200px;
+  }
+
   .intercom-card {
-    top: 8px;
-    max-height: calc(100% - 16px);
+    top: 6px;
   }
 }
 
 .intercom-card__close {
   margin-inline-start: auto;
-  min-width: 42px;
+  min-width: 32px;
+}
+
+.intercom-card__close,
+.intercom-card__acknowledge {
+  min-height: 32px;
+  padding: 0 6px;
 }
 
 .intercom-card__header {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px;
+  gap: 6px;
+  padding: 4px 8px;
   border-bottom: 1px solid #dbe3ee;
 }
 
 .intercom-card__header h3 {
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.875rem;
+  line-height: 1.25;
 }
 
 .intercom-card__header span,
 .intercom-card__point small {
   color: #50617a;
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
 }
 
 .intercom-card__header .equipment-icon {
-  width: 36px;
-  height: 36px;
+  width: 24px;
+  height: 24px;
 }
 
 .intercom-card__points {
   display: grid;
   gap: 2px;
   margin: 0;
-  padding: 4px 8px 8px;
+  padding: 3px 5px 5px;
   list-style: none;
 }
 
 .intercom-card__points li {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   border-radius: 6px;
-  padding: 5px;
-  font-size: 0.875rem;
+  padding: 2px 4px;
+  font-size: 0.8125rem;
 }
 
 .intercom-card__points .equipment-icon {
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
 }
 
 .intercom-card__point {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 5px;
+  line-height: 1.2;
+}
+
+.intercom-card__feedback {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 4px;
+  white-space: nowrap;
 }
 
 .intercom-card__state {
@@ -119,11 +139,7 @@
   font-weight: 700;
 }
 
-.intercom-card__acknowledge {
-  grid-column: 2 / -1;
-  justify-self: end;
-}
-
-.intercom-card__points li[hidden] {
+.intercom-card__points li[hidden],
+.intercom-card__acknowledge[hidden] {
   display: none;
 }

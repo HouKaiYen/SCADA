@@ -116,32 +116,34 @@ export function PreviewIntercomCard({ floor = 3 }: { floor?: number }) {
                   <strong>{label}</strong>
                   <small>{id}</small>
                 </span>
-                <span
-                  className="intercom-card__state"
-                  aria-live={kind === 'sos' ? 'polite' : undefined}
-                >
-                  {kind === 'sos' && alarm && (
-                    <PointStatusBadge state={alarm} />
-                  )}
-                  {kind === 'sos' && alarm === 'acknowledged'
-                    ? '已確認・未復歸'
-                    : kind === 'sos' && alarm
-                      ? '未確認警報'
-                      : description}
-                </span>
-                {kind === 'sos' && (
-                  <button
-                    type="button"
-                    className="intercom-card__acknowledge"
-                    hidden={!alarm}
-                    disabled={alarm !== 'unacknowledged'}
-                    onClick={() =>
-                      updateFloor({ expanded: true, alarm: 'acknowledged' })
-                    }
+                <div className="intercom-card__feedback">
+                  <span
+                    className="intercom-card__state"
+                    aria-live={kind === 'sos' ? 'polite' : undefined}
                   >
-                    {alarm === 'acknowledged' ? '已確認' : '確認緊急求救警報'}
-                  </button>
-                )}
+                    {kind === 'sos' && alarm && (
+                      <PointStatusBadge state={alarm} />
+                    )}
+                    {kind === 'sos' && alarm === 'acknowledged'
+                      ? '已確認・未復歸'
+                      : kind === 'sos' && alarm
+                        ? '未確認警報'
+                        : description}
+                  </span>
+                  {kind === 'sos' && (
+                    <button
+                      type="button"
+                      className="intercom-card__acknowledge"
+                      aria-label="確認緊急求救警報"
+                      hidden={alarm !== 'unacknowledged'}
+                      onClick={() =>
+                        updateFloor({ expanded: true, alarm: 'acknowledged' })
+                      }
+                    >
+                      確認
+                    </button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
