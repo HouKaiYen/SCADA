@@ -25,12 +25,6 @@ const switches = [
   { id: 'SW-03', name: '設備間開關', circuits: ['L-04'] },
 ] as const;
 
-const lightingKinds = [
-  { kind: 'light', label: '燈具' },
-  { kind: 'pointLight', label: '點燈' },
-  { kind: 'areaLight', label: '區域照明' },
-] as const;
-
 type SwitchId = (typeof switches)[number]['id'];
 
 export function LightingCircuitPreview() {
@@ -59,19 +53,6 @@ export function LightingCircuitPreview() {
       aria-labelledby="lighting-preview-title"
     >
       <h2 id="lighting-preview-title">樓層照明控制範圍</h2>
-      <ul className="icon-samples">
-        {lightingKinds.flatMap(({ kind, label }) =>
-          (['on', 'off'] as const).map((state) => (
-            <li key={`${kind}-${state}`}>
-              <EquipmentIcon kind={kind} state={state} />
-              <span>
-                {label}
-                {state === 'on' ? '開啟' : '關閉'}
-              </span>
-            </li>
-          )),
-        )}
-      </ul>
       <p>滑過卡片可查看控制範圍，點選開關可切換示範燈光。</p>
       <div className="lighting-preview__layout">
         <div className="lighting-preview__drawing">
