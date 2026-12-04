@@ -12,6 +12,13 @@ import './gallery/scada-icon-catalog.css';
 import './preview-graphics.css';
 
 const floors = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
+const previewHvacReadings: Partial<
+  Record<number, { temperature?: number; humidity?: number }>
+> = {
+  3: { temperature: 24.6, humidity: 56 },
+  4: { temperature: 25.1 },
+  5: { humidity: 61 },
+};
 
 function GraphicLegendIcon({
   alarm: isAlarm,
@@ -55,6 +62,8 @@ export function PreviewGraphic({
   >({});
   const showAlternate = alternateByFloor[floor] ?? false;
   const canControlHvac = !editing && subsystem.id === 'hvac';
+  const environment =
+    subsystem.id === 'hvac' ? previewHvacReadings[floor] : undefined;
   const reading = showAlternate ? subsystem.alternate : subsystem;
   const powerPoints =
     subsystem.id === 'power'
@@ -102,6 +111,26 @@ export function PreviewGraphic({
               room: `${floor} 樓`,
               status: reading.state,
               reading: reading.unit,
+              measurements: environment
+                ? [
+                    ...(environment.temperature !== undefined
+                      ? [
+                          {
+                            label: '溫度',
+                            value: `${environment.temperature} °C`,
+                          },
+                        ]
+                      : []),
+                    ...(environment.humidity !== undefined
+                      ? [
+                          {
+                            label: '濕度',
+                            value: `${environment.humidity}% RH`,
+                          },
+                        ]
+                      : []),
+                  ]
+                : undefined,
               position,
               control: canControlHvac ? (
                 <button
