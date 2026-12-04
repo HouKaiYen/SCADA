@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
+import { PreviewMonitoringNavigation } from './PreviewMonitoringNavigation';
 
 export function PreviewWorkspace({
   title,
+  path,
   engineering,
   overview,
   canEngineer,
@@ -9,38 +11,46 @@ export function PreviewWorkspace({
   children,
 }: {
   title: string;
+  path: string;
   engineering: boolean;
   overview: boolean;
   canEngineer: boolean;
   onLogout: () => void;
   children: ReactNode;
 }) {
+  const showSidebar = !overview && !engineering;
   return (
-    <>
-      <header className="topbar">
-        <a className="brand" href="/">
-          SCADA
-        </a>
-        <span>示範案場 · {engineering ? '工程區' : '監控區'}</span>
-        {overview && canEngineer && <a href="/engineering">工程工作區</a>}
-        <button onClick={onLogout}>登出</button>
+    <div className="workspace-shell">
+      <header className="workspace-header">
+        <div className="topbar">
+          <a className="brand" href="/">
+            SCADA
+          </a>
+          <span>示範案場 · {engineering ? '工程區' : '監控區'}</span>
+          <button onClick={onLogout}>登出</button>
+        </div>
+        <nav className="workspace-nav" aria-label="工作區導覽">
+          <a href="/monitoring" aria-current={overview ? 'page' : undefined}>
+            監控總覽
+          </a>
+          <a href="/icons">設備與狀態圖例</a>
+          {canEngineer && (
+            <a
+              href="/engineering"
+              aria-current={path === '/engineering' ? 'page' : undefined}
+            >
+              工程工作區
+            </a>
+          )}
+        </nav>
       </header>
-      <div className={overview ? undefined : 'workspace'}>
-        {!overview && (
-          <nav className="workspace-nav" aria-label="工作區導覽">
-            <a href="/monitoring">監控總覽</a>
-            <a href="/monitoring/alarms">即時警報</a>
-            <a href="/monitoring/alarms/history">警報歷史</a>
-            <a href="/monitoring/schedules">排程設定</a>
-            <a href="/icons">設備與狀態圖例</a>
-            {canEngineer && <a href="/engineering">工程工作區</a>}
-          </nav>
-        )}
+      <div className={showSidebar ? 'workspace' : undefined}>
+        {showSidebar && <PreviewMonitoringNavigation path={path} />}
         <main className="content">
           <h1>{title}</h1>
           {children}
         </main>
       </div>
-    </>
+    </div>
   );
 }

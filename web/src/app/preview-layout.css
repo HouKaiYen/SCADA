@@ -18,26 +18,67 @@
 }
 .workspace {
   display: grid;
-  grid-template-columns: 190px minmax(0, 1fr);
-  min-height: calc(100svh - 63px);
+  flex: 1;
+  grid-template-columns: 210px minmax(0, 1fr);
+}
+.workspace-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+.workspace-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: white;
 }
 .workspace-nav {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: 6px;
-  padding: 24px 14px;
+  padding: 5px clamp(14px, 4vw, 38px);
+  border-bottom: 1px solid #dde4ee;
+}
+.workspace-sidebar {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  padding: 20px 14px;
   background: white;
   border-right: 1px solid #dde4ee;
 }
-.workspace-nav a {
+.workspace-sidebar section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.workspace-sidebar h2 {
+  margin: 0 12px 4px;
+  color: #50617a;
+  font-size: 0.875rem;
+}
+.workspace-sidebar p {
+  margin: 0 12px;
+  color: #50617a;
+}
+.workspace-nav a,
+.workspace-sidebar a {
   padding: 9px 12px;
   border-radius: 6px;
   color: #304863;
   text-decoration: none;
 }
 .workspace-nav a:hover,
-.workspace-nav a:focus-visible {
+.workspace-nav a:focus-visible,
+.workspace-sidebar a:hover,
+.workspace-sidebar a:focus-visible {
   background: #edf4ff;
+}
+.workspace-nav [aria-current='page'],
+.workspace-sidebar [aria-current='page'] {
+  background: #e6efff;
+  color: #174f9f;
+  font-weight: 700;
 }
 .content {
   width: min(100%, 1240px);
@@ -84,13 +125,22 @@
   .workspace {
     grid-template-columns: minmax(0, 1fr);
   }
-  .workspace-nav {
-    flex-direction: row;
-    flex-wrap: wrap;
-    padding: 8px;
+  .workspace-sidebar {
+    gap: 10px;
+    padding: 12px 14px;
+    border-right: 0;
     border-bottom: 1px solid #dde4ee;
   }
-  .workspace-nav a {
+  .workspace-sidebar section {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .workspace-sidebar h2 {
+    flex-basis: 100%;
+  }
+  .workspace-nav a,
+  .workspace-sidebar a {
     padding: 8px;
   }
 }

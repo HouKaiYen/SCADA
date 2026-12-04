@@ -74,6 +74,7 @@ export function PreviewApp() {
   return (
     <PreviewWorkspace
       title={current.title}
+      path={path}
       engineering={engineering}
       overview={path === '/monitoring'}
       canEngineer={role === 'engineer'}
