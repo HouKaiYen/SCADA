@@ -24,17 +24,20 @@ export function PreviewApp() {
   if (path === '/') {
     return (
       <main className="login">
-        <section className="panel login-panel">
-          <span className="brand">SCADA</span>
-          <h1>案場監控與工程管理</h1>
-          <p>介面預覽 · 示範案場</p>
-          <div className="entry-links">
+        <div className="entry-cards">
+          <section className="panel login-panel">
+            <span className="brand">SCADA</span>
+            <h1>案場監控與工程管理</h1>
+            <p>介面預覽 · 示範案場</p>
             <a className="primary" href={role ? '/monitoring' : '/login'}>
               進入 SCADA
             </a>
-            <a href="/property">物業管理</a>
-          </div>
-        </section>
+          </section>
+          <a className="panel overview-entry" href="/property">
+            <h2>物業管理</h2>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
       </main>
     );
   }

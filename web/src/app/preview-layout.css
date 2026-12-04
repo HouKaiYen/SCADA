@@ -86,10 +86,9 @@
   margin-inline: auto;
   padding: clamp(16px, 4vw, 40px);
 }
-.entry-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+.entry-cards {
+  display: grid;
+  width: min(100%, 420px);
   gap: 16px;
 }
 .overview-entry {
