@@ -25,6 +25,7 @@
 .equipment-icon__direction-up,
 .equipment-icon__direction-down,
 .equipment-icon__direction-stop,
+.equipment-icon__airflow,
 .equipment-icon__running-indicator {
   display: none;
 }
@@ -32,6 +33,7 @@
 .equipment-icon[data-state='going-up'] .equipment-icon__direction-up,
 .equipment-icon[data-state='going-down'] .equipment-icon__direction-down,
 .equipment-icon[data-state='stopped'] .equipment-icon__direction-stop,
+.equipment-icon[data-state='running'] .equipment-icon__airflow,
 .equipment-icon[data-state='running'] .equipment-icon__running-indicator {
   display: inline;
 }
@@ -142,6 +144,43 @@
 
   .equipment-icon[data-state='running'] .equipment-icon__rotor {
     animation: equipment-rotation 2s linear infinite;
+  }
+
+  .equipment-icon[data-state='running'] .equipment-icon__running-indicator {
+    animation: equipment-indicator 1.6s ease-in-out infinite alternate;
+  }
+
+  .equipment-icon[data-state='running'] .equipment-icon__airflow {
+    animation: equipment-airflow 1.5s ease-in-out infinite alternate;
+  }
+
+  .equipment-icon[data-state='going-up'] .equipment-icon__direction-up {
+    animation: equipment-elevator-travel 1.3s ease-in-out infinite;
+    --travel-y: -5px;
+  }
+
+  .equipment-icon[data-state='going-down'] .equipment-icon__direction-down {
+    animation: equipment-elevator-travel 1.3s ease-in-out infinite;
+    --travel-y: 5px;
+  }
+}
+
+@keyframes equipment-indicator {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@keyframes equipment-airflow {
+  from {
+    opacity: 0.5;
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes equipment-elevator-travel {
+  60% {
+    transform: translateY(var(--travel-y));
   }
 }
 

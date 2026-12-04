@@ -307,6 +307,7 @@ export function ScadaIconCatalog() {
       </div>
       <section className="panel wide" id="equipment-states">
         <h2>平面圖 · 設備運轉狀態</h2>
+        <p>有動作回授的設備用動畫表示。門位的開啟與關閉使用固定圖示。</p>
         <CatalogRows rows={equipmentRows} />
       </section>
       <section className="panel wide" id="alarm-states">

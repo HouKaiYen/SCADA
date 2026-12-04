@@ -133,6 +133,10 @@ const equipment = {
     <>
       <rect x="6" y="8" width="36" height="30" rx="5" />
       <path d="M20 14v18m-7-4 14-10m-14 0 14 10m5-6h4m-4 6h4" />
+      <path
+        className="equipment-icon__airflow"
+        d="M13 41c0 2-2 3-2 5m13-5c0 2-2 3-2 5m13-5c0 2-2 3-2 5"
+      />
     </>
   ),
   tankHatch: (
