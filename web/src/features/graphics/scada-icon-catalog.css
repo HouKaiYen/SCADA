@@ -86,3 +86,17 @@
   width: 22px;
   height: 22px;
 }
+
+.icon-catalog__intercom-preview {
+  display: grid;
+  place-items: center;
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid #c4ccd8;
+  border-radius: 8px;
+  background-color: #edf2f7;
+  background-image:
+    linear-gradient(#8491a330 1px, transparent 1px),
+    linear-gradient(90deg, #8491a330 1px, transparent 1px);
+  background-size: 20px 20px;
+}

@@ -1,6 +1,7 @@
 import { useState, type ComponentProps } from 'react';
 import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
 import { PointStatusBadge } from '../../shared/ui/PointStatusBadge';
+import { PreviewIntercomCard } from '../intercom/PreviewIntercomCard';
 import './scada-icon-catalog.css';
 
 type Icon = ComponentProps<typeof EquipmentIcon>;
@@ -210,6 +211,13 @@ const intercomRows: Row[] = [
     ],
   },
   {
+    name: '瓦斯偵測',
+    samples: [
+      sample('gasLeak', 'normal', '未偵測外洩'),
+      sample('gasLeak', 'fault', '瓦斯外洩警報'),
+    ],
+  },
+  {
     name: '平面圖標記',
     samples: [
       sample('intercom', 'stopped', '對講機待命'),
@@ -335,6 +343,9 @@ export function ScadaIconCatalog() {
       </section>
       <section className="panel wide" id="intercom-subsystem">
         <h2>對講機子系統</h2>
+        <div className="icon-catalog__intercom-preview">
+          <PreviewIntercomCard />
+        </div>
         <ul className="icon-catalog__samples">
           <li>
             <EquipmentIcon kind="intercom" state="stopped" />

@@ -1,5 +1,6 @@
 import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
 import { PointStatusBadge } from '../../shared/ui/PointStatusBadge';
+import './preview-intercom-card.css';
 
 const points = [
   {
@@ -21,6 +22,12 @@ const points = [
     description: '正常',
   },
   {
+    id: 'IC-GAS-01',
+    kind: 'gasLeak',
+    label: '瓦斯偵測',
+    description: '未偵測外洩',
+  },
+  {
     id: 'IC-SOS-01',
     kind: 'sos',
     label: '緊急求救',
@@ -28,25 +35,34 @@ const points = [
   },
 ] as const;
 
-export function PreviewIntercomPoints() {
+export function PreviewIntercomCard() {
   return (
-    <section aria-labelledby="intercom-points-title">
-      <h3 id="intercom-points-title">對講機監控點位</h3>
-      <ul className="subsystems intercom-points">
+    <section className="intercom-card" aria-label="對講機監控卡片">
+      <header className="intercom-card__header">
+        <EquipmentIcon kind="intercom" state="stopped" />
+        <div>
+          <h3>梯廳對講機</h3>
+          <span>IC-01 · 一樓梯廳</span>
+        </div>
+      </header>
+      <ul className="intercom-card__points">
         {points.map(({ id, kind, label, description }) => (
-          <li className="subsystem" key={id}>
+          <li
+            key={id}
+            data-point-alarm={kind === 'sos' ? 'unacknowledged' : undefined}
+          >
             <EquipmentIcon
               kind={kind}
               state={kind === 'sos' ? 'fault' : 'normal'}
             />
-            <div>
+            <span className="intercom-card__point">
               <strong>{label}</strong>
-              <div>
-                {kind === 'sos' && <PointStatusBadge state="unacknowledged" />}{' '}
-                {description}
-              </div>
               <small>{id}</small>
-            </div>
+            </span>
+            <span className="intercom-card__state">
+              {kind === 'sos' && <PointStatusBadge state="unacknowledged" />}
+              {description}
+            </span>
           </li>
         ))}
       </ul>

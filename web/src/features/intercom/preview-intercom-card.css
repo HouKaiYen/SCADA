@@ -1,0 +1,76 @@
+.intercom-card {
+  width: min(100%, 360px);
+  border: 1px solid #8c9bad;
+  border-radius: 10px;
+  background: #fff;
+  color: #172d44;
+  box-shadow: 0 4px 12px #14273f20;
+}
+
+.intercom-card__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-bottom: 1px solid #dbe3ee;
+}
+
+.intercom-card__header h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.intercom-card__header span,
+.intercom-card__point small {
+  color: #50617a;
+  font-size: 0.75rem;
+}
+
+.intercom-card__header .equipment-icon {
+  width: 36px;
+  height: 36px;
+}
+
+.intercom-card__points {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 4px 8px 8px;
+  list-style: none;
+}
+
+.intercom-card__points li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  border-radius: 6px;
+  padding: 5px;
+  font-size: 0.875rem;
+}
+
+.intercom-card__points .equipment-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.intercom-card__point {
+  display: grid;
+}
+
+.intercom-card__state {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: #176345;
+  white-space: nowrap;
+}
+
+.intercom-card__points [data-point-alarm] {
+  background: #fff1f1;
+}
+
+.intercom-card__points [data-point-alarm] .intercom-card__state {
+  color: #8c2027;
+  font-weight: 700;
+}
