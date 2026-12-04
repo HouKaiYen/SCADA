@@ -9,6 +9,25 @@ const blades = (
 );
 
 const equipment = {
+  voltage: (
+    <>
+      <rect x="6" y="8" width="36" height="30" rx="5" />
+      <path d="m17 17 7 12 7-12M15 38v4m18-4v4" />
+    </>
+  ),
+  carbonMonoxide: (
+    <>
+      <rect x="5" y="8" width="38" height="32" rx="7" />
+      <path d="M20 19a5 5 0 0 0-8 4v2a5 5 0 0 0 8 4" />
+      <rect x="25" y="17" width="10" height="14" rx="5" />
+    </>
+  ),
+  gasLeak: (
+    <>
+      <path d="M13 19h22a5 5 0 0 1 5 5v2a5 5 0 0 1-5 5H13a5 5 0 0 1-5-5v-2a5 5 0 0 1 5-5zM6 22H3m42 6h-3M18 19v-5h12v5m-11 12v5m5-5v8m5-8v5" />
+      <circle cx="24" cy="25" r="2" fill="currentColor" />
+    </>
+  ),
   door: (
     <>
       <path d="M10 41V7h27v34M17 41V12l16 4v21z" />

@@ -64,6 +64,8 @@ const groups: { name: string; samples: IconSample[] }[] = [
       { kind: 'breaker', state: 'on', label: '斷路器合閘' },
       { kind: 'breaker', state: 'off', label: '斷路器分閘' },
       { kind: 'meter', state: 'stopped', label: '電表' },
+      { kind: 'voltage', state: 'normal', label: '電壓正常' },
+      { kind: 'voltage', state: 'fault', label: '電壓異常' },
     ],
   },
   {
@@ -86,6 +88,15 @@ const groups: { name: string; samples: IconSample[] }[] = [
       { kind: 'sos', state: 'fault', label: '緊急求救' },
       { kind: 'intercom', state: 'stopped', label: '對講機' },
       { kind: 'pushButton', state: 'stopped', label: '押扣' },
+    ],
+  },
+  {
+    name: '氣體偵測',
+    samples: [
+      { kind: 'carbonMonoxide', state: 'normal', label: '一氧化碳正常' },
+      { kind: 'carbonMonoxide', state: 'fault', label: '一氧化碳警報' },
+      { kind: 'gasLeak', state: 'normal', label: '未偵測瓦斯外洩' },
+      { kind: 'gasLeak', state: 'fault', label: '瓦斯外洩警報' },
     ],
   },
 ];
@@ -123,6 +134,31 @@ const floorPoints = [
     room: '走廊',
     status: '離線',
   },
+  {
+    kind: 'voltage',
+    state: 'normal',
+    id: 'V-01',
+    label: '電壓',
+    room: '配電室',
+    status: '正常',
+    reading: '220 V',
+  },
+  {
+    kind: 'carbonMonoxide',
+    state: 'fault',
+    id: 'CO-01',
+    label: '一氧化碳',
+    room: '停車區',
+    status: '一氧化碳警報',
+  },
+  {
+    kind: 'gasLeak',
+    state: 'fault',
+    id: 'GAS-01',
+    label: '瓦斯偵測器',
+    room: '廚房',
+    status: '瓦斯外洩警報',
+  },
 ] as const;
 
 function FloorPlanIconPreview() {
@@ -148,62 +184,68 @@ function FloorPlanIconPreview() {
       <h2>平面圖標記預覽</h2>
       <p>移到設備圖示上可看詳情，點選可固定卡片，再點一次收起。</p>
       <div className="floor-plan">
-        {floorPoints.map(({ id, kind, state, label, room, status }) => (
-          <div className="floor-plan__room" key={id}>
-            <span className="floor-plan__room-name">{room}</span>
-            <div
-              className="floor-marker"
-              data-state={state}
-              data-open={active === id}
-              onPointerEnter={(event) => {
-                if (event.pointerType === 'mouse') setHovered(id);
-              }}
-              onPointerLeave={() =>
-                setHovered((current) => (current === id ? undefined : current))
-              }
-            >
-              <button
-                type="button"
-                className="floor-marker__button"
-                aria-label={`${label}，${status}`}
-                aria-expanded={active === id}
-                aria-controls={`floor-detail-${id}`}
-                onFocus={(event) => {
-                  if (event.currentTarget.matches(':focus-visible'))
-                    setFocused(id);
+        {floorPoints.map((point) => {
+          const { id, kind, state, label, room, status } = point;
+          return (
+            <div className="floor-plan__room" key={id}>
+              <span className="floor-plan__room-name">{room}</span>
+              <div
+                className="floor-marker"
+                data-state={state}
+                data-open={active === id}
+                onPointerEnter={(event) => {
+                  if (event.pointerType === 'mouse') setHovered(id);
                 }}
-                onBlur={() =>
-                  setFocused((current) =>
+                onPointerLeave={() =>
+                  setHovered((current) =>
                     current === id ? undefined : current,
                   )
                 }
-                onClick={() => {
-                  setPinned(pinned === id ? undefined : id);
-                  setHovered(undefined);
-                  setFocused(undefined);
-                }}
               >
-                <EquipmentIcon kind={kind} state="stopped" />
-                {state !== 'stopped' && (
-                  <span className="floor-marker__badge" aria-hidden="true">
-                    {state === 'fault' ? '!' : '×'}
-                  </span>
-                )}
-              </button>
-              <div
-                className="floor-marker__detail"
-                id={`floor-detail-${id}`}
-                aria-hidden={active !== id}
-              >
-                <strong>{label}</strong>
-                <span className="floor-marker__status">{status}</span>
-                <small>
-                  {id} · {room}
-                </small>
+                <button
+                  type="button"
+                  className="floor-marker__button"
+                  aria-label={`${label}，${status}`}
+                  aria-expanded={active === id}
+                  aria-controls={`floor-detail-${id}`}
+                  onFocus={(event) => {
+                    if (event.currentTarget.matches(':focus-visible'))
+                      setFocused(id);
+                  }}
+                  onBlur={() =>
+                    setFocused((current) =>
+                      current === id ? undefined : current,
+                    )
+                  }
+                  onClick={() => {
+                    setPinned(pinned === id ? undefined : id);
+                    setHovered(undefined);
+                    setFocused(undefined);
+                  }}
+                >
+                  <EquipmentIcon kind={kind} state="stopped" />
+                  {(state === 'fault' || state === 'offline') && (
+                    <span className="floor-marker__badge" aria-hidden="true">
+                      {state === 'fault' ? '!' : '×'}
+                    </span>
+                  )}
+                </button>
+                <div
+                  className="floor-marker__detail"
+                  id={`floor-detail-${id}`}
+                  aria-hidden={active !== id}
+                >
+                  <strong>{label}</strong>
+                  <span className="floor-marker__status">{status}</span>
+                  {'reading' in point && <span>{point.reading}</span>}
+                  <small>
+                    {id} · {room}
+                  </small>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );
