@@ -10,6 +10,7 @@ import './scada-icon-catalog.css';
 type Icon = ComponentProps<typeof EquipmentIcon>;
 type Sample = Icon & { label: string };
 type Row = { name: string; samples: Sample[] };
+type AlarmPreviewState = 'unacknowledged' | 'acknowledged';
 
 function sample(
   kind: Icon['kind'],
@@ -234,10 +235,10 @@ const subsystemIcons: Sample[] = [
 
 function CatalogRows({
   rows,
-  showAlarmBadge = false,
+  alarmState,
 }: {
   rows: Row[];
-  showAlarmBadge?: boolean;
+  alarmState?: AlarmPreviewState;
 }) {
   return (
     <div className="icon-catalog__rows">
@@ -245,24 +246,30 @@ function CatalogRows({
         <section className="icon-catalog__row" key={name}>
           <h3>{name}</h3>
           <ul className="icon-catalog__samples">
-            {samples.map(({ label, ...icon }) => (
-              <li key={label}>
-                <span
-                  className="icon-catalog__marker"
-                  data-point-alarm={
-                    showAlarmBadge && isEquipmentAlarmState(icon.state)
-                      ? 'unacknowledged'
-                      : undefined
-                  }
-                >
-                  <EquipmentIcon {...icon} />
-                  {showAlarmBadge && isEquipmentAlarmState(icon.state) && (
-                    <PointStatusBadge state="unacknowledged" />
+            {samples.map(({ label, ...icon }) => {
+              const pointAlarm = isEquipmentAlarmState(icon.state)
+                ? alarmState
+                : undefined;
+              return (
+                <li key={label}>
+                  <span
+                    className="icon-catalog__marker"
+                    data-point-alarm={pointAlarm}
+                  >
+                    <EquipmentIcon {...icon} />
+                    {pointAlarm && <PointStatusBadge state={pointAlarm} />}
+                  </span>
+                  <span>{label}</span>
+                  {pointAlarm && (
+                    <small className="icon-catalog__alarm-state">
+                      {pointAlarm === 'acknowledged'
+                        ? '已確認・未復歸'
+                        : '未確認'}
+                    </small>
                   )}
-                </span>
-                <span>{label}</span>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         </section>
       ))}
@@ -270,9 +277,14 @@ function CatalogRows({
   );
 }
 
-function AcknowledgmentPreview() {
-  const [acknowledged, setAcknowledged] = useState(false);
-  const alarmState = acknowledged ? 'acknowledged' : 'unacknowledged';
+function AcknowledgmentPreview({
+  alarmState,
+  onToggle,
+}: {
+  alarmState: AlarmPreviewState;
+  onToggle: () => void;
+}) {
+  const acknowledged = alarmState === 'acknowledged';
   return (
     <div className="icon-catalog__acknowledgment">
       <span className="icon-catalog__marker" data-point-alarm={alarmState}>
@@ -291,7 +303,7 @@ function AcknowledgmentPreview() {
       <button
         className="icon-catalog__ack-action"
         type="button"
-        onClick={() => setAcknowledged(!acknowledged)}
+        onClick={onToggle}
       >
         <EquipmentIcon kind="acknowledged" state="acknowledged" />
         {acknowledged ? '重置示範' : '示範確認警報'}
@@ -301,6 +313,9 @@ function AcknowledgmentPreview() {
 }
 
 export function ScadaIconCatalog() {
+  const [alarmState, setAlarmState] =
+    useState<AlarmPreviewState>('unacknowledged');
+
   return (
     <>
       <div className="icon-catalog__links">
@@ -321,8 +336,15 @@ export function ScadaIconCatalog() {
         <p>
           門位與窗戶範例以異於設定的常態位置示範警報。點位接線與觸發條件依案場設定。
         </p>
-        <AcknowledgmentPreview />
-        <CatalogRows rows={alarmRows} showAlarmBadge />
+        <AcknowledgmentPreview
+          alarmState={alarmState}
+          onToggle={() =>
+            setAlarmState((current) =>
+              current === 'acknowledged' ? 'unacknowledged' : 'acknowledged',
+            )
+          }
+        />
+        <CatalogRows rows={alarmRows} alarmState={alarmState} />
       </section>
       <section className="panel wide" id="subsystem-icons">
         <h2>子系統導覽圖示</h2>

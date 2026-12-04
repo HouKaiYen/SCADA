@@ -65,6 +65,11 @@
   right: -5px;
 }
 
+.icon-catalog__alarm-state {
+  color: #8c2027;
+  font-weight: 700;
+}
+
 .icon-catalog__acknowledgment {
   display: flex;
   flex-wrap: wrap;
