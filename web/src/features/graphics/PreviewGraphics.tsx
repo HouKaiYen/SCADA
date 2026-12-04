@@ -67,6 +67,12 @@ export function PreviewGraphic({
     Partial<Record<number, boolean>>
   >({});
   const fanFault = isFan ? (fanFaultByFloor[floor] ?? false) : undefined;
+  const [fanCommandByFloor, setFanCommandByFloor] = useState<
+    Partial<Record<number, boolean>>
+  >({});
+  const fanCommand = fanCommandByFloor[floor] ?? true;
+  const fanRunning = !showAlternate;
+  const canControlFan = isFan && !editing;
   const [linkageByFloor, setLinkageByFloor] = useState<
     Partial<Record<number, HvacLinkage>>
   >({});
@@ -149,7 +155,7 @@ export function PreviewGraphic({
                 ? `${reading.unit} · ${fanFault ? '故障' : '無故障'}`
                 : reading.state,
               reading: isFan
-                ? `運轉 DI ${Number(!showAlternate)} · 故障 DI ${Number(fanFault)}`
+                ? `運轉 DI ${Number(fanRunning)} · 故障 DI ${Number(fanFault)}`
                 : reading.unit,
               alarm: fanFault,
               position,
@@ -173,6 +179,32 @@ export function PreviewGraphic({
                       ? '開啟'
                       : '關閉'}
                 </button>
+              ) : canControlFan ? (
+                <>
+                  <button
+                    type="button"
+                    className="graphic-equipment-switch"
+                    role="switch"
+                    aria-label="風機啟停控制"
+                    aria-checked={fanCommand}
+                    onClick={() =>
+                      setFanCommandByFloor((current) => ({
+                        ...current,
+                        [floor]: !(current[floor] ?? true),
+                      }))
+                    }
+                  >
+                    <EquipmentIcon
+                      kind="switch"
+                      state={fanCommand ? 'on' : 'off'}
+                    />
+                    風機啟停
+                  </button>
+                  <small aria-live="polite">
+                    {`命令：${fanCommand ? '啟動' : '停止'}`}
+                    {fanCommand !== fanRunning && ' · 等待運轉回饋'}
+                  </small>
+                </>
               ) : undefined,
             },
           ]
@@ -205,7 +237,7 @@ export function PreviewGraphic({
             type="button"
             role="switch"
             aria-label="模擬運轉 DI"
-            aria-checked={!showAlternate}
+            aria-checked={fanRunning}
             onClick={toggleReading}
           >
             運轉 DI {showAlternate ? '0' : '1'} · {reading.unit}
