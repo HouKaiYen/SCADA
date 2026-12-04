@@ -61,7 +61,7 @@ MediaMTX 的 HLS 入口必須要求專用的 `scada-relay` 帳號。移除預設
 
 離線包內的 `mediamtx/mediamtx.template.yml` 已設定本機 HLS、fMP4 和停用其他監聽服務。使用 MediaMTX 啟動環境的 `MTX_AUTHINTERNALUSERS_0_PASS` 傳入中繼密碼，將 `MTX_AUTHINTERNALUSERS_0_PERMISSIONS_0_PATH` 設為核准的串流路徑，例如 `entrance`。用 `MTX_PATHS_ENTRANCE_SOURCE` 提供 RTSP 來源，再由 SCADA 的 `CameraVideo__Streams__lobby` 指向 `entrance`。多部攝影機可由部署設定為中繼帳號加入多個明列的路徑權限。實際啟動前可先執行 `mediamtx.exe --validate-conf=mediamtx.template.yml` 檢查設定。[MediaMTX 設定參考](https://mediamtx.org/docs/references/configuration-file)
 
-本機整合測試使用 FFmpeg 產生測試圖案，透過受控的回環 RTSP 來源驗證 MediaMTX 轉發、SCADA 授權、fMP4 影像和斷線回應。將 `SCADA_BDD_SERVER_EXE`、`SCADA_MEDIAMTX_EXE`、`SCADA_FFMPEG_EXE` 設成各自的執行檔路徑，將 `ConnectionStrings__Scada` 指向新的隔離資料庫，再執行 `node web/tests/camera-mediamtx.mjs`。FFmpeg 只用於測試。
+本機整合測試使用 FFmpeg 產生測試圖案，透過受控的回環 RTSP 來源驗證 MediaMTX 轉發、SCADA 授權、fMP4 影像和斷線回應。將 `SCADA_BDD_SERVER_EXE`、`SCADA_MEDIAMTX_EXE`、`SCADA_FFMPEG_EXE` 設成各自的執行檔路徑，將 `ConnectionStrings__Scada` 指向新的隔離資料庫，再執行 `node web/tests/api/camera-mediamtx.mjs`。FFmpeg 只用於測試。
 
 ## 組裝離線安裝素材
 

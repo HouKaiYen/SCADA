@@ -27,7 +27,7 @@ public Task<IResult> ListAsync(CancellationToken cancellationToken)
 - 模組端點使用屬性路由，Controller 放在功能模組內。以 `GraphicsController` 為例，內部類別加上 `[Controller]`，由 `Api/ScadaControllers.cs` 註冊的探索機制載入。主機以 `MapControllers()` 統一映射模組路由。部署探針 `GET /api/health` 與 SPA fallback 維持主機基礎設施的映射。
 - Controller 宣告 HTTP 方法、路徑、路由／查詢／JSON 繫結及授權政策，傳遞取消權杖，並負責 Cookie、回應標頭和結果轉譯。JSON 沿用 camelCase。格式錯誤回傳空白 400，非支援的請求媒體類型回傳 415。這些既有端點應保留目前的錯誤內文及狀態碼。
 - 請求與回應使用傳輸 DTO 或明確投影。模組服務透過建構函式注入，執行業務驗證及資料操作，回傳資料或操作結果。Controller 將結果轉成 HTTP 回應，可參考 `AlarmsController` 與 `AlarmApiService`。
-- 新增設備控制、排程或連動時，在對應模組新增 Controller 與服務。查看、控制、排程編輯及發布依各自的授權政策。排程和連動透過共用設備控制服務執行，沿用命令回饋與稽核。新增或修改 API 時，在 `web/tests/` 驗證 URL、方法、JSON 與錯誤契約，並用無權限帳號驗證拒絕後的資料或設備狀態。
+- 新增設備控制、排程或連動時，在對應模組新增 Controller 與服務。查看、控制、排程編輯及發布依各自的授權政策。排程和連動透過共用設備控制服務執行，沿用命令回饋與稽核。新增或修改 API 時，在 `web/tests/api/` 驗證 URL、方法、JSON 與錯誤契約，並用無權限帳號驗證拒絕後的資料或設備狀態。
 
 回歸檢查可用 `dotnet build SCADA.slnx`、`dotnet format SCADA.slnx --verify-no-changes --no-restore`、`npm --prefix web run lint`、`npm --prefix web run typecheck` 及 `npm --prefix web run test:bdd`。BDD 需要專用的 PostgreSQL 測試資料庫，使用與 CI 相同的 `ConnectionStrings__Scada` 和 `PG*` 連線設定。
 
@@ -57,5 +57,6 @@ public Task<IResult> ListAsync(CancellationToken cancellationToken)
 ## React 與測試
 
 - 新增功能放在 web/src/features/<feature>/，例如 features/accounts/ 和 features/licensing/。元件、API 呼叫與狀態就近維護。入口保留 web/src/main.tsx。
-- 跨模組 BDD 使用 web/tests 及 tests 的既有入口，對應 OpenSpec 情境並使用隔離資料庫。
+- `web/src/app/` 組合路由、工作區版型與首頁。圖例展示與平面圖互動放在 `web/src/features/graphics/gallery/`，案場子系統資料與設定放在 `web/src/features/subsystems/`。共用圖示、狀態徽記及全站樣式放在 `web/src/shared/`。
+- API BDD 放在 `web/tests/api/`，從 `npm --prefix web run test:bdd` 執行跨模組情境並使用隔離資料庫。PowerShell、SQL 與 .NET 驗證仍使用儲存庫根目錄的 `tests/`。
 - CI 檢查目錄、格式與行為。審閱時核對職責與跨模組依賴。
