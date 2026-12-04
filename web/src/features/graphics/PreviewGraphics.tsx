@@ -114,7 +114,7 @@ export function PreviewGraphic({
     return (
       <div className="overview">
         {floorPicker}
-        <div className="wide">
+        <div className="panel wide">
           <PreviewIntercomCard floor={floor} />
         </div>
       </div>

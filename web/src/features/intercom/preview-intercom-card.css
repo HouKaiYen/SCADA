@@ -1,10 +1,54 @@
+.intercom-floor-plan {
+  position: relative;
+  border: 1px solid #8191a5;
+  border-radius: 8px;
+  background: white;
+}
+
+.intercom-floor-plan img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.intercom-floor-plan .intercom-floor-plan__marker {
+  position: absolute;
+  top: 43%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.intercom-floor-plan__simulate {
+  margin-top: 12px;
+}
+
 .intercom-card {
-  width: min(100%, 360px);
+  position: absolute;
+  top: min(calc(43% + 30px), 50%);
+  left: 50%;
+  z-index: 1;
+  box-sizing: border-box;
+  width: min(calc(100% - 16px), 360px);
+  max-height: calc(50% - 8px);
+  overflow: auto;
+  transform: translateX(-50%);
   border: 1px solid #8c9bad;
   border-radius: 10px;
   background: #fff;
   color: #172d44;
   box-shadow: 0 4px 12px #14273f20;
+}
+
+@media (max-width: 550px) {
+  .intercom-card {
+    top: 8px;
+    max-height: calc(100% - 16px);
+  }
+}
+
+.intercom-card__close {
+  margin-inline-start: auto;
+  min-width: 42px;
 }
 
 .intercom-card__header {
@@ -78,4 +122,8 @@
 .intercom-card__acknowledge {
   grid-column: 2 / -1;
   justify-self: end;
+}
+
+.intercom-card__points li[hidden] {
+  display: none;
 }

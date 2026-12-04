@@ -402,9 +402,7 @@ export function ScadaIconCatalog() {
       </section>
       <section className="panel wide" id="intercom-subsystem">
         <h2>對講機子系統</h2>
-        <div className="icon-catalog__intercom-preview">
-          <PreviewIntercomCard />
-        </div>
+        <PreviewIntercomCard />
       </section>
     </>
   );
