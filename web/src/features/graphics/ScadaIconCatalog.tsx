@@ -210,7 +210,7 @@ const intercomRows: Row[] = [
     ],
   },
   {
-    name: '緊急求救（依案場配置）',
+    name: '平面圖標記',
     samples: [
       sample('intercom', 'stopped', '對講機待命'),
       sample('intercom', 'fault', '對講機求救'),
@@ -292,6 +292,7 @@ export function ScadaIconCatalog() {
         <a href="#equipment-states">設備運轉狀態</a>
         <a href="#alarm-states">警報與確認</a>
         <a href="#subsystem-icons">子系統導覽</a>
+        <a href="#intercom-subsystem">對講機圖示</a>
         <a href="#floor-point-preview">平面圖示範</a>
       </div>
       <section className="panel wide" id="equipment-states">
@@ -323,9 +324,13 @@ export function ScadaIconCatalog() {
       </section>
       <section className="panel wide" id="intercom-subsystem">
         <h2>對講機子系統</h2>
-        <p>
-          磁簧點位依實際安裝位置顯示為門位或窗戶。點位是否配置與警報條件由案場決定。
-        </p>
+        <ul className="icon-catalog__samples">
+          <li>
+            <EquipmentIcon kind="intercom" state="stopped" />
+            <span>子系統入口圖示</span>
+          </li>
+        </ul>
+        <p>平面圖沿用同一個對講機符號。設備發出求救時，加上警報徽記。</p>
         <CatalogRows rows={intercomRows} showAlarmBadge />
       </section>
     </>
