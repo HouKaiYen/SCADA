@@ -4,7 +4,7 @@ import {
 } from '../../shared/ui/EquipmentIcon';
 import { PointStatusBadge } from '../../shared/ui/PointStatusBadge';
 import type { ComponentProps } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LightingCircuitPreview } from './LightingCircuitPreview';
 import { CameraCoveragePreview } from './CameraCoveragePreview';
 import { ScadaIconCatalog } from './ScadaIconCatalog';
@@ -144,13 +144,33 @@ const floorPoints = [
 ] as const;
 
 function FloorPlanIconPreview() {
+  const floorPlan = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState<string>();
   const [focused, setFocused] = useState<string>();
-  const [pinned, setPinned] = useState<string>();
+  const [pinned, setPinned] = useState(() => new Set<string>());
   const [acknowledged, setAcknowledged] = useState(() => new Set(['WL-01']));
-  const active = pinned ?? focused ?? hovered;
+
+  function keepOpen(id: string) {
+    setPinned((current) =>
+      current.has(id) ? current : new Set([...current, id]),
+    );
+  }
 
   useEffect(() => {
+    function closeCards() {
+      setPinned((current) => (current.size ? new Set<string>() : current));
+      setHovered(undefined);
+      setFocused(undefined);
+    }
+
+    function dismissOutside(event: PointerEvent) {
+      const marker =
+        event.target instanceof Element
+          ? event.target.closest('.floor-marker')
+          : null;
+      if (!marker || !floorPlan.current?.contains(marker)) closeCards();
+    }
+
     function dismiss(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         document.activeElement
@@ -159,22 +179,25 @@ function FloorPlanIconPreview() {
             '.floor-marker__button',
           )
           ?.focus();
-        setPinned(undefined);
-        setHovered(undefined);
-        setFocused(undefined);
+        closeCards();
       }
     }
+    window.addEventListener('pointerdown', dismissOutside);
     window.addEventListener('keydown', dismiss);
-    return () => window.removeEventListener('keydown', dismiss);
+    return () => {
+      window.removeEventListener('pointerdown', dismissOutside);
+      window.removeEventListener('keydown', dismiss);
+    };
   }, []);
 
   return (
     <section className="panel wide" id="floor-point-preview">
       <h2>平面圖標記預覽</h2>
-      <p>移到設備圖示上可看詳情，點選可固定卡片，再點一次收起。</p>
-      <div className="floor-plan">
+      <p>點選設備可同時開啟多張卡片。點空白處或按 Esc 可全部收起。</p>
+      <div className="floor-plan" ref={floorPlan}>
         {floorPoints.map((point) => {
           const { id, kind, state, label, room, status } = point;
+          const isOpen = pinned.has(id) || hovered === id || focused === id;
           const isAlarm = isEquipmentAlarmState(state);
           const isAcknowledged = isAlarm && acknowledged.has(id);
           const alarmState = isAcknowledged ? 'acknowledged' : 'unacknowledged';
@@ -184,7 +207,7 @@ function FloorPlanIconPreview() {
               <div
                 className="floor-marker"
                 data-state={isAlarm ? 'fault' : state}
-                data-open={active === id}
+                data-open={isOpen}
                 onBlur={(event) => {
                   if (!event.currentTarget.contains(event.relatedTarget)) {
                     setFocused((current) =>
@@ -205,7 +228,7 @@ function FloorPlanIconPreview() {
                   type="button"
                   className="floor-marker__button"
                   aria-label={`${label}，${status}${isAcknowledged ? '，已確認' : ''}`}
-                  aria-expanded={active === id}
+                  aria-expanded={isOpen}
                   aria-controls={`floor-detail-${id}`}
                   data-point-alarm={isAlarm ? alarmState : undefined}
                   onFocus={(event) => {
@@ -213,7 +236,7 @@ function FloorPlanIconPreview() {
                       setFocused(id);
                   }}
                   onClick={() => {
-                    setPinned(pinned === id ? undefined : id);
+                    keepOpen(id);
                     setHovered(undefined);
                     setFocused(undefined);
                   }}
@@ -228,7 +251,7 @@ function FloorPlanIconPreview() {
                 <div
                   className="floor-marker__detail"
                   id={`floor-detail-${id}`}
-                  aria-hidden={active !== id}
+                  aria-hidden={!isOpen}
                 >
                   <strong>{label}</strong>
                   <span className="floor-marker__status">{status}</span>
@@ -242,7 +265,7 @@ function FloorPlanIconPreview() {
                       aria-disabled={isAcknowledged}
                       onClick={() => {
                         if (isAcknowledged) return;
-                        setPinned(id);
+                        keepOpen(id);
                         setAcknowledged((current) => new Set([...current, id]));
                       }}
                     >
