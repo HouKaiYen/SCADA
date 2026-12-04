@@ -51,7 +51,7 @@
   align-items: center;
   gap: 16px;
 }
-.schedule-entry {
+.overview-entry {
   display: flex;
   align-self: start;
   align-items: center;
@@ -59,10 +59,10 @@
   gap: 16px;
   text-decoration: none;
 }
-.schedule-entry h2 {
+.overview-entry h2 {
   margin: 0;
 }
-.schedule-entry:hover {
+.overview-entry:hover {
   background: #f4f8ff;
 }
 .login {

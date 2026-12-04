@@ -21,7 +21,7 @@ export function resolvePreviewRoute(path: string) {
     case '/monitoring/alarms/history':
       return {
         title: '警報歷史',
-        content: <PreviewAlarmHistory summary={false} />,
+        content: <PreviewAlarmHistory />,
       };
     case '/monitoring/alarms/event':
       return { title: '警報詳情', content: <PreviewAlarms view="event" /> };

@@ -50,12 +50,6 @@
   display: block;
   color: #50617a;
 }
-.alarm-history-scroll {
-  max-height: 14rem;
-  overflow-y: scroll;
-  scrollbar-gutter: stable;
-  padding-inline-end: 8px;
-}
 .alarm-history li {
   display: flex;
   align-items: center;

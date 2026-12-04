@@ -25,24 +25,14 @@ const historyEvents = [
   { time: '昨日 17:53', title: '梯廳對講機通訊逾時', recovered: true },
 ];
 
-export function PreviewAlarmHistory({ summary = true }: { summary?: boolean }) {
+export function PreviewAlarmHistory() {
   return (
     <section className="panel">
       <div className="alarm-section-heading">
         <h2>警報歷史</h2>
-        {summary ? (
-          <a href="/monitoring/alarms/history">查看完整歷史</a>
-        ) : (
-          <a href="/monitoring/alarms/event">查看最新事件</a>
-        )}
+        <a href="/monitoring/alarms/event">查看最新事件</a>
       </div>
-      <ol
-        className={
-          summary ? 'alarm-history alarm-history-scroll' : 'alarm-history'
-        }
-        tabIndex={summary ? 0 : undefined}
-        aria-label="最近 10 筆警報紀錄"
-      >
+      <ol className="alarm-history" aria-label="最近 10 筆警報紀錄">
         {historyEvents.map(({ time, title, recovered }) => (
           <li key={time}>
             <div>
