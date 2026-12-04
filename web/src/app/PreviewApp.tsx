@@ -5,6 +5,7 @@ import {
   subsystems,
 } from '../features/graphics/PreviewGraphics';
 import { PreviewSchedules } from '../features/schedules/PreviewSchedules';
+import { EquipmentIconGallery } from '../features/graphics/EquipmentIconGallery';
 import {
   isConfigured,
   PreviewSubsystemSettings,
@@ -134,6 +135,17 @@ function route(path: string) {
 export function PreviewApp() {
   const path = window.location.pathname.replace(/\/$/, '') || '/';
   const role = sessionStorage.getItem(sessionKey);
+  if (path === '/icons') {
+    return (
+      <main className="content">
+        <p>
+          <a href="/">SCADA 預覽入口</a>
+        </p>
+        <h1>設備與狀態圖例</h1>
+        <EquipmentIconGallery />
+      </main>
+    );
+  }
   if (path === '/') {
     return (
       <main className="login">
@@ -192,6 +204,7 @@ export function PreviewApp() {
           <a href="/monitoring/alarms">即時警報</a>
           <a href="/monitoring/alarms/history">警報歷史</a>
           <a href="/monitoring/schedules">排程設定</a>
+          <a href="/icons">設備與狀態圖例</a>
           {role === 'engineer' && <a href="/engineering">工程工作區</a>}
         </nav>
         <main className="content">

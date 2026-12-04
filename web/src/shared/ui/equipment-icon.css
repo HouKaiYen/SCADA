@@ -1,0 +1,60 @@
+.equipment-icon {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  color: #57687c;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.equipment-icon[data-state='on'],
+.equipment-icon[data-state='running'] {
+  color: #176345;
+}
+
+.equipment-icon[data-state='fault'] {
+  color: #a3292e;
+}
+
+.equipment-icon[data-state='offline'] {
+  color: #57687c;
+}
+
+.equipment-icon__rotor {
+  transform-origin: center;
+  transform-box: fill-box;
+}
+
+.equipment-icon__rays,
+.equipment-icon__closed {
+  display: none;
+}
+
+.equipment-icon[data-state='on'] .equipment-icon__rays,
+.equipment-icon[data-state='on'] .equipment-icon__closed {
+  display: inline;
+}
+
+.equipment-icon[data-state='on'] .equipment-icon__knob {
+  transform: translateX(12px);
+  fill: currentColor;
+}
+
+.equipment-icon[data-state='on'] .equipment-icon__open {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .equipment-icon[data-state='running'] .equipment-icon__rotor {
+    animation: equipment-rotation 2s linear infinite;
+  }
+}
+
+@keyframes equipment-rotation {
+  to {
+    transform: rotate(360deg);
+  }
+}
