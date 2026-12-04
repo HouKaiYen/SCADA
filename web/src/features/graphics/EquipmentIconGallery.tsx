@@ -42,6 +42,8 @@ const groups: { name: string; samples: IconSample[] }[] = [
       { kind: 'waterLevel', state: 'water-low', label: '低水位' },
       { kind: 'flood', state: 'normal', label: '未偵測淹水' },
       { kind: 'flood', state: 'flood-detected', label: '偵測到淹水' },
+      { kind: 'waterLeak', state: 'normal', label: '未偵測漏水' },
+      { kind: 'waterLeak', state: 'fault', label: '漏水警報' },
       { kind: 'tankHatch', state: 'stopped', label: '水箱蓋' },
     ],
   },
@@ -158,6 +160,14 @@ const floorPoints = [
     label: '瓦斯偵測器',
     room: '廚房',
     status: '瓦斯外洩警報',
+  },
+  {
+    kind: 'waterLeak',
+    state: 'fault',
+    id: 'WL-01',
+    label: '漏水感知器',
+    room: '管道間',
+    status: '漏水警報',
   },
 ] as const;
 

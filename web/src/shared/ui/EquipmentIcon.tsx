@@ -103,6 +103,12 @@ const equipment = {
       />
     </>
   ),
+  waterLeak: (
+    <>
+      <path d="M7 9h34v9H28m-8 0H7zM24 20c-3 5-8 10-8 15a8 8 0 0 0 16 0c0-5-5-10-8-15z" />
+      <path d="M20 35a4 4 0 0 0 4 4" />
+    </>
+  ),
   flood: (
     <>
       <rect x="14" y="9" width="20" height="13" rx="3" />
