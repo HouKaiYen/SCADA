@@ -61,7 +61,7 @@ const floorPoints = [
     status: '關閉',
   },
   {
-    kind: 'intercom',
+    kind: 'sos',
     state: 'fault',
     id: 'IC-01',
     label: '對講機',

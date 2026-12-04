@@ -104,15 +104,29 @@ const alarmRows: Row[] = [
   {
     name: '門位 · 常開',
     samples: [
-      sample('door', 'normal', '開啟'),
+      sample('door', 'normal', '開啟・無警報'),
       sample('doorClosed', 'fault', '關閉警報'),
     ],
   },
   {
     name: '門位 · 常關',
     samples: [
-      sample('doorClosed', 'normal', '關閉'),
+      sample('doorClosed', 'normal', '關閉・無警報'),
       sample('door', 'fault', '開啟警報'),
+    ],
+  },
+  {
+    name: '窗戶 · 常開',
+    samples: [
+      sample('windowOpen', 'normal', '開啟・無警報'),
+      sample('window', 'fault', '關閉警報'),
+    ],
+  },
+  {
+    name: '窗戶 · 常關',
+    samples: [
+      sample('window', 'normal', '關閉・無警報'),
+      sample('windowOpen', 'fault', '開啟警報'),
     ],
   },
   {
@@ -135,7 +149,7 @@ const alarmRows: Row[] = [
     samples: [
       sample('sos', 'normal', '待命'),
       sample('sos', 'fault', '緊急求救警報'),
-      sample('intercom', 'fault', '對講機求救'),
+      sample('sos', 'fault', '對講機求救'),
     ],
   },
   {
@@ -189,6 +203,13 @@ const alarmRows: Row[] = [
     ],
   },
   {
+    name: '瓦斯偵測',
+    samples: [
+      sample('gasLeak', 'normal', '未偵測外洩'),
+      sample('gasLeak', 'fault', '瓦斯外洩警報'),
+    ],
+  },
+  {
     name: '設備狀態',
     samples: [
       sample('normal', 'normal', '正常'),
@@ -209,38 +230,6 @@ const subsystemIcons: Sample[] = [
   sample('intercom', 'stopped', '對講機'),
   sample('gasLeak', 'stopped', '環境與氣體偵測'),
   sample('property', 'stopped', '物業管理'),
-];
-
-const intercomRows: Row[] = [
-  {
-    name: '門位與磁簧',
-    samples: [
-      sample('door', 'stopped', '門位開啟'),
-      sample('doorClosed', 'normal', '門位關閉'),
-      sample('window', 'stopped', '窗戶磁簧'),
-    ],
-  },
-  {
-    name: '一氧化碳',
-    samples: [
-      sample('carbonMonoxide', 'normal', '一氧化碳正常'),
-      sample('carbonMonoxide', 'fault', '一氧化碳警報'),
-    ],
-  },
-  {
-    name: '瓦斯偵測',
-    samples: [
-      sample('gasLeak', 'normal', '未偵測外洩'),
-      sample('gasLeak', 'fault', '瓦斯外洩警報'),
-    ],
-  },
-  {
-    name: '平面圖標記',
-    samples: [
-      sample('intercom', 'stopped', '對講機待命'),
-      sample('intercom', 'fault', '對講機求救'),
-    ],
-  },
 ];
 
 function CatalogRows({
@@ -318,7 +307,7 @@ export function ScadaIconCatalog() {
         <a href="#equipment-states">設備運轉狀態</a>
         <a href="#alarm-states">警報與確認</a>
         <a href="#subsystem-icons">子系統導覽</a>
-        <a href="#intercom-subsystem">對講機圖示</a>
+        <a href="#intercom-subsystem">對講機卡片</a>
         <a href="#ats-preview">ATS 圖示</a>
         <a href="#floor-point-preview">平面圖示範</a>
       </div>
@@ -330,7 +319,7 @@ export function ScadaIconCatalog() {
       <section className="panel wide" id="alarm-states">
         <h2>平面圖 · 警報與確認</h2>
         <p>
-          門位範例以異於設定的常態位置示範警報。點位接線與觸發條件依案場設定。
+          門位與窗戶範例以異於設定的常態位置示範警報。點位接線與觸發條件依案場設定。
         </p>
         <AcknowledgmentPreview />
         <CatalogRows rows={alarmRows} showAlarmBadge />
@@ -355,14 +344,6 @@ export function ScadaIconCatalog() {
         <div className="icon-catalog__intercom-preview">
           <PreviewIntercomCard />
         </div>
-        <ul className="icon-catalog__samples">
-          <li>
-            <EquipmentIcon kind="intercom" state="stopped" />
-            <span>子系統入口圖示</span>
-          </li>
-        </ul>
-        <p>平面圖沿用同一個對講機符號。設備發出求救時，加上警報徽記。</p>
-        <CatalogRows rows={intercomRows} showAlarmBadge />
       </section>
     </>
   );

@@ -118,6 +118,12 @@ const equipment = {
       <path d="M24 8v32M7 24h34" />
     </>
   ),
+  windowOpen: (
+    <>
+      <rect x="7" y="8" width="34" height="32" rx="2" />
+      <path d="M10 10l22 7v14l-22 7zM10 24h22M25 15v18" />
+    </>
+  ),
   shutter: (
     <>
       <path d="M7 41V8h34v33M12 14h24v23H12zM12 20h24m-24 6h24m-24 6h24" />
