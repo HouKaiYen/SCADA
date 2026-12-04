@@ -24,6 +24,8 @@ const groups: { name: string; samples: IconSample[] }[] = [
     samples: [
       { kind: 'fan', state: 'running', label: '風機運轉' },
       { kind: 'fan', state: 'stopped', label: '風機停止' },
+      { kind: 'acSwitch', state: 'on', label: '空調開關開啟' },
+      { kind: 'acSwitch', state: 'off', label: '空調開關關閉' },
     ],
   },
   {
@@ -37,6 +39,7 @@ const groups: { name: string; samples: IconSample[] }[] = [
       { kind: 'waterLevel', state: 'water-low', label: '低水位' },
       { kind: 'flood', state: 'normal', label: '未偵測淹水' },
       { kind: 'flood', state: 'flood-detected', label: '偵測到淹水' },
+      { kind: 'tankHatch', state: 'stopped', label: '水箱蓋' },
     ],
   },
   {
@@ -64,11 +67,83 @@ const groups: { name: string; samples: IconSample[] }[] = [
     name: '影像監控',
     samples: [{ kind: 'camera', state: 'stopped', label: '攝影機' }],
   },
+  {
+    name: '門位與出入口',
+    samples: [
+      { kind: 'door', state: 'stopped', label: '門位' },
+      { kind: 'window', state: 'stopped', label: '窗戶' },
+      { kind: 'shutter', state: 'stopped', label: '捲門' },
+      { kind: 'ladderHatch', state: 'stopped', label: '爬梯蓋' },
+      { kind: 'infrared', state: 'stopped', label: '紅外線感知' },
+    ],
+  },
+  {
+    name: '求救與押扣',
+    samples: [
+      { kind: 'sos', state: 'fault', label: '緊急求救' },
+      { kind: 'intercom', state: 'stopped', label: '對講機' },
+      { kind: 'pushButton', state: 'stopped', label: '押扣' },
+    ],
+  },
 ];
+
+const floorPoints = [
+  {
+    kind: 'door',
+    state: 'stopped',
+    label: '大門',
+    room: '入口',
+    status: '關閉',
+  },
+  {
+    kind: 'intercom',
+    state: 'fault',
+    label: '對講機',
+    room: '梯廳',
+    status: '緊急求救',
+  },
+  {
+    kind: 'tankHatch',
+    state: 'stopped',
+    label: '水箱蓋',
+    room: '設備間',
+    status: '開啟',
+  },
+  {
+    kind: 'infrared',
+    state: 'offline',
+    label: '紅外線',
+    room: '走廊',
+    status: '離線',
+  },
+] as const;
+
+function FloorPlanIconPreview() {
+  return (
+    <section className="panel wide">
+      <h2>平面圖標記預覽</h2>
+      <div className="floor-plan">
+        {floorPoints.map(({ kind, state, label, room, status }) => (
+          <div className="floor-plan__room" key={room}>
+            <span className="floor-plan__room-name">{room}</span>
+            <div className="floor-marker" data-state={state}>
+              <EquipmentIcon kind={kind} state="stopped" />
+              <div>
+                <strong>{label}</strong>
+                <span className="floor-marker__status">{status}</span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 export function EquipmentIconGallery() {
   return (
     <div className="overview">
+      <FloorPlanIconPreview />
       <section className="panel wide">
         <h2>ATS 自動切換開關</h2>
         <p>

@@ -9,6 +9,67 @@ const blades = (
 );
 
 const equipment = {
+  door: (
+    <>
+      <path d="M10 41V7h27v34M17 41V12l16 4v21z" />
+      <circle cx="28" cy="26" r="1.5" fill="currentColor" />
+    </>
+  ),
+  sos: (
+    <>
+      <circle cx="24" cy="24" r="18" />
+      <path d="M24 13v13" />
+      <circle cx="24" cy="32" r="2" fill="currentColor" />
+    </>
+  ),
+  intercom: (
+    <>
+      <rect x="11" y="5" width="26" height="38" rx="4" />
+      <path d="M17 13h14m-14 5h14m-14 5h14" />
+      <circle cx="24" cy="33" r="4" />
+    </>
+  ),
+  pushButton: (
+    <>
+      <rect x="7" y="7" width="34" height="34" rx="5" />
+      <circle cx="24" cy="24" r="10" />
+      <circle cx="24" cy="24" r="5" />
+    </>
+  ),
+  window: (
+    <>
+      <rect x="7" y="8" width="34" height="32" rx="2" />
+      <path d="M24 8v32M7 24h34" />
+    </>
+  ),
+  shutter: (
+    <>
+      <path d="M7 41V8h34v33M12 14h24v23H12zM12 20h24m-24 6h24m-24 6h24" />
+    </>
+  ),
+  acSwitch: (
+    <>
+      <rect x="6" y="8" width="36" height="30" rx="5" />
+      <path d="M20 14v18m-7-4 14-10m-14 0 14 10m5-6h4m-4 6h4" />
+    </>
+  ),
+  tankHatch: (
+    <>
+      <ellipse cx="24" cy="12" rx="14" ry="5" />
+      <path d="M10 12v22c0 7 28 7 28 0V12M19 11V7h10v4M15 27q4-3 9 0t9 0" />
+    </>
+  ),
+  ladderHatch: (
+    <>
+      <path d="M7 14h34M13 14l6-8h17M17 17v25m14-25v25M17 24h14m-14 7h14m-14 7h14" />
+    </>
+  ),
+  infrared: (
+    <>
+      <rect x="6" y="15" width="12" height="18" rx="3" />
+      <path d="M24 19a8 8 0 0 1 0 10m6-15a15 15 0 0 1 0 20m6-25a22 22 0 0 1 0 30" />
+    </>
+  ),
   waterLevel: (
     <>
       <path d="M8 9v29h32V9M12 15h5m-5 9h5m-5 9h5" />
