@@ -21,12 +21,6 @@
   color: #0b7a43;
 }
 
-.equipment-icon[data-state='running'] .equipment-icon__body,
-.equipment-icon[data-state='going-up'] .equipment-icon__body,
-.equipment-icon[data-state='going-down'] .equipment-icon__body {
-  fill: #b9e6cb;
-}
-
 .equipment-icon[data-state='acknowledged'] {
   color: #174f9f;
 }
