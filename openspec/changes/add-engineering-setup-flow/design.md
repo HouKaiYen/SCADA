@@ -28,11 +28,11 @@
 ```ts
 type SetupStep = {
   key: StepKey; number: number; title: string; summary: string;
-  status: (context) => 'done' | 'todo' | 'pending';
+  status: (context) => 'done' | 'todo' | 'none' | 'pending';
 };
 ```
 
-- `pending`（建置中）為尚無內容的步驟。
+- `pending`（建置中）為尚無內容的步驟；`none`（可設定）為已有內容但尚未定義完成條件的步驟（④、⑥），不觸發未完成提示。
 - `floors` 的狀態由設定來源判斷：至少一個樓層且至少一個啟用的子系統。現階段讀 `loadSiteConfig` 與 `isConfigured`；`add-site-floor-config` 改為 API 後改讀 API 結果。
 - 純函式 `defaultStep(statuses)`、`blockingStep(key, statuses)`（回傳在它之前第一個 `todo` 的步驟）以 Vitest 測試。
 
