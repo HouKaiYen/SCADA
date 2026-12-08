@@ -1,0 +1,173 @@
+/** 案場樓層。id 不隨改名變動，配置與圖控資料以 id 對應。 */
+export type SiteFloor = { readonly id: string; readonly name: string };
+
+/** 子系統 id → 配置的樓層 id（依案場樓層由低到高排序）。 */
+export type SubsystemFloors = Readonly<Record<string, readonly string[]>>;
+
+export const maxFloorRange = 200;
+
+type RangeResult = { ok: true; names: string[] } | { ok: false; error: string };
+
+/** 將 `B{n}` 解析為 -n、`{n}F` 解析為 n；其他名稱無法辨識高低。 */
+export function parseFloorLevel(name: string): number | undefined {
+  const match = /^(?:B(\d+)|(\d+)F)$/i.exec(name.trim());
+  if (!match) return undefined;
+  const level = match[1] ? -Number(match[1]) : Number(match[2]);
+  return level === 0 ? undefined : level;
+}
+
+function levelName(level: number) {
+  return level < 0 ? `B${-level}` : `${level}F`;
+}
+
+/** 產生起訖之間的樓層名稱，由低到高並跳過 0 樓。 */
+export function expandFloorRange(from: string, to: string): RangeResult {
+  const start = parseFloorLevel(from);
+  const end = parseFloorLevel(to);
+  if (start === undefined || end === undefined)
+    return { ok: false, error: '起訖樓層須為 B1、2F 這類格式' };
+  const low = Math.min(start, end);
+  const high = Math.max(start, end);
+  const count = high - low + 1 - (low < 0 && high > 0 ? 1 : 0);
+  if (count > maxFloorRange)
+    return { ok: false, error: `單次最多新增 ${maxFloorRange} 層` };
+  const names: string[] = [];
+  for (let level = low; level <= high; level++)
+    if (level !== 0) names.push(levelName(level));
+  return { ok: true, names };
+}
+
+/** 依樓層高低插入新樓層；無法辨識高低的既有樓層位置不變。 */
+export function insertFloors(
+  floors: readonly SiteFloor[],
+  added: readonly SiteFloor[],
+): SiteFloor[] {
+  const result = [...floors];
+  for (const item of added) {
+    const level = parseFloorLevel(item.name);
+    let index = 0;
+    if (level !== undefined)
+      result.forEach((existing, position) => {
+        const existingLevel = parseFloorLevel(existing.name);
+        if (existingLevel !== undefined && existingLevel < level)
+          index = position + 1;
+      });
+    result.splice(index, 0, item);
+  }
+  return result;
+}
+
+const nameKey = (name: string) => name.trim().toLowerCase();
+
+/** 批次新增一段樓層，略過已存在的名稱。 */
+export function addFloorRange(
+  floors: readonly SiteFloor[],
+  from: string,
+  to: string,
+  createId: () => string,
+):
+  | { ok: true; floors: SiteFloor[]; added: number }
+  | { ok: false; error: string } {
+  const expanded = expandFloorRange(from, to);
+  if (!expanded.ok) return expanded;
+  const existing = new Set(floors.map((item) => nameKey(item.name)));
+  const added = expanded.names
+    .filter((name) => !existing.has(nameKey(name)))
+    .map((name) => ({ id: createId(), name }));
+  return { ok: true, floors: insertFloors(floors, added), added: added.length };
+}
+
+/** 將樓層往上（1）或往下（-1）移一格；陣列由低到高。 */
+export function moveFloor(
+  floors: readonly SiteFloor[],
+  id: string,
+  direction: 1 | -1,
+): readonly SiteFloor[] {
+  const index = floors.findIndex((item) => item.id === id);
+  const target = index + direction;
+  if (index < 0 || target < 0 || target >= floors.length) return floors;
+  const result = [...floors];
+  [result[index], result[target]] = [result[target], result[index]];
+  return result;
+}
+
+/** 回傳樓層 id → 錯誤訊息；名稱合法時為空物件。 */
+export function validateFloorNames(
+  floors: readonly SiteFloor[],
+): Record<string, string> {
+  const errors: Record<string, string> = {};
+  const counts = new Map<string, number>();
+  for (const item of floors)
+    counts.set(nameKey(item.name), (counts.get(nameKey(item.name)) ?? 0) + 1);
+  for (const item of floors) {
+    const key = nameKey(item.name);
+    if (key === '') errors[item.id] = '名稱不可空白';
+    else if ((counts.get(key) ?? 0) > 1) errors[item.id] = '名稱重複';
+  }
+  return errors;
+}
+
+/** 列出配置該樓層的子系統 id。 */
+export function floorUsers(
+  floorId: string,
+  subsystemFloors: SubsystemFloors,
+): string[] {
+  return Object.entries(subsystemFloors)
+    .filter(([, ids]) => ids.includes(floorId))
+    .map(([id]) => id);
+}
+
+function ordered(ids: Iterable<string>, floors: readonly SiteFloor[]) {
+  const selected = new Set(ids);
+  return floors.filter((item) => selected.has(item.id)).map((item) => item.id);
+}
+
+/** 切換已啟用子系統的某一層：全部已勾時全部取消，否則全部勾選。 */
+export function toggleFloorColumn(
+  subsystemFloors: SubsystemFloors,
+  floorId: string,
+  enabledIds: readonly string[],
+  floors: readonly SiteFloor[],
+): Record<string, readonly string[]> {
+  const allChecked = enabledIds.every((id) =>
+    (subsystemFloors[id] ?? []).includes(floorId),
+  );
+  const result: Record<string, readonly string[]> = { ...subsystemFloors };
+  for (const id of enabledIds) {
+    const current = (subsystemFloors[id] ?? []).filter(
+      (item) => item !== floorId,
+    );
+    result[id] = allChecked ? current : ordered([...current, floorId], floors);
+  }
+  return result;
+}
+
+/** 切換子系統的所有樓層：全部已勾時全部取消，否則全部勾選。 */
+export function toggleSubsystemRow(
+  subsystemFloors: SubsystemFloors,
+  subsystemId: string,
+  floors: readonly SiteFloor[],
+): Record<string, readonly string[]> {
+  const current = subsystemFloors[subsystemId] ?? [];
+  const allChecked = floors.every((item) => current.includes(item.id));
+  return {
+    ...subsystemFloors,
+    [subsystemId]: allChecked ? [] : floors.map((item) => item.id),
+  };
+}
+
+/** 切換子系統的單一樓層。 */
+export function toggleSubsystemFloor(
+  subsystemFloors: SubsystemFloors,
+  subsystemId: string,
+  floorId: string,
+  floors: readonly SiteFloor[],
+): Record<string, readonly string[]> {
+  const current = subsystemFloors[subsystemId] ?? [];
+  return {
+    ...subsystemFloors,
+    [subsystemId]: current.includes(floorId)
+      ? current.filter((item) => item !== floorId)
+      : ordered([...current, floorId], floors),
+  };
+}
