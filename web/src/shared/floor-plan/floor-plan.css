@@ -1,0 +1,305 @@
+.floor-plan {
+  --marker-size: 44px;
+  position: relative;
+  border: 1px solid #8191a5;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.floor-plan > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: inherit;
+}
+
+.floor-plan-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 標記：中心點對齊座標，設備編號排在標記下方 */
+.floor-marker {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  transform: translate(-50%, calc(var(--marker-size) / -2));
+}
+
+.floor-marker[data-open='true'] {
+  z-index: 3;
+}
+
+.floor-marker[data-pinned='true'] .floor-marker__button {
+  outline: 3px solid #174f9f;
+  outline-offset: 2px;
+}
+
+.floor-marker__label {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #ffffffd9;
+  color: #172d44;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* 卡片不隨圖面縮放 */
+.floor-marker__card {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  display: grid;
+  gap: 10px;
+  width: max-content;
+  max-width: min(320px, 86vw);
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #aebed1;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 5px 14px #172d4433;
+  color: #172d44;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 4px);
+}
+
+.floor-marker[data-vertical='above'] .floor-marker__card {
+  top: auto;
+  bottom: 100%;
+}
+
+.floor-marker[data-horizontal='start'] .floor-marker__card {
+  left: 0;
+  transform: translate(0, 4px);
+}
+
+.floor-marker[data-horizontal='end'] .floor-marker__card {
+  right: 0;
+  left: auto;
+  transform: translate(0, 4px);
+}
+
+.floor-marker[data-open='true'] .floor-marker__card {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+.floor-marker[data-open='true']:is(
+    [data-horizontal='start'],
+    [data-horizontal='end']
+  )
+  .floor-marker__card {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .floor-marker__card {
+    transition:
+      opacity 120ms ease-out,
+      transform 120ms ease-out;
+  }
+}
+
+/* 卡片內容 */
+.device-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.device-card__header small {
+  color: #50617a;
+}
+
+.device-card__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 64px);
+  gap: 6px;
+  min-width: 64px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.device-card__tile {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border: 1px solid #dbe3ee;
+  border-radius: 7px;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.device-card__tile-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.device-card__tile-icon .equipment-icon {
+  width: 28px;
+  height: 28px;
+  stroke-width: 3;
+}
+
+.device-card__tile-icon
+  .equipment-icon:is(
+    [data-state='stopped'],
+    [data-state='off'],
+    :not([data-state])
+  ) {
+  color: #14273f;
+}
+
+.device-card__tile-icon .point-status-badge {
+  position: absolute;
+  top: -6px;
+  right: -12px;
+  width: 16px;
+  height: 16px;
+  font-size: 11px;
+}
+
+.device-card__tile strong {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.device-card__tile small {
+  color: #50617a;
+  font-size: 0.7rem;
+}
+
+.device-card__signal {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  color: #6b7a8f;
+  font-size: 0.6rem;
+  font-weight: 700;
+}
+
+.device-card__tile[data-level='alarm'] {
+  border-color: #a3292e;
+  background: #fff1f1;
+}
+
+.device-card__tile[data-level='alarm'] strong {
+  color: #a3292e;
+}
+
+.device-card__tile[data-level='offline'] {
+  border-style: dashed;
+  background: #eef1f5;
+}
+
+.device-card__tile[data-level='offline'] strong {
+  color: #43576d;
+}
+
+.device-card__alarms {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.device-card__alarms li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #a3292e;
+}
+
+.device-card__alarms .point-status-badge {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  font-size: 11px;
+}
+
+.device-card__alarms button {
+  min-height: 32px;
+  margin-inline-start: auto;
+  padding: 0 8px;
+}
+
+.device-card__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding-top: 8px;
+  border-top: 1px solid #dbe3ee;
+}
+
+/* 控制項 */
+.device-control {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.device-control-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-inline: 6px;
+}
+
+.device-control-switch .equipment-icon {
+  width: 30px;
+  height: 30px;
+}
+
+.device-control__feedback {
+  font-size: 0.75rem;
+  color: #0b7a43;
+}
+
+.device-control__feedback:is(
+  [data-status='waiting'],
+  [data-status='no-feedback']
+) {
+  color: #50617a;
+}
+
+.device-control__feedback[data-status='mismatch'] {
+  color: #a3292e;
+  font-weight: 700;
+}
+
+.device-control--setpoint .equipment-icon {
+  width: 22px;
+  height: 22px;
+  stroke-width: 3;
+}
+
+.device-control--setpoint button {
+  min-width: 28px;
+}
+
+.device-control--setpoint output {
+  min-width: 56px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

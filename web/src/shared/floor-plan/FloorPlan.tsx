@@ -1,0 +1,246 @@
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
+import { EquipmentIcon } from '../ui/EquipmentIcon';
+import { MarkerBadgeView } from '../ui/StatusMarker';
+import { DeviceCard } from './DeviceCard';
+import { summarizeDevice } from './device-status';
+import { defaultMarkerBaseSize, markerSize } from './marker-scale';
+import type { FloorDevice, FloorPoint } from './types';
+import '../ui/status-marker.css';
+import './floor-plan.css';
+
+export type FloorPlanImage = {
+  src: string;
+  width: number;
+  height: number;
+  alt: string;
+};
+
+function alarmingAutoOpen(devices: readonly FloorDevice[]) {
+  return devices
+    .filter(
+      (device) =>
+        device.alarmOnly &&
+        device.points.some(({ level }) => level === 'alarm'),
+    )
+    .map(({ id }) => id);
+}
+
+function placement(device: FloorDevice) {
+  return {
+    vertical: device.y > 62 ? 'above' : 'below',
+    horizontal: device.x < 22 ? 'start' : device.x > 78 ? 'end' : 'center',
+  };
+}
+
+function hasDeviceLabel(device: FloorDevice) {
+  return device.points.length > 1 || device.iconSource === 'device';
+}
+
+/**
+ * 以背景平面圖呈現設備標記。標記依圖面顯示寬度等比例縮放，
+ * 卡片採滑鼠移入展開、點選固定、再點或點空白處收起的操作。
+ */
+export function FloorPlan({
+  image,
+  devices,
+  markerBaseSize = defaultMarkerBaseSize,
+  scope,
+  onAcknowledge,
+}: {
+  image: FloorPlanImage;
+  devices: readonly FloorDevice[];
+  markerBaseSize?: number;
+  /** 切換樓層等情境時重設卡片狀態 */
+  scope?: string;
+  onAcknowledge?: (device: FloorDevice, point: FloorPoint) => void;
+}) {
+  const cardPrefix = useId();
+  const plan = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  const [pinned, setPinned] = useState(
+    () => new Set(alarmingAutoOpen(devices)),
+  );
+  const [hovered, setHovered] = useState<string>();
+  const [focused, setFocused] = useState<string>();
+
+  const alarming = alarmingAutoOpen(devices).join('|');
+  const [tracked, setTracked] = useState({ scope, alarming });
+  if (tracked.scope !== scope || tracked.alarming !== alarming) {
+    const previous = new Set(
+      tracked.scope === scope ? tracked.alarming.split('|') : [],
+    );
+    const current = new Set(alarming ? alarming.split('|') : []);
+    if (tracked.scope !== scope) {
+      setHovered(undefined);
+      setFocused(undefined);
+    }
+    setTracked({ scope, alarming });
+    setPinned((open) => {
+      const next = new Set(tracked.scope === scope ? open : []);
+      for (const id of previous) if (!current.has(id)) next.delete(id);
+      for (const id of current) if (!previous.has(id)) next.add(id);
+      return next;
+    });
+  }
+
+  useLayoutEffect(() => {
+    const element = plan.current;
+    if (!element) return;
+    setWidth(element.clientWidth);
+    const observer = new ResizeObserver(([entry]) =>
+      setWidth(entry.contentRect.width),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    function closeAll() {
+      setPinned((open) => (open.size ? new Set<string>() : open));
+      setHovered(undefined);
+      setFocused(undefined);
+    }
+    function dismissOutside(event: PointerEvent) {
+      const marker =
+        event.target instanceof Element
+          ? event.target.closest('.floor-marker')
+          : null;
+      if (!marker || !plan.current?.contains(marker)) closeAll();
+    }
+    function dismissOnEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      const marker = document.activeElement?.closest('.floor-marker');
+      if (marker && plan.current?.contains(marker))
+        marker
+          .querySelector<HTMLButtonElement>('.floor-marker__button')
+          ?.focus();
+      closeAll();
+    }
+    window.addEventListener('pointerdown', dismissOutside);
+    window.addEventListener('keydown', dismissOnEscape);
+    return () => {
+      window.removeEventListener('pointerdown', dismissOutside);
+      window.removeEventListener('keydown', dismissOnEscape);
+    };
+  }, []);
+
+  function togglePinned(id: string) {
+    const unpin = pinned.has(id);
+    setPinned((open) => {
+      const next = new Set(open);
+      if (unpin) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+    setFocused(undefined);
+    if (unpin) setHovered(undefined);
+  }
+
+  const size = markerSize({
+    displayWidth: width,
+    nativeWidth: image.width,
+    baseSize: markerBaseSize,
+  });
+
+  return (
+    <div
+      className="floor-plan"
+      ref={plan}
+      style={{ '--marker-size': `${size}px` } as CSSProperties}
+    >
+      <img
+        src={image.src}
+        alt={image.alt}
+        width={image.width}
+        height={image.height}
+      />
+      {devices.map((device) => {
+        const summary = summarizeDevice(device);
+        const isPinned = pinned.has(device.id);
+        const isOpen =
+          isPinned || hovered === device.id || focused === device.id;
+        const { vertical, horizontal } = placement(device);
+        const cardId = `${cardPrefix}-${device.id}`;
+        const state = summary.frame
+          ? summary.frame === 'acknowledged'
+            ? '，警報已確認'
+            : '，有未確認警報'
+          : summary.offline.length
+            ? '，有點位離線'
+            : '';
+        return (
+          <div
+            key={device.id}
+            className="floor-marker"
+            style={{ left: `${device.x}%`, top: `${device.y}%` }}
+            data-open={isOpen}
+            data-pinned={isPinned}
+            data-vertical={vertical}
+            data-horizontal={horizontal}
+            onPointerEnter={(event) => {
+              if (event.pointerType === 'mouse') setHovered(device.id);
+            }}
+            onPointerLeave={() =>
+              setHovered((current) =>
+                current === device.id ? undefined : current,
+              )
+            }
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget))
+                setFocused((current) =>
+                  current === device.id ? undefined : current,
+                );
+            }}
+          >
+            <button
+              type="button"
+              className="status-marker floor-marker__button"
+              aria-label={`${device.label} ${device.id}${state}`}
+              aria-expanded={isOpen}
+              aria-controls={cardId}
+              data-point-alarm={summary.frame}
+              data-disarmed={device.disarmed || undefined}
+              onFocus={(event) => {
+                if (event.currentTarget.matches(':focus-visible'))
+                  setFocused(device.id);
+              }}
+              onClick={() => togglePinned(device.id)}
+            >
+              <EquipmentIcon
+                kind={summary.icon.kind}
+                state={summary.icon.state}
+              />
+              <MarkerBadgeView badge={summary.badge} />
+            </button>
+            {hasDeviceLabel(device) && (
+              <span className="floor-marker__label" aria-hidden="true">
+                {device.id}
+              </span>
+            )}
+            <div
+              className="floor-marker__card"
+              id={cardId}
+              role="group"
+              aria-label={`${device.label} ${device.id}`}
+              aria-hidden={!isOpen}
+            >
+              <DeviceCard
+                device={device}
+                onAcknowledge={
+                  onAcknowledge && ((point) => onAcknowledge(device, point))
+                }
+              />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
