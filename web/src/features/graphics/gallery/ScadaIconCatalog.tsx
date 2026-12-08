@@ -8,7 +8,7 @@ import { PreviewIntercomCard } from '../../intercom/PreviewIntercomCard';
 import './scada-icon-catalog.css';
 
 type Icon = Required<ComponentProps<typeof EquipmentIcon>>;
-type Sample = Icon & { label: string; alarm?: boolean };
+type Sample = Icon & { label: string };
 type Row = { name: string; samples: Sample[] };
 type AlarmPreviewState = 'unacknowledged' | 'acknowledged';
 
@@ -93,24 +93,24 @@ const equipmentRows: Row[] = [
 
 const alarmRows: Row[] = [
   {
-    name: '風機 · 獨立故障回饋',
+    name: '風機 · 運轉與故障分開顯示',
     samples: [
-      { ...sample('fan', 'running', '運轉中・故障'), alarm: true },
-      { ...sample('fan', 'stopped', '停止・故障'), alarm: true },
+      sample('fan', 'running', '運轉中'),
+      sample('fault', 'fault', '風機故障'),
     ],
   },
   {
-    name: '斷路器 · 附警報',
+    name: '斷路器 · 分合與故障分開顯示',
     samples: [
-      { ...sample('breaker', 'on', '合閘・有警報'), alarm: true },
-      { ...sample('breaker', 'off', '分閘・有警報'), alarm: true },
+      sample('breaker', 'on', '合閘'),
+      sample('fault', 'fault', '斷路器故障'),
     ],
   },
   {
-    name: '空調',
+    name: '空調 · 運轉與故障分開顯示',
     samples: [
-      sample('acSwitch', 'normal', '空調正常'),
-      sample('acSwitch', 'fault', '空調故障警報'),
+      sample('acSwitch', 'running', '運轉中'),
+      sample('fault', 'fault', '空調故障'),
     ],
   },
   {
@@ -287,11 +287,10 @@ function CatalogRows({
         <section className="icon-catalog__row" key={name}>
           <h3>{name}</h3>
           <ul className="icon-catalog__samples">
-            {samples.map(({ label, alarm, ...icon }) => {
-              const pointAlarm =
-                (alarm ?? isEquipmentAlarmState(icon.state))
-                  ? alarmState
-                  : undefined;
+            {samples.map(({ label, ...icon }) => {
+              const pointAlarm = isEquipmentAlarmState(icon.state)
+                ? alarmState
+                : undefined;
               return (
                 <li key={label}>
                   <span
@@ -377,7 +376,7 @@ export function ScadaIconCatalog() {
       <section className="panel wide" id="alarm-states">
         <h2>平面圖 · 警報與確認</h2>
         <p>
-          門位、窗戶與捲門範例以異於設定的常態位置示範警報。點位接線與觸發條件依案場設定。
+          設備故障一律以通用設備故障圖示顯示，不疊加在運轉或分合圖示上。門位、窗戶與捲門範例以異於設定的常態位置示範警報。點位接線與觸發條件依案場設定。
         </p>
         <AcknowledgmentPreview
           alarmState={alarmState}
