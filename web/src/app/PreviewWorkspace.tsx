@@ -18,16 +18,18 @@ export function PreviewWorkspace({
   onLogout: () => void;
   children: ReactNode;
 }) {
-  const showSidebar = !overview && !engineering;
+  const showMonitoringBar = !overview && !engineering;
+  const isGraphic = path.startsWith('/monitoring/subsystems/');
   const isLightingGraphic = path === '/monitoring/subsystems/lighting';
+  const shellClassName = [
+    'workspace-shell',
+    isGraphic && 'workspace-shell--graphic',
+    isLightingGraphic && 'workspace-shell--lighting',
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
-    <div
-      className={
-        isLightingGraphic
-          ? 'workspace-shell workspace-shell--lighting'
-          : 'workspace-shell'
-      }
-    >
+    <div className={shellClassName}>
       <header className="workspace-header">
         <div className="topbar">
           <a className="brand" href="/">
@@ -50,14 +52,12 @@ export function PreviewWorkspace({
             </a>
           )}
         </nav>
+        {showMonitoringBar && <PreviewMonitoringNavigation path={path} />}
       </header>
-      <div className={showSidebar ? 'workspace' : undefined}>
-        {showSidebar && <PreviewMonitoringNavigation path={path} />}
-        <main className="content">
-          <h1>{title}</h1>
-          {children}
-        </main>
-      </div>
+      <main className="content">
+        <h1>{title}</h1>
+        {children}
+      </main>
     </div>
   );
 }
