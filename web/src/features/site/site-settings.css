@@ -1,0 +1,117 @@
+.hint {
+  color: #50617a;
+  font-size: 0.9rem;
+}
+.field-error {
+  color: #b42318;
+  font-size: 0.85rem;
+}
+
+.site-floor-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+.site-floor-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.site-floor-list input {
+  width: 9rem;
+}
+.site-floor-list input[aria-invalid='true'] {
+  border-color: #b42318;
+}
+.site-floor-list button {
+  min-width: 42px;
+}
+.site-floor-list button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.site-floor-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+  margin-bottom: 10px;
+}
+.site-floor-add label {
+  display: grid;
+  gap: 4px;
+}
+.site-floor-add input {
+  width: 9rem;
+}
+.site-floor-add > span {
+  align-self: center;
+}
+
+.floor-matrix-scroll {
+  overflow-x: auto;
+  border: 1px solid #dbe3ee;
+  border-radius: 8px;
+}
+.floor-matrix {
+  border-collapse: collapse;
+  min-width: 100%;
+}
+.floor-matrix th,
+.floor-matrix td {
+  border-bottom: 1px solid #e6ecf3;
+  padding: 4px 6px;
+  text-align: center;
+  white-space: nowrap;
+}
+.floor-matrix th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: white;
+  text-align: left;
+  box-shadow: 1px 0 0 #dbe3ee;
+}
+.floor-matrix thead th {
+  background: #f4f7fb;
+}
+.floor-matrix thead th:first-child {
+  background: #f4f7fb;
+}
+.floor-matrix th button {
+  min-height: 34px;
+  padding: 0 8px;
+  border-color: transparent;
+  background: transparent;
+  font-weight: 600;
+}
+.floor-matrix th button:not(:disabled):hover {
+  background: #edf4ff;
+}
+.matrix-row-head {
+  display: grid;
+  justify-items: start;
+}
+.floor-matrix input[type='checkbox'] {
+  min-height: 0;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+}
+.floor-matrix tr[data-disabled] td:not(:nth-child(2)),
+.floor-matrix tr[data-disabled] th button {
+  opacity: 0.45;
+}
+
+.site-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}

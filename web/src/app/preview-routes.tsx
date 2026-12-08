@@ -39,7 +39,7 @@ export function resolvePreviewRoute(path: string) {
           <div className="overview">
             <section className="panel">
               <h2>案場設定</h2>
-              <a href="/engineering/subsystems">配置子系統</a>
+              <a href="/engineering/subsystems">樓層與子系統配置</a>
             </section>
             <section className="panel">
               <h2>排程維護</h2>
@@ -50,7 +50,7 @@ export function resolvePreviewRoute(path: string) {
         ),
       };
     case '/engineering/subsystems':
-      return { title: '子系統配置', content: <PreviewSubsystemSettings /> };
+      return { title: '案場設定', content: <PreviewSubsystemSettings /> };
     case '/engineering/schedules':
       return {
         title: '排程維護',
