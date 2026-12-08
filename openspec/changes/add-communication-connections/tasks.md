@@ -2,7 +2,7 @@
 
 ## 1. 通訊規則
 
-- [ ] 1.1 在 `web/src/features/communication/communication.ts` 以 TDD 實作連線型別、`validateConnection`（名稱空白、TCP 主機與 1–65535 埠、主機埠重複、RTU `COM{n}`、序列埠重複、鮑率正整數、同位元與停止位元、編輯時不可變更類型）、`aggregateStatus`（正常、部分中斷、中斷、無資料）與 `formatSerial`。以 `npm --prefix web run test` 驗證。
+- [x] 1.1 在 `web/src/features/communication/communication.ts` 以 TDD 實作連線型別、`validateConnection`（名稱空白、TCP 主機與 1–65535 埠、主機埠重複、RTU `COM{n}`、序列埠重複、鮑率正整數、同位元與停止位元、編輯時不可變更類型）、`aggregateStatus`（正常、部分中斷、中斷、無資料）與 `formatSerial`。以 `npm --prefix web run test` 驗證。
 
 ## 2. 通訊連線頁
 
