@@ -72,7 +72,7 @@ export function ConnectionForm({
             checked={draft.transport === 'tcp'}
             onChange={() => set('transport', 'tcp')}
           />
-          Modbus TCP 閘道
+          Modbus TCP（閘道或 TCP 設備）
         </label>
         <label className="check-row">
           <input
@@ -100,6 +100,10 @@ export function ConnectionForm({
         )}
         {draft.transport === 'tcp' ? (
           <>
+            <p className="hint connection-fields-hint">
+              透過閘道連線時填閘道的 IP；直連的 Modbus TCP IO 模組填模組本身的
+              IP，設備的 Unit ID 於 ③ 設定。
+            </p>
             {field(
               'host',
               '主機',

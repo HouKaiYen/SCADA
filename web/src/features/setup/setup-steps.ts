@@ -34,7 +34,7 @@ export const setupSteps: readonly SetupStep[] = [
     number: 2,
     title: '通訊連線',
     items: [
-      'Modbus TCP 閘道',
+      'Modbus TCP（閘道或 TCP 設備）',
       'Modbus RTU 匯流排',
       'BACnet/IP 設備位址（於 ③ 設定）',
     ],

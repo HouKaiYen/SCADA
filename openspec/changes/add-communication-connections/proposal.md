@@ -6,8 +6,8 @@
 
 ## What Changes
 
-- ② 通訊連線提供已建立的通訊清單，分為 Modbus TCP 閘道、Modbus RTU 匯流排與 BACnet/IP 設備三區，顯示連線參數、掛載設備數、通訊狀態，並可展開查看掛載的設備與站號。
-- 可新增、編輯與刪除 Modbus TCP 閘道及 Modbus RTU 匯流排；連線新增盤名以便辨識所在盤體。建立後不可變更通訊類型；仍有設備掛載的連線不可刪除。
+- ② 通訊連線提供已建立的通訊清單，分為 Modbus TCP（閘道或直連的 TCP IO 設備）、Modbus RTU 匯流排與 BACnet/IP 設備三區，顯示連線參數、掛載設備數、通訊狀態，並可展開查看掛載的設備與站號。
+- 可新增、編輯與刪除 Modbus TCP 連線及 Modbus RTU 匯流排；連線新增盤名以便辨識所在盤體。建立後不可變更通訊類型；仍有設備掛載的連線不可刪除。
 - BACnet/IP 位址屬於設備，於 ③ 設備與點位設定；② 只唯讀列出 BACnet/IP 設備位址與狀態。
 - 通訊狀態依掛載設備點位的資料品質彙總為正常、部分中斷、中斷或無資料。
 - 連線資料保存在伺服器端資料庫，新增 API；僅管理員與工程人員可讀寫，修改記錄稽核。
@@ -19,7 +19,7 @@
 
 ### New Capabilities
 
-- `communication-connections`：Modbus TCP 閘道與 Modbus RTU 匯流排的維護、通訊清單與狀態彙總、BACnet/IP 設備位址的唯讀列示，以及相關 API 與權限。
+- `communication-connections`：Modbus TCP 連線與 Modbus RTU 匯流排的維護、通訊清單與狀態彙總、BACnet/IP 設備位址的唯讀列示，以及相關 API 與權限。
 
 ### Modified Capabilities
 
