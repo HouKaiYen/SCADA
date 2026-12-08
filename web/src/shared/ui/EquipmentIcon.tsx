@@ -169,6 +169,13 @@ const equipment = {
       <path d="M24 19a8 8 0 0 1 0 10m6-15a15 15 0 0 1 0 20m6-25a22 22 0 0 1 0 30" />
     </>
   ),
+  glassBreak: (
+    <>
+      <rect x="5" y="8" width="26" height="32" rx="2" />
+      <path d="M19 8l-4 9 6 5-5 8 3 10M15 17l-10 3m16 2 10-4m-15 12-11 4" />
+      <path d="M36 19a7 7 0 0 1 0 10m5-15a14 14 0 0 1 0 20" />
+    </>
+  ),
   waterLevel: (
     <>
       <path d="M8 9v29h32V9M12 15h5m-5 9h5m-5 9h5" />

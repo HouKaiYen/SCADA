@@ -130,3 +130,14 @@
   color: #a3292e;
   font-weight: 700;
 }
+
+.floor-marker__button[data-disarmed],
+.icon-catalog__marker[data-disarmed] {
+  border-style: dashed;
+  border-color: #8191a5;
+  background: #eef1f5;
+}
+.floor-marker__button[data-disarmed] .equipment-icon,
+.icon-catalog__marker[data-disarmed] .equipment-icon {
+  color: #6b7a8f;
+}

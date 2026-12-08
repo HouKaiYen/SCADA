@@ -229,6 +229,14 @@ const alarmRows: Row[] = [
     ],
   },
   {
+    name: '玻璃破碎（音頻偵測）',
+    samples: [
+      sample('glassBreak', 'normal', '未偵測'),
+      sample('glassBreak', 'fault', '偵測警報'),
+    ],
+  },
+
+  {
     name: '漏水',
     samples: [
       sample('waterLeak', 'normal', '未偵測漏水'),

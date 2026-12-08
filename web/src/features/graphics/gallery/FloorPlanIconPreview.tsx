@@ -115,6 +115,7 @@ export type FloorPlanPoint = Required<ComponentProps<typeof EquipmentIcon>> & {
   position?: number;
   verticalPosition?: number;
   alarm?: boolean;
+  disarmed?: boolean;
   control?: ReactNode;
 };
 
@@ -265,6 +266,7 @@ export function FloorPlanIconPreview({
                   aria-expanded={isOpen}
                   aria-controls={`${detailPrefix}-${id}`}
                   data-point-alarm={isAlarm ? alarmState : undefined}
+                  data-disarmed={point.disarmed || undefined}
                   onFocus={(event) => {
                     if (event.currentTarget.matches(':focus-visible'))
                       setFocused(id);
