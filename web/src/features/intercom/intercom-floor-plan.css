@@ -1,0 +1,9 @@
+.intercom-floor-plan {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.intercom-floor-plan > .floor-plan {
+  justify-self: stretch;
+}

@@ -1,5 +1,4 @@
-import { EquipmentIcon } from '../../../shared/ui/EquipmentIcon';
-import { PointStatusBadge } from '../../../shared/ui/PointStatusBadge';
+import { StatusMarker } from '../../../shared/ui/StatusMarker';
 import './ats-icon-preview.css';
 
 const atsFeedback = [
@@ -32,13 +31,13 @@ export function AtsIconPreview() {
                   發電機側 <small>DI {generator}</small>
                 </span>
               </div>
-              <div
-                className="ats-preview__marker icon-catalog__marker"
-                data-point-alarm={alarm ? 'unacknowledged' : undefined}
-              >
-                <EquipmentIcon kind="ats" state={state} />
-                {alarm && <PointStatusBadge state="unacknowledged" />}
-              </div>
+              <StatusMarker
+                className="ats-preview__marker"
+                kind="ats"
+                state={state}
+                frame={alarm ? 'unacknowledged' : undefined}
+                badge={alarm ? { type: 'unacknowledged' } : null}
+              />
               <span className="ats-preview__load">負載</span>
               <strong>{label}</strong>
             </li>

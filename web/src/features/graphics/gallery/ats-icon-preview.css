@@ -34,12 +34,12 @@
   font-weight: 700;
 }
 
-.ats-preview__marker.icon-catalog__marker {
+.ats-preview__marker.status-marker {
   width: 140px;
   height: 96px;
 }
 
-.ats-preview__marker.icon-catalog__marker .equipment-icon {
+.ats-preview__marker.status-marker .equipment-icon {
   width: 112px;
   height: 90px;
   stroke-width: 2.4;
