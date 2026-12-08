@@ -6,7 +6,7 @@
 - [x] 1.2 實作 `site-floor-store.ts` 的 localStorage 讀寫與預設值（3F–12F、id 等於名稱、所有子系統配置全部樓層），結構不符時回到預設值。以 Vitest 驗證預設值、往返保存、損壞資料回退，以及預設樓層 id 與既有 `…-5F` 位置鍵相容。（過渡用，由 3.3 改為 API 後移除）
 - [x] 1.3 更新 `docs/development/code-organization.md` 前端目錄說明，加入 `web/src/features/site/` 的職責，並以 `npm --prefix web run lint` 與 `format:check` 驗證。
 
-## 2. 案場設定頁
+## 2. 樓層及子系統頁
 
 - [x] 2.1 新增 `SiteFloorList`：由高到低列出樓層，可直接改名、↑↓ 排序、刪除（使用中時拒絕並列出子系統）、單筆新增至最高處、批次新增。在瀏覽器驗證新增 B3～2F 後位於 3F 之下、M1 單筆新增後可移到指定位置、刪除使用中的 B1 被擋下。
 - [x] 2.2 新增 `SubsystemFloorMatrix`：子系統為列、樓層由低到高為欄，第一欄固定、可橫向捲動；啟用勾選、樓層勾選、欄標題整層切換、子系統名稱整列切換，未啟用子系統灰階保留勾選。在瀏覽器驗證整層切換不影響未啟用子系統，且鍵盤可操作所有勾選與標題按鈕。
@@ -21,7 +21,7 @@
 ## 4. 圖控依配置呈現樓層（暫緩）
 
 - [ ] 4.1 將 `GraphicViewProps.floor`、`useFloorState`、各子系統圖控元件、`IntercomFloorPlan`、`LightingCircuitPreview` 與 `previewFloorImage` 改為使用 `SiteFloor`（鍵用 id、文字與點位代碼用名稱），移除 `previewFloors`。以 `npm --prefix web run typecheck` 與 `test` 驗證，並確認 `/icons` 圖例頁顯示不變。
-- [ ] 4.2 `GraphicFloorRail` 與 `PreviewGraphic` 改讀 API 的子系統配置樓層：由高到低顯示名稱、預設選最低層、狀態鍵改用 `floor.id`，無樓層時顯示提示與前往案場設定的連結。在瀏覽器驗證停管只配置 B3–B1 時監控導覽為 B1、B2、B3 並預設 B3，改名後導覽顯示新名稱。
+- [ ] 4.2 `GraphicFloorRail` 與 `PreviewGraphic` 改讀 API 的子系統配置樓層：由高到低顯示名稱、預設選最低層、狀態鍵改用 `floor.id`，無樓層時顯示提示與前往「樓層及子系統」步驟的連結。在瀏覽器驗證停管只配置 B3–B1 時監控導覽為 B1、B2、B3 並預設 B3，改名後導覽顯示新名稱。
 
 ## 5. 整合驗收
 
