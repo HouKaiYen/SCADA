@@ -1,0 +1,143 @@
+.floor-plan {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 2px solid #758397;
+  background: #e2e8ef;
+}
+
+.floor-plan--image {
+  position: relative;
+  display: block;
+  background: white;
+}
+
+.floor-plan--image img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.floor-plan__placement {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.floor-plan__placement:has(.floor-marker[data-open='true']) {
+  z-index: 2;
+}
+
+.floor-plan__room {
+  position: relative;
+  min-width: 0;
+  min-height: 115px;
+  display: grid;
+  place-items: center;
+  padding: 25px 6px 10px;
+  border: 1px solid #8794a7;
+  background-image:
+    linear-gradient(#8491a340 1px, transparent 1px),
+    linear-gradient(90deg, #8491a340 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.floor-plan__room:nth-child(even) {
+  background-color: #c4d1dd;
+}
+
+.floor-plan__room-name {
+  position: absolute;
+  top: 5px;
+  left: 8px;
+  font-size: 0.8rem;
+  color: #304863;
+}
+
+.floor-marker {
+  position: relative;
+}
+
+.floor-marker[data-open='true'] {
+  z-index: 2;
+}
+
+.floor-marker__button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid #384a62;
+  border-radius: 8px;
+  background: #fff;
+  color: #172d44;
+}
+
+.floor-marker__button .equipment-icon {
+  width: 28px;
+  height: 28px;
+  color: #14273f;
+  stroke-width: 3;
+}
+
+.floor-marker__button .equipment-icon[data-state='running'],
+.floor-marker__button .equipment-icon[data-state='going-up'],
+.floor-marker__button .equipment-icon[data-state='going-down'] {
+  color: #0b7a43;
+}
+
+.floor-marker__button .point-status-badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+}
+
+.floor-marker__detail {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  display: grid;
+  gap: 3px;
+  width: min(150px, 38vw);
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid #aebed1;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 5px 14px #172d4433;
+  color: #172d44;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 4px);
+}
+
+.floor-marker[data-open='true'] .floor-marker__detail {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .floor-marker__detail {
+    transition:
+      opacity 120ms ease-out,
+      transform 120ms ease-out;
+  }
+}
+
+.floor-marker[data-state='fault'] .floor-marker__status {
+  color: #a3292e;
+  font-weight: 700;
+}
+
+.floor-marker__button[data-disarmed],
+.icon-catalog__marker[data-disarmed] {
+  border-style: dashed;
+  border-color: #8191a5;
+  background: #eef1f5;
+}
+.floor-marker__button[data-disarmed] .equipment-icon,
+.icon-catalog__marker[data-disarmed] .equipment-icon {
+  color: #6b7a8f;
+}

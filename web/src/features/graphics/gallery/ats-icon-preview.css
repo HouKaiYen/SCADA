@@ -1,0 +1,51 @@
+.ats-preview__cases {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ats-preview__cases li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 12px 8px;
+  border: 1px solid #dbe3ee;
+  border-radius: 8px;
+}
+
+.ats-preview__sources {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  width: 148px;
+  text-align: center;
+  color: #50617a;
+  font-size: 0.875rem;
+}
+
+.ats-preview__sources small {
+  display: block;
+}
+
+.ats-preview__sources [data-supplying='true'] {
+  color: #172d44;
+  font-weight: 700;
+}
+
+.ats-preview__marker.icon-catalog__marker {
+  width: 140px;
+  height: 96px;
+}
+
+.ats-preview__marker.icon-catalog__marker .equipment-icon {
+  width: 112px;
+  height: 90px;
+  stroke-width: 2.4;
+}
+
+.ats-preview__load {
+  font-size: 0.875rem;
+  color: #50617a;
+}

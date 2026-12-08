@@ -1,0 +1,181 @@
+.brand {
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #194c91;
+  text-decoration: none;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 10px clamp(14px, 4vw, 38px);
+  background: white;
+  border-bottom: 1px solid #dde4ee;
+}
+.topbar button {
+  margin-left: auto;
+}
+.workspace-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+.workspace-shell > .content {
+  flex: 1;
+}
+.workspace-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: white;
+}
+.workspace-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px clamp(14px, 4vw, 38px);
+  border-bottom: 1px solid #dde4ee;
+}
+.monitoring-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 4px clamp(14px, 4vw, 38px);
+  overflow-x: auto;
+  border-bottom: 1px solid #dde4ee;
+  background: #f8fafd;
+  scrollbar-width: thin;
+}
+.monitoring-bar section {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+.monitoring-bar section + section {
+  padding-left: 20px;
+  border-left: 1px solid #dde4ee;
+}
+.monitoring-bar h2 {
+  margin: 0 8px 0 0;
+  color: #50617a;
+  font-size: 0.8125rem;
+}
+.monitoring-bar p {
+  margin: 0;
+  color: #50617a;
+}
+.workspace-nav a,
+.monitoring-bar a {
+  padding: 9px 12px;
+  border-radius: 6px;
+  color: #304863;
+  text-decoration: none;
+}
+.monitoring-bar a {
+  padding: 6px 10px;
+}
+.workspace-nav a:hover,
+.workspace-nav a:focus-visible,
+.monitoring-bar a:hover,
+.monitoring-bar a:focus-visible {
+  background: #edf4ff;
+}
+.workspace-nav [aria-current='page'],
+.monitoring-bar [aria-current='page'] {
+  background: #e6efff;
+  color: #174f9f;
+  font-weight: 700;
+}
+@media (min-width: 701px) and (min-height: 480px) {
+  .workspace-shell--graphic {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .workspace-shell--graphic .content {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: auto;
+    padding-block: 12px;
+  }
+
+  .workspace-shell--graphic .content > h1 {
+    margin-bottom: 8px;
+  }
+}
+@media (min-height: 480px) {
+  .workspace-shell--lighting {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .workspace-shell--lighting .content {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: auto;
+    padding-block: 12px;
+  }
+
+  .workspace-shell--lighting .content > h1 {
+    margin-bottom: 8px;
+  }
+}
+.content {
+  width: min(100%, 1240px);
+  box-sizing: border-box;
+  margin-inline: auto;
+  padding: clamp(16px, 4vw, 40px);
+}
+.workspace-shell--graphic .content {
+  width: 100%;
+  padding: 16px clamp(10px, 2vw, 24px);
+}
+.entry-cards {
+  display: grid;
+  width: min(100%, 420px);
+  gap: 16px;
+}
+.overview-entry {
+  display: flex;
+  align-self: start;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-decoration: none;
+}
+.overview-entry h2 {
+  margin: 0;
+}
+.overview-entry:hover {
+  background: #f4f8ff;
+}
+.login {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  box-sizing: border-box;
+}
+.login-panel {
+  width: min(100%, 420px);
+  box-sizing: border-box;
+  padding: clamp(20px, 6vw, 36px);
+}
+.login-panel h1 {
+  margin: 10px 0;
+}
+@media (max-width: 700px) {
+  .workspace-nav a {
+    padding: 8px;
+  }
+  .monitoring-bar h2 {
+    display: none;
+  }
+}

@@ -1,0 +1,127 @@
+:root {
+  font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+  color: #182433;
+  background: #f5f7fb;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+}
+h1 {
+  margin: 0 0 24px;
+  font-size: clamp(1.65rem, 4vw, 2rem);
+}
+h2 {
+  margin: 0 0 14px;
+  font-size: 1.1rem;
+}
+p {
+  margin: 0 0 12px;
+}
+a {
+  color: #174f9f;
+  text-underline-offset: 3px;
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+button,
+input,
+select {
+  min-height: 42px;
+  border: 1px solid #c4ccd8;
+  border-radius: 6px;
+  background: white;
+  color: inherit;
+  padding: 0 12px;
+}
+:focus-visible {
+  outline: 2px solid #2367c3;
+  outline-offset: 3px;
+}
+.primary {
+  display: inline-block;
+  border: 0;
+  border-radius: 6px;
+  padding: 10px 16px;
+  background: #2063b9;
+  color: white;
+  text-decoration: none;
+  font-weight: 600;
+}
+.overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 16px;
+}
+.panel {
+  background: white;
+  border: 1px solid #dbe3ee;
+  border-radius: 10px;
+  padding: 20px;
+}
+.wide {
+  grid-column: 1 / -1;
+}
+.status {
+  display: inline-block;
+  border-radius: 5px;
+  padding: 3px 8px;
+  background: #e7edf4;
+  color: #34465c;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.status[data-state='正常'] {
+  background: #e6f4ea;
+  color: #175938;
+}
+
+.status[data-state='正常']::before {
+  content: '';
+  display: inline-block;
+  width: 0.46em;
+  height: 0.46em;
+  margin-inline-end: 0.45em;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 0.08em;
+}
+.status[data-state='異常'] {
+  background: #fce8e7;
+  color: #99282c;
+}
+form {
+  display: grid;
+  gap: 8px;
+}
+form .primary {
+  margin-top: 8px;
+}
+.diagram {
+  position: relative;
+  min-height: 220px;
+  background: #f4f7fb;
+  border: 1px solid #dae4f0;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+.diagram-node {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+  min-width: 100px;
+  padding: 10px;
+  border: 1px solid #acc4e2;
+  border-radius: 8px;
+  background: white;
+}

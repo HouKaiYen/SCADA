@@ -1,0 +1,28 @@
+#!/bin/sh
+set -eu
+
+while read -r local_ref local_oid remote_ref remote_oid; do
+    case "$local_ref" in '(delete)') continue ;; esac
+    temp=$(mktemp -d)
+    trap 'rm -rf -- "$temp"' EXIT HUP INT TERM
+    git archive --format=tar --output="$temp/tree.tar" "$local_oid"
+    tar -xf "$temp/tree.tar" -C "$temp"
+    (
+        cd "$temp"
+        if [ -d openspec ]; then
+            npm exec --yes --package=@fission-ai/openspec@2.2.0 -- openspec validate --all --strict
+        fi
+        if [ -f SCADA.slnx ]; then
+            dotnet build SCADA.slnx
+            dotnet format SCADA.slnx --verify-no-changes --no-restore
+        fi
+        if [ -f web/package-lock.json ]; then
+            npm --prefix web ci
+            npm --prefix web run lint
+            npm --prefix web run format:check
+            npm --prefix web run build
+        fi
+    )
+    rm -rf -- "$temp"
+    trap - EXIT HUP INT TERM
+done

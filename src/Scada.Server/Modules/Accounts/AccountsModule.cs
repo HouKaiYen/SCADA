@@ -1,0 +1,98 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Globalization;
+using System.Security.Claims;
+using System.Threading.RateLimiting;
+using Scada.Server.Modules.Accounts.Roles;
+
+namespace Scada.Server.Modules.Accounts;
+
+internal static class AccountsModule
+{
+    internal const string Control = "equipment-control";
+    internal const string Import = "point-import";
+    internal const string Administrator = "administrator";
+    internal const string CredentialRequests = "credential-requests";
+    internal const string InitialPasswordSession = "scada-initial-password";
+
+    public static void AddAccounts(this IServiceCollection services)
+    {
+        services.AddScoped<AccountService>();
+        services.AddScoped<RoleAccess>();
+        services.AddScoped<RoleManagement>();
+        services.AddSingleton<AccountSessions>();
+        services.AddScoped<IAccountStore, EfAccountStore>();
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy(CredentialRequests, context =>
+                RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 20,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                    }));
+            options.OnRejected = (context, _) =>
+            {
+                if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter))
+                {
+                    context.HttpContext.Response.Headers.RetryAfter =
+                        Math.Max(1, Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+                }
+                return ValueTask.CompletedTask;
+            };
+        });
+        services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
+        {
+            options.Cookie.Name = "__Host-scada-session";
+            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            options.Cookie.SameSite = SameSiteMode.Strict;
+            options.ExpireTimeSpan = AccountSessions.Lifetime;
+            options.SlidingExpiration = false;
+            options.Events.OnValidatePrincipal = async context =>
+            {
+                if (context.Principal is not { Identity: ClaimsIdentity { Name: string username } identity } principal)
+                {
+                    context.RejectPrincipal();
+                    return;
+                }
+                if (principal.HasClaim(claim => claim.Type == AccountSessions.ClaimType)
+                    && !context.HttpContext.RequestServices.GetRequiredService<AccountSessions>().IsActive(principal))
+                {
+                    context.RejectPrincipal();
+                    return;
+                }
+                IAccountStore accounts = context.HttpContext.RequestServices.GetRequiredService<IAccountStore>();
+                StoredAccount? account = await accounts.FindAsync(username, context.HttpContext.RequestAborted);
+                if (account is null || (principal.HasClaim(InitialPasswordSession, "true") && !account.MustChange))
+                {
+                    context.RejectPrincipal();
+                    return;
+                }
+
+                if (!principal.IsInRole(account.Role))
+                {
+                    foreach (Claim claim in identity.FindAll(identity.RoleClaimType).ToArray())
+                    {
+                        identity.RemoveClaim(claim);
+                    }
+                    identity.AddClaim(new Claim(identity.RoleClaimType, account.Role));
+                }
+            };
+            options.Events.OnRedirectToLogin = context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                return Task.CompletedTask;
+            };
+            options.Events.OnRedirectToAccessDenied = context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return Task.CompletedTask;
+            };
+        });
+        services.AddAuthorizationBuilder()
+            .AddPolicy(Control, policy => policy.RequireRole(Administrator, "operator"))
+            .AddPolicy(Import, policy => policy.RequireRole(Administrator, "engineer"));
+    }
+}

@@ -1,0 +1,224 @@
+.equipment-icon {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  color: #57687c;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.equipment-icon[data-state='on'],
+.equipment-icon[data-state='normal'] {
+  color: #176345;
+}
+
+.equipment-icon[data-state='running'],
+.equipment-icon[data-state='going-up'],
+.equipment-icon[data-state='going-down'] {
+  color: #0b7a43;
+}
+
+.equipment-icon[data-state='acknowledged'] {
+  color: #174f9f;
+}
+
+.equipment-icon__direction-up,
+.equipment-icon__direction-down,
+.equipment-icon__direction-stop,
+.equipment-icon__airflow,
+.equipment-icon__running-indicator {
+  display: none;
+}
+
+.equipment-icon[data-state='going-up'] .equipment-icon__direction-up,
+.equipment-icon[data-state='going-down'] .equipment-icon__direction-down,
+.equipment-icon[data-state='stopped'] .equipment-icon__direction-stop,
+.equipment-icon[data-state='running'] .equipment-icon__airflow,
+.equipment-icon[data-state='running'] .equipment-icon__running-indicator {
+  display: inline;
+}
+
+.equipment-icon__ats-normal,
+.equipment-icon__ats-backup,
+.equipment-icon__ats-dual {
+  display: none;
+}
+
+.equipment-icon[data-state='ats-normal'] {
+  color: #174f9f;
+}
+
+.equipment-icon[data-state='ats-dual-feedback'] {
+  color: #875308;
+}
+
+.equipment-icon[data-state='ats-normal'] .equipment-icon__ats-normal,
+.equipment-icon[data-state='ats-backup'] .equipment-icon__ats-backup,
+.equipment-icon[data-state='ats-dual-feedback'] .equipment-icon__ats-dual {
+  display: inline;
+}
+
+.equipment-icon[data-state='fault'],
+.equipment-icon[data-state='ats-backup'],
+.equipment-icon[data-state='sounding'] {
+  color: #a3292e;
+}
+
+.equipment-icon__sound-waves {
+  display: none;
+  stroke: #a3292e;
+}
+
+.equipment-icon[data-state='sounding'] .equipment-icon__sound-waves {
+  display: inline;
+}
+
+.equipment-icon[data-state='offline'] {
+  color: #57687c;
+}
+
+.equipment-icon[data-state='water-high'],
+.equipment-icon[data-state='water-low'] {
+  color: #875308;
+}
+
+.equipment-icon[data-state='water-normal'] {
+  color: #174f9f;
+}
+
+.equipment-icon[data-state='flood-detected'] {
+  color: #a3292e;
+}
+
+.equipment-icon__water-high,
+.equipment-icon__water-normal,
+.equipment-icon__water-low,
+.equipment-icon__flood-water {
+  display: none;
+}
+
+.equipment-icon[data-state='water-high'] .equipment-icon__water-high,
+.equipment-icon[data-state='water-normal'] .equipment-icon__water-normal,
+.equipment-icon[data-state='water-low'] .equipment-icon__water-low,
+.equipment-icon[data-state='flood-detected'] .equipment-icon__flood-water {
+  display: inline;
+}
+
+.equipment-icon[data-state='on'] .equipment-icon__light-fill {
+  fill: #fef0ba;
+  stroke: #875308;
+}
+
+.equipment-icon[data-state='on']:has(.equipment-icon__light-fill) {
+  color: #875308;
+}
+
+.equipment-icon__rotor,
+.equipment-icon__snowflake {
+  transform-origin: center;
+  transform-box: fill-box;
+}
+
+.equipment-icon__rays,
+.equipment-icon__closed {
+  display: none;
+}
+
+.equipment-icon[data-state='on'] .equipment-icon__rays,
+.equipment-icon[data-state='on'] .equipment-icon__closed {
+  display: inline;
+}
+
+.equipment-icon__knob {
+  transform: translateX(0);
+  fill: transparent;
+}
+
+.equipment-icon[data-state='on'] .equipment-icon__knob {
+  transform: translateX(12px);
+  fill: currentColor;
+}
+
+.equipment-icon[data-state='on'] .equipment-icon__open {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .equipment-icon:has(.equipment-icon__knob) {
+    transition: color 160ms ease-out;
+  }
+
+  .equipment-icon__knob {
+    transition:
+      transform 160ms ease-out,
+      fill 160ms ease-out;
+  }
+
+  .equipment-icon[data-state='sounding'] .equipment-icon__sound-waves {
+    animation: alarm-horn-pulse 1.4s ease-in-out infinite alternate;
+  }
+
+  .equipment-icon[data-state='running'] .equipment-icon__rotor {
+    animation: equipment-rotation 2s linear infinite;
+  }
+
+  .equipment-icon[data-state='running'] .equipment-icon__snowflake {
+    animation: equipment-rotation 6s linear infinite;
+  }
+
+  .equipment-icon[data-state='running'] .equipment-icon__running-indicator,
+  .equipment-icon[data-state='running'] .equipment-icon__airflow {
+    animation: equipment-airflow 1.2s ease-in infinite;
+  }
+
+  .equipment-icon[data-state='running'] .equipment-icon__running-indicator {
+    --flow-y: -3px;
+  }
+
+  .equipment-icon[data-state='going-up'] .equipment-icon__direction-up {
+    animation: equipment-elevator-travel 1.3s ease-in-out infinite;
+    --travel-y: -5px;
+  }
+
+  .equipment-icon[data-state='going-down'] .equipment-icon__direction-down {
+    animation: equipment-elevator-travel 1.3s ease-in-out infinite;
+    --travel-y: 5px;
+  }
+}
+
+@keyframes equipment-airflow {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--flow-y, 3px) * -1));
+  }
+
+  40% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(var(--flow-y, 3px));
+  }
+}
+
+@keyframes equipment-elevator-travel {
+  60% {
+    transform: translateY(var(--travel-y));
+  }
+}
+
+@keyframes alarm-horn-pulse {
+  to {
+    opacity: 0.55;
+  }
+}
+
+@keyframes equipment-rotation {
+  to {
+    transform: rotate(360deg);
+  }
+}

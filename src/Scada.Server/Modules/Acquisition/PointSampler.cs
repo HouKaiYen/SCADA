@@ -1,0 +1,162 @@
+using Microsoft.EntityFrameworkCore;
+using System.Net.Sockets;
+using NModbus;
+using Npgsql;
+using Scada.Server.Database;
+using Scada.Server.Modules.Acquisition.Bacnet;
+using Scada.Server.Modules.Acquisition.Decoding;
+using Scada.Server.Modules.Acquisition.Modbus;
+using Scada.Server.Modules.Reliability;
+using Scada.Server.Modules.Realtime;
+
+namespace Scada.Server.Modules.Acquisition;
+
+internal sealed class PointSampler(
+    IServiceScopeFactory scopes, IPointReader reader, ModbusDriver modbus, BacnetDriver bacnet,
+    TimeProvider clock, IRealtimeUpdates updates, ILogger<PointSampler> logger) : BackgroundService
+{
+    private sealed record Target(Guid PointId, string Address, PointSample? Previous);
+    private sealed record ModbusTarget(ModbusConnection Connection, ModbusDevice Device, ModbusPoint Point, PointSample? Previous);
+    private sealed record BacnetTarget(BacnetDevice Device, BacnetPoint Point, PointSample? Previous);
+    private sealed record DerivedTarget(PointDecodingConfiguration Configuration, PointSample? Previous);
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using PeriodicTimer timer = new(TimeSpan.FromSeconds(1), clock);
+        do
+        {
+            try
+            {
+                await SampleAsync(stoppingToken);
+            }
+            catch (Exception error) when (error is NpgsqlException or DbUpdateException)
+            {
+                logger.LogWarning(error, "Unable to save SCADA samples.");
+            }
+        }
+        while (await timer.WaitForNextTickAsync(stoppingToken));
+    }
+
+    private async Task SampleAsync(CancellationToken cancellationToken)
+    {
+        await using AsyncServiceScope scope = scopes.CreateAsyncScope();
+        ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
+        DbSet<PointSample> samples = database.Set<PointSample>();
+        Dictionary<Guid, PointSample> readings = [];
+        IReadOnlyDictionary<Guid, TimeSpan> heartbeats = await ReliabilityApiService.HeartbeatIntervalsAsync(database, cancellationToken);
+        List<Target> targets = await (
+            from binding in database.Set<EquipmentData.PointBinding>()
+            join point in database.Set<EquipmentData.Point>() on binding.PointId equals point.Id
+            join device in database.Set<EquipmentData.Device>() on point.DeviceId equals device.Id
+            where point.Enabled && !point.IsCalculated && device.Protocol == "simulation"
+            select new Target(point.Id, binding.Address, samples.Where(sample => sample.PointId == point.Id)
+                .OrderByDescending(sample => sample.SampledAt).FirstOrDefault()))
+            .AsNoTracking().ToListAsync(cancellationToken);
+
+        foreach (Target target in targets)
+        {
+            double? value = await reader.ReadAsync(target.Address, cancellationToken);
+            RecordRawReading(target.PointId, value, target.Previous);
+        }
+
+        List<ModbusTarget> modbusTargets = await (
+            from binding in database.Set<ModbusPoint>()
+            join point in database.Set<EquipmentData.Point>() on binding.PointId equals point.Id
+            join equipment in database.Set<EquipmentData.Device>() on point.DeviceId equals equipment.Id
+            join device in database.Set<ModbusDevice>() on equipment.Id equals device.DeviceId
+            join connection in database.Set<ModbusConnection>() on device.ConnectionId equals connection.Id
+            where point.Enabled && !point.IsCalculated && equipment.Protocol == "modbus"
+            orderby device.ConnectionId, device.UnitId, point.Id
+            select new ModbusTarget(connection, device, binding, samples.Where(sample => sample.PointId == point.Id)
+                .OrderByDescending(sample => sample.SampledAt).FirstOrDefault()))
+            .AsNoTracking().ToListAsync(cancellationToken);
+        foreach (ModbusTarget target in modbusTargets)
+        {
+            double? value = null;
+            try
+            {
+                value = await modbus.ReadAsync(target.Connection, target.Device, target.Point, cancellationToken);
+            }
+            catch (Exception error) when (error is IOException or SocketException or TimeoutException
+                or UnauthorizedAccessException or SlaveException)
+            {
+                logger.LogDebug(error, "Unable to read Modbus point {PointId}.", target.Point.PointId);
+            }
+            RecordRawReading(target.Point.PointId, value, target.Previous);
+        }
+
+        List<BacnetTarget> bacnetTargets = await (
+            from binding in database.Set<BacnetPoint>()
+            join point in database.Set<EquipmentData.Point>() on binding.PointId equals point.Id
+            join equipment in database.Set<EquipmentData.Device>() on point.DeviceId equals equipment.Id
+            join device in database.Set<BacnetDevice>() on equipment.Id equals device.DeviceId
+            where point.Enabled && !point.IsCalculated && equipment.Protocol == "bacnetIp"
+            select new BacnetTarget(device, binding, samples.Where(sample => sample.PointId == point.Id)
+                .OrderByDescending(sample => sample.SampledAt).FirstOrDefault()))
+            .AsNoTracking().ToListAsync(cancellationToken);
+        foreach (BacnetTarget target in bacnetTargets)
+        {
+            double? value = null;
+            try
+            {
+                value = bacnet.Read(target.Device, target.Point, cancellationToken);
+            }
+            catch (Exception error) when (error is IOException or SocketException or TimeoutException
+                || error.GetType() == typeof(Exception))
+            {
+                logger.LogDebug(error, "Unable to read BACnet point {PointId}.", target.Point.PointId);
+            }
+            RecordRawReading(target.Point.PointId, value, target.Previous);
+        }
+
+        List<DerivedTarget> derived = await (
+            from configuration in database.Set<PointDecodingConfiguration>()
+            join point in database.Set<EquipmentData.Point>() on configuration.PointId equals point.Id
+            where point.Enabled && point.IsCalculated
+            select new DerivedTarget(configuration, samples.Where(sample => sample.PointId == point.Id)
+                .OrderByDescending(sample => sample.SampledAt).FirstOrDefault()))
+            .AsNoTracking().ToListAsync(cancellationToken);
+        foreach (DerivedTarget target in derived)
+        {
+            DecodedReading result = PointDecoder.Evaluate(target.Configuration.ReadRule(), readings);
+            AddSample(samples, target.Configuration.PointId, result.Value, result.Quality, target.Previous, heartbeats);
+        }
+
+        PointSample[] changed = database.ChangeTracker.Entries<PointSample>().Select(entry => entry.Entity).ToArray();
+        if (await database.SaveChangesAsync(cancellationToken) > 0)
+        {
+            await updates.PointSamplesChangedAsync(changed);
+        }
+
+        void RecordRawReading(Guid pointId, double? value, PointSample? previous)
+        {
+            string quality = value.HasValue ? "good" : "communicationLost";
+            readings[pointId] = AddSample(samples, pointId, value, quality, previous, heartbeats);
+        }
+    }
+
+    private PointSample AddSample(DbSet<PointSample> samples, Guid pointId, double? value, string quality, PointSample? previous,
+        IReadOnlyDictionary<Guid, TimeSpan> heartbeats)
+    {
+        DateTime sampledAt = clock.GetUtcNow().UtcDateTime;
+        sampledAt = sampledAt.AddTicks(-(sampledAt.Ticks % TimeSpan.TicksPerMicrosecond));
+        if (previous is not null && previous.Value == value && previous.Quality == quality
+            && (!value.HasValue || !heartbeats.TryGetValue(pointId, out TimeSpan interval)
+                || sampledAt - previous.SampledAt < interval))
+        {
+            return previous;
+        }
+
+        if (previous is not null)
+        {
+            DateTime nextTimestamp = previous.SampledAt.AddTicks(TimeSpan.TicksPerMicrosecond);
+            if (sampledAt < nextTimestamp)
+            {
+                sampledAt = nextTimestamp;
+            }
+        }
+        PointSample reading = new(pointId, sampledAt, value, quality);
+        samples.Add(reading);
+        return reading;
+    }
+}

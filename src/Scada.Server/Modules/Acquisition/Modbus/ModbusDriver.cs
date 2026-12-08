@@ -1,0 +1,134 @@
+using System.IO.Ports;
+using System.Net.Sockets;
+using NModbus;
+using NModbus.IO;
+
+namespace Scada.Server.Modules.Acquisition.Modbus;
+
+internal sealed class ModbusDriver
+{
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(1);
+    private readonly ModbusFactory factory = new();
+    private readonly Func<ModbusConnection, IStreamResource> openSerial;
+
+    // The single acquisition worker serializes its reads. The gate also covers future control callers.
+    private readonly SemaphoreSlim gate = new(1, 1);
+
+    public ModbusDriver() : this(OpenSerial) { }
+
+    internal ModbusDriver(Func<ModbusConnection, IStreamResource> openSerial) => this.openSerial = openSerial;
+
+    public Task<double> ReadAsync(ModbusConnection connection, ModbusDevice device, ModbusPoint point,
+        CancellationToken cancellationToken) =>
+        ExchangeAsync<double>(connection, master =>
+        {
+            byte unit = checked((byte)device.UnitId);
+            ushort address = checked((ushort)point.Address);
+            return point.Area switch
+            {
+                "coil" => master.ReadCoils(unit, address, 1)[0] ? 1 : 0,
+                "discreteInput" => master.ReadInputs(unit, address, 1)[0] ? 1 : 0,
+                "inputRegister" => master.ReadInputRegisters(unit, address, 1)[0],
+                "holdingRegister" => master.ReadHoldingRegisters(unit, address, 1)[0],
+                _ => throw new ArgumentOutOfRangeException(nameof(point))
+            };
+        }, cancellationToken);
+
+    public Task WriteAsync(ModbusConnection connection, ModbusDevice device, ModbusPoint point, ushort value,
+        CancellationToken cancellationToken) =>
+        ExchangeAsync(connection, master =>
+        {
+            byte unit = checked((byte)device.UnitId);
+            ushort address = checked((ushort)point.Address);
+            switch (point.Area)
+            {
+                case "coil" when value <= 1:
+                    master.WriteSingleCoil(unit, address, value != 0);
+                    break;
+                case "holdingRegister":
+                    master.WriteSingleRegister(unit, address, value);
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(point), "Point area or write value is unsupported.");
+            }
+            return true;
+        }, cancellationToken);
+
+    private async Task<T> ExchangeAsync<T>(ModbusConnection connection, Func<IModbusMaster, T> exchange,
+        CancellationToken cancellationToken)
+    {
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            if (connection.Transport == "tcp")
+            {
+                using TcpClient tcp = new();
+                using CancellationTokenSource connectTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                connectTimeout.CancelAfter(Timeout);
+                try
+                {
+                    await tcp.ConnectAsync(connection.Host!, connection.Port!.Value, connectTimeout.Token);
+                }
+                catch (OperationCanceledException error) when (!cancellationToken.IsCancellationRequested)
+                {
+                    throw new TimeoutException("The Modbus TCP connection timed out.", error);
+                }
+                using IModbusMaster master = factory.CreateMaster(tcp);
+                return Exchange(master, exchange, cancellationToken);
+            }
+
+            if (connection.Transport != "rtu")
+            {
+                throw new ArgumentOutOfRangeException(nameof(connection));
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            using IStreamResource stream = openSerial(connection);
+            using IModbusMaster rtu = factory.CreateRtuMaster(stream);
+            return Exchange(rtu, exchange, cancellationToken);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    private static IStreamResource OpenSerial(ModbusConnection connection)
+    {
+        SerialPort serial = new(connection.SerialPort!, connection.BaudRate!.Value,
+            Enum.Parse<Parity>(connection.Parity!, ignoreCase: true), connection.DataBits!.Value,
+            (StopBits)connection.StopBits!.Value);
+        try
+        {
+            serial.Open();
+            return new SerialResource(serial);
+        }
+        catch
+        {
+            serial.Dispose();
+            throw;
+        }
+    }
+
+    private static T Exchange<T>(IModbusMaster master, Func<IModbusMaster, T> exchange,
+        CancellationToken cancellationToken)
+    {
+        master.Transport.ReadTimeout = (int)Timeout.TotalMilliseconds;
+        master.Transport.WriteTimeout = (int)Timeout.TotalMilliseconds;
+        master.Transport.Retries = 0;
+        cancellationToken.ThrowIfCancellationRequested();
+        return exchange(master);
+    }
+
+    private sealed class SerialResource(SerialPort serial) : IStreamResource
+    {
+        public int InfiniteTimeout => SerialPort.InfiniteTimeout;
+        public int ReadTimeout { get => serial.ReadTimeout; set => serial.ReadTimeout = value; }
+        public int WriteTimeout { get => serial.WriteTimeout; set => serial.WriteTimeout = value; }
+
+        public void DiscardInBuffer() => serial.DiscardInBuffer();
+        public int Read(byte[] buffer, int offset, int count) => serial.Read(buffer, offset, count);
+        public void Write(byte[] buffer, int offset, int count) => serial.Write(buffer, offset, count);
+        public void Dispose() => serial.Dispose();
+    }
+}

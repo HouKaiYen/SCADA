@@ -1,0 +1,157 @@
+# SCADA 後端介面
+
+以下為目前可呼叫的 HTTP 介面。路徑相對於同來源 SCADA HTTPS 入口。JSON 採 camelCase，識別碼使用 UUID，時間使用帶時區的 ISO 8601 字串。受保護 API 使用登入回傳的 `__Host-scada-session` Cookie。未登入回傳 401，權限不足回傳 403。格式或範圍不符通常回傳 400，找不到指定資源回傳 404，版本或執行衝突回傳 409。使用者端須能處理空白的錯誤回應。
+
+## 登入與管理
+
+| 方法與路徑 | 請求或回應 |
+|---|---|
+| `GET /api/health` | 200 與 `{"database":"ready"}`，資料庫未就緒為 503 |
+| `POST /api/auth/login` | `{username,password}`。成功為 204 並設定 Cookie。連續請求受速率限制，429 提供 `Retry-After` |
+| `POST /api/auth/initial-password` | `{currentPassword,newPassword}`。限主機本機，成功為 204 |
+| `POST /api/auth/accounts` | `{username,password,role}`。限管理員，成功為 201 |
+| `GET /api/auth/roles` | 管理員讀取角色與授權明細 |
+| `PUT /api/auth/roles/{id}` | 管理員送 `{name,grants}` 建立或更新角色，成功為 200。每筆授權為 `{resourceType,resourceId,action}`。更新會取代整份授權清單 |
+| `PUT /api/auth/accounts/{username}/role` | 管理員送 `{roleId}` 指派角色，成功為 200。改派最後一位管理員會回傳 409 |
+| `POST /api/auth/logout` | 登入後可呼叫，成功為 204 並清除 Cookie |
+| `GET /api/auth/permissions` | `{control,import,passwordChangeRecommended}` |
+| `GET /api/auth/capabilities` | 目前工作階段的 `{roleId,manageRoles,grants}` |
+| `GET /api/licensing/request` | 管理員下載授權申請 JSON |
+| `GET /api/licensing/status` | 管理員查詢授權狀態或額度 |
+| `POST /api/licensing/import` | 管理員提交 `{payload,signature}` 簽章授權 |
+| `GET /api/audit?limit=50` | 管理員唯讀查詢，`limit` 為 1–200 |
+
+## 點位、圖控及警報
+
+管理員可瀏覽所有圖控，其他角色的清單、頁面配置、背景與即時快照依 `graphic-page` 類型的 `view` 授權判斷，資源 ID 使用頁面 slug。已登入且無權限的直接請求回傳 403。修改角色授權後，現有登入工作階段的後續 HTTP 請求會套用新權限。
+
+使用者無權查看警報所指的圖控時，警報回應的 `pagePath` 為 null。
+
+| 方法與路徑 | 請求或回應 |
+|---|---|
+| `GET /api/points/{pointId}/latest` | 最近一筆 `{pointId,sampledAt,value,quality}` |
+| `GET /api/points/{pointId}/history` | 選填 `from`、`to`、`limit`，回傳按時間排序的採樣陣列 |
+| `POST /api/points/activation` | 具匯入權限可送 `{pointIds,enabled}` |
+| `GET /api/points/{id}/binding` | 具匯入權限可查詢目前的模擬點位位址 |
+| `PUT /api/points/{id}/binding` | 具匯入權限可送 `{expectedAddress,address}` 變更模擬點位位址，保留點位 ID |
+| `GET /api/points/{id}/binding/changes` | 具匯入權限可查詢最近 100 筆位址異動，包含原位址、新位址、操作者與時間 |
+| `GET /api/points/{id}/binding/modbus`、`PUT /api/points/{id}/binding/modbus` | 讀取或用 `{expectedAddress,address}` 改綁 Modbus。位址為 `{area,address}` |
+| `GET /api/points/{id}/binding/bacnet`、`PUT /api/points/{id}/binding/bacnet` | 讀取或用 `{expectedAddress,address}` 改綁 BACnet。位址為 `{objectType,objectInstance,propertyId}` |
+| `GET /api/points/{id}/references` | 具匯入權限可查詢關聯，回傳 `{pointId,references}`，圖控項目依使用者可見頁面篩選 |
+| `POST /api/points/binding-import/preview` | 具匯入權限可預覽 CSV 或 Excel 模擬點位改綁 |
+| `POST /api/points/binding-import/publish` | 具匯入權限可重新驗證並發布，任一資料列有問題時整批回傳 409 |
+| `GET /api/points/{id}/decoding` | 具匯入權限可讀取衍生點規則與修訂號 |
+| `PUT /api/points/{id}/decoding` | 送 `{revision,rule}`。新建時使用修訂號 0，另提供 `deviceId,name` |
+| `POST /api/points/decoding/preview` | 送 `rule`，回傳原始來源和解碼結果及品質 |
+| `PUT /api/simulator/{address}` | 管理員寫入模擬來源，`{value}`，可用 null 模擬失聯 |
+| `GET /api/graphics` | 圖控頁面陣列 |
+| `GET /api/graphics/{slug}` | `{slug,title,version,backgroundPath,placements}` |
+| `PUT /api/graphics/{slug}` | 具匯入權限可送 `{title,version,image,placements}`。圖檔為 `{mediaType,base64}`，點位為 `{pointId,x,y}` |
+| `GET /api/graphics/{slug}/background` | 回傳圖片位元組，也可直接使用 `backgroundPath` |
+| `GET /api/graphics/{slug}/samples` | 回傳該頁點位的最新狀態與品質 |
+| `GET /api/graphics/{slug}/backup` | 管理員下載單頁 JSON，保留圖控背景與原點位 ID |
+| `PUT /api/graphics/{slug}/backup?expectedVersion=N` | 管理員送入原始 JSON 恢復同一 slug。建立缺少的頁面時省略 `expectedVersion`。資料版本、摘要、素材或引用不符回傳 400，頁面修訂衝突回傳 409 |
+| `GET /api/graphics/backup/bundle` | 管理員下載多頁圖控 JSON，包含每頁原修訂號、素材與點位引用 |
+| `PUT /api/graphics/backup/bundle` | 管理員送 `{bundle,expectedVersions}`，整批恢復圖控 |
+| `POST /api/alarms/rules` | 具匯入權限可送 `{name,category,priority,pagePath,sources}`，來源為 `{pointId,activeValue}` |
+| `GET /api/alarms/points` | 規則可引用的點位清單 |
+| `GET /api/alarms/live` | 即時警報快照 |
+| `GET /api/alarms/history` | 選填 `from,to,category,pointId,deviceId,priority,limit,offset` |
+| `GET /api/alarms/{id}/event` | `{alarm,playlistPath}`，未具攝影機權限時不提供播放清單路徑 |
+| `POST /api/alarms/{id}/acknowledge` | 具控制權限可確認警報 |
+| `GET /api/cameras/{camera}/{asset}` | 具攝影機權限可讀取同來源 HLS 播放清單或影像分段 |
+
+模擬點位改綁時，`expectedAddress` 需與目前位址相同。原位址已變更或新位址已被占用時回傳 `409`。填入目前位址則回傳 `200`，省略位址異動紀錄。找不到點位或點位類型未支援時回傳 `404`。
+
+圖控整批還原的 `expectedVersions` 採頁面 slug 對應目前修訂號，目標頁面尚未建立時填 null。每頁都要提供一筆。格式、摘要、素材及點位引用須通過驗證，任何頁面失敗都會回滾整批。上限為 128 頁及 24 MiB 的還原請求，匯出的背景原始資料總計最多 16 MiB。點位須預先存在於目的端。
+
+Modbus／BACnet 改綁同樣需要匯入權限，回應包含 `deviceId` 和目前 `address`。Modbus 位址採零起算，範圍 0–65535，區域為 `coil`、`discreteInput`、`inputRegister` 或 `holdingRegister`。BACnet 採物件類型、實例與屬性的組合。同設備位址衝突或原位址已變更時回傳 409。既有設備、點位 ID 和歷史資料會保留。
+
+批次預覽與發布採 `multipart/form-data`，檔案欄位為 `file`，上限 1 MiB、500 筆。UTF-8 CSV 或 `.xlsx` 第一張工作表的前三欄依序為 `pointId,expectedAddress,address`，首列為欄名。Excel 位址應設為文字，匯入拒絕公式。回應包含 `valid`、`published` 與逐列檢查結果。可辨識的點位會附 `referencesPath`，供操作員查看影響。參照項目包含 `kind`、`resourceId`、`use`，可靠度參照另有 `effectiveAt`。
+
+一個匯入檔使用一種協定。預設為 `simulation`。Modbus 使用 `?protocol=modbus`，位址欄格式如 `holdingRegister:7`。BACnet 使用 `?protocol=bacnet`，位址欄格式為 `物件類型:實例:屬性`，例如 `2:7:85`。兩個位址欄皆使用同一格式。
+
+衍生點規則的 `sources` 是按順序排列的原始點位 ID。位元拆分用 `registerBit` 與 `bit`，代碼對照用 `codeMap` 與 `codes`，多暫存器用 `registers` 與 `format`，電梯逐樓 DI 用 `discreteInputs` 與 `discreteValues`。多暫存器可設定 `lowWordFirst`、`swapBytes`、`decimalPlaces`、`decimalPlacesSource`、`multiplier` 及 `multiplierSource`。解碼使用各來源點的採樣值，來源缺資料、DI 衝突或未知代碼時會回傳 `indeterminate`。
+
+## 控制與分析
+
+| 方法與路徑 | 請求或回應 |
+|---|---|
+| `POST /api/points/{pointId}/control` | 送 `{value}`。點位須可寫。一般角色需取得該設備與動作的手動控制授權。結果含 `outcome,feedback,observedValue` |
+| `GET /api/control/interlocks/{id}` | 具匯入權限可讀取連動規則 |
+| `GET /api/control/schedules/{id}` | 讀取草稿、發布版本、啟用狀態及修訂號 |
+| `PUT /api/control/schedules/{id}/draft` | 送 `{revision,definition}`，建立用修訂號 0 |
+| `POST /api/control/schedules/{id}/{publish\|enable\|disable}?revision=N` | 分別發布、啟用或停用，回傳新修訂號 |
+| `DELETE /api/control/schedules/{id}?revision=N` | 刪除排程，成功為 204 |
+| `PUT /api/control/interlocks/{id}` | 具匯入權限可送 `{revision,enabled,definition}`，資料結構見[開發規範](./code-organization.md) |
+| `GET /api/reliability/devices` | 可靠度報表可選設備 |
+| `GET /api/reliability/devices/{deviceId}/binding` | 運轉與故障訊號綁定 |
+| `PUT /api/reliability/devices/{deviceId}/binding` | 具匯入權限可送 `{operatingPointId,operatingValue,faultPointId,faultValue,validForSeconds}` |
+| `GET /api/reliability/devices/{deviceId}/report` | 必填 `from,to`，回傳可靠度及區間明細 |
+| `GET /api/energy/points/{pointId}/usage` | 必填 `from,to`，水電累積表趨勢，詳見下節 |
+| `POST /api/energy/demand/simulation` | 登入後可重播模擬需量，回傳階段事件 |
+| `POST /api/energy/demand/simulation/runs` | 具匯入權限可保存模擬批次，回傳 201、摘要及詳情路徑 |
+| `GET /api/energy/demand/simulation/runs` | 登入後可查詢最近 100 筆摘要 |
+| `GET /api/energy/demand/simulation/runs/{id}` | 登入後可讀取已保存的採樣、門檻與事件 |
+
+### 水電用量查詢
+
+使用圖控的原始點位 ID。呼叫端應指定累積用量點，電力類別以 kWh 表示，給排水類別以 m³ 表示。範圍包含兩端採樣，最多 10,000 筆，超出或起訖順序無效為 400，點位不存在或設備類別不符為 404。
+
+回應的 `from/to` 是請求範圍，`observedFrom/observedTo` 是實際採樣涵蓋的範圍。後端對相鄰的有效、非負累積讀值取差。缺資料為 `missing`，計數倒退為 `counterDecreased`，兩者的區間 `usage` 為 null。 `total` 加總有效差值，無有效區間時為 null。圖表應顯示採樣涵蓋範圍及品質，以區分區間缺口與實際零用量。
+
+```json
+{
+  "pointId": "31f3c46d-a686-43d3-8726-c460eb0be379",
+  "unit": "kWh",
+  "from": "2026-01-01T00:00:00Z",
+  "to": "2026-01-01T01:00:00Z",
+  "observedFrom": "2026-01-01T00:00:00Z",
+  "observedTo": "2026-01-01T01:00:00Z",
+  "total": 5,
+  "intervals": [
+    { "from": "2026-01-01T00:00:00Z", "to": "2026-01-01T01:00:00Z", "usage": 5, "quality": "good" }
+  ]
+}
+```
+
+### 需量模擬重播
+
+請求傳入 `stageCount`、`stages` 和 `readings`。省略 `stageCount` 時使用三階段。每階段需傳 `shedAbove`、`restoreAtOrBelow`、`delaySeconds` 與設備 UUID 陣列 `devices`。卸載門檻須遞增，復歸門檻不得遞減，且各階段復歸門檻須低於同階段卸載門檻。採樣須依時間遞增，每筆含 `at` 和 `kilowatts`，null 表示資料中斷並重設待觸發延遲。
+
+成功回傳 `{stageCount,events}`。每筆事件提供 `stage`（從 1 起算）、`direction`（`shed` 或 `restore`）、`at`、`kilowatts` 及 `devices`。卸載先低後高，復歸先高後低，兩者都套用個別階段延遲。上限為 10,000 筆採樣、每階段 500 台設備，採樣筆數乘以各階段設備數量總和不得超過 100,000。無效輸入回傳 400。此端點只重播呼叫端提供的採樣，事件由回應傳回。
+
+用相同請求格式 POST 到 `/api/energy/demand/simulation/runs` 可保存重播結果。需要匯入權限，成功時回傳 201、`{id,createdAt,stageCount}` 及 `Location`。GET 詳情回傳 `{id,createdAt,replay}`，其中 `replay` 含 `stageCount,stages,readings,events`，階段延遲在詳情中以 TimeSpan 字串 `delay` 表示。找不到批次時回傳 404。每批保存當時的設定快照，供折線圖重現原始曲線及事件。
+
+重播及歷史詳情中的每個事件包含 `feedback`，元素為 `{deviceId,isShed}`，表示該事件後的模擬設備狀態。若設備仍受其他啟用階段卸載，單一階段復歸後仍回傳 `isShed: true`。既有批次由保存的事件順序補出回饋。
+
+### 排程管理
+
+稽核依操作記為 `schedule.edit`、`schedule.publish`、`schedule.enable`、`schedule.disable` 或 `schedule.delete`，包含排程 ID、操作者及 HTTP 結果。
+
+`definition` 包含 `firstAt`（ISO 8601 含時區）、`weekly`、`holidays`（日期陣列）及 `targets`（`{pointId,action}` 陣列）。動作由伺服器的點位 `ManualActions` 對應設備寫入值。一般角色根據設備 ID 取得 `schedule` 權限，動作鍵格式為「操作-設備動作」，例如 `edit-start`、`publish-start` 或 `enable-start`。讀取使用 `view-start`。涉及多個目標時，每個目標都須通過授權。
+
+新排程先保存草稿，發布後須另行啟用。已啟用排程的草稿可獨立修改，發布才替換執行版本。只有生效時間之後的排定時刻會執行。修訂號不符回傳 409。既有主機設定檔排程仍以原流程執行。
+
+## 即時更新
+
+SignalR Hub 路徑為 `/hubs/realtime`，同來源客戶端使用登入 Cookie。使用 SignalR 客戶端連線，由 `POST /hubs/realtime/negotiate?negotiateVersion=1` 協商。可使用 WebSocket，受網路限制時可由客戶端選擇其他協商提供的傳輸。未登入時協商回傳 401，認證到期後連線關閉。
+
+| 伺服器事件 | 參數 | 收到事件後 |
+|---|---|---|
+| `PointSamplesChanged` | 無 | 重新讀取目前開啟的 `/api/graphics/{slug}/samples` 或 `/api/points/{pointId}/latest` |
+| `AlarmsChanged` | 無 | 重新讀取 `/api/alarms/live`，需要時更新已開啟的警報詳情 |
+
+各事件會在資料寫入成功後送出。未啟用逐頁訂閱的連線持續接收上述通知。所有登入連線都保留 `AlarmsChanged`，控制與設定仍由 HTTP API 處理。
+
+### 逐頁訂閱
+
+呼叫 Hub 方法 `SubscribePage(slug)` 訂閱或切換一個圖控頁面。只有具備該頁面讀取權限的工作階段可訂閱。呼叫 `UnsubscribePage()` 停止該頁更新。成功訂閱或取消後，該連線停收全域 `PointSamplesChanged`。
+
+`PagePointSamplesChanged` 帶一個 `{page,changes}` 物件。每筆變更為 `{pointId,value,quality,sampledAt,version}`。圖控 HTTP 快照也回傳每筆 `version`，沒有歷史採樣時為 null。版本是固定六位小數的 UTC 字串，可用字串順序比較同一點位的更新，避免 JavaScript 日期轉換丟失微秒精度。
+
+1. 先註冊事件處理程序，再連線與訂閱。快照載入期間暫存該頁事件。
+2. 讀取 `GET /api/graphics/{slug}/samples`，逐點套用版本嚴格大於快照中版本的事件。略過其他頁面、重複及舊版本。換頁時清除上頁暫存並重新讀取快照。
+3. 遇到 `PageSnapshotRequired` 時重新讀取快照。斷線時可暫用 HTTP 輪詢，連線恢復後重新訂閱並採用相同的快照合併流程。服務不重播離線事件。
+
+登出後伺服器會撤銷該工作階段的監控資格。服務重啟會清除伺服器端工作階段，新版登入 Cookie 須重新登入。升級前發出的 Cookie 可沿用原有 HTTP 契約，重新登入後可開啟逐頁訂閱。

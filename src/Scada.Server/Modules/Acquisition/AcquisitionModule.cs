@@ -1,0 +1,19 @@
+using Scada.Server.Modules.Acquisition.Bacnet;
+using Scada.Server.Modules.Acquisition.Decoding;
+using Scada.Server.Modules.Acquisition.Modbus;
+
+namespace Scada.Server.Modules.Acquisition;
+
+internal static class AcquisitionModule
+{
+    public static void AddAcquisition(this IServiceCollection services)
+    {
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<SimulatedPointDriver>();
+        services.AddSingleton<ModbusDriver>();
+        services.AddSingleton<BacnetDriver>();
+        services.AddScoped<PointDecodingService>();
+        services.AddSingleton<IPointReader>(provider => provider.GetRequiredService<SimulatedPointDriver>());
+        services.AddHostedService<PointSampler>();
+    }
+}
