@@ -123,15 +123,15 @@ export function CommunicationStep() {
       {connections.length === 0 && (
         <section className="panel">
           <p>
-            尚未建立任何 Modbus 通訊通道。若案場有 Modbus TCP 閘道或 RS-485
-            匯流排，請按「新增連線」建立；只使用 BACnet/IP
+            尚未建立任何 Modbus 通訊通道。若案場有 Modbus TCP 閘道、TCP IO
+            設備或 RS-485 匯流排，請按「新增連線」建立；只使用 BACnet/IP
             的案場可直接前往下一步。
           </p>
         </section>
       )}
 
       <ConnectionTable
-        title="Modbus TCP 閘道"
+        title="Modbus TCP"
         connections={tcp}
         columns={['主機', '連接埠']}
         cells={(item) =>

@@ -8,7 +8,7 @@
 
 ### Requirement: 通訊清單
 
-工程建置流程的 ② 通訊連線 SHALL 分區列出 Modbus TCP 閘道、Modbus RTU 匯流排與 BACnet/IP 設備。Modbus TCP 閘道 SHALL 顯示盤名、主機與連接埠；Modbus RTU 匯流排 SHALL 顯示盤名、COM 埠與串列參數（鮑率、資料位元、同位元、停止位元）。每條 Modbus 連線 SHALL 顯示掛載的設備數與通訊狀態，並可展開查看掛載設備的名稱、Unit ID 與各自的通訊狀態。沒有任何連線時 SHALL 顯示引導新增的說明。
+工程建置流程的 ② 通訊連線 SHALL 分區列出 Modbus TCP、Modbus RTU 匯流排與 BACnet/IP 設備。Modbus TCP 連線涵蓋下掛 RTU 設備的閘道及直連的 Modbus TCP IO 設備，兩者以相同方式建立，連到閘道或設備本身的 IP。Modbus TCP 連線 SHALL 顯示盤名、主機與連接埠；Modbus RTU 匯流排 SHALL 顯示盤名、COM 埠與串列參數（鮑率、資料位元、同位元、停止位元）。每條 Modbus 連線 SHALL 顯示掛載的設備數與通訊狀態，並可展開查看掛載設備的名稱、Unit ID 與各自的通訊狀態。沒有任何連線時 SHALL 顯示引導新增的說明。
 
 #### Scenario: 查看已建立的通訊
 
@@ -23,12 +23,17 @@
 
 ### Requirement: 新增與編輯 Modbus 連線
 
-具配置權限的人員 SHALL 可以新增與編輯 Modbus TCP 閘道及 Modbus RTU 匯流排。所有連線 SHALL 有不可空白的盤名，標示閘道或匯流排所在的盤體。Modbus TCP SHALL 指定主機與 1–65535 的連接埠，主機與連接埠的組合 SHALL 不可重複。Modbus RTU SHALL 指定 `COM{n}` 格式的序列埠、正整數鮑率、資料位元 8、同位元 none／even／odd 及停止位元 1 或 2，序列埠 SHALL 不可重複。連線建立後 SHALL 不可變更通訊類型。驗證失敗時 SHALL 不儲存並在對應欄位提示原因；伺服器 SHALL 以相同規則拒絕不合規的請求。
+具配置權限的人員 SHALL 可以新增與編輯 Modbus TCP 連線及 Modbus RTU 匯流排。所有連線 SHALL 有不可空白的盤名，標示閘道或匯流排所在的盤體。Modbus TCP SHALL 指定主機與 1–65535 的連接埠，主機與連接埠的組合 SHALL 不可重複。Modbus RTU SHALL 指定 `COM{n}` 格式的序列埠、正整數鮑率、資料位元 8、同位元 none／even／odd 及停止位元 1 或 2，序列埠 SHALL 不可重複。連線建立後 SHALL 不可變更通訊類型。驗證失敗時 SHALL 不儲存並在對應欄位提示原因；伺服器 SHALL 以相同規則拒絕不合規的請求。
 
 #### Scenario: 新增 Modbus TCP 閘道
 
 - **WHEN** 工程人員新增盤名「B1 機房閘道」、主機 192.168.10.20、連接埠 502 的 Modbus TCP 連線
 - **THEN** 清單出現該閘道，設備數為 0、狀態為無資料
+
+#### Scenario: 新增直連的 Modbus TCP IO 設備
+
+- **WHEN** 工程人員以 IO 模組本身的 IP 192.168.10.31、連接埠 502 新增 Modbus TCP 連線，並於 ③ 建立該 IO 設備、選擇此連線及 Unit ID 1
+- **THEN** ② 的 Modbus TCP 區列出此連線，掛載一台設備
 
 #### Scenario: 重複的序列埠
 
@@ -38,7 +43,7 @@
 
 #### Scenario: 編輯不可變更類型
 
-- **WHEN** 工程人員編輯既有的 Modbus TCP 閘道
+- **WHEN** 工程人員編輯既有的 Modbus TCP 連線
 - **THEN** 只能修改盤名、主機與連接埠，無法改為 RTU
 
 ### Requirement: 刪除連線

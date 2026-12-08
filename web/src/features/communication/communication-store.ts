@@ -17,6 +17,16 @@ const demoConnections: readonly ModbusConnection[] = [
     ],
   },
   {
+    id: 'demo-io-3f',
+    name: '3F 弱電箱',
+    transport: 'tcp',
+    host: '192.168.10.31',
+    port: 502,
+    devices: [
+      { id: 'io-3f', name: '遠端 IO 模組 IO-3F', unitId: 1, good: 16, lost: 0 },
+    ],
+  },
+  {
     id: 'demo-rtu-com3',
     name: '水泵控制盤',
     transport: 'rtu',
