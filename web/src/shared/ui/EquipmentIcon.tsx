@@ -14,7 +14,11 @@ const equipment = {
       <rect x="6" y="11" width="36" height="27" rx="4" />
       <path d="M11 38v4m26-4v4m-24-26h7m-7 6h7m-7 6h7" />
       <circle cx="31" cy="24" r="6" />
-      <path className="equipment-icon__running-indicator" d="M28 24h6m-3-3v6" />
+      <path className="equipment-icon__rotor" d="M27 24h8m-4-4v8" />
+      <path
+        className="equipment-icon__running-indicator"
+        d="M30 8c0-2 2-2 2-4m5 4c0-2 2-2 2-4"
+      />
     </>
   ),
   elevator: (
@@ -137,7 +141,11 @@ const equipment = {
   acSwitch: (
     <>
       <rect x="6" y="8" width="36" height="30" rx="5" />
-      <path d="M20 14v18m-7-4 14-10m-14 0 14 10m5-6h4m-4 6h4" />
+      <path d="M32 20h4m-4 6h4" />
+      <path
+        className="equipment-icon__snowflake"
+        d="M20 14v18m-7-4 14-10m-14 0 14 10"
+      />
       <path
         className="equipment-icon__airflow"
         d="M13 41c0 2-2 3-2 5m13-5c0 2-2 3-2 5m13-5c0 2-2 3-2 5"
