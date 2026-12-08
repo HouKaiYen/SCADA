@@ -232,6 +232,20 @@ const equipment = {
       <path className="equipment-icon__ats-dual" d="M24 11v7m0 4v1" />
     </>
   ),
+  temperature: (
+    <>
+      <path d="M19 29V10a5 5 0 0 1 10 0v19a9 9 0 1 1-10 0z" />
+      <path d="M24 15v18M33 12h5m-5 6h5m-5 6h5" />
+      <circle cx="24" cy="36" r="3" fill="currentColor" />
+    </>
+  ),
+  filter: (
+    <>
+      <rect x="15" y="7" width="18" height="34" rx="2" />
+      <path d="m15 12 18 6-18 6 18 6-18 6" />
+      <path d="M3 24h8m-3-3 3 3-3 3m26-3h8m-3-3 3 3-3 3" />
+    </>
+  ),
   normal: (
     <>
       <circle cx="24" cy="24" r="16" />

@@ -200,6 +200,20 @@ const alarmRows: Row[] = [
     ],
   },
   {
+    name: '溫度',
+    samples: [
+      sample('temperature', 'normal', '溫度正常'),
+      sample('temperature', 'fault', '溫度異常'),
+    ],
+  },
+  {
+    name: '濾網壓差',
+    samples: [
+      sample('filter', 'normal', '壓差正常'),
+      sample('filter', 'fault', '壓差偏高警報'),
+    ],
+  },
+  {
     name: '油位',
     samples: [
       sample('oilLevel', 'normal', '油位正常'),
