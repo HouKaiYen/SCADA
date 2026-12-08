@@ -1,0 +1,135 @@
+export type StepKey =
+  | 'floors'
+  | 'communication'
+  | 'points'
+  | 'graphics'
+  | 'alarms'
+  | 'schedules'
+  | 'accounts'
+  | 'backup';
+
+/**
+ * done：已完成；todo：未完成；
+ * none：已有設定內容但尚未定義完成條件；pending：建置中（尚無內容）。
+ */
+export type StepStatus = 'done' | 'todo' | 'none' | 'pending';
+
+export type SetupStep = {
+  readonly key: StepKey;
+  readonly number: number;
+  readonly title: string;
+  /** 此步驟要設定的項目 */
+  readonly items: readonly string[];
+};
+
+export const setupSteps: readonly SetupStep[] = [
+  {
+    key: 'floors',
+    number: 1,
+    title: '樓層及子系統',
+    items: ['建立案場樓層', '啟用子系統並配置使用的樓層'],
+  },
+  {
+    key: 'communication',
+    number: 2,
+    title: '通訊連線',
+    items: ['Modbus TCP 連線與站號', 'BACnet IP 裝置', '通訊逾時與重試'],
+  },
+  {
+    key: 'points',
+    number: 3,
+    title: '設備與點位',
+    items: [
+      '建立設備並指定樓層與子系統',
+      '綁定點位位址與訊號型別',
+      '點位角色、單位與顯示',
+      '匯入點位表',
+    ],
+  },
+  {
+    key: 'graphics',
+    number: 4,
+    title: '圖控',
+    items: ['各子系統平面圖', '擺放設備標記'],
+  },
+  {
+    key: 'alarms',
+    number: 5,
+    title: '警報',
+    items: ['警報條件與等級', '通知對象'],
+  },
+  {
+    key: 'schedules',
+    number: 6,
+    title: '排程與連動',
+    items: ['設備排程', '設備連動規則'],
+  },
+  {
+    key: 'accounts',
+    number: 7,
+    title: '帳號與權限',
+    items: ['使用者帳號', '角色與子系統、圖控權限'],
+  },
+  {
+    key: 'backup',
+    number: 8,
+    title: '備份與還原',
+    items: ['專案備份', '還原與驗證'],
+  },
+];
+
+const keys = new Set<string>(setupSteps.map((step) => step.key));
+
+export function isSiteReady({
+  floorCount,
+  enabledCount,
+}: {
+  floorCount: number;
+  enabledCount: number;
+}) {
+  return floorCount > 0 && enabledCount > 0;
+}
+
+export function stepStatuses({
+  siteReady,
+}: {
+  siteReady: boolean;
+}): Record<StepKey, StepStatus> {
+  return {
+    floors: siteReady ? 'done' : 'todo',
+    communication: 'pending',
+    points: 'pending',
+    graphics: 'none',
+    alarms: 'pending',
+    schedules: 'none',
+    accounts: 'pending',
+    backup: 'pending',
+  };
+}
+
+/** 第一個未完成的步驟；皆完成時為第一步之後第一個建置中的步驟。 */
+export function defaultStep(statuses: Record<StepKey, StepStatus>): StepKey {
+  const todo = setupSteps.find((step) => statuses[step.key] === 'todo');
+  if (todo) return todo.key;
+  const pending = setupSteps
+    .slice(1)
+    .find((step) => statuses[step.key] === 'pending');
+  return pending?.key ?? 'floors';
+}
+
+/** 在指定步驟之前第一個未完成的步驟。 */
+export function blockingStep(
+  key: StepKey,
+  statuses: Record<StepKey, StepStatus>,
+): SetupStep | undefined {
+  const index = setupSteps.findIndex((step) => step.key === key);
+  return setupSteps
+    .slice(0, index)
+    .find((step) => statuses[step.key] === 'todo');
+}
+
+/** 網址未指定時回傳 undefined；未知步驟回到第一步。 */
+export function parseStepKey(value: string | null): StepKey | undefined {
+  if (value === null || value === '') return undefined;
+  return keys.has(value) ? (value as StepKey) : 'floors';
+}
