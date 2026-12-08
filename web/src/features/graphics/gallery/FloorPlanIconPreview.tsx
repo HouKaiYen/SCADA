@@ -96,7 +96,7 @@ const floorPoints = [
     status: '淹水警報',
   },
   {
-    kind: 'acSwitch',
+    kind: 'fault',
     state: 'fault',
     id: 'AC-01',
     label: '空調設備',

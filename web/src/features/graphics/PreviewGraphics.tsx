@@ -151,13 +151,8 @@ export function PreviewGraphic({
               displayId: `${floor}F-${subsystem.id}`,
               label: subsystem.asset,
               room: `${floor} 樓`,
-              status: isFan
-                ? `${reading.unit} · ${fanFault ? '故障' : '無故障'}`
-                : reading.state,
-              reading: isFan
-                ? `運轉 DI ${Number(fanRunning)} · 故障 DI ${Number(fanFault)}`
-                : reading.unit,
-              alarm: fanFault,
+              status: isFan ? reading.unit : reading.state,
+              reading: isFan ? `運轉 DI ${Number(fanRunning)}` : reading.unit,
               position,
               control: canControlHvac ? (
                 <button
@@ -206,6 +201,22 @@ export function PreviewGraphic({
                 </>
               ) : undefined,
             },
+            ...(isFan
+              ? [
+                  {
+                    kind: fanFault ? 'fault' : 'normal',
+                    state: fanFault ? 'fault' : 'normal',
+                    id: `${subsystem.id}-fault`,
+                    displayId: `${floor}F-${subsystem.id}-fault`,
+                    label: `${subsystem.asset}故障狀態`,
+                    room: `${floor} 樓`,
+                    status: fanFault ? '故障' : '無故障',
+                    reading: `故障 DI ${Number(fanFault)}`,
+                    position,
+                    verticalPosition: 62,
+                  } as const,
+                ]
+              : []),
           ]
         }
       />
@@ -309,20 +320,10 @@ export function PreviewGraphic({
             })) ??
             (isFan
               ? ([
-                  { kind: 'fan', state: 'running', label: '運轉中 · 無故障' },
-                  { kind: 'fan', state: 'stopped', label: '停止 · 無故障' },
-                  {
-                    kind: 'fan',
-                    state: 'running',
-                    alarm: true,
-                    label: '運轉中・故障',
-                  },
-                  {
-                    kind: 'fan',
-                    state: 'stopped',
-                    alarm: true,
-                    label: '停止・故障',
-                  },
+                  { kind: 'fan', state: 'running', label: '運轉中' },
+                  { kind: 'fan', state: 'stopped', label: '停止' },
+                  { kind: 'normal', state: 'normal', label: '無故障' },
+                  { kind: 'fault', state: 'fault', label: '通用設備故障' },
                 ] as const)
               : [
                   { ...subsystem.icon, label: subsystem.unit },
