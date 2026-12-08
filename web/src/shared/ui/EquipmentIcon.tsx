@@ -11,14 +11,7 @@ const blades = (
 const equipment = {
   generator: (
     <>
-      <rect
-        className="equipment-icon__body"
-        x="6"
-        y="11"
-        width="36"
-        height="27"
-        rx="4"
-      />
+      <rect x="6" y="11" width="36" height="27" rx="4" />
       <path d="M11 38v4m26-4v4m-24-26h7m-7 6h7m-7 6h7" />
       <circle cx="31" cy="24" r="6" />
       <path className="equipment-icon__rotor" d="M27 24h8m-4-4v8" />
@@ -30,14 +23,7 @@ const equipment = {
   ),
   elevator: (
     <>
-      <rect
-        className="equipment-icon__body"
-        x="5"
-        y="10"
-        width="23"
-        height="31"
-        rx="3"
-      />
+      <rect x="5" y="10" width="23" height="31" rx="3" />
       <path d="M16.5 11v29" />
       <path
         className="equipment-icon__direction-up"
@@ -154,14 +140,7 @@ const equipment = {
   ),
   acSwitch: (
     <>
-      <rect
-        className="equipment-icon__body"
-        x="6"
-        y="8"
-        width="36"
-        height="30"
-        rx="5"
-      />
+      <rect x="6" y="8" width="36" height="30" rx="5" />
       <path d="M32 20h4m-4 6h4" />
       <path
         className="equipment-icon__snowflake"
@@ -254,14 +233,14 @@ const equipment = {
   ),
   fan: (
     <>
-      <circle className="equipment-icon__body" cx="24" cy="24" r="18" />
+      <circle cx="24" cy="24" r="18" />
       <g className="equipment-icon__rotor">{blades}</g>
     </>
   ),
   pump: (
     <>
       <path d="M4 29h7m24-12h8V9H25M15 38l-4 5h25l-4-5" />
-      <circle className="equipment-icon__body" cx="24" cy="25" r="14" />
+      <circle cx="24" cy="25" r="14" />
       <g className="equipment-icon__rotor">
         <path d="M24 18v14m-6-4 12-6m-12 0 12 6" />
         <circle cx="24" cy="25" r="3" fill="white" />
