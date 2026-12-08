@@ -36,7 +36,7 @@
 
 ### 4. 資料庫與 API（後續任務）
 
-- 遷移：`scada_modbus_connections` 新增 `name text NOT NULL`，既有資料回填 `host:port` 或 `serial_port`；新增 TCP `(lower(host), port)` 唯一索引（部分索引，transport = 'tcp'）。
+- 遷移：`scada_modbus_connections` 新增 `name text NOT NULL`（畫面稱「盤名」），既有資料回填 `host:port` 或 `serial_port`；新增 TCP `(lower(host), port)` 唯一索引（部分索引，transport = 'tcp'）。
 - `GET /api/acquisition/connections`：回傳 Modbus 連線（含掛載設備名稱、Unit ID、彙總狀態）與 BACnet 設備位址及狀態。
 - `POST /api/acquisition/connections`、`PUT /api/acquisition/connections/{id}`、`DELETE /api/acquisition/connections/{id}`。
 - 權限：讀寫皆使用 `AccountsModule.Import`（管理員、工程人員），通訊位址不對操作員公開。

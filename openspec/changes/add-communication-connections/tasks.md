@@ -2,12 +2,12 @@
 
 ## 1. 通訊規則
 
-- [x] 1.1 在 `web/src/features/communication/communication.ts` 以 TDD 實作連線型別、`validateConnection`（名稱空白、TCP 主機與 1–65535 埠、主機埠重複、RTU `COM{n}`、序列埠重複、鮑率正整數、同位元與停止位元、編輯時不可變更類型）、`aggregateStatus`（正常、部分中斷、中斷、無資料）與 `formatSerial`。以 `npm --prefix web run test` 驗證。
+- [x] 1.1 在 `web/src/features/communication/communication.ts` 以 TDD 實作連線型別、`validateConnection`（盤名空白、TCP 主機與 1–65535 埠、主機埠重複、RTU `COM{n}`、序列埠重複、鮑率正整數、同位元與停止位元、編輯時不可變更類型）、`aggregateStatus`（正常、部分中斷、中斷、無資料）與 `formatSerial`。以 `npm --prefix web run test` 驗證。
 
 ## 2. 通訊連線頁
 
-- [ ] 2.1 新增 `communication-store.ts` 預覽資料（含示範閘道、匯流排與 BACnet 設備）及 `CommunicationStep.tsx`、`ConnectionForm.tsx` 與樣式：三區清單、可展開掛載設備、新增與編輯表單、刪除（有設備時拒絕並顯示設備數）、空白引導、狀態以文字與圖示呈現。在瀏覽器驗證新增 TCP、重複 COM 埠被擋、編輯不可改類型、刪除有設備的連線被拒、刪除空連線成功。
-- [ ] 2.2 將 ② 接入 `EngineeringSetup`，`setup-steps.ts` 的 ② 改為「可設定」並更新說明項目，同步調整 `setup-steps.test.ts`。以 lint、typecheck、test、format 驗證，並在 1280 與 390 寬度檢查版面與鍵盤操作。
+- [x] 2.1 新增 `communication-store.ts` 預覽資料（含示範閘道、匯流排與 BACnet 設備）及 `CommunicationStep.tsx`、`ConnectionForm.tsx` 與樣式：三區清單、可展開掛載設備、新增與編輯表單、刪除（有設備時拒絕並顯示設備數）、空白引導、狀態以文字與圖示呈現。在瀏覽器驗證新增 TCP、重複 COM 埠被擋、編輯不可改類型、刪除有設備的連線被拒、刪除空連線成功。
+- [x] 2.2 將 ② 接入 `EngineeringSetup`，`setup-steps.ts` 的 ② 改為「可設定」並更新說明項目，同步調整 `setup-steps.test.ts`。以 lint、typecheck、test、format 驗證，並在 1280 與 390 寬度檢查版面與鍵盤操作。
 
 ## 3. 伺服器端保存（後續）
 

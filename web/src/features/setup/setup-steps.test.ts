@@ -35,7 +35,8 @@ describe('stepStatuses', () => {
   it('第一步依案場狀態判斷，未實作步驟為建置中，已有內容但無完成條件的步驟為未判斷', () => {
     const statuses = stepStatuses({ siteReady: false });
     expect(statuses.floors).toBe('todo');
-    expect(statuses.communication).toBe('pending');
+    expect(statuses.communication).toBe('none');
+    expect(statuses.points).toBe('pending');
     expect(statuses.graphics).toBe('none');
     expect(statuses.schedules).toBe('none');
     expect(stepStatuses({ siteReady: true }).floors).toBe('done');
@@ -47,7 +48,7 @@ describe('defaultStep', () => {
     expect(defaultStep(stepStatuses({ siteReady: false }))).toBe('floors');
   });
 
-  it('可判斷的步驟皆完成時，前往第一步之後第一個建置中的步驟', () => {
+  it('沒有未完成步驟時，前往第一個尚未完成的步驟', () => {
     expect(defaultStep(stepStatuses({ siteReady: true }))).toBe(
       'communication',
     );
