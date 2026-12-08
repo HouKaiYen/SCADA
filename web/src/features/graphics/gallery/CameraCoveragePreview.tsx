@@ -22,6 +22,7 @@ export function CameraCoveragePreview() {
   return (
     <section
       className="panel wide camera-preview"
+      id="camera-preview"
       aria-labelledby="camera-preview-title"
     >
       <h2 id="camera-preview-title">攝影機視角預覽</h2>

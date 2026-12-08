@@ -173,7 +173,7 @@
     margin: 0 auto;
     padding: 12px;
   }
-  .graphic-stage .floor-plan--image {
+  .graphic-stage .floor-plan {
     width: min(calc(100cqw - 24px), calc((100cqh - 24px - 4px) * 1515 / 1080));
   }
   .graphic-side {
@@ -207,17 +207,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-.graphic-equipment-switch {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding-inline: 6px;
-}
-.graphic-equipment-switch .equipment-icon {
-  width: 34px;
-  height: 34px;
 }
 .hvac-environment__readings,
 .hvac-environment__thresholds {

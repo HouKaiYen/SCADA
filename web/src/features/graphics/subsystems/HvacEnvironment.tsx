@@ -39,7 +39,7 @@ export function getHvacLinkageFeedback(
   return running;
 }
 
-export function PreviewHvacEnvironment({
+export function HvacEnvironment({
   floor,
   linkage,
   onApply,
