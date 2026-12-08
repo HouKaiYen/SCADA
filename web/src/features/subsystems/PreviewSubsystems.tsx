@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SiteFloorList } from '../site/SiteFloorList';
 import { SubsystemFloorMatrix } from '../site/SubsystemFloorMatrix';
 import {
@@ -37,12 +37,22 @@ function subsystemErrors(draft: Draft) {
 const nameOf = (id: string) =>
   subsystems.find((item) => item.id === id)?.name ?? id;
 
-/** 案場設定：案場樓層與子系統樓層配置。 */
-export function PreviewSubsystemSettings() {
+/** 樓層及子系統：案場樓層與子系統樓層配置。 */
+export function PreviewSubsystemSettings({
+  onDirtyChange,
+  onSaved,
+}: {
+  onDirtyChange?: (dirty: boolean) => void;
+  onSaved?: () => void;
+} = {}) {
   const [draft, setDraft] = useState(loadDraft);
   const [dirty, setDirty] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const [status, setStatus] = useState('');
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
 
   const floorErrors = validateFloorNames(draft.floors);
   const rowErrors = subsystemErrors(draft);
@@ -71,6 +81,7 @@ export function PreviewSubsystemSettings() {
     setDirty(false);
     setAttempted(false);
     setStatus('已儲存。監控總覽與圖控將依配置顯示。');
+    onSaved?.();
   }
 
   return (
