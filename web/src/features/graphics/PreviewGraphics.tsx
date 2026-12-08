@@ -9,6 +9,14 @@ import { FloorPlanIconPreview } from './gallery/FloorPlanIconPreview';
 import { LightingCircuitPreview } from './gallery/LightingCircuitPreview';
 import { getPreviewPowerPoints } from './preview-power-points';
 import {
+  defaultSecurityArming,
+  getPreviewSecurityPoints,
+  SecurityArmingSwitch,
+  securityDetectors,
+  securityLegend,
+  type SecurityArming,
+} from './preview-security-points';
+import {
   getHvacLinkageFeedback,
   PreviewHvacEnvironment,
   type HvacLinkage,
@@ -22,8 +30,12 @@ const floors = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 
 function GraphicLegendIcon({
   alarm: isAlarm,
+  disarmed,
   ...icon
-}: Required<ComponentProps<typeof EquipmentIcon>> & { alarm?: boolean }) {
+}: Required<ComponentProps<typeof EquipmentIcon>> & {
+  alarm?: boolean;
+  disarmed?: boolean;
+}) {
   const alarm =
     (isAlarm ?? isEquipmentAlarmState(icon.state))
       ? 'unacknowledged'
@@ -31,7 +43,11 @@ function GraphicLegendIcon({
   const badge = icon.state === 'offline' ? 'offline' : alarm;
 
   return (
-    <span className="icon-catalog__marker" data-point-alarm={alarm}>
+    <span
+      className="icon-catalog__marker"
+      data-point-alarm={alarm}
+      data-disarmed={disarmed || undefined}
+    >
       <EquipmentIcon {...icon} />
       {badge && <PointStatusBadge state={badge} />}
     </span>
@@ -105,10 +121,35 @@ export function PreviewGraphic({
   >({});
   const linkage = linkageByFloor[floor];
   const reading = showAlternate ? subsystem.alternate : subsystem;
+  const [armingByFloor, setArmingByFloor] = useState<
+    Partial<Record<number, SecurityArming>>
+  >({});
+  const arming = armingByFloor[floor] ?? defaultSecurityArming;
   const powerPoints =
     subsystem.id === 'power'
       ? getPreviewPowerPoints(floor, position, showAlternate)
       : null;
+  function toggleArming(detector: keyof SecurityArming) {
+    setArmingByFloor((current) => {
+      const floorArming = current[floor] ?? defaultSecurityArming;
+      return {
+        ...current,
+        [floor]: { ...floorArming, [detector]: !floorArming[detector] },
+      };
+    });
+  }
+  const canArmSecurity = !editing && subsystem.id === 'safety';
+  const securityPoints =
+    subsystem.id === 'safety'
+      ? getPreviewSecurityPoints(
+          floor,
+          showAlternate,
+          arming,
+          toggleArming,
+          !editing,
+        )
+      : null;
+  const multiPoints = powerPoints ?? securityPoints;
 
   function toggleReading() {
     setAlternateByFloor((current) => ({
@@ -205,6 +246,7 @@ export function PreviewGraphic({
                   alarm,
                   label,
                 })) ??
+                (securityPoints && securityLegend) ??
                 (isFan
                   ? ([
                       { kind: 'fan', state: 'running', label: '運轉中' },
@@ -240,7 +282,7 @@ export function PreviewGraphic({
             isGallery={false}
             background={previewFloor}
             points={
-              powerPoints ?? [
+              multiPoints ?? [
                 {
                   ...reading.icon,
                   id: subsystem.id,
@@ -319,8 +361,45 @@ export function PreviewGraphic({
             }
           />
         </div>
-        {(canControlHvac || editing) && (
+        {(canControlHvac || canArmSecurity || editing) && (
           <div className="graphic-side">
+            {canArmSecurity && (
+              <section className="panel security-arming">
+                <h2>警報開關</h2>
+                <p>開關關閉時，偵測器仍回報狀態，但不發警報。</p>
+                <ul>
+                  {securityDetectors.map((detector) => {
+                    const point = securityPoints?.find(
+                      ({ id }) => id === detector.id,
+                    );
+                    return (
+                      <li key={detector.key}>
+                        <span
+                          className="icon-catalog__marker"
+                          data-disarmed={point?.disarmed || undefined}
+                        >
+                          <EquipmentIcon
+                            kind={detector.kind}
+                            state={point?.state}
+                          />
+                        </span>
+                        <span>
+                          <strong>{detector.label}</strong>
+                          <small>
+                            {floor}F-{detector.code} · {point?.status}
+                          </small>
+                        </span>
+                        <SecurityArmingSwitch
+                          detector={detector}
+                          armed={arming[detector.key]}
+                          onToggle={() => toggleArming(detector.key)}
+                        />
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
             {canControlHvac && (
               <PreviewHvacEnvironment
                 floor={floor}
