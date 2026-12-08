@@ -13,7 +13,7 @@ export function PreviewMonitoringNavigation({ path }: { path: string }) {
   const configured = subsystems.filter(({ id }) => isConfigured(id));
 
   return (
-    <nav className="workspace-sidebar" aria-label="監控導覽">
+    <nav className="monitoring-bar" aria-label="監控導覽">
       <section aria-labelledby="monitoring-subsystems">
         <h2 id="monitoring-subsystems">子系統</h2>
         {configured.length === 0 && <p>此案場尚未配置子系統。</p>}

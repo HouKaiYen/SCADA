@@ -16,81 +16,19 @@
 .topbar button {
   margin-left: auto;
 }
-.workspace {
-  display: grid;
-  flex: 1;
-  grid-template-columns: 210px minmax(0, 1fr);
-}
 .workspace-shell {
   display: flex;
   flex-direction: column;
   min-height: 100svh;
+}
+.workspace-shell > .content {
+  flex: 1;
 }
 .workspace-header {
   position: sticky;
   top: 0;
   z-index: 5;
   background: white;
-}
-@media (min-height: 480px) {
-  .workspace-shell--lighting {
-    height: 100dvh;
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  .workspace-shell--lighting .workspace {
-    min-height: 0;
-    grid-template-rows: minmax(0, 1fr);
-  }
-
-  .workspace-shell--lighting .workspace-sidebar {
-    min-height: 0;
-    gap: 10px;
-    padding-block: 8px;
-    overflow-y: auto;
-  }
-
-  .workspace-shell--lighting .workspace-sidebar section {
-    gap: 2px;
-  }
-
-  .workspace-shell--lighting .workspace-sidebar a {
-    padding-block: 4px;
-  }
-
-  .workspace-shell--lighting .content {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    padding: 12px clamp(10px, 2vw, 24px);
-  }
-
-  .workspace-shell--lighting .content > h1 {
-    margin-bottom: 8px;
-  }
-}
-
-@media (max-width: 700px) and (min-height: 480px) {
-  .workspace-shell--lighting .workspace {
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-
-  .workspace-shell--lighting .workspace-sidebar {
-    grid-auto-flow: column;
-    justify-content: start;
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
-
-  .workspace-shell--lighting .workspace-sidebar section {
-    flex-wrap: nowrap;
-    white-space: nowrap;
-  }
-
-  .workspace-shell--lighting .workspace-sidebar h2 {
-    display: none;
-  }
 }
 .workspace-nav {
   display: flex;
@@ -99,52 +37,105 @@
   padding: 5px clamp(14px, 4vw, 38px);
   border-bottom: 1px solid #dde4ee;
 }
-.workspace-sidebar {
-  display: grid;
-  align-content: start;
-  gap: 20px;
-  padding: 20px 14px;
-  background: white;
-  border-right: 1px solid #dde4ee;
-}
-.workspace-sidebar section {
+.monitoring-bar {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 4px clamp(14px, 4vw, 38px);
+  overflow-x: auto;
+  border-bottom: 1px solid #dde4ee;
+  background: #f8fafd;
+  scrollbar-width: thin;
 }
-.workspace-sidebar h2 {
-  margin: 0 12px 4px;
+.monitoring-bar section {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+.monitoring-bar section + section {
+  padding-left: 20px;
+  border-left: 1px solid #dde4ee;
+}
+.monitoring-bar h2 {
+  margin: 0 8px 0 0;
   color: #50617a;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
 }
-.workspace-sidebar p {
-  margin: 0 12px;
+.monitoring-bar p {
+  margin: 0;
   color: #50617a;
 }
 .workspace-nav a,
-.workspace-sidebar a {
+.monitoring-bar a {
   padding: 9px 12px;
   border-radius: 6px;
   color: #304863;
   text-decoration: none;
 }
+.monitoring-bar a {
+  padding: 6px 10px;
+}
 .workspace-nav a:hover,
 .workspace-nav a:focus-visible,
-.workspace-sidebar a:hover,
-.workspace-sidebar a:focus-visible {
+.monitoring-bar a:hover,
+.monitoring-bar a:focus-visible {
   background: #edf4ff;
 }
 .workspace-nav [aria-current='page'],
-.workspace-sidebar [aria-current='page'] {
+.monitoring-bar [aria-current='page'] {
   background: #e6efff;
   color: #174f9f;
   font-weight: 700;
+}
+@media (min-width: 701px) and (min-height: 480px) {
+  .workspace-shell--graphic {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .workspace-shell--graphic .content {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: auto;
+    padding-block: 12px;
+  }
+
+  .workspace-shell--graphic .content > h1 {
+    margin-bottom: 8px;
+  }
+}
+@media (min-height: 480px) {
+  .workspace-shell--lighting {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .workspace-shell--lighting .content {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: auto;
+    padding-block: 12px;
+  }
+
+  .workspace-shell--lighting .content > h1 {
+    margin-bottom: 8px;
+  }
 }
 .content {
   width: min(100%, 1240px);
   box-sizing: border-box;
   margin-inline: auto;
   padding: clamp(16px, 4vw, 40px);
+}
+.workspace-shell--graphic .content {
+  width: 100%;
+  padding: 16px clamp(10px, 2vw, 24px);
 }
 .entry-cards {
   display: grid;
@@ -181,25 +172,10 @@
   margin: 10px 0;
 }
 @media (max-width: 700px) {
-  .workspace {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .workspace-sidebar {
-    gap: 10px;
-    padding: 12px 14px;
-    border-right: 0;
-    border-bottom: 1px solid #dde4ee;
-  }
-  .workspace-sidebar section {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-  .workspace-sidebar h2 {
-    flex-basis: 100%;
-  }
-  .workspace-nav a,
-  .workspace-sidebar a {
+  .workspace-nav a {
     padding: 8px;
+  }
+  .monitoring-bar h2 {
+    display: none;
   }
 }

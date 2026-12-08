@@ -153,14 +153,6 @@
   container: lighting-graphic / inline-size;
 }
 
-.lighting-graphic-page {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  gap: 8px;
-}
-
 .lighting-preview--primary .lighting-preview__layout {
   grid-template-columns: minmax(0, 1fr);
 }
