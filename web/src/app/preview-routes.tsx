@@ -4,12 +4,14 @@ import {
 } from '../features/alarms/PreviewAlarms';
 import { PreviewGraphic } from '../features/graphics/PreviewGraphics';
 import { PreviewSchedules } from '../features/schedules/PreviewSchedules';
-import { PreviewSubsystemList } from '../features/subsystems/PreviewSubsystemList';
-import { PreviewSubsystemSettings } from '../features/subsystems/PreviewSubsystems';
 import {
   isConfigured,
   subsystems,
 } from '../features/subsystems/preview-subsystems';
+import {
+  EngineeringSetup,
+  RedirectToStep,
+} from '../features/setup/EngineeringSetup';
 import { PreviewOverview } from './PreviewOverview';
 
 export function resolvePreviewRoute(path: string) {
@@ -33,28 +35,16 @@ export function resolvePreviewRoute(path: string) {
     case '/monitoring/schedules/lighting':
       return { title: '排程詳情', content: <PreviewSchedules detail /> };
     case '/engineering':
-      return {
-        title: '工程工作區',
-        content: (
-          <div className="overview">
-            <section className="panel">
-              <h2>案場設定</h2>
-              <a href="/engineering/subsystems">樓層與子系統配置</a>
-            </section>
-            <section className="panel">
-              <h2>排程維護</h2>
-              <a href="/engineering/schedules">維護照明排程</a>
-            </section>
-            <PreviewSubsystemList editing />
-          </div>
-        ),
-      };
+      return { title: '工程建置流程', content: <EngineeringSetup /> };
     case '/engineering/subsystems':
-      return { title: '案場設定', content: <PreviewSubsystemSettings /> };
+      return {
+        title: '工程建置流程',
+        content: <RedirectToStep step="floors" />,
+      };
     case '/engineering/schedules':
       return {
-        title: '排程維護',
-        content: <PreviewSchedules detail editing />,
+        title: '工程建置流程',
+        content: <RedirectToStep step="schedules" />,
       };
     default: {
       const parts = path.split('/');
@@ -70,7 +60,16 @@ export function resolvePreviewRoute(path: string) {
       ) {
         return {
           title: item.name,
-          content: <PreviewGraphic subsystem={item} editing={editing} />,
+          content: editing ? (
+            <>
+              <p>
+                <a href="/engineering?step=graphics">← 返回建置流程：圖控</a>
+              </p>
+              <PreviewGraphic subsystem={item} editing />
+            </>
+          ) : (
+            <PreviewGraphic subsystem={item} editing={false} />
+          ),
         };
       }
       return {
