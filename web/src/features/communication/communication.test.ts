@@ -54,9 +54,9 @@ describe('validateConnection', () => {
     expect(validateConnection(rtuDraft(), [])).toEqual({});
   });
 
-  it('名稱不可空白', () => {
+  it('盤名不可空白', () => {
     expect(validateConnection(tcpDraft({ name: ' ' }), []).name).toBe(
-      '名稱不可空白',
+      '盤名不可空白',
     );
   });
 

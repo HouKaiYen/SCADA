@@ -33,7 +33,11 @@ export const setupSteps: readonly SetupStep[] = [
     key: 'communication',
     number: 2,
     title: '通訊連線',
-    items: ['Modbus TCP 連線與站號', 'BACnet IP 裝置', '通訊逾時與重試'],
+    items: [
+      'Modbus TCP 閘道',
+      'Modbus RTU 匯流排',
+      'BACnet/IP 設備位址（於 ③ 設定）',
+    ],
   },
   {
     key: 'points',
@@ -97,7 +101,7 @@ export function stepStatuses({
 }): Record<StepKey, StepStatus> {
   return {
     floors: siteReady ? 'done' : 'todo',
-    communication: 'pending',
+    communication: 'none',
     points: 'pending',
     graphics: 'none',
     alarms: 'pending',
@@ -107,14 +111,12 @@ export function stepStatuses({
   };
 }
 
-/** 第一個未完成的步驟；皆完成時為第一步之後第一個建置中的步驟。 */
+/** 第一個未完成的步驟；沒有未完成時為第一個尚未完成（可設定或建置中）的步驟。 */
 export function defaultStep(statuses: Record<StepKey, StepStatus>): StepKey {
   const todo = setupSteps.find((step) => statuses[step.key] === 'todo');
   if (todo) return todo.key;
-  const pending = setupSteps
-    .slice(1)
-    .find((step) => statuses[step.key] === 'pending');
-  return pending?.key ?? 'floors';
+  const open = setupSteps.find((step) => statuses[step.key] !== 'done');
+  return open?.key ?? 'floors';
 }
 
 /** 在指定步驟之前第一個未完成的步驟。 */

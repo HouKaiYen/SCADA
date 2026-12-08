@@ -2,6 +2,9 @@
   display: grid;
   gap: 16px;
 }
+.setup > * {
+  min-width: 0;
+}
 
 .setup-steps {
   overflow-x: auto;

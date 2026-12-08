@@ -67,7 +67,7 @@ export function validateConnection(
 ): ConnectionErrors {
   const errors: ConnectionErrors = {};
   const others = existing.filter((item) => item.id !== original?.id);
-  if (draft.name.trim() === '') errors.name = '名稱不可空白';
+  if (draft.name.trim() === '') errors.name = '盤名不可空白';
   if (original && original.transport !== draft.transport)
     errors.transport = '建立後不可變更通訊類型';
 

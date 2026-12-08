@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { CommunicationStep } from '../communication/CommunicationStep';
 import { PreviewSchedules } from '../schedules/PreviewSchedules';
 import { loadSiteConfig } from '../site/site-floor-store';
 import { PreviewSubsystemList } from '../subsystems/PreviewSubsystemList';
@@ -204,6 +205,8 @@ function StepContent({
           onSaved={onSaved}
         />
       );
+    case 'communication':
+      return <CommunicationStep />;
     case 'graphics':
       return (
         <div className="overview">
