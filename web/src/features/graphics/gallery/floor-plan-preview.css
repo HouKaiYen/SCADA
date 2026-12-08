@@ -79,6 +79,12 @@
   stroke-width: 3;
 }
 
+.floor-marker__button .equipment-icon[data-state='running'],
+.floor-marker__button .equipment-icon[data-state='going-up'],
+.floor-marker__button .equipment-icon[data-state='going-down'] {
+  color: #0b7a43;
+}
+
 .floor-marker__button .point-status-badge {
   position: absolute;
   top: -7px;
