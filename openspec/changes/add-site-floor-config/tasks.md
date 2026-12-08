@@ -3,7 +3,7 @@
 ## 1. 案場樓層資料與規則
 
 - [x] 1.1 在 `web/src/features/site/site-floors.ts` 以 TDD 實作 `SiteFloor` 型別、樓層高低解析、批次範圍展開（含 0 樓跳過、顛倒起訖、200 層上限、格式錯誤）、依高低插入、名稱驗證（空白、忽略大小寫重複）、使用中檢查及整層／整列切換。以 `npm --prefix web run test` 驗證 `site-floors.test.ts` 涵蓋規格中各情境。
-- [x] 1.2 實作 `site-floor-store.ts` 的 localStorage 讀寫與預設值（3F–12F、id 等於名稱、所有子系統配置全部樓層），結構不符時回到預設值。以 Vitest 驗證預設值、往返保存、損壞資料回退，以及預設樓層 id 與既有 `…-5F` 位置鍵相容。
+- [x] 1.2 實作 `site-floor-store.ts` 的 localStorage 讀寫與預設值（3F–12F、id 等於名稱、所有子系統配置全部樓層），結構不符時回到預設值。以 Vitest 驗證預設值、往返保存、損壞資料回退，以及預設樓層 id 與既有 `…-5F` 位置鍵相容。（過渡用，由 3.3 改為 API 後移除）
 - [x] 1.3 更新 `docs/development/code-organization.md` 前端目錄說明，加入 `web/src/features/site/` 的職責，並以 `npm --prefix web run lint` 與 `format:check` 驗證。
 
 ## 2. 案場設定頁
@@ -12,11 +12,17 @@
 - [x] 2.2 新增 `SubsystemFloorMatrix`：子系統為列、樓層由低到高為欄，第一欄固定、可橫向捲動；啟用勾選、樓層勾選、欄標題整層切換、子系統名稱整列切換，未啟用子系統灰階保留勾選。在瀏覽器驗證整層切換不影響未啟用子系統，且鍵盤可操作所有勾選與標題按鈕。
 - [x] 2.3 改寫 `PreviewSubsystemSettings` 組合兩個區塊，以單一草稿編輯、顯示未儲存提示，儲存前驗證名稱與「已啟用子系統至少一層」，錯誤就近顯示且不寫入。在瀏覽器驗證儲存後重新整理仍保留設定，驗證失敗時已儲存設定不變，並通過 lint、typecheck 與 format。
 
-## 3. 圖控依配置呈現樓層
+## 3. 伺服器端保存
 
-- [ ] 3.1 將 `GraphicViewProps.floor`、`useFloorState`、各子系統圖控元件、`IntercomFloorPlan`、`LightingCircuitPreview` 與 `previewFloorImage` 改為使用 `SiteFloor`（鍵用 id、文字與點位代碼用名稱），移除 `previewFloors`。以 `npm --prefix web run typecheck` 與 `test` 驗證，並確認 `/icons` 圖例頁顯示不變。
-- [ ] 3.2 `GraphicFloorRail` 與 `PreviewGraphic` 改讀子系統配置樓層：由高到低顯示名稱、預設選最低層、位置鍵改用 `floor.id`，無樓層時顯示提示與前往案場設定的連結。在瀏覽器驗證停管只配置 B3–B1 時監控導覽為 B1、B2、B3 並預設 B3，未設定過的瀏覽器仍顯示 12F–3F 且舊的 5F 位置保留。
+- [ ] 3.1 新增 `Modules/Site/` 與 EF Core 遷移，建立 `site_floors`（名稱忽略大小寫唯一）、`site_subsystems`、`site_subsystem_floors`（樓層外鍵 RESTRICT）與 `site_configuration` 版本列，初始無資料。以 `dotnet build SCADA.slnx`、`dotnet format SCADA.slnx --verify-no-changes --no-restore` 及 `pwsh -File tests/Test-CodeOrganization.ps1` 驗證，並確認空資料庫套用遷移後讀取為空白配置。
+- [ ] 3.2 實作 `GET`／`PUT /api/site/configuration`：已登入可讀、`AccountsModule.Import` 可寫，伺服器端驗證名稱、未知子系統、未知樓層、已啟用子系統至少一層與刪除使用中樓層，revision 衝突回 409，整份設定單一交易替換並記錄稽核。新增 `web/tests/api/site-configuration.mjs` 並由 `npm --prefix web run test:bdd` 驗證：空白初始配置、成功儲存後另一工作階段讀到新設定、操作員修改 403 且資料不變、未登入 401、各項驗證錯誤 400 且資料不變、舊 revision 409、稽核紀錄含成功與拒絕。同步更新 API 契約文件。
+- [ ] 3.3 設定頁改用 `site-configuration-api.ts` 載入與儲存，移除 `site-floor-store.ts` 及其測試；伺服器 400 錯誤對應到樓層或子系統列，409 提示設定已被更新並可重新載入；空白配置時提示先建立樓層。監控總覽與子系統路由改依 API 的子系統啟用狀態，移除 localStorage 的 `isConfigured`／`setConfigured`。以 lint、typecheck、test、format 驗證，並在瀏覽器以兩個工作階段驗證儲存後另一方重新載入可見、同時編輯時後者收到衝突提示、空白配置時監控總覽提示尚未配置子系統。
 
-## 4. 整合驗收
+## 4. 圖控依配置呈現樓層（暫緩）
 
-- [ ] 4.1 端到端走一次：新增 B3～2F 與 PH、為停管只勾地下層、照明不勾 PH、將 B1 改名後儲存，分別從工程區與監控區開啟停管、照明、空調圖控，確認樓層導覽、名稱與位置符合規格。執行 `npm --prefix web run lint`、`typecheck`、`test`、`format:check` 與 `build` 全數通過。
+- [ ] 4.1 將 `GraphicViewProps.floor`、`useFloorState`、各子系統圖控元件、`IntercomFloorPlan`、`LightingCircuitPreview` 與 `previewFloorImage` 改為使用 `SiteFloor`（鍵用 id、文字與點位代碼用名稱），移除 `previewFloors`。以 `npm --prefix web run typecheck` 與 `test` 驗證，並確認 `/icons` 圖例頁顯示不變。
+- [ ] 4.2 `GraphicFloorRail` 與 `PreviewGraphic` 改讀 API 的子系統配置樓層：由高到低顯示名稱、預設選最低層、狀態鍵改用 `floor.id`，無樓層時顯示提示與前往案場設定的連結。在瀏覽器驗證停管只配置 B3–B1 時監控導覽為 B1、B2、B3 並預設 B3，改名後導覽顯示新名稱。
+
+## 5. 整合驗收
+
+- [ ] 5.1 端到端走一次：從空白配置建立 B3～12F 與 PH、啟用停管並只勾地下層、啟用照明且不勾 PH、將 B1 改名後儲存，以操作員工作階段確認監控總覽只列出已啟用子系統；第 4 組完成後再確認圖控樓層導覽與名稱。執行 `npm --prefix web run lint`、`typecheck`、`test`、`format:check`、`build`、`test:bdd` 與 `dotnet build SCADA.slnx` 全數通過。
