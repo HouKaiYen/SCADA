@@ -28,7 +28,7 @@
 
 ### 1. Equipment 與設備點位
 
-- `scada_equipment`：`id`、`name`、`subsystem_id`、`page_id`（引用 `add-site-floor-config` 的頁面）、`icon`、`run_point_id`、`revision`。
+- `scada_equipment`：`id`、`name`、`subsystem_id`、`page_id`（引用 `add-site-floor-config` 的頁面）、`icon`、`run_point_id`、`show_beside_plan`（預設 false）、`card_rows`（JSON，各列的點位 ID，空值為預設排列）、`revision`。移除點位時一併從 `card_rows` 移除。
 - 設備點位為 `scada_points` 的計算點（`IsCalculated = true`，不計額度），`Point.DeviceId` 指向其主要來源所屬的模組 Device，既有以 DeviceId 查詢點位的程式不需改寫。設備相關設定存在 `scada_equipment_points`：`point_id`（PK）、`equipment_id`、`display_order`、`icon`、`off_text`、`on_text`、`unit`、`writable`、`actual_point_id`、`alarm`（JSON）。
 - 解碼沿用 `scada_point_decoding`：數值→`Registers`、暫存器位元→`RegisterBit`、代碼→`CodeMap`；新增 `Direct` 模式（單一位元來源直接輸出）；`Direct` 與 `RegisterBit` 新增 `Invert`。小數位、放大倍率來源沿用 `DecimalPlacesSource`／`MultiplierSource`。
 - 多位元組合：新增 `BitCombo` 模式，`Sources` 依序為位元 1…位元 n（2 ≤ n ≤ 8）的位元原始點，輸出值為 `Σ 位元k × 2^(n−k)`（位元 1 為最高位；n＝2 時 10→2、01→1、00→0、11→3，與原雙位元組合相同），任一來源品質無效時輸出不可判定；輸出值不在 `states` 中時亦為不可判定，並保留原始組合供顯示。組合的文字與警報等級存於 `scada_equipment_points.states`（JSON：`[{code, text, level}]`）。
@@ -66,7 +66,9 @@
 
 ### 5. 圖控標記
 
-`Marker` 的設備綁定改為 `EquipmentId`；讀取 API 的 `devices` 區塊改為 equipment，包含點位顯示設定、控制設定與運轉狀態點位。卡片依點位類型決定圖示磚、數值列或控制區（前端已實作）。
+`Marker` 的設備綁定改為 `EquipmentId`；讀取 API 的 `devices` 區塊改為 equipment，包含點位顯示設定、控制設定與運轉狀態點位。卡片依點位類型決定圖示磚、數值列或控制區，並依 `card_rows` 排列（前端已實作）。監控頁如何使用 `show_beside_plan` 見 `add-subsystem-graphics`。
+
+原規格要求安全圖控固定列出所有警報開關。使用者決定每台設備自行選擇是否顯示在圖面旁且預設不顯示，因此警報開關改由設備卡片提供，不另設清單。取捨：未勾選時值班人員需點標記才能切換。
 
 ### 6. API
 
