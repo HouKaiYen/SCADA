@@ -11,7 +11,7 @@
 
 ## 3. 通訊模組與位址畫面
 
-- [ ] 3.1 整理 `web/src/features/io/io.ts` 的參考位址解析與格式化、範圍產生（同區段、500 上限）、CSV／貼上解析、重複略過，以 `io.test.ts` 驗證規格中各情境並提交。
+- [ ] 3.1 整理 `web/src/features/io/io.ts` 的參考位址解析與格式化、範圍產生（同區段、500 上限、協定位址加區段換算）、CSV／貼上解析、重複略過，以 `io.test.ts` 驗證規格中各情境並提交。
 - [ ] 3.2 整理 `ModulePanel.tsx`、`AddressPanel.tsx` 並接入 `CommunicationStep`：連線展開模組清單（Unit ID 範圍與重複、模組使用中不可刪）、模組位址清單（加入範圍、匯入、備註、使用情形、使用中不可刪）、連線刪除改以模組數判斷。在瀏覽器驗證規格情境，並以 lint、typecheck、test、format 驗證後提交。
 
 ## 4. 伺服器端保存

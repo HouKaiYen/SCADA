@@ -4,12 +4,17 @@
 
 ### Requirement: 點位訊號型別
 
-每個點位 SHALL 有一個訊號型別，值為 `DI`、`DO`、`AI`、`AO` 或 `MultiState`，由系統依點位的位址區段、讀寫設定與解碼方式推定，工程人員不直接編輯：Coil 與 Discrete Input 的位元點位唯讀為 DI、可控制為 DO；暫存器位元點位為 DI；數值點位唯讀為 AI、可控制為 AO；代碼對照點位為 MultiState。變更位址、讀寫或解碼後訊號型別 SHALL 隨之更新，點位 ID 與歷史資料保留。
+每個點位 SHALL 有一個訊號型別，值為 `DI`、`DO`、`AI`、`AO` 或 `MultiState`，由系統依點位的位址區段、讀寫設定與解碼方式推定，工程人員不直接編輯：Coil 與 Discrete Input 的位元點位與暫存器位元點位唯讀為 DI、可控制為 DO；數值點位與以數值顯示的位元欄位唯讀為 AI、可控制為 AO；多狀態點位（代碼對照、以代碼顯示的位元欄位、多位元組合）不論唯讀或可控制皆為 MultiState，是否可控制由讀寫設定表示。變更位址、讀寫或解碼後訊號型別 SHALL 隨之更新，點位 ID 與歷史資料保留。
 
 #### Scenario: 既有點位推定訊號型別
 
 - **WHEN** 系統升級到本版本，既有點位綁定 Modbus discreteInput、coil、inputRegister、holdingRegister
 - **THEN** 點位依位址區段與既有控制設定推定訊號型別，點位 ID 與歷史不變
+
+#### Scenario: 可控制的代碼對照
+
+- **WHEN** 工程人員將冷氣運轉模式（代碼對照）設為可控制
+- **THEN** 訊號型別仍為 MultiState，卡片以選單控制呈現
 
 #### Scenario: 修改訊號型別
 

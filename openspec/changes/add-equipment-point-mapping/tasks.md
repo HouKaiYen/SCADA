@@ -4,7 +4,7 @@
 
 - [ ] 1.1 整理並提交 `web/src/features/io/` 的規則模組與測試：`io.ts`（解碼、衝突、使用中、後續字組、來源、反向、移除點位清除引用、工程值換算）、`simulation.ts`（模擬值與實際讀值、警報判斷、顯示文字）；以 `npm --prefix web run test` 驗證。
 - [ ] 1.2 提交共用元件變更：`DeviceCard` 數值列（`display: 'value'`）、`SetpointInput` 與 `setpoint.ts`（含測試）；確認監控既有頁面外觀不變。以 lint、typecheck、test、format 與瀏覽器檢查驗證。
-- [ ] 1.3 提交 ③ 畫面：`AssignmentStep`、`EquipmentStep`、`AddressPicker`、`PointEditor`、`ScaleFields`、`IconPicker`、`EquipmentPreview`、`SimCell`、`AddressCheck`，並更新 `setup-steps.ts`。在瀏覽器以 1280 與 390 寬度驗證規格中 ③ 的情境，鍵盤可操作浮動視窗與設定值送出。
+- [ ] 1.3 提交 ③ 畫面（含點位警報開關）：`AssignmentStep`、`EquipmentStep`、`AddressPicker`、`PointEditor`、`ScaleFields`、`IconPicker`、`EquipmentPreview`、`SimCell`、`AddressCheck`，並更新 `setup-steps.ts`。在瀏覽器以 1280 與 390 寬度驗證規格中 ③ 的情境，鍵盤可操作浮動視窗與設定值送出。
 
 ## 2. 資料與解碼
 
@@ -12,18 +12,48 @@
 - [ ] 2.2 `PointDecoder` 支援 `Direct` 與 `Invert`，以單元測試驗證反向、暫存器位元反向與不可判定情境。
 - [ ] 2.3 既有資料遷移（Device 轉模組並建立 Equipment、既有點位 ID 保留為設備點位、圖控標記與授權對應、appsettings 控制設定匯入），遷移前自動備份。以 BDD 驗證遷移後圖控、警報、排程、連動引用的點位 ID 與歷史不變。
 
+## 2a. 多位元組合
+
+- [x] 2a.1 前端雙位元組合點位（`bit-pair.ts`、`BitPairFields.tsx`、`PointEditor`、`SimCell`、`EquipmentPreview`、示範 ATS-1）：位元 2 選擇、四種組合文字與警報等級、ATS 圖示四種外觀、狀態點位、點位表最高等級。以 Vitest（`bit-pair.test.ts`、`alarm-defaults.test.ts`、`io.test.ts`）與瀏覽器驗證模擬四種組合的卡片、標記與警報文字。
+- [ ] 2a.3 前端：雙位元組合擴充為多位元組合（2–8 個位元位址依序選取、組合位元與代碼並列、2–3 位元預列全部組合、4 位元以上手動加入、未定義組合不可判定；2 位元 ATS 圖示行為不變、複製設備與位址檢查涵蓋全部位址），示範以 DI 回報樓層的電梯。以 Vitest 與瀏覽器驗證規格情境，既有 ATS-1 情境維持通過。
+- [ ] 2a.2 `PointDecoder` 新增 `BitCombo` 模式與 `states` 欄位；警報發布時每個有等級的組合建立規則。以單元測試驗證 2 與 4 位元輸出、未定義組合與來源品質無效，擴充 `web/tests/api/alarms.mjs` 驗證 ATS 發電機供電一般警報與無回授重大警報。
+
+## 2b. 位元欄位、多狀態警報與代碼控制
+
+- [x] 2b.1 前端：位元欄位解碼（起始位元、位元數、數值或代碼對照、位元範圍衝突與起始位元預設）、多狀態點位各代碼警報等級（代碼對照、位元欄位、多位元組合共用）、可控制代碼對照（兩個代碼為開關、三個以上為選單、實際值比對），示範電梯、消防迴路、冷氣與 0／255 燈控；代碼表 10／16 進位切換與自動換算。以 Vitest（`multi-state.test.ts`、`code-radix.test.ts`）與瀏覽器驗證規格情境。
+- [ ] 2b.2 後端：`PointDecoder` 新增 `BitField`，`states` 欄位，多狀態點位每個有等級的代碼建立警報規則，代碼控制寫入代碼值。以單元測試驗證位元截取與溢位、擴充 `web/tests/api/alarms.mjs` 驗證消防迴路動作與通訊異常、擴充 `web/tests/api/modbus-tcp.mjs` 驗證燈控寫入 255。
+
+## 2c. 數值格式、按鈕控制與複製設備
+
+- [x] 2c.1 前端：bcd16／bcd32 資料型別、無效值、放大倍率來源 10 的次方與試算（`number-decode.ts`）；按鈕式控制（只送出開）與暫存器位元寫入提示；複製設備與位址位移（`equipment-copy.ts`、`EquipmentCopyForm`）；資料型別比對選擇（`DataTypeFields`、`convertAllFormats`：4 個讀值一次列出各型別結果，解碼分資料型別／字組與位元組順序／小數位放大倍率三組）；資料型別說明與計算教學（`DataTypeHelp`，彈出視窗、Esc 或點背景關閉；`explainRegisters`：目前型別的讀值範例逐步換算、現場讀值試算套用字組順序與位元組交換、各型別一覽與判斷方式）。以 Vitest（`number-decode.test.ts`、`equipment-copy.test.ts`、`multi-state.test.ts`）與瀏覽器驗證規格情境。
+- [ ] 2c.2 後端：`PointDecoder` 支援 BCD、`InvalidRaw`、`MultiplierIsPower`；按鈕式控制的動作限制；暫存器位元 read-modify-write 與同暫存器寫入排隊；設備複製 API（或前端以既有建立 API 批次送出）。以單元測試驗證 BCD 與無效值、以 `web/tests/api/modbus-tcp.mjs` 驗證寫入位元 8 後位元 9 保留。
+
+- [ ] 2c.3 前端：資料型別比對帶入即時讀值（讀取時間、重新讀取、各欄位未讀取原因、手動修改不被覆蓋與「帶入即時讀值」）；預覽以模擬原始暫存器值示範，模組離線時顯示無即時讀值。以 Vitest 驗證帶入與覆蓋規則，瀏覽器驗證規格情境。
+- [ ] 2c.4 後端：`GET /api/modules/{id}/registers` 取輪詢快取或單次讀取原始暫存器值與狀態，限工程角色。擴充 `web/tests/api/modbus-tcp.mjs` 以模擬從站驗證讀回 0x4369／0x8000、未建立位址 `notCreated`、從站離線 `offline`、操作員 403。
+
+- [x] 2c.5 前端：紅外線、玻璃破碎點位開啟警報時預設勾選「提供警報開關」，取消後保存為 false 不再自動勾選；暫存器位元可控制時訊號型別為 DO。以 Vitest（`alarm-defaults.test.ts`）驗證。
+
 ## 3. 設備與點位 API
 
-- [ ] 3.1 實作 Equipment CRUD 與點位讀取、預覽、發布（修訂號、差異、驗證、異動紀錄、位址啟用與額度整批檢查）。新增 `web/tests/api/equipment-points.mjs`，以 `npm --prefix web run test:bdd` 驗證：新增設備、分配位址、跨模組點位、暫存器拆位元、缺暫存器 400、衝突 400、超額 409 且不部分啟用、修訂號衝突 409、操作員 403、移除點位後位址回到不啟用、更換位址保留 ID 與歷史。
+- [ ] 3.1 實作 Equipment CRUD 與點位讀取、預覽、發布（修訂號、差異、驗證、異動紀錄、位址啟用：點位使用的位址與小數位、放大倍率來源位址一併啟用，沒有引用時改回不啟用）。新增 `web/tests/api/equipment-points.mjs`，以 `npm --prefix web run test:bdd` 驗證：新增設備、分配位址、跨模組點位、暫存器拆位元、放大倍率來源位址啟用、缺暫存器 400、衝突 400、修訂號衝突 409、操作員 403、移除點位後位址回到不啟用、更換位址保留 ID 與歷史。
+- [ ] 3.2 樓層及子系統變更保護設備：取消仍有設備的子系統樓層或停用仍有設備的子系統時，前端與伺服器拒絕儲存並列出設備，設備可點選跳至 ③ 開啟該設備。以 Vitest 與 `web/tests/api/` BDD 驗證拒絕與資料不變，瀏覽器驗證跳轉。
+- [ ] 3.3 點位額度（延後，配合產品授權與販售方案一併實作）：依啟用的位址數計算，每個位址計 1 點；發布時整批檢查，超額 409 且不部分啟用；預覽顯示額度變化。實作時以 BDD 驗證「額度依啟用的位址數計算」與「超出點位額度」情境。
 
 ## 4. 控制
 
 - [ ] 4.1 `EquipmentControlService` 改讀資料庫控制設定，實際值取代 `FeedbackPointId`，動作對應由狀態文字產生；手動控制授權資源改為 Equipment。以既有控制 BDD 回歸驗證衝突、稽核與授權。
-- [ ] 4.2 控制寫入編碼與 NModbus 多暫存器寫入：反向、倍率與小數位逆算、float32／uint32 字序、`WriteMultipleRegisters`。擴充 `web/tests/api/modbus-tcp.mjs` 以模擬從站驗證：反向 Coil 寫入 0、uint16 ×0.1 寫入 225、float32 低字組在前寫入兩個暫存器後讀回 18.5。
+- [ ] 4.2 控制寫入編碼與 NModbus 多暫存器寫入：反向、放大倍率與小數位逆算、float32／uint32 字序、`WriteMultipleRegisters`。擴充 `web/tests/api/modbus-tcp.mjs` 以模擬從站驗證：反向 Coil 寫入 0、uint16 ×0.1 寫入 225、float32 低字組在前寫入兩個暫存器後讀回 18.5。
 
 ## 5. 警報
 
-- [ ] 5.1 `AlarmSource` 條件與門檻、`AlarmMonitor` 判斷，點位警報發布時建立或更新規則（等級對應優先級 1／3／5）。擴充 `web/tests/api/alarms.mjs` 驗證高於、低於、代碼等於、反向數位、資料不完整與恢復。
+- [ ] 5.1 `AlarmSource` 條件與門檻、`AlarmMonitor` 判斷，點位警報發布時建立或更新規則（等級對應優先級 1／3／5）。擴充 `web/tests/api/alarms.mjs` 驗證高於、低於、多狀態代碼、反向數位、資料不完整與恢復。
+- [ ] 5.2 警報事件快照欄位（等級、子系統、樓層、設備、點位、狀態、觸發值、警報文字）與遷移回填，即時與歷史 API 改回傳快照並支援依等級、子系統、樓層、設備篩選與匯出。擴充 `web/tests/api/alarms.mjs` 驗證：事件保存當下內容、改名與改等級不影響已發生事件、依樓層與等級查詢。
+
+## 5a. 點位警報開關
+
+- [ ] 5a.1 點位警報開關：`arming_switch` 設定、`scada_point_arming` 保存與啟動載入、控制入口的警報開關動作（不寫 Modbus）、排程目標、異動紀錄。以 BDD 驗證手動與排程切換、重新啟動後保留、操作員無權限 403。
+- [ ] 5a.2 `AlarmMonitor` 納入開關（關閉不觸發、開啟時立即重新評估、關閉時未確認警報轉已復歸）；擴充 `web/tests/api/alarms.mjs` 驗證。
+- [ ] 5a.3 監控安全圖控的警報開關：卡片內開關、圖面旁警報開關清單（設備、點位名稱與編號、目前狀態、最後變更來源、下次排程）、關閉時標記虛線淡色與圖例、手動切換確認（開啟時偵測器正在觸發則提醒會立即警報）。在瀏覽器驗證 `security-alarm-arming` 與 `scada-workspaces` 的相關情境。
 
 ## 6. 圖控與前端串接
 
@@ -41,4 +71,4 @@
 
 ## Workflow follow-up
 
-- `add-equipment-point-roles` 已由本變更取代，待本變更完成後一併處理（不封存其角色規格）。
+- `add-equipment-point-roles` 已由本變更取代，已於 2026-12-10 以不同步規格方式封存；本變更封存時移除主規格中的角色相關需求。
