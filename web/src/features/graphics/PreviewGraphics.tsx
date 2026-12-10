@@ -1,10 +1,11 @@
 import { useState, type ComponentType, type ReactNode } from 'react';
 import { IntercomFloorPlan } from '../intercom/IntercomFloorPlan';
+import { LightingEditor } from '../lighting/LightingEditor';
+import { LightingGraphic } from '../lighting/LightingGraphic';
 import { SurveillanceEditor } from '../surveillance/SurveillanceEditor';
 import { SurveillanceGraphic } from '../surveillance/SurveillanceGraphic';
 import type { PreviewSubsystem } from '../subsystems/preview-subsystems';
 import { previewFloors } from './devices/preview-floor';
-import { LightingCircuitPreview } from './gallery/LightingCircuitPreview';
 import {
   loadGraphicLayout,
   saveGraphicLayout,
@@ -28,7 +29,7 @@ const views: Partial<Record<string, ComponentType<GraphicViewProps>>> = {
 };
 
 /** 監控另有專用畫面，尚未套用圖控編輯的設定 */
-const unsupportedEditing = new Set(['lighting', 'intercom']);
+const unsupportedEditing = new Set(['intercom']);
 
 function GraphicEditor({
   markerBaseSize,
@@ -126,11 +127,21 @@ export function PreviewGraphic({
     );
   }
 
-  if (!editing && subsystem.id === 'lighting')
-    return workbench(
-      'lighting-graphic-page',
-      <LightingCircuitPreview floor={floor} />,
-    );
+  if (subsystem.id === 'lighting')
+    return editing
+      ? workbench(
+          '',
+          <LightingEditor
+            key={floor}
+            floor={floor}
+            dirty={dirty}
+            onDirtyChange={setDirty}
+          />,
+        )
+      : workbench(
+          'lighting-graphic-page',
+          <LightingGraphic key={floor} floor={floor} />,
+        );
 
   if (subsystem.id === 'surveillance')
     return workbench(

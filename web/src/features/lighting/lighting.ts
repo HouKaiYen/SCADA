@@ -1,0 +1,367 @@
+import { codeControl, isPulse } from '../io/code-control';
+import type { IoData, IoPoint } from '../io/io';
+import { isBinary, simValue, type LiveReadings } from '../io/simulation';
+
+/** 圖面座標，單位為原圖像素 */
+export type Position = { readonly x: number; readonly y: number };
+export type Ring = readonly Position[];
+type LightBase = {
+  readonly id: string;
+  readonly name: string;
+  /** 所屬開關（控制點位 id）；一個開關底下可有多個區域與點燈 */
+  readonly switchId: string;
+};
+export type PointLight = LightBase & { readonly kind: 'point' } & Position;
+export type AreaLight = LightBase & {
+  readonly kind: 'area';
+  readonly points: Ring;
+  /** 挖空的範圍，例如中庭或電梯井 */
+  readonly holes?: readonly Ring[];
+};
+export type Light = PointLight | AreaLight;
+
+export type LightingSwitch = {
+  readonly id: string;
+  readonly name: string;
+  readonly equipment: string;
+  readonly on: boolean;
+  readonly online: boolean;
+};
+
+export const planSize = { width: 1515, height: 1080 };
+export const pointLightRadius = 21;
+
+const clamp = (value: number, min: number, max: number) =>
+  Math.round(Math.min(max, Math.max(min, value)));
+
+const inside = ({ x, y }: Position, margin = 0): Position => ({
+  x: clamp(x, margin, planSize.width - margin),
+  y: clamp(y, margin, planSize.height - margin),
+});
+
+const shift = (ring: Ring, dx: number, dy: number): Ring =>
+  ring.map(({ x, y }) => ({ x: x + dx, y: y + dy }));
+
+/** 外接框的中心與範圍。 */
+function bounds(ring: Ring) {
+  const xs = ring.map(({ x }) => x);
+  const ys = ring.map(({ y }) => y);
+  const [left, right] = [Math.min(...xs), Math.max(...xs)];
+  const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
+  return {
+    left,
+    right,
+    top,
+    bottom,
+    x: (left + right) / 2,
+    y: (top + bottom) / 2,
+  };
+}
+
+/** 移動時不超出圖面的位移。 */
+function limitStep(ring: Ring, dx: number, dy: number) {
+  const { left, right, top, bottom } = bounds(ring);
+  return [
+    clamp(dx, -left, planSize.width - right),
+    clamp(dy, -top, planSize.height - bottom),
+  ] as const;
+}
+
+/** 移動整盞燈；區域保持形狀，不超出圖面。 */
+export function moveLight(light: Light, dx: number, dy: number): Light {
+  if (light.kind === 'point')
+    return {
+      ...light,
+      ...inside({ x: light.x + dx, y: light.y + dy }, pointLightRadius),
+    };
+  const [stepX, stepY] = limitStep(light.points, dx, dy);
+  return {
+    ...light,
+    points: shift(light.points, stepX, stepY),
+    ...(light.holes && {
+      holes: light.holes.map((hole) => shift(hole, stepX, stepY)),
+    }),
+  };
+}
+
+/** 區域的所有輪廓：0 為外框，1 起為挖空。 */
+export const ringsOf = ({ points, holes = [] }: AreaLight): readonly Ring[] => [
+  points,
+  ...holes,
+];
+
+/** 角點識別「輪廓:順序」；線為兩端角點，面為輪廓的所有角點。 */
+export type VertexKey = `${number}:${number}`;
+
+export const ringKeys = (light: AreaLight, ring: number): VertexKey[] =>
+  ringsOf(light)[ring].map((_, index): VertexKey => `${ring}:${index}`);
+
+export const edgeKeys = (
+  light: AreaLight,
+  ring: number,
+  index: number,
+): VertexKey[] => [
+  `${ring}:${index}`,
+  `${ring}:${(index + 1) % ringsOf(light)[ring].length}`,
+];
+
+const pickedPoints = (light: AreaLight, keys: readonly VertexKey[]): Ring =>
+  ringsOf(light).flatMap((points, ring) =>
+    points.filter((_, index) => keys.includes(`${ring}:${index}`)),
+  );
+
+function mapRings(
+  light: AreaLight,
+  change: (points: Ring, ring: number) => Ring,
+): AreaLight {
+  const [points, ...holes] = ringsOf(light).map(change);
+  return { ...light, points, ...(light.holes && { holes }) };
+}
+
+export type Axis = 'x' | 'y';
+
+export const alongAxis = (
+  dx: number,
+  dy: number,
+  axis: Axis | undefined,
+): [number, number] => [axis === 'y' ? 0 : dx, axis === 'x' ? 0 : dy];
+
+/** 移動選取的角點，彼此距離不變且不超出圖面。 */
+export function moveVertices(
+  light: AreaLight,
+  keys: readonly VertexKey[],
+  dx: number,
+  dy: number,
+): AreaLight {
+  const picked = pickedPoints(light, keys);
+  if (!picked.length) return light;
+  const [stepX, stepY] = limitStep(picked, dx, dy);
+  return mapRings(light, (points, ring) =>
+    points.map((point, index) =>
+      keys.includes(`${ring}:${index}`)
+        ? { x: point.x + stepX, y: point.y + stepY }
+        : point,
+    ),
+  );
+}
+
+/** 選取範圍的中心；沒有選取角點時為整盞燈。 */
+export function selectionCenter(
+  light: Light,
+  keys: readonly VertexKey[],
+): Position {
+  if (light.kind === 'point') return { x: light.x, y: light.y };
+  const picked = pickedPoints(light, keys);
+  const { x, y } = bounds(picked.length ? picked : light.points);
+  return { x, y };
+}
+
+/** 角點 index 與下一個角點之間的中點。 */
+export function midpoint(points: Ring, index: number): Position {
+  const from = points[index];
+  const to = points[(index + 1) % points.length];
+  return {
+    x: Math.round((from.x + to.x) / 2),
+    y: Math.round((from.y + to.y) / 2),
+  };
+}
+
+/** 在角點 index 之後插入中點。 */
+export const addVertex = (
+  light: AreaLight,
+  index: number,
+  ring = 0,
+): AreaLight =>
+  mapRings(light, (points, order) =>
+    order === ring
+      ? [
+          ...points.slice(0, index + 1),
+          midpoint(points, index),
+          ...points.slice(index + 1),
+        ]
+      : points,
+  );
+
+/** 刪除選取的角點；剩不到三點的輪廓維持不變，整個空洞都選取時取消挖空。 */
+export function removeVertices(
+  light: AreaLight,
+  keys: readonly VertexKey[],
+): AreaLight {
+  const next = mapRings(light, (points, ring) => {
+    const rest = points.filter(
+      (_, index) => !keys.includes(`${ring}:${index}`),
+    );
+    return rest.length >= 3 || (ring > 0 && !rest.length) ? rest : points;
+  });
+  return next.holes
+    ? { ...next, holes: next.holes.filter((hole) => hole.length) }
+    : next;
+}
+
+/** 在區域中央挖空：外框縮小的形狀，第二個起更小以便分開擺放。 */
+export function addHole(light: AreaLight): AreaLight {
+  const holes = light.holes ?? [];
+  const scale = holes.length ? 0.25 : 0.5;
+  const center = bounds(light.points);
+  const hole = light.points.map(({ x, y }) => ({
+    x: Math.round(center.x + (x - center.x) * scale),
+    y: Math.round(center.y + (y - center.y) * scale),
+  }));
+  return { ...light, holes: [...holes, hole] };
+}
+
+export const removeHole = (light: AreaLight, hole: number): AreaLight => ({
+  ...light,
+  holes: light.holes?.filter((_, order) => order !== hole),
+});
+
+/** 標示文字的位置：區域為外接框中央，有挖空時放在外框與空洞之間。 */
+export function labelPosition(light: Light): Position {
+  if (light.kind === 'point')
+    return { x: light.x, y: light.y + pointLightRadius + 28 };
+  const outer = bounds(light.points);
+  if (!light.holes?.length) return { x: outer.x, y: outer.y + 8 };
+  const holeTop = Math.min(...light.holes.map((hole) => bounds(hole).top));
+  return { x: outer.x, y: (outer.top + Math.max(outer.top, holeTop)) / 2 + 8 };
+}
+
+export function newLight(
+  kind: Light['kind'],
+  switchId: string,
+  existing: readonly Light[],
+): Light {
+  let number = 1;
+  const idOf = () => `L-${String(number).padStart(2, '0')}`;
+  while (existing.some(({ id }) => id === idOf())) number++;
+  const id = idOf();
+  const x = planSize.width / 2;
+  const y = planSize.height / 2;
+  return kind === 'point'
+    ? { id, name: '新點燈', kind, switchId, x: Math.round(x), y }
+    : {
+        id,
+        name: '新區域照明',
+        kind,
+        switchId,
+        points: [
+          { x: 658, y: 480 },
+          { x: 858, y: 480 },
+          { x: 858, y: 600 },
+          { x: 658, y: 600 },
+        ],
+      };
+}
+
+const canSwitch = (point: IoPoint) =>
+  point.writable &&
+  ((isBinary(point) && !isPulse(point)) ||
+    codeControl(point)?.kind === 'switch');
+
+function isOn(point: IoPoint, data: IoData, live: LiveReadings) {
+  const source =
+    data.points.find(({ id }) => id === point.feedbackPointId) ?? point;
+  const value = simValue(source, {}, live);
+  return source.decode.kind === 'codeMap'
+    ? String(value) !== source.decode.codes[0]?.code
+    : Number(value) === 1;
+}
+
+/** 「設備與點位」中本樓層照明設備可開關的控制點位。 */
+export function lightingSwitches(
+  data: IoData,
+  floorId: string,
+  live: LiveReadings,
+): LightingSwitch[] {
+  return data.equipment
+    .filter(
+      (item) => item.subsystemId === 'lighting' && item.floorId === floorId,
+    )
+    .flatMap((equipment) =>
+      data.points
+        .filter(
+          (point) => point.equipmentId === equipment.id && canSwitch(point),
+        )
+        .map((point) => {
+          const address = data.addresses.find(
+            ({ id }) => id === point.addressId,
+          );
+          return {
+            id: point.id,
+            name: point.pointName || '（未命名）',
+            equipment: equipment.name,
+            on: isOn(point, data, live),
+            online:
+              data.modules.find(({ id }) => id === address?.moduleId)?.online ??
+              false,
+          };
+        }),
+    );
+}
+
+/** 依開關分組；開關已從「設備與點位」移除的燈具另列。 */
+export function groupLights(
+  switches: readonly LightingSwitch[],
+  lights: readonly Light[],
+) {
+  const under = (id: string) => lights.filter((item) => item.switchId === id);
+  return {
+    groups: switches.map((control) => ({
+      control,
+      lights: under(control.id),
+    })),
+    orphans: lights.filter(
+      ({ switchId }) => !switches.some(({ id }) => id === switchId),
+    ),
+  };
+}
+
+/** 示範燈具，依序指定給本樓層的開關；沒有開關的樓層為空白。 */
+export function defaultLights(switches: readonly LightingSwitch[]): Light[] {
+  if (!switches.length) return [];
+  const first = switches[0].id;
+  const second = (switches[1] ?? switches[0]).id;
+  return [
+    {
+      id: 'L-01',
+      name: '梯廳主照明',
+      kind: 'area',
+      switchId: first,
+      points: [
+        { x: 430, y: 361 },
+        { x: 638, y: 361 },
+        { x: 638, y: 465 },
+        { x: 430, y: 465 },
+      ],
+    },
+    {
+      id: 'L-02',
+      name: '梯廳入口筒燈',
+      kind: 'point',
+      switchId: first,
+      x: 700,
+      y: 415,
+    },
+    {
+      id: 'L-03',
+      name: '走廊照明',
+      kind: 'area',
+      switchId: second,
+      points: [
+        { x: 430, y: 574 },
+        { x: 1119, y: 574 },
+        { x: 1119, y: 647 },
+        { x: 833, y: 647 },
+        { x: 833, y: 623 },
+        { x: 430, y: 623 },
+      ],
+    },
+    {
+      id: 'L-04',
+      name: '設備間工作燈',
+      kind: 'point',
+      switchId: second,
+      x: 1030,
+      y: 426,
+    },
+  ];
+}
