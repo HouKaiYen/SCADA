@@ -23,10 +23,13 @@ export function AddressPanel({
   module,
   data,
   onChange,
+  onReject,
 }: {
   module: IoModule;
   data: IoData;
   onChange: (next: IoData, message: string) => void;
+  /** 操作被拒，資料不變 */
+  onReject: (message: string) => void;
 }) {
   const [method, setMethod] = useState<Method>('range');
   const [error, setError] = useState('');
@@ -174,8 +177,7 @@ export function AddressPanel({
                       type="button"
                       onClick={() => {
                         if (points.length > 0 || sources.length > 0) {
-                          onChange(
-                            data,
+                          onReject(
                             `${addressRef(item)} 已被點位使用，請先在 ③ 移除點位。`,
                           );
                           return;

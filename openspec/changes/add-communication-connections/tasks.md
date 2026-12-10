@@ -7,8 +7,9 @@
 ## 2. 通訊連線頁
 
 - [x] 2.1 新增 `communication-store.ts` 預覽資料及 `CommunicationStep.tsx`、`ConnectionForm.tsx` 與樣式：三區清單、新增與編輯表單、刪除、空白引導、狀態以文字與圖示呈現。在瀏覽器驗證新增 TCP、重複 COM 埠被擋、編輯不可改類型、刪除空連線成功。
-- [x] 2.3 移除連線的盤名欄位，清單、訊息與 ③ 的模組選單改以 `connectionLabel`（`IP:連接埠` 或 COM 埠）辨識連線。以 lint、typecheck、test、format 驗證。
 - [x] 2.2 將 ② 接入 `EngineeringSetup`，`setup-steps.ts` 的 ② 改為「可設定」並更新說明項目，同步調整 `setup-steps.test.ts`。以 lint、typecheck、test、format 驗證，並在 1280 與 390 寬度檢查版面與鍵盤操作。
+- [x] 2.3 移除連線的盤名欄位，清單、訊息與 ③ 的模組選單改以 `connectionLabel`（`IP:連接埠` 或 COM 埠）辨識連線。以 lint、typecheck、test、format 驗證。
+- [x] 2.4 新增共用 `CountdownToast`，刪除連線、模組、位址被拒時改用倒數彈出提示，成功訊息維持行內。在瀏覽器驗證倒數、暫停、手動關閉與再次觸發，並以 lint、typecheck、test、format 驗證。
 
 ## 3. 通訊模組與位址畫面
 

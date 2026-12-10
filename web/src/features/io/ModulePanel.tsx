@@ -15,12 +15,15 @@ export function ModulePanel({
   transport,
   data,
   onChange,
+  onReject,
   renderStatus,
 }: {
   connectionId: string;
   transport: 'tcp' | 'rtu';
   data: IoData;
   onChange: (next: IoData, message: string) => void;
+  /** 操作被拒，資料不變 */
+  onReject: (message: string) => void;
   renderStatus: (status: LinkStatus) => ReactNode;
 }) {
   const [editing, setEditing] = useState<string>();
@@ -99,8 +102,7 @@ export function ModulePanel({
       ids.has(item.addressId),
     ).length;
     if (assigned > 0) {
-      onChange(
-        data,
+      onReject(
         `「${module.name}」有 ${assigned} 個位址已分配給設備，請先在 ③ 取消分配。`,
       );
       return;
@@ -224,6 +226,7 @@ export function ModulePanel({
                         module={module}
                         data={data}
                         onChange={onChange}
+                        onReject={onReject}
                       />
                     </td>
                   </tr>

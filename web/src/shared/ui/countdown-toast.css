@@ -1,0 +1,45 @@
+.countdown-toast {
+  position: fixed;
+  z-index: 40;
+  bottom: 24px;
+  left: 50%;
+  translate: -50% 0;
+  box-sizing: border-box;
+  width: min(480px, calc(100vw - 32px));
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 14px;
+  border: 1px solid #b42318;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(23 37 58 / 20%);
+}
+.countdown-toast p {
+  margin: 0 0 4px;
+  color: #b42318;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.countdown-toast small {
+  color: #50617a;
+  font-variant-numeric: tabular-nums;
+}
+.countdown-toast-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #b42318;
+  color: #fff;
+  font-weight: 700;
+}
+.countdown-toast button {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   aggregateStatus,
   connectionLabel,
@@ -16,6 +16,7 @@ import {
 import { moduleStatus, type IoData } from '../io/io';
 import { loadIo, saveIo } from '../io/io-store';
 import { ModulePanel } from '../io/ModulePanel';
+import { CountdownToast } from '../../shared/ui/CountdownToast';
 import { ConnectionForm } from './ConnectionForm';
 import './communication.css';
 
@@ -43,6 +44,8 @@ export function CommunicationStep() {
   const [connections, setConnections] = useState(loadConnections);
   const [editing, setEditing] = useState<Editing>();
   const [message, setMessage] = useState('');
+  const [rejection, setRejection] = useState<{ id: number; text: string }>();
+  const closeRejection = useCallback(() => setRejection(undefined), []);
   const [io, setIo] = useState(loadIo);
   const bacnet: readonly BacnetEndpoint[] = demoBacnetEndpoints;
 
@@ -51,12 +54,20 @@ export function CommunicationStep() {
     saveConnections(next);
     setEditing(undefined);
     setMessage(text);
+    closeRejection();
+  }
+
+  function reject(text: string) {
+    setMessage('');
+    setRejection((current) => ({ id: (current?.id ?? 0) + 1, text }));
   }
 
   function changeIo(next: IoData, text: string) {
     setIo(next);
     saveIo(next);
-    if (text) setMessage(text);
+    if (!text) return;
+    setMessage(text);
+    closeRejection();
   }
 
   function remove(connection: ModbusConnection) {
@@ -64,7 +75,7 @@ export function CommunicationStep() {
       (item) => item.connectionId === connection.id,
     ).length;
     if (count > 0) {
-      setMessage(
+      reject(
         `「${connectionLabel(connection)}」底下仍有 ${count} 個通訊模組，請先刪除模組後再刪除連線。`,
       );
       return;
@@ -139,6 +150,14 @@ export function CommunicationStep() {
         {message}
       </output>
 
+      {rejection && (
+        <CountdownToast
+          key={rejection.id}
+          message={rejection.text}
+          onClose={closeRejection}
+        />
+      )}
+
       {connections.length === 0 && (
         <section className="panel">
           <p>
@@ -153,6 +172,7 @@ export function CommunicationStep() {
         title="Modbus TCP"
         io={io}
         onIoChange={changeIo}
+        onReject={reject}
         connections={tcp}
         columns={['IP', '連接埠']}
         cells={(item) =>
@@ -168,6 +188,7 @@ export function CommunicationStep() {
         title="Modbus RTU 匯流排"
         io={io}
         onIoChange={changeIo}
+        onReject={reject}
         connections={rtu}
         columns={['序列埠', '串列參數']}
         cells={(item) =>
@@ -220,6 +241,7 @@ function ConnectionTable({
   title,
   io,
   onIoChange,
+  onReject,
   connections,
   columns,
   cells,
@@ -229,6 +251,7 @@ function ConnectionTable({
   title: string;
   io: IoData;
   onIoChange: (next: IoData, message: string) => void;
+  onReject: (message: string) => void;
   connections: readonly ModbusConnection[];
   columns: readonly string[];
   cells: (item: ModbusConnection) => string[];
@@ -317,6 +340,7 @@ function ConnectionTable({
                         transport={item.transport}
                         data={io}
                         onChange={onIoChange}
+                        onReject={onReject}
                         renderStatus={(status) => (
                           <StatusBadge status={status} />
                         )}
