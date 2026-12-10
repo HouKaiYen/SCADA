@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { EquipmentIcon } from '../../../shared/ui/EquipmentIcon';
-import previewFloor from '../devices/preview-floor-3-12f.png';
 import './lighting-circuit-preview.css';
 
 const circuits = [
@@ -35,22 +34,11 @@ const initialSwitches: SwitchStates = {
   'SW-03': false,
 };
 
-export function LightingCircuitPreview({ floor }: { floor?: number }) {
-  const floorKey = floor ?? 1;
-  const [enabledByFloor, setEnabledByFloor] = useState<
-    Partial<Record<number, SwitchStates>>
-  >({});
-  const enabled = enabledByFloor[floorKey] ?? initialSwitches;
+export function LightingCircuitPreview() {
+  const [enabled, setEnabled] = useState(initialSwitches);
   const [hovered, setHovered] = useState<SwitchId>();
   const [focused, setFocused] = useState<SwitchId>();
   const [touchPreview, setTouchPreview] = useState<SwitchId>();
-  const [previousFloor, setPreviousFloor] = useState(floorKey);
-  if (previousFloor !== floorKey) {
-    setPreviousFloor(floorKey);
-    setHovered(undefined);
-    setFocused(undefined);
-    setTouchPreview(undefined);
-  }
   const previewed = hovered ?? focused ?? touchPreview;
   const activeSwitch = switches.find(({ id }) => id === previewed);
   const controlled = new Set<string>(activeSwitch?.circuits);
@@ -63,11 +51,7 @@ export function LightingCircuitPreview({ floor }: { floor?: number }) {
 
   return (
     <section
-      className={
-        floor === undefined
-          ? 'panel wide lighting-preview'
-          : 'panel wide lighting-preview lighting-preview--primary'
-      }
+      className="panel wide lighting-preview"
       id="lighting-preview"
       aria-labelledby="lighting-preview-title"
     >
@@ -76,52 +60,38 @@ export function LightingCircuitPreview({ floor }: { floor?: number }) {
       <div className="lighting-preview__layout">
         <div className="lighting-preview__drawing">
           <svg
-            viewBox={floor === undefined ? '0 0 720 330' : '0 0 1515 1080'}
+            viewBox="0 0 720 330"
             role="img"
             aria-labelledby="lighting-map-title lighting-map-description"
           >
-            <title id="lighting-map-title">
-              {`${floor === undefined ? '一樓' : `${floor} 樓`}照明迴路示意`}
-            </title>
+            <title id="lighting-map-title">一樓照明迴路示意</title>
             <desc id="lighting-map-description">
               {activeSwitch
                 ? `${activeSwitch.name}控制${controlledCircuits.map(({ name }) => name).join('、')}。`
                 : '黃色表示已開啟的照明。藍框表示正在查看的控制範圍。'}
             </desc>
-            {floor === undefined ? (
-              <>
-                <rect
-                  className="lighting-preview__floor"
-                  x="50"
-                  y="30"
-                  width="620"
-                  height="270"
-                  rx="3"
-                />
-                <path
-                  className="lighting-preview__wall"
-                  d="M50 192h120m52 0h265m54 0h129M400 30v162"
-                />
-                <text className="lighting-preview__room-name" x="72" y="56">
-                  梯廳
-                </text>
-                <text className="lighting-preview__room-name" x="424" y="56">
-                  設備間
-                </text>
-                <text className="lighting-preview__room-name" x="72" y="216">
-                  走廊
-                </text>
-              </>
-            ) : (
-              <image href={previewFloor} width={1515} height={1080} />
-            )}
-            <g
-              transform={
-                floor === undefined
-                  ? undefined
-                  : 'translate(305 280) scale(1.3)'
-              }
-            >
+            <rect
+              className="lighting-preview__floor"
+              x="50"
+              y="30"
+              width="620"
+              height="270"
+              rx="3"
+            />
+            <path
+              className="lighting-preview__wall"
+              d="M50 192h120m52 0h265m54 0h129M400 30v162"
+            />
+            <text className="lighting-preview__room-name" x="72" y="56">
+              梯廳
+            </text>
+            <text className="lighting-preview__room-name" x="424" y="56">
+              設備間
+            </text>
+            <text className="lighting-preview__room-name" x="72" y="216">
+              走廊
+            </text>
+            <g>
               {circuits.map((circuit) => (
                 <g
                   key={circuit.id}
@@ -209,12 +179,9 @@ export function LightingCircuitPreview({ floor }: { floor?: number }) {
                   }}
                   onBlur={() => setFocused(undefined)}
                   onClick={() =>
-                    setEnabledByFloor((current) => ({
+                    setEnabled((current) => ({
                       ...current,
-                      [floorKey]: {
-                        ...(current[floorKey] ?? initialSwitches),
-                        [id]: !(current[floorKey] ?? initialSwitches)[id],
-                      },
+                      [id]: !current[id],
                     }))
                   }
                 >
@@ -227,7 +194,7 @@ export function LightingCircuitPreview({ floor }: { floor?: number }) {
               </div>
             ))}
           </div>
-          {floor === undefined && activeSwitch && (
+          {activeSwitch && (
             <div aria-live="polite">
               <h3>{activeSwitch.name}控制範圍</h3>
               <ul className="lighting-preview__controlled">
