@@ -1,21 +1,7 @@
 import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
 import { isConfigured, subsystems } from './preview-subsystems';
+import { subsystemIcon } from './subsystem-icons';
 import './preview-subsystems.css';
-
-const navigationIcons = {
-  hvac: 'fan',
-  power: 'power',
-  lighting: 'light',
-  intercom: 'intercom',
-  ventilation: 'fan',
-  water: 'water',
-  safety: 'carbonMonoxide',
-  fire: 'alarmHorn',
-  parking: 'shutter',
-  elevator: 'elevator',
-  surveillance: 'camera',
-  access: 'doorClosed',
-} as const;
 
 export function PreviewSubsystemList({
   editing = false,
@@ -33,11 +19,12 @@ export function PreviewSubsystemList({
         {items.length === 0 && <p>此案場尚未配置子系統。</p>}
         {items.map((item) => (
           <a
-            className={editing ? 'subsystem' : 'subsystem subsystem-entry'}
+            className="subsystem subsystem-entry"
+            data-editing={editing || undefined}
             key={item.id}
             href={`${prefix}/${item.id}`}
           >
-            {!editing && <EquipmentIcon kind={navigationIcons[item.id]} />}
+            <EquipmentIcon kind={subsystemIcon(item.id)} />
             <strong>{item.name}</strong>
             {editing && (
               <>
@@ -50,14 +37,15 @@ export function PreviewSubsystemList({
           </a>
         ))}
         <a
-          className={editing ? 'subsystem' : 'subsystem subsystem-entry'}
+          className="subsystem subsystem-entry"
+          data-editing={editing || undefined}
           href={
             editing
               ? '/engineering/graphics/reliability'
               : '/monitoring/reliability'
           }
         >
-          {!editing && <EquipmentIcon kind="normal" />}
+          <EquipmentIcon kind="normal" />
           <strong>可靠度分析</strong>
           {editing && <small>選擇設備與運轉、過載點位</small>}
         </a>
