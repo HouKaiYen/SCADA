@@ -1,18 +1,46 @@
 import { describe, expect, it } from 'vitest';
-import { iconStateTexts, stateIcon, textsForIcon } from './icons';
+import {
+  binaryLook,
+  iconSections,
+  iconStateTexts,
+  textsForIcon,
+} from './icons';
 
-describe('依數位值切換的圖示', () => {
+describe('雙狀態圖示', () => {
   it('門、窗、鐵捲門：0 顯示關閉、1 顯示開啟', () => {
-    expect(stateIcon('door', false)).toBe('doorClosed');
-    expect(stateIcon('door', true)).toBe('door');
-    expect(stateIcon('window', false)).toBe('window');
-    expect(stateIcon('window', true)).toBe('windowOpen');
-    expect(stateIcon('shutter', false)).toBe('shutter');
-    expect(stateIcon('shutter', true)).toBe('shutterOpen');
+    expect(binaryLook('door', false)?.kind).toBe('doorClosed');
+    expect(binaryLook('door', true)?.kind).toBe('door');
+    expect(binaryLook('window', true)?.kind).toBe('windowOpen');
+    expect(binaryLook('shutter', true)?.kind).toBe('shutterOpen');
   });
-  it('其他圖示不變；未知狀態維持原圖示', () => {
-    expect(stateIcon('fan', true)).toBe('fan');
-    expect(stateIcon('door', undefined)).toBe('door');
+
+  it('電梯上行與下行各有圖示，值為 1 時顯示該方向', () => {
+    expect(binaryLook('elevatorUp', true)).toEqual({
+      kind: 'elevatorUp',
+      state: 'going-up',
+    });
+    expect(binaryLook('elevatorDown', true)?.state).toBe('going-down');
+    expect(binaryLook('elevatorUp', false)?.state).toBe('off');
+    expect(iconStateTexts('elevatorDown')).toEqual(['—', '下行']);
+  });
+
+  it('設備使用自己的運轉外觀，偵測類觸發時不顯示為正常的綠色', () => {
+    expect(binaryLook('fan', true)?.state).toBe('running');
+    expect(binaryLook('alarmHorn', true)?.state).toBe('sounding');
+    expect(binaryLook('light', true)?.state).toBe('on');
+    expect(binaryLook('fault', true)?.state).toBe('fault');
+    expect(binaryLook('waterLeak', true)?.state).toBe('fault');
+  });
+
+  it('選單分為雙狀態與單純圖示，每個圖示只出現一次', () => {
+    const kinds = iconSections.map(({ groups }) =>
+      groups.flatMap(({ icons }) => icons.map(({ kind }) => kind)),
+    );
+    const [binary, plain] = kinds;
+    expect(binary.every((kind) => binaryLook(kind, true))).toBe(true);
+    expect(plain.some((kind) => binaryLook(kind, true))).toBe(false);
+    expect(new Set(kinds.flat()).size).toBe(kinds.flat().length);
+    expect(binary.every((kind) => iconStateTexts(kind))).toBe(true);
   });
 });
 

@@ -38,7 +38,7 @@ function deviceIcon(device: FloorDevice): DeviceSummary['icon'] {
   const run = device.points.find(({ id }) => id === device.primaryPointId);
   const state =
     run && run.level !== 'offline' ? (run.state ?? 'stopped') : 'stopped';
-  return { kind: device.kind, state };
+  return { kind: device.kind, state: device.iconState ?? state };
 }
 
 export function summarizeDevice(device: FloorDevice): DeviceSummary {
