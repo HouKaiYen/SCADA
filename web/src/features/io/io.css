@@ -661,6 +661,18 @@
   gap: 20px;
   align-items: start;
 }
+.preview-arrange {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  color: #50617a;
+  font-size: 0.85rem;
+}
+.preview-arrange button {
+  min-height: 32px;
+}
 .preview-marker {
   display: grid;
   justify-items: center;

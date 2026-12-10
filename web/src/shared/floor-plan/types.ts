@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
 import type { EquipmentIcon } from '../ui/EquipmentIcon';
+import type { CardRows } from './card-layout';
 
 type Icon = ComponentProps<typeof EquipmentIcon>;
 export type IconKind = Icon['kind'];
@@ -36,6 +37,8 @@ export type FloorDevice = {
   /** 圖面上的垂直位置（%） */
   y: number;
   points: FloorPoint[];
+  /** 卡片上點位區塊的排列；未指定時圖示磚一列、數值各一列 */
+  cardRows?: CardRows;
   /** 運轉回授點位；設備圖示依此點位顯示運轉或停止 */
   primaryPointId?: string;
   /** 標記圖示來源；未指定時，單一點位且沒有運轉回授的標記顯示點位圖示 */

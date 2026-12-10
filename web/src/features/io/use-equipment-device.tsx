@@ -176,6 +176,7 @@ export function useEquipmentDevice({
     x: 50,
     y: 50,
     points: floorPoints,
+    cardRows: equipment.cardRows,
     primaryPointId: runPoint?.id,
     iconSource: 'device',
     controls:

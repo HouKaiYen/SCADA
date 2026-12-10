@@ -140,6 +140,36 @@
   color: #50617a;
 }
 
+.device-card__points {
+  display: grid;
+  gap: 10px;
+}
+
+/* 調整排列：拖曳區塊，藍線標示放置位置 */
+[data-arrange-card] [data-point-id] {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+[data-arrange-card] [data-dragged] {
+  opacity: 0.4;
+}
+[data-arrange-card] [data-drop='left'] {
+  box-shadow: -4px 0 0 #2063b9;
+}
+[data-arrange-card] [data-drop='right'] {
+  box-shadow: 4px 0 0 #2063b9;
+}
+/* 放到圖示磚上下方時自成一列，標示整列 */
+[data-arrange-card] .device-card__tiles:has([data-drop='above']),
+[data-arrange-card] .device-card__values [data-drop='above'] {
+  box-shadow: 0 -4px 0 #2063b9;
+}
+[data-arrange-card] .device-card__tiles:has([data-drop='below']),
+[data-arrange-card] .device-card__values [data-drop='below'] {
+  box-shadow: 0 4px 0 #2063b9;
+}
+
 .device-card__values {
   display: grid;
   gap: 2px;
