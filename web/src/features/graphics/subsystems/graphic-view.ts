@@ -1,16 +1,30 @@
 import { useState, type ReactNode } from 'react';
+import type { MarkerPosition } from '../../../shared/floor-plan/marker-position';
+import type { FloorDevice } from '../../../shared/floor-plan/types';
 import type { PreviewSubsystem } from '../../subsystems/preview-subsystems';
+
+export type MarkerPositions = Readonly<Record<string, MarkerPosition>>;
 
 export type GraphicViewProps = {
   subsystem: PreviewSubsystem;
   floor: number;
   editing: boolean;
-  /** 主要設備的水平位置（%），工程區可調整 */
-  position: number;
+  /** 本樓層調整過的標記位置，未列出的設備使用預設位置 */
+  positions: MarkerPositions;
+  /** 工程區拖曳標記 */
+  onMove?: (device: Pick<FloorDevice, 'id'>, position: MarkerPosition) => void;
   markerBaseSize: number;
   /** 工程區的圖控編輯面板 */
   editor?: ReactNode;
 };
+
+/** 套用調整過的標記位置。 */
+export function placeDevices(
+  devices: readonly FloorDevice[],
+  positions: MarkerPositions,
+): FloorDevice[] {
+  return devices.map((device) => ({ ...device, ...positions[device.id] }));
+}
 
 /** 將「排風機 EF-01」拆成名稱與編號。 */
 export function assetParts(asset: string) {

@@ -4,7 +4,11 @@ import type { FloorDevice } from '../../../shared/floor-plan/types';
 import { GraphicBoard, type LegendItem } from '../GraphicBoard';
 import { previewFloorImage } from '../devices/preview-floor';
 import { sensorDevice } from '../devices/sensor-device';
-import { useFloorState, type GraphicViewProps } from './graphic-view';
+import {
+  placeDevices,
+  useFloorState,
+  type GraphicViewProps,
+} from './graphic-view';
 
 const legend: LegendItem[] = [
   { kind: 'oilLevel', state: 'normal', label: '油位正常' },
@@ -19,11 +23,7 @@ const legend: LegendItem[] = [
   { kind: 'fault', state: 'fault', label: '充電器故障警報' },
 ];
 
-function powerDevices(
-  floor: number,
-  position: number,
-  backup: boolean,
-): FloorDevice[] {
+function powerDevices(floor: number, backup: boolean): FloorDevice[] {
   const room = `${floor} 樓`;
   return [
     sensorDevice({
@@ -32,7 +32,7 @@ function powerDevices(
       kind: 'oilLevel',
       room,
       signal: 'AI',
-      x: position,
+      x: 50,
       y: 31,
       ...(backup
         ? { state: 'fault', status: '低油位警報', reading: '24%' }
@@ -99,13 +99,14 @@ function powerDevices(
 export function PowerGraphic({
   floor,
   editing,
-  position,
+  positions,
+  onMove,
   markerBaseSize,
   editor,
 }: GraphicViewProps) {
   const [backup, setBackup] = useFloorState(floor, false);
   const acknowledgements = useAcknowledgements(`${floor}-${backup}`);
-  const devices = powerDevices(floor, position, backup).map((device) => ({
+  const devices = powerDevices(floor, backup).map((device) => ({
     ...device,
     points: acknowledgements.apply(device.points, `${device.id}:`),
   }));
@@ -128,7 +129,8 @@ export function PowerGraphic({
     >
       <FloorPlan
         image={previewFloorImage(floor)}
-        devices={devices}
+        devices={placeDevices(devices, positions)}
+        onMove={onMove}
         markerBaseSize={markerBaseSize}
         scope={String(floor)}
         onAcknowledge={(device, point) =>

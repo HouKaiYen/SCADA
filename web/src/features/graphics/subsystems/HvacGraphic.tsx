@@ -5,6 +5,7 @@ import { GraphicBoard, type LegendItem } from '../GraphicBoard';
 import { previewFloorImage } from '../devices/preview-floor';
 import {
   assetParts,
+  placeDevices,
   useFloorState,
   type GraphicViewProps,
 } from './graphic-view';
@@ -24,7 +25,8 @@ export function HvacGraphic({
   subsystem,
   floor,
   editing,
-  position,
+  positions,
+  onMove,
   markerBaseSize,
   editor,
 }: GraphicViewProps) {
@@ -40,7 +42,7 @@ export function HvacGraphic({
     label,
     kind: 'acSwitch',
     room: `${floor} 樓`,
-    x: position,
+    x: 50,
     y: 49,
     primaryPointId: 'run',
     points: [
@@ -88,7 +90,8 @@ export function HvacGraphic({
     >
       <FloorPlan
         image={previewFloorImage(floor)}
-        devices={[device]}
+        devices={placeDevices([device], positions)}
+        onMove={onMove}
         markerBaseSize={markerBaseSize}
         scope={String(floor)}
       />
