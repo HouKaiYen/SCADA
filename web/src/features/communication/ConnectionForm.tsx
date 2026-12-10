@@ -106,7 +106,7 @@ export function ConnectionForm({
             </p>
             {field(
               'host',
-              '主機',
+              'IP',
               <input
                 value={draft.host}
                 placeholder="192.168.10.20"
