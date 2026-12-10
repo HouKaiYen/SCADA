@@ -19,6 +19,10 @@ export type FloorPoint = {
   state?: IconState;
   signal?: SignalType;
   ack?: AlarmAcknowledgement;
+  /** 卡片顯示方式：圖示磚（預設）或只列名稱、數值與單位 */
+  display?: 'tile' | 'value';
+  /** 所屬警報開關關閉：照常顯示偵測狀態但不發警報，以虛線淡色呈現 */
+  disarmed?: boolean;
 };
 
 export type FloorDevice = {

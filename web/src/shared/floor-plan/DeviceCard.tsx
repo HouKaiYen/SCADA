@@ -8,7 +8,8 @@ function PointTile({ point }: { point: FloorPoint }) {
     <li
       className="device-card__tile"
       data-level={point.level}
-      title={`${point.label} ${point.code}`}
+      data-disarmed={point.disarmed || undefined}
+      title={`${point.label} ${point.code}${point.disarmed ? '（警報開關關閉）' : ''}`}
     >
       <span className="device-card__tile-icon">
         <EquipmentIcon kind={point.kind} state={pointIconState(point)} />
@@ -42,6 +43,8 @@ export function DeviceCard({
   onAcknowledge?: (point: FloorPoint) => void;
 }) {
   const points = cardPoints(device);
+  const tiles = points.filter(({ display }) => display !== 'value');
+  const values = points.filter(({ display }) => display === 'value');
   const alarms = device.points.filter(({ level }) => level === 'alarm');
   return (
     <>
@@ -52,11 +55,35 @@ export function DeviceCard({
           {device.room ? ` · ${device.room}` : ''}
         </small>
       </header>
-      <ul className="device-card__tiles">
-        {points.map((point) => (
-          <PointTile key={point.id} point={point} />
-        ))}
-      </ul>
+      {tiles.length > 0 && (
+        <ul className="device-card__tiles">
+          {tiles.map((point) => (
+            <PointTile key={point.id} point={point} />
+          ))}
+        </ul>
+      )}
+      {values.length > 0 && (
+        <dl className="device-card__values">
+          {values.map((point) => (
+            <div key={point.id} data-level={point.level}>
+              <dt>{point.label}</dt>
+              <dd>
+                {point.value}
+                {point.level !== 'normal' && (
+                  <PointStatusBadge
+                    state={
+                      point.level === 'offline'
+                        ? 'offline'
+                        : (point.ack ?? 'unacknowledged')
+                    }
+                  />
+                )}
+                <span className="floor-plan-sr-only">{point.code}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
       {alarms.length > 0 && (
         <ul className="device-card__alarms" aria-live="polite">
           {alarms.map((point) => {
