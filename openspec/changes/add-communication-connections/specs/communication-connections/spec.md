@@ -8,12 +8,12 @@
 
 ### Requirement: 通訊清單
 
-工程建置流程的 ② 通訊連線 SHALL 分區列出 Modbus TCP、Modbus RTU 匯流排與 BACnet/IP 設備。Modbus TCP 連線涵蓋下掛 RTU 設備的閘道及直連的 Modbus TCP IO 設備，兩者以相同方式建立，連到閘道或設備本身的 IP。Modbus TCP 連線 SHALL 顯示盤名、主機與連接埠；Modbus RTU 匯流排 SHALL 顯示盤名、COM 埠與串列參數（鮑率、資料位元、同位元、停止位元）。每條 Modbus 連線 SHALL 顯示通訊模組數與通訊狀態，並可展開管理其通訊模組。沒有任何連線時 SHALL 顯示引導新增的說明。
+工程建置流程的 ② 通訊連線 SHALL 分區列出 Modbus TCP、Modbus RTU 匯流排與 BACnet/IP 設備。Modbus TCP 連線涵蓋下掛 RTU 設備的閘道及直連的 Modbus TCP IO 設備，兩者以相同方式建立，連到閘道或設備本身的 IP。Modbus TCP 連線 SHALL 顯示 IP 與連接埠；Modbus RTU 匯流排 SHALL 顯示 COM 埠與串列參數（鮑率、資料位元、同位元、停止位元）。每條 Modbus 連線 SHALL 顯示通訊模組數與通訊狀態，並可展開管理其通訊模組。沒有任何連線時 SHALL 顯示引導新增的說明。
 
 #### Scenario: 查看已建立的通訊
 
-- **GIVEN** B1 弱電盤閘道下有 IO 模組與電表兩個通訊模組
-- **WHEN** 工程人員開啟 ② 通訊連線並展開 B1 弱電盤
+- **GIVEN** 閘道 192.168.10.20:502 下有 IO 模組與電表兩個通訊模組
+- **WHEN** 工程人員開啟 ② 通訊連線並展開該連線
 - **THEN** 頁面列出連線參數、模組數與通訊狀態，展開後列出各模組的 Unit ID、通訊位址數與已分配數
 
 #### Scenario: 尚未建立通訊
@@ -23,11 +23,11 @@
 
 ### Requirement: 新增與編輯 Modbus 連線
 
-具配置權限的人員 SHALL 可以新增與編輯 Modbus TCP 連線及 Modbus RTU 匯流排。所有連線 SHALL 有不可空白的盤名，標示閘道或匯流排所在的盤體。Modbus TCP SHALL 指定主機與 1–65535 的連接埠，主機與連接埠的組合 SHALL 不可重複。Modbus RTU SHALL 指定 `COM{n}` 格式的序列埠、正整數鮑率、資料位元 8、同位元 none／even／odd 及停止位元 1 或 2，序列埠 SHALL 不可重複。連線建立後 SHALL 不可變更通訊類型。驗證失敗時 SHALL 不儲存並在對應欄位提示原因；伺服器 SHALL 以相同規則拒絕不合規的請求。
+具配置權限的人員 SHALL 可以新增與編輯 Modbus TCP 連線及 Modbus RTU 匯流排。連線 SHALL 不另設名稱，畫面與訊息以「IP:連接埠」或 COM 埠辨識連線。Modbus TCP SHALL 指定 IP 與 1–65535 的連接埠，IP 與連接埠的組合 SHALL 不可重複。Modbus RTU SHALL 指定 `COM{n}` 格式的序列埠、正整數鮑率、資料位元 8、同位元 none／even／odd 及停止位元 1 或 2，序列埠 SHALL 不可重複。連線建立後 SHALL 不可變更通訊類型。驗證失敗時 SHALL 不儲存並在對應欄位提示原因；伺服器 SHALL 以相同規則拒絕不合規的請求。
 
 #### Scenario: 新增 Modbus TCP 閘道
 
-- **WHEN** 工程人員新增盤名「B1 弱電盤」、主機 192.168.10.20、連接埠 502 的 Modbus TCP 連線
+- **WHEN** 工程人員新增 IP 192.168.10.20、連接埠 502 的 Modbus TCP 連線
 - **THEN** 清單出現該連線，模組數為 0、狀態為無資料
 
 #### Scenario: 新增直連的 Modbus TCP IO 設備
@@ -44,7 +44,7 @@
 #### Scenario: 編輯不可變更類型
 
 - **WHEN** 工程人員編輯既有的 Modbus TCP 連線
-- **THEN** 只能修改盤名、主機與連接埠，無法改為 RTU
+- **THEN** 只能修改 IP 與連接埠，無法改為 RTU
 
 ### Requirement: 刪除連線
 
@@ -52,8 +52,8 @@
 
 #### Scenario: 刪除仍有模組的連線
 
-- **GIVEN** B1 弱電盤下有三個通訊模組
-- **WHEN** 工程人員刪除 B1 弱電盤
+- **GIVEN** 連線 192.168.10.20:502 下有三個通訊模組
+- **WHEN** 工程人員刪除該連線
 - **THEN** 系統拒絕並提示仍有三個通訊模組，需先刪除模組
 
 ### Requirement: 通訊模組
@@ -62,7 +62,7 @@
 
 #### Scenario: 重複的 Unit ID
 
-- **GIVEN** B1 弱電盤已有 Unit ID 10 的電表 PM-01
+- **GIVEN** 連線 192.168.10.20:502 已有 Unit ID 10 的電表 PM-01
 - **WHEN** 工程人員在同一連線新增 Unit ID 10 的模組
 - **THEN** 系統不儲存並提示 Unit ID 10 已被「電表 PM-01」使用
 
@@ -122,9 +122,9 @@
 
 #### Scenario: 透過閘道讀取不同模組
 
-- **GIVEN** B1 弱電盤下有 Unit ID 1 與 10 的兩個模組，各有已啟用的位址
+- **GIVEN** 連線 192.168.10.20:502 下有 Unit ID 1 與 10 的兩個模組，各有已啟用的位址
 - **WHEN** 採集服務執行一輪取樣
-- **THEN** 系統以同一主機與連接埠，分別用 Unit ID 1 與 10 讀取各自的位址
+- **THEN** 系統以同一 IP 與連接埠，分別用 Unit ID 1 與 10 讀取各自的位址
 
 #### Scenario: 未使用的位址不採集
 
@@ -137,9 +137,9 @@
 
 #### Scenario: 某個模組中斷
 
-- **GIVEN** B1 弱電盤下 IO 模組通訊正常，電表模組全部通訊中斷
+- **GIVEN** 連線 192.168.10.20:502 下 IO 模組通訊正常，電表模組全部通訊中斷
 - **WHEN** 工程人員查看通訊清單
-- **THEN** B1 弱電盤狀態為「部分中斷」，展開後電表模組為「中斷」
+- **THEN** 該連線狀態為「部分中斷」，展開後電表模組為「中斷」
 
 ### Requirement: BACnet/IP 設備位址列示
 

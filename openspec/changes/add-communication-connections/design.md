@@ -44,7 +44,7 @@
 - `GET /api/acquisition/modules/{id}/addresses`：位址、備註、使用情形。
 - `POST /api/acquisition/modules/{id}/addresses`：`{ from, to, note }` 範圍或 `{ rows: [{ address, note }] }` 匯入，回傳新增數、略過數與錯誤列。
 - `PATCH /api/acquisition/addresses/{id}`（備註）、`DELETE /api/acquisition/addresses/{id}`。
-- 回應：驗證錯誤 400（欄位錯誤）、重複主機埠／序列埠／Unit ID 409、仍有模組或使用中刪除 409、不存在 404、變更 transport 400。
+- 回應：驗證錯誤 400（欄位錯誤）、重複 IP 與埠／序列埠／Unit ID 409、仍有模組或使用中刪除 409、不存在 404、變更 transport 400。
 - 稽核：`acquisition.connection.*`、`acquisition.module.*`、`acquisition.address.*`。
 
 ### 5. 通訊執行沿用 NModbus
@@ -59,10 +59,10 @@
 
 - [逐一位址讀取在位址多時較慢] → 首版維持既有行為確保 NModbus 正常執行，批次讀取列為後續最佳化。
 - [Device 同時承載舊資料的「設備」語意] → 以類別 `communication-module` 區分，既有 Device 於 `add-equipment-point-mapping` 的遷移轉為模組並建立對應 Equipment。
-- [修改主機、序列埠或 Unit ID 影響所有位址] → 表單提示影響的模組或位址數。
+- [修改 IP、序列埠或 Unit ID 影響所有位址] → 表單提示影響的模組或位址數。
 
 ## Migration Plan
 
-1. 遷移新增 `name`（回填 `host:port` 或 `serial_port`）、TCP 唯一索引、`scada_points.note`、類別 `communication-module`。
+1. 遷移新增 TCP 唯一索引、`scada_points.note`、類別 `communication-module`。
 2. 既有 Device 與原始點位的轉換由 `add-equipment-point-mapping` 的遷移處理，兩個 change 一起部署。
 3. 回退時還原應用程式版本；新增欄位與類別不影響舊版讀取。

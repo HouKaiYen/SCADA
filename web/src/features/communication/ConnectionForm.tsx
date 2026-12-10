@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import {
   baudRates,
+  connectionLabel,
   toDraft,
   validateConnection,
   type ConnectionDraft,
@@ -48,7 +49,7 @@ export function ConnectionForm({
   return (
     <form
       className="panel connection-form"
-      aria-label={editing ? `編輯 ${original.name}` : '新增連線'}
+      aria-label={editing ? `編輯 ${connectionLabel(original)}` : '新增連線'}
       onSubmit={(event) => {
         event.preventDefault();
         const next = validateConnection(draft, connections, original);
@@ -56,7 +57,7 @@ export function ConnectionForm({
         if (Object.keys(next).length === 0) onSubmit(draft);
       }}
     >
-      <h3>{editing ? `編輯「${original.name}」` : '新增連線'}</h3>
+      <h3>{editing ? `編輯「${connectionLabel(original)}」` : '新增連線'}</h3>
       {editing && original.devices.length > 0 && (
         <p className="hint">
           此連線有 {original.devices.length} 台設備，修改參數會影響它們的通訊。
@@ -87,17 +88,6 @@ export function ConnectionForm({
       </fieldset>
 
       <div className="connection-fields">
-        {field(
-          'name',
-          '盤名',
-          <input
-            value={draft.name}
-            placeholder="例如 B1 弱電盤"
-            aria-invalid={errors.name ? true : undefined}
-            aria-describedby={describedBy('name')}
-            onChange={(event) => set('name', event.target.value)}
-          />,
-        )}
         {draft.transport === 'tcp' ? (
           <>
             <p className="hint connection-fields-hint">

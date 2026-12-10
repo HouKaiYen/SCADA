@@ -12,7 +12,6 @@ export type AttachedDevice = QualityCount & {
 
 type ConnectionBase = {
   readonly id: string;
-  readonly name: string;
   readonly devices: readonly AttachedDevice[];
 };
 
@@ -42,7 +41,6 @@ export type BacnetEndpoint = QualityCount & {
 
 /** 表單欄位以字串保存，儲存前驗證並轉換。 */
 export type ConnectionDraft = {
-  name: string;
   transport: 'tcp' | 'rtu';
   host: string;
   port: string;
@@ -67,7 +65,6 @@ export function validateConnection(
 ): ConnectionErrors {
   const errors: ConnectionErrors = {};
   const others = existing.filter((item) => item.id !== original?.id);
-  if (draft.name.trim() === '') errors.name = '盤名不可空白';
   if (original && original.transport !== draft.transport)
     errors.transport = '建立後不可變更通訊類型';
 
@@ -84,7 +81,7 @@ export function validateConnection(
         item.port === port,
     );
     if (!errors.host && !errors.port && duplicate)
-      errors.host = `${host}:${port} 已被「${duplicate.name}」使用`;
+      errors.host = `${host}:${port} 已被其他連線使用`;
     return errors;
   }
 
@@ -95,8 +92,7 @@ export function validateConnection(
     const duplicate = others.find(
       (item) => item.transport === 'rtu' && item.serialPort === serialPort,
     );
-    if (duplicate)
-      errors.serialPort = `${serialPort} 已被「${duplicate.name}」使用`;
+    if (duplicate) errors.serialPort = `${serialPort} 已被其他連線使用`;
   }
   if (!isInteger(draft.baudRate) || Number(draft.baudRate) <= 0)
     errors.baudRate = '鮑率須為正整數';
@@ -105,6 +101,13 @@ export function validateConnection(
   if (draft.stopBits !== '1' && draft.stopBits !== '2')
     errors.stopBits = '停止位元須為 1 或 2';
   return errors;
+}
+
+/** 連線的辨識文字；IP 與連接埠組合、序列埠皆不可重複。 */
+export function connectionLabel(connection: ModbusConnection) {
+  return connection.transport === 'tcp'
+    ? `${connection.host}:${connection.port}`
+    : connection.serialPort;
 }
 
 /** 依點位品質彙總通訊狀態。 */
@@ -134,7 +137,7 @@ export function toConnection(
   id: string,
   devices: readonly AttachedDevice[] = [],
 ): ModbusConnection {
-  const base = { id, name: draft.name.trim(), devices };
+  const base = { id, devices };
   return draft.transport === 'tcp'
     ? {
         ...base,
@@ -155,7 +158,6 @@ export function toConnection(
 
 export function toDraft(connection?: ModbusConnection): ConnectionDraft {
   const empty: ConnectionDraft = {
-    name: '',
     transport: 'tcp',
     host: '',
     port: '502',
@@ -168,13 +170,11 @@ export function toDraft(connection?: ModbusConnection): ConnectionDraft {
   return connection.transport === 'tcp'
     ? {
         ...empty,
-        name: connection.name,
         host: connection.host,
         port: String(connection.port),
       }
     : {
         ...empty,
-        name: connection.name,
         transport: 'rtu',
         serialPort: connection.serialPort,
         baudRate: String(connection.baudRate),

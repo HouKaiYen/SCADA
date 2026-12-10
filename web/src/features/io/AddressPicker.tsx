@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { connectionLabel } from '../communication/communication';
 import { loadConnections } from '../communication/communication-store';
 import {
   addressRef,
@@ -74,7 +75,10 @@ export function AddressPicker({
               );
               if (modules.length === 0) return null;
               return (
-                <optgroup key={connection.id} label={connection.name}>
+                <optgroup
+                  key={connection.id}
+                  label={connectionLabel(connection)}
+                >
                   {modules.map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.name}（Unit {m.unitId}）
