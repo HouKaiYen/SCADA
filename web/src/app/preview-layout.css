@@ -1,3 +1,7 @@
+/* 預留捲軸空間：頁面長短改變時寬度不跳動 */
+html {
+  scrollbar-gutter: stable;
+}
 .brand {
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -7,14 +11,20 @@
 .topbar {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 18px;
-  padding: 10px clamp(14px, 4vw, 38px);
+  gap: 8px 18px;
+  padding: 6px clamp(14px, 4vw, 38px);
   background: white;
   border-bottom: 1px solid #dde4ee;
 }
-.topbar button {
+.topbar-site {
   margin-left: auto;
+  color: #50617a;
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+.topbar button {
+  flex: none;
+  min-height: 36px;
 }
 .workspace-shell {
   display: flex;
@@ -32,10 +42,55 @@
 }
 .workspace-nav {
   display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.workspace-nav a {
+  flex: none;
+  white-space: nowrap;
+}
+.page-bar {
+  display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 5px clamp(14px, 4vw, 38px);
+  align-items: center;
+  gap: 2px 18px;
+  padding: 4px clamp(14px, 4vw, 38px);
   border-bottom: 1px solid #dde4ee;
+  background: #f8fafd;
+}
+.page-bar > ol {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.88rem;
+  color: #50617a;
+}
+.page-bar > ol > li + li::before {
+  content: '›';
+  margin: 0 8px;
+  color: #8a96a8;
+}
+.page-bar h1 {
+  display: inline;
+  margin: 0;
+  font-size: 0.95rem;
+  color: #182433;
+}
+.page-bar a {
+  color: #174f9f;
+  text-decoration: none;
+}
+.page-bar a:hover,
+.page-bar a:focus-visible {
+  text-decoration: underline;
 }
 .monitoring-bar {
   display: flex;
@@ -103,10 +158,6 @@
     overflow: auto;
     padding-block: 12px;
   }
-
-  .workspace-shell--graphic .content > h1 {
-    margin-bottom: 8px;
-  }
 }
 @media (min-height: 480px) {
   .workspace-shell--lighting {
@@ -122,16 +173,12 @@
     overflow: auto;
     padding-block: 12px;
   }
-
-  .workspace-shell--lighting .content > h1 {
-    margin-bottom: 8px;
-  }
 }
 .content {
   width: min(100%, 1240px);
   box-sizing: border-box;
   margin-inline: auto;
-  padding: clamp(16px, 4vw, 40px);
+  padding: clamp(12px, 2vw, 20px) clamp(16px, 4vw, 40px) clamp(16px, 4vw, 40px);
 }
 .workspace-shell--graphic .content {
   width: 100%;
@@ -175,7 +222,22 @@
   .workspace-nav a {
     padding: 8px;
   }
+  .topbar-site {
+    display: none;
+  }
+  .workspace-nav {
+    margin-right: auto;
+  }
   .monitoring-bar h2 {
     display: none;
   }
+}
+
+.page-bar__extra {
+  display: flex;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.page-bar__extra:empty {
+  display: none;
 }
