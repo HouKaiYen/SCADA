@@ -1,5 +1,7 @@
 import { useState, type ComponentType, type ReactNode } from 'react';
 import { IntercomFloorPlan } from '../intercom/IntercomFloorPlan';
+import { SurveillanceEditor } from '../surveillance/SurveillanceEditor';
+import { SurveillanceGraphic } from '../surveillance/SurveillanceGraphic';
 import type { PreviewSubsystem } from '../subsystems/preview-subsystems';
 import { previewFloors } from './devices/preview-floor';
 import { LightingCircuitPreview } from './gallery/LightingCircuitPreview';
@@ -128,6 +130,21 @@ export function PreviewGraphic({
     return workbench(
       'lighting-graphic-page',
       <LightingCircuitPreview floor={floor} />,
+    );
+
+  if (subsystem.id === 'surveillance')
+    return workbench(
+      'graphic-workbench--plan',
+      editing ? (
+        <SurveillanceEditor
+          key={floor}
+          floor={floor}
+          dirty={dirty}
+          onDirtyChange={setDirty}
+        />
+      ) : (
+        <SurveillanceGraphic key={floor} floor={floor} />
+      ),
     );
 
   if (!editing && subsystem.id === 'intercom')
