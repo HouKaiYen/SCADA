@@ -74,7 +74,7 @@ export function validateConnection(
   if (draft.transport === 'tcp') {
     const host = draft.host.trim();
     const port = Number(draft.port);
-    if (host === '') errors.host = '主機不可空白';
+    if (host === '') errors.host = 'IP 不可空白';
     if (!isInteger(draft.port) || port < 1 || port > 65535)
       errors.port = '連接埠須為 1–65535 的整數';
     const duplicate = others.find(

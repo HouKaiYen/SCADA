@@ -149,7 +149,7 @@ export function CommunicationStep() {
         io={io}
         onIoChange={changeIo}
         connections={tcp}
-        columns={['主機', '連接埠']}
+        columns={['IP', '連接埠']}
         cells={(item) =>
           item.transport === 'tcp' ? [item.host, String(item.port)] : []
         }
