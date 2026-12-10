@@ -2,6 +2,8 @@ import {
   PreviewAlarmHistory,
   PreviewAlarms,
 } from '../features/alarms/PreviewAlarms';
+import { ElevatorEditor } from '../features/elevator/ElevatorEditor';
+import { ElevatorMonitor } from '../features/elevator/ElevatorMonitor';
 import { PreviewGraphic } from '../features/graphics/PreviewGraphics';
 import { PreviewSchedules } from '../features/schedules/PreviewSchedules';
 import {
@@ -65,8 +67,14 @@ export function resolvePreviewRoute(path: string) {
               <p>
                 <a href="/engineering?step=graphics">← 返回建置流程：圖控</a>
               </p>
-              <PreviewGraphic subsystem={item} editing />
+              {item.id === 'elevator' ? (
+                <ElevatorEditor />
+              ) : (
+                <PreviewGraphic subsystem={item} editing />
+              )}
             </>
+          ) : item.id === 'elevator' ? (
+            <ElevatorMonitor />
           ) : (
             <PreviewGraphic subsystem={item} editing={false} />
           ),
