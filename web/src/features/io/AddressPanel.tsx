@@ -1,11 +1,14 @@
 import { useState } from 'react';
+import { generateObjects, parseObjectImport } from './bacnet';
+import { objectTypeOf } from './bacnet-objects';
 import {
   addressRef,
   generateRange,
   generateProtocolRange,
   areaNames,
   formatRef,
-  type Area,
+  isBacnet,
+  type ModbusArea,
   mergeAddresses,
   parseImport,
   pointsOnAddress,
@@ -14,11 +17,12 @@ import {
   type IoData,
   type IoModule,
 } from './io';
+import { ObjectRangeForm } from './ObjectRangeForm';
 import './io.css';
 
 type Method = 'range' | 'import';
 
-/** 模組的原始通訊位址清單（位元或 16 位元暫存器）。 */
+/** 模組的原始通訊位址清單（位元或 16 位元暫存器），或 BACnet 設備的物件清單。 */
 export function AddressPanel({
   module,
   data,
@@ -33,6 +37,8 @@ export function AddressPanel({
 }) {
   const [method, setMethod] = useState<Method>('range');
   const [error, setError] = useState('');
+  const bacnet = isBacnet(module);
+  const noun = bacnet ? '物件' : '位址';
   const addresses = sortAddresses(
     data.addresses.filter((item) => item.moduleId === module.id),
   );
@@ -44,8 +50,8 @@ export function AddressPanel({
     setError('');
     onChange(
       { ...data, addresses: result.addresses },
-      `「${module.name}」新增 ${result.added} 個位址` +
-        (result.skipped ? `，略過 ${result.skipped} 個已存在的位址` : '') +
+      `「${module.name}」新增 ${result.added} 個${noun}` +
+        (result.skipped ? `，略過 ${result.skipped} 個已存在的${noun}` : '') +
         extra +
         '。',
     );
@@ -53,10 +59,14 @@ export function AddressPanel({
 
   return (
     <div className="address-panel">
-      <div className="address-methods" role="tablist" aria-label="新增位址方式">
+      <div
+        className="address-methods"
+        role="tablist"
+        aria-label={`新增${noun}方式`}
+      >
         {(
           [
-            ['range', '加入位址範圍'],
+            ['range', `加入${noun}範圍`],
             ['import', '匯入 CSV／貼上'],
           ] as const
         ).map(([key, label]) => (
@@ -75,7 +85,16 @@ export function AddressPanel({
         ))}
       </div>
       <div className="address-method-body" role="tabpanel">
-        {method === 'range' ? (
+        {method === 'range' && bacnet && (
+          <ObjectRangeForm
+            onSubmit={(area, from, to, note) => {
+              const result = generateObjects(module.id, area, from, to, note);
+              if (result.ok) add(result.addresses);
+              else setError(result.error);
+            }}
+          />
+        )}
+        {method === 'range' && !bacnet && (
           <RangeForm
             onSubmit={(from, to, note, area) => {
               const result = area
@@ -85,10 +104,15 @@ export function AddressPanel({
               else setError(result.error);
             }}
           />
-        ) : (
+        )}
+        {method === 'import' && (
           <ImportForm
+            bacnet={bacnet}
             onSubmit={(text) => {
-              const result = parseImport(module.id, text);
+              const result = (bacnet ? parseObjectImport : parseImport)(
+                module.id,
+                text,
+              );
               if (result.addresses.length === 0 && result.errors.length === 0) {
                 setError('沒有可匯入的資料');
                 return;
@@ -112,7 +136,7 @@ export function AddressPanel({
         <table className="address-table">
           <thead>
             <tr>
-              <th scope="col">位址</th>
+              <th scope="col">{noun}</th>
               <th scope="col">備註</th>
               <th scope="col">使用情形</th>
               <th scope="col">
@@ -123,7 +147,7 @@ export function AddressPanel({
           <tbody>
             {addresses.length === 0 && (
               <tr>
-                <td colSpan={4}>尚未建立位址，請用上方任一方式新增。</td>
+                <td colSpan={4}>尚未建立{noun}，請用上方任一方式新增。</td>
               </tr>
             )}
             {addresses.map((item) => {
@@ -131,7 +155,14 @@ export function AddressPanel({
               const sources = sourceUsers(item.id, data);
               return (
                 <tr key={item.id}>
-                  <th scope="row">{addressRef(item)}</th>
+                  <th scope="row">
+                    {addressRef(item)}
+                    {bacnet && (
+                      <small className="point-sub">
+                        {objectTypeOf(item.area)?.name}
+                      </small>
+                    )}
+                  </th>
                   <td>
                     <input
                       aria-label={`${addressRef(item)} 備註`}
@@ -210,10 +241,10 @@ function RangeForm({
   onSubmit,
 }: {
   /** area 有值時 from、to 為協定位址（自 0 起） */
-  onSubmit: (from: string, to: string, note: string, area?: Area) => void;
+  onSubmit: (from: string, to: string, note: string, area?: ModbusArea) => void;
 }) {
   const [format, setFormat] = useState<'ref' | 'protocol'>('ref');
-  const [area, setArea] = useState<Area>('holdingRegister');
+  const [area, setArea] = useState<ModbusArea>('holdingRegister');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [note, setNote] = useState('');
@@ -248,9 +279,9 @@ function RangeForm({
           <select
             aria-label="區段"
             value={area}
-            onChange={(event) => setArea(event.target.value as Area)}
+            onChange={(event) => setArea(event.target.value as ModbusArea)}
           >
-            {(Object.keys(areaNames) as Area[]).map((item) => (
+            {(Object.keys(areaNames) as ModbusArea[]).map((item) => (
               <option key={item} value={item}>
                 {areaNames[item]}
               </option>
@@ -299,7 +330,13 @@ function RangeForm({
   );
 }
 
-function ImportForm({ onSubmit }: { onSubmit: (text: string) => void }) {
+function ImportForm({
+  bacnet,
+  onSubmit,
+}: {
+  bacnet: boolean;
+  onSubmit: (text: string) => void;
+}) {
   const [text, setText] = useState('');
   return (
     <div className="method-import">
@@ -308,7 +345,11 @@ function ImportForm({ onSubmit }: { onSubmit: (text: string) => void }) {
         <textarea
           rows={6}
           value={text}
-          placeholder={'位址,備註\n00001,DI 1\n00017,DO 1\n40001,電流 L'}
+          placeholder={
+            bacnet
+              ? '物件,備註\nBI-1,運轉狀態\nAI-1,出水溫度\nAV-1,溫度設定'
+              : '位址,備註\n00001,DI 1\n00017,DO 1\n40001,電流 L'
+          }
           onChange={(event) => setText(event.target.value)}
         />
       </label>
@@ -332,8 +373,10 @@ function ImportForm({ onSubmit }: { onSubmit: (text: string) => void }) {
         </button>
       </div>
       <p className="hint">
-        欄位：位址（00001／10001／30001／40001
-        格式）、備註（選填）。第一列若為標題會自動略過。
+        {bacnet
+          ? '欄位：物件（AI-1、AI:1、analog-input 1 皆可）、備註（選填）。'
+          : '欄位：位址（00001／10001／30001／40001 格式）、備註（選填）。'}
+        第一列若為標題會自動略過。
       </p>
     </div>
   );

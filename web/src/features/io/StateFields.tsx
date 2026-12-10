@@ -33,11 +33,14 @@ export function withStates(
 export function CodeRows({
   codes,
   radix,
+  firstCode = 0,
   onChange,
   onRadixChange,
 }: {
   codes: readonly CodeState[];
   radix: CodeRadix;
+  /** 最小的代碼；BACnet 多狀態物件自 1 起 */
+  firstCode?: number;
   onChange: (codes: CodeState[]) => void;
   onRadixChange: (radix: CodeRadix) => void;
 }) {
@@ -60,7 +63,7 @@ export function CodeRows({
   };
   const nextCode = () => {
     const used = new Set(codes.map((item) => item.code));
-    let code = codes.length;
+    let code = codes.length + firstCode;
     while (used.has(String(code))) code++;
     return String(code);
   };

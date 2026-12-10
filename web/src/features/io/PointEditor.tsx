@@ -1,4 +1,5 @@
 import { applyAlarmDefaults, defaultAlarmText } from './alarm-defaults';
+import { objectTypeOf } from './bacnet-objects';
 import { pairStatesForIcon, toBitPair, toSingleBit } from './bit-pair';
 import { PairDecodeFields } from './BitPairFields';
 import {
@@ -11,6 +12,7 @@ import {
   addressRef,
   isBitArea,
   isNumeric,
+  isRegister,
   multiStates,
   pointProblem,
   rangeLabel,
@@ -60,6 +62,7 @@ export function PointEditor({
   // 雙位元組合與位元欄位只能讀取
   const readOnlyKind = pair || decode.kind === 'bitField';
   const bitAddress = isBitArea(address.area);
+  const objectType = objectTypeOf(address.area);
   const problem = pointProblem(point, data);
 
   function patch(values: Partial<IoPoint>) {
@@ -126,14 +129,14 @@ export function PointEditor({
 
       <div className="point-address">
         <span>
-          通訊位址：
+          {objectType ? 'BACnet 物件：' : '通訊位址：'}
           <strong>
             {moduleName}｜{rangeLabel(point, data)}
           </strong>
         </span>
         {onChangeAddress && (
           <button type="button" onClick={onChangeAddress}>
-            更換位址
+            {objectType ? '更換物件' : '更換位址'}
           </button>
         )}
       </div>
@@ -219,10 +222,18 @@ export function PointEditor({
       )}
       {!writableArea && !readOnlyKind && (
         <p className="hint">
-          {address.area === 'discreteInput'
-            ? 'Discrete Input（1x）'
-            : 'Input Register（3x）'}
+          {objectType
+            ? `${objectType.code}（${objectType.name}）`
+            : address.area === 'discreteInput'
+              ? 'Discrete Input（1x）'
+              : 'Input Register（3x）'}
           只能讀取，無法控制。
+        </p>
+      )}
+      {point.writable && objectType?.area.endsWith('Value') && (
+        <p className="hint">
+          {objectType.code}（{objectType.name}
+          ）是否可寫入由設備決定，請以廠商點表為準。
         </p>
       )}
       {point.writable && binary && (
@@ -309,7 +320,42 @@ export function PointEditor({
           )}
         </fieldset>
       )}
-      {!bitAddress && decode.kind !== 'bit' && decode.kind !== 'bitPair' && (
+      {decode.kind === 'analog' && (
+        <label>
+          顯示小數位
+          <select
+            value={decode.decimals}
+            onChange={(event) =>
+              patchDecode({ decimals: Number(event.target.value) })
+            }
+          >
+            {Array.from({ length: 7 }, (_, digits) => (
+              <option key={digits} value={digits}>
+                {digits}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {decode.kind === 'analog' && (
+        <p className="hint">
+          BACnet 回傳的就是實際數值，不需設定資料型別與倍率。
+        </p>
+      )}
+      {objectType && decode.kind === 'codeMap' && (
+        <fieldset className="decode-fields">
+          <legend>狀態代碼</legend>
+          <p className="hint">依廠商點表填入各代碼的意義，代碼自 1 起。</p>
+          <CodeRows
+            codes={decode.codes}
+            radix={decode.codeRadix ?? 10}
+            firstCode={1}
+            onChange={(codes) => patchDecode({ codes })}
+            onRadixChange={(codeRadix) => patchDecode({ codeRadix })}
+          />
+        </fieldset>
+      )}
+      {isRegister(address.area) && (
         <fieldset className="decode-fields">
           <legend>解碼</legend>
           <label>

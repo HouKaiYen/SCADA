@@ -3,13 +3,16 @@ import {
   emptyAlarm,
   type Alarm,
   type Area,
+  type BacnetDevice,
   type Decode,
   type IoAddress,
   type IoData,
   type IoPoint,
 } from './io';
 
-const key = 'scada-preview-io-v13';
+const key = 'scada-preview-io-v14';
+/** 加入 BACnet 之前的版本；升版時保留其設定 */
+const previousKey = 'scada-preview-io-v13';
 
 function range(
   moduleId: string,
@@ -74,6 +77,53 @@ const float32 = (multiplier = 1, decimals = 1): Decode => ({
   multiplier,
   decimals,
 });
+
+/** 示範用 BACnet/IP 設備與物件。 */
+const bacnetDevices: readonly BacnetDevice[] = [
+  {
+    id: 'bac-ch-01',
+    protocol: 'bacnetIp',
+    name: '冰水主機 CH-01',
+    host: '192.168.20.11',
+    port: 47808,
+    online: true,
+  },
+  {
+    id: 'bac-facp-01',
+    protocol: 'bacnetIp',
+    name: '消防受信總機 FACP-01',
+    host: '192.168.20.31',
+    port: 47808,
+    online: true,
+  },
+  {
+    id: 'bac-el-01',
+    protocol: 'bacnetIp',
+    name: '客梯 EL-01',
+    host: '192.168.20.40',
+    port: 47808,
+    online: true,
+  },
+];
+const bacnetObjects: readonly IoAddress[] = [
+  ...range('bac-ch-01', 'binaryInput', 1, 2, ['運轉狀態', '故障']),
+  ...range('bac-ch-01', 'binaryOutput', 1, 1, ['啟停']),
+  ...range('bac-ch-01', 'analogInput', 1, 3, [
+    '冰水出水溫度',
+    '冰水回水溫度',
+    '負載率',
+  ]),
+  ...range('bac-ch-01', 'analogValue', 1, 1, ['出水溫度設定']),
+  ...range('bac-ch-01', 'multiStateValue', 1, 1, ['運轉模式']),
+  ...range('bac-facp-01', 'binaryInput', 1, 4, [
+    '火警',
+    '故障',
+    '迴路 1',
+    '迴路 2',
+  ]),
+  ...range('bac-el-01', 'analogInput', 1, 1, ['目前樓層']),
+  ...range('bac-el-01', 'multiStateInput', 1, 1, ['運轉方向']),
+];
 
 /**
  * 預覽示範資料。研華 ADAM-6050 的 DI 位於 00001–00012、DO 位於 00017–00022；
@@ -151,8 +201,10 @@ const demo: IoData = {
       unitId: 2,
       online: false,
     },
+    ...bacnetDevices,
   ],
   addresses: [
+    ...bacnetObjects,
     ...range('io-b1a', 'coil', 0, 12),
     ...range('io-b1a', 'coil', 16, 6),
     ...range('pm-01', 'holdingRegister', 0, 6, [
@@ -192,6 +244,14 @@ const demo: IoData = {
     ]),
   ],
   equipment: [
+    {
+      id: 'ch-01',
+      name: '冰水主機 CH-01',
+      subsystemId: 'hvac',
+      floorId: '3F',
+      icon: 'acSwitch',
+      runPointId: `${at('bac-ch-01', 'binaryInput', 1)}-運轉狀態`,
+    },
     {
       id: 'ahu-01',
       name: '空調箱 AHU-01',
@@ -275,6 +335,64 @@ const demo: IoData = {
     },
   ],
   points: [
+    point(
+      at('bac-ch-01', 'binaryInput', 1),
+      'ch-01',
+      '運轉狀態',
+      false,
+      bit,
+      run,
+    ),
+    point(
+      at('bac-ch-01', 'binaryInput', 2),
+      'ch-01',
+      '故障',
+      false,
+      bit,
+      fault,
+      {
+        condition: 'on',
+        text: '重大-3F-冰水主機 CH-01-故障',
+        level: '重大',
+      },
+    ),
+    point(
+      at('bac-ch-01', 'binaryOutput', 1),
+      'ch-01',
+      '啟停',
+      `${at('bac-ch-01', 'binaryInput', 1)}-運轉狀態`,
+      bit,
+      cmd,
+    ),
+    point(
+      at('bac-ch-01', 'analogInput', 1),
+      'ch-01',
+      '冰水出水溫度',
+      false,
+      { kind: 'analog', decimals: 1 },
+      { unit: '℃' },
+      {
+        condition: 'high',
+        threshold: '12',
+        text: '一般-3F-冰水主機 CH-01-高於12℃',
+      },
+    ),
+    point(
+      at('bac-ch-01', 'analogValue', 1),
+      'ch-01',
+      '出水溫度設定',
+      `${at('bac-ch-01', 'analogInput', 1)}-冰水出水溫度`,
+      { kind: 'analog', decimals: 1 },
+      { unit: '℃' },
+    ),
+    point(at('bac-ch-01', 'multiStateValue', 1), 'ch-01', '運轉模式', false, {
+      kind: 'codeMap',
+      codes: [
+        { code: '1', text: '製冷' },
+        { code: '2', text: '儲冰' },
+        { code: '3', text: '待機' },
+      ],
+    }),
     point(at('io-b1a', 'coil', 0), 'ahu-01', '運轉回授', false, bit, run),
     point(at('io-b1a', 'coil', 1), 'ahu-01', '故障', false, bit, fault, {
       condition: 'on',
@@ -584,12 +702,22 @@ const demo: IoData = {
   ],
 };
 
+/** 上一版的預覽設定只補上 BACnet 設備與物件，其餘不變。 */
+function upgrade(value: string): IoData {
+  const data = JSON.parse(value) as IoData;
+  return {
+    ...data,
+    modules: [...data.modules, ...bacnetDevices],
+    addresses: [...data.addresses, ...bacnetObjects],
+  };
+}
+
 export function loadIo(): IoData {
   try {
     const value = localStorage.getItem(key);
-    return value === null
-      ? structuredClone(demo)
-      : (JSON.parse(value) as IoData);
+    if (value !== null) return JSON.parse(value) as IoData;
+    const previous = localStorage.getItem(previousKey);
+    return previous === null ? structuredClone(demo) : upgrade(previous);
   } catch {
     return structuredClone(demo);
   }
@@ -601,6 +729,10 @@ export function saveIo(data: IoData) {
 
 /** 預覽用的實際讀值示範資料（邏輯值）；正式版由點位最新樣本取得。 */
 export const demoReadings: Readonly<Record<string, number | string>> = {
+  [`${at('bac-ch-01', 'binaryInput', 1)}-運轉狀態`]: 1,
+  [`${at('bac-ch-01', 'binaryOutput', 1)}-啟停`]: 1,
+  [`${at('bac-ch-01', 'analogInput', 1)}-冰水出水溫度`]: 7.2,
+  [`${at('bac-ch-01', 'multiStateValue', 1)}-運轉模式`]: '1',
   [`${at('io-b1a', 'coil', 0)}-運轉回授`]: 1,
   [`${at('io-b1a', 'coil', 2)}-運轉回授`]: 0,
   // 常閉接點：正常時接點閉合，原始值為 1

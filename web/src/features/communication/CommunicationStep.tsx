@@ -4,16 +4,12 @@ import {
   connectionLabel,
   formatSerial,
   toConnection,
-  type BacnetEndpoint,
   type LinkStatus,
   type ModbusConnection,
 } from './communication';
-import {
-  demoBacnetEndpoints,
-  loadConnections,
-  saveConnections,
-} from './communication-store';
-import { moduleStatus, type IoData } from '../io/io';
+import { BacnetDevices } from './BacnetDevices';
+import { loadConnections, saveConnections } from './communication-store';
+import { modulesOf, moduleStatus, type IoData } from '../io/io';
 import { loadIo, saveIo } from '../io/io-store';
 import { ModulePanel } from '../io/ModulePanel';
 import { CountdownToast } from '../../shared/ui/CountdownToast';
@@ -47,7 +43,6 @@ export function CommunicationStep() {
   const [rejection, setRejection] = useState<{ id: number; text: string }>();
   const closeRejection = () => setRejection(undefined);
   const [io, setIo] = useState(loadIo);
-  const bacnet: readonly BacnetEndpoint[] = demoBacnetEndpoints;
 
   function commit(next: ModbusConnection[], text: string) {
     setConnections(next);
@@ -71,9 +66,7 @@ export function CommunicationStep() {
   }
 
   function remove(connection: ModbusConnection) {
-    const count = io.modules.filter(
-      (item) => item.connectionId === connection.id,
-    ).length;
+    const count = modulesOf(io.modules, connection.id).length;
     if (count > 0) {
       reject(
         `「${connectionLabel(connection)}」底下仍有 ${count} 個通訊模組，請先刪除模組後再刪除連線。`,
@@ -99,8 +92,8 @@ export function CommunicationStep() {
       <div className="communication-toolbar">
         <p className="hint">
           在這裡建立通訊通道、通道底下的通訊模組（IO
-          模組、PLC、電表等）及模組的通訊位址； 位址對應的設備、狀態與警報於 ③
-          點位分配設定。
+          模組、PLC、電表等）及模組的通訊位址，或 BACnet/IP
+          設備及其物件；對應的設備、狀態與警報於 ③ 設備與點位設定。
         </p>
         {!editing && (
           <button
@@ -163,7 +156,7 @@ export function CommunicationStep() {
           <p>
             尚未建立任何 Modbus 通訊通道。若案場有 Modbus TCP 閘道、TCP IO
             設備或 RS-485 匯流排，請按「新增連線」建立；只使用 BACnet/IP
-            的案場可直接前往下一步。
+            的案場可直接在下方新增 BACnet 設備。
           </p>
         </section>
       )}
@@ -201,38 +194,12 @@ export function CommunicationStep() {
         onDelete={remove}
       />
 
-      <section className="panel" aria-labelledby="bacnet-title">
-        <h3 id="bacnet-title">BACnet/IP 設備</h3>
-        <p className="hint">位址於 ③ 設備與點位設定，此處僅供檢視。</p>
-        {bacnet.length === 0 ? (
-          <p>尚無 BACnet/IP 設備。</p>
-        ) : (
-          <div className="table-scroll">
-            <table className="connection-table">
-              <thead>
-                <tr>
-                  <th scope="col">設備</th>
-                  <th scope="col">IP 位址</th>
-                  <th scope="col">連接埠</th>
-                  <th scope="col">通訊狀態</th>
-                </tr>
-              </thead>
-              <tbody>
-                {bacnet.map((item) => (
-                  <tr key={item.id}>
-                    <th scope="row">{item.name}</th>
-                    <td>{item.address}</td>
-                    <td>{item.port}</td>
-                    <td>
-                      <StatusBadge status={aggregateStatus([item])} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      <BacnetDevices
+        data={io}
+        onChange={(next) => changeIo(next, '')}
+        onReject={reject}
+        renderStatus={(status) => <StatusBadge status={status} />}
+      />
     </div>
   );
 }
@@ -260,8 +227,6 @@ function ConnectionTable({
 }) {
   const [expanded, setExpanded] = useState<string>();
   if (connections.length === 0) return null;
-  const modulesOf = (id: string) =>
-    io.modules.filter((module) => module.connectionId === id);
   const span = columns.length + 3;
   return (
     <section className="panel" aria-label={title}>
@@ -304,13 +269,14 @@ function ConnectionTable({
                       aria-controls={`modules-${item.id}`}
                       onClick={() => setExpanded(open ? undefined : item.id)}
                     >
-                      {modulesOf(item.id).length} 個{open ? ' ▲' : ' ▼'}
+                      {modulesOf(io.modules, item.id).length} 個
+                      {open ? ' ▲' : ' ▼'}
                     </button>
                   </td>
                   <td>
                     <StatusBadge
                       status={aggregateStatus(
-                        modulesOf(item.id).map((module) => {
+                        modulesOf(io.modules, item.id).map((module) => {
                           const status = moduleStatus(module, io);
                           return status === 'online'
                             ? { good: 1, lost: 0 }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   addressRef,
   isBcd,
-  isBitArea,
+  isRegister,
   sortAddresses,
   type IoAddress,
   type IoData,
@@ -37,7 +37,7 @@ export function ScaleFields({
 
   // 同模組的暫存器排在前面，其他模組依序在後
   const registers = sortAddresses(
-    data.addresses.filter((item) => !isBitArea(item.area)),
+    data.addresses.filter((item) => isRegister(item.area)),
   ).sort(
     (a, b) =>
       Number(b.moduleId === address.moduleId) -

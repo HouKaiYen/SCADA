@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { connectionLabel } from '../communication/communication';
-import { loadConnections } from '../communication/communication-store';
+import { objectTypeOf } from './bacnet-objects';
 import {
   addressRef,
   bitLabel,
-  isBitArea,
+  isRegister,
   newPoint,
   placeBits,
   pointProblem,
@@ -16,8 +15,9 @@ import {
   type IoAddress,
   type IoData,
 } from './io';
+import { ModuleOptions } from './ModuleOptions';
 import { PointEditor } from './PointEditor';
-import { decodeKinds, emptyDecode } from './point-shared';
+import { decodeFor, decodeKinds } from './point-shared';
 import './io.css';
 
 /** ③ 的輔助檢視：依通訊位址檢查使用情形、衝突與未分配，也可直接分配。 */
@@ -37,7 +37,6 @@ export function AddressCheck({
     () =>
       data.points.find((item) => item.addressId === initialAddress)?.id ?? '',
   );
-  const connections = loadConnections();
   const moduleOrder = (id: string) =>
     data.modules.findIndex((item) => item.id === id);
   const addresses = sortAddresses(
@@ -69,24 +68,7 @@ export function AddressCheck({
               onChange={(event) => setModuleFilter(event.target.value)}
             >
               <option value="all">全部模組</option>
-              {connections.map((connection) => {
-                const modules = data.modules.filter(
-                  (m) => m.connectionId === connection.id,
-                );
-                if (modules.length === 0) return null;
-                return (
-                  <optgroup
-                    key={connection.id}
-                    label={connectionLabel(connection)}
-                  >
-                    {modules.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name}（Unit {m.unitId}）
-                      </option>
-                    ))}
-                  </optgroup>
-                );
-              })}
+              <ModuleOptions modules={data.modules} />
             </select>
           </label>
           <label className="check-row">
@@ -112,7 +94,7 @@ export function AddressCheck({
               {addresses.length === 0 && (
                 <tr>
                   <td colSpan={4}>
-                    沒有符合的位址。通訊位址請在 ② 通訊連線的模組底下建立。
+                    沒有符合的位址。通訊位址與 BACnet 物件請在 ② 通訊連線建立。
                   </td>
                 </tr>
               )}
@@ -205,19 +187,19 @@ function AddressEditor({
   onSelectPoint: (id?: string) => void;
   onChange: (next: IoData) => void;
 }) {
-  const bitArea = isBitArea(address.area);
+  const register = isRegister(address.area);
   const own = data.points.filter((item) => item.addressId === address.id);
   const covering = pointsOnAddress(address.id, data).filter(
     (item) => item.addressId !== address.id,
   );
   const point = own.find((item) => item.id === selectedPoint);
   const module = data.modules.find((item) => item.id === address.moduleId);
-  const canAdd = covering.length === 0 && (!bitArea || own.length === 0);
+  const canAdd = covering.length === 0 && (register || own.length === 0);
 
   function addPoint(kind: Decode['kind']) {
     const equipmentId = point?.equipmentId ?? data.equipment[0]?.id;
     if (!equipmentId) return;
-    const decode = placeBits(emptyDecode(kind), own, address.id);
+    const decode = placeBits(decodeFor(address.area, kind), own, address.id);
     const created = newPoint(address, equipmentId, decode);
     onChange({ ...data, points: [...data.points, created] });
     onSelectPoint(created.id);
@@ -228,7 +210,8 @@ function AddressEditor({
       <h3>
         {module?.name}｜{addressRef(address)}
         <small>
-          {bitArea ? '位元' : '16 位元暫存器'}
+          {objectTypeOf(address.area)?.name ??
+            (register ? '16 位元暫存器' : '位元')}
           {address.note ? `｜${address.note}` : ''}
         </small>
       </h3>
@@ -272,7 +255,7 @@ function AddressEditor({
 
       {canAdd && (
         <div className="add-point">
-          {bitArea ? (
+          {!register ? (
             <button
               type="button"
               className="primary"

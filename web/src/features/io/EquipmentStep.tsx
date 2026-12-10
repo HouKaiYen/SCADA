@@ -11,7 +11,6 @@ import {
   accessSummary,
   alarmLevelOf,
   alarmSummary,
-  canWrite,
   decodeSummary,
   equipmentStatus,
   newPoint,
@@ -22,6 +21,7 @@ import {
   pointProblem,
   removeConfirmText,
   removePoint,
+  replaceAddress,
   rangeLabel,
   type Decode,
   type IoAddress,
@@ -29,7 +29,7 @@ import {
   type IoPoint,
 } from './io';
 import { PointEditor } from './PointEditor';
-import { emptyDecode, siteInfo } from './point-shared';
+import { decodeFor, siteInfo } from './point-shared';
 import { SimCell } from './SimCell';
 import { isArmed, type Simulation } from './simulation';
 import './io.css';
@@ -106,7 +106,11 @@ export function EquipmentStep({
 
   function pick(address: IoAddress, kind: Decode['kind']) {
     if (!equipment || !picking) return;
-    const decode = placeBits(emptyDecode(kind), data.points, address.id);
+    const decode = placeBits(
+      decodeFor(address.area, kind),
+      data.points,
+      address.id,
+    );
     if (picking.mode === 'add') {
       const created = newPoint(address, equipment.id, decode);
       onChange({ ...data, points: [...data.points, created] });
@@ -114,22 +118,11 @@ export function EquipmentStep({
     } else {
       onChange({
         ...data,
-        points: data.points.map((item) => {
-          if (item.id !== picking.pointId) return item;
-          const sameKind =
-            (item.decode.kind === 'bit') === (decode.kind === 'bit') &&
-            item.decode.kind === decode.kind;
-          return {
-            ...item,
-            writable: item.writable && canWrite(address.area),
-            feedbackPointId:
-              item.writable && canWrite(address.area)
-                ? item.feedbackPointId
-                : undefined,
-            addressId: address.id,
-            decode: sameKind ? item.decode : decode,
-          };
-        }),
+        points: data.points.map((item) =>
+          item.id === picking.pointId
+            ? replaceAddress(item, address, decode)
+            : item,
+        ),
       });
     }
     setPicking(undefined);
@@ -540,7 +533,7 @@ export function EquipmentStep({
                   </button>
 
                   <span className="hint">
-                    從 ② 建好的通訊位址挑選，綁定為此設備的點位。
+                    從 ② 建好的通訊位址或 BACnet 物件挑選，綁定為此設備的點位。
                   </span>
                 </div>
               </div>
@@ -639,7 +632,8 @@ function stateText(point: IoPoint) {
   }
   const states = multiStates(point);
   if (states) return states.map((row) => row.text).join('／');
-  if (point.decode.kind === 'number') return point.unit;
+  if (point.decode.kind === 'number' || point.decode.kind === 'analog')
+    return point.unit;
   return `${point.offText}／${point.onText}`;
 }
 

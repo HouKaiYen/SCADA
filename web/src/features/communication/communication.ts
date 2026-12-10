@@ -32,13 +32,6 @@ export type ModbusRtuConnection = ConnectionBase & {
 
 export type ModbusConnection = ModbusTcpConnection | ModbusRtuConnection;
 
-export type BacnetEndpoint = QualityCount & {
-  readonly id: string;
-  readonly name: string;
-  readonly address: string;
-  readonly port: number;
-};
-
 /** 表單欄位以字串保存，儲存前驗證並轉換。 */
 export type ConnectionDraft = {
   transport: 'tcp' | 'rtu';

@@ -1,8 +1,12 @@
 import { loadSiteConfig } from '../site/site-floor-store';
 import { isConfigured, subsystems } from '../subsystems/preview-subsystems';
+import { bacnetDecode } from './bacnet';
+import { isBacnetArea } from './bacnet-objects';
 import {
   defaultNumber,
+  isBitArea,
   type AlarmLevel,
+  type Area,
   type Decode,
   type Equipment,
 } from './io';
@@ -18,10 +22,17 @@ export const decodeKinds: { kind: Decode['kind']; label: string }[] = [
 
 export function emptyDecode(kind: Decode['kind']): Decode {
   if (kind === 'number') return defaultNumber;
+  if (kind === 'analog') return { kind, decimals: 1 };
   if (kind === 'registerBit') return { kind, bit: 0 };
   if (kind === 'codeMap') return { kind, codes: [{ code: '0', text: '' }] };
   if (kind === 'bitField') return { kind, startBit: 0, length: 2, codes: [] };
   return { kind: 'bit' };
+}
+
+/** 綁定位址時的解碼：暫存器依選擇的方式，位元位址與 BACnet 物件由位址決定。 */
+export function decodeFor(area: Area, kind: Decode['kind']): Decode {
+  if (isBacnetArea(area)) return bacnetDecode(area);
+  return emptyDecode(isBitArea(area) ? 'bit' : kind);
 }
 
 /** 案場資訊：已啟用的子系統、各子系統配置的樓層。 */

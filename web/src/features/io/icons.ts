@@ -83,7 +83,7 @@ export const defaultEquipmentIcon = (subsystemId: string): IconKind =>
 
 /** 未指定點位圖示時，數位與代碼點位用通用狀態，數值點位用電表。 */
 export const defaultPointIcon = (kind: Decode['kind']): IconKind =>
-  kind === 'number' ? 'meter' : 'normal';
+  kind === 'number' || kind === 'analog' ? 'meter' : 'normal';
 
 /** 有開、關兩種外觀的圖示 [關閉, 開啟]：邏輯值 0 顯示關閉、1 顯示開啟。 */
 const openCloseIcons: Partial<Record<IconKind, [IconKind, IconKind]>> = {

@@ -84,7 +84,10 @@ export function displayValue(point: IoPoint, value: number | string): string {
     return (
       states.find((row) => row.code === String(value))?.text || String(value)
     );
-  const decimals = point.decode.kind === 'number' ? point.decode.decimals : 0;
+  const decimals =
+    point.decode.kind === 'number' || point.decode.kind === 'analog'
+      ? point.decode.decimals
+      : 0;
   const number = Number(value);
   const text = Number.isFinite(number)
     ? number.toFixed(Math.max(0, Math.min(decimals, 6)))

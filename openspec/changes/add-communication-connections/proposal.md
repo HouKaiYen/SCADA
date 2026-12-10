@@ -13,13 +13,13 @@
 - 狀態依已啟用位址的資料品質彙總到模組與連線。
 - 資料保存在伺服器端資料庫，僅管理員與工程人員可讀寫，修改記錄稽核。
 
-不在本次範圍：測試連線、逾時與重試設定（目前固定 1 秒）、批次讀取最佳化、BACnet 物件位址模型。設備與點位分配屬 `add-equipment-point-mapping`。
+不在本次範圍：測試連線、逾時與重試設定（目前固定 1 秒）、批次讀取最佳化、BACnet/IP 設備與物件（屬 `add-bacnet-objects`）。設備與點位分配屬 `add-equipment-point-mapping`。
 
 ## Capabilities
 
 ### New Capabilities
 
-- `communication-connections`：Modbus 連線、通訊模組與通訊位址的維護、通訊執行與狀態彙總、BACnet/IP 設備唯讀列示，以及相關 API 與權限。
+- `communication-connections`：Modbus 連線、通訊模組與通訊位址的維護、通訊執行與狀態彙總，以及相關 API 與權限。
 
 ### Modified Capabilities
 

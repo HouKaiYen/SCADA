@@ -38,6 +38,7 @@ export const setupSteps: readonly SetupStep[] = [
       'Modbus RTU 匯流排',
       '通訊模組與 Unit ID',
       '模組的通訊位址（依規格產生、範圍、匯入）',
+      'BACnet/IP 設備與物件',
     ],
   },
   {
