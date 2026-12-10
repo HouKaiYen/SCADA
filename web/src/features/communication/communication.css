@@ -161,3 +161,31 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.bacnet-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.bacnet-help {
+  margin-bottom: 12px;
+}
+.bacnet-help summary {
+  cursor: pointer;
+  color: #174f9f;
+}
+.bacnet-help .hint {
+  margin: 8px 0;
+}
+.bacnet-form {
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid #d5dfeb;
+  border-radius: 8px;
+  background: #f6f9fd;
+}
+.attached-devices .address-table .point-sub {
+  padding-left: 0;
+}

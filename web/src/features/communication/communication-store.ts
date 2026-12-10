@@ -1,4 +1,4 @@
-import type { BacnetEndpoint, ModbusConnection } from './communication';
+import type { ModbusConnection } from './communication';
 
 const connectionsKey = 'scada-preview-connections';
 
@@ -27,26 +27,6 @@ const demoConnections: readonly ModbusConnection[] = [
     parity: 'none',
     stopBits: 1,
     devices: [],
-  },
-];
-
-/** BACnet/IP 位址屬於設備，於 ③ 設定；此處為唯讀示範資料。 */
-export const demoBacnetEndpoints: readonly BacnetEndpoint[] = [
-  {
-    id: 'facp-01',
-    name: '消防受信總機 FACP-01',
-    address: '192.168.20.31',
-    port: 47808,
-    good: 12,
-    lost: 0,
-  },
-  {
-    id: 'el-01',
-    name: '客梯 EL-01',
-    address: '192.168.20.40',
-    port: 47808,
-    good: 0,
-    lost: 0,
   },
 ];
 

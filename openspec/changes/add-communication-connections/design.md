@@ -16,7 +16,7 @@
 - 沿用既有資料表與採集流程，避免另建平行的位址模型。
 
 **Non-Goals:**
-- 測試連線、逾時重試、批次讀取最佳化、BACnet 物件位址。
+- 測試連線、逾時重試、批次讀取最佳化、BACnet/IP 設備與物件（屬 `add-bacnet-objects`）。
 
 ## Decisions
 
@@ -38,7 +38,7 @@
 
 讀寫皆使用 `AccountsModule.Import`（管理員、工程人員），通訊位址不對操作員公開。
 
-- `GET /api/acquisition/connections`：連線、模組（含位址數、已使用數）與彙總狀態，及 BACnet 設備。
+- `GET /api/acquisition/connections`：連線、模組（含位址數、已使用數）與彙總狀態。
 - `POST`／`PUT`／`DELETE /api/acquisition/connections/{id}`。
 - `POST /api/acquisition/connections/{id}/modules`、`PUT`／`DELETE /api/acquisition/modules/{id}`。
 - `GET /api/acquisition/modules/{id}/addresses`：位址、備註、使用情形。

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { connectionLabel } from '../communication/communication';
-import { loadConnections } from '../communication/communication-store';
+import { objectTypeOf } from './bacnet-objects';
 import {
   addressRef,
   bitLabel,
-  isBitArea,
+  isBacnet,
+  isRegister,
   pointsOnAddress,
   sortAddresses,
   sourceUsers,
@@ -12,6 +12,7 @@ import {
   type IoAddress,
   type IoData,
 } from './io';
+import { ModuleOptions } from './ModuleOptions';
 import { decodeKinds } from './point-shared';
 import './io.css';
 
@@ -26,6 +27,7 @@ export function AddressPicker({
   data: IoData;
   initialModule?: string;
   title: string;
+  /** kind 為暫存器的解碼方式；位元位址與 BACnet 物件由位址決定 */
   onPick: (address: IoAddress, kind: Decode['kind']) => void;
   onCancel: () => void;
 }) {
@@ -34,7 +36,10 @@ export function AddressPicker({
   );
   const [unusedOnly, setUnusedOnly] = useState(true);
   const [kind, setKind] = useState<Decode['kind']>('number');
-  const connections = loadConnections();
+  const bacnet = data.modules.some(
+    (item) => item.id === moduleId && isBacnet(item),
+  );
+  const noun = bacnet ? '物件' : '位址';
   const addresses = sortAddresses(
     data.addresses.filter((item) => item.moduleId === moduleId),
   );
@@ -52,7 +57,7 @@ export function AddressPicker({
   const visible = addresses.filter(
     (item) => !unusedOnly || usage(item).length === 0,
   );
-  const hasRegisters = addresses.some((item) => !isBitArea(item.area));
+  const hasRegisters = addresses.some((item) => isRegister(item.area));
 
   return (
     <div className="address-picker" role="dialog" aria-label={title}>
@@ -69,24 +74,7 @@ export function AddressPicker({
             value={moduleId}
             onChange={(event) => setModuleId(event.target.value)}
           >
-            {connections.map((connection) => {
-              const modules = data.modules.filter(
-                (m) => m.connectionId === connection.id,
-              );
-              if (modules.length === 0) return null;
-              return (
-                <optgroup
-                  key={connection.id}
-                  label={connectionLabel(connection)}
-                >
-                  {modules.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}（Unit {m.unitId}）
-                    </option>
-                  ))}
-                </optgroup>
-              );
-            })}
+            <ModuleOptions modules={data.modules} />
           </select>
         </label>
         {hasRegisters && (
@@ -119,7 +107,7 @@ export function AddressPicker({
         <table className="address-table">
           <thead>
             <tr>
-              <th scope="col">位址</th>
+              <th scope="col">{noun}</th>
               <th scope="col">備註</th>
               <th scope="col">使用情形</th>
               <th scope="col">
@@ -132,17 +120,24 @@ export function AddressPicker({
               <tr>
                 <td colSpan={4}>
                   {addresses.length === 0
-                    ? '此模組尚未建立通訊位址，請先到 ② 通訊連線建立。'
-                    : '此模組沒有未使用的位址。'}
+                    ? `尚未建立${noun}，請先到 ② 通訊連線建立。`
+                    : `沒有未使用的${noun}。`}
                 </td>
               </tr>
             )}
             {visible.map((item) => {
               const used = usage(item);
-              const bitTaken = isBitArea(item.area) && used.length > 0;
+              const taken = !isRegister(item.area) && used.length > 0;
               return (
                 <tr key={item.id}>
-                  <th scope="row">{addressRef(item)}</th>
+                  <th scope="row">
+                    {addressRef(item)}
+                    {bacnet && (
+                      <small className="point-sub">
+                        {objectTypeOf(item.area)?.name}
+                      </small>
+                    )}
+                  </th>
                   <td>{item.note}</td>
                   <td>
                     {used.length ? (
@@ -154,11 +149,9 @@ export function AddressPicker({
                   <td>
                     <button
                       type="button"
-                      disabled={bitTaken}
-                      title={bitTaken ? '位元位址已被使用' : undefined}
-                      onClick={() =>
-                        onPick(item, isBitArea(item.area) ? 'bit' : kind)
-                      }
+                      disabled={taken}
+                      title={taken ? `此${noun}已被使用` : undefined}
+                      onClick={() => onPick(item, kind)}
                     >
                       選擇
                     </button>

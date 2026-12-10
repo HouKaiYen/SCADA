@@ -156,15 +156,6 @@
 - **WHEN** 工程人員查看通訊清單
 - **THEN** 該連線狀態為「部分中斷」，展開後電表模組為「中斷」
 
-### Requirement: BACnet/IP 設備位址列示
-
-② 通訊連線 SHALL 唯讀列出 BACnet/IP 設備的名稱、IP 位址、連接埠與通訊狀態。BACnet 物件的位址與分配方式另案定義。
-
-#### Scenario: 查看 BACnet 設備
-
-- **WHEN** 案場有 BACnet/IP 設備，工程人員開啟 ② 通訊連線
-- **THEN** BACnet/IP 區列出各設備位址與狀態，沒有編輯或刪除操作
-
 ### Requirement: 連線保存與權限
 
 Modbus 連線、通訊模組與通訊位址 SHALL 保存在伺服器端資料庫。只有管理員與工程人員 SHALL 可以讀取與修改通訊設定，其他角色的請求 SHALL 被拒絕且資料不變。新增、編輯與刪除成功或被拒絕 SHALL 記錄稽核。

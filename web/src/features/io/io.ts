@@ -1,12 +1,20 @@
 import type { IconKind } from '../../shared/floor-plan/types';
+import {
+  isBacnetArea,
+  objectTypeOf,
+  objectTypes,
+  type BacnetArea,
+} from './bacnet-objects';
 import type { CodeRadix } from './code-radix';
 import {
   aggregateStatus,
   type LinkStatus,
 } from '../communication/communication';
 
-export type Area =
+export type ModbusArea =
   'coil' | 'discreteInput' | 'inputRegister' | 'holdingRegister';
+/** Modbus 區段或 BACnet 物件類型 */
+export type Area = ModbusArea | BacnetArea;
 export type RegisterFormat =
   | 'uint16'
   | 'int16'
@@ -32,8 +40,8 @@ export type PairCode = '10' | '01' | '00' | '11';
 /** 雙位元組合的一種狀態。 */
 export type PairState = CodeState & { readonly code: PairCode };
 
-/** 通訊模組：連線底下的一個站號，例如 IO 模組、PLC、電表。 */
-export type IoModule = {
+/** Modbus 通訊模組：連線底下的一個站號，例如 IO 模組、PLC、電表。 */
+export type ModbusModule = {
   readonly id: string;
   readonly connectionId: string;
   readonly name: string;
@@ -42,12 +50,38 @@ export type IoModule = {
   readonly online: boolean;
 };
 
-/** 模組上的一個原始通訊位址：一個位元或一個 16 位元暫存器。 */
+/** BACnet/IP 設備：以 IP 與連接埠直接通訊，不需先建立連線。 */
+export type BacnetDevice = {
+  readonly id: string;
+  readonly protocol: 'bacnetIp';
+  readonly name: string;
+  readonly host: string;
+  readonly port: number;
+  /** 預覽用：模擬設備通訊是否正常 */
+  readonly online: boolean;
+};
+
+/** 通訊位址的來源 */
+export type IoModule = ModbusModule | BacnetDevice;
+
+export const isBacnet = (module: IoModule): module is BacnetDevice =>
+  'protocol' in module;
+
+export const modulesOf = (
+  modules: readonly IoModule[],
+  connectionId: string,
+): ModbusModule[] =>
+  modules.filter(
+    (item): item is ModbusModule =>
+      !isBacnet(item) && item.connectionId === connectionId,
+  );
+
+/** 模組上的一個原始通訊位址：一個位元、一個 16 位元暫存器或一個 BACnet 物件。 */
 export type IoAddress = {
   readonly id: string;
   readonly moduleId: string;
   readonly area: Area;
-  /** 協定位址（自 0 起） */
+  /** 協定位址（自 0 起）；BACnet 為物件編號 */
   readonly offset: number;
   readonly note: string;
 };
@@ -85,6 +119,11 @@ export type Decode =
       readonly multiplierPower?: boolean;
       /** 原始值等於此值時不可判定，例如通訊不良時讀到全 FF */
       readonly invalidValue?: number;
+    }
+  | {
+      /** BACnet 類比物件：讀值即工程值，只設定顯示的小數位 */
+      readonly kind: 'analog';
+      readonly decimals: number;
     }
   | {
       readonly kind: 'registerBit';
@@ -131,7 +170,7 @@ export type IoPoint = {
   readonly pointName: string;
   /** 卡片圖示磚的圖示；未指定時依解碼方式預設 */
   readonly icon?: IconKind;
-  /** 可控制（寫入）；僅 Coil 與 Holding Register 可設定 */
+  /** 可控制（寫入）；僅 Coil、Holding Register 與 BACnet 輸出、值物件可設定 */
   readonly writable: boolean;
   /** 按鈕式控制：只送出開（1），適用於只接受開的命令，例如燈控模式控制 */
   readonly pulse?: boolean;
@@ -151,13 +190,13 @@ export type IoData = {
   points: IoPoint[];
 };
 
-const prefixes: Record<Area, string> = {
+const prefixes: Record<ModbusArea, string> = {
   coil: '0',
   discreteInput: '1',
   inputRegister: '3',
   holdingRegister: '4',
 };
-const areaByPrefix: Record<string, Area> = {
+const areaByPrefix: Record<string, ModbusArea> = {
   '0': 'coil',
   '1': 'discreteInput',
   '3': 'inputRegister',
@@ -168,9 +207,10 @@ const areaOrder: readonly Area[] = [
   'discreteInput',
   'inputRegister',
   'holdingRegister',
+  ...objectTypes.map((item) => item.area),
 ];
 
-export const areaNames: Record<Area, string> = {
+export const areaNames: Record<ModbusArea, string> = {
   coil: 'Coil（0x）',
   discreteInput: 'Discrete Input（1x）',
   inputRegister: 'Input Register（3x）',
@@ -190,9 +230,11 @@ export const formats: readonly RegisterFormat[] = [
   'bcd32',
 ];
 
-/** Coil（0x）與 Holding Register（4x）可寫入，DI 與 IR 只能讀取。 */
+/** Coil（0x）、Holding Register（4x）與 BACnet 輸出、值物件可寫入，其餘只能讀取。 */
 export const canWrite = (area: Area) =>
-  area === 'coil' || area === 'holdingRegister';
+  area === 'coil' ||
+  area === 'holdingRegister' ||
+  objectTypeOf(area)?.writable === true;
 
 /** 實際值設定的說明，例如「實際值：運轉回授」。 */
 export function accessSummary(point: IoPoint, data: IoData) {
@@ -206,7 +248,11 @@ export function accessSummary(point: IoPoint, data: IoData) {
 export const maxBatch = 500;
 
 export const isBitArea = (area: Area) =>
-  area === 'coil' || area === 'discreteInput';
+  area === 'coil' || area === 'discreteInput' || area.startsWith('binary');
+
+/** Modbus 16 位元暫存器：需選擇解碼方式，可拆成多個點位。 */
+export const isRegister = (area: Area) =>
+  area === 'inputRegister' || area === 'holdingRegister';
 
 export const wordsOf = (format: RegisterFormat) =>
   format.endsWith('64') ? 4 : format.endsWith('32') ? 2 : 1;
@@ -214,8 +260,9 @@ export const wordsOf = (format: RegisterFormat) =>
 /** BCD 資料型別：每 4 位元為一位十進位數字。 */
 export const isBcd = (format: RegisterFormat) => format.startsWith('bcd');
 
-/** 以 Modbus 參考位址表示：00001、10001、30001、40001；超過 9999 用 6 碼。 */
+/** 以 Modbus 參考位址表示：00001、10001、30001、40001，超過 9999 用 6 碼；BACnet 物件為 AI-3。 */
 export function formatRef(area: Area, offset: number) {
+  if (isBacnetArea(area)) return `${objectTypeOf(area)?.code}-${offset}`;
   const number = offset + 1;
   return `${prefixes[area]}${String(number).padStart(number > 9999 ? 5 : 4, '0')}`;
 }
@@ -226,7 +273,7 @@ export const addressRef = (item: Pick<IoAddress, 'area' | 'offset'>) =>
 /** 解析 5 或 6 碼參考位址，首碼 0／1／3／4 決定區段。 */
 export function parseRef(
   text: string,
-): { area: Area; offset: number } | undefined {
+): { area: ModbusArea; offset: number } | undefined {
   const value = text.trim();
   if (!/^[0134](\d{4}|\d{5})$/.test(value)) return undefined;
   const number = Number(value.slice(1));
@@ -268,7 +315,7 @@ export function generateRange(
 /** 以協定位址（自 0 起，Modbus 封包中的位址）與區段加範圍，換算為參考位址後產生。 */
 export function generateProtocolRange(
   moduleId: string,
-  area: Area,
+  area: ModbusArea,
   from: string,
   to: string,
   note: string,
@@ -413,9 +460,15 @@ export function pointProblem(point: IoPoint, data: IoData): string | undefined {
       if (source === undefined) continue;
       const address = data.addresses.find((item) => item.id === source);
       if (!address) return `${label}來源位址不存在`;
-      if (isBitArea(address.area)) return `${label}來源須為暫存器`;
+      if (!isRegister(address.area)) return `${label}來源須為暫存器`;
     }
   }
+  if (
+    used[0]?.area.startsWith('multiState') &&
+    point.decode.kind === 'codeMap' &&
+    point.decode.codes.some((row) => Number(row.code) < 1)
+  )
+    return 'BACnet 多狀態物件的代碼須自 1 起';
   for (const other of data.points) {
     if (other.id === point.id) continue;
     const overlap = usedAddresses(other, data.addresses).some((item) =>
@@ -500,6 +553,7 @@ export const radixOf = (decode: Decode): CodeRadix =>
 /** 以數值呈現與判斷警報（高於、低於）的點位：數值解碼與沒有代碼的位元欄位。 */
 export const isNumeric = (decode: Decode) =>
   decode.kind === 'number' ||
+  decode.kind === 'analog' ||
   (decode.kind === 'bitField' && decode.codes.length === 0);
 
 export function rangeLabel(point: IoPoint, data: IoData) {
@@ -527,6 +581,8 @@ export function decodeSummary(decode: Decode, data?: IoData) {
   switch (decode.kind) {
     case 'bit':
       return decode.invert ? '位元｜反向' : '位元';
+    case 'analog':
+      return `類比值｜顯示 ${decode.decimals} 位小數`;
     case 'registerBit':
       return `位元 ${decode.bit}${decode.invert ? '｜反向' : ''}`;
     case 'codeMap':
@@ -584,12 +640,18 @@ export const defaultNumber: NumberDecode = {
   multiplier: 1,
 };
 
+const isBitLike = (decode: Decode) =>
+  decode.kind === 'bit' || decode.kind === 'registerBit';
+
+const defaultCondition = (decode: Decode): AlarmCondition =>
+  isBitLike(decode) ? 'on' : isNumeric(decode) ? 'high' : 'code';
+
 export function newPoint(
   address: IoAddress,
   equipmentId: string,
   decode: Decode,
 ): IoPoint {
-  const bitLike = decode.kind === 'bit' || decode.kind === 'registerBit';
+  const bitLike = isBitLike(decode);
   return {
     id: crypto.randomUUID(),
     addressId: address.id,
@@ -602,8 +664,36 @@ export function newPoint(
     unit: '',
     alarm: {
       ...emptyAlarm,
-      condition: bitLike ? 'on' : isNumeric(decode) ? 'high' : 'code',
+      condition: defaultCondition(decode),
     },
+  };
+}
+
+/**
+ * 更換點位的位址，點位 ID、名稱與單位不變。解碼方式相同時保留原解碼，否則改用新解碼；
+ * 數值、數位與多狀態之間變更時，警報條件改為新類型的預設。
+ */
+export function replaceAddress(
+  point: IoPoint,
+  address: IoAddress,
+  decode: Decode,
+): IoPoint {
+  const next = point.decode.kind === decode.kind ? point.decode : decode;
+  const writable =
+    point.writable && canWrite(address.area) && next.kind !== 'bitField';
+  const condition = defaultCondition(next);
+  const needsTexts = isBitLike(next) && !point.offText && !point.onText;
+  return {
+    ...point,
+    addressId: address.id,
+    decode: next,
+    writable,
+    feedbackPointId: writable ? point.feedbackPointId : undefined,
+    ...(needsTexts ? { offText: '關', onText: '開' } : {}),
+    alarm:
+      condition === defaultCondition(point.decode)
+        ? point.alarm
+        : { ...point.alarm, condition, threshold: '' },
   };
 }
 

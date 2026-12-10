@@ -235,7 +235,10 @@ export function EquipmentPreview({
                 </ControlSelect>
               );
             }
-            if (point.decode.kind === 'number')
+            if (
+              point.decode.kind === 'number' ||
+              point.decode.kind === 'analog'
+            )
               return (
                 <SetpointInput
                   key={point.id}

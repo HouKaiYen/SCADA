@@ -1,7 +1,7 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import type { LinkStatus } from '../communication/communication';
 import { AddressPanel } from './AddressPanel';
-import { moduleStatus, type IoData, type IoModule } from './io';
+import { modulesOf, moduleStatus, type IoData, type ModbusModule } from './io';
 import './io.css';
 
 type Draft = { name: string; unitId: string };
@@ -30,12 +30,12 @@ export function ModulePanel({
   const [open, setOpen] = useState<string>();
   const [draft, setDraft] = useState<Draft>({ name: '', unitId: '' });
   const [errors, setErrors] = useState<Partial<Draft>>({});
-  const modules = data.modules
-    .filter((item) => item.connectionId === connectionId)
-    .sort((a, b) => a.unitId - b.unitId);
+  const modules = modulesOf(data.modules, connectionId).sort(
+    (a, b) => a.unitId - b.unitId,
+  );
   const { min, max } = unitRange(transport);
 
-  function start(module?: IoModule) {
+  function start(module?: ModbusModule) {
     setEditing(module?.id ?? 'new');
     setErrors({});
     setDraft(
@@ -92,7 +92,7 @@ export function ModulePanel({
     setEditing(undefined);
   }
 
-  function remove(module: IoModule) {
+  function remove(module: ModbusModule) {
     const ids = new Set(
       data.addresses
         .filter((item) => item.moduleId === module.id)
