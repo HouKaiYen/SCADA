@@ -1,0 +1,48 @@
+.reliability__scroll {
+  overflow-x: auto;
+}
+.reliability__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.reliability__table :is(th, td) {
+  padding: 8px 12px;
+  border-bottom: 1px solid #dbe3ee;
+  text-align: left;
+  white-space: nowrap;
+}
+.reliability__table thead th {
+  color: #50617a;
+  font-size: 0.85rem;
+}
+.reliability__table [data-number] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.reliability__table select {
+  width: 100%;
+  min-width: 170px;
+}
+.reliability__table select[aria-invalid='true'] {
+  border-color: #b42318;
+}
+.reliability__pick,
+.reliability__filter,
+.reliability__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.reliability__pick input {
+  width: 20px;
+  min-height: 20px;
+  margin: 0;
+}
+.reliability__error {
+  display: block;
+  color: #b42318;
+}
+.reliability__table .reliability__hint {
+  color: #50617a;
+}

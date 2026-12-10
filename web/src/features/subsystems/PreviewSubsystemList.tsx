@@ -49,6 +49,18 @@ export function PreviewSubsystemList({
             )}
           </a>
         ))}
+        <a
+          className={editing ? 'subsystem' : 'subsystem subsystem-entry'}
+          href={
+            editing
+              ? '/engineering/graphics/reliability'
+              : '/monitoring/reliability'
+          }
+        >
+          {!editing && <EquipmentIcon kind="normal" />}
+          <strong>可靠度分析</strong>
+          {editing && <small>選擇設備與運轉、過載點位</small>}
+        </a>
       </div>
     </section>
   );

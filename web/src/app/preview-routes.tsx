@@ -5,6 +5,8 @@ import {
 import { ElevatorEditor } from '../features/elevator/ElevatorEditor';
 import { ElevatorMonitor } from '../features/elevator/ElevatorMonitor';
 import { PreviewGraphic } from '../features/graphics/PreviewGraphics';
+import { ReliabilityEditor } from '../features/reliability/ReliabilityEditor';
+import { ReliabilityReport } from '../features/reliability/ReliabilityReport';
 import { PreviewSchedules } from '../features/schedules/PreviewSchedules';
 import {
   isConfigured,
@@ -36,6 +38,20 @@ export function resolvePreviewRoute(path: string) {
       };
     case '/monitoring/schedules/lighting':
       return { title: '排程詳情', content: <PreviewSchedules detail /> };
+    case '/monitoring/reliability':
+      return { title: '可靠度分析', content: <ReliabilityReport /> };
+    case '/engineering/graphics/reliability':
+      return {
+        title: '可靠度分析',
+        content: (
+          <>
+            <p>
+              <a href="/engineering?step=graphics">← 返回建置流程：圖控</a>
+            </p>
+            <ReliabilityEditor />
+          </>
+        ),
+      };
     case '/engineering':
       return { title: '工程建置流程', content: <EngineeringSetup /> };
     case '/engineering/subsystems':
