@@ -1,21 +1,32 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import type { Equipment, IoData, MeterKind } from './io';
+import {
+  defaultMeterModule,
+  energySubsystem,
+  meterItems,
+  meterKindNames,
+} from './meter';
+import { ModuleOptions } from './ModuleOptions';
 import { siteInfo } from './point-shared';
 import { SubsystemSelect } from '../subsystems/SubsystemSelect';
 import './io.css';
 
 /** 新增設備的彈出視窗。點背景不關閉，避免誤觸遺失輸入；以取消或 Esc 離開。 */
 export function NewEquipmentDialog({
+  data,
   defaultSubsystem,
   defaultFloor,
   onCreate,
   onCancel,
 }: {
+  data: IoData;
   defaultSubsystem?: string;
   defaultFloor?: string;
   onCreate: (values: {
     name: string;
     subsystemId: string;
     floorId: string;
+    meter?: Equipment['meter'];
   }) => void;
   onCancel: () => void;
 }) {
@@ -29,6 +40,9 @@ export function NewEquipmentDialog({
   const floors = site.floorsOf(subsystemId);
   const [floorId, setFloorId] = useState(defaultFloor ?? floors[0]?.id ?? '');
   const [name, setName] = useState('');
+  const [meterKind, setMeterKind] = useState<MeterKind>('electric');
+  const [moduleId, setModuleId] = useState(() => defaultMeterModule(data));
+  const isMeter = subsystemId === energySubsystem;
   const validFloor = floors.some((item) => item.id === floorId);
 
   useEffect(() => {
@@ -52,6 +66,7 @@ export function NewEquipmentDialog({
               name: name.trim(),
               subsystemId,
               floorId,
+              ...(isMeter && { meter: { kind: meterKind, moduleId } }),
             });
         }}
       >
@@ -85,11 +100,51 @@ export function NewEquipmentDialog({
             ))}
           </select>
         </label>
+        {isMeter && (
+          <>
+            <label>
+              類型
+              <select
+                value={meterKind}
+                onChange={(event) =>
+                  setMeterKind(event.target.value as MeterKind)
+                }
+              >
+                {Object.entries(meterKindNames).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              通訊模組
+              <select
+                value={moduleId}
+                onChange={(event) => setModuleId(event.target.value)}
+              >
+                <ModuleOptions modules={data.modules} />
+              </select>
+            </label>
+            <p className="hint">
+              顯示項目：
+              {meterItems[meterKind].map(({ label }) => label).join('、')}。
+              <br />
+              模組有多個迴路時，每個迴路建立一顆{meterKindNames[meterKind]}。
+            </p>
+          </>
+        )}
         <label>
           設備名稱
           <input
             value={name}
-            placeholder="例如 空調箱 AHU-02"
+            placeholder={
+              !isMeter
+                ? '例如 空調箱 AHU-02'
+                : meterKind === 'water'
+                  ? '例如 冷卻水塔補水表'
+                  : '例如 3F 插座迴路'
+            }
             ref={nameInput}
             onChange={(event) => setName(event.target.value)}
           />

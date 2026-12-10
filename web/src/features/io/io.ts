@@ -87,6 +87,19 @@ export type IoAddress = {
   readonly note: string;
 };
 
+export type MeterKind = 'electric' | 'water';
+/** 電表與水表的量測項目 */
+export type MeterItemKey =
+  | 'voltage'
+  | 'current'
+  | 'power'
+  | 'frequency'
+  | 'reactivePower'
+  | 'powerFactor'
+  | 'energy'
+  | 'flow'
+  | 'volume';
+
 export type Equipment = {
   readonly id: string;
   readonly name: string;
@@ -98,6 +111,13 @@ export type Equipment = {
   readonly runPointId?: string;
   /** 卡片上點位區塊的排列，由上到下各列的點位 id；未調整時為預設排列 */
   readonly cardRows?: CardRows;
+  /** 能源管理的表：類型與所在通訊模組；模組的每個迴路為一顆表 */
+  readonly meter?: {
+    readonly kind: MeterKind;
+    readonly moduleId: string;
+    /** 勾選顯示的項目；未設定時為全部 */
+    readonly items?: readonly MeterItemKey[];
+  };
 };
 
 /** 解碼方式，對應後端 PointDecodingRule。 */
@@ -183,6 +203,8 @@ export type IoPoint = {
   readonly offText: string;
   readonly onText: string;
   readonly unit: string;
+  /** 能源管理的表：此點位代表的量測項目 */
+  readonly meterItem?: MeterItemKey;
   readonly alarm: Alarm;
 };
 

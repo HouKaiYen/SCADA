@@ -4,6 +4,8 @@ import {
 } from '../features/alarms/PreviewAlarms';
 import { ElevatorEditor } from '../features/elevator/ElevatorEditor';
 import { ElevatorMonitor } from '../features/elevator/ElevatorMonitor';
+import { EnergyEditor } from '../features/energy/EnergyEditor';
+import { EnergyMonitor } from '../features/energy/EnergyMonitor';
 import { PreviewGraphic } from '../features/graphics/PreviewGraphics';
 import { ReliabilityEditor } from '../features/reliability/ReliabilityEditor';
 import { ReliabilityReport } from '../features/reliability/ReliabilityReport';
@@ -65,7 +67,10 @@ export function resolvePreviewRoute(path: string) {
         content: <RedirectToStep step="schedules" />,
       };
     default: {
-      const parts = path.split('/');
+      // 能源管理分為電表（預設）與水表兩個頁面
+      const water = path.endsWith('/energy/water');
+      const parts = (water ? path.slice(0, -'/water'.length) : path).split('/');
+      const meterKind = water ? 'water' : 'electric';
       const item = subsystems.find(({ id }) => id === parts[3]);
       const editing = parts[1] === 'engineering' && parts[2] === 'graphics';
       if (
@@ -83,12 +88,16 @@ export function resolvePreviewRoute(path: string) {
               <p>
                 <a href="/engineering?step=graphics">← 返回建置流程：圖控</a>
               </p>
-              {item.id === 'elevator' ? (
+              {item.id === 'energy' ? (
+                <EnergyEditor kind={meterKind} />
+              ) : item.id === 'elevator' ? (
                 <ElevatorEditor />
               ) : (
                 <PreviewGraphic subsystem={item} editing />
               )}
             </>
+          ) : item.id === 'energy' ? (
+            <EnergyMonitor kind={meterKind} />
           ) : item.id === 'elevator' ? (
             <ElevatorMonitor />
           ) : (

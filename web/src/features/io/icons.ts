@@ -101,6 +101,7 @@ const subsystemIcons: Record<string, IconKind> = {
   ventilation: 'fan',
   water: 'pump',
   power: 'meter',
+  energy: 'meter',
   lighting: 'light',
   fire: 'alarmHorn',
   elevator: 'elevator',
