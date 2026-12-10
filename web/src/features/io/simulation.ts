@@ -19,6 +19,11 @@ export type LiveReadings = Readonly<Record<string, number | string>>;
 export const isSimulated = (point: IoPoint, sim: Simulation) =>
   sim[point.id] !== undefined;
 
+/** 點位的實際讀值；數值點位可取自起始位址的示範讀值，新綁定的點位也有數值可看。 */
+export const liveValue = (point: IoPoint, live: LiveReadings) =>
+  live[point.id] ??
+  (point.decode.kind === 'number' ? live[point.addressId] : undefined);
+
 /** 有模擬值時用模擬值，否則用實際讀值；都沒有時數位與數值為 0、代碼取第一項。 */
 export function simValue(
   point: IoPoint,
@@ -31,7 +36,7 @@ export function simValue(
   const { decode } = point;
   if (decode.kind === 'bit' || decode.kind === 'registerBit')
     return logicalBit(Number(live[point.id] ?? 0) === 1 ? 1 : 0, decode.invert);
-  const value = live[point.id];
+  const value = liveValue(point, live);
   if (value !== undefined) return value;
   // 雙位元組合：兩個位元都沒有讀值時視為 00
   if (decode.kind === 'bitPair') return '00';

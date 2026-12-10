@@ -28,6 +28,16 @@ import {
   type IoData,
   type IoPoint,
 } from './io';
+import {
+  chooseMeterAddress,
+  energySubsystem,
+  pointRows,
+  toggleMeterItem,
+  type MeterItem,
+} from './meter';
+import { MeterFields } from './MeterFields';
+import { MeterPreview } from './MeterPreview';
+import { MeterAddressSelect, MeterItemCheck } from './MeterRow';
 import { NewEquipmentDialog } from './NewEquipmentDialog';
 import { PointEditor } from './PointEditor';
 import { decodeFor, siteInfo } from './point-shared';
@@ -137,6 +147,17 @@ export function EquipmentStep({
     setPicking(undefined);
   }
 
+  function toggleItem(item: MeterItem, shown: boolean) {
+    if (!equipment) return;
+    const bound = points.find((entry) => entry.meterItem === item.key);
+    if (!shown && bound && !window.confirm(removeConfirmText(data, bound)))
+      return;
+    onChange(toggleMeterItem(data, equipment, item.key, shown));
+    if (!shown && bound?.id === selectedPoint) setSelectedPoint(undefined);
+  }
+
+  const isMeter = equipment?.subsystemId === energySubsystem;
+  const rows = equipment ? pointRows(equipment, points) : [];
   const sideOpen =
     picking !== undefined || (point && pointAddress) !== undefined;
   function closeSide() {
@@ -204,6 +225,7 @@ export function EquipmentStep({
           )}
           {adding && (
             <NewEquipmentDialog
+              data={data}
               defaultSubsystem={
                 subsystemFilter === 'all' ? undefined : subsystemFilter
               }
@@ -218,7 +240,10 @@ export function EquipmentStep({
                     {
                       id,
                       ...values,
-                      icon: defaultEquipmentIcon(values.subsystemId),
+                      icon:
+                        values.meter?.kind === 'water'
+                          ? 'waterMeter'
+                          : defaultEquipmentIcon(values.subsystemId),
                     },
                   ],
                 });
@@ -343,44 +368,58 @@ export function EquipmentStep({
                 </button>
               </div>
 
-              <div className="equipment-display">
-                <IconPicker
-                  label="設備圖示"
-                  value={equipment.icon}
-                  fallback={defaultEquipmentIcon(equipment.subsystemId)}
-                  onChange={(icon) => updateEquipment({ icon })}
-                />
-                <label>
-                  狀態點位
-                  <select
-                    value={equipment.runPointId ?? ''}
-                    onChange={(event) =>
-                      updateEquipment({
-                        runPointId: event.target.value || undefined,
-                      })
-                    }
-                  >
-                    <option value="">（無，圖示固定顯示停止）</option>
-                    {points
-                      .filter(
-                        (item) =>
-                          !item.writable &&
-                          (item.decode.kind === 'bit' ||
-                            item.decode.kind === 'registerBit' ||
-                            item.decode.kind === 'bitPair'),
-                      )
-                      .map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.pointName || '（未命名）'}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-              </div>
+              {!isMeter && (
+                <div className="equipment-display">
+                  <IconPicker
+                    label="設備圖示"
+                    value={equipment.icon}
+                    fallback={defaultEquipmentIcon(equipment.subsystemId)}
+                    onChange={(icon) => updateEquipment({ icon })}
+                  />
+                  <label>
+                    狀態點位
+                    <select
+                      value={equipment.runPointId ?? ''}
+                      onChange={(event) =>
+                        updateEquipment({
+                          runPointId: event.target.value || undefined,
+                        })
+                      }
+                    >
+                      <option value="">（無，圖示固定顯示停止）</option>
+                      {points
+                        .filter(
+                          (item) =>
+                            !item.writable &&
+                            (item.decode.kind === 'bit' ||
+                              item.decode.kind === 'registerBit' ||
+                              item.decode.kind === 'bitPair'),
+                        )
+                        .map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.pointName || '（未命名）'}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                </div>
+              )}
             </div>
 
             <div className="detail-main">
               <div className="detail-points">
+                {isMeter && (
+                  <MeterFields
+                    equipment={equipment}
+                    data={data}
+                    onChange={(meter) =>
+                      updateEquipment({
+                        meter,
+                        icon: meter.kind === 'water' ? 'waterMeter' : 'meter',
+                      })
+                    }
+                  />
+                )}
                 <div className="address-table-scroll">
                   <table className="address-table assignment-table">
                     <thead>
@@ -391,19 +430,71 @@ export function EquipmentStep({
                         <th scope="col">警報</th>
                         <th scope="col">模擬</th>
                         <th scope="col">
-                          <span className="visually-hidden">操作</span>
+                          {isMeter ? (
+                            '顯示'
+                          ) : (
+                            <span className="visually-hidden">操作</span>
+                          )}
                         </th>
                       </tr>
                     </thead>
                     <tbody>
-                      {points.length === 0 && (
+                      {rows.length === 0 && (
                         <tr>
                           <td colSpan={6}>
                             尚未綁定點位，請按「＋ 綁定點位」。
                           </td>
                         </tr>
                       )}
-                      {points.map((item) => {
+                      {rows.map((row) => {
+                        const meterItem = row.item;
+                        const shown = !row.item || row.shown;
+                        const check = meterItem && (
+                          <MeterItemCheck
+                            item={meterItem}
+                            shown={shown}
+                            onChange={(next) => toggleItem(meterItem, next)}
+                          />
+                        );
+                        const addressSelect = meterItem && (
+                          <MeterAddressSelect
+                            equipment={equipment}
+                            item={meterItem}
+                            data={data}
+                            onChoose={(chosen) =>
+                              onChange(
+                                chooseMeterAddress(
+                                  data,
+                                  equipment,
+                                  meterItem,
+                                  chosen,
+                                ),
+                              )
+                            }
+                          />
+                        );
+                        if (!row.point)
+                          return (
+                            meterItem && (
+                              <tr
+                                key={meterItem.key}
+                                className="meter-row"
+                                data-off={!shown || undefined}
+                              >
+                                <th scope="row">
+                                  {meterItem.label}
+                                  <small className="point-sub">
+                                    {meterItem.unit}
+                                  </small>
+                                </th>
+                                <td colSpan={4}>
+                                  {shown ? addressSelect : '不顯示'}
+                                </td>
+                                <td>{check}</td>
+                              </tr>
+                            )
+                          );
+                        const item = row.point;
                         const address = data.addresses.find(
                           (a) => a.id === item.addressId,
                         );
@@ -433,9 +524,11 @@ export function EquipmentStep({
                               className="address-cell"
                               title={decodeSummary(item.decode, data)}
                             >
-                              <strong className="address-ref">
-                                {rangeLabel(item, data)}
-                              </strong>
+                              {addressSelect ?? (
+                                <strong className="address-ref">
+                                  {rangeLabel(item, data)}
+                                </strong>
+                              )}
                               <small className="point-sub">
                                 {module?.name}
                               </small>
@@ -488,24 +581,26 @@ export function EquipmentStep({
                               />
                             </td>
                             <td>
-                              <button
-                                type="button"
-                                className="row-remove"
-                                aria-label={`移除點位 ${item.pointName || '（未命名）'}`}
-                                onClick={() => {
-                                  if (
-                                    !window.confirm(
-                                      removeConfirmText(data, item),
+                              {check ?? (
+                                <button
+                                  type="button"
+                                  className="row-remove"
+                                  aria-label={`移除點位 ${item.pointName || '（未命名）'}`}
+                                  onClick={() => {
+                                    if (
+                                      !window.confirm(
+                                        removeConfirmText(data, item),
+                                      )
                                     )
-                                  )
-                                    return;
-                                  onChange(removePoint(data, item.id));
-                                  if (selectedPoint === item.id)
-                                    setSelectedPoint(undefined);
-                                }}
-                              >
-                                ✕
-                              </button>
+                                      return;
+                                    onChange(removePoint(data, item.id));
+                                    if (selectedPoint === item.id)
+                                      setSelectedPoint(undefined);
+                                  }}
+                                >
+                                  ✕
+                                </button>
+                              )}
                             </td>
                           </tr>
                         );
@@ -536,15 +631,19 @@ export function EquipmentStep({
                   </span>
                 </div>
               </div>
-              <EquipmentPreview
-                equipment={equipment}
-                data={data}
-                sim={sim}
-                onArm={(pointId, armed) =>
-                  setSim({ ...sim, [pointId]: { ...sim[pointId], armed } })
-                }
-                onArrange={(cardRows) => updateEquipment({ cardRows })}
-              />
+              {isMeter ? (
+                <MeterPreview equipment={equipment} data={data} sim={sim} />
+              ) : (
+                <EquipmentPreview
+                  equipment={equipment}
+                  data={data}
+                  sim={sim}
+                  onArm={(pointId, armed) =>
+                    setSim({ ...sim, [pointId]: { ...sim[pointId], armed } })
+                  }
+                  onArrange={(cardRows) => updateEquipment({ cardRows })}
+                />
+              )}
             </div>
           </section>
         ) : (

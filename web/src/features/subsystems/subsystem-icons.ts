@@ -4,6 +4,7 @@ import type { IconKind } from '../../shared/floor-plan/types';
 const subsystemIcons: Readonly<Record<string, IconKind>> = {
   hvac: 'acSwitch',
   power: 'power',
+  energy: 'meter',
   lighting: 'light',
   intercom: 'intercom',
   ventilation: 'fan',

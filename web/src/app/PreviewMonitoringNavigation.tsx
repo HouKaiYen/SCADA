@@ -22,7 +22,11 @@ export function PreviewMonitoringNavigation({ path }: { path: string }) {
             <a
               key={id}
               href={href}
-              aria-current={path === href ? 'page' : undefined}
+              aria-current={
+                path === href || path.startsWith(`${href}/`)
+                  ? 'page'
+                  : undefined
+              }
             >
               {name}
             </a>

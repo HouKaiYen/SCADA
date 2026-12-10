@@ -22,13 +22,24 @@ describe('預覽資料升版', () => {
     points: [],
   };
 
-  it('保留上一版的設定，只補上 BACnet 設備與物件', () => {
+  it('保留 v13 的設定，只補上 BACnet 設備與多迴路表的模組', () => {
     store.set('scada-preview-io-v13', JSON.stringify(previous));
     const data = loadIo();
     expect(data.modules[0]).toEqual(previous.modules[0]);
-    expect(data.modules.slice(1).every(isBacnet)).toBe(true);
-    expect(data.modules.length).toBeGreaterThan(1);
+    const added = data.modules.slice(1);
+    expect(added.some(isBacnet)).toBe(true);
+    expect(added.filter((item) => !isBacnet(item)).map(({ id }) => id)).toEqual(
+      ['pm-10', 'wm-10'],
+    );
     expect(data.addresses.length).toBeGreaterThan(0);
+    expect(data.equipment).toEqual(previous.equipment);
+    expect(data.points).toEqual([]);
+  });
+
+  it('保留 v14 的設定，只補上多迴路電表與水表的模組', () => {
+    store.set('scada-preview-io-v14', JSON.stringify(previous));
+    const data = loadIo();
+    expect(data.modules.map(({ id }) => id)).toEqual(['m', 'pm-10', 'wm-10']);
     expect(data.equipment).toEqual(previous.equipment);
     expect(data.points).toEqual([]);
   });

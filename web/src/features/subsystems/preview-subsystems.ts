@@ -26,6 +26,19 @@ export const subsystems = [
     },
   },
   {
+    id: 'energy',
+    name: '能源管理',
+    asset: '電表與水表卡片',
+    state: '正常',
+    unit: '用電與用水讀值',
+    icon: { kind: 'meter', state: 'normal' },
+    alternate: {
+      state: '離線',
+      unit: '通訊中斷',
+      icon: { kind: 'meter', state: 'offline' },
+    },
+  },
+  {
     id: 'lighting',
     name: '照明',
     asset: '公共照明 L-01',

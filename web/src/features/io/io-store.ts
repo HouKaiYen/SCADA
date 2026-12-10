@@ -4,15 +4,21 @@ import {
   type Alarm,
   type Area,
   type BacnetDevice,
+  type Equipment,
   type Decode,
   type IoAddress,
   type IoData,
+  type IoModule,
   type IoPoint,
+  type ModbusModule,
 } from './io';
+import { bindMeterItem, meterItems } from './meter';
 
-const key = 'scada-preview-io-v14';
+const key = 'scada-preview-io-v15';
+/** 加入多迴路電表、水表之前的版本；升版時保留其設定 */
+const beforeMetersKey = 'scada-preview-io-v14';
 /** 加入 BACnet 之前的版本；升版時保留其設定 */
-const previousKey = 'scada-preview-io-v13';
+const beforeBacnetKey = 'scada-preview-io-v13';
 
 function range(
   moduleId: string,
@@ -129,6 +135,92 @@ const bacnetObjects: readonly IoAddress[] = [
   ...range('bac-el-01', 'multiStateInput', 1, 1, ['運轉方向']),
 ];
 
+/** 示範用多迴路電表（3 迴路，每迴路 16 個暫存器）與水表（2 迴路，每迴路 8 個）。 */
+const meterModules: readonly ModbusModule[] = [
+  {
+    id: 'pm-10',
+    connectionId: 'demo-gateway-b1',
+    name: '多迴路電表 PM-10',
+    unitId: 50,
+    online: true,
+  },
+  {
+    id: 'wm-10',
+    connectionId: 'demo-gateway-b1',
+    name: '多迴路水表 WM-10',
+    unitId: 51,
+    online: true,
+  },
+];
+const meterCircuits = [
+  { moduleId: 'pm-10', kind: 'electric', circuit: 1, from: 0, size: 16 },
+  { moduleId: 'pm-10', kind: 'electric', circuit: 2, from: 16, size: 16 },
+  { moduleId: 'pm-10', kind: 'electric', circuit: 3, from: 32, size: 16 },
+  { moduleId: 'wm-10', kind: 'water', circuit: 1, from: 0, size: 8 },
+  { moduleId: 'wm-10', kind: 'water', circuit: 2, from: 8, size: 8 },
+] as const;
+const meterAddresses: readonly IoAddress[] = meterCircuits.flatMap(
+  ({ moduleId, kind, circuit, from, size }) =>
+    range(
+      moduleId,
+      'holdingRegister',
+      from,
+      size,
+      meterItems[kind].flatMap(({ label }) => [
+        `迴路 ${circuit} ${label}`,
+        `（迴路 ${circuit} ${label} 第 2 字組）`,
+      ]),
+    ),
+);
+/** 已設定的示範表；電表迴路 3 與水表迴路 2 留作新增練習。 */
+const meterEquipment: readonly Equipment[] = [
+  {
+    id: 'meter-e1',
+    name: '3F 空調迴路',
+    subsystemId: 'energy',
+    floorId: '3F',
+    icon: 'meter',
+    meter: { kind: 'electric', moduleId: 'pm-10' },
+  },
+  {
+    id: 'meter-e2',
+    name: '3F 插座迴路',
+    subsystemId: 'energy',
+    floorId: '3F',
+    icon: 'meter',
+    meter: { kind: 'electric', moduleId: 'pm-10' },
+  },
+  {
+    id: 'meter-w1',
+    name: '3F 總水表',
+    subsystemId: 'energy',
+    floorId: '3F',
+    icon: 'waterMeter',
+    meter: { kind: 'water', moduleId: 'wm-10' },
+  },
+];
+const meterPoints: readonly IoPoint[] = meterEquipment.flatMap(
+  (equipment, index) => {
+    const { moduleId, kind, from } = meterCircuits[[0, 1, 3][index]];
+    return meterItems[kind].flatMap((item, order) => {
+      const address = meterAddresses.find(
+        ({ id }) => id === at(moduleId, 'holdingRegister', from + order * 2),
+      );
+      return address
+        ? [
+            {
+              ...bindMeterItem(equipment, item, address, {
+                format: 'float32',
+                lowWordFirst: true,
+              }),
+              id: `${address.id}-${item.label}`,
+            },
+          ]
+        : [];
+    });
+  },
+);
+
 /**
  * 預覽示範資料。研華 ADAM-6050 的 DI 位於 00001–00012、DO 位於 00017–00022；
  * 電表以 float32 跨兩個暫存器；消防介面以位元拆分與代碼對照表示狀態。
@@ -205,9 +297,11 @@ const demo: IoData = {
       unitId: 2,
       online: false,
     },
+    ...meterModules,
     ...bacnetDevices,
   ],
   addresses: [
+    ...meterAddresses,
     ...bacnetObjects,
     ...range('io-b1a', 'coil', 0, 12),
     ...range('io-b1a', 'coil', 16, 6),
@@ -248,6 +342,7 @@ const demo: IoData = {
     ]),
   ],
   equipment: [
+    ...meterEquipment,
     {
       id: 'ch-01',
       name: '冰水主機 CH-01',
@@ -339,6 +434,7 @@ const demo: IoData = {
     },
   ],
   points: [
+    ...meterPoints,
     point(
       at('bac-ch-01', 'binaryInput', 1),
       'ch-01',
@@ -706,13 +802,17 @@ const demo: IoData = {
   ],
 };
 
-/** 上一版的預覽設定只補上 BACnet 設備與物件，其餘不變。 */
-function upgrade(value: string): IoData {
+/** 先前版本的預覽設定只補上之後新增的通訊模組與位址，設備與點位不變。 */
+function upgrade(
+  value: string,
+  modules: readonly IoModule[],
+  addresses: readonly IoAddress[],
+): IoData {
   const data = JSON.parse(value) as IoData;
   return {
     ...data,
-    modules: [...data.modules, ...bacnetDevices],
-    addresses: [...data.addresses, ...bacnetObjects],
+    modules: [...data.modules, ...modules],
+    addresses: [...data.addresses, ...addresses],
   };
 }
 
@@ -720,8 +820,17 @@ export function loadIo(): IoData {
   try {
     const value = localStorage.getItem(key);
     if (value !== null) return JSON.parse(value) as IoData;
-    const previous = localStorage.getItem(previousKey);
-    return previous === null ? structuredClone(demo) : upgrade(previous);
+    const beforeMeters = localStorage.getItem(beforeMetersKey);
+    if (beforeMeters !== null)
+      return upgrade(beforeMeters, meterModules, meterAddresses);
+    const beforeBacnet = localStorage.getItem(beforeBacnetKey);
+    return beforeBacnet === null
+      ? structuredClone(demo)
+      : upgrade(
+          beforeBacnet,
+          [...bacnetDevices, ...meterModules],
+          [...bacnetObjects, ...meterAddresses],
+        );
   } catch {
     return structuredClone(demo);
   }
@@ -731,8 +840,25 @@ export function saveIo(data: IoData) {
   localStorage.setItem(key, JSON.stringify(data));
 }
 
+/** 各迴路依項目順序的示範讀值（工程值），以起始位址對應。 */
+const circuitReadings = [
+  [380.4, 72.5, 43.5, 60.01, 19.7, 0.91, 158_320.7],
+  [380.1, 35.2, 22.2, 60.01, 6.5, 0.96, 48_210.4],
+  [379.8, 18.6, 11.9, 60.01, 2.4, 0.98, 20_664.2],
+  [2.4, 12_846.3],
+  [0.6, 3_204.8],
+];
+
 /** 預覽用的實際讀值示範資料（邏輯值）；正式版由點位最新樣本取得。 */
 export const demoReadings: Readonly<Record<string, number | string>> = {
+  ...Object.fromEntries(
+    meterCircuits.flatMap(({ moduleId, from }, index) =>
+      circuitReadings[index].map((value, order) => [
+        at(moduleId, 'holdingRegister', from + order * 2),
+        value,
+      ]),
+    ),
+  ),
   [`${at('bac-ch-01', 'binaryInput', 1)}-運轉狀態`]: 1,
   [`${at('bac-ch-01', 'binaryOutput', 1)}-啟停`]: 1,
   [`${at('bac-ch-01', 'analogInput', 1)}-冰水出水溫度`]: 7.2,

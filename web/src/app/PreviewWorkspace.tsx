@@ -40,10 +40,10 @@ export function PreviewWorkspace({
   const header = useRef<HTMLElement>(null);
   const [pageBarSlot, setPageBarSlot] = useState<HTMLElement | null>(null);
   const showMonitoringBar = !overview && !engineering && path !== '/icons';
-  // 電梯為可捲動的卡片頁，不套用平面圖的單頁版面
+  // 能源管理與電梯為可捲動的卡片頁，不套用平面圖的單頁版面
   const isGraphic =
     path.startsWith('/monitoring/subsystems/') &&
-    path !== '/monitoring/subsystems/elevator';
+    !/^\/monitoring\/subsystems\/(energy|elevator)/.test(path);
   const isLightingGraphic = path === '/monitoring/subsystems/lighting';
   const shellClassName = [
     'workspace-shell',
