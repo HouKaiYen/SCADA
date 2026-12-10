@@ -79,7 +79,7 @@
 
 ### Requirement: 通訊位址
 
-每個通訊模組 SHALL 維護其通訊位址清單，每個位址為一個位元或一個 16 位元暫存器。位址 SHALL 以 Modbus 參考位址輸入與顯示：0xxxx 為 Coil、1xxxx 為 Discrete Input、3xxxx 為 Input Register、4xxxx 為 Holding Register，自 1 起算；超過 9999 時使用 6 碼（例如 410001）。系統 SHALL 以區段與自 0 起算的協定位址保存。工程人員 SHALL 可以用起訖位址加入一段範圍，或匯入 CSV／貼上表格（欄位為位址與選填備註，第一列為標題時略過），單次最多 500 個位址。起訖位址 SHALL 在同一區段；同模組同區段同位址 SHALL 不重複，重複者略過並回報數量；無法辨識的列 SHALL 回報列號與原因，其餘列照常加入。每個位址 SHALL 可填寫備註並顯示使用情形（被哪台設備的哪個點位使用，或作為小數位、倍率來源）。被使用中的位址 SHALL 不可刪除。新建立的位址 SHALL 預設不啟用採集，不計入點位額度。
+每個通訊模組 SHALL 維護其通訊位址清單，每個位址為一個位元或一個 16 位元暫存器。位址 SHALL 以 Modbus 參考位址輸入與顯示：0xxxx 為 Coil、1xxxx 為 Discrete Input、3xxxx 為 Input Register、4xxxx 為 Holding Register，自 1 起算；超過 9999 時使用 6 碼（例如 410001）。系統 SHALL 以區段與自 0 起算的協定位址保存。工程人員 SHALL 可以用起訖位址加入一段範圍，或匯入 CSV／貼上表格（欄位為位址與選填備註，第一列為標題時略過），單次最多 500 個位址。起訖位址 SHALL 在同一區段；同模組同區段同位址 SHALL 不重複，重複者略過並回報數量；無法辨識的列 SHALL 回報列號與原因，其餘列照常加入。每個位址 SHALL 可填寫備註並顯示使用情形（被哪台設備的哪個點位使用，或作為小數位、放大倍率來源）。被使用中的位址 SHALL 不可刪除。新建立的位址 SHALL 預設不啟用採集，不計入點位額度。
 
 #### Scenario: 研華 DO 自 00017 起
 
@@ -101,9 +101,24 @@
 - **WHEN** 工程人員刪除已作為「累積電能」小數位來源的 40011
 - **THEN** 系統拒絕並提示該位址正被使用
 
+### Requirement: 協定位址輸入
+
+加入位址範圍時 SHALL 可選擇位址格式：參考位址（00001、40001），或協定位址（Modbus 封包中的位址，自 0 起算）加上區段。協定位址 SHALL 為 0–65535 的整數，系統換算為參考位址後加入，並在加入前顯示換算結果。廠商文件以封包位址列示時（例如「Coil 1」「Starting Address 0x0001」），工程人員 SHALL 可直接照表輸入，不需自行加減 1。
+
+#### Scenario: 依協定位址加入 Coil
+
+- **GIVEN** 燈控廠商文件寫個別迴路 Coil 1–4（封包位址 0x0001–0x0004）
+- **WHEN** 工程人員選協定位址、區段 Coil，輸入 1 到 4
+- **THEN** 加入前顯示「參考位址 00002–00005」，加入後清單為 00002–00005
+
+#### Scenario: 協定位址超出範圍
+
+- **WHEN** 工程人員輸入協定位址 70000
+- **THEN** 系統提示協定位址須為 0–65535 的整數，不加入任何位址
+
 ### Requirement: 通訊執行
 
-通訊模組與位址的設定 SHALL 由後端既有的 NModbus 驅動執行：讀取依區段使用 Read Coils、Read Discrete Inputs、Read Input Registers、Read Holding Registers，並以模組所屬連線與 Unit ID 通訊。只有被設備點位使用而啟用的位址 SHALL 被採集。連線或模組參數變更後，採集 SHALL 於下一輪取樣使用新參數。
+通訊模組與位址的設定 SHALL 由後端既有的 NModbus 驅動執行：讀取依區段使用 Read Coils、Read Discrete Inputs、Read Input Registers、Read Holding Registers，並以模組所屬連線與 Unit ID 通訊。只有被設備點位使用（包括作為小數位、放大倍率來源）而啟用的位址 SHALL 被採集。連線或模組參數變更後，採集 SHALL 於下一輪取樣使用新參數。
 
 #### Scenario: 透過閘道讀取不同模組
 

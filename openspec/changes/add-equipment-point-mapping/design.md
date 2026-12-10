@@ -22,7 +22,7 @@
 - 盡量沿用採集、解碼、點位 ID、換址、額度、警報、控制入口與稽核等既有流程。
 
 **Non-Goals:**
-- BACnet 物件分配、多 DI 組合解碼畫面、暫存器位元寫入、AO 步距與上下限、批次讀取最佳化。
+- BACnet 物件分配、AO 步距與上下限、批次讀取最佳化。
 
 ## Decisions
 
@@ -30,7 +30,10 @@
 
 - `scada_equipment`：`id`、`name`、`subsystem_id`、`floor_id`（引用 `add-site-floor-config` 的樓層）、`icon`、`run_point_id`、`revision`。
 - 設備點位為 `scada_points` 的計算點（`IsCalculated = true`，不計額度），`Point.DeviceId` 指向其主要來源所屬的模組 Device，既有以 DeviceId 查詢點位的程式不需改寫。設備相關設定存在 `scada_equipment_points`：`point_id`（PK）、`equipment_id`、`display_order`、`icon`、`off_text`、`on_text`、`unit`、`writable`、`actual_point_id`、`alarm`（JSON）。
-- 解碼沿用 `scada_point_decoding`：數值→`Registers`、暫存器位元→`RegisterBit`、代碼→`CodeMap`；新增 `Direct` 模式（單一位元來源直接輸出）；`Direct` 與 `RegisterBit` 新增 `Invert`。小數位、倍率來源沿用 `DecimalPlacesSource`／`MultiplierSource`。
+- 解碼沿用 `scada_point_decoding`：數值→`Registers`、暫存器位元→`RegisterBit`、代碼→`CodeMap`；新增 `Direct` 模式（單一位元來源直接輸出）；`Direct` 與 `RegisterBit` 新增 `Invert`。小數位、放大倍率來源沿用 `DecimalPlacesSource`／`MultiplierSource`。
+- 多位元組合：新增 `BitCombo` 模式，`Sources` 依序為位元 1…位元 n（2 ≤ n ≤ 8）的位元原始點，輸出值為 `Σ 位元k × 2^(n−k)`（位元 1 為最高位；n＝2 時 10→2、01→1、00→0、11→3，與原雙位元組合相同），任一來源品質無效時輸出不可判定；輸出值不在 `states` 中時亦為不可判定，並保留原始組合供顯示。組合的文字與警報等級存於 `scada_equipment_points.states`（JSON：`[{code, text, level}]`）。
+- 數值：資料型別新增 `Bcd16`／`Bcd32`；`Registers` 模式新增 `InvalidRaw`（等於時品質為不可判定）與 `MultiplierIsPower`（放大倍率來源值作為 10 的次方）。
+- 位元欄位：新增 `BitField` 模式（`StartBit`、`Length`），輸出 `(raw >> StartBit) & (2^Length − 1)`。代碼對照、位元欄位與多位元組合的代碼、文字與警報等級統一存於 `scada_equipment_points.states`（JSON：`[{code, text, level}]`）；位元欄位沒有代碼時以數值處理。代碼以十進位保存；`code_radix`（10／16）只決定編輯與顯示方式，不影響解碼與警報判斷。
 - 換位址＝更新解碼規則的 `Sources`，點位 ID 不變，歷史沿用。
 
 替代方案：讓原始點直接屬於 Equipment。一個暫存器拆多個位元、或一個原始點同時作為小數位來源時無法表達，且模組改站號需逐一修改，不採用。
@@ -42,13 +45,24 @@
 ### 3. 控制設定入庫與寫入編碼
 
 - `scada_point_controls`：`point_id`（設備點位）、`actions` JSON（由狀態文字產生，例如 `{"啟動":1,"停止":0}`）、`feedback_point_id`（實際值）、`feedback_timeout_ms`、`priority` 沿用設備層設定。`EquipmentControlService` 改從資料庫讀取，appsettings 的同名設定於遷移時匯入後停用。
-- 寫入：控制入口接收工程值或動作，依設備點位解碼找到原始點，換算原始值：`Direct` 套用 `Invert`；`Registers` 逆算 `raw = value / (10^(−decimals) × multiplier)`（倍率或小數位取自來源時讀其最新值，無效則拒絕），依格式與字序編碼。
+- 寫入：控制入口接收工程值或動作，依設備點位解碼找到原始點，換算原始值：`Direct` 套用 `Invert`；`Registers` 逆算 `raw = value / (10^(−decimals) × multiplier)`（放大倍率或小數位取自來源時讀其最新值，無效則拒絕），依格式與字序編碼。按鈕式控制只產生「開」動作（`{"執行":1}`），排程與連動只能選開。暫存器位元寫入以 read-modify-write：先以 FC03 讀取，改變該位元後以 FC06 寫回；同一暫存器的寫入在 `ModbusDriver` 依序排隊，避免兩個位元同時改寫互相覆蓋。可控制的代碼對照以代碼作為動作值（例如 `{"關燈":0,"開燈":255}`），以 `WriteSingleRegister` 寫入。
 - `ModbusDriver` 新增多暫存器寫入（`WriteMultipleRegisters`），單一暫存器仍用 `WriteSingleRegister`，Coil 用 `WriteSingleCoil`。
 - 手動控制授權資源由 Device 改為 Equipment；既有授權依遷移對應表轉換。
 
 ### 4. 警報
 
-點位警報發布時建立或更新對應的 `AlarmRule`（名稱＝警報文字、類別＝子系統、優先級：重大 1、一般 3、提示 5、頁面＝設備所在圖控）與 `AlarmSource`。`AlarmSource` 新增 `condition`（`equals`、`above`、`below`）與 `threshold`；`ActiveValue` 保留給 `equals`。`AlarmMonitor` 依條件判斷，資料品質無效時沿用既有「資料不完整」處理。數位條件以解碼後的邏輯值判斷，因此反向點位不需特別處理。
+點位警報發布時建立或更新對應的 `AlarmRule`（名稱＝警報文字、類別＝子系統、優先級：重大 1、一般 3、提示 5、頁面＝設備所在圖控）與 `AlarmSource`。`AlarmSource` 新增 `condition`（`equals`、`above`、`below`）與 `threshold`；`ActiveValue` 保留給 `equals`。`AlarmMonitor` 依條件判斷，資料品質無效時沿用既有「資料不完整」處理。數位條件以解碼後的邏輯值判斷，因此反向點位不需特別處理。多狀態點位（代碼對照、以代碼顯示的位元欄位、多位元組合）每個有等級的代碼各建立一筆 `AlarmRule`＋`AlarmSource`（`equals` 該代碼），同一點位的規則共用一組警報開關。
+
+警報事件快照：`AlarmEvent` 現只存 `RuleId`、時間、確認與觸發點位，名稱與優先級在查詢時由 `AlarmRule` 取得，規則修改後歷史會跟著變。新增快照欄位 `level`、`subsystem_id`、`floor_id`、`floor_name`、`equipment_id`、`equipment_name`、`point_id`、`point_name`、`state_text`、`raw_value`、`value`、`text`，由 `AlarmMonitor` 產生事件時自設備點位設定填入；查詢 API 直接回傳快照，不再以規則補名稱。新增索引 `(raised_at, level)`、`(floor_id, raised_at)`、`(equipment_id, raised_at)` 支援篩選。既有事件於遷移時以當時的規則名稱與優先級回填 `text`、`level`，其餘欄位留空並在畫面顯示「—」。
+
+### 4a. 點位警報開關
+
+- 點位警報設定加入 `arming_switch`（布林）。開關狀態存於 `scada_point_arming`（`point_id`、`armed`、`updated_at`、`source`），預設開啟，啟動時載入。
+- 開關是點位的附屬控制：控制入口新增「警報開關」動作，目標為點位，沿用授權、衝突、稽核與排程；直接更新保存值，不呼叫 `ModbusDriver`。
+- `AlarmSource` 新增 `has_arming`；`AlarmMonitor` 判斷條件成立且開關開啟才觸發；開關由關閉改為開啟時重新評估該來源；由開啟改為關閉時，未確認的警報轉為已復歸並維持未確認（沿用 `security-alarm-arming`）。
+- 取代 `add-security-alarm-arming` 原「一個開關對應多支偵測器」的設計（見 `specs/security-alarm-arming`）。開關屬於點位後不需要對應表，也不會有一支偵測器屬於多個開關的問題。
+
+替代方案：以沒有通訊位址的「內部點位」作為開關，讓多支偵測器共用。開關與偵測器分離、需另外指派，不採用。
 
 ### 5. 圖控標記
 
@@ -61,6 +75,7 @@
 - `POST /api/equipment/{id}/points/preview`：驗證並回傳差異（衝突、缺暫存器、來源、額度）。
 - `PUT /api/equipment/{id}/points`：帶修訂號整批發布，衝突 409，額度不足 409，驗證錯誤 400。
 - `GET /api/points/{id}/latest` 沿用，供預覽的實際讀值。
+- `GET /api/modules/{id}/registers?area=&offset=&count=`（`count` ≤ 4，限工程角色）：回傳原始暫存器值，每個位址含 `raw`、`readAt`、`status`（`ok`／`offline`／`notCreated`／`notPolled`）。優先取通訊輪詢快取的最新原始值；位址已建立但未在輪詢中時，經 `ModbusDriver` 佇列單次讀取（FC03／FC04，逾時視為 `offline`），不寫入設備、不啟用位址。供 ③ 資料型別比對自動帶入；前端於開啟點位設定與按「重新讀取」時呼叫，不持續輪詢。
 - 讀取設備點位設定使用 `AccountsModule.Import`；控制沿用既有控制入口與授權。
 
 ### 7. 遷移既有資料
