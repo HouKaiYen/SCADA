@@ -14,7 +14,7 @@
 - 控制紀錄：
   - 每個控制對象（可控制點位、點位警報開關）顯示目前狀態、最後一次變更（來源：手動／排程／連動、操作人或排程名稱、時間、結果）與下一次排程動作及時間。
   - 可展開最近 20 筆紀錄（含被衝突略過或失敗的命令與原因）。
-  - 顯示於 ③ 點位設定、監控區設備卡片與安全圖控的警報開關清單。
+  - 顯示於 ③ 點位設定、監控區設備卡片（含警報開關）。
 - 後端：
   - 排程定義擴充為多個時間動作與星期集合；既有「首次時間＋每週」的排程可繼續讀取與執行。
   - 新增排程清單、目標下次執行與控制紀錄查詢 API。
@@ -36,5 +36,5 @@
 ## Impact
 
 - 後端：`Modules/EquipmentControl/Schedules`（`ScheduleManagement.Definition` 擴充、`EquipmentSchedule` 計算多個時間點、`ResolveAsync` 支援設備點位與警報開關）、`EquipmentControlAudit` 查詢、新增清單與紀錄 API；排程定義 JSON 的相容讀取。
-- 前端：`web/src/features/schedules/`（以排程清單與編輯取代 `PreviewSchedules` 示範）、`web/src/features/io/PointEditor.tsx`（控制紀錄區塊）、監控卡片與安全圖控的警報開關清單。
+- 前端：`web/src/features/schedules/`（以排程清單與編輯取代 `PreviewSchedules` 示範）、`web/src/features/io/PointEditor.tsx`（控制紀錄區塊）、監控設備卡片（含警報開關）。
 - 依賴 `add-equipment-point-mapping`（可控制點位、點位警報開關、控制設定入庫）、`add-security-alarm-arming`（警報開關的控制與確認）、`add-scada-role-permissions`（排程編輯與發布權限）、`add-engineering-setup-flow`（⑥ 步驟）。
