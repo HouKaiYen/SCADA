@@ -10,7 +10,8 @@ const sessionKey = 'scada-preview-role';
 export function PreviewApp() {
   const path = window.location.pathname.replace(/\/$/, '') || '/';
   const role = sessionStorage.getItem(sessionKey);
-  if (path === '/icons') {
+  const signedIn = role === 'operator' || role === 'engineer';
+  if (path === '/icons' && !signedIn) {
     return (
       <main className="content">
         <p>
@@ -67,12 +68,14 @@ export function PreviewApp() {
   const engineering =
     path === '/engineering' || path.startsWith('/engineering/');
   const current =
-    engineering && role !== 'engineer'
-      ? {
-          title: '無工程區權限',
-          content: <a href="/monitoring">返回監控總覽</a>,
-        }
-      : resolvePreviewRoute(path);
+    path === '/icons'
+      ? { title: '設備與狀態圖例', content: <EquipmentIconGallery /> }
+      : engineering && role !== 'engineer'
+        ? {
+            title: '無工程區權限',
+            content: <a href="/monitoring">返回監控總覽</a>,
+          }
+        : resolvePreviewRoute(path);
 
   return (
     <PreviewWorkspace
