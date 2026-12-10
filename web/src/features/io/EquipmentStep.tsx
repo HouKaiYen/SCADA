@@ -544,6 +544,7 @@ export function EquipmentStep({
                 onArm={(pointId, armed) =>
                   setSim({ ...sim, [pointId]: { ...sim[pointId], armed } })
                 }
+                onArrange={(cardRows) => updateEquipment({ cardRows })}
               />
             </div>
           </section>

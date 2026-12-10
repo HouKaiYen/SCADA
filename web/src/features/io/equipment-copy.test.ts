@@ -70,6 +70,29 @@ describe('copyEquipment', () => {
     expect(copy?.runPointId).toBe(sos?.id);
   });
 
+  it('卡片排列對應到複製出的點位', () => {
+    const original = data.points
+      .filter((p) => p.equipmentId === 'e1')
+      .map((p) => p.id);
+    const result = copyEquipment(
+      {
+        ...data,
+        equipment: data.equipment.map((e) =>
+          e.id === 'e1'
+            ? { ...e, cardRows: [[original[1]], [original[0]]] }
+            : e,
+        ),
+      },
+      'e1',
+      { name: '排列', floorId: '3F', offset: 16 },
+      createId,
+    );
+    const copied = result.data.points
+      .filter((p) => p.equipmentId === result.equipment?.id)
+      .map((p) => p.id);
+    expect(result.equipment?.cardRows).toEqual([[copied[1]], [copied[0]]]);
+  });
+
   it('目標位址尚未建立時不複製，並列出缺少的位址', () => {
     const result = copyEquipment(
       data,

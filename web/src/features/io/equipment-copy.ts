@@ -23,7 +23,7 @@ function shifted(
 }
 
 /**
- * 複製設備與其點位：點位位址依位移遞增（同模組、同區段），實際值、狀態點位對應到複製出的點位；
+ * 複製設備與其點位：點位位址依位移遞增（同模組、同區段），實際值、狀態點位與卡片排列對應到複製出的點位；
  * 小數位與倍率來源維持原位址。任一目標位址尚未建立時不複製，回傳缺少的位址。
  */
 export function copyEquipment(
@@ -60,6 +60,9 @@ export function copyEquipment(
     name,
     floorId,
     runPointId: source.runPointId && ids.get(source.runPointId),
+    cardRows: source.cardRows?.map((row) =>
+      row.flatMap((id) => ids.get(id) ?? []),
+    ),
   };
   const copies: IoPoint[] = moved.map(
     ({ point, addressId, secondAddressId }) => ({

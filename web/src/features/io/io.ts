@@ -1,3 +1,4 @@
+import type { CardRows } from '../../shared/floor-plan/card-layout';
 import type { IconKind } from '../../shared/floor-plan/types';
 import {
   isBacnetArea,
@@ -95,6 +96,8 @@ export type Equipment = {
   readonly icon?: IconKind;
   /** 運轉狀態點位：設備圖示依此點位顯示運轉或停止 */
   readonly runPointId?: string;
+  /** 卡片上點位區塊的排列，由上到下各列的點位 id；未調整時為預設排列 */
+  readonly cardRows?: CardRows;
 };
 
 /** 解碼方式，對應後端 PointDecodingRule。 */
