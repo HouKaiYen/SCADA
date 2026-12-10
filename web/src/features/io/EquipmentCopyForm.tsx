@@ -5,7 +5,7 @@ import { formatRef, type Equipment, type IoData } from './io';
 import { siteInfo } from './point-shared';
 import './io.css';
 
-/** 複製設備：新名稱、樓層與位址位移，點位位址依位移遞增（例如每戶對講機 +16）。 */
+/** 複製設備：新名稱、頁面與位址位移，點位位址依位移遞增（例如每戶對講機 +16）。 */
 export function EquipmentCopyForm({
   equipment,
   data,
@@ -69,7 +69,7 @@ export function EquipmentCopyForm({
           subsystemId: item.subsystemId,
           equipmentName: item.name,
         });
-        // 仍為預設值的警報文字改為新設備的名稱與樓層
+        // 仍為預設值的警報文字改為新設備的名稱與頁面
         const refreshed = refreshAlarmTexts(
           result.data.points.filter((item) => item.equipmentId === copy.id),
           placeOf(equipment),
@@ -96,7 +96,7 @@ export function EquipmentCopyForm({
         />
       </label>
       <label>
-        樓層
+        頁面
         <select
           value={floorId}
           onChange={(event) => setFloorId(event.target.value)}

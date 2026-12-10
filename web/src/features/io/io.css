@@ -428,18 +428,30 @@
   border-radius: 8px;
   background: #f6f9fd;
 }
-.new-equipment label {
+.new-equipment label,
+.new-equipment-form label {
   display: grid;
   gap: 4px;
 }
 .new-equipment input,
-.new-equipment select {
+.new-equipment select,
+.new-equipment-form input,
+.new-equipment-form select {
   width: 100%;
   box-sizing: border-box;
 }
 .new-equipment-actions {
   display: flex;
   gap: 8px;
+}
+.icon-dialog.new-equipment-dialog {
+  width: min(440px, calc(100vw - 32px));
+}
+.new-equipment-form .new-equipment-actions {
+  justify-content: flex-end;
+}
+.new-equipment-form .new-equipment-actions button {
+  margin: 0;
 }
 .equipment-detail {
   display: grid;
@@ -1554,4 +1566,9 @@
 .format-compare__row strong[data-invalid] {
   color: #8a97a8;
   font-weight: 400;
+}
+
+/* 停用的模擬控制項讓點擊穿透到該列，仍可開啟點位設定 */
+.sim-cell :is(.sim-input, .sim-toggle):disabled {
+  pointer-events: none;
 }

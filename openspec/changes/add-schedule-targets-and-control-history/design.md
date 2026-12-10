@@ -65,7 +65,7 @@ Definition v2 {
 
 ### 5. 前端
 
-- `web/src/features/schedules/`：`ScheduleList`、`ScheduleEditor`（對象挑選器沿用 ③ 的子系統／樓層／設備篩選，時間表為星期勾選＋時間動作列，預覽 7 天）。⑥ 與監控排程頁共用，權限決定是否可編輯。
+- `web/src/features/schedules/`：`ScheduleList`、`ScheduleEditor`（對象挑選器沿用 ③ 的子系統／頁面／設備篩選，時間表為星期勾選＋時間動作列，預覽 7 天）。⑥ 與監控排程頁共用，權限決定是否可編輯。
 - `ControlSummary` 元件：狀態摘要一行＋展開最近 20 筆；用於 ③ 點位設定（可控制點位與提供警報開關的點位）、監控卡片控制區、安全圖控警報開關清單。③ 顯示「預覽中的操作不會記錄」。
 - 預覽版先以 localStorage 模擬排程與紀錄，介面與 API 欄位一致，串接時替換資料來源。
 

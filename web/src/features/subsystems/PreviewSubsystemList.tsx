@@ -1,5 +1,6 @@
 import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
-import { isConfigured, subsystems } from './preview-subsystems';
+import { isConfigured } from './preview-subsystems';
+import { orderedSubsystems } from './subsystem-order';
 import { subsystemIcon } from './subsystem-icons';
 import './preview-subsystems.css';
 
@@ -10,8 +11,8 @@ export function PreviewSubsystemList({
 }) {
   const prefix = editing ? '/engineering/graphics' : '/monitoring/subsystems';
   const items = editing
-    ? subsystems
-    : subsystems.filter((item) => isConfigured(item.id));
+    ? orderedSubsystems()
+    : orderedSubsystems().filter((item) => isConfigured(item.id));
   return (
     <section className="panel wide">
       <h2>{editing ? '圖控管理' : '子系統'}</h2>

@@ -4,17 +4,17 @@ import './site-settings.css';
 
 const nameKey = (name: string) => name.trim().toLowerCase();
 
-/** 案場樓層清單：由高到低顯示，可改名、排序、刪除及新增。 */
+/** 案場頁面清單：頁面可為樓層、棟別樓層、機房或系統圖，可改名、排序、刪除及新增。 */
 export function SiteFloorList({
   floors,
   errors,
   usersOf,
   onChange,
 }: {
-  /** 由低到高 */
+  /** 清單由下到上 */
   floors: readonly SiteFloor[];
   errors: Readonly<Record<string, string>>;
-  /** 回傳配置該樓層的子系統名稱 */
+  /** 回傳配置該頁面的子系統名稱 */
   usersOf: (floorId: string) => string[];
   onChange: (floors: readonly SiteFloor[]) => void;
 }) {
@@ -51,7 +51,7 @@ export function SiteFloorList({
     }
     onChange([...floors, { id: crypto.randomUUID(), name }]);
     setNewName('');
-    setMessage(`已新增 ${name} 至最上層，可用 ↑↓ 調整位置。`);
+    setMessage(`已新增 ${name} 至最上方，可用 ↑↓ 調整位置。`);
   }
 
   function addRange() {
@@ -65,20 +65,23 @@ export function SiteFloorList({
     onChange(result.floors);
     setMessage(
       result.added === 0
-        ? '範圍內的樓層都已存在。'
-        : `已新增 ${result.added} 層。`,
+        ? '範圍內的頁面都已存在。'
+        : `已新增 ${result.added} 頁。`,
     );
   }
 
   const displayed = [...floors].reverse();
   return (
     <section className="panel wide site-floors" aria-labelledby="site-floors">
-      <h2 id="site-floors">案場樓層</h2>
+      <h2 id="site-floors">頁面</h2>
+      <p className="hint">
+        頁面可以是樓層、某棟的樓層、機房或系統圖，名稱自由輸入。所有子系統共用這份清單，再於下方勾選各子系統使用的頁面。
+      </p>
       <ol className="site-floor-list">
         {displayed.map((floor, index) => (
           <li key={floor.id}>
             <input
-              aria-label={`樓層名稱 ${floor.name}`}
+              aria-label={`頁面名稱 ${floor.name}`}
               aria-invalid={errors[floor.id] ? true : undefined}
               aria-describedby={
                 errors[floor.id] ? `floor-error-${floor.id}` : undefined
@@ -113,14 +116,14 @@ export function SiteFloorList({
           </li>
         ))}
       </ol>
-      {floors.length === 0 && <p>尚未建立樓層。</p>}
+      {floors.length === 0 && <p>尚未建立頁面。</p>}
 
       <div className="site-floor-add">
         <label>
-          新增樓層
+          新增頁面
           <input
             value={newName}
-            placeholder="例如 M1、RF、PH"
+            placeholder="例如 A棟 3F、冰水系統圖"
             onChange={(event) => setNewName(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
@@ -136,7 +139,7 @@ export function SiteFloorList({
       </div>
       <div className="site-floor-add">
         <label>
-          批次新增
+          批次新增樓層
           <input
             value={rangeFrom}
             placeholder="B3"

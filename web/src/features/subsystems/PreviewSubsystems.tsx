@@ -1,4 +1,11 @@
 import { useEffect, useState } from 'react';
+import { sortByOrder } from '../../shared/ordering/ordering';
+import { loadIo } from '../io/io-store';
+import {
+  DisplacedEquipmentDialog,
+  type DisplacedRow,
+} from '../site/DisplacedEquipmentDialog';
+import { displacedEquipment } from '../site/placed-equipment';
 import { SiteFloorList } from '../site/SiteFloorList';
 import { SubsystemFloorMatrix } from '../site/SubsystemFloorMatrix';
 import {
@@ -6,17 +13,27 @@ import {
   saveSiteConfig,
   type SiteConfig,
 } from '../site/site-floor-store';
-import { floorUsers, validateFloorNames } from '../site/site-floors';
+import {
+  floorUsers,
+  selectAllWhenEmpty,
+  validateFloorNames,
+} from '../site/site-floors';
 import { isConfigured, setConfigured, subsystems } from './preview-subsystems';
+import { orderedSubsystems, saveSubsystemOrder } from './subsystem-order';
 import './preview-subsystems.css';
 
 const subsystemIds = subsystems.map((item) => item.id);
 
-type Draft = SiteConfig & { readonly enabled: Record<string, boolean> };
+type Draft = SiteConfig & {
+  readonly enabled: Record<string, boolean>;
+  /** 子系統 id，依顯示順序 */
+  readonly order: readonly string[];
+};
 
 function loadDraft(): Draft {
   return {
     ...loadSiteConfig(subsystemIds),
+    order: orderedSubsystems().map(({ id }) => id),
     enabled: Object.fromEntries(
       subsystemIds.map((id) => [id, isConfigured(id)]),
     ),
@@ -30,25 +47,47 @@ function subsystemErrors(draft: Draft) {
         (id) =>
           draft.enabled[id] && (draft.subsystemFloors[id] ?? []).length === 0,
       )
-      .map((id) => [id, '已啟用的子系統至少需配置一個樓層']),
+      .map((id) => [id, '已啟用的子系統至少需配置一個頁面']),
   );
 }
 
 const nameOf = (id: string) =>
   subsystems.find((item) => item.id === id)?.name ?? id;
 
-/** 樓層及子系統：案場樓層與子系統樓層配置。 */
+/** 這次變更會影響的設備；位置以已儲存的設定顯示，頁面可能已從草稿刪除。 */
+function displacedRows(
+  draft: Draft,
+  equipmentHref: (id: string) => string,
+): DisplacedRow[] {
+  const saved = loadDraft();
+  return displacedEquipment(loadIo().equipment, saved, draft).map((item) => {
+    const { id, subsystemId, floorId } = item.equipment;
+    const floor = saved.floors.find((entry) => entry.id === floorId);
+    return {
+      ...item,
+      place: `${nameOf(subsystemId)}／${floor?.name ?? '未指定頁面'}`,
+      href: equipmentHref(id),
+    };
+  });
+}
+
+/** 子系統及頁面：案場頁面與子系統頁面配置。 */
 export function PreviewSubsystemSettings({
   onDirtyChange,
   onSaved,
+  equipmentHref,
+  onOpenEquipment,
 }: {
   onDirtyChange?: (dirty: boolean) => void;
   onSaved?: () => void;
-} = {}) {
+  equipmentHref: (equipmentId: string) => string;
+  onOpenEquipment: (equipmentId: string) => void;
+}) {
   const [draft, setDraft] = useState(loadDraft);
   const [dirty, setDirty] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const [status, setStatus] = useState('');
+  const [displaced, setDisplaced] = useState<readonly DisplacedRow[]>([]);
 
   useEffect(() => {
     onDirtyChange?.(dirty);
@@ -71,11 +110,18 @@ export function PreviewSubsystemSettings({
       setStatus('尚有錯誤，設定未儲存。');
       return;
     }
+    const rows = displacedRows(draft, equipmentHref);
+    if (rows.length > 0) {
+      setDisplaced(rows);
+      setStatus(`還有 ${rows.length} 台設備使用中，設定未儲存。`);
+      return;
+    }
     const floors = draft.floors.map((item) => ({
       ...item,
       name: item.name.trim(),
     }));
     saveSiteConfig({ floors, subsystemFloors: draft.subsystemFloors });
+    saveSubsystemOrder(draft.order);
     for (const id of subsystemIds) setConfigured(id, draft.enabled[id]);
     setDraft((current) => ({ ...current, floors }));
     setDirty(false);
@@ -102,13 +148,19 @@ export function PreviewSubsystemSettings({
       />
       <SubsystemFloorMatrix
         floors={draft.floors}
-        subsystems={subsystems}
+        subsystems={sortByOrder(subsystems, draft.order, ({ id }) => id)}
+        onOrderChange={(order) => update({ order })}
         subsystemFloors={draft.subsystemFloors}
         enabled={draft.enabled}
         errors={attempted ? rowErrors : {}}
         onFloorsChange={(subsystemFloors) => update({ subsystemFloors })}
         onEnabledChange={(id, value) =>
-          update({ enabled: { ...draft.enabled, [id]: value } })
+          update({
+            enabled: { ...draft.enabled, [id]: value },
+            subsystemFloors: value
+              ? selectAllWhenEmpty(draft.subsystemFloors, id, draft.floors)
+              : draft.subsystemFloors,
+          })
         }
       />
       <div className="wide site-settings-actions">
@@ -117,6 +169,13 @@ export function PreviewSubsystemSettings({
           {status || (dirty ? '有未儲存的變更。' : '')}
         </output>
       </div>
+      {displaced.length > 0 && (
+        <DisplacedEquipmentDialog
+          rows={displaced}
+          onOpen={onOpenEquipment}
+          onClose={() => setDisplaced([])}
+        />
+      )}
     </form>
   );
 }

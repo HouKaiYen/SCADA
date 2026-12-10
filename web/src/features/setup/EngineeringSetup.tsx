@@ -27,7 +27,7 @@ const statusLabels: Record<StepStatus, { icon: string; text: string }> = {
   pending: { icon: '…', text: '建置中' },
 };
 
-const leaveMessage = '樓層及子系統有未儲存的變更，確定要離開嗎？';
+const leaveMessage = '子系統及頁面有未儲存的變更，確定要離開嗎？';
 
 function readStatuses() {
   const config = loadSiteConfig(subsystems.map((item) => item.id));
@@ -46,14 +46,26 @@ function stepFromUrl(statuses: Record<StepKey, StepStatus>) {
   );
 }
 
-function stepUrl(key: StepKey) {
-  return `/engineering?step=${key}`;
+/** 網址指定要開啟的設備，只用於 ③ 設備與點位。 */
+function equipmentFromUrl() {
+  return (
+    new URLSearchParams(window.location.search).get('equipment') ?? undefined
+  );
+}
+
+function stepUrl(key: StepKey, equipmentId?: string) {
+  const target =
+    key === 'points' && equipmentId
+      ? `&equipment=${encodeURIComponent(equipmentId)}`
+      : '';
+  return `/engineering?step=${key}${target}`;
 }
 
 /** 工程區建置流程：單一頁面依步驟切換。 */
 export function EngineeringSetup() {
   const [statuses, setStatuses] = useState(readStatuses);
   const [current, setCurrent] = useState(() => stepFromUrl(statuses));
+  const [equipmentId, setEquipmentId] = useState(equipmentFromUrl);
   const dirty = useRef(false);
   const stepList = useRef<HTMLOListElement>(null);
 
@@ -64,7 +76,7 @@ export function EngineeringSetup() {
   }, [current]);
 
   useEffect(() => {
-    window.history.replaceState(null, '', stepUrl(current));
+    window.history.replaceState(null, '', stepUrl(current, equipmentId));
     // 只在進入頁面時補上網址中的步驟
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -77,6 +89,7 @@ export function EngineeringSetup() {
         return;
       }
       dirty.current = false;
+      setEquipmentId(equipmentFromUrl());
       setCurrent(next);
     }
     function onBeforeUnload(event: BeforeUnloadEvent) {
@@ -90,11 +103,12 @@ export function EngineeringSetup() {
     };
   }, []);
 
-  function go(key: StepKey) {
+  function go(key: StepKey, equipment?: string) {
     if (key === current) return;
     if (dirty.current && !window.confirm(leaveMessage)) return;
     dirty.current = false;
-    window.history.pushState(null, '', stepUrl(key));
+    window.history.pushState(null, '', stepUrl(key, equipment));
+    setEquipmentId(equipment);
     setCurrent(key);
     window.scrollTo({ top: 0 });
   }
@@ -159,6 +173,8 @@ export function EngineeringSetup() {
 
       <StepContent
         step={step}
+        equipmentId={equipmentId}
+        onOpenEquipment={(id) => go('points', id)}
         onDirtyChange={(value) => {
           dirty.current = value;
         }}
@@ -188,10 +204,14 @@ export function EngineeringSetup() {
 
 function StepContent({
   step,
+  equipmentId,
+  onOpenEquipment,
   onDirtyChange,
   onSaved,
 }: {
   step: SetupStep;
+  equipmentId?: string;
+  onOpenEquipment: (equipmentId: string) => void;
   onDirtyChange: (dirty: boolean) => void;
   onSaved: () => void;
 }): ReactNode {
@@ -201,12 +221,16 @@ function StepContent({
         <PreviewSubsystemSettings
           onDirtyChange={onDirtyChange}
           onSaved={onSaved}
+          equipmentHref={(id) => stepUrl('points', id)}
+          onOpenEquipment={onOpenEquipment}
         />
       );
     case 'communication':
       return <CommunicationStep />;
     case 'points':
-      return <AssignmentStep />;
+      return (
+        <AssignmentStep key={equipmentId} initialEquipment={equipmentId} />
+      );
     case 'graphics':
       return (
         <div className="overview">

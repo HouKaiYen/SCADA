@@ -8,7 +8,12 @@ import './io.css';
 type View = 'equipment' | 'address';
 
 /** 建置流程 ③ 設備與點位：以設備為主，位址檢查為輔。 */
-export function AssignmentStep() {
+export function AssignmentStep({
+  initialEquipment,
+}: {
+  /** 進入時開啟的設備 id */
+  initialEquipment?: string;
+}) {
   const [data, setData] = useState(loadIo);
   const [view, setView] = useState<View>('equipment');
   const [focusAddress, setFocusAddress] = useState<string>();
@@ -55,6 +60,7 @@ export function AssignmentStep() {
       {view === 'equipment' ? (
         <EquipmentStep
           data={data}
+          initialEquipment={initialEquipment}
           onChange={change}
           onCheckAddress={(id) => {
             setFocusAddress(id);

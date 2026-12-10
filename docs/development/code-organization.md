@@ -57,6 +57,6 @@ public Task<IResult> ListAsync(CancellationToken cancellationToken)
 ## React 與測試
 
 - 新增功能放在 web/src/features/<feature>/，例如 features/accounts/ 和 features/licensing/。元件、API 呼叫與狀態就近維護。入口保留 web/src/main.tsx。
-- `web/src/app/` 組合路由、工作區版型與首頁。圖例展示與平面圖互動放在 `web/src/features/graphics/gallery/`，案場子系統資料與設定放在 `web/src/features/subsystems/`。案場樓層清單、子系統樓層配置規則及其保存放在 `web/src/features/site/`，供子系統配置、圖控與設備點位共用。共用圖示、狀態徽記及全站樣式放在 `web/src/shared/`。
+- `web/src/app/` 組合路由、工作區版型與首頁。圖例展示與平面圖互動放在 `web/src/features/graphics/gallery/`，案場子系統資料與設定放在 `web/src/features/subsystems/`。案場頁面清單、子系統頁面配置規則及其保存放在 `web/src/features/site/`，供子系統配置、圖控與設備點位共用。共用圖示、狀態徽記及全站樣式放在 `web/src/shared/`。
 - API BDD 放在 `web/tests/api/`，從 `npm --prefix web run test:bdd` 執行跨模組情境並使用隔離資料庫。PowerShell、SQL 與 .NET 驗證仍使用儲存庫根目錄的 `tests/`。
 - CI 檢查目錄、格式與行為。審閱時核對職責與跨模組依賴。

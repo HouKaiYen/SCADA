@@ -3,6 +3,8 @@ import {
   addFloorRange,
   expandFloorRange,
   floorUsers,
+  selectAllWhenEmpty,
+  setFloorBlock,
   insertFloors,
   maxFloorRange,
   moveFloor,
@@ -217,5 +219,42 @@ describe('toggleSubsystemFloor', () => {
     expect(toggleSubsystemFloor(checked, 'parking', 'B1', floors)).toEqual({
       parking: ['2F'],
     });
+  });
+});
+
+describe('setFloorBlock', () => {
+  const floors = [floor('B1'), floor('1F'), floor('2F')];
+  const current = { hvac: ['2F'], power: ['B1', '1F'], parking: ['B1'] };
+
+  it('一次選取框內的所有頁面，依案場頁面排序，框外不變', () => {
+    expect(
+      setFloorBlock(current, ['hvac', 'power'], ['1F', 'B1'], true, floors),
+    ).toEqual({
+      hvac: ['B1', '1F', '2F'],
+      power: ['B1', '1F'],
+      parking: ['B1'],
+    });
+  });
+
+  it('一次取消框內的所有頁面，框外不變', () => {
+    expect(
+      setFloorBlock(current, ['hvac', 'power'], ['1F', '2F'], false, floors),
+    ).toEqual({ hvac: [], power: ['B1'], parking: ['B1'] });
+  });
+});
+
+describe('selectAllWhenEmpty', () => {
+  const floors = [floor('B1'), floor('1F')];
+
+  it('沒有配置頁面時選取全部，其他子系統不變', () => {
+    expect(selectAllWhenEmpty({ power: ['1F'] }, 'hvac', floors)).toEqual({
+      power: ['1F'],
+      hvac: ['B1', '1F'],
+    });
+  });
+
+  it('已有配置時沿用', () => {
+    const current = { hvac: ['1F'] };
+    expect(selectAllWhenEmpty(current, 'hvac', floors)).toBe(current);
   });
 });
