@@ -6,7 +6,7 @@
 
 ## What Changes
 
-- ② 列出 Modbus TCP（閘道或直連 TCP 設備）、Modbus RTU 匯流排與 BACnet/IP 設備，顯示連線參數、模組數與通訊狀態；可新增、編輯（類型固定）與刪除連線，連線以「盤名」辨識。
+- ② 列出 Modbus TCP（閘道或直連 TCP 設備）、Modbus RTU 匯流排與 BACnet/IP 設備，顯示連線參數、模組數與通訊狀態；可新增、編輯（類型固定）與刪除連線，連線以 IP 與連接埠或 COM 埠辨識，不另設名稱。
 - 新增「通訊模組」：連線下的站號（IO 模組、PLC、電表），維護名稱與 Unit ID；改 Unit ID 一次即套用到該模組所有位址。
 - 新增「通訊位址」：以 Modbus 參考位址（00001、10001、30001、40001）輸入與顯示，可加入範圍或匯入 CSV／貼上，可填備註並顯示使用情形；新位址預設不啟用、不計點位額度。
 - 通訊由後端既有 NModbus 驅動執行，只採集被設備點位使用的位址。
@@ -25,7 +25,7 @@
 
 ## Impact
 
-- 資料庫：`scada_modbus_connections` 新增 `name`（盤名）並回填，TCP 主機與埠組合唯一；通訊模組沿用既有 `scada_devices`＋`scada_modbus_devices`（以新的設備類別「通訊模組」區分）；通訊位址沿用既有原始點位（`scada_points` 非計算點＋`scada_modbus_points`），`scada_points` 新增 `note`。
+- 資料庫：`scada_modbus_connections` 的 TCP IP 與連接埠組合唯一；通訊模組沿用既有 `scada_devices`＋`scada_modbus_devices`（以新的設備類別「通訊模組」區分）；通訊位址沿用既有原始點位（`scada_points` 非計算點＋`scada_modbus_points`），`scada_points` 新增 `note`。
 - 後端：Acquisition 模組新增連線、模組、位址 API（`/api/acquisition/...`），沿用 `AccountsModule.Import` 與稽核標記；採集只讀取啟用的位址，沿用 NModbus 讀取方式。
 - 前端：`web/src/features/communication/` 與 `web/src/features/io/`（模組、位址面板），於 `EngineeringSetup` 的 ② 顯示。
 - 與 `add-equipment-point-mapping`：③ 從本功能的位址分配點位，並在分配時啟用位址、檢查點位額度。

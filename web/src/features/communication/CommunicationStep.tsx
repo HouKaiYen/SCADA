@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   aggregateStatus,
+  connectionLabel,
   formatSerial,
   toConnection,
   type BacnetEndpoint,
@@ -64,14 +65,14 @@ export function CommunicationStep() {
     ).length;
     if (count > 0) {
       setMessage(
-        `「${connection.name}」底下仍有 ${count} 個通訊模組，請先刪除模組後再刪除連線。`,
+        `「${connectionLabel(connection)}」底下仍有 ${count} 個通訊模組，請先刪除模組後再刪除連線。`,
       );
       return;
     }
-    if (!window.confirm(`確定刪除「${connection.name}」？`)) return;
+    if (!window.confirm(`確定刪除「${connectionLabel(connection)}」？`)) return;
     commit(
       connections.filter((item) => item.id !== connection.id),
-      `已刪除「${connection.name}」。`,
+      `已刪除「${connectionLabel(connection)}」。`,
     );
   }
 
@@ -112,18 +113,22 @@ export function CommunicationStep() {
           onCancel={() => setEditing(undefined)}
           onSubmit={(draft) => {
             if (original) {
+              const updated = toConnection(
+                draft,
+                original.id,
+                original.devices,
+              );
               commit(
                 connections.map((item) =>
-                  item.id === original.id
-                    ? toConnection(draft, original.id, original.devices)
-                    : item,
+                  item.id === original.id ? updated : item,
                 ),
-                `已更新「${draft.name.trim()}」。`,
+                `已更新「${connectionLabel(updated)}」。`,
               );
             } else {
+              const added = toConnection(draft, crypto.randomUUID());
               commit(
-                [...connections, toConnection(draft, crypto.randomUUID())],
-                `已新增「${draft.name.trim()}」。`,
+                [...connections, added],
+                `已新增「${connectionLabel(added)}」。`,
               );
             }
           }}
@@ -234,7 +239,7 @@ function ConnectionTable({
   if (connections.length === 0) return null;
   const modulesOf = (id: string) =>
     io.modules.filter((module) => module.connectionId === id);
-  const span = columns.length + 4;
+  const span = columns.length + 3;
   return (
     <section className="panel" aria-label={title}>
       <h3>{title}</h3>
@@ -242,7 +247,6 @@ function ConnectionTable({
         <table className="connection-table">
           <thead>
             <tr>
-              <th scope="col">盤名</th>
               {columns.map((column) => (
                 <th scope="col" key={column}>
                   {column}
@@ -260,10 +264,15 @@ function ConnectionTable({
               const open = expanded === item.id;
               return [
                 <tr key={item.id}>
-                  <th scope="row">{item.name}</th>
-                  {cells(item).map((cell, index) => (
-                    <td key={columns[index]}>{cell}</td>
-                  ))}
+                  {cells(item).map((cell, index) =>
+                    index === 0 ? (
+                      <th scope="row" key={columns[index]}>
+                        {cell}
+                      </th>
+                    ) : (
+                      <td key={columns[index]}>{cell}</td>
+                    ),
+                  )}
                   <td>
                     <button
                       type="button"

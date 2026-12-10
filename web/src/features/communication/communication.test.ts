@@ -1,20 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   aggregateStatus,
+  connectionLabel,
   formatSerial,
   validateConnection,
   type ConnectionDraft,
   type ModbusConnection,
 } from './communication';
 
-const tcp = (
-  id: string,
-  host: string,
-  port: number,
-  name = id,
-): ModbusConnection => ({
+const tcp = (id: string, host: string, port: number): ModbusConnection => ({
   id,
-  name,
   transport: 'tcp',
   host,
   port,
@@ -23,7 +18,6 @@ const tcp = (
 
 const rtu = (id: string, serialPort: string): ModbusConnection => ({
   id,
-  name: id,
   transport: 'rtu',
   serialPort,
   baudRate: 9600,
@@ -34,7 +28,6 @@ const rtu = (id: string, serialPort: string): ModbusConnection => ({
 });
 
 const tcpDraft = (patch: Partial<ConnectionDraft> = {}): ConnectionDraft => ({
-  name: '閘道',
   transport: 'tcp',
   host: '192.168.10.20',
   port: '502',
@@ -54,23 +47,17 @@ describe('validateConnection', () => {
     expect(validateConnection(rtuDraft(), [])).toEqual({});
   });
 
-  it('盤名不可空白', () => {
-    expect(validateConnection(tcpDraft({ name: ' ' }), []).name).toBe(
-      '盤名不可空白',
-    );
-  });
-
-  it('TCP 主機不可空白、連接埠須為 1–65535', () => {
+  it('TCP IP 不可空白、連接埠須為 1–65535', () => {
     expect(validateConnection(tcpDraft({ host: '' }), []).host).toBeDefined();
     for (const port of ['0', '65536', 'abc', '1.5'])
       expect(validateConnection(tcpDraft({ port }), []).port).toBeDefined();
   });
 
-  it('TCP 主機與連接埠組合不可重複，忽略大小寫，編輯自己不算重複', () => {
+  it('TCP IP 與連接埠組合不可重複，忽略大小寫，編輯自己不算重複', () => {
     const existing = [tcp('a', 'GW.local', 502)];
     expect(
       validateConnection(tcpDraft({ host: 'gw.local' }), existing).host,
-    ).toBe('gw.local:502 已被「a」使用');
+    ).toBe('gw.local:502 已被其他連線使用');
     expect(
       validateConnection(tcpDraft({ host: 'gw.local' }), existing, existing[0])
         .host,
@@ -84,7 +71,7 @@ describe('validateConnection', () => {
     expect(
       validateConnection(rtuDraft({ serialPort: 'com3' }), [rtu('b', 'COM3')])
         .serialPort,
-    ).toBe('COM3 已被「b」使用');
+    ).toBe('COM3 已被其他連線使用');
   });
 
   it('RTU 鮑率須為正整數，同位元與停止位元須為允許值', () => {
@@ -104,6 +91,15 @@ describe('validateConnection', () => {
     expect(validateConnection(rtuDraft(), [original], original).transport).toBe(
       '建立後不可變更通訊類型',
     );
+  });
+});
+
+describe('connectionLabel', () => {
+  it('TCP 以 IP 與連接埠、RTU 以序列埠辨識連線', () => {
+    expect(connectionLabel(tcp('a', '192.168.10.20', 502))).toBe(
+      '192.168.10.20:502',
+    );
+    expect(connectionLabel(rtu('b', 'COM3'))).toBe('COM3');
   });
 });
 

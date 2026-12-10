@@ -6,7 +6,6 @@ const connectionsKey = 'scada-preview-connections';
 const demoConnections: readonly ModbusConnection[] = [
   {
     id: 'demo-gateway-b1',
-    name: 'B1 弱電盤',
     transport: 'tcp',
     host: '192.168.10.20',
     port: 502,
@@ -14,7 +13,6 @@ const demoConnections: readonly ModbusConnection[] = [
   },
   {
     id: 'demo-io-3f',
-    name: '3F 弱電箱',
     transport: 'tcp',
     host: '192.168.10.31',
     port: 502,
@@ -22,7 +20,6 @@ const demoConnections: readonly ModbusConnection[] = [
   },
   {
     id: 'demo-rtu-com3',
-    name: '水泵控制盤',
     transport: 'rtu',
     serialPort: 'COM3',
     baudRate: 9600,
