@@ -26,8 +26,8 @@ export const setupSteps: readonly SetupStep[] = [
   {
     key: 'floors',
     number: 1,
-    title: '樓層及子系統',
-    items: ['建立案場樓層', '啟用子系統並配置使用的樓層'],
+    title: '子系統及頁面',
+    items: ['建立案場頁面（頁面、棟別或系統圖）', '啟用子系統並配置使用的頁面'],
   },
   {
     key: 'communication',

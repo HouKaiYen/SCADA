@@ -28,21 +28,26 @@ import {
   type IoData,
   type IoPoint,
 } from './io';
+import { NewEquipmentDialog } from './NewEquipmentDialog';
 import { PointEditor } from './PointEditor';
 import { decodeFor, siteInfo } from './point-shared';
 import { SimCell } from './SimCell';
 import { isArmed, type Simulation } from './simulation';
+import { SubsystemSelect } from '../subsystems/SubsystemSelect';
 import './io.css';
 
 type Picking = { mode: 'add' } | { mode: 'replace'; pointId: string };
 
-/** ③ 主要流程：依子系統與樓層建立設備，在設備底下挑選通訊位址綁定為點位。 */
+/** ③ 主要流程：依子系統與頁面建立設備，在設備底下挑選通訊位址綁定為點位。 */
 export function EquipmentStep({
   data,
+  initialEquipment,
   onChange,
   onCheckAddress,
 }: {
   data: IoData;
+  /** 進入時開啟的設備；不存在時開啟第一台 */
+  initialEquipment?: string;
   onChange: (next: IoData) => void;
   onCheckAddress: (addressId: string) => void;
 }) {
@@ -50,7 +55,11 @@ export function EquipmentStep({
   const [subsystemFilter, setSubsystemFilter] = useState('all');
   const [floorFilter, setFloorFilter] = useState('all');
   const [selected, setSelected] = useState<string | undefined>(
-    () => data.equipment[0]?.id,
+    () =>
+      (
+        data.equipment.find((item) => item.id === initialEquipment) ??
+        data.equipment[0]
+      )?.id,
   );
   const [selectedPoint, setSelectedPoint] = useState<string>();
   const [picking, setPicking] = useState<Picking>();
@@ -87,7 +96,7 @@ export function EquipmentStep({
       subsystemId: item.subsystemId,
       equipmentName: item.name,
     });
-    // 仍為預設值的警報文字跟著設備名稱與樓層更新
+    // 仍為預設值的警報文字跟著設備名稱與頁面更新
     const refreshed = refreshAlarmTexts(
       data.points.filter((item) => item.equipmentId === equipment.id),
       placeOf(equipment),
@@ -157,27 +166,22 @@ export function EquipmentStep({
             </button>
           </div>
           <div className="equipment-filters">
-            <select
+            <SubsystemSelect
               aria-label="篩選子系統"
+              items={site.enabledSubsystems}
+              allLabel="全部子系統"
               value={subsystemFilter}
-              onChange={(event) => {
-                setSubsystemFilter(event.target.value);
+              onSelect={(id) => {
+                setSubsystemFilter(id);
                 setFloorFilter('all');
               }}
-            >
-              <option value="all">全部子系統</option>
-              {site.enabledSubsystems.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
+            />
             <select
-              aria-label="篩選樓層"
+              aria-label="篩選頁面"
               value={floorFilter}
               onChange={(event) => setFloorFilter(event.target.value)}
             >
-              <option value="all">全部樓層</option>
+              <option value="all">全部頁面</option>
               {[...filterFloors].reverse().map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
@@ -199,7 +203,7 @@ export function EquipmentStep({
             />
           )}
           {adding && (
-            <NewEquipmentForm
+            <NewEquipmentDialog
               defaultSubsystem={
                 subsystemFilter === 'all' ? undefined : subsystemFilter
               }
@@ -266,26 +270,21 @@ export function EquipmentStep({
                 </label>
                 <label>
                   子系統
-                  <select
+                  <SubsystemSelect
+                    items={site.enabledSubsystems}
                     value={equipment.subsystemId}
-                    onChange={(event) =>
+                    onSelect={(subsystemId) =>
                       updateEquipment({
-                        subsystemId: event.target.value,
+                        subsystemId,
                         floorId:
-                          site.floorsOf(event.target.value)[0]?.id ??
+                          site.floorsOf(subsystemId)[0]?.id ??
                           equipment.floorId,
                       })
                     }
-                  >
-                    {site.enabledSubsystems.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </label>
                 <label>
-                  樓層
+                  頁面
                   <select
                     value={equipment.floorId}
                     onChange={(event) =>
@@ -416,7 +415,8 @@ export function EquipmentStep({
                           <tr
                             key={item.id}
                             aria-selected={item.id === selectedPoint}
-                            onClick={() => {
+                            onClick={(event) => {
+                              if (isRowControl(event.target)) return;
                               setSelectedPoint(item.id);
                               setPicking(undefined);
                             }}
@@ -468,7 +468,7 @@ export function EquipmentStep({
                                 </span>
                               )}
                             </td>
-                            <td onClick={(event) => event.stopPropagation()}>
+                            <td>
                               <SimCell
                                 point={item}
                                 sim={sim}
@@ -492,8 +492,7 @@ export function EquipmentStep({
                                 type="button"
                                 className="row-remove"
                                 aria-label={`移除點位 ${item.pointName || '（未命名）'}`}
-                                onClick={(event) => {
-                                  event.stopPropagation();
+                                onClick={() => {
                                   if (
                                     !window.confirm(
                                       removeConfirmText(data, item),
@@ -621,6 +620,11 @@ export function EquipmentStep({
   );
 }
 
+/** 點位列中有自己作用的控制項；點其餘位置（含空白處）都開啟點位設定。 */
+const isRowControl = (target: EventTarget) =>
+  target instanceof Element &&
+  target.closest('button:not(.link-button), input, select, label') !== null;
+
 function stateText(point: IoPoint) {
   const bits = bitLabel(point.decode);
   if (point.decode.kind === 'codeMap' || point.decode.kind === 'bitField') {
@@ -636,94 +640,4 @@ function stateText(point: IoPoint) {
   if (point.decode.kind === 'number' || point.decode.kind === 'analog')
     return point.unit;
   return `${point.offText}／${point.onText}`;
-}
-
-function NewEquipmentForm({
-  defaultSubsystem,
-  defaultFloor,
-  onCreate,
-  onCancel,
-}: {
-  defaultSubsystem?: string;
-  defaultFloor?: string;
-  onCreate: (values: {
-    name: string;
-    subsystemId: string;
-    floorId: string;
-  }) => void;
-  onCancel: () => void;
-}) {
-  const site = siteInfo();
-  const [subsystemId, setSubsystemId] = useState(
-    defaultSubsystem ?? site.enabledSubsystems[0]?.id ?? '',
-  );
-  const floors = site.floorsOf(subsystemId);
-  const [floorId, setFloorId] = useState(defaultFloor ?? floors[0]?.id ?? '');
-  const [name, setName] = useState('');
-  const validFloor = floors.some((item) => item.id === floorId);
-
-  return (
-    <form
-      className="new-equipment"
-      aria-label="新增設備"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (name.trim() && subsystemId && validFloor)
-          onCreate({ name: name.trim(), subsystemId, floorId });
-      }}
-    >
-      <label>
-        子系統
-        <select
-          value={subsystemId}
-          onChange={(event) => {
-            setSubsystemId(event.target.value);
-            setFloorId(site.floorsOf(event.target.value)[0]?.id ?? '');
-          }}
-        >
-          {site.enabledSubsystems.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        樓層
-        <select
-          value={validFloor ? floorId : ''}
-          onChange={(event) => setFloorId(event.target.value)}
-        >
-          {floors.length === 0 && (
-            <option value="">此子系統尚未配置樓層</option>
-          )}
-          {[...floors].reverse().map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        設備名稱
-        <input
-          value={name}
-          placeholder="例如 空調箱 AHU-02"
-          autoFocus
-          onChange={(event) => setName(event.target.value)}
-        />
-      </label>
-      <div className="new-equipment-actions">
-        <button
-          className="primary"
-          disabled={name.trim() === '' || !validFloor}
-        >
-          建立設備
-        </button>
-        <button type="button" onClick={onCancel}>
-          取消
-        </button>
-      </div>
-    </form>
-  );
 }

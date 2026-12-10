@@ -62,7 +62,7 @@ export type PlaceInfo = {
 };
 type Place = (equipmentId: string) => PlaceInfo;
 
-/** 警報文字預設：等級-樓層-設備名稱-狀態（狀態為觸發時卡片顯示的值）。 */
+/** 警報文字預設：等級-頁面-設備名稱-狀態（狀態為觸發時卡片顯示的值）。 */
 export function defaultAlarmText(
   point: IoPoint,
   { floor, equipmentName }: Pick<PlaceInfo, 'floor' | 'equipmentName'>,
@@ -70,7 +70,7 @@ export function defaultAlarmText(
   return `${point.alarm.level}-${floor}-${equipmentName || '未命名設備'}-${alarmStateName(point)}`;
 }
 
-/** 多狀態點位各警報狀態的警報文字：等級-樓層-設備名稱-狀態。 */
+/** 多狀態點位各警報狀態的警報文字：等級-頁面-設備名稱-狀態。 */
 export function stateAlarmTexts(
   point: IoPoint,
   { floor, equipmentName }: Pick<PlaceInfo, 'floor' | 'equipmentName'>,
@@ -99,7 +99,7 @@ const armedByDefault = new Set(['infrared', 'glassBreak']);
  * 點位設定變更後套用警報預設：
  * - 紅外線、玻璃破碎開啟警報時預設提供警報開關；工程人員取消過（false）的不再勾選。
  * - 開啟警報時，數位點位若仍是一般的開／關文字，改為依設備的狀態文字。
- * - 警報文字為空或仍是預設值時，隨所屬設備（樓層、名稱）、狀態與等級更新；自訂文字不動。
+ * - 警報文字為空或仍是預設值時，隨所屬設備（頁面、名稱）、狀態與等級更新；自訂文字不動。
  */
 export function applyAlarmDefaults(
   prev: IoPoint,
@@ -133,7 +133,7 @@ export function applyAlarmDefaults(
   return result;
 }
 
-/** 設備改名或換樓層後，更新其點位中仍為預設值的警報文字。 */
+/** 設備改名或換頁面後，更新其點位中仍為預設值的警報文字。 */
 export function refreshAlarmTexts(
   points: readonly IoPoint[],
   before: PlaceInfo,

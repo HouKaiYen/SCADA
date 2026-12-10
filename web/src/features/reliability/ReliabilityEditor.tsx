@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Equipment } from '../io/io';
 import { loadIo } from '../io/io-store';
 import { siteInfo } from '../io/point-shared';
+import { orderedSubsystems } from '../subsystems/subsystem-order';
 import {
   bindingErrors,
   hasSignal,
@@ -130,7 +131,9 @@ export function ReliabilityEditor() {
   const [dirty, setDirty] = useState(false);
   const [status, setStatus] = useState('');
 
-  const subsystemIds = [...new Set(equipment.map((item) => item.subsystemId))];
+  const subsystemIds = orderedSubsystems()
+    .map(({ id }) => id)
+    .filter((id) => equipment.some((item) => item.subsystemId === id));
   const visible = equipment.filter(
     (item) => !subsystemId || item.subsystemId === subsystemId,
   );

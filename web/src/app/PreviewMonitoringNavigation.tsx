@@ -1,7 +1,5 @@
-import {
-  isConfigured,
-  subsystems,
-} from '../features/subsystems/preview-subsystems';
+import { isConfigured } from '../features/subsystems/preview-subsystems';
+import { orderedSubsystems } from '../features/subsystems/subsystem-order';
 
 const monitoringLinks = [
   { path: '/monitoring/alarms', label: '即時警報' },
@@ -11,7 +9,7 @@ const monitoringLinks = [
 ];
 
 export function PreviewMonitoringNavigation({ path }: { path: string }) {
-  const configured = subsystems.filter(({ id }) => isConfigured(id));
+  const configured = orderedSubsystems().filter(({ id }) => isConfigured(id));
 
   return (
     <nav className="monitoring-bar" aria-label="監控導覽">

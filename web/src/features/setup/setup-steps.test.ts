@@ -11,7 +11,7 @@ import {
 describe('setupSteps', () => {
   it('依序為八個步驟', () => {
     expect(setupSteps.map((step) => `${step.number}${step.title}`)).toEqual([
-      '1樓層及子系統',
+      '1子系統及頁面',
       '2通訊連線',
       '3設備與點位',
       '4圖控',
@@ -24,7 +24,7 @@ describe('setupSteps', () => {
 });
 
 describe('isSiteReady', () => {
-  it('至少一個樓層且至少一個啟用子系統才算完成', () => {
+  it('至少一個頁面且至少一個啟用子系統才算完成', () => {
     expect(isSiteReady({ floorCount: 1, enabledCount: 1 })).toBe(true);
     expect(isSiteReady({ floorCount: 0, enabledCount: 1 })).toBe(false);
     expect(isSiteReady({ floorCount: 3, enabledCount: 0 })).toBe(false);

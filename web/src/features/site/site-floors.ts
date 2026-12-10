@@ -1,7 +1,7 @@
-/** 案場樓層。id 不隨改名變動，配置與圖控資料以 id 對應。 */
+/** 案場頁面（樓層、棟別樓層、機房或系統圖）。id 不隨改名變動，配置與圖控資料以 id 對應。 */
 export type SiteFloor = { readonly id: string; readonly name: string };
 
-/** 子系統 id → 配置的樓層 id（依案場樓層由低到高排序）。 */
+/** 子系統 id → 配置的頁面 id（依案場頁面清單由下到上排序）。 */
 export type SubsystemFloors = Readonly<Record<string, readonly string[]>>;
 
 export const maxFloorRange = 200;
@@ -30,7 +30,7 @@ export function expandFloorRange(from: string, to: string): RangeResult {
   const high = Math.max(start, end);
   const count = high - low + 1 - (low < 0 && high > 0 ? 1 : 0);
   if (count > maxFloorRange)
-    return { ok: false, error: `單次最多新增 ${maxFloorRange} 層` };
+    return { ok: false, error: `單次最多新增 ${maxFloorRange} 頁` };
   const names: string[] = [];
   for (let level = low; level <= high; level++)
     if (level !== 0) names.push(levelName(level));
@@ -170,4 +170,33 @@ export function toggleSubsystemFloor(
       ? current.filter((item) => item !== floorId)
       : ordered([...current, floorId], floors),
   };
+}
+
+/** 將多個子系統的多個頁面一次設為選取或取消（拖曳塗選）。 */
+export function setFloorBlock(
+  subsystemFloors: SubsystemFloors,
+  subsystemIds: readonly string[],
+  floorIds: readonly string[],
+  selected: boolean,
+  floors: readonly SiteFloor[],
+): Record<string, readonly string[]> {
+  const result: Record<string, readonly string[]> = { ...subsystemFloors };
+  for (const id of subsystemIds) {
+    const current = subsystemFloors[id] ?? [];
+    result[id] = selected
+      ? ordered([...current, ...floorIds], floors)
+      : current.filter((item) => !floorIds.includes(item));
+  }
+  return result;
+}
+
+/** 啟用子系統時的預設：尚未配置任何頁面則選取全部，已有配置則沿用。 */
+export function selectAllWhenEmpty(
+  subsystemFloors: SubsystemFloors,
+  subsystemId: string,
+  floors: readonly SiteFloor[],
+): SubsystemFloors {
+  return (subsystemFloors[subsystemId] ?? []).length > 0
+    ? subsystemFloors
+    : { ...subsystemFloors, [subsystemId]: floors.map((item) => item.id) };
 }

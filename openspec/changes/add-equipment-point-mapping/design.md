@@ -28,7 +28,7 @@
 
 ### 1. Equipment 與設備點位
 
-- `scada_equipment`：`id`、`name`、`subsystem_id`、`floor_id`（引用 `add-site-floor-config` 的樓層）、`icon`、`run_point_id`、`revision`。
+- `scada_equipment`：`id`、`name`、`subsystem_id`、`page_id`（引用 `add-site-floor-config` 的頁面）、`icon`、`run_point_id`、`revision`。
 - 設備點位為 `scada_points` 的計算點（`IsCalculated = true`，不計額度），`Point.DeviceId` 指向其主要來源所屬的模組 Device，既有以 DeviceId 查詢點位的程式不需改寫。設備相關設定存在 `scada_equipment_points`：`point_id`（PK）、`equipment_id`、`display_order`、`icon`、`off_text`、`on_text`、`unit`、`writable`、`actual_point_id`、`alarm`（JSON）。
 - 解碼沿用 `scada_point_decoding`：數值→`Registers`、暫存器位元→`RegisterBit`、代碼→`CodeMap`；新增 `Direct` 模式（單一位元來源直接輸出）；`Direct` 與 `RegisterBit` 新增 `Invert`。小數位、放大倍率來源沿用 `DecimalPlacesSource`／`MultiplierSource`。
 - 多位元組合：新增 `BitCombo` 模式，`Sources` 依序為位元 1…位元 n（2 ≤ n ≤ 8）的位元原始點，輸出值為 `Σ 位元k × 2^(n−k)`（位元 1 為最高位；n＝2 時 10→2、01→1、00→0、11→3，與原雙位元組合相同），任一來源品質無效時輸出不可判定；輸出值不在 `states` 中時亦為不可判定，並保留原始組合供顯示。組合的文字與警報等級存於 `scada_equipment_points.states`（JSON：`[{code, text, level}]`）。
@@ -53,7 +53,7 @@
 
 點位警報發布時建立或更新對應的 `AlarmRule`（名稱＝警報文字、類別＝子系統、優先級：重大 1、一般 3、提示 5、頁面＝設備所在圖控）與 `AlarmSource`。`AlarmSource` 新增 `condition`（`equals`、`above`、`below`）與 `threshold`；`ActiveValue` 保留給 `equals`。`AlarmMonitor` 依條件判斷，資料品質無效時沿用既有「資料不完整」處理。數位條件以解碼後的邏輯值判斷，因此反向點位不需特別處理。多狀態點位（代碼對照、以代碼顯示的位元欄位、多位元組合）每個有等級的代碼各建立一筆 `AlarmRule`＋`AlarmSource`（`equals` 該代碼），同一點位的規則共用一組警報開關。
 
-警報事件快照：`AlarmEvent` 現只存 `RuleId`、時間、確認與觸發點位，名稱與優先級在查詢時由 `AlarmRule` 取得，規則修改後歷史會跟著變。新增快照欄位 `level`、`subsystem_id`、`floor_id`、`floor_name`、`equipment_id`、`equipment_name`、`point_id`、`point_name`、`state_text`、`raw_value`、`value`、`text`，由 `AlarmMonitor` 產生事件時自設備點位設定填入；查詢 API 直接回傳快照，不再以規則補名稱。新增索引 `(raised_at, level)`、`(floor_id, raised_at)`、`(equipment_id, raised_at)` 支援篩選。既有事件於遷移時以當時的規則名稱與優先級回填 `text`、`level`，其餘欄位留空並在畫面顯示「—」。
+警報事件快照：`AlarmEvent` 現只存 `RuleId`、時間、確認與觸發點位，名稱與優先級在查詢時由 `AlarmRule` 取得，規則修改後歷史會跟著變。新增快照欄位 `level`、`subsystem_id`、`page_id`、`page_name`、`equipment_id`、`equipment_name`、`point_id`、`point_name`、`state_text`、`raw_value`、`value`、`text`，由 `AlarmMonitor` 產生事件時自設備點位設定填入；查詢 API 直接回傳快照，不再以規則補名稱。新增索引 `(raised_at, level)`、`(floor_id, raised_at)`、`(equipment_id, raised_at)` 支援篩選。既有事件於遷移時以當時的規則名稱與優先級回填 `text`、`level`，其餘欄位留空並在畫面顯示「—」。
 
 ### 4a. 點位警報開關
 
@@ -80,7 +80,7 @@
 
 ### 7. 遷移既有資料
 
-1. 每個既有 Device 標為通訊模組（類別 `communication-module`），並建立同名 Equipment（子系統依原類別對應、樓層留空待工程人員補齊）。
+1. 每個既有 Device 標為通訊模組（類別 `communication-module`），並建立同名 Equipment（子系統依原類別對應、頁面留空待工程人員補齊）。
 2. 為保留圖控、警報、排程、連動與歷史的引用，既有原始點的點位 ID 改作設備點位（轉為計算點，解碼為 `Direct`）；另建新的原始點承接其 `ModbusPoint` 綁定，作為通訊位址並維持啟用。
 3. 圖控標記、`manual-control` 授權由 Device 對應到新建的 Equipment。
 4. appsettings 控制設定匯入 `scada_point_controls`，`FeedbackPointId` 轉為實際值。

@@ -6,7 +6,7 @@
 
 ## What Changes
 
-- 新增「設備」（Equipment）：依 ① 啟用的子系統與配置的樓層建立，設定設備圖示與運轉狀態點位。
+- 新增「設備」（Equipment）：依 ① 啟用的子系統與配置的頁面建立，設定設備圖示與運轉狀態點位。
 - 設備點位從 ② 建好的通訊位址分配：位址挑選器預設只列未使用位址，分配時啟用位址並檢查點位額度，可更換位址並保留點位 ID 與歷史。
 - 點位解碼：數值（型別、字序、位元組交換、放大倍率、小數位，放大倍率與小數位可取自其他位址）、暫存器位元、代碼對照、位元欄位（暫存器中一段位元，例如消防迴路 2 位元、電梯樓層與模式）、多位元組合（2–8 個 DI 合成一個狀態，例如 ATS 兩個到位 DI、以 DI 回報樓層的電梯）；數位點位可設定訊號反向。
 - 讀寫：Coil 與 Holding Register 可設為可控制（代碼對照以開關或選單寫入代碼，例如燈控 0／255、冷氣模式），並指定「實際值」點位確認控制結果；控制設定由 appsettings 移入資料庫。AO 以「調整後送出」寫入，寫入依解碼與反向換算原始值，多字組以 FC16 寫入。
@@ -36,7 +36,7 @@
 - 資料庫：新增 `scada_equipment`、`scada_equipment_points`（顯示、讀寫、實際值、警報設定、排序）、控制設定表；解碼規則新增直接位元、位元欄位、多位元組合模式與 `Invert`；警報來源新增條件類型與門檻；既有 Device 轉為通訊模組並建立對應 Equipment。
 - 後端：Points、Acquisition/Decoding、EquipmentControl（控制設定入庫、寫入編碼、FC16）、Alarms（門檻條件、等級對應）、Graphics（標記綁 Equipment）、Accounts（手動控制授權資源改為 Equipment）、專案備份。
 - 前端：`web/src/features/io/`（設備步驟、點位編輯、預覽、模擬）、`web/src/shared/floor-plan/`（`DeviceCard` 數值列、`SetpointInput`）。
-- 依賴 `add-communication-connections`（模組與位址）、`add-site-floor-config`（子系統與樓層）、`add-engineering-setup-flow`（③ 步驟）。
+- 依賴 `add-communication-connections`（模組與位址）、`add-site-floor-config`（子系統與頁面）、`add-engineering-setup-flow`（③ 步驟）。
 - 取代 `add-equipment-point-roles`；其發布前差異與修訂號衝突檢查併入本變更。
 - 取代 `build-scada-v1` 點位管理中「小數位或倍率取自另一個點位」與「以點位 ID 引用原始點」的設定方式與用詞：改為取自 ② 的通訊位址，倍率稱為放大倍率。v1 規格保留原文作為歷史紀錄。
 - 承接 `add-security-alarm-arming` 的實作：警報開關改屬點位後，警報產生條件、手動與排程切換、監控呈現與切換確認都由本變更任務 5a 實作，該變更不另行實作。

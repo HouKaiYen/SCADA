@@ -40,7 +40,7 @@ describe('警報狀態文字預設', () => {
   });
 });
 
-describe('警報文字預設：等級-樓層-設備名稱-狀態', () => {
+describe('警報文字預設：等級-頁面-設備名稱-狀態', () => {
   it('數位點位用觸發狀態的文字', () => {
     expect(
       defaultAlarmText(
@@ -126,7 +126,7 @@ describe('套用警報預設', () => {
   });
 });
 
-describe('設備改名或換樓層', () => {
+describe('設備改名或換頁面', () => {
   it('仍為預設的警報文字跟著更新，自訂的不變', () => {
     const before = ahu;
     const after = { ...ahu, floor: '5F', equipmentName: '空調箱 AHU-02' };
@@ -150,7 +150,7 @@ describe('設備改名或換樓層', () => {
 });
 
 describe('stateAlarmTexts', () => {
-  it('雙位元組合依各狀態的等級產生「等級-樓層-設備-狀態」', () => {
+  it('雙位元組合依各狀態的等級產生「等級-頁面-設備-狀態」', () => {
     const ats: IoPoint = {
       id: 'ats',
       addressId: 'a',

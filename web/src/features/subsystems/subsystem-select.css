@@ -1,0 +1,55 @@
+@supports (appearance: base-select) {
+  .subsystem-select,
+  .subsystem-select::picker(select) {
+    appearance: base-select;
+  }
+  .subsystem-select {
+    display: flex;
+    align-items: center;
+  }
+  .subsystem-select > button {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+  }
+  .subsystem-select .equipment-icon {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    color: #174f9f;
+  }
+  .subsystem-select::picker(select) {
+    max-height: min(480px, 70vh);
+    padding: 4px;
+    border: 1px solid #aebed1;
+    border-radius: 8px;
+    background: white;
+    box-shadow: 0 8px 22px #172d4433;
+  }
+  .subsystem-select option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 2px 10px;
+    border-radius: 5px;
+  }
+  .subsystem-select option::checkmark {
+    display: none;
+  }
+  .subsystem-select option:is(:hover, :focus) {
+    background: #f0f5fc;
+  }
+  .subsystem-select option:checked {
+    background: #e6efff;
+    font-weight: 700;
+  }
+}

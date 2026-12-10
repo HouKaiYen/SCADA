@@ -1,5 +1,6 @@
 import { loadSiteConfig } from '../site/site-floor-store';
 import { isConfigured, subsystems } from '../subsystems/preview-subsystems';
+import { orderedSubsystems } from '../subsystems/subsystem-order';
 import { bacnetDecode } from './bacnet';
 import { isBacnetArea } from './bacnet-objects';
 import {
@@ -35,17 +36,19 @@ export function decodeFor(area: Area, kind: Decode['kind']): Decode {
   return emptyDecode(isBitArea(area) ? 'bit' : kind);
 }
 
-/** 案場資訊：已啟用的子系統、各子系統配置的樓層。 */
+/** 案場資訊：已啟用的子系統、各子系統配置的頁面。 */
 export function siteInfo() {
   const config = loadSiteConfig(subsystems.map((item) => item.id));
   const floorName = (id: string) =>
-    config.floors.find((item) => item.id === id)?.name ?? '未指定樓層';
+    config.floors.find((item) => item.id === id)?.name ?? '未指定頁面';
   const subsystemName = (id: string) =>
     subsystems.find((item) => item.id === id)?.name ?? id;
   return {
     floors: config.floors,
-    enabledSubsystems: subsystems.filter((item) => isConfigured(item.id)),
-    /** 子系統配置的樓層（由低到高） */
+    enabledSubsystems: orderedSubsystems().filter((item) =>
+      isConfigured(item.id),
+    ),
+    /** 子系統配置的頁面（清單由下到上） */
     floorsOf: (subsystemId: string) =>
       config.floors.filter((floor) =>
         (config.subsystemFloors[subsystemId] ?? []).includes(floor.id),
