@@ -14,7 +14,9 @@ import {
 } from './io';
 import { bindMeterItem, meterItems } from './meter';
 
-const key = 'scada-preview-io-v15';
+const key = 'scada-preview-io-v16';
+/** 加入溫濕度感測器之前的版本；升版時保留其設定 */
+const beforeClimateKey = 'scada-preview-io-v15';
 /** 加入多迴路電表、水表之前的版本；升版時保留其設定 */
 const beforeMetersKey = 'scada-preview-io-v14';
 /** 加入 BACnet 之前的版本；升版時保留其設定 */
@@ -221,11 +223,61 @@ const meterPoints: readonly IoPoint[] = meterEquipment.flatMap(
   },
 );
 
+/** 示範用溫濕度感測器：常駐顯示在空調頁側邊。 */
+const climateModule: ModbusModule = {
+  id: 'th-01',
+  connectionId: 'demo-rtu-com3',
+  name: '溫濕度感測器 TH-01',
+  unitId: 6,
+  online: true,
+};
+const climateAddresses = range('th-01', 'inputRegister', 0, 2, [
+  '溫度 ×0.1',
+  '濕度 ×0.1',
+]);
+const climateEquipment: Equipment = {
+  id: 'th-3f',
+  name: '3F 溫濕度',
+  subsystemId: 'hvac',
+  floorId: '3F',
+  icon: 'temperature',
+  pinned: true,
+};
+const climatePoints = [
+  { name: '溫度', unit: '℃' },
+  { name: '濕度', unit: '%RH' },
+].map(({ name, unit }, index) =>
+  point(
+    climateAddresses[index].id,
+    climateEquipment.id,
+    name,
+    false,
+    { ...defaultNumber, multiplier: 0.1, decimals: 1 },
+    { unit },
+  ),
+);
+
+/** 補上溫濕度感測器；3F 已有空調設備時一併建立示範設備。 */
+function withClimate(data: IoData): IoData {
+  const hasHvac = data.equipment.some(
+    ({ subsystemId, floorId }) => subsystemId === 'hvac' && floorId === '3F',
+  );
+  return {
+    ...data,
+    modules: [...data.modules, climateModule],
+    addresses: [...data.addresses, ...climateAddresses],
+    ...(hasHvac && {
+      equipment: [...data.equipment, climateEquipment],
+      points: [...data.points, ...climatePoints],
+    }),
+  };
+}
+
 /**
  * 預覽示範資料。研華 ADAM-6050 的 DI 位於 00001–00012、DO 位於 00017–00022；
  * 電表以 float32 跨兩個暫存器；消防介面以位元拆分與代碼對照表示狀態。
  */
-const demo: IoData = {
+const demo: IoData = withClimate({
   modules: [
     {
       id: 'io-b1a',
@@ -417,6 +469,8 @@ const demo: IoData = {
       subsystemId: 'hvac',
       floorId: '3F',
       icon: 'acSwitch',
+      runPointId: `${at('ddc-01', 'inputRegister', 1)}-電源狀態`,
+      pinned: true,
     },
     {
       id: 'elv-1',
@@ -800,7 +854,7 @@ const demo: IoData = {
       icon: 'ats',
     },
   ],
-};
+});
 
 /** 先前版本的預覽設定只補上之後新增的通訊模組與位址，設備與點位不變。 */
 function upgrade(
@@ -820,16 +874,21 @@ export function loadIo(): IoData {
   try {
     const value = localStorage.getItem(key);
     if (value !== null) return JSON.parse(value) as IoData;
+    const beforeClimate = localStorage.getItem(beforeClimateKey);
+    if (beforeClimate !== null)
+      return withClimate(JSON.parse(beforeClimate) as IoData);
     const beforeMeters = localStorage.getItem(beforeMetersKey);
     if (beforeMeters !== null)
-      return upgrade(beforeMeters, meterModules, meterAddresses);
+      return withClimate(upgrade(beforeMeters, meterModules, meterAddresses));
     const beforeBacnet = localStorage.getItem(beforeBacnetKey);
     return beforeBacnet === null
       ? structuredClone(demo)
-      : upgrade(
-          beforeBacnet,
-          [...bacnetDevices, ...meterModules],
-          [...bacnetObjects, ...meterAddresses],
+      : withClimate(
+          upgrade(
+            beforeBacnet,
+            [...bacnetDevices, ...meterModules],
+            [...bacnetObjects, ...meterAddresses],
+          ),
         );
   } catch {
     return structuredClone(demo);
@@ -859,6 +918,8 @@ export const demoReadings: Readonly<Record<string, number | string>> = {
       ]),
     ),
   ),
+  [climateAddresses[0].id]: 25.6,
+  [climateAddresses[1].id]: 58.2,
   [`${at('bac-ch-01', 'binaryInput', 1)}-運轉狀態`]: 1,
   [`${at('bac-ch-01', 'binaryOutput', 1)}-啟停`]: 1,
   [`${at('bac-ch-01', 'analogInput', 1)}-冰水出水溫度`]: 7.2,

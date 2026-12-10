@@ -27,7 +27,11 @@ export const setupSteps: readonly SetupStep[] = [
     key: 'floors',
     number: 1,
     title: '子系統及頁面',
-    items: ['建立案場頁面（頁面、棟別或系統圖）', '啟用子系統並配置使用的頁面'],
+    items: [
+      '建立案場頁面（頁面、棟別或系統圖）',
+      '上傳各頁面的平面圖',
+      '啟用子系統並配置使用的頁面',
+    ],
   },
   {
     key: 'communication',
@@ -55,7 +59,7 @@ export const setupSteps: readonly SetupStep[] = [
     key: 'graphics',
     number: 4,
     title: '圖控',
-    items: ['各子系統平面圖', '擺放設備標記'],
+    items: ['在平面圖擺放設備標記', '照明範圍、攝影機與卡片'],
   },
   {
     key: 'alarms',

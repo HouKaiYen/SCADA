@@ -1,11 +1,15 @@
-import { useState, type ComponentType, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { loadIo } from '../io/io-store';
 import { IntercomFloorPlan } from '../intercom/IntercomFloorPlan';
 import { LightingEditor } from '../lighting/LightingEditor';
 import { LightingGraphic } from '../lighting/LightingGraphic';
+import { loadSiteConfig } from '../site/site-floor-store';
+import type { SiteFloor } from '../site/site-floors';
+import { planSizeOf } from '../site/site-plan';
+import { usePlanSrc } from '../site/use-plan-src';
 import { SurveillanceEditor } from '../surveillance/SurveillanceEditor';
 import { SurveillanceGraphic } from '../surveillance/SurveillanceGraphic';
 import type { PreviewSubsystem } from '../subsystems/preview-subsystems';
-import { previewFloors } from './devices/preview-floor';
 import {
   loadGraphicLayout,
   saveGraphicLayout,
@@ -13,39 +17,28 @@ import {
 } from './graphic-layout-store';
 import { GraphicFloorRail } from './GraphicBoard';
 import { MarkerSizeFields } from './MarkerSizeFields';
-import { GenericGraphic } from './subsystems/GenericGraphic';
-import type { GraphicViewProps } from './subsystems/graphic-view';
-import { HvacGraphic } from './subsystems/HvacGraphic';
-import { PowerGraphic } from './subsystems/PowerGraphic';
-import { SecurityGraphic } from './subsystems/SecurityGraphic';
-import { VentilationGraphic } from './subsystems/VentilationGraphic';
+import { EquipmentGraphic } from './subsystems/EquipmentGraphic';
 import './preview-graphics.css';
-
-const views: Partial<Record<string, ComponentType<GraphicViewProps>>> = {
-  ventilation: VentilationGraphic,
-  hvac: HvacGraphic,
-  power: PowerGraphic,
-  safety: SecurityGraphic,
-};
-
-/** 監控另有專用畫面，尚未套用圖控編輯的設定 */
-const unsupportedEditing = new Set(['intercom']);
 
 function GraphicEditor({
   markerBaseSize,
+  showLabels,
   moved,
   dirty,
   saved,
   onMarkerSizeChange,
+  onShowLabelsChange,
   onResetPositions,
   onSave,
 }: {
   markerBaseSize: number;
-  /** 本樓層有標記不在預設位置 */
+  showLabels: boolean;
+  /** 本頁有標記不在預設位置 */
   moved: boolean;
   dirty: boolean;
   saved: boolean;
   onMarkerSizeChange: (value: number) => void;
+  onShowLabelsChange: (value: boolean) => void;
   onResetPositions: () => void;
   onSave: () => void;
 }) {
@@ -66,13 +59,27 @@ function GraphicEditor({
             移動較多。
           </p>
           <button type="button" disabled={!moved} onClick={onResetPositions}>
-            恢復本樓層預設位置
+            恢復本頁預設位置
           </button>
         </fieldset>
         <MarkerSizeFields
           value={markerBaseSize}
           onChange={onMarkerSizeChange}
         />
+        <fieldset>
+          <legend>標記文字</legend>
+          <label className="graphic-editor__check">
+            <input
+              type="checkbox"
+              checked={showLabels}
+              onChange={(event) =>
+                onShowLabelsChange(event.currentTarget.checked)
+              }
+            />
+            在標記下方顯示設備名稱
+          </label>
+          <small>套用到此子系統的所有頁面。</small>
+        </fieldset>
         <button className="primary" disabled={!dirty}>
           儲存圖控
         </button>
@@ -88,16 +95,57 @@ function GraphicEditor({
   );
 }
 
-export function PreviewGraphic({
-  subsystem,
-  editing,
-}: {
+const hasIntercom = (floorId: string) =>
+  loadIo().equipment.some(
+    (item) => item.subsystemId === 'intercom' && item.floorId === floorId,
+  );
+
+const pagesHref = '/engineering?step=floors';
+
+function GraphicEmpty({ text, editing }: { text: string; editing: boolean }) {
+  return (
+    <section className="panel graphic-empty">
+      <p>{text}</p>
+      {editing ? (
+        <a href={pagesHref}>前往「子系統及頁面」</a>
+      ) : (
+        <p>請由工程人員在「子系統及頁面」設定。</p>
+      )}
+    </section>
+  );
+}
+
+/** 子系統圖控：頁面導覽只列出該子系統配置的頁面。 */
+export function PreviewGraphic(props: {
   subsystem: PreviewSubsystem;
   editing: boolean;
 }) {
-  const [floor, setFloor] = useState<number>(previewFloors[0]);
+  const { subsystem, editing } = props;
+  const [floors] = useState(() => {
+    const config = loadSiteConfig([subsystem.id]);
+    const ids = config.subsystemFloors[subsystem.id];
+    return config.floors.filter(({ id }) => ids.includes(id));
+  });
+  return floors.length ? (
+    <GraphicPages {...props} floors={floors} />
+  ) : (
+    <GraphicEmpty text={`${subsystem.name}尚未配置頁面。`} editing={editing} />
+  );
+}
+
+function GraphicPages({
+  subsystem,
+  editing,
+  floors,
+}: {
+  subsystem: PreviewSubsystem;
+  editing: boolean;
+  floors: readonly SiteFloor[];
+}) {
+  const [floor, setFloor] = useState(floors[0]);
+  const src = usePlanSrc(floor.plan);
   const [layout, setLayout] = useState(() =>
-    loadGraphicLayout(subsystem.id, previewFloors[0]),
+    loadGraphicLayout(subsystem.id, floors[0]),
   );
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -108,9 +156,9 @@ export function PreviewGraphic({
     setSaved(false);
   }
 
-  function selectFloor(selected: number) {
-    if (selected === floor) return;
-    if (dirty && !window.confirm('有未儲存的變更，要放棄並切換樓層嗎？'))
+  function selectFloor(selected: SiteFloor) {
+    if (selected.id === floor.id) return;
+    if (dirty && !window.confirm('有未儲存的變更，要放棄並切換頁面嗎？'))
       return;
     setFloor(selected);
     setLayout(loadGraphicLayout(subsystem.id, selected));
@@ -121,61 +169,97 @@ export function PreviewGraphic({
   function workbench(className: string, children: ReactNode) {
     return (
       <div className={`graphic-workbench ${className}`}>
-        <GraphicFloorRail floor={floor} onSelect={selectFloor} />
+        <GraphicFloorRail
+          floors={floors}
+          selectedId={floor.id}
+          onSelect={selectFloor}
+        />
         <div className="graphic-workbench__main">{children}</div>
       </div>
     );
   }
 
+  if (src === undefined) return workbench('', <p role="status">讀取平面圖…</p>);
+  const missingText = floor.plan
+    ? `找不到 ${floor.name} 的平面圖檔。`
+    : `${floor.name} 還沒有平面圖。`;
+  const image =
+    floor.plan && src
+      ? { src, ...planSizeOf(floor.plan), alt: `${floor.name} 平面圖` }
+      : undefined;
+  // 編輯是在圖面上擺放，沒有圖面時先去上傳
+  if (editing && !image)
+    return workbench('', <GraphicEmpty text={missingText} editing />);
+  const notice = (
+    <p className="plan-notice">
+      {missingText}請由工程人員在「子系統及頁面」上傳。
+    </p>
+  );
+
   if (subsystem.id === 'lighting')
-    return editing
+    return editing && image
       ? workbench(
           '',
           <LightingEditor
-            key={floor}
+            key={floor.id}
             floor={floor}
+            image={image}
             dirty={dirty}
             onDirtyChange={setDirty}
           />,
         )
       : workbench(
           'lighting-graphic-page',
-          <LightingGraphic key={floor} floor={floor} />,
+          <LightingGraphic
+            key={floor.id}
+            floor={floor}
+            image={image}
+            notice={notice}
+          />,
         );
 
   if (subsystem.id === 'surveillance')
     return workbench(
       'graphic-workbench--plan',
-      editing ? (
+      editing && image ? (
         <SurveillanceEditor
-          key={floor}
+          key={floor.id}
           floor={floor}
+          image={image}
           dirty={dirty}
           onDirtyChange={setDirty}
         />
       ) : (
-        <SurveillanceGraphic key={floor} floor={floor} />
+        <SurveillanceGraphic
+          key={floor.id}
+          floor={floor}
+          image={image}
+          notice={notice}
+        />
       ),
     );
 
-  if (!editing && subsystem.id === 'intercom')
+  // 尚未在「設備與點位」建立對講機的頁面，保留警報操作的示範
+  if (!editing && subsystem.id === 'intercom' && !hasIntercom(floor.id))
     return workbench(
       'graphic-workbench--intercom',
       <div className="panel">
-        <IntercomFloorPlan floor={floor} />
+        <IntercomFloorPlan floor={floor} image={image} notice={notice} />
       </div>,
     );
 
-  const View = views[subsystem.id] ?? GenericGraphic;
-  const canEdit = editing && !unsupportedEditing.has(subsystem.id);
-  const editor = canEdit ? (
+  const editor = editing && (
     <GraphicEditor
       markerBaseSize={layout.markerBaseSize}
+      showLabels={layout.showLabels}
       moved={Object.keys(layout.positions).length > 0}
       dirty={dirty}
       saved={saved}
       onMarkerSizeChange={(markerBaseSize) =>
         updateLayout((current) => ({ ...current, markerBaseSize }))
+      }
+      onShowLabelsChange={(showLabels) =>
+        updateLayout((current) => ({ ...current, showLabels }))
       }
       onResetPositions={() =>
         updateLayout((current) => ({ ...current, positions: {} }))
@@ -186,23 +270,18 @@ export function PreviewGraphic({
         setSaved(true);
       }}
     />
-  ) : (
-    editing && (
-      <section className="panel wide">
-        <h2>圖控編輯</h2>
-        <p>{subsystem.name}的監控畫面尚未支援調整標記位置與大小。</p>
-      </section>
-    )
   );
   return workbench(
     'graphic-workbench--plan',
-    <View
+    <EquipmentGraphic
       subsystem={subsystem}
       floor={floor}
+      image={image}
+      notice={notice}
       editing={editing}
       positions={layout.positions}
       onMove={
-        canEdit
+        editing
           ? (device, position) =>
               updateLayout((current) => ({
                 ...current,
@@ -211,6 +290,7 @@ export function PreviewGraphic({
           : undefined
       }
       markerBaseSize={layout.markerBaseSize}
+      showLabels={layout.showLabels}
       editor={editor}
     />,
   );

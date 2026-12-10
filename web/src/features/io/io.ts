@@ -111,6 +111,8 @@ export type Equipment = {
   readonly runPointId?: string;
   /** 卡片上點位區塊的排列，由上到下各列的點位 id；未調整時為預設排列 */
   readonly cardRows?: CardRows;
+  /** 卡片固定顯示在監控頁的平面圖旁 */
+  readonly pinned?: boolean;
   /** 能源管理的表：類型與所在通訊模組；模組的每個迴路為一顆表 */
   readonly meter?: {
     readonly kind: MeterKind;

@@ -7,6 +7,7 @@ import {
   cameraStatus,
   coveragePath,
   pointAt,
+  shortCameraId,
   type Camera,
   type CameraView,
 } from './cameras';
@@ -67,7 +68,12 @@ export function CameraPlan({
     <div
       className="floor-plan camera-plan"
       ref={plan}
-      style={{ '--marker-size': `${size}px` } as CSSProperties}
+      style={
+        {
+          '--marker-size': `${size}px`,
+          '--plan-ratio': image.width / image.height,
+        } as CSSProperties
+      }
     >
       <img
         src={image.src}
@@ -135,7 +141,7 @@ export function CameraPlan({
             </svg>
           </button>
           <span className="floor-marker__label" aria-hidden="true">
-            {camera.id.replace(/^\d+F-/, '')}
+            {shortCameraId(camera.id)}
           </span>
         </div>
       ))}

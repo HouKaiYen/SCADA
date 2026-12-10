@@ -1,6 +1,6 @@
-import { codeControl, isPulse } from '../io/code-control';
+import { canSwitch } from '../io/code-control';
 import type { IoData, IoPoint } from '../io/io';
-import { isBinary, simValue, type LiveReadings } from '../io/simulation';
+import { simValue, type LiveReadings } from '../io/simulation';
 
 /** 圖面座標，單位為原圖像素 */
 export type Position = { readonly x: number; readonly y: number };
@@ -28,15 +28,21 @@ export type LightingSwitch = {
   readonly online: boolean;
 };
 
-export const planSize = { width: 1515, height: 1080 };
+export type PlanSize = { readonly width: number; readonly height: number };
+/** 保存燈具時的圖面大小；圖面比例不同時垂直換算，換圖後維持相對位置 */
+export const planSize: PlanSize = { width: 1515, height: 1080 };
 export const pointLightRadius = 21;
 
 const clamp = (value: number, min: number, max: number) =>
   Math.round(Math.min(max, Math.max(min, value)));
 
-const inside = ({ x, y }: Position, margin = 0): Position => ({
-  x: clamp(x, margin, planSize.width - margin),
-  y: clamp(y, margin, planSize.height - margin),
+const inside = (
+  { x, y }: Position,
+  margin: number,
+  size: PlanSize,
+): Position => ({
+  x: clamp(x, margin, size.width - margin),
+  y: clamp(y, margin, size.height - margin),
 });
 
 const shift = (ring: Ring, dx: number, dy: number): Ring =>
@@ -59,22 +65,27 @@ function bounds(ring: Ring) {
 }
 
 /** 移動時不超出圖面的位移。 */
-function limitStep(ring: Ring, dx: number, dy: number) {
+function limitStep(ring: Ring, dx: number, dy: number, size: PlanSize) {
   const { left, right, top, bottom } = bounds(ring);
   return [
-    clamp(dx, -left, planSize.width - right),
-    clamp(dy, -top, planSize.height - bottom),
+    clamp(dx, -left, size.width - right),
+    clamp(dy, -top, size.height - bottom),
   ] as const;
 }
 
 /** 移動整盞燈；區域保持形狀，不超出圖面。 */
-export function moveLight(light: Light, dx: number, dy: number): Light {
+export function moveLight(
+  light: Light,
+  dx: number,
+  dy: number,
+  size: PlanSize,
+): Light {
   if (light.kind === 'point')
     return {
       ...light,
-      ...inside({ x: light.x + dx, y: light.y + dy }, pointLightRadius),
+      ...inside({ x: light.x + dx, y: light.y + dy }, pointLightRadius, size),
     };
-  const [stepX, stepY] = limitStep(light.points, dx, dy);
+  const [stepX, stepY] = limitStep(light.points, dx, dy, size);
   return {
     ...light,
     points: shift(light.points, stepX, stepY),
@@ -82,6 +93,26 @@ export function moveLight(light: Light, dx: number, dy: number): Light {
       holes: light.holes.map((hole) => shift(hole, stepX, stepY)),
     }),
   };
+}
+
+/** 依圖面高度換算垂直座標。 */
+export function scaleLights(
+  lights: readonly Light[],
+  from: PlanSize,
+  to: PlanSize,
+): Light[] {
+  const scale = to.height / from.height;
+  const ring = (points: Ring) =>
+    points.map(({ x, y }) => ({ x, y: y * scale }));
+  return lights.map((light) =>
+    light.kind === 'point'
+      ? { ...light, y: light.y * scale }
+      : {
+          ...light,
+          points: ring(light.points),
+          ...(light.holes && { holes: light.holes.map(ring) }),
+        },
+  );
 }
 
 /** 區域的所有輪廓：0 為外框，1 起為挖空。 */
@@ -132,10 +163,11 @@ export function moveVertices(
   keys: readonly VertexKey[],
   dx: number,
   dy: number,
+  size: PlanSize,
 ): AreaLight {
   const picked = pickedPoints(light, keys);
   if (!picked.length) return light;
-  const [stepX, stepY] = limitStep(picked, dx, dy);
+  const [stepX, stepY] = limitStep(picked, dx, dy, size);
   return mapRings(light, (points, ring) =>
     points.map((point, index) =>
       keys.includes(`${ring}:${index}`)
@@ -229,33 +261,29 @@ export function newLight(
   kind: Light['kind'],
   switchId: string,
   existing: readonly Light[],
+  size: PlanSize,
 ): Light {
   let number = 1;
   const idOf = () => `L-${String(number).padStart(2, '0')}`;
   while (existing.some(({ id }) => id === idOf())) number++;
   const id = idOf();
-  const x = planSize.width / 2;
-  const y = planSize.height / 2;
+  const x = Math.round(size.width / 2);
+  const y = Math.round(size.height / 2);
   return kind === 'point'
-    ? { id, name: '新點燈', kind, switchId, x: Math.round(x), y }
+    ? { id, name: '新點燈', kind, switchId, x, y }
     : {
         id,
         name: '新區域照明',
         kind,
         switchId,
         points: [
-          { x: 658, y: 480 },
-          { x: 858, y: 480 },
-          { x: 858, y: 600 },
-          { x: 658, y: 600 },
+          { x: x - 100, y: y - 60 },
+          { x: x + 100, y: y - 60 },
+          { x: x + 100, y: y + 60 },
+          { x: x - 100, y: y + 60 },
         ],
       };
 }
-
-const canSwitch = (point: IoPoint) =>
-  point.writable &&
-  ((isBinary(point) && !isPulse(point)) ||
-    codeControl(point)?.kind === 'switch');
 
 function isOn(point: IoPoint, data: IoData, live: LiveReadings) {
   const source =

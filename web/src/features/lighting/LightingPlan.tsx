@@ -1,8 +1,7 @@
 import { useId, type ComponentProps, type ReactNode } from 'react';
-import { previewFloorImage } from '../graphics/devices/preview-floor';
+import type { FloorPlanImage } from '../../shared/floor-plan/FloorPlan';
 import {
   labelPosition,
-  planSize,
   pointLightRadius,
   ringsOf,
   type AreaLight,
@@ -75,18 +74,17 @@ export function LightShape({ light }: { light: Light }) {
 
 /** 平面圖底圖；監控與編輯共用，燈具由 children 繪製。 */
 export function LightingPlan({
-  floor,
+  image,
   children,
   ...props
-}: { floor: number; children: ReactNode } & ComponentProps<'svg'>) {
-  const image = previewFloorImage(floor);
+}: { image: FloorPlanImage; children: ReactNode } & ComponentProps<'svg'>) {
   return (
     <svg
       {...props}
       className="lighting-plan"
-      viewBox={`0 0 ${planSize.width} ${planSize.height}`}
+      viewBox={`0 0 ${image.width} ${image.height}`}
     >
-      <image href={image.src} width={planSize.width} height={planSize.height} />
+      <image href={image.src} width={image.width} height={image.height} />
       {children}
     </svg>
   );

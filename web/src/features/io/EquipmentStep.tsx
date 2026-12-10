@@ -39,10 +39,11 @@ import { MeterFields } from './MeterFields';
 import { MeterPreview } from './MeterPreview';
 import { MeterAddressSelect, MeterItemCheck } from './MeterRow';
 import { NewEquipmentDialog } from './NewEquipmentDialog';
+import { canPin, isPinned } from './pinned';
 import { PointEditor } from './PointEditor';
 import { decodeFor, siteInfo } from './point-shared';
 import { SimCell } from './SimCell';
-import { isArmed, type Simulation } from './simulation';
+import { hasOnOff, isArmed, type Simulation } from './simulation';
 import { SubsystemSelect } from '../subsystems/SubsystemSelect';
 import './io.css';
 
@@ -391,9 +392,7 @@ export function EquipmentStep({
                         .filter(
                           (item) =>
                             !item.writable &&
-                            (item.decode.kind === 'bit' ||
-                              item.decode.kind === 'registerBit' ||
-                              item.decode.kind === 'bitPair'),
+                            (item.decode.kind === 'bitPair' || hasOnOff(item)),
                         )
                         .map((item) => (
                           <option key={item.id} value={item.id}>
@@ -402,6 +401,23 @@ export function EquipmentStep({
                         ))}
                     </select>
                   </label>
+                  {canPin(equipment.subsystemId) && (
+                    <label className="equipment-pin">
+                      <input
+                        type="checkbox"
+                        checked={isPinned(equipment)}
+                        onChange={(event) =>
+                          updateEquipment({
+                            pinned: event.target.checked,
+                          })
+                        }
+                      />
+                      <span>
+                        顯示在平面圖旁
+                        <small>監控頁右側固定顯示這張卡片</small>
+                      </span>
+                    </label>
+                  )}
                 </div>
               )}
             </div>

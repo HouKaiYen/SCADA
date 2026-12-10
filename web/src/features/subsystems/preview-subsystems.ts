@@ -6,11 +6,6 @@ export const subsystems = [
     state: '正常',
     unit: '停止',
     icon: { kind: 'acSwitch', state: 'stopped' },
-    alternate: {
-      state: '正常',
-      unit: '運轉中',
-      icon: { kind: 'acSwitch', state: 'running' },
-    },
   },
   {
     id: 'power',
@@ -19,11 +14,6 @@ export const subsystems = [
     state: '正常',
     unit: '需量 128 kW',
     icon: { kind: 'meter', state: 'normal' },
-    alternate: {
-      state: '異常',
-      unit: '需量 162 kW · 超過模擬門檻',
-      icon: { kind: 'meter', state: 'fault' },
-    },
   },
   {
     id: 'energy',
@@ -32,11 +22,6 @@ export const subsystems = [
     state: '正常',
     unit: '用電與用水讀值',
     icon: { kind: 'meter', state: 'normal' },
-    alternate: {
-      state: '離線',
-      unit: '通訊中斷',
-      icon: { kind: 'meter', state: 'offline' },
-    },
   },
   {
     id: 'lighting',
@@ -45,11 +30,6 @@ export const subsystems = [
     state: '離線',
     unit: '通訊中斷',
     icon: { kind: 'light', state: 'offline' },
-    alternate: {
-      state: '正常',
-      unit: '公共照明迴路已開啟',
-      icon: { kind: 'light', state: 'on' },
-    },
   },
   {
     id: 'intercom',
@@ -58,11 +38,6 @@ export const subsystems = [
     state: '異常',
     unit: '1 筆未確認求救警報',
     icon: { kind: 'sos', state: 'fault' },
-    alternate: {
-      state: '正常',
-      unit: '對講機待命',
-      icon: { kind: 'intercom', state: 'normal' },
-    },
   },
   {
     id: 'ventilation',
@@ -71,11 +46,6 @@ export const subsystems = [
     state: '正常',
     unit: '運轉中',
     icon: { kind: 'fan', state: 'running' },
-    alternate: {
-      state: '正常',
-      unit: '停止',
-      icon: { kind: 'fan', state: 'stopped' },
-    },
   },
   {
     id: 'water',
@@ -84,11 +54,6 @@ export const subsystems = [
     state: '正常',
     unit: '水位 67%',
     icon: { kind: 'waterLevel', state: 'water-normal' },
-    alternate: {
-      state: '異常',
-      unit: '水位 18% · 低水位警報',
-      icon: { kind: 'waterLevel', state: 'water-low' },
-    },
   },
   {
     id: 'safety',
@@ -97,11 +62,6 @@ export const subsystems = [
     state: '正常',
     unit: '一氧化碳 8 ppm',
     icon: { kind: 'carbonMonoxide', state: 'normal' },
-    alternate: {
-      state: '異常',
-      unit: '一氧化碳濃度警報',
-      icon: { kind: 'carbonMonoxide', state: 'fault' },
-    },
   },
   {
     id: 'fire',
@@ -110,11 +70,6 @@ export const subsystems = [
     state: '正常',
     unit: '一樓迴路正常',
     icon: { kind: 'alarmHorn', state: 'stopped' },
-    alternate: {
-      state: '異常',
-      unit: '一樓火警回饋',
-      icon: { kind: 'alarmHorn', state: 'sounding' },
-    },
   },
   {
     id: 'parking',
@@ -123,11 +78,6 @@ export const subsystems = [
     state: '正常',
     unit: '剩餘 24 個車位',
     icon: { kind: 'normal', state: 'normal' },
-    alternate: {
-      state: '正常',
-      unit: '剩餘 0 個車位 · 滿位',
-      icon: { kind: 'normal', state: 'stopped' },
-    },
   },
   {
     id: 'elevator',
@@ -136,11 +86,6 @@ export const subsystems = [
     state: '正常',
     unit: '3 樓 · 上行',
     icon: { kind: 'elevator', state: 'going-up' },
-    alternate: {
-      state: '正常',
-      unit: '8 樓 · 停止',
-      icon: { kind: 'elevator', state: 'stopped' },
-    },
   },
   {
     id: 'surveillance',
@@ -149,11 +94,6 @@ export const subsystems = [
     state: '正常',
     unit: '串流連線正常',
     icon: { kind: 'camera', state: 'normal' },
-    alternate: {
-      state: '離線',
-      unit: '串流中斷',
-      icon: { kind: 'camera', state: 'offline' },
-    },
   },
   {
     id: 'access',
@@ -162,11 +102,6 @@ export const subsystems = [
     state: '正常',
     unit: '門扇已關閉',
     icon: { kind: 'doorClosed', state: 'normal' },
-    alternate: {
-      state: '異常',
-      unit: '門扇逾時未關閉',
-      icon: { kind: 'door', state: 'fault' },
-    },
   },
 ] as const;
 

@@ -40,6 +40,15 @@
   outline-offset: 2px;
 }
 
+.floor-marker[data-highlighted] {
+  z-index: 2;
+}
+
+.floor-marker[data-highlighted] .floor-marker__button {
+  outline: 4px solid #f28c18;
+  outline-offset: 3px;
+}
+
 .floor-marker[data-movable] .floor-marker__button {
   cursor: grab;
   touch-action: none;

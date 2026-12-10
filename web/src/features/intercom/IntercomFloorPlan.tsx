@@ -1,11 +1,12 @@
-import { useState } from 'react';
-import { FloorPlan } from '../../shared/floor-plan/FloorPlan';
+import { useState, type ReactNode } from 'react';
+import type { FloorPlanImage } from '../../shared/floor-plan/FloorPlan';
 import type {
   AlarmAcknowledgement,
   FloorDevice,
   FloorPoint,
 } from '../../shared/floor-plan/types';
-import { previewFloorImage } from '../graphics/devices/preview-floor';
+import { DevicePlan } from '../graphics/DevicePlan';
+import type { SiteFloor } from '../site/site-floors';
 import './intercom-floor-plan.css';
 
 const points: Omit<FloorPoint, 'level'>[] = [
@@ -57,14 +58,14 @@ const points: Omit<FloorPoint, 'level'>[] = [
 ];
 
 function intercomDevice(
-  floor: number,
+  floor: SiteFloor,
   alarm?: AlarmAcknowledgement,
 ): FloorDevice {
   return {
     id: 'IC-01',
     label: '梯廳對講機',
     kind: 'intercom',
-    room: `${floor} 樓梯廳`,
+    room: `${floor.name} 梯廳`,
     x: 50,
     y: 43,
     iconSource: 'device',
@@ -83,23 +84,34 @@ function intercomDevice(
   };
 }
 
+const demoFloor: SiteFloor = { id: '3F', name: '3F' };
+
 /** 對講機平面圖：警報時自動展開卡片並只列警報點位，確認後保留到復歸。 */
-export function IntercomFloorPlan({ floor = 3 }: { floor?: number }) {
+export function IntercomFloorPlan({
+  floor = demoFloor,
+  image,
+  notice,
+}: {
+  floor?: SiteFloor;
+  image?: FloorPlanImage;
+  notice?: ReactNode;
+}) {
   const [alarmByFloor, setAlarmByFloor] = useState<
-    Partial<Record<number, AlarmAcknowledgement>>
+    Partial<Record<string, AlarmAcknowledgement>>
   >({});
-  const alarm = alarmByFloor[floor];
+  const alarm = alarmByFloor[floor.id];
 
   function setAlarm(next?: AlarmAcknowledgement) {
-    setAlarmByFloor((current) => ({ ...current, [floor]: next }));
+    setAlarmByFloor((current) => ({ ...current, [floor.id]: next }));
   }
 
   return (
     <div className="intercom-floor-plan">
-      <FloorPlan
-        image={previewFloorImage(floor)}
+      <DevicePlan
+        image={image}
+        notice={notice}
         devices={[intercomDevice(floor, alarm)]}
-        scope={String(floor)}
+        scope={floor.id}
         onAcknowledge={() => setAlarm('acknowledged')}
       />
       <button

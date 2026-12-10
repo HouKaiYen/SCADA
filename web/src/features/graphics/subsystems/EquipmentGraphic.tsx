@@ -1,0 +1,134 @@
+import { useState } from 'react';
+import { loadIo } from '../../io/io-store';
+import { isPinned } from '../../io/pinned';
+import { DevicePlan } from '../DevicePlan';
+import { GraphicBoard } from '../GraphicBoard';
+import { PinnedCards } from '../PinnedCards';
+import { useMonitoredDevices } from '../use-monitored-devices';
+import { equipmentLegend } from './equipment-legend';
+import {
+  placeDevices,
+  spreadPosition,
+  useFloorState,
+  type GraphicViewProps,
+} from './graphic-view';
+import { linkagePoints, linkedCommand, type HvacLinkage } from './hvac-linkage';
+import { HvacLinkagePanel } from './HvacLinkagePanel';
+
+const pointsLink = <a href="/engineering?step=points">設備與點位</a>;
+
+/** 各子系統共用的圖控：設備取自「設備與點位」，選擇顯示在旁的設備固定列於側邊。 */
+export function EquipmentGraphic({
+  subsystem,
+  floor,
+  image,
+  notice,
+  editing,
+  positions,
+  onMove,
+  markerBaseSize,
+  showLabels,
+  editor,
+}: GraphicViewProps) {
+  const [data] = useState(loadIo);
+  const [highlighted, setHighlighted] = useState<string>();
+  const [linkage, setLinkage] = useFloorState<HvacLinkage | undefined>(
+    floor.id,
+    undefined,
+  );
+  const monitored = useMonitoredDevices(
+    data,
+    linkage?.enabled ? linkage.targetId : undefined,
+  );
+  const equipment = data.equipment.filter(
+    (item) => item.subsystemId === subsystem.id && item.floorId === floor.id,
+  );
+  const devices = equipment.map((item, index) => ({
+    ...monitored.deviceOf(item),
+    ...spreadPosition(index),
+    // 對講機警報時自動展開，只列警報點位
+    alarmOnly: !editing && subsystem.id === 'intercom',
+    ...(editing && { controls: undefined }),
+  }));
+  const pinnedIds = new Set(equipment.filter(isPinned).map(({ id }) => id));
+  const pinned = devices.filter(({ id }) => pinnedIds.has(id));
+  const { sources, targets } = linkagePoints(data, equipment);
+  const canLink =
+    subsystem.id === 'hvac' && sources.length > 0 && targets.length > 0;
+
+  function applyLinkage(next: HvacLinkage) {
+    setLinkage(next);
+    const target = targets.find(({ id }) => id === next.targetId);
+    if (!next.enabled || !target) return;
+    const readings = sources
+      .filter(
+        (point) => point.id in next.thresholds && !monitored.isOffline(point),
+      )
+      .map((point) => ({
+        ...next.thresholds[point.id],
+        value: Number(monitored.valueOf(point)),
+      }));
+    monitored.sendSwitch(
+      target,
+      linkedCommand(readings, monitored.isSwitchedOn(target)),
+    );
+  }
+
+  return (
+    <GraphicBoard
+      legend={equipmentLegend(equipment, devices)}
+      toolbar={
+        equipment.length === 0 ? (
+          <span>
+            本頁尚無{subsystem.name}設備，請
+            {editing ? <>到{pointsLink}</> : '由工程人員在「設備與點位」'}
+            新增。
+          </span>
+        ) : (
+          editing && <span>設備與旁邊顯示的卡片在{pointsLink}設定。</span>
+        )
+      }
+      side={
+        editing
+          ? editor
+          : pinned.length > 0 && (
+              <>
+                <PinnedCards
+                  devices={pinned}
+                  onHighlight={setHighlighted}
+                  onAcknowledge={monitored.acknowledge}
+                />
+                {canLink && (
+                  <HvacLinkagePanel
+                    key={floor.id}
+                    sources={sources}
+                    targets={targets}
+                    linkage={linkage}
+                    nameOf={(point) =>
+                      `${equipment.find(({ id }) => id === point.equipmentId)?.name ?? ''} ${point.pointName}`
+                    }
+                    onApply={applyLinkage}
+                  />
+                )}
+              </>
+            )
+      }
+    >
+      <DevicePlan
+        image={image}
+        notice={notice}
+        devices={placeDevices(
+          // 沒有平面圖時旁邊已顯示的設備不重複列出
+          image ? devices : devices.filter(({ id }) => !pinnedIds.has(id)),
+          positions,
+        )}
+        highlightedId={highlighted}
+        onAcknowledge={monitored.acknowledge}
+        onMove={onMove}
+        markerBaseSize={markerBaseSize}
+        showLabels={showLabels}
+        scope={floor.id}
+      />
+    </GraphicBoard>
+  );
+}

@@ -1,5 +1,12 @@
+import type { SitePlan } from './site-plan';
+
 /** 案場頁面（樓層、棟別樓層、機房或系統圖）。id 不隨改名變動，配置與圖控資料以 id 對應。 */
-export type SiteFloor = { readonly id: string; readonly name: string };
+export type SiteFloor = {
+  readonly id: string;
+  readonly name: string;
+  /** 所有子系統共用的平面圖；null 為已移除 */
+  readonly plan?: SitePlan | null;
+};
 
 /** 子系統 id → 配置的頁面 id（依案場頁面清單由下到上排序）。 */
 export type SubsystemFloors = Readonly<Record<string, readonly string[]>>;

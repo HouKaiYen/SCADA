@@ -16,7 +16,7 @@
 }
 .graphic-workbench {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
+  grid-template-columns: minmax(76px, auto) minmax(0, 1fr);
   align-items: start;
   gap: 16px;
 }
@@ -38,6 +38,10 @@
   color: #50617a;
   font-size: 0.8125rem;
   text-align: center;
+}
+.graphic-floor-rail button {
+  max-width: 136px;
+  overflow-wrap: anywhere;
 }
 .graphic-floor-rail ul {
   display: grid;
@@ -64,6 +68,17 @@
   background: #e6efff;
   color: #174f9f;
   font-weight: 700;
+}
+.graphic-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 48px 20px;
+  color: #50617a;
+  text-align: center;
+}
+.graphic-empty p {
+  margin: 0;
 }
 .graphic-board {
   display: flex;
@@ -173,17 +188,21 @@
     margin: 0 auto;
     padding: 12px;
   }
+  .graphic-stage > .panel:has(> .plan-missing, > .plan-notice) {
+    width: 100%;
+    max-height: 100%;
+    overflow-y: auto;
+  }
   .graphic-stage .floor-plan {
-    width: min(calc(100cqw - 24px), calc((100cqh - 24px - 4px) * 1515 / 1080));
+    width: min(
+      calc(100cqw - 24px),
+      calc((100cqh - 24px - 4px) * var(--plan-ratio))
+    );
   }
   .graphic-side {
     width: clamp(280px, 26vw, 360px);
     min-height: 0;
     overflow-y: auto;
-  }
-  .graphic-side .hvac-environment__readings,
-  .graphic-side .hvac-environment__thresholds {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 700px) {
@@ -203,53 +222,109 @@
     grid-auto-flow: column;
   }
 }
-.graphic-feedback-controls {
-  display: flex;
-  flex-wrap: wrap;
+.pinned-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+}
+.pinned-card .device-card__tiles {
+  justify-content: flex-start;
+}
+.pinned-card[data-alarm] {
+  border-color: #c62828;
+  box-shadow: inset 4px 0 0 #c62828;
+}
+/* 感測設備：遠處也能一眼看到讀值 */
+.pinned-card[data-readings] .device-card__values {
+  grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
   gap: 8px;
 }
-.hvac-environment__readings,
-.hvac-environment__thresholds {
+.pinned-card[data-readings] .device-card__values > div {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
-  gap: 12px;
-}
-.hvac-environment__readings {
-  margin: 0 0 16px;
-}
-.hvac-environment__readings div {
-  padding: 12px;
-  border: 1px solid #dbe3ee;
+  gap: 2px;
+  padding: 8px;
   border-radius: 8px;
 }
-.hvac-environment__readings dd {
-  margin: 4px 0 0;
-  font-size: 1.25rem;
-  font-variant-numeric: tabular-nums;
+.pinned-card[data-readings] dt {
+  color: #50617a;
+}
+.pinned-card[data-readings] dd {
+  font-size: 1.35rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.hvac-linkage {
+  padding: 12px;
+}
+.hvac-linkage summary {
+  cursor: pointer;
   font-weight: 700;
 }
-.hvac-environment__enable {
+.hvac-linkage summary small {
+  margin-left: 8px;
+  color: #50617a;
+  font-weight: 400;
+}
+.hvac-linkage summary small[data-on] {
+  color: #14663c;
+  font-weight: 700;
+}
+.hvac-linkage form {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.hvac-linkage :is(form, fieldset) > label {
+  display: grid;
+  gap: 4px;
+}
+.hvac-linkage form .hvac-linkage__check {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.hvac-environment__thresholds fieldset {
+.hvac-linkage fieldset {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   min-width: 0;
+  margin: 0;
   border: 1px solid #dbe3ee;
   border-radius: 8px;
 }
-.hvac-environment__thresholds fieldset[hidden] {
-  display: none;
-}
-.hvac-environment__thresholds input {
+.hvac-linkage :is(select, input[type='number']) {
   box-sizing: border-box;
   width: 100%;
 }
-.hvac-environment button[type='submit'] {
-  justify-self: start;
+.hvac-linkage p {
+  margin: 0;
+  color: #50617a;
+  font-size: 0.875rem;
+}
+.plan-notice {
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed #b9c6d8;
+  border-radius: 8px;
+  background: #f4f7fb;
+  color: #50617a;
+  text-align: center;
+}
+.plan-missing {
+  display: grid;
+  gap: 12px;
+}
+.plan-missing__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.plan-missing__cards .panel {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 12px;
 }
 .diagram {
   position: relative;
@@ -284,27 +359,6 @@
     min-height: 0;
   }
 }
-.security-arming p {
-  margin: 0 0 12px;
-  color: #50617a;
-}
-.security-arming ul {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.security-arming li {
-  display: grid;
-  grid-template-columns: 44px 1fr auto;
-  align-items: center;
-  gap: 10px;
-}
-.security-arming li span {
-  display: grid;
-  gap: 2px;
-}
 .graphic-editor {
   display: grid;
   gap: 12px;
@@ -320,6 +374,11 @@
 }
 .graphic-editor legend {
   font-weight: 700;
+}
+.graphic-editor__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .graphic-editor p {
   margin: 0;

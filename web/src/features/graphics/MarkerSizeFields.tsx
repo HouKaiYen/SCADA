@@ -30,7 +30,7 @@ export function MarkerSizeFields({
       >
         恢復預設大小
       </button>
-      <small>套用到此子系統的所有樓層。</small>
+      <small>套用到此子系統的所有頁面。</small>
     </fieldset>
   );
 }

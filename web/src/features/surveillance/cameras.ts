@@ -1,4 +1,5 @@
 import type { MarkerPosition } from '../../shared/floor-plan/marker-position';
+import { parseFloorLevel, type SiteFloor } from '../site/site-floors';
 
 /** bearing 為朝向（0° 朝北、90° 朝東），fieldOfView 為水平視角。 */
 export type CameraView = {
@@ -24,8 +25,9 @@ export const viewLimits = { min: 15, max: 150 };
 export const cameraStatus = ({ url, online }: VideoSource) =>
   !url ? 'unset' : online ? 'online' : 'offline';
 
-/** 示範攝影機，各樓層相同；連結為示意。 */
-export function demoCameras(floor: number): Camera[] {
+/** 示範攝影機，各頁面相同；連結為示意。 */
+export function demoCameras(floor: SiteFloor): Camera[] {
+  const subnet = Math.abs(parseFloorLevel(floor.id) ?? 1);
   return [
     { name: '走廊西側', x: 27, y: 58, bearing: 90, fieldOfView: 70 },
     { name: '走廊東側', x: 78, y: 60, bearing: 270, fieldOfView: 70 },
@@ -33,17 +35,20 @@ export function demoCameras(floor: number): Camera[] {
     { name: 'B 梯出入口', x: 42, y: 78, bearing: 315, fieldOfView: 60 },
   ].map((camera, index) => ({
     ...camera,
-    id: `${floor}F-CAM-0${index + 1}`,
-    url: `rtsp://192.168.${floor}.${index + 11}:554/stream1`,
+    id: `${floor.name}-CAM-0${index + 1}`,
+    url: `rtsp://192.168.${subnet}.${index + 11}:554/stream1`,
     username: '',
     hasPassword: false,
     online: index !== 3,
   }));
 }
 
-export function newCamera(floor: number, existing: readonly Camera[]): Camera {
+export function newCamera(
+  floor: SiteFloor,
+  existing: readonly Camera[],
+): Camera {
   let number = 1;
-  const idOf = () => `${floor}F-CAM-${String(number).padStart(2, '0')}`;
+  const idOf = () => `${floor.name}-CAM-${String(number).padStart(2, '0')}`;
   while (existing.some(({ id }) => id === idOf())) number++;
   return {
     id: idOf(),
@@ -58,6 +63,9 @@ export function newCamera(floor: number, existing: readonly Camera[]): Camera {
     online: true,
   };
 }
+
+/** 圖面標籤省略頁面名稱，例如「3F-CAM-01」顯示 CAM-01。 */
+export const shortCameraId = (id: string) => id.replace(/^.*-(?=CAM-)/, '');
 
 export function pointAt(
   center: MarkerPosition,

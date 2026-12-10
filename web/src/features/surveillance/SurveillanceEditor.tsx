@@ -1,14 +1,15 @@
 import { useState } from 'react';
+import type { FloorPlanImage } from '../../shared/floor-plan/FloorPlan';
 import { GraphicBoard } from '../graphics/GraphicBoard';
-import { previewFloorImage } from '../graphics/devices/preview-floor';
 import {
   loadMarkerSize,
   saveMarkerSize,
 } from '../graphics/graphic-layout-store';
 import { MarkerSizeFields } from '../graphics/MarkerSizeFields';
-import { loadCameras, saveCameras } from './camera-store';
+import type { SiteFloor } from '../site/site-floors';
+import { defaultCameras, loadCameras, saveCameras } from './camera-store';
 import { CameraPlan } from './CameraPlan';
-import { cameraStatus, demoCameras, newCamera, type Camera } from './cameras';
+import { cameraStatus, newCamera, shortCameraId, type Camera } from './cameras';
 import { cameraLegend } from './camera-legend';
 import { cleanSource, streamUrlError } from './stream-source';
 import { StreamSourceFields } from './StreamSourceFields';
@@ -19,10 +20,12 @@ const statusText = { online: '', offline: '影像中斷', unset: '未設定來�
 /** 工程區監視：新增攝影機、設定影像來源，並在圖面調整位置、朝向與視角。 */
 export function SurveillanceEditor({
   floor,
+  image,
   dirty,
   onDirtyChange,
 }: {
-  floor: number;
+  floor: SiteFloor;
+  image: FloorPlanImage;
   dirty: boolean;
   onDirtyChange: (dirty: boolean) => void;
 }) {
@@ -83,7 +86,7 @@ export function SurveillanceEditor({
                     <span>{camera.name}</span>
                     <small>
                       {statusText[cameraStatus(camera)] ||
-                        camera.id.replace(/^\d+F-/, '')}
+                        shortCameraId(camera.id)}
                     </small>
                   </button>
                 </li>
@@ -116,7 +119,7 @@ export function SurveillanceEditor({
             save();
           }}
         >
-          {!selected && <p>本樓層尚無攝影機，請按上方「＋ 新增攝影機」。</p>}
+          {!selected && <p>本頁尚無攝影機，請按上方「＋ 新增攝影機」。</p>}
           {selected && (
             <>
               <h2>
@@ -159,16 +162,14 @@ export function SurveillanceEditor({
           <button
             type="button"
             onClick={() => {
-              if (
-                !window.confirm('要恢復本樓層的示範攝影機嗎？儲存後才會生效。')
-              )
+              if (!window.confirm('要恢復本頁的預設攝影機嗎？儲存後才會生效。'))
                 return;
-              const demo = demoCameras(floor);
+              const demo = defaultCameras(floor);
               update(() => demo);
-              setSelectedId(demo[0].id);
+              setSelectedId(demo[0]?.id);
             }}
           >
-            恢復本樓層預設
+            恢復本頁預設
           </button>
           <button className="primary" disabled={!dirty}>
             儲存圖控
@@ -180,7 +181,7 @@ export function SurveillanceEditor({
       }
     >
       <CameraPlan
-        image={previewFloorImage(floor)}
+        image={image}
         cameras={cameras}
         selectedId={selectedId}
         markerBaseSize={markerBaseSize}

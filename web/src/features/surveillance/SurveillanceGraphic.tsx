@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import type { FloorPlanImage } from '../../shared/floor-plan/FloorPlan';
 import { GraphicBoard } from '../graphics/GraphicBoard';
-import { previewFloorImage } from '../graphics/devices/preview-floor';
+import { PinnedEquipment } from '../graphics/PinnedCards';
 import { loadMarkerSize } from '../graphics/graphic-layout-store';
+import type { SiteFloor } from '../site/site-floors';
 import { cameraLegend } from './camera-legend';
 import { loadCameras } from './camera-store';
 import { CameraFeed, CameraFeedDialog } from './CameraFeed';
@@ -10,7 +12,16 @@ import { cameraStatus } from './cameras';
 import './surveillance.css';
 
 /** 監控區監視：平面圖顯示攝影機位置與視角，側邊預覽影像並可開大視窗。 */
-export function SurveillanceGraphic({ floor }: { floor: number }) {
+export function SurveillanceGraphic({
+  floor,
+  image,
+  notice,
+}: {
+  floor: SiteFloor;
+  image?: FloorPlanImage;
+  /** 沒有平面圖時取代圖面，仍可由清單看影像 */
+  notice?: ReactNode;
+}) {
   const [cameras] = useState(() => loadCameras(floor));
   const [markerBaseSize] = useState(() => loadMarkerSize('surveillance'));
   const [selectedId, setSelectedId] = useState(cameras[0]?.id);
@@ -21,53 +32,60 @@ export function SurveillanceGraphic({ floor }: { floor: number }) {
     <GraphicBoard
       legend={cameraLegend}
       side={
-        <section className="panel camera-side">
-          {selected ? (
-            <>
-              <h2>
-                {selected.name} <small>{selected.id}</small>
-              </h2>
-              <CameraFeed camera={selected} />
-              <button
-                type="button"
-                disabled={cameraStatus(selected) !== 'online'}
-                onClick={() => setEnlarged(true)}
-              >
-                開啟大視窗
-              </button>
-              <h3>本樓層攝影機</h3>
-              <ul className="camera-list">
-                {cameras.map((camera) => (
-                  <li key={camera.id}>
-                    <button
-                      type="button"
-                      aria-pressed={camera.id === selectedId}
-                      onClick={() => setSelectedId(camera.id)}
-                    >
-                      <span>{camera.name}</span>
-                      <small>
-                        {cameraStatus(camera) === 'online'
-                          ? camera.id
-                          : '無影像'}
-                      </small>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            <p>本樓層尚未設定攝影機。</p>
-          )}
-        </section>
+        <>
+          <section className="panel camera-side">
+            {selected ? (
+              <>
+                <h2>
+                  {selected.name} <small>{selected.id}</small>
+                </h2>
+                <CameraFeed camera={selected} />
+                <button
+                  type="button"
+                  disabled={cameraStatus(selected) !== 'online'}
+                  onClick={() => setEnlarged(true)}
+                >
+                  開啟大視窗
+                </button>
+                <h3>本頁攝影機</h3>
+                <ul className="camera-list">
+                  {cameras.map((camera) => (
+                    <li key={camera.id}>
+                      <button
+                        type="button"
+                        aria-pressed={camera.id === selectedId}
+                        onClick={() => setSelectedId(camera.id)}
+                      >
+                        <span>{camera.name}</span>
+                        <small>
+                          {cameraStatus(camera) === 'online'
+                            ? camera.id
+                            : '無影像'}
+                        </small>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p>本頁尚未設定攝影機。</p>
+            )}
+          </section>
+          <PinnedEquipment subsystemId="surveillance" floorId={floor.id} />
+        </>
       }
     >
-      <CameraPlan
-        image={previewFloorImage(floor)}
-        cameras={cameras}
-        selectedId={selectedId}
-        markerBaseSize={markerBaseSize}
-        onSelect={({ id }) => setSelectedId(id)}
-      />
+      {image ? (
+        <CameraPlan
+          image={image}
+          cameras={cameras}
+          selectedId={selectedId}
+          markerBaseSize={markerBaseSize}
+          onSelect={({ id }) => setSelectedId(id)}
+        />
+      ) : (
+        notice
+      )}
       {enlarged && selected && (
         <CameraFeedDialog
           camera={selected}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import type { FloorPlanImage } from '../../shared/floor-plan/FloorPlan';
 import {
   alongAxis,
   removeVertices,
@@ -44,7 +45,8 @@ const isTyping = (target: EventTarget | null) =>
 
 /** 照明編輯圖面：點、線、面模式選取，拖曳或按 G 移動，可鎖定 X、Y 軸。 */
 export function LightEditorPlan({
-  floor,
+  floorName,
+  image,
   lights,
   selectedId,
   activeSwitchId,
@@ -52,7 +54,8 @@ export function LightEditorPlan({
   onSelect,
   onChange,
 }: {
-  floor: number;
+  floorName: string;
+  image: FloorPlanImage;
   lights: readonly Light[];
   selectedId?: string;
   /** 以藍框標示此開關控制的所有燈具 */
@@ -69,7 +72,11 @@ export function LightEditorPlan({
     id: string;
     keys: readonly VertexKey[];
   }>();
-  const { transform, start } = useLightTransform({ svg, onChange });
+  const { transform, start } = useLightTransform({
+    svg,
+    size: image,
+    onChange,
+  });
   const selected = lights.find(({ id }) => id === selectedId);
   const existing =
     selected?.kind === 'area'
@@ -146,7 +153,9 @@ export function LightEditorPlan({
         if (selected.kind === 'area') removePicked(selected, picked);
       } else if (arrow) {
         const step = event.shiftKey ? 20 : 2;
-        onChange(translate(selected, picked, arrow[0] * step, arrow[1] * step));
+        onChange(
+          translate(selected, picked, arrow[0] * step, arrow[1] * step, image),
+        );
       } else return;
       event.preventDefault();
     }
@@ -199,9 +208,9 @@ export function LightEditorPlan({
         </p>
       </div>
       <LightingPlan
-        floor={floor}
+        image={image}
         ref={svg}
-        aria-label={`${floor} 樓照明編輯圖面`}
+        aria-label={`${floorName} 照明編輯圖面`}
         onPointerDown={() => onSelect(undefined)}
       >
         {lights.map((light) => (
@@ -245,6 +254,7 @@ export function LightEditorPlan({
         {selected && transform?.axis && (
           <AxisGuide
             axis={transform.axis}
+            size={image}
             center={selectionCenter(transform.base, transform.keys)}
           />
         )}
