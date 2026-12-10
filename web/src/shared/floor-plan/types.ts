@@ -29,6 +29,8 @@ export type FloorDevice = {
   id: string;
   label: string;
   kind: IconKind;
+  /** 設備圖示的外觀；未指定時依運轉回授點位 */
+  iconState?: IconState;
   /** 圖面上的水平位置（%） */
   x: number;
   /** 圖面上的垂直位置（%） */

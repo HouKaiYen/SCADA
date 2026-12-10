@@ -1,8 +1,21 @@
 import { useId, useRef } from 'react';
 import type { IconKind } from '../../shared/floor-plan/types';
 import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
-import { iconGroups, iconLabel } from './icons';
+import { binaryLook, iconLabel, iconSections } from './icons';
 import './io.css';
+
+/** 雙狀態圖示並排顯示值為 0 與 1 的外觀。 */
+function OptionIcon({ kind }: { kind: IconKind }) {
+  const off = binaryLook(kind, false);
+  const on = binaryLook(kind, true);
+  if (!off || !on) return <EquipmentIcon kind={kind} />;
+  return (
+    <span className="icon-option__states">
+      <EquipmentIcon {...off} />
+      <EquipmentIcon {...on} />
+    </span>
+  );
+}
 
 /** 圖示選擇：顯示目前圖示，點選後以浮動視窗挑選。 */
 export function IconPicker({
@@ -80,24 +93,31 @@ export function IconPicker({
               </div>
             </div>
           )}
-          {iconGroups.map((group) => (
-            <div key={group.name} className="icon-group">
-              <strong>{group.name}</strong>
-              <div className="icon-grid">
-                {group.icons.map((item) => (
-                  <button
-                    key={item.kind}
-                    type="button"
-                    className="icon-option"
-                    aria-pressed={value === item.kind}
-                    onClick={() => choose(item.kind)}
-                  >
-                    <EquipmentIcon kind={item.kind} />
-                    <small>{item.label}</small>
-                  </button>
-                ))}
-              </div>
-            </div>
+          {iconSections.map((section) => (
+            <section key={section.name} className="icon-section">
+              <h4>
+                {section.name} <small>{section.hint}</small>
+              </h4>
+              {section.groups.map((group) => (
+                <div key={group.name} className="icon-group">
+                  <strong>{group.name}</strong>
+                  <div className="icon-grid">
+                    {group.icons.map((item) => (
+                      <button
+                        key={item.kind}
+                        type="button"
+                        className="icon-option"
+                        aria-pressed={value === item.kind}
+                        onClick={() => choose(item.kind)}
+                      >
+                        <OptionIcon kind={item.kind} />
+                        <small>{item.label}</small>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </section>
           ))}
         </div>
       </dialog>

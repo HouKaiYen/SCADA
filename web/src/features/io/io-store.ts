@@ -55,7 +55,11 @@ function point(
       ? 'fault'
       : pointName === '水位'
         ? 'waterLevel'
-        : undefined,
+        : pointName === '上行'
+          ? 'elevatorUp'
+          : pointName === '下行'
+            ? 'elevatorDown'
+            : undefined,
     offText: texts.off ?? '',
     onText: texts.on ?? '',
     unit: texts.unit ?? '',

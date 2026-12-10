@@ -610,6 +610,23 @@
 .icon-option small {
   font-size: 0.75rem;
 }
+.icon-option__states {
+  display: flex;
+  gap: 8px;
+}
+.icon-section {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #dbe3ee;
+}
+.icon-section h4 {
+  margin: 0;
+}
+.icon-section h4 small {
+  color: #50617a;
+  font-weight: 400;
+}
 .icon-option[aria-pressed='true'] {
   border-color: #2063b9;
   background: #edf4ff;

@@ -41,6 +41,12 @@
   display: inline;
 }
 
+/* 單一方向的電梯圖示：值為 0 時箭頭淡化 */
+.equipment-icon[data-state='off'] .equipment-icon__arrow,
+.equipment-icon[data-state='offline'] .equipment-icon__arrow {
+  opacity: 0.3;
+}
+
 .equipment-icon__ats-normal,
 .equipment-icon__ats-backup,
 .equipment-icon__ats-dual {
@@ -178,12 +184,14 @@
     --flow-y: -3px;
   }
 
-  .equipment-icon[data-state='going-up'] .equipment-icon__direction-up {
+  .equipment-icon[data-state='going-up']
+    :is(.equipment-icon__direction-up, .equipment-icon__arrow-up) {
     animation: equipment-elevator-travel 1.3s ease-in-out infinite;
     --travel-y: -5px;
   }
 
-  .equipment-icon[data-state='going-down'] .equipment-icon__direction-down {
+  .equipment-icon[data-state='going-down']
+    :is(.equipment-icon__direction-down, .equipment-icon__arrow-down) {
     animation: equipment-elevator-travel 1.3s ease-in-out infinite;
     --travel-y: 5px;
   }

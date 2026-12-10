@@ -36,6 +36,26 @@ const equipment = {
       <path className="equipment-icon__direction-stop" d="M34 21v6m6-6v6" />
     </>
   ),
+  elevatorUp: (
+    <>
+      <rect x="5" y="10" width="23" height="31" rx="3" />
+      <path d="M16.5 11v29" />
+      <path
+        className="equipment-icon__arrow equipment-icon__arrow-up"
+        d="M37 34V14m-5 5 5-5 5 5"
+      />
+    </>
+  ),
+  elevatorDown: (
+    <>
+      <rect x="5" y="10" width="23" height="31" rx="3" />
+      <path d="M16.5 11v29" />
+      <path
+        className="equipment-icon__arrow equipment-icon__arrow-down"
+        d="M37 14v20m-5-5 5 5 5-5"
+      />
+    </>
+  ),
   oilLevel: (
     <>
       <path d="M8 10v28h32V10M12 17h4m-4 8h4m-4 8h4M9 33h30" />

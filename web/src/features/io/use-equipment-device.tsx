@@ -13,7 +13,7 @@ import type {
 } from '../../shared/floor-plan/types';
 import { pairIconState } from './bit-pair';
 import { codeControl, isPulse, type CodeControl } from './code-control';
-import { defaultEquipmentIcon, defaultPointIcon, stateIcon } from './icons';
+import { binaryLook, defaultEquipmentIcon, defaultPointIcon } from './icons';
 import {
   canWrite,
   isBitArea,
@@ -135,9 +135,15 @@ export function useEquipmentDevice({
       const armed = isArmed(point, sim);
       const alarm = !offline && isAlarm(point, value, armed);
       const kind = point.icon ?? defaultPointIcon(point.decode.kind);
+      // 警報開關關閉時照常顯示狀態，但不以異常外觀呈現
+      const look =
+        isBinary(point) && !offline
+          ? binaryLook(kind, isOn(point) && armed)
+          : undefined;
       let state: IconState | undefined;
       if (point.decode.kind === 'bitPair')
         state = offline ? undefined : pairIconState(kind, String(value));
+      else if (look) state = look.state;
       else if (point.id === runPoint?.id)
         state = isOn(point) ? 'running' : 'stopped';
       else if (isBinary(point)) state = isOn(point) ? 'on' : 'off';
@@ -147,10 +153,7 @@ export function useEquipmentDevice({
         label: point.pointName || '（未命名）',
         value: offline ? '—' : displayValue(point, value),
         level: offline ? 'offline' : alarm ? 'alarm' : 'normal',
-        kind: stateIcon(
-          kind,
-          isBinary(point) && !offline ? isOn(point) : undefined,
-        ),
+        kind: look?.kind ?? kind,
         state,
         signal: signalOf(point, data),
         display: isNumeric(point.decode) ? 'value' : 'tile',
@@ -158,15 +161,18 @@ export function useEquipmentDevice({
       };
     });
 
+  const deviceKind =
+    equipment.icon ?? defaultEquipmentIcon(equipment.subsystemId);
+  const deviceLook =
+    runPoint && isBinary(runPoint) && !isOffline(runPoint)
+      ? binaryLook(deviceKind, isOn(runPoint))
+      : undefined;
+
   return {
     id: `${site.subsystemName(equipment.subsystemId)}｜${site.floorName(equipment.floorId)}`,
     label: equipment.name,
-    kind: stateIcon(
-      equipment.icon ?? defaultEquipmentIcon(equipment.subsystemId),
-      runPoint && isBinary(runPoint) && !isOffline(runPoint)
-        ? isOn(runPoint)
-        : undefined,
-    ),
+    kind: deviceLook?.kind ?? deviceKind,
+    iconState: deviceLook?.state,
     x: 50,
     y: 50,
     points: floorPoints,
