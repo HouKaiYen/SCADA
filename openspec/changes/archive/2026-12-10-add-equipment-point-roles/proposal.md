@@ -36,3 +36,7 @@
 - 後端：Points 模組新增角色目錄與點位語意 API，匯入擴充欄位。Graphics 的圖控版面新增設備標記，讀取時回傳設備的點位與角色資訊。專案備份需要包含角色目錄和新欄位。
 - 前端：工程區新增角色目錄與設備點位編輯表格。圖控編輯與監控顯示改用設備標記元件，並沿用 `/icons` 的多點位設備示範行為。
 - 依賴 `build-scada-v1` 的點位管理、匯入、圖控與專案備份，以及 `split-scada-engineering-monitoring` 的工程區和監控區。權限沿用 `add-scada-role-permissions` 的點位設定與圖控權限。
+
+## 取代與封存
+
+本變更已被 `add-equipment-point-mapping` 取代（以設備為主的點位設定取代角色目錄與依角色帶入顯示），不實作。規格已同步至主規格，以不同步規格的方式封存；角色相關需求於 `add-equipment-point-mapping` 封存時自主規格移除。
