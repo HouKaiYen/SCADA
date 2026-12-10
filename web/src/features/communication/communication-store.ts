@@ -10,11 +10,7 @@ const demoConnections: readonly ModbusConnection[] = [
     transport: 'tcp',
     host: '192.168.10.20',
     port: 502,
-    devices: [
-      { id: 'ahu-01', name: '空調箱 AHU-01', unitId: 1, good: 6, lost: 0 },
-      { id: 'ef-01', name: '排風機 EF-01', unitId: 2, good: 3, lost: 0 },
-      { id: 'mdb-01', name: '主配電盤 MDB-01', unitId: 10, good: 8, lost: 0 },
-    ],
+    devices: [],
   },
   {
     id: 'demo-io-3f',
@@ -22,9 +18,7 @@ const demoConnections: readonly ModbusConnection[] = [
     transport: 'tcp',
     host: '192.168.10.31',
     port: 502,
-    devices: [
-      { id: 'io-3f', name: '遠端 IO 模組 IO-3F', unitId: 1, good: 16, lost: 0 },
-    ],
+    devices: [],
   },
   {
     id: 'demo-rtu-com3',
@@ -35,10 +29,7 @@ const demoConnections: readonly ModbusConnection[] = [
     dataBits: 8,
     parity: 'none',
     stopBits: 1,
-    devices: [
-      { id: 'wt-01', name: '地下蓄水池 WT-01', unitId: 1, good: 2, lost: 0 },
-      { id: 'pump-02', name: '揚水泵 P-02', unitId: 2, good: 0, lost: 4 },
-    ],
+    devices: [],
   },
 ];
 

@@ -1,0 +1,20 @@
+import type { CodeState, IoPoint } from './io';
+
+/** 可控制的代碼對照在卡片上的控制方式：兩個代碼為開關（第一個為關），三個以上為選單。 */
+export type CodeControl =
+  | { kind: 'switch'; off: CodeState; on: CodeState }
+  | { kind: 'select'; options: readonly CodeState[] };
+
+/** 可控制的數位點位設為按鈕：卡片只提供送出開的按鈕。 */
+export const isPulse = (point: IoPoint) =>
+  point.writable &&
+  point.pulse === true &&
+  (point.decode.kind === 'bit' || point.decode.kind === 'registerBit');
+
+export function codeControl(point: IoPoint): CodeControl | undefined {
+  if (!point.writable || point.decode.kind !== 'codeMap') return undefined;
+  const options = point.decode.codes.map(({ code, text }) => ({ code, text }));
+  if (options.length === 2)
+    return { kind: 'switch', off: options[0], on: options[1] };
+  return options.length > 2 ? { kind: 'select', options } : undefined;
+}

@@ -1,0 +1,244 @@
+import { Fragment, useState, type ReactNode } from 'react';
+import type { LinkStatus } from '../communication/communication';
+import { AddressPanel } from './AddressPanel';
+import { moduleStatus, type IoData, type IoModule } from './io';
+import './io.css';
+
+type Draft = { name: string; unitId: string };
+
+const unitRange = (transport: 'tcp' | 'rtu') =>
+  transport === 'tcp' ? { min: 0, max: 255 } : { min: 1, max: 247 };
+
+/** ② 連線底下的通訊模組，展開可管理模組的通訊位址。 */
+export function ModulePanel({
+  connectionId,
+  transport,
+  data,
+  onChange,
+  renderStatus,
+}: {
+  connectionId: string;
+  transport: 'tcp' | 'rtu';
+  data: IoData;
+  onChange: (next: IoData, message: string) => void;
+  renderStatus: (status: LinkStatus) => ReactNode;
+}) {
+  const [editing, setEditing] = useState<string>();
+  const [open, setOpen] = useState<string>();
+  const [draft, setDraft] = useState<Draft>({ name: '', unitId: '' });
+  const [errors, setErrors] = useState<Partial<Draft>>({});
+  const modules = data.modules
+    .filter((item) => item.connectionId === connectionId)
+    .sort((a, b) => a.unitId - b.unitId);
+  const { min, max } = unitRange(transport);
+
+  function start(module?: IoModule) {
+    setEditing(module?.id ?? 'new');
+    setErrors({});
+    setDraft(
+      module
+        ? { name: module.name, unitId: String(module.unitId) }
+        : {
+            name: '',
+            unitId: String(
+              Math.max(min, ...modules.map((item) => item.unitId + 1)),
+            ),
+          },
+    );
+  }
+
+  function submit() {
+    const next: Partial<Draft> = {};
+    const unitId = Number(draft.unitId);
+    if (draft.name.trim() === '') next.name = '模組名稱不可空白';
+    if (!/^\d+$/.test(draft.unitId) || unitId < min || unitId > max)
+      next.unitId = `Unit ID 須為 ${min}–${max}`;
+    else {
+      const used = modules.find(
+        (item) => item.unitId === unitId && item.id !== editing,
+      );
+      if (used) next.unitId = `Unit ID ${unitId} 已被「${used.name}」使用`;
+    }
+    setErrors(next);
+    if (Object.keys(next).length > 0) return;
+    const values = { name: draft.name.trim(), unitId };
+    if (editing === 'new') {
+      const id = crypto.randomUUID();
+      onChange(
+        {
+          ...data,
+          modules: [
+            ...data.modules,
+            { id, connectionId, online: true, ...values },
+          ],
+        },
+        `已新增「${values.name}」，請接著建立它的通訊位址。`,
+      );
+      setOpen(id);
+    } else {
+      onChange(
+        {
+          ...data,
+          modules: data.modules.map((item) =>
+            item.id === editing ? { ...item, ...values } : item,
+          ),
+        },
+        `已更新「${values.name}」。`,
+      );
+    }
+    setEditing(undefined);
+  }
+
+  function remove(module: IoModule) {
+    const ids = new Set(
+      data.addresses
+        .filter((item) => item.moduleId === module.id)
+        .map((item) => item.id),
+    );
+    const assigned = data.points.filter((item) =>
+      ids.has(item.addressId),
+    ).length;
+    if (assigned > 0) {
+      onChange(
+        data,
+        `「${module.name}」有 ${assigned} 個位址已分配給設備，請先在 ③ 取消分配。`,
+      );
+      return;
+    }
+    if (!window.confirm(`確定刪除「${module.name}」及其 ${ids.size} 個位址？`))
+      return;
+    onChange(
+      {
+        ...data,
+        modules: data.modules.filter((item) => item.id !== module.id),
+        addresses: data.addresses.filter((item) => !ids.has(item.id)),
+      },
+      `已刪除「${module.name}」。`,
+    );
+  }
+
+  const form = (
+    <tr className="module-form">
+      <td colSpan={5}>
+        <div className="module-form-fields">
+          <label>
+            模組名稱
+            <input
+              value={draft.name}
+              placeholder="例如 IO 模組 IO-B1B"
+              aria-invalid={errors.name ? true : undefined}
+              onChange={(event) =>
+                setDraft({ ...draft, name: event.target.value })
+              }
+            />
+            {errors.name && <span className="field-error">{errors.name}</span>}
+          </label>
+          <label>
+            Unit ID（{min}–{max}）
+            <input
+              inputMode="numeric"
+              value={draft.unitId}
+              aria-invalid={errors.unitId ? true : undefined}
+              onChange={(event) =>
+                setDraft({ ...draft, unitId: event.target.value })
+              }
+            />
+            {errors.unitId && (
+              <span className="field-error">{errors.unitId}</span>
+            )}
+          </label>
+          <button type="button" className="primary" onClick={submit}>
+            {editing === 'new' ? '新增模組' : '儲存'}
+          </button>
+          <button type="button" onClick={() => setEditing(undefined)}>
+            取消
+          </button>
+        </div>
+      </td>
+    </tr>
+  );
+
+  return (
+    <div className="module-list">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Unit ID</th>
+            <th scope="col">通訊模組</th>
+            <th scope="col">通訊位址</th>
+            <th scope="col">通訊狀態</th>
+            <th scope="col">
+              <span className="visually-hidden">操作</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {modules.length === 0 && editing !== 'new' && (
+            <tr>
+              <td colSpan={5}>尚未建立通訊模組。</td>
+            </tr>
+          )}
+          {modules.map((module) => {
+            if (editing === module.id)
+              return <Fragment key={module.id}>{form}</Fragment>;
+            const addresses = data.addresses.filter(
+              (item) => item.moduleId === module.id,
+            );
+            const ids = new Set(addresses.map((item) => item.id));
+            const assigned = data.points.filter((item) =>
+              ids.has(item.addressId),
+            ).length;
+            const expanded = open === module.id;
+            return (
+              <Fragment key={module.id}>
+                <tr>
+                  <td>{module.unitId}</td>
+                  <th scope="row">{module.name}</th>
+                  <td>
+                    <button
+                      type="button"
+                      className="link-button"
+                      aria-expanded={expanded}
+                      onClick={() => setOpen(expanded ? undefined : module.id)}
+                    >
+                      {addresses.length} 個（已分配 {assigned}）
+                      {expanded ? ' ▲' : ' ▼'}
+                    </button>
+                  </td>
+                  <td>{renderStatus(moduleStatus(module, data))}</td>
+                  <td>
+                    <div className="row-actions">
+                      <button type="button" onClick={() => start(module)}>
+                        編輯
+                      </button>
+                      <button type="button" onClick={() => remove(module)}>
+                        刪除
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                {expanded && (
+                  <tr>
+                    <td colSpan={5}>
+                      <AddressPanel
+                        module={module}
+                        data={data}
+                        onChange={onChange}
+                      />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            );
+          })}
+          {editing === 'new' && form}
+        </tbody>
+      </table>
+      {editing === undefined && (
+        <button type="button" className="link-button" onClick={() => start()}>
+          ＋ 新增通訊模組
+        </button>
+      )}
+    </div>
+  );
+}

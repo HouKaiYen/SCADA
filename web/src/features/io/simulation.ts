@@ -1,0 +1,93 @@
+import { logicalBit, multiStates, type IoPoint } from './io';
+
+/** 逐點位的模擬值：數位為 0／1（邏輯值），數值與無代碼的位元欄位為數字，多狀態點位為代碼字串。 */
+export type SimEntry = {
+  value?: number | string;
+  offline?: boolean;
+  /** 點位警報開關的狀態；未設定時為開啟 */
+  armed?: boolean;
+};
+export type Simulation = Readonly<Record<string, SimEntry>>;
+
+export const isBinary = (point: IoPoint) =>
+  point.decode.kind === 'bit' || point.decode.kind === 'registerBit';
+
+/** 實際讀值（預覽版為示範資料，正式版取自點位最新樣本）。 */
+export type LiveReadings = Readonly<Record<string, number | string>>;
+
+/** 此點位是否有模擬值或模擬離線。 */
+export const isSimulated = (point: IoPoint, sim: Simulation) =>
+  sim[point.id] !== undefined;
+
+/** 有模擬值時用模擬值，否則用實際讀值；都沒有時數位與數值為 0、代碼取第一項。 */
+export function simValue(
+  point: IoPoint,
+  sim: Simulation,
+  live: LiveReadings = {},
+): number | string {
+  const simulated = sim[point.id]?.value;
+  if (simulated !== undefined) return simulated;
+  // 實際讀值為原始值（預覽缺少讀值時以 0 代替）；訊號反向的數位點位換算為邏輯值
+  const { decode } = point;
+  if (decode.kind === 'bit' || decode.kind === 'registerBit')
+    return logicalBit(Number(live[point.id] ?? 0) === 1 ? 1 : 0, decode.invert);
+  const value = live[point.id];
+  if (value !== undefined) return value;
+  // 雙位元組合：兩個位元都沒有讀值時視為 00
+  if (decode.kind === 'bitPair') return '00';
+  if (decode.kind === 'codeMap') return decode.codes[0]?.code ?? '';
+  if (decode.kind === 'bitField') return decode.codes[0]?.code ?? 0;
+  return 0;
+}
+
+/** 點位的警報開關是否開啟；沒有警報開關的點位一律視為開啟。 */
+export function isArmed(point: IoPoint, sim: Simulation): boolean {
+  return !point.alarm.armingSwitch || sim[point.id]?.armed !== false;
+}
+
+/** 依點位的警報條件判斷模擬值是否觸發警報；警報開關關閉（armed＝false）時不觸發。 */
+export function isAlarm(
+  point: IoPoint,
+  value: number | string,
+  armed = true,
+): boolean {
+  const { alarm } = point;
+  if (!alarm.enabled || !armed) return false;
+  // 多狀態點位：讀值為設定了警報等級的代碼時觸發
+  const states = multiStates(point);
+  if (states)
+    return (
+      states.find((row) => row.code === String(value))?.level !== undefined
+    );
+  switch (alarm.condition) {
+    case 'on':
+      return Number(value) === 1;
+    case 'off':
+      return Number(value) === 0;
+    case 'high':
+      return alarm.threshold !== '' && Number(value) > Number(alarm.threshold);
+    case 'low':
+      return alarm.threshold !== '' && Number(value) < Number(alarm.threshold);
+    case 'code':
+      return alarm.threshold !== '' && String(value) === alarm.threshold;
+  }
+}
+
+/** 卡片上顯示的文字：數位用狀態文字，數值加單位，代碼用對照文字。 */
+export function displayValue(point: IoPoint, value: number | string): string {
+  if (isBinary(point)) {
+    const on = Number(value) === 1;
+    return (on ? point.onText : point.offText) || (on ? '1' : '0');
+  }
+  const states = multiStates(point);
+  if (states)
+    return (
+      states.find((row) => row.code === String(value))?.text || String(value)
+    );
+  const decimals = point.decode.kind === 'number' ? point.decode.decimals : 0;
+  const number = Number(value);
+  const text = Number.isFinite(number)
+    ? number.toFixed(Math.max(0, Math.min(decimals, 6)))
+    : '—';
+  return `${text} ${point.unit}`.trim();
+}

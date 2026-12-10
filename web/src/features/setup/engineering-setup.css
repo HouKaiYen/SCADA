@@ -1,53 +1,62 @@
 .setup {
   display: grid;
-  gap: 16px;
+  gap: 10px;
 }
 .setup > * {
   min-width: 0;
 }
 
+/* 建置步驟：顯示於頁首導覽列，單列精簡分頁 */
 .setup-steps {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow-x: auto;
-  background: white;
-  border: 1px solid #dbe3ee;
-  border-radius: 10px;
-  padding: 8px;
+  scrollbar-width: thin;
 }
 .setup-steps ol {
-  list-style: none;
+  display: flex;
+  gap: 2px;
   margin: 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(8, minmax(132px, 1fr));
-  gap: 6px;
+  list-style: none;
 }
 .setup-steps button {
-  width: 100%;
-  min-height: 56px;
-  display: flex;
-  gap: 8px;
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  text-align: left;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 8px;
   border-color: transparent;
+  border-radius: 6px;
   background: transparent;
-  padding: 6px 8px;
+  color: #304863;
+  font-size: 0.84rem;
+  white-space: nowrap;
 }
-.setup-steps button:hover {
-  background: #f4f8ff;
+.setup-steps button:hover,
+.setup-steps button:focus-visible {
+  background: #edf4ff;
 }
 .setup-steps button[aria-current='step'] {
-  background: #edf4ff;
+  background: #e6efff;
   border-color: #2063b9;
+  color: #174f9f;
+  font-weight: 700;
+}
+.setup-steps button[data-status='pending'] {
+  color: #6b7a8f;
 }
 .setup-step-number {
-  flex: none;
-  width: 28px;
-  height: 28px;
   display: grid;
   place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: #e7edf4;
   color: #34465c;
+  font-size: 0.7rem;
   font-weight: 700;
 }
 .setup-steps button[data-status='done'] .setup-step-number {
@@ -55,61 +64,36 @@
   color: white;
 }
 .setup-steps button[aria-current='step'] .setup-step-number {
-  outline: 2px solid #2063b9;
-  outline-offset: 1px;
+  background: #2063b9;
+  color: white;
 }
-.setup-step-text {
-  display: grid;
-  line-height: 1.25;
-}
-.setup-step-text strong {
-  font-size: 0.92rem;
-  white-space: nowrap;
-}
-.setup-step-text small {
-  color: #50617a;
-}
-.setup-steps button[data-status='todo'] small {
-  color: #a15c00;
-}
-.setup-steps button[data-status='done'] small {
-  color: #1f7a4d;
-}
-.setup-steps button[data-status='pending'] {
+.setup-step-status {
+  font-size: 0.75rem;
   color: #6b7a8f;
 }
-
-.setup-heading {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-}
-.setup-heading h2 {
-  margin: 0;
-}
-.setup-status {
-  border-radius: 5px;
-  padding: 2px 8px;
-  font-size: 0.85rem;
-  background: #e7edf4;
-  color: #34465c;
-}
-.setup-status[data-status='done'] {
-  background: #e3f4ea;
+.setup-steps button[data-status='done'] .setup-step-status {
   color: #1f7a4d;
 }
-.setup-status[data-status='todo'] {
-  background: #fff3df;
-  color: #8a4b00;
+.setup-steps button[data-status='todo'] .setup-step-status {
+  color: #a15c00;
+  font-weight: 700;
+}
+.setup-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .setup-notice {
   margin: 0;
-  padding: 10px 14px;
+  padding: 6px 12px;
   border-left: 4px solid #d98a00;
   border-radius: 6px;
   background: #fff8ea;
+  font-size: 0.9rem;
 }
 
 .setup-placeholder ul {
@@ -125,4 +109,10 @@
 }
 .setup-pager button:disabled {
   visibility: hidden;
+}
+
+/* 工程建置流程善用畫面寬度 */
+.content:has(> .setup) {
+  width: min(100%, 1760px);
+  padding-inline: clamp(10px, 1.6vw, 24px);
 }

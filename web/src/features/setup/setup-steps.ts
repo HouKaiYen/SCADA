@@ -36,7 +36,8 @@ export const setupSteps: readonly SetupStep[] = [
     items: [
       'Modbus TCP（閘道或 TCP 設備）',
       'Modbus RTU 匯流排',
-      'BACnet/IP 設備位址（於 ③ 設定）',
+      '通訊模組與 Unit ID',
+      '模組的通訊位址（依規格產生、範圍、匯入）',
     ],
   },
   {
@@ -44,10 +45,9 @@ export const setupSteps: readonly SetupStep[] = [
     number: 3,
     title: '設備與點位',
     items: [
-      '建立設備並指定樓層與子系統',
-      '綁定點位位址與訊號型別',
-      '點位角色、單位與顯示',
-      '匯入點位表',
+      '通訊位址分配給設備與點位',
+      '狀態文字與單位',
+      '警報條件、文字與等級',
     ],
   },
   {
@@ -102,7 +102,7 @@ export function stepStatuses({
   return {
     floors: siteReady ? 'done' : 'todo',
     communication: 'none',
-    points: 'pending',
+    points: 'none',
     graphics: 'none',
     alarms: 'pending',
     schedules: 'none',

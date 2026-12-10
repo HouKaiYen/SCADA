@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CommunicationStep } from '../communication/CommunicationStep';
+import { AssignmentStep } from '../io/AssignmentStep';
 import { PreviewSchedules } from '../schedules/PreviewSchedules';
 import { loadSiteConfig } from '../site/site-floor-store';
 import { PreviewSubsystemList } from '../subsystems/PreviewSubsystemList';
@@ -16,6 +17,7 @@ import {
   type StepKey,
   type StepStatus,
 } from './setup-steps';
+import { PageBarPortal } from '../../shared/ui/PageBarSlot';
 import './engineering-setup.css';
 
 const statusLabels: Record<StepStatus, { icon: string; text: string }> = {
@@ -105,43 +107,39 @@ export function EngineeringSetup() {
 
   return (
     <div className="setup">
-      <nav className="setup-steps" aria-label="建置步驟">
-        <ol ref={stepList}>
-          {setupSteps.map((item) => {
-            const status = statusLabels[statuses[item.key]];
-            return (
-              <li key={item.key}>
-                <button
-                  type="button"
-                  data-status={statuses[item.key]}
-                  aria-current={item.key === current ? 'step' : undefined}
-                  onClick={() => go(item.key)}
-                >
-                  <span className="setup-step-number" aria-hidden="true">
-                    {item.number}
-                  </span>
-                  <span className="setup-step-text">
-                    <strong>{item.title}</strong>
-                    <small>
-                      <span aria-hidden="true">{status.icon} </span>
-                      {status.text}
-                    </small>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
+      <PageBarPortal>
+        <nav className="setup-steps" aria-label="建置步驟">
+          <ol ref={stepList}>
+            {setupSteps.map((item) => {
+              const status = statusLabels[statuses[item.key]];
+              return (
+                <li key={item.key}>
+                  <button
+                    type="button"
+                    data-status={statuses[item.key]}
+                    aria-current={item.key === current ? 'step' : undefined}
+                    title={`${item.number}. ${item.title}：${status.text}`}
+                    onClick={() => go(item.key)}
+                  >
+                    <span className="setup-step-number" aria-hidden="true">
+                      {item.number}
+                    </span>
+                    {item.title}
+                    <span className="setup-step-status" aria-hidden="true">
+                      {status.icon}
+                    </span>
+                    <span className="setup-sr-only">（{status.text}）</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+      </PageBarPortal>
 
-      <header className="setup-heading">
-        <h2>
-          {step.number}. {step.title}
-        </h2>
-        <span className="setup-status" data-status={statuses[step.key]}>
-          {statusLabels[statuses[step.key]].text}
-        </span>
-      </header>
+      <h2 className="setup-sr-only">
+        {step.number}. {step.title}（{statusLabels[statuses[step.key]].text}）
+      </h2>
 
       {blocker && (
         <p className="setup-notice" role="note">
@@ -207,6 +205,8 @@ function StepContent({
       );
     case 'communication':
       return <CommunicationStep />;
+    case 'points':
+      return <AssignmentStep />;
     case 'graphics':
       return (
         <div className="overview">

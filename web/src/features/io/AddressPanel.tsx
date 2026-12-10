@@ -1,0 +1,338 @@
+import { useState } from 'react';
+import {
+  addressRef,
+  generateRange,
+  generateProtocolRange,
+  areaNames,
+  formatRef,
+  type Area,
+  mergeAddresses,
+  parseImport,
+  pointsOnAddress,
+  sourceUsers,
+  sortAddresses,
+  type IoData,
+  type IoModule,
+} from './io';
+import './io.css';
+
+type Method = 'range' | 'import';
+
+/** 模組的原始通訊位址清單（位元或 16 位元暫存器）。 */
+export function AddressPanel({
+  module,
+  data,
+  onChange,
+}: {
+  module: IoModule;
+  data: IoData;
+  onChange: (next: IoData, message: string) => void;
+}) {
+  const [method, setMethod] = useState<Method>('range');
+  const [error, setError] = useState('');
+  const addresses = sortAddresses(
+    data.addresses.filter((item) => item.moduleId === module.id),
+  );
+
+  function add(list: Parameters<typeof mergeAddresses>[1], extra = '') {
+    const result = mergeAddresses(data.addresses, list, () =>
+      crypto.randomUUID(),
+    );
+    setError('');
+    onChange(
+      { ...data, addresses: result.addresses },
+      `「${module.name}」新增 ${result.added} 個位址` +
+        (result.skipped ? `，略過 ${result.skipped} 個已存在的位址` : '') +
+        extra +
+        '。',
+    );
+  }
+
+  return (
+    <div className="address-panel">
+      <div className="address-methods" role="tablist" aria-label="新增位址方式">
+        {(
+          [
+            ['range', '加入位址範圍'],
+            ['import', '匯入 CSV／貼上'],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={method === key}
+            onClick={() => {
+              setMethod(key);
+              setError('');
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="address-method-body" role="tabpanel">
+        {method === 'range' ? (
+          <RangeForm
+            onSubmit={(from, to, note, area) => {
+              const result = area
+                ? generateProtocolRange(module.id, area, from, to, note)
+                : generateRange(module.id, from, to, note);
+              if (result.ok) add(result.addresses);
+              else setError(result.error);
+            }}
+          />
+        ) : (
+          <ImportForm
+            onSubmit={(text) => {
+              const result = parseImport(module.id, text);
+              if (result.addresses.length === 0 && result.errors.length === 0) {
+                setError('沒有可匯入的資料');
+                return;
+              }
+              add(
+                result.addresses,
+                result.errors.length
+                  ? `；${result.errors.length} 列有誤未匯入（${result.errors
+                      .slice(0, 3)
+                      .map((item) => `第 ${item.line} 列：${item.message}`)
+                      .join('；')}${result.errors.length > 3 ? '…' : ''}）`
+                  : '',
+              );
+            }}
+          />
+        )}
+        {error && <p className="field-error">{error}</p>}
+      </div>
+
+      <div className="address-table-scroll">
+        <table className="address-table">
+          <thead>
+            <tr>
+              <th scope="col">位址</th>
+              <th scope="col">備註</th>
+              <th scope="col">使用情形</th>
+              <th scope="col">
+                <span className="visually-hidden">操作</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {addresses.length === 0 && (
+              <tr>
+                <td colSpan={4}>尚未建立位址，請用上方任一方式新增。</td>
+              </tr>
+            )}
+            {addresses.map((item) => {
+              const points = pointsOnAddress(item.id, data);
+              const sources = sourceUsers(item.id, data);
+              return (
+                <tr key={item.id}>
+                  <th scope="row">{addressRef(item)}</th>
+                  <td>
+                    <input
+                      aria-label={`${addressRef(item)} 備註`}
+                      value={item.note}
+                      onChange={(event) =>
+                        onChange(
+                          {
+                            ...data,
+                            addresses: data.addresses.map((a) =>
+                              a.id === item.id
+                                ? { ...a, note: event.target.value }
+                                : a,
+                            ),
+                          },
+                          '',
+                        )
+                      }
+                    />
+                  </td>
+                  <td>
+                    {points.length === 0 && sources.length === 0 ? (
+                      <span className="unassigned">未使用</span>
+                    ) : (
+                      points
+                        .map((point) => {
+                          const equipment = data.equipment.find(
+                            (e) => e.id === point.equipmentId,
+                          );
+                          const part =
+                            point.addressId !== item.id ? '（後續字組）' : '';
+                          return `${equipment?.name ?? ''}｜${point.pointName}${part}`;
+                        })
+                        .concat(
+                          sources.map(
+                            ({ point, role }) => `${point.pointName} 的${role}`,
+                          ),
+                        )
+                        .join('、')
+                    )}
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (points.length > 0 || sources.length > 0) {
+                          onChange(
+                            data,
+                            `${addressRef(item)} 已被點位使用，請先在 ③ 移除點位。`,
+                          );
+                          return;
+                        }
+                        onChange(
+                          {
+                            ...data,
+                            addresses: data.addresses.filter(
+                              (a) => a.id !== item.id,
+                            ),
+                          },
+                          `已刪除 ${addressRef(item)}。`,
+                        );
+                      }}
+                    >
+                      刪除
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function RangeForm({
+  onSubmit,
+}: {
+  /** area 有值時 from、to 為協定位址（自 0 起） */
+  onSubmit: (from: string, to: string, note: string, area?: Area) => void;
+}) {
+  const [format, setFormat] = useState<'ref' | 'protocol'>('ref');
+  const [area, setArea] = useState<Area>('holdingRegister');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [note, setNote] = useState('');
+  const protocol = format === 'protocol';
+  const start = Number(from);
+  const preview =
+    protocol && /^\d+$/.test(from.trim()) && start <= 65535
+      ? `＝ 參考位址 ${formatRef(area, start)}${
+          /^\d+$/.test(to.trim()) && Number(to) <= 65535
+            ? `–${formatRef(area, Number(to))}`
+            : ''
+        }`
+      : '';
+  return (
+    <div className="method-form">
+      <label>
+        位址格式
+        <select
+          aria-label="位址格式"
+          value={format}
+          onChange={(event) =>
+            setFormat(event.target.value as 'ref' | 'protocol')
+          }
+        >
+          <option value="ref">參考位址（00001、40001）</option>
+          <option value="protocol">協定位址（自 0 起，選區段）</option>
+        </select>
+      </label>
+      {protocol && (
+        <label>
+          區段
+          <select
+            aria-label="區段"
+            value={area}
+            onChange={(event) => setArea(event.target.value as Area)}
+          >
+            {(Object.keys(areaNames) as Area[]).map((item) => (
+              <option key={item} value={item}>
+                {areaNames[item]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <label>
+        起始位址
+        <input
+          value={from}
+          inputMode={protocol ? 'numeric' : undefined}
+          placeholder={protocol ? '0' : '00017'}
+          onChange={(event) => setFrom(event.target.value)}
+        />
+      </label>
+      <label>
+        結束位址
+        <input
+          value={to}
+          inputMode={protocol ? 'numeric' : undefined}
+          placeholder={
+            protocol ? '7（單一位址可留空）' : '00022（單一位址可留空）'
+          }
+          onChange={(event) => setTo(event.target.value)}
+        />
+      </label>
+      <label>
+        備註（單一位址時）
+        <input value={note} onChange={(event) => setNote(event.target.value)} />
+      </label>
+      <button
+        type="button"
+        className="primary"
+        onClick={() => onSubmit(from, to, note, protocol ? area : undefined)}
+      >
+        加入
+      </button>
+      {preview && <p className="hint">{preview}</p>}
+      <p className="hint">
+        {protocol
+          ? '協定位址是 Modbus 封包中的位址，自 0 起算；廠商文件寫「位址 0x0001」或「Starting Address 1」時填 1，系統換算為參考位址（例如 Coil 1＝00002）。'
+          : '使用 Modbus 參考位址：0xxxx＝Coil、1xxxx＝Discrete Input、3xxxx＝Input Register、4xxxx＝Holding Register，超過 9999 時用 6 碼（例如 410001）。每個位址是一個位元或一個 16 位元暫存器，資料型別在 ③ 解碼時設定。'}
+      </p>
+    </div>
+  );
+}
+
+function ImportForm({ onSubmit }: { onSubmit: (text: string) => void }) {
+  const [text, setText] = useState('');
+  return (
+    <div className="method-import">
+      <label>
+        貼上點表（可直接從 Excel 複製）或選擇 CSV 檔
+        <textarea
+          rows={6}
+          value={text}
+          placeholder={'位址,備註\n00001,DI 1\n00017,DO 1\n40001,電流 L'}
+          onChange={(event) => setText(event.target.value)}
+        />
+      </label>
+      <div className="method-import-actions">
+        <input
+          type="file"
+          accept=".csv,text/csv,text/plain"
+          aria-label="選擇 CSV 檔"
+          onChange={async (event) => {
+            const file = event.target.files?.[0];
+            if (file) setText(await file.text());
+          }}
+        />
+        <button
+          type="button"
+          className="primary"
+          disabled={text.trim() === ''}
+          onClick={() => onSubmit(text)}
+        >
+          匯入
+        </button>
+      </div>
+      <p className="hint">
+        欄位：位址（00001／10001／30001／40001
+        格式）、備註（選填）。第一列若為標題會自動略過。
+      </p>
+    </div>
+  );
+}
