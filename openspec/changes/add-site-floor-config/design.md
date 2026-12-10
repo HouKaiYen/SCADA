@@ -14,7 +14,7 @@
 - 案場配置以單一文件讀寫，讓畫面整頁編輯、一次儲存，並以版本避免覆蓋。
 
 **Non-Goals:**
-- 不重寫各子系統圖控的模擬資料內容；圖控改用樓層物件屬於暫緩的第 4 組任務。
+- 各子系統圖控的內容屬於 `add-subsystem-graphics`，本變更只提供頁面、平面圖與順序。
 - 不做即時推播設定變更；其他使用者重新載入後讀到新設定。
 - 不搬移既有 localStorage 資料；初始配置為空白（見 spec「初始案場配置」）。
 
@@ -77,20 +77,33 @@
 - 收到 409 時提示「設定已被其他人更新」，提供重新載入，不自動覆蓋。
 - 監控總覽與子系統路由改依 `GET` 回傳的 `enabled` 判斷，取代 localStorage 的 `isConfigured`。
 
-### 6. 圖控改用頁面物件（暫緩）
+### 6. 圖控改用頁面物件
 
-- `GraphicFloorRail` 接收 `floors: SiteFloor[]`、`selectedId`、`onSelect(id)`，反轉顯示名稱。
-- `PreviewGraphic` 自案場配置取該子系統的頁面，預設選清單最下方的頁面；無頁面時顯示提示與 `/engineering/subsystems` 連結。
-- `GraphicViewProps.floor`、`useFloorState`、各子系統元件與 `IntercomFloorPlan` 改為 `SiteFloor`：鍵與 `scope` 用 `floor.id`，顯示文字與點位代碼用 `floor.name`。`/icons` 不傳頁面的用法不變。
+圖控已改用 `SiteFloor`：鍵用 `id`，顯示文字用 `name`，`previewFloors` 已移除。`PreviewGraphic` 讀取子系統配置的頁面，預設選最下方；目前資料來源仍是瀏覽器，任務 3.3 改接 API。
 
 替代方案：保留數字並以清單索引當作模擬種子。顯示文字仍會是錯的（B1 顯示成「3 樓」），不採用。
+
+### 7. 平面圖
+
+- 平面圖屬於頁面，所有子系統共用。`site_plans`：`id uuid` PK、`name`、`media_type`、`width`、`height`、`content bytea`；`site_pages.plan_id` 可為空，多個頁面可指向同一張。
+- `POST /api/site/plans` 上傳並回傳 `id` 與尺寸，伺服器以檔案內容判斷格式；`GET /api/site/plans/{id}` 取得圖檔，需登入，並具任一使用該圖之頁面的查看權限或配置權限。頁面與圖面的對應隨 `PUT /api/site/configuration` 儲存（`pages[].planId`）。成功儲存時清除沒有頁面使用、且上傳超過一天的圖檔，避免刪到其他人尚未儲存的上傳。
+- 圖控一律以寬 1515 為座標寬度，高度依圖面比例，標記與線條大小不受原圖解析度影響。標記與攝影機以百分比保存，燈具垂直座標依圖面高度換算，換圖後維持相對位置。
+- 預覽版圖檔存在 IndexedDB（localStorage 容量不足），預設 3F–12F 使用內建示範圖；接上 API 後兩者移除。
+
+替代方案：
+- 每個子系統各自上傳底圖：相同樓層要重複上傳與更換，使用者選擇不採用。少數例外可另建頁面，只讓該子系統勾選。
+- 直接支援 PDF 或 CAD：需要轉檔元件，首版由工程人員先轉成圖片。
+
+### 8. 子系統順序
+
+`site_subsystems` 新增 `sort_order int`，隨案場配置儲存；API 的 `subsystems` 依順序回傳。各處透過 `orderedSubsystems` 取得，不各自排序。
 
 ## Risks / Trade-offs
 
 - [前後端各有一份檢查規則可能不一致] → 伺服器為準；BDD 以 API 直接送出違規資料驗證，前端純函式以 Vitest 驗證，兩邊共用規格情境。
 - [整份替換在頁面很多時請求較大] → 頁面數有限（數十到數百），單一交易替換可接受。
 - [升級後監控總覽沒有子系統] → 屬預期（spec「初始案場配置」），工程區提示先建立頁面並啟用子系統。
-- [圖控暫緩期間仍固定顯示 3F–12F] → 與案場配置不一致屬已知狀態，第 4 組任務完成後消除。
+- [圖檔較大拖慢頁面] → 單檔上限 20 MB，圖檔以 `id` 長期快取；多頁共用同一張只下載一次。
 - [頁面多時矩陣過寬] → 第一欄固定、表格容器橫向捲動。
 
 ## Migration Plan

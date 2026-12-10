@@ -1,0 +1,101 @@
+# Design
+
+## Context
+
+前端預覽已完成並經使用者試用，資料存在瀏覽器：
+
+| 內容 | 前端位置 | 目前的資料 |
+|---|---|---|
+| 一般子系統 | `features/graphics/`（`EquipmentGraphic`、`PinnedCards`、`DevicePlan`） | 設備取自 ③ 的預覽資料，位置、大小、文字存 localStorage |
+| 照明 | `features/lighting/` | 開關取自 ③，燈具存 localStorage |
+| 監視、電梯 | `features/surveillance/`、`features/elevator/` | 來源設定存 localStorage，影像為模擬；密碼不保存，只記錄是否已輸入 |
+| 能源管理 | `features/energy/`、`features/io/meter.ts` | 表與項目存於 ③，順序存 localStorage，讀值為示範 |
+
+後端現況：
+- `GraphicPage`（`scada_graphic_pages`）以 `slug` 識別，含背景圖、JSON 版面與版本檢查；查看授權、即時訂閱與備份都以 `slug` 為資源。
+- `CameraStream` 將 MediaMTX 的 HLS 轉為同來源端點並檢查 `camera-view`，攝影機別名與路徑寫在主機設定 `CameraVideo:Streams`，來源連結在 MediaMTX 設定中。
+
+## Goals / Non-Goals
+
+**Goals:**
+- 保留使用者確認過的操作，只替換資料來源。
+- 沿用圖控版本檢查、授權、即時訂閱、控制入口與影像代理，不另建平行機制。
+
+**Non-Goals:**
+- 溫濕度連動。正式功能使用 `equipment-control` 的一般連動規則。
+- 攝影機自動探索（ONVIF）、雲台控制、錄影回放。
+- 在平面圖同時疊加多個子系統。
+
+## Decisions
+
+### 1. 共用一個設備圖控
+
+一般子系統共用 `EquipmentGraphic`，設備來自 ③，不再為每個子系統維護示範畫面。子系統差異只剩少數條件：空調的連動示範、對講機警報時自動展開。
+
+圖面旁顯示以設備為單位，由工程人員在 ③ 設定。只有數值的設備排前面並放大，其餘依設備清單順序。
+
+替代方案：
+- 以點位為單位釘選：設定較細，但會把同一台設備拆開，控制與讀值分離，不採用。
+- 卡片浮在圖面上：會遮住平面圖，不採用。
+
+### 2. 圖控版面沿用 GraphicPage
+
+- 每個子系統與頁面的組合對應一筆 `GraphicPage`，`slug` 為 `{subsystemId}-{pageId}`（最長 48 字元，低於 64 上限）。授權、訂閱、版本檢查與備份可直接沿用。
+- 背景改為可空值：這類頁面的平面圖取自 `site_pages.plan_id`（見 `add-site-floor-config`）。既有自帶背景的圖控不變。
+- 首次儲存前沒有資料列，讀取時回傳空版面與版本 0。授權介面列出已配置的子系統頁面，不要求先儲存版面。
+- `layout` 依子系統保存設備位置或燈具，皆為 JSON。設備位置以 `equipmentId` 對應，設備刪除後忽略。
+- 標記大小與顯示名稱屬於子系統：新增 `scada_graphic_settings(subsystem_id PK, marker_size, show_labels, revision)`。
+
+替代方案：另建子系統圖控資料表。會重做授權、訂閱與備份，不採用。
+
+### 3. 照明
+
+- 燈具保存在該頁 `layout.lights`，以 `switchId`（控制點位 ID）歸屬開關。伺服器檢查燈具 ID 不重複、輪廓至少三點與座標範圍；`switchId` 不存在時仍接受，供「開關已移除」的燈具保留。
+- 座標以 1515×1080 的基準保存，顯示時依圖面比例換算垂直座標，換圖後維持相對位置。
+- 中空區域以外框加多個空洞輪廓表示，不合併為單一自交多邊形，編輯與點選較單純。
+
+### 4. 攝影機與 MediaMTX
+
+- `scada_cameras`：`id uuid`、`page_id`（平面圖攝影機）或 `equipment_id`（電梯車廂，唯一），兩者擇一；`code`、`name`、`x`、`y`、`bearing`、`field_of_view`、`url`、`username`、`password_protected`、`revision`。
+- 密碼以 ASP.NET Core Data Protection 加密，金鑰存於服務帳號專用目錄。API 以 `hasPassword` 表示；更新時未提供密碼代表沿用，明確清除才移除。
+- SCADA 透過只綁定本機回環的 MediaMTX 控制 API 新增、更新與移除路徑，路徑名稱使用攝影機 ID。啟動時以資料庫為準重新同步。`CameraVideo:Streams` 於遷移時匯入別名，來源連結需由工程人員重新輸入。
+- 播放沿用 `/api/cameras/{camera}/index.m3u8`。Safari 使用原生 HLS，其他瀏覽器使用隨前端離線封裝的 `hls.js`。
+- 預覽建立短效的暫時路徑，限圖控編輯權限、限制同時數量並在關閉或逾時後移除。伺服器只接受允許的協定，拒絕回環、鏈路本機位址與解析到這些位址的主機名稱，避免預覽被用來探測主機服務。
+
+替代方案：瀏覽器直接播放 RTSP。瀏覽器不支援，且會暴露內網位址與憑證，不採用。
+
+### 5. 電梯
+
+電梯就是 ③ 的設備，監控頁使用與預覽相同的設備卡片。車廂監視器以 `equipment_id` 關聯，設備刪除時一併移除並清除 MediaMTX 路徑。
+
+### 6. 電表與水表
+
+- `scada_equipment` 新增 `meter`（JSON：`kind`、`moduleId`、`items`），設備點位新增 `meter_item`，同一設備內不重複。讀值、離線與歷史沿用一般設備點位。
+- 卡片順序：`scada_equipment.display_order`，僅能源管理使用。
+- 用量與趨勢沿用既有 `EnergyUsageController`，以累計項目的點位查詢。
+
+### 7. 沒有平面圖
+
+監控頁只把圖面換成說明，設備卡片、照明開關與影像清單照常顯示，避免少一張圖就無法控制。編輯頁因為需要圖面擺放，改為提示並連到「子系統及頁面」。
+
+## Risks / Trade-offs
+
+- [圖控由示範設備改為實際設備，沒有設備的頁面變成空白] → 明確提示並連到 ③。
+- [設備很多時圖面旁卡片過長] → 預設不顯示，側邊獨立捲動，不影響圖面。
+- [未顯示在圖面旁的安全設備，警報開關需點標記才能操作] → 使用者已確認；重要區域可自行勾選。
+- [MediaMTX 與資料庫不同步] → 以資料庫為準，儲存後與啟動時同步，失敗時攝影機標示無影像並記錄，不回滾其他設定。
+- [攝影機憑證外洩] → 加密保存、不回傳、不寫入紀錄；備份依 `project-backup` 的保護規則處理。
+- [H.265 來源在部分瀏覽器無法播放] → 預覽時即可發現並提示改用 H.264 子串流，首版不轉碼。
+
+## Migration Plan
+
+1. 先部署 `add-site-floor-config` 與 `add-equipment-point-mapping` 的後端。
+2. 套用本變更的遷移；既有 `GraphicPage` 保留，新頁面在首次儲存時建立。
+3. 匯入攝影機別名，由工程人員補上來源並預覽確認。
+4. 部署前端。瀏覽器中的預覽資料不匯入。
+5. 回退時還原應用程式版本與資料庫備份，MediaMTX 恢復原設定檔。
+
+## Open Questions
+
+- 溫濕度連動預計在 ⑥「排程與連動」設定、監控頁只顯示是否啟用，待使用者確認。確認前保留預覽中的示範面板，不接後端。
+- 既有以 `slug` 建立的舊圖控是否仍需提供入口，或於新圖控上線後移除。
