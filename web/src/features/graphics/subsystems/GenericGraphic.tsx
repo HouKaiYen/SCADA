@@ -5,6 +5,7 @@ import { previewFloorImage } from '../devices/preview-floor';
 import { sensorDevice } from '../devices/sensor-device';
 import {
   assetParts,
+  placeDevices,
   useFloorState,
   type GraphicViewProps,
 } from './graphic-view';
@@ -14,7 +15,8 @@ export function GenericGraphic({
   subsystem,
   floor,
   editing,
-  position,
+  positions,
+  onMove,
   markerBaseSize,
   editor,
 }: GraphicViewProps) {
@@ -30,7 +32,7 @@ export function GenericGraphic({
     status: reading.state,
     reading: reading.unit,
     room: `${floor} 樓`,
-    x: position,
+    x: 50,
     y: 49,
   });
 
@@ -55,7 +57,11 @@ export function GenericGraphic({
     >
       <FloorPlan
         image={previewFloorImage(floor)}
-        devices={[{ ...device, points: acknowledgements.apply(device.points) }]}
+        devices={placeDevices(
+          [{ ...device, points: acknowledgements.apply(device.points) }],
+          positions,
+        )}
+        onMove={onMove}
         markerBaseSize={markerBaseSize}
         scope={String(floor)}
         onAcknowledge={(_, point) => acknowledgements.acknowledge(point.id)}

@@ -1,10 +1,15 @@
 import { useState, type ComponentType, type ReactNode } from 'react';
-import { defaultMarkerBaseSize } from '../../shared/floor-plan/marker-scale';
 import { IntercomFloorPlan } from '../intercom/IntercomFloorPlan';
 import type { PreviewSubsystem } from '../subsystems/preview-subsystems';
 import { previewFloors } from './devices/preview-floor';
 import { LightingCircuitPreview } from './gallery/LightingCircuitPreview';
+import {
+  loadGraphicLayout,
+  saveGraphicLayout,
+  type GraphicLayout,
+} from './graphic-layout-store';
 import { GraphicFloorRail } from './GraphicBoard';
+import { MarkerSizeFields } from './MarkerSizeFields';
 import { GenericGraphic } from './subsystems/GenericGraphic';
 import type { GraphicViewProps } from './subsystems/graphic-view';
 import { HvacGraphic } from './subsystems/HvacGraphic';
@@ -20,63 +25,60 @@ const views: Partial<Record<string, ComponentType<GraphicViewProps>>> = {
   safety: SecurityGraphic,
 };
 
-function storedNumber(key: string, fallback: number) {
-  const value = Number(localStorage.getItem(key));
-  return localStorage.getItem(key) === null || !Number.isFinite(value)
-    ? fallback
-    : value;
-}
+/** 監控另有專用畫面，尚未套用圖控編輯的設定 */
+const unsupportedEditing = new Set(['lighting', 'intercom']);
 
 function GraphicEditor({
-  position,
   markerBaseSize,
+  moved,
+  dirty,
   saved,
-  onPositionChange,
   onMarkerSizeChange,
+  onResetPositions,
   onSave,
 }: {
-  position: number;
   markerBaseSize: number;
+  /** 本樓層有標記不在預設位置 */
+  moved: boolean;
+  dirty: boolean;
   saved: boolean;
-  onPositionChange: (value: number) => void;
   onMarkerSizeChange: (value: number) => void;
+  onResetPositions: () => void;
   onSave: () => void;
 }) {
   return (
     <section className="panel wide">
       <h2>圖控編輯</h2>
       <form
+        className="graphic-editor"
         onSubmit={(event) => {
           event.preventDefault();
           onSave();
         }}
       >
-        <label htmlFor="position">主要點位水平位置</label>
-        <input
-          id="position"
-          type="range"
-          min="20"
-          max="80"
-          value={position}
-          onChange={(event) =>
-            onPositionChange(event.currentTarget.valueAsNumber)
-          }
-        />
-        <label htmlFor="marker-size">標記基準大小（原圖像素）</label>
-        <input
-          id="marker-size"
-          type="range"
-          min="32"
-          max="96"
-          step="4"
+        <fieldset>
+          <legend>標記位置</legend>
+          <p>
+            直接拖曳圖面上的標記。選取標記後可用方向鍵微調，按住 Shift
+            移動較多。
+          </p>
+          <button type="button" disabled={!moved} onClick={onResetPositions}>
+            恢復本樓層預設位置
+          </button>
+        </fieldset>
+        <MarkerSizeFields
           value={markerBaseSize}
-          onChange={(event) =>
-            onMarkerSizeChange(event.currentTarget.valueAsNumber)
-          }
+          onChange={onMarkerSizeChange}
         />
-        <button className="primary">儲存圖控</button>
+        <button className="primary" disabled={!dirty}>
+          儲存圖控
+        </button>
         <output aria-live="polite">
-          {saved ? '已儲存。重新載入監控圖控即可查看。' : ''}
+          {dirty
+            ? '有未儲存的變更。'
+            : saved
+              ? '已儲存，監控圖控重新載入後更新。'
+              : ''}
         </output>
       </form>
     </section>
@@ -90,22 +92,26 @@ export function PreviewGraphic({
   subsystem: PreviewSubsystem;
   editing: boolean;
 }) {
-  const positionKey = 'scada-preview-position-' + subsystem.id;
-  const markerKey = 'scada-preview-marker-size-' + subsystem.id;
   const [floor, setFloor] = useState<number>(previewFloors[0]);
-  const readPosition = (selected: number) =>
-    storedNumber(`${positionKey}-${selected}F`, storedNumber(positionKey, 50));
-  const [position, setPosition] = useState(() =>
-    readPosition(previewFloors[0]),
+  const [layout, setLayout] = useState(() =>
+    loadGraphicLayout(subsystem.id, previewFloors[0]),
   );
-  const [markerBaseSize, setMarkerBaseSize] = useState(() =>
-    storedNumber(markerKey, defaultMarkerBaseSize),
-  );
+  const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
 
+  function updateLayout(change: (current: GraphicLayout) => GraphicLayout) {
+    setLayout(change);
+    setDirty(true);
+    setSaved(false);
+  }
+
   function selectFloor(selected: number) {
+    if (selected === floor) return;
+    if (dirty && !window.confirm('有未儲存的變更，要放棄並切換樓層嗎？'))
+      return;
     setFloor(selected);
-    setPosition(readPosition(selected));
+    setLayout(loadGraphicLayout(subsystem.id, selected));
+    setDirty(false);
     setSaved(false);
   }
 
@@ -133,39 +139,51 @@ export function PreviewGraphic({
     );
 
   const View = views[subsystem.id] ?? GenericGraphic;
+  const canEdit = editing && !unsupportedEditing.has(subsystem.id);
+  const editor = canEdit ? (
+    <GraphicEditor
+      markerBaseSize={layout.markerBaseSize}
+      moved={Object.keys(layout.positions).length > 0}
+      dirty={dirty}
+      saved={saved}
+      onMarkerSizeChange={(markerBaseSize) =>
+        updateLayout((current) => ({ ...current, markerBaseSize }))
+      }
+      onResetPositions={() =>
+        updateLayout((current) => ({ ...current, positions: {} }))
+      }
+      onSave={() => {
+        saveGraphicLayout(subsystem.id, floor, layout);
+        setDirty(false);
+        setSaved(true);
+      }}
+    />
+  ) : (
+    editing && (
+      <section className="panel wide">
+        <h2>圖控編輯</h2>
+        <p>{subsystem.name}的監控畫面尚未支援調整標記位置與大小。</p>
+      </section>
+    )
+  );
   return workbench(
     'graphic-workbench--plan',
     <View
       subsystem={subsystem}
       floor={floor}
       editing={editing}
-      position={position}
-      markerBaseSize={markerBaseSize}
-      editor={
-        editing && (
-          <GraphicEditor
-            position={position}
-            markerBaseSize={markerBaseSize}
-            saved={saved}
-            onPositionChange={(value) => {
-              setPosition(value);
-              setSaved(false);
-            }}
-            onMarkerSizeChange={(value) => {
-              setMarkerBaseSize(value);
-              setSaved(false);
-            }}
-            onSave={() => {
-              localStorage.setItem(
-                `${positionKey}-${floor}F`,
-                String(position),
-              );
-              localStorage.setItem(markerKey, String(markerBaseSize));
-              setSaved(true);
-            }}
-          />
-        )
+      positions={layout.positions}
+      onMove={
+        canEdit
+          ? (device, position) =>
+              updateLayout((current) => ({
+                ...current,
+                positions: { ...current.positions, [device.id]: position },
+              }))
+          : undefined
       }
+      markerBaseSize={layout.markerBaseSize}
+      editor={editor}
     />,
   );
 }

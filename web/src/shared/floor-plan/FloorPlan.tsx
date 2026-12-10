@@ -11,7 +11,9 @@ import { MarkerBadgeView } from '../ui/StatusMarker';
 import { DeviceCard } from './DeviceCard';
 import { summarizeDevice } from './device-status';
 import { defaultMarkerBaseSize, markerSize } from './marker-scale';
+import type { MarkerPosition } from './marker-position';
 import type { FloorDevice, FloorPoint } from './types';
+import { useMarkerDrag } from './use-marker-drag';
 import '../ui/status-marker.css';
 import './floor-plan.css';
 
@@ -53,6 +55,7 @@ export function FloorPlan({
   markerBaseSize = defaultMarkerBaseSize,
   scope,
   onAcknowledge,
+  onMove,
 }: {
   image: FloorPlanImage;
   devices: readonly FloorDevice[];
@@ -60,6 +63,8 @@ export function FloorPlan({
   /** 切換樓層等情境時重設卡片狀態 */
   scope?: string;
   onAcknowledge?: (device: FloorDevice, point: FloorPoint) => void;
+  /** 提供時標記可拖曳，卡片改為只在點選時展開 */
+  onMove?: (device: FloorDevice, position: MarkerPosition) => void;
 }) {
   const cardPrefix = useId();
   const plan = useRef<HTMLDivElement>(null);
@@ -148,6 +153,8 @@ export function FloorPlan({
     nativeWidth: image.width,
     baseSize: markerBaseSize,
   });
+  const movable = onMove !== undefined;
+  const drag = useMarkerDrag({ plan, markerSize: size, onMove });
 
   return (
     <div
@@ -165,7 +172,9 @@ export function FloorPlan({
         const summary = summarizeDevice(device);
         const isPinned = pinned.has(device.id);
         const isOpen =
-          isPinned || hovered === device.id || focused === device.id;
+          drag.draggingId === undefined &&
+          (isPinned ||
+            (!movable && (hovered === device.id || focused === device.id)));
         const { vertical, horizontal } = placement(device);
         const cardId = `${cardPrefix}-${device.id}`;
         const state = summary.frame
@@ -182,6 +191,8 @@ export function FloorPlan({
             style={{ left: `${device.x}%`, top: `${device.y}%` }}
             data-open={isOpen}
             data-pinned={isPinned}
+            data-movable={movable || undefined}
+            data-dragging={drag.draggingId === device.id || undefined}
             data-vertical={vertical}
             data-horizontal={horizontal}
             onPointerEnter={(event) => {
@@ -211,7 +222,10 @@ export function FloorPlan({
                 if (event.currentTarget.matches(':focus-visible'))
                   setFocused(device.id);
               }}
-              onClick={() => togglePinned(device.id)}
+              {...drag.handlers(device)}
+              onClick={(event) => {
+                if (!drag.consumeClick(event)) togglePinned(device.id);
+              }}
             >
               <EquipmentIcon
                 kind={summary.icon.kind}

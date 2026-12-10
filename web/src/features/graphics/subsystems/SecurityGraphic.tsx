@@ -5,7 +5,11 @@ import { StatusMarker } from '../../../shared/ui/StatusMarker';
 import { GraphicBoard, type LegendItem } from '../GraphicBoard';
 import { previewFloorImage } from '../devices/preview-floor';
 import { sensorDevice, type SensorInput } from '../devices/sensor-device';
-import { useFloorState, type GraphicViewProps } from './graphic-view';
+import {
+  placeDevices,
+  useFloorState,
+  type GraphicViewProps,
+} from './graphic-view';
 
 type ArmingKey = 'infrared' | 'glassBreak';
 type SecurityArming = Record<ArmingKey, boolean>;
@@ -135,6 +139,8 @@ function detectorSensor(
 export function SecurityGraphic({
   floor,
   editing,
+  positions,
+  onMove,
   markerBaseSize,
   editor,
 }: GraphicViewProps) {
@@ -220,7 +226,8 @@ export function SecurityGraphic({
     >
       <FloorPlan
         image={previewFloorImage(floor)}
-        devices={devices}
+        devices={placeDevices(devices, positions)}
+        onMove={onMove}
         markerBaseSize={markerBaseSize}
         scope={String(floor)}
         onAcknowledge={(device, point) =>
