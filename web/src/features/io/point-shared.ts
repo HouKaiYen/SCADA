@@ -1,0 +1,47 @@
+import { loadSiteConfig } from '../site/site-floor-store';
+import { isConfigured, subsystems } from '../subsystems/preview-subsystems';
+import {
+  defaultNumber,
+  type AlarmLevel,
+  type Decode,
+  type Equipment,
+} from './io';
+
+export const levels: AlarmLevel[] = ['重大', '一般', '提示'];
+
+export const decodeKinds: { kind: Decode['kind']; label: string }[] = [
+  { kind: 'number', label: '數值' },
+  { kind: 'registerBit', label: '暫存器位元' },
+  { kind: 'codeMap', label: '代碼對照' },
+  { kind: 'bitField', label: '位元欄位（多個位元）' },
+];
+
+export function emptyDecode(kind: Decode['kind']): Decode {
+  if (kind === 'number') return defaultNumber;
+  if (kind === 'registerBit') return { kind, bit: 0 };
+  if (kind === 'codeMap') return { kind, codes: [{ code: '0', text: '' }] };
+  if (kind === 'bitField') return { kind, startBit: 0, length: 2, codes: [] };
+  return { kind: 'bit' };
+}
+
+/** 案場資訊：已啟用的子系統、各子系統配置的樓層。 */
+export function siteInfo() {
+  const config = loadSiteConfig(subsystems.map((item) => item.id));
+  const floorName = (id: string) =>
+    config.floors.find((item) => item.id === id)?.name ?? '未指定樓層';
+  const subsystemName = (id: string) =>
+    subsystems.find((item) => item.id === id)?.name ?? id;
+  return {
+    floors: config.floors,
+    enabledSubsystems: subsystems.filter((item) => isConfigured(item.id)),
+    /** 子系統配置的樓層（由低到高） */
+    floorsOf: (subsystemId: string) =>
+      config.floors.filter((floor) =>
+        (config.subsystemFloors[subsystemId] ?? []).includes(floor.id),
+      ),
+    floorName,
+    subsystemName,
+    label: (equipment: Equipment) =>
+      `${subsystemName(equipment.subsystemId)}｜${floorName(equipment.floorId)}｜${equipment.name}`,
+  };
+}

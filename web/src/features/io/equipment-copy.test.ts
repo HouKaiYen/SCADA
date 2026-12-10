@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import { copyEquipment, suggestedOffset } from './equipment-copy';
+import { emptyAlarm, type IoAddress, type IoData, type IoPoint } from './io';
+
+const di = (offset: number): IoAddress => ({
+  id: `di-${offset}`,
+  moduleId: 'm',
+  area: 'discreteInput',
+  offset,
+  note: '',
+});
+
+const point = (id: string, offset: number, extra: Partial<IoPoint> = {}) =>
+  ({
+    id,
+    addressId: `di-${offset}`,
+    equipmentId: 'e1',
+    pointName: id,
+    writable: false,
+    decode: { kind: 'bit' },
+    offText: '正常',
+    onText: '觸發',
+    unit: '',
+    alarm: emptyAlarm,
+    ...extra,
+  }) satisfies IoPoint;
+
+/** 對講機每戶 16 個 DI：DI1、DI5（壓扣）、SOS（DI11）。 */
+const data: IoData = {
+  modules: [
+    { id: 'm', connectionId: 'c', name: '對講', unitId: 1, online: true },
+  ],
+  addresses: Array.from({ length: 48 }, (_, i) => di(i)),
+  equipment: [
+    {
+      id: 'e1',
+      name: '2F 室內機',
+      subsystemId: 'intercom',
+      floorId: '2F',
+      runPointId: 'sos',
+    },
+  ],
+  points: [
+    point('di1', 0),
+    point('pushButton', 4),
+    point('sos', 10, { feedbackPointId: 'di1' }),
+  ],
+};
+
+let seq = 0;
+const createId = () => `new-${++seq}`;
+
+describe('copyEquipment', () => {
+  it('複製設備與點位，位址依位移遞增，實際值與狀態點位對應到新點位', () => {
+    seq = 0;
+    const result = copyEquipment(
+      data,
+      'e1',
+      { name: '3F 室內機', floorId: '3F', offset: 16 },
+      createId,
+    );
+    expect(result.missing).toEqual([]);
+    const copy = result.data.equipment.find((e) => e.name === '3F 室內機');
+    expect(copy).toMatchObject({ floorId: '3F', subsystemId: 'intercom' });
+    const points = result.data.points.filter((p) => p.equipmentId === copy?.id);
+    expect(points.map((p) => p.addressId)).toEqual(['di-16', 'di-20', 'di-26']);
+    const sos = points.find((p) => p.pointName === 'sos');
+    const di1 = points.find((p) => p.pointName === 'di1');
+    expect(sos?.feedbackPointId).toBe(di1?.id);
+    expect(copy?.runPointId).toBe(sos?.id);
+  });
+
+  it('目標位址尚未建立時不複製，並列出缺少的位址', () => {
+    const result = copyEquipment(
+      data,
+      'e1',
+      { name: '4F 室內機', floorId: '4F', offset: 40 },
+      createId,
+    );
+    expect(result.data).toBe(data);
+    expect(result.missing).toEqual(['10051']);
+  });
+});
+
+describe('suggestedOffset', () => {
+  it('建議位移為設備使用的位址跨距，並取整到 8 的倍數', () => {
+    expect(suggestedOffset(data, 'e1')).toBe(16);
+  });
+});

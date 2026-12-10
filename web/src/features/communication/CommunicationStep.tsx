@@ -12,6 +12,9 @@ import {
   loadConnections,
   saveConnections,
 } from './communication-store';
+import { moduleStatus, type IoData } from '../io/io';
+import { loadIo, saveIo } from '../io/io-store';
+import { ModulePanel } from '../io/ModulePanel';
 import { ConnectionForm } from './ConnectionForm';
 import './communication.css';
 
@@ -22,7 +25,7 @@ const statusLabels: Record<LinkStatus, { icon: string; text: string }> = {
   noData: { icon: '○', text: '無資料' },
 };
 
-function StatusBadge({ status }: { status: LinkStatus }) {
+export function StatusBadge({ status }: { status: LinkStatus }) {
   const label = statusLabels[status];
   return (
     <span className="link-status" data-status={status}>
@@ -39,6 +42,7 @@ export function CommunicationStep() {
   const [connections, setConnections] = useState(loadConnections);
   const [editing, setEditing] = useState<Editing>();
   const [message, setMessage] = useState('');
+  const [io, setIo] = useState(loadIo);
   const bacnet: readonly BacnetEndpoint[] = demoBacnetEndpoints;
 
   function commit(next: ModbusConnection[], text: string) {
@@ -48,10 +52,19 @@ export function CommunicationStep() {
     setMessage(text);
   }
 
+  function changeIo(next: IoData, text: string) {
+    setIo(next);
+    saveIo(next);
+    if (text) setMessage(text);
+  }
+
   function remove(connection: ModbusConnection) {
-    if (connection.devices.length > 0) {
+    const count = io.modules.filter(
+      (item) => item.connectionId === connection.id,
+    ).length;
+    if (count > 0) {
       setMessage(
-        `「${connection.name}」仍有 ${connection.devices.length} 台設備使用，請先在 ③ 設備與點位移除或改掛後再刪除。`,
+        `「${connection.name}」底下仍有 ${count} 個通訊模組，請先刪除模組後再刪除連線。`,
       );
       return;
     }
@@ -73,8 +86,9 @@ export function CommunicationStep() {
     <div className="communication">
       <div className="communication-toolbar">
         <p className="hint">
-          在這裡建立 Modbus 通訊通道；設備的站號（Unit ID）與 BACnet/IP 位址於 ③
-          設備與點位設定。
+          在這裡建立通訊通道、通道底下的通訊模組（IO
+          模組、PLC、電表等）及模組的通訊位址； 位址對應的設備、狀態與警報於 ③
+          點位分配設定。
         </p>
         {!editing && (
           <button
@@ -132,6 +146,8 @@ export function CommunicationStep() {
 
       <ConnectionTable
         title="Modbus TCP"
+        io={io}
+        onIoChange={changeIo}
         connections={tcp}
         columns={['主機', '連接埠']}
         cells={(item) =>
@@ -145,6 +161,8 @@ export function CommunicationStep() {
       />
       <ConnectionTable
         title="Modbus RTU 匯流排"
+        io={io}
+        onIoChange={changeIo}
         connections={rtu}
         columns={['序列埠', '串列參數']}
         cells={(item) =>
@@ -195,6 +213,8 @@ export function CommunicationStep() {
 
 function ConnectionTable({
   title,
+  io,
+  onIoChange,
   connections,
   columns,
   cells,
@@ -202,6 +222,8 @@ function ConnectionTable({
   onDelete,
 }: {
   title: string;
+  io: IoData;
+  onIoChange: (next: IoData, message: string) => void;
   connections: readonly ModbusConnection[];
   columns: readonly string[];
   cells: (item: ModbusConnection) => string[];
@@ -210,6 +232,8 @@ function ConnectionTable({
 }) {
   const [expanded, setExpanded] = useState<string>();
   if (connections.length === 0) return null;
+  const modulesOf = (id: string) =>
+    io.modules.filter((module) => module.connectionId === id);
   const span = columns.length + 4;
   return (
     <section className="panel" aria-label={title}>
@@ -224,7 +248,7 @@ function ConnectionTable({
                   {column}
                 </th>
               ))}
-              <th scope="col">設備</th>
+              <th scope="col">通訊模組</th>
               <th scope="col">通訊狀態</th>
               <th scope="col">
                 <span className="visually-hidden">操作</span>
@@ -245,16 +269,25 @@ function ConnectionTable({
                       type="button"
                       className="link-button"
                       aria-expanded={open}
-                      aria-controls={`devices-${item.id}`}
-                      disabled={item.devices.length === 0}
+                      aria-controls={`modules-${item.id}`}
                       onClick={() => setExpanded(open ? undefined : item.id)}
                     >
-                      {item.devices.length} 台
-                      {item.devices.length > 0 && (open ? ' ▲' : ' ▼')}
+                      {modulesOf(item.id).length} 個{open ? ' ▲' : ' ▼'}
                     </button>
                   </td>
                   <td>
-                    <StatusBadge status={aggregateStatus(item.devices)} />
+                    <StatusBadge
+                      status={aggregateStatus(
+                        modulesOf(item.id).map((module) => {
+                          const status = moduleStatus(module, io);
+                          return status === 'online'
+                            ? { good: 1, lost: 0 }
+                            : status === 'offline'
+                              ? { good: 0, lost: 1 }
+                              : { good: 0, lost: 0 };
+                        }),
+                      )}
+                    />
                   </td>
                   <td>
                     <div className="row-actions">
@@ -268,34 +301,17 @@ function ConnectionTable({
                   </td>
                 </tr>,
                 open && (
-                  <tr key={`${item.id}-devices`} id={`devices-${item.id}`}>
+                  <tr key={`${item.id}-modules`} id={`modules-${item.id}`}>
                     <td colSpan={span} className="attached-devices">
-                      <table>
-                        <thead>
-                          <tr>
-                            <th scope="col">Unit ID</th>
-                            <th scope="col">設備</th>
-                            <th scope="col">點位</th>
-                            <th scope="col">通訊狀態</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {[...item.devices]
-                            .sort((a, b) => a.unitId - b.unitId)
-                            .map((device) => (
-                              <tr key={device.id}>
-                                <td>{device.unitId}</td>
-                                <th scope="row">{device.name}</th>
-                                <td>{device.good + device.lost}</td>
-                                <td>
-                                  <StatusBadge
-                                    status={aggregateStatus([device])}
-                                  />
-                                </td>
-                              </tr>
-                            ))}
-                        </tbody>
-                      </table>
+                      <ModulePanel
+                        connectionId={item.id}
+                        transport={item.transport}
+                        data={io}
+                        onChange={onIoChange}
+                        renderStatus={(status) => (
+                          <StatusBadge status={status} />
+                        )}
+                      />
                     </td>
                   </tr>
                 ),
