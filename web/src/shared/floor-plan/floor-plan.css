@@ -124,9 +124,42 @@
   color: #50617a;
 }
 
-.device-card__tiles {
+.device-card__values {
   display: grid;
-  grid-template-columns: repeat(auto-fill, 64px);
+  gap: 2px;
+  margin: 0;
+}
+.device-card__values > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: #f4f7fb;
+}
+.device-card__values > div[data-level='alarm'] {
+  background: #fde8e6;
+  color: #8f1d14;
+}
+.device-card__values > div[data-level='offline'] {
+  color: #6b7a8f;
+}
+.device-card__values dt {
+  margin: 0;
+}
+.device-card__values dd {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.device-card__tiles {
+  /* 圖示磚等寬、盡量排成一列並置中；換列時每列也置中 */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 6px;
   min-width: 64px;
   margin: 0;
@@ -136,6 +169,9 @@
 
 .device-card__tile {
   position: relative;
+  box-sizing: border-box;
+  flex: 0 0 64px;
+  width: 64px;
   display: grid;
   justify-items: center;
   gap: 2px;
@@ -242,10 +278,10 @@
 }
 
 .device-card__controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
+  /* 控制項上下排列，卡片寬度只取最寬的一項 */
+  display: grid;
+  justify-items: start;
+  gap: 6px;
   padding-top: 8px;
   border-top: 1px solid #dbe3ee;
 }
@@ -264,6 +300,23 @@
   justify-content: center;
   gap: 6px;
   padding-inline: 6px;
+}
+
+.device-control-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 8px;
+}
+
+.device-control-button .equipment-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.device-control-select {
+  min-height: 32px;
+  max-width: 100%;
 }
 
 .device-control-switch .equipment-icon {
@@ -302,4 +355,53 @@
   min-width: 56px;
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+.setpoint-input {
+  display: grid;
+  gap: 2px;
+}
+.setpoint-input__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  align-items: center;
+}
+.setpoint-input__row .equipment-icon {
+  width: 22px;
+  height: 22px;
+  stroke-width: 3;
+}
+.setpoint-input__row button {
+  min-width: 30px;
+  min-height: 32px;
+  padding: 0 6px;
+}
+.setpoint-input__row input {
+  width: 4.5rem;
+  min-height: 32px;
+  padding: 0 6px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.setpoint-input__row input[aria-invalid='true'] {
+  border-color: #b42318;
+}
+.setpoint-input__send:not(:disabled) {
+  background: #2063b9;
+  border-color: #2063b9;
+  color: white;
+  font-weight: 600;
+}
+.setpoint-input__status {
+  color: #50617a;
+  font-size: 0.78rem;
+}
+
+/* 警報開關關閉的偵測點位：虛線淡色，照常顯示偵測狀態 */
+.device-card__tile[data-disarmed] {
+  border-style: dashed;
+  border-color: #8191a5;
+  background: #eef1f5;
+  opacity: 0.75;
 }
