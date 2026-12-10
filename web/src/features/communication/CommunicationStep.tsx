@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import {
   aggregateStatus,
   connectionLabel,
@@ -45,7 +45,7 @@ export function CommunicationStep() {
   const [editing, setEditing] = useState<Editing>();
   const [message, setMessage] = useState('');
   const [rejection, setRejection] = useState<{ id: number; text: string }>();
-  const closeRejection = useCallback(() => setRejection(undefined), []);
+  const closeRejection = () => setRejection(undefined);
   const [io, setIo] = useState(loadIo);
   const bacnet: readonly BacnetEndpoint[] = demoBacnetEndpoints;
 
