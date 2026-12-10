@@ -12,9 +12,11 @@ import {
   moveLight,
   moveVertices,
   newLight,
+  planSize,
   removeHole,
   removeVertices,
   ringKeys,
+  scaleLights,
   type AreaLight,
 } from './lighting';
 
@@ -30,9 +32,27 @@ const area: AreaLight = {
   ],
 };
 
+describe('圖面比例', () => {
+  it('換成較高的圖面時維持相對位置，換回後復原', () => {
+    const tall = { width: 1515, height: 2160 };
+    const [scaled] = scaleLights([area], planSize, tall);
+    expect(scaled).toMatchObject({
+      points: area.points.map(({ x, y }) => ({ x, y: y * 2 })),
+    });
+    expect(scaleLights([scaled], tall, planSize)).toEqual([area]);
+  });
+
+  it('移動範圍依實際圖面高度', () => {
+    const moved = moveLight(area, 0, 5000, { width: 1515, height: 600 });
+    expect(
+      moved.kind === 'area' && Math.max(...moved.points.map(({ y }) => y)),
+    ).toBe(600);
+  });
+});
+
 describe('照明圖形', () => {
   it('移動區域時外框形狀不變，碰到圖面邊緣即停住', () => {
-    const moved = moveLight(area, -500, 20);
+    const moved = moveLight(area, -500, 20, planSize);
     expect(moved).toEqual({
       ...area,
       points: [
@@ -44,13 +64,13 @@ describe('照明圖形', () => {
   });
 
   it('點、線、面都以選取的角點移動，其餘角點不動', () => {
-    const point = moveVertices(area, ['0:0'], 10, 5);
+    const point = moveVertices(area, ['0:0'], 10, 5, planSize);
     expect(point.points).toEqual([
       { x: 110, y: 105 },
       area.points[1],
       area.points[2],
     ]);
-    const edge = moveVertices(area, edgeKeys(area, 0, 2), 10, 0);
+    const edge = moveVertices(area, edgeKeys(area, 0, 2), 10, 0, planSize);
     expect(edge.points).toEqual([
       { x: 110, y: 100 },
       area.points[1],
@@ -59,7 +79,7 @@ describe('照明圖形', () => {
   });
 
   it('選取的角點一起停在圖面邊緣，彼此距離不變', () => {
-    const moved = moveVertices(area, ['0:0', '0:1'], -500, 0);
+    const moved = moveVertices(area, ['0:0', '0:1'], -500, 0, planSize);
     expect(moved.points.slice(0, 2).map(({ x }) => x)).toEqual([0, 100]);
   });
 
@@ -97,7 +117,7 @@ describe('照明圖形', () => {
         { x: 150, y: 250 },
       ],
     ]);
-    const moved = moveVertices(hollow, ringKeys(hollow, 1), 10, 0);
+    const moved = moveVertices(hollow, ringKeys(hollow, 1), 10, 0, planSize);
     expect(moved.points).toEqual(square.points);
     expect(moved.holes?.[0][0]).toEqual({ x: 160, y: 150 });
     expect(removeVertices(hollow, ringKeys(hollow, 1)).holes).toEqual([]);
@@ -109,14 +129,14 @@ describe('照明圖形', () => {
 
   it('移動中空區域時空洞一起移動', () => {
     const hollow = { ...area, holes: [[{ x: 150, y: 120 }]] };
-    expect(moveLight(hollow, 10, 5)).toMatchObject({
+    expect(moveLight(hollow, 10, 5, planSize)).toMatchObject({
       holes: [[{ x: 160, y: 125 }]],
     });
   });
 
   it('新增的燈使用下一個未用編號', () => {
-    expect(newLight('point', '開關', [area]).id).toBe('L-02');
-    expect(newLight('area', '開關', [])).toMatchObject({
+    expect(newLight('point', '開關', [area], planSize).id).toBe('L-02');
+    expect(newLight('area', '開關', [], planSize)).toMatchObject({
       id: 'L-01',
       switchId: '開關',
     });

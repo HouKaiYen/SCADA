@@ -9,13 +9,15 @@ import {
   viewAngle,
 } from './cameras';
 
+const floor = { id: '3F', name: '3F' };
+
 describe('攝影機', () => {
   it('新增時使用下一個未用編號，尚無影像來源', () => {
-    const cameras = demoCameras(3);
-    const added = newCamera(3, cameras);
+    const cameras = demoCameras(floor);
+    const added = newCamera(floor, cameras);
     expect(added.id).toBe('3F-CAM-05');
     expect(cameraStatus(added)).toBe('unset');
-    expect(newCamera(3, cameras.slice(1)).id).toBe('3F-CAM-01');
+    expect(newCamera(floor, cameras.slice(1)).id).toBe('3F-CAM-01');
   });
 
   it('0° 朝北、90° 朝東，扇形左右各半個視角', () => {

@@ -3,11 +3,11 @@ import {
   addVertex,
   edgeKeys,
   midpoint,
-  planSize,
   ringKeys,
   ringsOf,
   type AreaLight,
   type Axis,
+  type PlanSize,
   type Position,
   type VertexKey,
 } from './lighting';
@@ -156,20 +156,18 @@ export function AxisGizmo({
 /** 鎖定軸向時橫跨圖面的參考線。 */
 export function AxisGuide({
   axis,
+  size,
   center: { x, y },
 }: {
   axis: Axis;
+  size: PlanSize;
   center: Position;
 }) {
   return (
     <path
       className="light-guide"
       data-axis={axis}
-      d={
-        axis === 'x'
-          ? `M0 ${y}H${planSize.width}`
-          : `M${x} 0V${planSize.height}`
-      }
+      d={axis === 'x' ? `M0 ${y}H${size.width}` : `M${x} 0V${size.height}`}
     />
   );
 }

@@ -1,4 +1,5 @@
 import { IntercomFloorPlan } from '../../intercom/IntercomFloorPlan';
+import { previewFloorImage } from '../devices/preview-floor';
 import { AtsIconPreview } from './AtsIconPreview';
 import { CameraCoveragePreview } from './CameraCoveragePreview';
 import { FloorPlanDemo } from './FloorPlanDemo';
@@ -37,7 +38,7 @@ export function EquipmentIconGallery() {
         <p>
           平時卡片收起。模擬緊急求救時卡片自動展開並只列警報點位，確認後保留到復歸，復歸後自動收起。
         </p>
-        <IntercomFloorPlan />
+        <IntercomFloorPlan image={previewFloorImage()} />
       </section>
       <AtsIconPreview />
       <LightingCircuitPreview />

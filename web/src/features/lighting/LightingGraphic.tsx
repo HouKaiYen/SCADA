@@ -1,18 +1,36 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import type { FloorPlanImage } from '../../shared/floor-plan/FloorPlan';
 import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
 import { demoReadings, loadIo } from '../io/io-store';
-import { defaultLights, lightingSwitches } from './lighting';
+import type { SiteFloor } from '../site/site-floors';
+import {
+  defaultLights,
+  lightingSwitches,
+  planSize,
+  scaleLights,
+} from './lighting';
 import { loadLights } from './lighting-store';
 import { LightingLegend, LightingPlan, LightShape } from './LightingPlan';
 
 /** 監控區照明：滑過開關顯示控制範圍，點選開關切換燈光。 */
-export function LightingGraphic({ floor }: { floor: number }) {
-  const floorId = `${floor}F`;
+export function LightingGraphic({
+  floor,
+  image,
+  notice,
+}: {
+  floor: SiteFloor;
+  image?: FloorPlanImage;
+  /** 沒有平面圖時取代圖面，開關照常可用 */
+  notice?: ReactNode;
+}) {
+  const floorId = floor.id;
   const [switches, setSwitches] = useState(() =>
     lightingSwitches(loadIo(), floorId, demoReadings),
   );
   const [lights] = useState(
-    () => loadLights(floorId) ?? defaultLights(switches),
+    () =>
+      loadLights(floorId, image ?? planSize) ??
+      scaleLights(defaultLights(switches), planSize, image ?? planSize),
   );
   const [hovered, setHovered] = useState<string>();
   const [focused, setFocused] = useState<string>();
@@ -28,38 +46,49 @@ export function LightingGraphic({ floor }: { floor: number }) {
       className="panel wide lighting-preview lighting-preview--primary"
       aria-labelledby="lighting-title"
     >
-      <h2 id="lighting-title">樓層照明控制範圍</h2>
-      <p>滑過開關可查看控制範圍，點選開關可切換示範燈光。</p>
+      <h2 id="lighting-title">照明控制範圍</h2>
+      <p>
+        {image
+          ? '滑過開關可查看控制範圍，點選開關可切換示範燈光。'
+          : '點選開關可切換示範燈光。'}
+      </p>
       <div className="lighting-preview__layout">
         <div className="lighting-preview__drawing">
-          <LightingPlan
-            floor={floor}
-            role="img"
-            aria-label={
-              active
-                ? `${active.name}控制${controlled.map(({ name }) => name).join('、') || '範圍尚未設定'}`
-                : `${floor} 樓照明，黃色表示已開啟，藍框表示正在查看的控制範圍`
-            }
-          >
-            {lights.map((light) => (
-              <g
-                key={light.id}
-                className="lighting-preview__circuit"
-                data-previewed={controlled.includes(light)}
-                data-lit={switches.some(
-                  ({ id, on, online }) => online && on && id === light.switchId,
-                )}
+          {image ? (
+            <>
+              <LightingPlan
+                image={image}
+                role="img"
+                aria-label={
+                  active
+                    ? `${active.name}控制${controlled.map(({ name }) => name).join('、') || '範圍尚未設定'}`
+                    : `${floor.name} 照明，黃色表示已開啟，藍框表示正在查看的控制範圍`
+                }
               >
-                <LightShape light={light} />
-              </g>
-            ))}
-          </LightingPlan>
-          <LightingLegend />
+                {lights.map((light) => (
+                  <g
+                    key={light.id}
+                    className="lighting-preview__circuit"
+                    data-previewed={controlled.includes(light)}
+                    data-lit={switches.some(
+                      ({ id, on, online }) =>
+                        online && on && id === light.switchId,
+                    )}
+                  >
+                    <LightShape light={light} />
+                  </g>
+                ))}
+              </LightingPlan>
+              <LightingLegend />
+            </>
+          ) : (
+            notice
+          )}
         </div>
         <div>
           <h3 className="lighting-preview__controls-title">照明控制</h3>
           {switches.length === 0 && (
-            <p>本樓層尚無照明開關，請由工程人員在「設備與點位」新增。</p>
+            <p>本頁尚無照明開關，請由工程人員在「設備與點位」新增。</p>
           )}
           <div
             className="lighting-preview__switches"

@@ -28,6 +28,8 @@ export type FloorPoint = {
 
 export type FloorDevice = {
   id: string;
+  /** 顯示用的編號或位置；未指定時為 id，空字串為不顯示 */
+  code?: string;
   label: string;
   kind: IconKind;
   /** 設備圖示的外觀；未指定時依運轉回授點位 */

@@ -5,6 +5,7 @@ import {
   moveVertices,
   type Axis,
   type Light,
+  type PlanSize,
   type Position,
   type VertexKey,
 } from './lighting';
@@ -34,18 +35,21 @@ export function translate(
   keys: readonly VertexKey[],
   dx: number,
   dy: number,
+  size: PlanSize,
 ): Light {
   return light.kind === 'area' && keys.length
-    ? moveVertices(light, keys, dx, dy)
-    : moveLight(light, dx, dy);
+    ? moveVertices(light, keys, dx, dy, size)
+    : moveLight(light, dx, dy, size);
 }
 
 /** Blender 式的移動：進行中按 X／Y 鎖定軸向，再按一次解除，Esc 或右鍵取消。 */
 export function useLightTransform({
   svg,
+  size,
   onChange,
 }: {
   svg: RefObject<SVGSVGElement | null>;
+  size: PlanSize;
   onChange: (light: Light) => void;
 }) {
   const [transform, setTransform] = useState<Transform>();
@@ -58,6 +62,7 @@ export function useLightTransform({
           next.base,
           next.keys,
           ...alongAxis(next.offset.x, next.offset.y, next.axis),
+          size,
         ),
       );
   }

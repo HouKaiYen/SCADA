@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { defaultNumber, emptyAlarm, type IoPoint } from './io';
-import { displayValue, isAlarm, simValue } from './simulation';
+import {
+  displayValue,
+  hasOnOff,
+  isAlarm,
+  isOnValue,
+  simValue,
+} from './simulation';
 
 const point = (overrides: Partial<IoPoint>): IoPoint => ({
   id: 'p',
@@ -108,5 +114,26 @@ describe('displayValue', () => {
         15,
       ),
     ).toBe('15.0 %');
+  });
+});
+
+describe('兩種狀態的點位', () => {
+  const codes = (...values: string[]) =>
+    point({
+      decode: {
+        kind: 'codeMap',
+        codes: values.map((code) => ({ code, text: code })),
+      },
+    });
+
+  it('兩個代碼的點位以第二個代碼為開', () => {
+    expect(hasOnOff(codes('0', '255'))).toBe(true);
+    expect(isOnValue(codes('0', '255'), '255')).toBe(true);
+    expect(isOnValue(codes('0', '255'), '0')).toBe(false);
+  });
+
+  it('三個以上代碼不能作為開關狀態', () => {
+    expect(hasOnOff(codes('0', '1', '2'))).toBe(false);
+    expect(isOnValue(codes('0', '1', '2'), '1')).toBe(false);
   });
 });

@@ -12,6 +12,18 @@ export type Simulation = Readonly<Record<string, SimEntry>>;
 export const isBinary = (point: IoPoint) =>
   point.decode.kind === 'bit' || point.decode.kind === 'registerBit';
 
+/** 只有兩種狀態的點位：數位，或剛好兩個代碼（第一個為關），例如 0=關機、1=開機。 */
+export const hasOnOff = (point: IoPoint) =>
+  isBinary(point) ||
+  (point.decode.kind === 'codeMap' && point.decode.codes.length === 2);
+
+/** 兩種狀態的點位是否為開。 */
+export const isOnValue = (point: IoPoint, value: number | string) =>
+  point.decode.kind === 'codeMap'
+    ? point.decode.codes.length === 2 &&
+      String(value) === point.decode.codes[1].code
+    : Number(value) === 1;
+
 /** 實際讀值（預覽版為示範資料，正式版取自點位最新樣本）。 */
 export type LiveReadings = Readonly<Record<string, number | string>>;
 

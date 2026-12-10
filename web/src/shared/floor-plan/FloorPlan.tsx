@@ -41,8 +41,12 @@ function placement(device: FloorDevice) {
   };
 }
 
-function hasDeviceLabel(device: FloorDevice) {
-  return device.points.length > 1 || device.iconSource === 'device';
+/** 未指定是否顯示文字時，只有代表整台設備的標記顯示編號。 */
+function markerLabel(device: FloorDevice, showLabels?: boolean) {
+  if (showLabels !== undefined) return showLabels ? device.label : undefined;
+  return device.points.length > 1 || device.iconSource === 'device'
+    ? (device.code ?? device.id)
+    : undefined;
 }
 
 /**
@@ -53,15 +57,21 @@ export function FloorPlan({
   image,
   devices,
   markerBaseSize = defaultMarkerBaseSize,
+  showLabels,
   scope,
+  highlightedId,
   onAcknowledge,
   onMove,
 }: {
   image: FloorPlanImage;
   devices: readonly FloorDevice[];
   markerBaseSize?: number;
+  /** 所有標記下方是否顯示設備名稱 */
+  showLabels?: boolean;
   /** 切換樓層等情境時重設卡片狀態 */
   scope?: string;
+  /** 標示目前在圖面外指到的設備 */
+  highlightedId?: string;
   onAcknowledge?: (device: FloorDevice, point: FloorPoint) => void;
   /** 提供時標記可拖曳，卡片改為只在點選時展開 */
   onMove?: (device: FloorDevice, position: MarkerPosition) => void;
@@ -160,7 +170,12 @@ export function FloorPlan({
     <div
       className="floor-plan"
       ref={plan}
-      style={{ '--marker-size': `${size}px` } as CSSProperties}
+      style={
+        {
+          '--marker-size': `${size}px`,
+          '--plan-ratio': image.width / image.height,
+        } as CSSProperties
+      }
     >
       <img
         src={image.src}
@@ -170,6 +185,7 @@ export function FloorPlan({
       />
       {devices.map((device) => {
         const summary = summarizeDevice(device);
+        const label = markerLabel(device, showLabels);
         const isPinned = pinned.has(device.id);
         const isOpen =
           drag.draggingId === undefined &&
@@ -191,6 +207,7 @@ export function FloorPlan({
             style={{ left: `${device.x}%`, top: `${device.y}%` }}
             data-open={isOpen}
             data-pinned={isPinned}
+            data-highlighted={device.id === highlightedId || undefined}
             data-movable={movable || undefined}
             data-dragging={drag.draggingId === device.id || undefined}
             data-vertical={vertical}
@@ -213,7 +230,7 @@ export function FloorPlan({
             <button
               type="button"
               className="status-marker floor-marker__button"
-              aria-label={`${device.label} ${device.id}${state}`}
+              aria-label={`${device.label} ${device.code ?? device.id}${state}`}
               aria-expanded={isOpen}
               aria-controls={cardId}
               data-point-alarm={summary.frame}
@@ -233,16 +250,16 @@ export function FloorPlan({
               />
               <MarkerBadgeView badge={summary.badge} />
             </button>
-            {hasDeviceLabel(device) && (
+            {label && (
               <span className="floor-marker__label" aria-hidden="true">
-                {device.id}
+                {label}
               </span>
             )}
             <div
               className="floor-marker__card"
               id={cardId}
               role="group"
-              aria-label={`${device.label} ${device.id}`}
+              aria-label={`${device.label} ${device.code ?? device.id}`}
               aria-hidden={!isOpen}
             >
               <DeviceCard

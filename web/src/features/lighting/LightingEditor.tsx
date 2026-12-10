@@ -1,12 +1,16 @@
 import { useState, type PointerEvent } from 'react';
+import type { FloorPlanImage } from '../../shared/floor-plan/FloorPlan';
 import { demoReadings, loadIo } from '../io/io-store';
+import type { SiteFloor } from '../site/site-floors';
 import {
   addHole,
   defaultLights,
   groupLights,
   lightingSwitches,
   newLight,
+  planSize,
   removeHole,
+  scaleLights,
   type Light,
   type LightingSwitch,
 } from './lighting';
@@ -125,19 +129,23 @@ function hoveredTarget({ target }: PointerEvent): Hovered {
 /** 工程區照明：在每個開關底下建立它控制的多個區域與點燈。 */
 export function LightingEditor({
   floor,
+  image,
   dirty,
   onDirtyChange,
 }: {
-  floor: number;
+  floor: SiteFloor;
+  image: FloorPlanImage;
   dirty: boolean;
   onDirtyChange: (dirty: boolean) => void;
 }) {
-  const floorId = `${floor}F`;
+  const floorId = floor.id;
   const [switches] = useState(() =>
     lightingSwitches(loadIo(), floorId, demoReadings),
   );
+  const placedDefaults = () =>
+    scaleLights(defaultLights(switches), planSize, image);
   const [lights, setLights] = useState(
-    () => loadLights(floorId) ?? defaultLights(switches),
+    () => loadLights(floorId, image) ?? placedDefaults(),
   );
   const [selectedId, setSelectedId] = useState<string>();
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -181,7 +189,7 @@ export function LightingEditor({
       current.map((light) => (light.id === next.id ? next : light)),
     );
   function add(kind: Light['kind'], switchId: string) {
-    const light = newLight(kind, switchId, lights);
+    const light = newLight(kind, switchId, lights, image);
     update((current) => [...current, light]);
     setSelectedId(light.id);
   }
@@ -199,7 +207,8 @@ export function LightingEditor({
     <div className="light-editor">
       <div className="panel light-editor__plan">
         <LightEditorPlan
-          floor={floor}
+          floorName={floor.name}
+          image={image}
           lights={lights}
           selectedId={selectedId}
           activeSwitchId={activeSwitchId}
@@ -216,7 +225,7 @@ export function LightingEditor({
         onPointerLeave={() => setHovered({})}
         onSubmit={(event) => {
           event.preventDefault();
-          saveLights(floorId, lights);
+          saveLights(floorId, lights, image);
           onDirtyChange(false);
           setSaved(true);
         }}
@@ -224,7 +233,7 @@ export function LightingEditor({
         <h2>照明編輯</h2>
         {switches.length === 0 ? (
           <p>
-            本樓層尚無照明開關。請先到
+            本頁尚無照明開關。請先到
             <a href="/engineering?step=points">設備與點位</a>
             新增照明設備與可控制的開關點位。
           </p>
@@ -294,13 +303,13 @@ export function LightingEditor({
           <button
             type="button"
             onClick={() => {
-              if (!window.confirm('要恢復本樓層的預設燈具嗎？儲存後才會生效。'))
+              if (!window.confirm('要恢復本頁的預設燈具嗎？儲存後才會生效。'))
                 return;
-              update(() => defaultLights(switches));
+              update(placedDefaults);
               setSelectedId(undefined);
             }}
           >
-            恢復本樓層預設
+            恢復本頁預設
           </button>
         )}
         <button className="primary" disabled={!dirty}>

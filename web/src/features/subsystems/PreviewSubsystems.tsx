@@ -5,6 +5,7 @@ import {
   DisplacedEquipmentDialog,
   type DisplacedRow,
 } from '../site/DisplacedEquipmentDialog';
+import { prunePlans, storePlans } from '../site/site-plan-store';
 import { displacedEquipment } from '../site/placed-equipment';
 import { SiteFloorList } from '../site/SiteFloorList';
 import { SubsystemFloorMatrix } from '../site/SubsystemFloorMatrix';
@@ -87,6 +88,7 @@ export function PreviewSubsystemSettings({
   const [dirty, setDirty] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const [status, setStatus] = useState('');
+  const [saving, setSaving] = useState(false);
   const [displaced, setDisplaced] = useState<readonly DisplacedRow[]>([]);
 
   useEffect(() => {
@@ -104,7 +106,8 @@ export function PreviewSubsystemSettings({
     setStatus('');
   }
 
-  function save() {
+  async function save() {
+    if (saving) return;
     setAttempted(true);
     if (hasErrors) {
       setStatus('尚有錯誤，設定未儲存。');
@@ -120,9 +123,20 @@ export function PreviewSubsystemSettings({
       ...item,
       name: item.name.trim(),
     }));
+    setSaving(true);
+    try {
+      await storePlans(floors);
+    } catch {
+      setStatus('平面圖無法存入瀏覽器，可能是空間不足，設定未儲存。');
+      return;
+    } finally {
+      setSaving(false);
+    }
     saveSiteConfig({ floors, subsystemFloors: draft.subsystemFloors });
     saveSubsystemOrder(draft.order);
     for (const id of subsystemIds) setConfigured(id, draft.enabled[id]);
+    // 清不掉的舊圖檔只占空間，不影響設定
+    prunePlans(floors).catch(() => undefined);
     setDraft((current) => ({ ...current, floors }));
     setDirty(false);
     setAttempted(false);
@@ -135,7 +149,7 @@ export function PreviewSubsystemSettings({
       className="overview"
       onSubmit={(event) => {
         event.preventDefault();
-        save();
+        void save();
       }}
     >
       <SiteFloorList
@@ -164,7 +178,9 @@ export function PreviewSubsystemSettings({
         }
       />
       <div className="wide site-settings-actions">
-        <button className="primary">儲存案場配置</button>
+        <button className="primary" disabled={saving}>
+          儲存案場配置
+        </button>
         <output aria-live="polite">
           {status || (dirty ? '有未儲存的變更。' : '')}
         </output>

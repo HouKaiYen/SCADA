@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StatusMarker, iconMarker } from '../../shared/ui/StatusMarker';
 import type { IconKind, IconState } from '../../shared/floor-plan/types';
-import { previewFloors } from './devices/preview-floor';
+import type { SiteFloor } from '../site/site-floors';
 import './preview-graphics.css';
 
 export type LegendItem = {
@@ -13,24 +13,27 @@ export type LegendItem = {
 };
 
 export function GraphicFloorRail({
-  floor,
+  floors,
+  selectedId,
   onSelect,
 }: {
-  floor: number;
-  onSelect: (floor: number) => void;
+  /** 清單由下到上 */
+  floors: readonly SiteFloor[];
+  selectedId: string;
+  onSelect: (floor: SiteFloor) => void;
 }) {
   return (
-    <nav className="graphic-floor-rail" aria-label="樓層">
-      <h2>樓層</h2>
+    <nav className="graphic-floor-rail" aria-label="頁面">
+      <h2>頁面</h2>
       <ul>
-        {[...previewFloors].reverse().map((level) => (
-          <li key={level}>
+        {[...floors].reverse().map((item) => (
+          <li key={item.id}>
             <button
               type="button"
-              aria-pressed={floor === level}
-              onClick={() => onSelect(level)}
+              aria-pressed={item.id === selectedId}
+              onClick={() => onSelect(item)}
             >
-              {level}F
+              {item.name}
             </button>
           </li>
         ))}
@@ -76,7 +79,7 @@ export function GraphicBoard({
     <div className="graphic-board">
       <div className="graphic-toolbar">
         {toolbar}
-        <GraphicLegend items={legend} />
+        {legend.length > 0 && <GraphicLegend items={legend} />}
       </div>
       <div className="graphic-board__body">
         <div className="graphic-stage">

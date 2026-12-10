@@ -1,0 +1,60 @@
+import { useState } from 'react';
+import { useAcknowledgements } from '../../shared/floor-plan/hooks';
+import type { FloorDevice, FloorPoint } from '../../shared/floor-plan/types';
+import { codeControl } from '../io/code-control';
+import {
+  multiStates,
+  type Equipment,
+  type IoData,
+  type IoPoint,
+} from '../io/io';
+import { demoReadings } from '../io/io-store';
+import { simValue, type Simulation } from '../io/simulation';
+import { useEquipmentDevices } from '../io/use-equipment-device';
+
+/** 預覽用：送出指令後讓實際值跟著改變。 */
+function feedbackValue(control: IoPoint, feedback: IoPoint, on: boolean) {
+  const code = codeControl(control);
+  return multiStates(feedback) && code?.kind === 'switch'
+    ? (on ? code.on : code.off).code
+    : Number(on);
+}
+
+/** 監控頁的設備狀態：開關、警報開關與警報確認。 */
+export function useMonitoredDevices(data: IoData, linkedPointId?: string) {
+  const [sim, setSim] = useState<Simulation>({});
+  const acknowledgements = useAcknowledgements();
+  const { deviceOf, ...controls } = useEquipmentDevices({
+    data,
+    sim,
+    linkedPointId,
+    onArm: (id, armed) =>
+      setSim((current) => ({ ...current, [id]: { ...current[id], armed } })),
+    onSwitch: (point, on) => {
+      const feedback = data.points.find(
+        ({ id }) => id === point.feedbackPointId,
+      );
+      if (!feedback) return;
+      const value = feedbackValue(point, feedback, on);
+      setSim((current) => ({
+        ...current,
+        [feedback.id]: { ...current[feedback.id], value },
+      }));
+    },
+  });
+  return {
+    ...controls,
+    valueOf: (point: IoPoint) => simValue(point, sim, demoReadings),
+    acknowledge: (_: FloorDevice, point: FloorPoint) =>
+      acknowledgements.acknowledge(point.id),
+    /** 頁面已標示子系統與位置，卡片只顯示設備名稱 */
+    deviceOf: (equipment: Equipment): FloorDevice => {
+      const device = deviceOf(equipment);
+      return {
+        ...device,
+        code: '',
+        points: acknowledgements.apply(device.points),
+      };
+    },
+  };
+}

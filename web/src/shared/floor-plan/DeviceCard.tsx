@@ -97,8 +97,7 @@ export function DeviceCard({
       <header className="device-card__header">
         <strong>{device.label}</strong>
         <small>
-          {device.id}
-          {device.room ? ` · ${device.room}` : ''}
+          {[device.code ?? device.id, device.room].filter(Boolean).join(' · ')}
         </small>
       </header>
       {rows.length > 0 && (

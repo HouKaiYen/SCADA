@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { PagePlanDialog } from './PagePlanDialog';
+import { PlanButton } from './PlanButton';
 import { addFloorRange, moveFloor, type SiteFloor } from './site-floors';
 import './site-settings.css';
 
@@ -22,6 +24,8 @@ export function SiteFloorList({
   const [rangeFrom, setRangeFrom] = useState('');
   const [rangeTo, setRangeTo] = useState('');
   const [message, setMessage] = useState('');
+  const [planFloorId, setPlanFloorId] = useState<string>();
+  const planFloor = floors.find(({ id }) => id === planFloorId);
 
   const exists = (name: string) =>
     floors.some((item) => nameKey(item.name) === nameKey(name));
@@ -75,11 +79,15 @@ export function SiteFloorList({
     <section className="panel wide site-floors" aria-labelledby="site-floors">
       <h2 id="site-floors">頁面</h2>
       <p className="hint">
-        頁面可以是樓層、某棟的樓層、機房或系統圖，名稱自由輸入。所有子系統共用這份清單，再於下方勾選各子系統使用的頁面。
+        頁面可以是樓層、某棟的樓層、機房或系統圖，名稱自由輸入。所有子系統共用這份清單，再於下方勾選各子系統使用的頁面。平面圖在這裡上傳一次，使用該頁的子系統共用；卡片類的頁面可以不放。
       </p>
       <ol className="site-floor-list">
         {displayed.map((floor, index) => (
           <li key={floor.id}>
+            <PlanButton
+              floor={floor}
+              onClick={() => setPlanFloorId(floor.id)}
+            />
             <input
               aria-label={`頁面名稱 ${floor.name}`}
               aria-invalid={errors[floor.id] ? true : undefined}
@@ -162,6 +170,18 @@ export function SiteFloorList({
         批次新增接受 B1、2F 這類格式，會依樓層高低自動排入。
       </p>
       <output aria-live="polite">{message}</output>
+      {planFloor && (
+        <PagePlanDialog
+          key={planFloor.id}
+          floor={planFloor}
+          floors={floors}
+          onApply={(next, text) => {
+            onChange(next);
+            setMessage(`${text}按「儲存案場配置」後生效。`);
+          }}
+          onClose={() => setPlanFloorId(undefined)}
+        />
+      )}
     </section>
   );
 }
