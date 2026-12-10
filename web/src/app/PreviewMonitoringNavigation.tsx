@@ -7,6 +7,7 @@ const monitoringLinks = [
   { path: '/monitoring/alarms', label: '即時警報' },
   { path: '/monitoring/alarms/history', label: '警報歷史' },
   { path: '/monitoring/schedules', label: '排程設定' },
+  { path: '/monitoring/reliability', label: '可靠度分析' },
 ];
 
 export function PreviewMonitoringNavigation({ path }: { path: string }) {
@@ -31,7 +32,7 @@ export function PreviewMonitoringNavigation({ path }: { path: string }) {
         })}
       </section>
       <section aria-labelledby="monitoring-operations">
-        <h2 id="monitoring-operations">警報與排程</h2>
+        <h2 id="monitoring-operations">警報、排程與分析</h2>
         {monitoringLinks.map(({ path: href, label }) => (
           <a
             key={href}
