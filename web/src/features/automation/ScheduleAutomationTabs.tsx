@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { PreviewSchedules } from '../schedules/PreviewSchedules';
 import { AutomationRules } from './AutomationRules';
+import { ConflictDemo } from './ConflictDemo';
 import './automation.css';
 
-type Tab = 'schedules' | 'rules';
+type Tab = 'schedules' | 'rules' | 'conflicts';
 
-const readTab = (): Tab =>
-  new URLSearchParams(window.location.search).get('view') === 'rules'
-    ? 'rules'
-    : 'schedules';
+const readTab = (): Tab => {
+  const view = new URLSearchParams(window.location.search).get('view');
+  return view === 'rules' || view === 'conflicts' ? view : 'schedules';
+};
 
 /** ⑥ 與監控區：排程與連動分為兩頁。 */
 export function ScheduleAutomationTabs({ editing }: { editing: boolean }) {
@@ -41,11 +42,20 @@ export function ScheduleAutomationTabs({ editing }: { editing: boolean }) {
         >
           連動
         </button>
+        <button
+          type="button"
+          aria-pressed={tab === 'conflicts'}
+          onClick={() => open('conflicts')}
+        >
+          控制衝突（示範）
+        </button>
       </div>
       {tab === 'schedules' ? (
         <PreviewSchedules detail={editing} editing={editing} />
-      ) : (
+      ) : tab === 'rules' ? (
         <AutomationRules editing={editing} />
+      ) : (
+        <ConflictDemo />
       )}
     </div>
   );
