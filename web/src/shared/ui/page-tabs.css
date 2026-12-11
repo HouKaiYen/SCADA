@@ -1,0 +1,19 @@
+.page-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.page-tabs a {
+  padding: 8px 18px;
+  border: 1px solid #c4ccd8;
+  border-radius: 6px;
+  background: white;
+  text-decoration: none;
+}
+.page-tabs [aria-current='page'] {
+  border-color: #2063b9;
+  background: #e6efff;
+  color: #174f9f;
+  font-weight: 700;
+}
