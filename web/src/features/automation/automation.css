@@ -788,6 +788,99 @@
   cursor: not-allowed;
 }
 
+/* 控制衝突示範 */
+.conflict-demo {
+  display: grid;
+  gap: 10px;
+}
+.conflict-demo h2,
+.conflict-demo p {
+  margin: 0;
+}
+.conflict-demo__scenarios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.conflict-demo__scenarios button {
+  min-height: 30px;
+  padding: 0 12px;
+}
+.conflict-demo__scenarios button[aria-pressed='true'] {
+  border-color: #2063b9;
+  background: #2063b9;
+  color: white;
+}
+.conflict-demo__description {
+  color: #3c4a5e;
+}
+.conflict-demo__current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  border: 1px solid #c9d8ee;
+  border-radius: 8px;
+  background: #f2f7ff;
+}
+.conflict-demo__current strong {
+  font-size: 1.3rem;
+}
+.conflict-demo__current small,
+.conflict-demo__current span {
+  color: #50617a;
+}
+.conflict-demo__table tr[data-current] {
+  background: #e9f7ef;
+}
+.conflict-demo__table small {
+  display: block;
+  color: #50617a;
+}
+.conflict-demo__source {
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  background: #eef2f7;
+}
+.conflict-demo__source[data-source='manual'] {
+  background: #e6efff;
+  color: #174f9f;
+}
+.conflict-demo__source[data-source='schedule'] {
+  background: #f1ecff;
+  color: #4b2fb3;
+}
+.conflict-demo__source[data-source='rule'] {
+  background: #fff1df;
+  color: #8a4b00;
+}
+.conflict-demo__warn {
+  color: #8a5a00 !important;
+  font-weight: 700;
+}
+.conflict-demo__same {
+  color: #8a5a00 !important;
+}
+.conflict-demo__send {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border: 1px solid #dbe3ee;
+  border-radius: 8px;
+}
+.conflict-demo__send button,
+.conflict-demo__send select,
+.conflict-demo__send input {
+  min-height: 30px;
+}
+.conflict-demo__table th {
+  white-space: nowrap;
+}
+
 /* 連動總開關與各規則開關 */
 .automation__master {
   display: flex;
