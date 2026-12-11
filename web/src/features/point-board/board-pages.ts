@@ -1,3 +1,4 @@
+import type { Equipment, IoData, PagePlacement } from '../io/io';
 import { loadSiteConfig } from '../site/site-floor-store';
 import { isBoardPage, type SiteFloor } from '../site/site-floors';
 import { isConfigured } from '../subsystems/preview-subsystems';
@@ -49,3 +50,46 @@ export function setBoardShows(
     }),
   );
 }
+
+/** 設備目前出現的頁面：所在頁面、另外放置的平面圖頁，以及放了設備或其點位的點位總表。 */
+export function equipmentAppears(
+  equipment: Equipment,
+  data: IoData,
+): PagePlacement[] {
+  const points = data.points.filter(
+    ({ equipmentId }) => equipmentId === equipment.id,
+  );
+  const boards = boardPages()
+    .filter(
+      (ref) =>
+        boardShows(ref, { kind: 'equipment', id: equipment.id }) ||
+        points.some((point) =>
+          boardShows(ref, { kind: 'point', id: point.id }),
+        ),
+    )
+    .map(({ subsystemId, page }) => ({ subsystemId, pageId: page.id }));
+  return [
+    { subsystemId: equipment.subsystemId, pageId: equipment.floorId },
+    ...(equipment.placements ?? []),
+    ...points.flatMap((point) => point.placements ?? []),
+    ...boards,
+  ].filter(
+    (entry, index, all) =>
+      all.findIndex(
+        (other) =>
+          other.subsystemId === entry.subsystemId &&
+          other.pageId === entry.pageId,
+      ) === index,
+  );
+}
+
+/** 各點位總表放置的警報群組，依子系統順序；用於決定群組警報的目標。 */
+export const boardGroups = () =>
+  boardPages().map((ref) => ({
+    subsystemId: ref.subsystemId,
+    pageId: ref.page.id,
+    groups: initialBoard(loadBoardContext(), ref.subsystemId, ref.page.id)
+      .flatMap(({ items }) => items)
+      .filter(({ kind }) => kind === 'group')
+      .map(({ id }) => id),
+  }));

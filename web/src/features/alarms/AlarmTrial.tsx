@@ -10,6 +10,8 @@ export type Trial = {
   readonly sources?: readonly string[];
   /** 自動切換的圖控，例如「消防／3F」 */
   readonly page: string;
+  /** 自動切換的監控畫面網址；沒有目標時不切換 */
+  readonly href?: string;
 };
 
 /** 依設定試播警報發生時的反應；不產生警報，也不切換畫面。 */
@@ -38,8 +40,13 @@ export function AlarmTrial({
         <span>
           {trial.title}：不跳出視窗，只列入即時警報
           {sound !== 'none' && '並發出聲音'}
-          {jump && `，畫面自動切到 ${trial.page} 圖控`}。
+          {jump && trial.href && `，畫面自動切到 ${trial.page}`}。
         </span>
+        {jump && trial.href && (
+          <a href={trial.href} target="_blank" rel="noreferrer">
+            前往
+          </a>
+        )}
         <button type="button" onClick={onClose}>
           結束試播
         </button>
@@ -70,7 +77,14 @@ export function AlarmTrial({
           </ul>
         </>
       )}
-      {jump && <p>同時將畫面切到「{trial.page}」圖控。</p>}
+      {jump && trial.href && (
+        <p>
+          同時將畫面切到「{trial.page}」。{' '}
+          <a href={trial.href} target="_blank" rel="noreferrer">
+            前往
+          </a>
+        </p>
+      )}
       <button
         type="button"
         className="primary"

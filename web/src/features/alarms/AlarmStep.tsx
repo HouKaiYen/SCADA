@@ -20,6 +20,9 @@ import {
 } from './alarm-store';
 import { AlarmTrial, type Trial } from './AlarmTrial';
 import { PointAlarmDrawer } from './PointAlarmDrawer';
+import { groupTarget, resolveTarget, targetHref } from '../io/alarm-target';
+import { boardGroups, equipmentAppears } from '../point-board/board-pages';
+import { targetName } from '../point-board/AlarmTargetField';
 import '../io/io.css';
 import './alarm-step.css';
 
@@ -44,8 +47,6 @@ export function AlarmStep({
   const rows = alarmRows(data, place);
   const [groups, setGroups] = useState(() => loadGroups(rows, site.floors));
   const context = { floors: site.floors, createId: () => crypto.randomUUID() };
-  const pageOf = ({ equipment }: AlarmRow) =>
-    `${site.subsystemName(equipment.subsystemId)}／${site.floorName(equipment.floorId)}`;
 
   function changeData(next: IoData) {
     setData(next);
@@ -59,12 +60,30 @@ export function AlarmStep({
     saveGroups(next);
     setStatus(message);
   }
+  /** 試播顯示的切換目標，與實際警報發生時相同 */
+  function rowTarget({ point, equipment }: AlarmRow) {
+    const target = resolveTarget(
+      point,
+      equipment,
+      equipmentAppears(equipment, data),
+    );
+    return {
+      page: targetName(target),
+      href: targetHref(target, { pointId: point.id }),
+    };
+  }
+  function groupTrialTarget(groupId: string) {
+    const target = groupTarget(groupId, boardGroups());
+    return target
+      ? { page: targetName(target), href: targetHref(target, {}) }
+      : { page: '（未放上點位總表，不切換）' };
+  }
   function tryLevel(level: AlarmLevel) {
     const example = rows.find((row) => row.level === level);
     setTrial({
       level,
       title: example?.text ?? `${level}-3F-示範設備-觸發`,
-      page: example ? pageOf(example) : '示範子系統／3F',
+      ...(example ? rowTarget(example) : { page: '示範子系統／3F' }),
     });
   }
 
@@ -92,7 +111,7 @@ export function AlarmStep({
               ({ equipment, point, condition }) =>
                 `${equipment.name}／${point.pointName}：${condition}`,
             ),
-            page: pageOf(members[0]),
+            ...groupTrialTarget(group.id),
           })
         }
       />
