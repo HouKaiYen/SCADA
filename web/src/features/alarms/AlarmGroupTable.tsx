@@ -92,7 +92,7 @@ export function AlarmGroupTable({
               解散群組
             </button>
           </div>
-          <div className="alarm-scroll alarm-scroll--tall">
+          <div className="alarm-scroll">
             <datalist id={categoriesId}>
               {categories.map((category) => (
                 <option key={category} value={category} />

@@ -16,23 +16,33 @@
   border: 1px solid #e6ecf3;
   border-radius: 8px;
 }
-.alarm-scroll--tall {
-  max-height: 420px;
-  overflow-y: auto;
-}
-.alarm-scroll--tall thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-}
 .alarm-table {
   width: 100%;
   border-collapse: collapse;
+  font-size: 0.875rem;
 }
 .alarm-table :is(th, td) {
-  padding: 7px 12px;
+  padding: 2px 8px;
   border-bottom: 1px solid #eef2f7;
   text-align: left;
+  white-space: nowrap;
+}
+.alarm-table tbody tr:hover {
+  background: #f8fafd;
+}
+.alarm-muted {
+  color: #50617a;
+}
+.alarm-cell--text {
+  max-width: 18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.alarm-section {
+  gap: 6px;
+}
+.alarm-section .hint {
+  font-size: 0.8125rem;
 }
 .alarm-table thead th {
   background: #f4f7fb;
@@ -49,12 +59,15 @@
   vertical-align: middle;
 }
 .alarm-table input:not([type='checkbox']) {
-  width: 9rem;
-  min-height: 34px;
+  width: 7.5rem;
+  min-height: 28px;
+  padding-block: 0;
   box-sizing: border-box;
 }
 .alarm-table :is(button, select) {
-  min-height: 34px;
+  min-height: 28px;
+  padding-block: 0;
+  font-size: inherit;
 }
 .alarm-filters,
 .alarm-bulk {
@@ -70,17 +83,21 @@
   font-weight: 700;
 }
 .alarm-bulk {
-  padding: 8px 12px;
+  padding: 4px 8px;
   border-radius: 8px;
   background: #f4f7fb;
+  font-size: 0.875rem;
 }
 .alarm-bulk label {
   display: flex;
   align-items: center;
   gap: 6px;
 }
-.alarm-bulk :is(button, select) {
-  min-height: 34px;
+.alarm-bulk :is(button, select),
+.alarm-filters :is(button, select) {
+  min-height: 28px;
+  padding-block: 0;
+  font-size: inherit;
 }
 .alarm-group__members {
   display: grid;
