@@ -1,6 +1,7 @@
 import { loadSiteConfig } from '../site/site-floor-store';
 import { isConfigured, subsystems } from '../subsystems/preview-subsystems';
 import { orderedSubsystems } from '../subsystems/subsystem-order';
+import type { PlaceInfo } from './alarm-defaults';
 import { bacnetDecode } from './bacnet';
 import { isBacnetArea } from './bacnet-objects';
 import {
@@ -10,6 +11,7 @@ import {
   type Area,
   type Decode,
   type Equipment,
+  type IoData,
 } from './io';
 
 export const levels: AlarmLevel[] = ['重大', '一般', '提示'];
@@ -59,3 +61,15 @@ export function siteInfo() {
       `${subsystemName(equipment.subsystemId)}｜${floorName(equipment.floorId)}｜${equipment.name}`,
   };
 }
+
+/** 設備的位置與名稱，用於警報文字。 */
+export const placeOf =
+  (data: IoData, site: ReturnType<typeof siteInfo>) =>
+  (equipmentId: string): PlaceInfo => {
+    const equipment = data.equipment.find(({ id }) => id === equipmentId);
+    return {
+      floor: site.floorName(equipment?.floorId ?? ''),
+      subsystemId: equipment?.subsystemId ?? '',
+      equipmentName: equipment?.name ?? '',
+    };
+  };
