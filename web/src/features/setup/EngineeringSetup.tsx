@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AlarmStep } from '../alarms/AlarmStep';
 import { CommunicationStep } from '../communication/CommunicationStep';
 import { AssignmentStep } from '../io/AssignmentStep';
-import { PreviewSchedules } from '../schedules/PreviewSchedules';
+import { ScheduleAutomationTabs } from '../automation/ScheduleAutomationTabs';
 import { loadSiteConfig } from '../site/site-floor-store';
 import { PreviewSubsystemList } from '../subsystems/PreviewSubsystemList';
 import { PreviewSubsystemSettings } from '../subsystems/PreviewSubsystems';
@@ -257,7 +257,7 @@ function StepContent({
         />
       );
     case 'schedules':
-      return <PreviewSchedules detail editing />;
+      return <ScheduleAutomationTabs editing />;
     default:
       return (
         <section className="panel setup-placeholder">

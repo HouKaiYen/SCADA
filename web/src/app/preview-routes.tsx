@@ -11,6 +11,7 @@ import { PreviewGraphic } from '../features/graphics/PreviewGraphics';
 import { ReliabilityEditor } from '../features/reliability/ReliabilityEditor';
 import { ReliabilityReport } from '../features/reliability/ReliabilityReport';
 import { PreviewSchedules } from '../features/schedules/PreviewSchedules';
+import { ScheduleAutomationTabs } from '../features/automation/ScheduleAutomationTabs';
 import {
   isConfigured,
   subsystems,
@@ -38,8 +39,8 @@ export function resolvePreviewRoute(path: string) {
       return { title: '警報詳情', content: <PreviewAlarms view="event" /> };
     case '/monitoring/schedules':
       return {
-        title: '排程設定',
-        content: <PreviewSchedules detail={false} />,
+        title: '排程與連動',
+        content: <ScheduleAutomationTabs editing={false} />,
       };
     case '/monitoring/schedules/lighting':
       return { title: '排程詳情', content: <PreviewSchedules detail /> };
