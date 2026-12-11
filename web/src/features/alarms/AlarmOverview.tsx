@@ -210,8 +210,7 @@ export function AlarmOverview({
                   />
                 </th>
               )}
-              <th scope="col">點位</th>
-              <th scope="col">設備</th>
+              <th scope="col">點位／設備</th>
               <th scope="col">子系統／頁面</th>
               {view === 'set' && (
                 <>
@@ -226,7 +225,7 @@ export function AlarmOverview({
           <tbody>
             {visible.length === 0 && (
               <tr>
-                <td colSpan={7}>沒有符合的點位。</td>
+                <td colSpan={6}>沒有符合的點位。</td>
               </tr>
             )}
             {visible.map((row) => {
@@ -259,9 +258,9 @@ export function AlarmOverview({
                     >
                       {name}
                     </a>
+                    <small className="alarm-muted"> {equipment.name}</small>
                   </th>
-                  <td>{equipment.name}</td>
-                  <td>
+                  <td className="alarm-muted">
                     {site.subsystemName(equipment.subsystemId)}／
                     {site.floorName(equipment.floorId)}
                   </td>
@@ -276,7 +275,11 @@ export function AlarmOverview({
                           {shownLevel(row)}
                         </span>
                       </td>
-                      <td>{group ? `群組「${group.name}」` : row.text}</td>
+                      <td className="alarm-cell--text">
+                        <span title={group ? undefined : row.text}>
+                          {group ? `群組「${group.name}」` : row.text}
+                        </span>
+                      </td>
                     </>
                   )}
                   {view === 'problem' && (
