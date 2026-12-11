@@ -1,0 +1,74 @@
+import { useEffect } from 'react';
+import { rangeLabel, type IoData } from '../io/io';
+import { PointAlarmFields } from '../io/PointAlarmFields';
+
+/**
+ * 「警報」步驟的點位側邊欄：直接修改點位的警報設定，不離開這一步。
+ * 通訊位址、解碼等其他設定仍在「設備與點位」。
+ */
+export function PointAlarmDrawer({
+  data,
+  pointId,
+  pointHref,
+  onOpenPoint,
+  onChange,
+  onClose,
+}: {
+  data: IoData;
+  pointId: string;
+  pointHref: (equipmentId: string, pointId: string) => string;
+  onOpenPoint: (equipmentId: string, pointId: string) => void;
+  onChange: (next: IoData) => void;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [onClose]);
+
+  const point = data.points.find(({ id }) => id === pointId);
+  const equipment = data.equipment.find(({ id }) => id === point?.equipmentId);
+  if (!point || !equipment) return null;
+  const address = data.addresses.find(({ id }) => id === point.addressId);
+  const moduleName = data.modules.find(
+    ({ id }) => id === address?.moduleId,
+  )?.name;
+  const name = point.pointName || '（未命名）';
+
+  return (
+    <aside
+      className="panel alarm-drawer"
+      aria-label={`${equipment.name} ${name} 警報設定`}
+    >
+      <div className="alarm-drawer__head">
+        <div>
+          <h3>
+            {equipment.name}／{name}
+          </h3>
+          <small>
+            {moduleName && `${moduleName}｜`}
+            {rangeLabel(point, data)}
+          </small>
+        </div>
+        <button type="button" onClick={onClose}>
+          關閉
+        </button>
+      </div>
+      <div className="point-editor">
+        <PointAlarmFields point={point} data={data} onChange={onChange} />
+      </div>
+      <a
+        href={pointHref(equipment.id, point.id)}
+        onClick={(event) => {
+          event.preventDefault();
+          onOpenPoint(equipment.id, point.id);
+        }}
+      >
+        通訊位址、解碼等其他設定：在設備與點位中開啟 →
+      </a>
+    </aside>
+  );
+}

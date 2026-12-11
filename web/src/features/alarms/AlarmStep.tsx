@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { AlarmLevel, IoData } from '../io/io';
 import { loadIo, saveIo } from '../io/io-store';
 import { placeOf, siteInfo } from '../io/point-shared';
@@ -19,10 +19,11 @@ import {
   saveReactions,
 } from './alarm-store';
 import { AlarmTrial, type Trial } from './AlarmTrial';
+import { PointAlarmDrawer } from './PointAlarmDrawer';
 import '../io/io.css';
 import './alarm-step.css';
 
-/** 建置流程 ④ 警報：發生時的反應、警報群組與全案場總表。單一點位的條件在 ③ 設定。 */
+/** 建置流程 ④ 警報：發生時的反應、警報群組與全案場總表；點位的警報條件可在側邊欄直接修改。 */
 export function AlarmStep({
   pointHref,
   onOpenPoint,
@@ -35,6 +36,9 @@ export function AlarmStep({
   const [reactions, setReactions] = useState(loadReactions);
   const [trial, setTrial] = useState<Trial>();
   const [status, setStatus] = useState('');
+  // 點選總表的點位時，在側邊欄修改警報設定，不離開這一步
+  const [selectedPointId, setSelectedPointId] = useState<string>();
+  const closeDrawer = useCallback(() => setSelectedPointId(undefined), []);
 
   const place = placeOf(data, site);
   const rows = alarmRows(data, place);
@@ -97,7 +101,8 @@ export function AlarmStep({
         groups={groups}
         site={site}
         pointHref={pointHref}
-        onOpenPoint={onOpenPoint}
+        selectedPointId={selectedPointId}
+        onOpenPoint={(_, pointId) => setSelectedPointId(pointId)}
         onSetLevel={(selected, level) => {
           changeData(setAlarmLevel(data, selected, level, place));
           setStatus(`已將 ${selected.length} 則警報改為${level}。`);
@@ -130,6 +135,17 @@ export function AlarmStep({
       <output className="alarm-step__status" aria-live="polite">
         {status}
       </output>
+      {selectedPointId && (
+        <PointAlarmDrawer
+          key={selectedPointId}
+          data={data}
+          pointId={selectedPointId}
+          pointHref={pointHref}
+          onOpenPoint={onOpenPoint}
+          onChange={changeData}
+          onClose={closeDrawer}
+        />
+      )}
       {trial && (
         <AlarmTrial
           trial={trial}
