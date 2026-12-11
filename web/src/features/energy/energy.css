@@ -2,8 +2,7 @@
   display: grid;
   gap: 12px;
 }
-.energy__toolbar,
-.energy-pages {
+.energy__toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -12,19 +11,6 @@
 .energy__toolbar > span {
   margin-left: auto;
   color: #50617a;
-}
-.energy-pages a {
-  padding: 8px 18px;
-  border: 1px solid #c4ccd8;
-  border-radius: 6px;
-  background: white;
-  text-decoration: none;
-}
-.energy-pages [aria-current='page'] {
-  border-color: #2063b9;
-  background: #e6efff;
-  color: #174f9f;
-  font-weight: 700;
 }
 .energy__cards {
   display: grid;
