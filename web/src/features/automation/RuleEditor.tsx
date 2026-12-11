@@ -1,5 +1,5 @@
 import { useCallback, useId, useState } from 'react';
-import { fitCompares, type Catalog } from './rule-catalog';
+import { fitCompares, targetValid, type Catalog } from './rule-catalog';
 import {
   fromForm,
   toForm,
@@ -43,7 +43,11 @@ export function RuleEditor({
     useState<Readonly<Record<string, NodeResult>>>();
   const [saved, setSaved] = useState('');
 
-  const problems = validate(graph, (id) => Boolean(catalog.point(id)));
+  const problems = validate(
+    graph,
+    (id) => Boolean(catalog.point(id)),
+    (pointId, arming) => targetValid(catalog, pointId, arming),
+  );
   const form = view === 'form' ? toForm(graph) : undefined;
   const dirty =
     name !== rule.name || JSON.stringify(graph) !== JSON.stringify(rule.draft);

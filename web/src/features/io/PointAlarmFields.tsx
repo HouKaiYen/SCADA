@@ -11,6 +11,7 @@ import {
 import { levels, siteInfo } from './point-shared';
 import { AlarmTargetField } from '../point-board/AlarmTargetField';
 import { StateAlarmFields, withStates } from './StateFields';
+import { pointUsage, usageText } from '../control-usage/point-usage';
 import './io.css';
 
 /**
@@ -60,12 +61,25 @@ export function PointAlarmFields({
         <input
           type="checkbox"
           checked={point.alarm.armingSwitch === true}
-          onChange={(event) =>
+          onChange={(event) => {
+            const checked = event.target.checked;
+            if (!checked && point.alarm.armingSwitch) {
+              const warning = usageText(
+                pointUsage(point.id, 'arming'),
+                '取消警報開關',
+              );
+              if (
+                warning &&
+                !window.confirm(`${warning}
+確定取消警報開關？`)
+              )
+                return;
+            }
             patchAlarm({
               // 取消時存為 false，之後不再依圖示自動勾選
-              armingSwitch: event.target.checked,
-            })
-          }
+              armingSwitch: checked,
+            });
+          }}
         />
         提供警報開關
       </label>

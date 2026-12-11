@@ -159,6 +159,8 @@ export type GraphProblem = { readonly nodeId?: string; readonly text: string };
 export function validate(
   graph: RuleGraph,
   pointExists: (id: string) => boolean = () => true,
+  /** 動作對象仍可控制（點位可控制，或有警報開關） */
+  targetValid: (pointId: string, arming: boolean) => boolean = () => true,
 ): GraphProblem[] {
   const problems: GraphProblem[] = [];
   const actions = graph.nodes.filter(({ config }) => isActionKind(config.kind));
@@ -180,6 +182,13 @@ export function validate(
       if (!config.pointId)
         add(config.kind === 'point' ? '未選擇點位' : '未選擇控制對象');
       else if (!pointExists(config.pointId)) add('對象無效');
+      else if (
+        config.kind === 'action' &&
+        !targetValid(config.pointId, config.arming)
+      )
+        add(
+          config.arming ? '對象無效：已不提供警報開關' : '對象無效：已不可控制',
+        );
     }
     if (config.kind === 'alarm' && !config.id) add('未選擇警報');
     if (

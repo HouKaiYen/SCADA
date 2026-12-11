@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { loadCatalog } from '../automation/rule-catalog';
+import { loadCatalog, targetValid } from '../automation/rule-catalog';
 import { nextRun } from './schedule';
 import {
   emptySchedule,
@@ -99,8 +99,15 @@ export function Schedules({ mode }: { mode: EditMode }) {
           <tbody>
             {schedules.map((item) => {
               const definition = item.published ?? item.draft;
+              // 對象全部無效時不會執行
+              const allInvalid =
+                definition.targets.length > 0 &&
+                definition.targets.every(
+                  (target) =>
+                    !targetValid(catalog, target.pointId, target.arming),
+                );
               const next =
-                item.published && item.enabled
+                item.published && item.enabled && !allInvalid
                   ? nextRun(item.published, now)
                   : undefined;
               return (
@@ -149,6 +156,10 @@ export function Schedules({ mode }: { mode: EditMode }) {
                       </>
                     ) : item.published && !item.enabled ? (
                       '停用'
+                    ) : allInvalid ? (
+                      <span className="schedule-list__invalid">
+                        對象無效，不執行
+                      </span>
                     ) : (
                       '—'
                     )}
