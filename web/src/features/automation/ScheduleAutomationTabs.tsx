@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PreviewSchedules } from '../schedules/PreviewSchedules';
+import { Schedules } from '../schedules/Schedules';
 import { AutomationRules } from './AutomationRules';
 import { ConflictDemo } from './ConflictDemo';
 import './automation.css';
@@ -51,7 +51,7 @@ export function ScheduleAutomationTabs({ editing }: { editing: boolean }) {
         </button>
       </div>
       {tab === 'schedules' ? (
-        <PreviewSchedules detail={editing} editing={editing} />
+        <Schedules mode={editing ? 'full' : 'time'} />
       ) : tab === 'rules' ? (
         <AutomationRules editing={editing} />
       ) : (

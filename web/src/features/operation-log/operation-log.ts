@@ -1,4 +1,8 @@
 import { loadToggles, type ToggleRecord } from '../automation/rule-store';
+import {
+  loadScheduleChanges,
+  type ScheduleChange,
+} from '../schedules/schedule-store';
 
 export type OperationSource = 'manual' | 'schedule' | 'rule';
 
@@ -164,10 +168,26 @@ export const fromToggle = (
   result: '成功',
 });
 
+/** 排程的發布、啟停與時間修改轉為操作紀錄。 */
+export const fromScheduleChange = (
+  change: ScheduleChange,
+  index: number,
+): OperationRecord => ({
+  id: `schedule-${index}-${change.time}`,
+  time: change.time,
+  source: 'manual',
+  actor: change.actor,
+  target: `排程「${change.schedule}」`,
+  action: change.action,
+  result: '成功',
+});
+
 export function loadRecords(): OperationRecord[] {
-  return [...loadToggles().map(fromToggle), ...demoRecords()].sort((a, b) =>
-    b.time.localeCompare(a.time),
-  );
+  return [
+    ...loadToggles().map(fromToggle),
+    ...loadScheduleChanges().map(fromScheduleChange),
+    ...demoRecords(),
+  ].sort((a, b) => b.time.localeCompare(a.time));
 }
 
 export type RecordFilter = {
