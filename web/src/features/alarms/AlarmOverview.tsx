@@ -21,6 +21,7 @@ export function AlarmOverview({
   groups,
   site,
   pointHref,
+  selectedPointId,
   onOpenPoint,
   onSetLevel,
   onGroup,
@@ -31,6 +32,8 @@ export function AlarmOverview({
   groups: readonly AlarmGroup[];
   site: ReturnType<typeof siteInfo>;
   pointHref: (equipmentId: string, pointId: string) => string;
+  /** 側邊欄正在修改的點位 */
+  selectedPointId?: string;
   onOpenPoint: (equipmentId: string, pointId: string) => void;
   onSetLevel: (rows: readonly AlarmRow[], level: AlarmLevel) => void;
   /** 將選取的警報建立為一個群組 */
@@ -77,7 +80,7 @@ export function AlarmOverview({
     <section className="panel alarm-section" aria-labelledby="alarm-overview">
       <h2 id="alarm-overview">警報總表</h2>
       <p className="hint">
-        條件與文字在「設備與點位」設定，點選點位名稱即可前往；這裡改的等級也會同步回去。
+        點選點位名稱可在側邊欄修改警報條件、等級與文字；這裡批次改的等級也會同步到點位。
       </p>
       <div className="alarm-filters">
         <div className="segmented" role="group" aria-label="顯示">
@@ -233,7 +236,10 @@ export function AlarmOverview({
               const group = groupOf(groups, key);
               const name = point.pointName || '（未命名）';
               return (
-                <tr key={key}>
+                <tr
+                  key={key}
+                  data-selected={point.id === selectedPointId || undefined}
+                >
                   {view === 'set' && (
                     <td>
                       <input
@@ -251,6 +257,7 @@ export function AlarmOverview({
                   <th scope="row">
                     <a
                       href={pointHref(equipment.id, point.id)}
+                      aria-current={point.id === selectedPointId || undefined}
                       onClick={(event) => {
                         event.preventDefault();
                         onOpenPoint(equipment.id, point.id);

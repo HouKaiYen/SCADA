@@ -187,3 +187,33 @@
 .alarm-popup .primary {
   justify-self: end;
 }
+
+/* 點位警報側邊欄：覆蓋在右側，不離開這一步 */
+.alarm-drawer {
+  position: fixed;
+  top: 120px;
+  right: 16px;
+  z-index: 30;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 140px);
+  overflow: auto;
+  box-shadow: 0 12px 32px rgb(23 43 77 / 22%);
+}
+.alarm-drawer__head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.alarm-drawer__head h3 {
+  margin: 0;
+}
+.alarm-drawer__head small {
+  color: #50617a;
+}
+.alarm-table tr[data-selected] {
+  background: #e6efff;
+}
