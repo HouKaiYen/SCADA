@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { ControlSummary } from '../control-history/ControlSummary';
+import { useState, type ReactNode } from 'react';
 import {
   ControlButton,
   ControlSelect,
@@ -71,6 +72,8 @@ type DeviceOptions = {
   onSwitch?: (point: IoPoint, on: boolean) => void;
   /** 由自動連動控制的點位，停用手動開關 */
   linkedPointId?: string;
+  /** ③ 預覽：控制摘要註明預覽中的操作不會記錄 */
+  previewNote?: boolean;
 };
 
 /** 同頁的多台設備共用一份操作狀態，圖面與側邊的同一台設備保持一致。 */
@@ -80,6 +83,7 @@ export function useEquipmentDevices({
   onArm,
   onSwitch,
   linkedPointId,
+  previewNote,
 }: DeviceOptions) {
   const site = siteInfo();
   const [commands, setCommands] = useState<Record<string, boolean>>({});
@@ -238,153 +242,184 @@ export function useEquipmentDevices({
       controls:
         controlPoints.length || armingPoints.length ? (
           <>
-            {armingPoints.map((point) => {
-              const label = point.pointName || '（未命名）';
-              const armed = isArmed(point, sim);
-              return (
-                <div key={`arm-${point.id}`} className="device-control">
-                  <ControlSwitch
-                    label={`${label} ${rangeLabel(point, data)} 警報開關`}
-                    on={armed}
-                    onToggle={() => onArm?.(point.id, !armed)}
-                    onText="警報開啟"
-                    offText="警報關閉"
-                  />
-                  <span className="device-control__feedback">{label}</span>
-                </div>
-              );
-            })}
-            {controlPoints.map((point) => {
-              const label = point.pointName || '（未命名）';
-              const code = rangeLabel(point, data);
-              const control = codeControl(point);
-              if (control) {
-                const command =
-                  codeCommands[point.id] ??
-                  String(simValue(point, sim, demoReadings));
-                const send = (next: string) =>
-                  setCodeCommands({ ...codeCommands, [point.id]: next });
-                const feedbackNode = codeFeedback(point, control, command);
-                if (control.kind === 'switch') {
-                  const on = command === control.on.code;
+            {armingPoints.map((point) =>
+              withSummary(
+                point,
+                true,
+                (() => {
+                  const label = point.pointName || '（未命名）';
+                  const armed = isArmed(point, sim);
+                  return (
+                    <div key={`arm-${point.id}`} className="device-control">
+                      <ControlSwitch
+                        label={`${label} ${rangeLabel(point, data)} 警報開關`}
+                        on={armed}
+                        onToggle={() => onArm?.(point.id, !armed)}
+                        onText="警報開啟"
+                        offText="警報關閉"
+                      />
+                      <span className="device-control__feedback">{label}</span>
+                    </div>
+                  );
+                })(),
+              ),
+            )}
+            {controlPoints.map((point) =>
+              withSummary(
+                point,
+                false,
+                (() => {
+                  const label = point.pointName || '（未命名）';
+                  const code = rangeLabel(point, data);
+                  const control = codeControl(point);
+                  if (control) {
+                    const command =
+                      codeCommands[point.id] ??
+                      String(simValue(point, sim, demoReadings));
+                    const send = (next: string) =>
+                      setCodeCommands({ ...codeCommands, [point.id]: next });
+                    const feedbackNode = codeFeedback(point, control, command);
+                    if (control.kind === 'switch') {
+                      const on = command === control.on.code;
+                      return (
+                        <div key={point.id} className="device-control">
+                          <ControlSwitch
+                            label={`${label} ${code}`}
+                            on={on}
+                            onToggle={() => sendSwitch(point, !on)}
+                            onText={control.on.text || '開啟'}
+                            offText={control.off.text || '關閉'}
+                            {...linkedProps(point)}
+                          />
+                          {feedbackNode}
+                        </div>
+                      );
+                    }
+                    return (
+                      <ControlSelect
+                        key={point.id}
+                        label={`${label} ${code}`}
+                        value={command}
+                        options={control.options}
+                        onSelect={send}
+                        disabled={isOffline(point)}
+                      >
+                        {feedbackNode}
+                      </ControlSelect>
+                    );
+                  }
+                  if (
+                    point.decode.kind === 'number' ||
+                    point.decode.kind === 'analog'
+                  )
+                    return (
+                      <SetpointInput
+                        key={point.id}
+                        label={label}
+                        code={code}
+                        value={setpoints[point.id] ?? 24}
+                        unit={point.unit}
+                        step={
+                          Number(
+                            Math.pow(10, -point.decode.decimals).toFixed(6),
+                          ) || 1
+                        }
+                        decimals={point.decode.decimals}
+                        onSubmit={(value) =>
+                          setSetpoints({ ...setpoints, [point.id]: value })
+                        }
+                      >
+                        {actualText(point)}
+                      </SetpointInput>
+                    );
+                  if (isPulse(point)) {
+                    const sent = pulses[point.id] ?? 0;
+                    return (
+                      <ControlButton
+                        key={point.id}
+                        label={`${label} ${code}`}
+                        text={point.onText || '執行'}
+                        onPress={() =>
+                          setPulses({ ...pulses, [point.id]: sent + 1 })
+                        }
+                        disabled={isOffline(point)}
+                      >
+                        <span
+                          className="device-control__feedback"
+                          data-status={sent ? 'match' : 'no-feedback'}
+                        >
+                          {sent ? `已送出 ${sent} 次` : '只送出開'}
+                        </span>
+                        {point.feedbackPointId && actualText(point)}
+                      </ControlButton>
+                    );
+                  }
+                  const command = isSwitchedOn(point);
+                  const toggle = () => sendSwitch(point, !command);
+                  const feedback = points.find(
+                    (item) => item.id === point.feedbackPointId,
+                  );
+                  if (!feedback)
+                    return (
+                      <div key={point.id} className="device-control">
+                        <ControlSwitch
+                          label={`${label} ${code}`}
+                          on={command}
+                          onToggle={toggle}
+                          onText={point.onText || '開啟'}
+                          offText={point.offText || '關閉'}
+                          {...linkedProps(point)}
+                        />
+                        <span className="device-control__feedback">
+                          無實際值
+                        </span>
+                      </div>
+                    );
+                  const feedbackOn = isOn(feedback);
+                  const match = command === feedbackOn;
                   return (
                     <div key={point.id} className="device-control">
                       <ControlSwitch
                         label={`${label} ${code}`}
-                        on={on}
-                        onToggle={() => sendSwitch(point, !on)}
-                        onText={control.on.text || '開啟'}
-                        offText={control.off.text || '關閉'}
+                        on={command}
+                        onToggle={toggle}
+                        onText={point.onText || '開啟'}
+                        offText={point.offText || '關閉'}
                         {...linkedProps(point)}
                       />
-                      {feedbackNode}
+                      <span
+                        className="device-control__feedback"
+                        data-status={match ? 'match' : 'mismatch'}
+                      >
+                        {match
+                          ? `實際值：${feedbackOn ? 1 : 0} ✓`
+                          : `實際值：${feedbackOn ? 1 : 0} 不符`}
+                      </span>
                     </div>
                   );
-                }
-                return (
-                  <ControlSelect
-                    key={point.id}
-                    label={`${label} ${code}`}
-                    value={command}
-                    options={control.options}
-                    onSelect={send}
-                    disabled={isOffline(point)}
-                  >
-                    {feedbackNode}
-                  </ControlSelect>
-                );
-              }
-              if (
-                point.decode.kind === 'number' ||
-                point.decode.kind === 'analog'
-              )
-                return (
-                  <SetpointInput
-                    key={point.id}
-                    label={label}
-                    code={code}
-                    value={setpoints[point.id] ?? 24}
-                    unit={point.unit}
-                    step={
-                      Number(Math.pow(10, -point.decode.decimals).toFixed(6)) ||
-                      1
-                    }
-                    decimals={point.decode.decimals}
-                    onSubmit={(value) =>
-                      setSetpoints({ ...setpoints, [point.id]: value })
-                    }
-                  >
-                    {actualText(point)}
-                  </SetpointInput>
-                );
-              if (isPulse(point)) {
-                const sent = pulses[point.id] ?? 0;
-                return (
-                  <ControlButton
-                    key={point.id}
-                    label={`${label} ${code}`}
-                    text={point.onText || '執行'}
-                    onPress={() =>
-                      setPulses({ ...pulses, [point.id]: sent + 1 })
-                    }
-                    disabled={isOffline(point)}
-                  >
-                    <span
-                      className="device-control__feedback"
-                      data-status={sent ? 'match' : 'no-feedback'}
-                    >
-                      {sent ? `已送出 ${sent} 次` : '只送出開'}
-                    </span>
-                    {point.feedbackPointId && actualText(point)}
-                  </ControlButton>
-                );
-              }
-              const command = isSwitchedOn(point);
-              const toggle = () => sendSwitch(point, !command);
-              const feedback = points.find(
-                (item) => item.id === point.feedbackPointId,
-              );
-              if (!feedback)
-                return (
-                  <div key={point.id} className="device-control">
-                    <ControlSwitch
-                      label={`${label} ${code}`}
-                      on={command}
-                      onToggle={toggle}
-                      onText={point.onText || '開啟'}
-                      offText={point.offText || '關閉'}
-                      {...linkedProps(point)}
-                    />
-                    <span className="device-control__feedback">無實際值</span>
-                  </div>
-                );
-              const feedbackOn = isOn(feedback);
-              const match = command === feedbackOn;
-              return (
-                <div key={point.id} className="device-control">
-                  <ControlSwitch
-                    label={`${label} ${code}`}
-                    on={command}
-                    onToggle={toggle}
-                    onText={point.onText || '開啟'}
-                    offText={point.offText || '關閉'}
-                    {...linkedProps(point)}
-                  />
-                  <span
-                    className="device-control__feedback"
-                    data-status={match ? 'match' : 'mismatch'}
-                  >
-                    {match
-                      ? `實際值：${feedbackOn ? 1 : 0} ✓`
-                      : `實際值：${feedbackOn ? 1 : 0} 不符`}
-                  </span>
-                </div>
-              );
-            })}
+                })(),
+              ),
+            )}
           </>
         ) : undefined,
     };
   }
 
   return { deviceOf, isOffline, isSwitchedOn, sendSwitch };
+
+  function withSummary(point: IoPoint, arming: boolean, control: ReactNode) {
+    return (
+      <div
+        key={`${arming ? 'arm' : 'ctl'}-${point.id}`}
+        className="device-control-group"
+      >
+        {control}
+        <ControlSummary
+          pointId={point.id}
+          arming={arming}
+          previewNote={previewNote}
+        />
+      </div>
+    );
+  }
 }
