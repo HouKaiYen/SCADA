@@ -76,7 +76,7 @@ export function PinnedEquipment({
             item.floorId === floorId &&
             isPinned(item),
         )
-        .map(deviceOf)}
+        .map((item) => deviceOf(item))}
       onAcknowledge={acknowledge}
     />
   );

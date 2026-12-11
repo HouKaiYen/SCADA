@@ -3,6 +3,7 @@ import { moveTo } from '../../shared/ordering/ordering';
 import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
 import { subsystemIcon } from '../subsystems/subsystem-icons';
 import {
+  isBoardPage,
   setFloorBlock,
   toggleFloorColumn,
   toggleSubsystemFloor,
@@ -201,6 +202,9 @@ export function SubsystemFloorMatrix({
                     }
                   >
                     {floor.name}
+                    {isBoardPage(floor) && (
+                      <small className="floor-matrix__kind">點位總表</small>
+                    )}
                   </button>
                 </th>
               ))}

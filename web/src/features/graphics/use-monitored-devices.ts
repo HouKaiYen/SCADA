@@ -44,12 +44,18 @@ export function useMonitoredDevices(data: IoData, linkedPointId?: string) {
   });
   return {
     ...controls,
+    /** 預覽的模擬讀值，點位總表的群組狀態也依此判斷 */
+    sim,
+    simulate: setSim,
     valueOf: (point: IoPoint) => simValue(point, sim, demoReadings),
     acknowledge: (_: FloorDevice, point: FloorPoint) =>
       acknowledgements.acknowledge(point.id),
+    /** 以點位 id 確認，點位總表與平面圖共用確認狀態 */
+    acknowledgePoint: (pointId: string) =>
+      acknowledgements.acknowledge(pointId),
     /** 頁面已標示子系統與位置，卡片只顯示設備名稱 */
-    deviceOf: (equipment: Equipment): FloorDevice => {
-      const device = deviceOf(equipment);
+    deviceOf: (equipment: Equipment, onlyPointId?: string): FloorDevice => {
+      const device = deviceOf(equipment, onlyPointId);
       return {
         ...device,
         code: '',

@@ -249,3 +249,21 @@
 .displaced-body > button {
   justify-self: end;
 }
+.site-floor-list .page-kind {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 148px;
+  min-height: 46px;
+  border: 1px dashed #8fa6c2;
+  border-radius: 6px;
+  background: #f3f7fc;
+  color: #304863;
+  font-weight: 700;
+}
+.floor-matrix__kind {
+  display: block;
+  color: #50617a;
+  font-weight: 400;
+}

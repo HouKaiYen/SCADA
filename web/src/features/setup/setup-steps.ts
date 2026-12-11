@@ -65,7 +65,7 @@ export const setupSteps: readonly SetupStep[] = [
     key: 'graphics',
     number: 5,
     title: '圖控',
-    items: ['在平面圖擺放設備標記', '照明範圍、攝影機、消防群組與卡片'],
+    items: ['在平面圖擺放設備標記', '照明範圍、攝影機、點位總表與卡片'],
   },
   {
     key: 'schedules',
