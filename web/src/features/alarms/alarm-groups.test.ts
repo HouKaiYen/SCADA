@@ -4,6 +4,7 @@ import {
   addFloorGroups,
   addGroup,
   addMembers,
+  groupIcon,
   groupOf,
   type AlarmGroup,
 } from './alarm-groups';
@@ -107,5 +108,24 @@ describe('群組狀態', () => {
   it('有成員離線時不視為正常', () => {
     expect(status({ [heat.key]: 'offline' }).state).toBe('incomplete');
     expect(status({}).state).toBe('normal');
+  });
+});
+
+describe('群組圖示', () => {
+  const base = {
+    id: 'g',
+    name: '4F 火警',
+    level: '重大',
+    members: [],
+  } as const;
+
+  it('選過圖示時使用選的圖示', () => {
+    expect(groupIcon({ ...base, icon: 'waterLevel' })).toBe('waterLevel');
+  });
+
+  it('未選時依分類預設：故障為故障圖示，其他為警報器', () => {
+    expect(groupIcon({ ...base, category: '故障' })).toBe('fault');
+    expect(groupIcon({ ...base, category: '火警' })).toBe('alarmHorn');
+    expect(groupIcon(base)).toBe('alarmHorn');
   });
 });

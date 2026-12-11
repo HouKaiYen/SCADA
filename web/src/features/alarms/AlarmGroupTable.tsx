@@ -1,7 +1,8 @@
 import { Fragment, useId, useState } from 'react';
 import type { AlarmLevel } from '../io/io';
+import { IconPicker } from '../io/IconPicker';
 import type { SiteFloor } from '../site/site-floors';
-import { groupRows, type AlarmGroup } from './alarm-groups';
+import { groupIcon, groupRows, type AlarmGroup } from './alarm-groups';
 import { alarmLevels, type AlarmRow } from './alarm-rows';
 
 /** 離開欄位時才儲存的文字欄位，避免輸入途中存入不完整的名稱。 */
@@ -113,6 +114,7 @@ export function AlarmGroupTable({
                     />
                   </th>
                   <th scope="col">群組名稱</th>
+                  <th scope="col">圖示</th>
                   <th scope="col">頁面</th>
                   <th scope="col">分類</th>
                   <th scope="col">等級</th>
@@ -148,6 +150,14 @@ export function AlarmGroupTable({
                             required
                             value={group.name}
                             onCommit={(name) => patch(group.id, { name })}
+                          />
+                        </td>
+                        <td>
+                          <IconPicker
+                            label={`${group.name} 圖示`}
+                            value={group.icon}
+                            fallback={groupIcon({ ...group, icon: undefined })}
+                            onChange={(icon) => patch(group.id, { icon })}
                           />
                         </td>
                         <td>
@@ -225,7 +235,7 @@ export function AlarmGroupTable({
                       </tr>
                       {expanded && (
                         <tr>
-                          <td colSpan={7}>
+                          <td colSpan={8}>
                             <ul className="alarm-group__members">
                               {members.map((row) => {
                                 const { key, equipment, point } = row;
