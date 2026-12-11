@@ -1,16 +1,18 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
 import { defaultEquipmentIcon } from '../io/icons';
 import type { Equipment, IoData } from '../io/io';
 import { usePlanSrc } from '../site/use-plan-src';
 import { toggleCamera } from '../surveillance/camera-coverage';
+import { CameraFeed } from '../surveillance/CameraFeed';
 import { locationOf } from './alarm-location';
 import { LocationPlan } from './LocationPlan';
 import '../site/page-plan.css';
 import './alarm-location.css';
 
 /**
- * 選擇警報位置畫面要列出的攝影機：照得到設備位置的標示「推薦」並排在前面，可自由勾選。
+ * 選擇警報位置畫面要列出的攝影機：每台附預覽畫面，照得到設備位置的標示「推薦」並排在前面，可自由勾選；
+ * 指到某台時在平面圖上標示。
  * 攝影機本身在「圖控 › 監視」設定，提供前往連結。
  */
 export function CameraPickerDialog({
@@ -25,6 +27,7 @@ export function CameraPickerDialog({
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [highlighted, setHighlighted] = useState<string>();
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
@@ -93,6 +96,7 @@ export function CameraPickerDialog({
                 position={place.position}
                 cameras={place.cameras}
                 selectedIds={selected}
+                highlightedId={highlighted}
                 marker={
                   <span className="status-marker">
                     <EquipmentIcon
@@ -107,7 +111,14 @@ export function CameraPickerDialog({
             )}
             <ul className="camera-picker__list">
               {cameras.map((camera) => (
-                <li key={camera.id}>
+                <li
+                  key={camera.id}
+                  data-selected={selected.has(camera.id) || undefined}
+                  onPointerEnter={() => setHighlighted(camera.id)}
+                  onPointerLeave={() => setHighlighted(undefined)}
+                  onFocus={() => setHighlighted(camera.id)}
+                  onBlur={() => setHighlighted(undefined)}
+                >
                   <label>
                     <input
                       type="checkbox"
@@ -123,6 +134,8 @@ export function CameraPickerDialog({
                       </small>
                     )}
                   </label>
+                  {/* 預覽畫面，方便判斷要選哪台 */}
+                  <CameraFeed camera={camera} />
                 </li>
               ))}
             </ul>

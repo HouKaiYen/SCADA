@@ -94,16 +94,38 @@
 }
 .camera-picker__list {
   display: grid;
-  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.camera-picker__list li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid #dbe3ee;
+  border-radius: 8px;
+}
+.camera-picker__list li[data-selected] {
+  border-color: #2063b9;
+  background: #f2f7ff;
 }
 .camera-picker__list label {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+}
+.alarm-location__camera[data-highlighted] {
+  z-index: 2;
+  opacity: 1;
+  scale: 1.25;
+}
+.alarm-location__camera[data-highlighted] .status-marker {
+  outline: 3px solid #f5a623;
+  outline-offset: 2px;
 }
 .camera-picker__recommended {
   padding: 0 6px;

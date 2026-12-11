@@ -18,6 +18,7 @@ export function LocationPlan({
   position,
   cameras,
   selectedIds,
+  highlightedId,
   marker,
 }: {
   src: string;
@@ -26,6 +27,8 @@ export function LocationPlan({
   position: MarkerPosition;
   cameras: readonly Camera[];
   selectedIds?: ReadonlySet<string>;
+  /** 特別標示的攝影機（例如滑鼠指到預覽卡片時） */
+  highlightedId?: string;
   /** 設備的標記 */
   marker: ReactNode;
 }) {
@@ -48,7 +51,11 @@ export function LocationPlan({
         aria-hidden="true"
       >
         {cameras.map((camera) => (
-          <g key={camera.id} data-offline={dimmed(camera) || undefined}>
+          <g
+            key={camera.id}
+            data-offline={dimmed(camera) || undefined}
+            data-selected={camera.id === highlightedId || undefined}
+          >
             <path d={coveragePath(center(camera), range, camera)} />
           </g>
         ))}
@@ -58,6 +65,7 @@ export function LocationPlan({
           key={camera.id}
           className="alarm-location__camera"
           data-dimmed={dimmed(camera) || undefined}
+          data-highlighted={camera.id === highlightedId || undefined}
           style={{ left: `${camera.x}%`, top: `${camera.y}%` }}
           title={camera.name}
         >
