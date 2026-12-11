@@ -20,7 +20,7 @@ export function EquipmentPreview({
   /** 調整卡片排列；undefined 為恢復預設 */
   onArrange: (rows: string[][] | undefined) => void;
 }) {
-  const device = useEquipmentDevice(props);
+  const device = useEquipmentDevice({ ...props, previewNote: true });
   const summary = summarizeDevice(device);
 
   return (

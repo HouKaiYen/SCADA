@@ -1,0 +1,53 @@
+.control-summary {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: #50617a;
+}
+.control-summary summary {
+  cursor: pointer;
+  line-height: 1.35;
+}
+.control-summary__next {
+  white-space: nowrap;
+}
+.control-summary__warn {
+  margin: 2px 0;
+  color: #8a5a00;
+  font-weight: 700;
+}
+.control-summary ol {
+  margin: 4px 0;
+  padding-left: 1.1rem;
+}
+.control-summary li {
+  line-height: 1.4;
+}
+.control-summary li time {
+  margin-right: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.control-summary li small {
+  margin-left: 4px;
+  color: #8a5a00;
+}
+.control-summary__source {
+  margin-right: 4px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: #eef2f7;
+}
+.control-summary__source[data-source='manual'] {
+  background: #e6efff;
+  color: #174f9f;
+}
+.control-summary__source[data-source='schedule'] {
+  background: #f1ecff;
+  color: #4b2fb3;
+}
+.control-summary__source[data-source='rule'] {
+  background: #fff1df;
+  color: #8a4b00;
+}
+.control-summary p {
+  margin: 2px 0;
+}
