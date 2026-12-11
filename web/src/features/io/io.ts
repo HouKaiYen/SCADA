@@ -100,11 +100,20 @@ export type MeterItemKey =
   | 'flow'
   | 'volume';
 
+/** 某子系統的某一頁（平面圖頁或點位總表） */
+export type PagePlacement = {
+  readonly subsystemId: string;
+  readonly pageId: string;
+};
+
 export type Equipment = {
   readonly id: string;
   readonly name: string;
   readonly subsystemId: string;
+  /** 所在頁面：警報文字與預設跳圖使用 */
   readonly floorId: string;
+  /** 另外出現的平面圖頁，可為其他子系統；點位總表的內容存在總表本身 */
+  readonly placements?: readonly PagePlacement[];
   /** 圖控標記的設備圖示；未指定時依子系統預設 */
   readonly icon?: IconKind;
   /** 運轉狀態點位：設備圖示依此點位顯示運轉或停止 */
@@ -210,6 +219,8 @@ export type IoPoint = {
   /** 能源管理的表：此點位代表的量測項目 */
   readonly meterItem?: MeterItemKey;
   readonly alarm: Alarm;
+  /** 另外以單點標記放上的平面圖頁，可為任何子系統 */
+  readonly placements?: readonly PagePlacement[];
 };
 
 export type IoData = {

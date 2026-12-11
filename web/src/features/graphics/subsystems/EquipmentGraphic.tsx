@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { placedOn } from '../../io/equipment-pages';
 import { isFirePanel } from '../../io/fire-panel';
 import { loadIo } from '../../io/io-store';
 import { isPinned } from '../../io/pinned';
@@ -13,6 +14,7 @@ import {
   useFloorState,
   type GraphicViewProps,
 } from './graphic-view';
+import { pointMarker } from './point-marker';
 import { linkagePoints, linkedCommand, type HvacLinkage } from './hvac-linkage';
 import { HvacLinkagePanel } from './HvacLinkagePanel';
 
@@ -41,15 +43,25 @@ export function EquipmentGraphic({
     data,
     linkage?.enabled ? linkage.targetId : undefined,
   );
+  const here = { subsystemId: subsystem.id, pageId: floor.id };
   const equipment = data.equipment.filter(
     (item) =>
-      item.subsystemId === subsystem.id &&
-      item.floorId === floor.id &&
-      // 受信總機以警報群組顯示在專用頁
+      placedOn(item, here) &&
+      // 受信總機以警報群組放上點位總表
       !isFirePanel(item),
   );
-  const devices = equipment.map((item, index) => ({
-    ...monitored.deviceOf(item),
+  // 另外放上本頁的單一點位
+  const pointMarkers = data.points
+    .filter((point) => placedOn(point, here))
+    .flatMap((point) => {
+      const owner = data.equipment.find(({ id }) => id === point.equipmentId);
+      return (owner && pointMarker(monitored.deviceOf(owner), point.id)) ?? [];
+    });
+  const devices = [
+    ...equipment.map((item) => monitored.deviceOf(item)),
+    ...pointMarkers,
+  ].map((device, index) => ({
+    ...device,
     ...spreadPosition(index),
     // 對講機警報時自動展開，只列警報點位
     alarmOnly: !editing && subsystem.id === 'intercom',

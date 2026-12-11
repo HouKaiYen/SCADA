@@ -5,6 +5,10 @@ import { AddressPicker } from './AddressPicker';
 import { EquipmentCopyForm } from './EquipmentCopyForm';
 import { codeLabel } from './code-radix';
 import { EquipmentPreview } from './EquipmentPreview';
+import {
+  EquipmentPagesField,
+  PointPagesField,
+} from '../point-board/PagePlacementFields';
 import { firePanelTypes, isFirePanel } from './fire-panel';
 import { IconPicker } from './IconPicker';
 import { defaultEquipmentIcon } from './icons';
@@ -443,6 +447,13 @@ export function EquipmentStep({
                   )}
                 </div>
               )}
+              <EquipmentPagesField
+                key={equipment.id}
+                equipment={equipment}
+                onPlacementsChange={(placements) =>
+                  updateEquipment({ placements })
+                }
+              />
             </div>
 
             <div className="detail-main">
@@ -740,6 +751,20 @@ export function EquipmentStep({
               onRemoved={() => setSelectedPoint(undefined)}
               onChangeAddress={() =>
                 setPicking({ mode: 'replace', pointId: point.id })
+              }
+            />
+          )}
+          {point && pointAddress && !picking && (
+            <PointPagesField
+              key={`pages-${point.id}`}
+              point={point}
+              onPlacementsChange={(placements) =>
+                onChange({
+                  ...data,
+                  points: data.points.map((item) =>
+                    item.id === point.id ? { ...item, placements } : item,
+                  ),
+                })
               }
             />
           )}
