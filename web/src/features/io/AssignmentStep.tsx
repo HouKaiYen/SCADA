@@ -10,9 +10,12 @@ type View = 'equipment' | 'address';
 /** 建置流程 ③ 設備與點位：以設備為主，位址檢查為輔。 */
 export function AssignmentStep({
   initialEquipment,
+  initialPoint,
 }: {
   /** 進入時開啟的設備 id */
   initialEquipment?: string;
+  /** 進入時開啟設定的點位 id */
+  initialPoint?: string;
 }) {
   const [data, setData] = useState(loadIo);
   const [view, setView] = useState<View>('equipment');
@@ -61,6 +64,7 @@ export function AssignmentStep({
         <EquipmentStep
           data={data}
           initialEquipment={initialEquipment}
+          initialPoint={initialPoint}
           onChange={change}
           onCheckAddress={(id) => {
             setFocusAddress(id);

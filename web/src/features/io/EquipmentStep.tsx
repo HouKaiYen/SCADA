@@ -54,12 +54,15 @@ type Picking = { mode: 'add' } | { mode: 'replace'; pointId: string };
 export function EquipmentStep({
   data,
   initialEquipment,
+  initialPoint,
   onChange,
   onCheckAddress,
 }: {
   data: IoData;
   /** 進入時開啟的設備；不存在時開啟第一台 */
   initialEquipment?: string;
+  /** 進入時開啟設定的點位 */
+  initialPoint?: string;
   onChange: (next: IoData) => void;
   onCheckAddress: (addressId: string) => void;
 }) {
@@ -73,7 +76,7 @@ export function EquipmentStep({
         data.equipment[0]
       )?.id,
   );
-  const [selectedPoint, setSelectedPoint] = useState<string>();
+  const [selectedPoint, setSelectedPoint] = useState(initialPoint);
   const [picking, setPicking] = useState<Picking>();
   const [adding, setAdding] = useState(false);
   const [copying, setCopying] = useState(false);

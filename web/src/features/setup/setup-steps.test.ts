@@ -14,8 +14,8 @@ describe('setupSteps', () => {
       '1子系統及頁面',
       '2通訊連線',
       '3設備與點位',
-      '4圖控',
-      '5警報',
+      '4警報',
+      '5圖控',
       '6排程與連動',
       '7帳號與權限',
       '8備份與還原',
@@ -37,7 +37,8 @@ describe('stepStatuses', () => {
     expect(statuses.floors).toBe('todo');
     expect(statuses.communication).toBe('none');
     expect(statuses.points).toBe('none');
-    expect(statuses.alarms).toBe('pending');
+    expect(statuses.alarms).toBe('none');
+    expect(statuses.accounts).toBe('pending');
     expect(statuses.graphics).toBe('none');
     expect(statuses.schedules).toBe('none');
     expect(stepStatuses({ siteReady: true }).floors).toBe('done');

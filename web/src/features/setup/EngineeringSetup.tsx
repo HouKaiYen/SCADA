@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AlarmStep } from '../alarms/AlarmStep';
 import { CommunicationStep } from '../communication/CommunicationStep';
 import { AssignmentStep } from '../io/AssignmentStep';
 import { PreviewSchedules } from '../schedules/PreviewSchedules';
@@ -46,26 +47,31 @@ function stepFromUrl(statuses: Record<StepKey, StepStatus>) {
   );
 }
 
-/** 網址指定要開啟的設備，只用於 ③ 設備與點位。 */
-function equipmentFromUrl() {
-  return (
-    new URLSearchParams(window.location.search).get('equipment') ?? undefined
-  );
+/** 網址指定要開啟的設備與點位，只用於 ③ 設備與點位。 */
+type PointTarget = { readonly equipment?: string; readonly point?: string };
+
+function targetFromUrl(): PointTarget {
+  const query = new URLSearchParams(window.location.search);
+  return {
+    equipment: query.get('equipment') ?? undefined,
+    point: query.get('point') ?? undefined,
+  };
 }
 
-function stepUrl(key: StepKey, equipmentId?: string) {
-  const target =
-    key === 'points' && equipmentId
-      ? `&equipment=${encodeURIComponent(equipmentId)}`
-      : '';
-  return `/engineering?step=${key}${target}`;
+function stepUrl(key: StepKey, { equipment, point }: PointTarget = {}) {
+  const query = new URLSearchParams({ step: key });
+  if (key === 'points' && equipment) {
+    query.set('equipment', equipment);
+    if (point) query.set('point', point);
+  }
+  return `/engineering?${query}`;
 }
 
 /** 工程區建置流程：單一頁面依步驟切換。 */
 export function EngineeringSetup() {
   const [statuses, setStatuses] = useState(readStatuses);
   const [current, setCurrent] = useState(() => stepFromUrl(statuses));
-  const [equipmentId, setEquipmentId] = useState(equipmentFromUrl);
+  const [target, setTarget] = useState(targetFromUrl);
   const dirty = useRef(false);
   const stepList = useRef<HTMLOListElement>(null);
 
@@ -76,7 +82,7 @@ export function EngineeringSetup() {
   }, [current]);
 
   useEffect(() => {
-    window.history.replaceState(null, '', stepUrl(current, equipmentId));
+    window.history.replaceState(null, '', stepUrl(current, target));
     // 只在進入頁面時補上網址中的步驟
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -89,7 +95,7 @@ export function EngineeringSetup() {
         return;
       }
       dirty.current = false;
-      setEquipmentId(equipmentFromUrl());
+      setTarget(targetFromUrl());
       setCurrent(next);
     }
     function onBeforeUnload(event: BeforeUnloadEvent) {
@@ -103,12 +109,12 @@ export function EngineeringSetup() {
     };
   }, []);
 
-  function go(key: StepKey, equipment?: string) {
+  function go(key: StepKey, next: PointTarget = {}) {
     if (key === current) return;
     if (dirty.current && !window.confirm(leaveMessage)) return;
     dirty.current = false;
-    window.history.pushState(null, '', stepUrl(key, equipment));
-    setEquipmentId(equipment);
+    window.history.pushState(null, '', stepUrl(key, next));
+    setTarget(next);
     setCurrent(key);
     window.scrollTo({ top: 0 });
   }
@@ -173,8 +179,8 @@ export function EngineeringSetup() {
 
       <StepContent
         step={step}
-        equipmentId={equipmentId}
-        onOpenEquipment={(id) => go('points', id)}
+        target={target}
+        onOpenPoint={(next) => go('points', next)}
         onDirtyChange={(value) => {
           dirty.current = value;
         }}
@@ -204,14 +210,14 @@ export function EngineeringSetup() {
 
 function StepContent({
   step,
-  equipmentId,
-  onOpenEquipment,
+  target,
+  onOpenPoint,
   onDirtyChange,
   onSaved,
 }: {
   step: SetupStep;
-  equipmentId?: string;
-  onOpenEquipment: (equipmentId: string) => void;
+  target: PointTarget;
+  onOpenPoint: (target: PointTarget) => void;
   onDirtyChange: (dirty: boolean) => void;
   onSaved: () => void;
 }): ReactNode {
@@ -221,21 +227,34 @@ function StepContent({
         <PreviewSubsystemSettings
           onDirtyChange={onDirtyChange}
           onSaved={onSaved}
-          equipmentHref={(id) => stepUrl('points', id)}
-          onOpenEquipment={onOpenEquipment}
+          equipmentHref={(equipment) => stepUrl('points', { equipment })}
+          onOpenEquipment={(equipment) => onOpenPoint({ equipment })}
         />
       );
     case 'communication':
       return <CommunicationStep />;
     case 'points':
       return (
-        <AssignmentStep key={equipmentId} initialEquipment={equipmentId} />
+        <AssignmentStep
+          key={`${target.equipment}/${target.point}`}
+          initialEquipment={target.equipment}
+          initialPoint={target.point}
+        />
       );
     case 'graphics':
       return (
         <div className="overview">
           <PreviewSubsystemList editing />
         </div>
+      );
+    case 'alarms':
+      return (
+        <AlarmStep
+          pointHref={(equipment, point) =>
+            stepUrl('points', { equipment, point })
+          }
+          onOpenPoint={(equipment, point) => onOpenPoint({ equipment, point })}
+        />
       );
     case 'schedules':
       return <PreviewSchedules detail editing />;
