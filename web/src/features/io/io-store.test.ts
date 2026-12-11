@@ -29,7 +29,7 @@ describe('預覽資料升版', () => {
     const added = data.modules.slice(1);
     expect(added.some(isBacnet)).toBe(true);
     expect(added.filter((item) => !isBacnet(item)).map(({ id }) => id)).toEqual(
-      ['pm-10', 'wm-10', 'th-01'],
+      ['pm-10', 'wm-10', 'th-01', 'fi-02', 'fw-01'],
     );
     expect(data.addresses.length).toBeGreaterThan(0);
     expect(data.equipment).toEqual(previous.equipment);
@@ -44,6 +44,8 @@ describe('預覽資料升版', () => {
       'pm-10',
       'wm-10',
       'th-01',
+      'fi-02',
+      'fw-01',
     ]);
     expect(data.equipment).toEqual(previous.equipment);
     expect(data.points).toEqual([]);
@@ -59,6 +61,30 @@ describe('預覽資料升版', () => {
     expect(data.equipment[0]).toEqual(equipment[0]);
     expect(data.equipment[1]).toMatchObject({ id: 'th-3f', pinned: true });
     expect(data.points.map(({ unit }) => unit)).toEqual(['℃', '%RH']);
+  });
+
+  it('v17 的消防設備依名稱區分受信總機，並補上泵浦與水箱', () => {
+    const fire = (id: string, name: string) => ({
+      id,
+      name,
+      subsystemId: 'fire',
+      floorId: '3F',
+    });
+    store.set(
+      'scada-preview-io-v17',
+      JSON.stringify({
+        ...previous,
+        equipment: [fire('a', '消防受信總機'), fire('b', '灑水泵浦')],
+      }),
+    );
+    expect(
+      loadIo().equipment.map(({ name, firePanel }) => [name, firePanel]),
+    ).toEqual([
+      ['消防受信總機', true],
+      ['灑水泵浦', false],
+      ['消防泵浦 FP-01', undefined],
+      ['消防水箱 FT-01', undefined],
+    ]);
   });
 
   it('儲存後不再重複補上已刪除的設備', () => {

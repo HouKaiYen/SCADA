@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { firePanelTypes } from './fire-panel';
 import type { Equipment, IoData, MeterKind } from './io';
 import {
   defaultMeterModule,
@@ -27,6 +28,7 @@ export function NewEquipmentDialog({
     subsystemId: string;
     floorId: string;
     meter?: Equipment['meter'];
+    firePanel?: boolean;
   }) => void;
   onCancel: () => void;
 }) {
@@ -43,6 +45,8 @@ export function NewEquipmentDialog({
   const [meterKind, setMeterKind] = useState<MeterKind>('electric');
   const [moduleId, setModuleId] = useState(() => defaultMeterModule(data));
   const isMeter = subsystemId === energySubsystem;
+  const isFire = subsystemId === 'fire';
+  const [fireType, setFireType] = useState('equipment');
   const validFloor = floors.some((item) => item.id === floorId);
 
   useEffect(() => {
@@ -67,6 +71,7 @@ export function NewEquipmentDialog({
               subsystemId,
               floorId,
               ...(isMeter && { meter: { kind: meterKind, moduleId } }),
+              ...(isFire && { firePanel: fireType === 'panel' }),
             });
         }}
       >
@@ -100,6 +105,28 @@ export function NewEquipmentDialog({
             ))}
           </select>
         </label>
+        {isFire && (
+          <>
+            <label>
+              類型
+              <select
+                value={fireType}
+                onChange={(event) => setFireType(event.target.value)}
+              >
+                {firePanelTypes.map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="hint">
+              {fireType === 'panel'
+                ? '不放在平面圖；在「警報」將點位建立成群組後，顯示在受信總機頁。'
+                : '顯示在消防的設備平面圖，與給排水、電力等設備相同。'}
+            </p>
+          </>
+        )}
         {isMeter && (
           <>
             <label>
@@ -139,11 +166,13 @@ export function NewEquipmentDialog({
           <input
             value={name}
             placeholder={
-              !isMeter
-                ? '例如 空調箱 AHU-02'
-                : meterKind === 'water'
-                  ? '例如 冷卻水塔補水表'
-                  : '例如 3F 插座迴路'
+              isFire
+                ? '例如 消防泵浦 FP-01'
+                : !isMeter
+                  ? '例如 空調箱 AHU-02'
+                  : meterKind === 'water'
+                    ? '例如 冷卻水塔補水表'
+                    : '例如 3F 插座迴路'
             }
             ref={nameInput}
             onChange={(event) => setName(event.target.value)}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isFirePanel } from '../../io/fire-panel';
 import { loadIo } from '../../io/io-store';
 import { isPinned } from '../../io/pinned';
 import { DevicePlan } from '../DevicePlan';
@@ -41,7 +42,11 @@ export function EquipmentGraphic({
     linkage?.enabled ? linkage.targetId : undefined,
   );
   const equipment = data.equipment.filter(
-    (item) => item.subsystemId === subsystem.id && item.floorId === floor.id,
+    (item) =>
+      item.subsystemId === subsystem.id &&
+      item.floorId === floor.id &&
+      // 受信總機以警報群組顯示在專用頁
+      !isFirePanel(item),
   );
   const devices = equipment.map((item, index) => ({
     ...monitored.deviceOf(item),
