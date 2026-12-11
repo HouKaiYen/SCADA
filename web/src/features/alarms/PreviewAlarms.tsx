@@ -90,6 +90,9 @@ function AlarmLine({
       >
         <strong>{item.title}</strong>
         {item.location && <small>{item.location}</small>}
+        {item.rule && (
+          <small className="alarm-line__rule">由連動觸發：{item.rule}</small>
+        )}
       </span>
       <span
         className="status"
@@ -160,6 +163,7 @@ export function PreviewAlarms({
         <p>
           {timeText(latest.time)} · {latest.location}
         </p>
+        {latest.rule && <p>由連動觸發：{latest.rule}</p>}
         <p>{latest.acknowledged ? confirmedText(latest) : '尚未確認'}</p>
         <div className="actions">
           {latest.href && <a href={jumpHref(latest.href)}>開啟對應圖控</a>}
