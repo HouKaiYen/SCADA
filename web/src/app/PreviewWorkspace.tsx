@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { isFirePanelPage } from '../features/fire/fire-view';
 import { PageBarSlotContext } from '../shared/ui/PageBarSlot';
 import { PreviewMonitoringNavigation } from './PreviewMonitoringNavigation';
 
@@ -40,10 +41,11 @@ export function PreviewWorkspace({
   const header = useRef<HTMLElement>(null);
   const [pageBarSlot, setPageBarSlot] = useState<HTMLElement | null>(null);
   const showMonitoringBar = !overview && !engineering && path !== '/icons';
-  // 能源管理與電梯為可捲動的卡片頁，不套用平面圖的單頁版面
+  // 能源管理、電梯與受信總機為可捲動的卡片頁，不套用平面圖的單頁版面
   const isGraphic =
     path.startsWith('/monitoring/subsystems/') &&
-    !/^\/monitoring\/subsystems\/(energy|elevator)/.test(path);
+    !/^\/monitoring\/subsystems\/(energy|elevator)/.test(path) &&
+    !isFirePanelPage(path);
   const isLightingGraphic = path === '/monitoring/subsystems/lighting';
   const shellClassName = [
     'workspace-shell',
