@@ -241,3 +241,7 @@ html {
 .page-bar__extra:empty {
   display: none;
 }
+.page-bar__back {
+  flex: none;
+  font-size: 0.9rem;
+}

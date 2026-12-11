@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AutoJumpSwitch } from '../features/alarms/AutoJumpSwitch';
 import { PageBarSlotContext } from '../shared/ui/PageBarSlot';
 import { PreviewMonitoringNavigation } from './PreviewMonitoringNavigation';
 
@@ -40,6 +41,7 @@ export function PreviewWorkspace({
   const header = useRef<HTMLElement>(null);
   const [pageBarSlot, setPageBarSlot] = useState<HTMLElement | null>(null);
   const showMonitoringBar = !overview && !engineering && path !== '/icons';
+  const monitoring = overview || path.startsWith('/monitoring');
   // 能源管理與電梯為可捲動的卡片頁，不套用平面圖的單頁版面
   const isGraphic =
     path.startsWith('/monitoring/subsystems/') &&
@@ -53,6 +55,9 @@ export function PreviewWorkspace({
     .filter(Boolean)
     .join(' ');
   const crumbs = breadcrumbs(path, title, engineering);
+  // 由監控總覽的自動跳頁切換過來
+  const fromAlarm =
+    new URLSearchParams(window.location.search).get('from') === 'alarm';
 
   // 讓固定於頁首下方的元件取得實際頁首高度
   useEffect(() => {
@@ -117,7 +122,14 @@ export function PreviewWorkspace({
               );
             })}
           </ol>
+          {fromAlarm && (
+            <a className="page-bar__back" href="/monitoring">
+              ← 由警報自動切換，返回監控總覽
+            </a>
+          )}
           <div className="page-bar__extra" ref={setPageBarSlot} />
+          {/* 監控區每一頁常駐 */}
+          {monitoring && <AutoJumpSwitch onOverview={overview} />}
         </nav>
         {showMonitoringBar && <PreviewMonitoringNavigation path={path} />}
       </header>

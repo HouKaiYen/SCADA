@@ -217,3 +217,42 @@
 .alarm-table tr[data-selected] {
   background: #e6efff;
 }
+
+/* 監控總覽導覽列右側的自動跳頁開關 */
+.auto-jump {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+}
+.auto-jump button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 2px 10px;
+  font-size: 0.9rem;
+}
+.auto-jump__track {
+  position: relative;
+  width: 30px;
+  height: 16px;
+  border-radius: 8px;
+  background: #b9c6d8;
+}
+.auto-jump__track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: white;
+  transition: translate 0.15s;
+}
+.auto-jump [aria-checked='true'] .auto-jump__track {
+  background: #2063b9;
+}
+.auto-jump [aria-checked='true'] .auto-jump__track::after {
+  translate: 14px 0;
+}
