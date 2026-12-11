@@ -124,7 +124,7 @@ export function PreviewWorkspace({
           </ol>
           {fromAlarm && (
             <a className="page-bar__back" href="/monitoring">
-              ← 由警報自動切換，返回監控總覽
+              ← 返回監控總覽
             </a>
           )}
           <div className="page-bar__extra" ref={setPageBarSlot} />
