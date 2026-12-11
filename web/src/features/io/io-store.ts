@@ -14,13 +14,7 @@ import {
 } from './io';
 import { bindMeterItem, meterItems } from './meter';
 
-const key = 'scada-preview-io-v16';
-/** 加入溫濕度感測器之前的版本；升版時保留其設定 */
-const beforeClimateKey = 'scada-preview-io-v15';
-/** 加入多迴路電表、水表之前的版本；升版時保留其設定 */
-const beforeMetersKey = 'scada-preview-io-v14';
-/** 加入 BACnet 之前的版本；升版時保留其設定 */
-const beforeBacnetKey = 'scada-preview-io-v13';
+const keyOf = (version: number) => `scada-preview-io-v${version}`;
 
 function range(
   moduleId: string,
@@ -273,596 +267,773 @@ function withClimate(data: IoData): IoData {
   };
 }
 
+/** 示範用 R 型受信總機：每層一個暫存器，位元 0–1 為偵煙、2–3 為偵溫、4–5 為手動報警機。 */
+const loopModule: ModbusModule = {
+  id: 'fi-02',
+  connectionId: 'demo-gateway-b1',
+  name: '消防受信總機介面 FI-02',
+  unitId: 21,
+  online: true,
+};
+const loopFloors = Array.from({ length: 10 }, (_, index) => `${index + 3}F`);
+const loopAddresses = range(
+  'fi-02',
+  'holdingRegister',
+  0,
+  loopFloors.length,
+  loopFloors.map((floor) => `${floor} 迴路狀態`),
+);
+const loopEquipment: Equipment = {
+  id: 'facp-2',
+  name: 'R 型受信總機',
+  subsystemId: 'fire',
+  floorId: '3F',
+  icon: 'alarmHorn',
+};
+const loopPoints = loopFloors.flatMap((floor, index) =>
+  ['偵煙', '偵溫', '手動報警機'].map((name, order) =>
+    point(
+      loopAddresses[index].id,
+      loopEquipment.id,
+      `${floor} ${name}`,
+      false,
+      {
+        kind: 'bitField',
+        startBit: order * 2,
+        length: 2,
+        codes: [
+          { code: '0', text: '正常' },
+          { code: '1', text: '斷線', level: '一般' },
+          { code: '2', text: '動作', level: '重大' },
+        ],
+      },
+      {},
+      { condition: 'code' },
+    ),
+  ),
+);
+
+/** 補上各樓層消防迴路；3F 已有消防設備時一併建立示範總機。 */
+function withFireLoops(data: IoData): IoData {
+  const hasFire = data.equipment.some(
+    ({ subsystemId, floorId }) => subsystemId === 'fire' && floorId === '3F',
+  );
+  return {
+    ...data,
+    modules: [...data.modules, loopModule],
+    addresses: [...data.addresses, ...loopAddresses],
+    ...(hasFire && {
+      equipment: [...data.equipment, loopEquipment],
+      points: [...data.points, ...loopPoints],
+    }),
+  };
+}
+
+/** 示範用消防泵浦與水箱：只監視，不控制。 */
+const fireWaterModule: ModbusModule = {
+  id: 'fw-01',
+  connectionId: 'demo-gateway-b1',
+  name: 'ADAM-6052 消防機房',
+  unitId: 22,
+  online: true,
+};
+const fireWaterAddresses = [
+  ...range('fw-01', 'discreteInput', 0, 3, [
+    '消防泵浦運轉',
+    '消防泵浦故障',
+    '消防水箱低水位',
+  ]),
+  ...range('fw-01', 'inputRegister', 0, 1, ['消防水箱水位 ×0.1%']),
+];
+const fireWaterEquipment: readonly Equipment[] = [
+  {
+    id: 'fp-01',
+    name: '消防泵浦 FP-01',
+    subsystemId: 'fire',
+    floorId: '3F',
+    icon: 'pump',
+    runPointId: `${at('fw-01', 'discreteInput', 0)}-運轉`,
+  },
+  {
+    id: 'ft-01',
+    name: '消防水箱 FT-01',
+    subsystemId: 'fire',
+    floorId: '3F',
+    icon: 'waterLevel',
+  },
+];
+const fireWaterPoints = [
+  point(at('fw-01', 'discreteInput', 0), 'fp-01', '運轉', false, bit, run),
+  point(at('fw-01', 'discreteInput', 1), 'fp-01', '故障', false, bit, fault, {
+    condition: 'on',
+    text: '重大-3F-消防泵浦 FP-01-故障',
+    level: '重大',
+  }),
+  point(
+    at('fw-01', 'inputRegister', 0),
+    'ft-01',
+    '水位',
+    false,
+    { ...defaultNumber, multiplier: 0.1, decimals: 1 },
+    { unit: '%' },
+  ),
+  point(
+    at('fw-01', 'discreteInput', 2),
+    'ft-01',
+    '低水位',
+    false,
+    bit,
+    { off: '正常', on: '低水位' },
+    {
+      condition: 'on',
+      text: '重大-3F-消防水箱 FT-01-低水位',
+      level: '重大',
+    },
+  ),
+];
+
+/** 既有消防設備依名稱區分受信總機；3F 已有消防設備時補上示範泵浦與水箱。 */
+function withFireWater(data: IoData): IoData {
+  const equipment = data.equipment.map((item) =>
+    item.subsystemId === 'fire' && item.firePanel === undefined
+      ? { ...item, firePanel: /受信|總機/.test(item.name) }
+      : item,
+  );
+  const hasFire = equipment.some(
+    ({ subsystemId, floorId }) => subsystemId === 'fire' && floorId === '3F',
+  );
+  return {
+    modules: [...data.modules, fireWaterModule],
+    addresses: [...data.addresses, ...fireWaterAddresses],
+    equipment: hasFire ? [...equipment, ...fireWaterEquipment] : equipment,
+    points: hasFire ? [...data.points, ...fireWaterPoints] : data.points,
+  };
+}
+
 /**
  * 預覽示範資料。研華 ADAM-6050 的 DI 位於 00001–00012、DO 位於 00017–00022；
  * 電表以 float32 跨兩個暫存器；消防介面以位元拆分與代碼對照表示狀態。
  */
-const demo: IoData = withClimate({
-  modules: [
-    {
-      id: 'io-b1a',
-      connectionId: 'demo-gateway-b1',
-      name: 'ADAM-6050 IO-B1A',
-      unitId: 1,
-      online: true,
-    },
-    {
-      id: 'pm-01',
-      connectionId: 'demo-gateway-b1',
-      name: '電表 PM-01',
-      unitId: 10,
-      online: false,
-    },
-    {
-      id: 'fi-01',
-      connectionId: 'demo-gateway-b1',
-      name: '消防受信總機介面 FI-01',
-      unitId: 20,
-      online: true,
-    },
-    {
-      id: 'ddc-01',
-      connectionId: 'demo-gateway-b1',
-      name: '空調 DDC-01',
-      unitId: 30,
-      online: true,
-    },
-    {
-      id: 'io-3f',
-      connectionId: 'demo-io-3f',
-      name: 'ADAM-6050 IO-3F',
-      unitId: 1,
-      online: true,
-    },
-    {
-      id: 'lt-01',
-      connectionId: 'demo-rtu-com3',
-      name: '水位計 LT-01',
-      unitId: 1,
-      online: true,
-    },
-    {
-      id: 'io-1f',
-      connectionId: 'demo-gateway-b1',
-      name: 'ADAM-6052 IO-1F',
-      unitId: 3,
-      online: true,
-    },
-    {
-      id: 'elv-01',
-      connectionId: 'demo-rtu-com3',
-      name: '永大 SEBA 電梯 1',
-      unitId: 5,
-      online: true,
-    },
-    {
-      id: 'plx-01',
-      connectionId: 'demo-gateway-b1',
-      name: 'PLX 燈控',
-      unitId: 40,
-      online: true,
-    },
-    {
-      id: 'pc-02',
-      connectionId: 'demo-rtu-com3',
-      name: '泵浦控制器 PC-02',
-      unitId: 2,
-      online: false,
-    },
-    ...meterModules,
-    ...bacnetDevices,
-  ],
-  addresses: [
-    ...meterAddresses,
-    ...bacnetObjects,
-    ...range('io-b1a', 'coil', 0, 12),
-    ...range('io-b1a', 'coil', 16, 6),
-    ...range('pm-01', 'holdingRegister', 0, 6, [
-      '電流 L',
-      '電流 H',
-      '電壓 L',
-      '電壓 H',
-      '功率 L',
-      '功率 H',
-    ]),
-    ...range('pm-01', 'holdingRegister', 6, 2, ['累積電能 L', '累積電能 H']),
-    ...range('pm-01', 'holdingRegister', 10, 1, ['電能小數位']),
-    ...range('fi-01', 'holdingRegister', 0, 3, [
-      '狀態字組',
-      '運轉模式',
-      '迴路 1–8 狀態',
-    ]),
-    ...range('ddc-01', 'inputRegister', 0, 1, ['回風溫度 ×0.1']),
-    ...range('ddc-01', 'holdingRegister', 0, 3, [
-      '溫度設定 ×0.1',
-      '冷氣電源',
-      '冷氣運轉模式',
-    ]),
-    ...range('ddc-01', 'inputRegister', 1, 1, ['冷氣電源狀態']),
-    ...range('elv-01', 'holdingRegister', 0, 1, ['電梯狀態']),
-    ...range('plx-01', 'holdingRegister', 3000, 1, ['迴路 2']),
-    ...range('io-3f', 'coil', 0, 12),
-    ...range('io-3f', 'coil', 16, 6),
-    ...range('lt-01', 'inputRegister', 0, 1, ['水位 ×0.1%']),
-    ...range('pc-02', 'discreteInput', 0, 4),
-    ...range('io-1f', 'discreteInput', 0, 8, [
-      '紅外線 A',
-      '玻璃破碎',
-      '門位',
-      'ATS 台電側到位',
-      'ATS 發電機側到位',
-    ]),
-  ],
-  equipment: [
-    ...meterEquipment,
-    {
-      id: 'ch-01',
-      name: '冰水主機 CH-01',
-      subsystemId: 'hvac',
-      floorId: '3F',
-      icon: 'acSwitch',
-      runPointId: `${at('bac-ch-01', 'binaryInput', 1)}-運轉狀態`,
-    },
-    {
-      id: 'ahu-01',
-      name: '空調箱 AHU-01',
-      subsystemId: 'hvac',
-      floorId: '3F',
-      icon: 'acSwitch',
-      runPointId: `${at('io-b1a', 'coil', 0)}-運轉回授`,
-    },
-    {
-      id: 'ef-01',
-      name: '排風機 EF-01',
-      subsystemId: 'ventilation',
-      floorId: '3F',
-      icon: 'fan',
-      runPointId: `${at('io-b1a', 'coil', 2)}-運轉回授`,
-    },
-    {
-      id: 'mdb-01',
-      name: '主配電盤 MDB-01',
-      subsystemId: 'power',
-      floorId: '3F',
-      icon: 'meter',
-    },
-    {
-      id: 'facp',
-      name: '消防受信總機',
-      subsystemId: 'fire',
-      floorId: '3F',
-      icon: 'alarmHorn',
-    },
-    {
-      id: 'l-3f',
-      name: '公共照明 L-3F',
-      subsystemId: 'lighting',
-      floorId: '3F',
-      icon: 'light',
-    },
-    {
-      id: 'wt-01',
-      name: '蓄水池 WT-01',
-      subsystemId: 'water',
-      floorId: '3F',
-      icon: 'waterLevel',
-    },
-    {
-      id: 'p-02',
-      name: '揚水泵 P-02',
-      subsystemId: 'water',
-      floorId: '3F',
-      icon: 'pump',
-      runPointId: `${at('pc-02', 'discreteInput', 0)}-運轉回授`,
-    },
-    {
-      id: 'ats-1',
-      name: 'ATS-1',
-      subsystemId: 'power',
-      floorId: '3F',
-      icon: 'ats',
-      runPointId: `${at('io-1f', 'discreteInput', 3)}-ATS 回授`,
-    },
-    {
-      id: 'ac-1',
-      name: '冷氣 AC-1',
-      subsystemId: 'hvac',
-      floorId: '3F',
-      icon: 'acSwitch',
-      runPointId: `${at('ddc-01', 'inputRegister', 1)}-電源狀態`,
-      pinned: true,
-    },
-    {
-      id: 'elv-1',
-      name: '電梯 1',
-      subsystemId: 'elevator',
-      floorId: '3F',
-      icon: 'elevator',
-    },
-    {
-      id: 'zone-1f',
-      name: '3F 保全區',
-      subsystemId: 'safety',
-      floorId: '3F',
-      icon: 'infrared',
-    },
-  ],
-  points: [
-    ...meterPoints,
-    point(
-      at('bac-ch-01', 'binaryInput', 1),
-      'ch-01',
-      '運轉狀態',
-      false,
-      bit,
-      run,
-    ),
-    point(
-      at('bac-ch-01', 'binaryInput', 2),
-      'ch-01',
-      '故障',
-      false,
-      bit,
-      fault,
-      {
-        condition: 'on',
-        text: '重大-3F-冰水主機 CH-01-故障',
-        level: '重大',
-      },
-    ),
-    point(
-      at('bac-ch-01', 'binaryOutput', 1),
-      'ch-01',
-      '啟停',
-      `${at('bac-ch-01', 'binaryInput', 1)}-運轉狀態`,
-      bit,
-      cmd,
-    ),
-    point(
-      at('bac-ch-01', 'analogInput', 1),
-      'ch-01',
-      '冰水出水溫度',
-      false,
-      { kind: 'analog', decimals: 1 },
-      { unit: '℃' },
-      {
-        condition: 'high',
-        threshold: '12',
-        text: '一般-3F-冰水主機 CH-01-高於12℃',
-      },
-    ),
-    point(
-      at('bac-ch-01', 'analogValue', 1),
-      'ch-01',
-      '出水溫度設定',
-      `${at('bac-ch-01', 'analogInput', 1)}-冰水出水溫度`,
-      { kind: 'analog', decimals: 1 },
-      { unit: '℃' },
-    ),
-    point(at('bac-ch-01', 'multiStateValue', 1), 'ch-01', '運轉模式', false, {
-      kind: 'codeMap',
-      codes: [
-        { code: '1', text: '製冷' },
-        { code: '2', text: '儲冰' },
-        { code: '3', text: '待機' },
-      ],
-    }),
-    point(at('io-b1a', 'coil', 0), 'ahu-01', '運轉回授', false, bit, run),
-    point(at('io-b1a', 'coil', 1), 'ahu-01', '故障', false, bit, fault, {
-      condition: 'on',
-      text: '重大-3F-空調箱 AHU-01-故障',
-      level: '重大',
-    }),
-    point(
-      at('io-b1a', 'coil', 16),
-      'ahu-01',
-      '啟停',
-      `${at('io-b1a', 'coil', 0)}-運轉回授`,
-      bit,
-      cmd,
-    ),
-    point(
-      at('pm-01', 'holdingRegister', 0),
-      'ahu-01',
-      '電流',
-      false,
-      float32(),
-      { unit: 'A' },
-      {
-        condition: 'high',
-        threshold: '30',
-        text: '一般-3F-空調箱 AHU-01-高於30A',
-      },
-    ),
-    point(
-      at('ddc-01', 'inputRegister', 0),
-      'ahu-01',
-      '回風溫度',
-      false,
-      { ...defaultNumber, multiplier: 0.1, decimals: 1 },
-      { unit: '℃' },
-    ),
-    point(
-      at('ddc-01', 'holdingRegister', 0),
-      'ahu-01',
-      '溫度設定',
-      `${at('ddc-01', 'inputRegister', 0)}-回風溫度`,
-      { ...defaultNumber, multiplier: 0.1, decimals: 1 },
-      { unit: '℃' },
-    ),
-    point(
-      at('pm-01', 'holdingRegister', 6),
-      'mdb-01',
-      '累積電能',
-      false,
-      {
-        ...defaultNumber,
-        format: 'uint32',
-        lowWordFirst: true,
-        decimalsSource: at('pm-01', 'holdingRegister', 10),
-      },
-      { unit: 'kWh' },
-    ),
-    point(at('io-b1a', 'coil', 2), 'ef-01', '運轉回授', false, bit, run),
-    point(at('io-b1a', 'coil', 3), 'ef-01', '故障', false, nc, fault, {
-      condition: 'on',
-      text: '重大-3F-排風機 EF-01-故障',
-      level: '重大',
-    }),
-    point(
-      at('io-b1a', 'coil', 17),
-      'ef-01',
-      '啟停',
-      `${at('io-b1a', 'coil', 2)}-運轉回授`,
-      bit,
-      cmd,
-    ),
-    point(
-      at('fi-01', 'holdingRegister', 0),
-      'facp',
-      '火警',
-      false,
-      { kind: 'registerBit', bit: 0 },
-      { off: '正常', on: '火警' },
-      { condition: 'on', text: '重大-3F-消防受信總機-火警', level: '重大' },
-    ),
-    point(
-      at('fi-01', 'holdingRegister', 0),
-      'facp',
-      '故障',
-      false,
-      { kind: 'registerBit', bit: 1 },
-      { off: '正常', on: '故障' },
-      { condition: 'on', text: '一般-3F-消防受信總機-故障', level: '一般' },
-    ),
-    point(
-      at('fi-01', 'holdingRegister', 1),
-      'facp',
-      '運轉模式',
-      false,
-      {
-        kind: 'codeMap',
-        codes: [
-          { code: '0', text: '正常監視' },
-          { code: '1', text: '測試', level: '提示' },
-          { code: '2', text: '停用', level: '重大' },
-        ],
-      },
-      {},
-      { condition: 'code' },
-    ),
-    // 消防主機每個迴路以 2 位元表示：0 正常、1 斷線、2 動作、3 通訊異常
-    ...[1, 2].map((loop) =>
-      point(
-        at('fi-01', 'holdingRegister', 2),
-        'facp',
-        `迴路 ${loop}`,
-        false,
+const demo: IoData = withFireWater(
+  withFireLoops(
+    withClimate({
+      modules: [
         {
-          kind: 'bitField',
-          startBit: (loop - 1) * 2,
-          length: 2,
+          id: 'io-b1a',
+          connectionId: 'demo-gateway-b1',
+          name: 'ADAM-6050 IO-B1A',
+          unitId: 1,
+          online: true,
+        },
+        {
+          id: 'pm-01',
+          connectionId: 'demo-gateway-b1',
+          name: '電表 PM-01',
+          unitId: 10,
+          online: false,
+        },
+        {
+          id: 'fi-01',
+          connectionId: 'demo-gateway-b1',
+          name: '消防受信總機介面 FI-01',
+          unitId: 20,
+          online: true,
+        },
+        {
+          id: 'ddc-01',
+          connectionId: 'demo-gateway-b1',
+          name: '空調 DDC-01',
+          unitId: 30,
+          online: true,
+        },
+        {
+          id: 'io-3f',
+          connectionId: 'demo-io-3f',
+          name: 'ADAM-6050 IO-3F',
+          unitId: 1,
+          online: true,
+        },
+        {
+          id: 'lt-01',
+          connectionId: 'demo-rtu-com3',
+          name: '水位計 LT-01',
+          unitId: 1,
+          online: true,
+        },
+        {
+          id: 'io-1f',
+          connectionId: 'demo-gateway-b1',
+          name: 'ADAM-6052 IO-1F',
+          unitId: 3,
+          online: true,
+        },
+        {
+          id: 'elv-01',
+          connectionId: 'demo-rtu-com3',
+          name: '永大 SEBA 電梯 1',
+          unitId: 5,
+          online: true,
+        },
+        {
+          id: 'plx-01',
+          connectionId: 'demo-gateway-b1',
+          name: 'PLX 燈控',
+          unitId: 40,
+          online: true,
+        },
+        {
+          id: 'pc-02',
+          connectionId: 'demo-rtu-com3',
+          name: '泵浦控制器 PC-02',
+          unitId: 2,
+          online: false,
+        },
+        ...meterModules,
+        ...bacnetDevices,
+      ],
+      addresses: [
+        ...meterAddresses,
+        ...bacnetObjects,
+        ...range('io-b1a', 'coil', 0, 12),
+        ...range('io-b1a', 'coil', 16, 6),
+        ...range('pm-01', 'holdingRegister', 0, 6, [
+          '電流 L',
+          '電流 H',
+          '電壓 L',
+          '電壓 H',
+          '功率 L',
+          '功率 H',
+        ]),
+        ...range('pm-01', 'holdingRegister', 6, 2, [
+          '累積電能 L',
+          '累積電能 H',
+        ]),
+        ...range('pm-01', 'holdingRegister', 10, 1, ['電能小數位']),
+        ...range('fi-01', 'holdingRegister', 0, 3, [
+          '狀態字組',
+          '運轉模式',
+          '迴路 1–8 狀態',
+        ]),
+        ...range('ddc-01', 'inputRegister', 0, 1, ['回風溫度 ×0.1']),
+        ...range('ddc-01', 'holdingRegister', 0, 3, [
+          '溫度設定 ×0.1',
+          '冷氣電源',
+          '冷氣運轉模式',
+        ]),
+        ...range('ddc-01', 'inputRegister', 1, 1, ['冷氣電源狀態']),
+        ...range('elv-01', 'holdingRegister', 0, 1, ['電梯狀態']),
+        ...range('plx-01', 'holdingRegister', 3000, 1, ['迴路 2']),
+        ...range('io-3f', 'coil', 0, 12),
+        ...range('io-3f', 'coil', 16, 6),
+        ...range('lt-01', 'inputRegister', 0, 1, ['水位 ×0.1%']),
+        ...range('pc-02', 'discreteInput', 0, 4),
+        ...range('io-1f', 'discreteInput', 0, 8, [
+          '紅外線 A',
+          '玻璃破碎',
+          '門位',
+          'ATS 台電側到位',
+          'ATS 發電機側到位',
+        ]),
+      ],
+      equipment: [
+        ...meterEquipment,
+        {
+          id: 'ch-01',
+          name: '冰水主機 CH-01',
+          subsystemId: 'hvac',
+          floorId: '3F',
+          icon: 'acSwitch',
+          runPointId: `${at('bac-ch-01', 'binaryInput', 1)}-運轉狀態`,
+        },
+        {
+          id: 'ahu-01',
+          name: '空調箱 AHU-01',
+          subsystemId: 'hvac',
+          floorId: '3F',
+          icon: 'acSwitch',
+          runPointId: `${at('io-b1a', 'coil', 0)}-運轉回授`,
+        },
+        {
+          id: 'ef-01',
+          name: '排風機 EF-01',
+          subsystemId: 'ventilation',
+          floorId: '3F',
+          icon: 'fan',
+          runPointId: `${at('io-b1a', 'coil', 2)}-運轉回授`,
+        },
+        {
+          id: 'mdb-01',
+          name: '主配電盤 MDB-01',
+          subsystemId: 'power',
+          floorId: '3F',
+          icon: 'meter',
+        },
+        {
+          id: 'facp',
+          name: '消防受信總機',
+          subsystemId: 'fire',
+          floorId: '3F',
+          icon: 'alarmHorn',
+        },
+        {
+          id: 'l-3f',
+          name: '公共照明 L-3F',
+          subsystemId: 'lighting',
+          floorId: '3F',
+          icon: 'light',
+        },
+        {
+          id: 'wt-01',
+          name: '蓄水池 WT-01',
+          subsystemId: 'water',
+          floorId: '3F',
+          icon: 'waterLevel',
+        },
+        {
+          id: 'p-02',
+          name: '揚水泵 P-02',
+          subsystemId: 'water',
+          floorId: '3F',
+          icon: 'pump',
+          runPointId: `${at('pc-02', 'discreteInput', 0)}-運轉回授`,
+        },
+        {
+          id: 'ats-1',
+          name: 'ATS-1',
+          subsystemId: 'power',
+          floorId: '3F',
+          icon: 'ats',
+          runPointId: `${at('io-1f', 'discreteInput', 3)}-ATS 回授`,
+        },
+        {
+          id: 'ac-1',
+          name: '冷氣 AC-1',
+          subsystemId: 'hvac',
+          floorId: '3F',
+          icon: 'acSwitch',
+          runPointId: `${at('ddc-01', 'inputRegister', 1)}-電源狀態`,
+          pinned: true,
+        },
+        {
+          id: 'elv-1',
+          name: '電梯 1',
+          subsystemId: 'elevator',
+          floorId: '3F',
+          icon: 'elevator',
+        },
+        {
+          id: 'zone-1f',
+          name: '3F 保全區',
+          subsystemId: 'safety',
+          floorId: '3F',
+          icon: 'infrared',
+        },
+      ],
+      points: [
+        ...meterPoints,
+        point(
+          at('bac-ch-01', 'binaryInput', 1),
+          'ch-01',
+          '運轉狀態',
+          false,
+          bit,
+          run,
+        ),
+        point(
+          at('bac-ch-01', 'binaryInput', 2),
+          'ch-01',
+          '故障',
+          false,
+          bit,
+          fault,
+          {
+            condition: 'on',
+            text: '重大-3F-冰水主機 CH-01-故障',
+            level: '重大',
+          },
+        ),
+        point(
+          at('bac-ch-01', 'binaryOutput', 1),
+          'ch-01',
+          '啟停',
+          `${at('bac-ch-01', 'binaryInput', 1)}-運轉狀態`,
+          bit,
+          cmd,
+        ),
+        point(
+          at('bac-ch-01', 'analogInput', 1),
+          'ch-01',
+          '冰水出水溫度',
+          false,
+          { kind: 'analog', decimals: 1 },
+          { unit: '℃' },
+          {
+            condition: 'high',
+            threshold: '12',
+            text: '一般-3F-冰水主機 CH-01-高於12℃',
+          },
+        ),
+        point(
+          at('bac-ch-01', 'analogValue', 1),
+          'ch-01',
+          '出水溫度設定',
+          `${at('bac-ch-01', 'analogInput', 1)}-冰水出水溫度`,
+          { kind: 'analog', decimals: 1 },
+          { unit: '℃' },
+        ),
+        point(
+          at('bac-ch-01', 'multiStateValue', 1),
+          'ch-01',
+          '運轉模式',
+          false,
+          {
+            kind: 'codeMap',
+            codes: [
+              { code: '1', text: '製冷' },
+              { code: '2', text: '儲冰' },
+              { code: '3', text: '待機' },
+            ],
+          },
+        ),
+        point(at('io-b1a', 'coil', 0), 'ahu-01', '運轉回授', false, bit, run),
+        point(at('io-b1a', 'coil', 1), 'ahu-01', '故障', false, bit, fault, {
+          condition: 'on',
+          text: '重大-3F-空調箱 AHU-01-故障',
+          level: '重大',
+        }),
+        point(
+          at('io-b1a', 'coil', 16),
+          'ahu-01',
+          '啟停',
+          `${at('io-b1a', 'coil', 0)}-運轉回授`,
+          bit,
+          cmd,
+        ),
+        point(
+          at('pm-01', 'holdingRegister', 0),
+          'ahu-01',
+          '電流',
+          false,
+          float32(),
+          { unit: 'A' },
+          {
+            condition: 'high',
+            threshold: '30',
+            text: '一般-3F-空調箱 AHU-01-高於30A',
+          },
+        ),
+        point(
+          at('ddc-01', 'inputRegister', 0),
+          'ahu-01',
+          '回風溫度',
+          false,
+          { ...defaultNumber, multiplier: 0.1, decimals: 1 },
+          { unit: '℃' },
+        ),
+        point(
+          at('ddc-01', 'holdingRegister', 0),
+          'ahu-01',
+          '溫度設定',
+          `${at('ddc-01', 'inputRegister', 0)}-回風溫度`,
+          { ...defaultNumber, multiplier: 0.1, decimals: 1 },
+          { unit: '℃' },
+        ),
+        point(
+          at('pm-01', 'holdingRegister', 6),
+          'mdb-01',
+          '累積電能',
+          false,
+          {
+            ...defaultNumber,
+            format: 'uint32',
+            lowWordFirst: true,
+            decimalsSource: at('pm-01', 'holdingRegister', 10),
+          },
+          { unit: 'kWh' },
+        ),
+        point(at('io-b1a', 'coil', 2), 'ef-01', '運轉回授', false, bit, run),
+        point(at('io-b1a', 'coil', 3), 'ef-01', '故障', false, nc, fault, {
+          condition: 'on',
+          text: '重大-3F-排風機 EF-01-故障',
+          level: '重大',
+        }),
+        point(
+          at('io-b1a', 'coil', 17),
+          'ef-01',
+          '啟停',
+          `${at('io-b1a', 'coil', 2)}-運轉回授`,
+          bit,
+          cmd,
+        ),
+        point(
+          at('fi-01', 'holdingRegister', 0),
+          'facp',
+          '火警',
+          false,
+          { kind: 'registerBit', bit: 0 },
+          { off: '正常', on: '火警' },
+          { condition: 'on', text: '重大-3F-消防受信總機-火警', level: '重大' },
+        ),
+        point(
+          at('fi-01', 'holdingRegister', 0),
+          'facp',
+          '故障',
+          false,
+          { kind: 'registerBit', bit: 1 },
+          { off: '正常', on: '故障' },
+          { condition: 'on', text: '一般-3F-消防受信總機-故障', level: '一般' },
+        ),
+        point(
+          at('fi-01', 'holdingRegister', 1),
+          'facp',
+          '運轉模式',
+          false,
+          {
+            kind: 'codeMap',
+            codes: [
+              { code: '0', text: '正常監視' },
+              { code: '1', text: '測試', level: '提示' },
+              { code: '2', text: '停用', level: '重大' },
+            ],
+          },
+          {},
+          { condition: 'code' },
+        ),
+        // 消防主機每個迴路以 2 位元表示：0 正常、1 斷線、2 動作、3 通訊異常
+        ...[1, 2].map((loop) =>
+          point(
+            at('fi-01', 'holdingRegister', 2),
+            'facp',
+            `迴路 ${loop}`,
+            false,
+            {
+              kind: 'bitField',
+              startBit: (loop - 1) * 2,
+              length: 2,
+              codes: [
+                { code: '0', text: '正常' },
+                { code: '1', text: '斷線', level: '一般' },
+                { code: '2', text: '動作', level: '重大' },
+                { code: '3', text: '通訊異常', level: '一般' },
+              ],
+            },
+            {},
+            { condition: 'code' },
+          ),
+        ),
+        // 冷氣：電源與運轉模式寫入代碼，電源狀態為實際值
+        point(
+          at('ddc-01', 'holdingRegister', 1),
+          'ac-1',
+          '電源',
+          `${at('ddc-01', 'inputRegister', 1)}-電源狀態`,
+          {
+            kind: 'codeMap',
+            codes: [
+              { code: '0', text: '關機' },
+              { code: '1', text: '開機' },
+            ],
+          },
+        ),
+        point(at('ddc-01', 'holdingRegister', 2), 'ac-1', '運轉模式', '', {
+          kind: 'codeMap',
           codes: [
-            { code: '0', text: '正常' },
-            { code: '1', text: '斷線', level: '一般' },
-            { code: '2', text: '動作', level: '重大' },
-            { code: '3', text: '通訊異常', level: '一般' },
+            { code: '0', text: '冷氣' },
+            { code: '1', text: '除濕' },
+            { code: '2', text: '送風' },
+            { code: '3', text: '自動' },
+            { code: '4', text: '暖氣' },
           ],
-        },
-        {},
-        { condition: 'code' },
-      ),
-    ),
-    // 冷氣：電源與運轉模式寫入代碼，電源狀態為實際值
-    point(
-      at('ddc-01', 'holdingRegister', 1),
-      'ac-1',
-      '電源',
-      `${at('ddc-01', 'inputRegister', 1)}-電源狀態`,
-      {
-        kind: 'codeMap',
-        codes: [
-          { code: '0', text: '關機' },
-          { code: '1', text: '開機' },
-        ],
-      },
-    ),
-    point(at('ddc-01', 'holdingRegister', 2), 'ac-1', '運轉模式', '', {
-      kind: 'codeMap',
-      codes: [
-        { code: '0', text: '冷氣' },
-        { code: '1', text: '除濕' },
-        { code: '2', text: '送風' },
-        { code: '3', text: '自動' },
-        { code: '4', text: '暖氣' },
-      ],
-    }),
-    point(at('ddc-01', 'inputRegister', 1), 'ac-1', '電源狀態', false, {
-      kind: 'codeMap',
-      codes: [
-        { code: '0', text: '關機' },
-        { code: '1', text: '開機' },
-      ],
-    }),
-    // 電梯狀態暫存器：位元 0–6 樓層、7 上行、8 下行、11–15 運轉模式
-    point(at('elv-01', 'holdingRegister', 0), 'elv-1', '樓層', false, {
-      kind: 'bitField',
-      startBit: 0,
-      length: 7,
-      codes: ['B2', 'B1', '1F', '2F', '3F', '4F'].map((text, index) => ({
-        code: String(index + 1),
-        text,
-      })),
-    }),
-    point(
-      at('elv-01', 'holdingRegister', 0),
-      'elv-1',
-      '上行',
-      false,
-      { kind: 'registerBit', bit: 7 },
-      { off: '—', on: '上行' },
-    ),
-    point(
-      at('elv-01', 'holdingRegister', 0),
-      'elv-1',
-      '下行',
-      false,
-      { kind: 'registerBit', bit: 8 },
-      { off: '—', on: '下行' },
-    ),
-    point(
-      at('elv-01', 'holdingRegister', 0),
-      'elv-1',
-      '運轉模式',
-      false,
-      {
-        kind: 'bitField',
-        startBit: 11,
-        length: 5,
-        codes: [
-          { code: '0', text: '空白' },
-          { code: '1', text: '故障', level: '重大' },
-          { code: '3', text: '地震管制', level: '重大' },
-          { code: '8', text: '火災管制', level: '重大' },
-          { code: '14', text: '保守運轉', level: '提示' },
-          { code: '31', text: '自動運轉' },
-        ],
-      },
-      {},
-      { condition: 'code' },
-    ),
-    // 燈控以 0／255 作為開關值
-    point(at('plx-01', 'holdingRegister', 3000), 'l-3f', '迴路 2', '', {
-      kind: 'codeMap',
-      codes: [
-        { code: '0', text: '關燈' },
-        { code: '255', text: '開燈' },
-      ],
-    }),
-    point(at('io-3f', 'coil', 0), 'l-3f', '迴路 1 狀態', false, bit, {
-      off: '關',
-      on: '開',
-    }),
-    point(
-      at('io-3f', 'coil', 16),
-      'l-3f',
-      '迴路 1 開關',
-      `${at('io-3f', 'coil', 0)}-迴路 1 狀態`,
-      bit,
-      { off: '關', on: '開' },
-    ),
-    point(
-      at('lt-01', 'inputRegister', 0),
-      'wt-01',
-      '水位',
-      false,
-      { ...defaultNumber, kind: 'number', multiplier: 0.1, decimals: 1 },
-      { unit: '%' },
-      {
-        condition: 'low',
-        threshold: '20',
-        text: '重大-3F-蓄水池 WT-01-低於20%',
-        level: '重大',
-      },
-    ),
-    point(at('pc-02', 'discreteInput', 0), 'p-02', '運轉回授', false, bit, run),
-    point(at('pc-02', 'discreteInput', 1), 'p-02', '故障', false, bit, fault, {
-      condition: 'on',
-      text: '重大-3F-揚水泵 P-02-故障',
-      level: '重大',
-    }),
-    {
-      ...point(
-        at('io-1f', 'discreteInput', 0),
-        'zone-1f',
-        '紅外線 A',
-        false,
-        bit,
-        { off: '正常', on: '偵測' },
-        {
-          condition: 'on',
-          text: '重大-3F-3F 保全區-偵測',
-          level: '重大',
-          armingSwitch: true,
-        },
-      ),
-      icon: 'infrared',
-    },
-    {
-      ...point(
-        at('io-1f', 'discreteInput', 1),
-        'zone-1f',
-        '玻璃破碎',
-        false,
-        bit,
-        { off: '正常', on: '破碎' },
-        {
-          condition: 'on',
-          text: '重大-3F-3F 保全區-破碎',
-          level: '重大',
-          armingSwitch: true,
-        },
-      ),
-      icon: 'glassBreak',
-    },
-    {
-      ...point(at('io-1f', 'discreteInput', 2), 'zone-1f', '門位', false, bit, {
-        off: '關閉',
-        on: '開啟',
-      }),
-      icon: 'door',
-    },
-    {
-      ...point(
-        at('io-1f', 'discreteInput', 3),
-        'ats-1',
-        'ATS 回授',
-        false,
-        {
-          kind: 'bitPair',
-          secondAddressId: at('io-1f', 'discreteInput', 4),
-          states: [
-            { code: '10', text: '台電供電' },
-            { code: '01', text: '發電機供電', level: '一般' },
-            { code: '00', text: '無到位回授', level: '重大' },
-            { code: '11', text: '兩側皆有回授', level: '重大' },
+        }),
+        point(at('ddc-01', 'inputRegister', 1), 'ac-1', '電源狀態', false, {
+          kind: 'codeMap',
+          codes: [
+            { code: '0', text: '關機' },
+            { code: '1', text: '開機' },
           ],
+        }),
+        // 電梯狀態暫存器：位元 0–6 樓層、7 上行、8 下行、11–15 運轉模式
+        point(at('elv-01', 'holdingRegister', 0), 'elv-1', '樓層', false, {
+          kind: 'bitField',
+          startBit: 0,
+          length: 7,
+          codes: ['B2', 'B1', '1F', '2F', '3F', '4F'].map((text, index) => ({
+            code: String(index + 1),
+            text,
+          })),
+        }),
+        point(
+          at('elv-01', 'holdingRegister', 0),
+          'elv-1',
+          '上行',
+          false,
+          { kind: 'registerBit', bit: 7 },
+          { off: '—', on: '上行' },
+        ),
+        point(
+          at('elv-01', 'holdingRegister', 0),
+          'elv-1',
+          '下行',
+          false,
+          { kind: 'registerBit', bit: 8 },
+          { off: '—', on: '下行' },
+        ),
+        point(
+          at('elv-01', 'holdingRegister', 0),
+          'elv-1',
+          '運轉模式',
+          false,
+          {
+            kind: 'bitField',
+            startBit: 11,
+            length: 5,
+            codes: [
+              { code: '0', text: '空白' },
+              { code: '1', text: '故障', level: '重大' },
+              { code: '3', text: '地震管制', level: '重大' },
+              { code: '8', text: '火災管制', level: '重大' },
+              { code: '14', text: '保守運轉', level: '提示' },
+              { code: '31', text: '自動運轉' },
+            ],
+          },
+          {},
+          { condition: 'code' },
+        ),
+        // 燈控以 0／255 作為開關值
+        point(at('plx-01', 'holdingRegister', 3000), 'l-3f', '迴路 2', '', {
+          kind: 'codeMap',
+          codes: [
+            { code: '0', text: '關燈' },
+            { code: '255', text: '開燈' },
+          ],
+        }),
+        point(at('io-3f', 'coil', 0), 'l-3f', '迴路 1 狀態', false, bit, {
+          off: '關',
+          on: '開',
+        }),
+        point(
+          at('io-3f', 'coil', 16),
+          'l-3f',
+          '迴路 1 開關',
+          `${at('io-3f', 'coil', 0)}-迴路 1 狀態`,
+          bit,
+          { off: '關', on: '開' },
+        ),
+        point(
+          at('lt-01', 'inputRegister', 0),
+          'wt-01',
+          '水位',
+          false,
+          { ...defaultNumber, kind: 'number', multiplier: 0.1, decimals: 1 },
+          { unit: '%' },
+          {
+            condition: 'low',
+            threshold: '20',
+            text: '重大-3F-蓄水池 WT-01-低於20%',
+            level: '重大',
+          },
+        ),
+        point(
+          at('pc-02', 'discreteInput', 0),
+          'p-02',
+          '運轉回授',
+          false,
+          bit,
+          run,
+        ),
+        point(
+          at('pc-02', 'discreteInput', 1),
+          'p-02',
+          '故障',
+          false,
+          bit,
+          fault,
+          {
+            condition: 'on',
+            text: '重大-3F-揚水泵 P-02-故障',
+            level: '重大',
+          },
+        ),
+        {
+          ...point(
+            at('io-1f', 'discreteInput', 0),
+            'zone-1f',
+            '紅外線 A',
+            false,
+            bit,
+            { off: '正常', on: '偵測' },
+            {
+              condition: 'on',
+              text: '重大-3F-3F 保全區-偵測',
+              level: '重大',
+              armingSwitch: true,
+            },
+          ),
+          icon: 'infrared',
         },
-        {},
-        { condition: 'code' },
-      ),
-      icon: 'ats',
-    },
-  ],
-});
+        {
+          ...point(
+            at('io-1f', 'discreteInput', 1),
+            'zone-1f',
+            '玻璃破碎',
+            false,
+            bit,
+            { off: '正常', on: '破碎' },
+            {
+              condition: 'on',
+              text: '重大-3F-3F 保全區-破碎',
+              level: '重大',
+              armingSwitch: true,
+            },
+          ),
+          icon: 'glassBreak',
+        },
+        {
+          ...point(
+            at('io-1f', 'discreteInput', 2),
+            'zone-1f',
+            '門位',
+            false,
+            bit,
+            {
+              off: '關閉',
+              on: '開啟',
+            },
+          ),
+          icon: 'door',
+        },
+        {
+          ...point(
+            at('io-1f', 'discreteInput', 3),
+            'ats-1',
+            'ATS 回授',
+            false,
+            {
+              kind: 'bitPair',
+              secondAddressId: at('io-1f', 'discreteInput', 4),
+              states: [
+                { code: '10', text: '台電供電' },
+                { code: '01', text: '發電機供電', level: '一般' },
+                { code: '00', text: '無到位回授', level: '重大' },
+                { code: '11', text: '兩側皆有回授', level: '重大' },
+              ],
+            },
+            {},
+            { condition: 'code' },
+          ),
+          icon: 'ats',
+        },
+      ],
+    }),
+  ),
+);
 
 /** 先前版本的預覽設定只補上之後新增的通訊模組與位址，設備與點位不變。 */
 function upgrade(
-  value: string,
+  data: IoData,
   modules: readonly IoModule[],
   addresses: readonly IoAddress[],
 ): IoData {
-  const data = JSON.parse(value) as IoData;
   return {
     ...data,
     modules: [...data.modules, ...modules],
@@ -870,33 +1041,34 @@ function upgrade(
   };
 }
 
+/** 各版本升到下一版的補充，依序套用；設備與點位的既有設定不變。 */
+const firstVersion = 13;
+const upgrades: readonly ((data: IoData) => IoData)[] = [
+  (data) => upgrade(data, bacnetDevices, bacnetObjects),
+  (data) => upgrade(data, meterModules, meterAddresses),
+  withClimate,
+  withFireLoops,
+  withFireWater,
+];
+const currentVersion = firstVersion + upgrades.length;
+
 export function loadIo(): IoData {
   try {
-    const value = localStorage.getItem(key);
-    if (value !== null) return JSON.parse(value) as IoData;
-    const beforeClimate = localStorage.getItem(beforeClimateKey);
-    if (beforeClimate !== null)
-      return withClimate(JSON.parse(beforeClimate) as IoData);
-    const beforeMeters = localStorage.getItem(beforeMetersKey);
-    if (beforeMeters !== null)
-      return withClimate(upgrade(beforeMeters, meterModules, meterAddresses));
-    const beforeBacnet = localStorage.getItem(beforeBacnetKey);
-    return beforeBacnet === null
-      ? structuredClone(demo)
-      : withClimate(
-          upgrade(
-            beforeBacnet,
-            [...bacnetDevices, ...meterModules],
-            [...bacnetObjects, ...meterAddresses],
-          ),
-        );
+    for (let version = currentVersion; version >= firstVersion; version--) {
+      const value = localStorage.getItem(keyOf(version));
+      if (value !== null)
+        return upgrades
+          .slice(version - firstVersion)
+          .reduce((data, next) => next(data), JSON.parse(value) as IoData);
+    }
   } catch {
-    return structuredClone(demo);
+    // 資料損壞時使用示範資料
   }
+  return structuredClone(demo);
 }
 
 export function saveIo(data: IoData) {
-  localStorage.setItem(key, JSON.stringify(data));
+  localStorage.setItem(keyOf(currentVersion), JSON.stringify(data));
 }
 
 /** 各迴路依項目順序的示範讀值（工程值），以起始位址對應。 */
@@ -918,6 +1090,7 @@ export const demoReadings: Readonly<Record<string, number | string>> = {
       ]),
     ),
   ),
+  [at('fw-01', 'inputRegister', 0)]: 92.5,
   [climateAddresses[0].id]: 25.6,
   [climateAddresses[1].id]: 58.2,
   [`${at('bac-ch-01', 'binaryInput', 1)}-運轉狀態`]: 1,

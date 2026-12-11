@@ -5,6 +5,7 @@ import { AddressPicker } from './AddressPicker';
 import { EquipmentCopyForm } from './EquipmentCopyForm';
 import { codeLabel } from './code-radix';
 import { EquipmentPreview } from './EquipmentPreview';
+import { firePanelTypes, isFirePanel } from './fire-panel';
 import { IconPicker } from './IconPicker';
 import { defaultEquipmentIcon } from './icons';
 import {
@@ -401,7 +402,26 @@ export function EquipmentStep({
                         ))}
                     </select>
                   </label>
-                  {canPin(equipment.subsystemId) && (
+                  {equipment.subsystemId === 'fire' && (
+                    <label>
+                      類型
+                      <select
+                        value={isFirePanel(equipment) ? 'panel' : 'equipment'}
+                        onChange={(event) =>
+                          updateEquipment({
+                            firePanel: event.target.value === 'panel',
+                          })
+                        }
+                      >
+                        {firePanelTypes.map(({ value, label }) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {canPin(equipment) && (
                     <label className="equipment-pin">
                       <input
                         type="checkbox"
