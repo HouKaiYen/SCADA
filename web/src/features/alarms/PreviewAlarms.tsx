@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useAlarmLog, type LoggedAlarm } from './auto-jump';
+import './alarm-step.css';
 import './preview-alarms.css';
 
 const alarm = {
@@ -6,7 +7,6 @@ const alarm = {
   location: '空調箱 AHU-01',
   time: '今日 09:42',
 };
-const confirmKey = 'scada-preview-acknowledged';
 
 const liveAlarms = [
   alarm,
@@ -49,17 +49,32 @@ export function PreviewAlarmHistory() {
   );
 }
 
+/** 今日的警報顯示「今日 09:42」，其他日期加上日期 */
+function timeText(iso: string) {
+  const time = new Date(iso);
+  const clock = time.toLocaleTimeString('zh-TW', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  return time.toDateString() === new Date().toDateString()
+    ? `今日 ${clock}`
+    : `${time.toLocaleDateString('zh-TW')} ${clock}`;
+}
+
+const confirmedText = ({ acknowledgedAt }: LoggedAlarm) =>
+  acknowledgedAt
+    ? `已確認 · ${new Date(acknowledgedAt).toLocaleString('zh-TW')}`
+    : '已確認';
+
+/** 監控總覽與即時警報：與自動跳頁使用同一份警報紀錄（預覽為示範與試播送出的模擬警報）。 */
 export function PreviewAlarms({
   view,
 }: {
   view: 'summary' | 'live' | 'event';
 }) {
-  const [confirmed, setConfirmed] = useState(() =>
-    localStorage.getItem(confirmKey),
-  );
-  const confirmationTime = confirmed
-    ? new Date(confirmed).toLocaleString('zh-TW')
-    : null;
+  const [alarms, acknowledge] = useAlarmLog();
+  const [latest] = alarms;
 
   if (view === 'summary') {
     return (
@@ -69,69 +84,94 @@ export function PreviewAlarms({
           <a href="/monitoring/alarms">查看即時警報</a>
         </div>
         <ul className="alarm-cards">
-          {liveAlarms.map((item) => {
-            const acknowledgedAt = item === alarm ? confirmed : null;
-            return (
-              <li className="alarm-card" key={item.title}>
-                <small className="alarm-card-time">{item.time}</small>
-                <div>
-                  <strong>{item.title}</strong>
-                  <small>{item.location}</small>
-                </div>
-                <span
-                  className="status"
-                  data-state={acknowledgedAt ? '已確認' : '異常'}
-                >
-                  {acknowledgedAt ? '已確認' : '尚未恢復'}
-                </span>
-                <small>
-                  {acknowledgedAt ? (
-                    <time dateTime={acknowledgedAt}>{confirmationTime}</time>
-                  ) : (
-                    '尚未確認'
-                  )}
-                </small>
-              </li>
-            );
-          })}
+          {alarms.slice(0, 5).map((item) => (
+            <li className="alarm-card" key={item.id}>
+              <small className="alarm-card-time">{timeText(item.time)}</small>
+              <div>
+                <strong>
+                  <span className="alarm-badge" data-level={item.level}>
+                    {item.level}
+                  </span>{' '}
+                  {item.title}
+                </strong>
+                <small>{item.location}</small>
+              </div>
+              <span
+                className="status"
+                data-state={item.acknowledged ? '已確認' : '異常'}
+              >
+                {item.acknowledged ? '已確認' : '尚未恢復'}
+              </span>
+              <small>
+                {item.acknowledged ? confirmedText(item) : '尚未確認'}
+              </small>
+            </li>
+          ))}
         </ul>
+      </section>
+    );
+  }
+
+  if (view === 'event') {
+    if (!latest) return <p className="panel">目前沒有警報。</p>;
+    return (
+      <section className="panel">
+        <h2>警報事件詳情</h2>
+        <p>
+          <span className="alarm-badge" data-level={latest.level}>
+            {latest.level}
+          </span>
+        </p>
+        <strong>{latest.title}</strong>
+        <p>
+          {timeText(latest.time)} · {latest.location}
+        </p>
+        <p>{latest.acknowledged ? confirmedText(latest) : '尚未確認'}</p>
+        <div className="actions">
+          {latest.href && <a href={latest.href}>開啟對應圖控</a>}
+          {!latest.acknowledged && (
+            <button className="primary" onClick={() => acknowledge(latest.id)}>
+              確認警報
+            </button>
+          )}
+        </div>
       </section>
     );
   }
 
   return (
     <section className="panel">
-      <h2>{view === 'event' ? '警報事件詳情' : '即時警報'}</h2>
-      <p>
-        <span className="status" data-state="異常">
-          尚未恢復
-        </span>
-      </p>
-      <strong>{alarm.title}</strong>
-      <p>
-        {alarm.time} · {alarm.location}
-      </p>
-      <p>
-        {confirmationTime ? `demo 已確認 · ${confirmationTime}` : '尚未確認'}
-      </p>
-      <div className="actions">
-        {view !== 'event' && <a href="/monitoring/alarms/event">查看事件</a>}
-        {view === 'event' && (
-          <a href="/monitoring/subsystems/hvac">開啟對應圖控</a>
-        )}
-        {!confirmed && (
-          <button
-            className="primary"
-            onClick={() => {
-              const timestamp = new Date().toISOString();
-              localStorage.setItem(confirmKey, timestamp);
-              setConfirmed(timestamp);
-            }}
-          >
-            確認警報
-          </button>
-        )}
-      </div>
+      <h2>即時警報</h2>
+      {alarms.length === 0 && <p>目前沒有警報。</p>}
+      <ul className="alarm-cards">
+        {alarms.map((item) => (
+          <li className="alarm-card" key={item.id}>
+            <small className="alarm-card-time">{timeText(item.time)}</small>
+            <div>
+              <strong>
+                <span className="alarm-badge" data-level={item.level}>
+                  {item.level}
+                </span>{' '}
+                {item.title}
+              </strong>
+              <small>{item.location}</small>
+            </div>
+            <span className="actions">
+              {item.href && <a href={item.href}>開啟對應圖控</a>}
+              {item.acknowledged ? (
+                <small>{confirmedText(item)}</small>
+              ) : (
+                <button
+                  className="primary"
+                  onClick={() => acknowledge(item.id)}
+                >
+                  確認警報
+                </button>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
