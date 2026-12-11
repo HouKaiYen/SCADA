@@ -1,4 +1,4 @@
-import { useAlarmLog, type LoggedAlarm } from './auto-jump';
+import { jumpHref, useAlarmLog, type LoggedAlarm } from './auto-jump';
 import './alarm-step.css';
 import './preview-alarms.css';
 
@@ -67,6 +67,60 @@ const confirmedText = ({ acknowledgedAt }: LoggedAlarm) =>
     ? `已確認 · ${new Date(acknowledgedAt).toLocaleString('zh-TW')}`
     : '已確認';
 
+/** 一則警報一行：時間、等級、名稱與位置、確認狀態，以及確認與跳到圖控。 */
+function AlarmLine({
+  item,
+  onAcknowledge,
+}: {
+  item: LoggedAlarm;
+  /** 提供時可在這一行確認警報 */
+  onAcknowledge?: () => void;
+}) {
+  return (
+    <li className="alarm-line">
+      <time className="alarm-line__time" dateTime={item.time}>
+        {timeText(item.time)}
+      </time>
+      <span className="alarm-badge" data-level={item.level}>
+        {item.level}
+      </span>
+      <span
+        className="alarm-line__title"
+        title={item.location ? `${item.title}｜${item.location}` : item.title}
+      >
+        <strong>{item.title}</strong>
+        {item.location && <small>{item.location}</small>}
+      </span>
+      <span
+        className="status"
+        data-state={item.acknowledged ? '已確認' : '異常'}
+        title={item.acknowledged ? confirmedText(item) : undefined}
+      >
+        {item.acknowledged ? '已確認' : '尚未確認'}
+      </span>
+      <span className="alarm-line__actions">
+        {onAcknowledge && !item.acknowledged && (
+          <button
+            type="button"
+            className="alarm-line__button"
+            onClick={onAcknowledge}
+          >
+            確認
+          </button>
+        )}
+        {item.href && (
+          <a
+            className="alarm-line__button alarm-line__jump"
+            href={jumpHref(item.href)}
+          >
+            跳到圖控
+          </a>
+        )}
+      </span>
+    </li>
+  );
+}
+
 /** 監控總覽與即時警報：與自動跳頁使用同一份警報紀錄（預覽為示範與試播送出的模擬警報）。 */
 export function PreviewAlarms({
   view,
@@ -83,29 +137,9 @@ export function PreviewAlarms({
           <h2>即時警報</h2>
           <a href="/monitoring/alarms">查看即時警報</a>
         </div>
-        <ul className="alarm-cards">
+        <ul className="alarm-lines">
           {alarms.slice(0, 5).map((item) => (
-            <li className="alarm-card" key={item.id}>
-              <small className="alarm-card-time">{timeText(item.time)}</small>
-              <div>
-                <strong>
-                  <span className="alarm-badge" data-level={item.level}>
-                    {item.level}
-                  </span>{' '}
-                  {item.title}
-                </strong>
-                <small>{item.location}</small>
-              </div>
-              <span
-                className="status"
-                data-state={item.acknowledged ? '已確認' : '異常'}
-              >
-                {item.acknowledged ? '已確認' : '尚未恢復'}
-              </span>
-              <small>
-                {item.acknowledged ? confirmedText(item) : '尚未確認'}
-              </small>
-            </li>
+            <AlarmLine key={item.id} item={item} />
           ))}
         </ul>
       </section>
@@ -128,7 +162,7 @@ export function PreviewAlarms({
         </p>
         <p>{latest.acknowledged ? confirmedText(latest) : '尚未確認'}</p>
         <div className="actions">
-          {latest.href && <a href={latest.href}>開啟對應圖控</a>}
+          {latest.href && <a href={jumpHref(latest.href)}>開啟對應圖控</a>}
           {!latest.acknowledged && (
             <button className="primary" onClick={() => acknowledge(latest.id)}>
               確認警報
@@ -143,33 +177,13 @@ export function PreviewAlarms({
     <section className="panel">
       <h2>即時警報</h2>
       {alarms.length === 0 && <p>目前沒有警報。</p>}
-      <ul className="alarm-cards">
+      <ul className="alarm-lines">
         {alarms.map((item) => (
-          <li className="alarm-card" key={item.id}>
-            <small className="alarm-card-time">{timeText(item.time)}</small>
-            <div>
-              <strong>
-                <span className="alarm-badge" data-level={item.level}>
-                  {item.level}
-                </span>{' '}
-                {item.title}
-              </strong>
-              <small>{item.location}</small>
-            </div>
-            <span className="actions">
-              {item.href && <a href={item.href}>開啟對應圖控</a>}
-              {item.acknowledged ? (
-                <small>{confirmedText(item)}</small>
-              ) : (
-                <button
-                  className="primary"
-                  onClick={() => acknowledge(item.id)}
-                >
-                  確認警報
-                </button>
-              )}
-            </span>
-          </li>
+          <AlarmLine
+            key={item.id}
+            item={item}
+            onAcknowledge={() => acknowledge(item.id)}
+          />
         ))}
       </ul>
     </section>
