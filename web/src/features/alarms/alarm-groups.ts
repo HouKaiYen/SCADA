@@ -1,3 +1,4 @@
+import type { IconKind } from '../../shared/floor-plan/types';
 import type { AlarmLevel } from '../io/io';
 import type { SiteFloor } from '../site/site-floors';
 import { alarmLevels, type AlarmRow } from './alarm-rows';
@@ -13,7 +14,13 @@ export type AlarmGroup = {
   readonly category?: string;
   /** 成員警報的 key */
   readonly members: readonly string[];
+  /** 在點位總表上的圖示；未選時依分類預設 */
+  readonly icon?: IconKind;
 };
+
+/** 群組圖示：選過的圖示，否則故障類為故障圖示，其他為警報器。 */
+export const groupIcon = ({ icon, category }: AlarmGroup): IconKind =>
+  icon ?? (category === '故障' ? 'fault' : 'alarmHorn');
 
 export const groupOf = (groups: readonly AlarmGroup[], key: string) =>
   groups.find(({ members }) => members.includes(key));
