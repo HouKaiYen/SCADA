@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import {
   dayNames,
   daysText,
+  targetValid,
   valueText,
   type Catalog,
 } from '../automation/rule-catalog';
@@ -21,7 +22,9 @@ import { hasDraft, type Schedule } from './schedule-store';
 export type EditMode = 'full' | 'time';
 
 export const targetLabel = (catalog: Catalog, target: ScheduleTarget) =>
-  `${catalog.point(target.pointId)?.label ?? '對象無效'}${target.arming ? ' 警報開關' : ''}`;
+  `${catalog.point(target.pointId)?.label ?? '已刪除的點位'}${target.arming ? ' 警報開關' : ''}${
+    targetValid(catalog, target.pointId, target.arming) ? '' : '（對象無效）'
+  }`;
 
 const entryTimes = (definition: ScheduleDefinition) =>
   [...definition.entries]
@@ -100,8 +103,13 @@ export function ScheduleEditor({
   const [newTarget, setNewTarget] = useState('');
   const [saved, setSaved] = useState('');
   const now = new Date();
-  const problems = validate(draft, now, (target) =>
-    Boolean(catalog.point(target.pointId)),
+  const problems = validate(
+    draft,
+    now,
+    (target) => targetValid(catalog, target.pointId, target.arming),
+    (target) =>
+      (catalog.point(target.pointId)?.label ?? '已刪除的點位') +
+      (target.arming ? ' 警報開關' : ''),
   );
   const runs = preview(draft, now);
   const dirty =

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { describe, loadCatalog, type Catalog } from './rule-catalog';
-import { groupOfKind } from './rule-catalog';
+import { groupOfKind, targetValid } from './rule-catalog';
 import { isActionKind } from './rule-graph';
 import type { RuleGraph } from './rule-graph';
 import {
@@ -36,6 +36,14 @@ function statusOf(catalog: Catalog, rule: AutomationRule, paused: boolean) {
   if (!rule.enabled) return '停用';
   if (paused) return '全部暫停';
   const graph = rule.published;
+  if (
+    graph.nodes.some(
+      ({ config }) =>
+        config.kind === 'action' &&
+        !targetValid(catalog, config.pointId, config.arming),
+    )
+  )
+    return '對象無效';
   const { results } = evaluateTrial(graph, demoInputs(catalog, graph), {});
   const values = graph.nodes
     .filter(({ config }) => isActionKind(config.kind))

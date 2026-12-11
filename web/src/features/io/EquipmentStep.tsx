@@ -1,3 +1,4 @@
+import { pointUsage, usageText } from '../control-usage/point-usage';
 import { useState } from 'react';
 import { StatusBadge } from '../communication/CommunicationStep';
 import { refreshAlarmTexts } from './alarm-defaults';
@@ -56,6 +57,15 @@ import './io.css';
 type Picking = { mode: 'add' } | { mode: 'replace'; pointId: string };
 
 /** ③ 主要流程：依子系統與頁面建立設備，在設備底下挑選通訊位址綁定為點位。 */
+/** 刪除點位時一併說明受影響的排程與連動。 */
+const withUsage = (text: string, pointId: string) => {
+  const warning = usageText(pointUsage(pointId, 'any'), '刪除');
+  return warning
+    ? `${text}
+${warning}`
+    : text;
+};
+
 export function EquipmentStep({
   data,
   initialEquipment,
@@ -160,7 +170,11 @@ export function EquipmentStep({
   function toggleItem(item: MeterItem, shown: boolean) {
     if (!equipment) return;
     const bound = points.find((entry) => entry.meterItem === item.key);
-    if (!shown && bound && !window.confirm(removeConfirmText(data, bound)))
+    if (
+      !shown &&
+      bound &&
+      !window.confirm(withUsage(removeConfirmText(data, bound), bound.id))
+    )
       return;
     onChange(toggleMeterItem(data, equipment, item.key, shown));
     if (!shown && bound?.id === selectedPoint) setSelectedPoint(undefined);
@@ -645,7 +659,10 @@ export function EquipmentStep({
                                   onClick={() => {
                                     if (
                                       !window.confirm(
-                                        removeConfirmText(data, item),
+                                        withUsage(
+                                          removeConfirmText(data, item),
+                                          item.id,
+                                        ),
                                       )
                                     )
                                       return;

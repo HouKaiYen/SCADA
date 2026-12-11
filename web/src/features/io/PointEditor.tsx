@@ -25,6 +25,7 @@ import { DataTypeFields } from './DataTypeFields';
 import { IconPicker } from './IconPicker';
 import { defaultPointIcon, textsForIcon } from './icons';
 import { ScaleFields } from './ScaleFields';
+import { pointUsage, usageText } from '../control-usage/point-usage';
 import './io.css';
 
 /** 點位設定：設備、名稱、角色、解碼、狀態文字或單位、警報。 */
@@ -173,13 +174,26 @@ export function PointEditor({
           <select
             value={point.writable ? 'write' : 'read'}
             disabled={!writableArea || readOnlyKind}
-            onChange={(event) =>
+            onChange={(event) => {
+              const writable = event.target.value === 'write';
+              if (!writable && point.writable) {
+                const warning = usageText(
+                  pointUsage(point.id, 'control'),
+                  '改為唯讀',
+                );
+                if (
+                  warning &&
+                  !window.confirm(`${warning}
+確定改為唯讀？`)
+                )
+                  return;
+              }
               patch(
-                event.target.value === 'write'
+                writable
                   ? { writable: true }
                   : { writable: false, feedbackPointId: undefined },
-              )
-            }
+              );
+            }}
           >
             <option value="read">唯讀</option>
             <option value="write">可控制</option>

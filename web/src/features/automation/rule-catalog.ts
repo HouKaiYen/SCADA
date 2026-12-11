@@ -234,6 +234,16 @@ export function fitCompares(graph: RuleGraph, catalog: Catalog): RuleGraph {
   return changed ? { ...graph, nodes } : graph;
 }
 
+/** 控制對象仍有效：點位存在，且仍可控制（或仍提供警報開關）。 */
+export function targetValid(
+  catalog: Catalog,
+  pointId: string,
+  arming: boolean,
+) {
+  const point = catalog.point(pointId);
+  return !!point && (arming ? point.arming : point.writable);
+}
+
 const shortName = (label: string) => label.slice(label.lastIndexOf('－') + 1);
 
 /** 節點的公式：判斷節點以輸入名稱展開（較深的層以「…」表示），動作列出成立與解除時的值。 */

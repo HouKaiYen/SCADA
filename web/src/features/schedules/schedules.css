@@ -85,3 +85,7 @@
   color: #50617a;
   font-variant-numeric: tabular-nums;
 }
+.schedule-list__invalid {
+  color: #8a1c1c;
+  font-weight: 700;
+}

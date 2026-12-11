@@ -107,13 +107,18 @@ export function validate(
   definition: ScheduleDefinition,
   now: Date,
   targetExists: (target: ScheduleTarget) => boolean = () => true,
+  /** 問題訊息中的對象名稱 */
+  targetName: (target: ScheduleTarget, index: number) => string = (_, index) =>
+    `第 ${index + 1} 個控制對象`,
 ): ScheduleProblem[] {
   const problems: ScheduleProblem[] = [];
   if (definition.targets.length === 0)
     problems.push({ text: '至少要有一個控制對象' });
   definition.targets.forEach((target, index) => {
     if (!targetExists(target))
-      problems.push({ text: `第 ${index + 1} 個控制對象無效` });
+      problems.push({
+        text: `${targetName(target, index)} 已不可控制或已刪除，請移除或改選`,
+      });
   });
   if (definition.entries.length === 0)
     problems.push({ text: '至少要有一個時間列' });
