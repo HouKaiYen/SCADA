@@ -144,10 +144,17 @@ function GraphicPages({
   editing: boolean;
   floors: readonly SiteFloor[];
 }) {
-  const [floor, setFloor] = useState(floors[0]);
+  // 網址可指定開啟的頁面（例如警報跳轉），找不到時為第一頁
+  const [initialFloor] = useState(
+    () =>
+      floors.find(
+        ({ id }) => id === new URLSearchParams(location.search).get('page'),
+      ) ?? floors[0],
+  );
+  const [floor, setFloor] = useState(initialFloor);
   const src = usePlanSrc(floor.plan);
   const [layout, setLayout] = useState(() =>
-    loadGraphicLayout(subsystem.id, floors[0]),
+    loadGraphicLayout(subsystem.id, initialFloor),
   );
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);

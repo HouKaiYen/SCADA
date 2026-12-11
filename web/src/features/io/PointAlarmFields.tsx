@@ -9,6 +9,7 @@ import {
   type IoPoint,
 } from './io';
 import { levels, siteInfo } from './point-shared';
+import { AlarmTargetField } from '../point-board/AlarmTargetField';
 import { StateAlarmFields, withStates } from './StateFields';
 import './io.css';
 
@@ -33,6 +34,7 @@ export function PointAlarmFields({
   const binary = decode.kind === 'bit' || decode.kind === 'registerBit';
   const numeric = isNumeric(decode);
   const states = multiStates(point);
+  const equipment = data.equipment.find(({ id }) => id === point.equipmentId);
 
   function place(equipmentId: string) {
     const equipment = data.equipment.find((item) => item.id === equipmentId);
@@ -208,6 +210,14 @@ export function PointAlarmFields({
               </strong>
             </p>
           </>
+        )}
+        {point.alarm.enabled && equipment && (
+          <AlarmTargetField
+            equipment={equipment}
+            point={point}
+            data={data}
+            onChange={onChange}
+          />
         )}
       </fieldset>
     </>

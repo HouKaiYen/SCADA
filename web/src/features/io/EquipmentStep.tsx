@@ -5,6 +5,7 @@ import { AddressPicker } from './AddressPicker';
 import { EquipmentCopyForm } from './EquipmentCopyForm';
 import { codeLabel } from './code-radix';
 import { EquipmentPreview } from './EquipmentPreview';
+import { AlarmTargetField } from '../point-board/AlarmTargetField';
 import {
   EquipmentPagesField,
   PointPagesField,
@@ -453,6 +454,11 @@ export function EquipmentStep({
                 onPlacementsChange={(placements) =>
                   updateEquipment({ placements })
                 }
+              />
+              <AlarmTargetField
+                equipment={equipment}
+                data={data}
+                onChange={onChange}
               />
             </div>
 

@@ -1,3 +1,4 @@
+import type { AlarmTarget } from './alarm-target';
 import type { CardRows } from '../../shared/floor-plan/card-layout';
 import type { IconKind } from '../../shared/floor-plan/types';
 import {
@@ -114,6 +115,13 @@ export type Equipment = {
   readonly floorId: string;
   /** 另外出現的平面圖頁，可為其他子系統；點位總表的內容存在總表本身 */
   readonly placements?: readonly PagePlacement[];
+  /** 警報跳到；未設定時為所在頁面 */
+  readonly alarmTarget?: AlarmTarget;
+  /** 警報位置畫面的攝影機手動調整（攝影機 id） */
+  readonly alarmCameras?: {
+    readonly include: readonly string[];
+    readonly exclude: readonly string[];
+  };
   /** 圖控標記的設備圖示；未指定時依子系統預設 */
   readonly icon?: IconKind;
   /** 運轉狀態點位：設備圖示依此點位顯示運轉或停止 */
@@ -221,6 +229,8 @@ export type IoPoint = {
   readonly alarm: Alarm;
   /** 另外以單點標記放上的平面圖頁，可為任何子系統 */
   readonly placements?: readonly PagePlacement[];
+  /** 警報跳到；未設定時沿用設備 */
+  readonly alarmTarget?: AlarmTarget;
 };
 
 export type IoData = {

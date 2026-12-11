@@ -454,3 +454,24 @@ button.board-tile__body {
     overflow: visible;
   }
 }
+
+/* 警報跳到 */
+.alarm-target {
+  display: grid;
+  gap: 4px;
+}
+.alarm-target .hint {
+  margin: 0;
+}
+.alarm-cameras label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.alarm-cameras small {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: #eef3fa;
+  color: #50617a;
+  font-size: 0.75rem;
+}

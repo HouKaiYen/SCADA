@@ -11,13 +11,11 @@ import {
   type Camera,
   type CameraView,
 } from './cameras';
+import { coverageRatio } from './camera-coverage';
 import { CameraViewHandles } from './CameraViewHandles';
 import '../../shared/floor-plan/floor-plan.css';
 import '../../shared/ui/status-marker.css';
 import './surveillance.css';
-
-/** 扇形長度占圖面寬度的比例，僅示意方向與角度 */
-const rangeRatio = 0.13;
 
 /** 平面圖上的攝影機與視角扇形；點選後由側邊顯示影像。 */
 export function CameraPlan({
@@ -57,7 +55,7 @@ export function CameraPlan({
     baseSize: markerBaseSize,
   });
   const drag = useMarkerDrag<Camera>({ plan, markerSize: size, onMove });
-  const range = image.width * rangeRatio;
+  const range = image.width * coverageRatio;
   const centerOf = ({ x, y }: MarkerPosition) => ({
     x: (x / 100) * image.width,
     y: (y / 100) * image.height,
