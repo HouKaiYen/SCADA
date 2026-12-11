@@ -120,14 +120,18 @@ export function useEquipmentDevices({
       ? { disabled: true, text: '自動連動中' }
       : { disabled: isOffline(point) };
 
-  function deviceOf(equipment: Equipment): FloorDevice {
+  /** onlyPointId：只列出這個點位與它的控制（點位總表的單點卡片）；實際值仍可取自同設備的其他點位 */
+  function deviceOf(equipment: Equipment, onlyPointId?: string): FloorDevice {
     const points = data.points.filter(
       (item) => item.equipmentId === equipment.id,
     );
+    const shown = onlyPointId
+      ? points.filter(({ id }) => id === onlyPointId)
+      : points;
     const runPoint = points.find((item) => item.id === equipment.runPointId);
-    const controlPoints = points.filter((point) => point.writable);
+    const controlPoints = shown.filter((point) => point.writable);
     // 具備警報開關的點位：開關顯示在卡片控制區，以點位名稱標示
-    const armingPoints = points.filter(
+    const armingPoints = shown.filter(
       (point) => point.alarm.enabled && point.alarm.armingSwitch,
     );
     const actualText = (point: IoPoint) => {
@@ -174,7 +178,7 @@ export function useEquipmentDevices({
       );
     };
 
-    const floorPoints: FloorPoint[] = points
+    const floorPoints: FloorPoint[] = shown
       .filter((point) => !point.writable)
       .map((point) => {
         const offline = isOffline(point);

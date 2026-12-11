@@ -4,7 +4,9 @@ import { IntercomFloorPlan } from '../intercom/IntercomFloorPlan';
 import { LightingEditor } from '../lighting/LightingEditor';
 import { LightingGraphic } from '../lighting/LightingGraphic';
 import { loadSiteConfig } from '../site/site-floor-store';
-import type { SiteFloor } from '../site/site-floors';
+import { isBoardPage, type SiteFloor } from '../site/site-floors';
+import { PointBoardEditor } from '../point-board/PointBoardEditor';
+import { PointBoardMonitor } from '../point-board/PointBoardMonitor';
 import { planSizeOf } from '../site/site-plan';
 import { usePlanSrc } from '../site/use-plan-src';
 import { SurveillanceEditor } from '../surveillance/SurveillanceEditor';
@@ -179,6 +181,24 @@ function GraphicPages({
     );
   }
 
+  if (isBoardPage(floor))
+    return workbench(
+      'graphic-workbench--board',
+      editing ? (
+        <PointBoardEditor
+          key={floor.id}
+          subsystemId={subsystem.id}
+          page={floor}
+          onDirtyChange={setDirty}
+        />
+      ) : (
+        <PointBoardMonitor
+          key={floor.id}
+          subsystemId={subsystem.id}
+          page={floor}
+        />
+      ),
+    );
   if (src === undefined) return workbench('', <p role="status">讀取平面圖…</p>);
   const missingText = floor.plan
     ? `找不到 ${floor.name} 的平面圖檔。`

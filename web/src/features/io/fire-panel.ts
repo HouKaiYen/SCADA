@@ -1,6 +1,6 @@
 import type { Equipment } from './io';
 
-/** 受信總機以警報群組顯示在專用頁；其餘消防設備（泵浦、水箱等）顯示在平面圖。 */
+/** 受信總機以警報群組放上點位總表；其餘消防設備（泵浦、水箱等）顯示在平面圖。 */
 export const isFirePanel = ({
   subsystemId,
   firePanel,

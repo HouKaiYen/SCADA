@@ -122,7 +122,7 @@ export function NewEquipmentDialog({
             </label>
             <p className="hint">
               {fireType === 'panel'
-                ? '不放在平面圖；在「警報」將點位建立成群組後，顯示在受信總機頁。'
+                ? '不放在平面圖；在「警報」將點位建立成群組後，可放上消防的點位總表。'
                 : '顯示在消防的設備平面圖，與給排水、電力等設備相同。'}
             </p>
           </>

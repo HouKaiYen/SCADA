@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { PagePlanDialog } from './PagePlanDialog';
 import { PlanButton } from './PlanButton';
-import { addFloorRange, moveFloor, type SiteFloor } from './site-floors';
+import {
+  addFloorRange,
+  isBoardPage,
+  moveFloor,
+  type SiteFloor,
+} from './site-floors';
 import './site-settings.css';
 
 const nameKey = (name: string) => name.trim().toLowerCase();
@@ -46,16 +51,23 @@ export function SiteFloorList({
     setMessage(`已刪除 ${floor.name}。`);
   }
 
-  function addOne() {
+  function addOne(kind?: 'board') {
     const name = newName.trim();
     if (name === '') return;
     if (exists(name)) {
       setMessage(`${name} 已存在。`);
       return;
     }
-    onChange([...floors, { id: crypto.randomUUID(), name }]);
+    onChange([
+      ...floors,
+      { id: crypto.randomUUID(), name, ...(kind && { kind }) },
+    ]);
     setNewName('');
-    setMessage(`已新增 ${name} 至最上方，可用 ↑↓ 調整位置。`);
+    setMessage(
+      kind
+        ? `已新增點位總表 ${name} 至最上方，請在下方勾選使用的子系統。`
+        : `已新增 ${name} 至最上方，可用 ↑↓ 調整位置。`,
+    );
   }
 
   function addRange() {
@@ -79,15 +91,19 @@ export function SiteFloorList({
     <section className="panel wide site-floors" aria-labelledby="site-floors">
       <h2 id="site-floors">頁面</h2>
       <p className="hint">
-        頁面可以是樓層、某棟的樓層、機房或系統圖，名稱自由輸入。所有子系統共用這份清單，再於下方勾選各子系統使用的頁面。平面圖在這裡上傳一次，使用該頁的子系統共用；卡片類的頁面可以不放。
+        頁面可以是樓層、某棟的樓層、機房或系統圖，名稱自由輸入。所有子系統共用這份清單，再於下方勾選各子系統使用的頁面。平面圖在這裡上傳一次，使用該頁的子系統共用；卡片類的頁面可以不放。「點位總表」不用平面圖，在圖控挑選要列出的點位與警報群組。
       </p>
       <ol className="site-floor-list">
         {displayed.map((floor, index) => (
           <li key={floor.id}>
-            <PlanButton
-              floor={floor}
-              onClick={() => setPlanFloorId(floor.id)}
-            />
+            {isBoardPage(floor) ? (
+              <span className="page-kind">點位總表</span>
+            ) : (
+              <PlanButton
+                floor={floor}
+                onClick={() => setPlanFloorId(floor.id)}
+              />
+            )}
             <input
               aria-label={`頁面名稱 ${floor.name}`}
               aria-invalid={errors[floor.id] ? true : undefined}
@@ -141,8 +157,19 @@ export function SiteFloorList({
             }}
           />
         </label>
-        <button type="button" disabled={newName.trim() === ''} onClick={addOne}>
+        <button
+          type="button"
+          disabled={newName.trim() === ''}
+          onClick={() => addOne()}
+        >
           新增
+        </button>
+        <button
+          type="button"
+          disabled={newName.trim() === ''}
+          onClick={() => addOne('board')}
+        >
+          新增為點位總表
         </button>
       </div>
       <div className="site-floor-add">

@@ -6,7 +6,13 @@ export type SiteFloor = {
   readonly name: string;
   /** 所有子系統共用的平面圖；null 為已移除 */
   readonly plan?: SitePlan | null;
+  /** board：點位總表，不用平面圖，也不放設備 */
+  readonly kind?: 'board';
 };
+
+/** 點位總表：在圖控挑選要列出的點位與警報群組。 */
+export const isBoardPage = (page: Pick<SiteFloor, 'kind'>) =>
+  page.kind === 'board';
 
 /** 子系統 id → 配置的頁面 id（依案場頁面清單由下到上排序）。 */
 export type SubsystemFloors = Readonly<Record<string, readonly string[]>>;

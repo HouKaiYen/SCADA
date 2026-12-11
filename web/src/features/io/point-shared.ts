@@ -1,4 +1,5 @@
 import { loadSiteConfig } from '../site/site-floor-store';
+import { isBoardPage } from '../site/site-floors';
 import { isConfigured, subsystems } from '../subsystems/preview-subsystems';
 import { orderedSubsystems } from '../subsystems/subsystem-order';
 import type { PlaceInfo } from './alarm-defaults';
@@ -41,18 +42,20 @@ export function decodeFor(area: Area, kind: Decode['kind']): Decode {
 /** 案場資訊：已啟用的子系統、各子系統配置的頁面。 */
 export function siteInfo() {
   const config = loadSiteConfig(subsystems.map((item) => item.id));
+  // 點位總表不放設備
+  const pages = config.floors.filter((floor) => !isBoardPage(floor));
   const floorName = (id: string) =>
     config.floors.find((item) => item.id === id)?.name ?? '未指定頁面';
   const subsystemName = (id: string) =>
     subsystems.find((item) => item.id === id)?.name ?? id;
   return {
-    floors: config.floors,
+    floors: pages,
     enabledSubsystems: orderedSubsystems().filter((item) =>
       isConfigured(item.id),
     ),
     /** 子系統配置的頁面（清單由下到上） */
     floorsOf: (subsystemId: string) =>
-      config.floors.filter((floor) =>
+      pages.filter((floor) =>
         (config.subsystemFloors[subsystemId] ?? []).includes(floor.id),
       ),
     floorName,

@@ -6,9 +6,6 @@ import { ElevatorEditor } from '../features/elevator/ElevatorEditor';
 import { ElevatorMonitor } from '../features/elevator/ElevatorMonitor';
 import { EnergyEditor } from '../features/energy/EnergyEditor';
 import { EnergyMonitor } from '../features/energy/EnergyMonitor';
-import { FireEditor } from '../features/fire/FireEditor';
-import { FireMonitor } from '../features/fire/FireMonitor';
-import { FirePages } from '../features/fire/FirePages';
 import { PreviewGraphic } from '../features/graphics/PreviewGraphics';
 import { ReliabilityEditor } from '../features/reliability/ReliabilityEditor';
 import { ReliabilityReport } from '../features/reliability/ReliabilityReport';
@@ -70,12 +67,9 @@ export function resolvePreviewRoute(path: string) {
         content: <RedirectToStep step="schedules" />,
       };
     default: {
-      // 能源管理分為電表（預設）與水表，消防分為受信總機（預設）與設備平面圖
+      // 能源管理分為電表（預設）與水表兩個頁面
       const water = path.endsWith('/energy/water');
-      const firePlan = path.endsWith('/fire/plan');
-      const base =
-        water || firePlan ? path.slice(0, path.lastIndexOf('/')) : path;
-      const parts = base.split('/');
+      const parts = (water ? path.slice(0, -'/water'.length) : path).split('/');
       const meterKind = water ? 'water' : 'electric';
       const item = subsystems.find(({ id }) => id === parts[3]);
       const editing = parts[1] === 'engineering' && parts[2] === 'graphics';
@@ -96,12 +90,6 @@ export function resolvePreviewRoute(path: string) {
               </p>
               {item.id === 'energy' ? (
                 <EnergyEditor kind={meterKind} />
-              ) : item.id === 'fire' ? (
-                <FirePages
-                  path={path}
-                  panel={<FireEditor />}
-                  plan={<PreviewGraphic subsystem={item} editing />}
-                />
               ) : item.id === 'elevator' ? (
                 <ElevatorEditor />
               ) : (
@@ -110,12 +98,6 @@ export function resolvePreviewRoute(path: string) {
             </>
           ) : item.id === 'energy' ? (
             <EnergyMonitor kind={meterKind} />
-          ) : item.id === 'fire' ? (
-            <FirePages
-              path={path}
-              panel={<FireMonitor />}
-              plan={<PreviewGraphic subsystem={item} editing={false} />}
-            />
           ) : item.id === 'elevator' ? (
             <ElevatorMonitor />
           ) : (
