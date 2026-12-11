@@ -70,3 +70,45 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.alarm-location__camera {
+  display: grid;
+  justify-items: center;
+}
+.alarm-location__camera small {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #ffffffd9;
+  color: #172d44;
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+.alarm-location__camera[data-dimmed] {
+  opacity: 0.45;
+}
+
+/* 選擇攝影機的彈出視窗 */
+.camera-picker h3 small {
+  margin-left: 6px;
+  color: #50617a;
+  font-weight: 400;
+}
+.camera-picker__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.camera-picker__list label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.camera-picker__recommended {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: #e6f4ea;
+  color: #14532d;
+  font-size: 0.75rem;
+}
