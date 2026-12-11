@@ -103,3 +103,10 @@
 .alarm-history li + li {
   border-top: 1px solid #dde4ee;
 }
+.alarm-line__rule {
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: #fff1df;
+  color: #8a4b00 !important;
+}

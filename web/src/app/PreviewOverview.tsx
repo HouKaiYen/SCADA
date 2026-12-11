@@ -11,7 +11,11 @@ export function PreviewOverview() {
         <span aria-hidden="true">→</span>
       </a>
       <a className="panel overview-entry" href="/monitoring/schedules">
-        <h2>排程設定</h2>
+        <h2>排程與連動</h2>
+        <span aria-hidden="true">→</span>
+      </a>
+      <a className="panel overview-entry" href="/monitoring/operation-log">
+        <h2>操作紀錄</h2>
         <span aria-hidden="true">→</span>
       </a>
     </div>

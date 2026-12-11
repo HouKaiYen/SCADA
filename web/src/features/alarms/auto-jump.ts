@@ -9,6 +9,8 @@ export type AlarmEvent = {
   readonly title?: string;
   /** 發生位置，例如設備名稱 */
   readonly location?: string;
+  /** 由連動規則產生時的規則名稱 */
+  readonly rule?: string;
 };
 
 /** 使用者開啟自動跳頁、目前在監控總覽，且該等級由工程人員勾選自動切到圖控時才跳。 */
@@ -90,6 +92,16 @@ function demoAlarms(): LoggedAlarm[] {
   // 沿用舊版示範的確認狀態
   const confirmed = localStorage.getItem('scada-preview-acknowledged');
   return [
+    {
+      id: 'demo-rule-night',
+      level: '提示',
+      title: '3F 下班時段偵測到人員',
+      location: '3F 保全區',
+      rule: '下班有人開走廊燈',
+      href: '/monitoring/subsystems/safety?page=3F',
+      time: today(7, 40),
+      acknowledged: false,
+    },
     {
       id: 'demo-lighting',
       level: '一般',

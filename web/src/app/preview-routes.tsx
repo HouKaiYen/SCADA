@@ -12,6 +12,7 @@ import { ReliabilityEditor } from '../features/reliability/ReliabilityEditor';
 import { ReliabilityReport } from '../features/reliability/ReliabilityReport';
 import { PreviewSchedules } from '../features/schedules/PreviewSchedules';
 import { ScheduleAutomationTabs } from '../features/automation/ScheduleAutomationTabs';
+import { OperationLog } from '../features/operation-log/OperationLog';
 import {
   isConfigured,
   subsystems,
@@ -37,6 +38,8 @@ export function resolvePreviewRoute(path: string) {
       };
     case '/monitoring/alarms/event':
       return { title: '警報詳情', content: <PreviewAlarms view="event" /> };
+    case '/monitoring/operation-log':
+      return { title: '操作紀錄', content: <OperationLog /> };
     case '/monitoring/schedules':
       return {
         title: '排程與連動',
