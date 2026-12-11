@@ -1,15 +1,15 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { summarizeDevice } from '../../shared/floor-plan/device-status';
 import { StatusMarker } from '../../shared/ui/StatusMarker';
 import { useMonitoredDevices } from '../graphics/use-monitored-devices';
 import { targetHref } from '../io/alarm-target';
 import { loadIo } from '../io/io-store';
 import { usePlanSrc } from '../site/use-plan-src';
-import { coverageRatio } from '../surveillance/camera-coverage';
 import { CameraFeed, CameraFeedDialog } from '../surveillance/CameraFeed';
-import { coveragePath, type Camera } from '../surveillance/cameras';
+import type { Camera } from '../surveillance/cameras';
 import { siteInfo } from '../io/point-shared';
 import { locationOf } from './alarm-location';
+import { LocationPlan } from './LocationPlan';
 import '../../shared/ui/status-marker.css';
 import '../surveillance/surveillance.css';
 import './alarm-location.css';
@@ -39,11 +39,6 @@ export function AlarmLocationView() {
     { kind: 'page', subsystemId: equipment.subsystemId, pageId: floor.id },
     {},
   );
-  const range = size.width * coverageRatio;
-  const px = (camera: Camera) => ({
-    x: (camera.x / 100) * size.width,
-    y: (camera.y / 100) * size.height,
-  });
 
   return (
     <div className="alarm-location">
@@ -59,49 +54,20 @@ export function AlarmLocationView() {
       </header>
       <div className="alarm-location__body">
         {src ? (
-          <div
-            className="alarm-location__plan"
-            style={{ aspectRatio: `${size.width} / ${size.height}` }}
-          >
-            <img src={src} alt={`${floor.name} 平面圖`} />
-            <svg
-              className="camera-plan__coverage"
-              viewBox={`0 0 ${size.width} ${size.height}`}
-              aria-hidden="true"
-            >
-              {listed.map((camera) => (
-                <g key={camera.id}>
-                  <path d={coveragePath(px(camera), range, camera)} />
-                </g>
-              ))}
-            </svg>
-            {listed.map((camera) => (
-              <span
-                key={camera.id}
-                className="alarm-location__camera"
-                style={{ left: `${camera.x}%`, top: `${camera.y}%` }}
-                title={camera.name}
-              >
-                <StatusMarker kind="camera" state="normal" />
-              </span>
-            ))}
-            <span
-              className="alarm-location__marker"
-              style={
-                {
-                  left: `${position.x}%`,
-                  top: `${position.y}%`,
-                } as CSSProperties
-              }
-              aria-label={`${equipment.name} 位置`}
-            >
+          <LocationPlan
+            src={src}
+            alt={`${floor.name} 平面圖`}
+            size={size}
+            position={position}
+            cameras={listed}
+            marker={
               <StatusMarker
                 {...summary.icon}
                 frame={summary.frame}
                 badge={summary.badge}
               />
-            </span>
-          </div>
+            }
+          />
         ) : (
           <p className="panel">{floor.name} 沒有平面圖，以下只列出攝影機。</p>
         )}

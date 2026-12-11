@@ -5,8 +5,9 @@ import {
 } from '../io/alarm-target';
 import type { Equipment, IoData, IoPoint, PagePlacement } from '../io/io';
 import { siteInfo } from '../io/point-shared';
+import { useState } from 'react';
 import { locationOf } from '../alarm-location/alarm-location';
-import { toggleCamera } from '../surveillance/camera-coverage';
+import { CameraPickerDialog } from '../alarm-location/CameraPickerDialog';
 import { equipmentAppears } from './board-pages';
 
 /** 頁面名稱，例如「消防｜3F」；點位總表另外註明。 */
@@ -114,7 +115,7 @@ export function AlarmTargetField({
         </select>
       </label>
       {!point && (
-        <AlarmCameraChecks
+        <AlarmCameraSummary
           equipment={equipment}
           data={data}
           onChange={onChange}
@@ -130,8 +131,8 @@ export function AlarmTargetField({
   );
 }
 
-/** 設備的警報位置畫面要列出哪些攝影機：預設為自動判斷照得到的，可加入或排除。 */
-function AlarmCameraChecks({
+/** 設備的警報位置畫面列出的攝影機：一行摘要，按下後以彈出視窗選擇（推薦照得到的）。 */
+function AlarmCameraSummary({
   equipment,
   data,
   onChange,
@@ -140,41 +141,28 @@ function AlarmCameraChecks({
   data: IoData;
   onChange: (next: IoData) => void;
 }) {
+  const [picking, setPicking] = useState(false);
   const place = locationOf(equipment, data);
-  if (!place?.cameras.length) return null;
-  const listed = new Set(place.listed.map(({ id }) => id));
+  const names = place?.listed.map(({ name }) => name) ?? [];
   return (
-    <details className="alarm-cameras">
-      <summary>
-        警報位置的攝影機（{listed.size}／{place.cameras.length}）
-      </summary>
-      {place.cameras.map((camera) => {
-        const auto = place.autoIds.has(camera.id);
-        return (
-          <label key={camera.id}>
-            <input
-              type="checkbox"
-              checked={listed.has(camera.id)}
-              onChange={(event) => {
-                const alarmCameras = toggleCamera(
-                  equipment.alarmCameras ?? { include: [], exclude: [] },
-                  camera.id,
-                  auto,
-                  event.currentTarget.checked,
-                );
-                onChange({
-                  ...data,
-                  equipment: data.equipment.map((item) =>
-                    item.id === equipment.id ? { ...item, alarmCameras } : item,
-                  ),
-                });
-              }}
-            />
-            {camera.name}
-            {auto && <small>自動判斷</small>}
-          </label>
-        );
-      })}
-    </details>
+    <div className="alarm-cameras">
+      <span>
+        警報位置的攝影機：
+        {place?.cameras.length
+          ? names.join('、') || '未選擇'
+          : '此頁尚未設定攝影機'}
+      </span>
+      <button type="button" onClick={() => setPicking(true)}>
+        選擇攝影機…
+      </button>
+      {picking && (
+        <CameraPickerDialog
+          equipment={equipment}
+          data={data}
+          onChange={onChange}
+          onClose={() => setPicking(false)}
+        />
+      )}
+    </div>
   );
 }

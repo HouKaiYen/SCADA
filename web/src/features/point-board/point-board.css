@@ -463,15 +463,10 @@ button.board-tile__body {
 .alarm-target .hint {
   margin: 0;
 }
-.alarm-cameras label {
+.alarm-cameras {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-}
-.alarm-cameras small {
-  padding: 0 5px;
-  border-radius: 4px;
-  background: #eef3fa;
-  color: #50617a;
-  font-size: 0.75rem;
+  gap: 4px 10px;
+  font-size: 0.9rem;
 }
