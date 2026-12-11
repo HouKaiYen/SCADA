@@ -1,33 +1,26 @@
-import { applyAlarmDefaults, defaultAlarmText } from './alarm-defaults';
+import { applyAlarmDefaults } from './alarm-defaults';
 import { objectTypeOf } from './bacnet-objects';
 import { pairStatesForIcon, toBitPair, toSingleBit } from './bit-pair';
 import { PairDecodeFields } from './BitPairFields';
-import {
-  BitFieldFields,
-  CodeRows,
-  StateAlarmFields,
-  withStates,
-} from './StateFields';
+import { PointAlarmFields } from './PointAlarmFields';
+import { BitFieldFields, CodeRows, withStates } from './StateFields';
 import {
   addressRef,
   isBitArea,
   isNumeric,
   isRegister,
-  multiStates,
   pointProblem,
   rangeLabel,
   canWrite,
   removeConfirmText,
   removePoint,
   usedAddresses,
-  type AlarmCondition,
-  type AlarmLevel,
   type Decode,
   type IoAddress,
   type IoData,
   type IoPoint,
 } from './io';
-import { decodeKinds, emptyDecode, levels, siteInfo } from './point-shared';
+import { decodeKinds, emptyDecode, siteInfo } from './point-shared';
 import { DataTypeFields } from './DataTypeFields';
 import { IconPicker } from './IconPicker';
 import { defaultPointIcon, textsForIcon } from './icons';
@@ -58,7 +51,6 @@ export function PointEditor({
   const binary = decode.kind === 'bit' || decode.kind === 'registerBit';
   const pair = decode.kind === 'bitPair';
   const numeric = isNumeric(decode);
-  const states = multiStates(point);
   // 雙位元組合與位元欄位只能讀取
   const readOnlyKind = pair || decode.kind === 'bitField';
   const bitAddress = isBitArea(address.area);
@@ -85,8 +77,6 @@ export function PointEditor({
 
   const patchDecode = (values: Partial<Decode>) =>
     patch({ decode: { ...decode, ...values } as Decode });
-  const patchAlarm = (values: Partial<IoPoint['alarm']>) =>
-    patch({ alarm: { ...point.alarm, ...values } });
 
   function changeKind(kind: Decode['kind']) {
     const next = emptyDecode(kind);
@@ -101,27 +91,6 @@ export function PointEditor({
       },
     });
   }
-
-  const armingField = (
-    <>
-      <label className="check-row">
-        <input
-          type="checkbox"
-          checked={point.alarm.armingSwitch === true}
-          onChange={(event) =>
-            patchAlarm({
-              // 取消時存為 false，之後不再依圖示自動勾選
-              armingSwitch: event.target.checked,
-            })
-          }
-        />
-        提供警報開關
-      </label>
-      <p className="hint">
-        卡片上會出現此點位的警報開關，可手動切換或排程（例如上班時間關閉）；關閉時照常顯示偵測狀態，但不產生警報。
-      </p>
-    </>
-  );
 
   return (
     <div className="point-editor">
@@ -445,159 +414,36 @@ export function PointEditor({
         </fieldset>
       )}
 
-      {binary ? (
-        <>
-          <div className="field-pair">
-            <label>
-              值為 0 顯示
-              <input
-                value={point.offText}
-                placeholder="例如 停止"
-                onChange={(event) => patch({ offText: event.target.value })}
-              />
-            </label>
-            <label>
-              值為 1 顯示
-              <input
-                value={point.onText}
-                placeholder="例如 運轉"
-                onChange={(event) => patch({ onText: event.target.value })}
-              />
-            </label>
-          </div>
-          <label className="check-row invert-row">
-            <input
-              type="checkbox"
-              checked={
-                (decode.kind === 'bit' || decode.kind === 'registerBit') &&
-                decode.invert === true
-              }
-              onChange={(event) =>
-                patchDecode({ invert: event.target.checked || undefined })
-              }
-            />
-            訊號反向（常閉接點）
-          </label>
-          <p className="hint invert-hint">
-            {(decode.kind === 'bit' || decode.kind === 'registerBit') &&
-            decode.invert
-              ? `原始值 0 顯示「${point.onText || '1'}」、1 顯示「${point.offText || '0'}」${point.writable ? '；控制時寫入相反的值' : ''}。`
-              : '勾選後原始值 0、1 互換，適用於常閉接點或反向輸出。'}
-          </p>
-        </>
-      ) : (
-        numeric && (
-          <label>
-            單位
-            <input
-              value={point.unit}
-              placeholder="例如 A、℃、%"
-              onChange={(event) => patch({ unit: event.target.value })}
-            />
-          </label>
-        )
-      )}
-
-      <fieldset className="alarm-fields">
-        <legend>
-          <label className="check-row">
-            <input
-              type="checkbox"
-              checked={point.alarm.enabled}
-              onChange={(event) =>
-                patchAlarm({ enabled: event.target.checked })
-              }
-            />
-            產生警報
-          </label>
-        </legend>
-        {point.alarm.enabled && states && (
-          <>
-            <StateAlarmFields
-              point={point}
-              states={states}
-              place={place(point.equipmentId)}
-              onChange={(next) => patch({ decode: withStates(decode, next) })}
-            />
-            {armingField}
-          </>
-        )}
-        {point.alarm.enabled && !states && (
-          <>
-            <div className="field-pair">
-              <label>
-                警報條件
-                <select
-                  value={point.alarm.condition}
-                  onChange={(event) =>
-                    patchAlarm({
-                      condition: event.target.value as AlarmCondition,
-                    })
+      <PointAlarmFields
+        point={point}
+        data={data}
+        onChange={onChange}
+        afterTexts={
+          binary && (
+            <>
+              <label className="check-row invert-row">
+                <input
+                  type="checkbox"
+                  checked={
+                    (decode.kind === 'bit' || decode.kind === 'registerBit') &&
+                    decode.invert === true
                   }
-                >
-                  {binary && (
-                    <>
-                      <option value="on">
-                        值為 1（{point.onText || '開'}）
-                      </option>
-                      <option value="off">
-                        值為 0（{point.offText || '關'}）
-                      </option>
-                    </>
-                  )}
-                  {numeric && (
-                    <>
-                      <option value="high">高於</option>
-                      <option value="low">低於</option>
-                    </>
-                  )}
-                </select>
-              </label>
-              {numeric && (
-                <label>
-                  門檻{point.unit ? `（${point.unit}）` : ''}
-                  <input
-                    inputMode="decimal"
-                    value={point.alarm.threshold}
-                    onChange={(event) =>
-                      patchAlarm({ threshold: event.target.value })
-                    }
-                  />
-                </label>
-              )}
-              <label>
-                等級
-                <select
-                  value={point.alarm.level}
                   onChange={(event) =>
-                    patchAlarm({ level: event.target.value as AlarmLevel })
+                    patchDecode({ invert: event.target.checked || undefined })
                   }
-                >
-                  {levels.map((level) => (
-                    <option key={level}>{level}</option>
-                  ))}
-                </select>
+                />
+                訊號反向（常閉接點）
               </label>
-            </div>
-            {armingField}
-            <label>
-              警報文字
-              <input
-                value={point.alarm.text}
-                placeholder={defaultAlarmText(point, place(point.equipmentId))}
-                onChange={(event) => patchAlarm({ text: event.target.value })}
-              />
-            </label>
-            <p className="hint">
-              警報時顯示：
-              <strong>
-                {point.alarm.text ||
-                  defaultAlarmText(point, place(point.equipmentId))}
-              </strong>
-            </p>
-          </>
-        )}
-      </fieldset>
+              <p className="hint invert-hint">
+                {(decode.kind === 'bit' || decode.kind === 'registerBit') &&
+                decode.invert
+                  ? `原始值 0 顯示「${point.onText || '1'}」、1 顯示「${point.offText || '0'}」${point.writable ? '；控制時寫入相反的值' : ''}。`
+                  : '勾選後原始值 0、1 互換，適用於常閉接點或反向輸出。'}
+              </p>
+            </>
+          )
+        }
+      />
 
       <button
         type="button"
