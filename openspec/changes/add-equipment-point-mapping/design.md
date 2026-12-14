@@ -28,7 +28,7 @@
 
 ### 1. Equipment 與設備點位
 
-- `scada_equipment`：`id`、`name`、`subsystem_id`、`page_id`（引用 `add-site-floor-config` 的頁面）、`icon`、`run_point_id`、`show_beside_plan`（預設 false）、`card_rows`（JSON，各列的點位 ID，空值為預設排列）、`revision`。移除點位時一併從 `card_rows` 移除。
+- `scada_equipment`：`id`、`name`、`subsystem_id`、`page_id`（引用 `add-site-floor-config` 的頁面）、`icon`、`run_point_id`、`show_beside_plan`（預設 false，前端預覽的 `pinned`）、`card_rows`（JSON，各列的點位 ID，空值為預設排列）、`revision`。移除點位時一併從 `card_rows` 移除。
 - 設備點位為 `scada_points` 的計算點（`IsCalculated = true`，不計額度），`Point.DeviceId` 指向其主要來源所屬的模組 Device，既有以 DeviceId 查詢點位的程式不需改寫。設備相關設定存在 `scada_equipment_points`：`point_id`（PK）、`equipment_id`、`display_order`、`icon`、`off_text`、`on_text`、`unit`、`writable`、`actual_point_id`、`alarm`（JSON）。
 - 解碼沿用 `scada_point_decoding`：數值→`Registers`、暫存器位元→`RegisterBit`、代碼→`CodeMap`；新增 `Direct` 模式（單一位元來源直接輸出）；`Direct` 與 `RegisterBit` 新增 `Invert`。小數位、放大倍率來源沿用 `DecimalPlacesSource`／`MultiplierSource`。
 - 多位元組合：新增 `BitCombo` 模式，`Sources` 依序為位元 1…位元 n（2 ≤ n ≤ 8）的位元原始點，輸出值為 `Σ 位元k × 2^(n−k)`（位元 1 為最高位；n＝2 時 10→2、01→1、00→0、11→3，與原雙位元組合相同），任一來源品質無效時輸出不可判定；輸出值不在 `states` 中時亦為不可判定，並保留原始組合供顯示。組合的文字與警報等級存於 `scada_equipment_points.states`（JSON：`[{code, text, level}]`）。
@@ -44,7 +44,7 @@
 
 ### 3. 控制設定入庫與寫入編碼
 
-- `scada_point_controls`：`point_id`（設備點位）、`actions` JSON（由狀態文字產生，例如 `{"啟動":1,"停止":0}`）、`feedback_point_id`（實際值）、`feedback_timeout_ms`、`priority` 沿用設備層設定。`EquipmentControlService` 改從資料庫讀取，appsettings 的同名設定於遷移時匯入後停用。
+- `scada_point_controls`：`point_id`（設備點位）、`actions` JSON（由狀態文字產生，例如 `{"啟動":1,"停止":0}`）、`feedback_point_id`（實際值）、`feedback_timeout_ms`。不保存優先順序：手動、排程與連動的衝突一律以最後受理的指令為準（見 `add-automation-rules` 決策 6）。`EquipmentControlService` 改從資料庫讀取，appsettings 的同名設定於遷移時匯入後停用。
 - 寫入：控制入口接收工程值或動作，依設備點位解碼找到原始點，換算原始值：`Direct` 套用 `Invert`；`Registers` 逆算 `raw = value / (10^(−decimals) × multiplier)`（放大倍率或小數位取自來源時讀其最新值，無效則拒絕），依格式與字序編碼。按鈕式控制只產生「開」動作（`{"執行":1}`），排程與連動只能選開。暫存器位元寫入以 read-modify-write：先以 FC03 讀取，改變該位元後以 FC06 寫回；同一暫存器的寫入在 `ModbusDriver` 依序排隊，避免兩個位元同時改寫互相覆蓋。可控制的代碼對照以代碼作為動作值（例如 `{"關燈":0,"開燈":255}`），以 `WriteSingleRegister` 寫入。
 - `ModbusDriver` 新增多暫存器寫入（`WriteMultipleRegisters`），單一暫存器仍用 `WriteSingleRegister`，Coil 用 `WriteSingleCoil`。
 - 手動控制授權資源由 Device 改為 Equipment；既有授權依遷移對應表轉換。
@@ -52,6 +52,8 @@
 ### 4. 警報
 
 點位警報發布時建立或更新對應的 `AlarmRule`（名稱＝警報文字、類別＝子系統、優先級：重大 1、一般 3、提示 5、頁面＝設備所在圖控）與 `AlarmSource`。`AlarmSource` 新增 `condition`（`equals`、`above`、`below`）與 `threshold`；`ActiveValue` 保留給 `equals`。`AlarmMonitor` 依條件判斷，資料品質無效時沿用既有「資料不完整」處理。數位條件以解碼後的邏輯值判斷，因此反向點位不需特別處理。多狀態點位（代碼對照、以代碼顯示的位元欄位、多位元組合）每個有等級的代碼各建立一筆 `AlarmRule`＋`AlarmSource`（`equals` 該代碼），同一點位的規則共用一組警報開關。
+
+警報群組取代成員（2026-12-14 決定）：點位加入警報群組後，其警報來源（含多狀態點位的各代碼）併入群組的 `AlarmRule` 作為該規則的多個 `AlarmSource`，不另建單點規則；群組任一來源成立即發生、所有來源可確認正常才恢復，沿用 `alarm-management` 的「通用警報群組」。點位離開群組時恢復為單點規則。事件快照的 `triggered_point_ids` 保留觸發的成員，供追查。替代方案：單點與群組各自產生警報，可直接追查單點，但值班人員會看到重複警報，不採用。
 
 警報事件快照：`AlarmEvent` 現只存 `RuleId`、時間、確認與觸發點位，名稱與優先級在查詢時由 `AlarmRule` 取得，規則修改後歷史會跟著變。新增快照欄位 `level`、`subsystem_id`、`page_id`、`page_name`、`equipment_id`、`equipment_name`、`point_id`、`point_name`、`state_text`、`raw_value`、`value`、`text`，由 `AlarmMonitor` 產生事件時自設備點位設定填入；查詢 API 直接回傳快照，不再以規則補名稱。新增索引 `(raised_at, level)`、`(floor_id, raised_at)`、`(equipment_id, raised_at)` 支援篩選。既有事件於遷移時以當時的規則名稱與優先級回填 `text`、`level`，其餘欄位留空並在畫面顯示「—」。
 
@@ -92,7 +94,7 @@
 - [遷移改變點位與原始點的對應] → 以既有點位 ID 作為設備點位保留所有引用與歷史；遷移前自動備份，BDD 驗證引用不變。
 - [控制設定由 appsettings 移入資料庫] → 遷移後 appsettings 同名設定停用並在啟動時記錄警告，避免兩處設定不一致。
 - [AO 逆算的四捨五入] → 依原始型別取整，寫入後讀回比對實際值；BDD 以 NModbus 模擬從站驗證 uint16 與 float32。
-- [警報規則由點位自動產生，與既有通用警報群組並存] → 點位警報為單點規則；群組仍由 ⑤ 警報設定，群組可引用設備點位。
+- [警報規則由點位自動產生，與既有通用警報群組並存] → 點位警報為單點規則；群組仍由 ④ 警報設定，群組可引用設備點位。加入群組的點位不另建單點規則（見決策 4「警報群組取代成員」），避免同一事件出現兩則警報。
 
 ## Migration Plan
 
