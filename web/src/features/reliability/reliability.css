@@ -46,3 +46,37 @@
 .reliability__table .reliability__hint {
   color: #50617a;
 }
+
+.reliability__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+.reliability__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.reliability__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.reliability__pie {
+  width: 64px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+/* 監控報表：標題與文字可換行，盡量在畫面內放下不出現水平捲軸 */
+.reliability__table--report :is(th, td) {
+  padding: 6px 8px;
+  white-space: normal;
+}
+.reliability__table--report [data-number] {
+  white-space: nowrap;
+}
