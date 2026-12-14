@@ -89,3 +89,15 @@
   color: #8a1c1c;
   font-weight: 700;
 }
+.schedule-editor__next-day {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 6px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.schedule-editor__next-day input {
+  min-height: 0 !important;
+  margin: 0;
+}

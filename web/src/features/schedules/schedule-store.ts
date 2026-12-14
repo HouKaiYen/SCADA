@@ -25,7 +25,7 @@ function demoSchedules(): Schedule[] {
     targets: [{ pointId: light, arming: false }],
     entries: [
       { time: '18:00', values: [1] },
-      { time: '23:00', values: [0] },
+      { time: '05:00', nextDay: true, values: [0] },
     ],
     holidays: [],
   };

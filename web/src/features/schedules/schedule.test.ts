@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   fromLegacy,
+  occurrences,
   nextRun,
   onlyTimesChanged,
   preview,
@@ -113,5 +114,72 @@ describe('排程時間表', () => {
         targets: [{ pointId: 'other', arming: true }],
       }),
     ).toBe(false);
+  });
+});
+
+describe('跨日（隔天）', () => {
+  const night: ScheduleDefinition = {
+    mode: 'weekly',
+    days: [1, 2, 3, 4, 5],
+    targets: [{ pointId: 'light', arming: false }],
+    entries: [
+      { time: '18:00', values: [1] },
+      { time: '05:00', nextDay: true, values: [0] },
+    ],
+    holidays: [],
+  };
+
+  it('週五 18:00 開燈、週六 05:00 關燈；週一 05:00 不多送', () => {
+    // 2026-12-14 週一 00:00 起一週
+    const runs = occurrences(
+      night,
+      new Date(2026, 11, 14, 0, 0),
+      new Date(2026, 11, 21, 0, 0),
+    ).map(({ at, entry }) => `${at.getDay()} ${entry.time} ${entry.values[0]}`);
+    expect(runs).toEqual([
+      '1 18:00 1',
+      '2 05:00 0',
+      '2 18:00 1',
+      '3 05:00 0',
+      '3 18:00 1',
+      '4 05:00 0',
+      '4 18:00 1',
+      '5 05:00 0',
+      '5 18:00 1',
+      '6 05:00 0',
+    ]);
+  });
+
+  it('前一天的隔天時間列會被找到：週六 00:30 的下一次是週六 05:00 關燈', () => {
+    const next = nextRun(night, new Date(2026, 11, 19, 0, 30));
+    expect(next?.at).toEqual(new Date(2026, 11, 19, 5, 0));
+    expect(next?.entry.values).toEqual([0]);
+  });
+
+  it('假日例外依所屬那天：週五為假日時，週五 18:00 與週六 05:00 都不執行', () => {
+    const runs = occurrences(
+      { ...night, holidays: ['2026-12-18'] },
+      new Date(2026, 11, 18, 0, 0),
+      new Date(2026, 11, 20, 0, 0),
+    );
+    expect(
+      runs.map(
+        ({ at, skipped }) => `${at.getDay()} ${at.getHours()} ${skipped ?? ''}`,
+      ),
+    ).toEqual(['5 5 ', '5 18 假日例外', '6 5 假日例外']);
+  });
+
+  it('同時間但一列為隔天時不算重複', () => {
+    const problems = validate(
+      {
+        ...night,
+        entries: [
+          { time: '05:00', values: [1] },
+          { time: '05:00', nextDay: true, values: [0] },
+        ],
+      },
+      new Date(2026, 11, 15, 10, 0),
+    );
+    expect(problems.some(({ text }) => text.includes('重複'))).toBe(false);
   });
 });
