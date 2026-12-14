@@ -3,6 +3,8 @@ import { objectTypeOf } from './bacnet-objects';
 import { pairStatesForIcon, toBitPair, toSingleBit } from './bit-pair';
 import { PairDecodeFields } from './BitPairFields';
 import { PointAlarmFields } from './PointAlarmFields';
+import { hasHistory } from './history-sampling';
+import { PointHistoryFields } from './PointHistoryFields';
 import { BitFieldFields, CodeRows, withStates } from './StateFields';
 import {
   addressRef,
@@ -465,6 +467,15 @@ export function PointEditor({
           )
         }
       />
+
+      {hasHistory(data, point) && (
+        <PointHistoryFields
+          key={point.id}
+          point={point}
+          data={data}
+          onChange={onChange}
+        />
+      )}
 
       <button
         type="button"

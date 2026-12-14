@@ -17,6 +17,8 @@ import {
 } from './card-order';
 import { EnergyPages } from './EnergyPages';
 import { historySource } from './history-source';
+import { loadSamplingDefaults, meterPoints } from '../io/history-sampling';
+import { SamplingDefaultsPanel } from '../io/SamplingDefaultsPanel';
 import { LoadSheddingSettings } from './LoadSheddingSettings';
 import { MeterHistoryDialog } from './MeterHistoryDialog';
 import { VirtualMeterSettings } from './VirtualMeterSettings';
@@ -37,6 +39,7 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
   >({});
   const [site] = useState(siteInfo);
   const [virtuals, setVirtuals] = useState(loadVirtualMeters);
+  const [sampling, setSampling] = useState(loadSamplingDefaults);
   const [history, setHistory] = useState<MeterCard>();
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -83,6 +86,11 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
 
   return (
     <>
+      <SamplingDefaultsPanel
+        points={meterPoints(data)}
+        saved={sampling}
+        onSaved={setSampling}
+      />
       <form
         className="energy"
         onSubmit={(event) => {
