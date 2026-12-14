@@ -6,3 +6,9 @@ src/Scada.Server/wwwroot/
 .env
 .env.local
 .vs/
+
+# 代理與工具本機設定
+.agents/
+.claude/
+.superpowers/
+skills-lock.json
