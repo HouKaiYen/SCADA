@@ -10,6 +10,7 @@ import {
   removeAccount,
   removeRole,
   renameRole,
+  resetPassword,
   seedState,
   setGrants,
   summarize,
@@ -176,6 +177,19 @@ describe('帳號', () => {
   it('有第二位工程人員後可以降級第一位', () => {
     const state = okState(assignRole(seed(), 'a2', 'engineer'));
     expect(assignRole(state, 'a1', 'manager').ok).toBe(true);
+  });
+
+  it('重設密碼後該帳號下次登入須更換密碼', () => {
+    const state = okState(resetPassword(seed(), 'a2', 'temporary-pass-1'));
+    expect(state.accounts.find(({ id }) => id === 'a2')?.mustChange).toBe(true);
+    expect(state.accounts.find(({ id }) => id === 'a1')?.mustChange).toBeUndefined();
+  });
+
+  it('重設密碼要求 12 至 128 字元且不得全為空白', () => {
+    expect(resetPassword(seed(), 'a2', 'short').ok).toBe(false);
+    expect(resetPassword(seed(), 'a2', ' '.repeat(12)).ok).toBe(false);
+    expect(resetPassword(seed(), 'a2', 'x'.repeat(129)).ok).toBe(false);
+    expect(resetPassword(seed(), 'nobody', 'temporary-pass-1').ok).toBe(false);
   });
 });
 

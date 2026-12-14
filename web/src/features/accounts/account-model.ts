@@ -60,6 +60,8 @@ export type Account = {
   readonly id: string;
   readonly name: string;
   readonly roleId: string;
+  /** 管理員重設密碼後為 true：該帳號下次登入須自行更換密碼。 */
+  readonly mustChange?: boolean;
 };
 
 export type AccountState = {
@@ -317,6 +319,24 @@ export function addAccount(
   return done({
     ...state,
     accounts: [...state.accounts, { id, name: text, roleId }],
+  });
+}
+
+/** 預覽不保存密碼本身；只驗證規則並標記下次登入須更換。 */
+export function resetPassword(
+  state: AccountState,
+  accountId: string,
+  password: string,
+): Result {
+  if (!state.accounts.some(({ id }) => id === accountId))
+    return fail('找不到帳號。');
+  if (password.length < 12 || password.length > 128 || !password.trim())
+    return fail('密碼須為 12 至 128 個字元，且不能全是空白。');
+  return done({
+    ...state,
+    accounts: state.accounts.map((item) =>
+      item.id === accountId ? { ...item, mustChange: true } : item,
+    ),
   });
 }
 
