@@ -190,9 +190,9 @@ export function useEquipmentDevices({
         const armed = isArmed(point, sim);
         const alarm = !offline && isAlarm(point, value, armed);
         const kind = point.icon ?? defaultPointIcon(point.decode.kind);
-        // 警報開關關閉時照常顯示狀態，但不以異常外觀呈現
+        // 警報開關關閉時照常顯示狀態，但不以異常外觀呈現；兩種狀態的代碼點位（例如 0=關機、1=開機）同數位
         const look =
-          isBinary(point) && !offline
+          hasOnOff(point) && !offline
             ? binaryLook(kind, isOn(point) && armed)
             : undefined;
         let state: IconState | undefined;
@@ -201,7 +201,7 @@ export function useEquipmentDevices({
         else if (look) state = look.state;
         else if (point.id === runPoint?.id)
           state = isOn(point) ? 'running' : 'stopped';
-        else if (isBinary(point)) state = isOn(point) ? 'on' : 'off';
+        else if (hasOnOff(point)) state = isOn(point) ? 'on' : 'off';
         return {
           id: point.id,
           code: rangeLabel(point, data),
