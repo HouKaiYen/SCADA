@@ -189,3 +189,111 @@
 .attached-devices .address-table .point-sub {
   padding-left: 0;
 }
+
+/* ── 緊湊化：列高、按鈕與區塊間距縮小，同一畫面看得到更多通道與模組 ── */
+.communication {
+  gap: 10px;
+}
+.communication .panel {
+  padding: 12px 14px;
+}
+.communication h3 {
+  margin-bottom: 6px;
+}
+.communication .hint {
+  font-size: 0.85rem;
+  margin-bottom: 6px;
+}
+.communication table th,
+.communication table td {
+  padding: 4px 8px;
+}
+.communication table thead th {
+  font-size: 0.8rem;
+}
+.communication .row-actions {
+  gap: 4px;
+}
+.communication .row-actions button,
+.communication .bacnet-head > button,
+.communication-toolbar > button {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 0.85rem;
+}
+.communication .link-button {
+  min-height: 28px;
+}
+.communication .link-status {
+  font-size: 0.8rem;
+}
+.communication .bacnet-help {
+  margin-bottom: 6px;
+}
+
+/* 新增連線：先選類型 */
+.connection-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid #c9d8ee;
+  border-radius: 8px;
+  background: #f2f7ff;
+}
+.connection-choice > span {
+  align-self: center;
+  font-weight: 700;
+}
+.connection-choice > button:not(.link-button) {
+  display: grid;
+  justify-items: start;
+  gap: 0;
+  min-width: 9rem;
+  padding: 4px 12px;
+  text-align: left;
+}
+.connection-choice small {
+  color: #50617a;
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+.connection-choice .link-button {
+  align-self: center;
+}
+.communication .connection-form {
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border: 1px solid #d5dfeb;
+  border-radius: 8px;
+  background: #f6f9fd;
+}
+.connection-type[hidden] {
+  display: none;
+}
+.communication .connection-form h3 {
+  margin: 0;
+}
+.communication .connection-fields {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
+  gap: 6px 10px;
+}
+.communication .connection-field {
+  gap: 2px;
+  font-size: 0.85rem;
+}
+.communication .connection-form input,
+.communication .connection-form select,
+.communication .connection-form button {
+  min-height: 30px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  font-size: 0.9rem;
+}
+.communication .connection-field input,
+.communication .connection-field select {
+  width: 100%;
+  box-sizing: border-box;
+}
