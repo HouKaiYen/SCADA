@@ -143,3 +143,28 @@
   align-items: center;
   gap: 6px;
 }
+.accounts__expand {
+  min-width: 3.2em;
+  margin-right: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.accounts__device th,
+.accounts__device td {
+  background: #f8fafc;
+}
+.accounts__device th {
+  padding-left: 32px;
+  font-weight: 400;
+}
+.accounts__device th > span:first-child {
+  margin-right: 6px;
+}
+.accounts__reset {
+  min-height: 0;
+  margin-left: 6px;
+  padding: 0 8px;
+  font-size: 0.78rem;
+}
+.accounts__na {
+  color: #9aa7b8;
+}

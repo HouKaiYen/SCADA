@@ -1,8 +1,13 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
+import { loadIo } from '../io/io-store';
 import {
   accountsOfRole,
   addAccount,
   addRole,
+  clearDeviceException,
+  deviceActions,
+  deviceActionsOf,
+  hasDeviceException,
   assignRole,
   permissionActions,
   removeAccount,
@@ -11,6 +16,7 @@ import {
   setGrants,
   switchActions,
   summarize,
+  toggleDeviceGrant,
   toggleGrant,
   toggleSwitch,
   type AccountState,
@@ -175,9 +181,14 @@ function GrantMatrix({
   roleId: string;
   apply: (result: Result) => boolean;
 }) {
+  const [equipment] = useState(() => loadIo().equipment);
+  // 展開的子系統：列出該子系統的設備，可對單一設備設定例外
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const role = state.roles.find(({ id }) => id === roleId);
   if (!role) return null;
   const locked = role.admin;
+  const devicesOf = (id: string) =>
+    equipment.filter(({ subsystemId }) => subsystemId === id);
   const has = (id: string, action: PermissionAction) =>
     (role.grants[id] ?? []).includes(action);
   // 沒有查看權限時，其他動作不可勾選
@@ -235,45 +246,141 @@ function GrantMatrix({
           </tr>
         </thead>
         <tbody>
-          {subsystemIds.map((id) => (
-            <tr key={id}>
-              <th scope="row">
-                <button
-                  disabled={locked}
-                  title="整列切換"
-                  onClick={() =>
-                    apply(
-                      setGrants(
-                        state,
-                        role.id,
-                        permissionActions.map(({ key }) => ({
-                          subsystemId: id,
-                          action: key,
-                        })),
-                      ),
-                    )
-                  }
-                >
-                  {subsystemName(id)}
-                </button>
-              </th>
-              {permissionActions.map(({ key, label }) => (
-                <td key={key}>
-                  <input
-                    type="checkbox"
-                    aria-label={`${subsystemName(id)} ${label}`}
-                    checked={locked || has(id, key)}
-                    disabled={disabled(id, key)}
-                    onChange={() => apply(toggleGrant(state, role.id, id, key))}
-                  />
-                </td>
-              ))}
-            </tr>
-          ))}
+          {subsystemIds.map((id) => {
+            const devices = devicesOf(id);
+            const expanded = open.has(id);
+            const exceptions = devices.filter((item) =>
+              hasDeviceException(role, item.id),
+            ).length;
+            return (
+              <Fragment key={id}>
+                <tr>
+                  <th scope="row">
+                    <button
+                      type="button"
+                      className="accounts__expand"
+                      aria-expanded={expanded}
+                      aria-label={`${expanded ? '收合' : '展開'}${subsystemName(id)}的設備`}
+                      disabled={devices.length === 0}
+                      onClick={() => {
+                        const next = new Set(open);
+                        if (expanded) next.delete(id);
+                        else next.add(id);
+                        setOpen(next);
+                      }}
+                    >
+                      {expanded ? '▾' : '▸'} {devices.length}
+                    </button>
+                    <button
+                      disabled={locked}
+                      title="整列切換"
+                      onClick={() =>
+                        apply(
+                          setGrants(
+                            state,
+                            role.id,
+                            permissionActions.map(({ key }) => ({
+                              subsystemId: id,
+                              action: key,
+                            })),
+                          ),
+                        )
+                      }
+                    >
+                      {subsystemName(id)}
+                    </button>
+                    {exceptions > 0 && (
+                      <span className="accounts__tag">{exceptions} 台例外</span>
+                    )}
+                  </th>
+                  {permissionActions.map(({ key, label }) => (
+                    <td key={key}>
+                      <input
+                        type="checkbox"
+                        aria-label={`${subsystemName(id)} ${label}`}
+                        checked={locked || has(id, key)}
+                        disabled={disabled(id, key)}
+                        onChange={() =>
+                          apply(toggleGrant(state, role.id, id, key))
+                        }
+                      />
+                    </td>
+                  ))}
+                </tr>
+                {expanded &&
+                  devices.map((device) => {
+                    const actions = deviceActionsOf(role, id, device.id);
+                    const own = hasDeviceException(role, device.id);
+                    return (
+                      <tr key={device.id} className="accounts__device">
+                        <th scope="row">
+                          <span>{device.name}</span>
+                          {own && (
+                            <>
+                              <span className="accounts__tag">例外</span>
+                              <button
+                                type="button"
+                                className="accounts__reset"
+                                disabled={locked}
+                                onClick={() =>
+                                  apply(
+                                    clearDeviceException(
+                                      state,
+                                      role.id,
+                                      device.id,
+                                    ),
+                                  )
+                                }
+                              >
+                                沿用子系統
+                              </button>
+                            </>
+                          )}
+                        </th>
+                        {permissionActions.map(({ key, label }) =>
+                          deviceActions.includes(key) ? (
+                            <td key={key}>
+                              <input
+                                type="checkbox"
+                                aria-label={`${device.name} ${label}`}
+                                checked={actions.includes(key)}
+                                disabled={
+                                  locked ||
+                                  !has(id, 'view') ||
+                                  ((key === 'scheduleTargets' ||
+                                    key === 'schedulePublish') &&
+                                    !actions.includes('scheduleTime'))
+                                }
+                                onChange={() =>
+                                  apply(
+                                    toggleDeviceGrant(
+                                      state,
+                                      role.id,
+                                      id,
+                                      device.id,
+                                      key,
+                                    ),
+                                  )
+                                }
+                              />
+                            </td>
+                          ) : (
+                            <td key={key} className="accounts__na">
+                              —
+                            </td>
+                          ),
+                        )}
+                      </tr>
+                    );
+                  })}
+              </Fragment>
+            );
+          })}
         </tbody>
       </table>
       <p className="accounts__note">
-        沒有「查看圖控」就沒有其他權限；增刪排程設備與排程發布須先能調整排程時間。排程、手動控制與設定各自生效。
+        沒有「查看圖控」就沒有其他權限；增刪排程設備與排程發布須先能調整排程時間。排程、手動控制與設定各自生效。勾選子系統等於授權該子系統全部設備（含之後新增）；按
+        ▸ 展開可對單一設備設定例外，查看與設定以子系統為單位。
       </p>
     </section>
   );

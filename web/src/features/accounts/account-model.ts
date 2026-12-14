@@ -14,6 +14,16 @@ export const permissionActions = [
 
 export type PermissionAction = (typeof permissionActions)[number]['key'];
 
+/** 可對單一設備設定例外的動作：排程與手動控制。查看與設定以子系統為單位。 */
+export const deviceActions: readonly PermissionAction[] = [
+  'scheduleTime',
+  'scheduleTargets',
+  'schedulePublish',
+  'controlStart',
+  'controlStop',
+  'controlSetpoint',
+];
+
 /** 不屬於特定子系統的開關權限。 */
 export const switchActions = [
   { key: 'automationSwitch', label: '開關連動（含連動總開關）' },
@@ -39,6 +49,11 @@ export type Role = {
   readonly grants: PermissionGrants;
   /** 全案場的開關權限（連動、需量卸載連動） */
   readonly switches: readonly SwitchAction[];
+  /**
+   * 單一設備的例外（設備 id → 該設備實際允許的排程與控制動作）。
+   * 沒有例外的設備沿用所屬子系統的授權，包含之後新增的設備。
+   */
+  readonly devices?: Readonly<Record<string, readonly PermissionAction[]>>;
 };
 
 export type Account = {
@@ -88,6 +103,20 @@ export function seedState(subsystemIds: readonly string[]): AccountState {
         switches: allSwitches,
       },
       {
+        id: 'operator',
+        name: '操作員',
+        builtIn: true,
+        admin: false,
+        // 查看並手動控制全部設備；不能改排程，也不能開關連動與需量卸載
+        grants: every([
+          'view',
+          'controlStart',
+          'controlStop',
+          'controlSetpoint',
+        ]),
+        switches: [],
+      },
+      {
         id: 'viewer',
         name: '唯讀',
         builtIn: true,
@@ -99,7 +128,8 @@ export function seedState(subsystemIds: readonly string[]): AccountState {
     accounts: [
       { id: 'a1', name: 'engineer', roleId: 'engineer' },
       { id: 'a2', name: 'manager', roleId: 'manager' },
-      { id: 'a3', name: 'guest', roleId: 'viewer' },
+      { id: 'a3', name: 'duty', roleId: 'operator' },
+      { id: 'a4', name: 'guest', roleId: 'viewer' },
     ],
   };
 }
@@ -234,6 +264,7 @@ export function addRole(
         admin: false,
         grants: source && !source.admin ? source.grants : {},
         switches: source && !source.admin ? source.switches : [],
+        devices: source && !source.admin ? source.devices : undefined,
       },
     ],
   });
@@ -333,4 +364,81 @@ export function summarize(role: Role, subsystemIds: readonly string[]) {
     ),
     configure: count((a) => a.includes('configure')),
   };
+}
+
+/** 設備層級的相依：沒有調整排程時間就不能增刪排程設備或發布。 */
+const normalizeDevice = (actions: readonly PermissionAction[]) => {
+  const set = new Set(actions);
+  if (!set.has('scheduleTime')) {
+    set.delete('scheduleTargets');
+    set.delete('schedulePublish');
+  }
+  return deviceActions.filter((key) => set.has(key));
+};
+
+/** 設備實際允許的排程與控制動作：有例外用例外，否則沿用子系統；子系統沒有查看權時一律沒有。 */
+export function deviceActionsOf(
+  role: Role,
+  subsystemId: string,
+  equipmentId: string,
+): PermissionAction[] {
+  if (role.admin) return [...deviceActions];
+  const subsystem = role.grants[subsystemId] ?? [];
+  if (!subsystem.includes('view')) return [];
+  const own = role.devices?.[equipmentId];
+  return own
+    ? normalizeDevice(own)
+    : deviceActions.filter((key) => subsystem.includes(key));
+}
+
+export const hasDeviceException = (role: Role, equipmentId: string) =>
+  role.devices?.[equipmentId] !== undefined;
+
+/** 切換單一設備的動作；第一次調整時以子系統目前的授權為起點建立例外。 */
+export function toggleDeviceGrant(
+  state: AccountState,
+  roleId: string,
+  subsystemId: string,
+  equipmentId: string,
+  action: PermissionAction,
+): Result {
+  const role = state.roles.find(({ id }) => id === roleId);
+  if (!role) return fail('找不到角色。');
+  if (role.admin) return fail('工程人員固定擁有全部權限，不能調整。');
+  if (!deviceActions.includes(action))
+    return fail('只有排程與手動控制可以對單一設備設定例外。');
+  if (!(role.grants[subsystemId] ?? []).includes('view'))
+    return fail('請先授權查看這個子系統。');
+  const current = deviceActionsOf(role, subsystemId, equipmentId);
+  const next = normalizeDevice(
+    current.includes(action)
+      ? current.filter((key) => key !== action)
+      : [...current, action],
+  );
+  return done({
+    ...state,
+    roles: state.roles.map((item) =>
+      item.id === roleId
+        ? { ...item, devices: { ...item.devices, [equipmentId]: next } }
+        : item,
+    ),
+  });
+}
+
+/** 取消單一設備的例外，回到沿用子系統。 */
+export function clearDeviceException(
+  state: AccountState,
+  roleId: string,
+  equipmentId: string,
+): Result {
+  const role = state.roles.find(({ id }) => id === roleId);
+  if (!role) return fail('找不到角色。');
+  const devices = { ...role.devices };
+  delete devices[equipmentId];
+  return done({
+    ...state,
+    roles: state.roles.map((item) =>
+      item.id === roleId ? { ...item, devices } : item,
+    ),
+  });
 }

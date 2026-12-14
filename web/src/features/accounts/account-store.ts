@@ -1,7 +1,7 @@
 import { subsystems } from '../subsystems/preview-subsystems';
 import { seedState, type AccountState } from './account-model';
 
-const key = 'scada-preview-accounts-v2';
+const key = 'scada-preview-accounts-v3';
 
 export const subsystemIds = subsystems.map(({ id }) => id);
 export const subsystemName = (id: string) =>
