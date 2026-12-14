@@ -1792,8 +1792,14 @@
   white-space: normal;
 }
 /* 設備清單不橫向捲動：標題、篩選與按鈕都縮到清單寬度內 */
-.equipment-step .equipment-list {
+.equipment-step .equipment-list,
+.equipment-step .equipment-list ul {
   overflow-x: hidden;
+}
+/* 按鈕寬 100% 含內距與邊框，否則會比清單寬而出現橫向捲軸 */
+.equipment-step .equipment-list li button {
+  box-sizing: border-box;
+  max-width: 100%;
 }
 .equipment-step .equipment-list-head {
   flex-wrap: wrap;
