@@ -4,6 +4,8 @@ import { demoReadings, loadIo } from '../io/io-store';
 import { meterKindNames } from '../io/meter';
 import { siteInfo } from '../io/point-shared';
 import { loadCardOrder, orderCards } from './card-order';
+import { AnalysisViews, useAnalysisView } from './AnalysisViews';
+import { EnergyAnalysis } from './EnergyAnalysis';
 import { EnergyPages } from './EnergyPages';
 import { LoadSheddingCard } from './LoadSheddingCard';
 import { MeterCardView } from './MeterCardView';
@@ -44,6 +46,7 @@ export function EnergyMonitor({ kind }: { kind: MeterKind }) {
     }));
   });
   const [open, setOpen] = useState<Open & { members?: MeterCard[] }>();
+  const [view, setView] = useAnalysisView(kind);
 
   const series = useMemo(
     () => open && historySource(open.card, open.members),
@@ -54,48 +57,55 @@ export function EnergyMonitor({ kind }: { kind: MeterKind }) {
     <div className="energy">
       <div className="energy__toolbar">
         <EnergyPages base="/monitoring/subsystems/energy" current={kind} />
-        <span>點卡片查看歷史趨勢 · 目前為示範數據</span>
+        {view === 'cards' && <span>點卡片查看歷史趨勢 · 目前為示範數據</span>}
       </div>
-      {kind === 'electric' && <LoadSheddingCard />}
-      {cards.length === 0 && virtuals.length === 0 ? (
-        <p className="panel">
-          尚未建立{meterKindNames[kind]}，請由工程人員在「設備與點位」新增。
-        </p>
+      <AnalysisViews kind={kind} current={view} onChange={setView} />
+      {view !== 'cards' ? (
+        <EnergyAnalysis kind={kind} view={view} />
       ) : (
-        <ul className="energy__cards">
-          {/* 虛擬電表排在實體電表之前 */}
-          {virtuals.map(({ item, card, members }) => (
-            <li key={card.equipment.id}>
-              <MeterCardView
-                card={card}
-                place={virtualPlace(item)}
-                onOpen={() =>
-                  setOpen({
-                    name: item.name,
-                    place: virtualPlace(item),
-                    card,
-                    item,
-                    members,
-                  })
-                }
-              />
-            </li>
-          ))}
-          {cards.map((card) => {
-            const place = site.floorName(card.equipment.floorId);
-            return (
-              <li key={card.equipment.id}>
-                <MeterCardView
-                  card={card}
-                  place={place}
-                  onOpen={() =>
-                    setOpen({ name: card.equipment.name, place, card })
-                  }
-                />
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          {kind === 'electric' && <LoadSheddingCard />}
+          {cards.length === 0 && virtuals.length === 0 ? (
+            <p className="panel">
+              尚未建立{meterKindNames[kind]}，請由工程人員在「設備與點位」新增。
+            </p>
+          ) : (
+            <ul className="energy__cards">
+              {/* 虛擬電表排在實體電表之前 */}
+              {virtuals.map(({ item, card, members }) => (
+                <li key={card.equipment.id}>
+                  <MeterCardView
+                    card={card}
+                    place={virtualPlace(item)}
+                    onOpen={() =>
+                      setOpen({
+                        name: item.name,
+                        place: virtualPlace(item),
+                        card,
+                        item,
+                        members,
+                      })
+                    }
+                  />
+                </li>
+              ))}
+              {cards.map((card) => {
+                const place = site.floorName(card.equipment.floorId);
+                return (
+                  <li key={card.equipment.id}>
+                    <MeterCardView
+                      card={card}
+                      place={place}
+                      onOpen={() =>
+                        setOpen({ name: card.equipment.name, place, card })
+                      }
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
       )}
       {open && series && (
         <MeterHistoryDialog
