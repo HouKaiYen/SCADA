@@ -1775,3 +1775,19 @@
   gap: 6px;
   padding: 8px 10px;
 }
+/* 點位表的狀態說明與位址來源可換行（取代先前的同一行顯示） */
+.equipment-step .assignment-table .point-sub {
+  display: block;
+  padding-left: 0;
+  white-space: normal;
+}
+.equipment-step .assignment-table tbody th {
+  min-width: 7rem;
+  max-width: 14rem;
+  white-space: normal;
+}
+.equipment-step .assignment-table .address-cell {
+  min-width: 10rem;
+  max-width: 16rem;
+  white-space: normal;
+}
