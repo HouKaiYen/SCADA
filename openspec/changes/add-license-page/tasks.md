@@ -7,5 +7,5 @@
 ## 2. 後端與串接
 
 - [ ] 2.1 新增額度已用數量的查詢，計算方式依販售方案確定後的 access-and-licensing 規則。
-- [ ] 2.2 依角色決定調整 `/api/licensing` 的權限，未授權帳號的請求被拒並記錄稽核。
+- [ ] 2.2 `/api/licensing` 改為只開放工程人員（原為 administrator），其他帳號的請求被拒並記錄稽核。
 - [ ] 2.3 以 `/api/licensing` 的 `request`、`status`、`import` 取代瀏覽器暫存，移除預覽工具；處理 503（未設定驗證公鑰）的提示。在瀏覽器驗證規格情境並執行 lint、typecheck、test、build。
