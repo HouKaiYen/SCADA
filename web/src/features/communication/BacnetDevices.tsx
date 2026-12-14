@@ -18,17 +18,22 @@ import type { LinkStatus } from './communication';
 /** ② 的 BACnet/IP 設備：維護設備的 IP 與連接埠，展開可管理設備的物件。 */
 export function BacnetDevices({
   data,
+  startNew = false,
   onChange,
   onReject,
   renderStatus,
 }: {
   data: IoData;
+  /** 由「新增連線」選擇 BACnet/IP 時，直接打開新增表單 */
+  startNew?: boolean;
   onChange: (next: IoData) => void;
   /** 操作被拒，資料不變 */
   onReject: (message: string) => void;
   renderStatus: (status: LinkStatus) => ReactNode;
 }) {
-  const [editing, setEditing] = useState<string>();
+  const [editing, setEditing] = useState<string | undefined>(
+    startNew ? 'new' : undefined,
+  );
   const [open, setOpen] = useState<string>();
   // 結果顯示在本區內，頁面上方的訊息在此處操作時看不到
   const [message, setMessage] = useState('');

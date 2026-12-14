@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   aggregateStatus,
   connectionLabel,
@@ -33,7 +33,11 @@ export function StatusBadge({ status }: { status: LinkStatus }) {
   );
 }
 
-type Editing = { mode: 'new' } | { mode: 'edit'; id: string } | undefined;
+type Transport = 'tcp' | 'rtu';
+type Editing =
+  | { mode: 'new'; transport: Transport }
+  | { mode: 'edit'; id: string }
+  | undefined;
 
 /** 建置流程 ② 通訊連線。 */
 export function CommunicationStep() {
@@ -43,6 +47,10 @@ export function CommunicationStep() {
   const [rejection, setRejection] = useState<{ id: number; text: string }>();
   const closeRejection = () => setRejection(undefined);
   const [io, setIo] = useState(loadIo);
+  // 按「新增連線」後選擇類型
+  const [choosing, setChoosing] = useState(false);
+  // 選擇 BACnet/IP 時遞增，讓 BACnet 區塊重新打開新增表單
+  const [bacnetNew, setBacnetNew] = useState(0);
 
   function commit(next: ModbusConnection[], text: string) {
     setConnections(next);
@@ -91,52 +99,58 @@ export function CommunicationStep() {
     <div className="communication">
       <div className="communication-toolbar">
         <p className="hint">
-          在這裡建立通訊通道、通道底下的通訊模組（IO
-          模組、PLC、電表等）及模組的通訊位址，或 BACnet/IP
-          設備及其物件；對應的設備、狀態與警報於 ③ 設備與點位設定。
+          建立通訊通道、模組與位址，或 BACnet/IP 設備與物件；設備與警報於 ③
+          設定。
         </p>
-        {!editing && (
+        <button
+          type="button"
+          className="primary"
+          aria-expanded={choosing}
+          onClick={() => {
+            setChoosing(!choosing);
+            setMessage('');
+          }}
+        >
+          ＋ 新增連線
+        </button>
+      </div>
+      {choosing && (
+        <div
+          className="connection-choice"
+          role="group"
+          aria-label="選擇要新增的連線類型"
+        >
+          <span>要新增哪種？</span>
+          {(
+            [
+              ['tcp', 'Modbus TCP', '閘道或 TCP 設備'],
+              ['rtu', 'Modbus RTU', 'RS-485 匯流排'],
+              ['bacnet', 'BACnet/IP', 'BACnet 設備'],
+            ] as const
+          ).map(([value, name, detail]) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => {
+                setChoosing(false);
+                if (value === 'bacnet') {
+                  setEditing(undefined);
+                  setBacnetNew((count) => count + 1);
+                } else setEditing({ mode: 'new', transport: value });
+              }}
+            >
+              <strong>{name}</strong>
+              <small>{detail}</small>
+            </button>
+          ))}
           <button
             type="button"
-            className="primary"
-            onClick={() => {
-              setEditing({ mode: 'new' });
-              setMessage('');
-            }}
+            className="link-button"
+            onClick={() => setChoosing(false)}
           >
-            ＋ 新增連線
+            取消
           </button>
-        )}
-      </div>
-
-      {editing && (
-        <ConnectionForm
-          key={editing.mode === 'edit' ? editing.id : 'new'}
-          connections={connections}
-          original={original}
-          onCancel={() => setEditing(undefined)}
-          onSubmit={(draft) => {
-            if (original) {
-              const updated = toConnection(
-                draft,
-                original.id,
-                original.devices,
-              );
-              commit(
-                connections.map((item) =>
-                  item.id === original.id ? updated : item,
-                ),
-                `已更新「${connectionLabel(updated)}」。`,
-              );
-            } else {
-              const added = toConnection(draft, crypto.randomUUID());
-              commit(
-                [...connections, added],
-                `已新增「${connectionLabel(added)}」。`,
-              );
-            }
-          }}
-        />
+        </div>
       )}
 
       <output className="communication-message" aria-live="polite">
@@ -163,6 +177,40 @@ export function CommunicationStep() {
 
       <ConnectionTable
         title="Modbus TCP"
+        form={
+          editingTransport(editing, original) === 'tcp' ? (
+            <ConnectionForm
+              key={editing?.mode === 'edit' ? editing.id : 'new'}
+              transport={
+                editing?.mode === 'new' ? editing.transport : undefined
+              }
+              connections={connections}
+              original={original}
+              onCancel={() => setEditing(undefined)}
+              onSubmit={(draft) => {
+                if (original) {
+                  const updated = toConnection(
+                    draft,
+                    original.id,
+                    original.devices,
+                  );
+                  commit(
+                    connections.map((item) =>
+                      item.id === original.id ? updated : item,
+                    ),
+                    `已更新「${connectionLabel(updated)}」。`,
+                  );
+                } else {
+                  const added = toConnection(draft, crypto.randomUUID());
+                  commit(
+                    [...connections, added],
+                    `已新增「${connectionLabel(added)}」。`,
+                  );
+                }
+              }}
+            />
+          ) : undefined
+        }
         io={io}
         onIoChange={changeIo}
         onReject={reject}
@@ -179,6 +227,40 @@ export function CommunicationStep() {
       />
       <ConnectionTable
         title="Modbus RTU 匯流排"
+        form={
+          editingTransport(editing, original) === 'rtu' ? (
+            <ConnectionForm
+              key={editing?.mode === 'edit' ? editing.id : 'new'}
+              transport={
+                editing?.mode === 'new' ? editing.transport : undefined
+              }
+              connections={connections}
+              original={original}
+              onCancel={() => setEditing(undefined)}
+              onSubmit={(draft) => {
+                if (original) {
+                  const updated = toConnection(
+                    draft,
+                    original.id,
+                    original.devices,
+                  );
+                  commit(
+                    connections.map((item) =>
+                      item.id === original.id ? updated : item,
+                    ),
+                    `已更新「${connectionLabel(updated)}」。`,
+                  );
+                } else {
+                  const added = toConnection(draft, crypto.randomUUID());
+                  commit(
+                    [...connections, added],
+                    `已新增「${connectionLabel(added)}」。`,
+                  );
+                }
+              }}
+            />
+          ) : undefined
+        }
         io={io}
         onIoChange={changeIo}
         onReject={reject}
@@ -195,6 +277,8 @@ export function CommunicationStep() {
       />
 
       <BacnetDevices
+        key={bacnetNew}
+        startNew={bacnetNew > 0}
         data={io}
         onChange={(next) => changeIo(next, '')}
         onReject={reject}
@@ -203,6 +287,10 @@ export function CommunicationStep() {
     </div>
   );
 }
+
+/** 編輯中或新增中的表單屬於哪一種連線 */
+const editingTransport = (editing: Editing, original?: ModbusConnection) =>
+  editing?.mode === 'new' ? editing.transport : original?.transport;
 
 function ConnectionTable({
   title,
@@ -214,8 +302,11 @@ function ConnectionTable({
   cells,
   onEdit,
   onDelete,
+  form,
 }: {
   title: string;
+  /** 此類連線的新增或編輯表單 */
+  form?: ReactNode;
   io: IoData;
   onIoChange: (next: IoData, message: string) => void;
   onReject: (message: string) => void;
@@ -226,99 +317,102 @@ function ConnectionTable({
   onDelete: (item: ModbusConnection) => void;
 }) {
   const [expanded, setExpanded] = useState<string>();
-  if (connections.length === 0) return null;
+  if (connections.length === 0 && !form) return null;
   const span = columns.length + 3;
   return (
     <section className="panel" aria-label={title}>
       <h3>{title}</h3>
-      <div className="table-scroll">
-        <table className="connection-table">
-          <thead>
-            <tr>
-              {columns.map((column) => (
-                <th scope="col" key={column}>
-                  {column}
+      {form}
+      {connections.length > 0 && (
+        <div className="table-scroll">
+          <table className="connection-table">
+            <thead>
+              <tr>
+                {columns.map((column) => (
+                  <th scope="col" key={column}>
+                    {column}
+                  </th>
+                ))}
+                <th scope="col">通訊模組</th>
+                <th scope="col">通訊狀態</th>
+                <th scope="col">
+                  <span className="visually-hidden">操作</span>
                 </th>
-              ))}
-              <th scope="col">通訊模組</th>
-              <th scope="col">通訊狀態</th>
-              <th scope="col">
-                <span className="visually-hidden">操作</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {connections.map((item) => {
-              const open = expanded === item.id;
-              return [
-                <tr key={item.id}>
-                  {cells(item).map((cell, index) =>
-                    index === 0 ? (
-                      <th scope="row" key={columns[index]}>
-                        {cell}
-                      </th>
-                    ) : (
-                      <td key={columns[index]}>{cell}</td>
-                    ),
-                  )}
-                  <td>
-                    <button
-                      type="button"
-                      className="link-button"
-                      aria-expanded={open}
-                      aria-controls={`modules-${item.id}`}
-                      onClick={() => setExpanded(open ? undefined : item.id)}
-                    >
-                      {modulesOf(io.modules, item.id).length} 個
-                      {open ? ' ▲' : ' ▼'}
-                    </button>
-                  </td>
-                  <td>
-                    <StatusBadge
-                      status={aggregateStatus(
-                        modulesOf(io.modules, item.id).map((module) => {
-                          const status = moduleStatus(module, io);
-                          return status === 'online'
-                            ? { good: 1, lost: 0 }
-                            : status === 'offline'
-                              ? { good: 0, lost: 1 }
-                              : { good: 0, lost: 0 };
-                        }),
-                      )}
-                    />
-                  </td>
-                  <td>
-                    <div className="row-actions">
-                      <button type="button" onClick={() => onEdit(item)}>
-                        編輯
+              </tr>
+            </thead>
+            <tbody>
+              {connections.map((item) => {
+                const open = expanded === item.id;
+                return [
+                  <tr key={item.id}>
+                    {cells(item).map((cell, index) =>
+                      index === 0 ? (
+                        <th scope="row" key={columns[index]}>
+                          {cell}
+                        </th>
+                      ) : (
+                        <td key={columns[index]}>{cell}</td>
+                      ),
+                    )}
+                    <td>
+                      <button
+                        type="button"
+                        className="link-button"
+                        aria-expanded={open}
+                        aria-controls={`modules-${item.id}`}
+                        onClick={() => setExpanded(open ? undefined : item.id)}
+                      >
+                        {modulesOf(io.modules, item.id).length} 個
+                        {open ? ' ▲' : ' ▼'}
                       </button>
-                      <button type="button" onClick={() => onDelete(item)}>
-                        刪除
-                      </button>
-                    </div>
-                  </td>
-                </tr>,
-                open && (
-                  <tr key={`${item.id}-modules`} id={`modules-${item.id}`}>
-                    <td colSpan={span} className="attached-devices">
-                      <ModulePanel
-                        connectionId={item.id}
-                        transport={item.transport}
-                        data={io}
-                        onChange={onIoChange}
-                        onReject={onReject}
-                        renderStatus={(status) => (
-                          <StatusBadge status={status} />
+                    </td>
+                    <td>
+                      <StatusBadge
+                        status={aggregateStatus(
+                          modulesOf(io.modules, item.id).map((module) => {
+                            const status = moduleStatus(module, io);
+                            return status === 'online'
+                              ? { good: 1, lost: 0 }
+                              : status === 'offline'
+                                ? { good: 0, lost: 1 }
+                                : { good: 0, lost: 0 };
+                          }),
                         )}
                       />
                     </td>
-                  </tr>
-                ),
-              ];
-            })}
-          </tbody>
-        </table>
-      </div>
+                    <td>
+                      <div className="row-actions">
+                        <button type="button" onClick={() => onEdit(item)}>
+                          編輯
+                        </button>
+                        <button type="button" onClick={() => onDelete(item)}>
+                          刪除
+                        </button>
+                      </div>
+                    </td>
+                  </tr>,
+                  open && (
+                    <tr key={`${item.id}-modules`} id={`modules-${item.id}`}>
+                      <td colSpan={span} className="attached-devices">
+                        <ModulePanel
+                          connectionId={item.id}
+                          transport={item.transport}
+                          data={io}
+                          onChange={onIoChange}
+                          onReject={onReject}
+                          renderStatus={(status) => (
+                            <StatusBadge status={status} />
+                          )}
+                        />
+                      </td>
+                    </tr>
+                  ),
+                ];
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }

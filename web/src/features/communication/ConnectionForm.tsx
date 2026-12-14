@@ -13,15 +13,22 @@ import {
 export function ConnectionForm({
   connections,
   original,
+  transport,
   onSubmit,
   onCancel,
 }: {
   connections: readonly ModbusConnection[];
   original?: ModbusConnection;
+  /** 新增時已選好的通訊類型（由「新增連線」選擇），不再顯示類型選項 */
+  transport?: 'tcp' | 'rtu';
   onSubmit: (draft: ConnectionDraft) => void;
   onCancel: () => void;
 }) {
-  const [draft, setDraft] = useState(() => toDraft(original));
+  const [draft, setDraft] = useState(() =>
+    original
+      ? toDraft(original)
+      : { ...toDraft(), transport: transport ?? 'tcp' },
+  );
   const [errors, setErrors] = useState<ConnectionErrors>({});
   const editing = original !== undefined;
 
@@ -57,14 +64,22 @@ export function ConnectionForm({
         if (Object.keys(next).length === 0) onSubmit(draft);
       }}
     >
-      <h3>{editing ? `編輯「${connectionLabel(original)}」` : '新增連線'}</h3>
+      <h3>
+        {editing
+          ? `編輯「${connectionLabel(original)}」`
+          : `新增 ${draft.transport === 'tcp' ? 'Modbus TCP' : 'Modbus RTU 匯流排'}`}
+      </h3>
       {editing && original.devices.length > 0 && (
         <p className="hint">
           此連線有 {original.devices.length} 台設備，修改參數會影響它們的通訊。
         </p>
       )}
 
-      <fieldset className="connection-type" disabled={editing}>
+      <fieldset
+        className="connection-type"
+        disabled={editing}
+        hidden={!editing && !!transport}
+      >
         <legend>通訊類型</legend>
         <label className="check-row">
           <input
