@@ -11,10 +11,12 @@ import {
   saveCardOrder,
 } from './card-order';
 import { EnergyPages } from './EnergyPages';
+import { historySource } from './history-source';
+import { MeterHistoryDialog } from './MeterHistoryDialog';
 import { VirtualMeterSettings } from './VirtualMeterSettings';
 import { loadVirtualMeters } from './virtual-meter';
 import { MeterCardView } from './MeterCardView';
-import { meterCards } from './meters';
+import { meterCards, type MeterCard } from './meters';
 import './energy.css';
 
 /** 工程區能源管理圖控：顯示已建立的卡片並調整順序，電表與水表分頁。 */
@@ -24,6 +26,7 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
   );
   const [site] = useState(siteInfo);
   const [virtuals, setVirtuals] = useState(loadVirtualMeters);
+  const [history, setHistory] = useState<MeterCard>();
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
   const pointer = useRef<number | undefined>(undefined);
@@ -136,6 +139,13 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
                       >
                         →
                       </button>
+                      <button
+                        type="button"
+                        aria-label={`查看${name}歷史趨勢`}
+                        onClick={() => setHistory(card)}
+                      >
+                        歷史趨勢
+                      </button>
                       <a
                         href={`/engineering?step=points&equipment=${encodeURIComponent(id)}`}
                       >
@@ -161,6 +171,15 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
           </>
         )}
       </form>
+      {history && (
+        <MeterHistoryDialog
+          kind={kind}
+          name={history.equipment.name}
+          place={site.floorName(history.equipment.floorId)}
+          powerOf={historySource(history, undefined)}
+          onClose={() => setHistory(undefined)}
+        />
+      )}
       {kind === 'electric' && (
         <VirtualMeterSettings saved={virtuals} onSaved={setVirtuals} />
       )}

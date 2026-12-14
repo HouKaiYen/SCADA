@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { demoReadings, loadIo } from '../io/io-store';
 import { siteInfo } from '../io/point-shared';
+import { historySource } from './history-source';
 import { MeterCardView } from './MeterCardView';
+import { MeterHistoryDialog } from './MeterHistoryDialog';
 import { meterCards } from './meters';
 import {
   saveVirtualMeters,
@@ -26,6 +28,7 @@ export function VirtualMeterSettings({
   const [site] = useState(siteInfo);
   const [draft, setDraft] = useState(saved);
   const [notice, setNotice] = useState('');
+  const [open, setOpen] = useState<VirtualMeter>();
 
   const cards = meterCards(data, demoReadings, 'electric');
   const physicalIds = cards.map(({ equipment }) => equipment.id);
@@ -146,10 +149,26 @@ export function VirtualMeterSettings({
               <MeterCardView
                 card={virtualCard(item, cards)}
                 place={virtualPlace(item)}
+                onOpen={() => setOpen(item)}
               />
             </li>
           ))}
         </ul>
+      )}
+      {open && (
+        <MeterHistoryDialog
+          kind="electric"
+          virtual
+          name={open.name}
+          place={virtualPlace(open)}
+          powerOf={historySource(
+            virtualCard(open, cards),
+            cards.filter(({ equipment }) =>
+              open.memberIds.includes(equipment.id),
+            ),
+          )}
+          onClose={() => setOpen(undefined)}
+        />
       )}
     </section>
   );
