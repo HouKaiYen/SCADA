@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { loadCatalog, targetValid } from '../automation/rule-catalog';
+import { siteInfo } from '../io/point-shared';
 import { nextRun } from './schedule';
+import {
+  filterOptions,
+  filterSchedules,
+  type ScheduleFilter,
+} from './schedule-filter';
 import {
   emptySchedule,
   hasDraft,
@@ -39,6 +45,10 @@ export function Schedules({ mode }: { mode: EditMode }) {
     () => schedules[0]?.id,
   );
   const [notice, setNotice] = useState('');
+  const [filter, setFilter] = useState<ScheduleFilter>({});
+  const [site] = useState(siteInfo);
+  const options = filterOptions(catalog, schedules);
+  const shown = filterSchedules(catalog, schedules, filter);
   const schedule = schedules.find(({ id }) => id === selected);
   const now = new Date();
 
@@ -85,6 +95,51 @@ export function Schedules({ mode }: { mode: EditMode }) {
             : ''}
           <output aria-live="polite">{notice}</output>
         </p>
+        {(options.subsystems.length > 1 || options.floors.length > 1) && (
+          <div className="schedule-list__filters">
+            <label>
+              子系統
+              <select
+                value={filter.subsystemId ?? ''}
+                onChange={(event) =>
+                  setFilter({
+                    ...filter,
+                    subsystemId: event.target.value || undefined,
+                  })
+                }
+              >
+                <option value="">全部</option>
+                {options.subsystems.map((id) => (
+                  <option key={id} value={id}>
+                    {site.subsystemName(id)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              頁面
+              <select
+                value={filter.floorId ?? ''}
+                onChange={(event) =>
+                  setFilter({
+                    ...filter,
+                    floorId: event.target.value || undefined,
+                  })
+                }
+              >
+                <option value="">全部</option>
+                {options.floors.map((id) => (
+                  <option key={id} value={id}>
+                    {site.floorName(id)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <small>
+              {shown.length} / {schedules.length} 筆
+            </small>
+          </div>
+        )}
         <table className="automation__table">
           <thead>
             <tr>
@@ -97,7 +152,7 @@ export function Schedules({ mode }: { mode: EditMode }) {
             </tr>
           </thead>
           <tbody>
-            {schedules.map((item) => {
+            {shown.map((item) => {
               const definition = item.published ?? item.draft;
               // 對象全部無效時不會執行
               const allInvalid =
@@ -146,7 +201,7 @@ export function Schedules({ mode }: { mode: EditMode }) {
                       .join('、') || '—'}
                   </td>
                   <td>{scheduleText(definition)}</td>
-                  <td>
+                  <td data-label="下次執行">
                     {next ? (
                       <>
                         {timeText(next.at)}
@@ -164,7 +219,7 @@ export function Schedules({ mode }: { mode: EditMode }) {
                       '—'
                     )}
                   </td>
-                  <td>
+                  <td data-label="發布">
                     {!item.published
                       ? '草稿'
                       : hasDraft(item)

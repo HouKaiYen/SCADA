@@ -101,3 +101,22 @@
   min-height: 0 !important;
   margin: 0;
 }
+.schedule-list__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 4px 0 8px;
+}
+.schedule-list__filters label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+.schedule-list__filters select {
+  min-height: 30px;
+}
+.schedule-list__filters small {
+  color: #50617a;
+}

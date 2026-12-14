@@ -984,3 +984,46 @@
   background: #fdecea;
   color: #8a1c1c;
 }
+
+/* 窄螢幕：清單每列改為卡片，開關與名稱在第一行，其餘依序往下 */
+@media (max-width: 600px) {
+  .automation__table thead {
+    display: none;
+  }
+  .automation__table tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 10px;
+    padding: 8px 4px;
+    border-bottom: 1px solid #e3e9f2;
+  }
+  .automation__table tbody th,
+  .automation__table tbody td {
+    padding: 0;
+    border: 0;
+  }
+  .automation__table tbody td:first-child {
+    grid-row: span 6;
+  }
+  .automation__table tbody td:not(:first-child) {
+    grid-column: 2;
+    font-size: 0.9rem;
+  }
+}
+@media (max-width: 600px) {
+  .automation__table tbody td[data-label]::before {
+    content: attr(data-label) '：';
+    color: #50617a;
+  }
+}
+.rule-add-row {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.rule-add-row > button {
+  white-space: nowrap;
+}
+.rule-add-row > select {
+  flex: 1 1 12rem;
+  min-width: 0;
+}

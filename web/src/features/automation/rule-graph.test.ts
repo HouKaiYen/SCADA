@@ -300,6 +300,8 @@ describe('節點公式與比較修正', async () => {
             unit: '℃',
             writable: false,
             arming: false,
+            subsystemId: 'hvac',
+            floorId: '3F',
           }
         : id === 'fire'
           ? {
@@ -308,6 +310,8 @@ describe('節點公式與比較修正', async () => {
               unit: '',
               writable: false,
               arming: false,
+              subsystemId: 'hvac',
+              floorId: '3F',
               states: [
                 { value: 0, text: '正常' },
                 { value: 1, text: '火警' },
