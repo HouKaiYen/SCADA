@@ -5,6 +5,7 @@ import { meterKindNames } from '../io/meter';
 import { siteInfo } from '../io/point-shared';
 import { loadCardOrder, orderCards } from './card-order';
 import { EnergyPages } from './EnergyPages';
+import { LoadSheddingCard } from './LoadSheddingCard';
 import { MeterCardView } from './MeterCardView';
 import { MeterHistoryDialog } from './MeterHistoryDialog';
 import { historySource } from './history-source';
@@ -55,6 +56,7 @@ export function EnergyMonitor({ kind }: { kind: MeterKind }) {
         <EnergyPages base="/monitoring/subsystems/energy" current={kind} />
         <span>點卡片查看歷史趨勢 · 目前為示範數據</span>
       </div>
+      {kind === 'electric' && <LoadSheddingCard />}
       {cards.length === 0 && virtuals.length === 0 ? (
         <p className="panel">
           尚未建立{meterKindNames[kind]}，請由工程人員在「設備與點位」新增。

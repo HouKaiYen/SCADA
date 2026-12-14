@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { demoReadings, loadIo } from '../io/io-store';
 import { siteInfo } from '../io/point-shared';
 import { historySource } from './history-source';
+import { loadLoadShedding } from './load-shedding';
 import { MeterCardView } from './MeterCardView';
 import { MeterHistoryDialog } from './MeterHistoryDialog';
 import { meterCards } from './meters';
@@ -9,6 +10,7 @@ import {
   saveVirtualMeters,
   sumItems,
   virtualCard,
+  virtualEquipmentId,
   virtualPlace,
   virtualProblems,
   type VirtualMeter,
@@ -35,6 +37,13 @@ export function VirtualMeterSettings({
   const physicalIds = cards.map(({ equipment }) => equipment.id);
   const problems = virtualProblems(draft, physicalIds);
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  // 被需量卸載當作來源的虛擬電表不能直接刪除
+  const source = loadLoadShedding().sourceId;
+  const blocked = saved.find(
+    (item) =>
+      source === virtualEquipmentId(item.id) &&
+      !draft.some(({ id }) => id === item.id),
+  );
 
   const edit = (id: string, patch: Partial<VirtualMeter>) => {
     setDraft(
@@ -136,6 +145,12 @@ export function VirtualMeterSettings({
           </li>
         ))}
       </ul>
+      {blocked && (
+        <p className="shedding__warn" role="status">
+          「{blocked.name}
+          」目前是需量卸載的來源電表，請先在下方改選其他來源再刪除。
+        </p>
+      )}
       {problems.length > 0 && (
         <ul className="shedding__problems" role="alert">
           {problems.map((text) => (
@@ -147,7 +162,7 @@ export function VirtualMeterSettings({
         <button
           type="button"
           className="primary"
-          disabled={!dirty || problems.length > 0}
+          disabled={!dirty || problems.length > 0 || blocked !== undefined}
           onClick={() => {
             saveVirtualMeters(draft);
             onSaved(draft);
