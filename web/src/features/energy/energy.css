@@ -246,3 +246,26 @@
   align-items: center;
   gap: 4px;
 }
+
+.shedding__shared {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 0 8px;
+  padding: 4px 10px 6px;
+  border: 1px solid #e3e9f2;
+  border-radius: 6px;
+}
+.shedding__shared legend {
+  padding: 0 4px;
+  color: #50617a;
+  font-size: 0.82rem;
+}
+.shedding__shared label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.shedding__text {
+  min-width: 14em;
+}

@@ -1,3 +1,4 @@
+import { LoadSheddingCard } from '../features/energy/LoadSheddingCard';
 import { PreviewAlarms } from '../features/alarms/PreviewAlarms';
 import { PreviewSubsystemList } from '../features/subsystems/PreviewSubsystemList';
 
@@ -5,6 +6,7 @@ export function PreviewOverview() {
   return (
     <div className="overview">
       <PreviewSubsystemList />
+      <LoadSheddingCard />
       <PreviewAlarms view="summary" />
       <a className="panel overview-entry" href="/monitoring/alarms/history">
         <h2>警報歷史</h2>

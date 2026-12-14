@@ -17,6 +17,7 @@ import {
 } from './card-order';
 import { EnergyPages } from './EnergyPages';
 import { historySource } from './history-source';
+import { LoadSheddingSettings } from './LoadSheddingSettings';
 import { MeterHistoryDialog } from './MeterHistoryDialog';
 import { VirtualMeterSettings } from './VirtualMeterSettings';
 import { loadVirtualMeters } from './virtual-meter';
@@ -243,7 +244,10 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
         />
       )}
       {kind === 'electric' && (
-        <VirtualMeterSettings saved={virtuals} onSaved={setVirtuals} />
+        <>
+          <VirtualMeterSettings saved={virtuals} onSaved={setVirtuals} />
+          <LoadSheddingSettings virtuals={virtuals} />
+        </>
       )}
     </>
   );
