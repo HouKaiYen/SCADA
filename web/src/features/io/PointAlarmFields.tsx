@@ -12,6 +12,7 @@ import { levels, siteInfo } from './point-shared';
 import { AlarmTargetField } from '../point-board/AlarmTargetField';
 import { StateAlarmFields, withStates } from './StateFields';
 import { pointUsage, usageText } from '../control-usage/point-usage';
+import { ControlSummary } from '../control-history/ControlSummary';
 import './io.css';
 
 /**
@@ -86,6 +87,9 @@ export function PointAlarmFields({
       <p className="hint">
         卡片上會出現此點位的警報開關，可手動切換或排程（例如上班時間關閉）；關閉時照常顯示偵測狀態，但不產生警報。
       </p>
+      {point.alarm.armingSwitch && (
+        <ControlSummary pointId={point.id} arming previewNote />
+      )}
     </>
   );
 
