@@ -95,12 +95,24 @@ export function PreviewWorkspace({
               <a
                 href="/engineering"
                 aria-current={
-                  engineering && path !== '/engineering/license'
+                  engineering &&
+                  path !== '/engineering/license' &&
+                  path !== '/engineering/device-files'
                     ? 'page'
                     : undefined
                 }
               >
                 工程工作區
+              </a>
+            )}
+            {canEngineer && (
+              <a
+                href="/engineering/device-files"
+                aria-current={
+                  path === '/engineering/device-files' ? 'page' : undefined
+                }
+              >
+                設定檔編輯器
               </a>
             )}
             {canEngineer && (

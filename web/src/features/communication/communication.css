@@ -308,3 +308,75 @@
 .connection-advanced .hint {
   margin: 4px 0 6px;
 }
+.import-problems {
+  margin: 0;
+  padding-left: 18px;
+  color: #b42318;
+  font-size: 0.85rem;
+}
+.template-editor {
+  display: grid;
+  gap: 8px;
+}
+.template-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.template-head label {
+  display: grid;
+  gap: 2px;
+  font-size: 0.85rem;
+}
+.template-points th,
+.template-points td {
+  padding: 4px 6px;
+}
+.file-button {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  min-height: 32px;
+  border: 1px solid #c5d0de;
+  border-radius: 6px;
+  background: white;
+  cursor: pointer;
+}
+.file-button:focus-within {
+  outline: 2px solid #2063b9;
+}
+.file-button input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.device-import-dialog {
+  width: min(640px, 92vw);
+}
+.import-grid {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 12px;
+  align-items: center;
+  margin: 8px 0;
+}
+.import-grid > span {
+  color: #50617a;
+  font-size: 0.9rem;
+}
+.import-grid .hint {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: #50617a;
+}
+.import-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+}
+.import-summary {
+  margin: 6px 0;
+  font-size: 0.9rem;
+}
