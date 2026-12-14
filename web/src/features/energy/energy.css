@@ -106,3 +106,123 @@
 .energy-card__tools a {
   margin-left: auto;
 }
+
+.shedding__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.shedding__head h2 {
+  margin: 0;
+}
+.shedding__head label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.shedding__hint {
+  margin: 6px 0 8px;
+  color: #50617a;
+  font-size: 0.85rem;
+}
+.shedding__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.shedding__table th,
+.shedding__table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid #e3e9f2;
+  text-align: left;
+  vertical-align: top;
+}
+.shedding__table thead th {
+  color: #50617a;
+  font-size: 0.82rem;
+}
+.shedding__table input[type='number'] {
+  width: 5.5em;
+}
+.shedding__devices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shedding__devices li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #eef2f7;
+}
+.shedding__devices button {
+  min-height: 0;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+}
+.shedding__warn {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border: 1px solid #e6cf8e;
+  border-radius: 6px;
+  background: #fff8e1;
+}
+.shedding__problems {
+  margin: 8px 0 0;
+  padding: 6px 10px 6px 26px;
+  border: 1px solid #e3b4b4;
+  border-radius: 6px;
+  background: #fff1f1;
+  color: #8a1f1f;
+}
+
+.virtual__list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.virtual__item {
+  padding: 8px;
+  border: 1px solid #e3e9f2;
+  border-radius: 6px;
+}
+.virtual__row {
+  display: flex;
+  gap: 8px;
+}
+.virtual__row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.virtual__members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 8px 0 0;
+  padding: 4px 10px 6px;
+  border: 1px solid #e3e9f2;
+  border-radius: 6px;
+}
+.virtual__members legend {
+  padding: 0 4px;
+  color: #50617a;
+  font-size: 0.82rem;
+}
+.virtual__members label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.virtual__cards {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
