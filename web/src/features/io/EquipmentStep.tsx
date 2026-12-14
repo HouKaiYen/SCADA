@@ -40,6 +40,7 @@ import {
 import {
   chooseMeterAddress,
   energySubsystem,
+  hasPages,
   pointRows,
   toggleMeterItem,
   type MeterItem,
@@ -298,7 +299,8 @@ export function EquipmentStep({
                     <strong>{item.name}</strong>
                     <small>
                       {site.subsystemName(item.subsystemId)}｜
-                      {site.floorName(item.floorId)}｜{count} 點
+                      {item.floorId && `${site.floorName(item.floorId)}｜`}
+                      {count} 點
                     </small>
                     <StatusBadge status={equipmentStatus(item.id, data)} />
                   </button>
@@ -329,30 +331,33 @@ export function EquipmentStep({
                     onSelect={(subsystemId) =>
                       updateEquipment({
                         subsystemId,
-                        floorId:
-                          site.floorsOf(subsystemId)[0]?.id ??
-                          equipment.floorId,
+                        floorId: hasPages(subsystemId)
+                          ? (site.floorsOf(subsystemId)[0]?.id ??
+                            equipment.floorId)
+                          : '',
                       })
                     }
                   />
                 </label>
-                <label>
-                  頁面
-                  <select
-                    value={equipment.floorId}
-                    onChange={(event) =>
-                      updateEquipment({ floorId: event.target.value })
-                    }
-                  >
-                    {[...site.floorsOf(equipment.subsystemId)]
-                      .reverse()
-                      .map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.name}
-                        </option>
-                      ))}
-                  </select>
-                </label>
+                {hasPages(equipment.subsystemId) && (
+                  <label>
+                    頁面
+                    <select
+                      value={equipment.floorId}
+                      onChange={(event) =>
+                        updateEquipment({ floorId: event.target.value })
+                      }
+                    >
+                      {[...site.floorsOf(equipment.subsystemId)]
+                        .reverse()
+                        .map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.name}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                )}
                 <button
                   type="button"
                   onClick={() => {

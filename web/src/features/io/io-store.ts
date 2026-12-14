@@ -12,7 +12,7 @@ import {
   type IoPoint,
   type ModbusModule,
 } from './io';
-import { bindMeterItem, meterItems } from './meter';
+import { bindMeterItem, hasPages, meterItems } from './meter';
 
 const keyOf = (version: number) => `scada-preview-io-v${version}`;
 
@@ -174,7 +174,7 @@ const meterEquipment: readonly Equipment[] = [
     id: 'meter-e1',
     name: '3F 空調迴路',
     subsystemId: 'energy',
-    floorId: '3F',
+    floorId: '',
     icon: 'meter',
     meter: { kind: 'electric', moduleId: 'pm-10' },
   },
@@ -182,7 +182,7 @@ const meterEquipment: readonly Equipment[] = [
     id: 'meter-e2',
     name: '3F 插座迴路',
     subsystemId: 'energy',
-    floorId: '3F',
+    floorId: '',
     icon: 'meter',
     meter: { kind: 'electric', moduleId: 'pm-10' },
   },
@@ -190,7 +190,7 @@ const meterEquipment: readonly Equipment[] = [
     id: 'meter-w1',
     name: '3F 總水表',
     subsystemId: 'energy',
-    floorId: '3F',
+    floorId: '',
     icon: 'waterMeter',
     meter: { kind: 'water', moduleId: 'wm-10' },
   },
@@ -1041,6 +1041,16 @@ function upgrade(
   };
 }
 
+/** 能源管理沒有平面圖頁面：既有的電表與水表改為不指定頁面。 */
+function withoutEnergyPages(data: IoData): IoData {
+  return {
+    ...data,
+    equipment: data.equipment.map((item) =>
+      hasPages(item.subsystemId) ? item : { ...item, floorId: '' },
+    ),
+  };
+}
+
 /** 各版本升到下一版的補充，依序套用；設備與點位的既有設定不變。 */
 const firstVersion = 13;
 const upgrades: readonly ((data: IoData) => IoData)[] = [
@@ -1049,6 +1059,7 @@ const upgrades: readonly ((data: IoData) => IoData)[] = [
   withClimate,
   withFireLoops,
   withFireWater,
+  withoutEnergyPages,
 ];
 const currentVersion = firstVersion + upgrades.length;
 

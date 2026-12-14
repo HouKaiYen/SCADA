@@ -1,5 +1,6 @@
 import type { SiteFloor, SubsystemFloors } from './site-floors';
 import { demoPlan, isSitePlan } from './site-plan';
+import { hasPages } from '../subsystems/preview-subsystems';
 
 export type SiteConfig = {
   readonly floors: readonly SiteFloor[];
@@ -44,7 +45,10 @@ function allFloors(
   floors: readonly SiteFloor[],
 ) {
   return Object.fromEntries(
-    subsystemIds.map((id) => [id, floors.map((item) => item.id)]),
+    subsystemIds.map((id) => [
+      id,
+      hasPages(id) ? floors.map((item) => item.id) : [],
+    ]),
   );
 }
 
@@ -89,7 +93,7 @@ export function loadSiteConfig(
   const subsystemFloors = allFloors(subsystemIds, floors);
   for (const id of subsystemIds) {
     const ids = record[id];
-    if (!Array.isArray(ids)) continue;
+    if (!Array.isArray(ids) || !hasPages(id)) continue;
     subsystemFloors[id] = floors
       .map((item) => item.id)
       .filter((floorId) => ids.includes(floorId));

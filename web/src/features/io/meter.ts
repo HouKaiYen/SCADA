@@ -19,6 +19,8 @@ import { decodeFor } from './point-shared';
 
 export const energySubsystem = 'energy';
 
+export { hasPages } from '../subsystems/preview-subsystems';
+
 export type MeterItem = {
   readonly key: MeterItemKey;
   readonly label: string;

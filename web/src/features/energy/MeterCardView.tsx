@@ -28,7 +28,7 @@ export function MeterCardView({
         <EquipmentIcon kind={card.kind === 'water' ? 'waterMeter' : 'meter'} />
         <div>
           <h2>{card.equipment.name}</h2>
-          <small>{place}</small>
+          {place && <small>{place}</small>}
         </div>
         <span className="status" data-state={card.status}>
           {card.status}

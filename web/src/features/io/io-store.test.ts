@@ -22,6 +22,31 @@ describe('預覽資料升版', () => {
     points: [],
   };
 
+  it('v18 的能源管理設備改為不指定頁面，其他設備不變', () => {
+    store.set(
+      'scada-preview-io-v18',
+      JSON.stringify({
+        ...previous,
+        equipment: [
+          ...previous.equipment,
+          { id: 'm1', name: 'B1 電表', subsystemId: 'energy', floorId: '3F' },
+        ],
+      }),
+    );
+    expect(loadIo().equipment).toEqual([
+      previous.equipment[0],
+      { id: 'm1', name: 'B1 電表', subsystemId: 'energy', floorId: '' },
+    ]);
+  });
+
+  it('示範資料的能源管理設備不指定頁面', () => {
+    expect(
+      loadIo()
+        .equipment.filter((item) => item.subsystemId === 'energy')
+        .map((item) => item.floorId),
+    ).toEqual(['', '', '']);
+  });
+
   it('保留 v13 的設定，只補上 BACnet 設備與多迴路表的模組', () => {
     store.set('scada-preview-io-v13', JSON.stringify(previous));
     const data = loadIo();

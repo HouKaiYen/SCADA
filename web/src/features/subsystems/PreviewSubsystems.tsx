@@ -19,7 +19,12 @@ import {
   selectAllWhenEmpty,
   validateFloorNames,
 } from '../site/site-floors';
-import { isConfigured, setConfigured, subsystems } from './preview-subsystems';
+import {
+  hasPages,
+  isConfigured,
+  setConfigured,
+  subsystems,
+} from './preview-subsystems';
 import { orderedSubsystems, saveSubsystemOrder } from './subsystem-order';
 import './preview-subsystems.css';
 
@@ -46,7 +51,9 @@ function subsystemErrors(draft: Draft) {
     subsystemIds
       .filter(
         (id) =>
-          draft.enabled[id] && (draft.subsystemFloors[id] ?? []).length === 0,
+          draft.enabled[id] &&
+          hasPages(id) &&
+          (draft.subsystemFloors[id] ?? []).length === 0,
       )
       .map((id) => [id, '已啟用的子系統至少需配置一個頁面']),
   );
@@ -171,9 +178,10 @@ export function PreviewSubsystemSettings({
         onEnabledChange={(id, value) =>
           update({
             enabled: { ...draft.enabled, [id]: value },
-            subsystemFloors: value
-              ? selectAllWhenEmpty(draft.subsystemFloors, id, draft.floors)
-              : draft.subsystemFloors,
+            subsystemFloors:
+              value && hasPages(id)
+                ? selectAllWhenEmpty(draft.subsystemFloors, id, draft.floors)
+                : draft.subsystemFloors,
           })
         }
       />

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { AlarmLevel } from '../io/io';
 import { loadIo } from '../io/io-store';
-import { levels, siteInfo } from '../io/point-shared';
+import { levels } from '../io/point-shared';
 import {
   activeStages,
   assignEquipment,
@@ -40,7 +40,6 @@ export function LoadSheddingSettings({
   virtuals: readonly VirtualMeter[];
 }) {
   const [data] = useState(loadIo);
-  const [site] = useState(siteInfo);
   const [saved, setSaved] = useState(loadLoadShedding);
   const [config, setConfig] = useState<LoadShedding>(saved);
   const [notice, setNotice] = useState('');
@@ -101,9 +100,9 @@ export function LoadSheddingSettings({
             }
           >
             <option value="">請選擇</option>
-            {meters.map(({ id, name, floorId }) => (
+            {meters.map(({ id, name }) => (
               <option key={id} value={id}>
-                {name}（{site.floorName(floorId)}）
+                {name}
               </option>
             ))}
             {virtuals.map(({ id, name }) => (
@@ -241,13 +240,13 @@ export function LoadSheddingSettings({
                       <option value="">＋ 加入設備</option>
                       {controllable
                         .filter(({ id }) => !stage.equipmentIds.includes(id))
-                        .map(({ id, name, floorId }) => {
+                        .map(({ id, name }) => {
                           const at = config.stages.findIndex((item) =>
                             item.equipmentIds.includes(id),
                           );
                           return (
                             <option key={id} value={id}>
-                              {name}（{site.floorName(floorId)}）
+                              {name}
                               {at >= 0 ? ` 目前在第 ${at + 1} 階段` : ''}
                             </option>
                           );

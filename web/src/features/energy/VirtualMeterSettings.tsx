@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { demoReadings, loadIo } from '../io/io-store';
-import { siteInfo } from '../io/point-shared';
 import { historySource } from './history-source';
 import { loadLoadShedding } from './load-shedding';
 import { MeterCardView } from './MeterCardView';
@@ -28,7 +27,6 @@ export function VirtualMeterSettings({
   onSaved: (list: readonly VirtualMeter[]) => void;
 }) {
   const [data] = useState(loadIo);
-  const [site] = useState(siteInfo);
   const [draft, setDraft] = useState(saved);
   const [notice, setNotice] = useState('');
   const [open, setOpen] = useState<VirtualMeter>();
@@ -138,7 +136,7 @@ export function VirtualMeterSettings({
                       })
                     }
                   />
-                  {equipment.name}（{site.floorName(equipment.floorId)}）
+                  {equipment.name}
                 </label>
               ))}
             </fieldset>

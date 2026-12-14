@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { refreshAlarmTexts } from './alarm-defaults';
 import { copyEquipment, suggestedOffset } from './equipment-copy';
 import { formatRef, type Equipment, type IoData } from './io';
+import { hasPages } from './meter';
 import { siteInfo } from './point-shared';
 import './io.css';
 
@@ -95,19 +96,21 @@ export function EquipmentCopyForm({
           onChange={(event) => setName(event.target.value)}
         />
       </label>
-      <label>
-        頁面
-        <select
-          value={floorId}
-          onChange={(event) => setFloorId(event.target.value)}
-        >
-          {[...floors].reverse().map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      {hasPages(equipment.subsystemId) && (
+        <label>
+          頁面
+          <select
+            value={floorId}
+            onChange={(event) => setFloorId(event.target.value)}
+          >
+            {[...floors].reverse().map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label>
         位址位移
         <input

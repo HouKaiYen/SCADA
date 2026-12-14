@@ -1,6 +1,7 @@
 import { useState, type PointerEvent } from 'react';
 import { moveTo } from '../../shared/ordering/ordering';
 import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
+import { hasPages } from '../subsystems/preview-subsystems';
 import { subsystemIcon } from '../subsystems/subsystem-icons';
 import {
   isBoardPage,
@@ -54,8 +55,9 @@ export function SubsystemFloorMatrix({
   /** 子系統 id，依新的顯示順序 */
   onOrderChange: (ids: string[]) => void;
 }) {
+  // 沒有平面圖頁面的子系統（能源管理）不參與頁面配置
   const enabledIds = subsystems
-    .filter((item) => enabled[item.id])
+    .filter((item) => enabled[item.id] && hasPages(item.id))
     .map((item) => item.id);
   const [paint, setPaint] = useState<Paint>();
   const [rowDrag, setRowDrag] = useState<{ id: string; over: number }>();
@@ -147,7 +149,9 @@ export function SubsystemFloorMatrix({
             subsystems
               .filter(
                 (item, row) =>
-                  enabled[item.id] && between(row, from.row, to.row),
+                  enabled[item.id] &&
+                  hasPages(item.id) &&
+                  between(row, from.row, to.row),
               )
               .map((item) => item.id),
             floors
@@ -213,6 +217,7 @@ export function SubsystemFloorMatrix({
           <tbody>
             {subsystems.map((subsystem, row) => {
               const active = enabled[subsystem.id] ?? false;
+              const paged = hasPages(subsystem.id);
               const selected = subsystemFloors[subsystem.id] ?? [];
               const error = errors[subsystem.id];
               return (
@@ -257,7 +262,7 @@ export function SubsystemFloorMatrix({
                       </button>
                       <button
                         type="button"
-                        disabled={!active}
+                        disabled={!active || !paged}
                         aria-label={`切換${subsystem.name}的所有頁面`}
                         aria-describedby={
                           error ? `subsystem-error-${subsystem.id}` : undefined
@@ -295,46 +300,55 @@ export function SubsystemFloorMatrix({
                       }
                     />
                   </td>
-                  {floors.map((floor, column) => {
-                    const checked = selected.includes(floor.id);
-                    const painting =
-                      active && paint && inPaint(paint, row, column);
-                    return (
-                      <td
-                        key={floor.id}
-                        className="page-cell"
-                        data-row={row}
-                        data-column={column}
-                        data-selected={
-                          (painting ? paint.selected : checked) || undefined
-                        }
-                        data-painting={painting || undefined}
-                        onPointerDown={
-                          active
-                            ? (event) =>
-                                startPaint(event, { row, column }, !checked)
-                            : undefined
-                        }
-                      >
-                        <input
-                          type="checkbox"
-                          aria-label={`${subsystem.name} ${floor.name}`}
-                          disabled={!active}
-                          checked={checked}
-                          onChange={() =>
-                            onFloorsChange(
-                              toggleSubsystemFloor(
-                                subsystemFloors,
-                                subsystem.id,
-                                floor.id,
-                                floors,
-                              ),
-                            )
+                  {!paged && (
+                    <td
+                      className="page-cell page-cell--none"
+                      colSpan={floors.length}
+                    >
+                      沒有平面圖頁面，以卡片顯示
+                    </td>
+                  )}
+                  {paged &&
+                    floors.map((floor, column) => {
+                      const checked = selected.includes(floor.id);
+                      const painting =
+                        active && paint && inPaint(paint, row, column);
+                      return (
+                        <td
+                          key={floor.id}
+                          className="page-cell"
+                          data-row={row}
+                          data-column={column}
+                          data-selected={
+                            (painting ? paint.selected : checked) || undefined
                           }
-                        />
-                      </td>
-                    );
-                  })}
+                          data-painting={painting || undefined}
+                          onPointerDown={
+                            active
+                              ? (event) =>
+                                  startPaint(event, { row, column }, !checked)
+                              : undefined
+                          }
+                        >
+                          <input
+                            type="checkbox"
+                            aria-label={`${subsystem.name} ${floor.name}`}
+                            disabled={!active}
+                            checked={checked}
+                            onChange={() =>
+                              onFloorsChange(
+                                toggleSubsystemFloor(
+                                  subsystemFloors,
+                                  subsystem.id,
+                                  floor.id,
+                                  floors,
+                                ),
+                              )
+                            }
+                          />
+                        </td>
+                      );
+                    })}
                 </tr>
               );
             })}
