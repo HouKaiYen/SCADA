@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { MeterKind } from '../io/io';
 import { demoReadings, loadIo } from '../io/io-store';
 import { meterKindNames } from '../io/meter';
@@ -6,9 +6,23 @@ import { siteInfo } from '../io/point-shared';
 import { loadCardOrder, orderCards } from './card-order';
 import { EnergyPages } from './EnergyPages';
 import { MeterCardView } from './MeterCardView';
-import { meterCards } from './meters';
-import { loadVirtualMeters, virtualCard, virtualPlace } from './virtual-meter';
+import { MeterHistoryDialog } from './MeterHistoryDialog';
+import { historySource } from './history-source';
+import { meterCards, type MeterCard } from './meters';
+import {
+  loadVirtualMeters,
+  virtualCard,
+  virtualPlace,
+  type VirtualMeter,
+} from './virtual-meter';
 import './energy.css';
+
+type Open = {
+  name: string;
+  place: string;
+  card: MeterCard;
+  item?: VirtualMeter;
+};
 
 /** 監控區：「設備與點位」建立的表各一張卡片，電表與水表分頁。 */
 export function EnergyMonitor({ kind }: { kind: MeterKind }) {
@@ -23,13 +37,23 @@ export function EnergyMonitor({ kind }: { kind: MeterKind }) {
     return loadVirtualMeters().map((item) => ({
       item,
       card: virtualCard(item, all),
+      members: all.filter(({ equipment }) =>
+        item.memberIds.includes(equipment.id),
+      ),
     }));
   });
+  const [open, setOpen] = useState<Open & { members?: MeterCard[] }>();
+
+  const series = useMemo(
+    () => open && historySource(open.card, open.members),
+    [open],
+  );
+
   return (
     <div className="energy">
       <div className="energy__toolbar">
         <EnergyPages base="/monitoring/subsystems/energy" current={kind} />
-        <span>目前為示範數據</span>
+        <span>點卡片查看歷史趨勢 · 目前為示範數據</span>
       </div>
       {cards.length === 0 && virtuals.length === 0 ? (
         <p className="panel">
@@ -37,20 +61,48 @@ export function EnergyMonitor({ kind }: { kind: MeterKind }) {
         </p>
       ) : (
         <ul className="energy__cards">
-          {cards.map((card) => (
+          {cards.map((card) => {
+            const place = site.floorName(card.equipment.floorId);
+            return (
+              <li key={card.equipment.id}>
+                <MeterCardView
+                  card={card}
+                  place={place}
+                  onOpen={() =>
+                    setOpen({ name: card.equipment.name, place, card })
+                  }
+                />
+              </li>
+            );
+          })}
+          {virtuals.map(({ item, card, members }) => (
             <li key={card.equipment.id}>
               <MeterCardView
                 card={card}
-                place={site.floorName(card.equipment.floorId)}
+                place={virtualPlace(item)}
+                onOpen={() =>
+                  setOpen({
+                    name: item.name,
+                    place: virtualPlace(item),
+                    card,
+                    item,
+                    members,
+                  })
+                }
               />
             </li>
           ))}
-          {virtuals.map(({ item, card }) => (
-            <li key={card.equipment.id}>
-              <MeterCardView card={card} place={virtualPlace(item)} />
-            </li>
-          ))}
         </ul>
+      )}
+      {open && series && (
+        <MeterHistoryDialog
+          kind={kind}
+          virtual={open.item !== undefined}
+          name={open.name}
+          place={open.place}
+          powerOf={series}
+          onClose={() => setOpen(undefined)}
+        />
       )}
     </div>
   );
