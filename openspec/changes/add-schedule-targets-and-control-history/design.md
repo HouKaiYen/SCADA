@@ -31,13 +31,14 @@ Definition v2 {
   name, mode: "weekly" | "once",
   days: DayOfWeek[]            // weekly
   date: DateOnly               // once
-  entries: [{ time: "HH:mm", actions: [{ target: number, op: "set" | "pulse" | "arm" | "disarm", value?: number }] }]
+  entries: [{ time: "HH:mm", nextDay?: boolean, actions: [{ target: number, op: "set" | "pulse" | "arm" | "disarm", value?: number }] }]
   holidays: DateOnly[],
   targets: [{ kind: "control" | "arming", pointId }]
 }
 ```
 
 - 讀取時以是否有 `entries` 判斷版本；v1（`firstAt`、`weekly`、`targets[{pointId, action}]`）轉為 `mode=weekly`、`days=[firstAt 的星期]`、`entries=[{firstAt 的時間, action}]`，`mode=once` 若 `weekly=false`。只在工程人員修改並發布時寫回 v2，不做資料庫批次轉換。
+- `nextDay` 表示該時間列在所屬那天的下一天執行（規格「排程時間表」的「隔天」）；假日例外依所屬那天判斷，同時間的重複檢查以（`time`, `nextDay`）為鍵。
 - 時間以案場時區（設定值，預設 `Asia/Taipei`）換算；台灣無日光節約，仍以時區資料計算以免日後換案場出錯。
 - 同一排程可混合不同種類的 `targets`；每個時間列以 `actions` 為各對象指定動作（`target` 為 `targets` 的索引，沒有列出的對象該時間不動作）。動作一律以寫入值保存，不以狀態文字判斷：數位為 `set` 加邏輯值 0／1，代碼對照為 `set` 加代碼值，數值為 `set` 加工程值，按鈕為 `pulse`，警報開關為 `arm`／`disarm`。狀態文字與代碼文字只在清單、預覽與紀錄顯示時查出。v1 的 `action`（狀態文字）於讀取時依當時的控制設定轉為寫入值。
 
@@ -67,7 +68,7 @@ Definition v2 {
 
 - `web/src/features/schedules/`：`ScheduleList`、`ScheduleEditor`（對象挑選器沿用 ③ 的子系統／頁面／設備篩選，時間表為星期勾選＋時間動作列，預覽 7 天）。⑥ 與監控排程頁共用，權限決定是否可編輯。
 - `ControlSummary` 元件：狀態摘要一行＋展開最近 20 筆；用於 ③ 點位設定（可控制點位與提供警報開關的點位）、監控卡片控制區（含警報開關）。③ 顯示「預覽中的操作不會記錄」。
-- 預覽版先以 localStorage 模擬排程與紀錄，介面與 API 欄位一致，串接時替換資料來源。
+- 預覽版先以 localStorage 模擬排程與紀錄，串接時替換資料來源。預覽的時間列以 `values[]`（依 `targets` 順序，`null` 為不動作）表示、對象以 `arming` 區分種類；API 與資料庫採本設計的 `actions`（2026-12-14 決定），由前端資料存取層互轉：數位、代碼與數值為 `set`，按鈕為 `pulse`，警報開關的 1／0 為 `arm`／`disarm`，`null` 不產生動作。介面不變。
 
 ## Risks / Trade-offs
 
