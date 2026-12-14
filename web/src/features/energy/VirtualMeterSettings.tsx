@@ -7,6 +7,7 @@ import { MeterHistoryDialog } from './MeterHistoryDialog';
 import { meterCards } from './meters';
 import {
   saveVirtualMeters,
+  sumItems,
   virtualCard,
   virtualPlace,
   virtualProblems,
@@ -85,6 +86,33 @@ export function VirtualMeterSettings({
                 刪除
               </button>
             </div>
+            <fieldset className="virtual__members">
+              <legend>顯示項目</legend>
+              {sumItems.map(({ key, label }) => {
+                const shown = item.items ?? sumItems.map((entry) => entry.key);
+                return (
+                  <label key={key}>
+                    <input
+                      type="checkbox"
+                      checked={shown.includes(key)}
+                      onChange={(event) =>
+                        edit(item.id, {
+                          items: event.target.checked
+                            ? sumItems
+                                .map((entry) => entry.key)
+                                .filter(
+                                  (entry) =>
+                                    entry === key || shown.includes(entry),
+                                )
+                            : shown.filter((entry) => entry !== key),
+                        })
+                      }
+                    />
+                    {label}
+                  </label>
+                );
+              })}
+            </fieldset>
             <fieldset className="virtual__members">
               <legend>包含的電表（已選 {item.memberIds.length} 顆）</legend>
               {cards.length === 0 && <span>尚未建立實體電表。</span>}

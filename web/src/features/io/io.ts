@@ -153,6 +153,8 @@ export type Equipment = {
     readonly moduleId: string;
     /** 勾選顯示的項目；未設定時為全部 */
     readonly items?: readonly MeterItemKey[];
+    /** 卡片上自選顯示的項目（只影響畫面，不動點位）；未設定時顯示勾選的項目 */
+    readonly display?: readonly MeterItemKey[];
   };
 };
 

@@ -68,6 +68,15 @@ export function shownItems(equipment: Equipment): readonly MeterItem[] {
   return keys ? all.filter(({ key }) => keys.includes(key)) : all;
 }
 
+/** 卡片實際顯示的項目：有自選顯示時依自選（維持固定順序），否則為勾選的項目。 */
+export function displayedItems(equipment: Equipment): readonly MeterItem[] {
+  const display = equipment.meter?.display;
+  if (!display) return shownItems(equipment);
+  return meterItems[meterKindOf(equipment)].filter(({ key }) =>
+    display.includes(key),
+  );
+}
+
 /** 已勾選但尚未選擇位址的項目。 */
 export function missingItems(
   equipment: Equipment,

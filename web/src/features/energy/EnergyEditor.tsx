@@ -1,8 +1,13 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import { moveTo } from '../../shared/ordering/ordering';
-import type { MeterKind } from '../io/io';
-import { demoReadings, loadIo } from '../io/io-store';
-import { meterKindNames } from '../io/meter';
+import type { MeterItemKey, MeterKind } from '../io/io';
+import { demoReadings, loadIo, saveIo } from '../io/io-store';
+import {
+  displayedItems,
+  meterItems,
+  meterKindNames,
+  meterSettings,
+} from '../io/meter';
 import { siteInfo } from '../io/point-shared';
 import {
   loadCardOrder,
@@ -16,14 +21,19 @@ import { MeterHistoryDialog } from './MeterHistoryDialog';
 import { VirtualMeterSettings } from './VirtualMeterSettings';
 import { loadVirtualMeters } from './virtual-meter';
 import { MeterCardView } from './MeterCardView';
-import { meterCards, type MeterCard } from './meters';
+import { meterCards, withDisplay, type MeterCard } from './meters';
 import './energy.css';
 
 /** 工程區能源管理圖控：顯示已建立的卡片並調整順序，電表與水表分頁。 */
 export function EnergyEditor({ kind }: { kind: MeterKind }) {
+  const [data] = useState(loadIo);
   const [cards, setCards] = useState(() =>
-    orderCards(meterCards(loadIo(), demoReadings, kind), loadCardOrder()),
+    orderCards(meterCards(data, demoReadings, kind), loadCardOrder()),
   );
+  // 各卡片自選的顯示項目（尚未儲存的變更）；只影響畫面，不動點位
+  const [displays, setDisplays] = useState<
+    Readonly<Record<string, readonly MeterItemKey[]>>
+  >({});
   const [site] = useState(siteInfo);
   const [virtuals, setVirtuals] = useState(loadVirtualMeters);
   const [history, setHistory] = useState<MeterCard>();
@@ -45,7 +55,7 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
     // 觸控只能從把手拖曳，卡片其他位置保留給捲動
     if (
       event.button !== 0 ||
-      target.closest('a, button') ||
+      target.closest('a, button, summary, input, label') ||
       (event.pointerType !== 'mouse' && !target.closest('.energy-card__handle'))
     )
       return;
@@ -77,6 +87,21 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
         onSubmit={(event) => {
           event.preventDefault();
           saveCardOrder(mergeOrder(loadCardOrder(), ids));
+          if (Object.keys(displays).length)
+            saveIo({
+              ...data,
+              equipment: data.equipment.map((item) =>
+                displays[item.id]
+                  ? {
+                      ...item,
+                      meter: {
+                        ...meterSettings(item, data),
+                        display: displays[item.id],
+                      },
+                    }
+                  : item,
+              ),
+            });
           setDirty(false);
           setSaved(true);
         }}
@@ -105,8 +130,14 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
               className="energy__cards"
               data-dragging={drag ? true : undefined}
             >
-              {cards.map((card, index) => {
-                const { id, name, floorId } = card.equipment;
+              {cards.map((source, index) => {
+                const { id, name, floorId } = source.equipment;
+                const shown =
+                  displays[id] ??
+                  displayedItems(source.equipment).map(({ key }) => key);
+                const card = displays[id]
+                  ? withDisplay(source, data, demoReadings, displays[id])
+                  : source;
                 return (
                   <li
                     key={id}
@@ -142,7 +173,7 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
                       <button
                         type="button"
                         aria-label={`查看${name}歷史趨勢`}
-                        onClick={() => setHistory(card)}
+                        onClick={() => setHistory(source)}
                       >
                         歷史趨勢
                       </button>
@@ -152,6 +183,37 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
                         修改設定
                       </a>
                     </div>
+                    <details className="energy-card__display">
+                      <summary>
+                        顯示項目（{shown.length}／{meterItems[kind].length}）
+                      </summary>
+                      <div className="energy-card__display-items">
+                        {meterItems[kind].map((item) => {
+                          const on = shown.includes(item.key);
+                          return (
+                            <label key={item.key}>
+                              <input
+                                type="checkbox"
+                                checked={on}
+                                // 至少保留一項
+                                disabled={on && shown.length === 1}
+                                onChange={() => {
+                                  setDisplays({
+                                    ...displays,
+                                    [id]: on
+                                      ? shown.filter((key) => key !== item.key)
+                                      : [...shown, item.key],
+                                  });
+                                  setDirty(true);
+                                  setSaved(false);
+                                }}
+                              />
+                              {item.label}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </details>
                     <MeterCardView
                       card={card}
                       place={site.floorName(floorId)}

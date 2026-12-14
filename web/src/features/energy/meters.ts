@@ -1,9 +1,10 @@
-import type { Equipment, IoData, MeterKind } from '../io/io';
+import type { Equipment, IoData, MeterItemKey, MeterKind } from '../io/io';
 import {
   energySubsystem,
   meterKindOf,
   meterPoint,
-  shownItems,
+  displayedItems,
+  meterSettings,
 } from '../io/meter';
 import {
   liveValue,
@@ -32,7 +33,7 @@ export function meterCard(
 ): MeterCard {
   const kind = meterKindOf(equipment);
   const links: boolean[] = [];
-  const readings = shownItems(equipment).map(
+  const readings = displayedItems(equipment).map(
     ({ key, label, digits }): Reading => {
       const point = meterPoint(equipment.id, key, data.points);
       if (!point) return { label, value: '未設定', unit: '' };
@@ -76,4 +77,19 @@ export function meterCards(
         item.subsystemId === energySubsystem && meterKindOf(item) === kind,
     )
     .map((item) => meterCard(item, data, live));
+}
+
+/** 套用自選的顯示項目後重新計算卡片（工程區預覽用，尚未儲存）。 */
+export function withDisplay(
+  card: MeterCard,
+  data: IoData,
+  live: LiveReadings,
+  display: readonly MeterItemKey[],
+): MeterCard {
+  const { equipment } = card;
+  return meterCard(
+    { ...equipment, meter: { ...meterSettings(equipment, data), display } },
+    data,
+    live,
+  );
 }

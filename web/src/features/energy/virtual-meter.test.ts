@@ -74,6 +74,16 @@ describe('虛擬電表加總', () => {
   });
 });
 
+describe('虛擬電表顯示項目', () => {
+  it('可只顯示功率或累計電量，空白時回報問題', () => {
+    const only = virtualCard({ ...meter(['a']), items: ['energy'] }, cards);
+    expect(only.readings.map(({ label }) => label)).toEqual(['累計電量']);
+    expect(virtualProblems([{ ...meter(['a']), items: [] }], ['a'])).toContain(
+      '空調：請至少選一個顯示項目。',
+    );
+  });
+});
+
 describe('虛擬電表驗證', () => {
   const physical = ['a', 'b'];
   it('名稱必填且不重複，至少選一顆電表', () => {

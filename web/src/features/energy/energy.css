@@ -226,3 +226,23 @@
   padding: 0;
   list-style: none;
 }
+
+.energy-card__display {
+  margin: 0 0 6px;
+  color: #50617a;
+  font-size: 0.85rem;
+}
+.energy-card__display summary {
+  cursor: pointer;
+}
+.energy-card__display-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 6px 0 2px;
+}
+.energy-card__display-items label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
