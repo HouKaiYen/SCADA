@@ -1,0 +1,160 @@
+import { describe, expect, it } from 'vitest';
+import {
+  addAccount,
+  addRole,
+  assignRole,
+  normalizeActions,
+  removeAccount,
+  removeRole,
+  renameRole,
+  seedState,
+  setGrants,
+  summarize,
+  toggleGrant,
+  toggleSwitch,
+  type Result,
+} from './account-model';
+
+const ids = ['hvac', 'power', 'lighting'];
+const seed = () => seedState(ids);
+const okState = (result: Result) => {
+  if (!result.ok) throw new Error(result.reason);
+  return result.state;
+};
+const grantsOf = (state: ReturnType<typeof seed>, roleId: string) =>
+  state.roles.find(({ id }) => id === roleId)?.grants;
+
+describe('預設角色', () => {
+  it('預設帳號為工程人員，三種內建角色各有帳號', () => {
+    const state = seed();
+    expect(state.accounts[0]).toMatchObject({ roleId: 'engineer' });
+    expect(state.roles.map(({ id }) => id)).toEqual([
+      'engineer',
+      'manager',
+      'viewer',
+    ]);
+  });
+
+  it('工程人員什麼都能設定', () => {
+    const role = seed().roles[0];
+    expect(summarize(role, ids)).toEqual({
+      view: 3,
+      schedule: 3,
+      control: 3,
+      configure: 3,
+    });
+    expect(role.grants.hvac).toContain('scheduleTargets');
+  });
+
+  it('管理員可調排程時間並控制全部，但不能增刪排程設備或設定點位設備', () => {
+    const grants = grantsOf(seed(), 'manager')?.hvac ?? [];
+    expect(grants).toEqual(
+      expect.arrayContaining([
+        'view',
+        'scheduleTime',
+        'schedulePublish',
+        'controlStart',
+        'controlStop',
+        'controlSetpoint',
+      ]),
+    );
+    expect(grants).not.toContain('scheduleTargets');
+    expect(grants).not.toContain('configure');
+  });
+
+  it('管理員可開關連動與需量卸載連動，唯讀不行', () => {
+    const roles = seed().roles;
+    expect(roles[1].switches).toEqual(
+      expect.arrayContaining(['automationSwitch', 'loadSheddingSwitch']),
+    );
+    expect(roles[2].switches).toEqual([]);
+  });
+
+  it('兩個開關可個別授權，工程人員不能調整，複製角色時一併帶入', () => {
+    let state = okState(toggleSwitch(seed(), 'manager', 'loadSheddingSwitch'));
+    expect(state.roles[1].switches).toEqual(['automationSwitch']);
+    expect(toggleSwitch(state, 'engineer', 'automationSwitch').ok).toBe(false);
+    state = okState(addRole(state, '夜班', 'manager', 'r9'));
+    expect(state.roles.at(-1)?.switches).toEqual(['automationSwitch']);
+  });
+
+  it('唯讀只能查看', () => {
+    expect(grantsOf(seed(), 'viewer')?.hvac).toEqual(['view']);
+  });
+});
+
+describe('授權相依', () => {
+  it('沒有查看權限時，其他動作一併失效', () => {
+    expect(normalizeActions(['controlStart', 'scheduleTime'])).toEqual([]);
+  });
+
+  it('沒有調整排程時間時，不能保留增刪排程設備與發布', () => {
+    expect(
+      normalizeActions(['view', 'scheduleTargets', 'schedulePublish']),
+    ).toEqual(['view']);
+  });
+
+  it('取消查看會清掉該子系統的全部授權', () => {
+    const state = okState(toggleGrant(seed(), 'manager', 'hvac', 'view'));
+    expect(grantsOf(state, 'manager')?.hvac).toEqual([]);
+  });
+
+  it('可啟動但不可停止：兩個動作各自授權', () => {
+    let state = okState(toggleGrant(seed(), 'manager', 'hvac', 'controlStop'));
+    expect(grantsOf(state, 'manager')?.hvac).not.toContain('controlStop');
+    expect(grantsOf(state, 'manager')?.hvac).toContain('controlStart');
+    state = okState(toggleGrant(state, 'manager', 'hvac', 'controlStop'));
+    expect(grantsOf(state, 'manager')?.hvac).toContain('controlStop');
+  });
+});
+
+describe('角色', () => {
+  it('工程人員的授權不能調整', () => {
+    expect(toggleGrant(seed(), 'engineer', 'hvac', 'view').ok).toBe(false);
+  });
+
+  it('整欄設定：有任何一格未授權時全開，全開時再按則全關', () => {
+    const cells = ids.map((subsystemId) => ({
+      subsystemId,
+      action: 'configure' as const,
+    }));
+    let state = okState(setGrants(seed(), 'manager', cells));
+    expect(summarize(state.roles[1], ids).configure).toBe(3);
+    state = okState(setGrants(state, 'manager', cells));
+    expect(summarize(state.roles[1], ids).configure).toBe(0);
+  });
+
+  it('新增角色可複製既有授權，名稱不可重複', () => {
+    const state = okState(addRole(seed(), '夜班', 'manager', 'r9'));
+    expect(state.roles.at(-1)?.grants).toEqual(state.roles[1].grants);
+    expect(addRole(state, '夜班', undefined, 'r10').ok).toBe(false);
+    expect(addRole(state, '  ', undefined, 'r10').ok).toBe(false);
+  });
+
+  it('內建角色不能更名或刪除，仍有帳號使用的角色不能刪除', () => {
+    expect(renameRole(seed(), 'manager', '值班').ok).toBe(false);
+    expect(removeRole(seed(), 'viewer').ok).toBe(false);
+    let state = okState(addRole(seed(), '夜班', undefined, 'r9'));
+    state = okState(addAccount(state, 'night-1', 'r9', 'a9'));
+    expect(removeRole(state, 'r9').ok).toBe(false);
+    state = okState(removeAccount(state, 'a9'));
+    expect(removeRole(state, 'r9').ok).toBe(true);
+  });
+});
+
+describe('帳號', () => {
+  it('帳號名稱不可重複或空白', () => {
+    expect(addAccount(seed(), 'guest', 'viewer', 'x').ok).toBe(false);
+    expect(addAccount(seed(), ' ', 'viewer', 'x').ok).toBe(false);
+  });
+
+  it('不能降級或刪除最後一位工程人員', () => {
+    expect(assignRole(seed(), 'a1', 'manager').ok).toBe(false);
+    expect(removeAccount(seed(), 'a1').ok).toBe(false);
+  });
+
+  it('有第二位工程人員後可以降級第一位', () => {
+    const state = okState(assignRole(seed(), 'a2', 'engineer'));
+    expect(assignRole(state, 'a1', 'manager').ok).toBe(true);
+  });
+});

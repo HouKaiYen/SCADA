@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AccountsStep } from '../accounts/AccountsStep';
 import { AlarmStep } from '../alarms/AlarmStep';
 import { CommunicationStep } from '../communication/CommunicationStep';
 import { AssignmentStep } from '../io/AssignmentStep';
@@ -258,6 +259,8 @@ function StepContent({
       );
     case 'schedules':
       return <ScheduleAutomationTabs editing />;
+    case 'accounts':
+      return <AccountsStep />;
     default:
       return (
         <section className="panel setup-placeholder">
