@@ -1,4 +1,4 @@
-import { logicalBit, multiStates, type IoPoint } from './io';
+import { logicalBit, multiStates, onOffCodes, type IoPoint } from './io';
 
 /** 逐點位的模擬值：數位為 0／1（邏輯值），數值與無代碼的位元欄位為數字，多狀態點位為代碼字串。 */
 export type SimEntry = {
@@ -12,7 +12,7 @@ export type Simulation = Readonly<Record<string, SimEntry>>;
 export const isBinary = (point: IoPoint) =>
   point.decode.kind === 'bit' || point.decode.kind === 'registerBit';
 
-/** 只有兩種狀態的點位：數位，或剛好兩個代碼（第一個為關），例如 0=關機、1=開機。 */
+/** 只有兩種狀態的點位：數位，或剛好兩個代碼（代碼表中選定哪個是開），例如 0=關機、1=開機。 */
 export const hasOnOff = (point: IoPoint) =>
   isBinary(point) ||
   (point.decode.kind === 'codeMap' && point.decode.codes.length === 2);
@@ -20,8 +20,7 @@ export const hasOnOff = (point: IoPoint) =>
 /** 兩種狀態的點位是否為開。 */
 export const isOnValue = (point: IoPoint, value: number | string) =>
   point.decode.kind === 'codeMap'
-    ? point.decode.codes.length === 2 &&
-      String(value) === point.decode.codes[1].code
+    ? String(value) === onOffCodes(point.decode.codes)?.on.code
     : Number(value) === 1;
 
 /** 實際讀值（預覽版為示範資料，正式版取自點位最新樣本）。 */

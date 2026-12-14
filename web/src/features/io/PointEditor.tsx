@@ -339,6 +339,7 @@ export function PointEditor({
             firstCode={1}
             onChange={(codes) => patchDecode({ codes })}
             onRadixChange={(codeRadix) => patchDecode({ codeRadix })}
+            iconFallback={point.icon ?? defaultPointIcon(point.decode.kind)}
           />
         </fieldset>
       )}
@@ -409,11 +410,13 @@ export function PointEditor({
               radix={decode.codeRadix ?? 10}
               onChange={(codes) => patchDecode({ codes })}
               onRadixChange={(codeRadix) => patchDecode({ codeRadix })}
+              iconFallback={point.icon ?? defaultPointIcon(point.decode.kind)}
             />
           )}
           {decode.kind === 'bitField' && (
             <BitFieldFields
               decode={decode}
+              iconFallback={point.icon ?? defaultPointIcon(point.decode.kind)}
               onChange={(next) =>
                 patch({
                   decode: next,

@@ -56,6 +56,10 @@ function signalOf(point: IoPoint, data: IoData): SignalType {
  * 依「設備與點位」的設定組成監控卡片的內容。未模擬的點位顯示實際讀值；
  * 控制操作只改變畫面，正式版經設備控制入口送出。
  */
+/** 代碼對照點位目前代碼所指定的圖示。 */
+export const codeIcon = (point: IoPoint, value: number | string) =>
+  multiStates(point)?.find(({ code }) => code === String(value))?.icon;
+
 export function useEquipmentDevice({
   equipment,
   ...options
@@ -189,10 +193,13 @@ export function useEquipmentDevices({
         const value = simValue(point, sim, demoReadings);
         const armed = isArmed(point, sim);
         const alarm = !offline && isAlarm(point, value, armed);
-        const kind = point.icon ?? defaultPointIcon(point.decode.kind);
+        // 代碼對照可為每個代碼各自指定圖示，開與關的圖示互相獨立
+        const ownIcon = offline ? undefined : codeIcon(point, value);
+        const kind =
+          ownIcon ?? point.icon ?? defaultPointIcon(point.decode.kind);
         // 警報開關關閉時照常顯示狀態，但不以異常外觀呈現；兩種狀態的代碼點位（例如 0=關機、1=開機）同數位
         const look =
-          hasOnOff(point) && !offline
+          hasOnOff(point) && !offline && !ownIcon
             ? binaryLook(kind, isOn(point) && armed)
             : undefined;
         let state: IconState | undefined;
@@ -216,11 +223,23 @@ export function useEquipmentDevices({
         };
       });
 
+    // 狀態點位為代碼對照且目前代碼有指定圖示時，標記用該圖示（不再套用成對的開關外觀）
+    const runOnline = runPoint && !isOffline(runPoint) ? runPoint : undefined;
+    const runIcon = runOnline
+      ? codeIcon(runOnline, simValue(runOnline, sim, demoReadings))
+      : undefined;
     const deviceKind =
-      equipment.icon ?? defaultEquipmentIcon(equipment.subsystemId);
+      runIcon ?? equipment.icon ?? defaultEquipmentIcon(equipment.subsystemId);
     const deviceLook =
-      runPoint && hasOnOff(runPoint) && !isOffline(runPoint)
-        ? binaryLook(deviceKind, isOn(runPoint))
+      runOnline && hasOnOff(runOnline)
+        ? runIcon
+          ? {
+              kind: runIcon,
+              state: isOn(runOnline)
+                ? ('running' as const)
+                : ('stopped' as const),
+            }
+          : binaryLook(deviceKind, isOn(runOnline))
         : undefined;
 
     return {

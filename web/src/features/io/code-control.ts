@@ -1,4 +1,4 @@
-import type { CodeState, IoPoint } from './io';
+import { onOffCodes, type CodeState, type IoPoint } from './io';
 import { isBinary } from './simulation';
 
 /** 可控制的代碼對照在卡片上的控制方式：兩個代碼為開關（第一個為關），三個以上為選單。 */
@@ -15,8 +15,14 @@ export const isPulse = (point: IoPoint) =>
 export function codeControl(point: IoPoint): CodeControl | undefined {
   if (!point.writable || point.decode.kind !== 'codeMap') return undefined;
   const options = point.decode.codes.map(({ code, text }) => ({ code, text }));
-  if (options.length === 2)
-    return { kind: 'switch', off: options[0], on: options[1] };
+  // 開、關依代碼表所選，不依排列順序
+  const pair = onOffCodes(point.decode.codes);
+  if (pair)
+    return {
+      kind: 'switch',
+      off: { code: pair.off.code, text: pair.off.text },
+      on: { code: pair.on.code, text: pair.on.text },
+    };
   return options.length > 2 ? { kind: 'select', options } : undefined;
 }
 

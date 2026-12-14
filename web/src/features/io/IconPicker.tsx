@@ -23,8 +23,11 @@ export function IconPicker({
   value,
   fallback,
   onChange,
+  compact = false,
 }: {
   label: string;
+  /** 只顯示圖示（例如代碼表的每一列），名稱放在提示文字 */
+  compact?: boolean;
   value?: IconKind;
   /** 未指定時使用的預設圖示 */
   fallback?: IconKind;
@@ -48,13 +51,14 @@ export function IconPicker({
   }
 
   return (
-    <div className="icon-picker">
+    <div className="icon-picker" data-compact={compact || undefined}>
       <span className="icon-picker-label">{label}</span>
       <button
         type="button"
         className="icon-picker-current"
         aria-haspopup="dialog"
         aria-label={`${label}：${text}，點選以更換`}
+        title={compact ? text : undefined}
         onClick={open}
       >
         <EquipmentIcon kind={shown} />
