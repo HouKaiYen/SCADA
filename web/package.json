@@ -12,6 +12,7 @@
     "test:bdd": "node tests/api/bdd.mjs"
   },
   "dependencies": {
+    "echarts": "^6.1.0",
     "react": "^19",
     "react-dom": "^19"
   },
