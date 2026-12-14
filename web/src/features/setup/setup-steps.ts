@@ -111,7 +111,7 @@ export function stepStatuses({
     graphics: 'none',
     alarms: 'none',
     schedules: 'none',
-    accounts: 'pending',
+    accounts: 'none',
     backup: 'pending',
   };
 }

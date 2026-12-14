@@ -38,7 +38,7 @@ describe('stepStatuses', () => {
     expect(statuses.communication).toBe('none');
     expect(statuses.points).toBe('none');
     expect(statuses.alarms).toBe('none');
-    expect(statuses.accounts).toBe('pending');
+    expect(statuses.accounts).toBe('none');
     expect(statuses.graphics).toBe('none');
     expect(statuses.schedules).toBe('none');
     expect(stepStatuses({ siteReady: true }).floors).toBe('done');
