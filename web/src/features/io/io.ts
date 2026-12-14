@@ -223,6 +223,14 @@ export type Alarm = {
   readonly armingSwitch?: boolean;
 };
 
+/** 點位自訂的歷史儲存設定；未設定的欄位沿用案場預設。 */
+export type PointHistory = {
+  /** 固定儲存週期（秒） */
+  readonly periodSec?: number;
+  /** 數值變化超過此值就立即儲存（點位單位）；0 為不依變化儲存 */
+  readonly changeBy?: number;
+};
+
 /** 點位：引用起始位址並以解碼方式產生設備的狀態或數值。 */
 export type IoPoint = {
   readonly id: string;
@@ -244,6 +252,8 @@ export type IoPoint = {
   /** 能源管理的表：此點位代表的量測項目 */
   readonly meterItem?: MeterItemKey;
   readonly alarm: Alarm;
+  /** 歷史儲存：未設定的欄位沿用案場預設 */
+  readonly history?: PointHistory;
   /** 另外以單點標記放上的平面圖頁，可為任何子系統 */
   readonly placements?: readonly PagePlacement[];
   /** 警報跳到；未設定時沿用設備 */
