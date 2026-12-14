@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   addAccount,
   addRole,
+  clearDeviceException,
+  deviceActionsOf,
+  hasDeviceException,
   assignRole,
   normalizeActions,
   removeAccount,
@@ -10,6 +13,7 @@ import {
   seedState,
   setGrants,
   summarize,
+  toggleDeviceGrant,
   toggleGrant,
   toggleSwitch,
   type Result,
@@ -25,14 +29,27 @@ const grantsOf = (state: ReturnType<typeof seed>, roleId: string) =>
   state.roles.find(({ id }) => id === roleId)?.grants;
 
 describe('預設角色', () => {
-  it('預設帳號為工程人員，三種內建角色各有帳號', () => {
+  it('預設帳號為工程人員，四種內建角色各有帳號', () => {
     const state = seed();
     expect(state.accounts[0]).toMatchObject({ roleId: 'engineer' });
     expect(state.roles.map(({ id }) => id)).toEqual([
       'engineer',
       'manager',
+      'operator',
       'viewer',
     ]);
+    expect(new Set(state.accounts.map(({ roleId }) => roleId)).size).toBe(4);
+  });
+
+  it('操作員可查看與全部手動控制，不能排程，也沒有連動與需量卸載開關', () => {
+    const operator = seed().roles.find(({ id }) => id === 'operator')!;
+    expect(operator.grants.hvac).toEqual([
+      'view',
+      'controlStart',
+      'controlStop',
+      'controlSetpoint',
+    ]);
+    expect(operator.switches).toEqual([]);
   });
 
   it('工程人員什麼都能設定', () => {
@@ -62,12 +79,15 @@ describe('預設角色', () => {
     expect(grants).not.toContain('configure');
   });
 
-  it('管理員可開關連動與需量卸載連動，唯讀不行', () => {
+  it('管理員可開關連動與需量卸載連動，操作員與唯讀不行', () => {
     const roles = seed().roles;
-    expect(roles[1].switches).toEqual(
+    const switchesOf = (id: string) =>
+      roles.find((role) => role.id === id)?.switches;
+    expect(switchesOf('manager')).toEqual(
       expect.arrayContaining(['automationSwitch', 'loadSheddingSwitch']),
     );
-    expect(roles[2].switches).toEqual([]);
+    expect(switchesOf('operator')).toEqual([]);
+    expect(switchesOf('viewer')).toEqual([]);
   });
 
   it('兩個開關可個別授權，工程人員不能調整，複製角色時一併帶入', () => {
@@ -156,5 +176,82 @@ describe('帳號', () => {
   it('有第二位工程人員後可以降級第一位', () => {
     const state = okState(assignRole(seed(), 'a2', 'engineer'));
     expect(assignRole(state, 'a1', 'manager').ok).toBe(true);
+  });
+});
+
+describe('單一設備例外', () => {
+  const manager = (state: ReturnType<typeof seed>) =>
+    state.roles.find(({ id }) => id === 'manager')!;
+
+  it('沒有例外時沿用子系統，含之後新增的設備', () => {
+    expect(deviceActionsOf(manager(seed()), 'hvac', '任何新設備')).toEqual([
+      'scheduleTime',
+      'schedulePublish',
+      'controlStart',
+      'controlStop',
+      'controlSetpoint',
+    ]);
+  });
+
+  it('排除單一設備的手動停止，其他設備不受影響', () => {
+    const state = okState(
+      toggleDeviceGrant(seed(), 'manager', 'hvac', 'chiller', 'controlStop'),
+    );
+    expect(deviceActionsOf(manager(state), 'hvac', 'chiller')).not.toContain(
+      'controlStop',
+    );
+    expect(deviceActionsOf(manager(state), 'hvac', 'ahu')).toContain(
+      'controlStop',
+    );
+    expect(hasDeviceException(manager(state), 'chiller')).toBe(true);
+  });
+
+  it('取消例外後回到沿用子系統', () => {
+    let state = okState(
+      toggleDeviceGrant(seed(), 'manager', 'hvac', 'chiller', 'controlStop'),
+    );
+    state = okState(clearDeviceException(state, 'manager', 'chiller'));
+    expect(hasDeviceException(manager(state), 'chiller')).toBe(false);
+    expect(deviceActionsOf(manager(state), 'hvac', 'chiller')).toContain(
+      'controlStop',
+    );
+  });
+
+  it('取消調整排程時間時，增刪排程設備與發布一併取消', () => {
+    const state = okState(
+      toggleDeviceGrant(seed(), 'manager', 'hvac', 'chiller', 'scheduleTime'),
+    );
+    const actions = deviceActionsOf(manager(state), 'hvac', 'chiller');
+    expect(actions).not.toContain('scheduleTime');
+    expect(actions).not.toContain('schedulePublish');
+  });
+
+  it('子系統沒有查看權時，設備沒有任何權限且不能設定例外', () => {
+    let state = okState(
+      toggleDeviceGrant(seed(), 'manager', 'hvac', 'chiller', 'controlStop'),
+    );
+    state = okState(toggleGrant(state, 'manager', 'hvac', 'view'));
+    expect(deviceActionsOf(manager(state), 'hvac', 'chiller')).toEqual([]);
+    expect(
+      toggleDeviceGrant(state, 'manager', 'hvac', 'chiller', 'controlStop').ok,
+    ).toBe(false);
+  });
+
+  it('查看與設定不能對單一設備設定例外，工程人員不能調整', () => {
+    expect(
+      toggleDeviceGrant(seed(), 'manager', 'hvac', 'chiller', 'view').ok,
+    ).toBe(false);
+    expect(
+      toggleDeviceGrant(seed(), 'engineer', 'hvac', 'chiller', 'controlStop')
+        .ok,
+    ).toBe(false);
+  });
+
+  it('複製角色時一併帶入設備例外', () => {
+    let state = okState(
+      toggleDeviceGrant(seed(), 'manager', 'hvac', 'chiller', 'controlStop'),
+    );
+    state = okState(addRole(state, '夜班', 'manager', 'r9'));
+    expect(hasDeviceException(state.roles.at(-1)!, 'chiller')).toBe(true);
   });
 });
