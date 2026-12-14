@@ -1590,3 +1590,121 @@
   display: grid;
   line-height: 1.3;
 }
+
+/* ── ③ 緊湊化：設備清單一行一台、點位表一列一行、控制項縮小 ── */
+.equipment-step .panel {
+  padding: 10px 12px;
+}
+.equipment-step .equipment-list-head {
+  margin-bottom: 6px;
+}
+.equipment-step .equipment-list-head button,
+.equipment-step .equipment-filters select,
+.equipment-step .equipment-filters button {
+  min-height: 28px;
+  font-size: 0.85rem;
+}
+.equipment-step .equipment-filters {
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.equipment-step .equipment-list ul {
+  gap: 2px;
+}
+.equipment-step .equipment-list li button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 8px;
+  font-size: 0.85rem;
+}
+.equipment-step .equipment-list li button > * {
+  min-width: 0;
+}
+.equipment-step .equipment-list li button strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.equipment-step .equipment-list .link-status {
+  flex: none;
+  font-size: 0.75rem;
+}
+.equipment-step .equipment-detail {
+  gap: 8px;
+}
+.equipment-step .equipment-head {
+  gap: 6px 10px;
+}
+.equipment-step .equipment-head label {
+  gap: 2px;
+  font-size: 0.85rem;
+}
+.equipment-step .equipment-detail input,
+.equipment-step .equipment-detail select,
+.equipment-step .equipment-detail button {
+  min-height: 30px;
+  font-size: 0.9rem;
+}
+.equipment-step .assignment-table th,
+.equipment-step .assignment-table td {
+  padding: 2px 6px;
+  vertical-align: middle;
+}
+/* 點位名稱與單位、位址與模組放同一行 */
+.equipment-step .assignment-table .point-sub {
+  display: inline;
+  padding-left: 6px;
+}
+.equipment-step .assignment-table select,
+.equipment-step .assignment-table input,
+.equipment-step .assignment-table button {
+  min-height: 26px;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 0.85rem;
+}
+.equipment-step .assignment-table .link-button {
+  padding: 0 2px;
+}
+@media (min-width: 1100px) {
+  .equipment-step .equipment-layout[data-editing] {
+    grid-template-columns:
+      minmax(170px, 200px) minmax(0, 1fr)
+      minmax(280px, 320px);
+    gap: 10px;
+  }
+}
+/* 位址以選單挑選時（電表等已在上方選定模組），不再重複顯示模組名稱 */
+.equipment-step .assignment-table .address-cell select + .point-sub {
+  display: none;
+}
+.equipment-step .assignment-table .address-cell {
+  white-space: nowrap;
+}
+.equipment-step .assignment-table .sim-input,
+.equipment-step .assignment-table input[type='number'] {
+  width: 6rem;
+}
+.equipment-step .assignment-table .address-cell select {
+  max-width: 12rem;
+}
+.equipment-step .side-editor {
+  gap: 8px;
+}
+.equipment-step .side-editor input:not([type='checkbox']):not([type='radio']),
+.equipment-step .side-editor select,
+.equipment-step .side-editor button {
+  min-height: 30px;
+  font-size: 0.9rem;
+}
+.equipment-step .side-editor label {
+  font-size: 0.9rem;
+}
+.equipment-step .side-editor .hint {
+  font-size: 0.8rem;
+}
+.equipment-step .side-editor {
+  overflow-x: hidden;
+}
