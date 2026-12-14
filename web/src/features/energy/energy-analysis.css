@@ -1,0 +1,132 @@
+.analysis-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  background: #eef2f7;
+  width: fit-content;
+}
+.analysis-views button {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #50617a;
+  cursor: pointer;
+}
+.analysis-views button[aria-pressed='true'] {
+  background: #fff;
+  color: #1f2d3d;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgb(31 45 61 / 15%);
+}
+.analysis {
+  display: grid;
+  gap: 12px;
+}
+.analysis h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+.analysis h3 small {
+  margin-left: auto;
+  color: #50617a;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.analysis__pick {
+  display: grid;
+  gap: 8px;
+}
+.analysis__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.analysis__row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.analysis__subjects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.analysis__subjects label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.analysis__subjects small {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: #eef2f7;
+  color: #50617a;
+  font-size: 0.75rem;
+}
+.analysis__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.analysis__charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.analysis__warn {
+  margin: 4px 0 0;
+  color: #9a5b00;
+}
+.analysis__table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.analysis__table th,
+.analysis__table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #e3e9f2;
+  text-align: right;
+  vertical-align: top;
+}
+.analysis__table th:first-child,
+.analysis__table td:first-child,
+.analysis__table td:has(> small) {
+  text-align: left;
+}
+.analysis__table th {
+  color: #50617a;
+  font-weight: 400;
+}
+.analysis__table small {
+  color: #6b7a8f;
+}
+.analysis__table .is-up {
+  color: #c0392b;
+}
+.analysis__table .is-down {
+  color: #1e7d32;
+}
+.analysis__bands span {
+  display: block;
+  color: #50617a;
+  font-size: 0.85rem;
+}
+.analysis__best {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #e6f4ea;
+  color: #1e7d32;
+  font-size: 0.75rem;
+  font-weight: 700;
+}

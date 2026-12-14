@@ -15,6 +15,8 @@ import {
   orderCards,
   saveCardOrder,
 } from './card-order';
+import { AnalysisViews, useAnalysisView } from './AnalysisViews';
+import { EnergyAnalysis } from './EnergyAnalysis';
 import { EnergyPages } from './EnergyPages';
 import { historySource } from './history-source';
 import { loadSamplingDefaults, meterPoints } from '../io/history-sampling';
@@ -43,6 +45,7 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
   const [history, setHistory] = useState<MeterCard>();
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [view, setView] = useAnalysisView(kind);
   const pointer = useRef<number | undefined>(undefined);
   const [drag, setDrag] = useState<{ id: string; over?: string }>();
   const ids = cards.map(({ equipment }) => equipment.id);
@@ -83,6 +86,17 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
     pointer.current = undefined;
     setDrag(undefined);
   }
+
+  if (view !== 'cards')
+    return (
+      <div className="energy">
+        <div className="energy__toolbar">
+          <EnergyPages base="/engineering/graphics/energy" current={kind} />
+        </div>
+        <AnalysisViews kind={kind} current={view} onChange={setView} />
+        <EnergyAnalysis kind={kind} view={view} engineering />
+      </div>
+    );
 
   return (
     <>
@@ -128,6 +142,14 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
           </a>
           <span>目前為示範數據</span>
         </div>
+        <AnalysisViews
+          kind={kind}
+          current={view}
+          onChange={(next) => {
+            if (!dirty || window.confirm('有未儲存的變更，要放棄並切換嗎？'))
+              setView(next);
+          }}
+        />
         {cards.length === 0 ? (
           <p className="panel">尚未建立{meterKindNames[kind]}。</p>
         ) : (
