@@ -1,4 +1,8 @@
-import { PreviewLogin, type PreviewRole } from '../features/auth/PreviewLogin';
+import {
+  PreviewLogin,
+  isPreviewRole,
+  type PreviewRole,
+} from '../features/auth/PreviewLogin';
 import { EquipmentIconGallery } from '../features/graphics/gallery/EquipmentIconGallery';
 import { resolvePreviewRoute } from './preview-routes';
 import { PreviewWorkspace } from './PreviewWorkspace';
@@ -10,7 +14,7 @@ const sessionKey = 'scada-preview-role';
 export function PreviewApp() {
   const path = window.location.pathname.replace(/\/$/, '') || '/';
   const role = sessionStorage.getItem(sessionKey);
-  const signedIn = role === 'operator' || role === 'engineer';
+  const signedIn = isPreviewRole(role);
   if (path === '/icons' && !signedIn) {
     return (
       <main className="content">
@@ -53,7 +57,7 @@ export function PreviewApp() {
       </main>
     );
   }
-  if (path === '/login' || (role !== 'operator' && role !== 'engineer')) {
+  if (path === '/login' || !signedIn) {
     return (
       <PreviewLogin
         onLogin={(selected: PreviewRole) => {

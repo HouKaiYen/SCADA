@@ -69,7 +69,7 @@ export function AutomationRules({
   canToggle = true,
 }: {
   editing: boolean;
-  /** 可開關連動（工程人員與有「連動啟停」權的操作人員） */
+  /** 可開關連動（工程人員與有「開關連動」權的帳號，含連動總開關） */
   canToggle?: boolean;
 }) {
   const [catalog] = useState(loadCatalog);

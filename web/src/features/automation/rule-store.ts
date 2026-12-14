@@ -1,3 +1,4 @@
+import { previewRoleLabel } from '../auth/PreviewLogin';
 import { autoLayout, fromForm, type RuleGraph } from './rule-graph';
 
 /** 預覽中的連動規則；正式版由伺服器保存並執行。 */
@@ -175,7 +176,7 @@ const togglesKey = 'scada-preview-automation-toggles';
 /** 目前登入的操作人；預覽只有示範帳號與角色。 */
 export function currentActor() {
   const role = sessionStorage.getItem('scada-preview-role');
-  return `demo（${role === 'engineer' ? '工程人員' : '操作員'}）`;
+  return `demo（${previewRoleLabel(role)}）`;
 }
 
 export function loadToggles(): ToggleRecord[] {
