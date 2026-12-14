@@ -94,9 +94,23 @@ export function PreviewWorkspace({
             {canEngineer && (
               <a
                 href="/engineering"
-                aria-current={engineering ? 'page' : undefined}
+                aria-current={
+                  engineering && path !== '/engineering/license'
+                    ? 'page'
+                    : undefined
+                }
               >
                 工程工作區
+              </a>
+            )}
+            {canEngineer && (
+              <a
+                href="/engineering/license"
+                aria-current={
+                  path === '/engineering/license' ? 'page' : undefined
+                }
+              >
+                軟體授權
               </a>
             )}
           </nav>

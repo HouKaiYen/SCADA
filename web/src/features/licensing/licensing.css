@@ -1,0 +1,119 @@
+.license {
+  display: grid;
+  gap: 12px;
+  max-width: 880px;
+}
+.license .panel {
+  padding: 14px 16px;
+}
+.license h2 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+.license p {
+  margin: 4px 0 8px;
+}
+.license__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.license__head h2 {
+  margin: 0;
+}
+.license__facts {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.license__facts dt {
+  color: #50617a;
+  font-size: 0.82rem;
+}
+.license__facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.license__facts code {
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+}
+.license__facts strong {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+.license__facts button {
+  min-height: 0;
+  padding: 2px 10px;
+}
+.license__level {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #eef2f7;
+  font-size: 0.82rem;
+}
+.license__level[data-level='near'] {
+  background: #fff1d6;
+  color: #7a4b00;
+}
+.license__level[data-level='over'],
+.license__level[data-level='none'] {
+  background: #ffe3e3;
+  color: #8a1f1f;
+}
+.license__bar {
+  height: 10px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #e3e9f2;
+}
+.license__bar span {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: #2a78d6;
+}
+.license__bar span[data-level='near'] {
+  background: #eda100;
+}
+.license__bar span[data-level='over'] {
+  background: #e34948;
+}
+.license__ok,
+.license__error {
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+.license__ok {
+  border: 1px solid #a8dcc4;
+  background: #ecf9f2;
+  color: #12603f;
+}
+.license__error {
+  border: 1px solid #e3b4b4;
+  background: #fff1f1;
+  color: #8a1f1f;
+}
+.license__demo summary {
+  cursor: pointer;
+  color: #50617a;
+}
+.license__demo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.license__demo-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.license__demo-row input {
+  width: 7em;
+}
