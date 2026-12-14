@@ -136,8 +136,10 @@ export function CodeRows({
               compact
               label={`代碼 ${formatCode(row.code, radix)} 的圖示`}
               value={row.icon}
+              state={row.icon ? row.iconState : undefined}
+              splitStates
               fallback={iconFallback}
-              onChange={(icon) => patch(index, { icon })}
+              onChange={(icon, iconState) => patch(index, { icon, iconState })}
             />
           )}
           <button

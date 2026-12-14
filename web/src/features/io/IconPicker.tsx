@@ -1,7 +1,7 @@
 import { useId, useRef } from 'react';
-import type { IconKind } from '../../shared/floor-plan/types';
+import type { IconKind, IconState } from '../../shared/floor-plan/types';
 import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
-import { binaryLook, iconLabel, iconSections } from './icons';
+import { binaryLook, iconLabel, iconSections, lookLabel } from './icons';
 import './io.css';
 
 /** 雙狀態圖示並排顯示值為 0 與 1 的外觀。 */
@@ -17,6 +17,34 @@ function OptionIcon({ kind }: { kind: IconKind }) {
   );
 }
 
+type PickerOption = {
+  readonly key: string;
+  readonly kind: IconKind;
+  readonly state?: IconState;
+  readonly label: string;
+};
+
+/** 一個圖示的選項；splitStates 時雙狀態圖示拆成停止、運轉兩個外觀。 */
+function pickerOptions(
+  item: { readonly kind: IconKind; readonly label: string },
+  splitStates: boolean,
+): PickerOption[] {
+  const looks = splitStates
+    ? ([false, true] as const).flatMap((on) => {
+        const found = binaryLook(item.kind, on);
+        return found ? [found] : [];
+      })
+    : [];
+  if (looks.length !== 2)
+    return [{ key: item.kind, kind: item.kind, label: item.label }];
+  return looks.map((look) => ({
+    key: `${item.kind}-${look.state}`,
+    kind: look.kind,
+    state: look.state,
+    label: `${item.label}（${lookLabel(look.kind, look.state)}）`,
+  }));
+}
+
 /** 圖示選擇：顯示目前圖示，點選後以浮動視窗挑選。 */
 export function IconPicker({
   label,
@@ -24,6 +52,8 @@ export function IconPicker({
   fallback,
   onChange,
   compact = false,
+  state,
+  splitStates = false,
 }: {
   label: string;
   /** 只顯示圖示（例如代碼表的每一列），名稱放在提示文字 */
@@ -31,12 +61,20 @@ export function IconPicker({
   value?: IconKind;
   /** 未指定時使用的預設圖示 */
   fallback?: IconKind;
-  onChange: (kind: IconKind | undefined) => void;
+  /** splitStates 時第二個參數為所選的外觀（例如停止或運轉） */
+  onChange: (kind: IconKind | undefined, state?: IconState) => void;
+  /** 目前所選的外觀 */
+  state?: IconState;
+  /** 雙狀態圖示拆成兩個選項（停止外觀、運轉外觀）各自選擇，用於代碼的圖示 */
+  splitStates?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const shown = value ?? fallback ?? 'normal';
-  const text = value ? iconLabel(value) : `預設（${iconLabel(shown)}）`;
+  const look = value && state ? lookLabel(value, state) : '';
+  const text = value
+    ? `${iconLabel(value)}${look ? `（${look}）` : ''}`
+    : `預設（${iconLabel(shown)}）`;
 
   function open() {
     dialog.current?.showModal();
@@ -45,8 +83,8 @@ export function IconPicker({
       ?.focus();
   }
 
-  function choose(kind: IconKind | undefined) {
-    onChange(kind);
+  function choose(kind: IconKind | undefined, chosen?: IconState) {
+    onChange(kind, chosen);
     dialog.current?.close();
   }
 
@@ -61,7 +99,7 @@ export function IconPicker({
         title={compact ? text : undefined}
         onClick={open}
       >
-        <EquipmentIcon kind={shown} />
+        <EquipmentIcon kind={shown} state={value ? state : undefined} />
         <span>{text}</span>
       </button>
 
@@ -100,24 +138,41 @@ export function IconPicker({
           {iconSections.map((section) => (
             <section key={section.name} className="icon-section">
               <h4>
-                {section.name} <small>{section.hint}</small>
+                {section.name}{' '}
+                <small>
+                  {splitStates && section.groups === iconSections[0].groups
+                    ? '每個外觀可分開選給不同代碼。'
+                    : section.hint}
+                </small>
               </h4>
               {section.groups.map((group) => (
                 <div key={group.name} className="icon-group">
                   <strong>{group.name}</strong>
                   <div className="icon-grid">
-                    {group.icons.map((item) => (
-                      <button
-                        key={item.kind}
-                        type="button"
-                        className="icon-option"
-                        aria-pressed={value === item.kind}
-                        onClick={() => choose(item.kind)}
-                      >
-                        <OptionIcon kind={item.kind} />
-                        <small>{item.label}</small>
-                      </button>
-                    ))}
+                    {group.icons
+                      .flatMap((item) => pickerOptions(item, splitStates))
+                      .map((option) => (
+                        <button
+                          key={option.key}
+                          type="button"
+                          className="icon-option"
+                          aria-pressed={
+                            value === option.kind &&
+                            (state ?? undefined) === option.state
+                          }
+                          onClick={() => choose(option.kind, option.state)}
+                        >
+                          {option.state ? (
+                            <EquipmentIcon
+                              kind={option.kind}
+                              state={option.state}
+                            />
+                          ) : (
+                            <OptionIcon kind={option.kind} />
+                          )}
+                          <small>{option.label}</small>
+                        </button>
+                      ))}
                   </div>
                 </div>
               ))}

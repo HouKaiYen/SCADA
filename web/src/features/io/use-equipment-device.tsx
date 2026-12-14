@@ -9,6 +9,7 @@ import {
 import type {
   FloorDevice,
   FloorPoint,
+  IconKind,
   IconState,
   SignalType,
 } from '../../shared/floor-plan/types';
@@ -57,8 +58,16 @@ function signalOf(point: IoPoint, data: IoData): SignalType {
  * 控制操作只改變畫面，正式版經設備控制入口送出。
  */
 /** 代碼對照點位目前代碼所指定的圖示。 */
+export function codeLook(
+  point: IoPoint,
+  value: number | string,
+): { kind: IconKind; state?: IconState } | undefined {
+  const item = multiStates(point)?.find(({ code }) => code === String(value));
+  return item?.icon ? { kind: item.icon, state: item.iconState } : undefined;
+}
+
 export const codeIcon = (point: IoPoint, value: number | string) =>
-  multiStates(point)?.find(({ code }) => code === String(value))?.icon;
+  codeLook(point, value)?.kind;
 
 export function useEquipmentDevice({
   equipment,
@@ -194,7 +203,8 @@ export function useEquipmentDevices({
         const armed = isArmed(point, sim);
         const alarm = !offline && isAlarm(point, value, armed);
         // 代碼對照可為每個代碼各自指定圖示，開與關的圖示互相獨立
-        const ownIcon = offline ? undefined : codeIcon(point, value);
+        const own = offline ? undefined : codeLook(point, value);
+        const ownIcon = own?.kind;
         const kind =
           ownIcon ?? point.icon ?? defaultPointIcon(point.decode.kind);
         // 警報開關關閉時照常顯示狀態，但不以異常外觀呈現；兩種狀態的代碼點位（例如 0=關機、1=開機）同數位
@@ -203,7 +213,8 @@ export function useEquipmentDevices({
             ? binaryLook(kind, isOn(point) && armed)
             : undefined;
         let state: IconState | undefined;
-        if (point.decode.kind === 'bitPair')
+        if (own?.state) state = own.state;
+        else if (point.decode.kind === 'bitPair')
           state = offline ? undefined : pairIconState(kind, String(value));
         else if (look) state = look.state;
         else if (point.id === runPoint?.id)
@@ -225,21 +236,23 @@ export function useEquipmentDevices({
 
     // 狀態點位為代碼對照且目前代碼有指定圖示時，標記用該圖示（不再套用成對的開關外觀）
     const runOnline = runPoint && !isOffline(runPoint) ? runPoint : undefined;
-    const runIcon = runOnline
-      ? codeIcon(runOnline, simValue(runOnline, sim, demoReadings))
+    const runOwn = runOnline
+      ? codeLook(runOnline, simValue(runOnline, sim, demoReadings))
       : undefined;
     const deviceKind =
-      runIcon ?? equipment.icon ?? defaultEquipmentIcon(equipment.subsystemId);
-    const deviceLook =
+      runOwn?.kind ??
+      equipment.icon ??
+      defaultEquipmentIcon(equipment.subsystemId);
+    const runState =
       runOnline && hasOnOff(runOnline)
-        ? runIcon
-          ? {
-              kind: runIcon,
-              state: isOn(runOnline)
-                ? ('running' as const)
-                : ('stopped' as const),
-            }
-          : binaryLook(deviceKind, isOn(runOnline))
+        ? isOn(runOnline)
+          ? ('running' as const)
+          : ('stopped' as const)
+        : undefined;
+    const deviceLook = runOwn
+      ? { kind: runOwn.kind, state: runOwn.state ?? runState }
+      : runOnline && hasOnOff(runOnline)
+        ? binaryLook(deviceKind, isOn(runOnline))
         : undefined;
 
     return {

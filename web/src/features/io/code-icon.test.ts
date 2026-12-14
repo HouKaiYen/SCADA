@@ -69,3 +69,28 @@ describe('兩個代碼時自選哪個是開', async () => {
     expect(onOffCodes([{ code: '0', text: 'a' }])).toBeUndefined();
   });
 });
+
+describe('代碼的圖示外觀', async () => {
+  const { codeLook } = await import('./use-equipment-device');
+  const { lookLabel } = await import('./icons');
+  const fan = {
+    id: 'fan',
+    decode: {
+      kind: 'codeMap',
+      codes: [
+        { code: '0', text: '停止', icon: 'fan', iconState: 'stopped' },
+        { code: '1', text: '運轉', icon: 'fan', iconState: 'running' },
+      ],
+    },
+  } as unknown as IoPoint;
+
+  it('每個代碼可選同一圖示的不同外觀', () => {
+    expect(codeLook(fan, 0)).toEqual({ kind: 'fan', state: 'stopped' });
+    expect(codeLook(fan, 1)).toEqual({ kind: 'fan', state: 'running' });
+  });
+
+  it('外觀名稱取自雙狀態圖示的文字', () => {
+    expect(lookLabel('fan', 'stopped')).toBe('停止');
+    expect(lookLabel('fan', 'running')).toBe('運轉');
+  });
+});
