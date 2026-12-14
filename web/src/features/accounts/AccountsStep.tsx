@@ -13,6 +13,7 @@ import {
   removeAccount,
   removeRole,
   renameRole,
+  resetPassword,
   setGrants,
   switchActions,
   summarize,
@@ -395,6 +396,8 @@ function AccountPanel({
 }) {
   const [name, setName] = useState('');
   const [roleId, setRoleId] = useState('viewer');
+  const [resetting, setResetting] = useState<string | null>(null);
+  const [password, setPassword] = useState('');
 
   return (
     <section className="panel" aria-label="帳號">
@@ -412,7 +415,12 @@ function AccountPanel({
         <tbody>
           {state.accounts.map((account) => (
             <tr key={account.id}>
-              <th scope="row">{account.name}</th>
+              <th scope="row">
+                {account.name}
+                {account.mustChange && (
+                  <span className="accounts__tag">下次登入須換密碼</span>
+                )}
+              </th>
               <td>
                 <select
                   aria-label={`${account.name} 的角色`}
@@ -429,12 +437,54 @@ function AccountPanel({
                 </select>
               </td>
               <td>
-                <button
-                  className="danger"
-                  onClick={() => apply(removeAccount(state, account.id))}
-                >
-                  刪除
-                </button>
+                {resetting === account.id ? (
+                  <form
+                    className="accounts__inline"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      if (apply(resetPassword(state, account.id, password))) {
+                        setResetting(null);
+                        setPassword('');
+                      }
+                    }}
+                  >
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      aria-label={`${account.name} 的新密碼`}
+                      placeholder="新密碼（12 字元以上）"
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                    />
+                    <button className="primary">確定</button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResetting(null);
+                        setPassword('');
+                      }}
+                    >
+                      取消
+                    </button>
+                  </form>
+                ) : (
+                  <>
+                    <button
+                      onClick={() => {
+                        setResetting(account.id);
+                        setPassword('');
+                      }}
+                    >
+                      重設密碼
+                    </button>
+                    <button
+                      className="danger"
+                      onClick={() => apply(removeAccount(state, account.id))}
+                    >
+                      刪除
+                    </button>
+                  </>
+                )}
               </td>
             </tr>
           ))}
