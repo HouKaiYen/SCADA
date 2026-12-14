@@ -1796,6 +1796,13 @@
 .equipment-step .equipment-list ul {
   overflow-x: hidden;
 }
+/* 清單欄寬固定為清單寬；否則最長名稱撐寬欄位，右側狀態被裁掉 */
+.equipment-step .equipment-list ul {
+  grid-template-columns: minmax(0, 1fr);
+}
+.equipment-step .equipment-list li {
+  min-width: 0;
+}
 /* 按鈕寬 100% 含內距與邊框，否則會比清單寬而出現橫向捲軸 */
 .equipment-step .equipment-list li button {
   box-sizing: border-box;
