@@ -11,6 +11,8 @@ import {
   saveCardOrder,
 } from './card-order';
 import { EnergyPages } from './EnergyPages';
+import { VirtualMeterSettings } from './VirtualMeterSettings';
+import { loadVirtualMeters } from './virtual-meter';
 import { MeterCardView } from './MeterCardView';
 import { meterCards } from './meters';
 import './energy.css';
@@ -21,6 +23,7 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
     orderCards(meterCards(loadIo(), demoReadings, kind), loadCardOrder()),
   );
   const [site] = useState(siteInfo);
+  const [virtuals, setVirtuals] = useState(loadVirtualMeters);
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
   const pointer = useRef<number | undefined>(undefined);
@@ -65,91 +68,102 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
   }
 
   return (
-    <form
-      className="energy"
-      onSubmit={(event) => {
-        event.preventDefault();
-        saveCardOrder(mergeOrder(loadCardOrder(), ids));
-        setDirty(false);
-        setSaved(true);
-      }}
-    >
-      <div className="energy__toolbar">
-        <EnergyPages
-          base="/engineering/graphics/energy"
-          current={kind}
-          onLeave={() =>
-            !dirty || window.confirm('有未儲存的變更，要放棄並切換頁面嗎？')
-          }
-        />
-        <a href="/engineering?step=points">
-          ＋ 到「設備與點位」新增{meterKindNames[kind]}
-        </a>
-        <span>目前為示範數據</span>
-      </div>
-      {cards.length === 0 ? (
-        <p className="panel">尚未建立{meterKindNames[kind]}。</p>
-      ) : (
-        <>
-          <p className="energy__hint">
-            拖曳卡片到另一張卡片上，即可移到該位置；也可用箭頭按鈕調整。監控區依此順序顯示。
-          </p>
-          <ul className="energy__cards" data-dragging={drag ? true : undefined}>
-            {cards.map((card, index) => {
-              const { id, name, floorId } = card.equipment;
-              return (
-                <li
-                  key={id}
-                  className="energy-card"
-                  data-card={id}
-                  data-dragged={drag?.id === id || undefined}
-                  data-over={drag?.over === id || undefined}
-                  onPointerDown={(event) => start(event, id)}
-                  onPointerMove={over}
-                  onPointerUp={() => finish(true)}
-                  onPointerCancel={() => finish(false)}
-                >
-                  <div className="energy-card__tools">
-                    <span className="energy-card__handle" aria-hidden="true">
-                      ⠿ 拖曳
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={`${name}往前移`}
-                      disabled={index === 0}
-                      onClick={() => move(id, index - 1)}
-                    >
-                      ←
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`${name}往後移`}
-                      disabled={index === cards.length - 1}
-                      onClick={() => move(id, index + 1)}
-                    >
-                      →
-                    </button>
-                    <a
-                      href={`/engineering?step=points&equipment=${encodeURIComponent(id)}`}
-                    >
-                      修改設定
-                    </a>
-                  </div>
-                  <MeterCardView card={card} place={site.floorName(floorId)} />
-                </li>
-              );
-            })}
-          </ul>
-          <div className="energy__toolbar">
-            <button className="primary" disabled={!dirty}>
-              儲存圖控
-            </button>
-            <output aria-live="polite">
-              {dirty ? '有未儲存的變更。' : saved ? '已儲存。' : ''}
-            </output>
-          </div>
-        </>
+    <>
+      <form
+        className="energy"
+        onSubmit={(event) => {
+          event.preventDefault();
+          saveCardOrder(mergeOrder(loadCardOrder(), ids));
+          setDirty(false);
+          setSaved(true);
+        }}
+      >
+        <div className="energy__toolbar">
+          <EnergyPages
+            base="/engineering/graphics/energy"
+            current={kind}
+            onLeave={() =>
+              !dirty || window.confirm('有未儲存的變更，要放棄並切換頁面嗎？')
+            }
+          />
+          <a href="/engineering?step=points">
+            ＋ 到「設備與點位」新增{meterKindNames[kind]}
+          </a>
+          <span>目前為示範數據</span>
+        </div>
+        {cards.length === 0 ? (
+          <p className="panel">尚未建立{meterKindNames[kind]}。</p>
+        ) : (
+          <>
+            <p className="energy__hint">
+              拖曳卡片到另一張卡片上，即可移到該位置；也可用箭頭按鈕調整。監控區依此順序顯示。
+            </p>
+            <ul
+              className="energy__cards"
+              data-dragging={drag ? true : undefined}
+            >
+              {cards.map((card, index) => {
+                const { id, name, floorId } = card.equipment;
+                return (
+                  <li
+                    key={id}
+                    className="energy-card"
+                    data-card={id}
+                    data-dragged={drag?.id === id || undefined}
+                    data-over={drag?.over === id || undefined}
+                    onPointerDown={(event) => start(event, id)}
+                    onPointerMove={over}
+                    onPointerUp={() => finish(true)}
+                    onPointerCancel={() => finish(false)}
+                  >
+                    <div className="energy-card__tools">
+                      <span className="energy-card__handle" aria-hidden="true">
+                        ⠿ 拖曳
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`${name}往前移`}
+                        disabled={index === 0}
+                        onClick={() => move(id, index - 1)}
+                      >
+                        ←
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`${name}往後移`}
+                        disabled={index === cards.length - 1}
+                        onClick={() => move(id, index + 1)}
+                      >
+                        →
+                      </button>
+                      <a
+                        href={`/engineering?step=points&equipment=${encodeURIComponent(id)}`}
+                      >
+                        修改設定
+                      </a>
+                    </div>
+                    <MeterCardView
+                      card={card}
+                      place={site.floorName(floorId)}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="energy__toolbar">
+              <button className="primary" disabled={!dirty}>
+                儲存圖控
+              </button>
+              <output aria-live="polite">
+                {dirty ? '有未儲存的變更。' : saved ? '已儲存。' : ''}
+              </output>
+            </div>
+          </>
+        )}
+      </form>
+      {kind === 'electric' && (
+        <VirtualMeterSettings saved={virtuals} onSaved={setVirtuals} />
       )}
-    </form>
+    </>
   );
 }
