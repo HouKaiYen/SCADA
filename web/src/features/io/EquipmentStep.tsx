@@ -1,3 +1,5 @@
+import { moduleSource } from './module-source';
+import { loadConnections } from '../communication/communication-store';
 import { pointUsage, usageText } from '../control-usage/point-usage';
 import { useState } from 'react';
 import { StatusBadge } from '../communication/CommunicationStep';
@@ -82,6 +84,8 @@ export function EquipmentStep({
   onCheckAddress: (addressId: string) => void;
 }) {
   const site = siteInfo();
+  // 點位位址顯示模組所在的連線（IP 或序列埠）與 Slave ID
+  const [connections] = useState(loadConnections);
   const [subsystemFilter, setSubsystemFilter] = useState('all');
   const [floorFilter, setFloorFilter] = useState('all');
   const [selected, setSelected] = useState<string | undefined>(
@@ -600,7 +604,7 @@ export function EquipmentStep({
                                 </strong>
                               )}
                               <small className="point-sub">
-                                {module?.name}
+                                {moduleSource(module, connections)}
                               </small>
                               {!module?.online && (
                                 <span className="lost"> ✕ 中斷</span>
