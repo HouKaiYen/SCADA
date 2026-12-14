@@ -13,7 +13,14 @@ export type AttachedDevice = QualityCount & {
 type ConnectionBase = {
   readonly id: string;
   readonly devices: readonly AttachedDevice[];
+  /** 等待回應的逾時（ms）；未設定為 1000 */
+  readonly timeoutMs?: number;
+  /** 逾時後的重試次數；未設定為 1 */
+  readonly retries?: number;
 };
+
+export const defaultTimeoutMs = 1000;
+export const defaultRetries = 1;
 
 export type ModbusTcpConnection = ConnectionBase & {
   readonly transport: 'tcp';
@@ -41,6 +48,8 @@ export type ConnectionDraft = {
   baudRate: string;
   parity: string;
   stopBits: string;
+  timeoutMs: string;
+  retries: string;
 };
 
 export type ConnectionErrors = Partial<Record<keyof ConnectionDraft, string>>;
@@ -60,6 +69,11 @@ export function validateConnection(
   const others = existing.filter((item) => item.id !== original?.id);
   if (original && original.transport !== draft.transport)
     errors.transport = '建立後不可變更通訊類型';
+  const timeout = Number(draft.timeoutMs);
+  if (!isInteger(draft.timeoutMs) || timeout < 100 || timeout > 10000)
+    errors.timeoutMs = '逾時須為 100–10000 ms 的整數';
+  if (!isInteger(draft.retries) || Number(draft.retries) > 5)
+    errors.retries = '重試須為 0–5 次';
 
   if (draft.transport === 'tcp') {
     const host = draft.host.trim();
@@ -103,6 +117,19 @@ export function connectionLabel(connection: ModbusConnection) {
     : connection.serialPort;
 }
 
+/** 逾時與重試的摘要，例如「1000 ms｜重試 1」。 */
+export function timingLabel(connection: ModbusConnection) {
+  return `${connection.timeoutMs ?? defaultTimeoutMs} ms｜重試 ${connection.retries ?? defaultRetries}`;
+}
+
+/** 連線表的欄位文字：逾時或重試改過預設值時才附上，不另佔一欄。 */
+export function withTiming(text: string, connection: ModbusConnection) {
+  const custom =
+    (connection.timeoutMs ?? defaultTimeoutMs) !== defaultTimeoutMs ||
+    (connection.retries ?? defaultRetries) !== defaultRetries;
+  return custom ? `${text}｜${timingLabel(connection)}` : text;
+}
+
 /** 依點位品質彙總通訊狀態。 */
 export function aggregateStatus(items: readonly QualityCount[]): LinkStatus {
   const good = items.reduce((sum, item) => sum + item.good, 0);
@@ -130,7 +157,12 @@ export function toConnection(
   id: string,
   devices: readonly AttachedDevice[] = [],
 ): ModbusConnection {
-  const base = { id, devices };
+  const base = {
+    id,
+    devices,
+    timeoutMs: Number(draft.timeoutMs),
+    retries: Number(draft.retries),
+  };
   return draft.transport === 'tcp'
     ? {
         ...base,
@@ -158,16 +190,24 @@ export function toDraft(connection?: ModbusConnection): ConnectionDraft {
     baudRate: '9600',
     parity: 'none',
     stopBits: '1',
+    timeoutMs: String(defaultTimeoutMs),
+    retries: String(defaultRetries),
   };
   if (!connection) return empty;
+  const timing = {
+    timeoutMs: String(connection.timeoutMs ?? defaultTimeoutMs),
+    retries: String(connection.retries ?? defaultRetries),
+  };
   return connection.transport === 'tcp'
     ? {
         ...empty,
+        ...timing,
         host: connection.host,
         port: String(connection.port),
       }
     : {
         ...empty,
+        ...timing,
         transport: 'rtu',
         serialPort: connection.serialPort,
         baudRate: String(connection.baudRate),

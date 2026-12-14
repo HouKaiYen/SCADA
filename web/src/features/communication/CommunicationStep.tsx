@@ -3,6 +3,7 @@ import {
   aggregateStatus,
   connectionLabel,
   formatSerial,
+  withTiming,
   toConnection,
   type LinkStatus,
   type ModbusConnection,
@@ -217,7 +218,9 @@ export function CommunicationStep() {
         connections={tcp}
         columns={['IP', '連接埠']}
         cells={(item) =>
-          item.transport === 'tcp' ? [item.host, String(item.port)] : []
+          item.transport === 'tcp'
+            ? [item.host, withTiming(String(item.port), item)]
+            : []
         }
         onEdit={(item) => {
           setEditing({ mode: 'edit', id: item.id });
@@ -267,7 +270,9 @@ export function CommunicationStep() {
         connections={rtu}
         columns={['序列埠', '串列參數']}
         cells={(item) =>
-          item.transport === 'rtu' ? [item.serialPort, formatSerial(item)] : []
+          item.transport === 'rtu'
+            ? [item.serialPort, withTiming(formatSerial(item), item)]
+            : []
         }
         onEdit={(item) => {
           setEditing({ mode: 'edit', id: item.id });
