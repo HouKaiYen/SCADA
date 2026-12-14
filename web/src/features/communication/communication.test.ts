@@ -3,7 +3,11 @@ import {
   aggregateStatus,
   connectionLabel,
   formatSerial,
+  timingLabel,
+  toConnection,
+  toDraft,
   validateConnection,
+  withTiming,
   type ConnectionDraft,
   type ModbusConnection,
 } from './communication';
@@ -35,6 +39,8 @@ const tcpDraft = (patch: Partial<ConnectionDraft> = {}): ConnectionDraft => ({
   baudRate: '9600',
   parity: 'none',
   stopBits: '1',
+  timeoutMs: '1000',
+  retries: '1',
   ...patch,
 });
 
@@ -125,6 +131,46 @@ describe('formatSerial', () => {
     );
     expect(formatSerial({ baudRate: 19200, parity: 'even', stopBits: 2 })).toBe(
       '19200 8E2',
+    );
+  });
+});
+
+describe('逾時與重試', () => {
+  it('未填時使用預設 1000 ms、重試 1 次', () => {
+    const connection = toConnection(tcpDraft(), 'a');
+    expect(connection.timeoutMs).toBe(1000);
+    expect(connection.retries).toBe(1);
+    expect(toDraft(tcp('b', 'x', 502))).toMatchObject({
+      timeoutMs: '1000',
+      retries: '1',
+    });
+  });
+
+  it('逾時須為 100–10000 ms、重試須為 0–5 次', () => {
+    expect(
+      validateConnection(tcpDraft({ timeoutMs: '50', retries: '6' }), []),
+    ).toEqual({
+      timeoutMs: '逾時須為 100–10000 ms 的整數',
+      retries: '重試須為 0–5 次',
+    });
+    expect(
+      validateConnection(rtuDraft({ timeoutMs: '3000', retries: '0' }), []),
+    ).toEqual({});
+  });
+
+  it('保存填入的值並顯示摘要', () => {
+    const connection = toConnection(
+      tcpDraft({ timeoutMs: '2500', retries: '3' }),
+      'a',
+    );
+    expect(timingLabel(connection)).toBe('2500 ms｜重試 3');
+    expect(timingLabel(tcp('b', 'x', 502))).toBe('1000 ms｜重試 1');
+  });
+
+  it('連線表只在改過預設值時附上逾時與重試，避免多一欄', () => {
+    expect(withTiming('502', tcp('a', 'x', 502))).toBe('502');
+    expect(withTiming('502', { ...tcp('a', 'x', 502), retries: 3 })).toBe(
+      '502｜1000 ms｜重試 3',
     );
   });
 });

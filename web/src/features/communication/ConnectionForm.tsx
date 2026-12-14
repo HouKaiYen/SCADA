@@ -189,6 +189,41 @@ export function ConnectionForm({
         )}
       </div>
 
+      <details
+        className="connection-advanced"
+        open={errors.timeoutMs !== undefined || errors.retries !== undefined}
+      >
+        <summary>進階：逾時與重試</summary>
+        <p className="hint">
+          同一連線下的模組共用。設備回應慢或經過慢速閘道時調高逾時；判定中斷的時間約為逾時
+          ×（重試＋1）。
+        </p>
+        <div className="connection-fields">
+          {field(
+            'timeoutMs',
+            '逾時（ms）',
+            <input
+              inputMode="numeric"
+              value={draft.timeoutMs}
+              aria-invalid={errors.timeoutMs ? true : undefined}
+              aria-describedby={describedBy('timeoutMs')}
+              onChange={(event) => set('timeoutMs', event.target.value)}
+            />,
+          )}
+          {field(
+            'retries',
+            '重試次數',
+            <input
+              inputMode="numeric"
+              value={draft.retries}
+              aria-invalid={errors.retries ? true : undefined}
+              aria-describedby={describedBy('retries')}
+              onChange={(event) => set('retries', event.target.value)}
+            />,
+          )}
+        </div>
+      </details>
+
       <div className="connection-actions">
         <button className="primary">{editing ? '儲存變更' : '新增連線'}</button>
         <button type="button" onClick={onCancel}>
