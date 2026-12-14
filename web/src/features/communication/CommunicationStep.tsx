@@ -15,6 +15,7 @@ import { loadIo, saveIo } from '../io/io-store';
 import { ModulePanel } from '../io/ModulePanel';
 import { CountdownToast } from '../../shared/ui/CountdownToast';
 import { ConnectionForm } from './ConnectionForm';
+import { DeviceImportDialog } from './DeviceImportDialog';
 import './communication.css';
 
 const statusLabels: Record<LinkStatus, { icon: string; text: string }> = {
@@ -52,6 +53,7 @@ export function CommunicationStep() {
   const [choosing, setChoosing] = useState(false);
   // 選擇 BACnet/IP 時遞增，讓 BACnet 區塊重新打開新增表單
   const [bacnetNew, setBacnetNew] = useState(0);
+  const [importing, setImporting] = useState(false);
 
   function commit(next: ModbusConnection[], text: string) {
     setConnections(next);
@@ -103,17 +105,30 @@ export function CommunicationStep() {
           建立通訊通道、模組與位址，或 BACnet/IP 設備與物件；設備與警報於 ③
           設定。
         </p>
-        <button
-          type="button"
-          className="primary"
-          aria-expanded={choosing}
-          onClick={() => {
-            setChoosing(!choosing);
-            setMessage('');
-          }}
-        >
-          ＋ 新增連線
-        </button>
+        <div className="row-actions">
+          <button
+            type="button"
+            title="選設備設定檔，自動建立連線、通訊位址與 ③ 的設備、點位"
+            onClick={() => {
+              setChoosing(false);
+              setMessage('');
+              setImporting(true);
+            }}
+          >
+            匯入設備
+          </button>
+          <button
+            type="button"
+            className="primary"
+            aria-expanded={choosing}
+            onClick={() => {
+              setChoosing(!choosing);
+              setMessage('');
+            }}
+          >
+            ＋ 新增連線
+          </button>
+        </div>
       </div>
       {choosing && (
         <div
@@ -289,6 +304,19 @@ export function CommunicationStep() {
         onReject={reject}
         renderStatus={(status) => <StatusBadge status={status} />}
       />
+
+      {importing && (
+        <DeviceImportDialog
+          connections={connections}
+          data={io}
+          onCancel={() => setImporting(false)}
+          onImport={(nextConnections, nextIo, text) => {
+            commit(nextConnections, text);
+            changeIo(nextIo, text);
+            setImporting(false);
+          }}
+        />
+      )}
     </div>
   );
 }

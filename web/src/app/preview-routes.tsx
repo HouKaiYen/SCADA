@@ -13,6 +13,7 @@ import { ReliabilityReport } from '../features/reliability/ReliabilityReport';
 import { PreviewSchedules } from '../features/schedules/PreviewSchedules';
 import { ScheduleAutomationTabs } from '../features/automation/ScheduleAutomationTabs';
 import { LicensePage } from '../features/licensing/LicensePage';
+import { DeviceFileEditor } from '../features/device-files/DeviceFileEditor';
 import { OperationLog } from '../features/operation-log/OperationLog';
 import {
   isConfigured,
@@ -64,6 +65,8 @@ export function resolvePreviewRoute(path: string) {
       };
     case '/engineering/license':
       return { title: '軟體授權', content: <LicensePage /> };
+    case '/engineering/device-files':
+      return { title: '設備設定檔編輯器', content: <DeviceFileEditor /> };
     case '/engineering':
       return { title: '工程建置流程', content: <EngineeringSetup /> };
     case '/engineering/subsystems':

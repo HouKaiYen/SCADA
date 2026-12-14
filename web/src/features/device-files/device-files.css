@@ -1,0 +1,14 @@
+.device-files {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.device-files h3 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+.device-files .hint {
+  color: #50617a;
+  font-size: 0.9rem;
+  margin: 0;
+}
