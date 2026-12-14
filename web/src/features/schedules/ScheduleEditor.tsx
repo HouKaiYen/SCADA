@@ -26,10 +26,15 @@ export const targetLabel = (catalog: Catalog, target: ScheduleTarget) =>
     targetValid(catalog, target.pointId, target.arming) ? '' : '（對象無效）'
   }`;
 
+/** 時間列依執行先後排列，隔天的排在後面，例如「18:00、隔天 05:00」。 */
 const entryTimes = (definition: ScheduleDefinition) =>
   [...definition.entries]
-    .map(({ time }) => time)
-    .sort()
+    .sort(
+      (a, b) =>
+        Number(a.nextDay ?? false) - Number(b.nextDay ?? false) ||
+        a.time.localeCompare(b.time),
+    )
+    .map(({ time, nextDay }) => (nextDay ? `隔天 ${time}` : time))
     .join('、');
 
 /** 時間表一行摘要，例如「週一至週五 18:00、23:00」。 */
@@ -288,6 +293,22 @@ export function ScheduleEditor({
                       setEntry(index, { ...entry, time: event.target.value })
                     }
                   />
+                  <label
+                    className="schedule-editor__next-day"
+                    title="在所勾星期的下一天執行，例如 18:00 開燈、隔天 05:00 關燈"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={entry.nextDay ?? false}
+                      onChange={(event) =>
+                        setEntry(index, {
+                          ...entry,
+                          nextDay: event.target.checked || undefined,
+                        })
+                      }
+                    />
+                    隔天
+                  </label>
                   {problem && (
                     <small className="schedule-editor__problem">
                       {problem.text}
