@@ -88,6 +88,8 @@ export function LoadSheddingCard() {
 function ActiveCard({ config }: { config: LoadShedding }) {
   const live = useLiveNow();
   const [equipment] = useState(() => loadIo().equipment);
+  // 預設只顯示數值；展開後才顯示使用率條、趨勢圖、各階段與事件
+  const [expanded, setExpanded] = useState(false);
   const { stages, run, current, trend } = useMemo(
     () => viewOf(config, live.now, equipment),
     [config, live.now, equipment],
@@ -115,6 +117,15 @@ function ActiveCard({ config }: { config: LoadShedding }) {
           {status}
         </span>
         <small>示範數據</small>
+        <button
+          type="button"
+          className="link-button"
+          aria-expanded={expanded}
+          aria-controls="shedding-card-detail"
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? '收合' : '展開'}
+        </button>
       </header>
 
       <dl className="shedding-card__figures">
@@ -145,101 +156,107 @@ function ActiveCard({ config }: { config: LoadShedding }) {
         </div>
       </dl>
 
-      <div
-        className="shedding-card__bar"
-        role="img"
-        aria-label={`目前需量 ${kw(current)} kW，佔契約容量 ${kw(usage)}%`}
-      >
-        <span
-          className="shedding-card__fill"
-          data-over={current > config.threshold || undefined}
-          style={{ width: percent(current) }}
-        />
-        <span
-          className="shedding-card__mark"
-          style={{ left: percent(config.threshold) }}
-          title={`卸載門檻 ${kw(config.threshold)} kW`}
-        />
-        <span
-          className="shedding-card__mark shedding-card__mark--restore"
-          style={{ left: percent(config.restoreBelow) }}
-          title={`復歸 ${kw(config.restoreBelow)} kW`}
-        />
-      </div>
+      {expanded && (
+        <div id="shedding-card-detail">
+          <div
+            className="shedding-card__bar"
+            role="img"
+            aria-label={`目前需量 ${kw(current)} kW，佔契約容量 ${kw(usage)}%`}
+          >
+            <span
+              className="shedding-card__fill"
+              data-over={current > config.threshold || undefined}
+              style={{ width: percent(current) }}
+            />
+            <span
+              className="shedding-card__mark"
+              style={{ left: percent(config.threshold) }}
+              title={`卸載門檻 ${kw(config.threshold)} kW`}
+            />
+            <span
+              className="shedding-card__mark shedding-card__mark--restore"
+              style={{ left: percent(config.restoreBelow) }}
+              title={`復歸 ${kw(config.restoreBelow)} kW`}
+            />
+          </div>
 
-      <TrendChart
-        series={trend}
-        height={260}
-        formatTime={clock}
-        live={{
-          updatedAt: live.now,
-          paused: live.paused,
-          onTogglePause: live.togglePause,
-        }}
-      />
+          <TrendChart
+            series={trend}
+            height={260}
+            formatTime={clock}
+            live={{
+              updatedAt: live.now,
+              paused: live.paused,
+              onTogglePause: live.togglePause,
+            }}
+          />
 
-      <div className="shedding-card__body">
-        <table className="shedding-card__stages">
-          <caption>各階段</caption>
-          <thead>
-            <tr>
-              <th scope="col">階段</th>
-              <th scope="col">狀態</th>
-              <th scope="col">設備</th>
-              <th scope="col">警報</th>
-            </tr>
-          </thead>
-          <tbody>
-            {stages.map((stage, index) => {
-              const isShed = index < run.shed;
-              const at = shedAt(index + 1);
-              return (
-                <tr key={index} data-shed={isShed || undefined}>
-                  <th scope="row">第 {index + 1} 階段</th>
-                  <td>
-                    {isShed ? `已卸載${at ? `（${clock(at)}）` : ''}` : '待機'}
-                  </td>
-                  <td>{stage.equipmentIds.length} 台</td>
-                  <td>
-                    {isShed ? (
-                      <span
-                        className="shedding-card__alarm"
-                        data-level={stage.alarmLevel}
-                      >
-                        {stage.alarmLevel}・{stage.alarmText}
-                      </span>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
+          <div className="shedding-card__body">
+            <table className="shedding-card__stages">
+              <caption>各階段</caption>
+              <thead>
+                <tr>
+                  <th scope="col">階段</th>
+                  <th scope="col">狀態</th>
+                  <th scope="col">設備</th>
+                  <th scope="col">警報</th>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
+              </thead>
+              <tbody>
+                {stages.map((stage, index) => {
+                  const isShed = index < run.shed;
+                  const at = shedAt(index + 1);
+                  return (
+                    <tr key={index} data-shed={isShed || undefined}>
+                      <th scope="row">第 {index + 1} 階段</th>
+                      <td>
+                        {isShed
+                          ? `已卸載${at ? `（${clock(at)}）` : ''}`
+                          : '待機'}
+                      </td>
+                      <td>{stage.equipmentIds.length} 台</td>
+                      <td>
+                        {isShed ? (
+                          <span
+                            className="shedding-card__alarm"
+                            data-level={stage.alarmLevel}
+                          >
+                            {stage.alarmLevel}・{stage.alarmText}
+                          </span>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
 
-        <div className="shedding-card__events">
-          <h3>最近的卸載與復歸</h3>
-          {run.events.length === 0 ? (
-            <p className="hint">近 24 小時沒有卸載。</p>
-          ) : (
-            <ul>
-              {[...run.events]
-                .reverse()
-                .slice(0, 6)
-                .map((event) => (
-                  <li key={`${event.time}-${event.kind}-${event.stage}`}>
-                    <time>{clock(event.time)}</time>
-                    <span data-kind={event.kind}>
-                      {event.kind}第 {event.stage} 階段
-                    </span>
-                    <small>需量 {kw(event.demand)} kW</small>
-                  </li>
-                ))}
-            </ul>
-          )}
+            <div className="shedding-card__events">
+              <h3>最近的卸載與復歸</h3>
+              {run.events.length === 0 ? (
+                <p className="hint">近 24 小時沒有卸載。</p>
+              ) : (
+                <ul>
+                  {[...run.events]
+                    .reverse()
+                    .slice(0, 6)
+                    .map((event) => (
+                      <li key={`${event.time}-${event.kind}-${event.stage}`}>
+                        <time>{clock(event.time)}</time>
+                        <span data-kind={event.kind}>
+                          {event.kind}第 {event.stage} 階段
+                        </span>
+                        <small>需量 {kw(event.demand)} kW</small>
+                      </li>
+                    ))}
+                </ul>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }
