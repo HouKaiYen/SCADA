@@ -4,7 +4,7 @@
 
 - `ModbusData.cs`：`scada_modbus_connections`（`id`、`transport` tcp/rtu、TCP 的 `host`/`port`、RTU 的 `serial_port`/`baud_rate`/`data_bits`=8/`parity`/`stop_bits`，以 check constraint 保證欄位組合，`serial_port` 唯一）；`scada_modbus_devices`（Device → 連線＋`unit_id`，TCP 0–255、RTU 1–247，同連線唯一）；`scada_modbus_points`（原始點位 → `area`＋0 起算 `address`）。
 - `EquipmentData`：`Device(Id, CategoryCode, Name, Protocol)`、`Point(Id, DeviceId, Name, Enabled, IsCalculated)`。點位額度只計 `Enabled && !IsCalculated`。
-- `ModbusDriver` 以 NModbus 逐一位址讀取（`ReadCoils`／`ReadInputs`／`ReadInputRegisters`／`ReadHoldingRegisters`，數量 1），寫入使用 `WriteSingleCoil`／`WriteSingleRegister`，逾時固定 1 秒。
+- `ModbusDriver` 以 NModbus 逐一位址讀取（`ReadCoils`／`ReadInputs`／`ReadInputRegisters`／`ReadHoldingRegisters`，數量 1），寫入使用 `WriteSingleCoil`／`WriteSingleRegister`，逾時固定 1 秒。（本變更改為依連線設定，見決策 5a）
 - `PointSampler` 樣本 `quality` 為 `good` 或 `communicationLost`。
 - 沒有建立或列出連線的 HTTP API；BDD（`web/tests/api/modbus-*.mjs`）以 SQL 直接插入。
 - 前端預覽：`features/communication/`（連線清單與表單）、`features/io/`（`ModulePanel`、`AddressPanel` 與 `io.ts` 規則），資料暫存於 localStorage。
@@ -16,7 +16,8 @@
 - 沿用既有資料表與採集流程，避免另建平行的位址模型。
 
 **Non-Goals:**
-- 測試連線、逾時重試、批次讀取最佳化、BACnet/IP 設備與物件（屬 `add-bacnet-objects`）。
+- 測試連線、BACnet/IP 設備與物件（屬 `add-bacnet-objects`）。
+- 批次讀取、連線重用與設備設定檔匯入屬 `add-device-template-import`。
 
 ## Decisions
 
@@ -50,6 +51,10 @@
 ### 5. 通訊執行沿用 NModbus
 
 採集依啟用位址所屬 Device 找到連線與 Unit ID，沿用 `ModbusDriver` 既有的逐一讀取；改 Unit ID 只更新 `scada_modbus_devices`，下一輪取樣生效。狀態彙總以每個啟用位址最近一筆樣本的 quality 計算，依模組、連線彙總。
+
+### 5a. 逾時與重試
+
+`scada_modbus_connections` 新增 `timeout_ms`（100–10000，預設 1000）與 `retries`（0–5，預設 1），以 check constraint 保證範圍，既有連線遷移為預設值。`ModbusDriver` 以連線的逾時取代固定 1 秒，逾時後重試指定次數，全部失敗才回報 `communicationLost`；控制寫入同樣套用。API 的連線欄位為 `timeoutMs`、`retries`，與前端預覽一致（2026-12-14 決定，取代原「非目標」中的逾時重試）。
 
 ### 6. ② 的步驟狀態維持「可設定」
 

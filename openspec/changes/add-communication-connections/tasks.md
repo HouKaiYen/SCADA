@@ -18,7 +18,7 @@
 
 ## 4. 伺服器端保存
 
-- [ ] 4.1 EF Core 遷移：`scada_modbus_connections` 的 TCP IP 與埠唯一索引、`scada_points.note`、設備類別 `communication-module`。以 `dotnet build SCADA.slnx` 與 `dotnet format SCADA.slnx --verify-no-changes --no-restore` 驗證，並確認既有資料可套用遷移。
+- [ ] 4.1 EF Core 遷移：`scada_modbus_connections` 的 TCP IP 與埠唯一索引、`timeout_ms` 與 `retries`（含範圍檢查，既有連線為預設值）、`scada_points.note`、設備類別 `communication-module`。以 `dotnet build SCADA.slnx` 與 `dotnet format SCADA.slnx --verify-no-changes --no-restore` 驗證，並確認既有資料可套用遷移。
 - [ ] 4.2 實作連線、模組、位址 API 與狀態彙總、稽核；新位址預設不啟用。新增 `web/tests/api/acquisition-connections.mjs`，以 `npm --prefix web run test:bdd` 驗證：清單含模組與狀態、各項驗證 400、重複 409、使用中刪除 409、變更類型 400、操作員 403 且資料不變、範圍與匯入的新增數／略過數／錯誤列、稽核含成功與拒絕。
-- [ ] 4.3 確認 NModbus 採集只讀取啟用位址並使用模組的 Unit ID：擴充 `web/tests/api/modbus-tcp.mjs`，驗證同一閘道下兩個 Unit ID 的位址各自讀取、未啟用位址不讀取、改 Unit ID 後下一輪以新站號讀取。
+- [ ] 4.3 確認 NModbus 採集只讀取啟用位址並使用模組的 Unit ID：擴充 `web/tests/api/modbus-tcp.mjs`，驗證同一閘道下兩個 Unit ID 的位址各自讀取、未啟用位址不讀取、改 Unit ID 後下一輪以新站號讀取，以及模擬從站延遲回應時依連線的逾時與重試次數判斷成功或通訊中斷。
 - [ ] 4.4 前端以 API 取代 `communication-store.ts` 與 `io-store.ts` 的連線、模組、位址資料，介面不變；在瀏覽器驗證新增、編輯、刪除與錯誤提示。

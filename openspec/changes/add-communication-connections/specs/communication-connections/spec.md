@@ -23,7 +23,7 @@
 
 ### Requirement: 新增與編輯 Modbus 連線
 
-具配置權限的人員 SHALL 可以新增與編輯 Modbus TCP 連線及 Modbus RTU 匯流排。連線 SHALL 不另設名稱，畫面與訊息以「IP:連接埠」或 COM 埠辨識連線。Modbus TCP SHALL 指定 IP 與 1–65535 的連接埠，IP 與連接埠的組合 SHALL 不可重複。Modbus RTU SHALL 指定 `COM{n}` 格式的序列埠、正整數鮑率、資料位元 8、同位元 none／even／odd 及停止位元 1 或 2，序列埠 SHALL 不可重複。連線建立後 SHALL 不可變更通訊類型。驗證失敗時 SHALL 不儲存並在對應欄位提示原因；伺服器 SHALL 以相同規則拒絕不合規的請求。
+具配置權限的人員 SHALL 可以新增與編輯 Modbus TCP 連線及 Modbus RTU 匯流排。連線 SHALL 不另設名稱，畫面與訊息以「IP:連接埠」或 COM 埠辨識連線。Modbus TCP SHALL 指定 IP 與 1–65535 的連接埠，IP 與連接埠的組合 SHALL 不可重複。Modbus RTU SHALL 指定 `COM{n}` 格式的序列埠、正整數鮑率、資料位元 8、同位元 none／even／odd 及停止位元 1 或 2，序列埠 SHALL 不可重複。兩種連線 SHALL 提供進階設定：等待回應的逾時（100–10000 ms 的整數，預設 1000）與逾時後的重試次數（0–5，預設 1），採集與控制寫入皆套用；未修改時使用預設值。連線建立後 SHALL 不可變更通訊類型。驗證失敗時 SHALL 不儲存並在對應欄位提示原因；伺服器 SHALL 以相同規則拒絕不合規的請求。
 
 #### Scenario: 新增 Modbus TCP 閘道
 
@@ -40,6 +40,17 @@
 - **GIVEN** 已有使用 COM3 的 RTU 匯流排
 - **WHEN** 工程人員新增另一條 COM3 的匯流排
 - **THEN** 系統不儲存並提示 COM3 已被使用
+
+#### Scenario: 回應較慢的 RTU 匯流排
+
+- **GIVEN** COM3 匯流排的逾時設為 3000 ms、重試 2 次
+- **WHEN** 某模組第一次讀取未在 3000 ms 內回應，第二次正常回應
+- **THEN** 該次讀取成功，位址品質為正常；三次都未回應時才標示通訊中斷
+
+#### Scenario: 逾時超出範圍
+
+- **WHEN** 工程人員將逾時設為 50 ms
+- **THEN** 系統不儲存並提示逾時須為 100–10000 ms
 
 #### Scenario: 編輯不可變更類型
 
