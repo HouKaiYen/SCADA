@@ -94,7 +94,7 @@ export function MeterHistoryDialog({
         <header>
           <div>
             <h3 id="history-title">{name} 歷史趨勢</h3>
-            <small>{place} · 目前為示範數據</small>
+            <small>{place && `${place} · `}目前為示範數據</small>
           </div>
           <button type="button" onClick={() => dialog.current?.close()}>
             關閉

@@ -47,7 +47,8 @@ export function NewEquipmentDialog({
   const isMeter = subsystemId === energySubsystem;
   const isFire = subsystemId === 'fire';
   const [fireType, setFireType] = useState('equipment');
-  const validFloor = floors.some((item) => item.id === floorId);
+  // 能源管理沒有平面圖頁面，不選頁面
+  const validFloor = isMeter || floors.some((item) => item.id === floorId);
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -69,7 +70,7 @@ export function NewEquipmentDialog({
             onCreate({
               name: name.trim(),
               subsystemId,
-              floorId,
+              floorId: isMeter ? '' : floorId,
               ...(isMeter && { meter: { kind: meterKind, moduleId } }),
               ...(isFire && { firePanel: fireType === 'panel' }),
             });
@@ -89,22 +90,24 @@ export function NewEquipmentDialog({
             }}
           />
         </label>
-        <label>
-          頁面
-          <select
-            value={validFloor ? floorId : ''}
-            onChange={(event) => setFloorId(event.target.value)}
-          >
-            {floors.length === 0 && (
-              <option value="">此子系統尚未配置頁面</option>
-            )}
-            {[...floors].reverse().map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        {!isMeter && (
+          <label>
+            頁面
+            <select
+              value={validFloor ? floorId : ''}
+              onChange={(event) => setFloorId(event.target.value)}
+            >
+              {floors.length === 0 && (
+                <option value="">此子系統尚未配置頁面</option>
+              )}
+              {[...floors].reverse().map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {isFire && (
           <>
             <label>

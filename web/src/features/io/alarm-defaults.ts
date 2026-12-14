@@ -62,12 +62,28 @@ export type PlaceInfo = {
 };
 type Place = (equipmentId: string) => PlaceInfo;
 
+/** 以「-」連接警報文字各段；沒有頁面的設備（能源管理）略過頁面。 */
+const alarmText = (
+  level: string,
+  floor: string,
+  equipmentName: string,
+  state: string,
+) =>
+  [level, floor, equipmentName || '未命名設備', state]
+    .filter(Boolean)
+    .join('-');
+
 /** 警報文字預設：等級-頁面-設備名稱-狀態（狀態為觸發時卡片顯示的值）。 */
 export function defaultAlarmText(
   point: IoPoint,
   { floor, equipmentName }: Pick<PlaceInfo, 'floor' | 'equipmentName'>,
 ) {
-  return `${point.alarm.level}-${floor}-${equipmentName || '未命名設備'}-${alarmStateName(point)}`;
+  return alarmText(
+    point.alarm.level,
+    floor,
+    equipmentName,
+    alarmStateName(point),
+  );
 }
 
 /** 多狀態點位各警報狀態的警報文字：等級-頁面-設備名稱-狀態。 */
@@ -81,7 +97,7 @@ export function stateAlarmTexts(
           {
             code,
             level,
-            text: `${level}-${floor}-${equipmentName || '未命名設備'}-${text}`,
+            text: alarmText(level, floor, equipmentName, text),
           },
         ]
       : [],

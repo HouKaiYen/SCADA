@@ -1,3 +1,6 @@
+/** 能源管理以卡片顯示電表與水表，沒有平面圖頁面；設備不指定頁面，① 也不配置頁面。 */
+export const hasPages = (subsystemId: string) => subsystemId !== 'energy';
+
 export const subsystems = [
   {
     id: 'hvac',

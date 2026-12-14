@@ -80,4 +80,14 @@ describe('loadSiteConfig', () => {
       lighting: ['b1', 'f1'],
     });
   });
+
+  it('能源管理沒有平面圖頁面，預設與讀取時都不配置頁面', () => {
+    const ids = [...subsystemIds, 'energy'];
+    expect(defaultSiteConfig(ids).subsystemFloors.energy).toEqual([]);
+    const storage = memoryStorage({
+      [siteFloorsKey]: JSON.stringify([{ id: 'b1', name: 'B1' }]),
+      [subsystemFloorsKey]: JSON.stringify({ energy: ['b1'] }),
+    });
+    expect(loadSiteConfig(ids, storage).subsystemFloors.energy).toEqual([]);
+  });
 });

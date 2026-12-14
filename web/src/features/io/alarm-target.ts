@@ -66,7 +66,10 @@ export function targetHref(
   source: { readonly pointId?: string; readonly equipmentId?: string },
 ): string {
   if (target.kind === 'page')
-    return `/monitoring/subsystems/${target.subsystemId}?${new URLSearchParams({ page: target.pageId })}`;
+    // 沒有頁面的子系統（能源管理）直接開啟子系統畫面
+    return target.pageId
+      ? `/monitoring/subsystems/${target.subsystemId}?${new URLSearchParams({ page: target.pageId })}`
+      : `/monitoring/subsystems/${target.subsystemId}`;
   const query: Record<string, string> = source.pointId
     ? { point: source.pointId }
     : { equipment: source.equipmentId ?? '' };

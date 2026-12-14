@@ -44,8 +44,11 @@ export function siteInfo() {
   const config = loadSiteConfig(subsystems.map((item) => item.id));
   // 點位總表不放設備
   const pages = config.floors.filter((floor) => !isBoardPage(floor));
+  // 能源管理的設備不指定頁面（id 為空），不顯示頁面名稱
   const floorName = (id: string) =>
-    config.floors.find((item) => item.id === id)?.name ?? '未指定頁面';
+    id === ''
+      ? ''
+      : (config.floors.find((item) => item.id === id)?.name ?? '未指定頁面');
   const subsystemName = (id: string) =>
     subsystems.find((item) => item.id === id)?.name ?? id;
   return {
@@ -61,7 +64,13 @@ export function siteInfo() {
     floorName,
     subsystemName,
     label: (equipment: Equipment) =>
-      `${subsystemName(equipment.subsystemId)}｜${floorName(equipment.floorId)}｜${equipment.name}`,
+      [
+        subsystemName(equipment.subsystemId),
+        floorName(equipment.floorId),
+        equipment.name,
+      ]
+        .filter(Boolean)
+        .join('｜'),
   };
 }
 

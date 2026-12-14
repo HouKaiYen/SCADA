@@ -279,3 +279,9 @@
   color: #50617a;
   font-weight: 400;
 }
+.floor-matrix .page-cell--none {
+  color: #50617a;
+  font-size: 0.85rem;
+  text-align: center;
+  background: #f4f7fb;
+}

@@ -62,6 +62,19 @@ describe('警報文字預設：等級-頁面-設備名稱-狀態', () => {
       ),
     ).toBe('一般-3F-空調箱 AHU-01-高於30℃');
   });
+  it('沒有頁面的設備（能源管理）略過頁面', () => {
+    expect(
+      defaultAlarmText(
+        point({
+          pointName: '功率',
+          decode: defaultNumber,
+          unit: 'kW',
+          alarm: { ...emptyAlarm, condition: 'high', threshold: '80' },
+        }),
+        { floor: '', equipmentName: 'B1 配電盤-L1' },
+      ),
+    ).toBe('一般-B1 配電盤-L1-高於80kW');
+  });
 });
 
 describe('套用警報預設', () => {
