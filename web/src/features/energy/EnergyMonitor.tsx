@@ -63,20 +63,7 @@ export function EnergyMonitor({ kind }: { kind: MeterKind }) {
         </p>
       ) : (
         <ul className="energy__cards">
-          {cards.map((card) => {
-            const place = site.floorName(card.equipment.floorId);
-            return (
-              <li key={card.equipment.id}>
-                <MeterCardView
-                  card={card}
-                  place={place}
-                  onOpen={() =>
-                    setOpen({ name: card.equipment.name, place, card })
-                  }
-                />
-              </li>
-            );
-          })}
+          {/* 虛擬電表排在實體電表之前 */}
           {virtuals.map(({ item, card, members }) => (
             <li key={card.equipment.id}>
               <MeterCardView
@@ -94,6 +81,20 @@ export function EnergyMonitor({ kind }: { kind: MeterKind }) {
               />
             </li>
           ))}
+          {cards.map((card) => {
+            const place = site.floorName(card.equipment.floorId);
+            return (
+              <li key={card.equipment.id}>
+                <MeterCardView
+                  card={card}
+                  place={place}
+                  onOpen={() =>
+                    setOpen({ name: card.equipment.name, place, card })
+                  }
+                />
+              </li>
+            );
+          })}
         </ul>
       )}
       {open && series && (
