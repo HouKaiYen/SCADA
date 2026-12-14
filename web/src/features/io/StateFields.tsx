@@ -1,4 +1,6 @@
 import { useId, useState } from 'react';
+import type { IconKind } from '../../shared/floor-plan/types';
+import { IconPicker } from './IconPicker';
 import { stateAlarmTexts, type PlaceInfo } from './alarm-defaults';
 import { codeLabel, formatCode, parseCode, type CodeRadix } from './code-radix';
 import {
@@ -7,6 +9,7 @@ import {
   type CodeState,
   type Decode,
   type IoPoint,
+  onOffCodes,
 } from './io';
 import { levels } from './point-shared';
 
@@ -36,8 +39,11 @@ export function CodeRows({
   firstCode = 0,
   onChange,
   onRadixChange,
+  iconFallback,
 }: {
   codes: readonly CodeState[];
+  /** 代碼未選圖示時沿用的點位圖示；提供時每列可選圖示 */
+  iconFallback?: IconKind;
   radix: CodeRadix;
   /** 最小的代碼；BACnet 多狀態物件自 1 起 */
   firstCode?: number;
@@ -47,6 +53,9 @@ export function CodeRows({
   // 輸入到一半不合法的文字先暫存，合法後才寫入代碼
   const [drafts, setDrafts] = useState<Record<number, string>>({});
   const radioName = useId();
+  const onName = useId();
+  // 兩個代碼時選擇哪個代表開（運轉）
+  const pair = onOffCodes(codes);
   const patch = (index: number, values: Partial<CodeState>) =>
     onChange(
       codes.map((item, i) => (i === index ? { ...item, ...values } : item)),
@@ -101,6 +110,36 @@ export function CodeRows({
             value={row.text}
             onChange={(event) => patch(index, { text: event.target.value })}
           />
+          {pair && (
+            <label
+              className="code-on"
+              title="此代碼代表開（運轉）；控制開關切到開時寫入此代碼"
+            >
+              <input
+                type="radio"
+                name={onName}
+                checked={pair.on === row}
+                onChange={() =>
+                  onChange(
+                    codes.map((item, i) => ({
+                      ...item,
+                      on: i === index || undefined,
+                    })),
+                  )
+                }
+              />
+              開
+            </label>
+          )}
+          {iconFallback && (
+            <IconPicker
+              compact
+              label={`代碼 ${formatCode(row.code, radix)} 的圖示`}
+              value={row.icon}
+              fallback={iconFallback}
+              onChange={(icon) => patch(index, { icon })}
+            />
+          )}
           <button
             type="button"
             aria-label="刪除代碼"
@@ -202,8 +241,10 @@ type BitFieldDecode = Extract<Decode, { kind: 'bitField' }>;
 export function BitFieldFields({
   decode,
   onChange,
+  iconFallback,
 }: {
   decode: BitFieldDecode;
+  iconFallback?: IconKind;
   onChange: (decode: BitFieldDecode) => void;
 }) {
   const maxLength = 16 - decode.startBit;
@@ -278,6 +319,7 @@ export function BitFieldFields({
           radix={decode.codeRadix ?? 10}
           onChange={(codes) => onChange({ ...decode, codes })}
           onRadixChange={(codeRadix) => onChange({ ...decode, codeRadix })}
+          iconFallback={iconFallback}
         />
       )}
     </>

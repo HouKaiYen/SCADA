@@ -1806,3 +1806,50 @@
   max-width: 100%;
   box-sizing: border-box;
 }
+/* 代碼表每列的圖示：只顯示圖示，按下開啟圖示選擇 */
+.code-row {
+  grid-template-columns: 4.5rem 1fr auto auto;
+  align-items: center;
+}
+.icon-picker[data-compact] .icon-picker-label,
+.icon-picker[data-compact] .icon-picker-current > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.icon-picker[data-compact] .icon-picker-current {
+  min-height: 30px;
+  padding: 2px 6px;
+}
+.icon-picker[data-compact] .icon-picker-current svg {
+  width: 22px;
+  height: 22px;
+}
+.code-row:has(.code-on) {
+  grid-template-columns: 4.5rem 1fr auto auto auto;
+}
+.code-on {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.code-row:has(.code-on) {
+  grid-template-columns: 3.5rem minmax(0, 1fr) auto auto auto;
+  gap: 4px;
+}
+.code-row input {
+  min-width: 0;
+}
+.code-row .code-on {
+  display: flex !important;
+  flex-direction: row;
+  align-items: center;
+  gap: 2px;
+}
+.code-row .code-on input {
+  margin: 0;
+}

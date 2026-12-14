@@ -36,7 +36,20 @@ export type CodeState = {
   readonly code: string;
   readonly text: string;
   readonly level?: AlarmLevel;
+  /** 此代碼在卡片與標記上顯示的圖示；未選時沿用點位圖示 */
+  readonly icon?: IconKind;
+  /** 只有兩個代碼時，此代碼代表開（運轉）；都沒選時為第二個代碼 */
+  readonly on?: boolean;
 };
+
+/** 兩個代碼的代碼對照：哪個代碼是開、哪個是關；不是兩個代碼時為 undefined。 */
+export function onOffCodes<T extends CodeState>(
+  codes: readonly T[],
+): { readonly on: T; readonly off: T } | undefined {
+  if (codes.length !== 2) return undefined;
+  const on = codes.find((item) => item.on) ?? codes[1];
+  return { on, off: codes[0] === on ? codes[1] : codes[0] };
+}
 /** 雙位元組合代碼：「位元 1 位元 2」 */
 export type PairCode = '10' | '01' | '00' | '11';
 /** 雙位元組合的一種狀態。 */
