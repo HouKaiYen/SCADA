@@ -1708,3 +1708,70 @@
 .equipment-step .side-editor {
   overflow-x: hidden;
 }
+
+/* ③ 圖控預覽一律在點位表下方（不移到上方或側欄），並壓縮上下空間 */
+.equipment-step .detail-main > .equipment-preview {
+  order: 1;
+  position: static;
+  max-height: none;
+  overflow: visible;
+}
+@container detail (min-width: 850px) {
+  .equipment-step .detail-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .equipment-step .detail-main > .equipment-preview {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+  .equipment-step .preview-body {
+    flex-direction: row;
+    align-items: start;
+  }
+  .equipment-step .preview-marker {
+    flex-direction: column;
+  }
+  .equipment-step .preview-card {
+    width: max-content;
+    max-width: min(360px, 100%);
+  }
+}
+/* 標題與「恢復預設排列」同一列，卡片與標記並排 */
+.equipment-step .equipment-preview {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'head arrange'
+    'body body';
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 10px;
+}
+.equipment-step .equipment-preview > .preview-head {
+  grid-area: head;
+}
+.equipment-step .equipment-preview > .preview-body {
+  grid-area: body;
+  gap: 12px;
+}
+.equipment-step .equipment-preview > .preview-arrange {
+  grid-area: arrange;
+  justify-content: flex-end;
+  font-size: 0.8rem;
+}
+.equipment-step .preview-arrange button,
+.equipment-step .preview-head .segmented button {
+  min-height: 26px;
+  font-size: 0.8rem;
+}
+.equipment-step .preview-marker {
+  padding: 0;
+}
+.equipment-step .preview-marker .status-marker {
+  width: 44px;
+  height: 44px;
+}
+.equipment-step .preview-card {
+  gap: 6px;
+  padding: 8px 10px;
+}
