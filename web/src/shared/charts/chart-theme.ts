@@ -7,6 +7,8 @@ export const chartTheme = {
   /** 文字一律用文字色，不用資料色 */
   text: { primary: '#1f2d3d', secondary: '#50617a', muted: '#6b7a8f' },
   grid: '#e3e9f2',
+  /** 中性色：離線、未知等不屬於類別的部分 */
+  neutral: '#b6c2d1',
   axis: '#c9d3e0',
   /** 類別色（固定順序）：藍、橘、青、黃、洋紅、綠、紫、紅 */
   series: [

@@ -7,6 +7,7 @@ import {
   reliabilityPercent,
   signalOptions,
   suggestBinding,
+  timeShares,
 } from './reliability';
 
 function point(
@@ -121,5 +122,21 @@ describe('檢查', () => {
 
   it('選好兩個不同的點位即通過', () => {
     expect(bindingErrors({ run, overload }, options)).toEqual({});
+  });
+});
+
+describe('時間分布', () => {
+  it('依運轉、過載、離線順序列出各自的分鐘數', () => {
+    expect(
+      timeShares({
+        runMinutes: 90,
+        overloadMinutes: 10,
+        offlineMinutes: 5,
+      }).map(({ label, minutes }) => [label, minutes]),
+    ).toEqual([
+      ['運轉', 90],
+      ['過載', 10],
+      ['離線', 5],
+    ]);
   });
 });

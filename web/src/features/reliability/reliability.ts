@@ -26,6 +26,18 @@ export function reliabilityPercent({
   return total === 0 ? 100 : (runMinutes / total) * 100;
 }
 
+/** 時間分布：運轉、過載、離線各佔多少（分鐘），給圓餅與說明使用。 */
+export const timeShares = ({
+  runMinutes,
+  overloadMinutes,
+  offlineMinutes,
+}: Accumulated) =>
+  [
+    { key: 'run', label: '運轉', minutes: runMinutes },
+    { key: 'overload', label: '過載', minutes: overloadMinutes },
+    { key: 'offline', label: '離線', minutes: offlineMinutes },
+  ] as const;
+
 /** 無條件捨去到小數一位，有過載的設備不會顯示成 100%。 */
 export function formatPercent(percent: number) {
   return `${(Math.floor(percent * 10 + 1e-9) / 10).toFixed(1)}%`;
