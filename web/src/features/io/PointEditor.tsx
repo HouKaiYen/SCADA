@@ -26,6 +26,7 @@ import { IconPicker } from './IconPicker';
 import { defaultPointIcon, textsForIcon } from './icons';
 import { ScaleFields } from './ScaleFields';
 import { pointUsage, usageText } from '../control-usage/point-usage';
+import { ControlSummary } from '../control-history/ControlSummary';
 import './io.css';
 
 /** 點位設定：設備、名稱、角色、解碼、狀態文字或單位、警報。 */
@@ -202,6 +203,9 @@ export function PointEditor({
       </div>
       {readOnlyKind && (
         <p className="hint">{pair ? '雙位元組合' : '位元欄位'}點位只能讀取。</p>
+      )}
+      {point.writable && (
+        <ControlSummary pointId={point.id} arming={false} previewNote />
       )}
       {!writableArea && !readOnlyKind && (
         <p className="hint">
