@@ -11,6 +11,8 @@ export type VirtualMeter = {
   readonly name: string;
   /** 實體電表的設備 id */
   readonly memberIds: readonly string[];
+  /** 卡片顯示的項目；未設定時兩項都顯示 */
+  readonly items?: readonly SumKey[];
 };
 
 export type SumKey = 'power' | 'energy';
@@ -50,6 +52,8 @@ export function virtualProblems(
     if (!item.name.trim()) problems.push(`${label}：請輸入名稱。`);
     else if (names.has(item.name.trim())) problems.push(`${label}：名稱重複。`);
     names.add(item.name.trim());
+    if (item.items?.length === 0)
+      problems.push(`${label}：請至少選一個顯示項目。`);
     if (item.memberIds.length === 0)
       problems.push(`${label}：請至少選一顆電表。`);
     if (item.memberIds.some((id) => !physicalIds.includes(id)))
@@ -80,6 +84,7 @@ export function virtualCard(
         : '離線';
   const readings = sumItems
     .map(({ key }) => key)
+    .filter((itemKey) => !meter.items || meter.items.includes(itemKey))
     .map((itemKey) => {
       const item = meterItems.electric.find(({ key }) => key === itemKey)!;
       const values = members

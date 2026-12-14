@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Equipment, IoData } from '../io/io';
 import { bindMeterItem, missingItems } from '../io/meter';
-import { meterCard, meterCards } from './meters';
+import { meterCard, meterCards, withDisplay } from './meters';
 
 const water: Equipment = {
   id: 'w1',
@@ -71,5 +71,26 @@ describe('能源管理卡片', () => {
 
   it('沒有任何點位時標示未設定', () => {
     expect(meterCards(site(true, false), {}, 'water')[0].status).toBe('未設定');
+  });
+});
+
+describe('卡片自選顯示項目', () => {
+  const labels = (card: ReturnType<typeof meterCard>) =>
+    card.readings.map(({ label }) => label);
+
+  it('沒有自選時顯示勾選的項目，自選後只顯示選到的項目且順序固定', () => {
+    const data = site(true, true);
+    const base = meterCard(water, data, { a0: 1 });
+    expect(labels(base)).toEqual(['瞬間流量', '累計流量']);
+    const only = withDisplay(base, data, { a0: 1 }, ['volume']);
+    expect(labels(only)).toEqual(['累計流量']);
+    const both = withDisplay(base, data, { a0: 1 }, ['volume', 'flow']);
+    expect(labels(both)).toEqual(['瞬間流量', '累計流量']);
+  });
+
+  it('自選顯示不會動到點位綁定', () => {
+    const data = site(true, true);
+    withDisplay(meterCard(water, data, { a0: 1 }), data, { a0: 1 }, ['volume']);
+    expect(data.points).toHaveLength(1);
   });
 });
