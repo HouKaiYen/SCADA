@@ -183,6 +183,19 @@ export function binaryLook(kind: IconKind, on: boolean): IconLook | undefined {
 
 export const iconStateTexts = (kind: IconKind) => binaryIcons[kind]?.texts;
 
+/** 雙狀態圖示某一外觀的名稱，例如風機的「停止」「運轉」；找不到時為「外觀 0／1」。 */
+export function lookLabel(kind: IconKind, state: IconState): string {
+  const entry = Object.entries(binaryIcons).find(
+    ([base, icon]) =>
+      icon.states.includes(state) &&
+      (base === kind || icon.kinds?.includes(kind)),
+  );
+  if (!entry) return '';
+  const [, icon] = entry;
+  const index = icon.states.indexOf(state);
+  return icon.texts[index] || `外觀 ${index}`;
+}
+
 const genericTexts = new Set(['|', '關|開', '未觸發|觸發']);
 
 /**

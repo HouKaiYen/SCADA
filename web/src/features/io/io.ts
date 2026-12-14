@@ -1,6 +1,6 @@
 import type { AlarmTarget } from './alarm-target';
 import type { CardRows } from '../../shared/floor-plan/card-layout';
-import type { IconKind } from '../../shared/floor-plan/types';
+import type { IconKind, IconState } from '../../shared/floor-plan/types';
 import {
   isBacnetArea,
   objectTypeOf,
@@ -38,6 +38,8 @@ export type CodeState = {
   readonly level?: AlarmLevel;
   /** 此代碼在卡片與標記上顯示的圖示；未選時沿用點位圖示 */
   readonly icon?: IconKind;
+  /** 所選圖示的外觀（雙狀態圖示的停止或運轉外觀）；未選時依開關判斷 */
+  readonly iconState?: IconState;
   /** 只有兩個代碼時，此代碼代表開（運轉）；都沒選時為第二個代碼 */
   readonly on?: boolean;
 };
