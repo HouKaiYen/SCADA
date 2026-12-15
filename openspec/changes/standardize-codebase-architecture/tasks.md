@@ -7,18 +7,21 @@
 
 ## 2. 前端工具
 
-- [ ] 2.1 以 `madge` 產生 `web/src` 依賴圖與循環清單，依實際引用調整決策 3 的分層表並寫入規範；結果附在提交正文。
+- [x] 2.1 以 `madge` 產生 `web/src` 依賴圖與循環清單，依實際引用調整決策 3 的分層表並寫入規範；結果附在提交正文。
 - [ ] 2.2 加入 `@/` 路徑別名（`tsconfig.json`、Vite），把跨功能的 `../../` 改為 `@/features/...`。以 typecheck、lint、test、build 驗證，畫面行為不變。
 - [ ] 2.3 加入 `eslint-plugin-boundaries`、`eslint-plugin-import-x`、`eslint-plugin-check-file` 與命名規則；未遷移的功能列為暫時例外。以刻意違反的樣本（跨功能深層 import、循環、錯誤檔名）確認 lint 失敗，再移除樣本並確認 `npm --prefix web run lint` 通過。
 
 ## 3. 前端功能搬移（每個功能先搬移、再依術語表改名，各一筆提交；搬完即移出例外清單）
 
-- [ ] 3.1 基礎層：`site`、`subsystems`、`auth` 改為 components／hooks／model 結構並建立 `index.ts`，解開 `site` → `graphics` 等循環；改名 `SiteFloor` → `SitePage`、`floors` → `pages`、`floorId` → `pageId`（預覽資料讀取時轉換舊欄位，以 store 測試驗證舊資料可讀）、`SitePlan`／`FloorPlanImage` → `FloorPlan`、`PreviewSubsystem` → `Subsystem`。以 lint（無例外）、typecheck、test、build 驗證。
-- [ ] 3.2 拆解 `features/io` 的通訊部分到 `communication`（模組、位址、BACnet、位址原始值），`Address` 等型別移到 `communication/model`；改名 `IoAddress` → `Address`、`ModbusModule` → `CommunicationModule`、`IoModule` → `AddressSource`。以 lint、typecheck、test、build 與瀏覽器操作 ② 驗證。
-- [ ] 3.3 拆解 `features/io` 的設備與點位到 `equipment`（含解碼、模擬、設備複製、圖示），`io.ts` 其餘型別依概念歸位；改名 `IoPoint` → `Point`、`Decode` → `Decoding`、`NumberDecode` → `NumberDecoding`、`IoData` 依拆分後的內容命名。以 lint、typecheck、test、build 與瀏覽器操作 ③ 驗證。
-- [ ] 3.4 電表歸 `energy`、設備設定檔與 `device-files` 合併為 `device-templates`、警報設定歸 `alarms`、歷史儲存建立 `history`；刪除空的 `features/io`。以 lint、typecheck、test、build 驗證，並在瀏覽器檢查能源、設定檔編輯器、警報步驟。
-- [ ] 3.5 畫面層與組合層其餘功能逐一改為新結構並建立 `index.ts`，清空 ESLint 例外清單。以 lint（無例外）、typecheck、test、build 驗證。
-- [ ] 3.6 組件依決策 5 改後綴（`*Step` → `*Page`、`*Panel` → `*Section`、移除非預覽用途的 `Preview`，`app/` 的 `Preview*` 除外）；`check-file` 規則改為禁止舊後綴。以 lint、typecheck、test、build 驗證。
+- [ ] 3.1 共用層：`StatusMarker` 移到 `shared/floor-plan`、`StatusBadge` 移到 `shared/ui`、`ordering` 移到 `shared/lib`，解開 `shared/floor-plan` ↔ `shared/ui` 與 `card-layout.ts` ↔ `types.ts` 循環，各元件群建立 `index.ts`。以 `madge --circular`（shared 無循環）、lint、typecheck、test、build 驗證。
+- [ ] 3.2 基礎層：`auth`、`subsystems`、`site` 改為 components／hooks／model 結構並建立 `index.ts`；`board-pages` 與示範平面圖移入 `site`，① 頁（`PreviewSubsystems`）移到 `app/pages/setup/`，解開 `site` ↔ `subsystems`、`site` → `graphics` 與 `site-floors.ts` ↔ `site-plan.ts` 循環；改名 `SiteFloor` → `SitePage`、`floors` → `pages`、`floorId` → `pageId`（預覽資料讀取時轉換舊欄位，以 store 測試驗證舊資料可讀）、`SitePlan`／`FloorPlanImage` → `FloorPlan`、`PreviewSubsystem` → `Subsystem`。以 lint（這三個功能無例外）、typecheck、test、build 與瀏覽器操作 ① 驗證。
+- [ ] 3.3 拆解 `features/io` 的通訊部分到 `communication`（模組、位址、BACnet、位址原始值），位址表的「使用情形」改由頁面以 props 傳入；`Address` 等型別移到 `communication/model`；改名 `IoAddress` → `Address`、`ModbusModule` → `CommunicationModule`、`IoModule` → `AddressSource`。以 lint、typecheck、test、build 與瀏覽器操作 ② 驗證。
+- [ ] 3.4 拆解 `features/io` 的設備與點位到 `equipment`（含解碼、模擬、設備複製、圖示、點位警報設定型別、`PagePlacementFields`、歷史儲存設定），點位編輯器的使用情形（`point-usage`）與控制摘要（`ControlSummary`）改由頁面以 props 傳入，解開 `io.ts` ↔ `alarm-target.ts` 循環；改名 `IoPoint` → `Point`、`Decode` → `Decoding`、`NumberDecode` → `NumberDecoding`、`IoData` 依拆分後的內容命名。以 lint、typecheck、test、build 與瀏覽器操作 ③ 驗證。
+- [ ] 3.5 電表與 `MeterPreview` 歸 `energy`、設備設定檔與 `device-files` 合併為 `device-templates`（含 ② 的 `DeviceImportDialog`）；刪除空的 `features/io`。以 lint、typecheck、test、build 驗證，並在瀏覽器檢查能源與設定檔編輯器。
+- [ ] 3.6 整頁移到 `app/pages/`：建置流程各步驟頁（`setup` 併入 `app/pages/setup/`，含 ④ `AlarmStep`）、圖控依子系統切換的頁（`PreviewGraphics`）、排程與連動分頁、設備與狀態圖例頁（`graphics/gallery`）；`AlarmTargetField` 移到 `alarm-location`，由頁面以 props 傳給 ③ 點位警報欄位與警報步驟。以 `madge --circular` 檢查功能層級無循環、lint、typecheck、test、build，並在瀏覽器走 ①–⑧ 與各子系統圖控。
+- [ ] 3.7 可控制點位目錄、條件與動作欄位從 `automation` 移到新功能 `control-targets`，`schedules` 與 `automation` 各自只往下引用；改名 `Catalog` → `ControlTargetCatalog`、`CatalogPoint` → `ControlTarget`。以 lint、typecheck、test、build 與瀏覽器操作排程、連動驗證。
+- [ ] 3.8 其餘功能（`graphics` 核心、`alarms`、攝影機畫面與串流來源從 `surveillance` 抽出為 `cameras`、`lighting`、`surveillance`、`intercom`、`elevator`、`point-board`、`alarm-location`、紀錄類、`energy`、`reliability`、`accounts`、`licensing`）逐一改為新結構並建立 `index.ts`，解開 `BoardTile.tsx` ↔ `use-board-view.ts` 循環，清空 ESLint 例外清單。以 lint（無例外）、`madge --circular`（無循環）、typecheck、test、build 驗證。
+- [ ] 3.9 組件依決策 5 改後綴（`*Step` → `*Page`、`*Panel` → `*Section`、移除非預覽用途的 `Preview`，`app/` 的 `Preview*` 除外）；`check-file` 規則改為禁止舊後綴。以 lint、typecheck、test、build 驗證。
 
 ## 4. 後端建置與測試
 

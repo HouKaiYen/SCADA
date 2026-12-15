@@ -44,10 +44,12 @@
 | 中文 | 英文 | 前端資料夾 | 前端型別（現有 → 改為） | 後端現有名稱 | 保留的外部名稱 |
 |---|---|---|---|---|---|
 | 警報 | Alarm | `alarms` | `Alarm`、`AlarmEvent`（不變） | `AlarmRule`、`AlarmEvent` | `scada_alarm_*` |
-| 歷史儲存 | History | `history` | `PointHistory`、`SamplingDefaults`（不變） | — | — |
+| 歷史儲存 | History | `equipment`（點位設定的一部分） | `PointHistory`、`SamplingDefaults`（不變） | — | — |
 | 圖控 | Graphics | `graphics` | `GraphicLayout`（不變） | `GraphicPage`、`Marker` | — |
+| 攝影機 | Camera | `cameras`（監視圖控為 `surveillance`） | `VideoSource`、`Camera`（不變） | `CameraStream` | — |
 | 點位總表 | PointBoard | `point-board` | `PointBoard`（不變） | — | — |
 | 排程 | Schedule | `schedules` | `Schedule`（不變） | `ManagedSchedule`、`EquipmentSchedule` | — |
+| 控制目標（排程與連動可控制的點位與動作） | ControlTarget | `control-targets` | `Catalog`、`CatalogPoint` → `ControlTargetCatalog`、`ControlTarget` | — | — |
 | 連動 | AutomationRule | `automation` | `AutomationRule`（不變） | `EquipmentInterlockRule`、`Interlock*` | `/api/control/interlocks` |
 | 控制紀錄 | ControlHistory | `control-history` | `ControlEntry`、`ControlCommand`（不變） | `EquipmentControlAudit` | — |
 | 操作紀錄 | OperationLog | `operation-log` | `OperationRecord`（不變） | `AuditEvent` | `/api/audit` |

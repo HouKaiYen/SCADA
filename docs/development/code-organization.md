@@ -20,6 +20,7 @@
 web/src/
   main.tsx              入口
   app/                  路由、工作區版型、Provider；只組合各功能，不放業務邏輯
+    pages/              組合多個功能的整頁（建置流程各步驟頁在 pages/setup/）
   features/<feature>/   一個領域功能，資料夾名稱取自術語表（kebab-case）
     components/         React 組件與其樣式
     hooks/              該功能的 React hook
@@ -46,14 +47,20 @@ web/src/
 
 | 層 | 功能 |
 |---|---|
-| 5 組合 | `app`、`setup` |
-| 4 畫面 | `graphics`、`point-board`、`automation`、`schedules`、`control-history`、`operation-log`、`energy`、`reliability`、`lighting`、`surveillance`、`elevator`、`intercom`、`alarm-location`、`accounts`、`licensing` |
-| 3 領域延伸 | `alarms`、`history`、`device-templates` |
-| 2 設備 | `equipment` |
-| 1 基礎 | `site`、`subsystems`、`communication`、`auth` |
+| 8 組合 | `app`（含 `app/pages/`） |
+| 7 跨功能畫面 | `point-board` |
+| 6 紀錄與定位 | `alarm-location`、`control-history`、`control-usage`、`operation-log` |
+| 5 畫面 | `lighting`、`surveillance`、`intercom`、`elevator`、`schedules`、`automation`、`device-templates` |
+| 4 領域 | `graphics`（看板、版面、標記等核心）、`alarms`（警報處理）、`cameras`（攝影機畫面與串流來源）、`energy`、`control-targets`、`reliability`、`accounts`、`licensing` |
+| 3 設備 | `equipment`（含點位的警報設定、頁面配置、歷史儲存設定） |
+| 2 案場與通訊 | `site`、`communication` |
+| 1 基礎 | `auth`、`subsystems` |
 | 0 共用 | `shared/*` |
 
-分層表為初稿，依實際依賴圖調整後定案（見文末導入狀態）。新增功能時在此表登記所屬的層。
+新增功能時在此表登記所屬的層。
+
+- 組合多個功能的整頁（建置流程步驟頁、依子系統切換的圖控頁、排程與連動分頁）放在 `app/pages/`，不放在任何一個功能裡。
+- 下層組件需要上層的組件或資料時，下層只定義所需的 props 型別，由 `app/pages/` 組合時傳入。例如 ③ 點位警報欄位需要 `alarm-location` 的攝影機選擇、② 位址表的「使用情形」需要點位資料。
 
 ### 命名
 
@@ -181,10 +188,10 @@ public Task<IResult> ListAsync(CancellationToken cancellationToken)
 
 | 規則 | 目前的檢查方式 | 由工具強制的時機 |
 |---|---|---|
-| 前端分層表定案 | 初稿 | 任務 2.1 依實際依賴圖調整 |
+| 前端分層表 | 已依任務 2.1 的依賴圖定案 | 搬移時發現未列的引用，依同樣原則調整本表 |
 | `@/` 路徑別名 | 審閱 | 任務 2.2 |
-| 公開入口、分層、循環依賴、檔名 | 審閱 | 任務 2.3 起由 ESLint 檢查，未搬移的功能列為暫時例外；任務 3.5 清空例外 |
-| 前端功能結構與術語表改名 | 審閱 | 任務 3.1–3.6 逐功能完成 |
+| 公開入口、分層、循環依賴、檔名 | 審閱 | 任務 2.3 起由 ESLint 檢查，未搬移的功能列為暫時例外；任務 3.8 清空例外 |
+| 前端功能結構與術語表改名 | 審閱 | 任務 3.1–3.9 逐功能完成 |
 | 後端建置設定 | `dotnet format` 檢查程式碼風格與明確型別 | 任務 4.1 |
 | 後端 xUnit 測試 | 目前為 `dotnet run --project tests/Scada.ProtocolTests` | 任務 4.2 改為 `dotnet test SCADA.slnx` |
 | 後端架構規則 | `pwsh -File tests/Test-CodeOrganization.ps1`（根目錄業務檔案、Controller action 區塊寫法） | 任務 4.3 由架構測試涵蓋 |
