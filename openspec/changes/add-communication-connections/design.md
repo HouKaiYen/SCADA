@@ -60,8 +60,20 @@
 
 ② 展開模組位址表時，對該模組所有位址（含未啟用）做診斷讀取，供試機對照原始值與判斷資料型別（2026-12-16 決定，選「開著頁面時臨時讀取」而非只顯示已啟用位址）。
 
-- `GET /api/acquisition/modules/{id}/readings`：回傳 `readAt` 與每個位址的 `{ addressId, value }` 或 `{ addressId, fault: { kind: "timeout" | "exception" | "offline", code? } }`。前端在位址表展開期間每 3 秒輪詢，收起或離開頁面即停止。
-- 診斷讀取沿用 `ModbusDriver` 與連線的逾時、重試，排入該連線既有的讀取佇列，不與採集同時送出（RTU 匯流排同一時間只能有一個請求）。同一模組 2 秒內的重複請求回傳快取結果。
+**快照 API**（② 與 ③ 共用，2026-12-16 合併 `add-equipment-point-mapping` 原本的 `/api/modules/{id}/registers`）：
+
+- `GET /api/acquisition/modules/{id}/readings?area=&offset=&count=`：不帶參數時為模組所有位址，帶 `area`、`offset`、`count`（≤ 4）時為該段位址（③ 資料型別比對用）。每個位址回傳 `{ ref, addressId?, readAt, value }` 或 `{ ref, addressId?, readAt?, fault: { kind, code? } }`，`kind` 為 `timeout`／`exception`／`offline`／`notCreated`（只有帶參數時會出現）。
+- 已啟用的位址取採集快取的最新原始值；未啟用的位址做診斷讀取。
+
+**即時推送**（2026-12-16 決定採 SignalR，不輪詢，與 `add-screen-realtime-updates` 同一套訂閱）：
+
+- ② 以 `SubscribeScreen("diagnostic:{moduleId}[,{moduleId}…]")` 訂閱目前展開的模組（最多 4 個，展開或收起時以新清單重新訂閱，符合「一條連線只訂閱一個畫面」），限工程角色。
+- 有訂閱者時，伺服器每 3 秒對這些模組的未啟用位址做診斷讀取，連同採集快取中已啟用位址的變化推送 `ModuleReadingsChanged { moduleId, readAt, changes: [{ addressId, value } | { addressId, fault }] }`，只送有變化的位址；沒有訂閱者時停止診斷讀取。重連或收到 `ScreenSnapshotRequired` 時重取快照。
+
+**讀取方式：**
+
+- 診斷讀取沿用 `ModbusDriver` 與連線的逾時、重試，排入該連線既有的讀取佇列，不與採集同時送出（RTU 匯流排同一時間只能有一個請求）。
+- 未啟用位址依模組的區塊大小合併相鄰位址批次讀取（`add-device-template-import` 決策 4）；整批回應例外碼時改為逐一讀取該批，找出失敗的位址。
 - 結果不寫入樣本、不影響點位品質與狀態彙總，不啟用位址、不計點位額度。
 - NModbus 的 `SlaveException` 對應 `exception` 與例外碼；逾時（含重試）對應 `timeout`；無法建立連線對應 `offline`。
 - 換算表在前端計算（`address-readings.ts` 的 `conversionTable`，沿用 `number-decode.ts` 的 `explainRegisters`），API 只回傳 16 位元原始值。BACnet 物件回傳讀到的值，不提供換算。
@@ -76,7 +88,7 @@
 - [逐一位址讀取在位址多時較慢] → 首版維持既有行為確保 NModbus 正常執行，批次讀取列為後續最佳化。
 - [Device 同時承載舊資料的「設備」語意] → 以類別 `communication-module` 區分，既有 Device 於 `add-equipment-point-mapping` 的遷移轉為模組並建立對應 Equipment。
 - [修改 IP、序列埠或 Unit ID 影響所有位址] → 表單提示影響的模組或位址數。
-- [診斷讀取拖慢採集，或在 RTU 匯流排上與採集衝突] → 排入連線的讀取佇列、2 秒快取、只在位址表展開時輪詢；位址多的模組逐一讀取會較久，`readAt` 讓工程人員知道資料時間。
+- [診斷讀取拖慢採集，或在 RTU 匯流排上與採集衝突] → 排入連線的讀取佇列、已啟用位址取採集快取、未啟用位址批次讀取，只在有訂閱者時讀取；`readAt` 讓工程人員知道資料時間。
 
 ## Migration Plan
 

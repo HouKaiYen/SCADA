@@ -23,5 +23,6 @@
 - [ ] 4.1 EF Core 遷移：`scada_modbus_connections` 的 TCP IP 與埠唯一索引、`timeout_ms` 與 `retries`（含範圍檢查，既有連線為預設值）、`scada_points.note`、設備類別 `communication-module`。以 `dotnet build SCADA.slnx` 與 `dotnet format SCADA.slnx --verify-no-changes --no-restore` 驗證，並確認既有資料可套用遷移。
 - [ ] 4.2 實作連線、模組、位址 API 與狀態彙總、稽核；新位址預設不啟用。新增 `web/tests/api/acquisition-connections.mjs`，以 `npm --prefix web run test:bdd` 驗證：清單含模組與狀態、各項驗證 400、重複 409、使用中刪除 409、變更類型 400、操作員 403 且資料不變、範圍與匯入的新增數／略過數／錯誤列、稽核含成功與拒絕。
 - [ ] 4.3 確認 NModbus 採集只讀取啟用位址並使用模組的 Unit ID：擴充 `web/tests/api/modbus-tcp.mjs`，驗證同一閘道下兩個 Unit ID 的位址各自讀取、未啟用位址不讀取、改 Unit ID 後下一輪以新站號讀取，以及模擬從站延遲回應時依連線的逾時與重試次數判斷成功或通訊中斷。
-- [ ] 4.4 實作 `GET /api/acquisition/modules/{id}/readings` 診斷讀取：模組所有位址（含未啟用）、排入連線讀取佇列、2 秒快取、例外碼／逾時／離線對應 fault，不寫樣本、不改品質與額度。擴充 `web/tests/api/modbus-tcp.mjs`，驗證未啟用位址可讀、模擬從站回例外碼 02 時回傳 fault、讀取後點位額度與樣本數不變、操作員 403。
-- [ ] 4.5 前端以 API 取代 `communication-store.ts` 與 `io-store.ts` 的連線、模組、位址資料，介面不變；位址表改以 readings API 於展開期間每 3 秒輪詢，移除示範讀值；在瀏覽器驗證新增、編輯、刪除與錯誤提示。
+- [ ] 4.4 實作 `GET /api/acquisition/modules/{id}/readings` 快照（② 全模組、③ 以 `area`／`offset`／`count` ≤ 4）：已啟用位址取採集快取、未啟用位址經連線讀取佇列批次診斷讀取（整批例外時逐一讀取）、例外碼／逾時／離線／未建立對應 fault，不寫樣本、不改品質與額度。擴充 `web/tests/api/modbus-tcp.mjs`，驗證未啟用位址可讀、模擬從站回例外碼 02 時只有該位址為 fault、讀取後點位額度與樣本數不變、操作員 403。
+- [ ] 4.5 實作 `diagnostic:{moduleId,…}` 畫面訂閱與 `ModuleReadingsChanged` 推送（沿用 `add-screen-realtime-updates` 的 `SubscribeScreen` 管線，限工程角色、最多 4 個模組、有訂閱者時每 3 秒讀取並只送變化、無訂閱者即停止）。於 `web/tests/api/realtime-screens.mjs` 驗證：訂閱後收到變化、改訂閱清單後不再收到已收起模組、取消訂閱後模擬從站不再收到未啟用位址的讀取、操作員訂閱被拒。
+- [ ] 4.6 前端以 API 取代 `communication-store.ts` 與 `io-store.ts` 的連線、模組、位址資料，介面不變；位址表以快照 API 載入、以 `diagnostic` 畫面訂閱更新，移除示範讀值；在瀏覽器驗證新增、編輯、刪除與錯誤提示。
