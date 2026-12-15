@@ -42,10 +42,11 @@ web/src/
   shared/api/     client.ts（openapi-fetch、Cookie、401／403 處理）、errors.ts（ProblemDetails 解析、欄位對應）、schema.d.ts（產生）
   shared/realtime/ connection.ts（SignalR 連線與狀態）、use-screen.ts（畫面訂閱）、alarm-events.ts
   shared/routing/  導覽、離開確認
-  features/<x>/
-    <x>-source.ts   該功能需要的資料操作介面（使用端定義）與 API 實作
-    <x>-queries.ts  TanStack Query 的 query／mutation hook，組件只用這層
-    其餘            既有組件與純邏輯模組（不變）
+  features/<x>/      依 docs/development/code-organization.md（standardize-codebase-architecture）
+    api/
+      <x>-source.ts   該功能需要的資料操作介面（使用端定義）與 API 實作
+      <x>-queries.ts  TanStack Query 的 query／mutation hook，組件只用這層
+    components/、hooks/、model/、index.ts  既有組件與純邏輯模組（內容不變）
 ```
 
 - 介面由功能自己定義（例如 `SiteConfigurationSource { load(); save(config, revision) }`），API 實作放同一檔；測試以 `msw` 模擬 HTTP，不需要第二份實作。
