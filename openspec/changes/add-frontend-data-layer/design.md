@@ -82,9 +82,15 @@ web/src/
 | 7 | `schedule-store`、`rule-store`、操作紀錄、控制紀錄 | `add-schedule-targets-and-control-history`、`add-automation-rules` |
 | 8 | 能源（卡片順序、虛擬電表、需量卸載、費率、分析）、`reliability-store` | 能源各 change、`build-scada-v1` 5.x |
 
-每個模組改接時同一提交移除其 localStorage 實作、示範資料與相關 `Preview` 命名；`useAutoJumpPreference` 等使用者偏好保留在瀏覽器。全部完成後 `PreviewApp`、`preview-routes` 等更名，`/property` 預覽頁依產品需求另議。
+每個模組改接時同一提交移除其 localStorage 實作、示範資料與相關 `Preview` 命名；`useAutoJumpPreference` 等使用者偏好保留在瀏覽器。全部完成後 `PreviewApp`、`preview-routes` 等更名。
 
 替代方案：保留每個模組的本機實作作為預覽模式。每次改功能要改兩份，使用者選擇不採用。尚無後端的新功能範例可先寫暫時的本機實作，該功能後端完成時一併移除。
+
+### 7. 系統入口與身分
+
+- 入口以登記表列出產品（目前只有 SCADA）：每項為名稱、說明、路由前綴與是否可用。只有一項時，`/` 直接進入該產品（未登入先到登入頁）；登記兩項以上時 `/` 顯示入口清單。日後新增產品只需新增路由與登記一項，不改登入與既有路由。`/property` 預覽頁移除（2026-12-16 決定）。
+- 身分與授權分開：`app/session` 只負責身分（登入、登出、目前帳號、需換密碼、工作階段過期），SCADA 的角色與授權由 SCADA 自己的能力查詢（`/api/auth/capabilities`）取得並只用於 SCADA 路由。日後帳號密碼與其他產品（例如物業管理）共用時，只替換身分驗證的來源，SCADA 的權限判斷不變；其他產品的權限由該產品自行處理。登入頁文字不綁定 SCADA。
+- 替代方案：把產品入口與權限合併在同一份角色資料。共用帳號時兩個產品的權限會互相牽動，不採用。
 
 ## Risks / Trade-offs
 
@@ -100,6 +106,6 @@ web/src/
 3. 依順序表逐模組改接，每個模組一筆可獨立驗證的提交。
 4. 回退：還原前端版本即可；後端錯誤內容的變更不影響狀態碼。
 
-## Open Questions
+## Resolved Questions
 
-- `/property`（物業管理）預覽入口的去留，待產品方向確定。
+- `/property`（物業管理）預覽入口：移除（2026-12-16 使用者決定），保留日後增加入口的彈性，見決策 7。
