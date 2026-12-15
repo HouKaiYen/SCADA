@@ -36,4 +36,5 @@
 ## Workflow follow-up
 
 - 第 3 節各項依對應後端任務完成後進行；1.7 的新事件依賴 `add-screen-realtime-updates`。
+- 第 3 節各模組改接，須等 `standardize-codebase-architecture` 第 3 組把該功能搬到新結構後再開始，新程式放在 `features/<x>/api/`；第 1、2 節的共用部分不受影響（2026-12-16 決定先整理結構）。
 - `/property` 預覽入口已決定移除，入口改為可登記的清單（design 決策 7）。
