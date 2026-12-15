@@ -56,6 +56,17 @@
 
 `scada_modbus_connections` 新增 `timeout_ms`（100–10000，預設 1000）與 `retries`（0–5，預設 1），以 check constraint 保證範圍，既有連線遷移為預設值。`ModbusDriver` 以連線的逾時取代固定 1 秒，逾時後重試指定次數，全部失敗才回報 `communicationLost`；控制寫入同樣套用。API 的連線欄位為 `timeoutMs`、`retries`，與前端預覽一致（2026-12-14 決定，取代原「非目標」中的逾時重試）。
 
+### 5b. 位址原始值的診斷讀取
+
+② 展開模組位址表時，對該模組所有位址（含未啟用）做診斷讀取，供試機對照原始值與判斷資料型別（2026-12-16 決定，選「開著頁面時臨時讀取」而非只顯示已啟用位址）。
+
+- `GET /api/acquisition/modules/{id}/readings`：回傳 `readAt` 與每個位址的 `{ addressId, value }` 或 `{ addressId, fault: { kind: "timeout" | "exception" | "offline", code? } }`。前端在位址表展開期間每 3 秒輪詢，收起或離開頁面即停止。
+- 診斷讀取沿用 `ModbusDriver` 與連線的逾時、重試，排入該連線既有的讀取佇列，不與採集同時送出（RTU 匯流排同一時間只能有一個請求）。同一模組 2 秒內的重複請求回傳快取結果。
+- 結果不寫入樣本、不影響點位品質與狀態彙總，不啟用位址、不計點位額度。
+- NModbus 的 `SlaveException` 對應 `exception` 與例外碼；逾時（含重試）對應 `timeout`；無法建立連線對應 `offline`。
+- 換算表在前端計算（`address-readings.ts` 的 `conversionTable`，沿用 `number-decode.ts` 的 `explainRegisters`），API 只回傳 16 位元原始值。BACnet 物件回傳讀到的值，不提供換算。
+- 權限同其他通訊 API（`AccountsModule.Import`）；診斷讀取不記稽核（只讀）。
+
 ### 6. ② 的步驟狀態維持「可設定」
 
 只用 BACnet 的案場不需要 Modbus 連線，② 不判斷完成。
@@ -65,6 +76,7 @@
 - [逐一位址讀取在位址多時較慢] → 首版維持既有行為確保 NModbus 正常執行，批次讀取列為後續最佳化。
 - [Device 同時承載舊資料的「設備」語意] → 以類別 `communication-module` 區分，既有 Device 於 `add-equipment-point-mapping` 的遷移轉為模組並建立對應 Equipment。
 - [修改 IP、序列埠或 Unit ID 影響所有位址] → 表單提示影響的模組或位址數。
+- [診斷讀取拖慢採集，或在 RTU 匯流排上與採集衝突] → 排入連線的讀取佇列、2 秒快取、只在位址表展開時輪詢；位址多的模組逐一讀取會較久，`readAt` 讓工程人員知道資料時間。
 
 ## Migration Plan
 
