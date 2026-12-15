@@ -16,9 +16,12 @@
 - [ ] 3.1 整理 `web/src/features/io/io.ts` 的參考位址解析與格式化、範圍產生（同區段、500 上限、協定位址加區段換算）、CSV／貼上解析、重複略過，以 `io.test.ts` 驗證規格中各情境並提交。
 - [ ] 3.2 整理 `ModulePanel.tsx`、`AddressPanel.tsx` 並接入 `CommunicationStep`：連線展開模組清單（Unit ID 範圍與重複、模組使用中不可刪）、模組位址清單（加入範圍、匯入、備註、使用情形、使用中不可刪）、連線刪除改以模組數判斷。在瀏覽器驗證規格情境，並以 lint、typecheck、test、format 驗證後提交。
 
+- [ ] 3.3 位址原始值預覽：`address-readings.ts` 以 TDD 實作原始值文字、讀取失敗原因、換算表（四種順序、16 位元不適用、缺少或讀取失敗的後續位址）與示範讀值（由示範工程值反推暫存器）；`RawValueCell.tsx` 懸停／鍵盤停留顯示換算表並標示點位目前設定，`AddressPanel` 加入原始值欄與上次讀取時間。以 lint、typecheck、test 驗證，並在瀏覽器 1280 與 390 寬度檢查換算表不超出視窗。
+
 ## 4. 伺服器端保存
 
 - [ ] 4.1 EF Core 遷移：`scada_modbus_connections` 的 TCP IP 與埠唯一索引、`timeout_ms` 與 `retries`（含範圍檢查，既有連線為預設值）、`scada_points.note`、設備類別 `communication-module`。以 `dotnet build SCADA.slnx` 與 `dotnet format SCADA.slnx --verify-no-changes --no-restore` 驗證，並確認既有資料可套用遷移。
 - [ ] 4.2 實作連線、模組、位址 API 與狀態彙總、稽核；新位址預設不啟用。新增 `web/tests/api/acquisition-connections.mjs`，以 `npm --prefix web run test:bdd` 驗證：清單含模組與狀態、各項驗證 400、重複 409、使用中刪除 409、變更類型 400、操作員 403 且資料不變、範圍與匯入的新增數／略過數／錯誤列、稽核含成功與拒絕。
 - [ ] 4.3 確認 NModbus 採集只讀取啟用位址並使用模組的 Unit ID：擴充 `web/tests/api/modbus-tcp.mjs`，驗證同一閘道下兩個 Unit ID 的位址各自讀取、未啟用位址不讀取、改 Unit ID 後下一輪以新站號讀取，以及模擬從站延遲回應時依連線的逾時與重試次數判斷成功或通訊中斷。
-- [ ] 4.4 前端以 API 取代 `communication-store.ts` 與 `io-store.ts` 的連線、模組、位址資料，介面不變；在瀏覽器驗證新增、編輯、刪除與錯誤提示。
+- [ ] 4.4 實作 `GET /api/acquisition/modules/{id}/readings` 診斷讀取：模組所有位址（含未啟用）、排入連線讀取佇列、2 秒快取、例外碼／逾時／離線對應 fault，不寫樣本、不改品質與額度。擴充 `web/tests/api/modbus-tcp.mjs`，驗證未啟用位址可讀、模擬從站回例外碼 02 時回傳 fault、讀取後點位額度與樣本數不變、操作員 403。
+- [ ] 4.5 前端以 API 取代 `communication-store.ts` 與 `io-store.ts` 的連線、模組、位址資料，介面不變；位址表改以 readings API 於展開期間每 3 秒輪詢，移除示範讀值；在瀏覽器驗證新增、編輯、刪除與錯誤提示。
