@@ -1,5 +1,21 @@
 # SCADA 儲存庫協作規範
 
+## 規格與實作流程（OpenSpec＋superpowers）
+
+OpenSpec 管規格與任務，superpowers 管每項任務的執行方式。設計與計畫只寫在 OpenSpec，不另寫 `docs/superpowers/specs/` 或 superpowers 計畫檔。
+
+1. 需求與設計：用 brainstorming 對話釐清；畫面需求先做可操作範例，使用者試過再寫 OpenSpec change（proposal、design、spec、tasks）。
+2. 規格檢查：提交規格前執行 `openspec validate --all --strict`，並搜尋其他進行中的 change（排除 archive），找出重複的 API、功能或相反的決策。有衝突時列選項請使用者決定，再一併更新相關 change。
+3. 實作：以 `openspec-apply-change` 依 `tasks.md` 順序逐項進行，`tasks.md` 即計畫；單項過大時在當次對話拆小步驟，不另寫計畫檔。
+4. 每項任務內：
+   - 依 `superpowers:test-driven-development` 先把對應的規格情境寫成失敗的測試，再實作與重構。
+   - 測試失敗或行為異常時，先依 `superpowers:systematic-debugging` 找根因再修。
+   - 宣告完成前依 `superpowers:verification-before-completion` 實際執行任務列出的檢查並確認結果。
+   - 勾選 `tasks.md` 該項，與程式、測試同一筆提交。
+5. 實作中發現規格不對：先以 `openspec-update-change` 修改規格並重做第 2 步檢查，再繼續實作。
+6. 多項任務：彼此獨立的任務可用 `superpowers:subagent-driven-development` 或 `superpowers:dispatching-parallel-agents` 平行進行；有先後依賴的依序完成並提交。
+7. 收尾：以 `superpowers:requesting-code-review` 審查，審查時逐條對照 spec 需求是否都有測試；以 `superpowers:finishing-a-development-branch` 決定整合方式（推送、PR、合併各需授權）；合併後以 `openspec-archive-change` 歸檔，把 delta 併入 `openspec/specs/`。
+
 ## 自主本機提交
 
 - 在 Gitflow 對應工作分支完成可獨立審閱的工作，且相關建置、檢查或測試皆通過後，自行建立本機提交。
