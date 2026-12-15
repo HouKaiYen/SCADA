@@ -8,7 +8,7 @@
 ## 2. 前端工具
 
 - [x] 2.1 以 `madge` 產生 `web/src` 依賴圖與循環清單，依實際引用調整決策 3 的分層表並寫入規範；結果附在提交正文。
-- [ ] 2.2 加入 `@/` 路徑別名（`tsconfig.json`、Vite），把跨功能的 `../../` 改為 `@/features/...`。以 typecheck、lint、test、build 驗證，畫面行為不變。
+- [x] 2.2 加入 `@/` 路徑別名（`tsconfig.json`、Vite），把跨功能的 `../../` 改為 `@/features/...`。以 typecheck、lint、test、build 驗證，畫面行為不變。
 - [ ] 2.3 加入 `eslint-plugin-boundaries`、`eslint-plugin-import-x`、`eslint-plugin-check-file` 與命名規則；未遷移的功能列為暫時例外。以刻意違反的樣本（跨功能深層 import、循環、錯誤檔名）確認 lint 失敗，再移除樣本並確認 `npm --prefix web run lint` 通過。
 
 ## 3. 前端功能搬移（每個功能先搬移、再依術語表改名，各一筆提交；搬完即移出例外清單）

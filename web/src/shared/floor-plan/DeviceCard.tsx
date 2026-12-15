@@ -1,5 +1,5 @@
-import { EquipmentIcon } from '../ui/EquipmentIcon';
-import { PointStatusBadge } from '../ui/PointStatusBadge';
+import { EquipmentIcon } from '@/shared/ui/EquipmentIcon';
+import { PointStatusBadge } from '@/shared/ui/PointStatusBadge';
 import { arrangeRows, isTile } from './card-layout';
 import { cardPoints, pointIconState } from './device-status';
 import type { FloorDevice, FloorPoint } from './types';

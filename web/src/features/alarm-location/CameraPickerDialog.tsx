@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
-import { defaultEquipmentIcon } from '../io/icons';
-import type { Equipment, IoData } from '../io/io';
-import { usePlanSrc } from '../site/use-plan-src';
-import { toggleCamera } from '../surveillance/camera-coverage';
-import { CameraFeed } from '../surveillance/CameraFeed';
+import { EquipmentIcon } from '@/shared/ui/EquipmentIcon';
+import { defaultEquipmentIcon } from '@/features/io/icons';
+import type { Equipment, IoData } from '@/features/io/io';
+import { usePlanSrc } from '@/features/site/use-plan-src';
+import { toggleCamera } from '@/features/surveillance/camera-coverage';
+import { CameraFeed } from '@/features/surveillance/CameraFeed';
 import { locationOf } from './alarm-location';
 import { LocationPlan } from './LocationPlan';
-import '../site/page-plan.css';
+import '@/features/site/page-plan.css';
 import './alarm-location.css';
 
 /**

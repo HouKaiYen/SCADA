@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { demoReadings, loadIo } from '../io/io-store';
+import { demoReadings, loadIo } from '@/features/io/io-store';
 import { historySource } from './history-source';
 import { loadLoadShedding } from './load-shedding';
 import { MeterCardView } from './MeterCardView';

@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import type { MeterKind } from '../io/io';
-import { demoReadings, loadIo } from '../io/io-store';
-import { meterKindNames } from '../io/meter';
-import { siteInfo } from '../io/point-shared';
+import type { MeterKind } from '@/features/io/io';
+import { demoReadings, loadIo } from '@/features/io/io-store';
+import { meterKindNames } from '@/features/io/meter';
+import { siteInfo } from '@/features/io/point-shared';
 import { loadCardOrder, orderCards } from './card-order';
 import { AnalysisViews, useAnalysisView } from './AnalysisViews';
 import { EnergyAnalysis } from './EnergyAnalysis';

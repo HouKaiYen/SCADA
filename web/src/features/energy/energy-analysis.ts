@@ -1,5 +1,5 @@
-import type { MeterKind } from '../io/io';
-import { demoReadings, loadIo } from '../io/io-store';
+import type { MeterKind } from '@/features/io/io';
+import { demoReadings, loadIo } from '@/features/io/io-store';
 import { loadCardOrder, orderCards } from './card-order';
 import { historySource } from './history-source';
 import {

@@ -27,8 +27,8 @@ import { DataTypeFields } from './DataTypeFields';
 import { IconPicker } from './IconPicker';
 import { defaultPointIcon, textsForIcon } from './icons';
 import { ScaleFields } from './ScaleFields';
-import { pointUsage, usageText } from '../control-usage/point-usage';
-import { ControlSummary } from '../control-history/ControlSummary';
+import { pointUsage, usageText } from '@/features/control-usage/point-usage';
+import { ControlSummary } from '@/features/control-history/ControlSummary';
 import './io.css';
 
 /** 點位設定：設備、名稱、角色、解碼、狀態文字或單位、警報。 */

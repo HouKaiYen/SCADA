@@ -1,8 +1,8 @@
-import type { Equipment, IoData, PagePlacement } from '../io/io';
-import { loadSiteConfig } from '../site/site-floor-store';
-import { isBoardPage, type SiteFloor } from '../site/site-floors';
-import { isConfigured } from '../subsystems/preview-subsystems';
-import { orderedSubsystems } from '../subsystems/subsystem-order';
+import type { Equipment, IoData, PagePlacement } from '@/features/io/io';
+import { loadSiteConfig } from '@/features/site/site-floor-store';
+import { isBoardPage, type SiteFloor } from '@/features/site/site-floors';
+import { isConfigured } from '@/features/subsystems/preview-subsystems';
+import { orderedSubsystems } from '@/features/subsystems/subsystem-order';
 import { initialBoard, loadBoardContext } from './board-context';
 import { isOnBoard, placeItem, type BoardItem } from './point-board';
 import { savePointBoard } from './point-board-store';

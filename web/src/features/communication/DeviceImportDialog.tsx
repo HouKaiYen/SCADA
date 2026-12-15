@@ -5,11 +5,11 @@ import {
   readRequests,
   toImportRow,
   type DeviceTemplate,
-} from '../io/device-template';
-import { parseTemplateFile } from '../io/device-template-file';
-import type { IoData } from '../io/io';
-import { hasPages } from '../io/meter';
-import { siteInfo } from '../io/point-shared';
+} from '@/features/io/device-template';
+import { parseTemplateFile } from '@/features/io/device-template-file';
+import type { IoData } from '@/features/io/io';
+import { hasPages } from '@/features/io/meter';
+import { siteInfo } from '@/features/io/point-shared';
 import { connectionLabel, type ModbusConnection } from './communication';
 
 const newTarget = 'new';

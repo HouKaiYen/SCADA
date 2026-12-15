@@ -1,13 +1,13 @@
-import { loadGraphicLayout } from '../graphics/graphic-layout-store';
-import { spreadPosition } from '../graphics/subsystems/graphic-view';
-import { placedOn } from '../io/equipment-pages';
-import { isFirePanel } from '../io/fire-panel';
-import type { Equipment, IoData } from '../io/io';
-import { loadSiteConfig } from '../site/site-floor-store';
-import { planSizeOf, planWidth } from '../site/site-plan';
-import { covers, listedCameras } from '../surveillance/camera-coverage';
-import { loadCameras } from '../surveillance/camera-store';
-import { subsystems } from '../subsystems/preview-subsystems';
+import { loadGraphicLayout } from '@/features/graphics/graphic-layout-store';
+import { spreadPosition } from '@/features/graphics/subsystems/graphic-view';
+import { placedOn } from '@/features/io/equipment-pages';
+import { isFirePanel } from '@/features/io/fire-panel';
+import type { Equipment, IoData } from '@/features/io/io';
+import { loadSiteConfig } from '@/features/site/site-floor-store';
+import { planSizeOf, planWidth } from '@/features/site/site-plan';
+import { covers, listedCameras } from '@/features/surveillance/camera-coverage';
+import { loadCameras } from '@/features/surveillance/camera-store';
+import { subsystems } from '@/features/subsystems/preview-subsystems';
 
 /** 沒有平面圖時以預設圖面大小判斷攝影機（與示範圖相同比例） */
 const defaultSize = { width: planWidth, height: Math.round(planWidth * 0.713) };

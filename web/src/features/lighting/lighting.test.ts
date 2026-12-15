@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyAlarm, type IoData, type IoPoint } from '../io/io';
+import { emptyAlarm, type IoData, type IoPoint } from '@/features/io/io';
 import {
   addHole,
   addVertex,

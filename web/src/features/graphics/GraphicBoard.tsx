@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { StatusMarker, iconMarker } from '../../shared/ui/StatusMarker';
-import type { IconKind, IconState } from '../../shared/floor-plan/types';
-import type { SiteFloor } from '../site/site-floors';
+import { StatusMarker, iconMarker } from '@/shared/ui/StatusMarker';
+import type { IconKind, IconState } from '@/shared/floor-plan/types';
+import type { SiteFloor } from '@/features/site/site-floors';
 import './preview-graphics.css';
 
 export type LegendItem = {

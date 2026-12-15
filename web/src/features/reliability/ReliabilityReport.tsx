@@ -1,7 +1,7 @@
-import { chartTheme, seriesColor } from '../../shared/charts/chart-theme';
-import { MiniPie } from '../../shared/charts/MiniPie';
-import { loadIo } from '../io/io-store';
-import { siteInfo } from '../io/point-shared';
+import { chartTheme, seriesColor } from '@/shared/charts/chart-theme';
+import { MiniPie } from '@/shared/charts/MiniPie';
+import { loadIo } from '@/features/io/io-store';
+import { siteInfo } from '@/features/io/point-shared';
 import {
   bindingErrors,
   formatHours,

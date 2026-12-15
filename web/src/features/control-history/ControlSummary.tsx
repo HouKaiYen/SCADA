@@ -1,9 +1,9 @@
-import { sourceNames } from '../automation/conflict';
+import { sourceNames } from '@/features/automation/conflict';
 import {
   loadCatalog,
   valueText,
   type Catalog,
-} from '../automation/rule-catalog';
+} from '@/features/automation/rule-catalog';
 import { loadSummary } from './control-history';
 import './control-history.css';
 

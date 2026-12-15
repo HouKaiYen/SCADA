@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Schedules } from '../schedules/Schedules';
+import { Schedules } from '@/features/schedules/Schedules';
 import { AutomationRules } from './AutomationRules';
 import { ConflictDemo } from './ConflictDemo';
 import './automation.css';

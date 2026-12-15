@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
-import type { AlarmLevel, IoData } from '../io/io';
-import { loadIo, saveIo } from '../io/io-store';
-import { placeOf, siteInfo } from '../io/point-shared';
+import type { AlarmLevel, IoData } from '@/features/io/io';
+import { loadIo, saveIo } from '@/features/io/io-store';
+import { placeOf, siteInfo } from '@/features/io/point-shared';
 import {
   addFloorGroups,
   addGroup,
@@ -20,10 +20,17 @@ import {
 } from './alarm-store';
 import { AlarmTrial, type Trial } from './AlarmTrial';
 import { PointAlarmDrawer } from './PointAlarmDrawer';
-import { groupTarget, resolveTarget, targetHref } from '../io/alarm-target';
-import { boardGroups, equipmentAppears } from '../point-board/board-pages';
-import { targetName } from '../point-board/AlarmTargetField';
-import '../io/io.css';
+import {
+  groupTarget,
+  resolveTarget,
+  targetHref,
+} from '@/features/io/alarm-target';
+import {
+  boardGroups,
+  equipmentAppears,
+} from '@/features/point-board/board-pages';
+import { targetName } from '@/features/point-board/AlarmTargetField';
+import '@/features/io/io.css';
 import './alarm-step.css';
 
 /** 建置流程 ④ 警報：發生時的反應、警報群組與全案場總表；點位的警報條件可在側邊欄直接修改。 */

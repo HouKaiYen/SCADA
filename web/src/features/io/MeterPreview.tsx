@@ -1,5 +1,5 @@
-import { meterCard } from '../energy/meters';
-import { MeterCardView } from '../energy/MeterCardView';
+import { meterCard } from '@/features/energy/meters';
+import { MeterCardView } from '@/features/energy/MeterCardView';
 import type { Equipment, IoData } from './io';
 import { demoReadings } from './io-store';
 import { siteInfo } from './point-shared';

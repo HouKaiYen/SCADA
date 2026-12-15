@@ -1,18 +1,18 @@
-import { ControlSummary } from '../control-history/ControlSummary';
+import { ControlSummary } from '@/features/control-history/ControlSummary';
 import { useState, type ReactNode } from 'react';
 import {
   ControlButton,
   ControlSelect,
   ControlSwitch,
   SetpointInput,
-} from '../../shared/floor-plan/controls';
+} from '@/shared/floor-plan/controls';
 import type {
   FloorDevice,
   FloorPoint,
   IconKind,
   IconState,
   SignalType,
-} from '../../shared/floor-plan/types';
+} from '@/shared/floor-plan/types';
 import { pairIconState } from './bit-pair';
 import {
   canSwitch,

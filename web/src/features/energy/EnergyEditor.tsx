@@ -1,14 +1,14 @@
 import { useRef, useState, type PointerEvent } from 'react';
-import { moveTo } from '../../shared/ordering/ordering';
-import type { MeterItemKey, MeterKind } from '../io/io';
-import { demoReadings, loadIo, saveIo } from '../io/io-store';
+import { moveTo } from '@/shared/ordering/ordering';
+import type { MeterItemKey, MeterKind } from '@/features/io/io';
+import { demoReadings, loadIo, saveIo } from '@/features/io/io-store';
 import {
   displayedItems,
   meterItems,
   meterKindNames,
   meterSettings,
-} from '../io/meter';
-import { siteInfo } from '../io/point-shared';
+} from '@/features/io/meter';
+import { siteInfo } from '@/features/io/point-shared';
 import {
   loadCardOrder,
   mergeOrder,
@@ -19,8 +19,11 @@ import { AnalysisViews, useAnalysisView } from './AnalysisViews';
 import { EnergyAnalysis } from './EnergyAnalysis';
 import { EnergyPages } from './EnergyPages';
 import { historySource } from './history-source';
-import { loadSamplingDefaults, meterPoints } from '../io/history-sampling';
-import { SamplingDefaultsPanel } from '../io/SamplingDefaultsPanel';
+import {
+  loadSamplingDefaults,
+  meterPoints,
+} from '@/features/io/history-sampling';
+import { SamplingDefaultsPanel } from '@/features/io/SamplingDefaultsPanel';
 import { LoadSheddingSettings } from './LoadSheddingSettings';
 import { MeterHistoryDialog } from './MeterHistoryDialog';
 import { VirtualMeterSettings } from './VirtualMeterSettings';

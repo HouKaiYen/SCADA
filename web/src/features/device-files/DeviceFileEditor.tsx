@@ -1,13 +1,16 @@
 import { useState } from 'react';
-import { templateProblems, type DeviceTemplate } from '../io/device-template';
+import {
+  templateProblems,
+  type DeviceTemplate,
+} from '@/features/io/device-template';
 import {
   parseTemplateFile,
   templateFileName,
   toTemplateFile,
-} from '../io/device-template-file';
-import { sampleTemplates } from '../io/device-file-samples';
+} from '@/features/io/device-template-file';
+import { sampleTemplates } from '@/features/io/device-file-samples';
 import { TemplateEditor } from './TemplateEditor';
-import '../communication/communication.css';
+import '@/features/communication/communication.css';
 import './device-files.css';
 
 type Document = {

@@ -1,5 +1,5 @@
-import { connectionLabel } from '../communication/communication';
-import { loadConnections } from '../communication/communication-store';
+import { connectionLabel } from '@/features/communication/communication';
+import { loadConnections } from '@/features/communication/communication-store';
 import { isBacnet, modulesOf, type IoModule } from './io';
 
 /** 通訊模組選單的選項：Modbus 模組依連線分組，BACnet/IP 設備另成一組。 */

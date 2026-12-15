@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import type { Equipment } from '../io/io';
-import { loadIo } from '../io/io-store';
-import { siteInfo } from '../io/point-shared';
-import { orderedSubsystems } from '../subsystems/subsystem-order';
+import type { Equipment } from '@/features/io/io';
+import { loadIo } from '@/features/io/io-store';
+import { siteInfo } from '@/features/io/point-shared';
+import { orderedSubsystems } from '@/features/subsystems/subsystem-order';
 import {
   bindingErrors,
   hasSignal,

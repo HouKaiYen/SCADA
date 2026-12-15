@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
-import { StatusMarker } from '../../shared/ui/StatusMarker';
-import type { MarkerPosition } from '../../shared/floor-plan/marker-position';
-import { coverageRatio } from '../surveillance/camera-coverage';
-import { coveragePath, type Camera } from '../surveillance/cameras';
-import '../../shared/ui/status-marker.css';
-import '../surveillance/surveillance.css';
+import { StatusMarker } from '@/shared/ui/StatusMarker';
+import type { MarkerPosition } from '@/shared/floor-plan/marker-position';
+import { coverageRatio } from '@/features/surveillance/camera-coverage';
+import { coveragePath, type Camera } from '@/features/surveillance/cameras';
+import '@/shared/ui/status-marker.css';
+import '@/features/surveillance/surveillance.css';
 import './alarm-location.css';
 
 /**

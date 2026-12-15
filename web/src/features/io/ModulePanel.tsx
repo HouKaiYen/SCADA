@@ -1,5 +1,5 @@
 import { Fragment, useState, type ReactNode } from 'react';
-import type { LinkStatus } from '../communication/communication';
+import type { LinkStatus } from '@/features/communication/communication';
 import { AddressPanel } from './AddressPanel';
 import { modulesOf, moduleStatus, type IoData, type ModbusModule } from './io';
 import './io.css';

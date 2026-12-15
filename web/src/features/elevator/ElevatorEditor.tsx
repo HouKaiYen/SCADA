@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { loadIo } from '../io/io-store';
-import type { VideoSource } from '../surveillance/cameras';
-import { cleanSource, streamUrlError } from '../surveillance/stream-source';
-import { StreamSourceFields } from '../surveillance/StreamSourceFields';
-import '../surveillance/surveillance.css';
+import { loadIo } from '@/features/io/io-store';
+import type { VideoSource } from '@/features/surveillance/cameras';
+import {
+  cleanSource,
+  streamUrlError,
+} from '@/features/surveillance/stream-source';
+import { StreamSourceFields } from '@/features/surveillance/StreamSourceFields';
+import '@/features/surveillance/surveillance.css';
 import {
   elevatorsOf,
   loadElevatorCameras,

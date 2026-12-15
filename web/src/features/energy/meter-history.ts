@@ -1,5 +1,5 @@
-import type { TrendPoint } from '../../shared/charts/TrendChart';
-import type { MeterKind } from '../io/io';
+import type { TrendPoint } from '@/shared/charts/TrendChart';
+import type { MeterKind } from '@/features/io/io';
 
 /** 歷史區間：粒度隨區間放大，點數都在 24～42 之間。 */
 export type HistoryRange = 'day' | 'week' | 'month';

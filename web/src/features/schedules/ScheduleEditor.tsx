@@ -5,8 +5,8 @@ import {
   targetValid,
   valueText,
   type Catalog,
-} from '../automation/rule-catalog';
-import { ValueInput } from '../automation/RuleFields';
+} from '@/features/automation/rule-catalog';
+import { ValueInput } from '@/features/automation/RuleFields';
 import {
   dateKey,
   onlyTimesChanged,

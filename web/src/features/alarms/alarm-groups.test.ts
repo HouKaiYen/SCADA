@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyAlarm, type AlarmLevel } from '../io/io';
+import { emptyAlarm, type AlarmLevel } from '@/features/io/io';
 import {
   addFloorGroups,
   addGroup,

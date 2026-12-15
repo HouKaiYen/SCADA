@@ -1,4 +1,4 @@
-import type { IconKind, IconState } from '../../shared/floor-plan/types';
+import type { IconKind, IconState } from '@/shared/floor-plan/types';
 import type { Decode } from './io';
 
 export type IconOption = { kind: IconKind; label: string };

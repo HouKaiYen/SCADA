@@ -1,4 +1,4 @@
-import type { MarkerPosition } from '../../shared/floor-plan/marker-position';
+import type { MarkerPosition } from '@/shared/floor-plan/marker-position';
 import type { CameraView } from './cameras';
 
 /** 視角扇形長度占圖面寬度的比例；監視圖控的扇形與警報位置的判斷共用 */

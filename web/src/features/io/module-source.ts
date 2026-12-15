@@ -1,7 +1,7 @@
 import {
   connectionLabel,
   type ModbusConnection,
-} from '../communication/communication';
+} from '@/features/communication/communication';
 import { isBacnet, type IoModule } from './io';
 
 /**

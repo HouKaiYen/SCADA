@@ -1,5 +1,5 @@
-import { defaultMarkerBaseSize } from '../../shared/floor-plan/marker-scale';
-import type { SiteFloor } from '../site/site-floors';
+import { defaultMarkerBaseSize } from '@/shared/floor-plan/marker-scale';
+import type { SiteFloor } from '@/features/site/site-floors';
 import type { MarkerPositions } from './subsystems/graphic-view';
 
 /** 位置依子系統與頁面保存，標記大小與文字顯示由子系統各頁面共用。 */

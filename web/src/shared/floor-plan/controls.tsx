@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { EquipmentIcon } from '../ui/EquipmentIcon';
+import { EquipmentIcon } from '@/shared/ui/EquipmentIcon';
 import type { FeedbackStatus } from './command-feedback';
 import { evaluateDraft, stepDraft } from './setpoint';
 

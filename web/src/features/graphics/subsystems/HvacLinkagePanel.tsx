@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { IoPoint } from '../../io/io';
+import type { IoPoint } from '@/features/io/io';
 import { defaultThreshold, type HvacLinkage } from './hvac-linkage';
 
 /** 溫濕度連動設定；平時收合，只顯示是否啟用。 */

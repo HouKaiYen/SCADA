@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { loadIo } from '../io/io-store';
+import { loadIo } from '@/features/io/io-store';
 import {
   demoLicenseFile,
   readLicenseFile,

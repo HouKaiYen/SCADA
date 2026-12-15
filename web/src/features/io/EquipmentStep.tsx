@@ -1,18 +1,18 @@
 import { moduleSource } from './module-source';
-import { loadConnections } from '../communication/communication-store';
-import { pointUsage, usageText } from '../control-usage/point-usage';
+import { loadConnections } from '@/features/communication/communication-store';
+import { pointUsage, usageText } from '@/features/control-usage/point-usage';
 import { useState } from 'react';
-import { StatusBadge } from '../communication/CommunicationStep';
+import { StatusBadge } from '@/features/communication/CommunicationStep';
 import { refreshAlarmTexts } from './alarm-defaults';
 import { AddressPicker } from './AddressPicker';
 import { EquipmentCopyForm } from './EquipmentCopyForm';
 import { codeLabel } from './code-radix';
 import { EquipmentPreview } from './EquipmentPreview';
-import { AlarmTargetField } from '../point-board/AlarmTargetField';
+import { AlarmTargetField } from '@/features/point-board/AlarmTargetField';
 import {
   EquipmentPagesField,
   PointPagesField,
-} from '../point-board/PagePlacementFields';
+} from '@/features/point-board/PagePlacementFields';
 import { firePanelTypes, isFirePanel } from './fire-panel';
 import { IconPicker } from './IconPicker';
 import { defaultEquipmentIcon } from './icons';
@@ -54,7 +54,7 @@ import { PointEditor } from './PointEditor';
 import { decodeFor, siteInfo } from './point-shared';
 import { SimCell } from './SimCell';
 import { hasOnOff, isArmed, type Simulation } from './simulation';
-import { SubsystemSelect } from '../subsystems/SubsystemSelect';
+import { SubsystemSelect } from '@/features/subsystems/SubsystemSelect';
 import './io.css';
 
 type Picking = { mode: 'add' } | { mode: 'replace'; pointId: string };

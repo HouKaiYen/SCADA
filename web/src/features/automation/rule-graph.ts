@@ -1,4 +1,4 @@
-import type { AlarmLevel } from '../io/io';
+import type { AlarmLevel } from '@/features/io/io';
 
 /**
  * 連動規則：輸入、判斷與動作節點組成的有向無環圖。

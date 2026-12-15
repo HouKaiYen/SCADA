@@ -2,7 +2,7 @@ import {
   defaultRetries,
   defaultTimeoutMs,
   type ModbusConnection,
-} from '../communication/communication';
+} from '@/features/communication/communication';
 import { bacnetDecode } from './bacnet';
 import { isBacnetArea } from './bacnet-objects';
 import { defaultEquipmentIcon } from './icons';

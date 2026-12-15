@@ -1,24 +1,24 @@
 import { useEffect, useState } from 'react';
-import { sortByOrder } from '../../shared/ordering/ordering';
-import { loadIo } from '../io/io-store';
+import { sortByOrder } from '@/shared/ordering/ordering';
+import { loadIo } from '@/features/io/io-store';
 import {
   DisplacedEquipmentDialog,
   type DisplacedRow,
-} from '../site/DisplacedEquipmentDialog';
-import { prunePlans, storePlans } from '../site/site-plan-store';
-import { displacedEquipment } from '../site/placed-equipment';
-import { SiteFloorList } from '../site/SiteFloorList';
-import { SubsystemFloorMatrix } from '../site/SubsystemFloorMatrix';
+} from '@/features/site/DisplacedEquipmentDialog';
+import { prunePlans, storePlans } from '@/features/site/site-plan-store';
+import { displacedEquipment } from '@/features/site/placed-equipment';
+import { SiteFloorList } from '@/features/site/SiteFloorList';
+import { SubsystemFloorMatrix } from '@/features/site/SubsystemFloorMatrix';
 import {
   loadSiteConfig,
   saveSiteConfig,
   type SiteConfig,
-} from '../site/site-floor-store';
+} from '@/features/site/site-floor-store';
 import {
   floorUsers,
   selectAllWhenEmpty,
   validateFloorNames,
-} from '../site/site-floors';
+} from '@/features/site/site-floors';
 import {
   hasPages,
   isConfigured,

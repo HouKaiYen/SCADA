@@ -189,7 +189,7 @@ public Task<IResult> ListAsync(CancellationToken cancellationToken)
 | 規則 | 目前的檢查方式 | 由工具強制的時機 |
 |---|---|---|
 | 前端分層表 | 已依任務 2.1 的依賴圖定案 | 搬移時發現未列的引用，依同樣原則調整本表 |
-| `@/` 路徑別名 | 審閱 | 任務 2.2 |
+| `@/` 路徑別名 | 已導入（`tsconfig.json` 的 `paths`，Vite 以 `resolve.tsconfigPaths` 沿用） | 任務 2.3 起由 ESLint 檢查跨功能相對路徑 |
 | 公開入口、分層、循環依賴、檔名 | 審閱 | 任務 2.3 起由 ESLint 檢查，未搬移的功能列為暫時例外；任務 3.8 清空例外 |
 | 前端功能結構與術語表改名 | 審閱 | 任務 3.1–3.9 逐功能完成 |
 | 後端建置設定 | `dotnet format` 檢查程式碼風格與明確型別 | 任務 4.1 |

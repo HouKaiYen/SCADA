@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { defaultNumber, emptyAlarm, type IoData, type IoPoint } from '../io/io';
+import {
+  defaultNumber,
+  emptyAlarm,
+  type IoData,
+  type IoPoint,
+} from '@/features/io/io';
 import { alarmRows, setAlarmLevel } from './alarm-rows';
 
 const point = (id: string, values: Partial<IoPoint>): IoPoint => ({

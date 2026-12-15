@@ -1,6 +1,6 @@
-import { PageTabs } from '../../shared/ui/PageTabs';
-import type { MeterKind } from '../io/io';
-import { meterKindNames } from '../io/meter';
+import { PageTabs } from '@/shared/ui/PageTabs';
+import type { MeterKind } from '@/features/io/io';
+import { meterKindNames } from '@/features/io/meter';
 
 /** 能源管理的電表、水表兩個頁面。 */
 export function EnergyPages({

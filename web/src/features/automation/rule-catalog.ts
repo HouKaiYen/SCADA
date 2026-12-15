@@ -1,9 +1,9 @@
-import type { AlarmGroup } from '../alarms/alarm-groups';
-import { alarmRows } from '../alarms/alarm-rows';
-import { loadGroups } from '../alarms/alarm-store';
-import { multiStates, type IoData, type IoPoint } from '../io/io';
-import { loadIo } from '../io/io-store';
-import { placeOf, siteInfo } from '../io/point-shared';
+import type { AlarmGroup } from '@/features/alarms/alarm-groups';
+import { alarmRows } from '@/features/alarms/alarm-rows';
+import { loadGroups } from '@/features/alarms/alarm-store';
+import { multiStates, type IoData, type IoPoint } from '@/features/io/io';
+import { loadIo } from '@/features/io/io-store';
+import { placeOf, siteInfo } from '@/features/io/point-shared';
 import {
   inputsOf,
   isActionKind,

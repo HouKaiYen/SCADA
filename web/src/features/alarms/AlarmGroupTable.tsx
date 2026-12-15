@@ -1,7 +1,7 @@
 import { Fragment, useId, useState } from 'react';
-import type { AlarmLevel } from '../io/io';
-import { IconPicker } from '../io/IconPicker';
-import type { SiteFloor } from '../site/site-floors';
+import type { AlarmLevel } from '@/features/io/io';
+import { IconPicker } from '@/features/io/IconPicker';
+import type { SiteFloor } from '@/features/site/site-floors';
 import { groupIcon, groupRows, type AlarmGroup } from './alarm-groups';
 import { alarmLevels, type AlarmRow } from './alarm-rows';
 

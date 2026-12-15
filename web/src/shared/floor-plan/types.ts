@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
-import type { EquipmentIcon } from '../ui/EquipmentIcon';
+import type { EquipmentIcon } from '@/shared/ui/EquipmentIcon';
 import type { CardRows } from './card-layout';
 
 type Icon = ComponentProps<typeof EquipmentIcon>;

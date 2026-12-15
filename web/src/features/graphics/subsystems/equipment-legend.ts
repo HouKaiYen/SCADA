@@ -1,11 +1,11 @@
-import type { FloorDevice } from '../../../shared/floor-plan/types';
+import type { FloorDevice } from '@/shared/floor-plan/types';
 import {
   binaryLook,
   defaultEquipmentIcon,
   iconLabel,
   iconStateTexts,
-} from '../../io/icons';
-import type { Equipment } from '../../io/io';
+} from '@/features/io/icons';
+import type { Equipment } from '@/features/io/io';
 import type { LegendItem } from '../GraphicBoard';
 
 /** 依本頁實際使用的設備圖示組成圖例。 */

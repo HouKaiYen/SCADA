@@ -1,4 +1,4 @@
-import type { TrendPoint } from '../../shared/charts/TrendChart';
+import type { TrendPoint } from '@/shared/charts/TrendChart';
 import { demoPowerSeries, sumSeries, type HistoryRange } from './meter-history';
 import type { MeterCard } from './meters';
 import { parseReading } from './virtual-meter';

@@ -1,11 +1,17 @@
 import { useState } from 'react';
-import { DeviceCard } from '../../shared/floor-plan/DeviceCard';
-import '../../shared/floor-plan/floor-plan.css';
-import type { Equipment, IoData } from '../io/io';
-import type { Simulation } from '../io/simulation';
-import { useEquipmentDevice } from '../io/use-equipment-device';
-import { CameraFeed, CameraFeedDialog } from '../surveillance/CameraFeed';
-import { cameraStatus, type VideoSource } from '../surveillance/cameras';
+import { DeviceCard } from '@/shared/floor-plan/DeviceCard';
+import '@/shared/floor-plan/floor-plan.css';
+import type { Equipment, IoData } from '@/features/io/io';
+import type { Simulation } from '@/features/io/simulation';
+import { useEquipmentDevice } from '@/features/io/use-equipment-device';
+import {
+  CameraFeed,
+  CameraFeedDialog,
+} from '@/features/surveillance/CameraFeed';
+import {
+  cameraStatus,
+  type VideoSource,
+} from '@/features/surveillance/cameras';
 import './elevator.css';
 
 /** 一台電梯：左側為「設備與點位」的設備卡片，右側為車廂監視器。 */

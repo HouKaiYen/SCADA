@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { loadIo } from '../io/io-store';
+import { loadIo } from '@/features/io/io-store';
 import {
   accountsOfRole,
   addAccount,

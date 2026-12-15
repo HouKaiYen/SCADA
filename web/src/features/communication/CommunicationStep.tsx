@@ -10,10 +10,10 @@ import {
 } from './communication';
 import { BacnetDevices } from './BacnetDevices';
 import { loadConnections, saveConnections } from './communication-store';
-import { modulesOf, moduleStatus, type IoData } from '../io/io';
-import { loadIo, saveIo } from '../io/io-store';
-import { ModulePanel } from '../io/ModulePanel';
-import { CountdownToast } from '../../shared/ui/CountdownToast';
+import { modulesOf, moduleStatus, type IoData } from '@/features/io/io';
+import { loadIo, saveIo } from '@/features/io/io-store';
+import { ModulePanel } from '@/features/io/ModulePanel';
+import { CountdownToast } from '@/shared/ui/CountdownToast';
 import { ConnectionForm } from './ConnectionForm';
 import { DeviceImportDialog } from './DeviceImportDialog';
 import './communication.css';

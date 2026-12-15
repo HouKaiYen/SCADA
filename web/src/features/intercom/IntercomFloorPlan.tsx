@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import type { FloorPlanImage } from '../../shared/floor-plan/FloorPlan';
+import type { FloorPlanImage } from '@/shared/floor-plan/FloorPlan';
 import type {
   AlarmAcknowledgement,
   FloorDevice,
   FloorPoint,
-} from '../../shared/floor-plan/types';
-import { DevicePlan } from '../graphics/DevicePlan';
-import type { SiteFloor } from '../site/site-floors';
+} from '@/shared/floor-plan/types';
+import { DevicePlan } from '@/features/graphics/DevicePlan';
+import type { SiteFloor } from '@/features/site/site-floors';
 import './intercom-floor-plan.css';
 
 const points: Omit<FloorPoint, 'level'>[] = [

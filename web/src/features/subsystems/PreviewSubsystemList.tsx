@@ -1,4 +1,4 @@
-import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
+import { EquipmentIcon } from '@/shared/ui/EquipmentIcon';
 import { isConfigured } from './preview-subsystems';
 import { orderedSubsystems } from './subsystem-order';
 import { subsystemIcon } from './subsystem-icons';

@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import type { FloorPlanImage } from '../../shared/floor-plan/FloorPlan';
-import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
-import { demoReadings, loadIo } from '../io/io-store';
-import type { SiteFloor } from '../site/site-floors';
+import type { FloorPlanImage } from '@/shared/floor-plan/FloorPlan';
+import { EquipmentIcon } from '@/shared/ui/EquipmentIcon';
+import { demoReadings, loadIo } from '@/features/io/io-store';
+import type { SiteFloor } from '@/features/site/site-floors';
 import {
   defaultLights,
   lightingSwitches,
