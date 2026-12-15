@@ -2,7 +2,7 @@
 
 ## 1. 術語表與規範
 
-- [ ] 1.1 撰寫 `docs/development/glossary.md`（design 決策 1 初稿，含保留的歷史名稱），交使用者逐項確認；確認前不進行任何改名。以使用者確認的版本提交。
+- [x] 1.1 撰寫 `docs/development/glossary.md`（design 決策 1 初稿，含保留的歷史名稱），交使用者逐項確認；確認前不進行任何改名。以使用者確認的版本提交。
 - [ ] 1.2 改寫 `docs/development/code-organization.md`：前端目錄、公開入口、依賴分層、命名後綴（決策 2–5），後端命名、實體檔案、建置與測試（決策 6–7），重構方式（決策 8）；並調整 `add-frontend-data-layer` design 決策 2 的目錄圖為 `features/<x>/api/`。以 `openspec validate --all --strict` 與人工對照決策逐條驗證。
 
 ## 2. 前端工具
@@ -11,11 +11,11 @@
 - [ ] 2.2 加入 `@/` 路徑別名（`tsconfig.json`、Vite），把跨功能的 `../../` 改為 `@/features/...`。以 typecheck、lint、test、build 驗證，畫面行為不變。
 - [ ] 2.3 加入 `eslint-plugin-boundaries`、`eslint-plugin-import-x`、`eslint-plugin-check-file` 與命名規則；未遷移的功能列為暫時例外。以刻意違反的樣本（跨功能深層 import、循環、錯誤檔名）確認 lint 失敗，再移除樣本並確認 `npm --prefix web run lint` 通過。
 
-## 3. 前端功能搬移（每個功能一筆提交，搬完即移出例外清單）
+## 3. 前端功能搬移（每個功能先搬移、再依術語表改名，各一筆提交；搬完即移出例外清單）
 
-- [ ] 3.1 基礎層：`site`、`subsystems`、`auth` 改為 components／hooks／model 結構並建立 `index.ts`，解開 `site` → `graphics` 等循環。以 lint（無例外）、typecheck、test、build 驗證。
-- [ ] 3.2 拆解 `features/io` 的通訊部分到 `communication`（模組、位址、BACnet、位址原始值），`Address` 等型別移到 `communication/model`。以 lint、typecheck、test、build 與瀏覽器操作 ② 驗證。
-- [ ] 3.3 拆解 `features/io` 的設備與點位到 `equipment`（含解碼、模擬、設備複製、圖示），`io.ts` 其餘型別依概念歸位。以 lint、typecheck、test、build 與瀏覽器操作 ③ 驗證。
+- [ ] 3.1 基礎層：`site`、`subsystems`、`auth` 改為 components／hooks／model 結構並建立 `index.ts`，解開 `site` → `graphics` 等循環；改名 `SiteFloor` → `SitePage`、`floors` → `pages`、`floorId` → `pageId`（預覽資料讀取時轉換舊欄位，以 store 測試驗證舊資料可讀）、`SitePlan`／`FloorPlanImage` → `FloorPlan`、`PreviewSubsystem` → `Subsystem`。以 lint（無例外）、typecheck、test、build 驗證。
+- [ ] 3.2 拆解 `features/io` 的通訊部分到 `communication`（模組、位址、BACnet、位址原始值），`Address` 等型別移到 `communication/model`；改名 `IoAddress` → `Address`、`ModbusModule` → `CommunicationModule`、`IoModule` → `AddressSource`。以 lint、typecheck、test、build 與瀏覽器操作 ② 驗證。
+- [ ] 3.3 拆解 `features/io` 的設備與點位到 `equipment`（含解碼、模擬、設備複製、圖示），`io.ts` 其餘型別依概念歸位；改名 `IoPoint` → `Point`、`Decode` → `Decoding`、`NumberDecode` → `NumberDecoding`、`IoData` 依拆分後的內容命名。以 lint、typecheck、test、build 與瀏覽器操作 ③ 驗證。
 - [ ] 3.4 電表歸 `energy`、設備設定檔與 `device-files` 合併為 `device-templates`、警報設定歸 `alarms`、歷史儲存建立 `history`；刪除空的 `features/io`。以 lint、typecheck、test、build 驗證，並在瀏覽器檢查能源、設定檔編輯器、警報步驟。
 - [ ] 3.5 畫面層與組合層其餘功能逐一改為新結構並建立 `index.ts`，清空 ESLint 例外清單。以 lint（無例外）、typecheck、test、build 驗證。
 - [ ] 3.6 組件依決策 5 改後綴（`*Step` → `*Page`、`*Panel` → `*Section`、移除非預覽用途的 `Preview`，`app/` 的 `Preview*` 除外）；`check-file` 規則改為禁止舊後綴。以 lint、typecheck、test、build 驗證。
