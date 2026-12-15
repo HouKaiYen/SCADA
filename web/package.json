@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build --outDir ../src/Scada.Server/wwwroot --emptyOutDir",
     "lint": "eslint src --max-warnings 0",
-    "format:check": "prettier --check src index.html eslint.config.js",
+    "format:check": "prettier --check src index.html eslint.config.js vite.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:bdd": "node tests/api/bdd.mjs"

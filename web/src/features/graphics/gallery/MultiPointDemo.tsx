@@ -1,18 +1,15 @@
 import { useState } from 'react';
-import { FloorPlan } from '../../../shared/floor-plan/FloorPlan';
-import {
-  CommandSwitch,
-  SetpointControl,
-} from '../../../shared/floor-plan/controls';
+import { FloorPlan } from '@/shared/floor-plan/FloorPlan';
+import { CommandSwitch, SetpointControl } from '@/shared/floor-plan/controls';
 import {
   useAcknowledgements,
   useSimulatedCommands,
-} from '../../../shared/floor-plan/hooks';
+} from '@/shared/floor-plan/hooks';
 import type {
   FloorDevice,
   FloorPoint,
   IconKind,
-} from '../../../shared/floor-plan/types';
+} from '@/shared/floor-plan/types';
 import { previewFloorImage } from '../devices/preview-floor';
 
 type DemoDevice = {

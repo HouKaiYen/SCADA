@@ -1,4 +1,4 @@
-import { meterItems } from '../io/meter';
+import { meterItems } from '@/features/io/meter';
 import type { MeterCard } from './meters';
 
 /**

@@ -1,28 +1,28 @@
 import {
   PreviewAlarmHistory,
   PreviewAlarms,
-} from '../features/alarms/PreviewAlarms';
-import { AlarmLocationView } from '../features/alarm-location/AlarmLocationView';
-import { ElevatorEditor } from '../features/elevator/ElevatorEditor';
-import { ElevatorMonitor } from '../features/elevator/ElevatorMonitor';
-import { EnergyEditor } from '../features/energy/EnergyEditor';
-import { EnergyMonitor } from '../features/energy/EnergyMonitor';
-import { PreviewGraphic } from '../features/graphics/PreviewGraphics';
-import { ReliabilityEditor } from '../features/reliability/ReliabilityEditor';
-import { ReliabilityReport } from '../features/reliability/ReliabilityReport';
-import { PreviewSchedules } from '../features/schedules/PreviewSchedules';
-import { ScheduleAutomationTabs } from '../features/automation/ScheduleAutomationTabs';
-import { LicensePage } from '../features/licensing/LicensePage';
-import { DeviceFileEditor } from '../features/device-files/DeviceFileEditor';
-import { OperationLog } from '../features/operation-log/OperationLog';
+} from '@/features/alarms/PreviewAlarms';
+import { AlarmLocationView } from '@/features/alarm-location/AlarmLocationView';
+import { ElevatorEditor } from '@/features/elevator/ElevatorEditor';
+import { ElevatorMonitor } from '@/features/elevator/ElevatorMonitor';
+import { EnergyEditor } from '@/features/energy/EnergyEditor';
+import { EnergyMonitor } from '@/features/energy/EnergyMonitor';
+import { PreviewGraphic } from '@/features/graphics/PreviewGraphics';
+import { ReliabilityEditor } from '@/features/reliability/ReliabilityEditor';
+import { ReliabilityReport } from '@/features/reliability/ReliabilityReport';
+import { PreviewSchedules } from '@/features/schedules/PreviewSchedules';
+import { ScheduleAutomationTabs } from '@/features/automation/ScheduleAutomationTabs';
+import { LicensePage } from '@/features/licensing/LicensePage';
+import { DeviceFileEditor } from '@/features/device-files/DeviceFileEditor';
+import { OperationLog } from '@/features/operation-log/OperationLog';
 import {
   isConfigured,
   subsystems,
-} from '../features/subsystems/preview-subsystems';
+} from '@/features/subsystems/preview-subsystems';
 import {
   EngineeringSetup,
   RedirectToStep,
-} from '../features/setup/EngineeringSetup';
+} from '@/features/setup/EngineeringSetup';
 import { PreviewOverview } from './PreviewOverview';
 
 export function resolvePreviewRoute(path: string) {

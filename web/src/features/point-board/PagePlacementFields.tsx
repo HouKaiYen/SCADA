@@ -4,11 +4,11 @@ import {
   isPrimary,
   placedOn,
   setPlaced,
-} from '../io/equipment-pages';
-import { isFirePanel } from '../io/fire-panel';
-import type { Equipment, IoPoint, PagePlacement } from '../io/io';
-import { siteInfo } from '../io/point-shared';
-import type { SiteFloor } from '../site/site-floors';
+} from '@/features/io/equipment-pages';
+import { isFirePanel } from '@/features/io/fire-panel';
+import type { Equipment, IoPoint, PagePlacement } from '@/features/io/io';
+import { siteInfo } from '@/features/io/point-shared';
+import type { SiteFloor } from '@/features/site/site-floors';
 import {
   boardPages,
   boardShows,

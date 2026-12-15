@@ -2,12 +2,17 @@ import {
   resolveTarget,
   targetHref,
   type AlarmTarget,
-} from '../io/alarm-target';
-import type { Equipment, IoData, IoPoint, PagePlacement } from '../io/io';
-import { siteInfo } from '../io/point-shared';
+} from '@/features/io/alarm-target';
+import type {
+  Equipment,
+  IoData,
+  IoPoint,
+  PagePlacement,
+} from '@/features/io/io';
+import { siteInfo } from '@/features/io/point-shared';
 import { useState } from 'react';
-import { locationOf } from '../alarm-location/alarm-location';
-import { CameraPickerDialog } from '../alarm-location/CameraPickerDialog';
+import { locationOf } from '@/features/alarm-location/alarm-location';
+import { CameraPickerDialog } from '@/features/alarm-location/CameraPickerDialog';
 import { equipmentAppears } from './board-pages';
 
 /** 頁面名稱，例如「消防｜3F」；點位總表另外註明。 */

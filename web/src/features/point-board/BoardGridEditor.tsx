@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { DeviceCard } from '../../shared/floor-plan/DeviceCard';
+import { DeviceCard } from '@/shared/floor-plan/DeviceCard';
 import { AlarmRows } from './AlarmRows';
 import type { BoardContext, BoardEntry } from './board-context';
 import { resolveItem } from './board-context';

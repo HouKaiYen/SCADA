@@ -1,10 +1,10 @@
-import { groupRows, type AlarmGroup } from '../alarms/alarm-groups';
-import { alarmRows, type AlarmRow } from '../alarms/alarm-rows';
-import { loadGroups } from '../alarms/alarm-store';
-import type { Equipment, IoData, IoPoint } from '../io/io';
-import { demoReadings, loadIo } from '../io/io-store';
-import { placeOf, siteInfo } from '../io/point-shared';
-import { isAlarm, simValue, type Simulation } from '../io/simulation';
+import { groupRows, type AlarmGroup } from '@/features/alarms/alarm-groups';
+import { alarmRows, type AlarmRow } from '@/features/alarms/alarm-rows';
+import { loadGroups } from '@/features/alarms/alarm-store';
+import type { Equipment, IoData, IoPoint } from '@/features/io/io';
+import { demoReadings, loadIo } from '@/features/io/io-store';
+import { placeOf, siteInfo } from '@/features/io/point-shared';
+import { isAlarm, simValue, type Simulation } from '@/features/io/simulation';
 import {
   defaultBoard,
   itemKey,

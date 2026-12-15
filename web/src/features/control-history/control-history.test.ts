@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Schedule } from '../schedules/schedule-store';
+import type { Schedule } from '@/features/schedules/schedule-store';
 import { nextScheduled, summarize, type ControlEntry } from './control-history';
 
 const entry = (time: string, rest: Partial<ControlEntry>): ControlEntry => ({

@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { FloorPlan } from '../../../shared/floor-plan/FloorPlan';
-import { useAcknowledgements } from '../../../shared/floor-plan/hooks';
-import { defaultMarkerBaseSize } from '../../../shared/floor-plan/marker-scale';
+import { FloorPlan } from '@/shared/floor-plan/FloorPlan';
+import { useAcknowledgements } from '@/shared/floor-plan/hooks';
+import { defaultMarkerBaseSize } from '@/shared/floor-plan/marker-scale';
 import { previewFloorImage } from '../devices/preview-floor';
 import { sensorDevice, type SensorInput } from '../devices/sensor-device';
 

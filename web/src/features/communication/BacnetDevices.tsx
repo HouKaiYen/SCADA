@@ -1,18 +1,18 @@
 import { Fragment, useState, type ReactNode } from 'react';
-import { AddressPanel } from '../io/AddressPanel';
+import { AddressPanel } from '@/features/io/AddressPanel';
 import {
   defaultBacnetPort,
   validateBacnetDevice,
   type BacnetDraft,
-} from '../io/bacnet';
-import { objectTypes } from '../io/bacnet-objects';
+} from '@/features/io/bacnet';
+import { objectTypes } from '@/features/io/bacnet-objects';
 import {
   isBacnet,
   moduleStatus,
   pointsOnAddress,
   type BacnetDevice,
   type IoData,
-} from '../io/io';
+} from '@/features/io/io';
 import type { LinkStatus } from './communication';
 
 /** ② 的 BACnet/IP 設備：維護設備的 IP 與連接埠，展開可管理設備的物件。 */

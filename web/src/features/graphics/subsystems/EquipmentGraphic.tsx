@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { placedOn } from '../../io/equipment-pages';
-import { isFirePanel } from '../../io/fire-panel';
-import { loadIo } from '../../io/io-store';
-import { isPinned } from '../../io/pinned';
+import { placedOn } from '@/features/io/equipment-pages';
+import { isFirePanel } from '@/features/io/fire-panel';
+import { loadIo } from '@/features/io/io-store';
+import { isPinned } from '@/features/io/pinned';
 import { DevicePlan } from '../DevicePlan';
 import { GraphicBoard } from '../GraphicBoard';
 import { PinnedCards } from '../PinnedCards';

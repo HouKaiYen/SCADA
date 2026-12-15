@@ -1,9 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { DeviceCard } from '../../shared/floor-plan/DeviceCard';
-import {
-  FloorPlan,
-  type FloorPlanImage,
-} from '../../shared/floor-plan/FloorPlan';
+import { DeviceCard } from '@/shared/floor-plan/DeviceCard';
+import { FloorPlan, type FloorPlanImage } from '@/shared/floor-plan/FloorPlan';
 
 /** 平面圖上的設備；頁面沒有平面圖時改列出設備卡片，仍可查看與控制。 */
 export function DevicePlan({

@@ -1,4 +1,4 @@
-import type { IconKind, IconState } from '../../shared/floor-plan/types';
+import type { IconKind, IconState } from '@/shared/floor-plan/types';
 import {
   isBitArea,
   multiStates,

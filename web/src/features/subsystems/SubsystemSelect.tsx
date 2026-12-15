@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
+import { EquipmentIcon } from '@/shared/ui/EquipmentIcon';
 import { subsystemIcon } from './subsystem-icons';
 import './subsystem-select.css';
 

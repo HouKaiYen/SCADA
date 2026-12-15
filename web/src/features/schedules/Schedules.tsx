@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { loadCatalog, targetValid } from '../automation/rule-catalog';
-import { siteInfo } from '../io/point-shared';
+import { loadCatalog, targetValid } from '@/features/automation/rule-catalog';
+import { siteInfo } from '@/features/io/point-shared';
 import { nextRun } from './schedule';
 import {
   filterOptions,
@@ -22,7 +22,7 @@ import {
   targetLabel,
   type EditMode,
 } from './ScheduleEditor';
-import '../automation/automation.css';
+import '@/features/automation/automation.css';
 import './schedules.css';
 
 const timeText = (date?: Date) =>

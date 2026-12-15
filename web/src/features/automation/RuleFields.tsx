@@ -1,8 +1,8 @@
 import { useId } from 'react';
 import { compareOps, dayNames, type Catalog } from './rule-catalog';
 import type { CompareOp } from './rule-graph';
-import type { AlarmLevel } from '../io/io';
-import { alarmLevels } from '../alarms/alarm-rows';
+import type { AlarmLevel } from '@/features/io/io';
+import { alarmLevels } from '@/features/alarms/alarm-rows';
 
 /** 選擇點位（輸入）；writable 時只列可控制的點位與警報開關。 */
 export function PointSelect({

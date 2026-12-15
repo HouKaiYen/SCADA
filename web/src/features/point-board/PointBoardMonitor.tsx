@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { DeviceCard } from '../../shared/floor-plan/DeviceCard';
-import type { SiteFloor } from '../site/site-floors';
+import { DeviceCard } from '@/shared/floor-plan/DeviceCard';
+import type { SiteFloor } from '@/features/site/site-floors';
 import { AlarmRows } from './AlarmRows';
 import {
   initialBoard,
@@ -11,7 +11,7 @@ import {
 import { sectionStyle } from './board-layout';
 import { SectionTiles } from './SectionTiles';
 import { useBoardView } from './use-board-view';
-import '../../shared/floor-plan/floor-plan.css';
+import '@/shared/floor-plan/floor-plan.css';
 import './point-board.css';
 
 const alarmHeadings = {

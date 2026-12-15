@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import type { FloorPlanImage } from '../../shared/floor-plan/FloorPlan';
-import { GraphicBoard } from '../graphics/GraphicBoard';
-import { PinnedEquipment } from '../graphics/PinnedCards';
-import { loadMarkerSize } from '../graphics/graphic-layout-store';
-import type { SiteFloor } from '../site/site-floors';
+import type { FloorPlanImage } from '@/shared/floor-plan/FloorPlan';
+import { GraphicBoard } from '@/features/graphics/GraphicBoard';
+import { PinnedEquipment } from '@/features/graphics/PinnedCards';
+import { loadMarkerSize } from '@/features/graphics/graphic-layout-store';
+import type { SiteFloor } from '@/features/site/site-floors';
 import { cameraLegend } from './camera-legend';
 import { loadCameras } from './camera-store';
 import { CameraFeed, CameraFeedDialog } from './CameraFeed';

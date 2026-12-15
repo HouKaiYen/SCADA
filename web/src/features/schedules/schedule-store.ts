@@ -1,4 +1,4 @@
-import { currentActor } from '../automation/rule-store';
+import { currentActor } from '@/features/automation/rule-store';
 import type { ScheduleDefinition } from './schedule';
 
 /** 預覽中的排程；正式版由伺服器保存並執行。 */

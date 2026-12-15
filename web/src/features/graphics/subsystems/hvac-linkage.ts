@@ -1,11 +1,11 @@
-import { canSwitch } from '../../io/code-control';
-import { isPinned } from '../../io/pinned';
+import { canSwitch } from '@/features/io/code-control';
+import { isPinned } from '@/features/io/pinned';
 import {
   isNumeric,
   type Equipment,
   type IoData,
   type IoPoint,
-} from '../../io/io';
+} from '@/features/io/io';
 
 export type Threshold = { readonly lower: number; readonly upper: number };
 /** 溫濕度連動：讀值達上限時啟動空調，降到下限時停止。 */

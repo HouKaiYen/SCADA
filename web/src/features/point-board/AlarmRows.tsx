@@ -1,4 +1,4 @@
-import type { AlarmRow } from '../alarms/alarm-rows';
+import type { AlarmRow } from '@/features/alarms/alarm-rows';
 
 /** 群組成員或設備、點位的警報，以及是否發生；預覽可模擬。 */
 export function AlarmRows({

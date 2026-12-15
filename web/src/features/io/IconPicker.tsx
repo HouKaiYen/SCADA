@@ -1,6 +1,6 @@
 import { useId, useRef } from 'react';
-import type { IconKind, IconState } from '../../shared/floor-plan/types';
-import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
+import type { IconKind, IconState } from '@/shared/floor-plan/types';
+import { EquipmentIcon } from '@/shared/ui/EquipmentIcon';
 import { binaryLook, iconLabel, iconSections, lookLabel } from './icons';
 import './io.css';
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { MeterKind } from '../io/io';
+import type { MeterKind } from '@/features/io/io';
 import { analysisViews, type AnalysisView } from './energy-analysis';
 import './energy-analysis.css';
 

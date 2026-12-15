@@ -19,7 +19,7 @@ import { decodeFor } from './point-shared';
 
 export const energySubsystem = 'energy';
 
-export { hasPages } from '../subsystems/preview-subsystems';
+export { hasPages } from '@/features/subsystems/preview-subsystems';
 
 export type MeterItem = {
   readonly key: MeterItemKey;

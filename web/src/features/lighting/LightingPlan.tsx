@@ -1,5 +1,5 @@
 import { useId, type ComponentProps, type ReactNode } from 'react';
-import type { FloorPlanImage } from '../../shared/floor-plan/FloorPlan';
+import type { FloorPlanImage } from '@/shared/floor-plan/FloorPlan';
 import {
   labelPosition,
   pointLightRadius,
@@ -8,7 +8,7 @@ import {
   type Light,
   type Ring,
 } from './lighting';
-import '../graphics/gallery/lighting-circuit-preview.css';
+import '@/features/graphics/gallery/lighting-circuit-preview.css';
 import './lighting.css';
 
 const pointsText = (ring: Ring) =>

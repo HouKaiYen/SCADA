@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccountsStep } from '../accounts/AccountsStep';
-import { AlarmStep } from '../alarms/AlarmStep';
-import { CommunicationStep } from '../communication/CommunicationStep';
-import { AssignmentStep } from '../io/AssignmentStep';
-import { ScheduleAutomationTabs } from '../automation/ScheduleAutomationTabs';
-import { loadSiteConfig } from '../site/site-floor-store';
-import { PreviewSubsystemList } from '../subsystems/PreviewSubsystemList';
-import { PreviewSubsystemSettings } from '../subsystems/PreviewSubsystems';
-import { isConfigured, subsystems } from '../subsystems/preview-subsystems';
+import { AccountsStep } from '@/features/accounts/AccountsStep';
+import { AlarmStep } from '@/features/alarms/AlarmStep';
+import { CommunicationStep } from '@/features/communication/CommunicationStep';
+import { AssignmentStep } from '@/features/io/AssignmentStep';
+import { ScheduleAutomationTabs } from '@/features/automation/ScheduleAutomationTabs';
+import { loadSiteConfig } from '@/features/site/site-floor-store';
+import { PreviewSubsystemList } from '@/features/subsystems/PreviewSubsystemList';
+import { PreviewSubsystemSettings } from '@/features/subsystems/PreviewSubsystems';
+import {
+  isConfigured,
+  subsystems,
+} from '@/features/subsystems/preview-subsystems';
 import {
   blockingStep,
   defaultStep,
@@ -19,7 +22,7 @@ import {
   type StepKey,
   type StepStatus,
 } from './setup-steps';
-import { PageBarPortal } from '../../shared/ui/PageBarSlot';
+import { PageBarPortal } from '@/shared/ui/PageBarSlot';
 import './engineering-setup.css';
 
 const statusLabels: Record<StepStatus, { icon: string; text: string }> = {

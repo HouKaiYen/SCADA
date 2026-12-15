@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import { useAcknowledgements } from '../../shared/floor-plan/hooks';
-import type { FloorDevice, FloorPoint } from '../../shared/floor-plan/types';
-import { codeControl } from '../io/code-control';
+import { useAcknowledgements } from '@/shared/floor-plan/hooks';
+import type { FloorDevice, FloorPoint } from '@/shared/floor-plan/types';
+import { codeControl } from '@/features/io/code-control';
 import {
   multiStates,
   type Equipment,
   type IoData,
   type IoPoint,
-} from '../io/io';
-import { demoReadings } from '../io/io-store';
-import { simValue, type Simulation } from '../io/simulation';
-import { useEquipmentDevices } from '../io/use-equipment-device';
+} from '@/features/io/io';
+import { demoReadings } from '@/features/io/io-store';
+import { simValue, type Simulation } from '@/features/io/simulation';
+import { useEquipmentDevices } from '@/features/io/use-equipment-device';
 
 /** 預覽用：送出指令後讓實際值跟著改變。 */
 function feedbackValue(control: IoPoint, feedback: IoPoint, on: boolean) {

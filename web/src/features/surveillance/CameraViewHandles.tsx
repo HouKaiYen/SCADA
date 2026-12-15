@@ -4,7 +4,7 @@ import {
   type PointerEvent,
   type RefObject,
 } from 'react';
-import type { MarkerPosition } from '../../shared/floor-plan/marker-position';
+import type { MarkerPosition } from '@/shared/floor-plan/marker-position';
 import {
   bearingTo,
   coveragePath,

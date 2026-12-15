@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ModbusConnection } from '../communication/communication';
+import type { ModbusConnection } from '@/features/communication/communication';
 import {
   applyDeviceImport,
   parseLoops,

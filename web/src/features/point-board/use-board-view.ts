@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { summarizeDevice } from '../../shared/floor-plan/device-status';
-import type { FloorDevice } from '../../shared/floor-plan/types';
-import type { StatusMarkerProps } from '../../shared/ui/StatusMarker';
-import { groupIcon, highestLevel } from '../alarms/alarm-groups';
-import type { AlarmRow } from '../alarms/alarm-rows';
-import { groupStatus } from '../alarms/group-state';
-import { pointMarker } from '../graphics/subsystems/point-marker';
-import { useMonitoredDevices } from '../graphics/use-monitored-devices';
-import { defaultPointIcon } from '../io/icons';
-import { displayValue } from '../io/simulation';
+import { summarizeDevice } from '@/shared/floor-plan/device-status';
+import type { FloorDevice } from '@/shared/floor-plan/types';
+import type { StatusMarkerProps } from '@/shared/ui/StatusMarker';
+import { groupIcon, highestLevel } from '@/features/alarms/alarm-groups';
+import type { AlarmRow } from '@/features/alarms/alarm-rows';
+import { groupStatus } from '@/features/alarms/group-state';
+import { pointMarker } from '@/features/graphics/subsystems/point-marker';
+import { useMonitoredDevices } from '@/features/graphics/use-monitored-devices';
+import { defaultPointIcon } from '@/features/io/icons';
+import { displayValue } from '@/features/io/simulation';
 import {
   rowState,
   triggerValue,

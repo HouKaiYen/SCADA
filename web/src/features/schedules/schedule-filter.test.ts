@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Catalog, CatalogPoint } from '../automation/rule-catalog';
+import type { Catalog, CatalogPoint } from '@/features/automation/rule-catalog';
 import { filterOptions, filterSchedules } from './schedule-filter';
 import type { Schedule } from './schedule-store';
 

@@ -1,6 +1,6 @@
 import type { AlarmTarget } from './alarm-target';
-import type { CardRows } from '../../shared/floor-plan/card-layout';
-import type { IconKind, IconState } from '../../shared/floor-plan/types';
+import type { CardRows } from '@/shared/floor-plan/card-layout';
+import type { IconKind, IconState } from '@/shared/floor-plan/types';
 import {
   isBacnetArea,
   objectTypeOf,
@@ -11,7 +11,7 @@ import type { CodeRadix } from './code-radix';
 import {
   aggregateStatus,
   type LinkStatus,
-} from '../communication/communication';
+} from '@/features/communication/communication';
 
 export type ModbusArea =
   'coil' | 'discreteInput' | 'inputRegister' | 'holdingRegister';

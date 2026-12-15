@@ -1,8 +1,8 @@
 import { useState, type PointerEvent } from 'react';
-import { moveTo } from '../../shared/ordering/ordering';
-import { EquipmentIcon } from '../../shared/ui/EquipmentIcon';
-import { hasPages } from '../subsystems/preview-subsystems';
-import { subsystemIcon } from '../subsystems/subsystem-icons';
+import { moveTo } from '@/shared/ordering/ordering';
+import { EquipmentIcon } from '@/shared/ui/EquipmentIcon';
+import { hasPages } from '@/features/subsystems/preview-subsystems';
+import { subsystemIcon } from '@/features/subsystems/subsystem-icons';
 import {
   isBoardPage,
   setFloorBlock,

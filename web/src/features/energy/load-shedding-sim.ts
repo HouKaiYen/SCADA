@@ -1,4 +1,4 @@
-import type { TrendPoint } from '../../shared/charts/TrendChart';
+import type { TrendPoint } from '@/shared/charts/TrendChart';
 import { activeStages, type LoadShedding } from './load-shedding';
 import { liveFactor, seeded } from './meter-history';
 

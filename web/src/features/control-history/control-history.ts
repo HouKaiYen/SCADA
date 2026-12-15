@@ -4,9 +4,12 @@ import {
   type CommandSource,
   type ControlCommand,
   type ResolvedCommand,
-} from '../automation/conflict';
-import { nextRun, type Occurrence } from '../schedules/schedule';
-import { loadSchedules, type Schedule } from '../schedules/schedule-store';
+} from '@/features/automation/conflict';
+import { nextRun, type Occurrence } from '@/features/schedules/schedule';
+import {
+  loadSchedules,
+  type Schedule,
+} from '@/features/schedules/schedule-store';
 
 /** 一筆控制紀錄 */
 export type ControlEntry = {

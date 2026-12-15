@@ -6,15 +6,15 @@ import {
   useState,
   type CSSProperties,
 } from 'react';
-import { EquipmentIcon } from '../ui/EquipmentIcon';
-import { MarkerBadgeView } from '../ui/StatusMarker';
+import { EquipmentIcon } from '@/shared/ui/EquipmentIcon';
+import { MarkerBadgeView } from '@/shared/ui/StatusMarker';
 import { DeviceCard } from './DeviceCard';
 import { summarizeDevice } from './device-status';
 import { defaultMarkerBaseSize, markerSize } from './marker-scale';
 import type { MarkerPosition } from './marker-position';
 import type { FloorDevice, FloorPoint } from './types';
 import { useMarkerDrag } from './use-marker-drag';
-import '../ui/status-marker.css';
+import '@/shared/ui/status-marker.css';
 import './floor-plan.css';
 
 export type FloorPlanImage = {

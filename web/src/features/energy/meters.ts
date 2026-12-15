@@ -1,16 +1,21 @@
-import type { Equipment, IoData, MeterItemKey, MeterKind } from '../io/io';
+import type {
+  Equipment,
+  IoData,
+  MeterItemKey,
+  MeterKind,
+} from '@/features/io/io';
 import {
   energySubsystem,
   meterKindOf,
   meterPoint,
   displayedItems,
   meterSettings,
-} from '../io/meter';
+} from '@/features/io/meter';
 import {
   liveValue,
   type LiveReadings,
   type Simulation,
-} from '../io/simulation';
+} from '@/features/io/simulation';
 
 export type Reading = {
   readonly label: string;

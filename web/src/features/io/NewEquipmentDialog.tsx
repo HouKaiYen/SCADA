@@ -9,7 +9,7 @@ import {
 } from './meter';
 import { ModuleOptions } from './ModuleOptions';
 import { siteInfo } from './point-shared';
-import { SubsystemSelect } from '../subsystems/SubsystemSelect';
+import { SubsystemSelect } from '@/features/subsystems/SubsystemSelect';
 import './io.css';
 
 /** 新增設備的彈出視窗。點背景不關閉，避免誤觸遺失輸入；以取消或 Esc 離開。 */

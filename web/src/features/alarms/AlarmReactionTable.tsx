@@ -1,4 +1,4 @@
-import type { AlarmLevel } from '../io/io';
+import type { AlarmLevel } from '@/features/io/io';
 import { alarmLevels } from './alarm-rows';
 import type { AlarmReaction, AlarmReactions, AlarmSound } from './alarm-store';
 

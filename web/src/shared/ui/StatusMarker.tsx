@@ -3,8 +3,8 @@ import type {
   AlarmAcknowledgement,
   IconKind,
   IconState,
-} from '../floor-plan/types';
-import type { MarkerBadge } from '../floor-plan/device-status';
+} from '@/shared/floor-plan/types';
+import type { MarkerBadge } from '@/shared/floor-plan/device-status';
 import { EquipmentIcon, isEquipmentAlarmState } from './EquipmentIcon';
 import { PointStatusBadge } from './PointStatusBadge';
 import './status-marker.css';

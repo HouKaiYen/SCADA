@@ -2,11 +2,11 @@ import {
   PreviewLogin,
   isPreviewRole,
   type PreviewRole,
-} from '../features/auth/PreviewLogin';
-import { EquipmentIconGallery } from '../features/graphics/gallery/EquipmentIconGallery';
+} from '@/features/auth/PreviewLogin';
+import { EquipmentIconGallery } from '@/features/graphics/gallery/EquipmentIconGallery';
 import { resolvePreviewRoute } from './preview-routes';
 import { PreviewWorkspace } from './PreviewWorkspace';
-import '../shared/styles/preview.css';
+import '@/shared/styles/preview.css';
 import './preview-layout.css';
 
 const sessionKey = 'scada-preview-role';

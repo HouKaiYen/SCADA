@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { useLiveNow } from '../../shared/charts/use-live-now';
-import { TrendChart, type TrendSeries } from '../../shared/charts/TrendChart';
-import type { Equipment } from '../io/io';
-import { loadIo } from '../io/io-store';
+import { useLiveNow } from '@/shared/charts/use-live-now';
+import { TrendChart, type TrendSeries } from '@/shared/charts/TrendChart';
+import type { Equipment } from '@/features/io/io';
+import { loadIo } from '@/features/io/io-store';
 import {
   activeStages,
   loadLoadShedding,

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { objectTypes } from '../io/bacnet-objects';
+import { objectTypes } from '@/features/io/bacnet-objects';
 import {
   maxCoilBlock,
   maxRegisterBlock,
@@ -9,7 +9,7 @@ import {
   templateProblems,
   type DeviceTemplate,
   type TemplatePoint,
-} from '../io/device-template';
+} from '@/features/io/device-template';
 import {
   areaNames,
   canWrite,
@@ -20,9 +20,9 @@ import {
   type Area,
   type ModbusArea,
   type RegisterFormat,
-} from '../io/io';
-import { energySubsystem, meterItems } from '../io/meter';
-import { subsystems } from '../subsystems/preview-subsystems';
+} from '@/features/io/io';
+import { energySubsystem, meterItems } from '@/features/io/meter';
+import { subsystems } from '@/features/subsystems/preview-subsystems';
 
 /** 數字欄位：保留輸入文字，空白或非數字回報 NaN，由範本檢查列出問題。 */
 function NumberInput({

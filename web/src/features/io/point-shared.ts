@@ -1,7 +1,10 @@
-import { loadSiteConfig } from '../site/site-floor-store';
-import { isBoardPage } from '../site/site-floors';
-import { isConfigured, subsystems } from '../subsystems/preview-subsystems';
-import { orderedSubsystems } from '../subsystems/subsystem-order';
+import { loadSiteConfig } from '@/features/site/site-floor-store';
+import { isBoardPage } from '@/features/site/site-floors';
+import {
+  isConfigured,
+  subsystems,
+} from '@/features/subsystems/preview-subsystems';
+import { orderedSubsystems } from '@/features/subsystems/subsystem-order';
 import type { PlaceInfo } from './alarm-defaults';
 import { bacnetDecode } from './bacnet';
 import { isBacnetArea } from './bacnet-objects';

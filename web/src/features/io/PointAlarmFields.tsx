@@ -9,10 +9,10 @@ import {
   type IoPoint,
 } from './io';
 import { levels, siteInfo } from './point-shared';
-import { AlarmTargetField } from '../point-board/AlarmTargetField';
+import { AlarmTargetField } from '@/features/point-board/AlarmTargetField';
 import { StateAlarmFields, withStates } from './StateFields';
-import { pointUsage, usageText } from '../control-usage/point-usage';
-import { ControlSummary } from '../control-history/ControlSummary';
+import { pointUsage, usageText } from '@/features/control-usage/point-usage';
+import { ControlSummary } from '@/features/control-history/ControlSummary';
 import './io.css';
 
 /**

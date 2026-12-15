@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { CompareBars } from '../../shared/charts/CompareBars';
-import { SharePie } from '../../shared/charts/SharePie';
-import { seriesColor, chartTheme } from '../../shared/charts/chart-theme';
-import { useLiveNow } from '../../shared/charts/use-live-now';
-import type { MeterKind } from '../io/io';
+import { CompareBars } from '@/shared/charts/CompareBars';
+import { SharePie } from '@/shared/charts/SharePie';
+import { seriesColor, chartTheme } from '@/shared/charts/chart-theme';
+import { useLiveNow } from '@/shared/charts/use-live-now';
+import type { MeterKind } from '@/features/io/io';
 import {
   baselineNames,
   baselineUsage,

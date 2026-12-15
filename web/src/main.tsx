@@ -8,7 +8,7 @@ if (!root) {
 const app = createRoot(root);
 
 if (import.meta.env.DEV) {
-  void import('./app/PreviewApp').then(({ PreviewApp }) =>
+  void import('@/app/PreviewApp').then(({ PreviewApp }) =>
     app.render(<PreviewApp />),
   );
 } else {

@@ -1,4 +1,4 @@
-import { previewFloorImage } from '../graphics/devices/preview-floor';
+import { previewFloorImage } from '@/features/graphics/devices/preview-floor';
 import type { SiteFloor } from './site-floors';
 import { demoPlan, type SitePlan } from './site-plan';
 

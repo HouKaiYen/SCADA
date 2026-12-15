@@ -1,4 +1,4 @@
-import type { Catalog } from '../automation/rule-catalog';
+import type { Catalog } from '@/features/automation/rule-catalog';
 import type { Schedule } from './schedule-store';
 
 export type ScheduleFilter = {

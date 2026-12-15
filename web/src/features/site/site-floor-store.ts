@@ -1,6 +1,6 @@
 import type { SiteFloor, SubsystemFloors } from './site-floors';
 import { demoPlan, isSitePlan } from './site-plan';
-import { hasPages } from '../subsystems/preview-subsystems';
+import { hasPages } from '@/features/subsystems/preview-subsystems';
 
 export type SiteConfig = {
   readonly floors: readonly SiteFloor[];

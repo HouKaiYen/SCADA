@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
-import { rangeLabel, type IoData } from '../io/io';
-import { PointAlarmFields } from '../io/PointAlarmFields';
-import { AlarmTargetField } from '../point-board/AlarmTargetField';
+import { rangeLabel, type IoData } from '@/features/io/io';
+import { PointAlarmFields } from '@/features/io/PointAlarmFields';
+import { AlarmTargetField } from '@/features/point-board/AlarmTargetField';
 
 /**
  * 「警報」步驟的點位側邊欄：直接修改點位的警報設定，不離開這一步。

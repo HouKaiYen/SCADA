@@ -182,7 +182,9 @@ describe('帳號', () => {
   it('重設密碼後該帳號下次登入須更換密碼', () => {
     const state = okState(resetPassword(seed(), 'a2', 'temporary-pass-1'));
     expect(state.accounts.find(({ id }) => id === 'a2')?.mustChange).toBe(true);
-    expect(state.accounts.find(({ id }) => id === 'a1')?.mustChange).toBeUndefined();
+    expect(
+      state.accounts.find(({ id }) => id === 'a1')?.mustChange,
+    ).toBeUndefined();
   });
 
   it('重設密碼要求 12 至 128 字元且不得全為空白', () => {
