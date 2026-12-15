@@ -83,7 +83,7 @@ Modbus／BACnet 改綁同樣需要匯入權限，回應包含 `deviceId` 和目�
 | `PUT /api/control/schedules/{id}/draft` | 送 `{revision,definition}`，建立用修訂號 0 |
 | `POST /api/control/schedules/{id}/{publish\|enable\|disable}?revision=N` | 分別發布、啟用或停用，回傳新修訂號 |
 | `DELETE /api/control/schedules/{id}?revision=N` | 刪除排程，成功為 204 |
-| `PUT /api/control/interlocks/{id}` | 具匯入權限可送 `{revision,enabled,definition}`，資料結構見[開發規範](./code-organization.md) |
+| `PUT /api/control/interlocks/{id}` | 具匯入權限可送 `{revision,enabled,definition}`，資料結構見下方「設備連動」 |
 | `GET /api/reliability/devices` | 可靠度報表可選設備 |
 | `GET /api/reliability/devices/{deviceId}/binding` | 運轉與故障訊號綁定 |
 | `PUT /api/reliability/devices/{deviceId}/binding` | 具匯入權限可送 `{operatingPointId,operatingValue,faultPointId,faultValue,validForSeconds}` |
@@ -125,7 +125,23 @@ Modbus／BACnet 改綁同樣需要匯入權限，回應包含 `deviceId` 和目�
 
 重播及歷史詳情中的每個事件包含 `feedback`，元素為 `{deviceId,isShed}`，表示該事件後的模擬設備狀態。若設備仍受其他啟用階段卸載，單一階段復歸後仍回傳 `isShed: true`。既有批次由保存的事件順序補出回饋。
 
+### 設備控制
+
+首版設備控制介面為 `POST /api/points/{pointId}/control`，JSON 請求提供數值 `value`。以 `EquipmentControl:Points:{pointId}:Writable` 啟用模擬點位。管理員仍須列在點位的 `ManualRoles`。其他角色須取得以設備 ID 為資源的 `manual-control` 授權，並由點位 `ManualActions` 唯一對應請求值與動作，例如 `start` 對應 1、`stop` 對應 0。無對應或對應不唯一時回傳 403。
+
+`FeedbackPointId` 可指定同設備的回饋點，省略時讀取命令點。`FeedbackTimeoutMs` 預設為 1000。`EquipmentControl:Devices:{deviceId}:Priority` 可設定 `Interlock`、`Manual`、`Schedule` 的順序。API 分別回傳寫入結果與回饋狀態，衝突落選為 409。
+
+### 設備連動
+
+一般設備連動以 `GET /api/control/interlocks/{id}` 讀取，以 `PUT` 建立、修改或停用。沿用管理員與工程人員的設定權限。建立送 `revision: 0`，更新需提交目前的 `revision`。規則包含 `enabled` 與 `definition`，後者包含 `matchAll`、`conditions` 和 `actions`。條件使用 `pointId`、`comparison` 和 `value`，動作使用 `pointId` 和 `value`。有效資料使條件成立時觸發，持續成立或資料暫缺時保留去重狀態。儲存新版本會重新判斷新規則，若新版本啟用且條件已成立就觸發。每個動作各自經共用控制服務執行與稽核。
+
+### 稽核查詢
+
+`GET /api/audit?limit=50` 提供管理員查詢，按時間由新到舊排列，單次最多 200 筆。回應整合已標記 HTTP 操作的狀態碼，以及控制命令的來源與設備回饋。HTTP 稽核只取操作代碼、登入身分、固定或 GUID 對象、時間及結果。資料庫寫入失敗時記錄服務錯誤。新增點位改綁與備份還原入口時，需一併接上稽核並驗證成功及拒絕情境。
+
 ### 排程管理
+
+主機設定檔排程從 `EquipmentControl:Schedules:{scheduleId}` 設定，包含 `Enabled`、`PointId`、`Value`、`FirstAt`、`Weekly` 及 `Holidays`。`FirstAt` 格式為 `yyyy-MM-ddTHH:mm:ss±HH:mm`，每週排程沿用同一固定偏移，假日以該偏移下的日期 `yyyy-MM-dd` 指定。每次排程在 PostgreSQL 以排程 ID 與執行時間唯一識別。服務啟動前錯過的排程記為 `missed`，假日例外記為 `holiday`，送入控制服務的排程可用命令 ID 查到設備回饋。排程 ID 應穩定對應同一排程，建立新的排程時使用新 ID。
 
 稽核依操作記為 `schedule.edit`、`schedule.publish`、`schedule.enable`、`schedule.disable` 或 `schedule.delete`，包含排程 ID、操作者及 HTTP 結果。
 

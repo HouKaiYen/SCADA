@@ -3,7 +3,7 @@
 ## 1. 術語表與規範
 
 - [x] 1.1 撰寫 `docs/development/glossary.md`（design 決策 1 初稿，含保留的歷史名稱），交使用者逐項確認；確認前不進行任何改名。以使用者確認的版本提交。
-- [ ] 1.2 改寫 `docs/development/code-organization.md`：前端目錄、公開入口、依賴分層、命名後綴（決策 2–5），後端命名、實體檔案、建置與測試（決策 6–7），重構方式（決策 8）；並調整 `add-frontend-data-layer` design 決策 2 的目錄圖為 `features/<x>/api/`。以 `openspec validate --all --strict` 與人工對照決策逐條驗證。
+- [x] 1.2 改寫 `docs/development/code-organization.md`：前端目錄、公開入口、依賴分層、命名後綴（決策 2–5），後端命名、實體檔案、建置與測試（決策 6–7），重構方式（決策 8）；並調整 `add-frontend-data-layer` design 決策 2 的目錄圖為 `features/<x>/api/`。以 `openspec validate --all --strict` 與人工對照決策逐條驗證。
 
 ## 2. 前端工具
 

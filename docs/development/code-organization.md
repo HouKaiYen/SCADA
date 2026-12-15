@@ -1,20 +1,129 @@
 # SCADA 程式碼規範
 
-## C# 後端
+本文件規定前後端程式碼放在哪裡、如何命名、彼此如何依賴，以及以哪些工具檢查。相關文件：
 
-- Scada.Server 根目錄放 Program.cs 及主機或專案設定。Program.cs 組合服務、啟動流程、中介軟體及路由。
-- 業務程式放在 src/Scada.Server/Modules/<Feature>/。小型功能可採扁平目錄，責任增加後再依用途分層。
-- 模組內出現具有獨立用途的業務功能時，使用具業務名稱的子目錄，並同步調整命名空間。角色管理放在 `Accounts/Roles`，排程與設備連動分別放在 `EquipmentControl/Schedules` 和 `EquipmentControl/Interlocks`。共用命令契約、派送與稽核留在設備控制模組。
-- HTTP 端點管理路由、狀態碼、Cookie、Claims 及傳輸 DTO。服務管理業務流程。資料存取類別管理參數化 SQL、交易及資料映射。
-- 模組內型別使用 internal。跨模組透過具名服務或授權政策，共用元件須有實際跨功能使用者。
-- 採檔案範圍命名空間並對應相對目錄。主要型別與檔名一致。緊密相關的小型 DTO 可放在同一契約檔。非同步方法用 Async 後綴，外部 I/O 向下傳遞 CancellationToken。
-- 共用遷移入口與編號 SQL 放在 Database/。功能模組以具名入口參與遷移交易。
+- [術語表](./glossary.md)：每個領域概念的英文名稱與前後端對照。命名一律先查術語表。
+- [後端介面](./api-contracts.md)：HTTP API、即時推送的契約。
+
+## 共通原則
+
+- 一個概念只有一個名稱，前端、後端、測試與文件用同一個詞；表中沒有的概念先補術語表再寫程式。
+- 程式依「功能」放置，而不是依技術類型（不設全站共用的 `components/`、`Controllers/` 資料夾）。
+- 共用程式只放真正跨功能、且沒有業務語意的東西；只有一個功能使用時留在該功能內。
+- 結構與命名規則盡量由工具檢查，審閱時只需確認職責是否放對。
+
+## 前端（`web/src`）
+
+### 目錄結構
+
+```
+web/src/
+  main.tsx              入口
+  app/                  路由、工作區版型、Provider；只組合各功能，不放業務邏輯
+  features/<feature>/   一個領域功能，資料夾名稱取自術語表（kebab-case）
+    components/         React 組件與其樣式
+    hooks/              該功能的 React hook
+    model/              純邏輯、型別、常數與其單元測試（不 import React）
+    api/                資料來源介面、API 呼叫與 Query hook
+    index.ts            唯一對外入口
+  shared/
+    ui/                 無業務語意的共用組件（按鈕列、提示框、狀態徽記）
+    lib/                無業務語意的工具函式
+    styles/             全站樣式與設計變數
+    charts/、floor-plan/  跨功能使用的元件群，各自有 index.ts
+```
+
+- 子資料夾只在有檔案時建立。功能內部再依子功能分組時，在 `components/` 之下用 kebab-case 子資料夾（例如 `equipment/components/point-editor/`）。
+- 測試與被測檔案放在一起（`site-pages.ts` 與 `site-pages.test.ts`）。跨模組的 API BDD 放在 `web/tests/api/`，由 `npm --prefix web run test:bdd` 執行。
+
+### 公開入口與依賴方向
+
+- 其他功能只能從 `index.ts` 引用：`import { SitePage } from '@/features/site'`。不得引用其他功能的內部檔案（例如 `@/features/site/model/site-pages`）。
+- 功能內部用相對路徑；跨資料夾用 `@/` 別名，不寫兩層以上的 `../../`。
+- `index.ts` 逐項具名匯出其他功能需要的東西，不寫 `export *`。
+- 不得有循環依賴。
+- 功能分層，只能引用自己這層以下的功能；同層之間不互相引用，需要共用時把共用部分移到較低的層。
+
+| 層 | 功能 |
+|---|---|
+| 5 組合 | `app`、`setup` |
+| 4 畫面 | `graphics`、`point-board`、`automation`、`schedules`、`control-history`、`operation-log`、`energy`、`reliability`、`lighting`、`surveillance`、`elevator`、`intercom`、`alarm-location`、`accounts`、`licensing` |
+| 3 領域延伸 | `alarms`、`history`、`device-templates` |
+| 2 設備 | `equipment` |
+| 1 基礎 | `site`、`subsystems`、`communication`、`auth` |
+| 0 共用 | `shared/*` |
+
+分層表為初稿，依實際依賴圖調整後定案（見文末導入狀態）。新增功能時在此表登記所屬的層。
+
+### 命名
+
+| 對象 | 形式 | 例 |
+|---|---|---|
+| 功能與一般資料夾 | kebab-case | `point-board`、`device-templates` |
+| 組件檔 | PascalCase，與組件同名 | `AddressPicker.tsx` |
+| 其他 TypeScript 檔 | kebab-case | `address-readings.ts` |
+| hook 檔與函式 | `use-` 開頭的檔名、`use` 開頭的函式 | `use-plan-src.ts`、`usePlanSrc` |
+| 型別、組件 | PascalCase | `CommunicationModule` |
+| 函式、變數、常數物件 | camelCase | `conversionTable`、`byteOrders` |
+| 布林 | `is`／`has`／`can`／`should` 開頭（新程式） | `isOnline` |
+
+組件後綴依角色選用：
+
+| 角色 | 後綴 | 例 |
+|---|---|---|
+| 建置流程或監控的一整頁 | `Page` | `CommunicationPage` |
+| 頁內可展開或分區的區塊 | `Section` | `AddressSection` |
+| 獨立編輯一筆資料的畫面 | `Editor` | `PointEditor` |
+| 表單中的一組欄位 | `Fields` | `DataTypeFields` |
+| 彈出視窗 | `Dialog` | `NewEquipmentDialog` |
+| 選擇器 | `Picker` | `AddressPicker` |
+| 表格、清單 | `Table`、`List` | `ConnectionTable` |
+
+描述外觀的名詞（`Card`、`Badge`、`Chart`、`Canvas`、`Tabs`、`Cell`）可直接使用。不使用 `View`、`Panel`、`Step`；`Preview` 只用於「畫面預覽」功能本身，示範資料以 `demo` 命名。
+
+### 組件與狀態
+
+- 組件只處理畫面與互動，計算與規則放在 `model/` 的純函式並寫單元測試。
+- 伺服器資料經 `api/` 的 Query hook 取得，組件不直接呼叫 `fetch` 或存取 `localStorage`；編輯中的草稿放組件狀態。
+- 以組合取代布林切換：同一組件因 `isX` 走兩套行為時，拆成共用的小組件與兩個具體組件。
+
+## 後端（`src/Scada.Server`）
+
+### 模組結構
+
+- `Scada.Server` 根目錄放 `Program.cs` 及主機或專案設定。`Program.cs` 組合服務、啟動流程、中介軟體及路由。
+- 業務程式放在 `Modules/<Module>/`，模組名稱維持現有名稱（與前端名稱的對照見術語表）。小型功能可採扁平目錄；模組內出現具有獨立用途的業務功能時，使用具業務名稱的子目錄並同步調整命名空間，例如 `Accounts/Roles`、`EquipmentControl/Schedules`、`EquipmentControl/Interlocks`。共用命令契約、派送與稽核留在設備控制模組。
+- 模組內型別使用 `internal`。跨模組透過具名服務或授權政策，共用元件須有實際跨功能使用者。
+- 採檔案範圍命名空間並對應相對目錄。主要型別與檔名一致，緊密相關的小型 DTO 可放在同一契約檔。非同步方法用 `Async` 後綴，外部 I/O 向下傳遞 `CancellationToken`。
+- 共用遷移入口與編號 SQL 放在 `Database/`。功能模組以具名入口參與遷移交易。
 
 帳號位於 `Modules/Accounts/`，包含 `AccountsModule`、`AccountsController`、`AccountService` 及 `EfAccountStore`。離線授權位於 `Modules/Licensing/`，由授權模組管理驗證流程，透過帳號模組的政策保護入口。
 
+### 類別命名
+
+| 角色 | 後綴 | 職責 |
+|---|---|---|
+| HTTP 端點 | `Controller` | 路由、繫結、授權政策、狀態碼、Cookie、結果轉譯 |
+| 業務流程 | `Service` | 驗證規則、流程、交易邊界 |
+| 資料存取 | `Store`（需替換時另有 `I<Name>Store`） | 參數化查詢、資料映射 |
+| 背景服務 | `Worker` | `BackgroundService` 的週期工作 |
+| SignalR | `Hub` | 連線與訂閱入口 |
+| 模組組合 | `Module` | DI 註冊、授權政策 |
+| 設定 | `Options` | 繫結 `appsettings` 的設定類別 |
+| 協定驅動 | `Driver` | Modbus、BACnet 等通訊 |
+
+- 領域計算類別以領域名詞命名，不加通用後綴，例如 `ReliabilityCalculation`、`PointDecoder`。
+- 不使用 `Helper`、`Utils`、`Manager`、`ApiService`、`Management`、`Queries` 等含義不明或與上表重疊的後綴。
+
+### 資料存取與實體
+
+- EF Core 實體一個型別一個檔案，放在模組內的 `Data/` 子資料夾；對應設定寫成 `IEntityTypeConfiguration<T>`（`<Entity>Configuration`），`ScadaDbContext` 以 `ApplyConfigurationsFromAssembly` 載入。
+- 資料表與欄位名稱明確對應（`snake_case`），改名類別或屬性不得改變資料表結構；以 `dotnet ef migrations add` 確認模型無差異。
+- Controller 不直接使用 `ScadaDbContext`，經由 Service 或 Store 存取資料。
+
 ### HTTP API 架構
 
-公開 HTTP Controller action 一律使用 `{ ... }` 區塊。只有轉呼叫服務時，直接回傳服務的結果即可。私有方法與屬性仍可使用 `=>`。執行 `pwsh -File tests/Test-CodeOrganization.ps1` 可檢查這項規則。
+公開 HTTP Controller action 一律使用 `{ ... }` 區塊。只有轉呼叫服務時，直接回傳服務的結果即可。私有方法與屬性仍可使用 `=>`。
 
 ```csharp
 [HttpGet]
@@ -26,37 +135,58 @@ public Task<IResult> ListAsync(CancellationToken cancellationToken)
 
 - 模組端點使用屬性路由，Controller 放在功能模組內。以 `GraphicsController` 為例，內部類別加上 `[Controller]`，由 `Api/ScadaControllers.cs` 註冊的探索機制載入。主機以 `MapControllers()` 統一映射模組路由。部署探針 `GET /api/health` 與 SPA fallback 維持主機基礎設施的映射。
 - Controller 宣告 HTTP 方法、路徑、路由／查詢／JSON 繫結及授權政策，傳遞取消權杖，並負責 Cookie、回應標頭和結果轉譯。JSON 沿用 camelCase。格式錯誤回傳空白 400，非支援的請求媒體類型回傳 415。這些既有端點應保留目前的錯誤內文及狀態碼。
-- 請求與回應使用傳輸 DTO 或明確投影。模組服務透過建構函式注入，執行業務驗證及資料操作，回傳資料或操作結果。Controller 將結果轉成 HTTP 回應，可參考 `AlarmsController` 與 `AlarmApiService`。
-- 新增設備控制、排程或連動時，在對應模組新增 Controller 與服務。查看、控制、排程編輯及發布依各自的授權政策。排程和連動透過共用設備控制服務執行，沿用命令回饋與稽核。新增或修改 API 時，在 `web/tests/api/` 驗證 URL、方法、JSON 與錯誤契約，並用無權限帳號驗證拒絕後的資料或設備狀態。
-
-回歸檢查可用 `dotnet build SCADA.slnx`、`dotnet format SCADA.slnx --verify-no-changes --no-restore`、`npm --prefix web run lint`、`npm --prefix web run typecheck` 及 `npm --prefix web run test:bdd`。BDD 需要專用的 PostgreSQL 測試資料庫，使用與 CI 相同的 `ConnectionStrings__Scada` 和 `PG*` 連線設定。
-
-首版設備控制介面為 `POST /api/points/{pointId}/control`，JSON 請求提供數值 `value`。以 `EquipmentControl:Points:{pointId}:Writable` 啟用模擬點位。管理員仍須列在點位的 `ManualRoles`。其他角色須取得以設備 ID 為資源的 `manual-control` 授權，並由點位 `ManualActions` 唯一對應請求值與動作，例如 `start` 對應 1、`stop` 對應 0。無對應或對應不唯一時回傳 403。
-
-`FeedbackPointId` 可指定同設備的回饋點，省略時讀取命令點。`FeedbackTimeoutMs` 預設為 1000。`EquipmentControl:Devices:{deviceId}:Priority` 可設定 `Interlock`、`Manual`、`Schedule` 的順序。API 分別回傳寫入結果與回饋狀態，衝突落選為 409。
-
-排程目前從主機的 `EquipmentControl:Schedules:{scheduleId}` 設定，包含 `Enabled`、`PointId`、`Value`、`FirstAt`、`Weekly` 及 `Holidays`。`FirstAt` 格式為 `yyyy-MM-ddTHH:mm:ss±HH:mm`，每週排程沿用同一固定偏移，假日以該偏移下的日期 `yyyy-MM-dd` 指定。每次排程在 PostgreSQL 以排程 ID 與執行時間唯一識別。服務啟動前錯過的排程記為 `missed`，假日例外記為 `holiday`，送入控制服務的排程可用命令 ID 查到設備回饋。排程 ID 應穩定對應同一排程，建立新的排程時使用新 ID。
-
-一般設備連動以 `GET /api/control/interlocks/{id}` 讀取，以 `PUT` 建立、修改或停用。沿用管理員與工程人員的設定權限。建立送 `revision: 0`，更新需提交目前的 `revision`。規則包含 `enabled` 與 `definition`，後者包含 `matchAll`、`conditions` 和 `actions`。條件使用 `pointId`、`comparison` 和 `value`，動作使用 `pointId` 和 `value`。有效資料使條件成立時觸發，持續成立或資料暫缺時保留去重狀態。儲存新版本會重新判斷新規則，若新版本啟用且條件已成立就觸發。每個動作各自經共用控制服務執行與稽核。
-
-`GET /api/audit?limit=50` 提供管理員查詢，按時間由新到舊排列，單次最多 200 筆。回應整合已標記 HTTP 操作的狀態碼，以及控制命令的來源與設備回饋。HTTP 稽核只取操作代碼、登入身分、固定或 GUID 對象、時間及結果。資料庫寫入失敗時記錄服務錯誤。新增點位改綁與備份還原入口時，需一併接上稽核並驗證成功及拒絕情境。
+- 請求與回應使用傳輸 DTO 或明確投影，資料庫實體不作為公開回應模型。模組服務透過建構函式注入，執行業務驗證及資料操作，回傳資料或操作結果，Controller 將結果轉成 HTTP 回應，可參考 `AlarmsController`。
+- 新增設備控制、排程或連動時，在對應模組新增 Controller 與服務。查看、控制、排程編輯及發布依各自的授權政策。排程和連動透過共用設備控制服務執行，沿用命令回饋與稽核。
+- 新增或修改 API 時，在 `web/tests/api/` 驗證 URL、方法、JSON 與錯誤契約，並用無權限帳號驗證拒絕後的資料或設備狀態；契約內容記錄在 [後端介面](./api-contracts.md)。
 
 ### 明確型別
 
-- 區域變數、using、foreach 及 out 在型別可命名時明確宣告，保留可空性。例如 NpgsqlConnection、Guid[]、Account?。
-- 匿名型別及語言要求推斷的情況可使用 var。既有 CI 透過 .editorconfig 與 dotnet format 驗證明確型別。
+- 區域變數、`using`、`foreach` 及 `out` 在型別可命名時明確宣告，保留可空性，例如 `NpgsqlConnection`、`Guid[]`、`Account?`。
+- 匿名型別及語言要求推斷的情況可使用 `var`。
 
 ### 物件導向與介面
 
 - 封裝狀態和不變條件，對外提供具名操作。HTTP、業務流程與資料存取各自負責，以單一職責保持變更範圍清楚。
-- 介面由消費端定義，採 I 前綴，只暴露它需要的操作及契約型別。透過建構函式注入，在模組註冊處接上具體實作。
-- 帳號儲存以 IAccountStore 隔離 PostgreSQL，主機識別以 IHostIdentity 隔離平台讀取。未來 Modbus、BACnet 與模擬設備以共同的小型驅動契約提供多型。
+- 介面由消費端定義，採 `I` 前綴，只暴露它需要的操作及契約型別。透過建構函式注入，在模組註冊處接上具體實作。
+- 帳號儲存以 `IAccountStore` 隔離 PostgreSQL，主機識別以 `IHostIdentity` 隔離平台讀取。Modbus、BACnet 與模擬設備以共同的小型驅動契約提供多型。
 - 以組合重用行為。介面適用於可替換的外部依賴及測試隔離，小型 DTO 和單一職責類別可直接使用具體型別。
-- Controller 可注入同模組的具體服務，例如 `AccountsController` 使用 `AccountService`，由後者透過 `IAccountStore` 隔離儲存。具備 Web、排程與連動等跨模組呼叫端時，由呼叫端共同需要的行為定義小型控制契約。裝置協定、模擬實作及測試替身在各自的邊界替換。
+- Controller 可注入同模組的具體服務，例如 `AccountsController` 使用 `AccountService`，由後者透過 `IAccountStore` 隔離儲存。具備 Web、排程與連動等跨模組呼叫端時，由呼叫端共同需要的行為定義小型控制契約。
 
-## React 與測試
+### 建置與測試
 
-- 新增功能放在 web/src/features/<feature>/，例如 features/accounts/ 和 features/licensing/。元件、API 呼叫與狀態就近維護。入口保留 web/src/main.tsx。
-- `web/src/app/` 組合路由、工作區版型與首頁。圖例展示與平面圖互動放在 `web/src/features/graphics/gallery/`，案場子系統資料與設定放在 `web/src/features/subsystems/`。案場頁面清單、子系統頁面配置規則及其保存放在 `web/src/features/site/`，供子系統配置、圖控與設備點位共用。共用圖示、狀態徽記及全站樣式放在 `web/src/shared/`。
-- API BDD 放在 `web/tests/api/`，從 `npm --prefix web run test:bdd` 執行跨模組情境並使用隔離資料庫。PowerShell、SQL 與 .NET 驗證仍使用儲存庫根目錄的 `tests/`。
-- CI 檢查目錄、格式與行為。審閱時核對職責與跨模組依賴。
+- 共同建置設定放在儲存庫根目錄的 `Directory.Build.props`：可空性、隱含 using、警告視為錯誤、.NET 分析器（`latest-recommended`）、建置時檢查程式碼風格。個別降級的分析規則須寫明原因。
+- 套件版本集中在 `Directory.Packages.props`，各專案只寫套件名稱。
+- 單元與整合測試使用 xUnit，放在 `tests/Scada.Server.Tests/`，目錄對應 `Modules/<Module>`；需要 PostgreSQL 的測試以環境變數判斷是否執行，CI 一律執行。
+- 架構測試（ArchUnitNET）放在 `tests/Scada.Server.Tests/Architecture/`，檢查類別後綴、Controller 不依賴 `ScadaDbContext`、業務類別只在 `Modules/` 內。
+- PowerShell、SQL 與部署驗證放在儲存庫根目錄的 `tests/`。
+
+## 重構方式
+
+- 每筆提交只做一種機械性變更：搬移一個功能、改一組名稱或後綴。搬移與修改內容不放在同一筆。
+- 以 `git mv` 搬移以保留歷史；改名後執行完整檢查，畫面與 API 行為不得改變。
+- 搬移或改名後，同步更新進行中 OpenSpec change 內提到的路徑與名稱。
+
+## 回歸檢查
+
+| 範圍 | 指令 |
+|---|---|
+| 前端 | `npm --prefix web run lint`、`typecheck`、`test`、`format:check`、`build` |
+| API 行為 | `npm --prefix web run test:bdd`（需專用 PostgreSQL 測試資料庫，使用與 CI 相同的 `ConnectionStrings__Scada` 與 `PG*` 設定） |
+| 後端 | `dotnet build SCADA.slnx`、`dotnet format SCADA.slnx --verify-no-changes --no-restore`、測試（見導入狀態） |
+| 規格 | `openspec validate --all --strict` |
+
+## 導入狀態
+
+本規範依 OpenSpec change `standardize-codebase-architecture` 逐步導入。導入完成前，既有程式可能尚未符合，新程式一律照本規範撰寫。
+
+| 規則 | 目前的檢查方式 | 由工具強制的時機 |
+|---|---|---|
+| 前端分層表定案 | 初稿 | 任務 2.1 依實際依賴圖調整 |
+| `@/` 路徑別名 | 審閱 | 任務 2.2 |
+| 公開入口、分層、循環依賴、檔名 | 審閱 | 任務 2.3 起由 ESLint 檢查，未搬移的功能列為暫時例外；任務 3.5 清空例外 |
+| 前端功能結構與術語表改名 | 審閱 | 任務 3.1–3.6 逐功能完成 |
+| 後端建置設定 | `dotnet format` 檢查程式碼風格與明確型別 | 任務 4.1 |
+| 後端 xUnit 測試 | 目前為 `dotnet run --project tests/Scada.ProtocolTests` | 任務 4.2 改為 `dotnet test SCADA.slnx` |
+| 後端架構規則 | `pwsh -File tests/Test-CodeOrganization.ps1`（根目錄業務檔案、Controller action 區塊寫法） | 任務 4.3 由架構測試涵蓋 |
+| 後端類別後綴、實體檔案 | 審閱 | 任務 5.1、5.2 |
+| 設計變數、CSS Modules、組件拆分與組件測試 | — | 第二階段（任務 7.x） |
