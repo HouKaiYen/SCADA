@@ -11,7 +11,7 @@
 - 新增中英術語表（`docs/development/glossary.md`）：每個領域概念只有一個英文名稱，前端功能資料夾、後端模組、類別與檔名都照表命名；已公開的 API 路徑與資料表名稱維持不變，術語表註明其歷史名稱。
 - 前端改為「功能資料夾＋公開入口」架構：每個功能固定分 `components/`、`hooks/`、`model/`（純邏輯與測試）、`api/`，對外只經由 `index.ts`；功能之間依明定的依賴順序單向引用。拆解 `features/io`，依術語表把檔案歸回所屬功能。
 - 前端以 ESLint 規則把關：跨功能深層 import、循環依賴、檔名與匯出命名不符規範時 lint 失敗；加入 `@/` 路徑別名取代多層 `../../`。
-- 後端統一類別後綴（`Controller`／`Service`／`Store`／`Worker`／`Hub`／`Module`／`Options`）與實體檔案命名，`Points` 等過大的模組依業務子功能分子目錄；命名空間跟著調整，HTTP 路徑、JSON 契約與資料表不變。
+- 後端統一類別後綴（`Controller`／`Service`／`Store`／`Worker`／`Hub`／`Module`／`Options`）與實體檔案命名；模組目錄與模組名稱維持現狀（2026-12-16 使用者確認可接受目前的模組架構），HTTP 路徑、JSON 契約與資料表不變。
 - 後端建置標準化：`Directory.Build.props`（可空性、警告視為錯誤、.NET 分析器、建置時檢查程式碼風格）與 `Directory.Packages.props` 集中管理套件版本。
 - 後端測試改用 xUnit：既有 `Scada.ProtocolTests` 情境轉為 xUnit 測試專案，新增架構測試（ArchUnitNET）檢查模組邊界、命名後綴與 Controller 不直接使用 `DbContext`，取代 `Test-CodeOrganization.ps1` 中可由架構測試涵蓋的檢查；CI 改執行 `dotnet test`。
 - 更新 `docs/development/code-organization.md` 為前後端完整規範（目錄、命名、依賴方向、測試位置），並調整 `add-frontend-data-layer` 的目錄設計以符合新結構。
@@ -32,6 +32,6 @@
 ## Impact
 
 - 前端：`web/src/` 全部功能目錄的檔案位置與 import 路徑；`eslint.config.js`、`tsconfig.json`、`vite.config`（路徑別名）；新增開發依賴 `eslint-plugin-boundaries`、`eslint-plugin-import-x`、`eslint-plugin-check-file`（僅開發時使用，不隨部署散布）。
-- 後端：`src/Scada.Server/Modules/**` 的檔名、類別名與命名空間；新增 `Directory.Build.props`、`Directory.Packages.props`；測試專案改為 xUnit 並新增架構測試；`.github/workflows/quality.yml` 改執行 `dotnet test`；`tests/Test-CodeOrganization.ps1` 只保留架構測試無法涵蓋的檢查。
+- 後端：`src/Scada.Server/Modules/**` 的檔名與類別名（模組目錄與命名空間不變，實體檔案移入模組內的 `Data/` 子資料夾除外）；新增 `Directory.Build.props`、`Directory.Packages.props`；測試專案改為 xUnit 並新增架構測試；`.github/workflows/quality.yml` 改執行 `dotnet test`；`tests/Test-CodeOrganization.ps1` 只保留架構測試無法涵蓋的檢查。
 - 規格與文件：`docs/development/code-organization.md`、新增 `docs/development/glossary.md`；`add-frontend-data-layer` 的 design 決策 2 改用新目錄結構。
 - 進行中的 change：其 design／tasks 中提到的檔案路徑在重構後過時，於本變更任務中一併更新為新路徑。

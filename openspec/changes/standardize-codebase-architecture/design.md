@@ -32,8 +32,7 @@
 |---|---|---|---|---|
 | 案場、頁面、平面圖 | Site、SitePage、FloorPlan | `site` | `Site`（新） | — |
 | 子系統 | Subsystem | `subsystems` | — | — |
-| 通訊連線、通訊模組、通訊位址 | Connection、CommunicationModule、Address | `communication` | `Communication`（由 `Acquisition` 的設定與驅動部分更名） | `/api/acquisition/*`、`scada_modbus_*` |
-| 採集（取樣） | Sampling | — | `Communication/Sampling` | — |
+| 通訊連線、通訊模組、通訊位址、採集 | Connection、CommunicationModule、Address、Sampling | `communication` | `Acquisition` | `/api/acquisition/*`、`scada_modbus_*` |
 | 設備、點位、解碼 | Equipment、Point、Decoding | `equipment` | `Equipment`、`Points` | `scada_devices`、`scada_points` |
 | 設備設定檔 | DeviceTemplate | `device-templates`（由 `device-files` 更名） | — | — |
 | 警報 | Alarm | `alarms` | `Alarms` | — |
@@ -41,11 +40,15 @@
 | 圖控 | Graphics | `graphics` | `Graphics` | — |
 | 點位總表 | PointBoard | `point-board` | — | — |
 | 排程 | Schedule | `schedules` | `EquipmentControl/Schedules` | — |
-| 連動 | AutomationRule | `automation` | `EquipmentControl/AutomationRules`（由 `Interlocks` 更名） | `/api/control/interlocks` |
+| 連動 | AutomationRule（後端沿用 Interlock） | `automation` | `EquipmentControl/Interlocks` | `/api/control/interlocks` |
 | 控制紀錄、操作紀錄 | ControlHistory、OperationLog | `control-history`、`operation-log` | `EquipmentControl`、`Audit` | `/api/audit` |
 | 能源 | Energy | `energy` | `Energy` | — |
 
-替代方案：前端改用後端現有名稱。後端本身就不一致（`Acquisition` 同時是設定與取樣、`Interlocks` 與畫面「連動」不同），只是把不一致搬到前端，不採用。
+後端模組目錄與模組名稱維持現狀（2026-12-16 使用者確認可接受目前的模組架構）：術語表的「後端模組」欄記錄現有名稱，前後端名稱不同時（例如 `communication` 對 `Acquisition`、`automation` 對 `Interlocks`）以術語表對照，後端模組內的新類別沿用該模組既有用詞。
+
+替代方案：
+- 前端改用後端現有名稱：`Acquisition`、`Interlock` 與畫面用語（通訊連線、連動）不同，前端組件與畫面對不起來，不採用。
+- 後端模組一併依術語表更名：使用者決定不更動後端模組架構。
 
 ### 2. 前端：功能資料夾＋公開入口
 
@@ -125,7 +128,7 @@ web/src/
 
 - 領域計算類別以領域名詞命名，不加通用後綴（例如 `ReliabilityCalculation`、`PointDecoder`）；禁止 `Helper`、`Utils`、`Manager`、`ApiService`、`Management`。
 - 實體每個型別一個檔案，放在 `<Module>/Data/`，對應設定以 `IEntityTypeConfiguration<T>`（`<Entity>Configuration`）撰寫，`ScadaDbContext` 改用 `ApplyConfigurationsFromAssembly`；`Database/EquipmentData.cs` 的實體移回所屬模組。資料表與欄位對應原樣保留。
-- 模組檔案超過約 10 個或含兩個以上業務子功能時，依子功能分子目錄（例如 `Points/Activation`、`Points/Bindings`、`Points/References`），命名空間對應目錄。
+- 模組目錄與子目錄沿用現有結構與 `code-organization.md` 既有規則（小型功能扁平、出現獨立子功能時分子目錄），本變更不重組。
 
 替代方案：依技術分 `Controllers/`、`Services/` 資料夾。同一功能散在多處，與既有「功能優先」規範相反，不採用。
 
@@ -140,7 +143,7 @@ web/src/
 
 ### 8. 重構方式
 
-- 每次只做一種機械性變更（搬移一個功能、改一組後綴、改一個模組命名空間），以 IDE／`git mv` 保留歷史，提交前跑完整檢查。搬移與改內容不放同一筆提交。
+- 每次只做一種機械性變更（搬移一個功能、改一組後綴），以 IDE／`git mv` 保留歷史，提交前跑完整檢查。搬移與改內容不放同一筆提交。
 - 前端每拆完一個功能就把該功能加入 ESLint 邊界設定，邊界規則逐步收緊；全部完成前未遷移的功能以暫時例外列在設定中，例外清單只能縮小。
 - 後端改名完成後以 `dotnet ef migrations add` 驗證模型無差異（產生空的遷移即刪除），證明資料庫結構未變。
 
@@ -156,7 +159,7 @@ web/src/
 
 1. 確認術語表與分層表（使用者確認後才改名）。
 2. 前端：工具與別名 → 逐功能搬移、加入邊界 → 命名後綴 → 收緊規則。
-3. 後端：建置設定與 xUnit → 架構測試 → 命名與實體檔案 → 子目錄。
+3. 後端：建置設定與 xUnit → 架構測試 → 類別後綴與實體檔案。
 4. 更新規範文件與受影響的 change。
 5. 第二階段任務在各模組改接後執行。
 
