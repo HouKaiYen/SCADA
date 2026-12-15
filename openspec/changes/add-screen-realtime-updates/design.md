@@ -15,7 +15,7 @@
 
 **Non-Goals:**
 - 手機推播通知、警報聲檔管理。
-- 工程區的即時讀值（③ 預覽沿用 `GET /api/points/{id}/latest`）。
+- 工程區的即時讀值（③ 預覽沿用 `GET /api/points/{id}/latest`）。例外：② 位址原始值使用本變更的訂閱管線（`diagnostic` 畫面），推送內容與讀取方式由 `add-communication-connections` 定義。
 
 ## Decisions
 
@@ -28,6 +28,7 @@
 | 子系統頁面 | `page:{subsystemId}:{pageId}` | 該頁設備、單點標記、照明開關；點位總表為格子的點位、設備點位與群組成員 |
 | 能源管理 | `energy:electric`、`energy:water` | 該類型的表設備點位；虛擬電表的成員 |
 | 監控總覽 | `overview` | 不推點位，推狀態彙總（見決策 3） |
+| ② 位址診斷 | `diagnostic:{moduleId}[,{moduleId}…]` | 不推點位，推模組位址的原始值（`ModuleReadingsChanged`，限工程角色，見 `add-communication-connections` 決策 5b） |
 
 伺服器以畫面解析器（`IScreenResolver`，依畫面種類各一個實作）算出點位集合並快取，畫面內容儲存時清除快取並對該畫面的連線送 `ScreenSnapshotRequired`。點位逐一依帳號權限過濾：子系統頁面先檢查頁面可見，點位總表另檢查每個點位所屬設備的子系統可見。
 

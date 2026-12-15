@@ -79,7 +79,7 @@
 - `POST /api/equipment/{id}/points/preview`：驗證並回傳差異（衝突、缺暫存器、來源、額度）。
 - `PUT /api/equipment/{id}/points`：帶修訂號整批發布，衝突 409，額度不足 409，驗證錯誤 400。
 - `GET /api/points/{id}/latest` 沿用，供預覽的實際讀值。
-- `GET /api/modules/{id}/registers?area=&offset=&count=`（`count` ≤ 4，限工程角色）：回傳原始暫存器值，每個位址含 `raw`、`readAt`、`status`（`ok`／`offline`／`notCreated`／`notPolled`）。優先取通訊輪詢快取的最新原始值；位址已建立但未在輪詢中時，經 `ModbusDriver` 佇列單次讀取（FC03／FC04，逾時視為 `offline`），不寫入設備、不啟用位址。供 ③ 資料型別比對自動帶入；前端於開啟點位設定與按「重新讀取」時呼叫，不持續輪詢。
+- 原始暫存器值沿用 `add-communication-connections` 決策 5b 的 `GET /api/acquisition/modules/{id}/readings?area=&offset=&count=`（與 ② 位址原始值同一支，2026-12-16 合併原本的 `/api/modules/{id}/registers`）：③ 以點位起始位址、`count` ≤ 4 呼叫，每個位址回傳 `value` 或失敗原因（`timeout`／`exception`＋例外碼／`offline`／`notCreated`）與 `readAt`。供 ③ 資料型別比對自動帶入；前端於開啟點位設定與按「重新讀取」時呼叫，不持續輪詢。
 - 讀取設備點位設定使用 `AccountsModule.Import`；控制沿用既有控制入口與授權。
 
 ### 7. 遷移既有資料
