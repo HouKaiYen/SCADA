@@ -36,10 +36,12 @@
 | 設備、點位、解碼 | Equipment、Point、Decoding | `equipment` | `Equipment`、`Points` | `scada_devices`、`scada_points` |
 | 設備設定檔 | DeviceTemplate | `device-templates`（由 `device-files` 更名） | — | — |
 | 警報 | Alarm | `alarms` | `Alarms` | — |
-| 歷史儲存 | History | `history` | — | — |
+| 歷史儲存 | History | `equipment` | — | — |
 | 圖控 | Graphics | `graphics` | `Graphics` | — |
+| 攝影機 | Camera | `cameras` | `Graphics`（`CameraStream`） | — |
 | 點位總表 | PointBoard | `point-board` | — | — |
 | 排程 | Schedule | `schedules` | `EquipmentControl/Schedules` | — |
+| 控制目標 | ControlTarget | `control-targets` | — | — |
 | 連動 | AutomationRule（後端沿用 Interlock） | `automation` | `EquipmentControl/Interlocks` | `/api/control/interlocks` |
 | 控制紀錄、操作紀錄 | ControlHistory、OperationLog | `control-history`、`operation-log` | `EquipmentControl`、`Audit` | `/api/audit` |
 | 能源 | Energy | `energy` | `Energy` | — |
@@ -55,6 +57,7 @@
 ```
 web/src/
   app/                  入口、路由、版型、Provider（只組合，不放業務邏輯）
+    pages/              組合多個功能的整頁：建置流程各步驟頁（pages/setup/）、圖控依子系統切換的頁、排程與連動分頁
   features/<feature>/
     components/         React 組件（PascalCase.tsx），樣式與組件同名
     hooks/              use-<name>.ts
@@ -70,24 +73,41 @@ web/src/
 
 - 子資料夾只在有檔案時建立；功能內部再依子功能分層時（例如 `equipment/components/point-editor/`），子資料夾也用 kebab-case。
 - 其他功能只能 `import { X } from '@/features/equipment'`；功能內部用相對路徑。`index.ts` 不轉出整個資料夾（不寫 `export *`），以免公開範圍失控與拖慢建置。
-- `features/io` 依術語表拆到 `communication`、`equipment`、`energy`、`device-templates`、`alarms`、`history`；`io.ts` 的共用型別依所屬概念拆開（例如 `Address` 歸 `communication/model`、`Point` 歸 `equipment/model`），`io-store.ts` 的預覽資料隨型別拆分，留待 `add-frontend-data-layer` 移除。
+- `features/io` 依術語表拆到 `communication`、`equipment`（含點位的警報設定、頁面配置、歷史儲存設定）、`energy`、`device-templates`；`io.ts` 的共用型別依所屬概念拆開（例如 `Address` 歸 `communication/model`、`Point` 歸 `equipment/model`），`io-store.ts` 的預覽資料隨型別拆分，留待 `add-frontend-data-layer` 移除。
 
 替代方案：Feature-Sliced Design（六層）。規則最嚴謹，但每個檔案都要判斷層級，維護者需學習方法論；使用者選擇功能資料夾（2026-12-16）。
 
 ### 3. 前端：依賴方向
 
-功能分層，只能引用自己這層以下的功能，同層之間不互相引用（需要時把共用部分下移）：
+功能分層，只能引用自己這層以下的功能，同層之間不互相引用（需要時把共用部分下移）。
+
+**現況（任務 2.1，madge 8，2026-12-16）**：366 個檔案；檔案層級 4 個循環（`io.ts` ↔ `alarm-target.ts`、`shared/floor-plan` 的 `card-layout.ts` ↔ `types.ts`、`site-floors.ts` ↔ `site-plan.ts`、`BoardTile.tsx` ↔ `use-board-view.ts`）；功能層級 `shared/floor-plan` ↔ `shared/ui` 互相引用，另有 16 個功能連成一個強連通元件（`alarm-location`、`alarms`、`automation`、`communication`、`control-history`、`control-usage`、`energy`、`graphics`、`intercom`、`io`、`lighting`、`point-board`、`schedules`、`site`、`subsystems`、`surveillance`）。原因與解法：
+
+| 原因 | 例 | 解法 |
+|---|---|---|
+| 組合多功能的整頁放在某個功能裡 | `graphics/PreviewGraphics` 依子系統載入照明、監視、總表、對講；`subsystems/PreviewSubsystems`（①）用 `site`；`setup`、`alarms/AlarmStep` 組合多功能；`automation/ScheduleAutomationTabs` 用 `schedules` | 整頁移到 `app/pages/`（2026-12-16 使用者決定），`setup` 併入 `app/pages/setup/` |
+| 共用欄位放在使用者之一 | `point-board/AlarmTargetField`、`PagePlacementFields` 被 ③ 與警報使用 | 警報設定型別、頁面配置移到 `equipment`；`AlarmTargetField` 依賴攝影機選擇，移到 `alarm-location`，由頁面以 props 傳給下層 |
+| 排程與連動共用規則目錄 | `schedules` 用 `automation/rule-catalog`、`RuleFields`、`rule-store` | 可控制點位目錄、條件與動作欄位移到新功能 `control-targets`（2026-12-16 使用者決定） |
+| 小型東西放錯位置 | `EquipmentStep` 只為 `StatusBadge` 引用 `CommunicationStep`；`site-plan-store` 引用 `graphics` 的示範平面圖；`io/MeterPreview` 引用 `energy`；`StatusMarker` 在 `shared/ui` 卻依賴 `shared/floor-plan` | `StatusBadge` → `shared/ui`、示範平面圖 → `site`、`MeterPreview` → `energy`、`StatusMarker` → `shared/floor-plan`；`board-pages`（子系統頁面清單）→ `site` |
+| 上層資訊顯示在下層畫面 | ③ 點位編輯器顯示 `control-usage/point-usage`（被哪些排程、連動使用）與 `control-history/ControlSummary`；② `DeviceImportDialog` 建立設備與電表；`graphics/gallery`（設備與狀態圖例頁）載入對講畫面 | 點位使用情形與控制摘要由頁面以 props 傳入；`DeviceImportDialog` 移到 `device-templates`；圖例頁移到 `app/pages/` |
+
+**定案分層：**
 
 | 層 | 功能 |
 |---|---|
-| 5 組合 | `app`、`setup` |
-| 4 畫面 | `graphics`、`point-board`、`automation`、`schedules`、`control-history`、`operation-log`、`energy`、`reliability`、`lighting`、`surveillance`、`elevator`、`intercom`、`alarm-location`、`accounts`、`licensing` |
-| 3 領域延伸 | `alarms`、`history`、`device-templates` |
-| 2 設備 | `equipment` |
-| 1 基礎 | `site`、`subsystems`、`communication`、`auth` |
+| 8 組合 | `app`（含 `app/pages/`） |
+| 7 跨功能畫面 | `point-board` |
+| 6 紀錄與定位 | `alarm-location`、`control-history`、`control-usage`、`operation-log` |
+| 5 畫面 | `lighting`、`surveillance`、`intercom`、`elevator`、`schedules`、`automation`、`device-templates` |
+| 4 領域 | `graphics`（看板、版面、標記等核心）、`alarms`（警報處理）、`cameras`（攝影機畫面與串流來源）、`energy`、`control-targets`、`reliability`、`accounts`、`licensing` |
+| 3 設備 | `equipment`（含點位的警報設定、頁面配置、歷史儲存設定） |
+| 2 案場與通訊 | `site`、`communication` |
+| 1 基礎 | `auth`、`subsystems` |
 | 0 共用 | `shared/*` |
 
-這張表是初稿：任務 2.1 先以工具產生目前的依賴圖，照實際引用調整分層後寫入規範。現有循環（例如 `site` → `graphics`、`subsystems` → `io`）在搬移時把被引用的型別或函式移到較低的層解開。
+- 下層組件需要上層的組件或資料時（例如 ③ 點位警報欄位需要 `alarm-location` 的攝影機選擇、③ 點位編輯器的使用情形與控制摘要、② 位址表的「使用情形」需要點位），由 `app/pages/` 組合時以 props 傳入，下層只定義所需的型別。
+- 歷史儲存設定是點位設定的一部分，併入 `equipment`，不另設 `history` 功能（術語表同步修正）。
+- 實作搬移時若發現表中未列的引用，依同樣原則調整並更新本表與規範。
 
 ### 4. 前端：以工具強制
 
