@@ -3,7 +3,7 @@
 ## 1. 術語表與規範
 
 - [ ] 1.1 撰寫 `docs/development/glossary.md`（design 決策 1 初稿，含保留的歷史名稱），交使用者逐項確認；確認前不進行任何改名。以使用者確認的版本提交。
-- [ ] 1.2 改寫 `docs/development/code-organization.md`：前端目錄、公開入口、依賴分層、命名後綴（決策 2–5），後端命名、實體檔案、子目錄、建置與測試（決策 6–7），重構方式（決策 8）；並調整 `add-frontend-data-layer` design 決策 2 的目錄圖為 `features/<x>/api/`。以 `openspec validate --all --strict` 與人工對照決策逐條驗證。
+- [ ] 1.2 改寫 `docs/development/code-organization.md`：前端目錄、公開入口、依賴分層、命名後綴（決策 2–5），後端命名、實體檔案、建置與測試（決策 6–7），重構方式（決策 8）；並調整 `add-frontend-data-layer` design 決策 2 的目錄圖為 `features/<x>/api/`。以 `openspec validate --all --strict` 與人工對照決策逐條驗證。
 
 ## 2. 前端工具
 
@@ -30,7 +30,6 @@
 
 - [ ] 5.1 類別後綴統一（`*ApiService`、`*Management` → `*Service`，`*Queries` → `*Store`，`AlarmMonitor`、`PointSampler` → `*Worker`）並開啟架構測試的後綴規則。以 `dotnet build`、`dotnet test`、`npm --prefix web run test:bdd` 驗證 API 行為不變。
 - [ ] 5.2 實體每型別一檔並移到 `<Module>/Data/`，設定改為 `IEntityTypeConfiguration<T>`，`ScadaDbContext` 改用 `ApplyConfigurationsFromAssembly`，`Database/EquipmentData.cs` 歸回模組。以 `dotnet ef migrations add` 產生空遷移（驗證後刪除）、`dotnet test`、`test:bdd` 驗證。
-- [ ] 5.3 依術語表調整模組：`Acquisition` 的連線設定與驅動更名 `Communication`（取樣歸 `Communication/Sampling`）、`Interlocks` → `AutomationRules`，`Points` 依子功能分子目錄；API 路徑以屬性路由維持原值。以 `dotnet test`、`test:bdd` 驗證全部端點 URL 與回應不變。
 
 ## 6. 收尾
 
