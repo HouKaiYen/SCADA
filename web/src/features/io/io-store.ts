@@ -1,3 +1,4 @@
+import type { ReadFault } from './address-readings';
 import {
   defaultNumber,
   emptyAlarm,
@@ -1128,4 +1129,10 @@ export const demoReadings: Readonly<Record<string, number | string>> = {
   [`${at('plx-01', 'holdingRegister', 3000)}-迴路 2`]: '255',
   // 雙位元組合：台電側到位、發電機側未到位
   [`${at('io-1f', 'discreteInput', 3)}-ATS 回授`]: '10',
+};
+
+/** 預覽用的位址讀取失敗示範：IO-1F 的 DI 10007 逾時、10008 不存在。 */
+export const demoReadFaults: Readonly<Record<string, ReadFault>> = {
+  [at('io-1f', 'discreteInput', 6)]: { kind: 'timeout' },
+  [at('io-1f', 'discreteInput', 7)]: { kind: 'exception', code: 2 },
 };

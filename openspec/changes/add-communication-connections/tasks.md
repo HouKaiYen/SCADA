@@ -16,7 +16,7 @@
 - [ ] 3.1 整理 `web/src/features/io/io.ts` 的參考位址解析與格式化、範圍產生（同區段、500 上限、協定位址加區段換算）、CSV／貼上解析、重複略過，以 `io.test.ts` 驗證規格中各情境並提交。
 - [ ] 3.2 整理 `ModulePanel.tsx`、`AddressPanel.tsx` 並接入 `CommunicationStep`：連線展開模組清單（Unit ID 範圍與重複、模組使用中不可刪）、模組位址清單（加入範圍、匯入、備註、使用情形、使用中不可刪）、連線刪除改以模組數判斷。在瀏覽器驗證規格情境，並以 lint、typecheck、test、format 驗證後提交。
 
-- [ ] 3.3 位址原始值預覽：`address-readings.ts` 以 TDD 實作原始值文字、讀取失敗原因、換算表（四種順序、16 位元不適用、缺少或讀取失敗的後續位址）與示範讀值（由示範工程值反推暫存器）；`RawValueCell.tsx` 懸停／鍵盤停留顯示換算表並標示點位目前設定，`AddressPanel` 加入原始值欄與上次讀取時間。以 lint、typecheck、test 驗證，並在瀏覽器 1280 與 390 寬度檢查換算表不超出視窗。
+- [x] 3.3 位址原始值預覽：`address-readings.ts` 以 TDD 實作原始值文字、讀取失敗原因、換算表（四種順序、16 位元不適用、缺少或讀取失敗的後續位址）與示範讀值（由示範工程值反推暫存器）；`RawValueCell.tsx` 懸停／鍵盤停留顯示換算表並標示點位目前設定，`AddressPanel` 加入原始值欄與上次讀取時間。以 lint、typecheck、test 驗證，並在瀏覽器 1280 與 390 寬度檢查換算表不超出視窗。
 
 ## 4. 伺服器端保存
 

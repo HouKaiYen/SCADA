@@ -7,18 +7,14 @@ import {
   type IoAddress,
   type NumberDecode,
 } from './io';
-import { convertAllFormats, minus, parseRawValue } from './number-decode';
+import {
+  convertAllFormats,
+  convertedText as shown,
+  parseRawValue,
+} from './number-decode';
 import './io.css';
 
 /** 換算結果的顯示：整數原樣（超過安全整數範圍改科學記號），小數取 7 位有效數字。 */
-function shown(value: number | undefined) {
-  if (value === undefined) return '不可判定';
-  if (Number.isSafeInteger(value)) return minus(String(value));
-  if (Number.isInteger(value) || Math.abs(value) >= 1e15)
-    return minus(value.toExponential(6));
-  return minus(String(Number(value.toPrecision(7))));
-}
-
 const validRegister = (value: number | undefined): value is number =>
   value !== undefined &&
   Number.isInteger(value) &&
