@@ -1866,3 +1866,122 @@
 .code-row .code-on input {
   margin: 0;
 }
+
+/* ② 位址表的原始值與換算表 */
+.address-read-hint {
+  margin: 4px 0;
+  font-size: 0.8125rem;
+}
+
+.raw-value {
+  font-variant-numeric: tabular-nums;
+}
+
+button.raw-value--register {
+  min-height: 0;
+  padding: 1px 6px;
+  border: 1px dashed #b7c6d9;
+  border-radius: 4px;
+  background: transparent;
+  cursor: help;
+  font: inherit;
+}
+
+button.raw-value--register:hover,
+button.raw-value--register[data-open] {
+  border-style: solid;
+  border-color: #4a7fc1;
+  background: #eef5ff;
+}
+
+.raw-value__hint {
+  margin-left: 4px;
+  color: #6b7d95;
+  font-size: 0.75rem;
+}
+
+.raw-fault {
+  color: #b42318;
+  font-size: 0.8125rem;
+}
+
+.conversion-tip {
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  max-width: calc(100vw - 16px);
+  padding: 8px 10px;
+  border: 1px solid #c9d5e3;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 6px 20px rgb(20 40 70 / 18%);
+  font-size: 0.8125rem;
+  pointer-events: none;
+}
+
+.conversion-tip__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+
+.conversion-tip table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.conversion-tip th,
+.conversion-tip td {
+  padding: 2px 8px;
+  border-bottom: 1px solid #eef2f7;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.conversion-tip thead th {
+  color: #50617a;
+  font-weight: 600;
+}
+
+.conversion-tip tbody th {
+  text-align: left;
+}
+
+.conversion-tip td[data-used] {
+  outline: 2px solid #2f6fd0;
+  outline-offset: -2px;
+  background: #e3efff;
+  font-weight: 700;
+}
+
+.conversion-tip__na {
+  color: #8a97a8;
+}
+
+.conversion-tip td.conversion-tip__na[colspan] {
+  text-align: left;
+}
+
+.conversion-tip__foot {
+  margin: 6px 0 0;
+  color: #6b7d95;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 560px) {
+  .conversion-tip {
+    padding: 6px;
+    font-size: 0.6875rem;
+  }
+
+  .conversion-tip th,
+  .conversion-tip td {
+    padding: 2px 3px;
+  }
+
+  .conversion-tip thead th {
+    white-space: normal;
+  }
+}

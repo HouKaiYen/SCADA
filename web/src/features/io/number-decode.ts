@@ -68,7 +68,17 @@ export type DecodeStep = { label: string; detail: string };
 
 /** 以全形負號顯示數字或算式中的負數。 */
 export const minus = (text: string) => text.replace(/^-/, '−');
-const hex4 = (value: number) =>
+/** 換算結果的顯示文字：不可判定、整數、指數或 7 位有效數字。 */
+export function convertedText(value: number | undefined) {
+  if (value === undefined) return '不可判定';
+  if (Number.isSafeInteger(value)) return minus(String(value));
+  if (Number.isInteger(value) || Math.abs(value) >= 1e15)
+    return minus(value.toExponential(6));
+  return minus(String(Number(value.toPrecision(7))));
+}
+
+/** 16 位元暫存器值的 4 位 16 進位文字，例如 0x4148。 */
+export const hex4 = (value: number) =>
   `0x${value.toString(16).toUpperCase().padStart(4, '0')}`;
 const tidy = (value: number) => Number(value.toPrecision(12));
 

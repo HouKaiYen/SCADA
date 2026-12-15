@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { demoAddressReadings } from './address-readings';
+import { demoReadFaults, demoReadings } from './io-store';
+import { RawValueCell, type UsedDecode } from './RawValueCell';
 import { generateObjects, parseObjectImport } from './bacnet';
 import { objectTypeOf } from './bacnet-objects';
 import {
@@ -42,6 +45,24 @@ export function AddressPanel({
   const addresses = sortAddresses(
     data.addresses.filter((item) => item.moduleId === module.id),
   );
+  // 預覽版示範：展開時臨時讀取模組所有位址（含未使用），正式版由後端診斷讀取
+  const readings = demoAddressReadings(data, demoReadings, demoReadFaults);
+  const [readAt] = useState(() =>
+    new Date().toLocaleTimeString('zh-TW', { hour12: false }),
+  );
+  const usedDecodes = (addressId: string): UsedDecode[] =>
+    data.points.flatMap((point) =>
+      point.addressId === addressId && point.decode.kind === 'number'
+        ? [
+            {
+              format: point.decode.format,
+              lowWordFirst: point.decode.lowWordFirst,
+              swapBytes: point.decode.swapBytes,
+              pointName: point.pointName,
+            },
+          ]
+        : [],
+    );
 
   function add(list: Parameters<typeof mergeAddresses>[1], extra = '') {
     const result = mergeAddresses(data.addresses, list, () =>
@@ -132,12 +153,18 @@ export function AddressPanel({
         {error && <p className="field-error">{error}</p>}
       </div>
 
+      <p className="hint address-read-hint">
+        展開時讀取所有{noun}
+        （含未使用）供試機對照，不存歷史、不計點位額度；上次讀取 {readAt}
+        {!bacnet && '。暫存器移過或按 Tab 可看各型別換算'}
+      </p>
       <div className="address-table-scroll">
         <table className="address-table">
           <thead>
             <tr>
               <th scope="col">{noun}</th>
               <th scope="col">備註</th>
+              <th scope="col">原始值</th>
               <th scope="col">使用情形</th>
               <th scope="col">
                 <span className="visually-hidden">操作</span>
@@ -147,7 +174,7 @@ export function AddressPanel({
           <tbody>
             {addresses.length === 0 && (
               <tr>
-                <td colSpan={4}>尚未建立{noun}，請用上方任一方式新增。</td>
+                <td colSpan={5}>尚未建立{noun}，請用上方任一方式新增。</td>
               </tr>
             )}
             {addresses.map((item) => {
@@ -180,6 +207,14 @@ export function AddressPanel({
                           '',
                         )
                       }
+                    />
+                  </td>
+                  <td>
+                    <RawValueCell
+                      address={item}
+                      addresses={addresses}
+                      readings={readings}
+                      used={usedDecodes(item.id)}
                     />
                   </td>
                   <td>
