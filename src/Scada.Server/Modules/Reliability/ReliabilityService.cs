@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
+using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Reliability;
 
@@ -26,7 +27,7 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
     }
 
     public async Task<OperationResult> ListDevicesAsync(CancellationToken cancellationToken) =>
-        OperationResult.Completed(await database.Set<EquipmentData.Device>().AsNoTracking()
+        OperationResult.Completed(await database.Set<Device>().AsNoTracking()
             .OrderBy(device => device.Name).ThenBy(device => device.Id)
             .Select(device => new { device.Id, device.Name, device.CategoryCode }).ToListAsync(cancellationToken));
 
@@ -60,12 +61,12 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
             return OperationResult.Invalid;
         }
 
-        if (!await database.Set<EquipmentData.Device>().AnyAsync(device => device.Id == deviceId, cancellationToken))
+        if (!await database.Set<Device>().AnyAsync(device => device.Id == deviceId, cancellationToken))
         {
             return OperationResult.Missing;
         }
 
-        int signals = await database.Set<EquipmentData.Point>().CountAsync(point =>
+        int signals = await database.Set<Point>().CountAsync(point =>
             point.Id == input.OperatingPointId || point.Id == input.FaultPointId, cancellationToken);
         if (signals != 2)
         {

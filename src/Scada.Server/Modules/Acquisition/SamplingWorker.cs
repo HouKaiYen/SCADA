@@ -8,6 +8,7 @@ using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.Reliability;
 using Scada.Server.Modules.Realtime;
+using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Acquisition;
 
@@ -45,9 +46,9 @@ internal sealed partial class SamplingWorker(
         Dictionary<Guid, PointSample> readings = [];
         IReadOnlyDictionary<Guid, TimeSpan> heartbeats = await ReliabilityService.HeartbeatIntervalsAsync(database, cancellationToken);
         List<Target> targets = await (
-            from binding in database.Set<EquipmentData.PointBinding>()
-            join point in database.Set<EquipmentData.Point>() on binding.PointId equals point.Id
-            join device in database.Set<EquipmentData.Device>() on point.DeviceId equals device.Id
+            from binding in database.Set<PointBinding>()
+            join point in database.Set<Point>() on binding.PointId equals point.Id
+            join device in database.Set<Device>() on point.DeviceId equals device.Id
             where point.Enabled && !point.IsCalculated && device.Protocol == "simulation"
             select new Target(point.Id, binding.Address, samples.Where(sample => sample.PointId == point.Id)
                 .OrderByDescending(sample => sample.SampledAt).FirstOrDefault()))
@@ -61,8 +62,8 @@ internal sealed partial class SamplingWorker(
 
         List<ModbusTarget> modbusTargets = await (
             from binding in database.Set<ModbusPoint>()
-            join point in database.Set<EquipmentData.Point>() on binding.PointId equals point.Id
-            join equipment in database.Set<EquipmentData.Device>() on point.DeviceId equals equipment.Id
+            join point in database.Set<Point>() on binding.PointId equals point.Id
+            join equipment in database.Set<Device>() on point.DeviceId equals equipment.Id
             join device in database.Set<ModbusDevice>() on equipment.Id equals device.DeviceId
             join connection in database.Set<ModbusConnection>() on device.ConnectionId equals connection.Id
             where point.Enabled && !point.IsCalculated && equipment.Protocol == "modbus"
@@ -87,8 +88,8 @@ internal sealed partial class SamplingWorker(
 
         List<BacnetTarget> bacnetTargets = await (
             from binding in database.Set<BacnetPoint>()
-            join point in database.Set<EquipmentData.Point>() on binding.PointId equals point.Id
-            join equipment in database.Set<EquipmentData.Device>() on point.DeviceId equals equipment.Id
+            join point in database.Set<Point>() on binding.PointId equals point.Id
+            join equipment in database.Set<Device>() on point.DeviceId equals equipment.Id
             join device in database.Set<BacnetDevice>() on equipment.Id equals device.DeviceId
             where point.Enabled && !point.IsCalculated && equipment.Protocol == "bacnetIp"
             select new BacnetTarget(device, binding, samples.Where(sample => sample.PointId == point.Id)
@@ -111,7 +112,7 @@ internal sealed partial class SamplingWorker(
 
         List<DerivedTarget> derived = await (
             from configuration in database.Set<PointDecodingConfiguration>()
-            join point in database.Set<EquipmentData.Point>() on configuration.PointId equals point.Id
+            join point in database.Set<Point>() on configuration.PointId equals point.Id
             where point.Enabled && point.IsCalculated
             select new DerivedTarget(configuration, samples.Where(sample => sample.PointId == point.Id)
                 .OrderByDescending(sample => sample.SampledAt).FirstOrDefault()))

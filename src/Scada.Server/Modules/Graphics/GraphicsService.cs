@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
+using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Graphics;
 
@@ -59,7 +60,7 @@ internal sealed partial class GraphicsService(ScadaDbContext database)
 
         Guid[] ids = page.Placements.Select(item => item.PointId).ToArray();
         DbSet<PointSample> samples = database.Set<PointSample>();
-        List<SampleRow> readings = await database.Set<EquipmentData.Point>().AsNoTracking().Where(point => ids.Contains(point.Id))
+        List<SampleRow> readings = await database.Set<Point>().AsNoTracking().Where(point => ids.Contains(point.Id))
             .Select(point => new SampleRow(point.Id, point.Name, point.Enabled, samples.Where(item => item.PointId == point.Id)
                 .OrderByDescending(item => item.SampledAt).FirstOrDefault())).ToListAsync(token);
         return OperationResult.Completed(readings.Select(item => new
@@ -84,7 +85,7 @@ internal sealed partial class GraphicsService(ScadaDbContext database)
 
         Guid[] ids = input.Placements.Select(marker => marker.PointId).Distinct().ToArray();
         if (ids.Length != input.Placements.Length
-            || await database.Set<EquipmentData.Point>().CountAsync(point => ids.Contains(point.Id), token) != ids.Length)
+            || await database.Set<Point>().CountAsync(point => ids.Contains(point.Id), token) != ids.Length)
         {
             return OperationResult.Invalid;
         }

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Scada.Server.Database;
 using System.Text.Json;
+using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.EquipmentControl.Interlocks;
 
@@ -29,7 +30,7 @@ internal sealed class EquipmentInterlockSettings(ScadaDbContext database, IConfi
 
         Guid[] ids = conditions.Select(condition => condition.PointId)
             .Concat(actions.Select(action => action.PointId)).Distinct().ToArray();
-        if (await database.Set<EquipmentData.Point>().CountAsync(point => ids.Contains(point.Id), token) != ids.Length)
+        if (await database.Set<Point>().CountAsync(point => ids.Contains(point.Id), token) != ids.Length)
         {
             return OperationResult.Invalid;
         }

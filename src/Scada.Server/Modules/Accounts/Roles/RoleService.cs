@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
+using Scada.Server.Modules.Accounts;
 
 namespace Scada.Server.Modules.Accounts.Roles;
 
@@ -62,7 +63,7 @@ internal sealed class RoleService(ScadaDbContext database)
         {
             return OperationResult.Missing;
         }
-        IQueryable<ScadaDbContext.Account> account = database.Accounts.Where(item => item.Username == username);
+        IQueryable<Account> account = database.Accounts.Where(item => item.Username == username);
         string? current = await account.Select(item => item.Role).SingleOrDefaultAsync(token);
         if (current is null)
         {

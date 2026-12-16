@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Graphics;
 using Scada.Server.Modules.Realtime;
+using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Alarms;
 
@@ -53,8 +54,8 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
 
     public async Task<OperationResult> PointCatalogAsync(CancellationToken cancellationToken) =>
         OperationResult.Completed(await (
-            from point in database.Set<EquipmentData.Point>().AsNoTracking()
-            join device in database.Set<EquipmentData.Device>() on point.DeviceId equals device.Id
+            from point in database.Set<Point>().AsNoTracking()
+            join device in database.Set<Device>() on point.DeviceId equals device.Id
             orderby device.Name, point.Name, point.Id
             select new { pointId = point.Id, pointName = point.Name, deviceId = device.Id, deviceName = device.Name })
             .ToListAsync(cancellationToken));
@@ -72,7 +73,7 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         }
         Guid[] pointIds = input.Sources.Select(source => source.PointId).Distinct().ToArray();
         if (pointIds.Length != input.Sources.Length
-            || await database.Set<EquipmentData.Point>().CountAsync(point => pointIds.Contains(point.Id), cancellationToken) != pointIds.Length)
+            || await database.Set<Point>().CountAsync(point => pointIds.Contains(point.Id), cancellationToken) != pointIds.Length)
         {
             return OperationResult.Invalid;
         }
@@ -122,7 +123,7 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         }
         if (deviceId.HasValue)
         {
-            query = query.Where(item => database.Set<EquipmentData.Point>()
+            query = query.Where(item => database.Set<Point>()
                 .Any(point => point.DeviceId == deviceId.Value && item.TriggeredPointIds.Contains(point.Id)));
         }
         if (priority.HasValue)
@@ -202,8 +203,8 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         }
 
         Dictionary<Guid, TriggeredSource> sources = await (
-            from point in database.Set<EquipmentData.Point>()
-            join device in database.Set<EquipmentData.Device>() on point.DeviceId equals device.Id
+            from point in database.Set<Point>()
+            join device in database.Set<Device>() on point.DeviceId equals device.Id
             where ids.Contains(point.Id)
             select new TriggeredSource(point.Id, point.Name, device.Id, device.Name))
             .ToDictionaryAsync(source => source.PointId, cancellationToken);

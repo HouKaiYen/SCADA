@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
+using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Acquisition;
 
@@ -48,9 +49,9 @@ internal sealed class AcquisitionService(ScadaDbContext database, SimulatedPoint
         }
 
         bool configured = await (
-            from binding in database.Set<EquipmentData.PointBinding>()
-            join point in database.Set<EquipmentData.Point>() on binding.PointId equals point.Id
-            join device in database.Set<EquipmentData.Device>() on point.DeviceId equals device.Id
+            from binding in database.Set<PointBinding>()
+            join point in database.Set<Point>() on binding.PointId equals point.Id
+            join device in database.Set<Device>() on point.DeviceId equals device.Id
             where binding.Address == address && device.Protocol == "simulation"
             select binding.PointId).AnyAsync(cancellationToken);
         if (!configured)

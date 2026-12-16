@@ -3,6 +3,7 @@ using Npgsql;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Realtime;
+using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Alarms;
 
@@ -34,7 +35,7 @@ internal sealed partial class AlarmWorker(
         DbSet<PointSample> samples = database.Set<PointSample>();
         List<Reading> readings = await (
             from source in database.Set<AlarmSource>()
-            join point in database.Set<EquipmentData.Point>() on source.PointId equals point.Id
+            join point in database.Set<Point>() on source.PointId equals point.Id
             select new Reading(source, point.Enabled, samples.Where(sample => sample.PointId == point.Id)
                 .OrderByDescending(sample => sample.SampledAt).FirstOrDefault()))
             .AsNoTracking().ToListAsync(cancellationToken);

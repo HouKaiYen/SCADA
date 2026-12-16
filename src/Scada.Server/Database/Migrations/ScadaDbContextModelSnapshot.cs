@@ -23,140 +23,7 @@ namespace Scada.Server.Database.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("Scada.Server.Database.EquipmentData+Device", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id")
-                        .HasDefaultValueSql("gen_random_uuid()");
-
-                    b.Property<string>("CategoryCode")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("category_code");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("name");
-
-                    b.Property<string>("Protocol")
-                        .HasColumnType("text")
-                        .HasColumnName("protocol");
-
-                    b.HasKey("Id")
-                        .HasName("scada_devices_pkey");
-
-                    b.ToTable("scada_devices", null, t =>
-                        {
-                            t.HasCheckConstraint("scada_devices_name_check", "length(trim(name)) > 0");
-                        });
-                });
-
-            modelBuilder.Entity("Scada.Server.Database.EquipmentData+DeviceCategory", b =>
-                {
-                    b.Property<string>("Code")
-                        .HasColumnType("text")
-                        .HasColumnName("code");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("name");
-
-                    b.HasKey("Code")
-                        .HasName("scada_device_categories_pkey");
-
-                    b.ToTable("scada_device_categories", (string)null);
-                });
-
-            modelBuilder.Entity("Scada.Server.Database.EquipmentData+Point", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id")
-                        .HasDefaultValueSql("gen_random_uuid()");
-
-                    b.Property<Guid>("DeviceId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("device_id");
-
-                    b.Property<bool>("Enabled")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false)
-                        .HasColumnName("enabled");
-
-                    b.Property<bool>("IsCalculated")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false)
-                        .HasColumnName("is_calculated");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("name");
-
-                    b.HasKey("Id")
-                        .HasName("scada_points_pkey");
-
-                    b.ToTable("scada_points", null, t =>
-                        {
-                            t.HasCheckConstraint("scada_points_name_check", "length(trim(name)) > 0");
-                        });
-                });
-
-            modelBuilder.Entity("Scada.Server.Database.EquipmentData+PointBinding", b =>
-                {
-                    b.Property<Guid>("PointId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("point_id");
-
-                    b.Property<string>("Address")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("address");
-
-                    b.HasKey("PointId")
-                        .HasName("scada_point_bindings_pkey");
-
-                    b.ToTable("scada_point_bindings", null, t =>
-                        {
-                            t.HasCheckConstraint("scada_point_bindings_address_check", "length(trim(address)) > 0");
-                        });
-                });
-
-            modelBuilder.Entity("Scada.Server.Database.EquipmentData+StoredLicense", b =>
-                {
-                    b.Property<bool>("Singleton")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasColumnName("singleton")
-                        .HasDefaultValueSql("true");
-
-                    b.Property<string>("Payload")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("payload");
-
-                    b.Property<string>("Signature")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("signature");
-
-                    b.HasKey("Singleton")
-                        .HasName("scada_offline_license_pkey");
-
-                    b.ToTable("scada_offline_license", null, t =>
-                        {
-                            t.HasCheckConstraint("scada_offline_license_singleton_check", "singleton");
-                        });
-                });
-
-            modelBuilder.Entity("Scada.Server.Database.ScadaDbContext+Account", b =>
+            modelBuilder.Entity("Scada.Server.Modules.Accounts.Account", b =>
                 {
                     b.Property<string>("Username")
                         .HasColumnType("text")
@@ -772,6 +639,139 @@ namespace Scada.Server.Database.Migrations
                     b.ToTable("scada_graphic_pages", (string)null);
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Licensing.StoredLicense", b =>
+                {
+                    b.Property<bool>("Singleton")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasColumnName("singleton")
+                        .HasDefaultValueSql("true");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("payload");
+
+                    b.Property<string>("Signature")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("signature");
+
+                    b.HasKey("Singleton")
+                        .HasName("scada_offline_license_pkey");
+
+                    b.ToTable("scada_offline_license", null, t =>
+                        {
+                            t.HasCheckConstraint("scada_offline_license_singleton_check", "singleton");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Points.Device", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("CategoryCode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("category_code");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Protocol")
+                        .HasColumnType("text")
+                        .HasColumnName("protocol");
+
+                    b.HasKey("Id")
+                        .HasName("scada_devices_pkey");
+
+                    b.ToTable("scada_devices", null, t =>
+                        {
+                            t.HasCheckConstraint("scada_devices_name_check", "length(trim(name)) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Points.DeviceCategory", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasColumnType("text")
+                        .HasColumnName("code");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.HasKey("Code")
+                        .HasName("scada_device_categories_pkey");
+
+                    b.ToTable("scada_device_categories", (string)null);
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Points.Point", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("device_id");
+
+                    b.Property<bool>("Enabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("enabled");
+
+                    b.Property<bool>("IsCalculated")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_calculated");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("scada_points_pkey");
+
+                    b.ToTable("scada_points", null, t =>
+                        {
+                            t.HasCheckConstraint("scada_points_name_check", "length(trim(name)) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Points.PointBinding", b =>
+                {
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("address");
+
+                    b.HasKey("PointId")
+                        .HasName("scada_point_bindings_pkey");
+
+                    b.ToTable("scada_point_bindings", null, t =>
+                        {
+                            t.HasCheckConstraint("scada_point_bindings_address_check", "length(trim(address)) > 0");
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Points.PointBindingChange", b =>
                 {
                     b.Property<Guid>("Id")
@@ -841,37 +841,7 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Scada.Server.Database.EquipmentData+Device", b =>
-                {
-                    b.HasOne("Scada.Server.Database.EquipmentData+DeviceCategory", null)
-                        .WithMany()
-                        .HasForeignKey("CategoryCode")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired()
-                        .HasConstraintName("scada_devices_category_code_fkey");
-                });
-
-            modelBuilder.Entity("Scada.Server.Database.EquipmentData+Point", b =>
-                {
-                    b.HasOne("Scada.Server.Database.EquipmentData+Device", null)
-                        .WithMany()
-                        .HasForeignKey("DeviceId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired()
-                        .HasConstraintName("scada_points_device_id_fkey");
-                });
-
-            modelBuilder.Entity("Scada.Server.Database.EquipmentData+PointBinding", b =>
-                {
-                    b.HasOne("Scada.Server.Database.EquipmentData+Point", null)
-                        .WithOne()
-                        .HasForeignKey("Scada.Server.Database.EquipmentData+PointBinding", "PointId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired()
-                        .HasConstraintName("scada_point_bindings_point_id_fkey");
-                });
-
-            modelBuilder.Entity("Scada.Server.Database.ScadaDbContext+Account", b =>
+            modelBuilder.Entity("Scada.Server.Modules.Accounts.Account", b =>
                 {
                     b.HasOne("Scada.Server.Modules.Accounts.Roles.AccessRole", null)
                         .WithMany()
@@ -891,7 +861,7 @@ namespace Scada.Server.Database.Migrations
 
             modelBuilder.Entity("Scada.Server.Modules.Acquisition.Bacnet.BacnetDevice", b =>
                 {
-                    b.HasOne("Scada.Server.Database.EquipmentData+Device", null)
+                    b.HasOne("Scada.Server.Modules.Points.Device", null)
                         .WithOne()
                         .HasForeignKey("Scada.Server.Modules.Acquisition.Bacnet.BacnetDevice", "DeviceId")
                         .OnDelete(DeleteBehavior.NoAction)
@@ -900,7 +870,7 @@ namespace Scada.Server.Database.Migrations
 
             modelBuilder.Entity("Scada.Server.Modules.Acquisition.Bacnet.BacnetPoint", b =>
                 {
-                    b.HasOne("Scada.Server.Database.EquipmentData+Point", null)
+                    b.HasOne("Scada.Server.Modules.Points.Point", null)
                         .WithOne()
                         .HasForeignKey("Scada.Server.Modules.Acquisition.Bacnet.BacnetPoint", "PointId")
                         .OnDelete(DeleteBehavior.NoAction)
@@ -909,7 +879,7 @@ namespace Scada.Server.Database.Migrations
 
             modelBuilder.Entity("Scada.Server.Modules.Acquisition.Decoding.PointDecodingConfiguration", b =>
                 {
-                    b.HasOne("Scada.Server.Database.EquipmentData+Point", null)
+                    b.HasOne("Scada.Server.Modules.Points.Point", null)
                         .WithMany()
                         .HasForeignKey("PointId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -918,7 +888,7 @@ namespace Scada.Server.Database.Migrations
 
             modelBuilder.Entity("Scada.Server.Modules.Acquisition.Modbus.ModbusDevice", b =>
                 {
-                    b.HasOne("Scada.Server.Database.EquipmentData+Device", null)
+                    b.HasOne("Scada.Server.Modules.Points.Device", null)
                         .WithOne()
                         .HasForeignKey("Scada.Server.Modules.Acquisition.Modbus.ModbusDevice", "DeviceId")
                         .OnDelete(DeleteBehavior.NoAction)
@@ -934,7 +904,7 @@ namespace Scada.Server.Database.Migrations
 
             modelBuilder.Entity("Scada.Server.Modules.Acquisition.Modbus.ModbusPoint", b =>
                 {
-                    b.HasOne("Scada.Server.Database.EquipmentData+Point", null)
+                    b.HasOne("Scada.Server.Modules.Points.Point", null)
                         .WithOne()
                         .HasForeignKey("Scada.Server.Modules.Acquisition.Modbus.ModbusPoint", "PointId")
                         .OnDelete(DeleteBehavior.NoAction)
@@ -943,7 +913,7 @@ namespace Scada.Server.Database.Migrations
 
             modelBuilder.Entity("Scada.Server.Modules.Acquisition.PointSample", b =>
                 {
-                    b.HasOne("Scada.Server.Database.EquipmentData+Point", null)
+                    b.HasOne("Scada.Server.Modules.Points.Point", null)
                         .WithMany()
                         .HasForeignKey("PointId")
                         .OnDelete(DeleteBehavior.NoAction)
@@ -962,7 +932,7 @@ namespace Scada.Server.Database.Migrations
 
             modelBuilder.Entity("Scada.Server.Modules.Alarms.AlarmSource", b =>
                 {
-                    b.HasOne("Scada.Server.Database.EquipmentData+Point", null)
+                    b.HasOne("Scada.Server.Modules.Points.Point", null)
                         .WithMany()
                         .HasForeignKey("PointId")
                         .OnDelete(DeleteBehavior.NoAction)
@@ -975,21 +945,51 @@ namespace Scada.Server.Database.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Points.Device", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Points.DeviceCategory", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryCode")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("scada_devices_category_code_fkey");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Points.Point", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Points.Device", null)
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("scada_points_device_id_fkey");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Points.PointBinding", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Points.Point", null)
+                        .WithOne()
+                        .HasForeignKey("Scada.Server.Modules.Points.PointBinding", "PointId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("scada_point_bindings_point_id_fkey");
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Reliability.ReliabilityBinding", b =>
                 {
-                    b.HasOne("Scada.Server.Database.EquipmentData+Device", null)
+                    b.HasOne("Scada.Server.Modules.Points.Device", null)
                         .WithMany()
                         .HasForeignKey("DeviceId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("Scada.Server.Database.EquipmentData+Point", null)
+                    b.HasOne("Scada.Server.Modules.Points.Point", null)
                         .WithMany()
                         .HasForeignKey("FaultPointId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("Scada.Server.Database.EquipmentData+Point", null)
+                    b.HasOne("Scada.Server.Modules.Points.Point", null)
                         .WithMany()
                         .HasForeignKey("OperatingPointId")
                         .OnDelete(DeleteBehavior.NoAction)

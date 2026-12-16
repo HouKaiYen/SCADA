@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
+using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Energy;
 
@@ -15,8 +16,8 @@ internal sealed class EnergyUsageService(ScadaDbContext database)
             return OperationResult.Invalid;
         }
 
-        string? unit = await (from point in database.Set<EquipmentData.Point>().AsNoTracking()
-                              join device in database.Set<EquipmentData.Device>() on point.DeviceId equals device.Id
+        string? unit = await (from point in database.Set<Point>().AsNoTracking()
+                              join device in database.Set<Device>() on point.DeviceId equals device.Id
                               where point.Id == pointId && (device.CategoryCode == "power" || device.CategoryCode == "water")
                               select device.CategoryCode == "power" ? "kWh" : "m³").SingleOrDefaultAsync(token);
         if (unit is null)
