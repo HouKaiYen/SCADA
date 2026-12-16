@@ -6,7 +6,7 @@
 
 | 項目 | 現況 | 限制 |
 |---|---|---|
-| 排程定義 | `ScheduleManagement.Definition(FirstAt, Weekly, Holidays, Targets[{PointId, Action}])`，以 JSON 存於 `ManagedSchedule.Draft／Published`，修訂號、發布、啟停、刪除已有 API（`/api/control/schedules/{id}`） | 一筆只有一個時間點，每週＝首次時間每 7 天；沒有清單 API |
+| 排程定義 | `ScheduleService.Definition(FirstAt, Weekly, Holidays, Targets[{PointId, Action}])`，以 JSON 存於 `ManagedSchedule.Draft／Published`，修訂號、發布、啟停、刪除已有 API（`/api/control/schedules/{id}`） | 一筆只有一個時間點，每週＝首次時間每 7 天；沒有清單 API |
 | 排程執行 | `EquipmentScheduleWorker` 依 `EquipmentSchedule.GetNext` 執行，`EquipmentScheduleRun` 防重複，錯過的時間點不補執行 | 只算單一時間點 |
 | 目標解析 | `ResolveAsync` 只接受啟用的非計算點，可控制與動作值取自 appsettings `EquipmentControl:Points` | 設備點位為計算點（`add-equipment-point-mapping`），控制設定改存資料庫；不認得警報開關 |
 | 控制稽核 | `EquipmentControlAudit(PointId, Actor, Source, Value, AcceptedAt, ExecutedAt, Outcome, Feedback, ObservedValue)` | 沒有查詢 API；不記錄排程名稱、目標種類與未執行原因 |

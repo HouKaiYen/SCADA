@@ -2,9 +2,9 @@
 
 ## Context
 
-- 樓層目前寫死在 `web/src/features/graphics/devices/preview-floor.ts` 的 `previewFloors = [3…12]`。`GraphicFloorRail`、`PreviewGraphic` 以數字樓層運作。
+- 樓層目前寫死在 `web/src/features/site/api/preview-floor.ts` 的 `previewFloors = [3…12]`。`GraphicFloorRail`、`PreviewGraphic` 以數字樓層運作。
 - 各子系統圖控元件（Generic、Hvac、HvacEnvironment、Power、Security、Ventilation、`IntercomFloorPlan`、`LightingCircuitPreview`）及 `useFloorState` 都以 `floor: number` 接收樓層。數字只用來組顯示文字（`${floor} 樓`）、點位代碼（`${floor}F-…`）及狀態鍵（`scope`、`useAcknowledgements`），沒有算術用途。
-- 已完成的第一階段：`web/src/features/site/` 的樓層規則純函式、`SiteFloorList`、`SubsystemFloorMatrix` 與 `/engineering/subsystems` 設定頁，暫以 localStorage（`site-floor-store.ts`）保存。子系統啟用存在 `scada-preview-subsystem-{id}`。
+- 已完成的第一階段：`web/src/features/site/` 的樓層規則純函式、`SitePageList`、`SubsystemPageMatrix` 與 `/engineering/subsystems` 設定頁，暫以 localStorage（`site-config-store.ts`）保存。子系統啟用存在 `scada-preview-subsystem-{id}`。
 - 後端慣例：模組放在 `src/Scada.Server/Modules/<Feature>/`，EF Core 遷移位於 `Database/Migrations`；圖控儲存以 `PUT` 加 revision 檢查、衝突回 409；工程修改使用 `AccountsModule.Import`（管理員、工程人員）政策；API 契約以 `web/tests/api/*.mjs` BDD 驗證。
 
 ## Goals / Non-Goals
@@ -24,16 +24,16 @@
 
 全案場共用一份名稱自由的頁面清單，子系統以矩陣勾選使用的頁面；設備位置、警報文字與篩選都以頁面表示。沿用原本的識別、排序與勾選操作，已儲存的預覽資料不需轉換。
 
-- 資料庫與 API 使用 `page` 命名。前端既有的 `SiteFloor`、`floorId`、步驟 key `floors` 與 localStorage 鍵暫時沿用，於任務 3.3 改接 API 時一併改名。
+- 資料庫與 API 使用 `page` 命名。前端型別與欄位已在 `standardize-codebase-architecture` 任務 3.2 改為 `SitePage`、`pageId`；步驟 key `floors` 與 localStorage 鍵暫時沿用，於任務 3.3 改接 API 時一併改名。
 - 替代方案：棟與樓層兩層結構，無法表示系統圖；每個子系統各自建頁面，相同樓層要重複建立。皆不採用。
 - 取捨：沒有棟的結構，不能一次篩選整棟，以名稱區分。
 
 ### 1. 前端模組 `web/src/features/site/`
 
 案場樓層會被子系統配置、圖控及未來的設備點位共用，屬於案場層級資料而非子系統，因此放在 `features/site/`：
-- `site-floors.ts`：型別 `SiteFloor = { id; name }` 與純函式（`parseFloorLevel`、`expandFloorRange`、`insertFloors`、`addFloorRange`、`moveFloor`、`validateFloorNames`、`floorUsers`、各切換函式）。
-- `site-configuration-api.ts`：呼叫 `GET`／`PUT /api/site/configuration`，取代 `site-floor-store.ts`。
-- UI：`SiteFloorList.tsx`、`SubsystemFloorMatrix.tsx`；頁面 `PreviewSubsystemSettings` 組合兩者並負責載入與儲存。
+- `site-pages.ts`：型別 `SitePage = { id; name }` 與純函式（`parseFloorLevel`、`expandFloorRange`、`insertFloors`、`addFloorRange`、`moveFloor`、`validateFloorNames`、`floorUsers`、各切換函式）。
+- `site-configuration-api.ts`：呼叫 `GET`／`PUT /api/site/configuration`，取代 `site-config-store.ts`。
+- UI：`SitePageList.tsx`、`SubsystemPageMatrix.tsx`；頁面 `PreviewSubsystemSettings` 組合兩者並負責載入與儲存。
 
 替代方案：放在 `features/subsystems/`。樓層之後由點位使用，放在子系統下會造成點位反向依賴子系統，故不採用。
 
@@ -79,7 +79,7 @@
 
 ### 6. 圖控改用頁面物件
 
-圖控已改用 `SiteFloor`：鍵用 `id`，顯示文字用 `name`，`previewFloors` 已移除。`PreviewGraphic` 讀取子系統配置的頁面，預設選最下方；目前資料來源仍是瀏覽器，任務 3.3 改接 API。
+圖控已改用 `SitePage`：鍵用 `id`，顯示文字用 `name`，`previewFloors` 已移除。`PreviewGraphic` 讀取子系統配置的頁面，預設選最下方；目前資料來源仍是瀏覽器，任務 3.3 改接 API。
 
 替代方案：保留數字並以清單索引當作模擬種子。顯示文字仍會是錯的（B1 顯示成「3 樓」），不採用。
 

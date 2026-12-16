@@ -2,7 +2,7 @@
 
 ## Context
 
-- 設備有所在頁面（`floorId`），可另外出現在任何子系統的平面圖頁（`placements`）與點位總表（總表內容），見 `add-point-board-pages`。
+- 設備有所在頁面（`pageId`），可另外出現在任何子系統的平面圖頁（`placements`）與點位總表（總表內容），見 `add-point-board-pages`。
 - 「發生時的反應」已有依等級的 `jump` 勾選（`alarm-store.ts`），但沒有目標。
 - 監視攝影機依頁面保存位置、朝向（0° 朝北）與視角，監視圖控的扇形長度為圖寬的 13%。
 - 預覽版沒有全案場即時警報來源；「即時警報」頁為示範資料，各圖控的模擬只在該頁。
@@ -11,7 +11,7 @@
 
 ### 1. 目標存在設備與點位上
 
-`Equipment.alarmTarget` 與 `IoPoint.alarmTarget` 為 `{ kind: 'page', subsystemId, pageId } | { kind: 'locate' }`，未設定為空值。決定目標為純函式：點位 → 設備 → 所在頁面；指定的頁面不再出現該設備時視為未設定。選項由「設備出現的頁面」產生，與多頁面放置共用判斷。
+`Equipment.alarmTarget` 與 `Point.alarmTarget` 為 `{ kind: 'page', subsystemId, pageId } | { kind: 'locate' }`，未設定為空值。決定目標為純函式：點位 → 設備 → 所在頁面；指定的頁面不再出現該設備時視為未設定。選項由「設備出現的頁面」產生，與多頁面放置共用判斷。
 
 替代方案：在「警報」步驟另存一份點位與頁面對照。兩處設定會分歧，不採用。
 

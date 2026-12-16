@@ -51,7 +51,7 @@ web/src/
 
 - 介面由功能自己定義（例如 `SiteConfigurationSource { load(); save(config, revision) }`），API 實作放同一檔；測試以 `msw` 模擬 HTTP，不需要第二份實作。
 - 組件改用 `use<X>Query`／`use<X>Mutation`，原本 `useState(loadX)` 改為讀取 query 結果，編輯中的草稿仍放組件狀態。
-- 純邏輯模組（如 `site-floors.ts`、`schedule.ts`、`rule-graph.ts`）不依賴資料來源，保持不變；前端格式與 API 格式不同時（例如排程 `values[]` 與 `actions`），轉換放在 `<x>-source.ts`。
+- 純邏輯模組（如 `site-pages.ts`、`schedule.ts`、`rule-graph.ts`）不依賴資料來源，保持不變；前端格式與 API 格式不同時（例如排程 `values[]` 與 `actions`），轉換放在 `<x>-source.ts`。
 
 ### 3. 錯誤處理
 
@@ -75,8 +75,8 @@ web/src/
 |---|---|---|
 | 0 | 示範登入、`license-store` | 既有 `/api/auth`、`/api/licensing` |
 | 1 | `site-floor-store`、`site-plan-store`、`subsystem-order`、子系統啟用 | `add-site-floor-config` |
-| 2 | `communication-store`、`io-store` 的模組與位址 | `add-communication-connections`、`add-device-template-import` |
-| 3 | `io-store` 的設備與點位、`history-sampling` | `add-equipment-point-mapping`、`add-energy-meter-insights` |
+| 2 | `communication-store`、`communication-data-store` 的模組與位址 | `add-communication-connections`、`add-device-template-import` |
+| 3 | `equipment-store` 的設備與點位、`history-sampling` | `add-equipment-point-mapping`、`add-energy-meter-insights` |
 | 4 | `account-store` | `add-scada-role-permissions` |
 | 5 | `graphic-layout-store`、`lighting-store`、`camera-store`、`elevator-store`、`point-board-store`、監控讀值 | `add-subsystem-graphics`、`add-point-board-pages`、`add-screen-realtime-updates` |
 | 6 | `alarm-store`、`auto-jump` 的警報紀錄、即時與歷史警報 | 警報 API、`add-alarm-jump-targets` |

@@ -8,7 +8,7 @@
 
 ## 2. 警報事件推送
 
-- [ ] 2.1 `AlarmMonitor` 與確認 API 在發生、確認、復歸時推送 `AlarmEvent`（事件快照、跳轉網址、連動規則名稱），依可查看頁面過濾；保留 `AlarmsChanged`。擴充 `web/tests/api/alarms.mjs` 驗證三種事件內容、無權連線收不到、撤權後不再收到。
+- [ ] 2.1 `AlarmWorker` 與確認 API 在發生、確認、復歸時推送 `AlarmEvent`（事件快照、跳轉網址、連動規則名稱），依可查看頁面過濾；保留 `AlarmsChanged`。擴充 `web/tests/api/alarms.mjs` 驗證三種事件內容、無權連線收不到、撤權後不再收到。
 
 ## 3. 前端串接
 

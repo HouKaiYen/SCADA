@@ -2,7 +2,7 @@
 
 ## 1. 步驟定義與狀態
 
-- [x] 1.1 在 `web/src/features/setup/setup-steps.ts` 以 TDD 定義八個步驟（key、編號、名稱、說明、狀態判斷），以及 `defaultStep`、`blockingStep`、步驟 key 解析（未知 key 回到 `floors`）。以 Vitest 驗證：① 依「至少一個樓層且至少一個啟用子系統」判斷完成、未實作步驟為建置中、預設步驟規則、未完成提示只指向前面的 `todo` 步驟。
+- [x] 1.1 在 `web/src/app/pages/setup/setup-steps.ts` 以 TDD 定義八個步驟（key、編號、名稱、說明、狀態判斷），以及 `defaultStep`、`blockingStep`、步驟 key 解析（未知 key 回到 `floors`）。以 Vitest 驗證：① 依「至少一個樓層且至少一個啟用子系統」判斷完成、未實作步驟為建置中、預設步驟規則、未完成提示只指向前面的 `todo` 步驟。
 
 ## 2. 建置流程頁
 

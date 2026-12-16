@@ -13,7 +13,7 @@
 | 警報 | `AlarmRule`（名稱、類別、優先級 1–5、頁面）＋`AlarmSource`（點位、`ActiveValue` 相等觸發） | 點位警報產生規則；來源新增條件類型與門檻；等級 1／3／5 |
 | 角色 | `equipment-point-roles` 規格（角色、角色目錄、配對）尚未實作（`add-equipment-point-roles` 0/17） | 移除，改直接設定 |
 
-前端雛形已在 `web/src/features/io/` 完成畫面（設備步驟、位址挑選器、點位編輯、解碼、反向、讀寫與實際值、圖示浮動視窗、警報、預覽與逐點模擬、位址檢查），規則以 Vitest 驗證；`shared/floor-plan` 新增 `DeviceCard` 數值列與 `SetpointInput`。
+前端雛形已在 `web/src/features/equipment/` 完成畫面（設備步驟、位址挑選器、點位編輯、解碼、反向、讀寫與實際值、圖示浮動視窗、警報、預覽與逐點模擬、位址檢查），規則以 Vitest 驗證；`shared/floor-plan` 新增 `DeviceCard` 數值列與 `SetpointInput`。
 
 ## Goals / Non-Goals
 
@@ -51,17 +51,17 @@
 
 ### 4. 警報
 
-點位警報發布時建立或更新對應的 `AlarmRule`（名稱＝警報文字、類別＝子系統、優先級：重大 1、一般 3、提示 5、頁面＝設備所在圖控）與 `AlarmSource`。`AlarmSource` 新增 `condition`（`equals`、`above`、`below`）與 `threshold`；`ActiveValue` 保留給 `equals`。`AlarmMonitor` 依條件判斷，資料品質無效時沿用既有「資料不完整」處理。數位條件以解碼後的邏輯值判斷，因此反向點位不需特別處理。多狀態點位（代碼對照、以代碼顯示的位元欄位、多位元組合）每個有等級的代碼各建立一筆 `AlarmRule`＋`AlarmSource`（`equals` 該代碼），同一點位的規則共用一組警報開關。
+點位警報發布時建立或更新對應的 `AlarmRule`（名稱＝警報文字、類別＝子系統、優先級：重大 1、一般 3、提示 5、頁面＝設備所在圖控）與 `AlarmSource`。`AlarmSource` 新增 `condition`（`equals`、`above`、`below`）與 `threshold`；`ActiveValue` 保留給 `equals`。`AlarmWorker` 依條件判斷，資料品質無效時沿用既有「資料不完整」處理。數位條件以解碼後的邏輯值判斷，因此反向點位不需特別處理。多狀態點位（代碼對照、以代碼顯示的位元欄位、多位元組合）每個有等級的代碼各建立一筆 `AlarmRule`＋`AlarmSource`（`equals` 該代碼），同一點位的規則共用一組警報開關。
 
 警報群組取代成員（2026-12-14 決定）：點位加入警報群組後，其警報來源（含多狀態點位的各代碼）併入群組的 `AlarmRule` 作為該規則的多個 `AlarmSource`，不另建單點規則；群組任一來源成立即發生、所有來源可確認正常才恢復，沿用 `alarm-management` 的「通用警報群組」。點位離開群組時恢復為單點規則。事件快照的 `triggered_point_ids` 保留觸發的成員，供追查。替代方案：單點與群組各自產生警報，可直接追查單點，但值班人員會看到重複警報，不採用。
 
-警報事件快照：`AlarmEvent` 現只存 `RuleId`、時間、確認與觸發點位，名稱與優先級在查詢時由 `AlarmRule` 取得，規則修改後歷史會跟著變。新增快照欄位 `level`、`subsystem_id`、`page_id`、`page_name`、`equipment_id`、`equipment_name`、`point_id`、`point_name`、`state_text`、`raw_value`、`value`、`text`，由 `AlarmMonitor` 產生事件時自設備點位設定填入；查詢 API 直接回傳快照，不再以規則補名稱。新增索引 `(raised_at, level)`、`(floor_id, raised_at)`、`(equipment_id, raised_at)` 支援篩選。既有事件於遷移時以當時的規則名稱與優先級回填 `text`、`level`，其餘欄位留空並在畫面顯示「—」。
+警報事件快照：`AlarmEvent` 現只存 `RuleId`、時間、確認與觸發點位，名稱與優先級在查詢時由 `AlarmRule` 取得，規則修改後歷史會跟著變。新增快照欄位 `level`、`subsystem_id`、`page_id`、`page_name`、`equipment_id`、`equipment_name`、`point_id`、`point_name`、`state_text`、`raw_value`、`value`、`text`，由 `AlarmWorker` 產生事件時自設備點位設定填入；查詢 API 直接回傳快照，不再以規則補名稱。新增索引 `(raised_at, level)`、`(floor_id, raised_at)`、`(equipment_id, raised_at)` 支援篩選。既有事件於遷移時以當時的規則名稱與優先級回填 `text`、`level`，其餘欄位留空並在畫面顯示「—」。
 
 ### 4a. 點位警報開關
 
 - 點位警報設定加入 `arming_switch`（布林）。開關狀態存於 `scada_point_arming`（`point_id`、`armed`、`updated_at`、`source`），預設開啟，啟動時載入。
 - 開關是點位的附屬控制：控制入口新增「警報開關」動作，目標為點位，沿用授權、衝突、稽核與排程；直接更新保存值，不呼叫 `ModbusDriver`。
-- `AlarmSource` 新增 `has_arming`；`AlarmMonitor` 判斷條件成立且開關開啟才觸發；開關由關閉改為開啟時重新評估該來源；由開啟改為關閉時，未確認的警報轉為已復歸並維持未確認（沿用 `security-alarm-arming`）。
+- `AlarmSource` 新增 `has_arming`；`AlarmWorker` 判斷條件成立且開關開啟才觸發；開關由關閉改為開啟時重新評估該來源；由開啟改為關閉時，未確認的警報轉為已復歸並維持未確認（沿用 `security-alarm-arming`）。
 - 取代 `add-security-alarm-arming` 原「一個開關對應多支偵測器」的設計（見 `specs/security-alarm-arming`）。開關屬於點位後不需要對應表，也不會有一支偵測器屬於多個開關的問題。
 
 替代方案：以沒有通訊位址的「內部點位」作為開關，讓多支偵測器共用。開關與偵測器分離、需另外指派，不採用。

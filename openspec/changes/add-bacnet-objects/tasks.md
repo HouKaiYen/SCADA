@@ -2,11 +2,11 @@
 
 ## 1. 物件規則
 
-- [x] 1.1 以 TDD 新增 `web/src/features/io/bacnet.ts`：物件類型、寫法解析與顯示、範圍、匯入、設備驗證；擴充 `io.ts` 的模組、區段、`analog` 解碼、換址與來源限制。以 `npm --prefix web run test` 驗證規格情境。
+- [x] 1.1 以 TDD 新增 `web/src/features/communication/model/bacnet.ts`：物件類型、寫法解析與顯示、範圍、匯入、設備驗證；擴充 `address.ts` 的模組、區段、`analog` 解碼、換址與來源限制。以 `npm --prefix web run test` 驗證規格情境。
 
 ## 2. ② 設備與物件
 
-- [x] 2.1 以 `BacnetDevices.tsx` 取代唯讀列示，`AddressPanel` 支援物件範圍與匯入，加入物件類型說明與示範資料（保留既有預覽設定）。在瀏覽器驗證新增、重複位址、加入範圍、貼上點表與刪除被拒。
+- [x] 2.1 以 `BacnetDevices.tsx` 取代唯讀列示，`AddressSection` 支援物件範圍與匯入，加入物件類型說明與示範資料（保留既有預覽設定）。在瀏覽器驗證新增、重複位址、加入範圍、貼上點表與刪除被拒。
 
 ## 3. ③ 分配
 
