@@ -1,4 +1,4 @@
-import { PageTabs } from '@/shared/ui/PageTabs';
+import { PageTabs } from '@/shared/ui';
 import type { MeterKind } from '@/features/io/io';
 import { meterKindNames } from '@/features/io/meter';
 

@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CompareBars } from '@/shared/charts/CompareBars';
-import { useLiveNow } from '@/shared/charts/use-live-now';
+import { CompareBars, useLiveNow } from '@/shared/charts';
 import type { Subject } from './energy-analysis';
 import { monthToDate } from './tariffs';
 import {

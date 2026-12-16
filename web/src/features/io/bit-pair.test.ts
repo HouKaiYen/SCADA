@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { emptyAlarm, type IoAddress, type IoData, type IoPoint } from './io';
+import {
+  emptyAlarm,
+  type IoAddress,
+  type IoData,
+  type IoPoint,
+  usedAddresses,
+  rangeLabel,
+  pointProblem,
+} from './io';
 import {
   pairAlarmLevel,
   pairCandidates,
@@ -9,7 +17,6 @@ import {
   toSingleBit,
 } from './bit-pair';
 import { displayValue, isAlarm, simValue } from './simulation';
-import { usedAddresses, rangeLabel, pointProblem } from './io';
 
 const di = (offset: number): IoAddress => ({
   id: `di-${offset}`,

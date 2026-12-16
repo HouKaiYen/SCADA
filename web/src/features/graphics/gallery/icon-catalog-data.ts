@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import type { EquipmentIcon } from '@/shared/ui/EquipmentIcon';
+import type { EquipmentIcon } from '@/shared/ui';
 
 type Icon = Required<ComponentProps<typeof EquipmentIcon>>;
 export type Sample = Icon & { label: string };

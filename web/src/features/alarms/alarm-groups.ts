@@ -1,4 +1,4 @@
-import type { IconKind } from '@/shared/floor-plan/types';
+import type { IconKind } from '@/shared/floor-plan';
 import type { AlarmLevel } from '@/features/io/io';
 import type { SiteFloor } from '@/features/site/site-floors';
 import { alarmLevels, type AlarmRow } from './alarm-rows';

@@ -1,6 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
-import type { EquipmentIcon } from '@/shared/ui/EquipmentIcon';
-import type { CardRows } from './card-layout';
+import type { EquipmentIcon } from '@/shared/ui';
 
 type Icon = ComponentProps<typeof EquipmentIcon>;
 export type IconKind = Icon['kind'];
@@ -9,6 +8,9 @@ export type IconState = NonNullable<Icon['state']>;
 export type PointLevel = 'normal' | 'alarm' | 'offline';
 export type AlarmAcknowledgement = 'unacknowledged' | 'acknowledged';
 export type SignalType = 'DI' | 'DO' | 'AI' | 'AO' | 'MultiState';
+
+/** 卡片由上到下的列，每列為點位 id；數值各自一列，圖示磚可並排。 */
+export type CardRows = readonly (readonly string[])[];
 
 export type FloorPoint = {
   id: string;

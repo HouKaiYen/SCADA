@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
-import { isEquipmentAlarmState } from '@/shared/ui/EquipmentIcon';
+import { isEquipmentAlarmState } from '@/shared/ui';
 import type {
   FloorDevice,
   IconKind,
   IconState,
   PointLevel,
   SignalType,
-} from '@/shared/floor-plan/types';
+} from '@/shared/floor-plan';
 
 export type SensorInput = {
   id: string;

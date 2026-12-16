@@ -1,9 +1,8 @@
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
-import { StatusMarker } from '@/shared/ui/StatusMarker';
+import { StatusMarker } from '@/shared/floor-plan';
 import type { BoardEntry } from './board-context';
 import type { TileDisplay } from './point-board';
 import type { TileView } from './use-board-view';
-import '@/shared/ui/status-marker.css';
 
 /** tone：重大、一般、提示為觸發中的等級，offline 為無法判斷 */
 export type TileTone = 'normal' | 'offline' | '重大' | '一般' | '提示';

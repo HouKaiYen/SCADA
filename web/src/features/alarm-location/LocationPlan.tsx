@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react';
-import { StatusMarker } from '@/shared/ui/StatusMarker';
-import type { MarkerPosition } from '@/shared/floor-plan/marker-position';
+import { StatusMarker, type MarkerPosition } from '@/shared/floor-plan';
 import { coverageRatio } from '@/features/surveillance/camera-coverage';
 import { coveragePath, type Camera } from '@/features/surveillance/cameras';
-import '@/shared/ui/status-marker.css';
 import '@/features/surveillance/surveillance.css';
 import './alarm-location.css';
 

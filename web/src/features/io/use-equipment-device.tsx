@@ -5,14 +5,12 @@ import {
   ControlSelect,
   ControlSwitch,
   SetpointInput,
-} from '@/shared/floor-plan/controls';
-import type {
-  FloorDevice,
-  FloorPoint,
-  IconKind,
-  IconState,
-  SignalType,
-} from '@/shared/floor-plan/types';
+  type FloorDevice,
+  type FloorPoint,
+  type IconKind,
+  type IconState,
+  type SignalType,
+} from '@/shared/floor-plan';
 import { pairIconState } from './bit-pair';
 import {
   canSwitch,

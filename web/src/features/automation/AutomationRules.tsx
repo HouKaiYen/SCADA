@@ -1,8 +1,12 @@
 import { useState } from 'react';
-import { describe, loadCatalog, type Catalog } from './rule-catalog';
-import { groupOfKind, targetValid } from './rule-catalog';
-import { isActionKind } from './rule-graph';
-import type { RuleGraph } from './rule-graph';
+import {
+  describe,
+  loadCatalog,
+  type Catalog,
+  groupOfKind,
+  targetValid,
+} from './rule-catalog';
+import { isActionKind, type RuleGraph } from './rule-graph';
 import {
   emptyRule,
   hasDraft,

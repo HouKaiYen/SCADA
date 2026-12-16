@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import type { FloorPlanImage } from '@/shared/floor-plan/FloorPlan';
+import type { FloorPlanImage } from '@/shared/floor-plan';
 import { GraphicBoard } from '@/features/graphics/GraphicBoard';
 import { PinnedEquipment } from '@/features/graphics/PinnedCards';
 import { loadMarkerSize } from '@/features/graphics/graphic-layout-store';

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLiveNow } from '@/shared/charts/use-live-now';
 import {
+  useLiveNow,
+  seriesColor,
   TrendChart,
   type TrendPoint,
   type TrendSeries,
-} from '@/shared/charts/TrendChart';
+} from '@/shared/charts';
 import type { MeterKind } from '@/features/io/io';
 import {
   defaultMeasure,
@@ -15,7 +16,6 @@ import {
   type HistoryRange,
   type MeasureKey,
 } from './meter-history';
-import { seriesColor } from '@/shared/charts/chart-theme';
 import './meter-history.css';
 
 /**

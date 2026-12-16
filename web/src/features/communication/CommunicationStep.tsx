@@ -5,7 +5,6 @@ import {
   formatSerial,
   withTiming,
   toConnection,
-  type LinkStatus,
   type ModbusConnection,
 } from './communication';
 import { BacnetDevices } from './BacnetDevices';
@@ -13,27 +12,10 @@ import { loadConnections, saveConnections } from './communication-store';
 import { modulesOf, moduleStatus, type IoData } from '@/features/io/io';
 import { loadIo, saveIo } from '@/features/io/io-store';
 import { ModulePanel } from '@/features/io/ModulePanel';
-import { CountdownToast } from '@/shared/ui/CountdownToast';
+import { CountdownToast, StatusBadge } from '@/shared/ui';
 import { ConnectionForm } from './ConnectionForm';
 import { DeviceImportDialog } from './DeviceImportDialog';
 import './communication.css';
-
-const statusLabels: Record<LinkStatus, { icon: string; text: string }> = {
-  online: { icon: '●', text: '正常' },
-  partial: { icon: '◐', text: '部分中斷' },
-  offline: { icon: '✕', text: '中斷' },
-  noData: { icon: '○', text: '無資料' },
-};
-
-export function StatusBadge({ status }: { status: LinkStatus }) {
-  const label = statusLabels[status];
-  return (
-    <span className="link-status" data-status={status}>
-      <span aria-hidden="true">{label.icon} </span>
-      {label.text}
-    </span>
-  );
-}
 
 type Transport = 'tcp' | 'rtu';
 type Editing =

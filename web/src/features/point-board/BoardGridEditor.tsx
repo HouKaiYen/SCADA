@@ -1,8 +1,11 @@
 import type { CSSProperties } from 'react';
-import { DeviceCard } from '@/shared/floor-plan/DeviceCard';
+import { DeviceCard } from '@/shared/floor-plan';
 import { AlarmRows } from './AlarmRows';
-import type { BoardContext, BoardEntry } from './board-context';
-import { resolveItem } from './board-context';
+import {
+  type BoardContext,
+  type BoardEntry,
+  resolveItem,
+} from './board-context';
 import { columnsOf, displayOf, gridStyle, placeTile } from './board-grid';
 import { BoardTile } from './BoardTile';
 import {

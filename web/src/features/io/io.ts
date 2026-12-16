@@ -1,6 +1,5 @@
 import type { AlarmTarget } from './alarm-target';
-import type { CardRows } from '@/shared/floor-plan/card-layout';
-import type { IconKind, IconState } from '@/shared/floor-plan/types';
+import type { CardRows, IconKind, IconState } from '@/shared/floor-plan';
 import {
   isBacnetArea,
   objectTypeOf,

@@ -1,4 +1,4 @@
-import { defaultMarkerBaseSize } from '@/shared/floor-plan/marker-scale';
+import { defaultMarkerBaseSize } from '@/shared/floor-plan';
 import type { SiteFloor } from '@/features/site/site-floors';
 import type { MarkerPositions } from './subsystems/graphic-view';
 

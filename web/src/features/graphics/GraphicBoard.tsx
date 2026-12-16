@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react';
-import { StatusMarker, iconMarker } from '@/shared/ui/StatusMarker';
-import type { IconKind, IconState } from '@/shared/floor-plan/types';
+import {
+  StatusMarker,
+  iconMarker,
+  type IconKind,
+  type IconState,
+} from '@/shared/floor-plan';
 import type { SiteFloor } from '@/features/site/site-floors';
 import './preview-graphics.css';
 

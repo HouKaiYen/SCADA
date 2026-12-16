@@ -1,6 +1,9 @@
 import { useState } from 'react';
-import { useAcknowledgements } from '@/shared/floor-plan/hooks';
-import type { FloorDevice, FloorPoint } from '@/shared/floor-plan/types';
+import {
+  useAcknowledgements,
+  type FloorDevice,
+  type FloorPoint,
+} from '@/shared/floor-plan';
 import { codeControl } from '@/features/io/code-control';
 import {
   multiStates,

@@ -1,4 +1,4 @@
-import { sortByOrder } from '@/shared/ordering/ordering';
+import { sortByOrder } from '@/shared/lib';
 
 const key = 'scada-preview-energy-order';
 

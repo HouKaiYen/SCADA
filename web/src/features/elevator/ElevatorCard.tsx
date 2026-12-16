@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { DeviceCard } from '@/shared/floor-plan/DeviceCard';
-import '@/shared/floor-plan/floor-plan.css';
+import { DeviceCard } from '@/shared/floor-plan';
 import type { Equipment, IoData } from '@/features/io/io';
 import type { Simulation } from '@/features/io/simulation';
 import { useEquipmentDevice } from '@/features/io/use-equipment-device';

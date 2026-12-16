@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { summarizeDevice } from '@/shared/floor-plan/device-status';
-import type { FloorDevice } from '@/shared/floor-plan/types';
-import type { StatusMarkerProps } from '@/shared/ui/StatusMarker';
+import {
+  summarizeDevice,
+  type FloorDevice,
+  type StatusMarkerProps,
+} from '@/shared/floor-plan';
 import { groupIcon, highestLevel } from '@/features/alarms/alarm-groups';
 import type { AlarmRow } from '@/features/alarms/alarm-rows';
 import { groupStatus } from '@/features/alarms/group-state';

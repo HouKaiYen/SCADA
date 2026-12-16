@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { EquipmentIcon } from '@/shared/ui/EquipmentIcon';
+import { EquipmentIcon } from '@/shared/ui';
 import { defaultEquipmentIcon } from '@/features/io/icons';
 import type { Equipment, IoData } from '@/features/io/io';
 import { usePlanSrc } from '@/features/site/use-plan-src';
