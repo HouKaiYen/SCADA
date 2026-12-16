@@ -1,5 +1,5 @@
 import { useId, type ComponentProps, type ReactNode } from 'react';
-import type { FloorPlanImage } from '@/shared/floor-plan/FloorPlan';
+import type { FloorPlanImage } from '@/shared/floor-plan';
 import {
   labelPosition,
   pointLightRadius,

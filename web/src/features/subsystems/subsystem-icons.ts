@@ -1,4 +1,4 @@
-import type { IconKind } from '@/shared/floor-plan/types';
+import type { IconKind } from '@/shared/floor-plan';
 
 /** 子系統在清單與選單中的圖示。 */
 const subsystemIcons: Readonly<Record<string, IconKind>> = {

@@ -1,9 +1,6 @@
 import { useState } from 'react';
-import {
-  EquipmentIcon,
-  isEquipmentAlarmState,
-} from '@/shared/ui/EquipmentIcon';
-import { StatusMarker } from '@/shared/ui/StatusMarker';
+import { EquipmentIcon, isEquipmentAlarmState } from '@/shared/ui';
+import { StatusMarker } from '@/shared/floor-plan';
 import {
   alarmRows,
   equipmentRows,

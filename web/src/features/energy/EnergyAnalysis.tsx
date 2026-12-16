@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react';
-import { CompareBars } from '@/shared/charts/CompareBars';
-import { SharePie } from '@/shared/charts/SharePie';
-import { seriesColor, chartTheme } from '@/shared/charts/chart-theme';
-import { useLiveNow } from '@/shared/charts/use-live-now';
+import {
+  CompareBars,
+  SharePie,
+  seriesColor,
+  chartTheme,
+  useLiveNow,
+} from '@/shared/charts';
 import type { MeterKind } from '@/features/io/io';
 import {
   baselineNames,

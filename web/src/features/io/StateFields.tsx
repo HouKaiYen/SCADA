@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import type { IconKind } from '@/shared/floor-plan/types';
+import type { IconKind } from '@/shared/floor-plan';
 import { IconPicker } from './IconPicker';
 import { stateAlarmTexts, type PlaceInfo } from './alarm-defaults';
 import { codeLabel, formatCode, parseCode, type CodeRadix } from './code-radix';

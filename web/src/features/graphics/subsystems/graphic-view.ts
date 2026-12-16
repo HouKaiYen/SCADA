@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import type { FloorPlanImage } from '@/shared/floor-plan/FloorPlan';
-import type { MarkerPosition } from '@/shared/floor-plan/marker-position';
-import type { FloorDevice } from '@/shared/floor-plan/types';
+import type {
+  FloorPlanImage,
+  MarkerPosition,
+  FloorDevice,
+} from '@/shared/floor-plan';
 import type { SiteFloor } from '@/features/site/site-floors';
 import type { PreviewSubsystem } from '@/features/subsystems/preview-subsystems';
 

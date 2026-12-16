@@ -1,5 +1,4 @@
-import { chartTheme, seriesColor } from '@/shared/charts/chart-theme';
-import { MiniPie } from '@/shared/charts/MiniPie';
+import { chartTheme, seriesColor, MiniPie } from '@/shared/charts';
 import { loadIo } from '@/features/io/io-store';
 import { siteInfo } from '@/features/io/point-shared';
 import {

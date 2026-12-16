@@ -1,4 +1,4 @@
-import type { MarkerPosition } from '@/shared/floor-plan/marker-position';
+import type { MarkerPosition } from '@/shared/floor-plan';
 import { parseFloorLevel, type SiteFloor } from '@/features/site/site-floors';
 
 /** bearing 為朝向（0° 朝北、90° 朝東），fieldOfView 為水平視角。 */

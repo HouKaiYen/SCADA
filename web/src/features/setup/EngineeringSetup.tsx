@@ -22,7 +22,7 @@ import {
   type StepKey,
   type StepStatus,
 } from './setup-steps';
-import { PageBarPortal } from '@/shared/ui/PageBarSlot';
+import { PageBarPortal } from '@/shared/ui';
 import './engineering-setup.css';
 
 const statusLabels: Record<StepStatus, { icon: string; text: string }> = {

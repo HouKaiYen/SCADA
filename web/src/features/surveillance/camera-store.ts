@@ -1,4 +1,4 @@
-import type { MarkerPosition } from '@/shared/floor-plan/marker-position';
+import type { MarkerPosition } from '@/shared/floor-plan';
 import { isDemoFloor } from '@/features/site/site-floor-store';
 import type { SiteFloor } from '@/features/site/site-floors';
 import { demoCameras, type Camera, type CameraView } from './cameras';

@@ -1,4 +1,4 @@
-import type { FloorDevice } from '@/shared/floor-plan/types';
+import type { FloorDevice } from '@/shared/floor-plan';
 import {
   binaryLook,
   defaultEquipmentIcon,

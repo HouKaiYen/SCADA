@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AutoJumpSwitch } from '@/features/alarms/AutoJumpSwitch';
-import { PageBarSlotContext } from '@/shared/ui/PageBarSlot';
+import { PageBarSlotContext } from '@/shared/ui';
 import { PreviewMonitoringNavigation } from './PreviewMonitoringNavigation';
 
 type Crumb = { label: string; href?: string };

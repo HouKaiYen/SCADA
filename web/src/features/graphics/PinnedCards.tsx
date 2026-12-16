@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { DeviceCard } from '@/shared/floor-plan/DeviceCard';
-import { summarizeDevice } from '@/shared/floor-plan/device-status';
-import type { FloorDevice, FloorPoint } from '@/shared/floor-plan/types';
+import {
+  DeviceCard,
+  summarizeDevice,
+  type FloorDevice,
+  type FloorPoint,
+} from '@/shared/floor-plan';
 import { loadIo } from '@/features/io/io-store';
 import { isPinned } from '@/features/io/pinned';
 import { useMonitoredDevices } from './use-monitored-devices';

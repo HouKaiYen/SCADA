@@ -1,5 +1,5 @@
 import { useRef, useState, type PointerEvent } from 'react';
-import { moveTo } from '@/shared/ordering/ordering';
+import { moveTo } from '@/shared/lib';
 import type { MeterItemKey, MeterKind } from '@/features/io/io';
 import { demoReadings, loadIo, saveIo } from '@/features/io/io-store';
 import {

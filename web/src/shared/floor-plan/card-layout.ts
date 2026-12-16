@@ -1,7 +1,5 @@
-import type { FloorPoint } from './types';
+import type { CardRows, FloorPoint } from './types';
 
-/** 卡片由上到下的列，每列為點位 id；數值各自一列，圖示磚可並排。 */
-export type CardRows = readonly (readonly string[])[];
 export type DropSide = 'left' | 'right' | 'above' | 'below';
 
 export const isTile = ({ display }: FloorPoint) => display !== 'value';

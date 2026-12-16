@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react';
-import type { FloorPlanImage } from '@/shared/floor-plan/FloorPlan';
 import type {
+  FloorPlanImage,
   AlarmAcknowledgement,
   FloorDevice,
   FloorPoint,
-} from '@/shared/floor-plan/types';
+} from '@/shared/floor-plan';
 import { DevicePlan } from '@/features/graphics/DevicePlan';
 import type { SiteFloor } from '@/features/site/site-floors';
 import './intercom-floor-plan.css';

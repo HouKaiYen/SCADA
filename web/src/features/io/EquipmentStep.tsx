@@ -2,7 +2,7 @@ import { moduleSource } from './module-source';
 import { loadConnections } from '@/features/communication/communication-store';
 import { pointUsage, usageText } from '@/features/control-usage/point-usage';
 import { useState } from 'react';
-import { StatusBadge } from '@/features/communication/CommunicationStep';
+import { StatusBadge } from '@/shared/ui';
 import { refreshAlarmTexts } from './alarm-defaults';
 import { AddressPicker } from './AddressPicker';
 import { EquipmentCopyForm } from './EquipmentCopyForm';

@@ -92,27 +92,6 @@
   font-weight: 400;
 }
 
-.link-status {
-  display: inline-block;
-  border-radius: 5px;
-  padding: 2px 8px;
-  font-size: 0.85rem;
-  background: #e7edf4;
-  color: #34465c;
-}
-.link-status[data-status='online'] {
-  background: #e3f4ea;
-  color: #1f7a4d;
-}
-.link-status[data-status='partial'] {
-  background: #fff3df;
-  color: #8a4b00;
-}
-.link-status[data-status='offline'] {
-  background: #fde8e6;
-  color: #b42318;
-}
-
 .connection-form {
   display: grid;
   gap: 12px;
@@ -224,7 +203,7 @@
 .communication .link-button {
   min-height: 28px;
 }
-.communication .link-status {
+.communication .status-badge {
   font-size: 0.8rem;
 }
 .communication .bacnet-help {

@@ -1,4 +1,4 @@
-import { sortByOrder } from '@/shared/ordering/ordering';
+import { sortByOrder } from '@/shared/lib';
 import { subsystems, type PreviewSubsystem } from './preview-subsystems';
 
 const key = 'scada-preview-subsystem-order';

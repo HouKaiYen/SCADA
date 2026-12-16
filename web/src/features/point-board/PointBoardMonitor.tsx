@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DeviceCard } from '@/shared/floor-plan/DeviceCard';
+import { DeviceCard } from '@/shared/floor-plan';
 import type { SiteFloor } from '@/features/site/site-floors';
 import { AlarmRows } from './AlarmRows';
 import {
@@ -11,7 +11,6 @@ import {
 import { sectionStyle } from './board-layout';
 import { SectionTiles } from './SectionTiles';
 import { useBoardView } from './use-board-view';
-import '@/shared/floor-plan/floor-plan.css';
 import './point-board.css';
 
 const alarmHeadings = {

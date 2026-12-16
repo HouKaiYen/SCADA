@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import type { FloorPlanImage } from '@/shared/floor-plan/FloorPlan';
+import type { FloorPlanImage } from '@/shared/floor-plan';
 import {
   alongAxis,
   removeVertices,

@@ -1,4 +1,4 @@
-import { StatusMarker } from '@/shared/ui/StatusMarker';
+import { StatusMarker } from '@/shared/floor-plan';
 import './ats-icon-preview.css';
 
 const atsFeedback = [

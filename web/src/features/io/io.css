@@ -982,7 +982,7 @@
 .equipment-layout[data-editing] .equipment-list li button small {
   display: none;
 }
-.equipment-layout[data-editing] .equipment-list .link-status {
+.equipment-layout[data-editing] .equipment-list .status-badge {
   font-size: 0.75rem;
   padding: 1px 6px;
 }
@@ -1163,7 +1163,7 @@
 .equipment-list li button small {
   display: none;
 }
-.equipment-list .link-status {
+.equipment-list .status-badge {
   font-size: 0.75rem;
   padding: 1px 6px;
 }
@@ -1627,7 +1627,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.equipment-step .equipment-list .link-status {
+.equipment-step .equipment-list .status-badge {
   flex: none;
   font-size: 0.75rem;
 }

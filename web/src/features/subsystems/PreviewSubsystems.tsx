@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { sortByOrder } from '@/shared/ordering/ordering';
+import { sortByOrder } from '@/shared/lib';
 import { loadIo } from '@/features/io/io-store';
 import {
   DisplacedEquipmentDialog,

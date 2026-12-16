@@ -1,4 +1,4 @@
-import { defaultMarkerBaseSize } from '@/shared/floor-plan/marker-scale';
+import { defaultMarkerBaseSize } from '@/shared/floor-plan';
 
 /** 標記大小：顯示目前與預設值，可恢復預設。 */
 export function MarkerSizeFields({

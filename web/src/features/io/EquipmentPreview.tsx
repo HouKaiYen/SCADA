@@ -1,7 +1,4 @@
-import { DeviceCard } from '@/shared/floor-plan/DeviceCard';
-import { summarizeDevice } from '@/shared/floor-plan/device-status';
-import { StatusMarker } from '@/shared/ui/StatusMarker';
-import '@/shared/floor-plan/floor-plan.css';
+import { DeviceCard, summarizeDevice, StatusMarker } from '@/shared/floor-plan';
 import type { Equipment, IoData } from './io';
 import type { Simulation } from './simulation';
 import { useEquipmentDevice } from './use-equipment-device';

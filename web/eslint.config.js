@@ -38,7 +38,7 @@ const featureLayers = {
 };
 
 /**
- * 暫時例外：尚未改為新結構的功能與共用元件群，不檢查分層與公開入口。
+ * 暫時例外：尚未改為新結構的功能，不檢查分層與公開入口（共用元件群已全部經 index.ts）。
  * 依 standardize-codebase-architecture 任務 3.x 搬完一個就移除一個；任務 3.8 清空。
  * `io`、`setup`、`device-files` 不在分層表，會在任務 3.3–3.6 拆解後刪除。
  */
@@ -68,7 +68,6 @@ const legacyFeatures = [
   'subsystems',
   'surveillance',
 ];
-const legacySharedGroups = ['charts', 'floor-plan', 'ordering', 'styles', 'ui'];
 
 const toPattern = (names) =>
   names.length === 1 ? names[0] : `@(${names.join('|')})`;
@@ -79,10 +78,6 @@ const migratedFeatures = Object.keys(featureLayers).filter(
 );
 
 const entry = { fileInternalPath: 'index.ts' };
-const legacyTargets = [
-  { type: 'feature', captured: { feature: toPattern(legacyFeatures) } },
-  { type: 'shared', captured: { group: toPattern(legacySharedGroups) } },
-];
 
 const dependencyPolicies = [
   // 入口與 app 組合所有功能
@@ -124,7 +119,7 @@ const dependencyPolicies = [
       };
     })
     .filter((policy) => policy.allow),
-  // 暫時例外：未遷移的功能可引用任何功能與共用元件群（不可引用 app）
+  // 暫時例外：未遷移的功能可引用任何功能（不可引用 app）
   {
     from: {
       element: {
@@ -132,31 +127,29 @@ const dependencyPolicies = [
         captured: { feature: toPattern(legacyFeatures) },
       },
     },
-    allow: { to: { element: [{ type: 'feature' }, { type: 'shared' }] } },
+    allow: { to: { element: { type: 'feature' } } },
   },
   // 暫時例外：未遷移的對象還沒有 index.ts，可引用內部檔案（分層仍依上方規則）
-  ...migratedFeatures.map((name) => {
-    const lower = lowerLayerFeatures(featureLayers[name]).filter((target) =>
-      legacyFeatures.includes(target),
-    );
-    return {
-      from: { element: { type: 'feature', captured: { feature: name } } },
-      allow: {
-        to: {
-          element: [
-            ...(lower.length
-              ? [{ type: 'feature', captured: { feature: toPattern(lower) } }]
-              : []),
-            legacyTargets[1],
-          ],
-        },
-      },
-    };
-  }),
-  {
-    from: { element: { type: 'shared' } },
-    allow: { to: { element: legacyTargets[1] } },
-  },
+  ...migratedFeatures
+    .map((name) => {
+      const lower = lowerLayerFeatures(featureLayers[name]).filter((target) =>
+        legacyFeatures.includes(target),
+      );
+      return {
+        from: { element: { type: 'feature', captured: { feature: name } } },
+        allow: lower.length
+          ? {
+              to: {
+                element: {
+                  type: 'feature',
+                  captured: { feature: toPattern(lower) },
+                },
+              },
+            }
+          : undefined,
+      };
+    })
+    .filter((policy) => policy.allow),
   // 跨功能或元件群一律用 @/ 別名，不用相對路徑
   {
     disallow: {

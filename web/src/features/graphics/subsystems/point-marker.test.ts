@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { FloorDevice, FloorPoint } from '@/shared/floor-plan/types';
+import type { FloorDevice, FloorPoint } from '@/shared/floor-plan';
 import { pointMarker } from './point-marker';
 
 const tile = (id: string, label: string): FloorPoint => ({

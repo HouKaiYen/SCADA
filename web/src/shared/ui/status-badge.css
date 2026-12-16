@@ -1,0 +1,20 @@
+.status-badge {
+  display: inline-block;
+  border-radius: 5px;
+  padding: 2px 8px;
+  font-size: 0.85rem;
+  background: #e7edf4;
+  color: #34465c;
+}
+.status-badge[data-status='online'] {
+  background: #e3f4ea;
+  color: #1f7a4d;
+}
+.status-badge[data-status='partial'] {
+  background: #fff3df;
+  color: #8a4b00;
+}
+.status-badge[data-status='offline'] {
+  background: #fde8e6;
+  color: #b42318;
+}

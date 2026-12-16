@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import type { FloorPlanImage } from '@/shared/floor-plan/FloorPlan';
-import type { MarkerPosition } from '@/shared/floor-plan/marker-position';
-import { markerSize } from '@/shared/floor-plan/marker-scale';
-import { useMarkerDrag } from '@/shared/floor-plan/use-marker-drag';
+import {
+  type FloorPlanImage,
+  type MarkerPosition,
+  markerSize,
+  useMarkerDrag,
+} from '@/shared/floor-plan';
 import {
   cameraStatus,
   coveragePath,
@@ -13,8 +15,6 @@ import {
 } from './cameras';
 import { coverageRatio } from './camera-coverage';
 import { CameraViewHandles } from './CameraViewHandles';
-import '@/shared/floor-plan/floor-plan.css';
-import '@/shared/ui/status-marker.css';
 import './surveillance.css';
 
 /** 平面圖上的攝影機與視角扇形；點選後由側邊顯示影像。 */

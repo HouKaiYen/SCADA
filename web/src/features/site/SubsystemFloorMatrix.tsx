@@ -1,6 +1,6 @@
 import { useState, type PointerEvent } from 'react';
-import { moveTo } from '@/shared/ordering/ordering';
-import { EquipmentIcon } from '@/shared/ui/EquipmentIcon';
+import { moveTo } from '@/shared/lib';
+import { EquipmentIcon } from '@/shared/ui';
 import { hasPages } from '@/features/subsystems/preview-subsystems';
 import { subsystemIcon } from '@/features/subsystems/subsystem-icons';
 import {

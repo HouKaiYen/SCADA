@@ -1,12 +1,11 @@
 import type { ComponentProps } from 'react';
-import type {
-  AlarmAcknowledgement,
-  IconKind,
-  IconState,
-} from '@/shared/floor-plan/types';
-import type { MarkerBadge } from '@/shared/floor-plan/device-status';
-import { EquipmentIcon, isEquipmentAlarmState } from './EquipmentIcon';
-import { PointStatusBadge } from './PointStatusBadge';
+import type { AlarmAcknowledgement, IconKind, IconState } from './types';
+import type { MarkerBadge } from './device-status';
+import {
+  EquipmentIcon,
+  isEquipmentAlarmState,
+  PointStatusBadge,
+} from '@/shared/ui';
 import './status-marker.css';
 
 export function MarkerBadgeView({ badge }: { badge: MarkerBadge }) {

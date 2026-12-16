@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { FloorPlanImage } from '@/shared/floor-plan/FloorPlan';
+import type { FloorPlanImage } from '@/shared/floor-plan';
 import { GraphicBoard } from '@/features/graphics/GraphicBoard';
 import {
   loadMarkerSize,

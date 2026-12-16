@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { summarizeDevice } from '@/shared/floor-plan/device-status';
-import { StatusMarker } from '@/shared/ui/StatusMarker';
+import { summarizeDevice, StatusMarker } from '@/shared/floor-plan';
 import { useMonitoredDevices } from '@/features/graphics/use-monitored-devices';
 import { targetHref } from '@/features/io/alarm-target';
 import { loadIo } from '@/features/io/io-store';
@@ -13,7 +12,6 @@ import type { Camera } from '@/features/surveillance/cameras';
 import { siteInfo } from '@/features/io/point-shared';
 import { locationOf } from './alarm-location';
 import { LocationPlan } from './LocationPlan';
-import '@/shared/ui/status-marker.css';
 import '@/features/surveillance/surveillance.css';
 import './alarm-location.css';
 
