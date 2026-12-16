@@ -37,7 +37,7 @@
 ## 6. 收尾
 
 - [x] 6.1 更新進行中 change 的 design／tasks 中過時的檔案路徑與類別名稱（以 grep 舊路徑為零驗證），執行 `openspec validate --all --strict`。
-- [ ] 6.2 執行 web 的 lint、typecheck、test、format、build、test:bdd 與 `dotnet build SCADA.slnx`、`dotnet test SCADA.slnx`、`dotnet format --verify-no-changes`，全數通過；在瀏覽器走一次 ①–⑧ 建置流程與監控各頁確認畫面不變。
+- [x] 6.2 執行 web 的 lint、typecheck、test、format、build、test:bdd 與 `dotnet build SCADA.slnx`、`dotnet test SCADA.slnx`、`dotnet format --verify-no-changes`，全數通過；在瀏覽器走一次 ①–⑧ 建置流程與監控各頁確認畫面不變。
 
 ## 7. 第二階段（各模組在 add-frontend-data-layer 改接後進行）
 
