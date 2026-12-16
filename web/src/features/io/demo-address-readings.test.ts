@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { IoAddress } from '@/features/communication';
+import type { Address } from '@/features/communication';
 import { demoAddressReadings } from './demo-address-readings';
 import { defaultNumber, type IoData, type IoPoint } from './io';
 
-const reg = (offset: number, id = `r${offset}`): IoAddress => ({
+const reg = (offset: number, id = `r${offset}`): Address => ({
   id,
   moduleId: 'm',
   area: 'holdingRegister',

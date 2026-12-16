@@ -9,8 +9,8 @@ import {
   isBitArea,
   isRegister,
   wordsOf,
-  type IoAddress,
-  type IoModule,
+  type Address,
+  type AddressSource,
   type LinkStatus,
   type NumberConversion,
 } from '@/features/communication';
@@ -187,8 +187,8 @@ export type IoPoint = {
 };
 
 export type IoData = {
-  modules: IoModule[];
-  addresses: IoAddress[];
+  modules: AddressSource[];
+  addresses: Address[];
   equipment: Equipment[];
   points: IoPoint[];
 };
@@ -205,8 +205,8 @@ export function accessSummary(point: IoPoint, data: IoData) {
 /** 點位實際使用的位址（數值型別可能跨多個暫存器）；缺少的暫存器回傳 undefined。 */
 export function usedAddresses(
   point: IoPoint,
-  addresses: readonly IoAddress[],
-): (IoAddress | undefined)[] {
+  addresses: readonly Address[],
+): (Address | undefined)[] {
   const start = addresses.find((item) => item.id === point.addressId);
   if (!start) return [undefined];
   if (point.decode.kind === 'bitPair') {
@@ -448,7 +448,7 @@ const defaultCondition = (decode: Decode): AlarmCondition =>
   isBitLike(decode) ? 'on' : isNumeric(decode) ? 'high' : 'code';
 
 export function newPoint(
-  address: IoAddress,
+  address: Address,
   equipmentId: string,
   decode: Decode,
 ): IoPoint {
@@ -476,7 +476,7 @@ export function newPoint(
  */
 export function replaceAddress(
   point: IoPoint,
-  address: IoAddress,
+  address: Address,
   decode: Decode,
 ): IoPoint {
   const next = point.decode.kind === decode.kind ? point.decode : decode;

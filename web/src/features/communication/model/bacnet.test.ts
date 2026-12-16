@@ -3,7 +3,7 @@ import {
   addressRef,
   type Area,
   type BacnetDevice,
-  type IoAddress,
+  type Address,
 } from './address';
 import {
   generateObjects,
@@ -15,7 +15,7 @@ import { parseObject } from './bacnet-objects';
 const object = <T extends Area>(
   area: T,
   offset: number,
-): IoAddress & { area: T } => ({
+): Address & { area: T } => ({
   id: `${area}-${offset}`,
   moduleId: 'ch-01',
   area,

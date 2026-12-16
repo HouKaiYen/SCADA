@@ -4,7 +4,7 @@ import {
   isBitArea,
   isRegister,
   type Area,
-  type IoAddress,
+  type Address,
 } from '@/features/communication';
 import { bacnetDecode } from './bacnet-decode';
 import {
@@ -21,14 +21,14 @@ import { displayValue } from './simulation';
 const object = <T extends Area>(
   area: T,
   offset: number,
-): IoAddress & { area: T } => ({
+): Address & { area: T } => ({
   id: `${area}-${offset}`,
   moduleId: 'ch-01',
   area,
   offset,
   note: '',
 });
-const dataOf = (addresses: IoAddress[], points: IoPoint[] = []): IoData => ({
+const dataOf = (addresses: Address[], points: IoPoint[] = []): IoData => ({
   modules: [],
   addresses,
   equipment: [{ id: 'e', name: '冰水主機', subsystemId: 'hvac', pageId: '1F' }],

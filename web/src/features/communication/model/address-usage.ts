@@ -1,4 +1,4 @@
-import type { IoModule } from './address';
+import type { AddressSource } from './address';
 import type { AddressReadings, ByteOrder } from './address-readings';
 import { aggregateStatus, type LinkStatus } from './communication';
 import type { RegisterFormat } from './register-format';
@@ -28,7 +28,7 @@ export type AddressUsage = {
 
 /** 模組的連線狀態：依模組是否在線與綁定的點位數。 */
 export function moduleStatus(
-  module: IoModule,
+  module: AddressSource,
   usage: AddressUsage,
 ): LinkStatus {
   const count = usage.boundTo(module.id);

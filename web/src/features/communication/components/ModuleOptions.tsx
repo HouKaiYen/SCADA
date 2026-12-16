@@ -1,9 +1,13 @@
 import { loadConnections } from '../api/communication-store';
-import { isBacnet, modulesOf, type IoModule } from '../model/address';
+import { isBacnet, modulesOf, type AddressSource } from '../model/address';
 import { connectionLabel } from '../model/communication';
 
 /** 通訊模組選單的選項：Modbus 模組依連線分組，BACnet/IP 設備另成一組。 */
-export function ModuleOptions({ modules }: { modules: readonly IoModule[] }) {
+export function ModuleOptions({
+  modules,
+}: {
+  modules: readonly AddressSource[];
+}) {
   const devices = modules.filter(isBacnet);
   return (
     <>

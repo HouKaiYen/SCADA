@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { IoAddress } from './address';
+import type { Address } from './address';
 import {
   byteOrders,
   conversionTable,
@@ -11,7 +11,7 @@ import {
 import { explainRegisters } from './number-decode';
 import { defaultConversion } from './register-format';
 
-const reg = (offset: number, id = `r${offset}`): IoAddress => ({
+const reg = (offset: number, id = `r${offset}`): Address => ({
   id,
   moduleId: 'm',
   area: 'holdingRegister',
@@ -26,12 +26,12 @@ describe('原始值文字', () => {
   });
 
   it('位元顯示 0 或 1', () => {
-    const coil: IoAddress = { ...reg(0), area: 'coil' };
+    const coil: Address = { ...reg(0), area: 'coil' };
     expect(readingText(coil, { value: 1 })).toBe('1');
   });
 
   it('BACnet 物件直接顯示讀值', () => {
-    const ai: IoAddress = { ...reg(0), area: 'analogInput' };
+    const ai: Address = { ...reg(0), area: 'analogInput' };
     expect(readingText(ai, { value: 7.2 })).toBe('7.2');
   });
 

@@ -1,7 +1,7 @@
 import {
   moduleSource,
   loadConnections,
-  type IoAddress,
+  type Address,
 } from '@/features/communication';
 import { pointUsage, usageText } from '@/features/control-usage/point-usage';
 import { useState } from 'react';
@@ -150,7 +150,7 @@ export function EquipmentStep({
     });
   }
 
-  function pick(address: IoAddress, kind: Decode['kind']) {
+  function pick(address: Address, kind: Decode['kind']) {
     if (!equipment || !picking) return;
     const decode = placeBits(
       decodeFor(address.area, kind),

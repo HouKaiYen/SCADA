@@ -9,8 +9,8 @@ import {
   isBitArea,
   wordsOf,
   type Area,
-  type IoAddress,
-  type IoModule,
+  type Address,
+  type AddressSource,
   type RegisterFormat,
 } from '@/features/communication';
 import { bacnetDecode } from './bacnet-decode';
@@ -447,8 +447,8 @@ export function applyDeviceImport(
   createId: () => string,
 ): ImportResult {
   const nextConnections = [...connections];
-  const modules: IoModule[] = [...data.modules];
-  const addresses: IoAddress[] = [...data.addresses];
+  const modules: AddressSource[] = [...data.modules];
+  const addresses: Address[] = [...data.addresses];
   const equipmentList: Equipment[] = [...data.equipment];
   const points: IoPoint[] = [...data.points];
   const created = new Map<string, string>();
@@ -570,7 +570,7 @@ export function applyDeviceImport(
 
 /** 每輪讀取次數：連續位址依區塊大小合併為一次請求（batch），與逐點讀取（single）比較。 */
 export function readRequests(
-  addresses: readonly Pick<IoAddress, 'area' | 'offset'>[],
+  addresses: readonly Pick<Address, 'area' | 'offset'>[],
   template: Pick<DeviceTemplate, 'registerBlock' | 'coilBlock'>,
 ): { batch: number; single: number } {
   const byArea = new Map<Area, Set<number>>();
@@ -603,7 +603,7 @@ export function readRequests(
 export function templateAddresses(
   template: DeviceTemplate,
   loops = template.loops,
-): Pick<IoAddress, 'area' | 'offset'>[] {
+): Pick<Address, 'area' | 'offset'>[] {
   return Array.from({ length: loops }, (_, index) => index + 1).flatMap(
     (loop) =>
       template.points.flatMap((point) =>

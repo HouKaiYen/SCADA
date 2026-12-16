@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { addressRef, isRegister, type IoAddress } from '../model/address';
+import { addressRef, isRegister, type Address } from '../model/address';
 import {
   byteOrders,
   conversionTable,
@@ -22,8 +22,8 @@ export function RawValueCell({
   readings,
   used,
 }: {
-  address: IoAddress;
-  addresses: readonly IoAddress[];
+  address: Address;
+  addresses: readonly Address[];
   readings: AddressReadings;
   used: readonly UsedDecode[];
 }) {
@@ -91,8 +91,8 @@ function ConversionTip({
 }: {
   id: string;
   anchor: HTMLElement;
-  address: IoAddress;
-  addresses: readonly IoAddress[];
+  address: Address;
+  addresses: readonly Address[];
   readings: AddressReadings;
   used: readonly UsedDecode[];
 }) {

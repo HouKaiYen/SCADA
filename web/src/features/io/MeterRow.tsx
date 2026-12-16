@@ -1,4 +1,4 @@
-import { addressRef, type IoAddress } from '@/features/communication';
+import { addressRef, type Address } from '@/features/communication';
 import { type Equipment, type IoData } from './io';
 import {
   freeMeterAddresses,
@@ -8,7 +8,7 @@ import {
 } from './meter';
 import './meter.css';
 
-const optionText = (item: IoAddress) =>
+const optionText = (item: Address) =>
   [addressRef(item), item.note].filter(Boolean).join('　');
 
 /** 點位表中項目的起始位址；只列模組中尚未使用的數值位址。 */
@@ -21,7 +21,7 @@ export function MeterAddressSelect({
   equipment: Equipment;
   item: MeterItem;
   data: IoData;
-  onChoose: (address: IoAddress) => void;
+  onChoose: (address: Address) => void;
 }) {
   const point = meterPoint(equipment.id, item.key, data.points);
   const current = data.addresses.find(({ id }) => id === point?.addressId);

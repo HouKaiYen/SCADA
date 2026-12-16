@@ -25,6 +25,7 @@
 | BACnet 設備 | BacnetDevice | `communication` | `BacnetDevice`（不變） | `BacnetDevice` | `scada_bacnet_devices` |
 | 通訊位址 | Address | `communication` | `IoAddress` → `Address` | `Point`（非計算點）＋`ModbusPoint`／`BacnetPoint` | `scada_points`、`scada_modbus_points` |
 | 原始值、讀取失敗 | RawValue、ReadFault | `communication` | `AddressReading`、`ReadFault`（不變） | `PointSample` | — |
+| 資料型別（uint16…）與數值換算 | RegisterFormat、NumberConversion | `communication` | `RegisterFormat`（不變）；換算方式新增 `NumberConversion`，點位的數值解碼為 `{ kind: 'number' }` 加上它（2026-12-16 使用者決定移到通訊，② 原始值換算表與 ③ 解碼共用） | `RegisterFormat` | — |
 | 採集 | Sampling | — | — | `PointSampler`（→ `SamplingWorker`，任務 5.1） | — |
 
 ## 設備與點位
@@ -34,7 +35,6 @@
 | 設備 | Equipment | `equipment` | `Equipment`（不變） | `Device`（舊模型；`add-equipment-point-mapping` 新增 `Equipment`） | — |
 | 點位 | Point | `equipment` | `IoPoint` → `Point` | `Point`（計算點） | `scada_points` |
 | 解碼 | Decoding | `equipment` | `Decode` → `Decoding`、`NumberDecode` → `NumberDecoding` | `PointDecodingRule` | — |
-| 資料型別（uint16…） | RegisterFormat | `equipment` | `RegisterFormat`（不變） | `RegisterFormat` | — |
 | 模擬值 | Simulation | `equipment` | `Simulation`、`SimEntry`（不變） | `SimulatedPointDriver` | — |
 | 點位額度 | PointQuota | `licensing` | — | `PointActivation` | `/api/points/activation` |
 | 設備設定檔 | DeviceTemplate | `device-templates`（原 `device-files`） | `DeviceTemplate`（不變） | — | — |

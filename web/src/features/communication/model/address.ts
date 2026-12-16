@@ -11,7 +11,7 @@ export type ModbusArea =
 export type Area = ModbusArea | BacnetArea;
 
 /** Modbus 通訊模組：連線底下的一個站號，例如 IO 模組、PLC、電表。 */
-export type ModbusModule = {
+export type CommunicationModule = {
   readonly id: string;
   readonly connectionId: string;
   readonly name: string;
@@ -32,22 +32,22 @@ export type BacnetDevice = {
 };
 
 /** 通訊位址的來源 */
-export type IoModule = ModbusModule | BacnetDevice;
+export type AddressSource = CommunicationModule | BacnetDevice;
 
-export const isBacnet = (module: IoModule): module is BacnetDevice =>
+export const isBacnet = (module: AddressSource): module is BacnetDevice =>
   'protocol' in module;
 
 export const modulesOf = (
-  modules: readonly IoModule[],
+  modules: readonly AddressSource[],
   connectionId: string,
-): ModbusModule[] =>
+): CommunicationModule[] =>
   modules.filter(
-    (item): item is ModbusModule =>
+    (item): item is CommunicationModule =>
       !isBacnet(item) && item.connectionId === connectionId,
   );
 
 /** 模組上的一個原始通訊位址：一個位元、一個 16 位元暫存器或一個 BACnet 物件。 */
-export type IoAddress = {
+export type Address = {
   readonly id: string;
   readonly moduleId: string;
   readonly area: Area;
@@ -105,7 +105,7 @@ export function formatRef(area: Area, offset: number) {
   return `${prefixes[area]}${String(number).padStart(number > 9999 ? 5 : 4, '0')}`;
 }
 
-export const addressRef = (item: Pick<IoAddress, 'area' | 'offset'>) =>
+export const addressRef = (item: Pick<Address, 'area' | 'offset'>) =>
   formatRef(item.area, item.offset);
 
 /** 解析 5 或 6 碼參考位址，首碼 0／1／3／4 決定區段。 */
@@ -119,7 +119,7 @@ export function parseRef(
   return { area: areaByPrefix[value[0]], offset: number - 1 };
 }
 
-type NewAddress = Omit<IoAddress, 'id'>;
+type NewAddress = Omit<Address, 'id'>;
 
 /** 手動加範圍：起訖須同一區段。 */
 export function generateRange(
@@ -196,7 +196,7 @@ export function parseImport(moduleId: string, text: string) {
 
 /** 合併新位址，略過同模組同區段同位址的重複項目。 */
 export function mergeAddresses(
-  existing: readonly IoAddress[],
+  existing: readonly Address[],
   added: readonly NewAddress[],
   createId: () => string,
 ) {
@@ -215,7 +215,7 @@ export function mergeAddresses(
   return { addresses, added: count, skipped: added.length - count };
 }
 
-export function sortAddresses(list: readonly IoAddress[]) {
+export function sortAddresses(list: readonly Address[]) {
   return [...list].sort(
     (a, b) =>
       areaOrder.indexOf(a.area) - areaOrder.indexOf(b.area) ||

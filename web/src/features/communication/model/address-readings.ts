@@ -1,4 +1,4 @@
-import { formatRef, isRegister, type IoAddress } from './address';
+import { formatRef, isRegister, type Address } from './address';
 import { explainRegisters, hex4 } from './number-decode';
 import {
   formats,
@@ -40,7 +40,7 @@ export function faultText(fault: ReadFault): string {
 
 /** 原始值的顯示文字：暫存器為 16 進位，位元為 0／1，BACnet 物件為讀值。 */
 export function readingText(
-  address: Pick<IoAddress, 'area'>,
+  address: Pick<Address, 'area'>,
   reading: AddressReading,
 ): string {
   if ('fault' in reading) return faultText(reading.fault);
@@ -74,8 +74,8 @@ export type ConversionRow = {
  * 未套用小數位、倍率與無效值。
  */
 export function conversionTable(
-  address: IoAddress,
-  addresses: readonly IoAddress[],
+  address: Address,
+  addresses: readonly Address[],
   readings: AddressReadings,
 ) {
   const at = (index: number) => {
