@@ -1,7 +1,7 @@
 import { boardPages, type BoardPageRef } from '@/features/site';
 import { initialBoard, loadBoardContext } from './board-context';
 import { isOnBoard, placeItem, type BoardItem } from './point-board';
-import { savePointBoard } from './point-board-store';
+import { savePointBoard } from '../api/point-board-store';
 
 const boardOf = ({ subsystemId, page }: BoardPageRef) =>
   initialBoard(loadBoardContext(), subsystemId, page.id);

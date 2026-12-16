@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import type { BoardContext } from './board-context';
+import type { BoardContext } from '../model/board-context';
 import {
   isOnBoard,
   itemKey,
   type BoardItem,
   type PointBoard,
-} from './point-board';
+} from '../model/point-board';
 
 /** 可加入的格子：警報群組、整台設備，以及依設備分組的點位。 */
 function choicesOf({ data, groups, site }: BoardContext, board: PointBoard) {

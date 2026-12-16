@@ -11,8 +11,8 @@ import {
   planSizeOf,
   usePlanSrc,
 } from '@/features/site';
-import { PointBoardEditor } from '@/features/point-board/PointBoardEditor';
-import { PointBoardMonitor } from '@/features/point-board/PointBoardMonitor';
+import { PointBoardEditor } from '@/features/point-board';
+import { PointBoardMonitor } from '@/features/point-board';
 import { SurveillanceEditor } from '@/features/surveillance';
 import { SurveillanceGraphic } from '@/features/surveillance';
 import type { Subsystem } from '@/features/subsystems';

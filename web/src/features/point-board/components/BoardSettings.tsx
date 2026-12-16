@@ -1,7 +1,7 @@
 import { AddItem } from './AddBoardItem';
-import { autoArrange } from './auto-arrange';
-import { boundToContent } from './tile-measure';
-import { resolveItem, type BoardContext } from './board-context';
+import { autoArrange } from '../model/auto-arrange';
+import { boundToContent } from '../model/tile-measure';
+import { resolveItem, type BoardContext } from '../model/board-context';
 import {
   columnsOf,
   defaultDisplay,
@@ -11,13 +11,13 @@ import {
   setSectionDisplay,
   setTileDisplay,
   unplaceTile,
-} from './board-grid';
+} from '../model/board-grid';
 import {
   fitSection,
   pageColumns,
   placeSection,
   unplaceSection,
-} from './board-layout';
+} from '../model/board-layout';
 import {
   addItem,
   itemKey,
@@ -32,7 +32,7 @@ import {
   type BoardSection,
   type PointBoard,
   type TileDisplay,
-} from './point-board';
+} from '../model/point-board';
 
 export const displayNames: Record<TileDisplay, string> = {
   icon: '圖示',

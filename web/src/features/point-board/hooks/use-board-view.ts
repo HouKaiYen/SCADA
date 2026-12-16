@@ -1,11 +1,7 @@
 import { createElement } from 'react';
 import { ControlSummary } from '@/features/control-history';
 import { useState } from 'react';
-import {
-  summarizeDevice,
-  type FloorDevice,
-  type StatusMarkerProps,
-} from '@/shared/floor-plan';
+import { summarizeDevice } from '@/shared/floor-plan';
 import { groupIcon, highestLevel } from '@/features/alarms';
 import type { AlarmRow } from '@/features/alarms';
 import { groupStatus } from '@/features/alarms';
@@ -17,19 +13,9 @@ import {
   triggerValue,
   type BoardContext,
   type BoardEntry,
-} from './board-context';
-import type { TileTone } from './BoardTile';
-import { boardStatusText } from './point-board';
-
-export type TileView = {
-  readonly status: string;
-  readonly tone: TileTone;
-  /** 正在發生的警報 */
-  readonly active: readonly AlarmRow[];
-  readonly marker: StatusMarkerProps;
-  /** 卡片模式的設備卡片；群組沒有 */
-  readonly device?: FloorDevice;
-};
+} from '../model/board-context';
+import type { TileTone, TileView } from '../model/tile-view';
+import { boardStatusText } from '../model/point-board';
 
 /** 點位總表的狀態、標記與確認；監控與工程預覽共用。 */
 export function useBoardView(context: BoardContext) {

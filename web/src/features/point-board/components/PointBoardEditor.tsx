@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { SitePage } from '@/features/site';
-import { autoArrangeAll } from './auto-arrange';
-import { initialBoard, loadBoardContext } from './board-context';
+import { autoArrangeAll } from '../model/auto-arrange';
+import { initialBoard, loadBoardContext } from '../model/board-context';
 import { BoardPageEditor } from './BoardPageEditor';
 import { SectionSettings, TileSettings } from './BoardSettings';
 import {
@@ -9,8 +9,8 @@ import {
   sameItem,
   type BoardItem,
   type PointBoard,
-} from './point-board';
-import { savePointBoard } from './point-board-store';
+} from '../model/point-board';
+import { savePointBoard } from '../api/point-board-store';
 import './point-board.css';
 
 /**

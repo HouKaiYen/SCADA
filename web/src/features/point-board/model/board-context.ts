@@ -20,7 +20,7 @@ import {
   type BoardItem,
   type PointBoard,
 } from './point-board';
-import { loadPointBoard } from './point-board-store';
+import { loadPointBoard } from '../api/point-board-store';
 
 /** 點位總表需要的案場資料：設備點位、警報與群組。 */
 export type BoardContext = {

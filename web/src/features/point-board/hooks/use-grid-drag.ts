@@ -5,8 +5,8 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
-import { clamp } from './board-grid';
-import type { GridRect } from './point-board';
+import { clamp } from '../model/board-grid';
+import type { GridRect } from '../model/point-board';
 
 type Metrics = {
   readonly columns: number;
