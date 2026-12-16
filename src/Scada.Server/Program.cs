@@ -72,7 +72,7 @@ builder.Services.AddScoped<ScheduleService>();
 builder.Services.AddScoped<EquipmentInterlockSettings>();
 builder.Services.AddHostedService<EquipmentInterlockWorker>();
 builder.Services.AddCameraStream();
-builder.Services.AddHostedService<AlarmMonitor>();
+builder.Services.AddHostedService<AlarmWorker>();
 builder.Services.AddScoped<AlarmService>();
 builder.Services.AddScoped<EnergyUsageService>();
 builder.Services.AddScoped<DemandSimulationHistory>();

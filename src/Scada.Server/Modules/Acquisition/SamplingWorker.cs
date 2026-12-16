@@ -11,9 +11,9 @@ using Scada.Server.Modules.Realtime;
 
 namespace Scada.Server.Modules.Acquisition;
 
-internal sealed partial class PointSampler(
+internal sealed partial class SamplingWorker(
     IServiceScopeFactory scopes, IPointReader reader, ModbusDriver modbus, BacnetDriver bacnet,
-    TimeProvider clock, IRealtimeUpdates updates, ILogger<PointSampler> logger) : BackgroundService
+    TimeProvider clock, IRealtimeUpdates updates, ILogger<SamplingWorker> logger) : BackgroundService
 {
     private sealed record Target(Guid PointId, string Address, PointSample? Previous);
     private sealed record ModbusTarget(ModbusConnection Connection, ModbusDevice Device, ModbusPoint Point, PointSample? Previous);

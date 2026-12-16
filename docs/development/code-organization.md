@@ -114,7 +114,7 @@ web/src/
 | HTTP 端點 | `Controller` | 路由、繫結、授權政策、狀態碼、Cookie、結果轉譯 |
 | 業務流程 | `Service` | 驗證規則、流程、交易邊界 |
 | 資料存取 | `Store`（需替換時另有 `I<Name>Store`） | 參數化查詢、資料映射 |
-| 背景服務 | `Worker` | `BackgroundService` 的週期工作 |
+| 背景服務 | `Worker` | `BackgroundService` 的週期工作；同時對外提供服務介面者維持 `Service`（例如 `EquipmentControlService`） |
 | SignalR | `Hub` | 連線與訂閱入口 |
 | 模組組合 | `Module` | DI 註冊、授權政策 |
 | 設定 | `Options` | 繫結 `appsettings` 的設定類別 |
@@ -197,6 +197,6 @@ public Task<IResult> ListAsync(CancellationToken cancellationToken)
 | 前端功能結構與術語表改名 | 審閱 | 任務 3.1–3.9 逐功能完成 |
 | 後端建置設定 | `Directory.Build.props`（警告視為錯誤、分析器 `latest-recommended`、建置時檢查程式碼風格）、`Directory.Packages.props`；`dotnet format` 檢查程式碼風格與明確型別 | 已導入（任務 4.1）；EF Core 遷移檔以 `.editorconfig` 的 `generated_code` 排除 |
 | 後端 xUnit 測試 | 本機 `dotnet test SCADA.slnx`；CI 在 Linux 執行 `tests/Scada.Server.Tests`（含 PostgreSQL 情境），在 Windows 執行 `tests/Scada.Tray.Tests` | 已導入（任務 4.2）；PostgreSQL 情境需設定 `SCADA_INTERLOCK_TEST_CONNECTION`，未設定時略過 |
-| 後端架構規則 | 架構測試（ArchUnitNET，`tests/Scada.Server.Tests/Architecture`）：Controller 不直接用 `ScadaDbContext`、業務類別只在 `Modules/`、根命名空間無型別、Controller／Hub 後綴；`pwsh -File tests/Test-CodeOrganization.ps1` 只留 Controller action 區塊寫法 | 已導入（任務 4.3）；背景服務 `Worker` 後綴與禁止後綴在任務 5.1 改名後開啟 |
+| 後端架構規則 | 架構測試（ArchUnitNET，`tests/Scada.Server.Tests/Architecture`）：Controller 不直接用 `ScadaDbContext`、業務類別只在 `Modules/`、根命名空間無型別、Controller／Hub 後綴；`pwsh -File tests/Test-CodeOrganization.ps1` 只留 Controller action 區塊寫法 | 已導入（任務 4.3）；任務 5.1 改名後開啟背景服務 `Worker` 後綴（對外提供服務介面者維持 `Service`）與禁止後綴 |
 | 後端類別後綴、實體檔案 | 審閱 | 任務 5.1、5.2 |
 | 設計變數、CSS Modules、組件拆分與組件測試 | — | 第二階段（任務 7.x） |

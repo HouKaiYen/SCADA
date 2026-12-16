@@ -14,6 +14,6 @@ internal static class AcquisitionModule
         services.AddSingleton<BacnetDriver>();
         services.AddScoped<PointDecodingService>();
         services.AddSingleton<IPointReader>(provider => provider.GetRequiredService<SimulatedPointDriver>());
-        services.AddHostedService<PointSampler>();
+        services.AddHostedService<SamplingWorker>();
     }
 }
