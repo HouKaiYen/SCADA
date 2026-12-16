@@ -1,4 +1,4 @@
-import { IntercomFloorPlan } from '@/features/intercom/IntercomFloorPlan';
+import { IntercomFloorPlan } from '@/features/intercom';
 import { previewFloorImage } from '@/features/site';
 import { AtsIconPreview } from './AtsIconPreview';
 import { CameraCoveragePreview } from './CameraCoveragePreview';

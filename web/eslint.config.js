@@ -43,16 +43,10 @@ const featureLayers = {
  */
 const legacyFeatures = [
   'alarm-location',
-  'automation',
   'control-history',
   'control-usage',
-  'elevator',
-  'intercom',
-  'lighting',
   'operation-log',
   'point-board',
-  'schedules',
-  'surveillance',
 ];
 
 const toPattern = (names) =>
