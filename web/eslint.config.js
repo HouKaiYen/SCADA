@@ -161,9 +161,17 @@ export default tseslint.config(
           ],
         },
       ],
-      // 只檢查執行期循環；僅 import type 的循環由 madge --circular 檢查
+      // 只檢查執行期循環；僅 import type 的循環由 npm run check:cycles（madge，CI 執行）檢查
       'import-x/no-cycle': 'error',
       'import-x/no-self-import': 'error',
+      // 公開入口逐一具名匯出，不轉出整個模組
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'ExportAllDeclaration',
+          message: '不寫 export *：在 index.ts 逐一具名匯出公開的名稱',
+        },
+      ],
       'import-x/no-useless-path-segments': 'error',
 
       // 檔名與資料夾名
