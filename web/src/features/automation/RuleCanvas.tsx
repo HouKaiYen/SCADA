@@ -9,8 +9,8 @@ import {
   formulaOf,
   groupOfKind,
   kindNames,
-  type Catalog,
 } from './rule-catalog';
+import { type ControlTargetCatalog } from '@/features/control-targets';
 import {
   autoLayout,
   connect,
@@ -89,7 +89,7 @@ export function RuleCanvas({
   results,
   problems,
 }: {
-  catalog: Catalog;
+  catalog: ControlTargetCatalog;
   graph: RuleGraph;
   onChange: (next: RuleGraph) => void;
   readOnly: boolean;

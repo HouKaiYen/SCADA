@@ -1,4 +1,4 @@
-import type { Catalog } from '@/features/automation/rule-catalog';
+import type { ControlTargetCatalog } from '@/features/control-targets';
 import type { Schedule } from './schedule-store';
 
 export type ScheduleFilter = {
@@ -6,7 +6,7 @@ export type ScheduleFilter = {
   readonly pageId?: string;
 };
 
-const pointsOf = (catalog: Catalog, schedule: Schedule) =>
+const pointsOf = (catalog: ControlTargetCatalog, schedule: Schedule) =>
   (schedule.published ?? schedule.draft).targets.flatMap((target) => {
     const point = catalog.point(target.pointId);
     return point ? [point] : [];
@@ -14,7 +14,7 @@ const pointsOf = (catalog: Catalog, schedule: Schedule) =>
 
 /** 控制對象有任一個屬於所選子系統與頁面的排程。 */
 export function filterSchedules(
-  catalog: Catalog,
+  catalog: ControlTargetCatalog,
   schedules: readonly Schedule[],
   filter: ScheduleFilter,
 ): Schedule[] {
@@ -31,7 +31,7 @@ export function filterSchedules(
 
 /** 篩選選項：只列出排程有用到的子系統與頁面。 */
 export function filterOptions(
-  catalog: Catalog,
+  catalog: ControlTargetCatalog,
   schedules: readonly Schedule[],
 ) {
   const points = schedules.flatMap((schedule) => pointsOf(catalog, schedule));

@@ -1,6 +1,10 @@
 import { useId } from 'react';
-import { compareOps, dayNames, type Catalog } from './rule-catalog';
-import type { CompareOp } from './rule-graph';
+import {
+  compareOps,
+  dayNames,
+  type CompareOp,
+  type ControlTargetCatalog,
+} from '../model/control-target';
 import type { AlarmLevel } from '@/features/equipment';
 import { alarmLevels } from '@/features/alarms/alarm-rows';
 
@@ -11,7 +15,7 @@ export function PointSelect({
   onChange,
   label = '點位',
 }: {
-  catalog: Catalog;
+  catalog: ControlTargetCatalog;
   value: string;
   onChange: (pointId: string) => void;
   label?: string;
@@ -46,7 +50,7 @@ export function ValueInput({
   arming = false,
   allowNone = false,
 }: {
-  catalog: Catalog;
+  catalog: ControlTargetCatalog;
   pointId: string;
   value: number | null | undefined;
   onChange: (value: number | null) => void;
@@ -113,7 +117,7 @@ export function CompareFields({
   value2,
   onChange,
 }: {
-  catalog: Catalog;
+  catalog: ControlTargetCatalog;
   pointId: string;
   op: CompareOp;
   value: number | null;
@@ -174,7 +178,7 @@ export function AlarmSelect({
   value,
   onChange,
 }: {
-  catalog: Catalog;
+  catalog: ControlTargetCatalog;
   source: 'group' | 'point';
   value: string;
   onChange: (next: { source: 'group' | 'point'; id: string }) => void;
@@ -323,7 +327,7 @@ export function ActionFields({
   action,
   onChange,
 }: {
-  catalog: Catalog;
+  catalog: ControlTargetCatalog;
   action: ActionValue;
   onChange: (next: ActionValue) => void;
 }) {

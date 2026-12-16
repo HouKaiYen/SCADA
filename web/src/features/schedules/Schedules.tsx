@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { loadCatalog, targetValid } from '@/features/automation/rule-catalog';
+import { loadCatalog, targetValid } from '@/features/control-targets';
 import { siteInfo } from '@/features/equipment';
 import { nextRun } from './schedule';
 import {
@@ -22,7 +22,6 @@ import {
   targetLabel,
   type EditMode,
 } from './ScheduleEditor';
-import '@/features/automation/automation.css';
 import './schedules.css';
 
 const timeText = (date?: Date) =>

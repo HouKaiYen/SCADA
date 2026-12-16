@@ -13,3 +13,9 @@ export const isPreviewRole = (value: unknown): value is PreviewRole =>
 
 export const previewRoleLabel = (value: unknown) =>
   previewRoles.find((role) => role.value === value)?.label ?? '未登入';
+
+/** 預覽的操作者名稱，記入控制與編輯紀錄。 */
+export function currentActor() {
+  const role = sessionStorage.getItem('scada-preview-role');
+  return `demo（${previewRoleLabel(role)}）`;
+}

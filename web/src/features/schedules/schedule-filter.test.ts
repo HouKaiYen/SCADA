@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Catalog, CatalogPoint } from '@/features/automation/rule-catalog';
+import type {
+  ControlTargetCatalog,
+  ControlTarget,
+} from '@/features/control-targets';
 import { filterOptions, filterSchedules } from './schedule-filter';
 import type { Schedule } from './schedule-store';
 
@@ -7,7 +10,7 @@ const point = (
   id: string,
   subsystemId: string,
   pageId: string,
-): CatalogPoint => ({
+): ControlTarget => ({
   id,
   label: id,
   unit: '',
@@ -21,7 +24,7 @@ const points = [
   point('ahu', 'hvac', '3F'),
   point('fan', 'hvac', '5F'),
 ];
-const catalog: Catalog = {
+const catalog: ControlTargetCatalog = {
   points,
   alarms: [],
   point: (id) => points.find((item) => item.id === id),

@@ -2,12 +2,12 @@ import { sourceNames } from '@/features/automation/conflict';
 import {
   loadCatalog,
   valueText,
-  type Catalog,
-} from '@/features/automation/rule-catalog';
+  type ControlTargetCatalog,
+} from '@/features/control-targets';
 import { loadSummary } from './control-history';
 import './control-history.css';
 
-let catalog: Catalog | undefined;
+let catalog: ControlTargetCatalog | undefined;
 const catalogOnce = () => (catalog ??= loadCatalog());
 
 const timeText = (ms: number) =>

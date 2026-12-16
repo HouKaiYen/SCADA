@@ -1,16 +1,15 @@
 import { useState } from 'react';
+import { describe, groupOfKind } from './rule-catalog';
 import {
-  describe,
   loadCatalog,
-  type Catalog,
-  groupOfKind,
+  type ControlTargetCatalog,
   targetValid,
-} from './rule-catalog';
+} from '@/features/control-targets';
 import { isActionKind, type RuleGraph } from './rule-graph';
+import { currentActor } from '@/features/auth';
 import {
   emptyRule,
   hasDraft,
-  currentActor,
   loadPaused,
   loadToggles,
   recordToggle,
@@ -24,7 +23,7 @@ import { demoInputs, evaluateTrial } from './TrialPanel';
 import './automation.css';
 
 function summary(
-  catalog: Catalog,
+  catalog: ControlTargetCatalog,
   graph: RuleGraph,
   group: 'input' | 'action',
 ) {
@@ -35,7 +34,11 @@ function summary(
 }
 
 /** 規則目前的狀態（預覽以示範值計算）。 */
-function statusOf(catalog: Catalog, rule: AutomationRule, paused: boolean) {
+function statusOf(
+  catalog: ControlTargetCatalog,
+  rule: AutomationRule,
+  paused: boolean,
+) {
   if (!rule.published) return '未發布';
   if (!rule.enabled) return '停用';
   if (paused) return '全部暫停';
