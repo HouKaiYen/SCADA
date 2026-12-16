@@ -19,7 +19,7 @@ import {
   type AutomationRule,
 } from '../api/rule-store';
 import { RuleEditor } from './RuleEditor';
-import { demoInputs, evaluateTrial } from './TrialPanel';
+import { demoInputs, evaluateTrial } from './TrialSection';
 import './automation.css';
 
 function summary(

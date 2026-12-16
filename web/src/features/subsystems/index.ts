@@ -4,7 +4,7 @@ export {
   saveSubsystemOrder,
   setConfigured,
 } from './api/subsystem-store';
-export { PreviewSubsystemList } from './components/PreviewSubsystemList';
+export { SubsystemList } from './components/SubsystemList';
 export { SubsystemSelect } from './components/SubsystemSelect';
 export {
   hasPages,

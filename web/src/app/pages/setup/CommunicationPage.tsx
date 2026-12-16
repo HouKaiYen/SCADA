@@ -6,7 +6,7 @@ import {
   connectionLabel,
   formatSerial,
   loadConnections,
-  ModulePanel,
+  ModuleSection,
   modulesOf,
   moduleStatus,
   saveConnections,
@@ -32,7 +32,7 @@ type Editing =
   | undefined;
 
 /** 建置流程 ② 通訊連線。 */
-export function CommunicationStep() {
+export function CommunicationPage() {
   const [connections, setConnections] = useState(loadConnections);
   const [editing, setEditing] = useState<Editing>();
   const [message, setMessage] = useState('');
@@ -427,7 +427,7 @@ function ConnectionTable({
                   open && (
                     <tr key={`${item.id}-modules`} id={`modules-${item.id}`}>
                       <td colSpan={span} className="attached-devices">
-                        <ModulePanel
+                        <ModuleSection
                           connectionId={item.id}
                           transport={item.transport}
                           data={io}

@@ -14,7 +14,7 @@ import { saveSamplingDefaults } from '../api/sampling-defaults-store';
 import './history-sampling.css';
 
 /** 案場預設的歷史儲存週期；點位未自訂時沿用，並顯示預估資料量。 */
-export function SamplingDefaultsPanel({
+export function SamplingDefaultsSection({
   points,
   saved,
   onSaved,

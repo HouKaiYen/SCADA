@@ -23,7 +23,7 @@ import './address.css';
 type Method = 'range' | 'import';
 
 /** 模組的原始通訊位址清單（位元或 16 位元暫存器），或 BACnet 設備的物件清單。 */
-export function AddressPanel({
+export function AddressSection({
   module,
   data,
   usage,

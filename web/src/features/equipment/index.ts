@@ -19,7 +19,7 @@ export {
   EquipmentPagesField,
   PointPagesField,
 } from './components/PagePlacementFields';
-export { SamplingDefaultsPanel } from './components/SamplingDefaultsPanel';
+export { SamplingDefaultsSection } from './components/SamplingDefaultsSection';
 export { SimCell } from './components/SimCell';
 export { AddressPicker } from './components/point-editor/AddressPicker';
 export { PointAlarmFields } from './components/point-editor/PointAlarmFields';

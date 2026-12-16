@@ -70,7 +70,7 @@ ${warning}`
     : text;
 };
 
-export function EquipmentStep({
+export function EquipmentSection({
   data,
   initialEquipment,
   initialPoint,

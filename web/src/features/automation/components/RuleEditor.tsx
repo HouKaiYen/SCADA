@@ -13,8 +13,8 @@ import {
 } from '../model/rule-graph';
 import { createNodeId, hasDraft, type AutomationRule } from '../api/rule-store';
 import { RuleCanvas } from './RuleCanvas';
-import { RuleFormView } from './RuleFormView';
-import { TrialPanel } from './TrialPanel';
+import { RuleFormEditor } from './RuleFormEditor';
+import { TrialSection } from './TrialSection';
 
 type View = 'form' | 'nodes';
 
@@ -122,7 +122,7 @@ export function RuleEditor({
 
       {view === 'form' &&
         (form ? (
-          <RuleFormView
+          <RuleFormEditor
             key={formKey}
             catalog={catalog}
             initial={form}
@@ -151,7 +151,7 @@ export function RuleEditor({
       )}
 
       {trial && !readOnly && (
-        <TrialPanel catalog={catalog} graph={graph} onResults={onResults} />
+        <TrialSection catalog={catalog} graph={graph} onResults={onResults} />
       )}
 
       {!readOnly && (

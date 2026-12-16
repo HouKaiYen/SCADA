@@ -249,7 +249,7 @@ function GroupEditor({
 }
 
 /** 表單檢視：當／持續／執行／解除時。內容變更即轉為規則圖。 */
-export function RuleFormView({
+export function RuleFormEditor({
   catalog,
   initial,
   readOnly,

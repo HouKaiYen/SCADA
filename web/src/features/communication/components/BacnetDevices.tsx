@@ -10,7 +10,7 @@ import {
 import { objectTypes } from '../model/bacnet-objects';
 import type { LinkStatus } from '../model/communication';
 import type { CommunicationData } from '../model/communication-data';
-import { AddressPanel } from './AddressPanel';
+import { AddressSection } from './AddressSection';
 
 /** ② 的 BACnet/IP 設備：維護設備的 IP 與連接埠，展開可管理設備的物件。 */
 export function BacnetDevices({
@@ -202,7 +202,7 @@ export function BacnetDevices({
                     {expanded && (
                       <tr id={`objects-${device.id}`}>
                         <td colSpan={6} className="attached-devices">
-                          <AddressPanel
+                          <AddressSection
                             module={device}
                             data={data}
                             usage={usage}

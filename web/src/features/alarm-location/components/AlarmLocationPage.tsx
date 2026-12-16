@@ -14,7 +14,7 @@ import './alarm-location.css';
  * 警報位置與攝影機：所在頁面的平面圖只標示發生警報的設備與列出的攝影機，
  * 旁邊列出照得到它的攝影機影像。以 ?point= 或 ?equipment= 開啟。
  */
-export function AlarmLocationView({
+export function AlarmLocationPage({
   controlSummary,
 }: {
   /** 設備卡片的控制摘要，由頁面提供（控制紀錄功能） */

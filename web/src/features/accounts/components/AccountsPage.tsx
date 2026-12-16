@@ -34,7 +34,7 @@ import {
 } from '../api/account-store';
 import './accounts.css';
 
-export function AccountsStep() {
+export function AccountsPage() {
   const [state, setState] = useState(loadAccountState);
   const [roleId, setRoleId] = useState('manager');
   const [message, setMessage] = useState('');

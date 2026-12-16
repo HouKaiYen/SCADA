@@ -13,7 +13,7 @@ import {
   siteInfo,
   loadSamplingDefaults,
   meterPoints,
-  SamplingDefaultsPanel,
+  SamplingDefaultsSection,
 } from '@/features/equipment';
 import {
   loadCardOrder,
@@ -29,7 +29,7 @@ import { LoadSheddingSettings } from './LoadSheddingSettings';
 import { MeterHistoryDialog } from './MeterHistoryDialog';
 import { VirtualMeterSettings } from './VirtualMeterSettings';
 import { loadVirtualMeters } from '../model/virtual-meter';
-import { MeterCardView } from './MeterCardView';
+import { EnergyMeterCard } from './EnergyMeterCard';
 import { meterCards, withDisplay, type MeterCard } from '../model/meters';
 import './energy.css';
 
@@ -104,7 +104,7 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
 
   return (
     <>
-      <SamplingDefaultsPanel
+      <SamplingDefaultsSection
         points={meterPoints(data)}
         saved={sampling}
         onSaved={setSampling}
@@ -249,7 +249,10 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
                         })}
                       </div>
                     </details>
-                    <MeterCardView card={card} place={site.pageName(pageId)} />
+                    <EnergyMeterCard
+                      card={card}
+                      place={site.pageName(pageId)}
+                    />
                   </li>
                 );
               })}

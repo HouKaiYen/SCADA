@@ -1,15 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccountsStep } from '@/features/accounts';
-import { AlarmStep } from './AlarmStep';
-import { CommunicationStep } from './CommunicationStep';
-import { AssignmentStep } from './AssignmentStep';
+import { AccountsPage } from '@/features/accounts';
+import { AlarmPage } from './AlarmPage';
+import { CommunicationPage } from './CommunicationPage';
+import { AssignmentPage } from './AssignmentPage';
 import { ScheduleAutomationTabs } from '../ScheduleAutomationTabs';
 import { loadSiteConfig } from '@/features/site';
-import {
-  PreviewSubsystemList,
-  isConfigured,
-  subsystems,
-} from '@/features/subsystems';
+import { SubsystemList, isConfigured, subsystems } from '@/features/subsystems';
 import { PreviewSubsystemSettings } from './PreviewSubsystems';
 import {
   blockingStep,
@@ -236,10 +232,10 @@ function StepContent({
         />
       );
     case 'communication':
-      return <CommunicationStep />;
+      return <CommunicationPage />;
     case 'points':
       return (
-        <AssignmentStep
+        <AssignmentPage
           key={`${target.equipment}/${target.point}`}
           initialEquipment={target.equipment}
           initialPoint={target.point}
@@ -248,12 +244,12 @@ function StepContent({
     case 'graphics':
       return (
         <div className="overview">
-          <PreviewSubsystemList editing />
+          <SubsystemList editing />
         </div>
       );
     case 'alarms':
       return (
-        <AlarmStep
+        <AlarmPage
           pointHref={(equipment, point) =>
             stepUrl('points', { equipment, point })
           }
@@ -263,7 +259,7 @@ function StepContent({
     case 'schedules':
       return <ScheduleAutomationTabs editing />;
     case 'accounts':
-      return <AccountsStep />;
+      return <AccountsPage />;
     default:
       return (
         <section className="panel setup-placeholder">

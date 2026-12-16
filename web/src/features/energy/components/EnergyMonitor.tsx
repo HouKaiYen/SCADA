@@ -11,7 +11,7 @@ import { AnalysisViews, useAnalysisView } from './AnalysisViews';
 import { EnergyAnalysis } from './EnergyAnalysis';
 import { EnergyPages } from './EnergyPages';
 import { LoadSheddingCard } from './LoadSheddingCard';
-import { MeterCardView } from './MeterCardView';
+import { EnergyMeterCard } from './EnergyMeterCard';
 import { MeterHistoryDialog } from './MeterHistoryDialog';
 import { historySource } from '../model/history-source';
 import { meterCards, type MeterCard } from '../model/meters';
@@ -80,7 +80,7 @@ export function EnergyMonitor({ kind }: { kind: MeterKind }) {
               {/* 虛擬電表排在實體電表之前 */}
               {virtuals.map(({ item, card, members }) => (
                 <li key={card.equipment.id}>
-                  <MeterCardView
+                  <EnergyMeterCard
                     card={card}
                     place={virtualPlace(item)}
                     onOpen={() =>
@@ -99,7 +99,7 @@ export function EnergyMonitor({ kind }: { kind: MeterKind }) {
                 const place = site.pageName(card.equipment.pageId);
                 return (
                   <li key={card.equipment.id}>
-                    <MeterCardView
+                    <EnergyMeterCard
                       card={card}
                       place={place}
                       onOpen={() =>

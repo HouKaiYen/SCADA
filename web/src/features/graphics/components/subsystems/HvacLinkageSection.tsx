@@ -6,7 +6,7 @@ import {
 } from '@/features/graphics/model/subsystems/hvac-linkage';
 
 /** 溫濕度連動設定；平時收合，只顯示是否啟用。 */
-export function HvacLinkagePanel({
+export function HvacLinkageSection({
   sources,
   targets,
   linkage,

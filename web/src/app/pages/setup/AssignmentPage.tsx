@@ -7,12 +7,12 @@ import {
   saveEquipmentData,
 } from '@/features/equipment';
 import { pointLinks } from './point-links';
-import { EquipmentStep } from './EquipmentStep';
+import { EquipmentSection } from './EquipmentSection';
 
 type View = 'equipment' | 'address';
 
 /** 建置流程 ③ 設備與點位：以設備為主，位址檢查為輔。 */
-export function AssignmentStep({
+export function AssignmentPage({
   initialEquipment,
   initialPoint,
 }: {
@@ -65,7 +65,7 @@ export function AssignmentStep({
       </div>
 
       {view === 'equipment' ? (
-        <EquipmentStep
+        <EquipmentSection
           data={data}
           initialEquipment={initialEquipment}
           initialPoint={initialPoint}

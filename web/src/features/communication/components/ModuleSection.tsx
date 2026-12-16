@@ -3,7 +3,7 @@ import { modulesOf, type CommunicationModule } from '../model/address';
 import { moduleStatus, type AddressUsage } from '../model/address-usage';
 import type { LinkStatus } from '../model/communication';
 import type { CommunicationData } from '../model/communication-data';
-import { AddressPanel } from './AddressPanel';
+import { AddressSection } from './AddressSection';
 import './address.css';
 
 type Draft = { name: string; unitId: string };
@@ -12,7 +12,7 @@ const unitRange = (transport: 'tcp' | 'rtu') =>
   transport === 'tcp' ? { min: 0, max: 255 } : { min: 1, max: 247 };
 
 /** ② 連線底下的通訊模組，展開可管理模組的通訊位址。 */
-export function ModulePanel({
+export function ModuleSection({
   connectionId,
   transport,
   data,
@@ -222,7 +222,7 @@ export function ModulePanel({
                 {expanded && (
                   <tr>
                     <td colSpan={5}>
-                      <AddressPanel
+                      <AddressSection
                         module={module}
                         data={data}
                         usage={usage}

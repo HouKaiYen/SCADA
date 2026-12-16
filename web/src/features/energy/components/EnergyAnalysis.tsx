@@ -21,8 +21,8 @@ import {
 } from '../model/energy-analysis';
 import { historyRanges, type HistoryRange } from '../model/meter-history';
 import { isVirtualId } from '../model/virtual-meter';
-import { TariffView } from './TariffView';
-import { WaterTariffView } from './WaterTariffView';
+import { TariffSection } from './TariffSection';
+import { WaterTariffSection } from './WaterTariffSection';
 import './energy-analysis.css';
 
 type Selection = { ids: readonly string[]; totalId?: string };
@@ -91,9 +91,9 @@ export function EnergyAnalysis({
 
   if (view === 'cost')
     return kind === 'electric' ? (
-      <TariffView subjects={subjects} engineering={engineering} />
+      <TariffSection subjects={subjects} engineering={engineering} />
     ) : (
-      <WaterTariffView subjects={subjects} engineering={engineering} />
+      <WaterTariffSection subjects={subjects} engineering={engineering} />
     );
 
   if (!subjects.length) return <p className="panel">尚未建立可分析的表。</p>;
