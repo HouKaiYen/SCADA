@@ -11,8 +11,8 @@ import {
 import type { AlarmRow } from './alarm-rows';
 import { groupStatus, holdState, type SignalState } from './group-state';
 
-const floors = ['B1', '3F', '13F'].map((name) => ({ id: name, name }));
-const context = { floors, createId: (name: string) => name };
+const pages = ['B1', '3F', '13F'].map((name) => ({ id: name, name }));
+const context = { pages, createId: (name: string) => name };
 const row = (
   pointName: string,
   condition: string,
@@ -22,7 +22,7 @@ const row = (
   condition,
   level,
   text: '',
-  equipment: { id: 'e', name: '總機', subsystemId: 'fire', floorId: 'B1' },
+  equipment: { id: 'e', name: '總機', subsystemId: 'fire', pageId: 'B1' },
   point: {
     id: pointName,
     addressId: 'a',
@@ -49,7 +49,7 @@ describe('建立警報群組', () => {
     expect(addGroup([], [smoke, heat], context)[0]).toMatchObject({
       name: '3F 火警',
       level: '重大',
-      floorId: '3F',
+      pageId: '3F',
       category: '火警',
     });
   });

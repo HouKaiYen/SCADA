@@ -43,15 +43,15 @@ export const spreadPosition = (index: number): MarkerPosition => ({
 });
 
 /** 各頁面各自保存的示範狀態。 */
-export function useFloorState<T>(floorId: string, initial: T) {
+export function useFloorState<T>(pageId: string, initial: T) {
   const [byFloor, setByFloor] = useState<Partial<Record<string, T>>>({});
-  const value = byFloor[floorId] ?? initial;
+  const value = byFloor[pageId] ?? initial;
   function update(next: T | ((current: T) => T)) {
     setByFloor((current) => {
-      const previous = current[floorId] ?? initial;
+      const previous = current[pageId] ?? initial;
       return {
         ...current,
-        [floorId]:
+        [pageId]:
           typeof next === 'function'
             ? (next as (current: T) => T)(previous)
             : next,

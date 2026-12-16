@@ -19,9 +19,9 @@ export function EquipmentCopyForm({
   onCancel: () => void;
 }) {
   const site = siteInfo();
-  const floors = site.floorsOf(equipment.subsystemId);
+  const pages = site.pagesOf(equipment.subsystemId);
   const [name, setName] = useState(`${equipment.name}（複製）`);
-  const [floorId, setFloorId] = useState(equipment.floorId);
+  const [pageId, setFloorId] = useState(equipment.pageId);
   const [offsetText, setOffsetText] = useState(
     String(suggestedOffset(data, equipment.id)),
   );
@@ -59,14 +59,14 @@ export function EquipmentCopyForm({
         const result = copyEquipment(
           data,
           equipment.id,
-          { name: name.trim(), floorId, offset },
+          { name: name.trim(), pageId, offset },
           () => crypto.randomUUID(),
         );
         setMissing(result.missing);
         if (!result.equipment) return;
         const copy = result.equipment;
         const placeOf = (item: Equipment) => ({
-          floor: site.floorName(item.floorId),
+          floor: site.pageName(item.pageId),
           subsystemId: item.subsystemId,
           equipmentName: item.name,
         });
@@ -100,10 +100,10 @@ export function EquipmentCopyForm({
         <label>
           頁面
           <select
-            value={floorId}
+            value={pageId}
             onChange={(event) => setFloorId(event.target.value)}
           >
-            {[...floors].reverse().map((item) => (
+            {[...pages].reverse().map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
               </option>

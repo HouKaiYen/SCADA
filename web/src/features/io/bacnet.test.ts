@@ -37,9 +37,7 @@ const object = <T extends Area>(
 const dataOf = (addresses: IoAddress[], points: IoPoint[] = []): IoData => ({
   modules: [],
   addresses,
-  equipment: [
-    { id: 'e', name: '冰水主機', subsystemId: 'hvac', floorId: '1F' },
-  ],
+  equipment: [{ id: 'e', name: '冰水主機', subsystemId: 'hvac', pageId: '1F' }],
   points,
 });
 

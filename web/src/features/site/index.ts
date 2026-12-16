@@ -16,12 +16,12 @@ export { SubsystemPageMatrix } from './components/SubsystemPageMatrix';
 export { usePlanSrc } from './hooks/use-plan-src';
 export { displacedEquipment } from './model/placed-equipment';
 export {
-  floorUsers,
+  pageUsers,
   isBoardPage,
   parseFloorLevel,
   selectAllWhenEmpty,
-  validateFloorNames,
+  validatePageNames,
   type SitePage,
-  type SubsystemFloors,
+  type SubsystemPages,
 } from './model/site-pages';
 export { planSizeOf, planWidth, type FloorPlan } from './model/floor-plan';

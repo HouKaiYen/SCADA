@@ -16,8 +16,8 @@ const defaultSize = { width: planWidth, height: Math.round(planWidth * 0.713) };
  * 以及同頁攝影機中照得到它的（含手動加入、排除）。
  */
 export function locationOf(equipment: Equipment, data: IoData) {
-  const floor = loadSiteConfig(subsystems.map(({ id }) => id)).floors.find(
-    ({ id }) => id === equipment.floorId,
+  const floor = loadSiteConfig(subsystems.map(({ id }) => id)).pages.find(
+    ({ id }) => id === equipment.pageId,
   );
   if (!floor) return undefined;
   const here = { subsystemId: equipment.subsystemId, pageId: floor.id };

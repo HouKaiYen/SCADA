@@ -15,7 +15,7 @@ export const isBoardPage = (page: Pick<SitePage, 'kind'>) =>
   page.kind === 'board';
 
 /** 子系統 id → 配置的頁面 id（依案場頁面清單由下到上排序）。 */
-export type SubsystemFloors = Readonly<Record<string, readonly string[]>>;
+export type SubsystemPages = Readonly<Record<string, readonly string[]>>;
 
 export const maxFloorRange = 200;
 
@@ -52,10 +52,10 @@ export function expandFloorRange(from: string, to: string): RangeResult {
 
 /** 依樓層高低插入新樓層；無法辨識高低的既有樓層位置不變。 */
 export function insertFloors(
-  floors: readonly SitePage[],
+  pages: readonly SitePage[],
   added: readonly SitePage[],
 ): SitePage[] {
-  const result = [...floors];
+  const result = [...pages];
   for (const item of added) {
     const level = parseFloorLevel(item.name);
     let index = 0;
@@ -74,45 +74,45 @@ const nameKey = (name: string) => name.trim().toLowerCase();
 
 /** 批次新增一段樓層，略過已存在的名稱。 */
 export function addFloorRange(
-  floors: readonly SitePage[],
+  pages: readonly SitePage[],
   from: string,
   to: string,
   createId: () => string,
 ):
-  | { ok: true; floors: SitePage[]; added: number }
+  | { ok: true; pages: SitePage[]; added: number }
   | { ok: false; error: string } {
   const expanded = expandFloorRange(from, to);
   if (!expanded.ok) return expanded;
-  const existing = new Set(floors.map((item) => nameKey(item.name)));
+  const existing = new Set(pages.map((item) => nameKey(item.name)));
   const added = expanded.names
     .filter((name) => !existing.has(nameKey(name)))
     .map((name) => ({ id: createId(), name }));
-  return { ok: true, floors: insertFloors(floors, added), added: added.length };
+  return { ok: true, pages: insertFloors(pages, added), added: added.length };
 }
 
 /** 將樓層往上（1）或往下（-1）移一格；陣列由低到高。 */
-export function moveFloor(
-  floors: readonly SitePage[],
+export function movePage(
+  pages: readonly SitePage[],
   id: string,
   direction: 1 | -1,
 ): readonly SitePage[] {
-  const index = floors.findIndex((item) => item.id === id);
+  const index = pages.findIndex((item) => item.id === id);
   const target = index + direction;
-  if (index < 0 || target < 0 || target >= floors.length) return floors;
-  const result = [...floors];
+  if (index < 0 || target < 0 || target >= pages.length) return pages;
+  const result = [...pages];
   [result[index], result[target]] = [result[target], result[index]];
   return result;
 }
 
 /** 回傳樓層 id → 錯誤訊息；名稱合法時為空物件。 */
-export function validateFloorNames(
-  floors: readonly SitePage[],
+export function validatePageNames(
+  pages: readonly SitePage[],
 ): Record<string, string> {
   const errors: Record<string, string> = {};
   const counts = new Map<string, number>();
-  for (const item of floors)
+  for (const item of pages)
     counts.set(nameKey(item.name), (counts.get(nameKey(item.name)) ?? 0) + 1);
-  for (const item of floors) {
+  for (const item of pages) {
     const key = nameKey(item.name);
     if (key === '') errors[item.id] = '名稱不可空白';
     else if ((counts.get(key) ?? 0) > 1) errors[item.id] = '名稱重複';
@@ -121,83 +121,83 @@ export function validateFloorNames(
 }
 
 /** 列出配置該樓層的子系統 id。 */
-export function floorUsers(
-  floorId: string,
-  subsystemFloors: SubsystemFloors,
+export function pageUsers(
+  pageId: string,
+  subsystemPages: SubsystemPages,
 ): string[] {
-  return Object.entries(subsystemFloors)
-    .filter(([, ids]) => ids.includes(floorId))
+  return Object.entries(subsystemPages)
+    .filter(([, ids]) => ids.includes(pageId))
     .map(([id]) => id);
 }
 
-function ordered(ids: Iterable<string>, floors: readonly SitePage[]) {
+function ordered(ids: Iterable<string>, pages: readonly SitePage[]) {
   const selected = new Set(ids);
-  return floors.filter((item) => selected.has(item.id)).map((item) => item.id);
+  return pages.filter((item) => selected.has(item.id)).map((item) => item.id);
 }
 
 /** 切換已啟用子系統的某一層：全部已勾時全部取消，否則全部勾選。 */
-export function toggleFloorColumn(
-  subsystemFloors: SubsystemFloors,
-  floorId: string,
+export function togglePageColumn(
+  subsystemPages: SubsystemPages,
+  pageId: string,
   enabledIds: readonly string[],
-  floors: readonly SitePage[],
+  pages: readonly SitePage[],
 ): Record<string, readonly string[]> {
   const allChecked = enabledIds.every((id) =>
-    (subsystemFloors[id] ?? []).includes(floorId),
+    (subsystemPages[id] ?? []).includes(pageId),
   );
-  const result: Record<string, readonly string[]> = { ...subsystemFloors };
+  const result: Record<string, readonly string[]> = { ...subsystemPages };
   for (const id of enabledIds) {
-    const current = (subsystemFloors[id] ?? []).filter(
-      (item) => item !== floorId,
+    const current = (subsystemPages[id] ?? []).filter(
+      (item) => item !== pageId,
     );
-    result[id] = allChecked ? current : ordered([...current, floorId], floors);
+    result[id] = allChecked ? current : ordered([...current, pageId], pages);
   }
   return result;
 }
 
 /** 切換子系統的所有樓層：全部已勾時全部取消，否則全部勾選。 */
 export function toggleSubsystemRow(
-  subsystemFloors: SubsystemFloors,
+  subsystemPages: SubsystemPages,
   subsystemId: string,
-  floors: readonly SitePage[],
+  pages: readonly SitePage[],
 ): Record<string, readonly string[]> {
-  const current = subsystemFloors[subsystemId] ?? [];
-  const allChecked = floors.every((item) => current.includes(item.id));
+  const current = subsystemPages[subsystemId] ?? [];
+  const allChecked = pages.every((item) => current.includes(item.id));
   return {
-    ...subsystemFloors,
-    [subsystemId]: allChecked ? [] : floors.map((item) => item.id),
+    ...subsystemPages,
+    [subsystemId]: allChecked ? [] : pages.map((item) => item.id),
   };
 }
 
 /** 切換子系統的單一樓層。 */
-export function toggleSubsystemFloor(
-  subsystemFloors: SubsystemFloors,
+export function toggleSubsystemPage(
+  subsystemPages: SubsystemPages,
   subsystemId: string,
-  floorId: string,
-  floors: readonly SitePage[],
+  pageId: string,
+  pages: readonly SitePage[],
 ): Record<string, readonly string[]> {
-  const current = subsystemFloors[subsystemId] ?? [];
+  const current = subsystemPages[subsystemId] ?? [];
   return {
-    ...subsystemFloors,
-    [subsystemId]: current.includes(floorId)
-      ? current.filter((item) => item !== floorId)
-      : ordered([...current, floorId], floors),
+    ...subsystemPages,
+    [subsystemId]: current.includes(pageId)
+      ? current.filter((item) => item !== pageId)
+      : ordered([...current, pageId], pages),
   };
 }
 
 /** 將多個子系統的多個頁面一次設為選取或取消（拖曳塗選）。 */
-export function setFloorBlock(
-  subsystemFloors: SubsystemFloors,
+export function setPageBlock(
+  subsystemPages: SubsystemPages,
   subsystemIds: readonly string[],
   floorIds: readonly string[],
   selected: boolean,
-  floors: readonly SitePage[],
+  pages: readonly SitePage[],
 ): Record<string, readonly string[]> {
-  const result: Record<string, readonly string[]> = { ...subsystemFloors };
+  const result: Record<string, readonly string[]> = { ...subsystemPages };
   for (const id of subsystemIds) {
-    const current = subsystemFloors[id] ?? [];
+    const current = subsystemPages[id] ?? [];
     result[id] = selected
-      ? ordered([...current, ...floorIds], floors)
+      ? ordered([...current, ...floorIds], pages)
       : current.filter((item) => !floorIds.includes(item));
   }
   return result;
@@ -205,32 +205,32 @@ export function setFloorBlock(
 
 /** 啟用子系統時的預設：尚未配置任何頁面則選取全部，已有配置則沿用。 */
 export function selectAllWhenEmpty(
-  subsystemFloors: SubsystemFloors,
+  subsystemPages: SubsystemPages,
   subsystemId: string,
-  floors: readonly SitePage[],
-): SubsystemFloors {
-  return (subsystemFloors[subsystemId] ?? []).length > 0
-    ? subsystemFloors
-    : { ...subsystemFloors, [subsystemId]: floors.map((item) => item.id) };
+  pages: readonly SitePage[],
+): SubsystemPages {
+  return (subsystemPages[subsystemId] ?? []).length > 0
+    ? subsystemPages
+    : { ...subsystemPages, [subsystemId]: pages.map((item) => item.id) };
 }
 
 /** 將圖面套用到選取的頁面；plan 為 null 時移除圖面。 */
 export const assignPlan = (
-  floors: readonly SitePage[],
+  pages: readonly SitePage[],
   floorIds: readonly string[],
   plan: FloorPlan | null,
 ): SitePage[] =>
-  floors.map((floor) =>
+  pages.map((floor) =>
     floorIds.includes(floor.id) ? { ...floor, plan } : floor,
   );
 
 /** 換圖後長寬比例不同的頁面，標記可能不在原本的位置上。 */
-export const reshapedFloors = (
-  floors: readonly SitePage[],
+export const reshapedPages = (
+  pages: readonly SitePage[],
   floorIds: readonly string[],
   plan: FloorPlan,
 ): SitePage[] =>
-  floors.filter((floor) => {
+  pages.filter((floor) => {
     if (!floorIds.includes(floor.id) || !floor.plan) return false;
     const ratio = floor.plan.width / floor.plan.height;
     return Math.abs(plan.width / plan.height / ratio - 1) > 0.01;

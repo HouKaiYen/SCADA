@@ -91,8 +91,8 @@ describe('只保存水電表', () => {
     modules: [],
     addresses: [],
     equipment: [
-      { id: 'm', name: '電表', subsystemId: 'energy', floorId: 'f' },
-      { id: 'p', name: '風機', subsystemId: 'ventilation', floorId: 'f' },
+      { id: 'm', name: '電表', subsystemId: 'energy', pageId: 'f' },
+      { id: 'p', name: '風機', subsystemId: 'ventilation', pageId: 'f' },
     ],
     points: [
       { id: 'a', equipmentId: 'm' },

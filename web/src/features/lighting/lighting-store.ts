@@ -1,15 +1,15 @@
 import { planSize, scaleLights, type Light, type PlanSize } from './lighting';
 
-const key = (floorId: string) => `scada-preview-lighting-${floorId}`;
+const key = (pageId: string) => `scada-preview-lighting-${pageId}`;
 
 /** 尚未儲存過時為 undefined。 */
 export function loadLights(
-  floorId: string,
+  pageId: string,
   size: PlanSize,
 ): Light[] | undefined {
   try {
     const value: unknown = JSON.parse(
-      localStorage.getItem(key(floorId)) ?? 'null',
+      localStorage.getItem(key(pageId)) ?? 'null',
     );
     return Array.isArray(value)
       ? scaleLights(value as Light[], planSize, size)
@@ -20,12 +20,12 @@ export function loadLights(
 }
 
 export function saveLights(
-  floorId: string,
+  pageId: string,
   lights: readonly Light[],
   size: PlanSize,
 ) {
   localStorage.setItem(
-    key(floorId),
+    key(pageId),
     JSON.stringify(scaleLights(lights, size, planSize)),
   );
 }

@@ -4,7 +4,7 @@ import { canPin, isPinned } from './pinned';
 const equipment = (subsystemId: string, pinned?: boolean) => ({
   id: 'e',
   name: '',
-  floorId: '3F',
+  pageId: '3F',
   subsystemId,
   pinned,
 });

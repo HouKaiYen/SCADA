@@ -165,7 +165,7 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
               data-dragging={drag ? true : undefined}
             >
               {cards.map((source, index) => {
-                const { id, name, floorId } = source.equipment;
+                const { id, name, pageId } = source.equipment;
                 const shown =
                   displays[id] ??
                   displayedItems(source.equipment).map(({ key }) => key);
@@ -248,10 +248,7 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
                         })}
                       </div>
                     </details>
-                    <MeterCardView
-                      card={card}
-                      place={site.floorName(floorId)}
-                    />
+                    <MeterCardView card={card} place={site.pageName(pageId)} />
                   </li>
                 );
               })}
@@ -271,7 +268,7 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
         <MeterHistoryDialog
           kind={kind}
           name={history.equipment.name}
-          place={site.floorName(history.equipment.floorId)}
+          place={site.pageName(history.equipment.pageId)}
           powerOf={historySource(history, undefined)}
           onClose={() => setHistory(undefined)}
         />

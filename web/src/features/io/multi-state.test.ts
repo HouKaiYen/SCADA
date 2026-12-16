@@ -42,7 +42,7 @@ const fireLoop = (startBit: number): Decode => ({
 const data = (points: IoPoint[]): IoData => ({
   modules: [],
   equipment: [
-    { id: 'e', name: '3F 火警迴路', subsystemId: 'fire', floorId: '3F' },
+    { id: 'e', name: '3F 火警迴路', subsystemId: 'fire', pageId: '3F' },
   ],
   addresses: [
     { id: 'r0', moduleId: 'm', area: 'inputRegister', offset: 0, note: '' },

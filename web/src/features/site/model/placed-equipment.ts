@@ -1,15 +1,15 @@
-import type { SubsystemFloors } from './site-pages';
+import type { SubsystemPages } from './site-pages';
 
 export type PlacedEquipment = {
   readonly id: string;
   readonly name: string;
   readonly subsystemId: string;
-  readonly floorId: string;
+  readonly pageId: string;
 };
 
 export type Placement = {
   readonly enabled: Readonly<Record<string, boolean>>;
-  readonly subsystemFloors: SubsystemFloors;
+  readonly subsystemPages: SubsystemPages;
 };
 
 export type Displaced<T extends PlacedEquipment = PlacedEquipment> = {
@@ -28,7 +28,7 @@ export function displacedEquipment<T extends PlacedEquipment>(
   next: Placement,
 ): Displaced<T>[] {
   const hasFloor = (placement: Placement, item: T) =>
-    (placement.subsystemFloors[item.subsystemId] ?? []).includes(item.floorId);
+    (placement.subsystemPages[item.subsystemId] ?? []).includes(item.pageId);
   return equipment.flatMap((item): Displaced<T>[] => {
     if (saved.enabled[item.subsystemId] && !next.enabled[item.subsystemId])
       return [{ equipment: item, reason: 'subsystem' }];

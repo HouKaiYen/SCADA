@@ -95,7 +95,7 @@ export function Schedules({ mode }: { mode: EditMode }) {
             : ''}
           <output aria-live="polite">{notice}</output>
         </p>
-        {(options.subsystems.length > 1 || options.floors.length > 1) && (
+        {(options.subsystems.length > 1 || options.pages.length > 1) && (
           <div className="schedule-list__filters">
             <label>
               子系統
@@ -119,18 +119,18 @@ export function Schedules({ mode }: { mode: EditMode }) {
             <label>
               頁面
               <select
-                value={filter.floorId ?? ''}
+                value={filter.pageId ?? ''}
                 onChange={(event) =>
                   setFilter({
                     ...filter,
-                    floorId: event.target.value || undefined,
+                    pageId: event.target.value || undefined,
                   })
                 }
               >
                 <option value="">全部</option>
-                {options.floors.map((id) => (
+                {options.pages.map((id) => (
                   <option key={id} value={id}>
-                    {site.floorName(id)}
+                    {site.pageName(id)}
                   </option>
                 ))}
               </select>

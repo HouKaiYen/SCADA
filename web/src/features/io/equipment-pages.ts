@@ -10,13 +10,13 @@ const same = (a: PagePlacement, b: PagePlacement) =>
 
 /** 設備的所在頁面：固定出現，警報文字也用它。 */
 export const isPrimary = (
-  { subsystemId, floorId }: Pick<Equipment, 'subsystemId' | 'floorId'>,
+  { subsystemId, pageId }: Pick<Equipment, 'subsystemId' | 'pageId'>,
   target: PagePlacement,
-) => subsystemId === target.subsystemId && floorId === target.pageId;
+) => subsystemId === target.subsystemId && pageId === target.pageId;
 
 type Placed = {
   readonly subsystemId?: string;
-  readonly floorId?: string;
+  readonly pageId?: string;
   readonly placements?: readonly PagePlacement[];
 };
 
@@ -24,8 +24,8 @@ type Placed = {
 export function placedOn(item: Placed, target: PagePlacement) {
   const primary =
     item.subsystemId !== undefined &&
-    item.floorId !== undefined &&
-    isPrimary({ subsystemId: item.subsystemId, floorId: item.floorId }, target);
+    item.pageId !== undefined &&
+    isPrimary({ subsystemId: item.subsystemId, pageId: item.pageId }, target);
   return (
     primary || (item.placements ?? []).some((entry) => same(entry, target))
   );

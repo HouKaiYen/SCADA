@@ -40,18 +40,28 @@ export function saveReactions(reactions: AlarmReactions) {
   localStorage.setItem(reactionsKey, JSON.stringify(reactions));
 }
 
+/** 群組所在頁面的欄位原名 floorId，讀取舊資料時改為 pageId。 */
+function withPageId({
+  floorId,
+  ...group
+}: AlarmGroup & { floorId?: string }): AlarmGroup {
+  return floorId === undefined ? group : { ...group, pageId: floorId };
+}
+
 /** 尚未設定過時，受信總機的警報先依樓層與分類建立示範群組。 */
 export function loadGroups(
   rows: readonly AlarmRow[],
-  floors: readonly SitePage[],
+  pages: readonly SitePage[],
 ): readonly AlarmGroup[] {
   const stored = read(groupsKey);
   if (Array.isArray(stored))
-    return (stored as AlarmGroup[]).filter(({ id }) => id !== 'demo-fire-3f');
+    return (stored as (AlarmGroup & { floorId?: string })[])
+      .filter(({ id }) => id !== 'demo-fire-3f')
+      .map(withPageId);
   return addFloorGroups(
     [],
     rows.filter(({ equipment }) => isFirePanel(equipment)),
-    { floors, createId: (name) => `demo-${name}` },
+    { pages, createId: (name) => `demo-${name}` },
   ).groups;
 }
 

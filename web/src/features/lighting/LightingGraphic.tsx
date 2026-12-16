@@ -23,13 +23,13 @@ export function LightingGraphic({
   /** 沒有平面圖時取代圖面，開關照常可用 */
   notice?: ReactNode;
 }) {
-  const floorId = floor.id;
+  const pageId = floor.id;
   const [switches, setSwitches] = useState(() =>
-    lightingSwitches(loadIo(), floorId, demoReadings),
+    lightingSwitches(loadIo(), pageId, demoReadings),
   );
   const [lights] = useState(
     () =>
-      loadLights(floorId, image ?? planSize) ??
+      loadLights(pageId, image ?? planSize) ??
       scaleLights(defaultLights(switches), planSize, image ?? planSize),
   );
   const [hovered, setHovered] = useState<string>();

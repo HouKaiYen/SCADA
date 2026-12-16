@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { groupTarget, resolveTarget, targetHref } from './alarm-target';
 
-const pump = { subsystemId: 'fire', floorId: '3F' };
+const pump = { subsystemId: 'fire', pageId: '3F' };
 const page = (subsystemId: string, pageId: string) =>
   ({ kind: 'page', subsystemId, pageId }) as const;
 const locate = { kind: 'locate' } as const;

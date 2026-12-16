@@ -63,10 +63,10 @@ export function PinnedCards({
 /** 圖面另有專用內容的子系統（監視），只在側邊加上常駐設備。 */
 export function PinnedEquipment({
   subsystemId,
-  floorId,
+  pageId,
 }: {
   subsystemId: string;
-  floorId: string;
+  pageId: string;
 }) {
   const [data] = useState(loadIo);
   const { deviceOf, acknowledge } = useMonitoredDevices(data);
@@ -76,7 +76,7 @@ export function PinnedEquipment({
         .filter(
           (item) =>
             item.subsystemId === subsystemId &&
-            item.floorId === floorId &&
+            item.pageId === pageId &&
             isPinned(item),
         )
         .map((item) => deviceOf(item))}

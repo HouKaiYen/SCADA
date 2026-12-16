@@ -103,11 +103,11 @@ export function EquipmentStep({
   const [sim, setSim] = useState<Simulation>({});
 
   const filterFloors =
-    subsystemFilter === 'all' ? site.floors : site.floorsOf(subsystemFilter);
+    subsystemFilter === 'all' ? site.pages : site.pagesOf(subsystemFilter);
   const equipmentList = data.equipment.filter(
     (item) =>
       (subsystemFilter === 'all' || item.subsystemId === subsystemFilter) &&
-      (floorFilter === 'all' || item.floorId === floorFilter),
+      (floorFilter === 'all' || item.pageId === floorFilter),
   );
   const equipment = data.equipment.find((item) => item.id === selected);
   const points = data.points.filter((item) => item.equipmentId === selected);
@@ -127,7 +127,7 @@ export function EquipmentStep({
     if (!equipment) return;
     const next = { ...equipment, ...values };
     const placeOf = (item: typeof equipment) => ({
-      floor: site.floorName(item.floorId),
+      floor: site.pageName(item.pageId),
       subsystemId: item.subsystemId,
       equipmentName: item.name,
     });
@@ -299,7 +299,7 @@ export function EquipmentStep({
                     <strong>{item.name}</strong>
                     <small>
                       {site.subsystemName(item.subsystemId)}｜
-                      {item.floorId && `${site.floorName(item.floorId)}｜`}
+                      {item.pageId && `${site.pageName(item.pageId)}｜`}
                       {count} 點
                     </small>
                     <StatusBadge status={equipmentStatus(item.id, data)} />
@@ -331,9 +331,9 @@ export function EquipmentStep({
                     onSelect={(subsystemId) =>
                       updateEquipment({
                         subsystemId,
-                        floorId: hasPages(subsystemId)
-                          ? (site.floorsOf(subsystemId)[0]?.id ??
-                            equipment.floorId)
+                        pageId: hasPages(subsystemId)
+                          ? (site.pagesOf(subsystemId)[0]?.id ??
+                            equipment.pageId)
                           : '',
                       })
                     }
@@ -343,12 +343,12 @@ export function EquipmentStep({
                   <label>
                     頁面
                     <select
-                      value={equipment.floorId}
+                      value={equipment.pageId}
                       onChange={(event) =>
-                        updateEquipment({ floorId: event.target.value })
+                        updateEquipment({ pageId: event.target.value })
                       }
                     >
-                      {[...site.floorsOf(equipment.subsystemId)]
+                      {[...site.pagesOf(equipment.subsystemId)]
                         .reverse()
                         .map((item) => (
                           <option key={item.id} value={item.id}>

@@ -14,11 +14,11 @@ export function boardPages(): BoardPageRef[] {
   const subsystems = orderedSubsystems().filter(({ id }) => isConfigured(id));
   const config = loadSiteConfig(subsystems.map(({ id }) => id));
   return subsystems.flatMap(({ id, name }) =>
-    config.floors
+    config.pages
       .filter(
         (page) =>
           isBoardPage(page) &&
-          (config.subsystemFloors[id] ?? []).includes(page.id),
+          (config.subsystemPages[id] ?? []).includes(page.id),
       )
       .map((page) => ({ subsystemId: id, subsystemName: name, page })),
   );

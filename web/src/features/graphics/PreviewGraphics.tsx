@@ -100,9 +100,9 @@ function GraphicEditor({
   );
 }
 
-const hasIntercom = (floorId: string) =>
+const hasIntercom = (pageId: string) =>
   loadIo().equipment.some(
-    (item) => item.subsystemId === 'intercom' && item.floorId === floorId,
+    (item) => item.subsystemId === 'intercom' && item.pageId === pageId,
   );
 
 const pagesHref = '/engineering?step=floors';
@@ -126,13 +126,13 @@ export function PreviewGraphic(props: {
   editing: boolean;
 }) {
   const { subsystem, editing } = props;
-  const [floors] = useState(() => {
+  const [pages] = useState(() => {
     const config = loadSiteConfig([subsystem.id]);
-    const ids = config.subsystemFloors[subsystem.id];
-    return config.floors.filter(({ id }) => ids.includes(id));
+    const ids = config.subsystemPages[subsystem.id];
+    return config.pages.filter(({ id }) => ids.includes(id));
   });
-  return floors.length ? (
-    <GraphicPages {...props} floors={floors} />
+  return pages.length ? (
+    <GraphicPages {...props} pages={pages} />
   ) : (
     <GraphicEmpty text={`${subsystem.name}尚未配置頁面。`} editing={editing} />
   );
@@ -141,18 +141,18 @@ export function PreviewGraphic(props: {
 function GraphicPages({
   subsystem,
   editing,
-  floors,
+  pages,
 }: {
   subsystem: Subsystem;
   editing: boolean;
-  floors: readonly SitePage[];
+  pages: readonly SitePage[];
 }) {
   // 網址可指定開啟的頁面（例如警報跳轉），找不到時為第一頁
   const [initialFloor] = useState(
     () =>
-      floors.find(
+      pages.find(
         ({ id }) => id === new URLSearchParams(location.search).get('page'),
-      ) ?? floors[0],
+      ) ?? pages[0],
   );
   const [floor, setFloor] = useState(initialFloor);
   const src = usePlanSrc(floor.plan);
@@ -182,7 +182,7 @@ function GraphicPages({
     return (
       <div className={`graphic-workbench ${className}`}>
         <GraphicFloorRail
-          floors={floors}
+          pages={pages}
           selectedId={floor.id}
           onSelect={selectFloor}
         />

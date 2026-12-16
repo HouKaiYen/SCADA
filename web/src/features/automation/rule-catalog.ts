@@ -27,7 +27,7 @@ export type CatalogPoint = {
   readonly arming: boolean;
   /** 所屬設備的子系統與所在頁面 */
   readonly subsystemId: string;
-  readonly floorId: string;
+  readonly pageId: string;
 };
 
 export type AlarmSource = {
@@ -69,7 +69,7 @@ export function buildCatalog(
     data.equipment.find((item) => item.id === id);
   const points = data.points.map((point): CatalogPoint => ({
     subsystemId: equipmentOf(point.equipmentId)?.subsystemId ?? '',
-    floorId: equipmentOf(point.equipmentId)?.floorId ?? '',
+    pageId: equipmentOf(point.equipmentId)?.pageId ?? '',
     id: point.id,
     label: `${equipmentName(point.equipmentId)}－${point.pointName}`,
     states: statesOf(point),
@@ -99,7 +99,7 @@ export function buildCatalog(
 export function loadCatalog(): Catalog {
   const data = loadIo();
   const site = siteInfo();
-  const groups = loadGroups(alarmRows(data, placeOf(data, site)), site.floors);
+  const groups = loadGroups(alarmRows(data, placeOf(data, site)), site.pages);
   return buildCatalog(data, groups, site);
 }
 

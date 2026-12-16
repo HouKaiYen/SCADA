@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { type SitePage, assignPlan, reshapedFloors } from '../model/site-pages';
+import { type SitePage, assignPlan, reshapedPages } from '../model/site-pages';
 import { planAccept, readPlanFile } from '../api/floor-plan-store';
 import { usePlanSrc } from '../hooks/use-plan-src';
 import './page-plan.css';
@@ -7,14 +7,14 @@ import './page-plan.css';
 /** 頁面的平面圖：上傳或更換，並可一次套用到多個頁面。 */
 export function PagePlanDialog({
   floor,
-  floors,
+  pages,
   onApply,
   onClose,
 }: {
   floor: SitePage;
   /** 清單由下到上 */
-  floors: readonly SitePage[];
-  onApply: (floors: readonly SitePage[], message: string) => void;
+  pages: readonly SitePage[];
+  onApply: (pages: readonly SitePage[], message: string) => void;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -28,14 +28,14 @@ export function PagePlanDialog({
     dialog.current?.showModal();
   }, []);
 
-  const others = floors.filter(({ id }) => id !== floor.id);
+  const others = pages.filter(({ id }) => id !== floor.id);
   const sharing = floor.plan
     ? others.filter((item) => item.plan?.id === floor.plan?.id)
     : [];
-  const changed = floors.filter(
+  const changed = pages.filter(
     (item) => targets.includes(item.id) && item.plan?.id !== plan?.id,
   );
-  const reshaped = plan ? reshapedFloors(floors, targets, plan) : [];
+  const reshaped = plan ? reshapedPages(pages, targets, plan) : [];
 
   async function choose(file: File | undefined) {
     if (!file) return;
@@ -45,7 +45,7 @@ export function PagePlanDialog({
   }
 
   function apply(next: typeof plan, ids: readonly string[], message: string) {
-    onApply(assignPlan(floors, ids, next), message);
+    onApply(assignPlan(pages, ids, next), message);
     onClose();
   }
 
@@ -126,7 +126,7 @@ export function PagePlanDialog({
               )}
               <button
                 type="button"
-                onClick={() => setTargets(floors.map(({ id }) => id))}
+                onClick={() => setTargets(pages.map(({ id }) => id))}
               >
                 全部頁面
               </button>
@@ -135,7 +135,7 @@ export function PagePlanDialog({
               </button>
             </div>
             <ul>
-              {[...floors].reverse().map(({ id, name, plan: current }) => (
+              {[...pages].reverse().map(({ id, name, plan: current }) => (
                 <li key={id}>
                   <label>
                     <input

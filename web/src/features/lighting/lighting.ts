@@ -297,13 +297,11 @@ function isOn(point: IoPoint, data: IoData, live: LiveReadings) {
 /** 「設備與點位」中本樓層照明設備可開關的控制點位。 */
 export function lightingSwitches(
   data: IoData,
-  floorId: string,
+  pageId: string,
   live: LiveReadings,
 ): LightingSwitch[] {
   return data.equipment
-    .filter(
-      (item) => item.subsystemId === 'lighting' && item.floorId === floorId,
-    )
+    .filter((item) => item.subsystemId === 'lighting' && item.pageId === pageId)
     .flatMap((equipment) =>
       data.points
         .filter(

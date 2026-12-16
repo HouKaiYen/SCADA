@@ -86,7 +86,7 @@ describe('mergeAddresses', () => {
 describe('pointProblem', () => {
   const data: IoData = {
     modules: [],
-    equipment: [{ id: 'e', name: '總機', subsystemId: 'fire', floorId: '3F' }],
+    equipment: [{ id: 'e', name: '總機', subsystemId: 'fire', pageId: '3F' }],
     addresses: [
       { id: 'r0', moduleId: 'm', area: 'holdingRegister', offset: 0, note: '' },
       { id: 'r1', moduleId: 'm', area: 'holdingRegister', offset: 1, note: '' },

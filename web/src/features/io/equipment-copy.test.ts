@@ -36,7 +36,7 @@ const data: IoData = {
       id: 'e1',
       name: '2F 室內機',
       subsystemId: 'intercom',
-      floorId: '2F',
+      pageId: '2F',
       runPointId: 'sos',
     },
   ],
@@ -56,12 +56,12 @@ describe('copyEquipment', () => {
     const result = copyEquipment(
       data,
       'e1',
-      { name: '3F 室內機', floorId: '3F', offset: 16 },
+      { name: '3F 室內機', pageId: '3F', offset: 16 },
       createId,
     );
     expect(result.missing).toEqual([]);
     const copy = result.data.equipment.find((e) => e.name === '3F 室內機');
-    expect(copy).toMatchObject({ floorId: '3F', subsystemId: 'intercom' });
+    expect(copy).toMatchObject({ pageId: '3F', subsystemId: 'intercom' });
     const points = result.data.points.filter((p) => p.equipmentId === copy?.id);
     expect(points.map((p) => p.addressId)).toEqual(['di-16', 'di-20', 'di-26']);
     const sos = points.find((p) => p.pointName === 'sos');
@@ -84,7 +84,7 @@ describe('copyEquipment', () => {
         ),
       },
       'e1',
-      { name: '排列', floorId: '3F', offset: 16 },
+      { name: '排列', pageId: '3F', offset: 16 },
       createId,
     );
     const copied = result.data.points
@@ -97,7 +97,7 @@ describe('copyEquipment', () => {
     const result = copyEquipment(
       data,
       'e1',
-      { name: '4F 室內機', floorId: '4F', offset: 40 },
+      { name: '4F 室內機', pageId: '4F', offset: 40 },
       createId,
     );
     expect(result.data).toBe(data);

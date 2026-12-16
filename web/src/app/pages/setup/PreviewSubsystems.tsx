@@ -12,9 +12,9 @@ import {
   loadSiteConfig,
   saveSiteConfig,
   type SiteConfig,
-  floorUsers,
+  pageUsers,
   selectAllWhenEmpty,
-  validateFloorNames,
+  validatePageNames,
 } from '@/features/site';
 import {
   hasPages,
@@ -50,7 +50,7 @@ function subsystemErrors(draft: Draft) {
         (id) =>
           draft.enabled[id] &&
           hasPages(id) &&
-          (draft.subsystemFloors[id] ?? []).length === 0,
+          (draft.subsystemPages[id] ?? []).length === 0,
       )
       .map((id) => [id, '已啟用的子系統至少需配置一個頁面']),
   );
@@ -66,8 +66,8 @@ function displacedRows(
 ): DisplacedRow[] {
   const saved = loadDraft();
   return displacedEquipment(loadIo().equipment, saved, draft).map((item) => {
-    const { id, subsystemId, floorId } = item.equipment;
-    const floor = saved.floors.find((entry) => entry.id === floorId);
+    const { id, subsystemId, pageId } = item.equipment;
+    const floor = saved.pages.find((entry) => entry.id === pageId);
     return {
       ...item,
       place: `${nameOf(subsystemId)}／${floor?.name ?? '未指定頁面'}`,
@@ -99,7 +99,7 @@ export function PreviewSubsystemSettings({
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
 
-  const floorErrors = validateFloorNames(draft.floors);
+  const floorErrors = validatePageNames(draft.pages);
   const rowErrors = subsystemErrors(draft);
   const hasErrors =
     Object.keys(floorErrors).length > 0 || Object.keys(rowErrors).length > 0;
@@ -123,25 +123,25 @@ export function PreviewSubsystemSettings({
       setStatus(`還有 ${rows.length} 台設備使用中，設定未儲存。`);
       return;
     }
-    const floors = draft.floors.map((item) => ({
+    const pages = draft.pages.map((item) => ({
       ...item,
       name: item.name.trim(),
     }));
     setSaving(true);
     try {
-      await storePlans(floors);
+      await storePlans(pages);
     } catch {
       setStatus('平面圖無法存入瀏覽器，可能是空間不足，設定未儲存。');
       return;
     } finally {
       setSaving(false);
     }
-    saveSiteConfig({ floors, subsystemFloors: draft.subsystemFloors });
+    saveSiteConfig({ pages, subsystemPages: draft.subsystemPages });
     saveSubsystemOrder(draft.order);
     for (const id of subsystemIds) setConfigured(id, draft.enabled[id]);
     // 清不掉的舊圖檔只占空間，不影響設定
-    prunePlans(floors).catch(() => undefined);
-    setDraft((current) => ({ ...current, floors }));
+    prunePlans(pages).catch(() => undefined);
+    setDraft((current) => ({ ...current, pages }));
     setDirty(false);
     setAttempted(false);
     setStatus('已儲存。監控總覽與圖控將依配置顯示。');
@@ -157,28 +157,28 @@ export function PreviewSubsystemSettings({
       }}
     >
       <SitePageList
-        floors={draft.floors}
+        pages={draft.pages}
         errors={attempted ? floorErrors : {}}
-        usersOf={(floorId) =>
-          floorUsers(floorId, draft.subsystemFloors).map(nameOf)
+        usersOf={(pageId) =>
+          pageUsers(pageId, draft.subsystemPages).map(nameOf)
         }
-        onChange={(floors) => update({ floors })}
+        onChange={(pages) => update({ pages })}
       />
       <SubsystemPageMatrix
-        floors={draft.floors}
+        pages={draft.pages}
         subsystems={sortByOrder(subsystems, draft.order, ({ id }) => id)}
         onOrderChange={(order) => update({ order })}
-        subsystemFloors={draft.subsystemFloors}
+        subsystemPages={draft.subsystemPages}
         enabled={draft.enabled}
         errors={attempted ? rowErrors : {}}
-        onFloorsChange={(subsystemFloors) => update({ subsystemFloors })}
+        onPagesChange={(subsystemPages) => update({ subsystemPages })}
         onEnabledChange={(id, value) =>
           update({
             enabled: { ...draft.enabled, [id]: value },
-            subsystemFloors:
+            subsystemPages:
               value && hasPages(id)
-                ? selectAllWhenEmpty(draft.subsystemFloors, id, draft.floors)
-                : draft.subsystemFloors,
+                ? selectAllWhenEmpty(draft.subsystemPages, id, draft.pages)
+                : draft.subsystemPages,
           })
         }
       />

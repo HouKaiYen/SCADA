@@ -1,16 +1,16 @@
-import type { SitePage, SubsystemFloors } from '../model/site-pages';
+import type { SitePage, SubsystemPages } from '../model/site-pages';
 import { demoPlan, isFloorPlan } from '../model/floor-plan';
 import { hasPages } from '@/features/subsystems';
 
 export type SiteConfig = {
-  readonly floors: readonly SitePage[];
-  readonly subsystemFloors: SubsystemFloors;
+  readonly pages: readonly SitePage[];
+  readonly subsystemPages: SubsystemPages;
 };
 
 export type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
-export const siteFloorsKey = 'scada-preview-site-floors';
-export const subsystemFloorsKey = 'scada-preview-subsystem-floors';
+export const sitePagesKey = 'scada-preview-site-floors';
+export const subsystemPagesKey = 'scada-preview-subsystem-floors';
 
 /** 預設 3F–12F；id 與名稱相同，沿用既有 `…-{n}F` 圖控位置鍵。 */
 const defaultFloors: readonly SitePage[] = Array.from(
@@ -35,19 +35,19 @@ function withPlan(floor: SitePage): SitePage {
 
 export function defaultSiteConfig(subsystemIds: readonly string[]): SiteConfig {
   return {
-    floors: defaultFloors,
-    subsystemFloors: allFloors(subsystemIds, defaultFloors),
+    pages: defaultFloors,
+    subsystemPages: allFloors(subsystemIds, defaultFloors),
   };
 }
 
 function allFloors(
   subsystemIds: readonly string[],
-  floors: readonly SitePage[],
+  pages: readonly SitePage[],
 ) {
   return Object.fromEntries(
     subsystemIds.map((id) => [
       id,
-      hasPages(id) ? floors.map((item) => item.id) : [],
+      hasPages(id) ? pages.map((item) => item.id) : [],
     ]),
   );
 }
@@ -82,29 +82,29 @@ export function loadSiteConfig(
   subsystemIds: readonly string[],
   storage: KeyValueStorage = localStorage,
 ): SiteConfig {
-  const saved = readJson(storage, siteFloorsKey);
+  const saved = readJson(storage, sitePagesKey);
   if (!isFloorList(saved)) return defaultSiteConfig(subsystemIds);
-  const floors = saved.map(withPlan);
-  const stored = readJson(storage, subsystemFloorsKey);
+  const pages = saved.map(withPlan);
+  const stored = readJson(storage, subsystemPagesKey);
   const record =
     typeof stored === 'object' && stored !== null && !Array.isArray(stored)
       ? (stored as Record<string, unknown>)
       : {};
-  const subsystemFloors = allFloors(subsystemIds, floors);
+  const subsystemPages = allFloors(subsystemIds, pages);
   for (const id of subsystemIds) {
     const ids = record[id];
     if (!Array.isArray(ids) || !hasPages(id)) continue;
-    subsystemFloors[id] = floors
+    subsystemPages[id] = pages
       .map((item) => item.id)
-      .filter((floorId) => ids.includes(floorId));
+      .filter((pageId) => ids.includes(pageId));
   }
-  return { floors, subsystemFloors };
+  return { pages, subsystemPages };
 }
 
 export function saveSiteConfig(
   config: SiteConfig,
   storage: KeyValueStorage = localStorage,
 ) {
-  storage.setItem(siteFloorsKey, JSON.stringify(config.floors));
-  storage.setItem(subsystemFloorsKey, JSON.stringify(config.subsystemFloors));
+  storage.setItem(sitePagesKey, JSON.stringify(config.pages));
+  storage.setItem(subsystemPagesKey, JSON.stringify(config.subsystemPages));
 }

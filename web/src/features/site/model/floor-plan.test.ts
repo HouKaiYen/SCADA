@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { demoPlan, planSizeOf, type FloorPlan } from './floor-plan';
-import { assignPlan, reshapedFloors } from './site-pages';
+import { assignPlan, reshapedPages } from './site-pages';
 import { loadSiteConfig, saveSiteConfig } from '../api/site-config-store';
 
 const plan = (id: string, width: number, height: number): FloorPlan => ({
@@ -19,7 +19,7 @@ function memoryStorage() {
 }
 
 describe('頁面平面圖', () => {
-  const floors = [
+  const pages = [
     { id: 'a', name: 'B1' },
     { id: 'b', name: '1F', plan: plan('old', 1000, 500) },
     { id: 'c', name: '2F', plan: plan('old', 1000, 500) },
@@ -28,15 +28,15 @@ describe('頁面平面圖', () => {
   it('同一張圖套用到多個頁面，其他頁面不變', () => {
     const next = plan('new', 800, 600);
     expect(
-      assignPlan(floors, ['a', 'b'], next).map((item) => item.plan?.id),
+      assignPlan(pages, ['a', 'b'], next).map((item) => item.plan?.id),
     ).toEqual(['new', 'new', 'old']);
   });
 
   it('只提醒已有圖面且比例不同的頁面', () => {
     const ids = ['a', 'b'];
-    const changed = reshapedFloors(floors, ids, plan('new', 800, 600));
+    const changed = reshapedPages(pages, ids, plan('new', 800, 600));
     expect(changed.map(({ id }) => id)).toEqual(['b']);
-    expect(reshapedFloors(floors, ids, plan('new', 4000, 2000))).toEqual([]);
+    expect(reshapedPages(pages, ids, plan('new', 4000, 2000))).toEqual([]);
   });
 
   it('座標寬度固定，高度依原圖比例', () => {
@@ -49,10 +49,10 @@ describe('頁面平面圖', () => {
 });
 
 describe('平面圖的保存', () => {
-  const load = (floors: unknown) => {
+  const load = (pages: unknown) => {
     const storage = memoryStorage();
-    storage.setItem('scada-preview-site-floors', JSON.stringify(floors));
-    return loadSiteConfig([], storage).floors.map((item) => item.plan);
+    storage.setItem('scada-preview-site-floors', JSON.stringify(pages));
+    return loadSiteConfig([], storage).pages.map((item) => item.plan);
   };
 
   it('先前儲存的預設樓層沿用示範圖，自建頁面沒有圖面', () => {
@@ -67,10 +67,10 @@ describe('平面圖的保存', () => {
   it('移除圖面後重新載入不會恢復示範圖', () => {
     const storage = memoryStorage();
     const config = loadSiteConfig([], storage);
-    const floors = assignPlan(config.floors, ['3F'], null);
-    saveSiteConfig({ ...config, floors }, storage);
-    expect(loadSiteConfig([], storage).floors[0].plan).toBeNull();
-    expect(loadSiteConfig([], storage).floors[1].plan).toEqual(demoPlan);
+    const pages = assignPlan(config.pages, ['3F'], null);
+    saveSiteConfig({ ...config, pages }, storage);
+    expect(loadSiteConfig([], storage).pages[0].plan).toBeNull();
+    expect(loadSiteConfig([], storage).pages[1].plan).toEqual(demoPlan);
   });
 
   it('圖面資料損壞時視為沒有圖面', () => {

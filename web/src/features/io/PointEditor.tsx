@@ -73,7 +73,7 @@ export function PointEditor({
   function place(equipmentId: string) {
     const equipment = data.equipment.find((item) => item.id === equipmentId);
     return {
-      floor: site.floorName(equipment?.floorId ?? ''),
+      floor: site.pageName(equipment?.pageId ?? ''),
       subsystemId: equipment?.subsystemId ?? '',
       equipmentName: equipment?.name ?? '',
     };

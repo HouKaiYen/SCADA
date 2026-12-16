@@ -214,7 +214,7 @@ export function ReliabilityEditor() {
               <EquipmentRow
                 key={item.id}
                 equipment={item}
-                place={`${site.subsystemName(item.subsystemId)}／${site.floorName(item.floorId)}`}
+                place={`${site.subsystemName(item.subsystemId)}／${site.pageName(item.pageId)}`}
                 options={signalOptions(item.id, points)}
                 binding={bindings[item.id]}
                 showErrors={attempted}

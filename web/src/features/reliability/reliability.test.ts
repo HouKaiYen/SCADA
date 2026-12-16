@@ -35,7 +35,7 @@ const pump = {
   id: 'p-01',
   name: '揚水泵',
   subsystemId: 'water',
-  floorId: '3F',
+  pageId: '3F',
 };
 const run = { pointId: 'run', value: '1' };
 const overload = { pointId: 'ol', value: '1' };

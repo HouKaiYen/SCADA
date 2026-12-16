@@ -26,7 +26,7 @@ export function NewEquipmentDialog({
   onCreate: (values: {
     name: string;
     subsystemId: string;
-    floorId: string;
+    pageId: string;
     meter?: Equipment['meter'];
     firePanel?: boolean;
   }) => void;
@@ -39,8 +39,8 @@ export function NewEquipmentDialog({
   const [subsystemId, setSubsystemId] = useState(
     defaultSubsystem ?? site.enabledSubsystems[0]?.id ?? '',
   );
-  const floors = site.floorsOf(subsystemId);
-  const [floorId, setFloorId] = useState(defaultFloor ?? floors[0]?.id ?? '');
+  const pages = site.pagesOf(subsystemId);
+  const [pageId, setFloorId] = useState(defaultFloor ?? pages[0]?.id ?? '');
   const [name, setName] = useState('');
   const [meterKind, setMeterKind] = useState<MeterKind>('electric');
   const [moduleId, setModuleId] = useState(() => defaultMeterModule(data));
@@ -48,7 +48,7 @@ export function NewEquipmentDialog({
   const isFire = subsystemId === 'fire';
   const [fireType, setFireType] = useState('equipment');
   // 能源管理沒有平面圖頁面，不選頁面
-  const validFloor = isMeter || floors.some((item) => item.id === floorId);
+  const validFloor = isMeter || pages.some((item) => item.id === pageId);
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -70,7 +70,7 @@ export function NewEquipmentDialog({
             onCreate({
               name: name.trim(),
               subsystemId,
-              floorId: isMeter ? '' : floorId,
+              pageId: isMeter ? '' : pageId,
               ...(isMeter && { meter: { kind: meterKind, moduleId } }),
               ...(isFire && { firePanel: fireType === 'panel' }),
             });
@@ -86,7 +86,7 @@ export function NewEquipmentDialog({
             value={subsystemId}
             onSelect={(id) => {
               setSubsystemId(id);
-              setFloorId(site.floorsOf(id)[0]?.id ?? '');
+              setFloorId(site.pagesOf(id)[0]?.id ?? '');
             }}
           />
         </label>
@@ -94,13 +94,13 @@ export function NewEquipmentDialog({
           <label>
             頁面
             <select
-              value={validFloor ? floorId : ''}
+              value={validFloor ? pageId : ''}
               onChange={(event) => setFloorId(event.target.value)}
             >
-              {floors.length === 0 && (
+              {pages.length === 0 && (
                 <option value="">此子系統尚未配置頁面</option>
               )}
-              {[...floors].reverse().map((item) => (
+              {[...pages].reverse().map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
                 </option>

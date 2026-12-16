@@ -138,14 +138,14 @@ export function LightingEditor({
   dirty: boolean;
   onDirtyChange: (dirty: boolean) => void;
 }) {
-  const floorId = floor.id;
+  const pageId = floor.id;
   const [switches] = useState(() =>
-    lightingSwitches(loadIo(), floorId, demoReadings),
+    lightingSwitches(loadIo(), pageId, demoReadings),
   );
   const placedDefaults = () =>
     scaleLights(defaultLights(switches), planSize, image);
   const [lights, setLights] = useState(
-    () => loadLights(floorId, image) ?? placedDefaults(),
+    () => loadLights(pageId, image) ?? placedDefaults(),
   );
   const [selectedId, setSelectedId] = useState<string>();
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -207,7 +207,7 @@ export function LightingEditor({
     <div className="light-editor">
       <div className="panel light-editor__plan">
         <LightEditorPlan
-          floorName={floor.name}
+          pageName={floor.name}
           image={image}
           lights={lights}
           selectedId={selectedId}
@@ -225,7 +225,7 @@ export function LightingEditor({
         onPointerLeave={() => setHovered({})}
         onSubmit={(event) => {
           event.preventDefault();
-          saveLights(floorId, lights, image);
+          saveLights(pageId, lights, image);
           onDirtyChange(false);
           setSaved(true);
         }}

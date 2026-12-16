@@ -95,7 +95,7 @@ const vrv: DeviceTemplate = {
 
 const site: ImportSite = {
   subsystemName: (id) => (id === 'energy' ? '能源管理' : '空調'),
-  floorsOf: (subsystemId) =>
+  pagesOf: (subsystemId) =>
     subsystemId === 'energy' || subsystemId === 'hvac'
       ? [
           { id: 'b1', name: 'B1' },
@@ -232,7 +232,7 @@ describe('planDeviceImport', () => {
         },
       ],
       equipment: [
-        { id: 'e1', name: '舊電表', subsystemId: 'energy', floorId: 'b1' },
+        { id: 'e1', name: '舊電表', subsystemId: 'energy', pageId: 'b1' },
       ],
       points: [
         {
@@ -277,10 +277,10 @@ describe('planDeviceImport', () => {
     const { rows } = parseDeviceRows('PM-8,10.0.0.9,502,1,1,電表,9F', [meter]);
     const [plan] = planDeviceImport(rows, [], empty, {
       ...site,
-      floorsOf: () => [],
+      pagesOf: () => [],
     });
     expect(plan.problems).toEqual([]);
-    expect(plan.floorId).toBe('');
+    expect(plan.pageId).toBe('');
   });
 
   it('其他子系統的頁面須在該子系統的頁面中，空白為第一頁', () => {
@@ -293,7 +293,7 @@ describe('planDeviceImport', () => {
       ['頁面「9F」不在「空調」子系統的頁面中'],
       [],
     ]);
-    expect(plans[1].floorId).toBe('b1');
+    expect(plans[1].pageId).toBe('b1');
   });
 });
 
