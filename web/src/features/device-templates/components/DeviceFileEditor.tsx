@@ -2,16 +2,16 @@ import { useState } from 'react';
 import {
   templateProblems,
   type DeviceTemplate,
-} from '@/features/io/device-template';
+} from '../model/device-template';
 import {
   parseTemplateFile,
   templateFileName,
   toTemplateFile,
-} from '@/features/io/device-template-file';
-import { sampleTemplates } from '@/features/io/device-file-samples';
+} from '../model/device-template-file';
+import { sampleTemplates } from '../model/device-file-samples';
 import { TemplateEditor } from './TemplateEditor';
 import '@/features/communication';
-import './device-files.css';
+import './device-templates.css';
 
 type Document = {
   readonly template: DeviceTemplate;

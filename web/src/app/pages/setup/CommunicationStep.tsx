@@ -16,7 +16,7 @@ import {
   type CommunicationData,
   type ModbusConnection,
 } from '@/features/communication';
-import { DeviceImportDialog } from '@/features/device-files/DeviceImportDialog';
+import { DeviceImportDialog } from '@/features/device-templates';
 import {
   addressUsage,
   type EquipmentData,

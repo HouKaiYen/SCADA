@@ -20,7 +20,7 @@ import {
   templateProblems,
   type DeviceTemplate,
   type TemplatePoint,
-} from '@/features/io/device-template';
+} from '../model/device-template';
 import { energySubsystem, meterItems } from '@/features/equipment';
 import { subsystems } from '@/features/subsystems';
 
