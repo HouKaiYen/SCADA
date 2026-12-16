@@ -11,7 +11,7 @@ using Scada.Server.Modules.Reliability;
 
 namespace Scada.Server.Modules.Points;
 
-internal sealed class PointReferenceQueries(ScadaDbContext database, RoleAccess access, IConfiguration configuration)
+internal sealed class PointReferenceStore(ScadaDbContext database, RoleAccess access, IConfiguration configuration)
 {
     private sealed record Reference(string Kind, string ResourceId, string Use, DateTime? EffectiveAt = null);
 

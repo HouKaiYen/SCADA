@@ -69,7 +69,7 @@ public sealed class ArchitectureTests
         Classes().That().AreAssignableTo(typeof(BackgroundService))
             .Should().HaveNameEndingWith("Worker").Check(Server);
 
-    [Fact(Skip = SuffixRulesPending)]
+    [Fact]
     public void ForbiddenSuffixesAreNotUsed() =>
         Types().Should().NotHaveNameMatching(SuffixPattern(ForbiddenSuffixes))
             .Because("以 Service、Store 等角色後綴或領域名詞命名")
