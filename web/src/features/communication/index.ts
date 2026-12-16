@@ -2,6 +2,10 @@
 import './components/address.css';
 import './components/communication.css';
 
+export {
+  loadCommunicationData,
+  saveCommunicationData,
+} from './api/communication-data-store';
 export { loadConnections, saveConnections } from './api/communication-store';
 export { BacnetDevices } from './components/BacnetDevices';
 export { ConnectionForm } from './components/ConnectionForm';
