@@ -6,7 +6,7 @@ import {
   type ControlTargetCatalog,
 } from '../model/control-target';
 import type { AlarmLevel } from '@/features/equipment';
-import { alarmLevels } from '@/features/alarms/alarm-rows';
+import { alarmLevels } from '@/features/alarms';
 
 /** 選擇點位（輸入）；writable 時只列可控制的點位與警報開關。 */
 export function PointSelect({

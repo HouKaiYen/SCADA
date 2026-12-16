@@ -1,7 +1,4 @@
-import {
-  PreviewAlarmHistory,
-  PreviewAlarms,
-} from '@/features/alarms/PreviewAlarms';
+import { PreviewAlarmHistory, PreviewAlarms } from '@/features/alarms';
 import { AlarmLocationView } from '@/features/alarm-location/AlarmLocationView';
 import { ElevatorEditor } from '@/features/elevator/ElevatorEditor';
 import { ElevatorMonitor } from '@/features/elevator/ElevatorMonitor';

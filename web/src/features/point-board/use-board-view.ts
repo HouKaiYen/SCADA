@@ -4,9 +4,9 @@ import {
   type FloorDevice,
   type StatusMarkerProps,
 } from '@/shared/floor-plan';
-import { groupIcon, highestLevel } from '@/features/alarms/alarm-groups';
-import type { AlarmRow } from '@/features/alarms/alarm-rows';
-import { groupStatus } from '@/features/alarms/group-state';
+import { groupIcon, highestLevel } from '@/features/alarms';
+import type { AlarmRow } from '@/features/alarms';
+import { groupStatus } from '@/features/alarms';
 import { pointMarker } from '@/features/graphics/subsystems/point-marker';
 import { useMonitoredDevices } from '@/features/graphics/use-monitored-devices';
 import { defaultPointIcon, displayValue } from '@/features/equipment';

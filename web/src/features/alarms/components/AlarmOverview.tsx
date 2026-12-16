@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { type AlarmLevel, type siteInfo } from '@/features/equipment';
 import { SubsystemSelect } from '@/features/subsystems';
-import { groupOf, type AlarmGroup } from './alarm-groups';
-import { alarmLevels, type AlarmRow } from './alarm-rows';
+import { groupOf, type AlarmGroup } from '../model/alarm-groups';
+import { alarmLevels, type AlarmRow } from '../model/alarm-rows';
 
 const views = {
   set: '已設警報',

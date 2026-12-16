@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AutoJumpSwitch } from '@/features/alarms/AutoJumpSwitch';
+import { AutoJumpSwitch } from '@/features/alarms';
 import { PageBarSlotContext } from '@/shared/ui';
 import { PreviewMonitoringNavigation } from './PreviewMonitoringNavigation';
 

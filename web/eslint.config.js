@@ -44,7 +44,6 @@ const featureLayers = {
 const legacyFeatures = [
   'accounts',
   'alarm-location',
-  'alarms',
   'automation',
   'control-history',
   'control-usage',

@@ -1,6 +1,10 @@
 import type { AlarmLevel } from '@/features/equipment';
-import { alarmLevels } from './alarm-rows';
-import type { AlarmReaction, AlarmReactions, AlarmSound } from './alarm-store';
+import { alarmLevels } from '../model/alarm-rows';
+import type {
+  AlarmReaction,
+  AlarmReactions,
+  AlarmSound,
+} from '../api/alarm-store';
 
 const sounds: Record<AlarmSound, string> = {
   none: '無',

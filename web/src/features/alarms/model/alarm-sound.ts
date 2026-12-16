@@ -1,4 +1,4 @@
-import type { AlarmSound } from './alarm-store';
+import type { AlarmSound } from '../api/alarm-store';
 
 /** 一聲提示音：兩個短音。 */
 function beep(context: AudioContext) {
