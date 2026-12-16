@@ -4,7 +4,7 @@ import {
   emptyAlarm,
   type IoData,
   type IoPoint,
-} from '@/features/io/io';
+} from '@/features/equipment';
 import { linkagePoints, linkedCommand } from './hvac-linkage';
 
 describe('溫濕度連動', () => {

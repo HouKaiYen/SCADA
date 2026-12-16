@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import type { Equipment } from '@/features/io/io';
-import { loadIo } from '@/features/io/io-store';
-import { siteInfo } from '@/features/io/point-shared';
+import { type Equipment, loadIo, siteInfo } from '@/features/equipment';
 import { orderedSubsystems } from '@/features/subsystems';
 import {
   bindingErrors,

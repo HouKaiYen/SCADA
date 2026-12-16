@@ -1,4 +1,8 @@
-import { pointsOnAddress, sourceUsers, type IoData } from '@/features/io/io';
+import {
+  pointsOnAddress,
+  sourceUsers,
+  type IoData,
+} from '@/features/equipment';
 
 /**
  * 離線綁機授權，格式與後端 /api/licensing 一致：

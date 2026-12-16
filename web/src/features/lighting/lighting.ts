@@ -1,6 +1,10 @@
-import { canSwitch } from '@/features/io/code-control';
-import type { IoData, IoPoint } from '@/features/io/io';
-import { simValue, type LiveReadings } from '@/features/io/simulation';
+import {
+  canSwitch,
+  type IoData,
+  type IoPoint,
+  simValue,
+  type LiveReadings,
+} from '@/features/equipment';
 
 /** 圖面座標，單位為原圖像素 */
 export type Position = { readonly x: number; readonly y: number };

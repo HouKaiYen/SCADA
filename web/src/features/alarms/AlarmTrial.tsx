@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { AlarmLevel } from '@/features/io/io';
+import type { AlarmLevel } from '@/features/equipment';
 import { playAlarmSound } from './alarm-sound';
 import { acknowledgeAlarm, emitAlarm } from './auto-jump';
 import type { AlarmReaction } from './alarm-store';

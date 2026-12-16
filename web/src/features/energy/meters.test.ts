@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { Equipment, IoData } from '@/features/io/io';
-import { bindMeterItem, missingItems } from '@/features/io/meter';
+import {
+  type Equipment,
+  type IoData,
+  bindMeterItem,
+  missingItems,
+} from '@/features/equipment';
 import { meterCard, meterCards, withDisplay } from './meters';
 
 const water: Equipment = {

@@ -1,4 +1,4 @@
-import type { Equipment, IoData, PagePlacement } from '@/features/io/io';
+import type { Equipment, IoData, PagePlacement } from '@/features/equipment';
 import { boardPages, type BoardPageRef } from '@/features/site';
 import { initialBoard, loadBoardContext } from './board-context';
 import { isOnBoard, placeItem, type BoardItem } from './point-board';

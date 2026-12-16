@@ -13,9 +13,9 @@ import {
   type AddressSource,
   type RegisterFormat,
 } from '@/features/communication';
-import { bacnetDecode } from './bacnet-decode';
-import { defaultEquipmentIcon } from './icons';
 import {
+  bacnetDecode,
+  defaultEquipmentIcon,
   defaultNumber,
   newPoint,
   pointsOnAddress,
@@ -25,8 +25,9 @@ import {
   type IoPoint,
   type MeterItemKey,
   type MeterKind,
-} from './io';
-import { energySubsystem, hasPages } from './meter';
+  energySubsystem,
+} from '@/features/equipment';
+import { hasPages } from '@/features/subsystems';
 
 /** 型號範本的一個點位；位址為第 1 迴路的協定位址（BACnet 為物件編號）。 */
 export type TemplatePoint = {

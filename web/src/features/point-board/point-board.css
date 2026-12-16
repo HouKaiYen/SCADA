@@ -279,59 +279,6 @@ button.board-tile__body {
   color: #50617a;
 }
 
-/* 設備與點位：出現的頁面 */
-.page-placement {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  margin-top: 8px;
-  font-size: 0.85rem;
-}
-.page-placement__label {
-  font-weight: 700;
-}
-.page-placement__summary {
-  flex: 1 1 200px;
-  min-width: 0;
-  color: #50617a;
-}
-.placement-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.placement-table th {
-  width: 6em;
-  padding: 8px 8px 8px 0;
-  text-align: left;
-  vertical-align: top;
-  white-space: nowrap;
-}
-.placement-table td {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  padding: 8px 0;
-}
-.placement-table tr + tr :is(th, td) {
-  border-top: 1px solid #e3e9f1;
-}
-.placement-table label {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.placement-table small {
-  padding: 0 5px;
-  border-radius: 4px;
-  background: #eef3fa;
-  color: #50617a;
-  font-size: 0.75rem;
-}
-.placement-dialog .page-plan-body {
-  overflow: auto;
-}
-
 /* 監控頁固定一頁高度時，總表在主區域內捲動 */
 .graphic-workbench--board > .graphic-workbench__main {
   overflow: auto;

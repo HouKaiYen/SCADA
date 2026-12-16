@@ -9,7 +9,7 @@ import {
   type DeviceTemplate,
   type TemplatePoint,
 } from './device-template';
-import { meterItems } from './meter';
+import { meterItems } from '@/features/equipment';
 
 /** 型號範本檔：一個型號一個 JSON 檔，可在各案場匯入；不含案場的 id、IP 與頁面。 */
 const fileFormat = 'scada-device-template';

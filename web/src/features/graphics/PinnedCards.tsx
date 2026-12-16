@@ -5,8 +5,7 @@ import {
   type FloorDevice,
   type FloorPoint,
 } from '@/shared/floor-plan';
-import { loadIo } from '@/features/io/io-store';
-import { isPinned } from '@/features/io/pinned';
+import { loadIo, isPinned } from '@/features/equipment';
 import { useMonitoredDevices } from './use-monitored-devices';
 
 type CardActions = {

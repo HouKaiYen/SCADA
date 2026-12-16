@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { EquipmentIcon } from '@/shared/ui';
-import { defaultEquipmentIcon } from '@/features/io/icons';
-import type { Equipment, IoData } from '@/features/io/io';
+import {
+  defaultEquipmentIcon,
+  type Equipment,
+  type IoData,
+} from '@/features/equipment';
 import { usePlanSrc } from '@/features/site';
 import { toggleCamera } from '@/features/surveillance/camera-coverage';
 import { CameraFeed } from '@/features/surveillance/CameraFeed';

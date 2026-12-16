@@ -7,9 +7,8 @@ import {
   type DeviceTemplate,
 } from '@/features/io/device-template';
 import { parseTemplateFile } from '@/features/io/device-template-file';
-import type { IoData } from '@/features/io/io';
-import { hasPages } from '@/features/io/meter';
-import { siteInfo } from '@/features/io/point-shared';
+import { type IoData, siteInfo } from '@/features/equipment';
+import { hasPages } from '@/features/subsystems';
 import {
   connectionLabel,
   type ModbusConnection,

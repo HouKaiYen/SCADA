@@ -17,9 +17,12 @@ import {
   type ModbusConnection,
 } from '@/features/communication';
 import { DeviceImportDialog } from '@/features/device-files/DeviceImportDialog';
-import { addressUsage } from '@/features/io/address-usage';
-import type { IoData } from '@/features/io/io';
-import { loadIo, saveIo } from '@/features/io/io-store';
+import {
+  addressUsage,
+  type IoData,
+  loadIo,
+  saveIo,
+} from '@/features/equipment';
 import { CountdownToast, StatusBadge } from '@/shared/ui';
 
 type Transport = 'tcp' | 'rtu';

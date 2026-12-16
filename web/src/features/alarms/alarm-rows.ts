@@ -3,15 +3,13 @@ import {
   defaultAlarmText,
   stateAlarmTexts,
   type PlaceInfo,
-} from '@/features/io/alarm-defaults';
-import { withStates } from '@/features/io/StateFields';
-import {
+  withStates,
   multiStates,
   type AlarmLevel,
   type Equipment,
   type IoData,
   type IoPoint,
-} from '@/features/io/io';
+} from '@/features/equipment';
 
 export const alarmLevels: readonly AlarmLevel[] = ['重大', '一般', '提示'];
 

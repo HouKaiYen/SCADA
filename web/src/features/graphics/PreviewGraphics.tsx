@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { loadIo } from '@/features/io/io-store';
+import { loadIo } from '@/features/equipment';
 import { IntercomFloorPlan } from '@/features/intercom/IntercomFloorPlan';
 import { LightingEditor } from '@/features/lighting/LightingEditor';
 import { LightingGraphic } from '@/features/lighting/LightingGraphic';

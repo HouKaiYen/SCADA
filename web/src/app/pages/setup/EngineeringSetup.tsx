@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccountsStep } from '@/features/accounts/AccountsStep';
 import { AlarmStep } from '@/features/alarms/AlarmStep';
 import { CommunicationStep } from './CommunicationStep';
-import { AssignmentStep } from '@/features/io/AssignmentStep';
+import { AssignmentStep } from './AssignmentStep';
 import { ScheduleAutomationTabs } from '@/features/automation/ScheduleAutomationTabs';
 import { loadSiteConfig } from '@/features/site';
 import {

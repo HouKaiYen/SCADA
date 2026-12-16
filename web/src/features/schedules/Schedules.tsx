@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { loadCatalog, targetValid } from '@/features/automation/rule-catalog';
-import { siteInfo } from '@/features/io/point-shared';
+import { siteInfo } from '@/features/equipment';
 import { nextRun } from './schedule';
 import {
   filterOptions,

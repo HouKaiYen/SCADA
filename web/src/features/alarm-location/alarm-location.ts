@@ -1,8 +1,11 @@
 import { loadGraphicLayout } from '@/features/graphics/graphic-layout-store';
 import { spreadPosition } from '@/features/graphics/subsystems/graphic-view';
-import { placedOn } from '@/features/io/equipment-pages';
-import { isFirePanel } from '@/features/io/fire-panel';
-import type { Equipment, IoData } from '@/features/io/io';
+import {
+  placedOn,
+  isFirePanel,
+  type Equipment,
+  type IoData,
+} from '@/features/equipment';
 import { loadSiteConfig, planSizeOf, planWidth } from '@/features/site';
 import { covers, listedCameras } from '@/features/surveillance/camera-coverage';
 import { loadCameras } from '@/features/surveillance/camera-store';

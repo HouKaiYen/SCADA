@@ -21,7 +21,7 @@ import {
   type DeviceTemplate,
   type TemplatePoint,
 } from '@/features/io/device-template';
-import { energySubsystem, meterItems } from '@/features/io/meter';
+import { energySubsystem, meterItems } from '@/features/equipment';
 import { subsystems } from '@/features/subsystems';
 
 /** 數字欄位：保留輸入文字，空白或非數字回報 NaN，由範本檢查列出問題。 */

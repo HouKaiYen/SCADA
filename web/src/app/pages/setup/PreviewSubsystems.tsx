@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { sortByOrder } from '@/shared/lib';
-import { loadIo } from '@/features/io/io-store';
+import { loadIo } from '@/features/equipment';
 import {
   DisplacedEquipmentDialog,
   type DisplacedRow,
