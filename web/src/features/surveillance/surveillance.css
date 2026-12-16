@@ -1,32 +1,3 @@
-.camera-plan__coverage {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-.camera-plan__coverage path {
-  fill: #77b6ef33;
-  stroke: #1764a5;
-  stroke-width: 2;
-}
-.camera-plan__coverage line {
-  stroke: #1764a5;
-  stroke-width: 3;
-  stroke-dasharray: 10 8;
-}
-.camera-plan__coverage [data-selected='true'] path {
-  fill: #77b6ef88;
-  stroke-width: 5;
-}
-.camera-plan__coverage [data-offline='true'] path {
-  fill: #8191a522;
-  stroke: #8191a5;
-  stroke-dasharray: 10 8;
-}
-.camera-plan__coverage [data-offline='true'] line {
-  stroke: #8191a5;
-}
 .camera-plan__marker {
   border-radius: 50%;
 }
@@ -76,44 +47,6 @@
   border-color: #2063b9;
   background: #e6efff;
 }
-.camera-fields label {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-.camera-fields fieldset {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  margin: 0;
-  padding: 10px 12px;
-  border: 1px solid #dbe3ee;
-  border-radius: 8px;
-}
-.camera-fields legend {
-  font-weight: 700;
-}
-.camera-fields :is(input, select) {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-}
-.camera-fields input[aria-invalid='true'] {
-  border-color: #b42318;
-}
-.camera-fields small {
-  overflow-wrap: anywhere;
-}
-.camera-fields__error {
-  margin: 0;
-  color: #b42318;
-  font-size: 0.85rem;
-}
-.camera-fields__login {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
 
 .camera-handles * {
   touch-action: none;
@@ -152,40 +85,6 @@
   stroke: white;
   stroke-width: 6px;
 }
-
-.camera-feed {
-  position: relative;
-  overflow: hidden;
-  aspect-ratio: 16 / 9;
-  border-radius: 6px;
-  background: #1c2530;
-  color: #fff;
-  font-size: 0.75rem;
-}
-.camera-feed svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.camera-feed > span {
-  position: absolute;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: #000a;
-}
-.camera-feed__name {
-  top: 6px;
-  left: 6px;
-}
-.camera-feed__time {
-  bottom: 6px;
-  left: 6px;
-  font-variant-numeric: tabular-nums;
-}
-.camera-feed__demo {
-  right: 6px;
-  bottom: 6px;
-}
 .camera-feed--offline {
   display: grid;
   place-content: center;
@@ -195,34 +94,6 @@
 }
 .camera-feed--offline > span {
   position: static;
-}
-
-.camera-dialog {
-  width: min(1200px, calc(100vw - 32px), calc((100dvh - 130px) * 16 / 9));
-  max-width: none;
-  padding: 0;
-  border: 1px solid #c9d8ee;
-  border-radius: 12px;
-  color: inherit;
-}
-.camera-dialog::backdrop {
-  background: #172d4499;
-}
-.camera-dialog__body {
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-}
-.camera-dialog header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.camera-dialog h2 {
-  margin: 0;
-}
-.camera-dialog .camera-feed {
-  font-size: 1rem;
 }
 .camera-hint {
   color: #50617a;

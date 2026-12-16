@@ -12,8 +12,8 @@ import {
   shortCameraId,
   type Camera,
   type CameraView,
-} from './cameras';
-import { coverageRatio } from './camera-coverage';
+} from '@/features/cameras';
+import { coverageRatio } from '@/features/cameras';
 import { CameraViewHandles } from './CameraViewHandles';
 import './surveillance.css';
 

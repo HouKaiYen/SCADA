@@ -7,8 +7,8 @@ import {
   type EquipmentData,
 } from '@/features/equipment';
 import { loadSiteConfig, planSizeOf, planWidth } from '@/features/site';
-import { covers, listedCameras } from '@/features/surveillance/camera-coverage';
-import { loadCameras } from '@/features/surveillance/camera-store';
+import { covers, listedCameras } from '@/features/cameras';
+import { loadCameras } from '@/features/cameras';
 import { subsystems } from '@/features/subsystems';
 
 /** 沒有平面圖時以預設圖面大小判斷攝影機（與示範圖相同比例） */

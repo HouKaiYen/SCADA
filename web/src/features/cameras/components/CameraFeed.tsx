@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { cameraStatus, type VideoSource } from './cameras';
-import './surveillance.css';
+import { cameraStatus, type VideoSource } from '../model/cameras';
+import './cameras.css';
 
 function useClock() {
   const [now, setNow] = useState(() => new Date());

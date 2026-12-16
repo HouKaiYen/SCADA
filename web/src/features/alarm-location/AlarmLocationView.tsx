@@ -4,14 +4,10 @@ import { summarizeDevice, StatusMarker } from '@/shared/floor-plan';
 import { useMonitoredDevices } from '@/features/graphics';
 import { targetHref, loadEquipmentData, siteInfo } from '@/features/equipment';
 import { usePlanSrc } from '@/features/site';
-import {
-  CameraFeed,
-  CameraFeedDialog,
-} from '@/features/surveillance/CameraFeed';
-import type { Camera } from '@/features/surveillance/cameras';
+import { CameraFeed, CameraFeedDialog } from '@/features/cameras';
+import type { Camera } from '@/features/cameras';
 import { locationOf } from './alarm-location';
 import { LocationPlan } from './LocationPlan';
-import '@/features/surveillance/surveillance.css';
 import './alarm-location.css';
 
 /**

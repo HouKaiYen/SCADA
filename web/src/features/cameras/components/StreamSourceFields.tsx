@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { CameraFeed } from './CameraFeed';
-import type { VideoSource } from './cameras';
+import type { VideoSource } from '../model/cameras';
 import {
   protocolOf,
   splitCredentials,
   streamProtocols,
   streamUrlError,
   withProtocol,
-} from './stream-source';
+} from '../model/stream-source';
 
 /** 攝影機或 NVR 的影像連結與登入帳密。 */
 export function StreamSourceFields({
