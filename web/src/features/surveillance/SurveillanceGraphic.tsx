@@ -3,7 +3,7 @@ import type { FloorPlanImage } from '@/shared/floor-plan';
 import { GraphicBoard } from '@/features/graphics/GraphicBoard';
 import { PinnedEquipment } from '@/features/graphics/PinnedCards';
 import { loadMarkerSize } from '@/features/graphics/graphic-layout-store';
-import type { SiteFloor } from '@/features/site';
+import type { SitePage } from '@/features/site';
 import { cameraLegend } from './camera-legend';
 import { loadCameras } from './camera-store';
 import { CameraFeed, CameraFeedDialog } from './CameraFeed';
@@ -17,7 +17,7 @@ export function SurveillanceGraphic({
   image,
   notice,
 }: {
-  floor: SiteFloor;
+  floor: SitePage;
   image?: FloorPlanImage;
   /** 沒有平面圖時取代圖面，仍可由清單看影像 */
   notice?: ReactNode;

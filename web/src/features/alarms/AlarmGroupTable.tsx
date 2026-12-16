@@ -1,7 +1,7 @@
 import { Fragment, useId, useState } from 'react';
 import type { AlarmLevel } from '@/features/io/io';
 import { IconPicker } from '@/features/io/IconPicker';
-import type { SiteFloor } from '@/features/site';
+import type { SitePage } from '@/features/site';
 import { groupIcon, groupRows, type AlarmGroup } from './alarm-groups';
 import { alarmLevels, type AlarmRow } from './alarm-rows';
 
@@ -43,7 +43,7 @@ export function AlarmGroupTable({
   groups: readonly AlarmGroup[];
   rows: readonly AlarmRow[];
   /** 清單由下到上 */
-  floors: readonly SiteFloor[];
+  floors: readonly SitePage[];
   onChange: (groups: readonly AlarmGroup[]) => void;
   onTry: (group: AlarmGroup, members: readonly AlarmRow[]) => void;
 }) {

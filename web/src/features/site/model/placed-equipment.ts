@@ -1,4 +1,4 @@
-import type { SubsystemFloors } from './site-floors';
+import type { SubsystemFloors } from './site-pages';
 
 export type PlacedEquipment = {
   readonly id: string;

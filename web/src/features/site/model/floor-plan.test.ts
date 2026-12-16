@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { demoPlan, planSizeOf, type SitePlan } from './site-plan';
-import { assignPlan, reshapedFloors } from './site-floors';
-import { loadSiteConfig, saveSiteConfig } from '../api/site-floor-store';
+import { demoPlan, planSizeOf, type FloorPlan } from './floor-plan';
+import { assignPlan, reshapedFloors } from './site-pages';
+import { loadSiteConfig, saveSiteConfig } from '../api/site-config-store';
 
-const plan = (id: string, width: number, height: number): SitePlan => ({
+const plan = (id: string, width: number, height: number): FloorPlan => ({
   id,
   name: `${id}.png`,
   width,

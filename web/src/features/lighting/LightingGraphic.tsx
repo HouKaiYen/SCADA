@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import type { FloorPlanImage } from '@/shared/floor-plan';
 import { EquipmentIcon } from '@/shared/ui';
 import { demoReadings, loadIo } from '@/features/io/io-store';
-import type { SiteFloor } from '@/features/site';
+import type { SitePage } from '@/features/site';
 import {
   defaultLights,
   lightingSwitches,
@@ -18,7 +18,7 @@ export function LightingGraphic({
   image,
   notice,
 }: {
-  floor: SiteFloor;
+  floor: SitePage;
   image?: FloorPlanImage;
   /** 沒有平面圖時取代圖面，開關照常可用 */
   notice?: ReactNode;

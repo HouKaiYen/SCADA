@@ -1,10 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  type SiteFloor,
-  assignPlan,
-  reshapedFloors,
-} from '../model/site-floors';
-import { planAccept, readPlanFile } from '../api/site-plan-store';
+import { type SitePage, assignPlan, reshapedFloors } from '../model/site-pages';
+import { planAccept, readPlanFile } from '../api/floor-plan-store';
 import { usePlanSrc } from '../hooks/use-plan-src';
 import './page-plan.css';
 
@@ -15,10 +11,10 @@ export function PagePlanDialog({
   onApply,
   onClose,
 }: {
-  floor: SiteFloor;
+  floor: SitePage;
   /** 清單由下到上 */
-  floors: readonly SiteFloor[];
-  onApply: (floors: readonly SiteFloor[], message: string) => void;
+  floors: readonly SitePage[];
+  onApply: (floors: readonly SitePage[], message: string) => void;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);

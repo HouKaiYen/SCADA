@@ -6,7 +6,7 @@ import {
   saveMarkerSize,
 } from '@/features/graphics/graphic-layout-store';
 import { MarkerSizeFields } from '@/features/graphics/MarkerSizeFields';
-import type { SiteFloor } from '@/features/site';
+import type { SitePage } from '@/features/site';
 import { defaultCameras, loadCameras, saveCameras } from './camera-store';
 import { CameraPlan } from './CameraPlan';
 import { cameraStatus, newCamera, shortCameraId, type Camera } from './cameras';
@@ -24,7 +24,7 @@ export function SurveillanceEditor({
   dirty,
   onDirtyChange,
 }: {
-  floor: SiteFloor;
+  floor: SitePage;
   image: FloorPlanImage;
   dirty: boolean;
   onDirtyChange: (dirty: boolean) => void;

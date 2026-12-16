@@ -1,8 +1,8 @@
 import type { MarkerPosition } from '@/shared/floor-plan';
-import { isDemoFloor, type SiteFloor } from '@/features/site';
+import { isDemoFloor, type SitePage } from '@/features/site';
 import { demoCameras, type Camera, type CameraView } from './cameras';
 
-const key = ({ id }: SiteFloor) => `scada-preview-cameras-${id}`;
+const key = ({ id }: SitePage) => `scada-preview-cameras-${id}`;
 
 function read(storageKey: string): unknown {
   try {
@@ -13,11 +13,11 @@ function read(storageKey: string): unknown {
 }
 
 /** 預設樓層的示範攝影機；自建頁面從空白開始。 */
-export const defaultCameras = (floor: SiteFloor) =>
+export const defaultCameras = (floor: SitePage) =>
   isDemoFloor(floor.id) ? demoCameras(floor) : [];
 
 /** 尚未儲存過時為示範攝影機，並沿用先前版本調整過的位置與角度。 */
-export function loadCameras(floor: SiteFloor): Camera[] {
+export function loadCameras(floor: SitePage): Camera[] {
   const stored = read(key(floor));
   if (Array.isArray(stored)) return stored as Camera[];
   const positions = read(
@@ -33,6 +33,6 @@ export function loadCameras(floor: SiteFloor): Camera[] {
   }));
 }
 
-export function saveCameras(floor: SiteFloor, cameras: readonly Camera[]) {
+export function saveCameras(floor: SitePage, cameras: readonly Camera[]) {
   localStorage.setItem(key(floor), JSON.stringify(cameras));
 }

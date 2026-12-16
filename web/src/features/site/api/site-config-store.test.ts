@@ -6,7 +6,7 @@ import {
   siteFloorsKey,
   subsystemFloorsKey,
   type KeyValueStorage,
-} from './site-floor-store';
+} from './site-config-store';
 
 function memoryStorage(initial: Record<string, string> = {}): KeyValueStorage {
   const data = new Map(Object.entries(initial));

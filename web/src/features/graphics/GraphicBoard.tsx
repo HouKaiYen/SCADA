@@ -5,7 +5,7 @@ import {
   type IconKind,
   type IconState,
 } from '@/shared/floor-plan';
-import type { SiteFloor } from '@/features/site';
+import type { SitePage } from '@/features/site';
 import './preview-graphics.css';
 
 export type LegendItem = {
@@ -22,9 +22,9 @@ export function GraphicFloorRail({
   onSelect,
 }: {
   /** 清單由下到上 */
-  floors: readonly SiteFloor[];
+  floors: readonly SitePage[];
   selectedId: string;
-  onSelect: (floor: SiteFloor) => void;
+  onSelect: (floor: SitePage) => void;
 }) {
   return (
     <nav className="graphic-floor-rail" aria-label="頁面">

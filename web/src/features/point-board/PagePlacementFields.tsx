@@ -8,7 +8,7 @@ import {
 import { isFirePanel } from '@/features/io/fire-panel';
 import type { Equipment, IoPoint, PagePlacement } from '@/features/io/io';
 import { siteInfo } from '@/features/io/point-shared';
-import { boardPages, type BoardPageRef, type SiteFloor } from '@/features/site';
+import { boardPages, type BoardPageRef, type SitePage } from '@/features/site';
 import { boardShows, setBoardShows } from './board-pages';
 import type { BoardItem } from './point-board';
 import './point-board.css';
@@ -17,7 +17,7 @@ import './point-board.css';
 type PlacementRow = {
   readonly subsystemId: string;
   readonly name: string;
-  readonly plans: readonly SiteFloor[];
+  readonly plans: readonly SitePage[];
   readonly boards: readonly BoardPageRef[];
 };
 

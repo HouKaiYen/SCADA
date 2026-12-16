@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { DeviceCard } from '@/shared/floor-plan';
-import type { SiteFloor } from '@/features/site';
+import type { SitePage } from '@/features/site';
 import { AlarmRows } from './AlarmRows';
 import {
   initialBoard,
@@ -25,7 +25,7 @@ export function PointBoardMonitor({
   page,
 }: {
   subsystemId: string;
-  page: SiteFloor;
+  page: SitePage;
 }) {
   const [context] = useState(loadBoardContext);
   const [board] = useState(() => initialBoard(context, subsystemId, page.id));

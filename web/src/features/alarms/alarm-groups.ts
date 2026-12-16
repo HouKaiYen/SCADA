@@ -1,6 +1,6 @@
 import type { IconKind } from '@/shared/floor-plan';
 import type { AlarmLevel } from '@/features/io/io';
-import type { SiteFloor } from '@/features/site';
+import type { SitePage } from '@/features/site';
 import { alarmLevels, type AlarmRow } from './alarm-rows';
 
 /** 多個點位合併為一則警報；任一成員觸發即發生，全部恢復才恢復。 */
@@ -36,7 +36,7 @@ export const highestLevel = (rows: readonly AlarmRow[]): AlarmLevel =>
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** 點位名稱中的頁面，例如「3F 偵煙」；沒有時為設備所在頁面。「13F」不會誤判為 3F。 */
-export function floorOfRow(row: AlarmRow, floors: readonly SiteFloor[]) {
+export function floorOfRow(row: AlarmRow, floors: readonly SitePage[]) {
   const named = [...floors]
     .sort((a, b) => b.name.length - a.name.length)
     .find(({ name }) =>
@@ -58,7 +58,7 @@ const shared = (values: readonly (string | undefined)[]) =>
   new Set(values).size === 1 ? values[0] : undefined;
 
 type Context = {
-  readonly floors: readonly SiteFloor[];
+  readonly floors: readonly SitePage[];
   readonly createId: (name: string) => string;
 };
 

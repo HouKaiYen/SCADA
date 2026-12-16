@@ -9,6 +9,6 @@ export { SubsystemSelect } from './components/SubsystemSelect';
 export {
   hasPages,
   subsystems,
-  type PreviewSubsystem,
+  type Subsystem,
 } from './model/preview-subsystems';
 export { subsystemIcon } from './model/subsystem-icons';

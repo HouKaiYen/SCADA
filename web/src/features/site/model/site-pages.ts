@@ -1,17 +1,17 @@
-import type { SitePlan } from './site-plan';
+import type { FloorPlan } from './floor-plan';
 
 /** 案場頁面（樓層、棟別樓層、機房或系統圖）。id 不隨改名變動，配置與圖控資料以 id 對應。 */
-export type SiteFloor = {
+export type SitePage = {
   readonly id: string;
   readonly name: string;
   /** 所有子系統共用的平面圖；null 為已移除 */
-  readonly plan?: SitePlan | null;
+  readonly plan?: FloorPlan | null;
   /** board：點位總表，不用平面圖，也不放設備 */
   readonly kind?: 'board';
 };
 
 /** 點位總表：在圖控挑選要列出的點位與警報群組。 */
-export const isBoardPage = (page: Pick<SiteFloor, 'kind'>) =>
+export const isBoardPage = (page: Pick<SitePage, 'kind'>) =>
   page.kind === 'board';
 
 /** 子系統 id → 配置的頁面 id（依案場頁面清單由下到上排序）。 */
@@ -52,9 +52,9 @@ export function expandFloorRange(from: string, to: string): RangeResult {
 
 /** 依樓層高低插入新樓層；無法辨識高低的既有樓層位置不變。 */
 export function insertFloors(
-  floors: readonly SiteFloor[],
-  added: readonly SiteFloor[],
-): SiteFloor[] {
+  floors: readonly SitePage[],
+  added: readonly SitePage[],
+): SitePage[] {
   const result = [...floors];
   for (const item of added) {
     const level = parseFloorLevel(item.name);
@@ -74,12 +74,12 @@ const nameKey = (name: string) => name.trim().toLowerCase();
 
 /** 批次新增一段樓層，略過已存在的名稱。 */
 export function addFloorRange(
-  floors: readonly SiteFloor[],
+  floors: readonly SitePage[],
   from: string,
   to: string,
   createId: () => string,
 ):
-  | { ok: true; floors: SiteFloor[]; added: number }
+  | { ok: true; floors: SitePage[]; added: number }
   | { ok: false; error: string } {
   const expanded = expandFloorRange(from, to);
   if (!expanded.ok) return expanded;
@@ -92,10 +92,10 @@ export function addFloorRange(
 
 /** 將樓層往上（1）或往下（-1）移一格；陣列由低到高。 */
 export function moveFloor(
-  floors: readonly SiteFloor[],
+  floors: readonly SitePage[],
   id: string,
   direction: 1 | -1,
-): readonly SiteFloor[] {
+): readonly SitePage[] {
   const index = floors.findIndex((item) => item.id === id);
   const target = index + direction;
   if (index < 0 || target < 0 || target >= floors.length) return floors;
@@ -106,7 +106,7 @@ export function moveFloor(
 
 /** 回傳樓層 id → 錯誤訊息；名稱合法時為空物件。 */
 export function validateFloorNames(
-  floors: readonly SiteFloor[],
+  floors: readonly SitePage[],
 ): Record<string, string> {
   const errors: Record<string, string> = {};
   const counts = new Map<string, number>();
@@ -130,7 +130,7 @@ export function floorUsers(
     .map(([id]) => id);
 }
 
-function ordered(ids: Iterable<string>, floors: readonly SiteFloor[]) {
+function ordered(ids: Iterable<string>, floors: readonly SitePage[]) {
   const selected = new Set(ids);
   return floors.filter((item) => selected.has(item.id)).map((item) => item.id);
 }
@@ -140,7 +140,7 @@ export function toggleFloorColumn(
   subsystemFloors: SubsystemFloors,
   floorId: string,
   enabledIds: readonly string[],
-  floors: readonly SiteFloor[],
+  floors: readonly SitePage[],
 ): Record<string, readonly string[]> {
   const allChecked = enabledIds.every((id) =>
     (subsystemFloors[id] ?? []).includes(floorId),
@@ -159,7 +159,7 @@ export function toggleFloorColumn(
 export function toggleSubsystemRow(
   subsystemFloors: SubsystemFloors,
   subsystemId: string,
-  floors: readonly SiteFloor[],
+  floors: readonly SitePage[],
 ): Record<string, readonly string[]> {
   const current = subsystemFloors[subsystemId] ?? [];
   const allChecked = floors.every((item) => current.includes(item.id));
@@ -174,7 +174,7 @@ export function toggleSubsystemFloor(
   subsystemFloors: SubsystemFloors,
   subsystemId: string,
   floorId: string,
-  floors: readonly SiteFloor[],
+  floors: readonly SitePage[],
 ): Record<string, readonly string[]> {
   const current = subsystemFloors[subsystemId] ?? [];
   return {
@@ -191,7 +191,7 @@ export function setFloorBlock(
   subsystemIds: readonly string[],
   floorIds: readonly string[],
   selected: boolean,
-  floors: readonly SiteFloor[],
+  floors: readonly SitePage[],
 ): Record<string, readonly string[]> {
   const result: Record<string, readonly string[]> = { ...subsystemFloors };
   for (const id of subsystemIds) {
@@ -207,7 +207,7 @@ export function setFloorBlock(
 export function selectAllWhenEmpty(
   subsystemFloors: SubsystemFloors,
   subsystemId: string,
-  floors: readonly SiteFloor[],
+  floors: readonly SitePage[],
 ): SubsystemFloors {
   return (subsystemFloors[subsystemId] ?? []).length > 0
     ? subsystemFloors
@@ -216,20 +216,20 @@ export function selectAllWhenEmpty(
 
 /** 將圖面套用到選取的頁面；plan 為 null 時移除圖面。 */
 export const assignPlan = (
-  floors: readonly SiteFloor[],
+  floors: readonly SitePage[],
   floorIds: readonly string[],
-  plan: SitePlan | null,
-): SiteFloor[] =>
+  plan: FloorPlan | null,
+): SitePage[] =>
   floors.map((floor) =>
     floorIds.includes(floor.id) ? { ...floor, plan } : floor,
   );
 
 /** 換圖後長寬比例不同的頁面，標記可能不在原本的位置上。 */
 export const reshapedFloors = (
-  floors: readonly SiteFloor[],
+  floors: readonly SitePage[],
   floorIds: readonly string[],
-  plan: SitePlan,
-): SiteFloor[] =>
+  plan: FloorPlan,
+): SitePage[] =>
   floors.filter((floor) => {
     if (!floorIds.includes(floor.id) || !floor.plan) return false;
     const ratio = floor.plan.width / floor.plan.height;

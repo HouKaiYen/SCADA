@@ -1,5 +1,5 @@
 /** 頁面的平面圖；圖檔另存，多個頁面可共用同一張。 */
-export type SitePlan = {
+export type FloorPlan = {
   readonly id: string;
   readonly name: string;
   /** 原圖像素 */
@@ -8,7 +8,7 @@ export type SitePlan = {
 };
 
 /** 內建示範圖，尚未換圖的預設樓層使用 */
-export const demoPlan: SitePlan = {
+export const demoPlan: FloorPlan = {
   id: 'demo',
   name: '示範平面圖',
   width: 1515,
@@ -21,12 +21,12 @@ export const planWidth = 1515;
 export const planSizeOf = ({
   width,
   height,
-}: Pick<SitePlan, 'width' | 'height'>) => ({
+}: Pick<FloorPlan, 'width' | 'height'>) => ({
   width: planWidth,
   height: Math.round((planWidth * height) / width),
 });
 
-export function isSitePlan(value: unknown): value is SitePlan {
+export function isFloorPlan(value: unknown): value is FloorPlan {
   if (typeof value !== 'object' || value === null) return false;
   const { id, name, width, height } = value as Record<string, unknown>;
   return (

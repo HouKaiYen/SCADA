@@ -1,6 +1,6 @@
 import type { AlarmLevel } from '@/features/io/io';
 import { isFirePanel } from '@/features/io/fire-panel';
-import type { SiteFloor } from '@/features/site';
+import type { SitePage } from '@/features/site';
 import { addFloorGroups, type AlarmGroup } from './alarm-groups';
 import type { AlarmRow } from './alarm-rows';
 
@@ -43,7 +43,7 @@ export function saveReactions(reactions: AlarmReactions) {
 /** 尚未設定過時，受信總機的警報先依樓層與分類建立示範群組。 */
 export function loadGroups(
   rows: readonly AlarmRow[],
-  floors: readonly SiteFloor[],
+  floors: readonly SitePage[],
 ): readonly AlarmGroup[] {
   const stored = read(groupsKey);
   if (Array.isArray(stored))

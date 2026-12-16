@@ -108,4 +108,4 @@ export const subsystems = [
   },
 ] as const;
 
-export type PreviewSubsystem = (typeof subsystems)[number];
+export type Subsystem = (typeof subsystems)[number];

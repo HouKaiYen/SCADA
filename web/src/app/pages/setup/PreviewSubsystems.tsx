@@ -7,8 +7,8 @@ import {
   prunePlans,
   storePlans,
   displacedEquipment,
-  SiteFloorList,
-  SubsystemFloorMatrix,
+  SitePageList,
+  SubsystemPageMatrix,
   loadSiteConfig,
   saveSiteConfig,
   type SiteConfig,
@@ -156,7 +156,7 @@ export function PreviewSubsystemSettings({
         void save();
       }}
     >
-      <SiteFloorList
+      <SitePageList
         floors={draft.floors}
         errors={attempted ? floorErrors : {}}
         usersOf={(floorId) =>
@@ -164,7 +164,7 @@ export function PreviewSubsystemSettings({
         }
         onChange={(floors) => update({ floors })}
       />
-      <SubsystemFloorMatrix
+      <SubsystemPageMatrix
         floors={draft.floors}
         subsystems={sortByOrder(subsystems, draft.order, ({ id }) => id)}
         onOrderChange={(order) => update({ order })}

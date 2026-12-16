@@ -5,14 +5,14 @@ export {
   loadSiteConfig,
   saveSiteConfig,
   type SiteConfig,
-} from './api/site-floor-store';
-export { prunePlans, storePlans } from './api/site-plan-store';
+} from './api/site-config-store';
+export { prunePlans, storePlans } from './api/floor-plan-store';
 export {
   DisplacedEquipmentDialog,
   type DisplacedRow,
 } from './components/DisplacedEquipmentDialog';
-export { SiteFloorList } from './components/SiteFloorList';
-export { SubsystemFloorMatrix } from './components/SubsystemFloorMatrix';
+export { SitePageList } from './components/SitePageList';
+export { SubsystemPageMatrix } from './components/SubsystemPageMatrix';
 export { usePlanSrc } from './hooks/use-plan-src';
 export { displacedEquipment } from './model/placed-equipment';
 export {
@@ -21,7 +21,7 @@ export {
   parseFloorLevel,
   selectAllWhenEmpty,
   validateFloorNames,
-  type SiteFloor,
+  type SitePage,
   type SubsystemFloors,
-} from './model/site-floors';
-export { planSizeOf, planWidth, type SitePlan } from './model/site-plan';
+} from './model/site-pages';
+export { planSizeOf, planWidth, type FloorPlan } from './model/floor-plan';

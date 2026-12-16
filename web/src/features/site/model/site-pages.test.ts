@@ -13,11 +13,11 @@ import {
   toggleSubsystemFloor,
   toggleSubsystemRow,
   validateFloorNames,
-  type SiteFloor,
-} from './site-floors';
+  type SitePage,
+} from './site-pages';
 
-const floor = (name: string, id = name): SiteFloor => ({ id, name });
-const names = (floors: readonly SiteFloor[]) => floors.map((item) => item.name);
+const floor = (name: string, id = name): SitePage => ({ id, name });
+const names = (floors: readonly SitePage[]) => floors.map((item) => item.name);
 const range = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, index) =>
     floor(`${from + index}F`),

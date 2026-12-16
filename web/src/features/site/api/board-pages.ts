@@ -1,12 +1,12 @@
 import { isConfigured, orderedSubsystems } from '@/features/subsystems';
-import { isBoardPage, type SiteFloor } from '../model/site-floors';
-import { loadSiteConfig } from './site-floor-store';
+import { isBoardPage, type SitePage } from '../model/site-pages';
+import { loadSiteConfig } from './site-config-store';
 
 /** 某子系統的一張點位總表；內容依子系統與頁面各自保存。 */
 export type BoardPageRef = {
   readonly subsystemId: string;
   readonly subsystemName: string;
-  readonly page: SiteFloor;
+  readonly page: SitePage;
 };
 
 /** 已啟用子系統配置的所有點位總表，依子系統順序。 */

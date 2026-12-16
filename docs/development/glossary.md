@@ -13,7 +13,7 @@
 |---|---|---|---|---|---|
 | 案場 | Site | `site` | `SiteConfig` | — | — |
 | 頁面（平面圖頁或系統圖） | Page | `site` | `SiteFloor` → `SitePage`；欄位 `floors` → `pages`、`floorId` → `pageId`（預覽資料讀取時轉換舊欄位） | `GraphicPage`、`PageInfo` | `scada_graphic_pages`、`/api/graphics` |
-| 平面圖（頁面的底圖） | FloorPlan | `site` | `SitePlan`、`FloorPlanImage` → `FloorPlan` | — | — |
+| 平面圖（頁面的底圖） | FloorPlan | `site` | `SitePlan` → `FloorPlan`；共用平面圖組件的圖片參數 `FloorPlanImage`（網址、寬高、替代文字）不改名（2026-12-16 使用者決定，避免與組件 `FloorPlan` 同名） | — | — |
 | 子系統 | Subsystem | `subsystems` | `PreviewSubsystem` → `Subsystem` | — | — |
 
 ## 通訊
