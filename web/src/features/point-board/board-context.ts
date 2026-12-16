@@ -1,6 +1,6 @@
-import { groupRows, type AlarmGroup } from '@/features/alarms/alarm-groups';
-import { alarmRows, type AlarmRow } from '@/features/alarms/alarm-rows';
-import { loadGroups } from '@/features/alarms/alarm-store';
+import { groupRows, type AlarmGroup } from '@/features/alarms';
+import { alarmRows, type AlarmRow } from '@/features/alarms';
+import { loadGroups } from '@/features/alarms';
 import {
   type Equipment,
   type EquipmentData,

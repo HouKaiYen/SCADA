@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultReactions } from './alarm-store';
+import { defaultReactions } from '../api/alarm-store';
 import { jumpHref, latestToJump, shouldJump } from './auto-jump';
 
 const alarm = {

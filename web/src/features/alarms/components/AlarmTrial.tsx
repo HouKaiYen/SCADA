@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import type { AlarmLevel } from '@/features/equipment';
-import { playAlarmSound } from './alarm-sound';
-import { acknowledgeAlarm, emitAlarm } from './auto-jump';
-import type { AlarmReaction } from './alarm-store';
+import { playAlarmSound } from '../model/alarm-sound';
+import { acknowledgeAlarm, emitAlarm } from '../model/auto-jump';
+import type { AlarmReaction } from '../api/alarm-store';
 
 export type Trial = {
   readonly level: AlarmLevel;

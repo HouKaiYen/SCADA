@@ -1,7 +1,7 @@
 import { type AlarmLevel, isFirePanel } from '@/features/equipment';
 import type { SitePage } from '@/features/site';
-import { addFloorGroups, type AlarmGroup } from './alarm-groups';
-import type { AlarmRow } from './alarm-rows';
+import { addFloorGroups, type AlarmGroup } from '../model/alarm-groups';
+import type { AlarmRow } from '../model/alarm-rows';
 
 export type AlarmSound = 'none' | 'once' | 'repeat';
 /** 警報發生時，監控畫面的反應 */

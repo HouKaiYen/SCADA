@@ -1,5 +1,5 @@
-import type { AlarmGroup } from '@/features/alarms/alarm-groups';
-import { alarmRows } from '@/features/alarms/alarm-rows';
+import type { AlarmGroup } from '@/features/alarms';
+import { alarmRows } from '@/features/alarms';
 import {
   multiStates,
   type EquipmentData,

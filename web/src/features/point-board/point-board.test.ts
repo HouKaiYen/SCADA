@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { AlarmGroup } from '@/features/alarms/alarm-groups';
-import type { AlarmRow } from '@/features/alarms/alarm-rows';
+import type { AlarmGroup } from '@/features/alarms';
+import type { AlarmRow } from '@/features/alarms';
 import { emptyAlarm } from '@/features/equipment';
 import {
   addItem,

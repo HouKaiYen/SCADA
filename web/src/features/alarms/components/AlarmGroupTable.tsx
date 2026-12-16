@@ -1,8 +1,8 @@
 import { Fragment, useId, useState } from 'react';
 import { type AlarmLevel, IconPicker } from '@/features/equipment';
 import type { SitePage } from '@/features/site';
-import { groupIcon, groupRows, type AlarmGroup } from './alarm-groups';
-import { alarmLevels, type AlarmRow } from './alarm-rows';
+import { groupIcon, groupRows, type AlarmGroup } from '../model/alarm-groups';
+import { alarmLevels, type AlarmRow } from '../model/alarm-rows';
 
 /** 離開欄位時才儲存的文字欄位，避免輸入途中存入不完整的名稱。 */
 function TextField({

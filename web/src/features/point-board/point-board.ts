@@ -1,6 +1,6 @@
-import { groupRows, type AlarmGroup } from '@/features/alarms/alarm-groups';
-import type { AlarmRow } from '@/features/alarms/alarm-rows';
-import type { GroupStatus } from '@/features/alarms/group-state';
+import { groupRows, type AlarmGroup } from '@/features/alarms';
+import type { AlarmRow } from '@/features/alarms';
+import type { GroupStatus } from '@/features/alarms';
 import { isFirePanel } from '@/features/equipment';
 
 /** 一格：一個點位、一整台設備，或一個警報群組（視為一個點，狀態為正常或 N 點觸發）。 */

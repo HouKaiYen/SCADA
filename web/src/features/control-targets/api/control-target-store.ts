@@ -1,5 +1,5 @@
-import { alarmRows } from '@/features/alarms/alarm-rows';
-import { loadGroups } from '@/features/alarms/alarm-store';
+import { alarmRows } from '@/features/alarms';
+import { loadGroups } from '@/features/alarms';
 import { loadEquipmentData, placeOf, siteInfo } from '@/features/equipment';
 import {
   buildCatalog,
