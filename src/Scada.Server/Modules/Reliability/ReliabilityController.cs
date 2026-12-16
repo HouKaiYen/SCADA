@@ -9,7 +9,7 @@ namespace Scada.Server.Modules.Reliability;
 [Controller]
 [Route("api/reliability")]
 [Authorize]
-internal sealed class ReliabilityController(ReliabilityApiService reliability) : ControllerBase
+internal sealed class ReliabilityController(ReliabilityService reliability) : ControllerBase
 {
     [HttpGet("devices")]
     public Task<IResult> ListDevicesAsync(CancellationToken cancellationToken)
@@ -25,7 +25,7 @@ internal sealed class ReliabilityController(ReliabilityApiService reliability) :
 
     [HttpPut("devices/{deviceId:guid}/binding")]
     [Authorize(Policy = AccountsModule.Import)]
-    public Task<IResult> SaveBindingAsync([FromRoute] Guid deviceId, [FromBody] ReliabilityApiService.BindingInput input,
+    public Task<IResult> SaveBindingAsync([FromRoute] Guid deviceId, [FromBody] ReliabilityService.BindingInput input,
         CancellationToken cancellationToken)
     {
         return reliability.SaveBindingAsync(deviceId, input, cancellationToken).ToHttpAsync();

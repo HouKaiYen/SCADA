@@ -39,7 +39,7 @@ internal sealed partial class RealtimeUpdates(IHubContext<RealtimeHub> hub, ILog
             CancellationToken token = timeout.Token;
             await using AsyncServiceScope scope = scopes.CreateAsyncScope();
             RoleAccess access = scope.ServiceProvider.GetRequiredService<RoleAccess>();
-            GraphicsApiService graphics = scope.ServiceProvider.GetRequiredService<GraphicsApiService>();
+            GraphicsService graphics = scope.ServiceProvider.GetRequiredService<GraphicsService>();
             string page = connection.Page!;
             if (!sessions.IsActive(connection.Principal) || !await access.CanViewPageAsync(connection.Principal, page, token))
             {

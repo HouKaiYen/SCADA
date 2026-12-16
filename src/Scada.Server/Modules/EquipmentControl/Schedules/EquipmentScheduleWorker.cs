@@ -55,8 +55,8 @@ internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scope
             .Where(item => item.Enabled && item.Published != null).ToListAsync(token);
         foreach (ManagedSchedule row in published)
         {
-            ScheduleManagement.Definition definition = ScheduleManagement.Read(row.Published)!;
-            ScheduleManagement.Resolved[]? targets = await ScheduleManagement.ResolveAsync(database, configuration, definition, token);
+            ScheduleService.Definition definition = ScheduleService.Read(row.Published)!;
+            ScheduleService.Resolved[]? targets = await ScheduleService.ResolveAsync(database, configuration, definition, token);
             if (targets is null)
             {
                 LogUnavailableTarget(logger, row.Id);

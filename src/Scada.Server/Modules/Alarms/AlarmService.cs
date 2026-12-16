@@ -5,7 +5,7 @@ using Scada.Server.Modules.Realtime;
 
 namespace Scada.Server.Modules.Alarms;
 
-internal sealed class AlarmApiService(ScadaDbContext database, IConfiguration configuration, TimeProvider clock,
+internal sealed class AlarmService(ScadaDbContext database, IConfiguration configuration, TimeProvider clock,
     IRealtimeUpdates updates)
 {
     internal sealed record SourceInput(Guid PointId, double ActiveValue);

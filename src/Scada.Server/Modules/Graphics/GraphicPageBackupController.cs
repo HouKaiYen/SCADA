@@ -10,7 +10,7 @@ namespace Scada.Server.Modules.Graphics;
 [Controller]
 [Route("api/graphics/{slug}/backup")]
 [Authorize(Roles = AccountsModule.Administrator)]
-internal sealed class GraphicPageBackupController(GraphicsApiService graphics) : ControllerBase
+internal sealed class GraphicPageBackupController(GraphicsService graphics) : ControllerBase
 {
     private const int MaximumBackupBytes = 8 * 1024 * 1024;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -19,7 +19,7 @@ internal sealed class GraphicPageBackupController(GraphicsApiService graphics) :
     [AuditedOperation("graphics.backup-export", "graphic-page")]
     public async Task<IResult> ExportAsync([FromRoute] string slug, CancellationToken cancellationToken)
     {
-        GraphicsApiService.PageBackup? backup = await graphics.ExportBackupAsync(slug, cancellationToken);
+        GraphicsService.PageBackup? backup = await graphics.ExportBackupAsync(slug, cancellationToken);
         if (backup is null)
         {
             return Results.NotFound();
@@ -33,7 +33,7 @@ internal sealed class GraphicPageBackupController(GraphicsApiService graphics) :
     [RequestSizeLimit(MaximumBackupBytes)]
     [AuditedOperation("graphics.backup-restore", "graphic-page")]
     public Task<IResult> RestoreAsync([FromRoute] string slug, [FromQuery] int? expectedVersion,
-        [FromBody] GraphicsApiService.PageBackup backup,
+        [FromBody] GraphicsService.PageBackup backup,
         CancellationToken cancellationToken)
     {
         return graphics.RestoreBackupAsync(slug, expectedVersion, backup, cancellationToken).ToHttpAsync();
@@ -44,12 +44,12 @@ internal sealed class GraphicPageBackupController(GraphicsApiService graphics) :
     public async Task<IResult> ExportBundleAsync(CancellationToken token)
     {
         OperationResult result = await graphics.ExportBundleAsync(token);
-        if (result.Data is not GraphicsApiService.PageBundle bundle)
+        if (result.Data is not GraphicsService.PageBundle bundle)
         {
             return Results.BadRequest();
         }
         byte[] content = JsonSerializer.SerializeToUtf8Bytes(bundle, Json);
-        if (content.Length > GraphicsApiService.BundleLimitBytes - 32 * 1024)
+        if (content.Length > GraphicsService.BundleLimitBytes - 32 * 1024)
         {
             return Results.BadRequest();
         }
@@ -58,9 +58,9 @@ internal sealed class GraphicPageBackupController(GraphicsApiService graphics) :
     }
 
     [HttpPut("/api/graphics/backup/bundle")]
-    [RequestSizeLimit(GraphicsApiService.BundleLimitBytes)]
+    [RequestSizeLimit(GraphicsService.BundleLimitBytes)]
     [AuditedOperation("graphics.bundle-restore", "graphic-pages")]
-    public Task<IResult> RestoreBundleAsync([FromBody] GraphicsApiService.RestoreBundle input, CancellationToken token)
+    public Task<IResult> RestoreBundleAsync([FromBody] GraphicsService.RestoreBundle input, CancellationToken token)
     {
         return graphics.RestoreBundleAsync(input, token).ToHttpAsync();
     }

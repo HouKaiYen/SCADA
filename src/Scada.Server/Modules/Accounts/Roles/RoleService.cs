@@ -4,7 +4,7 @@ using Scada.Server.Database;
 
 namespace Scada.Server.Modules.Accounts.Roles;
 
-internal sealed class RoleManagement(ScadaDbContext database)
+internal sealed class RoleService(ScadaDbContext database)
 {
     internal sealed record GrantInput(string? ResourceType, string? ResourceId, string? Action);
     internal sealed record RoleInput(string? Name, GrantInput?[]? Grants);

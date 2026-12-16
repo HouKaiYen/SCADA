@@ -19,7 +19,7 @@ internal static class AccountsModule
     {
         services.AddScoped<AccountService>();
         services.AddScoped<RoleAccess>();
-        services.AddScoped<RoleManagement>();
+        services.AddScoped<RoleService>();
         services.AddSingleton<AccountSessions>();
         services.AddScoped<IAccountStore, EfAccountStore>();
         services.AddRateLimiter(options =>

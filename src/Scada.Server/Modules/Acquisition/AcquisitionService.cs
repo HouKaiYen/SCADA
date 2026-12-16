@@ -3,7 +3,7 @@ using Scada.Server.Database;
 
 namespace Scada.Server.Modules.Acquisition;
 
-internal sealed class AcquisitionApiService(ScadaDbContext database, SimulatedPointDriver driver)
+internal sealed class AcquisitionService(ScadaDbContext database, SimulatedPointDriver driver)
 {
     internal sealed record SimulatorReading(double? Value);
 

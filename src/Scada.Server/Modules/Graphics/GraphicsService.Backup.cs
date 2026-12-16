@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Scada.Server.Modules.Graphics;
 
-internal sealed partial class GraphicsApiService
+internal sealed partial class GraphicsService
 {
     private const int BackupFormatVersion = 1;
     internal const int BundleLimitBytes = 24 * 1024 * 1024;

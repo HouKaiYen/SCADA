@@ -7,7 +7,7 @@ using Scada.Server.Modules.Acquisition;
 
 namespace Scada.Server.Modules.Graphics;
 
-internal sealed partial class GraphicsApiService(ScadaDbContext database)
+internal sealed partial class GraphicsService(ScadaDbContext database)
 {
     private const int ImageLimit = 5 * 1024 * 1024;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
