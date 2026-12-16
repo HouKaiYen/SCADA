@@ -1,5 +1,5 @@
 import { createElement } from 'react';
-import { ControlSummary } from '@/features/control-history/ControlSummary';
+import { ControlSummary } from '@/features/control-history';
 import { useState } from 'react';
 import {
   summarizeDevice,

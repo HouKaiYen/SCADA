@@ -4,7 +4,7 @@ import {
   valueText,
   type ControlTargetCatalog,
 } from '@/features/control-targets';
-import { loadSummary } from './control-history';
+import { loadSummary } from '../model/control-history';
 import './control-history.css';
 
 let catalog: ControlTargetCatalog | undefined;

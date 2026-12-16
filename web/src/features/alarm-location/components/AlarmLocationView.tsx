@@ -6,7 +6,7 @@ import { targetHref, loadEquipmentData, siteInfo } from '@/features/equipment';
 import { usePlanSrc } from '@/features/site';
 import { CameraFeed, CameraFeedDialog } from '@/features/cameras';
 import type { Camera } from '@/features/cameras';
-import { locationOf } from './alarm-location';
+import { locationOf } from '../model/alarm-location';
 import { LocationPlan } from './LocationPlan';
 import './alarm-location.css';
 
