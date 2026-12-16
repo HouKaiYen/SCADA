@@ -31,7 +31,7 @@
 
 ## 5. 後端命名與結構（每類改名一筆提交）
 
-- [ ] 5.1 類別後綴統一（`*ApiService`、`*Management` → `*Service`，`*Queries` → `*Store`，`AlarmMonitor`、`PointSampler` → `*Worker`）並開啟架構測試的後綴規則。以 `dotnet build`、`dotnet test`、`npm --prefix web run test:bdd` 驗證 API 行為不變。
+- [x] 5.1 類別後綴統一（`*ApiService`、`*Management` → `*Service`，`*Queries` → `*Store`，`AlarmMonitor`、`PointSampler` → `*Worker`）並開啟架構測試的後綴規則。以 `dotnet build`、`dotnet test`、`npm --prefix web run test:bdd` 驗證 API 行為不變。
 - [ ] 5.2 實體每型別一檔並移到 `<Module>/Data/`，設定改為 `IEntityTypeConfiguration<T>`，`ScadaDbContext` 改用 `ApplyConfigurationsFromAssembly`，`Database/EquipmentData.cs` 歸回模組。以 `dotnet ef migrations add` 產生空遷移（驗證後刪除）、`dotnet test`、`test:bdd` 驗證。
 
 ## 6. 收尾
