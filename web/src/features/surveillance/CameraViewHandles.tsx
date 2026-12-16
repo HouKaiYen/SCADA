@@ -14,7 +14,7 @@ import {
   viewLimits,
   type Camera,
   type CameraView,
-} from './cameras';
+} from '@/features/cameras';
 
 type Drag = {
   pointerId: number;

@@ -6,8 +6,8 @@ import {
   type EquipmentData,
 } from '@/features/equipment';
 import { usePlanSrc } from '@/features/site';
-import { toggleCamera } from '@/features/surveillance/camera-coverage';
-import { CameraFeed } from '@/features/surveillance/CameraFeed';
+import { toggleCamera } from '@/features/cameras';
+import { CameraFeed } from '@/features/cameras';
 import { locationOf } from './alarm-location';
 import { LocationPlan } from './LocationPlan';
 import '@/features/site/components/page-plan.css';

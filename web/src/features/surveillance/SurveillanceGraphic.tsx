@@ -6,10 +6,10 @@ import { PinnedEquipment } from '@/features/graphics';
 import { loadMarkerSize } from '@/features/graphics';
 import type { SitePage } from '@/features/site';
 import { cameraLegend } from './camera-legend';
-import { loadCameras } from './camera-store';
-import { CameraFeed, CameraFeedDialog } from './CameraFeed';
+import { loadCameras } from '@/features/cameras';
+import { CameraFeed, CameraFeedDialog } from '@/features/cameras';
 import { CameraPlan } from './CameraPlan';
-import { cameraStatus } from './cameras';
+import { cameraStatus } from '@/features/cameras';
 import './surveillance.css';
 
 /** 監控區監視：平面圖顯示攝影機位置與視角，側邊預覽影像並可開大視窗。 */

@@ -1,5 +1,5 @@
 import type { Equipment, EquipmentData } from '@/features/equipment';
-import type { VideoSource } from '@/features/surveillance/cameras';
+import type { VideoSource } from '@/features/cameras';
 
 /** 各電梯的車廂監視器，以設備 id 對應。 */
 export type ElevatorCameras = Readonly<Record<string, VideoSource>>;
