@@ -17,8 +17,8 @@ internal sealed class PointActivation(
 
         // Keep this lock until the quota check and batch write are both committed.
         await database.Database.ExecuteSqlRawAsync("LOCK TABLE scada_points IN SHARE ROW EXCLUSIVE MODE", cancellationToken);
-        DbSet<EquipmentData.Point> points = database.Set<EquipmentData.Point>();
-        IQueryable<EquipmentData.Point> selected = points.Where(point => pointIds.Contains(point.Id));
+        DbSet<Point> points = database.Set<Point>();
+        IQueryable<Point> selected = points.Where(point => pointIds.Contains(point.Id));
 
         if (await selected.CountAsync(cancellationToken) != pointIds.Length)
         {

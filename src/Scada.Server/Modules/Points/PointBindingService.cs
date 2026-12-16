@@ -23,7 +23,7 @@ internal sealed class PointBindingService(ScadaDbContext database, TimeProvider 
             Guid.TryParse(row.PointId, out Guid id) && id != Guid.Empty ? id : null, row.ExpectedAddress, row.Address.Trim(), null)).ToArray();
         Guid[] ids = candidates.Where(row => row.PointId.HasValue).Select(row => row.PointId!.Value).Distinct().ToArray();
         string[] addresses = candidates.Select(row => row.Address).Distinct(StringComparer.Ordinal).ToArray();
-        List<EquipmentData.PointBinding> relevant = await SimulationBindings()
+        List<PointBinding> relevant = await SimulationBindings()
             .Where(binding => ids.Contains(binding.PointId) || addresses.Contains(binding.Address)).ToListAsync(token);
         Dictionary<Guid, string> current = relevant.ToDictionary(binding => binding.PointId, binding => binding.Address);
         ILookup<string, Guid> owners = relevant.ToLookup(binding => binding.Address, binding => binding.PointId, StringComparer.Ordinal);
@@ -38,7 +38,7 @@ internal sealed class PointBindingService(ScadaDbContext database, TimeProvider 
             foreach (ImportRow row in results.Where(row => row.ExpectedAddress != row.Address))
             {
                 Guid pointId = row.PointId!.Value;
-                await database.Set<EquipmentData.PointBinding>().Where(binding => binding.PointId == pointId)
+                await database.Set<PointBinding>().Where(binding => binding.PointId == pointId)
                     .ExecuteUpdateAsync(setters => setters.SetProperty(binding => binding.Address, row.Address), token);
                 database.Add(new PointBindingChange(Guid.NewGuid(), pointId, row.ExpectedAddress, row.Address, actor!, clock.GetUtcNow()));
             }
@@ -91,7 +91,7 @@ internal sealed class PointBindingService(ScadaDbContext database, TimeProvider 
 
     public async Task<OperationResult> HistoryAsync(Guid id, CancellationToken token)
     {
-        if (!await database.Set<EquipmentData.Point>().AnyAsync(point => point.Id == id && !point.IsCalculated, token))
+        if (!await database.Set<Point>().AnyAsync(point => point.Id == id && !point.IsCalculated, token))
         {
             return OperationResult.Missing;
         }
@@ -128,13 +128,13 @@ internal sealed class PointBindingService(ScadaDbContext database, TimeProvider 
             return OperationResult.Completed(binding);
         }
 
-        IQueryable<EquipmentData.PointBinding> bindings = SimulationBindings();
+        IQueryable<PointBinding> bindings = SimulationBindings();
         if (await bindings.AnyAsync(candidate => candidate.PointId != id && candidate.Address == address, token))
         {
             return OperationResult.Conflict;
         }
 
-        await database.Set<EquipmentData.PointBinding>().Where(candidate => candidate.PointId == id)
+        await database.Set<PointBinding>().Where(candidate => candidate.PointId == id)
             .ExecuteUpdateAsync(setters => setters.SetProperty(candidate => candidate.Address, address), token);
         database.Add(new PointBindingChange(Guid.NewGuid(), id, binding.Address, address!, actor, clock.GetUtcNow()));
         await database.SaveChangesAsync(token);
@@ -150,10 +150,10 @@ internal sealed class PointBindingService(ScadaDbContext database, TimeProvider 
         SimulationBindings().Where(binding => binding.PointId == id)
             .Select(binding => new Binding(binding.PointId, binding.Address)).SingleOrDefaultAsync(token);
 
-    private IQueryable<EquipmentData.PointBinding> SimulationBindings() =>
-        from binding in database.Set<EquipmentData.PointBinding>().AsNoTracking()
-        join point in database.Set<EquipmentData.Point>() on binding.PointId equals point.Id
-        join device in database.Set<EquipmentData.Device>() on point.DeviceId equals device.Id
+    private IQueryable<PointBinding> SimulationBindings() =>
+        from binding in database.Set<PointBinding>().AsNoTracking()
+        join point in database.Set<Point>() on binding.PointId equals point.Id
+        join device in database.Set<Device>() on point.DeviceId equals device.Id
         where !point.IsCalculated && device.Protocol == "simulation"
         select binding;
 }

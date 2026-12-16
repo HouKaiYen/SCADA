@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Accounts.Roles;
+using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.EquipmentControl.Schedules;
 
@@ -36,7 +37,7 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
         {
             Target[] targets = definitions.SelectMany(definition => definition.Targets).Distinct().ToArray();
             Guid[] points = targets.Select(target => target.PointId).Distinct().ToArray();
-            Dictionary<Guid, Guid> devices = await database.Set<EquipmentData.Point>().Where(point => points.Contains(point.Id))
+            Dictionary<Guid, Guid> devices = await database.Set<Point>().Where(point => points.Contains(point.Id))
                 .ToDictionaryAsync(point => point.Id, point => point.DeviceId, token);
             foreach (Target target in targets)
             {
@@ -122,7 +123,7 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
         Definition definition, CancellationToken token)
     {
         Guid[] ids = definition.Targets.Select(item => item.PointId).ToArray();
-        Dictionary<Guid, Guid> devices = await database.Set<EquipmentData.Point>()
+        Dictionary<Guid, Guid> devices = await database.Set<Point>()
             .Where(point => ids.Contains(point.Id) && point.Enabled && !point.IsCalculated)
             .ToDictionaryAsync(point => point.Id, point => point.DeviceId, token);
         List<Resolved> resolved = [];

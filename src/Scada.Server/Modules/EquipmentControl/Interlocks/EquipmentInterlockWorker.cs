@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
+using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.EquipmentControl.Interlocks;
 
@@ -59,7 +60,7 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
         CancellationToken token)
     {
         DbSet<PointSample> samples = database.Set<PointSample>();
-        List<PointSample?> latest = await database.Set<EquipmentData.Point>().AsNoTracking()
+        List<PointSample?> latest = await database.Set<Point>().AsNoTracking()
             .Where(point => point.Enabled && ids.Contains(point.Id))
             .Select(point => samples.Where(sample => sample.PointId == point.Id)
                 .OrderByDescending(sample => sample.SampledAt).FirstOrDefault()).ToListAsync(token);

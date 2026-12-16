@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Scada.Server.Database;
+using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Acquisition.Decoding;
 
@@ -30,7 +31,7 @@ internal sealed class PointDecodingService(ScadaDbContext database)
         }
 
         DbSet<PointSample> samples = database.Set<PointSample>();
-        List<PreviewInput> inputs = await database.Set<EquipmentData.Point>().AsNoTracking().Where(point => ids.Contains(point.Id))
+        List<PreviewInput> inputs = await database.Set<Point>().AsNoTracking().Where(point => ids.Contains(point.Id))
             .Select(point => new PreviewInput(point.Id, point.Enabled, samples.Where(sample => sample.PointId == point.Id)
                 .OrderByDescending(sample => sample.SampledAt).FirstOrDefault())).ToListAsync(token);
         Dictionary<Guid, PointSample> current = inputs.Where(input => input.Enabled && input.Latest is not null)
@@ -56,7 +57,7 @@ internal sealed class PointDecodingService(ScadaDbContext database)
             return OperationResult.Invalid;
         }
 
-        EquipmentData.Point? point = await database.Set<EquipmentData.Point>().AsNoTracking()
+        Point? point = await database.Set<Point>().AsNoTracking()
             .SingleOrDefaultAsync(item => item.Id == id, token);
         if (point is { IsCalculated: false })
         {
@@ -74,11 +75,11 @@ internal sealed class PointDecodingService(ScadaDbContext database)
         {
             string? name = input.Name?.Trim();
             if (name is not { Length: > 0 and <= 160 } || input.DeviceId is not Guid deviceId
-                || !await database.Set<EquipmentData.Device>().AnyAsync(device => device.Id == deviceId, token))
+                || !await database.Set<Device>().AnyAsync(device => device.Id == deviceId, token))
             {
                 return OperationResult.Invalid;
             }
-            database.Add(new EquipmentData.Point(id, deviceId, name, Enabled: true, IsCalculated: true));
+            database.Add(new Point(id, deviceId, name, Enabled: true, IsCalculated: true));
         }
         else if (input.DeviceId is not null || input.Name is not null)
         {
@@ -111,7 +112,7 @@ internal sealed class PointDecodingService(ScadaDbContext database)
     }
 
     private async Task<bool> HasSourcesAsync(Guid[] ids, CancellationToken token) =>
-        await database.Set<EquipmentData.Point>().CountAsync(point => ids.Contains(point.Id) && !point.IsCalculated, token) == ids.Length;
+        await database.Set<Point>().CountAsync(point => ids.Contains(point.Id) && !point.IsCalculated, token) == ids.Length;
 
     private static OperationResult Result(PointDecodingConfiguration configuration) =>
         OperationResult.Completed(new { configuration.PointId, configuration.Revision, rule = configuration.ReadRule() });

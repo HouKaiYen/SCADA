@@ -7,6 +7,8 @@ using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.EquipmentControl;
 using Scada.Server.Modules.EquipmentControl.Interlocks;
 using Scada.Server.Modules.Accounts.Roles;
+using Scada.Server.Modules.Points;
+using Scada.Server.Modules.Accounts;
 
 namespace Scada.Server.Tests.EquipmentControl.Interlocks;
 
@@ -42,15 +44,15 @@ public sealed class EquipmentInterlockPostgresTests
         ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
         await database.Database.MigrateAsync(token);
         string operatorName = $"fixture-{ruleId:N}";
-        database.Accounts.Add(new ScadaDbContext.Account { Username = operatorName, PasswordHash = "fixture", Role = "operator" });
+        database.Accounts.Add(new Account { Username = operatorName, PasswordHash = "fixture", Role = "operator" });
         database.Add(new RoleGrant("operator", "manual-control", ventilation.ToString(), "set-level"));
-        database.AddRange(new EquipmentData.Device(ventilation, "ventilation", "Fixture ventilation", "simulation"),
-            new EquipmentData.Device(lighting, "lighting", "Fixture lighting", "simulation"));
-        database.AddRange(new EquipmentData.Point(source, lighting, "Source", true, false),
-            new EquipmentData.Point(first, ventilation, "First", true, false),
-            new EquipmentData.Point(second, lighting, "Second", true, false));
-        database.AddRange(new EquipmentData.PointBinding(source, "source"), new EquipmentData.PointBinding(first, "first"),
-            new EquipmentData.PointBinding(second, "second"));
+        database.AddRange(new Device(ventilation, "ventilation", "Fixture ventilation", "simulation"),
+            new Device(lighting, "lighting", "Fixture lighting", "simulation"));
+        database.AddRange(new Point(source, lighting, "Source", true, false),
+            new Point(first, ventilation, "First", true, false),
+            new Point(second, lighting, "Second", true, false));
+        database.AddRange(new PointBinding(source, "source"), new PointBinding(first, "first"),
+            new PointBinding(second, "second"));
         await database.SaveChangesAsync(token);
 
         async Task SampleAsync(double value)

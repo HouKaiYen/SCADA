@@ -17,7 +17,7 @@ internal sealed class PointReferenceStore(ScadaDbContext database, RoleAccess ac
 
     public async Task<OperationResult> ReadAsync(Guid id, ClaimsPrincipal principal, CancellationToken token)
     {
-        if (!await database.Set<EquipmentData.Point>().AnyAsync(point => point.Id == id, token))
+        if (!await database.Set<Point>().AnyAsync(point => point.Id == id, token))
         {
             return OperationResult.Missing;
         }

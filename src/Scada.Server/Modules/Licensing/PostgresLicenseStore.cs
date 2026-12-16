@@ -15,7 +15,7 @@ internal sealed class PostgresLicenseStore(ScadaDbContext database)
     }
 
     public Task<OfflineLicense.Document?> ReadAsync(CancellationToken cancellationToken) =>
-        database.Set<EquipmentData.StoredLicense>().AsNoTracking()
+        database.Set<StoredLicense>().AsNoTracking()
             .Select(license => new OfflineLicense.Document(license.Payload, license.Signature))
             .SingleOrDefaultAsync(cancellationToken);
 

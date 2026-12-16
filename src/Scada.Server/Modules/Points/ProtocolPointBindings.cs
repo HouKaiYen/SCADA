@@ -255,27 +255,27 @@ internal sealed class ProtocolPointBindings(ScadaDbContext database, TimeProvide
 
     private IQueryable<ModbusBinding> Modbus() =>
         from mapping in database.Set<ModbusPoint>()
-        join point in database.Set<EquipmentData.Point>() on mapping.PointId equals point.Id
-        join device in database.Set<EquipmentData.Device>() on point.DeviceId equals device.Id
+        join point in database.Set<Point>() on mapping.PointId equals point.Id
+        join device in database.Set<Device>() on point.DeviceId equals device.Id
         where !point.IsCalculated && device.Protocol == "modbus"
         select new ModbusBinding { Mapping = mapping, Point = point };
 
     private IQueryable<BacnetBinding> Bacnet() =>
         from mapping in database.Set<BacnetPoint>()
-        join point in database.Set<EquipmentData.Point>() on mapping.PointId equals point.Id
-        join device in database.Set<EquipmentData.Device>() on point.DeviceId equals device.Id
+        join point in database.Set<Point>() on mapping.PointId equals point.Id
+        join device in database.Set<Device>() on point.DeviceId equals device.Id
         where !point.IsCalculated && device.Protocol == "bacnetIp"
         select new BacnetBinding { Mapping = mapping, Point = point };
 
     private sealed class ModbusBinding
     {
         public required ModbusPoint Mapping { get; init; }
-        public required EquipmentData.Point Point { get; init; }
+        public required Point Point { get; init; }
     }
 
     private sealed class BacnetBinding
     {
         public required BacnetPoint Mapping { get; init; }
-        public required EquipmentData.Point Point { get; init; }
+        public required Point Point { get; init; }
     }
 }

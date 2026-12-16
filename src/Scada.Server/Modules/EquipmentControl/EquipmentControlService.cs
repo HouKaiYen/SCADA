@@ -4,6 +4,7 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Accounts.Roles;
+using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.EquipmentControl;
 
@@ -77,9 +78,9 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
         RoleAccess access = scope.ServiceProvider.GetRequiredService<RoleAccess>();
         Guid[] points = batch.Select(item => item.Request.PointId).Distinct().ToArray();
         Dictionary<Guid, Target> targets = await (
-            from binding in database.Set<EquipmentData.PointBinding>().AsNoTracking()
-            join point in database.Set<EquipmentData.Point>().AsNoTracking() on binding.PointId equals point.Id
-            join device in database.Set<EquipmentData.Device>().AsNoTracking() on point.DeviceId equals device.Id
+            from binding in database.Set<PointBinding>().AsNoTracking()
+            join point in database.Set<Point>().AsNoTracking() on binding.PointId equals point.Id
+            join device in database.Set<Device>().AsNoTracking() on point.DeviceId equals device.Id
             where points.Contains(point.Id) && point.Enabled && !point.IsCalculated && device.Protocol == "simulation"
             select new Target(point.Id, device.Id, binding.Address)).ToDictionaryAsync(item => item.PointId, token);
 
@@ -172,8 +173,8 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
     }
 
     private static Task<string?> FeedbackAddressAsync(ScadaDbContext database, Guid deviceId, Guid pointId, CancellationToken token) =>
-        (from binding in database.Set<EquipmentData.PointBinding>().AsNoTracking()
-         join point in database.Set<EquipmentData.Point>().AsNoTracking() on binding.PointId equals point.Id
+        (from binding in database.Set<PointBinding>().AsNoTracking()
+         join point in database.Set<Point>().AsNoTracking() on binding.PointId equals point.Id
          where point.Id == pointId && point.DeviceId == deviceId && point.Enabled && !point.IsCalculated
          select binding.Address).SingleOrDefaultAsync(token);
 

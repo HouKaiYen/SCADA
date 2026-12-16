@@ -31,7 +31,7 @@ internal sealed class EfAccountStore(ScadaDbContext database) : IAccountStore
 
     public async Task<bool> InsertAsync(string username, string hash, string role, CancellationToken cancellationToken)
     {
-        ScadaDbContext.Account account = new() { Username = username, PasswordHash = hash, Role = role };
+        Account account = new() { Username = username, PasswordHash = hash, Role = role };
         database.Accounts.Add(account);
         try
         {
