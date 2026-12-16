@@ -5,7 +5,7 @@ import {
 } from '@/features/control-usage/model/point-usage';
 import type { BoardPlacement, PointLinks } from '@/features/equipment';
 import { AlarmTargetField } from '@/features/alarm-location';
-import { boardShows, setBoardShows } from '@/features/point-board/board-pages';
+import { boardShows, setBoardShows } from '@/features/point-board';
 
 /** 建置流程中，點位編輯畫面顯示的排程與連動使用情形、控制摘要、警報跳到欄位。 */
 export const pointLinks: PointLinks = {

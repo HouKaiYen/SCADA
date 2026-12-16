@@ -1,12 +1,10 @@
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { StatusMarker } from '@/shared/floor-plan';
-import type { BoardEntry } from './board-context';
-import type { TileDisplay } from './point-board';
-import type { TileView } from './use-board-view';
+import type { BoardEntry } from '../model/board-context';
+import type { TileDisplay } from '../model/point-board';
+import type { TileView } from '../model/tile-view';
 
 /** tone：重大、一般、提示為觸發中的等級，offline 為無法判斷 */
-export type TileTone = 'normal' | 'offline' | '重大' | '一般' | '提示';
-
 /**
  * 一格：圖示、圖示＋名稱、圖示＋名稱＋狀態，或整張卡片。
  * 監控時點選開啟明細；卡片模式直接操作卡片內的開關。

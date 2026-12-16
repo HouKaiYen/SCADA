@@ -7,10 +7,10 @@ import {
   loadBoardContext,
   resolveItem,
   type BoardEntry,
-} from './board-context';
-import { sectionStyle } from './board-layout';
+} from '../model/board-context';
+import { sectionStyle } from '../model/board-layout';
 import { SectionTiles } from './SectionTiles';
-import { useBoardView } from './use-board-view';
+import { useBoardView } from '../hooks/use-board-view';
 import './point-board.css';
 
 const alarmHeadings = {

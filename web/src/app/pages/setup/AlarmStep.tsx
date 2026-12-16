@@ -29,7 +29,7 @@ import {
 } from '@/features/alarms';
 import { AlarmTrial, type Trial } from '@/features/alarms';
 import { PointAlarmDrawer } from '@/features/alarms';
-import { boardGroups, boardShows } from '@/features/point-board/board-pages';
+import { boardGroups, boardShows } from '@/features/point-board';
 import { boardPages } from '@/features/site';
 import { pointLinks } from './point-links';
 import { targetName } from '@/features/alarm-location';

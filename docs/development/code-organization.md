@@ -191,7 +191,7 @@ public Task<IResult> ListAsync(CancellationToken cancellationToken)
 |---|---|---|
 | 前端分層表 | 已依任務 2.1 的依賴圖定案 | 搬移時發現未列的引用，依同樣原則調整本表 |
 | `@/` 路徑別名 | 已導入（`tsconfig.json` 的 `paths`，Vite 以 `resolve.tsconfigPaths` 沿用） | 已由 ESLint 禁止跨功能相對路徑與 `../../` |
-| 公開入口、分層 | `npm --prefix web run lint`（`eslint-plugin-boundaries`）；未搬移的功能與共用元件群列在 `eslint.config.js` 的 `legacyFeatures`、`legacySharedGroups`，暫不檢查 | 任務 3.x 搬完一個移除一個，任務 3.8 清空 |
+| 公開入口、分層 | `npm --prefix web run lint`（`eslint-plugin-boundaries`）；所有功能與共用元件群皆檢查，沒有例外 | 任務 3.8 已清空暫時例外 |
 | 循環依賴 | 執行期循環由 lint（`import-x/no-cycle`）檢查，目前為零；只有 `import type` 的型別循環以 `npx madge --circular --extensions ts,tsx src` 檢查，目前 4 個 | 任務 3.1、3.2、3.4、3.8 解開型別循環 |
 | 檔名、資料夾名、識別字命名 | lint（`eslint-plugin-check-file`、`@typescript-eslint/naming-convention`），全部檔案適用、無例外 | 已導入；任務 3.9 加入禁止舊組件後綴 |
 | 前端功能結構與術語表改名 | 審閱 | 任務 3.1–3.9 逐功能完成 |

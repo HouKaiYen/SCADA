@@ -1,4 +1,4 @@
-import type { BoardContext } from './board-context';
+import type { BoardContext } from '../model/board-context';
 import { BoardGridEditor } from './BoardGridEditor';
 import {
   fitSection,
@@ -7,9 +7,9 @@ import {
   pageRow,
   placeSection,
   sectionStyle,
-} from './board-layout';
-import type { BoardItem, PointBoard } from './point-board';
-import { useGridDrag } from './use-grid-drag';
+} from '../model/board-layout';
+import type { BoardItem, PointBoard } from '../model/point-board';
+import { useGridDrag } from '../hooks/use-grid-drag';
 
 /**
  * 所見即所得的點位總表編輯：分區放在整頁格線上（拖曳標題列移動、拉右下角調整大小），

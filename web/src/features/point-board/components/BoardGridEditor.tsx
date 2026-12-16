@@ -5,8 +5,13 @@ import {
   type BoardContext,
   type BoardEntry,
   resolveItem,
-} from './board-context';
-import { columnsOf, displayOf, gridStyle, placeTile } from './board-grid';
+} from '../model/board-context';
+import {
+  columnsOf,
+  displayOf,
+  gridStyle,
+  placeTile,
+} from '../model/board-grid';
 import { BoardTile } from './BoardTile';
 import {
   itemKey,
@@ -14,10 +19,10 @@ import {
   type BoardItem,
   type BoardSection,
   type PointBoard,
-} from './point-board';
-import { useBoardView } from './use-board-view';
-import { gridPitch, tileMinSpan } from './tile-measure';
-import { useGridDrag } from './use-grid-drag';
+} from '../model/point-board';
+import { useBoardView } from '../hooks/use-board-view';
+import { gridPitch, tileMinSpan } from '../model/tile-measure';
+import { useGridDrag } from '../hooks/use-grid-drag';
 
 /** 與 CSS 的 --board-row、--board-gap 一致 */
 export const boardRow = 44;

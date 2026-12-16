@@ -37,19 +37,10 @@ const featureLayers = {
   'point-board': 8,
 };
 
-/**
- * 暫時例外：尚未改為新結構的功能，不檢查分層與公開入口（共用元件群已全部經 index.ts）。
- * 依 standardize-codebase-architecture 任務 3.x 搬完一個就移除一個；任務 3.8 清空。
- */
-const legacyFeatures = ['point-board'];
-
 const toPattern = (names) =>
   names.length === 1 ? names[0] : `@(${names.join('|')})`;
 const lowerLayerFeatures = (layer) =>
   Object.keys(featureLayers).filter((name) => featureLayers[name] < layer);
-const migratedFeatures = Object.keys(featureLayers).filter(
-  (name) => !legacyFeatures.includes(name),
-);
 
 const entry = { fileInternalPath: 'index.ts' };
 
@@ -73,8 +64,8 @@ const dependencyPolicies = [
     from: { element: { type: 'feature' } },
     allow: { to: { element: { type: 'shared', ...entry } } },
   },
-  // 已遷移的功能：只引用較低層功能的公開入口
-  ...migratedFeatures
+  // 功能只引用較低層功能的公開入口
+  ...Object.keys(featureLayers)
     .map((name) => {
       const lower = lowerLayerFeatures(featureLayers[name]);
       return {
@@ -86,37 +77,6 @@ const dependencyPolicies = [
                   type: 'feature',
                   captured: { feature: toPattern(lower) },
                   ...entry,
-                },
-              },
-            }
-          : undefined,
-      };
-    })
-    .filter((policy) => policy.allow),
-  // 暫時例外：未遷移的功能可引用任何功能（不可引用 app）
-  {
-    from: {
-      element: {
-        type: 'feature',
-        captured: { feature: toPattern(legacyFeatures) },
-      },
-    },
-    allow: { to: { element: { type: 'feature' } } },
-  },
-  // 暫時例外：未遷移的對象還沒有 index.ts，可引用內部檔案（分層仍依上方規則）
-  ...migratedFeatures
-    .map((name) => {
-      const lower = lowerLayerFeatures(featureLayers[name]).filter((target) =>
-        legacyFeatures.includes(target),
-      );
-      return {
-        from: { element: { type: 'feature', captured: { feature: name } } },
-        allow: lower.length
-          ? {
-              to: {
-                element: {
-                  type: 'feature',
-                  captured: { feature: toPattern(lower) },
                 },
               },
             }

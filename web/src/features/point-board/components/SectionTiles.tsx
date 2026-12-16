@@ -1,9 +1,9 @@
 import type { CSSProperties, ReactNode } from 'react';
-import type { BoardEntry } from './board-context';
-import { columnsOf, displayOf, gridStyle } from './board-grid';
+import type { BoardEntry } from '../model/board-context';
+import { columnsOf, displayOf, gridStyle } from '../model/board-grid';
 import { BoardTile } from './BoardTile';
-import type { BoardSection } from './point-board';
-import type { TileView } from './use-board-view';
+import type { BoardSection } from '../model/point-board';
+import type { TileView } from '../model/tile-view';
 
 /** 一個分區的格子，依分區格線排列；監控與版面預覽共用。 */
 export function SectionTiles({

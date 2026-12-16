@@ -1,4 +1,4 @@
-import type { PointBoard } from './point-board';
+import type { PointBoard } from '../model/point-board';
 
 /** 內容依子系統與頁面保存，同一頁給不同子系統用時各自設定。 */
 const keyOf = (subsystemId: string, pageId: string) =>
