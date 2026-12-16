@@ -1,13 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $server = Join-Path (Split-Path -Parent $PSScriptRoot) 'src/Scada.Server'
-$misplaced = Get-ChildItem -LiteralPath $server -File -Force -Filter '*.cs' |
-    Where-Object Name -CNE 'Program.cs'
-
-if ($misplaced) {
-    throw ("Move root C# files into their owning Modules/<Feature>/ or infrastructure directory: " +
-        ($misplaced.Name -join ', '))
-}
-
+# 根目錄與模組外的業務類別由 tests/Scada.Server.Tests/Architecture 的架構測試檢查。
+# 這裡只留架構測試看不到的語法規則：公開的 HTTP Controller action 用區塊主體。
 $expressionActions = foreach ($file in Get-ChildItem -LiteralPath $server -File -Recurse -Filter '*Controller.cs') {
     $tree = [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText([IO.File]::ReadAllText($file.FullName))
     foreach ($node in $tree.GetRoot().DescendantNodes()) {
