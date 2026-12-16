@@ -42,7 +42,7 @@ web/src/
 - 其他功能只能從 `index.ts` 引用：`import { SitePage } from '@/features/site'`。不得引用其他功能的內部檔案（例如 `@/features/site/model/site-pages`）。
 - 功能內部用相對路徑；跨資料夾用 `@/` 別名，不寫兩層以上的 `../../`。
 - `index.ts` 逐項具名匯出其他功能需要的東西，不寫 `export *`。
-- 不得有循環依賴。
+- 不得有循環依賴，包含只有 `import type` 的型別循環。
 - 功能分層，只能引用自己這層以下的功能；同層之間不互相引用，需要共用時把共用部分移到較低的層。
 
 | 層 | 功能 |
@@ -57,7 +57,7 @@ web/src/
 | 1 基礎 | `auth`、`subsystems` |
 | 0 共用 | `shared/*` |
 
-新增功能時在此表登記所屬的層。
+新增功能時在此表與 `web/eslint.config.js` 的 `featureLayers` 登記所屬的層。
 
 - 組合多個功能的整頁（建置流程步驟頁、依子系統切換的圖控頁、排程與連動分頁）放在 `app/pages/`，不放在任何一個功能裡。
 - 下層組件需要上層的組件或資料時，下層只定義所需的 props 型別，由 `app/pages/` 組合時傳入。例如 ③ 點位警報欄位需要 `alarm-location` 的攝影機選擇、② 位址表的「使用情形」需要點位資料。
@@ -189,8 +189,10 @@ public Task<IResult> ListAsync(CancellationToken cancellationToken)
 | 規則 | 目前的檢查方式 | 由工具強制的時機 |
 |---|---|---|
 | 前端分層表 | 已依任務 2.1 的依賴圖定案 | 搬移時發現未列的引用，依同樣原則調整本表 |
-| `@/` 路徑別名 | 已導入（`tsconfig.json` 的 `paths`，Vite 以 `resolve.tsconfigPaths` 沿用） | 任務 2.3 起由 ESLint 檢查跨功能相對路徑 |
-| 公開入口、分層、循環依賴、檔名 | 審閱 | 任務 2.3 起由 ESLint 檢查，未搬移的功能列為暫時例外；任務 3.8 清空例外 |
+| `@/` 路徑別名 | 已導入（`tsconfig.json` 的 `paths`，Vite 以 `resolve.tsconfigPaths` 沿用） | 已由 ESLint 禁止跨功能相對路徑與 `../../` |
+| 公開入口、分層 | `npm --prefix web run lint`（`eslint-plugin-boundaries`）；未搬移的功能與共用元件群列在 `eslint.config.js` 的 `legacyFeatures`、`legacySharedGroups`，暫不檢查 | 任務 3.x 搬完一個移除一個，任務 3.8 清空 |
+| 循環依賴 | 執行期循環由 lint（`import-x/no-cycle`）檢查，目前為零；只有 `import type` 的型別循環以 `npx madge --circular --extensions ts,tsx src` 檢查，目前 4 個 | 任務 3.1、3.2、3.4、3.8 解開型別循環 |
+| 檔名、資料夾名、識別字命名 | lint（`eslint-plugin-check-file`、`@typescript-eslint/naming-convention`），全部檔案適用、無例外 | 已導入；任務 3.9 加入禁止舊組件後綴 |
 | 前端功能結構與術語表改名 | 審閱 | 任務 3.1–3.9 逐功能完成 |
 | 後端建置設定 | `dotnet format` 檢查程式碼風格與明確型別 | 任務 4.1 |
 | 後端 xUnit 測試 | 目前為 `dotnet run --project tests/Scada.ProtocolTests` | 任務 4.2 改為 `dotnet test SCADA.slnx` |
