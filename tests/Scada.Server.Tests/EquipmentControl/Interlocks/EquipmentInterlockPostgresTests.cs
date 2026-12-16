@@ -8,28 +8,17 @@ using Scada.Server.Modules.EquipmentControl;
 using Scada.Server.Modules.EquipmentControl.Interlocks;
 using Scada.Server.Modules.Accounts.Roles;
 
-internal static class EquipmentInterlockScenarios
-{
-    public static void Run()
-    {
-        Guid first = Guid.NewGuid();
-        Guid second = Guid.NewGuid();
-        InterlockCondition[] conditions = [new(first, "equal", 1), new(second, "greaterThan", 10)];
-        Dictionary<Guid, double> values = new() { [first] = 1 };
-        Expect(EquipmentInterlockEvaluation.Evaluate(conditions, false, values) == true);
-        Expect(EquipmentInterlockEvaluation.Evaluate(conditions, true, values) is null);
-        values[second] = 11;
-        Expect(EquipmentInterlockEvaluation.Evaluate(conditions, true, values) == true);
-        Expect(EquipmentInterlockEvaluation.ShouldDispatch(false, true));
-        Expect(!EquipmentInterlockEvaluation.ShouldDispatch(true, true));
-        Expect(!EquipmentInterlockEvaluation.ShouldDispatch(true, null));
-        values[second] = 9;
-        Expect(EquipmentInterlockEvaluation.Evaluate(conditions, true, values) == false);
-        Console.WriteLine("PASS: equipment-control / all, any, unknown and transition deduplication");
-    }
+namespace Scada.Server.Tests.EquipmentControl.Interlocks;
 
-    public static async Task VerifyPostgresAsync(string connection)
+/// <summary>需要 PostgreSQL：設定 SCADA_INTERLOCK_TEST_CONNECTION 時執行（CI 一律設定）。</summary>
+public sealed class EquipmentInterlockPostgresTests
+{
+    [SkippableFact]
+    public async Task InterlockRulesWriteAcrossSystemsConfirmFeedbackAndStopWhenDisabled()
     {
+        string? connection = Environment.GetEnvironmentVariable("SCADA_INTERLOCK_TEST_CONNECTION");
+        Skip.If(connection is null, "未設定 SCADA_INTERLOCK_TEST_CONNECTION，略過 PostgreSQL 情境。");
+
         using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(20));
         CancellationToken token = timeout.Token;
         Guid source = Guid.NewGuid();
@@ -97,51 +86,41 @@ internal static class EquipmentInterlockScenarios
         InterlockDefinition definition = new(true, [new(source, "greaterThan", 9), new(source, "lessThan", 20)],
             [new(first, 1), new(second, 2)]);
         await SampleAsync(0);
-        Expect((await settings.SaveAsync(ruleId, 0, true, definition, token)).Status == Scada.Server.Modules.OperationStatus.Completed);
+        Assert.True((await settings.SaveAsync(ruleId, 0, true, definition, token)).Status == Scada.Server.Modules.OperationStatus.Completed);
         await control.StartAsync(token);
         await worker.StartAsync(token);
         try
         {
             await SampleAsync(11);
             List<EquipmentControlAudit> audit = await AuditAsync(2);
-            Expect(audit.Select(item => item.PointId).SequenceEqual([first, second]));
-            Expect(audit.All(item => item.Source == "Interlock" && item.Outcome == "written"));
-            Expect(await driver.ReadAsync("first", token) == 1 && await driver.ReadAsync("second", token) == 2);
+            Assert.True(audit.Select(item => item.PointId).SequenceEqual([first, second]));
+            Assert.True(audit.All(item => item.Source == "Interlock" && item.Outcome == "written"));
+            Assert.True(await driver.ReadAsync("first", token) == 1 && await driver.ReadAsync("second", token) == 2);
             await Task.Delay(1100, token);
-            Expect((await AuditAsync(2)).Count == 2);
+            Assert.True((await AuditAsync(2)).Count == 2);
             InterlockDefinition edited = definition with { Actions = [new(second, 3)] };
-            Expect((await settings.SaveAsync(ruleId, 1, true, edited, token)).Status == Scada.Server.Modules.OperationStatus.Completed);
-            Expect((await AuditAsync(3))[^1].Value == 3);
-            Expect((await settings.SaveAsync(ruleId, 2, false, edited, token)).Status == Scada.Server.Modules.OperationStatus.Completed);
+            Assert.True((await settings.SaveAsync(ruleId, 1, true, edited, token)).Status == Scada.Server.Modules.OperationStatus.Completed);
+            Assert.True((await AuditAsync(3))[^1].Value == 3);
+            Assert.True((await settings.SaveAsync(ruleId, 2, false, edited, token)).Status == Scada.Server.Modules.OperationStatus.Completed);
             await SampleAsync(0);
             await Task.Delay(600, token);
             await SampleAsync(12);
             await Task.Delay(1100, token);
-            Expect((await AuditAsync(3)).Count == 3);
+            Assert.True((await AuditAsync(3)).Count == 3);
 
             EquipmentControlAudit[] conflict = await Task.WhenAll(
                 control.ExecuteAsync(new EquipmentControlRequest(first, 4, "fixture-schedule", EquipmentCommandSource.Schedule), token),
                 control.ExecuteAsync(new EquipmentControlRequest(first, 5, operatorName, EquipmentCommandSource.Manual), token),
                 control.ExecuteAsync(new EquipmentControlRequest(first, 6, "fixture-rule", EquipmentCommandSource.Interlock), token));
-            Expect(conflict.Select(item => item.Source).SequenceEqual(["Schedule", "Manual", "Interlock"]));
-            Expect(conflict.Select(item => item.Outcome).SequenceEqual(["superseded", "superseded", "written"]));
-            Expect(conflict[0].ExecutedAt is null && conflict[1].ExecutedAt is null && conflict[2].Feedback == "confirmed");
-            Expect(await driver.ReadAsync("first", token) == 6);
+            Assert.True(conflict.Select(item => item.Source).SequenceEqual(["Schedule", "Manual", "Interlock"]));
+            Assert.True(conflict.Select(item => item.Outcome).SequenceEqual(["superseded", "superseded", "written"]));
+            Assert.True(conflict[0].ExecutedAt is null && conflict[1].ExecutedAt is null && conflict[2].Feedback == "confirmed");
+            Assert.True(await driver.ReadAsync("first", token) == 6);
         }
         finally
         {
             await worker.StopAsync(CancellationToken.None);
             await control.StopAsync(CancellationToken.None);
-        }
-
-        Console.WriteLine("PASS: equipment-control / PostgreSQL interlock rules, cross-system writes, feedback and disable");
-    }
-
-    private static void Expect(bool condition)
-    {
-        if (!condition)
-        {
-            throw new InvalidOperationException("Unexpected equipment interlock decision.");
         }
     }
 }

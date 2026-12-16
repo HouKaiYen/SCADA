@@ -16,7 +16,7 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="Scada.ProtocolTests" />
+    <InternalsVisibleTo Include="Scada.Server.Tests" />
     <None Update="Licenses/BACnet-4.0.0.txt" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

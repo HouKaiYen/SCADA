@@ -73,9 +73,6 @@ jobs:
       - name: Build SCADA
         run: dotnet build SCADA.slnx --no-restore
 
-      - name: Verify Modbus and BACnet protocol simulations
-        run: dotnet run --project tests/Scada.ProtocolTests --no-build
-
       - name: Verify bootstrap and point identity
         env:
           ConnectionStrings__Scada: Host=127.0.0.1;Port=5432;Database=scada_ci;Username=scada_ci;Password=scada-ci-disposable
@@ -85,6 +82,12 @@ jobs:
           PGUSER: scada_ci
           PGPASSWORD: scada-ci-disposable
         run: npm --prefix web run test:bdd
+
+      # 在 API 行為測試之後執行：PostgreSQL 情境會遷移資料庫並寫入測試資料
+      - name: Run server tests
+        env:
+          SCADA_INTERLOCK_TEST_CONNECTION: Host=127.0.0.1;Port=5432;Database=scada_ci;Username=scada_ci;Password=scada-ci-disposable
+        run: dotnet test tests/Scada.Server.Tests --no-build
 
   windows-hooks:
     runs-on: windows-latest
@@ -104,5 +107,5 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
-      - name: Verify notification-area states
-        run: dotnet run --project tests/Scada.Tray.Tests
+      - name: Run notification-area tests
+        run: dotnet test tests/Scada.Tray.Tests

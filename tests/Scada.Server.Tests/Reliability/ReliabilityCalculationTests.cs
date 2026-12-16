@@ -1,9 +1,12 @@
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Reliability;
 
-internal static class ReliabilityScenarios
+namespace Scada.Server.Tests.Reliability;
+
+public sealed class ReliabilityCalculationTests
 {
-    public static void Verify()
+    [Fact]
+    public void OverlapWindowBoundariesSampleExpiryAndFormula()
     {
         DateTime start = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         Guid operating = Guid.NewGuid();
@@ -22,27 +25,26 @@ internal static class ReliabilityScenarios
             new(fault, start.AddSeconds(90), 0, "good"),
         ];
 
+        // 故障與遺失重疊的區間只計入 B 一次
         ReliabilityReport result = ReliabilityCalculation.Calculate(
             binding, start, start.AddSeconds(120), operatingSamples, faultSamples);
-        if (result.Operating != TimeSpan.FromSeconds(30) || result.FaultOrMissing != TimeSpan.FromSeconds(60)
-            || result.Intervals.Count != 4 || result.Intervals[2].State != "faultAndMissing")
-        {
-            throw new InvalidOperationException("Fault and missing intervals must contribute to B only once.");
-        }
+        Assert.Equal(TimeSpan.FromSeconds(30), result.Operating);
+        Assert.Equal(TimeSpan.FromSeconds(60), result.FaultOrMissing);
+        Assert.Equal(4, result.Intervals.Count);
+        Assert.Equal("faultAndMissing", result.Intervals[2].State);
 
+        // 查詢區間之前的最後一筆讀值也要納入
         ReliabilityReport clipped = ReliabilityCalculation.Calculate(
             binding, start.AddSeconds(20), start.AddSeconds(35), operatingSamples, faultSamples);
-        if (clipped.Operating != TimeSpan.FromSeconds(10) || clipped.FaultOrMissing != TimeSpan.FromSeconds(5))
-        {
-            throw new InvalidOperationException("History should include samples immediately before the requested window.");
-        }
+        Assert.Equal(TimeSpan.FromSeconds(10), clipped.Operating);
+        Assert.Equal(TimeSpan.FromSeconds(5), clipped.FaultOrMissing);
 
+        // 讀值過期後視為遺失
         ReliabilityReport expiry = ReliabilityCalculation.Calculate(
             binding, start, start.AddSeconds(90), [new(operating, start, 1, "good")], [new(fault, start, 0, "good")]);
-        if (expiry.Operating != TimeSpan.FromSeconds(60) || expiry.FaultOrMissing != TimeSpan.FromSeconds(30))
-        {
-            throw new InvalidOperationException("Expired readings must become missing.");
-        }
+        Assert.Equal(TimeSpan.FromSeconds(60), expiry.Operating);
+        Assert.Equal(TimeSpan.FromSeconds(30), expiry.FaultOrMissing);
+
         (double OperatingHours, double FaultHours, double Expected)[] examples =
         [
             (0, 0, 100),
@@ -54,11 +56,7 @@ internal static class ReliabilityScenarios
         foreach ((double operatingHours, double faultHours, double expected) in examples)
         {
             ReliabilityReport report = new(TimeSpan.FromHours(operatingHours), TimeSpan.FromHours(faultHours), []);
-            if (Math.Abs(report.Percent - expected) > 1e-10)
-            {
-                throw new InvalidOperationException("Incorrect reliability percentage.");
-            }
+            Assert.Equal(expected, report.Percent, 10);
         }
-        Console.WriteLine("PASS: reliability-analysis / overlap, window boundaries, sample expiry and formula");
     }
 }

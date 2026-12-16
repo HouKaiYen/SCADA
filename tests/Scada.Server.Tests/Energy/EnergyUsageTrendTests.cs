@@ -1,9 +1,12 @@
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Energy;
 
-internal static class EnergyUsageScenarios
+namespace Scada.Server.Tests.Energy;
+
+public sealed class EnergyUsageTrendTests
 {
-    public static void Run()
+    [Fact]
+    public void CumulativeUsageHandlesOutageAndCounterReset()
     {
         Guid point = Guid.NewGuid();
         DateTime start = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -17,14 +20,12 @@ internal static class EnergyUsageScenarios
             new(point, start.AddHours(5), 6, "good")
         ];
         EnergyUsageTrend trend = EnergyUsageTrend.Calculate(samples);
-        if (trend.Total != 9 || trend.Intervals.Count != 5
-            || trend.Intervals[1].Quality != "missing" || trend.Intervals[2].Usage is not null
-            || trend.Intervals[3].Quality != "counterDecreased" || trend.Intervals[4].Usage != 4
-            || EnergyUsageTrend.Calculate(samples[..1]).Total is not null)
-        {
-            throw new InvalidOperationException("Unexpected energy usage or quality.");
-        }
-
-        Console.WriteLine("PASS: energy-management / cumulative usage, outage and counter reset");
+        Assert.Equal(9, trend.Total);
+        Assert.Equal(5, trend.Intervals.Count);
+        Assert.Equal("missing", trend.Intervals[1].Quality);
+        Assert.Null(trend.Intervals[2].Usage);
+        Assert.Equal("counterDecreased", trend.Intervals[3].Quality);
+        Assert.Equal(4, trend.Intervals[4].Usage);
+        Assert.Null(EnergyUsageTrend.Calculate(samples[..1]).Total);
     }
 }
