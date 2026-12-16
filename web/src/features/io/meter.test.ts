@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { copyEquipment } from './equipment-copy';
-import type { Area, Equipment, IoData } from './io';
+import type { Area } from '@/features/communication';
+import type { Equipment, IoData } from './io';
 import {
   bindMeterItem,
   chooseMeterAddress,

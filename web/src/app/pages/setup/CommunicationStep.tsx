@@ -1,21 +1,26 @@
 import { useState, type ReactNode } from 'react';
 import {
   aggregateStatus,
+  BacnetDevices,
+  ConnectionForm,
   connectionLabel,
   formatSerial,
-  withTiming,
+  loadConnections,
+  ModulePanel,
+  modulesOf,
+  moduleStatus,
+  saveConnections,
   toConnection,
+  withTiming,
+  type AddressUsage,
+  type CommunicationData,
   type ModbusConnection,
-} from './communication';
-import { BacnetDevices } from './BacnetDevices';
-import { loadConnections, saveConnections } from './communication-store';
-import { modulesOf, moduleStatus, type IoData } from '@/features/io/io';
+} from '@/features/communication';
+import { DeviceImportDialog } from '@/features/device-files/DeviceImportDialog';
+import { addressUsage } from '@/features/io/address-usage';
+import type { IoData } from '@/features/io/io';
 import { loadIo, saveIo } from '@/features/io/io-store';
-import { ModulePanel } from '@/features/io/ModulePanel';
 import { CountdownToast, StatusBadge } from '@/shared/ui';
-import { ConnectionForm } from './ConnectionForm';
-import { DeviceImportDialog } from './DeviceImportDialog';
-import './communication.css';
 
 type Transport = 'tcp' | 'rtu';
 type Editing =
@@ -57,6 +62,11 @@ export function CommunicationStep() {
     setMessage(text);
     closeRejection();
   }
+
+  /** 通訊資料併回預覽資料（設備與點位不變） */
+  const changeCommunication = (next: CommunicationData, text: string) =>
+    changeIo({ ...io, ...next }, text);
+  const usage = addressUsage(io);
 
   function remove(connection: ModbusConnection) {
     const count = modulesOf(io.modules, connection.id).length;
@@ -210,7 +220,8 @@ export function CommunicationStep() {
           ) : undefined
         }
         io={io}
-        onIoChange={changeIo}
+        usage={usage}
+        onIoChange={changeCommunication}
         onReject={reject}
         connections={tcp}
         columns={['IP', '連接埠']}
@@ -262,7 +273,8 @@ export function CommunicationStep() {
           ) : undefined
         }
         io={io}
-        onIoChange={changeIo}
+        usage={usage}
+        onIoChange={changeCommunication}
         onReject={reject}
         connections={rtu}
         columns={['序列埠', '串列參數']}
@@ -282,7 +294,8 @@ export function CommunicationStep() {
         key={bacnetNew}
         startNew={bacnetNew > 0}
         data={io}
-        onChange={(next) => changeIo(next, '')}
+        usage={usage}
+        onChange={(next) => changeCommunication(next, '')}
         onReject={reject}
         renderStatus={(status) => <StatusBadge status={status} />}
       />
@@ -310,6 +323,7 @@ const editingTransport = (editing: Editing, original?: ModbusConnection) =>
 function ConnectionTable({
   title,
   io,
+  usage,
   onIoChange,
   onReject,
   connections,
@@ -322,8 +336,9 @@ function ConnectionTable({
   title: string;
   /** 此類連線的新增或編輯表單 */
   form?: ReactNode;
-  io: IoData;
-  onIoChange: (next: IoData, message: string) => void;
+  io: CommunicationData;
+  usage: AddressUsage;
+  onIoChange: (next: CommunicationData, message: string) => void;
   onReject: (message: string) => void;
   connections: readonly ModbusConnection[];
   columns: readonly string[];
@@ -385,7 +400,7 @@ function ConnectionTable({
                       <StatusBadge
                         status={aggregateStatus(
                           modulesOf(io.modules, item.id).map((module) => {
-                            const status = moduleStatus(module, io);
+                            const status = moduleStatus(module, usage);
                             return status === 'online'
                               ? { good: 1, lost: 0 }
                               : status === 'offline'
@@ -413,6 +428,7 @@ function ConnectionTable({
                           connectionId={item.id}
                           transport={item.transport}
                           data={io}
+                          usage={usage}
                           onChange={onIoChange}
                           onReject={onReject}
                           renderStatus={(status) => (

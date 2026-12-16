@@ -1,33 +1,21 @@
 import type { AlarmTarget } from './alarm-target';
 import type { CardRows, IconKind, IconState } from '@/shared/floor-plan';
 import {
-  isBacnetArea,
-  objectTypeOf,
-  objectTypes,
-  type BacnetArea,
-} from './bacnet-objects';
-import type { CodeRadix } from './code-radix';
-import {
+  addressRef,
   aggregateStatus,
+  canWrite,
+  defaultConversion,
+  formatRef,
+  isBitArea,
+  isRegister,
+  wordsOf,
+  type IoAddress,
+  type IoModule,
   type LinkStatus,
-} from '@/features/communication/communication';
+  type NumberConversion,
+} from '@/features/communication';
+import type { CodeRadix } from './code-radix';
 
-export type ModbusArea =
-  'coil' | 'discreteInput' | 'inputRegister' | 'holdingRegister';
-/** Modbus 區段或 BACnet 物件類型 */
-export type Area = ModbusArea | BacnetArea;
-export type RegisterFormat =
-  | 'uint16'
-  | 'int16'
-  | 'uint32'
-  | 'int32'
-  | 'float32'
-  | 'uint64'
-  | 'int64'
-  | 'float64'
-  /** BCD：每 4 位元為一位十進位數字（水表等），16 位元與 32 位元 */
-  | 'bcd16'
-  | 'bcd32';
 export type AlarmLevel = '重大' | '一般' | '提示';
 export type AlarmCondition = 'on' | 'off' | 'high' | 'low' | 'code';
 /** 多狀態點位的一種狀態：代碼、顯示文字與警報等級（未設定等級時不產生警報）。 */
@@ -55,52 +43,6 @@ export function onOffCodes<T extends CodeState>(
 export type PairCode = '10' | '01' | '00' | '11';
 /** 雙位元組合的一種狀態。 */
 export type PairState = CodeState & { readonly code: PairCode };
-
-/** Modbus 通訊模組：連線底下的一個站號，例如 IO 模組、PLC、電表。 */
-export type ModbusModule = {
-  readonly id: string;
-  readonly connectionId: string;
-  readonly name: string;
-  readonly unitId: number;
-  /** 預覽用：模擬模組通訊是否正常 */
-  readonly online: boolean;
-};
-
-/** BACnet/IP 設備：以 IP 與連接埠直接通訊，不需先建立連線。 */
-export type BacnetDevice = {
-  readonly id: string;
-  readonly protocol: 'bacnetIp';
-  readonly name: string;
-  readonly host: string;
-  readonly port: number;
-  /** 預覽用：模擬設備通訊是否正常 */
-  readonly online: boolean;
-};
-
-/** 通訊位址的來源 */
-export type IoModule = ModbusModule | BacnetDevice;
-
-export const isBacnet = (module: IoModule): module is BacnetDevice =>
-  'protocol' in module;
-
-export const modulesOf = (
-  modules: readonly IoModule[],
-  connectionId: string,
-): ModbusModule[] =>
-  modules.filter(
-    (item): item is ModbusModule =>
-      !isBacnet(item) && item.connectionId === connectionId,
-  );
-
-/** 模組上的一個原始通訊位址：一個位元、一個 16 位元暫存器或一個 BACnet 物件。 */
-export type IoAddress = {
-  readonly id: string;
-  readonly moduleId: string;
-  readonly area: Area;
-  /** 協定位址（自 0 起）；BACnet 為物件編號 */
-  readonly offset: number;
-  readonly note: string;
-};
 
 export type MeterKind = 'electric' | 'water';
 /** 電表與水表的量測項目 */
@@ -164,22 +106,7 @@ export type Decode =
       /** 訊號反向：讀取時 0、1 互換，寫入時送出相反值 */
       readonly invert?: boolean;
     }
-  | {
-      readonly kind: 'number';
-      readonly format: RegisterFormat;
-      readonly lowWordFirst: boolean;
-      readonly swapBytes: boolean;
-      readonly decimals: number;
-      readonly multiplier: number;
-      /** 小數位取自此位址的值（優先於固定小數位） */
-      readonly decimalsSource?: string;
-      /** 倍率取自此位址的值（優先於固定倍率） */
-      readonly multiplierSource?: string;
-      /** 倍率來源的值作為 10 的次方，例如單位代碼 3＝×1000 */
-      readonly multiplierPower?: boolean;
-      /** 原始值等於此值時不可判定，例如通訊不良時讀到全 FF */
-      readonly invalidValue?: number;
-    }
+  | ({ readonly kind: 'number' } & NumberConversion)
   | {
       /** BACnet 類比物件：讀值即工程值，只設定顯示的小數位 */
       readonly kind: 'analog';
@@ -266,52 +193,6 @@ export type IoData = {
   points: IoPoint[];
 };
 
-const prefixes: Record<ModbusArea, string> = {
-  coil: '0',
-  discreteInput: '1',
-  inputRegister: '3',
-  holdingRegister: '4',
-};
-const areaByPrefix: Record<string, ModbusArea> = {
-  '0': 'coil',
-  '1': 'discreteInput',
-  '3': 'inputRegister',
-  '4': 'holdingRegister',
-};
-const areaOrder: readonly Area[] = [
-  'coil',
-  'discreteInput',
-  'inputRegister',
-  'holdingRegister',
-  ...objectTypes.map((item) => item.area),
-];
-
-export const areaNames: Record<ModbusArea, string> = {
-  coil: 'Coil（0x）',
-  discreteInput: 'Discrete Input（1x）',
-  inputRegister: 'Input Register（3x）',
-  holdingRegister: 'Holding Register（4x）',
-};
-
-export const formats: readonly RegisterFormat[] = [
-  'uint16',
-  'int16',
-  'uint32',
-  'int32',
-  'float32',
-  'uint64',
-  'int64',
-  'float64',
-  'bcd16',
-  'bcd32',
-];
-
-/** Coil（0x）、Holding Register（4x）與 BACnet 輸出、值物件可寫入，其餘只能讀取。 */
-export const canWrite = (area: Area) =>
-  area === 'coil' ||
-  area === 'holdingRegister' ||
-  objectTypeOf(area)?.writable === true;
-
 /** 實際值設定的說明，例如「實際值：運轉回授」。 */
 export function accessSummary(point: IoPoint, data: IoData) {
   if (!point.writable) return '';
@@ -319,146 +200,6 @@ export function accessSummary(point: IoPoint, data: IoData) {
     (item) => item.id === point.feedbackPointId,
   );
   return feedback ? `實際值：${feedback.pointName}` : '無實際值';
-}
-
-export const maxBatch = 500;
-
-export const isBitArea = (area: Area) =>
-  area === 'coil' || area === 'discreteInput' || area.startsWith('binary');
-
-/** Modbus 16 位元暫存器：需選擇解碼方式，可拆成多個點位。 */
-export const isRegister = (area: Area) =>
-  area === 'inputRegister' || area === 'holdingRegister';
-
-export const wordsOf = (format: RegisterFormat) =>
-  format.endsWith('64') ? 4 : format.endsWith('32') ? 2 : 1;
-
-/** BCD 資料型別：每 4 位元為一位十進位數字。 */
-export const isBcd = (format: RegisterFormat) => format.startsWith('bcd');
-
-/** 以 Modbus 參考位址表示：00001、10001、30001、40001，超過 9999 用 6 碼；BACnet 物件為 AI-3。 */
-export function formatRef(area: Area, offset: number) {
-  if (isBacnetArea(area)) return `${objectTypeOf(area)?.code}-${offset}`;
-  const number = offset + 1;
-  return `${prefixes[area]}${String(number).padStart(number > 9999 ? 5 : 4, '0')}`;
-}
-
-export const addressRef = (item: Pick<IoAddress, 'area' | 'offset'>) =>
-  formatRef(item.area, item.offset);
-
-/** 解析 5 或 6 碼參考位址，首碼 0／1／3／4 決定區段。 */
-export function parseRef(
-  text: string,
-): { area: ModbusArea; offset: number } | undefined {
-  const value = text.trim();
-  if (!/^[0134](\d{4}|\d{5})$/.test(value)) return undefined;
-  const number = Number(value.slice(1));
-  if (number < 1 || number > 65536) return undefined;
-  return { area: areaByPrefix[value[0]], offset: number - 1 };
-}
-
-type NewAddress = Omit<IoAddress, 'id'>;
-
-/** 手動加範圍：起訖須同一區段。 */
-export function generateRange(
-  moduleId: string,
-  from: string,
-  to: string,
-  note: string,
-): { ok: true; addresses: NewAddress[] } | { ok: false; error: string } {
-  const start = parseRef(from);
-  const end = parseRef(to === '' ? from : to);
-  if (!start || !end)
-    return { ok: false, error: '位址須為 00001、10001、30001、40001 這類格式' };
-  if (start.area !== end.area)
-    return { ok: false, error: '起訖位址須在同一區段（首碼相同）' };
-  if (end.offset < start.offset)
-    return { ok: false, error: '結束位址不可小於起始位址' };
-  const count = end.offset - start.offset + 1;
-  if (count > maxBatch)
-    return { ok: false, error: `單次最多 ${maxBatch} 個位址` };
-  return {
-    ok: true,
-    addresses: Array.from({ length: count }, (_, index) => ({
-      moduleId,
-      area: start.area,
-      offset: start.offset + index,
-      note: count === 1 ? note.trim() : '',
-    })),
-  };
-}
-
-/** 以協定位址（自 0 起，Modbus 封包中的位址）與區段加範圍，換算為參考位址後產生。 */
-export function generateProtocolRange(
-  moduleId: string,
-  area: ModbusArea,
-  from: string,
-  to: string,
-  note: string,
-): ReturnType<typeof generateRange> {
-  const parse = (text: string) => {
-    const value = text.trim();
-    if (!/^\d+$/.test(value)) return undefined;
-    const number = Number(value);
-    return number <= 65535 ? number : undefined;
-  };
-  const start = parse(from);
-  const end = to.trim() === '' ? start : parse(to);
-  if (start === undefined || end === undefined)
-    return { ok: false, error: '協定位址須為 0–65535 的整數' };
-  return generateRange(
-    moduleId,
-    formatRef(area, start),
-    formatRef(area, end),
-    note,
-  );
-}
-
-/** 解析 CSV 或自 Excel 貼上的表格：位址, 備註(選填)。第一列為標題時略過。 */
-export function parseImport(moduleId: string, text: string) {
-  const addresses: NewAddress[] = [];
-  const errors: { line: number; message: string }[] = [];
-  text.split(/\r?\n/).forEach((raw, index) => {
-    if (raw.trim() === '') return;
-    const [cell = '', note = ''] = raw.split(/\t|,/).map((item) => item.trim());
-    const ref = parseRef(cell);
-    if (!ref) {
-      if (index !== 0)
-        errors.push({ line: index + 1, message: `位址「${cell}」不正確` });
-      return;
-    }
-    addresses.push({ moduleId, ...ref, note });
-  });
-  return { addresses, errors };
-}
-
-/** 合併新位址，略過同模組同區段同位址的重複項目。 */
-export function mergeAddresses(
-  existing: readonly IoAddress[],
-  added: readonly NewAddress[],
-  createId: () => string,
-) {
-  const keys = new Set(
-    existing.map((item) => `${item.moduleId}|${item.area}|${item.offset}`),
-  );
-  const addresses = [...existing];
-  let count = 0;
-  for (const item of added) {
-    const key = `${item.moduleId}|${item.area}|${item.offset}`;
-    if (keys.has(key)) continue;
-    keys.add(key);
-    addresses.push({ ...item, id: createId() });
-    count++;
-  }
-  return { addresses, added: count, skipped: added.length - count };
-}
-
-export function sortAddresses(list: readonly IoAddress[]) {
-  return [...list].sort(
-    (a, b) =>
-      areaOrder.indexOf(a.area) - areaOrder.indexOf(b.area) ||
-      a.offset - b.offset,
-  );
 }
 
 /** 點位實際使用的位址（數值型別可能跨多個暫存器）；缺少的暫存器回傳 undefined。 */
@@ -500,18 +241,6 @@ export function sourceUsers(addressId: string, data: IoData) {
     ].filter(Boolean);
     return roles.length ? [{ point, role: roles.join('、') }] : [];
   });
-}
-
-/** 工程值 = 原始值 × 10^(−小數位) × 倍率；小數位須為 −15–15 的整數。 */
-export function engineeringValue(
-  raw: number,
-  decimals: number,
-  multiplier: number,
-): number | undefined {
-  if (!Number.isFinite(raw) || !Number.isFinite(multiplier)) return undefined;
-  if (!Number.isInteger(decimals) || decimals < -15 || decimals > 15)
-    return undefined;
-  return raw * Math.pow(10, -decimals) * multiplier;
 }
 
 /** 檢查點位的位址是否完整、是否與其他點位重疊。 */
@@ -709,11 +438,7 @@ export type NumberDecode = Extract<Decode, { kind: 'number' }>;
 
 export const defaultNumber: NumberDecode = {
   kind: 'number',
-  format: 'uint16',
-  lowWordFirst: false,
-  swapBytes: false,
-  decimals: 0,
-  multiplier: 1,
+  ...defaultConversion,
 };
 
 const isBitLike = (decode: Decode) =>
@@ -801,18 +526,6 @@ export function alarmLevelOf(point: IoPoint): AlarmLevel | undefined {
   if (!states) return point.alarm.level;
   const set = new Set(states.map((row) => row.level));
   return severity.find((level) => set.has(level));
-}
-
-export function moduleStatus(module: IoModule, data: IoData): LinkStatus {
-  const ids = new Set(
-    data.addresses
-      .filter((item) => item.moduleId === module.id)
-      .map((item) => item.id),
-  );
-  const count = data.points.filter((item) => ids.has(item.addressId)).length;
-  return aggregateStatus([
-    module.online ? { good: count, lost: 0 } : { good: 0, lost: count },
-  ]);
 }
 
 export function equipmentStatus(equipmentId: string, data: IoData): LinkStatus {

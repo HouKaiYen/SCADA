@@ -5,13 +5,11 @@ import {
   orderedSubsystems,
 } from '@/features/subsystems';
 import type { PlaceInfo } from './alarm-defaults';
-import { bacnetDecode } from './bacnet';
-import { isBacnetArea } from './bacnet-objects';
+import { bacnetDecode } from './bacnet-decode';
+import { isBacnetArea, isBitArea, type Area } from '@/features/communication';
 import {
   defaultNumber,
-  isBitArea,
   type AlarmLevel,
-  type Area,
   type Decode,
   type Equipment,
   type IoData,

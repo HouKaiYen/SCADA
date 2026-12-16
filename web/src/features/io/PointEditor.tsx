@@ -1,5 +1,12 @@
 import { applyAlarmDefaults } from './alarm-defaults';
-import { objectTypeOf } from './bacnet-objects';
+import {
+  objectTypeOf,
+  addressRef,
+  isBitArea,
+  isRegister,
+  canWrite,
+  type IoAddress,
+} from '@/features/communication';
 import { pairStatesForIcon, toBitPair, toSingleBit } from './bit-pair';
 import { PairDecodeFields } from './BitPairFields';
 import { PointAlarmFields } from './PointAlarmFields';
@@ -7,18 +14,13 @@ import { hasHistory } from './history-sampling';
 import { PointHistoryFields } from './PointHistoryFields';
 import { BitFieldFields, CodeRows, withStates } from './StateFields';
 import {
-  addressRef,
-  isBitArea,
   isNumeric,
-  isRegister,
   pointProblem,
   rangeLabel,
-  canWrite,
   removeConfirmText,
   removePoint,
   usedAddresses,
   type Decode,
-  type IoAddress,
   type IoData,
   type IoPoint,
 } from './io';

@@ -1,20 +1,22 @@
 import {
   defaultNumber,
-  isRegister,
   newPoint,
   pointsOnAddress,
   removePoint,
   replaceAddress,
-  sortAddresses,
   sourceUsers,
   type Equipment,
-  type IoAddress,
   type IoData,
   type IoPoint,
   type MeterItemKey,
   type MeterKind,
-  type RegisterFormat,
 } from './io';
+import {
+  isRegister,
+  sortAddresses,
+  type IoAddress,
+  type RegisterFormat,
+} from '@/features/communication';
 import { decodeFor } from './point-shared';
 
 export const energySubsystem = 'energy';

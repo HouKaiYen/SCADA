@@ -1,4 +1,4 @@
-import type { ModbusConnection } from './communication';
+import type { ModbusConnection } from '../model/communication';
 
 const connectionsKey = 'scada-preview-connections';
 

@@ -2,29 +2,29 @@ import {
   defaultRetries,
   defaultTimeoutMs,
   type ModbusConnection,
-} from '@/features/communication/communication';
-import { bacnetDecode } from './bacnet';
-import { isBacnetArea } from './bacnet-objects';
-import { defaultEquipmentIcon } from './icons';
-import {
+  isBacnetArea,
   canWrite,
-  defaultNumber,
   formatRef,
   isBacnet,
   isBitArea,
-  newPoint,
-  pointsOnAddress,
   wordsOf,
   type Area,
+  type IoAddress,
+  type IoModule,
+  type RegisterFormat,
+} from '@/features/communication';
+import { bacnetDecode } from './bacnet-decode';
+import { defaultEquipmentIcon } from './icons';
+import {
+  defaultNumber,
+  newPoint,
+  pointsOnAddress,
   type Decode,
   type Equipment,
-  type IoAddress,
   type IoData,
-  type IoModule,
   type IoPoint,
   type MeterItemKey,
   type MeterKind,
-  type RegisterFormat,
 } from './io';
 import { energySubsystem, hasPages } from './meter';
 

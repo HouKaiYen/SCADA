@@ -1,32 +1,32 @@
 import { Fragment, useState, type ReactNode } from 'react';
-import { AddressPanel } from '@/features/io/AddressPanel';
+import './communication.css';
+import { isBacnet, type BacnetDevice } from '../model/address';
+import { moduleStatus, type AddressUsage } from '../model/address-usage';
 import {
   defaultBacnetPort,
   validateBacnetDevice,
   type BacnetDraft,
-} from '@/features/io/bacnet';
-import { objectTypes } from '@/features/io/bacnet-objects';
-import {
-  isBacnet,
-  moduleStatus,
-  pointsOnAddress,
-  type BacnetDevice,
-  type IoData,
-} from '@/features/io/io';
-import type { LinkStatus } from './communication';
+} from '../model/bacnet';
+import { objectTypes } from '../model/bacnet-objects';
+import type { LinkStatus } from '../model/communication';
+import type { CommunicationData } from '../model/communication-data';
+import { AddressPanel } from './AddressPanel';
 
 /** ② 的 BACnet/IP 設備：維護設備的 IP 與連接埠，展開可管理設備的物件。 */
 export function BacnetDevices({
   data,
+  usage,
   startNew = false,
   onChange,
   onReject,
   renderStatus,
 }: {
-  data: IoData;
+  data: CommunicationData;
+  /** 位址被點位使用的情形，由頁面提供 */
+  usage: AddressUsage;
   /** 由「新增連線」選擇 BACnet/IP 時，直接打開新增表單 */
   startNew?: boolean;
-  onChange: (next: IoData) => void;
+  onChange: (next: CommunicationData) => void;
   /** 操作被拒，資料不變 */
   onReject: (message: string) => void;
   renderStatus: (status: LinkStatus) => ReactNode;
@@ -45,12 +45,12 @@ export function BacnetDevices({
       (item) => item.moduleId === device.id,
     );
     const assigned = objects.filter(
-      (item) => pointsOnAddress(item.id, data).length > 0,
+      (item) => usage.pointsOn(item.id) > 0,
     ).length;
     return { count: objects.length, assigned };
   };
 
-  function change(next: IoData, text: string) {
+  function change(next: CommunicationData, text: string) {
     onChange(next);
     if (text) setMessage(text);
   }
@@ -184,7 +184,7 @@ export function BacnetDevices({
                           {expanded ? ' ▲' : ' ▼'}
                         </button>
                       </td>
-                      <td>{renderStatus(moduleStatus(device, data))}</td>
+                      <td>{renderStatus(moduleStatus(device, usage))}</td>
                       <td>
                         <div className="row-actions">
                           <button
@@ -205,6 +205,7 @@ export function BacnetDevices({
                           <AddressPanel
                             module={device}
                             data={data}
+                            usage={usage}
                             onChange={change}
                             onReject={reject}
                           />

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { objectTypes, type BacnetArea } from './bacnet-objects';
-import './io.css';
+import { objectTypes, type BacnetArea } from '../model/bacnet-objects';
+import './address.css';
 
 /** 選擇 BACnet 物件類型並輸入編號範圍。 */
 export function ObjectRangeForm({

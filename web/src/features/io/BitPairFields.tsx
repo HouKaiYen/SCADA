@@ -1,5 +1,6 @@
 import { pairCandidates, pairCodeLabel } from './bit-pair';
-import { addressRef, type IoData, type IoPoint, type PairState } from './io';
+import { addressRef } from '@/features/communication';
+import { type IoData, type IoPoint, type PairState } from './io';
 
 type PairDecode = Extract<IoPoint['decode'], { kind: 'bitPair' }>;
 

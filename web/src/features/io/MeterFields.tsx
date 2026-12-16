@@ -1,6 +1,6 @@
 import type { Equipment, IoData, MeterKind } from './io';
 import { meterKindNames, meterSettings, missingItems } from './meter';
-import { ModuleOptions } from './ModuleOptions';
+import { ModuleOptions } from '@/features/communication';
 import './meter.css';
 
 /** 能源管理的表：類型與通訊模組；各項目的位址在點位表中選擇。 */

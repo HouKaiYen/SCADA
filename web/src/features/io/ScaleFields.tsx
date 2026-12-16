@@ -5,15 +5,12 @@ import {
   isRegister,
   sortAddresses,
   type IoAddress,
-  type IoData,
-  type NumberDecode,
-} from './io';
-import {
   decodeBcd,
   decodeNumber,
   parseRawValue,
   rawHex,
-} from './number-decode';
+} from '@/features/communication';
+import { type IoData, type NumberDecode } from './io';
 import './io.css';
 
 /** 數值解碼的小數位、倍率與無效值：小數位與倍率可為固定值或取自另一個通訊位址，並提供試算。 */

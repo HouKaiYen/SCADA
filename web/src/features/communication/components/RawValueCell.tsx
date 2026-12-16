@@ -1,25 +1,16 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { addressRef, isRegister, type IoAddress } from '../model/address';
 import {
   byteOrders,
   conversionTable,
   readingText,
   type AddressReadings,
   type ByteOrder,
-} from './address-readings';
-import {
-  addressRef,
-  isRegister,
-  type IoAddress,
-  type RegisterFormat,
-} from './io';
-import { convertedText } from './number-decode';
-
-/** 點位目前使用的型別與順序，在換算表中框起來。 */
-export type UsedDecode = ByteOrder & {
-  readonly format: RegisterFormat;
-  readonly pointName: string;
-};
+} from '../model/address-readings';
+import type { UsedDecode } from '../model/address-usage';
+import type { RegisterFormat } from '../model/register-format';
+import { convertedText } from '../model/number-decode';
 
 /**
  * ② 位址表的原始值：暫存器以 16 進位顯示，滑鼠移過或鍵盤停留時

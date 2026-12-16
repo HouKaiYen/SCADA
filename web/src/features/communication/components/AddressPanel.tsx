@@ -1,27 +1,24 @@
 import { useState } from 'react';
-import { demoAddressReadings } from './address-readings';
-import { demoReadFaults, demoReadings } from './io-store';
-import { RawValueCell, type UsedDecode } from './RawValueCell';
-import { generateObjects, parseObjectImport } from './bacnet';
-import { objectTypeOf } from './bacnet-objects';
 import {
   addressRef,
-  generateRange,
-  generateProtocolRange,
   areaNames,
   formatRef,
+  generateProtocolRange,
+  generateRange,
   isBacnet,
-  type ModbusArea,
   mergeAddresses,
   parseImport,
-  pointsOnAddress,
-  sourceUsers,
   sortAddresses,
-  type IoData,
   type IoModule,
-} from './io';
+  type ModbusArea,
+} from '../model/address';
+import type { AddressUsage } from '../model/address-usage';
+import { generateObjects, parseObjectImport } from '../model/bacnet';
+import { objectTypeOf } from '../model/bacnet-objects';
+import type { CommunicationData } from '../model/communication-data';
 import { ObjectRangeForm } from './ObjectRangeForm';
-import './io.css';
+import { RawValueCell } from './RawValueCell';
+import './address.css';
 
 type Method = 'range' | 'import';
 
@@ -29,12 +26,15 @@ type Method = 'range' | 'import';
 export function AddressPanel({
   module,
   data,
+  usage,
   onChange,
   onReject,
 }: {
   module: IoModule;
-  data: IoData;
-  onChange: (next: IoData, message: string) => void;
+  data: CommunicationData;
+  /** 位址被點位使用的情形，由頁面提供 */
+  usage: AddressUsage;
+  onChange: (next: CommunicationData, message: string) => void;
   /** 操作被拒，資料不變 */
   onReject: (message: string) => void;
 }) {
@@ -45,24 +45,9 @@ export function AddressPanel({
   const addresses = sortAddresses(
     data.addresses.filter((item) => item.moduleId === module.id),
   );
-  // 預覽版示範：展開時臨時讀取模組所有位址（含未使用），正式版由後端診斷讀取
-  const readings = demoAddressReadings(data, demoReadings, demoReadFaults);
   const [readAt] = useState(() =>
     new Date().toLocaleTimeString('zh-TW', { hour12: false }),
   );
-  const usedDecodes = (addressId: string): UsedDecode[] =>
-    data.points.flatMap((point) =>
-      point.addressId === addressId && point.decode.kind === 'number'
-        ? [
-            {
-              format: point.decode.format,
-              lowWordFirst: point.decode.lowWordFirst,
-              swapBytes: point.decode.swapBytes,
-              pointName: point.pointName,
-            },
-          ]
-        : [],
-    );
 
   function add(list: Parameters<typeof mergeAddresses>[1], extra = '') {
     const result = mergeAddresses(data.addresses, list, () =>
@@ -178,8 +163,7 @@ export function AddressPanel({
               </tr>
             )}
             {addresses.map((item) => {
-              const points = pointsOnAddress(item.id, data);
-              const sources = sourceUsers(item.id, data);
+              const users = usage.usersOf(item.id);
               return (
                 <tr key={item.id}>
                   <th scope="row">
@@ -213,36 +197,22 @@ export function AddressPanel({
                     <RawValueCell
                       address={item}
                       addresses={addresses}
-                      readings={readings}
-                      used={usedDecodes(item.id)}
+                      readings={usage.readings}
+                      used={usage.decodesOf(item.id)}
                     />
                   </td>
                   <td>
-                    {points.length === 0 && sources.length === 0 ? (
+                    {users.length === 0 ? (
                       <span className="unassigned">未使用</span>
                     ) : (
-                      points
-                        .map((point) => {
-                          const equipment = data.equipment.find(
-                            (e) => e.id === point.equipmentId,
-                          );
-                          const part =
-                            point.addressId !== item.id ? '（後續字組）' : '';
-                          return `${equipment?.name ?? ''}｜${point.pointName}${part}`;
-                        })
-                        .concat(
-                          sources.map(
-                            ({ point, role }) => `${point.pointName} 的${role}`,
-                          ),
-                        )
-                        .join('、')
+                      users.join('、')
                     )}
                   </td>
                   <td>
                     <button
                       type="button"
                       onClick={() => {
-                        if (points.length > 0 || sources.length > 0) {
+                        if (users.length > 0) {
                           onReject(
                             `${addressRef(item)} 已被點位使用，請先在 ③ 移除點位。`,
                           );

@@ -1,5 +1,8 @@
-import { moduleSource } from './module-source';
-import { loadConnections } from '@/features/communication/communication-store';
+import {
+  moduleSource,
+  loadConnections,
+  type IoAddress,
+} from '@/features/communication';
 import { pointUsage, usageText } from '@/features/control-usage/point-usage';
 import { useState } from 'react';
 import { StatusBadge } from '@/shared/ui';
@@ -33,7 +36,6 @@ import {
   replaceAddress,
   rangeLabel,
   type Decode,
-  type IoAddress,
   type IoData,
   type IoPoint,
 } from './io';

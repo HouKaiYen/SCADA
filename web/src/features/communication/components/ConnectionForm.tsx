@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import './communication.css';
 import {
   baudRates,
   connectionLabel,
@@ -7,7 +8,7 @@ import {
   type ConnectionDraft,
   type ConnectionErrors,
   type ModbusConnection,
-} from './communication';
+} from '../model/communication';
 
 /** 新增或編輯 Modbus 連線；編輯時類型固定。 */
 export function ConnectionForm({

@@ -1,6 +1,6 @@
-import { connectionLabel } from '@/features/communication/communication';
-import { loadConnections } from '@/features/communication/communication-store';
-import { isBacnet, modulesOf, type IoModule } from './io';
+import { loadConnections } from '../api/communication-store';
+import { isBacnet, modulesOf, type IoModule } from '../model/address';
+import { connectionLabel } from '../model/communication';
 
 /** 通訊模組選單的選項：Modbus 模組依連線分組，BACnet/IP 設備另成一組。 */
 export function ModuleOptions({ modules }: { modules: readonly IoModule[] }) {

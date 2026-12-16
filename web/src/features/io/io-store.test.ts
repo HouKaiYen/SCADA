@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isBacnet } from './io';
+import { isBacnet } from '@/features/communication';
 import { loadIo, saveIo } from './io-store';
 
 describe('預覽資料升版', () => {

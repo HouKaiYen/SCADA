@@ -5,13 +5,11 @@ import {
   formats,
   wordsOf,
   type IoAddress,
-  type NumberDecode,
-} from './io';
-import {
   convertAllFormats,
   convertedText as shown,
   parseRawValue,
-} from './number-decode';
+} from '@/features/communication';
+import { type NumberDecode } from './io';
 import './io.css';
 
 /** 換算結果的顯示：整數原樣（超過安全整數範圍改科學記號），小數取 7 位有效數字。 */

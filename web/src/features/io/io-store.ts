@@ -1,17 +1,19 @@
-import type { ReadFault } from './address-readings';
+import {
+  type ReadFault,
+  type Area,
+  type BacnetDevice,
+  type IoAddress,
+  type IoModule,
+  type ModbusModule,
+} from '@/features/communication';
 import {
   defaultNumber,
   emptyAlarm,
   type Alarm,
-  type Area,
-  type BacnetDevice,
   type Equipment,
   type Decode,
-  type IoAddress,
   type IoData,
-  type IoModule,
   type IoPoint,
-  type ModbusModule,
 } from './io';
 import { bindMeterItem, hasPages, meterItems } from './meter';
 

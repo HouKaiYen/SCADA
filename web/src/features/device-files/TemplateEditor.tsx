@@ -1,5 +1,16 @@
 import { useState } from 'react';
-import { objectTypes } from '@/features/io/bacnet-objects';
+import {
+  objectTypes,
+  areaNames,
+  canWrite,
+  formatRef,
+  formats,
+  isBitArea,
+  isRegister,
+  type Area,
+  type ModbusArea,
+  type RegisterFormat,
+} from '@/features/communication';
 import {
   maxCoilBlock,
   maxRegisterBlock,
@@ -10,17 +21,6 @@ import {
   type DeviceTemplate,
   type TemplatePoint,
 } from '@/features/io/device-template';
-import {
-  areaNames,
-  canWrite,
-  formatRef,
-  formats,
-  isBitArea,
-  isRegister,
-  type Area,
-  type ModbusArea,
-  type RegisterFormat,
-} from '@/features/io/io';
 import { energySubsystem, meterItems } from '@/features/io/meter';
 import { subsystems } from '@/features/subsystems';
 
