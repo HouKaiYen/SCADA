@@ -1,5 +1,5 @@
-import type { SiteFloor } from './site-floors';
-import { usePlanSrc } from './use-plan-src';
+import type { SiteFloor } from '../model/site-floors';
+import { usePlanSrc } from '../hooks/use-plan-src';
 import './page-plan.css';
 
 /** 頁面清單的圖面縮圖，點選開啟圖面設定。 */

@@ -4,13 +4,13 @@ import { AlarmStep } from '@/features/alarms/AlarmStep';
 import { CommunicationStep } from '@/features/communication/CommunicationStep';
 import { AssignmentStep } from '@/features/io/AssignmentStep';
 import { ScheduleAutomationTabs } from '@/features/automation/ScheduleAutomationTabs';
-import { loadSiteConfig } from '@/features/site/site-floor-store';
-import { PreviewSubsystemList } from '@/features/subsystems/PreviewSubsystemList';
-import { PreviewSubsystemSettings } from '@/features/subsystems/PreviewSubsystems';
+import { loadSiteConfig } from '@/features/site';
 import {
+  PreviewSubsystemList,
   isConfigured,
   subsystems,
-} from '@/features/subsystems/preview-subsystems';
+} from '@/features/subsystems';
+import { PreviewSubsystemSettings } from './PreviewSubsystems';
 import {
   blockingStep,
   defaultStep,

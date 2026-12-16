@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { DeviceCard } from '@/shared/floor-plan';
-import type { SiteFloor } from '@/features/site/site-floors';
+import type { SiteFloor } from '@/features/site';
 import { AlarmRows } from './AlarmRows';
 import {
   initialBoard,

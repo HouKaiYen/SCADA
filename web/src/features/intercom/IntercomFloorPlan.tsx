@@ -6,7 +6,7 @@ import type {
   FloorPoint,
 } from '@/shared/floor-plan';
 import { DevicePlan } from '@/features/graphics/DevicePlan';
-import type { SiteFloor } from '@/features/site/site-floors';
+import type { SiteFloor } from '@/features/site';
 import './intercom-floor-plan.css';
 
 const points: Omit<FloorPoint, 'level'>[] = [

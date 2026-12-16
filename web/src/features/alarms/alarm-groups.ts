@@ -1,6 +1,6 @@
 import type { IconKind } from '@/shared/floor-plan';
 import type { AlarmLevel } from '@/features/io/io';
-import type { SiteFloor } from '@/features/site/site-floors';
+import type { SiteFloor } from '@/features/site';
 import { alarmLevels, type AlarmRow } from './alarm-rows';
 
 /** 多個點位合併為一則警報；任一成員觸發即發生，全部恢復才恢復。 */

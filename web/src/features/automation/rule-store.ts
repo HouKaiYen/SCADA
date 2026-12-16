@@ -1,4 +1,4 @@
-import { previewRoleLabel } from '@/features/auth/PreviewLogin';
+import { previewRoleLabel } from '@/features/auth';
 import { autoLayout, fromForm, type RuleGraph } from './rule-graph';
 
 /** 預覽中的連動規則；正式版由伺服器保存並執行。 */

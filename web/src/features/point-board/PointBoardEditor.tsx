@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { SiteFloor } from '@/features/site/site-floors';
+import type { SiteFloor } from '@/features/site';
 import { autoArrangeAll } from './auto-arrange';
 import { initialBoard, loadBoardContext } from './board-context';
 import { BoardPageEditor } from './BoardPageEditor';

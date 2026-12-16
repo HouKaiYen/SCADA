@@ -1,5 +1,4 @@
-import { isConfigured } from '@/features/subsystems/preview-subsystems';
-import { orderedSubsystems } from '@/features/subsystems/subsystem-order';
+import { isConfigured, orderedSubsystems } from '@/features/subsystems';
 
 const monitoringLinks = [
   { path: '/monitoring/alarms', label: '即時警報' },

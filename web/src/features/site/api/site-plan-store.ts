@@ -1,6 +1,6 @@
-import { previewFloorImage } from '@/features/graphics/devices/preview-floor';
-import type { SiteFloor } from './site-floors';
-import { demoPlan, type SitePlan } from './site-plan';
+import { previewFloorImage } from './preview-floor';
+import type { SiteFloor } from '../model/site-floors';
+import { demoPlan, type SitePlan } from '../model/site-plan';
 
 /** 預覽版將圖檔存在瀏覽器的 IndexedDB；localStorage 容量不足以存圖。 */
 const storeName = 'plans';

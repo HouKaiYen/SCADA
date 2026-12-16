@@ -15,14 +15,11 @@ import { ScheduleAutomationTabs } from '@/features/automation/ScheduleAutomation
 import { LicensePage } from '@/features/licensing/LicensePage';
 import { DeviceFileEditor } from '@/features/device-files/DeviceFileEditor';
 import { OperationLog } from '@/features/operation-log/OperationLog';
-import {
-  isConfigured,
-  subsystems,
-} from '@/features/subsystems/preview-subsystems';
+import { isConfigured, subsystems } from '@/features/subsystems';
 import {
   EngineeringSetup,
   RedirectToStep,
-} from '@/features/setup/EngineeringSetup';
+} from './pages/setup/EngineeringSetup';
 import { PreviewOverview } from './PreviewOverview';
 
 export function resolvePreviewRoute(path: string) {

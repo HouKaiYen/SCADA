@@ -3,11 +3,10 @@ import { spreadPosition } from '@/features/graphics/subsystems/graphic-view';
 import { placedOn } from '@/features/io/equipment-pages';
 import { isFirePanel } from '@/features/io/fire-panel';
 import type { Equipment, IoData } from '@/features/io/io';
-import { loadSiteConfig } from '@/features/site/site-floor-store';
-import { planSizeOf, planWidth } from '@/features/site/site-plan';
+import { loadSiteConfig, planSizeOf, planWidth } from '@/features/site';
 import { covers, listedCameras } from '@/features/surveillance/camera-coverage';
 import { loadCameras } from '@/features/surveillance/camera-store';
-import { subsystems } from '@/features/subsystems/preview-subsystems';
+import { subsystems } from '@/features/subsystems';
 
 /** 沒有平面圖時以預設圖面大小判斷攝影機（與示範圖相同比例） */
 const defaultSize = { width: planWidth, height: Math.round(planWidth * 0.713) };

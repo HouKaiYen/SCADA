@@ -1,5 +1,5 @@
 import { IntercomFloorPlan } from '@/features/intercom/IntercomFloorPlan';
-import { previewFloorImage } from '../devices/preview-floor';
+import { previewFloorImage } from '@/features/site';
 import { AtsIconPreview } from './AtsIconPreview';
 import { CameraCoveragePreview } from './CameraCoveragePreview';
 import { FloorPlanDemo } from './FloorPlanDemo';

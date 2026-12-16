@@ -3,15 +3,18 @@ import { loadIo } from '@/features/io/io-store';
 import { IntercomFloorPlan } from '@/features/intercom/IntercomFloorPlan';
 import { LightingEditor } from '@/features/lighting/LightingEditor';
 import { LightingGraphic } from '@/features/lighting/LightingGraphic';
-import { loadSiteConfig } from '@/features/site/site-floor-store';
-import { isBoardPage, type SiteFloor } from '@/features/site/site-floors';
+import {
+  loadSiteConfig,
+  isBoardPage,
+  type SiteFloor,
+  planSizeOf,
+  usePlanSrc,
+} from '@/features/site';
 import { PointBoardEditor } from '@/features/point-board/PointBoardEditor';
 import { PointBoardMonitor } from '@/features/point-board/PointBoardMonitor';
-import { planSizeOf } from '@/features/site/site-plan';
-import { usePlanSrc } from '@/features/site/use-plan-src';
 import { SurveillanceEditor } from '@/features/surveillance/SurveillanceEditor';
 import { SurveillanceGraphic } from '@/features/surveillance/SurveillanceGraphic';
-import type { PreviewSubsystem } from '@/features/subsystems/preview-subsystems';
+import type { PreviewSubsystem } from '@/features/subsystems';
 import {
   loadGraphicLayout,
   saveGraphicLayout,

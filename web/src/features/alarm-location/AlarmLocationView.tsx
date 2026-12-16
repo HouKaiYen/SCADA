@@ -3,7 +3,7 @@ import { summarizeDevice, StatusMarker } from '@/shared/floor-plan';
 import { useMonitoredDevices } from '@/features/graphics/use-monitored-devices';
 import { targetHref } from '@/features/io/alarm-target';
 import { loadIo } from '@/features/io/io-store';
-import { usePlanSrc } from '@/features/site/use-plan-src';
+import { usePlanSrc } from '@/features/site';
 import {
   CameraFeed,
   CameraFeedDialog,

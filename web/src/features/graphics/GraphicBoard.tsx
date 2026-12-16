@@ -5,7 +5,7 @@ import {
   type IconKind,
   type IconState,
 } from '@/shared/floor-plan';
-import type { SiteFloor } from '@/features/site/site-floors';
+import type { SiteFloor } from '@/features/site';
 import './preview-graphics.css';
 
 export type LegendItem = {

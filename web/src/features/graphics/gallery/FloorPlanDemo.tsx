@@ -4,7 +4,7 @@ import {
   useAcknowledgements,
   defaultMarkerBaseSize,
 } from '@/shared/floor-plan';
-import { previewFloorImage } from '../devices/preview-floor';
+import { previewFloorImage } from '@/features/site';
 import { sensorDevice, type SensorInput } from '../devices/sensor-device';
 
 const sensors: SensorInput[] = [

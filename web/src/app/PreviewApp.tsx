@@ -1,8 +1,4 @@
-import {
-  PreviewLogin,
-  isPreviewRole,
-  type PreviewRole,
-} from '@/features/auth/PreviewLogin';
+import { PreviewLogin, isPreviewRole, type PreviewRole } from '@/features/auth';
 import { EquipmentIconGallery } from '@/features/graphics/gallery/EquipmentIconGallery';
 import { resolvePreviewRoute } from './preview-routes';
 import { PreviewWorkspace } from './PreviewWorkspace';

@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { EquipmentIcon } from '@/shared/ui';
-import { subsystemIcon } from './subsystem-icons';
+import { subsystemIcon } from '../model/subsystem-icons';
 import './subsystem-select.css';
 
 /** 附圖示的子系統選單；不支援自訂選單的瀏覽器只顯示文字。 */
