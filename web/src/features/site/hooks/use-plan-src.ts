@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { SitePlan } from './site-plan';
-import { loadedPlanSrc, loadPlanSrc } from './site-plan-store';
+import type { SitePlan } from '../model/site-plan';
+import { loadedPlanSrc, loadPlanSrc } from '../api/site-plan-store';
 
 /** 圖檔網址；讀取中為 undefined，圖檔遺失為 null。 */
 export function usePlanSrc(plan: SitePlan | null | undefined) {

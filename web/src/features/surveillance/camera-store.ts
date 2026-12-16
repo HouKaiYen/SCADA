@@ -1,6 +1,5 @@
 import type { MarkerPosition } from '@/shared/floor-plan';
-import { isDemoFloor } from '@/features/site/site-floor-store';
-import type { SiteFloor } from '@/features/site/site-floors';
+import { isDemoFloor, type SiteFloor } from '@/features/site';
 import { demoCameras, type Camera, type CameraView } from './cameras';
 
 const key = ({ id }: SiteFloor) => `scada-preview-cameras-${id}`;

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import type { FloorPlanImage } from '@/shared/floor-plan';
 import { EquipmentIcon } from '@/shared/ui';
 import { demoReadings, loadIo } from '@/features/io/io-store';
-import type { SiteFloor } from '@/features/site/site-floors';
+import type { SiteFloor } from '@/features/site';
 import {
   defaultLights,
   lightingSwitches,

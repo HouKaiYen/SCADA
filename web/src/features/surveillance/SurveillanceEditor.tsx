@@ -6,7 +6,7 @@ import {
   saveMarkerSize,
 } from '@/features/graphics/graphic-layout-store';
 import { MarkerSizeFields } from '@/features/graphics/MarkerSizeFields';
-import type { SiteFloor } from '@/features/site/site-floors';
+import type { SiteFloor } from '@/features/site';
 import { defaultCameras, loadCameras, saveCameras } from './camera-store';
 import { CameraPlan } from './CameraPlan';
 import { cameraStatus, newCamera, shortCameraId, type Camera } from './cameras';

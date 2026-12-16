@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { EquipmentIcon } from '@/shared/ui';
 import { defaultEquipmentIcon } from '@/features/io/icons';
 import type { Equipment, IoData } from '@/features/io/io';
-import { usePlanSrc } from '@/features/site/use-plan-src';
+import { usePlanSrc } from '@/features/site';
 import { toggleCamera } from '@/features/surveillance/camera-coverage';
 import { CameraFeed } from '@/features/surveillance/CameraFeed';
 import { locationOf } from './alarm-location';
 import { LocationPlan } from './LocationPlan';
-import '@/features/site/page-plan.css';
+import '@/features/site/components/page-plan.css';
 import './alarm-location.css';
 
 /**

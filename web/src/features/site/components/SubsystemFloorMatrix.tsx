@@ -1,8 +1,7 @@
 import { useState, type PointerEvent } from 'react';
 import { moveTo } from '@/shared/lib';
 import { EquipmentIcon } from '@/shared/ui';
-import { hasPages } from '@/features/subsystems/preview-subsystems';
-import { subsystemIcon } from '@/features/subsystems/subsystem-icons';
+import { hasPages, subsystemIcon } from '@/features/subsystems';
 import {
   isBoardPage,
   setFloorBlock,
@@ -11,7 +10,7 @@ import {
   toggleSubsystemRow,
   type SiteFloor,
   type SubsystemFloors,
-} from './site-floors';
+} from '../model/site-floors';
 import './site-settings.css';
 
 type SubsystemRow = { readonly id: string; readonly name: string };

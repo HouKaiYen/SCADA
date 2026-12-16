@@ -4,8 +4,8 @@ import type {
   MarkerPosition,
   FloorDevice,
 } from '@/shared/floor-plan';
-import type { SiteFloor } from '@/features/site/site-floors';
-import type { PreviewSubsystem } from '@/features/subsystems/preview-subsystems';
+import type { SiteFloor } from '@/features/site';
+import type { PreviewSubsystem } from '@/features/subsystems';
 
 export type MarkerPositions = Readonly<Record<string, MarkerPosition>>;
 

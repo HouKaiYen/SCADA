@@ -1,7 +1,6 @@
 import { EquipmentIcon } from '@/shared/ui';
-import { isConfigured } from './preview-subsystems';
-import { orderedSubsystems } from './subsystem-order';
-import { subsystemIcon } from './subsystem-icons';
+import { isConfigured, orderedSubsystems } from '../api/subsystem-store';
+import { subsystemIcon } from '../model/subsystem-icons';
 import './preview-subsystems.css';
 
 export function PreviewSubsystemList({

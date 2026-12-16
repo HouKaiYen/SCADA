@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-  assignPlan,
-  demoPlan,
-  planSizeOf,
-  reshapedFloors,
-  type SitePlan,
-} from './site-plan';
-import { loadSiteConfig, saveSiteConfig } from './site-floor-store';
+import { demoPlan, planSizeOf, type SitePlan } from './site-plan';
+import { assignPlan, reshapedFloors } from './site-floors';
+import { loadSiteConfig, saveSiteConfig } from '../api/site-floor-store';
 
 const plan = (id: string, width: number, height: number): SitePlan => ({
   id,

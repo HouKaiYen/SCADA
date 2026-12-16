@@ -54,7 +54,7 @@ import { PointEditor } from './PointEditor';
 import { decodeFor, siteInfo } from './point-shared';
 import { SimCell } from './SimCell';
 import { hasOnOff, isArmed, type Simulation } from './simulation';
-import { SubsystemSelect } from '@/features/subsystems/SubsystemSelect';
+import { SubsystemSelect } from '@/features/subsystems';
 import './io.css';
 
 type Picking = { mode: 'add' } | { mode: 'replace'; pointId: string };

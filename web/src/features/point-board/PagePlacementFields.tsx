@@ -8,13 +8,8 @@ import {
 import { isFirePanel } from '@/features/io/fire-panel';
 import type { Equipment, IoPoint, PagePlacement } from '@/features/io/io';
 import { siteInfo } from '@/features/io/point-shared';
-import type { SiteFloor } from '@/features/site/site-floors';
-import {
-  boardPages,
-  boardShows,
-  setBoardShows,
-  type BoardPageRef,
-} from './board-pages';
+import { boardPages, type BoardPageRef, type SiteFloor } from '@/features/site';
+import { boardShows, setBoardShows } from './board-pages';
 import type { BoardItem } from './point-board';
 import './point-board.css';
 

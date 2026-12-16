@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { Displaced } from './placed-equipment';
+import type { Displaced } from '../model/placed-equipment';
 import './site-settings.css';
 
 export type DisplacedRow = Displaced & {

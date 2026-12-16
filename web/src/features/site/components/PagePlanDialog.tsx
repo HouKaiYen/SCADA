@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import type { SiteFloor } from './site-floors';
-import { assignPlan, reshapedFloors } from './site-plan';
-import { planAccept, readPlanFile } from './site-plan-store';
-import { usePlanSrc } from './use-plan-src';
+import {
+  type SiteFloor,
+  assignPlan,
+  reshapedFloors,
+} from '../model/site-floors';
+import { planAccept, readPlanFile } from '../api/site-plan-store';
+import { usePlanSrc } from '../hooks/use-plan-src';
 import './page-plan.css';
 
 /** 頁面的平面圖：上傳或更換，並可一次套用到多個頁面。 */

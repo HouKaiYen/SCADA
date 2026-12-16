@@ -1,7 +1,7 @@
 import { useState, type PointerEvent } from 'react';
 import type { FloorPlanImage } from '@/shared/floor-plan';
 import { demoReadings, loadIo } from '@/features/io/io-store';
-import type { SiteFloor } from '@/features/site/site-floors';
+import type { SiteFloor } from '@/features/site';
 import {
   addHole,
   defaultLights,

@@ -22,7 +22,7 @@ import {
   type RegisterFormat,
 } from '@/features/io/io';
 import { energySubsystem, meterItems } from '@/features/io/meter';
-import { subsystems } from '@/features/subsystems/preview-subsystems';
+import { subsystems } from '@/features/subsystems';
 
 /** 數字欄位：保留輸入文字，空白或非數字回報 NaN，由範本檢查列出問題。 */
 function NumberInput({

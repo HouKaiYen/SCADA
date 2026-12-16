@@ -6,7 +6,7 @@ import {
   isBoardPage,
   moveFloor,
   type SiteFloor,
-} from './site-floors';
+} from '../model/site-floors';
 import './site-settings.css';
 
 const nameKey = (name: string) => name.trim().toLowerCase();

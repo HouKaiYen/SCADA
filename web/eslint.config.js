@@ -40,13 +40,12 @@ const featureLayers = {
 /**
  * 暫時例外：尚未改為新結構的功能，不檢查分層與公開入口（共用元件群已全部經 index.ts）。
  * 依 standardize-codebase-architecture 任務 3.x 搬完一個就移除一個；任務 3.8 清空。
- * `io`、`setup`、`device-files` 不在分層表，會在任務 3.3–3.6 拆解後刪除。
+ * `io`、`device-files` 不在分層表，會在任務 3.3–3.5 拆解後刪除。
  */
 const legacyFeatures = [
   'accounts',
   'alarm-location',
   'alarms',
-  'auth',
   'automation',
   'communication',
   'control-history',
@@ -63,9 +62,6 @@ const legacyFeatures = [
   'point-board',
   'reliability',
   'schedules',
-  'setup',
-  'site',
-  'subsystems',
   'surveillance',
 ];
 

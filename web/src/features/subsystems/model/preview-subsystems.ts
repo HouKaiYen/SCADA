@@ -109,14 +109,3 @@ export const subsystems = [
 ] as const;
 
 export type PreviewSubsystem = (typeof subsystems)[number];
-
-export function isConfigured(id: string) {
-  return localStorage.getItem(`scada-preview-subsystem-${id}`) !== 'disabled';
-}
-
-export function setConfigured(id: string, enabled: boolean) {
-  localStorage.setItem(
-    `scada-preview-subsystem-${id}`,
-    enabled ? 'enabled' : 'disabled',
-  );
-}

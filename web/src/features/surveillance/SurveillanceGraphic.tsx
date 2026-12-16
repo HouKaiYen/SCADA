@@ -3,7 +3,7 @@ import type { FloorPlanImage } from '@/shared/floor-plan';
 import { GraphicBoard } from '@/features/graphics/GraphicBoard';
 import { PinnedEquipment } from '@/features/graphics/PinnedCards';
 import { loadMarkerSize } from '@/features/graphics/graphic-layout-store';
-import type { SiteFloor } from '@/features/site/site-floors';
+import type { SiteFloor } from '@/features/site';
 import { cameraLegend } from './camera-legend';
 import { loadCameras } from './camera-store';
 import { CameraFeed, CameraFeedDialog } from './CameraFeed';

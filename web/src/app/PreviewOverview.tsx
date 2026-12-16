@@ -1,6 +1,6 @@
 import { LoadSheddingCard } from '@/features/energy/LoadSheddingCard';
 import { PreviewAlarms } from '@/features/alarms/PreviewAlarms';
-import { PreviewSubsystemList } from '@/features/subsystems/PreviewSubsystemList';
+import { PreviewSubsystemList } from '@/features/subsystems';
 
 export function PreviewOverview() {
   return (
