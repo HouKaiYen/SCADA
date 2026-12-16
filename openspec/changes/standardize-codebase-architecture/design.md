@@ -95,17 +95,19 @@ web/src/
 
 | 層 | 功能 |
 |---|---|
-| 8 組合 | `app`（含 `app/pages/`） |
-| 7 跨功能畫面 | `point-board` |
-| 6 紀錄與定位 | `alarm-location`、`control-history`、`control-usage`、`operation-log` |
-| 5 畫面 | `lighting`、`surveillance`、`intercom`、`elevator`、`schedules`、`automation`、`device-templates` |
-| 4 領域 | `graphics`（看板、版面、標記等核心）、`alarms`（警報處理）、`cameras`（攝影機畫面與串流來源）、`energy`、`control-targets`、`reliability`、`accounts`、`licensing` |
+| 9 組合 | `app`（含 `app/pages/`） |
+| 8 跨功能畫面 | `point-board` |
+| 7 紀錄與定位 | `alarm-location`、`control-history`、`control-usage`、`operation-log` |
+| 6 畫面 | `lighting`、`surveillance`、`intercom`、`elevator`、`schedules`、`automation`、`device-templates` |
+| 5 領域 | `graphics`（看板、版面、標記等核心）、`cameras`（攝影機畫面與串流來源）、`energy`、`control-targets`、`reliability`、`accounts`、`licensing` |
+| 4 警報 | `alarms`（警報處理；控制目標的目錄、圖控與點位總表都會引用警報） |
 | 3 設備 | `equipment`（含點位的警報設定、頁面配置、歷史儲存設定） |
 | 2 案場與通訊 | `site`、`communication` |
 | 1 基礎 | `auth`、`subsystems` |
 | 0 共用 | `shared/*` |
 
 - 下層組件需要上層的組件或資料時（例如 ③ 點位警報欄位需要 `alarm-location` 的攝影機選擇、③ 點位編輯器的使用情形與控制摘要、② 位址表的「使用情形」需要點位），由 `app/pages/` 組合時以 props 傳入，下層只定義所需的型別。
+- 警報單獨一層：控制目標的目錄列出警報群組與點位警報作為連動輸入，必須引用 `alarms`，同層不能互相引用，因此 `alarms` 放在領域層之下（2026-12-16 使用者確認，任務 3.7）。
 - 歷史儲存設定是點位設定的一部分，併入 `equipment`，不另設 `history` 功能（術語表同步修正）。
 - 實作搬移時若發現表中未列的引用，依同樣原則調整並更新本表與規範。
 
