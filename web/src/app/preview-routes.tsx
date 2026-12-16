@@ -1,5 +1,6 @@
 import { PreviewAlarmHistory, PreviewAlarms } from '@/features/alarms';
 import { AlarmLocationView } from '@/features/alarm-location/AlarmLocationView';
+import { monitoringControlSummary } from './pages/control-summary';
 import { ElevatorEditor } from '@/features/elevator/ElevatorEditor';
 import { ElevatorMonitor } from '@/features/elevator/ElevatorMonitor';
 import { EnergyEditor } from '@/features/energy/EnergyEditor';
@@ -24,7 +25,12 @@ export function resolvePreviewRoute(path: string) {
     case '/monitoring':
       return { title: '案場總覽', content: <PreviewOverview /> };
     case '/monitoring/alarm-location':
-      return { title: '警報位置與攝影機', content: <AlarmLocationView /> };
+      return {
+        title: '警報位置與攝影機',
+        content: (
+          <AlarmLocationView controlSummary={monitoringControlSummary} />
+        ),
+      };
     case '/monitoring/alarms':
       return { title: '即時警報', content: <PreviewAlarms view="live" /> };
     case '/monitoring/alarms/history':

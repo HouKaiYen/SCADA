@@ -49,7 +49,6 @@ const legacyFeatures = [
   'control-usage',
   'elevator',
   'energy',
-  'graphics',
   'intercom',
   'licensing',
   'lighting',

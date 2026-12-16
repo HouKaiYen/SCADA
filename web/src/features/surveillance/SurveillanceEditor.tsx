@@ -1,11 +1,8 @@
 import { useState } from 'react';
 import type { FloorPlanImage } from '@/shared/floor-plan';
-import { GraphicBoard } from '@/features/graphics/GraphicBoard';
-import {
-  loadMarkerSize,
-  saveMarkerSize,
-} from '@/features/graphics/graphic-layout-store';
-import { MarkerSizeFields } from '@/features/graphics/MarkerSizeFields';
+import { GraphicBoard } from '@/features/graphics';
+import { loadMarkerSize, saveMarkerSize } from '@/features/graphics';
+import { MarkerSizeFields } from '@/features/graphics';
 import type { SitePage } from '@/features/site';
 import { defaultCameras, loadCameras, saveCameras } from './camera-store';
 import { CameraPlan } from './CameraPlan';

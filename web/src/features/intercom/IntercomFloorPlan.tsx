@@ -5,7 +5,7 @@ import type {
   FloorDevice,
   FloorPoint,
 } from '@/shared/floor-plan';
-import { DevicePlan } from '@/features/graphics/DevicePlan';
+import { DevicePlan } from '@/features/graphics';
 import type { SitePage } from '@/features/site';
 import './intercom-floor-plan.css';
 

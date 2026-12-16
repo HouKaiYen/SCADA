@@ -1,5 +1,4 @@
-import { ControlSummary } from '@/features/control-history/ControlSummary';
-import { createElement, useState } from 'react';
+import { useState } from 'react';
 import {
   useAcknowledgements,
   type FloorDevice,
@@ -14,6 +13,7 @@ import {
   demoReadings,
   simValue,
   type Simulation,
+  type PointLinks,
 } from '@/features/equipment';
 import { useEquipmentDevices } from '@/features/equipment';
 
@@ -28,7 +28,15 @@ function feedbackValue(control: Point, feedback: Point, on: boolean) {
 /** 監控頁的設備狀態：開關、警報開關與警報確認。 */
 export function useMonitoredDevices(
   data: EquipmentData,
-  linkedPointId?: string,
+  {
+    controlSummary,
+    linkedPointId,
+  }: {
+    /** 控制點位旁的控制摘要，由頁面提供（控制紀錄功能） */
+    controlSummary: PointLinks['controlSummary'];
+    /** 由自動連動控制的點位，停用手動開關 */
+    linkedPointId?: string;
+  },
 ) {
   const [sim, setSim] = useState<Simulation>({});
   const acknowledgements = useAcknowledgements();
@@ -36,8 +44,7 @@ export function useMonitoredDevices(
     data,
     sim,
     linkedPointId,
-    controlSummary: (pointId, arming) =>
-      createElement(ControlSummary, { pointId, arming }),
+    controlSummary,
     onArm: (id, armed) =>
       setSim((current) => ({ ...current, [id]: { ...current[id], armed } })),
     onSwitch: (point, on) => {

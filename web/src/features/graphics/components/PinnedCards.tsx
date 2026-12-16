@@ -5,8 +5,12 @@ import {
   type FloorDevice,
   type FloorPoint,
 } from '@/shared/floor-plan';
-import { loadEquipmentData, isPinned } from '@/features/equipment';
-import { useMonitoredDevices } from './use-monitored-devices';
+import {
+  loadEquipmentData,
+  isPinned,
+  type PointLinks,
+} from '@/features/equipment';
+import { useMonitoredDevices } from '../hooks/use-monitored-devices';
 
 type CardActions = {
   /** 指到卡片時在圖面標出設備 */
@@ -63,12 +67,16 @@ export function PinnedCards({
 export function PinnedEquipment({
   subsystemId,
   pageId,
+  controlSummary,
 }: {
   subsystemId: string;
   pageId: string;
+  controlSummary: PointLinks['controlSummary'];
 }) {
   const [data] = useState(loadEquipmentData);
-  const { deviceOf, acknowledge } = useMonitoredDevices(data);
+  const { deviceOf, acknowledge } = useMonitoredDevices(data, {
+    controlSummary,
+  });
   return (
     <PinnedCards
       devices={data.equipment
