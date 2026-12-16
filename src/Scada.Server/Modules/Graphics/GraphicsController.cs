@@ -9,7 +9,7 @@ namespace Scada.Server.Modules.Graphics;
 [Controller]
 [Route("api/graphics")]
 [Authorize]
-internal sealed class GraphicsController(GraphicsApiService graphics, RoleAccess access) : ControllerBase
+internal sealed class GraphicsController(GraphicsService graphics, RoleAccess access) : ControllerBase
 {
     [HttpGet]
     public async Task<IResult> ListAsync(CancellationToken cancellationToken)
@@ -32,7 +32,7 @@ internal sealed class GraphicsController(GraphicsApiService graphics, RoleAccess
             return Results.StatusCode(403);
         }
 
-        GraphicsApiService.BackgroundRow? background = await graphics.BackgroundAsync(slug, cancellationToken);
+        GraphicsService.BackgroundRow? background = await graphics.BackgroundAsync(slug, cancellationToken);
         if (background is null)
         {
             return Results.NotFound();
@@ -52,7 +52,7 @@ internal sealed class GraphicsController(GraphicsApiService graphics, RoleAccess
 
     [HttpPut("{slug}")]
     [Authorize(Policy = AccountsModule.Import)]
-    public Task<IResult> SaveAsync([FromRoute] string slug, [FromBody] GraphicsApiService.PageInput input, CancellationToken cancellationToken)
+    public Task<IResult> SaveAsync([FromRoute] string slug, [FromBody] GraphicsService.PageInput input, CancellationToken cancellationToken)
     {
         return graphics.SaveAsync(slug, input, cancellationToken).ToHttpAsync();
     }

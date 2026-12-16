@@ -7,7 +7,7 @@ namespace Scada.Server.Modules.EquipmentControl.Schedules;
 [Controller]
 [Authorize]
 [Route("api/control/schedules/{id:guid}")]
-internal sealed class ScheduleController(ScheduleManagement schedules) : ControllerBase
+internal sealed class ScheduleController(ScheduleService schedules) : ControllerBase
 {
     [HttpGet]
     public Task<IResult> GetAsync([FromRoute] Guid id, CancellationToken token)
@@ -17,7 +17,7 @@ internal sealed class ScheduleController(ScheduleManagement schedules) : Control
 
     [HttpPut("draft")]
     [AuditedOperation("schedule.edit")]
-    public Task<IResult> EditAsync([FromRoute] Guid id, [FromBody] ScheduleManagement.Edit edit, CancellationToken token)
+    public Task<IResult> EditAsync([FromRoute] Guid id, [FromBody] ScheduleService.Edit edit, CancellationToken token)
     {
         return schedules.ExecuteAsync(id, User.Identity!.Name!, "edit", edit.Revision, edit.Definition, token);
     }

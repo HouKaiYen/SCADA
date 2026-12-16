@@ -6,7 +6,7 @@ using Scada.Server.Modules.Accounts.Roles;
 
 namespace Scada.Server.Modules.EquipmentControl.Schedules;
 
-internal sealed class ScheduleManagement(ScadaDbContext database, IConfiguration configuration, TimeProvider clock)
+internal sealed class ScheduleService(ScadaDbContext database, IConfiguration configuration, TimeProvider clock)
 {
     internal sealed record Target(Guid PointId, string Action);
     internal sealed record Definition(DateTimeOffset FirstAt, bool Weekly, DateOnly[] Holidays, Target[] Targets);

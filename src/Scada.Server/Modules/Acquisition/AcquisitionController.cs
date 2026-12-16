@@ -8,7 +8,7 @@ namespace Scada.Server.Modules.Acquisition;
 [Controller]
 [Route("api")]
 [Authorize]
-internal sealed class AcquisitionController(AcquisitionApiService acquisition) : ControllerBase
+internal sealed class AcquisitionController(AcquisitionService acquisition) : ControllerBase
 {
     [HttpGet("points/{pointId:guid}/latest")]
     public Task<IResult> LatestAsync([FromRoute] Guid pointId, CancellationToken cancellationToken)
@@ -25,7 +25,7 @@ internal sealed class AcquisitionController(AcquisitionApiService acquisition) :
 
     [HttpPut("simulator/{address}")]
     [Authorize(Roles = AccountsModule.Administrator)]
-    public Task<IResult> SetSimulatorReadingAsync([FromRoute] string address, [FromBody] AcquisitionApiService.SimulatorReading reading,
+    public Task<IResult> SetSimulatorReadingAsync([FromRoute] string address, [FromBody] AcquisitionService.SimulatorReading reading,
         CancellationToken cancellationToken)
     {
         return acquisition.SetSimulatorReading(address, reading, cancellationToken).ToHttpAsync();

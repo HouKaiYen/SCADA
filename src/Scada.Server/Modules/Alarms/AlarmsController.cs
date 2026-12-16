@@ -10,11 +10,11 @@ namespace Scada.Server.Modules.Alarms;
 [Controller]
 [Route("api/alarms")]
 [Authorize]
-internal sealed class AlarmsController(AlarmApiService alarms, IAuthorizationService authorization, RoleAccess access) : ControllerBase
+internal sealed class AlarmsController(AlarmService alarms, IAuthorizationService authorization, RoleAccess access) : ControllerBase
 {
     [HttpPost("rules")]
     [Authorize(Policy = AccountsModule.Import)]
-    public Task<IResult> CreateAsync([FromBody] AlarmApiService.RuleInput input, CancellationToken cancellationToken)
+    public Task<IResult> CreateAsync([FromBody] AlarmService.RuleInput input, CancellationToken cancellationToken)
     {
         return alarms.CreateAsync(input, cancellationToken).ToHttpAsync();
     }

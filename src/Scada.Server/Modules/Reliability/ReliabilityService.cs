@@ -5,7 +5,7 @@ using Scada.Server.Modules.Acquisition;
 
 namespace Scada.Server.Modules.Reliability;
 
-internal sealed class ReliabilityApiService(ScadaDbContext database, TimeProvider clock)
+internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider clock)
 {
     internal sealed record BindingInput(Guid OperatingPointId, double? OperatingValue,
         Guid FaultPointId, double? FaultValue, int ValidForSeconds);

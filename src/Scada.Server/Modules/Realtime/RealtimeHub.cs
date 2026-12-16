@@ -8,7 +8,7 @@ namespace Scada.Server.Modules.Realtime;
 
 [Authorize]
 internal sealed class RealtimeHub(RealtimeSubscriptions subscriptions, AccountSessions sessions,
-    RoleAccess access, GraphicsApiService graphics) : Hub
+    RoleAccess access, GraphicsService graphics) : Hub
 {
     public override Task OnConnectedAsync()
     {

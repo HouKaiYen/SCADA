@@ -8,7 +8,7 @@ namespace Scada.Server.Modules.Accounts.Roles;
 [Controller]
 [Route("api/auth/roles")]
 [Authorize(Roles = AccountsModule.Administrator)]
-internal sealed class RolesController(RoleManagement roles) : ControllerBase
+internal sealed class RolesController(RoleService roles) : ControllerBase
 {
     [HttpGet]
     public Task<IResult> ListAsync(CancellationToken token)
@@ -18,7 +18,7 @@ internal sealed class RolesController(RoleManagement roles) : ControllerBase
 
     [HttpPut("{id}")]
     [AuditedOperation("role.save", "roles")]
-    public Task<IResult> SaveAsync([FromRoute] string id, [FromBody] RoleManagement.RoleInput input, CancellationToken token)
+    public Task<IResult> SaveAsync([FromRoute] string id, [FromBody] RoleService.RoleInput input, CancellationToken token)
     {
         return roles.SaveAsync(id, input, token).ToHttpAsync();
     }
