@@ -12,13 +12,19 @@ using Scada.Server.Modules.Accounts;
 
 namespace Scada.Server.Tests.EquipmentControl.Interlocks;
 
-/// <summary>需要 PostgreSQL：設定 SCADA_INTERLOCK_TEST_CONNECTION 時執行（CI 一律設定）。</summary>
+/// <summary>
+/// 需要 PostgreSQL：設定 SCADA_INTERLOCK_TEST_CONNECTION 時執行，會遷移資料庫並寫入測試資料，請指向專用的測試資料庫。
+/// 本機未設定時略過；CI（環境變數 CI=true）未設定時失敗。
+/// </summary>
 public sealed class EquipmentInterlockPostgresTests
 {
     [SkippableFact]
     public async Task InterlockRulesWriteAcrossSystemsConfirmFeedbackAndStopWhenDisabled()
     {
         string? connection = Environment.GetEnvironmentVariable("SCADA_INTERLOCK_TEST_CONNECTION");
+        // CI 一律要執行：環境變數漏設時失敗，避免情境被略過而 CI 仍顯示通過
+        Assert.False(connection is null && Environment.GetEnvironmentVariable("CI") == "true",
+            "CI 未設定 SCADA_INTERLOCK_TEST_CONNECTION，PostgreSQL 情境不得略過。");
         Skip.If(connection is null, "未設定 SCADA_INTERLOCK_TEST_CONNECTION，略過 PostgreSQL 情境。");
 
         using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(20));
