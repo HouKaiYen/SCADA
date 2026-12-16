@@ -1,8 +1,5 @@
 import { ControlSummary } from '@/features/control-history';
-import {
-  pointUsage,
-  usageText,
-} from '@/features/control-usage/model/point-usage';
+import { pointUsage, usageText } from '@/features/control-usage';
 import type { BoardPlacement, PointLinks } from '@/features/equipment';
 import { AlarmTargetField } from '@/features/alarm-location';
 import { boardShows, setBoardShows } from '@/features/point-board';

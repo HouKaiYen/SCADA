@@ -12,7 +12,7 @@ import { PreviewSchedules } from '@/features/schedules';
 import { ScheduleAutomationTabs } from './pages/ScheduleAutomationTabs';
 import { LicensePage } from '@/features/licensing';
 import { DeviceFileEditor } from '@/features/device-templates';
-import { OperationLog } from '@/features/operation-log/components/OperationLog';
+import { OperationLog } from '@/features/operation-log';
 import { isConfigured, subsystems } from '@/features/subsystems';
 import {
   EngineeringSetup,

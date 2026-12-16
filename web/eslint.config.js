@@ -45,14 +45,26 @@ const lowerLayerFeatures = (layer) =>
 const entry = { fileInternalPath: 'index.ts' };
 
 const dependencyPolicies = [
-  // 入口與 app 組合所有功能
+  // 入口與 app 組合所有功能與共用元件群，只經公開入口；app 內部互相引用不限（見最後一條）
   {
     from: { element: { type: 'app' } },
-    allow: { to: { element: { type: '*' } } },
+    allow: { to: { element: { type: '@(feature|shared)', ...entry } } },
+  },
+  // 全站樣式（shared/styles）由 app 直接載入
+  {
+    from: { element: { type: 'app' } },
+    allow: {
+      to: { element: { type: 'shared', captured: { group: 'styles' } } },
+    },
   },
   {
     from: { file: { categories: 'entry' } },
-    allow: { to: { element: { type: '*' } } },
+    allow: {
+      to: [
+        { element: { type: 'app' } },
+        { element: { type: '@(feature|shared)', ...entry } },
+      ],
+    },
   },
   // 共用元件群之間只經公開入口
   {
