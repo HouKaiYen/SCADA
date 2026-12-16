@@ -2,9 +2,9 @@ import { useState } from 'react';
 import {
   AddressCheck,
   pointsOnAddress,
-  type IoData,
-  loadIo,
-  saveIo,
+  type EquipmentData,
+  loadEquipmentData,
+  saveEquipmentData,
 } from '@/features/equipment';
 import { pointLinks } from './point-links';
 import { EquipmentStep } from './EquipmentStep';
@@ -21,13 +21,13 @@ export function AssignmentStep({
   /** 進入時開啟設定的點位 id */
   initialPoint?: string;
 }) {
-  const [data, setData] = useState(loadIo);
+  const [data, setData] = useState(loadEquipmentData);
   const [view, setView] = useState<View>('equipment');
   const [focusAddress, setFocusAddress] = useState<string>();
 
-  function change(next: IoData) {
+  function change(next: EquipmentData) {
     setData(next);
-    saveIo(next);
+    saveEquipmentData(next);
   }
 
   const usedCount = data.addresses.filter(

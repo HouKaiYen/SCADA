@@ -11,7 +11,7 @@ import {
   type ImportRow,
   type ImportSite,
 } from './device-template';
-import type { IoData } from '@/features/equipment';
+import type { EquipmentData } from '@/features/equipment';
 
 /** 測試用：以 CSV 列描述多台設備，逐列經過匯入表單的檢查。 */
 function parseDeviceRows(text: string, templates: readonly DeviceTemplate[]) {
@@ -112,7 +112,12 @@ const gateway: ModbusConnection = {
   devices: [],
 };
 
-const empty: IoData = { modules: [], addresses: [], equipment: [], points: [] };
+const empty: EquipmentData = {
+  modules: [],
+  addresses: [],
+  equipment: [],
+  points: [],
+};
 
 let counter = 0;
 const createId = () => `id-${++counter}`;
@@ -212,7 +217,7 @@ describe('planDeviceImport', () => {
   });
 
   it('列出頁面、序列埠、重複迴路與位址已使用等問題', () => {
-    const data: IoData = {
+    const data: EquipmentData = {
       modules: [
         {
           id: 'm1',

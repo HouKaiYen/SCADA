@@ -6,7 +6,7 @@ import {
   type AddressReadings,
   type ReadFault,
 } from '@/features/communication';
-import type { IoData } from './equipment';
+import type { EquipmentData } from './equipment';
 import { liveValue, type LiveReadings } from './simulation';
 
 /** 由位址 ID 產生固定的雜湊，讓未使用位址的示範讀值每次相同。 */
@@ -21,7 +21,7 @@ function hash(text: string) {
  * 模組離線時全部為讀取失敗，再套用指定的讀取失敗。正式版由後端診斷讀取取得。
  */
 export function demoAddressReadings(
-  data: IoData,
+  data: EquipmentData,
   live: LiveReadings,
   faults: Readonly<Record<string, ReadFault>> = {},
 ): AddressReadings {

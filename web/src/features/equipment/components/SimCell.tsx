@@ -1,5 +1,5 @@
 import { codeLabel } from '../model/code-radix';
-import { multiStates, radixOf, type IoPoint } from '../model/equipment';
+import { multiStates, radixOf, type Point } from '../model/equipment';
 import {
   displayValue,
   isAlarm,
@@ -21,7 +21,7 @@ export function SimCell({
   onChange,
   onReset,
 }: {
-  point: IoPoint;
+  point: Point;
   sim: Simulation;
   moduleOnline: boolean;
   /** 所屬警報開關是否開啟 */

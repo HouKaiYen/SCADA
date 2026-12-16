@@ -32,9 +32,9 @@ import {
   removePoint,
   replaceAddress,
   rangeLabel,
-  type Decode,
-  type IoData,
-  type IoPoint,
+  type Decoding,
+  type EquipmentData,
+  type Point,
   chooseMeterAddress,
   energySubsystem,
   pointRows,
@@ -77,12 +77,12 @@ export function EquipmentStep({
   onChange,
   onCheckAddress,
 }: {
-  data: IoData;
+  data: EquipmentData;
   /** 進入時開啟的設備；不存在時開啟第一台 */
   initialEquipment?: string;
   /** 進入時開啟設定的點位 */
   initialPoint?: string;
-  onChange: (next: IoData) => void;
+  onChange: (next: EquipmentData) => void;
   onCheckAddress: (addressId: string) => void;
 }) {
   const site = siteInfo();
@@ -149,7 +149,7 @@ export function EquipmentStep({
     });
   }
 
-  function pick(address: Address, kind: Decode['kind']) {
+  function pick(address: Address, kind: Decoding['kind']) {
     if (!equipment || !picking) return;
     const decode = placeBits(
       decodeFor(address.area, kind),
@@ -821,7 +821,7 @@ const isRowControl = (target: EventTarget) =>
   target instanceof Element &&
   target.closest('button:not(.link-button), input, select, label') !== null;
 
-function stateText(point: IoPoint) {
+function stateText(point: Point) {
   const bits = bitLabel(point.decode);
   if (point.decode.kind === 'codeMap' || point.decode.kind === 'bitField') {
     const codes = point.decode.codes

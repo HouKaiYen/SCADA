@@ -1,4 +1,4 @@
-import type { Equipment, IoData } from '@/features/equipment';
+import type { Equipment, EquipmentData } from '@/features/equipment';
 import type { VideoSource } from '@/features/surveillance/cameras';
 
 /** 各電梯的車廂監視器，以設備 id 對應。 */
@@ -16,10 +16,10 @@ const defaultCamera = ({ id, name }: Equipment): VideoSource => ({
   online: true,
 });
 
-export const elevatorsOf = ({ equipment }: IoData) =>
+export const elevatorsOf = ({ equipment }: EquipmentData) =>
   equipment.filter(({ subsystemId }) => subsystemId === 'elevator');
 
-export function loadElevatorCameras(data: IoData): ElevatorCameras {
+export function loadElevatorCameras(data: EquipmentData): ElevatorCameras {
   let stored: Partial<Record<string, VideoSource>> = {};
   try {
     const value: unknown = JSON.parse(localStorage.getItem(key) ?? '{}');

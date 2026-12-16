@@ -2,7 +2,7 @@ import { meterCard } from '@/features/energy/meters';
 import { MeterCardView } from '@/features/energy/MeterCardView';
 import {
   type Equipment,
-  type IoData,
+  type EquipmentData,
   demoReadings,
   siteInfo,
   type Simulation,
@@ -15,7 +15,7 @@ export function MeterPreview({
   sim,
 }: {
   equipment: Equipment;
-  data: IoData;
+  data: EquipmentData;
   sim: Simulation;
 }) {
   return (

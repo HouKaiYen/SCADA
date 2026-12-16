@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { refreshAlarmTexts } from '../model/alarm-defaults';
 import { copyEquipment, suggestedOffset } from '../model/equipment-copy';
 import { formatRef } from '@/features/communication';
-import { type Equipment, type IoData } from '../model/equipment';
+import { type Equipment, type EquipmentData } from '../model/equipment';
 import { hasPages } from '@/features/subsystems';
 import { siteInfo } from '../model/point-shared';
 import './equipment.css';
@@ -15,8 +15,8 @@ export function EquipmentCopyForm({
   onCancel,
 }: {
   equipment: Equipment;
-  data: IoData;
-  onCopied: (next: IoData, equipmentId: string) => void;
+  data: EquipmentData;
+  onCopied: (next: EquipmentData, equipmentId: string) => void;
   onCancel: () => void;
 }) {
   const site = siteInfo();

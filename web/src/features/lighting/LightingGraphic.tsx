@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import type { FloorPlanImage } from '@/shared/floor-plan';
 import { EquipmentIcon } from '@/shared/ui';
-import { demoReadings, loadIo } from '@/features/equipment';
+import { demoReadings, loadEquipmentData } from '@/features/equipment';
 import type { SitePage } from '@/features/site';
 import {
   defaultLights,
@@ -25,7 +25,7 @@ export function LightingGraphic({
 }) {
   const pageId = floor.id;
   const [switches, setSwitches] = useState(() =>
-    lightingSwitches(loadIo(), pageId, demoReadings),
+    lightingSwitches(loadEquipmentData(), pageId, demoReadings),
   );
   const [lights] = useState(
     () =>

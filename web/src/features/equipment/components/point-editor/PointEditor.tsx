@@ -24,9 +24,9 @@ import {
   removeConfirmText,
   removePoint,
   usedAddresses,
-  type Decode,
-  type IoData,
-  type IoPoint,
+  type Decoding,
+  type EquipmentData,
+  type Point,
 } from '@/features/equipment/model/equipment';
 import {
   decodeKinds,
@@ -53,10 +53,10 @@ export function PointEditor({
   onChangeAddress,
   links,
 }: {
-  point: IoPoint;
+  point: Point;
   address: Address;
-  data: IoData;
-  onChange: (next: IoData) => void;
+  data: EquipmentData;
+  onChange: (next: EquipmentData) => void;
   onRemoved: () => void;
   onChangeAddress?: () => void;
   links: PointLinks;
@@ -75,10 +75,10 @@ export function PointEditor({
   const objectType = objectTypeOf(address.area);
   const problem = pointProblem(point, data);
 
-  function patch(values: Partial<IoPoint>) {
+  function patch(values: Partial<Point>) {
     commit(applyAlarmDefaults(point, { ...point, ...values }, place));
   }
-  function commit(next: IoPoint) {
+  function commit(next: Point) {
     onChange({
       ...data,
       points: data.points.map((item) => (item.id === point.id ? next : item)),
@@ -93,10 +93,10 @@ export function PointEditor({
     };
   }
 
-  const patchDecode = (values: Partial<Decode>) =>
-    patch({ decode: { ...decode, ...values } as Decode });
+  const patchDecode = (values: Partial<Decoding>) =>
+    patch({ decode: { ...decode, ...values } as Decoding });
 
-  function changeKind(kind: Decode['kind']) {
+  function changeKind(kind: Decoding['kind']) {
     const next = emptyDecode(kind);
     patch({
       decode: next,
@@ -366,7 +366,7 @@ export function PointEditor({
             <select
               value={decode.kind}
               onChange={(event) =>
-                changeKind(event.target.value as Decode['kind'])
+                changeKind(event.target.value as Decoding['kind'])
               }
             >
               {decodeKinds.map((item) => (

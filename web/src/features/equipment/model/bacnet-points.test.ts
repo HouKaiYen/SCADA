@@ -13,8 +13,8 @@ import {
   newPoint,
   pointProblem,
   replaceAddress,
-  type IoData,
-  type IoPoint,
+  type EquipmentData,
+  type Point,
 } from './equipment';
 import { displayValue } from './simulation';
 
@@ -28,7 +28,7 @@ const object = <T extends Area>(
   offset,
   note: '',
 });
-const dataOf = (addresses: Address[], points: IoPoint[] = []): IoData => ({
+const dataOf = (addresses: Address[], points: Point[] = []): EquipmentData => ({
   modules: [],
   addresses,
   equipment: [{ id: 'e', name: '冰水主機', subsystemId: 'hvac', pageId: '1F' }],
@@ -80,7 +80,7 @@ describe('物件分配為點位', () => {
     const address = object('multiStateValue', 1);
     const point = newPoint(address, 'e', bacnetDecode(address.area));
     expect(pointProblem(point, dataOf([address], [point]))).toBeUndefined();
-    const zero: IoPoint = {
+    const zero: Point = {
       ...point,
       decode: { kind: 'codeMap', codes: [{ code: '0', text: '停止' }] },
     };
@@ -99,7 +99,7 @@ describe('物件分配為點位', () => {
 
 describe('更換位址', () => {
   const register = object('holdingRegister', 0);
-  const setpoint: IoPoint = {
+  const setpoint: Point = {
     ...newPoint(register, 'e', {
       kind: 'number',
       format: 'uint16',

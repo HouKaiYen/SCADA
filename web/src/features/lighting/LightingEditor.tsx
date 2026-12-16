@@ -1,6 +1,6 @@
 import { useState, type PointerEvent } from 'react';
 import type { FloorPlanImage } from '@/shared/floor-plan';
-import { demoReadings, loadIo } from '@/features/equipment';
+import { demoReadings, loadEquipmentData } from '@/features/equipment';
 import type { SitePage } from '@/features/site';
 import {
   addHole,
@@ -140,7 +140,7 @@ export function LightingEditor({
 }) {
   const pageId = floor.id;
   const [switches] = useState(() =>
-    lightingSwitches(loadIo(), pageId, demoReadings),
+    lightingSwitches(loadEquipmentData(), pageId, demoReadings),
   );
   const placedDefaults = () =>
     scaleLights(defaultLights(switches), planSize, image);

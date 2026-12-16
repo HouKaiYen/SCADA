@@ -1,5 +1,10 @@
 import { useState } from 'react';
-import { placedOn, isFirePanel, loadIo, isPinned } from '@/features/equipment';
+import {
+  placedOn,
+  isFirePanel,
+  loadEquipmentData,
+  isPinned,
+} from '@/features/equipment';
 import { DevicePlan } from '../DevicePlan';
 import { GraphicBoard } from '../GraphicBoard';
 import { PinnedCards } from '../PinnedCards';
@@ -30,7 +35,7 @@ export function EquipmentGraphic({
   showLabels,
   editor,
 }: GraphicViewProps) {
-  const [data] = useState(loadIo);
+  const [data] = useState(loadEquipmentData);
   const [highlighted, setHighlighted] = useState<string>();
   const [linkage, setLinkage] = useFloorState<HvacLinkage | undefined>(
     floor.id,

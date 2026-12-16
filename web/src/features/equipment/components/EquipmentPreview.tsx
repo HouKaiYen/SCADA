@@ -1,5 +1,5 @@
 import { DeviceCard, summarizeDevice, StatusMarker } from '@/shared/floor-plan';
-import type { Equipment, IoData } from '../model/equipment';
+import type { Equipment, EquipmentData } from '../model/equipment';
 import type { Simulation } from '../model/simulation';
 import { useEquipmentDevice } from '../hooks/use-equipment-device';
 import type { PointLinks } from '../model/point-links';
@@ -11,7 +11,7 @@ export function EquipmentPreview({
   ...props
 }: {
   equipment: Equipment;
-  data: IoData;
+  data: EquipmentData;
   sim: Simulation;
   /** 在預覽中切換點位的警報開關（只改變預覽） */
   onArm?: (pointId: string, armed: boolean) => void;

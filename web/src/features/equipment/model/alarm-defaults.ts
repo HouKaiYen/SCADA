@@ -1,4 +1,4 @@
-import { multiStates, type AlarmLevel, type IoPoint } from './equipment';
+import { multiStates, type AlarmLevel, type Point } from './equipment';
 
 /** 點位名稱中可直接作為觸發狀態的警報用語（較長者優先比對）。 */
 const alarmWords = [
@@ -42,7 +42,7 @@ export function alarmStateTexts(
 }
 
 /** 警報條件對應的狀態名稱。 */
-function alarmStateName(point: IoPoint) {
+function alarmStateName(point: Point) {
   const { alarm, decode } = point;
   if (alarm.condition === 'on') return point.onText || '1';
   if (alarm.condition === 'off') return point.offText || '0';
@@ -75,7 +75,7 @@ const alarmText = (
 
 /** 警報文字預設：等級-頁面-設備名稱-狀態（狀態為觸發時卡片顯示的值）。 */
 export function defaultAlarmText(
-  point: IoPoint,
+  point: Point,
   { floor, equipmentName }: Pick<PlaceInfo, 'floor' | 'equipmentName'>,
 ) {
   return alarmText(
@@ -88,7 +88,7 @@ export function defaultAlarmText(
 
 /** 多狀態點位各警報狀態的警報文字：等級-頁面-設備名稱-狀態。 */
 export function stateAlarmTexts(
-  point: IoPoint,
+  point: Point,
   { floor, equipmentName }: Pick<PlaceInfo, 'floor' | 'equipmentName'>,
 ): { code: string; level: AlarmLevel; text: string }[] {
   return (multiStates(point) ?? []).flatMap(({ code, level, text }) =>
@@ -104,7 +104,7 @@ export function stateAlarmTexts(
   );
 }
 
-const isBit = (point: IoPoint) =>
+const isBit = (point: Point) =>
   point.decode.kind === 'bit' || point.decode.kind === 'registerBit';
 const genericTexts = new Set(['', '關|開', '未觸發|觸發']);
 
@@ -118,10 +118,10 @@ const armedByDefault = new Set(['infrared', 'glassBreak']);
  * - 警報文字為空或仍是預設值時，隨所屬設備（頁面、名稱）、狀態與等級更新；自訂文字不動。
  */
 export function applyAlarmDefaults(
-  prev: IoPoint,
-  next: IoPoint,
+  prev: Point,
+  next: Point,
   place: Place,
-): IoPoint {
+): Point {
   // 多狀態點位的警報文字依各狀態產生（stateAlarmTexts），不保存單一文字
   if (!next.alarm.enabled || multiStates(next)) return next;
   let result = next;
@@ -151,10 +151,10 @@ export function applyAlarmDefaults(
 
 /** 設備改名或換頁面後，更新其點位中仍為預設值的警報文字。 */
 export function refreshAlarmTexts(
-  points: readonly IoPoint[],
+  points: readonly Point[],
   before: PlaceInfo,
   after: PlaceInfo,
-): IoPoint[] {
+): Point[] {
   return points.map((point) =>
     point.alarm.enabled && point.alarm.text === defaultAlarmText(point, before)
       ? {

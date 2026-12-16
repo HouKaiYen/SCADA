@@ -8,8 +8,8 @@ import {
   multiStates,
   type AlarmCondition,
   type AlarmLevel,
-  type IoData,
-  type IoPoint,
+  type EquipmentData,
+  type Point,
 } from '@/features/equipment/model/equipment';
 import { levels, siteInfo } from '@/features/equipment/model/point-shared';
 import { StateAlarmFields, withStates } from './StateFields';
@@ -27,9 +27,9 @@ export function PointAlarmFields({
   afterTexts,
   links,
 }: {
-  point: IoPoint;
-  data: IoData;
-  onChange: (next: IoData) => void;
+  point: Point;
+  data: EquipmentData;
+  onChange: (next: EquipmentData) => void;
   /** 接在狀態文字之後，例如點位編輯器的訊號反向 */
   afterTexts?: ReactNode;
   links: PointLinks;
@@ -49,14 +49,14 @@ export function PointAlarmFields({
       equipmentName: equipment?.name ?? '',
     };
   }
-  function patch(values: Partial<IoPoint>) {
+  function patch(values: Partial<Point>) {
     const next = applyAlarmDefaults(point, { ...point, ...values }, place);
     onChange({
       ...data,
       points: data.points.map((item) => (item.id === point.id ? next : item)),
     });
   }
-  const patchAlarm = (values: Partial<IoPoint['alarm']>) =>
+  const patchAlarm = (values: Partial<Point['alarm']>) =>
     patch({ alarm: { ...point.alarm, ...values } });
 
   const armingField = (

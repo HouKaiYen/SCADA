@@ -10,21 +10,21 @@ import { isBacnetArea, isBitArea, type Area } from '@/features/communication';
 import {
   defaultNumber,
   type AlarmLevel,
-  type Decode,
+  type Decoding,
   type Equipment,
-  type IoData,
+  type EquipmentData,
 } from './equipment';
 
 export const levels: AlarmLevel[] = ['重大', '一般', '提示'];
 
-export const decodeKinds: { kind: Decode['kind']; label: string }[] = [
+export const decodeKinds: { kind: Decoding['kind']; label: string }[] = [
   { kind: 'number', label: '數值' },
   { kind: 'registerBit', label: '暫存器位元' },
   { kind: 'codeMap', label: '代碼對照' },
   { kind: 'bitField', label: '位元欄位（多個位元）' },
 ];
 
-export function emptyDecode(kind: Decode['kind']): Decode {
+export function emptyDecode(kind: Decoding['kind']): Decoding {
   if (kind === 'number') return defaultNumber;
   if (kind === 'analog') return { kind, decimals: 1 };
   if (kind === 'registerBit') return { kind, bit: 0 };
@@ -34,7 +34,7 @@ export function emptyDecode(kind: Decode['kind']): Decode {
 }
 
 /** 綁定位址時的解碼：暫存器依選擇的方式，位元位址與 BACnet 物件由位址決定。 */
-export function decodeFor(area: Area, kind: Decode['kind']): Decode {
+export function decodeFor(area: Area, kind: Decoding['kind']): Decoding {
   if (isBacnetArea(area)) return bacnetDecode(area);
   return emptyDecode(isBitArea(area) ? 'bit' : kind);
 }
@@ -76,7 +76,7 @@ export function siteInfo() {
 
 /** 設備的位置與名稱，用於警報文字。 */
 export const placeOf =
-  (data: IoData, site: ReturnType<typeof siteInfo>) =>
+  (data: EquipmentData, site: ReturnType<typeof siteInfo>) =>
   (equipmentId: string): PlaceInfo => {
     const equipment = data.equipment.find(({ id }) => id === equipmentId);
     return {

@@ -19,10 +19,10 @@ import {
   defaultNumber,
   newPoint,
   pointsOnAddress,
-  type Decode,
+  type Decoding,
   type Equipment,
-  type IoData,
-  type IoPoint,
+  type EquipmentData,
+  type Point,
   type MeterItemKey,
   type MeterKind,
   energySubsystem,
@@ -301,7 +301,7 @@ const loopName = (row: ImportRow, loop: number) =>
 export function planDeviceImport(
   rows: readonly ImportRow[],
   connections: readonly ModbusConnection[],
-  data: IoData,
+  data: EquipmentData,
   site: ImportSite,
 ): ImportPlan[] {
   const claimed = new Map<string, number>();
@@ -392,7 +392,7 @@ export function planDeviceImport(
 
 /** 既有模組上已被點位使用的第一個位址，回傳說明文字。 */
 function usedConflict(
-  data: IoData,
+  data: EquipmentData,
   moduleId: string,
   points: readonly PlannedPoint[],
 ) {
@@ -413,7 +413,7 @@ function usedConflict(
   return undefined;
 }
 
-function templateDecode(point: TemplatePoint): Decode {
+function templateDecode(point: TemplatePoint): Decoding {
   if (isBacnetArea(point.area)) {
     const decode = bacnetDecode(point.area);
     return decode.kind === 'analog' && point.decimals !== undefined
@@ -431,7 +431,7 @@ function templateDecode(point: TemplatePoint): Decode {
 
 export type ImportResult = {
   readonly connections: ModbusConnection[];
-  readonly data: IoData;
+  readonly data: EquipmentData;
   readonly summary: {
     readonly connections: number;
     readonly modules: number;
@@ -444,14 +444,14 @@ export type ImportResult = {
 export function applyDeviceImport(
   plans: readonly ImportPlan[],
   connections: readonly ModbusConnection[],
-  data: IoData,
+  data: EquipmentData,
   createId: () => string,
 ): ImportResult {
   const nextConnections = [...connections];
   const modules: AddressSource[] = [...data.modules];
   const addresses: Address[] = [...data.addresses];
   const equipmentList: Equipment[] = [...data.equipment];
-  const points: IoPoint[] = [...data.points];
+  const points: Point[] = [...data.points];
   const created = new Map<string, string>();
   const summary = { connections: 0, modules: 0, equipment: 0, points: 0 };
 

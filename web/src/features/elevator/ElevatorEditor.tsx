@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { loadIo } from '@/features/equipment';
+import { loadEquipmentData } from '@/features/equipment';
 import type { VideoSource } from '@/features/surveillance/cameras';
 import {
   cleanSource,
@@ -17,7 +17,7 @@ import './elevator.css';
 
 /** 工程區電梯圖控：點位沿用「設備與點位」，這裡只設定車廂監視器。 */
 export function ElevatorEditor() {
-  const [data] = useState(loadIo);
+  const [data] = useState(loadEquipmentData);
   const [cameras, setCameras] = useState(() => loadElevatorCameras(data));
   const elevators = elevatorsOf(data);
   const [selectedId, setSelectedId] = useState(elevators[0]?.id);

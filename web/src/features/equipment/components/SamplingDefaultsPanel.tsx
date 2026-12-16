@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { IoPoint } from '../model/equipment';
+import type { Point } from '../model/equipment';
 import {
   changeProblem,
   dailyRows,
@@ -19,7 +19,7 @@ export function SamplingDefaultsPanel({
   saved,
   onSaved,
 }: {
-  points: readonly IoPoint[];
+  points: readonly Point[];
   saved: SamplingDefaults;
   onSaved: (value: SamplingDefaults) => void;
 }) {

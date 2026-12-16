@@ -7,7 +7,7 @@ import {
   type DeviceTemplate,
 } from '@/features/io/device-template';
 import { parseTemplateFile } from '@/features/io/device-template-file';
-import { type IoData, siteInfo } from '@/features/equipment';
+import { type EquipmentData, siteInfo } from '@/features/equipment';
 import { hasPages } from '@/features/subsystems';
 import {
   connectionLabel,
@@ -27,10 +27,10 @@ export function DeviceImportDialog({
   onCancel,
 }: {
   connections: readonly ModbusConnection[];
-  data: IoData;
+  data: EquipmentData;
   onImport: (
     connections: ModbusConnection[],
-    data: IoData,
+    data: EquipmentData,
     message: string,
   ) => void;
   onCancel: () => void;

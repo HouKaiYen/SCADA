@@ -8,13 +8,13 @@ import {
   nextFreeBit,
   pointProblem,
   rangeLabel,
-  type Decode,
-  type IoData,
-  type IoPoint,
+  type Decoding,
+  type EquipmentData,
+  type Point,
 } from './equipment';
 import { displayValue, isAlarm, simValue } from './simulation';
 
-const point = (overrides: Partial<IoPoint> & { decode: Decode }): IoPoint => ({
+const point = (overrides: Partial<Point> & { decode: Decoding }): Point => ({
   id: 'p',
   addressId: 'r0',
   equipmentId: 'e',
@@ -27,7 +27,7 @@ const point = (overrides: Partial<IoPoint> & { decode: Decode }): IoPoint => ({
   ...overrides,
 });
 
-const fireLoop = (startBit: number): Decode => ({
+const fireLoop = (startBit: number): Decoding => ({
   kind: 'bitField',
   startBit,
   length: 2,
@@ -39,7 +39,7 @@ const fireLoop = (startBit: number): Decode => ({
   ],
 });
 
-const data = (points: IoPoint[]): IoData => ({
+const data = (points: Point[]): EquipmentData => ({
   modules: [],
   equipment: [
     { id: 'e', name: '3F 火警迴路', subsystemId: 'fire', pageId: '3F' },

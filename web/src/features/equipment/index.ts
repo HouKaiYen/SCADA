@@ -2,7 +2,11 @@ import './components/equipment.css';
 import './components/history-sampling.css';
 import './components/meter.css';
 import './components/page-placement.css';
-export { demoReadings, loadIo, saveIo } from './api/equipment-store';
+export {
+  demoReadings,
+  loadEquipmentData,
+  saveEquipmentData,
+} from './api/equipment-store';
 export { loadSamplingDefaults } from './api/sampling-defaults-store';
 export { AddressCheck } from './components/AddressCheck';
 export { EquipmentCopyForm } from './components/EquipmentCopyForm';
@@ -46,14 +50,14 @@ export {
   alarmSummary,
   type AlarmTarget,
   bitLabel,
-  type Decode,
+  type Decoding,
   decodeSummary,
   defaultNumber,
   emptyAlarm,
   type Equipment,
   equipmentStatus,
-  type IoData,
-  type IoPoint,
+  type EquipmentData,
+  type Point,
   isNumeric,
   type MeterItemKey,
   type MeterKind,

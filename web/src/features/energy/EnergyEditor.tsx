@@ -4,8 +4,8 @@ import {
   type MeterItemKey,
   type MeterKind,
   demoReadings,
-  loadIo,
-  saveIo,
+  loadEquipmentData,
+  saveEquipmentData,
   displayedItems,
   meterItems,
   meterKindNames,
@@ -35,7 +35,7 @@ import './energy.css';
 
 /** 工程區能源管理圖控：顯示已建立的卡片並調整順序，電表與水表分頁。 */
 export function EnergyEditor({ kind }: { kind: MeterKind }) {
-  const [data] = useState(loadIo);
+  const [data] = useState(loadEquipmentData);
   const [cards, setCards] = useState(() =>
     orderCards(meterCards(data, demoReadings, kind), loadCardOrder()),
   );
@@ -115,7 +115,7 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
           event.preventDefault();
           saveCardOrder(mergeOrder(loadCardOrder(), ids));
           if (Object.keys(displays).length)
-            saveIo({
+            saveEquipmentData({
               ...data,
               equipment: data.equipment.map((item) =>
                 displays[item.id]

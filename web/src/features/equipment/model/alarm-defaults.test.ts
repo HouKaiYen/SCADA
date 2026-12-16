@@ -6,7 +6,7 @@ import {
   stateAlarmTexts,
   refreshAlarmTexts,
 } from './alarm-defaults';
-import { defaultNumber, emptyAlarm, type IoPoint } from './equipment';
+import { defaultNumber, emptyAlarm, type Point } from './equipment';
 
 const place = (equipmentId: string) =>
   equipmentId === 'fire-1'
@@ -14,7 +14,7 @@ const place = (equipmentId: string) =>
     : { floor: '3F', subsystemId: 'hvac', equipmentName: '空調箱 AHU-01' };
 const ahu = place('ahu');
 
-const point = (values: Partial<IoPoint> = {}): IoPoint => ({
+const point = (values: Partial<Point> = {}): Point => ({
   id: 'p1',
   addressId: 'a1',
   equipmentId: 'ahu',
@@ -164,7 +164,7 @@ describe('設備改名或換頁面', () => {
 
 describe('stateAlarmTexts', () => {
   it('雙位元組合依各狀態的等級產生「等級-頁面-設備-狀態」', () => {
-    const ats: IoPoint = {
+    const ats: Point = {
       id: 'ats',
       addressId: 'a',
       equipmentId: 'e',
@@ -198,7 +198,7 @@ describe('stateAlarmTexts', () => {
 });
 
 describe('警報開關預設', () => {
-  const on = (values: Partial<IoPoint>) => {
+  const on = (values: Partial<Point>) => {
     const prev = point(values);
     return applyAlarmDefaults(
       prev,

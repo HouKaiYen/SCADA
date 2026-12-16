@@ -6,8 +6,8 @@ import {
   replaceAddress,
   sourceUsers,
   type Equipment,
-  type IoData,
-  type IoPoint,
+  type EquipmentData,
+  type Point,
   type MeterItemKey,
   type MeterKind,
 } from './equipment';
@@ -57,7 +57,7 @@ export const meterKindOf = (equipment: Equipment): MeterKind =>
 export const meterPoint = (
   equipmentId: string,
   key: MeterItemKey,
-  points: readonly IoPoint[],
+  points: readonly Point[],
 ) =>
   points.find(
     (item) => item.equipmentId === equipmentId && item.meterItem === key,
@@ -82,7 +82,7 @@ export function displayedItems(equipment: Equipment): readonly MeterItem[] {
 /** 已勾選但尚未選擇位址的項目。 */
 export function missingItems(
   equipment: Equipment,
-  points: readonly IoPoint[],
+  points: readonly Point[],
 ): MeterItem[] {
   return shownItems(equipment).filter(
     ({ key }) => !meterPoint(equipment.id, key, points),
@@ -94,7 +94,10 @@ export const isMeterAddress = ({ area }: Pick<Address, 'area'>) =>
   isRegister(area) || area.startsWith('analog');
 
 /** 尚未選擇時的通訊模組：第一個有數值位址的模組。 */
-export function defaultMeterModule({ modules, addresses }: IoData): string {
+export function defaultMeterModule({
+  modules,
+  addresses,
+}: EquipmentData): string {
   const usable = modules.find(({ id }) =>
     addresses.some((item) => item.moduleId === id && isMeterAddress(item)),
   );
@@ -111,7 +114,7 @@ export function bindMeterItem(
   item: MeterItem,
   address: Address,
   format: MeterFormat,
-): IoPoint {
+): Point {
   const decode = isRegister(address.area)
     ? { ...defaultNumber, ...format }
     : decodeFor(address.area, 'number');
@@ -127,14 +130,14 @@ export type PointRow =
   | {
       readonly item: MeterItem;
       readonly shown: boolean;
-      readonly point?: IoPoint;
+      readonly point?: Point;
     }
-  | { readonly item?: undefined; readonly point: IoPoint };
+  | { readonly item?: undefined; readonly point: Point };
 
 /** 點位表的列：能源管理的表先固定列出各項目，再列另外綁定的點位。 */
 export function pointRows(
   equipment: Equipment,
-  points: readonly IoPoint[],
+  points: readonly Point[],
 ): PointRow[] {
   if (equipment.subsystemId !== energySubsystem)
     return points.map((point) => ({ point }));
@@ -153,14 +156,17 @@ export function pointRows(
 }
 
 /** 表的設定；尚未選擇時帶入預設。 */
-export const meterSettings = (equipment: Equipment, data: IoData) => ({
+export const meterSettings = (equipment: Equipment, data: EquipmentData) => ({
   kind: meterKindOf(equipment),
   moduleId: equipment.meter?.moduleId ?? defaultMeterModule(data),
   items: equipment.meter?.items,
 });
 
 /** 同一顆表的資料型別通常相同，沿用最近一個暫存器點位；之後可在點位設定修改。 */
-function inheritedFormat(equipment: Equipment, data: IoData): MeterFormat {
+function inheritedFormat(
+  equipment: Equipment,
+  data: EquipmentData,
+): MeterFormat {
   const last = data.points
     .filter((item) => item.equipmentId === equipment.id)
     .flatMap(({ decode }) => (decode.kind === 'number' ? [decode] : []))
@@ -172,7 +178,7 @@ function inheritedFormat(equipment: Equipment, data: IoData): MeterFormat {
 }
 
 /** 模組中尚未使用的數值位址。 */
-export const freeMeterAddresses = (moduleId: string, data: IoData) =>
+export const freeMeterAddresses = (moduleId: string, data: EquipmentData) =>
   sortAddresses(
     data.addresses.filter(
       (item) =>
@@ -185,11 +191,11 @@ export const freeMeterAddresses = (moduleId: string, data: IoData) =>
 
 /** 為項目選擇位址；已有點位時只更換位址，保留其他設定。 */
 export function chooseMeterAddress(
-  data: IoData,
+  data: EquipmentData,
   equipment: Equipment,
   item: MeterItem,
   address: Address,
-): IoData {
+): EquipmentData {
   const created = bindMeterItem(
     equipment,
     item,
@@ -211,11 +217,11 @@ export function chooseMeterAddress(
 
 /** 勾選或取消顯示項目；取消時一併移除點位，位址改回未使用。 */
 export function toggleMeterItem(
-  data: IoData,
+  data: EquipmentData,
   equipment: Equipment,
   key: MeterItemKey,
   shown: boolean,
-): IoData {
+): EquipmentData {
   const keys = shownItems(equipment)
     .map((item) => item.key)
     .filter((item) => item !== key);

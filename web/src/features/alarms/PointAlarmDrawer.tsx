@@ -3,7 +3,7 @@ import { ControlSummary } from '@/features/control-history/ControlSummary';
 import { pointUsage, usageText } from '@/features/control-usage/point-usage';
 import {
   rangeLabel,
-  type IoData,
+  type EquipmentData,
   type PointLinks,
   PointAlarmFields,
 } from '@/features/equipment';
@@ -30,11 +30,11 @@ export function PointAlarmDrawer({
   onChange,
   onClose,
 }: {
-  data: IoData;
+  data: EquipmentData;
   pointId: string;
   pointHref: (equipmentId: string, pointId: string) => string;
   onOpenPoint: (equipmentId: string, pointId: string) => void;
-  onChange: (next: IoData) => void;
+  onChange: (next: EquipmentData) => void;
   onClose: () => void;
 }) {
   useEffect(() => {

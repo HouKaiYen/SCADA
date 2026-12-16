@@ -9,7 +9,7 @@ import {
   convertedText as shown,
   parseRawValue,
 } from '@/features/communication';
-import { type NumberDecode } from '@/features/equipment/model/equipment';
+import { type NumberDecoding } from '@/features/equipment/model/equipment';
 import '../equipment.css';
 
 /** 換算結果的顯示：整數原樣（超過安全整數範圍改科學記號），小數取 7 位有效數字。 */
@@ -30,14 +30,14 @@ export function DataTypeFields({
   refs,
   onChange,
 }: {
-  decode: NumberDecode;
+  decode: NumberDecoding;
   /** 點位的起始位址，讀值欄位由此往後標示 */
   address: Address;
   /** 使用暫存器的範圍文字，例如 40007–40008 */
   rangeText: string;
   /** 點位使用的暫存器位址，供計算教學標示 */
   refs: readonly string[];
-  onChange: (values: Partial<NumberDecode>) => void;
+  onChange: (values: Partial<NumberDecoding>) => void;
 }) {
   const name = useId();
   const [texts, setTexts] = useState(['0x4148', '0x0000', '0x0000', '0x0000']);

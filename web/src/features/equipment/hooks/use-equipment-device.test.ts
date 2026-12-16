@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { IoPoint } from '../model/equipment';
+import type { Point } from '../model/equipment';
 import { codeIcon } from './use-equipment-device';
 
 const mode = {
@@ -14,7 +14,7 @@ const mode = {
       { code: '31', text: '自動運轉' },
     ],
   },
-} as unknown as IoPoint;
+} as unknown as Point;
 
 describe('代碼對照的圖示', () => {
   it('目前代碼有指定圖示時使用該圖示', () => {
@@ -37,7 +37,7 @@ describe('兩個代碼時自選哪個是開', async () => {
       id: 'power',
       writable: true,
       decode: { kind: 'codeMap', codes },
-    }) as unknown as IoPoint;
+    }) as unknown as Point;
 
   it('沒有選時沿用第二個代碼為開', () => {
     const point = power([
@@ -82,7 +82,7 @@ describe('代碼的圖示外觀', async () => {
         { code: '1', text: '運轉', icon: 'fan', iconState: 'running' },
       ],
     },
-  } as unknown as IoPoint;
+  } as unknown as Point;
 
   it('每個代碼可選同一圖示的不同外觀', () => {
     expect(codeLook(fan, 0)).toEqual({ kind: 'fan', state: 'stopped' });

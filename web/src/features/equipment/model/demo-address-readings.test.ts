@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Address } from '@/features/communication';
 import { demoAddressReadings } from './demo-address-readings';
-import { defaultNumber, type IoData, type IoPoint } from './equipment';
+import { defaultNumber, type EquipmentData, type Point } from './equipment';
 
 const reg = (offset: number, id = `r${offset}`): Address => ({
   id,
@@ -12,7 +12,7 @@ const reg = (offset: number, id = `r${offset}`): Address => ({
 });
 
 describe('示範讀值', () => {
-  const point = (values: Partial<IoPoint>): IoPoint =>
+  const point = (values: Partial<Point>): Point =>
     ({
       id: 'p',
       addressId: 'r0',
@@ -31,8 +31,8 @@ describe('示範讀值', () => {
         level: '一般',
       },
       ...values,
-    }) as IoPoint;
-  const data = (points: IoPoint[], online = true): IoData => ({
+    }) as Point;
+  const data = (points: Point[], online = true): EquipmentData => ({
     modules: [{ id: 'm', connectionId: 'c', name: 'M', unitId: 1, online }],
     addresses: [reg(0), reg(1), reg(2)],
     equipment: [],

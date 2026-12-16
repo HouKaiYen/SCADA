@@ -6,7 +6,7 @@ import {
   setPlaced,
 } from '../model/equipment-pages';
 import { isFirePanel } from '../model/fire-panel';
-import type { Equipment, IoPoint, PagePlacement } from '../model/equipment';
+import type { Equipment, Point, PagePlacement } from '../model/equipment';
 import { siteInfo } from '../model/point-shared';
 import { boardPages, type BoardPageRef, type SitePage } from '@/features/site';
 import './page-placement.css';
@@ -266,7 +266,7 @@ export function PointPagesField({
   onPlacementsChange,
   boardPlacement,
 }: {
-  point: IoPoint;
+  point: Point;
   boardPlacement: BoardPlacement;
   onPlacementsChange: (placements: readonly PagePlacement[]) => void;
 }) {

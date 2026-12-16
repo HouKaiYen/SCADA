@@ -1,5 +1,5 @@
 import { addressRef, type Address } from '@/features/communication';
-import { type Equipment, type IoData } from '../model/equipment';
+import { type Equipment, type EquipmentData } from '../model/equipment';
 import {
   freeMeterAddresses,
   meterPoint,
@@ -20,7 +20,7 @@ export function MeterAddressSelect({
 }: {
   equipment: Equipment;
   item: MeterItem;
-  data: IoData;
+  data: EquipmentData;
   onChoose: (address: Address) => void;
 }) {
   const point = meterPoint(equipment.id, item.key, data.points);

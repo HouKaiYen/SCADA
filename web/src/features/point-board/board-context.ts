@@ -3,10 +3,10 @@ import { alarmRows, type AlarmRow } from '@/features/alarms/alarm-rows';
 import { loadGroups } from '@/features/alarms/alarm-store';
 import {
   type Equipment,
-  type IoData,
-  type IoPoint,
+  type EquipmentData,
+  type Point,
   demoReadings,
-  loadIo,
+  loadEquipmentData,
   placeOf,
   siteInfo,
   isAlarm,
@@ -24,14 +24,14 @@ import { loadPointBoard } from './point-board-store';
 
 /** 點位總表需要的案場資料：設備點位、警報與群組。 */
 export type BoardContext = {
-  readonly data: IoData;
+  readonly data: EquipmentData;
   readonly site: ReturnType<typeof siteInfo>;
   readonly rows: readonly AlarmRow[];
   readonly groups: readonly AlarmGroup[];
 };
 
 export function loadBoardContext(): BoardContext {
-  const data = loadIo();
+  const data = loadEquipmentData();
   const site = siteInfo();
   const rows = alarmRows(data, placeOf(data, site));
   return { data, site, rows, groups: loadGroups(rows, site.pages) };
@@ -52,7 +52,7 @@ export type BoardEntry = {
     }
   | {
       readonly kind: 'point';
-      readonly point: IoPoint;
+      readonly point: Point;
       readonly equipment: Equipment;
       /** 此點位的警報條件 */
       readonly alarms: readonly AlarmRow[];
@@ -131,7 +131,7 @@ export function initialBoard(
 /** 一則警報目前是否發生；所在模組離線或模擬離線時無法判斷。 */
 export function rowState(
   { point, code }: AlarmRow,
-  data: IoData,
+  data: EquipmentData,
   sim: Simulation,
 ): 'normal' | 'active' | 'offline' {
   const address = data.addresses.find(({ id }) => id === point.addressId);

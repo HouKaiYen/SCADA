@@ -4,12 +4,12 @@ import {
 } from '@/features/equipment/model/bit-pair';
 import { addressRef } from '@/features/communication';
 import {
-  type IoData,
-  type IoPoint,
+  type EquipmentData,
+  type Point,
   type PairState,
 } from '@/features/equipment/model/equipment';
 
-type PairDecode = Extract<IoPoint['decode'], { kind: 'bitPair' }>;
+type PairDecode = Extract<Point['decode'], { kind: 'bitPair' }>;
 
 /** 雙位元組合的解碼設定：第二個位元位址與四種組合的顯示文字。 */
 export function PairDecodeFields({
@@ -18,9 +18,9 @@ export function PairDecodeFields({
   data,
   onChange,
 }: {
-  point: IoPoint;
+  point: Point;
   decode: PairDecode;
-  data: IoData;
+  data: EquipmentData;
   onChange: (decode: PairDecode) => void;
 }) {
   const start = data.addresses.find((item) => item.id === point.addressId);

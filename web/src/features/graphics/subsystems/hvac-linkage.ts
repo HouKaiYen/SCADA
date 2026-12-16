@@ -3,8 +3,8 @@ import {
   isPinned,
   isNumeric,
   type Equipment,
-  type IoData,
-  type IoPoint,
+  type EquipmentData,
+  type Point,
 } from '@/features/equipment';
 
 export type Threshold = { readonly lower: number; readonly upper: number };
@@ -28,14 +28,17 @@ export function linkedCommand(
   return running;
 }
 
-const isHumidity = ({ unit }: IoPoint) => /^%/.test(unit.trim());
-const isTemperature = ({ unit }: IoPoint) => /^(℃|°\s?C)/i.test(unit.trim());
+const isHumidity = ({ unit }: Point) => /^%/.test(unit.trim());
+const isTemperature = ({ unit }: Point) => /^(℃|°\s?C)/i.test(unit.trim());
 
-export const defaultThreshold = (point: IoPoint): Threshold =>
+export const defaultThreshold = (point: Point): Threshold =>
   isHumidity(point) ? { lower: 55, upper: 65 } : { lower: 24, upper: 27 };
 
 /** 連動可用的點位：常駐設備的溫度、濕度讀值，以及本頁設備的開關（常駐設備在前）。 */
-export function linkagePoints(data: IoData, equipment: readonly Equipment[]) {
+export function linkagePoints(
+  data: EquipmentData,
+  equipment: readonly Equipment[],
+) {
   const pointsOf = ({ id }: Equipment) =>
     data.points.filter(({ equipmentId }) => equipmentId === id);
   const pinned = equipment.filter(isPinned);

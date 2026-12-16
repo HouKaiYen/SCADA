@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { demoReadings, loadIo } from '@/features/equipment';
+import { demoReadings, loadEquipmentData } from '@/features/equipment';
 import { historySource } from './history-source';
 import { loadLoadShedding } from './load-shedding';
 import { MeterCardView } from './MeterCardView';
@@ -26,7 +26,7 @@ export function VirtualMeterSettings({
   saved: readonly VirtualMeter[];
   onSaved: (list: readonly VirtualMeter[]) => void;
 }) {
-  const [data] = useState(loadIo);
+  const [data] = useState(loadEquipmentData);
   const [draft, setDraft] = useState(saved);
   const [notice, setNotice] = useState('');
   const [open, setOpen] = useState<VirtualMeter>();

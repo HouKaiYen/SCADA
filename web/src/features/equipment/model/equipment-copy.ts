@@ -1,5 +1,5 @@
 import { formatRef, type Address } from '@/features/communication';
-import { type Equipment, type IoData, type IoPoint } from './equipment';
+import { type Equipment, type EquipmentData, type Point } from './equipment';
 
 export type CopyOptions = { name: string; pageId: string; offset: number };
 
@@ -22,11 +22,11 @@ function shifted(
  * 小數位與倍率來源維持原位址。任一目標位址尚未建立時不複製，回傳缺少的位址。
  */
 export function copyEquipment(
-  data: IoData,
+  data: EquipmentData,
   equipmentId: string,
   { name, pageId, offset }: CopyOptions,
   createId: () => string,
-): { data: IoData; equipment?: Equipment; missing: string[] } {
+): { data: EquipmentData; equipment?: Equipment; missing: string[] } {
   const source = data.equipment.find((item) => item.id === equipmentId);
   if (!source) return { data, missing: [] };
   const points = data.points.filter((item) => item.equipmentId === equipmentId);
@@ -59,7 +59,7 @@ export function copyEquipment(
       row.flatMap((id) => ids.get(id) ?? []),
     ),
   };
-  const copies: IoPoint[] = moved.map(
+  const copies: Point[] = moved.map(
     ({ point, addressId, secondAddressId }) => ({
       ...point,
       id: ids.get(point.id) ?? createId(),
@@ -84,7 +84,10 @@ export function copyEquipment(
 }
 
 /** 建議的位址位移：設備在主要區段使用的位址跨距，取整到 8 的倍數（常見每戶、每迴路 8 或 16 點）。 */
-export function suggestedOffset(data: IoData, equipmentId: string): number {
+export function suggestedOffset(
+  data: EquipmentData,
+  equipmentId: string,
+): number {
   const offsets = data.points
     .filter((item) => item.equipmentId === equipmentId)
     .flatMap((point) => {

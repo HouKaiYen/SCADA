@@ -1,4 +1,8 @@
-import type { Equipment, IoData, PagePlacement } from '@/features/equipment';
+import type {
+  Equipment,
+  EquipmentData,
+  PagePlacement,
+} from '@/features/equipment';
 import { boardPages, type BoardPageRef } from '@/features/site';
 import { initialBoard, loadBoardContext } from './board-context';
 import { isOnBoard, placeItem, type BoardItem } from './point-board';
@@ -29,7 +33,7 @@ export function setBoardShows(
 /** 設備目前出現的頁面：所在頁面、另外放置的平面圖頁，以及放了設備或其點位的點位總表。 */
 export function equipmentAppears(
   equipment: Equipment,
-  data: IoData,
+  data: EquipmentData,
 ): PagePlacement[] {
   const points = data.points.filter(
     ({ equipmentId }) => equipmentId === equipment.id,

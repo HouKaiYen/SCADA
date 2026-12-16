@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { copyEquipment, suggestedOffset } from './equipment-copy';
-import { emptyAlarm, type IoData, type IoPoint } from './equipment';
+import { emptyAlarm, type EquipmentData, type Point } from './equipment';
 import { type Address } from '@/features/communication';
 
 const di = (offset: number): Address => ({
@@ -11,7 +11,7 @@ const di = (offset: number): Address => ({
   note: '',
 });
 
-const point = (id: string, offset: number, extra: Partial<IoPoint> = {}) =>
+const point = (id: string, offset: number, extra: Partial<Point> = {}) =>
   ({
     id,
     addressId: `di-${offset}`,
@@ -24,10 +24,10 @@ const point = (id: string, offset: number, extra: Partial<IoPoint> = {}) =>
     unit: '',
     alarm: emptyAlarm,
     ...extra,
-  }) satisfies IoPoint;
+  }) satisfies Point;
 
 /** 對講機每戶 16 個 DI：DI1、DI5（壓扣）、SOS（DI11）。 */
-const data: IoData = {
+const data: EquipmentData = {
   modules: [
     { id: 'm', connectionId: 'c', name: '對講', unitId: 1, online: true },
   ],

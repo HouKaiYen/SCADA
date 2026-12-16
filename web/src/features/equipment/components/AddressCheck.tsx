@@ -15,8 +15,8 @@ import {
   pointsOnAddress,
   rangeLabel,
   sourceUsers,
-  type Decode,
-  type IoData,
+  type Decoding,
+  type EquipmentData,
 } from '../model/equipment';
 import { PointEditor } from './point-editor/PointEditor';
 import { decodeFor, decodeKinds } from '../model/point-shared';
@@ -30,8 +30,8 @@ export function AddressCheck({
   initialAddress,
   links,
 }: {
-  data: IoData;
-  onChange: (next: IoData) => void;
+  data: EquipmentData;
+  onChange: (next: EquipmentData) => void;
   initialAddress?: string;
   links: PointLinks;
 }) {
@@ -189,10 +189,10 @@ function AddressEditor({
   links,
 }: {
   address: Address;
-  data: IoData;
+  data: EquipmentData;
   selectedPoint?: string;
   onSelectPoint: (id?: string) => void;
-  onChange: (next: IoData) => void;
+  onChange: (next: EquipmentData) => void;
   links: PointLinks;
 }) {
   const register = isRegister(address.area);
@@ -204,7 +204,7 @@ function AddressEditor({
   const module = data.modules.find((item) => item.id === address.moduleId);
   const canAdd = covering.length === 0 && (register || own.length === 0);
 
-  function addPoint(kind: Decode['kind']) {
+  function addPoint(kind: Decoding['kind']) {
     const equipmentId = point?.equipmentId ?? data.equipment[0]?.id;
     if (!equipmentId) return;
     const decode = placeBits(decodeFor(address.area, kind), own, address.id);

@@ -27,8 +27,8 @@ import {
   multiStates,
   rangeLabel,
   type Equipment,
-  type IoData,
-  type IoPoint,
+  type EquipmentData,
+  type Point,
 } from '../model/equipment';
 import { demoReadings } from '../api/equipment-store';
 import { siteInfo } from '../model/point-shared';
@@ -45,7 +45,7 @@ import {
 import { canWrite, isBitArea } from '@/features/communication';
 import type { PointLinks } from '../model/point-links';
 
-function signalOf(point: IoPoint, data: IoData): SignalType {
+function signalOf(point: Point, data: EquipmentData): SignalType {
   const address = data.addresses.find((item) => item.id === point.addressId);
   if (multiStates(point)) return 'MultiState';
   const write = point.writable && address && canWrite(address.area);
@@ -60,14 +60,14 @@ function signalOf(point: IoPoint, data: IoData): SignalType {
  */
 /** 代碼對照點位目前代碼所指定的圖示。 */
 export function codeLook(
-  point: IoPoint,
+  point: Point,
   value: number | string,
 ): { kind: IconKind; state?: IconState } | undefined {
   const item = multiStates(point)?.find(({ code }) => code === String(value));
   return item?.icon ? { kind: item.icon, state: item.iconState } : undefined;
 }
 
-export const codeIcon = (point: IoPoint, value: number | string) =>
+export const codeIcon = (point: Point, value: number | string) =>
   codeLook(point, value)?.kind;
 
 export function useEquipmentDevice({
@@ -78,12 +78,12 @@ export function useEquipmentDevice({
 }
 
 type DeviceOptions = {
-  data: IoData;
+  data: EquipmentData;
   sim: Simulation;
   /** 切換點位的警報開關 */
   onArm?: (pointId: string, armed: boolean) => void;
   /** 開關送出指令 */
-  onSwitch?: (point: IoPoint, on: boolean) => void;
+  onSwitch?: (point: Point, on: boolean) => void;
   /** 由自動連動控制的點位，停用手動開關 */
   linkedPointId?: string;
   /** 控制點位與警報開關旁的控制摘要，由使用端提供 */
@@ -104,25 +104,25 @@ export function useEquipmentDevices({
   const [setpoints, setSetpoints] = useState<Record<string, number>>({});
   const [pulses, setPulses] = useState<Record<string, number>>({});
   const [codeCommands, setCodeCommands] = useState<Record<string, string>>({});
-  const moduleOnline = (point: IoPoint) =>
+  const moduleOnline = (point: Point) =>
     data.modules.find(
       (m) =>
         m.id === data.addresses.find((a) => a.id === point.addressId)?.moduleId,
     )?.online ?? false;
-  const isOffline = (point: IoPoint) =>
+  const isOffline = (point: Point) =>
     sim[point.id]?.offline === true || !moduleOnline(point);
-  const isOn = (point: IoPoint) =>
+  const isOn = (point: Point) =>
     isOnValue(point, simValue(point, sim, demoReadings));
 
   /** 開關的目前指令 */
-  function isSwitchedOn(point: IoPoint) {
+  function isSwitchedOn(point: Point) {
     const control = codeControl(point);
     return control?.kind === 'switch'
       ? (codeCommands[point.id] ??
           String(simValue(point, sim, demoReadings))) === control.on.code
       : (commands[point.id] ?? isOn(point));
   }
-  function sendSwitch(point: IoPoint, on: boolean) {
+  function sendSwitch(point: Point, on: boolean) {
     if (!canSwitch(point)) return;
     const control = codeControl(point);
     if (control?.kind === 'switch')
@@ -133,7 +133,7 @@ export function useEquipmentDevices({
     else setCommands((current) => ({ ...current, [point.id]: on }));
     onSwitch?.(point, on);
   }
-  const linkedProps = (point: IoPoint) =>
+  const linkedProps = (point: Point) =>
     point.id === linkedPointId
       ? { disabled: true, text: '自動連動中' }
       : { disabled: isOffline(point) };
@@ -152,7 +152,7 @@ export function useEquipmentDevices({
     const armingPoints = shown.filter(
       (point) => point.alarm.enabled && point.alarm.armingSwitch,
     );
-    const actualText = (point: IoPoint) => {
+    const actualText = (point: Point) => {
       const feedback = points.find((item) => item.id === point.feedbackPointId);
       if (!feedback)
         return <span className="device-control__feedback">無實際值</span>;
@@ -167,7 +167,7 @@ export function useEquipmentDevices({
 
     // 代碼控制的實際值：多狀態比對代碼，數位比對開或關
     const codeFeedback = (
-      point: IoPoint,
+      point: Point,
       control: CodeControl,
       command: string,
     ) => {
@@ -440,7 +440,7 @@ export function useEquipmentDevices({
 
   return { deviceOf, isOffline, isSwitchedOn, sendSwitch };
 
-  function withSummary(point: IoPoint, arming: boolean, control: ReactNode) {
+  function withSummary(point: Point, arming: boolean, control: ReactNode) {
     return (
       <div
         key={`${arming ? 'arm' : 'ctl'}-${point.id}`}

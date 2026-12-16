@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { loadIo } from '@/features/equipment';
+import { loadEquipmentData } from '@/features/equipment';
 import {
   accountsOfRole,
   addAccount,
@@ -182,7 +182,7 @@ function GrantMatrix({
   roleId: string;
   apply: (result: Result) => boolean;
 }) {
-  const [equipment] = useState(() => loadIo().equipment);
+  const [equipment] = useState(() => loadEquipmentData().equipment);
   // 展開的子系統：列出該子系統的設備，可對單一設備設定例外
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const role = state.roles.find(({ id }) => id === roleId);

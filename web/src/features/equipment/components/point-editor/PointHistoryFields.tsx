@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type {
-  IoData,
-  IoPoint,
+  EquipmentData,
+  Point,
   PointHistory,
 } from '@/features/equipment/model/equipment';
 import {
@@ -22,9 +22,9 @@ export function PointHistoryFields({
   data,
   onChange,
 }: {
-  point: IoPoint;
-  data: IoData;
-  onChange: (next: IoData) => void;
+  point: Point;
+  data: EquipmentData;
+  onChange: (next: EquipmentData) => void;
 }) {
   const defaults = loadSamplingDefaults();
   const current = effectiveSampling(defaults, point.history);

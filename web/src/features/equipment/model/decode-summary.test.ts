@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { decodeSummary, defaultNumber, type NumberDecode } from './equipment';
+import { decodeSummary, defaultNumber, type NumberDecoding } from './equipment';
 
-const decode = (values: Partial<NumberDecode>): NumberDecode => ({
+const decode = (values: Partial<NumberDecoding>): NumberDecoding => ({
   ...defaultNumber,
   ...values,
 });

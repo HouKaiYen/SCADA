@@ -1,4 +1,4 @@
-import type { Equipment, IoPoint } from '@/features/equipment';
+import type { Equipment, Point } from '@/features/equipment';
 
 /** 點位處於指定狀態時計入累計；位元點位成立為 1，多狀態點位為代碼。 */
 export type Signal = { readonly pointId: string; readonly value: string };
@@ -48,7 +48,7 @@ export function formatHours(minutes: number) {
   return `${hours.toLocaleString('en-US')} 小時 ${minutes % 60} 分`;
 }
 
-function statesOf({ decode, onText }: IoPoint) {
+function statesOf({ decode, onText }: Point) {
   switch (decode.kind) {
     case 'bit':
     case 'registerBit':
@@ -66,7 +66,7 @@ function statesOf({ decode, onText }: IoPoint) {
 /** 設備可用來判斷運轉或過載的唯讀狀態點位。 */
 export function signalOptions(
   equipmentId: string,
-  points: readonly IoPoint[],
+  points: readonly Point[],
 ): SignalOption[] {
   return points
     .filter((point) => point.equipmentId === equipmentId && !point.writable)
@@ -94,7 +94,7 @@ export function hasSignal(
 /** 加入設備時的初始選擇；一般故障不一定是過載，留給工程人員選。 */
 export function suggestBinding(
   equipment: Equipment,
-  points: readonly IoPoint[],
+  points: readonly Point[],
 ): ReliabilityBinding {
   const bits = signalOptions(
     equipment.id,

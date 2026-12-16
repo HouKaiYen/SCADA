@@ -7,8 +7,8 @@ import {
   multiStates,
   type AlarmLevel,
   type Equipment,
-  type IoData,
-  type IoPoint,
+  type EquipmentData,
+  type Point,
 } from '@/features/equipment';
 
 export const alarmLevels: readonly AlarmLevel[] = ['重大', '一般', '提示'];
@@ -17,7 +17,7 @@ export const alarmLevels: readonly AlarmLevel[] = ['重大', '一般', '提示']
 export type AlarmRow = {
   /** 點位 id，多狀態點位再加上代碼 */
   readonly key: string;
-  readonly point: IoPoint;
+  readonly point: Point;
   readonly code?: string;
   readonly equipment: Equipment;
   /** 觸發條件，例如「低於 20%」 */
@@ -31,14 +31,14 @@ export type AlarmRow = {
 
 type Place = (equipmentId: string) => PlaceInfo;
 
-function conditionText({ alarm, onText, offText, unit }: IoPoint) {
+function conditionText({ alarm, onText, offText, unit }: Point) {
   if (alarm.condition === 'on') return onText || '值為 1';
   if (alarm.condition === 'off') return offText || '值為 0';
   return `${alarm.condition === 'low' ? '低於' : '高於'} ${alarm.threshold}${unit}`;
 }
 
 function pointRows(
-  point: IoPoint,
+  point: Point,
   equipment: Equipment,
   place: PlaceInfo,
 ): AlarmRow[] {
@@ -75,7 +75,7 @@ function pointRows(
 }
 
 /** 所有唯讀點位的警報，含尚未設定警報的點位；依設備清單排列。 */
-export const alarmRows = (data: IoData, place: Place): AlarmRow[] =>
+export const alarmRows = (data: EquipmentData, place: Place): AlarmRow[] =>
   data.equipment.flatMap((equipment) =>
     data.points
       .filter((point) => point.equipmentId === equipment.id)
@@ -85,11 +85,11 @@ export const alarmRows = (data: IoData, place: Place): AlarmRow[] =>
 
 /** 變更選取警報的等級；仍為預設的警報文字跟著更新。 */
 export function setAlarmLevel(
-  data: IoData,
+  data: EquipmentData,
   rows: readonly AlarmRow[],
   level: AlarmLevel,
   place: Place,
-): IoData {
+): EquipmentData {
   return {
     ...data,
     points: data.points.map((point) => {

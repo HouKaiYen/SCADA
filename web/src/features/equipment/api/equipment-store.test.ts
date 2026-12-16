@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isBacnet } from '@/features/communication';
-import { loadIo, saveIo } from './equipment-store';
+import { loadEquipmentData, saveEquipmentData } from './equipment-store';
 
 describe('預覽資料升版', () => {
   const store = new Map<string, string>();
@@ -33,7 +33,7 @@ describe('預覽資料升版', () => {
         ],
       }),
     );
-    expect(loadIo().equipment).toEqual([
+    expect(loadEquipmentData().equipment).toEqual([
       previous.equipment[0],
       { id: 'm1', name: 'B1 電表', subsystemId: 'energy', pageId: '' },
     ]);
@@ -49,7 +49,7 @@ describe('預覽資料升版', () => {
         ],
       }),
     );
-    expect(loadIo().equipment).toStrictEqual([
+    expect(loadEquipmentData().equipment).toStrictEqual([
       { id: 'e', name: '自訂', subsystemId: 'hvac', pageId: '1F' },
     ]);
   });
@@ -66,7 +66,7 @@ describe('預覽資料升版', () => {
       }),
     );
     expect(
-      loadIo()
+      loadEquipmentData()
         .equipment.filter(({ id }) => id === 'e' || id === 'm1')
         .map(({ id, pageId }) => ({ id, pageId })),
     ).toEqual([
@@ -77,8 +77,8 @@ describe('預覽資料升版', () => {
 
   it('舊版完整資料儲存時，模組與位址改存到通訊資料，讀回內容不變', () => {
     store.set('scada-preview-io-v19', JSON.stringify(previous));
-    const loaded = loadIo();
-    saveIo(loaded);
+    const loaded = loadEquipmentData();
+    saveEquipmentData(loaded);
     expect(JSON.parse(store.get('scada-preview-communication-v1')!)).toEqual({
       modules: loaded.modules,
       addresses: loaded.addresses,
@@ -87,7 +87,7 @@ describe('預覽資料升版', () => {
       Object.keys(JSON.parse(store.get('scada-preview-equipment-v1')!)),
     ).toEqual(['equipment', 'points']);
     store.delete('scada-preview-io-v19');
-    expect(loadIo()).toEqual(loaded);
+    expect(loadEquipmentData()).toEqual(loaded);
   });
 
   it('通訊資料與設備資料分開保存時合併讀取', () => {
@@ -100,12 +100,12 @@ describe('預覽資料升版', () => {
     const equipment = { equipment: previous.equipment, points: [] };
     store.set('scada-preview-communication-v1', JSON.stringify(communication));
     store.set('scada-preview-equipment-v1', JSON.stringify(equipment));
-    expect(loadIo()).toEqual({ ...communication, ...equipment });
+    expect(loadEquipmentData()).toEqual({ ...communication, ...equipment });
   });
 
   it('示範資料的能源管理設備不指定頁面', () => {
     expect(
-      loadIo()
+      loadEquipmentData()
         .equipment.filter((item) => item.subsystemId === 'energy')
         .map((item) => item.pageId),
     ).toEqual(['', '', '']);
@@ -113,7 +113,7 @@ describe('預覽資料升版', () => {
 
   it('保留 v13 的設定，只補上 BACnet 設備與多迴路表的模組', () => {
     store.set('scada-preview-io-v13', JSON.stringify(previous));
-    const data = loadIo();
+    const data = loadEquipmentData();
     expect(data.modules[0]).toEqual(previous.modules[0]);
     const added = data.modules.slice(1);
     expect(added.some(isBacnet)).toBe(true);
@@ -127,7 +127,7 @@ describe('預覽資料升版', () => {
 
   it('保留 v14 的設定，只補上多迴路電表與水表的模組', () => {
     store.set('scada-preview-io-v14', JSON.stringify(previous));
-    const data = loadIo();
+    const data = loadEquipmentData();
     expect(data.modules.map(({ id }) => id)).toEqual([
       'm',
       'pm-10',
@@ -146,7 +146,7 @@ describe('預覽資料升版', () => {
       'scada-preview-io-v15',
       JSON.stringify({ ...previous, equipment }),
     );
-    const data = loadIo();
+    const data = loadEquipmentData();
     expect(data.equipment[0]).toEqual(equipment[0]);
     expect(data.equipment[1]).toMatchObject({ id: 'th-3f', pinned: true });
     expect(data.points.map(({ unit }) => unit)).toEqual(['℃', '%RH']);
@@ -167,7 +167,10 @@ describe('預覽資料升版', () => {
       }),
     );
     expect(
-      loadIo().equipment.map(({ name, firePanel }) => [name, firePanel]),
+      loadEquipmentData().equipment.map(({ name, firePanel }) => [
+        name,
+        firePanel,
+      ]),
     ).toEqual([
       ['消防受信總機', true],
       ['灑水泵浦', false],
@@ -178,7 +181,7 @@ describe('預覽資料升版', () => {
 
   it('儲存後不再重複補上已刪除的設備', () => {
     store.set('scada-preview-io-v13', JSON.stringify(previous));
-    saveIo({ ...loadIo(), modules: [], addresses: [] });
-    expect(loadIo().modules).toEqual([]);
+    saveEquipmentData({ ...loadEquipmentData(), modules: [], addresses: [] });
+    expect(loadEquipmentData().modules).toEqual([]);
   });
 });

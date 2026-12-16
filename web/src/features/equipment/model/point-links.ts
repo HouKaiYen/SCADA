@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Equipment, IoData, IoPoint } from './equipment';
+import type { Equipment, EquipmentData, Point } from './equipment';
 
 /** 點位被排程、連動使用的用途：control 控制對象、arming 警報開關、any 任何引用（刪除時用）。 */
 export type PointUsageKind = 'control' | 'arming' | 'any';
@@ -7,9 +7,9 @@ export type PointUsageKind = 'control' | 'arming' | 'any';
 export type AlarmTargetFieldProps = {
   readonly equipment: Equipment;
   /** 有值時設定點位，否則設定設備 */
-  readonly point?: IoPoint;
-  readonly data: IoData;
-  readonly onChange: (next: IoData) => void;
+  readonly point?: Point;
+  readonly data: EquipmentData;
+  readonly onChange: (next: EquipmentData) => void;
 };
 
 /**

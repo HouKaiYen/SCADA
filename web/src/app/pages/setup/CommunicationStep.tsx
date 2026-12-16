@@ -19,9 +19,9 @@ import {
 import { DeviceImportDialog } from '@/features/device-files/DeviceImportDialog';
 import {
   addressUsage,
-  type IoData,
-  loadIo,
-  saveIo,
+  type EquipmentData,
+  loadEquipmentData,
+  saveEquipmentData,
 } from '@/features/equipment';
 import { CountdownToast, StatusBadge } from '@/shared/ui';
 
@@ -38,7 +38,7 @@ export function CommunicationStep() {
   const [message, setMessage] = useState('');
   const [rejection, setRejection] = useState<{ id: number; text: string }>();
   const closeRejection = () => setRejection(undefined);
-  const [io, setIo] = useState(loadIo);
+  const [io, setIo] = useState(loadEquipmentData);
   // 按「新增連線」後選擇類型
   const [choosing, setChoosing] = useState(false);
   // 選擇 BACnet/IP 時遞增，讓 BACnet 區塊重新打開新增表單
@@ -58,9 +58,9 @@ export function CommunicationStep() {
     setRejection((current) => ({ id: (current?.id ?? 0) + 1, text }));
   }
 
-  function changeIo(next: IoData, text: string) {
+  function changeIo(next: EquipmentData, text: string) {
     setIo(next);
-    saveIo(next);
+    saveEquipmentData(next);
     if (!text) return;
     setMessage(text);
     closeRejection();

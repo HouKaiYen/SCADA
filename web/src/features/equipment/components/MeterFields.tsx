@@ -1,4 +1,4 @@
-import type { Equipment, IoData, MeterKind } from '../model/equipment';
+import type { Equipment, EquipmentData, MeterKind } from '../model/equipment';
 import { meterKindNames, meterSettings, missingItems } from '../model/meter';
 import { ModuleOptions } from '@/features/communication';
 import './meter.css';
@@ -10,7 +10,7 @@ export function MeterFields({
   onChange,
 }: {
   equipment: Equipment;
-  data: IoData;
+  data: EquipmentData;
   onChange: (meter: NonNullable<Equipment['meter']>) => void;
 }) {
   const settings = meterSettings(equipment, data);

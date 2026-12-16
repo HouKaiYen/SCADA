@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { DeviceCard } from '@/shared/floor-plan';
 import {
   type Equipment,
-  type IoData,
+  type EquipmentData,
   type Simulation,
 } from '@/features/equipment';
 import { useEquipmentDevice } from '@/features/equipment';
@@ -24,7 +24,7 @@ export function ElevatorCard({
   camera,
 }: {
   equipment: Equipment;
-  data: IoData;
+  data: EquipmentData;
   camera: VideoSource;
 }) {
   const [sim, setSim] = useState<Simulation>({});
