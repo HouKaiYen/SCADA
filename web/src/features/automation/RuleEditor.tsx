@@ -1,5 +1,9 @@
 import { useCallback, useId, useState } from 'react';
-import { fitCompares, targetValid, type Catalog } from './rule-catalog';
+import { fitCompares } from './rule-catalog';
+import {
+  targetValid,
+  type ControlTargetCatalog,
+} from '@/features/control-targets';
 import {
   fromForm,
   toForm,
@@ -22,7 +26,7 @@ export function RuleEditor({
   onSave,
   onDelete,
 }: {
-  catalog: Catalog;
+  catalog: ControlTargetCatalog;
   rule: AutomationRule;
   readOnly: boolean;
   onSave: (rule: AutomationRule) => void;

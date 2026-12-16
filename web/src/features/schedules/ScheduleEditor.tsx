@@ -1,12 +1,12 @@
 import { useId, useState } from 'react';
+import { daysText } from '@/features/control-targets';
 import {
   dayNames,
-  daysText,
   targetValid,
   valueText,
-  type Catalog,
-} from '@/features/automation/rule-catalog';
-import { ValueInput } from '@/features/automation/RuleFields';
+  type ControlTargetCatalog,
+} from '@/features/control-targets';
+import { ValueInput } from '@/features/control-targets';
 import {
   dateKey,
   onlyTimesChanged,
@@ -21,7 +21,10 @@ import { hasDraft, type Schedule } from './schedule-store';
 /** full：工程人員可改全部；time：操作人員只能改時間表（星期、時間、日期、假日例外） */
 export type EditMode = 'full' | 'time';
 
-export const targetLabel = (catalog: Catalog, target: ScheduleTarget) =>
+export const targetLabel = (
+  catalog: ControlTargetCatalog,
+  target: ScheduleTarget,
+) =>
   `${catalog.point(target.pointId)?.label ?? '已刪除的點位'}${target.arming ? ' 警報開關' : ''}${
     targetValid(catalog, target.pointId, target.arming) ? '' : '（對象無效）'
   }`;
@@ -48,7 +51,7 @@ export function scheduleText(definition: ScheduleDefinition) {
 
 /** 一個時間列的動作，例如「公共照明－迴路 1 開關：開」。 */
 export const entryText = (
-  catalog: Catalog,
+  catalog: ControlTargetCatalog,
   definition: ScheduleDefinition,
   entry: ScheduleEntry,
 ) =>
@@ -93,7 +96,7 @@ export function ScheduleEditor({
   onSave,
   onDelete,
 }: {
-  catalog: Catalog;
+  catalog: ControlTargetCatalog;
   schedule: Schedule;
   mode: EditMode;
   /** change 為寫入操作紀錄的說明 */

@@ -5,7 +5,9 @@ import type { AlarmLevel } from '@/features/equipment';
  * 表單檢視是這份圖的投影，兩種檢視編輯同一份規則。
  */
 
-export type CompareOp = 'eq' | 'ne' | 'gt' | 'ge' | 'lt' | 'le' | 'between';
+import type { CompareOp } from '@/features/control-targets';
+
+export type { CompareOp };
 
 export type NodeConfig =
   /** 點位的數值或狀態（數位以邏輯值、代碼以代碼值） */

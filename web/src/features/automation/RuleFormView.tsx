@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import type { Catalog } from './rule-catalog';
+import type { ControlTargetCatalog } from '@/features/control-targets';
 import type { FormCondition, FormGroup, RuleForm } from './rule-graph';
 import {
   ActionFields,
@@ -9,7 +9,7 @@ import {
   PointSelect,
   SecondsInput,
   TimeFields,
-} from './RuleFields';
+} from '@/features/control-targets';
 
 type ConditionType = Exclude<FormCondition['type'], 'group'>;
 
@@ -36,7 +36,7 @@ function ConditionRow({
   onChange,
   onRemove,
 }: {
-  catalog: Catalog;
+  catalog: ControlTargetCatalog;
   item: Exclude<FormCondition, FormGroup>;
   onChange: (next: FormCondition) => void;
   onRemove: () => void;
@@ -188,7 +188,7 @@ function GroupEditor({
   onChange,
   onRemove,
 }: {
-  catalog: Catalog;
+  catalog: ControlTargetCatalog;
   group: FormGroup;
   depth: number;
   onChange: (next: FormGroup) => void;
@@ -255,7 +255,7 @@ export function RuleFormView({
   readOnly,
   onChange,
 }: {
-  catalog: Catalog;
+  catalog: ControlTargetCatalog;
   initial: RuleForm;
   readOnly: boolean;
   onChange: (form: RuleForm) => void;

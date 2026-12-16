@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { describe, valueText, type Catalog } from './rule-catalog';
+import { describe } from './rule-catalog';
+import {
+  valueText,
+  type ControlTargetCatalog,
+} from '@/features/control-targets';
 import {
   dispatches,
   notices,
@@ -24,7 +28,10 @@ type TrialInputs = {
 const alarmKey = (source: string, id: string) => `${source}:${id}`;
 
 /** 試算預設值：有狀態的點位取第一個狀態，數值點位為 0，警報未發生。 */
-export function demoInputs(catalog: Catalog, graph: RuleGraph): TrialInputs {
+export function demoInputs(
+  catalog: ControlTargetCatalog,
+  graph: RuleGraph,
+): TrialInputs {
   const points: Record<string, number> = {};
   for (const { config } of graph.nodes)
     if (config.kind === 'point' && config.pointId)
@@ -70,7 +77,7 @@ export function TrialPanel({
   graph,
   onResults,
 }: {
-  catalog: Catalog;
+  catalog: ControlTargetCatalog;
   graph: RuleGraph;
   onResults: (results: Readonly<Record<string, NodeResult>>) => void;
 }) {

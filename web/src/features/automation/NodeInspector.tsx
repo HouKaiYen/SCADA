@@ -1,5 +1,6 @@
 import { useId } from 'react';
-import { describe, kindNames, type Catalog } from './rule-catalog';
+import { describe, kindNames } from './rule-catalog';
+import { type ControlTargetCatalog } from '@/features/control-targets';
 import {
   connect,
   connectProblem,
@@ -19,7 +20,7 @@ import {
   PointSelect,
   SecondsInput,
   TimeFields,
-} from './RuleFields';
+} from '@/features/control-targets';
 
 /** 選取節點的設定：內容與輸入連線（也可不拖曳、以選單接線）。 */
 export function NodeInspector({
@@ -30,7 +31,7 @@ export function NodeInspector({
   onChange,
   onRemove,
 }: {
-  catalog: Catalog;
+  catalog: ControlTargetCatalog;
   graph: RuleGraph;
   node: RuleNode;
   readOnly: boolean;

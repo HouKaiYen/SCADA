@@ -26,11 +26,6 @@
   background: #2063b9;
   color: white;
 }
-
-.automation {
-  display: grid;
-  gap: 12px;
-}
 .automation .link-button {
   min-height: 30px;
   padding: 0 4px;
@@ -42,33 +37,6 @@
   border-color: #c62828;
   color: #b71c1c;
   background: white;
-}
-.automation__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.automation__head h2 {
-  margin: 0;
-}
-.automation__table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.automation__table th,
-.automation__table td {
-  padding: 6px 8px;
-  border-bottom: 1px solid #e3e9f2;
-  text-align: left;
-  vertical-align: top;
-}
-.automation__table thead th {
-  color: #50617a;
-  font-size: 0.85rem;
-}
-.automation__table tr[data-selected] {
-  background: #f2f7ff;
 }
 .automation__table tbody th .link-button {
   font-weight: 700;
@@ -96,12 +64,6 @@
   display: grid;
   gap: 12px;
 }
-.rule-editor__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 12px;
-}
 .rule-editor__name input {
   min-width: 18rem;
 }
@@ -112,49 +74,10 @@
   min-height: 34px;
   font-weight: 700;
 }
-.rule-editor__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-.rule-editor__actions label {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.rule-problems {
-  padding: 8px 12px;
-  border: 1px solid #f0c36d;
-  border-radius: 8px;
-  background: #fff8e6;
-}
-.rule-problems ul {
-  margin: 4px 0 0;
-  padding-left: 1.2rem;
-}
 .rule-form-unavailable {
   padding: 12px;
   border: 1px dashed #b9c7da;
   border-radius: 8px;
-}
-
-.rule-field {
-  display: grid;
-  gap: 2px;
-}
-.rule-field > label,
-.rule-field > span:first-child {
-  color: #50617a;
-  font-size: 0.8rem;
-}
-.rule-field__inline {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.rule-field__inline input {
-  width: 7rem;
 }
 
 /* 表單檢視 */
@@ -227,24 +150,6 @@
   gap: 4px;
   min-height: 34px;
   font-size: 0.85rem;
-}
-.rule-days {
-  display: flex;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.rule-days legend {
-  float: left;
-  margin-right: 4px;
-  color: #50617a;
-  font-size: 0.8rem;
-}
-.rule-days label {
-  display: flex;
-  align-items: center;
-  gap: 2px;
 }
 
 /* 節點檢視 */
@@ -521,10 +426,6 @@
 .rule-editor {
   gap: 8px;
 }
-.rule-editor__head {
-  gap: 8px;
-  align-items: center;
-}
 .rule-editor__name {
   display: flex;
   align-items: center;
@@ -605,10 +506,6 @@
   padding: 0 8px !important;
   font-size: 0.8rem !important;
 }
-.rule-add {
-  justify-self: start;
-  margin-top: 4px;
-}
 .rule-conditions,
 .rule-actions {
   gap: 3px;
@@ -623,46 +520,6 @@
   min-height: 0;
   font-size: 0.8rem;
   white-space: nowrap;
-}
-.rule-remove {
-  min-height: 24px !important;
-  min-width: 24px;
-  margin-left: auto;
-  padding: 0 !important;
-  border-color: transparent;
-  background: transparent;
-  color: #6b7a8f;
-  font-size: 0.8rem !important;
-}
-.rule-remove:hover {
-  color: #b71c1c;
-  background: #fdecea;
-}
-.rule-days {
-  gap: 2px;
-  align-items: center;
-}
-.rule-days legend {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.rule-days label {
-  padding: 1px 4px;
-  border: 1px solid #d5deea;
-  border-radius: 4px;
-  font-size: 0.8rem;
-}
-.rule-days label:has(input:checked) {
-  border-color: #2063b9;
-  background: #e6efff;
-}
-.rule-days input {
-  width: 12px;
-  height: 12px;
-  margin: 0;
 }
 
 /* 節點：較小、內容為種類＋對象＋公式 */
@@ -762,21 +619,11 @@
 .rule-inspector__body {
   gap: 6px;
 }
-.rule-add-row {
-  display: flex;
-  gap: 4px;
-}
 .rule-field--grow {
   flex: 1 1 14rem;
 }
 .rule-field--grow input {
   width: 100%;
-}
-.rule-days label {
-  min-height: 0;
-}
-.rule-days input {
-  min-height: 0 !important;
 }
 .rule-inspector input:not([type='checkbox']),
 .rule-inspector select {
@@ -909,55 +756,10 @@
   color: #14532d;
   font-size: 0.85rem;
 }
-.automation input[role='switch'] {
-  appearance: none;
-  position: relative;
-  width: 34px;
-  height: 18px;
-  margin: 0;
-  border-radius: 999px;
-  background: #b9c7da;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.automation input[role='switch']::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: white;
-  transition: translate 0.15s;
-}
-.automation input[role='switch']:checked {
-  background: #1f9d55;
-}
-.automation input[role='switch']:checked::after {
-  translate: 16px 0;
-}
-.automation input[role='switch']:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-.automation input[role='switch']:focus-visible {
-  outline: 2px solid #2063b9;
-  outline-offset: 2px;
-}
 .automation__status[data-status='全部暫停'],
 .automation__status[data-status='停用'] {
   background: #fff1df;
   color: #8a4b00;
-}
-.automation input[role='switch'] {
-  flex: none;
-  width: 34px !important;
-  height: 18px !important;
-  min-width: 0 !important;
-  min-height: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
 }
 .automation__toggles {
   margin-top: 8px;
@@ -983,47 +785,4 @@
 .automation__status[data-status='對象無效'] {
   background: #fdecea;
   color: #8a1c1c;
-}
-
-/* 窄螢幕：清單每列改為卡片，開關與名稱在第一行，其餘依序往下 */
-@media (max-width: 600px) {
-  .automation__table thead {
-    display: none;
-  }
-  .automation__table tbody tr {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 2px 10px;
-    padding: 8px 4px;
-    border-bottom: 1px solid #e3e9f2;
-  }
-  .automation__table tbody th,
-  .automation__table tbody td {
-    padding: 0;
-    border: 0;
-  }
-  .automation__table tbody td:first-child {
-    grid-row: span 6;
-  }
-  .automation__table tbody td:not(:first-child) {
-    grid-column: 2;
-    font-size: 0.9rem;
-  }
-}
-@media (max-width: 600px) {
-  .automation__table tbody td[data-label]::before {
-    content: attr(data-label) '：';
-    color: #50617a;
-  }
-}
-.rule-add-row {
-  flex-wrap: wrap;
-  align-items: center;
-}
-.rule-add-row > button {
-  white-space: nowrap;
-}
-.rule-add-row > select {
-  flex: 1 1 12rem;
-  min-width: 0;
 }
