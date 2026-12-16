@@ -73,7 +73,7 @@ web/src/
 
 - 子資料夾只在有檔案時建立；功能內部再依子功能分層時（例如 `equipment/components/point-editor/`），子資料夾也用 kebab-case。
 - 其他功能只能 `import { X } from '@/features/equipment'`；功能內部用相對路徑。`index.ts` 不轉出整個資料夾（不寫 `export *`），以免公開範圍失控與拖慢建置。
-- `features/io` 依術語表拆到 `communication`、`equipment`（含點位的警報設定、頁面配置、歷史儲存設定）、`energy`、`device-templates`；`io.ts` 的共用型別依所屬概念拆開（例如 `Address` 歸 `communication/model`、`Point` 歸 `equipment/model`），`io-store.ts` 的預覽資料隨型別拆分，留待 `add-frontend-data-layer` 移除。
+- `features/io` 依術語表拆到 `communication`、`equipment`（含點位的警報設定、頁面配置、歷史儲存設定，以及電表的資料定義與 ③ 的電表欄位）、`energy`（能源畫面用的電表預覽）、`device-templates`；設備的電表類型與點位的電表項目是設備資料的一部分，設備示範資料也要用電表項目表，而 `energy` 在設備的上層，所以電表的資料定義隨設備，只有能源畫面用的部分歸 `energy`（2026-12-16 使用者確認）；`io.ts` 的共用型別依所屬概念拆開（例如 `Address` 歸 `communication/model`、`Point` 歸 `equipment/model`），`io-store.ts` 的預覽資料隨型別拆分，留待 `add-frontend-data-layer` 移除。
 
 替代方案：Feature-Sliced Design（六層）。規則最嚴謹，但每個檔案都要判斷層級，維護者需學習方法論；使用者選擇功能資料夾（2026-12-16）。
 
