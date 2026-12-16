@@ -3,7 +3,7 @@
 ## Context
 
 - 點位的警報設定規則由 `add-equipment-point-mapping` 的 `equipment-points` 定義（點位警報、預設文字、警報開關），本變更不改規則，只多一個修改入口。
-- 「警報」步驟已持有設備點位資料並在修改時儲存（`AlarmStep` 的 `changeData`），總表依這份資料即時產生。
+- 「警報」步驟已持有設備點位資料並在修改時儲存（`AlarmPage` 的 `changeData`），總表依這份資料即時產生。
 - `compact-alarm-tables` 的「警報表格緊湊顯示」寫明點位名稱為前往「設備與點位」的連結。
 
 ## Decisions

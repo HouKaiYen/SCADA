@@ -9,7 +9,7 @@
 | 一般子系統 | `features/graphics/`（`EquipmentGraphic`、`PinnedCards`、`DevicePlan`） | 設備取自 ③ 的預覽資料，位置、大小、文字存 localStorage |
 | 照明 | `features/lighting/` | 開關取自 ③，燈具存 localStorage |
 | 監視、電梯 | `features/surveillance/`、`features/elevator/` | 來源設定存 localStorage，影像為模擬；密碼不保存，只記錄是否已輸入 |
-| 能源管理 | `features/energy/`、`features/io/meter.ts` | 表與項目存於 ③，順序存 localStorage，讀值為示範 |
+| 能源管理 | `features/energy/`、`features/equipment/model/meter.ts` | 表與項目存於 ③，順序存 localStorage，讀值為示範 |
 
 後端現況：
 - `GraphicPage`（`scada_graphic_pages`）以 `slug` 識別，含背景圖、JSON 版面與版本檢查；查看授權、即時訂閱與備份都以 `slug` 為資源。

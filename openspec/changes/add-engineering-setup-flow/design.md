@@ -23,7 +23,7 @@
 
 替代方案：hash（`#floors`）。查詢參數較易與既有路徑解析共存，且舊網址導向時直接組出，採查詢參數。
 
-### 2. 步驟定義集中於 `web/src/features/setup/setup-steps.ts`
+### 2. 步驟定義集中於 `web/src/app/pages/setup/setup-steps.ts`
 
 ```ts
 type SetupStep = {
@@ -41,7 +41,7 @@ type SetupStep = {
 - 上方步驟列：`<ol>` 內每步一個按鈕，含編號、名稱與狀態（圖示加文字，不只靠顏色），目前步驟以 `aria-current="step"` 標示。窄版時橫向捲動。
 - 中段：未完成提示（若有）→ 步驟內容。
 - 下方：「上一步」「下一步」。
-- 步驟內容對應：`floors` → `PreviewSubsystemSettings`；`graphics` → `PreviewSubsystemList editing`；`schedules` → `PreviewSchedules detail editing`；其他 → `SetupPlaceholder`，列出該步驟將設定的項目。
+- 步驟內容對應：`floors` → `PreviewSubsystemSettings`；`graphics` → `SubsystemList editing`；`schedules` → `PreviewSchedules detail editing`；其他 → `SetupPlaceholder`，列出該步驟將設定的項目。
 
 ### 4. 未儲存變更與狀態更新
 

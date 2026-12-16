@@ -5,9 +5,9 @@
 - `ModbusData.cs`：`scada_modbus_connections`（`id`、`transport` tcp/rtu、TCP 的 `host`/`port`、RTU 的 `serial_port`/`baud_rate`/`data_bits`=8/`parity`/`stop_bits`，以 check constraint 保證欄位組合，`serial_port` 唯一）；`scada_modbus_devices`（Device → 連線＋`unit_id`，TCP 0–255、RTU 1–247，同連線唯一）；`scada_modbus_points`（原始點位 → `area`＋0 起算 `address`）。
 - `EquipmentData`：`Device(Id, CategoryCode, Name, Protocol)`、`Point(Id, DeviceId, Name, Enabled, IsCalculated)`。點位額度只計 `Enabled && !IsCalculated`。
 - `ModbusDriver` 以 NModbus 逐一位址讀取（`ReadCoils`／`ReadInputs`／`ReadInputRegisters`／`ReadHoldingRegisters`，數量 1），寫入使用 `WriteSingleCoil`／`WriteSingleRegister`，逾時固定 1 秒。（本變更改為依連線設定，見決策 5a）
-- `PointSampler` 樣本 `quality` 為 `good` 或 `communicationLost`。
+- `SamplingWorker` 樣本 `quality` 為 `good` 或 `communicationLost`。
 - 沒有建立或列出連線的 HTTP API；BDD（`web/tests/api/modbus-*.mjs`）以 SQL 直接插入。
-- 前端預覽：`features/communication/`（連線清單與表單）、`features/io/`（`ModulePanel`、`AddressPanel` 與 `io.ts` 規則），資料暫存於 localStorage。
+- 前端預覽：`features/communication/`（連線清單與表單）、`features/communication/`（`ModuleSection`、`AddressSection` 與 `model/address.ts` 規則），資料暫存於 localStorage。
 
 ## Goals / Non-Goals
 
@@ -29,7 +29,7 @@
 
 ### 2. 參考位址只是表示法
 
-資料庫保存 `area`＋0 起算位址；前端與 API 輸入輸出以參考位址轉換（首碼 0/1/3/4，5 或 6 碼）。轉換規則在前端 `io.ts` 已以 Vitest 驗證，後端在 API 邊界以相同規則驗證。
+資料庫保存 `area`＋0 起算位址；前端與 API 輸入輸出以參考位址轉換（首碼 0/1/3/4，5 或 6 碼）。轉換規則在前端 `communication/model/address.ts` 已以 Vitest 驗證，後端在 API 邊界以相同規則驗證。
 
 ### 3. 新位址不啟用
 

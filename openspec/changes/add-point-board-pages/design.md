@@ -2,7 +2,7 @@
 
 ## Context
 
-- 案場頁面與子系統配置由 `add-site-floor-config` 定義，API 為 `GET`／`PUT /api/site/configuration`（`pages`、`subsystems[].pageIds`，revision 檢查）。前端目前仍存在 localStorage（`site-floor-store.ts`）。
+- 案場頁面與子系統配置由 `add-site-floor-config` 定義，API 為 `GET`／`PUT /api/site/configuration`（`pages`、`subsystems[].pageIds`，revision 檢查）。前端目前仍存在 localStorage（`site-config-store.ts`）。
 - 子系統圖控由 `add-subsystem-graphics` 定義：每個「子系統＋頁面」對應一筆 `GraphicPage`（slug `{subsystemId}-{pageId}`），`layout` 為 JSON，授權、訂閱、版本檢查與備份沿用。設備標記位置以設備 id 對應。
 - 本變更延伸兩個尚未封存的需求：`site-pages` 的「案場頁面清單」與「子系統頁面配置」（多一種頁面類型）、`equipment-graphics` 的「平面圖顯示頁面設備」（設備可出現在其他頁面與子系統）。因為延伸的需求不在 `openspec/specs/`，本變更以新增能力描述，封存時需在這兩個變更之後。
 - 警報群組（`AlarmGroup`）由建置流程「警報」步驟建立，目前存在 localStorage；`groupStatus` 已定義群組的觸發、離線與正常。

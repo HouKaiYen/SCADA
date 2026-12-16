@@ -2,9 +2,9 @@
 
 ## 1. 前端雛形整理
 
-- [ ] 1.1 整理並提交 `web/src/features/io/` 的規則模組與測試：`io.ts`（解碼、衝突、使用中、後續字組、來源、反向、移除點位清除引用、工程值換算）、`simulation.ts`（模擬值與實際讀值、警報判斷、顯示文字）；以 `npm --prefix web run test` 驗證。
+- [ ] 1.1 整理並提交 `web/src/features/equipment/` 的規則模組與測試：`model/equipment.ts`（解碼、衝突、使用中、後續字組、來源、反向、移除點位清除引用、工程值換算）、`simulation.ts`（模擬值與實際讀值、警報判斷、顯示文字）；以 `npm --prefix web run test` 驗證。
 - [ ] 1.2 提交共用元件變更：`DeviceCard` 數值列（`display: 'value'`）、`SetpointInput` 與 `setpoint.ts`（含測試）；確認監控既有頁面外觀不變。以 lint、typecheck、test、format 與瀏覽器檢查驗證。
-- [ ] 1.3 提交 ③ 畫面（含點位警報開關）：`AssignmentStep`、`EquipmentStep`、`AddressPicker`、`PointEditor`、`ScaleFields`、`IconPicker`、`EquipmentPreview`、`SimCell`、`AddressCheck`，並更新 `setup-steps.ts`。在瀏覽器以 1280 與 390 寬度驗證規格中 ③ 的情境，鍵盤可操作浮動視窗與設定值送出。
+- [ ] 1.3 提交 ③ 畫面（含點位警報開關）：`AssignmentPage`、`EquipmentSection`、`AddressPicker`、`PointEditor`、`ScaleFields`、`IconPicker`、`EquipmentPreview`、`SimCell`、`AddressCheck`，並更新 `setup-steps.ts`。在瀏覽器以 1280 與 390 寬度驗證規格中 ③ 的情境，鍵盤可操作浮動視窗與設定值送出。
 - [ ] 1.4 前端 ③ 改為依設備發布（2026-12-14 決定）：修改先存草稿，設備標題列顯示未發布標示與「發布」；發布前列出與目前版本的差異及全部驗證錯誤（位址衝突、缺少暫存器、來源不存在、額度不足），可跳到對應點位，有錯誤時不可發布；修訂號衝突時提示已被他人更新並重新讀取。以 Vitest 驗證差異與錯誤清單，在瀏覽器驗證規格「設備點位編輯與發布」的情境。
 
 ## 2. 資料與解碼
@@ -57,19 +57,19 @@
 
 ## 5. 警報
 
-- [ ] 5.1 `AlarmSource` 條件與門檻、`AlarmMonitor` 判斷，點位警報發布時建立或更新規則（等級對應優先級 1／3／5）；點位加入警報群組時其來源併入群組規則、不另建單點規則，離開群組時恢復單點規則。擴充 `web/tests/api/alarms.mjs` 驗證高於、低於、多狀態代碼、反向數位、資料不完整與恢復，以及群組成員觸發只產生一則群組警報。
+- [ ] 5.1 `AlarmSource` 條件與門檻、`AlarmWorker` 判斷，點位警報發布時建立或更新規則（等級對應優先級 1／3／5）；點位加入警報群組時其來源併入群組規則、不另建單點規則，離開群組時恢復單點規則。擴充 `web/tests/api/alarms.mjs` 驗證高於、低於、多狀態代碼、反向數位、資料不完整與恢復，以及群組成員觸發只產生一則群組警報。
 - [ ] 5.2 警報事件快照欄位（等級、子系統、頁面、設備、點位、狀態、觸發值、警報文字）與遷移回填，即時與歷史 API 改回傳快照並支援依等級、子系統、頁面、設備篩選與匯出。擴充 `web/tests/api/alarms.mjs` 驗證：事件保存當下內容、改名與改等級不影響已發生事件、依頁面與等級查詢。
 
 ## 5a. 點位警報開關
 
 - [ ] 5a.1 點位警報開關：`arming_switch` 設定、`scada_point_arming` 保存與啟動載入、控制入口的警報開關動作（不寫 Modbus）、排程目標、異動紀錄。以 BDD 驗證手動與排程切換、重新啟動後保留、操作員無權限 403。
-- [ ] 5a.2 `AlarmMonitor` 納入開關（關閉不觸發、開啟時立即重新評估、關閉時未確認警報轉已復歸）；擴充 `web/tests/api/alarms.mjs` 驗證。
+- [ ] 5a.2 `AlarmWorker` 納入開關（關閉不觸發、開啟時立即重新評估、關閉時未確認警報轉已復歸）；擴充 `web/tests/api/alarms.mjs` 驗證。
 - [ ] 5a.3 監控安全圖控的警報開關：卡片內開關、設備顯示在平面圖旁時固定列出（最後變更來源、下次排程）、關閉時標記虛線淡色與圖例、手動切換確認（開啟時偵測器正在觸發則提醒會立即警報）。在瀏覽器驗證 `security-alarm-arming` 與 `scada-workspaces` 的相關情境。
 
 ## 6. 圖控與前端串接
 
 - [ ] 6.1 圖控標記改綁 Equipment，讀取 API 回傳設備點位顯示與控制設定；擴充 `web/tests/api/graphics.mjs` 驗證既有單點位標記不變、設備標記讀到設定。
-- [ ] 6.2 前端 ③ 以 API 取代 `io-store.ts`（設備、點位、發布、預覽差異、實際讀值），介面不變；在瀏覽器驗證新增、發布、衝突與錯誤提示。
+- [ ] 6.2 前端 ③ 以 API 取代 `equipment-store.ts`（設備、點位、發布、預覽差異、實際讀值），介面不變；在瀏覽器驗證新增、發布、衝突與錯誤提示。
 
 ## 7. 匯入與備份
 

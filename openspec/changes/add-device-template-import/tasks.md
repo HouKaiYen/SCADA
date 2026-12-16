@@ -2,12 +2,12 @@
 
 ## 1. 前端範例
 
-- [x] 1.1 設定檔模型、檢查與迴路展開（`device-template.ts`）、JSON 檔格式（`device-template-file.ts`）、設定檔編輯器（`features/device-files/`）與 ② 匯入（`DeviceImportDialog`），資料存於瀏覽器，以 `device-template.test.ts`、`device-template-file.test.ts` 驗證；已提交（e707eff）並由使用者試用（2026-12-14）。
+- [x] 1.1 設定檔模型、檢查與迴路展開（`device-template.ts`）、JSON 檔格式（`device-template-file.ts`）、設定檔編輯器（`features/device-templates/`）與 ② 匯入（`DeviceImportDialog`），資料存於瀏覽器，以 `device-template.test.ts`、`device-template-file.test.ts` 驗證；已提交（e707eff）並由使用者試用（2026-12-14）。
 
 ## 2. 批次讀取
 
 - [ ] 2.1 EF Core 遷移：`scada_modbus_devices` 新增 `register_block`、`coil_block`（含範圍檢查，可空值）。以 `dotnet build SCADA.slnx` 與 `dotnet format SCADA.slnx --verify-no-changes --no-restore` 驗證。
-- [ ] 2.2 `PointSampler` 依連線、模組、區段合併相鄰啟用位址，`ModbusDriver` 以多值讀取並依連線重用 master、IO 例外時重建。以單元測試驗證分批規則（相鄰、空洞、區塊上限、預設值）；擴充 `web/tests/api/modbus-tcp.mjs`，以 NModbus 模擬從站驗證規格「批次讀取」與「連線重用」情境及讀值與逐點讀取相同。
+- [ ] 2.2 `SamplingWorker` 依連線、模組、區段合併相鄰啟用位址，`ModbusDriver` 以多值讀取並依連線重用 master、IO 例外時重建。以單元測試驗證分批規則（相鄰、空洞、區塊上限、預設值）；擴充 `web/tests/api/modbus-tcp.mjs`，以 NModbus 模擬從站驗證規格「批次讀取」與「連線重用」情境及讀值與逐點讀取相同。
 
 ## 3. 匯入 API
 

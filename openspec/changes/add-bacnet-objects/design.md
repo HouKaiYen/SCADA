@@ -3,8 +3,8 @@
 ## Context
 
 - `BacnetData.cs`：`scada_bacnet_devices`（Device → IPv4 位址＋連接埠）、`scada_bacnet_points`（原始點位 → 物件類型、實例 0–4194302、屬性）。
-- `BacnetDriver` 以 ReadProperty 讀取單一數值，WriteProperty 可帶優先權；控制入口尚未接上 BACnet 寫入。`PointSampler` 已採集啟用的 BACnet 點位。
-- 前端 `features/io/io.ts` 以 `IoModule`、`IoAddress`（區段＋協定位址）表示 Modbus 模組與位址，③ 的使用情形、衝突、換址與複製都以此運作。
+- `BacnetDriver` 以 ReadProperty 讀取單一數值，WriteProperty 可帶優先權；控制入口尚未接上 BACnet 寫入。`SamplingWorker` 已採集啟用的 BACnet 點位。
+- 前端 `features/communication/model/address.ts` 以 `AddressSource`、`Address`（區段＋協定位址）表示 Modbus 模組與位址，③ 的使用情形、衝突、換址與複製都以此運作。
 
 ## Goals / Non-Goals
 
@@ -19,7 +19,7 @@
 
 ### 1. BACnet 設備視為模組，物件視為通訊位址
 
-`IoModule` 成為 Modbus 模組與 BACnet 設備的聯集，以 `protocol: 'bacnetIp'` 區分；`Area` 加入九種物件類型，`offset` 存物件編號。使用情形、衝突、換址、複製設備與狀態彙總因此直接沿用。這也對應後端：兩種協定都是 Device＋原始點位。
+`AddressSource` 成為 Modbus 模組與 BACnet 設備的聯集，以 `protocol: 'bacnetIp'` 區分；`Area` 加入九種物件類型，`offset` 存物件編號。使用情形、衝突、換址、複製設備與狀態彙總因此直接沿用。這也對應後端：兩種協定都是 Device＋原始點位。
 
 替代方案：另建 BACnet 設備與物件集合。③ 每處查詢都要處理兩種來源，不採用。
 
@@ -41,7 +41,7 @@ BV、AV、MSV 是否真的可寫入由設備決定，畫面提示以廠商文件
 
 ### 4. 預覽資料升版
 
-`io-store` 升為 v14。已有 v13 資料時保留使用者的設定，只補上示範用 BACnet 設備與物件，不加入示範設備，避免改動使用者已調整的頁面配置。
+預覽資料（現為 `equipment-store`）升為 v14。已有 v13 資料時保留使用者的設定，只補上示範用 BACnet 設備與物件，不加入示範設備，避免改動使用者已調整的頁面配置。
 
 ## Risks / Trade-offs
 

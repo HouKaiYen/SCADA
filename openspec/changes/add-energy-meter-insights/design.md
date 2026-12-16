@@ -1,6 +1,6 @@
 ## Context
 
-- 前端以可操作範例先行（`web/src/features/energy`、`web/src/features/io`、`web/src/shared/charts`），資料暫存在瀏覽器、歷史與需量為示範資料，使用者已試用並確認行為。
+- 前端以可操作範例先行（`web/src/features/energy`、`web/src/features/equipment`、`web/src/shared/charts`），資料暫存在瀏覽器、歷史與需量為示範資料，使用者已試用並確認行為。
 - 後端 build-scada-v1 任務 5.4、5.5 已依「每階段獨立門檻、延遲、復歸條件」完成需量卸載重播與保存批次 API，並允許同一設備屬於多個階段。本變更改變這兩點。
 - 後端已有 `scada_point_samples` 與歷史查詢 API，但寫入頻率沒有設定。
 

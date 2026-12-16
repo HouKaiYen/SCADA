@@ -2,7 +2,7 @@
 
 ## Context
 
-- 前端範例已完成並經使用者試用：`features/io/device-template.ts`（設定檔模型、檢查、迴路展開、匯入預覽 `planDeviceImport`、套用 `applyDeviceImport`、讀取次數 `readRequests`）、`device-template-file.ts`（JSON 檔格式 `scada-device-template` v1）、`features/device-files/`（編輯器）、`features/communication/DeviceImportDialog.tsx`（② 匯入）。資料存於瀏覽器。
+- 前端範例已完成並經使用者試用：`features/device-templates/model/device-template.ts`（設定檔模型、檢查、迴路展開、匯入預覽 `planDeviceImport`、套用 `applyDeviceImport`、讀取次數 `readRequests`）、`device-template-file.ts`（JSON 檔格式 `scada-device-template` v1）、`features/device-templates/`（編輯器）、`features/device-templates/components/DeviceImportDialog.tsx`（② 匯入）。資料存於瀏覽器。
 - 後端 `ModbusDriver` 每個位址讀取數量 1，且每次讀取建立新連線；`add-communication-connections` 加入連線的逾時與重試。
 - 前端模型為「通訊模組（連線＋Unit ID）1 對多設備（每迴路一台）」，與 `add-communication-connections`、`add-equipment-point-mapping` 的 Device＝模組、Equipment＝設備一致。
 
@@ -36,7 +36,7 @@
 
 ### 4. 批次讀取與連線重用
 
-`PointSampler` 每輪依連線分組，同一連線內依模組、區段排序並合併相鄰位址（不超過區塊大小、不跨未啟用位址），以 `ReadHoldingRegisters`／`ReadInputRegisters`／`ReadCoils`／`ReadInputs` 讀取多個值後拆回各位址。`ModbusDriver` 依連線保留一個 NModbus master（TCP 連線或序列埠），同一連線的請求依序送出；發生 IO 例外時關閉並於下次讀取重建。每批讀取套用連線的逾時與重試（`add-communication-connections` 決策 5a）。
+`SamplingWorker` 每輪依連線分組，同一連線內依模組、區段排序並合併相鄰位址（不超過區塊大小、不跨未啟用位址），以 `ReadHoldingRegisters`／`ReadInputRegisters`／`ReadCoils`／`ReadInputs` 讀取多個值後拆回各位址。`ModbusDriver` 依連線保留一個 NModbus master（TCP 連線或序列埠），同一連線的請求依序送出；發生 IO 例外時關閉並於下次讀取重建。每批讀取套用連線的逾時與重試（`add-communication-connections` 決策 5a）。
 
 替代方案：保持逐點讀取但加大逾時。仍然太慢，不採用。
 
