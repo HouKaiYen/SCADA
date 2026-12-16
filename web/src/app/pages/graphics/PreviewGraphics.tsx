@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { monitoringControlSummary } from '../control-summary';
 import { loadEquipmentData } from '@/features/equipment';
 import { IntercomFloorPlan } from '@/features/intercom/IntercomFloorPlan';
 import { LightingEditor } from '@/features/lighting/LightingEditor';
@@ -19,11 +20,10 @@ import {
   loadGraphicLayout,
   saveGraphicLayout,
   type GraphicLayout,
-} from '@/features/graphics/graphic-layout-store';
-import { GraphicFloorRail } from '@/features/graphics/GraphicBoard';
-import { MarkerSizeFields } from '@/features/graphics/MarkerSizeFields';
-import { EquipmentGraphic } from '@/features/graphics/subsystems/EquipmentGraphic';
-import '@/features/graphics/preview-graphics.css';
+} from '@/features/graphics';
+import { GraphicFloorRail } from '@/features/graphics';
+import { MarkerSizeFields } from '@/features/graphics';
+import { EquipmentGraphic } from '@/features/graphics';
 
 function GraphicEditor({
   markerBaseSize,
@@ -262,6 +262,7 @@ function GraphicPages({
       ) : (
         <SurveillanceGraphic
           key={floor.id}
+          controlSummary={monitoringControlSummary}
           floor={floor}
           image={image}
           notice={notice}
@@ -304,6 +305,7 @@ function GraphicPages({
   return workbench(
     'graphic-workbench--plan',
     <EquipmentGraphic
+      controlSummary={monitoringControlSummary}
       subsystem={subsystem}
       floor={floor}
       image={image}

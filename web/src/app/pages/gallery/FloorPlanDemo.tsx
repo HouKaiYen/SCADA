@@ -5,10 +5,7 @@ import {
   defaultMarkerBaseSize,
 } from '@/shared/floor-plan';
 import { previewFloorImage } from '@/features/site';
-import {
-  sensorDevice,
-  type SensorInput,
-} from '@/features/graphics/devices/sensor-device';
+import { sensorDevice, type SensorInput } from '@/features/graphics';
 
 const sensors: SensorInput[] = [
   {

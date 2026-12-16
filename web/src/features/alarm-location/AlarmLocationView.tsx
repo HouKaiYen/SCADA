@@ -1,6 +1,7 @@
+import type { PointLinks } from '@/features/equipment';
 import { useState } from 'react';
 import { summarizeDevice, StatusMarker } from '@/shared/floor-plan';
-import { useMonitoredDevices } from '@/features/graphics/use-monitored-devices';
+import { useMonitoredDevices } from '@/features/graphics';
 import { targetHref, loadEquipmentData, siteInfo } from '@/features/equipment';
 import { usePlanSrc } from '@/features/site';
 import {
@@ -17,14 +18,19 @@ import './alarm-location.css';
  * 警報位置與攝影機：所在頁面的平面圖只標示發生警報的設備與列出的攝影機，
  * 旁邊列出照得到它的攝影機影像。以 ?point= 或 ?equipment= 開啟。
  */
-export function AlarmLocationView() {
+export function AlarmLocationView({
+  controlSummary,
+}: {
+  /** 設備卡片的控制摘要，由頁面提供（控制紀錄功能） */
+  controlSummary: PointLinks['controlSummary'];
+}) {
   const [data] = useState(loadEquipmentData);
   const query = new URLSearchParams(location.search);
   const point = data.points.find(({ id }) => id === query.get('point'));
   const equipment = data.equipment.find(
     ({ id }) => id === (point?.equipmentId ?? query.get('equipment')),
   );
-  const monitored = useMonitoredDevices(data);
+  const monitored = useMonitoredDevices(data, { controlSummary });
   const [enlarged, setEnlarged] = useState<Camera>();
   const place = equipment && locationOf(equipment, data);
   const src = usePlanSrc(place?.floor.plan);

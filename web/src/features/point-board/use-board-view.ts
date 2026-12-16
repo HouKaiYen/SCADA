@@ -1,3 +1,5 @@
+import { createElement } from 'react';
+import { ControlSummary } from '@/features/control-history/ControlSummary';
 import { useState } from 'react';
 import {
   summarizeDevice,
@@ -7,8 +9,8 @@ import {
 import { groupIcon, highestLevel } from '@/features/alarms';
 import type { AlarmRow } from '@/features/alarms';
 import { groupStatus } from '@/features/alarms';
-import { pointMarker } from '@/features/graphics/subsystems/point-marker';
-import { useMonitoredDevices } from '@/features/graphics/use-monitored-devices';
+import { pointMarker } from '@/features/graphics';
+import { useMonitoredDevices } from '@/features/graphics';
 import { defaultPointIcon, displayValue } from '@/features/equipment';
 import {
   rowState,
@@ -31,7 +33,10 @@ export type TileView = {
 
 /** 點位總表的狀態、標記與確認；監控與工程預覽共用。 */
 export function useBoardView(context: BoardContext) {
-  const monitored = useMonitoredDevices(context.data);
+  const monitored = useMonitoredDevices(context.data, {
+    controlSummary: (pointId, arming) =>
+      createElement(ControlSummary, { pointId, arming }),
+  });
   const { sim, simulate } = monitored;
   const [acknowledged, setAcknowledged] = useState<ReadonlySet<string>>(
     new Set(),

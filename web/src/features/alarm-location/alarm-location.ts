@@ -1,5 +1,5 @@
-import { loadGraphicLayout } from '@/features/graphics/graphic-layout-store';
-import { spreadPosition } from '@/features/graphics/subsystems/graphic-view';
+import { loadGraphicLayout } from '@/features/graphics';
+import { spreadPosition } from '@/features/graphics';
 import {
   placedOn,
   isFirePanel,

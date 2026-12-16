@@ -6,7 +6,7 @@ import {
   iconStateTexts,
   type Equipment,
 } from '@/features/equipment';
-import type { LegendItem } from '../GraphicBoard';
+import type { LegendItem } from '@/features/graphics/components/GraphicBoard';
 
 /** 依本頁實際使用的設備圖示組成圖例。 */
 export function equipmentLegend(

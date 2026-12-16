@@ -1,3 +1,4 @@
+import type { PointLinks } from '@/features/equipment';
 import { useState, type ReactNode } from 'react';
 import type {
   FloorPlanImage,
@@ -26,6 +27,8 @@ export type GraphicViewProps = {
   showLabels: boolean;
   /** 工程區的圖控編輯面板 */
   editor?: ReactNode;
+  /** 設備卡片的控制摘要，由頁面提供（控制紀錄功能） */
+  controlSummary: PointLinks['controlSummary'];
 };
 
 /** 套用調整過的標記位置。 */

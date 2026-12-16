@@ -1,8 +1,9 @@
+import type { PointLinks } from '@/features/equipment';
 import { useState, type ReactNode } from 'react';
 import type { FloorPlanImage } from '@/shared/floor-plan';
-import { GraphicBoard } from '@/features/graphics/GraphicBoard';
-import { PinnedEquipment } from '@/features/graphics/PinnedCards';
-import { loadMarkerSize } from '@/features/graphics/graphic-layout-store';
+import { GraphicBoard } from '@/features/graphics';
+import { PinnedEquipment } from '@/features/graphics';
+import { loadMarkerSize } from '@/features/graphics';
 import type { SitePage } from '@/features/site';
 import { cameraLegend } from './camera-legend';
 import { loadCameras } from './camera-store';
@@ -16,7 +17,9 @@ export function SurveillanceGraphic({
   floor,
   image,
   notice,
+  controlSummary,
 }: {
+  controlSummary: PointLinks['controlSummary'];
   floor: SitePage;
   image?: FloorPlanImage;
   /** 沒有平面圖時取代圖面，仍可由清單看影像 */
@@ -71,7 +74,11 @@ export function SurveillanceGraphic({
               <p>本頁尚未設定攝影機。</p>
             )}
           </section>
-          <PinnedEquipment subsystemId="surveillance" pageId={floor.id} />
+          <PinnedEquipment
+            subsystemId="surveillance"
+            pageId={floor.id}
+            controlSummary={controlSummary}
+          />
         </>
       }
     >

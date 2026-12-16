@@ -8,16 +8,20 @@ import {
 import { DevicePlan } from '../DevicePlan';
 import { GraphicBoard } from '../GraphicBoard';
 import { PinnedCards } from '../PinnedCards';
-import { useMonitoredDevices } from '../use-monitored-devices';
-import { equipmentLegend } from './equipment-legend';
+import { useMonitoredDevices } from '@/features/graphics/hooks/use-monitored-devices';
+import { equipmentLegend } from '@/features/graphics/model/subsystems/equipment-legend';
 import {
   placeDevices,
   spreadPosition,
   useFloorState,
   type GraphicViewProps,
-} from './graphic-view';
-import { pointMarker } from './point-marker';
-import { linkagePoints, linkedCommand, type HvacLinkage } from './hvac-linkage';
+} from '@/features/graphics/model/subsystems/graphic-view';
+import { pointMarker } from '@/features/graphics/model/subsystems/point-marker';
+import {
+  linkagePoints,
+  linkedCommand,
+  type HvacLinkage,
+} from '@/features/graphics/model/subsystems/hvac-linkage';
 import { HvacLinkagePanel } from './HvacLinkagePanel';
 
 const pointsLink = <a href="/engineering?step=points">設備與點位</a>;
@@ -34,6 +38,7 @@ export function EquipmentGraphic({
   markerBaseSize,
   showLabels,
   editor,
+  controlSummary,
 }: GraphicViewProps) {
   const [data] = useState(loadEquipmentData);
   const [highlighted, setHighlighted] = useState<string>();
@@ -41,10 +46,10 @@ export function EquipmentGraphic({
     floor.id,
     undefined,
   );
-  const monitored = useMonitoredDevices(
-    data,
-    linkage?.enabled ? linkage.targetId : undefined,
-  );
+  const monitored = useMonitoredDevices(data, {
+    controlSummary,
+    linkedPointId: linkage?.enabled ? linkage.targetId : undefined,
+  });
   const here = { subsystemId: subsystem.id, pageId: floor.id };
   const equipment = data.equipment.filter(
     (item) =>
