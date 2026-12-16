@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   defaultNumber,
   emptyAlarm,
-  type IoData,
-  type IoPoint,
+  type EquipmentData,
+  type Point,
 } from '@/features/equipment';
 import { alarmRows, setAlarmLevel } from './alarm-rows';
 
-const point = (id: string, values: Partial<IoPoint>): IoPoint => ({
+const point = (id: string, values: Partial<Point>): Point => ({
   id,
   addressId: id,
   equipmentId: 'e',
@@ -21,7 +21,7 @@ const point = (id: string, values: Partial<IoPoint>): IoPoint => ({
   ...values,
 });
 const on = { ...emptyAlarm, enabled: true, condition: 'on' } as const;
-const data: IoData = {
+const data: EquipmentData = {
   modules: [],
   addresses: [],
   equipment: [{ id: 'e', name: '受信總機', subsystemId: 'fire', pageId: '3F' }],

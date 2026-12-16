@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { loadIo } from '@/features/equipment';
+import { loadEquipmentData } from '@/features/equipment';
 import { elevatorsOf, loadElevatorCameras } from './elevator-store';
 import { ElevatorCard } from './ElevatorCard';
 import './elevator.css';
 
 /** 監控區電梯：每台電梯的設備卡片與車廂監視器，不使用平面圖。 */
 export function ElevatorMonitor() {
-  const [data] = useState(loadIo);
+  const [data] = useState(loadEquipmentData);
   const [cameras] = useState(() => loadElevatorCameras(data));
   const elevators = elevatorsOf(data);
   return (

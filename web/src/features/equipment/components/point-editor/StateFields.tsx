@@ -15,17 +15,17 @@ import {
   radixOf,
   type AlarmLevel,
   type CodeState,
-  type Decode,
-  type IoPoint,
+  type Decoding,
+  type Point,
   onOffCodes,
 } from '@/features/equipment/model/equipment';
 import { levels } from '@/features/equipment/model/point-shared';
 
 /** 以新的狀態清單取代多狀態解碼的狀態（雙位元組合為 states，其餘為 codes）。 */
 export function withStates(
-  decode: Decode,
+  decode: Decoding,
   states: readonly CodeState[],
-): Decode {
+): Decoding {
   if (decode.kind === 'bitPair')
     return {
       ...decode,
@@ -187,7 +187,7 @@ export function StateAlarmFields({
   place,
   onChange,
 }: {
-  point: IoPoint;
+  point: Point;
   states: readonly CodeState[];
   place: PlaceInfo;
   onChange: (states: CodeState[]) => void;
@@ -245,7 +245,7 @@ export function StateAlarmFields({
   );
 }
 
-type BitFieldDecode = Extract<Decode, { kind: 'bitField' }>;
+type BitFieldDecode = Extract<Decoding, { kind: 'bitField' }>;
 
 /** 位元欄位的解碼設定：起始位元、位元數與是否以代碼對照顯示。 */
 export function BitFieldFields({

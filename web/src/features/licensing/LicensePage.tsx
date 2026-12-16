@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { loadIo } from '@/features/equipment';
+import { loadEquipmentData } from '@/features/equipment';
 import {
   demoLicenseFile,
   readLicenseFile,
@@ -27,7 +27,7 @@ const levelText = {
 export function LicensePage() {
   const [hostId] = useState(loadHostId);
   const [grant, setGrant] = useState<LicenseGrant | undefined>(loadGrant);
-  const [used] = useState(() => usedPoints(loadIo()));
+  const [used] = useState(() => usedPoints(loadEquipmentData()));
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
   const [copied, setCopied] = useState(false);
   const [demoLimit, setDemoLimit] = useState(500);

@@ -1,4 +1,8 @@
-import { type MeterKind, demoReadings, loadIo } from '@/features/equipment';
+import {
+  type MeterKind,
+  demoReadings,
+  loadEquipmentData,
+} from '@/features/equipment';
 import { loadCardOrder, orderCards } from './card-order';
 import { historySource } from './history-source';
 import {
@@ -50,7 +54,7 @@ export type Subject = {
 /** 虛擬電表在前，實體表依卡片順序。 */
 export function loadSubjects(kind: MeterKind): Subject[] {
   const cards = orderCards(
-    meterCards(loadIo(), demoReadings, kind),
+    meterCards(loadEquipmentData(), demoReadings, kind),
     loadCardOrder(),
   );
   const virtuals: Subject[] =

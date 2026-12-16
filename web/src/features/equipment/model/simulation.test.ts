@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultNumber, emptyAlarm, type IoPoint } from './equipment';
+import { defaultNumber, emptyAlarm, type Point } from './equipment';
 import {
   displayValue,
   hasOnOff,
@@ -8,7 +8,7 @@ import {
   simValue,
 } from './simulation';
 
-const point = (overrides: Partial<IoPoint>): IoPoint => ({
+const point = (overrides: Partial<Point>): Point => ({
   id: 'p',
   addressId: 'a',
   equipmentId: 'e',
@@ -88,7 +88,7 @@ describe('isAlarm', () => {
   });
 
   it('代碼設定了警報等級時觸發，未啟用警報時一律不觸發', () => {
-    const decode: IoPoint['decode'] = {
+    const decode: Point['decode'] = {
       kind: 'codeMap',
       codes: [
         { code: '0', text: '正常監視' },

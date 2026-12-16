@@ -1,7 +1,7 @@
 import {
   pointsOnAddress,
   sourceUsers,
-  type IoData,
+  type EquipmentData,
 } from '@/features/equipment';
 
 /**
@@ -95,7 +95,7 @@ export function demoLicenseFile(hostId: string, pointLimit: number) {
  * 目前計入額度的數量：有點位使用（或作為小數位、倍率來源）的通訊位址，每個計 1 點。
  * 計算方式待販售方案確定，這裡只顯示。
  */
-export const usedPoints = (data: IoData) =>
+export const usedPoints = (data: EquipmentData) =>
   data.addresses.filter(
     (address) =>
       pointsOnAddress(address.id, data).length > 0 ||

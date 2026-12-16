@@ -8,8 +8,8 @@ import {
   multiStates,
   pointsOnAddress,
   type AlarmLevel,
-  type IoData,
-  type IoPoint,
+  type EquipmentData,
+  type Point,
   type PairCode,
   type PairState,
 } from './equipment';
@@ -53,7 +53,7 @@ const presetFor = (icon: IconKind | undefined) =>
   (icon && iconPresets[icon]) || genericPreset;
 
 /** 可作為第二位元的位址：同模組的位元位址，未被其他點位使用。 */
-export function pairCandidates(point: IoPoint, data: IoData): Address[] {
+export function pairCandidates(point: Point, data: EquipmentData): Address[] {
   const start = data.addresses.find((item) => item.id === point.addressId);
   if (!start) return [];
   return sortAddresses(
@@ -68,7 +68,7 @@ export function pairCandidates(point: IoPoint, data: IoData): Address[] {
 }
 
 /** 單一位元點位改為雙位元組合：第二位元預設為下一個可用位址；組合點位只能讀取。 */
-export function toBitPair(point: IoPoint, data: IoData): IoPoint {
+export function toBitPair(point: Point, data: EquipmentData): Point {
   const start = data.addresses.find((item) => item.id === point.addressId);
   const candidates = pairCandidates(point, data);
   const second =
@@ -89,7 +89,7 @@ export function toBitPair(point: IoPoint, data: IoData): IoPoint {
 }
 
 /** 雙位元組合改回單一位元，保留起始位址。 */
-export function toSingleBit(point: IoPoint): IoPoint {
+export function toSingleBit(point: Point): Point {
   return {
     ...point,
     decode: { kind: 'bit' },
@@ -101,7 +101,7 @@ export function toSingleBit(point: IoPoint): IoPoint {
 
 /** 目前代碼對應的警報等級；未設定等級的狀態不產生警報。 */
 export function pairAlarmLevel(
-  point: IoPoint,
+  point: Point,
   code: string,
 ): AlarmLevel | undefined {
   return multiStates(point)?.find((item) => item.code === code)?.level;

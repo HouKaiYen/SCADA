@@ -3,7 +3,7 @@ import { EquipmentIcon } from '@/shared/ui';
 import {
   defaultEquipmentIcon,
   type Equipment,
-  type IoData,
+  type EquipmentData,
 } from '@/features/equipment';
 import { usePlanSrc } from '@/features/site';
 import { toggleCamera } from '@/features/surveillance/camera-coverage';
@@ -25,8 +25,8 @@ export function CameraPickerDialog({
   onClose,
 }: {
   equipment: Equipment;
-  data: IoData;
-  onChange: (next: IoData) => void;
+  data: EquipmentData;
+  onChange: (next: EquipmentData) => void;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);

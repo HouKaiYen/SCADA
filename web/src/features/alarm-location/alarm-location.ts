@@ -4,7 +4,7 @@ import {
   placedOn,
   isFirePanel,
   type Equipment,
-  type IoData,
+  type EquipmentData,
 } from '@/features/equipment';
 import { loadSiteConfig, planSizeOf, planWidth } from '@/features/site';
 import { covers, listedCameras } from '@/features/surveillance/camera-coverage';
@@ -18,7 +18,7 @@ const defaultSize = { width: planWidth, height: Math.round(planWidth * 0.713) };
  * 警報位置：設備所在頁面、設備在該頁圖控上的位置（未擺放時與圖控相同的預設排列），
  * 以及同頁攝影機中照得到它的（含手動加入、排除）。
  */
-export function locationOf(equipment: Equipment, data: IoData) {
+export function locationOf(equipment: Equipment, data: EquipmentData) {
   const floor = loadSiteConfig(subsystems.map(({ id }) => id)).pages.find(
     ({ id }) => id === equipment.pageId,
   );

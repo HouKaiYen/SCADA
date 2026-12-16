@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { firePanelTypes } from '../model/fire-panel';
-import type { Equipment, IoData, MeterKind } from '../model/equipment';
+import type { Equipment, EquipmentData, MeterKind } from '../model/equipment';
 import {
   defaultMeterModule,
   energySubsystem,
@@ -20,7 +20,7 @@ export function NewEquipmentDialog({
   onCreate,
   onCancel,
 }: {
-  data: IoData;
+  data: EquipmentData;
   defaultSubsystem?: string;
   defaultFloor?: string;
   onCreate: (values: {

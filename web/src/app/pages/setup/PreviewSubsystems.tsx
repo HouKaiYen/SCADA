@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { sortByOrder } from '@/shared/lib';
-import { loadIo } from '@/features/equipment';
+import { loadEquipmentData } from '@/features/equipment';
 import {
   DisplacedEquipmentDialog,
   type DisplacedRow,
@@ -65,15 +65,17 @@ function displacedRows(
   equipmentHref: (id: string) => string,
 ): DisplacedRow[] {
   const saved = loadDraft();
-  return displacedEquipment(loadIo().equipment, saved, draft).map((item) => {
-    const { id, subsystemId, pageId } = item.equipment;
-    const floor = saved.pages.find((entry) => entry.id === pageId);
-    return {
-      ...item,
-      place: `${nameOf(subsystemId)}／${floor?.name ?? '未指定頁面'}`,
-      href: equipmentHref(id),
-    };
-  });
+  return displacedEquipment(loadEquipmentData().equipment, saved, draft).map(
+    (item) => {
+      const { id, subsystemId, pageId } = item.equipment;
+      const floor = saved.pages.find((entry) => entry.id === pageId);
+      return {
+        ...item,
+        place: `${nameOf(subsystemId)}／${floor?.name ?? '未指定頁面'}`,
+        href: equipmentHref(id),
+      };
+    },
+  );
 }
 
 /** 子系統及頁面：案場頁面與子系統頁面配置。 */

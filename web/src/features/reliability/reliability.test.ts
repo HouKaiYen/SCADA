@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyAlarm, type Decode, type IoPoint } from '@/features/equipment';
+import { emptyAlarm, type Decoding, type Point } from '@/features/equipment';
 import {
   bindingErrors,
   formatHours,
@@ -13,9 +13,9 @@ import {
 function point(
   id: string,
   pointName: string,
-  decode: Decode = { kind: 'bit' },
-  extra: Partial<IoPoint> = {},
-): IoPoint {
+  decode: Decoding = { kind: 'bit' },
+  extra: Partial<Point> = {},
+): Point {
   return {
     id,
     addressId: id,

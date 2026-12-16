@@ -108,7 +108,7 @@ export type Equipment = {
 };
 
 /** 解碼方式，對應後端 PointDecodingRule。 */
-export type Decode =
+export type Decoding =
   | {
       readonly kind: 'bit';
       /** 訊號反向：讀取時 0、1 互換，寫入時送出相反值 */
@@ -166,7 +166,7 @@ export type PointHistory = {
 };
 
 /** 點位：引用起始位址並以解碼方式產生設備的狀態或數值。 */
-export type IoPoint = {
+export type Point = {
   readonly id: string;
   readonly addressId: string;
   readonly equipmentId: string;
@@ -179,7 +179,7 @@ export type IoPoint = {
   readonly pulse?: boolean;
   /** 實際值點位：送出控制後依此點位讀到的值確認設備是否實際動作（同設備的唯讀點位） */
   readonly feedbackPointId?: string;
-  readonly decode: Decode;
+  readonly decode: Decoding;
   readonly offText: string;
   readonly onText: string;
   readonly unit: string;
@@ -194,15 +194,16 @@ export type IoPoint = {
   readonly alarmTarget?: AlarmTarget;
 };
 
-export type IoData = {
+/** 設備與點位，連同點位綁定的通訊模組與位址。 */
+export type EquipmentData = {
   modules: AddressSource[];
   addresses: Address[];
   equipment: Equipment[];
-  points: IoPoint[];
+  points: Point[];
 };
 
 /** 實際值設定的說明，例如「實際值：運轉回授」。 */
-export function accessSummary(point: IoPoint, data: IoData) {
+export function accessSummary(point: Point, data: EquipmentData) {
   if (!point.writable) return '';
   const feedback = data.points.find(
     (item) => item.id === point.feedbackPointId,
@@ -212,7 +213,7 @@ export function accessSummary(point: IoPoint, data: IoData) {
 
 /** 點位實際使用的位址（數值型別可能跨多個暫存器）；缺少的暫存器回傳 undefined。 */
 export function usedAddresses(
-  point: IoPoint,
+  point: Point,
   addresses: readonly Address[],
 ): (Address | undefined)[] {
   const start = addresses.find((item) => item.id === point.addressId);
@@ -233,14 +234,14 @@ export function usedAddresses(
   );
 }
 
-export function pointsOnAddress(addressId: string, data: IoData) {
+export function pointsOnAddress(addressId: string, data: EquipmentData) {
   return data.points.filter((point) =>
     usedAddresses(point, data.addresses).some((item) => item?.id === addressId),
   );
 }
 
 /** 以此位址作為小數位或倍率來源的點位。 */
-export function sourceUsers(addressId: string, data: IoData) {
+export function sourceUsers(addressId: string, data: EquipmentData) {
   return data.points.flatMap((point) => {
     if (point.decode.kind !== 'number') return [];
     const roles = [
@@ -252,7 +253,10 @@ export function sourceUsers(addressId: string, data: IoData) {
 }
 
 /** 檢查點位的位址是否完整、是否與其他點位重疊。 */
-export function pointProblem(point: IoPoint, data: IoData): string | undefined {
+export function pointProblem(
+  point: Point,
+  data: EquipmentData,
+): string | undefined {
   const used = usedAddresses(point, data.addresses);
   if (point.decode.kind === 'bitPair') {
     if (!used[0]) return '起始位址不存在';
@@ -299,7 +303,7 @@ export function pointProblem(point: IoPoint, data: IoData): string | undefined {
 }
 
 /** 暫存器位元與位元欄位使用的位元範圍 [起, 迄]；其他解碼方式使用整個位址，回傳 undefined。 */
-export function bitRange(decode: Decode): [number, number] | undefined {
+export function bitRange(decode: Decoding): [number, number] | undefined {
   if (decode.kind === 'registerBit') return [decode.bit, decode.bit];
   if (decode.kind === 'bitField')
     return [decode.startBit, decode.startBit + decode.length - 1];
@@ -308,7 +312,7 @@ export function bitRange(decode: Decode): [number, number] | undefined {
 
 /** 同一暫存器中下一個可放入指定位元數的起始位元；放不下時回傳 0。 */
 export function nextFreeBit(
-  points: readonly IoPoint[],
+  points: readonly Point[],
   addressId: string,
   length: number,
 ): number {
@@ -324,7 +328,7 @@ export function nextFreeBit(
 }
 
 /** 位元標示，例如「位元 3」「位元 0–1」；非位元解碼回傳空字串。 */
-export function bitLabel(decode: Decode): string {
+export function bitLabel(decode: Decoding): string {
   const range = bitRange(decode);
   if (!range) return '';
   return range[0] === range[1]
@@ -334,10 +338,10 @@ export function bitLabel(decode: Decode): string {
 
 /** 新增到暫存器的位元點位：起始位元放在下一個可用的位置。 */
 export function placeBits(
-  decode: Decode,
-  points: readonly IoPoint[],
+  decode: Decoding,
+  points: readonly Point[],
   addressId: string,
-): Decode {
+): Decoding {
   if (decode.kind === 'registerBit')
     return { ...decode, bit: nextFreeBit(points, addressId, 1) };
   if (decode.kind === 'bitField')
@@ -349,7 +353,7 @@ export function placeBits(
 }
 
 /** 多狀態點位（代碼對照、雙位元組合、有代碼的位元欄位）的狀態清單；其他點位回傳 undefined。 */
-export function multiStates(point: IoPoint): readonly CodeState[] | undefined {
+export function multiStates(point: Point): readonly CodeState[] | undefined {
   const { decode } = point;
   if (decode.kind === 'bitPair') return decode.states;
   if (decode.kind === 'codeMap') return decode.codes;
@@ -358,18 +362,18 @@ export function multiStates(point: IoPoint): readonly CodeState[] | undefined {
 }
 
 /** 代碼對照與位元欄位的代碼進位；其他解碼方式為 10。 */
-export const radixOf = (decode: Decode): CodeRadix =>
+export const radixOf = (decode: Decoding): CodeRadix =>
   (decode.kind === 'codeMap' || decode.kind === 'bitField'
     ? decode.codeRadix
     : undefined) ?? 10;
 
 /** 以數值呈現與判斷警報（高於、低於）的點位：數值解碼與沒有代碼的位元欄位。 */
-export const isNumeric = (decode: Decode) =>
+export const isNumeric = (decode: Decoding) =>
   decode.kind === 'number' ||
   decode.kind === 'analog' ||
   (decode.kind === 'bitField' && decode.codes.length === 0);
 
-export function rangeLabel(point: IoPoint, data: IoData) {
+export function rangeLabel(point: Point, data: EquipmentData) {
   const used = usedAddresses(point, data.addresses);
   const start = used[0];
   if (!start) return '';
@@ -386,7 +390,7 @@ export function rangeLabel(point: IoPoint, data: IoData) {
   return used.length > 1 ? `${first}–${last}` : `${first}${bit}`;
 }
 
-export function decodeSummary(decode: Decode, data?: IoData) {
+export function decodeSummary(decode: Decoding, data?: EquipmentData) {
   const ref = (id: string) => {
     const address = data?.addresses.find((item) => item.id === id);
     return address ? addressRef(address) : '位址';
@@ -442,24 +446,24 @@ export const emptyAlarm: Alarm = {
   level: '一般',
 };
 
-export type NumberDecode = Extract<Decode, { kind: 'number' }>;
+export type NumberDecoding = Extract<Decoding, { kind: 'number' }>;
 
-export const defaultNumber: NumberDecode = {
+export const defaultNumber: NumberDecoding = {
   kind: 'number',
   ...defaultConversion,
 };
 
-const isBitLike = (decode: Decode) =>
+const isBitLike = (decode: Decoding) =>
   decode.kind === 'bit' || decode.kind === 'registerBit';
 
-const defaultCondition = (decode: Decode): AlarmCondition =>
+const defaultCondition = (decode: Decoding): AlarmCondition =>
   isBitLike(decode) ? 'on' : isNumeric(decode) ? 'high' : 'code';
 
 export function newPoint(
   address: Address,
   equipmentId: string,
-  decode: Decode,
-): IoPoint {
+  decode: Decoding,
+): Point {
   const bitLike = isBitLike(decode);
   return {
     id: crypto.randomUUID(),
@@ -483,10 +487,10 @@ export function newPoint(
  * 數值、數位與多狀態之間變更時，警報條件改為新類型的預設。
  */
 export function replaceAddress(
-  point: IoPoint,
+  point: Point,
   address: Address,
-  decode: Decode,
-): IoPoint {
+  decode: Decoding,
+): Point {
   const next = point.decode.kind === decode.kind ? point.decode : decode;
   const writable =
     point.writable && canWrite(address.area) && next.kind !== 'bitField';
@@ -506,7 +510,7 @@ export function replaceAddress(
   };
 }
 
-export function alarmSummary(point: IoPoint) {
+export function alarmSummary(point: Point) {
   const { alarm } = point;
   if (!alarm.enabled) return '';
   const states = multiStates(point);
@@ -528,7 +532,7 @@ export function alarmSummary(point: IoPoint) {
 const severity: readonly AlarmLevel[] = ['重大', '一般', '提示'];
 
 /** 點位警報等級；雙位元組合取各組合中最高的等級，沒有設定等級時回傳 undefined。 */
-export function alarmLevelOf(point: IoPoint): AlarmLevel | undefined {
+export function alarmLevelOf(point: Point): AlarmLevel | undefined {
   if (!point.alarm.enabled) return undefined;
   const states = multiStates(point);
   if (!states) return point.alarm.level;
@@ -536,7 +540,10 @@ export function alarmLevelOf(point: IoPoint): AlarmLevel | undefined {
   return severity.find((level) => set.has(level));
 }
 
-export function equipmentStatus(equipmentId: string, data: IoData): LinkStatus {
+export function equipmentStatus(
+  equipmentId: string,
+  data: EquipmentData,
+): LinkStatus {
   return aggregateStatus(
     data.points
       .filter((item) => item.equipmentId === equipmentId)
@@ -551,7 +558,10 @@ export function equipmentStatus(equipmentId: string, data: IoData): LinkStatus {
 }
 
 /** 移除點位，並清除以它作為實際值的可控制點位設定。 */
-export function removePoint(data: IoData, pointId: string): IoData {
+export function removePoint(
+  data: EquipmentData,
+  pointId: string,
+): EquipmentData {
   return {
     ...data,
     equipment: data.equipment.map((item) =>
@@ -568,7 +578,7 @@ export function removePoint(data: IoData, pointId: string): IoData {
 }
 
 /** 移除前的確認訊息，說明會受影響的實際值設定。 */
-export function removeConfirmText(data: IoData, point: IoPoint) {
+export function removeConfirmText(data: EquipmentData, point: Point) {
   const dependents = data.points.filter(
     (item) => item.feedbackPointId === point.id,
   );

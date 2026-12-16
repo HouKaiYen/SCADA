@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useLiveNow, TrendChart, type TrendSeries } from '@/shared/charts';
-import { type Equipment, loadIo } from '@/features/equipment';
+import { type Equipment, loadEquipmentData } from '@/features/equipment';
 import {
   activeStages,
   loadLoadShedding,
@@ -85,7 +85,7 @@ export function LoadSheddingCard() {
 
 function ActiveCard({ config }: { config: LoadShedding }) {
   const live = useLiveNow();
-  const [equipment] = useState(() => loadIo().equipment);
+  const [equipment] = useState(() => loadEquipmentData().equipment);
   // 預設只顯示數值；展開後才顯示使用率條、趨勢圖、各階段與事件
   const [expanded, setExpanded] = useState(false);
   const { stages, run, current, trend } = useMemo(

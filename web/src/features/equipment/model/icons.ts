@@ -1,5 +1,5 @@
 import type { IconKind, IconState } from '@/shared/floor-plan';
-import type { Decode } from './equipment';
+import type { Decoding } from './equipment';
 
 export type IconOption = { kind: IconKind; label: string };
 
@@ -116,7 +116,7 @@ export const defaultEquipmentIcon = (subsystemId: string): IconKind =>
   subsystemIcons[subsystemId] ?? 'normal';
 
 /** 未指定點位圖示時，數位與代碼點位用通用狀態，數值點位用電表。 */
-export const defaultPointIcon = (kind: Decode['kind']): IconKind =>
+export const defaultPointIcon = (kind: Decoding['kind']): IconKind =>
   kind === 'number' || kind === 'analog' ? 'meter' : 'normal';
 
 export type IconLook = { readonly kind: IconKind; readonly state: IconState };

@@ -1,9 +1,9 @@
 import { useCallback, useState } from 'react';
 import {
   type AlarmLevel,
-  type IoData,
-  loadIo,
-  saveIo,
+  type EquipmentData,
+  loadEquipmentData,
+  saveEquipmentData,
   placeOf,
   siteInfo,
   groupTarget,
@@ -44,7 +44,7 @@ export function AlarmStep({
   onOpenPoint: (equipmentId: string, pointId: string) => void;
 }) {
   const [site] = useState(siteInfo);
-  const [data, setData] = useState(loadIo);
+  const [data, setData] = useState(loadEquipmentData);
   const [reactions, setReactions] = useState(loadReactions);
   const [trial, setTrial] = useState<Trial>();
   const [status, setStatus] = useState('');
@@ -57,9 +57,9 @@ export function AlarmStep({
   const [groups, setGroups] = useState(() => loadGroups(rows, site.pages));
   const context = { pages: site.pages, createId: () => crypto.randomUUID() };
 
-  function changeData(next: IoData) {
+  function changeData(next: EquipmentData) {
     setData(next);
-    saveIo(next);
+    saveEquipmentData(next);
   }
   function changeGroups(
     next: readonly AlarmGroup[],

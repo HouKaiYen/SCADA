@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { summarizeDevice, StatusMarker } from '@/shared/floor-plan';
 import { useMonitoredDevices } from '@/features/graphics/use-monitored-devices';
-import { targetHref, loadIo, siteInfo } from '@/features/equipment';
+import { targetHref, loadEquipmentData, siteInfo } from '@/features/equipment';
 import { usePlanSrc } from '@/features/site';
 import {
   CameraFeed,
@@ -18,7 +18,7 @@ import './alarm-location.css';
  * 旁邊列出照得到它的攝影機影像。以 ?point= 或 ?equipment= 開啟。
  */
 export function AlarmLocationView() {
-  const [data] = useState(loadIo);
+  const [data] = useState(loadEquipmentData);
   const query = new URLSearchParams(location.search);
   const point = data.points.find(({ id }) => id === query.get('point'));
   const equipment = data.equipment.find(

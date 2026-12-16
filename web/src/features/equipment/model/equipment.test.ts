@@ -8,12 +8,12 @@ import {
   logicalBit,
   pointProblem,
   removePoint,
-  type IoData,
-  type IoPoint,
+  type EquipmentData,
+  type Point,
 } from './equipment';
 
 describe('pointProblem', () => {
-  const data: IoData = {
+  const data: EquipmentData = {
     modules: [],
     equipment: [{ id: 'e', name: '總機', subsystemId: 'fire', pageId: '3F' }],
     addresses: [
@@ -22,7 +22,7 @@ describe('pointProblem', () => {
     ],
     points: [],
   };
-  const point = (id: string, addressId: string, decode: IoPoint['decode']) =>
+  const point = (id: string, addressId: string, decode: Point['decode']) =>
     ({
       id,
       addressId,
@@ -40,17 +40,17 @@ describe('pointProblem', () => {
         text: '',
         level: '一般',
       },
-    }) satisfies IoPoint;
+    }) satisfies Point;
 
   it('float32 需要連續兩個暫存器，缺少時提示', () => {
     const ok = point('a', 'r0', {
       ...defaultNumber,
       format: 'float32',
-    } as IoPoint['decode']);
+    } as Point['decode']);
     const missing = point('b', 'r1', {
       ...defaultNumber,
       format: 'float32',
-    } as IoPoint['decode']);
+    } as Point['decode']);
     expect(pointProblem(ok, data)).toBeUndefined();
     expect(pointProblem(missing, data)).toContain('40003');
   });
@@ -85,7 +85,7 @@ describe('removePoint', () => {
         level: '一般' as const,
       },
     };
-    const data: IoData = {
+    const data: EquipmentData = {
       modules: [],
       addresses: [],
       equipment: [],
@@ -129,7 +129,7 @@ describe('訊號反向', () => {
 });
 
 describe('alarmLevelOf', () => {
-  const base: IoPoint = {
+  const base: Point = {
     id: 'p',
     addressId: 'a',
     equipmentId: 'e',

@@ -12,8 +12,8 @@ import {
   bitLabel,
   pointsOnAddress,
   sourceUsers,
-  type Decode,
-  type IoData,
+  type Decoding,
+  type EquipmentData,
 } from '@/features/equipment/model/equipment';
 import { decodeKinds } from '@/features/equipment/model/point-shared';
 import '../equipment.css';
@@ -26,18 +26,18 @@ export function AddressPicker({
   onPick,
   onCancel,
 }: {
-  data: IoData;
+  data: EquipmentData;
   initialModule?: string;
   title: string;
   /** kind 為暫存器的解碼方式；位元位址與 BACnet 物件由位址決定 */
-  onPick: (address: Address, kind: Decode['kind']) => void;
+  onPick: (address: Address, kind: Decoding['kind']) => void;
   onCancel: () => void;
 }) {
   const [moduleId, setModuleId] = useState(
     initialModule ?? data.modules[0]?.id ?? '',
   );
   const [unusedOnly, setUnusedOnly] = useState(true);
-  const [kind, setKind] = useState<Decode['kind']>('number');
+  const [kind, setKind] = useState<Decoding['kind']>('number');
   const bacnet = data.modules.some(
     (item) => item.id === moduleId && isBacnet(item),
   );
@@ -85,7 +85,7 @@ export function AddressPicker({
             <select
               value={kind}
               onChange={(event) =>
-                setKind(event.target.value as Decode['kind'])
+                setKind(event.target.value as Decoding['kind'])
               }
             >
               {decodeKinds.map((item) => (

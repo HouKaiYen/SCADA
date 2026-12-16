@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { copyEquipment } from './equipment-copy';
 import type { Area } from '@/features/communication';
-import type { Equipment, IoData } from './equipment';
+import type { Equipment, EquipmentData } from './equipment';
 import {
   bindMeterItem,
   chooseMeterAddress,
@@ -26,7 +26,7 @@ const address = (offset: number, area: Area = 'holdingRegister') => ({
   offset,
   note: '廠商備註',
 });
-const data: IoData = {
+const data: EquipmentData = {
   modules: [
     { id: 'pm', connectionId: 'c', name: 'PM', unitId: 1, online: true },
   ],

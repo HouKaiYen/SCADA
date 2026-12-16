@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { emptyAlarm, type IoPoint } from './equipment';
+import { emptyAlarm, type Point } from './equipment';
 import { isAlarm, isArmed } from './simulation';
 
-const detector = (armingSwitch?: boolean): IoPoint => ({
+const detector = (armingSwitch?: boolean): Point => ({
   id: 'ir',
   addressId: 'a1',
   equipmentId: 'zone',

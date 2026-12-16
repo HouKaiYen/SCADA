@@ -32,9 +32,10 @@
 
 | 中文 | 英文 | 前端資料夾 | 前端型別（現有 → 改為） | 後端現有名稱 | 保留的外部名稱 |
 |---|---|---|---|---|---|
-| 設備 | Equipment | `equipment` | `Equipment`（不變） | `Device`（舊模型；`add-equipment-point-mapping` 新增 `Equipment`） | — |
+| 設備 | Equipment | `equipment` | `Equipment`（不變）；`IoData` → `EquipmentData`（設備與點位，連同點位綁定的通訊模組與位址） | `Device`（舊模型；`add-equipment-point-mapping` 新增 `Equipment`） | — |
 | 點位 | Point | `equipment` | `IoPoint` → `Point` | `Point`（計算點） | `scada_points` |
 | 解碼 | Decoding | `equipment` | `Decode` → `Decoding`、`NumberDecode` → `NumberDecoding` | `PointDecodingRule` | — |
+| 電表、水表 | Meter | `equipment`（資料定義與 ③ 電表欄位）、`energy`（能源畫面的預覽） | `MeterKind`、`MeterItem`（不變）（2026-12-16 使用者決定：電表是設備資料的一部分） | — | — |
 | 模擬值 | Simulation | `equipment` | `Simulation`、`SimEntry`（不變） | `SimulatedPointDriver` | — |
 | 點位額度 | PointQuota | `licensing` | — | `PointActivation` | `/api/points/activation` |
 | 設備設定檔 | DeviceTemplate | `device-templates`（原 `device-files`） | `DeviceTemplate`（不變） | — | — |

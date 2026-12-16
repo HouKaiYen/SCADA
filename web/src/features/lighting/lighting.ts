@@ -1,7 +1,7 @@
 import {
   canSwitch,
-  type IoData,
-  type IoPoint,
+  type EquipmentData,
+  type Point,
   simValue,
   type LiveReadings,
 } from '@/features/equipment';
@@ -289,7 +289,7 @@ export function newLight(
       };
 }
 
-function isOn(point: IoPoint, data: IoData, live: LiveReadings) {
+function isOn(point: Point, data: EquipmentData, live: LiveReadings) {
   const source =
     data.points.find(({ id }) => id === point.feedbackPointId) ?? point;
   const value = simValue(source, {}, live);
@@ -300,7 +300,7 @@ function isOn(point: IoPoint, data: IoData, live: LiveReadings) {
 
 /** 「設備與點位」中本樓層照明設備可開關的控制點位。 */
 export function lightingSwitches(
-  data: IoData,
+  data: EquipmentData,
   pageId: string,
   live: LiveReadings,
 ): LightingSwitch[] {

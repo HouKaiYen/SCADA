@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   type Equipment,
-  type IoData,
+  type EquipmentData,
   bindMeterItem,
   missingItems,
 } from '@/features/equipment';
@@ -23,7 +23,7 @@ const address = {
 } as const;
 const [flow] = missingItems(water, []);
 
-function site(online: boolean, bound: boolean): IoData {
+function site(online: boolean, bound: boolean): EquipmentData {
   return {
     modules: [{ id: 'wm', connectionId: 'c', name: 'WM', unitId: 1, online }],
     addresses: [address],

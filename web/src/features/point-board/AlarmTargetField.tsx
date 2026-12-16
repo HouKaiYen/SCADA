@@ -3,8 +3,8 @@ import {
   targetHref,
   type AlarmTarget,
   type Equipment,
-  type IoData,
-  type IoPoint,
+  type EquipmentData,
+  type Point,
   type PagePlacement,
   siteInfo,
 } from '@/features/equipment';
@@ -47,9 +47,9 @@ export function AlarmTargetField({
 }: {
   equipment: Equipment;
   /** 有值時設定點位，否則設定設備 */
-  point?: IoPoint;
-  data: IoData;
-  onChange: (next: IoData) => void;
+  point?: Point;
+  data: EquipmentData;
+  onChange: (next: EquipmentData) => void;
 }) {
   const appears = equipmentAppears(equipment, data);
   const pageName = pageNameOf(siteInfo());
@@ -141,8 +141,8 @@ function AlarmCameraSummary({
   onChange,
 }: {
   equipment: Equipment;
-  data: IoData;
-  onChange: (next: IoData) => void;
+  data: EquipmentData;
+  onChange: (next: EquipmentData) => void;
 }) {
   const [picking, setPicking] = useState(false);
   const place = locationOf(equipment, data);

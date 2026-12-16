@@ -1,5 +1,9 @@
 import { useState } from 'react';
-import { type AlarmLevel, loadIo, levels } from '@/features/equipment';
+import {
+  type AlarmLevel,
+  loadEquipmentData,
+  levels,
+} from '@/features/equipment';
 import {
   activeStages,
   assignEquipment,
@@ -37,7 +41,7 @@ export function LoadSheddingSettings({
 }: {
   virtuals: readonly VirtualMeter[];
 }) {
-  const [data] = useState(loadIo);
+  const [data] = useState(loadEquipmentData);
   const [saved, setSaved] = useState(loadLoadShedding);
   const [config, setConfig] = useState<LoadShedding>(saved);
   const [notice, setNotice] = useState('');

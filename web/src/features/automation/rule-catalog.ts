@@ -3,9 +3,9 @@ import { alarmRows } from '@/features/alarms/alarm-rows';
 import { loadGroups } from '@/features/alarms/alarm-store';
 import {
   multiStates,
-  type IoData,
-  type IoPoint,
-  loadIo,
+  type EquipmentData,
+  type Point,
+  loadEquipmentData,
   placeOf,
   siteInfo,
 } from '@/features/equipment';
@@ -48,7 +48,7 @@ export type Catalog = {
   readonly point: (id: string) => CatalogPoint | undefined;
 };
 
-function statesOf(point: IoPoint): StateOption[] | undefined {
+function statesOf(point: Point): StateOption[] | undefined {
   const { decode } = point;
   if (decode.kind === 'bit' || decode.kind === 'registerBit')
     return [
@@ -64,7 +64,7 @@ function statesOf(point: IoPoint): StateOption[] | undefined {
 }
 
 export function buildCatalog(
-  data: IoData,
+  data: EquipmentData,
   groups: readonly AlarmGroup[],
   site = siteInfo(),
 ): Catalog {
@@ -102,7 +102,7 @@ export function buildCatalog(
 }
 
 export function loadCatalog(): Catalog {
-  const data = loadIo();
+  const data = loadEquipmentData();
   const site = siteInfo();
   const groups = loadGroups(alarmRows(data, placeOf(data, site)), site.pages);
   return buildCatalog(data, groups, site);

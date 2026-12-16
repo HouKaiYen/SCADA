@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import {
   defaultNumber,
-  type NumberDecode,
+  type NumberDecoding,
 } from '@/features/equipment/model/equipment';
 import {
   wordsOf,
@@ -97,7 +97,7 @@ function RegisterTrial({
   decode,
   refs,
 }: {
-  decode: NumberDecode;
+  decode: NumberDecoding;
   refs: readonly string[];
 }) {
   const count = wordsOf(decode.format);
@@ -154,7 +154,7 @@ export function DataTypeHelp({
   decode,
   refs,
 }: {
-  decode: NumberDecode;
+  decode: NumberDecoding;
   /** 點位使用的暫存器位址，依序，例如 40001、40002 */
   refs: readonly string[];
 }) {

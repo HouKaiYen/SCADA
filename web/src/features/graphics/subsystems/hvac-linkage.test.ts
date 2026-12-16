@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   defaultNumber,
   emptyAlarm,
-  type IoData,
-  type IoPoint,
+  type EquipmentData,
+  type Point,
 } from '@/features/equipment';
 import { linkagePoints, linkedCommand } from './hvac-linkage';
 
@@ -27,8 +27,8 @@ describe('溫濕度連動', () => {
     const point = (
       id: string,
       equipmentId: string,
-      values: Partial<IoPoint>,
-    ): IoPoint => ({
+      values: Partial<Point>,
+    ): Point => ({
       id,
       equipmentId,
       addressId: id,
@@ -45,7 +45,7 @@ describe('溫濕度連動', () => {
       { id: 'th', name: '', subsystemId: 'hvac', pageId: 'a', pinned: true },
       { id: 'ac', name: '', subsystemId: 'hvac', pageId: 'a' },
     ];
-    const data: IoData = {
+    const data: EquipmentData = {
       modules: [],
       addresses: [],
       equipment,

@@ -13,9 +13,9 @@ import {
   emptyAlarm,
   type Alarm,
   type Equipment,
-  type Decode,
-  type IoData,
-  type IoPoint,
+  type Decoding,
+  type EquipmentData,
+  type Point,
 } from '../model/equipment';
 import { bindMeterItem, meterItems } from '../model/meter';
 import { hasPages } from '@/features/subsystems';
@@ -47,10 +47,10 @@ function point(
   pointName: string,
   /** false 為唯讀；字串為可控制並指定實際值點位 id（空字串為無實際值） */
   writable: false | string,
-  decode: Decode,
+  decode: Decoding,
   texts: { off?: string; on?: string; unit?: string } = {},
   alarm?: Partial<Alarm>,
-): IoPoint {
+): Point {
   return {
     id: `${addressId}-${pointName}`,
     addressId,
@@ -75,13 +75,13 @@ function point(
   };
 }
 
-const bit: Decode = { kind: 'bit' };
+const bit: Decoding = { kind: 'bit' };
 /** 常閉接點 */
-const nc: Decode = { kind: 'bit', invert: true };
+const nc: Decoding = { kind: 'bit', invert: true };
 const run = { off: '停止', on: '運轉' };
 const fault = { off: '正常', on: '故障' };
 const cmd = { off: '停止', on: '啟動' };
-const float32 = (multiplier = 1, decimals = 1): Decode => ({
+const float32 = (multiplier = 1, decimals = 1): Decoding => ({
   ...defaultNumber,
   kind: 'number',
   format: 'float32',
@@ -201,7 +201,7 @@ const meterEquipment: readonly Equipment[] = [
     meter: { kind: 'water', moduleId: 'wm-10' },
   },
 ];
-const meterPoints: readonly IoPoint[] = meterEquipment.flatMap(
+const meterPoints: readonly Point[] = meterEquipment.flatMap(
   (equipment, index) => {
     const { moduleId, kind, from } = meterCircuits[[0, 1, 3][index]];
     return meterItems[kind].flatMap((item, order) => {
@@ -258,7 +258,7 @@ const climatePoints = [
 );
 
 /** 補上溫濕度感測器；3F 已有空調設備時一併建立示範設備。 */
-function withClimate(data: IoData): IoData {
+function withClimate(data: EquipmentData): EquipmentData {
   const hasHvac = data.equipment.some(
     ({ subsystemId, pageId }) => subsystemId === 'hvac' && pageId === '3F',
   );
@@ -320,7 +320,7 @@ const loopPoints = loopFloors.flatMap((floor, index) =>
 );
 
 /** 補上各樓層消防迴路；3F 已有消防設備時一併建立示範總機。 */
-function withFireLoops(data: IoData): IoData {
+function withFireLoops(data: EquipmentData): EquipmentData {
   const hasFire = data.equipment.some(
     ({ subsystemId, pageId }) => subsystemId === 'fire' && pageId === '3F',
   );
@@ -399,7 +399,7 @@ const fireWaterPoints = [
 ];
 
 /** 既有消防設備依名稱區分受信總機；3F 已有消防設備時補上示範泵浦與水箱。 */
-function withFireWater(data: IoData): IoData {
+function withFireWater(data: EquipmentData): EquipmentData {
   const equipment = data.equipment.map((item) =>
     item.subsystemId === 'fire' && item.firePanel === undefined
       ? { ...item, firePanel: /受信|總機/.test(item.name) }
@@ -420,7 +420,7 @@ function withFireWater(data: IoData): IoData {
  * 預覽示範資料。研華 ADAM-6050 的 DI 位於 00001–00012、DO 位於 00017–00022；
  * 電表以 float32 跨兩個暫存器；消防介面以位元拆分與代碼對照表示狀態。
  */
-const demo: IoData = withFireWater(
+const demo: EquipmentData = withFireWater(
   withFireLoops(
     withClimate({
       modules: [
@@ -1036,10 +1036,10 @@ const demo: IoData = withFireWater(
 
 /** 先前版本的預覽設定只補上之後新增的通訊模組與位址，設備與點位不變。 */
 function upgrade(
-  data: IoData,
+  data: EquipmentData,
   modules: readonly AddressSource[],
   addresses: readonly Address[],
-): IoData {
+): EquipmentData {
   return {
     ...data,
     modules: [...data.modules, ...modules],
@@ -1048,7 +1048,7 @@ function upgrade(
 }
 
 /** 能源管理沒有平面圖頁面：既有的電表與水表改為不指定頁面。 */
-function withoutEnergyPages(data: IoData): IoData {
+function withoutEnergyPages(data: EquipmentData): EquipmentData {
   return {
     ...data,
     equipment: data.equipment.map((item) =>
@@ -1058,7 +1058,7 @@ function withoutEnergyPages(data: IoData): IoData {
 }
 
 /** 設備所在頁面的欄位原名 floorId，讀取舊資料時改為 pageId。 */
-function withPageIds(data: IoData): IoData {
+function withPageIds(data: EquipmentData): EquipmentData {
   return {
     ...data,
     equipment: data.equipment.map((item) => {
@@ -1070,7 +1070,7 @@ function withPageIds(data: IoData): IoData {
 
 /** 舊版的完整預覽資料（模組、位址、設備與點位同存一個鍵）：各版本升到下一版的補充，依序套用。 */
 const firstVersion = 13;
-const upgrades: readonly ((data: IoData) => IoData)[] = [
+const upgrades: readonly ((data: EquipmentData) => EquipmentData)[] = [
   (data) => upgrade(data, bacnetDevices, bacnetObjects),
   (data) => upgrade(data, meterModules, meterAddresses),
   withClimate,
@@ -1083,7 +1083,8 @@ const lastVersion = firstVersion + upgrades.length;
 /** 設備與點位；模組與位址存在通訊資料（communication-data-store）。 */
 const equipmentKey = 'scada-preview-equipment-v1';
 
-function loadEquipmentData(): Pick<IoData, 'equipment' | 'points'> | undefined {
+function loadStoredEquipment():
+  Pick<EquipmentData, 'equipment' | 'points'> | undefined {
   try {
     const value: unknown = JSON.parse(
       localStorage.getItem(equipmentKey) ?? 'null',
@@ -1091,7 +1092,7 @@ function loadEquipmentData(): Pick<IoData, 'equipment' | 'points'> | undefined {
     if (typeof value !== 'object' || value === null) return undefined;
     const { equipment, points } = value as Record<string, unknown>;
     return Array.isArray(equipment) && Array.isArray(points)
-      ? ({ equipment, points } as Pick<IoData, 'equipment' | 'points'>)
+      ? ({ equipment, points } as Pick<EquipmentData, 'equipment' | 'points'>)
       : undefined;
   } catch {
     return undefined;
@@ -1099,7 +1100,7 @@ function loadEquipmentData(): Pick<IoData, 'equipment' | 'points'> | undefined {
 }
 
 /** 讀取舊版的完整預覽資料並升到最新；沒有時為示範資料。 */
-function loadLegacyIo(): IoData {
+function loadLegacyIo(): EquipmentData {
   try {
     for (let version = lastVersion; version >= firstVersion; version--) {
       const value = localStorage.getItem(keyOf(version));
@@ -1108,7 +1109,7 @@ function loadLegacyIo(): IoData {
           .slice(version - firstVersion)
           .reduce(
             (data, next) => next(data),
-            withPageIds(JSON.parse(value) as IoData),
+            withPageIds(JSON.parse(value) as EquipmentData),
           );
     }
   } catch {
@@ -1118,9 +1119,9 @@ function loadLegacyIo(): IoData {
 }
 
 /** 通訊資料與設備資料各自讀取；尚未分開保存的部分取自舊版完整資料或示範資料。 */
-export function loadIo(): IoData {
+export function loadEquipmentData(): EquipmentData {
   const communication = loadCommunicationData();
-  const equipment = loadEquipmentData();
+  const equipment = loadStoredEquipment();
   if (communication && equipment) return { ...communication, ...equipment };
   const legacy = loadLegacyIo();
   return {
@@ -1131,7 +1132,12 @@ export function loadIo(): IoData {
   };
 }
 
-export function saveIo({ modules, addresses, equipment, points }: IoData) {
+export function saveEquipmentData({
+  modules,
+  addresses,
+  equipment,
+  points,
+}: EquipmentData) {
   saveCommunicationData({ modules, addresses });
   localStorage.setItem(equipmentKey, JSON.stringify({ equipment, points }));
 }

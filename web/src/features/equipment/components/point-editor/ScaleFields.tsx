@@ -11,8 +11,8 @@ import {
   rawHex,
 } from '@/features/communication';
 import {
-  type IoData,
-  type NumberDecode,
+  type EquipmentData,
+  type NumberDecoding,
 } from '@/features/equipment/model/equipment';
 import '../equipment.css';
 
@@ -24,11 +24,11 @@ export function ScaleFields({
   unit,
   onChange,
 }: {
-  decode: NumberDecode;
+  decode: NumberDecoding;
   address: Address;
-  data: IoData;
+  data: EquipmentData;
   unit: string;
-  onChange: (values: Partial<NumberDecode>) => void;
+  onChange: (values: Partial<NumberDecoding>) => void;
 }) {
   const [raw, setRaw] = useState('1234');
   const [decimalsValue, setDecimalsValue] = useState('2');

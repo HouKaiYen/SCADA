@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   type MeterKind,
   demoReadings,
-  loadIo,
+  loadEquipmentData,
   meterKindNames,
   siteInfo,
 } from '@/features/equipment';
@@ -33,13 +33,16 @@ type Open = {
 /** 監控區：「設備與點位」建立的表各一張卡片，電表與水表分頁。 */
 export function EnergyMonitor({ kind }: { kind: MeterKind }) {
   const [cards] = useState(() =>
-    orderCards(meterCards(loadIo(), demoReadings, kind), loadCardOrder()),
+    orderCards(
+      meterCards(loadEquipmentData(), demoReadings, kind),
+      loadCardOrder(),
+    ),
   );
   const [site] = useState(siteInfo);
   // 虛擬電表只出現在電表頁
   const [virtuals] = useState(() => {
     if (kind !== 'electric') return [];
-    const all = meterCards(loadIo(), demoReadings, 'electric');
+    const all = meterCards(loadEquipmentData(), demoReadings, 'electric');
     return loadVirtualMeters().map((item) => ({
       item,
       card: virtualCard(item, all),

@@ -5,7 +5,7 @@ import {
   type FloorDevice,
   type FloorPoint,
 } from '@/shared/floor-plan';
-import { loadIo, isPinned } from '@/features/equipment';
+import { loadEquipmentData, isPinned } from '@/features/equipment';
 import { useMonitoredDevices } from './use-monitored-devices';
 
 type CardActions = {
@@ -67,7 +67,7 @@ export function PinnedEquipment({
   subsystemId: string;
   pageId: string;
 }) {
-  const [data] = useState(loadIo);
+  const [data] = useState(loadEquipmentData);
   const { deviceOf, acknowledge } = useMonitoredDevices(data);
   return (
     <PinnedCards

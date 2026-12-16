@@ -1,5 +1,5 @@
 import { chartTheme, seriesColor, MiniPie } from '@/shared/charts';
-import { loadIo, siteInfo } from '@/features/equipment';
+import { loadEquipmentData, siteInfo } from '@/features/equipment';
 import {
   bindingErrors,
   formatHours,
@@ -20,7 +20,7 @@ const shareColors = {
 } as const;
 
 export function ReliabilityReport() {
-  const { equipment, points } = loadIo();
+  const { equipment, points } = loadEquipmentData();
   const bindings = loadBindings();
   const site = siteInfo();
   const selected = equipment.filter(({ id }) => bindings[id]);

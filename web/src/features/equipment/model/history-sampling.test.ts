@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { IoData } from './equipment';
+import type { EquipmentData } from './equipment';
 import {
   changeProblem,
   cleanHistory,
@@ -98,7 +98,7 @@ describe('只保存水電表', () => {
       { id: 'a', equipmentId: 'm' },
       { id: 'b', equipmentId: 'p' },
     ],
-  } as unknown as IoData;
+  } as unknown as EquipmentData;
 
   it('能源管理的點位才有歷史儲存設定', () => {
     expect(hasHistory(data, data.points[0])).toBe(true);

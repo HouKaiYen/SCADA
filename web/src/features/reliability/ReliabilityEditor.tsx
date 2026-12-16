@@ -1,5 +1,9 @@
 import { useState } from 'react';
-import { type Equipment, loadIo, siteInfo } from '@/features/equipment';
+import {
+  type Equipment,
+  loadEquipmentData,
+  siteInfo,
+} from '@/features/equipment';
 import { orderedSubsystems } from '@/features/subsystems';
 import {
   bindingErrors,
@@ -121,7 +125,7 @@ function EquipmentRow({
 
 /** 工程區：勾選納入分析的設備，並指定運轉與過載點位。 */
 export function ReliabilityEditor() {
-  const [{ equipment, points }] = useState(loadIo);
+  const [{ equipment, points }] = useState(loadEquipmentData);
   const [site] = useState(siteInfo);
   const [bindings, setBindings] = useState(loadBindings);
   const [subsystemId, setSubsystemId] = useState('');

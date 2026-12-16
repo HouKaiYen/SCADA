@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   emptyAlarm,
-  type IoData,
-  type IoPoint,
+  type EquipmentData,
+  type Point,
   usedAddresses,
   rangeLabel,
   pointProblem,
@@ -26,7 +26,7 @@ const di = (offset: number): Address => ({
   note: '',
 });
 
-const base: IoPoint = {
+const base: Point = {
   id: 'p',
   addressId: 'di-0',
   equipmentId: 'e',
@@ -39,7 +39,7 @@ const base: IoPoint = {
   alarm: emptyAlarm,
 };
 
-const data = (points: IoPoint[]): IoData => ({
+const data = (points: Point[]): EquipmentData => ({
   modules: [
     { id: 'm', connectionId: 'c', name: 'IO', unitId: 1, online: true },
   ],
@@ -83,7 +83,7 @@ describe('toBitPair', () => {
 
 describe('pairCandidates', () => {
   it('只列同模組、位元區段、未被其他點位使用的位址', () => {
-    const other: IoPoint = { ...base, id: 'o', addressId: 'di-1' };
+    const other: Point = { ...base, id: 'o', addressId: 'di-1' };
     expect(pairCandidates(base, data([base, other])).map((a) => a.id)).toEqual([
       'co-3',
       'di-2',
@@ -104,7 +104,7 @@ describe('雙位元組合點位', () => {
   });
 
   it('第二位址被其他點位使用時提示重疊', () => {
-    const other: IoPoint = {
+    const other: Point = {
       ...base,
       id: 'o',
       addressId: 'di-1',

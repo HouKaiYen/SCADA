@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { emptyAlarm, type IoData, type IoPoint } from '@/features/equipment';
+import {
+  emptyAlarm,
+  type EquipmentData,
+  type Point,
+} from '@/features/equipment';
 import {
   addHole,
   addVertex,
@@ -143,7 +147,7 @@ describe('照明圖形', () => {
   });
 });
 
-function point(id: string, extra: Partial<IoPoint>): IoPoint {
+function point(id: string, extra: Partial<Point>): Point {
   return {
     id,
     addressId: 'a',
@@ -162,7 +166,7 @@ const codes = (...values: string[]) => ({
   kind: 'codeMap' as const,
   codes: values.map((code) => ({ code, text: code })),
 });
-const data: IoData = {
+const data: EquipmentData = {
   modules: [{ id: 'm', connectionId: 'c', name: 'M', unitId: 1, online: true }],
   addresses: [{ id: 'a', moduleId: 'm', area: 'coil', offset: 0, note: '' }],
   equipment: [

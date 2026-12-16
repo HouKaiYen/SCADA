@@ -1,6 +1,6 @@
 import {
   type Equipment,
-  type IoData,
+  type EquipmentData,
   type MeterItemKey,
   type MeterKind,
   energySubsystem,
@@ -28,7 +28,7 @@ export type MeterCard = {
 /** sim 為「設備與點位」預覽的模擬值，優先於實際讀值。 */
 export function meterCard(
   equipment: Equipment,
-  data: IoData,
+  data: EquipmentData,
   live: LiveReadings,
   sim: Simulation = {},
 ): MeterCard {
@@ -68,7 +68,7 @@ export function meterCard(
 
 /** ③ 建立的電表或水表，各一張卡片，只列勾選的項目。 */
 export function meterCards(
-  data: IoData,
+  data: EquipmentData,
   live: LiveReadings,
   kind: MeterKind,
 ): MeterCard[] {
@@ -83,7 +83,7 @@ export function meterCards(
 /** 套用自選的顯示項目後重新計算卡片（工程區預覽用，尚未儲存）。 */
 export function withDisplay(
   card: MeterCard,
-  data: IoData,
+  data: EquipmentData,
   live: LiveReadings,
   display: readonly MeterItemKey[],
 ): MeterCard {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { IoPoint } from '@/features/equipment';
+import type { Point } from '@/features/equipment';
 import { defaultThreshold, type HvacLinkage } from './hvac-linkage';
 
 /** 溫濕度連動設定；平時收合，只顯示是否啟用。 */
@@ -10,10 +10,10 @@ export function HvacLinkagePanel({
   nameOf,
   onApply,
 }: {
-  sources: readonly IoPoint[];
-  targets: readonly IoPoint[];
+  sources: readonly Point[];
+  targets: readonly Point[];
   linkage?: HvacLinkage;
-  nameOf: (point: IoPoint) => string;
+  nameOf: (point: Point) => string;
   onApply: (linkage: HvacLinkage) => void;
 }) {
   const [message, setMessage] = useState('');

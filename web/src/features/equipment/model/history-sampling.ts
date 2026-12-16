@@ -1,12 +1,12 @@
-import type { IoData, IoPoint, PointHistory } from './equipment';
+import type { EquipmentData, Point, PointHistory } from './equipment';
 import { energySubsystem } from './meter';
 
 /** 歷史資料只保存水表與電表（能源管理）的點位。 */
-export const hasHistory = (data: IoData, point: IoPoint) =>
+export const hasHistory = (data: EquipmentData, point: Point) =>
   data.equipment.find(({ id }) => id === point.equipmentId)?.subsystemId ===
   energySubsystem;
 
-export const meterPoints = (data: IoData) =>
+export const meterPoints = (data: EquipmentData) =>
   data.points.filter((point) => hasHistory(data, point));
 
 /**
@@ -65,7 +65,7 @@ export function cleanHistory(history: PointHistory): PointHistory | undefined {
 
 /** 固定週期造成的每日筆數（不含變化觸發）。 */
 export function dailyRows(
-  points: readonly Pick<IoPoint, 'history'>[],
+  points: readonly Pick<Point, 'history'>[],
   defaults: SamplingDefaults,
 ) {
   return points.reduce(

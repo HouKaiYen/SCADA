@@ -9,8 +9,8 @@ import {
   codeControl,
   multiStates,
   type Equipment,
-  type IoData,
-  type IoPoint,
+  type EquipmentData,
+  type Point,
   demoReadings,
   simValue,
   type Simulation,
@@ -18,7 +18,7 @@ import {
 import { useEquipmentDevices } from '@/features/equipment';
 
 /** 預覽用：送出指令後讓實際值跟著改變。 */
-function feedbackValue(control: IoPoint, feedback: IoPoint, on: boolean) {
+function feedbackValue(control: Point, feedback: Point, on: boolean) {
   const code = codeControl(control);
   return multiStates(feedback) && code?.kind === 'switch'
     ? (on ? code.on : code.off).code
@@ -26,7 +26,10 @@ function feedbackValue(control: IoPoint, feedback: IoPoint, on: boolean) {
 }
 
 /** 監控頁的設備狀態：開關、警報開關與警報確認。 */
-export function useMonitoredDevices(data: IoData, linkedPointId?: string) {
+export function useMonitoredDevices(
+  data: EquipmentData,
+  linkedPointId?: string,
+) {
   const [sim, setSim] = useState<Simulation>({});
   const acknowledgements = useAcknowledgements();
   const { deviceOf, ...controls } = useEquipmentDevices({
@@ -54,7 +57,7 @@ export function useMonitoredDevices(data: IoData, linkedPointId?: string) {
     /** 預覽的模擬讀值，點位總表的群組狀態也依此判斷 */
     sim,
     simulate: setSim,
-    valueOf: (point: IoPoint) => simValue(point, sim, demoReadings),
+    valueOf: (point: Point) => simValue(point, sim, demoReadings),
     acknowledge: (_: FloorDevice, point: FloorPoint) =>
       acknowledgements.acknowledge(point.id),
     /** 以點位 id 確認，點位總表與平面圖共用確認狀態 */
