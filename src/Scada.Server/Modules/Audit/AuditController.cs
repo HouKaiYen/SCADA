@@ -7,7 +7,7 @@ namespace Scada.Server.Modules.Audit;
 [Controller]
 [Route("api/audit")]
 [Authorize(Roles = AccountsModule.Administrator)]
-internal sealed class AuditController(AuditQueries queries) : ControllerBase
+internal sealed class AuditController(AuditStore queries) : ControllerBase
 {
     [HttpGet]
     public async Task<IResult> ListAsync([FromQuery] int? limit, CancellationToken token)

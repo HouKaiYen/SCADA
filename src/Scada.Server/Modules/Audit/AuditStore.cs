@@ -5,7 +5,7 @@ using Scada.Server.Modules.EquipmentControl;
 
 namespace Scada.Server.Modules.Audit;
 
-internal sealed class AuditQueries(ScadaDbContext database)
+internal sealed class AuditStore(ScadaDbContext database)
 {
     internal sealed record Entry(Guid Id, DateTimeOffset OccurredAt, string Actor, string Operation,
         string? Target, string Outcome, string? Source, string? Feedback);

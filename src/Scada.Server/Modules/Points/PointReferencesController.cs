@@ -8,7 +8,7 @@ namespace Scada.Server.Modules.Points;
 [Controller]
 [Route("api/points/{id:guid}/references")]
 [Authorize(Policy = AccountsModule.Import)]
-internal sealed class PointReferencesController(PointReferenceQueries queries) : ControllerBase
+internal sealed class PointReferencesController(PointReferenceStore queries) : ControllerBase
 {
     [HttpGet]
     public Task<IResult> GetAsync([FromRoute] Guid id, CancellationToken token)
