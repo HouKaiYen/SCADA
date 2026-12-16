@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import type { AlarmLevel } from '@/features/io/io';
-import type { siteInfo } from '@/features/io/point-shared';
+import { type AlarmLevel, type siteInfo } from '@/features/equipment';
 import { SubsystemSelect } from '@/features/subsystems';
 import { groupOf, type AlarmGroup } from './alarm-groups';
 import { alarmLevels, type AlarmRow } from './alarm-rows';

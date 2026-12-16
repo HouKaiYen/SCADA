@@ -1,6 +1,5 @@
 import { chartTheme, seriesColor, MiniPie } from '@/shared/charts';
-import { loadIo } from '@/features/io/io-store';
-import { siteInfo } from '@/features/io/point-shared';
+import { loadIo, siteInfo } from '@/features/equipment';
 import {
   bindingErrors,
   formatHours,

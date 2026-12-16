@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import type { AlarmLevel } from '@/features/io/io';
-import { loadIo } from '@/features/io/io-store';
-import { levels } from '@/features/io/point-shared';
+import { type AlarmLevel, loadIo, levels } from '@/features/equipment';
 import {
   activeStages,
   assignEquipment,

@@ -9,8 +9,7 @@ import type { AlarmRow } from '@/features/alarms/alarm-rows';
 import { groupStatus } from '@/features/alarms/group-state';
 import { pointMarker } from '@/features/graphics/subsystems/point-marker';
 import { useMonitoredDevices } from '@/features/graphics/use-monitored-devices';
-import { defaultPointIcon } from '@/features/io/icons';
-import { displayValue } from '@/features/io/simulation';
+import { defaultPointIcon, displayValue } from '@/features/equipment';
 import {
   rowState,
   triggerValue,

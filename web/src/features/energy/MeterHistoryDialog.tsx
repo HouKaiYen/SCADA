@@ -6,7 +6,7 @@ import {
   type TrendPoint,
   type TrendSeries,
 } from '@/shared/charts';
-import type { MeterKind } from '@/features/io/io';
+import type { MeterKind } from '@/features/equipment';
 import {
   defaultMeasure,
   formatHistoryTime,

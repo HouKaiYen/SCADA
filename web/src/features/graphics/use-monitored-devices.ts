@@ -1,19 +1,21 @@
-import { useState } from 'react';
+import { ControlSummary } from '@/features/control-history/ControlSummary';
+import { createElement, useState } from 'react';
 import {
   useAcknowledgements,
   type FloorDevice,
   type FloorPoint,
 } from '@/shared/floor-plan';
-import { codeControl } from '@/features/io/code-control';
 import {
+  codeControl,
   multiStates,
   type Equipment,
   type IoData,
   type IoPoint,
-} from '@/features/io/io';
-import { demoReadings } from '@/features/io/io-store';
-import { simValue, type Simulation } from '@/features/io/simulation';
-import { useEquipmentDevices } from '@/features/io/use-equipment-device';
+  demoReadings,
+  simValue,
+  type Simulation,
+} from '@/features/equipment';
+import { useEquipmentDevices } from '@/features/equipment';
 
 /** 預覽用：送出指令後讓實際值跟著改變。 */
 function feedbackValue(control: IoPoint, feedback: IoPoint, on: boolean) {
@@ -31,6 +33,8 @@ export function useMonitoredDevices(data: IoData, linkedPointId?: string) {
     data,
     sim,
     linkedPointId,
+    controlSummary: (pointId, arming) =>
+      createElement(ControlSummary, { pointId, arming }),
     onArm: (id, armed) =>
       setSim((current) => ({ ...current, [id]: { ...current[id], armed } })),
     onSwitch: (point, on) => {

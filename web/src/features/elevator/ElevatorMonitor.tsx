@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { loadIo } from '@/features/io/io-store';
+import { loadIo } from '@/features/equipment';
 import { elevatorsOf, loadElevatorCameras } from './elevator-store';
 import { ElevatorCard } from './ElevatorCard';
 import './elevator.css';

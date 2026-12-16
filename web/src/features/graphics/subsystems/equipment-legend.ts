@@ -4,8 +4,8 @@ import {
   defaultEquipmentIcon,
   iconLabel,
   iconStateTexts,
-} from '@/features/io/icons';
-import type { Equipment } from '@/features/io/io';
+  type Equipment,
+} from '@/features/equipment';
 import type { LegendItem } from '../GraphicBoard';
 
 /** 依本頁實際使用的設備圖示組成圖例。 */

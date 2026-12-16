@@ -1,0 +1,168 @@
+import { describe, expect, it } from 'vitest';
+import {
+  alarmLevelOf,
+  alarmSummary,
+  defaultNumber,
+  emptyAlarm,
+  decodeSummary,
+  logicalBit,
+  pointProblem,
+  removePoint,
+  type IoData,
+  type IoPoint,
+} from './equipment';
+
+describe('pointProblem', () => {
+  const data: IoData = {
+    modules: [],
+    equipment: [{ id: 'e', name: '總機', subsystemId: 'fire', pageId: '3F' }],
+    addresses: [
+      { id: 'r0', moduleId: 'm', area: 'holdingRegister', offset: 0, note: '' },
+      { id: 'r1', moduleId: 'm', area: 'holdingRegister', offset: 1, note: '' },
+    ],
+    points: [],
+  };
+  const point = (id: string, addressId: string, decode: IoPoint['decode']) =>
+    ({
+      id,
+      addressId,
+      equipmentId: 'e',
+      pointName: id,
+      writable: false,
+      decode,
+      offText: '',
+      onText: '',
+      unit: '',
+      alarm: {
+        enabled: false,
+        condition: 'on',
+        threshold: '',
+        text: '',
+        level: '一般',
+      },
+    }) satisfies IoPoint;
+
+  it('float32 需要連續兩個暫存器，缺少時提示', () => {
+    const ok = point('a', 'r0', {
+      ...defaultNumber,
+      format: 'float32',
+    } as IoPoint['decode']);
+    const missing = point('b', 'r1', {
+      ...defaultNumber,
+      format: 'float32',
+    } as IoPoint['decode']);
+    expect(pointProblem(ok, data)).toBeUndefined();
+    expect(pointProblem(missing, data)).toContain('40003');
+  });
+
+  it('同一暫存器的不同位元可並存，相同位元或與數值重疊則提示', () => {
+    const fire = point('火警', 'r0', { kind: 'registerBit', bit: 0 });
+    const fault = point('故障', 'r0', { kind: 'registerBit', bit: 1 });
+    const dup = point('重複', 'r0', { kind: 'registerBit', bit: 0 });
+    const withPoints = { ...data, points: [fire, fault, dup] };
+    expect(pointProblem(fault, withPoints)).toBeUndefined();
+    expect(pointProblem(dup, withPoints)).toContain('火警');
+    const number = point('值', 'r0', defaultNumber);
+    expect(pointProblem(number, { ...data, points: [fire, number] })).toContain(
+      '火警',
+    );
+  });
+});
+
+describe('removePoint', () => {
+  it('移除點位並清除以它作為實際值的設定', () => {
+    const base = {
+      equipmentId: 'e',
+      decode: { kind: 'bit' } as const,
+      offText: '',
+      onText: '',
+      unit: '',
+      alarm: {
+        enabled: false,
+        condition: 'on' as const,
+        threshold: '',
+        text: '',
+        level: '一般' as const,
+      },
+    };
+    const data: IoData = {
+      modules: [],
+      addresses: [],
+      equipment: [],
+      points: [
+        {
+          ...base,
+          id: 'run',
+          addressId: 'a',
+          pointName: '運轉回授',
+          writable: false,
+        },
+        {
+          ...base,
+          id: 'cmd',
+          addressId: 'b',
+          pointName: '啟停',
+          writable: true,
+          feedbackPointId: 'run',
+        },
+      ],
+    };
+    const next = removePoint(data, 'run');
+    expect(next.points.map((item) => item.id)).toEqual(['cmd']);
+    expect(next.points[0].feedbackPointId).toBeUndefined();
+  });
+});
+
+describe('訊號反向', () => {
+  it('反向時 0、1 互換，未反向時維持原值', () => {
+    expect(logicalBit(0, true)).toBe(1);
+    expect(logicalBit(1, true)).toBe(0);
+    expect(logicalBit(1)).toBe(1);
+  });
+
+  it('解碼摘要標示反向', () => {
+    expect(decodeSummary({ kind: 'bit', invert: true })).toBe('位元｜反向');
+    expect(decodeSummary({ kind: 'registerBit', bit: 3, invert: true })).toBe(
+      '位元 3｜反向',
+    );
+  });
+});
+
+describe('alarmLevelOf', () => {
+  const base: IoPoint = {
+    id: 'p',
+    addressId: 'a',
+    equipmentId: 'e',
+    pointName: 'ATS',
+    writable: false,
+    decode: {
+      kind: 'bitPair',
+      secondAddressId: 'b',
+      states: [
+        { code: '10', text: '台電供電' },
+        { code: '01', text: '發電機供電', level: '一般' },
+        { code: '00', text: '無到位回授', level: '重大' },
+        { code: '11', text: '兩側皆有回授' },
+      ],
+    },
+    offText: '',
+    onText: '',
+    unit: '',
+    alarm: { ...emptyAlarm, enabled: true, condition: 'code' },
+  };
+
+  it('雙位元組合取各組合中最高的等級，並列出各組合的警報', () => {
+    expect(alarmLevelOf(base)).toBe('重大');
+    expect(alarmSummary(base)).toBe('一般｜發電機供電、重大｜無到位回授');
+  });
+
+  it('未開啟警報或沒有任何組合設定等級時沒有等級', () => {
+    expect(alarmLevelOf({ ...base, alarm: emptyAlarm })).toBeUndefined();
+    expect(
+      alarmLevelOf({
+        ...base,
+        decode: { kind: 'bitPair', secondAddressId: 'b', states: [] },
+      }),
+    ).toBeUndefined();
+  });
+});

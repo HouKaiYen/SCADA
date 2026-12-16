@@ -1,8 +1,12 @@
+import { ControlSummary } from '@/features/control-history/ControlSummary';
 import { useState } from 'react';
 import { DeviceCard } from '@/shared/floor-plan';
-import type { Equipment, IoData } from '@/features/io/io';
-import type { Simulation } from '@/features/io/simulation';
-import { useEquipmentDevice } from '@/features/io/use-equipment-device';
+import {
+  type Equipment,
+  type IoData,
+  type Simulation,
+} from '@/features/equipment';
+import { useEquipmentDevice } from '@/features/equipment';
 import {
   CameraFeed,
   CameraFeedDialog,
@@ -29,6 +33,9 @@ export function ElevatorCard({
     equipment,
     data,
     sim,
+    controlSummary: (pointId, arming) => (
+      <ControlSummary pointId={pointId} arming={arming} />
+    ),
     onArm: (id, armed) =>
       setSim((current) => ({ ...current, [id]: { ...current[id], armed } })),
   });

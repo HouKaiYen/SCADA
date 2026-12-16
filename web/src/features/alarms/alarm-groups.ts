@@ -1,5 +1,5 @@
 import type { IconKind } from '@/shared/floor-plan';
-import type { AlarmLevel } from '@/features/io/io';
+import type { AlarmLevel } from '@/features/equipment';
 import type { SitePage } from '@/features/site';
 import { alarmLevels, type AlarmRow } from './alarm-rows';
 

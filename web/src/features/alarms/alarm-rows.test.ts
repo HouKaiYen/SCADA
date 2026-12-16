@@ -4,7 +4,7 @@ import {
   emptyAlarm,
   type IoData,
   type IoPoint,
-} from '@/features/io/io';
+} from '@/features/equipment';
 import { alarmRows, setAlarmLevel } from './alarm-rows';
 
 const point = (id: string, values: Partial<IoPoint>): IoPoint => ({

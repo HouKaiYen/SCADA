@@ -1,7 +1,22 @@
 import { useEffect } from 'react';
-import { rangeLabel, type IoData } from '@/features/io/io';
-import { PointAlarmFields } from '@/features/io/PointAlarmFields';
+import { ControlSummary } from '@/features/control-history/ControlSummary';
+import { pointUsage, usageText } from '@/features/control-usage/point-usage';
+import {
+  rangeLabel,
+  type IoData,
+  type PointLinks,
+  PointAlarmFields,
+} from '@/features/equipment';
 import { AlarmTargetField } from '@/features/point-board/AlarmTargetField';
+
+const links: PointLinks = {
+  usageWarning: (pointId, kind, action) =>
+    usageText(pointUsage(pointId, kind), action),
+  controlSummary: (pointId, arming) => (
+    <ControlSummary pointId={pointId} arming={arming} previewNote />
+  ),
+  alarmTargetField: (props) => <AlarmTargetField {...props} />,
+};
 
 /**
  * 「警報」步驟的點位側邊欄：直接修改點位的警報設定，不離開這一步。
@@ -59,7 +74,12 @@ export function PointAlarmDrawer({
         </button>
       </div>
       <div className="point-editor">
-        <PointAlarmFields point={point} data={data} onChange={onChange} />
+        <PointAlarmFields
+          point={point}
+          data={data}
+          onChange={onChange}
+          links={links}
+        />
         {/* 設備的預設目標也可在這裡改，與「設備與點位」相同 */}
         <AlarmTargetField
           equipment={equipment}

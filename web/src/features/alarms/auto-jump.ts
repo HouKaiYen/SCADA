@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { AlarmLevel } from '@/features/io/io';
+import type { AlarmLevel } from '@/features/equipment';
 import { loadReactions, type AlarmReactions } from './alarm-store';
 
 /** 一則發生的警報：等級與目標畫面網址（沒有目標時不切換） */

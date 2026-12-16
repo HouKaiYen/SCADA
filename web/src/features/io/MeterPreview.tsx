@@ -1,10 +1,12 @@
 import { meterCard } from '@/features/energy/meters';
 import { MeterCardView } from '@/features/energy/MeterCardView';
-import type { Equipment, IoData } from './io';
-import { demoReadings } from './io-store';
-import { siteInfo } from './point-shared';
-import type { Simulation } from './simulation';
-import './meter.css';
+import {
+  type Equipment,
+  type IoData,
+  demoReadings,
+  siteInfo,
+  type Simulation,
+} from '@/features/equipment';
 
 /** 電表與水表不放在平面圖，預覽能源管理的卡片。 */
 export function MeterPreview({

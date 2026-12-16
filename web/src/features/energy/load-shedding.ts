@@ -1,4 +1,4 @@
-import type { AlarmLevel } from '@/features/io/io';
+import type { AlarmLevel } from '@/features/equipment';
 
 /**
  * 需量卸載設定：預覽以瀏覽器保存；正式版由伺服器保存並驗證設定權限。

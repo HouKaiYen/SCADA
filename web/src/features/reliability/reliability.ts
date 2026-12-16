@@ -1,4 +1,4 @@
-import type { Equipment, IoPoint } from '@/features/io/io';
+import type { Equipment, IoPoint } from '@/features/equipment';
 
 /** 點位處於指定狀態時計入累計；位元點位成立為 1，多狀態點位為代碼。 */
 export type Signal = { readonly pointId: string; readonly value: string };

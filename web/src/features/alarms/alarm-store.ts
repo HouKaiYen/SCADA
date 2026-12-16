@@ -1,5 +1,4 @@
-import type { AlarmLevel } from '@/features/io/io';
-import { isFirePanel } from '@/features/io/fire-panel';
+import { type AlarmLevel, isFirePanel } from '@/features/equipment';
 import type { SitePage } from '@/features/site';
 import { addFloorGroups, type AlarmGroup } from './alarm-groups';
 import type { AlarmRow } from './alarm-rows';

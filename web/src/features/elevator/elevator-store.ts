@@ -1,4 +1,4 @@
-import type { Equipment, IoData } from '@/features/io/io';
+import type { Equipment, IoData } from '@/features/equipment';
 import type { VideoSource } from '@/features/surveillance/cameras';
 
 /** 各電梯的車廂監視器，以設備 id 對應。 */

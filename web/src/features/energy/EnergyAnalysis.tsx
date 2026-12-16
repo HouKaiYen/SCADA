@@ -6,7 +6,7 @@ import {
   chartTheme,
   useLiveNow,
 } from '@/shared/charts';
-import type { MeterKind } from '@/features/io/io';
+import type { MeterKind } from '@/features/equipment';
 import {
   baselineNames,
   baselineUsage,

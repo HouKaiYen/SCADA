@@ -2,14 +2,12 @@ import {
   resolveTarget,
   targetHref,
   type AlarmTarget,
-} from '@/features/io/alarm-target';
-import type {
-  Equipment,
-  IoData,
-  IoPoint,
-  PagePlacement,
-} from '@/features/io/io';
-import { siteInfo } from '@/features/io/point-shared';
+  type Equipment,
+  type IoData,
+  type IoPoint,
+  type PagePlacement,
+  siteInfo,
+} from '@/features/equipment';
 import { useState } from 'react';
 import { locationOf } from '@/features/alarm-location/alarm-location';
 import { CameraPickerDialog } from '@/features/alarm-location/CameraPickerDialog';

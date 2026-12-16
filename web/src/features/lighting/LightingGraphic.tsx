@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import type { FloorPlanImage } from '@/shared/floor-plan';
 import { EquipmentIcon } from '@/shared/ui';
-import { demoReadings, loadIo } from '@/features/io/io-store';
+import { demoReadings, loadIo } from '@/features/equipment';
 import type { SitePage } from '@/features/site';
 import {
   defaultLights,

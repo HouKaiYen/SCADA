@@ -1,15 +1,13 @@
 import { useState } from 'react';
 import { summarizeDevice, StatusMarker } from '@/shared/floor-plan';
 import { useMonitoredDevices } from '@/features/graphics/use-monitored-devices';
-import { targetHref } from '@/features/io/alarm-target';
-import { loadIo } from '@/features/io/io-store';
+import { targetHref, loadIo, siteInfo } from '@/features/equipment';
 import { usePlanSrc } from '@/features/site';
 import {
   CameraFeed,
   CameraFeedDialog,
 } from '@/features/surveillance/CameraFeed';
 import type { Camera } from '@/features/surveillance/cameras';
-import { siteInfo } from '@/features/io/point-shared';
 import { locationOf } from './alarm-location';
 import { LocationPlan } from './LocationPlan';
 import '@/features/surveillance/surveillance.css';

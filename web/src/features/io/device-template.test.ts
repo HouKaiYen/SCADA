@@ -11,7 +11,7 @@ import {
   type ImportRow,
   type ImportSite,
 } from './device-template';
-import type { IoData } from './io';
+import type { IoData } from '@/features/equipment';
 
 /** 測試用：以 CSV 列描述多台設備，逐列經過匯入表單的檢查。 */
 function parseDeviceRows(text: string, templates: readonly DeviceTemplate[]) {

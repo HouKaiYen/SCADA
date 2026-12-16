@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AlarmGroup } from '@/features/alarms/alarm-groups';
 import type { AlarmRow } from '@/features/alarms/alarm-rows';
-import { emptyAlarm } from '@/features/io/io';
+import { emptyAlarm } from '@/features/equipment';
 import {
   addItem,
   addSection,
