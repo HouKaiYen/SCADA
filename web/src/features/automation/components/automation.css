@@ -1,0 +1,788 @@
+.automation-tabs {
+  display: grid;
+  gap: 12px;
+}
+.automation-tabs__bar,
+.rule-editor .segmented {
+  display: inline-flex;
+  gap: 0;
+  border: 1px solid #b9c7da;
+  border-radius: 8px;
+  overflow: hidden;
+  justify-self: start;
+}
+.automation-tabs__bar button,
+.rule-editor .segmented button {
+  min-height: 34px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 0;
+  background: white;
+  color: #174f9f;
+  font-weight: 700;
+}
+.automation-tabs__bar button[aria-pressed='true'],
+.rule-editor .segmented button[aria-pressed='true'] {
+  background: #2063b9;
+  color: white;
+}
+.automation .link-button {
+  min-height: 30px;
+  padding: 0 4px;
+  border-color: transparent;
+  background: transparent;
+  color: #174f9f;
+}
+.automation .danger {
+  border-color: #c62828;
+  color: #b71c1c;
+  background: white;
+}
+.automation__table tbody th .link-button {
+  font-weight: 700;
+  text-align: left;
+}
+.automation__status {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #3c4a5e;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.automation__status[data-status='成立'] {
+  background: #e6f4ea;
+  color: #14532d;
+}
+.automation__status[data-status='資料不可用'] {
+  background: #fdecea;
+  color: #8a1c1c;
+}
+
+/* 規則編輯 */
+.rule-editor {
+  display: grid;
+  gap: 12px;
+}
+.rule-editor__name input {
+  min-width: 18rem;
+}
+.rule-editor__trial {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  font-weight: 700;
+}
+.rule-form-unavailable {
+  padding: 12px;
+  border: 1px dashed #b9c7da;
+  border-radius: 8px;
+}
+
+/* 表單檢視 */
+.rule-form {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.rule-form section {
+  display: grid;
+  gap: 8px;
+}
+.rule-form h4 {
+  margin: 0;
+}
+.rule-form__timing {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 24px;
+}
+.rule-form__timing h4 {
+  flex-basis: 100%;
+}
+.rule-group {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #c9d8ee;
+  border-left: 4px solid #2063b9;
+  border-radius: 8px;
+  background: #fbfdff;
+}
+.rule-group[data-depth='1'] {
+  border-left-color: #7b61ff;
+}
+.rule-group[data-depth='2'] {
+  border-left-color: #0f8a6a;
+}
+.rule-group__head,
+.rule-group__add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.rule-conditions,
+.rule-actions {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rule-condition {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+  padding: 8px;
+  border: 1px solid #e3e9f2;
+  border-radius: 6px;
+  background: white;
+}
+.rule-negate {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  font-size: 0.85rem;
+}
+
+/* 節點檢視 */
+.rule-canvas-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 12px;
+  align-items: start;
+}
+@media (max-width: 1000px) {
+  .rule-canvas-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.rule-canvas-wrap {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.rule-canvas-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.rule-palette {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.rule-palette small {
+  color: #50617a;
+}
+.rule-palette button,
+.rule-canvas-toolbar__view button {
+  min-height: 30px;
+  padding: 0 8px;
+  font-size: 0.85rem;
+}
+.rule-palette[data-group='input'] button {
+  border-color: #2b7bd8;
+}
+.rule-palette[data-group='logic'] button {
+  border-color: #7b61ff;
+}
+.rule-palette[data-group='action'] button {
+  border-color: #d97706;
+}
+.rule-canvas-toolbar__view {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.rule-canvas-message {
+  min-height: 1.2em;
+  color: #b71c1c;
+  font-size: 0.85rem;
+}
+.rule-canvas {
+  height: 480px;
+  overflow: auto;
+  border: 1px solid #c9d8ee;
+  border-radius: 8px;
+  background-color: #f7f9fc;
+  background-image: radial-gradient(#d5deea 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.rule-canvas:focus-visible {
+  outline: 2px solid #2063b9;
+}
+.rule-canvas__board {
+  position: relative;
+  touch-action: none;
+}
+.rule-canvas__scale {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.rule-canvas__wires {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.rule-canvas__wires g {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.rule-wire {
+  fill: none;
+  stroke: #8a9bb3;
+  stroke-width: 2.5;
+}
+.rule-wire__hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+}
+.rule-wire--pending {
+  stroke: #2063b9;
+  stroke-dasharray: 6 4;
+}
+.rule-canvas__wires g[data-selected] .rule-wire {
+  stroke: #f5a623;
+  stroke-width: 4;
+}
+.rule-canvas__wires g[data-state='true'] .rule-wire {
+  stroke: #1f9d55;
+}
+.rule-canvas__wires g[data-state='unknown'] .rule-wire {
+  stroke: #c62828;
+  stroke-dasharray: 4 4;
+}
+
+.rule-node {
+  position: absolute;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 6px 12px;
+  border: 1px solid #b9c7da;
+  border-top: 4px solid #2b7bd8;
+  border-radius: 8px;
+  background: white;
+  box-shadow: 0 1px 3px #0f2a4a1f;
+  cursor: grab;
+  user-select: none;
+}
+.rule-node[data-group='logic'] {
+  border-top-color: #7b61ff;
+}
+.rule-node[data-group='action'] {
+  border-top-color: #d97706;
+}
+.rule-node[data-selected] {
+  outline: 3px solid #f5a623;
+  outline-offset: 1px;
+}
+.rule-node[data-problem] {
+  border-color: #e0a100;
+  background: #fffaf0;
+}
+.rule-node[data-state='true'] {
+  background: #e9f7ef;
+  border-color: #1f9d55;
+}
+.rule-node[data-state='unknown'] {
+  background: #fdecea;
+}
+.rule-node__kind {
+  font-size: 0.75rem;
+  color: #50617a;
+}
+.rule-node__text {
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.rule-node__value {
+  font-size: 0.75rem;
+  color: #14532d;
+}
+.rule-node[data-state='unknown'] .rule-node__value,
+.rule-node__problem {
+  color: #8a5a00;
+  font-size: 0.75rem;
+}
+.rule-node[data-state='unknown'] .rule-node__value {
+  color: #8a1c1c;
+}
+.rule-port {
+  position: absolute;
+  top: calc(50% - 8px);
+  width: 16px;
+  height: 16px;
+  border: 2px solid #2063b9;
+  border-radius: 50%;
+  background: white;
+}
+.rule-port[data-type='number'] {
+  border-radius: 3px;
+  border-color: #0f8a6a;
+}
+.rule-port--in {
+  left: -9px;
+}
+.rule-port--in[data-multi] {
+  height: 26px;
+  top: calc(50% - 13px);
+  border-radius: 8px;
+}
+.rule-port--out {
+  right: -9px;
+  cursor: crosshair;
+}
+.rule-port--out:hover {
+  background: #2063b9;
+}
+
+.rule-inspector {
+  position: sticky;
+  top: 120px;
+  padding: 10px 12px;
+  border: 1px solid #c9d8ee;
+  border-radius: 8px;
+  background: white;
+}
+.rule-inspector h4 {
+  margin: 0 0 6px;
+}
+.rule-inspector__body {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.rule-inspector__body select,
+.rule-inspector__body input:not([type='checkbox']) {
+  max-width: 100%;
+}
+.rule-inspector .rule-days {
+  flex-wrap: wrap;
+}
+.rule-inspector__links h5 {
+  margin: 4px 0;
+}
+.rule-inspector__links ul {
+  margin: 0 0 6px;
+  padding-left: 1rem;
+  font-size: 0.85rem;
+}
+
+/* 試算 */
+.rule-trial {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid #c9b8ff;
+  border-radius: 8px;
+  background: #faf8ff;
+}
+.rule-trial h4,
+.rule-trial h5 {
+  margin: 0;
+}
+.rule-trial__inputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.rule-trial__log {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.9rem;
+}
+.rule-trial__log time {
+  color: #50617a;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 緊湊化 ── */
+.automation .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.rule-editor {
+  gap: 8px;
+}
+.rule-editor__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rule-editor__name input {
+  min-width: 14rem;
+}
+.rule-editor select,
+.rule-editor input:not([type='checkbox']),
+.rule-editor button {
+  min-height: 30px;
+  padding: 2px 8px;
+  font-size: 0.9rem;
+}
+.rule-editor .segmented button {
+  min-height: 30px;
+  padding: 0 14px;
+}
+
+/* 表單：標題在左欄，每個條件一行 */
+.rule-form {
+  gap: 8px;
+}
+.rule-form section,
+.rule-form .rule-form__timing {
+  display: grid !important;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: 4px 8px;
+}
+.rule-form h4 {
+  padding-top: 5px;
+  font-size: 0.9rem;
+}
+.rule-form .rule-form__timing h4 {
+  flex-basis: auto;
+}
+.rule-form__timing {
+  grid-template-columns: 2.5rem max-content max-content !important;
+  column-gap: 20px !important;
+}
+.rule-form .rule-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.rule-form .rule-field:not(.rule-field--labeled) > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.rule-form .rule-field > label {
+  white-space: nowrap;
+}
+.rule-form .rule-field__inline input {
+  width: 5.5rem;
+}
+.rule-group {
+  gap: 4px;
+  padding: 4px 6px;
+  border-left-width: 3px;
+  border-radius: 6px;
+}
+.rule-group__head {
+  gap: 6px;
+}
+.rule-group__add {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.rule-group__add button,
+.rule-add {
+  min-height: 26px !important;
+  padding: 0 8px !important;
+  font-size: 0.8rem !important;
+}
+.rule-conditions,
+.rule-actions {
+  gap: 3px;
+}
+.rule-condition {
+  align-items: center;
+  gap: 4px 8px;
+  padding: 3px 6px;
+  border-radius: 4px;
+}
+.rule-negate {
+  min-height: 0;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+/* 節點：較小、內容為種類＋對象＋公式 */
+.rule-canvas-layout {
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 8px;
+}
+.rule-canvas-wrap {
+  gap: 4px;
+}
+.rule-canvas-toolbar {
+  gap: 4px 10px;
+}
+.rule-palette {
+  gap: 2px;
+}
+.rule-palette small {
+  font-size: 0.75rem;
+}
+.rule-palette button,
+.rule-canvas-toolbar__view button {
+  min-height: 26px !important;
+  padding: 0 6px !important;
+  font-size: 0.8rem !important;
+}
+.rule-canvas-message:empty {
+  display: none;
+}
+.rule-canvas {
+  height: 360px;
+}
+.rule-canvas-hint {
+  margin: 0;
+  font-size: 0.75rem;
+}
+.rule-node {
+  gap: 1px;
+  padding: 3px 10px;
+  border-top-width: 3px;
+  border-radius: 6px;
+}
+.rule-node__head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.rule-node__kind {
+  flex: none;
+  font-size: 0.7rem;
+}
+.rule-node__text {
+  overflow: hidden;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rule-node__formula {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: #1c2b3f;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.rule-node[data-group='action'] .rule-node__formula {
+  font-weight: 400;
+  color: #50617a;
+}
+.rule-node__value,
+.rule-node__problem {
+  font-size: 0.7rem !important;
+  line-height: 1.2;
+}
+.rule-port {
+  top: calc(50% - 7px);
+  width: 14px;
+  height: 14px;
+}
+.rule-port--in {
+  left: -8px;
+}
+.rule-port--out {
+  right: -8px;
+}
+.rule-port--in[data-multi] {
+  height: 22px;
+  top: calc(50% - 11px);
+}
+.rule-inspector {
+  padding: 8px 10px;
+  font-size: 0.9rem;
+}
+.rule-inspector__body {
+  gap: 6px;
+}
+.rule-field--grow {
+  flex: 1 1 14rem;
+}
+.rule-field--grow input {
+  width: 100%;
+}
+.rule-inspector input:not([type='checkbox']),
+.rule-inspector select {
+  width: 100%;
+  box-sizing: border-box;
+}
+.rule-editor button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 控制衝突示範 */
+.conflict-demo {
+  display: grid;
+  gap: 10px;
+}
+.conflict-demo h2,
+.conflict-demo p {
+  margin: 0;
+}
+.conflict-demo__scenarios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.conflict-demo__scenarios button {
+  min-height: 30px;
+  padding: 0 12px;
+}
+.conflict-demo__scenarios button[aria-pressed='true'] {
+  border-color: #2063b9;
+  background: #2063b9;
+  color: white;
+}
+.conflict-demo__description {
+  color: #3c4a5e;
+}
+.conflict-demo__current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  border: 1px solid #c9d8ee;
+  border-radius: 8px;
+  background: #f2f7ff;
+}
+.conflict-demo__current strong {
+  font-size: 1.3rem;
+}
+.conflict-demo__current small,
+.conflict-demo__current span {
+  color: #50617a;
+}
+.conflict-demo__table tr[data-current] {
+  background: #e9f7ef;
+}
+.conflict-demo__table small {
+  display: block;
+  color: #50617a;
+}
+.conflict-demo__source {
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  background: #eef2f7;
+}
+.conflict-demo__source[data-source='manual'] {
+  background: #e6efff;
+  color: #174f9f;
+}
+.conflict-demo__source[data-source='schedule'] {
+  background: #f1ecff;
+  color: #4b2fb3;
+}
+.conflict-demo__source[data-source='rule'] {
+  background: #fff1df;
+  color: #8a4b00;
+}
+.conflict-demo__warn {
+  color: #8a5a00 !important;
+  font-weight: 700;
+}
+.conflict-demo__same {
+  color: #8a5a00 !important;
+}
+.conflict-demo__send {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border: 1px solid #dbe3ee;
+  border-radius: 8px;
+}
+.conflict-demo__send button,
+.conflict-demo__send select,
+.conflict-demo__send input {
+  min-height: 30px;
+}
+.conflict-demo__table th {
+  white-space: nowrap;
+}
+
+/* 連動總開關與各規則開關 */
+.automation__master {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 10px;
+  border: 1px solid #c9d8ee;
+  border-radius: 8px;
+  background: #f2f7ff;
+}
+.automation__master[data-paused] {
+  border-color: #f0c36d;
+  background: #fff8e6;
+}
+.automation__master label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.automation__master small {
+  color: #8a5a00;
+}
+.automation__master output {
+  color: #14532d;
+  font-size: 0.85rem;
+}
+.automation__status[data-status='全部暫停'],
+.automation__status[data-status='停用'] {
+  background: #fff1df;
+  color: #8a4b00;
+}
+.automation__toggles {
+  margin-top: 8px;
+  font-size: 0.9rem;
+}
+.automation__toggles summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.automation__toggles ol {
+  margin: 4px 0 0;
+  padding-left: 1.2rem;
+}
+.automation__toggles li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+.automation__toggles time {
+  color: #50617a;
+  font-variant-numeric: tabular-nums;
+}
+.automation__status[data-status='對象無效'] {
+  background: #fdecea;
+  color: #8a1c1c;
+}

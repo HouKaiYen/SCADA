@@ -1,0 +1,169 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AutoJumpSwitch } from '@/features/alarms';
+import { PageBarSlotContext } from '@/shared/ui';
+import { PreviewMonitoringNavigation } from './PreviewMonitoringNavigation';
+
+type Crumb = { label: string; href?: string };
+
+/** 頁面所在位置：區域 › 區域首頁 › 目前頁面。 */
+function breadcrumbs(
+  path: string,
+  title: string,
+  engineering: boolean,
+): Crumb[] {
+  const area = engineering ? '工程區' : '監控區';
+  const home = engineering
+    ? { label: '工程建置流程', href: '/engineering' }
+    : { label: '監控總覽', href: '/monitoring' };
+  const atHome = path === home.href;
+  return atHome
+    ? [{ label: area }, { label: title }]
+    : [{ label: area }, home, { label: title }];
+}
+
+export function PreviewWorkspace({
+  title,
+  path,
+  engineering,
+  overview,
+  canEngineer,
+  onLogout,
+  children,
+}: {
+  title: string;
+  path: string;
+  engineering: boolean;
+  overview: boolean;
+  canEngineer: boolean;
+  onLogout: () => void;
+  children: ReactNode;
+}) {
+  const header = useRef<HTMLElement>(null);
+  const [pageBarSlot, setPageBarSlot] = useState<HTMLElement | null>(null);
+  const showMonitoringBar = !overview && !engineering && path !== '/icons';
+  const monitoring = overview || path.startsWith('/monitoring');
+  // 能源管理與電梯為可捲動的卡片頁，不套用平面圖的單頁版面
+  const isGraphic =
+    path.startsWith('/monitoring/subsystems/') &&
+    !/^\/monitoring\/subsystems\/(energy|elevator)/.test(path);
+  const isLightingGraphic = path === '/monitoring/subsystems/lighting';
+  const shellClassName = [
+    'workspace-shell',
+    isGraphic && 'workspace-shell--graphic',
+    isLightingGraphic && 'workspace-shell--lighting',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const crumbs = breadcrumbs(path, title, engineering);
+  // 由監控總覽的自動跳頁切換過來
+  const fromAlarm =
+    new URLSearchParams(window.location.search).get('from') === 'alarm';
+
+  // 讓固定於頁首下方的元件取得實際頁首高度
+  useEffect(() => {
+    const element = header.current;
+    if (!element) return;
+    const update = () =>
+      document.documentElement.style.setProperty(
+        '--header-height',
+        `${element.getBoundingClientRect().height}px`,
+      );
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className={shellClassName}>
+      <header className="workspace-header" ref={header}>
+        <div className="topbar">
+          <a className="brand" href="/">
+            SCADA
+          </a>
+          <nav className="workspace-nav" aria-label="工作區導覽">
+            <a href="/monitoring" aria-current={overview ? 'page' : undefined}>
+              監控總覽
+            </a>
+            <a
+              href="/icons"
+              aria-current={path === '/icons' ? 'page' : undefined}
+            >
+              設備與狀態圖例
+            </a>
+            {canEngineer && (
+              <a
+                href="/engineering"
+                aria-current={
+                  engineering &&
+                  path !== '/engineering/license' &&
+                  path !== '/engineering/device-files'
+                    ? 'page'
+                    : undefined
+                }
+              >
+                工程工作區
+              </a>
+            )}
+            {canEngineer && (
+              <a
+                href="/engineering/device-files"
+                aria-current={
+                  path === '/engineering/device-files' ? 'page' : undefined
+                }
+              >
+                設定檔編輯器
+              </a>
+            )}
+            {canEngineer && (
+              <a
+                href="/engineering/license"
+                aria-current={
+                  path === '/engineering/license' ? 'page' : undefined
+                }
+              >
+                軟體授權
+              </a>
+            )}
+          </nav>
+          <span className="topbar-site">
+            示範案場 · {engineering ? '工程區' : '監控區'}
+          </span>
+          <button onClick={onLogout}>登出</button>
+        </div>
+        <nav className="page-bar" aria-label="目前位置">
+          <ol>
+            {crumbs.map((crumb, index) => {
+              const last = index === crumbs.length - 1;
+              return (
+                <li key={`${crumb.label}-${index}`}>
+                  {last ? (
+                    <h1 aria-current="page">{crumb.label}</h1>
+                  ) : crumb.href ? (
+                    <a href={crumb.href}>{crumb.label}</a>
+                  ) : (
+                    <span>{crumb.label}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+          {fromAlarm && (
+            <a className="page-bar__back" href="/monitoring">
+              ← 返回監控總覽
+            </a>
+          )}
+          <div className="page-bar__extra" ref={setPageBarSlot} />
+          {/* 監控區每一頁常駐 */}
+          {monitoring && <AutoJumpSwitch onOverview={overview} />}
+        </nav>
+        {showMonitoringBar && <PreviewMonitoringNavigation path={path} />}
+      </header>
+      <main className="content">
+        <PageBarSlotContext.Provider value={pageBarSlot}>
+          {children}
+        </PageBarSlotContext.Provider>
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,107 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Net;
+using Scada.Server.Modules.Audit;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+
+namespace Scada.Server.Modules.Accounts;
+
+[Controller]
+[Route("api/auth")]
+internal sealed class AccountsController(AccountService accounts, IAuthorizationService authorization,
+    AccountSessions sessions) : ControllerBase
+{
+
+    [HttpPost("login")]
+    [AuditedOperation("account.login", "local-accounts")]
+    [EnableRateLimiting(AccountsModule.CredentialRequests)]
+    public async Task<IResult> LoginAsync([FromBody] Credentials input, CancellationToken cancellationToken)
+    {
+        bool local = IsLocal(HttpContext);
+        if (!Request.IsHttps && !local)
+        {
+            return Results.Unauthorized();
+        }
+
+        AccountService.Login? account = await accounts.AuthenticateAsync(input.Username, input.Password, cancellationToken);
+        if (account is null)
+        {
+            return Results.Unauthorized();
+        }
+
+        List<Claim> claims = [new(ClaimTypes.Name, account.Username), new(ClaimTypes.Role, account.Role),
+            new(AccountSessions.ClaimType, sessions.Create())];
+        if (account.MustChange)
+        {
+            claims.Add(new Claim(AccountsModule.InitialPasswordSession, "true"));
+        }
+        ClaimsIdentity identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+        await HttpContext.SignInAsync(new ClaimsPrincipal(identity));
+        return Results.NoContent();
+    }
+
+    [HttpPost("initial-password")]
+    [AuditedOperation("account.password-change", "initial-administrator")]
+    [EnableRateLimiting(AccountsModule.CredentialRequests)]
+    public async Task<IResult> ChangeInitialPasswordAsync([FromBody] InitialPassword input, CancellationToken cancellationToken)
+    {
+        if (!IsLocal(HttpContext))
+        {
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        AccountService.SaveResult result = await accounts.ChangeInitialPasswordAsync(input.CurrentPassword, input.NewPassword, cancellationToken);
+        return MapSaveResult(result, StatusCodes.Status204NoContent);
+    }
+
+    [HttpPost("accounts")]
+    [AuditedOperation("account.create", "local-accounts")]
+    [Authorize(Roles = AccountsModule.Administrator)]
+    public async Task<IResult> CreateAccountAsync([FromBody] NewAccount input, CancellationToken cancellationToken)
+    {
+        AccountService.SaveResult result = await accounts.CreateAccountAsync(input.Username, input.Password, input.Role, cancellationToken);
+        return MapSaveResult(result, StatusCodes.Status201Created);
+    }
+
+    [HttpPost("logout")]
+    [Authorize]
+    public async Task<IResult> LogoutAsync()
+    {
+        sessions.Revoke(User);
+        await HttpContext.SignOutAsync();
+        return Results.NoContent();
+    }
+
+    [HttpGet("permissions")]
+    [Authorize]
+    public async Task<IResult> PermissionsAsync()
+    {
+        return Results.Ok(new
+        {
+            control = (await authorization.AuthorizeAsync(User, AccountsModule.Control)).Succeeded,
+            import = (await authorization.AuthorizeAsync(User, AccountsModule.Import)).Succeeded,
+            passwordChangeRecommended = User.HasClaim(AccountsModule.InitialPasswordSession, "true")
+        });
+    }
+
+    private static IResult MapSaveResult(AccountService.SaveResult result, int successStatus) => result switch
+    {
+        AccountService.SaveResult.Saved => Results.StatusCode(successStatus),
+        AccountService.SaveResult.Invalid => Results.BadRequest(),
+        AccountService.SaveResult.Unauthorized => Results.Unauthorized(),
+        AccountService.SaveResult.Conflict => Results.Conflict(),
+        _ => throw new ArgumentOutOfRangeException(nameof(result))
+    };
+
+    private static bool IsLocal(HttpContext context) =>
+        context.Connection.RemoteIpAddress is { } address && IPAddress.IsLoopback(address)
+        && (context.Request.Host.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+            || (IPAddress.TryParse(context.Request.Host.Host.Trim('[', ']'), out IPAddress? host) && IPAddress.IsLoopback(host)));
+
+    internal sealed record Credentials(string? Username, string? Password);
+    internal sealed record InitialPassword(string? CurrentPassword, string? NewPassword);
+    internal sealed record NewAccount(string? Username, string? Password, string? Role);
+}

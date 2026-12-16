@@ -1,0 +1,24 @@
+# Tasks
+
+## 1. 畫面訂閱
+
+- [ ] 1.1 `SubscribeScreen` 與畫面解析器：子系統頁面（含點位總表的跨子系統點位）、能源電表與水表頁；逐點權限過濾、解析快取與內容變更時的 `ScreenSnapshotRequired`。以單元測試驗證各畫面的點位集合與權限過濾。
+- [ ] 1.2 `ScreenPointSamplesChanged` 推送與 `GET /api/screens/{screen}/snapshot`，`SubscribePage(slug)` 改走同一管線。新增 `web/tests/api/realtime-screens.mjs`，以 `npm --prefix web run test:bdd` 驗證規格「畫面訂閱」情境：總表跨子系統、無權點位不推送、能源電表頁、切換畫面、未授權訂閱被拒。
+- [ ] 1.3 監控總覽彙總 `OverviewChanged`（子系統狀態與需量卸載），一秒合併。於 `realtime-screens.mjs` 驗證離線設備數與未確認警報數更新、只含可查看的子系統。
+
+## 2. 警報事件推送
+
+- [ ] 2.1 `AlarmWorker` 與確認 API 在發生、確認、復歸時推送 `AlarmEvent`（事件快照、跳轉網址、連動規則名稱），依可查看頁面過濾；保留 `AlarmsChanged`。擴充 `web/tests/api/alarms.mjs` 驗證三種事件內容、無權連線收不到、撤權後不再收到。
+
+## 3. 前端串接
+
+- [ ] 3.1 監控的子系統頁面、點位總表、能源管理與總覽改用畫面訂閱，斷線重連時重新讀取快照。在瀏覽器以 NModbus 模擬從站驗證讀值即時更新與切換畫面。
+- [ ] 3.2 彈窗、警報聲與自動跳頁改由 `AlarmEvent` 觸發，取代 `auto-jump.ts` 的 BroadcastChannel 預覽來源。在瀏覽器驗證重大警報彈窗並跳頁、他人確認後停止警報聲。
+
+## 4. 驗收
+
+- [ ] 4.1 執行 web 的 lint、typecheck、test、format、build、test:bdd 與 `dotnet build SCADA.slnx`、`dotnet test`、`openspec validate --all --strict`，全數通過。
+
+## Workflow follow-up
+
+- 依賴 `add-site-floor-config`、`add-equipment-point-mapping`（事件快照）、`add-point-board-pages`、`add-subsystem-graphics`、`add-scada-role-permissions` 的後端完成後進行。`add-alarm-jump-targets` 任務 3.2 由本變更 2.1、3.2 完成。

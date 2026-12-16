@@ -1,0 +1,30 @@
+# Inject credentials and explicitly configured camera paths in the service environment.
+authMethod: internal
+authInternalUsers:
+  - user: scada-relay
+    # This static value is intentionally invalid for SCADA. Override it at the site.
+    pass: replace-with-service-secret
+    ips: [127.0.0.1]
+    permissions:
+      - action: read
+        path: unconfigured
+
+rtsp: false
+rtmp: false
+webrtc: false
+srt: false
+moq: false
+api: false
+metrics: false
+pprof: false
+playback: false
+
+hls: true
+hlsAddress: 127.0.0.1:8888
+hlsVariant: fmp4
+
+pathDefaults:
+  sourceOnDemand: true
+  rtspTransport: tcp
+
+paths: {}

@@ -1,0 +1,16 @@
+<Project>
+  <!--
+    所有專案共用的建置設定（docs/development/code-organization.md「建置與測試」）。
+    沒有全域降級的分析規則；個別例外以 SuppressMessage 寫明原因：
+    - CA1822 BacnetDriver：以 DI 注入的通訊驅動，保留執行個體方法
+    - CA1305 AuditStore.ListAsync：EF Core 轉為 SQL，不使用 .NET 地區設定
+    EF Core 產生的遷移檔在 .editorconfig 標為 generated_code，不套用分析。
+  -->
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+</Project>

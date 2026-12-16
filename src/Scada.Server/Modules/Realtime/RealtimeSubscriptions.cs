@@ -1,0 +1,27 @@
+using System.Collections.Concurrent;
+using System.Security.Claims;
+
+namespace Scada.Server.Modules.Realtime;
+
+internal sealed class RealtimeSubscriptions
+{
+    internal sealed record Connection(ClaimsPrincipal Principal, bool Scoped = false, string? Page = null);
+
+    private readonly ConcurrentDictionary<string, Connection> connections = new();
+
+    public IEnumerable<KeyValuePair<string, Connection>> Connections => connections;
+
+    public void Add(string id, ClaimsPrincipal principal) => connections.TryAdd(id, new Connection(principal));
+
+    public void Remove(string id) => connections.TryRemove(id, out _);
+
+    public bool SelectPage(string id, string? page) =>
+        connections.TryGetValue(id, out Connection? current)
+        && connections.TryUpdate(id, current with { Scoped = true, Page = page }, current);
+
+    public bool IsCurrent(string id, Connection connection) =>
+        connections.TryGetValue(id, out Connection? current) && ReferenceEquals(current, connection);
+
+    public void ClearPage(string id, Connection connection) =>
+        connections.TryUpdate(id, connection with { Page = null }, connection);
+}

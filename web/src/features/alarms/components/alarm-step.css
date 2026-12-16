@@ -1,0 +1,258 @@
+.alarm-step {
+  display: grid;
+  gap: 12px;
+}
+.alarm-section {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+}
+.alarm-section :is(h2, p) {
+  margin: 0;
+}
+.alarm-scroll {
+  overflow-x: auto;
+  border: 1px solid #e6ecf3;
+  border-radius: 8px;
+}
+.alarm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.alarm-table :is(th, td) {
+  padding: 2px 8px;
+  border-bottom: 1px solid #eef2f7;
+  text-align: left;
+  white-space: nowrap;
+}
+.alarm-table tbody tr:hover {
+  background: #f8fafd;
+}
+.alarm-muted {
+  color: #50617a;
+}
+.alarm-cell--text {
+  max-width: 18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.alarm-section {
+  gap: 6px;
+}
+.alarm-section .hint {
+  font-size: 0.8125rem;
+}
+.alarm-table thead th {
+  background: #f4f7fb;
+  white-space: nowrap;
+}
+.alarm-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.alarm-table input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  vertical-align: middle;
+}
+.alarm-table input:not([type='checkbox']) {
+  width: 7.5rem;
+  min-height: 28px;
+  padding-block: 0;
+  box-sizing: border-box;
+}
+.alarm-table :is(button, select) {
+  min-height: 28px;
+  padding-block: 0;
+  font-size: inherit;
+}
+.alarm-filters,
+.alarm-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.alarm-filters .segmented [aria-pressed='true'] {
+  border-color: #2063b9;
+  background: #e6efff;
+  color: #174f9f;
+  font-weight: 700;
+}
+.alarm-bulk {
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #f4f7fb;
+  font-size: 0.875rem;
+}
+.alarm-bulk label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.alarm-bulk :is(button, select),
+.alarm-filters :is(button, select) {
+  min-height: 28px;
+  padding-block: 0;
+  font-size: inherit;
+}
+.alarm-group__members {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.alarm-group__head {
+  align-items: end;
+}
+.alarm-group__members {
+  display: flex;
+  flex-wrap: wrap;
+}
+.alarm-group__members li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 10px;
+  border-radius: 6px;
+  background: #f4f7fb;
+}
+.alarm-group__members button {
+  min-height: 28px;
+  padding: 0 8px;
+  border-color: transparent;
+  background: transparent;
+}
+.alarm-step__status {
+  position: sticky;
+  bottom: 12px;
+  z-index: 2;
+  justify-self: center;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: #172d44;
+  color: white;
+}
+.alarm-step__status:empty {
+  visibility: hidden;
+}
+.alarm-trial {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  max-width: min(560px, calc(100vw - 32px));
+  box-sizing: border-box;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #aebed1;
+  border-radius: 8px;
+  background: white;
+  box-shadow: 0 10px 28px #172d4433;
+}
+.alarm-popup {
+  width: min(460px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 18px;
+  border: 1px solid #aebed1;
+  border-top: 8px solid #c98a1b;
+  border-radius: 10px;
+  color: inherit;
+}
+.alarm-popup[data-level='重大'] {
+  border-top-color: #c62828;
+}
+.alarm-popup::backdrop {
+  background: #172d4466;
+}
+.alarm-popup[open] {
+  display: grid;
+  gap: 10px;
+}
+.alarm-popup :is(h3, p, ul) {
+  margin: 0;
+}
+.alarm-popup__level {
+  color: #50617a;
+  font-size: 0.875rem;
+}
+.alarm-popup .primary {
+  justify-self: end;
+}
+
+/* 點位警報側邊欄：覆蓋在右側，不離開這一步 */
+.alarm-drawer {
+  position: fixed;
+  top: 120px;
+  right: 16px;
+  z-index: 30;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 140px);
+  overflow: auto;
+  box-shadow: 0 12px 32px rgb(23 43 77 / 22%);
+}
+.alarm-drawer__head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.alarm-drawer__head h3 {
+  margin: 0;
+}
+.alarm-drawer__head small {
+  color: #50617a;
+}
+.alarm-table tr[data-selected] {
+  background: #e6efff;
+}
+
+/* 監控總覽導覽列右側的自動跳頁開關 */
+.auto-jump {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+}
+.auto-jump button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 2px 10px;
+  font-size: 0.9rem;
+}
+.auto-jump__track {
+  position: relative;
+  width: 30px;
+  height: 16px;
+  border-radius: 8px;
+  background: #b9c6d8;
+}
+.auto-jump__track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: white;
+  transition: translate 0.15s;
+}
+.auto-jump [aria-checked='true'] .auto-jump__track {
+  background: #2063b9;
+}
+.auto-jump [aria-checked='true'] .auto-jump__track::after {
+  translate: 14px 0;
+}

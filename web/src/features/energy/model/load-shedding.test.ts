@@ -1,0 +1,120 @@
+import { describe, expect, it } from 'vitest';
+import {
+  assignEquipment,
+  defaultLoadShedding,
+  loadLoadShedding,
+  problemsOf,
+  removedStages,
+  setStageCount,
+  unassignEquipment,
+  updateStage,
+  type LoadShedding,
+} from './load-shedding';
+
+const known = { meterIds: ['m1'], equipmentIds: ['e1', 'e2', 'e3'] };
+const ready = () => {
+  let config: LoadShedding = {
+    ...defaultLoadShedding(),
+    enabled: true,
+    sourceId: 'm1',
+  };
+  config = assignEquipment(config, 0, 'e1');
+  config = assignEquipment(config, 1, 'e2');
+  config = assignEquipment(config, 2, 'e3');
+  return config;
+};
+
+describe('預設與驗證', () => {
+  it('預設為三階段且停用，有契約容量、共用門檻與各階段警報', () => {
+    const config = defaultLoadShedding();
+    expect(config.stageCount).toBe(3);
+    expect(config.enabled).toBe(false);
+    expect(config.contractKw).toBeGreaterThan(config.threshold);
+    expect(config.stages.map(({ alarmLevel }) => alarmLevel)).toEqual([
+      '提示',
+      '一般',
+      '重大',
+    ]);
+    expect(config.stages[1].alarmText).toContain('第 2 階段');
+    expect(problemsOf(config, known)).toEqual([]);
+  });
+
+  it('啟用且各階段完整時沒有問題', () => {
+    expect(problemsOf(ready(), known)).toEqual([]);
+  });
+
+  it('啟用時須選電表，且每個階段至少一個設備', () => {
+    const problems = problemsOf(
+      { ...defaultLoadShedding(), enabled: true },
+      known,
+    );
+    expect(problems).toContain('請選擇需量來源電表。');
+    expect(
+      problems.filter((text) => text.includes('至少加入一個設備')),
+    ).toHaveLength(3);
+  });
+
+  it('卸載門檻不可超過契約容量，復歸值須低於門檻', () => {
+    expect(problemsOf({ ...ready(), threshold: 600 }, known)).toContain(
+      '卸載門檻不可超過契約容量。',
+    );
+    expect(problemsOf({ ...ready(), restoreBelow: 450 }, known)).toContain(
+      '復歸值須大於 0 且低於卸載門檻。',
+    );
+    expect(problemsOf({ ...ready(), contractKw: 0 }, known)).toContain(
+      '契約容量須大於 0。',
+    );
+  });
+
+  it('每個階段都要有警報文字，預估卸載量不可為負', () => {
+    const config = updateStage(updateStage(ready(), 0, { alarmText: ' ' }), 1, {
+      estimatedKw: -1,
+    });
+    const problems = problemsOf(config, known);
+    expect(problems).toContain('第 1 階段：請輸入警報文字。');
+    expect(problems).toContain('第 2 階段：預估卸載量不可為負。');
+  });
+
+  it('兩階段時不檢查第三階段', () => {
+    const config = setStageCount(
+      updateStage(ready(), 2, { equipmentIds: [], alarmText: '' }),
+      2,
+    );
+    expect(problemsOf(config, known)).toEqual([]);
+  });
+
+  it('已不存在的設備要提醒移除或替換', () => {
+    expect(problemsOf(assignEquipment(ready(), 0, 'gone'), known)).toContain(
+      '第 1 階段：設備已不存在，請移除或替換。',
+    );
+  });
+
+  it('沒有儲存過時讀到預設', () => {
+    expect(loadLoadShedding().stageCount).toBe(3);
+  });
+});
+
+describe('設備群組', () => {
+  it('同一設備只在一個階段，加入新階段時從原階段移出', () => {
+    const config = assignEquipment(ready(), 1, 'e1');
+    expect(config.stages[0].equipmentIds).toEqual([]);
+    expect(config.stages[1].equipmentIds).toEqual(['e2', 'e1']);
+  });
+
+  it('可移除設備', () => {
+    expect(unassignEquipment(ready(), 0, 'e1').stages[0].equipmentIds).toEqual(
+      [],
+    );
+  });
+});
+
+describe('改為兩階段', () => {
+  it('列出將被移除且有設備的階段，保留其設定以便改回三階段', () => {
+    const config = ready();
+    expect(removedStages(config, 2)).toEqual([
+      { number: 3, equipmentIds: ['e3'] },
+    ]);
+    expect(removedStages(config, 3)).toEqual([]);
+    expect(setStageCount(config, 2).stages[2].equipmentIds).toEqual(['e3']);
+  });
+});

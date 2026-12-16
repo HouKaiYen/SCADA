@@ -1,0 +1,217 @@
+export type Parity = 'none' | 'even' | 'odd';
+export type LinkStatus = 'online' | 'partial' | 'offline' | 'noData';
+
+/** 掛載設備的點位品質計數。 */
+export type QualityCount = { readonly good: number; readonly lost: number };
+
+export type AttachedDevice = QualityCount & {
+  readonly id: string;
+  readonly name: string;
+  readonly unitId: number;
+};
+
+type ConnectionBase = {
+  readonly id: string;
+  readonly devices: readonly AttachedDevice[];
+  /** 等待回應的逾時（ms）；未設定為 1000 */
+  readonly timeoutMs?: number;
+  /** 逾時後的重試次數；未設定為 1 */
+  readonly retries?: number;
+};
+
+export const defaultTimeoutMs = 1000;
+export const defaultRetries = 1;
+
+export type ModbusTcpConnection = ConnectionBase & {
+  readonly transport: 'tcp';
+  readonly host: string;
+  readonly port: number;
+};
+
+export type ModbusRtuConnection = ConnectionBase & {
+  readonly transport: 'rtu';
+  readonly serialPort: string;
+  readonly baudRate: number;
+  readonly dataBits: 8;
+  readonly parity: Parity;
+  readonly stopBits: 1 | 2;
+};
+
+export type ModbusConnection = ModbusTcpConnection | ModbusRtuConnection;
+
+/** 表單欄位以字串保存，儲存前驗證並轉換。 */
+export type ConnectionDraft = {
+  transport: 'tcp' | 'rtu';
+  host: string;
+  port: string;
+  serialPort: string;
+  baudRate: string;
+  parity: string;
+  stopBits: string;
+  timeoutMs: string;
+  retries: string;
+};
+
+export type ConnectionErrors = Partial<Record<keyof ConnectionDraft, string>>;
+
+export const baudRates = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200];
+
+const parityCodes: Record<Parity, string> = { none: 'N', even: 'E', odd: 'O' };
+
+const isInteger = (value: string) => /^\d+$/.test(value.trim());
+
+export function validateConnection(
+  draft: ConnectionDraft,
+  existing: readonly ModbusConnection[],
+  original?: ModbusConnection,
+): ConnectionErrors {
+  const errors: ConnectionErrors = {};
+  const others = existing.filter((item) => item.id !== original?.id);
+  if (original && original.transport !== draft.transport)
+    errors.transport = '建立後不可變更通訊類型';
+  const timeout = Number(draft.timeoutMs);
+  if (!isInteger(draft.timeoutMs) || timeout < 100 || timeout > 10000)
+    errors.timeoutMs = '逾時須為 100–10000 ms 的整數';
+  if (!isInteger(draft.retries) || Number(draft.retries) > 5)
+    errors.retries = '重試須為 0–5 次';
+
+  if (draft.transport === 'tcp') {
+    const host = draft.host.trim();
+    const port = Number(draft.port);
+    if (host === '') errors.host = 'IP 不可空白';
+    if (!isInteger(draft.port) || port < 1 || port > 65535)
+      errors.port = '連接埠須為 1–65535 的整數';
+    const duplicate = others.find(
+      (item) =>
+        item.transport === 'tcp' &&
+        item.host.toLowerCase() === host.toLowerCase() &&
+        item.port === port,
+    );
+    if (!errors.host && !errors.port && duplicate)
+      errors.host = `${host}:${port} 已被其他連線使用`;
+    return errors;
+  }
+
+  const serialPort = draft.serialPort.trim().toUpperCase();
+  if (!/^COM[1-9]\d*$/.test(serialPort))
+    errors.serialPort = '序列埠須為 COM1、COM2 這類格式';
+  else {
+    const duplicate = others.find(
+      (item) => item.transport === 'rtu' && item.serialPort === serialPort,
+    );
+    if (duplicate) errors.serialPort = `${serialPort} 已被其他連線使用`;
+  }
+  if (!isInteger(draft.baudRate) || Number(draft.baudRate) <= 0)
+    errors.baudRate = '鮑率須為正整數';
+  if (!(draft.parity in parityCodes))
+    errors.parity = '同位元須為 none、even 或 odd';
+  if (draft.stopBits !== '1' && draft.stopBits !== '2')
+    errors.stopBits = '停止位元須為 1 或 2';
+  return errors;
+}
+
+/** 連線的辨識文字；IP 與連接埠組合、序列埠皆不可重複。 */
+export function connectionLabel(connection: ModbusConnection) {
+  return connection.transport === 'tcp'
+    ? `${connection.host}:${connection.port}`
+    : connection.serialPort;
+}
+
+/** 逾時與重試的摘要，例如「1000 ms｜重試 1」。 */
+export function timingLabel(connection: ModbusConnection) {
+  return `${connection.timeoutMs ?? defaultTimeoutMs} ms｜重試 ${connection.retries ?? defaultRetries}`;
+}
+
+/** 連線表的欄位文字：逾時或重試改過預設值時才附上，不另佔一欄。 */
+export function withTiming(text: string, connection: ModbusConnection) {
+  const custom =
+    (connection.timeoutMs ?? defaultTimeoutMs) !== defaultTimeoutMs ||
+    (connection.retries ?? defaultRetries) !== defaultRetries;
+  return custom ? `${text}｜${timingLabel(connection)}` : text;
+}
+
+/** 依點位品質彙總通訊狀態。 */
+export function aggregateStatus(items: readonly QualityCount[]): LinkStatus {
+  const good = items.reduce((sum, item) => sum + item.good, 0);
+  const lost = items.reduce((sum, item) => sum + item.lost, 0);
+  if (good === 0 && lost === 0) return 'noData';
+  if (lost === 0) return 'online';
+  return good === 0 ? 'offline' : 'partial';
+}
+
+export function formatSerial({
+  baudRate,
+  parity,
+  stopBits,
+}: {
+  baudRate: number;
+  parity: Parity;
+  stopBits: number;
+}) {
+  return `${baudRate} 8${parityCodes[parity]}${stopBits}`;
+}
+
+/** 將合法草稿轉為連線；呼叫前須先通過驗證。 */
+export function toConnection(
+  draft: ConnectionDraft,
+  id: string,
+  devices: readonly AttachedDevice[] = [],
+): ModbusConnection {
+  const base = {
+    id,
+    devices,
+    timeoutMs: Number(draft.timeoutMs),
+    retries: Number(draft.retries),
+  };
+  return draft.transport === 'tcp'
+    ? {
+        ...base,
+        transport: 'tcp',
+        host: draft.host.trim(),
+        port: Number(draft.port),
+      }
+    : {
+        ...base,
+        transport: 'rtu',
+        serialPort: draft.serialPort.trim().toUpperCase(),
+        baudRate: Number(draft.baudRate),
+        dataBits: 8,
+        parity: draft.parity as Parity,
+        stopBits: draft.stopBits === '2' ? 2 : 1,
+      };
+}
+
+export function toDraft(connection?: ModbusConnection): ConnectionDraft {
+  const empty: ConnectionDraft = {
+    transport: 'tcp',
+    host: '',
+    port: '502',
+    serialPort: '',
+    baudRate: '9600',
+    parity: 'none',
+    stopBits: '1',
+    timeoutMs: String(defaultTimeoutMs),
+    retries: String(defaultRetries),
+  };
+  if (!connection) return empty;
+  const timing = {
+    timeoutMs: String(connection.timeoutMs ?? defaultTimeoutMs),
+    retries: String(connection.retries ?? defaultRetries),
+  };
+  return connection.transport === 'tcp'
+    ? {
+        ...empty,
+        ...timing,
+        host: connection.host,
+        port: String(connection.port),
+      }
+    : {
+        ...empty,
+        ...timing,
+        transport: 'rtu',
+        serialPort: connection.serialPort,
+        baudRate: String(connection.baudRate),
+        parity: connection.parity,
+        stopBits: String(connection.stopBits),
+      };
+}

@@ -1,0 +1,232 @@
+.lighting-preview__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.lighting-preview__drawing {
+  background: #eef3f8;
+  border: 1px solid #c4ccd8;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.lighting-preview__drawing svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lighting-preview__floor {
+  fill: white;
+  stroke: #52677c;
+  stroke-width: 3px;
+}
+
+.lighting-preview__wall {
+  fill: none;
+  stroke: #52677c;
+  stroke-width: 3px;
+}
+
+.lighting-preview__room-name,
+.lighting-preview__circuit text {
+  fill: #203850;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.lighting-preview__circuit polygon,
+.lighting-preview__circuit circle {
+  fill: #edf1f6;
+  stroke: #78899c;
+  stroke-width: 2px;
+  stroke-dasharray: 5 4;
+}
+
+.lighting-preview__circuit[data-lit='true'] :is(polygon, circle) {
+  fill: #fce693;
+  stroke: #86510a;
+  stroke-dasharray: none;
+}
+
+.lighting-preview__circuit[data-previewed='true'] :is(polygon, circle) {
+  stroke: #1859a9;
+  stroke-width: 5px;
+  stroke-dasharray: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lighting-preview__circuit :is(polygon, circle) {
+    transition: fill 160ms ease-out;
+  }
+}
+
+.lighting-preview__legend {
+  margin: 0;
+  padding: 4px 12px 12px;
+  font-size: 0.875rem;
+}
+
+.lighting-preview__legend span {
+  margin-inline: 0.35em;
+}
+
+.lighting-preview__switches {
+  display: grid;
+  gap: 8px;
+}
+
+.lighting-preview__legend-lit,
+.lighting-preview__legend-range {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  vertical-align: middle;
+}
+
+.lighting-preview__legend-lit {
+  background: #fce693;
+  border: 1px solid #86510a;
+}
+
+.lighting-preview__legend-range {
+  border: 2px solid #1859a9;
+}
+
+.lighting-preview__controls-title {
+  margin: 0 0 8px;
+}
+
+.lighting-preview__switch-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #dbe3ee;
+  border-radius: 8px;
+}
+
+.lighting-preview__switch-row[data-previewed='true'] {
+  border-color: #174f9f;
+  background: #e9f2ff;
+}
+
+.lighting-preview__switch-row strong,
+.lighting-preview__switch-row small {
+  display: block;
+}
+
+.lighting-preview__switch-row small {
+  color: #50617a;
+}
+
+.lighting-preview__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 5px;
+  border-color: transparent;
+  white-space: nowrap;
+}
+
+.lighting-preview__toggle .equipment-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.lighting-preview__controlled {
+  padding-left: 1.2em;
+}
+
+@media (max-width: 720px) {
+  .lighting-preview__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.lighting-preview--primary {
+  container: lighting-graphic / inline-size;
+}
+
+.lighting-preview--primary .lighting-preview__layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lighting-preview--primary .lighting-preview__drawing {
+  background: white;
+}
+
+.lighting-preview--primary .lighting-preview__circuit :is(polygon, circle) {
+  fill-opacity: 0.55;
+}
+
+.lighting-preview--primary .lighting-preview__circuit text {
+  paint-order: stroke;
+  stroke: white;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+@container lighting-graphic (min-width: 740px) {
+  .lighting-preview--primary .lighting-preview__layout {
+    grid-template-columns: minmax(0, 1fr) 220px;
+    gap: 16px;
+  }
+}
+
+@media (min-height: 480px) {
+  .lighting-preview--primary {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    padding: 10px 12px;
+  }
+
+  .lighting-preview--primary > :is(h2, p) {
+    margin-bottom: 4px;
+  }
+
+  .lighting-preview--primary .lighting-preview__layout {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .lighting-preview--primary .lighting-preview__drawing {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .lighting-preview--primary .lighting-preview__drawing svg {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .lighting-preview--primary .lighting-preview__legend {
+    padding: 2px 6px 4px;
+  }
+
+  .lighting-preview--primary .lighting-preview__switch-row {
+    padding: 0 5px;
+  }
+
+  .lighting-preview--primary .lighting-preview__switches {
+    gap: 4px;
+  }
+}
+
+@container lighting-graphic (min-width: 620px) {
+  .lighting-preview--primary .lighting-preview__layout {
+    grid-template-columns: minmax(0, 1fr) 210px;
+    grid-template-rows: minmax(0, 1fr);
+  }
+}

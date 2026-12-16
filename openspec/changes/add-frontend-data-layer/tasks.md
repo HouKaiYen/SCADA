@@ -1,0 +1,40 @@
+# Tasks
+
+## 1. 基礎建設
+
+- [ ] 1.1 加入 `@tanstack/react-query`、`react-router`、`@microsoft/signalr`、`openapi-fetch` 與開發依賴 `openapi-typescript`、`msw`、`@testing-library/react`、`jsdom`；新增 `vite.config.ts` 代理 `/api`、`/hubs`（含 WebSocket）；授權聲明加入散布清單。以 `npm --prefix web run lint`、`typecheck`、`test`、`build` 驗證，並確認 CI 的 SCA 涵蓋新依賴。
+- [ ] 1.2 後端加入 `Microsoft.AspNetCore.OpenApi`，建置時輸出 OpenAPI 文件（正式環境不公開端點）；前端 `npm run api:types` 產生 `shared/api/schema.d.ts`，CI 比對產生結果未更新即失敗。以 `dotnet build SCADA.slnx` 與 CI 驗證。
+- [ ] 1.3 後端 400 改回傳 `ValidationProblem`、409 回傳帶 `code` 的 ProblemDetails（`OperationResponse` 與共用輔助），狀態碼不變。擴充 `web/tests/api/` 驗證規格 `api-error-responses` 情境，並執行既有 `test:bdd` 確認不受影響。
+- [ ] 1.4 `shared/api`：`client.ts`（Cookie、401 導向登入並帶回原網址、403／409／400／網路錯誤分類）與 `errors.ts`（欄位路徑對應）；共用 `LoadingBlock`、`LoadError`、`FormErrors`（頂端列出全部問題並可跳到欄位）、衝突提示。以 Vitest＋msw 驗證各錯誤分類與欄位對應。
+- [ ] 1.5 路由改為 React Router 資料路由：路由表涵蓋現有全部網址與查詢參數，工程區與監控區版型與權限檢查，16 處 `window.location`／`pushState` 改用路由導覽，離開確認改用 `useBlocker` 與 `beforeunload`。以 Vitest 驗證路由表與權限導向，在瀏覽器驗證深層網址、重新整理、上一頁與未儲存確認。
+- [ ] 1.6 正式部署 fallback 改為前端路由前綴（併入 `split-scada-engineering-monitoring` 任務 1.3），驗證正式建置可直接開啟與重新整理兩區的深層網址，`/api` 與 `/hubs` 不受影響。
+- [ ] 1.7 `shared/realtime`：單一 SignalR 連線、自動重連與導覽列連線狀態，`useScreen` 訂閱與快照收斂（以 `version` 比較），重連後使畫面快照失效重讀；後端新事件完成前接既有 `SubscribePage`。以 Vitest 驗證收斂規則與重連，在瀏覽器以中斷後端驗證規格「短暫斷線」。
+
+## 2. 試行：登入與軟體授權（後端已存在）
+
+- [ ] 2.1 正式登入：帳號密碼登入、能力查詢決定工作區與可用操作、需換密碼時先進入換密碼、登出；移除示範角色選擇與 `scada-preview-role`。身分（`app/session`）與 SCADA 授權分開，入口改為產品登記表（目前只有 SCADA，`/` 直接進入），移除 `/property` 預覽頁（design 決策 7）。以 Vitest 驗證登記一項時直接進入、兩項時顯示清單。以 msw 測試與瀏覽器驗證規格「登入與權限」情境。
+- [ ] 2.2 軟體授權頁改接 `/api/licensing`，移除 `license-store.ts` 的瀏覽器保存與假主機識別碼。在瀏覽器以有效與無效授權檔驗證。
+
+## 3. 依後端完成順序改接（每項一筆提交，同時移除本機實作、示範資料與 Preview 命名）
+
+- [ ] 3.1 案場配置：頁面、平面圖、子系統啟用與順序（`add-site-floor-config` 任務 3.3、3.4、4.3）。
+- [ ] 3.2 通訊：連線、模組、位址、BACnet 設備與設備匯入（`add-communication-connections` 4.4、`add-device-template-import` 4.1）。
+- [ ] 3.3 設備與點位：設備、點位、發布、預覽讀值、歷史儲存設定（`add-equipment-point-mapping` 6.2、`add-energy-meter-insights` 3.1 的相關部分）。
+- [ ] 3.4 帳號與角色（`add-scada-role-permissions` 1.2）。
+- [ ] 3.5 圖控版面、照明、攝影機、電梯、點位總表與監控讀值（`add-subsystem-graphics` 2.4、3.5、4.2，`add-point-board-pages` 3.1–3.3，`add-screen-realtime-updates` 3.1）。
+- [ ] 3.6 警報：反應設定、群組、即時與歷史、確認、警報事件與自動跳頁（`add-screen-realtime-updates` 3.2）。
+- [ ] 3.7 排程、連動、控制紀錄與操作紀錄（`add-schedule-targets-and-control-history` 4.1、`add-automation-rules` 4.1）。
+- [ ] 3.8 能源與可靠度（`add-energy-meter-insights` 3.1、`add-energy-analysis` 4.1、`build-scada-v1` 5.x）。
+
+每項驗收：該模組不再讀寫 localStorage（使用者偏好除外）、規格 `frontend-data-access` 的載入、衝突、欄位錯誤情境在該模組成立、畫面與操作和改接前相同；執行 web 的 lint、typecheck、test、format、build、test:bdd。
+
+## 4. 收尾
+
+- [ ] 4.1 移除剩餘的 `Preview` 命名與示範資料（`PreviewApp`、`preview-routes`、`demo*`），清除舊的 `scada-preview-*` 瀏覽器鍵；確認只剩使用者偏好留在瀏覽器。
+- [ ] 4.2 執行 web 的 lint、typecheck、test、format、build、test:bdd 與 `dotnet build SCADA.slnx`、`dotnet test`、`openspec validate --all --strict`，全數通過。
+
+## Workflow follow-up
+
+- 第 3 節各項依對應後端任務完成後進行；1.7 的新事件依賴 `add-screen-realtime-updates`。
+- 第 3 節各模組改接，須等 `standardize-codebase-architecture` 第 3 組把該功能搬到新結構後再開始，新程式放在 `features/<x>/api/`；第 1、2 節的共用部分不受影響（2026-12-16 決定先整理結構）。
+- `/property` 預覽入口已決定移除，入口改為可登記的清單（design 決策 7）。

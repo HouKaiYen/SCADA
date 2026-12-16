@@ -1,0 +1,512 @@
+import {
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
+import {
+  describe,
+  describeCompare,
+  formulaOf,
+  groupOfKind,
+  kindNames,
+} from '../model/rule-catalog';
+import { type ControlTargetCatalog } from '@/features/control-targets';
+import {
+  autoLayout,
+  connect,
+  connectProblem,
+  inputType,
+  inputsOf,
+  multiInput,
+  nodeById,
+  nodeHeight,
+  nodeWidth,
+  outputType,
+  removeNode,
+  type GraphProblem,
+  type NodeConfig,
+  type NodeKind,
+  type NodeResult,
+  type RuleGraph,
+  type RuleNode,
+} from '../model/rule-graph';
+import { createNodeId } from '../api/rule-store';
+import { NodeInspector } from './NodeInspector';
+
+const palette: readonly { label: string; kinds: readonly NodeKind[] }[] = [
+  { label: '輸入', kinds: ['point', 'alarm', 'time'] },
+  {
+    label: '判斷',
+    kinds: ['compare', 'and', 'or', 'not', 'sustain', 'offDelay'],
+  },
+  { label: '動作', kinds: ['action', 'notify'] },
+];
+
+export function defaultConfig(kind: NodeKind): NodeConfig {
+  switch (kind) {
+    case 'point':
+      return { kind, pointId: '' };
+    case 'alarm':
+      return { kind, source: 'group', id: '' };
+    case 'time':
+      return { kind, days: [1, 2, 3, 4, 5], from: '18:00', to: '08:00' };
+    case 'compare':
+      return { kind, op: 'gt', value: null };
+    case 'sustain':
+    case 'offDelay':
+      return { kind, seconds: 10 };
+    case 'notify':
+      return { kind, level: '一般', text: '' };
+    case 'action':
+      return { kind, pointId: '', arming: false, onTrue: null, onFalse: null };
+    default:
+      return { kind };
+  }
+}
+
+const snap = (value: number) => Math.max(0, Math.round(value / 8) * 8);
+
+const port = (node: RuleNode, side: 'in' | 'out') => ({
+  x: node.x + (side === 'out' ? nodeWidth : 0),
+  y: node.y + nodeHeight / 2,
+});
+
+const curve = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+  const bend = Math.max(40, Math.abs(b.x - a.x) / 2);
+  return `M${a.x},${a.y} C${a.x + bend},${a.y} ${b.x - bend},${b.y} ${b.x},${b.y}`;
+};
+
+type Drag =
+  | { type: 'move'; id: string; dx: number; dy: number }
+  | { type: 'wire'; from: string; x: number; y: number };
+
+/** 節點檢視：拖曳節點、由輸出拉線到輸入；選取節點在側欄編輯。 */
+export function RuleCanvas({
+  catalog,
+  graph,
+  onChange,
+  readOnly,
+  results,
+  problems,
+}: {
+  catalog: ControlTargetCatalog;
+  graph: RuleGraph;
+  onChange: (next: RuleGraph) => void;
+  readOnly: boolean;
+  /** 試算或即時狀態 */
+  results?: Readonly<Record<string, NodeResult>>;
+  problems: readonly GraphProblem[];
+}) {
+  const board = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(1);
+  const [selected, setSelected] = useState<string>();
+  const [selectedEdge, setSelectedEdge] = useState<number>();
+  const [drag, setDrag] = useState<Drag>();
+  const [message, setMessage] = useState('');
+
+  const width = Math.max(
+    720,
+    ...graph.nodes.map(({ x }) => x + nodeWidth + 60),
+  );
+  const height = Math.max(
+    300,
+    ...graph.nodes.map(({ y }) => y + nodeHeight + 40),
+  );
+
+  const local = (event: { clientX: number; clientY: number }) => {
+    const rect = board.current!.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left) / zoom,
+      y: (event.clientY - rect.top) / zoom,
+    };
+  };
+
+  function add(kind: NodeKind) {
+    const scroller = board.current?.parentElement;
+    const id = createNodeId();
+    const base = {
+      x: snap((scroller?.scrollLeft ?? 0) / zoom + 40),
+      y: snap((scroller?.scrollTop ?? 0) / zoom + 40),
+    };
+    // 避開已有節點
+    let y = base.y;
+    while (
+      graph.nodes.some(
+        (node) =>
+          Math.abs(node.x - base.x) < nodeWidth &&
+          Math.abs(node.y - y) < nodeHeight + 8,
+      )
+    )
+      y += nodeHeight + 16;
+    onChange({
+      ...graph,
+      nodes: [
+        ...graph.nodes,
+        { id, config: defaultConfig(kind), x: base.x, y },
+      ],
+    });
+    setSelected(id);
+    setSelectedEdge(undefined);
+  }
+
+  function remove() {
+    if (readOnly) return;
+    if (selected) {
+      onChange(removeNode(graph, selected));
+      setSelected(undefined);
+    } else if (selectedEdge !== undefined) {
+      onChange({
+        ...graph,
+        edges: graph.edges.filter((_, i) => i !== selectedEdge),
+      });
+      setSelectedEdge(undefined);
+    }
+  }
+
+  function onPointerMove(event: ReactPointerEvent) {
+    if (!drag) return;
+    const at = local(event);
+    if (drag.type === 'move') {
+      onChange({
+        ...graph,
+        nodes: graph.nodes.map((node) =>
+          node.id === drag.id
+            ? { ...node, x: snap(at.x - drag.dx), y: snap(at.y - drag.dy) }
+            : node,
+        ),
+      });
+    } else setDrag({ ...drag, ...at });
+  }
+
+  function finishWire(to: string) {
+    if (drag?.type !== 'wire') return;
+    const problem = connectProblem(graph, drag.from, to);
+    if (problem) setMessage(`無法連接：${problem}`);
+    else {
+      onChange(connect(graph, drag.from, to));
+      setMessage('');
+    }
+    setDrag(undefined);
+  }
+
+  const problemText = (id: string) =>
+    problems
+      .filter((problem) => problem.nodeId === id)
+      .map(({ text }) => text)
+      .join('、');
+
+  const summary = (node: RuleNode) => {
+    if (node.config.kind !== 'compare') return describe(catalog, node.config);
+    const source = nodeById(graph, inputsOf(graph, node.id)[0] ?? '');
+    return describeCompare(
+      catalog,
+      node.config,
+      source?.config.kind === 'point' ? source.config.pointId : undefined,
+    );
+  };
+
+  const stateOf = (id: string) => {
+    const value = results?.[id]?.value;
+    if (!results) return undefined;
+    if (value === undefined) return 'unknown';
+    if (typeof value === 'number') return 'value';
+    return value ? 'true' : 'false';
+  };
+
+  const valueOf = (node: RuleNode) => {
+    const value = results?.[node.id]?.value;
+    if (typeof value === 'number' && node.config.kind === 'point') {
+      const point = catalog.point(node.config.pointId);
+      const state = point?.states?.find((item) => item.value === value);
+      return state
+        ? state.text
+        : `${value}${point?.unit ? ` ${point.unit}` : ''}`;
+    }
+    if (value === undefined) return results ? '資料不可用' : undefined;
+    return value ? '成立' : '不成立';
+  };
+
+  const selectedNode = selected ? nodeById(graph, selected) : undefined;
+
+  return (
+    <div className="rule-canvas-layout">
+      <div className="rule-canvas-wrap">
+        <div className="rule-canvas-toolbar">
+          {!readOnly &&
+            palette.map((group) => (
+              <span
+                key={group.label}
+                className="rule-palette"
+                data-group={groupOfKind(group.kinds[0])}
+              >
+                <small>{group.label}</small>
+                {group.kinds.map((kind) => (
+                  <button key={kind} type="button" onClick={() => add(kind)}>
+                    ＋{kindNames[kind].replace(/（.*）/, '')}
+                  </button>
+                ))}
+              </span>
+            ))}
+          <span className="rule-canvas-toolbar__view">
+            {!readOnly && (
+              <button type="button" onClick={() => onChange(autoLayout(graph))}>
+                自動排列
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label="縮小"
+              onClick={() =>
+                setZoom((value) => Math.max(0.5, +(value - 0.1).toFixed(1)))
+              }
+            >
+              −
+            </button>
+            <button type="button" onClick={() => setZoom(1)}>
+              {Math.round(zoom * 100)}%
+            </button>
+            <button
+              type="button"
+              aria-label="放大"
+              onClick={() =>
+                setZoom((value) => Math.min(1.5, +(value + 0.1).toFixed(1)))
+              }
+            >
+              ＋
+            </button>
+          </span>
+        </div>
+        <output className="rule-canvas-message" aria-live="polite">
+          {message}
+        </output>
+        <div
+          className="rule-canvas"
+          tabIndex={-1}
+          onKeyDown={(event) => {
+            if (event.key === 'Delete' || event.key === 'Backspace') {
+              if ((event.target as HTMLElement).closest('input, select'))
+                return;
+              event.preventDefault();
+              remove();
+            }
+          }}
+        >
+          <div
+            ref={board}
+            className="rule-canvas__board"
+            style={{ width: width * zoom, height: height * zoom }}
+            onPointerMove={onPointerMove}
+            onPointerUp={() => setDrag(undefined)}
+            onPointerLeave={() => setDrag(undefined)}
+            onPointerDown={(event) => {
+              if (event.target === event.currentTarget) {
+                setSelected(undefined);
+                setSelectedEdge(undefined);
+              }
+            }}
+          >
+            <div
+              className="rule-canvas__scale"
+              style={{ width, height, scale: String(zoom) }}
+            >
+              <svg className="rule-canvas__wires" width={width} height={height}>
+                {graph.edges.map((edge, index) => {
+                  const from = nodeById(graph, edge.from);
+                  const to = nodeById(graph, edge.to);
+                  if (!from || !to) return null;
+                  const d = curve(port(from, 'out'), port(to, 'in'));
+                  return (
+                    <g
+                      key={`${edge.from}-${edge.to}`}
+                      data-selected={selectedEdge === index || undefined}
+                      data-state={stateOf(edge.from)}
+                      onPointerDown={(event) => {
+                        event.stopPropagation();
+                        if (readOnly) return;
+                        setSelectedEdge(index);
+                        setSelected(undefined);
+                        board.current?.parentElement?.focus();
+                      }}
+                    >
+                      <path className="rule-wire__hit" d={d} />
+                      <path className="rule-wire" d={d} />
+                    </g>
+                  );
+                })}
+                {drag?.type === 'wire' &&
+                  (() => {
+                    const from = nodeById(graph, drag.from);
+                    return from ? (
+                      <path
+                        className="rule-wire rule-wire--pending"
+                        d={curve(port(from, 'out'), drag)}
+                      />
+                    ) : null;
+                  })()}
+              </svg>
+              {graph.nodes.map((node) => {
+                const kind = node.config.kind;
+                const problem = problemText(node.id);
+                const remaining = results?.[node.id]?.remaining;
+                const value = valueOf(node);
+                return (
+                  <div
+                    key={node.id}
+                    className="rule-node"
+                    data-group={groupOfKind(kind)}
+                    data-selected={selected === node.id || undefined}
+                    data-state={stateOf(node.id)}
+                    data-problem={problem ? true : undefined}
+                    style={{
+                      left: node.x,
+                      top: node.y,
+                      width: nodeWidth,
+                      minHeight: nodeHeight,
+                    }}
+                    tabIndex={0}
+                    aria-label={`${kindNames[kind]}：${summary(node)}${problem ? `（${problem}）` : ''}`}
+                    onFocus={() => {
+                      setSelected(node.id);
+                      setSelectedEdge(undefined);
+                    }}
+                    onKeyDown={(event) => {
+                      if (readOnly || !event.key.startsWith('Arrow')) return;
+                      event.preventDefault();
+                      const step = event.shiftKey ? 40 : 8;
+                      const dx =
+                        event.key === 'ArrowLeft'
+                          ? -step
+                          : event.key === 'ArrowRight'
+                            ? step
+                            : 0;
+                      const dy =
+                        event.key === 'ArrowUp'
+                          ? -step
+                          : event.key === 'ArrowDown'
+                            ? step
+                            : 0;
+                      onChange({
+                        ...graph,
+                        nodes: graph.nodes.map((item) =>
+                          item.id === node.id
+                            ? {
+                                ...item,
+                                x: snap(item.x + dx),
+                                y: snap(item.y + dy),
+                              }
+                            : item,
+                        ),
+                      });
+                    }}
+                    onPointerDown={(event) => {
+                      event.stopPropagation();
+                      setSelected(node.id);
+                      setSelectedEdge(undefined);
+                      if (
+                        readOnly ||
+                        (event.target as HTMLElement).closest('.rule-port')
+                      )
+                        return;
+                      const at = local(event);
+                      setDrag({
+                        type: 'move',
+                        id: node.id,
+                        dx: at.x - node.x,
+                        dy: at.y - node.y,
+                      });
+                    }}
+                    onPointerUp={(event) => {
+                      if (drag?.type === 'wire') {
+                        event.stopPropagation();
+                        finishWire(node.id);
+                      }
+                    }}
+                  >
+                    {inputType(kind) && (
+                      <span
+                        className="rule-port rule-port--in"
+                        data-type={inputType(kind)}
+                        data-multi={multiInput(kind) || undefined}
+                        title={multiInput(kind) ? '可接多條' : '輸入'}
+                      />
+                    )}
+                    <span className="rule-node__head">
+                      <strong className="rule-node__kind">
+                        {kindNames[kind].replace(/（.*）/, '')}
+                      </strong>
+                      {groupOfKind(kind) !== 'logic' && (
+                        <span className="rule-node__text" title={summary(node)}>
+                          {summary(node)}
+                        </span>
+                      )}
+                    </span>
+                    {groupOfKind(kind) !== 'input' && (
+                      <code
+                        className="rule-node__formula"
+                        title={formulaOf(catalog, graph, node.id)}
+                      >
+                        {formulaOf(catalog, graph, node.id)}
+                      </code>
+                    )}
+                    {value !== undefined && (
+                      <small className="rule-node__value">
+                        {value}
+                        {remaining !== undefined && `（還有 ${remaining} 秒）`}
+                      </small>
+                    )}
+                    {problem && (
+                      <small className="rule-node__problem">{problem}</small>
+                    )}
+                    {outputType(kind) && (
+                      <span
+                        className="rule-port rule-port--out"
+                        data-type={outputType(kind)}
+                        title="拖曳到其他節點的輸入"
+                        onPointerDown={(event) => {
+                          event.stopPropagation();
+                          if (readOnly) return;
+                          setSelected(node.id);
+                          setDrag({
+                            type: 'wire',
+                            from: node.id,
+                            ...local(event),
+                          });
+                        }}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+        <p className="hint rule-canvas-hint">
+          右側圓點拖到另一節點即連線；點位（方形接點）要先接「比較」。Delete
+          刪除，方向鍵移動。
+        </p>
+      </div>
+      <aside className="rule-inspector" aria-label="節點設定">
+        {selectedNode ? (
+          <NodeInspector
+            key={selectedNode.id}
+            catalog={catalog}
+            graph={graph}
+            node={selectedNode}
+            readOnly={readOnly}
+            onChange={onChange}
+            onRemove={remove}
+          />
+        ) : selectedEdge !== undefined && !readOnly ? (
+          <>
+            <h4>連線</h4>
+            <button type="button" onClick={remove}>
+              刪除連線
+            </button>
+          </>
+        ) : (
+          <p className="hint">選取節點以設定內容與連線。</p>
+        )}
+      </aside>
+    </div>
+  );
+}

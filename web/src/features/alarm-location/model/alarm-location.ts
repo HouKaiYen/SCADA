@@ -1,0 +1,48 @@
+import { loadGraphicLayout } from '@/features/graphics';
+import { spreadPosition } from '@/features/graphics';
+import {
+  placedOn,
+  isFirePanel,
+  type Equipment,
+  type EquipmentData,
+} from '@/features/equipment';
+import { loadSiteConfig, planSizeOf, planWidth } from '@/features/site';
+import { covers, listedCameras } from '@/features/cameras';
+import { loadCameras } from '@/features/cameras';
+import { subsystems } from '@/features/subsystems';
+
+/** 沒有平面圖時以預設圖面大小判斷攝影機（與示範圖相同比例） */
+const defaultSize = { width: planWidth, height: Math.round(planWidth * 0.713) };
+
+/**
+ * 警報位置：設備所在頁面、設備在該頁圖控上的位置（未擺放時與圖控相同的預設排列），
+ * 以及同頁攝影機中照得到它的（含手動加入、排除）。
+ */
+export function locationOf(equipment: Equipment, data: EquipmentData) {
+  const floor = loadSiteConfig(subsystems.map(({ id }) => id)).pages.find(
+    ({ id }) => id === equipment.pageId,
+  );
+  if (!floor) return undefined;
+  const here = { subsystemId: equipment.subsystemId, pageId: floor.id };
+  const index = data.equipment
+    .filter((item) => placedOn(item, here) && !isFirePanel(item))
+    .findIndex(({ id }) => id === equipment.id);
+  const position =
+    loadGraphicLayout(equipment.subsystemId, floor).positions[equipment.id] ??
+    spreadPosition(Math.max(0, index));
+  const size = floor.plan ? planSizeOf(floor.plan) : defaultSize;
+  const cameras = loadCameras(floor);
+  return {
+    floor,
+    position,
+    size,
+    cameras,
+    /** 自動判斷照得到的攝影機 */
+    autoIds: new Set(
+      cameras
+        .filter((camera) => covers(camera, position, size))
+        .map(({ id }) => id),
+    ),
+    listed: listedCameras(cameras, position, size, equipment.alarmCameras),
+  };
+}

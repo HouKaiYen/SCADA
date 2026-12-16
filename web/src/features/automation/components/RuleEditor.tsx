@@ -1,0 +1,221 @@
+import { useCallback, useId, useState } from 'react';
+import { fitCompares } from '../model/rule-catalog';
+import {
+  targetValid,
+  type ControlTargetCatalog,
+} from '@/features/control-targets';
+import {
+  fromForm,
+  toForm,
+  validate,
+  type NodeResult,
+  type RuleGraph,
+} from '../model/rule-graph';
+import { createNodeId, hasDraft, type AutomationRule } from '../api/rule-store';
+import { RuleCanvas } from './RuleCanvas';
+import { RuleFormEditor } from './RuleFormEditor';
+import { TrialSection } from './TrialSection';
+
+type View = 'form' | 'nodes';
+
+/** 一條連動規則的編輯：表單與節點兩種檢視編輯同一份規則，可試算、儲存草稿與發布。 */
+export function RuleEditor({
+  catalog,
+  rule,
+  readOnly,
+  onSave,
+  onDelete,
+}: {
+  catalog: ControlTargetCatalog;
+  rule: AutomationRule;
+  readOnly: boolean;
+  onSave: (rule: AutomationRule) => void;
+  onDelete: () => void;
+}) {
+  const nameId = useId();
+  const [name, setName] = useState(rule.name);
+  const [graph, setGraph] = useState<RuleGraph>(() =>
+    fitCompares(rule.draft, catalog),
+  );
+  const [view, setView] = useState<View>(() =>
+    toForm(rule.draft) ? 'form' : 'nodes',
+  );
+  // 每次切回表單重新由圖投影
+  const [formKey, setFormKey] = useState(0);
+  const [trial, setTrial] = useState(false);
+  const [results, setResults] =
+    useState<Readonly<Record<string, NodeResult>>>();
+  const [saved, setSaved] = useState('');
+
+  const problems = validate(
+    graph,
+    (id) => Boolean(catalog.point(id)),
+    (pointId, arming) => targetValid(catalog, pointId, arming),
+  );
+  const form = view === 'form' ? toForm(graph) : undefined;
+  const dirty =
+    name !== rule.name || JSON.stringify(graph) !== JSON.stringify(rule.draft);
+  const current: AutomationRule = { ...rule, name, draft: graph };
+  const onResults = useCallback(
+    (next: Readonly<Record<string, NodeResult>>) => setResults(next),
+    [],
+  );
+
+  function change(next: RuleGraph) {
+    setGraph(fitCompares(next, catalog));
+    setSaved('');
+  }
+
+  function save(next: AutomationRule, text: string) {
+    onSave(next);
+    setSaved(text);
+  }
+
+  return (
+    <section className="panel rule-editor" aria-label={`連動規則：${name}`}>
+      <div className="rule-editor__head">
+        <span className="rule-field rule-editor__name">
+          <label htmlFor={nameId}>規則名稱</label>
+          <input
+            id={nameId}
+            value={name}
+            readOnly={readOnly}
+            onChange={(event) => {
+              setName(event.target.value);
+              setSaved('');
+            }}
+          />
+        </span>
+        <div className="segmented" role="group" aria-label="檢視">
+          <button
+            type="button"
+            aria-pressed={view === 'form'}
+            onClick={() => {
+              setView('form');
+              setFormKey((key) => key + 1);
+            }}
+          >
+            表單
+          </button>
+          <button
+            type="button"
+            aria-pressed={view === 'nodes'}
+            onClick={() => setView('nodes')}
+          >
+            節點
+          </button>
+        </div>
+        {!readOnly && (
+          <label className="rule-editor__trial">
+            <input
+              type="checkbox"
+              checked={trial}
+              onChange={(event) => {
+                setTrial(event.target.checked);
+                if (!event.target.checked) setResults(undefined);
+              }}
+            />
+            試算
+          </label>
+        )}
+      </div>
+
+      {view === 'form' &&
+        (form ? (
+          <RuleFormEditor
+            key={formKey}
+            catalog={catalog}
+            initial={form}
+            readOnly={readOnly}
+            onChange={(next) => change(fromForm(next, createNodeId))}
+          />
+        ) : (
+          <div className="rule-form-unavailable">
+            <p>
+              此規則的結構無法以表單表示（例如同一個點位接到多個比較、或一個判斷接到不同的動作），請在節點檢視編輯。
+            </p>
+            <button type="button" onClick={() => setView('nodes')}>
+              改用節點檢視
+            </button>
+          </div>
+        ))}
+      {view === 'nodes' && (
+        <RuleCanvas
+          catalog={catalog}
+          graph={graph}
+          onChange={change}
+          readOnly={readOnly}
+          results={trial ? results : undefined}
+          problems={problems}
+        />
+      )}
+
+      {trial && !readOnly && (
+        <TrialSection catalog={catalog} graph={graph} onResults={onResults} />
+      )}
+
+      {!readOnly && (
+        <>
+          {problems.length > 0 && (
+            <div className="rule-problems" role="status">
+              <strong>發布前需處理 {problems.length} 個問題</strong>
+              {view === 'form' && <span>（切到節點檢視可看到標示位置）</span>}
+              <ul>
+                {problems.slice(0, 6).map((problem, index) => (
+                  <li key={index}>{problem.text}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="rule-editor__actions">
+            <button
+              type="button"
+              disabled={!dirty}
+              onClick={() => save(current, '已儲存草稿。')}
+            >
+              儲存草稿
+            </button>
+            <button
+              type="button"
+              className="primary"
+              disabled={
+                problems.length > 0 ||
+                !name.trim() ||
+                (!dirty && !hasDraft(rule))
+              }
+              onClick={() => save({ ...current, published: graph }, '已發布。')}
+            >
+              發布
+            </button>
+            {rule.published && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={rule.enabled}
+                  onChange={(event) =>
+                    save(
+                      { ...rule, enabled: event.target.checked },
+                      event.target.checked ? '已啟用。' : '已停用。',
+                    )
+                  }
+                />
+                啟用
+              </label>
+            )}
+            <button
+              type="button"
+              className="danger"
+              onClick={() => {
+                if (window.confirm(`刪除連動規則「${rule.name}」？`))
+                  onDelete();
+              }}
+            >
+              刪除
+            </button>
+            <output aria-live="polite">{dirty ? '未儲存' : saved}</output>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

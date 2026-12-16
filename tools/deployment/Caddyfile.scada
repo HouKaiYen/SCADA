@@ -1,0 +1,39 @@
+{
+	admin off
+	persist_config off
+	auto_https disable_redirects
+	servers {
+		protocols h1 h2
+	}
+}
+
+https://{$SCADA_PROXY_PUBLIC_IP}:{$SCADA_PROXY_HTTPS_PORT:443} {
+	tls "{$SCADA_PROXY_CERT_FILE}" "{$SCADA_PROXY_CERT_KEY_FILE}"
+
+	@approved {
+		remote_ip {$SCADA_PROXY_ALLOWED_CIDRS:192.0.2.255/32}
+		path / /index.html /assets/* /graphics /graphics/* /events/* /reliability /energy/demand /energy/demand/
+		path /api/auth/login /api/auth/logout /api/auth/accounts /api/auth/permissions
+		path /api/auth/capabilities /api/auth/roles /api/auth/roles/* /api/auth/accounts/*/role
+		path /api/alarms/* /api/graphics /api/graphics/* /api/cameras/* /api/points/*
+		path /api/reliability/* /api/licensing/* /api/control/interlocks/* /api/audit /api/energy/*
+		path /api/control/schedules/*
+		path /hubs/realtime /hubs/realtime/negotiate
+	}
+
+	route @approved {
+		request_header -Forwarded
+		request_header -X-Forwarded-*
+		request_header -X-Original-*
+		request_header -X-Scada-Proxy-Key
+		reverse_proxy 127.0.0.1:{$SCADA_PROXY_BACKEND_PORT} {
+			header_up Host {$SCADA_PROXY_PUBLIC_IP}
+			header_up -X-Forwarded-Host
+			header_up X-Forwarded-For {http.request.remote.host}
+			header_up X-Forwarded-Proto https
+			header_up X-Scada-Proxy-Key {env.SCADA_PROXY_SHARED_KEY}
+		}
+	}
+
+	respond 403
+}
