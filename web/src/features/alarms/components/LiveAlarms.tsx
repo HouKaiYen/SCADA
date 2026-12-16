@@ -1,4 +1,5 @@
-import { jumpHref, useAlarmLog, type LoggedAlarm } from '../model/auto-jump';
+import { jumpHref, type LoggedAlarm } from '../model/auto-jump';
+import { useAlarmLog } from '../hooks/use-alarm-log';
 import './alarm-step.css';
 import './preview-alarms.css';
 
