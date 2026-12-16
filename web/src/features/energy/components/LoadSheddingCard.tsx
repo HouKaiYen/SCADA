@@ -5,8 +5,8 @@ import {
   activeStages,
   loadLoadShedding,
   type LoadShedding,
-} from './load-shedding';
-import { demoDemand, simulateShedding } from './load-shedding-sim';
+} from '../model/load-shedding';
+import { demoDemand, simulateShedding } from '../model/load-shedding-sim';
 import './load-shedding-card.css';
 
 const clock = (time: number) =>

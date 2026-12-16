@@ -42,19 +42,15 @@ const featureLayers = {
  * 依 standardize-codebase-architecture 任務 3.x 搬完一個就移除一個；任務 3.8 清空。
  */
 const legacyFeatures = [
-  'accounts',
   'alarm-location',
   'automation',
   'control-history',
   'control-usage',
   'elevator',
-  'energy',
   'intercom',
-  'licensing',
   'lighting',
   'operation-log',
   'point-board',
-  'reliability',
   'schedules',
   'surveillance',
 ];

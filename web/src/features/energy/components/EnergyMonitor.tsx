@@ -6,21 +6,21 @@ import {
   meterKindNames,
   siteInfo,
 } from '@/features/equipment';
-import { loadCardOrder, orderCards } from './card-order';
+import { loadCardOrder, orderCards } from '../model/card-order';
 import { AnalysisViews, useAnalysisView } from './AnalysisViews';
 import { EnergyAnalysis } from './EnergyAnalysis';
 import { EnergyPages } from './EnergyPages';
 import { LoadSheddingCard } from './LoadSheddingCard';
 import { MeterCardView } from './MeterCardView';
 import { MeterHistoryDialog } from './MeterHistoryDialog';
-import { historySource } from './history-source';
-import { meterCards, type MeterCard } from './meters';
+import { historySource } from '../model/history-source';
+import { meterCards, type MeterCard } from '../model/meters';
 import {
   loadVirtualMeters,
   virtualCard,
   virtualPlace,
   type VirtualMeter,
-} from './virtual-meter';
+} from '../model/virtual-meter';
 import './energy.css';
 
 type Open = {

@@ -23,7 +23,7 @@ import {
   type AccountState,
   type PermissionAction,
   type Result,
-} from './account-model';
+} from '../model/account-model';
 import {
   createAccountId,
   loadAccountState,
@@ -31,7 +31,7 @@ import {
   saveAccountState,
   subsystemIds,
   subsystemName,
-} from './account-store';
+} from '../api/account-store';
 import './accounts.css';
 
 export function AccountsStep() {

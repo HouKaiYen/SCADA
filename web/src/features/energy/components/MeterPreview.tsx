@@ -1,5 +1,5 @@
-import { meterCard } from '@/features/energy/meters';
-import { MeterCardView } from '@/features/energy/MeterCardView';
+import { meterCard } from '../model/meters';
+import { MeterCardView } from './MeterCardView';
 import {
   type Equipment,
   type EquipmentData,

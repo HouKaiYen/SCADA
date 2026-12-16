@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CompareBars, useLiveNow } from '@/shared/charts';
-import type { Subject } from './energy-analysis';
-import { loadLoadShedding } from './load-shedding';
+import type { Subject } from '../model/energy-analysis';
+import { loadLoadShedding } from '../model/load-shedding';
 import {
   bandNames,
   billOf,
@@ -11,8 +11,8 @@ import {
   plans,
   saveTariffSettings,
   type TariffSettings,
-} from './tariffs';
-import { isVirtualId } from './virtual-meter';
+} from '../model/tariffs';
+import { isVirtualId } from '../model/virtual-meter';
 
 const money = (value: number) => Math.round(value).toLocaleString('en-US');
 

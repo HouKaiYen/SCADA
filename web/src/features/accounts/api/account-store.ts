@@ -1,5 +1,5 @@
 import { subsystems } from '@/features/subsystems';
-import { seedState, type AccountState } from './account-model';
+import { seedState, type AccountState } from '../model/account-model';
 
 const key = 'scada-preview-accounts-v3';
 
