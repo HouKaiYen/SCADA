@@ -13,7 +13,7 @@ import { ReliabilityReport } from '@/features/reliability/ReliabilityReport';
 import { PreviewSchedules } from '@/features/schedules/PreviewSchedules';
 import { ScheduleAutomationTabs } from '@/features/automation/ScheduleAutomationTabs';
 import { LicensePage } from '@/features/licensing/LicensePage';
-import { DeviceFileEditor } from '@/features/device-files/DeviceFileEditor';
+import { DeviceFileEditor } from '@/features/device-templates';
 import { OperationLog } from '@/features/operation-log/OperationLog';
 import { isConfigured, subsystems } from '@/features/subsystems';
 import {

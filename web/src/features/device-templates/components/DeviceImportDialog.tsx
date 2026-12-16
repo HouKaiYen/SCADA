@@ -5,8 +5,8 @@ import {
   readRequests,
   toImportRow,
   type DeviceTemplate,
-} from '@/features/io/device-template';
-import { parseTemplateFile } from '@/features/io/device-template-file';
+} from '../model/device-template';
+import { parseTemplateFile } from '../model/device-template-file';
 import { type EquipmentData, siteInfo } from '@/features/equipment';
 import { hasPages } from '@/features/subsystems';
 import {
