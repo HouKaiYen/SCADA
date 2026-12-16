@@ -28,5 +28,5 @@
 
 - 資料庫：`scada_modbus_connections` 的 TCP IP 與連接埠組合唯一；通訊模組沿用既有 `scada_devices`＋`scada_modbus_devices`（以新的設備類別「通訊模組」區分）；通訊位址沿用既有原始點位（`scada_points` 非計算點＋`scada_modbus_points`），`scada_points` 新增 `note`。
 - 後端：Acquisition 模組新增連線、模組、位址 API（`/api/acquisition/...`），沿用 `AccountsModule.Import` 與稽核標記；採集只讀取啟用的位址，沿用 NModbus 讀取方式。
-- 前端：`web/src/features/communication/` 與 `web/src/features/io/`（模組、位址面板），於 `EngineeringSetup` 的 ② 顯示。
+- 前端：`web/src/features/communication/`（連線、模組與位址區塊），於 `app/pages/setup/` 的 ② `CommunicationPage` 顯示。
 - 與 `add-equipment-point-mapping`：③ 從本功能的位址分配點位，並在分配時啟用位址、檢查點位額度。

@@ -27,5 +27,5 @@
 
 ## Impact
 
-- 前端：`web/src/features/alarms/`（`PointAlarmDrawer`、`AlarmStep`、`AlarmOverview`）、`web/src/features/io/`（抽出 `PointAlarmFields`，`PointEditor` 改用它）。
+- 前端：`web/src/features/alarms/`（`PointAlarmDrawer`、`AlarmOverview`）、`web/src/app/pages/setup/`（`AlarmPage`）、`web/src/features/equipment/`（抽出 `PointAlarmFields`，`PointEditor` 改用它）。
 - 後端：無新增 API；側邊欄的儲存與「設備與點位」相同，改接 API 時沿用設備點位 API。

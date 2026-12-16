@@ -26,6 +26,6 @@
 
 ## Impact
 
-- 前端：新增 `web/src/features/setup/`（步驟定義、狀態判斷與流程頁）；`web/src/app/preview-routes.tsx` 的工程區路由改為流程頁與舊網址導向；圖控編輯頁返回連結改到第 ④ 步。
+- 前端：新增 `web/src/app/pages/setup/`（步驟定義、狀態判斷與流程頁）；`web/src/app/preview-routes.tsx` 的工程區路由改為流程頁與舊網址導向；圖控編輯頁返回連結改到第 ④ 步。
 - 與 `add-site-floor-config` 的關係：其設定頁成為第 ① 步，名稱改為「子系統及頁面」；第 ① 步完成狀態先讀目前的設定來源，該 change 改為 API 保存後沿用 API 資料。
 - 後端、資料庫與 API 無變更。

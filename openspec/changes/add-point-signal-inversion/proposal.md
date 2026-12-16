@@ -23,7 +23,7 @@
 
 ## Impact
 
-- 後端：`EquipmentData.Point` 新增欄位與 EF 遷移；`PointSampler.RecordRawReading` 與計算點位解碼結果套用反向；點位設定 API 接受並回傳旗標。
-- 前端：`web/src/features/io` 的點位儲存改為同步反向旗標到後端；`logicalBit` 模擬邏輯保留。
+- 後端：`Modules/Points/Data/Point` 新增欄位與 EF 遷移；`SamplingWorker.RecordRawReading` 與計算點位解碼結果套用反向；點位設定 API 接受並回傳旗標。
+- 前端：`web/src/features/equipment` 的點位儲存改為同步反向旗標到後端；`logicalBit` 模擬邏輯保留。
 - 資料：既有點位預設不反向，行為不變。
 - 範圍外：寫入控制反向、非位元型反向。
