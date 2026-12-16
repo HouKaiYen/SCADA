@@ -14,8 +14,8 @@ import {
   type ReliabilityBindings,
   type Signal,
   type SignalOption,
-} from './reliability';
-import { loadBindings, saveBindings } from './reliability-store';
+} from '../model/reliability';
+import { loadBindings, saveBindings } from '../api/reliability-store';
 import './reliability.css';
 
 const signalKey = ({ pointId, value }: Signal) =>

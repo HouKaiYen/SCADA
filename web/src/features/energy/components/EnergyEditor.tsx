@@ -20,17 +20,17 @@ import {
   mergeOrder,
   orderCards,
   saveCardOrder,
-} from './card-order';
+} from '../model/card-order';
 import { AnalysisViews, useAnalysisView } from './AnalysisViews';
 import { EnergyAnalysis } from './EnergyAnalysis';
 import { EnergyPages } from './EnergyPages';
-import { historySource } from './history-source';
+import { historySource } from '../model/history-source';
 import { LoadSheddingSettings } from './LoadSheddingSettings';
 import { MeterHistoryDialog } from './MeterHistoryDialog';
 import { VirtualMeterSettings } from './VirtualMeterSettings';
-import { loadVirtualMeters } from './virtual-meter';
+import { loadVirtualMeters } from '../model/virtual-meter';
 import { MeterCardView } from './MeterCardView';
-import { meterCards, withDisplay, type MeterCard } from './meters';
+import { meterCards, withDisplay, type MeterCard } from '../model/meters';
 import './energy.css';
 
 /** 工程區能源管理圖控：顯示已建立的卡片並調整順序，電表與水表分頁。 */

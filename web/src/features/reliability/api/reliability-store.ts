@@ -1,4 +1,4 @@
-import type { Accumulated, ReliabilityBindings } from './reliability';
+import type { Accumulated, ReliabilityBindings } from '../model/reliability';
 
 const key = 'scada-preview-reliability';
 

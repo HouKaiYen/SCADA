@@ -18,9 +18,9 @@ import {
   type AnalysisView,
   type Baseline,
   type Subject,
-} from './energy-analysis';
-import { historyRanges, type HistoryRange } from './meter-history';
-import { isVirtualId } from './virtual-meter';
+} from '../model/energy-analysis';
+import { historyRanges, type HistoryRange } from '../model/meter-history';
+import { isVirtualId } from '../model/virtual-meter';
 import { TariffView } from './TariffView';
 import { WaterTariffView } from './WaterTariffView';
 import './energy-analysis.css';

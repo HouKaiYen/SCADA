@@ -1,4 +1,4 @@
-import { LoadSheddingCard } from '@/features/energy/LoadSheddingCard';
+import { LoadSheddingCard } from '@/features/energy';
 import { PreviewAlarms } from '@/features/alarms';
 import { PreviewSubsystemList } from '@/features/subsystems';
 

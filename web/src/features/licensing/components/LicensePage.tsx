@@ -7,13 +7,13 @@ import {
   usageOf,
   usedPoints,
   type LicenseGrant,
-} from './license';
+} from '../model/license';
 import {
   downloadText,
   loadGrant,
   loadHostId,
   saveGrant,
-} from './license-store';
+} from '../api/license-store';
 import './licensing.css';
 
 const levelText = {

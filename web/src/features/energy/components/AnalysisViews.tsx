@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { MeterKind } from '@/features/equipment';
-import { analysisViews, type AnalysisView } from './energy-analysis';
+import { analysisViews, type AnalysisView } from '../model/energy-analysis';
 import './energy-analysis.css';
 
 const viewOf = (kind: MeterKind): AnalysisView => {

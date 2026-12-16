@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CompareBars, useLiveNow } from '@/shared/charts';
-import type { Subject } from './energy-analysis';
-import { monthToDate } from './tariffs';
+import type { Subject } from '../model/energy-analysis';
+import { monthToDate } from '../model/tariffs';
 import {
   calibers,
   loadWaterTariffSettings,
@@ -9,7 +9,7 @@ import {
   waterBillOf,
   waterPlans,
   type WaterTariffSettings,
-} from './water-tariffs';
+} from '../model/water-tariffs';
 
 const money = (value: number) => Math.round(value).toLocaleString('en-US');
 

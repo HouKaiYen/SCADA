@@ -1,5 +1,5 @@
 import { EquipmentIcon } from '@/shared/ui';
-import type { MeterCard } from './meters';
+import type { MeterCard } from '../model/meters';
 import './energy.css';
 import './meter-history.css';
 

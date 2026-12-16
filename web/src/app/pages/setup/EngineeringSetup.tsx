@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccountsStep } from '@/features/accounts/AccountsStep';
+import { AccountsStep } from '@/features/accounts';
 import { AlarmStep } from './AlarmStep';
 import { CommunicationStep } from './CommunicationStep';
 import { AssignmentStep } from './AssignmentStep';

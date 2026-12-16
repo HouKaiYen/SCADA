@@ -15,7 +15,7 @@ import {
   measureSeries,
   type HistoryRange,
   type MeasureKey,
-} from './meter-history';
+} from '../model/meter-history';
 import './meter-history.css';
 
 /**

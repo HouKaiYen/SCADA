@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { demoReadings, loadEquipmentData } from '@/features/equipment';
-import { historySource } from './history-source';
-import { loadLoadShedding } from './load-shedding';
+import { historySource } from '../model/history-source';
+import { loadLoadShedding } from '../model/load-shedding';
 import { MeterCardView } from './MeterCardView';
 import { MeterHistoryDialog } from './MeterHistoryDialog';
-import { meterCards } from './meters';
+import { meterCards } from '../model/meters';
 import {
   saveVirtualMeters,
   sumItems,
@@ -13,7 +13,7 @@ import {
   virtualPlace,
   virtualProblems,
   type VirtualMeter,
-} from './virtual-meter';
+} from '../model/virtual-meter';
 
 let counter = 0;
 const newId = () => `v${Date.now().toString(36)}${(counter += 1)}`;

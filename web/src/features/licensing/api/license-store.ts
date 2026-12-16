@@ -1,4 +1,4 @@
-import type { LicenseGrant } from './license';
+import type { LicenseGrant } from '../model/license';
 
 /** 預覽以瀏覽器保存；正式版由 /api/licensing 提供主機識別碼與授權狀態。 */
 const grantKey = 'scada-preview-license';

@@ -55,7 +55,7 @@ import {
   type Simulation,
 } from '@/features/equipment';
 import { boardPlacement, pointLinks } from './point-links';
-import { MeterPreview } from '@/features/energy/MeterPreview';
+import { MeterPreview } from '@/features/energy';
 import { SubsystemSelect, hasPages } from '@/features/subsystems';
 
 type Picking = { mode: 'add' } | { mode: 'replace'; pointId: string };

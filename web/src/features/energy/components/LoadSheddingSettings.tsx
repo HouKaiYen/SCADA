@@ -16,8 +16,8 @@ import {
   updateStage,
   type LoadShedding,
   type StageCount,
-} from './load-shedding';
-import { virtualEquipmentId, type VirtualMeter } from './virtual-meter';
+} from '../model/load-shedding';
+import { virtualEquipmentId, type VirtualMeter } from '../model/virtual-meter';
 
 type SharedKey =
   'contractKw' | 'threshold' | 'delaySec' | 'restoreBelow' | 'restoreDelaySec';

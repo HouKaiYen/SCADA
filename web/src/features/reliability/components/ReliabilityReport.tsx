@@ -7,8 +7,8 @@ import {
   reliabilityPercent,
   signalOptions,
   timeShares,
-} from './reliability';
-import { demoAccumulated, loadBindings } from './reliability-store';
+} from '../model/reliability';
+import { demoAccumulated, loadBindings } from '../api/reliability-store';
 import './reliability.css';
 
 /** 監控區：各設備的累計運轉、累計過載與可靠度，可靠度低的在前。 */
