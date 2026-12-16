@@ -32,7 +32,7 @@ import { PointAlarmDrawer } from '@/features/alarms';
 import { boardGroups, boardShows } from '@/features/point-board/board-pages';
 import { boardPages } from '@/features/site';
 import { pointLinks } from './point-links';
-import { targetName } from '@/features/alarm-location/AlarmTargetField';
+import { targetName } from '@/features/alarm-location';
 
 /** 建置流程 ④ 警報：發生時的反應、警報群組與全案場總表；點位的警報條件可在側邊欄直接修改。 */
 export function AlarmStep({

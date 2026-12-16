@@ -12,7 +12,7 @@ import {
 } from '@/features/equipment';
 import { boardPages } from '@/features/site';
 import { useState } from 'react';
-import { locationOf } from './alarm-location';
+import { locationOf } from '../model/alarm-location';
 import { CameraPickerDialog } from './CameraPickerDialog';
 
 /** 頁面名稱，例如「消防｜3F」；點位總表另外註明。 */

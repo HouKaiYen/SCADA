@@ -1,3 +1,4 @@
+import './components/page-plan.css';
 export { boardPages, type BoardPageRef } from './api/board-pages';
 export { previewFloorImage } from './api/preview-floor';
 export {

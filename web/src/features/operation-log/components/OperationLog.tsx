@@ -7,7 +7,7 @@ import {
   type OperationResult,
   type OperationSource,
   type RecordFilter,
-} from './operation-log';
+} from '../model/operation-log';
 import './operation-log.css';
 
 const timeText = (iso: string) =>

@@ -8,9 +8,8 @@ import {
 import { usePlanSrc } from '@/features/site';
 import { toggleCamera } from '@/features/cameras';
 import { CameraFeed } from '@/features/cameras';
-import { locationOf } from './alarm-location';
+import { locationOf } from '../model/alarm-location';
 import { LocationPlan } from './LocationPlan';
-import '@/features/site/components/page-plan.css';
 import './alarm-location.css';
 
 /**
