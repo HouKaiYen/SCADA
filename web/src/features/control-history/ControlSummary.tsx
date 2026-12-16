@@ -1,4 +1,4 @@
-import { sourceNames } from '@/features/automation/conflict';
+import { sourceNames } from '@/features/automation';
 import {
   loadCatalog,
   valueText,

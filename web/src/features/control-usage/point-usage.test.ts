@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { AutomationRule } from '@/features/automation/rule-store';
-import type { Schedule } from '@/features/schedules/schedule-store';
+import type { AutomationRule } from '@/features/automation';
+import type { Schedule } from '@/features/schedules';
 import { isUsed, pointUsage, usageText } from './point-usage';
 
 const definition = {

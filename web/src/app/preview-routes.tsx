@@ -1,14 +1,14 @@
 import { PreviewAlarmHistory, PreviewAlarms } from '@/features/alarms';
 import { AlarmLocationView } from '@/features/alarm-location/AlarmLocationView';
 import { monitoringControlSummary } from './pages/control-summary';
-import { ElevatorEditor } from '@/features/elevator/ElevatorEditor';
-import { ElevatorMonitor } from '@/features/elevator/ElevatorMonitor';
+import { ElevatorEditor } from '@/features/elevator';
+import { ElevatorMonitor } from '@/features/elevator';
 import { EnergyEditor } from '@/features/energy';
 import { EnergyMonitor } from '@/features/energy';
 import { PreviewGraphic } from './pages/graphics/PreviewGraphics';
 import { ReliabilityEditor } from '@/features/reliability';
 import { ReliabilityReport } from '@/features/reliability';
-import { PreviewSchedules } from '@/features/schedules/PreviewSchedules';
+import { PreviewSchedules } from '@/features/schedules';
 import { ScheduleAutomationTabs } from './pages/ScheduleAutomationTabs';
 import { LicensePage } from '@/features/licensing';
 import { DeviceFileEditor } from '@/features/device-templates';
@@ -104,7 +104,7 @@ export function resolvePreviewRoute(path: string) {
               {item.id === 'energy' ? (
                 <EnergyEditor kind={meterKind} />
               ) : item.id === 'elevator' ? (
-                <ElevatorEditor />
+                <ElevatorEditor controlSummary={monitoringControlSummary} />
               ) : (
                 <PreviewGraphic subsystem={item} editing />
               )}
@@ -112,7 +112,7 @@ export function resolvePreviewRoute(path: string) {
           ) : item.id === 'energy' ? (
             <EnergyMonitor kind={meterKind} />
           ) : item.id === 'elevator' ? (
-            <ElevatorMonitor />
+            <ElevatorMonitor controlSummary={monitoringControlSummary} />
           ) : (
             <PreviewGraphic subsystem={item} editing={false} />
           ),

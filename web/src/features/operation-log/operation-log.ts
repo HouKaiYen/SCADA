@@ -1,11 +1,5 @@
-import {
-  loadToggles,
-  type ToggleRecord,
-} from '@/features/automation/rule-store';
-import {
-  loadScheduleChanges,
-  type ScheduleChange,
-} from '@/features/schedules/schedule-store';
+import { loadToggles, type ToggleRecord } from '@/features/automation';
+import { loadScheduleChanges, type ScheduleChange } from '@/features/schedules';
 
 export type OperationSource = 'manual' | 'schedule' | 'rule';
 

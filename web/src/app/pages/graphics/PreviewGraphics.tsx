@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { monitoringControlSummary } from '../control-summary';
 import { loadEquipmentData } from '@/features/equipment';
-import { IntercomFloorPlan } from '@/features/intercom/IntercomFloorPlan';
-import { LightingEditor } from '@/features/lighting/LightingEditor';
-import { LightingGraphic } from '@/features/lighting/LightingGraphic';
+import { IntercomFloorPlan } from '@/features/intercom';
+import { LightingEditor } from '@/features/lighting';
+import { LightingGraphic } from '@/features/lighting';
 import {
   loadSiteConfig,
   isBoardPage,
@@ -13,8 +13,8 @@ import {
 } from '@/features/site';
 import { PointBoardEditor } from '@/features/point-board/PointBoardEditor';
 import { PointBoardMonitor } from '@/features/point-board/PointBoardMonitor';
-import { SurveillanceEditor } from '@/features/surveillance/SurveillanceEditor';
-import { SurveillanceGraphic } from '@/features/surveillance/SurveillanceGraphic';
+import { SurveillanceEditor } from '@/features/surveillance';
+import { SurveillanceGraphic } from '@/features/surveillance';
 import type { Subsystem } from '@/features/subsystems';
 import {
   loadGraphicLayout,

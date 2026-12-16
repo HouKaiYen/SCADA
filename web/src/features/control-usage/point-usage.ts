@@ -1,13 +1,7 @@
-import type { RuleGraph } from '@/features/automation/rule-graph';
-import {
-  loadRules,
-  type AutomationRule,
-} from '@/features/automation/rule-store';
-import type { ScheduleDefinition } from '@/features/schedules/schedule';
-import {
-  loadSchedules,
-  type Schedule,
-} from '@/features/schedules/schedule-store';
+import type { RuleGraph } from '@/features/automation';
+import { loadRules, type AutomationRule } from '@/features/automation';
+import type { ScheduleDefinition } from '@/features/schedules';
+import { loadSchedules, type Schedule } from '@/features/schedules';
 
 /**
  * 點位被哪些排程與連動使用：
