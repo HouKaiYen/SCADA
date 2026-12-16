@@ -6,7 +6,7 @@ using Scada.Server.Modules.Accounts.Roles;
 
 namespace Scada.Server.Modules.Realtime;
 
-internal sealed class RealtimeUpdates(IHubContext<RealtimeHub> hub, ILogger<RealtimeUpdates> logger,
+internal sealed partial class RealtimeUpdates(IHubContext<RealtimeHub> hub, ILogger<RealtimeUpdates> logger,
     RealtimeSubscriptions subscriptions, AccountSessions sessions, IServiceScopeFactory scopes)
     : IRealtimeUpdates
 {
@@ -67,7 +67,7 @@ internal sealed class RealtimeUpdates(IHubContext<RealtimeHub> hub, ILogger<Real
         }
         catch (Exception error)
         {
-            logger.LogWarning(error, "Could not send a realtime page update.");
+            LogPageUpdateFailed(logger, error);
             if (sessions.IsActive(connection.Principal) && subscriptions.IsCurrent(id, connection))
             {
                 await NotifyAsync("PageSnapshotRequired", hub.Clients.Client(id));
@@ -84,7 +84,13 @@ internal sealed class RealtimeUpdates(IHubContext<RealtimeHub> hub, ILogger<Real
         }
         catch (Exception error)
         {
-            logger.LogWarning(error, "Could not send a realtime SCADA update.");
+            LogUpdateFailed(logger, error);
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Could not send a realtime page update.")]
+    private static partial void LogPageUpdateFailed(ILogger logger, Exception error);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Could not send a realtime SCADA update.")]
+    private static partial void LogUpdateFailed(ILogger logger, Exception error);
 }

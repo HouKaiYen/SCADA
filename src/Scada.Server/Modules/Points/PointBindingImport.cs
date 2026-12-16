@@ -47,7 +47,7 @@ internal static class PointBindingImport
         }
     }
 
-    private static IEnumerable<string[]> ReadWorkbook(Stream source)
+    private static string[][] ReadWorkbook(Stream source)
     {
         using ZipArchive workbook = new(source, ZipArchiveMode.Read, leaveOpen: true);
         WorkbookReader reader = new(workbook);

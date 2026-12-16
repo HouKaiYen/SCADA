@@ -7,7 +7,7 @@ using Scada.Server.Modules.Accounts.Roles;
 
 namespace Scada.Server.Modules.EquipmentControl;
 
-internal sealed class EquipmentControlService(IServiceScopeFactory scopes, IConfiguration configuration,
+internal sealed partial class EquipmentControlService(IServiceScopeFactory scopes, IConfiguration configuration,
     SimulatedPointDriver driver, TimeProvider clock, ILogger<EquipmentControlService> logger)
     : BackgroundService, IEquipmentControl
 {
@@ -42,7 +42,7 @@ internal sealed class EquipmentControlService(IServiceScopeFactory scopes, IConf
                 }
                 catch (Exception error) when (!stoppingToken.IsCancellationRequested)
                 {
-                    logger.LogError(error, "Equipment command dispatch failed.");
+                    LogDispatchFailed(logger, error);
                     foreach (Submission submission in batch)
                     {
                         submission.Result.TrySetException(error);
@@ -209,4 +209,7 @@ internal sealed class EquipmentControlService(IServiceScopeFactory scopes, IConf
     {
         public TaskCompletionSource<EquipmentControlAudit> Result { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Equipment command dispatch failed.")]
+    private static partial void LogDispatchFailed(ILogger logger, Exception error);
 }

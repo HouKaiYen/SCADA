@@ -11,7 +11,7 @@ using Scada.Server.Modules.Realtime;
 
 namespace Scada.Server.Modules.Acquisition;
 
-internal sealed class PointSampler(
+internal sealed partial class PointSampler(
     IServiceScopeFactory scopes, IPointReader reader, ModbusDriver modbus, BacnetDriver bacnet,
     TimeProvider clock, IRealtimeUpdates updates, ILogger<PointSampler> logger) : BackgroundService
 {
@@ -31,7 +31,7 @@ internal sealed class PointSampler(
             }
             catch (Exception error) when (error is NpgsqlException or DbUpdateException)
             {
-                logger.LogWarning(error, "Unable to save SCADA samples.");
+                LogSaveFailed(logger, error);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));
@@ -80,7 +80,7 @@ internal sealed class PointSampler(
             catch (Exception error) when (error is IOException or SocketException or TimeoutException
                 or UnauthorizedAccessException or SlaveException)
             {
-                logger.LogDebug(error, "Unable to read Modbus point {PointId}.", target.Point.PointId);
+                LogModbusReadFailed(logger, error, target.Point.PointId);
             }
             RecordRawReading(target.Point.PointId, value, target.Previous);
         }
@@ -104,7 +104,7 @@ internal sealed class PointSampler(
             catch (Exception error) when (error is IOException or SocketException or TimeoutException
                 || error.GetType() == typeof(Exception))
             {
-                logger.LogDebug(error, "Unable to read BACnet point {PointId}.", target.Point.PointId);
+                LogBacnetReadFailed(logger, error, target.Point.PointId);
             }
             RecordRawReading(target.Point.PointId, value, target.Previous);
         }
@@ -159,4 +159,13 @@ internal sealed class PointSampler(
         samples.Add(reading);
         return reading;
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Unable to save SCADA samples.")]
+    private static partial void LogSaveFailed(ILogger logger, Exception error);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Unable to read Modbus point {PointId}.")]
+    private static partial void LogModbusReadFailed(ILogger logger, Exception error, Guid pointId);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Unable to read BACnet point {PointId}.")]
+    private static partial void LogBacnetReadFailed(ILogger logger, Exception error, Guid pointId);
 }

@@ -2,7 +2,7 @@ using Scada.Server.Database;
 
 namespace Scada.Server.Modules.Audit;
 
-internal sealed class AuditMiddleware(RequestDelegate next, IServiceScopeFactory scopes, TimeProvider clock,
+internal sealed partial class AuditMiddleware(RequestDelegate next, IServiceScopeFactory scopes, TimeProvider clock,
     ILogger<AuditMiddleware> logger)
 {
     public async Task InvokeAsync(HttpContext context)
@@ -35,8 +35,11 @@ internal sealed class AuditMiddleware(RequestDelegate next, IServiceScopeFactory
             }
             catch (Exception error)
             {
-                logger.LogError(error, "Could not persist audit event for {Operation}.", operation.Operation);
+                LogPersistFailed(logger, error, operation.Operation);
             }
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Could not persist audit event for {Operation}.")]
+    private static partial void LogPersistFailed(ILogger logger, Exception error, string operation);
 }

@@ -5,7 +5,7 @@ using NModbus.IO;
 
 namespace Scada.Server.Modules.Acquisition.Modbus;
 
-internal sealed class ModbusDriver
+internal sealed class ModbusDriver : IDisposable
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(1);
     private readonly ModbusFactory factory = new();
@@ -17,6 +17,8 @@ internal sealed class ModbusDriver
     public ModbusDriver() : this(OpenSerial) { }
 
     internal ModbusDriver(Func<ModbusConnection, IStreamResource> openSerial) => this.openSerial = openSerial;
+
+    public void Dispose() => gate.Dispose();
 
     public Task<double> ReadAsync(ModbusConnection connection, ModbusDevice device, ModbusPoint point,
         CancellationToken cancellationToken) =>
