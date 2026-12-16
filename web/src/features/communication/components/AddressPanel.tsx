@@ -9,7 +9,7 @@ import {
   mergeAddresses,
   parseImport,
   sortAddresses,
-  type IoModule,
+  type AddressSource,
   type ModbusArea,
 } from '../model/address';
 import type { AddressUsage } from '../model/address-usage';
@@ -30,7 +30,7 @@ export function AddressPanel({
   onChange,
   onReject,
 }: {
-  module: IoModule;
+  module: AddressSource;
   data: CommunicationData;
   /** 位址被點位使用的情形，由頁面提供 */
   usage: AddressUsage;

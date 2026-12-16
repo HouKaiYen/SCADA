@@ -1,5 +1,5 @@
 import { Fragment, useState, type ReactNode } from 'react';
-import { modulesOf, type ModbusModule } from '../model/address';
+import { modulesOf, type CommunicationModule } from '../model/address';
 import { moduleStatus, type AddressUsage } from '../model/address-usage';
 import type { LinkStatus } from '../model/communication';
 import type { CommunicationData } from '../model/communication-data';
@@ -40,7 +40,7 @@ export function ModulePanel({
   );
   const { min, max } = unitRange(transport);
 
-  function start(module?: ModbusModule) {
+  function start(module?: CommunicationModule) {
     setEditing(module?.id ?? 'new');
     setErrors({});
     setDraft(
@@ -97,7 +97,7 @@ export function ModulePanel({
     setEditing(undefined);
   }
 
-  function remove(module: ModbusModule) {
+  function remove(module: CommunicationModule) {
     const ids = new Set(
       data.addresses
         .filter((item) => item.moduleId === module.id)

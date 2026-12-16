@@ -1,12 +1,12 @@
-import { formatRef, type IoAddress } from '@/features/communication';
+import { formatRef, type Address } from '@/features/communication';
 import { type Equipment, type IoData, type IoPoint } from './io';
 
 export type CopyOptions = { name: string; pageId: string; offset: number };
 
 /** 同模組、同區段位移後的位址。 */
 function shifted(
-  addresses: readonly IoAddress[],
-  source: IoAddress,
+  addresses: readonly Address[],
+  source: Address,
   offset: number,
 ) {
   return addresses.find(

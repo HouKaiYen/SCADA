@@ -4,7 +4,7 @@ import {
   isBcd,
   isRegister,
   sortAddresses,
-  type IoAddress,
+  type Address,
   decodeBcd,
   decodeNumber,
   parseRawValue,
@@ -22,7 +22,7 @@ export function ScaleFields({
   onChange,
 }: {
   decode: NumberDecode;
-  address: IoAddress;
+  address: Address;
   data: IoData;
   unit: string;
   onChange: (values: Partial<NumberDecode>) => void;

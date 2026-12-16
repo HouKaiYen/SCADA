@@ -4,7 +4,7 @@ import {
   formatRef,
   formats,
   wordsOf,
-  type IoAddress,
+  type Address,
   convertAllFormats,
   convertedText as shown,
   parseRawValue,
@@ -32,7 +32,7 @@ export function DataTypeFields({
 }: {
   decode: NumberDecode;
   /** 點位的起始位址，讀值欄位由此往後標示 */
-  address: IoAddress;
+  address: Address;
   /** 使用暫存器的範圍文字，例如 40007–40008 */
   rangeText: string;
   /** 點位使用的暫存器位址，供計算教學標示 */

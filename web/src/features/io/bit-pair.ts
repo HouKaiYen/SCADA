@@ -2,7 +2,7 @@ import type { IconKind, IconState } from '@/shared/floor-plan';
 import {
   isBitArea,
   sortAddresses,
-  type IoAddress,
+  type Address,
 } from '@/features/communication';
 import {
   multiStates,
@@ -53,7 +53,7 @@ const presetFor = (icon: IconKind | undefined) =>
   (icon && iconPresets[icon]) || genericPreset;
 
 /** 可作為第二位元的位址：同模組的位元位址，未被其他點位使用。 */
-export function pairCandidates(point: IoPoint, data: IoData): IoAddress[] {
+export function pairCandidates(point: IoPoint, data: IoData): Address[] {
   const start = data.addresses.find((item) => item.id === point.addressId);
   if (!start) return [];
   return sortAddresses(

@@ -4,9 +4,9 @@ import {
   type ReadFault,
   type Area,
   type BacnetDevice,
-  type IoAddress,
-  type IoModule,
-  type ModbusModule,
+  type Address,
+  type AddressSource,
+  type CommunicationModule,
 } from '@/features/communication';
 import {
   defaultNumber,
@@ -27,7 +27,7 @@ function range(
   from: number,
   count: number,
   notes: string[] = [],
-): IoAddress[] {
+): Address[] {
   return Array.from({ length: count }, (_, index) => ({
     id: `${moduleId}-${area}-${from + index}`,
     moduleId,
@@ -116,7 +116,7 @@ const bacnetDevices: readonly BacnetDevice[] = [
     online: true,
   },
 ];
-const bacnetObjects: readonly IoAddress[] = [
+const bacnetObjects: readonly Address[] = [
   ...range('bac-ch-01', 'binaryInput', 1, 2, ['運轉狀態', '故障']),
   ...range('bac-ch-01', 'binaryOutput', 1, 1, ['啟停']),
   ...range('bac-ch-01', 'analogInput', 1, 3, [
@@ -137,7 +137,7 @@ const bacnetObjects: readonly IoAddress[] = [
 ];
 
 /** 示範用多迴路電表（3 迴路，每迴路 16 個暫存器）與水表（2 迴路，每迴路 8 個）。 */
-const meterModules: readonly ModbusModule[] = [
+const meterModules: readonly CommunicationModule[] = [
   {
     id: 'pm-10',
     connectionId: 'demo-gateway-b1',
@@ -160,7 +160,7 @@ const meterCircuits = [
   { moduleId: 'wm-10', kind: 'water', circuit: 1, from: 0, size: 8 },
   { moduleId: 'wm-10', kind: 'water', circuit: 2, from: 8, size: 8 },
 ] as const;
-const meterAddresses: readonly IoAddress[] = meterCircuits.flatMap(
+const meterAddresses: readonly Address[] = meterCircuits.flatMap(
   ({ moduleId, kind, circuit, from, size }) =>
     range(
       moduleId,
@@ -223,7 +223,7 @@ const meterPoints: readonly IoPoint[] = meterEquipment.flatMap(
 );
 
 /** 示範用溫濕度感測器：常駐顯示在空調頁側邊。 */
-const climateModule: ModbusModule = {
+const climateModule: CommunicationModule = {
   id: 'th-01',
   connectionId: 'demo-rtu-com3',
   name: '溫濕度感測器 TH-01',
@@ -273,7 +273,7 @@ function withClimate(data: IoData): IoData {
 }
 
 /** 示範用 R 型受信總機：每層一個暫存器，位元 0–1 為偵煙、2–3 為偵溫、4–5 為手動報警機。 */
-const loopModule: ModbusModule = {
+const loopModule: CommunicationModule = {
   id: 'fi-02',
   connectionId: 'demo-gateway-b1',
   name: '消防受信總機介面 FI-02',
@@ -335,7 +335,7 @@ function withFireLoops(data: IoData): IoData {
 }
 
 /** 示範用消防泵浦與水箱：只監視，不控制。 */
-const fireWaterModule: ModbusModule = {
+const fireWaterModule: CommunicationModule = {
   id: 'fw-01',
   connectionId: 'demo-gateway-b1',
   name: 'ADAM-6052 消防機房',
@@ -1036,8 +1036,8 @@ const demo: IoData = withFireWater(
 /** 先前版本的預覽設定只補上之後新增的通訊模組與位址，設備與點位不變。 */
 function upgrade(
   data: IoData,
-  modules: readonly IoModule[],
-  addresses: readonly IoAddress[],
+  modules: readonly AddressSource[],
+  addresses: readonly Address[],
 ): IoData {
   return {
     ...data,

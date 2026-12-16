@@ -4,9 +4,9 @@ import {
   parseObject,
   type BacnetArea,
 } from './bacnet-objects';
-import { maxBatch, type BacnetDevice, type IoAddress } from './address';
+import { maxBatch, type BacnetDevice, type Address } from './address';
 
-type NewObject = Omit<IoAddress, 'id'>;
+type NewObject = Omit<Address, 'id'>;
 
 export const defaultBacnetPort = 47808;
 

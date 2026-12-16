@@ -14,7 +14,7 @@ import {
 import {
   isRegister,
   sortAddresses,
-  type IoAddress,
+  type Address,
   type RegisterFormat,
 } from '@/features/communication';
 import { decodeFor } from './point-shared';
@@ -92,7 +92,7 @@ export function missingItems(
 }
 
 /** 電表與水表的項目都是數值，只能選暫存器或 BACnet 類比物件。 */
-export const isMeterAddress = ({ area }: Pick<IoAddress, 'area'>) =>
+export const isMeterAddress = ({ area }: Pick<Address, 'area'>) =>
   isRegister(area) || area.startsWith('analog');
 
 /** 尚未選擇時的通訊模組：第一個有數值位址的模組。 */
@@ -111,7 +111,7 @@ export type MeterFormat = {
 export function bindMeterItem(
   equipment: Equipment,
   item: MeterItem,
-  address: IoAddress,
+  address: Address,
   format: MeterFormat,
 ): IoPoint {
   const decode = isRegister(address.area)
@@ -190,7 +190,7 @@ export function chooseMeterAddress(
   data: IoData,
   equipment: Equipment,
   item: MeterItem,
-  address: IoAddress,
+  address: Address,
 ): IoData {
   const created = bindMeterItem(
     equipment,

@@ -5,7 +5,7 @@ import {
   isBacnet,
   isRegister,
   sortAddresses,
-  type IoAddress,
+  type Address,
   ModuleOptions,
 } from '@/features/communication';
 import {
@@ -30,7 +30,7 @@ export function AddressPicker({
   initialModule?: string;
   title: string;
   /** kind 為暫存器的解碼方式；位元位址與 BACnet 物件由位址決定 */
-  onPick: (address: IoAddress, kind: Decode['kind']) => void;
+  onPick: (address: Address, kind: Decode['kind']) => void;
   onCancel: () => void;
 }) {
   const [moduleId, setModuleId] = useState(
@@ -45,7 +45,7 @@ export function AddressPicker({
   const addresses = sortAddresses(
     data.addresses.filter((item) => item.moduleId === moduleId),
   );
-  const usage = (address: IoAddress) => {
+  const usage = (address: Address) => {
     const points = pointsOnAddress(address.id, data).map((point) => {
       const owner = data.equipment.find((e) => e.id === point.equipmentId);
       const bit = bitLabel(point.decode) ? `（${bitLabel(point.decode)}）` : '';

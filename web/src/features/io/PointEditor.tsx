@@ -5,7 +5,7 @@ import {
   isBitArea,
   isRegister,
   canWrite,
-  type IoAddress,
+  type Address,
 } from '@/features/communication';
 import { pairStatesForIcon, toBitPair, toSingleBit } from './bit-pair';
 import { PairDecodeFields } from './BitPairFields';
@@ -43,7 +43,7 @@ export function PointEditor({
   onChangeAddress,
 }: {
   point: IoPoint;
-  address: IoAddress;
+  address: Address;
   data: IoData;
   onChange: (next: IoData) => void;
   onRemoved: () => void;

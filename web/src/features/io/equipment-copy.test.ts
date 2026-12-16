@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { copyEquipment, suggestedOffset } from './equipment-copy';
 import { emptyAlarm, type IoData, type IoPoint } from './io';
-import { type IoAddress } from '@/features/communication';
+import { type Address } from '@/features/communication';
 
-const di = (offset: number): IoAddress => ({
+const di = (offset: number): Address => ({
   id: `di-${offset}`,
   moduleId: 'm',
   area: 'discreteInput',

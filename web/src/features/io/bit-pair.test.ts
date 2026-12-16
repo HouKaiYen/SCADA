@@ -7,7 +7,7 @@ import {
   rangeLabel,
   pointProblem,
 } from './io';
-import { type IoAddress } from '@/features/communication';
+import { type Address } from '@/features/communication';
 import {
   pairAlarmLevel,
   pairCandidates,
@@ -18,7 +18,7 @@ import {
 } from './bit-pair';
 import { displayValue, isAlarm, simValue } from './simulation';
 
-const di = (offset: number): IoAddress => ({
+const di = (offset: number): Address => ({
   id: `di-${offset}`,
   moduleId: 'm',
   area: 'discreteInput',

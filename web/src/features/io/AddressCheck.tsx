@@ -4,7 +4,7 @@ import {
   addressRef,
   isRegister,
   sortAddresses,
-  type IoAddress,
+  type Address,
   ModuleOptions,
 } from '@/features/communication';
 import {
@@ -183,7 +183,7 @@ function AddressEditor({
   onSelectPoint,
   onChange,
 }: {
-  address: IoAddress;
+  address: Address;
   data: IoData;
   selectedPoint?: string;
   onSelectPoint: (id?: string) => void;
