@@ -1,5 +1,5 @@
 import type { PointLinks } from '@/features/equipment';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type {
   FloorPlanImage,
   MarkerPosition,
@@ -44,22 +44,3 @@ export const spreadPosition = (index: number): MarkerPosition => ({
   x: 20 + (index % 4) * 20,
   y: 30 + (Math.floor(index / 4) % 4) * 18,
 });
-
-/** 各頁面各自保存的示範狀態。 */
-export function useFloorState<T>(pageId: string, initial: T) {
-  const [byFloor, setByFloor] = useState<Partial<Record<string, T>>>({});
-  const value = byFloor[pageId] ?? initial;
-  function update(next: T | ((current: T) => T)) {
-    setByFloor((current) => {
-      const previous = current[pageId] ?? initial;
-      return {
-        ...current,
-        [pageId]:
-          typeof next === 'function'
-            ? (next as (current: T) => T)(previous)
-            : next,
-      };
-    });
-  }
-  return [value, update] as const;
-}

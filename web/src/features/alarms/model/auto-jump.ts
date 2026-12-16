@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
 import type { AlarmLevel } from '@/features/equipment';
-import { loadReactions, type AlarmReactions } from '../api/alarm-store';
+import type { AlarmReactions } from '../api/alarm-store';
 
 /** 一則發生的警報：等級與目標畫面網址（沒有目標時不切換） */
 export type AlarmEvent = {
@@ -30,22 +29,6 @@ export function shouldJump(
 /** 標示由警報自動切換，目標畫面據此顯示返回監控總覽。 */
 export const jumpHref = (href: string) =>
   `${href}${href.includes('?') ? '&' : '?'}from=alarm`;
-
-/** 使用者自己的自動跳頁開關，預設關閉；記在這台瀏覽器。 */
-const preferenceKey = 'scada-preview-auto-jump';
-
-export function useAutoJumpPreference() {
-  const [enabled, setEnabled] = useState(
-    () => localStorage.getItem(preferenceKey) === 'true',
-  );
-  return [
-    enabled,
-    (next: boolean) => {
-      setEnabled(next);
-      localStorage.setItem(preferenceKey, String(next));
-    },
-  ] as const;
-}
 
 /** 已發生的警報：時間與是否已確認 */
 export type LoggedAlarm = AlarmEvent & {
@@ -77,7 +60,8 @@ export function latestToJump(
  * 預覽用的警報來源：其他分頁（例如「警報」的試播）送出的模擬警報，並保留最近的紀錄。
  * 正式版改由即時警報推送與即時警報清單。
  */
-const channelName = 'scada-preview-alarm-events';
+/** 同一台電腦各分頁之間廣播警報與確認 */
+export const alarmChannelName = 'scada-preview-alarm-events';
 const logKey = 'scada-preview-alarm-log';
 
 /** 今天某個時刻的 ISO 時間 */
@@ -156,7 +140,7 @@ export function emitAlarm(alarm: AlarmEvent): string {
     acknowledged: false,
   };
   saveAlarmLog([...loadAlarmLog(), logged]);
-  const channel = new BroadcastChannel(channelName);
+  const channel = new BroadcastChannel(alarmChannelName);
   channel.postMessage(logged);
   channel.close();
   return logged.id;
@@ -174,41 +158,4 @@ export function acknowledgeAlarm(id: string) {
         : alarm,
     ),
   );
-}
-
-/** 監控總覽：警報發生時依開關與等級自動切到目標畫面。 */
-export function useAutoJump(enabled: boolean) {
-  useEffect(() => {
-    const channel = new BroadcastChannel(channelName);
-    channel.onmessage = ({ data }: MessageEvent<AlarmEvent>) => {
-      if (
-        data.href &&
-        shouldJump(data, { enabled, onOverview: true }, loadReactions())
-      )
-        window.location.assign(jumpHref(data.href));
-    };
-    return () => channel.close();
-  }, [enabled]);
-}
-
-/** 即時警報清單：依時間由新到舊；其他分頁送出警報或確認時更新。 */
-export function useAlarmLog() {
-  const [log, setLog] = useState(loadAlarmLog);
-  useEffect(() => {
-    const refresh = () => setLog(loadAlarmLog());
-    const channel = new BroadcastChannel(channelName);
-    channel.onmessage = refresh;
-    window.addEventListener('storage', refresh);
-    return () => {
-      channel.close();
-      window.removeEventListener('storage', refresh);
-    };
-  }, []);
-  return [
-    [...log].sort((a, b) => b.time.localeCompare(a.time)),
-    (id: string) => {
-      acknowledgeAlarm(id);
-      setLog(loadAlarmLog());
-    },
-  ] as const;
 }

@@ -210,4 +210,21 @@ export default tseslint.config(
       ],
     },
   },
+  // model/ 是純邏輯與型別：不引用 React（型別可用 import type），hook 放 hooks/use-*
+  {
+    files: ['src/features/*/model/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: ['react', 'react-dom'].map((name) => ({
+            name,
+            allowTypeImports: true,
+            message:
+              'model/ 不引用 React；hook 放在 hooks/use-*，組件放在 components/',
+          })),
+        },
+      ],
+    },
+  },
 );

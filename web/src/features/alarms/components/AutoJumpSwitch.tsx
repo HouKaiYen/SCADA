@@ -1,11 +1,7 @@
 import { loadReactions } from '../api/alarm-store';
-import {
-  jumpHref,
-  latestToJump,
-  loadAlarmLog,
-  useAutoJump,
-  useAutoJumpPreference,
-} from '../model/auto-jump';
+import { jumpHref, latestToJump, loadAlarmLog } from '../model/auto-jump';
+import { useAutoJump } from '../hooks/use-auto-jump';
+import { useAutoJumpPreference } from '../hooks/use-auto-jump-preference';
 import './alarm-step.css';
 
 /**

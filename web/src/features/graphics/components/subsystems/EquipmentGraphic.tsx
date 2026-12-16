@@ -13,9 +13,9 @@ import { equipmentLegend } from '@/features/graphics/model/subsystems/equipment-
 import {
   placeDevices,
   spreadPosition,
-  useFloorState,
   type GraphicViewProps,
 } from '@/features/graphics/model/subsystems/graphic-view';
+import { useFloorState } from '@/features/graphics/hooks/use-floor-state';
 import { pointMarker } from '@/features/graphics/model/subsystems/point-marker';
 import {
   linkagePoints,
