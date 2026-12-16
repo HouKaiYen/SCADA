@@ -4,7 +4,7 @@
     <Project Path="src/Scada.Tray/Scada.Tray.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/Scada.ProtocolTests/Scada.ProtocolTests.csproj" />
+    <Project Path="tests/Scada.Server.Tests/Scada.Server.Tests.csproj" />
     <Project Path="tests/Scada.Tray.Tests/Scada.Tray.Tests.csproj" />
   </Folder>
 </Solution>

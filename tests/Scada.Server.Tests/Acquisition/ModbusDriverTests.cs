@@ -1,0 +1,78 @@
+using System.Net;
+using System.Net.Sockets;
+using NModbus;
+using Scada.Server.Modules.Acquisition.Modbus;
+
+namespace Scada.Server.Tests.Acquisition;
+
+public sealed class ModbusDriverTests
+{
+    private static readonly ModbusPoint Register = new(Guid.NewGuid(), "holdingRegister", 0);
+
+    [Fact]
+    public async Task RtuBusChecksFramesKeepsRequestOrderReadsWritesAndTimesOut()
+    {
+        ModbusConnection connection = new(Guid.NewGuid(), "rtu", null, null, "COM7", 19200, 8, "even", 1);
+        Dictionary<byte, ushort> registers = new() { [1] = 100, [2] = 200 };
+        List<byte> requests = [];
+        using ModbusDriver driver = new(config =>
+        {
+            Assert.True(config == connection, "The serial bus settings were not passed to the transport.");
+            return new SimulatedRtu(registers, requests);
+        });
+        ModbusDevice first = new(Guid.NewGuid(), connection.Id, "rtu", 1);
+        ModbusDevice second = new(Guid.NewGuid(), connection.Id, "rtu", 2);
+
+        Assert.True(await driver.ReadAsync(connection, first, Register, default) == 100, "Unit 1 register did not match.");
+        Assert.True(await driver.ReadAsync(connection, second, Register, default) == 200, "Unit 2 register did not match.");
+        await driver.WriteAsync(connection, second, Register, 250, default);
+        Assert.True(await driver.ReadAsync(connection, second, Register, default) == 250, "The write did not reach unit 2.");
+        await Assert.ThrowsAsync<TimeoutException>(() =>
+            driver.ReadAsync(connection, second with { UnitId = 3 }, Register, default));
+        Assert.True(requests.SequenceEqual(new byte[] { 1, 2, 2, 2, 3 }), "Unexpected RTU request order.");
+    }
+
+    [Fact]
+    public async Task TcpGatewayKeepsUnitsIsolated()
+    {
+        TcpListener listener = new(IPAddress.Loopback, 0);
+        listener.Start();
+        using CancellationTokenSource stopListening = new();
+        ModbusFactory factory = new();
+        using IModbusSlaveNetwork network = factory.CreateSlaveNetwork(listener);
+        network.AddSlave(factory.CreateSlave(1));
+        network.AddSlave(factory.CreateSlave(2));
+        Task server = network.ListenAsync(stopListening.Token);
+        try
+        {
+            using ModbusDriver driver = new();
+            ModbusConnection tcp = new(Guid.NewGuid(), "tcp", "127.0.0.1",
+                ((IPEndPoint)listener.LocalEndpoint).Port, null, null, null, null, null);
+            ModbusDevice first = new(Guid.NewGuid(), tcp.Id, "tcp", 1);
+            ModbusDevice second = new(Guid.NewGuid(), tcp.Id, "tcp", 2);
+            await driver.WriteAsync(tcp, first, Register, 101, default);
+            await driver.WriteAsync(tcp, second, Register, 202, default);
+            Assert.True(await driver.ReadAsync(tcp, first, Register, default) == 101, "TCP unit 1 register did not match.");
+            Assert.True(await driver.ReadAsync(tcp, second, Register, default) == 202, "TCP unit 2 register did not match.");
+        }
+        finally
+        {
+            await stopListening.CancelAsync();
+            try
+            {
+                await server;
+            }
+            catch (OperationCanceledException) when (stopListening.IsCancellationRequested)
+            {
+            }
+            catch (SocketException error) when (stopListening.IsCancellationRequested
+                && error.SocketErrorCode == SocketError.OperationAborted)
+            {
+            }
+            finally
+            {
+                listener.Stop();
+            }
+        }
+    }
+}

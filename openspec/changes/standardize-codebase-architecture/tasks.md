@@ -26,7 +26,7 @@
 ## 4. 後端建置與測試
 
 - [x] 4.1 新增 `Directory.Build.props`（Nullable、ImplicitUsings、TreatWarningsAsErrors、AnalysisLevel、EnforceCodeStyleInBuild）與 `Directory.Packages.props`，修正或具名降級既有警告。以 `dotnet build SCADA.slnx` 零警告、`dotnet format --verify-no-changes` 驗證。
-- [ ] 4.2 建立 `tests/Scada.Server.Tests`（xUnit），把 `Scada.ProtocolTests` 的情境逐一改寫為測試並移除舊專案；`Scada.Tray.Tests` 改用 xUnit；CI 改執行 `dotnet test SCADA.slnx`。以測試數量對照（每個原情境都有對應測試）與 `dotnet test` 通過驗證，PostgreSQL 情境在 CI 執行。
+- [x] 4.2 建立 `tests/Scada.Server.Tests`（xUnit），把 `Scada.ProtocolTests` 的情境逐一改寫為測試並移除舊專案；`Scada.Tray.Tests` 改用 xUnit；CI 改執行 `dotnet test`（Linux 執行 `Scada.Server.Tests` 並設定 PostgreSQL 連線，Windows 執行 `Scada.Tray.Tests`，通知區程式只能在 Windows 執行），本機以 `dotnet test SCADA.slnx` 執行全部。以測試數量對照（每個原情境都有對應測試）與 `dotnet test` 通過驗證，PostgreSQL 情境在 CI 執行。
 - [ ] 4.3 新增 ArchUnitNET 架構測試：Controller 不依賴 `ScadaDbContext`、類別後綴、模組外不放業務類別、禁止的後綴；`Test-CodeOrganization.ps1` 移除已涵蓋的檢查。以刻意違反的樣本確認測試失敗，移除後 `dotnet test` 通過。
 
 ## 5. 後端命名與結構（每類改名一筆提交）

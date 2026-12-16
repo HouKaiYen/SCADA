@@ -3,9 +3,12 @@ using System.Net;
 using System.Net.Sockets;
 using Scada.Server.Modules.Acquisition.Bacnet;
 
-internal static class BacnetSimulation
+namespace Scada.Server.Tests.Acquisition;
+
+public sealed class BacnetDriverTests
 {
-    public static void Verify()
+    [Fact]
+    public void Ipv4ReadsWritesAndTimesOut()
     {
         int port;
         using (UdpClient reservation = new(new IPEndPoint(IPAddress.Loopback, 0)))
@@ -36,34 +39,12 @@ internal static class BacnetSimulation
         BacnetDevice device = new(Guid.NewGuid(), IPAddress.Loopback, port);
         BacnetPoint point = new(Guid.NewGuid(), (int)BacnetObjectTypes.OBJECT_ANALOG_VALUE, 1,
             (int)BacnetPropertyIds.PROP_PRESENT_VALUE);
-        Expect(driver.Read(device, point, default) == 21.5);
+        Assert.Equal(21.5, driver.Read(device, point, default));
         driver.Write(device, point, new BacnetValue(32.5f), 8, default);
-        Expect(driver.Read(device, point, default) == 32.5);
+        Assert.Equal(32.5, driver.Read(device, point, default));
 
         BacnetPoint silent = point with { ObjectInstance = 2 };
-        ExpectTimeout(() => driver.Read(device, silent, default));
-        ExpectTimeout(() => driver.Write(device, silent, new BacnetValue(0f), 8, default));
-        Console.WriteLine("PASS: point-management / BACnet IPv4 read, write and timeout");
-    }
-
-    private static void ExpectTimeout(Action operation)
-    {
-        try
-        {
-            operation();
-        }
-        catch (TimeoutException)
-        {
-            return;
-        }
-        throw new InvalidOperationException("Expected a BACnet request timeout.");
-    }
-
-    private static void Expect(bool condition)
-    {
-        if (!condition)
-        {
-            throw new InvalidOperationException("BACnet property did not match the simulator.");
-        }
+        Assert.Throws<TimeoutException>(() => driver.Read(device, silent, default));
+        Assert.Throws<TimeoutException>(() => driver.Write(device, silent, new BacnetValue(0f), 8, default));
     }
 }
