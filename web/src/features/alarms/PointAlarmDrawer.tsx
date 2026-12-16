@@ -1,22 +1,10 @@
 import { useEffect } from 'react';
-import { ControlSummary } from '@/features/control-history/ControlSummary';
-import { pointUsage, usageText } from '@/features/control-usage/point-usage';
 import {
   rangeLabel,
   type EquipmentData,
   type PointLinks,
   PointAlarmFields,
 } from '@/features/equipment';
-import { AlarmTargetField } from '@/features/point-board/AlarmTargetField';
-
-const links: PointLinks = {
-  usageWarning: (pointId, kind, action) =>
-    usageText(pointUsage(pointId, kind), action),
-  controlSummary: (pointId, arming) => (
-    <ControlSummary pointId={pointId} arming={arming} previewNote />
-  ),
-  alarmTargetField: (props) => <AlarmTargetField {...props} />,
-};
 
 /**
  * 「警報」步驟的點位側邊欄：直接修改點位的警報設定，不離開這一步。
@@ -29,6 +17,7 @@ export function PointAlarmDrawer({
   onOpenPoint,
   onChange,
   onClose,
+  links,
 }: {
   data: EquipmentData;
   pointId: string;
@@ -36,6 +25,8 @@ export function PointAlarmDrawer({
   onOpenPoint: (equipmentId: string, pointId: string) => void;
   onChange: (next: EquipmentData) => void;
   onClose: () => void;
+  /** 點位編輯畫面中屬於上層功能的資訊，由頁面提供 */
+  links: PointLinks;
 }) {
   useEffect(() => {
     function closeOnEscape(event: KeyboardEvent) {
@@ -81,11 +72,7 @@ export function PointAlarmDrawer({
           links={links}
         />
         {/* 設備的預設目標也可在這裡改，與「設備與點位」相同 */}
-        <AlarmTargetField
-          equipment={equipment}
-          data={data}
-          onChange={onChange}
-        />
+        {links.alarmTargetField({ equipment, data, onChange })}
       </div>
       <a
         href={pointHref(equipment.id, point.id)}

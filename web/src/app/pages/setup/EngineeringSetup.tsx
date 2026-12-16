@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccountsStep } from '@/features/accounts/AccountsStep';
-import { AlarmStep } from '@/features/alarms/AlarmStep';
+import { AlarmStep } from './AlarmStep';
 import { CommunicationStep } from './CommunicationStep';
 import { AssignmentStep } from './AssignmentStep';
-import { ScheduleAutomationTabs } from '@/features/automation/ScheduleAutomationTabs';
+import { ScheduleAutomationTabs } from '../ScheduleAutomationTabs';
 import { loadSiteConfig } from '@/features/site';
 import {
   PreviewSubsystemList,

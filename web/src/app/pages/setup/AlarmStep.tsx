@@ -9,31 +9,35 @@ import {
   groupTarget,
   resolveTarget,
   targetHref,
+  equipmentAppears,
 } from '@/features/equipment';
 import {
   addFloorGroups,
   addGroup,
   addMembers,
   type AlarmGroup,
-} from './alarm-groups';
-import { AlarmGroupTable } from './AlarmGroupTable';
-import { AlarmOverview } from './AlarmOverview';
-import { AlarmReactionTable } from './AlarmReactionTable';
-import { alarmRows, setAlarmLevel, type AlarmRow } from './alarm-rows';
+} from '@/features/alarms/alarm-groups';
+import { AlarmGroupTable } from '@/features/alarms/AlarmGroupTable';
+import { AlarmOverview } from '@/features/alarms/AlarmOverview';
+import { AlarmReactionTable } from '@/features/alarms/AlarmReactionTable';
+import {
+  alarmRows,
+  setAlarmLevel,
+  type AlarmRow,
+} from '@/features/alarms/alarm-rows';
 import {
   loadGroups,
   loadReactions,
   saveGroups,
   saveReactions,
-} from './alarm-store';
-import { AlarmTrial, type Trial } from './AlarmTrial';
-import { PointAlarmDrawer } from './PointAlarmDrawer';
-import {
-  boardGroups,
-  equipmentAppears,
-} from '@/features/point-board/board-pages';
-import { targetName } from '@/features/point-board/AlarmTargetField';
-import './alarm-step.css';
+} from '@/features/alarms/alarm-store';
+import { AlarmTrial, type Trial } from '@/features/alarms/AlarmTrial';
+import { PointAlarmDrawer } from '@/features/alarms/PointAlarmDrawer';
+import { boardGroups, boardShows } from '@/features/point-board/board-pages';
+import { boardPages } from '@/features/site';
+import { pointLinks } from './point-links';
+import { targetName } from '@/features/alarm-location/AlarmTargetField';
+import '@/features/alarms/alarm-step.css';
 
 /** 建置流程 ④ 警報：發生時的反應、警報群組與全案場總表；點位的警報條件可在側邊欄直接修改。 */
 export function AlarmStep({
@@ -74,7 +78,7 @@ export function AlarmStep({
     const target = resolveTarget(
       point,
       equipment,
-      equipmentAppears(equipment, data),
+      equipmentAppears(equipment, data, boardPages(), boardShows),
     );
     return {
       page: targetName(target),
@@ -172,6 +176,7 @@ export function AlarmStep({
           onOpenPoint={onOpenPoint}
           onChange={changeData}
           onClose={closeDrawer}
+          links={pointLinks}
         />
       )}
       {trial && (

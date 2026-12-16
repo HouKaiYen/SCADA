@@ -1,4 +1,5 @@
-import type { Equipment, PagePlacement } from './equipment';
+import type { BoardPageRef } from '@/features/site';
+import type { Equipment, EquipmentData, PagePlacement } from './equipment';
 
 /** 照明、監視、能源管理與電梯有各自的畫面，不放設備標記。 */
 const ownScreens = new Set(['lighting', 'surveillance', 'energy', 'elevator']);
@@ -39,4 +40,52 @@ export function setPlaced(
 ): readonly PagePlacement[] {
   const others = (placements ?? []).filter((entry) => !same(entry, target));
   return shown ? [...others, target] : others;
+}
+
+/** 放上點位總表的對象 */
+export type BoardItemRef = {
+  readonly kind: 'equipment' | 'point';
+  readonly id: string;
+};
+
+/** 點位總表的內容存在總表本身（點位總表功能），由頁面提供讀寫。 */
+export type BoardPlacement = {
+  readonly shows: (ref: BoardPageRef, item: BoardItemRef) => boolean;
+  readonly setShows: (
+    ref: BoardPageRef,
+    item: BoardItemRef,
+    shown: boolean,
+  ) => void;
+};
+
+/** 設備目前出現的頁面：所在頁面、另外放置的平面圖頁，以及放了設備或其點位的點位總表。 */
+export function equipmentAppears(
+  equipment: Equipment,
+  data: EquipmentData,
+  boards: readonly BoardPageRef[],
+  shows: BoardPlacement['shows'],
+): PagePlacement[] {
+  const points = data.points.filter(
+    ({ equipmentId }) => equipmentId === equipment.id,
+  );
+  const shownBoards = boards
+    .filter(
+      (ref) =>
+        shows(ref, { kind: 'equipment', id: equipment.id }) ||
+        points.some((point) => shows(ref, { kind: 'point', id: point.id })),
+    )
+    .map(({ subsystemId, page }) => ({ subsystemId, pageId: page.id }));
+  return [
+    { subsystemId: equipment.subsystemId, pageId: equipment.pageId },
+    ...(equipment.placements ?? []),
+    ...points.flatMap((point) => point.placements ?? []),
+    ...shownBoards,
+  ].filter(
+    (entry, index, all) =>
+      all.findIndex(
+        (other) =>
+          other.subsystemId === entry.subsystemId &&
+          other.pageId === entry.pageId,
+      ) === index,
+  );
 }

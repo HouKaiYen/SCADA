@@ -16,7 +16,6 @@ export { MeterFields } from './components/MeterFields';
 export { MeterAddressSelect, MeterItemCheck } from './components/MeterRow';
 export { NewEquipmentDialog } from './components/NewEquipmentDialog';
 export {
-  type BoardPlacement,
   EquipmentPagesField,
   PointPagesField,
 } from './components/PagePlacementFields';
@@ -42,7 +41,12 @@ export { groupTarget, resolveTarget, targetHref } from './model/alarm-target';
 export { bacnetDecode } from './model/bacnet-decode';
 export { canSwitch, codeControl } from './model/code-control';
 export { codeLabel } from './model/code-radix';
-export { placedOn } from './model/equipment-pages';
+export {
+  type BoardItemRef,
+  type BoardPlacement,
+  equipmentAppears,
+  placedOn,
+} from './model/equipment-pages';
 export {
   accessSummary,
   type AlarmLevel,
@@ -99,7 +103,10 @@ export {
   toggleMeterItem,
 } from './model/meter';
 export { canPin, isPinned } from './model/pinned';
-export { type PointLinks } from './model/point-links';
+export {
+  type AlarmTargetFieldProps,
+  type PointLinks,
+} from './model/point-links';
 export { decodeFor, levels, placeOf, siteInfo } from './model/point-shared';
 export {
   displayValue,

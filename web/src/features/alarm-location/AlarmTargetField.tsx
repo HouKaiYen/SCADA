@@ -4,14 +4,16 @@ import {
   type AlarmTarget,
   type Equipment,
   type EquipmentData,
-  type Point,
   type PagePlacement,
+  type AlarmTargetFieldProps,
+  type BoardPlacement,
+  equipmentAppears,
   siteInfo,
 } from '@/features/equipment';
+import { boardPages } from '@/features/site';
 import { useState } from 'react';
-import { locationOf } from '@/features/alarm-location/alarm-location';
-import { CameraPickerDialog } from '@/features/alarm-location/CameraPickerDialog';
-import { equipmentAppears } from './board-pages';
+import { locationOf } from './alarm-location';
+import { CameraPickerDialog } from './CameraPickerDialog';
 
 /** 頁面名稱，例如「消防｜3F」；點位總表另外註明。 */
 const pageNameOf =
@@ -44,14 +46,12 @@ export function AlarmTargetField({
   point,
   data,
   onChange,
-}: {
-  equipment: Equipment;
-  /** 有值時設定點位，否則設定設備 */
-  point?: Point;
-  data: EquipmentData;
-  onChange: (next: EquipmentData) => void;
+  boardShows,
+}: AlarmTargetFieldProps & {
+  /** 點位總表是否顯示設備或點位，由頁面提供（點位總表功能） */
+  boardShows: BoardPlacement['shows'];
 }) {
-  const appears = equipmentAppears(equipment, data);
+  const appears = equipmentAppears(equipment, data, boardPages(), boardShows);
   const pageName = pageNameOf(siteInfo());
   const describe = targetName;
   const current = point ? point.alarmTarget : equipment.alarmTarget;

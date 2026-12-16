@@ -8,7 +8,7 @@ import {
   type Light,
   type Ring,
 } from './lighting';
-import '@/features/graphics/gallery/lighting-circuit-preview.css';
+import './lighting-circuit-preview.css';
 import './lighting.css';
 
 const pointsText = (ring: Ring) =>

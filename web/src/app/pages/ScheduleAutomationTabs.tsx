@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Schedules } from '@/features/schedules/Schedules';
-import { AutomationRules } from './AutomationRules';
-import { ConflictDemo } from './ConflictDemo';
-import './automation.css';
+import { AutomationRules } from '@/features/automation/AutomationRules';
+import { ConflictDemo } from '@/features/automation/ConflictDemo';
+import '@/features/automation/automation.css';
 
 type Tab = 'schedules' | 'rules' | 'conflicts';
 
