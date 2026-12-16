@@ -1,8 +1,5 @@
-import {
-  connectionLabel,
-  type ModbusConnection,
-} from '@/features/communication/communication';
-import { isBacnet, type IoModule } from './io';
+import { connectionLabel, type ModbusConnection } from './communication';
+import { isBacnet, type IoModule } from './address';
 
 /**
  * 點位位址的來源說明：模組名稱加上通訊位置。

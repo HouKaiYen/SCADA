@@ -4,13 +4,7 @@ import {
   parseObject,
   type BacnetArea,
 } from './bacnet-objects';
-import {
-  isBitArea,
-  maxBatch,
-  type BacnetDevice,
-  type Decode,
-  type IoAddress,
-} from './io';
+import { maxBatch, type BacnetDevice, type IoAddress } from './address';
 
 type NewObject = Omit<IoAddress, 'id'>;
 
@@ -48,14 +42,6 @@ export function validateBacnetDevice(
   );
   if (used) errors.host = `${host}:${port} 已被「${used.name}」使用`;
   return errors;
-}
-
-/** 依物件類型決定解碼方式；BACnet 的值已帶型別，不需設定資料型別。 */
-export function bacnetDecode(area: BacnetArea): Decode {
-  if (isBitArea(area)) return { kind: 'bit' };
-  return area.startsWith('analog')
-    ? { kind: 'analog', decimals: 1 }
-    : { kind: 'codeMap', codes: [{ code: '1', text: '' }] };
 }
 
 /** 加入同一類型的一段物件編號。 */

@@ -10,7 +10,10 @@ import { parseTemplateFile } from '@/features/io/device-template-file';
 import type { IoData } from '@/features/io/io';
 import { hasPages } from '@/features/io/meter';
 import { siteInfo } from '@/features/io/point-shared';
-import { connectionLabel, type ModbusConnection } from './communication';
+import {
+  connectionLabel,
+  type ModbusConnection,
+} from '@/features/communication';
 
 const newTarget = 'new';
 

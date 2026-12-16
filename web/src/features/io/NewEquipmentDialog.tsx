@@ -7,7 +7,7 @@ import {
   meterItems,
   meterKindNames,
 } from './meter';
-import { ModuleOptions } from './ModuleOptions';
+import { ModuleOptions } from '@/features/communication';
 import { siteInfo } from './point-shared';
 import { SubsystemSelect } from '@/features/subsystems';
 import './io.css';

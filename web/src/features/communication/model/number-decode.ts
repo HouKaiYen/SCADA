@@ -3,9 +3,9 @@ import {
   formats,
   isBcd,
   wordsOf,
-  type NumberDecode,
+  type NumberConversion,
   type RegisterFormat,
-} from './io';
+} from './register-format';
 
 /** BCD：每 4 位元為一位十進位數字；任一位數大於 9 時不可判定。 */
 export function decodeBcd(raw: number): number | undefined {
@@ -32,7 +32,7 @@ export type ScaleSources = { decimals?: number; multiplier?: number };
  */
 export function decodeNumber(
   raw: number,
-  decode: NumberDecode,
+  decode: NumberConversion,
   sources: ScaleSources = {},
 ): number | undefined {
   if (decode.invalidValue !== undefined && raw === decode.invalidValue)
@@ -115,7 +115,7 @@ function floatStep(
  */
 export function explainRegisters(
   registers: readonly number[],
-  decode: NumberDecode,
+  decode: NumberConversion,
 ): { steps: DecodeStep[]; value?: number } {
   const steps: DecodeStep[] = [];
   const count = registers.length;
@@ -229,7 +229,7 @@ export function explainRegisters(
 }
 
 /** 各資料型別的範例讀值（依位址順序）。 */
-export const sampleRegisters: Record<NumberDecode['format'], number[]> = {
+export const sampleRegisters: Record<RegisterFormat, number[]> = {
   uint16: [1234],
   int16: [65516],
   uint32: [1, 57920],
@@ -248,12 +248,11 @@ export const sampleRegisters: Record<NumberDecode['format'], number[]> = {
  */
 export function convertAllFormats(
   registers: readonly number[],
-  { lowWordFirst, swapBytes }: NumberDecode,
+  { lowWordFirst, swapBytes }: NumberConversion,
 ): { format: RegisterFormat; value?: number }[] {
   return formats.map((format) => ({
     format,
     value: explainRegisters(registers.slice(0, wordsOf(format)), {
-      kind: 'number',
       format,
       lowWordFirst,
       swapBytes,

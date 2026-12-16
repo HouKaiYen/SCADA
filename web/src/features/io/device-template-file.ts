@@ -1,10 +1,14 @@
-import { objectTypes } from './bacnet-objects';
+import {
+  objectTypes,
+  areaNames,
+  formats,
+  type Area,
+} from '@/features/communication';
 import {
   templateProblems,
   type DeviceTemplate,
   type TemplatePoint,
 } from './device-template';
-import { areaNames, formats, type Area } from './io';
 import { meterItems } from './meter';
 
 /** 型號範本檔：一個型號一個 JSON 檔，可在各案場匯入；不含案場的 id、IP 與頁面。 */

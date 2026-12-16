@@ -1,17 +1,14 @@
 import { useId, useRef, useState } from 'react';
+import { defaultNumber, type NumberDecode } from './io';
 import {
-  defaultNumber,
   wordsOf,
-  type NumberDecode,
   type RegisterFormat,
-} from './io';
-import {
   explainRegisters,
   minus,
   parseRawValue,
   sampleRegisters,
   type DecodeStep,
-} from './number-decode';
+} from '@/features/communication';
 import './io.css';
 
 /** 各資料型別的說明：佔用暫存器數、數值範圍與常見用途。 */

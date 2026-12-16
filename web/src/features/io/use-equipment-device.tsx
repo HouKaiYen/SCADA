@@ -19,9 +19,8 @@ import {
   type CodeControl,
 } from './code-control';
 import { binaryLook, defaultEquipmentIcon, defaultPointIcon } from './icons';
+import { canWrite, isBitArea } from '@/features/communication';
 import {
-  canWrite,
-  isBitArea,
   isNumeric,
   multiStates,
   rangeLabel,

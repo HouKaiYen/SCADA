@@ -1,11 +1,13 @@
 import type { IconKind, IconState } from '@/shared/floor-plan';
 import {
   isBitArea,
+  sortAddresses,
+  type IoAddress,
+} from '@/features/communication';
+import {
   multiStates,
   pointsOnAddress,
-  sortAddresses,
   type AlarmLevel,
-  type IoAddress,
   type IoData,
   type IoPoint,
   type PairCode,

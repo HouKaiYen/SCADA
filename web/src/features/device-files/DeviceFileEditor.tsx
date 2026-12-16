@@ -10,7 +10,7 @@ import {
 } from '@/features/io/device-template-file';
 import { sampleTemplates } from '@/features/io/device-file-samples';
 import { TemplateEditor } from './TemplateEditor';
-import '@/features/communication/communication.css';
+import '@/features/communication';
 import './device-files.css';
 
 type Document = {

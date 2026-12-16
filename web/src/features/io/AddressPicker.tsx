@@ -1,18 +1,20 @@
 import { useState } from 'react';
-import { objectTypeOf } from './bacnet-objects';
 import {
+  objectTypeOf,
   addressRef,
-  bitLabel,
   isBacnet,
   isRegister,
-  pointsOnAddress,
   sortAddresses,
+  type IoAddress,
+  ModuleOptions,
+} from '@/features/communication';
+import {
+  bitLabel,
+  pointsOnAddress,
   sourceUsers,
   type Decode,
-  type IoAddress,
   type IoData,
 } from './io';
-import { ModuleOptions } from './ModuleOptions';
 import { decodeKinds } from './point-shared';
 import './io.css';
 

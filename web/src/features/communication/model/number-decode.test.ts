@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeSummary, defaultNumber, type NumberDecode } from './io';
+import { defaultConversion, type NumberConversion } from './register-format';
 import {
   convertAllFormats,
   decodeBcd,
@@ -8,8 +8,8 @@ import {
   parseRawValue,
 } from './number-decode';
 
-const decode = (values: Partial<NumberDecode>): NumberDecode => ({
-  ...defaultNumber,
+const decode = (values: Partial<NumberConversion>): NumberConversion => ({
+  ...defaultConversion,
   ...values,
 });
 
@@ -81,23 +81,8 @@ describe('parseRawValue', () => {
   });
 });
 
-describe('decodeSummary', () => {
-  it('標示 BCD、無效值與 10 的次方倍率', () => {
-    expect(
-      decodeSummary(
-        decode({
-          format: 'bcd16',
-          invalidValue: 0xffff,
-          multiplierSource: 'x',
-          multiplierPower: true,
-        }),
-      ),
-    ).toBe('bcd16｜放大倍率 10^位址｜無效值 0xFFFF');
-  });
-});
-
 describe('explainRegisters', () => {
-  const last = (registers: number[], values: Partial<NumberDecode>) =>
+  const last = (registers: number[], values: Partial<NumberConversion>) =>
     explainRegisters(registers, decode(values));
 
   it('uint16 直接為讀值，套用小數位', () => {

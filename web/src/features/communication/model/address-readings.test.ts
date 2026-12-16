@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { defaultNumber, type IoAddress, type IoData, type IoPoint } from './io';
+import type { IoAddress } from './address';
 import {
   byteOrders,
   conversionTable,
-  demoAddressReadings,
   encodeRegisters,
   faultText,
   readingText,
   type AddressReadings,
 } from './address-readings';
 import { explainRegisters } from './number-decode';
+import { defaultConversion } from './register-format';
 
 const reg = (offset: number, id = `r${offset}`): IoAddress => ({
   id,
@@ -130,82 +130,17 @@ describe('由工程值反推暫存器（示範讀值）', () => {
   for (const { format, value } of cases)
     for (const order of byteOrders)
       it(`${format}｜${order.label}`, () => {
-        const decode = { ...defaultNumber, format, ...order.order };
+        const decode = { ...defaultConversion, format, ...order.order };
         const registers = encodeRegisters(value, decode);
         expect(explainRegisters(registers, decode).value).toBeCloseTo(value, 3);
       });
 
   it('套用小數位與倍率', () => {
-    const decode = { ...defaultNumber, format: 'int16' as const, decimals: 1 };
+    const decode = {
+      ...defaultConversion,
+      format: 'int16' as const,
+      decimals: 1,
+    };
     expect(encodeRegisters(25.6, decode)).toEqual([256]);
-  });
-});
-
-describe('示範讀值', () => {
-  const point = (values: Partial<IoPoint>): IoPoint =>
-    ({
-      id: 'p',
-      addressId: 'r0',
-      equipmentId: 'e',
-      pointName: 'p',
-      writable: false,
-      decode: { kind: 'bit' },
-      offText: '',
-      onText: '',
-      unit: '',
-      alarm: {
-        enabled: false,
-        condition: 'on',
-        threshold: '',
-        text: '',
-        level: '一般',
-      },
-      ...values,
-    }) as IoPoint;
-  const data = (points: IoPoint[], online = true): IoData => ({
-    modules: [{ id: 'm', connectionId: 'c', name: 'M', unitId: 1, online }],
-    addresses: [reg(0), reg(1), reg(2)],
-    equipment: [],
-    points,
-  });
-
-  it('數值點位依解碼方式寫入各暫存器', () => {
-    const readings = demoAddressReadings(
-      data([
-        point({
-          decode: { ...defaultNumber, format: 'float32' },
-        }),
-      ]),
-      { r0: 12.5 },
-    );
-    expect(readings.r0).toEqual({ value: 0x4148 });
-    expect(readings.r1).toEqual({ value: 0 });
-  });
-
-  it('同一暫存器的多個位元合併', () => {
-    const readings = demoAddressReadings(
-      data([
-        point({ id: 'a', decode: { kind: 'registerBit', bit: 0 } }),
-        point({ id: 'b', decode: { kind: 'registerBit', bit: 3 } }),
-      ]),
-      { a: 1, b: 1 },
-    );
-    expect(readings.r0).toEqual({ value: 0b1001 });
-  });
-
-  it('模組離線時所有位址為讀取失敗', () => {
-    const readings = demoAddressReadings(data([], false), {});
-    expect(readings.r2).toEqual({ fault: { kind: 'offline' } });
-  });
-
-  it('套用指定的讀取失敗', () => {
-    const readings = demoAddressReadings(
-      data([]),
-      {},
-      {
-        r2: { kind: 'exception', code: 2 },
-      },
-    );
-    expect(readings.r2).toEqual({ fault: { kind: 'exception', code: 2 } });
   });
 });

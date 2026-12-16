@@ -1,8 +1,10 @@
 import { Fragment, useState, type ReactNode } from 'react';
-import type { LinkStatus } from '@/features/communication/communication';
+import { modulesOf, type ModbusModule } from '../model/address';
+import { moduleStatus, type AddressUsage } from '../model/address-usage';
+import type { LinkStatus } from '../model/communication';
+import type { CommunicationData } from '../model/communication-data';
 import { AddressPanel } from './AddressPanel';
-import { modulesOf, moduleStatus, type IoData, type ModbusModule } from './io';
-import './io.css';
+import './address.css';
 
 type Draft = { name: string; unitId: string };
 
@@ -14,14 +16,17 @@ export function ModulePanel({
   connectionId,
   transport,
   data,
+  usage,
   onChange,
   onReject,
   renderStatus,
 }: {
   connectionId: string;
   transport: 'tcp' | 'rtu';
-  data: IoData;
-  onChange: (next: IoData, message: string) => void;
+  data: CommunicationData;
+  /** 位址被點位使用的情形，由頁面提供 */
+  usage: AddressUsage;
+  onChange: (next: CommunicationData, message: string) => void;
   /** 操作被拒，資料不變 */
   onReject: (message: string) => void;
   renderStatus: (status: LinkStatus) => ReactNode;
@@ -98,9 +103,7 @@ export function ModulePanel({
         .filter((item) => item.moduleId === module.id)
         .map((item) => item.id),
     );
-    const assigned = data.points.filter((item) =>
-      ids.has(item.addressId),
-    ).length;
+    const assigned = usage.boundTo(module.id);
     if (assigned > 0) {
       onReject(
         `「${module.name}」有 ${assigned} 個位址已分配給設備，請先在 ③ 取消分配。`,
@@ -186,10 +189,7 @@ export function ModulePanel({
             const addresses = data.addresses.filter(
               (item) => item.moduleId === module.id,
             );
-            const ids = new Set(addresses.map((item) => item.id));
-            const assigned = data.points.filter((item) =>
-              ids.has(item.addressId),
-            ).length;
+            const assigned = usage.boundTo(module.id);
             const expanded = open === module.id;
             return (
               <Fragment key={module.id}>
@@ -207,7 +207,7 @@ export function ModulePanel({
                       {expanded ? ' ▲' : ' ▼'}
                     </button>
                   </td>
-                  <td>{renderStatus(moduleStatus(module, data))}</td>
+                  <td>{renderStatus(moduleStatus(module, usage))}</td>
                   <td>
                     <div className="row-actions">
                       <button type="button" onClick={() => start(module)}>
@@ -225,6 +225,7 @@ export function ModulePanel({
                       <AddressPanel
                         module={module}
                         data={data}
+                        usage={usage}
                         onChange={onChange}
                         onReject={onReject}
                       />

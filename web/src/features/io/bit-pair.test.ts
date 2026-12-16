@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   emptyAlarm,
-  type IoAddress,
   type IoData,
   type IoPoint,
   usedAddresses,
   rangeLabel,
   pointProblem,
 } from './io';
+import { type IoAddress } from '@/features/communication';
 import {
   pairAlarmLevel,
   pairCandidates,

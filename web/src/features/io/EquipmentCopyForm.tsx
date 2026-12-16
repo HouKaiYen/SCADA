@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { refreshAlarmTexts } from './alarm-defaults';
 import { copyEquipment, suggestedOffset } from './equipment-copy';
-import { formatRef, type Equipment, type IoData } from './io';
+import { formatRef } from '@/features/communication';
+import { type Equipment, type IoData } from './io';
 import { hasPages } from './meter';
 import { siteInfo } from './point-shared';
 import './io.css';

@@ -1,10 +1,5 @@
-import {
-  formatRef,
-  type Equipment,
-  type IoAddress,
-  type IoData,
-  type IoPoint,
-} from './io';
+import { formatRef, type IoAddress } from '@/features/communication';
+import { type Equipment, type IoData, type IoPoint } from './io';
 
 export type CopyOptions = { name: string; pageId: string; offset: number };
 

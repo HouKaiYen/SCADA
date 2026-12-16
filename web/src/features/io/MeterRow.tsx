@@ -1,4 +1,5 @@
-import { addressRef, type Equipment, type IoAddress, type IoData } from './io';
+import { addressRef, type IoAddress } from '@/features/communication';
+import { type Equipment, type IoData } from './io';
 import {
   freeMeterAddresses,
   meterPoint,
