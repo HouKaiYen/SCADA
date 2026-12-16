@@ -75,6 +75,34 @@ describe('預覽資料升版', () => {
     ]);
   });
 
+  it('舊版完整資料儲存時，模組與位址改存到通訊資料，讀回內容不變', () => {
+    store.set('scada-preview-io-v19', JSON.stringify(previous));
+    const loaded = loadIo();
+    saveIo(loaded);
+    expect(JSON.parse(store.get('scada-preview-communication-v1')!)).toEqual({
+      modules: loaded.modules,
+      addresses: loaded.addresses,
+    });
+    expect(
+      Object.keys(JSON.parse(store.get('scada-preview-equipment-v1')!)),
+    ).toEqual(['equipment', 'points']);
+    store.delete('scada-preview-io-v19');
+    expect(loadIo()).toEqual(loaded);
+  });
+
+  it('通訊資料與設備資料分開保存時合併讀取', () => {
+    const communication = {
+      modules: previous.modules,
+      addresses: [
+        { id: 'a', moduleId: 'm', area: 'coil', offset: 0, note: '' },
+      ],
+    };
+    const equipment = { equipment: previous.equipment, points: [] };
+    store.set('scada-preview-communication-v1', JSON.stringify(communication));
+    store.set('scada-preview-equipment-v1', JSON.stringify(equipment));
+    expect(loadIo()).toEqual({ ...communication, ...equipment });
+  });
+
   it('示範資料的能源管理設備不指定頁面', () => {
     expect(
       loadIo()

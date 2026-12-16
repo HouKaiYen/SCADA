@@ -1,4 +1,6 @@
 import {
+  loadCommunicationData,
+  saveCommunicationData,
   type ReadFault,
   type Area,
   type BacnetDevice,
@@ -1065,7 +1067,7 @@ function withPageIds(data: IoData): IoData {
   };
 }
 
-/** 各版本升到下一版的補充，依序套用；設備與點位的既有設定不變。 */
+/** 舊版的完整預覽資料（模組、位址、設備與點位同存一個鍵）：各版本升到下一版的補充，依序套用。 */
 const firstVersion = 13;
 const upgrades: readonly ((data: IoData) => IoData)[] = [
   (data) => upgrade(data, bacnetDevices, bacnetObjects),
@@ -1075,11 +1077,30 @@ const upgrades: readonly ((data: IoData) => IoData)[] = [
   withFireWater,
   withoutEnergyPages,
 ];
-const currentVersion = firstVersion + upgrades.length;
+const lastVersion = firstVersion + upgrades.length;
 
-export function loadIo(): IoData {
+/** 設備與點位；模組與位址存在通訊資料（communication-data-store）。 */
+const equipmentKey = 'scada-preview-equipment-v1';
+
+function loadEquipmentData(): Pick<IoData, 'equipment' | 'points'> | undefined {
   try {
-    for (let version = currentVersion; version >= firstVersion; version--) {
+    const value: unknown = JSON.parse(
+      localStorage.getItem(equipmentKey) ?? 'null',
+    );
+    if (typeof value !== 'object' || value === null) return undefined;
+    const { equipment, points } = value as Record<string, unknown>;
+    return Array.isArray(equipment) && Array.isArray(points)
+      ? ({ equipment, points } as Pick<IoData, 'equipment' | 'points'>)
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** 讀取舊版的完整預覽資料並升到最新；沒有時為示範資料。 */
+function loadLegacyIo(): IoData {
+  try {
+    for (let version = lastVersion; version >= firstVersion; version--) {
       const value = localStorage.getItem(keyOf(version));
       if (value !== null)
         return upgrades
@@ -1095,8 +1116,23 @@ export function loadIo(): IoData {
   return structuredClone(demo);
 }
 
-export function saveIo(data: IoData) {
-  localStorage.setItem(keyOf(currentVersion), JSON.stringify(data));
+/** 通訊資料與設備資料各自讀取；尚未分開保存的部分取自舊版完整資料或示範資料。 */
+export function loadIo(): IoData {
+  const communication = loadCommunicationData();
+  const equipment = loadEquipmentData();
+  if (communication && equipment) return { ...communication, ...equipment };
+  const legacy = loadLegacyIo();
+  return {
+    modules: communication?.modules ?? legacy.modules,
+    addresses: communication?.addresses ?? legacy.addresses,
+    equipment: equipment?.equipment ?? legacy.equipment,
+    points: equipment?.points ?? legacy.points,
+  };
+}
+
+export function saveIo({ modules, addresses, equipment, points }: IoData) {
+  saveCommunicationData({ modules, addresses });
+  localStorage.setItem(equipmentKey, JSON.stringify({ equipment, points }));
 }
 
 /** 各迴路依項目順序的示範讀值（工程值），以起始位址對應。 */
