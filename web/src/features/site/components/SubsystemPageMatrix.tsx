@@ -4,12 +4,12 @@ import { EquipmentIcon } from '@/shared/ui';
 import { hasPages, subsystemIcon } from '@/features/subsystems';
 import {
   isBoardPage,
-  setFloorBlock,
-  toggleFloorColumn,
-  toggleSubsystemFloor,
+  setPageBlock,
+  togglePageColumn,
+  toggleSubsystemPage,
   toggleSubsystemRow,
   type SitePage,
-  type SubsystemFloors,
+  type SubsystemPages,
 } from '../model/site-pages';
 import './site-settings.css';
 
@@ -35,21 +35,21 @@ function cellAt(table: Element | null, x: number, y: number): Cell | undefined {
 
 /** 子系統 × 頁面的選取矩陣，可拖曳塗選；頁面欄由左到右對應清單由下到上。 */
 export function SubsystemPageMatrix({
-  floors,
+  pages,
   subsystems,
-  subsystemFloors,
+  subsystemPages,
   enabled,
   errors,
-  onFloorsChange,
+  onPagesChange,
   onEnabledChange,
   onOrderChange,
 }: {
-  floors: readonly SitePage[];
+  pages: readonly SitePage[];
   subsystems: readonly SubsystemRow[];
-  subsystemFloors: SubsystemFloors;
+  subsystemPages: SubsystemPages;
   enabled: Readonly<Record<string, boolean>>;
   errors: Readonly<Record<string, string>>;
-  onFloorsChange: (value: SubsystemFloors) => void;
+  onPagesChange: (value: SubsystemPages) => void;
   onEnabledChange: (id: string, value: boolean) => void;
   /** 子系統 id，依新的顯示順序 */
   onOrderChange: (ids: string[]) => void;
@@ -142,9 +142,9 @@ export function SubsystemPageMatrix({
         finish();
         const { to } = current;
         if (to.row === from.row && to.column === from.column) return;
-        onFloorsChange(
-          setFloorBlock(
-            subsystemFloors,
+        onPagesChange(
+          setPageBlock(
+            subsystemPages,
             subsystems
               .filter(
                 (item, row) =>
@@ -153,11 +153,11 @@ export function SubsystemPageMatrix({
                   between(row, from.row, to.row),
               )
               .map((item) => item.id),
-            floors
+            pages
               .filter((_, column) => between(column, from.column, to.column))
               .map((item) => item.id),
             selected,
-            floors,
+            pages,
           ),
         );
       },
@@ -187,19 +187,19 @@ export function SubsystemPageMatrix({
             <tr>
               <th scope="col">子系統</th>
               <th scope="col">啟用</th>
-              {floors.map((floor) => (
+              {pages.map((floor) => (
                 <th scope="col" key={floor.id}>
                   <button
                     type="button"
                     disabled={enabledIds.length === 0}
                     aria-label={`切換所有已啟用子系統的 ${floor.name}`}
                     onClick={() =>
-                      onFloorsChange(
-                        toggleFloorColumn(
-                          subsystemFloors,
+                      onPagesChange(
+                        togglePageColumn(
+                          subsystemPages,
                           floor.id,
                           enabledIds,
-                          floors,
+                          pages,
                         ),
                       )
                     }
@@ -217,7 +217,7 @@ export function SubsystemPageMatrix({
             {subsystems.map((subsystem, row) => {
               const active = enabled[subsystem.id] ?? false;
               const paged = hasPages(subsystem.id);
-              const selected = subsystemFloors[subsystem.id] ?? [];
+              const selected = subsystemPages[subsystem.id] ?? [];
               const error = errors[subsystem.id];
               return (
                 <tr
@@ -267,11 +267,11 @@ export function SubsystemPageMatrix({
                           error ? `subsystem-error-${subsystem.id}` : undefined
                         }
                         onClick={() =>
-                          onFloorsChange(
+                          onPagesChange(
                             toggleSubsystemRow(
-                              subsystemFloors,
+                              subsystemPages,
                               subsystem.id,
-                              floors,
+                              pages,
                             ),
                           )
                         }
@@ -302,13 +302,13 @@ export function SubsystemPageMatrix({
                   {!paged && (
                     <td
                       className="page-cell page-cell--none"
-                      colSpan={floors.length}
+                      colSpan={pages.length}
                     >
                       沒有平面圖頁面，以卡片顯示
                     </td>
                   )}
                   {paged &&
-                    floors.map((floor, column) => {
+                    pages.map((floor, column) => {
                       const checked = selected.includes(floor.id);
                       const painting =
                         active && paint && inPaint(paint, row, column);
@@ -335,12 +335,12 @@ export function SubsystemPageMatrix({
                             disabled={!active}
                             checked={checked}
                             onChange={() =>
-                              onFloorsChange(
-                                toggleSubsystemFloor(
-                                  subsystemFloors,
+                              onPagesChange(
+                                toggleSubsystemPage(
+                                  subsystemPages,
                                   subsystem.id,
                                   floor.id,
-                                  floors,
+                                  pages,
                                 ),
                               )
                             }

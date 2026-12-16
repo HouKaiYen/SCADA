@@ -8,7 +8,7 @@ import {
 
 const pump = {
   subsystemId: 'fire',
-  floorId: '3F',
+  pageId: '3F',
   placements: [{ subsystemId: 'water', pageId: '3F' }],
 };
 const at = (subsystemId: string, pageId: string) => ({ subsystemId, pageId });

@@ -52,8 +52,8 @@ export function AlarmStep({
 
   const place = placeOf(data, site);
   const rows = alarmRows(data, place);
-  const [groups, setGroups] = useState(() => loadGroups(rows, site.floors));
-  const context = { floors: site.floors, createId: () => crypto.randomUUID() };
+  const [groups, setGroups] = useState(() => loadGroups(rows, site.pages));
+  const context = { pages: site.pages, createId: () => crypto.randomUUID() };
 
   function changeData(next: IoData) {
     setData(next);
@@ -108,7 +108,7 @@ export function AlarmStep({
       <AlarmGroupTable
         groups={groups}
         rows={rows}
-        floors={site.floors}
+        pages={site.pages}
         onChange={(next) => changeGroups(next)}
         onTry={(group, members) =>
           setTrial({

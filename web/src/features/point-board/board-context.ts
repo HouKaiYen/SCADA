@@ -26,7 +26,7 @@ export function loadBoardContext(): BoardContext {
   const data = loadIo();
   const site = siteInfo();
   const rows = alarmRows(data, placeOf(data, site));
-  return { data, site, rows, groups: loadGroups(rows, site.floors) };
+  return { data, site, rows, groups: loadGroups(rows, site.pages) };
 }
 
 export type BoardEntry = {
@@ -76,7 +76,7 @@ export function resolveItem(
     );
   }
   const placeOf = (equipment: Equipment) =>
-    `${site.subsystemName(equipment.subsystemId)}｜${site.floorName(equipment.floorId)}`;
+    `${site.subsystemName(equipment.subsystemId)}｜${site.pageName(equipment.pageId)}`;
   if (item.kind === 'equipment') {
     const equipment = data.equipment.find(({ id }) => id === item.id);
     return (

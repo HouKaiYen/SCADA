@@ -175,7 +175,7 @@ const meterEquipment: readonly Equipment[] = [
     id: 'meter-e1',
     name: '3F 空調迴路',
     subsystemId: 'energy',
-    floorId: '',
+    pageId: '',
     icon: 'meter',
     meter: { kind: 'electric', moduleId: 'pm-10' },
   },
@@ -183,7 +183,7 @@ const meterEquipment: readonly Equipment[] = [
     id: 'meter-e2',
     name: '3F 插座迴路',
     subsystemId: 'energy',
-    floorId: '',
+    pageId: '',
     icon: 'meter',
     meter: { kind: 'electric', moduleId: 'pm-10' },
   },
@@ -191,7 +191,7 @@ const meterEquipment: readonly Equipment[] = [
     id: 'meter-w1',
     name: '3F 總水表',
     subsystemId: 'energy',
-    floorId: '',
+    pageId: '',
     icon: 'waterMeter',
     meter: { kind: 'water', moduleId: 'wm-10' },
   },
@@ -234,7 +234,7 @@ const climateEquipment: Equipment = {
   id: 'th-3f',
   name: '3F 溫濕度',
   subsystemId: 'hvac',
-  floorId: '3F',
+  pageId: '3F',
   icon: 'temperature',
   pinned: true,
 };
@@ -255,7 +255,7 @@ const climatePoints = [
 /** 補上溫濕度感測器；3F 已有空調設備時一併建立示範設備。 */
 function withClimate(data: IoData): IoData {
   const hasHvac = data.equipment.some(
-    ({ subsystemId, floorId }) => subsystemId === 'hvac' && floorId === '3F',
+    ({ subsystemId, pageId }) => subsystemId === 'hvac' && pageId === '3F',
   );
   return {
     ...data,
@@ -288,7 +288,7 @@ const loopEquipment: Equipment = {
   id: 'facp-2',
   name: 'R 型受信總機',
   subsystemId: 'fire',
-  floorId: '3F',
+  pageId: '3F',
   icon: 'alarmHorn',
 };
 const loopPoints = loopFloors.flatMap((floor, index) =>
@@ -317,7 +317,7 @@ const loopPoints = loopFloors.flatMap((floor, index) =>
 /** 補上各樓層消防迴路；3F 已有消防設備時一併建立示範總機。 */
 function withFireLoops(data: IoData): IoData {
   const hasFire = data.equipment.some(
-    ({ subsystemId, floorId }) => subsystemId === 'fire' && floorId === '3F',
+    ({ subsystemId, pageId }) => subsystemId === 'fire' && pageId === '3F',
   );
   return {
     ...data,
@@ -351,7 +351,7 @@ const fireWaterEquipment: readonly Equipment[] = [
     id: 'fp-01',
     name: '消防泵浦 FP-01',
     subsystemId: 'fire',
-    floorId: '3F',
+    pageId: '3F',
     icon: 'pump',
     runPointId: `${at('fw-01', 'discreteInput', 0)}-運轉`,
   },
@@ -359,7 +359,7 @@ const fireWaterEquipment: readonly Equipment[] = [
     id: 'ft-01',
     name: '消防水箱 FT-01',
     subsystemId: 'fire',
-    floorId: '3F',
+    pageId: '3F',
     icon: 'waterLevel',
   },
 ];
@@ -401,7 +401,7 @@ function withFireWater(data: IoData): IoData {
       : item,
   );
   const hasFire = equipment.some(
-    ({ subsystemId, floorId }) => subsystemId === 'fire' && floorId === '3F',
+    ({ subsystemId, pageId }) => subsystemId === 'fire' && pageId === '3F',
   );
   return {
     modules: [...data.modules, fireWaterModule],
@@ -542,7 +542,7 @@ const demo: IoData = withFireWater(
           id: 'ch-01',
           name: '冰水主機 CH-01',
           subsystemId: 'hvac',
-          floorId: '3F',
+          pageId: '3F',
           icon: 'acSwitch',
           runPointId: `${at('bac-ch-01', 'binaryInput', 1)}-運轉狀態`,
         },
@@ -550,7 +550,7 @@ const demo: IoData = withFireWater(
           id: 'ahu-01',
           name: '空調箱 AHU-01',
           subsystemId: 'hvac',
-          floorId: '3F',
+          pageId: '3F',
           icon: 'acSwitch',
           runPointId: `${at('io-b1a', 'coil', 0)}-運轉回授`,
         },
@@ -558,7 +558,7 @@ const demo: IoData = withFireWater(
           id: 'ef-01',
           name: '排風機 EF-01',
           subsystemId: 'ventilation',
-          floorId: '3F',
+          pageId: '3F',
           icon: 'fan',
           runPointId: `${at('io-b1a', 'coil', 2)}-運轉回授`,
         },
@@ -566,35 +566,35 @@ const demo: IoData = withFireWater(
           id: 'mdb-01',
           name: '主配電盤 MDB-01',
           subsystemId: 'power',
-          floorId: '3F',
+          pageId: '3F',
           icon: 'meter',
         },
         {
           id: 'facp',
           name: '消防受信總機',
           subsystemId: 'fire',
-          floorId: '3F',
+          pageId: '3F',
           icon: 'alarmHorn',
         },
         {
           id: 'l-3f',
           name: '公共照明 L-3F',
           subsystemId: 'lighting',
-          floorId: '3F',
+          pageId: '3F',
           icon: 'light',
         },
         {
           id: 'wt-01',
           name: '蓄水池 WT-01',
           subsystemId: 'water',
-          floorId: '3F',
+          pageId: '3F',
           icon: 'waterLevel',
         },
         {
           id: 'p-02',
           name: '揚水泵 P-02',
           subsystemId: 'water',
-          floorId: '3F',
+          pageId: '3F',
           icon: 'pump',
           runPointId: `${at('pc-02', 'discreteInput', 0)}-運轉回授`,
         },
@@ -602,7 +602,7 @@ const demo: IoData = withFireWater(
           id: 'ats-1',
           name: 'ATS-1',
           subsystemId: 'power',
-          floorId: '3F',
+          pageId: '3F',
           icon: 'ats',
           runPointId: `${at('io-1f', 'discreteInput', 3)}-ATS 回授`,
         },
@@ -610,7 +610,7 @@ const demo: IoData = withFireWater(
           id: 'ac-1',
           name: '冷氣 AC-1',
           subsystemId: 'hvac',
-          floorId: '3F',
+          pageId: '3F',
           icon: 'acSwitch',
           runPointId: `${at('ddc-01', 'inputRegister', 1)}-電源狀態`,
           pinned: true,
@@ -619,14 +619,14 @@ const demo: IoData = withFireWater(
           id: 'elv-1',
           name: '電梯 1',
           subsystemId: 'elevator',
-          floorId: '3F',
+          pageId: '3F',
           icon: 'elevator',
         },
         {
           id: 'zone-1f',
           name: '3F 保全區',
           subsystemId: 'safety',
-          floorId: '3F',
+          pageId: '3F',
           icon: 'infrared',
         },
       ],
@@ -1047,8 +1047,19 @@ function withoutEnergyPages(data: IoData): IoData {
   return {
     ...data,
     equipment: data.equipment.map((item) =>
-      hasPages(item.subsystemId) ? item : { ...item, floorId: '' },
+      hasPages(item.subsystemId) ? item : { ...item, pageId: '' },
     ),
+  };
+}
+
+/** 設備所在頁面的欄位原名 floorId，讀取舊資料時改為 pageId。 */
+function withPageIds(data: IoData): IoData {
+  return {
+    ...data,
+    equipment: data.equipment.map((item) => {
+      const { floorId, ...rest } = item as Equipment & { floorId?: string };
+      return floorId === undefined ? item : { ...rest, pageId: floorId };
+    }),
   };
 }
 
@@ -1071,7 +1082,10 @@ export function loadIo(): IoData {
       if (value !== null)
         return upgrades
           .slice(version - firstVersion)
-          .reduce((data, next) => next(data), JSON.parse(value) as IoData);
+          .reduce(
+            (data, next) => next(data),
+            withPageIds(JSON.parse(value) as IoData),
+          );
     }
   } catch {
     // 資料損壞時使用示範資料

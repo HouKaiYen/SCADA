@@ -28,7 +28,7 @@ function placementRows(allowPlan: boolean): PlacementRow[] {
     .map(({ id, name }) => ({
       subsystemId: id,
       name,
-      plans: allowPlan && hasEquipmentPlan(id) ? site.floorsOf(id) : [],
+      plans: allowPlan && hasEquipmentPlan(id) ? site.pagesOf(id) : [],
       boards: boards.filter((ref) => ref.subsystemId === id),
     }))
     .filter(({ plans, boards: own }) => plans.length + own.length > 0);
@@ -36,7 +36,7 @@ function placementRows(allowPlan: boolean): PlacementRow[] {
 
 type Target = {
   /** 設備的所在頁面；點位沒有 */
-  readonly primary?: Pick<Equipment, 'subsystemId' | 'floorId'>;
+  readonly primary?: Pick<Equipment, 'subsystemId' | 'pageId'>;
   readonly placements?: readonly PagePlacement[];
   readonly item: BoardItem;
 };

@@ -44,7 +44,7 @@ export function equipmentAppears(
     )
     .map(({ subsystemId, page }) => ({ subsystemId, pageId: page.id }));
   return [
-    { subsystemId: equipment.subsystemId, pageId: equipment.floorId },
+    { subsystemId: equipment.subsystemId, pageId: equipment.pageId },
     ...(equipment.placements ?? []),
     ...points.flatMap((point) => point.placements ?? []),
     ...boards,

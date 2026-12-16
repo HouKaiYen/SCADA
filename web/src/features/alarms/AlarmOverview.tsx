@@ -44,7 +44,7 @@ export function AlarmOverview({
 }) {
   const [view, setView] = useState<View>('set');
   const [subsystemId, setSubsystemId] = useState('all');
-  const [floorId, setFloorId] = useState('all');
+  const [pageId, setFloorId] = useState('all');
   const [level, setLevel] = useState('all');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [nextLevel, setNextLevel] = useState<AlarmLevel>('重大');
@@ -52,7 +52,7 @@ export function AlarmOverview({
   const placed = rows.filter(
     ({ equipment }) =>
       (subsystemId === 'all' || equipment.subsystemId === subsystemId) &&
-      (floorId === 'all' || equipment.floorId === floorId),
+      (pageId === 'all' || equipment.pageId === pageId),
   );
   const shownLevel = (row: AlarmRow) =>
     groupOf(groups, row.key)?.level ?? row.level;
@@ -105,11 +105,11 @@ export function AlarmOverview({
         />
         <select
           aria-label="篩選頁面"
-          value={floorId}
+          value={pageId}
           onChange={(event) => setFloorId(event.target.value)}
         >
           <option value="all">全部頁面</option>
-          {[...site.floors].reverse().map(({ id, name }) => (
+          {[...site.pages].reverse().map(({ id, name }) => (
             <option key={id} value={id}>
               {name}
             </option>
@@ -269,7 +269,7 @@ export function AlarmOverview({
                   </th>
                   <td className="alarm-muted">
                     {site.subsystemName(equipment.subsystemId)}／
-                    {site.floorName(equipment.floorId)}
+                    {site.pageName(equipment.pageId)}
                   </td>
                   {view === 'set' && (
                     <>

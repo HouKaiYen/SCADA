@@ -49,8 +49,8 @@ export function DeviceImportDialog({
   const [unitId, setUnitId] = useState('1');
   const [loops, setLoops] = useState('');
   const [name, setName] = useState('');
-  const [floorId, setFloorId] = useState('');
-  const floors = template ? site.floorsOf(template.subsystemId) : [];
+  const [pageId, setFloorId] = useState('');
+  const pages = template ? site.pagesOf(template.subsystemId) : [];
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -94,7 +94,7 @@ export function DeviceImportDialog({
     unitId: bacnet ? '' : unitId,
     loops,
     name,
-    floor: floorId,
+    floor: pageId,
   };
   const checked = toImportRow(1, fields);
   const plan =
@@ -253,10 +253,10 @@ export function DeviceImportDialog({
                   <span>頁面</span>
                   <select
                     aria-label="頁面"
-                    value={floorId}
+                    value={pageId}
                     onChange={(event) => setFloorId(event.target.value)}
                   >
-                    {floors.map((item, index) => (
+                    {pages.map((item, index) => (
                       <option key={item.id} value={index === 0 ? '' : item.id}>
                         {item.name}
                       </option>

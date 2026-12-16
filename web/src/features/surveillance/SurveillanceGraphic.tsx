@@ -71,7 +71,7 @@ export function SurveillanceGraphic({
               <p>本頁尚未設定攝影機。</p>
             )}
           </section>
-          <PinnedEquipment subsystemId="surveillance" floorId={floor.id} />
+          <PinnedEquipment subsystemId="surveillance" pageId={floor.id} />
         </>
       }
     >

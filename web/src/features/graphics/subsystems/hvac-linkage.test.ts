@@ -42,8 +42,8 @@ describe('溫濕度連動', () => {
       ...values,
     });
     const equipment = [
-      { id: 'th', name: '', subsystemId: 'hvac', floorId: 'a', pinned: true },
-      { id: 'ac', name: '', subsystemId: 'hvac', floorId: 'a' },
+      { id: 'th', name: '', subsystemId: 'hvac', pageId: 'a', pinned: true },
+      { id: 'ac', name: '', subsystemId: 'hvac', pageId: 'a' },
     ];
     const data: IoData = {
       modules: [],

@@ -6,7 +6,7 @@ import {
   type IoPoint,
 } from './io';
 
-export type CopyOptions = { name: string; floorId: string; offset: number };
+export type CopyOptions = { name: string; pageId: string; offset: number };
 
 /** 同模組、同區段位移後的位址。 */
 function shifted(
@@ -29,7 +29,7 @@ function shifted(
 export function copyEquipment(
   data: IoData,
   equipmentId: string,
-  { name, floorId, offset }: CopyOptions,
+  { name, pageId, offset }: CopyOptions,
   createId: () => string,
 ): { data: IoData; equipment?: Equipment; missing: string[] } {
   const source = data.equipment.find((item) => item.id === equipmentId);
@@ -58,7 +58,7 @@ export function copyEquipment(
     ...source,
     id: createId(),
     name,
-    floorId,
+    pageId,
     runPointId: source.runPointId && ids.get(source.runPointId),
     cardRows: source.cardRows?.map((row) =>
       row.flatMap((id) => ids.get(id) ?? []),

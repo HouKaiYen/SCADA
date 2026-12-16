@@ -7,7 +7,7 @@ const water: Equipment = {
   id: 'w1',
   name: '總水表',
   subsystemId: 'energy',
-  floorId: '3F',
+  pageId: '3F',
   meter: { kind: 'water', moduleId: 'wm' },
 };
 const address = {

@@ -45,7 +45,7 @@ const isTyping = (target: EventTarget | null) =>
 
 /** 照明編輯圖面：點、線、面模式選取，拖曳或按 G 移動，可鎖定 X、Y 軸。 */
 export function LightEditorPlan({
-  floorName,
+  pageName,
   image,
   lights,
   selectedId,
@@ -54,7 +54,7 @@ export function LightEditorPlan({
   onSelect,
   onChange,
 }: {
-  floorName: string;
+  pageName: string;
   image: FloorPlanImage;
   lights: readonly Light[];
   selectedId?: string;
@@ -210,7 +210,7 @@ export function LightEditorPlan({
       <LightingPlan
         image={image}
         ref={svg}
-        aria-label={`${floorName} 照明編輯圖面`}
+        aria-label={`${pageName} 照明編輯圖面`}
         onPointerDown={() => onSelect(undefined)}
       >
         {lights.map((light) => (

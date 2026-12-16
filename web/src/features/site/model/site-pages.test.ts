@@ -2,22 +2,22 @@ import { describe, expect, it } from 'vitest';
 import {
   addFloorRange,
   expandFloorRange,
-  floorUsers,
+  pageUsers,
   selectAllWhenEmpty,
-  setFloorBlock,
+  setPageBlock,
   insertFloors,
   maxFloorRange,
-  moveFloor,
+  movePage,
   parseFloorLevel,
-  toggleFloorColumn,
-  toggleSubsystemFloor,
+  togglePageColumn,
+  toggleSubsystemPage,
   toggleSubsystemRow,
-  validateFloorNames,
+  validatePageNames,
   type SitePage,
 } from './site-pages';
 
 const floor = (name: string, id = name): SitePage => ({ id, name });
-const names = (floors: readonly SitePage[]) => floors.map((item) => item.name);
+const names = (pages: readonly SitePage[]) => pages.map((item) => item.name);
 const range = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, index) =>
     floor(`${from + index}F`),
@@ -65,8 +65,8 @@ describe('expandFloorRange', () => {
 
 describe('insertFloors', () => {
   it('新樓層依高低插入既有可辨識的樓層之間', () => {
-    const floors = [...range(3, 12), floor('RF')];
-    const result = insertFloors(floors, [
+    const pages = [...range(3, 12), floor('RF')];
+    const result = insertFloors(pages, [
       floor('B1'),
       floor('1F'),
       floor('13F'),
@@ -81,8 +81,8 @@ describe('insertFloors', () => {
   });
 
   it('無法辨識高低的既有樓層位置不變', () => {
-    const floors = [floor('1F'), floor('M1'), floor('2F')];
-    expect(names(insertFloors(floors, [floor('3F')]))).toEqual([
+    const pages = [floor('1F'), floor('M1'), floor('2F')];
+    expect(names(insertFloors(pages, [floor('3F')]))).toEqual([
       '1F',
       'M1',
       '2F',
@@ -102,7 +102,7 @@ describe('addFloorRange', () => {
     );
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(names(result.floors)).toEqual([
+    expect(names(result.pages)).toEqual([
       'B3',
       'B2',
       'B1',
@@ -111,28 +111,28 @@ describe('addFloorRange', () => {
       ...names(range(3, 12)),
     ]);
     expect(result.added).toBe(4);
-    expect(result.floors[3]).toEqual(floor('1F'));
+    expect(result.pages[3]).toEqual(floor('1F'));
   });
 
   it('範圍無效時不新增', () => {
-    const floors = range(3, 5);
-    const result = addFloorRange(floors, 'X', '2F', () => 'id');
+    const pages = range(3, 5);
+    const result = addFloorRange(pages, 'X', '2F', () => 'id');
     expect(result.ok).toBe(false);
   });
 });
 
 describe('moveFloor', () => {
   it('往上移與往下移，邊界時不變', () => {
-    const floors = [floor('1F'), floor('M1'), floor('2F')];
-    expect(names(moveFloor(floors, 'M1', 1))).toEqual(['1F', '2F', 'M1']);
-    expect(names(moveFloor(floors, 'M1', -1))).toEqual(['M1', '1F', '2F']);
-    expect(moveFloor(floors, '2F', 1)).toBe(floors);
+    const pages = [floor('1F'), floor('M1'), floor('2F')];
+    expect(names(movePage(pages, 'M1', 1))).toEqual(['1F', '2F', 'M1']);
+    expect(names(movePage(pages, 'M1', -1))).toEqual(['M1', '1F', '2F']);
+    expect(movePage(pages, '2F', 1)).toBe(pages);
   });
 });
 
 describe('validateFloorNames', () => {
   it('空白名稱與忽略大小寫的重複名稱都會標示錯誤', () => {
-    const errors = validateFloorNames([
+    const errors = validatePageNames([
       floor(' ', 'a'),
       floor('B1', 'b'),
       floor('b1 ', 'c'),
@@ -146,14 +146,14 @@ describe('validateFloorNames', () => {
   });
 
   it('名稱合法時沒有錯誤', () => {
-    expect(validateFloorNames(range(1, 3))).toEqual({});
+    expect(validatePageNames(range(1, 3))).toEqual({});
   });
 });
 
 describe('floorUsers', () => {
   it('列出配置該樓層的子系統（含未啟用的子系統）', () => {
     expect(
-      floorUsers('B1', {
+      pageUsers('B1', {
         parking: ['B2', 'B1'],
         lighting: ['B1', '1F'],
         water: [],
@@ -163,14 +163,14 @@ describe('floorUsers', () => {
 });
 
 describe('toggleFloorColumn', () => {
-  const floors = [floor('B1'), floor('1F'), floor('2F')];
+  const pages = [floor('B1'), floor('1F'), floor('2F')];
 
   it('部分已啟用子系統未勾選時全部勾選，未啟用的不變', () => {
-    const result = toggleFloorColumn(
+    const result = togglePageColumn(
       { parking: ['B1'], lighting: ['1F'], water: [] },
       '1F',
       ['parking', 'lighting'],
-      floors,
+      pages,
     );
     expect(result).toEqual({
       parking: ['B1', '1F'],
@@ -180,55 +180,55 @@ describe('toggleFloorColumn', () => {
   });
 
   it('已啟用子系統全部已勾選時全部取消', () => {
-    const result = toggleFloorColumn(
+    const result = togglePageColumn(
       { parking: ['1F'], lighting: ['1F', '2F'], water: ['1F'] },
       '1F',
       ['parking', 'lighting'],
-      floors,
+      pages,
     );
     expect(result).toEqual({ parking: [], lighting: ['2F'], water: ['1F'] });
   });
 });
 
 describe('toggleSubsystemRow', () => {
-  const floors = [floor('B1'), floor('1F'), floor('2F')];
+  const pages = [floor('B1'), floor('1F'), floor('2F')];
 
   it('未全選時全選，依案場樓層排序', () => {
-    expect(toggleSubsystemRow({ parking: ['2F'] }, 'parking', floors)).toEqual({
+    expect(toggleSubsystemRow({ parking: ['2F'] }, 'parking', pages)).toEqual({
       parking: ['B1', '1F', '2F'],
     });
   });
 
   it('已全選時全部取消', () => {
     expect(
-      toggleSubsystemRow({ parking: ['B1', '1F', '2F'] }, 'parking', floors),
+      toggleSubsystemRow({ parking: ['B1', '1F', '2F'] }, 'parking', pages),
     ).toEqual({ parking: [] });
   });
 });
 
 describe('toggleSubsystemFloor', () => {
   it('勾選時依案場樓層排序，再點一次取消', () => {
-    const floors = [floor('B1'), floor('1F'), floor('2F')];
-    const checked = toggleSubsystemFloor(
+    const pages = [floor('B1'), floor('1F'), floor('2F')];
+    const checked = toggleSubsystemPage(
       { parking: ['2F'] },
       'parking',
       'B1',
-      floors,
+      pages,
     );
     expect(checked).toEqual({ parking: ['B1', '2F'] });
-    expect(toggleSubsystemFloor(checked, 'parking', 'B1', floors)).toEqual({
+    expect(toggleSubsystemPage(checked, 'parking', 'B1', pages)).toEqual({
       parking: ['2F'],
     });
   });
 });
 
 describe('setFloorBlock', () => {
-  const floors = [floor('B1'), floor('1F'), floor('2F')];
+  const pages = [floor('B1'), floor('1F'), floor('2F')];
   const current = { hvac: ['2F'], power: ['B1', '1F'], parking: ['B1'] };
 
   it('一次選取框內的所有頁面，依案場頁面排序，框外不變', () => {
     expect(
-      setFloorBlock(current, ['hvac', 'power'], ['1F', 'B1'], true, floors),
+      setPageBlock(current, ['hvac', 'power'], ['1F', 'B1'], true, pages),
     ).toEqual({
       hvac: ['B1', '1F', '2F'],
       power: ['B1', '1F'],
@@ -238,16 +238,16 @@ describe('setFloorBlock', () => {
 
   it('一次取消框內的所有頁面，框外不變', () => {
     expect(
-      setFloorBlock(current, ['hvac', 'power'], ['1F', '2F'], false, floors),
+      setPageBlock(current, ['hvac', 'power'], ['1F', '2F'], false, pages),
     ).toEqual({ hvac: [], power: ['B1'], parking: ['B1'] });
   });
 });
 
 describe('selectAllWhenEmpty', () => {
-  const floors = [floor('B1'), floor('1F')];
+  const pages = [floor('B1'), floor('1F')];
 
   it('沒有配置頁面時選取全部，其他子系統不變', () => {
-    expect(selectAllWhenEmpty({ power: ['1F'] }, 'hvac', floors)).toEqual({
+    expect(selectAllWhenEmpty({ power: ['1F'] }, 'hvac', pages)).toEqual({
       power: ['1F'],
       hvac: ['B1', '1F'],
     });
@@ -255,6 +255,6 @@ describe('selectAllWhenEmpty', () => {
 
   it('已有配置時沿用', () => {
     const current = { hvac: ['1F'] };
-    expect(selectAllWhenEmpty(current, 'hvac', floors)).toBe(current);
+    expect(selectAllWhenEmpty(current, 'hvac', pages)).toBe(current);
   });
 });

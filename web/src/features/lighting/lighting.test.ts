@@ -166,9 +166,9 @@ const data: IoData = {
   modules: [{ id: 'm', connectionId: 'c', name: 'M', unitId: 1, online: true }],
   addresses: [{ id: 'a', moduleId: 'm', area: 'coil', offset: 0, note: '' }],
   equipment: [
-    { id: 'l-3f', name: '公共照明', subsystemId: 'lighting', floorId: '3F' },
-    { id: 'l-4f', name: '4F 照明', subsystemId: 'lighting', floorId: '4F' },
-    { id: 'fan', name: '風機', subsystemId: 'ventilation', floorId: '3F' },
+    { id: 'l-3f', name: '公共照明', subsystemId: 'lighting', pageId: '3F' },
+    { id: 'l-4f', name: '4F 照明', subsystemId: 'lighting', pageId: '4F' },
+    { id: 'fan', name: '風機', subsystemId: 'ventilation', pageId: '3F' },
   ],
   points: [
     point('開關', { feedbackPointId: '狀態' }),

@@ -3,8 +3,8 @@ import {
   defaultSiteConfig,
   loadSiteConfig,
   saveSiteConfig,
-  siteFloorsKey,
-  subsystemFloorsKey,
+  sitePagesKey,
+  subsystemPagesKey,
   type KeyValueStorage,
 } from './site-config-store';
 
@@ -21,17 +21,17 @@ const subsystemIds = ['parking', 'lighting'];
 describe('defaultSiteConfig', () => {
   it('案場樓層為 3F 到 12F，id 等於名稱，所有子系統配置全部樓層', () => {
     const config = defaultSiteConfig(subsystemIds);
-    expect(config.floors.map((item) => item.name)).toEqual(
+    expect(config.pages.map((item) => item.name)).toEqual(
       Array.from({ length: 10 }, (_, index) => `${index + 3}F`),
     );
-    expect(config.floors.every((item) => item.id === item.name)).toBe(true);
-    expect(config.subsystemFloors.parking).toEqual(
-      config.floors.map((item) => item.id),
+    expect(config.pages.every((item) => item.id === item.name)).toBe(true);
+    expect(config.subsystemPages.parking).toEqual(
+      config.pages.map((item) => item.id),
     );
   });
 
   it('預設樓層 id 與既有的圖控位置鍵相容', () => {
-    const fifth = defaultSiteConfig(subsystemIds).floors[2];
+    const fifth = defaultSiteConfig(subsystemIds).pages[2];
     expect(`scada-preview-position-hvac-${fifth.id}`).toBe(
       'scada-preview-position-hvac-5F',
     );
@@ -48,11 +48,11 @@ describe('loadSiteConfig', () => {
   it('儲存後可讀回相同設定', () => {
     const storage = memoryStorage();
     const config = {
-      floors: [
+      pages: [
         { id: 'b1', name: 'B1' },
         { id: 'f1', name: '1F' },
       ],
-      subsystemFloors: { parking: ['b1'], lighting: ['b1', 'f1'] },
+      subsystemPages: { parking: ['b1'], lighting: ['b1', 'f1'] },
     };
     saveSiteConfig(config, storage);
     expect(loadSiteConfig(subsystemIds, storage)).toEqual(config);
@@ -60,7 +60,7 @@ describe('loadSiteConfig', () => {
 
   it('資料損壞時回到預設值', () => {
     for (const value of ['{', '[]', '[{"id":1}]', '[{"id":"a","name":""}]']) {
-      const storage = memoryStorage({ [siteFloorsKey]: value });
+      const storage = memoryStorage({ [sitePagesKey]: value });
       expect(loadSiteConfig(subsystemIds, storage)).toEqual(
         defaultSiteConfig(subsystemIds),
       );
@@ -69,13 +69,13 @@ describe('loadSiteConfig', () => {
 
   it('子系統樓層略過不存在的樓層，缺少的子系統配置全部樓層', () => {
     const storage = memoryStorage({
-      [siteFloorsKey]: JSON.stringify([
+      [sitePagesKey]: JSON.stringify([
         { id: 'b1', name: 'B1' },
         { id: 'f1', name: '1F' },
       ]),
-      [subsystemFloorsKey]: JSON.stringify({ parking: ['f1', 'gone', 'b1'] }),
+      [subsystemPagesKey]: JSON.stringify({ parking: ['f1', 'gone', 'b1'] }),
     });
-    expect(loadSiteConfig(subsystemIds, storage).subsystemFloors).toEqual({
+    expect(loadSiteConfig(subsystemIds, storage).subsystemPages).toEqual({
       parking: ['b1', 'f1'],
       lighting: ['b1', 'f1'],
     });
@@ -83,11 +83,11 @@ describe('loadSiteConfig', () => {
 
   it('能源管理沒有平面圖頁面，預設與讀取時都不配置頁面', () => {
     const ids = [...subsystemIds, 'energy'];
-    expect(defaultSiteConfig(ids).subsystemFloors.energy).toEqual([]);
+    expect(defaultSiteConfig(ids).subsystemPages.energy).toEqual([]);
     const storage = memoryStorage({
-      [siteFloorsKey]: JSON.stringify([{ id: 'b1', name: 'B1' }]),
-      [subsystemFloorsKey]: JSON.stringify({ energy: ['b1'] }),
+      [sitePagesKey]: JSON.stringify([{ id: 'b1', name: 'B1' }]),
+      [subsystemPagesKey]: JSON.stringify({ energy: ['b1'] }),
     });
-    expect(loadSiteConfig(ids, storage).subsystemFloors.energy).toEqual([]);
+    expect(loadSiteConfig(ids, storage).subsystemPages.energy).toEqual([]);
   });
 });

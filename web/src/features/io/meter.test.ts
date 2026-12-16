@@ -15,7 +15,7 @@ const meter: Equipment = {
   id: 'm1',
   name: '迴路 1',
   subsystemId: 'energy',
-  floorId: '3F',
+  pageId: '3F',
   meter: { kind: 'electric', moduleId: 'pm' },
 };
 const address = (offset: number, area: Area = 'holdingRegister') => ({
@@ -147,7 +147,7 @@ describe('電表與水表的點位', () => {
     const copied = copyEquipment(
       { ...data, points: [point] },
       'm1',
-      { name: '迴路 2', floorId: '3F', offset: 16 },
+      { name: '迴路 2', pageId: '3F', offset: 16 },
       () => `new${id++}`,
     );
     expect(copied.equipment?.meter).toEqual(meter.meter);

@@ -6,7 +6,7 @@ import type { Schedule } from './schedule-store';
 const point = (
   id: string,
   subsystemId: string,
-  floorId: string,
+  pageId: string,
 ): CatalogPoint => ({
   id,
   label: id,
@@ -14,7 +14,7 @@ const point = (
   writable: true,
   arming: false,
   subsystemId,
-  floorId,
+  pageId,
 });
 const points = [
   point('light', 'lighting', '3F'),
@@ -60,14 +60,14 @@ describe('排程篩選', () => {
       ),
     ).toEqual(['空調']);
     expect(
-      filterSchedules(catalog, schedules, { floorId: '5F' }).map(
+      filterSchedules(catalog, schedules, { pageId: '5F' }).map(
         ({ name }) => name,
       ),
     ).toEqual(['空調']);
     expect(
       filterSchedules(catalog, schedules, {
         subsystemId: 'lighting',
-        floorId: '5F',
+        pageId: '5F',
       }),
     ).toEqual([]);
   });
@@ -75,7 +75,7 @@ describe('排程篩選', () => {
   it('選項只列出排程有用到的子系統與頁面', () => {
     expect(filterOptions(catalog, schedules)).toEqual({
       subsystems: ['lighting', 'hvac'],
-      floors: ['3F', '5F'],
+      pages: ['3F', '5F'],
     });
   });
 });

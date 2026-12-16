@@ -44,7 +44,7 @@ const data = (points: IoPoint[]): IoData => ({
     { id: 'm', connectionId: 'c', name: 'IO', unitId: 1, online: true },
   ],
   addresses: [di(0), di(1), di(2), { ...di(3), area: 'coil', id: 'co-3' }],
-  equipment: [{ id: 'e', name: 'ATS-1', subsystemId: 'power', floorId: 'B1' }],
+  equipment: [{ id: 'e', name: 'ATS-1', subsystemId: 'power', pageId: 'B1' }],
   points,
 });
 

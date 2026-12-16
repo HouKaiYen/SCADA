@@ -30,7 +30,7 @@ export function resolveTarget(
   point: Targeted,
   equipment: Targeted & {
     readonly subsystemId: string;
-    readonly floorId: string;
+    readonly pageId: string;
   },
   appears: readonly PagePlacement[],
 ): AlarmTarget {
@@ -40,7 +40,7 @@ export function resolveTarget(
     ) ?? {
       kind: 'page',
       subsystemId: equipment.subsystemId,
-      pageId: equipment.floorId,
+      pageId: equipment.pageId,
     }
   );
 }

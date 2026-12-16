@@ -3,7 +3,7 @@ import type { Schedule } from './schedule-store';
 
 export type ScheduleFilter = {
   readonly subsystemId?: string;
-  readonly floorId?: string;
+  readonly pageId?: string;
 };
 
 const pointsOf = (catalog: Catalog, schedule: Schedule) =>
@@ -23,9 +23,9 @@ export function filterSchedules(
       pointsOf(catalog, schedule).some(
         (point) =>
           (!filter.subsystemId || point.subsystemId === filter.subsystemId) &&
-          (!filter.floorId || point.floorId === filter.floorId),
+          (!filter.pageId || point.pageId === filter.pageId),
       ) ||
-      (!filter.subsystemId && !filter.floorId),
+      (!filter.subsystemId && !filter.pageId),
   );
 }
 
@@ -37,6 +37,6 @@ export function filterOptions(
   const points = schedules.flatMap((schedule) => pointsOf(catalog, schedule));
   return {
     subsystems: [...new Set(points.map(({ subsystemId }) => subsystemId))],
-    floors: [...new Set(points.map(({ floorId }) => floorId))],
+    pages: [...new Set(points.map(({ pageId }) => pageId))],
   };
 }

@@ -20,8 +20,8 @@ const pageNameOf =
   (site: ReturnType<typeof siteInfo>) =>
   ({ subsystemId, pageId }: PagePlacement) => {
     // siteInfo 的頁面清單不含點位總表
-    const board = site.floors.every(({ id }) => id !== pageId);
-    return `${site.subsystemName(subsystemId)}｜${site.floorName(pageId)}${board ? '（點位總表）' : ''}`;
+    const board = site.pages.every(({ id }) => id !== pageId);
+    return `${site.subsystemName(subsystemId)}｜${site.pageName(pageId)}${board ? '（點位總表）' : ''}`;
   };
 
 /** 目標的顯示名稱，與「警報跳到」選單一致。 */
@@ -105,7 +105,7 @@ export function AlarmTargetField({
           <option value="">
             {point
               ? `沿用設備（${describe(inherited)}）`
-              : `所在頁面（${pageName({ subsystemId: equipment.subsystemId, pageId: equipment.floorId })}）`}
+              : `所在頁面（${pageName({ subsystemId: equipment.subsystemId, pageId: equipment.pageId })}）`}
           </option>
           {/* 設備層級的預設就是所在頁面，不重複列出 */}
           {appears.slice(point ? 0 : 1).map((page) => (

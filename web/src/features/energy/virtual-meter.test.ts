@@ -13,7 +13,7 @@ const card = (
   power: string,
   energy: string,
 ): MeterCard => ({
-  equipment: { id, name: id, subsystemId: 'energy', floorId: 'f' },
+  equipment: { id, name: id, subsystemId: 'energy', pageId: 'f' },
   kind: 'electric',
   status,
   readings: [

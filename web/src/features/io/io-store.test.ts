@@ -18,7 +18,7 @@ describe('預覽資料升版', () => {
       { id: 'm', connectionId: 'c', name: '自訂', unitId: 1, online: true },
     ],
     addresses: [],
-    equipment: [{ id: 'e', name: '自訂', subsystemId: 'hvac', floorId: '1F' }],
+    equipment: [{ id: 'e', name: '自訂', subsystemId: 'hvac', pageId: '1F' }],
     points: [],
   };
 
@@ -29,13 +29,49 @@ describe('預覽資料升版', () => {
         ...previous,
         equipment: [
           ...previous.equipment,
-          { id: 'm1', name: 'B1 電表', subsystemId: 'energy', floorId: '3F' },
+          { id: 'm1', name: 'B1 電表', subsystemId: 'energy', pageId: '3F' },
         ],
       }),
     );
     expect(loadIo().equipment).toEqual([
       previous.equipment[0],
-      { id: 'm1', name: 'B1 電表', subsystemId: 'energy', floorId: '' },
+      { id: 'm1', name: 'B1 電表', subsystemId: 'energy', pageId: '' },
+    ]);
+  });
+
+  it('舊版儲存的設備頁面欄位 floorId 讀取時改為 pageId', () => {
+    store.set(
+      'scada-preview-io-v19',
+      JSON.stringify({
+        ...previous,
+        equipment: [
+          { id: 'e', name: '自訂', subsystemId: 'hvac', floorId: '1F' },
+        ],
+      }),
+    );
+    expect(loadIo().equipment).toStrictEqual([
+      { id: 'e', name: '自訂', subsystemId: 'hvac', pageId: '1F' },
+    ]);
+  });
+
+  it('v18 以 floorId 儲存的能源管理設備，轉換後仍改為不指定頁面', () => {
+    store.set(
+      'scada-preview-io-v18',
+      JSON.stringify({
+        ...previous,
+        equipment: [
+          { id: 'e', name: '自訂', subsystemId: 'hvac', floorId: '1F' },
+          { id: 'm1', name: 'B1 電表', subsystemId: 'energy', floorId: '3F' },
+        ],
+      }),
+    );
+    expect(
+      loadIo()
+        .equipment.filter(({ id }) => id === 'e' || id === 'm1')
+        .map(({ id, pageId }) => ({ id, pageId })),
+    ).toEqual([
+      { id: 'e', pageId: '1F' },
+      { id: 'm1', pageId: '' },
     ]);
   });
 
@@ -43,7 +79,7 @@ describe('預覽資料升版', () => {
     expect(
       loadIo()
         .equipment.filter((item) => item.subsystemId === 'energy')
-        .map((item) => item.floorId),
+        .map((item) => item.pageId),
     ).toEqual(['', '', '']);
   });
 
@@ -77,7 +113,7 @@ describe('預覽資料升版', () => {
   });
 
   it('v15 的 3F 已有空調設備時補上溫濕度感測器，原設定不變', () => {
-    const equipment = [{ ...previous.equipment[0], floorId: '3F' }];
+    const equipment = [{ ...previous.equipment[0], pageId: '3F' }];
     store.set(
       'scada-preview-io-v15',
       JSON.stringify({ ...previous, equipment }),
@@ -93,7 +129,7 @@ describe('預覽資料升版', () => {
       id,
       name,
       subsystemId: 'fire',
-      floorId: '3F',
+      pageId: '3F',
     });
     store.set(
       'scada-preview-io-v17',

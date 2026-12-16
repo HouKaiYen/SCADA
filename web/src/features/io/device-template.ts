@@ -253,7 +253,7 @@ export function toImportRow(
 
 export type ImportSite = {
   readonly subsystemName: (id: string) => string;
-  readonly floorsOf: (
+  readonly pagesOf: (
     subsystemId: string,
   ) => readonly { readonly id: string; readonly name: string }[];
 };
@@ -281,7 +281,7 @@ export type PlannedEquipment = {
 /** 一列匯入的結果預覽；有問題時整批不匯入。 */
 export type ImportPlan = {
   readonly row: ImportRow;
-  readonly floorId: string;
+  readonly pageId: string;
   /** Modbus 的連線；BACnet 不需連線 */
   readonly connection?: ConnectionTarget;
   readonly module: ModuleTarget;
@@ -308,15 +308,15 @@ export function planDeviceImport(
     const { template } = row;
     const problems: string[] = [];
     const paged = hasPages(template.subsystemId);
-    const floors = paged ? site.floorsOf(template.subsystemId) : [];
+    const pages = paged ? site.pagesOf(template.subsystemId) : [];
     const floor =
       row.floor === ''
-        ? floors[0]
-        : floors.find(
+        ? pages[0]
+        : pages.find(
             (item) => item.name === row.floor || item.id === row.floor,
           );
     const subsystem = site.subsystemName(template.subsystemId);
-    if (paged && floors.length === 0)
+    if (paged && pages.length === 0)
       problems.push(`「${subsystem}」子系統尚未配置頁面`);
     else if (paged && !floor)
       problems.push(`頁面「${row.floor}」不在「${subsystem}」子系統的頁面中`);
@@ -380,7 +380,7 @@ export function planDeviceImport(
     }
     return {
       row,
-      floorId: floor?.id ?? '',
+      pageId: floor?.id ?? '',
       connection,
       module,
       equipment,
@@ -533,7 +533,7 @@ export function applyDeviceImport(
         id: createId(),
         name: item.name,
         subsystemId: template.subsystemId,
-        floorId: plan.floorId,
+        pageId: plan.pageId,
         icon:
           template.meterKind === 'water'
             ? 'waterMeter'

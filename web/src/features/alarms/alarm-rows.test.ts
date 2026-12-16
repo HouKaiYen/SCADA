@@ -24,9 +24,7 @@ const on = { ...emptyAlarm, enabled: true, condition: 'on' } as const;
 const data: IoData = {
   modules: [],
   addresses: [],
-  equipment: [
-    { id: 'e', name: '受信總機', subsystemId: 'fire', floorId: '3F' },
-  ],
+  equipment: [{ id: 'e', name: '受信總機', subsystemId: 'fire', pageId: '3F' }],
   points: [
     point('火警', { onText: '火警', alarm: { ...on, level: '一般' } }),
     point('自訂', { alarm: { ...on, level: '一般', text: '請通知主管' } }),

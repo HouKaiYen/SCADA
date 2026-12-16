@@ -90,7 +90,7 @@ export function EnergyMonitor({ kind }: { kind: MeterKind }) {
                 </li>
               ))}
               {cards.map((card) => {
-                const place = site.floorName(card.equipment.floorId);
+                const place = site.pageName(card.equipment.pageId);
                 return (
                   <li key={card.equipment.id}>
                     <MeterCardView

@@ -27,7 +27,7 @@ export function MeterPreview({
       <div className="meter-preview">
         <MeterCardView
           card={meterCard(equipment, data, demoReadings, sim)}
-          place={siteInfo().floorName(equipment.floorId)}
+          place={siteInfo().pageName(equipment.pageId)}
         />
       </div>
     </section>

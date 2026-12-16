@@ -17,12 +17,12 @@ export type LegendItem = {
 };
 
 export function GraphicFloorRail({
-  floors,
+  pages,
   selectedId,
   onSelect,
 }: {
   /** 清單由下到上 */
-  floors: readonly SitePage[];
+  pages: readonly SitePage[];
   selectedId: string;
   onSelect: (floor: SitePage) => void;
 }) {
@@ -30,7 +30,7 @@ export function GraphicFloorRail({
     <nav className="graphic-floor-rail" aria-label="頁面">
       <h2>頁面</h2>
       <ul>
-        {[...floors].reverse().map((item) => (
+        {[...pages].reverse().map((item) => (
           <li key={item.id}>
             <button
               type="button"

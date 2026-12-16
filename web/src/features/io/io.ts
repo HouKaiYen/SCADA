@@ -126,7 +126,7 @@ export type Equipment = {
   readonly name: string;
   readonly subsystemId: string;
   /** 所在頁面：警報文字與預設跳圖使用 */
-  readonly floorId: string;
+  readonly pageId: string;
   /** 另外出現的平面圖頁，可為其他子系統；點位總表的內容存在總表本身 */
   readonly placements?: readonly PagePlacement[];
   /** 警報跳到；未設定時為所在頁面 */

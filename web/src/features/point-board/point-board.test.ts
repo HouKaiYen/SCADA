@@ -27,7 +27,7 @@ const row = (key: string, firePanel: boolean): AlarmRow => ({
     id: key,
     name: key,
     subsystemId: 'fire',
-    floorId: '3F',
+    pageId: '3F',
     firePanel,
   },
   point: {

@@ -111,7 +111,7 @@ export function virtualCard(
       id: virtualEquipmentId(meter.id),
       name: meter.name,
       subsystemId: 'energy',
-      floorId: '',
+      pageId: '',
       meter: { kind: 'electric', moduleId: '' },
     },
     kind: 'electric',

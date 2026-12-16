@@ -75,8 +75,8 @@ export async function readPlanFile(
 }
 
 /** 寫入頁面使用的圖檔。 */
-export async function storePlans(floors: readonly SitePage[]) {
-  const ids = new Set(floors.flatMap(({ plan }) => (plan ? [plan.id] : [])));
+export async function storePlans(pages: readonly SitePage[]) {
+  const ids = new Set(pages.flatMap(({ plan }) => (plan ? [plan.id] : [])));
   const added = [...loaded].filter(([id]) => ids.has(id));
   if (!added.length) return;
   const db = await database();
@@ -91,8 +91,8 @@ export async function storePlans(floors: readonly SitePage[]) {
 }
 
 /** 設定儲存後，清除沒有頁面使用的圖檔。 */
-export async function prunePlans(floors: readonly SitePage[]) {
-  const ids = new Set(floors.flatMap(({ plan }) => (plan ? [plan.id] : [])));
+export async function prunePlans(pages: readonly SitePage[]) {
+  const ids = new Set(pages.flatMap(({ plan }) => (plan ? [plan.id] : [])));
   const db = await database();
   try {
     const transaction = db.transaction(storeName, 'readwrite');

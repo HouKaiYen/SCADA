@@ -38,7 +38,7 @@ function readStatuses() {
   const config = loadSiteConfig(subsystems.map((item) => item.id));
   return stepStatuses({
     siteReady: isSiteReady({
-      floorCount: config.floors.length,
+      floorCount: config.pages.length,
       enabledCount: subsystems.filter((item) => isConfigured(item.id)).length,
     }),
   });

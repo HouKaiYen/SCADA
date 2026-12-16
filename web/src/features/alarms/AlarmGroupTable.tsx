@@ -36,14 +36,14 @@ function TextField({
 export function AlarmGroupTable({
   groups,
   rows,
-  floors,
+  pages,
   onChange,
   onTry,
 }: {
   groups: readonly AlarmGroup[];
   rows: readonly AlarmRow[];
   /** 清單由下到上 */
-  floors: readonly SitePage[];
+  pages: readonly SitePage[];
   onChange: (groups: readonly AlarmGroup[]) => void;
   onTry: (group: AlarmGroup, members: readonly AlarmRow[]) => void;
 }) {
@@ -163,15 +163,15 @@ export function AlarmGroupTable({
                         <td>
                           <select
                             aria-label={`${group.name} 頁面`}
-                            value={group.floorId ?? ''}
+                            value={group.pageId ?? ''}
                             onChange={(event) =>
                               patch(group.id, {
-                                floorId: event.currentTarget.value || undefined,
+                                pageId: event.currentTarget.value || undefined,
                               })
                             }
                           >
                             <option value="">不指定</option>
-                            {[...floors].reverse().map(({ id, name }) => (
+                            {[...pages].reverse().map(({ id, name }) => (
                               <option key={id} value={id}>
                                 {name}
                               </option>

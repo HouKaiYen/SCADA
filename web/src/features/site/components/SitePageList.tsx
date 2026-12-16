@@ -4,7 +4,7 @@ import { PlanButton } from './PlanButton';
 import {
   addFloorRange,
   isBoardPage,
-  moveFloor,
+  movePage,
   type SitePage,
 } from '../model/site-pages';
 import './site-settings.css';
@@ -13,30 +13,30 @@ const nameKey = (name: string) => name.trim().toLowerCase();
 
 /** 案場頁面清單：頁面可為樓層、棟別樓層、機房或系統圖，可改名、排序、刪除及新增。 */
 export function SitePageList({
-  floors,
+  pages,
   errors,
   usersOf,
   onChange,
 }: {
   /** 清單由下到上 */
-  floors: readonly SitePage[];
+  pages: readonly SitePage[];
   errors: Readonly<Record<string, string>>;
   /** 回傳配置該頁面的子系統名稱 */
-  usersOf: (floorId: string) => string[];
-  onChange: (floors: readonly SitePage[]) => void;
+  usersOf: (pageId: string) => string[];
+  onChange: (pages: readonly SitePage[]) => void;
 }) {
   const [newName, setNewName] = useState('');
   const [rangeFrom, setRangeFrom] = useState('');
   const [rangeTo, setRangeTo] = useState('');
   const [message, setMessage] = useState('');
   const [planFloorId, setPlanFloorId] = useState<string>();
-  const planFloor = floors.find(({ id }) => id === planFloorId);
+  const planFloor = pages.find(({ id }) => id === planFloorId);
 
   const exists = (name: string) =>
-    floors.some((item) => nameKey(item.name) === nameKey(name));
+    pages.some((item) => nameKey(item.name) === nameKey(name));
 
   function rename(id: string, name: string) {
-    onChange(floors.map((item) => (item.id === id ? { ...item, name } : item)));
+    onChange(pages.map((item) => (item.id === id ? { ...item, name } : item)));
   }
 
   function remove(floor: SitePage) {
@@ -47,7 +47,7 @@ export function SitePageList({
       );
       return;
     }
-    onChange(floors.filter((item) => item.id !== floor.id));
+    onChange(pages.filter((item) => item.id !== floor.id));
     setMessage(`已刪除 ${floor.name}。`);
   }
 
@@ -59,7 +59,7 @@ export function SitePageList({
       return;
     }
     onChange([
-      ...floors,
+      ...pages,
       { id: crypto.randomUUID(), name, ...(kind && { kind }) },
     ]);
     setNewName('');
@@ -71,14 +71,14 @@ export function SitePageList({
   }
 
   function addRange() {
-    const result = addFloorRange(floors, rangeFrom, rangeTo, () =>
+    const result = addFloorRange(pages, rangeFrom, rangeTo, () =>
       crypto.randomUUID(),
     );
     if (!result.ok) {
       setMessage(result.error);
       return;
     }
-    onChange(result.floors);
+    onChange(result.pages);
     setMessage(
       result.added === 0
         ? '範圍內的頁面都已存在。'
@@ -86,7 +86,7 @@ export function SitePageList({
     );
   }
 
-  const displayed = [...floors].reverse();
+  const displayed = [...pages].reverse();
   return (
     <section className="panel wide site-floors" aria-labelledby="site-floors">
       <h2 id="site-floors">頁面</h2>
@@ -117,7 +117,7 @@ export function SitePageList({
               type="button"
               aria-label={`${floor.name} 上移`}
               disabled={index === 0}
-              onClick={() => onChange(moveFloor(floors, floor.id, 1))}
+              onClick={() => onChange(movePage(pages, floor.id, 1))}
             >
               ↑
             </button>
@@ -125,7 +125,7 @@ export function SitePageList({
               type="button"
               aria-label={`${floor.name} 下移`}
               disabled={index === displayed.length - 1}
-              onClick={() => onChange(moveFloor(floors, floor.id, -1))}
+              onClick={() => onChange(movePage(pages, floor.id, -1))}
             >
               ↓
             </button>
@@ -140,7 +140,7 @@ export function SitePageList({
           </li>
         ))}
       </ol>
-      {floors.length === 0 && <p>尚未建立頁面。</p>}
+      {pages.length === 0 && <p>尚未建立頁面。</p>}
 
       <div className="site-floor-add">
         <label>
@@ -201,7 +201,7 @@ export function SitePageList({
         <PagePlanDialog
           key={planFloor.id}
           floor={planFloor}
-          floors={floors}
+          pages={pages}
           onApply={(next, text) => {
             onChange(next);
             setMessage(`${text}按「儲存案場配置」後生效。`);

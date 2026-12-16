@@ -255,7 +255,7 @@ export function useEquipmentDevices({
 
     return {
       id: equipment.id,
-      code: `${site.subsystemName(equipment.subsystemId)}｜${site.floorName(equipment.floorId)}`,
+      code: `${site.subsystemName(equipment.subsystemId)}｜${site.pageName(equipment.pageId)}`,
       label: equipment.name,
       kind: deviceLook?.kind ?? deviceKind,
       iconState: deviceLook?.state,

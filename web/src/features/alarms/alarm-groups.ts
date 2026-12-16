@@ -9,7 +9,7 @@ export type AlarmGroup = {
   readonly name: string;
   readonly level: AlarmLevel;
   /** 所在頁面，例如火警總點的樓層；可不指定 */
-  readonly floorId?: string;
+  readonly pageId?: string;
   /** 自由分類，例如火警、故障、灑水 */
   readonly category?: string;
   /** 成員警報的 key */
@@ -36,15 +36,15 @@ export const highestLevel = (rows: readonly AlarmRow[]): AlarmLevel =>
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** 點位名稱中的頁面，例如「3F 偵煙」；沒有時為設備所在頁面。「13F」不會誤判為 3F。 */
-export function floorOfRow(row: AlarmRow, floors: readonly SitePage[]) {
-  const named = [...floors]
+export function floorOfRow(row: AlarmRow, pages: readonly SitePage[]) {
+  const named = [...pages]
     .sort((a, b) => b.name.length - a.name.length)
     .find(({ name }) =>
       new RegExp(`(?<![A-Za-z0-9])${escape(name)}(?![A-Za-z0-9])`, 'i').test(
         row.point.pointName,
       ),
     );
-  return named?.id ?? row.equipment.floorId;
+  return named?.id ?? row.equipment.pageId;
 }
 
 /** 依觸發狀態歸類；無法判斷時為 undefined。 */
@@ -58,20 +58,20 @@ const shared = (values: readonly (string | undefined)[]) =>
   new Set(values).size === 1 ? values[0] : undefined;
 
 type Context = {
-  readonly floors: readonly SitePage[];
+  readonly pages: readonly SitePage[];
   readonly createId: (name: string) => string;
 };
 
 function makeGroup(
   rows: readonly AlarmRow[],
-  { floors, createId }: Context,
+  { pages, createId }: Context,
   category = shared(rows.map(categoryOfRow)),
 ): AlarmGroup {
-  const floorId = shared(rows.map((row) => floorOfRow(row, floors)));
-  const floorName = floors.find(({ id }) => id === floorId)?.name;
+  const pageId = shared(rows.map((row) => floorOfRow(row, pages)));
+  const pageName = pages.find(({ id }) => id === pageId)?.name;
   const name =
     [
-      floorName,
+      pageName,
       category ??
         shared(rows.map(({ condition }) => condition)) ??
         shared(rows.map(({ equipment }) => equipment.name)),
@@ -82,7 +82,7 @@ function makeGroup(
     id: createId(name),
     name,
     level: highestLevel(rows),
-    floorId,
+    pageId,
     category,
     members: rows.map(({ key }) => key),
   };
@@ -116,20 +116,20 @@ export function addFloorGroups(
   const targets = free(groups, rows);
   const known = targets.filter(categoryOfRow);
   const batches = new Map<string, AlarmRow[]>();
-  for (const floor of context.floors)
+  for (const floor of context.pages)
     for (const category of ['火警', '故障']) {
       const batch = known.filter(
         (row) =>
-          floorOfRow(row, context.floors) === floor.id &&
+          floorOfRow(row, context.pages) === floor.id &&
           categoryOfRow(row) === category,
       );
       if (batch.length)
         batches.set(JSON.stringify([floor.id, category]), batch);
     }
   for (const [key, batch] of batches) {
-    const [floorId, category] = JSON.parse(key) as [string, string];
+    const [pageId, category] = JSON.parse(key) as [string, string];
     const existing = result.find(
-      (group) => group.floorId === floorId && group.category === category,
+      (group) => group.pageId === pageId && group.category === category,
     );
     result = existing
       ? addMembers(result, existing.id, batch)

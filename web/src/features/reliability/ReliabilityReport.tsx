@@ -97,7 +97,7 @@ export function ReliabilityReport() {
                     <th scope="row">{item.name}</th>
                     <td>
                       {site.subsystemName(item.subsystemId)}／
-                      {site.floorName(item.floorId)}
+                      {site.pageName(item.pageId)}
                     </td>
                     <td data-number>{formatHours(accumulated.runMinutes)}</td>
                     <td data-number>
