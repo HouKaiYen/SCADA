@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Hosting;
 using Scada.Server.Database;
+using Scada.Server.Modules.EquipmentControl;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 
 namespace Scada.Server.Tests.Architecture;
@@ -62,13 +63,19 @@ public sealed class ArchitectureTests
             .Should().HaveNameEndingWith("Hub").Check(Server);
     }
 
-    /// <summary>單純在背景執行的服務用 Worker；同時對外提供服務介面者（例如 IEquipmentControl）維持 Service。</summary>
+    /// <summary>
+    /// 對外提供服務介面、同時在背景執行的服務維持 Service（design 決策 6，2026-12-16 使用者確認）。
+    /// 只列舉明確的服務介面，新增時須同步更新此清單與規範。
+    /// </summary>
+    private static readonly System.Type[] BackgroundServiceContracts = [typeof(IEquipmentControl)];
+
+    /// <summary>單純在背景執行的服務用 Worker；同時對外提供上列服務介面者維持 Service。</summary>
     [Fact]
     public void BackgroundServicesEndWithWorker()
     {
+        string[] contracts = BackgroundServiceContracts.Select(contract => contract.FullName!).ToArray();
         IType[] servicesWithContract = Server.Classes
-            .Where(item => item.ImplementedInterfaces.Any(contract =>
-                contract.FullName.StartsWith("Scada.Server.", StringComparison.Ordinal)))
+            .Where(item => item.ImplementedInterfaces.Any(contract => contracts.Contains(contract.FullName)))
             .Cast<IType>()
             .ToArray();
         Classes().That().AreAssignableTo(typeof(BackgroundService)).And().AreNot(servicesWithContract)
