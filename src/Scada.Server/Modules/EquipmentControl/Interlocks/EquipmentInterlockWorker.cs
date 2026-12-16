@@ -4,7 +4,7 @@ using Scada.Server.Modules.Acquisition;
 
 namespace Scada.Server.Modules.EquipmentControl.Interlocks;
 
-internal sealed class EquipmentInterlockWorker(IServiceScopeFactory scopes, IEquipmentControl control,
+internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scopes, IEquipmentControl control,
     TimeProvider clock, ILogger<EquipmentInterlockWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken token)
@@ -18,7 +18,7 @@ internal sealed class EquipmentInterlockWorker(IServiceScopeFactory scopes, IEqu
             }
             catch (Exception error) when (!token.IsCancellationRequested)
             {
-                logger.LogError(error, "Equipment interlock processing failed.");
+                LogProcessingFailed(logger, error);
             }
         }
     }
@@ -66,4 +66,7 @@ internal sealed class EquipmentInterlockWorker(IServiceScopeFactory scopes, IEqu
         return latest.OfType<PointSample>().Where(sample => sample.Quality == "good" && sample.Value.HasValue)
             .ToDictionary(sample => sample.PointId, sample => sample.Value!.Value);
     }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Equipment interlock processing failed.")]
+    private static partial void LogProcessingFailed(ILogger logger, Exception error);
 }

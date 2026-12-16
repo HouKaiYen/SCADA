@@ -6,7 +6,7 @@ using Scada.Server.Modules.Realtime;
 
 namespace Scada.Server.Modules.Alarms;
 
-internal sealed class AlarmMonitor(
+internal sealed partial class AlarmMonitor(
     IServiceScopeFactory scopes, TimeProvider clock, IRealtimeUpdates updates, ILogger<AlarmMonitor> logger) : BackgroundService
 {
     private sealed record Reading(AlarmSource Source, bool Enabled, PointSample? Latest);
@@ -22,7 +22,7 @@ internal sealed class AlarmMonitor(
             }
             catch (Exception error) when (error is NpgsqlException or DbUpdateException)
             {
-                logger.LogWarning(error, "Unable to evaluate SCADA alarms.");
+                LogEvaluateFailed(logger, error);
             }
         }
     }
@@ -87,4 +87,7 @@ internal sealed class AlarmMonitor(
 
     private static bool IsValid(Reading reading) =>
         reading.Enabled && reading.Latest is { Quality: "good", Value: not null };
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Unable to evaluate SCADA alarms.")]
+    private static partial void LogEvaluateFailed(ILogger logger, Exception error);
 }

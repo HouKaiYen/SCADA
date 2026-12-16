@@ -195,7 +195,7 @@ public Task<IResult> ListAsync(CancellationToken cancellationToken)
 | 循環依賴 | 執行期循環由 lint（`import-x/no-cycle`）檢查，目前為零；只有 `import type` 的型別循環以 `npx madge --circular --extensions ts,tsx src` 檢查，目前 4 個 | 任務 3.1、3.2、3.4、3.8 解開型別循環 |
 | 檔名、資料夾名、識別字命名 | lint（`eslint-plugin-check-file`、`@typescript-eslint/naming-convention`），全部檔案適用、無例外 | 已導入；任務 3.9 加入禁止舊組件後綴 |
 | 前端功能結構與術語表改名 | 審閱 | 任務 3.1–3.9 逐功能完成 |
-| 後端建置設定 | `dotnet format` 檢查程式碼風格與明確型別 | 任務 4.1 |
+| 後端建置設定 | `Directory.Build.props`（警告視為錯誤、分析器 `latest-recommended`、建置時檢查程式碼風格）、`Directory.Packages.props`；`dotnet format` 檢查程式碼風格與明確型別 | 已導入（任務 4.1）；EF Core 遷移檔以 `.editorconfig` 的 `generated_code` 排除 |
 | 後端 xUnit 測試 | 目前為 `dotnet run --project tests/Scada.ProtocolTests` | 任務 4.2 改為 `dotnet test SCADA.slnx` |
 | 後端架構規則 | `pwsh -File tests/Test-CodeOrganization.ps1`（根目錄業務檔案、Controller action 區塊寫法） | 任務 4.3 由架構測試涵蓋 |
 | 後端類別後綴、實體檔案 | 審閱 | 任務 5.1、5.2 |

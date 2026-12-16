@@ -3,7 +3,7 @@ using Scada.Server.Database;
 
 namespace Scada.Server.Modules.EquipmentControl.Schedules;
 
-internal sealed class EquipmentScheduleWorker(IServiceScopeFactory scopes, IConfiguration configuration,
+internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scopes, IConfiguration configuration,
     IEquipmentControl control, TimeProvider clock, ILogger<EquipmentScheduleWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -18,7 +18,7 @@ internal sealed class EquipmentScheduleWorker(IServiceScopeFactory scopes, IConf
             }
             catch (Exception error) when (!stoppingToken.IsCancellationRequested)
             {
-                logger.LogError(error, "Equipment schedule processing failed.");
+                LogProcessingFailed(logger, error);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));
@@ -45,7 +45,7 @@ internal sealed class EquipmentScheduleWorker(IServiceScopeFactory scopes, IConf
             EquipmentSchedule? schedule = ReadSchedule(setting);
             if (schedule is null)
             {
-                logger.LogWarning("Equipment schedule {ScheduleId} is missing a valid point, value or start time.", setting.Key);
+                LogInvalidSetting(logger, setting.Key);
                 continue;
             }
 
@@ -59,7 +59,7 @@ internal sealed class EquipmentScheduleWorker(IServiceScopeFactory scopes, IConf
             ScheduleManagement.Resolved[]? targets = await ScheduleManagement.ResolveAsync(database, configuration, definition, token);
             if (targets is null)
             {
-                logger.LogWarning("Managed schedule {ScheduleId} contains an unavailable target.", row.Id);
+                LogUnavailableTarget(logger, row.Id);
                 continue;
             }
             schedules.AddRange(targets.Select(item => ($"managed:{row.Id:N}:{item.Schedule.PointId:N}", item.Schedule, row.EffectiveAt)));
@@ -112,7 +112,7 @@ internal sealed class EquipmentScheduleWorker(IServiceScopeFactory scopes, IConf
         catch (Exception error) when (!token.IsCancellationRequested)
         {
             run.Outcome = "failed";
-            logger.LogError(error, "Equipment schedule {ScheduleId} could not be completed.", run.ScheduleId);
+            LogRunFailed(logger, error, run.ScheduleId);
         }
     }
 
@@ -129,4 +129,16 @@ internal sealed class EquipmentScheduleWorker(IServiceScopeFactory scopes, IConf
         return new EquipmentSchedule(pointId, value, first, section.GetValue<bool>("Weekly"),
             section.GetSection("Holidays").Get<DateOnly[]>() ?? []);
     }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Equipment schedule processing failed.")]
+    private static partial void LogProcessingFailed(ILogger logger, Exception error);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Equipment schedule {ScheduleId} is missing a valid point, value or start time.")]
+    private static partial void LogInvalidSetting(ILogger logger, string scheduleId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Managed schedule {ScheduleId} contains an unavailable target.")]
+    private static partial void LogUnavailableTarget(ILogger logger, Guid scheduleId);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Equipment schedule {ScheduleId} could not be completed.")]
+    private static partial void LogRunFailed(ILogger logger, Exception error, string scheduleId);
 }

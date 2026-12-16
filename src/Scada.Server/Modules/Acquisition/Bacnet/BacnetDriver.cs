@@ -1,9 +1,11 @@
+using System.Diagnostics.CodeAnalysis;
 using System.IO.BACnet;
 using System.Net;
 using System.Net.Sockets;
 
 namespace Scada.Server.Modules.Acquisition.Bacnet;
 
+[SuppressMessage("Performance", "CA1822", Justification = "以 DI 注入的通訊驅動，保留執行個體方法以便替換與測試")]
 internal sealed class BacnetDriver
 {
     public double Read(BacnetDevice device, BacnetPoint point, CancellationToken cancellationToken)

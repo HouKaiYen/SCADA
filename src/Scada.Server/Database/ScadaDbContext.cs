@@ -21,7 +21,7 @@ internal sealed class ScadaDbContext(DbContextOptions<ScadaDbContext> options) :
     public DbSet<Account> Accounts => Set<Account>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
-        configurationBuilder.Conventions.Remove(typeof(ForeignKeyIndexConvention));
+        configurationBuilder.Conventions.Remove<ForeignKeyIndexConvention>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
