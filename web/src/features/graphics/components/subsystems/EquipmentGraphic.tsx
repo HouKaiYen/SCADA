@@ -22,7 +22,7 @@ import {
   linkedCommand,
   type HvacLinkage,
 } from '@/features/graphics/model/subsystems/hvac-linkage';
-import { HvacLinkagePanel } from './HvacLinkagePanel';
+import { HvacLinkageSection } from './HvacLinkageSection';
 
 const pointsLink = <a href="/engineering?step=points">設備與點位</a>;
 
@@ -123,7 +123,7 @@ export function EquipmentGraphic({
                   onAcknowledge={monitored.acknowledge}
                 />
                 {canLink && (
-                  <HvacLinkagePanel
+                  <HvacLinkageSection
                     key={floor.id}
                     sources={sources}
                     targets={targets}

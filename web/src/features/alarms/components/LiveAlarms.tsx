@@ -25,7 +25,7 @@ const historyEvents = [
   { time: '昨日 17:53', title: '梯廳對講機通訊逾時', recovered: true },
 ];
 
-export function PreviewAlarmHistory() {
+export function AlarmHistory() {
   return (
     <section className="panel">
       <div className="alarm-section-heading">
@@ -125,11 +125,7 @@ function AlarmLine({
 }
 
 /** 監控總覽與即時警報：與自動跳頁使用同一份警報紀錄（預覽為示範與試播送出的模擬警報）。 */
-export function PreviewAlarms({
-  view,
-}: {
-  view: 'summary' | 'live' | 'event';
-}) {
+export function LiveAlarms({ view }: { view: 'summary' | 'live' | 'event' }) {
   const [alarms, acknowledge] = useAlarmLog();
   const [latest] = alarms;
 

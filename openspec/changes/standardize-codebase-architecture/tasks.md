@@ -21,7 +21,7 @@
 - [x] 3.6 整頁移到 `app/pages/`：建置流程各步驟頁（`setup` 併入 `app/pages/setup/`，含 ④ `AlarmStep`）、圖控依子系統切換的頁（`PreviewGraphics`）、排程與連動分頁、設備與狀態圖例頁（`graphics/gallery`）；`AlarmTargetField` 移到 `alarm-location`，由頁面以 props 傳給 ③ 點位警報欄位與警報步驟。以 `madge --circular` 檢查功能層級無循環、lint、typecheck、test、build，並在瀏覽器走 ①–⑧ 與各子系統圖控。
 - [x] 3.7 可控制點位目錄、條件與動作欄位從 `automation` 移到新功能 `control-targets`，`schedules` 與 `automation` 各自只往下引用；改名 `Catalog` → `ControlTargetCatalog`、`CatalogPoint` → `ControlTarget`。以 lint、typecheck、test、build 與瀏覽器操作排程、連動驗證。
 - [x] 3.8 其餘功能（`graphics` 核心、`alarms`、攝影機畫面與串流來源從 `surveillance` 抽出為 `cameras`、`lighting`、`surveillance`、`intercom`、`elevator`、`point-board`、`alarm-location`、紀錄類、`energy`、`reliability`、`accounts`、`licensing`）逐一改為新結構並建立 `index.ts`，解開 `BoardTile.tsx` ↔ `use-board-view.ts` 循環，清空 ESLint 例外清單。以 lint（無例外）、`madge --circular`（無循環）、typecheck、test、build 驗證。
-- [ ] 3.9 組件依決策 5 改後綴（`*Step` → `*Page`、`*Panel` → `*Section`、移除非預覽用途的 `Preview`，`app/` 的 `Preview*` 除外）；`check-file` 規則改為禁止舊後綴。以 lint、typecheck、test、build 驗證。
+- [x] 3.9 組件依決策 5 改後綴（`*Step` → `*Page`、`*Panel` → `*Section`、移除非預覽用途的 `Preview`，`app/` 的 `Preview*` 除外）；`check-file` 規則改為禁止舊後綴。以 lint、typecheck、test、build 驗證。
 
 ## 4. 後端建置與測試
 

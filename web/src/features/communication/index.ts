@@ -10,7 +10,7 @@ export { loadConnections, saveConnections } from './api/communication-store';
 export { BacnetDevices } from './components/BacnetDevices';
 export { ConnectionForm } from './components/ConnectionForm';
 export { ModuleOptions } from './components/ModuleOptions';
-export { ModulePanel } from './components/ModulePanel';
+export { ModuleSection } from './components/ModuleSection';
 export {
   type AddressReading,
   type AddressReadings,

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { demoReadings, loadEquipmentData } from '@/features/equipment';
 import { historySource } from '../model/history-source';
 import { loadLoadShedding } from '../model/load-shedding';
-import { MeterCardView } from './MeterCardView';
+import { EnergyMeterCard } from './EnergyMeterCard';
 import { MeterHistoryDialog } from './MeterHistoryDialog';
 import { meterCards } from '../model/meters';
 import {
@@ -187,7 +187,7 @@ export function VirtualMeterSettings({
         <ul className="energy__cards virtual__cards">
           {saved.map((item) => (
             <li key={item.id}>
-              <MeterCardView
+              <EnergyMeterCard
                 card={virtualCard(item, cards)}
                 place={virtualPlace(item)}
                 onOpen={() => setOpen(item)}

@@ -1,5 +1,5 @@
 import { meterCard } from '../model/meters';
-import { MeterCardView } from './MeterCardView';
+import { EnergyMeterCard } from './EnergyMeterCard';
 import {
   type Equipment,
   type EquipmentData,
@@ -27,7 +27,7 @@ export function MeterPreview({
         </span>
       </div>
       <div className="meter-preview">
-        <MeterCardView
+        <EnergyMeterCard
           card={meterCard(equipment, data, demoReadings, sim)}
           place={siteInfo().pageName(equipment.pageId)}
         />

@@ -1,5 +1,5 @@
-import { PreviewAlarmHistory, PreviewAlarms } from '@/features/alarms';
-import { AlarmLocationView } from '@/features/alarm-location';
+import { AlarmHistory, LiveAlarms } from '@/features/alarms';
+import { AlarmLocationPage } from '@/features/alarm-location';
 import { monitoringControlSummary } from './pages/control-summary';
 import { ElevatorEditor } from '@/features/elevator';
 import { ElevatorMonitor } from '@/features/elevator';
@@ -28,18 +28,18 @@ export function resolvePreviewRoute(path: string) {
       return {
         title: '警報位置與攝影機',
         content: (
-          <AlarmLocationView controlSummary={monitoringControlSummary} />
+          <AlarmLocationPage controlSummary={monitoringControlSummary} />
         ),
       };
     case '/monitoring/alarms':
-      return { title: '即時警報', content: <PreviewAlarms view="live" /> };
+      return { title: '即時警報', content: <LiveAlarms view="live" /> };
     case '/monitoring/alarms/history':
       return {
         title: '警報歷史',
-        content: <PreviewAlarmHistory />,
+        content: <AlarmHistory />,
       };
     case '/monitoring/alarms/event':
-      return { title: '警報詳情', content: <PreviewAlarms view="event" /> };
+      return { title: '警報詳情', content: <LiveAlarms view="event" /> };
     case '/monitoring/operation-log':
       return { title: '操作紀錄', content: <OperationLog /> };
     case '/monitoring/schedules':

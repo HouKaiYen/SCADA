@@ -4,7 +4,7 @@ import './energy.css';
 import './meter-history.css';
 
 /** 能源管理的卡片；監控區與「設備與點位」的預覽共用。 */
-export function MeterCardView({
+export function EnergyMeterCard({
   card,
   place,
   onOpen,

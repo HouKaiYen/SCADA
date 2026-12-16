@@ -1,2 +1,2 @@
 import './components/accounts.css';
-export { AccountsStep } from './components/AccountsStep';
+export { AccountsPage } from './components/AccountsPage';

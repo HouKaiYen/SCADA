@@ -3,11 +3,7 @@ import { isConfigured, orderedSubsystems } from '../api/subsystem-store';
 import { subsystemIcon } from '../model/subsystem-icons';
 import './preview-subsystems.css';
 
-export function PreviewSubsystemList({
-  editing = false,
-}: {
-  editing?: boolean;
-}) {
+export function SubsystemList({ editing = false }: { editing?: boolean }) {
   const prefix = editing ? '/engineering/graphics' : '/monitoring/subsystems';
   const items = editing
     ? orderedSubsystems()

@@ -170,6 +170,15 @@ export default tseslint.config(
         },
         { ignoreMiddleExtensions: true },
       ],
+      // 組件後綴：整頁用 Page、頁內區塊用 Section，不再用 Step、Panel、View
+      'check-file/filename-blocklist': [
+        'error',
+        {
+          'src/**/*Step.tsx': '*Page.tsx',
+          'src/**/*Panel.tsx': '*Section.tsx',
+          'src/**/*View.tsx': '*Page.tsx 或 *Section.tsx',
+        },
+      ],
 
       // 識別字命名
       '@typescript-eslint/naming-convention': [

@@ -1,118 +1,108 @@
 import { useMemo, useState } from 'react';
 import { CompareBars, useLiveNow } from '@/shared/charts';
 import type { Subject } from '../model/energy-analysis';
-import { monthToDate } from '../model/tariffs';
+import { loadLoadShedding } from '../model/load-shedding';
 import {
-  calibers,
-  loadWaterTariffSettings,
-  saveWaterTariffSettings,
-  waterBillOf,
-  waterPlans,
-  type WaterTariffSettings,
-} from '../model/water-tariffs';
+  bandNames,
+  billOf,
+  isSummer,
+  loadTariffSettings,
+  monthToDate,
+  plans,
+  saveTariffSettings,
+  type TariffSettings,
+} from '../model/tariffs';
+import { isVirtualId } from '../model/virtual-meter';
 
 const money = (value: number) => Math.round(value).toLocaleString('en-US');
 
 /**
- * 水費分析：只用計費水表（代表自來水帳單那一顆）的本月用水，依各自來水事業的水價試算。
+ * 電價分析：只用計費電表（代表台電帳單那一顆）的本月用電，依台電各方案試算。
  * 工程區列出全部方案並勾選要在能源管理顯示的；能源管理只顯示勾選的方案。
  */
-export function WaterTariffView({
+export function TariffSection({
   subjects,
   engineering,
 }: {
   subjects: readonly Subject[];
   engineering: boolean;
 }) {
-  const [saved, setSaved] = useState(loadWaterTariffSettings);
-  const [draft, setDraft] = useState<WaterTariffSettings>(saved);
+  const [saved, setSaved] = useState(loadTariffSettings);
+  const [draft, setDraft] = useState<TariffSettings>(saved);
   const [notice, setNotice] = useState('');
+  // 電費以小時為單位計算，每分鐘更新即可
   const { now } = useLiveNow(60_000);
   const settings = engineering ? draft : saved;
+  const [contractKw] = useState(() => loadLoadShedding().contractKw);
 
   const billing =
-    subjects.find(({ id }) => id === settings.billingId) ?? subjects[0];
+    subjects.find(({ id }) => id === settings.billingId) ??
+    subjects.find(({ name }) => name === '全部') ??
+    subjects[0];
+
   const uses = useMemo(
     () => (billing ? monthToDate(billing, now) : []),
     [billing, now],
   );
-  const bills = waterPlans
+  const bills = plans
     .filter(({ id }) => engineering || settings.shownPlanIds.includes(id))
-    .map((plan) => waterBillOf(plan, uses, settings.caliber));
+    .map((plan) => billOf(plan, uses, contractKw, now));
   const cheapest = Math.min(...bills.map(({ total }) => total));
-  const m3 = uses.reduce((sum, { kwh }) => sum + kwh, 0);
+  const kwh = uses.reduce((sum, { kwh: value }) => sum + value, 0);
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
 
-  function change(next: WaterTariffSettings) {
-    setDraft(next);
-    setNotice('');
-  }
-
-  if (!billing) return <p className="panel">尚未建立水表。</p>;
+  if (!billing) return <p className="panel">尚未建立電表。</p>;
 
   return (
     <div className="analysis">
       <section className="panel analysis__pick" aria-label="計費設定">
         <div className="analysis__row">
-          計費水表
+          計費電表
           {engineering ? (
             <select
               value={billing.id}
-              onChange={(event) =>
-                change({ ...draft, billingId: event.target.value })
-              }
+              onChange={(event) => {
+                setDraft({ ...draft, billingId: event.target.value });
+                setNotice('');
+              }}
             >
               {subjects.map(({ id, name }) => (
                 <option key={id} value={id}>
                   {name}
+                  {isVirtualId(id) ? '（虛擬）' : ''}
                 </option>
               ))}
             </select>
           ) : (
             <strong>{billing.name}</strong>
           )}
-          水表口徑
-          {engineering ? (
-            <select
-              value={settings.caliber}
-              onChange={(event) =>
-                change({ ...draft, caliber: Number(event.target.value) })
-              }
-            >
-              {calibers.map((value) => (
-                <option key={value} value={value}>
-                  {value} mm
-                </option>
-              ))}
-            </select>
-          ) : (
-            <strong>{settings.caliber} mm</strong>
-          )}
           <span>
-            本月至今 <strong>{money(m3)}</strong> 度（m³）
+            本月至今 <strong>{money(kwh)}</strong> 度 · 契約容量{' '}
+            {money(contractKw)} kW（取自需量卸載）·{' '}
+            {isSummer(new Date(now)) ? '夏月' : '非夏月'}
           </span>
         </div>
         <p className="analysis__warn">
-          示範費率：單價、基本費與代徵費用參考網路整理，尚未核對自來水事業公告。基本費以整月計。
+          示範費率：單價與時段參考第三方整理的台電電價表，尚未核對台電公告。基本電費以整月計。
         </p>
       </section>
       {bills.length === 0 ? (
         <p className="panel">
-          尚未選擇要顯示的計價方式，請由工程人員在工程區的水費分析勾選。
+          尚未選擇要顯示的計價方式，請由工程人員在工程區的電價分析勾選。
         </p>
       ) : (
         <>
-          <section className="panel" aria-label="各方案水費">
-            <h3>本月至今水費試算</h3>
+          <section className="panel" aria-label="各方案電費">
+            <h3>本月至今電費試算</h3>
             <table className="analysis__table">
               <thead>
                 <tr>
                   {engineering && <th>在能源管理顯示</th>}
                   <th>計價方式</th>
-                  <th>用水費</th>
-                  <th>各段用水</th>
-                  <th>基本費</th>
-                  <th>代徵費用</th>
+                  <th>流動電費</th>
+                  <th>時段用電</th>
+                  <th>基本電費</th>
+                  <th>超約附加</th>
                   <th>合計</th>
                   <th>平均每度</th>
                 </tr>
@@ -129,16 +119,17 @@ export function WaterTariffView({
                             type="checkbox"
                             aria-label={`${plan.group}${plan.name}在能源管理顯示`}
                             checked={shown}
-                            onChange={() =>
-                              change({
+                            onChange={() => {
+                              setDraft({
                                 ...draft,
                                 shownPlanIds: shown
                                   ? draft.shownPlanIds.filter(
                                       (id) => id !== plan.id,
                                     )
                                   : [...draft.shownPlanIds, plan.id],
-                              })
-                            }
+                              });
+                              setNotice('');
+                            }}
                           />
                         </td>
                       )}
@@ -146,26 +137,26 @@ export function WaterTariffView({
                         <small>{plan.group}</small>
                         <br />
                         {plan.name}
-                        {bills.length > 1 && bill.total === cheapest && (
+                        {bill.total === cheapest && (
                           <span className="analysis__best">最省</span>
                         )}
                       </td>
-                      <td>{money(bill.usageCharge)}</td>
+                      <td>{money(bill.energyCharge)}</td>
                       <td className="analysis__bands">
-                        {bill.tiers.map(({ upTo, m3: value }, index) => (
-                          <span key={upTo}>
-                            第 {index + 1} 段
-                            {upTo === Infinity ? '' : `（≤${upTo}）`}{' '}
-                            {money(value)} 度
-                          </span>
-                        ))}
+                        {bill.bands.length
+                          ? bill.bands.map(({ band, kwh: value }) => (
+                              <span key={band}>
+                                {bandNames[band]} {money(value)} 度
+                              </span>
+                            ))
+                          : '不分時段'}
                       </td>
                       <td>{money(bill.basicCharge)}</td>
-                      <td>{money(bill.levyCharge)}</td>
+                      <td>{bill.overage ? money(bill.overage) : '—'}</td>
                       <td>
                         <strong>{money(bill.total)}</strong>
                       </td>
-                      <td>{m3 ? (bill.total / m3).toFixed(2) : '—'}</td>
+                      <td>{kwh ? (bill.total / kwh).toFixed(2) : '—'}</td>
                     </tr>
                   );
                 })}
@@ -178,12 +169,12 @@ export function WaterTariffView({
                   className="primary"
                   disabled={!dirty}
                   onClick={() => {
-                    saveWaterTariffSettings(draft);
+                    saveTariffSettings(draft);
                     setSaved(draft);
                     setNotice('已儲存。');
                   }}
                 >
-                  儲存水費設定
+                  儲存電價設定
                 </button>
                 <output aria-live="polite">
                   {dirty ? '有未儲存的變更。' : notice}
@@ -191,21 +182,17 @@ export function WaterTariffView({
               </div>
             )}
           </section>
-          {bills.length > 1 && (
-            <section className="panel" aria-label="合計比較">
-              <h3>合計比較（元）</h3>
-              <CompareBars
-                label="各方案水費合計"
-                unit="元"
-                categories={bills.map(
-                  ({ plan }) => `${plan.group} ${plan.name}`,
-                )}
-                series={[
-                  { name: '合計', values: bills.map(({ total }) => total) },
-                ]}
-              />
-            </section>
-          )}
+          <section className="panel" aria-label="合計比較">
+            <h3>合計比較（元）</h3>
+            <CompareBars
+              label="各方案電費合計"
+              unit="元"
+              categories={bills.map(({ plan }) => `${plan.group} ${plan.name}`)}
+              series={[
+                { name: '合計', values: bills.map(({ total }) => total) },
+              ]}
+            />
+          </section>
         </>
       )}
     </div>

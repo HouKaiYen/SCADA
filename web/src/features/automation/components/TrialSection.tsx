@@ -72,7 +72,7 @@ export function evaluateTrial(
 type LogEntry = { readonly time: string; readonly text: string };
 
 /** 試算：手動指定輸入，每秒重新計算，列出會送出的動作；不送出任何控制。 */
-export function TrialPanel({
+export function TrialSection({
   catalog,
   graph,
   onResults,
