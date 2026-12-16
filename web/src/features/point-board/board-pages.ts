@@ -1,8 +1,3 @@
-import type {
-  Equipment,
-  EquipmentData,
-  PagePlacement,
-} from '@/features/equipment';
 import { boardPages, type BoardPageRef } from '@/features/site';
 import { initialBoard, loadBoardContext } from './board-context';
 import { isOnBoard, placeItem, type BoardItem } from './point-board';
@@ -27,38 +22,6 @@ export function setBoardShows(
       id: crypto.randomUUID(),
       title: '未分區',
     }),
-  );
-}
-
-/** 設備目前出現的頁面：所在頁面、另外放置的平面圖頁，以及放了設備或其點位的點位總表。 */
-export function equipmentAppears(
-  equipment: Equipment,
-  data: EquipmentData,
-): PagePlacement[] {
-  const points = data.points.filter(
-    ({ equipmentId }) => equipmentId === equipment.id,
-  );
-  const boards = boardPages()
-    .filter(
-      (ref) =>
-        boardShows(ref, { kind: 'equipment', id: equipment.id }) ||
-        points.some((point) =>
-          boardShows(ref, { kind: 'point', id: point.id }),
-        ),
-    )
-    .map(({ subsystemId, page }) => ({ subsystemId, pageId: page.id }));
-  return [
-    { subsystemId: equipment.subsystemId, pageId: equipment.pageId },
-    ...(equipment.placements ?? []),
-    ...points.flatMap((point) => point.placements ?? []),
-    ...boards,
-  ].filter(
-    (entry, index, all) =>
-      all.findIndex(
-        (other) =>
-          other.subsystemId === entry.subsystemId &&
-          other.pageId === entry.pageId,
-      ) === index,
   );
 }
 

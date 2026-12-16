@@ -1,5 +1,5 @@
 import { PreviewLogin, isPreviewRole, type PreviewRole } from '@/features/auth';
-import { EquipmentIconGallery } from '@/features/graphics/gallery/EquipmentIconGallery';
+import { EquipmentIconGallery } from './pages/gallery/EquipmentIconGallery';
 import { resolvePreviewRoute } from './preview-routes';
 import { PreviewWorkspace } from './PreviewWorkspace';
 import '@/shared/styles/preview.css';

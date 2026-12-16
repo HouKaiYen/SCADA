@@ -19,11 +19,11 @@ import {
   loadGraphicLayout,
   saveGraphicLayout,
   type GraphicLayout,
-} from './graphic-layout-store';
-import { GraphicFloorRail } from './GraphicBoard';
-import { MarkerSizeFields } from './MarkerSizeFields';
-import { EquipmentGraphic } from './subsystems/EquipmentGraphic';
-import './preview-graphics.css';
+} from '@/features/graphics/graphic-layout-store';
+import { GraphicFloorRail } from '@/features/graphics/GraphicBoard';
+import { MarkerSizeFields } from '@/features/graphics/MarkerSizeFields';
+import { EquipmentGraphic } from '@/features/graphics/subsystems/EquipmentGraphic';
+import '@/features/graphics/preview-graphics.css';
 
 function GraphicEditor({
   markerBaseSize,

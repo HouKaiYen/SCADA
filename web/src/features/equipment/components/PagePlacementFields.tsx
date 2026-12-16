@@ -4,28 +4,14 @@ import {
   isPrimary,
   placedOn,
   setPlaced,
+  type BoardItemRef,
+  type BoardPlacement,
 } from '../model/equipment-pages';
 import { isFirePanel } from '../model/fire-panel';
 import type { Equipment, Point, PagePlacement } from '../model/equipment';
 import { siteInfo } from '../model/point-shared';
 import { boardPages, type BoardPageRef, type SitePage } from '@/features/site';
 import './page-placement.css';
-
-/** 放上點位總表的對象 */
-export type BoardItemRef = {
-  readonly kind: 'equipment' | 'point';
-  readonly id: string;
-};
-
-/** 點位總表的內容存在總表本身（點位總表功能），由頁面提供讀寫。 */
-export type BoardPlacement = {
-  readonly shows: (ref: BoardPageRef, item: BoardItemRef) => boolean;
-  readonly setShows: (
-    ref: BoardPageRef,
-    item: BoardItemRef,
-    shown: boolean,
-  ) => void;
-};
 
 /** 每個已啟用子系統一列：可放標記的平面圖頁與點位總表。 */
 type PlacementRow = {
