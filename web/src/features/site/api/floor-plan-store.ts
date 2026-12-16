@@ -1,6 +1,6 @@
 import { previewFloorImage } from './preview-floor';
-import type { SiteFloor } from '../model/site-floors';
-import { demoPlan, type SitePlan } from '../model/site-plan';
+import type { SitePage } from '../model/site-pages';
+import { demoPlan, type FloorPlan } from '../model/floor-plan';
 
 /** 預覽版將圖檔存在瀏覽器的 IndexedDB；localStorage 容量不足以存圖。 */
 const storeName = 'plans';
@@ -52,7 +52,7 @@ export async function loadPlanSrc(id: string): Promise<string | undefined> {
 /** 讀入使用者選擇的圖檔，儲存案場配置前不寫入。 */
 export async function readPlanFile(
   file: File,
-): Promise<{ ok: true; plan: SitePlan } | { ok: false; error: string }> {
+): Promise<{ ok: true; plan: FloorPlan } | { ok: false; error: string }> {
   if (!imageTypes.includes(file.type))
     return {
       ok: false,
@@ -75,7 +75,7 @@ export async function readPlanFile(
 }
 
 /** 寫入頁面使用的圖檔。 */
-export async function storePlans(floors: readonly SiteFloor[]) {
+export async function storePlans(floors: readonly SitePage[]) {
   const ids = new Set(floors.flatMap(({ plan }) => (plan ? [plan.id] : [])));
   const added = [...loaded].filter(([id]) => ids.has(id));
   if (!added.length) return;
@@ -91,7 +91,7 @@ export async function storePlans(floors: readonly SiteFloor[]) {
 }
 
 /** 設定儲存後，清除沒有頁面使用的圖檔。 */
-export async function prunePlans(floors: readonly SiteFloor[]) {
+export async function prunePlans(floors: readonly SitePage[]) {
   const ids = new Set(floors.flatMap(({ plan }) => (plan ? [plan.id] : [])));
   const db = await database();
   try {

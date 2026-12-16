@@ -1,5 +1,5 @@
 import type { MarkerPosition } from '@/shared/floor-plan';
-import { parseFloorLevel, type SiteFloor } from '@/features/site';
+import { parseFloorLevel, type SitePage } from '@/features/site';
 
 /** bearing 為朝向（0° 朝北、90° 朝東），fieldOfView 為水平視角。 */
 export type CameraView = {
@@ -26,7 +26,7 @@ export const cameraStatus = ({ url, online }: VideoSource) =>
   !url ? 'unset' : online ? 'online' : 'offline';
 
 /** 示範攝影機，各頁面相同；連結為示意。 */
-export function demoCameras(floor: SiteFloor): Camera[] {
+export function demoCameras(floor: SitePage): Camera[] {
   const subnet = Math.abs(parseFloorLevel(floor.id) ?? 1);
   return [
     { name: '走廊西側', x: 27, y: 58, bearing: 90, fieldOfView: 70 },
@@ -44,7 +44,7 @@ export function demoCameras(floor: SiteFloor): Camera[] {
 }
 
 export function newCamera(
-  floor: SiteFloor,
+  floor: SitePage,
   existing: readonly Camera[],
 ): Camera {
   let number = 1;

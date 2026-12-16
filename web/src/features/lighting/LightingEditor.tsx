@@ -1,7 +1,7 @@
 import { useState, type PointerEvent } from 'react';
 import type { FloorPlanImage } from '@/shared/floor-plan';
 import { demoReadings, loadIo } from '@/features/io/io-store';
-import type { SiteFloor } from '@/features/site';
+import type { SitePage } from '@/features/site';
 import {
   addHole,
   defaultLights,
@@ -133,7 +133,7 @@ export function LightingEditor({
   dirty,
   onDirtyChange,
 }: {
-  floor: SiteFloor;
+  floor: SitePage;
   image: FloorPlanImage;
   dirty: boolean;
   onDirtyChange: (dirty: boolean) => void;

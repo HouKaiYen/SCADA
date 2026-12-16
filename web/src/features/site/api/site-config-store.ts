@@ -1,9 +1,9 @@
-import type { SiteFloor, SubsystemFloors } from '../model/site-floors';
-import { demoPlan, isSitePlan } from '../model/site-plan';
+import type { SitePage, SubsystemFloors } from '../model/site-pages';
+import { demoPlan, isFloorPlan } from '../model/floor-plan';
 import { hasPages } from '@/features/subsystems';
 
 export type SiteConfig = {
-  readonly floors: readonly SiteFloor[];
+  readonly floors: readonly SitePage[];
   readonly subsystemFloors: SubsystemFloors;
 };
 
@@ -13,7 +13,7 @@ export const siteFloorsKey = 'scada-preview-site-floors';
 export const subsystemFloorsKey = 'scada-preview-subsystem-floors';
 
 /** 預設 3F–12F；id 與名稱相同，沿用既有 `…-{n}F` 圖控位置鍵。 */
-const defaultFloors: readonly SiteFloor[] = Array.from(
+const defaultFloors: readonly SitePage[] = Array.from(
   { length: 10 },
   (_, index) => ({
     id: `${index + 3}F`,
@@ -27,10 +27,10 @@ export const isDemoFloor = (id: string) =>
   defaultFloors.some((floor) => floor.id === id);
 
 /** 加入平面圖之前儲存的預設樓層沿用示範圖。 */
-function withPlan(floor: SiteFloor): SiteFloor {
+function withPlan(floor: SitePage): SitePage {
   if (floor.plan === undefined)
     return isDemoFloor(floor.id) ? { ...floor, plan: demoPlan } : floor;
-  return isSitePlan(floor.plan) ? floor : { ...floor, plan: null };
+  return isFloorPlan(floor.plan) ? floor : { ...floor, plan: null };
 }
 
 export function defaultSiteConfig(subsystemIds: readonly string[]): SiteConfig {
@@ -42,7 +42,7 @@ export function defaultSiteConfig(subsystemIds: readonly string[]): SiteConfig {
 
 function allFloors(
   subsystemIds: readonly string[],
-  floors: readonly SiteFloor[],
+  floors: readonly SitePage[],
 ) {
   return Object.fromEntries(
     subsystemIds.map((id) => [
@@ -61,7 +61,7 @@ function readJson(storage: KeyValueStorage, key: string): unknown {
   }
 }
 
-function isFloorList(value: unknown): value is SiteFloor[] {
+function isFloorList(value: unknown): value is SitePage[] {
   return (
     Array.isArray(value) &&
     value.length > 0 &&
@@ -69,11 +69,11 @@ function isFloorList(value: unknown): value is SiteFloor[] {
       (item: unknown) =>
         typeof item === 'object' &&
         item !== null &&
-        typeof (item as SiteFloor).id === 'string' &&
-        typeof (item as SiteFloor).name === 'string' &&
-        (item as SiteFloor).name.trim() !== '',
+        typeof (item as SitePage).id === 'string' &&
+        typeof (item as SitePage).name === 'string' &&
+        (item as SitePage).name.trim() !== '',
     ) &&
-    new Set(value.map((item: SiteFloor) => item.id)).size === value.length
+    new Set(value.map((item: SitePage) => item.id)).size === value.length
   );
 }
 

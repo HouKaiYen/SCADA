@@ -1,4 +1,4 @@
-import type { SiteFloor } from '../model/site-floors';
+import type { SitePage } from '../model/site-pages';
 import { usePlanSrc } from '../hooks/use-plan-src';
 import './page-plan.css';
 
@@ -7,7 +7,7 @@ export function PlanButton({
   floor,
   onClick,
 }: {
-  floor: SiteFloor;
+  floor: SitePage;
   onClick: () => void;
 }) {
   const src = usePlanSrc(floor.plan);

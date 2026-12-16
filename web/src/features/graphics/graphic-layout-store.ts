@@ -1,5 +1,5 @@
 import { defaultMarkerBaseSize } from '@/shared/floor-plan';
-import type { SiteFloor } from '@/features/site';
+import type { SitePage } from '@/features/site';
 import type { MarkerPositions } from './subsystems/graphic-view';
 
 /** 位置依子系統與頁面保存，標記大小與文字顯示由子系統各頁面共用。 */
@@ -10,7 +10,7 @@ export type GraphicLayout = {
   readonly showLabels: boolean;
 };
 
-const positionsKey = (subsystemId: string, floor: SiteFloor) =>
+const positionsKey = (subsystemId: string, floor: SitePage) =>
   `scada-preview-marker-positions-${subsystemId}-${floor.id}`;
 const sizeKey = (subsystemId: string) =>
   `scada-preview-marker-size-${subsystemId}`;
@@ -37,7 +37,7 @@ export function saveMarkerSize(subsystemId: string, size: number) {
 
 export function loadGraphicLayout(
   subsystemId: string,
-  floor: SiteFloor,
+  floor: SitePage,
 ): GraphicLayout {
   return {
     positions: loadPositions(positionsKey(subsystemId, floor)),
@@ -48,7 +48,7 @@ export function loadGraphicLayout(
 
 export function saveGraphicLayout(
   subsystemId: string,
-  floor: SiteFloor,
+  floor: SitePage,
   { positions, markerBaseSize, showLabels }: GraphicLayout,
 ) {
   localStorage.setItem(

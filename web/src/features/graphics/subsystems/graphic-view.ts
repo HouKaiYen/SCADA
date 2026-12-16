@@ -4,14 +4,14 @@ import type {
   MarkerPosition,
   FloorDevice,
 } from '@/shared/floor-plan';
-import type { SiteFloor } from '@/features/site';
-import type { PreviewSubsystem } from '@/features/subsystems';
+import type { SitePage } from '@/features/site';
+import type { Subsystem } from '@/features/subsystems';
 
 export type MarkerPositions = Readonly<Record<string, MarkerPosition>>;
 
 export type GraphicViewProps = {
-  subsystem: PreviewSubsystem;
-  floor: SiteFloor;
+  subsystem: Subsystem;
+  floor: SitePage;
   /** 頁面的平面圖；監控頁沒有圖面時仍顯示設備與控制 */
   image?: FloorPlanImage;
   /** 沒有平面圖的說明 */

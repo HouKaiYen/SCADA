@@ -8,9 +8,9 @@ import {
   toggleFloorColumn,
   toggleSubsystemFloor,
   toggleSubsystemRow,
-  type SiteFloor,
+  type SitePage,
   type SubsystemFloors,
-} from '../model/site-floors';
+} from '../model/site-pages';
 import './site-settings.css';
 
 type SubsystemRow = { readonly id: string; readonly name: string };
@@ -34,7 +34,7 @@ function cellAt(table: Element | null, x: number, y: number): Cell | undefined {
 }
 
 /** 子系統 × 頁面的選取矩陣，可拖曳塗選；頁面欄由左到右對應清單由下到上。 */
-export function SubsystemFloorMatrix({
+export function SubsystemPageMatrix({
   floors,
   subsystems,
   subsystemFloors,
@@ -44,7 +44,7 @@ export function SubsystemFloorMatrix({
   onEnabledChange,
   onOrderChange,
 }: {
-  floors: readonly SiteFloor[];
+  floors: readonly SitePage[];
   subsystems: readonly SubsystemRow[];
   subsystemFloors: SubsystemFloors;
   enabled: Readonly<Record<string, boolean>>;

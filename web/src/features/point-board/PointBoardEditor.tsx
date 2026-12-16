@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { SiteFloor } from '@/features/site';
+import type { SitePage } from '@/features/site';
 import { autoArrangeAll } from './auto-arrange';
 import { initialBoard, loadBoardContext } from './board-context';
 import { BoardPageEditor } from './BoardPageEditor';
@@ -23,7 +23,7 @@ export function PointBoardEditor({
   onDirtyChange,
 }: {
   subsystemId: string;
-  page: SiteFloor;
+  page: SitePage;
   onDirtyChange: (dirty: boolean) => void;
 }) {
   const [context] = useState(loadBoardContext);

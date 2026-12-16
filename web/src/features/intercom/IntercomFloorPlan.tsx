@@ -6,7 +6,7 @@ import type {
   FloorPoint,
 } from '@/shared/floor-plan';
 import { DevicePlan } from '@/features/graphics/DevicePlan';
-import type { SiteFloor } from '@/features/site';
+import type { SitePage } from '@/features/site';
 import './intercom-floor-plan.css';
 
 const points: Omit<FloorPoint, 'level'>[] = [
@@ -58,7 +58,7 @@ const points: Omit<FloorPoint, 'level'>[] = [
 ];
 
 function intercomDevice(
-  floor: SiteFloor,
+  floor: SitePage,
   alarm?: AlarmAcknowledgement,
 ): FloorDevice {
   return {
@@ -84,7 +84,7 @@ function intercomDevice(
   };
 }
 
-const demoFloor: SiteFloor = { id: '3F', name: '3F' };
+const demoFloor: SitePage = { id: '3F', name: '3F' };
 
 /** 對講機平面圖：警報時自動展開卡片並只列警報點位，確認後保留到復歸。 */
 export function IntercomFloorPlan({
@@ -92,7 +92,7 @@ export function IntercomFloorPlan({
   image,
   notice,
 }: {
-  floor?: SiteFloor;
+  floor?: SitePage;
   image?: FloorPlanImage;
   notice?: ReactNode;
 }) {

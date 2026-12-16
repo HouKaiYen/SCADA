@@ -5,25 +5,25 @@ import {
   addFloorRange,
   isBoardPage,
   moveFloor,
-  type SiteFloor,
-} from '../model/site-floors';
+  type SitePage,
+} from '../model/site-pages';
 import './site-settings.css';
 
 const nameKey = (name: string) => name.trim().toLowerCase();
 
 /** 案場頁面清單：頁面可為樓層、棟別樓層、機房或系統圖，可改名、排序、刪除及新增。 */
-export function SiteFloorList({
+export function SitePageList({
   floors,
   errors,
   usersOf,
   onChange,
 }: {
   /** 清單由下到上 */
-  floors: readonly SiteFloor[];
+  floors: readonly SitePage[];
   errors: Readonly<Record<string, string>>;
   /** 回傳配置該頁面的子系統名稱 */
   usersOf: (floorId: string) => string[];
-  onChange: (floors: readonly SiteFloor[]) => void;
+  onChange: (floors: readonly SitePage[]) => void;
 }) {
   const [newName, setNewName] = useState('');
   const [rangeFrom, setRangeFrom] = useState('');
@@ -39,7 +39,7 @@ export function SiteFloorList({
     onChange(floors.map((item) => (item.id === id ? { ...item, name } : item)));
   }
 
-  function remove(floor: SiteFloor) {
+  function remove(floor: SitePage) {
     const users = usersOf(floor.id);
     if (users.length > 0) {
       setMessage(

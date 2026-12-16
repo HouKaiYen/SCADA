@@ -6,7 +6,7 @@ import { LightingGraphic } from '@/features/lighting/LightingGraphic';
 import {
   loadSiteConfig,
   isBoardPage,
-  type SiteFloor,
+  type SitePage,
   planSizeOf,
   usePlanSrc,
 } from '@/features/site';
@@ -14,7 +14,7 @@ import { PointBoardEditor } from '@/features/point-board/PointBoardEditor';
 import { PointBoardMonitor } from '@/features/point-board/PointBoardMonitor';
 import { SurveillanceEditor } from '@/features/surveillance/SurveillanceEditor';
 import { SurveillanceGraphic } from '@/features/surveillance/SurveillanceGraphic';
-import type { PreviewSubsystem } from '@/features/subsystems';
+import type { Subsystem } from '@/features/subsystems';
 import {
   loadGraphicLayout,
   saveGraphicLayout,
@@ -122,7 +122,7 @@ function GraphicEmpty({ text, editing }: { text: string; editing: boolean }) {
 
 /** 子系統圖控：頁面導覽只列出該子系統配置的頁面。 */
 export function PreviewGraphic(props: {
-  subsystem: PreviewSubsystem;
+  subsystem: Subsystem;
   editing: boolean;
 }) {
   const { subsystem, editing } = props;
@@ -143,9 +143,9 @@ function GraphicPages({
   editing,
   floors,
 }: {
-  subsystem: PreviewSubsystem;
+  subsystem: Subsystem;
   editing: boolean;
-  floors: readonly SiteFloor[];
+  floors: readonly SitePage[];
 }) {
   // 網址可指定開啟的頁面（例如警報跳轉），找不到時為第一頁
   const [initialFloor] = useState(
@@ -168,7 +168,7 @@ function GraphicPages({
     setSaved(false);
   }
 
-  function selectFloor(selected: SiteFloor) {
+  function selectFloor(selected: SitePage) {
     if (selected.id === floor.id) return;
     if (dirty && !window.confirm('有未儲存的變更，要放棄並切換頁面嗎？'))
       return;
