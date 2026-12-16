@@ -1,7 +1,7 @@
 ## 1. 後端資料與換算
 
 - [ ] 1.1 先寫失敗測試：反向位元點位入庫值互換、通訊中斷不換算、未反向維持原值
-- [ ] 1.2 `EquipmentData.Point` 新增 `Invert` 旗標與 EF 遷移，既有資料預設 false
+- [ ] 1.2 `Point`（`Modules/Points/Data/Point.cs`） 新增 `Invert` 旗標與 EF 遷移，既有資料預設 false
 - [ ] 1.3 `SamplingWorker` 查詢帶出旗標與位元來源判定；`RecordRawReading` 入庫前換算（Modbus coil／discrete input、BACnet binary）
 - [ ] 1.4 `RegisterBit` 解碼結果套用反向，`indeterminate` 不換算，補測試
 - [ ] 1.5 設定反向時驗證點位為位元型，非位元型回傳錯誤，補測試

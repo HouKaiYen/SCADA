@@ -2,7 +2,7 @@
 
 - `SamplingWorker` 對原始點位（simulation／modbus／bacnet）以 `RecordRawReading` 原樣寫入 `PointSample`；`PointDecoder` 只處理 `IsCalculated` 點位。
 - 後端無任何反向邏輯；前端 `decode.invert`（`equipment/model/equipment.ts`）只用於 `simulation.ts` 的預覽，且前端 IO 功能目前未呼叫後端 API。
-- `EquipmentData.Point` 為 record：`(Id, DeviceId, Name, Enabled, IsCalculated)`。
+- `Point`（`Modules/Points/Data/Point.cs`） 為 record：`(Id, DeviceId, Name, Enabled, IsCalculated)`。
 
 ## Goals / Non-Goals
 

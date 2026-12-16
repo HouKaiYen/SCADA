@@ -31,7 +31,7 @@
 
 ## Impact
 
-- 前端：`web/src/features/energy`、`web/src/features/io`（顯示項目、歷史儲存設定）、`web/src/shared/charts`（共用趨勢圖，新增 Apache ECharts 相依）、`web/src/app/PreviewOverview.tsx`。
+- 前端：`web/src/features/energy`、`web/src/features/equipment`（電表顯示項目、歷史儲存設定）、`web/src/shared/charts`（共用趨勢圖，新增 Apache ECharts 相依）、`web/src/app/PreviewOverview.tsx`。
 - 後端（待實作）：需量卸載設定與重播契約改為共用門檻、契約容量、預估卸載量與階段警報；虛擬電表、卡片顯示項目、歷史儲存設定的保存 API；歷史樣本查詢依時間範圍與量測項目回傳；即時資料推送。
 - 資料：已保存的需量卸載設定（每階段門檻）需要遷移；歷史樣本的寫入頻率改由設定決定。
 - 範圍外：歷史資料保存期限與降採樣、多顆電表疊圖比較、圓餅圖。

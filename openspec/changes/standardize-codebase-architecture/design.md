@@ -159,7 +159,7 @@ web/src/
 - `Directory.Build.props`：`Nullable`、`ImplicitUsings`、`TreatWarningsAsErrors`、`AnalysisLevel=latest-recommended`、`EnforceCodeStyleInBuild`；既有警告先修正，無法立即修正者以具名規則個別降級並列出原因。
 - `Directory.Packages.props` 集中管理套件版本，各專案只寫套件名稱。
 - 測試：`tests/Scada.Server.Tests`（xUnit），目錄對應 `Modules/<Feature>`；既有 `*Scenarios` 改寫為 xUnit 測試、需要 PostgreSQL 的情境以環境變數判斷並在 CI 執行；`Scada.Tray.Tests` 同樣改用 xUnit。CI 改為 `dotnet test SCADA.slnx`。
-- 架構測試（ArchUnitNET，放在 `tests/Scada.Server.Tests/Architecture`）：模組只透過公開型別互相引用、Controller 不依賴 `ScadaDbContext`、類別後綴符合第 6 點、`Modules` 以外不放業務類別。`Test-CodeOrganization.ps1` 只保留架構測試做不到的檢查（例如 Controller action 的區塊寫法若無法以分析器檢查）。
+- 架構測試（ArchUnitNET，放在 `tests/Scada.Server.Tests/Architecture`）：Controller 不依賴 `ScadaDbContext`、類別後綴符合第 6 點、`Modules` 以外不放業務類別。原列的「模組只透過公開型別互相引用」不採用：伺服器是單一組件，模組內型別一律 `internal`，無法以存取範圍區分模組的公開與內部型別（實作任務 4.3 時確認）。`Test-CodeOrganization.ps1` 只保留架構測試做不到的檢查（例如 Controller action 的區塊寫法若無法以分析器檢查）。
 
 替代方案：NUnit、MSTest。xUnit 為 .NET 開源專案最常見的選擇，且 ArchUnitNET 有對應整合；NetArchTest 規則表達力較少，不採用。
 

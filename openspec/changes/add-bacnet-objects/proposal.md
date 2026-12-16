@@ -25,7 +25,7 @@
 
 ## Impact
 
-- 前端：`web/src/features/communication/`（BACnet 設備區）、`web/src/features/io/`（物件規則、物件面板、位址挑選器、位址檢查、點位編輯、預覽資料）。
+- 前端：`web/src/features/communication/`（BACnet 設備區）、`web/src/features/communication/`（物件規則與面板）、`web/src/features/equipment/`（位址挑選器、位址檢查、點位編輯、預覽資料）。
 - 後端（後續任務）：沿用 `scada_bacnet_devices`、`scada_bacnet_points` 與 `BacnetDriver`，新增設定 API。
 - 與 `add-communication-connections`：該變更的「BACnet/IP 設備位址列示」需求改由本變更定義。
 - 與 `add-equipment-point-mapping`：沿用其設備、點位、警報與預覽規則，只補上 BACnet 物件作為來源。

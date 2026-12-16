@@ -102,7 +102,7 @@ web/src/
 - `Scada.Server` 根目錄放 `Program.cs` 及主機或專案設定。`Program.cs` 組合服務、啟動流程、中介軟體及路由。
 - 業務程式放在 `Modules/<Module>/`，模組名稱維持現有名稱（與前端名稱的對照見術語表）。小型功能可採扁平目錄；模組內出現具有獨立用途的業務功能時，使用具業務名稱的子目錄並同步調整命名空間，例如 `Accounts/Roles`、`EquipmentControl/Schedules`、`EquipmentControl/Interlocks`。共用命令契約、派送與稽核留在設備控制模組。
 - 模組內型別使用 `internal`。跨模組透過具名服務或授權政策，共用元件須有實際跨功能使用者。
-- 採檔案範圍命名空間並對應相對目錄。主要型別與檔名一致，緊密相關的小型 DTO 可放在同一契約檔。非同步方法用 `Async` 後綴，外部 I/O 向下傳遞 `CancellationToken`。
+- 採檔案範圍命名空間並對應相對目錄；例外：`Data/` 的實體與設定沿用所屬模組的命名空間（不加 `.Data`），呼叫端不需另外引用。主要型別與檔名一致，緊密相關的小型 DTO 可放在同一契約檔。非同步方法用 `Async` 後綴，外部 I/O 向下傳遞 `CancellationToken`。
 - 共用遷移入口與編號 SQL 放在 `Database/`。功能模組以具名入口參與遷移交易。
 
 帳號位於 `Modules/Accounts/`，包含 `AccountsModule`、`AccountsController`、`AccountService` 及 `EfAccountStore`。離線授權位於 `Modules/Licensing/`，由授權模組管理驗證流程，透過帳號模組的政策保護入口。
@@ -165,7 +165,7 @@ public Task<IResult> ListAsync(CancellationToken cancellationToken)
 - 共同建置設定放在儲存庫根目錄的 `Directory.Build.props`：可空性、隱含 using、警告視為錯誤、.NET 分析器（`latest-recommended`）、建置時檢查程式碼風格。個別降級的分析規則須寫明原因。
 - 套件版本集中在 `Directory.Packages.props`，各專案只寫套件名稱。
 - 單元與整合測試使用 xUnit，放在 `tests/Scada.Server.Tests/`，目錄對應 `Modules/<Module>`；需要 PostgreSQL 的測試以環境變數判斷是否執行，CI 一律執行。
-- 架構測試（ArchUnitNET）放在 `tests/Scada.Server.Tests/Architecture/`，檢查類別後綴、Controller 不依賴 `ScadaDbContext`、業務類別只在 `Modules/` 內。
+- 架構測試（ArchUnitNET）放在 `tests/Scada.Server.Tests/Architecture/`，檢查 Controller 不依賴 `ScadaDbContext`、業務類別只在 `Modules/` 內、根命名空間沒有型別、Controller／Hub／背景服務 `Worker` 後綴（對外提供服務介面者以明確清單豁免）與禁止的後綴。
 - PowerShell、SQL 與部署驗證放在儲存庫根目錄的 `tests/`。
 
 ## 重構方式
@@ -191,12 +191,13 @@ public Task<IResult> ListAsync(CancellationToken cancellationToken)
 |---|---|---|
 | 前端分層表 | 已依任務 2.1 的依賴圖定案 | 搬移時發現未列的引用，依同樣原則調整本表 |
 | `@/` 路徑別名 | 已導入（`tsconfig.json` 的 `paths`，Vite 以 `resolve.tsconfigPaths` 沿用） | 已由 ESLint 禁止跨功能相對路徑與 `../../` |
-| 公開入口、分層 | `npm --prefix web run lint`（`eslint-plugin-boundaries`）；所有功能與共用元件群皆檢查，沒有例外 | 任務 3.8 已清空暫時例外 |
-| 循環依賴 | 執行期循環由 lint（`import-x/no-cycle`）檢查，目前為零；只有 `import type` 的型別循環以 `npx madge --circular --extensions ts,tsx src` 檢查，目前 4 個 | 任務 3.1、3.2、3.4、3.8 解開型別循環 |
+| 公開入口、分層 | `npm --prefix web run lint`（`eslint-plugin-boundaries`）；功能、共用元件群與 `app`／`main.tsx` 都只能經 `index.ts` 引用（`app` 直接載入 `shared/styles` 例外）；禁止 `export *` | 已導入（任務 3.8 清空暫時例外，審查後收緊 `app`） |
+| `model/` 不含 React | lint（`features/*/model` 不得引用 `react`、`react-dom`，型別可用 `import type`）；hook 放 `hooks/use-*` | 已導入（審查後加入） |
+| 循環依賴 | 執行期循環由 lint（`import-x/no-cycle`）檢查；只有 `import type` 的型別循環以 `npm --prefix web run check:cycles`（madge）檢查，CI 執行；目前皆為零 | 已導入（任務 3.1–3.8 解開，審查後加入 CI） |
 | 檔名、資料夾名、識別字命名 | lint（`eslint-plugin-check-file`、`@typescript-eslint/naming-convention`），全部檔案適用、無例外 | 已導入；任務 3.9 加入禁止舊組件後綴 |
-| 前端功能結構與術語表改名 | 審閱 | 任務 3.1–3.9 逐功能完成 |
+| 前端功能結構與術語表改名 | 審閱 | 已完成（任務 3.1–3.9） |
 | 後端建置設定 | `Directory.Build.props`（警告視為錯誤、分析器 `latest-recommended`、建置時檢查程式碼風格）、`Directory.Packages.props`；`dotnet format` 檢查程式碼風格與明確型別 | 已導入（任務 4.1）；EF Core 遷移檔以 `.editorconfig` 的 `generated_code` 排除 |
-| 後端 xUnit 測試 | 本機 `dotnet test SCADA.slnx`；CI 在 Linux 執行 `tests/Scada.Server.Tests`（含 PostgreSQL 情境），在 Windows 執行 `tests/Scada.Tray.Tests` | 已導入（任務 4.2）；PostgreSQL 情境需設定 `SCADA_INTERLOCK_TEST_CONNECTION`，未設定時略過 |
-| 後端架構規則 | 架構測試（ArchUnitNET，`tests/Scada.Server.Tests/Architecture`）：Controller 不直接用 `ScadaDbContext`、業務類別只在 `Modules/`、根命名空間無型別、Controller／Hub 後綴；`pwsh -File tests/Test-CodeOrganization.ps1` 只留 Controller action 區塊寫法 | 已導入（任務 4.3）；任務 5.1 改名後開啟背景服務 `Worker` 後綴（對外提供服務介面者維持 `Service`）與禁止後綴 |
-| 後端類別後綴、實體檔案 | 審閱 | 任務 5.1、5.2 |
+| 後端 xUnit 測試 | 本機 `dotnet test SCADA.slnx`；CI 在 Linux 執行 `tests/Scada.Server.Tests`（含 PostgreSQL 情境），在 Windows 執行 `tests/Scada.Tray.Tests` | 已導入（任務 4.2）；PostgreSQL 情境需設定 `SCADA_INTERLOCK_TEST_CONNECTION` 並指向專用測試資料庫，本機未設定時略過，CI 未設定時失敗 |
+| 後端架構規則 | 架構測試（ArchUnitNET，`tests/Scada.Server.Tests/Architecture`）：Controller 不直接用 `ScadaDbContext`、業務類別只在 `Modules/`、根命名空間無型別、Controller／Hub 後綴；背景服務 `Worker` 後綴、禁止的後綴；`pwsh -File tests/Test-CodeOrganization.ps1` 檢查根目錄只放 `Program.cs` 與 Controller action 區塊寫法 | 已導入（任務 4.3、5.1） |
+| 後端實體檔案 | 審閱；資料表對應不變以空遷移驗證 | 已完成（任務 5.2） |
 | 設計變數、CSS Modules、組件拆分與組件測試 | — | 第二階段（任務 7.x） |

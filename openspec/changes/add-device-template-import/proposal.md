@@ -24,6 +24,6 @@
 
 ## Impact
 
-- 前端：`features/device-files/`、`features/io/device-template*.ts`、`features/communication/DeviceImportDialog.tsx`（範例已完成，改接 API）。
-- 後端：`Modules/Acquisition/Modbus`（`ModbusDriver` 批次讀取與連線重用）、`PointSampler`；通訊模組新增區塊大小；匯入 API。
+- 前端：`features/device-templates/`（設定檔模型、編輯器與 `DeviceImportDialog`）（範例已完成，改接 API）。
+- 後端：`Modules/Acquisition/Modbus`（`ModbusDriver` 批次讀取與連線重用）、`SamplingWorker`；通訊模組新增區塊大小；匯入 API。
 - 依賴：`add-communication-connections`（連線、模組、位址、逾時重試）、`add-equipment-point-mapping`（設備與點位發布）、`add-site-floor-config`（頁面）、`add-subsystem-graphics`（電表與水表）。

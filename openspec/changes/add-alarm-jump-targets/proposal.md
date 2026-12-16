@@ -30,5 +30,5 @@
 
 ## Impact
 
-- 前端：`web/src/features/io/`（設定欄位、目標規則）、`alarms/`（側邊欄、試播）、`graphics/`（依網址開啟指定頁面）、新增警報位置畫面與路由、`surveillance/`（視角涵蓋判斷）。
+- 前端：`web/src/features/equipment/`（設定欄位、目標規則）、`alarm-location/`（警報跳到欄位）、`alarms/`（側邊欄、試播）、`graphics/`（依網址開啟指定頁面）、新增警報位置畫面與路由、`surveillance/`（視角涵蓋判斷）。
 - 後端：設備與點位新增跳轉目標與攝影機調整欄位；即時警報推送時附上目標。

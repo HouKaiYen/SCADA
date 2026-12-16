@@ -23,6 +23,6 @@
 
 ## Impact
 
-- 後端：`Modules/Realtime`（`RealtimeHub`、`RealtimeSubscriptions`、`RealtimeUpdates`）、`AlarmMonitor` 與警報 API、權限查詢（`RoleAccess`）。
+- 後端：`Modules/Realtime`（`RealtimeHub`、`RealtimeSubscriptions`、`RealtimeUpdates`）、`AlarmWorker` 與警報 API、權限查詢（`RoleAccess`）。
 - 前端：監控各畫面改用畫面訂閱；`auto-jump.ts` 的 BroadcastChannel 預覽來源改為警報事件推送。
 - 依賴：`add-site-floor-config`（頁面）、`add-equipment-point-mapping`（設備點位、警報快照）、`add-point-board-pages`（總表內容）、`add-subsystem-graphics`（能源卡片）、`add-scada-role-permissions`（子系統授權）。
