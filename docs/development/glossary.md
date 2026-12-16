@@ -26,7 +26,7 @@
 | 通訊位址 | Address | `communication` | `IoAddress` → `Address` | `Point`（非計算點）＋`ModbusPoint`／`BacnetPoint` | `scada_points`、`scada_modbus_points` |
 | 原始值、讀取失敗 | RawValue、ReadFault | `communication` | `AddressReading`、`ReadFault`（不變） | `PointSample` | — |
 | 資料型別（uint16…）與數值換算 | RegisterFormat、NumberConversion | `communication` | `RegisterFormat`（不變）；換算方式新增 `NumberConversion`，點位的數值解碼為 `{ kind: 'number' }` 加上它（2026-12-16 使用者決定移到通訊，② 原始值換算表與 ③ 解碼共用） | `RegisterFormat` | — |
-| 採集 | Sampling | — | — | `PointSampler`（→ `SamplingWorker`，任務 5.1） | — |
+| 採集 | Sampling | — | — | `SamplingWorker`（原 `PointSampler`，任務 5.1 改名） | — |
 
 ## 設備與點位
 

@@ -6,8 +6,8 @@ using Scada.Server.Modules.Realtime;
 
 namespace Scada.Server.Modules.Alarms;
 
-internal sealed partial class AlarmMonitor(
-    IServiceScopeFactory scopes, TimeProvider clock, IRealtimeUpdates updates, ILogger<AlarmMonitor> logger) : BackgroundService
+internal sealed partial class AlarmWorker(
+    IServiceScopeFactory scopes, TimeProvider clock, IRealtimeUpdates updates, ILogger<AlarmWorker> logger) : BackgroundService
 {
     private sealed record Reading(AlarmSource Source, bool Enabled, PointSample? Latest);
 

@@ -12,11 +12,9 @@ namespace Scada.Server.Tests.Architecture;
 
 /// <summary>
 /// 後端結構規則（docs/development/code-organization.md「後端」）。
-/// 後綴規則在任務 5.1 改名完成後開啟。
 /// </summary>
 public sealed class ArchitectureTests
 {
-    private const string SuffixRulesPending = "任務 5.1 統一類別後綴後開啟";
     private const string ModulesNamespace = @"^Scada\.Server\.Modules(\..+)?$";
 
     private static readonly ArchUnitNET.Domain.Architecture Server =
@@ -64,10 +62,18 @@ public sealed class ArchitectureTests
             .Should().HaveNameEndingWith("Hub").Check(Server);
     }
 
-    [Fact(Skip = SuffixRulesPending)]
-    public void BackgroundServicesEndWithWorker() =>
-        Classes().That().AreAssignableTo(typeof(BackgroundService))
+    /// <summary>單純在背景執行的服務用 Worker；同時對外提供服務介面者（例如 IEquipmentControl）維持 Service。</summary>
+    [Fact]
+    public void BackgroundServicesEndWithWorker()
+    {
+        IType[] servicesWithContract = Server.Classes
+            .Where(item => item.ImplementedInterfaces.Any(contract =>
+                contract.FullName.StartsWith("Scada.Server.", StringComparison.Ordinal)))
+            .Cast<IType>()
+            .ToArray();
+        Classes().That().AreAssignableTo(typeof(BackgroundService)).And().AreNot(servicesWithContract)
             .Should().HaveNameEndingWith("Worker").Check(Server);
+    }
 
     [Fact]
     public void ForbiddenSuffixesAreNotUsed() =>

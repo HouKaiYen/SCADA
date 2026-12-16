@@ -142,7 +142,7 @@ web/src/
 | HTTP 端點 | `Controller` | — |
 | 業務流程 | `Service` | `ApiService`、`Management` |
 | 資料存取 | `Store`（需替換時另有 `I<Name>Store`） | `Queries`、`*Data` 中的查詢 |
-| 背景服務 | `Worker` | `Monitor`（`AlarmMonitor` → `AlarmWorker`）、`PointSampler` → `SamplingWorker` |
+| 背景服務 | `Worker` | `Monitor`（`AlarmMonitor` → `AlarmWorker`）、`PointSampler` → `SamplingWorker`；同時對外提供服務介面者（例如實作 `IEquipmentControl` 的 `EquipmentControlService`）維持 `Service`（2026-12-16 使用者確認） |
 | SignalR | `Hub` | — |
 | 模組組合（DI、政策） | `Module` | — |
 | 設定 | `Options` | — |
