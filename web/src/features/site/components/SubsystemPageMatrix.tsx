@@ -235,7 +235,11 @@ export function SubsystemPageMatrix({
                       : undefined
                   }
                 >
-                  <th scope="row">
+                  <th
+                    scope="row"
+                    data-error-path={`subsystems[${row}].pageIds`}
+                    tabIndex={-1}
+                  >
                     <div className="matrix-row-head">
                       <button
                         type="button"

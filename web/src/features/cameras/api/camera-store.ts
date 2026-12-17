@@ -14,7 +14,7 @@ function read(storageKey: string): unknown {
 
 /** 預設樓層的示範攝影機；自建頁面從空白開始。 */
 export const defaultCameras = (floor: SitePage) =>
-  isDemoFloor(floor.id) ? demoCameras(floor) : [];
+  isDemoFloor(floor) ? demoCameras(floor) : [];
 
 /** 尚未儲存過時為示範攝影機，並沿用先前版本調整過的位置與角度。 */
 export function loadCameras(floor: SitePage): Camera[] {

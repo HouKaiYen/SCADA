@@ -1,5 +1,5 @@
 export type StepKey =
-  | 'floors'
+  | 'pages'
   | 'communication'
   | 'points'
   | 'graphics'
@@ -24,7 +24,7 @@ export type SetupStep = {
 
 export const setupSteps: readonly SetupStep[] = [
   {
-    key: 'floors',
+    key: 'pages',
     number: 1,
     title: '子系統及頁面',
     items: [
@@ -105,7 +105,7 @@ export function stepStatuses({
   siteReady: boolean;
 }): Record<StepKey, StepStatus> {
   return {
-    floors: siteReady ? 'done' : 'todo',
+    pages: siteReady ? 'done' : 'todo',
     communication: 'none',
     points: 'none',
     graphics: 'none',
@@ -121,7 +121,7 @@ export function defaultStep(statuses: Record<StepKey, StepStatus>): StepKey {
   const todo = setupSteps.find((step) => statuses[step.key] === 'todo');
   if (todo) return todo.key;
   const open = setupSteps.find((step) => statuses[step.key] !== 'done');
-  return open?.key ?? 'floors';
+  return open?.key ?? 'pages';
 }
 
 /** 在指定步驟之前第一個未完成的步驟。 */
@@ -138,5 +138,5 @@ export function blockingStep(
 /** 網址未指定時回傳 undefined；未知步驟回到第一步。 */
 export function parseStepKey(value: string | null): StepKey | undefined {
   if (value === null || value === '') return undefined;
-  return keys.has(value) ? (value as StepKey) : 'floors';
+  return keys.has(value) ? (value as StepKey) : 'pages';
 }

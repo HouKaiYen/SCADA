@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { type SitePage, assignPlan, reshapedPages } from '../model/site-pages';
-import { planAccept, readPlanFile } from '../api/floor-plan-store';
+import { planAccept, uploadPlan } from '../api/site-source';
 import { usePlanSrc } from '../hooks/use-plan-src';
 import './page-plan.css';
 
@@ -23,6 +23,7 @@ export function PagePlanDialog({
   const [targets, setTargets] = useState<readonly string[]>([floor.id]);
   const [error, setError] = useState('');
   const [dragging, setDragging] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const src = usePlanSrc(plan);
   useEffect(() => {
     dialog.current?.showModal();
@@ -39,9 +40,16 @@ export function PagePlanDialog({
 
   async function choose(file: File | undefined) {
     if (!file) return;
-    const read = await readPlanFile(file);
-    if (read.ok) setPlan(read.plan);
-    setError(read.ok ? '' : read.error);
+    setUploading(true);
+    try {
+      const read = await uploadPlan(file);
+      if (read.ok) setPlan(read.plan);
+      setError(read.ok ? '' : read.error);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : '上傳失敗');
+    } finally {
+      setUploading(false);
+    }
   }
 
   function apply(next: typeof plan, ids: readonly string[], message: string) {
@@ -76,17 +84,19 @@ export function PagePlanDialog({
             <img src={src} alt={`${plan.name} 預覽`} />
           ) : (
             <p>
-              {plan && src === null
+              {plan
                 ? '找不到圖檔，請重新上傳。'
-                : plan
-                  ? '讀取中…'
-                  : '把圖檔拖曳到這裡，或按下方「選擇圖檔」。'}
+                : '把圖檔拖曳到這裡，或按下方「選擇圖檔」。'}
             </p>
           )}
         </div>
         <div className="page-plan-file">
-          <button type="button" onClick={() => picker.current?.click()}>
-            {plan ? '更換圖檔' : '選擇圖檔'}
+          <button
+            type="button"
+            disabled={uploading}
+            onClick={() => picker.current?.click()}
+          >
+            {uploading ? '上傳中…' : plan ? '更換圖檔' : '選擇圖檔'}
           </button>
           <input
             ref={picker}

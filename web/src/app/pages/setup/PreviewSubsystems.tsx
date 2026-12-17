@@ -1,47 +1,34 @@
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
+import { ConflictError } from '@/shared/api';
 import { sortByOrder } from '@/shared/lib';
+import {
+  ConflictNotice,
+  FormErrors,
+  LoadError,
+  LoadingBlock,
+} from '@/shared/ui';
 import { loadEquipmentData } from '@/features/equipment';
 import {
   DisplacedEquipmentDialog,
   type DisplacedRow,
-  prunePlans,
-  storePlans,
   displacedEquipment,
+  describePath,
+  serverFieldErrors,
+  siteQuery,
   SitePageList,
   SubsystemPageMatrix,
-  loadSiteConfig,
-  saveSiteConfig,
-  type SiteConfig,
+  type SiteSettings,
+  useSaveSite,
   pageUsers,
   selectAllWhenEmpty,
   validatePageNames,
 } from '@/features/site';
-import {
-  hasPages,
-  isConfigured,
-  setConfigured,
-  subsystems,
-  orderedSubsystems,
-  saveSubsystemOrder,
-} from '@/features/subsystems';
+import { hasPages, subsystems } from '@/features/subsystems';
 
 const subsystemIds = subsystems.map((item) => item.id);
 
-type Draft = SiteConfig & {
-  readonly enabled: Record<string, boolean>;
-  /** 子系統 id，依顯示順序 */
-  readonly order: readonly string[];
-};
-
-function loadDraft(): Draft {
-  return {
-    ...loadSiteConfig(subsystemIds),
-    order: orderedSubsystems().map(({ id }) => id),
-    enabled: Object.fromEntries(
-      subsystemIds.map((id) => [id, isConfigured(id)]),
-    ),
-  };
-}
+type Draft = SiteSettings;
 
 function subsystemErrors(draft: Draft) {
   return Object.fromEntries(
@@ -61,10 +48,10 @@ const nameOf = (id: string) =>
 
 /** 這次變更會影響的設備；位置以已儲存的設定顯示，頁面可能已從草稿刪除。 */
 function displacedRows(
+  saved: Draft,
   draft: Draft,
   equipmentHref: (id: string) => string,
 ): DisplacedRow[] {
-  const saved = loadDraft();
   return displacedEquipment(loadEquipmentData().equipment, saved, draft).map(
     (item) => {
       const { id, subsystemId, pageId } = item.equipment;
@@ -78,24 +65,51 @@ function displacedRows(
   );
 }
 
-/** 子系統及頁面：案場頁面與子系統頁面配置。 */
-export function PreviewSubsystemSettings({
-  onDirtyChange,
-  onSaved,
-  equipmentHref,
-  onOpenEquipment,
-}: {
+type Props = {
   onDirtyChange?: (dirty: boolean) => void;
   onSaved?: () => void;
   equipmentHref: (equipmentId: string) => string;
   onOpenEquipment: (equipmentId: string) => void;
+};
+
+/** 子系統及頁面：案場頁面與子系統頁面配置，讀寫伺服器上的案場配置。 */
+export function PreviewSubsystemSettings(props: Props) {
+  const site = useQuery(siteQuery);
+  if (site.isError && !site.data)
+    return (
+      <LoadError
+        what="案場配置"
+        error={site.error}
+        onRetry={() => void site.refetch()}
+      />
+    );
+  if (!site.data) return <LoadingBlock what="案場配置" minHeight={200} />;
+  return (
+    <SubsystemSettingsForm
+      {...props}
+      saved={site.data}
+      reload={async () => (await site.refetch()).data}
+    />
+  );
+}
+
+function SubsystemSettingsForm({
+  saved,
+  reload,
+  onDirtyChange,
+  onSaved,
+  equipmentHref,
+  onOpenEquipment,
+}: Props & {
+  saved: SiteSettings;
+  reload: () => Promise<SiteSettings | undefined>;
 }) {
-  const [draft, setDraft] = useState(loadDraft);
+  const [draft, setDraft] = useState<Draft>(saved);
   const [dirty, setDirty] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const [status, setStatus] = useState('');
-  const [saving, setSaving] = useState(false);
   const [displaced, setDisplaced] = useState<readonly DisplacedRow[]>([]);
+  const save = useSaveSite();
 
   useEffect(() => {
     onDirtyChange?.(dirty);
@@ -105,49 +119,53 @@ export function PreviewSubsystemSettings({
   const rowErrors = subsystemErrors(draft);
   const hasErrors =
     Object.keys(floorErrors).length > 0 || Object.keys(rowErrors).length > 0;
+  // 伺服器的錯誤路徑以送出時的清單順序為準，內容一改就不再對應，隨即清除
+  const server = serverFieldErrors(save.error, draft);
 
   function update(next: Partial<Draft>) {
     setDraft((current) => ({ ...current, ...next }));
     setDirty(true);
     setStatus('');
+    save.reset();
   }
 
-  async function save() {
-    if (saving) return;
+  async function submit() {
+    if (save.isPending) return;
     setAttempted(true);
     if (hasErrors) {
       setStatus('尚有錯誤，設定未儲存。');
       return;
     }
-    const rows = displacedRows(draft, equipmentHref);
+    const rows = displacedRows(saved, draft, equipmentHref);
     if (rows.length > 0) {
       setDisplaced(rows);
       setStatus(`還有 ${rows.length} 台設備使用中，設定未儲存。`);
       return;
     }
-    const pages = draft.pages.map((item) => ({
-      ...item,
-      name: item.name.trim(),
-    }));
-    setSaving(true);
     try {
-      await storePlans(pages);
-    } catch {
-      setStatus('平面圖無法存入瀏覽器，可能是空間不足，設定未儲存。');
-      return;
-    } finally {
-      setSaving(false);
+      const result = await save.mutateAsync(draft);
+      setDraft(result);
+      setDirty(false);
+      setAttempted(false);
+      setStatus('已儲存。監控總覽與圖控將依配置顯示。');
+      onSaved?.();
+    } catch (error) {
+      setStatus(
+        error instanceof ConflictError
+          ? ''
+          : '設定未儲存，請依上方提示修正後再試。',
+      );
     }
-    saveSiteConfig({ pages, subsystemPages: draft.subsystemPages });
-    saveSubsystemOrder(draft.order);
-    for (const id of subsystemIds) setConfigured(id, draft.enabled[id]);
-    // 清不掉的舊圖檔只占空間，不影響設定
-    prunePlans(pages).catch(() => undefined);
-    setDraft((current) => ({ ...current, pages }));
+  }
+
+  async function reloadLatest() {
+    const latest = await reload();
+    if (!latest) return;
+    setDraft(latest);
     setDirty(false);
     setAttempted(false);
-    setStatus('已儲存。監控總覽與圖控將依配置顯示。');
-    onSaved?.();
+    setStatus('已重新讀取最新的案場配置。');
+    save.reset();
   }
 
   return (
@@ -155,12 +173,22 @@ export function PreviewSubsystemSettings({
       className="overview"
       onSubmit={(event) => {
         event.preventDefault();
-        void save();
+        void submit();
       }}
     >
+      <div className="wide">
+        <ConflictNotice
+          error={save.error}
+          onReload={() => void reloadLatest()}
+        />
+        <FormErrors
+          error={save.error instanceof ConflictError ? undefined : save.error}
+          labelOf={(path) => describePath(path, draft, nameOf)}
+        />
+      </div>
       <SitePageList
         pages={draft.pages}
-        errors={attempted ? floorErrors : {}}
+        errors={{ ...server.pages, ...(attempted ? floorErrors : {}) }}
         usersOf={(pageId) =>
           pageUsers(pageId, draft.subsystemPages).map(nameOf)
         }
@@ -172,7 +200,7 @@ export function PreviewSubsystemSettings({
         onOrderChange={(order) => update({ order })}
         subsystemPages={draft.subsystemPages}
         enabled={draft.enabled}
-        errors={attempted ? rowErrors : {}}
+        errors={{ ...server.rows, ...(attempted ? rowErrors : {}) }}
         onPagesChange={(subsystemPages) => update({ subsystemPages })}
         onEnabledChange={(id, value) =>
           update({
@@ -185,8 +213,8 @@ export function PreviewSubsystemSettings({
         }
       />
       <div className="wide site-settings-actions">
-        <button className="primary" disabled={saving}>
-          儲存案場配置
+        <button className="primary" disabled={save.isPending}>
+          {save.isPending ? '儲存中…' : '儲存案場配置'}
         </button>
         <output aria-live="polite">
           {status || (dirty ? '有未儲存的變更。' : '')}

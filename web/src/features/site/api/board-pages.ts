@@ -1,6 +1,6 @@
 import { isConfigured, orderedSubsystems } from '@/features/subsystems';
 import { isBoardPage, type SitePage } from '../model/site-pages';
-import { loadSiteConfig } from './site-config-store';
+import { currentSiteConfig } from './site-store';
 
 /** 某子系統的一張點位總表；內容依子系統與頁面各自保存。 */
 export type BoardPageRef = {
@@ -12,7 +12,7 @@ export type BoardPageRef = {
 /** 已啟用子系統配置的所有點位總表，依子系統順序。 */
 export function boardPages(): BoardPageRef[] {
   const subsystems = orderedSubsystems().filter(({ id }) => isConfigured(id));
-  const config = loadSiteConfig(subsystems.map(({ id }) => id));
+  const config = currentSiteConfig();
   return subsystems.flatMap(({ id, name }) =>
     config.pages
       .filter(

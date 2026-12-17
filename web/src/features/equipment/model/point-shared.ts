@@ -1,4 +1,4 @@
-import { loadSiteConfig, isBoardPage } from '@/features/site';
+import { currentSiteConfig, isBoardPage } from '@/features/site';
 import {
   isConfigured,
   subsystems,
@@ -41,7 +41,7 @@ export function decodeFor(area: Area, kind: Decoding['kind']): Decoding {
 
 /** 案場資訊：已啟用的子系統、各子系統配置的頁面。 */
 export function siteInfo() {
-  const config = loadSiteConfig(subsystems.map((item) => item.id));
+  const config = currentSiteConfig();
   // 點位總表不放設備
   const pages = config.pages.filter((floor) => !isBoardPage(floor));
   // 能源管理的設備不指定頁面（id 為空），不顯示頁面名稱

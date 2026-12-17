@@ -1,34 +1,24 @@
 import { sortByOrder } from '@/shared/lib';
 import { subsystems, type Subsystem } from '../model/preview-subsystems';
 
-const key = 'scada-preview-subsystem-order';
+/**
+ * 子系統的啟用與顯示順序，來自伺服器的案場配置。
+ * 案場配置載入後由 `applySubsystemSettings` 寫入；導覽、清單與選單都從這裡取得順序與啟用狀態。
+ */
+type SubsystemSettings = {
+  readonly enabled: Readonly<Record<string, boolean>>;
+  /** 子系統 id，依顯示順序 */
+  readonly order: readonly string[];
+};
 
-function loadOrder(): string[] {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
-    return Array.isArray(value)
-      ? value.filter((id): id is string => typeof id === 'string')
-      : [];
-  } catch {
-    return [];
-  }
-}
+let settings: SubsystemSettings = { enabled: {}, order: [] };
 
-export function saveSubsystemOrder(ids: readonly string[]) {
-  localStorage.setItem(key, JSON.stringify(ids));
+export function applySubsystemSettings(next: SubsystemSettings) {
+  settings = next;
 }
 
 /** 依案場設定的順序；導覽、清單與選單都以此排列。 */
 export const orderedSubsystems = (): Subsystem[] =>
-  sortByOrder(subsystems, loadOrder(), ({ id }) => id);
+  sortByOrder(subsystems, settings.order, ({ id }) => id);
 
-export function isConfigured(id: string) {
-  return localStorage.getItem(`scada-preview-subsystem-${id}`) !== 'disabled';
-}
-
-export function setConfigured(id: string, enabled: boolean) {
-  localStorage.setItem(
-    `scada-preview-subsystem-${id}`,
-    enabled ? 'enabled' : 'disabled',
-  );
-}
+export const isConfigured = (id: string) => settings.enabled[id] === true;

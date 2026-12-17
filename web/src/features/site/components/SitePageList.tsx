@@ -17,6 +17,7 @@ export function SitePageList({
   errors,
   usersOf,
   onChange,
+  allowBoard = false,
 }: {
   /** 清單由下到上 */
   pages: readonly SitePage[];
@@ -24,6 +25,8 @@ export function SitePageList({
   /** 回傳配置該頁面的子系統名稱 */
   usersOf: (pageId: string) => string[];
   onChange: (pages: readonly SitePage[]) => void;
+  /** 點位總表需要伺服器支援頁面類型；尚未支援時不提供新增 */
+  allowBoard?: boolean;
 }) {
   const [newName, setNewName] = useState('');
   const [rangeFrom, setRangeFrom] = useState('');
@@ -91,7 +94,9 @@ export function SitePageList({
     <section className="panel wide site-floors" aria-labelledby="site-floors">
       <h2 id="site-floors">頁面</h2>
       <p className="hint">
-        頁面可以是樓層、某棟的樓層、機房或系統圖，名稱自由輸入。所有子系統共用這份清單，再於下方勾選各子系統使用的頁面。平面圖在這裡上傳一次，使用該頁的子系統共用；卡片類的頁面可以不放。「點位總表」不用平面圖，在圖控挑選要列出的點位與警報群組。
+        頁面可以是樓層、某棟的樓層、機房或系統圖，名稱自由輸入。所有子系統共用這份清單，再於下方勾選各子系統使用的頁面。平面圖在這裡上傳一次，使用該頁的子系統共用；卡片類的頁面可以不放。
+        {allowBoard &&
+          '「點位總表」不用平面圖，在圖控挑選要列出的點位與警報群組。'}
       </p>
       <ol className="site-floor-list">
         {displayed.map((floor, index) => (
@@ -106,6 +111,7 @@ export function SitePageList({
             )}
             <input
               aria-label={`頁面名稱 ${floor.name}`}
+              data-error-path={`pages[${pages.indexOf(floor)}].name`}
               aria-invalid={errors[floor.id] ? true : undefined}
               aria-describedby={
                 errors[floor.id] ? `floor-error-${floor.id}` : undefined
@@ -164,13 +170,15 @@ export function SitePageList({
         >
           新增
         </button>
-        <button
-          type="button"
-          disabled={newName.trim() === ''}
-          onClick={() => addOne('board')}
-        >
-          新增為點位總表
-        </button>
+        {allowBoard && (
+          <button
+            type="button"
+            disabled={newName.trim() === ''}
+            onClick={() => addOne('board')}
+          >
+            新增為點位總表
+          </button>
+        )}
       </div>
       <div className="site-floor-add">
         <label>

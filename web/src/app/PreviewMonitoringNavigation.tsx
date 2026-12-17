@@ -1,4 +1,6 @@
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
+import { siteQuery } from '@/features/site';
 import { isConfigured, orderedSubsystems } from '@/features/subsystems';
 
 const monitoringLinks = [
@@ -10,13 +12,17 @@ const monitoringLinks = [
 ];
 
 export function PreviewMonitoringNavigation({ path }: { path: string }) {
-  const configured = orderedSubsystems().filter(({ id }) => isConfigured(id));
+  // 案場配置載入或儲存後重新顯示；順序與啟用狀態由伺服器的案場配置決定
+  const { data: site } = useQuery(siteQuery);
+  const configured = site
+    ? orderedSubsystems().filter(({ id }) => isConfigured(id))
+    : [];
 
   return (
     <nav className="monitoring-bar" aria-label="監控導覽">
       <section aria-labelledby="monitoring-subsystems">
         <h2 id="monitoring-subsystems">子系統</h2>
-        {configured.length === 0 && <p>此案場尚未配置子系統。</p>}
+        {site && configured.length === 0 && <p>此案場尚未配置子系統。</p>}
         {configured.map(({ id, name }) => {
           const href = `/monitoring/subsystems/${id}`;
           return (
