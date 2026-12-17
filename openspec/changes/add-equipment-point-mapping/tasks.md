@@ -54,7 +54,7 @@
 ## 4. 控制
 
 - [ ] 4.1 `EquipmentControlService` 改讀資料庫控制設定，實際值取代 `FeedbackPointId`，動作對應由狀態文字產生；手動控制授權資源改為 Equipment。以既有控制 BDD 回歸驗證衝突、稽核與授權。
-- [ ] 4.2 控制寫入編碼與 NModbus 多暫存器寫入：反向、放大倍率與小數位逆算、float32／uint32 字序、`WriteMultipleRegisters`。擴充 `web/tests/api/modbus-tcp.mjs` 以模擬從站驗證：反向 Coil 寫入 0、uint16 ×0.1 寫入 225、float32 低字組在前寫入兩個暫存器後讀回 18.5。
+- [ ] 4.2 控制寫入編碼與 NModbus 多暫存器寫入：反向、放大倍率與小數位逆算、float32／uint32 字序、`WriteMultipleRegisters`。擴充 `web/tests/api/modbus-tcp.mjs` 以模擬從站驗證：反向 Coil 寫入 0、uint16 ×0.1 寫入 225、float32 低字組在前寫入兩個暫存器後讀回 18.5。（2026-12-17 進度：`ControlEncoder`（反向、倍率與小數位逆算、float32／uint32 多暫存器與字組順序、BCD、位元欄位與暫存器位元遮罩、代碼）與 `ModbusDriver` 的 `WriteRegistersAsync`、`WriteMaskedRegisterAsync` 已完成並以單元測試驗證；接入控制服務與 `modbus-tcp.mjs` 驗收待 4.1。）
 
 ## 5. 警報
 
