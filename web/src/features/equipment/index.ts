@@ -9,6 +9,7 @@ export {
 } from './api/equipment-store';
 export { equipmentQuery } from './api/equipment-queries';
 export { EquipmentGate } from './components/EquipmentGate';
+export { rejectedText, useSyncStatus } from './api/use-sync-status';
 export { loadSamplingDefaults } from './api/sampling-defaults-store';
 export { AddressCheck } from './components/AddressCheck';
 export { EquipmentCopyForm } from './components/EquipmentCopyForm';

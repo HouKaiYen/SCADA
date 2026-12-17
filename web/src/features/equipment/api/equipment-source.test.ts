@@ -3,7 +3,11 @@ import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ConflictError, createApiClient } from '@/shared/api';
 import { emptyAlarm, type Equipment, type Point } from '../model/equipment';
-import { loadEquipmentState, syncEquipment } from './equipment-source';
+import {
+  loadEquipmentState,
+  PointsRejectedError,
+  syncEquipment,
+} from './equipment-source';
 
 const base = 'http://scada.test';
 const client = createApiClient(base);
@@ -277,5 +281,53 @@ describe('syncEquipment', () => {
         client,
       ),
     ).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  it('點位驗證錯誤（400）對應回該設備的點位與欄位，其他錯誤對應到設備', async () => {
+    server.use(
+      http.put(base + '/api/equipment/e1/points', () =>
+        HttpResponse.json(
+          {
+            errors: {
+              'points[1].addressId': ['位址已被「冰水主機」的「運轉」使用'],
+              'points[0]': ['點位內容不完整'],
+              runPointId: ['運轉點位不在此設備'],
+            },
+          },
+          {
+            status: 400,
+            headers: { 'Content-Type': 'application/problem+json' },
+          },
+        ),
+      ),
+    );
+    const before = {
+      equipment: [equipment('e1')],
+      points: [point('p1', 'e1'), point('p2', 'e1')],
+    };
+    const error = await syncEquipment(
+      before,
+      {
+        ...before,
+        points: [point('p1', 'e1'), point('p2', 'e1', { unit: 'x' })],
+      },
+      { e1: 1 },
+      client,
+    ).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(PointsRejectedError);
+    expect((error as PointsRejectedError).problems).toEqual([
+      {
+        equipmentId: 'e1',
+        pointId: 'p2',
+        field: 'addressId',
+        message: '位址已被「冰水主機」的「運轉」使用',
+      },
+      { equipmentId: 'e1', pointId: 'p1', message: '點位內容不完整' },
+      {
+        equipmentId: 'e1',
+        field: 'runPointId',
+        message: '運轉點位不在此設備',
+      },
+    ]);
   });
 });
