@@ -1,0 +1,85 @@
+import type { Equipment, EquipmentData, Point } from '../model/equipment';
+
+/**
+ * 伺服器還沒有對應欄位的設備與點位設定，暫存在瀏覽器：
+ * 另外出現的頁面標記、警報跳轉目標、攝影機調整、電表設定與量測項目。
+ * 這些欄位隨各自的功能（警報跳轉、能源管理）改接後端時一併移除。
+ */
+const key = 'scada-preview-equipment-extras-v1';
+
+type EquipmentExtras = Pick<
+  Equipment,
+  'placements' | 'alarmTarget' | 'alarmCameras' | 'meter'
+>;
+type PointExtras = Pick<Point, 'meterItem' | 'placements' | 'alarmTarget'>;
+
+export type Extras = {
+  readonly equipment: Readonly<Record<string, EquipmentExtras>>;
+  readonly points: Readonly<Record<string, PointExtras>>;
+};
+
+type Data = Pick<EquipmentData, 'equipment' | 'points'>;
+
+export function loadExtras(): Extras {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
+    if (typeof value !== 'object' || value === null)
+      return { equipment: {}, points: {} };
+    const { equipment, points } = value as Record<string, unknown>;
+    return {
+      equipment: (equipment ?? {}) as Extras['equipment'],
+      points: (points ?? {}) as Extras['points'],
+    };
+  } catch {
+    return { equipment: {}, points: {} };
+  }
+}
+
+export function saveExtras(extras: Extras) {
+  localStorage.setItem(key, JSON.stringify(extras));
+}
+
+const present = <T extends object>(value: T) =>
+  Object.values(value).some((item) => item !== undefined);
+
+/** 拆成伺服器保存的核心欄位與瀏覽器暫存的額外欄位。 */
+export function splitExtras(data: Data): { core: Data; extras: Extras } {
+  const equipmentExtras: Record<string, EquipmentExtras> = {};
+  const pointExtras: Record<string, PointExtras> = {};
+  const equipment = data.equipment.map((item) => {
+    const { placements, alarmTarget, alarmCameras, meter, ...core } = item;
+    const extra = { placements, alarmTarget, alarmCameras, meter };
+    if (present(extra)) equipmentExtras[item.id] = extra;
+    return core;
+  });
+  const points = data.points.map((item) => {
+    const { meterItem, placements, alarmTarget, ...core } = item;
+    const extra = { meterItem, placements, alarmTarget };
+    if (present(extra)) pointExtras[item.id] = extra;
+    return core;
+  });
+  return {
+    core: { equipment, points },
+    extras: { equipment: equipmentExtras, points: pointExtras },
+  };
+}
+
+/** 把瀏覽器暫存的額外欄位併回伺服器的設備與點位。 */
+export function mergeExtras(data: Data, extras: Extras = loadExtras()): Data {
+  const strip = <T extends object>(value: T | undefined) =>
+    value
+      ? Object.fromEntries(
+          Object.entries(value).filter(([, item]) => item !== undefined),
+        )
+      : {};
+  return {
+    equipment: data.equipment.map((item) => ({
+      ...item,
+      ...strip(extras.equipment[item.id]),
+    })),
+    points: data.points.map((item) => ({
+      ...item,
+      ...strip(extras.points[item.id]),
+    })),
+  };
+}

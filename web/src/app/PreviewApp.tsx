@@ -30,6 +30,7 @@ import {
   useRealtimeStatus,
 } from '@/shared/realtime';
 import { CommunicationGate } from '@/features/communication';
+import { EquipmentGate } from '@/features/equipment';
 import { SiteConfigGate } from '@/features/site';
 import { LoadError, LoadingBlock } from '@/shared/ui';
 import { EquipmentIconGallery } from './pages/gallery/EquipmentIconGallery';
@@ -208,7 +209,9 @@ function Workspace() {
           {/* 通訊位址不對操作員公開，只有工程人員載入通訊設定 */}
           {signedIn.canEngineer ? (
             <CommunicationGate>
-              <Outlet />
+              <EquipmentGate>
+                <Outlet />
+              </EquipmentGate>
             </CommunicationGate>
           ) : (
             <Outlet />
