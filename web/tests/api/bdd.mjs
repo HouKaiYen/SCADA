@@ -131,6 +131,7 @@ try {
   });
   assert.equal(unsupported.status, 415);
   assert.equal(await unsupported.text(), '');
+  assert.equal((await fetch(url + '/openapi/v1.json', { headers })).status, 404, '正式環境不公開 OpenAPI 文件');
   console.log('PASS: api-architecture / request binding, authorization and error contract');
   const cameraViewer = await camera.verify(url, administrator);
   await verifyLicensing(url, administrator);

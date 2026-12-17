@@ -31,6 +31,7 @@ web/src/
     ui/                 無業務語意的共用組件（按鈕列、提示框、狀態徽記）
     lib/                無業務語意的工具函式
     styles/             全站樣式與設計變數
+    api/                後端介面型別 schema.d.ts（npm run api:types 依 web/openapi/scada.json 產生，不手動修改）
     charts/、floor-plan/  跨功能使用的元件群，各自有 index.ts
 ```
 

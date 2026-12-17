@@ -108,7 +108,8 @@ const dependencyPolicies = [
 ];
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules'] },
+  // schema.d.ts 由 npm run api:types 依後端 OpenAPI 文件產生，不手動修改
+  { ignores: ['dist', 'node_modules', 'src/shared/api/schema.d.ts'] },
   {
     files: ['src/**/*.tsx', 'src/**/*.ts'],
     extends: [js.configs.recommended, tseslint.configs.recommended],

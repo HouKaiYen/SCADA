@@ -74,6 +74,12 @@ jobs:
       - name: Build SCADA
         run: dotnet build SCADA.slnx --no-restore
 
+      # 建置會輸出 web/openapi/scada.json；前端型別須與後端契約一致，未重新產生即失敗
+      - name: Verify API contract types
+        run: |
+          npm --prefix web run api:types
+          git diff --exit-code -- web/openapi/scada.json web/src/shared/api/schema.d.ts
+
       - name: Verify bootstrap and point identity
         env:
           ConnectionStrings__Scada: Host=127.0.0.1;Port=5432;Database=scada_ci;Username=scada_ci;Password=scada-ci-disposable

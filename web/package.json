@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:bdd": "node tests/api/bdd.mjs",
-    "check:cycles": "madge --circular --extensions ts,tsx --ts-config tsconfig.json src"
+    "check:cycles": "madge --circular --extensions ts,tsx --ts-config tsconfig.json src",
+    "api:types": "openapi-typescript ./openapi/scada.json -o ./src/shared/api/schema.d.ts && prettier --write src/shared/api/schema.d.ts"
   },
   "dependencies": {
     "@microsoft/signalr": "^11.0.0",
