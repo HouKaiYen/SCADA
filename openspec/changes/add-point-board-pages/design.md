@@ -37,7 +37,7 @@
 
 ### 3. 另外放置的平面圖頁用對應表；總表成員只存在總表
 
-- 新增 `scada_page_placements(item_kind, item_id, subsystem_id, page_id)`，`item_kind` 為 `equipment` 或 `point`，主鍵為四欄組合；頁面刪除、設備或點位刪除時一併移除。只記錄平面圖頁，不含所在頁面。
+- 新增 `scada_equipment_placements(equipment_id, subsystem_id, page_id)` 與 `scada_point_placements(point_id, subsystem_id, page_id)`，主鍵為三欄組合，各自以外鍵連到設備或點位，並以組合外鍵 (`subsystem_id`, `page_id`) 連到 `site_subsystem_pages`，刪除時連帶移除（2026-12-17 決定拆為兩張表以便加外鍵，見 `add-equipment-point-mapping` 決策 1a）。只記錄平面圖頁，不含所在頁面。
 - 放上點位總表只存在該總表的 `layout`。「設備與點位」的視窗讀寫對應總表的 `GraphicPage`（`PUT` 帶 revision）；勾選時加到第一個分區最後，沒有分區時建立「未分區」。
 
 這樣平面圖與總表各自只有一份資料：平面圖需要的是「出現在哪些頁」，位置已在版面中；總表需要分區與順序，放在版面最自然。
@@ -46,7 +46,7 @@
 
 ### 4. 平面圖的標記組成
 
-子系統某頁的標記為：所在頁面在此的設備、`scada_page_placements` 指到此頁的設備，以及指到此頁的點位。點位以單點標記呈現，id 為 `point:{pointId}`，位置與設備標記分開保存在同一份 `layout`。受信總機、可控制點位，以及照明、監視、能源管理、電梯等專用畫面的子系統，前後端都不接受平面圖放置。
+子系統某頁的標記為：所在頁面在此的設備、`scada_equipment_placements` 指到此頁的設備，以及 `scada_point_placements` 指到此頁的點位。點位以單點標記呈現，id 為 `point:{pointId}`，位置與設備標記分開保存在同一份 `layout`。受信總機、可控制點位，以及照明、監視、能源管理、電梯等專用畫面的子系統，前後端都不接受平面圖放置。
 
 ### 5. 格線排版以 CSS Grid 實作，不加相依套件
 
@@ -95,7 +95,7 @@
 
 ## Migration Plan
 
-1. 遷移：`site_pages.kind`（既有資料為 `plan`）、`scada_page_placements`。
+1. 遷移：`site_pages.kind`（既有資料為 `plan`）、`scada_equipment_placements`、`scada_point_placements`。
 2. 設定 API 與設備 API 支援新欄位；圖控版面接受 `board` 結構。
 3. 前端改接 API，移除 localStorage 的總表內容與 `placements`。
 

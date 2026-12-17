@@ -9,7 +9,8 @@
 
 ## 2. 資料與解碼
 
-- [ ] 2.1 EF Core 遷移：`scada_equipment`、`scada_equipment_points`、`scada_point_controls`、警報來源 `condition`／`threshold`、解碼 `Direct` 模式與 `Invert`。以 `dotnet build`、`dotnet format --verify-no-changes` 與 `pwsh -File tests/Test-CodeOrganization.ps1` 驗證。
+- [ ] 2.0 資料庫註解：既有資料表與欄位以 `HasComment` 補中文說明，新增測試檢查模型中所有資料表與欄位皆有註解。以 `dotnet test` 與 `dotnet build` 驗證。
+- [ ] 2.1 EF Core 遷移（依 design 決策 1a，前置 `add-site-floor-config` 3.1）：`scada_equipment`、`scada_equipment_points`、`scada_point_states`、`scada_point_alarms`、`scada_point_arming`、`scada_equipment_card_cells`、`scada_point_decoding_sources`（既有解碼 JSON 的來源搬入）、`scada_alarm_rules` 的 `origin_point_id`／`origin_code`、`scada_alarm_sources` 的 `condition`／`threshold`／`has_arming`，全部附中文註解；解碼 `Direct` 模式與 `Invert`。以整合測試驗證主要約束（組合外鍵同設備、門檻必填、每點位最多一個開代碼、使用中來源不可刪），並以 `dotnet build`、`dotnet format --verify-no-changes` 與 `pwsh -File tests/Test-CodeOrganization.ps1` 驗證。
 - [ ] 2.2 `PointDecoder` 支援 `Direct` 與 `Invert`，以單元測試驗證反向、暫存器位元反向與不可判定情境。
 - [ ] 2.3 既有資料遷移（Device 轉模組並建立 Equipment、既有點位 ID 保留為設備點位、圖控標記與授權對應、appsettings 控制設定匯入），遷移前自動備份。以 BDD 驗證遷移後圖控、警報、排程、連動引用的點位 ID 與歷史不變。
 
@@ -41,7 +42,7 @@
 - [x] 2d.1 前端：③ 設備卡片可拖曳與以方向鍵排列點位區塊、恢復預設，複製設備帶入排列（`card-layout.ts`、`use-card-arrange.ts`）。以 Vitest 驗證排列規則，並在瀏覽器驗證上下左右、Esc 與重新開啟後保留。
 - [x] 2d.2 前端：圖示分為雙狀態與單純圖示，新增電梯上行、下行（`icons.ts`、`IconPicker`）。以 Vitest 驗證 0、1 外觀與文字帶入。
 - [x] 2d.3 前端：「顯示在平面圖旁」設定，預設不顯示（`pinned.ts`）；兩個代碼的點位可作為狀態點位（`simulation.ts`）。以 Vitest 驗證，並在瀏覽器驗證 AC-1 標記隨開關機改變。
-- [ ] 2d.4 後端：`show_beside_plan` 與 `card_rows` 隨設備 API 讀寫，移除點位時清除排列中的引用，複製與備份保留。於 3.1 的設備 BDD 一併驗證。
+- [ ] 2d.4 後端：`show_beside_plan` 與 `scada_equipment_card_cells` 隨設備 API 讀寫，移除點位時由外鍵連帶清除排列，複製與備份保留。於 3.1 的設備 BDD 一併驗證。
 
 ## 3. 設備與點位 API
 
