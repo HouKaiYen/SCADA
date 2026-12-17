@@ -40,8 +40,9 @@ export async function verifyModbusConfiguration(client) {
       JOIN scada_modbus_devices device ON device.connection_id = connection.id
       JOIN scada_points equipment_point ON equipment_point.device_id = device.device_id
       JOIN scada_modbus_points point ON point.point_id = equipment_point.id
+      WHERE connection.id IN ($1, $2)
       ORDER BY connection.transport, device.unit_id
-    `);
+    `, [links.tcp, links.rtu]);
     assert.deepEqual(rows.map(({ transport, unit_id, area, address }) => [transport, unit_id, area, address]), [
       ['rtu', 1, 'holdingRegister', 0], ['rtu', 247, 'holdingRegister', 0],
       ['tcp', 1, 'holdingRegister', 0], ['tcp', 2, 'holdingRegister', 0],

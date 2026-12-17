@@ -36,6 +36,9 @@
 | `POST /api/equipment` | 具匯入權限可送 `{id?,name,subsystemId,pageId,icon?,showBesidePlan?,firePanel?}`，成功 201，修訂號 0。子系統須啟用、頁面須為該子系統配置的頁面；400 回 `{errors:[{code,field}]}`，`code` 為 `blank`、`tooLong`、`invalidIcon`、`unknownSubsystem`、`subsystemDisabled`、`pageNotConfigured`、`duplicate`（同子系統同頁面名稱忽略大小寫重複） |
 | `PUT /api/equipment/{id}` | 具匯入權限可送 `{revision,name,subsystemId,pageId,icon,showBesidePlan,firePanel}`，成功 200 並遞增修訂號；修訂號不符 409 |
 | `DELETE /api/equipment/{id}` | 具匯入權限，成功 204。一併刪除設備點位與其歷史，不再被引用的通訊位址改回不啟用 |
+| `GET /api/equipment/{id}/points` | 具匯入權限。`{equipmentId,revision,runPointId,cardRows,points}`；`cardRows` 為由上到下各列的點位 id，空陣列為預設排列；每個點位 `{id,name,addressId,decode,icon,offText,onText,unit,writable,pulse,feedbackPointId,feedbackTimeoutMs,codeRadix,history,states,alarm}`，`decode` 為 `{mode,bit,format,lowWordFirst,swapBytes,decimalPlaces,decimalPlacesSourceId,multiplier,multiplierSourceId,invert}`，`mode` 為 `direct`、`registerBit`、`registers`、`codeMap`（代碼取自 `states`），`format` 如 `uint16`、`float32` |
+| `POST /api/equipment/{id}/points/preview` | 具匯入權限，送與發布相同內容，不寫入。回傳 `{errors,diff:{added,removed,changed},addresses:{enabled,released}}` |
+| `PUT /api/equipment/{id}/points` | 具匯入權限可送 `{revision,runPointId,cardRows,points}` 整批發布，點位順序即顯示順序，新點位用前端產生的 UUID，未列出的既有點位連同歷史刪除。數值型別跨多個暫存器時由起始位址自動取後續位址。成功 200 回傳與讀取相同內容並遞增修訂號；修訂號不符 409；驗證失敗 400 與 `{errors:[{pointId,code,field,detail}]}`，`code` 包含 `missingRegister`（`detail` 為缺少的 `{area,address}`）、`conflict`（`detail` 為佔用的 `{pointId,pointName,equipmentId,equipmentName}`）、`addressArea`、`unknownAddress`、`unknownSource`、`invalidDecoding`、`invalidState`、`invalidAlarm`、`invalidControl`、`invalidFeedback`、`invalidRunPoint`、`invalidCardRows`、`pointTaken`。發布後啟用點位使用的位址與小數位、放大倍率來源位址，不再被引用的位址改回不啟用。稽核操作代碼 `equipment.points.publish` |
 
 ## 點位、圖控及警報
 

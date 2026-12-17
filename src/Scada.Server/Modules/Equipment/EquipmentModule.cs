@@ -6,5 +6,6 @@ internal static class EquipmentModule
     {
         services.AddScoped<EquipmentPointStore>();
         services.AddScoped<EquipmentService>();
+        services.AddScoped<EquipmentPointService>();
     }
 }

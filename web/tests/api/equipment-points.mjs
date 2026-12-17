@@ -80,5 +80,148 @@ export async function verifyEquipmentPoints(client, url, administrator) {
   assert.equal((await send('DELETE', '/api/equipment/' + spare)).status, 204);
   assert.equal((await send('DELETE', '/api/equipment/' + spare)).status, 404);
   console.log('PASS: equipment-points / equipment create, filter, edit, conflict, permission and delete');
+  await verifyPointPublishing(client, send, errorCodes, operator, ahu, f5);
   return { ahu, pages: { f5, f6 } };
+}
+
+async function createModules(client) {
+  const { rows: [link] } = await client.query(`
+    INSERT INTO scada_modbus_connections (id, transport, host, port)
+    VALUES (gen_random_uuid(), 'tcp', '127.0.0.1', 9) RETURNING id`);
+  const module = async (name, unit, addresses) => {
+    const { rows: [device] } = await client.query(`
+      WITH device AS (
+        INSERT INTO scada_devices (category_code, name, protocol) VALUES ('ventilation', $1, 'modbus') RETURNING id
+      ), settings AS (
+        INSERT INTO scada_modbus_devices (device_id, connection_id, transport, unit_id) SELECT id, $2, 'tcp', $3 FROM device
+      ) SELECT id FROM device`, [name, link.id, unit]);
+    const result = {};
+    for (const [key, area, address] of addresses) {
+      const { rows: [point] } = await client.query(`
+        WITH point AS (INSERT INTO scada_points (device_id, name, enabled) VALUES ($1, $2, false) RETURNING id)
+        INSERT INTO scada_modbus_points (point_id, area, address) SELECT id, $3, $4 FROM point RETURNING point_id`,
+      [device.id, name + ' ' + key, area, address]);
+      result[key] = point.point_id;
+    }
+    return result;
+  };
+  const a = await module('IO-B1A', 1, [
+    ['coil0', 'coil', 0], ['coil1', 'coil', 1], ['coil2', 'coil', 2], ['hr0', 'holdingRegister', 0],
+    ['hr5', 'holdingRegister', 5], ['hr10', 'holdingRegister', 10], ['hr11', 'holdingRegister', 11],
+    ['hr19', 'holdingRegister', 19],
+  ]);
+  const b = await module('IO-B1B', 2, [['coil0', 'coil', 0]]);
+  return { a, b };
+}
+
+async function verifyPointPublishing(client, send, errorCodes, operator, ahu, f5) {
+  const { a, b } = await createModules(client);
+  const enabled = async ids => Object.fromEntries((await client.query(
+    'SELECT id, enabled FROM scada_points WHERE id = ANY($1)', [ids])).rows.map(row => [row.id, row.enabled]));
+  const path = '/api/equipment/' + ahu + '/points';
+  const initial = await send('GET', path);
+  assert.equal(initial.status, 200);
+  assert.deepEqual(await initial.json(), { equipmentId: ahu, revision: 1, runPointId: null, cardRows: [], points: [] });
+  assert.equal((await send('GET', path, undefined, operator)).status, 403);
+
+  const id = { run: crypto.randomUUID(), fault: crypto.randomUUID(), fire: crypto.randomUUID(),
+    trouble: crypto.randomUUID(), temp: crypto.randomUUID(), start: crypto.randomUUID() };
+  const direct = (invert = false) => ({ mode: 'direct', invert });
+  const points = [
+    { id: id.run, name: '運轉', addressId: a.coil0, decode: direct(), offText: '停止', onText: '運轉' },
+    { id: id.fault, name: '故障', addressId: b.coil0, decode: direct(true), offText: '正常', onText: '故障',
+      alarm: { enabled: true, condition: 'on', text: '空調箱故障', level: 1 } },
+    { id: id.fire, name: '火警', addressId: a.hr0, decode: { mode: 'registerBit', bit: 0 } },
+    { id: id.trouble, name: '異常', addressId: a.hr0, decode: { mode: 'registerBit', bit: 1 } },
+    { id: id.temp, name: '溫度', addressId: a.hr10, unit: '°C',
+      decode: { mode: 'registers', format: 'float32', lowWordFirst: true, multiplierSourceId: a.hr19 },
+      alarm: { enabled: true, condition: 'above', threshold: 28.5, text: '溫度過高', level: 3 } },
+    { id: id.start, name: '啟停', addressId: a.coil1, decode: direct(), writable: true, feedbackPointId: id.run,
+      offText: '停止', onText: '啟動' },
+  ];
+  const body = { revision: 1, runPointId: id.run, cardRows: [[id.temp], [id.run, id.fault]], points };
+  assert.equal((await send('PUT', path, body, operator)).status, 403);
+  const published = await send('PUT', path, body);
+  assert.equal(published.status, 200);
+  const saved = await published.json();
+  assert.equal(saved.revision, 2);
+  assert.equal(saved.runPointId, id.run);
+  assert.deepEqual(saved.cardRows, body.cardRows);
+  assert.deepEqual(saved.points.map(point => point.id), points.map(point => point.id));
+  const temp = saved.points.find(point => point.id === id.temp);
+  assert.deepEqual(temp.decode, { mode: 'registers', bit: null, format: 'float32', lowWordFirst: true, swapBytes: false,
+    decimalPlaces: 0, decimalPlacesSourceId: null, multiplier: 1, multiplierSourceId: a.hr19, invert: false });
+  assert.deepEqual(temp.alarm, { enabled: true, condition: 'above', threshold: 28.5, text: '溫度過高', level: 3,
+    armingSwitch: false });
+  assert.equal(saved.points.find(point => point.id === id.start).feedbackPointId, id.run);
+  assert.equal(saved.points.find(point => point.id === id.fault).decode.invert, true);
+  assert.deepEqual(await send('GET', path).then(response => response.json()), saved);
+  assert.deepEqual(await enabled([a.coil0, a.coil1, a.coil2, a.hr0, a.hr5, a.hr10, a.hr11, a.hr19, b.coil0]), {
+    [a.coil0]: true, [a.coil1]: true, [a.coil2]: false, [a.hr0]: true, [a.hr5]: false, [a.hr10]: true, [a.hr11]: true,
+    [a.hr19]: true, [b.coil0]: true,
+  });
+  const listed = await (await send('GET', '/api/equipment?subsystem=hvac')).json();
+  assert.equal(listed.find(item => item.id === ahu).pointCount, 6);
+  console.log('PASS: equipment-points / publish cross-module points, register bits and multiplier source activation');
+
+  const next = { ...body, revision: 2 };
+  const extra = (point) => ({ ...next, points: [...points, { id: crypto.randomUUID(), name: '附加', ...point }] });
+  const missing = extra({ addressId: a.hr5, decode: { mode: 'registers', format: 'float32' } });
+  const preview = await send('POST', path + '/preview', missing);
+  assert.equal(preview.status, 200);
+  const previewed = await preview.json();
+  assert.deepEqual(previewed.errors.map(error => [error.code, error.detail]),
+    [['missingRegister', { area: 'holdingRegister', address: 6 }]]);
+  assert.equal(previewed.diff.added.length, 1);
+  assert.deepEqual(await errorCodes(await send('PUT', path, missing)), ['missingRegister']);
+  const sameBit = extra({ addressId: a.hr0, decode: { mode: 'registerBit', bit: 0 } });
+  const conflicts = await (await send('POST', path + '/preview', sameBit)).json();
+  assert.deepEqual(conflicts.errors.map(error => [error.code, error.detail.pointId]), [['conflict', id.fire]]);
+  assert.deepEqual(await errorCodes(await send('PUT', path, sameBit)), ['conflict']);
+
+  const fan = crypto.randomUUID();
+  assert.equal((await send('POST', '/api/equipment', { id: fan, name: 'EF-01', subsystemId: 'ventilation', pageId: f5 }))
+    .status, 201);
+  const fanPath = '/api/equipment/' + fan + '/points';
+  const taken = await send('PUT', fanPath, { revision: 0, runPointId: null, cardRows: [], points: [
+    { id: crypto.randomUUID(), name: '運轉', addressId: a.coil0, decode: direct() },
+  ] });
+  assert.equal(taken.status, 400);
+  const [takenError] = (await taken.json()).errors;
+  assert.deepEqual([takenError.code, takenError.detail.equipmentName, takenError.detail.pointName],
+    ['conflict', '空調箱 AHU-01', '運轉']);
+  assert.equal((await send('PUT', path, body)).status, 409, '舊修訂號');
+  assert.equal((await send('GET', path).then(response => response.json())).revision, 2);
+  console.log('PASS: equipment-points / missing register, address conflicts and stale revision are rejected');
+
+  const withoutRun = { ...next, points: points.filter(point => point.id !== id.run) };
+  assert.ok((await errorCodes(await send('PUT', path, withoutRun))).includes('invalidFeedback'));
+  const removed = await send('PUT', path, { ...next, cardRows: [[id.run, id.fault]],
+    points: points.filter(point => point.id !== id.temp) });
+  assert.equal(removed.status, 200);
+  assert.deepEqual(await enabled([a.hr10, a.hr11, a.hr19]), { [a.hr10]: false, [a.hr11]: false, [a.hr19]: false });
+
+  await client.query(`INSERT INTO scada_point_samples (point_id, sampled_at, value, quality)
+    VALUES ($1, now() - interval '1 hour', 1, 'good')`, [id.run]);
+  const rebound = points.filter(point => point.id !== id.temp)
+    .map(point => point.id === id.run ? { ...point, addressId: a.coil2 } : point);
+  const rebind = await send('PUT', path, { revision: 3, runPointId: id.run, cardRows: [[id.run, id.fault]],
+    points: rebound });
+  assert.equal(rebind.status, 200);
+  assert.equal((await rebind.json()).points.find(point => point.id === id.run).addressId, a.coil2);
+  const history = await client.query('SELECT count(*)::int AS count FROM scada_point_samples WHERE point_id = $1', [id.run]);
+  assert.ok(history.rows[0].count >= 1, '更換位址後歷史保留');
+  assert.deepEqual(await enabled([a.coil0, a.coil2]), { [a.coil0]: false, [a.coil2]: true });
+  console.log('PASS: equipment-points / removing points releases addresses, rebinding keeps point id and history');
+
+  assert.equal((await send('PUT', fanPath, { revision: 0, runPointId: null, cardRows: [], points: [
+    { id: crypto.randomUUID(), name: '運轉', addressId: a.coil0, decode: direct() },
+  ] })).status, 200);
+  assert.equal((await enabled([a.coil0]))[a.coil0], true);
+  assert.equal((await send('DELETE', '/api/equipment/' + fan)).status, 204);
+  assert.equal((await enabled([a.coil0]))[a.coil0], false);
+  assert.equal((await send('DELETE', '/api/equipment/' + ahu)).status, 204);
+  const all = [...Object.values(a), ...Object.values(b)];
+  assert.deepEqual(Object.values(await enabled(all)), all.map(() => false), '刪除設備後位址全部改回不啟用');
+  console.log('PASS: equipment-points / deleting equipment releases its addresses');
 }
