@@ -13,13 +13,17 @@
     "check:cycles": "madge --circular --extensions ts,tsx --ts-config tsconfig.json src"
   },
   "dependencies": {
+    "@microsoft/signalr": "^11.0.0",
+    "@tanstack/react-query": "^5.108.7",
     "echarts": "^6.1.0",
+    "openapi-fetch": "^0.17.0",
     "react": "^19",
     "react-dom": "^19",
     "react-router": "^8.5.5"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@testing-library/react": "^16.3.3",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10.16.0",
@@ -28,7 +32,10 @@
     "eslint-plugin-check-file": "^3.3.2",
     "eslint-plugin-import-x": "^4.20.2",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "jsdom": "^31.3.0",
     "madge": "8.0.0",
+    "msw": "^2.15.0",
+    "openapi-typescript": "^7.13.0",
     "pg": "^8.23.1",
     "prettier": "^3.10.1",
     "typescript": "^6",
@@ -38,6 +45,9 @@
   },
   "overrides": {
     "madge": {
+      "typescript": "$typescript"
+    },
+    "openapi-typescript": {
       "typescript": "$typescript"
     }
   }

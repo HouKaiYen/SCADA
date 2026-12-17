@@ -12,6 +12,8 @@ pwsh -File tools/deployment/Publish-WindowsServer.ps1 -OutputDirectory C:\Temp\S
 
 BACnet/IP 使用 BACnet 4.0.0。散布時須保留其 MIT 授權全文及版權聲明，Windows 發佈內容會包含 `Licenses/BACnet-4.0.0.txt`。[原始授權](https://github.com/ela-compil/BACnet/blob/v4.0.0/LICENSE)
 
+前端隨 Web 資源離線散布 React Router、TanStack Query、SignalR 用戶端（`@microsoft/signalr`）與 openapi-fetch，皆為 MIT 授權。Windows 發佈內容於 `Licenses/` 保留各自的授權全文：`React-Router-LICENSE.txt`、`TanStack-Query-LICENSE.txt`、`SignalR-LICENSE.txt`、`openapi-fetch-LICENSE.txt`。
+
 可設定 `SCADA_BDD_SERVER_EXE` 為發佈可執行檔的絕對路徑，再以隔離的 PostgreSQL 測試庫執行 `npm --prefix web run test:bdd`。
 
 Windows 發佈檔內的 `tray/Scada.Tray.exe` 供登入後的通知區使用。它會核對 `SCADA` 服務及健康檢查，並以圖示與文字顯示啟動中、正常或異常。雙擊圖示或選擇「開啟 SCADA」可啟動預設瀏覽器。部署端可用 `--web-url` 指定操作網址，健康檢查預設使用該來源的 `/api/health`，亦可用 `--health-url` 分開指定。
