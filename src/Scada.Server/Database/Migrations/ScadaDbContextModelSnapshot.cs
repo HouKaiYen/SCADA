@@ -841,6 +841,109 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Site.SiteConfiguration", b =>
+                {
+                    b.Property<bool>("Singleton")
+                        .HasColumnType("boolean")
+                        .HasColumnName("singleton")
+                        .HasComment("固定為 true，確保只有一列");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision")
+                        .HasComment("修訂號，儲存時比對以偵測多人同時修改");
+
+                    b.HasKey("Singleton")
+                        .HasName("pk_site_configuration");
+
+                    b.ToTable("site_configuration", null, t =>
+                        {
+                            t.HasComment("案場配置的版本（單列），整份頁面與子系統設定儲存時遞增");
+
+                            t.HasCheckConstraint("ck_site_configuration_singleton", "singleton");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Site.SitePage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("頁面識別碼");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("name")
+                        .HasComment("頁面名稱，忽略大小寫不可重複");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order")
+                        .HasComment("清單順序，由下到上，0 為最下方");
+
+                    b.HasKey("Id")
+                        .HasName("pk_site_pages");
+
+                    b.ToTable("site_pages", null, t =>
+                        {
+                            t.HasComment("案場頁面：樓層、棟別樓層、機房或系統圖，全案場共用一份清單");
+
+                            t.HasCheckConstraint("ck_site_pages_name", "length(trim(name)) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Site.SiteSubsystem", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("id")
+                        .HasComment("子系統代碼，例如 parking、lighting，合法清單由伺服器常數定義");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enabled")
+                        .HasComment("是否啟用");
+
+                    b.HasKey("Id")
+                        .HasName("pk_site_subsystems");
+
+                    b.ToTable("site_subsystems", null, t =>
+                        {
+                            t.HasComment("子系統啟用狀態；沒有資料的子系統視為未啟用");
+
+                            t.HasCheckConstraint("ck_site_subsystems_id", "length(trim(id)) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Site.SiteSubsystemPage", b =>
+                {
+                    b.Property<string>("SubsystemId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subsystem_id")
+                        .HasComment("子系統代碼");
+
+                    b.Property<Guid>("PageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("page_id")
+                        .HasComment("頁面識別碼");
+
+                    b.HasKey("SubsystemId", "PageId")
+                        .HasName("pk_site_subsystem_pages");
+
+                    b.HasIndex("PageId")
+                        .HasDatabaseName("ix_site_subsystem_pages_page");
+
+                    b.ToTable("site_subsystem_pages", null, t =>
+                        {
+                            t.HasComment("子系統使用哪些頁面（子系統與頁面的勾選矩陣）");
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Accounts.Account", b =>
                 {
                     b.HasOne("Scada.Server.Modules.Accounts.Roles.AccessRole", null)
@@ -994,6 +1097,23 @@ namespace Scada.Server.Database.Migrations
                         .HasForeignKey("OperatingPointId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Site.SiteSubsystemPage", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Site.SitePage", null)
+                        .WithMany()
+                        .HasForeignKey("PageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_site_subsystem_pages_page");
+
+                    b.HasOne("Scada.Server.Modules.Site.SiteSubsystem", null)
+                        .WithMany()
+                        .HasForeignKey("SubsystemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_site_subsystem_pages_subsystem");
                 });
 #pragma warning restore 612, 618
         }
