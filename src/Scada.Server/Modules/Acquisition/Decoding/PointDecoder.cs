@@ -22,6 +22,8 @@ internal static class PointDecoder
             PointDecodingMode.RegisterBit => IsWord(values[0]) ? Level(((ushort)values[0] >> rule.Bit!.Value) & 1, rule.Invert) : null,
             PointDecodingMode.Direct => values[0] is 0 or 1 ? Level((int)values[0], rule.Invert) : null,
             PointDecodingMode.CodeMap => ReadCode(values[0], rule.Codes!),
+            PointDecodingMode.BitField => ReadBitField(rule, values[0]),
+            PointDecodingMode.BitCombo => ReadCombination(values, rule.Codes!),
             PointDecodingMode.Registers => ReadRegisters(rule, values, samples),
             PointDecodingMode.DiscreteInputs => ReadDiscrete(values, rule.DiscreteValues!),
             _ => null
@@ -42,6 +44,35 @@ internal static class PointDecoder
         return codes.TryGetValue((long)value, out double state) ? state : null;
     }
 
+    private static double? ReadBitField(PointDecodingRule rule, double word)
+    {
+        if (!IsWord(word))
+        {
+            return null;
+        }
+
+        int length = rule.BitCount!.Value;
+        long field = ((ushort)word >> rule.Bit!.Value) & ((1L << length) - 1);
+        return rule.Codes is null ? field : ReadCode(field, rule.Codes);
+    }
+
+    /// <summary>多個位元合成一個組合代碼（第一個來源為最高位）；沒有定義的組合不可判定。</summary>
+    private static double? ReadCombination(double[] values, Dictionary<long, double> codes)
+    {
+        long code = 0;
+        foreach (double value in values)
+        {
+            if (value is not (0 or 1))
+            {
+                return null;
+            }
+
+            code = (code << 1) | (long)value;
+        }
+
+        return codes.TryGetValue(code, out double state) ? state : null;
+    }
+
     private static double? ReadRegisters(PointDecodingRule rule, double[] values, IReadOnlyDictionary<Guid, PointSample> samples)
     {
         double decimals = rule.DecimalPlacesSource is Guid decimalSource
@@ -58,8 +89,14 @@ internal static class PointDecoder
             bits = (bits << 16) | (rule.SwapBytes ? BinaryPrimitives.ReverseEndianness(word) : word);
         }
 
+        if (rule.InvalidRaw is long invalid && bits == (ulong)invalid)
+        {
+            return null;
+        }
+
         double number = rule.Format switch
         {
+            RegisterFormat.Bcd16 or RegisterFormat.Bcd32 => ReadBcd(bits, values.Length),
             RegisterFormat.UInt16 or RegisterFormat.UInt32 or RegisterFormat.UInt64 => bits,
             RegisterFormat.Int16 => unchecked((short)bits),
             RegisterFormat.Int32 => unchecked((int)bits),
@@ -70,7 +107,38 @@ internal static class PointDecoder
         };
         double multiplier = rule.MultiplierSource is Guid multiplierSource
             ? samples[multiplierSource].Value!.Value : rule.Multiplier;
+        if (rule.MultiplierSource is not null && rule.MultiplierIsPower)
+        {
+            // 來源的值是 10 的次方，例如單位代碼 3 代表 ×1000
+            if (multiplier is < -30 or > 30 || Math.Truncate(multiplier) != multiplier)
+            {
+                return null;
+            }
+
+            multiplier = Math.Pow(10, multiplier);
+        }
+
         return number * Math.Pow(10, -decimals) * multiplier;
+    }
+
+    /// <summary>BCD：每 4 位元一位十進位數字，任一位數大於 9 時不可判定。</summary>
+    private static double ReadBcd(ulong bits, int words)
+    {
+        double value = 0;
+        double scale = 1;
+        for (int digit = 0; digit < words * 4; digit++)
+        {
+            int nibble = (int)((bits >> (4 * digit)) & 0xF);
+            if (nibble > 9)
+            {
+                return double.NaN;
+            }
+
+            value += nibble * scale;
+            scale *= 10;
+        }
+
+        return value;
     }
 
     private static double? ReadDiscrete(double[] values, double[] mapped)

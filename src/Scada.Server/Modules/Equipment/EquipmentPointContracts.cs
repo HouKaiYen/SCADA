@@ -22,7 +22,12 @@ internal sealed record PointInput(
     StateInput[]? States = null,
     AlarmInput? Alarm = null);
 
-/// <summary>解碼方式：direct（位元位址）、registerBit、registers（數值）、codeMap（代碼對照，代碼取自 states）。</summary>
+/// <summary>
+/// 解碼方式：direct（位元位址）、registerBit、registers（數值，含 bcd16、bcd32）、codeMap（代碼對照，代碼取自 states）、
+/// bitField（暫存器中自 Bit 起 BitCount 個位元，有 states 時為代碼對照）、
+/// bitCombo（起始位址與 AdditionalAddressIds 的位元依序合成組合代碼，第一個為最高位，組合取自 states）。
+/// InvalidRaw 為原始位元等於此值時不可判定；MultiplierIsPower 表示倍率來源的值是 10 的次方。
+/// </summary>
 internal sealed record DecodeInput(
     string? Mode,
     int? Bit = null,
@@ -33,7 +38,11 @@ internal sealed record DecodeInput(
     Guid? DecimalPlacesSourceId = null,
     double Multiplier = 1,
     Guid? MultiplierSourceId = null,
-    bool Invert = false);
+    bool Invert = false,
+    int? BitCount = null,
+    long? InvalidRaw = null,
+    bool MultiplierIsPower = false,
+    Guid[]? AdditionalAddressIds = null);
 
 internal sealed record StateInput(long? Code, string? Text, short? Level = null, string? Icon = null,
     string? IconState = null, bool IsOn = false);

@@ -82,6 +82,7 @@ export async function verifyEquipmentPoints(client, url, administrator) {
   assert.equal((await send('DELETE', '/api/equipment/' + spare)).status, 404);
   console.log('PASS: equipment-points / equipment create, filter, edit, conflict, permission and delete');
   await verifyPointPublishing(client, send, errorCodes, operator, ahu, f5);
+  await verifyAdvancedDecoding(client, send, errorCodes, f5);
   return { ahu, pages: { f5, f6 } };
 }
 
@@ -151,7 +152,8 @@ async function verifyPointPublishing(client, send, errorCodes, operator, ahu, f5
   assert.deepEqual(saved.points.map(point => point.id), points.map(point => point.id));
   const temp = saved.points.find(point => point.id === id.temp);
   assert.deepEqual(temp.decode, { mode: 'registers', bit: null, format: 'float32', lowWordFirst: true, swapBytes: false,
-    decimalPlaces: 0, decimalPlacesSourceId: null, multiplier: 1, multiplierSourceId: a.hr19, invert: false });
+    decimalPlaces: 0, decimalPlacesSourceId: null, multiplier: 1, multiplierSourceId: a.hr19, invert: false,
+    bitCount: null, invalidRaw: null, multiplierIsPower: false, additionalAddressIds: null });
   assert.deepEqual(temp.alarm, { enabled: true, condition: 'above', threshold: 28.5, text: '溫度過高', level: 3,
     armingSwitch: false });
   assert.equal(saved.points.find(point => point.id === id.start).feedbackPointId, id.run);
@@ -236,4 +238,78 @@ async function verifyPointPublishing(client, send, errorCodes, operator, ahu, f5
   const all = [...Object.values(a), ...Object.values(b)];
   assert.deepEqual(Object.values(await enabled(all)), all.map(() => false), '刪除設備後位址全部改回不啟用');
   console.log('PASS: equipment-points / deleting equipment releases its addresses');
+}
+
+// 位元欄位、多位元組合、BCD 與無效值、倍率取 10 的次方：保存、讀回、位址啟用與驗證（解碼運算由單元測試驗證）。
+async function verifyAdvancedDecoding(client, send, errorCodes, page) {
+  const { rows: [link] } = await client.query(`
+    INSERT INTO scada_modbus_connections (id, transport, host, port)
+    VALUES (gen_random_uuid(), 'tcp', '127.0.0.1', 10) RETURNING id`);
+  const { rows: [device] } = await client.query(`
+    WITH device AS (
+      INSERT INTO scada_devices (category_code, name, protocol) VALUES ('hvac', 'IO-ATS', 'modbus') RETURNING id
+    ), settings AS (
+      INSERT INTO scada_modbus_devices (device_id, connection_id, transport, unit_id) SELECT id, $1, 'tcp', 3 FROM device
+    ) SELECT id FROM device`, [link.id]);
+  const address = {};
+  for (const [key, area, number] of [['c0', 'coil', 0], ['c1', 'coil', 1], ['c2', 'coil', 2], ['f0', 'holdingRegister', 20],
+    ['b0', 'holdingRegister', 30], ['b1', 'holdingRegister', 31], ['unit', 'holdingRegister', 40]]) {
+    const { rows: [point] } = await client.query(`
+      WITH point AS (INSERT INTO scada_points (device_id, name, enabled) VALUES ($1, $2, false) RETURNING id)
+      INSERT INTO scada_modbus_points (point_id, area, address) SELECT id, $3, $4 FROM point RETURNING point_id`,
+    [device.id, 'ATS ' + key, area, number]);
+    address[key] = point.point_id;
+  }
+  const equipment = crypto.randomUUID();
+  assert.equal((await send('POST', '/api/equipment', { id: equipment, name: '切換盤 ATS-1', subsystemId: 'hvac', pageId: page })).status, 201);
+  const path = '/api/equipment/' + equipment + '/points';
+  const id = { ats: crypto.randomUUID(), mode: crypto.randomUUID(), meter: crypto.randomUUID(), water: crypto.randomUUID() };
+  const points = [
+    { id: id.ats, name: 'ATS 回授', addressId: address.c0,
+      decode: { mode: 'bitCombo', additionalAddressIds: [address.c1] },
+      states: [{ code: 2, text: '台電供電' }, { code: 1, text: '發電機供電', level: 3 }] },
+    { id: id.mode, name: '運轉模式', addressId: address.f0, decode: { mode: 'bitField', bit: 2, bitCount: 3 },
+      states: [{ code: 0, text: '停止' }, { code: 5, text: '運轉' }] },
+    { id: id.meter, name: '用水量', addressId: address.b0, unit: 'm³',
+      decode: { mode: 'registers', format: 'bcd32', lowWordFirst: true, decimalPlaces: 2, invalidRaw: 4294967295,
+        multiplierSourceId: address.unit, multiplierIsPower: true } },
+  ];
+  const body = { revision: 0, runPointId: null, cardRows: [], points };
+  const published = await send('PUT', path, body);
+  assert.equal(published.status, 200, await published.clone().text());
+  const saved = await published.json();
+  const byName = name => saved.points.find(point => point.name === name);
+  assert.deepEqual(byName('ATS 回授').decode, { mode: 'bitCombo', bit: null, format: null, lowWordFirst: false, swapBytes: false,
+    decimalPlaces: 0, decimalPlacesSourceId: null, multiplier: 1, multiplierSourceId: null, invert: false,
+    bitCount: null, invalidRaw: null, multiplierIsPower: false, additionalAddressIds: [address.c1] });
+  assert.deepEqual([byName('運轉模式').decode.mode, byName('運轉模式').decode.bit, byName('運轉模式').decode.bitCount], ['bitField', 2, 3]);
+  const meter = byName('用水量').decode;
+  assert.deepEqual([meter.format, meter.lowWordFirst, meter.decimalPlaces, meter.invalidRaw, meter.multiplierIsPower,
+    meter.multiplierSourceId], ['bcd32', true, 2, 4294967295, true, address.unit]);
+  assert.deepEqual(byName('ATS 回授').states.map(state => [state.code, state.text]), [[1, '發電機供電'], [2, '台電供電']]);
+  const enabled = Object.fromEntries((await client.query('SELECT id, enabled FROM scada_points WHERE device_id = $1', [device.id]))
+    .rows.map(row => [row.id, row.enabled]));
+  assert.deepEqual(['c0', 'c1', 'c2', 'f0', 'b0', 'b1', 'unit'].map(key => enabled[address[key]]),
+    [true, true, false, true, true, true, true], '組合的各位元、位元欄位暫存器、BCD 的兩個暫存器與倍率來源都啟用');
+  console.log('PASS: equipment-points / bit field, bit combination, BCD with invalid value and power-of-ten scale');
+
+  const next = { ...body, revision: 1, points: saved.points };
+  const extra = point => ({ ...next, points: [...saved.points, { id: crypto.randomUUID(), name: '附加', ...point }] });
+  assert.deepEqual(await errorCodes(await send('PUT', path, extra({ addressId: address.f0,
+    decode: { mode: 'bitField', bit: 15, bitCount: 3 } }))), ['invalidDecoding']);
+  assert.deepEqual(await errorCodes(await send('PUT', path, extra({ addressId: address.f0,
+    decode: { mode: 'bitField', bit: 4, bitCount: 2 } }))), ['conflict']);
+  assert.deepEqual(await errorCodes(await send('PUT', path, extra({ addressId: address.c2, decode: { mode: 'bitCombo',
+    additionalAddressIds: [address.c0] }, states: [{ code: 1, text: 'x' }] }))), ['conflict']);
+  assert.deepEqual(await errorCodes(await send('PUT', path, extra({ addressId: address.c2, decode: { mode: 'bitCombo',
+    additionalAddressIds: [crypto.randomUUID()] }, states: [{ code: 1, text: 'x' }] }))), ['unknownAddress']);
+  assert.deepEqual(await errorCodes(await send('PUT', path, extra({ addressId: address.c2, decode: { mode: 'bitCombo',
+    additionalAddressIds: [address.c0] } }))), ['invalidState', 'invalidDecoding']);
+  assert.deepEqual(await errorCodes(await send('PUT', path, extra({ addressId: address.b0, decode: { mode: 'registers',
+    format: 'bcd16', multiplierIsPower: true } }))), ['invalidDecoding']);
+  console.log('PASS: equipment-points / advanced decoding validation and bit range conflicts');
+  // 釋放位址：留下啟用的位址會讓採集每輪多連一次連不上的主機，拖慢後面的驗收
+  assert.equal((await send('DELETE', '/api/equipment/' + equipment)).status, 204);
+  const stillEnabled = await client.query('SELECT count(*)::int AS count FROM scada_points WHERE device_id = $1 AND enabled', [device.id]);
+  assert.equal(stillEnabled.rows[0].count, 0);
 }
