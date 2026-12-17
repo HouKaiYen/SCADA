@@ -1,0 +1,32 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Scada.Server.Api;
+using Scada.Server.Modules.Accounts;
+using Scada.Server.Modules.Audit;
+
+namespace Scada.Server.Modules.Equipment;
+
+[Controller]
+[Route("api/equipment/{id:guid}/points")]
+[Authorize(Policy = AccountsModule.Import)]
+internal sealed class EquipmentPointController(EquipmentPointService points) : ControllerBase
+{
+    [HttpGet]
+    public Task<IResult> GetAsync([FromRoute] Guid id, CancellationToken token)
+    {
+        return points.GetAsync(id, token).ToHttpAsync();
+    }
+
+    [HttpPost("preview")]
+    public Task<IResult> PreviewAsync([FromRoute] Guid id, [FromBody] PublishInput input, CancellationToken token)
+    {
+        return points.PreviewAsync(id, input, token).ToHttpAsync();
+    }
+
+    [HttpPut]
+    [AuditedOperation("equipment.points.publish")]
+    public Task<IResult> PublishAsync([FromRoute] Guid id, [FromBody] PublishInput input, CancellationToken token)
+    {
+        return points.PublishAsync(id, input, token).ToHttpAsync();
+    }
+}
