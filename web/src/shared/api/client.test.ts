@@ -1,0 +1,149 @@
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+import { createApiClient, loginUrl, onUnauthorized, send } from './client';
+import {
+  allMessages,
+  ConflictError,
+  ForbiddenError,
+  messagesAt,
+  NetworkError,
+  retryOnNetworkError,
+  ServerError,
+  UnauthorizedError,
+  ValidationError,
+} from './errors';
+
+const base = 'http://scada.test';
+const path = base + '/api/site/configuration';
+const server = setupServer();
+const api = createApiClient(base);
+const load = () => send(api.GET('/api/site/configuration'));
+const problem = (status: number, body: object) =>
+  HttpResponse.json(body, {
+    status,
+    headers: { 'Content-Type': 'application/problem+json' },
+  });
+
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+afterEach(() => server.resetHandlers());
+afterAll(() => server.close());
+
+describe('send', () => {
+  it('成功時回傳內容並帶 Cookie', async () => {
+    let credentials: RequestCredentials | undefined;
+    server.use(
+      http.get(path, ({ request }) => {
+        credentials = request.credentials;
+        return HttpResponse.json({ revision: 3 });
+      }),
+    );
+    await expect(load()).resolves.toEqual({ revision: 3 });
+    expect(credentials).toBe('same-origin');
+  });
+
+  it('400 對應欄位路徑，無法對應的錯誤列在頂端', async () => {
+    server.use(
+      http.put(path, () =>
+        problem(400, {
+          title: '內容不符合規則',
+          errors: {
+            'pages[1].name': ['頁面名稱重複'],
+            'pages[4].name': ['頁面名稱重複'],
+            '': ['取消配置的子系統頁面仍有設備'],
+          },
+          details: [{ code: 'duplicate' }],
+        }),
+      ),
+    );
+    const error = await send(
+      api.PUT('/api/site/configuration', { body: {} as never }),
+    ).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ValidationError);
+    expect(messagesAt(error, 'pages[1].name')).toEqual(['頁面名稱重複']);
+    expect(messagesAt(error, 'pages[0].name')).toEqual([]);
+    expect(allMessages(error)).toEqual([
+      { path: 'pages[1].name', message: '頁面名稱重複' },
+      { path: 'pages[4].name', message: '頁面名稱重複' },
+      { path: '', message: '取消配置的子系統頁面仍有設備' },
+    ]);
+    expect((error as ValidationError).details).toEqual([{ code: 'duplicate' }]);
+  });
+
+  it('空白的 400 仍為驗證錯誤並有頂端訊息', async () => {
+    server.use(http.get(path, () => new HttpResponse(null, { status: 400 })));
+    const error = await load().catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ValidationError);
+    expect(allMessages(error)).toEqual([
+      { path: '', message: '內容不符合規則' },
+    ]);
+  });
+
+  it('409 帶原因代碼與說明', async () => {
+    server.use(
+      http.get(path, () =>
+        problem(409, {
+          code: 'revisionConflict',
+          detail: '資料已被其他人更新，請重新讀取後再修改。',
+        }),
+      ),
+    );
+    const error = await load().catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ConflictError);
+    expect((error as ConflictError).code).toBe('revisionConflict');
+    expect((error as ConflictError).message).toBe(
+      '資料已被其他人更新，請重新讀取後再修改。',
+    );
+  });
+
+  it('403 為沒有權限', async () => {
+    server.use(http.get(path, () => new HttpResponse(null, { status: 403 })));
+    const error = await load().catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ForbiddenError);
+    expect((error as Error).message).toBe('沒有權限執行此操作');
+  });
+
+  it('401 交給登入處理並中止', async () => {
+    const handler = vi.fn();
+    onUnauthorized(handler);
+    server.use(http.get(path, () => new HttpResponse(null, { status: 401 })));
+    await expect(load()).rejects.toBeInstanceOf(UnauthorizedError);
+    expect(handler).toHaveBeenCalledOnce();
+  });
+
+  it('連不上伺服器與伺服器錯誤分開', async () => {
+    server.use(http.get(path, () => HttpResponse.error()));
+    await expect(load()).rejects.toBeInstanceOf(NetworkError);
+    server.use(http.get(path, () => new HttpResponse(null, { status: 500 })));
+    await expect(load()).rejects.toBeInstanceOf(ServerError);
+  });
+});
+
+describe('重試與登入網址', () => {
+  it('只有連線錯誤會重試，最多三次', () => {
+    expect(retryOnNetworkError(0, new NetworkError())).toBe(true);
+    expect(retryOnNetworkError(3, new NetworkError())).toBe(false);
+    expect(retryOnNetworkError(0, new ConflictError('revisionConflict'))).toBe(
+      false,
+    );
+    expect(retryOnNetworkError(0, new ForbiddenError())).toBe(false);
+  });
+
+  it('登入後返回原本的網址', () => {
+    expect(
+      loginUrl({
+        pathname: '/monitoring/hvac',
+        search: '?page=3F',
+        hash: '',
+      }),
+    ).toBe('/login?redirect=%2Fmonitoring%2Fhvac%3Fpage%3D3F');
+  });
+});
