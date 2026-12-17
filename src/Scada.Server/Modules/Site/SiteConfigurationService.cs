@@ -33,6 +33,9 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
         ["access"] = "門禁"
     };
 
+    /// <summary>不使用頁面的子系統：能源管理以卡片顯示電表與水表，啟用時不需配置頁面。</summary>
+    private static readonly string[] WithoutPages = ["energy"];
+
     private const int MaxPages = 1000;
     private const int MaxNameLength = 64;
 
@@ -156,7 +159,7 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
                 Reject($"subsystems[{index}].id", $"子系統「{SubsystemNames[id]}」重複",
                     new Error("subsystem", id, "duplicateSubsystem"));
             }
-            if (subsystem.Enabled == true && subsystem.PageIds!.Length == 0)
+            if (subsystem.Enabled == true && subsystem.PageIds!.Length == 0 && !WithoutPages.Contains(id))
             {
                 Reject($"subsystems[{index}].pageIds", $"已啟用的子系統「{SubsystemNames[id]}」至少要配置一個頁面",
                     new Error("subsystem", id, "noPages"));
