@@ -1,3 +1,5 @@
+import { useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 import type { PointLinks } from '@/features/equipment';
 import { useState } from 'react';
 import { summarizeDevice, StatusMarker } from '@/shared/floor-plan';
@@ -21,7 +23,7 @@ export function AlarmLocationPage({
   controlSummary: PointLinks['controlSummary'];
 }) {
   const [data] = useState(loadEquipmentData);
-  const query = new URLSearchParams(location.search);
+  const [query] = useSearchParams();
   const point = data.points.find(({ id }) => id === query.get('point'));
   const equipment = data.equipment.find(
     ({ id }) => id === (point?.equipmentId ?? query.get('equipment')),
@@ -51,7 +53,7 @@ export function AlarmLocationPage({
         <span className="hint">
           {site.subsystemName(equipment.subsystemId)}｜{floor.name}
         </span>
-        <a href={pageHref}>前往 {floor.name} 圖控</a>
+        <Link to={pageHref}>前往 {floor.name} 圖控</Link>
       </header>
       <div className="alarm-location__body">
         {src ? (
@@ -77,7 +79,7 @@ export function AlarmLocationPage({
           {listed.length === 0 && (
             <p>
               沒有照得到這個位置的攝影機。
-              <a href={pageHref}>前往 {floor.name} 圖控</a>
+              <Link to={pageHref}>前往 {floor.name} 圖控</Link>
             </p>
           )}
           {listed.map((camera) => (

@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { useState } from 'react';
 import {
   placedOn,
@@ -24,7 +25,7 @@ import {
 } from '@/features/graphics/model/subsystems/hvac-linkage';
 import { HvacLinkageSection } from './HvacLinkageSection';
 
-const pointsLink = <a href="/engineering?step=points">設備與點位</a>;
+const pointsLink = <Link to="/engineering?step=points">設備與點位</Link>;
 
 /** 各子系統共用的圖控：設備取自「設備與點位」，選擇顯示在旁的設備固定列於側邊。 */
 export function EquipmentGraphic({

@@ -1,127 +1,185 @@
+import type { ReactNode } from 'react';
+import {
+  Link,
+  Navigate,
+  useParams,
+  useSearchParams,
+  type RouteObject,
+} from 'react-router';
 import { AlarmHistory, LiveAlarms } from '@/features/alarms';
 import { AlarmLocationPage } from '@/features/alarm-location';
-import { monitoringControlSummary } from './pages/control-summary';
-import { ElevatorEditor } from '@/features/elevator';
-import { ElevatorMonitor } from '@/features/elevator';
-import { EnergyEditor } from '@/features/energy';
-import { EnergyMonitor } from '@/features/energy';
-import { PreviewGraphic } from './pages/graphics/PreviewGraphics';
-import { ReliabilityEditor } from '@/features/reliability';
-import { ReliabilityReport } from '@/features/reliability';
-import { PreviewSchedules } from '@/features/schedules';
-import { ScheduleAutomationTabs } from './pages/ScheduleAutomationTabs';
-import { LicensePage } from '@/features/licensing';
 import { DeviceFileEditor } from '@/features/device-templates';
+import { ElevatorEditor, ElevatorMonitor } from '@/features/elevator';
+import { EnergyEditor, EnergyMonitor } from '@/features/energy';
+import { LicensePage } from '@/features/licensing';
 import { OperationLog } from '@/features/operation-log';
+import { ReliabilityEditor, ReliabilityReport } from '@/features/reliability';
+import { PreviewSchedules } from '@/features/schedules';
 import { isConfigured, subsystems } from '@/features/subsystems';
-import {
-  EngineeringSetup,
-  RedirectToStep,
-} from './pages/setup/EngineeringSetup';
+import { monitoringControlSummary } from './pages/control-summary';
+import { EquipmentIconGallery } from './pages/gallery/EquipmentIconGallery';
+import { PreviewGraphic } from './pages/graphics/PreviewGraphics';
+import { ScheduleAutomationTabs } from './pages/ScheduleAutomationTabs';
+import { EngineeringSetup } from './pages/setup/EngineeringSetup';
 import { PreviewOverview } from './PreviewOverview';
+import { routeTable } from './route-table';
 
-export function resolvePreviewRoute(path: string) {
-  switch (path) {
-    case '/monitoring':
-      return { title: '案場總覽', content: <PreviewOverview /> };
-    case '/monitoring/alarm-location':
-      return {
-        title: '警報位置與攝影機',
-        content: (
-          <AlarmLocationPage controlSummary={monitoringControlSummary} />
-        ),
-      };
-    case '/monitoring/alarms':
-      return { title: '即時警報', content: <LiveAlarms view="live" /> };
-    case '/monitoring/alarms/history':
-      return {
-        title: '警報歷史',
-        content: <AlarmHistory />,
-      };
-    case '/monitoring/alarms/event':
-      return { title: '警報詳情', content: <LiveAlarms view="event" /> };
-    case '/monitoring/operation-log':
-      return { title: '操作紀錄', content: <OperationLog /> };
-    case '/monitoring/schedules':
-      return {
-        title: '排程與連動',
-        content: <ScheduleAutomationTabs editing={false} />,
-      };
-    case '/monitoring/schedules/lighting':
-      return { title: '排程詳情', content: <PreviewSchedules detail /> };
-    case '/monitoring/reliability':
-      return { title: '可靠度分析', content: <ReliabilityReport /> };
-    case '/engineering/graphics/reliability':
-      return {
-        title: '可靠度分析',
-        content: (
-          <>
-            <p>
-              <a href="/engineering?step=graphics">← 返回建置流程：圖控</a>
-            </p>
-            <ReliabilityEditor />
-          </>
-        ),
-      };
-    case '/engineering/license':
-      return { title: '軟體授權', content: <LicensePage /> };
-    case '/engineering/device-files':
-      return { title: '設備設定檔編輯器', content: <DeviceFileEditor /> };
-    case '/engineering':
-      return { title: '工程建置流程', content: <EngineeringSetup /> };
-    case '/engineering/subsystems':
-      return {
-        title: '工程建置流程',
-        content: <RedirectToStep step="floors" />,
-      };
-    case '/engineering/schedules':
-      return {
-        title: '工程建置流程',
-        content: <RedirectToStep step="schedules" />,
-      };
-    default: {
-      // 能源管理分為電表（預設）與水表兩個頁面
-      const water = path.endsWith('/energy/water');
-      const parts = (water ? path.slice(0, -'/water'.length) : path).split('/');
-      const meterKind = water ? 'water' : 'electric';
-      const item = subsystems.find(({ id }) => id === parts[3]);
-      const editing = parts[1] === 'engineering' && parts[2] === 'graphics';
-      if (
-        item &&
-        parts.length === 4 &&
-        (editing ||
-          (parts[1] === 'monitoring' &&
-            parts[2] === 'subsystems' &&
-            isConfigured(item.id)))
-      ) {
-        return {
-          title: item.name,
-          content: editing ? (
-            <>
-              <p>
-                <a href="/engineering?step=graphics">← 返回建置流程：圖控</a>
-              </p>
-              {item.id === 'energy' ? (
-                <EnergyEditor kind={meterKind} />
-              ) : item.id === 'elevator' ? (
-                <ElevatorEditor controlSummary={monitoringControlSummary} />
-              ) : (
-                <PreviewGraphic subsystem={item} editing />
-              )}
-            </>
-          ) : item.id === 'energy' ? (
-            <EnergyMonitor kind={meterKind} />
-          ) : item.id === 'elevator' ? (
-            <ElevatorMonitor controlSummary={monitoringControlSummary} />
-          ) : (
-            <PreviewGraphic subsystem={item} editing={false} />
-          ),
-        };
-      }
-      return {
-        title: '找不到頁面',
-        content: <a href="/monitoring">返回監控總覽</a>,
-      };
-    }
-  }
+/** 工作區頁面的標題；子系統頁依網址參數決定。 */
+export type PageHandle = {
+  readonly title:
+    string | ((params: Readonly<Record<string, string | undefined>>) => string);
+};
+
+const notFoundTitle = '找不到頁面';
+const subsystemOf = (id: string | undefined) =>
+  subsystems.find((item) => item.id === id);
+const monitoredTitle = ({
+  subsystemId,
+}: Readonly<Record<string, string | undefined>>) => {
+  const item = subsystemOf(subsystemId);
+  return item && isConfigured(item.id) ? item.name : notFoundTitle;
+};
+const editedTitle = ({
+  subsystemId,
+}: Readonly<Record<string, string | undefined>>) =>
+  subsystemOf(subsystemId)?.name ?? notFoundTitle;
+
+function NotFound() {
+  return <Link to="/monitoring">返回監控總覽</Link>;
+}
+
+function BackToGraphics({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <p>
+        <Link to="/engineering?step=graphics">← 返回建置流程：圖控</Link>
+      </p>
+      {children}
+    </>
+  );
+}
+
+/** 子系統或網址指定的頁面（?page=）改變時重新開啟圖控，例如警報跳轉到同一子系統的另一頁 */
+function usePageKey() {
+  const [search] = useSearchParams();
+  return (subsystemId: string) => `${subsystemId}:${search.get('page') ?? ''}`;
+}
+
+/** 監控區子系統頁：能源管理分電表（預設）與水表，電梯為卡片頁，其他為平面圖。 */
+function MonitoringSubsystem({ water = false }: { water?: boolean }) {
+  const { subsystemId = 'energy' } = useParams();
+  const pageKey = usePageKey();
+  const item = subsystemOf(subsystemId);
+  if (!item || !isConfigured(item.id) || (water && item.id !== 'energy'))
+    return <NotFound />;
+  if (item.id === 'energy')
+    return <EnergyMonitor kind={water ? 'water' : 'electric'} />;
+  if (item.id === 'elevator')
+    return <ElevatorMonitor controlSummary={monitoringControlSummary} />;
+  return (
+    <PreviewGraphic key={pageKey(item.id)} subsystem={item} editing={false} />
+  );
+}
+
+/** 工程區子系統圖控編輯。 */
+function GraphicEditor({ water = false }: { water?: boolean }) {
+  const { subsystemId = 'energy' } = useParams();
+  const pageKey = usePageKey();
+  const item = subsystemOf(subsystemId);
+  if (!item || (water && item.id !== 'energy')) return <NotFound />;
+  return (
+    <BackToGraphics>
+      {item.id === 'energy' ? (
+        <EnergyEditor kind={water ? 'water' : 'electric'} />
+      ) : item.id === 'elevator' ? (
+        <ElevatorEditor controlSummary={monitoringControlSummary} />
+      ) : (
+        <PreviewGraphic key={pageKey(item.id)} subsystem={item} editing />
+      )}
+    </BackToGraphics>
+  );
+}
+
+const pages: Record<
+  string,
+  { title: PageHandle['title']; element: ReactNode }
+> = {
+  icons: { title: '設備與狀態圖例', element: <EquipmentIconGallery /> },
+  'monitoring-overview': { title: '案場總覽', element: <PreviewOverview /> },
+  'alarm-location': {
+    title: '警報位置與攝影機',
+    element: <AlarmLocationPage controlSummary={monitoringControlSummary} />,
+  },
+  'live-alarms': { title: '即時警報', element: <LiveAlarms view="live" /> },
+  'alarm-history': { title: '警報歷史', element: <AlarmHistory /> },
+  'alarm-event': { title: '警報詳情', element: <LiveAlarms view="event" /> },
+  'operation-log': { title: '操作紀錄', element: <OperationLog /> },
+  'monitoring-schedules': {
+    title: '排程與連動',
+    element: <ScheduleAutomationTabs editing={false} />,
+  },
+  'schedule-detail': {
+    title: '排程詳情',
+    element: <PreviewSchedules detail />,
+  },
+  'reliability-report': { title: '可靠度分析', element: <ReliabilityReport /> },
+  'monitoring-subsystem': {
+    title: monitoredTitle,
+    element: <MonitoringSubsystem />,
+  },
+  'monitoring-energy-water': {
+    title: () => monitoredTitle({ subsystemId: 'energy' }),
+    element: <MonitoringSubsystem water />,
+  },
+  'engineering-setup': { title: '工程建置流程', element: <EngineeringSetup /> },
+  license: { title: '軟體授權', element: <LicensePage /> },
+  'device-templates': {
+    title: '設備設定檔編輯器',
+    element: <DeviceFileEditor />,
+  },
+  'legacy-subsystems': {
+    title: '工程建置流程',
+    element: <Navigate to="/engineering?step=floors" replace />,
+  },
+  'legacy-schedules': {
+    title: '工程建置流程',
+    element: <Navigate to="/engineering?step=schedules" replace />,
+  },
+  'reliability-editor': {
+    title: '可靠度分析',
+    element: (
+      <BackToGraphics>
+        <ReliabilityEditor />
+      </BackToGraphics>
+    ),
+  },
+  'graphic-editor': { title: editedTitle, element: <GraphicEditor /> },
+  'graphic-editor-energy-water': {
+    title: () => editedTitle({ subsystemId: 'energy' }),
+    element: <GraphicEditor water />,
+  },
+  'not-found': { title: notFoundTitle, element: <NotFound /> },
+};
+
+/** 依路由表代號接上畫面；入口、登入與工作區版面由呼叫端提供。 */
+export function previewRoutes(
+  shell: Record<'entry' | 'property' | 'login' | 'workspace', ReactNode>,
+): RouteObject[] {
+  const attach = (routes: readonly RouteObject[]): RouteObject[] =>
+    routes.map((route) => {
+      const id = route.id ?? '';
+      const page = pages[id];
+      const element =
+        id in shell ? shell[id as keyof typeof shell] : page?.element;
+      const handle: PageHandle | undefined = page && { title: page.title };
+      return route.index
+        ? { id: route.id, index: true, element, handle }
+        : {
+            ...route,
+            element,
+            handle,
+            children: route.children && attach(route.children),
+          };
+    });
+  return attach(routeTable);
 }

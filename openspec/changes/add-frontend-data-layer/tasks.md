@@ -2,11 +2,11 @@
 
 ## 1. 基礎建設
 
-- [ ] 1.1 加入 `@tanstack/react-query`、`react-router`、`@microsoft/signalr`、`openapi-fetch` 與開發依賴 `openapi-typescript`、`msw`、`@testing-library/react`、`jsdom`；新增 `vite.config.ts` 代理 `/api`、`/hubs`（含 WebSocket）；授權聲明加入散布清單。以 `npm --prefix web run lint`、`typecheck`、`test`、`build` 驗證，並確認 CI 的 SCA 涵蓋新依賴。
+- [ ] 1.1 加入 `@tanstack/react-query`、`react-router`、`@microsoft/signalr`、`openapi-fetch` 與開發依賴 `openapi-typescript`、`msw`、`@testing-library/react`、`jsdom`；新增 `vite.config.ts` 代理 `/api`、`/hubs`（含 WebSocket）；授權聲明加入散布清單（`react-router` 已隨任務 1.5 先行加入，2026-12-17 使用者決定先解決切換頁面時整頁重新載入的閃爍；正式建置目前不含預覽畫面，授權聲明與其餘套件一併於本任務處理）。以 `npm --prefix web run lint`、`typecheck`、`test`、`build` 驗證，並確認 CI 的 SCA 涵蓋新依賴。
 - [ ] 1.2 後端加入 `Microsoft.AspNetCore.OpenApi`，建置時輸出 OpenAPI 文件（正式環境不公開端點）；前端 `npm run api:types` 產生 `shared/api/schema.d.ts`，CI 比對產生結果未更新即失敗。以 `dotnet build SCADA.slnx` 與 CI 驗證。
 - [ ] 1.3 後端 400 改回傳 `ValidationProblem`、409 回傳帶 `code` 的 ProblemDetails（`OperationResponse` 與共用輔助），狀態碼不變。擴充 `web/tests/api/` 驗證規格 `api-error-responses` 情境，並執行既有 `test:bdd` 確認不受影響。
 - [ ] 1.4 `shared/api`：`client.ts`（Cookie、401 導向登入並帶回原網址、403／409／400／網路錯誤分類）與 `errors.ts`（欄位路徑對應）；共用 `LoadingBlock`、`LoadError`、`FormErrors`（頂端列出全部問題並可跳到欄位）、衝突提示。以 Vitest＋msw 驗證各錯誤分類與欄位對應。
-- [ ] 1.5 路由改為 React Router 資料路由：路由表涵蓋現有全部網址與查詢參數，工程區與監控區版型與權限檢查，16 處 `window.location`／`pushState` 改用路由導覽，離開確認改用 `useBlocker` 與 `beforeunload`。以 Vitest 驗證路由表與權限導向，在瀏覽器驗證深層網址、重新整理、上一頁與未儲存確認。
+- [x] 1.5 路由改為 React Router 資料路由：路由表涵蓋現有全部網址與查詢參數，工程區與監控區版型與權限檢查（暫以示範角色判斷，任務 2.1 改為能力查詢），16 處 `window.location`／`pushState` 改用路由導覽，離開確認改用 `useBlocker` 與 `beforeunload`。以 Vitest 驗證路由表與權限導向，在瀏覽器驗證深層網址、重新整理、上一頁與未儲存確認。
 - [ ] 1.6 正式部署 fallback 改為前端路由前綴（併入 `split-scada-engineering-monitoring` 任務 1.3），驗證正式建置可直接開啟與重新整理兩區的深層網址，`/api` 與 `/hubs` 不受影響。
 - [ ] 1.7 `shared/realtime`：單一 SignalR 連線、自動重連與導覽列連線狀態，`useScreen` 訂閱與快照收斂（以 `version` 比較），重連後使畫面快照失效重讀；後端新事件完成前接既有 `SubscribePage`。以 Vitest 驗證收斂規則與重連，在瀏覽器以中斷後端驗證規格「短暫斷線」。
 

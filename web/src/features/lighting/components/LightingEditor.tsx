@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { useState, type PointerEvent } from 'react';
 import type { FloorPlanImage } from '@/shared/floor-plan';
 import { demoReadings, loadEquipmentData } from '@/features/equipment';
@@ -234,7 +235,7 @@ export function LightingEditor({
         {switches.length === 0 ? (
           <p>
             本頁尚無照明開關。請先到
-            <a href="/engineering?step=points">設備與點位</a>
+            <Link to="/engineering?step=points">設備與點位</Link>
             新增照明設備與可控制的開關點位。
           </p>
         ) : (

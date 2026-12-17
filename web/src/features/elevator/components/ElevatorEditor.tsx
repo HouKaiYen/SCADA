@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { useState } from 'react';
 import { loadEquipmentData, type PointLinks } from '@/features/equipment';
 import type { VideoSource } from '@/features/cameras';
@@ -59,7 +60,7 @@ export function ElevatorEditor({
     return (
       <p className="panel">
         尚未建立電梯，請先到
-        <a href="/engineering?step=points">設備與點位</a>新增。
+        <Link to="/engineering?step=points">設備與點位</Link>新增。
       </p>
     );
 
@@ -76,7 +77,7 @@ export function ElevatorEditor({
             {name}
           </button>
         ))}
-        <a href="/engineering?step=points">＋ 到「設備與點位」新增電梯</a>
+        <Link to="/engineering?step=points">＋ 到「設備與點位」新增電梯</Link>
       </div>
       <div className="elevator-editor">
         <ElevatorCard
@@ -94,11 +95,11 @@ export function ElevatorEditor({
           }}
         >
           <h2>{selected.name}</h2>
-          <a
-            href={`/engineering?step=points&equipment=${encodeURIComponent(selected.id)}`}
+          <Link
+            to={`/engineering?step=points&equipment=${encodeURIComponent(selected.id)}`}
           >
             修改點位
-          </a>
+          </Link>
           <StreamSourceFields
             key={selected.id}
             legend="車廂監視器"

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { AutoJumpSwitch } from '@/features/alarms';
 import { PageBarSlotContext } from '@/shared/ui';
 import { PreviewMonitoringNavigation } from './PreviewMonitoringNavigation';
@@ -23,7 +24,6 @@ function breadcrumbs(
 
 export function PreviewWorkspace({
   title,
-  path,
   engineering,
   overview,
   canEngineer,
@@ -31,13 +31,15 @@ export function PreviewWorkspace({
   children,
 }: {
   title: string;
-  path: string;
   engineering: boolean;
   overview: boolean;
   canEngineer: boolean;
   onLogout: () => void;
   children: ReactNode;
 }) {
+  const location = useLocation();
+  const [search] = useSearchParams();
+  const path = location.pathname.replace(/\/$/, '') || '/';
   const header = useRef<HTMLElement>(null);
   const [pageBarSlot, setPageBarSlot] = useState<HTMLElement | null>(null);
   const showMonitoringBar = !overview && !engineering && path !== '/icons';
@@ -56,8 +58,7 @@ export function PreviewWorkspace({
     .join(' ');
   const crumbs = breadcrumbs(path, title, engineering);
   // 由監控總覽的自動跳頁切換過來
-  const fromAlarm =
-    new URLSearchParams(window.location.search).get('from') === 'alarm';
+  const fromAlarm = search.get('from') === 'alarm';
 
   // 讓固定於頁首下方的元件取得實際頁首高度
   useEffect(() => {
@@ -78,22 +79,22 @@ export function PreviewWorkspace({
     <div className={shellClassName}>
       <header className="workspace-header" ref={header}>
         <div className="topbar">
-          <a className="brand" href="/">
+          <Link className="brand" to="/">
             SCADA
-          </a>
+          </Link>
           <nav className="workspace-nav" aria-label="工作區導覽">
-            <a href="/monitoring" aria-current={overview ? 'page' : undefined}>
+            <Link to="/monitoring" aria-current={overview ? 'page' : undefined}>
               監控總覽
-            </a>
-            <a
-              href="/icons"
+            </Link>
+            <Link
+              to="/icons"
               aria-current={path === '/icons' ? 'page' : undefined}
             >
               設備與狀態圖例
-            </a>
+            </Link>
             {canEngineer && (
-              <a
-                href="/engineering"
+              <Link
+                to="/engineering"
                 aria-current={
                   engineering &&
                   path !== '/engineering/license' &&
@@ -103,27 +104,27 @@ export function PreviewWorkspace({
                 }
               >
                 工程工作區
-              </a>
+              </Link>
             )}
             {canEngineer && (
-              <a
-                href="/engineering/device-files"
+              <Link
+                to="/engineering/device-files"
                 aria-current={
                   path === '/engineering/device-files' ? 'page' : undefined
                 }
               >
                 設定檔編輯器
-              </a>
+              </Link>
             )}
             {canEngineer && (
-              <a
-                href="/engineering/license"
+              <Link
+                to="/engineering/license"
                 aria-current={
                   path === '/engineering/license' ? 'page' : undefined
                 }
               >
                 軟體授權
-              </a>
+              </Link>
             )}
           </nav>
           <span className="topbar-site">
@@ -140,7 +141,7 @@ export function PreviewWorkspace({
                   {last ? (
                     <h1 aria-current="page">{crumb.label}</h1>
                   ) : crumb.href ? (
-                    <a href={crumb.href}>{crumb.label}</a>
+                    <Link to={crumb.href}>{crumb.label}</Link>
                   ) : (
                     <span>{crumb.label}</span>
                   )}
@@ -149,9 +150,9 @@ export function PreviewWorkspace({
             })}
           </ol>
           {fromAlarm && (
-            <a className="page-bar__back" href="/monitoring">
+            <Link className="page-bar__back" to="/monitoring">
               ← 返回監控總覽
-            </a>
+            </Link>
           )}
           <div className="page-bar__extra" ref={setPageBarSlot} />
           {/* 監控區每一頁常駐 */}

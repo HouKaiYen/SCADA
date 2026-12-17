@@ -1,10 +1,9 @@
-import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import type { MeterKind } from '@/features/equipment';
 import { analysisViews, type AnalysisView } from '../model/energy-analysis';
 import './energy-analysis.css';
 
-const viewOf = (kind: MeterKind): AnalysisView => {
-  const value = new URLSearchParams(window.location.search).get('view');
+const viewOf = (kind: MeterKind, value: string | null): AnalysisView => {
   return analysisViews(kind).some(({ key }) => key === value)
     ? (value as AnalysisView)
     : 'cards';
@@ -12,16 +11,19 @@ const viewOf = (kind: MeterKind): AnalysisView => {
 
 /** 目前顯示的內容存在網址 ?view=，重新整理後保留。 */
 export function useAnalysisView(kind: MeterKind) {
-  const [view, setView] = useState(() => viewOf(kind));
+  const [search, setSearch] = useSearchParams();
   return [
-    view,
-    (next: AnalysisView) => {
-      const url = new URL(window.location.href);
-      if (next === 'cards') url.searchParams.delete('view');
-      else url.searchParams.set('view', next);
-      window.history.replaceState(null, '', url);
-      setView(next);
-    },
+    viewOf(kind, search.get('view')),
+    (next: AnalysisView) =>
+      setSearch(
+        (current) => {
+          const query = new URLSearchParams(current);
+          if (next === 'cards') query.delete('view');
+          else query.set('view', next);
+          return query;
+        },
+        { replace: true },
+      ),
   ] as const;
 }
 

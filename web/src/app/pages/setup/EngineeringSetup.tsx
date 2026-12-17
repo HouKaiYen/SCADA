@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useBlocker, useNavigate, useSearchParams } from 'react-router';
 import { AccountsPage } from '@/features/accounts';
 import { AlarmPage } from './AlarmPage';
 import { CommunicationPage } from './CommunicationPage';
@@ -40,23 +41,8 @@ function readStatuses() {
   });
 }
 
-function stepFromUrl(statuses: Record<StepKey, StepStatus>) {
-  return (
-    parseStepKey(new URLSearchParams(window.location.search).get('step')) ??
-    defaultStep(statuses)
-  );
-}
-
 /** 網址指定要開啟的設備與點位，只用於 ③ 設備與點位。 */
 type PointTarget = { readonly equipment?: string; readonly point?: string };
-
-function targetFromUrl(): PointTarget {
-  const query = new URLSearchParams(window.location.search);
-  return {
-    equipment: query.get('equipment') ?? undefined,
-    point: query.get('point') ?? undefined,
-  };
-}
 
 function stepUrl(key: StepKey, { equipment, point }: PointTarget = {}) {
   const query = new URLSearchParams({ step: key });
@@ -67,11 +53,16 @@ function stepUrl(key: StepKey, { equipment, point }: PointTarget = {}) {
   return `/engineering?${query}`;
 }
 
-/** 工程區建置流程：單一頁面依步驟切換。 */
+/** 工程區建置流程：單一頁面依步驟切換，步驟與 ③ 的設備、點位存在網址。 */
 export function EngineeringSetup() {
   const [statuses, setStatuses] = useState(readStatuses);
-  const [current, setCurrent] = useState(() => stepFromUrl(statuses));
-  const [target, setTarget] = useState(targetFromUrl);
+  const [search] = useSearchParams();
+  const navigate = useNavigate();
+  const current = parseStepKey(search.get('step')) ?? defaultStep(statuses);
+  const target: PointTarget = {
+    equipment: search.get('equipment') ?? undefined,
+    point: search.get('point') ?? undefined,
+  };
   const dirty = useRef(false);
   const stepList = useRef<HTMLOListElement>(null);
 
@@ -81,41 +72,38 @@ export function EngineeringSetup() {
       ?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }, [current]);
 
+  // 網址沒有步驟時補上目前步驟
+  const hasStep = search.has('step');
   useEffect(() => {
-    window.history.replaceState(null, '', stepUrl(current, target));
-    // 只在進入頁面時補上網址中的步驟
+    if (!hasStep) navigate(stepUrl(current, target), { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [hasStep]);
 
+  // 子系統及頁面有未儲存的變更時，切換步驟或離開工程區前確認；關閉或重新整理由瀏覽器確認
+  const leave = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      dirty.current &&
+      currentLocation.pathname + currentLocation.search !==
+        nextLocation.pathname + nextLocation.search,
+  );
   useEffect(() => {
-    function onPopState() {
-      const next = stepFromUrl(readStatuses());
-      if (dirty.current && next !== 'floors' && !window.confirm(leaveMessage)) {
-        window.history.pushState(null, '', stepUrl('floors'));
-        return;
-      }
+    if (leave.state !== 'blocked') return;
+    if (window.confirm(leaveMessage)) {
       dirty.current = false;
-      setTarget(targetFromUrl());
-      setCurrent(next);
-    }
+      leave.proceed();
+    } else leave.reset();
+  }, [leave]);
+  useEffect(() => {
     function onBeforeUnload(event: BeforeUnloadEvent) {
       if (dirty.current) event.preventDefault();
     }
-    window.addEventListener('popstate', onPopState);
     window.addEventListener('beforeunload', onBeforeUnload);
-    return () => {
-      window.removeEventListener('popstate', onPopState);
-      window.removeEventListener('beforeunload', onBeforeUnload);
-    };
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, []);
 
   function go(key: StepKey, next: PointTarget = {}) {
     if (key === current) return;
-    if (dirty.current && !window.confirm(leaveMessage)) return;
-    dirty.current = false;
-    window.history.pushState(null, '', stepUrl(key, next));
-    setTarget(next);
-    setCurrent(key);
+    navigate(stepUrl(key, next));
     window.scrollTo({ top: 0 });
   }
 
@@ -274,12 +262,4 @@ function StepContent({
         </section>
       );
   }
-}
-
-/** 舊網址導向建置流程的步驟。 */
-export function RedirectToStep({ step }: { step: StepKey }) {
-  useEffect(() => {
-    window.location.replace(stepUrl(step));
-  }, [step]);
-  return <p>正在前往建置流程…</p>;
 }

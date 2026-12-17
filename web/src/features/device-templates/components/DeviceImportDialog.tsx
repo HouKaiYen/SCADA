@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
   applyDeviceImport,
@@ -174,7 +175,7 @@ export function DeviceImportDialog({
             {!file && (
               <p className="hint">
                 沒有設定檔？到
-                <a href="/engineering/device-files">設定檔編輯器</a>
+                <Link to="/engineering/device-files">設定檔編輯器</Link>
                 製作或下載範例。
               </p>
             )}

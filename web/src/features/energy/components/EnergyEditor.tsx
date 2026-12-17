@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { useRef, useState, type PointerEvent } from 'react';
 import { moveTo } from '@/shared/lib';
 import {
@@ -141,9 +142,9 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
               !dirty || window.confirm('有未儲存的變更，要放棄並切換頁面嗎？')
             }
           />
-          <a href="/engineering?step=points">
+          <Link to="/engineering?step=points">
             ＋ 到「設備與點位」新增{meterKindNames[kind]}
-          </a>
+          </Link>
           <span>目前為示範數據</span>
         </div>
         <AnalysisViews
@@ -212,11 +213,11 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
                       >
                         歷史趨勢
                       </button>
-                      <a
-                        href={`/engineering?step=points&equipment=${encodeURIComponent(id)}`}
+                      <Link
+                        to={`/engineering?step=points&equipment=${encodeURIComponent(id)}`}
                       >
                         修改設定
-                      </a>
+                      </Link>
                     </div>
                     <details className="energy-card__display">
                       <summary>

@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router';
 import { loadReactions } from '../api/alarm-store';
 import { jumpHref, latestToJump, loadAlarmLog } from '../model/auto-jump';
 import { useAutoJump } from '../hooks/use-auto-jump';
@@ -10,6 +11,7 @@ import './alarm-step.css';
  */
 export function AutoJumpSwitch({ onOverview }: { onOverview: boolean }) {
   const [enabled, setEnabled] = useAutoJumpPreference();
+  const navigate = useNavigate();
   // 新警報只在停留於監控總覽時才自動切換
   useAutoJump(enabled && onOverview);
   return (
@@ -24,8 +26,7 @@ export function AutoJumpSwitch({ onOverview }: { onOverview: boolean }) {
           // 打開的那一刻直接跳到最新一則未確認的警報；之後只有新警報才跳
           const latest =
             !enabled && latestToJump(loadAlarmLog(), loadReactions());
-          if (latest && latest.href)
-            window.location.assign(jumpHref(latest.href));
+          if (latest && latest.href) navigate(jumpHref(latest.href));
         }}
       >
         <span className="auto-jump__track" aria-hidden="true" />
