@@ -27,6 +27,8 @@ export function PreviewWorkspace({
   engineering,
   overview,
   canEngineer,
+  user,
+  status,
   onLogout,
   children,
 }: {
@@ -34,6 +36,10 @@ export function PreviewWorkspace({
   engineering: boolean;
   overview: boolean;
   canEngineer: boolean;
+  /** 目前登入者，例如「admin（管理員）」 */
+  user: string;
+  /** 即時連線狀態提示 */
+  status?: ReactNode;
   onLogout: () => void;
   children: ReactNode;
 }) {
@@ -130,6 +136,8 @@ export function PreviewWorkspace({
           <span className="topbar-site">
             示範案場 · {engineering ? '工程區' : '監控區'}
           </span>
+          {status}
+          <span className="topbar-user">{user}</span>
           <button onClick={onLogout}>登出</button>
         </div>
         <nav className="page-bar" aria-label="目前位置">

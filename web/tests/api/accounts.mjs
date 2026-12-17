@@ -17,7 +17,7 @@ export async function verifyAccounts(url) {
   assert.equal(firstLogin.status, 204);
   const initialCookie = firstLogin.headers.get('set-cookie').split(';')[0];
   assert.deepEqual(await (await send('permissions', undefined, initialCookie)).json(), {
-    control: true, import: true, passwordChangeRecommended: true,
+    username: 'admin', control: true, import: true, passwordChangeRecommended: true,
   });
   assert.equal((await fetch(url + '/api/alarms/live', { headers: { Cookie: initialCookie } })).status, 200);
 
@@ -46,6 +46,7 @@ export async function verifyAccounts(url) {
   assert.equal(readerLogin.status, 204);
   const readerCookie = readerLogin.headers.get('set-cookie').split(';')[0];
   assert.deepEqual(await (await send('permissions', undefined, readerCookie)).json(), {
+    username: 'reader',
     control: false,
     import: false,
     passwordChangeRecommended: false,

@@ -119,6 +119,18 @@ describe('send', () => {
     expect(handler).toHaveBeenCalledOnce();
   });
 
+  it('登入與身分查詢的 401 不導向登入頁', async () => {
+    const handler = vi.fn();
+    onUnauthorized(handler);
+    server.use(http.get(path, () => new HttpResponse(null, { status: 401 })));
+    await expect(
+      send(api.GET('/api/site/configuration'), {
+        redirectOnUnauthorized: false,
+      }),
+    ).rejects.toBeInstanceOf(UnauthorizedError);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
   it('連不上伺服器與伺服器錯誤分開', async () => {
     server.use(http.get(path, () => HttpResponse.error()));
     await expect(load()).rejects.toBeInstanceOf(NetworkError);

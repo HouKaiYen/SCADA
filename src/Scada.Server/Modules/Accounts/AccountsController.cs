@@ -81,6 +81,7 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
     {
         return Results.Ok(new
         {
+            username = User.Identity?.Name,
             control = (await authorization.AuthorizeAsync(User, AccountsModule.Control)).Succeeded,
             import = (await authorization.AuthorizeAsync(User, AccountsModule.Import)).Succeeded,
             passwordChangeRecommended = User.HasClaim(AccountsModule.InitialPasswordSession, "true")
