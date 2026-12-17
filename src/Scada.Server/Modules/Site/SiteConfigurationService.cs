@@ -262,9 +262,14 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
         Dictionary<Guid, int> order = pages.Select((page, index) => (page.Id, index)).ToDictionary();
         ILookup<string, Guid> links = (await database.Set<SiteSubsystemPage>().AsNoTracking().ToListAsync(token))
             .ToLookup(link => link.SubsystemId, link => link.PageId);
+        Guid[] planIds = [.. pages.Where(page => page.PlanId is not null).Select(page => page.PlanId!.Value).Distinct()];
+        var plans = (await database.Set<SitePlan>().AsNoTracking().Where(plan => planIds.Contains(plan.Id))
+            .Select(plan => new { plan.Id, plan.Name, plan.Width, plan.Height }).ToListAsync(token))
+            .OrderBy(plan => Array.IndexOf(planIds, plan.Id)).ToList();
         return new
         {
             revision,
+            plans,
             pages = pages.Select(page => new { page.Id, page.Name, page.PlanId }),
             // 尚未儲存過順序時依預設順序；已儲存者依 sort_order。
             subsystems = SubsystemIds.Select((id, index) => (id, index))
