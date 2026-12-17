@@ -29,6 +29,7 @@ import {
   createRealtimeConnection,
   useRealtimeStatus,
 } from '@/shared/realtime';
+import { CommunicationGate } from '@/features/communication';
 import { SiteConfigGate } from '@/features/site';
 import { LoadError, LoadingBlock } from '@/shared/ui';
 import { EquipmentIconGallery } from './pages/gallery/EquipmentIconGallery';
@@ -204,7 +205,14 @@ function Workspace() {
         <Link to="/monitoring">返回監控總覽</Link>
       ) : (
         <SiteConfigGate>
-          <Outlet />
+          {/* 通訊位址不對操作員公開，只有工程人員載入通訊設定 */}
+          {signedIn.canEngineer ? (
+            <CommunicationGate>
+              <Outlet />
+            </CommunicationGate>
+          ) : (
+            <Outlet />
+          )}
         </SiteConfigGate>
       )}
     </PreviewWorkspace>

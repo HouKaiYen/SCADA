@@ -1,3 +1,4 @@
+import type { LinkStatus } from './communication';
 import {
   isBacnetArea,
   objectTypeOf,
@@ -16,8 +17,10 @@ export type CommunicationModule = {
   readonly connectionId: string;
   readonly name: string;
   readonly unitId: number;
-  /** 預覽用：模擬模組通訊是否正常 */
+  /** 模組通訊是否正常；由伺服器的通訊狀態推得，尚無資料時視為正常 */
   readonly online: boolean;
+  /** 伺服器彙總的通訊狀態（已啟用位址最近一筆樣本的品質） */
+  readonly status?: LinkStatus;
 };
 
 /** BACnet/IP 設備：以 IP 與連接埠直接通訊，不需先建立連線。 */

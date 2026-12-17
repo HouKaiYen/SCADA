@@ -2,11 +2,19 @@
 import './components/address.css';
 import './components/communication.css';
 
+export { communicationQuery } from './api/communication-queries';
+export {
+  bacnetPart,
+  modbusPart,
+  syncModbus,
+  type ModbusState,
+} from './api/communication-source';
 export {
   loadCommunicationData,
-  saveCommunicationData,
+  saveBacnetData,
 } from './api/communication-data-store';
-export { loadConnections, saveConnections } from './api/communication-store';
+export { applyModbusState, loadConnections } from './api/communication-store';
+export { CommunicationGate } from './components/CommunicationGate';
 export { BacnetDevices } from './components/BacnetDevices';
 export { ConnectionForm } from './components/ConnectionForm';
 export { ModuleOptions } from './components/ModuleOptions';

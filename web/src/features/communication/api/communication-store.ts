@@ -1,48 +1,18 @@
 import type { ModbusConnection } from '../model/communication';
+import type { ModbusState } from './communication-source';
 
-const connectionsKey = 'scada-preview-connections';
+/**
+ * 已載入的 Modbus 通訊設定（連線、模組、位址），來自伺服器。
+ * 載入完成前為空；`CommunicationGate` 載入後，畫面與設備資料同步讀取這裡。
+ */
+let current: ModbusState = { connections: [], modules: [], addresses: [] };
 
-/** 預覽示範資料；正式版由 `/api/acquisition/connections` 提供。 */
-const demoConnections: readonly ModbusConnection[] = [
-  {
-    id: 'demo-gateway-b1',
-    transport: 'tcp',
-    host: '192.168.10.20',
-    port: 502,
-    devices: [],
-  },
-  {
-    id: 'demo-io-3f',
-    transport: 'tcp',
-    host: '192.168.10.31',
-    port: 502,
-    devices: [],
-  },
-  {
-    id: 'demo-rtu-com3',
-    transport: 'rtu',
-    serialPort: 'COM3',
-    baudRate: 9600,
-    dataBits: 8,
-    parity: 'none',
-    stopBits: 1,
-    devices: [],
-  },
+export function applyModbusState(state: ModbusState) {
+  current = state;
+}
+
+export const currentModbusState = (): ModbusState => current;
+
+export const loadConnections = (): ModbusConnection[] => [
+  ...current.connections,
 ];
-
-export function loadConnections(): ModbusConnection[] {
-  try {
-    const value = localStorage.getItem(connectionsKey);
-    if (value === null) return [...demoConnections];
-    const parsed: unknown = JSON.parse(value);
-    return Array.isArray(parsed)
-      ? (parsed as ModbusConnection[])
-      : [...demoConnections];
-  } catch {
-    return [...demoConnections];
-  }
-}
-
-export function saveConnections(connections: readonly ModbusConnection[]) {
-  localStorage.setItem(connectionsKey, JSON.stringify(connections));
-}

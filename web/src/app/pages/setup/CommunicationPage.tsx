@@ -1,7 +1,9 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import {
   aggregateStatus,
   BacnetDevices,
+  communicationQuery,
   ConnectionForm,
   connectionLabel,
   formatSerial,
@@ -9,7 +11,7 @@ import {
   ModuleSection,
   modulesOf,
   moduleStatus,
-  saveConnections,
+  syncModbus,
   toConnection,
   withTiming,
   type AddressUsage,
@@ -23,6 +25,7 @@ import {
   loadEquipmentData,
   saveEquipmentData,
 } from '@/features/equipment';
+import { allMessages } from '@/shared/api';
 import { CountdownToast, StatusBadge } from '@/shared/ui';
 
 type Transport = 'tcp' | 'rtu';
@@ -33,7 +36,9 @@ type Editing =
 
 /** 建置流程 ② 通訊連線。 */
 export function CommunicationPage() {
+  const queryClient = useQueryClient();
   const [connections, setConnections] = useState(loadConnections);
+  const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<Editing>();
   const [message, setMessage] = useState('');
   const [rejection, setRejection] = useState<{ id: number; text: string }>();
@@ -45,26 +50,54 @@ export function CommunicationPage() {
   const [bacnetNew, setBacnetNew] = useState(0);
   const [importing, setImporting] = useState(false);
 
-  function commit(next: ModbusConnection[], text: string) {
-    setConnections(next);
-    saveConnections(next);
-    setEditing(undefined);
-    setMessage(text);
-    closeRejection();
+  /**
+   * 把修改送到伺服器並立即生效：Modbus 的連線、模組與位址存伺服器，BACnet 與設備點位仍存瀏覽器。
+   * 失敗時不套用並提示原因；不論成功或失敗，畫面都以伺服器目前的內容為準。
+   */
+  async function apply(
+    nextConnections: ModbusConnection[],
+    nextIo: EquipmentData,
+    text: string,
+  ) {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await syncModbus(
+        { connections, data: io },
+        { connections: nextConnections, data: nextIo },
+      );
+      saveEquipmentData(nextIo);
+      setEditing(undefined);
+      if (text) setMessage(text);
+      closeRejection();
+    } catch (error) {
+      reject(
+        error instanceof Error
+          ? allMessages(error)
+              .map((item) => item.message)
+              .join('；')
+          : '儲存失敗',
+      );
+    } finally {
+      await queryClient.refetchQueries({
+        queryKey: communicationQuery.queryKey,
+      });
+      setConnections(loadConnections());
+      setIo(loadEquipmentData());
+      setSaving(false);
+    }
   }
+
+  const commit = (next: ModbusConnection[], text: string) =>
+    apply(next, io, text);
 
   function reject(text: string) {
     setMessage('');
     setRejection((current) => ({ id: (current?.id ?? 0) + 1, text }));
   }
 
-  function changeIo(next: EquipmentData, text: string) {
-    setIo(next);
-    saveEquipmentData(next);
-    if (!text) return;
-    setMessage(text);
-    closeRejection();
-  }
+  const changeIo = (next: EquipmentData, text: string) =>
+    apply(connections, next, text);
 
   /** 通訊資料併回預覽資料（設備與點位不變） */
   const changeCommunication = (next: CommunicationData, text: string) =>
@@ -309,8 +342,7 @@ export function CommunicationPage() {
           data={io}
           onCancel={() => setImporting(false)}
           onImport={(nextConnections, nextIo, text) => {
-            commit(nextConnections, text);
-            changeIo(nextIo, text);
+            void apply([...nextConnections], nextIo, text);
             setImporting(false);
           }}
         />

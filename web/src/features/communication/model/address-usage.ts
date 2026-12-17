@@ -31,6 +31,8 @@ export function moduleStatus(
   module: AddressSource,
   usage: AddressUsage,
 ): LinkStatus {
+  // 伺服器已彙總通訊狀態時直接使用
+  if ('status' in module && module.status) return module.status;
   const count = usage.boundTo(module.id);
   return aggregateStatus([
     module.online ? { good: count, lost: 0 } : { good: 0, lost: count },
