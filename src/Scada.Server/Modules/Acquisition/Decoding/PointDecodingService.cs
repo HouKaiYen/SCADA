@@ -86,17 +86,16 @@ internal sealed class PointDecodingService(ScadaDbContext database)
             return OperationResult.Invalid;
         }
 
-        string definition = PointDecodingConfiguration.WriteRule(rule);
         if (configuration is null)
         {
-            configuration = new PointDecodingConfiguration { PointId = id, Revision = 1, Definition = definition };
+            configuration = new PointDecodingConfiguration { PointId = id, Revision = 1, Definition = "{}" };
             database.Add(configuration);
         }
         else
         {
             configuration.Revision++;
-            configuration.Definition = definition;
         }
+        configuration.WriteRule(rule);
 
         try
         {
