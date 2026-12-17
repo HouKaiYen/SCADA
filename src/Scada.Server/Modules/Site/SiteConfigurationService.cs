@@ -6,7 +6,7 @@ using Scada.Server.Database;
 namespace Scada.Server.Modules.Site;
 
 /// <summary>案場頁面與子系統配置的讀取與整份替換。</summary>
-internal sealed class SiteConfigurationService(ScadaDbContext database)
+internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProvider clock)
 {
     /// <summary>合法子系統代碼，順序與前端 preview-subsystems.ts 一致。</summary>
     public static readonly string[] SubsystemIds =
@@ -36,12 +36,12 @@ internal sealed class SiteConfigurationService(ScadaDbContext database)
     private const int MaxPages = 1000;
     private const int MaxNameLength = 64;
 
-    internal sealed record PageInput(Guid? Id, string? Name);
+    internal sealed record PageInput(Guid? Id, string? Name, Guid? PlanId = null);
     internal sealed record SubsystemInput(string? Id, bool? Enabled, Guid[]? PageIds);
     internal sealed record Edit(int? Revision, PageInput[]? Pages, SubsystemInput[]? Subsystems);
     internal sealed record Error(string Target, string? Id, string Code, string[]? Subsystems = null);
 
-    private sealed record Plan(SitePage[] Pages, SiteSubsystem[] Subsystems, SiteSubsystemPage[] Links);
+    private sealed record Plan(SitePage[] Pages, SiteSubsystem[] Subsystems, SiteSubsystemPage[] Links, List<string> Order);
 
     public async Task<OperationResult> GetAsync(CancellationToken token) =>
         OperationResult.Completed(await ReadAsync(token));
@@ -65,9 +65,10 @@ internal sealed class SiteConfigurationService(ScadaDbContext database)
         }
 
         List<SiteSubsystemPage> existingLinks = await database.Set<SiteSubsystemPage>().ToListAsync(token);
-        Dictionary<Guid, string> existingPages = await database.Set<SitePage>()
+        Dictionary<Guid, string> existingPages = await database.Set<SitePage>().AsNoTracking()
             .ToDictionaryAsync(page => page.Id, page => page.Name, token);
-        ValidationFailure failure = Validate(pages, subsystems, existingPages);
+        HashSet<Guid> knownPlans = [.. await database.Set<SitePlan>().Select(plan => plan.Id).ToListAsync(token)];
+        ValidationFailure failure = Validate(pages, subsystems, existingPages, knownPlans);
         if (failure.HasErrors)
         {
             return OperationResult.Rejected(failure);
@@ -77,6 +78,7 @@ internal sealed class SiteConfigurationService(ScadaDbContext database)
         try
         {
             await ReplaceAsync(plan, existingLinks, token);
+            await RemoveStalePlansAsync(token);
             await database.Set<SiteConfiguration>().ExecuteUpdateAsync(
                 update => update.SetProperty(item => item.Revision, revision + 1), token);
             await transaction.CommitAsync(token);
@@ -97,7 +99,7 @@ internal sealed class SiteConfigurationService(ScadaDbContext database)
     }
 
     private static ValidationFailure Validate(PageInput[] pages, SubsystemInput[] subsystems,
-        Dictionary<Guid, string> existingPages)
+        Dictionary<Guid, string> existingPages, HashSet<Guid> knownPlans)
     {
         ValidationFailure failure = new();
         List<Error> details = [];
@@ -119,6 +121,10 @@ internal sealed class SiteConfigurationService(ScadaDbContext database)
             if (!pageIds.Add(page.Id.Value))
             {
                 Reject($"pages[{index}].id", "頁面識別碼重複", new Error("page", id, "duplicateId"));
+            }
+            if (page.PlanId is { } planId && !knownPlans.Contains(planId))
+            {
+                Reject($"pages[{index}].planId", "平面圖不存在，請重新上傳", new Error("page", id, "unknownPlan"));
             }
             if (name.Length == 0)
             {
@@ -179,11 +185,14 @@ internal sealed class SiteConfigurationService(ScadaDbContext database)
 
     private static Plan ToPlan(PageInput[] pages, SubsystemInput[] subsystems)
     {
-        SitePage[] sitePages = [.. pages.Select((page, index) => new SitePage(page.Id!.Value, page.Name!.Trim(), index))];
-        SiteSubsystem[] siteSubsystems = [.. subsystems.Select(item => new SiteSubsystem(item.Id!, item.Enabled!.Value))];
+        SitePage[] sitePages = [.. pages.Select((page, index) => new SitePage(page.Id!.Value, page.Name!.Trim(), index, page.PlanId))];
+        // 順序依請求中的排列；沒有列出的子系統依預設順序接在後面。
+        string[] order = [.. subsystems.Select(item => item.Id!).Distinct().Concat(SubsystemIds).Distinct()];
+        SiteSubsystem[] siteSubsystems = [.. subsystems.GroupBy(item => item.Id!).Select(group => group.First())
+            .Select(item => new SiteSubsystem(item.Id!, item.Enabled!.Value, Array.IndexOf(order, item.Id)))];
         SiteSubsystemPage[] links = [.. subsystems.SelectMany(item => item.PageIds!.Distinct()
             .Select(pageId => new SiteSubsystemPage(item.Id!, pageId)))];
-        return new Plan(sitePages, siteSubsystems, links);
+        return new Plan(sitePages, siteSubsystems, links, [.. order]);
     }
 
     private async Task ReplaceAsync(Plan plan, List<SiteSubsystemPage> existingLinks, CancellationToken token)
@@ -214,7 +223,8 @@ internal sealed class SiteConfigurationService(ScadaDbContext database)
         List<SiteSubsystem> subsystems = await database.Set<SiteSubsystem>().ToListAsync(token);
         foreach (string id in SubsystemIds)
         {
-            SiteSubsystem desired = plan.Subsystems.FirstOrDefault(item => item.Id == id) ?? new SiteSubsystem(id, false);
+            SiteSubsystem desired = plan.Subsystems.FirstOrDefault(item => item.Id == id)
+                ?? new SiteSubsystem(id, false, plan.Order.IndexOf(id));
             SiteSubsystem? row = subsystems.Find(item => item.Id == id);
             if (row is null)
             {
@@ -232,27 +242,39 @@ internal sealed class SiteConfigurationService(ScadaDbContext database)
         await database.SaveChangesAsync(token);
     }
 
+    /// <summary>清除沒有頁面使用且上傳超過一天的圖檔；剛上傳、尚未儲存的圖不受影響。</summary>
+    private async Task RemoveStalePlansAsync(CancellationToken token)
+    {
+        DateTimeOffset cutoff = clock.GetUtcNow().AddDays(-1);
+        await database.Set<SitePlan>()
+            .Where(plan => plan.CreatedAt < cutoff && !database.Set<SitePage>().Any(page => page.PlanId == plan.Id))
+            .ExecuteDeleteAsync(token);
+    }
+
     private async Task<object> ReadAsync(CancellationToken token)
     {
         int revision = await database.Set<SiteConfiguration>().AsNoTracking().Select(item => item.Revision)
             .SingleAsync(token);
         List<SitePage> pages = await database.Set<SitePage>().AsNoTracking().OrderBy(page => page.SortOrder)
             .ToListAsync(token);
-        Dictionary<string, bool> enabled = await database.Set<SiteSubsystem>().AsNoTracking()
-            .ToDictionaryAsync(item => item.Id, item => item.Enabled, token);
+        Dictionary<string, SiteSubsystem> stored = await database.Set<SiteSubsystem>().AsNoTracking()
+            .ToDictionaryAsync(item => item.Id, token);
         Dictionary<Guid, int> order = pages.Select((page, index) => (page.Id, index)).ToDictionary();
         ILookup<string, Guid> links = (await database.Set<SiteSubsystemPage>().AsNoTracking().ToListAsync(token))
             .ToLookup(link => link.SubsystemId, link => link.PageId);
         return new
         {
             revision,
-            pages = pages.Select(page => new { page.Id, page.Name }),
-            subsystems = SubsystemIds.Select(id => new
-            {
-                id,
-                enabled = enabled.GetValueOrDefault(id),
-                pageIds = links[id].OrderBy(pageId => order.GetValueOrDefault(pageId))
-            })
+            pages = pages.Select(page => new { page.Id, page.Name, page.PlanId }),
+            // 尚未儲存過順序時依預設順序；已儲存者依 sort_order。
+            subsystems = SubsystemIds.Select((id, index) => (id, index))
+                .OrderBy(item => stored.TryGetValue(item.id, out SiteSubsystem? row) ? row.SortOrder : item.index)
+                .Select(item => item.id).Select(id => new
+                {
+                    id,
+                    enabled = stored.TryGetValue(id, out SiteSubsystem? row) && row.Enabled,
+                    pageIds = links[id].OrderBy(pageId => order.GetValueOrDefault(pageId))
+                })
         };
     }
 }

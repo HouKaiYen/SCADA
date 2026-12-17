@@ -93,6 +93,80 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/site/plans': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/x-www-form-urlencoded': {
+            file?: components['schemas']['IFormFile'];
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/site/plans/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/reliability/devices': {
     parameters: {
       query?: never;
@@ -2776,6 +2850,8 @@ export interface components {
       /** Format: double */
       changeBy: null | number | string;
     };
+    /** Format: binary */
+    IFormFile: string;
     InterlockAction: {
       /** Format: uuid */
       pointId: string;
@@ -2971,6 +3047,8 @@ export interface components {
       /** Format: uuid */
       id: null | string;
       name: null | string;
+      /** Format: uuid */
+      planId?: null | string;
     };
     SiteConfigurationServiceSubsystemInput: {
       id: null | string;
