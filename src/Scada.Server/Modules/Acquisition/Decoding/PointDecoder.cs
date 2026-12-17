@@ -19,7 +19,8 @@ internal static class PointDecoder
         double[] values = rule.Sources.Select(id => samples[id].Value!.Value).ToArray();
         double? result = rule.Mode switch
         {
-            PointDecodingMode.RegisterBit => IsWord(values[0]) ? (((ushort)values[0] >> rule.Bit!.Value) & 1) : null,
+            PointDecodingMode.RegisterBit => IsWord(values[0]) ? Level(((ushort)values[0] >> rule.Bit!.Value) & 1, rule.Invert) : null,
+            PointDecodingMode.Direct => values[0] is 0 or 1 ? Level((int)values[0], rule.Invert) : null,
             PointDecodingMode.CodeMap => ReadCode(values[0], rule.Codes!),
             PointDecodingMode.Registers => ReadRegisters(rule, values, samples),
             PointDecodingMode.DiscreteInputs => ReadDiscrete(values, rule.DiscreteValues!),
@@ -82,6 +83,9 @@ internal static class PointDecoder
 
         return mapped[active];
     }
+
+    /// <summary>位元值 0 或 1；訊號反向時互換。</summary>
+    private static double Level(int bit, bool invert) => invert ? 1 - bit : bit;
 
     private static bool IsWord(double value) => value is >= 0 and <= ushort.MaxValue && Math.Truncate(value) == value;
 }

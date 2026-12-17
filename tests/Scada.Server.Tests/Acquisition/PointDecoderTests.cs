@@ -56,5 +56,45 @@ public sealed class PointDecoderTests
             "Source outage");
     }
 
+    [Fact]
+    public void DirectBitPassesThroughAndInvertSwapsZeroAndOne()
+    {
+        Guid coil = Guid.NewGuid();
+        Dictionary<Guid, PointSample> samples = new() { [coil] = Sample(coil, 1) };
+        PointDecodingRule direct = new(PointDecodingMode.Direct, [coil]);
+        PointDecodingRule inverted = direct with { Invert = true };
+        Assert.True(direct.IsValid(), "Direct rule is valid");
+        Assert.Equal(new DecodedReading(1, "good"), PointDecoder.Evaluate(direct, samples));
+        Assert.Equal(new DecodedReading(0, "good"), PointDecoder.Evaluate(inverted, samples));
+        samples[coil] = Sample(coil, 0);
+        Assert.Equal(new DecodedReading(0, "good"), PointDecoder.Evaluate(direct, samples));
+        Assert.Equal(new DecodedReading(1, "good"), PointDecoder.Evaluate(inverted, samples));
+    }
+
+    [Fact]
+    public void RegisterBitInvertReadsOppositeLevel()
+    {
+        Guid word = Guid.NewGuid();
+        Dictionary<Guid, PointSample> samples = new() { [word] = Sample(word, 0b100000) };
+        PointDecodingRule bit = new(PointDecodingMode.RegisterBit, [word], Bit: 5, Invert: true);
+        Assert.Equal(new DecodedReading(0, "good"), PointDecoder.Evaluate(bit, samples));
+        Assert.Equal(new DecodedReading(1, "good"), PointDecoder.Evaluate(bit with { Bit = 4 }, samples));
+    }
+
+    [Fact]
+    public void DirectAndInvertAreIndeterminateWhenSourceIsNotABitOrMissing()
+    {
+        Guid source = Guid.NewGuid();
+        Dictionary<Guid, PointSample> samples = new() { [source] = Sample(source, 2) };
+        PointDecodingRule direct = new(PointDecodingMode.Direct, [source], Invert: true);
+        DecodedReading unknown = new(null, PointDecoder.Indeterminate);
+        Assert.Equal(unknown, PointDecoder.Evaluate(direct, samples));
+        samples[source] = new PointSample(source, DateTime.UnixEpoch, null, "communicationLost");
+        Assert.Equal(unknown, PointDecoder.Evaluate(direct, samples));
+        Assert.False((direct with { Sources = [source, Guid.NewGuid()] }).IsValid(), "Direct takes one source");
+        Assert.False(new PointDecodingRule(PointDecodingMode.Registers, [source], Format: RegisterFormat.UInt16, Invert: true)
+            .IsValid(), "Invert only applies to bits");
+    }
+
     private static PointSample Sample(Guid pointId, double value) => new(pointId, DateTime.UnixEpoch, value, "good");
 }
