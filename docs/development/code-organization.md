@@ -30,6 +30,7 @@ web/src/
   shared/
     ui/                 無業務語意的共用組件（按鈕列、提示框、狀態徽記；讀取中、讀取失敗、衝突提示、頂端錯誤清單與欄位錯誤，欄位以 data-error-path 標示）
     lib/                無業務語意的工具函式
+    realtime/           即時連線：單一 SignalR 連線與自動重連、連線狀態提示、圖控頁面訂閱與讀值合併（只採用較新版本）
     styles/             全站樣式與設計變數
     api/                呼叫後端的共用程式：client.ts（帶登入 Cookie、401 導向登入）、errors.ts（400／401／403／409／連線錯誤分類與欄位路徑）、query-client.ts（只重試連線錯誤）；schema.d.ts 由 npm run api:types 依 web/openapi/scada.json 產生，不手動修改
     charts/、floor-plan/  跨功能使用的元件群，各自有 index.ts
