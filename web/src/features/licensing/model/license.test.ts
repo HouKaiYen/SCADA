@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  demoLicenseFile,
   invalidLicense,
   readLicenseFile,
   requestFile,
@@ -8,7 +7,6 @@ import {
 } from './license';
 
 const host = 'a'.repeat(64);
-const other = 'b'.repeat(64);
 
 describe('申請檔', () => {
   it('格式與後端一致：version 1 與主機識別碼', () => {
@@ -17,32 +15,24 @@ describe('申請檔', () => {
 });
 
 describe('讀取授權檔', () => {
-  it('為這台主機簽發的授權檔可讀出點位額度', () => {
-    const result = readLicenseFile(demoLicenseFile(host, 500), host);
-    expect(result).toEqual({
+  it('有 payload 與 signature 的檔案可送交伺服器驗證', () => {
+    const file = JSON.stringify({ payload: 'eA==', signature: 'c2ln' });
+    expect(readLicenseFile(file)).toEqual({
       ok: true,
-      grant: { version: 1, hostId: host, pointLimit: 500 },
+      document: { payload: 'eA==', signature: 'c2ln' },
     });
   });
 
-  it('別台主機的授權檔被拒（換機需重新發證）', () => {
-    expect(readLicenseFile(demoLicenseFile(other, 500), host)).toEqual({
-      ok: false,
-      reason: invalidLicense,
-    });
-  });
-
-  it('格式錯誤、缺欄位、額度不合法都回同一個錯誤', () => {
+  it('格式錯誤或缺欄位回同一個錯誤', () => {
     const bad = [
       'not json',
       '{}',
       JSON.stringify({ payload: 'x', signature: '' }),
-      JSON.stringify({ payload: '!!!', signature: 'c2ln' }),
-      demoLicenseFile(host, 0),
+      JSON.stringify({ payload: 1, signature: 'c2ln' }),
       JSON.stringify({ payload: 'a'.repeat(2049), signature: 'c2ln' }),
     ];
     for (const text of bad)
-      expect(readLicenseFile(text, host)).toEqual({
+      expect(readLicenseFile(text)).toEqual({
         ok: false,
         reason: invalidLicense,
       });

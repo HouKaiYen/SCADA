@@ -22,7 +22,7 @@ export type LicenseDocument = {
 };
 
 export type ReadResult =
-  | { readonly ok: true; readonly grant: LicenseGrant }
+  | { readonly ok: true; readonly document: LicenseDocument }
   | { readonly ok: false; readonly reason: string };
 
 /** 後端只回一種錯誤，前端維持同一訊息，不透露是哪一項不符。 */
@@ -35,21 +35,10 @@ const maxField = 2048;
 export const requestFile = (hostId: string) =>
   JSON.stringify({ version: 1, hostId }, null, 2);
 
-const decodeBase64 = (text: string) => {
-  const binary = atob(text);
-  return new TextDecoder().decode(
-    Uint8Array.from(binary, (char) => char.charCodeAt(0)),
-  );
-};
-
-const encodeBase64 = (text: string) =>
-  btoa(String.fromCharCode(...new TextEncoder().encode(text)));
-
-/** 讀取授權檔並做前端可做的檢查；簽章真偽由伺服器判斷。 */
-export function readLicenseFile(text: string, hostId: string): ReadResult {
+/** 讀取授權檔並做前端可做的格式檢查；簽章、主機與額度由伺服器判斷。 */
+export function readLicenseFile(text: string): ReadResult {
   try {
-    const document = JSON.parse(text) as Partial<LicenseDocument>;
-    const { payload, signature } = document;
+    const { payload, signature } = JSON.parse(text) as Partial<LicenseDocument>;
     if (
       typeof payload !== 'string' ||
       typeof signature !== 'string' ||
@@ -59,36 +48,10 @@ export function readLicenseFile(text: string, hostId: string): ReadResult {
       signature.length > maxField
     )
       return { ok: false, reason: invalidLicense };
-    // 簽章至少要是合法的 base64
-    atob(signature);
-    const grant = JSON.parse(decodeBase64(payload)) as Partial<LicenseGrant>;
-    if (
-      grant.version !== 1 ||
-      typeof grant.pointLimit !== 'number' ||
-      !Number.isInteger(grant.pointLimit) ||
-      grant.pointLimit <= 0 ||
-      grant.hostId !== hostId
-    )
-      return { ok: false, reason: invalidLicense };
-    return {
-      ok: true,
-      grant: { version: 1, hostId, pointLimit: grant.pointLimit },
-    };
+    return { ok: true, document: { payload, signature } };
   } catch {
     return { ok: false, reason: invalidLicense };
   }
-}
-
-/** 預覽用：產生給這台主機的示範授權檔（簽章為假，正式版由發證端簽發）。 */
-export function demoLicenseFile(hostId: string, pointLimit: number) {
-  const payload = encodeBase64(
-    JSON.stringify({ version: 1, hostId, pointLimit }),
-  );
-  return JSON.stringify(
-    { payload, signature: encodeBase64('preview-signature') },
-    null,
-    2,
-  );
 }
 
 /**

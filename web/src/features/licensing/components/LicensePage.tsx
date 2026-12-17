@@ -1,19 +1,19 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { loadEquipmentData } from '@/features/equipment';
+import { LoadError, LoadingBlock } from '@/shared/ui';
 import {
-  demoLicenseFile,
+  grantQuery,
+  hostIdQuery,
+  useImportLicense,
+} from '../api/license-queries';
+import {
   readLicenseFile,
   requestFile,
   usageOf,
   usedPoints,
-  type LicenseGrant,
 } from '../model/license';
-import {
-  downloadText,
-  loadGrant,
-  loadHostId,
-  saveGrant,
-} from '../api/license-store';
+import { downloadText } from './download-text';
 import './licensing.css';
 
 const levelText = {
@@ -23,18 +23,36 @@ const levelText = {
   over: '超過額度',
 } as const;
 
-/** 軟體授權：查看授權狀態與點位額度、匯出申請檔、匯入授權檔。 */
+/** 軟體授權：查看授權狀態與點位額度、匯出申請檔、匯入授權檔；資料來自伺服器。 */
 export function LicensePage() {
-  const [hostId] = useState(loadHostId);
-  const [grant, setGrant] = useState<LicenseGrant | undefined>(loadGrant);
+  const hostQuery = useQuery(hostIdQuery);
+  const grantResult = useQuery(grantQuery);
+  const importer = useImportLicense();
+  // 已使用數待設備與點位改接後端（任務 3.3）後改由伺服器提供
   const [used] = useState(() => usedPoints(loadEquipmentData()));
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
   const [copied, setCopied] = useState(false);
-  const [demoLimit, setDemoLimit] = useState(500);
+
+  if (hostQuery.isPending || grantResult.isPending)
+    return <LoadingBlock what="授權狀態" minHeight={160} />;
+  if (hostQuery.isError || grantResult.isError)
+    return (
+      <LoadError
+        what="授權狀態"
+        error={hostQuery.error ?? grantResult.error}
+        onRetry={() => {
+          void hostQuery.refetch();
+          void grantResult.refetch();
+        }}
+      />
+    );
+
+  const hostId = hostQuery.data;
+  const grant = grantResult.data ?? undefined;
   const usage = usageOf(used, grant);
 
   async function importFile(file: File) {
-    const result = readLicenseFile(await file.text(), hostId);
+    const result = readLicenseFile(await file.text());
     if (!result.ok) {
       setMessage({ ok: false, text: result.reason });
       return;
@@ -43,19 +61,25 @@ export function LicensePage() {
     if (
       before !== undefined &&
       !window.confirm(
-        `目前點位額度為 ${before}，匯入後改為 ${result.grant.pointLimit}，要繼續嗎？`,
+        `目前點位額度為 ${before}，匯入後會以新的授權檔取代，要繼續嗎？`,
       )
     )
       return;
-    saveGrant(result.grant);
-    setGrant(result.grant);
-    setMessage({
-      ok: true,
-      text:
-        before === undefined
-          ? `已啟用授權，點位額度 ${result.grant.pointLimit}。`
-          : `已更新授權，點位額度由 ${before} 改為 ${result.grant.pointLimit}。`,
-    });
+    try {
+      const next = await importer.mutateAsync(result.document);
+      setMessage({
+        ok: true,
+        text:
+          before === undefined
+            ? `已啟用授權，點位額度 ${next.pointLimit}。`
+            : `已更新授權，點位額度由 ${before} 改為 ${next.pointLimit}。`,
+      });
+    } catch (error) {
+      setMessage({
+        ok: false,
+        text: error instanceof Error ? error.message : '匯入失敗',
+      });
+    }
   }
 
   return (
@@ -163,48 +187,6 @@ export function LicensePage() {
           更換主機時，原授權檔在新主機會被拒絕，請以新主機的申請檔重新發證。簽章由伺服器驗證。
         </p>
       </section>
-
-      <details className="panel license__demo">
-        <summary>預覽工具（正式版不提供）</summary>
-        <p className="hint">
-          產生給這台主機的示範授權檔，用來試匯入流程；簽章是假的，正式版只接受供應商簽發的授權檔。
-        </p>
-        <div className="license__demo-row">
-          <label>
-            點位額度
-            <input
-              type="number"
-              min={1}
-              step={1}
-              value={demoLimit}
-              onChange={(event) => setDemoLimit(event.target.valueAsNumber)}
-            />
-          </label>
-          <button
-            type="button"
-            disabled={!(demoLimit > 0)}
-            onClick={() =>
-              downloadText(
-                'scada-license-demo.json',
-                demoLicenseFile(hostId, Math.floor(demoLimit)),
-              )
-            }
-          >
-            下載示範授權檔
-          </button>
-          <button
-            type="button"
-            disabled={!grant}
-            onClick={() => {
-              saveGrant(undefined);
-              setGrant(undefined);
-              setMessage(undefined);
-            }}
-          >
-            清除授權
-          </button>
-        </div>
-      </details>
     </div>
   );
 }
