@@ -1,4 +1,5 @@
 import type { AlarmLevel } from '@/features/equipment';
+import { alarmLevels } from './alarm-rows';
 import type { AlarmReactions } from '../api/alarm-store';
 
 /** 一則發生的警報：等級與目標畫面網址（沒有目標時不切換） */
@@ -40,7 +41,13 @@ export type LoggedAlarm = AlarmEvent & {
   readonly acknowledgedAt?: string;
 };
 
-/** 打開開關時要跳去的警報：等級可自動切換、尚未確認、時間最新的一則。 */
+/** 等級較高者優先；同等級時間較新者優先。 */
+const outranks = (alarm: LoggedAlarm, other: LoggedAlarm) =>
+  alarmLevels.indexOf(alarm.level) !== alarmLevels.indexOf(other.level)
+    ? alarmLevels.indexOf(alarm.level) < alarmLevels.indexOf(other.level)
+    : alarm.time > other.time;
+
+/** 打開開關時要跳去的警報：等級可自動切換、尚未確認者中，等級最高、同等級時間最新的一則。 */
 export function latestToJump(
   log: readonly LoggedAlarm[],
   reactions: AlarmReactions,
@@ -51,7 +58,7 @@ export function latestToJump(
         !alarm.acknowledged && !!alarm.href && reactions[alarm.level].jump,
     )
     .reduce<LoggedAlarm | undefined>(
-      (latest, alarm) => (!latest || alarm.time > latest.time ? alarm : latest),
+      (best, alarm) => (!best || outranks(alarm, best) ? alarm : best),
       undefined,
     );
 }
