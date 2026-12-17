@@ -18,11 +18,13 @@ internal static class EquipmentPointPlanner
 
     public delegate Address? AddressFinder(Guid deviceId, string area, int number);
 
+    public delegate Address? AddressById(Guid id);
+
     private static readonly string[] BitAreas = ["coil", "discreteInput"];
     private static readonly string[] RegisterAreas = ["holdingRegister", "inputRegister"];
 
     public static Resolution ResolveRule(Address start, DecodeInput decode, IReadOnlyList<StateInput> states,
-        AddressFinder find)
+        AddressFinder find, AddressById byId)
     {
         PointDecodingMode? mode = decode.Mode switch
         {
@@ -30,6 +32,8 @@ internal static class EquipmentPointPlanner
             "registerBit" => PointDecodingMode.RegisterBit,
             "registers" => PointDecodingMode.Registers,
             "codeMap" => PointDecodingMode.CodeMap,
+            "bitField" => PointDecodingMode.BitField,
+            "bitCombo" => PointDecodingMode.BitCombo,
             _ => null
         };
         if (mode is not PointDecodingMode resolved)
@@ -37,7 +41,7 @@ internal static class EquipmentPointPlanner
             return Failed("invalidDecoding", "decode.mode");
         }
 
-        bool bitMode = resolved == PointDecodingMode.Direct;
+        bool bitMode = resolved is PointDecodingMode.Direct or PointDecodingMode.BitCombo;
         if (start.Area is string area && !(bitMode ? BitAreas : RegisterAreas).Contains(area))
         {
             return Failed("addressArea", "addressId");
@@ -67,13 +71,39 @@ internal static class EquipmentPointPlanner
             sources.Add(next.Id);
         }
 
-        Dictionary<long, double>? codes = resolved == PointDecodingMode.CodeMap
+        // 多位元組合的其他位元位址：必須是已建立的位元位址
+        Guid[] extra = decode.AdditionalAddressIds ?? [];
+        if (resolved != PointDecodingMode.BitCombo && extra.Length > 0)
+        {
+            return Failed("invalidDecoding", "decode.additionalAddressIds");
+        }
+
+        foreach (Guid id in extra)
+        {
+            Address? other = byId(id);
+            if (other is null)
+            {
+                return Failed("unknownAddress", "decode.additionalAddressIds");
+            }
+
+            if (other.Area is string otherArea && !BitAreas.Contains(otherArea))
+            {
+                return Failed("addressArea", "decode.additionalAddressIds");
+            }
+
+            sources.Add(other.Id);
+        }
+
+        bool hasCodes = resolved is PointDecodingMode.CodeMap or PointDecodingMode.BitCombo
+            || (resolved == PointDecodingMode.BitField && states.Any(state => state.Code is not null));
+        Dictionary<long, double>? codes = hasCodes
             ? states.Where(state => state.Code is not null).GroupBy(state => state.Code!.Value)
                 .ToDictionary(group => group.Key, group => (double)group.Key)
             : null;
         bool registers = resolved == PointDecodingMode.Registers;
         PointDecodingRule rule = new(resolved, [.. sources],
-            Bit: resolved == PointDecodingMode.RegisterBit ? decode.Bit : null,
+            Bit: resolved is PointDecodingMode.RegisterBit or PointDecodingMode.BitField ? decode.Bit : null,
+            BitCount: resolved == PointDecodingMode.BitField ? decode.BitCount : null,
             Codes: codes,
             Format: format,
             LowWordFirst: registers && decode.LowWordFirst,
@@ -82,15 +112,21 @@ internal static class EquipmentPointPlanner
             DecimalPlacesSource: registers ? decode.DecimalPlacesSourceId : null,
             Multiplier: registers ? decode.Multiplier : 1,
             MultiplierSource: registers ? decode.MultiplierSourceId : null,
-            Invert: (resolved is PointDecodingMode.Direct or PointDecodingMode.RegisterBit) && decode.Invert);
+            Invert: (resolved is PointDecodingMode.Direct or PointDecodingMode.RegisterBit) && decode.Invert,
+            InvalidRaw: registers ? decode.InvalidRaw : null,
+            MultiplierIsPower: registers && decode.MultiplierIsPower);
         return rule.IsValid() ? new Resolution(rule, []) : Failed("invalidDecoding", "decode");
     }
 
     /// <summary>點位佔用的位址：暫存器位元只佔用該位元；其餘佔用全部數值來源。小數位與放大倍率來源不佔用。</summary>
-    public static IEnumerable<(Guid Source, int? Bit)> Occupies(PointDecodingRule rule) =>
-        rule.Mode == PointDecodingMode.RegisterBit
-            ? rule.Sources.Select(source => (source, rule.Bit))
-            : rule.Sources.Select(source => (source, (int?)null));
+    public static IEnumerable<(Guid Source, int? Bit)> Occupies(PointDecodingRule rule) => rule.Mode switch
+    {
+        PointDecodingMode.RegisterBit => rule.Sources.Select(source => (source, rule.Bit)),
+        // 位元欄位佔用範圍內的每個位元，其他點位可使用同一暫存器的其他位元
+        PointDecodingMode.BitField => Enumerable.Range(rule.Bit!.Value, rule.BitCount!.Value)
+            .Select(bit => (rule.Sources[0], (int?)bit)),
+        _ => rule.Sources.Select(source => (source, (int?)null))
+    };
 
     public static List<Problem> FindConflicts(IReadOnlyList<Planned> planned, IReadOnlyList<Usage> others)
     {
@@ -120,7 +156,7 @@ internal static class EquipmentPointPlanner
 
     private static int WordCount(RegisterFormat? format) => format switch
     {
-        RegisterFormat.UInt32 or RegisterFormat.Int32 or RegisterFormat.Float32 => 2,
+        RegisterFormat.UInt32 or RegisterFormat.Int32 or RegisterFormat.Float32 or RegisterFormat.Bcd32 => 2,
         RegisterFormat.UInt64 or RegisterFormat.Int64 or RegisterFormat.Float64 => 4,
         _ => 1
     };

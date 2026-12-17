@@ -2927,6 +2927,38 @@
           "invert": {
             "type": "boolean",
             "default": false
+          },
+          "bitCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "invalidRaw": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "multiplierIsPower": {
+            "type": "boolean",
+            "default": false
+          },
+          "additionalAddressIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -3820,7 +3852,9 @@
           "CodeMap",
           "Registers",
           "DiscreteInputs",
-          "Direct"
+          "Direct",
+          "BitField",
+          "BitCombo"
         ]
       },
       "PointDecodingRule": {
@@ -3928,6 +3962,28 @@
             }
           },
           "invert": {
+            "type": "boolean",
+            "default": false
+          },
+          "bitCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "invalidRaw": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "multiplierIsPower": {
             "type": "boolean",
             "default": false
           }
@@ -4271,6 +4327,8 @@
           "UInt64",
           "Int64",
           "Float64",
+          "Bcd16",
+          "Bcd32",
           null
         ]
       },

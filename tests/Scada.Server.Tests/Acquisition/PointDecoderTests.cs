@@ -96,5 +96,105 @@ public sealed class PointDecoderTests
             .IsValid(), "Invert only applies to bits");
     }
 
+    [Fact]
+    public void BitFieldTakesBitsFromOneRegisterAsNumberOrCode()
+    {
+        Guid word = Guid.NewGuid();
+        // 0xB4 = 1011 0100，位元 2 起的 3 個位元是 101 = 5
+        Dictionary<Guid, PointSample> samples = new() { [word] = Sample(word, 0xB4) };
+        PointDecodingRule number = new(PointDecodingMode.BitField, [word], Bit: 2, BitCount: 3);
+        Assert.Equal(new DecodedReading(5, "good"), PointDecoder.Evaluate(number, samples));
+        PointDecodingRule coded = number with { Codes = new Dictionary<long, double> { [5] = 99 } };
+        Assert.Equal(new DecodedReading(99, "good"), PointDecoder.Evaluate(coded, samples));
+        PointDecodingRule unmapped = number with { Codes = new Dictionary<long, double> { [1] = 7 } };
+        Assert.Equal(new DecodedReading(null, PointDecoder.Indeterminate), PointDecoder.Evaluate(unmapped, samples));
+        samples[word] = Sample(word, 0xFFFF);
+        Assert.Equal(new DecodedReading(15, "good"),
+            PointDecoder.Evaluate(new PointDecodingRule(PointDecodingMode.BitField, [word], Bit: 12, BitCount: 4), samples));
+
+        Assert.False((number with { Bit = 14 }).IsValid(), "起始位元加位元數超過 16");
+        Assert.False((number with { BitCount = 0 }).IsValid(), "位元數至少 1");
+        Assert.False((number with { BitCount = null }).IsValid(), "位元欄位需要位元數");
+        Assert.False((number with { Sources = [word, Guid.NewGuid()] }).IsValid(), "位元欄位只取一個暫存器");
+    }
+
+    [Fact]
+    public void BitComboReadsSeveralBitsAsOneCombinationAndRejectsUndefinedOnes()
+    {
+        Guid first = Guid.NewGuid(), second = Guid.NewGuid(), third = Guid.NewGuid(), fourth = Guid.NewGuid();
+        Dictionary<Guid, PointSample> samples = new()
+        {
+            [first] = Sample(first, 1),
+            [second] = Sample(second, 0),
+            [third] = Sample(third, 1),
+            [fourth] = Sample(fourth, 1)
+        };
+        // 第一個位元為最高位：(1,0) = 0b10 = 2
+        PointDecodingRule pair = new(PointDecodingMode.BitCombo, [first, second],
+            Codes: new Dictionary<long, double> { [2] = 7, [1] = 8 });
+        Assert.Equal(new DecodedReading(7, "good"), PointDecoder.Evaluate(pair, samples));
+        samples[second] = Sample(second, 1);
+        Assert.Equal(new DecodedReading(null, PointDecoder.Indeterminate), PointDecoder.Evaluate(pair, samples));
+        samples[second] = Sample(second, 2);
+        Assert.Equal(new DecodedReading(null, PointDecoder.Indeterminate), PointDecoder.Evaluate(pair, samples));
+
+        samples[second] = Sample(second, 0);
+        PointDecodingRule four = new(PointDecodingMode.BitCombo, [first, second, third, fourth],
+            Codes: new Dictionary<long, double> { [0b1011] = 3 });
+        Assert.Equal(new DecodedReading(3, "good"), PointDecoder.Evaluate(four, samples));
+
+        Assert.False((pair with { Sources = [first] }).IsValid(), "至少 2 個位元");
+        Assert.False((pair with { Sources = [.. Enumerable.Range(0, 9).Select(_ => Guid.NewGuid())] }).IsValid(), "最多 8 個位元");
+        Assert.False((pair with { Codes = null }).IsValid(), "需要組合對照");
+    }
+
+    [Fact]
+    public void BcdRegistersDecodeDigitsAndRejectNonDecimalNibbles()
+    {
+        Guid low = Guid.NewGuid(), high = Guid.NewGuid();
+        Dictionary<Guid, PointSample> samples = new() { [low] = Sample(low, 0x1234) };
+        PointDecodingRule bcd16 = new(PointDecodingMode.Registers, [low], Format: RegisterFormat.Bcd16);
+        Assert.Equal(new DecodedReading(1234, "good"), PointDecoder.Evaluate(bcd16, samples));
+        samples[low] = Sample(low, 0x12AB);
+        Assert.Equal(new DecodedReading(null, PointDecoder.Indeterminate), PointDecoder.Evaluate(bcd16, samples));
+
+        samples[low] = Sample(low, 0x5678);
+        samples[high] = Sample(high, 0x1234);
+        PointDecodingRule bcd32 = new(PointDecodingMode.Registers, [low, high], Format: RegisterFormat.Bcd32,
+            LowWordFirst: true, DecimalPlaces: 2);
+        DecodedReading reading = PointDecoder.Evaluate(bcd32, samples);
+        Assert.True(reading.Value is double value && Math.Abs(value - 123456.78) < 1e-9, "BCD32 低字組在前並套用小數位");
+        Assert.False((bcd32 with { Sources = [low] }).IsValid(), "BCD32 需要兩個暫存器");
+    }
+
+    [Fact]
+    public void InvalidRawValueMakesRegistersIndeterminateBeforeAnyConversion()
+    {
+        Guid word = Guid.NewGuid();
+        Dictionary<Guid, PointSample> samples = new() { [word] = Sample(word, 0xFFFF) };
+        PointDecodingRule unsigned = new(PointDecodingMode.Registers, [word], Format: RegisterFormat.UInt16,
+            InvalidRaw: 0xFFFF);
+        Assert.Equal(new DecodedReading(null, PointDecoder.Indeterminate), PointDecoder.Evaluate(unsigned, samples));
+        // 有號型別也是比對原始位元（全 FF），不是轉成 -1 之後
+        PointDecodingRule signed = unsigned with { Format = RegisterFormat.Int16 };
+        Assert.Equal(new DecodedReading(null, PointDecoder.Indeterminate), PointDecoder.Evaluate(signed, samples));
+        samples[word] = Sample(word, 0xFFFE);
+        Assert.Equal(new DecodedReading(65534, "good"), PointDecoder.Evaluate(unsigned, samples));
+        Assert.False((unsigned with { InvalidRaw = -1 }).IsValid(), "無效值不可為負");
+    }
+
+    [Fact]
+    public void MultiplierSourceCanBeAPowerOfTen()
+    {
+        Guid value = Guid.NewGuid(), unit = Guid.NewGuid();
+        Dictionary<Guid, PointSample> samples = new() { [value] = Sample(value, 7), [unit] = Sample(unit, 3) };
+        PointDecodingRule rule = new(PointDecodingMode.Registers, [value], Format: RegisterFormat.UInt16,
+            MultiplierSource: unit, MultiplierIsPower: true);
+        Assert.Equal(new DecodedReading(7000, "good"), PointDecoder.Evaluate(rule, samples));
+        samples[unit] = Sample(unit, 2.5);
+        Assert.Equal(new DecodedReading(null, PointDecoder.Indeterminate), PointDecoder.Evaluate(rule, samples));
+        Assert.False((rule with { MultiplierSource = null }).IsValid(), "倍率取 10 的次方需要倍率來源");
+    }
+
     private static PointSample Sample(Guid pointId, double value) => new(pointId, DateTime.UnixEpoch, value, "good");
 }

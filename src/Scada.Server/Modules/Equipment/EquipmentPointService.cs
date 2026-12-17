@@ -208,10 +208,14 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
             PointDecodingMode.RegisterBit => "registerBit",
             PointDecodingMode.Registers => "registers",
             PointDecodingMode.CodeMap => "codeMap",
+            PointDecodingMode.BitField => "bitField",
+            PointDecodingMode.BitCombo => "bitCombo",
             _ => rule.Mode.ToString()
         },
         rule.Bit, rule.Format?.ToString().ToLowerInvariant(), rule.LowWordFirst, rule.SwapBytes, rule.DecimalPlaces,
-        rule.DecimalPlacesSource, rule.Multiplier, rule.MultiplierSource, rule.Invert);
+        rule.DecimalPlacesSource, rule.Multiplier, rule.MultiplierSource, rule.Invert,
+        BitCount: rule.BitCount, InvalidRaw: rule.InvalidRaw, MultiplierIsPower: rule.MultiplierIsPower,
+        AdditionalAddressIds: rule.Mode == PointDecodingMode.BitCombo ? [.. rule.Sources.Skip(1)] : null);
 
     private static PointInput Normalize(PointInput point, PointDecodingRule rule) => point with
     {
@@ -237,7 +241,7 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         Guid[] referenced = [.. points.SelectMany(point => new[]
         {
             point.AddressId, point.Decode?.DecimalPlacesSourceId, point.Decode?.MultiplierSourceId
-        }).OfType<Guid>().Distinct()];
+        }.Concat((point.Decode?.AdditionalAddressIds ?? []).Select(id => (Guid?)id))).OfType<Guid>().Distinct()];
         Dictionary<Guid, Address> addresses = await AddressesAsync(referenced, token);
         Guid[] taken = [.. await database.Set<Point>().AsNoTracking()
             .Where(point => inputIds.Contains(point.Id) && !existingIds.Contains(point.Id)).Select(point => point.Id)
@@ -267,7 +271,8 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
                         own.Add(new Problem(id, "unknownSource", "decode"));
                     }
                 }
-                Resolution resolution = ResolveRule(address, point.Decode, point.States ?? [], Finder(addresses));
+                Resolution resolution = ResolveRule(address, point.Decode, point.States ?? [], Finder(addresses),
+                    sourceId => addresses.GetValueOrDefault(sourceId));
                 own.AddRange(resolution.Problems.Select(problem => problem with { PointId = id }));
                 if (point.Writable && address.Area is string area && !WritableAreas.Contains(area))
                 {
@@ -329,16 +334,19 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
                 || state.Icon is { Length: 0 or > 64 } || state.IconState is { Length: 0 or > 32 })
             || states.Where(state => state?.Code is not null).GroupBy(state => state.Code).Any(group => group.Count() > 1)
             || states.Count(state => state?.IsOn == true) > 1
-            || states.Length > 0 && point.Decode.Mode != "codeMap")
+            || states.Length > 0 && point.Decode.Mode is not ("codeMap" or "bitField" or "bitCombo")
+            || point.Decode.Mode == "bitCombo" && states.Length == 0)
         {
             problems.Add(new Problem(id, "invalidState", "states"));
         }
 
         if (point.Alarm is AlarmInput alarm)
         {
-            bool numeric = point.Decode.Mode == "registers";
+            // 位元欄位沒有代碼對照時以數值判斷，有代碼對照時與代碼點位相同
+            bool coded = point.Decode.Mode is "codeMap" or "bitCombo" || point.Decode.Mode == "bitField" && states.Length > 0;
+            bool numeric = point.Decode.Mode == "registers" || point.Decode.Mode == "bitField" && states.Length == 0;
             bool valid = alarm.Condition is string condition && Conditions.Contains(condition)
-                && (condition is "above" or "below") == numeric && (condition == "code") == (point.Decode.Mode == "codeMap")
+                && (condition is "above" or "below") == numeric && (condition == "code") == coded
                 && (alarm.Threshold is not null) == numeric
                 && alarm.Text?.Trim() is { Length: > 0 and <= 160 } && alarm.Level is short level && Levels.Contains(level);
             if (!valid)

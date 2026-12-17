@@ -3065,6 +3065,13 @@ export interface components {
       multiplierSourceId?: null | string;
       /** @default false */
       invert: boolean;
+      /** Format: int32 */
+      bitCount?: null | number | string;
+      /** Format: int64 */
+      invalidRaw?: null | number | string;
+      /** @default false */
+      multiplierIsPower: boolean;
+      additionalAddressIds?: null | string[];
     };
     DemandSimulationControllerConfigurationInput: {
       enabled: null | boolean;
@@ -3264,7 +3271,13 @@ export interface components {
     };
     /** @enum {unknown} */
     PointDecodingMode:
-      'RegisterBit' | 'CodeMap' | 'Registers' | 'DiscreteInputs' | 'Direct';
+      | 'RegisterBit'
+      | 'CodeMap'
+      | 'Registers'
+      | 'DiscreteInputs'
+      | 'Direct'
+      | 'BitField'
+      | 'BitCombo';
     PointDecodingRule: {
       mode: components['schemas']['PointDecodingMode'];
       sources: string[];
@@ -3295,6 +3308,12 @@ export interface components {
       discreteValues?: null | (number | string)[];
       /** @default false */
       invert: boolean;
+      /** Format: int32 */
+      bitCount?: null | number | string;
+      /** Format: int64 */
+      invalidRaw?: null | number | string;
+      /** @default false */
+      multiplierIsPower: boolean;
     };
     PointDecodingServiceEdit: {
       /** Format: int32 */
@@ -3372,6 +3391,8 @@ export interface components {
       | 'UInt64'
       | 'Int64'
       | 'Float64'
+      | 'Bcd16'
+      | 'Bcd32'
       | null;
     ReliabilityServiceBindingInput: {
       /** Format: uuid */

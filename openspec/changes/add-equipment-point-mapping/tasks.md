@@ -18,19 +18,19 @@
 
 - [x] 2a.1 前端雙位元組合點位（`bit-pair.ts`、`BitPairFields.tsx`、`PointEditor`、`SimCell`、`EquipmentPreview`、示範 ATS-1）：位元 2 選擇、四種組合文字與警報等級、ATS 圖示四種外觀、狀態點位、點位表最高等級。以 Vitest（`bit-pair.test.ts`、`alarm-defaults.test.ts`、`io.test.ts`）與瀏覽器驗證模擬四種組合的卡片、標記與警報文字。
 - [ ] 2a.3 前端：雙位元組合擴充為多位元組合（2–8 個位元位址依序選取、組合位元與代碼並列、2–3 位元預列全部組合、4 位元以上手動加入、未定義組合不可判定；2 位元 ATS 圖示行為不變、複製設備與位址檢查涵蓋全部位址），示範以 DI 回報樓層的電梯。以 Vitest 與瀏覽器驗證規格情境，既有 ATS-1 情境維持通過。
-- [ ] 2a.2 `PointDecoder` 新增 `BitCombo` 模式與 `states` 欄位；警報修改生效時每個有等級的組合建立規則。以單元測試驗證 2 與 4 位元輸出、未定義組合與來源品質無效，擴充 `web/tests/api/alarms.mjs` 驗證 ATS 發電機供電一般警報與無回授重大警報。
+- [ ] 2a.2 `PointDecoder` 新增 `BitCombo` 模式與 `states` 欄位；警報修改生效時每個有等級的組合建立規則。以單元測試驗證 2 與 4 位元輸出、未定義組合與來源品質無效，擴充 `web/tests/api/alarms.mjs` 驗證 ATS 發電機供電一般警報與無回授重大警報。（2026-12-17 進度：`BitCombo` 解碼、保存與位址佔用已完成並以單元測試與 BDD 驗證；警報規則與 ATS 警報的 `alarms.mjs` 驗證待 5.1。）
 
 ## 2b. 位元欄位、多狀態警報與代碼控制
 
 - [x] 2b.1 前端：位元欄位解碼（起始位元、位元數、數值或代碼對照、位元範圍衝突與起始位元預設）、多狀態點位各代碼警報等級（代碼對照、位元欄位、多位元組合共用）、可控制代碼對照（兩個代碼為開關、三個以上為選單、實際值比對），示範電梯、消防迴路、冷氣與 0／255 燈控；代碼表 10／16 進位切換與自動換算。以 Vitest（`multi-state.test.ts`、`code-radix.test.ts`）與瀏覽器驗證規格情境。
-- [ ] 2b.2 後端：`PointDecoder` 新增 `BitField`，`states` 欄位，多狀態點位每個有等級的代碼建立警報規則，代碼控制寫入代碼值。以單元測試驗證位元截取與溢位、擴充 `web/tests/api/alarms.mjs` 驗證消防迴路動作與通訊異常、擴充 `web/tests/api/modbus-tcp.mjs` 驗證燈控寫入 255。
+- [ ] 2b.2 後端：`PointDecoder` 新增 `BitField`，`states` 欄位，多狀態點位每個有等級的代碼建立警報規則，代碼控制寫入代碼值。以單元測試驗證位元截取與溢位、擴充 `web/tests/api/alarms.mjs` 驗證消防迴路動作與通訊異常、擴充 `web/tests/api/modbus-tcp.mjs` 驗證燈控寫入 255。（2026-12-17 進度：`BitField` 解碼、保存與位元範圍衝突已完成並驗證；多狀態點位的警報規則、代碼控制寫入與 `modbus-tcp.mjs` 燈控寫入 255 待後續。）
 - [x] 2b.3 前端：代碼對照與以代碼顯示的位元欄位，每個代碼可選圖示（卡片圖示磚與設備狀態點位的標記依目前代碼換圖示，開與關圖示獨立）；兩個代碼時可選哪個代碼是開，控制開關、運轉外觀與狀態點位依此判斷。以 Vitest 驗證代碼圖示、預設開代碼與 0=開；在瀏覽器驗證電梯運轉模式與冷氣電源狀態。
 - [ ] 2b.4 後端：代碼的圖示與開代碼隨點位設定保存與生效，控制寫入依開代碼。
 
 ## 2c. 數值格式、按鈕控制與複製設備
 
 - [x] 2c.1 前端：bcd16／bcd32 資料型別、無效值、放大倍率來源 10 的次方與試算（`number-decode.ts`）；按鈕式控制（只送出開）與暫存器位元寫入提示；複製設備與位址位移（`equipment-copy.ts`、`EquipmentCopyForm`）；資料型別比對選擇（`DataTypeFields`、`convertAllFormats`：4 個讀值一次列出各型別結果，解碼分資料型別／字組與位元組順序／小數位放大倍率三組）；資料型別說明與計算教學（`DataTypeHelp`，彈出視窗、Esc 或點背景關閉；`explainRegisters`：目前型別的讀值範例逐步換算、現場讀值試算套用字組順序與位元組交換、各型別一覽與判斷方式）。以 Vitest（`number-decode.test.ts`、`equipment-copy.test.ts`、`multi-state.test.ts`）與瀏覽器驗證規格情境。
-- [ ] 2c.2 後端：`PointDecoder` 支援 BCD、`InvalidRaw`、`MultiplierIsPower`；按鈕式控制的動作限制；暫存器位元 read-modify-write 與同暫存器寫入排隊；設備複製 API（或前端以既有建立 API 批次送出）。以單元測試驗證 BCD 與無效值、以 `web/tests/api/modbus-tcp.mjs` 驗證寫入位元 8 後位元 9 保留。
+- [ ] 2c.2 後端：`PointDecoder` 支援 BCD、`InvalidRaw`、`MultiplierIsPower`；按鈕式控制的動作限制；暫存器位元 read-modify-write 與同暫存器寫入排隊；設備複製 API（或前端以既有建立 API 批次送出）。以單元測試驗證 BCD 與無效值、以 `web/tests/api/modbus-tcp.mjs` 驗證寫入位元 8 後位元 9 保留。（2026-12-17 進度：`PointDecoder` 的 BCD、`InvalidRaw`、`MultiplierIsPower` 已完成並驗證；按鈕式控制限制、暫存器位元 read-modify-write 與設備複製待後續。）
 
 - [ ] 2c.3 前端：資料型別比對帶入即時讀值（讀取時間、重新讀取、各欄位沒有讀值的原因（與 ② 相同的失敗原因）、手動修改不被覆蓋與「帶入即時讀值」）；預覽以模擬原始暫存器值示範，模組離線時顯示無即時讀值。以 Vitest 驗證帶入與覆蓋規則，瀏覽器驗證規格情境。
 - [ ] 2c.4 後端：原始暫存器值 API 併入 `add-communication-connections` 任務 4.4（`GET /api/acquisition/modules/{id}/readings`）；本任務只需在 `web/tests/api/modbus-tcp.mjs` 補 ③ 的用法：以 `area`、`offset`、`count=4` 讀回 0x4369／0x8000、未建立位址 `notCreated`、從站離線 `offline`。
