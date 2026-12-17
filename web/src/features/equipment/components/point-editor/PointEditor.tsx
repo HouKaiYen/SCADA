@@ -39,6 +39,11 @@ import {
   defaultPointIcon,
   textsForIcon,
 } from '@/features/equipment/model/icons';
+import {
+  problemsOfPoint,
+  problemText,
+  useSyncStatus,
+} from '@/features/equipment/api/use-sync-status';
 import { ScaleFields } from './ScaleFields';
 import type { PointLinks } from '@/features/equipment/model/point-links';
 import '../equipment.css';
@@ -74,6 +79,7 @@ export function PointEditor({
   const bitAddress = isBitArea(address.area);
   const objectType = objectTypeOf(address.area);
   const problem = pointProblem(point, data);
+  const rejected = problemsOfPoint(useSyncStatus().problems, point.id);
 
   function patch(values: Partial<Point>) {
     commit(applyAlarmDefaults(point, { ...point, ...values }, place));
@@ -113,6 +119,15 @@ export function PointEditor({
   return (
     <div className="point-editor">
       {problem && <p className="field-error">⚠ {problem}</p>}
+      {rejected.map((item) => (
+        <p
+          key={`${item.field ?? ''}|${item.message}`}
+          className="field-error"
+          role="alert"
+        >
+          ⚠ 伺服器不接受：{problemText(item)}
+        </p>
+      ))}
 
       <div className="point-address">
         <span>

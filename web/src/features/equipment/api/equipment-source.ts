@@ -1,4 +1,4 @@
-import { api, send } from '@/shared/api';
+import { allMessages, api, send, ValidationError } from '@/shared/api';
 import type { CardRows, IconKind } from '@/shared/floor-plan';
 import type { Equipment, Point } from '../model/equipment';
 import { fromPointBody, toPointBody } from './point-mapping';
@@ -146,11 +146,60 @@ export async function syncEquipment(
       JSON.stringify(pointsBody(previous, before.points)) ===
         JSON.stringify(next);
     if (unchanged || (!previous && next.points.length === 0)) continue;
-    await send(
-      client.PUT('/api/equipment/{id}/points', {
-        params: { path: { id: equipment.id } },
-        body: { revision, ...next } as never,
-      }),
-    );
+    try {
+      await send(
+        client.PUT('/api/equipment/{id}/points', {
+          params: { path: { id: equipment.id } },
+          body: { revision, ...next } as never,
+        }),
+      );
+    } catch (error) {
+      if (error instanceof ValidationError)
+        throw new PointsRejectedError(
+          pointProblems(
+            error,
+            equipment.id,
+            after.points
+              .filter((item) => item.equipmentId === equipment.id)
+              .map((item) => item.id),
+          ),
+        );
+      throw error;
+    }
   }
+}
+
+/** 伺服器拒絕的一項點位問題：指到哪台設備、哪個點位（整體問題沒有點位）與欄位。 */
+export type PointProblem = {
+  readonly equipmentId: string;
+  readonly pointId?: string;
+  readonly field?: string;
+  readonly message: string;
+};
+
+/** 設備的點位被伺服器以驗證錯誤拒絕；`problems` 已對應回畫面上的點位。 */
+export class PointsRejectedError extends Error {
+  constructor(readonly problems: readonly PointProblem[]) {
+    super(problems.map((item) => item.message).join('；'));
+    this.name = 'PointsRejectedError';
+  }
+}
+
+/** 伺服器的位置 `points[2].addressId` 的 2 是送出的點位順序，依同一順序換回點位識別碼。 */
+function pointProblems(
+  error: ValidationError,
+  equipmentId: string,
+  pointIds: readonly string[],
+): PointProblem[] {
+  return allMessages(error).map(({ path, message }) => {
+    const match = /^points\[(\d+)\](?:\.(.+))?$/.exec(path);
+    const pointId = match ? pointIds[Number(match[1])] : undefined;
+    const field = match ? match[2] : path || undefined;
+    return {
+      equipmentId,
+      ...(pointId !== undefined && { pointId }),
+      ...(field !== undefined && { field }),
+      message,
+    };
+  });
 }

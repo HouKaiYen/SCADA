@@ -47,6 +47,8 @@ import {
   canPin,
   isPinned,
   PointEditor,
+  rejectedText,
+  useSyncStatus,
   decodeFor,
   siteInfo,
   SimCell,
@@ -98,6 +100,7 @@ export function EquipmentSection({
       )?.id,
   );
   const [selectedPoint, setSelectedPoint] = useState(initialPoint);
+  const syncProblems = useSyncStatus().problems;
   const [picking, setPicking] = useState<Picking>();
   const [adding, setAdding] = useState(false);
   const [copying, setCopying] = useState(false);
@@ -578,7 +581,9 @@ export function EquipmentSection({
                         const module = data.modules.find(
                           (m) => m.id === address?.moduleId,
                         );
-                        const problem = pointProblem(item, data);
+                        const problem =
+                          pointProblem(item, data) ||
+                          rejectedText(item.id, syncProblems);
                         return (
                           <tr
                             key={item.id}
