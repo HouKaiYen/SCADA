@@ -3573,6 +3573,7 @@
       },
       "ModbusConfigurationServiceConnectionInput": {
         "required": [
+          "id",
           "transport",
           "host",
           "port",
@@ -3586,6 +3587,13 @@
         ],
         "type": "object",
         "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
           "transport": {
             "type": [
               "null",
@@ -3687,6 +3695,13 @@
               "string"
             ],
             "format": "int32"
+          },
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -3722,6 +3737,13 @@
               "null",
               "string"
             ]
+          },
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },

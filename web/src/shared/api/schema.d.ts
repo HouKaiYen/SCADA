@@ -3215,6 +3215,8 @@ export interface components {
         null | components['schemas']['ModbusConfigurationServiceRowInput'][];
     };
     ModbusConfigurationServiceConnectionInput: {
+      /** Format: uuid */
+      id: null | string;
       transport: null | string;
       host: null | string;
       /** Format: int32 */
@@ -3236,6 +3238,8 @@ export interface components {
       name: null | string;
       /** Format: int32 */
       unitId: null | number | string;
+      /** Format: uuid */
+      id?: null | string;
     };
     ModbusConfigurationServiceNoteInput: {
       note: null | string;
@@ -3243,6 +3247,8 @@ export interface components {
     ModbusConfigurationServiceRowInput: {
       address: null | string;
       note: null | string;
+      /** Format: uuid */
+      id?: null | string;
     };
     OfflineLicenseDocument: {
       payload: null | string;

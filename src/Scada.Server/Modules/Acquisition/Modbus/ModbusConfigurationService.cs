@@ -17,11 +17,11 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
     private const int MaxNoteLength = 200;
 
     internal sealed record ConnectionInput(
-        string? Transport, string? Host, int? Port, string? SerialPort, int? BaudRate, int? DataBits,
+        Guid? Id, string? Transport, string? Host, int? Port, string? SerialPort, int? BaudRate, int? DataBits,
         string? Parity, int? StopBits, int? TimeoutMs, int? Retries);
 
-    internal sealed record ModuleInput(string? Name, int? UnitId);
-    internal sealed record RowInput(string? Address, string? Note);
+    internal sealed record ModuleInput(string? Name, int? UnitId, Guid? Id = null);
+    internal sealed record RowInput(string? Address, string? Note, Guid? Id = null);
     internal sealed record AddressInput(string? From, string? To, string? Note, RowInput[]? Rows);
     internal sealed record NoteInput(string? Note);
 
@@ -41,7 +41,12 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
 
     public async Task<OperationResult> CreateConnectionAsync(ConnectionInput input, CancellationToken token)
     {
-        (ModbusConnection? connection, ValidationFailure failure) = Validate(input, Guid.NewGuid(), null);
+        (ModbusConnection? connection, ValidationFailure failure) = Validate(input, input.Id is { } chosen && chosen != Guid.Empty ? chosen : Guid.NewGuid(), null);
+        if (connection is not null && await database.Set<ModbusConnection>().AnyAsync(item => item.Id == connection.Id, token))
+        {
+            return IdTaken();
+        }
+
         if (connection is null)
         {
             return OperationResult.Rejected(failure);
@@ -130,7 +135,13 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
             return duplicate;
         }
 
-        Device device = new(Guid.NewGuid(), ModuleCategory, input.Name!.Trim(), "modbus");
+        Guid moduleId = input.Id is { } chosen && chosen != Guid.Empty ? chosen : Guid.NewGuid();
+        if (await database.Set<Device>().AnyAsync(item => item.Id == moduleId, token))
+        {
+            return IdTaken();
+        }
+
+        Device device = new(moduleId, ModuleCategory, input.Name!.Trim(), "modbus");
         database.Add(device);
         database.Add(new ModbusDevice(device.Id, connectionId, connection.Transport, input.UnitId.Value));
         if (await SaveUniqueAsync(null, token) is { } conflict)
@@ -241,7 +252,7 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
         }
 
         ValidationFailure failure = new();
-        List<(string Area, int Offset, string Note)> wanted = [];
+        List<(string Area, int Offset, string Note, Guid? Id)> wanted = [];
         List<object> errors = [];
         if (input.Rows is { } rows)
         {
@@ -263,7 +274,7 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
                     continue;
                 }
 
-                wanted.Add((parsed.Area, parsed.Offset, Clean(rows[index].Note)));
+                wanted.Add((parsed.Area, parsed.Offset, Clean(rows[index].Note), rows[index].Id));
             }
         }
         else
@@ -293,7 +304,7 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
             {
                 int count = end.Offset - start.Offset + 1;
                 wanted.AddRange(Enumerable.Range(start.Offset, count)
-                    .Select(offset => (start.Area, offset, count == 1 ? note : "")));
+                    .Select(offset => (start.Area, offset, count == 1 ? note : "", (Guid?)null)));
             }
         }
 
@@ -313,15 +324,22 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
             join address in database.Set<ModbusPoint>().AsNoTracking() on point.Id equals address.PointId
             where point.DeviceId == moduleId && !point.IsCalculated
             select new { address.Area, address.Address }).ToListAsync(token)).Select(item => (item.Area, item.Address))];
+        Guid[] chosenIds = [.. wanted.Where(item => item.Id is not null).Select(item => item.Id!.Value)];
+        if (chosenIds.Length > 0 && (chosenIds.Distinct().Count() != chosenIds.Length
+            || await database.Set<Point>().AnyAsync(point => chosenIds.Contains(point.Id), token)))
+        {
+            return IdTaken();
+        }
+
         int added = 0;
-        foreach ((string area, int offset, string note) in wanted)
+        foreach ((string area, int offset, string note, Guid? chosen) in wanted)
         {
             if (!existing.Add((area, offset)))
             {
                 continue;
             }
 
-            Guid id = Guid.NewGuid();
+            Guid id = chosen is { } picked && picked != Guid.Empty ? picked : Guid.NewGuid();
             database.Add(new Point(id, moduleId, Format(area, offset), false, false, note.Length == 0 ? null : note));
             database.Add(new ModbusPoint(id, area, offset));
             added++;
@@ -557,6 +575,9 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
                 && item.SerialPort == connection.SerialPort, token);
         return taken ? Duplicate(connection) : null;
     }
+
+    private static OperationResult IdTaken() =>
+        OperationResult.ConflictBecause("duplicateId", "識別碼已被使用");
 
     private static OperationResult Duplicate(ModbusConnection connection) =>
         OperationResult.ConflictBecause("duplicateConnection", connection.Transport == "tcp"

@@ -41,7 +41,7 @@
 | 方法與路徑 | 請求或回應 |
 |---|---|
 | `GET /api/acquisition/connections` | 全部連線，每筆 `{id,transport,host,port,serialPort,baudRate,dataBits,parity,stopBits,timeoutMs,retries,status,modules}`（不適用的欄位為 null），`modules` 每筆 `{id,name,unitId,addressCount,usedCount,status}`。`status` 依已啟用位址最近一筆樣本的品質彙總：`online`、`partial`、`offline`、`noData` |
-| `POST /api/acquisition/connections` | `{transport,host,port}`（tcp）或 `{transport,serialPort,baudRate,dataBits,parity,stopBits}`（rtu），選填 `timeoutMs`（100–10000，預設 1000）、`retries`（0–5，預設 1）。成功 201 回傳該連線；驗證失敗 400（欄位路徑為上列欄位名）；IP 與連接埠或序列埠重複 409，`code` 為 `duplicateConnection` |
+| `POST /api/acquisition/connections` | `{transport,host,port}`（tcp）或 `{transport,serialPort,baudRate,dataBits,parity,stopBits}`（rtu），選填 `timeoutMs`（100–10000，預設 1000）、`retries`（0–5，預設 1）。可帶 `id`（前端產生的 UUID，模組與位址列也同樣可帶 `id`），已被使用時 409，`code` 為 `duplicateId`。成功 201 回傳該連線；驗證失敗 400（欄位路徑為上列欄位名）；IP 與連接埠或序列埠重複 409，`code` 為 `duplicateConnection` |
 | `PUT /api/acquisition/connections/{id}` | 同新增；不可變更 `transport`（400，路徑 `transport`）；不存在 404 |
 | `DELETE /api/acquisition/connections/{id}` | 成功 204；仍有模組 409，`code` 為 `hasModules` |
 | `POST /api/acquisition/connections/{id}/modules` | `{name,unitId}`，TCP 的 Unit ID 為 0–255、RTU 為 1–247；成功 201；同連線 Unit ID 重複 409，`code` 為 `duplicateUnitId` |
