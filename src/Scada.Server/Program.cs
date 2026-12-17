@@ -15,6 +15,7 @@ using Scada.Server.Modules.Licensing;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Reliability;
 using Scada.Server.Modules.Realtime;
+using Scada.Server.Modules.Site;
 using Scada.Server.Modules.EquipmentControl.Interlocks;
 using Scada.Server.Modules.EquipmentControl.Schedules;
 
@@ -80,6 +81,7 @@ builder.Services.AddScoped<AcquisitionService>();
 builder.Services.AddScoped<GraphicsService>();
 builder.Services.AddScoped<ReliabilityService>();
 builder.Services.AddScoped<LicensingService>();
+builder.Services.AddScoped<SiteConfigurationService>();
 
 WebApplication app = builder.Build();
 
