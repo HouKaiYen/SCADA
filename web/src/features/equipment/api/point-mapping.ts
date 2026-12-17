@@ -1,0 +1,294 @@
+import type { RegisterFormat } from '@/features/communication';
+import type { IconKind, IconState } from '@/shared/floor-plan';
+import type { CodeRadix } from '../model/code-radix';
+import {
+  emptyAlarm,
+  type Alarm,
+  type AlarmCondition,
+  type AlarmLevel,
+  type CodeState,
+  type Decoding,
+  type PairCode,
+  type PairState,
+  type Point,
+} from '../model/equipment';
+
+/** 前端點位與伺服器 `PUT /api/equipment/{id}/points` 內容的互相轉換。 */
+type Body = Record<string, unknown>;
+
+const levelNumber: Record<AlarmLevel, number> = {
+  重大: 1,
+  一般: 3,
+  提示: 5,
+};
+const levelName = (value: unknown): AlarmLevel | undefined =>
+  value === 1
+    ? '重大'
+    : value === 3
+      ? '一般'
+      : value === 5
+        ? '提示'
+        : undefined;
+
+const conditionToServer: Record<AlarmCondition, string> = {
+  on: 'on',
+  off: 'off',
+  high: 'above',
+  low: 'below',
+  code: 'code',
+};
+const conditionFromServer: Record<string, AlarmCondition> = {
+  on: 'on',
+  off: 'off',
+  above: 'high',
+  below: 'low',
+  code: 'code',
+};
+
+const record = (value: unknown): Body =>
+  typeof value === 'object' && value !== null ? (value as Body) : {};
+const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+
+function stateBody(state: CodeState) {
+  return {
+    code: Number(state.code),
+    text: state.text,
+    level: state.level ? levelNumber[state.level] : null,
+    icon: state.icon ?? null,
+    iconState: state.iconState ?? null,
+    isOn: state.on === true,
+  };
+}
+
+function statesOf(value: unknown): CodeState[] {
+  return list(value).map((item) => {
+    const state = record(item);
+    const level = levelName(state.level);
+    return {
+      code: String(state.code),
+      text: String(state.text),
+      ...(level && { level }),
+      ...(typeof state.icon === 'string' && { icon: state.icon as IconKind }),
+      ...(typeof state.iconState === 'string' && {
+        iconState: state.iconState as IconState,
+      }),
+      ...(state.isOn === true && { on: true }),
+    };
+  });
+}
+
+const pairCodeOf = (code: unknown) =>
+  Number(code).toString(2).padStart(2, '0') as PairCode;
+
+/** 解碼方式與狀態對照；BACnet 的類比物件（analog）後端尚不支援，回傳 undefined。 */
+function decodeBody(decode: Decoding) {
+  switch (decode.kind) {
+    case 'bit':
+      return { decode: { mode: 'direct', invert: decode.invert === true } };
+    case 'registerBit':
+      return {
+        decode: {
+          mode: 'registerBit',
+          bit: decode.bit,
+          invert: decode.invert === true,
+        },
+      };
+    case 'number':
+      return {
+        decode: {
+          mode: 'registers',
+          format: decode.format,
+          lowWordFirst: decode.lowWordFirst,
+          swapBytes: decode.swapBytes,
+          decimalPlaces: decode.decimals,
+          decimalPlacesSourceId: decode.decimalsSource ?? null,
+          multiplier: decode.multiplier,
+          multiplierSourceId: decode.multiplierSource ?? null,
+          multiplierIsPower: decode.multiplierPower === true,
+          invalidRaw: decode.invalidValue ?? null,
+        },
+      };
+    case 'codeMap':
+      return {
+        decode: { mode: 'codeMap' },
+        states: decode.codes.map(stateBody),
+        codeRadix: decode.codeRadix,
+      };
+    case 'bitField':
+      return {
+        decode: {
+          mode: 'bitField',
+          bit: decode.startBit,
+          bitCount: decode.length,
+        },
+        states: decode.codes.map(stateBody),
+        codeRadix: decode.codeRadix,
+      };
+    case 'bitPair':
+      return {
+        decode: {
+          mode: 'bitCombo',
+          additionalAddressIds: [decode.secondAddressId],
+        },
+        states: decode.states.map((state) => ({
+          ...stateBody(state),
+          code: parseInt(state.code, 2),
+        })),
+      };
+    default:
+      return undefined;
+  }
+}
+
+function alarmBody(alarm: Alarm) {
+  if (!alarm.enabled) return null;
+  return {
+    enabled: true,
+    condition: conditionToServer[alarm.condition],
+    threshold:
+      alarm.condition === 'high' || alarm.condition === 'low'
+        ? Number(alarm.threshold)
+        : null,
+    text: alarm.text,
+    level: levelNumber[alarm.level],
+    armingSwitch: alarm.armingSwitch === true,
+  };
+}
+
+/** 送給伺服器的點位內容；解碼方式後端尚不支援（BACnet 類比物件）時為 undefined。 */
+export function toPointBody(point: Point): Body | undefined {
+  const decoded = decodeBody(point.decode);
+  if (!decoded) return undefined;
+  return {
+    id: point.id,
+    name: point.pointName,
+    addressId: point.addressId,
+    decode: decoded.decode,
+    icon: point.icon ?? null,
+    offText: point.offText,
+    onText: point.onText,
+    unit: point.unit,
+    writable: point.writable,
+    pulse: point.pulse === true,
+    feedbackPointId: point.feedbackPointId ?? null,
+    codeRadix: decoded.codeRadix ?? null,
+    history: point.history
+      ? {
+          periodSec: point.history.periodSec ?? null,
+          changeBy: point.history.changeBy ?? null,
+        }
+      : null,
+    states: decoded.states ?? [],
+    alarm: alarmBody(point.alarm),
+  };
+}
+
+function decodeOf(
+  body: Body,
+  states: CodeState[],
+  radix: CodeRadix | undefined,
+): Decoding {
+  const decode = record(body.decode);
+  switch (decode.mode) {
+    case 'registerBit':
+      return {
+        kind: 'registerBit',
+        bit: Number(decode.bit),
+        ...(decode.invert === true && { invert: true }),
+      };
+    case 'registers':
+      return {
+        kind: 'number',
+        format: String(decode.format) as RegisterFormat,
+        lowWordFirst: decode.lowWordFirst === true,
+        swapBytes: decode.swapBytes === true,
+        decimals: Number(decode.decimalPlaces ?? 0),
+        multiplier: Number(decode.multiplier ?? 1),
+        ...(typeof decode.decimalPlacesSourceId === 'string' && {
+          decimalsSource: decode.decimalPlacesSourceId,
+        }),
+        ...(typeof decode.multiplierSourceId === 'string' && {
+          multiplierSource: decode.multiplierSourceId,
+        }),
+        ...(decode.multiplierIsPower === true && { multiplierPower: true }),
+        ...(typeof decode.invalidRaw === 'number' && {
+          invalidValue: decode.invalidRaw,
+        }),
+      };
+    case 'codeMap':
+      return {
+        kind: 'codeMap',
+        codes: states,
+        ...(radix && { codeRadix: radix }),
+      };
+    case 'bitField':
+      return {
+        kind: 'bitField',
+        startBit: Number(decode.bit),
+        length: Number(decode.bitCount),
+        codes: states,
+        ...(radix && { codeRadix: radix }),
+      };
+    case 'bitCombo':
+      return {
+        kind: 'bitPair',
+        secondAddressId: String(list(decode.additionalAddressIds)[0] ?? ''),
+        states: states.map((state): PairState => ({
+          ...state,
+          code: pairCodeOf(state.code),
+        })),
+      };
+    default:
+      return { kind: 'bit', ...(decode.invert === true && { invert: true }) };
+  }
+}
+
+function alarmOf(value: unknown): Alarm {
+  const alarm = record(value);
+  if (alarm.enabled !== true) return emptyAlarm;
+  return {
+    enabled: true,
+    condition: conditionFromServer[String(alarm.condition)] ?? 'on',
+    threshold:
+      typeof alarm.threshold === 'number' ? String(alarm.threshold) : '',
+    text: String(alarm.text ?? ''),
+    level: levelName(alarm.level) ?? '一般',
+    ...(alarm.armingSwitch === true && { armingSwitch: true }),
+  };
+}
+
+/** 伺服器回傳的點位換成前端的點位；只含伺服器保存的欄位，其餘由呼叫端併入。 */
+export function fromPointBody(value: unknown, equipmentId: string): Point {
+  const body = record(value);
+  const history = record(body.history);
+  const radix = body.codeRadix === 16 ? 16 : undefined;
+  const states = statesOf(body.states);
+  const decode = decodeOf(body, states, radix);
+  return {
+    id: String(body.id),
+    addressId: String(body.addressId),
+    equipmentId,
+    pointName: String(body.name),
+    ...(typeof body.icon === 'string' && { icon: body.icon as IconKind }),
+    writable: body.writable === true,
+    ...(body.pulse === true && { pulse: true }),
+    ...(typeof body.feedbackPointId === 'string' && {
+      feedbackPointId: body.feedbackPointId,
+    }),
+    decode,
+    offText: String(body.offText ?? ''),
+    onText: String(body.onText ?? ''),
+    unit: String(body.unit ?? ''),
+    alarm: alarmOf(body.alarm),
+    ...(Object.keys(history).length > 0 && {
+      history: {
+        ...(typeof history.periodSec === 'number' && {
+          periodSec: history.periodSec,
+        }),
+        ...(typeof history.changeBy === 'number' && {
+          changeBy: history.changeBy,
+        }),
+      },
+    }),
+  };
+}
