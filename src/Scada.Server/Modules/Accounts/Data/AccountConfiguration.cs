@@ -13,7 +13,7 @@ internal sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
         account.Property(item => item.Username).HasColumnName("username")
             .HasComment("帳號名稱");
         account.Property(item => item.PasswordHash).HasColumnName("password_hash")
-            .HasComment("密碼雜湊值（不存明碼）");
+            .HasComment("密碼雜湊值：PBKDF2-SHA512，同一串內含格式版本、計算次數與每筆隨機鹽，不存明碼");
         account.Property(item => item.Role).HasColumnName("role")
             .HasComment("角色代碼");
         account.HasOne<AccessRole>().WithMany().HasForeignKey(item => item.Role).OnDelete(DeleteBehavior.Restrict);
