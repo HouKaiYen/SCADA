@@ -44,6 +44,7 @@ export async function verifySiteConfiguration(url, administrator, client) {
   assert.equal(saved.status, 200);
   const expected = {
     revision: 1,
+    plans: [],
     pages: [{ id: b1, name: 'B1', planId: null }, { id: f1, name: '1F', planId: null },
       { id: f2, name: '冰水系統圖', planId: null }],
     subsystems: [...['parking', 'hvac', 'lighting'], ...subsystemIds.filter(id => !['parking', 'hvac', 'lighting'].includes(id))]
@@ -166,6 +167,8 @@ export async function verifySiteConfiguration(url, administrator, client) {
   assert.equal(withPlans.status, 200);
   const withPlansBody = await withPlans.json();
   assert.deepEqual(withPlansBody.pages, shared.pages, '兩個頁面共用同一張圖');
+  assert.deepEqual(withPlansBody.plans, [{ id: pngPlan.id, name: 'floor.png', width: 40, height: 20 }],
+    '只列出頁面使用中的圖，附名稱與尺寸');
   assert.deepEqual(withPlansBody.subsystems.slice(0, 2).map(item => item.id), ['water', 'parking'], '順序依儲存順序');
   assert.deepEqual(withPlansBody.subsystems.slice(2).map(item => item.id),
     subsystemIds.filter(id => id !== 'water' && id !== 'parking'), '未列出的子系統接在後面');
