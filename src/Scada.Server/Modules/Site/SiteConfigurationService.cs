@@ -15,6 +15,24 @@ internal sealed class SiteConfigurationService(ScadaDbContext database)
         "elevator", "surveillance", "access"
     ];
 
+    /// <summary>子系統中文名稱，與前端 preview-subsystems.ts 一致，供錯誤訊息使用。</summary>
+    private static readonly Dictionary<string, string> SubsystemNames = new()
+    {
+        ["hvac"] = "空調",
+        ["power"] = "電力",
+        ["energy"] = "能源管理",
+        ["lighting"] = "照明",
+        ["intercom"] = "對講機",
+        ["ventilation"] = "送排風",
+        ["water"] = "給排水",
+        ["safety"] = "安全",
+        ["fire"] = "消防",
+        ["parking"] = "停管",
+        ["elevator"] = "電梯",
+        ["surveillance"] = "監視",
+        ["access"] = "門禁"
+    };
+
     private const int MaxPages = 1000;
     private const int MaxNameLength = 64;
 
@@ -47,11 +65,12 @@ internal sealed class SiteConfigurationService(ScadaDbContext database)
         }
 
         List<SiteSubsystemPage> existingLinks = await database.Set<SiteSubsystemPage>().ToListAsync(token);
-        HashSet<Guid> existingPages = [.. await database.Set<SitePage>().Select(page => page.Id).ToListAsync(token)];
-        List<Error> errors = Validate(pages, subsystems, existingPages);
-        if (errors.Count > 0)
+        Dictionary<Guid, string> existingPages = await database.Set<SitePage>()
+            .ToDictionaryAsync(page => page.Id, page => page.Name, token);
+        ValidationFailure failure = Validate(pages, subsystems, existingPages);
+        if (failure.HasErrors)
         {
-            return OperationResult.Rejected(new { errors });
+            return OperationResult.Rejected(failure);
         }
 
         Plan plan = ToPlan(pages, subsystems);
@@ -67,76 +86,95 @@ internal sealed class SiteConfigurationService(ScadaDbContext database)
             SqlState: PostgresErrorCodes.RestrictViolation or PostgresErrorCodes.ForeignKeyViolation
         })
         {
-            // 子系統頁面仍有設備時由資料庫拒絕；回傳受影響設備屬於後續任務。
-            return OperationResult.Rejected(new { errors = new[] { new Error("configuration", null, "inUse") } });
+            // 子系統頁面仍有設備時由資料庫拒絕；列出受影響設備屬於任務 3.2a。
+            ValidationFailure inUse = new() { Details = new[] { new Error("configuration", null, "inUse") } };
+            inUse.Add("", "取消配置的子系統頁面仍有設備，請先移動或刪除設備");
+            return OperationResult.Rejected(inUse);
         }
 
         database.ChangeTracker.Clear();
         return OperationResult.Completed(await ReadAsync(token));
     }
 
-    private static List<Error> Validate(PageInput[] pages, SubsystemInput[] subsystems, HashSet<Guid> existingPages)
+    private static ValidationFailure Validate(PageInput[] pages, SubsystemInput[] subsystems,
+        Dictionary<Guid, string> existingPages)
     {
-        List<Error> errors = [];
-        HashSet<Guid> pageIds = [];
-        HashSet<string> names = new(StringComparer.OrdinalIgnoreCase);
-        foreach (PageInput page in pages)
+        ValidationFailure failure = new();
+        List<Error> details = [];
+        void Reject(string path, string message, Error error)
         {
+            failure.Add(path, message);
+            details.Add(error);
+        }
+
+        HashSet<Guid> pageIds = [];
+        ILookup<string, int> byName = pages.Select((page, index) => (Name: page.Name?.Trim() ?? "", index))
+            .Where(item => item.Name.Length is > 0 and <= MaxNameLength)
+            .ToLookup(item => item.Name.ToLowerInvariant(), item => item.index);
+        for (int index = 0; index < pages.Length; index++)
+        {
+            PageInput page = pages[index];
             string id = page.Id!.Value.ToString();
             string name = page.Name?.Trim() ?? "";
             if (!pageIds.Add(page.Id.Value))
             {
-                errors.Add(new Error("page", id, "duplicateId"));
+                Reject($"pages[{index}].id", "頁面識別碼重複", new Error("page", id, "duplicateId"));
             }
             if (name.Length == 0)
             {
-                errors.Add(new Error("page", id, "blank"));
+                Reject($"pages[{index}].name", "頁面名稱不可空白", new Error("page", id, "blank"));
             }
             else if (name.Length > MaxNameLength)
             {
-                errors.Add(new Error("page", id, "tooLong"));
+                Reject($"pages[{index}].name", $"頁面名稱不可超過 {MaxNameLength} 字", new Error("page", id, "tooLong"));
             }
-            else if (!names.Add(name.ToLowerInvariant()))
+            else if (byName[name.ToLowerInvariant()].Count() > 1)
             {
-                errors.Add(new Error("page", id, "duplicate"));
+                Reject($"pages[{index}].name", "頁面名稱重複", new Error("page", id, "duplicate"));
             }
         }
 
         Dictionary<Guid, List<string>> removedInUse = [];
         HashSet<string> seen = [];
-        foreach (SubsystemInput subsystem in subsystems)
+        for (int index = 0; index < subsystems.Length; index++)
         {
+            SubsystemInput subsystem = subsystems[index];
             string? id = subsystem.Id;
             if (id is null || !SubsystemIds.Contains(id))
             {
-                errors.Add(new Error("subsystem", id, "unknownSubsystem"));
+                Reject($"subsystems[{index}].id", "沒有這個子系統", new Error("subsystem", id, "unknownSubsystem"));
                 continue;
             }
             if (!seen.Add(id))
             {
-                errors.Add(new Error("subsystem", id, "duplicateSubsystem"));
+                Reject($"subsystems[{index}].id", $"子系統「{SubsystemNames[id]}」重複",
+                    new Error("subsystem", id, "duplicateSubsystem"));
             }
             if (subsystem.Enabled == true && subsystem.PageIds!.Length == 0)
             {
-                errors.Add(new Error("subsystem", id, "noPages"));
+                Reject($"subsystems[{index}].pageIds", $"已啟用的子系統「{SubsystemNames[id]}」至少要配置一個頁面",
+                    new Error("subsystem", id, "noPages"));
             }
             foreach (Guid pageId in subsystem.PageIds!.Distinct().Where(pageId => !pageIds.Contains(pageId)))
             {
-                if (existingPages.Contains(pageId))
+                if (existingPages.TryGetValue(pageId, out string? removed))
                 {
                     removedInUse.TryAdd(pageId, []);
                     removedInUse[pageId].Add(id);
+                    failure.Add($"subsystems[{index}].pageIds",
+                        $"頁面「{removed}」已從清單刪除，但子系統「{SubsystemNames[id]}」仍配置此頁面");
                 }
                 else
                 {
-                    errors.Add(new Error("subsystem", id, "unknownPage"));
+                    Reject($"subsystems[{index}].pageIds", "配置的頁面不存在", new Error("subsystem", id, "unknownPage"));
                 }
             }
         }
 
-        errors.AddRange(removedInUse.Select(item => new Error("page", item.Key.ToString(), "inUse",
+        details.AddRange(removedInUse.Select(item => new Error("page", item.Key.ToString(), "inUse",
             [.. SubsystemIds.Where(item.Value.Contains)])));
-        return errors;
+        failure.Details = details;
+        return failure;
     }
 
     private static Plan ToPlan(PageInput[] pages, SubsystemInput[] subsystems)

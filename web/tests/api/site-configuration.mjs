@@ -63,21 +63,26 @@ export async function verifySiteConfiguration(url, administrator) {
   const rejected = async (body, error) => {
     const response = await save(administrator, body);
     assert.equal(response.status, 400, JSON.stringify(error));
+    assert.ok(response.headers.get('content-type').startsWith('application/problem+json'));
     const payload = await response.json();
-    assert.ok(payload.errors.some(item => Object.entries(error).every(([key, value]) =>
+    assert.ok(payload.details.some(item => Object.entries(error).every(([key, value]) =>
       JSON.stringify(item[key]) === JSON.stringify(value))), JSON.stringify(payload));
+    return payload.errors;
   };
   await rejected({ ...next, pages: [...next.pages, { id: crypto.randomUUID(), name: '  ' }] }, { code: 'blank' });
-  await rejected({ ...next, pages: [...next.pages, { id: crypto.randomUUID(), name: ' b1' }] },
-    { code: 'duplicate' });
+  const duplicates = await rejected({ ...next, pages: [...next.pages, { id: crypto.randomUUID(), name: 'A' },
+    { id: crypto.randomUUID(), name: 'B' }, { id: crypto.randomUUID(), name: ' b1' }] }, { code: 'duplicate' });
+  assert.deepEqual(duplicates, { 'pages[0].name': ['頁面名稱重複'], 'pages[5].name': ['頁面名稱重複'] },
+    '名稱重複時兩筆都標示，欄位路徑含陣列索引');
   await rejected({ ...next, subsystems: [...next.subsystems, { id: 'spaceship', enabled: true, pageIds: [b1] }] },
     { target: 'subsystem', id: 'spaceship', code: 'unknownSubsystem' });
   await rejected({ ...next, subsystems: [{ id: 'parking', enabled: true, pageIds: [crypto.randomUUID()] }] },
     { target: 'subsystem', id: 'parking', code: 'unknownPage' });
   await rejected({ ...next, subsystems: [...next.subsystems, { id: 'water', enabled: true, pageIds: [] }] },
     { target: 'subsystem', id: 'water', code: 'noPages' });
-  await rejected({ ...next, pages: next.pages.filter(page => page.id !== f1) },
+  const removedInUse = await rejected({ ...next, pages: next.pages.filter(page => page.id !== f1) },
     { target: 'page', id: f1, code: 'inUse', subsystems: ['hvac', 'lighting'] });
+  assert.deepEqual(removedInUse['subsystems[1].pageIds'], ['頁面「1F」已從清單刪除，但子系統「空調」仍配置此頁面']);
   assert.deepEqual(await read(administrator), expected, '驗證錯誤後資料不變');
 
   const renamed = {
@@ -90,7 +95,12 @@ export async function verifySiteConfiguration(url, administrator) {
   const swappedBody = await swapped.json();
   assert.equal(swappedBody.revision, 2);
   assert.deepEqual(swappedBody.pages, renamed.pages);
-  assert.equal((await save(administrator, renamed)).status, 409, '舊 revision');
+  const stale = await save(administrator, renamed);
+  assert.equal(stale.status, 409, '舊 revision');
+  assert.ok(stale.headers.get('content-type').startsWith('application/problem+json'));
+  const staleBody = await stale.json();
+  assert.equal(staleBody.code, 'revisionConflict');
+  assert.equal(staleBody.detail, '資料已被其他人更新，請重新讀取後再修改。');
   assert.equal((await read(administrator)).revision, 2);
   console.log('PASS: site-floor-config / operator 403, validation 400 and stale revision 409 keep data');
 

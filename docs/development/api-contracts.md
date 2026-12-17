@@ -2,6 +2,8 @@
 
 以下為目前可呼叫的 HTTP 介面。路徑相對於同來源 SCADA HTTPS 入口。JSON 採 camelCase，識別碼使用 UUID，時間使用帶時區的 ISO 8601 字串。受保護 API 使用登入回傳的 `__Host-scada-session` Cookie。未登入回傳 401，權限不足回傳 403。格式或範圍不符通常回傳 400，找不到指定資源回傳 404，版本或執行衝突回傳 409。使用者端須能處理空白的錯誤回應。
 
+已改寫的 API 以 `application/problem+json` 回傳錯誤：400 的 `errors` 為欄位路徑（請求 JSON 的 camelCase 名稱與陣列索引，例如 `pages[2].name`；與單一欄位無關的錯誤用空字串鍵）對應可直接顯示的繁體中文訊息陣列，`details` 為供程式判讀的原因清單；409 帶 `code`（例如 `revisionConflict`）與可直接顯示的 `detail`，因使用中拒絕時以 `users` 列出使用者。尚未改寫的 API 仍可能回傳空白的 400。
+
 後端建置時輸出 OpenAPI 文件 `web/openapi/scada.json`（只在開發環境另以 `/openapi/v1.json` 提供），前端以 `npm --prefix web run api:types` 產生 `web/src/shared/api/schema.d.ts`；CI 重新產生後比對，未更新即失敗。
 
 ## 登入與管理
@@ -28,19 +30,19 @@
 | 方法與路徑 | 請求或回應 |
 |---|---|
 | `GET /api/site/configuration` | 已登入可讀。`{revision,pages,subsystems}`：`pages` 為 `{id,name}` 由下到上；`subsystems` 涵蓋全部子系統代碼，每筆 `{id,enabled,pageIds}`。初始為修訂號 0、無頁面、全部未啟用 |
-| `PUT /api/site/configuration` | 具匯入權限可送讀取時的 `revision` 與整份 `pages`、`subsystems`，新頁面用前端產生的 UUID，未列出的既有頁面視為刪除，未列出的子系統視為未啟用且無頁面。成功 200 回傳新設定並遞增修訂號；修訂號不符 409；驗證失敗 400 與 `{errors:[{target,id,code,subsystems?}]}`，`code` 為 `blank`、`tooLong`、`duplicate`、`duplicateId`、`unknownSubsystem`、`duplicateSubsystem`、`unknownPage`、`noPages`、`inUse`（移除仍被子系統配置的頁面，`subsystems` 列出使用中的子系統）。稽核操作代碼 `site.configuration.save` |
+| `PUT /api/site/configuration` | 具匯入權限可送讀取時的 `revision` 與整份 `pages`、`subsystems`，新頁面用前端產生的 UUID，未列出的既有頁面視為刪除，未列出的子系統視為未啟用且無頁面。成功 200 回傳新設定並遞增修訂號；修訂號不符 409；驗證失敗 400，`details` 每筆為 `{target,id,code,subsystems?}`，`code` 為 `blank`、`tooLong`、`duplicate`、`duplicateId`、`unknownSubsystem`、`duplicateSubsystem`、`unknownPage`、`noPages`、`inUse`（移除仍被子系統配置的頁面，`subsystems` 列出使用中的子系統）。稽核操作代碼 `site.configuration.save` |
 
 ## 設備與點位
 
 | 方法與路徑 | 請求或回應 |
 |---|---|
 | `GET /api/equipment?subsystem=&page=` | 已登入可讀，依名稱排序。每筆 `{id,name,subsystemId,pageId,icon,showBesidePlan,firePanel,revision,pointCount}` |
-| `POST /api/equipment` | 具匯入權限可送 `{id?,name,subsystemId,pageId,icon?,showBesidePlan?,firePanel?}`，成功 201，修訂號 0。子系統須啟用、頁面須為該子系統配置的頁面；400 回 `{errors:[{code,field}]}`，`code` 為 `blank`、`tooLong`、`invalidIcon`、`unknownSubsystem`、`subsystemDisabled`、`pageNotConfigured`、`duplicate`（同子系統同頁面名稱忽略大小寫重複） |
+| `POST /api/equipment` | 具匯入權限可送 `{id?,name,subsystemId,pageId,icon?,showBesidePlan?,firePanel?}`，成功 201，修訂號 0。子系統須啟用、頁面須為該子系統配置的頁面；400 的 `details` 每筆為 `{code,field}`，`code` 為 `blank`、`tooLong`、`invalidIcon`、`unknownSubsystem`、`subsystemDisabled`、`pageNotConfigured`、`duplicate`（同子系統同頁面名稱忽略大小寫重複） |
 | `PUT /api/equipment/{id}` | 具匯入權限可送 `{revision,name,subsystemId,pageId,icon,showBesidePlan,firePanel}`，成功 200 並遞增修訂號；修訂號不符 409 |
 | `DELETE /api/equipment/{id}` | 具匯入權限，成功 204。一併刪除設備點位與其歷史，不再被引用的通訊位址改回不啟用 |
 | `GET /api/equipment/{id}/points` | 具匯入權限。`{equipmentId,revision,runPointId,cardRows,points}`；`cardRows` 為由上到下各列的點位 id，空陣列為預設排列；每個點位 `{id,name,addressId,decode,icon,offText,onText,unit,writable,pulse,feedbackPointId,feedbackTimeoutMs,codeRadix,history,states,alarm}`，`decode` 為 `{mode,bit,format,lowWordFirst,swapBytes,decimalPlaces,decimalPlacesSourceId,multiplier,multiplierSourceId,invert}`，`mode` 為 `direct`、`registerBit`、`registers`、`codeMap`（代碼取自 `states`），`format` 如 `uint16`、`float32` |
-| `POST /api/equipment/{id}/points/preview` | 具匯入權限，送與發布相同內容，不寫入。回傳 `{errors,diff:{added,removed,changed},addresses:{enabled,released}}` |
-| `PUT /api/equipment/{id}/points` | 具匯入權限可送 `{revision,runPointId,cardRows,points}` 整批發布，點位順序即顯示順序，新點位用前端產生的 UUID，未列出的既有點位連同歷史刪除。數值型別跨多個暫存器時由起始位址自動取後續位址。成功 200 回傳與讀取相同內容並遞增修訂號；修訂號不符 409；驗證失敗 400 與 `{errors:[{pointId,code,field,detail}]}`，`code` 包含 `missingRegister`（`detail` 為缺少的 `{area,address}`）、`conflict`（`detail` 為佔用的 `{pointId,pointName,equipmentId,equipmentName}`）、`addressArea`、`unknownAddress`、`unknownSource`、`invalidDecoding`、`invalidState`、`invalidAlarm`、`invalidControl`、`invalidFeedback`、`invalidRunPoint`、`invalidCardRows`、`pointTaken`。發布後啟用點位使用的位址與小數位、放大倍率來源位址，不再被引用的位址改回不啟用。稽核操作代碼 `equipment.points.publish` |
+| `POST /api/equipment/{id}/points/preview` | 具匯入權限，送與發布相同內容，不寫入。回傳 `{errors,details,diff:{added,removed,changed},addresses:{enabled,released}}`，`errors` 與 `details` 同發布的 400 內容 |
+| `PUT /api/equipment/{id}/points` | 具匯入權限可送 `{revision,runPointId,cardRows,points}` 整批發布，點位順序即顯示順序，新點位用前端產生的 UUID，未列出的既有點位連同歷史刪除。數值型別跨多個暫存器時由起始位址自動取後續位址。成功 200 回傳與讀取相同內容並遞增修訂號；修訂號不符 409；驗證失敗 400，`errors` 以 `points[3].addressId` 等路徑列出中文訊息，`details` 每筆為 `{pointId,code,field,detail}`，`code` 包含 `missingRegister`（`detail` 為缺少的 `{area,address}`）、`conflict`（`detail` 為佔用的 `{pointId,pointName,equipmentId,equipmentName}`）、`addressArea`、`unknownAddress`、`unknownSource`、`invalidDecoding`、`invalidState`、`invalidAlarm`、`invalidControl`、`invalidFeedback`、`invalidRunPoint`、`invalidCardRows`、`pointTaken`。發布後啟用點位使用的位址與小數位、放大倍率來源位址，不再被引用的位址改回不啟用。稽核操作代碼 `equipment.points.publish` |
 
 ## 點位、圖控及警報
 
