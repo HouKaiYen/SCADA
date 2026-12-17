@@ -41,7 +41,7 @@ namespace Scada.Server.Database.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("password_hash")
-                        .HasComment("密碼雜湊值（不存明碼）");
+                        .HasComment("密碼雜湊值：PBKDF2-SHA512，同一串內含格式版本、計算次數與每筆隨機鹽，不存明碼");
 
                     b.Property<string>("Role")
                         .IsRequired()
