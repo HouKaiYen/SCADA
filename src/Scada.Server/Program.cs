@@ -10,6 +10,7 @@ using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Audit;
 using Scada.Server.Modules.EquipmentControl;
 using Scada.Server.Modules.Energy;
+using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Graphics;
 using Scada.Server.Modules.Licensing;
 using Scada.Server.Modules.Points;
@@ -82,6 +83,7 @@ builder.Services.AddScoped<GraphicsService>();
 builder.Services.AddScoped<ReliabilityService>();
 builder.Services.AddScoped<LicensingService>();
 builder.Services.AddScoped<SiteConfigurationService>();
+builder.Services.AddEquipment();
 
 WebApplication app = builder.Build();
 

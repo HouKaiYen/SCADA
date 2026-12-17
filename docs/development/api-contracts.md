@@ -28,6 +28,15 @@
 | `GET /api/site/configuration` | 已登入可讀。`{revision,pages,subsystems}`：`pages` 為 `{id,name}` 由下到上；`subsystems` 涵蓋全部子系統代碼，每筆 `{id,enabled,pageIds}`。初始為修訂號 0、無頁面、全部未啟用 |
 | `PUT /api/site/configuration` | 具匯入權限可送讀取時的 `revision` 與整份 `pages`、`subsystems`，新頁面用前端產生的 UUID，未列出的既有頁面視為刪除，未列出的子系統視為未啟用且無頁面。成功 200 回傳新設定並遞增修訂號；修訂號不符 409；驗證失敗 400 與 `{errors:[{target,id,code,subsystems?}]}`，`code` 為 `blank`、`tooLong`、`duplicate`、`duplicateId`、`unknownSubsystem`、`duplicateSubsystem`、`unknownPage`、`noPages`、`inUse`（移除仍被子系統配置的頁面，`subsystems` 列出使用中的子系統）。稽核操作代碼 `site.configuration.save` |
 
+## 設備與點位
+
+| 方法與路徑 | 請求或回應 |
+|---|---|
+| `GET /api/equipment?subsystem=&page=` | 已登入可讀，依名稱排序。每筆 `{id,name,subsystemId,pageId,icon,showBesidePlan,firePanel,revision,pointCount}` |
+| `POST /api/equipment` | 具匯入權限可送 `{id?,name,subsystemId,pageId,icon?,showBesidePlan?,firePanel?}`，成功 201，修訂號 0。子系統須啟用、頁面須為該子系統配置的頁面；400 回 `{errors:[{code,field}]}`，`code` 為 `blank`、`tooLong`、`invalidIcon`、`unknownSubsystem`、`subsystemDisabled`、`pageNotConfigured`、`duplicate`（同子系統同頁面名稱忽略大小寫重複） |
+| `PUT /api/equipment/{id}` | 具匯入權限可送 `{revision,name,subsystemId,pageId,icon,showBesidePlan,firePanel}`，成功 200 並遞增修訂號；修訂號不符 409 |
+| `DELETE /api/equipment/{id}` | 具匯入權限，成功 204。一併刪除設備點位與其歷史，不再被引用的通訊位址改回不啟用 |
+
 ## 點位、圖控及警報
 
 管理員可瀏覽所有圖控，其他角色的清單、頁面配置、背景與即時快照依 `graphic-page` 類型的 `view` 授權判斷，資源 ID 使用頁面 slug。已登入且無權限的直接請求回傳 403。修改角色授權後，現有登入工作階段的後續 HTTP 請求會套用新權限。

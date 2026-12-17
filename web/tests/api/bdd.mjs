@@ -31,6 +31,7 @@ import { verifyModbusTcp } from './modbus-tcp.mjs';
 import { verifyPointQuota } from './point-quota.mjs';
 import { verifyReliability } from './reliability.mjs';
 import { verifySiteConfiguration } from './site-configuration.mjs';
+import { verifyEquipmentPoints } from './equipment-points.mjs';
 
 const project = fileURLToPath(new URL('../../../src/Scada.Server/', import.meta.url));
 const fixtures = new URL('../../../tests/', import.meta.url);
@@ -163,6 +164,7 @@ try {
     await verifyEnergyUsage(client, url, administrator);
     await verifyRoleAccess(url, administrator);
     await verifySiteConfiguration(url, administrator);
+    await verifyEquipmentPoints(client, url, administrator);
     await verifyAudit(url, administrator);
     await verifyModbusConfiguration(client);
     await verifyModbusTcp(client, url, administrator);

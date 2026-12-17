@@ -1,0 +1,43 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Scada.Server.Api;
+using Scada.Server.Modules.Accounts;
+using Scada.Server.Modules.Audit;
+
+namespace Scada.Server.Modules.Equipment;
+
+[Controller]
+[Route("api/equipment")]
+internal sealed class EquipmentController(EquipmentService equipment) : ControllerBase
+{
+    [HttpGet]
+    [Authorize]
+    public Task<IResult> ListAsync([FromQuery] string? subsystem, [FromQuery] Guid? page, CancellationToken token)
+    {
+        return equipment.ListAsync(subsystem, page, token).ToHttpAsync();
+    }
+
+    [HttpPost]
+    [Authorize(Policy = AccountsModule.Import)]
+    [AuditedOperation("equipment.create", "equipment")]
+    public Task<IResult> CreateAsync([FromBody] EquipmentService.Create input, CancellationToken token)
+    {
+        return equipment.CreateAsync(input, token).ToHttpAsync();
+    }
+
+    [HttpPut("{id:guid}")]
+    [Authorize(Policy = AccountsModule.Import)]
+    [AuditedOperation("equipment.update")]
+    public Task<IResult> UpdateAsync([FromRoute] Guid id, [FromBody] EquipmentService.Edit input, CancellationToken token)
+    {
+        return equipment.UpdateAsync(id, input, token).ToHttpAsync();
+    }
+
+    [HttpDelete("{id:guid}")]
+    [Authorize(Policy = AccountsModule.Import)]
+    [AuditedOperation("equipment.delete")]
+    public Task<IResult> DeleteAsync([FromRoute] Guid id, CancellationToken token)
+    {
+        return equipment.DeleteAsync(id, token).ToHttpAsync();
+    }
+}
