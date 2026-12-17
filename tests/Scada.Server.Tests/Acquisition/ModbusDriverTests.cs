@@ -47,6 +47,56 @@ public sealed class ModbusDriverTests
     }
 
     [Fact]
+    public async Task MultiRegisterAndMaskedWritesReachTheSlaveWithoutTouchingOtherBits()
+    {
+        TcpListener listener = new(IPAddress.Loopback, 0);
+        listener.Start();
+        using CancellationTokenSource stopListening = new();
+        ModbusFactory factory = new();
+        using IModbusSlaveNetwork network = factory.CreateSlaveNetwork(listener);
+        IModbusSlave slave = factory.CreateSlave(1);
+        network.AddSlave(slave);
+        Task server = network.ListenAsync(stopListening.Token);
+        try
+        {
+            using ModbusDriver driver = new();
+            ModbusConnection tcp = new(Guid.NewGuid(), "tcp", "127.0.0.1",
+                ((IPEndPoint)listener.LocalEndpoint).Port, null, null, null, null, null);
+            ModbusDevice device = new(Guid.NewGuid(), tcp.Id, "tcp", 1);
+
+            await driver.WriteRegistersAsync(tcp, device, 10, [0x4194, 0x0000], default);
+            Assert.True(slave.DataStore!.HoldingRegisters.ReadPoints(10, 2).SequenceEqual(new ushort[] { 0x4194, 0 }),
+                "Both float32 words should be written in one request.");
+            await driver.WriteRegistersAsync(tcp, device, 12, [7], default);
+            Assert.True(slave.DataStore.HoldingRegisters.ReadPoints(12, 1)[0] == 7, "A single register is written on its own.");
+
+            slave.DataStore.HoldingRegisters.WritePoints(20, [0b1010_0001_0000_1111]);
+            await driver.WriteMaskedRegisterAsync(tcp, device, 20, 0x0070, 0x0050, default);
+            Assert.True(slave.DataStore.HoldingRegisters.ReadPoints(20, 1)[0] == 0b1010_0001_0101_1111,
+                "Only the masked bits change; the other bits keep their value.");
+        }
+        finally
+        {
+            await stopListening.CancelAsync();
+            try
+            {
+                await server;
+            }
+            catch (OperationCanceledException) when (stopListening.IsCancellationRequested)
+            {
+            }
+            catch (SocketException error) when (stopListening.IsCancellationRequested
+                && error.SocketErrorCode == SocketError.OperationAborted)
+            {
+            }
+            finally
+            {
+                listener.Stop();
+            }
+        }
+    }
+
+    [Fact]
     public async Task TcpGatewayKeepsUnitsIsolated()
     {
         TcpListener listener = new(IPAddress.Loopback, 0);

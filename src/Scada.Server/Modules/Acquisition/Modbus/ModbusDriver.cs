@@ -55,6 +55,37 @@ internal sealed class ModbusDriver : IDisposable
             return true;
         }, cancellationToken);
 
+    /// <summary>自起始位址依序寫入一或多個暫存器（多個時為單一個 Write Multiple Registers 請求）。</summary>
+    public Task WriteRegistersAsync(ModbusConnection connection, ModbusDevice device, int startAddress, ushort[] words,
+        CancellationToken cancellationToken) =>
+        ExchangeAsync(connection, master =>
+        {
+            byte unit = checked((byte)device.UnitId);
+            ushort start = checked((ushort)startAddress);
+            if (words.Length == 1)
+            {
+                master.WriteSingleRegister(unit, start, words[0]);
+            }
+            else
+            {
+                master.WriteMultipleRegisters(unit, start, words);
+            }
+
+            return true;
+        }, cancellationToken);
+
+    /// <summary>只改暫存器中遮罩內的位元：同一次連線內讀取目前值，合併後寫回，其餘位元保留。</summary>
+    public Task WriteMaskedRegisterAsync(ModbusConnection connection, ModbusDevice device, int address, ushort mask,
+        ushort value, CancellationToken cancellationToken) =>
+        ExchangeAsync(connection, master =>
+        {
+            byte unit = checked((byte)device.UnitId);
+            ushort register = checked((ushort)address);
+            ushort current = master.ReadHoldingRegisters(unit, register, 1)[0];
+            master.WriteSingleRegister(unit, register, (ushort)((current & ~mask) | (value & mask)));
+            return true;
+        }, cancellationToken);
+
     private async Task<T> ExchangeAsync<T>(ModbusConnection connection, Func<IModbusMaster, T> exchange,
         CancellationToken cancellationToken)
     {
