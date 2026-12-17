@@ -219,7 +219,7 @@ namespace Scada.Server.Database.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("definition")
-                        .HasComment("解碼規則內容（模式、來源、格式、位元等）");
+                        .HasComment("解碼參數（模式、格式、字組順序、位元等）；來源位址另存 scada_point_decoding_sources");
 
                     b.Property<int>("Revision")
                         .IsConcurrencyToken()
@@ -1183,6 +1183,58 @@ namespace Scada.Server.Database.Migrations
                         .HasForeignKey("PointId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.OwnsMany("Scada.Server.Modules.Acquisition.Decoding.PointDecodingSource", "Sources", b1 =>
+                        {
+                            b1.Property<Guid>("PointId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("point_id")
+                                .HasComment("解碼後的點位識別碼");
+
+                            b1.Property<string>("Role")
+                                .HasMaxLength(16)
+                                .HasColumnType("character varying(16)")
+                                .HasColumnName("role")
+                                .HasComment("用途：value 數值或位元來源、decimals 小數位來源、multiplier 放大倍率來源");
+
+                            b1.Property<int>("Ordinal")
+                                .HasColumnType("integer")
+                                .HasColumnName("ordinal")
+                                .HasComment("同用途內的順序，0 起算；多暫存器與多位元組合依此排列");
+
+                            b1.Property<Guid>("SourcePointId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("source_point_id")
+                                .HasComment("來源原始點位識別碼（通訊位址）");
+
+                            b1.HasKey("PointId", "Role", "Ordinal")
+                                .HasName("pk_point_decoding_sources");
+
+                            b1.HasIndex("SourcePointId")
+                                .HasDatabaseName("ix_point_decoding_sources_source_point");
+
+                            b1.ToTable("scada_point_decoding_sources", null, t =>
+                                {
+                                    t.HasComment("解碼規則讀取的來源位址；被引用的位址不可刪除");
+
+                                    t.HasCheckConstraint("ck_point_decoding_sources_ordinal", "ordinal >= 0 AND (role = 'value' OR ordinal = 0)");
+
+                                    t.HasCheckConstraint("ck_point_decoding_sources_role", "role IN ('value', 'decimals', 'multiplier')");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("PointId")
+                                .HasConstraintName("fk_point_decoding_sources_decoding");
+
+                            b1.HasOne("Scada.Server.Modules.Points.Point", null)
+                                .WithMany()
+                                .HasForeignKey("SourcePointId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired()
+                                .HasConstraintName("fk_point_decoding_sources_source_point");
+                        });
+
+                    b.Navigation("Sources");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Acquisition.Modbus.ModbusDevice", b =>
