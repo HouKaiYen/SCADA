@@ -36,6 +36,9 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
     /// <summary>不使用頁面的子系統：能源管理以卡片顯示電表與水表，啟用時不需配置頁面。</summary>
     private static readonly string[] WithoutPages = ["energy"];
 
+    /// <summary>子系統是否使用頁面；能源管理以卡片顯示，設備不指定頁面。</summary>
+    internal static bool UsesPages(string subsystemId) => !WithoutPages.Contains(subsystemId);
+
     private const int MaxPages = 1000;
     private const int MaxNameLength = 64;
 

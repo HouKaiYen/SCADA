@@ -80,6 +80,20 @@ export async function verifyEquipmentPoints(client, url, administrator) {
     .status, 201);
   assert.equal((await send('DELETE', '/api/equipment/' + spare)).status, 204);
   assert.equal((await send('DELETE', '/api/equipment/' + spare)).status, 404);
+  // 能源管理以卡片顯示，設備（電表）不指定頁面；同一子系統內名稱仍不可重複
+  const meter = crypto.randomUUID();
+  const energy = await send('POST', '/api/equipment', { id: meter, name: 'B1 電表', subsystemId: 'energy' });
+  assert.equal(energy.status, 201);
+  assert.equal((await energy.json()).pageId, null);
+  assert.deepEqual(await errorCodes(await send('POST', '/api/equipment', { name: 'b1 電表', subsystemId: 'energy' })), ['duplicate']);
+  assert.deepEqual(await errorCodes(await send('POST', '/api/equipment', { name: '其他', subsystemId: 'energy', pageId: f5 })),
+    ['pageNotConfigured']);
+  assert.deepEqual(await errorCodes(await send('POST', '/api/equipment', { name: 'x', subsystemId: 'hvac' })), ['pageNotConfigured']);
+  const meterEdit = await send('PUT', '/api/equipment/' + meter, { revision: 0, name: 'B1 總電表', subsystemId: 'energy', showBesidePlan: false });
+  assert.equal(meterEdit.status, 200);
+  assert.equal((await meterEdit.json()).pageId, null);
+  assert.deepEqual(await list('?subsystem=energy'), [meter]);
+  assert.equal((await send('DELETE', '/api/equipment/' + meter)).status, 204);
   console.log('PASS: equipment-points / equipment create, filter, edit, conflict, permission and delete');
   await verifyPointPublishing(client, send, errorCodes, operator, ahu, f5);
   await verifyAdvancedDecoding(client, send, errorCodes, f5);

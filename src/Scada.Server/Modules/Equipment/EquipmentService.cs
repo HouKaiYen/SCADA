@@ -17,7 +17,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
     internal sealed record Edit(int? Revision, string? Name, string? SubsystemId, Guid? PageId, string? Icon = null,
         bool ShowBesidePlan = false, bool FirePanel = false);
     internal sealed record Error(string Code, string? Field = null);
-    internal sealed record Summary(Guid Id, string Name, string SubsystemId, Guid PageId, string? Icon,
+    internal sealed record Summary(Guid Id, string Name, string SubsystemId, Guid? PageId, string? Icon,
         bool ShowBesidePlan, bool FirePanel, int Revision, int PointCount);
 
     public async Task<OperationResult> ListAsync(string? subsystem, Guid? page, CancellationToken token)
@@ -55,7 +55,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
             Id = input.Id ?? Guid.NewGuid(),
             Name = name,
             SubsystemId = input.SubsystemId!,
-            PageId = input.PageId!.Value,
+            PageId = PageOf(input.SubsystemId, input.PageId),
             Icon = input.Icon,
             ShowBesidePlan = input.ShowBesidePlan,
             FirePanel = input.FirePanel
@@ -90,7 +90,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
 
         item.Name = name;
         item.SubsystemId = input.SubsystemId!;
-        item.PageId = input.PageId!.Value;
+        item.PageId = PageOf(input.SubsystemId, input.PageId);
         item.Icon = input.Icon;
         item.ShowBesidePlan = input.ShowBesidePlan;
         item.FirePanel = input.FirePanel;
@@ -116,6 +116,9 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         await transaction.CommitAsync(token);
         return OperationResult.Applied;
     }
+
+    private static Guid? PageOf(string? subsystemId, Guid? pageId) =>
+        subsystemId is not null && SiteConfigurationService.UsesPages(subsystemId) ? pageId : null;
 
     private async Task<ValidationFailure> ValidateAsync(string name, string? subsystemId, Guid? pageId, string? icon,
         CancellationToken token)
@@ -150,6 +153,13 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         else if (!subsystem.Enabled)
         {
             Reject("subsystemDisabled", "subsystemId", "子系統尚未啟用");
+        }
+        else if (!SiteConfigurationService.UsesPages(subsystem.Id))
+        {
+            if (pageId is Guid given && given != Guid.Empty)
+            {
+                Reject("pageNotConfigured", "pageId", "此子系統不使用頁面");
+            }
         }
         else if (pageId is not Guid page || !await database.Set<SiteSubsystemPage>()
             .AnyAsync(link => link.SubsystemId == subsystemId && link.PageId == page, token))
