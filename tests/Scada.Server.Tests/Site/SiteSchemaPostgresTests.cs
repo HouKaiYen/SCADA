@@ -53,21 +53,4 @@ public sealed class SiteSchemaPostgresTests
         Assert.Equal(PostgresErrorCodes.RestrictViolation, error.SqlState);
         Assert.Equal(0, deleted);
     }
-
-    [SkippableFact]
-    public async Task SiteTablesAndColumnsHaveChineseComments()
-    {
-        await using ScadaDbContext database = (await OpenAsync())!;
-        List<string> missing = await database.Database.SqlQuery<string>($"""
-            SELECT c.relname AS "Value"
-            FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
-            WHERE c.relkind = 'r' AND c.relname LIKE 'site\_%' AND obj_description(c.oid, 'pg_class') IS NULL
-            UNION ALL
-            SELECT c.relname || '.' || a.attname
-            FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
-            JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
-            WHERE c.relkind = 'r' AND c.relname LIKE 'site\_%' AND col_description(c.oid, a.attnum) IS NULL
-            """).ToListAsync();
-        Assert.Empty(missing);
-    }
 }

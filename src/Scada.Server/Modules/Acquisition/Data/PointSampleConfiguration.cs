@@ -12,11 +12,16 @@ internal sealed class PointSampleConfiguration : IEntityTypeConfiguration<PointS
         entity.ToTable("scada_point_samples", table => table.HasCheckConstraint("scada_point_samples_quality_check",
             "(quality = 'good' AND value IS NOT NULL) OR (quality IN ('communicationLost', 'indeterminate') AND value IS NULL)"));
         entity.HasKey(item => new { item.PointId, item.SampledAt }).HasName("scada_point_samples_pkey");
-        entity.Property(item => item.PointId).HasColumnName("point_id");
-        entity.Property(item => item.SampledAt).HasColumnName("sampled_at");
-        entity.Property(item => item.Value).HasColumnName("value");
-        entity.Property(item => item.Quality).HasColumnName("quality");
+        entity.Property(item => item.PointId).HasColumnName("point_id")
+            .HasComment("點位識別碼");
+        entity.Property(item => item.SampledAt).HasColumnName("sampled_at")
+            .HasComment("取樣時間");
+        entity.Property(item => item.Value).HasColumnName("value")
+            .HasComment("取樣值；品質不是 good 時為空");
+        entity.Property(item => item.Quality).HasColumnName("quality")
+            .HasComment("資料品質：good 正常、communicationLost 通訊中斷、indeterminate 無法判定");
         entity.HasOne<Point>().WithMany().HasForeignKey(item => item.PointId)
             .OnDelete(DeleteBehavior.NoAction).HasConstraintName("scada_point_samples_point_id_fkey");
+        entity.ToTable(table => table.HasComment("點位取樣歷史"));
     }
 }

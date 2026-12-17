@@ -9,7 +9,10 @@ internal sealed class DeviceCategoryConfiguration : IEntityTypeConfiguration<Dev
     {
         entity.ToTable("scada_device_categories");
         entity.HasKey(item => item.Code).HasName("scada_device_categories_pkey");
-        entity.Property(item => item.Code).HasColumnName("code");
-        entity.Property(item => item.Name).HasColumnName("name");
+        entity.Property(item => item.Code).HasColumnName("code")
+            .HasComment("類別代碼");
+        entity.Property(item => item.Name).HasColumnName("name")
+            .HasComment("類別名稱");
+        entity.ToTable(table => table.HasComment("設備類別"));
     }
 }

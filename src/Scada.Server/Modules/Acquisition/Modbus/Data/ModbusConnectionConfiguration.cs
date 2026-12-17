@@ -23,14 +23,24 @@ internal sealed class ModbusConnectionConfiguration : IEntityTypeConfiguration<M
         entity.HasKey(item => item.Id);
         entity.HasAlternateKey(item => new { item.Id, item.Transport });
         entity.HasIndex(item => item.SerialPort).IsUnique();
-        entity.Property(item => item.Id).HasColumnName("id");
-        entity.Property(item => item.Transport).HasColumnName("transport");
-        entity.Property(item => item.Host).HasColumnName("host");
-        entity.Property(item => item.Port).HasColumnName("port");
-        entity.Property(item => item.SerialPort).HasColumnName("serial_port");
-        entity.Property(item => item.BaudRate).HasColumnName("baud_rate");
-        entity.Property(item => item.DataBits).HasColumnName("data_bits");
-        entity.Property(item => item.Parity).HasColumnName("parity");
-        entity.Property(item => item.StopBits).HasColumnName("stop_bits");
+        entity.Property(item => item.Id).HasColumnName("id")
+            .HasComment("連線識別碼");
+        entity.Property(item => item.Transport).HasColumnName("transport")
+            .HasComment("傳輸方式：tcp 或 rtu");
+        entity.Property(item => item.Host).HasColumnName("host")
+            .HasComment("TCP 主機位址（rtu 時為空）");
+        entity.Property(item => item.Port).HasColumnName("port")
+            .HasComment("TCP 埠號（rtu 時為空）");
+        entity.Property(item => item.SerialPort).HasColumnName("serial_port")
+            .HasComment("RTU 序列埠名稱，例如 COM3（tcp 時為空）");
+        entity.Property(item => item.BaudRate).HasColumnName("baud_rate")
+            .HasComment("RTU 鮑率");
+        entity.Property(item => item.DataBits).HasColumnName("data_bits")
+            .HasComment("RTU 資料位元數");
+        entity.Property(item => item.Parity).HasColumnName("parity")
+            .HasComment("RTU 同位檢查");
+        entity.Property(item => item.StopBits).HasColumnName("stop_bits")
+            .HasComment("RTU 停止位元數");
+        entity.ToTable(table => table.HasComment("Modbus 連線：TCP 主機或 RTU 序列埠"));
     }
 }
