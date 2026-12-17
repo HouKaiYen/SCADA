@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import './page-tabs.css';
 
 /** 同一子系統的多個頁面；onLeave 回傳 false 時留在目前頁面。 */
@@ -16,16 +17,16 @@ export function PageTabs({
   return (
     <nav className="page-tabs" aria-label={label}>
       {pages.map(({ href, name }) => (
-        <a
+        <Link
           key={href}
-          href={href}
+          to={href}
           aria-current={href === current ? 'page' : undefined}
           onClick={(event) => {
             if (onLeave && !onLeave()) event.preventDefault();
           }}
         >
           {name}
-        </a>
+        </Link>
       ))}
     </nav>
   );

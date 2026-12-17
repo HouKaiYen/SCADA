@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { isConfigured, orderedSubsystems } from '@/features/subsystems';
 
 const monitoringLinks = [
@@ -19,9 +20,9 @@ export function PreviewMonitoringNavigation({ path }: { path: string }) {
         {configured.map(({ id, name }) => {
           const href = `/monitoring/subsystems/${id}`;
           return (
-            <a
+            <Link
               key={id}
-              href={href}
+              to={href}
               aria-current={
                 path === href || path.startsWith(`${href}/`)
                   ? 'page'
@@ -29,20 +30,20 @@ export function PreviewMonitoringNavigation({ path }: { path: string }) {
               }
             >
               {name}
-            </a>
+            </Link>
           );
         })}
       </section>
       <section aria-labelledby="monitoring-operations">
         <h2 id="monitoring-operations">警報、排程與分析</h2>
         {monitoringLinks.map(({ path: href, label }) => (
-          <a
+          <Link
             key={href}
-            href={href}
+            to={href}
             aria-current={path === href ? 'page' : undefined}
           >
             {label}
-          </a>
+          </Link>
         ))}
       </section>
     </nav>

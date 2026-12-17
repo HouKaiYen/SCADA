@@ -65,7 +65,7 @@ web/src/
 
 ### 5. 路由與工作階段
 
-以 `createBrowserRouter` 定義路由表，`/engineering/*` 與 `/monitoring/*` 各有版型與權限檢查（loader 讀取 `/api/auth/capabilities`）。既有網址與查詢參數（`?step=`、`?page=`、`?view=`、`from=alarm`）全部保留。離開確認以 `useBlocker` 與 `beforeunload` 實作，取代 `EngineeringSetup` 中的自製確認。正式部署 fallback 改為 `/engineering/{**path}`、`/monitoring/{**path}`、`/login` 等前端路由（併入 `split-scada-engineering-monitoring` 任務 1.3）。開發時 `vite.config.ts` 代理 `/api` 與 `/hubs`（含 WebSocket）到本機後端。
+以 `createBrowserRouter` 定義路由表，`/engineering/*` 與 `/monitoring/*` 各有版型與權限檢查（loader 讀取 `/api/auth/capabilities`；正式登入完成前暫以示範角色判斷，見任務 2.1）。既有網址與查詢參數（`?step=`、`?page=`、`?view=`、`from=alarm`）全部保留。離開確認以 `useBlocker` 與 `beforeunload` 實作，取代 `EngineeringSetup` 中的自製確認。正式部署 fallback 改為 `/engineering/{**path}`、`/monitoring/{**path}`、`/login` 等前端路由（併入 `split-scada-engineering-monitoring` 任務 1.3）。開發時 `vite.config.ts` 代理 `/api` 與 `/hubs`（含 WebSocket）到本機後端。
 
 ### 6. 改接順序與移除本機實作
 

@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { EquipmentIcon } from '@/shared/ui';
 import { isConfigured, orderedSubsystems } from '../api/subsystem-store';
 import { subsystemIcon } from '../model/subsystem-icons';
@@ -14,11 +15,11 @@ export function SubsystemList({ editing = false }: { editing?: boolean }) {
       <div className="subsystems">
         {items.length === 0 && <p>此案場尚未配置子系統。</p>}
         {items.map((item) => (
-          <a
+          <Link
             className="subsystem subsystem-entry"
             data-editing={editing || undefined}
             key={item.id}
-            href={`${prefix}/${item.id}`}
+            to={`${prefix}/${item.id}`}
           >
             <EquipmentIcon kind={subsystemIcon(item.id)} />
             <strong>{item.name}</strong>
@@ -30,12 +31,12 @@ export function SubsystemList({ editing = false }: { editing?: boolean }) {
                 <small>{item.asset}</small>
               </>
             )}
-          </a>
+          </Link>
         ))}
-        <a
+        <Link
           className="subsystem subsystem-entry"
           data-editing={editing || undefined}
-          href={
+          to={
             editing
               ? '/engineering/graphics/reliability'
               : '/monitoring/reliability'
@@ -44,7 +45,7 @@ export function SubsystemList({ editing = false }: { editing?: boolean }) {
           <EquipmentIcon kind="normal" />
           <strong>可靠度分析</strong>
           {editing && <small>選擇設備與運轉、過載點位</small>}
-        </a>
+        </Link>
       </div>
     </section>
   );

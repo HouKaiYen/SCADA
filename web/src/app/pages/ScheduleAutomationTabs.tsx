@@ -1,25 +1,27 @@
-import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { Schedules } from '@/features/schedules';
 import { AutomationRules } from '@/features/automation';
 import { ConflictDemo } from '@/features/automation';
 
 type Tab = 'schedules' | 'rules' | 'conflicts';
 
-const readTab = (): Tab => {
-  const view = new URLSearchParams(window.location.search).get('view');
-  return view === 'rules' || view === 'conflicts' ? view : 'schedules';
-};
+const tabOf = (view: string | null): Tab =>
+  view === 'rules' || view === 'conflicts' ? view : 'schedules';
 
 /** ⑥ 與監控區：排程與連動分為兩頁。 */
 export function ScheduleAutomationTabs({ editing }: { editing: boolean }) {
-  const [tab, setTab] = useState(readTab);
-  const open = (next: Tab) => {
-    const url = new URL(window.location.href);
-    if (next !== 'schedules') url.searchParams.set('view', next);
-    else url.searchParams.delete('view');
-    window.history.replaceState(window.history.state, '', url);
-    setTab(next);
-  };
+  const [search, setSearch] = useSearchParams();
+  const tab = tabOf(search.get('view'));
+  const open = (next: Tab) =>
+    setSearch(
+      (current) => {
+        const query = new URLSearchParams(current);
+        if (next !== 'schedules') query.set('view', next);
+        else query.delete('view');
+        return query;
+      },
+      { replace: true },
+    );
   return (
     <div className="automation-tabs">
       <div

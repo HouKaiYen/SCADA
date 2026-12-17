@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { useState } from 'react';
 
 export function PreviewSchedules({
@@ -22,7 +23,7 @@ export function PreviewSchedules({
           <dd>週一至週五</dd>
         </dl>
       ) : (
-        <a href="/monitoring/schedules/lighting">查看排程詳情</a>
+        <Link to="/monitoring/schedules/lighting">查看排程詳情</Link>
       )}
       {editing && (
         <form

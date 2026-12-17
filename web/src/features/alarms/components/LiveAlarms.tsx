@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { jumpHref, type LoggedAlarm } from '../model/auto-jump';
 import { useAlarmLog } from '../hooks/use-alarm-log';
 import './alarm-step.css';
@@ -31,7 +32,7 @@ export function AlarmHistory() {
     <section className="panel">
       <div className="alarm-section-heading">
         <h2>警報歷史</h2>
-        <a href="/monitoring/alarms/event">查看最新事件</a>
+        <Link to="/monitoring/alarms/event">查看最新事件</Link>
       </div>
       <ol className="alarm-history" aria-label="最近 10 筆警報紀錄">
         {historyEvents.map(({ time, title, recovered }) => (
@@ -113,12 +114,12 @@ function AlarmLine({
           </button>
         )}
         {item.href && (
-          <a
+          <Link
             className="alarm-line__button alarm-line__jump"
-            href={jumpHref(item.href)}
+            to={jumpHref(item.href)}
           >
             跳到圖控
-          </a>
+          </Link>
         )}
       </span>
     </li>
@@ -135,7 +136,7 @@ export function LiveAlarms({ view }: { view: 'summary' | 'live' | 'event' }) {
       <section className="panel wide">
         <div className="alarm-section-heading">
           <h2>即時警報</h2>
-          <a href="/monitoring/alarms">查看即時警報</a>
+          <Link to="/monitoring/alarms">查看即時警報</Link>
         </div>
         <ul className="alarm-lines">
           {alarms.slice(0, 5).map((item) => (
@@ -163,7 +164,7 @@ export function LiveAlarms({ view }: { view: 'summary' | 'live' | 'event' }) {
         {latest.rule && <p>由連動觸發：{latest.rule}</p>}
         <p>{latest.acknowledged ? confirmedText(latest) : '尚未確認'}</p>
         <div className="actions">
-          {latest.href && <a href={jumpHref(latest.href)}>開啟對應圖控</a>}
+          {latest.href && <Link to={jumpHref(latest.href)}>開啟對應圖控</Link>}
           {!latest.acknowledged && (
             <button className="primary" onClick={() => acknowledge(latest.id)}>
               確認警報

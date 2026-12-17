@@ -1,3 +1,5 @@
+import { useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 import { useState, type ReactNode } from 'react';
 import { monitoringControlSummary } from '../control-summary';
 import { loadEquipmentData } from '@/features/equipment';
@@ -112,7 +114,7 @@ function GraphicEmpty({ text, editing }: { text: string; editing: boolean }) {
     <section className="panel graphic-empty">
       <p>{text}</p>
       {editing ? (
-        <a href={pagesHref}>前往「子系統及頁面」</a>
+        <Link to={pagesHref}>前往「子系統及頁面」</Link>
       ) : (
         <p>請由工程人員在「子系統及頁面」設定。</p>
       )}
@@ -148,11 +150,10 @@ function GraphicPages({
   pages: readonly SitePage[];
 }) {
   // 網址可指定開啟的頁面（例如警報跳轉），找不到時為第一頁
+  const [search] = useSearchParams();
+  const requestedPage = search.get('page');
   const [initialFloor] = useState(
-    () =>
-      pages.find(
-        ({ id }) => id === new URLSearchParams(location.search).get('page'),
-      ) ?? pages[0],
+    () => pages.find(({ id }) => id === requestedPage) ?? pages[0],
   );
   const [floor, setFloor] = useState(initialFloor);
   const src = usePlanSrc(floor.plan);
