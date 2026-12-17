@@ -46,7 +46,7 @@ internal sealed partial class AlarmWorker(
 
         foreach (IGrouping<Guid, Reading> group in readings.GroupBy(item => item.Source.RuleId))
         {
-            Guid[] triggered = group.Where(item => IsValid(item) && item.Latest!.Value == item.Source.ActiveValue)
+            Guid[] triggered = group.Where(item => IsValid(item) && Matches(item.Source, item.Latest!.Value!.Value))
                 .Select(item => item.Source.PointId).Order().ToArray();
             bool incomplete = group.Any(item => !IsValid(item));
             if (!active.TryGetValue(group.Key, out AlarmEvent? existing))
@@ -85,6 +85,14 @@ internal sealed partial class AlarmWorker(
             await updates.AlarmsChangedAsync();
         }
     }
+
+    /// <summary>來源條件是否成立：equals 比對 ActiveValue，above／below 比對門檻。</summary>
+    internal static bool Matches(AlarmSource source, double value) => source.Condition switch
+    {
+        "above" => source.Threshold is double limit && value > limit,
+        "below" => source.Threshold is double limit && value < limit,
+        _ => value == source.ActiveValue
+    };
 
     private static bool IsValid(Reading reading) =>
         reading.Enabled && reading.Latest is { Quality: "good", Value: not null };
