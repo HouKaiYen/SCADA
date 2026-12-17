@@ -44,10 +44,10 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         }
 
         string name = input.Name?.Trim() ?? "";
-        List<Error> errors = await ValidateAsync(name, input.SubsystemId, input.PageId, input.Icon, token);
-        if (errors.Count > 0)
+        ValidationFailure rejected = await ValidateAsync(name, input.SubsystemId, input.PageId, input.Icon, token);
+        if (rejected.HasErrors)
         {
-            return OperationResult.Rejected(new { errors });
+            return OperationResult.Rejected(rejected);
         }
 
         EquipmentItem item = new()
@@ -82,10 +82,10 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         }
 
         string name = input.Name?.Trim() ?? "";
-        List<Error> errors = await ValidateAsync(name, input.SubsystemId, input.PageId, input.Icon, token);
-        if (errors.Count > 0)
+        ValidationFailure rejected = await ValidateAsync(name, input.SubsystemId, input.PageId, input.Icon, token);
+        if (rejected.HasErrors)
         {
-            return OperationResult.Rejected(new { errors });
+            return OperationResult.Rejected(rejected);
         }
 
         item.Name = name;
@@ -117,39 +117,46 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         return OperationResult.Applied;
     }
 
-    private async Task<List<Error>> ValidateAsync(string name, string? subsystemId, Guid? pageId, string? icon,
+    private async Task<ValidationFailure> ValidateAsync(string name, string? subsystemId, Guid? pageId, string? icon,
         CancellationToken token)
     {
         List<Error> errors = [];
+        ValidationFailure failure = new() { Details = errors };
+        void Reject(string code, string field, string message)
+        {
+            errors.Add(new Error(code, field));
+            failure.Add(field, message);
+        }
+
         if (name.Length == 0)
         {
-            errors.Add(new Error("blank", "name"));
+            Reject("blank", "name", "設備名稱不可空白");
         }
         else if (name.Length > MaxNameLength)
         {
-            errors.Add(new Error("tooLong", "name"));
+            Reject("tooLong", "name", $"設備名稱不可超過 {MaxNameLength} 字");
         }
         if (icon is { Length: 0 or > MaxIconLength })
         {
-            errors.Add(new Error("invalidIcon", "icon"));
+            Reject("invalidIcon", "icon", "設備圖示不正確");
         }
 
         SiteSubsystem? subsystem = subsystemId is null ? null
             : await database.Set<SiteSubsystem>().AsNoTracking().SingleOrDefaultAsync(item => item.Id == subsystemId, token);
         if (subsystem is null)
         {
-            errors.Add(new Error("unknownSubsystem", "subsystemId"));
+            Reject("unknownSubsystem", "subsystemId", "沒有這個子系統，請先在「子系統及頁面」設定");
         }
         else if (!subsystem.Enabled)
         {
-            errors.Add(new Error("subsystemDisabled", "subsystemId"));
+            Reject("subsystemDisabled", "subsystemId", "子系統尚未啟用");
         }
         else if (pageId is not Guid page || !await database.Set<SiteSubsystemPage>()
             .AnyAsync(link => link.SubsystemId == subsystemId && link.PageId == page, token))
         {
-            errors.Add(new Error("pageNotConfigured", "pageId"));
+            Reject("pageNotConfigured", "pageId", "此頁面不在子系統配置的頁面中");
         }
-        return errors;
+        return failure;
     }
 
     private async Task<OperationResult?> SaveAsync(CancellationToken token)
@@ -168,7 +175,9 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
             SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ux_equipment_name"
         })
         {
-            return OperationResult.Rejected(new { errors = new[] { new Error("duplicate", "name") } });
+            ValidationFailure duplicate = new() { Details = new[] { new Error("duplicate", "name") } };
+            duplicate.Add("name", "同一子系統同一頁面已有相同名稱的設備");
+            return OperationResult.Rejected(duplicate);
         }
         catch (DbUpdateException error) when (error.InnerException is PostgresException
         {

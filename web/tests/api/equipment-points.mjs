@@ -39,7 +39,8 @@ export async function verifyEquipmentPoints(client, url, administrator) {
   });
   const errorCodes = async response => {
     assert.equal(response.status, 400);
-    return (await response.json()).errors.map(error => error.code);
+    assert.ok(response.headers.get('content-type').startsWith('application/problem+json'));
+    return (await response.json()).details.map(error => error.code);
   };
 
   assert.equal((await fetch(url + '/api/equipment')).status, 401);
@@ -170,13 +171,15 @@ async function verifyPointPublishing(client, send, errorCodes, operator, ahu, f5
   const preview = await send('POST', path + '/preview', missing);
   assert.equal(preview.status, 200);
   const previewed = await preview.json();
-  assert.deepEqual(previewed.errors.map(error => [error.code, error.detail]),
+  assert.deepEqual(previewed.details.map(error => [error.code, error.detail]),
     [['missingRegister', { area: 'holdingRegister', address: 6 }]]);
+  assert.deepEqual(previewed.errors, { 'points[6].addressId': ['需要連續的暫存器，尚未建立 40007'] });
   assert.equal(previewed.diff.added.length, 1);
   assert.deepEqual(await errorCodes(await send('PUT', path, missing)), ['missingRegister']);
   const sameBit = extra({ addressId: a.hr0, decode: { mode: 'registerBit', bit: 0 } });
   const conflicts = await (await send('POST', path + '/preview', sameBit)).json();
-  assert.deepEqual(conflicts.errors.map(error => [error.code, error.detail.pointId]), [['conflict', id.fire]]);
+  assert.deepEqual(conflicts.details.map(error => [error.code, error.detail.pointId]), [['conflict', id.fire]]);
+  assert.deepEqual(conflicts.errors, { 'points[6].addressId': ['位址已被「火警」使用'] });
   assert.deepEqual(await errorCodes(await send('PUT', path, sameBit)), ['conflict']);
 
   const fan = crypto.randomUUID();
@@ -187,9 +190,11 @@ async function verifyPointPublishing(client, send, errorCodes, operator, ahu, f5
     { id: crypto.randomUUID(), name: '運轉', addressId: a.coil0, decode: direct() },
   ] });
   assert.equal(taken.status, 400);
-  const [takenError] = (await taken.json()).errors;
+  const takenBody = await taken.json();
+  const [takenError] = takenBody.details;
   assert.deepEqual([takenError.code, takenError.detail.equipmentName, takenError.detail.pointName],
     ['conflict', '空調箱 AHU-01', '運轉']);
+  assert.deepEqual(takenBody.errors, { 'points[0].addressId': ['位址已被「空調箱 AHU-01」的「運轉」使用'] });
   assert.equal((await send('PUT', path, body)).status, 409, '舊修訂號');
   assert.equal((await send('GET', path).then(response => response.json())).revision, 2);
   console.log('PASS: equipment-points / missing register, address conflicts and stale revision are rejected');
@@ -218,6 +223,13 @@ async function verifyPointPublishing(client, send, errorCodes, operator, ahu, f5
     { id: crypto.randomUUID(), name: '運轉', addressId: a.coil0, decode: direct() },
   ] })).status, 200);
   assert.equal((await enabled([a.coil0]))[a.coil0], true);
+  const site = await (await send('GET', '/api/site/configuration')).json();
+  const withoutFanPage = await send('PUT', '/api/site/configuration', {
+    revision: site.revision, pages: site.pages,
+    subsystems: site.subsystems.map(item => item.id === 'ventilation' ? { ...item, enabled: false, pageIds: [] } : item),
+  });
+  assert.equal(withoutFanPage.status, 400, '取消仍有設備的子系統頁面被拒絕');
+  assert.deepEqual((await withoutFanPage.json()).errors, { '': ['取消配置的子系統頁面仍有設備，請先移動或刪除設備'] });
   assert.equal((await send('DELETE', '/api/equipment/' + fan)).status, 204);
   assert.equal((await enabled([a.coil0]))[a.coil0], false);
   assert.equal((await send('DELETE', '/api/equipment/' + ahu)).status, 204);
