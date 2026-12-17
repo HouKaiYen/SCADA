@@ -29,6 +29,7 @@ import {
   createRealtimeConnection,
   useRealtimeStatus,
 } from '@/shared/realtime';
+import { SiteConfigGate } from '@/features/site';
 import { LoadError, LoadingBlock } from '@/shared/ui';
 import { EquipmentIconGallery } from './pages/gallery/EquipmentIconGallery';
 import { previewRoutes, type PageHandle } from './preview-routes';
@@ -202,7 +203,9 @@ function Workspace() {
       {access === 'forbidden' ? (
         <Link to="/monitoring">返回監控總覽</Link>
       ) : (
-        <Outlet />
+        <SiteConfigGate>
+          <Outlet />
+        </SiteConfigGate>
       )}
     </PreviewWorkspace>
   );

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { demoPlan, planSizeOf, type FloorPlan } from './floor-plan';
 import { assignPlan, reshapedPages } from './site-pages';
-import { loadSiteConfig, saveSiteConfig } from '../api/site-config-store';
 
 const plan = (id: string, width: number, height: number): FloorPlan => ({
   id,
@@ -9,14 +8,6 @@ const plan = (id: string, width: number, height: number): FloorPlan => ({
   width,
   height,
 });
-
-function memoryStorage() {
-  const data = new Map<string, string>();
-  return {
-    getItem: (key: string) => data.get(key) ?? null,
-    setItem: (key: string, value: string) => void data.set(key, value),
-  };
-}
 
 describe('頁面平面圖', () => {
   const pages = [
@@ -45,35 +36,5 @@ describe('頁面平面圖', () => {
       width: 1515,
       height: 500,
     });
-  });
-});
-
-describe('平面圖的保存', () => {
-  const load = (pages: unknown) => {
-    const storage = memoryStorage();
-    storage.setItem('scada-preview-site-floors', JSON.stringify(pages));
-    return loadSiteConfig([], storage).pages.map((item) => item.plan);
-  };
-
-  it('先前儲存的預設樓層沿用示範圖，自建頁面沒有圖面', () => {
-    expect(
-      load([
-        { id: '3F', name: '三樓' },
-        { id: 'x', name: '冰水系統圖' },
-      ]),
-    ).toEqual([demoPlan, undefined]);
-  });
-
-  it('移除圖面後重新載入不會恢復示範圖', () => {
-    const storage = memoryStorage();
-    const config = loadSiteConfig([], storage);
-    const pages = assignPlan(config.pages, ['3F'], null);
-    saveSiteConfig({ ...config, pages }, storage);
-    expect(loadSiteConfig([], storage).pages[0].plan).toBeNull();
-    expect(loadSiteConfig([], storage).pages[1].plan).toEqual(demoPlan);
-  });
-
-  it('圖面資料損壞時視為沒有圖面', () => {
-    expect(load([{ id: 'x', name: 'B1', plan: { id: 1 } }])).toEqual([null]);
   });
 });

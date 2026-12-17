@@ -139,7 +139,7 @@ const pages: Record<
   },
   'legacy-subsystems': {
     title: '工程建置流程',
-    element: <Navigate to="/engineering?step=floors" replace />,
+    element: <Navigate to="/engineering?step=pages" replace />,
   },
   'legacy-schedules': {
     title: '工程建置流程',

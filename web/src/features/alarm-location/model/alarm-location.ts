@@ -6,10 +6,9 @@ import {
   type Equipment,
   type EquipmentData,
 } from '@/features/equipment';
-import { loadSiteConfig, planSizeOf, planWidth } from '@/features/site';
+import { currentSiteConfig, planSizeOf, planWidth } from '@/features/site';
 import { covers, listedCameras } from '@/features/cameras';
 import { loadCameras } from '@/features/cameras';
-import { subsystems } from '@/features/subsystems';
 
 /** 沒有平面圖時以預設圖面大小判斷攝影機（與示範圖相同比例） */
 const defaultSize = { width: planWidth, height: Math.round(planWidth * 0.713) };
@@ -19,7 +18,7 @@ const defaultSize = { width: planWidth, height: Math.round(planWidth * 0.713) };
  * 以及同頁攝影機中照得到它的（含手動加入、排除）。
  */
 export function locationOf(equipment: Equipment, data: EquipmentData) {
-  const floor = loadSiteConfig(subsystems.map(({ id }) => id)).pages.find(
+  const floor = currentSiteConfig().pages.find(
     ({ id }) => id === equipment.pageId,
   );
   if (!floor) return undefined;

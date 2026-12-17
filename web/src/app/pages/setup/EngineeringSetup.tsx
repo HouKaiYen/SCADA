@@ -5,7 +5,7 @@ import { AlarmPage } from './AlarmPage';
 import { CommunicationPage } from './CommunicationPage';
 import { AssignmentPage } from './AssignmentPage';
 import { ScheduleAutomationTabs } from '../ScheduleAutomationTabs';
-import { loadSiteConfig } from '@/features/site';
+import { currentSiteConfig } from '@/features/site';
 import { SubsystemList, isConfigured, subsystems } from '@/features/subsystems';
 import { PreviewSubsystemSettings } from './PreviewSubsystems';
 import {
@@ -32,7 +32,7 @@ const statusLabels: Record<StepStatus, { icon: string; text: string }> = {
 const leaveMessage = '子系統及頁面有未儲存的變更，確定要離開嗎？';
 
 function readStatuses() {
-  const config = loadSiteConfig(subsystems.map((item) => item.id));
+  const config = currentSiteConfig();
   return stepStatuses({
     siteReady: isSiteReady({
       floorCount: config.pages.length,
@@ -210,7 +210,7 @@ function StepContent({
   onSaved: () => void;
 }): ReactNode {
   switch (step.key) {
-    case 'floors':
+    case 'pages':
       return (
         <PreviewSubsystemSettings
           onDirtyChange={onDirtyChange}

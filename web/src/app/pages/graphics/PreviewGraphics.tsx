@@ -7,7 +7,7 @@ import { IntercomFloorPlan } from '@/features/intercom';
 import { LightingEditor } from '@/features/lighting';
 import { LightingGraphic } from '@/features/lighting';
 import {
-  loadSiteConfig,
+  currentSiteConfig,
   isBoardPage,
   type SitePage,
   planSizeOf,
@@ -107,7 +107,7 @@ const hasIntercom = (pageId: string) =>
     (item) => item.subsystemId === 'intercom' && item.pageId === pageId,
   );
 
-const pagesHref = '/engineering?step=floors';
+const pagesHref = '/engineering?step=pages';
 
 function GraphicEmpty({ text, editing }: { text: string; editing: boolean }) {
   return (
@@ -129,7 +129,7 @@ export function PreviewGraphic(props: {
 }) {
   const { subsystem, editing } = props;
   const [pages] = useState(() => {
-    const config = loadSiteConfig([subsystem.id]);
+    const config = currentSiteConfig();
     const ids = config.subsystemPages[subsystem.id];
     return config.pages.filter(({ id }) => ids.includes(id));
   });
