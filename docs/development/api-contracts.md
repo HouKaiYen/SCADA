@@ -21,6 +21,13 @@
 | `POST /api/licensing/import` | 管理員提交 `{payload,signature}` 簽章授權 |
 | `GET /api/audit?limit=50` | 管理員唯讀查詢，`limit` 為 1–200 |
 
+## 案場配置
+
+| 方法與路徑 | 請求或回應 |
+|---|---|
+| `GET /api/site/configuration` | 已登入可讀。`{revision,pages,subsystems}`：`pages` 為 `{id,name}` 由下到上；`subsystems` 涵蓋全部子系統代碼，每筆 `{id,enabled,pageIds}`。初始為修訂號 0、無頁面、全部未啟用 |
+| `PUT /api/site/configuration` | 具匯入權限可送讀取時的 `revision` 與整份 `pages`、`subsystems`，新頁面用前端產生的 UUID，未列出的既有頁面視為刪除，未列出的子系統視為未啟用且無頁面。成功 200 回傳新設定並遞增修訂號；修訂號不符 409；驗證失敗 400 與 `{errors:[{target,id,code,subsystems?}]}`，`code` 為 `blank`、`tooLong`、`duplicate`、`duplicateId`、`unknownSubsystem`、`duplicateSubsystem`、`unknownPage`、`noPages`、`inUse`（移除仍被子系統配置的頁面，`subsystems` 列出使用中的子系統）。稽核操作代碼 `site.configuration.save` |
+
 ## 點位、圖控及警報
 
 管理員可瀏覽所有圖控，其他角色的清單、頁面配置、背景與即時快照依 `graphic-page` 類型的 `view` 授權判斷，資源 ID 使用頁面 slug。已登入且無權限的直接請求回傳 403。修改角色授權後，現有登入工作階段的後續 HTTP 請求會套用新權限。

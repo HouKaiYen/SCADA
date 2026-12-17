@@ -29,7 +29,7 @@
 ## 3. 伺服器端保存
 
 - [x] 3.1 新增 `Modules/Site/` 與 EF Core 遷移，建立 `site_pages`（名稱忽略大小寫唯一）、`site_subsystems`、`site_subsystem_pages`（頁面外鍵 RESTRICT）與 `site_configuration` 版本列，初始無資料。以 `dotnet build SCADA.slnx`、`dotnet format SCADA.slnx --verify-no-changes --no-restore` 及 `pwsh -File tests/Test-CodeOrganization.ps1` 驗證，並確認空資料庫套用遷移後讀取為空白配置。
-- [ ] 3.2 實作 `GET`／`PUT /api/site/configuration`：已登入可讀、`AccountsModule.Import` 可寫，伺服器端驗證名稱、未知子系統、未知頁面、已啟用子系統至少一頁與刪除使用中頁面，revision 衝突回 409，整份設定單一交易替換並記錄稽核。新增 `web/tests/api/site-configuration.mjs` 並由 `npm --prefix web run test:bdd` 驗證：空白初始配置、成功儲存後另一工作階段讀到新設定、操作員修改 403 且資料不變、未登入 401、各項驗證錯誤 400 且資料不變、舊 revision 409、稽核紀錄含成功與拒絕。同步更新 API 契約文件。
+- [x] 3.2 實作 `GET`／`PUT /api/site/configuration`：已登入可讀、`AccountsModule.Import` 可寫，伺服器端驗證名稱、未知子系統、未知頁面、已啟用子系統至少一頁與刪除使用中頁面，revision 衝突回 409，整份設定單一交易替換並記錄稽核。新增 `web/tests/api/site-configuration.mjs` 並由 `npm --prefix web run test:bdd` 驗證：空白初始配置、成功儲存後另一工作階段讀到新設定、操作員修改 403 且資料不變、未登入 401、各項驗證錯誤 400 且資料不變、舊 revision 409、稽核紀錄含成功與拒絕。同步更新 API 契約文件。
 - [ ] 3.3 設定頁改用 `site-configuration-api.ts` 載入與儲存，移除 `site-config-store.ts` 及其測試，步驟 key `floors` 與 localStorage 鍵改為 page 命名（型別與欄位已於 `standardize-codebase-architecture` 3.2 改名）；伺服器 400 錯誤對應到頁面或子系統列，409 提示設定已被更新並可重新載入；空白配置時提示先建立頁面。監控總覽與子系統路由改依 API 的子系統啟用狀態，移除 localStorage 的 `isConfigured`／`setConfigured`。以 lint、typecheck、test、format 驗證，並在瀏覽器以兩個工作階段驗證儲存後另一方重新載入可見、同時編輯時後者收到衝突提示、空白配置時監控總覽提示尚未配置子系統。
 - [ ] 3.4 平面圖與子系統順序的保存：`site_plans`、`site_pages.plan_id`、`site_subsystems.sort_order` 遷移，`POST`／`GET /api/site/plans`，未使用圖檔的清理。擴充 `web/tests/api/site-configuration.mjs` 驗證上傳 PNG 與 JPEG、拒絕 PDF、偽裝副檔名與超過 20 MB、多頁共用、操作員上傳 403、未登入取圖 401，以及順序儲存後依序回傳。
 

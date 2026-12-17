@@ -11,7 +11,7 @@ internal static class OperationResponse
         {
             OperationStatus.Completed => Results.Ok(result.Data),
             OperationStatus.Created => Results.Json(result.Data, statusCode: StatusCodes.Status201Created),
-            OperationStatus.Invalid => Results.BadRequest(),
+            OperationStatus.Invalid => result.Data is null ? Results.BadRequest() : Results.BadRequest(result.Data),
             OperationStatus.Missing => Results.NotFound(),
             OperationStatus.Conflict => Results.Conflict(),
             OperationStatus.Applied => Results.NoContent(),
