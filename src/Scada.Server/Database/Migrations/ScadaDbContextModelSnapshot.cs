@@ -268,6 +268,13 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("port")
                         .HasComment("TCP 埠號（rtu 時為空）");
 
+                    b.Property<int>("Retries")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("retries")
+                        .HasComment("逾時後的重試次數，0–5");
+
                     b.Property<string>("SerialPort")
                         .HasColumnType("text")
                         .HasColumnName("serial_port")
@@ -277,6 +284,13 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("stop_bits")
                         .HasComment("RTU 停止位元數");
+
+                    b.Property<int>("TimeoutMs")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1000)
+                        .HasColumnName("timeout_ms")
+                        .HasComment("等待回應的逾時（毫秒），100–10000");
 
                     b.Property<string>("Transport")
                         .IsRequired()
@@ -289,11 +303,20 @@ namespace Scada.Server.Database.Migrations
                     b.HasIndex("SerialPort")
                         .IsUnique();
 
+                    b.HasIndex("Host", "Port")
+                        .IsUnique()
+                        .HasDatabaseName("ux_modbus_connections_tcp_endpoint")
+                        .HasFilter("transport = 'tcp'");
+
                     b.ToTable("scada_modbus_connections", null, t =>
                         {
                             t.HasComment("Modbus 連線：TCP 主機或 RTU 序列埠");
 
                             t.HasCheckConstraint("ck_modbus_connection_parameters", "(transport = 'tcp' AND host IS NOT NULL AND btrim(host) <> ''\n    AND port IS NOT NULL AND port BETWEEN 1 AND 65535\n    AND serial_port IS NULL AND baud_rate IS NULL AND data_bits IS NULL\n    AND parity IS NULL AND stop_bits IS NULL)\nOR\n(transport = 'rtu' AND host IS NULL AND port IS NULL\n    AND serial_port IS NOT NULL AND serial_port ~ '^COM[1-9][0-9]*$'\n    AND baud_rate IS NOT NULL AND baud_rate > 0 AND data_bits = 8 AND data_bits IS NOT NULL\n    AND parity IS NOT NULL AND parity IN ('none', 'even', 'odd')\n    AND stop_bits IS NOT NULL AND stop_bits IN (1, 2))");
+
+                            t.HasCheckConstraint("ck_modbus_connection_retries", "retries BETWEEN 0 AND 5");
+
+                            t.HasCheckConstraint("ck_modbus_connection_timeout", "timeout_ms BETWEEN 100 AND 10000");
                         });
                 });
 
@@ -1341,6 +1364,12 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnType("text")
                         .HasColumnName("name")
                         .HasComment("點位名稱");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("note")
+                        .HasComment("備註（通訊位址的說明）");
 
                     b.HasKey("Id")
                         .HasName("scada_points_pkey");

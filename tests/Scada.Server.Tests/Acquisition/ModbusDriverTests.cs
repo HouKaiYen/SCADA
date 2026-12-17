@@ -12,7 +12,8 @@ public sealed class ModbusDriverTests
     [Fact]
     public async Task RtuBusChecksFramesKeepsRequestOrderReadsWritesAndTimesOut()
     {
-        ModbusConnection connection = new(Guid.NewGuid(), "rtu", null, null, "COM7", 19200, 8, "even", 1);
+        ModbusConnection connection = new(Guid.NewGuid(), "rtu", null, null, "COM7", 19200, 8, "even", 1,
+            TimeoutMs: 1000, Retries: 0);
         Dictionary<byte, ushort> registers = new() { [1] = 100, [2] = 200 };
         List<byte> requests = [];
         using ModbusDriver driver = new(config =>
@@ -30,6 +31,19 @@ public sealed class ModbusDriverTests
         await Assert.ThrowsAsync<TimeoutException>(() =>
             driver.ReadAsync(connection, second with { UnitId = 3 }, Register, default));
         Assert.True(requests.SequenceEqual(new byte[] { 1, 2, 2, 2, 3 }), "Unexpected RTU request order.");
+    }
+
+    [Fact]
+    public async Task TimedOutRequestsAreRetriedAsConfiguredBeforeFailing()
+    {
+        ModbusConnection connection = new(Guid.NewGuid(), "rtu", null, null, "COM3", 9600, 8, "none", 1,
+            TimeoutMs: 100, Retries: 2);
+        List<byte> requests = [];
+        using ModbusDriver driver = new(_ => new SimulatedRtu([], requests));
+        ModbusDevice silent = new(Guid.NewGuid(), connection.Id, "rtu", 3);
+
+        await Assert.ThrowsAsync<TimeoutException>(() => driver.ReadAsync(connection, silent, Register, default));
+        Assert.True(requests.SequenceEqual(new byte[] { 3, 3, 3 }), "A silent unit should be asked once plus two retries.");
     }
 
     [Fact]

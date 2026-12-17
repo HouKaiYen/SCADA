@@ -30,6 +30,7 @@ import { verifyModbusConfiguration } from './modbus-configuration.mjs';
 import { verifyModbusTcp } from './modbus-tcp.mjs';
 import { verifyPointQuota } from './point-quota.mjs';
 import { verifyReliability } from './reliability.mjs';
+import { verifyAcquisitionConnections } from './acquisition-connections.mjs';
 import { verifySiteConfiguration } from './site-configuration.mjs';
 import { verifyEquipmentPoints } from './equipment-points.mjs';
 
@@ -146,7 +147,7 @@ try {
       ['20261201112430_Baseline']);
     assert.deepEqual(history.rows, [{ MigrationId: '20261201112430_Baseline' }]);
     const categories = await client.query('SELECT count(*)::integer AS count FROM scada_device_categories');
-    assert.equal(categories.rows[0].count, 12);
+    assert.equal(categories.rows[0].count, 13);
     console.log('PASS: adopt-ef-core / baseline and initial categories persist across restart');
 
     const scenario = await readFile(new URL('point-identity.sql', fixtures), 'utf8');
@@ -167,6 +168,8 @@ try {
     await verifySiteConfiguration(url, administrator, client);
     await verifyEquipmentPoints(client, url, administrator);
     await verifyAudit(url, administrator);
+    // 稽核查詢只回傳最近 200 筆；通訊測試產生大量稽核事件，放在稽核驗收之後。
+    await verifyAcquisitionConnections(client, url, administrator);
     await verifyModbusConfiguration(client);
     await verifyModbusTcp(client, url, administrator);
     await verifyRealtimeNotification(url, administrator, 'AlarmsChanged',

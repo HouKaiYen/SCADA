@@ -20,9 +20,16 @@ internal sealed class ModbusConnectionConfiguration : IEntityTypeConfiguration<M
                     AND parity IS NOT NULL AND parity IN ('none', 'even', 'odd')
                     AND stop_bits IS NOT NULL AND stop_bits IN (1, 2))
                 """));
+        entity.ToTable(table =>
+        {
+            table.HasCheckConstraint("ck_modbus_connection_timeout", "timeout_ms BETWEEN 100 AND 10000");
+            table.HasCheckConstraint("ck_modbus_connection_retries", "retries BETWEEN 0 AND 5");
+        });
         entity.HasKey(item => item.Id);
         entity.HasAlternateKey(item => new { item.Id, item.Transport });
         entity.HasIndex(item => item.SerialPort).IsUnique();
+        entity.HasIndex(item => new { item.Host, item.Port }).IsUnique().HasFilter("transport = 'tcp'")
+            .HasDatabaseName("ux_modbus_connections_tcp_endpoint");
         entity.Property(item => item.Id).HasColumnName("id")
             .HasComment("連線識別碼");
         entity.Property(item => item.Transport).HasColumnName("transport")
@@ -41,6 +48,10 @@ internal sealed class ModbusConnectionConfiguration : IEntityTypeConfiguration<M
             .HasComment("RTU 同位檢查");
         entity.Property(item => item.StopBits).HasColumnName("stop_bits")
             .HasComment("RTU 停止位元數");
+        entity.Property(item => item.TimeoutMs).HasColumnName("timeout_ms").HasDefaultValue(1000)
+            .HasComment("等待回應的逾時（毫秒），100–10000");
+        entity.Property(item => item.Retries).HasColumnName("retries").HasDefaultValue(1)
+            .HasComment("逾時後的重試次數，0–5");
         entity.ToTable(table => table.HasComment("Modbus 連線：TCP 主機或 RTU 序列埠"));
     }
 }
