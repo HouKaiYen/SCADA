@@ -41,7 +41,7 @@
 - 正規化至第三正規化：會被引用、查詢或篩選的資料拆成資料表並以外鍵與 check constraint 保證；整筆讀寫的參數（解碼格式、字組順序等）才用 `jsonb`；可由其他欄位推導的資料不保存（控制動作由開關文字、代碼與按鈕式推導，不存 `actions`）。警報事件快照為刻意的反正規化，保留發生當下內容。
 - 命名 snake_case；約束名 `pk_`／`fk_`／`ck_`／`ux_`／`ix_` 前綴；時間 `timestamptz`；列舉用 `text`＋check；警報等級 `smallint`（1 重大、3 一般、5 提示）；文字欄位 check 非空白。
 - 外鍵明確標示刪除行為：從屬資料 `CASCADE`，被引用不可刪 `RESTRICT`。同設備限制以組合外鍵 `(equipment_id, point_id)` 保證。
-- 修訂號 `revision int` 只在設備層（整批發布），作為並行控制。
+- 修訂號 `revision int` 只在設備層（每次修改整批套用），作為並行控制。
 - 布林欄位一律有資料庫預設值 false（警報開關狀態 `armed` 預設 true）。
 - EF Core 無法描述的約束於遷移以 SQL 建立並在設定檔註明：名稱忽略大小寫唯一的運算式索引、組合外鍵刪除時只清空單一欄位（`ON DELETE SET NULL (欄位)`，PostgreSQL 15 以上）。
 - **每張資料表與每個欄位以 EF Core `HasComment` 寫中文說明**，遷移後成為資料庫註解；以測試檢查所有資料表與欄位皆有註解（既有資料表一併補齊）。
@@ -69,7 +69,7 @@
 
 ### 2. 位址啟用與額度
 
-分配（發布）時把引用到的原始點設為 `Enabled`，並沿用 `PointActivation` 的額度檢查（整批不部分啟用）；超額時整批發布失敗。原始點不再被任何設備點位或來源引用時設為不啟用。
+分配（修改生效）時把引用到的原始點設為 `Enabled`，並沿用 `PointActivation` 的額度檢查（整批不部分啟用）；超額時該次修改整批不套用。原始點不再被任何設備點位或來源引用時設為不啟用。
 
 ### 3. 控制設定入庫與寫入編碼
 
@@ -80,7 +80,7 @@
 
 ### 4. 警報
 
-點位警報發布時建立或更新對應的 `AlarmRule`（名稱＝警報文字、類別＝子系統、優先級：重大 1、一般 3、提示 5、頁面＝設備所在圖控）與 `AlarmSource`。`AlarmSource` 新增 `condition`（`equals`、`above`、`below`）與 `threshold`；`ActiveValue` 保留給 `equals`。`AlarmWorker` 依條件判斷，資料品質無效時沿用既有「資料不完整」處理。數位條件以解碼後的邏輯值判斷，因此反向點位不需特別處理。多狀態點位（代碼對照、以代碼顯示的位元欄位、多位元組合）每個有等級的代碼各建立一筆 `AlarmRule`＋`AlarmSource`（`equals` 該代碼），同一點位的規則共用一組警報開關。
+點位警報修改生效時建立或更新對應的 `AlarmRule`（名稱＝警報文字、類別＝子系統、優先級：重大 1、一般 3、提示 5、頁面＝設備所在圖控）與 `AlarmSource`。`AlarmSource` 新增 `condition`（`equals`、`above`、`below`）與 `threshold`；`ActiveValue` 保留給 `equals`。`AlarmWorker` 依條件判斷，資料品質無效時沿用既有「資料不完整」處理。數位條件以解碼後的邏輯值判斷，因此反向點位不需特別處理。多狀態點位（代碼對照、以代碼顯示的位元欄位、多位元組合）每個有等級的代碼各建立一筆 `AlarmRule`＋`AlarmSource`（`equals` 該代碼），同一點位的規則共用一組警報開關。
 
 警報群組取代成員（2026-12-14 決定）：點位加入警報群組後，其警報來源（含多狀態點位的各代碼）併入群組的 `AlarmRule` 作為該規則的多個 `AlarmSource`，不另建單點規則；群組任一來源成立即發生、所有來源可確認正常才恢復，沿用 `alarm-management` 的「通用警報群組」。點位離開群組時恢復為單點規則。事件快照的 `triggered_point_ids` 保留觸發的成員，供追查。替代方案：單點與群組各自產生警報，可直接追查單點，但值班人員會看到重複警報，不採用。
 
@@ -106,7 +106,7 @@
 - `GET /api/equipment?subsystem=&page=`、`POST /api/equipment`、`PUT`／`DELETE /api/equipment/{id}`。
 - `GET /api/equipment/{id}/points`：點位與設定、修訂號。
 - `POST /api/equipment/{id}/points/preview`：驗證並回傳差異（衝突、缺暫存器、來源、額度）。
-- `PUT /api/equipment/{id}/points`：帶修訂號整批發布，衝突 409，額度不足 409，驗證錯誤 400。
+- `PUT /api/equipment/{id}/points`：帶修訂號整批套用（前端每次編輯自動送出，沒有另外的發布步驟，使用者決定 2026-12-17；階段性退回見 `add-config-versions`），衝突 409，額度不足 409，驗證錯誤 400。
 - 點位以起始位址 `addressId` 加解碼設定送出，數值型別所需的後續暫存器由伺服器依同一模組、同一位址區的連續位址取得，缺少時回報 `missingRegister`；代碼對照的代碼取自 `states`。點位佔用：暫存器位元只佔用該位元，其餘佔用全部數值來源，小數位與放大倍率來源不佔用。
 - `GET /api/points/{id}/latest` 沿用，供預覽的實際讀值。
 - 原始暫存器值沿用 `add-communication-connections` 決策 5b 的 `GET /api/acquisition/modules/{id}/readings?area=&offset=&count=`（與 ② 位址原始值同一支，2026-12-16 合併原本的 `/api/modules/{id}/registers`）：③ 以點位起始位址、`count` ≤ 4 呼叫，每個位址回傳 `value` 或失敗原因（`timeout`／`exception`＋例外碼／`offline`／`notCreated`）與 `readAt`。供 ③ 資料型別比對自動帶入；前端於開啟點位設定與按「重新讀取」時呼叫，不持續輪詢。

@@ -18,7 +18,7 @@
 
 #### Scenario: 修改訊號型別
 
-- **WHEN** 工程人員將 Holding Register 數值點位由唯讀改為可控制並發布
+- **WHEN** 工程人員將 Holding Register 數值點位由唯讀改為可控制
 - **THEN** 點位訊號型別由 AI 變為 AO，卡片改以設定值控制呈現
 
 ## REMOVED Requirements
@@ -51,7 +51,7 @@
 
 **Reason**: 編輯改為以設備為主並從通訊位址分配，欄位不再有角色與手動訊號型別。
 
-**Migration**: 由 `equipment-points` 的「設備點位編輯與發布」與「預覽與模擬」取代，保留發布前差異、修訂號衝突與異動紀錄。
+**Migration**: 由 `equipment-points` 的「設備點位編輯與立即生效」與「預覽與模擬」取代，保留修訂號衝突與異動紀錄（修改立即生效，沒有發布前差異）。
 
 ### Requirement: 匯入點位語意
 
