@@ -156,6 +156,7 @@ export async function verifySiteConfiguration(url, administrator, client) {
     subsystems: [
       { id: 'water', enabled: false, pageIds: [] },
       { id: 'parking', enabled: true, pageIds: [b1, f1] },
+      { id: 'energy', enabled: true, pageIds: [] },
     ],
   };
   const unknownPlan = await save(administrator, {
@@ -169,9 +170,10 @@ export async function verifySiteConfiguration(url, administrator, client) {
   assert.deepEqual(withPlansBody.pages, shared.pages, '兩個頁面共用同一張圖');
   assert.deepEqual(withPlansBody.plans, [{ id: pngPlan.id, name: 'floor.png', width: 40, height: 20 }],
     '只列出頁面使用中的圖，附名稱與尺寸');
-  assert.deepEqual(withPlansBody.subsystems.slice(0, 2).map(item => item.id), ['water', 'parking'], '順序依儲存順序');
-  assert.deepEqual(withPlansBody.subsystems.slice(2).map(item => item.id),
-    subsystemIds.filter(id => id !== 'water' && id !== 'parking'), '未列出的子系統接在後面');
+  assert.deepEqual(withPlansBody.subsystems.slice(0, 3).map(item => item.id), ['water', 'parking', 'energy'], '順序依儲存順序');
+  assert.equal(withPlansBody.subsystems[2].enabled, true, '能源管理沒有頁面也可啟用');
+  assert.deepEqual(withPlansBody.subsystems.slice(3).map(item => item.id),
+    subsystemIds.filter(id => !['water', 'parking', 'energy'].includes(id)), '未列出的子系統接在後面');
   assert.deepEqual(await read(engineer), withPlansBody, '另一工作階段讀到同樣的順序與圖面');
 
   // 移除一個頁面的圖面，另一頁仍使用同一張圖

@@ -30,7 +30,7 @@
 | 方法與路徑 | 請求或回應 |
 |---|---|
 | `GET /api/site/configuration` | 已登入可讀。`{revision,plans,pages,subsystems}`：`plans` 為頁面使用中的平面圖 `{id,name,width,height}`；`pages` 為 `{id,name,planId}` 由下到上（`planId` 為平面圖識別碼，沒有圖面為 null）；`subsystems` 涵蓋全部子系統代碼，依儲存的顯示順序排列（沒有儲存過順序時依預設順序），每筆 `{id,enabled,pageIds}`。初始為修訂號 0、無頁面、全部未啟用 |
-| `PUT /api/site/configuration` | 具匯入權限可送讀取時的 `revision` 與整份 `pages`、`subsystems`，`pages[].planId` 指向已上傳的平面圖（不存在時 400，`code` 為 `unknownPlan`），`subsystems` 的排列順序即顯示順序，未列出的子系統接在後面；新頁面用前端產生的 UUID，未列出的既有頁面視為刪除，未列出的子系統視為未啟用且無頁面。成功 200 回傳新設定並遞增修訂號；修訂號不符 409；驗證失敗 400，`details` 每筆為 `{target,id,code,subsystems?}`，`code` 為 `blank`、`tooLong`、`duplicate`、`duplicateId`、`unknownSubsystem`、`duplicateSubsystem`、`unknownPage`、`unknownPlan`、`noPages`、`inUse`（移除仍被子系統配置的頁面，`subsystems` 列出使用中的子系統）。稽核操作代碼 `site.configuration.save` |
+| `PUT /api/site/configuration` | 具匯入權限可送讀取時的 `revision` 與整份 `pages`、`subsystems`，`pages[].planId` 指向已上傳的平面圖（不存在時 400，`code` 為 `unknownPlan`），`subsystems` 的排列順序即顯示順序，未列出的子系統接在後面；新頁面用前端產生的 UUID，未列出的既有頁面視為刪除，未列出的子系統視為未啟用且無頁面。成功 200 回傳新設定並遞增修訂號；修訂號不符 409；驗證失敗 400，`details` 每筆為 `{target,id,code,subsystems?}`，`code` 為 `blank`、`tooLong`、`duplicate`、`duplicateId`、`unknownSubsystem`、`duplicateSubsystem`、`unknownPage`、`unknownPlan`、`noPages`（已啟用的子系統至少配置一頁，能源管理以卡片顯示、不使用頁面，不受此限）、`inUse`（移除仍被子系統配置的頁面，`subsystems` 列出使用中的子系統）。稽核操作代碼 `site.configuration.save` |
 | `POST /api/site/plans` | 具匯入權限，`multipart/form-data` 欄位 `file`（PNG 或 JPEG，20 MB 以內，依檔案內容判斷格式與尺寸）。成功 201 回傳 `{id,name,width,height}`；格式不符、損壞或過大 400，錯誤路徑 `file`；未登入 401、無權限 403。圖檔隨案場配置儲存才套用到頁面，沒有頁面使用且超過一天的圖檔於儲存時清除。稽核操作代碼 `site.plan.upload` |
 | `GET /api/site/plans/{id}` | 已登入可讀，回傳圖檔內容與格式（可長期快取）；不存在 404 |
 
