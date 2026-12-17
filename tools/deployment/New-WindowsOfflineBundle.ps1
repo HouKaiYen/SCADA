@@ -19,7 +19,9 @@ function Resolve-PayloadRoot([string]$Path, [string[]]$RequiredFiles) {
 
 $server = Resolve-PayloadRoot $ServerDirectory @(
     'Scada.Server.exe', 'coreclr.dll', 'Microsoft.Extensions.Hosting.WindowsServices.dll',
-    'wwwroot/index.html', 'Licenses/BACnet-4.0.0.txt', 'Licenses/HLS.js-LICENSE.txt'
+    'wwwroot/index.html', 'Licenses/BACnet-4.0.0.txt', 'Licenses/HLS.js-LICENSE.txt',
+    'Licenses/React-Router-LICENSE.txt', 'Licenses/TanStack-Query-LICENSE.txt', 'Licenses/SignalR-LICENSE.txt',
+    'Licenses/openapi-fetch-LICENSE.txt'
 )
 $postgres = Resolve-PayloadRoot $PostgreSqlDirectory @(
     'bin/postgres.exe', 'bin/initdb.exe', 'bin/pg_ctl.exe', 'share/postgres.bki', 'share/pg_hba.conf.sample'
