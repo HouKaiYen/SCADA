@@ -59,6 +59,56 @@
         }
       }
     },
+    "/api/site/plans": {
+      "post": {
+        "tags": [
+          "SitePlans"
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/site/plans/{id}": {
+      "get": {
+        "tags": [
+          "SitePlans"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/reliability/devices": {
       "get": {
         "tags": [
@@ -3067,6 +3117,10 @@
           }
         }
       },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
+      },
       "InterlockAction": {
         "required": [
           "pointId",
@@ -3907,6 +3961,13 @@
               "null",
               "string"
             ]
+          },
+          "planId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -3999,6 +4060,9 @@
     },
     {
       "name": "SiteConfiguration"
+    },
+    {
+      "name": "SitePlans"
     },
     {
       "name": "Reliability"

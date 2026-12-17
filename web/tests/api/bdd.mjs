@@ -164,7 +164,7 @@ try {
     await verifyPointDecoding(client, url, administrator);
     await verifyEnergyUsage(client, url, administrator);
     await verifyRoleAccess(url, administrator);
-    await verifySiteConfiguration(url, administrator);
+    await verifySiteConfiguration(url, administrator, client);
     await verifyEquipmentPoints(client, url, administrator);
     await verifyAudit(url, administrator);
     await verifyModbusConfiguration(client);

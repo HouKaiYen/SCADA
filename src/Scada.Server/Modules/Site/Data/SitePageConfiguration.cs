@@ -16,6 +16,10 @@ internal sealed class SitePageConfiguration : IEntityTypeConfiguration<SitePage>
         entity.Property(page => page.Id).HasColumnName("id").ValueGeneratedNever().HasComment("頁面識別碼");
         entity.Property(page => page.Name).HasColumnName("name").HasMaxLength(64).HasComment("頁面名稱，忽略大小寫不可重複");
         entity.Property(page => page.SortOrder).HasColumnName("sort_order").HasComment("清單順序，由下到上，0 為最下方");
+        entity.Property(page => page.PlanId).HasColumnName("plan_id").HasComment("頁面使用的平面圖，沒有圖面時為空");
+        entity.HasOne<SitePlan>().WithMany().HasForeignKey(page => page.PlanId)
+            .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_site_pages_plan");
+        entity.HasIndex(page => page.PlanId).HasDatabaseName("ix_site_pages_plan");
         // ux_site_pages_name（lower(name) 唯一）為運算式索引，EF Core 無法描述，於遷移以 SQL 建立
     }
 }

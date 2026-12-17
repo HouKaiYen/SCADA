@@ -1502,6 +1502,11 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("name")
                         .HasComment("頁面名稱，忽略大小寫不可重複");
 
+                    b.Property<Guid?>("PlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("plan_id")
+                        .HasComment("頁面使用的平面圖，沒有圖面時為空");
+
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer")
                         .HasColumnName("sort_order")
@@ -1510,11 +1515,67 @@ namespace Scada.Server.Database.Migrations
                     b.HasKey("Id")
                         .HasName("pk_site_pages");
 
+                    b.HasIndex("PlanId")
+                        .HasDatabaseName("ix_site_pages_plan");
+
                     b.ToTable("site_pages", null, t =>
                         {
                             t.HasComment("案場頁面：樓層、棟別樓層、機房或系統圖，全案場共用一份清單");
 
                             t.HasCheckConstraint("ck_site_pages_name", "length(trim(name)) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Site.SitePlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("圖檔識別碼");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("content")
+                        .HasComment("圖檔內容");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("上傳時間；沒有頁面使用且超過一天的圖檔於儲存案場配置時清除");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("integer")
+                        .HasColumnName("height")
+                        .HasComment("圖片高度（像素）");
+
+                    b.Property<string>("MediaType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("media_type")
+                        .HasComment("圖檔格式，image/png 或 image/jpeg，依檔案內容判斷");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("name")
+                        .HasComment("上傳時的檔名");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("integer")
+                        .HasColumnName("width")
+                        .HasComment("圖片寬度（像素）");
+
+                    b.HasKey("Id")
+                        .HasName("pk_site_plans");
+
+                    b.ToTable("site_plans", null, t =>
+                        {
+                            t.HasComment("頁面平面圖的圖檔，多個頁面可共用同一張");
+
+                            t.HasCheckConstraint("ck_site_plans_size", "width > 0 AND height > 0");
                         });
                 });
 
@@ -1530,6 +1591,11 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("enabled")
                         .HasComment("是否啟用");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order")
+                        .HasComment("子系統顯示順序，由小到大；導覽、清單與選單依此排列");
 
                     b.HasKey("Id")
                         .HasName("pk_site_subsystems");
@@ -1861,6 +1927,15 @@ namespace Scada.Server.Database.Migrations
                         .HasForeignKey("OperatingPointId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Site.SitePage", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Site.SitePlan", null)
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_site_pages_plan");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Site.SiteSubsystemPage", b =>

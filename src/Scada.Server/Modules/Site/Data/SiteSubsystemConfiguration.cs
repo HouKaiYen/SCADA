@@ -16,5 +16,7 @@ internal sealed class SiteSubsystemConfiguration : IEntityTypeConfiguration<Site
         entity.Property(subsystem => subsystem.Id).HasColumnName("id").HasMaxLength(32)
             .HasComment("子系統代碼，例如 parking、lighting，合法清單由伺服器常數定義");
         entity.Property(subsystem => subsystem.Enabled).HasColumnName("enabled").HasComment("是否啟用");
+        entity.Property(subsystem => subsystem.SortOrder).HasColumnName("sort_order")
+            .HasComment("子系統顯示順序，由小到大；導覽、清單與選單依此排列");
     }
 }

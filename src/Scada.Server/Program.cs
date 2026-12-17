@@ -87,6 +87,7 @@ builder.Services.AddScoped<GraphicsService>();
 builder.Services.AddScoped<ReliabilityService>();
 builder.Services.AddScoped<LicensingService>();
 builder.Services.AddScoped<SiteConfigurationService>();
+builder.Services.AddScoped<SitePlanService>();
 builder.Services.AddEquipment();
 
 if (generatingOpenApi)
