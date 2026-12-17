@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { matchRoutes } from 'react-router';
-import { routeAccess, routeTable } from './route-table';
+import { redirectTarget, routeAccess, routeTable } from './route-table';
 
 const matched = (url: string) => {
   const matches = matchRoutes(routeTable, url) ?? [];
@@ -11,8 +11,9 @@ const matched = (url: string) => {
 describe('路由表涵蓋現有網址', () => {
   it.each([
     ['/', 'entry'],
-    ['/property', 'property'],
     ['/login', 'login'],
+    ['/change-password', 'change-password'],
+    ['/property', 'not-found'],
     ['/icons', 'icons'],
     ['/monitoring', 'monitoring-overview'],
     ['/monitoring/', 'monitoring-overview'],
@@ -51,29 +52,48 @@ describe('路由表涵蓋現有網址', () => {
   });
 });
 
+const operator = { canEngineer: false };
+const engineer = { canEngineer: true };
+
 describe('權限導向', () => {
-  it('入口、登入與物業頁不需登入', () => {
-    for (const path of ['/', '/login', '/property'])
+  it('入口與登入頁不需登入', () => {
+    for (const path of ['/', '/login'])
       expect(routeAccess(path, null)).toBe('allow');
   });
 
   it('圖例頁未登入時顯示公開版，登入後在工作區內顯示', () => {
     expect(routeAccess('/icons', null)).toBe('public');
-    expect(routeAccess('/icons', 'viewer')).toBe('allow');
+    expect(routeAccess('/icons', operator)).toBe('allow');
   });
 
-  it('監控區與工程區未登入時導向登入頁', () => {
+  it('監控區、工程區與換密碼未登入時導向登入頁', () => {
     expect(routeAccess('/monitoring', null)).toBe('login');
-    expect(routeAccess('/engineering?step=points', 'unknown-role')).toBe(
-      'login',
-    );
+    expect(routeAccess('/engineering?step=points', null)).toBe('login');
+    expect(routeAccess('/change-password', null)).toBe('login');
   });
 
-  it('工程區只有工程人員可進入，其他角色顯示無權限', () => {
-    expect(routeAccess('/engineering', 'engineer')).toBe('allow');
-    expect(routeAccess('/engineering/graphics/hvac', 'operator')).toBe(
+  it('工程區依伺服器權限，沒有權限顯示無工程區權限', () => {
+    expect(routeAccess('/engineering', engineer)).toBe('allow');
+    expect(routeAccess('/engineering/graphics/hvac', operator)).toBe(
       'forbidden',
     );
-    expect(routeAccess('/monitoring/alarms', 'viewer')).toBe('allow');
+    expect(routeAccess('/monitoring/alarms', operator)).toBe('allow');
+  });
+});
+
+describe('登入後返回的網址', () => {
+  it('只接受站內路徑，其餘回到預設頁', () => {
+    expect(
+      redirectTarget('/monitoring/subsystems/hvac?page=3F', '/monitoring'),
+    ).toBe('/monitoring/subsystems/hvac?page=3F');
+    for (const unsafe of [
+      null,
+      '',
+      'https://evil.test',
+      '//evil.test',
+      '/\\evil.test',
+      '/login',
+    ])
+      expect(redirectTarget(unsafe, '/monitoring')).toBe('/monitoring');
   });
 });

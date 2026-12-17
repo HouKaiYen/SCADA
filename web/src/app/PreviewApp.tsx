@@ -1,4 +1,9 @@
-import { useState } from 'react';
+import {
+  QueryClientProvider,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { useEffect } from 'react';
 import {
   Link,
   Navigate,
@@ -8,60 +13,106 @@ import {
   useLocation,
   useMatches,
   useNavigate,
+  useSearchParams,
 } from 'react-router';
-import { PreviewLogin, isPreviewRole, type PreviewRole } from '@/features/auth';
+import {
+  InitialPasswordForm,
+  LoginForm,
+  sessionQuery,
+  setCurrentActor,
+  signOut,
+  type Session,
+} from '@/features/auth';
+import { createQueryClient, loginUrl, onUnauthorized } from '@/shared/api';
+import {
+  RealtimeStatusNotice,
+  createRealtimeConnection,
+  useRealtimeStatus,
+} from '@/shared/realtime';
+import { LoadError, LoadingBlock } from '@/shared/ui';
 import { EquipmentIconGallery } from './pages/gallery/EquipmentIconGallery';
 import { previewRoutes, type PageHandle } from './preview-routes';
-import { routeAccess } from './route-table';
+import { entryTarget, products } from './products';
+import { redirectTarget, routeAccess } from './route-table';
 import { PreviewWorkspace } from './PreviewWorkspace';
 import '@/shared/styles/preview.css';
 import './preview-layout.css';
 
-const sessionKey = 'scada-preview-role';
-const readRole = () => sessionStorage.getItem(sessionKey);
+const queryClient = createQueryClient();
+const realtime = createRealtimeConnection();
 
+/** 登入後的預設頁：可進工程區者到工程區，其餘到監控總覽。 */
+const homeOf = (session: Session | null) =>
+  session?.canEngineer ? '/engineering' : '/monitoring';
+
+/** 首頁：依產品登記表，只有一項時直接進入。 */
 function Entry() {
-  const role = readRole();
+  const target = entryTarget(products);
+  if (target.kind === 'redirect') return <Navigate to={target.path} replace />;
   return (
     <main className="login">
       <div className="entry-cards">
-        <section className="panel login-panel">
-          <span className="brand">SCADA</span>
-          <h1>案場監控與工程管理</h1>
-          <p>介面預覽 · 示範案場</p>
-          <Link className="primary" to={role ? '/monitoring' : '/login'}>
-            進入 SCADA
+        {target.products.map((product) => (
+          <Link
+            key={product.id}
+            className="panel login-panel"
+            to={product.path}
+          >
+            <span className="brand">{product.name}</span>
+            <p>{product.description}</p>
           </Link>
-        </section>
-        <Link className="panel overview-entry" to="/property">
-          <h2>物業管理</h2>
-          <span aria-hidden="true">→</span>
-        </Link>
+        ))}
       </div>
-    </main>
-  );
-}
-
-function Property() {
-  return (
-    <main className="login">
-      <section className="panel login-panel">
-        <h1>物業管理</h1>
-        <p>選購模組 · 此預覽案場尚未啟用</p>
-        <Link to="/">返回首頁</Link>
-      </section>
     </main>
   );
 }
 
 function Login() {
   const navigate = useNavigate();
+  const client = useQueryClient();
+  const [search] = useSearchParams();
+  const redirect = search.get('redirect');
   return (
-    <PreviewLogin
-      onLogin={(selected: PreviewRole) => {
-        sessionStorage.setItem(sessionKey, selected);
-        navigate(selected === 'engineer' ? '/engineering' : '/monitoring');
+    <LoginForm
+      notice={
+        search.get('changed') ? '密碼已更換，請以新密碼登入。' : undefined
+      }
+      onSignedIn={async () => {
+        const session = await client.fetchQuery({
+          ...sessionQuery,
+          staleTime: 0,
+        });
+        const target = redirectTarget(redirect, homeOf(session));
+        navigate(
+          session?.passwordChangeRecommended
+            ? `/change-password?redirect=${encodeURIComponent(target)}`
+            : target,
+          { replace: true },
+        );
       }}
+    />
+  );
+}
+
+/** 仍使用初始密碼時，登入後先到這裡；更換後須以新密碼重新登入。 */
+function ChangePassword() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [search] = useSearchParams();
+  const session = useQuery(sessionQuery);
+  if (session.isPending) return <LoadingBlock what="登入資訊" />;
+  if (!session.data) return <Navigate to={loginUrl(location)} replace />;
+  return (
+    <InitialPasswordForm
+      onDone={() => {
+        queryClient.clear();
+        navigate('/login?changed=1', { replace: true });
+      }}
+      onLater={() =>
+        navigate(redirectTarget(search.get('redirect'), homeOf(session.data)), {
+          replace: true,
+        })
+      }
     />
   );
 }
@@ -71,7 +122,7 @@ function PublicIcons() {
   return (
     <main className="content">
       <p>
-        <Link to="/">SCADA 預覽入口</Link>
+        <Link to="/login">登入 SCADA</Link>
       </p>
       <h1>設備與狀態圖例</h1>
       <EquipmentIconGallery />
@@ -79,15 +130,48 @@ function PublicIcons() {
   );
 }
 
-/** 監控區與工程區的共同版面：依示範角色檢查權限，頁面標題取自路由。 */
+/** 監控區與工程區的共同版面：依伺服器回傳的身分檢查權限，頁面標題取自路由。 */
 function Workspace() {
   const location = useLocation();
   const navigate = useNavigate();
   const matches = useMatches();
-  const [role, setRole] = useState(readRole);
-  const access = routeAccess(location.pathname, role);
-  if (access === 'login') return <Navigate to="/login" replace />;
-  if (access === 'public') return <PublicIcons />;
+  // 即時連線中斷時，伺服器可能已重新啟動而使工作階段失效（連線重試會一直收到 401），
+  // 因此每 10 秒重新查詢身分；確認已登出時回登入頁並帶回原網址。
+  const realtimeDown = ['reconnecting', 'disconnected'].includes(
+    useRealtimeStatus(realtime),
+  );
+  const session = useQuery({
+    ...sessionQuery,
+    refetchInterval: realtimeDown ? 10_000 : false,
+  });
+  const signedIn = session.data ?? null;
+
+  useEffect(() => {
+    setCurrentActor(signedIn);
+  }, [signedIn]);
+
+  // 登入後建立單一即時連線，登出或過期時關閉
+  const username = signedIn?.username;
+  useEffect(() => {
+    if (!username) return;
+    void realtime.start();
+    return () => void realtime.stop();
+  }, [username]);
+
+  if (session.isPending)
+    return <LoadingBlock what="登入資訊" minHeight={240} />;
+  if (session.isError)
+    return (
+      <LoadError
+        what="登入資訊"
+        error={session.error}
+        onRetry={() => void session.refetch()}
+      />
+    );
+
+  const access = routeAccess(location.pathname, signedIn);
+  if (access === 'login') return <Navigate to={loginUrl(location)} replace />;
+  if (access === 'public' || !signedIn) return <PublicIcons />;
 
   const path = location.pathname.replace(/\/$/, '') || '/';
   const engineering =
@@ -106,11 +190,13 @@ function Workspace() {
       title={title}
       engineering={engineering}
       overview={path === '/monitoring'}
-      canEngineer={isPreviewRole(role) && role === 'engineer'}
-      onLogout={() => {
-        sessionStorage.removeItem(sessionKey);
-        setRole(null);
-        navigate('/');
+      canEngineer={signedIn.canEngineer}
+      user={`${signedIn.username}（${signedIn.roleLabel}）`}
+      status={<RealtimeStatusNotice connection={realtime} />}
+      onLogout={async () => {
+        await signOut();
+        queryClient.clear();
+        navigate('/login', { replace: true });
       }}
     >
       {access === 'forbidden' ? (
@@ -125,12 +211,23 @@ function Workspace() {
 const router = createBrowserRouter(
   previewRoutes({
     entry: <Entry />,
-    property: <Property />,
     login: <Login />,
+    'change-password': <ChangePassword />,
     workspace: <Workspace />,
   }),
 );
 
+// 工作階段過期（任何請求回 401）：清除快取並回登入頁，登入後返回原網址；
+// 有未儲存的變更時，離開確認會先詢問。
+onUnauthorized(() => {
+  queryClient.clear();
+  void router.navigate(loginUrl(window.location));
+});
+
 export function PreviewApp() {
-  return <RouterProvider router={router} />;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
+  );
 }

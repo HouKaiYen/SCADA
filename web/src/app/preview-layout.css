@@ -22,6 +22,15 @@ html {
   font-size: 0.88rem;
   white-space: nowrap;
 }
+/* 登入者：窄螢幕時截斷，避免頂端列換行或出現橫向捲軸 */
+.topbar-user {
+  overflow: hidden;
+  max-width: 14em;
+  color: #34465c;
+  font-size: 0.88rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .topbar button {
   flex: none;
   min-height: 36px;
@@ -224,6 +233,9 @@ html {
   }
   .topbar-site {
     display: none;
+  }
+  .topbar-user {
+    max-width: 7em;
   }
   .workspace-nav {
     margin-right: auto;

@@ -18,7 +18,7 @@
 | `PUT /api/auth/roles/{id}` | 管理員送 `{name,grants}` 建立或更新角色，成功為 200。每筆授權為 `{resourceType,resourceId,action}`。更新會取代整份授權清單 |
 | `PUT /api/auth/accounts/{username}/role` | 管理員送 `{roleId}` 指派角色，成功為 200。改派最後一位管理員會回傳 409 |
 | `POST /api/auth/logout` | 登入後可呼叫，成功為 204 並清除 Cookie |
-| `GET /api/auth/permissions` | `{control,import,passwordChangeRecommended}` |
+| `GET /api/auth/permissions` | `{username,control,import,passwordChangeRecommended}`，`username` 為目前登入的帳號 |
 | `GET /api/auth/capabilities` | 目前工作階段的 `{roleId,manageRoles,grants}` |
 | `GET /api/licensing/request` | 管理員下載授權申請 JSON |
 | `GET /api/licensing/status` | 管理員查詢授權狀態或額度 |

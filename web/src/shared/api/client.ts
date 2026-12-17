@@ -23,7 +23,10 @@ export function onUnauthorized(handler: () => void) {
  * 依後端 OpenAPI 文件產生型別的客戶端；同源並帶登入 Cookie。
  * 每次送出時才取用 globalThis.fetch（openapi-fetch 預設在建立時就固定），讓測試的模擬伺服器能攔截。
  */
-export function createApiClient(baseUrl = '') {
+export function createApiClient(
+  // 瀏覽器中等同相對網址；測試環境（jsdom）的 Request 需要完整網址
+  baseUrl = typeof location === 'undefined' ? '' : location.origin,
+) {
   return createClient<paths>({
     baseUrl,
     credentials: 'same-origin',
@@ -39,8 +42,14 @@ type Outcome<T> = {
   readonly response: Response;
 };
 
-/** 送出請求：成功回傳內容，失敗依狀態碼丟出對應的錯誤；401 先交給登入處理。 */
-export async function send<T>(request: Promise<Outcome<T>>): Promise<T> {
+/**
+ * 送出請求：成功回傳內容，失敗依狀態碼丟出對應的錯誤。
+ * 401 預設先交給登入處理（導向登入頁）；登入與身分查詢以 redirectOnUnauthorized: false 自行處理。
+ */
+export async function send<T>(
+  request: Promise<Outcome<T>>,
+  { redirectOnUnauthorized = true }: { redirectOnUnauthorized?: boolean } = {},
+): Promise<T> {
   let outcome: Outcome<T>;
   try {
     outcome = await request;
@@ -51,7 +60,7 @@ export async function send<T>(request: Promise<Outcome<T>>): Promise<T> {
 
   const { data, error, response } = outcome;
   if (!response.ok) {
-    if (response.status === 401) unauthorized();
+    if (response.status === 401 && redirectOnUnauthorized) unauthorized();
     throw toApiError(response.status, error);
   }
   return data as T;

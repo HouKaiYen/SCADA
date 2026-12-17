@@ -1,5 +1,4 @@
 import type { RouteObject } from 'react-router';
-import { isPreviewRole } from '@/features/auth';
 
 /**
  * 網址對應的頁面代號（不含畫面）；router.tsx 依代號接上畫面。
@@ -7,8 +6,8 @@ import { isPreviewRole } from '@/features/auth';
  */
 export const routeTable: RouteObject[] = [
   { id: 'entry', path: '/' },
-  { id: 'property', path: '/property' },
   { id: 'login', path: '/login' },
+  { id: 'change-password', path: '/change-password' },
   {
     id: 'workspace',
     children: [
@@ -48,22 +47,37 @@ export const routeTable: RouteObject[] = [
 ];
 
 /** 不需登入的頁面 */
-const publicPaths = new Set(['/', '/login', '/property']);
+const publicPaths = new Set(['/', '/login']);
+
+/** 路由權限判斷所需的身分資訊（來自伺服器的權限查詢）。 */
+export type RouteSession = { readonly canEngineer: boolean };
 
 /**
- * 依示範角色決定能否進入：allow 進入、public 顯示公開版（未登入的圖例頁）、
- * login 導向登入頁、forbidden 顯示無權限。正式登入（任務 2.1）後改由能力查詢決定。
+ * 依伺服器回傳的身分決定能否進入：allow 進入、public 顯示公開版（未登入的圖例頁）、
+ * login 導向登入頁、forbidden 顯示無權限。
  */
 export function routeAccess(
   url: string,
-  role: string | null,
+  session: RouteSession | null,
 ): 'allow' | 'public' | 'login' | 'forbidden' {
   const path = url.split(/[?#]/)[0].replace(/\/$/, '') || '/';
   if (publicPaths.has(path)) return 'allow';
-  const signedIn = isPreviewRole(role);
-  if (path === '/icons') return signedIn ? 'allow' : 'public';
-  if (!signedIn) return 'login';
+  if (path === '/icons') return session ? 'allow' : 'public';
+  if (!session) return 'login';
   const engineering =
     path === '/engineering' || path.startsWith('/engineering/');
-  return engineering && role !== 'engineer' ? 'forbidden' : 'allow';
+  return engineering && !session.canEngineer ? 'forbidden' : 'allow';
+}
+
+/** 登入後返回的網址：只接受站內路徑（避免被導向其他網站），登入頁本身不算。 */
+export function redirectTarget(value: string | null, fallback: string) {
+  if (
+    !value ||
+    !value.startsWith('/') ||
+    value.startsWith('//') ||
+    value.includes('\\')
+  )
+    return fallback;
+  const path = value.split(/[?#]/)[0];
+  return path === '/login' ? fallback : value;
 }

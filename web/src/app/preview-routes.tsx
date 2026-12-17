@@ -161,9 +161,9 @@ const pages: Record<
   'not-found': { title: notFoundTitle, element: <NotFound /> },
 };
 
-/** 依路由表代號接上畫面；入口、登入與工作區版面由呼叫端提供。 */
+/** 依路由表代號接上畫面；入口、登入、換密碼與工作區版面由呼叫端提供。 */
 export function previewRoutes(
-  shell: Record<'entry' | 'property' | 'login' | 'workspace', ReactNode>,
+  shell: Record<'entry' | 'login' | 'change-password' | 'workspace', ReactNode>,
 ): RouteObject[] {
   const attach = (routes: readonly RouteObject[]): RouteObject[] =>
     routes.map((route) => {
