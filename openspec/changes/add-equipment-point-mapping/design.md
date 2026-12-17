@@ -42,6 +42,8 @@
 - 命名 snake_case；約束名 `pk_`／`fk_`／`ck_`／`ux_`／`ix_` 前綴；時間 `timestamptz`；列舉用 `text`＋check；警報等級 `smallint`（1 重大、3 一般、5 提示）；文字欄位 check 非空白。
 - 外鍵明確標示刪除行為：從屬資料 `CASCADE`，被引用不可刪 `RESTRICT`。同設備限制以組合外鍵 `(equipment_id, point_id)` 保證。
 - 修訂號 `revision int` 只在設備層（整批發布），作為並行控制。
+- 布林欄位一律有資料庫預設值 false（警報開關狀態 `armed` 預設 true）。
+- EF Core 無法描述的約束於遷移以 SQL 建立並在設定檔註明：名稱忽略大小寫唯一的運算式索引、組合外鍵刪除時只清空單一欄位（`ON DELETE SET NULL (欄位)`，PostgreSQL 15 以上）。
 - **每張資料表與每個欄位以 EF Core `HasComment` 寫中文說明**，遷移後成為資料庫註解；以測試檢查所有資料表與欄位皆有註解（既有資料表一併補齊）。
 
 前置：`add-site-floor-config` 任務 3.1 的 `site_pages`、`site_subsystems`、`site_subsystem_pages`。
@@ -56,7 +58,7 @@
 | `scada_equipment_card_cells` | PK (`equipment_id`, `row_index`, `column_index`)；組合 FK (`equipment_id`, `point_id`)→設備點位 CASCADE；`ux_` (`equipment_id`, `point_id`)；無資料＝預設排列 |
 | `scada_point_decoding_sources` | PK (`point_id`, `role`, `ordinal`)；`role` check value／decimals／multiplier；`point_id` FK CASCADE；`source_point_id` FK→`scada_points` RESTRICT，`ix_`；「位址使用中」與發布時啟用位址直接查詢此表 |
 | `scada_equipment_placements`／`scada_point_placements` | PK (`equipment_id`或`point_id`, `subsystem_id`, `page_id`)，項目 FK CASCADE；組合 FK (`subsystem_id`, `page_id`)→`site_subsystem_pages` CASCADE（取代 `add-point-board-pages` 原 `scada_page_placements`） |
-| `scada_alarm_rules`（擴充） | `origin_point_id` 可空 FK→設備點位 CASCADE、`origin_code` 可空；`ux_` (`origin_point_id`, `origin_code`)；手動與群組規則為空 |
+| `scada_alarm_rules`（擴充） | `origin_point_id` 可空 FK→`scada_points` CASCADE（不指向設備點位表，避免警報模組依賴設備模組）、`origin_code` 可空；`ux_` (`origin_point_id`, `origin_code`)；手動與群組規則為空 |
 | `scada_alarm_sources`（擴充） | `condition` check equals／above／below；`threshold`（規則同上）；`has_arming` |
 
 警報跳到、攝影機與電表設定屬其他 change，各自新增資料表並遵循相同原則。

@@ -476,6 +476,16 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("name")
                         .HasComment("警報名稱（警報文字）");
 
+                    b.Property<long?>("OriginCode")
+                        .HasColumnType("bigint")
+                        .HasColumnName("origin_code")
+                        .HasComment("多狀態點位產生時對應的代碼；單一條件為空");
+
+                    b.Property<Guid?>("OriginPointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("origin_point_id")
+                        .HasComment("由點位警報自動產生時的來源點位；手動與群組規則為空");
+
                     b.Property<string>("PagePath")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
@@ -489,11 +499,20 @@ namespace Scada.Server.Database.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OriginPointId", "OriginCode")
+                        .IsUnique()
+                        .HasDatabaseName("ux_alarm_rules_origin")
+                        .HasFilter("origin_point_id IS NOT NULL");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("OriginPointId", "OriginCode"), false);
+
                     b.ToTable("scada_alarm_rules", null, t =>
                         {
                             t.HasComment("警報規則");
 
                             t.HasCheckConstraint("ck_alarm_priority", "priority BETWEEN 1 AND 5");
+
+                            t.HasCheckConstraint("ck_alarm_rules_origin", "origin_code IS NULL OR origin_point_id IS NOT NULL");
                         });
                 });
 
@@ -512,13 +531,38 @@ namespace Scada.Server.Database.Migrations
                     b.Property<double>("ActiveValue")
                         .HasColumnType("double precision")
                         .HasColumnName("active_value")
-                        .HasComment("點位等於此值時視為警報");
+                        .HasComment("條件為 equals 時，點位等於此值視為警報");
+
+                    b.Property<string>("Condition")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasDefaultValue("equals")
+                        .HasColumnName("condition")
+                        .HasComment("判斷條件：equals 等於、above 高於門檻、below 低於門檻");
+
+                    b.Property<bool>("HasArming")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("has_arming")
+                        .HasComment("來源點位具備警報開關；開關關閉時不觸發");
+
+                    b.Property<double?>("Threshold")
+                        .HasColumnType("double precision")
+                        .HasColumnName("threshold")
+                        .HasComment("門檻值；above／below 必填，equals 必須為空");
 
                     b.HasKey("RuleId", "PointId");
 
                     b.ToTable("scada_alarm_sources", null, t =>
                         {
                             t.HasComment("警報來源：規則依哪些點位判斷");
+
+                            t.HasCheckConstraint("ck_alarm_sources_condition", "condition IN ('equals', 'above', 'below')");
+
+                            t.HasCheckConstraint("ck_alarm_sources_threshold", "(condition IN ('above', 'below')) = (threshold IS NOT NULL)");
                         });
                 });
 
@@ -588,6 +632,389 @@ namespace Scada.Server.Database.Migrations
                     b.ToTable("scada_demand_simulation_runs", null, t =>
                         {
                             t.HasComment("需量卸載模擬的執行紀錄");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.EquipmentCardCell", b =>
+                {
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipment_id")
+                        .HasComment("設備識別碼");
+
+                    b.Property<int>("RowIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("row_index")
+                        .HasComment("列，由上到下，0 起算");
+
+                    b.Property<int>("ColumnIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("column_index")
+                        .HasComment("欄，由左到右，0 起算");
+
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id")
+                        .HasComment("此格顯示的設備點位；須為同設備的點位");
+
+                    b.HasKey("EquipmentId", "RowIndex", "ColumnIndex")
+                        .HasName("pk_equipment_card_cells");
+
+                    b.HasIndex("EquipmentId", "PointId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_equipment_card_cells_point");
+
+                    b.ToTable("scada_equipment_card_cells", null, t =>
+                        {
+                            t.HasComment("設備卡片上點位區塊的排列；沒有資料時為預設排列");
+
+                            t.HasCheckConstraint("ck_equipment_card_cells_index", "row_index >= 0 AND column_index >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.EquipmentItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("設備識別碼");
+
+                    b.Property<bool>("FirePanel")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("fire_panel")
+                        .HasComment("消防：此設備為受信總機");
+
+                    b.Property<string>("Icon")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("icon")
+                        .HasComment("圖控標記的設備圖示；空值依子系統預設");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("name")
+                        .HasComment("設備名稱，同子系統同頁面內忽略大小寫不可重複");
+
+                    b.Property<Guid>("PageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("page_id")
+                        .HasComment("所在頁面識別碼：警報文字與預設跳圖使用");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision")
+                        .HasComment("修訂號，整批發布時比對以偵測多人同時修改");
+
+                    b.Property<Guid?>("RunPointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_point_id")
+                        .HasComment("運轉狀態點位：設備圖示依此顯示運轉或停止；須為同設備的點位");
+
+                    b.Property<bool>("ShowBesidePlan")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("show_beside_plan")
+                        .HasComment("卡片固定顯示在監控頁平面圖旁");
+
+                    b.Property<string>("SubsystemId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subsystem_id")
+                        .HasComment("所屬子系統代碼");
+
+                    b.HasKey("Id")
+                        .HasName("pk_equipment");
+
+                    b.HasIndex("SubsystemId", "PageId")
+                        .HasDatabaseName("ix_equipment_subsystem_page");
+
+                    b.ToTable("scada_equipment", null, t =>
+                        {
+                            t.HasComment("實體設備（例如 AHU、冰水主機），由多個設備點位組成");
+
+                            t.HasCheckConstraint("ck_equipment_name", "length(trim(name)) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.EquipmentPoint", b =>
+                {
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id")
+                        .HasComment("點位識別碼（對應 scada_points）");
+
+                    b.Property<short>("CodeRadix")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)10)
+                        .HasColumnName("code_radix")
+                        .HasComment("代碼輸入與顯示的進位：10 或 16；保存的代碼一律十進位");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("display_order")
+                        .HasComment("在設備內的顯示順序，0 起算，同設備不可重複");
+
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipment_id")
+                        .HasComment("所屬設備識別碼");
+
+                    b.Property<Guid?>("FeedbackPointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("feedback_point_id")
+                        .HasComment("實際值點位：控制後依此確認設備是否動作；須為同設備的其他點位");
+
+                    b.Property<int?>("FeedbackTimeoutMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("feedback_timeout_ms")
+                        .HasComment("等待實際值的逾時毫秒數，100–60000；空值用系統預設");
+
+                    b.Property<double?>("HistoryChangeBy")
+                        .HasColumnType("double precision")
+                        .HasColumnName("history_change_by")
+                        .HasComment("數值變化超過此值就立即儲存；空值沿用案場預設");
+
+                    b.Property<int?>("HistoryPeriodSec")
+                        .HasColumnType("integer")
+                        .HasColumnName("history_period_sec")
+                        .HasComment("歷史固定儲存週期（秒）；空值沿用案場預設");
+
+                    b.Property<string>("Icon")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("icon")
+                        .HasComment("卡片圖示磚的圖示；空值依解碼方式預設");
+
+                    b.Property<string>("OffText")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("off_text")
+                        .HasComment("值為 0（關）時顯示的文字，例如停止");
+
+                    b.Property<string>("OnText")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("on_text")
+                        .HasComment("值為 1（開）時顯示的文字，例如運轉");
+
+                    b.Property<bool>("Pulse")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("pulse")
+                        .HasComment("按鈕式控制：只送出開（1）；僅可控制時可設定");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("unit")
+                        .HasComment("數值單位，例如 °C、kW");
+
+                    b.Property<bool>("Writable")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("writable")
+                        .HasComment("可控制（寫入）");
+
+                    b.HasKey("PointId")
+                        .HasName("pk_equipment_points");
+
+                    b.HasAlternateKey("EquipmentId", "PointId")
+                        .HasName("ux_equipment_points_equipment_point");
+
+                    b.HasIndex("EquipmentId", "DisplayOrder")
+                        .IsUnique()
+                        .HasDatabaseName("ux_equipment_points_display_order");
+
+                    b.ToTable("scada_equipment_points", null, t =>
+                        {
+                            t.HasComment("設備點位的顯示、控制與歷史設定；點位本身是 scada_points 的計算點位");
+
+                            t.HasCheckConstraint("ck_equipment_points_code_radix", "code_radix IN (10, 16)");
+
+                            t.HasCheckConstraint("ck_equipment_points_display_order", "display_order >= 0");
+
+                            t.HasCheckConstraint("ck_equipment_points_feedback", "(writable OR (feedback_point_id IS NULL AND feedback_timeout_ms IS NULL)) AND feedback_point_id <> point_id");
+
+                            t.HasCheckConstraint("ck_equipment_points_feedback_timeout", "feedback_timeout_ms BETWEEN 100 AND 60000");
+
+                            t.HasCheckConstraint("ck_equipment_points_history", "history_period_sec > 0 AND history_change_by > 0");
+
+                            t.HasCheckConstraint("ck_equipment_points_pulse", "NOT pulse OR writable");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.PointAlarm", b =>
+                {
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id")
+                        .HasComment("設備點位識別碼");
+
+                    b.Property<bool>("ArmingSwitch")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("arming_switch")
+                        .HasComment("具備警報開關：關閉時照常回報狀態但不產生警報");
+
+                    b.Property<string>("Condition")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("condition")
+                        .HasComment("警報條件：on 為開、off 為關、above 高於門檻、below 低於門檻、code 依各代碼的等級");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enabled")
+                        .HasComment("是否啟用警報");
+
+                    b.Property<short>("Level")
+                        .HasColumnType("smallint")
+                        .HasColumnName("level")
+                        .HasComment("警報等級：1 重大、3 一般、5 提示");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("text")
+                        .HasComment("警報文字");
+
+                    b.Property<decimal?>("Threshold")
+                        .HasColumnType("numeric")
+                        .HasColumnName("threshold")
+                        .HasComment("門檻值；above／below 必填，其他條件必須為空");
+
+                    b.HasKey("PointId")
+                        .HasName("pk_point_alarms");
+
+                    b.ToTable("scada_point_alarms", null, t =>
+                        {
+                            t.HasComment("點位警報設定；發布時產生對應的警報規則");
+
+                            t.HasCheckConstraint("ck_point_alarms_condition", "condition IN ('on', 'off', 'above', 'below', 'code')");
+
+                            t.HasCheckConstraint("ck_point_alarms_level", "level IN (1, 3, 5)");
+
+                            t.HasCheckConstraint("ck_point_alarms_threshold", "(condition IN ('above', 'below')) = (threshold IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.PointArming", b =>
+                {
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id")
+                        .HasComment("設備點位識別碼");
+
+                    b.Property<bool>("Armed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("armed")
+                        .HasComment("開關是否開啟");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("source")
+                        .HasComment("最後變更來源：manual 手動、schedule 排程、interlock 連動");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("最後變更時間");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("updated_by")
+                        .HasComment("最後變更者帳號；排程與連動為空");
+
+                    b.HasKey("PointId")
+                        .HasName("pk_point_arming");
+
+                    b.ToTable("scada_point_arming", null, t =>
+                        {
+                            t.HasComment("點位警報開關的目前狀態；沒有資料時視為開啟");
+
+                            t.HasCheckConstraint("ck_point_arming_source", "source IN ('manual', 'schedule', 'interlock')");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.PointState", b =>
+                {
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id")
+                        .HasComment("設備點位識別碼");
+
+                    b.Property<long>("Code")
+                        .HasColumnType("bigint")
+                        .HasColumnName("code")
+                        .HasComment("代碼（十進位）");
+
+                    b.Property<string>("Icon")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("icon")
+                        .HasComment("此代碼在卡片與標記上的圖示；空值沿用點位圖示");
+
+                    b.Property<string>("IconState")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("icon_state")
+                        .HasComment("圖示外觀，例如 running、stopped；空值依開關判斷");
+
+                    b.Property<bool>("IsOn")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_on")
+                        .HasComment("只有兩個代碼時，此代碼代表開（運轉）；每個點位最多一個");
+
+                    b.Property<short?>("Level")
+                        .HasColumnType("smallint")
+                        .HasColumnName("level")
+                        .HasComment("警報等級：1 重大、3 一般、5 提示；空值不產生警報");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("text")
+                        .HasComment("此代碼顯示的文字");
+
+                    b.HasKey("PointId", "Code")
+                        .HasName("pk_point_states");
+
+                    b.HasIndex("PointId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_point_states_on")
+                        .HasFilter("is_on");
+
+                    b.ToTable("scada_point_states", null, t =>
+                        {
+                            t.HasComment("多狀態點位的代碼對照（代碼對照、位元欄位、多位元組合共用）");
+
+                            t.HasCheckConstraint("ck_point_states_level", "level IN (1, 3, 5)");
+
+                            t.HasCheckConstraint("ck_point_states_text", "length(trim(text)) > 0");
                         });
                 });
 
@@ -1281,6 +1708,15 @@ namespace Scada.Server.Database.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Alarms.AlarmRule", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Points.Point", null)
+                        .WithMany()
+                        .HasForeignKey("OriginPointId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_alarm_rules_origin_point");
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Alarms.AlarmSource", b =>
                 {
                     b.HasOne("Scada.Server.Modules.Points.Point", null)
@@ -1294,6 +1730,86 @@ namespace Scada.Server.Database.Migrations
                         .HasForeignKey("RuleId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.EquipmentCardCell", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentPoint", null)
+                        .WithMany()
+                        .HasForeignKey("EquipmentId", "PointId")
+                        .HasPrincipalKey("EquipmentId", "PointId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_equipment_card_cells_point");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.EquipmentItem", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentPoint", null)
+                        .WithMany()
+                        .HasForeignKey("Id", "RunPointId")
+                        .HasPrincipalKey("EquipmentId", "PointId")
+                        .HasConstraintName("fk_equipment_run_point");
+
+                    b.HasOne("Scada.Server.Modules.Site.SiteSubsystemPage", null)
+                        .WithMany()
+                        .HasForeignKey("SubsystemId", "PageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_equipment_subsystem_page");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.EquipmentPoint", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentItem", null)
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_equipment_points_equipment");
+
+                    b.HasOne("Scada.Server.Modules.Points.Point", null)
+                        .WithOne()
+                        .HasForeignKey("Scada.Server.Modules.Equipment.EquipmentPoint", "PointId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_equipment_points_point");
+
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentPoint", null)
+                        .WithMany()
+                        .HasForeignKey("EquipmentId", "FeedbackPointId")
+                        .HasPrincipalKey("EquipmentId", "PointId")
+                        .HasConstraintName("fk_equipment_points_feedback");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.PointAlarm", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentPoint", null)
+                        .WithOne()
+                        .HasForeignKey("Scada.Server.Modules.Equipment.PointAlarm", "PointId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_point_alarms_point");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.PointArming", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Equipment.PointAlarm", null)
+                        .WithOne()
+                        .HasForeignKey("Scada.Server.Modules.Equipment.PointArming", "PointId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_point_arming_alarm");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.PointState", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentPoint", null)
+                        .WithMany()
+                        .HasForeignKey("PointId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_point_states_point");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Points.Device", b =>

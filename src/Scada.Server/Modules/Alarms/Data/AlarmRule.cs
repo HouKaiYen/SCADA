@@ -1,3 +1,5 @@
 namespace Scada.Server.Modules.Alarms;
 
-internal sealed record AlarmRule(Guid Id, string Name, string Category, int Priority, string? PagePath);
+/// <summary>警報規則；由點位警報自動產生時記錄來源點位與代碼，手動與群組規則兩者皆為空。</summary>
+internal sealed record AlarmRule(Guid Id, string Name, string Category, int Priority, string? PagePath,
+    Guid? OriginPointId = null, long? OriginCode = null);
