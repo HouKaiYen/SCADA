@@ -28,13 +28,40 @@
 
 ### 1. Equipment 與設備點位
 
-- `scada_equipment`：`id`、`name`、`subsystem_id`、`page_id`（引用 `add-site-floor-config` 的頁面）、`icon`、`run_point_id`、`show_beside_plan`（預設 false，前端預覽的 `pinned`）、`card_rows`（JSON，各列的點位 ID，空值為預設排列）、`revision`。移除點位時一併從 `card_rows` 移除。
-- 設備點位為 `scada_points` 的計算點（`IsCalculated = true`，不計額度），`Point.DeviceId` 指向其主要來源所屬的模組 Device，既有以 DeviceId 查詢點位的程式不需改寫。設備相關設定存在 `scada_equipment_points`：`point_id`（PK）、`equipment_id`、`display_order`、`icon`、`off_text`、`on_text`、`unit`、`writable`、`actual_point_id`、`alarm`（JSON）。
-- 解碼沿用 `scada_point_decoding`：數值→`Registers`、暫存器位元→`RegisterBit`、代碼→`CodeMap`；新增 `Direct` 模式（單一位元來源直接輸出）；`Direct` 與 `RegisterBit` 新增 `Invert`。小數位、放大倍率來源沿用 `DecimalPlacesSource`／`MultiplierSource`。
-- 多位元組合：新增 `BitCombo` 模式，`Sources` 依序為位元 1…位元 n（2 ≤ n ≤ 8）的位元原始點，輸出值為 `Σ 位元k × 2^(n−k)`（位元 1 為最高位；n＝2 時 10→2、01→1、00→0、11→3，與原雙位元組合相同），任一來源品質無效時輸出不可判定；輸出值不在 `states` 中時亦為不可判定，並保留原始組合供顯示。組合的文字與警報等級存於 `scada_equipment_points.states`（JSON：`[{code, text, level}]`）。
+- 設備存於 `scada_equipment`，設備點位為 `scada_points` 的計算點（`IsCalculated = true`，不計額度），`Point.DeviceId` 指向其主要來源所屬的模組 Device，既有以 DeviceId 查詢點位的程式不需改寫。設備相關設定存於 `scada_equipment_points` 及其子表，欄位與約束見決策 1a。
+- 解碼沿用 `scada_point_decoding`：數值→`Registers`、暫存器位元→`RegisterBit`、代碼→`CodeMap`；新增 `Direct` 模式（單一位元來源直接輸出）；`Direct` 與 `RegisterBit` 新增 `Invert`。來源位址（含小數位、放大倍率來源）改存 `scada_point_decoding_sources`（見決策 1a），`definition` 只保留其餘參數。
+- 多位元組合：新增 `BitCombo` 模式，來源依序為位元 1…位元 n（2 ≤ n ≤ 8）的位元原始點，輸出值為 `Σ 位元k × 2^(n−k)`（位元 1 為最高位；n＝2 時 10→2、01→1、00→0、11→3，與原雙位元組合相同），任一來源品質無效時輸出不可判定；輸出值不在狀態代碼中時亦為不可判定，並保留原始組合供顯示。
 - 數值：資料型別新增 `Bcd16`／`Bcd32`；`Registers` 模式新增 `InvalidRaw`（等於時品質為不可判定）與 `MultiplierIsPower`（放大倍率來源值作為 10 的次方）。
-- 位元欄位：新增 `BitField` 模式（`StartBit`、`Length`），輸出 `(raw >> StartBit) & (2^Length − 1)`。代碼對照、位元欄位與多位元組合的代碼、文字與警報等級統一存於 `scada_equipment_points.states`（JSON：`[{code, text, level}]`）；位元欄位沒有代碼時以數值處理。代碼以十進位保存；`code_radix`（10／16）只決定編輯與顯示方式，不影響解碼與警報判斷。
-- 換位址＝更新解碼規則的 `Sources`，點位 ID 不變，歷史沿用。
+- 位元欄位：新增 `BitField` 模式（`StartBit`、`Length`），輸出 `(raw >> StartBit) & (2^Length − 1)`。代碼對照、位元欄位與多位元組合的代碼、文字、警報等級與圖示統一存於 `scada_point_states`；位元欄位沒有代碼時以數值處理。代碼以十進位保存；`code_radix`（10／16）只決定編輯與顯示方式，不影響解碼與警報判斷。
+- 換位址＝更新 `scada_point_decoding_sources`，點位 ID 不變，歷史沿用。
+
+### 1a. 資料表規劃（2026-12-17 決定）
+
+共通原則：
+- 正規化至第三正規化：會被引用、查詢或篩選的資料拆成資料表並以外鍵與 check constraint 保證；整筆讀寫的參數（解碼格式、字組順序等）才用 `jsonb`；可由其他欄位推導的資料不保存（控制動作由開關文字、代碼與按鈕式推導，不存 `actions`）。警報事件快照為刻意的反正規化，保留發生當下內容。
+- 命名 snake_case；約束名 `pk_`／`fk_`／`ck_`／`ux_`／`ix_` 前綴；時間 `timestamptz`；列舉用 `text`＋check；警報等級 `smallint`（1 重大、3 一般、5 提示）；文字欄位 check 非空白。
+- 外鍵明確標示刪除行為：從屬資料 `CASCADE`，被引用不可刪 `RESTRICT`。同設備限制以組合外鍵 `(equipment_id, point_id)` 保證。
+- 修訂號 `revision int` 只在設備層（整批發布），作為並行控制。
+- **每張資料表與每個欄位以 EF Core `HasComment` 寫中文說明**，遷移後成為資料庫註解；以測試檢查所有資料表與欄位皆有註解（既有資料表一併補齊）。
+
+前置：`add-site-floor-config` 任務 3.1 的 `site_pages`、`site_subsystems`、`site_subsystem_pages`。
+
+| 資料表 | 欄位與約束 |
+|---|---|
+| `scada_equipment` | `id` PK；`name` 非空白；`subsystem_id` FK→`site_subsystems` RESTRICT；`page_id` FK→`site_pages` RESTRICT；`icon` 可空；`run_point_id` 可空，組合 FK `(id, run_point_id)`→設備點位；`show_beside_plan` 預設 false；`fire_panel` 預設 false；`revision`；`ux_` (`subsystem_id`, `page_id`, `lower(name)`) |
+| `scada_equipment_points` | `point_id` PK FK→`scada_points` CASCADE；`equipment_id` FK CASCADE；`display_order`（同設備唯一）；`icon`、`off_text`、`on_text`、`unit`；`writable`；`pulse`（check：僅可寫入時可為 true）；`feedback_point_id` 可空，組合 FK 同設備且不等於自身；`feedback_timeout_ms` 可空，100–60000，僅可寫入時可填；`code_radix` check 10／16；`history_period_sec`、`history_change_by` 可空且 > 0；`ux_` (`equipment_id`, `point_id`) 供組合 FK |
+| `scada_point_states` | PK (`point_id`, `code bigint`)；`point_id` FK→設備點位 CASCADE；`text` 非空白；`level` 可空 check 1／3／5；`icon`、`icon_state` 可空；`is_on` 預設 false，部分唯一索引限每點位最多一個 |
+| `scada_point_alarms` | `point_id` PK FK→設備點位 CASCADE；`enabled`；`condition` check on／off／above／below／code；`threshold numeric`（above／below 必填，其餘必空）；`text`；`level` check 1／3／5；`arming_switch` 預設 false |
+| `scada_point_arming` | `point_id` PK FK→`scada_point_alarms` CASCADE；`armed` 預設 true；`source` check manual／schedule／interlock；`updated_by` 可空；`updated_at` |
+| `scada_equipment_card_cells` | PK (`equipment_id`, `row_index`, `column_index`)；組合 FK (`equipment_id`, `point_id`)→設備點位 CASCADE；`ux_` (`equipment_id`, `point_id`)；無資料＝預設排列 |
+| `scada_point_decoding_sources` | PK (`point_id`, `role`, `ordinal`)；`role` check value／decimals／multiplier；`point_id` FK CASCADE；`source_point_id` FK→`scada_points` RESTRICT，`ix_`；「位址使用中」與發布時啟用位址直接查詢此表 |
+| `scada_equipment_placements`／`scada_point_placements` | PK (`equipment_id`或`point_id`, `subsystem_id`, `page_id`)，項目 FK CASCADE；組合 FK (`subsystem_id`, `page_id`)→`site_subsystem_pages` CASCADE（取代 `add-point-board-pages` 原 `scada_page_placements`） |
+| `scada_alarm_rules`（擴充） | `origin_point_id` 可空 FK→設備點位 CASCADE、`origin_code` 可空；`ux_` (`origin_point_id`, `origin_code`)；手動與群組規則為空 |
+| `scada_alarm_sources`（擴充） | `condition` check equals／above／below；`threshold`（規則同上）；`has_arming` |
+
+警報跳到、攝影機與電表設定屬其他 change，各自新增資料表並遵循相同原則。
+
+替代方案：狀態、警報、卡片排列與擺放存 JSON。改動少，但資料庫無法檢查內容，引用的點位刪除後殘留需程式清理，不採用。
 
 替代方案：讓原始點直接屬於 Equipment。一個暫存器拆多個位元、或一個原始點同時作為小數位來源時無法表達，且模組改站號需逐一修改，不採用。
 
@@ -44,7 +71,7 @@
 
 ### 3. 控制設定入庫與寫入編碼
 
-- `scada_point_controls`：`point_id`（設備點位）、`actions` JSON（由狀態文字產生，例如 `{"啟動":1,"停止":0}`）、`feedback_point_id`（實際值）、`feedback_timeout_ms`。不保存優先順序：手動、排程與連動的衝突一律以最後受理的指令為準（見 `add-automation-rules` 決策 6）。`EquipmentControlService` 改從資料庫讀取，appsettings 的同名設定於遷移時匯入後停用。
+- 控制設定存於 `scada_equipment_points` 的 `writable`、`pulse`、`feedback_point_id`、`feedback_timeout_ms`；動作不保存，由狀態文字推導（例如 `{"啟動":1,"停止":0}`）。不保存優先順序：手動、排程與連動的衝突一律以最後受理的指令為準（見 `add-automation-rules` 決策 6）。`EquipmentControlService` 改從資料庫讀取，appsettings 的同名設定於遷移時匯入後停用。
 - 寫入：控制入口接收工程值或動作，依設備點位解碼找到原始點，換算原始值：`Direct` 套用 `Invert`；`Registers` 逆算 `raw = value / (10^(−decimals) × multiplier)`（放大倍率或小數位取自來源時讀其最新值，無效則拒絕），依格式與字序編碼。按鈕式控制只產生「開」動作（`{"執行":1}`），排程與連動只能選開。暫存器位元寫入以 read-modify-write：先以 FC03 讀取，改變該位元後以 FC06 寫回；同一暫存器的寫入在 `ModbusDriver` 依序排隊，避免兩個位元同時改寫互相覆蓋。可控制的代碼對照以代碼作為動作值（例如 `{"關燈":0,"開燈":255}`），以 `WriteSingleRegister` 寫入。
 - `ModbusDriver` 新增多暫存器寫入（`WriteMultipleRegisters`），單一暫存器仍用 `WriteSingleRegister`，Coil 用 `WriteSingleCoil`。
 - 手動控制授權資源由 Device 改為 Equipment；既有授權依遷移對應表轉換。
@@ -59,7 +86,7 @@
 
 ### 4a. 點位警報開關
 
-- 點位警報設定加入 `arming_switch`（布林）。開關狀態存於 `scada_point_arming`（`point_id`、`armed`、`updated_at`、`source`），預設開啟，啟動時載入。
+- 點位警報設定加入 `arming_switch`（布林）。開關狀態存於 `scada_point_arming`（見決策 1a），預設開啟，啟動時載入。
 - 開關是點位的附屬控制：控制入口新增「警報開關」動作，目標為點位，沿用授權、衝突、稽核與排程；直接更新保存值，不呼叫 `ModbusDriver`。
 - `AlarmSource` 新增 `has_arming`；`AlarmWorker` 判斷條件成立且開關開啟才觸發；開關由關閉改為開啟時重新評估該來源；由開啟改為關閉時，未確認的警報轉為已復歸並維持未確認（沿用 `security-alarm-arming`）。
 - 取代 `add-security-alarm-arming` 原「一個開關對應多支偵測器」的設計（見 `specs/security-alarm-arming`）。開關屬於點位後不需要對應表，也不會有一支偵測器屬於多個開關的問題。
@@ -87,7 +114,7 @@
 1. 每個既有 Device 標為通訊模組（類別 `communication-module`），並建立同名 Equipment（子系統依原類別對應、頁面留空待工程人員補齊）。
 2. 為保留圖控、警報、排程、連動與歷史的引用，既有原始點的點位 ID 改作設備點位（轉為計算點，解碼為 `Direct`）；另建新的原始點承接其 `ModbusPoint` 綁定，作為通訊位址並維持啟用。
 3. 圖控標記、`manual-control` 授權由 Device 對應到新建的 Equipment。
-4. appsettings 控制設定匯入 `scada_point_controls`，`FeedbackPointId` 轉為實際值。
+4. appsettings 控制設定匯入 `scada_equipment_points`，`FeedbackPointId` 轉為實際值。
 
 ## Risks / Trade-offs
 

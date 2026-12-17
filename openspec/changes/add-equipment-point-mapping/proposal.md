@@ -35,7 +35,7 @@
 
 ## Impact
 
-- 資料庫：新增 `scada_equipment`、`scada_equipment_points`（顯示、讀寫、實際值、警報設定、排序）、控制設定表；解碼規則新增直接位元、位元欄位、多位元組合模式與 `Invert`；警報來源新增條件類型與門檻；既有 Device 轉為通訊模組並建立對應 Equipment。
+- 資料庫：新增 `scada_equipment`、`scada_equipment_points`（顯示、讀寫、實際值、排序）及狀態代碼、警報、警報開關、卡片排列、解碼來源、擺放位置等正規化子表（皆附中文註解）；解碼規則新增直接位元、位元欄位、多位元組合模式與 `Invert`；警報來源新增條件類型與門檻；既有 Device 轉為通訊模組並建立對應 Equipment。
 - 後端：Points、Acquisition/Decoding、EquipmentControl（控制設定入庫、寫入編碼、FC16）、Alarms（門檻條件、等級對應）、Graphics（標記綁 Equipment）、Accounts（手動控制授權資源改為 Equipment）、專案備份。
 - 前端：`web/src/features/equipment/`（點位編輯、預覽、模擬）、`web/src/app/pages/setup/`（③ 設備頁）、`web/src/shared/floor-plan/`（`DeviceCard` 數值列、`SetpointInput`）。
 - 依賴 `add-communication-connections`（模組與位址）、`add-site-floor-config`（子系統與頁面）、`add-engineering-setup-flow`（③ 步驟）。
