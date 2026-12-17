@@ -452,7 +452,7 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
     /// </summary>
     private static List<DesiredAlarm> DesiredAlarms(EquipmentItem item, List<Plan> plans)
     {
-        string page = $"/monitoring/subsystems/{item.SubsystemId}" + (item.PageId == Guid.Empty ? "" : $"?page={item.PageId}");
+        string page = $"/monitoring/subsystems/{item.SubsystemId}" + (item.PageId is null ? "" : $"?page={item.PageId}");
         List<DesiredAlarm> desired = [];
         foreach (Plan plan in plans)
         {

@@ -17,7 +17,7 @@ internal sealed class EquipmentItemConfiguration : IEntityTypeConfiguration<Equi
         entity.Property(item => item.Id).HasColumnName("id").ValueGeneratedNever().HasComment("設備識別碼");
         entity.Property(item => item.Name).HasColumnName("name").HasMaxLength(160).HasComment("設備名稱，同子系統同頁面內忽略大小寫不可重複");
         entity.Property(item => item.SubsystemId).HasColumnName("subsystem_id").HasMaxLength(32).HasComment("所屬子系統代碼");
-        entity.Property(item => item.PageId).HasColumnName("page_id").HasComment("所在頁面識別碼：警報文字與預設跳圖使用");
+        entity.Property(item => item.PageId).HasColumnName("page_id").HasComment("所在頁面識別碼：警報文字與預設跳圖使用；不使用頁面的子系統（能源管理）為空");
         entity.Property(item => item.Icon).HasColumnName("icon").HasMaxLength(64).HasComment("圖控標記的設備圖示；空值依子系統預設");
         entity.Property(item => item.RunPointId).HasColumnName("run_point_id").HasComment("運轉狀態點位：設備圖示依此顯示運轉或停止；須為同設備的點位");
         entity.Property(item => item.ShowBesidePlan).HasColumnName("show_beside_plan").HasDefaultValue(false).HasComment("卡片固定顯示在監控頁平面圖旁");
@@ -31,6 +31,6 @@ internal sealed class EquipmentItemConfiguration : IEntityTypeConfiguration<Equi
         entity.HasOne<EquipmentPoint>().WithMany().HasForeignKey(item => new { item.Id, item.RunPointId })
             .HasPrincipalKey(point => new { point.EquipmentId, point.PointId })
             .OnDelete(DeleteBehavior.ClientSetNull).HasConstraintName("fk_equipment_run_point");
-        // ux_equipment_name（subsystem_id, page_id, lower(name) 唯一）為運算式索引，於遷移以 SQL 建立
+        // ux_equipment_name（subsystem_id, coalesce(page_id), lower(name) 唯一）為運算式索引，於遷移以 SQL 建立
     }
 }

@@ -722,10 +722,10 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("name")
                         .HasComment("設備名稱，同子系統同頁面內忽略大小寫不可重複");
 
-                    b.Property<Guid>("PageId")
+                    b.Property<Guid?>("PageId")
                         .HasColumnType("uuid")
                         .HasColumnName("page_id")
-                        .HasComment("所在頁面識別碼：警報文字與預設跳圖使用");
+                        .HasComment("所在頁面識別碼：警報文字與預設跳圖使用；不使用頁面的子系統（能源管理）為空");
 
                     b.Property<int>("Revision")
                         .IsConcurrencyToken()
@@ -1850,7 +1850,6 @@ namespace Scada.Server.Database.Migrations
                         .WithMany()
                         .HasForeignKey("SubsystemId", "PageId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_equipment_subsystem_page");
                 });
 

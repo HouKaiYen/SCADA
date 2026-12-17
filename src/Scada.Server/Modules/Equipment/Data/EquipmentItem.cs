@@ -6,7 +6,7 @@ internal sealed class EquipmentItem
     public Guid Id { get; init; }
     public required string Name { get; set; }
     public required string SubsystemId { get; set; }
-    public Guid PageId { get; set; }
+    public Guid? PageId { get; set; }
     public string? Icon { get; set; }
     public Guid? RunPointId { get; set; }
     public bool ShowBesidePlan { get; set; }
