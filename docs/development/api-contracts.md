@@ -2,6 +2,8 @@
 
 以下為目前可呼叫的 HTTP 介面。路徑相對於同來源 SCADA HTTPS 入口。JSON 採 camelCase，識別碼使用 UUID，時間使用帶時區的 ISO 8601 字串。受保護 API 使用登入回傳的 `__Host-scada-session` Cookie。未登入回傳 401，權限不足回傳 403。格式或範圍不符通常回傳 400，找不到指定資源回傳 404，版本或執行衝突回傳 409。使用者端須能處理空白的錯誤回應。
 
+後端建置時輸出 OpenAPI 文件 `web/openapi/scada.json`（只在開發環境另以 `/openapi/v1.json` 提供），前端以 `npm --prefix web run api:types` 產生 `web/src/shared/api/schema.d.ts`；CI 重新產生後比對，未更新即失敗。
+
 ## 登入與管理
 
 | 方法與路徑 | 請求或回應 |

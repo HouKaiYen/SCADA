@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Hosting.WindowsServices;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Net;
 using Scada.Server.Api;
 using Scada.Server.Database;
@@ -26,7 +27,10 @@ WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationO
     ContentRootPath = WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : null
 });
 builder.Services.AddWindowsService(options => options.ServiceName = "SCADA");
+// 建置時產生 OpenAPI 文件會執行到這裡但不連線資料庫，給一個不使用的連線字串。
+bool generatingOpenApi = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
 string connectionString = builder.Configuration.GetConnectionString("Scada")
+    ?? (generatingOpenApi ? "Host=localhost;Database=openapi" : null)
     ?? throw new InvalidOperationException("Configure ConnectionStrings__Scada before starting SCADA.");
 string localConnectionString = DeploymentAccess.RequireLocalDatabase(connectionString);
 DeploymentAccess deploymentAccess = new(builder.Configuration.GetSection("Deployment:AllowedNetworks")
@@ -85,6 +89,12 @@ builder.Services.AddScoped<LicensingService>();
 builder.Services.AddScoped<SiteConfigurationService>();
 builder.Services.AddEquipment();
 
+if (generatingOpenApi)
+{
+    // 只產生 OpenAPI 文件：不啟動任何背景服務（資料庫遷移、採集、警報、控制等），也不開啟連線埠。
+    builder.Services.RemoveAll<IHostedService>();
+}
+
 WebApplication app = builder.Build();
 
 deploymentAccess.Apply(app, proxyAccess);
@@ -96,6 +106,10 @@ app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
 app.MapHub<RealtimeHub>("/hubs/realtime", options => options.CloseOnAuthenticationExpiration = true);
 app.MapFallbackToFile("/graphics/{slug:nonfile?}", "index.html");
 app.MapFallbackToFile("/events/{id:guid}", "index.html");
