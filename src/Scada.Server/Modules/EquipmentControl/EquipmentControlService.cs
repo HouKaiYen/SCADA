@@ -3,13 +3,16 @@ using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Acquisition;
+using Scada.Server.Modules.Acquisition.Decoding;
+using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.Accounts.Roles;
+using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.EquipmentControl;
 
 internal sealed partial class EquipmentControlService(IServiceScopeFactory scopes, IConfiguration configuration,
-    SimulatedPointDriver driver, TimeProvider clock, ILogger<EquipmentControlService> logger)
+    SimulatedPointDriver driver, ModbusDriver modbus, TimeProvider clock, ILogger<EquipmentControlService> logger)
     : BackgroundService, IEquipmentControl
 {
     private readonly Channel<Submission> queue = Channel.CreateBounded<Submission>(
@@ -84,6 +87,8 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
             where points.Contains(point.Id) && point.Enabled && !point.IsCalculated && device.Protocol == "simulation"
             select new Target(point.Id, device.Id, binding.Address)).ToDictionaryAsync(item => item.PointId, token);
 
+        Dictionary<Guid, ModbusTarget> modbusTargets = await ModbusTargetsAsync(database,
+            [.. points.Where(id => !targets.ContainsKey(id))], token);
         List<Prepared> prepared = [];
         List<EquipmentControlAudit> audits = [];
         for (int index = 0; index < batch.Count; index++)
@@ -94,6 +99,21 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
                 request.Value, submission.AcceptedAt);
             audits.Add(audit);
             database.Add(audit);
+            if (modbusTargets.TryGetValue(request.PointId, out ModbusTarget? equipmentTarget))
+            {
+                Prepared? planned = await PrepareModbusAsync(database, access, equipmentTarget, audit, index, request, token);
+                if (planned is null)
+                {
+                    audit.Outcome = "rejected";
+                }
+                else
+                {
+                    prepared.Add(planned);
+                }
+
+                continue;
+            }
+
             IConfigurationSection settings = configuration.GetSection($"EquipmentControl:Points:{request.PointId}");
             if (!double.IsFinite(request.Value) || !Enum.IsDefined(request.Source)
                 || !targets.TryGetValue(request.PointId, out Target? target) || !settings.GetValue<bool>("Writable")
@@ -131,7 +151,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
             {
                 Prepared item = byId[eligible.CommandId];
                 if (eligible.Source == EquipmentCommandSource.Manual
-                    && !await CanWriteManuallyAsync(access, item.Audit.Actor, item.Target, eligible.Value, token))
+                    && !await AllowedManuallyAsync(access, item, eligible.Value, token))
                 {
                     item.Audit.Outcome = "rejected";
                     continue;
@@ -146,6 +166,11 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
             batch[index].Result.TrySetResult(audits[index]);
         }
     }
+
+    private Task<bool> AllowedManuallyAsync(RoleAccess access, Prepared item, double value, CancellationToken token) =>
+        item.Modbus is { } write
+            ? access.CanControlAsync(item.Audit.Actor, write.Target.EquipmentId, ActionFor(write.Target, value), true, token)
+            : CanWriteManuallyAsync(access, item.Audit.Actor, item.Target, value, token);
 
     private Task<bool> CanWriteManuallyAsync(RoleAccess access, string actor, Target target, double value,
         CancellationToken token)
@@ -181,6 +206,12 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
     private async Task WriteAsync(ScadaDbContext database, Prepared item, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
+        if (item.Modbus is not null)
+        {
+            await WriteModbusAsync(database, item, token);
+            return;
+        }
+
         driver.SetReading(item.Target.Address, item.Pending.Value);
         item.Audit.ExecutedAt = clock.GetUtcNow();
         item.Audit.Outcome = "written";
@@ -202,9 +233,167 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
         item.Audit.Feedback = "timedOut";
     }
 
+    /// <summary>
+    /// 設備點位的控制目標：點位的解碼規則反推要寫入的內容，寫到起始位址所在模組的連線與 Unit ID。
+    /// 衝突、授權與稽核以設備為單位。
+    /// </summary>
+    private sealed record ModbusTarget(Guid PointId, Guid EquipmentId, PointDecodingRule Rule, bool Pulse, Guid FeedbackPointId,
+        TimeSpan Timeout, ModbusConnection Connection, ModbusDevice Module, ModbusPoint Start, string OnText, string OffText,
+        IReadOnlyDictionary<long, string> States);
+
+    private sealed record ModbusWrite(ModbusTarget Target, ControlPlan Plan);
+
     private sealed record Target(Guid PointId, Guid DeviceId, string Address);
     private sealed record Prepared(PendingEquipmentCommand Pending, EquipmentControlAudit Audit, Target Target,
-        string FeedbackAddress, TimeSpan Timeout);
+        string FeedbackAddress, TimeSpan Timeout, ModbusWrite? Modbus = null);
+
+    /// <summary>可寫入的設備點位：解碼規則、起始位址所在的連線與模組，以及控制與實際值設定。</summary>
+    private static async Task<Dictionary<Guid, ModbusTarget>> ModbusTargetsAsync(ScadaDbContext database, Guid[] ids,
+        CancellationToken token)
+    {
+        if (ids.Length == 0)
+        {
+            return [];
+        }
+
+        List<EquipmentPoint> settings = await database.Set<EquipmentPoint>().AsNoTracking()
+            .Where(item => ids.Contains(item.PointId) && item.Writable).ToListAsync(token);
+        Guid[] writable = [.. settings.Select(item => item.PointId)];
+        Dictionary<Guid, PointDecodingRule> rules = (await database.Set<PointDecodingConfiguration>().AsNoTracking()
+                .Where(item => writable.Contains(item.PointId)).ToListAsync(token))
+            .ToDictionary(item => item.PointId, item => item.ReadRule());
+        Guid[] starts = [.. rules.Values.Select(rule => rule.Sources[0]).Distinct()];
+        var locations = (await (
+            from point in database.Set<Point>().AsNoTracking()
+            join address in database.Set<ModbusPoint>().AsNoTracking() on point.Id equals address.PointId
+            join module in database.Set<ModbusDevice>().AsNoTracking() on point.DeviceId equals module.DeviceId
+            join connection in database.Set<ModbusConnection>().AsNoTracking() on module.ConnectionId equals connection.Id
+            where starts.Contains(point.Id) && point.Enabled
+            select new { point.Id, address, module, connection }).ToListAsync(token)).ToDictionary(item => item.Id);
+        ILookup<Guid, PointState> states = (await database.Set<PointState>().AsNoTracking()
+            .Where(item => writable.Contains(item.PointId)).ToListAsync(token)).ToLookup(item => item.PointId);
+        Dictionary<Guid, ModbusTarget> result = [];
+        foreach (EquipmentPoint setting in settings)
+        {
+            if (!rules.TryGetValue(setting.PointId, out PointDecodingRule? rule)
+                || !locations.TryGetValue(rule.Sources[0], out var location))
+            {
+                continue;
+            }
+
+            result[setting.PointId] = new ModbusTarget(setting.PointId, setting.EquipmentId, rule, setting.Pulse,
+                setting.FeedbackPointId ?? setting.PointId,
+                TimeSpan.FromMilliseconds(Math.Clamp(setting.FeedbackTimeoutMs ?? 1000, 100, 60000)),
+                location.connection, location.module, location.address, setting.OnText, setting.OffText,
+                states[setting.PointId].ToDictionary(state => state.Code, state => state.Text));
+        }
+
+        return result;
+    }
+
+    /// <summary>授權用的動作名稱：代碼與開關取狀態文字，數值為「設定值」。</summary>
+    private static string ActionFor(ModbusTarget target, double value) => target.Rule.Mode switch
+    {
+        PointDecodingMode.Registers => "設定值",
+        PointDecodingMode.Direct or PointDecodingMode.RegisterBit when target.States.Count == 0 =>
+            (value == 1 ? target.OnText : target.OffText) is { Length: > 0 } text ? text : value == 1 ? "開" : "關",
+        _ => target.States.GetValueOrDefault((long)value, value.ToString(System.Globalization.CultureInfo.InvariantCulture))
+    };
+
+    /// <summary>
+    /// 檢查設備點位的控制並反推寫入內容；不可控制、值無法寫入（超出範圍、不在代碼對照內、按鈕只能送出開）
+    /// 或沒有授權時為 null。
+    /// </summary>
+    private static async Task<Prepared?> PrepareModbusAsync(ScadaDbContext database, RoleAccess access, ModbusTarget target,
+        EquipmentControlAudit audit, int index, EquipmentControlRequest request, CancellationToken token)
+    {
+        if (!double.IsFinite(request.Value) || !Enum.IsDefined(request.Source) || (target.Pulse && request.Value != 1))
+        {
+            return null;
+        }
+
+        Guid[] scaleIds = [.. target.Rule.SourceIds().Except(target.Rule.Sources)];
+        Dictionary<Guid, double> scales = [];
+        foreach (Guid id in scaleIds)
+        {
+            PointSample? latest = await database.Set<PointSample>().AsNoTracking().Where(sample => sample.PointId == id)
+                .OrderByDescending(sample => sample.SampledAt).FirstOrDefaultAsync(token);
+            if (latest is { Quality: "good", Value: double value })
+            {
+                scales[id] = value;
+            }
+        }
+
+        if (ControlEncoder.Encode(target.Rule, request.Value, scales) is not ControlPlan plan
+            || !IsWritableArea(plan, target.Start.Area)
+            || (request.Source == EquipmentCommandSource.Manual
+                && !await access.CanControlAsync(request.Actor, target.EquipmentId, ActionFor(target, request.Value), true, token)))
+        {
+            return null;
+        }
+
+        return new Prepared(new PendingEquipmentCommand(audit.Id, request.PointId, request.Value, request.Source, index),
+            audit, new Target(request.PointId, target.EquipmentId, ""), "", target.Timeout,
+            new ModbusWrite(target, plan));
+    }
+
+    private static bool IsWritableArea(ControlPlan plan, string area) => plan.Kind == ControlWriteKind.Coil
+        ? area == "coil" : area == "holdingRegister";
+
+    /// <summary>寫入 Modbus 後，以實際值點位（預設為點位本身）的解碼讀值確認；逾時未達成為 timedOut。</summary>
+    private async Task WriteModbusAsync(ScadaDbContext database, Prepared item, CancellationToken token)
+    {
+        ModbusWrite write = item.Modbus!;
+        ModbusTarget target = write.Target;
+        try
+        {
+            switch (write.Plan.Kind)
+            {
+                case ControlWriteKind.Coil:
+                    await modbus.WriteAsync(target.Connection, target.Module, target.Start, write.Plan.Words[0], token);
+                    break;
+                case ControlWriteKind.Registers:
+                    await modbus.WriteRegistersAsync(target.Connection, target.Module, target.Start.Address, write.Plan.Words, token);
+                    break;
+                default:
+                    await modbus.WriteMaskedRegisterAsync(target.Connection, target.Module, target.Start.Address,
+                        write.Plan.Mask, write.Plan.Words[0], token);
+                    break;
+            }
+        }
+        catch (Exception error) when (error is IOException or TimeoutException or System.Net.Sockets.SocketException
+            or NModbus.SlaveException)
+        {
+            item.Audit.Outcome = "failed";
+            return;
+        }
+
+        item.Audit.ExecutedAt = clock.GetUtcNow();
+        item.Audit.Outcome = "written";
+        await database.SaveChangesAsync(token);
+        double requested = item.Pending.Value;
+        long started = clock.GetTimestamp();
+        do
+        {
+            PointSample? sample = await database.Set<PointSample>().AsNoTracking()
+                .Where(row => row.PointId == target.FeedbackPointId).OrderByDescending(row => row.SampledAt)
+                .FirstOrDefaultAsync(token);
+            if (sample is { Quality: "good", Value: double observed })
+            {
+                item.Audit.ObservedValue = observed;
+                if (Math.Abs(observed - requested) <= Math.Max(1e-6, Math.Abs(requested) * 1e-6))
+                {
+                    item.Audit.Feedback = "confirmed";
+                    return;
+                }
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(100), clock, token);
+        }
+        while (clock.GetElapsedTime(started) < item.Timeout);
+
+        item.Audit.Feedback = "timedOut";
+    }
 
     private sealed record Submission(EquipmentControlRequest Request, DateTimeOffset AcceptedAt)
     {
