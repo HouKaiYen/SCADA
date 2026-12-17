@@ -25,8 +25,8 @@ BEGIN
     ) THEN
         RAISE EXCEPTION 'Both consumers must resolve the original point after rebinding';
     END IF;
-    IF (SELECT count(*) FROM scada_device_categories) <> 12 THEN
-        RAISE EXCEPTION 'Expected all twelve device categories';
+    IF (SELECT count(*) FROM scada_device_categories) <> 13 THEN
+        RAISE EXCEPTION 'Expected the twelve device categories and the communication module category';
     END IF;
 END $$;
 ROLLBACK;

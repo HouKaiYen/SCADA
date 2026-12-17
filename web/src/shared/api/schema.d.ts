@@ -2227,6 +2227,343 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/acquisition/connections': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ModbusConfigurationServiceConnectionInput'];
+          'text/json': components['schemas']['ModbusConfigurationServiceConnectionInput'];
+          'application/*+json': components['schemas']['ModbusConfigurationServiceConnectionInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/acquisition/connections/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ModbusConfigurationServiceConnectionInput'];
+          'text/json': components['schemas']['ModbusConfigurationServiceConnectionInput'];
+          'application/*+json': components['schemas']['ModbusConfigurationServiceConnectionInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/acquisition/connections/{id}/modules': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ModbusConfigurationServiceModuleInput'];
+          'text/json': components['schemas']['ModbusConfigurationServiceModuleInput'];
+          'application/*+json': components['schemas']['ModbusConfigurationServiceModuleInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/acquisition/modules/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ModbusConfigurationServiceModuleInput'];
+          'text/json': components['schemas']['ModbusConfigurationServiceModuleInput'];
+          'application/*+json': components['schemas']['ModbusConfigurationServiceModuleInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/acquisition/modules/{id}/addresses': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ModbusConfigurationServiceAddressInput'];
+          'text/json': components['schemas']['ModbusConfigurationServiceAddressInput'];
+          'application/*+json': components['schemas']['ModbusConfigurationServiceAddressInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/acquisition/addresses/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ModbusConfigurationServiceNoteInput'];
+          'text/json': components['schemas']['ModbusConfigurationServiceNoteInput'];
+          'application/*+json': components['schemas']['ModbusConfigurationServiceNoteInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    trace?: never;
+  };
   '/api/points/{id}/decoding': {
     parameters: {
       query?: never;
@@ -2869,6 +3206,43 @@ export interface components {
       matchAll: boolean;
       conditions: components['schemas']['InterlockCondition'][];
       actions: components['schemas']['InterlockAction'][];
+    };
+    ModbusConfigurationServiceAddressInput: {
+      from: null | string;
+      to: null | string;
+      note: null | string;
+      rows:
+        null | components['schemas']['ModbusConfigurationServiceRowInput'][];
+    };
+    ModbusConfigurationServiceConnectionInput: {
+      transport: null | string;
+      host: null | string;
+      /** Format: int32 */
+      port: null | number | string;
+      serialPort: null | string;
+      /** Format: int32 */
+      baudRate: null | number | string;
+      /** Format: int32 */
+      dataBits: null | number | string;
+      parity: null | string;
+      /** Format: int32 */
+      stopBits: null | number | string;
+      /** Format: int32 */
+      timeoutMs: null | number | string;
+      /** Format: int32 */
+      retries: null | number | string;
+    };
+    ModbusConfigurationServiceModuleInput: {
+      name: null | string;
+      /** Format: int32 */
+      unitId: null | number | string;
+    };
+    ModbusConfigurationServiceNoteInput: {
+      note: null | string;
+    };
+    ModbusConfigurationServiceRowInput: {
+      address: null | string;
+      note: null | string;
     };
     OfflineLicenseDocument: {
       payload: null | string;

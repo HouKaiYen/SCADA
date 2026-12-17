@@ -7,7 +7,6 @@ namespace Scada.Server.Modules.Acquisition.Modbus;
 
 internal sealed class ModbusDriver : IDisposable
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(1);
     private readonly ModbusFactory factory = new();
     private readonly Func<ModbusConnection, IStreamResource> openSerial;
 
@@ -66,7 +65,8 @@ internal sealed class ModbusDriver : IDisposable
             {
                 using TcpClient tcp = new();
                 using CancellationTokenSource connectTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                connectTimeout.CancelAfter(Timeout);
+                TimeSpan timeout = TimeSpan.FromMilliseconds(connection.TimeoutMs);
+                connectTimeout.CancelAfter(timeout);
                 try
                 {
                     await tcp.ConnectAsync(connection.Host!, connection.Port!.Value, connectTimeout.Token);
@@ -76,7 +76,7 @@ internal sealed class ModbusDriver : IDisposable
                     throw new TimeoutException("The Modbus TCP connection timed out.", error);
                 }
                 using IModbusMaster master = factory.CreateMaster(tcp);
-                return Exchange(master, exchange, cancellationToken);
+                return Exchange(master, connection, exchange, cancellationToken);
             }
 
             if (connection.Transport != "rtu")
@@ -87,7 +87,7 @@ internal sealed class ModbusDriver : IDisposable
             cancellationToken.ThrowIfCancellationRequested();
             using IStreamResource stream = openSerial(connection);
             using IModbusMaster rtu = factory.CreateRtuMaster(stream);
-            return Exchange(rtu, exchange, cancellationToken);
+            return Exchange(rtu, connection, exchange, cancellationToken);
         }
         finally
         {
@@ -112,12 +112,13 @@ internal sealed class ModbusDriver : IDisposable
         }
     }
 
-    private static T Exchange<T>(IModbusMaster master, Func<IModbusMaster, T> exchange,
+    private static T Exchange<T>(IModbusMaster master, ModbusConnection connection, Func<IModbusMaster, T> exchange,
         CancellationToken cancellationToken)
     {
-        master.Transport.ReadTimeout = (int)Timeout.TotalMilliseconds;
-        master.Transport.WriteTimeout = (int)Timeout.TotalMilliseconds;
-        master.Transport.Retries = 0;
+        // 逾時與重試依連線設定；重試次數用盡仍未回應才視為通訊中斷。
+        master.Transport.ReadTimeout = connection.TimeoutMs;
+        master.Transport.WriteTimeout = connection.TimeoutMs;
+        master.Transport.Retries = connection.Retries;
         cancellationToken.ThrowIfCancellationRequested();
         return exchange(master);
     }

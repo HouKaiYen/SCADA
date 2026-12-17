@@ -34,6 +34,26 @@
 | `POST /api/site/plans` | 具匯入權限，`multipart/form-data` 欄位 `file`（PNG 或 JPEG，20 MB 以內，依檔案內容判斷格式與尺寸）。成功 201 回傳 `{id,name,width,height}`；格式不符、損壞或過大 400，錯誤路徑 `file`；未登入 401、無權限 403。圖檔隨案場配置儲存才套用到頁面，沒有頁面使用且超過一天的圖檔於儲存時清除。稽核操作代碼 `site.plan.upload` |
 | `GET /api/site/plans/{id}` | 已登入可讀，回傳圖檔內容與格式（可長期快取）；不存在 404 |
 
+## 通訊連線、模組與位址
+
+通訊位址不對操作員公開，以下皆需匯入權限（管理員、工程人員）；未登入 401、無權限 403。模組是連線底下的 Modbus 站號（設備類別 `communication-module`），位址是模組上的一個位元或 16 位元暫存器，新增時不啟用，由設備點位使用時才啟用。
+
+| 方法與路徑 | 請求或回應 |
+|---|---|
+| `GET /api/acquisition/connections` | 全部連線，每筆 `{id,transport,host,port,serialPort,baudRate,dataBits,parity,stopBits,timeoutMs,retries,status,modules}`（不適用的欄位為 null），`modules` 每筆 `{id,name,unitId,addressCount,usedCount,status}`。`status` 依已啟用位址最近一筆樣本的品質彙總：`online`、`partial`、`offline`、`noData` |
+| `POST /api/acquisition/connections` | `{transport,host,port}`（tcp）或 `{transport,serialPort,baudRate,dataBits,parity,stopBits}`（rtu），選填 `timeoutMs`（100–10000，預設 1000）、`retries`（0–5，預設 1）。成功 201 回傳該連線；驗證失敗 400（欄位路徑為上列欄位名）；IP 與連接埠或序列埠重複 409，`code` 為 `duplicateConnection` |
+| `PUT /api/acquisition/connections/{id}` | 同新增；不可變更 `transport`（400，路徑 `transport`）；不存在 404 |
+| `DELETE /api/acquisition/connections/{id}` | 成功 204；仍有模組 409，`code` 為 `hasModules` |
+| `POST /api/acquisition/connections/{id}/modules` | `{name,unitId}`，TCP 的 Unit ID 為 0–255、RTU 為 1–247；成功 201；同連線 Unit ID 重複 409，`code` 為 `duplicateUnitId` |
+| `PUT /api/acquisition/modules/{id}` | 同新增，改 Unit ID 後所有位址改用新站號通訊，點位與歷史保留 |
+| `DELETE /api/acquisition/modules/{id}` | 成功 204 並一併刪除其位址；仍有位址被設備點位使用 409，`code` 為 `inUse` |
+| `GET /api/acquisition/modules/{id}/addresses` | 依區段與位址排序，每筆 `{id,moduleId,area,offset,ref,note,enabled}`；`ref` 為參考位址（00001、40001，超過 9999 為 6 碼），`offset` 為自 0 起算的協定位址 |
+| `POST /api/acquisition/modules/{id}/addresses` | `{from,to?,note?}` 加入同一區段的範圍，或 `{rows:[{address,note?}]}` 匯入（第一列不合格式視為標題略過）；單次最多 500 個。200 回傳 `{added,skipped,errors:[{line,message}]}`，已存在的位址計入 skipped；起訖不同區段、順序顛倒、超過上限或格式錯誤 400 |
+| `PATCH /api/acquisition/addresses/{id}` | `{note}`，最多 200 字 |
+| `DELETE /api/acquisition/addresses/{id}` | 成功 204；位址已啟用（被設備點位使用）409，`code` 為 `inUse` |
+
+稽核操作代碼：`acquisition.connection.create|update|delete`、`acquisition.module.create|update|delete`、`acquisition.address.create|update|delete`。
+
 ## 設備與點位
 
 | 方法與路徑 | 請求或回應 |
