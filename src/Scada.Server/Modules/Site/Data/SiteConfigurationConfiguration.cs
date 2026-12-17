@@ -1,0 +1,21 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Scada.Server.Modules.Site;
+
+internal sealed class SiteConfigurationConfiguration : IEntityTypeConfiguration<SiteConfiguration>
+{
+    public void Configure(EntityTypeBuilder<SiteConfiguration> entity)
+    {
+        entity.ToTable("site_configuration", table =>
+        {
+            table.HasComment("案場配置的版本（單列），整份頁面與子系統設定儲存時遞增");
+            table.HasCheckConstraint("ck_site_configuration_singleton", "singleton");
+        });
+        entity.HasKey(item => item.Singleton).HasName("pk_site_configuration");
+        entity.Property(item => item.Singleton).HasColumnName("singleton").ValueGeneratedNever()
+            .HasComment("固定為 true，確保只有一列");
+        entity.Property(item => item.Revision).HasColumnName("revision").IsConcurrencyToken()
+            .HasComment("修訂號，儲存時比對以偵測多人同時修改");
+    }
+}

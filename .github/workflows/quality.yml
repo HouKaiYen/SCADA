@@ -88,6 +88,7 @@ jobs:
       - name: Run server tests
         env:
           SCADA_INTERLOCK_TEST_CONNECTION: Host=127.0.0.1;Port=5432;Database=scada_ci;Username=scada_ci;Password=scada-ci-disposable
+          SCADA_SITE_TEST_CONNECTION: Host=127.0.0.1;Port=5432;Database=scada_ci;Username=scada_ci;Password=scada-ci-disposable
         run: dotnet test tests/Scada.Server.Tests --no-build
 
   windows-hooks:
