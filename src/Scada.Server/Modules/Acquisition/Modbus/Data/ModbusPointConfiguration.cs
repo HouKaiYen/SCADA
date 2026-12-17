@@ -13,8 +13,12 @@ internal sealed class ModbusPointConfiguration : IEntityTypeConfiguration<Modbus
         entity.HasKey(item => item.PointId);
         entity.HasOne<Point>().WithOne().HasForeignKey<ModbusPoint>(item => item.PointId)
             .OnDelete(DeleteBehavior.NoAction);
-        entity.Property(item => item.PointId).HasColumnName("point_id").ValueGeneratedNever();
-        entity.Property(item => item.Area).HasColumnName("area");
-        entity.Property(item => item.Address).HasColumnName("address");
+        entity.Property(item => item.PointId).HasColumnName("point_id").ValueGeneratedNever()
+            .HasComment("點位識別碼（對應 scada_points）");
+        entity.Property(item => item.Area).HasColumnName("area")
+            .HasComment("位址區：coil、discreteInput、inputRegister、holdingRegister");
+        entity.Property(item => item.Address).HasColumnName("address")
+            .HasComment("位址，0 起算，0–65535");
+        entity.ToTable(table => table.HasComment("Modbus 點位位址"));
     }
 }

@@ -16,9 +16,14 @@ internal sealed class ModbusDeviceConfiguration : IEntityTypeConfiguration<Modbu
             .OnDelete(DeleteBehavior.NoAction);
         entity.HasOne<ModbusConnection>().WithMany().HasForeignKey(item => new { item.ConnectionId, item.Transport })
             .HasPrincipalKey(item => new { item.Id, item.Transport }).OnDelete(DeleteBehavior.NoAction);
-        entity.Property(item => item.DeviceId).HasColumnName("device_id").ValueGeneratedNever();
-        entity.Property(item => item.ConnectionId).HasColumnName("connection_id");
-        entity.Property(item => item.Transport).HasColumnName("transport");
-        entity.Property(item => item.UnitId).HasColumnName("unit_id");
+        entity.Property(item => item.DeviceId).HasColumnName("device_id").ValueGeneratedNever()
+            .HasComment("設備識別碼（對應 scada_devices）");
+        entity.Property(item => item.ConnectionId).HasColumnName("connection_id")
+            .HasComment("連線識別碼");
+        entity.Property(item => item.Transport).HasColumnName("transport")
+            .HasComment("傳輸方式，與連線相同，用於檢查 Unit ID 範圍");
+        entity.Property(item => item.UnitId).HasColumnName("unit_id")
+            .HasComment("Modbus Unit ID（站號）");
+        entity.ToTable(table => table.HasComment("Modbus 站號：設備所用的連線與 Unit ID"));
     }
 }
