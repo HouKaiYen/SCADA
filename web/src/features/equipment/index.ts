@@ -7,6 +7,8 @@ export {
   loadEquipmentData,
   saveEquipmentData,
 } from './api/equipment-store';
+export { equipmentQuery } from './api/equipment-queries';
+export { EquipmentGate } from './components/EquipmentGate';
 export { loadSamplingDefaults } from './api/sampling-defaults-store';
 export { AddressCheck } from './components/AddressCheck';
 export { EquipmentCopyForm } from './components/EquipmentCopyForm';
