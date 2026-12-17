@@ -18,7 +18,7 @@
 ## 3. 依後端完成順序改接（每項一筆提交，同時移除本機實作、示範資料與 Preview 命名）
 
 - [x] 3.1 案場配置：頁面、平面圖、子系統啟用與順序（`add-site-floor-config` 任務 3.3、3.4、4.3）。（2026-12-17：以真後端在瀏覽器驗證空白配置提示、批次新增與上傳平面圖並套用全部頁面、儲存後重新整理仍在、兩個工作階段同時修改時後者收到衝突提示且保留修改、重新讀取後顯示前者內容、圖控導覽只列配置頁面並預設最下方、改名後顯示新名稱；舊預覽資料於載入時清除。點位總表頁面（`kind`）後端屬 `add-point-board-pages` 2.1、2.2，完成前前端不提供新增。）
-- [ ] 3.2 通訊：連線、模組、位址、BACnet 設備與設備匯入（`add-communication-connections` 4.4、`add-device-template-import` 4.1）。
+- [ ] 3.2 通訊：連線、模組、位址、BACnet 設備與設備匯入（`add-communication-connections` 4.4、`add-device-template-import` 4.1）。（2026-12-17 進度：Modbus 連線、模組、位址已改接，設備與點位暫時仍存瀏覽器並引用伺服器的位址識別碼，通訊資料不再預設示範資料；BACnet 設備與設備匯入的後端尚未完成，仍存瀏覽器。）
 - [ ] 3.3 設備與點位：設備、點位（編輯立即生效）、預覽讀值、歷史儲存設定（`add-equipment-point-mapping` 6.2、`add-energy-meter-insights` 3.1 的相關部分）。
 - [ ] 3.4 帳號與角色（`add-scada-role-permissions` 1.2）。
 - [ ] 3.5 圖控版面、照明、攝影機、電梯、點位總表與監控讀值（`add-subsystem-graphics` 2.4、3.5、4.2，`add-point-board-pages` 3.1–3.3，`add-screen-realtime-updates` 3.1）。

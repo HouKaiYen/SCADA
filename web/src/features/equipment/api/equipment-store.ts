@@ -1,6 +1,6 @@
 import {
   loadCommunicationData,
-  saveCommunicationData,
+  saveBacnetData,
   type ReadFault,
   type Area,
   type BacnetDevice,
@@ -420,7 +420,11 @@ function withFireWater(data: EquipmentData): EquipmentData {
  * 預覽示範資料。研華 ADAM-6050 的 DI 位於 00001–00012、DO 位於 00017–00022；
  * 電表以 float32 跨兩個暫存器；消防介面以位元拆分與代碼對照表示狀態。
  */
-const demo: EquipmentData = withFireWater(
+/**
+ * 預覽示範資料。通訊設定改存伺服器後不再作為預設內容，保留供示範讀值對照，
+ * 待設備與點位改接後端（add-frontend-data-layer 3.3）時一併移除。
+ */
+export const previewDemoData: EquipmentData = withFireWater(
   withFireLoops(
     withClimate({
       modules: [
@@ -1099,8 +1103,8 @@ function loadStoredEquipment():
   }
 }
 
-/** 讀取舊版的完整預覽資料並升到最新；沒有時為示範資料。 */
-function loadLegacyIo(): EquipmentData {
+/** 讀取舊版的完整預覽資料並升到最新；沒有時為 undefined。 */
+function loadLegacyIo(): EquipmentData | undefined {
   try {
     for (let version = lastVersion; version >= firstVersion; version--) {
       const value = localStorage.getItem(keyOf(version));
@@ -1113,32 +1117,32 @@ function loadLegacyIo(): EquipmentData {
           );
     }
   } catch {
-    // 資料損壞時使用示範資料
+    // 資料損壞時視為沒有舊資料
   }
-  return structuredClone(demo);
+  return undefined;
 }
 
-/** 通訊資料與設備資料各自讀取；尚未分開保存的部分取自舊版完整資料或示範資料。 */
+/**
+ * 通訊資料（Modbus 取自伺服器、BACnet 取自瀏覽器）與設備資料各自讀取；
+ * 設備與點位尚未改接後端，沒有儲存過時為空白。
+ */
 export function loadEquipmentData(): EquipmentData {
-  const communication = loadCommunicationData();
-  const equipment = loadStoredEquipment();
-  if (communication && equipment) return { ...communication, ...equipment };
-  const legacy = loadLegacyIo();
+  const stored = loadStoredEquipment() ?? loadLegacyIo();
   return {
-    modules: communication?.modules ?? legacy.modules,
-    addresses: communication?.addresses ?? legacy.addresses,
-    equipment: equipment?.equipment ?? legacy.equipment,
-    points: equipment?.points ?? legacy.points,
+    ...loadCommunicationData(),
+    equipment: stored?.equipment ?? [],
+    points: stored?.points ?? [],
   };
 }
 
+/** 保存設備與點位，以及 BACnet 的通訊資料；Modbus 的通訊資料由 syncModbus 送到伺服器。 */
 export function saveEquipmentData({
   modules,
   addresses,
   equipment,
   points,
 }: EquipmentData) {
-  saveCommunicationData({ modules, addresses });
+  saveBacnetData({ modules, addresses });
   localStorage.setItem(equipmentKey, JSON.stringify({ equipment, points }));
 }
 
