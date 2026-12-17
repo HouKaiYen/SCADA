@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace Scada.Server.Modules.Acquisition.Decoding;
 
 [JsonConverter(typeof(JsonStringEnumConverter<PointDecodingMode>))]
-internal enum PointDecodingMode { RegisterBit, CodeMap, Registers, DiscreteInputs }
+internal enum PointDecodingMode { RegisterBit, CodeMap, Registers, DiscreteInputs, Direct }
 
 [JsonConverter(typeof(JsonStringEnumConverter<RegisterFormat>))]
 internal enum RegisterFormat { UInt16, Int16, UInt32, Int32, Float32, UInt64, Int64, Float64 }
@@ -20,7 +20,8 @@ internal sealed record PointDecodingRule(
     Guid? DecimalPlacesSource = null,
     double Multiplier = 1,
     Guid? MultiplierSource = null,
-    double[]? DiscreteValues = null)
+    double[]? DiscreteValues = null,
+    bool Invert = false)
 {
     public IEnumerable<Guid> SourceIds()
     {
@@ -49,7 +50,8 @@ internal sealed record PointDecodingRule(
         if ((Mode != PointDecodingMode.RegisterBit && Bit is not null)
             || (Mode != PointDecodingMode.CodeMap && Codes is not null)
             || (Mode != PointDecodingMode.Registers && Format is not null)
-            || (Mode != PointDecodingMode.DiscreteInputs && DiscreteValues is not null))
+            || (Mode != PointDecodingMode.DiscreteInputs && DiscreteValues is not null)
+            || (Invert && Mode is not (PointDecodingMode.RegisterBit or PointDecodingMode.Direct)))
         {
             return false;
         }
@@ -57,6 +59,7 @@ internal sealed record PointDecodingRule(
         return Mode switch
         {
             PointDecodingMode.RegisterBit => Sources.Length == 1 && Bit is >= 0 and < 16,
+            PointDecodingMode.Direct => Sources.Length == 1,
             PointDecodingMode.CodeMap => Sources.Length == 1 && Codes is { Count: > 0 and <= 1024 }
                 && Codes.All(entry => entry.Key is >= -9007199254740991 and <= 9007199254740991
                     && double.IsFinite(entry.Value)),
