@@ -33,8 +33,8 @@ export async function verifyModbusTcp(client, url, administrator) {
   await once(gateway, 'listening');
   try {
     const { rows: [link] } = await client.query(`
-      INSERT INTO scada_modbus_connections (id, transport, host, port)
-      VALUES (gen_random_uuid(), 'tcp', '127.0.0.1', $1) RETURNING id
+      INSERT INTO scada_modbus_connections (id, transport, host, port, timeout_ms, retries)
+      VALUES (gen_random_uuid(), 'tcp', '127.0.0.1', $1, 300, 0) RETURNING id
     `, [gateway.address().port]);
     const points = [];
     for (const unit of [1, 2, 3]) {

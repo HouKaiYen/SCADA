@@ -60,6 +60,21 @@ export async function verifyAcquisitionConnections(client, url, administrator) {
   assert.equal((await connections()).length, before + 2);
   console.log('PASS: communication / connections are saved with defaults and listed with status');
 
+  // 前端自行產生的識別碼可直接使用（設備與點位引用位址時不需要等伺服器回覆），重複的識別碼 409
+  const chosen = { connection: crypto.randomUUID(), module: crypto.randomUUID(), address: crypto.randomUUID() };
+  const own = await created('/connections', { transport: 'tcp', host: '10.9.9.9', port: 502, id: chosen.connection });
+  assert.equal(own.id, chosen.connection);
+  assert.equal((await refused('POST', '/connections', { transport: 'tcp', host: '10.9.9.8', port: 502, id: chosen.connection }, 409)).code, 'duplicateId');
+  const ownModule = await created(`/connections/${own.id}/modules`, { id: chosen.module, name: 'M', unitId: 1 });
+  assert.equal(ownModule.id, chosen.module);
+  assert.equal((await refused('POST', `/connections/${own.id}/modules`, { id: chosen.module, name: 'N', unitId: 2 }, 409)).code, 'duplicateId');
+  assert.deepEqual(await created(`/modules/${ownModule.id}/addresses`, { rows: [{ id: chosen.address, address: '40001' }] }, 200), { added: 1, skipped: 0, errors: [] });
+  assert.equal((await get(administrator, `/modules/${ownModule.id}/addresses`))[0].id, chosen.address);
+  assert.equal((await refused('POST', `/modules/${ownModule.id}/addresses`, { rows: [{ id: chosen.address, address: '40002' }] }, 409)).code, 'duplicateId');
+  assert.equal((await call(administrator, 'DELETE', `/addresses/${chosen.address}`)).status, 204);
+  assert.equal((await call(administrator, 'DELETE', `/modules/${chosen.module}`)).status, 204);
+  assert.equal((await call(administrator, 'DELETE', `/connections/${chosen.connection}`)).status, 204);
+
   // 各項驗證 400：欄位路徑與訊息
   const invalid = async (body, field, method = 'POST', path = '/connections') => {
     const problem = await refused(method, path, body, 400);
