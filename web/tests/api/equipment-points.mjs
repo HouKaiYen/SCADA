@@ -83,6 +83,7 @@ export async function verifyEquipmentPoints(client, url, administrator) {
   console.log('PASS: equipment-points / equipment create, filter, edit, conflict, permission and delete');
   await verifyPointPublishing(client, send, errorCodes, operator, ahu, f5);
   await verifyAdvancedDecoding(client, send, errorCodes, f5);
+  await verifyPointAlarms(client, url, send, errorCodes, f5);
   return { ahu, pages: { f5, f6 } };
 }
 
@@ -312,4 +313,94 @@ async function verifyAdvancedDecoding(client, send, errorCodes, page) {
   assert.equal((await send('DELETE', '/api/equipment/' + equipment)).status, 204);
   const stillEnabled = await client.query('SELECT count(*)::int AS count FROM scada_points WHERE device_id = $1 AND enabled', [device.id]);
   assert.equal(stillEnabled.rows[0].count, 0);
+}
+
+// 點位警報修改生效後建立警報規則，並依條件觸發與恢復（OpenSpec add-equipment-point-mapping / 警報）。
+async function verifyPointAlarms(client, url, send, errorCodes, page) {
+  const { rows: [device] } = await client.query(`
+    INSERT INTO scada_devices (category_code, name, protocol) VALUES ('hvac', 'Simulated AHU', 'simulation') RETURNING id`);
+  const source = {};
+  for (const key of ['fault', 'temp', 'mode']) {
+    const address = crypto.randomUUID();
+    const { rows: [point] } = await client.query(`
+      WITH new_point AS (INSERT INTO scada_points (device_id, name, enabled) VALUES ($1, $2, false) RETURNING id)
+      INSERT INTO scada_point_bindings (point_id, address) SELECT id, $3 FROM new_point RETURNING point_id`,
+    [device.id, key, address]);
+    source[key] = { address, id: point.point_id };
+  }
+  const set = async (key, value) => assert.equal((await send('PUT', '/api/simulator/' + source[key].address, { value })).status, 204);
+  const equipment = crypto.randomUUID();
+  assert.equal((await send('POST', '/api/equipment', { id: equipment, name: '空調箱 AHU-A', subsystemId: 'hvac', pageId: page })).status, 201);
+  const path = '/api/equipment/' + equipment + '/points';
+  const id = { fault: crypto.randomUUID(), temp: crypto.randomUUID(), mode: crypto.randomUUID() };
+  const points = [
+    { id: id.fault, name: '故障', addressId: source.fault.id, decode: { mode: 'direct' },
+      alarm: { enabled: true, condition: 'on', text: '空調箱故障', level: 1 } },
+    { id: id.temp, name: '溫度', addressId: source.temp.id, decode: { mode: 'registers', format: 'uint16' },
+      alarm: { enabled: true, condition: 'above', threshold: 28.5, text: '溫度過高', level: 3, armingSwitch: true } },
+    { id: id.mode, name: '運轉模式', addressId: source.mode.id, decode: { mode: 'codeMap' },
+      states: [{ code: 0, text: '停止' }, { code: 1, text: '運轉', level: 5 }, { code: 2, text: '故障', level: 1 }],
+      alarm: { enabled: true, condition: 'code', text: '運轉模式', level: 3 } },
+  ];
+  for (const key of ['fault', 'temp', 'mode']) await set(key, 0);
+  const published = await send('PUT', path, { revision: 0, runPointId: null, cardRows: [], points });
+  assert.equal(published.status, 200, await published.clone().text());
+
+  const rules = async () => (await client.query(`
+    SELECT r.name, r.category, r.priority, r.page_path, r.origin_code, s.condition, s.threshold, s.active_value, s.has_arming
+    FROM scada_alarm_rules r JOIN scada_alarm_sources s ON s.rule_id = r.id
+    WHERE r.origin_point_id = ANY($1) ORDER BY r.name`, [Object.values(id)])).rows;
+  const view = row => [row.name, row.priority, row.condition, row.threshold, Number(row.active_value),
+    row.origin_code === null ? null : Number(row.origin_code)];
+  const created = (await rules()).map(view).sort((a, b) => a[0].localeCompare(b[0]));
+  assert.deepEqual(created, [
+    ['溫度過高', 3, 'above', 28.5, 0, null],
+    ['空調箱故障', 1, 'equals', null, 1, null],
+    ['運轉模式：故障', 1, 'equals', null, 2, 2],
+    ['運轉模式：運轉', 5, 'equals', null, 1, 1],
+  ].sort((a, b) => a[0].localeCompare(b[0])), '每個條件與有等級的代碼各一條規則，停止沒有等級不產生規則');
+  const all = await rules();
+  assert.ok(all.every(row => row.category === 'hvac' && row.page_path === '/monitoring/subsystems/hvac?page=' + page));
+  assert.deepEqual(all.filter(row => row.has_arming).map(row => row.name), ['溫度過高']);
+
+  const eventOf = async (name, active) => {
+    for (let attempt = 0; attempt < 150; attempt++) {
+      const { rows } = await client.query(`
+        SELECT e.recovered_at FROM scada_alarm_events e JOIN scada_alarm_rules r ON r.id = e.rule_id
+        WHERE r.name = $1 AND r.origin_point_id = ANY($2) ORDER BY e.raised_at DESC LIMIT 1`, [name, Object.values(id)]);
+      if (rows.length === 1 && (rows[0].recovered_at === null) === active) return;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    assert.fail('警報 ' + name + ' 沒有達到預期狀態 ' + active);
+  };
+  await set('fault', 1);
+  await eventOf('空調箱故障', true);
+  await set('fault', 0);
+  await eventOf('空調箱故障', false);
+  await set('temp', 30);
+  await eventOf('溫度過高', true);
+  await set('temp', 20);
+  await eventOf('溫度過高', false);
+  await set('mode', 2);
+  await eventOf('運轉模式：故障', true);
+  await set('mode', 1);
+  await eventOf('運轉模式：運轉', true);
+  await eventOf('運轉模式：故障', false);
+  await set('mode', 0);
+  await eventOf('運轉模式：運轉', false);
+  console.log('PASS: equipment-points / point alarms create rules and trigger by condition, threshold and code');
+
+  // 關閉警報與移除點位後規則同步；已有事件的規則留作歷史、不再連動
+  const next = { revision: 1, runPointId: null, cardRows: [], points: [
+    { ...points[0], alarm: { ...points[0].alarm, enabled: false } },
+    points[2],
+  ] };
+  assert.equal((await send('PUT', path, next)).status, 200);
+  assert.deepEqual((await rules()).map(row => row.name).sort(), ['運轉模式：故障', '運轉模式：運轉'].sort());
+  const detached = await client.query(`SELECT count(*)::int AS count FROM scada_alarm_rules r
+    WHERE r.name IN ('空調箱故障', '溫度過高') AND r.origin_point_id IS NULL`);
+  assert.equal(detached.rows[0].count, 2, '已有事件的規則不刪除，只切斷與點位的關係');
+  assert.equal((await send('DELETE', '/api/equipment/' + equipment)).status, 204);
+  assert.deepEqual(await rules(), [], '刪除設備後點位警報規則一併移除');
+  console.log('PASS: equipment-points / disabling alarms and removing points clean up generated rules');
 }
