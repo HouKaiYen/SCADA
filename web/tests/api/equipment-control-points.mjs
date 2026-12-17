@@ -1,0 +1,170 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { createServer } from 'node:net';
+
+/** 會記錄寫入的 Modbus TCP 從站（站號 1）：支援讀 Coil／暫存器與寫單一 Coil、單一暫存器、多個暫存器。 */
+function startSlave() {
+  const coils = new Map();
+  const registers = new Map();
+  const writes = [];
+  const server = createServer((socket) => {
+    socket.on('error', () => socket.destroy());
+    let input = Buffer.alloc(0);
+    socket.on('data', (chunk) => {
+      input = Buffer.concat([input, chunk]);
+      while (input.length >= 7 && input.length >= 6 + input.readUInt16BE(4)) {
+        const length = 6 + input.readUInt16BE(4);
+        const frame = input.subarray(0, length);
+        input = input.subarray(length);
+        const function_ = frame[7];
+        const address = frame.readUInt16BE(8);
+        const head = (pdu) => {
+          const reply = Buffer.alloc(7 + pdu.length);
+          frame.copy(reply, 0, 0, 7);
+          reply.writeUInt16BE(1 + pdu.length, 4);
+          pdu.copy(reply, 7);
+          return reply;
+        };
+        if (function_ === 1) {
+          const count = frame.readUInt16BE(10);
+          const bytes = Buffer.alloc(Math.ceil(count / 8));
+          for (let index = 0; index < count; index++) if (coils.get(address + index)) bytes[index >> 3] |= 1 << (index & 7);
+          socket.write(head(Buffer.concat([Buffer.from([1, bytes.length]), bytes])));
+        } else if (function_ === 3) {
+          const count = frame.readUInt16BE(10);
+          const bytes = Buffer.alloc(count * 2);
+          for (let index = 0; index < count; index++) bytes.writeUInt16BE(registers.get(address + index) ?? 0, index * 2);
+          socket.write(head(Buffer.concat([Buffer.from([3, bytes.length]), bytes])));
+        } else if (function_ === 5) {
+          const on = frame.readUInt16BE(10) === 0xff00;
+          coils.set(address, on);
+          writes.push({ function: 5, address, value: on ? 1 : 0 });
+          socket.write(head(frame.subarray(7, 12)));
+        } else if (function_ === 6) {
+          const value = frame.readUInt16BE(10);
+          registers.set(address, value);
+          writes.push({ function: 6, address, value });
+          socket.write(head(frame.subarray(7, 12)));
+        } else if (function_ === 16) {
+          const count = frame.readUInt16BE(10);
+          const values = Array.from({ length: count }, (_, index) => frame.readUInt16BE(13 + index * 2));
+          values.forEach((value, index) => registers.set(address + index, value));
+          writes.push({ function: 16, address, values });
+          socket.write(head(frame.subarray(7, 12)));
+        }
+      }
+    });
+  });
+  server.listen(0, '127.0.0.1');
+  return { server, coils, registers, writes };
+}
+
+// OpenSpec add-equipment-point-mapping / 控制：設備點位依解碼的反向寫入 Modbus，並以實際值確認。
+export async function verifyEquipmentPointControl(client, url, administrator) {
+  const slave = startSlave();
+  await once(slave.server, 'listening');
+  try {
+    const json = (cookie) => ({ Cookie: cookie, 'Content-Type': 'application/json' });
+    const send = (method, path, body, cookie = administrator) => fetch(url + path, {
+      method, headers: json(cookie), body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const site = await (await send('GET', '/api/site/configuration')).json();
+    const page = site.subsystems.find(item => item.id === 'hvac').pageIds[0];
+
+    const { rows: [link] } = await client.query(`
+      INSERT INTO scada_modbus_connections (id, transport, host, port, timeout_ms, retries)
+      VALUES (gen_random_uuid(), 'tcp', '127.0.0.1', $1, 500, 0) RETURNING id`, [slave.server.address().port]);
+    const { rows: [device] } = await client.query(`
+      WITH device AS (
+        INSERT INTO scada_devices (category_code, name, protocol) VALUES ('hvac', 'IO-CTRL', 'modbus') RETURNING id
+      ), settings AS (
+        INSERT INTO scada_modbus_devices (device_id, connection_id, transport, unit_id) SELECT id, $1, 'tcp', 1 FROM device
+      ) SELECT id FROM device`, [link.id]);
+    const address = {};
+    for (const [key, area, number] of [['start', 'coil', 0], ['button', 'coil', 1], ['sp0', 'holdingRegister', 0],
+      ['sp1', 'holdingRegister', 1], ['flags', 'holdingRegister', 5], ['mode', 'holdingRegister', 6]]) {
+      const { rows: [point] } = await client.query(`
+        WITH point AS (INSERT INTO scada_points (device_id, name, enabled) VALUES ($1, $2, false) RETURNING id)
+        INSERT INTO scada_modbus_points (point_id, area, address) SELECT id, $3, $4 FROM point RETURNING point_id`,
+      [device.id, 'CTRL ' + key, area, number]);
+      address[key] = point.point_id;
+    }
+    slave.registers.set(5, 0b0000_0000_1111_0000);
+
+    const equipment = crypto.randomUUID();
+    assert.equal((await send('POST', '/api/equipment', { id: equipment, name: '控制測試 AHU', subsystemId: 'hvac', pageId: page })).status, 201);
+    const id = { start: crypto.randomUUID(), button: crypto.randomUUID(), setpoint: crypto.randomUUID(),
+      bit: crypto.randomUUID(), mode: crypto.randomUUID(), readOnly: crypto.randomUUID() };
+    const control = { writable: true, feedbackTimeoutMs: 5000 };
+    const points = [
+      { id: id.start, name: '啟停', addressId: address.start, decode: { mode: 'direct', invert: true }, ...control },
+      { id: id.button, name: '復歸', addressId: address.button, decode: { mode: 'direct' }, ...control, pulse: true },
+      { id: id.setpoint, name: '溫度設定', addressId: address.sp0, ...control,
+        decode: { mode: 'registers', format: 'float32', lowWordFirst: true } },
+      { id: id.bit, name: '旁通', addressId: address.flags, decode: { mode: 'registerBit', bit: 3 }, ...control },
+      { id: id.mode, name: '運轉模式', addressId: address.mode, decode: { mode: 'codeMap' }, ...control,
+        states: [{ code: 0, text: '自動' }, { code: 255, text: '手動' }] },
+    ];
+    const published = await send('PUT', '/api/equipment/' + equipment + '/points', { revision: 0, runPointId: null, cardRows: [], points });
+    assert.equal(published.status, 200, await published.clone().text());
+
+    const operator = await (async () => {
+      const response = await fetch(url + '/api/auth/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'site-operator', password: 'SiteOperator2026!' }),
+      });
+      assert.equal(response.status, 204);
+      return response.headers.get('set-cookie').split(';')[0];
+    })();
+    const control_ = (point, value, cookie = administrator) => send('POST', `/api/points/${point}/control`, { value }, cookie);
+    const written = async (point, value) => {
+      const response = await control_(point, value);
+      assert.equal(response.status, 200);
+      return response.json();
+    };
+
+    // 反向的開關：要開（1）時寫 Coil 0，實際值讀回後確認
+    let result = await written(id.start, 1);
+    assert.deepEqual([result.outcome, result.feedback], ['written', 'confirmed']);
+    assert.deepEqual(slave.writes.at(-1), { function: 5, address: 0, value: 0 });
+    // 溫度設定值 float32、低字組在前：18.5 = 0x41940000 → [0x0000, 0x4194]
+    result = await written(id.setpoint, 18.5);
+    assert.deepEqual([result.outcome, result.feedback], ['written', 'confirmed']);
+    assert.deepEqual(slave.writes.at(-1), { function: 16, address: 0, values: [0x0000, 0x4194] });
+    // 暫存器位元：只改位元 3，其餘位元保留
+    result = await written(id.bit, 1);
+    assert.equal(result.feedback, 'confirmed');
+    assert.equal(slave.registers.get(5), 0b0000_0000_1111_1000);
+    assert.equal(slave.writes.at(-1).function, 6);
+    // 代碼對照：寫入代碼值 255
+    result = await written(id.mode, 255);
+    assert.equal(result.feedback, 'confirmed');
+    assert.deepEqual(slave.writes.at(-1), { function: 6, address: 6, value: 255 });
+    // 按鈕式：只送出「開」
+    result = await written(id.button, 1);
+    assert.equal(result.outcome, 'written');
+    assert.deepEqual(slave.writes.at(-1), { function: 5, address: 1, value: 1 });
+
+    // 被拒絕的控制不會寫入：按鈕送 0、不在代碼對照內、型別無法表示、操作員沒有授權
+    const count = slave.writes.length;
+    assert.equal((await control_(id.button, 0)).status, 403);
+    assert.equal((await control_(id.mode, 7)).status, 403);
+    assert.equal((await control_(id.start, 2)).status, 403);
+    assert.equal((await control_(id.setpoint, 18.5, operator)).status, 403);
+    assert.equal((await control_(crypto.randomUUID(), 1)).status, 403);
+    assert.equal(slave.writes.length, count, '被拒絕的控制沒有送出任何寫入');
+    assert.equal((await send('POST', `/api/points/${id.start}/control`, { value: 1 }, '')).status, 401);
+
+    // 稽核：每次控制（含被拒絕）都有紀錄
+    const audit = await client.query(
+      'SELECT "Outcome" AS outcome, count(*)::int AS count FROM scada_equipment_control_audit WHERE "PointId" = ANY($1) GROUP BY "Outcome"',
+      [Object.values(id)]);
+    const counts = Object.fromEntries(audit.rows.map(row => [row.outcome, row.count]));
+    assert.deepEqual([counts.written, counts.rejected], [5, 4]);
+    console.log('PASS: equipment-control / equipment points write Modbus by inverse decoding and confirm with feedback');
+
+    assert.equal((await send('DELETE', '/api/equipment/' + equipment)).status, 204);
+  } finally {
+    await new Promise(resolve => slave.server.close(resolve));
+  }
+}
