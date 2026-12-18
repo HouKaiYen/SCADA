@@ -8,6 +8,15 @@ import {
 
 const subsystemId = 'lighting';
 
+/** 伺服器對沒有的欄位回傳 null（例如點燈沒有 holes），畫面的燈具資料以「沒有這個欄位」表示。 */
+export function withoutNulls(light: unknown): Light {
+  return Object.fromEntries(
+    Object.entries(light as Record<string, unknown>).filter(
+      ([, value]) => value !== null,
+    ),
+  ) as Light;
+}
+
 /** 尚未儲存過時為 undefined；讀取的是畫面載入時從伺服器取得的內容。 */
 export function loadLights(
   pageId: string,
@@ -15,7 +24,7 @@ export function loadLights(
 ): Light[] | undefined {
   const { version, lights } = currentPageLayout(subsystemId, pageId);
   return version > 0
-    ? scaleLights(lights as Light[], planSize, size)
+    ? scaleLights(lights.map(withoutNulls), planSize, size)
     : undefined;
 }
 
