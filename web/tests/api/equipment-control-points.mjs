@@ -108,10 +108,16 @@ export async function verifyEquipmentPointControl(client, url, administrator) {
     const published = await send('PUT', '/api/equipment/' + equipment + '/points', { revision: 0, runPointId: null, cardRows: [], points });
     assert.equal(published.status, 200, await published.clone().text());
 
-    const operator = await (async () => {
+    // 唯讀角色沒有任何手動控制權（操作員內建角色可控制全部設備，不適合作為被拒對象）
+    const viewer = await (async () => {
+      const account = { username: 'points-viewer', password: 'PointsViewer2026!' };
+      const created = await fetch(url + '/api/auth/accounts', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: administrator },
+        body: JSON.stringify({ ...account, role: 'viewer' }),
+      });
+      assert.equal(created.status, 201);
       const response = await fetch(url + '/api/auth/login', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: 'site-operator', password: 'SiteOperator2026!' }),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(account),
       });
       assert.equal(response.status, 204);
       return response.headers.get('set-cookie').split(';')[0];
@@ -145,12 +151,12 @@ export async function verifyEquipmentPointControl(client, url, administrator) {
     assert.equal(result.outcome, 'written');
     assert.deepEqual(slave.writes.at(-1), { function: 5, address: 1, value: 1 });
 
-    // 被拒絕的控制不會寫入：按鈕送 0、不在代碼對照內、型別無法表示、操作員沒有授權
+    // 被拒絕的控制不會寫入：按鈕送 0、不在代碼對照內、型別無法表示、唯讀角色沒有授權
     const count = slave.writes.length;
     assert.equal((await control_(id.button, 0)).status, 403);
     assert.equal((await control_(id.mode, 7)).status, 403);
     assert.equal((await control_(id.start, 2)).status, 403);
-    assert.equal((await control_(id.setpoint, 18.5, operator)).status, 403);
+    assert.equal((await control_(id.setpoint, 18.5, viewer)).status, 403);
     assert.equal((await control_(crypto.randomUUID(), 1)).status, 403);
     assert.equal(slave.writes.length, count, '被拒絕的控制沒有送出任何寫入');
     assert.equal((await send('POST', `/api/points/${id.start}/control`, { value: 1 }, '')).status, 401);

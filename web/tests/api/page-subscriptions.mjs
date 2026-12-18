@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
+import { createSubsystemGraphic, roleBody } from './role-fixtures.mjs';
 
 const separator = '\x1e';
 
@@ -62,10 +63,12 @@ export async function verifyPageSubscriptions(database, url, administrator) {
   const change = async value => {
     assert.equal((await api('/api/simulator/' + address, administrator, 'PUT', { value })).status, 204);
   };
-  const saveRole = async grants => {
-    assert.equal((await api('/api/auth/roles/graphic-test', administrator, 'PUT', { name: 'Graphics test', grants })).status, 200);
+  // 非工程人員以子系統授權查看：受限使用者訂閱的是屬於送排風子系統的圖控頁
+  const scoped = await createSubsystemGraphic(database, 'ventilation');
+  const saveRole = async subsystems => {
+    assert.equal((await api('/api/auth/roles/graphic-test', administrator, 'PUT', roleBody('Graphics test', { subsystems }))).status, 200);
   };
-  const grant = { resourceType: 'graphic-page', resourceId: 'demo-fan', action: 'view' };
+  const grant = { id: 'ventilation', actions: ['view'] };
   await saveRole([grant]);
   const login = async () => {
     const result = await api('/api/auth/login', '', 'POST', {
@@ -86,7 +89,7 @@ export async function verifyPageSubscriptions(database, url, administrator) {
   const expect = async (client, value, quality = 'good') => {
     const frame = await client.wait(item => item.target === update && item.arguments[0].changes.some(change => change.value === value));
     const { page, changes } = frame.arguments[0];
-    assert.equal(page, 'demo-fan');
+    assert.ok(['demo-fan', scoped.slug].includes(page));
     assert.equal(changes.length, 1);
     assert.equal(changes[0].pointId, pointId);
     assert.equal(changes[0].quality, quality);
@@ -98,7 +101,7 @@ export async function verifyPageSubscriptions(database, url, administrator) {
     const second = await connect(administrator);
     const restricted = await connect(viewer);
     assert.ok((await restricted.call('SubscribePage', 'energy-fixture')).error);
-    assert.equal((await restricted.call('SubscribePage', 'demo-fan')).error, undefined);
+    assert.equal((await restricted.call('SubscribePage', scoped.slug)).error, undefined);
     assert.equal((await first.call('SubscribePage', 'demo-fan')).error, undefined);
     assert.equal((await second.call('SubscribePage', 'energy-fixture')).error, undefined);
     const before = await snapshot();
@@ -124,15 +127,15 @@ export async function verifyPageSubscriptions(database, url, administrator) {
     await saveRole([]);
     await change(null);
     await expect(first, null, 'communicationLost');
-    assert.ok((await restricted.call('SubscribePage', 'demo-fan')).error);
+    assert.ok((await restricted.call('SubscribePage', scoped.slug)).error);
     assert.equal(pending(restricted, update), false);
     await saveRole([grant]);
-    assert.equal((await restricted.call('SubscribePage', 'demo-fan')).error, undefined);
+    assert.equal((await restricted.call('SubscribePage', scoped.slug)).error, undefined);
     assert.equal((await api('/api/auth/logout', viewer, 'POST')).status, 204);
     assert.equal((await api(page, viewer)).status, 401);
     await change(82);
     await expect(first, 82);
-    assert.ok((await restricted.call('SubscribePage', 'demo-fan')).error);
+    assert.ok((await restricted.call('SubscribePage', scoped.slug)).error);
     assert.equal(pending(restricted, update), false);
 
     assert.equal((await first.call('UnsubscribePage')).error, undefined);
@@ -169,5 +172,6 @@ export async function verifyPageSubscriptions(database, url, administrator) {
     console.log('PASS: realtime / WebSocket page isolation, logout, revocation, layout removal and resynchronization');
   } finally {
     for (const client of sockets) client.close();
+    await scoped.remove();
   }
 }

@@ -8,6 +8,7 @@ using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.EquipmentControl;
 using Scada.Server.Modules.EquipmentControl.Interlocks;
 using Scada.Server.Modules.Accounts.Roles;
+using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Accounts;
 
@@ -52,7 +53,6 @@ public sealed class EquipmentInterlockPostgresTests
         await database.Database.MigrateAsync(token);
         string operatorName = $"fixture-{ruleId:N}";
         database.Accounts.Add(new Account { Username = operatorName, PasswordHash = "fixture", Role = "operator" });
-        database.Add(new RoleGrant("operator", "manual-control", ventilation.ToString(), "set-level"));
         database.AddRange(new Device(ventilation, "ventilation", "Fixture ventilation", "simulation"),
             new Device(lighting, "lighting", "Fixture lighting", "simulation"));
         database.AddRange(new Point(source, lighting, "Source", true, false),
@@ -60,6 +60,12 @@ public sealed class EquipmentInterlockPostgresTests
             new Point(second, lighting, "Second", true, false));
         database.AddRange(new PointBinding(source, "source"), new PointBinding(first, "first"),
             new PointBinding(second, "second"));
+        await database.SaveChangesAsync(token);
+        // 操作員內建角色可手動控制全部子系統的設備：點位所屬設備在送排風子系統，設定值動作（set-level）即授權
+        Guid equipment = Guid.NewGuid();
+        database.Add(new EquipmentItem { Id = equipment, Name = $"Fixture-{equipment:N}"[..20], SubsystemId = "ventilation" });
+        await database.SaveChangesAsync(token);
+        database.Add(new EquipmentPoint { PointId = first, EquipmentId = equipment, DisplayOrder = 0, Writable = true });
         await database.SaveChangesAsync(token);
 
         async Task SampleAsync(double value)

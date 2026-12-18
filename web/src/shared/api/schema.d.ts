@@ -3548,14 +3548,20 @@ export interface components {
     RolesControllerAssignment: {
       roleId: null | string;
     };
-    RoleServiceGrantInput: {
-      resourceType: null | string;
-      resourceId: null | string;
-      action: null | string;
+    RoleServiceDeviceInput: {
+      /** Format: uuid */
+      equipmentId: null | string;
+      actions: null | string[];
     };
     RoleServiceRoleInput: {
       name: null | string;
-      grants: null | components['schemas']['RoleServiceGrantInput'][];
+      subsystems: null | components['schemas']['RoleServiceSubsystemInput'][];
+      devices: null | components['schemas']['RoleServiceDeviceInput'][];
+      switches: null | string[];
+    };
+    RoleServiceSubsystemInput: {
+      id: null | string;
+      actions: null | string[];
     };
     ScheduleServiceDefinition: {
       /** Format: date-time */

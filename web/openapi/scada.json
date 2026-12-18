@@ -4481,38 +4481,37 @@
           }
         }
       },
-      "RoleServiceGrantInput": {
+      "RoleServiceDeviceInput": {
         "required": [
-          "resourceType",
-          "resourceId",
-          "action"
+          "equipmentId",
+          "actions"
         ],
         "type": "object",
         "properties": {
-          "resourceType": {
+          "equipmentId": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "format": "uuid"
           },
-          "resourceId": {
+          "actions": {
             "type": [
               "null",
-              "string"
-            ]
-          },
-          "action": {
-            "type": [
-              "null",
-              "string"
-            ]
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
       "RoleServiceRoleInput": {
         "required": [
           "name",
-          "grants"
+          "subsystems",
+          "devices",
+          "switches"
         ],
         "type": "object",
         "properties": {
@@ -4522,13 +4521,55 @@
               "string"
             ]
           },
-          "grants": {
+          "subsystems": {
             "type": [
               "null",
               "array"
             ],
             "items": {
-              "$ref": "#/components/schemas/RoleServiceGrantInput"
+              "$ref": "#/components/schemas/RoleServiceSubsystemInput"
+            }
+          },
+          "devices": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RoleServiceDeviceInput"
+            }
+          },
+          "switches": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "RoleServiceSubsystemInput": {
+        "required": [
+          "id",
+          "actions"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actions": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
             }
           }
         }

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { roleBody } from './role-fixtures.mjs';
 
 const run = 'c7d0861a-08b2-4ee2-b022-cf69cf30d001';
 const speed = 'c7d0861a-08b2-4ee2-b022-cf69cf30d002';
@@ -80,14 +81,23 @@ export async function verifyEquipmentControl(client, url, administrator) {
   const conflict = await client.query('SELECT "Outcome", "ExecutedAt" FROM scada_equipment_control_audit WHERE "Id" = $1', [displaced.id]);
   assert.deepEqual(conflict.rows, [{ Outcome: 'superseded', ExecutedAt: null }]);
 
-  const { rows: [{ device_id: deviceId }] } = await client.query('SELECT device_id FROM scada_points WHERE id = $1', [run]);
+  // 授權以子系統與設備為單位：run 點位屬設備 A、speed 點位屬設備 B，都在送排風子系統
+  const equipmentA = crypto.randomUUID();
+  const equipmentB = crypto.randomUUID();
+  await client.query(
+    "INSERT INTO scada_equipment (id, name, subsystem_id, revision) VALUES ($1, 'Control A', 'ventilation', 0), ($2, 'Control B', 'ventilation', 0)",
+    [equipmentA, equipmentB]);
+  await client.query(
+    "INSERT INTO scada_equipment_points (point_id, equipment_id, display_order, off_text, on_text, unit) VALUES ($1, $2, 0, '', '', ''), ($3, $4, 0, '', '', '')",
+    [run, equipmentA, speed, equipmentB]);
   const put = (path, body) => fetch(url + path, {
     method: 'PUT', headers: { 'Content-Type': 'application/json', Cookie: administrator }, body: JSON.stringify(body),
   });
-  const grant = (resourceType, action) => ({ resourceType, resourceId: deviceId, action });
-  const saveRole = async grants => assert.equal((await put('/api/auth/roles/start-only', { name: 'Start only', grants })).status, 200);
+  const saveRole = async (subsystems, devices = []) =>
+    assert.equal((await put('/api/auth/roles/start-only', roleBody('Start only', { subsystems, devices }))).status, 200);
   const assign = async roleId => assert.equal((await put('/api/auth/accounts/control-viewer/role', { roleId })).status, 200);
-  await saveRole([grant('manual-control', 'start'), grant('schedule', 'stop')]);
+  const ventilation = actions => [{ id: 'ventilation', actions }];
+  await saveRole(ventilation(['view', 'controlStart', 'scheduleTime']));
   await assign('start-only');
   assert.equal((await control(run, 1, viewer)).status, 200);
   const stopped = await control(run, 0, viewer);
@@ -98,8 +108,23 @@ export async function verifyEquipmentControl(client, url, administrator) {
     [account.username, run],
   );
   assert.deepEqual(denied.rows, [{ Outcome: 'rejected', ExecutedAt: null }]);
-  await saveRole([grant('schedule', 'start')]);
+
+  // 子系統授權涵蓋之後新增的設備：把 run 點位改掛到新建的設備 C，角色不變仍可啟動
+  const equipmentC = crypto.randomUUID();
+  await client.query("INSERT INTO scada_equipment (id, name, subsystem_id, revision) VALUES ($1, 'Control C', 'ventilation', 0)", [equipmentC]);
+  await client.query('UPDATE scada_equipment_points SET equipment_id = $1 WHERE point_id = $2', [equipmentC, run]);
+  assert.equal((await control(run, 1, viewer)).status, 200);
+  // 對設備 C 排除所有動作後被拒；對設備 C 加入啟動則即使子系統沒有也允許
+  await saveRole(ventilation(['view', 'controlStart']), [{ equipmentId: equipmentC, actions: [] }]);
   assert.equal((await control(run, 1, viewer)).status, 403);
+  await saveRole(ventilation(['view']), [{ equipmentId: equipmentC, actions: ['controlStart'] }]);
+  assert.equal((await control(run, 1, viewer)).status, 200);
+  assert.equal((await control(run, 0, viewer)).status, 403);
+  await saveRole(ventilation(['view', 'controlStart']));
+  // 排程權限不含手動控制
+  await saveRole(ventilation(['view', 'scheduleTime']));
+  assert.equal((await control(run, 1, viewer)).status, 403);
+
   const scheduleId = crypto.randomUUID();
   const schedule = '/api/control/schedules/' + scheduleId;
   const editDraft = (definition, revision, cookie) => fetch(url + schedule + '/draft', {
@@ -108,33 +133,37 @@ export async function verifyEquipmentControl(client, url, administrator) {
   });
   const firstAt = new Date(Date.now() + 12000).toISOString();
   const definition = { firstAt, weekly: false, holidays: [], targets: [{ pointId: run, action: 'start' }] };
-  await saveRole([grant('schedule', 'edit-start'), grant('schedule', 'view-start')]);
-  assert.equal((await editDraft(definition, 0, viewer)).status, 200);
-  assert.equal((await post(schedule + '/publish?revision=1', {}, viewer)).status, 403);
-  const unauthorized = { ...definition, targets: [...definition.targets, { pointId: speed, action: 'set-speed' }] };
-  assert.equal((await editDraft(unauthorized, 1, viewer)).status, 403);
-  assert.equal((await post(schedule + '/enable?revision=1', {}, viewer)).status, 403);
-  assert.equal((await post(schedule + '/disable?revision=1', {}, viewer)).status, 403);
-  assert.equal((await fetch(url + schedule + '?revision=1', { method: 'DELETE', headers: { Cookie: viewer } })).status, 403);
+  // 新排程的目標都算新增：沒有增刪排程設備權限者不能建立，工程人員可以
+  assert.equal((await editDraft(definition, 0, viewer)).status, 403);
+  assert.equal((await editDraft(definition, 0, administrator)).status, 200);
+  // 只能調整時間：目標不變時接受
+  const later = { ...definition, firstAt: new Date(Date.now() + 13000).toISOString() };
+  assert.equal((await editDraft(later, 1, viewer)).status, 200);
+  assert.equal((await post(schedule + '/publish?revision=2', {}, viewer)).status, 403);
+  const unauthorized = { ...later, targets: [...later.targets, { pointId: speed, action: 'set-speed' }] };
+  assert.equal((await editDraft(unauthorized, 2, viewer)).status, 403);
+  assert.equal((await post(schedule + '/enable?revision=2', {}, viewer)).status, 403);
+  assert.equal((await post(schedule + '/disable?revision=2', {}, viewer)).status, 403);
+  assert.equal((await fetch(url + schedule + '?revision=2', { method: 'DELETE', headers: { Cookie: viewer } })).status, 403);
   const stored = await (await fetch(url + schedule, { headers: { Cookie: viewer } })).json();
-  assert.equal(stored.revision, 1);
+  assert.equal(stored.revision, 2);
   assert.equal(stored.draft.targets[0].action, 'start');
   assert.equal(stored.published, null);
   assert.equal(stored.draft.targets.length, 1);
   await assign('viewer');
-  assert.equal((await post(schedule + '/publish?revision=1', {})).status, 401);
-  assert.equal((await post(schedule + '/publish?revision=1', {}, viewer)).status, 403);
+  assert.equal((await post(schedule + '/publish?revision=2', {})).status, 401);
+  assert.equal((await post(schedule + '/publish?revision=2', {}, viewer)).status, 403);
   const managedRunId = 'managed:' + scheduleId.replaceAll('-', '') + ':' + run.replaceAll('-', '');
   const rejectedState = await client.query(
     'SELECT "Revision", "Published", "Enabled" FROM scada_managed_schedules WHERE "Id" = $1', [scheduleId],
   );
-  assert.deepEqual(rejectedState.rows, [{ Revision: 1, Published: null, Enabled: false }]);
+  assert.deepEqual(rejectedState.rows, [{ Revision: 2, Published: null, Enabled: false }]);
   const rejectedRuns = await client.query(
     'SELECT 1 FROM scada_equipment_schedule_runs WHERE "ScheduleId" = $1', [managedRunId],
   );
   assert.equal(rejectedRuns.rowCount, 0);
-  assert.equal((await post(schedule + '/publish?revision=1', {}, administrator)).status, 200);
-  assert.equal((await post(schedule + '/enable?revision=2', {}, administrator)).status, 200);
+  assert.equal((await post(schedule + '/publish?revision=2', {}, administrator)).status, 200);
+  assert.equal((await post(schedule + '/enable?revision=3', {}, administrator)).status, 200);
   let executions;
   for (let attempt = 0; attempt < 200; attempt++) {
     executions = await client.query(
@@ -145,8 +174,8 @@ export async function verifyEquipmentControl(client, url, administrator) {
     await new Promise(resolve => setTimeout(resolve, 100));
   }
   assert.ok(executions.rows[0]?.CommandId);
-  assert.equal((await post(schedule + '/disable?revision=3', {}, administrator)).status, 200);
-  assert.equal((await fetch(url + schedule + '?revision=4', { method: 'DELETE', headers: { Cookie: administrator } })).status, 204);
+  assert.equal((await post(schedule + '/disable?revision=4', {}, administrator)).status, 200);
+  assert.equal((await fetch(url + schedule + '?revision=5', { method: 'DELETE', headers: { Cookie: administrator } })).status, 204);
   const { rows: scheduleAudit } = await client.query(
     'SELECT "Operation", "Actor", "StatusCode" FROM scada_audit_events WHERE "Target" = $1',
     [scheduleId],
@@ -161,5 +190,7 @@ export async function verifyEquipmentControl(client, url, administrator) {
     assert.ok(scheduleAudit.some(row => row.Operation === operation && row.Actor === actor && row.StatusCode === status),
       `Missing audit for ${operation} by ${actor} with status ${status}`);
   }
+  // 移除本情境建立的設備（含設備點位與角色例外），不影響後續設備情境
+  await client.query('DELETE FROM scada_equipment WHERE id = ANY($1::uuid[])', [[equipmentA, equipmentB, equipmentC]]);
   console.log('PASS: equipment-control / HTTP authorization, simulated write, feedback timeout and conflict audit');
 }

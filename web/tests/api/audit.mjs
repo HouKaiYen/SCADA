@@ -16,6 +16,12 @@ export async function verifyAudit(url, administrator) {
   assert.equal((await fetch(path, { method: 'DELETE', headers })).status, 405);
   assert.equal((await fetch(path + '?limit=201', { headers })).status, 400);
 
+  // 稽核查詢只看最近 200 筆，先送出一次登入失敗，確認被拒的登入也有紀錄
+  assert.equal((await fetch(url + '/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'control-viewer', password: 'wrong-password-value' }),
+  })).status, 401);
   const response = await fetch(path + '?limit=200', { headers });
   assert.equal(response.status, 200);
   const events = await response.json();

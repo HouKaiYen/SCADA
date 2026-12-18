@@ -14,12 +14,12 @@
 | `POST /api/auth/login` | `{username,password}`。成功為 204 並設定 Cookie。連續請求受速率限制，429 提供 `Retry-After` |
 | `POST /api/auth/initial-password` | `{currentPassword,newPassword}`。限主機本機，成功為 204 |
 | `POST /api/auth/accounts` | `{username,password,role}`。限管理員，成功為 201 |
-| `GET /api/auth/roles` | 管理員讀取角色與授權明細 |
-| `PUT /api/auth/roles/{id}` | 管理員送 `{name,grants}` 建立或更新角色，成功為 200。每筆授權為 `{resourceType,resourceId,action}`。更新會取代整份授權清單 |
-| `PUT /api/auth/accounts/{username}/role` | 管理員送 `{roleId}` 指派角色，成功為 200。改派最後一位管理員會回傳 409 |
+| `GET /api/auth/roles` | 工程人員讀取角色與授權明細：`{id,name,isBuiltIn,fullAccess,subsystems:[{id,actions}],devices:[{equipmentId,actions}],switches}` |
+| `PUT /api/auth/roles/{id}` | 工程人員送 `{name,subsystems,devices,switches}` 建立或更新角色，成功為 200。`subsystems` 為子系統授權（動作 `view`、`scheduleTime`、`scheduleTargets`、`schedulePublish`、`controlStart`、`controlStop`、`controlSetpoint`、`configure`），`devices` 為單一設備的排程與控制例外（有列時該設備只依例外動作，空陣列代表全部排除），`switches` 為全案場開關（`automationSwitch`、`loadSheddingSwitch`）。沒有 `view` 卻有其他動作、沒有 `scheduleTime` 卻有 `scheduleTargets` 或 `schedulePublish`、未知子系統或動作回傳 400；角色名稱與其他角色重複（忽略大小寫）回傳 409。更新會取代整份授權，工程人員角色不可修改 |
+| `PUT /api/auth/accounts/{username}/role` | 工程人員送 `{roleId}` 指派角色，成功為 200。改派最後一位工程人員會回傳 409 |
 | `POST /api/auth/logout` | 登入後可呼叫，成功為 204 並清除 Cookie |
 | `GET /api/auth/permissions` | `{username,control,import,passwordChangeRecommended}`，`username` 為目前登入的帳號 |
-| `GET /api/auth/capabilities` | 目前工作階段的 `{roleId,manageRoles,grants}` |
+| `GET /api/auth/capabilities` | 目前工作階段的 `{roleId,manageRoles,fullAccess,subsystems,devices,switches}`，授權內容同角色明細 |
 | `GET /api/licensing/request` | 管理員下載授權申請 JSON |
 | `GET /api/licensing/status` | 管理員查詢授權狀態或額度 |
 | `POST /api/licensing/import` | 管理員提交 `{payload,signature}` 簽章授權 |
@@ -68,7 +68,7 @@
 
 ## 點位、圖控及警報
 
-管理員可瀏覽所有圖控，其他角色的清單、頁面配置、背景與即時快照依 `graphic-page` 類型的 `view` 授權判斷，資源 ID 使用頁面 slug。已登入且無權限的直接請求回傳 403。修改角色授權後，現有登入工作階段的後續 HTTP 請求會套用新權限。
+工程人員可瀏覽所有圖控。其他角色的清單、頁面配置、背景與即時快照，依頁面所屬子系統是否有 `view` 授權判斷：子系統頁面的圖控 slug 為 `{子系統代碼}-{頁面識別碼}`，且該組合須存在於案場配置；不符此命名的舊 slug 圖控只有工程人員能看。已登入且無權限的直接請求回傳 403。修改角色授權後，現有登入工作階段的後續 HTTP 請求會套用新權限。
 
 使用者無權查看警報所指的圖控時，警報回應的 `pagePath` 為 null。
 
@@ -172,7 +172,7 @@ Modbus／BACnet 改綁同樣需要匯入權限，回應包含 `deviceId` 和目�
 
 ### 設備控制
 
-首版設備控制介面為 `POST /api/points/{pointId}/control`，JSON 請求提供數值 `value`。以 `EquipmentControl:Points:{pointId}:Writable` 啟用模擬點位。工程人員不受限。其他角色須取得以設備 ID 為資源的 `manual-control` 授權，並由點位 `ManualActions` 唯一對應請求值與動作，例如 `start` 對應 1、`stop` 對應 0。無對應或對應不唯一時回傳 403。
+首版設備控制介面為 `POST /api/points/{pointId}/control`，JSON 請求提供數值 `value`。以 `EquipmentControl:Points:{pointId}:Writable` 啟用模擬點位。工程人員不受限。其他角色須對點位所屬設備取得手動控制授權（子系統授權，或該設備的例外）：`ManualActions` 鍵 `start` 為 `controlStart`、`stop` 為 `controlStop`、其餘為 `controlSetpoint`，並須由請求值唯一對應一個鍵。不屬於任何設備的點位、無對應或對應不唯一時回傳 403。
 
 `FeedbackPointId` 可指定同設備的回饋點，省略時讀取命令點。`FeedbackTimeoutMs` 預設為 1000。`EquipmentControl:Devices:{deviceId}:Priority` 可設定 `Interlock`、`Manual`、`Schedule` 的順序。API 分別回傳寫入結果與回饋狀態，衝突落選為 409。
 
@@ -190,7 +190,7 @@ Modbus／BACnet 改綁同樣需要匯入權限，回應包含 `deviceId` 和目�
 
 稽核依操作記為 `schedule.edit`、`schedule.publish`、`schedule.enable`、`schedule.disable` 或 `schedule.delete`，包含排程 ID、操作者及 HTTP 結果。
 
-`definition` 包含 `firstAt`（ISO 8601 含時區）、`weekly`、`holidays`（日期陣列）及 `targets`（`{pointId,action}` 陣列）。動作由伺服器的點位 `ManualActions` 對應設備寫入值。一般角色根據設備 ID 取得 `schedule` 權限，動作鍵格式為「操作-設備動作」，例如 `edit-start`、`publish-start` 或 `enable-start`。讀取使用 `view-start`。涉及多個目標時，每個目標都須通過授權。
+`definition` 包含 `firstAt`（ISO 8601 含時區）、`weekly`、`holidays`（日期陣列）及 `targets`（`{pointId,action}` 陣列）。動作由伺服器的點位 `ManualActions` 對應設備寫入值。一般角色依目標點位所屬設備判斷：讀取需 `view`；修改須對前後全部目標有 `scheduleTime`，目標集合有增減（含建立新排程）另需 `scheduleTargets`；發布、啟用、停用需 `schedulePublish`；刪除需 `scheduleTargets`。涉及多個目標時，每個目標都須通過授權，任一不通過即整筆回傳 403。
 
 新排程先保存草稿，發布後須另行啟用。已啟用排程的草稿可獨立修改，發布才替換執行版本。只有生效時間之後的排定時刻會執行。修訂號不符回傳 409。既有主機設定檔排程仍以原流程執行。
 
