@@ -1,4 +1,6 @@
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
+import { canViewSubsystem, sessionQuery } from '@/features/auth';
 import { jumpHref, type LoggedAlarm } from '../model/auto-jump';
 import { useAlarmLog } from '../hooks/use-alarm-log';
 import './alarm-step.css';
@@ -69,6 +71,15 @@ const confirmedText = ({ acknowledgedAt }: LoggedAlarm) =>
     ? `已確認 · ${new Date(acknowledgedAt).toLocaleString('zh-TW')}`
     : '已確認';
 
+/** 警報連結的子系統若無查看授權，就不顯示跳轉；不屬於子系統的連結不受限。 */
+function canJump(
+  session: Parameters<typeof canViewSubsystem>[0],
+  href: string,
+) {
+  const id = /^\/monitoring\/subsystems\/([^/?]+)/.exec(href)?.[1];
+  return id === undefined || canViewSubsystem(session, id);
+}
+
 /** 一則警報一行：時間、等級、名稱與位置、確認狀態，以及確認與跳到圖控。 */
 function AlarmLine({
   item,
@@ -78,6 +89,8 @@ function AlarmLine({
   /** 提供時可在這一行確認警報 */
   onAcknowledge?: () => void;
 }) {
+  const { data: session } = useQuery(sessionQuery);
+  const jumpable = !!item.href && canJump(session, item.href);
   return (
     <li className="alarm-line">
       <time className="alarm-line__time" dateTime={item.time}>
@@ -113,7 +126,7 @@ function AlarmLine({
             確認
           </button>
         )}
-        {item.href && (
+        {jumpable && item.href && (
           <Link
             className="alarm-line__button alarm-line__jump"
             to={jumpHref(item.href)}
@@ -130,6 +143,7 @@ function AlarmLine({
 export function LiveAlarms({ view }: { view: 'summary' | 'live' | 'event' }) {
   const [alarms, acknowledge] = useAlarmLog();
   const [latest] = alarms;
+  const { data: session } = useQuery(sessionQuery);
 
   if (view === 'summary') {
     return (
@@ -164,7 +178,9 @@ export function LiveAlarms({ view }: { view: 'summary' | 'live' | 'event' }) {
         {latest.rule && <p>由連動觸發：{latest.rule}</p>}
         <p>{latest.acknowledged ? confirmedText(latest) : '尚未確認'}</p>
         <div className="actions">
-          {latest.href && <Link to={jumpHref(latest.href)}>開啟對應圖控</Link>}
+          {latest.href && canJump(session, latest.href) && (
+            <Link to={jumpHref(latest.href)}>開啟對應圖控</Link>
+          )}
           {!latest.acknowledged && (
             <button className="primary" onClick={() => acknowledge(latest.id)}>
               確認警報

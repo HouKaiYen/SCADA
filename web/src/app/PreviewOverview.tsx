@@ -1,12 +1,22 @@
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
+import {
+  canViewReliability,
+  canViewSubsystem,
+  sessionQuery,
+} from '@/features/auth';
 import { LoadSheddingCard } from '@/features/energy';
 import { LiveAlarms } from '@/features/alarms';
 import { SubsystemList } from '@/features/subsystems';
 
 export function PreviewOverview() {
+  const { data: session } = useQuery(sessionQuery);
   return (
     <div className="overview">
-      <SubsystemList />
+      <SubsystemList
+        canView={(id) => canViewSubsystem(session, id)}
+        showReliability={canViewReliability(session)}
+      />
       <LoadSheddingCard />
       <LiveAlarms view="summary" />
       <Link className="panel overview-entry" to="/monitoring/alarms/history">

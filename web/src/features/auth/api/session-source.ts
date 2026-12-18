@@ -9,6 +9,20 @@ const record = (value: unknown): Record<string, unknown> =>
     ? (value as Record<string, unknown>)
     : {};
 
+/** 角色有「查看」授權的子系統代碼；完整權限（工程人員）回傳 null 代表不受限。 */
+function viewable(capabilities: Record<string, unknown>): string[] | null {
+  if (capabilities.fullAccess === true) return null;
+  const list = Array.isArray(capabilities.subsystems)
+    ? capabilities.subsystems
+    : [];
+  return list
+    .map(record)
+    .filter(
+      (item) => Array.isArray(item.actions) && item.actions.includes('view'),
+    )
+    .map((item) => String(item.id));
+}
+
 /** 目前的身分；未登入時為 null（不導向登入頁，由呼叫端決定）。 */
 export async function loadSession(
   client: Client = api,
@@ -37,6 +51,7 @@ export async function loadSession(
     canControl: permissions.control === true,
     canEngineer: permissions.import === true,
     manageRoles: capabilities.manageRoles === true,
+    viewableSubsystems: viewable(capabilities),
     passwordChangeRecommended: permissions.passwordChangeRecommended === true,
   };
 }

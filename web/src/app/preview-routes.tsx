@@ -6,6 +6,12 @@ import {
   useSearchParams,
   type RouteObject,
 } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
+import {
+  canViewReliability,
+  canViewSubsystem,
+  sessionQuery,
+} from '@/features/auth';
 import { AlarmHistory, LiveAlarms } from '@/features/alarms';
 import { AlarmLocationPage } from '@/features/alarm-location';
 import { DeviceFileEditor } from '@/features/device-templates';
@@ -69,7 +75,9 @@ function usePageKey() {
 function MonitoringSubsystem({ water = false }: { water?: boolean }) {
   const { subsystemId = 'energy' } = useParams();
   const pageKey = usePageKey();
+  const { data: session } = useQuery(sessionQuery);
   const item = subsystemOf(subsystemId);
+  if (session && !canViewSubsystem(session, subsystemId)) return <NotFound />;
   if (!item || !isConfigured(item.id) || (water && item.id !== 'energy'))
     return <NotFound />;
   if (item.id === 'energy')
@@ -78,6 +86,16 @@ function MonitoringSubsystem({ water = false }: { water?: boolean }) {
     return <ElevatorMonitor controlSummary={monitoringControlSummary} />;
   return (
     <PreviewGraphic key={pageKey(item.id)} subsystem={item} editing={false} />
+  );
+}
+
+/** 可靠度分析不屬於子系統授權，僅限工程人員。 */
+function ReliabilityGuard() {
+  const { data: session } = useQuery(sessionQuery);
+  return session && !canViewReliability(session) ? (
+    <NotFound />
+  ) : (
+    <ReliabilityReport />
   );
 }
 
@@ -122,7 +140,10 @@ const pages: Record<
     title: '排程詳情',
     element: <PreviewSchedules detail />,
   },
-  'reliability-report': { title: '可靠度分析', element: <ReliabilityReport /> },
+  'reliability-report': {
+    title: '可靠度分析',
+    element: <ReliabilityGuard />,
+  },
   'monitoring-subsystem': {
     title: monitoredTitle,
     element: <MonitoringSubsystem />,

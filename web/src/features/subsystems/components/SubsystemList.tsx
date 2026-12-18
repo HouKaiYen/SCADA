@@ -4,11 +4,22 @@ import { isConfigured, orderedSubsystems } from '../api/subsystem-store';
 import { subsystemIcon } from '../model/subsystem-icons';
 import './preview-subsystems.css';
 
-export function SubsystemList({ editing = false }: { editing?: boolean }) {
+export function SubsystemList({
+  editing = false,
+  canView = () => true,
+  showReliability = true,
+}: {
+  editing?: boolean;
+  /** 依登入者授權決定可顯示的子系統 */
+  canView?: (subsystemId: string) => boolean;
+  showReliability?: boolean;
+}) {
   const prefix = editing ? '/engineering/graphics' : '/monitoring/subsystems';
   const items = editing
     ? orderedSubsystems()
-    : orderedSubsystems().filter((item) => isConfigured(item.id));
+    : orderedSubsystems().filter(
+        (item) => isConfigured(item.id) && canView(item.id),
+      );
   return (
     <section className="panel wide">
       <h2>{editing ? '圖控管理' : '子系統'}</h2>
@@ -33,19 +44,21 @@ export function SubsystemList({ editing = false }: { editing?: boolean }) {
             )}
           </Link>
         ))}
-        <Link
-          className="subsystem subsystem-entry"
-          data-editing={editing || undefined}
-          to={
-            editing
-              ? '/engineering/graphics/reliability'
-              : '/monitoring/reliability'
-          }
-        >
-          <EquipmentIcon kind="normal" />
-          <strong>可靠度分析</strong>
-          {editing && <small>選擇設備與運轉、過載點位</small>}
-        </Link>
+        {showReliability && (
+          <Link
+            className="subsystem subsystem-entry"
+            data-editing={editing || undefined}
+            to={
+              editing
+                ? '/engineering/graphics/reliability'
+                : '/monitoring/reliability'
+            }
+          >
+            <EquipmentIcon kind="normal" />
+            <strong>可靠度分析</strong>
+            {editing && <small>選擇設備與運轉、過載點位</small>}
+          </Link>
+        )}
       </div>
     </section>
   );
