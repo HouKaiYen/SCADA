@@ -2,14 +2,14 @@ import type { Equipment, EquipmentData, Point } from '../model/equipment';
 
 /**
  * 伺服器還沒有對應欄位的設備與點位設定，暫存在瀏覽器：
- * 另外出現的頁面標記、警報跳轉目標、攝影機調整、電表設定與量測項目、照明功能綁定。
+ * 另外出現的頁面標記、警報跳轉目標、攝影機調整、電表設定與量測項目。
  * 這些欄位隨各自的功能（警報跳轉、能源管理）改接後端時一併移除。
  */
 const key = 'scada-preview-equipment-extras-v1';
 
 type EquipmentExtras = Pick<
   Equipment,
-  'placements' | 'alarmTarget' | 'alarmCameras' | 'meter' | 'lighting'
+  'placements' | 'alarmTarget' | 'alarmCameras' | 'meter'
 >;
 type PointExtras = Pick<Point, 'meterItem' | 'placements' | 'alarmTarget'>;
 
@@ -26,8 +26,18 @@ export function loadExtras(): Extras {
     if (typeof value !== 'object' || value === null)
       return { equipment: {}, points: {} };
     const { equipment, points } = value as Record<string, unknown>;
+    // 照明功能綁定已改存伺服器，瀏覽器暫存的舊內容不再使用
+    const cleaned = Object.fromEntries(
+      Object.entries((equipment ?? {}) as Record<string, object>).map(
+        ([id, extra]) => {
+          const { lighting: _old, ...rest } = extra as Record<string, unknown>;
+          void _old;
+          return [id, rest];
+        },
+      ),
+    );
     return {
-      equipment: (equipment ?? {}) as Extras['equipment'],
+      equipment: cleaned as Extras['equipment'],
       points: (points ?? {}) as Extras['points'],
     };
   } catch {
@@ -47,9 +57,8 @@ export function splitExtras(data: Data): { core: Data; extras: Extras } {
   const equipmentExtras: Record<string, EquipmentExtras> = {};
   const pointExtras: Record<string, PointExtras> = {};
   const equipment = data.equipment.map((item) => {
-    const { placements, alarmTarget, alarmCameras, meter, lighting, ...core } =
-      item;
-    const extra = { placements, alarmTarget, alarmCameras, meter, lighting };
+    const { placements, alarmTarget, alarmCameras, meter, ...core } = item;
+    const extra = { placements, alarmTarget, alarmCameras, meter };
     if (present(extra)) equipmentExtras[item.id] = extra;
     return core;
   });

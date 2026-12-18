@@ -8,6 +8,7 @@ import {
   type AlarmLevel,
   type CodeState,
   type Decoding,
+  type LightingConfig,
   type PairCode,
   type PairState,
   type Point,
@@ -290,5 +291,64 @@ export function fromPointBody(value: unknown, equipmentId: string): Point {
         }),
       },
     }),
+  };
+}
+
+/** 照明功能格的伺服器內容換成前端的設定；null 為沒有設定（舊設備），每格都空為空物件。 */
+export function lightingFromBody(value: unknown): LightingConfig | undefined {
+  if (value === null || value === undefined) return undefined;
+  const body = record(value);
+  const dimmer = record(body.dimmer);
+  const pointId = typeof dimmer.pointId === 'string' ? dimmer.pointId : '';
+  const config: LightingConfig = {
+    ...(typeof body.switchPointId === 'string' && {
+      switchPointId: body.switchPointId,
+    }),
+  };
+  if (dimmer.mode === 'stepless')
+    return {
+      ...config,
+      dimmer: {
+        mode: 'stepless',
+        pointId,
+        min: Number(dimmer.min),
+        max: Number(dimmer.max),
+      },
+    };
+  if (dimmer.mode === 'steps')
+    return {
+      ...config,
+      dimmer: {
+        mode: 'steps',
+        pointId,
+        steps: list(dimmer.steps).map((item) => {
+          const step = record(item);
+          return { value: Number(step.value), text: String(step.name ?? '') };
+        }),
+      },
+    };
+  return config;
+}
+
+/** 前端的照明功能格設定換成送給伺服器的內容；沒有設定為 null。 */
+export function lightingToBody(lighting: LightingConfig | undefined) {
+  if (!lighting) return null;
+  const { dimmer } = lighting;
+  return {
+    switchPointId: lighting.switchPointId ?? null,
+    dimmer: dimmer
+      ? {
+          mode: dimmer.mode,
+          pointId: dimmer.pointId || null,
+          ...(dimmer.mode === 'stepless'
+            ? { min: dimmer.min, max: dimmer.max }
+            : {
+                steps: dimmer.steps.map(({ text, value }) => ({
+                  name: text,
+                  value,
+                })),
+              }),
+        }
+      : null,
   };
 }
