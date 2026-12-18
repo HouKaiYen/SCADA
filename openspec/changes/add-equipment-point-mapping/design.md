@@ -106,7 +106,7 @@
 - `GET /api/equipment?subsystem=&page=`、`POST /api/equipment`、`PUT`／`DELETE /api/equipment/{id}`。
 - `GET /api/equipment/{id}/points`：點位與設定、修訂號。
 - `POST /api/equipment/{id}/points/preview`：驗證並回傳差異（衝突、缺暫存器、來源、額度）。
-- `PUT /api/equipment/{id}/points`：帶修訂號整批套用（前端每次編輯自動送出，沒有另外的發布步驟，使用者決定 2026-12-17；階段性退回見 `add-config-versions`），衝突 409，額度不足 409，驗證錯誤 400。
+- `PUT /api/equipment/{id}/points`：帶修訂號整批套用（前端每項修改完成時自動送出：文字欄位離開時、選項與按鈕選定當下，沒有另外的發布步驟，使用者決定 2026-12-17；階段性退回見 `add-config-versions`），衝突 409，額度不足 409，驗證錯誤 400。
 - 點位以起始位址 `addressId` 加解碼設定送出，數值型別所需的後續暫存器由伺服器依同一模組、同一位址區的連續位址取得，缺少時回報 `missingRegister`；代碼對照的代碼取自 `states`。點位佔用：暫存器位元只佔用該位元，其餘佔用全部數值來源，小數位與放大倍率來源不佔用。
 - `GET /api/points/{id}/latest` 沿用，供預覽的實際讀值。
 - 原始暫存器值沿用 `add-communication-connections` 決策 5b 的 `GET /api/acquisition/modules/{id}/readings?area=&offset=&count=`（與 ② 位址原始值同一支，2026-12-16 合併原本的 `/api/modules/{id}/registers`）：③ 以點位起始位址、`count` ≤ 4 呼叫，每個位址回傳 `value` 或失敗原因（`timeout`／`exception`＋例外碼／`offline`／`notCreated`）與 `readAt`。供 ③ 資料型別比對自動帶入；前端於開啟點位設定與按「重新讀取」時呼叫，不持續輪詢。
