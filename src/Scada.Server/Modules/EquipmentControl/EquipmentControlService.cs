@@ -169,7 +169,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
 
     private Task<bool> AllowedManuallyAsync(RoleAccess access, Prepared item, double value, CancellationToken token) =>
         item.Modbus is { } write
-            ? access.CanControlAsync(item.Audit.Actor, write.Target.EquipmentId, ActionFor(write.Target, value), true, token)
+            ? access.CanControlAsync(item.Audit.Actor, write.Target.EquipmentId, ActionFor(write.Target, value), token)
             : CanWriteManuallyAsync(access, item.Audit.Actor, item.Target, value, token);
 
     private Task<bool> CanWriteManuallyAsync(RoleAccess access, string actor, Target target, double value,
@@ -180,9 +180,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
             .Where(action => double.TryParse(action.Value, System.Globalization.NumberStyles.Float,
                 System.Globalization.CultureInfo.InvariantCulture, out double configured) && configured == value)
             .Select(action => action.Key).Take(2).ToArray();
-        string[] legacyRoles = settings.GetSection("ManualRoles").Get<string[]>() ?? [];
-        return access.CanControlAsync(actor, target.DeviceId, matches is [string action] ? action : null,
-            legacyRoles.Contains(AccountsModule.Administrator, StringComparer.Ordinal), token);
+        return access.CanControlAsync(actor, target.DeviceId, matches is [string action] ? action : null, token);
     }
 
     private EquipmentCommandPriority GetPriority(Guid deviceId)
@@ -327,7 +325,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
         if (ControlEncoder.Encode(target.Rule, request.Value, scales) is not ControlPlan plan
             || !IsWritableArea(plan, target.Start.Area)
             || (request.Source == EquipmentCommandSource.Manual
-                && !await access.CanControlAsync(request.Actor, target.EquipmentId, ActionFor(target, request.Value), true, token)))
+                && !await access.CanControlAsync(request.Actor, target.EquipmentId, ActionFor(target, request.Value), token)))
         {
             return null;
         }

@@ -79,7 +79,10 @@ export async function verifyPointReferences(client, url, administrator) {
       assert.equal(limited.status, 200);
       const visible = await limited.json();
       assert.ok(visible.references.some(item => item.kind === 'alarmRule' && item.resourceId === alarmId));
-      assert.ok(!visible.references.some(item => item.kind === 'graphicPage' && item.resourceId === 'demo-fan'));
+      // 工程人員不受頁面授權限制，看得到全部參照；受限角色只看部分參照待點位設定動作可單獨授權（add-scada-role-permissions 1.4）後補測
+      assert.ok(visible.references.some(item => item.kind === 'graphicPage' && item.resourceId === 'demo-fan'));
+      assert.equal((await assign('administrator')).status, 200);
+      assert.equal((await fetch(path, { headers: operatorHeaders })).status, 403);
     } finally {
       assert.equal((await assign('viewer')).status, 200);
     }

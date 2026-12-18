@@ -5,11 +5,9 @@ const speed = 'c7d0861a-08b2-4ee2-b022-cf69cf30d002';
 const feedback = 'c7d0861a-08b2-4ee2-b022-cf69cf30d003';
 export const controlSettings = {
   [`EquipmentControl__Points__${run}__Writable`]: 'true',
-  [`EquipmentControl__Points__${run}__ManualRoles__0`]: 'administrator',
   [`EquipmentControl__Points__${run}__ManualActions__start`]: '1',
   [`EquipmentControl__Points__${run}__ManualActions__stop`]: '0',
   [`EquipmentControl__Points__${speed}__Writable`]: 'true',
-  [`EquipmentControl__Points__${speed}__ManualRoles__0`]: 'administrator',
   [`EquipmentControl__Points__${speed}__ManualActions__set-speed`]: '60',
   [`EquipmentControl__Points__${speed}__FeedbackPointId`]: feedback,
   [`EquipmentControl__Points__${speed}__FeedbackTimeoutMs`]: '800',

@@ -52,6 +52,21 @@ export async function verifyAccounts(url) {
     passwordChangeRecommended: false,
   });
   assert.equal((await send('accounts', { ...reader, role: 'administrator' }, readerCookie)).status, 403);
+
+  // 初始帳號為工程人員：可管理帳號與角色；管理員是受限角色，不能管理帳號、角色與工程設定
+  const capabilities = (cookie) => fetch(url + '/api/auth/capabilities', { headers: { Cookie: cookie } });
+  assert.equal((await (await capabilities(adminCookie)).json()).roleId, 'engineer');
+  assert.equal((await (await capabilities(adminCookie)).json()).manageRoles, true);
+  const manager = { username: 'manager', password: crypto.randomUUID() };
+  assert.equal((await send('accounts', { ...manager, role: 'administrator' }, adminCookie)).status, 201);
+  const managerCookie = (await send('login', manager)).headers.get('set-cookie').split(';')[0];
+  assert.deepEqual(await (await send('permissions', undefined, managerCookie)).json(), {
+    username: 'manager', control: true, import: false, passwordChangeRecommended: false,
+  });
+  assert.equal((await (await capabilities(managerCookie)).json()).manageRoles, false);
+  assert.equal((await send('accounts', { ...reader, username: 'other', role: 'viewer' }, managerCookie)).status, 403);
+  assert.equal((await fetch(url + '/api/auth/roles', { headers: { Cookie: managerCookie } })).status, 403);
+  assert.equal((await fetch(url + '/api/licensing/status', { headers: { Cookie: managerCookie } })).status, 403);
   return async () => {
     assert.equal((await send('login', temporary)).status, 401);
     const login = await send('login', { username: 'admin', password });

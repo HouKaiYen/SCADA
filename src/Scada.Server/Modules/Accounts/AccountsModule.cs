@@ -11,6 +11,7 @@ internal static class AccountsModule
 {
     internal const string Control = "equipment-control";
     internal const string Import = "point-import";
+    internal const string Engineer = "engineer";
     internal const string Administrator = "administrator";
     internal const string CredentialRequests = "credential-requests";
     internal const string InitialPasswordSession = "scada-initial-password";
@@ -92,7 +93,7 @@ internal static class AccountsModule
             };
         });
         services.AddAuthorizationBuilder()
-            .AddPolicy(Control, policy => policy.RequireRole(Administrator, "operator"))
-            .AddPolicy(Import, policy => policy.RequireRole(Administrator, "engineer"));
+            .AddPolicy(Control, policy => policy.RequireRole(Engineer, Administrator, "operator"))
+            .AddPolicy(Import, policy => policy.RequireRole(Engineer));
     }
 }

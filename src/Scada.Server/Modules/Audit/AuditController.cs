@@ -6,7 +6,7 @@ namespace Scada.Server.Modules.Audit;
 
 [Controller]
 [Route("api/audit")]
-[Authorize(Roles = AccountsModule.Administrator)]
+[Authorize(Roles = AccountsModule.Engineer)]
 internal sealed class AuditController(AuditStore queries) : ControllerBase
 {
     [HttpGet]

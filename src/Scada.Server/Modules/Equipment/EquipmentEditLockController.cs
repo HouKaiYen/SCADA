@@ -32,7 +32,7 @@ internal sealed class EquipmentEditLockController(EquipmentEditLockService locks
     }
 
     [HttpPost("{id:guid}/lock/takeover")]
-    [Authorize(Roles = AccountsModule.Administrator)]
+    [Authorize(Roles = AccountsModule.Engineer)]
     [AuditedOperation("equipment.lock.takeover")]
     public IResult TakeOver([FromRoute] Guid id)
     {

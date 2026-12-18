@@ -27,7 +27,7 @@ internal sealed class RoleService(ScadaDbContext database)
         {
             return OperationResult.Invalid;
         }
-        if (id == AccountsModule.Administrator)
+        if (id == AccountsModule.Engineer)
         {
             return OperationResult.Conflict;
         }
@@ -69,7 +69,7 @@ internal sealed class RoleService(ScadaDbContext database)
         {
             return OperationResult.Missing;
         }
-        if (current == AccountsModule.Administrator && roleId != current
+        if (current == AccountsModule.Engineer && roleId != current
             && !await database.Accounts.AnyAsync(item => item.Role == current && item.Username != username, token))
         {
             return OperationResult.Conflict;
