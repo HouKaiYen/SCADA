@@ -39,6 +39,12 @@ export type LightingSwitch = {
   readonly statusOnly: boolean;
 };
 
+/** 可顯示亮或滅的點位：數位位元或代碼對照，不含數值。 */
+const isStatusPoint = ({ decode }: Point) =>
+  decode.kind === 'bit' ||
+  decode.kind === 'registerBit' ||
+  decode.kind === 'codeMap';
+
 export type PlanSize = { readonly width: number; readonly height: number };
 /** 保存燈具時的圖面大小；圖面比例不同時垂直換算，換圖後維持相對位置 */
 export const planSize: PlanSize = { width: 1515, height: 1080 };
@@ -319,7 +325,11 @@ export function lightingSwitches(
       const own = data.points.filter(
         (point) => point.equipmentId === equipment.id,
       );
-      const run = own.find(({ id }) => id === equipment.runPointId);
+      const set = own.find(({ id }) => id === equipment.runPointId);
+      // 唯讀的開關狀態點位（綁定為「狀態顯示」）；只有一個開關時，沒有指定實際值也以它為狀態
+      const readOnly = own.find(
+        (point) => !point.writable && isStatusPoint(point),
+      );
       const row = (
         point: Point,
         status: Point,
@@ -335,11 +345,16 @@ export function lightingSwitches(
         statusOnly,
       });
       const controls = own.filter(canSwitch);
-      if (controls.length === 0) return run ? [row(run, run, false, true)] : [];
+      if (controls.length === 0) {
+        const status = set ?? readOnly;
+        return status ? [row(status, status, false, true)] : [];
+      }
       return controls.map((point) => {
         const status =
           own.find(({ id }) => id === point.feedbackPointId) ??
-          (run && run.id !== point.id ? run : point);
+          set ??
+          (controls.length === 1 ? readOnly : undefined) ??
+          point;
         return row(point, status, pointOnline(point, data));
       });
     });

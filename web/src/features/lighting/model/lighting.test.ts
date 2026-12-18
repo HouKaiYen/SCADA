@@ -236,6 +236,14 @@ describe('照明開關', () => {
     expect(row).toMatchObject({ id: '控制', on: true, controllable: true });
   });
 
+  it('控制點位與唯讀狀態點位各自設定時，狀態取唯讀點位，不必另選實際值', () => {
+    const [row] = only(lamp, [
+      point('控制', {}),
+      point('狀態', { writable: false }),
+    ]);
+    expect(row).toMatchObject({ id: '控制', on: true, controllable: true });
+  });
+
   it('實際值優先於設備的狀態點位；兩者都沒有時用控制點位自己的讀值', () => {
     const [byFeedback] = only({ ...lamp, runPointId: '設備狀態' }, [
       point('控制', { feedbackPointId: '狀態' }),
@@ -264,8 +272,20 @@ describe('照明開關', () => {
     ]);
   });
 
-  it('沒有控制點位也沒有狀態點位的設備不列出', () => {
-    expect(only(lamp, [point('其他', { writable: false })])).toEqual([]);
+  it('只有一個唯讀狀態點位時也列出，不需要設備的狀態點位', () => {
+    const [row] = only(lamp, [point('狀態', { writable: false })]);
+    expect(row).toMatchObject({ id: '狀態', on: true, statusOnly: true });
+  });
+
+  it('只有數值的唯讀點位不當作開關狀態，設備不列出', () => {
+    expect(
+      only(lamp, [
+        point('溫度', {
+          writable: false,
+          decode: { kind: 'number' } as Point['decode'],
+        }),
+      ]),
+    ).toEqual([]);
   });
 
   it('每個開關底下列出多個燈具，開關已移除的另列', () => {

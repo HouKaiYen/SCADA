@@ -120,6 +120,8 @@ export function bindMeterItem(
     : decodeFor(address.area, 'number');
   return {
     ...newPoint(address, equipment.id, decode),
+    // 電表與水表只讀取量測值，即使位址可寫入也不開放控制
+    writable: false,
     pointName: item.label,
     unit: item.unit,
     meterItem: item.key,
