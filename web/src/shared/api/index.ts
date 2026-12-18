@@ -1,4 +1,11 @@
-export { api, createApiClient, loginUrl, onUnauthorized, send } from './client';
+export {
+  api,
+  clientId,
+  createApiClient,
+  loginUrl,
+  onUnauthorized,
+  send,
+} from './client';
 export { createQueryClient } from './query-client';
 export {
   allMessages,

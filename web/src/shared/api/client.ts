@@ -20,6 +20,15 @@ export function onUnauthorized(handler: () => void) {
 }
 
 /**
+ * 這個瀏覽器分頁的代號（每次開啟分頁重新產生）：隨每個請求送出，伺服器用它分辨同一帳號的不同分頁，
+ * 作為設備編輯登記的持有者。用亂數填位元組而非 randomUUID，因為非 https 的內網網址沒有後者。
+ */
+export const clientId = Array.from(
+  crypto.getRandomValues(new Uint8Array(16)),
+  (byte) => byte.toString(16).padStart(2, '0'),
+).join('');
+
+/**
  * 依後端 OpenAPI 文件產生型別的客戶端；同源並帶登入 Cookie。
  * 每次送出時才取用 globalThis.fetch（openapi-fetch 預設在建立時就固定），讓測試的模擬伺服器能攔截。
  */
@@ -30,7 +39,10 @@ export function createApiClient(
   return createClient<paths>({
     baseUrl,
     credentials: 'same-origin',
-    fetch: (request) => globalThis.fetch(request),
+    fetch: (request) => {
+      request.headers.set('X-Client-Id', clientId);
+      return globalThis.fetch(request);
+    },
   });
 }
 

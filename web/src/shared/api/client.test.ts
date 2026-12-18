@@ -9,7 +9,13 @@ import {
   it,
   vi,
 } from 'vitest';
-import { createApiClient, loginUrl, onUnauthorized, send } from './client';
+import {
+  clientId,
+  createApiClient,
+  loginUrl,
+  onUnauthorized,
+  send,
+} from './client';
 import {
   allMessages,
   ConflictError,
@@ -38,6 +44,21 @@ afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
 describe('send', () => {
+  it('每個請求帶這個瀏覽器分頁的代號，供伺服器辨識編輯登記的持有者', async () => {
+    const seen: (string | null)[] = [];
+    server.use(
+      http.get(path, ({ request }) => {
+        seen.push(request.headers.get('X-Client-Id'));
+        return HttpResponse.json({ revision: 1 });
+      }),
+    );
+    await load();
+    await load();
+    expect(seen[0]).toBe(clientId);
+    expect(seen[0]).toMatch(/^[0-9a-f]{32}$/);
+    expect(seen[1]).toBe(seen[0]);
+  });
+
   it('成功時回傳內容並帶 Cookie', async () => {
     let credentials: RequestCredentials | undefined;
     server.use(
