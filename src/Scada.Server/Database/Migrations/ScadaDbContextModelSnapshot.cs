@@ -114,7 +114,7 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Scada.Server.Modules.Accounts.Roles.RoleGrant", b =>
+            modelBuilder.Entity("Scada.Server.Modules.Accounts.Roles.RoleEquipmentException", b =>
                 {
                     b.Property<string>("RoleId")
                         .HasMaxLength(64)
@@ -122,29 +122,103 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("role_id")
                         .HasComment("角色代碼");
 
-                    b.Property<string>("ResourceType")
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipment_id")
+                        .HasComment("設備識別碼");
+
+                    b.HasKey("RoleId", "EquipmentId")
+                        .HasName("pk_role_equipment_exceptions");
+
+                    b.ToTable("scada_role_equipment_exceptions", null, t =>
+                        {
+                            t.HasComment("角色對單一設備的例外：有列時該設備的排程與控制改依例外動作，不沿用子系統授權");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Accounts.Roles.RoleEquipmentExceptionAction", b =>
+                {
+                    b.Property<string>("RoleId")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
-                        .HasColumnName("resource_type")
-                        .HasComment("資源類型，例如 manual-control");
+                        .HasColumnName("role_id")
+                        .HasComment("角色代碼");
 
-                    b.Property<string>("ResourceId")
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)")
-                        .HasColumnName("resource_id")
-                        .HasComment("資源識別碼，例如設備 ID");
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipment_id")
+                        .HasComment("設備識別碼");
 
                     b.Property<string>("Action")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("action")
+                        .HasComment("允許的排程或控制動作：scheduleTime、scheduleTargets、schedulePublish、controlStart、controlStop、controlSetpoint");
+
+                    b.HasKey("RoleId", "EquipmentId", "Action")
+                        .HasName("pk_role_equipment_exception_actions");
+
+                    b.ToTable("scada_role_equipment_exception_actions", null, t =>
+                        {
+                            t.HasComment("設備例外允許的動作；沒有列代表該設備排程與控制全部排除");
+
+                            t.HasCheckConstraint("ck_role_equipment_exception_actions_action", "action IN ('scheduleTime', 'scheduleTargets', 'schedulePublish', 'controlStart', 'controlStop', 'controlSetpoint')");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Accounts.Roles.RoleSubsystemGrant", b =>
+                {
+                    b.Property<string>("RoleId")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
+                        .HasColumnName("role_id")
+                        .HasComment("角色代碼");
+
+                    b.Property<string>("SubsystemId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subsystem_id")
+                        .HasComment("子系統代碼，合法清單由伺服器常數定義");
+
+                    b.Property<string>("Action")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
                         .HasColumnName("action")
-                        .HasComment("允許的動作");
+                        .HasComment("動作：view、scheduleTime、scheduleTargets、schedulePublish、controlStart、controlStop、controlSetpoint、configure");
 
-                    b.HasKey("RoleId", "ResourceType", "ResourceId", "Action");
+                    b.HasKey("RoleId", "SubsystemId", "Action")
+                        .HasName("pk_role_subsystem_grants");
 
-                    b.ToTable("scada_role_grants", null, t =>
+                    b.ToTable("scada_role_subsystem_grants", null, t =>
                         {
-                            t.HasComment("角色權限：角色對某資源可執行的動作");
+                            t.HasComment("角色在子系統被授權的動作；勾選子系統即涵蓋其全部設備與頁面，含之後新增的");
+
+                            t.HasCheckConstraint("ck_role_subsystem_grants_action", "action IN ('view', 'scheduleTime', 'scheduleTargets', 'schedulePublish', 'controlStart', 'controlStop', 'controlSetpoint', 'configure')");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Accounts.Roles.RoleSwitch", b =>
+                {
+                    b.Property<string>("RoleId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("role_id")
+                        .HasComment("角色代碼");
+
+                    b.Property<string>("Switch")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("switch")
+                        .HasComment("開關：automationSwitch（開關連動，含連動總開關）、loadSheddingSwitch（開關需量卸載連動）");
+
+                    b.HasKey("RoleId", "Switch")
+                        .HasName("pk_role_switches");
+
+                    b.ToTable("scada_role_switches", null, t =>
+                        {
+                            t.HasComment("角色的全案場開關權限（開關連動、開關需量卸載連動），不屬於任何子系統");
+
+                            t.HasCheckConstraint("ck_role_switches_switch", "switch IN ('automationSwitch', 'loadSheddingSwitch')");
                         });
                 });
 
@@ -1671,7 +1745,40 @@ namespace Scada.Server.Database.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Scada.Server.Modules.Accounts.Roles.RoleGrant", b =>
+            modelBuilder.Entity("Scada.Server.Modules.Accounts.Roles.RoleEquipmentException", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentItem", null)
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Scada.Server.Modules.Accounts.Roles.AccessRole", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Accounts.Roles.RoleEquipmentExceptionAction", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Accounts.Roles.RoleEquipmentException", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId", "EquipmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Accounts.Roles.RoleSubsystemGrant", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Accounts.Roles.AccessRole", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Accounts.Roles.RoleSwitch", b =>
                 {
                     b.HasOne("Scada.Server.Modules.Accounts.Roles.AccessRole", null)
                         .WithMany()

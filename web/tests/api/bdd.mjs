@@ -166,7 +166,7 @@ try {
     await verifyPointBindingImport(url, administrator);
     await verifyPointDecoding(client, url, administrator);
     await verifyEnergyUsage(client, url, administrator);
-    await verifyRoleAccess(url, administrator);
+    await verifyRoleAccess(url, administrator, client);
     await verifySiteConfiguration(url, administrator, client);
     await verifyEquipmentPoints(client, url, administrator);
     await verifyEquipmentLocks(url, administrator);

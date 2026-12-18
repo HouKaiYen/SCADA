@@ -3,11 +3,12 @@ using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Accounts.Roles;
+using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.EquipmentControl.Schedules;
 
-internal sealed class ScheduleService(ScadaDbContext database, IConfiguration configuration, TimeProvider clock)
+internal sealed class ScheduleService(ScadaDbContext database, IConfiguration configuration, TimeProvider clock, RoleAccess access)
 {
     internal sealed record Target(Guid PointId, string Action);
     internal sealed record Definition(DateTimeOffset FirstAt, bool Weekly, DateOnly[] Holidays, Target[] Targets);
@@ -31,28 +32,9 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
             return Results.BadRequest();
         }
         Definition[] definitions = new[] { draft, published, input }.OfType<Definition>().ToArray();
-        string? role = await database.Accounts.Where(account => account.Username == actor)
-            .Select(account => account.Role).SingleOrDefaultAsync(token);
-        if (role != AccountsModule.Engineer)
+        if (!await AuthorizedAsync(actor, operation, draft, published, input, token))
         {
-            Target[] targets = definitions.SelectMany(definition => definition.Targets).Distinct().ToArray();
-            Guid[] points = targets.Select(target => target.PointId).Distinct().ToArray();
-            Dictionary<Guid, Guid> devices = await database.Set<Point>().Where(point => points.Contains(point.Id))
-                .ToDictionaryAsync(point => point.Id, point => point.DeviceId, token);
-            foreach (Target target in targets)
-            {
-                if (role is null || !devices.TryGetValue(target.PointId, out Guid deviceId))
-                {
-                    return Results.StatusCode(403);
-                }
-                string device = deviceId.ToString();
-                string action = operation + "-" + target.Action;
-                if (!await database.Set<RoleGrant>().AnyAsync(grant => grant.RoleId == role
-                    && grant.ResourceType == "schedule" && grant.ResourceId == device && grant.Action == action, token))
-                {
-                    return Results.StatusCode(403);
-                }
-            }
+            return Results.StatusCode(403);
         }
 
         Definition? effective = operation switch { "edit" => input, "publish" => draft, "enable" => published, _ => null };
@@ -109,6 +91,63 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
             return Results.Conflict();
         }
         return operation == "delete" ? Results.NoContent() : Results.Ok(new { row.Id, row.Revision, row.Enabled });
+    }
+
+    /// <summary>
+    /// 排程授權（以目標點位所屬設備判斷）：檢視需查看權；修改須對前後全部目標有調整排程時間，目標有增減另需增刪排程設備；
+    /// 發布、啟用、停用為排程發布；刪除為增刪排程設備。任何一個目標未獲授權即整筆拒絕。
+    /// </summary>
+    private async Task<bool> AuthorizedAsync(string actor, string operation, Definition? draft, Definition? published,
+        Definition? input, CancellationToken token)
+    {
+        string? role = await database.Accounts.Where(account => account.Username == actor)
+            .Select(account => account.Role).SingleOrDefaultAsync(token);
+        if (role == AccountsModule.Engineer)
+        {
+            return true;
+        }
+        if (role is null)
+        {
+            return false;
+        }
+
+        Guid[] Points(params Definition?[] definitions) =>
+            [.. definitions.OfType<Definition>().SelectMany(definition => definition.Targets.Select(target => target.PointId)).Distinct()];
+        HashSet<string> Keys(Definition? definition) =>
+            [.. definition?.Targets.Select(target => $"{target.PointId}:{target.Action}") ?? []];
+
+        Guid[] all = Points(draft, published, input);
+        Dictionary<Guid, Guid> equipment = await database.Set<EquipmentPoint>().Where(point => all.Contains(point.PointId))
+            .ToDictionaryAsync(point => point.PointId, point => point.EquipmentId, token);
+        async Task<bool> AllowAsync(IEnumerable<Guid> points, string action)
+        {
+            foreach (Guid point in points)
+            {
+                if (!equipment.TryGetValue(point, out Guid id) || !await access.CanOnEquipmentAsync(actor, id, action, token))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        switch (operation)
+        {
+            case "view":
+                return await AllowAsync(all, RoleActions.View);
+            case "edit":
+                // 新排程的草稿為空，所有目標都算新增
+                HashSet<string> changed = Keys(draft);
+                changed.SymmetricExceptWith(Keys(input));
+                Guid[] changedPoints = [.. changed.Select(key => Guid.Parse(key[..key.IndexOf(':', StringComparison.Ordinal)])).Distinct()];
+                return await AllowAsync(all, RoleActions.ScheduleTime) && await AllowAsync(changedPoints, RoleActions.ScheduleTargets);
+            case "publish" or "enable" or "disable":
+                return await AllowAsync(all, RoleActions.SchedulePublish);
+            case "delete":
+                return await AllowAsync(all, RoleActions.ScheduleTargets);
+            default:
+                return false;
+        }
     }
 
     internal static Definition? Read(string? value) => value is null ? null : JsonSerializer.Deserialize<Definition>(value, Json);

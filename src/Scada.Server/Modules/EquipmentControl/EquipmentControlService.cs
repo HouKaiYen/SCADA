@@ -169,7 +169,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
 
     private Task<bool> AllowedManuallyAsync(RoleAccess access, Prepared item, double value, CancellationToken token) =>
         item.Modbus is { } write
-            ? access.CanControlAsync(item.Audit.Actor, write.Target.EquipmentId, ActionFor(write.Target, value), token)
+            ? access.CanOnEquipmentAsync(item.Audit.Actor, write.Target.EquipmentId, ActionFor(write.Target, value), token)
             : CanWriteManuallyAsync(access, item.Audit.Actor, item.Target, value, token);
 
     private Task<bool> CanWriteManuallyAsync(RoleAccess access, string actor, Target target, double value,
@@ -180,7 +180,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
             .Where(action => double.TryParse(action.Value, System.Globalization.NumberStyles.Float,
                 System.Globalization.CultureInfo.InvariantCulture, out double configured) && configured == value)
             .Select(action => action.Key).Take(2).ToArray();
-        return access.CanControlAsync(actor, target.DeviceId, matches is [string action] ? action : null, token);
+        return access.CanControlPointAsync(actor, target.PointId, matches is [string action] ? ActionFor(action) : null, token);
     }
 
     private EquipmentCommandPriority GetPriority(Guid deviceId)
@@ -289,13 +289,20 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
         return result;
     }
 
-    /// <summary>授權用的動作名稱：代碼與開關取狀態文字，數值為「設定值」。</summary>
+    /// <summary>授權用的控制動作：開關寫 1 為啟動、寫 0 為停止，其餘（數值、代碼對照）為調整設定值。</summary>
     private static string ActionFor(ModbusTarget target, double value) => target.Rule.Mode switch
     {
-        PointDecodingMode.Registers => "設定值",
         PointDecodingMode.Direct or PointDecodingMode.RegisterBit when target.States.Count == 0 =>
-            (value == 1 ? target.OnText : target.OffText) is { Length: > 0 } text ? text : value == 1 ? "開" : "關",
-        _ => target.States.GetValueOrDefault((long)value, value.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            value == 1 ? RoleActions.ControlStart : RoleActions.ControlStop,
+        _ => RoleActions.ControlSetpoint
+    };
+
+    /// <summary>模擬點位的手動動作鍵：start、stop 為啟動、停止，其餘為調整設定值。</summary>
+    private static string ActionFor(string manualAction) => manualAction switch
+    {
+        "start" => RoleActions.ControlStart,
+        "stop" => RoleActions.ControlStop,
+        _ => RoleActions.ControlSetpoint
     };
 
     /// <summary>
@@ -325,7 +332,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
         if (ControlEncoder.Encode(target.Rule, request.Value, scales) is not ControlPlan plan
             || !IsWritableArea(plan, target.Start.Area)
             || (request.Source == EquipmentCommandSource.Manual
-                && !await access.CanControlAsync(request.Actor, target.EquipmentId, ActionFor(target, request.Value), token)))
+                && !await access.CanOnEquipmentAsync(request.Actor, target.EquipmentId, ActionFor(target, request.Value), token)))
         {
             return null;
         }

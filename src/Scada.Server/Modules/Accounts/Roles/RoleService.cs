@@ -1,29 +1,34 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
-using Scada.Server.Modules.Accounts;
+using Scada.Server.Modules.Equipment;
+using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.Accounts.Roles;
 
 internal sealed class RoleService(ScadaDbContext database)
 {
-    internal sealed record GrantInput(string? ResourceType, string? ResourceId, string? Action);
-    internal sealed record RoleInput(string? Name, GrantInput?[]? Grants);
+    internal sealed record SubsystemInput(string? Id, string[]? Actions);
+    internal sealed record DeviceInput(Guid? EquipmentId, string[]? Actions);
+    internal sealed record RoleInput(string? Name, SubsystemInput?[]? Subsystems, DeviceInput?[]? Devices, string[]? Switches);
 
     public async Task<OperationResult> ListAsync(CancellationToken token)
     {
         List<AccessRole> roles = await database.Set<AccessRole>().AsNoTracking().OrderBy(role => role.Id).ToListAsync(token);
-        List<RoleGrant> grants = await database.Set<RoleGrant>().AsNoTracking()
-            .OrderBy(grant => grant.ResourceType).ThenBy(grant => grant.ResourceId).ThenBy(grant => grant.Action).ToListAsync(token);
-        ILookup<string, RoleGrant> byRole = grants.ToLookup(grant => grant.RoleId);
-        return OperationResult.Completed(roles.Select(role => new { role.Id, role.Name, role.IsBuiltIn, grants = byRole[role.Id] }));
+        List<object> result = [];
+        foreach (AccessRole role in roles)
+        {
+            bool full = role.Id == AccountsModule.Engineer;
+            RoleGrants grants = full ? RoleGrants.Empty : await RoleGrantReader.LoadAsync(database, role.Id, token);
+            result.Add(new { role.Id, role.Name, role.IsBuiltIn, fullAccess = full, grants.Subsystems, grants.Devices, grants.Switches });
+        }
+        return OperationResult.Completed(result);
     }
 
     public async Task<OperationResult> SaveAsync(string id, RoleInput input, CancellationToken token)
     {
         string? name = input.Name?.Trim();
-        if (!ValidId(id) || name is not { Length: > 0 and <= 160 } || input.Grants is not { Length: <= 500 }
-            || input.Grants.Any(grant => !ValidGrant(grant)) || input.Grants.Distinct().Count() != input.Grants.Length)
+        if (!ValidId(id) || name is not { Length: > 0 and <= 160 } || !ValidGrants(input))
         {
             return OperationResult.Invalid;
         }
@@ -31,9 +36,19 @@ internal sealed class RoleService(ScadaDbContext database)
         {
             return OperationResult.Conflict;
         }
+        Guid[] equipment = [.. input.Devices!.Select(device => device!.EquipmentId!.Value)];
+        if (await database.Set<EquipmentItem>().CountAsync(item => equipment.Contains(item.Id), token) != equipment.Length)
+        {
+            return OperationResult.Invalid;
+        }
 
         await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(token);
         await database.Database.ExecuteSqlRawAsync("LOCK TABLE scada_roles IN SHARE ROW EXCLUSIVE MODE", token);
+        if ((await database.Set<AccessRole>().Where(role => role.Id != id).Select(role => role.Name).ToListAsync(token))
+            .Any(other => other.Equals(name, StringComparison.OrdinalIgnoreCase)))
+        {
+            return OperationResult.Conflict;
+        }
         AccessRole? role = await database.Set<AccessRole>().FindAsync([id], token);
         if (role is null)
         {
@@ -44,8 +59,16 @@ internal sealed class RoleService(ScadaDbContext database)
             role.Name = name;
         }
 
-        await database.Set<RoleGrant>().Where(grant => grant.RoleId == id).ExecuteDeleteAsync(token);
-        database.AddRange(input.Grants.Select(grant => new RoleGrant(id, grant!.ResourceType!, grant.ResourceId!, grant.Action!)));
+        await database.Set<RoleSubsystemGrant>().Where(grant => grant.RoleId == id).ExecuteDeleteAsync(token);
+        await database.Set<RoleEquipmentException>().Where(exception => exception.RoleId == id).ExecuteDeleteAsync(token);
+        await database.Set<RoleSwitch>().Where(item => item.RoleId == id).ExecuteDeleteAsync(token);
+        database.AddRange(input.Subsystems!.SelectMany(subsystem => subsystem!.Actions!.Select(action =>
+            new RoleSubsystemGrant(id, subsystem.Id!, action))));
+        database.AddRange(input.Devices!.Select(device => new RoleEquipmentException(id, device!.EquipmentId!.Value)));
+        await database.SaveChangesAsync(token);
+        database.AddRange(input.Devices!.SelectMany(device => device!.Actions!.Select(action =>
+            new RoleEquipmentExceptionAction(id, device.EquipmentId!.Value, action))));
+        database.AddRange(input.Switches!.Select(item => new RoleSwitch(id, item)));
         await database.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
         return OperationResult.Completed(new { id, name });
@@ -79,14 +102,24 @@ internal sealed class RoleService(ScadaDbContext database)
         return OperationResult.Completed(new { username, roleId });
     }
 
+    private static bool ValidGrants(RoleInput input)
+    {
+        if (input.Subsystems is not { Length: <= 100 } subsystems || input.Devices is not { Length: <= 2000 } devices
+            || input.Switches is not { } switches)
+        {
+            return false;
+        }
+        return subsystems.All(item => item is { Id: { } id, Actions: { } actions } && SiteConfigurationService.SubsystemIds.Contains(id)
+                && actions.All(RoleActions.Subsystem.Contains) && actions.Distinct().Count() == actions.Length
+                && RoleActions.SubsystemConsistent(actions))
+            && subsystems.Select(item => item!.Id).Distinct().Count() == subsystems.Length
+            && devices.All(item => item is { EquipmentId: { } equipment, Actions: { } actions } && equipment != Guid.Empty
+                && actions.All(RoleActions.Device.Contains) && actions.Distinct().Count() == actions.Length
+                && RoleActions.ScheduleConsistent(actions))
+            && devices.Select(item => item!.EquipmentId).Distinct().Count() == devices.Length
+            && switches.All(RoleActions.Switches.Contains) && switches.Distinct().Count() == switches.Length;
+    }
+
     private static bool ValidId(string id) => id is { Length: > 0 and <= 64 }
         && id.All(character => character is >= 'a' and <= 'z' or >= '0' and <= '9' or '-');
-
-    private static bool ValidGrant(GrantInput? grant) => grant is not null && grant.ResourceType switch
-    {
-        "graphic-page" => grant.Action == "view" && grant.ResourceId is string slug && ValidId(slug),
-        "manual-control" or "schedule" => Guid.TryParseExact(grant.ResourceId, "D", out Guid deviceId)
-            && grant.ResourceId == deviceId.ToString() && grant.Action is string action && ValidId(action),
-        _ => false
-    };
 }

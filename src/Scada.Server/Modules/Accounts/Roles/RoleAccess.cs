@@ -1,50 +1,150 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
+using Scada.Server.Modules.Equipment;
+using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.Accounts.Roles;
 
+/// <summary>
+/// 依角色目前的授權判斷可做什麼。工程人員不受限；其他角色依「子系統授權＋設備例外」即時展開，
+/// 因此子系統之後新增的設備與頁面自動沿用授權。
+/// </summary>
 internal sealed class RoleAccess(ScadaDbContext database)
 {
-    private const string GraphicPage = "graphic-page";
-    private const string View = "view";
+    private const int GuidLength = 36;
 
-    public Task<bool> CanControlAsync(string username, Guid deviceId, string? action, CancellationToken token)
+    /// <summary>手動控制：點位所屬設備須有對應的控制動作；不屬於任何設備的點位只有工程人員能控制。</summary>
+    public async Task<bool> CanControlPointAsync(string username, Guid pointId, string? action, CancellationToken token)
     {
-        string resource = deviceId.ToString();
-        return database.Accounts.AnyAsync(account => account.Username == username &&
-            (account.Role == AccountsModule.Engineer || (action != null
-                && database.Set<RoleGrant>().Any(grant => grant.RoleId == account.Role
-                    && grant.ResourceType == "manual-control" && grant.ResourceId == resource && grant.Action == action))), token);
+        string? role = await RoleOfAsync(username, token);
+        if (role == AccountsModule.Engineer)
+        {
+            return true;
+        }
+        if (role is null || action is null)
+        {
+            return false;
+        }
+        Guid? equipment = await EquipmentOfPointAsync(pointId, token);
+        return equipment is { } id && await RoleCanOnEquipmentAsync(role, id, action, token);
+    }
+
+    public async Task<bool> CanOnEquipmentAsync(string username, Guid equipmentId, string action, CancellationToken token)
+    {
+        string? role = await RoleOfAsync(username, token);
+        return role is not null && (role == AccountsModule.Engineer || await RoleCanOnEquipmentAsync(role, equipmentId, action, token));
+    }
+
+    public Task<Guid?> EquipmentOfPointAsync(Guid pointId, CancellationToken token) =>
+        database.Set<EquipmentPoint>().Where(point => point.PointId == pointId)
+            .Select(point => (Guid?)point.EquipmentId).SingleOrDefaultAsync(token);
+
+    /// <summary>全案場開關（開關連動、開關需量卸載連動）。</summary>
+    public async Task<bool> CanSwitchAsync(ClaimsPrincipal principal, string switchName, CancellationToken token)
+    {
+        string? role = await CurrentRoleAsync(principal, token);
+        return role == AccountsModule.Engineer
+            || (role is not null && await database.Set<RoleSwitch>().AnyAsync(item => item.RoleId == role && item.Switch == switchName, token));
+    }
+
+    /// <summary>子系統層級的動作（例如點位與設備設定）。</summary>
+    public async Task<bool> CanOnSubsystemAsync(ClaimsPrincipal principal, string subsystemId, string action, CancellationToken token)
+    {
+        string? role = await CurrentRoleAsync(principal, token);
+        return role == AccountsModule.Engineer
+            || (role is not null && await HasSubsystemActionAsync(role, subsystemId, RoleActions.View, token)
+                && await HasSubsystemActionAsync(role, subsystemId, action, token));
     }
 
     public async Task<object> CapabilitiesAsync(ClaimsPrincipal principal, CancellationToken token)
     {
         string? role = await CurrentRoleAsync(principal, token);
-        List<RoleGrant> grants = await database.Set<RoleGrant>().AsNoTracking()
-            .Where(grant => grant.RoleId == role).OrderBy(grant => grant.ResourceType)
-            .ThenBy(grant => grant.ResourceId).ThenBy(grant => grant.Action).ToListAsync(token);
-        return new { roleId = role, manageRoles = role == AccountsModule.Engineer, grants };
+        bool full = role == AccountsModule.Engineer;
+        RoleGrants grants = role is null || full ? RoleGrants.Empty : await RoleGrantReader.LoadAsync(database, role, token);
+        return new { roleId = role, manageRoles = full, fullAccess = full, grants.Subsystems, grants.Devices, grants.Switches };
     }
 
     public async Task<bool> CanViewPageAsync(ClaimsPrincipal principal, string slug, CancellationToken token)
     {
         string? role = await CurrentRoleAsync(principal, token);
-        return role == AccountsModule.Engineer || (role is not null
-            && await ViewGrants(role).AnyAsync(grant => grant.ResourceId == slug, token));
+        if (role is null)
+        {
+            return false;
+        }
+        if (role == AccountsModule.Engineer)
+        {
+            return true;
+        }
+        // 子系統頁面的圖控 slug 為「{子系統代碼}-{頁面識別碼}」；其他 slug 不屬於任何子系統
+        if (!TrySplitSlug(slug, out string? subsystem, out Guid page))
+        {
+            return false;
+        }
+        return await HasSubsystemActionAsync(role, subsystem, RoleActions.View, token)
+            && await database.Set<SiteSubsystemPage>().AnyAsync(link => link.SubsystemId == subsystem && link.PageId == page, token);
     }
 
-    // Null represents unrestricted access for the built-in engineer.
+    /// <summary>可查看的圖控頁；null 代表不受限（工程人員）。</summary>
     public async Task<string[]?> VisiblePagesAsync(ClaimsPrincipal principal, CancellationToken token)
     {
         string? role = await CurrentRoleAsync(principal, token);
-        return role switch
+        if (role is null)
         {
-            null => [],
-            AccountsModule.Engineer => null,
-            _ => await ViewGrants(role).Select(grant => grant.ResourceId).ToArrayAsync(token)
-        };
+            return [];
+        }
+        if (role == AccountsModule.Engineer)
+        {
+            return null;
+        }
+        string[] subsystems = await database.Set<RoleSubsystemGrant>()
+            .Where(grant => grant.RoleId == role && grant.Action == RoleActions.View).Select(grant => grant.SubsystemId)
+            .ToArrayAsync(token);
+        List<SiteSubsystemPage> links = await database.Set<SiteSubsystemPage>().AsNoTracking()
+            .Where(link => subsystems.Contains(link.SubsystemId)).ToListAsync(token);
+        return [.. links.Select(link => Slug(link.SubsystemId, link.PageId))];
     }
+
+    internal static string Slug(string subsystemId, Guid pageId) => $"{subsystemId}-{pageId:D}";
+
+    private static bool TrySplitSlug(string slug, out string subsystem, out Guid page)
+    {
+        subsystem = "";
+        page = Guid.Empty;
+        if (slug.Length <= GuidLength + 1 || slug[^(GuidLength + 1)] != '-'
+            || !Guid.TryParseExact(slug[^GuidLength..], "D", out page))
+        {
+            return false;
+        }
+        subsystem = slug[..^(GuidLength + 1)];
+        return true;
+    }
+
+    private async Task<bool> RoleCanOnEquipmentAsync(string role, Guid equipmentId, string action, CancellationToken token)
+    {
+        string? subsystem = await database.Set<EquipmentItem>().Where(item => item.Id == equipmentId)
+            .Select(item => item.SubsystemId).SingleOrDefaultAsync(token);
+        if (subsystem is null || !await HasSubsystemActionAsync(role, subsystem, RoleActions.View, token))
+        {
+            return false;
+        }
+        if (action == RoleActions.View)
+        {
+            return true;
+        }
+        return await database.Set<RoleEquipmentException>().AnyAsync(item => item.RoleId == role && item.EquipmentId == equipmentId, token)
+            ? await database.Set<RoleEquipmentExceptionAction>().AnyAsync(item => item.RoleId == role
+                && item.EquipmentId == equipmentId && item.Action == action, token)
+            : await HasSubsystemActionAsync(role, subsystem, action, token);
+    }
+
+    private Task<bool> HasSubsystemActionAsync(string role, string subsystem, string action, CancellationToken token) =>
+        database.Set<RoleSubsystemGrant>().AnyAsync(grant => grant.RoleId == role && grant.SubsystemId == subsystem
+            && grant.Action == action, token);
+
+    private Task<string?> RoleOfAsync(string username, CancellationToken token) =>
+        database.Accounts.Where(account => account.Username == username)
+            .Select(account => (string?)account.Role).SingleOrDefaultAsync(token);
 
     private Task<string?> CurrentRoleAsync(ClaimsPrincipal principal, CancellationToken token)
     {
@@ -53,7 +153,4 @@ internal sealed class RoleAccess(ScadaDbContext database)
                 && (!initial || account.PasswordChangeRequired))
             .Select(account => (string?)account.Role).SingleOrDefaultAsync(token);
     }
-
-    private IQueryable<RoleGrant> ViewGrants(string role) => database.Set<RoleGrant>()
-        .Where(grant => grant.RoleId == role && grant.ResourceType == GraphicPage && grant.Action == View);
 }
