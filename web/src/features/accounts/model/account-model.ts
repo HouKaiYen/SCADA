@@ -462,3 +462,14 @@ export function clearDeviceException(
     ),
   });
 }
+
+/** 兩份角色清單的差異：要儲存（新增或變更）的角色與要刪除的角色代號。 */
+export function roleChanges(before: readonly Role[], after: readonly Role[]) {
+  const was = new Map(before.map((role) => [role.id, JSON.stringify(role)]));
+  return {
+    save: after.filter((role) => was.get(role.id) !== JSON.stringify(role)),
+    remove: before
+      .filter(({ id }) => !after.some((role) => role.id === id))
+      .map(({ id }) => id),
+  };
+}

@@ -1,3 +1,4 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, useState } from 'react';
 import { loadEquipmentData } from '@/features/equipment';
 import {
@@ -10,6 +11,7 @@ import {
   permissionActions,
   removeRole,
   renameRole,
+  roleChanges,
   setGrants,
   switchActions,
   summarize,
@@ -22,28 +24,60 @@ import {
 } from '../model/account-model';
 import {
   createAccountId,
-  loadAccountState,
-  resetAccountState,
-  saveAccountState,
   subsystemIds,
   subsystemName,
 } from '../api/account-store';
+import { accountsQuery, rolesQuery } from '../api/account-queries';
+import { deleteRole, saveRole } from '../api/account-source';
 import { ServerAccountSection } from './ServerAccountSection';
 import './accounts.css';
 
 export function AccountsPage() {
-  const [state, setState] = useState(loadAccountState);
-  const [roleId, setRoleId] = useState('manager');
+  const client = useQueryClient();
+  const roles = useQuery(rolesQuery);
+  const accounts = useQuery(accountsQuery);
+  const [roleId, setRoleId] = useState('administrator');
   const [message, setMessage] = useState('');
 
+  const persist = useMutation({
+    mutationFn: async (changes: ReturnType<typeof roleChanges>) => {
+      for (const role of changes.save) await saveRole(role);
+      for (const id of changes.remove) await deleteRole(id);
+    },
+    onError: (error) => setMessage(error.message),
+    // 不論成功或失敗都以伺服器為準重新讀取，被拒絕的修改會回復原狀
+    onSettled: () => client.invalidateQueries({ queryKey: ['accounts'] }),
+  });
+
+  if (!roles.data || !accounts.data) {
+    return (
+      <div className="accounts">
+        <p role={roles.error || accounts.error ? 'alert' : 'status'}>
+          {roles.error?.message ?? accounts.error?.message ?? '讀取中…'}
+        </p>
+      </div>
+    );
+  }
+
+  const state: AccountState = {
+    roles: roles.data,
+    accounts: accounts.data.map((account) => ({
+      id: account.username,
+      name: account.username,
+      roleId: account.roleId,
+      mustChange: account.mustChange,
+    })),
+  };
+
+  // 先通過本機規則檢查再送伺服器；畫面立即更新，伺服器拒絕時重新讀取回復
   const apply = (result: Result) => {
     if (!result.ok) {
       setMessage(result.reason);
       return false;
     }
     setMessage('');
-    setState(result.state);
-    saveAccountState(result.state);
+    client.setQueryData(rolesQuery.queryKey, [...result.state.roles]);
+    persist.mutate(roleChanges(state.roles, result.state.roles));
     return true;
   };
 
@@ -52,18 +86,7 @@ export function AccountsPage() {
   return (
     <div className="accounts">
       <div className="accounts__bar">
-        <p>
-          帳號與角色指派已接伺服器，立即生效。角色清單與權限矩陣仍是預覽資料（存在此瀏覽器），待伺服器授權模型完成後接上。
-        </p>
-        <button
-          onClick={() => {
-            setState(resetAccountState());
-            setRoleId('manager');
-            setMessage('');
-          }}
-        >
-          還原示範資料
-        </button>
+        <p>角色、授權與帳號都由伺服器保存，修改後立即生效。</p>
       </div>
       {message && (
         <p className="accounts__alert" role="alert">
@@ -159,7 +182,7 @@ function RolePanel({
           <button
             className="danger"
             onClick={() => {
-              if (apply(removeRole(state, role.id))) onSelect('manager');
+              if (apply(removeRole(state, role.id))) onSelect('administrator');
             }}
           >
             刪除
