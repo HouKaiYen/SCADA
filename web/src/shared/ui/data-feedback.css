@@ -40,3 +40,12 @@
   color: #b42318;
   font-size: 0.85rem;
 }
+/* 儲存中的提示浮在角落，出現與消失時不推擠版面 */
+.data-feedback--saving {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 50;
+  background: #eef2f6;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
+}
