@@ -5,9 +5,9 @@ export type Session = {
   readonly roleLabel: string;
   /** 可執行設備控制 */
   readonly canControl: boolean;
-  /** 可進入工程區（管理員與工程人員） */
+  /** 可進入工程區（工程人員） */
   readonly canEngineer: boolean;
-  /** 可管理角色與帳號（管理員） */
+  /** 可管理角色與帳號（工程人員） */
   readonly manageRoles: boolean;
   /** 仍使用初始密碼，登入後先進入換密碼畫面 */
   readonly passwordChangeRecommended: boolean;

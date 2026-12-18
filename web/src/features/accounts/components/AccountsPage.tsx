@@ -2,18 +2,14 @@ import { Fragment, useState } from 'react';
 import { loadEquipmentData } from '@/features/equipment';
 import {
   accountsOfRole,
-  addAccount,
   addRole,
   clearDeviceException,
   deviceActions,
   deviceActionsOf,
   hasDeviceException,
-  assignRole,
   permissionActions,
-  removeAccount,
   removeRole,
   renameRole,
-  resetPassword,
   setGrants,
   switchActions,
   summarize,
@@ -32,6 +28,7 @@ import {
   subsystemIds,
   subsystemName,
 } from '../api/account-store';
+import { ServerAccountSection } from './ServerAccountSection';
 import './accounts.css';
 
 export function AccountsPage() {
@@ -56,7 +53,7 @@ export function AccountsPage() {
     <div className="accounts">
       <div className="accounts__bar">
         <p>
-          預覽資料存在此瀏覽器；正式版由伺服器保存，並在每次操作時逐次授權。
+          帳號與角色指派已接伺服器，立即生效。角色清單與權限矩陣仍是預覽資料（存在此瀏覽器），待伺服器授權模型完成後接上。
         </p>
         <button
           onClick={() => {
@@ -82,7 +79,7 @@ export function AccountsPage() {
         />
         <GrantMatrix state={state} roleId={role.id} apply={apply} />
       </div>
-      <AccountPanel state={state} apply={apply} />
+      <ServerAccountSection />
     </div>
   );
 }
@@ -383,140 +380,6 @@ function GrantMatrix({
         沒有「查看圖控」就沒有其他權限；增刪排程設備與排程發布須先能調整排程時間。排程、手動控制與設定各自生效。勾選子系統等於授權該子系統全部設備（含之後新增）；按
         ▸ 展開可對單一設備設定例外，查看與設定以子系統為單位。
       </p>
-    </section>
-  );
-}
-
-function AccountPanel({
-  state,
-  apply,
-}: {
-  state: AccountState;
-  apply: (result: Result) => boolean;
-}) {
-  const [name, setName] = useState('');
-  const [roleId, setRoleId] = useState('viewer');
-  const [resetting, setResetting] = useState<string | null>(null);
-  const [password, setPassword] = useState('');
-
-  return (
-    <section className="panel" aria-label="帳號">
-      <h2>帳號</h2>
-      <table className="accounts__table accounts__accounts">
-        <thead>
-          <tr>
-            <th scope="col">帳號</th>
-            <th scope="col">角色</th>
-            <th scope="col">
-              <span className="sr-only">操作</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {state.accounts.map((account) => (
-            <tr key={account.id}>
-              <th scope="row">
-                {account.name}
-                {account.mustChange && (
-                  <span className="accounts__tag">下次登入須換密碼</span>
-                )}
-              </th>
-              <td>
-                <select
-                  aria-label={`${account.name} 的角色`}
-                  value={account.roleId}
-                  onChange={(event) =>
-                    apply(assignRole(state, account.id, event.target.value))
-                  }
-                >
-                  {state.roles.map((role) => (
-                    <option key={role.id} value={role.id}>
-                      {role.name}
-                    </option>
-                  ))}
-                </select>
-              </td>
-              <td>
-                {resetting === account.id ? (
-                  <form
-                    className="accounts__inline"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      if (apply(resetPassword(state, account.id, password))) {
-                        setResetting(null);
-                        setPassword('');
-                      }
-                    }}
-                  >
-                    <input
-                      type="password"
-                      autoComplete="new-password"
-                      aria-label={`${account.name} 的新密碼`}
-                      placeholder="新密碼（12 字元以上）"
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                    />
-                    <button className="primary">確定</button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setResetting(null);
-                        setPassword('');
-                      }}
-                    >
-                      取消
-                    </button>
-                  </form>
-                ) : (
-                  <>
-                    <button
-                      onClick={() => {
-                        setResetting(account.id);
-                        setPassword('');
-                      }}
-                    >
-                      重設密碼
-                    </button>
-                    <button
-                      className="danger"
-                      onClick={() => apply(removeAccount(state, account.id))}
-                    >
-                      刪除
-                    </button>
-                  </>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <form
-        className="accounts__inline"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (apply(addAccount(state, name, roleId, createAccountId())))
-            setName('');
-        }}
-      >
-        <input
-          aria-label="新帳號名稱"
-          placeholder="新帳號名稱"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <select
-          aria-label="新帳號的角色"
-          value={roleId}
-          onChange={(event) => setRoleId(event.target.value)}
-        >
-          {state.roles.map((role) => (
-            <option key={role.id} value={role.id}>
-              {role.name}
-            </option>
-          ))}
-        </select>
-        <button className="primary">新增帳號</button>
-      </form>
     </section>
   );
 }
