@@ -1,7 +1,12 @@
 import { allMessages, api, send, ValidationError } from '@/shared/api';
 import type { CardRows, IconKind } from '@/shared/floor-plan';
 import type { Equipment, Point } from '../model/equipment';
-import { fromPointBody, toPointBody } from './point-mapping';
+import {
+  fromPointBody,
+  lightingFromBody,
+  lightingToBody,
+  toPointBody,
+} from './point-mapping';
 
 type Client = typeof api;
 
@@ -56,6 +61,9 @@ export async function loadEquipmentState(
       ...(cardRows.length > 0 && { cardRows }),
       ...(summary.showBesidePlan === true && { pinned: true }),
       ...(summary.firePanel === true && { firePanel: true }),
+      ...(lightingFromBody(detail.lighting) && {
+        lighting: lightingFromBody(detail.lighting),
+      }),
     });
     for (const point of list(detail.points))
       points.push(fromPointBody(point, id));
@@ -91,6 +99,7 @@ function pointsBody(equipment: Equipment, points: readonly Point[]) {
   return {
     runPointId: equipment.runPointId ?? null,
     cardRows: (equipment.cardRows ?? ([] as CardRows)).map((row) => [...row]),
+    lighting: lightingToBody(equipment.lighting),
     points: bodies,
   };
 }

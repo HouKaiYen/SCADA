@@ -24,6 +24,7 @@
 - [x] 2.5 遷移：`scada_equipment_lighting`、`scada_equipment_dimmer_steps`（含中文註解、檢查約束與組合外鍵）。以 `dotnet build SCADA.slnx`、`dotnet format SCADA.slnx --verify-no-changes --no-restore` 與 `pwsh -File tests/Test-CodeOrganization.ps1` 驗證。
 - [x] 2.6 設備點位發布 API 讀寫 `lighting`，畫面快照帶出。擴充 `web/tests/api/equipment-points.mjs` 驗證：儲存後讀回、操作員由快照讀到、非照明設備 400、唯讀位址當開關 400、最小值不小於最大值 400、檔位少於兩個或值重複 400、刪除點位後綁定被清空、操作員不可寫入 403。
 - [ ] 2.7 前端照明功能格與調光改讀寫伺服器（不再存瀏覽器），監控頁依快照顯示。在瀏覽器以工程與操作員兩個工作階段驗證設定後操作員看得到同一張卡片的開關、狀態與調光。
+  - 進度（2026-12-18）：功能格與調光已改讀寫伺服器（隨設備點位發布）、畫面快照帶出，瀏覽器暫存的舊綁定不再使用；尚待兩個工作階段的瀏覽器驗證。
 
 ## 3. 攝影機
 

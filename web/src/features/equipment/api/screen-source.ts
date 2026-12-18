@@ -1,7 +1,7 @@
 import { api, send, ServerError } from '@/shared/api';
 import type { CardRows, IconKind } from '@/shared/floor-plan';
 import type { Equipment, Point } from '../model/equipment';
-import { fromPointBody } from './point-mapping';
+import { fromPointBody, lightingFromBody } from './point-mapping';
 
 type Client = typeof api;
 
@@ -49,6 +49,9 @@ export function toScreenSnapshot(body: unknown): ScreenSnapshot {
       ...(cardRows.length > 0 && { cardRows: cardRows as CardRows }),
       ...(item.showBesidePlan === true && { pinned: true }),
       ...(item.firePanel === true && { firePanel: true }),
+      ...(lightingFromBody(item.lighting) && {
+        lighting: lightingFromBody(item.lighting),
+      }),
     });
     for (const point of list(item.points))
       points.push({ ...fromPointBody(point, id), addressId: '' });

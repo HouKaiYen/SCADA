@@ -5,7 +5,12 @@ import {
   type Decoding,
   type Point,
 } from '../model/equipment';
-import { fromPointBody, toPointBody } from './point-mapping';
+import {
+  fromPointBody,
+  lightingFromBody,
+  lightingToBody,
+  toPointBody,
+} from './point-mapping';
 
 const point = (decode: Decoding, extra: Partial<Point> = {}): Point => ({
   id: 'p1',
@@ -210,5 +215,62 @@ describe('點位與伺服器格式互相轉換', () => {
 
   it('BACnet 類比物件後端尚不支援，不送出', () => {
     expect(toPointBody(point({ kind: 'analog', decimals: 1 }))).toBeUndefined();
+  });
+});
+
+describe('照明功能格', () => {
+  it('沒有設定為 undefined，每格都空為空設定', () => {
+    expect(lightingFromBody(null)).toBeUndefined();
+    expect(lightingFromBody({ switchPointId: null, dimmer: null })).toEqual({});
+  });
+
+  it('無段調光往返：範圍原樣，沒綁位址的點位為空字串、送出時為 null', () => {
+    const body = {
+      switchPointId: 'sw',
+      dimmer: { mode: 'stepless', pointId: null, min: 0, max: 100, steps: [] },
+    };
+    const lighting = lightingFromBody(body);
+    expect(lighting).toEqual({
+      switchPointId: 'sw',
+      dimmer: { mode: 'stepless', pointId: '', min: 0, max: 100 },
+    });
+    expect(lightingToBody(lighting)).toEqual({
+      switchPointId: 'sw',
+      dimmer: { mode: 'stepless', pointId: null, min: 0, max: 100 },
+    });
+  });
+
+  it('按鍵調光的檔位名稱與值互換欄位名稱', () => {
+    const lighting = lightingFromBody({
+      switchPointId: null,
+      dimmer: {
+        mode: 'steps',
+        pointId: 'dim',
+        steps: [
+          { name: '關', value: 0 },
+          { name: '亮', value: 100 },
+        ],
+      },
+    });
+    expect(lighting?.dimmer).toEqual({
+      mode: 'steps',
+      pointId: 'dim',
+      steps: [
+        { value: 0, text: '關' },
+        { value: 100, text: '亮' },
+      ],
+    });
+    expect(lightingToBody(lighting)).toEqual({
+      switchPointId: null,
+      dimmer: {
+        mode: 'steps',
+        pointId: 'dim',
+        steps: [
+          { name: '關', value: 0 },
+          { name: '亮', value: 100 },
+        ],
+      },
+    });
+    expect(lightingToBody(undefined)).toBeNull();
   });
 });

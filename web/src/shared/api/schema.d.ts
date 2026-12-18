@@ -3419,6 +3419,21 @@ export interface components {
       delaySeconds: null | number | string;
       devices: null | string[];
     };
+    DimmerInput: {
+      mode: null | string;
+      /** Format: uuid */
+      pointId: null | string;
+      /** Format: double */
+      min?: null | number | string;
+      /** Format: double */
+      max?: null | number | string;
+      steps?: null | components['schemas']['DimmerStepInput'][];
+    };
+    DimmerStepInput: {
+      name: null | string;
+      /** Format: double */
+      value: null | number | string;
+    };
     EquipmentControlControllerControlInput: {
       /** Format: double */
       value: null | number | string;
@@ -3528,6 +3543,11 @@ export interface components {
       matchAll: boolean;
       conditions: components['schemas']['InterlockCondition'][];
       actions: components['schemas']['InterlockAction'][];
+    };
+    LightingInput: {
+      /** Format: uuid */
+      switchPointId: null | string;
+      dimmer: null | components['schemas']['DimmerInput'];
     };
     ModbusConfigurationServiceAddressInput: {
       from: null | string;
@@ -3695,6 +3715,7 @@ export interface components {
       runPointId: null | string;
       cardRows: null | string[][];
       points: null | components['schemas']['PointInput'][];
+      lighting?: null | components['schemas']['LightingInput'];
     };
     /** @enum {unknown} */
     RegisterFormat:
