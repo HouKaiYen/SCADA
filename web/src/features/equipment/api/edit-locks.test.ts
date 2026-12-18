@@ -112,7 +112,7 @@ describe('watchEditClaim', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  const start = () => watchEditClaim('e1', (state) => states.push(state));
+  const start = () => watchEditClaim('e1', (state) => states.push(state)).stop;
 
   it('開始時取得登記；每分鐘在使用者仍有操作時續期', async () => {
     const stop = start();
@@ -153,6 +153,17 @@ describe('watchEditClaim', () => {
     await vi.advanceTimersByTimeAsync(10_000);
     expect(states.at(-1)).toEqual({ status: 'held' });
     stop();
+  });
+
+  it('立即重新確認：對方已釋放時馬上取得，不必等 10 秒', async () => {
+    holder = 'wang';
+    const watcher = watchEditClaim('e1', (state) => states.push(state));
+    await flush();
+    holder = undefined;
+    watcher.recheck();
+    await flush();
+    expect(states.at(-1)).toEqual({ status: 'held' });
+    watcher.stop();
   });
 
   it('停止時釋放自己持有的登記，之後不再送出請求', async () => {

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   claimEditLock,
   loadEditLocks,
@@ -21,12 +21,12 @@ const activityEvents = ['pointerdown', 'keydown', 'input', 'change'] as const;
 /**
  * 編輯某台設備期間持有登記：開始時取得；持有時每分鐘續期，但超過 5 分鐘沒有操作就釋放並停止續期，
  * 使用者回來操作時再取得；被他人持有時每 10 秒再試；停止時（離開設備、切換步驟、關閉分頁）釋放。
- * 回傳停止函式。
+ * 回傳停止函式與「立即重新確認」（例如被接手後）。
  */
 export function watchEditClaim(
   equipmentId: string,
   onState: (state: ClaimState) => void,
-): () => void {
+): { stop: () => void; recheck: () => void } {
   let stopped = false;
   let held = false;
   let busy = false;
@@ -93,22 +93,30 @@ export function watchEditClaim(
     window.removeEventListener('pagehide', leave);
     if (held) void releaseEditLock(equipmentId).catch(() => undefined);
   }
-  return stop;
+  return { stop, recheck: () => void claim() };
 }
 
 /** 設備編輯登記的目前狀態：這個設備由誰持有。 */
-export function useEditClaim(equipmentId: string | undefined): ClaimState {
+export function useEditClaim(equipmentId: string | undefined): {
+  readonly state: ClaimState;
+  readonly recheck: () => void;
+} {
   // 狀態連同設備代號一起存，切換設備時舊設備的狀態自然不適用，不必在效果裡重設
   const [entry, setEntry] = useState<{ id: string; state: ClaimState }>();
+  const watcher = useRef<ReturnType<typeof watchEditClaim>>(undefined);
   useEffect(() => {
     if (!equipmentId) return;
-    return watchEditClaim(equipmentId, (state) =>
+    const current = watchEditClaim(equipmentId, (state) =>
       setEntry({ id: equipmentId, state }),
     );
+    watcher.current = current;
+    return current.stop;
   }, [equipmentId]);
-  return entry && entry.id === equipmentId
-    ? entry.state
-    : { status: 'checking' };
+  return {
+    state:
+      entry && entry.id === equipmentId ? entry.state : { status: 'checking' },
+    recheck: () => watcher.current?.recheck(),
+  };
 }
 
 /** 全部設備的編輯登記，設備步驟開啟時每 10 秒更新。 */
