@@ -134,6 +134,16 @@ export async function verifyEquipmentLocks(url, administrator) {
     '持有者仍受修訂號保護但可寫入',
   );
 
+  const stale = await send(
+    'PUT',
+    '/api/equipment/' + item.id,
+    engineer,
+    'tab-engineer',
+    edit,
+  );
+  assert.equal(stale.status, 409, '持有者帶過期修訂號仍被擋下');
+  assert.equal((await stale.json()).code, 'revisionConflict');
+
   assert.equal(
     (await send('POST', lock + '/takeover', engineer, 'tab-engineer')).status,
     403,
