@@ -71,6 +71,34 @@ describe('copyEquipment', () => {
     expect(copy?.runPointId).toBe(sos?.id);
   });
 
+  it('照明功能綁定的開關與調光點位對應到複製出的點位', () => {
+    seq = 0;
+    const result = copyEquipment(
+      {
+        ...data,
+        equipment: [
+          {
+            ...data.equipment[0],
+            lighting: {
+              switchPointId: 'di1',
+              dimmer: { mode: 'stepless', pointId: 'sos', min: 0, max: 100 },
+            },
+          },
+        ],
+      },
+      'e1',
+      { name: '3F 室內機', pageId: '3F', offset: 16 },
+      createId,
+    );
+    const copy = result.data.equipment.find((e) => e.name === '3F 室內機');
+    const points = result.data.points.filter((p) => p.equipmentId === copy?.id);
+    const id = (name: string) => points.find((p) => p.pointName === name)?.id;
+    expect(copy?.lighting).toEqual({
+      switchPointId: id('di1'),
+      dimmer: { mode: 'stepless', pointId: id('sos'), min: 0, max: 100 },
+    });
+  });
+
   it('卡片排列對應到複製出的點位', () => {
     const original = data.points
       .filter((p) => p.equipmentId === 'e1')

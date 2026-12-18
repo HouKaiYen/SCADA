@@ -11,11 +11,13 @@ import {
 import type { SitePage } from '@/features/site';
 import {
   defaultLights,
+  lightingDimmers,
   lightingSwitches,
   planSize,
   scaleLights,
 } from '../model/lighting';
 import { loadLights } from '../api/lighting-store';
+import { LightingDimmers } from './LightingDimmers';
 import { LightingLegend, LightingPlan, LightShape } from './LightingPlan';
 
 /** 監控區照明：滑過開關顯示控制範圍，點選開關切換燈光。 */
@@ -45,6 +47,23 @@ export function LightingGraphic({
     setCommands((current) => ({ ...current, [id]: on }));
     controlPoint(id, switchValue(point, on)).catch((error: unknown) => {
       setCommands((current) => {
+        const rest = { ...current };
+        delete rest[id];
+        return rest;
+      });
+      setControlError(controlFailure(error));
+    });
+  }
+  const [levels, setLevels] = useState<Record<string, number>>({});
+  const dimmers = lightingDimmers(data, pageId, demoReadings).map((item) => ({
+    ...item,
+    value: levels[item.id] ?? item.value,
+  }));
+  function dim(id: string, value: number) {
+    setControlError(undefined);
+    setLevels((current) => ({ ...current, [id]: value }));
+    controlPoint(id, value).catch((error: unknown) => {
+      setLevels((current) => {
         const rest = { ...current };
         delete rest[id];
         return rest;
@@ -191,6 +210,7 @@ export function LightingGraphic({
               ),
             )}
           </div>
+          <LightingDimmers dimmers={dimmers} onSet={dim} />
         </div>
       </div>
     </section>

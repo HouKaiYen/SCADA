@@ -55,6 +55,14 @@ export function copyEquipment(
     name,
     pageId,
     runPointId: source.runPointId && ids.get(source.runPointId),
+    lighting: source.lighting && {
+      switchPointId:
+        source.lighting.switchPointId && ids.get(source.lighting.switchPointId),
+      dimmer: source.lighting.dimmer && {
+        ...source.lighting.dimmer,
+        pointId: ids.get(source.lighting.dimmer.pointId) ?? '',
+      },
+    },
     cardRows: source.cardRows?.map((row) =>
       row.flatMap((id) => ids.get(id) ?? []),
     ),

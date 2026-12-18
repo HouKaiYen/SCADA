@@ -112,6 +112,48 @@ describe('removePoint', () => {
     expect(next.points.map((item) => item.id)).toEqual(['cmd']);
     expect(next.points[0].feedbackPointId).toBeUndefined();
   });
+
+  it('清除照明功能對該點位的綁定', () => {
+    const base = {
+      equipmentId: 'e',
+      addressId: 'a',
+      pointName: 'p',
+      writable: true,
+      decode: { kind: 'bit' } as const,
+      offText: '',
+      onText: '',
+      unit: '',
+      alarm: emptyAlarm,
+    };
+    const data: EquipmentData = {
+      modules: [],
+      addresses: [],
+      equipment: [
+        {
+          id: 'e',
+          name: '燈',
+          subsystemId: 'lighting',
+          pageId: '3F',
+          lighting: {
+            switchPointId: 'sw',
+            dimmer: { mode: 'stepless', pointId: 'dim', min: 0, max: 100 },
+          },
+        },
+      ],
+      points: [
+        { ...base, id: 'sw' },
+        { ...base, id: 'dim' },
+      ],
+    };
+    expect(removePoint(data, 'sw').equipment[0].lighting).toEqual({
+      switchPointId: undefined,
+      dimmer: { mode: 'stepless', pointId: 'dim', min: 0, max: 100 },
+    });
+    expect(removePoint(data, 'dim').equipment[0].lighting).toEqual({
+      switchPointId: 'sw',
+      dimmer: undefined,
+    });
+  });
 });
 
 describe('訊號反向', () => {
