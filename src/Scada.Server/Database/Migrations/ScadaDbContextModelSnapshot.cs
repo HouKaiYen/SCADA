@@ -1275,23 +1275,21 @@ namespace Scada.Server.Database.Migrations
                         .HasComment("頁面代碼，例如 {子系統}-{頁面}");
 
                     b.Property<byte[]>("Background")
-                        .IsRequired()
                         .HasColumnType("bytea")
                         .HasColumnName("background")
-                        .HasComment("背景圖檔內容");
+                        .HasComment("背景圖檔內容；子系統頁面沒有背景，平面圖取自案場配置");
 
                     b.Property<string>("Layout")
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("layout")
-                        .HasComment("版面內容（標記位置等）");
+                        .HasComment("版面內容：舊圖控為點位標記陣列；子系統頁面為 {positions 設備位置, lights 燈具}");
 
                     b.Property<string>("MediaType")
-                        .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("media_type")
-                        .HasComment("背景圖檔格式，例如 image/png");
+                        .HasComment("背景圖檔格式，例如 image/png；子系統頁面沒有背景");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -1311,6 +1309,41 @@ namespace Scada.Server.Database.Migrations
                     b.ToTable("scada_graphic_pages", null, t =>
                         {
                             t.HasComment("圖控頁面");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Graphics.GraphicSettings", b =>
+                {
+                    b.Property<string>("SubsystemId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subsystem_id")
+                        .HasComment("子系統代碼");
+
+                    b.Property<int>("MarkerSize")
+                        .HasColumnType("integer")
+                        .HasColumnName("marker_size")
+                        .HasComment("標記基準大小（像素），套用到該子系統所有頁面");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision")
+                        .HasComment("修訂號，儲存時比對以偵測多人同時修改");
+
+                    b.Property<bool>("ShowLabels")
+                        .HasColumnType("boolean")
+                        .HasColumnName("show_labels")
+                        .HasComment("標記下方是否顯示設備名稱");
+
+                    b.HasKey("SubsystemId")
+                        .HasName("pk_graphic_settings");
+
+                    b.ToTable("scada_graphic_settings", null, t =>
+                        {
+                            t.HasComment("子系統的圖控設定；沒有資料列時使用預設值");
+
+                            t.HasCheckConstraint("ck_graphic_settings_marker_size", "marker_size BETWEEN 20 AND 200");
                         });
                 });
 
@@ -2011,6 +2044,16 @@ namespace Scada.Server.Database.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_point_states_point");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Graphics.GraphicSettings", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Site.SiteSubsystem", null)
+                        .WithMany()
+                        .HasForeignKey("SubsystemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_graphic_settings_subsystem");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Points.Device", b =>

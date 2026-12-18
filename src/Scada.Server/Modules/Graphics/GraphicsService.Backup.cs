@@ -21,7 +21,7 @@ internal sealed partial class GraphicsService
     public async Task<PageBackup?> ExportBackupAsync(string slug, CancellationToken token)
     {
         GraphicPage? source = await database.Set<GraphicPage>().AsNoTracking()
-            .SingleOrDefaultAsync(page => page.Slug == slug, token);
+            .SingleOrDefaultAsync(page => page.Slug == slug && page.Background != null, token);
         if (source is null)
         {
             return null;
@@ -44,9 +44,10 @@ internal sealed partial class GraphicsService
     {
         await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(
             System.Data.IsolationLevel.RepeatableRead, token);
-        IQueryable<GraphicPage> query = database.Set<GraphicPage>().AsNoTracking();
+        // 子系統頁面沒有自帶背景，不屬於舊圖控備份
+        IQueryable<GraphicPage> query = database.Set<GraphicPage>().AsNoTracking().Where(page => page.Background != null);
         if (await query.CountAsync(token) > BundlePageLimit
-            || await query.SumAsync(page => (long)page.Background.Length, token) > BundleBackgroundLimit)
+            || await query.SumAsync(page => (long)page.Background!.Length, token) > BundleBackgroundLimit)
         {
             return OperationResult.Invalid;
         }
@@ -87,7 +88,7 @@ internal sealed partial class GraphicsService
 
     private static PageBackup CreateBackup(GraphicPage source)
     {
-        BackupPage page = new(source.Slug, source.Title, new ImageInput(source.MediaType, Convert.ToBase64String(source.Background)),
+        BackupPage page = new(source.Slug, source.Title, new ImageInput(source.MediaType!, Convert.ToBase64String(source.Background!)),
             JsonSerializer.Deserialize<Marker[]>(source.Layout, Json)!);
         return new PageBackup(BackupFormatVersion, page, Convert.ToHexString(PageHash(page)));
     }
