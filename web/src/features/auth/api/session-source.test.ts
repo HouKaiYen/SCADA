@@ -24,7 +24,7 @@ const signedIn = (permissions: object, roleId: string) => [
   http.get(base + '/api/auth/capabilities', () =>
     HttpResponse.json({
       roleId,
-      manageRoles: roleId === 'administrator',
+      manageRoles: roleId === 'engineer',
       grants: [],
     }),
   ),
@@ -75,12 +75,12 @@ describe('loadSession', () => {
           import: true,
           passwordChangeRecommended: true,
         },
-        'administrator',
+        'engineer',
       ),
     );
     const admin = await loadSession(client);
     expect(admin).toMatchObject({
-      roleLabel: '管理員',
+      roleLabel: '工程人員',
       canEngineer: true,
       manageRoles: true,
       passwordChangeRecommended: true,
