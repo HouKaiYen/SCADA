@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router';
 import { Link } from 'react-router';
 import { useState, type ReactNode } from 'react';
 import { monitoringControlSummary } from '../control-summary';
-import { loadEquipmentData } from '@/features/equipment';
+import { loadEquipmentData, pageScreensQuery } from '@/features/equipment';
+import { sessionQuery } from '@/features/auth';
 import { IntercomFloorPlan } from '@/features/intercom';
 import { LightingEditor } from '@/features/lighting';
 import { LightingGraphic } from '@/features/lighting';
@@ -166,6 +167,13 @@ export function PreviewGraphic(props: {
     ),
     enabled: pages.length > 0,
   });
+  // 監控畫面的設備與讀值來自伺服器；工程區編輯用完整的設備清單，不需要
+  const { data: session } = useQuery(sessionQuery);
+  const pageIds = pages.map(({ id }) => id);
+  const screens = useQuery({
+    ...pageScreensQuery(subsystem.id, pageIds, !session?.canEngineer),
+    enabled: !editing && pages.length > 0 && session !== undefined,
+  });
   // 重新讀取後以新內容重新開啟頁面
   const [reloads, setReloads] = useState(0);
   if (!pages.length)
@@ -175,16 +183,17 @@ export function PreviewGraphic(props: {
         editing={editing}
       />
     );
-  if (!graphics.data)
-    return graphics.isError ? (
+  const failed = graphics.isError ? graphics : screens.isError ? screens : null;
+  if (failed)
+    return (
       <LoadError
         what="圖控版面"
-        error={graphics.error}
-        onRetry={() => void graphics.refetch()}
+        error={failed.error}
+        onRetry={() => void failed.refetch()}
       />
-    ) : (
-      <LoadingBlock what="圖控版面" minHeight={200} />
     );
+  if (!graphics.data || (!editing && !screens.data))
+    return <LoadingBlock what="圖控版面" minHeight={200} />;
   return (
     <GraphicPages
       key={reloads}

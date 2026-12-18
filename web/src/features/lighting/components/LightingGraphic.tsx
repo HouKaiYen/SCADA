@@ -1,7 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import type { FloorPlanImage } from '@/shared/floor-plan';
 import { EquipmentIcon } from '@/shared/ui';
-import { demoReadings, loadEquipmentData } from '@/features/equipment';
+import {
+  controlFailure,
+  controlPoint,
+  demoReadings,
+  loadEquipmentData,
+  switchValue,
+} from '@/features/equipment';
 import type { SitePage } from '@/features/site';
 import {
   defaultLights,
@@ -24,9 +30,28 @@ export function LightingGraphic({
   notice?: ReactNode;
 }) {
   const pageId = floor.id;
-  const [switches, setSwitches] = useState(() =>
-    lightingSwitches(loadEquipmentData(), pageId, demoReadings),
-  );
+  // 開關狀態取自伺服器的讀值；按下開關後在讀值更新前先顯示送出的指令，失敗時還原
+  const data = loadEquipmentData();
+  const [commands, setCommands] = useState<Record<string, boolean>>({});
+  const [controlError, setControlError] = useState<string>();
+  const switches = lightingSwitches(data, pageId, demoReadings).map((item) => ({
+    ...item,
+    on: commands[item.id] ?? item.on,
+  }));
+  function toggle(id: string, on: boolean) {
+    const point = data.points.find((item) => item.id === id);
+    if (!point) return;
+    setControlError(undefined);
+    setCommands((current) => ({ ...current, [id]: on }));
+    controlPoint(id, switchValue(point, on)).catch((error: unknown) => {
+      setCommands((current) => {
+        const rest = { ...current };
+        delete rest[id];
+        return rest;
+      });
+      setControlError(controlFailure(error));
+    });
+  }
   const [lights] = useState(
     () =>
       loadLights(pageId, image ?? planSize) ??
@@ -49,8 +74,8 @@ export function LightingGraphic({
       <h2 id="lighting-title">照明控制範圍</h2>
       <p>
         {image
-          ? '滑過開關可查看控制範圍，點選開關可切換示範燈光。'
-          : '點選開關可切換示範燈光。'}
+          ? '滑過開關可查看控制範圍，點選開關可切換燈光。'
+          : '點選開關可切換燈光。'}
       </p>
       <div className="lighting-preview__layout">
         <div className="lighting-preview__drawing">
@@ -87,6 +112,7 @@ export function LightingGraphic({
         </div>
         <div>
           <h3 className="lighting-preview__controls-title">照明控制</h3>
+          {controlError && <p role="alert">{controlError}</p>}
           {switches.length === 0 && (
             <p>本頁尚無照明開關，請由工程人員在「設備與點位」新增。</p>
           )}
@@ -126,13 +152,7 @@ export function LightingGraphic({
                       setFocused(id);
                   }}
                   onBlur={() => setFocused(undefined)}
-                  onClick={() =>
-                    setSwitches((current) =>
-                      current.map((item) =>
-                        item.id === id ? { ...item, on: !item.on } : item,
-                      ),
-                    )
-                  }
+                  onClick={() => toggle(id, !on)}
                 >
                   <EquipmentIcon
                     kind="switch"

@@ -5,9 +5,12 @@ import './components/page-placement.css';
 export {
   demoReadings,
   loadEquipmentData,
+  pointOnline,
   saveEquipmentData,
 } from './api/equipment-store';
 export { equipmentQuery } from './api/equipment-queries';
+export { pageScreensQuery } from './api/screen-queries';
+export { controlFailure, controlPoint, switchValue } from './api/point-control';
 export { EquipmentGate } from './components/EquipmentGate';
 export { EditLockNotice } from './components/EditLockNotice';
 export { useEditClaim, useEditLocks } from './api/edit-locks';
