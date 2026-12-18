@@ -66,6 +66,15 @@ export async function verifyAccounts(url) {
   assert.equal((await (await capabilities(managerCookie)).json()).manageRoles, false);
   assert.equal((await send('accounts', { ...reader, username: 'other', role: 'viewer' }, managerCookie)).status, 403);
   assert.equal((await fetch(url + '/api/auth/roles', { headers: { Cookie: managerCookie } })).status, 403);
+
+  // 工程人員可列出帳號（不含密碼資料）；其他角色被拒
+  const list = (cookie) => fetch(url + '/api/auth/accounts', { headers: { Cookie: cookie } });
+  assert.equal((await list(managerCookie)).status, 403);
+  assert.equal((await list(readerCookie)).status, 403);
+  const accounts = await (await list(adminCookie)).json();
+  assert.deepEqual(accounts.map((item) => [item.username, item.roleId, item.mustChange]),
+    [['admin', 'engineer', false], ['manager', 'administrator', false], ['reader', 'viewer', false]]);
+  assert.ok(accounts.every((item) => Object.keys(item).sort().join() === 'mustChange,roleId,username'));
   assert.equal((await fetch(url + '/api/licensing/status', { headers: { Cookie: managerCookie } })).status, 403);
   return async () => {
     assert.equal((await send('login', temporary)).status, 401);

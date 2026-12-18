@@ -2604,6 +2604,16 @@
             "description": "OK"
           }
         }
+      },
+      "get": {
+        "tags": [
+          "Accounts"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
       }
     },
     "/api/auth/logout": {

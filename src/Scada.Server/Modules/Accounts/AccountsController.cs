@@ -66,6 +66,13 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
         return MapSaveResult(result, StatusCodes.Status201Created);
     }
 
+    [HttpGet("accounts")]
+    [Authorize(Roles = AccountsModule.Engineer)]
+    public async Task<IResult> ListAccountsAsync(CancellationToken cancellationToken)
+    {
+        return Results.Ok(await accounts.ListAccountsAsync(cancellationToken));
+    }
+
     [HttpPost("logout")]
     [Authorize]
     public async Task<IResult> LogoutAsync()

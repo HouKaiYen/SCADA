@@ -7,7 +7,11 @@ internal interface IAccountStore
 
     Task<bool> UpdateInitialPasswordAsync(string newHash, string oldHash, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<AccountSummary>> ListAsync(CancellationToken cancellationToken);
+
     Task<bool> InsertAsync(string username, string hash, string role, CancellationToken cancellationToken);
 }
 
 internal sealed record StoredAccount(string Hash, string Role, bool MustChange);
+
+internal sealed record AccountSummary(string Username, string RoleId, bool MustChange);
