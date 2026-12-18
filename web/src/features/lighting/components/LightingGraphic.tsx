@@ -75,13 +75,18 @@ export function LightingGraphic({
       loadLights(pageId, image ?? planSize) ??
       scaleLights(defaultLights(switches), planSize, image ?? planSize),
   );
-  const [hovered, setHovered] = useState<string>();
+  // 滑鼠移到設備卡片，圖面標示該設備所有開關控制的燈具範圍；鍵盤聚焦或觸控時標示該開關的範圍
+  const [hovered, setHovered] = useState<readonly string[]>([]);
   const [focused, setFocused] = useState<string>();
-  const [touched, setTouched] = useState<string>();
-  const previewed = hovered ?? focused ?? touched;
-  const active = switches.find(({ id }) => id === previewed);
-  const controlled = lights.filter(
-    ({ switchId }) => active && switchId === active.id,
+  const [touched, setTouched] = useState<readonly string[]>([]);
+  const previewed: readonly string[] = hovered.length
+    ? hovered
+    : focused
+      ? [focused]
+      : touched;
+  const active = switches.find(({ id }) => previewed.includes(id));
+  const controlled = lights.filter(({ switchId }) =>
+    previewed.includes(switchId),
   );
 
   return (
@@ -104,7 +109,7 @@ export function LightingGraphic({
                 role="img"
                 aria-label={
                   active
-                    ? `${active.name}控制${controlled.map(({ name }) => name).join('、') || '範圍尚未設定'}`
+                    ? `${active.equipment}控制${controlled.map(({ name }) => name).join('、') || '範圍尚未設定'}`
                     : `${floor.name} 照明，黃色表示已開啟，藍框表示正在查看的控制範圍`
                 }
               >
@@ -141,7 +146,7 @@ export function LightingGraphic({
             onToggle={toggle}
             onDim={dim}
             onEnter={setHovered}
-            onLeave={() => setHovered(undefined)}
+            onLeave={() => setHovered([])}
             onTouch={setTouched}
             onFocus={setFocused}
             onBlur={() => setFocused(undefined)}

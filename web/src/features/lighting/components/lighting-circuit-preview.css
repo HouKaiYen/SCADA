@@ -149,6 +149,11 @@
   box-shadow: 0 1px 2px rgb(23 79 159 / 8%);
 }
 
+.lighting-preview__card[data-previewed='true'] {
+  border-color: #174f9f;
+  box-shadow: 0 0 0 2px rgb(23 79 159 / 18%);
+}
+
 .lighting-preview__card-head {
   display: flex;
   align-items: center;

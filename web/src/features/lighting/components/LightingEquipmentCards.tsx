@@ -29,12 +29,14 @@ export function LightingEquipmentCards({
 }: {
   switches: readonly LightingSwitch[];
   dimmers: readonly LightingDimmer[];
-  previewed?: string;
+  /** 正在標示範圍的開關 */
+  previewed?: readonly string[];
   onToggle: (id: string, on: boolean) => void;
   onDim: (id: string, value: number) => void;
-  onEnter?: (id: string) => void;
+  /** 滑鼠移到卡片：該設備所有開關的識別碼 */
+  onEnter?: (ids: readonly string[]) => void;
   onLeave?: () => void;
-  onTouch?: (id: string) => void;
+  onTouch?: (ids: readonly string[]) => void;
   onFocus?: (id: string) => void;
   onBlur?: () => void;
 }) {
@@ -45,6 +47,21 @@ export function LightingEquipmentCards({
           className="lighting-preview__card"
           key={group.equipmentId}
           aria-label={group.equipment}
+          data-previewed={
+            group.switches.some(({ id }) => previewed?.includes(id)) ||
+            undefined
+          }
+          onPointerEnter={(event) => {
+            if (event.pointerType === 'mouse')
+              onEnter?.(group.switches.map(({ id }) => id));
+          }}
+          onPointerLeave={(event) => {
+            if (event.pointerType === 'mouse') onLeave?.();
+          }}
+          onPointerDown={(event) => {
+            if (event.pointerType === 'touch')
+              onTouch?.(group.switches.map(({ id }) => id));
+          }}
         >
           <div className="lighting-preview__card-head">
             <h4>{group.equipment}</h4>
@@ -64,11 +81,8 @@ export function LightingEquipmentCards({
               key={item.id}
               item={item}
               compact
-              previewed={previewed === item.id}
+              previewed={previewed?.includes(item.id)}
               onToggle={onToggle}
-              onEnter={onEnter}
-              onLeave={onLeave}
-              onTouch={onTouch}
               onFocus={onFocus}
               onBlur={onBlur}
             />
