@@ -34,9 +34,9 @@
 
 - [重啟伺服器鎖全部消失] → 可接受，修訂號仍會擋下衝突。
 - [10 秒輪詢有短暫落差，兩人可能同時登記] → 登記動作在伺服器端對同一設備互斥，先到者取得，後到者回 `lockedByOther`。
-- [細分權限尚未上線] → 現階段以管理員角色判斷，待 `add-scada-role-permissions` 完成後改接其授權項目，該變更的任務需納入這一項。
+- [細分權限尚未上線] → 現階段以工程人員角色判斷，待 `add-scada-role-permissions` 完成後改接其授權項目，該變更的任務需納入這一項。
 
 ## Open Questions
 
 - 閒置期限 5 分鐘是否合適（暫定）。
-- （已定）強制接手限內建角色「管理員」（`administrator`）；`add-scada-role-permissions` 完成後改接其授權項目。
+- （已定）強制接手限內建角色「工程人員」（`engineer`）；`add-scada-role-permissions` 完成後改接其授權項目。

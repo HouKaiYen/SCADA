@@ -1,6 +1,6 @@
 ## Context
 
-- 設備編輯登記已實作：記憶體登記、5 分鐘期限、有操作時每分鐘續期、閒置釋放、每 10 秒查詢、管理員接手、寫入 API 回 409 `lockedByOther`（`add-equipment-edit-locks`）。
+- 設備編輯登記已實作：記憶體登記、5 分鐘期限、有操作時每分鐘續期、閒置釋放、每 10 秒查詢、工程人員接手、寫入 API 回 409 `lockedByOther`（`add-equipment-edit-locks`）。
 - 圖控版面目前存在瀏覽器（`graphic-layout-store.ts` 使用 localStorage），後端尚無版面讀寫；`add-subsystem-graphics` 2.2 規劃以 `{subsystemId}-{pageId}` 識別並帶版本檢查。
 - 使用者決定（2026-12-18）：以單一圖控頁面為單位、只鎖工程編輯。
 
@@ -21,7 +21,7 @@
 | 鎖定單位 | 一個圖控頁面（`{subsystemId}-{pageId}`） | 兩人改不同頁面不互相擋 |
 | 登記服務的鍵 | 字串鍵，加上類型（`equipment`、`graphics`）組成 | 設備與圖控頁面的代號互不干擾；既有設備行為不變 |
 | 登記 API | `PUT /api/graphics/{slug}/lock`、`DELETE …/lock`、`POST …/lock/takeover`、`GET /api/graphics/locks` | 與設備一致的路徑與回應 |
-| 持有者識別、期限、續期、輪詢、接手權限 | 與設備相同（帳號加分頁代號、5 分鐘、60 秒續期、10 秒查詢、管理員接手） | 一致性 |
+| 持有者識別、期限、續期、輪詢、接手權限 | 與設備相同（帳號加分頁代號、5 分鐘、60 秒續期、10 秒查詢、工程人員接手） | 一致性 |
 | 伺服器強制 | 版面寫入（`add-subsystem-graphics` 2.2）他人持有時回 409 `lockedByOther` | 不只靠畫面唯讀 |
 | 前端 | 抽出與設備共用的續期與查詢邏輯，圖控編輯畫面沿用唯讀與提示元件 | DRY |
 
