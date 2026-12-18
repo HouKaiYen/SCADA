@@ -1,7 +1,16 @@
 namespace Scada.Server.Modules.Equipment;
 
 /// <summary>整批發布或預覽的設備點位內容；點位順序即顯示順序。</summary>
-internal sealed record PublishInput(int? Revision, Guid? RunPointId, Guid[][]? CardRows, PointInput[]? Points);
+internal sealed record PublishInput(int? Revision, Guid? RunPointId, Guid[][]? CardRows, PointInput[]? Points,
+    LightingInput? Lighting = null);
+
+/// <summary>照明設備的功能格綁定：開關控制點位與調光；狀態顯示沿用 RunPointId。null 代表沒有設定，空物件代表每格都空。</summary>
+internal sealed record LightingInput(Guid? SwitchPointId, DimmerInput? Dimmer);
+
+/// <summary>調光：stepless 為無段（Min、Max），steps 為按鍵（Steps）；PointId 空值表示尚未綁定位址。</summary>
+internal sealed record DimmerInput(string? Mode, Guid? PointId, double? Min = null, double? Max = null, DimmerStepInput[]? Steps = null);
+
+internal sealed record DimmerStepInput(string? Name, double? Value);
 
 /// <summary>一個設備點位；讀取 API 以相同結構回傳。</summary>
 internal sealed record PointInput(

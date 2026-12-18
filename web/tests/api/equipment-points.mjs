@@ -138,7 +138,7 @@ async function verifyPointPublishing(client, send, errorCodes, operator, ahu, f5
   const path = '/api/equipment/' + ahu + '/points';
   const initial = await send('GET', path);
   assert.equal(initial.status, 200);
-  assert.deepEqual(await initial.json(), { equipmentId: ahu, revision: 1, runPointId: null, cardRows: [], points: [] });
+  assert.deepEqual(await initial.json(), { equipmentId: ahu, revision: 1, runPointId: null, cardRows: [], lighting: null, points: [] });
   assert.equal((await send('GET', path, undefined, operator)).status, 403);
 
   const id = { run: crypto.randomUUID(), fault: crypto.randomUUID(), fire: crypto.randomUUID(),

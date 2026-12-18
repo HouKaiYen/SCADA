@@ -100,7 +100,7 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         ValidationFailure failure = new() { Details = problems };
         foreach (Problem problem in problems)
         {
-            bool pointLevel = problem.Code is not ("invalidRunPoint" or "invalidCardRows");
+            bool pointLevel = problem.Code is not ("invalidRunPoint" or "invalidCardRows" or "invalidLighting");
             string path = pointLevel && problem.PointId is Guid id && indexes.TryGetValue(id, out int index)
                 ? problem.Field is null ? $"points[{index}]" : $"points[{index}].{problem.Field}"
                 : pointLevel ? "points" : problem.Field ?? "";
@@ -130,6 +130,12 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         { Code: "invalidFeedback" } => "實際值必須是此設備的其他點位",
         { Code: "invalidRunPoint" } => "運轉狀態點位必須是此設備的唯讀點位",
         { Code: "invalidCardRows" } => "卡片排列包含不存在或重複的點位",
+        { Code: "invalidLighting", Field: "lighting" } => "只有照明子系統的設備可以設定照明功能",
+        { Code: "invalidLighting", Field: "lighting.switchPointId" } => "開關控制必須是此設備的可控制點位",
+        { Code: "invalidLighting", Field: "lighting.dimmer.mode" } => "調光方式只能是無段或按鍵",
+        { Code: "invalidLighting", Field: "lighting.dimmer.pointId" } => "調光點位必須是此設備的可控制點位，且不能與開關控制相同",
+        { Code: "invalidLighting", Field: "lighting.dimmer.range" } => "無段調光的最小值必須小於最大值",
+        { Code: "invalidLighting", Field: "lighting.dimmer.steps" } => "按鍵調光需要 2 到 12 個檔位，名稱不超過 40 字，寫入的值不可重複",
         _ => "點位設定不正確"
     };
 
@@ -168,7 +174,34 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
             revision,
             runPointId,
             cardRows,
+            lighting = await LightingViewAsync(item.Id, token),
             points = await ReadPointsAsync(item.Id, token)
+        };
+    }
+
+    /// <summary>照明功能格的內容；沒有設定（沒有資料列）為 null。</summary>
+    private async Task<object?> LightingViewAsync(Guid equipmentId, CancellationToken token)
+    {
+        EquipmentLighting? row = await database.Set<EquipmentLighting>().AsNoTracking()
+            .SingleOrDefaultAsync(entry => entry.EquipmentId == equipmentId, token);
+        if (row is null)
+        {
+            return null;
+        }
+
+        List<DimmerStep> steps = await database.Set<DimmerStep>().AsNoTracking()
+            .Where(step => step.EquipmentId == equipmentId).OrderBy(step => step.StepOrder).ToListAsync(token);
+        return new
+        {
+            switchPointId = row.SwitchPointId,
+            dimmer = row.DimmerMode is null ? null : new
+            {
+                mode = row.DimmerMode,
+                pointId = row.DimmerPointId,
+                min = row.DimmerMin,
+                max = row.DimmerMax,
+                steps = steps.Select(step => new { name = step.Name, value = step.Value })
+            }
         };
     }
 
@@ -192,6 +225,7 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
             firePanel = item.FirePanel,
             runPointId = item.RunPointId,
             cardRows,
+            lighting = await LightingViewAsync(item.Id, token),
             points = (await ReadPointsAsync(item.Id, token)).Select(WithoutAddresses)
         };
     }
@@ -318,6 +352,7 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         }
 
         problems.AddRange(ValidateLinks(input, inputIds));
+        problems.AddRange(await ValidateLightingAsync(equipmentId, input, token));
         List<Usage> others = await OtherUsagesAsync(equipmentId, [.. existingIds.Union(inputIds)],
             [.. plans.SelectMany(plan => plan.Rule.Sources)], token);
         problems.AddRange(FindConflicts([.. plans.Select(plan => new Planned(plan.Point.Id!.Value, plan.Point.Name!.Trim(),
@@ -384,6 +419,59 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
             {
                 problems.Add(new Problem(id, "invalidAlarm", "alarm"));
             }
+        }
+        return problems;
+    }
+
+    /// <summary>照明功能格：只有照明設備可設定；開關與調光須是該設備的可控制點位；調光方式、範圍與檔位須正確。</summary>
+    private async Task<List<Problem>> ValidateLightingAsync(Guid equipmentId, PublishInput input, CancellationToken token)
+    {
+        List<Problem> problems = [];
+        if (input.Lighting is not LightingInput lighting)
+        {
+            return problems;
+        }
+
+        string? subsystem = await database.Set<EquipmentItem>().AsNoTracking().Where(item => item.Id == equipmentId)
+            .Select(item => item.SubsystemId).SingleOrDefaultAsync(token);
+        if (subsystem != "lighting")
+        {
+            problems.Add(new Problem(null, "invalidLighting", "lighting"));
+            return problems;
+        }
+
+        Dictionary<Guid, PointInput> byId = input.Points!.Where(point => point.Id is not null)
+            .GroupBy(point => point.Id!.Value).ToDictionary(group => group.Key, group => group.First());
+        bool Controllable(Guid? id) => id is Guid value && byId.TryGetValue(value, out PointInput? point) && point.Writable;
+        if (lighting.SwitchPointId is not null && !Controllable(lighting.SwitchPointId))
+        {
+            problems.Add(new Problem(lighting.SwitchPointId, "invalidLighting", "lighting.switchPointId"));
+        }
+        if (lighting.Dimmer is not DimmerInput dimmer)
+        {
+            return problems;
+        }
+
+        if (dimmer.Mode is not ("stepless" or "steps"))
+        {
+            problems.Add(new Problem(null, "invalidLighting", "lighting.dimmer.mode"));
+            return problems;
+        }
+        if (dimmer.PointId is not null && (!Controllable(dimmer.PointId) || dimmer.PointId == lighting.SwitchPointId))
+        {
+            problems.Add(new Problem(dimmer.PointId, "invalidLighting", "lighting.dimmer.pointId"));
+        }
+        if (dimmer.Mode == "stepless"
+            && !(dimmer.Min is double min && dimmer.Max is double max && double.IsFinite(min) && double.IsFinite(max) && min < max))
+        {
+            problems.Add(new Problem(null, "invalidLighting", "lighting.dimmer.range"));
+        }
+        if (dimmer.Mode == "steps"
+            && !(dimmer.Steps is { Length: >= 2 and <= 12 } steps
+                && steps.All(step => step is { Value: double value } && double.IsFinite(value) && (step.Name ?? "").Trim().Length <= 40)
+                && steps.Select(step => step.Value).Distinct().Count() == steps.Length))
+        {
+            problems.Add(new Problem(null, "invalidLighting", "lighting.dimmer.steps"));
         }
         return problems;
     }
@@ -661,6 +749,26 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         await database.Set<EquipmentCardCell>().Where(cell => cell.EquipmentId == equipmentId).ExecuteDeleteAsync(token);
         database.AddRange(input.CardRows!.SelectMany((row, rowIndex) => row.Select((pointId, columnIndex) =>
             new EquipmentCardCell(equipmentId, rowIndex, columnIndex, pointId))));
+
+        await database.Set<EquipmentLighting>().Where(row => row.EquipmentId == equipmentId).ExecuteDeleteAsync(token);
+        if (input.Lighting is LightingInput lighting)
+        {
+            DimmerInput? dimmer = lighting.Dimmer;
+            database.Add(new EquipmentLighting
+            {
+                EquipmentId = equipmentId,
+                SwitchPointId = lighting.SwitchPointId,
+                DimmerMode = dimmer?.Mode,
+                DimmerPointId = dimmer?.PointId,
+                DimmerMin = dimmer?.Mode == "stepless" ? dimmer.Min : null,
+                DimmerMax = dimmer?.Mode == "stepless" ? dimmer.Max : null
+            });
+            if (dimmer?.Mode == "steps")
+            {
+                database.AddRange(dimmer.Steps!.Select((step, index) =>
+                    new DimmerStep(equipmentId, index, (step.Name ?? "").Trim(), step.Value!.Value)));
+            }
+        }
 
         item.RunPointId = input.RunPointId;
         item.Revision++;
