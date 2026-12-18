@@ -109,6 +109,28 @@
         }
       }
     },
+    "/api/screens/{screen}/snapshot": {
+      "get": {
+        "tags": [
+          "Screens"
+        ],
+        "parameters": [
+          {
+            "name": "screen",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/reliability/devices": {
       "get": {
         "tags": [
@@ -5147,6 +5169,9 @@
     },
     {
       "name": "SitePlans"
+    },
+    {
+      "name": "Screens"
     },
     {
       "name": "Reliability"

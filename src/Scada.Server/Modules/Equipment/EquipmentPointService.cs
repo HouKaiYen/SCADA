@@ -172,6 +172,36 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         };
     }
 
+    /// <summary>
+    /// 監控畫面使用的設備內容：與設定畫面相同的點位與解碼設定，但不含通訊位址與位址來源，操作員不需要也不該看到。
+    /// </summary>
+    internal async Task<object> MonitoringViewAsync(EquipmentItem item, CancellationToken token)
+    {
+        List<EquipmentCardCell> cells = await database.Set<EquipmentCardCell>().AsNoTracking()
+            .Where(cell => cell.EquipmentId == item.Id).ToListAsync(token);
+        Guid[][] cardRows = [.. cells.GroupBy(cell => cell.RowIndex).OrderBy(row => row.Key)
+            .Select(row => row.OrderBy(cell => cell.ColumnIndex).Select(cell => cell.PointId).ToArray())];
+        return new
+        {
+            id = item.Id,
+            name = item.Name,
+            subsystemId = item.SubsystemId,
+            pageId = item.PageId,
+            icon = item.Icon,
+            showBesidePlan = item.ShowBesidePlan,
+            firePanel = item.FirePanel,
+            runPointId = item.RunPointId,
+            cardRows,
+            points = (await ReadPointsAsync(item.Id, token)).Select(WithoutAddresses)
+        };
+    }
+
+    private static PointInput WithoutAddresses(PointInput point) => point with
+    {
+        AddressId = null,
+        Decode = point.Decode! with { DecimalPlacesSourceId = null, MultiplierSourceId = null, AdditionalAddressIds = null }
+    };
+
     private async Task<List<PointInput>> ReadPointsAsync(Guid equipmentId, CancellationToken token)
     {
         List<EquipmentPoint> settings = await database.Set<EquipmentPoint>().AsNoTracking()

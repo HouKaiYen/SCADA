@@ -3,7 +3,9 @@
 ## 1. 畫面訂閱
 
 - [ ] 1.1 `SubscribeScreen` 與畫面解析器：子系統頁面（含點位總表的跨子系統點位）、能源電表與水表頁；逐點權限過濾、解析快取與內容變更時的 `ScreenSnapshotRequired`。以單元測試驗證各畫面的點位集合與權限過濾。
+  - 進度（2026-12-18）：子系統頁面畫面 `page:{subsystemId}:{pageId}` 的解析（設備、點位、不含通訊位址）與頁面授權過濾已完成；點位總表、能源電表與水表頁、解析快取與 `ScreenSnapshotRequired` 尚未做。
 - [ ] 1.2 `ScreenPointSamplesChanged` 推送與 `GET /api/screens/{screen}/snapshot`，`SubscribePage(slug)` 改走同一管線。新增 `web/tests/api/realtime-screens.mjs`，以 `npm --prefix web run test:bdd` 驗證規格「畫面訂閱」情境：總表跨子系統、無權點位不推送、能源電表頁、切換畫面、未授權訂閱被拒。
+  - 進度（2026-12-18）：`GET /api/screens/{screen}/snapshot` 已完成並於 `equipment-points.mjs` 驗證（操作員可讀、無通訊位址、含讀值、未授權 403、頁面不存在或不屬於子系統 404）；`ScreenPointSamplesChanged` 推送與 `SubscribeScreen` 尚未做。
 - [ ] 1.3 監控總覽彙總 `OverviewChanged`（子系統狀態與需量卸載），一秒合併。於 `realtime-screens.mjs` 驗證離線設備數與未確認警報數更新、只含可查看的子系統。
 
 ## 2. 警報事件推送
