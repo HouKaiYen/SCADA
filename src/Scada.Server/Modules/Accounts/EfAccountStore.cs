@@ -13,6 +13,11 @@ internal sealed class EfAccountStore(ScadaDbContext database) : IAccountStore
             .Select(account => new StoredAccount(account.PasswordHash, account.Role, account.PasswordChangeRequired))
             .SingleOrDefaultAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<AccountSummary>> ListAsync(CancellationToken cancellationToken) =>
+        await database.Accounts.AsNoTracking().OrderBy(account => account.Username)
+            .Select(account => new AccountSummary(account.Username, account.Role, account.PasswordChangeRequired))
+            .ToListAsync(cancellationToken);
+
     public Task<bool> RoleExistsAsync(string role, CancellationToken cancellationToken) =>
         database.Set<AccessRole>().AnyAsync(item => item.Id == role, cancellationToken);
 

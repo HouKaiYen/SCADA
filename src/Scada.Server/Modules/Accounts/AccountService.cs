@@ -47,6 +47,9 @@ internal sealed class AccountService(IAccountStore store)
             ? SaveResult.Saved : SaveResult.Conflict;
     }
 
+    public Task<IReadOnlyList<AccountSummary>> ListAccountsAsync(CancellationToken cancellationToken) =>
+        store.ListAsync(cancellationToken);
+
     public async Task<SaveResult> CreateAccountAsync(
         string? username, string? password, string? role, CancellationToken cancellationToken)
     {
