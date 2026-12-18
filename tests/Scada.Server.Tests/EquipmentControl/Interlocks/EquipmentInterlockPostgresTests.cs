@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
+using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.EquipmentControl;
 using Scada.Server.Modules.EquipmentControl.Interlocks;
 using Scada.Server.Modules.Accounts.Roles;
@@ -86,7 +87,8 @@ public sealed class EquipmentInterlockPostgresTests
         SimulatedPointDriver driver = new();
         IServiceScopeFactory scopes = provider.GetRequiredService<IServiceScopeFactory>();
         ILoggerFactory logs = provider.GetRequiredService<ILoggerFactory>();
-        using EquipmentControlService control = new(scopes, configuration, driver, TimeProvider.System,
+        using ModbusDriver modbus = new();
+        using EquipmentControlService control = new(scopes, configuration, driver, modbus, TimeProvider.System,
             logs.CreateLogger<EquipmentControlService>());
         using EquipmentInterlockWorker worker = new(scopes, control, TimeProvider.System,
             logs.CreateLogger<EquipmentInterlockWorker>());
