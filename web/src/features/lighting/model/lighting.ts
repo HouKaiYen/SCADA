@@ -470,6 +470,26 @@ export function groupByEquipment(
   return [...groups.values()];
 }
 
+/** 燈具屬於哪台設備；掛在已移除的開關下（找不到開關）時為 undefined。 */
+export function equipmentOfLight(
+  light: Light,
+  switches: readonly LightingSwitch[],
+) {
+  return switches.find(({ id }) => id === light.switchId);
+}
+
+/** 某台設備所有開關的識別碼，滑到設備時用來標示它控制的燈具範圍。 */
+export function switchIdsOf(
+  equipmentId: string | undefined,
+  switches: readonly LightingSwitch[],
+) {
+  return equipmentId === undefined
+    ? []
+    : switches
+        .filter((item) => item.equipmentId === equipmentId)
+        .map(({ id }) => id);
+}
+
 /** 依開關分組；開關已從「設備與點位」移除的燈具另列。 */
 export function groupLights(
   switches: readonly LightingSwitch[],

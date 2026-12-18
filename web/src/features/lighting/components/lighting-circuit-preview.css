@@ -149,6 +149,43 @@
   box-shadow: 0 1px 2px rgb(23 79 159 / 8%);
 }
 
+/* 圖面與設備互相對照：有對象時其他範圍淡化，可對照的範圍顯示手指游標 */
+.lighting-preview__drawing[data-focus]
+  .lighting-preview__circuit:not([data-previewed='true']) {
+  opacity: 0.4;
+}
+
+.lighting-preview__circuit[data-linked] {
+  cursor: pointer;
+}
+
+.lighting-preview__hint {
+  margin: 0;
+  padding: 6px 10px;
+  color: #50617a;
+  font-size: 0.85rem;
+}
+
+.lighting-preview__card-title {
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lighting-preview__card[data-selected='true'] {
+  border-color: #174f9f;
+  background: #f3f8ff;
+}
+
 .lighting-preview__card[data-previewed='true'] {
   border-color: #174f9f;
   box-shadow: 0 0 0 2px rgb(23 79 159 / 18%);

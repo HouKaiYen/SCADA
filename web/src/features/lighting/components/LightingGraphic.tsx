@@ -1,25 +1,18 @@
 import { useState, type ReactNode } from 'react';
 import type { FloorPlanImage } from '@/shared/floor-plan';
-import {
-  controlFailure,
-  controlPoint,
-  demoReadings,
-  loadEquipmentData,
-  switchValue,
-} from '@/features/equipment';
 import type { SitePage } from '@/features/site';
-import {
-  defaultLights,
-  lightingDimmers,
-  lightingSwitches,
-  planSize,
-  scaleLights,
-} from '../model/lighting';
+import { defaultLights, planSize, scaleLights } from '../model/lighting';
 import { loadLights } from '../api/lighting-store';
+import { useLightingControls } from '../hooks/use-lighting-controls';
+import { useLightingFocus } from '../hooks/use-lighting-focus';
 import { LightingEquipmentCards } from './LightingEquipmentCards';
-import { LightingLegend, LightingPlan, LightShape } from './LightingPlan';
+import { LightingLegend, LightingPlan } from './LightingPlan';
+import { LightingRanges } from './LightingRanges';
 
-/** 監控區照明：滑過開關顯示控制範圍，點選開關切換燈光。 */
+/**
+ * 監控區照明：右側是設備卡片（開關、狀態、調光），左側是平面圖上的燈具範圍，
+ * 兩邊互相對照，滑過或點一下設備與範圍都會標示對方。
+ */
 export function LightingGraphic({
   floor,
   image,
@@ -30,64 +23,20 @@ export function LightingGraphic({
   /** 沒有平面圖時取代圖面，開關照常可用 */
   notice?: ReactNode;
 }) {
-  const pageId = floor.id;
-  // 開關狀態取自伺服器的讀值；按下開關後在讀值更新前先顯示送出的指令，失敗時還原
-  const data = loadEquipmentData();
-  const [commands, setCommands] = useState<Record<string, boolean>>({});
-  const [controlError, setControlError] = useState<string>();
-  const switches = lightingSwitches(data, pageId, demoReadings).map((item) => ({
-    ...item,
-    on: commands[item.id] ?? item.on,
-  }));
-  function toggle(id: string, on: boolean) {
-    const point = data.points.find((item) => item.id === id);
-    if (!point) return;
-    setControlError(undefined);
-    setCommands((current) => ({ ...current, [id]: on }));
-    controlPoint(id, switchValue(point, on)).catch((error: unknown) => {
-      setCommands((current) => {
-        const rest = { ...current };
-        delete rest[id];
-        return rest;
-      });
-      setControlError(controlFailure(error));
-    });
-  }
-  const [levels, setLevels] = useState<Record<string, number>>({});
-  const dimmers = lightingDimmers(data, pageId, demoReadings).map((item) => ({
-    ...item,
-    value: levels[item.id] ?? item.value,
-  }));
-  function dim(id: string, value: number) {
-    setControlError(undefined);
-    setLevels((current) => ({ ...current, [id]: value }));
-    controlPoint(id, value).catch((error: unknown) => {
-      setLevels((current) => {
-        const rest = { ...current };
-        delete rest[id];
-        return rest;
-      });
-      setControlError(controlFailure(error));
-    });
-  }
+  const { switches, dimmers, toggle, dim, controlError } = useLightingControls(
+    floor.id,
+  );
+  const focus = useLightingFocus(switches);
   const [lights] = useState(
     () =>
-      loadLights(pageId, image ?? planSize) ??
+      loadLights(floor.id, image ?? planSize) ??
       scaleLights(defaultLights(switches), planSize, image ?? planSize),
   );
-  // 滑鼠移到設備卡片，圖面標示該設備所有開關控制的燈具範圍；鍵盤聚焦或觸控時標示該開關的範圍
-  const [hovered, setHovered] = useState<readonly string[]>([]);
-  const [focused, setFocused] = useState<string>();
-  const [touched, setTouched] = useState<readonly string[]>([]);
-  const previewed: readonly string[] = hovered.length
-    ? hovered
-    : focused
-      ? [focused]
-      : touched;
-  const active = switches.find(({ id }) => previewed.includes(id));
+  const { active, previewed, selected } = focus;
   const controlled = lights.filter(({ switchId }) =>
     previewed.includes(switchId),
   );
+  const rangeNames = controlled.map(({ name }) => name).join('、');
 
   return (
     <section
@@ -97,11 +46,14 @@ export function LightingGraphic({
       <h2 id="lighting-title">照明控制範圍</h2>
       <p>
         {image
-          ? '滑過開關可查看控制範圍，點選開關可切換燈光。'
+          ? '滑過設備可查看它的控制範圍，滑過圖面上的範圍也能看到對應的設備，點一下固定。'
           : '點選開關可切換燈光。'}
       </p>
       <div className="lighting-preview__layout">
-        <div className="lighting-preview__drawing">
+        <div
+          className="lighting-preview__drawing"
+          data-focus={focus.activeEquipment ? true : undefined}
+        >
           {image ? (
             <>
               <LightingPlan
@@ -109,25 +61,24 @@ export function LightingGraphic({
                 role="img"
                 aria-label={
                   active
-                    ? `${active.equipment}控制${controlled.map(({ name }) => name).join('、') || '範圍尚未設定'}`
+                    ? `${active.equipment}控制${rangeNames || '範圍尚未設定'}`
                     : `${floor.name} 照明，黃色表示已開啟，藍框表示正在查看的控制範圍`
                 }
               >
-                {lights.map((light) => (
-                  <g
-                    key={light.id}
-                    className="lighting-preview__circuit"
-                    data-previewed={controlled.includes(light)}
-                    data-lit={switches.some(
-                      ({ id, on, online }) =>
-                        online && on && id === light.switchId,
-                    )}
-                  >
-                    <LightShape light={light} />
-                  </g>
-                ))}
+                <LightingRanges
+                  lights={lights}
+                  switches={switches}
+                  previewed={previewed}
+                  onHover={focus.hover}
+                  onSelect={focus.select}
+                />
               </LightingPlan>
               <LightingLegend />
+              <p className="lighting-preview__hint" aria-live="polite">
+                {active
+                  ? `${active.equipment} 的控制範圍：${rangeNames || '尚未設定'}${selected === active.equipmentId ? '（已固定，再點一下或按 Esc 取消）' : ''}`
+                  : '滑過圖面上的範圍或右側的設備可互相對照，點一下固定。'}
+              </p>
             </>
           ) : (
             notice
@@ -142,14 +93,16 @@ export function LightingGraphic({
           <LightingEquipmentCards
             switches={switches}
             dimmers={dimmers}
-            previewed={previewed}
+            previewedEquipment={focus.activeEquipment}
+            selectedEquipment={selected}
             onToggle={toggle}
             onDim={dim}
-            onEnter={setHovered}
-            onLeave={() => setHovered([])}
-            onTouch={setTouched}
-            onFocus={setFocused}
-            onBlur={() => setFocused(undefined)}
+            onEnter={focus.hover}
+            onLeave={() => focus.hover(undefined)}
+            onTouch={focus.touch}
+            onSelect={focus.select}
+            onFocus={focus.focusSwitch}
+            onBlur={() => focus.focusSwitch(undefined)}
           />
         </div>
       </div>
