@@ -1,4 +1,5 @@
 import type { Equipment, EquipmentData, LightingDimmerConfig } from '../index';
+import './lighting-slots.css';
 import { rangeLabel } from '../model/equipment';
 import {
   lightingSlotLabel,
@@ -133,7 +134,7 @@ export function LightingSlots({
                   </select>
                 </label>
                 {(!dimmer || dimmer.mode === 'stepless') && (
-                  <div className="field-pair">
+                  <div className="lighting-slot__range">
                     <label>
                       最小值
                       <input
@@ -169,7 +170,7 @@ export function LightingSlots({
                 {dimmer?.mode === 'steps' && (
                   <div className="lighting-slot__steps">
                     {dimmer.steps.map((step, index) => (
-                      <div className="field-pair" key={index}>
+                      <div className="lighting-slot__step" key={index}>
                         <label>
                           檔位名稱
                           <input
