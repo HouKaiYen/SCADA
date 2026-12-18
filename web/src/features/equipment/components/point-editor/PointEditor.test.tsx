@@ -101,6 +101,44 @@ describe('PointEditor 的伺服器錯誤顯示', () => {
     );
   });
 
+  it('點位名稱沒填：輸入框當場變紅並在旁邊提示，不必等伺服器回覆', () => {
+    problems = [];
+    const { container } = render(
+      <PointEditor
+        point={{ ...point, pointName: '  ' }}
+        address={address}
+        data={data}
+        onChange={vi.fn()}
+        onRemoved={vi.fn()}
+        links={links}
+      />,
+    );
+    const marked = container.querySelector('[data-invalid]');
+    expect(marked?.querySelector('input')).not.toBeNull();
+    expect(marked?.textContent).toContain('請輸入點位名稱');
+  });
+
+  it('名稱太長也會標紅；名稱沒問題時伺服器的籠統訊息仍列在頂端', () => {
+    problems = [reject(undefined, '點位內容不完整')];
+    const long = render(
+      <PointEditor
+        point={{ ...point, pointName: 'x'.repeat(161) }}
+        address={address}
+        data={data}
+        onChange={vi.fn()}
+        onRemoved={vi.fn()}
+        links={links}
+      />,
+    );
+    expect(long.container.querySelector('[data-invalid]')?.textContent).toContain(
+      '160',
+    );
+    long.unmount();
+    const { container } = show();
+    expect(container.querySelector('[data-invalid]')).toBeNull();
+    expect(container.querySelector('.field-error')).not.toBeNull();
+  });
+
   it('沒有被拒絕的原因時沒有任何紅色標示', () => {
     problems = [];
     const { container } = show();
