@@ -6,9 +6,6 @@ export function LightingSwitchRow({
   item,
   previewed,
   onToggle,
-  onEnter,
-  onLeave,
-  onTouch,
   onFocus,
   onBlur,
   compact,
@@ -18,9 +15,6 @@ export function LightingSwitchRow({
   compact?: boolean;
   previewed?: boolean;
   onToggle: (id: string, on: boolean) => void;
-  onEnter?: (id: string) => void;
-  onLeave?: () => void;
-  onTouch?: (id: string) => void;
   onFocus?: (id: string) => void;
   onBlur?: () => void;
 }) {
@@ -35,19 +29,7 @@ export function LightingSwitchRow({
     separateStatus,
   } = item;
   return (
-    <div
-      className="lighting-preview__switch-row"
-      data-previewed={previewed}
-      onPointerEnter={(event) => {
-        if (event.pointerType === 'mouse') onEnter?.(id);
-      }}
-      onPointerLeave={(event) => {
-        if (event.pointerType === 'mouse') onLeave?.();
-      }}
-      onPointerDown={(event) => {
-        if (event.pointerType === 'touch') onTouch?.(id);
-      }}
-    >
+    <div className="lighting-preview__switch-row" data-previewed={previewed}>
       <div>
         <strong>{name}</strong>
         {!compact && <small>{equipment}</small>}
