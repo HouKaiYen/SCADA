@@ -39,6 +39,8 @@ export type LightingSwitch = {
   readonly controllable: boolean;
   /** 設備沒有控制點位，只顯示狀態 */
   readonly statusOnly: boolean;
+  /** 有另外的狀態點位；只綁開關控制時開關本身就是狀態，不另外顯示狀態圖示 */
+  readonly separateStatus: boolean;
 };
 
 /** 可顯示亮或滅的點位：數位位元或代碼對照，不含數值。 */
@@ -347,6 +349,7 @@ export function lightingSwitches(
         online: online(status, data),
         controllable,
         statusOnly,
+        separateStatus: status.id !== point.id,
       });
       // 已設定照明功能：開關控制取綁定的點位，狀態顯示取設備的狀態點位，不再推算
       if (equipment.lighting) {

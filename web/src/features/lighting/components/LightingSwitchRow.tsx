@@ -24,7 +24,16 @@ export function LightingSwitchRow({
   onFocus?: (id: string) => void;
   onBlur?: () => void;
 }) {
-  const { id, name, equipment, on, online, controllable, statusOnly } = item;
+  const {
+    id,
+    name,
+    equipment,
+    on,
+    online,
+    controllable,
+    statusOnly,
+    separateStatus,
+  } = item;
   return (
     <div
       className="lighting-preview__switch-row"
@@ -43,16 +52,18 @@ export function LightingSwitchRow({
         <strong>{name}</strong>
         {!compact && <small>{equipment}</small>}
       </div>
-      <span
-        className="lighting-preview__status"
-        role="img"
-        aria-label={`${name}狀態：${!online ? '離線' : on ? '亮' : '滅'}`}
-      >
-        <EquipmentIcon
-          kind="light"
-          state={!online ? 'offline' : on ? 'on' : 'off'}
-        />
-      </span>
+      {(separateStatus || statusOnly) && (
+        <span
+          className="lighting-preview__status"
+          role="img"
+          aria-label={`${name}狀態：${!online ? '離線' : on ? '亮' : '滅'}`}
+        >
+          <EquipmentIcon
+            kind="light"
+            state={!online ? 'offline' : on ? 'on' : 'off'}
+          />
+        </span>
+      )}
       {statusOnly ? (
         <span
           className="lighting-preview__state-text"
