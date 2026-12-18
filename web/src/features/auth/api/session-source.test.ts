@@ -17,7 +17,11 @@ beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
-const signedIn = (permissions: object, roleId: string) => [
+const signedIn = (
+  permissions: object,
+  roleId: string,
+  subsystems: object[] = [],
+) => [
   http.get(base + '/api/auth/permissions', () =>
     HttpResponse.json(permissions),
   ),
@@ -25,7 +29,10 @@ const signedIn = (permissions: object, roleId: string) => [
     HttpResponse.json({
       roleId,
       manageRoles: roleId === 'engineer',
-      grants: [],
+      fullAccess: roleId === 'engineer',
+      subsystems,
+      devices: [],
+      switches: [],
     }),
   ),
 ];
@@ -64,6 +71,7 @@ describe('loadSession', () => {
       canControl: true,
       canEngineer: false,
       manageRoles: false,
+      viewableSubsystems: [],
       passwordChangeRecommended: false,
     });
 
@@ -85,6 +93,29 @@ describe('loadSession', () => {
       manageRoles: true,
       passwordChangeRecommended: true,
     });
+  });
+});
+
+describe('可查看的子系統', () => {
+  it('自訂角色只含有「查看」授權的子系統；工程人員不受限', async () => {
+    const permissions = {
+      username: 'night',
+      control: true,
+      import: false,
+      passwordChangeRecommended: false,
+    };
+    server.use(
+      ...signedIn(permissions, 'night', [
+        { id: 'lighting', actions: ['view', 'controlStart'] },
+        { id: 'hvac', actions: ['controlStart'] },
+      ]),
+    );
+    expect((await loadSession(client))?.viewableSubsystems).toEqual([
+      'lighting',
+    ]);
+
+    server.use(...signedIn({ ...permissions, import: true }, 'engineer'));
+    expect((await loadSession(client))?.viewableSubsystems).toBeNull();
   });
 });
 

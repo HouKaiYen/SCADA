@@ -1,5 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
+import {
+  canViewReliability,
+  canViewSubsystem,
+  sessionQuery,
+} from '@/features/auth';
 import { siteQuery } from '@/features/site';
 import { isConfigured, orderedSubsystems } from '@/features/subsystems';
 
@@ -14,8 +19,11 @@ const monitoringLinks = [
 export function PreviewMonitoringNavigation({ path }: { path: string }) {
   // 案場配置載入或儲存後重新顯示；順序與啟用狀態由伺服器的案場配置決定
   const { data: site } = useQuery(siteQuery);
+  const { data: session } = useQuery(sessionQuery);
   const configured = site
-    ? orderedSubsystems().filter(({ id }) => isConfigured(id))
+    ? orderedSubsystems().filter(
+        ({ id }) => isConfigured(id) && canViewSubsystem(session, id),
+      )
     : [];
 
   return (
@@ -42,15 +50,20 @@ export function PreviewMonitoringNavigation({ path }: { path: string }) {
       </section>
       <section aria-labelledby="monitoring-operations">
         <h2 id="monitoring-operations">警報、排程與分析</h2>
-        {monitoringLinks.map(({ path: href, label }) => (
-          <Link
-            key={href}
-            to={href}
-            aria-current={path === href ? 'page' : undefined}
-          >
-            {label}
-          </Link>
-        ))}
+        {monitoringLinks
+          .filter(
+            ({ path: href }) =>
+              href !== '/monitoring/reliability' || canViewReliability(session),
+          )
+          .map(({ path: href, label }) => (
+            <Link
+              key={href}
+              to={href}
+              aria-current={path === href ? 'page' : undefined}
+            >
+              {label}
+            </Link>
+          ))}
       </section>
     </nav>
   );

@@ -9,6 +9,8 @@ export type Session = {
   readonly canEngineer: boolean;
   /** 可管理角色與帳號（工程人員） */
   readonly manageRoles: boolean;
+  /** 可查看的子系統代碼；null 代表不受限（工程人員），可靠度分析也僅限不受限者。 */
+  readonly viewableSubsystems: readonly string[] | null;
   /** 仍使用初始密碼，登入後先進入換密碼畫面 */
   readonly passwordChangeRecommended: boolean;
 };
@@ -34,4 +36,21 @@ export function setCurrentActor(session: Session | null) {
 /** 目前的操作者，例如「admin（管理員）」，記入控制與編輯紀錄。 */
 export function currentActor() {
   return actor;
+}
+
+/** 該身分可否查看某子系統；沒有身分（載入中、未登入）一律不可。 */
+export function canViewSubsystem(
+  session: Session | null | undefined,
+  id: string,
+) {
+  if (!session) return false;
+  return (
+    session.viewableSubsystems === null ||
+    session.viewableSubsystems.includes(id)
+  );
+}
+
+/** 可靠度分析不屬於任何子系統授權，暫時僅限不受限的身分（工程人員）。 */
+export function canViewReliability(session: Session | null | undefined) {
+  return session?.viewableSubsystems === null;
 }
