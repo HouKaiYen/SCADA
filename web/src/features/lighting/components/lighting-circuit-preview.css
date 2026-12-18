@@ -136,6 +136,7 @@
 }
 
 .lighting-preview__card {
+  container: lighting-card / inline-size;
   display: grid;
   gap: 6px;
   padding: 10px;
@@ -184,22 +185,46 @@
   align-items: center;
 }
 
+/* 檔位固定排成一列，平均分配寬度；名稱太長時以刪節號截斷，不換行 */
 .lighting-preview__steps {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
+  min-width: 0;
 }
 
 .lighting-preview__steps button {
-  flex: 1 1 32px;
+  flex: 1 1 0;
   min-width: 0;
-  padding: 4px 6px;
+  padding: 4px 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .lighting-preview__dimmer-name,
 .lighting-preview__card .lighting-preview__switch-row > div:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 卡片很窄時，名稱獨占一列，狀態圖示、開關與檔位排在下一列，都不換行 */
+@container lighting-card (max-width: 259px) {
+  .lighting-preview__card .lighting-preview__switch-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .lighting-preview__card .lighting-preview__switch-row > div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .lighting-preview__card .lighting-preview__toggle {
+    justify-self: end;
+  }
+
+  .lighting-preview__dimmer--steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .lighting-preview__steps button[aria-pressed='true'] {
