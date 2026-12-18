@@ -11,7 +11,7 @@ import {
 /**
  * 設備與點位的修改立即送到伺服器（依序排隊，每次以伺服器目前的內容比對差異）。
  * - 點位被伺服器拒絕（填錯）：保留畫面上的內容，問題記在對應的點位上；改對後下一次送出成功即清除。
- * - 被他人更新（409）：保留畫面內容、不自動覆蓋他人的變更，按「重新讀取」才換成伺服器內容。
+ * - 被他人更新或取得編輯登記（409）：保留畫面內容、不自動覆蓋他人的變更，按「重新讀取」才換成伺服器內容。
  * - 其他失敗：記下原因，以伺服器內容為準重新讀取並遞增 epoch 讓畫面重新載入。
  */
 export type SyncStatus = {
@@ -19,6 +19,8 @@ export type SyncStatus = {
   readonly error?: string;
   readonly problems: readonly PointProblem[];
   readonly conflict: boolean;
+  /** 被他人取得編輯登記而擋下時，目前編輯的人 */
+  readonly lockedBy?: string;
   readonly epoch: number;
 };
 
@@ -60,9 +62,16 @@ export async function reloadFromServer() {
     error: undefined,
     problems: [],
     conflict: false,
+    lockedBy: undefined,
     epoch: status.epoch + 1,
   });
 }
+
+/** 409 的原因是編輯登記被他人持有時，取出持有者；否則為 undefined。 */
+const holderOf = (error: ConflictError) =>
+  error.code === 'lockedByOther'
+    ? String((error.users as { user?: unknown } | undefined)?.user ?? '')
+    : undefined;
 
 const refetchQuietly = () => Promise.resolve(refetch()).catch(() => undefined);
 
@@ -82,6 +91,7 @@ export function queueEquipmentSync(
         error: undefined,
         problems: [],
         conflict: false,
+        lockedBy: undefined,
       });
     } catch (error) {
       if (error instanceof PointsRejectedError) {
@@ -101,6 +111,7 @@ export function queueEquipmentSync(
           error: error.message,
           problems: [],
           conflict: true,
+          lockedBy: holderOf(error),
         });
         return;
       }
@@ -116,6 +127,7 @@ export function queueEquipmentSync(
         error: message,
         problems: [],
         conflict: false,
+        lockedBy: undefined,
         epoch: status.epoch + 1,
       });
     }

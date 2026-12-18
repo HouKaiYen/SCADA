@@ -138,6 +138,37 @@ describe('設備與點位的同步結果', () => {
     expect(getSyncStatus().error).toBeUndefined();
   });
 
+  it('被他人取得編輯登記（lockedByOther）時同樣保留修改，並記下是誰', async () => {
+    const refetch = start();
+    server.use(
+      http.put('*/api/equipment/e1/points', () =>
+        HttpResponse.json(
+          {
+            code: 'lockedByOther',
+            detail: '「李先生」正在編輯此設備，請等對方完成。',
+            users: { user: '李先生' },
+          },
+          {
+            status: 409,
+            headers: { 'Content-Type': 'application/problem+json' },
+          },
+        ),
+      ),
+    );
+    const epoch = getSyncStatus().epoch;
+    queueEquipmentSync(edited);
+    await idle();
+    expect(getSyncStatus()).toMatchObject({
+      conflict: true,
+      lockedBy: '李先生',
+      epoch,
+    });
+    expect(refetch).not.toHaveBeenCalled();
+
+    await reloadFromServer();
+    expect(getSyncStatus().lockedBy).toBeUndefined();
+  });
+
   it('其他失敗維持原做法：列出原因並以伺服器內容重新載入畫面', async () => {
     const refetch = start();
     server.use(
