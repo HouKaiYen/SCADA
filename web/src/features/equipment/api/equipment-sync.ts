@@ -57,6 +57,7 @@ export function dismissSyncError() {
 
 /** 放棄畫面上尚未存入的修改，改顯示伺服器目前的內容。 */
 export async function reloadFromServer() {
+  staged = undefined;
   await Promise.resolve(refetch()).catch(() => undefined);
   update({
     error: undefined,
@@ -74,6 +75,23 @@ const holderOf = (error: ConflictError) =>
     : undefined;
 
 const refetchQuietly = () => Promise.resolve(refetch()).catch(() => undefined);
+
+let staged: Pick<EquipmentData, 'equipment' | 'points'> | undefined;
+
+/** 暫存最新的修改，等該項修改完成（離開欄位、選定、按下按鈕）時由 flushStagedSync 送出。 */
+export function stageEquipmentSync(
+  next: Pick<EquipmentData, 'equipment' | 'points'>,
+) {
+  staged = next;
+}
+
+/** 送出暫存的修改；沒有暫存時什麼都不做。 */
+export function flushStagedSync() {
+  if (!staged) return;
+  const next = staged;
+  staged = undefined;
+  queueEquipmentSync(next);
+}
 
 /** 排入一次修改；設備與點位以外的欄位（瀏覽器暫存的額外欄位）不送伺服器。 */
 export function queueEquipmentSync(

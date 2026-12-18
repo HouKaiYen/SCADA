@@ -3,8 +3,10 @@ import { Fragment, useEffect, type ReactNode } from 'react';
 import { LoadError, LoadingBlock } from '@/shared/ui';
 import { equipmentQuery } from '../api/equipment-queries';
 import { currentEquipmentState } from '../api/equipment-snapshot';
+import { watchEditCompletion } from '../api/equipment-flush';
 import {
   dismissSyncError,
+  flushStagedSync,
   registerEquipmentRefetch,
   reloadFromServer,
 } from '../api/equipment-sync';
@@ -25,6 +27,15 @@ export function EquipmentGate({ children }: { children: ReactNode }) {
       queryClient.refetchQueries({ queryKey: equipmentQuery.queryKey }),
     );
   }, [queryClient]);
+
+  // 修改完成時才送出；離開這個畫面時把還沒送出的修改一併送出
+  useEffect(() => {
+    const stop = watchEditCompletion(flushStagedSync);
+    return () => {
+      stop();
+      flushStagedSync();
+    };
+  }, []);
 
   if (!equipment.data) {
     if (equipment.isError)
@@ -81,7 +92,10 @@ export function EquipmentGate({ children }: { children: ReactNode }) {
         </div>
       )}
       {status.pending > 0 && (
-        <output className="data-feedback" aria-live="polite">
+        <output
+          className="data-feedback data-feedback--saving"
+          aria-live="polite"
+        >
           儲存中…
         </output>
       )}

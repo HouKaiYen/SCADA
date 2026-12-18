@@ -13,8 +13,10 @@ import {
 import { emptyAlarm, type Equipment, type Point } from '../model/equipment';
 import { applyEquipmentState } from './equipment-snapshot';
 import {
+  flushStagedSync,
   getSyncStatus,
   queueEquipmentSync,
+  stageEquipmentSync,
   registerEquipmentRefetch,
   reloadFromServer,
 } from './equipment-sync';
@@ -63,6 +65,34 @@ const edited = {
 };
 
 describe('設備與點位的同步結果', () => {
+  it('暫存的修改在送出前不傳到伺服器；多次暫存只送出最後一次', async () => {
+    start();
+    const bodies: unknown[] = [];
+    server.use(
+      http.put('*/api/equipment/e1/points', async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json({ revision: 2 });
+      }),
+    );
+    for (const unit of ['x', 'xy', 'xyz'])
+      stageEquipmentSync({
+        equipment: [equipment],
+        points: [point('p1'), point('p2', { unit })],
+      });
+    await idle();
+    expect(bodies).toHaveLength(0);
+    expect(getSyncStatus().pending).toBe(0);
+
+    flushStagedSync();
+    await idle();
+    expect(bodies).toHaveLength(1);
+    expect(JSON.stringify(bodies[0])).toContain('xyz');
+
+    flushStagedSync();
+    await idle();
+    expect(bodies).toHaveLength(1);
+  });
+
   it('點位被拒絕時保留畫面內容，問題記在點位上，並重新讀取伺服器內容', async () => {
     const refetch = start();
     server.use(

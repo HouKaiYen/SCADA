@@ -90,9 +90,9 @@ describe('設備與點位的資料', () => {
     });
   });
 
-  it('儲存時排入伺服器同步，額外欄位與 BACnet 資料存在瀏覽器', () => {
+  it('儲存時暫存待送出的修改（離開欄位時才送伺服器），額外欄位與 BACnet 資料存在瀏覽器', () => {
     const queue = vi
-      .spyOn(sync, 'queueEquipmentSync')
+      .spyOn(sync, 'stageEquipmentSync')
       .mockImplementation(() => undefined);
     saveEquipmentData({
       modules: [],

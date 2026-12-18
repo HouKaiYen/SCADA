@@ -6,7 +6,7 @@ import {
 import type { EquipmentData } from '../model/equipment';
 import { mergeExtras, saveExtras, splitExtras } from './equipment-extras-store';
 import { currentEquipmentState } from './equipment-snapshot';
-import { queueEquipmentSync } from './equipment-sync';
+import { stageEquipmentSync } from './equipment-sync';
 
 /**
  * 設備與點位：伺服器保存的內容（`EquipmentGate` 載入後同步讀取）加上瀏覽器暫存的額外欄位，
@@ -21,7 +21,7 @@ export function loadEquipmentData(): EquipmentData {
 }
 
 /**
- * 修改立即生效：設備與點位排入同步送到伺服器；BACnet 的通訊資料與伺服器還沒有的額外欄位存瀏覽器。
+ * 修改立即生效：設備與點位先暫存，該項修改完成（離開欄位、選定、按下按鈕）時送到伺服器；BACnet 的通訊資料與伺服器還沒有的額外欄位存瀏覽器。
  * Modbus 的連線、模組與位址由通訊頁以 `syncModbus` 送出，需先於引用它們的點位。
  */
 export function saveEquipmentData({
@@ -33,7 +33,7 @@ export function saveEquipmentData({
   saveBacnetData({ modules, addresses });
   const { extras } = splitExtras({ equipment, points });
   saveExtras(extras);
-  queueEquipmentSync({ equipment, points });
+  stageEquipmentSync({ equipment, points });
 }
 
 /**
