@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react';
 import type { FloorPlanImage } from '@/shared/floor-plan';
-import { EquipmentIcon } from '@/shared/ui';
 import {
   controlFailure,
   controlPoint,
@@ -18,6 +17,7 @@ import {
 } from '../model/lighting';
 import { loadLights } from '../api/lighting-store';
 import { LightingDimmers } from './LightingDimmers';
+import { LightingSwitchRow } from './LightingSwitchRow';
 import { LightingLegend, LightingPlan, LightShape } from './LightingPlan';
 
 /** 監控區照明：滑過開關顯示控制範圍，點選開關切換燈光。 */
@@ -140,75 +140,19 @@ export function LightingGraphic({
             role="group"
             aria-label="照明控制開關"
           >
-            {switches.map(
-              ({
-                id,
-                name,
-                equipment,
-                on,
-                online,
-                controllable,
-                statusOnly,
-              }) => (
-                <div
-                  className="lighting-preview__switch-row"
-                  data-previewed={previewed === id}
-                  key={id}
-                  onPointerEnter={(event) => {
-                    if (event.pointerType === 'mouse') setHovered(id);
-                  }}
-                  onPointerLeave={(event) => {
-                    if (event.pointerType === 'mouse') setHovered(undefined);
-                  }}
-                  onPointerDown={(event) => {
-                    if (event.pointerType === 'touch') setTouched(id);
-                  }}
-                >
-                  <div>
-                    <strong>{name}</strong>
-                    <small>{equipment}</small>
-                  </div>
-                  <span
-                    className="lighting-preview__status"
-                    role="img"
-                    aria-label={`${name}狀態：${!online ? '離線' : on ? '亮' : '滅'}`}
-                  >
-                    <EquipmentIcon
-                      kind="light"
-                      state={!online ? 'offline' : on ? 'on' : 'off'}
-                    />
-                  </span>
-                  <button
-                    type="button"
-                    className="lighting-preview__toggle"
-                    role="switch"
-                    aria-checked={on}
-                    aria-label={`${equipment} ${name}`}
-                    disabled={!controllable}
-                    onFocus={(event) => {
-                      if (event.currentTarget.matches(':focus-visible'))
-                        setFocused(id);
-                    }}
-                    onBlur={() => setFocused(undefined)}
-                    onClick={() => toggle(id, !on)}
-                  >
-                    <EquipmentIcon
-                      kind="switch"
-                      state={!controllable ? 'offline' : on ? 'on' : 'off'}
-                    />
-                    <span>
-                      {statusOnly
-                        ? '僅顯示'
-                        : !controllable
-                          ? '離線'
-                          : on
-                            ? '開啟'
-                            : '關閉'}
-                    </span>
-                  </button>
-                </div>
-              ),
-            )}
+            {switches.map((item) => (
+              <LightingSwitchRow
+                key={item.id}
+                item={item}
+                previewed={previewed === item.id}
+                onToggle={toggle}
+                onEnter={setHovered}
+                onLeave={() => setHovered(undefined)}
+                onTouch={setTouched}
+                onFocus={setFocused}
+                onBlur={() => setFocused(undefined)}
+              />
+            ))}
           </div>
           <LightingDimmers dimmers={dimmers} onSet={dim} />
         </div>

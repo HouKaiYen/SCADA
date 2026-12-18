@@ -18,7 +18,16 @@ export { takeOverEditLock } from './api/edit-locks-source';
 export { rejectedText, useSyncStatus } from './api/use-sync-status';
 export { loadSamplingDefaults } from './api/sampling-defaults-store';
 export { AddressCheck } from './components/AddressCheck';
-export { LightingFunctions } from './components/LightingFunctions';
+export { LightingSlots } from './components/LightingSlots';
+export {
+  bindSlot,
+  lightingSlotLabel,
+  slotBindProblem,
+  slotPoint,
+  unbindSlot,
+  withSlots,
+  type LightingSlot,
+} from './model/lighting-slots';
 export { EquipmentCopyForm } from './components/EquipmentCopyForm';
 export { EquipmentPreview } from './components/EquipmentPreview';
 export { IconPicker } from './components/IconPicker';

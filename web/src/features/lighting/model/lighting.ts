@@ -318,6 +318,7 @@ export function lightingSwitches(
   data: EquipmentData,
   pageId: string,
   live: LiveReadings,
+  online: Online = pointOnline,
 ): LightingSwitch[] {
   return data.equipment
     .filter((item) => item.subsystemId === 'lighting' && item.pageId === pageId)
@@ -340,7 +341,7 @@ export function lightingSwitches(
         name: point.pointName || '（未命名）',
         equipment: equipment.name,
         on: isOn(status, live),
-        online: pointOnline(status, data),
+        online: online(status, data),
         controllable,
         statusOnly,
       });
@@ -350,7 +351,7 @@ export function lightingSwitches(
           ({ id }) => id === equipment.lighting?.switchPointId,
         );
         if (control)
-          return [row(control, set ?? control, pointOnline(control, data))];
+          return [row(control, set ?? control, online(control, data))];
         return set ? [row(set, set, false, true)] : [];
       }
       const controls = own.filter(canSwitch);
@@ -364,7 +365,7 @@ export function lightingSwitches(
           set ??
           (controls.length === 1 ? readOnly : undefined) ??
           point;
-        return row(point, status, pointOnline(point, data));
+        return row(point, status, online(point, data));
       });
     });
 }
@@ -385,11 +386,15 @@ export type LightingDimmer = {
   readonly online: boolean;
 };
 
+/** 點位是否在線上；預覽用模擬值決定。 */
+type Online = (point: Point, data: EquipmentData) => boolean;
+
 /** 本樓層照明設備綁定的調光：無段為滑桿，按鍵為幾個檔位。 */
 export function lightingDimmers(
   data: EquipmentData,
   pageId: string,
   live: LiveReadings,
+  online: Online = pointOnline,
 ): LightingDimmer[] {
   return data.equipment
     .filter((item) => item.subsystemId === 'lighting' && item.pageId === pageId)
@@ -414,7 +419,7 @@ export function lightingDimmers(
             config.mode === 'steps'
               ? config.steps.map(({ value, text }) => ({ code: value, text }))
               : [],
-          online: pointOnline(point, data),
+          online: online(point, data),
         },
       ];
     });
