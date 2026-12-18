@@ -328,6 +328,30 @@ export function PointEditor({
         </p>
       )}
 
+      {/* 訊號反向直接作用在原始訊號上，先反向才進行解碼、顯示與警報判斷，所以排在解碼設定之前 */}
+      {binary && (
+        <div className="invert-field">
+          <label className="check-row invert-row">
+            <input
+              type="checkbox"
+              checked={
+                (decode.kind === 'bit' || decode.kind === 'registerBit') &&
+                decode.invert === true
+              }
+              onChange={(event) =>
+                patchDecode({ invert: event.target.checked || undefined })
+              }
+            />
+            訊號反向（常閉接點）
+          </label>
+          <p className="hint invert-hint">
+            {(decode.kind === 'bit' || decode.kind === 'registerBit') &&
+            decode.invert
+              ? `原始值 0 顯示「${point.onText || '1'}」、1 顯示「${point.offText || '0'}」${point.writable ? '；控制時寫入相反的值' : ''}。`
+              : '對原始訊號直接反向（0、1 互換），之後才解碼、顯示與判斷警報；適用於常閉接點或反向輸出。'}
+          </p>
+        </div>
+      )}
       {bitAddress && (
         <FieldFault problems={rejected} field={decodeFields}>
           <fieldset className="decode-fields">
@@ -497,32 +521,6 @@ export function PointEditor({
           point={point}
           data={data}
           onChange={onChange}
-          afterTexts={
-            binary && (
-              <>
-                <label className="check-row invert-row">
-                  <input
-                    type="checkbox"
-                    checked={
-                      (decode.kind === 'bit' ||
-                        decode.kind === 'registerBit') &&
-                      decode.invert === true
-                    }
-                    onChange={(event) =>
-                      patchDecode({ invert: event.target.checked || undefined })
-                    }
-                  />
-                  訊號反向（常閉接點）
-                </label>
-                <p className="hint invert-hint">
-                  {(decode.kind === 'bit' || decode.kind === 'registerBit') &&
-                  decode.invert
-                    ? `原始值 0 顯示「${point.onText || '1'}」、1 顯示「${point.offText || '0'}」${point.writable ? '；控制時寫入相反的值' : ''}。`
-                    : '勾選後原始值 0、1 互換，適用於常閉接點或反向輸出。'}
-                </p>
-              </>
-            )
-          }
         />
       </FieldFault>
 
