@@ -344,6 +344,15 @@ export function lightingSwitches(
         controllable,
         statusOnly,
       });
+      // 已設定照明功能：開關控制取綁定的點位，狀態顯示取設備的狀態點位，不再推算
+      if (equipment.lighting) {
+        const control = own.find(
+          ({ id }) => id === equipment.lighting?.switchPointId,
+        );
+        if (control)
+          return [row(control, set ?? control, pointOnline(control, data))];
+        return set ? [row(set, set, false, true)] : [];
+      }
       const controls = own.filter(canSwitch);
       if (controls.length === 0) {
         const status = set ?? readOnly;
@@ -357,6 +366,57 @@ export function lightingSwitches(
           point;
         return row(point, status, pointOnline(point, data));
       });
+    });
+}
+
+export type LightingDimmer = {
+  readonly id: string;
+  readonly name: string;
+  readonly equipment: string;
+  /** 無段為滑桿，按鍵為幾個檔位按鈕 */
+  readonly kind: 'stepless' | 'steps';
+  /** 目前亮度（無段）或目前檔位的代碼（按鍵） */
+  readonly value: number;
+  readonly unit: string;
+  /** 無段調光的範圍 */
+  readonly min: number;
+  readonly max: number;
+  readonly steps: readonly { readonly code: number; readonly text: string }[];
+  readonly online: boolean;
+};
+
+/** 本樓層照明設備綁定的調光：無段為滑桿，按鍵為幾個檔位。 */
+export function lightingDimmers(
+  data: EquipmentData,
+  pageId: string,
+  live: LiveReadings,
+): LightingDimmer[] {
+  return data.equipment
+    .filter((item) => item.subsystemId === 'lighting' && item.pageId === pageId)
+    .flatMap((equipment) => {
+      const config = equipment.lighting?.dimmer;
+      const point = data.points.find(
+        ({ id, equipmentId }) =>
+          id === config?.pointId && equipmentId === equipment.id,
+      );
+      if (!config || !point) return [];
+      return [
+        {
+          id: point.id,
+          name: point.pointName || '（未命名）',
+          equipment: equipment.name,
+          kind: config.mode,
+          value: Number(simValue(point, {}, live)) || 0,
+          unit: point.unit,
+          min: config.mode === 'stepless' ? config.min : 0,
+          max: config.mode === 'stepless' ? config.max : 100,
+          steps:
+            config.mode === 'steps'
+              ? config.steps.map(({ value, text }) => ({ code: value, text }))
+              : [],
+          online: pointOnline(point, data),
+        },
+      ];
     });
 }
 

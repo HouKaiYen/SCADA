@@ -13,6 +13,7 @@ import {
   edgeKeys,
   groupLights,
   labelPosition,
+  lightingDimmers,
   lightingSwitches,
   moveLight,
   moveVertices,
@@ -185,6 +186,178 @@ const data: EquipmentData = {
     point('風機啟停', { equipmentId: 'fan' }),
   ],
 };
+
+describe('調光', () => {
+  const dimmerData = (
+    lighting: Equipment['lighting'],
+    points: Point[],
+  ): EquipmentData => ({
+    ...data,
+    equipment: [
+      {
+        id: 'l-3f',
+        name: '公共照明',
+        subsystemId: 'lighting',
+        pageId: '3F',
+        lighting,
+      },
+    ],
+    points,
+  });
+  const level = point('亮度', {
+    decode: { kind: 'number' } as Point['decode'],
+    unit: '%',
+  });
+
+  it('無段調光取設備綁定的點位，讀值為目前亮度，範圍取設定', () => {
+    const rows = lightingDimmers(
+      dimmerData(
+        { dimmer: { mode: 'stepless', pointId: '亮度', min: 10, max: 90 } },
+        [
+          level,
+          point('其他', { decode: { kind: 'number' } as Point['decode'] }),
+        ],
+      ),
+      '3F',
+      { 亮度: 40 },
+    );
+    expect(rows).toEqual([
+      {
+        id: '亮度',
+        name: '亮度',
+        equipment: '公共照明',
+        kind: 'stepless',
+        value: 40,
+        unit: '%',
+        min: 10,
+        max: 90,
+        steps: [],
+        online: true,
+      },
+    ]);
+  });
+
+  it('按鍵調光列出設定的檔位，目前檔位取讀值', () => {
+    const steps = [
+      { value: 0, text: '關' },
+      { value: 50, text: '中' },
+      { value: 100, text: '亮' },
+    ];
+    const [row] = lightingDimmers(
+      dimmerData({ dimmer: { mode: 'steps', pointId: '亮度', steps } }, [
+        level,
+      ]),
+      '3F',
+      { 亮度: 50 },
+    );
+    expect(row).toMatchObject({
+      kind: 'steps',
+      value: 50,
+      steps: [
+        { code: 0, text: '關' },
+        { code: 50, text: '中' },
+        { code: 100, text: '亮' },
+      ],
+    });
+  });
+
+  it('沒有綁定調光、綁定的點位不存在或在其他樓層，都不列出', () => {
+    expect(lightingDimmers(data, '3F', {})).toEqual([]);
+    expect(
+      lightingDimmers(
+        dimmerData(
+          { dimmer: { mode: 'stepless', pointId: '不存在', min: 0, max: 100 } },
+          [level],
+        ),
+        '3F',
+        {},
+      ),
+    ).toEqual([]);
+    expect(
+      lightingDimmers(
+        dimmerData(
+          { dimmer: { mode: 'stepless', pointId: '亮度', min: 0, max: 100 } },
+          [level],
+        ),
+        '4F',
+        {},
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe('照明功能綁定', () => {
+  const equipmentOf = (extra: Partial<Equipment>): EquipmentData => ({
+    ...data,
+    equipment: [
+      {
+        id: 'l-3f',
+        name: '公共照明',
+        subsystemId: 'lighting',
+        pageId: '3F',
+        ...extra,
+      },
+    ],
+    points: [
+      point('控制', {}),
+      point('另一個控制', {}),
+      point('狀態', { writable: false }),
+    ],
+  });
+
+  it('只綁開關控制：同一點位當控制與狀態', () => {
+    const rows = lightingSwitches(
+      equipmentOf({ lighting: { switchPointId: '控制' } }),
+      '3F',
+      { 控制: 1, 狀態: 0 },
+    );
+    expect(rows).toEqual([
+      {
+        id: '控制',
+        name: '控制',
+        equipment: '公共照明',
+        on: true,
+        online: true,
+        controllable: true,
+        statusOnly: false,
+      },
+    ]);
+  });
+
+  it('開關控制與狀態顯示各自綁定：亮滅看狀態，操作送控制點位', () => {
+    const [row] = lightingSwitches(
+      equipmentOf({ runPointId: '狀態', lighting: { switchPointId: '控制' } }),
+      '3F',
+      { 控制: 0, 狀態: 1 },
+    );
+    expect(row).toMatchObject({
+      id: '控制',
+      on: true,
+      controllable: true,
+      statusOnly: false,
+    });
+  });
+
+  it('只綁狀態顯示：只顯示，不能操作', () => {
+    const [row] = lightingSwitches(
+      equipmentOf({ runPointId: '狀態', lighting: {} }),
+      '3F',
+      { 狀態: 1 },
+    );
+    expect(row).toMatchObject({
+      id: '狀態',
+      on: true,
+      controllable: false,
+      statusOnly: true,
+    });
+  });
+
+  it('已設定照明功能時不再自動推算：沒綁開關也沒綁狀態就沒有開關列', () => {
+    expect(lightingSwitches(equipmentOf({ lighting: {} }), '3F', {})).toEqual(
+      [],
+    );
+  });
+});
 
 describe('照明開關', () => {
   it('只列本樓層照明設備中可開關的控制點位，開關狀態取自實際值', () => {

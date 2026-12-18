@@ -19,6 +19,7 @@ import {
   firePanelTypes,
   isFirePanel,
   IconPicker,
+  LightingFunctions,
   defaultEquipmentIcon,
   accessSummary,
   alarmLevelOf,
@@ -444,31 +445,40 @@ export function EquipmentSection({
                       fallback={defaultEquipmentIcon(equipment.subsystemId)}
                       onChange={(icon) => updateEquipment({ icon })}
                     />
-                    <label>
-                      狀態點位
-                      <select
-                        value={equipment.runPointId ?? ''}
-                        onChange={(event) =>
-                          updateEquipment({
-                            runPointId: event.target.value || undefined,
-                          })
-                        }
-                      >
-                        <option value="">（無，圖示固定顯示停止）</option>
-                        {points
-                          .filter(
-                            (item) =>
-                              !item.writable &&
-                              (item.decode.kind === 'bitPair' ||
-                                hasOnOff(item)),
-                          )
-                          .map((item) => (
-                            <option key={item.id} value={item.id}>
-                              {item.pointName || '（未命名）'}
-                            </option>
-                          ))}
-                      </select>
-                    </label>
+                    {equipment.subsystemId !== 'lighting' && (
+                      <label>
+                        狀態點位
+                        <select
+                          value={equipment.runPointId ?? ''}
+                          onChange={(event) =>
+                            updateEquipment({
+                              runPointId: event.target.value || undefined,
+                            })
+                          }
+                        >
+                          <option value="">（無，圖示固定顯示停止）</option>
+                          {points
+                            .filter(
+                              (item) =>
+                                !item.writable &&
+                                (item.decode.kind === 'bitPair' ||
+                                  hasOnOff(item)),
+                            )
+                            .map((item) => (
+                              <option key={item.id} value={item.id}>
+                                {item.pointName || '（未命名）'}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                    )}
+                    {equipment.subsystemId === 'lighting' && (
+                      <LightingFunctions
+                        equipment={equipment}
+                        points={points}
+                        onChange={updateEquipment}
+                      />
+                    )}
                     {equipment.subsystemId === 'fire' && (
                       <label>
                         類型

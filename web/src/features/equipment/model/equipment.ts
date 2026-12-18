@@ -71,6 +71,32 @@ export type PagePlacement = {
   readonly pageId: string;
 };
 
+/** 照明設備的調光：無段為滑桿（範圍內任意值），按鍵為幾個檔位，每個檔位寫入固定的值。 */
+export type LightingDimmer =
+  | {
+      readonly mode: 'stepless';
+      readonly pointId: string;
+      readonly min: number;
+      readonly max: number;
+    }
+  | {
+      readonly mode: 'steps';
+      readonly pointId: string;
+      readonly steps: readonly {
+        readonly value: number;
+        readonly text: string;
+      }[];
+    };
+
+/**
+ * 照明設備的功能綁定：開關控制與調光各用哪個點位。狀態顯示用設備的「狀態點位」（runPointId）。
+ * 沒有設定（undefined）的舊設備沿用點位的讀寫與解碼推算。
+ */
+export type LightingConfig = {
+  readonly switchPointId?: string;
+  readonly dimmer?: LightingDimmer;
+};
+
 export type Equipment = {
   readonly id: string;
   readonly name: string;
@@ -96,6 +122,8 @@ export type Equipment = {
   readonly pinned?: boolean;
   /** 消防：此設備為受信總機 */
   readonly firePanel?: boolean;
+  /** 照明：開關控制與調光的點位綁定 */
+  readonly lighting?: LightingConfig;
   /** 能源管理的表：類型與所在通訊模組；模組的每個迴路為一顆表 */
   readonly meter?: {
     readonly kind: MeterKind;
@@ -568,9 +596,24 @@ export function removePoint(
 ): EquipmentData {
   return {
     ...data,
-    equipment: data.equipment.map((item) =>
-      item.runPointId === pointId ? { ...item, runPointId: undefined } : item,
-    ),
+    equipment: data.equipment.map((item) => {
+      const cleared =
+        item.runPointId === pointId ? { ...item, runPointId: undefined } : item;
+      const { lighting } = cleared;
+      if (!lighting) return cleared;
+      return {
+        ...cleared,
+        lighting: {
+          ...lighting,
+          switchPointId:
+            lighting.switchPointId === pointId
+              ? undefined
+              : lighting.switchPointId,
+          dimmer:
+            lighting.dimmer?.pointId === pointId ? undefined : lighting.dimmer,
+        },
+      };
+    }),
     points: data.points
       .filter((item) => item.id !== pointId)
       .map((item) =>

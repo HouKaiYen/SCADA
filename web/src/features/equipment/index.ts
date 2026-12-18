@@ -18,6 +18,7 @@ export { takeOverEditLock } from './api/edit-locks-source';
 export { rejectedText, useSyncStatus } from './api/use-sync-status';
 export { loadSamplingDefaults } from './api/sampling-defaults-store';
 export { AddressCheck } from './components/AddressCheck';
+export { LightingFunctions } from './components/LightingFunctions';
 export { EquipmentCopyForm } from './components/EquipmentCopyForm';
 export { EquipmentPreview } from './components/EquipmentPreview';
 export { IconPicker } from './components/IconPicker';
@@ -69,6 +70,8 @@ export {
   emptyAlarm,
   type Equipment,
   equipmentStatus,
+  type LightingConfig,
+  type LightingDimmer as LightingDimmerConfig,
   type EquipmentData,
   type Point,
   isNumeric,
