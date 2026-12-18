@@ -34,6 +34,7 @@ import { verifyAcquisitionConnections } from './acquisition-connections.mjs';
 import { verifySiteConfiguration } from './site-configuration.mjs';
 import { verifyEquipmentPointControl } from './equipment-control-points.mjs';
 import { verifyEquipmentPoints } from './equipment-points.mjs';
+import { verifyEquipmentLocks } from './equipment-locks.mjs';
 
 const project = fileURLToPath(new URL('../../../src/Scada.Server/', import.meta.url));
 const fixtures = new URL('../../../tests/', import.meta.url);
@@ -168,6 +169,7 @@ try {
     await verifyRoleAccess(url, administrator);
     await verifySiteConfiguration(url, administrator, client);
     await verifyEquipmentPoints(client, url, administrator);
+    await verifyEquipmentLocks(url, administrator);
     await verifyEquipmentPointControl(client, url, administrator);
     await verifyAudit(url, administrator);
     // 稽核查詢只回傳最近 200 筆；通訊測試產生大量稽核事件，放在稽核驗收之後。
