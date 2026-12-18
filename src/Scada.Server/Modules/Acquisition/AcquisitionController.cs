@@ -24,7 +24,7 @@ internal sealed class AcquisitionController(AcquisitionService acquisition) : Co
     }
 
     [HttpPut("simulator/{address}")]
-    [Authorize(Roles = AccountsModule.Administrator)]
+    [Authorize(Roles = AccountsModule.Engineer)]
     public Task<IResult> SetSimulatorReadingAsync([FromRoute] string address, [FromBody] AcquisitionService.SimulatorReading reading,
         CancellationToken cancellationToken)
     {

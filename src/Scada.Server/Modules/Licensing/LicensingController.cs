@@ -8,7 +8,7 @@ namespace Scada.Server.Modules.Licensing;
 
 [Controller]
 [Route("api/licensing")]
-[Authorize(Roles = AccountsModule.Administrator)]
+[Authorize(Roles = AccountsModule.Engineer)]
 internal sealed class LicensingController(IHostIdentity hostIdentity, LicensingService licensing) : ControllerBase
 {
     [HttpGet("request")]

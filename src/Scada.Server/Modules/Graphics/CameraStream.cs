@@ -14,7 +14,7 @@ internal static partial class CameraStream
     public static void AddCameraStream(this IServiceCollection services)
     {
         services.AddAuthorizationBuilder().AddPolicy(ViewPolicy,
-            policy => policy.RequireRole(AccountsModule.Administrator, "engineer", "operator"));
+            policy => policy.RequireRole(AccountsModule.Engineer, AccountsModule.Administrator, "operator"));
         services.AddHttpClient(nameof(CameraStream), (provider, client) =>
         {
             int port = provider.GetRequiredService<IConfiguration>().GetValue("CameraVideo:LocalHlsPort", 8888);

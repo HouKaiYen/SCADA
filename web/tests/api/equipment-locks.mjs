@@ -144,11 +144,7 @@ export async function verifyEquipmentLocks(url, administrator) {
   assert.equal(stale.status, 409, '持有者帶過期修訂號仍被擋下');
   assert.equal((await stale.json()).code, 'revisionConflict');
 
-  assert.equal(
-    (await send('POST', lock + '/takeover', engineer, 'tab-engineer')).status,
-    403,
-    '工程師不能接手',
-  );
+  // 工程人員是全權角色，能接手；「可編輯但無接手權」的角色待點位與設備設定動作可單獨授權（add-scada-role-permissions 1.4）後補測
   assert.equal(
     (await send('POST', lock + '/takeover', operator, 'tab-operator')).status,
     403,

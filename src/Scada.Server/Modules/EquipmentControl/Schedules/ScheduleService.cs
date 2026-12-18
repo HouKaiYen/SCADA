@@ -33,7 +33,7 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
         Definition[] definitions = new[] { draft, published, input }.OfType<Definition>().ToArray();
         string? role = await database.Accounts.Where(account => account.Username == actor)
             .Select(account => account.Role).SingleOrDefaultAsync(token);
-        if (role != AccountsModule.Administrator)
+        if (role != AccountsModule.Engineer)
         {
             Target[] targets = definitions.SelectMany(definition => definition.Targets).Distinct().ToArray();
             Guid[] points = targets.Select(target => target.PointId).Distinct().ToArray();

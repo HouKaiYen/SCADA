@@ -9,7 +9,7 @@ namespace Scada.Server.Modules.Graphics;
 
 [Controller]
 [Route("api/graphics/{slug}/backup")]
-[Authorize(Roles = AccountsModule.Administrator)]
+[Authorize(Roles = AccountsModule.Engineer)]
 internal sealed class GraphicPageBackupController(GraphicsService graphics) : ControllerBase
 {
     private const int MaximumBackupBytes = 8 * 1024 * 1024;

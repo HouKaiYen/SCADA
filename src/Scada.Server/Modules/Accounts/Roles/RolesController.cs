@@ -7,7 +7,7 @@ namespace Scada.Server.Modules.Accounts.Roles;
 
 [Controller]
 [Route("api/auth/roles")]
-[Authorize(Roles = AccountsModule.Administrator)]
+[Authorize(Roles = AccountsModule.Engineer)]
 internal sealed class RolesController(RoleService roles) : ControllerBase
 {
     [HttpGet]

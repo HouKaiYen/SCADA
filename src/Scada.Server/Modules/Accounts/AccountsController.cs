@@ -59,7 +59,7 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
 
     [HttpPost("accounts")]
     [AuditedOperation("account.create", "local-accounts")]
-    [Authorize(Roles = AccountsModule.Administrator)]
+    [Authorize(Roles = AccountsModule.Engineer)]
     public async Task<IResult> CreateAccountAsync([FromBody] NewAccount input, CancellationToken cancellationToken)
     {
         AccountService.SaveResult result = await accounts.CreateAccountAsync(input.Username, input.Password, input.Role, cancellationToken);
