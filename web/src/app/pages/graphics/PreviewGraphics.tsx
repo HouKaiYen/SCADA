@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
 import { Link } from 'react-router';
 import { useState, type ReactNode } from 'react';
@@ -21,8 +22,11 @@ import type { Subsystem } from '@/features/subsystems';
 import {
   loadGraphicLayout,
   saveGraphicLayout,
+  subsystemGraphicsQuery,
   type GraphicLayout,
 } from '@/features/graphics';
+import { ConflictError, ForbiddenError } from '@/shared/api';
+import { LoadError, LoadingBlock } from '@/shared/ui';
 import { GraphicFloorRail } from '@/features/graphics';
 import { MarkerSizeFields } from '@/features/graphics';
 import { EquipmentGraphic } from '@/features/graphics';
@@ -33,6 +37,8 @@ function GraphicEditor({
   moved,
   dirty,
   saved,
+  error,
+  onReload,
   onMarkerSizeChange,
   onShowLabelsChange,
   onResetPositions,
@@ -44,6 +50,10 @@ function GraphicEditor({
   moved: boolean;
   dirty: boolean;
   saved: boolean;
+  /** 儲存失敗的原因 */
+  error?: string;
+  /** 被他人更新後重新讀取伺服器的內容 */
+  onReload: () => void;
   onMarkerSizeChange: (value: number) => void;
   onShowLabelsChange: (value: boolean) => void;
   onResetPositions: () => void;
@@ -97,9 +107,25 @@ function GraphicEditor({
               ? '已儲存，監控圖控重新載入後更新。'
               : ''}
         </output>
+        {error && (
+          <p role="alert">
+            {error}
+            <button type="button" onClick={onReload}>
+              重新讀取
+            </button>
+          </p>
+        )}
       </form>
     </section>
   );
+}
+
+/** 儲存失敗的說明；被他人更新時要先重新讀取。 */
+function saveFailure(error: unknown) {
+  if (error instanceof ConflictError)
+    return '這個頁面已被其他人更新，請重新讀取後再修改。';
+  if (error instanceof ForbiddenError) return '沒有儲存圖控的權限。';
+  return '儲存失敗，請稍後再試。';
 }
 
 const hasIntercom = (pageId: string) =>
@@ -133,10 +159,42 @@ export function PreviewGraphic(props: {
     const ids = config.subsystemPages[subsystem.id];
     return config.pages.filter(({ id }) => ids.includes(id));
   });
-  return pages.length ? (
-    <GraphicPages {...props} pages={pages} />
-  ) : (
-    <GraphicEmpty text={`${subsystem.name}尚未配置頁面。`} editing={editing} />
+  const graphics = useQuery({
+    ...subsystemGraphicsQuery(
+      subsystem.id,
+      pages.map(({ id }) => id),
+    ),
+    enabled: pages.length > 0,
+  });
+  // 重新讀取後以新內容重新開啟頁面
+  const [reloads, setReloads] = useState(0);
+  if (!pages.length)
+    return (
+      <GraphicEmpty
+        text={`${subsystem.name}尚未配置頁面。`}
+        editing={editing}
+      />
+    );
+  if (!graphics.data)
+    return graphics.isError ? (
+      <LoadError
+        what="圖控版面"
+        error={graphics.error}
+        onRetry={() => void graphics.refetch()}
+      />
+    ) : (
+      <LoadingBlock what="圖控版面" minHeight={200} />
+    );
+  return (
+    <GraphicPages
+      key={reloads}
+      {...props}
+      pages={pages}
+      onReload={async () => {
+        await graphics.refetch();
+        setReloads((count) => count + 1);
+      }}
+    />
   );
 }
 
@@ -144,10 +202,12 @@ function GraphicPages({
   subsystem,
   editing,
   pages,
+  onReload,
 }: {
   subsystem: Subsystem;
   editing: boolean;
   pages: readonly SitePage[];
+  onReload: () => void;
 }) {
   // 網址可指定開啟的頁面（例如警報跳轉），找不到時為第一頁
   const [search] = useSearchParams();
@@ -162,6 +222,18 @@ function GraphicPages({
   );
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string>();
+
+  async function save() {
+    try {
+      await saveGraphicLayout(subsystem.id, floor, layout);
+      setDirty(false);
+      setSaved(true);
+      setSaveError(undefined);
+    } catch (error) {
+      setSaveError(saveFailure(error));
+    }
+  }
 
   function updateLayout(change: (current: GraphicLayout) => GraphicLayout) {
     setLayout(change);
@@ -287,6 +359,8 @@ function GraphicPages({
       moved={Object.keys(layout.positions).length > 0}
       dirty={dirty}
       saved={saved}
+      error={saveError}
+      onReload={onReload}
       onMarkerSizeChange={(markerBaseSize) =>
         updateLayout((current) => ({ ...current, markerBaseSize }))
       }
@@ -296,11 +370,7 @@ function GraphicPages({
       onResetPositions={() =>
         updateLayout((current) => ({ ...current, positions: {} }))
       }
-      onSave={() => {
-        saveGraphicLayout(subsystem.id, floor, layout);
-        setDirty(false);
-        setSaved(true);
-      }}
+      onSave={() => void save()}
     />
   );
   return workbench(

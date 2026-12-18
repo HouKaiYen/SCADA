@@ -5,7 +5,10 @@ export {
   loadMarkerSize,
   saveGraphicLayout,
   saveMarkerSize,
+  currentPageLayout,
+  savePageLights,
 } from './api/graphic-layout-store';
+export { subsystemGraphicsQuery } from './api/graphic-layout-queries';
 export { DevicePlan } from './components/DevicePlan';
 export {
   GraphicBoard,

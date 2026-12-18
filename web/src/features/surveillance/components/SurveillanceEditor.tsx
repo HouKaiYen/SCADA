@@ -54,7 +54,7 @@ export function SurveillanceEditor({
       ),
     );
 
-  function save() {
+  async function save() {
     const invalid = cameras.filter(({ url }) => url && streamUrlError(url));
     if (invalid.length) {
       setSelectedId(invalid[0].id);
@@ -63,10 +63,17 @@ export function SurveillanceEditor({
       );
       return;
     }
+    try {
+      await saveMarkerSize('surveillance', markerBaseSize);
+    } catch {
+      setStatus(
+        '尚未儲存：標記大小無法存到伺服器，可能已被他人更新或沒有權限。',
+      );
+      return;
+    }
     const clean = cameras.map(cleanSource);
     setCameras(clean);
     saveCameras(floor, clean);
-    saveMarkerSize('surveillance', markerBaseSize);
     onDirtyChange(false);
     setStatus('已儲存，監控圖控重新載入後更新。');
   }
@@ -118,7 +125,7 @@ export function SurveillanceEditor({
           className="panel camera-fields"
           onSubmit={(event) => {
             event.preventDefault();
-            save();
+            void save();
           }}
         >
           {!selected && <p>本頁尚無攝影機，請按上方「＋ 新增攝影機」。</p>}
