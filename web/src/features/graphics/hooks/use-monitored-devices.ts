@@ -5,8 +5,6 @@ import {
   type FloorPoint,
 } from '@/shared/floor-plan';
 import {
-  codeControl,
-  multiStates,
   type Equipment,
   type EquipmentData,
   type Point,
@@ -16,14 +14,6 @@ import {
   type PointLinks,
 } from '@/features/equipment';
 import { useEquipmentDevices } from '@/features/equipment';
-
-/** 預覽用：送出指令後讓實際值跟著改變。 */
-function feedbackValue(control: Point, feedback: Point, on: boolean) {
-  const code = codeControl(control);
-  return multiStates(feedback) && code?.kind === 'switch'
-    ? (on ? code.on : code.off).code
-    : Number(on);
-}
 
 /** 監控頁的設備狀態：開關、警報開關與警報確認。 */
 export function useMonitoredDevices(
@@ -47,17 +37,6 @@ export function useMonitoredDevices(
     controlSummary,
     onArm: (id, armed) =>
       setSim((current) => ({ ...current, [id]: { ...current[id], armed } })),
-    onSwitch: (point, on) => {
-      const feedback = data.points.find(
-        ({ id }) => id === point.feedbackPointId,
-      );
-      if (!feedback) return;
-      const value = feedbackValue(point, feedback, on);
-      setSim((current) => ({
-        ...current,
-        [feedback.id]: { ...current[feedback.id], value },
-      }));
-    },
   });
   return {
     ...controls,

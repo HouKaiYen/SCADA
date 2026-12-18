@@ -4,6 +4,7 @@ import {
   type Point,
   simValue,
   type LiveReadings,
+  pointOnline,
 } from '@/features/equipment';
 
 /** 圖面座標，單位為原圖像素 */
@@ -312,17 +313,12 @@ export function lightingSwitches(
           (point) => point.equipmentId === equipment.id && canSwitch(point),
         )
         .map((point) => {
-          const address = data.addresses.find(
-            ({ id }) => id === point.addressId,
-          );
           return {
             id: point.id,
             name: point.pointName || '（未命名）',
             equipment: equipment.name,
             on: isOn(point, data, live),
-            online:
-              data.modules.find(({ id }) => id === address?.moduleId)?.online ??
-              false,
+            online: pointOnline(point, data),
           };
         }),
     );
