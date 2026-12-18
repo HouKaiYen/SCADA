@@ -277,7 +277,20 @@
     grid-column: 1 / -1;
   }
 
-  .lighting-preview__card .lighting-preview__toggle {
+  .lighting-preview__card .lighting-preview__state-text {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .lighting-preview__state-text[data-state='on'] {
+    color: #7a5a00;
+  }
+
+  .lighting-preview__state-text[data-state='offline'] {
+    color: #9a2b2b;
+  }
+
+  .lighting-preview__toggle {
     justify-self: end;
   }
 
