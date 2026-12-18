@@ -53,33 +53,34 @@ export function LightingSwitchRow({
           state={!online ? 'offline' : on ? 'on' : 'off'}
         />
       </span>
-      <button
-        type="button"
-        className="lighting-preview__toggle"
-        role="switch"
-        aria-checked={on}
-        aria-label={`${equipment} ${name}`}
-        disabled={!controllable}
-        onFocus={(event) => {
-          if (event.currentTarget.matches(':focus-visible')) onFocus?.(id);
-        }}
-        onBlur={() => onBlur?.()}
-        onClick={() => onToggle(id, !on)}
-      >
-        <EquipmentIcon
-          kind="switch"
-          state={!controllable ? 'offline' : on ? 'on' : 'off'}
-        />
-        <span>
-          {statusOnly
-            ? '僅顯示'
-            : !controllable
-              ? '離線'
-              : on
-                ? '開啟'
-                : '關閉'}
+      {statusOnly ? (
+        <span
+          className="lighting-preview__state-text"
+          data-state={!online ? 'offline' : on ? 'on' : 'off'}
+        >
+          {!online ? '離線' : on ? '亮' : '滅'}
         </span>
-      </button>
+      ) : (
+        <button
+          type="button"
+          className="lighting-preview__toggle"
+          role="switch"
+          aria-checked={on}
+          aria-label={`${equipment} ${name}`}
+          disabled={!controllable}
+          onFocus={(event) => {
+            if (event.currentTarget.matches(':focus-visible')) onFocus?.(id);
+          }}
+          onBlur={() => onBlur?.()}
+          onClick={() => onToggle(id, !on)}
+        >
+          <EquipmentIcon
+            kind="switch"
+            state={!controllable ? 'offline' : on ? 'on' : 'off'}
+          />
+          <span>{!controllable ? '離線' : on ? '開啟' : '關閉'}</span>
+        </button>
+      )}
     </div>
   );
 }
