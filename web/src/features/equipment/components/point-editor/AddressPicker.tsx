@@ -12,10 +12,8 @@ import {
   bitLabel,
   pointsOnAddress,
   sourceUsers,
-  type Decoding,
   type EquipmentData,
 } from '@/features/equipment/model/equipment';
-import { decodeKinds } from '@/features/equipment/model/point-shared';
 import '../equipment.css';
 
 /** 從 ② 建好的通訊位址挑選點位來源；預設只顯示未使用的位址。 */
@@ -29,15 +27,14 @@ export function AddressPicker({
   data: EquipmentData;
   initialModule?: string;
   title: string;
-  /** kind 為暫存器的解碼方式；位元位址與 BACnet 物件由位址決定 */
-  onPick: (address: Address, kind: Decoding['kind']) => void;
+  /** 挑選位址即綁定；暫存器先當數值，解碼方式綁定後再到點位設定修改 */
+  onPick: (address: Address) => void;
   onCancel: () => void;
 }) {
   const [moduleId, setModuleId] = useState(
     initialModule ?? data.modules[0]?.id ?? '',
   );
   const [unusedOnly, setUnusedOnly] = useState(true);
-  const [kind, setKind] = useState<Decoding['kind']>('number');
   const bacnet = data.modules.some(
     (item) => item.id === moduleId && isBacnet(item),
   );
@@ -56,10 +53,10 @@ export function AddressPicker({
     );
     return [...points, ...sources];
   };
+  const hasRegisters = addresses.some((item) => isRegister(item.area));
   const visible = addresses.filter(
     (item) => !unusedOnly || usage(item).length === 0,
   );
-  const hasRegisters = addresses.some((item) => isRegister(item.area));
 
   return (
     <div className="address-picker" role="dialog" aria-label={title}>
@@ -79,23 +76,6 @@ export function AddressPicker({
             <ModuleOptions modules={data.modules} />
           </select>
         </label>
-        {hasRegisters && (
-          <label>
-            暫存器解碼方式
-            <select
-              value={kind}
-              onChange={(event) =>
-                setKind(event.target.value as Decoding['kind'])
-              }
-            >
-              {decodeKinds.map((item) => (
-                <option key={item.kind} value={item.kind}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
         <label className="check-row">
           <input
             type="checkbox"
@@ -153,7 +133,7 @@ export function AddressPicker({
                       type="button"
                       disabled={taken}
                       title={taken ? `此${noun}已被使用` : undefined}
-                      onClick={() => onPick(item, kind)}
+                      onClick={() => onPick(item)}
                     >
                       選擇
                     </button>
