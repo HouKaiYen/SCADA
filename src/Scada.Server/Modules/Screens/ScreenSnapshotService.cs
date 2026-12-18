@@ -1,0 +1,75 @@
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using Scada.Server.Database;
+using Scada.Server.Modules.Acquisition;
+using Scada.Server.Modules.Equipment;
+using Scada.Server.Modules.Points;
+using Scada.Server.Modules.Site;
+
+namespace Scada.Server.Modules.Screens;
+
+/// <summary>
+/// 監控畫面的資料快照：一個畫面上有哪些設備與點位（不含通訊位址）以及各點位目前的讀值。
+/// 畫面識別目前支援子系統頁面 <c>page:{子系統代碼}:{頁面識別碼}</c>。
+/// </summary>
+internal sealed partial class ScreenSnapshotService(ScadaDbContext database, EquipmentPointService equipmentPoints)
+{
+    private sealed record SampleRow(Guid PointId, bool Enabled, PointSample? Sample);
+
+    /// <summary>解析畫面識別；不是子系統頁面時回傳 false。</summary>
+    internal static bool TryParsePage(string screen, out string subsystemId, out Guid pageId)
+    {
+        subsystemId = "";
+        pageId = Guid.Empty;
+        Match match = PageScreen().Match(screen);
+        if (!match.Success || !Guid.TryParse(match.Groups[2].Value, out pageId))
+        {
+            return false;
+        }
+        subsystemId = match.Groups[1].Value;
+        return true;
+    }
+
+    public async Task<OperationResult> PageSnapshotAsync(string screen, string subsystemId, Guid pageId, CancellationToken token)
+    {
+        if (!await database.Set<SiteSubsystemPage>().AnyAsync(link => link.SubsystemId == subsystemId && link.PageId == pageId, token))
+        {
+            return OperationResult.Missing;
+        }
+
+        List<EquipmentItem> items = await database.Set<EquipmentItem>().AsNoTracking()
+            .Where(item => item.SubsystemId == subsystemId && item.PageId == pageId)
+            .OrderBy(item => item.Name).ThenBy(item => item.Id).ToListAsync(token);
+
+        List<object> equipment = [];
+        foreach (EquipmentItem item in items)
+        {
+            equipment.Add(await equipmentPoints.MonitoringViewAsync(item, token));
+        }
+
+        Guid[] equipmentIds = [.. items.Select(item => item.Id)];
+        Guid[] pointIds = await database.Set<EquipmentPoint>().AsNoTracking()
+            .Where(point => equipmentIds.Contains(point.EquipmentId)).Select(point => point.PointId).ToArrayAsync(token);
+        DbSet<PointSample> samples = database.Set<PointSample>();
+        List<SampleRow> readings = await database.Set<Point>().AsNoTracking().Where(point => pointIds.Contains(point.Id))
+            .Select(point => new SampleRow(point.Id, point.Enabled, samples.Where(item => item.PointId == point.Id)
+                .OrderByDescending(item => item.SampledAt).FirstOrDefault())).ToListAsync(token);
+
+        return OperationResult.Completed(new
+        {
+            screen,
+            equipment,
+            samples = readings.Select(item => new
+            {
+                item.PointId,
+                value = item.Enabled ? item.Sample?.Value : null,
+                sampledAt = item.Sample?.SampledAt,
+                version = item.Sample?.Version,
+                quality = item.Enabled ? item.Sample?.Quality ?? "noData" : "disabled"
+            })
+        });
+    }
+
+    [GeneratedRegex("^page:([a-z0-9][a-z0-9-]{0,31}):([0-9a-fA-F-]{36})$", RegexOptions.CultureInvariant)]
+    private static partial Regex PageScreen();
+}

@@ -182,6 +182,27 @@ async function verifyPointPublishing(client, send, errorCodes, operator, ahu, f5
   assert.equal(listed.find(item => item.id === ahu).pointCount, 6);
   console.log('PASS: equipment-points / publish cross-module points, register bits and multiplier source activation');
 
+  // 監控畫面快照：操作員可讀，內容含設備與點位讀值，但沒有通訊位址
+  const page = listed.find(item => item.id === ahu).pageId;
+  const screen = '/api/screens/page:hvac:' + page + '/snapshot';
+  assert.equal((await send('GET', screen, undefined, '')).status, 401);
+  const snapshot = await (await send('GET', screen, undefined, operator)).json();
+  assert.equal(snapshot.screen, 'page:hvac:' + page);
+  const monitored = snapshot.equipment.find(item => item.id === ahu);
+  assert.equal(monitored.runPointId, id.run);
+  assert.deepEqual(monitored.cardRows, body.cardRows);
+  assert.deepEqual(monitored.points.map(point => point.id), points.map(point => point.id));
+  assert.ok(monitored.points.every(point => point.addressId === null
+    && point.decode.multiplierSourceId === null && point.decode.decimalPlacesSourceId === null));
+  assert.equal(monitored.points.find(point => point.id === id.fault).decode.invert, true);
+  assert.deepEqual(snapshot.samples.map(item => item.pointId).sort(), points.map(point => point.id).sort());
+  assert.ok(!JSON.stringify(snapshot).includes(a.coil0));
+  // 頁面不屬於該子系統或不存在：看得到設定的工程人員得 404，沒有授權的操作員得 403
+  assert.equal((await send('GET', '/api/screens/page:hvac:' + crypto.randomUUID() + '/snapshot')).status, 404);
+  assert.equal((await send('GET', '/api/screens/page:power:' + page + '/snapshot')).status, 404);
+  assert.equal((await send('GET', '/api/screens/page:power:' + page + '/snapshot', undefined, operator)).status, 403);
+  assert.equal((await send('GET', '/api/screens/overview/snapshot')).status, 404);
+
   const next = { ...body, revision: 2 };
   const extra = (point) => ({ ...next, points: [...points, { id: crypto.randomUUID(), name: '附加', ...point }] });
   const missing = extra({ addressId: a.hr5, decode: { mode: 'registers', format: 'float32' } });
