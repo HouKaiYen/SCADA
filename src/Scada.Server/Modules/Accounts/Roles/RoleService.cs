@@ -74,6 +74,30 @@ internal sealed class RoleService(ScadaDbContext database)
         return OperationResult.Completed(new { id, name });
     }
 
+    /// <summary>刪除自訂角色；內建角色與仍有帳號使用的角色不可刪除，授權隨角色一併移除。</summary>
+    public async Task<OperationResult> DeleteAsync(string id, CancellationToken token)
+    {
+        if (!ValidId(id))
+        {
+            return OperationResult.Invalid;
+        }
+        await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(token);
+        await database.Database.ExecuteSqlRawAsync("LOCK TABLE scada_accounts IN SHARE ROW EXCLUSIVE MODE", token);
+        AccessRole? role = await database.Set<AccessRole>().FindAsync([id], token);
+        if (role is null)
+        {
+            return OperationResult.Missing;
+        }
+        if (role.IsBuiltIn || await database.Accounts.AnyAsync(account => account.Role == id, token))
+        {
+            return OperationResult.Conflict;
+        }
+        database.Remove(role);
+        await database.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return OperationResult.Completed(new { id });
+    }
+
     public async Task<OperationResult> AssignAsync(string username, string? roleId, CancellationToken token)
     {
         if (roleId is null || !ValidId(roleId))

@@ -163,6 +163,8 @@ try {
     await verifyGraphicBackup(url, administrator, cameraViewer);
     await verifyPointBinding(url, administrator);
     await verifyPointReferences(client, url, administrator);
+    // 稽核查詢只回傳最近 200 筆：放在產生大量稽核事件的授權與設備情境之前
+    await verifyAudit(url, administrator);
     await verifyPointBindingImport(url, administrator);
     await verifyPointDecoding(client, url, administrator);
     await verifyEnergyUsage(client, url, administrator);
@@ -171,8 +173,7 @@ try {
     await verifyEquipmentPoints(client, url, administrator);
     await verifyEquipmentLocks(url, administrator);
     await verifyEquipmentPointControl(client, url, administrator);
-    await verifyAudit(url, administrator);
-    // 稽核查詢只回傳最近 200 筆；通訊測試產生大量稽核事件，放在稽核驗收之後。
+    // 通訊測試產生大量稽核事件，放在稽核驗收之後。
     await verifyAcquisitionConnections(client, url, administrator);
     await verifyModbusConfiguration(client);
     await verifyModbusTcp(client, url, administrator);
