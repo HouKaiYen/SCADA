@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   emptyAlarm,
+  type Equipment,
   type EquipmentData,
   type Point,
 } from '@/features/equipment';
@@ -195,6 +196,8 @@ describe('照明開關', () => {
         equipment: '公共照明',
         on: true,
         online: true,
+        controllable: true,
+        statusOnly: false,
       },
       {
         id: '代碼開關',
@@ -202,8 +205,67 @@ describe('照明開關', () => {
         equipment: '公共照明',
         on: false,
         online: true,
+        controllable: true,
+        statusOnly: false,
       },
     ]);
+  });
+
+  const only = (equipment: Equipment, points: Point[]) =>
+    lightingSwitches(
+      {
+        ...data,
+        equipment: [equipment],
+        points,
+      },
+      '3F',
+      { 控制: 0, 狀態: 1, 設備狀態: 1 },
+    );
+  const lamp: Equipment = {
+    id: 'l-3f',
+    name: '公共照明',
+    subsystemId: 'lighting',
+    pageId: '3F',
+  };
+
+  it('沒有實際值時取設備的狀態點位，操作的仍是控制點位', () => {
+    const [row] = only({ ...lamp, runPointId: '設備狀態' }, [
+      point('控制', {}),
+      point('設備狀態', { writable: false }),
+    ]);
+    expect(row).toMatchObject({ id: '控制', on: true, controllable: true });
+  });
+
+  it('實際值優先於設備的狀態點位；兩者都沒有時用控制點位自己的讀值', () => {
+    const [byFeedback] = only({ ...lamp, runPointId: '設備狀態' }, [
+      point('控制', { feedbackPointId: '狀態' }),
+      point('狀態', { writable: false }),
+      point('設備狀態', { writable: false }),
+    ]);
+    expect(byFeedback.on).toBe(true);
+    const [own] = only(lamp, [point('控制', {})]);
+    expect(own).toMatchObject({ id: '控制', on: false, controllable: true });
+  });
+
+  it('只有狀態點位的設備仍列出，但不能操作', () => {
+    const rows = only({ ...lamp, runPointId: '狀態' }, [
+      point('狀態', { writable: false }),
+    ]);
+    expect(rows).toEqual([
+      {
+        id: '狀態',
+        name: '狀態',
+        equipment: '公共照明',
+        on: true,
+        online: true,
+        controllable: false,
+        statusOnly: true,
+      },
+    ]);
+  });
+
+  it('沒有控制點位也沒有狀態點位的設備不列出', () => {
+    expect(only(lamp, [point('其他', { writable: false })])).toEqual([]);
   });
 
   it('每個開關底下列出多個燈具，開關已移除的另列', () => {

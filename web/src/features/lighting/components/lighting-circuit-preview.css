@@ -103,7 +103,7 @@
 
 .lighting-preview__switch-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
@@ -123,6 +123,11 @@
 
 .lighting-preview__switch-row small {
   color: #50617a;
+}
+
+.lighting-preview__status .equipment-icon {
+  width: 32px;
+  height: 32px;
 }
 
 .lighting-preview__toggle {
