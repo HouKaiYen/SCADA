@@ -6,97 +6,130 @@ import {
 import { DimmerControl } from './LightingDimmers';
 import { LightingSwitchRow } from './LightingSwitchRow';
 
+/** 只有分開顯示狀態或只顯示狀態的設備，標題列才有整體狀態標籤；只綁開關時開關本身就是狀態。 */
+const hasChip = ({ separateStatus, statusOnly }: LightingSwitch) =>
+  separateStatus || statusOnly;
 const chipState = ({ online, on }: LightingSwitch) =>
   !online ? 'offline' : on ? 'on' : 'off';
 const chipText = ({ online, on }: LightingSwitch) =>
   !online ? '離線' : on ? '亮' : '滅';
 
+export const cardId = (equipmentId: string) => `lighting-card-${equipmentId}`;
+
 /**
  * 照明設備卡片：同一台設備的開關（含狀態圖示）與調光放在同一張卡片，
- * 卡片標題為設備名稱。滑過開關可在圖面標示控制範圍（由呼叫端處理）。
+ * 卡片標題為設備名稱。滑過或點選卡片時，圖面標示它的控制範圍（由呼叫端處理）；
+ * 圖面上滑過或點選範圍時，對應的卡片同樣標示。
  */
 export function LightingEquipmentCards({
   switches,
   dimmers,
-  previewed,
+  previewedEquipment,
+  selectedEquipment,
   onToggle,
   onDim,
   onEnter,
   onLeave,
   onTouch,
+  onSelect,
   onFocus,
   onBlur,
 }: {
   switches: readonly LightingSwitch[];
   dimmers: readonly LightingDimmer[];
-  /** 正在標示範圍的開關 */
-  previewed?: readonly string[];
+  /** 正在標示範圍的設備（滑過、聚焦或點選固定） */
+  previewedEquipment?: string;
+  /** 點選固定的設備 */
+  selectedEquipment?: string;
   onToggle: (id: string, on: boolean) => void;
   onDim: (id: string, value: number) => void;
-  /** 滑鼠移到卡片：該設備所有開關的識別碼 */
-  onEnter?: (ids: readonly string[]) => void;
+  onEnter?: (equipmentId: string) => void;
   onLeave?: () => void;
-  onTouch?: (ids: readonly string[]) => void;
-  onFocus?: (id: string) => void;
+  onTouch?: (equipmentId: string) => void;
+  onSelect?: (equipmentId: string) => void;
+  onFocus?: (switchId: string) => void;
   onBlur?: () => void;
 }) {
   return (
     <div className="lighting-preview__cards">
-      {groupByEquipment(switches, dimmers).map((group) => (
-        <section
-          className="lighting-preview__card"
-          key={group.equipmentId}
-          aria-label={group.equipment}
-          data-previewed={
-            group.switches.some(({ id }) => previewed?.includes(id)) ||
-            undefined
-          }
-          onPointerEnter={(event) => {
-            if (event.pointerType === 'mouse')
-              onEnter?.(group.switches.map(({ id }) => id));
-          }}
-          onPointerLeave={(event) => {
-            if (event.pointerType === 'mouse') onLeave?.();
-          }}
-          onPointerDown={(event) => {
-            if (event.pointerType === 'touch')
-              onTouch?.(group.switches.map(({ id }) => id));
-          }}
-        >
-          <div className="lighting-preview__card-head">
-            <h4>{group.equipment}</h4>
-            {group.switches[0] &&
-              (group.switches[0].separateStatus ||
-                group.switches[0].statusOnly) && (
+      {groupByEquipment(switches, dimmers).map((group) => {
+        const first = group.switches[0];
+        const hasRange = group.switches.length > 0;
+        return (
+          <section
+            className="lighting-preview__card"
+            id={cardId(group.equipmentId)}
+            key={group.equipmentId}
+            aria-label={group.equipment}
+            data-previewed={
+              (hasRange && previewedEquipment === group.equipmentId) ||
+              undefined
+            }
+            data-selected={selectedEquipment === group.equipmentId || undefined}
+            onPointerEnter={(event) => {
+              if (event.pointerType === 'mouse' && hasRange)
+                onEnter?.(group.equipmentId);
+            }}
+            onPointerLeave={(event) => {
+              if (event.pointerType === 'mouse') onLeave?.();
+            }}
+            onPointerDown={(event) => {
+              if (event.pointerType === 'touch' && hasRange)
+                onTouch?.(group.equipmentId);
+            }}
+            onClick={(event) => {
+              // 點在開關、滑桿、檔位按鈕上是操作設備，不是固定範圍
+              if ((event.target as HTMLElement).closest('button, input, label'))
+                return;
+              if (hasRange) onSelect?.(group.equipmentId);
+            }}
+          >
+            <div className="lighting-preview__card-head">
+              <h4>
+                {hasRange ? (
+                  <button
+                    type="button"
+                    className="lighting-preview__card-title"
+                    aria-pressed={selectedEquipment === group.equipmentId}
+                    title="點一下固定顯示這台設備的控制範圍，再點一下取消"
+                    onClick={() => onSelect?.(group.equipmentId)}
+                  >
+                    {group.equipment}
+                  </button>
+                ) : (
+                  group.equipment
+                )}
+              </h4>
+              {first && hasChip(first) && (
                 <span
                   className="lighting-preview__chip"
-                  data-state={chipState(group.switches[0])}
+                  data-state={chipState(first)}
                 >
-                  {chipText(group.switches[0])}
+                  {chipText(first)}
                 </span>
               )}
-          </div>
-          {group.switches.map((item) => (
-            <LightingSwitchRow
-              key={item.id}
-              item={item}
-              compact
-              previewed={previewed?.includes(item.id)}
-              onToggle={onToggle}
-              onFocus={onFocus}
-              onBlur={onBlur}
-            />
-          ))}
-          {group.dimmers.map((dimmer) => (
-            <DimmerControl
-              key={dimmer.id}
-              dimmer={dimmer}
-              onSet={onDim}
-              compact
-            />
-          ))}
-        </section>
-      ))}
+            </div>
+            {group.switches.map((item) => (
+              <LightingSwitchRow
+                key={item.id}
+                item={item}
+                compact
+                onToggle={onToggle}
+                onFocus={onFocus}
+                onBlur={onBlur}
+              />
+            ))}
+            {group.dimmers.map((dimmer) => (
+              <DimmerControl
+                key={dimmer.id}
+                dimmer={dimmer}
+                onSet={onDim}
+                compact
+              />
+            ))}
+          </section>
+        );
+      })}
     </div>
   );
 }

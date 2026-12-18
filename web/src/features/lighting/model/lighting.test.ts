@@ -13,7 +13,9 @@ import {
   edgeKeys,
   groupLights,
   labelPosition,
+  equipmentOfLight,
   groupByEquipment,
+  switchIdsOf,
   lightingDimmers,
   lightingSwitches,
   moveLight,
@@ -377,6 +379,31 @@ describe('照明功能綁定', () => {
     expect(lightingSwitches(equipmentOf({ lighting: {} }), '3F', {})).toEqual(
       [],
     );
+  });
+});
+
+describe('圖面範圍與設備互相對照', () => {
+  const sw = (id: string, equipmentId: string, equipment: string) =>
+    ({ id, equipmentId, equipment }) as never;
+  const switches = [
+    sw('s1', 'A', '111'),
+    sw('s2', 'A', '111'),
+    sw('s3', 'B', '222'),
+  ];
+
+  it('燈具對應到它的開關所屬的設備，開關已移除的對應不到', () => {
+    expect(
+      equipmentOfLight({ ...area, switchId: 's3' }, switches)?.equipmentId,
+    ).toBe('B');
+    expect(
+      equipmentOfLight({ ...area, switchId: '已刪除' }, switches),
+    ).toBeUndefined();
+  });
+
+  it('一台設備的所有開關識別碼；沒有選設備時為空', () => {
+    expect(switchIdsOf('A', switches)).toEqual(['s1', 's2']);
+    expect(switchIdsOf('C', switches)).toEqual([]);
+    expect(switchIdsOf(undefined, switches)).toEqual([]);
   });
 });
 
