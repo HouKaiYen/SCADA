@@ -11,8 +11,11 @@ export function LightingSwitchRow({
   onTouch,
   onFocus,
   onBlur,
+  compact,
 }: {
   item: LightingSwitch;
+  /** 在設備卡片內，名稱已由卡片標題表示，不重複顯示設備名稱 */
+  compact?: boolean;
   previewed?: boolean;
   onToggle: (id: string, on: boolean) => void;
   onEnter?: (id: string) => void;
@@ -38,7 +41,7 @@ export function LightingSwitchRow({
     >
       <div>
         <strong>{name}</strong>
-        <small>{equipment}</small>
+        {!compact && <small>{equipment}</small>}
       </div>
       <span
         className="lighting-preview__status"

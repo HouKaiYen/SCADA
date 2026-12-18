@@ -130,6 +130,29 @@
   height: 32px;
 }
 
+.lighting-preview__cards {
+  display: grid;
+  gap: 10px;
+}
+
+.lighting-preview__card {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid #c6d3e5;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.lighting-preview__card h4 {
+  margin: 0;
+}
+
+.lighting-preview__card .lighting-preview__switch-row,
+.lighting-preview__card .lighting-preview__dimmer {
+  margin: 0;
+}
+
 .lighting-preview__dimmer {
   display: grid;
   gap: 6px;

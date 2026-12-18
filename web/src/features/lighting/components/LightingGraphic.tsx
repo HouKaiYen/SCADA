@@ -16,8 +16,7 @@ import {
   scaleLights,
 } from '../model/lighting';
 import { loadLights } from '../api/lighting-store';
-import { LightingDimmers } from './LightingDimmers';
-import { LightingSwitchRow } from './LightingSwitchRow';
+import { LightingEquipmentCards } from './LightingEquipmentCards';
 import { LightingLegend, LightingPlan, LightShape } from './LightingPlan';
 
 /** 監控區照明：滑過開關顯示控制範圍，點選開關切換燈光。 */
@@ -135,26 +134,18 @@ export function LightingGraphic({
           {switches.length === 0 && (
             <p>本頁尚無照明開關，請由工程人員在「設備與點位」新增。</p>
           )}
-          <div
-            className="lighting-preview__switches"
-            role="group"
-            aria-label="照明控制開關"
-          >
-            {switches.map((item) => (
-              <LightingSwitchRow
-                key={item.id}
-                item={item}
-                previewed={previewed === item.id}
-                onToggle={toggle}
-                onEnter={setHovered}
-                onLeave={() => setHovered(undefined)}
-                onTouch={setTouched}
-                onFocus={setFocused}
-                onBlur={() => setFocused(undefined)}
-              />
-            ))}
-          </div>
-          <LightingDimmers dimmers={dimmers} onSet={dim} />
+          <LightingEquipmentCards
+            switches={switches}
+            dimmers={dimmers}
+            previewed={previewed}
+            onToggle={toggle}
+            onDim={dim}
+            onEnter={setHovered}
+            onLeave={() => setHovered(undefined)}
+            onTouch={setTouched}
+            onFocus={setFocused}
+            onBlur={() => setFocused(undefined)}
+          />
         </div>
       </div>
     </section>

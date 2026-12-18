@@ -1,14 +1,22 @@
 import { useState } from 'react';
 import type { LightingDimmer } from '../model/lighting';
 
-/** 無段調光：拖曳滑桿，放開或按方向鍵後送出，拖曳中只顯示數值。 */
-function SteplessDimmer({
-  dimmer,
-  onSet,
-}: {
+type Props = {
   dimmer: LightingDimmer;
   onSet: (id: string, value: number) => void;
-}) {
+  /** 在設備卡片內，不重複顯示設備名稱 */
+  compact?: boolean;
+};
+
+const Name = ({ dimmer, compact }: Pick<Props, 'dimmer' | 'compact'>) => (
+  <span className="lighting-preview__dimmer-name">
+    <strong>{dimmer.name}</strong>
+    {!compact && <small>{dimmer.equipment}</small>}
+  </span>
+);
+
+/** 無段調光：拖曳滑桿，放開或按方向鍵後送出，拖曳中只顯示數值。 */
+function SteplessDimmer({ dimmer, onSet, compact }: Props) {
   const [draft, setDraft] = useState<number>();
   const shown = draft ?? dimmer.value;
   const commit = () => {
@@ -19,10 +27,7 @@ function SteplessDimmer({
   return (
     <div className="lighting-preview__dimmer">
       <label>
-        <span className="lighting-preview__dimmer-name">
-          <strong>{dimmer.name}</strong>
-          <small>{dimmer.equipment}</small>
-        </span>
+        <Name dimmer={dimmer} compact={compact} />
         <input
           type="range"
           min={dimmer.min}
@@ -43,19 +48,10 @@ function SteplessDimmer({
 }
 
 /** 按鍵調光：每個檔位一個按鈕，目前的檔位反白。 */
-function StepsDimmer({
-  dimmer,
-  onSet,
-}: {
-  dimmer: LightingDimmer;
-  onSet: (id: string, value: number) => void;
-}) {
+function StepsDimmer({ dimmer, onSet, compact }: Props) {
   return (
     <div className="lighting-preview__dimmer">
-      <span className="lighting-preview__dimmer-name">
-        <strong>{dimmer.name}</strong>
-        <small>{dimmer.equipment}</small>
-      </span>
+      <Name dimmer={dimmer} compact={compact} />
       <div
         className="lighting-preview__steps"
         role="group"
@@ -77,24 +73,11 @@ function StepsDimmer({
   );
 }
 
-export function LightingDimmers({
-  dimmers,
-  onSet,
-}: {
-  dimmers: readonly LightingDimmer[];
-  onSet: (id: string, value: number) => void;
-}) {
-  if (dimmers.length === 0) return null;
-  return (
-    <div role="group" aria-label="照明調光">
-      <h3 className="lighting-preview__controls-title">調光</h3>
-      {dimmers.map((dimmer) =>
-        dimmer.kind === 'stepless' ? (
-          <SteplessDimmer key={dimmer.id} dimmer={dimmer} onSet={onSet} />
-        ) : (
-          <StepsDimmer key={dimmer.id} dimmer={dimmer} onSet={onSet} />
-        ),
-      )}
-    </div>
+/** 調光控制：無段為滑桿，按鍵為幾個檔位按鈕。 */
+export function DimmerControl(props: Props) {
+  return props.dimmer.kind === 'stepless' ? (
+    <SteplessDimmer {...props} />
+  ) : (
+    <StepsDimmer {...props} />
   );
 }
