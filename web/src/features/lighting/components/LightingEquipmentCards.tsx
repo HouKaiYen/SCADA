@@ -48,14 +48,16 @@ export function LightingEquipmentCards({
         >
           <div className="lighting-preview__card-head">
             <h4>{group.equipment}</h4>
-            {group.switches[0] && (
-              <span
-                className="lighting-preview__chip"
-                data-state={chipState(group.switches[0])}
-              >
-                {chipText(group.switches[0])}
-              </span>
-            )}
+            {group.switches[0] &&
+              (group.switches[0].separateStatus ||
+                group.switches[0].statusOnly) && (
+                <span
+                  className="lighting-preview__chip"
+                  data-state={chipState(group.switches[0])}
+                >
+                  {chipText(group.switches[0])}
+                </span>
+              )}
           </div>
           {group.switches.map((item) => (
             <LightingSwitchRow

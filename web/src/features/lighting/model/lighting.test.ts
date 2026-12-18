@@ -323,8 +323,24 @@ describe('照明功能綁定', () => {
         online: true,
         controllable: true,
         statusOnly: false,
+        separateStatus: false,
       },
     ]);
+  });
+
+  it('只綁開關控制時沒有分開的狀態，開關本身就是狀態；有狀態點位時才分開', () => {
+    const only = lightingSwitches(
+      equipmentOf({ lighting: { switchPointId: '控制' } }),
+      '3F',
+      {},
+    );
+    expect(only[0].separateStatus).toBe(false);
+    const both = lightingSwitches(
+      equipmentOf({ runPointId: '狀態', lighting: { switchPointId: '控制' } }),
+      '3F',
+      {},
+    );
+    expect(both[0].separateStatus).toBe(true);
   });
 
   it('開關控制與狀態顯示各自綁定：亮滅看狀態，操作送控制點位', () => {
@@ -338,6 +354,7 @@ describe('照明功能綁定', () => {
       on: true,
       controllable: true,
       statusOnly: false,
+      separateStatus: true,
     });
   });
 
@@ -352,6 +369,7 @@ describe('照明功能綁定', () => {
       on: true,
       controllable: false,
       statusOnly: true,
+      separateStatus: false,
     });
   });
 
@@ -394,6 +412,7 @@ describe('照明開關', () => {
         online: true,
         controllable: true,
         statusOnly: false,
+        separateStatus: true,
       },
       {
         id: '代碼開關',
@@ -404,6 +423,7 @@ describe('照明開關', () => {
         online: true,
         controllable: true,
         statusOnly: false,
+        separateStatus: false,
       },
     ]);
   });
@@ -466,6 +486,7 @@ describe('照明開關', () => {
         online: true,
         controllable: false,
         statusOnly: true,
+        separateStatus: false,
       },
     ]);
   });
