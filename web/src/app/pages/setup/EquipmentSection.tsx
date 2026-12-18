@@ -855,7 +855,7 @@ export function EquipmentSection({
                 </div>
                 {isMeter ? (
                   <MeterPreview equipment={equipment} data={data} sim={sim} />
-                ) : (
+                ) : isLighting ? null : (
                   <EquipmentPreview
                     equipment={equipment}
                     data={data}

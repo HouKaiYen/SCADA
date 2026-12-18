@@ -28,6 +28,8 @@ export type Light = PointLight | AreaLight;
 export type LightingSwitch = {
   readonly id: string;
   readonly name: string;
+  /** 所屬設備；同一設備的開關與調光顯示在同一張卡片 */
+  readonly equipmentId: string;
   readonly equipment: string;
   /** 亮或滅：取自狀態點位 */
   readonly on: boolean;
@@ -339,6 +341,7 @@ export function lightingSwitches(
       ) => ({
         id: point.id,
         name: point.pointName || '（未命名）',
+        equipmentId: equipment.id,
         equipment: equipment.name,
         on: isOn(status, live),
         online: online(status, data),
@@ -373,6 +376,7 @@ export function lightingSwitches(
 export type LightingDimmer = {
   readonly id: string;
   readonly name: string;
+  readonly equipmentId: string;
   readonly equipment: string;
   /** 無段為滑桿，按鍵為幾個檔位按鈕 */
   readonly kind: 'stepless' | 'steps';
@@ -409,6 +413,7 @@ export function lightingDimmers(
         {
           id: point.id,
           name: point.pointName || '（未命名）',
+          equipmentId: equipment.id,
           equipment: equipment.name,
           kind: config.mode,
           value: Number(simValue(point, {}, live)) || 0,
@@ -423,6 +428,43 @@ export function lightingDimmers(
         },
       ];
     });
+}
+
+export type LightingEquipmentGroup = {
+  readonly equipmentId: string;
+  readonly equipment: string;
+  readonly switches: readonly LightingSwitch[];
+  readonly dimmers: readonly LightingDimmer[];
+};
+
+/** 同一設備的開關與調光放在同一組（同一張卡片），依設備第一次出現的順序。 */
+export function groupByEquipment(
+  switches: readonly LightingSwitch[],
+  dimmers: readonly LightingDimmer[],
+): LightingEquipmentGroup[] {
+  const groups = new Map<string, LightingEquipmentGroup>();
+  const of = (item: { equipmentId: string; equipment: string }) =>
+    groups.get(item.equipmentId) ?? {
+      equipmentId: item.equipmentId,
+      equipment: item.equipment,
+      switches: [],
+      dimmers: [],
+    };
+  for (const item of switches) {
+    const group = of(item);
+    groups.set(item.equipmentId, {
+      ...group,
+      switches: [...group.switches, item],
+    });
+  }
+  for (const item of dimmers) {
+    const group = of(item);
+    groups.set(item.equipmentId, {
+      ...group,
+      dimmers: [...group.dimmers, item],
+    });
+  }
+  return [...groups.values()];
 }
 
 /** 依開關分組；開關已從「設備與點位」移除的燈具另列。 */

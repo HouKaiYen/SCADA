@@ -5,8 +5,7 @@ import type {
   Simulation,
 } from '@/features/equipment';
 import { lightingDimmers, lightingSwitches } from '../model/lighting';
-import { LightingDimmers } from './LightingDimmers';
-import { LightingSwitchRow } from './LightingSwitchRow';
+import { LightingEquipmentCards } from './LightingEquipmentCards';
 
 /**
  * 工程區的監控預覽：照明設備綁定的開關控制、狀態顯示與調光，畫面與監控頁相同。
@@ -48,31 +47,16 @@ export function LightingEquipmentPreview({
       {switches.length === 0 && dimmers.length === 0 ? (
         <p className="hint">綁定開關控制、狀態顯示或調光後即可預覽。</p>
       ) : (
-        <div className="lighting-preview__controls">
-          {switches.length > 0 && (
-            <div
-              className="lighting-preview__switches"
-              role="group"
-              aria-label="照明控制開關"
-            >
-              {switches.map((item) => (
-                <LightingSwitchRow
-                  key={item.id}
-                  item={item}
-                  onToggle={(id, on) =>
-                    setCommands((current) => ({ ...current, [id]: on }))
-                  }
-                />
-              ))}
-            </div>
-          )}
-          <LightingDimmers
-            dimmers={dimmers}
-            onSet={(id, value) =>
-              setLevels((current) => ({ ...current, [id]: value }))
-            }
-          />
-        </div>
+        <LightingEquipmentCards
+          switches={switches}
+          dimmers={dimmers}
+          onToggle={(id, on) =>
+            setCommands((current) => ({ ...current, [id]: on }))
+          }
+          onDim={(id, value) =>
+            setLevels((current) => ({ ...current, [id]: value }))
+          }
+        />
       )}
     </section>
   );

@@ -13,6 +13,7 @@ import {
   edgeKeys,
   groupLights,
   labelPosition,
+  groupByEquipment,
   lightingDimmers,
   lightingSwitches,
   moveLight,
@@ -225,6 +226,7 @@ describe('調光', () => {
       {
         id: '亮度',
         name: '亮度',
+        equipmentId: 'l-3f',
         equipment: '公共照明',
         kind: 'stepless',
         value: 40,
@@ -315,6 +317,7 @@ describe('照明功能綁定', () => {
       {
         id: '控制',
         name: '控制',
+        equipmentId: 'l-3f',
         equipment: '公共照明',
         on: true,
         online: true,
@@ -359,6 +362,25 @@ describe('照明功能綁定', () => {
   });
 });
 
+describe('同一設備同一張卡片', () => {
+  const sw = (id: string, equipmentId: string) =>
+    ({ id, equipmentId, equipment: equipmentId }) as never;
+
+  it('開關與調光依設備歸成一組，順序依設備第一次出現', () => {
+    const groups = groupByEquipment(
+      [sw('s1', 'A'), sw('s2', 'B')],
+      [sw('d2', 'B'), sw('d3', 'C')],
+    );
+    expect(
+      groups.map((g) => [g.equipmentId, g.switches.length, g.dimmers.length]),
+    ).toEqual([
+      ['A', 1, 0],
+      ['B', 1, 1],
+      ['C', 0, 1],
+    ]);
+  });
+});
+
 describe('照明開關', () => {
   it('只列本樓層照明設備中可開關的控制點位，開關狀態取自實際值', () => {
     const switches = lightingSwitches(data, '3F', { 狀態: 1, 代碼開關: '0' });
@@ -366,6 +388,7 @@ describe('照明開關', () => {
       {
         id: '開關',
         name: '開關',
+        equipmentId: 'l-3f',
         equipment: '公共照明',
         on: true,
         online: true,
@@ -375,6 +398,7 @@ describe('照明開關', () => {
       {
         id: '代碼開關',
         name: '代碼開關',
+        equipmentId: 'l-3f',
         equipment: '公共照明',
         on: false,
         online: true,
@@ -436,6 +460,7 @@ describe('照明開關', () => {
       {
         id: '狀態',
         name: '狀態',
+        equipmentId: 'l-3f',
         equipment: '公共照明',
         on: true,
         online: true,
