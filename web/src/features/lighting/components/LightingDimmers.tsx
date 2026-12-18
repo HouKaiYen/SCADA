@@ -50,7 +50,7 @@ function SteplessDimmer({ dimmer, onSet, compact }: Props) {
 /** 按鍵調光：每個檔位一個按鈕，目前的檔位反白。 */
 function StepsDimmer({ dimmer, onSet, compact }: Props) {
   return (
-    <div className="lighting-preview__dimmer">
+    <div className="lighting-preview__dimmer lighting-preview__dimmer--steps">
       <Name dimmer={dimmer} compact={compact} />
       <div
         className="lighting-preview__steps"
