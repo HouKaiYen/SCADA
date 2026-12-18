@@ -1756,3 +1756,36 @@
 .equipment-list .edit-lock-badge {
   color: #8a4b00;
 }
+
+/* 伺服器拒絕的欄位：紅色外框加旁邊的錯誤對話框（箭頭指向欄位） */
+.field-fault {
+  margin: 0.25rem 0;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #b42318;
+  border-radius: 6px;
+  background: #fff5f4;
+}
+
+.field-fault :is(input, select, textarea) {
+  border-color: #b42318;
+}
+
+.field-bubble {
+  position: relative;
+  margin-top: 0.5rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+  background: #b42318;
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+.field-bubble::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 14px;
+  border: 5px solid transparent;
+  border-top: 0;
+  border-bottom-color: #b42318;
+}

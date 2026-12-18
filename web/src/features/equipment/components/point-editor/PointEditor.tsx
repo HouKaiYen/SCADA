@@ -44,9 +44,21 @@ import {
   problemText,
   useSyncStatus,
 } from '@/features/equipment/api/use-sync-status';
+import { FieldFault } from '../FieldFault';
 import { ScaleFields } from './ScaleFields';
 import type { PointLinks } from '@/features/equipment/model/point-links';
 import '../equipment.css';
+
+/** 解碼區塊對應的伺服器欄位；狀態文字隨解碼一起顯示。 */
+const decodeFields = ['decode', 'states'];
+/** 已在欄位旁顯示原因的伺服器欄位，其餘原因列在點位設定頂端。 */
+const markedFields = [
+  'addressId',
+  'writable',
+  'feedbackPointId',
+  'alarm',
+  ...decodeFields,
+];
 
 /** 點位設定：設備、名稱、角色、解碼、狀態文字或單位、警報。 */
 export function PointEditor({
@@ -119,29 +131,33 @@ export function PointEditor({
   return (
     <div className="point-editor">
       {problem && <p className="field-error">⚠ {problem}</p>}
-      {rejected.map((item) => (
-        <p
-          key={`${item.field ?? ''}|${item.message}`}
-          className="field-error"
-          role="alert"
-        >
-          ⚠ 伺服器不接受：{problemText(item)}
-        </p>
-      ))}
+      {rejected
+        .filter((item) => !markedFields.includes(item.field ?? ''))
+        .map((item) => (
+          <p
+            key={`${item.field ?? ''}|${item.message}`}
+            className="field-error"
+            role="alert"
+          >
+            ⚠ 伺服器不接受：{problemText(item)}
+          </p>
+        ))}
 
-      <div className="point-address">
-        <span>
-          {objectType ? 'BACnet 物件：' : '通訊位址：'}
-          <strong>
-            {moduleName}｜{rangeLabel(point, data)}
-          </strong>
-        </span>
-        {onChangeAddress && (
-          <button type="button" onClick={onChangeAddress}>
-            {objectType ? '更換物件' : '更換位址'}
-          </button>
-        )}
-      </div>
+      <FieldFault problems={rejected} field="addressId">
+        <div className="point-address">
+          <span>
+            {objectType ? 'BACnet 物件：' : '通訊位址：'}
+            <strong>
+              {moduleName}｜{rangeLabel(point, data)}
+            </strong>
+          </span>
+          {onChangeAddress && (
+            <button type="button" onClick={onChangeAddress}>
+              {objectType ? '更換物件' : '更換位址'}
+            </button>
+          )}
+        </div>
+      </FieldFault>
 
       <label>
         設備
@@ -201,37 +217,39 @@ export function PointEditor({
             onChange={(event) => patch({ pointName: event.target.value })}
           />
         </label>
-        <label>
-          讀寫
-          <select
-            value={point.writable ? 'write' : 'read'}
-            disabled={!writableArea || readOnlyKind}
-            onChange={(event) => {
-              const writable = event.target.value === 'write';
-              if (!writable && point.writable) {
-                const warning = links.usageWarning(
-                  point.id,
-                  'control',
-                  '改為唯讀',
-                );
-                if (
-                  warning &&
-                  !window.confirm(`${warning}
+        <FieldFault problems={rejected} field="writable">
+          <label>
+            讀寫
+            <select
+              value={point.writable ? 'write' : 'read'}
+              disabled={!writableArea || readOnlyKind}
+              onChange={(event) => {
+                const writable = event.target.value === 'write';
+                if (!writable && point.writable) {
+                  const warning = links.usageWarning(
+                    point.id,
+                    'control',
+                    '改為唯讀',
+                  );
+                  if (
+                    warning &&
+                    !window.confirm(`${warning}
 確定改為唯讀？`)
-                )
-                  return;
-              }
-              patch(
-                writable
-                  ? { writable: true }
-                  : { writable: false, feedbackPointId: undefined },
-              );
-            }}
-          >
-            <option value="read">唯讀</option>
-            <option value="write">可控制</option>
-          </select>
-        </label>
+                  )
+                    return;
+                }
+                patch(
+                  writable
+                    ? { writable: true }
+                    : { writable: false, feedbackPointId: undefined },
+                );
+              }}
+            >
+              <option value="read">唯讀</option>
+              <option value="write">可控制</option>
+            </select>
+          </label>
+        </FieldFault>
       </div>
       {readOnlyKind && (
         <p className="hint">{pair ? '雙位元組合' : '位元欄位'}點位只能讀取。</p>
@@ -277,29 +295,31 @@ export function PointEditor({
         </p>
       )}
       {point.writable && (
-        <label>
-          實際值
-          <select
-            value={point.feedbackPointId ?? ''}
-            onChange={(event) =>
-              patch({ feedbackPointId: event.target.value || undefined })
-            }
-          >
-            <option value="">（無，只回報指令是否送出）</option>
-            {data.points
-              .filter(
-                (item) =>
-                  item.equipmentId === point.equipmentId &&
-                  item.id !== point.id &&
-                  !item.writable,
-              )
-              .map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.pointName || '（未命名）'}
-                </option>
-              ))}
-          </select>
-        </label>
+        <FieldFault problems={rejected} field="feedbackPointId">
+          <label>
+            實際值
+            <select
+              value={point.feedbackPointId ?? ''}
+              onChange={(event) =>
+                patch({ feedbackPointId: event.target.value || undefined })
+              }
+            >
+              <option value="">（無，只回報指令是否送出）</option>
+              {data.points
+                .filter(
+                  (item) =>
+                    item.equipmentId === point.equipmentId &&
+                    item.id !== point.id &&
+                    !item.writable,
+                )
+                .map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.pointName || '（未命名）'}
+                  </option>
+                ))}
+            </select>
+          </label>
+        </FieldFault>
       )}
       {point.writable && (
         <p className="hint">
@@ -309,33 +329,35 @@ export function PointEditor({
       )}
 
       {bitAddress && (
-        <fieldset className="decode-fields">
-          <legend>解碼</legend>
-          <label>
-            方式
-            <select
-              value={pair ? 'bitPair' : 'bit'}
-              onChange={(event) =>
-                commit(
-                  event.target.value === 'bitPair'
-                    ? toBitPair(point, data)
-                    : toSingleBit(point),
-                )
-              }
-            >
-              <option value="bit">單一位元</option>
-              <option value="bitPair">雙位元組合（兩個 DI 合成狀態）</option>
-            </select>
-          </label>
-          {decode.kind === 'bitPair' && (
-            <PairDecodeFields
-              point={point}
-              decode={decode}
-              data={data}
-              onChange={(next) => patch({ decode: next })}
-            />
-          )}
-        </fieldset>
+        <FieldFault problems={rejected} field={decodeFields}>
+          <fieldset className="decode-fields">
+            <legend>解碼</legend>
+            <label>
+              方式
+              <select
+                value={pair ? 'bitPair' : 'bit'}
+                onChange={(event) =>
+                  commit(
+                    event.target.value === 'bitPair'
+                      ? toBitPair(point, data)
+                      : toSingleBit(point),
+                  )
+                }
+              >
+                <option value="bit">單一位元</option>
+                <option value="bitPair">雙位元組合（兩個 DI 合成狀態）</option>
+              </select>
+            </label>
+            {decode.kind === 'bitPair' && (
+              <PairDecodeFields
+                point={point}
+                decode={decode}
+                data={data}
+                onChange={(next) => patch({ decode: next })}
+              />
+            )}
+          </fieldset>
+        </FieldFault>
       )}
       {decode.kind === 'analog' && (
         <label>
@@ -360,142 +382,149 @@ export function PointEditor({
         </p>
       )}
       {objectType && decode.kind === 'codeMap' && (
-        <fieldset className="decode-fields">
-          <legend>狀態代碼</legend>
-          <p className="hint">依廠商點表填入各代碼的意義，代碼自 1 起。</p>
-          <CodeRows
-            codes={decode.codes}
-            radix={decode.codeRadix ?? 10}
-            firstCode={1}
-            onChange={(codes) => patchDecode({ codes })}
-            onRadixChange={(codeRadix) => patchDecode({ codeRadix })}
-            iconFallback={point.icon ?? defaultPointIcon(point.decode.kind)}
-          />
-        </fieldset>
-      )}
-      {isRegister(address.area) && (
-        <fieldset className="decode-fields">
-          <legend>解碼</legend>
-          <label>
-            方式
-            <select
-              value={decode.kind}
-              onChange={(event) =>
-                changeKind(event.target.value as Decoding['kind'])
-              }
-            >
-              {decodeKinds.map((item) => (
-                <option key={item.kind} value={item.kind}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {decode.kind === 'number' && (
-            <>
-              <DataTypeFields
-                decode={decode}
-                address={address}
-                rangeText={rangeLabel(point, data)}
-                refs={usedAddresses(point, data.addresses).map((item) =>
-                  item ? addressRef(item) : '（未建立）',
-                )}
-                onChange={(values) => patchDecode(values)}
-              />
-              <section
-                className="decode-group"
-                aria-label="小數位、放大倍率與無效值"
-              >
-                <h4>小數位、放大倍率與無效值</h4>
-                <ScaleFields
-                  decode={decode}
-                  address={address}
-                  data={data}
-                  unit={point.unit}
-                  onChange={(values) => patchDecode(values)}
-                />
-              </section>
-            </>
-          )}
-          {decode.kind === 'registerBit' && (
-            <label>
-              位元（0–15）
-              <select
-                value={decode.bit}
-                onChange={(event) =>
-                  patchDecode({ bit: Number(event.target.value) })
-                }
-              >
-                {Array.from({ length: 16 }, (_, bit) => (
-                  <option key={bit} value={bit}>
-                    {bit}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {decode.kind === 'codeMap' && (
+        <FieldFault problems={rejected} field={decodeFields}>
+          <fieldset className="decode-fields">
+            <legend>狀態代碼</legend>
+            <p className="hint">依廠商點表填入各代碼的意義，代碼自 1 起。</p>
             <CodeRows
               codes={decode.codes}
               radix={decode.codeRadix ?? 10}
+              firstCode={1}
               onChange={(codes) => patchDecode({ codes })}
               onRadixChange={(codeRadix) => patchDecode({ codeRadix })}
               iconFallback={point.icon ?? defaultPointIcon(point.decode.kind)}
             />
-          )}
-          {decode.kind === 'bitField' && (
-            <BitFieldFields
-              decode={decode}
-              iconFallback={point.icon ?? defaultPointIcon(point.decode.kind)}
-              onChange={(next) =>
-                patch({
-                  decode: next,
-                  alarm: {
-                    ...point.alarm,
-                    condition: isNumeric(next)
-                      ? point.alarm.condition === 'code'
-                        ? 'high'
-                        : point.alarm.condition
-                      : 'code',
-                  },
-                })
-              }
-            />
-          )}
-        </fieldset>
+          </fieldset>
+        </FieldFault>
+      )}
+      {isRegister(address.area) && (
+        <FieldFault problems={rejected} field={decodeFields}>
+          <fieldset className="decode-fields">
+            <legend>解碼</legend>
+            <label>
+              方式
+              <select
+                value={decode.kind}
+                onChange={(event) =>
+                  changeKind(event.target.value as Decoding['kind'])
+                }
+              >
+                {decodeKinds.map((item) => (
+                  <option key={item.kind} value={item.kind}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {decode.kind === 'number' && (
+              <>
+                <DataTypeFields
+                  decode={decode}
+                  address={address}
+                  rangeText={rangeLabel(point, data)}
+                  refs={usedAddresses(point, data.addresses).map((item) =>
+                    item ? addressRef(item) : '（未建立）',
+                  )}
+                  onChange={(values) => patchDecode(values)}
+                />
+                <section
+                  className="decode-group"
+                  aria-label="小數位、放大倍率與無效值"
+                >
+                  <h4>小數位、放大倍率與無效值</h4>
+                  <ScaleFields
+                    decode={decode}
+                    address={address}
+                    data={data}
+                    unit={point.unit}
+                    onChange={(values) => patchDecode(values)}
+                  />
+                </section>
+              </>
+            )}
+            {decode.kind === 'registerBit' && (
+              <label>
+                位元（0–15）
+                <select
+                  value={decode.bit}
+                  onChange={(event) =>
+                    patchDecode({ bit: Number(event.target.value) })
+                  }
+                >
+                  {Array.from({ length: 16 }, (_, bit) => (
+                    <option key={bit} value={bit}>
+                      {bit}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {decode.kind === 'codeMap' && (
+              <CodeRows
+                codes={decode.codes}
+                radix={decode.codeRadix ?? 10}
+                onChange={(codes) => patchDecode({ codes })}
+                onRadixChange={(codeRadix) => patchDecode({ codeRadix })}
+                iconFallback={point.icon ?? defaultPointIcon(point.decode.kind)}
+              />
+            )}
+            {decode.kind === 'bitField' && (
+              <BitFieldFields
+                decode={decode}
+                iconFallback={point.icon ?? defaultPointIcon(point.decode.kind)}
+                onChange={(next) =>
+                  patch({
+                    decode: next,
+                    alarm: {
+                      ...point.alarm,
+                      condition: isNumeric(next)
+                        ? point.alarm.condition === 'code'
+                          ? 'high'
+                          : point.alarm.condition
+                        : 'code',
+                    },
+                  })
+                }
+              />
+            )}
+          </fieldset>
+        </FieldFault>
       )}
 
-      <PointAlarmFields
-        links={links}
-        point={point}
-        data={data}
-        onChange={onChange}
-        afterTexts={
-          binary && (
-            <>
-              <label className="check-row invert-row">
-                <input
-                  type="checkbox"
-                  checked={
-                    (decode.kind === 'bit' || decode.kind === 'registerBit') &&
-                    decode.invert === true
-                  }
-                  onChange={(event) =>
-                    patchDecode({ invert: event.target.checked || undefined })
-                  }
-                />
-                訊號反向（常閉接點）
-              </label>
-              <p className="hint invert-hint">
-                {(decode.kind === 'bit' || decode.kind === 'registerBit') &&
-                decode.invert
-                  ? `原始值 0 顯示「${point.onText || '1'}」、1 顯示「${point.offText || '0'}」${point.writable ? '；控制時寫入相反的值' : ''}。`
-                  : '勾選後原始值 0、1 互換，適用於常閉接點或反向輸出。'}
-              </p>
-            </>
-          )
-        }
-      />
+      <FieldFault problems={rejected} field="alarm">
+        <PointAlarmFields
+          links={links}
+          point={point}
+          data={data}
+          onChange={onChange}
+          afterTexts={
+            binary && (
+              <>
+                <label className="check-row invert-row">
+                  <input
+                    type="checkbox"
+                    checked={
+                      (decode.kind === 'bit' ||
+                        decode.kind === 'registerBit') &&
+                      decode.invert === true
+                    }
+                    onChange={(event) =>
+                      patchDecode({ invert: event.target.checked || undefined })
+                    }
+                  />
+                  訊號反向（常閉接點）
+                </label>
+                <p className="hint invert-hint">
+                  {(decode.kind === 'bit' || decode.kind === 'registerBit') &&
+                  decode.invert
+                    ? `原始值 0 顯示「${point.onText || '1'}」、1 顯示「${point.offText || '0'}」${point.writable ? '；控制時寫入相反的值' : ''}。`
+                    : '勾選後原始值 0、1 互換，適用於常閉接點或反向輸出。'}
+                </p>
+              </>
+            )
+          }
+        />
+      </FieldFault>
 
       {hasHistory(data, point) && (
         <PointHistoryFields
