@@ -14,9 +14,9 @@
 
 ## 2. 圖控版面保存
 
-- [ ] 2.1 遷移：`scada_graphic_pages` 背景可為空、`scada_graphic_settings`。以 `dotnet build SCADA.slnx`、`dotnet format SCADA.slnx --verify-no-changes --no-restore` 與 `pwsh -File tests/Test-CodeOrganization.ps1` 驗證，並確認既有圖控讀寫不變。
-- [ ] 2.2 子系統頁面的版面讀寫：`{subsystemId}-{pageId}` 識別、未儲存時回傳空版面、設備位置與燈具驗證、版本衝突 409。擴充 `web/tests/api/graphics.mjs` 驗證位置與燈具儲存後讀回、輪廓不足三點 400、無編輯權限 403、未授權頁面不可讀取。
-- [ ] 2.3 子系統標記大小與顯示名稱的讀寫與版本檢查。於 `graphics.mjs` 驗證預設值、儲存後套用所有頁面、不影響其他子系統。
+- [x] 2.1 遷移：`scada_graphic_pages` 背景可為空、`scada_graphic_settings`。以 `dotnet build SCADA.slnx`、`dotnet format SCADA.slnx --verify-no-changes --no-restore` 與 `pwsh -File tests/Test-CodeOrganization.ps1` 驗證，並確認既有圖控讀寫不變。
+- [x] 2.2 子系統頁面的版面讀寫：`{subsystemId}-{pageId}` 識別、未儲存時回傳空版面、設備位置與燈具驗證、版本衝突 409。擴充 `web/tests/api/graphics.mjs` 驗證位置與燈具儲存後讀回、輪廓不足三點 400、無編輯權限 403、未授權頁面不可讀取。
+- [x] 2.3 子系統標記大小與顯示名稱的讀寫與版本檢查。於 `graphics.mjs` 驗證預設值、儲存後套用所有頁面、不影響其他子系統。
 - [ ] 2.4 前端 `graphic-layout-store.ts` 與 `lighting-store.ts` 改接 API，設備讀值與控制使用即時訂閱與控制入口。在瀏覽器以工程與操作員兩個工作階段驗證儲存、重新載入、衝突提示與無控制權限時不顯示控制。
 
 ## 3. 攝影機

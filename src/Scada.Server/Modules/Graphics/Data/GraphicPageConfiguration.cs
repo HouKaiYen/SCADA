@@ -16,11 +16,11 @@ internal sealed class GraphicPageConfiguration : IEntityTypeConfiguration<Graphi
         entity.Property(page => page.Version).HasColumnName("version").IsConcurrencyToken()
             .HasComment("版本，儲存時比對以偵測多人同時修改");
         entity.Property(page => page.Layout).HasColumnName("layout").HasColumnType("jsonb")
-            .HasComment("版面內容（標記位置等）");
+            .HasComment("版面內容：舊圖控為點位標記陣列；子系統頁面為 {positions 設備位置, lights 燈具}");
         entity.Property(page => page.MediaType).HasColumnName("media_type").HasMaxLength(32)
-            .HasComment("背景圖檔格式，例如 image/png");
+            .HasComment("背景圖檔格式，例如 image/png；子系統頁面沒有背景");
         entity.Property(page => page.Background).HasColumnName("background")
-            .HasComment("背景圖檔內容");
+            .HasComment("背景圖檔內容；子系統頁面沒有背景，平面圖取自案場配置");
         entity.ToTable(table => table.HasComment("圖控頁面"));
     }
 }

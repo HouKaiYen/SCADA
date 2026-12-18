@@ -31,8 +31,12 @@ internal sealed partial class GraphicsService(ScadaDbContext database)
         PageRow? page = await database.Set<GraphicPage>().AsNoTracking().Where(page => page.Slug == slug)
             .Select(page => new PageRow(page.Slug, page.Title, page.Version, page.Layout)).SingleOrDefaultAsync(token);
         return page is null ? null : new PageInfo(page.Slug, page.Title, page.Version,
-            $"/api/graphics/{page.Slug}/background?v={page.Version}", JsonSerializer.Deserialize<Marker[]>(page.Layout, Json)!);
+            $"/api/graphics/{page.Slug}/background?v={page.Version}", LegacyMarkers(page.Layout));
     }
+
+    /// <summary>舊圖控的版面是點位標記陣列；子系統頁面的版面是物件，沒有點位標記。</summary>
+    private static Marker[] LegacyMarkers(string layout) =>
+        layout.StartsWith('[') ? JsonSerializer.Deserialize<Marker[]>(layout, Json)! : [];
 
     public async Task<OperationResult> GetAsync(string slug, CancellationToken token)
     {
@@ -48,7 +52,8 @@ internal sealed partial class GraphicsService(ScadaDbContext database)
 
     public Task<BackgroundRow?> BackgroundAsync(string slug, CancellationToken token) =>
         database.Set<GraphicPage>().AsNoTracking().Where(page => page.Slug == slug)
-            .Select(page => new BackgroundRow(page.Background, page.MediaType)).SingleOrDefaultAsync(token);
+            .Where(page => page.Background != null && page.MediaType != null)
+            .Select(page => new BackgroundRow(page.Background!, page.MediaType!)).SingleOrDefaultAsync(token);
 
     public async Task<OperationResult> SamplesAsync(string slug, CancellationToken token)
     {
@@ -97,7 +102,7 @@ internal sealed partial class GraphicsService(ScadaDbContext database)
         }
 
         GraphicPage? page = await database.Set<GraphicPage>().SingleOrDefaultAsync(candidate => candidate.Slug == slug, token);
-        if (page?.Version != input.Version)
+        if (page is { Background: null } || page?.Version != input.Version)
         {
             return OperationResult.Conflict;
         }

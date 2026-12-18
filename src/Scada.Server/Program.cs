@@ -85,6 +85,7 @@ builder.Services.AddScoped<EnergyUsageService>();
 builder.Services.AddScoped<DemandSimulationHistory>();
 builder.Services.AddScoped<AcquisitionService>();
 builder.Services.AddScoped<GraphicsService>();
+builder.Services.AddScoped<SubsystemGraphicsService>();
 builder.Services.AddScoped<ReliabilityService>();
 builder.Services.AddScoped<LicensingService>();
 builder.Services.AddScoped<SiteConfigurationService>();

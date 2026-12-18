@@ -22,6 +22,7 @@ import { verifyPointReferences } from './point-references.mjs';
 import { verifyRealtimeNotification } from './realtime.mjs';
 import { verifyPageSubscriptions } from './page-subscriptions.mjs';
 import { verifyRoleAccess } from './role-access.mjs';
+import { verifySubsystemGraphics } from './subsystem-graphics.mjs';
 import { controlSettings, verifyEquipmentControl } from './equipment-control.mjs';
 import { interlockSettings, verifyEquipmentInterlock } from './equipment-interlock.mjs';
 import { prepareEquipmentSchedules, verifyEquipmentSchedules } from './equipment-schedule.mjs';
@@ -169,6 +170,7 @@ try {
     await verifyPointDecoding(client, url, administrator);
     await verifyEnergyUsage(client, url, administrator);
     await verifyRoleAccess(url, administrator, client);
+    await verifySubsystemGraphics(url, administrator, client);
     await verifySiteConfiguration(url, administrator, client);
     await verifyEquipmentPoints(client, url, administrator);
     await verifyEquipmentLocks(url, administrator);
