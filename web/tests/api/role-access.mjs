@@ -66,6 +66,14 @@ export async function verifyRoleAccess(url, administrator, database) {
     for (const path of [page, page + '/samples']) {
       assert.equal((await request(path, viewer)).status, 403);
     }
+    // 刪除角色：內建角色與仍有帳號使用的角色不可刪除，找不到為 404，未使用的自訂角色可刪除
+    assert.equal((await request(roles + '/viewer', admin, 'DELETE')).status, 409);
+    assert.equal((await request(roles + '/engineer', admin, 'DELETE')).status, 409);
+    assert.equal((await request(role, admin, 'DELETE')).status, 409);
+    assert.equal((await request(roles + '/temporary', admin, 'PUT', roleBody('Temporary'))).status, 200);
+    assert.equal((await request(roles + '/temporary', viewer, 'DELETE')).status, 403);
+    assert.equal((await request(roles + '/temporary', admin, 'DELETE')).status, 200);
+    assert.equal((await request(roles + '/temporary', admin, 'DELETE')).status, 404);
     // 角色名稱不可與其他角色重複（忽略大小寫）
     assert.equal((await request(roles + '/duplicate', admin, 'PUT', roleBody('graphics TEST'))).status, 409);
     console.log('PASS: role-permissions / subsystem page isolation, built-in defaults, active session revocation, and last engineer');
