@@ -130,28 +130,68 @@
   height: 32px;
 }
 
+/* 照明設備卡片：標題列（設備名稱與整體狀態）＋開關列＋調光列 */
 .lighting-preview__cards {
   display: grid;
-  gap: 10px;
+  gap: 12px;
+  min-width: 0;
 }
 
 .lighting-preview__card {
   container: lighting-card / inline-size;
   display: grid;
-  gap: 6px;
-  padding: 10px;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
   border: 1px solid #c6d3e5;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #fff;
+  box-shadow: 0 1px 2px rgb(23 79 159 / 8%);
 }
 
-.lighting-preview__card h4 {
+.lighting-preview__card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lighting-preview__card-head h4 {
   margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lighting-preview__chip {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #50617a;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.lighting-preview__chip[data-state='on'] {
+  background: #fff1bf;
+  color: #7a5a00;
+}
+
+.lighting-preview__chip[data-state='offline'] {
+  background: #fdeaea;
+  color: #9a2b2b;
 }
 
 .lighting-preview__card .lighting-preview__switch-row,
 .lighting-preview__card .lighting-preview__dimmer {
+  min-width: 0;
   margin: 0;
+  padding: 8px 10px;
+  border: 1px solid #e1e8f1;
+  border-radius: 8px;
+  background: #f8fafc;
 }
 
 .lighting-preview__dimmer {
@@ -163,11 +203,24 @@
   border-radius: 8px;
 }
 
+/* 無段調光：名稱、滑桿、數值同一列 */
 .lighting-preview__dimmer label {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(80px, 140px) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+}
+
+.lighting-preview__dimmer input[type='range'] {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+.lighting-preview__dimmer output {
+  min-width: 3.2em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .lighting-preview__dimmer-name strong,
@@ -179,26 +232,32 @@
   color: #50617a;
 }
 
-/* 按鍵調光：名稱與檔位排成同一列，檔位平均分配寬度；每個檔位至少 32px，空間真的不夠時才換行 */
+/* 按鍵調光：名稱與檔位同一列，檔位平均分配寬度，名稱太長以刪節號截斷，不換行 */
 .lighting-preview__dimmer--steps {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
+  gap: 10px;
 }
 
-/* 檔位固定排成一列，平均分配寬度；名稱太長時以刪節號截斷，不換行 */
 .lighting-preview__steps {
   display: flex;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
 }
 
 .lighting-preview__steps button {
   flex: 1 1 0;
   min-width: 0;
-  padding: 4px 2px;
+  padding: 5px 4px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.lighting-preview__steps button[aria-pressed='true'] {
+  border-color: #174f9f;
+  background: #e9f2ff;
+  font-weight: 700;
 }
 
 .lighting-preview__dimmer-name,
@@ -208,7 +267,7 @@
   white-space: nowrap;
 }
 
-/* 卡片很窄時，名稱獨占一列，狀態圖示、開關與檔位排在下一列，都不換行 */
+/* 卡片很窄時：名稱獨占一列，控制在下一列，仍不換行 */
 @container lighting-card (max-width: 259px) {
   .lighting-preview__card .lighting-preview__switch-row {
     grid-template-columns: auto minmax(0, 1fr);
@@ -222,15 +281,17 @@
     justify-self: end;
   }
 
+  .lighting-preview__dimmer label {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .lighting-preview__dimmer label .lighting-preview__dimmer-name {
+    grid-column: 1 / -1;
+  }
+
   .lighting-preview__dimmer--steps {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-.lighting-preview__steps button[aria-pressed='true'] {
-  border-color: #174f9f;
-  background: #e9f2ff;
-  font-weight: 700;
 }
 
 .lighting-preview__toggle {

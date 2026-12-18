@@ -6,6 +6,11 @@ import {
 import { DimmerControl } from './LightingDimmers';
 import { LightingSwitchRow } from './LightingSwitchRow';
 
+const chipState = ({ online, on }: LightingSwitch) =>
+  !online ? 'offline' : on ? 'on' : 'off';
+const chipText = ({ online, on }: LightingSwitch) =>
+  !online ? '離線' : on ? '亮' : '滅';
+
 /**
  * 照明設備卡片：同一台設備的開關（含狀態圖示）與調光放在同一張卡片，
  * 卡片標題為設備名稱。滑過開關可在圖面標示控制範圍（由呼叫端處理）。
@@ -41,7 +46,17 @@ export function LightingEquipmentCards({
           key={group.equipmentId}
           aria-label={group.equipment}
         >
-          <h4>{group.equipment}</h4>
+          <div className="lighting-preview__card-head">
+            <h4>{group.equipment}</h4>
+            {group.switches[0] && (
+              <span
+                className="lighting-preview__chip"
+                data-state={chipState(group.switches[0])}
+              >
+                {chipText(group.switches[0])}
+              </span>
+            )}
+          </div>
           {group.switches.map((item) => (
             <LightingSwitchRow
               key={item.id}
