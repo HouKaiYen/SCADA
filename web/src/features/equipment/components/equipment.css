@@ -1154,17 +1154,26 @@
   .equipment-layout[data-editing] > .equipment-detail {
     order: 0;
   }
+  /* 浮在畫面上的卡片：四周留縫、圓角、明顯陰影 */
   .equipment-layout > .side-editor {
     position: fixed;
     z-index: 30;
-    top: var(--header-height, 116px);
-    right: 0;
-    bottom: 0;
-    width: min(400px, 100%);
+    top: calc(var(--header-height, 116px) + 8px);
+    right: 12px;
+    bottom: 12px;
+    width: min(400px, calc(100vw - 24px));
+    height: auto;
     max-height: none;
     margin: 0;
-    border-radius: 0;
-    box-shadow: -8px 0 24px rgb(15 23 42 / 18%);
+    border-radius: 14px;
+    border: 1px solid #d5dde8;
+    box-shadow:
+      0 18px 48px rgb(15 23 42 / 28%),
+      0 4px 12px rgb(15 23 42 / 14%);
+    animation: side-editor-float 0.18s ease-out;
+  }
+  .equipment-layout > .side-editor .side-editor-head {
+    border-radius: 14px 14px 0 0;
   }
   .equipment-layout > .side-editor[data-empty] {
     display: none;
@@ -1177,6 +1186,17 @@
   .equipment-layout[data-editing] > .equipment-list {
     position: static;
     max-height: none;
+  }
+}
+@keyframes side-editor-float {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .equipment-layout > .side-editor {
+    animation: none;
   }
 }
 
@@ -1757,13 +1777,16 @@
   color: #8a4b00;
 }
 
-/* 伺服器拒絕的欄位：紅色外框加旁邊的錯誤對話框（箭頭指向欄位） */
+/* 錯誤欄位：紅框加浮動提示對話框；都不佔版面，欄位與表格位置維持不動 */
 .field-fault {
-  margin: 0.25rem 0;
-  padding: 0.35rem 0.5rem;
-  border: 1px solid #b42318;
+  position: relative;
   border-radius: 6px;
-  background: #fff5f4;
+}
+
+/* 區塊型欄位（解碼、警報等）才在外圍加紅框；單一欄位只把輸入框框線變紅 */
+.field-fault:not(:has(> label)) {
+  outline: 2px solid #b42318;
+  outline-offset: 2px;
 }
 
 .field-fault :is(input, select, textarea) {
@@ -1771,13 +1794,18 @@
 }
 
 .field-bubble {
-  position: relative;
-  margin-top: 0.5rem;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 8px;
+  z-index: 5;
+  max-width: min(22rem, 100%);
   padding: 0.35rem 0.6rem;
   border-radius: 6px;
   background: #b42318;
   color: #fff;
   font-size: 0.85rem;
+  box-shadow: 0 4px 12px rgb(15 23 42 / 25%);
+  pointer-events: none;
 }
 
 .field-bubble::before {

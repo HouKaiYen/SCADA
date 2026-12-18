@@ -45,6 +45,7 @@ import {
   useSyncStatus,
 } from '@/features/equipment/api/use-sync-status';
 import { FieldFault } from '../FieldFault';
+import type { PointProblem } from '@/features/equipment/api/equipment-source';
 import { ScaleFields } from './ScaleFields';
 import type { PointLinks } from '@/features/equipment/model/point-links';
 import '../equipment.css';
@@ -59,6 +60,13 @@ const markedFields = [
   'alarm',
   ...decodeFields,
 ];
+
+/** 點位名稱必填，且不超過 160 字（與伺服器規則一致）。 */
+const pointNameProblem = (name: string) => {
+  const text = name.trim();
+  if (text.length === 0) return '請輸入點位名稱';
+  return text.length > 160 ? '點位名稱不可超過 160 字' : undefined;
+};
 
 /** 點位設定：設備、名稱、角色、解碼、狀態文字或單位、警報。 */
 export function PointEditor({
@@ -92,6 +100,18 @@ export function PointEditor({
   const objectType = objectTypeOf(address.area);
   const problem = pointProblem(point, data);
   const rejected = problemsOfPoint(useSyncStatus().problems, point.id);
+  // 名稱沒填或太長：當場標在輸入框上；伺服器對此只回籠統訊息，已標出就不再重複列在頂端
+  const nameProblem = pointNameProblem(point.pointName);
+  const nameFault: PointProblem[] = nameProblem
+    ? [
+        {
+          equipmentId: point.equipmentId,
+          pointId: point.id,
+          field: 'pointName',
+          message: nameProblem,
+        },
+      ]
+    : [];
 
   function patch(values: Partial<Point>) {
     commit(applyAlarmDefaults(point, { ...point, ...values }, place));
@@ -132,7 +152,11 @@ export function PointEditor({
     <div className="point-editor">
       {problem && <p className="field-error">⚠ {problem}</p>}
       {rejected
-        .filter((item) => !markedFields.includes(item.field ?? ''))
+        .filter(
+          (item) =>
+            !markedFields.includes(item.field ?? '') &&
+            !(nameProblem && item.field === undefined),
+        )
         .map((item) => (
           <p
             key={`${item.field ?? ''}|${item.message}`}
@@ -209,14 +233,17 @@ export function PointEditor({
       )}
 
       <div className="field-pair">
-        <label>
-          點位名稱
-          <input
-            value={point.pointName}
-            placeholder="例如 運轉回授"
-            onChange={(event) => patch({ pointName: event.target.value })}
-          />
-        </label>
+        <FieldFault problems={nameFault} field="pointName">
+          <label>
+            點位名稱
+            <input
+              value={point.pointName}
+              placeholder="例如 運轉回授"
+              aria-invalid={nameProblem ? true : undefined}
+              onChange={(event) => patch({ pointName: event.target.value })}
+            />
+          </label>
+        </FieldFault>
         <FieldFault problems={rejected} field="writable">
           <label>
             讀寫

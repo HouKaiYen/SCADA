@@ -2,7 +2,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, useEffect, type ReactNode } from 'react';
 import { LoadError, LoadingBlock } from '@/shared/ui';
 import { equipmentQuery } from '../api/equipment-queries';
-import { currentEquipmentState } from '../api/equipment-snapshot';
 import { watchEditCompletion } from '../api/equipment-flush';
 import {
   dismissSyncError,
@@ -10,11 +9,11 @@ import {
   registerEquipmentRefetch,
   reloadFromServer,
 } from '../api/equipment-sync';
-import { problemText, useSyncStatus } from '../api/use-sync-status';
+import { useSyncStatus } from '../api/use-sync-status';
 
 /**
  * 設備與點位載入完成後才顯示內容；只用於可讀取點位的工程人員。
- * 修改立即送到伺服器：儲存中顯示提示；伺服器不接受的點位內容保留在畫面上並列出原因（點位旁也有標記），
+ * 修改立即送到伺服器：儲存中顯示提示；伺服器不接受的點位內容保留在畫面上，原因只標在對應的欄位與點位列旁（頁面上方不另設橫幅），
  * 被他人更新時保留修改並提供重新讀取，其他失敗則以伺服器的內容重新載入畫面。
  */
 export function EquipmentGate({ children }: { children: ReactNode }) {
@@ -64,23 +63,6 @@ export function EquipmentGate({ children }: { children: ReactNode }) {
           </button>
         </div>
       )}
-      {status.problems.length > 0 && (
-        <div className="data-feedback data-feedback--error" role="alert">
-          <strong>有 {status.problems.length} 項修改伺服器不接受</strong>
-          <ul>
-            {status.problems.map((item) => (
-              <li
-                key={`${item.pointId ?? ''}|${item.field ?? ''}|${item.message}`}
-              >
-                {pointNameOf(item.pointId) &&
-                  `「${pointNameOf(item.pointId)}」`}
-                {problemText(item)}
-              </li>
-            ))}
-          </ul>
-          <span>已標在對應的點位旁，改對後會自動再送出。</span>
-        </div>
-      )}
       {status.error && !status.conflict && status.problems.length === 0 && (
         <div className="data-feedback data-feedback--error" role="alert">
           <strong>修改未儲存</strong>
@@ -103,9 +85,3 @@ export function EquipmentGate({ children }: { children: ReactNode }) {
     </>
   );
 }
-
-const pointNameOf = (pointId?: string) =>
-  pointId === undefined
-    ? undefined
-    : currentEquipmentState().points.find((item) => item.id === pointId)
-        ?.pointName;
