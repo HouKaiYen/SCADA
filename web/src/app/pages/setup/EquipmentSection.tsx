@@ -4,9 +4,10 @@ import {
   type Address,
 } from '@/features/communication';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { sessionQuery } from '@/features/auth';
+import { LightingEquipmentPreview } from '@/features/lighting';
 import { StatusBadge } from '@/shared/ui';
 import {
   refreshAlarmTexts,
@@ -19,7 +20,14 @@ import {
   firePanelTypes,
   isFirePanel,
   IconPicker,
-  LightingFunctions,
+  LightingSlots,
+  bindSlot,
+  lightingSlotLabel,
+  slotBindProblem,
+  slotPoint,
+  unbindSlot,
+  withSlots,
+  type LightingSlot,
   defaultEquipmentIcon,
   accessSummary,
   alarmLevelOf,
@@ -68,7 +76,30 @@ import { boardPlacement, pointLinks } from './point-links';
 import { MeterPreview } from '@/features/energy';
 import { SubsystemSelect, hasPages } from '@/features/subsystems';
 
-type Picking = { mode: 'add' } | { mode: 'replace'; pointId: string };
+type Picking =
+  | { mode: 'add' }
+  | { mode: 'replace'; pointId: string }
+  /** 為照明設備的功能格綁定位址；格子已有點位時為更換位址 */
+  | { mode: 'slot'; slot: LightingSlot };
+
+/** 照明設備的「其他點位」收合在功能格下方；其他子系統直接顯示。 */
+function OtherPoints({
+  grouped,
+  count,
+  children,
+}: {
+  grouped: boolean;
+  count: number;
+  children: ReactNode;
+}) {
+  if (!grouped) return <>{children}</>;
+  return (
+    <details className="other-points" open={count > 0}>
+      <summary>其他點位（{count}）：例如故障、過載警報</summary>
+      {children}
+    </details>
+  );
+}
 
 /** ③ 主要流程：依子系統與頁面建立設備，在設備底下挑選通訊位址綁定為點位。 */
 /** 刪除點位時一併說明受影響的排程與連動。 */
@@ -116,6 +147,7 @@ export function EquipmentSection({
   const session = useQuery(sessionQuery);
   const locks = useEditLocks().data ?? [];
   const [picking, setPicking] = useState<Picking>();
+  const [slotMessage, setSlotMessage] = useState<string>();
   const [adding, setAdding] = useState(false);
   const [copying, setCopying] = useState(false);
   const [sim, setSim] = useState<Simulation>({});
@@ -142,6 +174,7 @@ export function EquipmentSection({
     setSelected(id);
     setSelectedPoint(undefined);
     setPicking(undefined);
+    setSlotMessage(undefined);
     setSim({});
   }
 
@@ -172,6 +205,22 @@ export function EquipmentSection({
 
   function pick(address: Address, kind: Decoding['kind']) {
     if (!equipment || !picking) return;
+    if (picking.mode === 'slot') {
+      const problem = slotBindProblem(picking.slot, address);
+      if (problem) {
+        setSlotMessage(problem);
+        return;
+      }
+      const next = bindSlot(data, equipment, picking.slot, address);
+      onChange(next);
+      const placed = next.equipment.find((item) => item.id === equipment.id);
+      setSelectedPoint(
+        placed && slotPoint(placed, next.points, picking.slot)?.id,
+      );
+      setSlotMessage(undefined);
+      setPicking(undefined);
+      return;
+    }
     const decode = placeBits(
       decodeFor(address.area, kind),
       data.points,
@@ -208,7 +257,19 @@ export function EquipmentSection({
   }
 
   const isMeter = equipment?.subsystemId === energySubsystem;
-  const rows = equipment ? pointRows(equipment, points) : [];
+  const isLighting = equipment?.subsystemId === 'lighting';
+  // 照明設備的三個功能格各綁一個點位，不再列在「其他點位」
+  const slotPointIds = new Set(
+    equipment && isLighting
+      ? (['switch', 'status', 'dimmer'] as const).flatMap((slot) => {
+          const bound = slotPoint(withSlots(equipment, points), points, slot);
+          return bound ? [bound.id] : [];
+        })
+      : [],
+  );
+  const rows = (equipment ? pointRows(equipment, points) : []).filter(
+    (row) => !(row.point && slotPointIds.has(row.point.id)),
+  );
   const sideOpen =
     picking !== undefined || (point && pointAddress) !== undefined;
   function closeSide() {
@@ -445,7 +506,7 @@ export function EquipmentSection({
                       fallback={defaultEquipmentIcon(equipment.subsystemId)}
                       onChange={(icon) => updateEquipment({ icon })}
                     />
-                    {equipment.subsystemId !== 'lighting' && (
+                    {!isLighting && (
                       <label>
                         狀態點位
                         <select
@@ -471,13 +532,6 @@ export function EquipmentSection({
                             ))}
                         </select>
                       </label>
-                    )}
-                    {equipment.subsystemId === 'lighting' && (
-                      <LightingFunctions
-                        equipment={equipment}
-                        points={points}
-                        onChange={updateEquipment}
-                      />
                     )}
                     {equipment.subsystemId === 'fire' && (
                       <label>
@@ -542,222 +596,262 @@ export function EquipmentSection({
                       }
                     />
                   )}
-                  <div className="address-table-scroll">
-                    <table className="address-table assignment-table">
-                      <thead>
-                        <tr>
-                          <th scope="col">點位</th>
-                          <th scope="col">通訊位址</th>
-                          <th scope="col">讀寫</th>
-                          <th scope="col">警報</th>
-                          <th scope="col">模擬</th>
-                          <th scope="col">
-                            {isMeter ? (
-                              '顯示'
-                            ) : (
-                              <span className="visually-hidden">操作</span>
-                            )}
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {rows.length === 0 && (
-                          <tr>
-                            <td colSpan={6}>
-                              尚未綁定點位，請按「＋ 綁定點位」。
-                            </td>
-                          </tr>
-                        )}
-                        {rows.map((row) => {
-                          const meterItem = row.item;
-                          const shown = !row.item || row.shown;
-                          const check = meterItem && (
-                            <MeterItemCheck
-                              item={meterItem}
-                              shown={shown}
-                              onChange={(next) => toggleItem(meterItem, next)}
-                            />
-                          );
-                          const addressSelect = meterItem && (
-                            <MeterAddressSelect
-                              equipment={equipment}
-                              item={meterItem}
-                              data={data}
-                              onChoose={(chosen) =>
-                                onChange(
-                                  chooseMeterAddress(
-                                    data,
-                                    equipment,
-                                    meterItem,
-                                    chosen,
-                                  ),
-                                )
-                              }
-                            />
-                          );
-                          if (!row.point)
-                            return (
-                              meterItem && (
-                                <tr
-                                  key={meterItem.key}
-                                  className="meter-row"
-                                  data-off={!shown || undefined}
-                                >
-                                  <th scope="row">
-                                    {meterItem.label}
-                                    <small className="point-sub">
-                                      {meterItem.unit}
-                                    </small>
-                                  </th>
-                                  <td colSpan={4}>
-                                    {shown ? addressSelect : '不顯示'}
-                                  </td>
-                                  <td>{check}</td>
-                                </tr>
-                              )
-                            );
-                          const item = row.point;
-                          const address = data.addresses.find(
-                            (a) => a.id === item.addressId,
-                          );
-                          const module = data.modules.find(
-                            (m) => m.id === address?.moduleId,
-                          );
-                          const problem =
-                            pointProblem(item, data) ||
-                            rejectedText(item.id, syncProblems);
-                          return (
-                            <tr
-                              key={item.id}
-                              aria-selected={item.id === selectedPoint}
-                              onClick={(event) => {
-                                if (isRowControl(event.target)) return;
-                                setSelectedPoint(item.id);
-                                setPicking(undefined);
-                              }}
-                            >
-                              <th scope="row">
-                                <button type="button" className="link-button">
-                                  {item.pointName || '（未命名）'}
-                                </button>
-                                <small className="point-sub">
-                                  {stateText(item)}
-                                </small>
-                              </th>
-                              <td
-                                className="address-cell"
-                                title={decodeSummary(item.decode, data)}
-                              >
-                                {addressSelect ?? (
-                                  <strong className="address-ref">
-                                    {rangeLabel(item, data)}
-                                  </strong>
-                                )}
-                                <small className="point-sub">
-                                  {moduleSource(module, connections)}
-                                </small>
-                                {!module?.online && (
-                                  <span className="lost"> ✕ 中斷</span>
-                                )}
-                                {problem && (
-                                  <span className="lost" title={problem}>
-                                    {' '}
-                                    ⚠
-                                  </span>
-                                )}
-                              </td>
-                              <td
-                                title={
-                                  item.writable
-                                    ? accessSummary(item, data)
-                                    : undefined
-                                }
-                              >
-                                {item.writable ? '控制' : '唯讀'}
-                              </td>
-                              <td title={alarmSummary(item) || undefined}>
-                                {alarmLevelOf(item) && (
-                                  <span
-                                    className="alarm-badge"
-                                    data-level={alarmLevelOf(item)}
-                                  >
-                                    ⚠ {alarmLevelOf(item)}
-                                  </span>
-                                )}
-                              </td>
-                              <td>
-                                <SimCell
-                                  point={item}
-                                  sim={sim}
-                                  moduleOnline={module?.online ?? false}
-                                  armed={isArmed(item, sim)}
-                                  onChange={(entry) =>
-                                    setSim({
-                                      ...sim,
-                                      [item.id]: { ...sim[item.id], ...entry },
-                                    })
-                                  }
-                                  onReset={() => {
-                                    const next = { ...sim };
-                                    delete next[item.id];
-                                    setSim(next);
-                                  }}
-                                />
-                              </td>
-                              <td>
-                                {check ?? (
-                                  <button
-                                    type="button"
-                                    className="row-remove"
-                                    aria-label={`移除點位 ${item.pointName || '（未命名）'}`}
-                                    onClick={() => {
-                                      if (
-                                        !window.confirm(
-                                          withUsage(
-                                            removeConfirmText(data, item),
-                                            item.id,
-                                          ),
-                                        )
-                                      )
-                                        return;
-                                      onChange(removePoint(data, item.id));
-                                      if (selectedPoint === item.id)
-                                        setSelectedPoint(undefined);
-                                    }}
-                                  >
-                                    ✕
-                                  </button>
-                                )}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <div className="bind-point">
-                    <button
-                      type="button"
-
-                      className="link-button add-point-button"
-
-                      disabled={picking?.mode === 'add'}
-
-                      onClick={() => {
-                        setPicking({ mode: 'add' });
-
+                  {isLighting && (
+                    <LightingSlots
+                      equipment={equipment}
+                      data={data}
+                      selectedPointId={selectedPoint}
+                      message={slotMessage}
+                      onBind={(slot) => {
+                        setSlotMessage(undefined);
+                        setPicking({ mode: 'slot', slot });
                         setSelectedPoint(undefined);
                       }}
-                    >
-                      ＋ 綁定點位
-                    </button>
+                      onUnbind={(slot) => {
+                        const bound = slotPoint(
+                          withSlots(equipment, points),
+                          points,
+                          slot,
+                        );
+                        if (
+                          bound &&
+                          !window.confirm(
+                            withUsage(removeConfirmText(data, bound), bound.id),
+                          )
+                        )
+                          return;
+                        onChange(unbindSlot(data, equipment, slot));
+                        if (bound?.id === selectedPoint)
+                          setSelectedPoint(undefined);
+                      }}
+                      onSelect={(id) => {
+                        setSelectedPoint(id);
+                        setPicking(undefined);
+                      }}
+                      onChange={updateEquipment}
+                    />
+                  )}
+                  <OtherPoints grouped={isLighting} count={rows.length}>
+                    <div className="address-table-scroll">
+                      <table className="address-table assignment-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">點位</th>
+                            <th scope="col">通訊位址</th>
+                            <th scope="col">讀寫</th>
+                            <th scope="col">警報</th>
+                            <th scope="col">模擬</th>
+                            <th scope="col">
+                              {isMeter ? (
+                                '顯示'
+                              ) : (
+                                <span className="visually-hidden">操作</span>
+                              )}
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {rows.length === 0 && (
+                            <tr>
+                              <td colSpan={6}>
+                                尚未綁定點位，請按「＋ 綁定點位」。
+                              </td>
+                            </tr>
+                          )}
+                          {rows.map((row) => {
+                            const meterItem = row.item;
+                            const shown = !row.item || row.shown;
+                            const check = meterItem && (
+                              <MeterItemCheck
+                                item={meterItem}
+                                shown={shown}
+                                onChange={(next) => toggleItem(meterItem, next)}
+                              />
+                            );
+                            const addressSelect = meterItem && (
+                              <MeterAddressSelect
+                                equipment={equipment}
+                                item={meterItem}
+                                data={data}
+                                onChoose={(chosen) =>
+                                  onChange(
+                                    chooseMeterAddress(
+                                      data,
+                                      equipment,
+                                      meterItem,
+                                      chosen,
+                                    ),
+                                  )
+                                }
+                              />
+                            );
+                            if (!row.point)
+                              return (
+                                meterItem && (
+                                  <tr
+                                    key={meterItem.key}
+                                    className="meter-row"
+                                    data-off={!shown || undefined}
+                                  >
+                                    <th scope="row">
+                                      {meterItem.label}
+                                      <small className="point-sub">
+                                        {meterItem.unit}
+                                      </small>
+                                    </th>
+                                    <td colSpan={4}>
+                                      {shown ? addressSelect : '不顯示'}
+                                    </td>
+                                    <td>{check}</td>
+                                  </tr>
+                                )
+                              );
+                            const item = row.point;
+                            const address = data.addresses.find(
+                              (a) => a.id === item.addressId,
+                            );
+                            const module = data.modules.find(
+                              (m) => m.id === address?.moduleId,
+                            );
+                            const problem =
+                              pointProblem(item, data) ||
+                              rejectedText(item.id, syncProblems);
+                            return (
+                              <tr
+                                key={item.id}
+                                aria-selected={item.id === selectedPoint}
+                                onClick={(event) => {
+                                  if (isRowControl(event.target)) return;
+                                  setSelectedPoint(item.id);
+                                  setPicking(undefined);
+                                }}
+                              >
+                                <th scope="row">
+                                  <button type="button" className="link-button">
+                                    {item.pointName || '（未命名）'}
+                                  </button>
+                                  <small className="point-sub">
+                                    {stateText(item)}
+                                  </small>
+                                </th>
+                                <td
+                                  className="address-cell"
+                                  title={decodeSummary(item.decode, data)}
+                                >
+                                  {addressSelect ?? (
+                                    <strong className="address-ref">
+                                      {rangeLabel(item, data)}
+                                    </strong>
+                                  )}
+                                  <small className="point-sub">
+                                    {moduleSource(module, connections)}
+                                  </small>
+                                  {!module?.online && (
+                                    <span className="lost"> ✕ 中斷</span>
+                                  )}
+                                  {problem && (
+                                    <span className="lost" title={problem}>
+                                      {' '}
+                                      ⚠
+                                    </span>
+                                  )}
+                                </td>
+                                <td
+                                  title={
+                                    item.writable
+                                      ? accessSummary(item, data)
+                                      : undefined
+                                  }
+                                >
+                                  {item.writable ? '控制' : '唯讀'}
+                                </td>
+                                <td title={alarmSummary(item) || undefined}>
+                                  {alarmLevelOf(item) && (
+                                    <span
+                                      className="alarm-badge"
+                                      data-level={alarmLevelOf(item)}
+                                    >
+                                      ⚠ {alarmLevelOf(item)}
+                                    </span>
+                                  )}
+                                </td>
+                                <td>
+                                  <SimCell
+                                    point={item}
+                                    sim={sim}
+                                    moduleOnline={module?.online ?? false}
+                                    armed={isArmed(item, sim)}
+                                    onChange={(entry) =>
+                                      setSim({
+                                        ...sim,
+                                        [item.id]: {
+                                          ...sim[item.id],
+                                          ...entry,
+                                        },
+                                      })
+                                    }
+                                    onReset={() => {
+                                      const next = { ...sim };
+                                      delete next[item.id];
+                                      setSim(next);
+                                    }}
+                                  />
+                                </td>
+                                <td>
+                                  {check ?? (
+                                    <button
+                                      type="button"
+                                      className="row-remove"
+                                      aria-label={`移除點位 ${item.pointName || '（未命名）'}`}
+                                      onClick={() => {
+                                        if (
+                                          !window.confirm(
+                                            withUsage(
+                                              removeConfirmText(data, item),
+                                              item.id,
+                                            ),
+                                          )
+                                        )
+                                          return;
+                                        onChange(removePoint(data, item.id));
+                                        if (selectedPoint === item.id)
+                                          setSelectedPoint(undefined);
+                                      }}
+                                    >
+                                      ✕
+                                    </button>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
 
-                    <span className="hint">
-                      從 ② 建好的通訊位址或 BACnet
-                      物件挑選，綁定為此設備的點位。
-                    </span>
-                  </div>
+                    <div className="bind-point">
+                      <button
+                        type="button"
+
+                        className="link-button add-point-button"
+
+                        disabled={picking?.mode === 'add'}
+
+                        onClick={() => {
+                          setPicking({ mode: 'add' });
+
+                          setSelectedPoint(undefined);
+                        }}
+                      >
+                        ＋ 綁定點位
+                      </button>
+
+                      <span className="hint">
+                        從 ② 建好的通訊位址或 BACnet
+                        物件挑選，綁定為此設備的點位。
+                      </span>
+                    </div>
+                  </OtherPoints>
                 </div>
                 {isMeter ? (
                   <MeterPreview equipment={equipment} data={data} sim={sim} />
@@ -771,6 +865,14 @@ export function EquipmentSection({
                     }
                     onArrange={(cardRows) => updateEquipment({ cardRows })}
                     controlSummary={pointLinks.controlSummary}
+                  />
+                )}
+                {isLighting && (
+                  <LightingEquipmentPreview
+                    key={equipment.id}
+                    equipment={equipment}
+                    data={data}
+                    sim={sim}
                   />
                 )}
               </div>
@@ -815,9 +917,11 @@ export function EquipmentSection({
                     : lastModule
                 }
                 title={
-                  picking.mode === 'add'
-                    ? `為「${equipment.name}」綁定點位：選擇通訊位址`
-                    : '更換通訊位址'
+                  picking.mode === 'slot'
+                    ? `為「${equipment.name}」綁定${lightingSlotLabel[picking.slot]}：選擇通訊位址`
+                    : picking.mode === 'add'
+                      ? `為「${equipment.name}」綁定點位：選擇通訊位址`
+                      : '更換通訊位址'
                 }
                 onPick={pick}
                 onCancel={() => setPicking(undefined)}
