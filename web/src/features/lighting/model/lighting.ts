@@ -29,8 +29,14 @@ export type LightingSwitch = {
   readonly id: string;
   readonly name: string;
   readonly equipment: string;
+  /** 亮或滅：取自狀態點位 */
   readonly on: boolean;
+  /** 狀態點位讀得到 */
   readonly online: boolean;
+  /** 可操作：有控制點位且控制點位在線；只有狀態點位的開關不能操作 */
+  readonly controllable: boolean;
+  /** 設備沒有控制點位，只顯示狀態 */
+  readonly statusOnly: boolean;
 };
 
 export type PlanSize = { readonly width: number; readonly height: number };
@@ -290,16 +296,18 @@ export function newLight(
       };
 }
 
-function isOn(point: Point, data: EquipmentData, live: LiveReadings) {
-  const source =
-    data.points.find(({ id }) => id === point.feedbackPointId) ?? point;
+function isOn(source: Point, live: LiveReadings) {
   const value = simValue(source, {}, live);
   return source.decode.kind === 'codeMap'
     ? String(value) !== source.decode.codes[0]?.code
     : Number(value) === 1;
 }
 
-/** 「設備與點位」中本樓層照明設備可開關的控制點位。 */
+/**
+ * 「設備與點位」中本樓層照明設備的開關列。
+ * - 每個可控制的點位一列；亮或滅依序取該點位的「實際值」、設備的「狀態點位」，都沒有時取控制點位自己的讀值。
+ * - 設備只有狀態點位、沒有控制點位時，仍列出一列（不能操作），燈具範圍可掛在它底下。
+ */
 export function lightingSwitches(
   data: EquipmentData,
   pageId: string,
@@ -307,21 +315,34 @@ export function lightingSwitches(
 ): LightingSwitch[] {
   return data.equipment
     .filter((item) => item.subsystemId === 'lighting' && item.pageId === pageId)
-    .flatMap((equipment) =>
-      data.points
-        .filter(
-          (point) => point.equipmentId === equipment.id && canSwitch(point),
-        )
-        .map((point) => {
-          return {
-            id: point.id,
-            name: point.pointName || '（未命名）',
-            equipment: equipment.name,
-            on: isOn(point, data, live),
-            online: pointOnline(point, data),
-          };
-        }),
-    );
+    .flatMap((equipment) => {
+      const own = data.points.filter(
+        (point) => point.equipmentId === equipment.id,
+      );
+      const run = own.find(({ id }) => id === equipment.runPointId);
+      const row = (
+        point: Point,
+        status: Point,
+        controllable: boolean,
+        statusOnly = false,
+      ) => ({
+        id: point.id,
+        name: point.pointName || '（未命名）',
+        equipment: equipment.name,
+        on: isOn(status, live),
+        online: pointOnline(status, data),
+        controllable,
+        statusOnly,
+      });
+      const controls = own.filter(canSwitch);
+      if (controls.length === 0) return run ? [row(run, run, false, true)] : [];
+      return controls.map((point) => {
+        const status =
+          own.find(({ id }) => id === point.feedbackPointId) ??
+          (run && run.id !== point.id ? run : point);
+        return row(point, status, pointOnline(point, data));
+      });
+    });
 }
 
 /** 依開關分組；開關已從「設備與點位」移除的燈具另列。 */
