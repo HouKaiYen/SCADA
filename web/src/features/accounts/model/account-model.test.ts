@@ -11,6 +11,7 @@ import {
   removeRole,
   renameRole,
   resetPassword,
+  roleChanges,
   seedState,
   setGrants,
   summarize,
@@ -269,5 +270,36 @@ describe('單一設備例外', () => {
     );
     state = okState(addRole(state, '夜班', 'manager', 'r9'));
     expect(hasDeviceException(state.roles.at(-1)!, 'chiller')).toBe(true);
+  });
+});
+
+describe('roleChanges', () => {
+  it('只列出新增、變更與刪除的角色', () => {
+    const state = seedState(['hvac']);
+    const added = addRole(state, '夜班', 'viewer', 'night');
+    if (!added.ok) throw new Error(added.reason);
+    expect(roleChanges(state.roles, added.state.roles)).toEqual({
+      save: [added.state.roles.find(({ id }) => id === 'night')],
+      remove: [],
+    });
+
+    const toggled = toggleGrant(added.state, 'night', 'hvac', 'controlStart');
+    if (!toggled.ok) throw new Error(toggled.reason);
+    expect(
+      roleChanges(added.state.roles, toggled.state.roles).save.map(
+        ({ id }) => id,
+      ),
+    ).toEqual(['night']);
+
+    const removed = removeRole(toggled.state, 'night');
+    if (!removed.ok) throw new Error(removed.reason);
+    expect(roleChanges(toggled.state.roles, removed.state.roles)).toEqual({
+      save: [],
+      remove: ['night'],
+    });
+    expect(roleChanges(state.roles, state.roles)).toEqual({
+      save: [],
+      remove: [],
+    });
   });
 });

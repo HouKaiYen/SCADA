@@ -1,4 +1,11 @@
 import { api, send } from '@/shared/api';
+import {
+  permissionActions,
+  switchActions,
+  type PermissionAction,
+  type Role,
+  type SwitchAction,
+} from '../model/account-model';
 
 type Client = typeof api;
 
@@ -71,5 +78,79 @@ export async function assignAccountRole(
       params: { path: { username } },
       body: { roleId },
     }),
+  );
+}
+
+const names = (value: unknown): string[] =>
+  Array.isArray(value) ? value.map(String) : [];
+
+/**
+ * 角色與授權明細。工程人員固定全權（伺服器不存列），依傳入的子系統展開成全部動作，
+ * 讓授權設定頁可以顯示為全開並鎖定。
+ */
+export async function loadRoles(
+  subsystemIds: readonly string[],
+  client: Client = api,
+): Promise<Role[]> {
+  const data = await send(client.GET('/api/auth/roles'));
+  const everyAction = permissionActions.map(({ key }) => key);
+  const everySwitch = switchActions.map(({ key }) => key);
+  return rows(data).map((item): Role => {
+    const base = {
+      id: String(item.id),
+      name: String(item.name),
+      builtIn: item.isBuiltIn === true,
+    };
+    if (item.fullAccess === true) {
+      return {
+        ...base,
+        admin: true,
+        grants: Object.fromEntries(subsystemIds.map((id) => [id, everyAction])),
+        switches: everySwitch,
+      };
+    }
+    return {
+      ...base,
+      admin: false,
+      grants: Object.fromEntries(
+        rows(item.subsystems).map((entry) => [
+          String(entry.id),
+          names(entry.actions) as PermissionAction[],
+        ]),
+      ),
+      switches: names(item.switches) as SwitchAction[],
+      devices: Object.fromEntries(
+        rows(item.devices).map((entry) => [
+          String(entry.equipmentId),
+          names(entry.actions) as PermissionAction[],
+        ]),
+      ),
+    };
+  });
+}
+
+/** 建立或更新角色（整份取代）；沒有授權的子系統不送。 */
+export async function saveRole(role: Role, client: Client = api) {
+  await send(
+    client.PUT('/api/auth/roles/{id}', {
+      params: { path: { id: role.id } },
+      body: {
+        name: role.name,
+        subsystems: Object.entries(role.grants)
+          .filter(([, actions]) => actions.length > 0)
+          .map(([id, actions]) => ({ id, actions: [...actions] })),
+        devices: Object.entries(role.devices ?? {}).map(
+          ([equipmentId, actions]) => ({ equipmentId, actions: [...actions] }),
+        ),
+        switches: [...role.switches],
+      },
+    }),
+  );
+}
+
+/** 刪除未使用的自訂角色；內建或仍有帳號使用為 ConflictError。 */
+export async function deleteRole(id: string, client: Client = api) {
+  await send(
+    client.DELETE('/api/auth/roles/{id}', { params: { path: { id } } }),
   );
 }
