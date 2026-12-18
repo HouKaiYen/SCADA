@@ -732,6 +732,45 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.DimmerStep", b =>
+                {
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipment_id")
+                        .HasComment("設備識別碼");
+
+                    b.Property<int>("StepOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("step_order")
+                        .HasComment("檔位的顯示順序，由左到右，0 起算");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("name")
+                        .HasComment("檔位名稱，顯示在按鈕上；空白時顯示寫入的值");
+
+                    b.Property<double>("Value")
+                        .HasColumnType("double precision")
+                        .HasColumnName("value")
+                        .HasComment("按下此檔位時寫入調光點位的值；同設備內不可重複");
+
+                    b.HasKey("EquipmentId", "StepOrder")
+                        .HasName("pk_equipment_dimmer_steps");
+
+                    b.HasIndex("EquipmentId", "Value")
+                        .IsUnique()
+                        .HasDatabaseName("ux_equipment_dimmer_steps_value");
+
+                    b.ToTable("scada_equipment_dimmer_steps", null, t =>
+                        {
+                            t.HasComment("按鍵調光的檔位；每個檔位有名稱與按下時寫入的值");
+
+                            t.HasCheckConstraint("ck_equipment_dimmer_steps_order", "step_order >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Equipment.EquipmentCardCell", b =>
                 {
                     b.Property<Guid>("EquipmentId")
@@ -837,6 +876,52 @@ namespace Scada.Server.Database.Migrations
                             t.HasComment("實體設備（例如 AHU、冰水主機），由多個設備點位組成");
 
                             t.HasCheckConstraint("ck_equipment_name", "length(trim(name)) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.EquipmentLighting", b =>
+                {
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipment_id")
+                        .HasComment("設備識別碼");
+
+                    b.Property<double?>("DimmerMax")
+                        .HasColumnType("double precision")
+                        .HasColumnName("dimmer_max")
+                        .HasComment("無段調光的最大值；須大於最小值，按鍵調光為空");
+
+                    b.Property<double?>("DimmerMin")
+                        .HasColumnType("double precision")
+                        .HasColumnName("dimmer_min")
+                        .HasComment("無段調光的最小值；按鍵調光為空");
+
+                    b.Property<string>("DimmerMode")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("dimmer_mode")
+                        .HasComment("調光方式：stepless 無段（滑桿）、steps 按鍵（檔位）；空值為沒有調光");
+
+                    b.Property<Guid?>("DimmerPointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dimmer_point_id")
+                        .HasComment("調光點位：可控制的點位；須為同設備的點位，空值為尚未綁定位址");
+
+                    b.Property<Guid?>("SwitchPointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("switch_point_id")
+                        .HasComment("開關控制點位：可控制的數位點位；須為同設備的點位，空值為沒有開關");
+
+                    b.HasKey("EquipmentId")
+                        .HasName("pk_equipment_lighting");
+
+                    b.ToTable("scada_equipment_lighting", null, t =>
+                        {
+                            t.HasComment("照明設備的功能格綁定（開關控制與調光）；沒有資料列代表沒有設定，狀態顯示沿用設備的運轉狀態點位");
+
+                            t.HasCheckConstraint("ck_equipment_lighting_mode", "dimmer_mode IN ('stepless', 'steps')");
+
+                            t.HasCheckConstraint("ck_equipment_lighting_range", "dimmer_mode IS DISTINCT FROM 'stepless' OR (dimmer_min IS NOT NULL AND dimmer_max IS NOT NULL AND dimmer_min < dimmer_max)");
                         });
                 });
 
@@ -1967,6 +2052,16 @@ namespace Scada.Server.Database.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.DimmerStep", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentLighting", null)
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_equipment_dimmer_steps_lighting");
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Equipment.EquipmentCardCell", b =>
                 {
                     b.HasOne("Scada.Server.Modules.Equipment.EquipmentPoint", null)
@@ -1991,6 +2086,28 @@ namespace Scada.Server.Database.Migrations
                         .HasForeignKey("SubsystemId", "PageId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_equipment_subsystem_page");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.EquipmentLighting", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentItem", null)
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_equipment_lighting_equipment");
+
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentPoint", null)
+                        .WithMany()
+                        .HasForeignKey("EquipmentId", "DimmerPointId")
+                        .HasPrincipalKey("EquipmentId", "PointId")
+                        .HasConstraintName("fk_equipment_lighting_dimmer");
+
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentPoint", null)
+                        .WithMany()
+                        .HasForeignKey("EquipmentId", "SwitchPointId")
+                        .HasPrincipalKey("EquipmentId", "PointId")
+                        .HasConstraintName("fk_equipment_lighting_switch");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Equipment.EquipmentPoint", b =>

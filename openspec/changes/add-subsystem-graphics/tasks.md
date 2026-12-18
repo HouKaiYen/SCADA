@@ -21,8 +21,8 @@
   - 進度：版面位置、燈具與標記設定已改接伺服器（`graphic-layout-store.ts`、`lighting-store.ts`，載入失敗、儲存衝突與無權限都有提示）；設備讀值與控制的即時訂閱、兩個工作階段的瀏覽器驗證尚未完成，攝影機與點位總表仍存瀏覽器（見 3.x 與 `add-point-board-pages`）。警報定位（`alarm-location`）只讀已載入的版面，未開過該子系統圖控時使用預設位置。
   - 進度（2026-12-18）：監控頁的設備、點位與讀值改取自 `GET /api/screens/page:{子系統}:{頁面}/snapshot`（操作員沒有通訊位址），每 5 秒更新；開關、代碼選擇、設定值與按鈕式控制改送 `POST /api/points/{id}/control`，失敗時還原並顯示原因；離線以讀值品質判斷。警報開關的切換仍是畫面本機狀態，讀值尚未改由即時推送。
 
-- [ ] 2.5 遷移：`scada_equipment_lighting`、`scada_equipment_dimmer_steps`（含中文註解、檢查約束與組合外鍵）。以 `dotnet build SCADA.slnx`、`dotnet format SCADA.slnx --verify-no-changes --no-restore` 與 `pwsh -File tests/Test-CodeOrganization.ps1` 驗證。
-- [ ] 2.6 設備點位發布 API 讀寫 `lighting`，畫面快照帶出。擴充 `web/tests/api/equipment-points.mjs` 驗證：儲存後讀回、操作員由快照讀到、非照明設備 400、唯讀位址當開關 400、最小值不小於最大值 400、檔位少於兩個或值重複 400、刪除點位後綁定被清空、操作員不可寫入 403。
+- [x] 2.5 遷移：`scada_equipment_lighting`、`scada_equipment_dimmer_steps`（含中文註解、檢查約束與組合外鍵）。以 `dotnet build SCADA.slnx`、`dotnet format SCADA.slnx --verify-no-changes --no-restore` 與 `pwsh -File tests/Test-CodeOrganization.ps1` 驗證。
+- [x] 2.6 設備點位發布 API 讀寫 `lighting`，畫面快照帶出。擴充 `web/tests/api/equipment-points.mjs` 驗證：儲存後讀回、操作員由快照讀到、非照明設備 400、唯讀位址當開關 400、最小值不小於最大值 400、檔位少於兩個或值重複 400、刪除點位後綁定被清空、操作員不可寫入 403。
 - [ ] 2.7 前端照明功能格與調光改讀寫伺服器（不再存瀏覽器），監控頁依快照顯示。在瀏覽器以工程與操作員兩個工作階段驗證設定後操作員看得到同一張卡片的開關、狀態與調光。
 
 ## 3. 攝影機

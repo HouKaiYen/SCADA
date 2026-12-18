@@ -3379,6 +3379,79 @@
           }
         }
       },
+      "DimmerInput": {
+        "required": [
+          "mode",
+          "pointId"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pointId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "min": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "max": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "steps": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DimmerStepInput"
+            }
+          }
+        }
+      },
+      "DimmerStepInput": {
+        "required": [
+          "name",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "EquipmentControlControllerControlInput": {
         "required": [
           "value"
@@ -3835,6 +3908,32 @@
             "items": {
               "$ref": "#/components/schemas/InterlockAction"
             }
+          }
+        }
+      },
+      "LightingInput": {
+        "required": [
+          "switchPointId",
+          "dimmer"
+        ],
+        "type": "object",
+        "properties": {
+          "switchPointId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "dimmer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DimmerInput"
+              }
+            ]
           }
         }
       },
@@ -4587,6 +4686,16 @@
             "items": {
               "$ref": "#/components/schemas/PointInput"
             }
+          },
+          "lighting": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LightingInput"
+              }
+            ]
           }
         }
       },

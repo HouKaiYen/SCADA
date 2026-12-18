@@ -20,6 +20,7 @@ import { verifyPointBindingImport } from './point-binding-import.mjs';
 import { verifyPointDecoding } from './point-decoding.mjs';
 import { verifyPointReferences } from './point-references.mjs';
 import { verifyRealtimeNotification } from './realtime.mjs';
+import { verifyLightingFunctions } from './lighting-functions.mjs';
 import { verifyPageSubscriptions } from './page-subscriptions.mjs';
 import { verifyRoleAccess } from './role-access.mjs';
 import { verifySubsystemGraphics } from './subsystem-graphics.mjs';
@@ -173,6 +174,7 @@ try {
     await verifySubsystemGraphics(url, administrator, client);
     await verifySiteConfiguration(url, administrator, client);
     await verifyEquipmentPoints(client, url, administrator);
+    await verifyLightingFunctions(client, url, administrator);
     await verifyEquipmentLocks(url, administrator);
     await verifyEquipmentPointControl(client, url, administrator);
     // 通訊測試產生大量稽核事件，放在稽核驗收之後。
