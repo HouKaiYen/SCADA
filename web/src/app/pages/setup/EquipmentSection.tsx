@@ -203,7 +203,8 @@ export function EquipmentSection({
     });
   }
 
-  function pick(address: Address, kind: Decoding['kind']) {
+  /** 挑選位址即綁定；暫存器先當數值，解碼方式綁定後再到點位設定修改 */
+  function pick(address: Address, kind: Decoding['kind'] = 'number') {
     if (!equipment || !picking) return;
     if (picking.mode === 'slot') {
       const problem = slotBindProblem(picking.slot, address);
