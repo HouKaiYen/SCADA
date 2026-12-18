@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+
+const json = cookie => ({ Cookie: cookie, 'Content-Type': 'application/json' });
+
+async function login(url, username, password) {
+  const response = await fetch(url + '/api/auth/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }),
+  });
+  assert.equal(response.status, 204);
+  return response.headers.get('set-cookie').split(';')[0];
+}
+
+/** 設備編輯登記：取得、他人被擋、伺服器強制、釋放、接手權限。需先有設備（equipment-points 驗收已建立）。 */
+export async function verifyEquipmentLocks(url, administrator) {
+  const engineer = await login(url, 'site-engineer', 'SiteEngineer2026!');
+  const operator = await login(url, 'site-operator', 'SiteOperator2026!');
+  const send = (method, path, cookie, client, body) => fetch(url + path, {
+    method, headers: { ...json(cookie), 'X-Client-Id': client },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const [item] = await (await fetch(url + '/api/equipment', { headers: { Cookie: administrator } })).json();
+  assert.ok(item, '需要至少一台設備');
+  const lock = `/api/equipment/${item.id}/lock`;
+  const edit = { revision: item.revision, name: item.name, subsystemId: item.subsystemId, pageId: item.pageId };
+
+  const claimed = await send('PUT', lock, engineer, 'tab-engineer');
+  assert.equal(claimed.status, 200);
+  assert.equal((await claimed.json()).user, 'site-engineer');
+
+  const blocked = await send('PUT', lock, administrator, 'tab-admin');
+  assert.equal(blocked.status, 409);
+  const problem = await blocked.json();
+  assert.equal(problem.code, 'lockedByOther');
+  assert.equal(problem.users.user, 'site-engineer');
+  assert.equal((await send('PUT', lock, engineer, 'tab-other')).status, 409, '同帳號的另一個分頁視為他人');
+  assert.equal((await send('PUT', lock, engineer, 'tab-engineer')).status, 200, '持有者續期');
+
+  const locks = await (await fetch(url + '/api/equipment/locks', { headers: { Cookie: administrator } })).json();
+  assert.deepEqual(locks.filter(entry => entry.equipmentId === item.id).map(entry => entry.user), ['site-engineer']);
+
+  const refused = await send('PUT', '/api/equipment/' + item.id, administrator, 'tab-admin', edit);
+  assert.equal(refused.status, 409);
+  assert.equal((await refused.json()).code, 'lockedByOther');
+  assert.equal((await send('DELETE', '/api/equipment/' + item.id, administrator, 'tab-admin')).status, 409);
+  assert.equal((await send('PUT', `/api/equipment/${item.id}/points`, administrator, 'tab-admin',
+    { revision: item.revision, runPointId: null, cardRows: [], points: [] })).status, 409);
+  assert.equal((await send('PUT', '/api/equipment/' + item.id, engineer, 'tab-engineer', edit)).status, 200, '持有者仍受修訂號保護但可寫入');
+
+  assert.equal((await send('POST', lock + '/takeover', engineer, 'tab-engineer')).status, 403, '工程師不能接手');
+  assert.equal((await send('POST', lock + '/takeover', operator, 'tab-operator')).status, 403);
+  const taken = await send('POST', lock + '/takeover', administrator, 'tab-admin');
+  assert.equal(taken.status, 200);
+  assert.equal((await taken.json()).user, 'admin');
+  assert.equal((await send('PUT', lock, engineer, 'tab-engineer')).status, 409, '被接手者不能續期');
+
+  assert.equal((await send('DELETE', lock, engineer, 'tab-engineer')).status, 204, '非持有者釋放不變更');
+  assert.equal((await send('PUT', lock, engineer, 'tab-engineer')).status, 409);
+  assert.equal((await send('DELETE', lock, administrator, 'tab-admin')).status, 204);
+  assert.equal((await send('PUT', lock, engineer, 'tab-engineer')).status, 200, '釋放後他人可取得');
+  assert.equal((await send('DELETE', lock, engineer, 'tab-engineer')).status, 204);
+
+  assert.equal((await fetch(url + '/api/equipment/locks')).status, 401);
+  console.log('PASS: equipment-edit-locks / claim, block, server enforcement, takeover permission and release');
+}
