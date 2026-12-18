@@ -178,7 +178,7 @@
   color: #50617a;
 }
 
-/* 按鍵調光：名稱與檔位排成同一列，檔位平均分配寬度；每個檔位至少 56px，空間真的不夠時才換行 */
+/* 按鍵調光：名稱與檔位排成同一列，檔位平均分配寬度；每個檔位至少 32px，空間真的不夠時才換行 */
 .lighting-preview__dimmer--steps {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
@@ -191,9 +191,14 @@
 }
 
 .lighting-preview__steps button {
-  flex: 1 1 56px;
+  flex: 1 1 32px;
   min-width: 0;
-  padding: 4px 8px;
+  padding: 4px 6px;
+  white-space: nowrap;
+}
+
+.lighting-preview__dimmer-name,
+.lighting-preview__card .lighting-preview__switch-row > div:first-child {
   white-space: nowrap;
 }
 
@@ -252,7 +257,7 @@
 
 @container lighting-graphic (min-width: 740px) {
   .lighting-preview--primary .lighting-preview__layout {
-    grid-template-columns: minmax(0, 1fr) 220px;
+    grid-template-columns: minmax(0, 1fr) 280px;
     gap: 16px;
   }
 }
