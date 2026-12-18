@@ -25,10 +25,29 @@ export async function verifyEquipmentLocks(url, administrator) {
       headers: { ...json(cookie), 'X-Client-Id': client },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-  const [item] = await (
-    await fetch(url + '/api/equipment', { headers: { Cookie: administrator } })
+  const site = await (
+    await fetch(url + '/api/site/configuration', {
+      headers: { Cookie: administrator },
+    })
   ).json();
-  assert.ok(item, '需要至少一台設備');
+  const hvac = site.subsystems.find(
+    (entry) => entry.id === 'hvac' && entry.enabled && entry.pageIds.length > 0,
+  );
+  assert.ok(hvac, '需要已配置頁面的空調子系統（equipment-points 驗收先準備）');
+  const created = await send(
+    'POST',
+    '/api/equipment',
+    administrator,
+    'tab-admin',
+    {
+      id: crypto.randomUUID(),
+      name: '編輯鎖測試設備',
+      subsystemId: 'hvac',
+      pageId: hvac.pageIds[0],
+    },
+  );
+  assert.equal(created.status, 201);
+  const item = await created.json();
   const lock = `/api/equipment/${item.id}/lock`;
   const edit = {
     revision: item.revision,
@@ -158,6 +177,17 @@ export async function verifyEquipmentLocks(url, administrator) {
     204,
   );
 
+  assert.equal(
+    (
+      await send(
+        'DELETE',
+        '/api/equipment/' + item.id,
+        administrator,
+        'tab-admin',
+      )
+    ).status,
+    204,
+  );
   assert.equal((await fetch(url + '/api/equipment/locks')).status, 401);
   console.log(
     'PASS: equipment-edit-locks / claim, block, server enforcement, takeover permission and release',
