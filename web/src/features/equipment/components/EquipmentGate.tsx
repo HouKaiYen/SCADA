@@ -42,7 +42,11 @@ export function EquipmentGate({ children }: { children: ReactNode }) {
     <>
       {status.conflict && (
         <div className="data-feedback data-feedback--error" role="alert">
-          <strong>設定已被其他人更新</strong>
+          <strong>
+            {status.lockedBy
+              ? `「${status.lockedBy}」正在編輯這台設備`
+              : '設定已被其他人更新'}
+          </strong>
           <span>你的修改還沒存入，畫面上的內容保留不動。</span>
           <button type="button" onClick={() => void reloadFromServer()}>
             重新讀取
