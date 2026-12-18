@@ -177,6 +177,14 @@ describe('watchEditClaim', () => {
     expect(calls).toHaveLength(count);
   });
 
+  it('關閉分頁（pagehide）時釋放登記', async () => {
+    start();
+    await flush();
+    window.dispatchEvent(new Event('pagehide'));
+    await flush();
+    expect(calls.at(-1)).toBe('release');
+  });
+
   it('沒取得登記就停止時不送出釋放', async () => {
     holder = 'wang';
     const stop = start();
