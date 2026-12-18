@@ -3,7 +3,10 @@ import {
   loadConnections,
   type Address,
 } from '@/features/communication';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+
+import { sessionQuery } from '@/features/auth';
 import { StatusBadge } from '@/shared/ui';
 import {
   refreshAlarmTexts,
@@ -47,6 +50,10 @@ import {
   canPin,
   isPinned,
   PointEditor,
+  EditLockNotice,
+  takeOverEditLock,
+  useEditClaim,
+  useEditLocks,
   rejectedText,
   useSyncStatus,
   decodeFor,
@@ -76,7 +83,7 @@ export function EquipmentSection({
   data,
   initialEquipment,
   initialPoint,
-  onChange,
+  onChange: changeData,
   onCheckAddress,
 }: {
   data: EquipmentData;
@@ -101,6 +108,12 @@ export function EquipmentSection({
   );
   const [selectedPoint, setSelectedPoint] = useState(initialPoint);
   const syncProblems = useSyncStatus().problems;
+  // 他人正在編輯這台設備時唯讀：所有修改一律不送出，編輯區的控制項也停用
+  const { state: claim, recheck } = useEditClaim(selected);
+  const locked = claim.status === 'blocked';
+  const onChange = locked ? ignoreChange : changeData;
+  const session = useQuery(sessionQuery);
+  const locks = useEditLocks().data ?? [];
   const [picking, setPicking] = useState<Picking>();
   const [adding, setAdding] = useState(false);
   const [copying, setCopying] = useState(false);
@@ -119,6 +132,10 @@ export function EquipmentSection({
   const pointAddress = data.addresses.find(
     (item) => item.id === point?.addressId,
   );
+
+  /** 他人（含自己的另一個分頁）正在編輯某台設備時的編輯者。 */
+  const editorOf = (id: string) =>
+    locks.find((item) => item.equipmentId === id && !item.mine)?.user;
 
   function selectEquipment(id: string | undefined) {
     setSelected(id);
@@ -307,6 +324,11 @@ export function EquipmentSection({
                       {count} 點
                     </small>
                     <StatusBadge status={equipmentStatus(item.id, data)} />
+                    {editorOf(item.id) && (
+                      <small className="edit-lock-badge">
+                        {editorOf(item.id)}編輯中
+                      </small>
+                    )}
                   </button>
                 </li>
               );
@@ -316,421 +338,433 @@ export function EquipmentSection({
 
         {equipment ? (
           <section className="panel equipment-detail" aria-label="設備點位">
-            <div className="equipment-summary">
-              <div className="equipment-head">
-                <label>
-                  設備名稱
-                  <input
-                    value={equipment.name}
-                    onChange={(event) =>
-                      updateEquipment({ name: event.target.value })
-                    }
-                  />
-                </label>
-                <label>
-                  子系統
-                  <SubsystemSelect
-                    items={site.enabledSubsystems}
-                    value={equipment.subsystemId}
-                    onSelect={(subsystemId) =>
-                      updateEquipment({
-                        subsystemId,
-                        pageId: hasPages(subsystemId)
-                          ? (site.pagesOf(subsystemId)[0]?.id ??
-                            equipment.pageId)
-                          : '',
-                      })
-                    }
-                  />
-                </label>
-                {hasPages(equipment.subsystemId) && (
+            <EditLockNotice
+              state={claim}
+              ownName={session.data?.username}
+              canTakeOver={session.data?.manageRoles === true}
+              onTakeOver={() =>
+                void takeOverEditLock(equipment.id).then(recheck, recheck)
+              }
+            />
+            <fieldset className="lock-scope" disabled={locked}>
+              <div className="equipment-summary">
+                <div className="equipment-head">
                   <label>
-                    頁面
-                    <select
-                      value={equipment.pageId}
+                    設備名稱
+                    <input
+                      value={equipment.name}
                       onChange={(event) =>
-                        updateEquipment({ pageId: event.target.value })
+                        updateEquipment({ name: event.target.value })
                       }
-                    >
-                      {[...site.pagesOf(equipment.subsystemId)]
-                        .reverse()
-                        .map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.name}
-                          </option>
-                        ))}
-                    </select>
+                    />
                   </label>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (
-                      !window.confirm(
-                        `確定刪除「${equipment.name}」及其 ${points.length} 個點位？通訊位址會保留為未使用。`,
-                      )
-                    )
-                      return;
-                    onChange({
-                      ...data,
-                      equipment: data.equipment.filter(
-                        (item) => item.id !== equipment.id,
-                      ),
-                      points: data.points.filter(
-                        (item) => item.equipmentId !== equipment.id,
-                      ),
-                    });
-                    // 改選清單中的下一台設備，維持版面
-                    const rest = equipmentList.filter(
-                      (item) => item.id !== equipment.id,
-                    );
-                    const index = equipmentList.findIndex(
-                      (item) => item.id === equipment.id,
-                    );
-                    selectEquipment(
-                      (rest[Math.min(index, rest.length - 1)] ?? rest[0])?.id,
-                    );
-                  }}
-                >
-                  刪除設備
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAdding(false);
-                    setCopying(true);
-                  }}
-                >
-                  複製設備
-                </button>
-              </div>
-
-              {!isMeter && (
-                <div className="equipment-display">
-                  <IconPicker
-                    label="設備圖示"
-                    value={equipment.icon}
-                    fallback={defaultEquipmentIcon(equipment.subsystemId)}
-                    onChange={(icon) => updateEquipment({ icon })}
-                  />
                   <label>
-                    狀態點位
-                    <select
-                      value={equipment.runPointId ?? ''}
-                      onChange={(event) =>
+                    子系統
+                    <SubsystemSelect
+                      items={site.enabledSubsystems}
+                      value={equipment.subsystemId}
+                      onSelect={(subsystemId) =>
                         updateEquipment({
-                          runPointId: event.target.value || undefined,
+                          subsystemId,
+                          pageId: hasPages(subsystemId)
+                            ? (site.pagesOf(subsystemId)[0]?.id ??
+                              equipment.pageId)
+                            : '',
                         })
                       }
-                    >
-                      <option value="">（無，圖示固定顯示停止）</option>
-                      {points
-                        .filter(
-                          (item) =>
-                            !item.writable &&
-                            (item.decode.kind === 'bitPair' || hasOnOff(item)),
-                        )
-                        .map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.pointName || '（未命名）'}
-                          </option>
-                        ))}
-                    </select>
+                    />
                   </label>
-                  {equipment.subsystemId === 'fire' && (
+                  {hasPages(equipment.subsystemId) && (
                     <label>
-                      類型
+                      頁面
                       <select
-                        value={isFirePanel(equipment) ? 'panel' : 'equipment'}
+                        value={equipment.pageId}
                         onChange={(event) =>
-                          updateEquipment({
-                            firePanel: event.target.value === 'panel',
-                          })
+                          updateEquipment({ pageId: event.target.value })
                         }
                       >
-                        {firePanelTypes.map(({ value, label }) => (
-                          <option key={value} value={value}>
-                            {label}
-                          </option>
-                        ))}
+                        {[...site.pagesOf(equipment.subsystemId)]
+                          .reverse()
+                          .map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.name}
+                            </option>
+                          ))}
                       </select>
                     </label>
                   )}
-                  {canPin(equipment) && (
-                    <label className="equipment-pin">
-                      <input
-                        type="checkbox"
-                        checked={isPinned(equipment)}
-                        onChange={(event) =>
-                          updateEquipment({
-                            pinned: event.target.checked,
-                          })
-                        }
-                      />
-                      <span>
-                        顯示在平面圖旁
-                        <small>監控頁右側固定顯示這張卡片</small>
-                      </span>
-                    </label>
-                  )}
-                </div>
-              )}
-              <EquipmentPagesField
-                key={equipment.id}
-                equipment={equipment}
-                onPlacementsChange={(placements) =>
-                  updateEquipment({ placements })
-                }
-                boardPlacement={boardPlacement}
-              />
-              {pointLinks.alarmTargetField({ equipment, data, onChange })}
-            </div>
-
-            <div className="detail-main">
-              <div className="detail-points">
-                {isMeter && (
-                  <MeterFields
-                    equipment={equipment}
-                    data={data}
-                    onChange={(meter) =>
-                      updateEquipment({
-                        meter,
-                        icon: meter.kind === 'water' ? 'waterMeter' : 'meter',
-                      })
-                    }
-                  />
-                )}
-                <div className="address-table-scroll">
-                  <table className="address-table assignment-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">點位</th>
-                        <th scope="col">通訊位址</th>
-                        <th scope="col">讀寫</th>
-                        <th scope="col">警報</th>
-                        <th scope="col">模擬</th>
-                        <th scope="col">
-                          {isMeter ? (
-                            '顯示'
-                          ) : (
-                            <span className="visually-hidden">操作</span>
-                          )}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.length === 0 && (
-                        <tr>
-                          <td colSpan={6}>
-                            尚未綁定點位，請按「＋ 綁定點位」。
-                          </td>
-                        </tr>
-                      )}
-                      {rows.map((row) => {
-                        const meterItem = row.item;
-                        const shown = !row.item || row.shown;
-                        const check = meterItem && (
-                          <MeterItemCheck
-                            item={meterItem}
-                            shown={shown}
-                            onChange={(next) => toggleItem(meterItem, next)}
-                          />
-                        );
-                        const addressSelect = meterItem && (
-                          <MeterAddressSelect
-                            equipment={equipment}
-                            item={meterItem}
-                            data={data}
-                            onChoose={(chosen) =>
-                              onChange(
-                                chooseMeterAddress(
-                                  data,
-                                  equipment,
-                                  meterItem,
-                                  chosen,
-                                ),
-                              )
-                            }
-                          />
-                        );
-                        if (!row.point)
-                          return (
-                            meterItem && (
-                              <tr
-                                key={meterItem.key}
-                                className="meter-row"
-                                data-off={!shown || undefined}
-                              >
-                                <th scope="row">
-                                  {meterItem.label}
-                                  <small className="point-sub">
-                                    {meterItem.unit}
-                                  </small>
-                                </th>
-                                <td colSpan={4}>
-                                  {shown ? addressSelect : '不顯示'}
-                                </td>
-                                <td>{check}</td>
-                              </tr>
-                            )
-                          );
-                        const item = row.point;
-                        const address = data.addresses.find(
-                          (a) => a.id === item.addressId,
-                        );
-                        const module = data.modules.find(
-                          (m) => m.id === address?.moduleId,
-                        );
-                        const problem =
-                          pointProblem(item, data) ||
-                          rejectedText(item.id, syncProblems);
-                        return (
-                          <tr
-                            key={item.id}
-                            aria-selected={item.id === selectedPoint}
-                            onClick={(event) => {
-                              if (isRowControl(event.target)) return;
-                              setSelectedPoint(item.id);
-                              setPicking(undefined);
-                            }}
-                          >
-                            <th scope="row">
-                              <button type="button" className="link-button">
-                                {item.pointName || '（未命名）'}
-                              </button>
-                              <small className="point-sub">
-                                {stateText(item)}
-                              </small>
-                            </th>
-                            <td
-                              className="address-cell"
-                              title={decodeSummary(item.decode, data)}
-                            >
-                              {addressSelect ?? (
-                                <strong className="address-ref">
-                                  {rangeLabel(item, data)}
-                                </strong>
-                              )}
-                              <small className="point-sub">
-                                {moduleSource(module, connections)}
-                              </small>
-                              {!module?.online && (
-                                <span className="lost"> ✕ 中斷</span>
-                              )}
-                              {problem && (
-                                <span className="lost" title={problem}>
-                                  {' '}
-                                  ⚠
-                                </span>
-                              )}
-                            </td>
-                            <td
-                              title={
-                                item.writable
-                                  ? accessSummary(item, data)
-                                  : undefined
-                              }
-                            >
-                              {item.writable ? '控制' : '唯讀'}
-                            </td>
-                            <td title={alarmSummary(item) || undefined}>
-                              {alarmLevelOf(item) && (
-                                <span
-                                  className="alarm-badge"
-                                  data-level={alarmLevelOf(item)}
-                                >
-                                  ⚠ {alarmLevelOf(item)}
-                                </span>
-                              )}
-                            </td>
-                            <td>
-                              <SimCell
-                                point={item}
-                                sim={sim}
-                                moduleOnline={module?.online ?? false}
-                                armed={isArmed(item, sim)}
-                                onChange={(entry) =>
-                                  setSim({
-                                    ...sim,
-                                    [item.id]: { ...sim[item.id], ...entry },
-                                  })
-                                }
-                                onReset={() => {
-                                  const next = { ...sim };
-                                  delete next[item.id];
-                                  setSim(next);
-                                }}
-                              />
-                            </td>
-                            <td>
-                              {check ?? (
-                                <button
-                                  type="button"
-                                  className="row-remove"
-                                  aria-label={`移除點位 ${item.pointName || '（未命名）'}`}
-                                  onClick={() => {
-                                    if (
-                                      !window.confirm(
-                                        withUsage(
-                                          removeConfirmText(data, item),
-                                          item.id,
-                                        ),
-                                      )
-                                    )
-                                      return;
-                                    onChange(removePoint(data, item.id));
-                                    if (selectedPoint === item.id)
-                                      setSelectedPoint(undefined);
-                                  }}
-                                >
-                                  ✕
-                                </button>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="bind-point">
                   <button
                     type="button"
-
-                    className="link-button add-point-button"
-
-                    disabled={picking?.mode === 'add'}
-
                     onClick={() => {
-                      setPicking({ mode: 'add' });
-
-                      setSelectedPoint(undefined);
+                      if (
+                        !window.confirm(
+                          `確定刪除「${equipment.name}」及其 ${points.length} 個點位？通訊位址會保留為未使用。`,
+                        )
+                      )
+                        return;
+                      onChange({
+                        ...data,
+                        equipment: data.equipment.filter(
+                          (item) => item.id !== equipment.id,
+                        ),
+                        points: data.points.filter(
+                          (item) => item.equipmentId !== equipment.id,
+                        ),
+                      });
+                      // 改選清單中的下一台設備，維持版面
+                      const rest = equipmentList.filter(
+                        (item) => item.id !== equipment.id,
+                      );
+                      const index = equipmentList.findIndex(
+                        (item) => item.id === equipment.id,
+                      );
+                      selectEquipment(
+                        (rest[Math.min(index, rest.length - 1)] ?? rest[0])?.id,
+                      );
                     }}
                   >
-                    ＋ 綁定點位
+                    刪除設備
                   </button>
-
-                  <span className="hint">
-                    從 ② 建好的通訊位址或 BACnet 物件挑選，綁定為此設備的點位。
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAdding(false);
+                      setCopying(true);
+                    }}
+                  >
+                    複製設備
+                  </button>
                 </div>
-              </div>
-              {isMeter ? (
-                <MeterPreview equipment={equipment} data={data} sim={sim} />
-              ) : (
-                <EquipmentPreview
+
+                {!isMeter && (
+                  <div className="equipment-display">
+                    <IconPicker
+                      label="設備圖示"
+                      value={equipment.icon}
+                      fallback={defaultEquipmentIcon(equipment.subsystemId)}
+                      onChange={(icon) => updateEquipment({ icon })}
+                    />
+                    <label>
+                      狀態點位
+                      <select
+                        value={equipment.runPointId ?? ''}
+                        onChange={(event) =>
+                          updateEquipment({
+                            runPointId: event.target.value || undefined,
+                          })
+                        }
+                      >
+                        <option value="">（無，圖示固定顯示停止）</option>
+                        {points
+                          .filter(
+                            (item) =>
+                              !item.writable &&
+                              (item.decode.kind === 'bitPair' ||
+                                hasOnOff(item)),
+                          )
+                          .map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.pointName || '（未命名）'}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                    {equipment.subsystemId === 'fire' && (
+                      <label>
+                        類型
+                        <select
+                          value={isFirePanel(equipment) ? 'panel' : 'equipment'}
+                          onChange={(event) =>
+                            updateEquipment({
+                              firePanel: event.target.value === 'panel',
+                            })
+                          }
+                        >
+                          {firePanelTypes.map(({ value, label }) => (
+                            <option key={value} value={value}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    {canPin(equipment) && (
+                      <label className="equipment-pin">
+                        <input
+                          type="checkbox"
+                          checked={isPinned(equipment)}
+                          onChange={(event) =>
+                            updateEquipment({
+                              pinned: event.target.checked,
+                            })
+                          }
+                        />
+                        <span>
+                          顯示在平面圖旁
+                          <small>監控頁右側固定顯示這張卡片</small>
+                        </span>
+                      </label>
+                    )}
+                  </div>
+                )}
+                <EquipmentPagesField
+                  key={equipment.id}
                   equipment={equipment}
-                  data={data}
-                  sim={sim}
-                  onArm={(pointId, armed) =>
-                    setSim({ ...sim, [pointId]: { ...sim[pointId], armed } })
+                  onPlacementsChange={(placements) =>
+                    updateEquipment({ placements })
                   }
-                  onArrange={(cardRows) => updateEquipment({ cardRows })}
-                  controlSummary={pointLinks.controlSummary}
+                  boardPlacement={boardPlacement}
                 />
-              )}
-            </div>
+                {pointLinks.alarmTargetField({ equipment, data, onChange })}
+              </div>
+
+              <div className="detail-main">
+                <div className="detail-points">
+                  {isMeter && (
+                    <MeterFields
+                      equipment={equipment}
+                      data={data}
+                      onChange={(meter) =>
+                        updateEquipment({
+                          meter,
+                          icon: meter.kind === 'water' ? 'waterMeter' : 'meter',
+                        })
+                      }
+                    />
+                  )}
+                  <div className="address-table-scroll">
+                    <table className="address-table assignment-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">點位</th>
+                          <th scope="col">通訊位址</th>
+                          <th scope="col">讀寫</th>
+                          <th scope="col">警報</th>
+                          <th scope="col">模擬</th>
+                          <th scope="col">
+                            {isMeter ? (
+                              '顯示'
+                            ) : (
+                              <span className="visually-hidden">操作</span>
+                            )}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rows.length === 0 && (
+                          <tr>
+                            <td colSpan={6}>
+                              尚未綁定點位，請按「＋ 綁定點位」。
+                            </td>
+                          </tr>
+                        )}
+                        {rows.map((row) => {
+                          const meterItem = row.item;
+                          const shown = !row.item || row.shown;
+                          const check = meterItem && (
+                            <MeterItemCheck
+                              item={meterItem}
+                              shown={shown}
+                              onChange={(next) => toggleItem(meterItem, next)}
+                            />
+                          );
+                          const addressSelect = meterItem && (
+                            <MeterAddressSelect
+                              equipment={equipment}
+                              item={meterItem}
+                              data={data}
+                              onChoose={(chosen) =>
+                                onChange(
+                                  chooseMeterAddress(
+                                    data,
+                                    equipment,
+                                    meterItem,
+                                    chosen,
+                                  ),
+                                )
+                              }
+                            />
+                          );
+                          if (!row.point)
+                            return (
+                              meterItem && (
+                                <tr
+                                  key={meterItem.key}
+                                  className="meter-row"
+                                  data-off={!shown || undefined}
+                                >
+                                  <th scope="row">
+                                    {meterItem.label}
+                                    <small className="point-sub">
+                                      {meterItem.unit}
+                                    </small>
+                                  </th>
+                                  <td colSpan={4}>
+                                    {shown ? addressSelect : '不顯示'}
+                                  </td>
+                                  <td>{check}</td>
+                                </tr>
+                              )
+                            );
+                          const item = row.point;
+                          const address = data.addresses.find(
+                            (a) => a.id === item.addressId,
+                          );
+                          const module = data.modules.find(
+                            (m) => m.id === address?.moduleId,
+                          );
+                          const problem =
+                            pointProblem(item, data) ||
+                            rejectedText(item.id, syncProblems);
+                          return (
+                            <tr
+                              key={item.id}
+                              aria-selected={item.id === selectedPoint}
+                              onClick={(event) => {
+                                if (isRowControl(event.target)) return;
+                                setSelectedPoint(item.id);
+                                setPicking(undefined);
+                              }}
+                            >
+                              <th scope="row">
+                                <button type="button" className="link-button">
+                                  {item.pointName || '（未命名）'}
+                                </button>
+                                <small className="point-sub">
+                                  {stateText(item)}
+                                </small>
+                              </th>
+                              <td
+                                className="address-cell"
+                                title={decodeSummary(item.decode, data)}
+                              >
+                                {addressSelect ?? (
+                                  <strong className="address-ref">
+                                    {rangeLabel(item, data)}
+                                  </strong>
+                                )}
+                                <small className="point-sub">
+                                  {moduleSource(module, connections)}
+                                </small>
+                                {!module?.online && (
+                                  <span className="lost"> ✕ 中斷</span>
+                                )}
+                                {problem && (
+                                  <span className="lost" title={problem}>
+                                    {' '}
+                                    ⚠
+                                  </span>
+                                )}
+                              </td>
+                              <td
+                                title={
+                                  item.writable
+                                    ? accessSummary(item, data)
+                                    : undefined
+                                }
+                              >
+                                {item.writable ? '控制' : '唯讀'}
+                              </td>
+                              <td title={alarmSummary(item) || undefined}>
+                                {alarmLevelOf(item) && (
+                                  <span
+                                    className="alarm-badge"
+                                    data-level={alarmLevelOf(item)}
+                                  >
+                                    ⚠ {alarmLevelOf(item)}
+                                  </span>
+                                )}
+                              </td>
+                              <td>
+                                <SimCell
+                                  point={item}
+                                  sim={sim}
+                                  moduleOnline={module?.online ?? false}
+                                  armed={isArmed(item, sim)}
+                                  onChange={(entry) =>
+                                    setSim({
+                                      ...sim,
+                                      [item.id]: { ...sim[item.id], ...entry },
+                                    })
+                                  }
+                                  onReset={() => {
+                                    const next = { ...sim };
+                                    delete next[item.id];
+                                    setSim(next);
+                                  }}
+                                />
+                              </td>
+                              <td>
+                                {check ?? (
+                                  <button
+                                    type="button"
+                                    className="row-remove"
+                                    aria-label={`移除點位 ${item.pointName || '（未命名）'}`}
+                                    onClick={() => {
+                                      if (
+                                        !window.confirm(
+                                          withUsage(
+                                            removeConfirmText(data, item),
+                                            item.id,
+                                          ),
+                                        )
+                                      )
+                                        return;
+                                      onChange(removePoint(data, item.id));
+                                      if (selectedPoint === item.id)
+                                        setSelectedPoint(undefined);
+                                    }}
+                                  >
+                                    ✕
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="bind-point">
+                    <button
+                      type="button"
+
+                      className="link-button add-point-button"
+
+                      disabled={picking?.mode === 'add'}
+
+                      onClick={() => {
+                        setPicking({ mode: 'add' });
+
+                        setSelectedPoint(undefined);
+                      }}
+                    >
+                      ＋ 綁定點位
+                    </button>
+
+                    <span className="hint">
+                      從 ② 建好的通訊位址或 BACnet
+                      物件挑選，綁定為此設備的點位。
+                    </span>
+                  </div>
+                </div>
+                {isMeter ? (
+                  <MeterPreview equipment={equipment} data={data} sim={sim} />
+                ) : (
+                  <EquipmentPreview
+                    equipment={equipment}
+                    data={data}
+                    sim={sim}
+                    onArm={(pointId, armed) =>
+                      setSim({ ...sim, [pointId]: { ...sim[pointId], armed } })
+                    }
+                    onArrange={(cardRows) => updateEquipment({ cardRows })}
+                    controlSummary={pointLinks.controlSummary}
+                  />
+                )}
+              </div>
+            </fieldset>
           </section>
         ) : (
           <section className="panel">
@@ -742,84 +776,90 @@ export function EquipmentSection({
           aria-label="點位設定"
           data-empty={sideOpen ? undefined : true}
         >
-          <div className="side-editor-head">
-            {sideOpen && (
+          <fieldset className="lock-scope" disabled={locked}>
+            <div className="side-editor-head">
+              {sideOpen && (
+                <button
+                  type="button"
+                  aria-label="關閉點位設定，回到設備清單"
+                  onClick={closeSide}
+                >
+                  ✕ 關閉
+                </button>
+              )}
+              <strong>{equipment?.name ?? '點位設定'}</strong>
+            </div>
+            {!sideOpen && (
+              <p className="hint side-editor-empty">
+                {equipment
+                  ? '點選點位表中的點位，即可在這裡設定通訊位址、解碼、讀寫與警報；按「＋ 綁定點位」可從通訊位址挑選並綁定新的點位。'
+                  : '請先從左側選擇或新增設備。'}
+              </p>
+            )}
+            {picking && equipment && (
+              <AddressPicker
+                data={data}
+                initialModule={
+                  picking.mode === 'replace'
+                    ? pointAddress?.moduleId
+                    : lastModule
+                }
+                title={
+                  picking.mode === 'add'
+                    ? `為「${equipment.name}」綁定點位：選擇通訊位址`
+                    : '更換通訊位址'
+                }
+                onPick={pick}
+                onCancel={() => setPicking(undefined)}
+              />
+            )}
+
+            {point && pointAddress && !picking && (
+              <PointEditor
+                key={point.id}
+                point={point}
+                address={pointAddress}
+                data={data}
+                onChange={onChange}
+                onRemoved={() => setSelectedPoint(undefined)}
+                onChangeAddress={() =>
+                  setPicking({ mode: 'replace', pointId: point.id })
+                }
+                links={pointLinks}
+              />
+            )}
+            {point && pointAddress && !picking && (
+              <PointPagesField
+                key={`pages-${point.id}`}
+                point={point}
+                boardPlacement={boardPlacement}
+                onPlacementsChange={(placements) =>
+                  onChange({
+                    ...data,
+                    points: data.points.map((item) =>
+                      item.id === point.id ? { ...item, placements } : item,
+                    ),
+                  })
+                }
+              />
+            )}
+            {point && pointAddress && !picking && (
               <button
                 type="button"
-                aria-label="關閉點位設定，回到設備清單"
-                onClick={closeSide}
+                className="link-button"
+                onClick={() => onCheckAddress(pointAddress.id)}
               >
-                ✕ 關閉
+                在位址檢查中查看此位址
               </button>
             )}
-            <strong>{equipment?.name ?? '點位設定'}</strong>
-          </div>
-          {!sideOpen && (
-            <p className="hint side-editor-empty">
-              {equipment
-                ? '點選點位表中的點位，即可在這裡設定通訊位址、解碼、讀寫與警報；按「＋ 綁定點位」可從通訊位址挑選並綁定新的點位。'
-                : '請先從左側選擇或新增設備。'}
-            </p>
-          )}
-          {picking && equipment && (
-            <AddressPicker
-              data={data}
-              initialModule={
-                picking.mode === 'replace' ? pointAddress?.moduleId : lastModule
-              }
-              title={
-                picking.mode === 'add'
-                  ? `為「${equipment.name}」綁定點位：選擇通訊位址`
-                  : '更換通訊位址'
-              }
-              onPick={pick}
-              onCancel={() => setPicking(undefined)}
-            />
-          )}
-
-          {point && pointAddress && !picking && (
-            <PointEditor
-              key={point.id}
-              point={point}
-              address={pointAddress}
-              data={data}
-              onChange={onChange}
-              onRemoved={() => setSelectedPoint(undefined)}
-              onChangeAddress={() =>
-                setPicking({ mode: 'replace', pointId: point.id })
-              }
-              links={pointLinks}
-            />
-          )}
-          {point && pointAddress && !picking && (
-            <PointPagesField
-              key={`pages-${point.id}`}
-              point={point}
-              boardPlacement={boardPlacement}
-              onPlacementsChange={(placements) =>
-                onChange({
-                  ...data,
-                  points: data.points.map((item) =>
-                    item.id === point.id ? { ...item, placements } : item,
-                  ),
-                })
-              }
-            />
-          )}
-          {point && pointAddress && !picking && (
-            <button
-              type="button"
-              className="link-button"
-              onClick={() => onCheckAddress(pointAddress.id)}
-            >
-              在位址檢查中查看此位址
-            </button>
-          )}
+          </fieldset>
         </aside>
       </div>
     </div>
   );
 }
+
+const ignoreChange = () => undefined;
 
 /** 點位列中有自己作用的控制項；點其餘位置（含空白處）都開啟點位設定。 */
 const isRowControl = (target: EventTarget) =>
