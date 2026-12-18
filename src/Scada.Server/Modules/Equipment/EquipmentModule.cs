@@ -4,6 +4,7 @@ internal static class EquipmentModule
 {
     public static void AddEquipment(this IServiceCollection services)
     {
+        services.AddSingleton<EquipmentEditLockService>();
         services.AddScoped<EquipmentPointStore>();
         services.AddScoped<EquipmentService>();
         services.AddScoped<EquipmentPointService>();
