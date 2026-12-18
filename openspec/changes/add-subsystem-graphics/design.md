@@ -54,6 +54,16 @@
 - 座標以 1515×1080 的基準保存，顯示時依圖面比例換算垂直座標，換圖後維持相對位置。
 - 中空區域以外框加多個空洞輪廓表示，不合併為單一自交多邊形，編輯與點選較單純。
 
+### 3b. 照明功能格
+
+- 照明設備的功能格綁定存在獨立的資料表，不放進 `scada_equipment`：
+  - `scada_equipment_lighting`（`equipment_id` 主鍵，沒有資料列代表沒有設定功能格）：`switch_point_id`（開關控制點位）、`dimmer_mode`（`stepless` 或 `steps`）、`dimmer_point_id`、`dimmer_min`、`dimmer_max`。點位以（設備, 點位）組合外鍵限制為同設備，刪除點位時只清空該欄（`ON DELETE SET NULL (欄位)`）。
+  - `scada_equipment_dimmer_steps`（`equipment_id`、`step_order` 主鍵）：`name`、`value`，同設備內 `value` 不可重複。
+- 狀態顯示沿用設備的 `run_point_id`（運轉狀態點位），不另存。
+- 隨「整批發布設備點位」一起讀寫：發布內容新增 `lighting`，與點位同一個交易與修訂號；回應與畫面快照帶出 `lighting`。`lighting` 為 null 代表沒有設定（舊設備沿用點位推算），空物件代表已設定但每格都空。
+- 伺服器檢查：只有照明子系統的設備可設定；開關與調光點位須是該設備的可控制點位且互不相同；調光方式、範圍與檔位符合規格；不符合回 400 並指出欄位。
+- 檔位拆成獨立資料表而不用 JSON 欄位：值的唯一與排序由資料庫保證，也符合專案的正規化原則。
+
 ### 4. 攝影機與 MediaMTX
 
 - `scada_cameras`：`id uuid`、`page_id`（平面圖攝影機）或 `equipment_id`（電梯車廂，唯一），兩者擇一；`code`、`name`、`x`、`y`、`bearing`、`field_of_view`、`url`、`username`、`password_protected`、`revision`。
