@@ -178,10 +178,23 @@
   color: #50617a;
 }
 
+/* 按鍵調光：名稱與檔位排成同一列，檔位平均分配寬度；每個檔位至少 56px，空間真的不夠時才換行 */
+.lighting-preview__dimmer--steps {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+}
+
 .lighting-preview__steps {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.lighting-preview__steps button {
+  flex: 1 1 56px;
+  min-width: 0;
+  padding: 4px 8px;
+  white-space: nowrap;
 }
 
 .lighting-preview__steps button[aria-pressed='true'] {
