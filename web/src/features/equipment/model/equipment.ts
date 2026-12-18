@@ -470,7 +470,11 @@ export function newPoint(
     addressId: address.id,
     equipmentId,
     pointName: address.note,
-    writable: false,
+    // 位址可寫入（Coil、Holding Register 等）時預設可控制；位元欄位與雙位元組合不能控制
+    writable:
+      canWrite(address.area) &&
+      decode.kind !== 'bitField' &&
+      decode.kind !== 'bitPair',
     decode,
     offText: bitLike ? '關' : '',
     onText: bitLike ? '開' : '',

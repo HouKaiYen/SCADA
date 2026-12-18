@@ -6,6 +6,7 @@ import {
   emptyAlarm,
   decodeSummary,
   logicalBit,
+  newPoint,
   pointProblem,
   removePoint,
   type EquipmentData,
@@ -164,5 +165,41 @@ describe('alarmLevelOf', () => {
         decode: { kind: 'bitPair', secondAddressId: 'b', states: [] },
       }),
     ).toBeUndefined();
+  });
+});
+
+describe('新增點位的讀寫預設', () => {
+  const at = (
+    area: 'coil' | 'holdingRegister' | 'discreteInput' | 'inputRegister',
+  ) => ({
+    id: area,
+    moduleId: 'm',
+    area,
+    offset: 0,
+    note: '',
+  });
+
+  it('位址可寫入時預設可控制，只能讀取的位址預設唯讀', () => {
+    expect(newPoint(at('coil'), 'e', { kind: 'bit' }).writable).toBe(true);
+    expect(newPoint(at('holdingRegister'), 'e', defaultNumber).writable).toBe(
+      true,
+    );
+    expect(newPoint(at('discreteInput'), 'e', { kind: 'bit' }).writable).toBe(
+      false,
+    );
+    expect(newPoint(at('inputRegister'), 'e', defaultNumber).writable).toBe(
+      false,
+    );
+  });
+
+  it('位元欄位與雙位元組合不能控制，即使位址可寫入', () => {
+    expect(
+      newPoint(at('holdingRegister'), 'e', {
+        kind: 'bitField',
+        startBit: 0,
+        length: 2,
+        codes: [],
+      }).writable,
+    ).toBe(false);
   });
 });
