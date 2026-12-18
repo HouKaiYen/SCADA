@@ -1,6 +1,15 @@
 import { defaultMarkerBaseSize } from '@/shared/floor-plan';
 import type { SitePage } from '@/features/site';
 import type { MarkerPositions } from '../model/subsystems/graphic-view';
+import {
+  emptyLayout,
+  loadGraphicSettings,
+  loadPageLayout,
+  saveGraphicSettings,
+  savePageLayout,
+  type GraphicSettings,
+  type PageLayout,
+} from './graphic-layout-source';
 
 /** 位置依子系統與頁面保存，標記大小與文字顯示由子系統各頁面共用。 */
 export type GraphicLayout = {
@@ -10,51 +19,108 @@ export type GraphicLayout = {
   readonly showLabels: boolean;
 };
 
-const positionsKey = (subsystemId: string, floor: SitePage) =>
-  `scada-preview-marker-positions-${subsystemId}-${floor.id}`;
-const sizeKey = (subsystemId: string) =>
-  `scada-preview-marker-size-${subsystemId}`;
-const labelsKey = (subsystemId: string) =>
-  `scada-preview-marker-labels-${subsystemId}`;
+/**
+ * 已從伺服器載入的圖控版面與子系統設定。畫面載入完成後同步讀取這裡，
+ * 儲存時以這裡的版本與伺服器比對；尚未載入的頁面使用預設值。
+ */
+const pages = new Map<string, PageLayout>();
+const settings = new Map<string, GraphicSettings>();
+const defaults: GraphicSettings = {
+  revision: 0,
+  markerBaseSize: defaultMarkerBaseSize,
+  showLabels: false,
+};
+const pageKey = (subsystemId: string, pageId: string) =>
+  `${subsystemId}:${pageId}`;
 
-function loadPositions(key: string): MarkerPositions {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(key) ?? '{}');
-    return value && typeof value === 'object' ? (value as MarkerPositions) : {};
-  } catch {
-    return {};
-  }
+/** 讀取子系統的設定與指定頁面的版面並放入快取。 */
+export async function fetchSubsystemGraphics(
+  subsystemId: string,
+  pageIds: readonly string[],
+) {
+  const [loaded, ...layouts] = await Promise.all([
+    loadGraphicSettings(subsystemId),
+    ...pageIds.map((id) => loadPageLayout(subsystemId, id)),
+  ]);
+  settings.set(subsystemId, loaded);
+  pageIds.forEach((id, index) =>
+    pages.set(pageKey(subsystemId, id), layouts[index]),
+  );
+  return true;
 }
+
+export const currentPageLayout = (subsystemId: string, pageId: string) =>
+  pages.get(pageKey(subsystemId, pageId)) ?? emptyLayout;
+
+export const currentSettings = (subsystemId: string) =>
+  settings.get(subsystemId) ?? defaults;
 
 export function loadMarkerSize(subsystemId: string): number {
-  const size = Number(localStorage.getItem(sizeKey(subsystemId)));
-  return Number.isFinite(size) && size > 0 ? size : defaultMarkerBaseSize;
-}
-
-export function saveMarkerSize(subsystemId: string, size: number) {
-  localStorage.setItem(sizeKey(subsystemId), String(size));
+  return currentSettings(subsystemId).markerBaseSize;
 }
 
 export function loadGraphicLayout(
   subsystemId: string,
   floor: SitePage,
 ): GraphicLayout {
+  const { markerBaseSize, showLabels } = currentSettings(subsystemId);
   return {
-    positions: loadPositions(positionsKey(subsystemId, floor)),
-    markerBaseSize: loadMarkerSize(subsystemId),
-    showLabels: localStorage.getItem(labelsKey(subsystemId)) === 'true',
+    positions: currentPageLayout(subsystemId, floor.id).positions,
+    markerBaseSize,
+    showLabels,
   };
 }
 
-export function saveGraphicLayout(
+/** 變更標記設定；與目前相同時不送出。被他人更新時丟出 ConflictError。 */
+async function saveSettings(
+  subsystemId: string,
+  next: Pick<GraphicSettings, 'markerBaseSize' | 'showLabels'>,
+) {
+  const current = currentSettings(subsystemId);
+  if (
+    current.markerBaseSize === next.markerBaseSize &&
+    current.showLabels === next.showLabels
+  )
+    return;
+  settings.set(
+    subsystemId,
+    await saveGraphicSettings(subsystemId, { ...current, ...next }),
+  );
+}
+
+export const saveMarkerSize = (subsystemId: string, markerBaseSize: number) =>
+  saveSettings(subsystemId, {
+    markerBaseSize,
+    showLabels: currentSettings(subsystemId).showLabels,
+  });
+
+/** 儲存一頁的版面：位置連同該頁既有的燈具一起送出，另含子系統的標記設定。 */
+export async function saveGraphicLayout(
   subsystemId: string,
   floor: SitePage,
   { positions, markerBaseSize, showLabels }: GraphicLayout,
 ) {
-  localStorage.setItem(
-    positionsKey(subsystemId, floor),
-    JSON.stringify(positions),
+  await saveSettings(subsystemId, { markerBaseSize, showLabels });
+  pages.set(
+    pageKey(subsystemId, floor.id),
+    await savePageLayout(subsystemId, floor.id, {
+      ...currentPageLayout(subsystemId, floor.id),
+      positions,
+    }),
   );
-  saveMarkerSize(subsystemId, markerBaseSize);
-  localStorage.setItem(labelsKey(subsystemId), String(showLabels));
+}
+
+/** 儲存一頁的燈具：連同既有的設備位置一起送出。 */
+export async function savePageLights(
+  subsystemId: string,
+  pageId: string,
+  lights: readonly unknown[],
+) {
+  pages.set(
+    pageKey(subsystemId, pageId),
+    await savePageLayout(subsystemId, pageId, {
+      ...currentPageLayout(subsystemId, pageId),
+      lights,
+    }),
+  );
 }

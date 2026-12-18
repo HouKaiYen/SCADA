@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { useState, type PointerEvent } from 'react';
+import { ConflictError, ForbiddenError } from '@/shared/api';
 import type { FloorPlanImage } from '@/shared/floor-plan';
 import { demoReadings, loadEquipmentData } from '@/features/equipment';
 import type { SitePage } from '@/features/site';
@@ -152,6 +153,7 @@ export function LightingEditor({
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [hovered, setHovered] = useState<Hovered>({});
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string>();
   const { groups, orphans } = groupLights(switches, lights);
   const activeSwitchId = lights.find(({ id }) => id === selectedId)?.switchId;
 
@@ -226,9 +228,14 @@ export function LightingEditor({
         onPointerLeave={() => setHovered({})}
         onSubmit={(event) => {
           event.preventDefault();
-          saveLights(pageId, lights, image);
-          onDirtyChange(false);
-          setSaved(true);
+          void saveLights(pageId, lights, image).then(
+            () => {
+              onDirtyChange(false);
+              setSaved(true);
+              setSaveError(undefined);
+            },
+            (error: unknown) => setSaveError(saveFailure(error)),
+          );
         }}
       >
         <h2>照明編輯</h2>
@@ -323,7 +330,16 @@ export function LightingEditor({
               ? '已儲存，監控圖控重新載入後更新。'
               : ''}
         </output>
+        {saveError && <p role="alert">{saveError}</p>}
       </form>
     </div>
   );
+}
+
+/** 儲存失敗的說明；被他人更新時要重新整理頁面讀取最新內容。 */
+function saveFailure(error: unknown) {
+  if (error instanceof ConflictError)
+    return '這個頁面已被其他人更新，請重新整理頁面讀取後再修改。';
+  if (error instanceof ForbiddenError) return '沒有儲存圖控的權限。';
+  return '儲存失敗，請稍後再試。';
 }

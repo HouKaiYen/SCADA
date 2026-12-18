@@ -1107,6 +1107,128 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/subsystem-graphics/{subsystemId}/pages/{pageId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          subsystemId: string;
+          pageId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          subsystemId: string;
+          pageId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['SubsystemGraphicsServiceLayoutInput'];
+          'text/json': components['schemas']['SubsystemGraphicsServiceLayoutInput'];
+          'application/*+json': components['schemas']['SubsystemGraphicsServiceLayoutInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/subsystem-graphics/{subsystemId}/settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          subsystemId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          subsystemId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['SubsystemGraphicsServiceSettingsInput'];
+          'text/json': components['schemas']['SubsystemGraphicsServiceSettingsInput'];
+          'application/*+json': components['schemas']['SubsystemGraphicsServiceSettingsInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/equipment': {
     parameters: {
       query?: never;
@@ -3630,6 +3752,44 @@ export interface components {
       iconState?: null | string;
       /** @default false */
       isOn: boolean;
+    };
+    SubsystemGraphicsServiceLayoutInput: {
+      /** Format: int32 */
+      version: number | string;
+      positions: components['schemas']['SubsystemGraphicsServicePosition'][];
+      lights: components['schemas']['SubsystemGraphicsServiceLight'][];
+    };
+    SubsystemGraphicsServiceLight: {
+      id: string;
+      name: string;
+      switchId: string;
+      kind: string;
+      /** Format: double */
+      x: null | number | string;
+      /** Format: double */
+      y: null | number | string;
+      points: null | components['schemas']['SubsystemGraphicsServiceVertex'][];
+      holes: null | components['schemas']['SubsystemGraphicsServiceVertex'][][];
+    };
+    SubsystemGraphicsServicePosition: {
+      equipmentId: string;
+      /** Format: double */
+      x: number | string;
+      /** Format: double */
+      y: number | string;
+    };
+    SubsystemGraphicsServiceSettingsInput: {
+      /** Format: int32 */
+      revision: number | string;
+      /** Format: int32 */
+      markerSize: number | string;
+      showLabels: boolean;
+    };
+    SubsystemGraphicsServiceVertex: {
+      /** Format: double */
+      x: number | string;
+      /** Format: double */
+      y: number | string;
     };
   };
   responses: never;
