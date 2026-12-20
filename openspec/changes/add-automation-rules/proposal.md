@@ -42,3 +42,5 @@
 - 後端：`Modules/EquipmentControl/Interlocks` 的規則定義改為節點圖並相容讀取現有 `InterlockDefinition`；評估器支援警報／群組、時段、持續、延後解除、解除動作、連動警報與操作紀錄；`EquipmentCommandPriority` 改為依受理順序最後者為準；新增試算 API。
 - 資料庫：規則新增節點狀態（持續、延後解除計時起點）與暫停原因欄位、操作紀錄資料表的遷移。
 - 依賴：`add-equipment-point-mapping`（可控制點位與警報開關）、`add-security-alarm-arming`、警報群組（`add-point-board-pages`）、`add-scada-role-permissions`、`add-schedule-targets-and-control-history`（控制紀錄）。
+
+- 相關：`add-virtual-buttons` 以本變更的連動執行虛擬按鍵與控制群組（按鍵為輸入、群組為動作對象），排在本變更之後實作。
