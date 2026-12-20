@@ -38,3 +38,5 @@
 - 後端：`Modules/EquipmentControl/Schedules`（`ScheduleService.Definition` 擴充、`EquipmentSchedule` 計算多個時間點、`ResolveAsync` 支援設備點位與警報開關）、`EquipmentControlAudit` 查詢、新增清單與紀錄 API；排程定義 JSON 的相容讀取。
 - 前端：`web/src/features/schedules/`（以排程清單與編輯取代 `PreviewSchedules` 示範）、`web/src/features/equipment/components/point-editor/PointEditor.tsx`（控制紀錄區塊由頁面傳入）、監控設備卡片（含警報開關）。
 - 依賴 `add-equipment-point-mapping`（可控制點位、點位警報開關、控制設定入庫）、`add-security-alarm-arming`（警報開關的控制與確認）、`add-scada-role-permissions`（排程編輯與發布權限）、`add-engineering-setup-flow`（⑥ 步驟）。
+
+- 相關：`add-virtual-buttons` 新增排程對象「虛擬按鍵」與「控制群組」，並使用本變更的 `SourceName` 記錄來源，排在本變更之後實作。
