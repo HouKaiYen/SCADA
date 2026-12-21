@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -73,7 +74,13 @@ const curve = (a: { x: number; y: number }, b: { x: number; y: number }) => {
 };
 
 type Drag =
-  | { type: 'move'; id: string; dx: number; dy: number }
+  | {
+      type: 'move';
+      id: string;
+      dx: number;
+      dy: number;
+      startGraph: RuleGraph;
+    }
   | { type: 'wire'; from: string; x: number; y: number };
 
 /** 節點檢視：拖曳節點、由輸出拉線到輸入；選取節點在側欄編輯。 */
@@ -95,6 +102,11 @@ export function RuleCanvas({
 }) {
   const board = useRef<HTMLDivElement>(null);
   const nodeElements = useRef<Map<string, HTMLDivElement>>(new Map());
+  const historyRef = useRef<{ past: RuleGraph[]; future: RuleGraph[] }>({
+    past: [],
+    future: [],
+  });
+  const latestRef = useRef({ graph, onChange });
   const [nodeSizes, setNodeSizes] = useState<
     Record<string, { width: number; height: number }>
   >({});
@@ -103,6 +115,57 @@ export function RuleCanvas({
   const [selectedEdge, setSelectedEdge] = useState<number>();
   const [drag, setDrag] = useState<Drag>();
   const [message, setMessage] = useState('');
+
+  useLayoutEffect(() => {
+    latestRef.current = { graph, onChange };
+  });
+
+  function commit(next: RuleGraph) {
+    historyRef.current = {
+      past: [...historyRef.current.past, graph],
+      future: [],
+    };
+    onChange(next);
+  }
+
+  useEffect(() => {
+    if (readOnly) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"]'))
+        return;
+      const key = event.key.toLowerCase();
+      if (key === 'z' && !event.shiftKey) {
+        const { past, future } = historyRef.current;
+        if (!past.length) return;
+        event.preventDefault();
+        const prev = past[past.length - 1];
+        historyRef.current = {
+          past: past.slice(0, -1),
+          future: [latestRef.current.graph, ...future],
+        };
+        setSelectedEdge(undefined);
+        latestRef.current.onChange(prev);
+      } else if (
+        (key === 'y' && !event.shiftKey) ||
+        (key === 'z' && event.shiftKey)
+      ) {
+        const { past, future } = historyRef.current;
+        if (!future.length) return;
+        event.preventDefault();
+        const next = future[0];
+        historyRef.current = {
+          past: [...past, latestRef.current.graph],
+          future: future.slice(1),
+        };
+        setSelectedEdge(undefined);
+        latestRef.current.onChange(next);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [readOnly]);
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -175,7 +238,7 @@ export function RuleCanvas({
       )
     )
       y += nodeHeight + 16;
-    onChange({
+    commit({
       ...graph,
       nodes: [
         ...graph.nodes,
@@ -189,10 +252,10 @@ export function RuleCanvas({
   function remove() {
     if (readOnly) return;
     if (selected) {
-      onChange(removeNode(graph, selected));
+      commit(removeNode(graph, selected));
       setSelected(undefined);
     } else if (selectedEdge !== undefined) {
-      onChange({
+      commit({
         ...graph,
         edges: graph.edges.filter((_, i) => i !== selectedEdge),
       });
@@ -204,15 +267,28 @@ export function RuleCanvas({
     if (!drag) return;
     const at = local(event);
     if (drag.type === 'move') {
+      const target = nodeById(graph, drag.id);
+      if (!target) return;
+      const x = snap(at.x - drag.dx);
+      const y = snap(at.y - drag.dy);
+      if (x === target.x && y === target.y) return;
       onChange({
         ...graph,
         nodes: graph.nodes.map((node) =>
-          node.id === drag.id
-            ? { ...node, x: snap(at.x - drag.dx), y: snap(at.y - drag.dy) }
-            : node,
+          node.id === drag.id ? { ...node, x, y } : node,
         ),
       });
     } else setDrag({ ...drag, ...at });
+  }
+
+  function finishDrag() {
+    if (drag?.type === 'move' && drag.startGraph !== graph) {
+      historyRef.current = {
+        past: [...historyRef.current.past, drag.startGraph],
+        future: [],
+      };
+    }
+    setDrag(undefined);
   }
 
   function finishWire(to: string) {
@@ -220,7 +296,7 @@ export function RuleCanvas({
     const problem = connectProblem(graph, drag.from, to);
     if (problem) setMessage(`無法連接：${problem}`);
     else {
-      onChange(connect(graph, drag.from, to));
+      commit(connect(graph, drag.from, to));
       setMessage('');
     }
     setDrag(undefined);
@@ -286,7 +362,7 @@ export function RuleCanvas({
             ))}
           <span className="rule-canvas-toolbar__view">
             {!readOnly && (
-              <button type="button" onClick={() => onChange(autoLayout(graph))}>
+              <button type="button" onClick={() => commit(autoLayout(graph))}>
                 自動排列
               </button>
             )}
@@ -333,8 +409,8 @@ export function RuleCanvas({
             className="rule-canvas__board"
             style={{ width: width * zoom, height: height * zoom }}
             onPointerMove={onPointerMove}
-            onPointerUp={() => setDrag(undefined)}
-            onPointerLeave={() => setDrag(undefined)}
+            onPointerUp={finishDrag}
+            onPointerLeave={finishDrag}
             onPointerDown={(event) => {
               if (event.target === event.currentTarget) {
                 setSelected(undefined);
@@ -426,7 +502,7 @@ export function RuleCanvas({
                           : event.key === 'ArrowDown'
                             ? step
                             : 0;
-                      onChange({
+                      commit({
                         ...graph,
                         nodes: graph.nodes.map((item) =>
                           item.id === node.id
@@ -454,6 +530,7 @@ export function RuleCanvas({
                         id: node.id,
                         dx: at.x - node.x,
                         dy: at.y - node.y,
+                        startGraph: graph,
                       });
                     }}
                     onPointerUp={(event) => {
@@ -523,7 +600,7 @@ export function RuleCanvas({
         </div>
         <p className="hint rule-canvas-hint">
           右側圓點拖到另一節點即連線；點位（方形接點）要先接「比較」。Delete
-          刪除，方向鍵移動。
+          刪除，方向鍵移動，Ctrl+Z 復原，Ctrl+Y 重做。
         </p>
       </div>
       <aside className="rule-inspector" aria-label="節點設定">
@@ -534,7 +611,7 @@ export function RuleCanvas({
             graph={graph}
             node={selectedNode}
             readOnly={readOnly}
-            onChange={onChange}
+            onChange={commit}
             onRemove={remove}
           />
         ) : selectedEdge !== undefined && !readOnly ? (
