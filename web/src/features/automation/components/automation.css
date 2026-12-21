@@ -269,6 +269,7 @@
 
 .rule-node {
   position: absolute;
+  box-sizing: border-box;
   display: grid;
   align-content: start;
   gap: 2px;
@@ -325,6 +326,7 @@
 }
 .rule-port {
   position: absolute;
+  box-sizing: border-box;
   top: calc(50% - 8px);
   width: 16px;
   height: 16px;
@@ -598,7 +600,7 @@
   line-height: 1.2;
 }
 .rule-port {
-  top: calc(50% - 7px);
+  top: calc(50% - 8px);
   width: 14px;
   height: 14px;
 }
@@ -610,7 +612,7 @@
 }
 .rule-port--in[data-multi] {
   height: 22px;
-  top: calc(50% - 11px);
+  top: calc(50% - 12px);
 }
 .rule-inspector {
   padding: 8px 10px;

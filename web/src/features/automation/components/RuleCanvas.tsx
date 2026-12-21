@@ -1,4 +1,5 @@
 import {
+  useLayoutEffect,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
@@ -66,11 +67,6 @@ export function defaultConfig(kind: NodeKind): NodeConfig {
 
 const snap = (value: number) => Math.max(0, Math.round(value / 8) * 8);
 
-const port = (node: RuleNode, side: 'in' | 'out') => ({
-  x: node.x + (side === 'out' ? nodeWidth : 0),
-  y: node.y + nodeHeight / 2,
-});
-
 const curve = (a: { x: number; y: number }, b: { x: number; y: number }) => {
   const bend = Math.max(40, Math.abs(b.x - a.x) / 2);
   return `M${a.x},${a.y} C${a.x + bend},${a.y} ${b.x - bend},${b.y} ${b.x},${b.y}`;
@@ -98,19 +94,60 @@ export function RuleCanvas({
   problems: readonly GraphProblem[];
 }) {
   const board = useRef<HTMLDivElement>(null);
+  const nodeElements = useRef<Map<string, HTMLDivElement>>(new Map());
+  const [nodeSizes, setNodeSizes] = useState<
+    Record<string, { width: number; height: number }>
+  >({});
   const [zoom, setZoom] = useState(1);
   const [selected, setSelected] = useState<string>();
   const [selectedEdge, setSelectedEdge] = useState<number>();
   const [drag, setDrag] = useState<Drag>();
   const [message, setMessage] = useState('');
 
+  useLayoutEffect(() => {
+    const measure = () => {
+      setNodeSizes((prev) => {
+        let changed = false;
+        const next: Record<string, { width: number; height: number }> = {};
+        for (const [id, el] of nodeElements.current) {
+          const width = el.offsetWidth || nodeWidth;
+          const height = el.offsetHeight || nodeHeight;
+          next[id] = { width, height };
+          if (prev[id]?.width !== width || prev[id]?.height !== height)
+            changed = true;
+        }
+        if (!changed && Object.keys(prev).length === Object.keys(next).length)
+          return prev;
+        return next;
+      });
+    };
+
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    for (const el of nodeElements.current.values()) observer.observe(el);
+    return () => observer.disconnect();
+  }, [graph.nodes, results, problems]);
+
+  const port = (node: RuleNode, side: 'in' | 'out') => {
+    const size = nodeSizes[node.id];
+    return {
+      x: node.x + (side === 'out' ? (size?.width ?? nodeWidth) : 0),
+      y: node.y + (size?.height ?? nodeHeight) / 2,
+    };
+  };
+
   const width = Math.max(
     720,
-    ...graph.nodes.map(({ x }) => x + nodeWidth + 60),
+    ...graph.nodes.map(
+      ({ id, x }) => x + (nodeSizes[id]?.width ?? nodeWidth) + 60,
+    ),
   );
   const height = Math.max(
     300,
-    ...graph.nodes.map(({ y }) => y + nodeHeight + 40),
+    ...graph.nodes.map(
+      ({ id, y }) => y + (nodeSizes[id]?.height ?? nodeHeight) + 40,
+    ),
   );
 
   const local = (event: { clientX: number; clientY: number }) => {
@@ -352,6 +389,10 @@ export function RuleCanvas({
                 return (
                   <div
                     key={node.id}
+                    ref={(el) => {
+                      if (el) nodeElements.current.set(node.id, el);
+                      else nodeElements.current.delete(node.id);
+                    }}
                     className="rule-node"
                     data-group={groupOfKind(kind)}
                     data-selected={selected === node.id || undefined}
