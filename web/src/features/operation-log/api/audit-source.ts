@@ -1,10 +1,9 @@
 import { api, send } from '@/shared/api';
 import {
   auditQuery,
-  categoryOf,
+  auditLimit,
   loginAction,
   loginOperationOf,
-  loginOperations,
   type AuditEntry,
   type AuditFilter,
   type LoginAction,
@@ -25,43 +24,53 @@ const toEntry = (item: Record<string, unknown>): AuditEntry => ({
   userAgent: text(item.userAgent),
 });
 
+/** 一次查詢的結果；truncated 表示取回筆數已達上限，更舊的紀錄沒有列出。 */
+export type AuditPage = {
+  readonly entries: AuditEntry[];
+  readonly truncated: boolean;
+};
+
 /** 稽核紀錄（新的在前）；只有工程人員能讀，其他角色為 ForbiddenError。 */
-async function loadAudit(filter: AuditFilter, client: Client) {
+async function loadAudit(
+  filter: AuditFilter,
+  client: Client,
+): Promise<AuditPage> {
   const data: unknown = await send(
     client.GET('/api/audit', { params: { query: auditQuery(filter) } }),
   );
-  return (Array.isArray(data) ? data : [])
-    .filter(
-      (item): item is Record<string, unknown> =>
-        typeof item === 'object' && item !== null,
-    )
-    .map(toEntry);
+  const items = (Array.isArray(data) ? data : []).filter(
+    (item): item is Record<string, unknown> =>
+      typeof item === 'object' && item !== null,
+  );
+  return { entries: items.map(toEntry), truncated: items.length >= auditLimit };
 }
 
-const newestFirst = (a: AuditEntry, b: AuditEntry) =>
-  Date.parse(b.occurredAt) - Date.parse(a.occurredAt);
-
-/** 登入類：伺服器一次只能依一個操作篩選，故逐一查詢登入相關操作再合併。 */
+/** 登入類：由伺服器依分類篩出登入相關操作，一次查詢；成功或失敗等動作再於本機區分。 */
 export async function loadLoginRecords(
-  filter: Omit<AuditFilter, 'operation'>,
+  filter: Omit<AuditFilter, 'operation' | 'category'>,
   action: LoginAction | undefined,
   client: Client = api,
-) {
-  const operations = action ? [loginOperationOf(action)] : loginOperations;
-  const lists = await Promise.all(
-    operations.map((operation) => loadAudit({ ...filter, operation }, client)),
+): Promise<AuditPage> {
+  const page = await loadAudit(
+    {
+      ...filter,
+      category: 'session',
+      ...(action && { operation: loginOperationOf(action) }),
+    },
+    client,
   );
-  return lists
-    .flat()
-    .filter((entry) => !action || loginAction(entry) === action)
-    .sort(newestFirst);
+  return {
+    ...page,
+    entries: page.entries.filter(
+      (entry) => !action || loginAction(entry) === action,
+    ),
+  };
 }
 
-/** 設定變更類：登入類與控制命令（屬操作類）不列入。 */
-export async function loadConfigRecords(
-  filter: AuditFilter,
+/** 設定變更類：伺服器端已排除登入類與控制命令（屬操作類）。 */
+export function loadConfigRecords(
+  filter: Omit<AuditFilter, 'category'>,
   client: Client = api,
-) {
-  const entries = await loadAudit(filter, client);
-  return entries.filter((entry) => categoryOf(entry.operation) === 'config');
+): Promise<AuditPage> {
+  return loadAudit({ ...filter, category: 'config' }, client);
 }

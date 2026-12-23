@@ -1,8 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState, type FormEvent } from 'react';
-import { loadConfigRecords, loadLoginRecords } from '../api/audit-source';
+import {
+  loadConfigRecords,
+  loadLoginRecords,
+  type AuditPage,
+} from '../api/audit-source';
 import {
   actorText,
+  auditLimit,
   browserName,
   configOperations,
   loginAction,
@@ -34,7 +39,7 @@ type Props = {
   readonly choices: readonly { value: string; label: string }[];
   readonly headers: readonly string[];
   readonly rows: (entry: AuditEntry) => readonly React.ReactNode[];
-  readonly load: (filter: AuditFilter, choice: string) => Promise<AuditEntry[]>;
+  readonly load: (filter: AuditFilter, choice: string) => Promise<AuditPage>;
   readonly queryName: string;
 };
 
@@ -66,7 +71,8 @@ function AuditRecords({
     event.preventDefault();
     setApplied(draft);
   };
-  const data = query.data ?? [];
+  const data = query.data?.entries ?? [];
+  const truncated = query.data?.truncated === true;
 
   return (
     <div className="audit-records">
@@ -131,6 +137,11 @@ function AuditRecords({
       ) : (
         <p className="operation-log__count" aria-live="polite">
           {query.isPending ? '讀取中…' : `共 ${data.length} 筆`}
+          {truncated && (
+            <span className="audit-records__limit">
+              {`已顯示最新 ${auditLimit} 筆，請縮小時間範圍`}
+            </span>
+          )}
         </p>
       )}
       <table className="operation-log__table audit-records__table">

@@ -26,70 +26,86 @@ const row = (patch: Record<string, unknown>) => ({
 });
 
 describe('稽核紀錄來源', () => {
-  it('登入類逐一查詢登入相關操作，合併後新的在前', async () => {
-    const asked: (string | null)[] = [];
+  it('登入類只向伺服器查詢一次（分類 session），新的在前', async () => {
+    let requests = 0;
     server.use(
       http.get(base + '/api/audit', ({ request }) => {
+        requests += 1;
         const url = new URL(request.url);
-        const operation = url.searchParams.get('operation');
-        asked.push(operation);
+        expect(url.searchParams.get('category')).toBe('session');
+        expect(url.searchParams.get('operation')).toBeNull();
         expect(url.searchParams.get('actor')).toBe('admin');
         expect(url.searchParams.get('limit')).toBe('200');
-        return HttpResponse.json(
-          operation === 'session.create'
-            ? [row({ id: 'a', occurredAt: '2026-12-23T09:00:00Z' })]
-            : operation === 'session.delete'
-              ? [
-                  row({
-                    id: 'b',
-                    operation,
-                    occurredAt: '2026-12-23T10:00:00Z',
-                  }),
-                ]
-              : [],
-        );
+        return HttpResponse.json([
+          row({
+            id: 'b',
+            operation: 'session.delete',
+            occurredAt: '2026-12-23T10:00:00Z',
+          }),
+          row({ id: 'a', occurredAt: '2026-12-23T09:00:00Z' }),
+        ]);
       }),
     );
-    const rows = await loadLoginRecords({ actor: 'admin' }, undefined, client);
-    expect(asked.sort()).toEqual([
-      'session.create',
-      'session.delete',
-      'session.expire',
-      'session.reset',
-      'session.revoke',
-    ]);
-    expect(rows.map(({ id }) => id)).toEqual(['b', 'a']);
-    expect(rows[0]).toMatchObject({ sourceIp: '10.0.0.1', target: null });
+    const page = await loadLoginRecords({ actor: 'admin' }, undefined, client);
+    expect(requests).toBe(1);
+    expect(page.entries.map(({ id }) => id)).toEqual(['b', 'a']);
+    expect(page.entries[0]).toMatchObject({
+      sourceIp: '10.0.0.1',
+      target: null,
+    });
+    expect(page.truncated).toBe(false);
   });
 
-  it('指定登入失敗時只查登入並留下非 2xx', async () => {
+  it('指定登入失敗時帶操作 session.create 並留下非 2xx', async () => {
     server.use(
       http.get(base + '/api/audit', ({ request }) => {
-        expect(new URL(request.url).searchParams.get('operation')).toBe(
-          'session.create',
-        );
+        const params = new URL(request.url).searchParams;
+        expect(params.get('operation')).toBe('session.create');
+        expect(params.get('category')).toBe('session');
         return HttpResponse.json([
           row({ id: 'ok' }),
           row({ id: 'bad', outcome: '401' }),
         ]);
       }),
     );
-    const rows = await loadLoginRecords({}, '登入失敗', client);
-    expect(rows.map(({ id }) => id)).toEqual(['bad']);
+    const page = await loadLoginRecords({}, '登入失敗', client);
+    expect(page.entries.map(({ id }) => id)).toEqual(['bad']);
   });
 
-  it('設定變更類排除登入與控制命令', async () => {
+  it('設定變更類向伺服器查詢分類 config 並保留伺服器回傳的列', async () => {
     server.use(
-      http.get(base + '/api/audit', () =>
-        HttpResponse.json([
-          row({ id: 'c', operation: 'site.configuration.save' }),
-          row({ id: 's' }),
-          row({ id: 'k', operation: 'control.execute', sourceIp: null }),
-        ]),
-      ),
+      http.get(base + '/api/audit', ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        expect(params.get('category')).toBe('config');
+        expect(params.get('operation')).toBe('equipment.create');
+        return HttpResponse.json([
+          row({ id: 'c', operation: 'equipment.create' }),
+        ]);
+      }),
     );
-    const rows = await loadConfigRecords({}, client);
-    expect(rows.map(({ id }) => id)).toEqual(['c']);
+    const page = await loadConfigRecords(
+      { operation: 'equipment.create' },
+      client,
+    );
+    expect(page.entries.map(({ id }) => id)).toEqual(['c']);
+  });
+
+  it('取回筆數達上限 200 時標示可能還有更舊的紀錄', async () => {
+    const full = (count: number) =>
+      http.get(base + '/api/audit', () =>
+        HttpResponse.json(
+          Array.from({ length: count }, (_, index) =>
+            row({ id: String(index), operation: 'equipment.create' }),
+          ),
+        ),
+      );
+    server.use(full(200));
+    expect((await loadConfigRecords({}, client)).truncated).toBe(true);
+    expect((await loadLoginRecords({}, undefined, client)).truncated).toBe(
+      true,
+    );
+    server.use(full(199));
+    expect((await loadConfigRecords({}, client)).truncated).toBe(false);
   });
 
   it('沒有稽核查閱權時丟出 ForbiddenError', async () => {

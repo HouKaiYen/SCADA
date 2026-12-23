@@ -104,6 +104,28 @@ describe('紀錄頁', () => {
     expect(screen.getByRole('tab', { name: '設定變更' })).toBeTruthy();
   });
 
+  it('設定變更類取回筆數達 200 時提示縮小時間範圍', async () => {
+    asRole(true);
+    server.use(
+      audit(
+        Array.from({ length: 200 }, (_, index) => ({
+          id: String(index),
+          occurredAt: '2026-12-23T09:00:00Z',
+          actor: 'admin',
+          operation: 'equipment.create',
+          target: null,
+          outcome: '201',
+          sourceIp: '10.0.0.1',
+          userAgent: chrome,
+        })),
+      ),
+    );
+    show();
+    fireEvent.click(await screen.findByRole('tab', { name: '設定變更' }));
+    expect(await screen.findByText(/共 200 筆/)).toBeTruthy();
+    expect(screen.getByText('已顯示最新 200 筆，請縮小時間範圍')).toBeTruthy();
+  });
+
   it('設定變更類以中文顯示操作名稱，未知代碼顯示原文', async () => {
     asRole(true);
     server.use(
