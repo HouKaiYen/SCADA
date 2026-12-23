@@ -33,12 +33,18 @@ internal sealed partial class AlarmWorker(
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
         ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
         DbSet<PointSample> samples = database.Set<PointSample>();
-        List<Reading> readings = await (
+        List<Reading> stored = await (
             from source in database.Set<AlarmSource>()
             join point in database.Set<Point>() on source.PointId equals point.Id
             select new Reading(source, point.Enabled, samples.Where(sample => sample.PointId == point.Id)
                 .OrderByDescending(sample => sample.SampledAt).FirstOrDefault()))
             .AsNoTracking().ToListAsync(cancellationToken);
+        HashSet<Guid> generated = [.. await database.Set<AlarmRule>().Where(rule => rule.OriginPointId != null)
+            .Select(rule => rule.Id).ToListAsync(cancellationToken)];
+        Dictionary<Guid, Reading> byPoint = stored.DistinctBy(item => item.Source.PointId)
+            .ToDictionary(item => item.Source.PointId);
+        Reading[] readings = [.. EffectiveSources([.. stored.Select(item => item.Source)], generated)
+            .Select(source => byPoint[source.PointId] with { Source = source })];
         DbSet<AlarmEvent> alarms = database.Set<AlarmEvent>();
         Dictionary<Guid, AlarmEvent> active = await alarms.Where(item => item.RecoveredAt == null)
             .ToDictionaryAsync(item => item.RuleId, cancellationToken);
@@ -47,7 +53,7 @@ internal sealed partial class AlarmWorker(
         foreach (IGrouping<Guid, Reading> group in readings.GroupBy(item => item.Source.RuleId))
         {
             Guid[] triggered = group.Where(item => IsValid(item) && Matches(item.Source, item.Latest!.Value!.Value))
-                .Select(item => item.Source.PointId).Order().ToArray();
+                .Select(item => item.Source.PointId).Distinct().Order().ToArray();
             bool incomplete = group.Any(item => !IsValid(item));
             if (!active.TryGetValue(group.Key, out AlarmEvent? existing))
             {
@@ -84,6 +90,22 @@ internal sealed partial class AlarmWorker(
         {
             await updates.AlarmsChangedAsync();
         }
+    }
+
+    /// <summary>
+    /// 實際判斷用的來源：點位加入警報群組（非點位產生的規則）後，改以該點位自己的警報條件併入群組規則，
+    /// 單點規則不再判斷；點位沒有警報設定時沿用群組來源的警報值。離開群組時自動恢復單點規則。
+    /// </summary>
+    internal static IReadOnlyList<AlarmSource> EffectiveSources(IReadOnlyList<AlarmSource> sources,
+        IReadOnlySet<Guid> generatedRuleIds)
+    {
+        ILookup<Guid, AlarmSource> own = sources.Where(source => generatedRuleIds.Contains(source.RuleId))
+            .ToLookup(source => source.PointId);
+        HashSet<Guid> members = [.. sources.Where(source => !generatedRuleIds.Contains(source.RuleId))
+            .Select(source => source.PointId).Where(own.Contains)];
+        return [.. sources.SelectMany(source => generatedRuleIds.Contains(source.RuleId)
+            ? members.Contains(source.PointId) ? [] : [source]
+            : own.Contains(source.PointId) ? own[source.PointId].Select(item => item with { RuleId = source.RuleId }) : [source])];
     }
 
     /// <summary>來源條件是否成立：equals 比對 ActiveValue，above／below 比對門檻。</summary>

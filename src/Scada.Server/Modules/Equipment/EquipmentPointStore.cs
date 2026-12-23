@@ -54,9 +54,9 @@ internal sealed class EquipmentPointStore(ScadaDbContext database)
             sources.Add(new AlarmSource(ruleId, alarm.PointId, alarm.ActiveValue, alarm.Condition, alarm.Threshold, alarm.HasArming));
         }
 
-        Guid[] kept = [.. existing.Where(rule => !byKey.ContainsKey((rule.OriginPointId!.Value, rule.OriginCode))).Select(rule => rule.Id)];
-        await database.Set<AlarmSource>().Where(source => pointIds.Contains(source.PointId) || kept.Contains(source.RuleId))
-            .ExecuteDeleteAsync(token);
+        // 只重建點位產生的規則的來源；點位在警報群組與手動規則中的來源保留
+        Guid[] owned = [.. existing.Select(rule => rule.Id)];
+        await database.Set<AlarmSource>().Where(source => owned.Contains(source.RuleId)).ExecuteDeleteAsync(token);
         await database.SaveChangesAsync(token);
         database.AddRange(sources);
         await database.SaveChangesAsync(token);
