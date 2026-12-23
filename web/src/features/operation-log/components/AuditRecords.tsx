@@ -240,7 +240,7 @@ export function ConfigRecords() {
         timeText(entry.occurredAt),
         actorText(entry.actor),
         operationName(entry.operation),
-        dash(entry.target),
+        dash(entry.targetName ?? entry.target),
         dash(entry.sourceIp),
         <Result key="result" entry={entry} />,
       ]}

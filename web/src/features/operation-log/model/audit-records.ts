@@ -5,6 +5,8 @@ export type AuditEntry = {
   readonly actor: string;
   readonly operation: string;
   readonly target: string | null;
+  /** 對象目前的名稱（查詢時由伺服器解析）；已刪除為「已刪除（識別碼前 8 碼）」，無法解析時為 null，畫面改顯示 target。 */
+  readonly targetName: string | null;
   /** 一般稽核為 HTTP 狀態碼文字；控制命令為結果文字 */
   readonly outcome: string;
   readonly sourceIp: string | null;

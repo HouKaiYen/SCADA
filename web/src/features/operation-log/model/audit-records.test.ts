@@ -21,6 +21,7 @@ const entry = (patch: Partial<AuditEntry>): AuditEntry => ({
   actor: 'admin',
   operation: 'site.configuration.save',
   target: null,
+  targetName: null,
   outcome: '200',
   sourceIp: '192.168.1.20',
   userAgent: null,

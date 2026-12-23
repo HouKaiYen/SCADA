@@ -68,6 +68,7 @@ builder.Services.AddSingleton<RealtimeSubscriptions>();
 builder.Services.AddSingleton<IRealtimeUpdates, RealtimeUpdates>();
 builder.Services.AddAccounts();
 builder.Services.AddScoped<AuditStore>();
+builder.Services.AddScoped<AuditTargetNames>();
 builder.Services.AddSingleton<IAuditLog, AuditLog>();
 builder.Services.AddLicensing();
 builder.Services.AddScoped<PointActivation>();

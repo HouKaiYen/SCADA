@@ -19,6 +19,7 @@ const toEntry = (item: Record<string, unknown>): AuditEntry => ({
   actor: String(item.actor),
   operation: String(item.operation),
   target: text(item.target),
+  targetName: text(item.targetName),
   outcome: String(item.outcome),
   sourceIp: text(item.sourceIp),
   userAgent: text(item.userAgent),

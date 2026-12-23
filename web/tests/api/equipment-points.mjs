@@ -10,6 +10,16 @@ async function login(url, username, password) {
   return response.headers.get('set-cookie').split(';')[0];
 }
 
+// 規格 operation-log「紀錄頁的設定變更類」：對象顯示目前名稱（設備為子系統／頁面／設備），已刪除則顯示「已刪除」與識別碼前 8 碼。
+async function auditTargetName(send, operation, target) {
+  const response = await send('GET', '/api/audit?limit=200&' + new URLSearchParams({ operation }));
+  assert.equal(response.status, 200);
+  const row = (await response.json()).find(event => event.target === target);
+  assert.ok(row, operation + ' 要有對象 ' + target);
+  assert.equal(row.target, target, '原始識別碼維持不變');
+  return row.targetName;
+}
+
 async function prepareSite(url, administrator) {
   const path = url + '/api/site/configuration';
   const current = await (await fetch(path, { headers: { Cookie: administrator } })).json();
@@ -74,12 +84,14 @@ export async function verifyEquipmentPoints(client, url, administrator) {
   assert.deepEqual(await renamed.json(), { id: ahu, ...edit, revision: 1, pointCount: 0 });
   assert.equal((await send('PUT', '/api/equipment/' + ahu, edit)).status, 409);
   assert.equal((await send('PUT', '/api/equipment/' + ahu, { ...edit, revision: 1 }, operator)).status, 403);
+  assert.equal(await auditTargetName(send, 'equipment.update', ahu), '空調 / 6F / 空調箱 AHU-01');
 
   const spare = crypto.randomUUID();
   assert.equal((await send('POST', '/api/equipment', { id: spare, name: '暫存', subsystemId: 'ventilation', pageId: f5 }))
     .status, 201);
   assert.equal((await send('DELETE', '/api/equipment/' + spare)).status, 204);
   assert.equal((await send('DELETE', '/api/equipment/' + spare)).status, 404);
+  assert.equal(await auditTargetName(send, 'equipment.delete', spare), '已刪除（' + spare.slice(0, 8) + '）');
   // 能源管理以卡片顯示，設備（電表）不指定頁面；同一子系統內名稱仍不可重複
   const meter = crypto.randomUUID();
   const energy = await send('POST', '/api/equipment', { id: meter, name: 'B1 電表', subsystemId: 'energy' });
@@ -160,6 +172,7 @@ async function verifyPointPublishing(client, send, errorCodes, operator, ahu, f5
   assert.equal((await send('PUT', path, body, operator)).status, 403);
   const published = await send('PUT', path, body);
   assert.equal(published.status, 200);
+  assert.equal(await auditTargetName(send, 'equipment.points.publish', ahu), '空調 / 6F / 空調箱 AHU-01');
   const saved = await published.json();
   assert.equal(saved.revision, 2);
   assert.equal(saved.runPointId, id.run);
@@ -278,6 +291,7 @@ async function verifyPointPublishing(client, send, errorCodes, operator, ahu, f5
   assert.equal((await send('DELETE', '/api/equipment/' + fan)).status, 204);
   assert.equal((await enabled([a.coil0]))[a.coil0], false);
   assert.equal((await send('DELETE', '/api/equipment/' + ahu)).status, 204);
+  assert.equal(await auditTargetName(send, 'equipment.points.publish', ahu), '已刪除（' + ahu.slice(0, 8) + '）');
   const all = [...Object.values(a), ...Object.values(b)];
   assert.deepEqual(Object.values(await enabled(all)), all.map(() => false), '刪除設備後位址全部改回不啟用');
   console.log('PASS: equipment-points / deleting equipment releases its addresses');
