@@ -544,8 +544,17 @@ export function toForm(graph: RuleGraph): RuleForm | undefined {
       actions: formActions,
       ...extra,
     };
-  if (actions.length === 0) return undefined;
-  const heads = new Set(actions.map(({ id }) => inputsOf(graph, id)[0]));
+  // 已有條件但還沒加動作：唯一沒有輸出的節點就是條件的終點
+  const sinks = graph.nodes.filter(
+    ({ id }) => outputsOf(graph, id).length === 0,
+  );
+  const heads = new Set(
+    actions.length
+      ? actions.map(({ id }) => inputsOf(graph, id)[0])
+      : sinks.length === 1
+        ? [sinks[0].id]
+        : [],
+  );
   if (heads.size !== 1) return undefined;
   let head = [...heads][0];
   if (!head) return undefined;

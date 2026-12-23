@@ -788,3 +788,98 @@
   background: #fdecea;
   color: #8a1c1c;
 }
+
+/* 【畫面範例】虛擬按鍵 */
+.virtual-buttons-admin__form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+.virtual-buttons-admin__form label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.virtual-buttons-admin__actions,
+.virtual-buttons-admin__row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.virtual-buttons {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.virtual-buttons__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.virtual-buttons__row > strong {
+  min-width: 2.4em;
+}
+.virtual-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+}
+.virtual-button[aria-pressed='true'] {
+  border-color: #2063b9;
+  background: #e6efff;
+  color: #174f9f;
+}
+.virtual-button__state {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #eef2f7;
+  font-size: 0.8rem;
+}
+.virtual-buttons__result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 6px 8px;
+  border: 1px solid #b7c4d6;
+  border-radius: 6px;
+  background: #f3f7fc;
+  font-size: 0.9rem;
+}
+.virtual-buttons__result ul {
+  margin: 4px 0 0;
+  padding-left: 1.2em;
+}
+.virtual-buttons__result li[data-ok='false'] {
+  color: #b3261e;
+}
+.virtual-buttons-admin__row-actions {
+  justify-content: flex-end;
+}
+.virtual-buttons-admin__row-actions button {
+  min-height: 30px;
+  padding-block: 2px;
+}
+
+/* 分頁列：左側排程／連動／控制衝突，右側獨立的控制群組 */
+.automation-tabs__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.automation-tabs__groups {
+  min-height: 34px;
+  padding: 0 14px;
+  font-weight: 700;
+}
+.automation-tabs__groups[aria-pressed='true'] {
+  border-color: #2063b9;
+  background: #2063b9;
+  color: white;
+}

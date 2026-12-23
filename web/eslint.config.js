@@ -16,6 +16,7 @@ const featureLayers = {
   communication: 2,
   equipment: 3,
   alarms: 4,
+  'virtual-buttons': 4,
   graphics: 5,
   cameras: 5,
   energy: 5,

@@ -2,59 +2,80 @@ import { useSearchParams } from 'react-router';
 import { Schedules } from '@/features/schedules';
 import { AutomationRules } from '@/features/automation';
 import { ConflictDemo } from '@/features/automation';
+import { ControlGroups } from '@/features/virtual-buttons';
 
-type Tab = 'schedules' | 'rules' | 'conflicts';
+type Tab = 'schedules' | 'rules' | 'groups' | 'conflicts';
 
 const tabOf = (view: string | null): Tab =>
-  view === 'rules' || view === 'conflicts' ? view : 'schedules';
+  view === 'rules' || view === 'groups' || view === 'conflicts'
+    ? view
+    : 'schedules';
 
 /** ⑥ 與監控區：排程與連動分為兩頁。 */
 export function ScheduleAutomationTabs({ editing }: { editing: boolean }) {
   const [search, setSearch] = useSearchParams();
   const tab = tabOf(search.get('view'));
-  const open = (next: Tab) =>
+  const open = (next: Tab, rule?: string) =>
     setSearch(
       (current) => {
         const query = new URLSearchParams(current);
         if (next !== 'schedules') query.set('view', next);
         else query.delete('view');
+        if (rule) query.set('rule', rule);
+        else query.delete('rule');
         return query;
       },
       { replace: true },
     );
   return (
     <div className="automation-tabs">
-      <div
-        className="segmented automation-tabs__bar"
-        role="group"
-        aria-label="排程與連動"
-      >
+      <div className="automation-tabs__head">
+        <div
+          className="segmented automation-tabs__bar"
+          role="group"
+          aria-label="排程與連動"
+        >
+          <button
+            type="button"
+            aria-pressed={tab === 'schedules'}
+            onClick={() => open('schedules')}
+          >
+            排程
+          </button>
+          <button
+            type="button"
+            aria-pressed={tab === 'rules'}
+            onClick={() => open('rules')}
+          >
+            連動
+          </button>
+          <button
+            type="button"
+            aria-pressed={tab === 'conflicts'}
+            onClick={() => open('conflicts')}
+          >
+            控制衝突（示範）
+          </button>
+        </div>
+        {/* 控制群組是排程與連動共用的資源，不與它們並列，放在右側 */}
         <button
           type="button"
-          aria-pressed={tab === 'schedules'}
-          onClick={() => open('schedules')}
+          className="automation-tabs__groups"
+          aria-pressed={tab === 'groups'}
+          onClick={() => open(tab === 'groups' ? 'schedules' : 'groups')}
         >
-          排程
-        </button>
-        <button
-          type="button"
-          aria-pressed={tab === 'rules'}
-          onClick={() => open('rules')}
-        >
-          連動
-        </button>
-        <button
-          type="button"
-          aria-pressed={tab === 'conflicts'}
-          onClick={() => open('conflicts')}
-        >
-          控制衝突（示範）
+          控制群組
         </button>
       </div>
       {tab === 'schedules' ? (
         <Schedules mode={editing ? 'full' : 'time'} />
       ) : tab === 'rules' ? (
-        <AutomationRules editing={editing} />
+        <AutomationRules
+          editing={editing}
+          initialRuleId={search.get('rule') ?? undefined}
+        />
+      ) : tab === 'groups' ? (
+        <ControlGroups editing={editing} />
       ) : (
         <ConflictDemo />
       )}

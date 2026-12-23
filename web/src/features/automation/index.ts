@@ -7,6 +7,7 @@ export {
 } from './api/rule-store';
 export { AutomationRules } from './components/AutomationRules';
 export { ConflictDemo } from './components/ConflictDemo';
+export { VirtualButtonBar } from './components/VirtualButtonBar';
 export {
   type CommandSource,
   type ControlCommand,
