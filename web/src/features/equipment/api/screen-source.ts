@@ -1,6 +1,8 @@
 import { api, send, ServerError } from '@/shared/api';
 import type { CardRows, IconKind } from '@/shared/floor-plan';
 import type { Equipment, Point } from '../model/equipment';
+import type { PageSample } from '@/shared/realtime';
+import type { ReadingChange } from './equipment-store';
 import { fromPointBody, lightingFromBody } from './point-mapping';
 
 type Client = typeof api;
@@ -13,6 +15,8 @@ export type ScreenSnapshot = {
   readonly readings: Readonly<Record<string, number | string>>;
   /** 讀值品質不是正常的點位 */
   readonly offline: readonly string[];
+  /** 各點位讀值的版本，供即時推送判斷新舊 */
+  readonly versions: Readonly<Record<string, string>>;
 };
 
 const record = (value: unknown): Record<string, unknown> =>
@@ -59,6 +63,7 @@ export function toScreenSnapshot(body: unknown): ScreenSnapshot {
 
   const readings: Record<string, number | string> = {};
   const offline: string[] = [];
+  const versions: Record<string, string> = {};
   const byId = new Map(points.map((point) => [point.id, point]));
   for (const sample of list(data.samples).map(record)) {
     const point = byId.get(String(sample.pointId));
@@ -66,8 +71,33 @@ export function toScreenSnapshot(body: unknown): ScreenSnapshot {
     if (sample.quality !== 'good') offline.push(point.id);
     if (typeof sample.value === 'number')
       readings[point.id] = rawValue(point, sample.value);
+    if (typeof sample.version === 'string') versions[point.id] = sample.version;
   }
-  return { equipment, points, readings, offline };
+  return { equipment, points, readings, offline, versions };
+}
+
+/** 把即時推送的讀值換算成畫面使用的原始值（反向點位換回去）；不在畫面點位中的略過。 */
+export function toReadingChanges(
+  samples: readonly PageSample[],
+  points: readonly Point[],
+): ReadingChange[] {
+  const byId = new Map(points.map((point) => [point.id, point]));
+  return samples.flatMap((sample) => {
+    const point = byId.get(sample.pointId);
+    if (!point) return [];
+    const online = sample.quality === 'good';
+    return [
+      {
+        pointId: point.id,
+        value:
+          online && typeof sample.value === 'number'
+            ? rawValue(point, sample.value)
+            : undefined,
+        online,
+        version: sample.version,
+      },
+    ];
+  });
 }
 
 /** 讀取子系統頁面的監控快照；沒有查看權限時為 ForbiddenError。 */

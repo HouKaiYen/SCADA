@@ -1,4 +1,4 @@
-import type { PageChanges } from './merge-samples';
+import type { PageChanges, PageSample } from './merge-samples';
 
 /** 連線所需的 SignalR 操作；測試以假物件替代。 */
 export type HubLike = {
@@ -140,5 +140,47 @@ export function subscribePage(
   return () => {
     cleanups.forEach((cleanup) => cleanup());
     void connection.invoke('UnsubscribePage').catch(() => undefined);
+  };
+}
+
+/** 伺服器推送的 ScreenPointSamplesChanged 內容。 */
+export type ScreenChanges = {
+  readonly screen: string;
+  readonly changes: readonly PageSample[];
+};
+
+/**
+ * 訂閱一個監控畫面的即時讀值（後端 SubscribeScreen，例如 `page:hvac:{頁面識別碼}`）。
+ * 一條連線同時只訂閱一個畫面；只轉交該畫面的變更。收到該畫面的 ScreenSnapshotRequired、
+ * 訂閱被拒或斷線恢復時要求重讀快照，恢復後也重新訂閱。回傳取消函式。
+ */
+export function subscribeScreen(
+  connection: RealtimeConnection,
+  screen: string,
+  handlers: {
+    readonly onChanges: (changes: ScreenChanges) => void;
+    readonly onSnapshotRequired: () => void;
+  },
+) {
+  const subscribe = () =>
+    connection
+      .invoke('SubscribeScreen', screen)
+      .catch(handlers.onSnapshotRequired);
+  const cleanups = [
+    connection.on('ScreenPointSamplesChanged', (changes: ScreenChanges) => {
+      if (changes.screen === screen) handlers.onChanges(changes);
+    }),
+    connection.on('ScreenSnapshotRequired', (event: { screen: string }) => {
+      if (event.screen === screen) handlers.onSnapshotRequired();
+    }),
+    connection.onReconnected(() => {
+      handlers.onSnapshotRequired();
+      void subscribe();
+    }),
+  ];
+  void subscribe();
+  return () => {
+    cleanups.forEach((cleanup) => cleanup());
+    void connection.invoke('UnsubscribeScreen').catch(() => undefined);
   };
 }

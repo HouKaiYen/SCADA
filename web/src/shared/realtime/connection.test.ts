@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RealtimeConnection, subscribePage, type HubLike } from './connection';
+import {
+  RealtimeConnection,
+  subscribePage,
+  subscribeScreen,
+  type HubLike,
+} from './connection';
 
 type Handler = (...args: unknown[]) => void;
 
@@ -123,5 +128,63 @@ describe('subscribePage', () => {
     expect(hub.invoke).toHaveBeenLastCalledWith('UnsubscribePage');
     emit('PagePointSamplesChanged', { page: 'lighting-3f', changes: [] });
     expect(onChanges).toHaveBeenCalledOnce();
+  });
+});
+
+describe('subscribeScreen', () => {
+  it('訂閱畫面、只轉交該畫面事件，要求重讀快照與重連後重新訂閱', async () => {
+    const { hub, emit, fire } = fakeHub();
+    const connection = new RealtimeConnection(hub);
+    await connection.start();
+    const onChanges = vi.fn();
+    const onSnapshotRequired = vi.fn();
+
+    const stop = subscribeScreen(connection, 'page:hvac:p1', {
+      onChanges,
+      onSnapshotRequired,
+    });
+    await vi.waitFor(() =>
+      expect(hub.invoke).toHaveBeenCalledWith(
+        'SubscribeScreen',
+        'page:hvac:p1',
+      ),
+    );
+    emit('ScreenPointSamplesChanged', { screen: 'page:hvac:p1', changes: [] });
+    emit('ScreenPointSamplesChanged', { screen: 'page:hvac:p2', changes: [] });
+    expect(onChanges).toHaveBeenCalledExactlyOnceWith({
+      screen: 'page:hvac:p1',
+      changes: [],
+    });
+
+    emit('ScreenSnapshotRequired', { screen: 'page:hvac:p2' });
+    expect(onSnapshotRequired).not.toHaveBeenCalled();
+    emit('ScreenSnapshotRequired', { screen: 'page:hvac:p1' });
+    expect(onSnapshotRequired).toHaveBeenCalledOnce();
+    fire('reconnecting');
+    fire('reconnected');
+    await vi.waitFor(() => expect(hub.invoke).toHaveBeenCalledTimes(2));
+    expect(onSnapshotRequired).toHaveBeenCalledTimes(2);
+
+    stop();
+    expect(hub.invoke).toHaveBeenLastCalledWith('UnsubscribeScreen');
+    emit('ScreenPointSamplesChanged', { screen: 'page:hvac:p1', changes: [] });
+    expect(onChanges).toHaveBeenCalledOnce();
+  });
+
+  it('訂閱被拒時要求重讀快照', async () => {
+    const { hub } = fakeHub();
+    hub.invoke.mockImplementationOnce(() =>
+      Promise.reject(new Error('denied')),
+    );
+    const connection = new RealtimeConnection(hub);
+    await connection.start();
+    const onSnapshotRequired = vi.fn();
+
+    subscribeScreen(connection, 'page:hvac:p1', {
+      onChanges: vi.fn(),
+      onSnapshotRequired,
+    });
+
+    await vi.waitFor(() => expect(onSnapshotRequired).toHaveBeenCalledOnce());
   });
 });

@@ -25,6 +25,7 @@ import {
 } from '@/features/auth';
 import { createQueryClient, loginUrl, onUnauthorized } from '@/shared/api';
 import {
+  RealtimeProvider,
   RealtimeStatusNotice,
   createRealtimeConnection,
   useRealtimeStatus,
@@ -189,36 +190,38 @@ function Workspace() {
         : (handle?.title ?? '');
 
   return (
-    <PreviewWorkspace
-      title={title}
-      engineering={engineering}
-      overview={path === '/monitoring'}
-      canEngineer={signedIn.canEngineer}
-      user={`${signedIn.username}（${signedIn.roleLabel}）`}
-      status={<RealtimeStatusNotice connection={realtime} />}
-      onLogout={async () => {
-        await signOut();
-        queryClient.clear();
-        navigate('/login', { replace: true });
-      }}
-    >
-      {access === 'forbidden' ? (
-        <Link to="/monitoring">返回監控總覽</Link>
-      ) : (
-        <SiteConfigGate>
-          {/* 通訊位址不對操作員公開，只有工程人員載入通訊設定 */}
-          {signedIn.canEngineer ? (
-            <CommunicationGate>
-              <EquipmentGate>
-                <Outlet />
-              </EquipmentGate>
-            </CommunicationGate>
-          ) : (
-            <Outlet />
-          )}
-        </SiteConfigGate>
-      )}
-    </PreviewWorkspace>
+    <RealtimeProvider connection={realtime}>
+      <PreviewWorkspace
+        title={title}
+        engineering={engineering}
+        overview={path === '/monitoring'}
+        canEngineer={signedIn.canEngineer}
+        user={`${signedIn.username}（${signedIn.roleLabel}）`}
+        status={<RealtimeStatusNotice connection={realtime} />}
+        onLogout={async () => {
+          await signOut();
+          queryClient.clear();
+          navigate('/login', { replace: true });
+        }}
+      >
+        {access === 'forbidden' ? (
+          <Link to="/monitoring">返回監控總覽</Link>
+        ) : (
+          <SiteConfigGate>
+            {/* 通訊位址不對操作員公開，只有工程人員載入通訊設定 */}
+            {signedIn.canEngineer ? (
+              <CommunicationGate>
+                <EquipmentGate>
+                  <Outlet />
+                </EquipmentGate>
+              </CommunicationGate>
+            ) : (
+              <Outlet />
+            )}
+          </SiteConfigGate>
+        )}
+      </PreviewWorkspace>
+    </RealtimeProvider>
   );
 }
 
