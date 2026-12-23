@@ -20,7 +20,7 @@ export const routeTable: RouteObject[] = [
           { id: 'live-alarms', path: 'alarms' },
           { id: 'alarm-history', path: 'alarms/history' },
           { id: 'alarm-event', path: 'alarms/event' },
-          { id: 'operation-log', path: 'operation-log' },
+          { id: 'records', path: 'records' },
           { id: 'monitoring-schedules', path: 'schedules' },
           { id: 'schedule-detail', path: 'schedules/lighting' },
           { id: 'reliability-report', path: 'reliability' },

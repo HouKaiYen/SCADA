@@ -1,0 +1,59 @@
+.audit-records {
+  display: grid;
+  gap: 10px;
+}
+.audit-records__error {
+  margin: 0;
+  color: #8a1c1c;
+}
+.audit-records__table td {
+  overflow-wrap: anywhere;
+}
+.audit-records__agent summary {
+  cursor: pointer;
+}
+.audit-records__agent span {
+  display: block;
+  color: #50617a;
+  font-size: 0.8rem;
+}
+.audit-records .operation-log__result[data-result='被速率限制'] {
+  background: #fff1df;
+  color: #8a4b00;
+}
+@media (max-width: 700px) {
+  .audit-records__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .audit-records__table tr,
+  .audit-records__table td {
+    display: block;
+  }
+  .audit-records__table tr {
+    padding: 4px 0;
+    border-bottom: 1px solid #e3e9f2;
+  }
+  .audit-records__table td {
+    border: 0;
+    padding: 2px 8px;
+  }
+  .audit-records__table td::before {
+    content: attr(data-label) '：';
+    color: #50617a;
+    font-size: 0.8rem;
+  }
+}
+.records-page {
+  display: grid;
+  gap: 10px;
+}
+.records-page h2 {
+  margin: 0;
+}
+.records-page .segmented {
+  justify-self: start;
+}
