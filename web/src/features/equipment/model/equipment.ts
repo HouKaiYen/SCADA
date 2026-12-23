@@ -89,6 +89,31 @@ export type LightingDimmer =
     };
 
 /**
+ * 照明色溫：寫入值與色溫一一對應。無段是寫入值範圍對應色溫範圍（線性），
+ * 按鍵是每個檔位一個寫入值與一個色溫。
+ */
+export type ColorTempConfig =
+  | {
+      readonly mode: 'stepless';
+      readonly pointId: string;
+      /** 寫入值範圍 */
+      readonly min: number;
+      readonly max: number;
+      /** 對應的色溫範圍（K），最小寫入值對應 kelvinMin */
+      readonly kelvinMin: number;
+      readonly kelvinMax: number;
+    }
+  | {
+      readonly mode: 'steps';
+      readonly pointId: string;
+      readonly steps: readonly {
+        readonly value: number;
+        readonly text: string;
+        readonly kelvin: number;
+      }[];
+    };
+
+/**
  * 照明設備的功能綁定：開關控制與調光各用哪個點位。狀態顯示用設備的「狀態點位」（runPointId）。
  * 沒有設定（undefined）的舊設備沿用點位的讀寫與解碼推算。
  */
@@ -124,6 +149,8 @@ export type Equipment = {
   readonly firePanel?: boolean;
   /** 照明：開關控制與調光的點位綁定 */
   readonly lighting?: LightingConfig;
+  /** 【範例】照明色溫：設定方式同調光（無段或按鍵），暫存於瀏覽器，尚未送後端 */
+  readonly colorTemp?: ColorTempConfig;
   /** 能源管理的表：類型與所在通訊模組；模組的每個迴路為一顆表 */
   readonly meter?: {
     readonly kind: MeterKind;
@@ -597,8 +624,12 @@ export function removePoint(
   return {
     ...data,
     equipment: data.equipment.map((item) => {
-      const cleared =
+      const unrun =
         item.runPointId === pointId ? { ...item, runPointId: undefined } : item;
+      const cleared =
+        unrun.colorTemp?.pointId === pointId
+          ? { ...unrun, colorTemp: undefined }
+          : unrun;
       const { lighting } = cleared;
       if (!lighting) return cleared;
       return {

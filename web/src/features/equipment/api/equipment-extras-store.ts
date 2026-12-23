@@ -9,7 +9,7 @@ const key = 'scada-preview-equipment-extras-v1';
 
 type EquipmentExtras = Pick<
   Equipment,
-  'placements' | 'alarmTarget' | 'alarmCameras' | 'meter'
+  'placements' | 'alarmTarget' | 'alarmCameras' | 'meter' | 'colorTemp'
 >;
 type PointExtras = Pick<Point, 'meterItem' | 'placements' | 'alarmTarget'>;
 
@@ -19,6 +19,29 @@ export type Extras = {
 };
 
 type Data = Pick<EquipmentData, 'equipment' | 'points'>;
+
+/** 早期色溫設定直接寫入色溫（K）：換成「寫入值對應色溫」的格式，數值照舊。 */
+function upgradeColorTemp(extra: Record<string, unknown>) {
+  const config = extra.colorTemp as Record<string, unknown> | undefined;
+  if (!config) return extra;
+  if (config.mode === 'stepless' && config.kelvinMin === undefined)
+    return {
+      ...extra,
+      colorTemp: { ...config, kelvinMin: config.min, kelvinMax: config.max },
+    };
+  if (config.mode === 'steps' && Array.isArray(config.steps))
+    return {
+      ...extra,
+      colorTemp: {
+        ...config,
+        steps: config.steps.map((step: Record<string, unknown>) => ({
+          ...step,
+          kelvin: step.kelvin ?? step.value,
+        })),
+      },
+    };
+  return extra;
+}
 
 export function loadExtras(): Extras {
   try {
@@ -32,7 +55,7 @@ export function loadExtras(): Extras {
         ([id, extra]) => {
           const { lighting: _old, ...rest } = extra as Record<string, unknown>;
           void _old;
-          return [id, rest];
+          return [id, upgradeColorTemp(rest)];
         },
       ),
     );
@@ -57,8 +80,9 @@ export function splitExtras(data: Data): { core: Data; extras: Extras } {
   const equipmentExtras: Record<string, EquipmentExtras> = {};
   const pointExtras: Record<string, PointExtras> = {};
   const equipment = data.equipment.map((item) => {
-    const { placements, alarmTarget, alarmCameras, meter, ...core } = item;
-    const extra = { placements, alarmTarget, alarmCameras, meter };
+    const { placements, alarmTarget, alarmCameras, meter, colorTemp, ...core } =
+      item;
+    const extra = { placements, alarmTarget, alarmCameras, meter, colorTemp };
     if (present(extra)) equipmentExtras[item.id] = extra;
     return core;
   });

@@ -217,3 +217,53 @@ describe('以 empty 設備起算', () => {
 
 void emptyAlarm;
 void ({} as Point);
+
+describe('色溫功能格', () => {
+  const twoRegisters = (): EquipmentData => ({
+    ...empty(),
+    addresses: [
+      address('hr', 'holdingRegister'),
+      address('hr2', 'holdingRegister', 1),
+    ],
+  });
+
+  it('綁定色溫不影響已綁的調光，兩者各有自己的點位', () => {
+    const withDimmer = bound(twoRegisters(), 'dimmer', 'hr');
+    const data = bound(withDimmer, 'colorTemp', 'hr2');
+    const equipment = data.equipment[0];
+    expect(equipment.lighting?.dimmer?.pointId).toBe('p1');
+    expect(equipment.colorTemp).toMatchObject({
+      mode: 'stepless',
+      pointId: 'p2',
+      min: 0,
+      max: 100,
+      kelvinMin: 2700,
+      kelvinMax: 6500,
+    });
+    expect(data.points.map(({ pointName, unit }) => [pointName, unit])).toEqual(
+      [
+        ['調光', '%'],
+        ['色溫', 'K'],
+      ],
+    );
+  });
+
+  it('色溫要可寫入的暫存器；沒綁就是沒有色溫', () => {
+    expect(slotBindProblem('colorTemp', address('x', 'coil'))).toContain(
+      '色溫需要可寫入的暫存器',
+    );
+    expect(slotPoint(lamp, [], 'colorTemp')).toBeUndefined();
+  });
+
+  it('清空色溫只移除色溫點位，調光保留', () => {
+    const both = bound(
+      bound(twoRegisters(), 'dimmer', 'hr'),
+      'colorTemp',
+      'hr2',
+    );
+    const cleared = unbindSlot(both, both.equipment[0], 'colorTemp');
+    expect(cleared.equipment[0].colorTemp).toBeUndefined();
+    expect(cleared.equipment[0].lighting?.dimmer?.pointId).toBe('p1');
+    expect(cleared.points.map(({ id }) => id)).toEqual(['p1']);
+  });
+});

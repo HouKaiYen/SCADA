@@ -1,4 +1,10 @@
-import type { Equipment, EquipmentData, LightingDimmerConfig } from '../index';
+import type {
+  Equipment,
+  EquipmentData,
+  LightingDimmer as LightingDimmerConfig,
+} from '../model/equipment';
+import { ColorTempConfigFields } from './ColorTempConfigFields';
+import { LightingFunctionConfig } from './LightingFunctionConfig';
 import './lighting-slots.css';
 import { rangeLabel } from '../model/equipment';
 import {
@@ -20,6 +26,11 @@ const slots: readonly { slot: LightingSlot; mark: string; hint: string }[] = [
     hint: '空的＝沒有狀態；只綁這一格時只顯示狀態，不能操作',
   },
   { slot: 'dimmer', mark: '③', hint: '空的＝沒有調光' },
+  {
+    slot: 'colorTemp',
+    mark: '④',
+    hint: '空的＝沒有色溫（可調色溫的燈具才需要）',
+  },
 ];
 
 const defaultSteps = [
@@ -29,8 +40,14 @@ const defaultSteps = [
   { value: 100, text: '亮' },
 ];
 
+const defaultTempSteps = [
+  { value: 0, text: '暖光', kelvin: 2700 },
+  { value: 50, text: '自然', kelvin: 4000 },
+  { value: 100, text: '冷光', kelvin: 6500 },
+];
+
 /**
- * 照明設備固定的三個功能格：① 開關控制 ② 狀態顯示 ③ 調光，各自綁一個通訊位址。
+ * 照明設備固定的四個功能格：① 開關控制 ② 狀態顯示 ③ 調光 ④ 色溫，各自綁一個通訊位址。
  * 沒綁的格子就是沒有該功能；其他點位（例如故障警報）放在下方的「其他點位」。
  */
 export function LightingSlots({
@@ -57,7 +74,6 @@ export function LightingSlots({
   const dimmer = equipment.lighting?.dimmer;
   const setDimmer = (next: LightingDimmerConfig | undefined) =>
     onChange({ lighting: { ...equipment.lighting, dimmer: next } });
-  const dimmerPointId = dimmer?.pointId ?? '';
 
   return (
     <fieldset className="lighting-slots">
@@ -106,138 +122,26 @@ export function LightingSlots({
                 </button>
               )}
             </span>
-            {slot === 'dimmer' && (
-              <div className="lighting-slot__config">
-                <label>
-                  調光方式
-                  <select
-                    value={dimmer?.mode ?? 'stepless'}
-                    onChange={(event) =>
-                      setDimmer(
-                        event.target.value === 'steps'
-                          ? {
-                              mode: 'steps',
-                              pointId: dimmerPointId,
-                              steps: defaultSteps,
-                            }
-                          : {
-                              mode: 'stepless',
-                              pointId: dimmerPointId,
-                              min: 0,
-                              max: 100,
-                            },
-                      )
-                    }
-                  >
-                    <option value="stepless">無段（滑桿）</option>
-                    <option value="steps">按鍵（幾個檔位）</option>
-                  </select>
-                </label>
-                {(!dimmer || dimmer.mode === 'stepless') && (
-                  <div className="lighting-slot__range">
-                    <label>
-                      最小值
-                      <input
-                        type="number"
-                        value={dimmer?.mode === 'stepless' ? dimmer.min : 0}
-                        onChange={(event) =>
-                          setDimmer({
-                            mode: 'stepless',
-                            pointId: dimmerPointId,
-                            min: Number(event.target.value),
-                            max: dimmer?.mode === 'stepless' ? dimmer.max : 100,
-                          })
-                        }
-                      />
-                    </label>
-                    <label>
-                      最大值
-                      <input
-                        type="number"
-                        value={dimmer?.mode === 'stepless' ? dimmer.max : 100}
-                        onChange={(event) =>
-                          setDimmer({
-                            mode: 'stepless',
-                            pointId: dimmerPointId,
-                            min: dimmer?.mode === 'stepless' ? dimmer.min : 0,
-                            max: Number(event.target.value),
-                          })
-                        }
-                      />
-                    </label>
-                  </div>
-                )}
-                {dimmer?.mode === 'steps' && (
-                  <div className="lighting-slot__steps">
-                    {dimmer.steps.map((step, index) => (
-                      <div className="lighting-slot__step" key={index}>
-                        <label>
-                          檔位名稱
-                          <input
-                            value={step.text}
-                            onChange={(event) =>
-                              setDimmer({
-                                ...dimmer,
-                                steps: dimmer.steps.map((item, at) =>
-                                  at === index
-                                    ? { ...item, text: event.target.value }
-                                    : item,
-                                ),
-                              })
-                            }
-                          />
-                        </label>
-                        <label>
-                          寫入值
-                          <input
-                            type="number"
-                            value={step.value}
-                            onChange={(event) =>
-                              setDimmer({
-                                ...dimmer,
-                                steps: dimmer.steps.map((item, at) =>
-                                  at === index
-                                    ? {
-                                        ...item,
-                                        value: Number(event.target.value),
-                                      }
-                                    : item,
-                                ),
-                              })
-                            }
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          aria-label={`移除檔位 ${step.text}`}
-                          disabled={dimmer.steps.length <= 2}
-                          onClick={() =>
-                            setDimmer({
-                              ...dimmer,
-                              steps: dimmer.steps.filter(
-                                (_, at) => at !== index,
-                              ),
-                            })
-                          }
-                        >
-                          移除
-                        </button>
-                      </div>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDimmer({
-                          ...dimmer,
-                          steps: [...dimmer.steps, { value: 0, text: '' }],
-                        })
-                      }
-                    >
-                      ＋ 新增檔位
-                    </button>
-                  </div>
-                )}
-              </div>
+            {slot === 'dimmer' && point && (
+              <LightingFunctionConfig
+                label="調光"
+                config={dimmer}
+                defaults={{ min: 0, max: 100, steps: defaultSteps }}
+                onChange={setDimmer}
+              />
+            )}
+            {slot === 'colorTemp' && point && (
+              <ColorTempConfigFields
+                config={equipment.colorTemp}
+                defaults={{
+                  min: 0,
+                  max: 100,
+                  kelvinMin: 2700,
+                  kelvinMax: 6500,
+                  steps: defaultTempSteps,
+                }}
+                onChange={(next) => onChange({ colorTemp: next })}
+              />
             )}
           </div>
         );

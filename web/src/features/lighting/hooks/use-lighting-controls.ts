@@ -6,7 +6,11 @@ import {
   loadEquipmentData,
   switchValue,
 } from '@/features/equipment';
-import { lightingDimmers, lightingSwitches } from '../model/lighting';
+import {
+  lightingColorTemps,
+  lightingDimmers,
+  lightingSwitches,
+} from '../model/lighting';
 
 const without = (record: Record<string, unknown>, key: string) => {
   const rest = { ...record };
@@ -33,6 +37,10 @@ export function useLightingControls(pageId: string) {
     value: levels[item.id] ?? item.value,
   }));
 
+  const colorTemps = lightingColorTemps(data, pageId, demoReadings).map(
+    (item) => ({ ...item, value: levels[item.id] ?? item.value }),
+  );
+
   function toggle(id: string, on: boolean) {
     const point = data.points.find((item) => item.id === id);
     if (!point) return;
@@ -53,5 +61,5 @@ export function useLightingControls(pageId: string) {
     });
   }
 
-  return { switches, dimmers, toggle, dim, controlError };
+  return { switches, dimmers, colorTemps, toggle, dim, controlError };
 }

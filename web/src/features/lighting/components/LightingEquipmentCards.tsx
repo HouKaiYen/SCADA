@@ -24,6 +24,7 @@ export const cardId = (equipmentId: string) => `lighting-card-${equipmentId}`;
 export function LightingEquipmentCards({
   switches,
   dimmers,
+  colorTemps = [],
   previewedEquipment,
   selectedEquipment,
   onToggle,
@@ -37,6 +38,8 @@ export function LightingEquipmentCards({
 }: {
   switches: readonly LightingSwitch[];
   dimmers: readonly LightingDimmer[];
+  /** 【範例】色溫；沒有設定色溫的設備沒有 */
+  colorTemps?: readonly LightingDimmer[];
   /** 正在標示範圍的設備（滑過、聚焦或點選固定） */
   previewedEquipment?: string;
   /** 點選固定的設備 */
@@ -127,6 +130,16 @@ export function LightingEquipmentCards({
                 compact
               />
             ))}
+            {colorTemps
+              .filter(({ equipmentId }) => equipmentId === group.equipmentId)
+              .map((temp) => (
+                <DimmerControl
+                  key={temp.id}
+                  dimmer={temp}
+                  onSet={onDim}
+                  compact
+                />
+              ))}
           </section>
         );
       })}

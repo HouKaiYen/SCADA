@@ -8,14 +8,14 @@
   max-width: 100%;
   box-sizing: border-box;
   margin: 0 0 14px;
-  padding: 12px 14px 14px;
-  border: 1px solid #c6d3e5;
-  border-radius: 10px;
-  background: #f7f9fc;
+  /* 與其他點位、監控預覽同一層級：不再多包一層外框，各功能格自己是一張卡片 */
+  padding: 0;
+  border: 0;
 }
 
 .lighting-slots > legend {
-  padding: 0 6px;
+  margin-bottom: 8px;
+  padding: 0;
   font-weight: 700;
 }
 
@@ -125,7 +125,7 @@
 /* 其他點位：收合在功能格下方 */
 .other-points {
   min-width: 0;
-  margin-top: 14px;
+  margin-top: 0;
   padding: 10px 14px;
   border: 1px solid #dbe3ee;
   border-radius: 10px;
@@ -142,4 +142,14 @@
 
 .other-points .bind-point {
   margin-top: 10px;
+}
+
+/* 色溫的檔位多一欄色溫（K） */
+.lighting-slot__step--kelvin {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 96px) minmax(0, 96px) auto;
+}
+@container lighting-slots (max-width: 459px) {
+  .lighting-slot__step--kelvin {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
 }
