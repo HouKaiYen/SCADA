@@ -30,4 +30,4 @@
 ## 6. 規格同步與收尾
 
 - [x] 6.1 改寫進行中 change 內的舊路徑（`add-config-versions`、`add-device-template-import`、`add-equipment-point-mapping`、`add-frontend-data-layer`、`add-schedule-targets-and-control-history`、`add-subsystem-graphics`、`split-scada-engineering-monitoring`），依 design 對照表；執行 `openspec validate --all --strict` 通過。
-- [ ] 6.2 全域搜尋確認 `web/src`、`web/tests`、`tests/`、`src/` 沒有舊路徑字串；執行 web 的 lint、typecheck、test、format:check、build、test:bdd 與 `dotnet build SCADA.slnx`、`dotnet test` 全數通過；在瀏覽器以模擬從站走一次登入、設備點位編輯、控制、警報確認、登出，確認畫面行為不變。
+- [x] 6.2 全域搜尋確認 `web/src`、`web/tests`、`tests/`、`src/` 沒有舊路徑字串；執行 web 的 lint、typecheck、test、format:check、build、test:bdd 與 `dotnet build SCADA.slnx`、`dotnet test` 全數通過；在瀏覽器以模擬從站走一次登入、設備點位編輯、控制、警報確認、登出，確認畫面行為不變。（2026-12-23 結果：dotnet build 0 警告、dotnet test 86 通過、web lint／typecheck／test 871／format／build 通過、BDD 63 PASS；瀏覽器以模擬從站驗證登入、初始密碼稍後再換、登出、密碼錯誤、紀錄頁登入與設定變更類、390 寬無橫向捲軸、設備點位編輯、卡片控制寫入線圈 00001。警報確認前端仍為示範資料未接後端，以 BDD 驗證；操作員看不到登入類以 Vitest 驗證。）
