@@ -17,7 +17,7 @@ internal sealed class PointDecodingController(PointDecodingService decoding) : C
         return decoding.GetAsync(id, token).ToHttpAsync();
     }
 
-    [HttpPost("decoding/preview")]
+    [HttpPost("/api/point-decoding-previews")]
     public Task<IResult> PreviewAsync([FromBody] PointDecodingRule rule, CancellationToken token)
     {
         return decoding.PreviewAsync(rule, token).ToHttpAsync();

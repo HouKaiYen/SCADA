@@ -39,7 +39,7 @@ export async function verifyEquipmentControl(client, url, administrator) {
   const session = await post('/api/sessions', account);
   assert.equal(session.status, 204);
   const viewer = session.headers.get('set-cookie').split(';')[0];
-  const control = (id, value, cookie) => post(`/api/points/${id}/control`, { value }, cookie);
+  const control = (id, value, cookie) => post(`/api/points/${id}/commands`, { value }, cookie);
 
   assert.equal((await control(run, 1)).status, 401);
   assert.equal((await control(run, 1, viewer)).status, 403);

@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Scada.Server.Modules.EquipmentControl;
 
 [Controller]
-[Route("api/points/{pointId:guid}/control")]
+[Route("api/points/{pointId:guid}/commands")]
 [Authorize]
 internal sealed class EquipmentControlController(IEquipmentControl control) : ControllerBase
 {

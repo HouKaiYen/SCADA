@@ -63,7 +63,7 @@
 | `PUT /api/equipment/{id}` | 具匯入權限可送 `{revision,name,subsystemId,pageId,icon,showBesidePlan,firePanel}`，成功 200 並遞增修訂號；修訂號不符 409 |
 | `DELETE /api/equipment/{id}` | 具匯入權限，成功 204。一併刪除設備點位與其歷史，不再被引用的通訊位址改回不啟用 |
 | `GET /api/equipment/{id}/points` | 具匯入權限。`{equipmentId,revision,runPointId,cardRows,points}`；`cardRows` 為由上到下各列的點位 id，空陣列為預設排列；每個點位 `{id,name,addressId,decode,icon,offText,onText,unit,writable,pulse,feedbackPointId,feedbackTimeoutMs,codeRadix,history,states,alarm}`，`decode` 為 `{mode,bit,format,lowWordFirst,swapBytes,decimalPlaces,decimalPlacesSourceId,multiplier,multiplierSourceId,invert,bitCount,invalidRaw,multiplierIsPower,additionalAddressIds}`，`mode` 為 `direct`、`registerBit`、`registers`、`codeMap`（代碼取自 `states`）、`bitField`（暫存器自 `bit` 起 `bitCount` 個位元，有 `states` 時為代碼對照）、`bitCombo`（起始位址與 `additionalAddressIds` 的位元依序合成組合代碼，第一個為最高位，組合與顯示取自 `states`，至少 2 個、最多 8 個位元），`format` 如 `uint16`、`float32`、`bcd16`、`bcd32`；`invalidRaw` 為原始位元等於此值時不可判定，`multiplierIsPower` 表示倍率來源的值是 10 的次方 |
-| `POST /api/equipment/{id}/points/preview` | 具匯入權限，送與發布相同內容，不寫入。回傳 `{errors,details,diff:{added,removed,changed},addresses:{enabled,released}}`，`errors` 與 `details` 同發布的 400 內容 |
+| `POST /api/equipment/{id}/point-previews` | 具匯入權限，送與發布相同內容，不寫入。回傳 `{errors,details,diff:{added,removed,changed},addresses:{enabled,released}}`，`errors` 與 `details` 同發布的 400 內容 |
 | `PUT /api/equipment/{id}/points` | 具匯入權限可送 `{revision,runPointId,cardRows,points}` 整批發布，點位順序即顯示順序，新點位用前端產生的 UUID，未列出的既有點位連同歷史刪除。數值型別跨多個暫存器時由起始位址自動取後續位址。成功 200 回傳與讀取相同內容並遞增修訂號；修訂號不符 409；驗證失敗 400，`errors` 以 `points[3].addressId` 等路徑列出中文訊息，`details` 每筆為 `{pointId,code,field,detail}`，`code` 包含 `missingRegister`（`detail` 為缺少的 `{area,address}`）、`conflict`（`detail` 為佔用的 `{pointId,pointName,equipmentId,equipmentName}`）、`addressArea`、`unknownAddress`、`unknownSource`、`invalidDecoding`、`invalidState`、`invalidAlarm`、`invalidControl`、`invalidFeedback`、`invalidRunPoint`、`invalidCardRows`、`pointTaken`。發布後啟用點位使用的位址與小數位、放大倍率來源位址，不再被引用的位址改回不啟用。稽核操作代碼 `equipment.points.publish`；點位警報生效時一併建立或更新警報規則：數位與數值點位一條（名稱為警報文字、優先級為等級 1／3／5、分類為子系統、跳轉頁面為 `/monitoring/subsystems/{子系統}?page={頁面}`），多狀態點位每個有等級的代碼一條（名稱為「警報文字：狀態文字」）；來源條件為 `equals`、`above`、`below`。關閉警報、移除點位或刪除設備時規則同步移除，已有事件紀錄的規則保留為歷史並不再連動。 |
 
 ## 點位、圖控及警報
@@ -76,7 +76,7 @@
 |---|---|
 | `GET /api/points/{pointId}/latest` | 最近一筆 `{pointId,sampledAt,value,quality}` |
 | `GET /api/points/{pointId}/history` | 選填 `from`、`to`、`limit`，回傳按時間排序的採樣陣列 |
-| `POST /api/points/activation` | 具匯入權限可送 `{pointIds,enabled}` |
+| `PATCH /api/points` | 具匯入權限可送 `{pointIds,enabled}` |
 | `GET /api/points/{id}/binding` | 具匯入權限可查詢目前的模擬點位位址 |
 | `PUT /api/points/{id}/binding` | 具匯入權限可送 `{expectedAddress,address}` 變更模擬點位位址，保留點位 ID |
 | `GET /api/points/{id}/binding/changes` | 具匯入權限可查詢最近 100 筆位址異動，包含原位址、新位址、操作者與時間 |
@@ -87,7 +87,7 @@
 | `POST /api/points/binding-import/publish` | 具匯入權限可重新驗證並發布，任一資料列有問題時整批回傳 409 |
 | `GET /api/points/{id}/decoding` | 具匯入權限可讀取衍生點規則與修訂號 |
 | `PUT /api/points/{id}/decoding` | 送 `{revision,rule}`。新建時使用修訂號 0，另提供 `deviceId,name` |
-| `POST /api/points/decoding/preview` | 送 `rule`，回傳原始來源和解碼結果及品質 |
+| `POST /api/point-decoding-previews` | 送 `rule`，回傳原始來源和解碼結果及品質 |
 | `PUT /api/simulator/{address}` | 管理員寫入模擬來源，`{value}`，可用 null 模擬失聯 |
 | `GET /api/graphics` | 圖控頁面陣列 |
 | `GET /api/graphics/{slug}` | `{slug,title,version,backgroundPath,placements}` |
@@ -122,7 +122,7 @@ Modbus／BACnet 改綁同樣需要匯入權限，回應包含 `deviceId` 和目�
 
 | 方法與路徑 | 請求或回應 |
 |---|---|
-| `POST /api/points/{pointId}/control` | 送 `{value}`。點位須可寫。一般角色需取得該設備與動作的手動控制授權。結果含 `outcome,feedback,observedValue` |
+| `POST /api/points/{pointId}/commands` | 送 `{value}`。點位須可寫。一般角色需取得該設備與動作的手動控制授權。結果含 `outcome,feedback,observedValue` |
 | `GET /api/control/interlocks/{id}` | 具匯入權限可讀取連動規則 |
 | `GET /api/control/schedules/{id}` | 讀取草稿、發布版本、啟用狀態及修訂號 |
 | `PUT /api/control/schedules/{id}/draft` | 送 `{revision,definition}`，建立用修訂號 0 |
@@ -172,7 +172,7 @@ Modbus／BACnet 改綁同樣需要匯入權限，回應包含 `deviceId` 和目�
 
 ### 設備控制
 
-首版設備控制介面為 `POST /api/points/{pointId}/control`，JSON 請求提供數值 `value`。以 `EquipmentControl:Points:{pointId}:Writable` 啟用模擬點位。工程人員不受限。其他角色須對點位所屬設備取得手動控制授權（子系統授權，或該設備的例外）：`ManualActions` 鍵 `start` 為 `controlStart`、`stop` 為 `controlStop`、其餘為 `controlSetpoint`，並須由請求值唯一對應一個鍵。不屬於任何設備的點位、無對應或對應不唯一時回傳 403。
+首版設備控制介面為 `POST /api/points/{pointId}/commands`，JSON 請求提供數值 `value`。以 `EquipmentControl:Points:{pointId}:Writable` 啟用模擬點位。工程人員不受限。其他角色須對點位所屬設備取得手動控制授權（子系統授權，或該設備的例外）：`ManualActions` 鍵 `start` 為 `controlStart`、`stop` 為 `controlStop`、其餘為 `controlSetpoint`，並須由請求值唯一對應一個鍵。不屬於任何設備的點位、無對應或對應不唯一時回傳 403。
 
 `FeedbackPointId` 可指定同設備的回饋點，省略時讀取命令點。`FeedbackTimeoutMs` 預設為 1000。`EquipmentControl:Devices:{deviceId}:Priority` 可設定 `Interlock`、`Manual`、`Schedule` 的順序。API 分別回傳寫入結果與回饋狀態，衝突落選為 409。
 

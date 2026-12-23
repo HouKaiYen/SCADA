@@ -12,7 +12,7 @@
 
 ## 3. 點位、控制與匯入
 
-- [ ] 3.1 控制 `POST /api/points/{id}/commands`、批次啟用 `PATCH /api/points`、解碼預覽 `POST /api/point-decoding-previews`、設備點位預覽 `POST /api/equipment/{id}/point-previews`；更新前端與 `equipment-control*.mjs`、`point-decoding.mjs`、`point-quota.mjs`。BDD 驗證規格「送出控制命令」「設備點位預覽」（預覽後資料不變）。
+- [x] 3.1 控制 `POST /api/points/{id}/commands`、批次啟用 `PATCH /api/points`、解碼預覽 `POST /api/point-decoding-previews`、設備點位預覽 `POST /api/equipment/{id}/point-previews`；更新前端與 `equipment-control*.mjs`、`point-decoding.mjs`、`point-quota.mjs`。BDD 驗證規格「送出控制命令」「設備點位預覽」（預覽後資料不變）。
 - [ ] 3.2 點位匯入改兩段式：`POST /api/point-binding-imports` 回傳 `id`、`status: preview` 與檢查結果並暫存 30 分鐘；`PATCH /api/point-binding-imports/{id}` `{status:"applied"}` 套用，修訂號不同 409、過期 404。先寫單元測試（暫存到期、修訂號衝突），再改 `point-binding-import.mjs`、`protocol-binding-import.mjs` 驗證規格「預覽後套用點位匯入」「匯入已失效」。
 
 ## 4. 設備鎖、排程、能源、授權

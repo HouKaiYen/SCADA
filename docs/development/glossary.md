@@ -37,7 +37,7 @@
 | 解碼 | Decoding | `equipment` | `Decode` → `Decoding`、`NumberDecode` → `NumberDecoding` | `PointDecodingRule` | — |
 | 電表、水表 | Meter | `equipment`（資料定義與 ③ 電表欄位）、`energy`（能源畫面的預覽） | `MeterKind`、`MeterItem`（不變）（2026-12-16 使用者決定：電表是設備資料的一部分） | — | — |
 | 模擬值 | Simulation | `equipment` | `Simulation`、`SimEntry`（不變） | `SimulatedPointDriver` | — |
-| 點位額度 | PointQuota | `licensing` | — | `PointActivation` | `/api/points/activation` |
+| 點位額度 | PointQuota | `licensing` | — | `PointActivation` | `PATCH /api/points` |
 | 設備設定檔 | DeviceTemplate | `device-templates`（原 `device-files`） | `DeviceTemplate`（不變） | — | — |
 
 ## 監控與操作

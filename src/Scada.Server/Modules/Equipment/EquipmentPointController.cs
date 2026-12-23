@@ -17,7 +17,7 @@ internal sealed class EquipmentPointController(EquipmentPointService points, Equ
         return points.GetAsync(id, token).ToHttpAsync();
     }
 
-    [HttpPost("preview")]
+    [HttpPost("/api/equipment/{id:guid}/point-previews")]
     public Task<IResult> PreviewAsync([FromRoute] Guid id, [FromBody] PublishInput input, CancellationToken token)
     {
         return points.PreviewAsync(id, input, token).ToHttpAsync();

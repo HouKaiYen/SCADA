@@ -44,7 +44,7 @@ export async function verifyPointDecoding(client, url, administrator) {
   await simulate(32);
   await latest(derived, item => item.value === 1 && item.quality === 'good');
   await latest(source, item => item.value === 32 && item.quality === 'good');
-  const preview = await fetch(url + '/api/points/decoding/preview', {
+  const preview = await fetch(url + '/api/point-decoding-previews', {
     method: 'POST', headers, body: JSON.stringify(rule),
   });
   assert.equal(preview.status, 200);

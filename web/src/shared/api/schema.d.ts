@@ -333,7 +333,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/points/activation': {
+  '/api/points': {
     parameters: {
       query?: never;
       header?: never;
@@ -342,7 +342,11 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    post: {
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: {
       parameters: {
         query?: never;
         header?: never;
@@ -366,10 +370,6 @@ export interface paths {
         };
       };
     };
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
     trace?: never;
   };
   '/api/points/{id}/binding': {
@@ -1565,7 +1565,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/equipment/{id}/points/preview': {
+  '/api/equipment/{id}/point-previews': {
     parameters: {
       query?: never;
       header?: never;
@@ -1606,7 +1606,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/points/{pointId}/control': {
+  '/api/points/{pointId}/commands': {
     parameters: {
       query?: never;
       header?: never;
@@ -2871,7 +2871,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/points/decoding/preview': {
+  '/api/point-decoding-previews': {
     parameters: {
       query?: never;
       header?: never;

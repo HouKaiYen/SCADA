@@ -122,7 +122,7 @@ export async function verifyEquipmentPointControl(client, url, administrator) {
       assert.equal(response.status, 204);
       return response.headers.get('set-cookie').split(';')[0];
     })();
-    const control_ = (point, value, cookie = administrator) => send('POST', `/api/points/${point}/control`, { value }, cookie);
+    const control_ = (point, value, cookie = administrator) => send('POST', `/api/points/${point}/commands`, { value }, cookie);
     const written = async (point, value) => {
       const response = await control_(point, value);
       assert.equal(response.status, 200);
@@ -159,7 +159,8 @@ export async function verifyEquipmentPointControl(client, url, administrator) {
     assert.equal((await control_(id.setpoint, 18.5, viewer)).status, 403);
     assert.equal((await control_(crypto.randomUUID(), 1)).status, 403);
     assert.equal(slave.writes.length, count, '被拒絕的控制沒有送出任何寫入');
-    assert.equal((await send('POST', `/api/points/${id.start}/control`, { value: 1 }, '')).status, 401);
+    assert.equal((await send('POST', `/api/points/${id.start}/commands`, { value: 1 }, '')).status, 401);
+    assert.equal((await send('POST', `/api/points/${id.start}/control`, { value: 1 })).status, 404, '舊控制路徑已移除');
 
     // 稽核：每次控制（含被拒絕）都有紀錄
     const audit = await client.query(

@@ -18,8 +18,8 @@ export async function verifyPointQuota(url, cookie) {
       [device, points],
     );
 
-    const batch = (pointIds) => fetch(url + '/api/points/activation', {
-      method: 'POST',
+    const batch = (pointIds) => fetch(url + '/api/points', {
+      method: 'PATCH',
       headers: { Cookie: cookie, 'Content-Type': 'application/json' },
       body: JSON.stringify({ pointIds, enabled: true }),
     });

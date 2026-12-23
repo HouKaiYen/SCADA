@@ -206,7 +206,9 @@ async function verifyPointPublishing(client, send, errorCodes, operator, ahu, f5
   const next = { ...body, revision: 2 };
   const extra = (point) => ({ ...next, points: [...points, { id: crypto.randomUUID(), name: '附加', ...point }] });
   const missing = extra({ addressId: a.hr5, decode: { mode: 'registers', format: 'float32' } });
-  const preview = await send('POST', path + '/preview', missing);
+  const previewPath = '/api/equipment/' + ahu + '/point-previews';
+  const beforePreview = await send('GET', path).then(response => response.json());
+  const preview = await send('POST', previewPath, missing);
   assert.equal(preview.status, 200);
   const previewed = await preview.json();
   assert.deepEqual(previewed.details.map(error => [error.code, error.detail]),
@@ -215,10 +217,15 @@ async function verifyPointPublishing(client, send, errorCodes, operator, ahu, f5
   assert.equal(previewed.diff.added.length, 1);
   assert.deepEqual(await errorCodes(await send('PUT', path, missing)), ['missingRegister']);
   const sameBit = extra({ addressId: a.hr0, decode: { mode: 'registerBit', bit: 0 } });
-  const conflicts = await (await send('POST', path + '/preview', sameBit)).json();
+  const conflicts = await (await send('POST', previewPath, sameBit)).json();
   assert.deepEqual(conflicts.details.map(error => [error.code, error.detail.pointId]), [['conflict', id.fire]]);
   assert.deepEqual(conflicts.errors, { 'points[6].addressId': ['位址已被「火警」使用'] });
-  assert.deepEqual(await errorCodes(await send('PUT', path, sameBit)), ['conflict']);
+  const saveConflict = await send('PUT', path, sameBit);
+  assert.equal(saveConflict.status, 400);
+  assert.deepEqual((await saveConflict.json()).errors, conflicts.errors, '預覽與儲存回傳相同的錯誤清單');
+  assert.deepEqual(await send('GET', path).then(response => response.json()), beforePreview, '預覽不改變已存內容');
+  // 舊路徑已移除
+  assert.equal((await send('POST', path + '/preview', sameBit)).status, 404);
 
   const fan = crypto.randomUUID();
   assert.equal((await send('POST', '/api/equipment', { id: fan, name: 'EF-01', subsystemId: 'ventilation', pageId: f5 }))
