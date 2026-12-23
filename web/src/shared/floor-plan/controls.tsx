@@ -250,7 +250,8 @@ export function SetpointInput({
   return (
     <div className="setpoint-input" title={name}>
       <div className="setpoint-input__row">
-        <EquipmentIcon kind="temperature" state="normal" />
+        {/* 設定值不一定是溫度，直接寫出點位名稱 */}
+        <span className="setpoint-input__label">{label}</span>
         <button
           type="button"
           aria-label={`${label}調低`}
