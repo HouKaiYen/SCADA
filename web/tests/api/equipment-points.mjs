@@ -496,8 +496,26 @@ async function verifyPointAlarms(client, url, send, errorCodes, page) {
   await eventOf('溫度過高', false);
   console.log('PASS: equipment-points / alarm group members raise one group alarm and fall back to point alarms');
 
+  // 改點位設定時不拿舊讀值判斷：原始值 1、未反向且未設警報 → 同時打開反向與警報，邏輯值變 0，不應產生警報
+  const tripEvents = async () => (await client.query(`SELECT count(*)::int AS count FROM scada_alarm_events e
+    JOIN scada_alarm_rules r ON r.id = e.rule_id WHERE r.name = '常閉接點故障'`)).rows[0].count;
+  const plain = points.map(point => point.id === id.trip
+    ? { ...point, decode: { mode: 'direct', invert: false }, alarm: { ...point.alarm, enabled: false } } : point);
+  assert.equal((await send('PUT', path, { revision: 2, runPointId: null, cardRows: [], points: plain })).status, 200);
+  await new Promise(resolve => setTimeout(resolve, 2500));
+  const tripBefore = await tripEvents();
+  for (let round = 0; round < 3; round++) {
+    // 反覆切換，讓警報判斷落在「設定已改、讀值未更新」之間的機會變大
+    assert.equal((await send('PUT', path, { revision: 3 + round * 2, runPointId: null, cardRows: [], points })).status, 200);
+    await new Promise(resolve => setTimeout(resolve, 2500));
+    assert.equal((await send('PUT', path, { revision: 4 + round * 2, runPointId: null, cardRows: [], points: plain })).status, 200);
+    await new Promise(resolve => setTimeout(resolve, 2500));
+  }
+  assert.equal(await tripEvents(), tripBefore, '改設定的瞬間不應以舊讀值產生假警報');
+  console.log('PASS: equipment-points / changing point settings does not raise alarms from stale readings');
+
   // 關閉警報與移除點位後規則同步；已有事件的規則留作歷史、不再連動
-  const next = { revision: 2, runPointId: null, cardRows: [], points: [
+  const next = { revision: 9, runPointId: null, cardRows: [], points: [
     { ...points[0], alarm: { ...points[0].alarm, enabled: false } },
     points[2],
   ] };

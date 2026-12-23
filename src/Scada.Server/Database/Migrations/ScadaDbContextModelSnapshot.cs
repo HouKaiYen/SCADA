@@ -630,6 +630,13 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("active_value")
                         .HasComment("條件為 equals 時，點位等於此值視為警報");
 
+                    b.Property<DateTime>("ChangedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at")
+                        .HasDefaultValueSql("clock_timestamp()")
+                        .HasComment("來源建立或隨點位設定重建的時間；採集以新設定跑完一輪前不判斷此來源");
+
                     b.Property<string>("Condition")
                         .IsRequired()
                         .ValueGeneratedOnAdd()

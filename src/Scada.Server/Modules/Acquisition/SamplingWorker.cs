@@ -14,7 +14,7 @@ namespace Scada.Server.Modules.Acquisition;
 
 internal sealed partial class SamplingWorker(
     IServiceScopeFactory scopes, IPointReader reader, ModbusDriver modbus, BacnetDriver bacnet,
-    TimeProvider clock, IRealtimeUpdates updates, ILogger<SamplingWorker> logger) : BackgroundService
+    TimeProvider clock, IRealtimeUpdates updates, SamplingProgress progress, ILogger<SamplingWorker> logger) : BackgroundService
 {
     private sealed record Target(Guid PointId, string Address, PointSample? Previous);
     private sealed record ModbusTarget(ModbusConnection Connection, ModbusDevice Device, ModbusPoint Point, PointSample? Previous);
@@ -28,7 +28,10 @@ internal sealed partial class SamplingWorker(
         {
             try
             {
+                // 先記下開始時間：這一輪讀到的設定一定不早於此刻已提交的內容
+                DateTime startedAt = clock.GetUtcNow().UtcDateTime;
                 await SampleAsync(stoppingToken);
+                progress.Completed(startedAt);
             }
             catch (Exception error) when (error is NpgsqlException or DbUpdateException)
             {
