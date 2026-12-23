@@ -94,58 +94,58 @@ internal sealed class AuditTargetNames(ScadaDbContext database)
         switch (kind)
         {
             case Kind.Equipment:
-            {
-                var rows = await (
-                    from item in database.Set<EquipmentItem>().AsNoTracking()
-                    where ids.Contains(item.Id)
-                    join page in database.Set<SitePage>().AsNoTracking() on item.PageId equals page.Id into pages
-                    from page in pages.DefaultIfEmpty()
-                    select new { item.Id, item.Name, item.SubsystemId, PageName = page == null ? null : page.Name }).ToListAsync(token);
-                return [.. rows.Select(row => (row.Id, EquipmentPath(row.SubsystemId, row.PageName, row.Name)))];
-            }
+                {
+                    var rows = await (
+                        from item in database.Set<EquipmentItem>().AsNoTracking()
+                        where ids.Contains(item.Id)
+                        join page in database.Set<SitePage>().AsNoTracking() on item.PageId equals page.Id into pages
+                        from page in pages.DefaultIfEmpty()
+                        select new { item.Id, item.Name, item.SubsystemId, PageName = page == null ? null : page.Name }).ToListAsync(token);
+                    return [.. rows.Select(row => (row.Id, EquipmentPath(row.SubsystemId, row.PageName, row.Name)))];
+                }
 
             case Kind.Point:
-            {
-                var rows = await (
-                    from point in database.Set<Point>().AsNoTracking()
-                    where ids.Contains(point.Id)
-                    join device in database.Set<Device>().AsNoTracking() on point.DeviceId equals device.Id
-                    join link in database.Set<EquipmentPoint>().AsNoTracking() on point.Id equals link.PointId into links
-                    from link in links.DefaultIfEmpty()
-                    join owner in database.Set<EquipmentItem>().AsNoTracking() on link.EquipmentId equals owner.Id into owners
-                    from owner in owners.DefaultIfEmpty()
-                    select new { point.Id, PointName = point.Name, DeviceName = device.Name, EquipmentName = owner == null ? null : owner.Name })
-                    .ToListAsync(token);
-                return [.. rows.Select(row => (row.Id, (row.EquipmentName ?? row.DeviceName) + " / " + row.PointName))];
-            }
+                {
+                    var rows = await (
+                        from point in database.Set<Point>().AsNoTracking()
+                        where ids.Contains(point.Id)
+                        join device in database.Set<Device>().AsNoTracking() on point.DeviceId equals device.Id
+                        join link in database.Set<EquipmentPoint>().AsNoTracking() on point.Id equals link.PointId into links
+                        from link in links.DefaultIfEmpty()
+                        join owner in database.Set<EquipmentItem>().AsNoTracking() on link.EquipmentId equals owner.Id into owners
+                        from owner in owners.DefaultIfEmpty()
+                        select new { point.Id, PointName = point.Name, DeviceName = device.Name, EquipmentName = owner == null ? null : owner.Name })
+                        .ToListAsync(token);
+                    return [.. rows.Select(row => (row.Id, (row.EquipmentName ?? row.DeviceName) + " / " + row.PointName))];
+                }
 
             case Kind.Connection:
-            {
-                var rows = await database.Set<ModbusConnection>().AsNoTracking().Where(item => ids.Contains(item.Id))
-                    .Select(item => new { item.Id, item.Host, item.Port, item.SerialPort }).ToListAsync(token);
-                return [.. rows.Select(row => (row.Id, row.Host is not null ? $"{row.Host}:{row.Port}" : row.SerialPort ?? ""))];
-            }
+                {
+                    var rows = await database.Set<ModbusConnection>().AsNoTracking().Where(item => ids.Contains(item.Id))
+                        .Select(item => new { item.Id, item.Host, item.Port, item.SerialPort }).ToListAsync(token);
+                    return [.. rows.Select(row => (row.Id, row.Host is not null ? $"{row.Host}:{row.Port}" : row.SerialPort ?? ""))];
+                }
 
             case Kind.Module:
-            {
-                var rows = await (
-                    from device in database.Set<Device>().AsNoTracking()
-                    where ids.Contains(device.Id)
-                    join settings in database.Set<ModbusDevice>().AsNoTracking() on device.Id equals settings.DeviceId
-                    select new { device.Id, device.Name, settings.UnitId }).ToListAsync(token);
-                return [.. rows.Select(row => (row.Id, $"{row.Name}（Unit {row.UnitId}）"))];
-            }
+                {
+                    var rows = await (
+                        from device in database.Set<Device>().AsNoTracking()
+                        where ids.Contains(device.Id)
+                        join settings in database.Set<ModbusDevice>().AsNoTracking() on device.Id equals settings.DeviceId
+                        select new { device.Id, device.Name, settings.UnitId }).ToListAsync(token);
+                    return [.. rows.Select(row => (row.Id, $"{row.Name}（Unit {row.UnitId}）"))];
+                }
 
             case Kind.Address:
-            {
-                var rows = await (
-                    from point in database.Set<Point>().AsNoTracking()
-                    where ids.Contains(point.Id)
-                    join address in database.Set<ModbusPoint>().AsNoTracking() on point.Id equals address.PointId
-                    join device in database.Set<Device>().AsNoTracking() on point.DeviceId equals device.Id
-                    select new { point.Id, device.Name, address.Area, address.Address }).ToListAsync(token);
-                return [.. rows.Select(row => (row.Id, row.Name + " " + ModbusConfigurationService.Format(row.Area, row.Address)))];
-            }
+                {
+                    var rows = await (
+                        from point in database.Set<Point>().AsNoTracking()
+                        where ids.Contains(point.Id)
+                        join address in database.Set<ModbusPoint>().AsNoTracking() on point.Id equals address.PointId
+                        join device in database.Set<Device>().AsNoTracking() on point.DeviceId equals device.Id
+                        select new { point.Id, device.Name, address.Area, address.Address }).ToListAsync(token);
+                    return [.. rows.Select(row => (row.Id, row.Name + " " + ModbusConfigurationService.Format(row.Area, row.Address)))];
+                }
 
             case Kind.Schedule:
                 return [.. (await database.Set<ManagedSchedule>().AsNoTracking().Where(item => ids.Contains(item.Id))

@@ -47,35 +47,35 @@ internal sealed class AuditStore(ScadaDbContext database, AuditTargetNames targe
                 && (filter.Category == null
                     || (filter.Category == Category.Session ? item.Operation.StartsWith("session.")
                         : !item.Operation.StartsWith("session.") && item.Operation != "control.execute"))).Select(item => new
-        {
-            item.Id,
-            item.OccurredAt,
-            item.Actor,
-            item.Operation,
-            item.Target,
-            Outcome = item.StatusCode.ToString(),
-            Source = (string?)null,
-            Feedback = (string?)null,
-            item.SourceIp,
-            item.UserAgent
-        });
+                        {
+                            item.Id,
+                            item.OccurredAt,
+                            item.Actor,
+                            item.Operation,
+                            item.Target,
+                            Outcome = item.StatusCode.ToString(),
+                            Source = (string?)null,
+                            Feedback = (string?)null,
+                            item.SourceIp,
+                            item.UserAgent
+                        });
         var commands = database.Set<EquipmentControlAudit>().AsNoTracking()
             .Where(item => (filter.From == null || item.AcceptedAt >= filter.From) && (filter.To == null || item.AcceptedAt < filter.To)
                 && (filter.Actor == null || item.Actor == filter.Actor)
                 && (filter.Operation == null || filter.Operation == "control.execute")
                 && filter.Category == null).Select(item => new
-        {
-            item.Id,
-            OccurredAt = item.AcceptedAt,
-            item.Actor,
-            Operation = "control.execute",
-            Target = (string?)item.PointId.ToString(),
-            item.Outcome,
-            Source = (string?)item.Source,
-            item.Feedback,
-            SourceIp = (string?)null,
-            UserAgent = (string?)null
-        });
+                {
+                    item.Id,
+                    OccurredAt = item.AcceptedAt,
+                    item.Actor,
+                    Operation = "control.execute",
+                    Target = (string?)item.PointId.ToString(),
+                    item.Outcome,
+                    Source = (string?)item.Source,
+                    item.Feedback,
+                    SourceIp = (string?)null,
+                    UserAgent = (string?)null
+                });
         List<Entry> entries = await requests.Concat(commands).OrderByDescending(item => item.OccurredAt).ThenByDescending(item => item.Id)
             .Take(limit).Select(item => new Entry(item.Id, item.OccurredAt, item.Actor, item.Operation, item.Target,
                 item.Outcome, item.Source, item.Feedback, item.SourceIp, item.UserAgent)).ToListAsync(token);
