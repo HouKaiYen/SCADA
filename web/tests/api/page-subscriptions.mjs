@@ -4,7 +4,7 @@ import { createSubsystemGraphic, roleBody } from './role-fixtures.mjs';
 
 const separator = '\x1e';
 
-async function openSocket(url, cookie) {
+export async function openSocket(url, cookie) {
   const headers = { Cookie: cookie };
   const hub = url + '/hubs/realtime';
   const response = await fetch(hub + '/negotiate?negotiateVersion=1', { method: 'POST', headers });
@@ -170,6 +170,7 @@ export async function verifyPageSubscriptions(database, url, administrator) {
       && frame.arguments[0].changes.some(sample => sample.value === 85)), false);
     assert.deepEqual(await (await api(page + '/samples')).json(), []);
     console.log('PASS: realtime / WebSocket page isolation, logout, revocation, layout removal and resynchronization');
+    return { pointId };
   } finally {
     for (const client of sockets) client.close();
     await scoped.remove();

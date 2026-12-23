@@ -22,6 +22,7 @@ import { verifyPointReferences } from './point-references.mjs';
 import { verifyRealtimeNotification } from './realtime.mjs';
 import { verifyLightingFunctions } from './lighting-functions.mjs';
 import { verifyPageSubscriptions } from './page-subscriptions.mjs';
+import { verifyRealtimeScreens } from './realtime-screens.mjs';
 import { verifyRoleAccess } from './role-access.mjs';
 import { verifySubsystemGraphics } from './subsystem-graphics.mjs';
 import { controlSettings, verifyEquipmentControl } from './equipment-control.mjs';
@@ -183,7 +184,8 @@ try {
     await verifyModbusTcp(client, url, administrator);
     await verifyRealtimeNotification(url, administrator, 'AlarmsChanged',
       () => verifyAlarms(client, url, administrator, cameraViewer, camera.takeOffline));
-    await verifyPageSubscriptions(client, url, administrator);
+    const demoPoint = await verifyPageSubscriptions(client, url, administrator);
+    await verifyRealtimeScreens(client, url, administrator, demoPoint);
     await verifyBacnetIp(client, url, administrator);
     let throttled = false;
     for (let attempt = 0; attempt < 25; attempt++) {
