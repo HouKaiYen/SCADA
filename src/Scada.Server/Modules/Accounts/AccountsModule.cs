@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Scada.Server.Modules.Accounts.Roles;
+using Scada.Server.Modules.Audit;
 
 namespace Scada.Server.Modules.Accounts;
 
@@ -34,14 +35,19 @@ internal static class AccountsModule
                         Window = TimeSpan.FromMinutes(1),
                         QueueLimit = 0,
                     }));
-            options.OnRejected = (context, _) =>
+            options.OnRejected = async (context, cancellationToken) =>
             {
                 if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter))
                 {
                     context.HttpContext.Response.Headers.RetryAfter =
                         Math.Max(1, Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
                 }
-                return ValueTask.CompletedTask;
+                // 速率限制發生在動作之前，登入動作來不及記下輸入的帳號，這裡補上讓被拒絕的嘗試也能追查。
+                if (context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<AuditedOperationAttribute>()?.Operation == "session.create")
+                {
+                    context.HttpContext.Items[AuditRequestDetails.LoginNameKey] =
+                        await AuditRequestDetails.ReadLoginNameAsync(context.HttpContext.Request, cancellationToken);
+                }
             };
         });
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>

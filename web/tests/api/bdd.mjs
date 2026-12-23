@@ -12,7 +12,7 @@ import { startCameraFixture } from './camera-stream.mjs';
 import { verifyGraphics } from './graphics.mjs';
 import { verifyGraphicBackup } from './graphic-backup.mjs';
 import { verifyAccounts } from './accounts.mjs';
-import { verifyAudit } from './audit.mjs';
+import { verifyAudit, verifyThrottledLoginAudit } from './audit.mjs';
 import { verifyEnergyUsage } from './energy-usage.mjs';
 import { verifyDemandConfiguration } from './demand-configuration.mjs';
 import { verifyPointBinding } from './point-binding.mjs';
@@ -187,11 +187,13 @@ try {
     const demoPoint = await verifyPageSubscriptions(client, url, administrator);
     await verifyRealtimeScreens(client, url, administrator, demoPoint);
     await verifyBacnetIp(client, url, administrator);
+    const throttledUser = 'throttled-bdd-user';
+    const throttledSecret = 'Throttled-Secret-Value-7';
     let throttled = false;
     for (let attempt = 0; attempt < 25; attempt++) {
       const response = await fetch(url + '/api/sessions', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: 'unknown-bdd', password: 'intentionally-invalid' }),
+        body: JSON.stringify({ username: throttledUser, password: throttledSecret }),
       });
       if (response.status === 429) {
         assert.ok(Number(response.headers.get('retry-after')) > 0);
@@ -201,6 +203,7 @@ try {
       assert.equal(response.status, 401);
     }
     assert.equal(throttled, true, '連續登入失敗應受到限制');
+    await verifyThrottledLoginAudit(client, throttledUser, throttledSecret);
     assert.equal((await fetch(url + '/api/alarms?state=active', { headers: { Cookie: administrator } })).status, 200);
     console.log('PASS: access-and-licensing / login throttling preserves authenticated monitoring');
     await verifyReliability(client, url, administrator);
