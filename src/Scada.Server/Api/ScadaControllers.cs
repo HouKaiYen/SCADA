@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.AspNetCore.OpenApi;
+using Microsoft.OpenApi;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
 using Microsoft.AspNetCore.Mvc.Controllers;
@@ -23,7 +24,26 @@ internal static class ScadaControllers
             })
             .AddJsonOptions(options => options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase)
             .ConfigureApplicationPartManager(manager => manager.FeatureProviders.Add(new InternalControllerFeatureProvider()));
-        services.AddOpenApi(options => options.CreateSchemaReferenceId = SchemaName);
+        services.AddOpenApi(options =>
+        {
+            options.CreateSchemaReferenceId = SchemaName;
+            options.AddDocumentTransformer((document, _, _) =>
+            {
+                SortPaths(document);
+                return Task.CompletedTask;
+            });
+        });
+    }
+
+    /// <summary>路徑依字元序排列：Controller 探索順序會因作業系統不同，排序後契約檔在 Windows 與 CI 上一致。</summary>
+    internal static void SortPaths(OpenApiDocument document)
+    {
+        KeyValuePair<string, IOpenApiPathItem>[] sorted = [.. document.Paths.OrderBy(path => path.Key, StringComparer.Ordinal)];
+        document.Paths.Clear();
+        foreach ((string key, IOpenApiPathItem item) in sorted)
+        {
+            document.Paths.Add(key, item);
+        }
     }
 
     private sealed class InternalControllerFeatureProvider : ControllerFeatureProvider
