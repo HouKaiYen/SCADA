@@ -1,5 +1,6 @@
 import {
   canSwitch,
+  type ColorTempConfig,
   type EquipmentData,
   type Point,
   simValue,
@@ -389,24 +390,67 @@ export type LightingDimmer = {
   /** 無段調光的範圍 */
   readonly min: number;
   readonly max: number;
-  readonly steps: readonly { readonly code: number; readonly text: string }[];
+  readonly steps: readonly {
+    readonly code: number;
+    readonly text: string;
+    /** 色溫的檔位對應的色溫（K） */
+    readonly kelvin?: number;
+  }[];
+  /** 色溫的無段範圍：最小寫入值對應 min（K），最大寫入值對應 max（K） */
+  readonly kelvin?: { readonly min: number; readonly max: number };
   readonly online: boolean;
 };
+
+/** 調光的寫入值換成亮度百分比：最小寫入值是 0%、最大寫入值是 100%，寫入值範圍不一定是 0–100。 */
+export function rawToPercent(item: LightingDimmer, raw: number) {
+  const { min, max } = item;
+  if (max === min) return 0;
+  return Math.round(Math.min(1, Math.max(0, (raw - min) / (max - min))) * 100);
+}
+
+/** 色溫的寫入值換成色溫（K），線性對應；不是色溫功能時回傳原值。 */
+export function rawToKelvin(item: LightingDimmer, raw: number) {
+  const { kelvin, min, max } = item;
+  if (!kelvin || max === min) return raw;
+  const ratio = Math.min(1, Math.max(0, (raw - min) / (max - min)));
+  return Math.round(kelvin.min + ratio * (kelvin.max - kelvin.min));
+}
+
+/** 色溫（K）換成寫入值；超出範圍時取最近的端點。 */
+export function kelvinToRaw(item: LightingDimmer, target: number) {
+  const { kelvin, min, max } = item;
+  if (!kelvin || kelvin.max === kelvin.min) return target;
+  const ratio = Math.min(
+    1,
+    Math.max(0, (target - kelvin.min) / (kelvin.max - kelvin.min)),
+  );
+  return Math.round(min + ratio * (max - min));
+}
 
 /** 點位是否在線上；預覽用模擬值決定。 */
 type Online = (point: Point, data: EquipmentData) => boolean;
 
-/** 本樓層照明設備綁定的調光：無段為滑桿，按鍵為幾個檔位。 */
-export function lightingDimmers(
+type FunctionConfig =
+  | NonNullable<
+      NonNullable<EquipmentData['equipment'][number]['lighting']>['dimmer']
+    >
+  | ColorTempConfig;
+
+/** 本樓層照明設備綁定的數值功能（調光或色溫）：無段為滑桿，按鍵為幾個檔位。 */
+function lightingFunctions(
   data: EquipmentData,
   pageId: string,
   live: LiveReadings,
-  online: Online = pointOnline,
+  online: Online,
+  pick: (
+    equipment: EquipmentData['equipment'][number],
+  ) => FunctionConfig | undefined,
+  fallback: { min: number; max: number },
 ): LightingDimmer[] {
   return data.equipment
     .filter((item) => item.subsystemId === 'lighting' && item.pageId === pageId)
     .flatMap((equipment) => {
-      const config = equipment.lighting?.dimmer;
+      const config = pick(equipment);
       const point = data.points.find(
         ({ id, equipmentId }) =>
           id === config?.pointId && equipmentId === equipment.id,
@@ -421,17 +465,56 @@ export function lightingDimmers(
           kind: config.mode,
           value: Number(simValue(point, {}, live)) || 0,
           unit: point.unit,
-          min: config.mode === 'stepless' ? config.min : 0,
-          max: config.mode === 'stepless' ? config.max : 100,
+          min: config.mode === 'stepless' ? config.min : fallback.min,
+          max: config.mode === 'stepless' ? config.max : fallback.max,
+          ...('kelvinMin' in config && {
+            kelvin: { min: config.kelvinMin, max: config.kelvinMax },
+          }),
           steps:
             config.mode === 'steps'
-              ? config.steps.map(({ value, text }) => ({ code: value, text }))
+              ? config.steps.map((step) => ({
+                  code: step.value,
+                  text: step.text,
+                  ...('kelvin' in step && { kelvin: step.kelvin }),
+                }))
               : [],
           online: online(point, data),
         },
       ];
     });
 }
+
+/** 本樓層照明設備綁定的調光。 */
+export const lightingDimmers = (
+  data: EquipmentData,
+  pageId: string,
+  live: LiveReadings,
+  online: Online = pointOnline,
+) =>
+  lightingFunctions(
+    data,
+    pageId,
+    live,
+    online,
+    (equipment) => equipment.lighting?.dimmer,
+    { min: 0, max: 100 },
+  );
+
+/** 【範例】本樓層照明設備綁定的色溫；沒綁位址的設備沒有。 */
+export const lightingColorTemps = (
+  data: EquipmentData,
+  pageId: string,
+  live: LiveReadings,
+  online: Online = pointOnline,
+) =>
+  lightingFunctions(
+    data,
+    pageId,
+    live,
+    online,
+    (equipment) => equipment.colorTemp,
+    { min: 0, max: 100 },
+  );
 
 export type LightingEquipmentGroup = {
   readonly equipmentId: string;

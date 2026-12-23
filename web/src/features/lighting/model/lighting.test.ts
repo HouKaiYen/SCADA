@@ -27,6 +27,9 @@ import {
   ringKeys,
   scaleLights,
   type AreaLight,
+  kelvinToRaw,
+  rawToKelvin,
+  rawToPercent,
 } from './lighting';
 
 const area: AreaLight = {
@@ -550,5 +553,66 @@ describe('照明開關', () => {
     expect(defaultLights([])).toEqual([]);
     const switches = lightingSwitches(data, '3F', {});
     expect(defaultLights(switches)[0].switchId).toBe('開關');
+  });
+});
+
+describe('色溫的寫入值與色溫對應', () => {
+  const stepless = {
+    id: 'c',
+    name: '色溫',
+    equipmentId: 'e',
+    equipment: '111',
+    kind: 'stepless' as const,
+    value: 50,
+    unit: '',
+    min: 0,
+    max: 100,
+    steps: [],
+    kelvin: { min: 2700, max: 6500 },
+    online: true,
+  };
+
+  it('無段：寫入值範圍線性對應色溫範圍，超出時取端點', () => {
+    expect(rawToKelvin(stepless, 0)).toBe(2700);
+    expect(rawToKelvin(stepless, 50)).toBe(4600);
+    expect(rawToKelvin(stepless, 100)).toBe(6500);
+    expect(kelvinToRaw(stepless, 4600)).toBe(50);
+    expect(kelvinToRaw(stepless, 9000)).toBe(100);
+    expect(kelvinToRaw(stepless, 1000)).toBe(0);
+  });
+
+  it('不是色溫功能時原值回傳', () => {
+    const dimmer = { ...stepless, kelvin: undefined };
+    expect(rawToKelvin(dimmer, 30)).toBe(30);
+    expect(kelvinToRaw(dimmer, 30)).toBe(30);
+  });
+});
+
+describe('調光的寫入值與亮度百分比', () => {
+  const dimmer = {
+    id: 'd',
+    name: '調光',
+    equipmentId: 'e',
+    equipment: '111',
+    kind: 'stepless' as const,
+    value: 0,
+    unit: '%',
+    min: 0,
+    max: 255,
+    steps: [],
+    online: true,
+  };
+
+  it('寫入值範圍不是 0–100 時依範圍換算成百分比', () => {
+    expect(rawToPercent(dimmer, 0)).toBe(0);
+    expect(rawToPercent(dimmer, 128)).toBe(50);
+    expect(rawToPercent(dimmer, 255)).toBe(100);
+    expect(rawToPercent({ ...dimmer, min: 10, max: 110 }, 60)).toBe(50);
+  });
+
+  it('超出範圍取端點，範圍相同時為 0', () => {
+    expect(rawToPercent(dimmer, 999)).toBe(100);
+    expect(rawToPercent(dimmer, -5)).toBe(0);
+    expect(rawToPercent({ ...dimmer, max: 0 }, 5)).toBe(0);
   });
 });

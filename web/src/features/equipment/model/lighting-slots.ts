@@ -14,18 +14,20 @@ import {
 } from './equipment';
 
 /** 照明設備固定的三個功能格；沒綁位址的格子就是沒有該功能。 */
-export type LightingSlot = 'switch' | 'status' | 'dimmer';
+export type LightingSlot = 'switch' | 'status' | 'dimmer' | 'colorTemp';
 
 export const lightingSlotLabel: Readonly<Record<LightingSlot, string>> = {
   switch: '開關控制',
   status: '狀態顯示',
   dimmer: '調光',
+  colorTemp: '色溫',
 };
 
 const pointName: Readonly<Record<LightingSlot, string>> = {
   switch: '開關控制',
   status: '開關狀態',
   dimmer: '調光',
+  colorTemp: '色溫',
 };
 
 /**
@@ -57,7 +59,9 @@ export function slotPoint(
       ? equipment.lighting?.switchPointId
       : slot === 'status'
         ? equipment.runPointId
-        : equipment.lighting?.dimmer?.pointId;
+        : slot === 'colorTemp'
+          ? equipment.colorTemp?.pointId
+          : equipment.lighting?.dimmer?.pointId;
   return id ? points.find((point) => point.id === id) : undefined;
 }
 
@@ -69,15 +73,25 @@ export function slotBindProblem(
   if (slot === 'switch' && !canWrite(address.area))
     return '此位址只能讀取，不能當開關控制，請選 Coil 或 Holding Register。';
   if (
-    slot === 'dimmer' &&
+    (slot === 'dimmer' || slot === 'colorTemp') &&
     !(canWrite(address.area) && isRegister(address.area))
   )
-    return '調光需要可寫入的暫存器（Holding Register）。';
+    return `${lightingSlotLabel[slot]}需要可寫入的暫存器（Holding Register）。`;
   return undefined;
 }
 
 const bitDecode = (address: Address): Decoding =>
   isRegister(address.area) ? { kind: 'registerBit', bit: 0 } : { kind: 'bit' };
+
+/** 色溫預設：寫入值 0–100 對應 2700–6500K。 */
+export const colorTempDefault = {
+  mode: 'stepless' as const,
+  pointId: '',
+  min: 0,
+  max: 100,
+  kelvinMin: 2700,
+  kelvinMax: 6500,
+};
 
 function withSlot(
   equipment: Equipment,
@@ -85,6 +99,14 @@ function withSlot(
   pointId: string | undefined,
 ): Equipment {
   if (slot === 'status') return { ...equipment, runPointId: pointId };
+  if (slot === 'colorTemp')
+    return {
+      ...equipment,
+      colorTemp: {
+        ...(equipment.colorTemp ?? colorTempDefault),
+        pointId: pointId ?? '',
+      },
+    };
   const lighting: LightingConfig = equipment.lighting ?? {};
   if (slot === 'switch')
     return { ...equipment, lighting: { ...lighting, switchPointId: pointId } };
@@ -121,7 +143,8 @@ export function bindSlot(
     ),
   };
   const existing = slotPoint(equipment, data.points, slot);
-  const raw = slot === 'dimmer' ? defaultNumber : bitDecode(address);
+  const numeric = slot === 'dimmer' || slot === 'colorTemp';
+  const raw = numeric ? defaultNumber : bitDecode(address);
   const decode = placeBits(raw, data.points, address.id);
   if (existing)
     return {
@@ -137,7 +160,7 @@ export function bindSlot(
     id: createId(),
     pointName: pointName[slot],
     writable: slot !== 'status',
-    unit: slot === 'dimmer' ? '%' : '',
+    unit: slot === 'dimmer' ? '%' : slot === 'colorTemp' ? 'K' : '',
   };
   return {
     ...data,

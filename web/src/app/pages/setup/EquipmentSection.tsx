@@ -259,13 +259,15 @@ export function EquipmentSection({
 
   const isMeter = equipment?.subsystemId === energySubsystem;
   const isLighting = equipment?.subsystemId === 'lighting';
-  // 照明設備的三個功能格各綁一個點位，不再列在「其他點位」
+  // 照明設備的四個功能格各綁一個點位，不再列在「其他點位」
   const slotPointIds = new Set(
     equipment && isLighting
-      ? (['switch', 'status', 'dimmer'] as const).flatMap((slot) => {
-          const bound = slotPoint(withSlots(equipment, points), points, slot);
-          return bound ? [bound.id] : [];
-        })
+      ? (['switch', 'status', 'dimmer', 'colorTemp'] as const).flatMap(
+          (slot) => {
+            const bound = slotPoint(withSlots(equipment, points), points, slot);
+            return bound ? [bound.id] : [];
+          },
+        )
       : [],
   );
   const rows = (equipment ? pointRows(equipment, points) : []).filter(

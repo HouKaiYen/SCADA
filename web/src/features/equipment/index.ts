@@ -80,6 +80,7 @@ export {
   type Equipment,
   equipmentStatus,
   type LightingConfig,
+  type ColorTempConfig,
   type LightingDimmer as LightingDimmerConfig,
   type EquipmentData,
   type Point,

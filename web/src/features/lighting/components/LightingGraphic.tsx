@@ -23,9 +23,8 @@ export function LightingGraphic({
   /** 沒有平面圖時取代圖面，開關照常可用 */
   notice?: ReactNode;
 }) {
-  const { switches, dimmers, toggle, dim, controlError } = useLightingControls(
-    floor.id,
-  );
+  const { switches, dimmers, colorTemps, toggle, dim, controlError } =
+    useLightingControls(floor.id);
   const focus = useLightingFocus(switches);
   const [lights] = useState(
     () =>
@@ -93,6 +92,7 @@ export function LightingGraphic({
           <LightingEquipmentCards
             switches={switches}
             dimmers={dimmers}
+            colorTemps={colorTemps}
             previewedEquipment={focus.activeEquipment}
             selectedEquipment={selected}
             onToggle={toggle}

@@ -1,5 +1,9 @@
 import { useState } from 'react';
-import type { LightingDimmer } from '../model/lighting';
+import {
+  rawToKelvin,
+  rawToPercent,
+  type LightingDimmer,
+} from '../model/lighting';
 
 type Props = {
   dimmer: LightingDimmer;
@@ -41,7 +45,13 @@ function SteplessDimmer({ dimmer, onSet, compact }: Props) {
           onKeyUp={commit}
           onBlur={commit}
         />
-        <output>{dimmer.online ? `${shown}${dimmer.unit}` : '離線'}</output>
+        <output>
+          {dimmer.online
+            ? dimmer.kelvin
+              ? `${rawToKelvin(dimmer, shown)}K`
+              : `${rawToPercent(dimmer, shown)}%`
+            : '離線'}
+        </output>
       </label>
     </div>
   );
@@ -57,9 +67,10 @@ function StepsDimmer({ dimmer, onSet, compact }: Props) {
         role="group"
         aria-label={`${dimmer.equipment} ${dimmer.name}`}
       >
-        {dimmer.steps.map(({ code, text }) => (
+        {dimmer.steps.map(({ code, text, kelvin }) => (
           <button
             key={code}
+            title={kelvin ? `${kelvin}K` : undefined}
             type="button"
             aria-pressed={dimmer.value === code}
             disabled={!dimmer.online}
