@@ -1,8 +1,10 @@
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Xml;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.VisualBasic.FileIO;
+using Scada.Server.Api;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Audit;
 
@@ -10,24 +12,14 @@ namespace Scada.Server.Modules.Points;
 
 [Controller]
 [Authorize(Policy = AccountsModule.Import)]
-[Route("api/points/binding-import")]
-[RequestSizeLimit(1_100_000)]
-internal sealed class PointBindingImportController(PointBindingService bindings, ProtocolPointBindings protocols) : ControllerBase
+[Route("api/point-binding-imports")]
+internal sealed class PointBindingImportController(PointBindingImports imports) : ControllerBase
 {
-    [HttpPost("preview")]
-    public Task<IResult> PreviewAsync([FromForm] IFormFile file, [FromQuery] string? protocol, CancellationToken token)
-    {
-        return ImportAsync(file, protocol, null, token);
-    }
+    internal sealed record ImportPatch(string? Status);
 
-    [HttpPost("publish")]
-    [AuditedOperation("point.binding-import", "point-bindings")]
-    public Task<IResult> PublishAsync([FromForm] IFormFile file, [FromQuery] string? protocol, CancellationToken token)
-    {
-        return ImportAsync(file, protocol, User.Identity!.Name!, token);
-    }
-
-    private async Task<IResult> ImportAsync(IFormFile file, string? protocol, string? actor, CancellationToken token)
+    [HttpPost]
+    [RequestSizeLimit(1_100_000)]
+    public async Task<IResult> CreateAsync([FromForm] IFormFile file, [FromQuery] string? protocol, CancellationToken token)
     {
         if (file.Length is < 1 or > 1_048_576 || protocol is not (null or "simulation" or "modbus" or "bacnet"))
         {
@@ -46,9 +38,24 @@ internal sealed class PointBindingImportController(PointBindingService bindings,
         {
             return Results.BadRequest();
         }
-        OperationResult result = protocol is "modbus" or "bacnet"
-            ? await protocols.ImportAsync(protocol, rows, actor, token)
-            : await bindings.ImportAsync(rows, actor, token);
-        return result.Status == OperationStatus.Conflict ? Results.Conflict(result.Data) : Results.Ok(result.Data);
+
+        OperationResult created = await imports.CreateAsync(protocol, rows, token);
+        string id = ((JsonObject)created.Data!)["id"]!.GetValue<string>();
+        return Results.Created("/api/point-binding-imports/" + id, created.Data);
+    }
+
+    [HttpPatch("{id:guid}")]
+    [AuditedOperation("point.binding-import", "point-bindings")]
+    public async Task<IResult> ApplyAsync(Guid id, [FromBody] ImportPatch patch, CancellationToken token)
+    {
+        if (patch.Status != "applied")
+        {
+            return Results.BadRequest();
+        }
+
+        OperationResult result = await imports.ApplyAsync(id, User.Identity!.Name!, token);
+        return result is { Status: OperationStatus.Conflict, Data: JsonObject report }
+            ? Results.Json(report, statusCode: StatusCodes.Status409Conflict)
+            : await Task.FromResult(result).ToHttpAsync();
     }
 }

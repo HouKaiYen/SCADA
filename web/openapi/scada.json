@@ -367,7 +367,7 @@
         }
       }
     },
-    "/api/points/binding-import/preview": {
+    "/api/point-binding-imports": {
       "post": {
         "tags": [
           "PointBindingImport"
@@ -429,56 +429,37 @@
         }
       }
     },
-    "/api/points/binding-import/publish": {
-      "post": {
+    "/api/point-binding-imports/{id}": {
+      "patch": {
         "tags": [
           "PointBindingImport"
         ],
         "parameters": [
           {
-            "name": "protocol",
-            "in": "query",
+            "name": "id",
+            "in": "path",
+            "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
         "requestBody": {
           "content": {
-            "application/x-www-form-urlencoded": {
+            "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "ContentType": {
-                    "type": "string"
-                  },
-                  "ContentDisposition": {
-                    "type": "string"
-                  },
-                  "Headers": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    }
-                  },
-                  "Length": {
-                    "pattern": "^-?(?:0|[1-9]\\d*)$",
-                    "type": [
-                      "integer",
-                      "string"
-                    ],
-                    "format": "int64"
-                  },
-                  "Name": {
-                    "type": "string"
-                  },
-                  "FileName": {
-                    "type": "string"
-                  }
-                }
+                "$ref": "#/components/schemas/PointBindingImportControllerImportPatch"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PointBindingImportControllerImportPatch"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PointBindingImportControllerImportPatch"
               }
             }
           },
@@ -4204,6 +4185,20 @@
             ]
           },
           "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PointBindingImportControllerImportPatch": {
+        "required": [
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
             "type": [
               "null",
               "string"
