@@ -1778,6 +1778,11 @@
 }
 
 /* 錯誤欄位：紅框加浮動提示對話框；都不佔版面，欄位與表格位置維持不動 */
+/* 沒有問題時外層不佔版面，排版與直接放內容相同 */
+.field-slot:not(.field-fault) {
+  display: contents;
+}
+
 .field-fault {
   position: relative;
   border-radius: 6px;
