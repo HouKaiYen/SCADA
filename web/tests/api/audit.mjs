@@ -132,3 +132,21 @@ async function verifyLoginTrace(url, headers) {
   assert.deepEqual(await (await query({ actor: 'nobody-here', from, to })).json(), []);
   assert.equal((await query({ from: to, to: from })).status, 400);
 }
+
+// 規格 login-audit「速率限制」：被限流的登入嘗試也記錄輸入的帳號與 429，且不含密碼。
+export async function verifyThrottledLoginAudit(client, username, secret) {
+  let rows = [];
+  for (let attempt = 0; attempt < 20 && rows.length === 0; attempt++) {
+    rows = (await client.query(
+      'SELECT * FROM scada_audit_events WHERE "Operation" = $1 AND "StatusCode" = 429 AND "Actor" = $2',
+      ['session.create', username])).rows;
+    if (rows.length === 0) await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  assert.ok(rows.length >= 1, '被速率限制的登入要記錄輸入的帳號與 429');
+  assert.ok(!JSON.stringify(rows).includes(secret), '紀錄不得含密碼');
+  const { rowCount } = await client.query(
+    'SELECT 1 FROM scada_audit_events WHERE "Operation" = $1 AND "StatusCode" = 429 AND "Actor" = $2',
+    ['session.create', 'anonymous']);
+  assert.equal(rowCount, 0, '被限流的登入不應記成 anonymous');
+  console.log('PASS: login-audit / rate-limited attempts record the typed account and status 429');
+}
