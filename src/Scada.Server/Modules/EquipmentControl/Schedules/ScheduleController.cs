@@ -36,7 +36,12 @@ internal sealed class ScheduleController(ScheduleService schedules) : Controller
     public Task<IResult> SetEnabledAsync([FromRoute] Guid id, [FromQuery] int revision, [FromBody] ScheduleEnabledRequest body,
         CancellationToken token)
     {
-        string operation = body.Enabled ? "enable" : "disable";
+        if (body.Enabled is not { } enabled)
+        {
+            return Task.FromResult(Results.BadRequest());
+        }
+
+        string operation = enabled ? "enable" : "disable";
         HttpContext.Items[AuditedOperationAttribute.RuntimeOperationKey] = "schedule." + operation;
         return schedules.ExecuteAsync(id, User.Identity!.Name!, operation, revision, null, token);
     }
@@ -50,4 +55,4 @@ internal sealed class ScheduleController(ScheduleService schedules) : Controller
 }
 
 /// <summary>排程啟停的內容。</summary>
-internal sealed record ScheduleEnabledRequest(bool Enabled);
+internal sealed record ScheduleEnabledRequest(bool? Enabled);

@@ -30,14 +30,30 @@ internal sealed class PointBindingImports(IPointBindingImportTarget target, IMem
 {
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(30);
 
-    private sealed record Entry(string? Protocol, IReadOnlyList<PointBindingImport.Row> Rows, DateTimeOffset ExpiresAt, bool Applied);
+    /// <summary>暫存的匯入內容；Phase 以 Interlocked 切換，確保同一筆匯入同時只有一個套用請求能進行。</summary>
+    private sealed class Entry(string? protocol, IReadOnlyList<PointBindingImport.Row> rows, DateTimeOffset expiresAt)
+    {
+        private const int Idle = 0;
+        private const int Applying = 1;
+        private const int Applied = 2;
+        private int phase;
+
+        public string? Protocol { get; } = protocol;
+        public IReadOnlyList<PointBindingImport.Row> Rows { get; } = rows;
+        public DateTimeOffset ExpiresAt { get; } = expiresAt;
+
+        /// <summary>原子地從閒置轉為套用中；已套用或另一請求正在套用時回傳 false。</summary>
+        public bool TryBeginApply() => Interlocked.CompareExchange(ref phase, Applying, Idle) == Idle;
+
+        public void FinishApply(bool succeeded) => Volatile.Write(ref phase, succeeded ? Applied : Idle);
+    }
 
     public async Task<OperationResult> CreateAsync(string? protocol, IReadOnlyList<PointBindingImport.Row> rows,
         CancellationToken token)
     {
         OperationResult checkedRows = await target.ImportAsync(protocol, rows, null, token);
         Guid id = Guid.NewGuid();
-        cache.Set(Key(id), new Entry(protocol, rows, clock.GetUtcNow() + Lifetime, false),
+        cache.Set(Key(id), new Entry(protocol, rows, clock.GetUtcNow() + Lifetime),
             new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = Lifetime });
         return OperationResult.Created(Describe(id, "preview", checkedRows.Data));
     }
@@ -49,19 +65,29 @@ internal sealed class PointBindingImports(IPointBindingImportTarget target, IMem
             cache.Remove(Key(id));
             return OperationResult.Missing;
         }
-        if (entry.Applied)
+        if (!entry.TryBeginApply())
         {
             return OperationResult.ConflictBecause("importApplied", "此匯入已套用，請重新上傳點表。");
         }
 
-        OperationResult result = await target.ImportAsync(entry.Protocol, entry.Rows, actor, token);
+        OperationResult result;
+        try
+        {
+            result = await target.ImportAsync(entry.Protocol, entry.Rows, actor, token);
+        }
+        catch
+        {
+            entry.FinishApply(false);
+            throw;
+        }
+
+        entry.FinishApply(result.Status == OperationStatus.Completed);
         if (result.Status != OperationStatus.Completed)
         {
             return result.Status == OperationStatus.Conflict && result.Data is not null
                 ? new OperationResult(OperationStatus.Conflict, Describe(id, "preview", result.Data))
                 : result;
         }
-        cache.Set(Key(id), entry with { Applied = true }, new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = entry.ExpiresAt - clock.GetUtcNow() });
         return OperationResult.Completed(Describe(id, "applied", result.Data));
     }
 

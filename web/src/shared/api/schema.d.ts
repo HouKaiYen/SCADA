@@ -3644,7 +3644,7 @@ export interface components {
       actions: null | string[];
     };
     ScheduleEnabledRequest: {
-      enabled: boolean;
+      enabled: null | boolean;
     };
     ScheduleServiceDefinition: {
       /** Format: date-time */

@@ -45,6 +45,21 @@ export async function verifyAccounts(url) {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(temporary),
   })).status, 404);
   assert.equal((await fetch(url + '/api/auth/logout', { method: 'POST', headers: { Cookie: adminCookie } })).status, 404);
+  // design.md 對照表中其餘改名前的路徑也一併移除（404，或同路徑只剩其他方法時 405）
+  const oldPaths = [
+    '/api/auth/permissions', '/api/auth/accounts', '/api/auth/accounts/admin/role', '/api/auth/roles',
+    '/api/auth/roles/engineer', '/api/auth/capabilities', '/api/auth/initial-password', '/api/points/activation',
+    '/api/points/decoding/preview', '/api/alarms/00000000-0000-0000-0000-000000000001/event',
+  ];
+  for (const path of oldPaths) {
+    for (const method of ['GET', 'POST', 'PUT']) {
+      const status = (await fetch(url + path, {
+        method, headers: { Cookie: adminCookie, 'Content-Type': 'application/json' },
+        body: method === 'GET' ? undefined : '{}',
+      })).status;
+      assert.ok([404, 405].includes(status), `${method} ${path} 應已移除，實際 ${status}`);
+    }
+  }
   // 登入與登出：登入後可讀目前工作階段，登出後同一 Cookie 不能再用
   const session = await fetch(url + '/api/sessions/current', { headers: { Cookie: adminCookie } });
   assert.equal(session.status, 200);

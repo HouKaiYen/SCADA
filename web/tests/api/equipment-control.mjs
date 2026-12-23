@@ -169,6 +169,12 @@ export async function verifyEquipmentControl(client, url, administrator) {
   );
   assert.equal(rejectedRuns.rowCount, 0);
   assert.equal((await post(schedule + '/revisions?revision=2', {}, administrator)).status, 201);
+  // 啟停必須明確指定 enabled：缺少時回 400，排程狀態與修訂號不變
+  assert.equal((await patch(schedule + '?revision=3', {}, administrator)).status, 400);
+  const unchanged = await client.query(
+    'SELECT "Revision", "Enabled" FROM scada_managed_schedules WHERE "Id" = $1', [scheduleId],
+  );
+  assert.deepEqual(unchanged.rows, [{ Revision: 3, Enabled: false }]);
   assert.equal((await patch(schedule + '?revision=3', { enabled: true }, administrator)).status, 200);
   // 舊的動詞式路徑已移除
   for (const old of ['/publish', '/enable', '/disable']) {
