@@ -2942,7 +2942,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/auth/login': {
+  '/api/sessions': {
     parameters: {
       query?: never;
       header?: never;
@@ -2981,7 +2981,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/auth/initial-password': {
+  '/api/sessions/current/password': {
     parameters: {
       query?: never;
       header?: never;
@@ -2989,8 +2989,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    put?: never;
-    post: {
+    put: {
       parameters: {
         query?: never;
         header?: never;
@@ -3014,13 +3013,14 @@ export interface paths {
         };
       };
     };
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
     patch?: never;
     trace?: never;
   };
-  '/api/auth/accounts': {
+  '/api/accounts': {
     parameters: {
       query?: never;
       header?: never;
@@ -3076,16 +3076,14 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/auth/logout': {
+  '/api/sessions/current': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    get?: never;
-    put?: never;
-    post: {
+    get: {
       parameters: {
         query?: never;
         header?: never;
@@ -3103,13 +3101,32 @@ export interface paths {
         };
       };
     };
-    delete?: never;
+    put?: never;
+    post?: never;
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
     options?: never;
     head?: never;
     patch?: never;
     trace?: never;
   };
-  '/api/auth/permissions': {
+  '/api/capabilities': {
     parameters: {
       query?: never;
       header?: never;
@@ -3142,7 +3159,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/auth/capabilities': {
+  '/api/roles': {
     parameters: {
       query?: never;
       header?: never;
@@ -3175,40 +3192,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/auth/roles': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description OK */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content?: never;
-        };
-      };
-    };
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/auth/roles/{id}': {
+  '/api/roles/{id}': {
     parameters: {
       query?: never;
       header?: never;
@@ -3268,7 +3252,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/auth/accounts/{username}/role': {
+  '/api/accounts/{username}/role': {
     parameters: {
       query?: never;
       header?: never;

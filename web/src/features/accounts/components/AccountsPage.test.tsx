@@ -27,8 +27,8 @@ const role = (id: string, name: string, extra: object = {}) => ({
   ...extra,
 });
 const serverData = (roles: object[]) => [
-  http.get(at('/api/auth/roles'), () => HttpResponse.json(roles)),
-  http.get(at('/api/auth/accounts'), () =>
+  http.get(at('/api/roles'), () => HttpResponse.json(roles)),
+  http.get(at('/api/accounts'), () =>
     HttpResponse.json([
       { username: 'admin', roleId: 'engineer', mustChange: false },
       { username: 'duty', roleId: 'night', mustChange: false },
@@ -52,7 +52,7 @@ describe('AccountsPage 接伺服器', () => {
           subsystems: [{ id: 'hvac', actions: ['view'] }],
         }),
       ]),
-      http.put(at('/api/auth/roles/:id'), async ({ request, params }) => {
+      http.put(at('/api/roles/:id'), async ({ request, params }) => {
         saved = { path: String(params.id), body: await request.json() };
         return HttpResponse.json({ id: params.id });
       }),
@@ -83,7 +83,7 @@ describe('AccountsPage 接伺服器', () => {
         role('night', '夜班'),
       ]),
       http.delete(
-        at('/api/auth/roles/night'),
+        at('/api/roles/night'),
         () => new HttpResponse(null, { status: 409 }),
       ),
     );

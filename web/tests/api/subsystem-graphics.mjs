@@ -24,10 +24,10 @@ export async function verifySubsystemGraphics(url, administrator, database) {
   };
   const body = (version, extra = {}) => ({ version, positions: [{ equipmentId: equipment, x: 25, y: 75 }], lights: [point, area], ...extra });
   const login = async (username, role) => {
-    assert.equal((await request('/api/auth/accounts', admin, 'POST', {
+    assert.equal((await request('/api/accounts', admin, 'POST', {
       username, password: 'GraphicLayout2026!', role,
     })).status, 201);
-    const response = await request('/api/auth/login', { 'Content-Type': 'application/json' }, 'POST', {
+    const response = await request('/api/sessions', { 'Content-Type': 'application/json' }, 'POST', {
       username, password: 'GraphicLayout2026!',
     });
     assert.equal(response.status, 204);
@@ -74,13 +74,13 @@ export async function verifySubsystemGraphics(url, administrator, database) {
     assert.equal((await request(base + '/settings', viewer)).status, 200);
     assert.equal((await request(layout, viewer, 'PUT', body(2))).status, 403);
     assert.equal((await request(base + '/settings', viewer, 'PUT', { revision: 1, markerSize: 70, showLabels: false })).status, 403);
-    assert.equal((await request('/api/auth/roles/layout-none', admin, 'PUT', roleBody('無授權'))).status, 200);
-    assert.equal((await request('/api/auth/accounts/graphic-layout-viewer/role', admin, 'PUT', { roleId: 'layout-none' })).status, 200);
+    assert.equal((await request('/api/roles/layout-none', admin, 'PUT', roleBody('無授權'))).status, 200);
+    assert.equal((await request('/api/accounts/graphic-layout-viewer/role', admin, 'PUT', { roleId: 'layout-none' })).status, 200);
     assert.equal((await request(layout, viewer)).status, 403);
     assert.equal((await request(base + '/settings', viewer)).status, 403);
   } finally {
-    await request('/api/auth/accounts/graphic-layout-viewer/role', admin, 'PUT', { roleId: 'viewer' });
-    await request('/api/auth/roles/layout-none', admin, 'DELETE');
+    await request('/api/accounts/graphic-layout-viewer/role', admin, 'PUT', { roleId: 'viewer' });
+    await request('/api/roles/layout-none', admin, 'DELETE');
     await database.query('DELETE FROM scada_graphic_pages WHERE slug = $1', [`${subsystem}-${pageId}`]);
     await database.query('DELETE FROM site_subsystem_pages WHERE page_id = $1', [pageId]);
     await database.query('DELETE FROM site_pages WHERE id = $1', [pageId]);

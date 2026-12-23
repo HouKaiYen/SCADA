@@ -49,11 +49,11 @@ export async function startCameraFixture() {
       assert.equal((await fetch(route + 'index.m3u8')).status, 401);
       assert.equal((await fetch(route + 'segment.mp4')).status, 401);
       const login = { username: 'camera-viewer', password: crypto.randomUUID() };
-      assert.equal((await fetch(url + '/api/auth/accounts', {
+      assert.equal((await fetch(url + '/api/accounts', {
         method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...login, role: 'viewer' }),
       })).status, 201);
-      const viewer = await fetch(url + '/api/auth/login', {
+      const viewer = await fetch(url + '/api/sessions', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(login),
       });
       assert.equal(viewer.status, 204);

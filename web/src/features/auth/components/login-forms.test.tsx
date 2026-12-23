@@ -36,7 +36,7 @@ const type = (label: string, value: string) =>
 describe('LoginForm', () => {
   it('帳密錯誤顯示訊息，正確時完成登入', async () => {
     server.use(
-      http.post(at('/api/auth/login'), async ({ request }) => {
+      http.post(at('/api/sessions'), async ({ request }) => {
         const body = (await request.json()) as { password: string };
         return new HttpResponse(null, {
           status: body.password === 'right-password' ? 204 : 401,
@@ -60,7 +60,7 @@ describe('LoginForm', () => {
   it('嘗試太多次時請稍後再試', async () => {
     server.use(
       http.post(
-        at('/api/auth/login'),
+        at('/api/sessions'),
         () => new HttpResponse(null, { status: 429 }),
       ),
     );
@@ -92,8 +92,8 @@ describe('InitialPasswordForm', () => {
 
   it('不在主機本機時說明並可先略過', async () => {
     server.use(
-      http.post(
-        at('/api/auth/initial-password'),
+      http.put(
+        at('/api/sessions/current/password'),
         () => new HttpResponse(null, { status: 403 }),
       ),
     );
@@ -112,8 +112,8 @@ describe('InitialPasswordForm', () => {
 
   it('更換成功後完成', async () => {
     server.use(
-      http.post(
-        at('/api/auth/initial-password'),
+      http.put(
+        at('/api/sessions/current/password'),
         () => new HttpResponse(null, { status: 204 }),
       ),
     );

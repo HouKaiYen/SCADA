@@ -38,11 +38,11 @@ export async function verifyRealtimeScreens(database, url, administrator, { poin
      VALUES ($1, $2, 0, '', '', '')`, [pointId, equipment]);
 
   const saveRole = async subsystems => {
-    assert.equal((await api('/api/auth/roles/graphic-test', administrator, 'PUT',
+    assert.equal((await api('/api/roles/graphic-test', administrator, 'PUT',
       roleBody('Graphics test', { subsystems }))).status, 200);
   };
   await saveRole([{ id: subsystem, actions: ['view'] }]);
-  const login = await api('/api/auth/login', '', 'POST', { username: 'graphics-user', password: 'GraphicViewer2026!' });
+  const login = await api('/api/sessions', '', 'POST', { username: 'graphics-user', password: 'GraphicViewer2026!' });
   assert.equal(login.status, 204);
   const viewer = login.headers.get('set-cookie').split(';')[0];
 

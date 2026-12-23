@@ -22,10 +22,10 @@ const signedIn = (
   roleId: string,
   subsystems: object[] = [],
 ) => [
-  http.get(base + '/api/auth/permissions', () =>
+  http.get(base + '/api/sessions/current', () =>
     HttpResponse.json(permissions),
   ),
-  http.get(base + '/api/auth/capabilities', () =>
+  http.get(base + '/api/capabilities', () =>
     HttpResponse.json({
       roleId,
       manageRoles: roleId === 'engineer',
@@ -41,11 +41,11 @@ describe('loadSession', () => {
   it('未登入時沒有身分', async () => {
     server.use(
       http.get(
-        base + '/api/auth/permissions',
+        base + '/api/sessions/current',
         () => new HttpResponse(null, { status: 401 }),
       ),
       http.get(
-        base + '/api/auth/capabilities',
+        base + '/api/capabilities',
         () => new HttpResponse(null, { status: 401 }),
       ),
     );
@@ -123,7 +123,7 @@ describe('登入、登出與更換初始密碼', () => {
   it('送出帳號密碼；錯誤時為未授權而不導向', async () => {
     let body: unknown;
     server.use(
-      http.post(base + '/api/auth/login', async ({ request }) => {
+      http.post(base + '/api/sessions', async ({ request }) => {
         body = await request.json();
         return new HttpResponse(null, { status: 204 });
       }),
@@ -133,7 +133,7 @@ describe('登入、登出與更換初始密碼', () => {
 
     server.use(
       http.post(
-        base + '/api/auth/login',
+        base + '/api/sessions',
         () => new HttpResponse(null, { status: 401 }),
       ),
     );
@@ -146,11 +146,11 @@ describe('登入、登出與更換初始密碼', () => {
     let password: unknown;
     let loggedOut = false;
     server.use(
-      http.post(base + '/api/auth/logout', () => {
+      http.delete(base + '/api/sessions/current', () => {
         loggedOut = true;
         return new HttpResponse(null, { status: 204 });
       }),
-      http.post(base + '/api/auth/initial-password', async ({ request }) => {
+      http.put(base + '/api/sessions/current/password', async ({ request }) => {
         password = await request.json();
         return new HttpResponse(null, { status: 204 });
       }),

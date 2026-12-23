@@ -66,12 +66,12 @@ export async function verifyPageSubscriptions(database, url, administrator) {
   // 非工程人員以子系統授權查看：受限使用者訂閱的是屬於送排風子系統的圖控頁
   const scoped = await createSubsystemGraphic(database, 'ventilation');
   const saveRole = async subsystems => {
-    assert.equal((await api('/api/auth/roles/graphic-test', administrator, 'PUT', roleBody('Graphics test', { subsystems }))).status, 200);
+    assert.equal((await api('/api/roles/graphic-test', administrator, 'PUT', roleBody('Graphics test', { subsystems }))).status, 200);
   };
   const grant = { id: 'ventilation', actions: ['view'] };
   await saveRole([grant]);
   const login = async () => {
-    const result = await api('/api/auth/login', '', 'POST', {
+    const result = await api('/api/sessions', '', 'POST', {
       username: 'graphics-user', password: 'GraphicViewer2026!',
     });
     assert.equal(result.status, 204);
@@ -131,7 +131,7 @@ export async function verifyPageSubscriptions(database, url, administrator) {
     assert.equal(pending(restricted, update), false);
     await saveRole([grant]);
     assert.equal((await restricted.call('SubscribePage', scoped.slug)).error, undefined);
-    assert.equal((await api('/api/auth/logout', viewer, 'POST')).status, 204);
+    assert.equal((await api('/api/sessions/current', viewer, 'DELETE')).status, 204);
     assert.equal((await api(page, viewer)).status, 401);
     await change(82);
     await expect(first, 82);

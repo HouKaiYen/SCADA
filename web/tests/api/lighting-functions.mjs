@@ -8,7 +8,7 @@ export async function verifyLightingFunctions(client, url, administrator) {
     method, headers: json(cookie), body: body === undefined ? undefined : JSON.stringify(body),
   });
   const login = async (username, password) => {
-    const response = await fetch(url + '/api/auth/login', {
+    const response = await fetch(url + '/api/sessions', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }),
     });
     assert.equal(response.status, 204);

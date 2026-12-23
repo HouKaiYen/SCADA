@@ -31,8 +31,8 @@ export async function loadSession(
   let capabilities: Record<string, unknown>;
   try {
     const [first, second] = await Promise.all([
-      send(client.GET('/api/auth/permissions'), quiet),
-      send(client.GET('/api/auth/capabilities'), quiet),
+      send(client.GET('/api/sessions/current'), quiet),
+      send(client.GET('/api/capabilities'), quiet),
     ]);
     permissions = record(first);
     capabilities = record(second);
@@ -63,16 +63,18 @@ export async function signIn(
   client: Client = api,
 ) {
   await send(
-    client.POST('/api/auth/login', { body: { username, password } }),
+    client.POST('/api/sessions', { body: { username, password } }),
     quiet,
   );
 }
 
 export async function signOut(client: Client = api) {
-  await send(client.POST('/api/auth/logout'), quiet).catch((error: unknown) => {
-    // 工作階段已過期時視同已登出
-    if (!(error instanceof UnauthorizedError)) throw error;
-  });
+  await send(client.DELETE('/api/sessions/current'), quiet).catch(
+    (error: unknown) => {
+      // 工作階段已過期時視同已登出
+      if (!(error instanceof UnauthorizedError)) throw error;
+    },
+  );
 }
 
 /** 更換初始管理員密碼；伺服器只接受主機本機的請求（其他來源為 403）。 */
@@ -82,7 +84,7 @@ export async function changeInitialPassword(
   client: Client = api,
 ) {
   await send(
-    client.POST('/api/auth/initial-password', {
+    client.PUT('/api/sessions/current/password', {
       body: { currentPassword, newPassword },
     }),
     quiet,

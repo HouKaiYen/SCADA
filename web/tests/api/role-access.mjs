@@ -5,7 +5,7 @@ export async function verifyRoleAccess(url, administrator, database) {
   const admin = { Cookie: administrator, 'Content-Type': 'application/json' };
   const request = (path, headers = admin, method = 'GET', body) =>
     fetch(url + path, { headers, method, body: body && JSON.stringify(body) });
-  const roles = '/api/auth/roles';
+  const roles = '/api/roles';
   const role = roles + '/graphic-test';
   const ventilation = await createSubsystemGraphic(database, 'ventilation');
   const power = await createSubsystemGraphic(database, 'power');
@@ -25,7 +25,7 @@ export async function verifyRoleAccess(url, administrator, database) {
     assert.deepEqual(byId.operator.switches, []);
     assert.equal(byId.engineer.fullAccess, true);
 
-    assert.equal((await request('/api/auth/accounts/admin/role', admin, 'PUT', { roleId: 'viewer' })).status, 409);
+    assert.equal((await request('/api/accounts/admin/role', admin, 'PUT', { roleId: 'viewer' })).status, 409);
     assert.equal((await request(roles + '/engineer', admin, 'PUT', roleBody('改名'))).status, 409);
     // 沒有查看就沒有其他權限；增刪排程設備須先能調整排程時間；未知子系統與動作被拒
     assert.equal((await update({ subsystems: [{ id: 'ventilation', actions: ['controlStart'] }] })).status, 400);
@@ -33,10 +33,10 @@ export async function verifyRoleAccess(url, administrator, database) {
     assert.equal((await update({ subsystems: [{ id: 'nowhere', actions: ['view'] }] })).status, 400);
     assert.equal((await update({ switches: ['everything'] })).status, 400);
     assert.equal((await update({ subsystems: [grant] })).status, 200);
-    assert.equal((await request('/api/auth/accounts', admin, 'POST', {
+    assert.equal((await request('/api/accounts', admin, 'POST', {
       username: 'graphics-user', password: 'GraphicViewer2026!', role: 'viewer',
     })).status, 201);
-    const login = await request('/api/auth/login', { 'Content-Type': 'application/json' }, 'POST', {
+    const login = await request('/api/sessions', { 'Content-Type': 'application/json' }, 'POST', {
       username: 'graphics-user', password: 'GraphicViewer2026!',
     });
     assert.equal(login.status, 204);
@@ -46,8 +46,8 @@ export async function verifyRoleAccess(url, administrator, database) {
     assert.equal((await request(page, viewer)).status, 200);
     assert.equal((await update({}, viewer)).status, 403);
 
-    assert.equal((await request('/api/auth/accounts/graphics-user/role', admin, 'PUT', { roleId: 'graphic-test' })).status, 200);
-    const capabilities = async () => (await request('/api/auth/capabilities', viewer)).json();
+    assert.equal((await request('/api/accounts/graphics-user/role', admin, 'PUT', { roleId: 'graphic-test' })).status, 200);
+    const capabilities = async () => (await request('/api/capabilities', viewer)).json();
     assert.equal((await capabilities()).roleId, 'graphic-test');
     assert.deepEqual((await capabilities()).subsystems, [{ id: 'ventilation', actions: ['view'] }]);
     const pages = await (await request('/api/graphics', viewer)).json();

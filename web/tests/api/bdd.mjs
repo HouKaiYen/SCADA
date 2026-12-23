@@ -189,7 +189,7 @@ try {
     await verifyBacnetIp(client, url, administrator);
     let throttled = false;
     for (let attempt = 0; attempt < 25; attempt++) {
-      const response = await fetch(url + '/api/auth/login', {
+      const response = await fetch(url + '/api/sessions', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: 'unknown-bdd', password: 'intentionally-invalid' }),
       });

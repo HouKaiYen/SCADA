@@ -19,7 +19,7 @@ export async function verifyPointBindingImport(url, administrator) {
     return fetch(url + '/api/points/binding-import/' + operation, { method: 'POST', headers: session, body: form });
   };
   assert.equal((await upload('publish', csv(next), 'points.csv', {})).status, 401);
-  const login = await fetch(url + '/api/auth/login', {
+  const login = await fetch(url + '/api/sessions', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username: 'control-viewer', password: 'ControlViewer2026!' }),
   });

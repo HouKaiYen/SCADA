@@ -6,7 +6,7 @@ using Scada.Server.Modules.Audit;
 namespace Scada.Server.Modules.Accounts.Roles;
 
 [Controller]
-[Route("api/auth/roles")]
+[Route("api/roles")]
 [Authorize(Roles = AccountsModule.Engineer)]
 internal sealed class RolesController(RoleService roles) : ControllerBase
 {
@@ -30,7 +30,7 @@ internal sealed class RolesController(RoleService roles) : ControllerBase
         return roles.DeleteAsync(id, token).ToHttpAsync();
     }
 
-    [HttpPut("/api/auth/accounts/{username}/role")]
+    [HttpPut("/api/accounts/{username}/role")]
     [AuditedOperation("role.assign", "local-accounts")]
     public Task<IResult> AssignAsync([FromRoute] string username, [FromBody] Assignment input, CancellationToken token)
     {

@@ -2674,7 +2674,7 @@
         }
       }
     },
-    "/api/auth/login": {
+    "/api/sessions": {
       "post": {
         "tags": [
           "Accounts"
@@ -2706,8 +2706,8 @@
         }
       }
     },
-    "/api/auth/initial-password": {
-      "post": {
+    "/api/sessions/current/password": {
+      "put": {
         "tags": [
           "Accounts"
         ],
@@ -2738,7 +2738,7 @@
         }
       }
     },
-    "/api/auth/accounts": {
+    "/api/accounts": {
       "post": {
         "tags": [
           "Accounts"
@@ -2780,8 +2780,8 @@
         }
       }
     },
-    "/api/auth/logout": {
-      "post": {
+    "/api/sessions/current": {
+      "delete": {
         "tags": [
           "Accounts"
         ],
@@ -2790,9 +2790,7 @@
             "description": "OK"
           }
         }
-      }
-    },
-    "/api/auth/permissions": {
+      },
       "get": {
         "tags": [
           "Accounts"
@@ -2804,7 +2802,7 @@
         }
       }
     },
-    "/api/auth/capabilities": {
+    "/api/capabilities": {
       "get": {
         "tags": [
           "Capabilities"
@@ -2816,7 +2814,7 @@
         }
       }
     },
-    "/api/auth/roles": {
+    "/api/roles": {
       "get": {
         "tags": [
           "Roles"
@@ -2828,7 +2826,7 @@
         }
       }
     },
-    "/api/auth/roles/{id}": {
+    "/api/roles/{id}": {
       "put": {
         "tags": [
           "Roles"
@@ -2890,7 +2888,7 @@
         }
       }
     },
-    "/api/auth/accounts/{username}/role": {
+    "/api/accounts/{username}/role": {
       "put": {
         "tags": [
           "Roles"

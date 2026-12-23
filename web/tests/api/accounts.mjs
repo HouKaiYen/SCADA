@@ -2,9 +2,15 @@ import assert from 'node:assert/strict';
 
 // OpenSpec access-and-licensing / 安裝後首次管理員登入、帳號與權限驗收.
 export async function verifyAccounts(url) {
-  const send = (path, body, cookie) =>
-    fetch(url + '/api/auth/' + path, {
-      method: body === undefined ? 'GET' : 'POST',
+  const routes = {
+    login: ['POST', '/api/sessions'],
+    permissions: ['GET', '/api/sessions/current'],
+    'initial-password': ['PUT', '/api/sessions/current/password'],
+    accounts: [undefined, '/api/accounts'],
+  };
+  const send = (name, body, cookie) =>
+    fetch(url + routes[name][1], {
+      method: routes[name][0] ?? (body === undefined ? 'GET' : 'POST'),
       headers: {
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
         ...(cookie ? { Cookie: cookie } : {}),
@@ -34,6 +40,20 @@ export async function verifyAccounts(url) {
   const adminLogin = await send('login', { username: 'admin', password });
   assert.equal(adminLogin.status, 204);
   const adminCookie = adminLogin.headers.get('set-cookie').split(';')[0];
+  // 舊的動詞式路徑已移除
+  assert.equal((await fetch(url + '/api/auth/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(temporary),
+  })).status, 404);
+  assert.equal((await fetch(url + '/api/auth/logout', { method: 'POST', headers: { Cookie: adminCookie } })).status, 404);
+  // 登入與登出：登入後可讀目前工作階段，登出後同一 Cookie 不能再用
+  const session = await fetch(url + '/api/sessions/current', { headers: { Cookie: adminCookie } });
+  assert.equal(session.status, 200);
+  assert.equal((await session.json()).username, 'admin');
+  const ending = await send('login', { username: 'admin', password });
+  const endingCookie = ending.headers.get('set-cookie').split(';')[0];
+  assert.equal((await fetch(url + '/api/sessions/current', { method: 'DELETE', headers: { Cookie: endingCookie } })).status, 204);
+  assert.equal((await fetch(url + '/api/sessions/current', { headers: { Cookie: endingCookie } })).status, 401);
+  assert.equal((await fetch(url + '/api/accounts', { headers: { Cookie: endingCookie } })).status, 401);
   assert.equal((await (await send('permissions', undefined, adminCookie)).json()).passwordChangeRecommended, false);
 
   const reader = { username: 'reader', password: crypto.randomUUID() };
@@ -54,7 +74,7 @@ export async function verifyAccounts(url) {
   assert.equal((await send('accounts', { ...reader, role: 'administrator' }, readerCookie)).status, 403);
 
   // 初始帳號為工程人員：可管理帳號與角色；管理員是受限角色，不能管理帳號、角色與工程設定
-  const capabilities = (cookie) => fetch(url + '/api/auth/capabilities', { headers: { Cookie: cookie } });
+  const capabilities = (cookie) => fetch(url + '/api/capabilities', { headers: { Cookie: cookie } });
   assert.equal((await (await capabilities(adminCookie)).json()).roleId, 'engineer');
   assert.equal((await (await capabilities(adminCookie)).json()).manageRoles, true);
   const manager = { username: 'manager', password: crypto.randomUUID() };
@@ -65,10 +85,10 @@ export async function verifyAccounts(url) {
   });
   assert.equal((await (await capabilities(managerCookie)).json()).manageRoles, false);
   assert.equal((await send('accounts', { ...reader, username: 'other', role: 'viewer' }, managerCookie)).status, 403);
-  assert.equal((await fetch(url + '/api/auth/roles', { headers: { Cookie: managerCookie } })).status, 403);
+  assert.equal((await fetch(url + '/api/roles', { headers: { Cookie: managerCookie } })).status, 403);
 
   // 工程人員可列出帳號（不含密碼資料）；其他角色被拒
-  const list = (cookie) => fetch(url + '/api/auth/accounts', { headers: { Cookie: cookie } });
+  const list = (cookie) => fetch(url + '/api/accounts', { headers: { Cookie: cookie } });
   assert.equal((await list(managerCookie)).status, 403);
   assert.equal((await list(readerCookie)).status, 403);
   const accounts = await (await list(adminCookie)).json();

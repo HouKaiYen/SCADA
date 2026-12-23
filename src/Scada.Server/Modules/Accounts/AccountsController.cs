@@ -10,12 +10,12 @@ using Microsoft.AspNetCore.Authorization;
 namespace Scada.Server.Modules.Accounts;
 
 [Controller]
-[Route("api/auth")]
+[Route("api")]
 internal sealed class AccountsController(AccountService accounts, IAuthorizationService authorization,
     AccountSessions sessions) : ControllerBase
 {
 
-    [HttpPost("login")]
+    [HttpPost("sessions")]
     [AuditedOperation("account.login", "local-accounts")]
     [EnableRateLimiting(AccountsModule.CredentialRequests)]
     public async Task<IResult> LoginAsync([FromBody] Credentials input, CancellationToken cancellationToken)
@@ -43,7 +43,7 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
         return Results.NoContent();
     }
 
-    [HttpPost("initial-password")]
+    [HttpPut("sessions/current/password")]
     [AuditedOperation("account.password-change", "initial-administrator")]
     [EnableRateLimiting(AccountsModule.CredentialRequests)]
     public async Task<IResult> ChangeInitialPasswordAsync([FromBody] InitialPassword input, CancellationToken cancellationToken)
@@ -73,7 +73,7 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
         return Results.Ok(await accounts.ListAccountsAsync(cancellationToken));
     }
 
-    [HttpPost("logout")]
+    [HttpDelete("sessions/current")]
     [Authorize]
     public async Task<IResult> LogoutAsync()
     {
@@ -82,7 +82,7 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
         return Results.NoContent();
     }
 
-    [HttpGet("permissions")]
+    [HttpGet("sessions/current")]
     [Authorize]
     public async Task<IResult> PermissionsAsync()
     {

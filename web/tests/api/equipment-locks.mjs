@@ -6,7 +6,7 @@ const json = (cookie) => ({
 });
 
 async function login(url, username, password) {
-  const response = await fetch(url + '/api/auth/login', {
+  const response = await fetch(url + '/api/sessions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, password }),
