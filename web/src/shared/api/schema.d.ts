@@ -778,7 +778,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/licensing/import': {
+  '/api/licensing/license': {
     parameters: {
       query?: never;
       header?: never;
@@ -786,8 +786,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    put?: never;
-    post: {
+    put: {
       parameters: {
         query?: never;
         header?: never;
@@ -811,6 +810,7 @@ export interface paths {
         };
       };
     };
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -1890,7 +1890,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/energy/demand/simulation': {
+  '/api/energy/demand/simulation-previews': {
     parameters: {
       query?: never;
       header?: never;

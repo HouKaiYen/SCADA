@@ -52,7 +52,7 @@ describe('license-source', () => {
 
   it('有效授權檔匯入後回傳新授權', async () => {
     server.use(
-      http.post(at('/api/licensing/import'), () =>
+      http.put(at('/api/licensing/license'), () =>
         HttpResponse.json({ version: 1, hostId: host, pointLimit: 20 }),
       ),
     );
@@ -61,7 +61,7 @@ describe('license-source', () => {
 
   it('無效授權檔（400）顯示一致訊息，未設定公鑰（503）顯示設定提示', async () => {
     server.use(
-      http.post(at('/api/licensing/import'), () =>
+      http.put(at('/api/licensing/license'), () =>
         HttpResponse.json({ error: 'invalid' }, { status: 400 }),
       ),
     );
@@ -69,7 +69,7 @@ describe('license-source', () => {
       invalidLicense,
     );
     server.use(
-      http.post(at('/api/licensing/import'), () =>
+      http.put(at('/api/licensing/license'), () =>
         HttpResponse.json({ title: 'x' }, { status: 503 }),
       ),
     );

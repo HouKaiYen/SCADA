@@ -46,7 +46,7 @@ internal sealed class DemandSimulationController(DemandSimulationHistory history
         return configuration.Enabled ? input with { StageCount = configuration.StageCount, Stages = configuration.Stages } : null;
     }
 
-    [HttpPost]
+    [HttpPost("~/api/energy/demand/simulation-previews")]
     public async Task<IResult> ReplayAsync([FromBody] SimulationInput input, CancellationToken token)
     {
         return Build(await ResolveAsync(input, token)) is { } replay ? Results.Ok(new { replay.StageCount, replay.Events }) : Results.BadRequest();

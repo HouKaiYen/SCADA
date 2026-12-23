@@ -647,8 +647,8 @@
         }
       }
     },
-    "/api/licensing/import": {
-      "post": {
+    "/api/licensing/license": {
+      "put": {
         "tags": [
           "Licensing"
         ],
@@ -1747,7 +1747,7 @@
         }
       }
     },
-    "/api/energy/demand/simulation": {
+    "/api/energy/demand/simulation-previews": {
       "post": {
         "tags": [
           "DemandSimulation"

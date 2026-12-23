@@ -22,7 +22,7 @@
 | `GET /api/capabilities` | 目前工作階段的 `{roleId,manageRoles,fullAccess,subsystems,devices,switches}`，授權內容同角色明細 |
 | `GET /api/licensing/request` | 管理員下載授權申請 JSON |
 | `GET /api/licensing/status` | 管理員查詢授權狀態或額度 |
-| `POST /api/licensing/import` | 管理員提交 `{payload,signature}` 簽章授權 |
+| `PUT /api/licensing/license` | 管理員提交 `{payload,signature}` 簽章授權 |
 | `GET /api/audit?limit=50` | 管理員唯讀查詢，`limit` 為 1–200 |
 
 ## 案場配置
@@ -135,7 +135,7 @@ Modbus／BACnet 改綁同樣需要匯入權限，回應包含 `deviceId` 和目�
 | `PUT /api/reliability/devices/{deviceId}/binding` | 具匯入權限可送 `{operatingPointId,operatingValue,faultPointId,faultValue,validForSeconds}` |
 | `GET /api/reliability/devices/{deviceId}/report` | 必填 `from,to`，回傳可靠度及區間明細 |
 | `GET /api/energy/points/{pointId}/usage` | 必填 `from,to`，水電累積表趨勢，詳見下節 |
-| `POST /api/energy/demand/simulation` | 登入後可重播模擬需量，回傳階段事件 |
+| `POST /api/energy/demand/simulation-previews` | 登入後可重播模擬需量，回傳階段事件 |
 | `POST /api/energy/demand/simulation/runs` | 具匯入權限可保存模擬批次，回傳 201、摘要及詳情路徑 |
 | `GET /api/energy/demand/simulation/runs` | 登入後可查詢最近 100 筆摘要 |
 | `GET /api/energy/demand/simulation/runs/{id}` | 登入後可讀取已保存的採樣、門檻與事件 |
