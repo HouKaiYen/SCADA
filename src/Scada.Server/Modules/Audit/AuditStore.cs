@@ -8,13 +8,19 @@ namespace Scada.Server.Modules.Audit;
 internal sealed class AuditStore(ScadaDbContext database)
 {
     internal sealed record Entry(Guid Id, DateTimeOffset OccurredAt, string Actor, string Operation,
-        string? Target, string Outcome, string? Source, string? Feedback);
+        string? Target, string Outcome, string? Source, string? Feedback, string? SourceIp, string? UserAgent);
+
+    /// <summary>查詢條件；空值表示不限。時間區間為 [From, To)，Actor 與 Operation 為完全相符。</summary>
+    internal sealed record Filter(DateTimeOffset? From, DateTimeOffset? To, string? Actor, string? Operation);
 
     // 查詢投影由 EF Core 轉為 SQL 的 CAST，與執行環境的地區設定無關；加上 IFormatProvider 反而無法轉譯。
     [SuppressMessage("Globalization", "CA1305", Justification = "EF Core 轉為 SQL，不使用 .NET 的地區設定")]
-    public Task<List<Entry>> ListAsync(int limit, CancellationToken token)
+    public Task<List<Entry>> ListAsync(int limit, Filter filter, CancellationToken token)
     {
-        var requests = database.Set<AuditEvent>().AsNoTracking().Select(item => new
+        var requests = database.Set<AuditEvent>().AsNoTracking()
+            .Where(item => (filter.From == null || item.OccurredAt >= filter.From) && (filter.To == null || item.OccurredAt < filter.To)
+                && (filter.Actor == null || item.Actor == filter.Actor)
+                && (filter.Operation == null || item.Operation == filter.Operation)).Select(item => new
         {
             item.Id,
             item.OccurredAt,
@@ -23,9 +29,14 @@ internal sealed class AuditStore(ScadaDbContext database)
             item.Target,
             Outcome = item.StatusCode.ToString(),
             Source = (string?)null,
-            Feedback = (string?)null
+            Feedback = (string?)null,
+            item.SourceIp,
+            item.UserAgent
         });
-        var commands = database.Set<EquipmentControlAudit>().AsNoTracking().Select(item => new
+        var commands = database.Set<EquipmentControlAudit>().AsNoTracking()
+            .Where(item => (filter.From == null || item.AcceptedAt >= filter.From) && (filter.To == null || item.AcceptedAt < filter.To)
+                && (filter.Actor == null || item.Actor == filter.Actor)
+                && (filter.Operation == null || filter.Operation == "control.execute")).Select(item => new
         {
             item.Id,
             OccurredAt = item.AcceptedAt,
@@ -34,10 +45,12 @@ internal sealed class AuditStore(ScadaDbContext database)
             Target = (string?)item.PointId.ToString(),
             item.Outcome,
             Source = (string?)item.Source,
-            item.Feedback
+            item.Feedback,
+            SourceIp = (string?)null,
+            UserAgent = (string?)null
         });
         return requests.Concat(commands).OrderByDescending(item => item.OccurredAt).ThenByDescending(item => item.Id)
             .Take(limit).Select(item => new Entry(item.Id, item.OccurredAt, item.Actor, item.Operation, item.Target,
-                item.Outcome, item.Source, item.Feedback)).ToListAsync(token);
+                item.Outcome, item.Source, item.Feedback, item.SourceIp, item.UserAgent)).ToListAsync(token);
     }
 }
