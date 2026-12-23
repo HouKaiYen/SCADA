@@ -58,7 +58,10 @@ if (proxySettings.Exists())
         options.Listen(IPAddress.Loopback, backendPort);
     });
 }
-builder.Services.AddDbContext<ScadaDbContext>(options => options.UseNpgsql(localConnectionString));
+builder.Services.AddSingleton<ScreenPointCache>();
+builder.Services.AddSingleton<ScreenContentInterceptor>();
+builder.Services.AddDbContext<ScadaDbContext>((services, options) => options.UseNpgsql(localConnectionString)
+    .AddInterceptors(services.GetRequiredService<ScreenContentInterceptor>()));
 builder.Services.AddScadaControllers();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<RealtimeSubscriptions>();
@@ -88,6 +91,9 @@ builder.Services.AddScoped<AcquisitionService>();
 builder.Services.AddScoped<GraphicsService>();
 builder.Services.AddScoped<SubsystemGraphicsService>();
 builder.Services.AddScoped<ScreenSnapshotService>();
+builder.Services.AddScoped<ScreenPointService>();
+builder.Services.AddScoped<IScreenResolver, PageScreenResolver>();
+builder.Services.AddScoped<IScreenResolver, GraphicPageScreenResolver>();
 builder.Services.AddScoped<ReliabilityService>();
 builder.Services.AddScoped<LicensingService>();
 builder.Services.AddScoped<SiteConfigurationService>();
