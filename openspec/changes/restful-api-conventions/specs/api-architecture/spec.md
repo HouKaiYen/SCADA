@@ -1,0 +1,84 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Controller-based API structure
+
+SCADA HTTP API SHALL 使用 ASP.NET Core Controller-based Web API 作為模組端點的標準結構。每個 Controller SHALL 只處理 HTTP 邊界、模型繫結、回應格式及授權宣告，業務流程 SHALL 經由可測試的模組服務執行。
+
+#### Scenario: Existing API remains callable after migration
+
+- **WHEN** 前端以本規格「資源式路徑」規定的 URL 與 HTTP 方法呼叫已遷移的 API
+- **THEN** 伺服器回傳與遷移前相容的成功資料、狀態碼及錯誤格式
+
+### Requirement: Consistent API contracts
+
+所有 API SHALL 依「資源式路徑」規則設計；既有不符規則的路徑 SHALL 一次改為資源式並移除舊路徑，前端與測試同一批更新。除改名與本規格要求的請求格式調整外，JSON 欄位名稱、驗證規則、授權需求及登入狀態行為 SHALL 保持不變。新增 API SHALL 依相同 Controller、DTO、Service 與授權分層規則實作。
+
+#### Scenario: Frontend regression verification
+
+- **WHEN** Web BDD 測試以新路徑呼叫登入、警報、圖控及可靠度 API
+- **THEN** 測試通過，回傳資料、狀態碼與錯誤格式與改名前相同
+
+#### Scenario: 舊路徑已移除
+
+- **WHEN** 用戶端呼叫已改名的舊路徑，例如 `POST /api/auth/login` 或 `POST /api/alarms/{id}/acknowledge`
+- **THEN** 伺服器回傳 404，且不執行任何動作
+
+## ADDED Requirements
+
+### Requirement: 資源式路徑
+
+API 路徑 SHALL 只由資源名詞（集合用複數、kebab-case）與識別碼組成，SHALL NOT 出現動詞（例如 login、publish、acknowledge、takeover、import、control、preview、enable）。動作 SHALL 以 HTTP 方法表示：GET 讀取、POST 在集合下建立、PUT 整筆取代或設定子資源、PATCH 修改部分欄位（例如啟用狀態）、DELETE 刪除。無法以欄位表示的動作 SHALL 建模為可建立的子資源，例如登入為建立工作階段、控制為建立命令、確認為設定確認子資源、發布為建立版本。
+
+#### Scenario: 確認警報
+
+- **WHEN** 操作員確認一則警報
+- **THEN** 前端呼叫 `PUT /api/alarms/{id}/acknowledgement`，成功回 204；重複確認同一則警報結果相同（冪等）
+
+#### Scenario: 登入與登出
+
+- **WHEN** 使用者以正確帳密呼叫 `POST /api/sessions`，之後呼叫 `DELETE /api/sessions/current`
+- **THEN** 登入回 204 並設定工作階段 Cookie，`GET /api/sessions/current` 回傳帳號與權限；登出後同一 Cookie 呼叫受保護 API 回 401
+
+#### Scenario: 停用排程
+
+- **WHEN** 工程人員呼叫 `PATCH /api/control/schedules/{id}`，內容為 `{"enabled": false}`
+- **THEN** 排程停用並回 200，回傳更新後的排程；稽核記錄停用
+
+#### Scenario: 送出控制命令
+
+- **WHEN** 操作員對可控制點位呼叫 `POST /api/points/{id}/commands`
+- **THEN** 授權、衝突、寫入與稽核行為與改名前相同
+
+### Requirement: 預覽以資源表示
+
+「檢查但不保存」的功能 SHALL 以 POST 建立預覽資源表示（路徑以 `-previews` 結尾），回傳檢查結果與錯誤清單，SHALL NOT 修改任何保存的資料、點位額度或稽核以外的狀態。預覽與實際保存 SHALL 使用相同的驗證規則。
+
+#### Scenario: 設備點位預覽
+
+- **WHEN** 工程人員呼叫 `POST /api/equipment/{id}/point-previews`，內容含位址衝突
+- **THEN** 回傳與儲存時相同的錯誤清單，資料庫中的設備點位不變
+
+### Requirement: 兩段式匯入
+
+匯入 SHALL 先以 `POST` 建立匯入資源（狀態 `preview`），回傳匯入識別碼、每列檢查結果與錯誤列，不修改正式資料；再以 `PATCH` 將狀態改為 `applied` 套用。套用 SHALL 使用建立時檢查過的內容，正式資料在建立後已被他人修改時 SHALL 回 409 且不部分套用。未套用的匯入 SHALL 在 30 分鐘後失效，之後套用回 404。
+
+#### Scenario: 預覽後套用點位匯入
+
+- **WHEN** 工程人員 `POST /api/point-binding-imports` 上傳點表，確認結果後 `PATCH /api/point-binding-imports/{id}` 內容 `{"status": "applied"}`
+- **THEN** 建立時正式點位不變；套用後點位依點表建立，回傳狀態 `applied`
+
+#### Scenario: 匯入已失效
+
+- **WHEN** 建立匯入 30 分鐘後才套用
+- **THEN** 回 404，正式資料不變，使用者需重新上傳
+
+### Requirement: 狀態碼一致
+
+API SHALL 依下列規則回傳狀態碼：建立成功 201（附 `Location`）或建立後不回內容時 204；讀取、修改成功 200 或 204；驗證錯誤 400；未登入 401；無權限 403；資源不存在 404；修訂號或狀態衝突 409。動作型子資源（工作階段、確認、命令）建立成功 SHALL 回 201 或 204，不使用 200 表示建立。
+
+#### Scenario: 修訂號衝突
+
+- **WHEN** 兩位工程人員以相同修訂號先後 `PUT /api/equipment/{id}/points`
+- **THEN** 第二個請求回 409，資料維持第一個請求的內容
