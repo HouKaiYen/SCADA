@@ -5,7 +5,7 @@
 - `web/` 為 React 19、Vite、TypeScript、Vitest，建置輸出到 `src/Scada.Server/wwwroot`。沒有 `vite.config`，開發伺服器不代理後端。
 - 資料：約 20 個 `features/*/*-store.ts` 以同步的 `load*`／`save*` 讀寫 localStorage，平面圖存 IndexedDB（`site-plan-store.ts`），讀值與累計時間為示範值。142 個 `.tsx` 中有 32 個直接呼叫 `load*`／`save*`；97 個純邏輯模組與 64 個測試檔不碰儲存。
 - 路由：`app/preview-routes.tsx` 的 `switch` 加上 16 處直接操作 `window.location`／`pushState`。登入為示範角色（`sessionStorage` 的 `scada-preview-role`）。
-- 後端：Cookie 登入（`/api/auth/login`、`logout`、`initial-password`），能力查詢 `/api/auth/capabilities`；驗證失敗多為無內容的 `Results.BadRequest()`；沒有 OpenAPI 文件；SignalR 位於 `/hubs/realtime`；正式部署的 fallback 只涵蓋舊路徑（`/graphics/{slug}`、`/events/{id}` 等）。
+- 後端：Cookie 登入（`POST /api/sessions`、`DELETE /api/sessions/current`、`PUT /api/sessions/current/password`），能力查詢 `/api/capabilities`；驗證失敗多為無內容的 `Results.BadRequest()`；沒有 OpenAPI 文件；SignalR 位於 `/hubs/realtime`；正式部署的 fallback 只涵蓋舊路徑（`/graphics/{slug}`、`/events/{id}` 等）。
 - 使用者決定（2026-12-15）：在現有專案改接；模組接上 API 後移除本機實作；採業界常用套件（TanStack Query、React Router 等）。
 
 ## Goals / Non-Goals
@@ -65,7 +65,7 @@ web/src/
 
 ### 5. 路由與工作階段
 
-以 `createBrowserRouter` 定義路由表，`/engineering/*` 與 `/monitoring/*` 各有版型與權限檢查（loader 讀取 `/api/auth/capabilities`；正式登入完成前暫以示範角色判斷，見任務 2.1）。既有網址與查詢參數（`?step=`、`?page=`、`?view=`、`from=alarm`）全部保留。離開確認以 `useBlocker` 與 `beforeunload` 實作，取代 `EngineeringSetup` 中的自製確認。正式部署 fallback 改為 `/engineering/{**path}`、`/monitoring/{**path}`、`/login` 等前端路由（併入 `split-scada-engineering-monitoring` 任務 1.3）。開發時 `vite.config.ts` 代理 `/api` 與 `/hubs`（含 WebSocket）到本機後端。
+以 `createBrowserRouter` 定義路由表，`/engineering/*` 與 `/monitoring/*` 各有版型與權限檢查（loader 讀取 `/api/capabilities`；正式登入完成前暫以示範角色判斷，見任務 2.1）。既有網址與查詢參數（`?step=`、`?page=`、`?view=`、`from=alarm`）全部保留。離開確認以 `useBlocker` 與 `beforeunload` 實作，取代 `EngineeringSetup` 中的自製確認。正式部署 fallback 改為 `/engineering/{**path}`、`/monitoring/{**path}`、`/login` 等前端路由（併入 `split-scada-engineering-monitoring` 任務 1.3）。開發時 `vite.config.ts` 代理 `/api` 與 `/hubs`（含 WebSocket）到本機後端。
 
 ### 6. 改接順序與移除本機實作
 
@@ -73,7 +73,7 @@ web/src/
 
 | 順序 | 前端資料 | 後端來源 |
 |---|---|---|
-| 0 | 示範登入、`license-store` | 既有 `/api/auth`、`/api/licensing` |
+| 0 | 示範登入、`license-store` | 既有 `/api/sessions`、`/api/licensing` |
 | 1 | `site-floor-store`、`site-plan-store`、`subsystem-order`、子系統啟用 | `add-site-floor-config` |
 | 2 | `communication-store`、`communication-data-store` 的模組與位址 | `add-communication-connections`、`add-device-template-import` |
 | 3 | `equipment-store` 的設備與點位、`history-sampling` | `add-equipment-point-mapping`、`add-energy-meter-insights` |
@@ -90,7 +90,7 @@ web/src/
 ### 7. 系統入口與身分
 
 - 入口以登記表列出產品（目前只有 SCADA）：每項為名稱、說明、路由前綴與是否可用。只有一項時，`/` 直接進入該產品（未登入先到登入頁）；登記兩項以上時 `/` 顯示入口清單。日後新增產品只需新增路由與登記一項，不改登入與既有路由。`/property` 預覽頁移除（2026-12-16 決定）。
-- 身分與授權分開：`features/auth` 只負責身分（登入、登出、目前帳號、需換密碼；放在功能層讓操作紀錄等功能可取得目前操作者，2026-12-17 實作時調整），SCADA 的角色與授權由 SCADA 自己的權限與能力查詢（`/api/auth/permissions`、`/api/auth/capabilities`）取得，只在 `app/route-table.ts` 用於 SCADA 路由。工作階段過期由共用請求的 401 處理；即時連線中斷時每 10 秒重新查詢身分，以發現伺服器重啟後失效的工作階段。日後帳號密碼與其他產品（例如物業管理）共用時，只替換身分驗證的來源，SCADA 的權限判斷不變；其他產品的權限由該產品自行處理。登入頁文字不綁定 SCADA。
+- 身分與授權分開：`features/auth` 只負責身分（登入、登出、目前帳號、需換密碼；放在功能層讓操作紀錄等功能可取得目前操作者，2026-12-17 實作時調整），SCADA 的角色與授權由 SCADA 自己的權限與能力查詢（`/api/sessions/current`、`/api/capabilities`）取得，只在 `app/route-table.ts` 用於 SCADA 路由。工作階段過期由共用請求的 401 處理；即時連線中斷時每 10 秒重新查詢身分，以發現伺服器重啟後失效的工作階段。日後帳號密碼與其他產品（例如物業管理）共用時，只替換身分驗證的來源，SCADA 的權限判斷不變；其他產品的權限由該產品自行處理。登入頁文字不綁定 SCADA。
 - 替代方案：把產品入口與權限合併在同一份角色資料。共用帳號時兩個產品的權限會互相牽動，不採用。
 
 ## Risks / Trade-offs
