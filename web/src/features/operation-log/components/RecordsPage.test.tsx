@@ -136,6 +136,7 @@ describe('紀錄頁', () => {
           actor: 'admin',
           operation: 'equipment.points.publish',
           target: 'abc',
+          targetName: '空調 / 空調機房 / AHU-01',
           outcome: '200',
           sourceIp: '10.0.0.1',
           userAgent: chrome,
@@ -159,5 +160,8 @@ describe('紀錄頁', () => {
       within(screen.getByRole('table')).getByText('設備點位儲存'),
     ).toBeTruthy();
     expect(screen.getByText('失敗')).toBeTruthy();
+    // 有目前名稱就顯示名稱而非識別碼；沒有名稱時退回原始對象
+    expect(screen.getByText('空調 / 空調機房 / AHU-01')).toBeTruthy();
+    expect(screen.queryByText('abc')).toBeNull();
   });
 });

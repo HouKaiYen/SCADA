@@ -52,6 +52,25 @@ describe('稽核紀錄來源', () => {
     expect(page.entries[0]).toMatchObject({
       sourceIp: '10.0.0.1',
       target: null,
+      targetName: null,
+    });
+  });
+
+  it('保留伺服器解析的對象名稱', async () => {
+    server.use(
+      http.get(base + '/api/audit', () =>
+        HttpResponse.json([
+          row({
+            target: '8c1f0a52-0000-0000-0000-000000000000',
+            targetName: '空調 / 空調機房 / AHU-01',
+          }),
+        ]),
+      ),
+    );
+    const page = await loadConfigRecords({}, client);
+    expect(page.entries[0]).toMatchObject({
+      target: '8c1f0a52-0000-0000-0000-000000000000',
+      targetName: '空調 / 空調機房 / AHU-01',
     });
     expect(page.truncated).toBe(false);
   });

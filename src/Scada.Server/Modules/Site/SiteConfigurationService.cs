@@ -33,6 +33,9 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
         ["access"] = "門禁"
     };
 
+    /// <summary>子系統的中文名稱；代碼已不存在時回傳代碼本身。</summary>
+    internal static string SubsystemNameOf(string subsystemId) => SubsystemNames.GetValueOrDefault(subsystemId, subsystemId);
+
     /// <summary>不使用頁面的子系統：能源管理以卡片顯示電表與水表，啟用時不需配置頁面。</summary>
     private static readonly string[] WithoutPages = ["energy"];
 
