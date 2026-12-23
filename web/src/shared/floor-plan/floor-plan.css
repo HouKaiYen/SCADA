@@ -422,10 +422,10 @@
   gap: 4px 6px;
   align-items: center;
 }
-.setpoint-input__row .equipment-icon {
-  width: 22px;
-  height: 22px;
-  stroke-width: 3;
+.setpoint-input__label {
+  font-size: 0.85em;
+  color: #344054;
+  overflow-wrap: anywhere;
 }
 .setpoint-input__row button {
   min-width: 30px;
