@@ -66,15 +66,16 @@ describe('設備編輯登記的來源', () => {
   it('其他錯誤照常丟出；釋放與接手各送對應的請求', async () => {
     const calls: string[] = [];
     server.use(
-      http.put(
-        '*/api/equipment/e1/lock',
-        () => new HttpResponse(null, { status: 500 }),
-      ),
       http.delete('*/api/equipment/e1/lock', () => {
         calls.push('release');
         return new HttpResponse(null, { status: 204 });
       }),
-      http.post('*/api/equipment/e1/lock/takeover', () => {
+      http.put('*/api/equipment/e1/lock', async ({ request }) => {
+        const body = (await request.json().catch(() => null)) as {
+          takeover?: boolean;
+        } | null;
+        if (body?.takeover !== true)
+          return new HttpResponse(null, { status: 500 });
         calls.push('takeover');
         return HttpResponse.json(lock('admin'));
       }),

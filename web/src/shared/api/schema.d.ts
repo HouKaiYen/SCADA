@@ -1425,7 +1425,16 @@ export interface paths {
         };
         cookie?: never;
       };
-      requestBody?: never;
+      requestBody?: {
+        content: {
+          'application/json':
+            null | components['schemas']['EquipmentLockClaimRequest'];
+          'text/json':
+            null | components['schemas']['EquipmentLockClaimRequest'];
+          'application/*+json':
+            null | components['schemas']['EquipmentLockClaimRequest'];
+        };
+      };
       responses: {
         /** @description OK */
         200: {
@@ -1457,41 +1466,6 @@ export interface paths {
         };
       };
     };
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/equipment/{id}/lock/takeover': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path: {
-          id: string;
-        };
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description OK */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content?: never;
-        };
-      };
-    };
-    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -3387,6 +3361,10 @@ export interface components {
       revision: number | string;
       enabled: boolean;
       definition: null | components['schemas']['InterlockDefinition'];
+    };
+    EquipmentLockClaimRequest: {
+      /** @default false */
+      takeover: boolean;
     };
     EquipmentServiceCreate: {
       /** Format: uuid */

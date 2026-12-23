@@ -8,15 +8,9 @@ internal sealed partial class AuditMiddleware(RequestDelegate next, IServiceScop
     public async Task InvokeAsync(HttpContext context)
     {
         AuditedOperationAttribute? operation = context.GetEndpoint()?.Metadata.GetMetadata<AuditedOperationAttribute>();
-        if (operation is null)
-        {
-            await next(context);
-            return;
-        }
-
         string actor = context.User.Identity?.Name ?? "anonymous";
         string? target = Guid.TryParse(context.Request.RouteValues["id"]?.ToString(), out Guid id)
-            ? id.ToString() : operation.Target;
+            ? id.ToString() : operation?.Target;
         int status = StatusCodes.Status500InternalServerError;
         try
         {
@@ -25,18 +19,28 @@ internal sealed partial class AuditMiddleware(RequestDelegate next, IServiceScop
         }
         finally
         {
-            try
+            // 動作內才能判斷是否稽核時（例如同一路由的一般取得與接手），由動作寫入 Items 指定操作名稱。
+            string? name = operation?.Operation ?? context.Items[AuditedOperationAttribute.RuntimeOperationKey] as string;
+            if (name is not null)
             {
-                using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(3));
-                await using AsyncServiceScope scope = scopes.CreateAsyncScope();
-                ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
-                database.Add(new AuditEvent(Guid.NewGuid(), clock.GetUtcNow(), actor, operation.Operation, target, status));
-                await database.SaveChangesAsync(timeout.Token);
+                await Persist(name, actor, target, status);
             }
-            catch (Exception error)
-            {
-                LogPersistFailed(logger, error, operation.Operation);
-            }
+        }
+    }
+
+    private async Task Persist(string operation, string actor, string? target, int status)
+    {
+        try
+        {
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(3));
+            await using AsyncServiceScope scope = scopes.CreateAsyncScope();
+            ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
+            database.Add(new AuditEvent(Guid.NewGuid(), clock.GetUtcNow(), actor, operation, target, status));
+            await database.SaveChangesAsync(timeout.Token);
+        }
+        catch (Exception error)
+        {
+            LogPersistFailed(logger, error, operation);
         }
     }
 

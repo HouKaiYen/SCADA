@@ -146,16 +146,25 @@ export async function verifyEquipmentLocks(url, administrator) {
 
   // 工程人員是全權角色，能接手；「可編輯但無接手權」的角色待點位與設備設定動作可單獨授權（add-scada-role-permissions 1.4）後補測
   assert.equal(
-    (await send('POST', lock + '/takeover', operator, 'tab-operator')).status,
+    (await send('PUT', lock, operator, 'tab-operator', { takeover: true }))
+      .status,
     403,
   );
   const taken = await send(
-    'POST',
-    lock + '/takeover',
+    'PUT',
+    lock,
     administrator,
     'tab-admin',
+    { takeover: true },
   );
   assert.equal(taken.status, 200);
+  assert.ok(
+    [404, 405].includes(
+      (await send('POST', lock + '/takeover', administrator, 'tab-admin'))
+        .status,
+    ),
+    '舊接手路徑已移除',
+  );
   assert.equal((await taken.json()).user, 'admin');
   assert.equal(
     (await send('PUT', lock, engineer, 'tab-engineer')).status,
