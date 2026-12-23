@@ -29,5 +29,5 @@
 
 ## 6. 規格同步與收尾
 
-- [ ] 6.1 改寫進行中 change 內的舊路徑（`add-config-versions`、`add-device-template-import`、`add-equipment-point-mapping`、`add-frontend-data-layer`、`add-schedule-targets-and-control-history`、`add-subsystem-graphics`、`split-scada-engineering-monitoring`），依 design 對照表；執行 `openspec validate --all --strict` 通過。
+- [x] 6.1 改寫進行中 change 內的舊路徑（`add-config-versions`、`add-device-template-import`、`add-equipment-point-mapping`、`add-frontend-data-layer`、`add-schedule-targets-and-control-history`、`add-subsystem-graphics`、`split-scada-engineering-monitoring`），依 design 對照表；執行 `openspec validate --all --strict` 通過。
 - [ ] 6.2 全域搜尋確認 `web/src`、`web/tests`、`tests/`、`src/` 沒有舊路徑字串；執行 web 的 lint、typecheck、test、format:check、build、test:bdd 與 `dotnet build SCADA.slnx`、`dotnet test` 全數通過；在瀏覽器以模擬從站走一次登入、設備點位編輯、控制、警報確認、登出，確認畫面行為不變。

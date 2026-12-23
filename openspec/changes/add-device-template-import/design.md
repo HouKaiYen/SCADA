@@ -26,7 +26,7 @@
 
 ### 2. 匯入以一個交易建立
 
-前端以 `planDeviceImport` 產生預覽，確認後送出 `POST /api/acquisition/device-import`：`{ connection: { id } | { host, port }, module: { id } | { unitId }, registerBlock, coilBlock, equipment: [{ name, subsystemId, pageId, meter?, points: [...] }] }`，即展開後的結果，不送設定檔本身。伺服器以單一交易建立連線、模組、位址、設備與點位並直接發布，套用與 `add-communication-connections`、`add-equipment-point-mapping` 相同的驗證（重複、位址使用中、額度），任一失敗整批回滾並回傳全部問題（400 或 409）。稽核記錄 `acquisition.device-import`，含建立的設備數。
+前端以 `planDeviceImport` 產生預覽，確認後先送出 `POST /api/acquisition/device-imports` 建立匯入預覽，再以 `PATCH /api/acquisition/device-imports/{id}`（`{status: "applied"}`）套用，請求內容為`{ connection: { id } | { host, port }, module: { id } | { unitId }, registerBlock, coilBlock, equipment: [{ name, subsystemId, pageId, meter?, points: [...] }] }`，即展開後的結果，不送設定檔本身。伺服器以單一交易建立連線、模組、位址、設備與點位並直接發布，套用與 `add-communication-connections`、`add-equipment-point-mapping` 相同的驗證（重複、位址使用中、額度），任一失敗整批回滾並回傳全部問題（400 或 409）。稽核記錄 `acquisition.device-import`，含建立的設備數。
 
 替代方案：前端依序呼叫各 API。中途失敗會留下部分資料，不採用。
 

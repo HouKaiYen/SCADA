@@ -59,7 +59,7 @@ Definition v2 {
   - `GET /api/control/targets/{pointId}/summary?kind=`：目前狀態（控制取點位最新樣本，警報開關取保存值）、最後一筆稽核、下一個排程時間點。
   - `GET /api/control/targets/{pointId}/history?kind=&from=&to=&take=20`。
   - `GET /api/control/schedules`：清單（含已發布版本的下次執行、是否有草稿、對象是否有效）。
-  - `GET /api/control/schedules/{id}/preview?days=7`：依草稿計算的時間點。
+  - `GET /api/control/schedules/{id}/occurrences?days=7`：依草稿計算的時間點。
 - 授權：summary 與 history 需該設備的圖控查看權；清單與預覽需排程查看權，沿用 `add-scada-role-permissions`。
 
 替代方案：另建「狀態變更紀錄」表。會與控制稽核重複、可能不一致，不採用。
