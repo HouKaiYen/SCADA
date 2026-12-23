@@ -23,7 +23,7 @@ SCADA HTTP API SHALL 使用 ASP.NET Core Controller-based Web API 作為模組�
 #### Scenario: 舊路徑已移除
 
 - **WHEN** 用戶端呼叫已改名的舊路徑，例如 `POST /api/auth/login` 或 `POST /api/alarms/{id}/acknowledge`
-- **THEN** 伺服器回傳 404，且不執行任何動作
+- **THEN** 伺服器回傳 404（舊路徑與新路徑的 URL 形狀重疊時可為 405），且不執行任何動作
 
 ## ADDED Requirements
 
