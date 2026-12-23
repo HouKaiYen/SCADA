@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-export async function verifyAudit(url, administrator) {
+export async function verifyAudit(url, administrator, client) {
   const path = url + '/api/audit';
   const headers = { Cookie: administrator };
   assert.equal((await fetch(path)).status, 401);
@@ -26,7 +26,7 @@ export async function verifyAudit(url, administrator) {
   assert.equal(response.status, 200);
   const events = await response.json();
   for (const [operation, outcome] of [
-    ['account.login', '401'],
+    ['session.create', '401'],
     ['account.create', '201'],
     ['licensing.import', '200'],
     ['point.activation', '200'],
@@ -46,5 +46,42 @@ export async function verifyAudit(url, administrator) {
   assert.ok(events.some(event => event.operation === 'control.execute'
     && event.source === 'Interlock' && event.feedback === 'confirmed'));
   assert.ok(!JSON.stringify(events).includes('ControlViewer2026!'));
+  await verifyLoginRecords(url, client);
+  console.log('PASS: login-audit / source ip, user agent, typed account and no password in the record');
   console.log('PASS: cross-module audit / protected read access, no mutation route and operation outcomes');
+}
+
+// 規格 login-audit：「成功登入」「密碼錯誤」。以資料庫列檢查來源 IP、User-Agent 與帳號；
+// 來源 IP 取自連線位址（轉發標頭由入口檢查拒絕，不會進到稽核）。
+async function verifyLoginRecords(url, client) {
+  const agent = 'BddBrowser/1.0 (login-audit)';
+  const login = (username, password, userAgent) => fetch(url + '/api/sessions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'User-Agent': userAgent },
+    body: JSON.stringify({ username, password }),
+  });
+  const rows = async userAgent => (await client.query(
+    'SELECT * FROM scada_audit_events WHERE "Operation" = $1 AND "UserAgent" = $2 ORDER BY "OccurredAt"',
+    ['session.create', userAgent])).rows;
+
+  assert.equal((await login('control-viewer', 'ControlViewer2026!', agent)).status, 204);
+  const [success] = await rows(agent);
+  assert.equal(success.Actor, 'control-viewer');
+  assert.equal(success.StatusCode, 204);
+  assert.ok(success.SourceIp, '成功登入要記錄來源 IP');
+  assert.equal(success.UserAgent, agent);
+
+  const secret = 'Wrong-Secret-Password-9';
+  const failedAgent = 'BddBrowser/1.0 (login-failed)';
+  assert.equal((await login('typed-unknown-user', secret, failedAgent)).status, 401);
+  const [failed] = await rows(failedAgent);
+  assert.equal(failed.Actor, 'typed-unknown-user', '帳號不存在時照實記錄輸入的帳號');
+  assert.equal(failed.StatusCode, 401);
+  assert.ok(!JSON.stringify(failed).includes(secret), '紀錄不得含密碼');
+
+  const longAgent = 'L'.repeat(600);
+  assert.equal((await login('control-viewer', secret, longAgent)).status, 401);
+  const [truncated] = (await client.query(
+    'SELECT "UserAgent" FROM scada_audit_events WHERE "Operation" = $1 AND "UserAgent" LIKE $2', ['session.create', 'LLLL%'])).rows;
+  assert.equal(truncated.UserAgent.length, 512);
 }

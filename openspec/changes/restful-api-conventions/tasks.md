@@ -23,7 +23,7 @@
 
 ## 5. 登入稽核
 
-- [ ] 5.1 `scada_audit_events` 新增 `source_ip`、`user_agent`（遷移含中文註解）；中介層對所有受稽核操作填入，不採信 `X-Forwarded-For`；登入紀錄執行者為輸入的帳號。單元測試驗證 User-Agent 截斷 512 字、密碼不入紀錄；`audit.mjs` 驗證規格「成功登入」「密碼錯誤」。
+- [x] 5.1 `scada_audit_events` 新增 `source_ip`、`user_agent`（遷移含中文註解）；中介層對所有受稽核操作填入，不採信 `X-Forwarded-For`；登入紀錄執行者為輸入的帳號。單元測試驗證 User-Agent 截斷 512 字、密碼不入紀錄；`audit.mjs` 驗證規格「成功登入」「密碼錯誤」。
 - [ ] 5.2 登出 `session.delete`、到期 `session.expire`（以到期時間記錄、掃描 30 秒）、撤銷 `session.revoke`（重設密碼、改角色、自行換密碼）、啟動時 `session.reset`。以 `TimeProvider` 假時鐘單元測試驗證「8 小時到期」寫入時間；BDD 驗證「主動登出」與重設密碼後的撤銷紀錄。
 - [ ] 5.3 稽核查詢 API 支援依時間、帳號、操作篩選並回傳來源 IP 與瀏覽器；前端稽核頁顯示兩欄。BDD 與瀏覽器驗證規格「追查某次登入」。
 

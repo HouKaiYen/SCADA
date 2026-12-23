@@ -8,7 +8,6 @@ internal sealed partial class AuditMiddleware(RequestDelegate next, IServiceScop
     public async Task InvokeAsync(HttpContext context)
     {
         AuditedOperationAttribute? operation = context.GetEndpoint()?.Metadata.GetMetadata<AuditedOperationAttribute>();
-        string actor = context.User.Identity?.Name ?? "anonymous";
         string? target = Guid.TryParse(context.Request.RouteValues["id"]?.ToString(), out Guid id)
             ? id.ToString() : operation?.Target;
         int status = StatusCodes.Status500InternalServerError;
@@ -23,19 +22,27 @@ internal sealed partial class AuditMiddleware(RequestDelegate next, IServiceScop
             string? name = context.Items[AuditedOperationAttribute.RuntimeOperationKey] as string ?? operation?.Operation;
             if (name is not null)
             {
-                await Persist(name, actor, target, status);
+                string actor = AuditRequestDetails.ChooseActor(context.Items[AuditRequestDetails.LoginNameKey] as string,
+                    context.User.Identity?.Name);
+                await Persist(name, actor, target, status, SourceIpOf(context),
+                    AuditRequestDetails.LimitUserAgent(context.Request.Headers.UserAgent.ToString()));
             }
         }
     }
 
-    private async Task Persist(string operation, string actor, string? target, int status)
+    // 只用連線的遠端位址，不採信用戶端自帶的 X-Forwarded-For。
+    private static string? SourceIpOf(HttpContext context) =>
+        context.Connection.RemoteIpAddress is { } address
+            ? (address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address).ToString() : null;
+
+    private async Task Persist(string operation, string actor, string? target, int status, string? sourceIp, string? userAgent)
     {
         try
         {
             using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(3));
             await using AsyncServiceScope scope = scopes.CreateAsyncScope();
             ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
-            database.Add(new AuditEvent(Guid.NewGuid(), clock.GetUtcNow(), actor, operation, target, status));
+            database.Add(new AuditEvent(Guid.NewGuid(), clock.GetUtcNow(), actor, operation, target, status, sourceIp, userAgent));
             await database.SaveChangesAsync(timeout.Token);
         }
         catch (Exception error)

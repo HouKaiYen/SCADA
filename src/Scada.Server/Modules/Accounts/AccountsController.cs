@@ -16,10 +16,12 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
 {
 
     [HttpPost("sessions")]
-    [AuditedOperation("account.login", "local-accounts")]
+    [AuditedOperation("session.create", "local-accounts")]
     [EnableRateLimiting(AccountsModule.CredentialRequests)]
     public async Task<IResult> LoginAsync([FromBody] Credentials input, CancellationToken cancellationToken)
     {
+        // 稽核紀錄的執行者是使用者輸入的帳號（尚未驗證）；密碼不得進入稽核。
+        HttpContext.Items[AuditRequestDetails.LoginNameKey] = input.Username;
         bool local = IsLocal(HttpContext);
         if (!Request.IsHttps && !local)
         {
