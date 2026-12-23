@@ -70,7 +70,8 @@
 - `scada_audit_events` 新增 `source_ip`（文字，最多 45 字元，可空）與 `user_agent`（最多 512 字元，可空）兩欄（含中文註解）；`AuditMiddleware` 對所有受稽核操作都填來源 IP（`HttpContext.Connection.RemoteIpAddress`）與 User-Agent，不採信 `X-Forwarded-For`。
 - 登入請求的執行者：由登入端點在 `HttpContext.Items` 放入輸入的帳號，中介層優先使用；不記密碼。
 - 新增操作代碼：`session.create`（登入）、`session.delete`（登出）、`session.expire`（逾時）、`session.revoke`（撤銷，對象註明原因）、`session.reset`（伺服器重啟）。
-- 逾時：`AccountSessions` 的快取項目記錄帳號、IP、User-Agent 與到期時間；以 `PostEvictionCallback`（到期原因）寫入 `session.expire`，時間用項目的到期時間。`MemoryCache` 到期掃描預設 1 分鐘，符合「延遲最多 1 分鐘」；另設 `ExpirationScanFrequency = 30s`。
+- 逾時：`AccountSessions` 改以自己的字典保存工作階段（帳號、IP、User-Agent、到期時間），由背景服務 `SessionLifecycleWorker` 每 30 秒（`PeriodicTimer` + `TimeProvider`）呼叫 `SweepAsync`，移除到期項目並寫入 `session.expire`，時間用項目的到期時間，延遲最多約 30 秒，符合「最多 1 分鐘」。不用 `MemoryCache` 的 `PostEvictionCallback`：它只在快取被存取時才清理過期項目，沒有請求時不會寫入；自行掃描也讓單元測試能用假時鐘。伺服器自身寫入稽核透過小型介面 `IAuditLog`（以 `IServiceScopeFactory` 取得資料庫連線）。
+- 撤銷：目前唯一使工作階段失效的伺服器端路徑，是驗證 Cookie 時發現帳號已移除或初始密碼已更換（`OnValidatePrincipal`），此處寫入 `session.revoke`，對象註明原因（account-removed、initial-password-changed）。系統目前沒有管理員重設他人密碼、變更角色使工作階段失效的功能（角色變更是下次請求時重新套用角色），日後新增時呼叫同一個撤銷方法即可。
 - 重啟：服務啟動時寫一筆 `session.reset`，因記憶體中的工作階段已全部失效。
 
 ### 4. 實作順序

@@ -24,16 +24,11 @@ internal sealed partial class AuditMiddleware(RequestDelegate next, IServiceScop
             {
                 string actor = AuditRequestDetails.ChooseActor(context.Items[AuditRequestDetails.LoginNameKey] as string,
                     context.User.Identity?.Name);
-                await Persist(name, actor, target, status, SourceIpOf(context),
+                await Persist(name, actor, target, status, AuditRequestDetails.SourceIpOf(context),
                     AuditRequestDetails.LimitUserAgent(context.Request.Headers.UserAgent.ToString()));
             }
         }
     }
-
-    // 只用連線的遠端位址，不採信用戶端自帶的 X-Forwarded-For。
-    private static string? SourceIpOf(HttpContext context) =>
-        context.Connection.RemoteIpAddress is { } address
-            ? (address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address).ToString() : null;
 
     private async Task Persist(string operation, string actor, string? target, int status, string? sourceIp, string? userAgent)
     {
