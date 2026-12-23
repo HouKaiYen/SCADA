@@ -691,6 +691,11 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnType("text")
                         .HasComment("操作名稱");
 
+                    b.Property<string>("SourceIp")
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)")
+                        .HasComment("來源 IP，取自連線的遠端位址，不採信 X-Forwarded-For；伺服器自身寫入的紀錄為空");
+
                     b.Property<int>("StatusCode")
                         .HasColumnType("integer")
                         .HasComment("處理結果的 HTTP 狀態碼");
@@ -698,6 +703,11 @@ namespace Scada.Server.Database.Migrations
                     b.Property<string>("Target")
                         .HasColumnType("text")
                         .HasComment("操作對象");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasComment("瀏覽器資訊（User-Agent），最多 512 字元；伺服器自身寫入的紀錄為空");
 
                     b.HasKey("Id");
 
