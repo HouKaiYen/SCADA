@@ -1236,6 +1236,46 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/EquipmentLockClaimRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/EquipmentLockClaimRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/EquipmentLockClaimRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK"
@@ -1243,29 +1283,6 @@
         }
       },
       "delete": {
-        "tags": [
-          "EquipmentEditLock"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/api/equipment/{id}/lock/takeover": {
-      "post": {
         "tags": [
           "EquipmentEditLock"
         ],
@@ -3471,6 +3488,15 @@
                 "$ref": "#/components/schemas/InterlockDefinition"
               }
             ]
+          }
+        }
+      },
+      "EquipmentLockClaimRequest": {
+        "type": "object",
+        "properties": {
+          "takeover": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

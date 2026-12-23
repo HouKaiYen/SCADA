@@ -18,10 +18,23 @@ internal sealed class EquipmentEditLockController(EquipmentEditLockService locks
     }
 
     [HttpPut("{id:guid}/lock")]
-    public IResult Claim([FromRoute] Guid id)
+    public IResult Claim([FromRoute] Guid id, [FromBody] EquipmentLockClaimRequest? body = null)
     {
-        EditLockResult result = locks.Claim(id, User.Identity!.Name!, Request.ClientOf());
-        return result.Held ? EquipmentEditLockResponse.Held(result.Holder) : EquipmentEditLockResponse.LockedBy(result.Holder);
+        string user = User.Identity!.Name!;
+        if (body?.Takeover != true)
+        {
+            EditLockResult result = locks.Claim(id, user, Request.ClientOf());
+            return result.Held ? EquipmentEditLockResponse.Held(result.Holder) : EquipmentEditLockResponse.LockedBy(result.Holder);
+        }
+
+        // 接手只有工程人員可用；只在接手時留稽核，一般取得與續期不留。
+        HttpContext.Items[AuditedOperationAttribute.RuntimeOperationKey] = "equipment.lock.takeover";
+        if (!User.IsInRole(AccountsModule.Engineer))
+        {
+            return Results.Forbid();
+        }
+
+        return EquipmentEditLockResponse.Held(locks.TakeOver(id, user, Request.ClientOf()).Holder);
     }
 
     [HttpDelete("{id:guid}/lock")]
@@ -30,12 +43,7 @@ internal sealed class EquipmentEditLockController(EquipmentEditLockService locks
         locks.Release(id, User.Identity!.Name!, Request.ClientOf());
         return Results.NoContent();
     }
-
-    [HttpPost("{id:guid}/lock/takeover")]
-    [Authorize(Roles = AccountsModule.Engineer)]
-    [AuditedOperation("equipment.lock.takeover")]
-    public IResult TakeOver([FromRoute] Guid id)
-    {
-        return EquipmentEditLockResponse.Held(locks.TakeOver(id, User.Identity!.Name!, Request.ClientOf()).Holder);
-    }
 }
+
+/// <summary>取得設備編輯鎖的內容；省略或 takeover 為 false 為一般取得，true 為強制接手。</summary>
+internal sealed record EquipmentLockClaimRequest(bool Takeover = false);

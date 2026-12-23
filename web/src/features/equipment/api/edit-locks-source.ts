@@ -56,8 +56,9 @@ export async function releaseEditLock(equipmentId: string) {
 /** 強制接手（管理員）。 */
 export async function takeOverEditLock(equipmentId: string) {
   await send(
-    api.POST('/api/equipment/{id}/lock/takeover', {
+    api.PUT('/api/equipment/{id}/lock', {
       params: { path: { id: equipmentId } },
+      body: { takeover: true },
     }),
   );
 }
