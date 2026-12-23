@@ -19,8 +19,8 @@ internal sealed partial class AuditMiddleware(RequestDelegate next, IServiceScop
         }
         finally
         {
-            // 動作內才能判斷是否稽核時（例如同一路由的一般取得與接手），由動作寫入 Items 指定操作名稱。
-            string? name = operation?.Operation ?? context.Items[AuditedOperationAttribute.RuntimeOperationKey] as string;
+            // 動作內才能判斷操作名稱時（例如同一路由的一般取得與接手、啟用與停用），由動作寫入 Items 覆寫；未執行到動作（如 401）則用屬性的預設名稱。
+            string? name = context.Items[AuditedOperationAttribute.RuntimeOperationKey] as string ?? operation?.Operation;
             if (name is not null)
             {
                 await Persist(name, actor, target, status);
