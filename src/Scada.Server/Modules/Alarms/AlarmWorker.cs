@@ -8,9 +8,12 @@ using Scada.Server.Modules.Points;
 namespace Scada.Server.Modules.Alarms;
 
 internal sealed partial class AlarmWorker(
-    IServiceScopeFactory scopes, TimeProvider clock, IRealtimeUpdates updates, ILogger<AlarmWorker> logger) : BackgroundService
+    IServiceScopeFactory scopes, TimeProvider clock, IRealtimeUpdates updates, ISamplingProgress sampling,
+    ILogger<AlarmWorker> logger) : BackgroundService
 {
     private sealed record Reading(AlarmSource Source, bool Enabled, PointSample? Latest);
+
+    private readonly AlarmSourceSettling settling = new();
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -49,9 +52,14 @@ internal sealed partial class AlarmWorker(
         Dictionary<Guid, AlarmEvent> active = await alarms.Where(item => item.RecoveredAt == null)
             .ToDictionaryAsync(item => item.RuleId, cancellationToken);
         DateTime timestamp = clock.GetUtcNow().UtcDateTime;
+        DateTime? lastRound = sampling.LastRoundStartedAt;
+        settling.Observe(stored.Select(item => item.Source), timestamp);
 
         foreach (IGrouping<Guid, Reading> group in readings.GroupBy(item => item.Source.RuleId))
         {
+            // 來源剛變更（例如改了訊號反向）：讀值可能還是舊設定算的，這一輪維持目前狀態
+            if (!group.All(item => settling.IsSettled(item.Source.PointId, lastRound))) continue;
+
             Guid[] triggered = group.Where(item => IsValid(item) && Matches(item.Source, item.Latest!.Value!.Value))
                 .Select(item => item.Source.PointId).Distinct().Order().ToArray();
             bool incomplete = group.Any(item => !IsValid(item));

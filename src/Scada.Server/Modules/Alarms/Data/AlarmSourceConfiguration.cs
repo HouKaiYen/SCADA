@@ -26,6 +26,9 @@ internal sealed class AlarmSourceConfiguration : IEntityTypeConfiguration<AlarmS
             .HasComment("門檻值；above／below 必填，equals 必須為空");
         entity.Property(item => item.HasArming).HasColumnName("has_arming").HasDefaultValue(false)
             .HasComment("來源點位具備警報開關；開關關閉時不觸發");
+        entity.Property(item => item.ChangedAt).HasColumnName("changed_at")
+            .HasDefaultValueSql("clock_timestamp()").ValueGeneratedOnAdd()
+            .HasComment("來源建立或隨點位設定重建的時間；採集以新設定跑完一輪前不判斷此來源");
         entity.HasOne<AlarmRule>().WithMany().HasForeignKey(item => item.RuleId).OnDelete(DeleteBehavior.NoAction);
         entity.HasOne<Point>().WithMany().HasForeignKey(item => item.PointId).OnDelete(DeleteBehavior.NoAction);
         entity.ToTable(table => table.HasComment("警報來源：規則依哪些點位判斷"));
