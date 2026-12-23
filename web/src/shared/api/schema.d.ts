@@ -2069,6 +2069,10 @@ export interface paths {
       parameters: {
         query?: {
           limit?: number | string;
+          from?: string;
+          to?: string;
+          actor?: string;
+          operation?: string;
         };
         header?: never;
         path?: never;

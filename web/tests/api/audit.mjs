@@ -47,6 +47,7 @@ export async function verifyAudit(url, administrator, client) {
     && event.source === 'Interlock' && event.feedback === 'confirmed'));
   assert.ok(!JSON.stringify(events).includes('ControlViewer2026!'));
   await verifyLoginRecords(url, client);
+  await verifyLoginTrace(url, headers);
   console.log('PASS: login-audit / source ip, user agent, typed account and no password in the record');
   console.log('PASS: cross-module audit / protected read access, no mutation route and operation outcomes');
 }
@@ -100,4 +101,34 @@ async function verifyLoginRecords(url, client) {
   const [truncated] = (await client.query(
     'SELECT "UserAgent" FROM scada_audit_events WHERE "Operation" = $1 AND "UserAgent" LIKE $2', ['session.create', 'LLLL%'])).rows;
   assert.equal(truncated.UserAgent.length, 512);
+}
+
+// 規格「追查某次登入」：依時間區間與帳號篩選，列出登入與登出及各自的來源 IP 與瀏覽器
+async function verifyLoginTrace(url, headers) {
+  const agent = 'BddBrowser/2.0 (trace)';
+  const from = new Date(Date.now() - 1000).toISOString();
+  const login = await fetch(url + '/api/sessions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'User-Agent': agent },
+    body: JSON.stringify({ username: 'control-viewer', password: 'ControlViewer2026!' }),
+  });
+  assert.equal(login.status, 204);
+  const cookie = login.headers.get('set-cookie').split(';')[0];
+  assert.equal((await fetch(url + '/api/sessions/current', {
+    method: 'DELETE', headers: { Cookie: cookie, 'User-Agent': agent } })).status, 204);
+  const to = new Date(Date.now() + 1000).toISOString();
+  const query = params => fetch(url + '/api/audit?limit=200&' + new URLSearchParams(params), { headers });
+  const response = await query({ actor: 'control-viewer', from, to });
+  assert.equal(response.status, 200);
+  const events = await response.json();
+  assert.ok(events.length >= 2 && events.every(event => event.actor === 'control-viewer'));
+  for (const operation of ['session.create', 'session.delete']) {
+    const event = events.find(item => item.operation === operation && item.userAgent === agent);
+    assert.ok(event, operation);
+    assert.ok(event.sourceIp, operation + ' 要有來源 IP');
+  }
+  const created = await (await query({ actor: 'control-viewer', from, to, operation: 'session.create' })).json();
+  assert.ok(created.length >= 1 && created.every(event => event.operation === 'session.create'));
+  assert.deepEqual(await (await query({ actor: 'nobody-here', from, to })).json(), []);
+  assert.equal((await query({ from: to, to: from })).status, 400);
 }
