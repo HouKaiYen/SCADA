@@ -123,15 +123,15 @@ try {
     assert.equal(invalid.status, 400);
     assert.equal(await invalid.text(), '');
   }
-  const malformed = await fetch(url + '/api/points/activation', {
-    method: 'POST',
+  const malformed = await fetch(url + '/api/points', {
+    method: 'PATCH',
     headers: { ...headers, 'Content-Type': 'application/json' },
     body: '{',
   });
   assert.equal(malformed.status, 400);
   assert.equal(await malformed.text(), '');
-  const unsupported = await fetch(url + '/api/points/activation', {
-    method: 'POST',
+  const unsupported = await fetch(url + '/api/points', {
+    method: 'PATCH',
     headers: { ...headers, 'Content-Type': 'text/plain' },
     body: '{}',
   });

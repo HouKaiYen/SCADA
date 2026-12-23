@@ -34,7 +34,7 @@ test('送出控制值到點位的控制入口', async () => {
   let received: unknown;
   server.use(
     http.post(
-      new URL('/api/points/p/control', window.location.href).href,
+      new URL('/api/points/p/commands', window.location.href).href,
       async ({ request }) => {
         received = await request.json();
         return HttpResponse.json({ outcome: 'written' });
@@ -46,7 +46,7 @@ test('送出控制值到點位的控制入口', async () => {
 });
 
 test('沒有權限、被取代與設備未回應都有說明', async () => {
-  const url = new URL('/api/points/p/control', window.location.href).href;
+  const url = new URL('/api/points/p/commands', window.location.href).href;
   for (const [status, error] of [
     [403, ForbiddenError],
     [409, ConflictError],

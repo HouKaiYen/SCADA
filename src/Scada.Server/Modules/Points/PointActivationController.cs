@@ -6,13 +6,13 @@ using Scada.Server.Modules.Audit;
 namespace Scada.Server.Modules.Points;
 
 [Controller]
-[Route("api/points/activation")]
+[Route("api/points")]
 [Authorize(Policy = AccountsModule.Import)]
 internal sealed class PointActivationController(PointActivation activation) : ControllerBase
 {
     internal sealed record ActivationRequest(Guid[]? PointIds, bool? Enabled);
 
-    [HttpPost]
+    [HttpPatch]
     [AuditedOperation("point.activation", "point-batch")]
     public async Task<IResult> ActivateAsync([FromBody] ActivationRequest request, CancellationToken cancellationToken)
     {

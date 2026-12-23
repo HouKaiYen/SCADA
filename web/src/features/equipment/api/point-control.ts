@@ -17,7 +17,7 @@ export async function controlPoint(
   client: Client = api,
 ) {
   await send(
-    client.POST('/api/points/{pointId}/control', {
+    client.POST('/api/points/{pointId}/commands', {
       params: { path: { pointId } },
       body: { value },
     }),
