@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 const json = cookie => ({ Cookie: cookie, 'Content-Type': 'application/json' });
 
 async function login(url, username, password) {
-  const response = await fetch(url + '/api/auth/login', {
+  const response = await fetch(url + '/api/sessions', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }),
   });
   assert.equal(response.status, 204);

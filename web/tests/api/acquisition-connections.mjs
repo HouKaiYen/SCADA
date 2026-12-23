@@ -26,11 +26,11 @@ export async function verifyAcquisitionConnections(client, url, administrator) {
   const connections = () => get(administrator, '/connections');
 
   const operator = await (async () => {
-    assert.equal((await fetch(url + '/api/auth/accounts', {
+    assert.equal((await fetch(url + '/api/accounts', {
       method: 'POST', headers: json(administrator),
       body: JSON.stringify({ username: 'comm-operator', password: 'CommOperator2026!', role: 'operator' }),
     })).status, 201);
-    const response = await fetch(url + '/api/auth/login', {
+    const response = await fetch(url + '/api/sessions', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: 'comm-operator', password: 'CommOperator2026!' }),
     });

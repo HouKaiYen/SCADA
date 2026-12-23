@@ -11,15 +11,15 @@
 | 方法與路徑 | 請求或回應 |
 |---|---|
 | `GET /api/health` | 200 與 `{"database":"ready"}`，資料庫未就緒為 503 |
-| `POST /api/auth/login` | `{username,password}`。成功為 204 並設定 Cookie。連續請求受速率限制，429 提供 `Retry-After` |
-| `POST /api/auth/initial-password` | `{currentPassword,newPassword}`。限主機本機，成功為 204 |
-| `POST /api/auth/accounts` | `{username,password,role}`。限管理員，成功為 201 |
-| `GET /api/auth/roles` | 工程人員讀取角色與授權明細：`{id,name,isBuiltIn,fullAccess,subsystems:[{id,actions}],devices:[{equipmentId,actions}],switches}` |
-| `PUT /api/auth/roles/{id}` | 工程人員送 `{name,subsystems,devices,switches}` 建立或更新角色，成功為 200。`subsystems` 為子系統授權（動作 `view`、`scheduleTime`、`scheduleTargets`、`schedulePublish`、`controlStart`、`controlStop`、`controlSetpoint`、`configure`），`devices` 為單一設備的排程與控制例外（有列時該設備只依例外動作，空陣列代表全部排除），`switches` 為全案場開關（`automationSwitch`、`loadSheddingSwitch`）。沒有 `view` 卻有其他動作、沒有 `scheduleTime` 卻有 `scheduleTargets` 或 `schedulePublish`、未知子系統或動作回傳 400；角色名稱與其他角色重複（忽略大小寫）回傳 409。更新會取代整份授權，工程人員角色不可修改 |
-| `PUT /api/auth/accounts/{username}/role` | 工程人員送 `{roleId}` 指派角色，成功為 200。改派最後一位工程人員會回傳 409 |
-| `POST /api/auth/logout` | 登入後可呼叫，成功為 204 並清除 Cookie |
-| `GET /api/auth/permissions` | `{username,control,import,passwordChangeRecommended}`，`username` 為目前登入的帳號 |
-| `GET /api/auth/capabilities` | 目前工作階段的 `{roleId,manageRoles,fullAccess,subsystems,devices,switches}`，授權內容同角色明細 |
+| `POST /api/sessions` | `{username,password}`。成功為 204 並設定 Cookie。連續請求受速率限制，429 提供 `Retry-After` |
+| `PUT /api/sessions/current/password` | `{currentPassword,newPassword}`。限主機本機，成功為 204 |
+| `POST /api/accounts` | `{username,password,role}`。限管理員，成功為 201 |
+| `GET /api/roles` | 工程人員讀取角色與授權明細：`{id,name,isBuiltIn,fullAccess,subsystems:[{id,actions}],devices:[{equipmentId,actions}],switches}` |
+| `PUT /api/roles/{id}` | 工程人員送 `{name,subsystems,devices,switches}` 建立或更新角色，成功為 200。`subsystems` 為子系統授權（動作 `view`、`scheduleTime`、`scheduleTargets`、`schedulePublish`、`controlStart`、`controlStop`、`controlSetpoint`、`configure`），`devices` 為單一設備的排程與控制例外（有列時該設備只依例外動作，空陣列代表全部排除），`switches` 為全案場開關（`automationSwitch`、`loadSheddingSwitch`）。沒有 `view` 卻有其他動作、沒有 `scheduleTime` 卻有 `scheduleTargets` 或 `schedulePublish`、未知子系統或動作回傳 400；角色名稱與其他角色重複（忽略大小寫）回傳 409。更新會取代整份授權，工程人員角色不可修改 |
+| `PUT /api/accounts/{username}/role` | 工程人員送 `{roleId}` 指派角色，成功為 200。改派最後一位工程人員會回傳 409 |
+| `DELETE /api/sessions/current` | 登入後可呼叫，成功為 204 並清除 Cookie |
+| `GET /api/sessions/current` | `{username,control,import,passwordChangeRecommended}`，`username` 為目前登入的帳號 |
+| `GET /api/capabilities` | 目前工作階段的 `{roleId,manageRoles,fullAccess,subsystems,devices,switches}`，授權內容同角色明細 |
 | `GET /api/licensing/request` | 管理員下載授權申請 JSON |
 | `GET /api/licensing/status` | 管理員查詢授權狀態或額度 |
 | `POST /api/licensing/import` | 管理員提交 `{payload,signature}` 簽章授權 |

@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Scada.Server.Modules.Accounts.Roles;
 
 [Controller]
-[Route("api/auth/capabilities")]
+[Route("api/capabilities")]
 [Authorize]
 internal sealed class CapabilitiesController(RoleAccess access) : ControllerBase
 {

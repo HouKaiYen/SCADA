@@ -35,8 +35,8 @@ export async function verifyEquipmentControl(client, url, administrator) {
     body: JSON.stringify(body),
   });
   const account = { username: 'control-viewer', password: 'ControlViewer2026!' };
-  assert.equal((await post('/api/auth/accounts', { ...account, role: 'viewer' }, administrator)).status, 201);
-  const session = await post('/api/auth/login', account);
+  assert.equal((await post('/api/accounts', { ...account, role: 'viewer' }, administrator)).status, 201);
+  const session = await post('/api/sessions', account);
   assert.equal(session.status, 204);
   const viewer = session.headers.get('set-cookie').split(';')[0];
   const control = (id, value, cookie) => post(`/api/points/${id}/control`, { value }, cookie);
@@ -94,8 +94,8 @@ export async function verifyEquipmentControl(client, url, administrator) {
     method: 'PUT', headers: { 'Content-Type': 'application/json', Cookie: administrator }, body: JSON.stringify(body),
   });
   const saveRole = async (subsystems, devices = []) =>
-    assert.equal((await put('/api/auth/roles/start-only', roleBody('Start only', { subsystems, devices }))).status, 200);
-  const assign = async roleId => assert.equal((await put('/api/auth/accounts/control-viewer/role', { roleId })).status, 200);
+    assert.equal((await put('/api/roles/start-only', roleBody('Start only', { subsystems, devices }))).status, 200);
+  const assign = async roleId => assert.equal((await put('/api/accounts/control-viewer/role', { roleId })).status, 200);
   const ventilation = actions => [{ id: 'ventilation', actions }];
   await saveRole(ventilation(['view', 'controlStart', 'scheduleTime']));
   await assign('start-only');

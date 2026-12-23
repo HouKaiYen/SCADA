@@ -23,7 +23,7 @@ afterAll(() => server.close());
 describe('帳號與角色來源', () => {
   it('讀取伺服器的帳號清單', async () => {
     server.use(
-      http.get(base + '/api/auth/accounts', () =>
+      http.get(base + '/api/accounts', () =>
         HttpResponse.json([
           { username: 'admin', roleId: 'engineer', mustChange: true },
           { username: 'reader', roleId: 'viewer', mustChange: false },
@@ -39,7 +39,7 @@ describe('帳號與角色來源', () => {
   it('沒有帳號管理權限時丟出 ForbiddenError', async () => {
     server.use(
       http.get(
-        base + '/api/auth/accounts',
+        base + '/api/accounts',
         () => new HttpResponse(null, { status: 403 }),
       ),
     );
@@ -48,7 +48,7 @@ describe('帳號與角色來源', () => {
 
   it('角色選項只取代號、名稱與是否內建', async () => {
     server.use(
-      http.get(base + '/api/auth/roles', () =>
+      http.get(base + '/api/roles', () =>
         HttpResponse.json([
           { id: 'engineer', name: '工程人員', isBuiltIn: true, grants: [] },
           { id: 'night', name: '夜班', isBuiltIn: false, grants: [{}] },
@@ -64,7 +64,7 @@ describe('帳號與角色來源', () => {
   it('新增帳號送出帳號、密碼與角色；帳號已存在為 ConflictError', async () => {
     let body: unknown;
     server.use(
-      http.post(base + '/api/auth/accounts', async ({ request }) => {
+      http.post(base + '/api/accounts', async ({ request }) => {
         body = await request.json();
         return new HttpResponse(null, { status: 201 });
       }),
@@ -81,7 +81,7 @@ describe('帳號與角色來源', () => {
 
     server.use(
       http.post(
-        base + '/api/auth/accounts',
+        base + '/api/accounts',
         () => new HttpResponse(null, { status: 409 }),
       ),
     );
@@ -97,7 +97,7 @@ describe('帳號與角色來源', () => {
     let seen: { path: string; body: unknown } | undefined;
     server.use(
       http.put(
-        base + '/api/auth/accounts/:username/role',
+        base + '/api/accounts/:username/role',
         async ({ request, params }) => {
           seen = { path: String(params.username), body: await request.json() };
           return HttpResponse.json({ username: 'reader', roleId: 'operator' });
@@ -112,7 +112,7 @@ describe('帳號與角色來源', () => {
 describe('角色明細', () => {
   it('讀取角色並轉成畫面使用的授權：工程人員為全權，其他依伺服器明細', async () => {
     server.use(
-      http.get(base + '/api/auth/roles', () =>
+      http.get(base + '/api/roles', () =>
         HttpResponse.json([
           {
             id: 'engineer',
@@ -160,7 +160,7 @@ describe('角色明細', () => {
   it('儲存角色只送有授權的子系統與設備例外', async () => {
     let seen: { path: string; body: unknown } | undefined;
     server.use(
-      http.put(base + '/api/auth/roles/:id', async ({ request, params }) => {
+      http.put(base + '/api/roles/:id', async ({ request, params }) => {
         seen = { path: String(params.id), body: await request.json() };
         return HttpResponse.json({ id: params.id, name: '夜班' });
       }),
@@ -191,7 +191,7 @@ describe('角色明細', () => {
   it('刪除仍在使用的角色為 ConflictError', async () => {
     server.use(
       http.delete(
-        base + '/api/auth/roles/night',
+        base + '/api/roles/night',
         () => new HttpResponse(null, { status: 409 }),
       ),
     );

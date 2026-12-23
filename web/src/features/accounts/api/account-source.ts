@@ -31,7 +31,7 @@ const rows = (value: unknown): Record<string, unknown>[] =>
 
 /** 本機帳號清單；只有工程人員能讀，其他角色為 ForbiddenError。 */
 export async function loadAccounts(client: Client = api) {
-  const data = await send(client.GET('/api/auth/accounts'));
+  const data = await send(client.GET('/api/accounts'));
   return rows(data).map((item): ServerAccount => ({
     username: String(item.username),
     roleId: String(item.roleId),
@@ -41,7 +41,7 @@ export async function loadAccounts(client: Client = api) {
 
 /** 可指派的角色（代號與名稱）；權限矩陣仍在預覽，待伺服器授權模型改完再接。 */
 export async function loadRoleOptions(client: Client = api) {
-  const data = await send(client.GET('/api/auth/roles'));
+  const data = await send(client.GET('/api/roles'));
   return rows(data).map((item): RoleOption => ({
     id: String(item.id),
     name: String(item.name),
@@ -58,7 +58,7 @@ export async function createAccount(
   client: Client = api,
 ) {
   await send(
-    client.POST('/api/auth/accounts', {
+    client.POST('/api/accounts', {
       body: {
         username: input.username,
         password: input.password,
@@ -74,7 +74,7 @@ export async function assignAccountRole(
   client: Client = api,
 ) {
   await send(
-    client.PUT('/api/auth/accounts/{username}/role', {
+    client.PUT('/api/accounts/{username}/role', {
       params: { path: { username } },
       body: { roleId },
     }),
@@ -92,7 +92,7 @@ export async function loadRoles(
   subsystemIds: readonly string[],
   client: Client = api,
 ): Promise<Role[]> {
-  const data = await send(client.GET('/api/auth/roles'));
+  const data = await send(client.GET('/api/roles'));
   const everyAction = permissionActions.map(({ key }) => key);
   const everySwitch = switchActions.map(({ key }) => key);
   return rows(data).map((item): Role => {
@@ -132,7 +132,7 @@ export async function loadRoles(
 /** 建立或更新角色（整份取代）；沒有授權的子系統不送。 */
 export async function saveRole(role: Role, client: Client = api) {
   await send(
-    client.PUT('/api/auth/roles/{id}', {
+    client.PUT('/api/roles/{id}', {
       params: { path: { id: role.id } },
       body: {
         name: role.name,
@@ -150,7 +150,5 @@ export async function saveRole(role: Role, client: Client = api) {
 
 /** 刪除未使用的自訂角色；內建或仍有帳號使用為 ConflictError。 */
 export async function deleteRole(id: string, client: Client = api) {
-  await send(
-    client.DELETE('/api/auth/roles/{id}', { params: { path: { id } } }),
-  );
+  await send(client.DELETE('/api/roles/{id}', { params: { path: { id } } }));
 }

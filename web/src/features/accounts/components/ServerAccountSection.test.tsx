@@ -21,10 +21,8 @@ const roles = [
   { id: 'viewer', name: '唯讀', isBuiltIn: true, grants: [] },
 ];
 const accounts = (list: object[]) =>
-  http.get(at('/api/auth/accounts'), () => HttpResponse.json(list));
-const rolesHandler = http.get(at('/api/auth/roles'), () =>
-  HttpResponse.json(roles),
-);
+  http.get(at('/api/accounts'), () => HttpResponse.json(list));
+const rolesHandler = http.get(at('/api/roles'), () => HttpResponse.json(roles));
 const show = () =>
   render(
     <QueryClientProvider client={createQueryClient()}>
@@ -54,14 +52,14 @@ describe('ServerAccountSection', () => {
     let created = false;
     server.use(
       rolesHandler,
-      http.get(at('/api/auth/accounts'), () =>
+      http.get(at('/api/accounts'), () =>
         HttpResponse.json(
           created
             ? [{ username: 'night', roleId: 'viewer', mustChange: false }]
             : [],
         ),
       ),
-      http.post(at('/api/auth/accounts'), () => {
+      http.post(at('/api/accounts'), () => {
         if (created) return new HttpResponse(null, { status: 409 });
         created = true;
         return new HttpResponse(null, { status: 201 });
@@ -93,7 +91,7 @@ describe('ServerAccountSection', () => {
       rolesHandler,
       accounts([{ username: 'admin', roleId: 'engineer', mustChange: false }]),
       http.put(
-        at('/api/auth/accounts/admin/role'),
+        at('/api/accounts/admin/role'),
         () => new HttpResponse(null, { status: 409 }),
       ),
     );

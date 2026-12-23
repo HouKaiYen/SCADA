@@ -60,7 +60,7 @@ export async function verifyPointReferences(client, url, administrator) {
     assert.deepEqual(await getReferences(), references);
     assert.equal((await fetch(url + '/api/points/' + crypto.randomUUID() + '/references', { headers })).status, 404);
 
-    const login = await fetch(url + '/api/auth/login', {
+    const login = await fetch(url + '/api/sessions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: 'control-viewer', password: 'ControlViewer2026!' }),
@@ -68,7 +68,7 @@ export async function verifyPointReferences(client, url, administrator) {
     assert.equal(login.status, 204);
     const operatorHeaders = { Cookie: login.headers.get('set-cookie').split(';')[0] };
     assert.equal((await fetch(path, { headers: operatorHeaders })).status, 403);
-    const assign = roleId => fetch(url + '/api/auth/accounts/control-viewer/role', {
+    const assign = roleId => fetch(url + '/api/accounts/control-viewer/role', {
       method: 'PUT',
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({ roleId }),

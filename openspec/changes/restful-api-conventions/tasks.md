@@ -4,7 +4,7 @@
 
 ## 1. 工作階段與帳號
 
-- [ ] 1.1 `/api/auth/*` 改為 `/api/sessions`、`/api/sessions/current`、`/api/sessions/current/password`、`/api/accounts`、`/api/roles`、`/api/capabilities`；更新 `web/src` 登入、權限、帳號與角色頁的呼叫、`tests/Test-Bootstrap.ps1` 與 `accounts.mjs`、`role-access.mjs`。BDD 驗證規格「登入與登出」與舊 `POST /api/auth/login` 回 404。
+- [x] 1.1 `/api/auth/*` 改為 `/api/sessions`、`/api/sessions/current`、`/api/sessions/current/password`、`/api/accounts`、`/api/roles`、`/api/capabilities`；更新 `web/src` 登入、權限、帳號與角色頁的呼叫、`tests/Test-Bootstrap.ps1` 與 `accounts.mjs`、`role-access.mjs`。BDD 驗證規格「登入與登出」與舊 `POST /api/auth/login` 回 404。
 
 ## 2. 警報
 

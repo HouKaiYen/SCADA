@@ -111,12 +111,12 @@ export async function verifyEquipmentPointControl(client, url, administrator) {
     // 唯讀角色沒有任何手動控制權（操作員內建角色可控制全部設備，不適合作為被拒對象）
     const viewer = await (async () => {
       const account = { username: 'points-viewer', password: 'PointsViewer2026!' };
-      const created = await fetch(url + '/api/auth/accounts', {
+      const created = await fetch(url + '/api/accounts', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: administrator },
         body: JSON.stringify({ ...account, role: 'viewer' }),
       });
       assert.equal(created.status, 201);
-      const response = await fetch(url + '/api/auth/login', {
+      const response = await fetch(url + '/api/sessions', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(account),
       });
       assert.equal(response.status, 204);

@@ -12,7 +12,7 @@ export async function verifyPointBinding(url, administrator) {
   const save = (address, session = headers) => fetch(binding, {
     method: 'PUT', headers: session, body: JSON.stringify({ expectedAddress: previous.address, address }),
   });
-  const login = await fetch(url + '/api/auth/login', {
+  const login = await fetch(url + '/api/sessions', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username: 'control-viewer', password: 'ControlViewer2026!' }),
   });

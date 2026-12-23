@@ -14,10 +14,10 @@ export async function verifySiteConfiguration(url, administrator, client) {
   };
   const save = (cookie, body) => fetch(path, { method: 'PUT', headers: json(cookie), body: JSON.stringify(body) });
   const login = async (username, password, role) => {
-    assert.equal((await fetch(url + '/api/auth/accounts', {
+    assert.equal((await fetch(url + '/api/accounts', {
       method: 'POST', headers: json(administrator), body: JSON.stringify({ username, password, role }),
     })).status, 201);
-    const response = await fetch(url + '/api/auth/login', {
+    const response = await fetch(url + '/api/sessions', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }),
     });
     assert.equal(response.status, 204);
