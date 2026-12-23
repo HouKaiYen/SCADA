@@ -35,7 +35,7 @@
 | `PUT /api/auth/accounts/{username}/role` | `PUT /api/accounts/{username}/role` | |
 | `/api/auth/roles`、`/api/auth/roles/{id}` | `/api/roles`、`/api/roles/{id}` | |
 | `GET /api/auth/capabilities` | `GET /api/capabilities` | |
-| `GET /api/alarms/live` | `GET /api/alarms?state=active` | 內容不變 |
+| `GET /api/alarms/live` | `GET /api/alarms?state=active` | 內容不變。即時與歷史本來回傳形狀相同（警報項目陣列），以 `state` 選擇查詢：`active` 為未復歸或未確認，忽略其他篩選；省略或 `all` 為歷史；其他值回 400 |
 | `GET /api/alarms/history?...` | `GET /api/alarms?...`（預設 `state=all`） | 篩選參數不變 |
 | `GET /api/alarms/{id}/event` | `GET /api/alarms/{id}` | |
 | `POST /api/alarms/{id}/acknowledge` | `PUT /api/alarms/{id}/acknowledgement` | 冪等，204 |

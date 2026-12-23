@@ -462,7 +462,7 @@ async function verifyPointAlarms(client, url, send, errorCodes, page) {
   console.log('PASS: equipment-points / invalid readings keep the alarm raised and marked incomplete');
 
   // 警報群組：成員以自己的條件觸發群組規則，只產生一則群組警報；儲存設備不影響群組成員；離開群組恢復單點警報
-  const groupResponse = await send('POST', '/api/alarms/rules', { name: 'AHU 群組', category: 'hvac', priority: 1,
+  const groupResponse = await send('POST', '/api/alarm-rules', { name: 'AHU 群組', category: 'hvac', priority: 1,
     pagePath: null, sources: [{ pointId: id.temp, activeValue: 1 }, { pointId: id.mode, activeValue: 1 }] });
   assert.equal(groupResponse.status, 201);
   const group = (await groupResponse.json()).id;

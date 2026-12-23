@@ -114,9 +114,9 @@ try {
   assert.equal(unauthorized.status, 401);
   assert.equal(unauthorized.headers.get('location'), null);
   for (const path of [
-    '/api/alarms/history?limit=invalid',
-    '/api/alarms/history?limit=',
-    '/api/alarms/history?limit=1&limit=2',
+    '/api/alarms?limit=invalid',
+    '/api/alarms?limit=',
+    '/api/alarms?limit=1&limit=2',
     '/api/reliability/devices/00000000-0000-0000-0000-000000000000/report',
   ]) {
     const invalid = await fetch(url + path, { headers });
@@ -201,7 +201,7 @@ try {
       assert.equal(response.status, 401);
     }
     assert.equal(throttled, true, '連續登入失敗應受到限制');
-    assert.equal((await fetch(url + '/api/alarms/live', { headers: { Cookie: administrator } })).status, 200);
+    assert.equal((await fetch(url + '/api/alarms?state=active', { headers: { Cookie: administrator } })).status, 200);
     console.log('PASS: access-and-licensing / login throttling preserves authenticated monitoring');
     await verifyReliability(client, url, administrator);
     await stopServer(server);

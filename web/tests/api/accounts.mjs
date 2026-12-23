@@ -25,7 +25,7 @@ export async function verifyAccounts(url) {
   assert.deepEqual(await (await send('permissions', undefined, initialCookie)).json(), {
     username: 'admin', control: true, import: true, passwordChangeRecommended: true,
   });
-  assert.equal((await fetch(url + '/api/alarms/live', { headers: { Cookie: initialCookie } })).status, 200);
+  assert.equal((await fetch(url + '/api/alarms?state=active', { headers: { Cookie: initialCookie } })).status, 200);
 
   const passwords = [crypto.randomUUID(), crypto.randomUUID()];
   const passwordChanges = await Promise.all(passwords.map((newPassword) =>

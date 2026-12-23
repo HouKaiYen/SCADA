@@ -1930,7 +1930,7 @@
         }
       }
     },
-    "/api/alarms/rules": {
+    "/api/alarm-rules": {
       "post": {
         "tags": [
           "Alarms"
@@ -1962,7 +1962,7 @@
         }
       }
     },
-    "/api/alarms/points": {
+    "/api/alarm-source-points": {
       "get": {
         "tags": [
           "Alarms"
@@ -1974,24 +1974,19 @@
         }
       }
     },
-    "/api/alarms/live": {
-      "get": {
-        "tags": [
-          "Alarms"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/api/alarms/history": {
+    "/api/alarms": {
       "get": {
         "tags": [
           "Alarms"
         ],
         "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "from",
             "in": "query",
@@ -2075,7 +2070,7 @@
         }
       }
     },
-    "/api/alarms/{id}/event": {
+    "/api/alarms/{id}": {
       "get": {
         "tags": [
           "Alarms"
@@ -2098,8 +2093,8 @@
         }
       }
     },
-    "/api/alarms/{id}/acknowledge": {
-      "post": {
+    "/api/alarms/{id}/acknowledgement": {
+      "put": {
         "tags": [
           "Alarms"
         ],

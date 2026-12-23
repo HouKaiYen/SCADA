@@ -2174,7 +2174,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/alarms/rules': {
+  '/api/alarm-rules': {
     parameters: {
       query?: never;
       header?: never;
@@ -2213,7 +2213,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/alarms/points': {
+  '/api/alarm-source-points': {
     parameters: {
       query?: never;
       header?: never;
@@ -2246,40 +2246,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/alarms/live': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description OK */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content?: never;
-        };
-      };
-    };
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/alarms/history': {
+  '/api/alarms': {
     parameters: {
       query?: never;
       header?: never;
@@ -2289,6 +2256,7 @@ export interface paths {
     get: {
       parameters: {
         query?: {
+          state?: string;
           from?: string;
           to?: string;
           category?: string;
@@ -2321,7 +2289,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/alarms/{id}/event': {
+  '/api/alarms/{id}': {
     parameters: {
       query?: never;
       header?: never;
@@ -2356,7 +2324,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/alarms/{id}/acknowledge': {
+  '/api/alarms/{id}/acknowledgement': {
     parameters: {
       query?: never;
       header?: never;
@@ -2364,8 +2332,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    put?: never;
-    post: {
+    put: {
       parameters: {
         query?: never;
         header?: never;
@@ -2385,6 +2352,7 @@ export interface paths {
         };
       };
     };
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
