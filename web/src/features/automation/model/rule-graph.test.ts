@@ -395,3 +395,13 @@ describe('警報／紀錄', () => {
     expect(validate(graph).map(({ text }) => text)).toContain('未填寫說明');
   });
 });
+
+describe('還沒加動作的規則', () => {
+  it('只有條件、沒有動作時仍可用表單檢視，條件保留', () => {
+    const form: RuleForm = { ...nightLight, actions: [] };
+    const back = toForm(fromForm(form, ids()));
+    expect(back?.when).toMatchObject(nightLight.when);
+    expect(back?.actions).toEqual([]);
+    expect(back?.sustain).toBe(nightLight.sustain);
+  });
+});

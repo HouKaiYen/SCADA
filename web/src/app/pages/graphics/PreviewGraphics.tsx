@@ -7,6 +7,7 @@ import { loadEquipmentData, pageScreensQuery } from '@/features/equipment';
 import { sessionQuery } from '@/features/auth';
 import { IntercomFloorPlan } from '@/features/intercom';
 import { LightingEditor } from '@/features/lighting';
+import { VirtualButtonBar } from '@/features/automation';
 import { LightingGraphic } from '@/features/lighting';
 import {
   currentSiteConfig,
@@ -268,7 +269,17 @@ function GraphicPages({
           selectedId={floor.id}
           onSelect={selectFloor}
         />
-        <div className="graphic-workbench__main">{children}</div>
+        <div className="graphic-workbench__main">
+          {!editing && (
+            <VirtualButtonBar
+              // 與圖面元件同層，key 不可和它們的 floor.id 重複，否則切換樓層時舊的按鍵列會殘留
+              key={`buttons-${floor.id}`}
+              subsystemId={subsystem.id}
+              pageId={floor.id}
+            />
+          )}
+          {children}
+        </div>
       </div>
     );
   }

@@ -19,6 +19,7 @@ import {
   type AutomationRule,
 } from '../api/rule-store';
 import { RuleEditor } from './RuleEditor';
+import { VirtualButtonsSection } from './VirtualButtonsSection';
 import { demoInputs, evaluateTrial } from './TrialSection';
 import './automation.css';
 
@@ -74,15 +75,18 @@ const timeText = (iso?: string) =>
 export function AutomationRules({
   editing,
   canToggle = true,
+  initialRuleId,
 }: {
   editing: boolean;
   /** 可開關連動（工程人員與有「開關連動」權的帳號，含連動總開關） */
   canToggle?: boolean;
+  /** 一開始選取的規則（例如從虛擬按鍵建立連動後跳過來） */
+  initialRuleId?: string;
 }) {
   const [catalog] = useState(loadCatalog);
   const [rules, setRules] = useState(loadRules);
   const [selected, setSelected] = useState<string | undefined>(
-    () => rules[0]?.id,
+    () => rules.find(({ id }) => id === initialRuleId)?.id ?? rules[0]?.id,
   );
   const rule = rules.find(({ id }) => id === selected);
   const [paused, setPaused] = useState(loadPaused);
@@ -108,6 +112,13 @@ export function AutomationRules({
 
   return (
     <div className="automation">
+      <VirtualButtonsSection
+        editing={editing}
+        onOpenRule={(id) => {
+          setRules(loadRules());
+          setSelected(id);
+        }}
+      />
       <section className="panel">
         <div className="automation__head">
           <h2>連動規則</h2>
