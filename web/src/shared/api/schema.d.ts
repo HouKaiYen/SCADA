@@ -1666,7 +1666,34 @@ export interface paths {
     };
     options?: never;
     head?: never;
-    patch?: never;
+    patch: {
+      parameters: {
+        query?: {
+          revision?: number | string;
+        };
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ScheduleEnabledRequest'];
+          'text/json': components['schemas']['ScheduleEnabledRequest'];
+          'application/*+json': components['schemas']['ScheduleEnabledRequest'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
     trace?: never;
   };
   '/api/control/schedules/{id}/draft': {
@@ -1710,81 +1737,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/control/schedules/{id}/publish': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post: {
-      parameters: {
-        query?: {
-          revision?: number | string;
-        };
-        header?: never;
-        path: {
-          id: string;
-        };
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description OK */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content?: never;
-        };
-      };
-    };
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/control/schedules/{id}/enable': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post: {
-      parameters: {
-        query?: {
-          revision?: number | string;
-        };
-        header?: never;
-        path: {
-          id: string;
-        };
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description OK */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content?: never;
-        };
-      };
-    };
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/control/schedules/{id}/disable': {
+  '/api/control/schedules/{id}/revisions': {
     parameters: {
       query?: never;
       header?: never;
@@ -3684,6 +3637,9 @@ export interface components {
     RoleServiceSubsystemInput: {
       id: null | string;
       actions: null | string[];
+    };
+    ScheduleEnabledRequest: {
+      enabled: boolean;
     };
     ScheduleServiceDefinition: {
       /** Format: date-time */

@@ -126,7 +126,8 @@ Modbus／BACnet 改綁同樣需要匯入權限，回應包含 `deviceId` 和目�
 | `GET /api/control/interlocks/{id}` | 具匯入權限可讀取連動規則 |
 | `GET /api/control/schedules/{id}` | 讀取草稿、發布版本、啟用狀態及修訂號 |
 | `PUT /api/control/schedules/{id}/draft` | 送 `{revision,definition}`，建立用修訂號 0 |
-| `POST /api/control/schedules/{id}/{publish\|enable\|disable}?revision=N` | 分別發布、啟用或停用，回傳新修訂號 |
+| `POST /api/control/schedules/{id}/revisions?revision=N` | 發布草稿為新版本，回 201 及新修訂號 |
+| `PATCH /api/control/schedules/{id}?revision=N` | 送 `{enabled}` 啟用或停用，回 200 及更新後的排程（含修訂號） |
 | `DELETE /api/control/schedules/{id}?revision=N` | 刪除排程，成功為 204 |
 | `PUT /api/control/interlocks/{id}` | 具匯入權限可送 `{revision,enabled,definition}`，資料結構見下方「設備連動」 |
 | `GET /api/reliability/devices` | 可靠度報表可選設備 |

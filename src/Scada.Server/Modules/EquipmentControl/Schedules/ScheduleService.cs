@@ -90,7 +90,13 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
         {
             return Results.Conflict();
         }
-        return operation == "delete" ? Results.NoContent() : Results.Ok(new { row.Id, row.Revision, row.Enabled });
+        return operation switch
+        {
+            "delete" => Results.NoContent(),
+            "publish" => Results.Created($"/api/control/schedules/{row.Id}", new { row.Id, row.Revision, row.Enabled }),
+            "enable" or "disable" => Results.Ok(new { row.Id, row.Revision, row.Enabled, draft, published = Read(row.Published) }),
+            _ => Results.Ok(new { row.Id, row.Revision, row.Enabled }),
+        };
     }
 
     /// <summary>

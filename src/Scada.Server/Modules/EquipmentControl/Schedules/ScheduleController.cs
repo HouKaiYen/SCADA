@@ -22,25 +22,22 @@ internal sealed class ScheduleController(ScheduleService schedules) : Controller
         return schedules.ExecuteAsync(id, User.Identity!.Name!, "edit", edit.Revision, edit.Definition, token);
     }
 
-    [HttpPost("publish")]
+    /// <summary>發布草稿為新版本，成功回 201。</summary>
+    [HttpPost("revisions")]
     [AuditedOperation("schedule.publish")]
     public Task<IResult> PublishAsync([FromRoute] Guid id, [FromQuery] int revision, CancellationToken token)
     {
         return schedules.ExecuteAsync(id, User.Identity!.Name!, "publish", revision, null, token);
     }
 
-    [HttpPost("enable")]
-    [AuditedOperation("schedule.enable")]
-    public Task<IResult> EnableAsync([FromRoute] Guid id, [FromQuery] int revision, CancellationToken token)
+    /// <summary>啟用或停用排程，回傳更新後的排程；稽核操作名稱依 enabled 為 schedule.enable 或 schedule.disable。</summary>
+    [HttpPatch]
+    public Task<IResult> SetEnabledAsync([FromRoute] Guid id, [FromQuery] int revision, [FromBody] ScheduleEnabledRequest body,
+        CancellationToken token)
     {
-        return schedules.ExecuteAsync(id, User.Identity!.Name!, "enable", revision, null, token);
-    }
-
-    [HttpPost("disable")]
-    [AuditedOperation("schedule.disable")]
-    public Task<IResult> DisableAsync([FromRoute] Guid id, [FromQuery] int revision, CancellationToken token)
-    {
-        return schedules.ExecuteAsync(id, User.Identity!.Name!, "disable", revision, null, token);
+        string operation = body.Enabled ? "enable" : "disable";
+        HttpContext.Items[AuditedOperationAttribute.RuntimeOperationKey] = "schedule." + operation;
+        return schedules.ExecuteAsync(id, User.Identity!.Name!, operation, revision, null, token);
     }
 
     [HttpDelete]
@@ -50,3 +47,6 @@ internal sealed class ScheduleController(ScheduleService schedules) : Controller
         return schedules.ExecuteAsync(id, User.Identity!.Name!, "delete", revision, null, token);
     }
 }
+
+/// <summary>排程啟停的內容。</summary>
+internal sealed record ScheduleEnabledRequest(bool Enabled);

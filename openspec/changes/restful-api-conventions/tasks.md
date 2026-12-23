@@ -18,7 +18,7 @@
 ## 4. 設備鎖、排程、能源、授權
 
 - [x] 4.1 設備鎖接手改 `PUT /api/equipment/{id}/lock` `{takeover:true}`；更新 `EditLockNotice` 等前端與 `equipment-locks.mjs`，驗證接手、權限與舊路徑 404。
-- [ ] 4.2 排程啟停改 `PATCH /api/control/schedules/{id}` `{enabled}`、發布改 `POST .../revisions`（201）；更新前端排程頁與 `equipment-schedule.mjs`，驗證規格「停用排程」。
+- [x] 4.2 排程啟停改 `PATCH /api/control/schedules/{id}` `{enabled}`、發布改 `POST .../revisions`（201）；更新前端排程頁與 `equipment-schedule.mjs`，驗證規格「停用排程」。
 - [ ] 4.3 需量試算 `POST /api/energy/demand/simulation-previews`、授權匯入 `PUT /api/licensing/license`；更新前端與 `demand-configuration.mjs`、`licensing.mjs`。
 
 ## 5. 登入稽核

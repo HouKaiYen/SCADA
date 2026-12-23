@@ -34,6 +34,11 @@ export async function verifyEquipmentControl(client, url, administrator) {
     headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) },
     body: JSON.stringify(body),
   });
+  const patch = (path, body, cookie) => fetch(url + path, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) },
+    body: JSON.stringify(body),
+  });
   const account = { username: 'control-viewer', password: 'ControlViewer2026!' };
   assert.equal((await post('/api/accounts', { ...account, role: 'viewer' }, administrator)).status, 201);
   const session = await post('/api/sessions', account);
@@ -139,11 +144,11 @@ export async function verifyEquipmentControl(client, url, administrator) {
   // 只能調整時間：目標不變時接受
   const later = { ...definition, firstAt: new Date(Date.now() + 13000).toISOString() };
   assert.equal((await editDraft(later, 1, viewer)).status, 200);
-  assert.equal((await post(schedule + '/publish?revision=2', {}, viewer)).status, 403);
+  assert.equal((await post(schedule + '/revisions?revision=2', {}, viewer)).status, 403);
   const unauthorized = { ...later, targets: [...later.targets, { pointId: speed, action: 'set-speed' }] };
   assert.equal((await editDraft(unauthorized, 2, viewer)).status, 403);
-  assert.equal((await post(schedule + '/enable?revision=2', {}, viewer)).status, 403);
-  assert.equal((await post(schedule + '/disable?revision=2', {}, viewer)).status, 403);
+  assert.equal((await patch(schedule + '?revision=2', { enabled: true }, viewer)).status, 403);
+  assert.equal((await patch(schedule + '?revision=2', { enabled: false }, viewer)).status, 403);
   assert.equal((await fetch(url + schedule + '?revision=2', { method: 'DELETE', headers: { Cookie: viewer } })).status, 403);
   const stored = await (await fetch(url + schedule, { headers: { Cookie: viewer } })).json();
   assert.equal(stored.revision, 2);
@@ -151,8 +156,8 @@ export async function verifyEquipmentControl(client, url, administrator) {
   assert.equal(stored.published, null);
   assert.equal(stored.draft.targets.length, 1);
   await assign('viewer');
-  assert.equal((await post(schedule + '/publish?revision=2', {})).status, 401);
-  assert.equal((await post(schedule + '/publish?revision=2', {}, viewer)).status, 403);
+  assert.equal((await post(schedule + '/revisions?revision=2', {})).status, 401);
+  assert.equal((await post(schedule + '/revisions?revision=2', {}, viewer)).status, 403);
   const managedRunId = 'managed:' + scheduleId.replaceAll('-', '') + ':' + run.replaceAll('-', '');
   const rejectedState = await client.query(
     'SELECT "Revision", "Published", "Enabled" FROM scada_managed_schedules WHERE "Id" = $1', [scheduleId],
@@ -162,8 +167,13 @@ export async function verifyEquipmentControl(client, url, administrator) {
     'SELECT 1 FROM scada_equipment_schedule_runs WHERE "ScheduleId" = $1', [managedRunId],
   );
   assert.equal(rejectedRuns.rowCount, 0);
-  assert.equal((await post(schedule + '/publish?revision=2', {}, administrator)).status, 200);
-  assert.equal((await post(schedule + '/enable?revision=3', {}, administrator)).status, 200);
+  assert.equal((await post(schedule + '/revisions?revision=2', {}, administrator)).status, 201);
+  assert.equal((await patch(schedule + '?revision=3', { enabled: true }, administrator)).status, 200);
+  // 舊的動詞式路徑已移除
+  for (const old of ['/publish', '/enable', '/disable']) {
+    const status = (await post(schedule + old + '?revision=4', {}, administrator)).status;
+    assert.ok([404, 405].includes(status), `${old} 應已移除，實際 ${status}`);
+  }
   let executions;
   for (let attempt = 0; attempt < 200; attempt++) {
     executions = await client.query(
@@ -174,7 +184,12 @@ export async function verifyEquipmentControl(client, url, administrator) {
     await new Promise(resolve => setTimeout(resolve, 100));
   }
   assert.ok(executions.rows[0]?.CommandId);
-  assert.equal((await post(schedule + '/disable?revision=4', {}, administrator)).status, 200);
+  const disabled = await patch(schedule + '?revision=4', { enabled: false }, administrator);
+  assert.equal(disabled.status, 200);
+  const disabledBody = await disabled.json();
+  assert.equal(disabledBody.enabled, false);
+  assert.equal(disabledBody.revision, 5);
+  assert.equal(disabledBody.published.targets[0].pointId, run);
   assert.equal((await fetch(url + schedule + '?revision=5', { method: 'DELETE', headers: { Cookie: administrator } })).status, 204);
   const { rows: scheduleAudit } = await client.query(
     'SELECT "Operation", "Actor", "StatusCode" FROM scada_audit_events WHERE "Target" = $1',
@@ -183,7 +198,7 @@ export async function verifyEquipmentControl(client, url, administrator) {
   for (const [operation, actor, status] of [
     ['schedule.publish', 'anonymous', 401],
     ['schedule.publish', account.username, 403],
-    ['schedule.publish', 'admin', 200],
+    ['schedule.publish', 'admin', 201],
     ['schedule.enable', 'admin', 200],
     ['schedule.disable', 'admin', 200],
   ]) {
