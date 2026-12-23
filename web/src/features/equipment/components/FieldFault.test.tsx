@@ -43,6 +43,22 @@ describe('FieldFault', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('問題出現或消失時保留同一個輸入框，輸入中不會失去焦點', () => {
+    const view = (list: PointProblem[]) => (
+      <FieldFault problems={list} field="addressId">
+        <input aria-label="位址" />
+      </FieldFault>
+    );
+    const { rerender } = render(view(problems));
+    const input = screen.getByLabelText('位址');
+    input.focus();
+    rerender(view([]));
+    expect(screen.getByLabelText('位址')).toBe(input);
+    expect(document.activeElement).toBe(input);
+    rerender(view(problems));
+    expect(screen.getByLabelText('位址')).toBe(input);
+  });
+
   it('同一欄位有多個原因時逐項列出', () => {
     render(
       <FieldFault

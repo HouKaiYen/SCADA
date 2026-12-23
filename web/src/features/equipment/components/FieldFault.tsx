@@ -16,9 +16,10 @@ export function FieldFault({
   const own = problems.filter(
     (item) => item.field !== undefined && names.includes(item.field),
   );
-  if (own.length === 0) return <>{children}</>;
+  // 有無問題都用同一個外層元素：換成片段會讓 React 重建輸入框，輸入第一個字後就失去焦點
+  if (own.length === 0) return <div className="field-slot">{children}</div>;
   return (
-    <div className="field-fault" data-invalid>
+    <div className="field-slot field-fault" data-invalid>
       {children}
       <div className="field-bubble" role="alert">
         {own.map((item) => item.message).join('；')}
