@@ -42,6 +42,7 @@ export const categoryOf = (operation: string): RecordCategory | 'control' =>
 const loginActionCodes = {
   登入成功: 'session.create',
   登入失敗: 'session.create',
+  被速率限制: 'session.create',
   登出: 'session.delete',
   逾時: 'session.expire',
   工作階段撤銷: 'session.revoke',
@@ -59,7 +60,11 @@ const succeeded = (outcome: string) => /^2\d\d$/.test(outcome);
 export function loginAction(entry: AuditEntry): LoginAction {
   switch (entry.operation) {
     case 'session.create':
-      return succeeded(entry.outcome) ? '登入成功' : '登入失敗';
+      return succeeded(entry.outcome)
+        ? '登入成功'
+        : entry.outcome === '429'
+          ? '被速率限制'
+          : '登入失敗';
     case 'session.delete':
       return '登出';
     case 'session.expire':

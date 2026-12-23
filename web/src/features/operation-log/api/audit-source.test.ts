@@ -72,6 +72,19 @@ describe('稽核紀錄來源', () => {
     expect(page.entries.map(({ id }) => id)).toEqual(['bad']);
   });
 
+  it('指定被速率限制時只留下 429 的登入嘗試', async () => {
+    server.use(
+      http.get(base + '/api/audit', () =>
+        HttpResponse.json([
+          row({ id: 'bad', outcome: '401' }),
+          row({ id: 'limited', outcome: '429' }),
+        ]),
+      ),
+    );
+    const page = await loadLoginRecords({}, '被速率限制', client);
+    expect(page.entries.map(({ id }) => id)).toEqual(['limited']);
+  });
+
   it('設定變更類向伺服器查詢分類 config 並保留伺服器回傳的列', async () => {
     server.use(
       http.get(base + '/api/audit', ({ request }) => {

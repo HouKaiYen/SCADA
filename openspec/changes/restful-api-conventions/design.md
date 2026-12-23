@@ -30,7 +30,7 @@
 | `POST /api/auth/login` | `POST /api/sessions` | 204 + Cookie |
 | `POST /api/auth/logout` | `DELETE /api/sessions/current` | 204 |
 | `GET /api/auth/permissions` | `GET /api/sessions/current` | 內容不變 |
-| `POST /api/auth/initial-password` | `PUT /api/sessions/current/password` | 目前登入帳號換密碼；仍限本機 |
+| `POST /api/auth/initial-password` | `PUT /api/sessions/current/password` | 更換初始管理員密碼；仍限本機，行為與改名前相同 |
 | `GET/POST /api/auth/accounts` | `GET/POST /api/accounts` | |
 | `PUT /api/auth/accounts/{username}/role` | `PUT /api/accounts/{username}/role` | |
 | `/api/auth/roles`、`/api/auth/roles/{id}` | `/api/roles`、`/api/roles/{id}` | |
@@ -67,7 +67,7 @@
 
 ### 3. 登入稽核
 
-- `scada_audit_events` 新增 `source_ip`（文字，最多 45 字元，可空）與 `user_agent`（最多 512 字元，可空）兩欄（含中文註解）；`AuditMiddleware` 對所有受稽核操作都填來源 IP（`HttpContext.Connection.RemoteIpAddress`）與 User-Agent，不採信 `X-Forwarded-For`。
+- `scada_audit_events` 新增 `SourceIp`（文字，最多 45 字元，可空）與 `UserAgent`（最多 512 字元，可空）兩欄（含中文註解）；`AuditMiddleware` 對所有受稽核操作都填來源 IP（`HttpContext.Connection.RemoteIpAddress`）與 User-Agent，不採信 `X-Forwarded-For`。
 - 登入請求的執行者：由登入端點在 `HttpContext.Items` 放入輸入的帳號，中介層優先使用；不記密碼。
 - 新增操作代碼：`session.create`（登入）、`session.delete`（登出）、`session.expire`（逾時）、`session.revoke`（撤銷，對象註明原因）、`session.reset`（伺服器重啟）。
 - 逾時：`AccountSessions` 改以自己的字典保存工作階段（帳號、IP、User-Agent、到期時間），由背景服務 `SessionLifecycleWorker` 每 30 秒（`PeriodicTimer` + `TimeProvider`）呼叫 `SweepAsync`，移除到期項目並寫入 `session.expire`，時間用項目的到期時間，延遲最多約 30 秒，符合「最多 1 分鐘」。不用 `MemoryCache` 的 `PostEvictionCallback`：它只在快取被存取時才清理過期項目，沒有請求時不會寫入；自行掃描也讓單元測試能用假時鐘。伺服器自身寫入稽核透過小型介面 `IAuditLog`（以 `IServiceScopeFactory` 取得資料庫連線）。

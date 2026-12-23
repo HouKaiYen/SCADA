@@ -8,6 +8,7 @@ import {
   configOperations,
   loginAction,
   loginActions,
+  loginOperationOf,
   operationName,
   recordCategories,
   resultOf,
@@ -81,7 +82,7 @@ describe('分類與登入動作', () => {
     expect(categoryOf('control.execute')).toBe('control');
   });
 
-  it('登入動作依結果區分成功與失敗，其餘一對一', () => {
+  it('登入動作依結果區分成功、失敗與被速率限制，其餘一對一', () => {
     expect(loginAction(entry({ operation: 'session.create' }))).toBe(
       '登入成功',
     );
@@ -90,7 +91,7 @@ describe('分類與登入動作', () => {
     ).toBe('登入失敗');
     expect(
       loginAction(entry({ operation: 'session.create', outcome: '429' })),
-    ).toBe('登入失敗');
+    ).toBe('被速率限制');
     expect(loginAction(entry({ operation: 'session.delete' }))).toBe('登出');
     expect(loginAction(entry({ operation: 'session.expire' }))).toBe('逾時');
     expect(loginAction(entry({ operation: 'session.revoke' }))).toBe(
@@ -99,7 +100,9 @@ describe('分類與登入動作', () => {
     expect(loginAction(entry({ operation: 'session.reset' }))).toBe(
       '伺服器重啟',
     );
-    expect(loginActions).toHaveLength(6);
+    expect(loginActions).toHaveLength(7);
+    expect(loginActions).toContain('被速率限制');
+    expect(loginOperationOf('被速率限制')).toBe('session.create');
   });
 
   it('結果：2xx 成功、429 被速率限制、其餘失敗', () => {
