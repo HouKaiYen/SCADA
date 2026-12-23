@@ -10,6 +10,11 @@ internal static class AuditRequestDetails
     /// <summary>登入端點把使用者輸入的帳號放進 HttpContext.Items 的鍵；密碼不得放入。</summary>
     public const string LoginNameKey = "audit.login-name";
 
+    /// <summary>只用連線的遠端位址，不採信用戶端自帶的 X-Forwarded-For。</summary>
+    public static string? SourceIpOf(HttpContext context) =>
+        context.Connection.RemoteIpAddress is { } address
+            ? (address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address).ToString() : null;
+
     public static string? LimitUserAgent(string? userAgent) =>
         string.IsNullOrEmpty(userAgent) ? null : userAgent.Length <= UserAgentLength ? userAgent : userAgent[..UserAgentLength];
 

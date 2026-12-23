@@ -68,6 +68,7 @@ builder.Services.AddSingleton<RealtimeSubscriptions>();
 builder.Services.AddSingleton<IRealtimeUpdates, RealtimeUpdates>();
 builder.Services.AddAccounts();
 builder.Services.AddScoped<AuditStore>();
+builder.Services.AddSingleton<IAuditLog, AuditLog>();
 builder.Services.AddLicensing();
 builder.Services.AddScoped<PointActivation>();
 builder.Services.AddMemoryCache();
@@ -77,6 +78,8 @@ builder.Services.AddScoped<IPointBindingImportTarget, PointBindingImportTarget>(
 builder.Services.AddScoped<PointBindingImports>();
 builder.Services.AddScoped<PointReferenceStore>();
 builder.Services.AddHostedService<DatabaseStartup>();
+// 須在資料庫遷移之後啟動：啟動時要寫入 session.reset 稽核。
+builder.Services.AddHostedService<SessionLifecycleWorker>();
 builder.Services.AddAcquisition();
 builder.Services.AddSingleton<EquipmentControlService>();
 builder.Services.AddSingleton<IEquipmentControl>(provider => provider.GetRequiredService<EquipmentControlService>());

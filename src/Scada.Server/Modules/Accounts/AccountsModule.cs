@@ -68,6 +68,9 @@ internal static class AccountsModule
                 StoredAccount? account = await accounts.FindAsync(username, context.HttpContext.RequestAborted);
                 if (account is null || (principal.HasClaim(InitialPasswordSession, "true") && !account.MustChange))
                 {
+                    // 帳號被移除或初始密碼已更換：舊工作階段被伺服器撤銷，記錄原因。
+                    await context.HttpContext.RequestServices.GetRequiredService<AccountSessions>().RevokeAsync(principal,
+                        account is null ? "account-removed" : "initial-password-changed", context.HttpContext.RequestAborted);
                     context.RejectPrincipal();
                     return;
                 }

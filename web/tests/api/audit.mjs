@@ -71,6 +71,22 @@ async function verifyLoginRecords(url, client) {
   assert.ok(success.SourceIp, '成功登入要記錄來源 IP');
   assert.equal(success.UserAgent, agent);
 
+  // 規格「主動登出」：登出寫入 session.delete，含帳號、來源 IP 與瀏覽器
+  const cookie = (await login('control-viewer', 'ControlViewer2026!', agent)).headers.get('set-cookie').split(';')[0];
+  assert.equal((await fetch(url + '/api/sessions/current', {
+    method: 'DELETE', headers: { Cookie: cookie, 'User-Agent': agent } })).status, 204);
+  const { rows: [logout] } = await client.query(
+    'SELECT * FROM scada_audit_events WHERE "Operation" = $1 AND "UserAgent" = $2', ['session.delete', agent]);
+  assert.equal(logout.Actor, 'control-viewer');
+  assert.equal(logout.StatusCode, 204);
+  assert.ok(logout.SourceIp);
+
+  // 伺服器啟動寫入 session.reset；初始密碼更換使舊工作階段失效時寫入 session.revoke 並註明原因
+  assert.ok((await client.query('SELECT 1 FROM scada_audit_events WHERE "Operation" = $1', ['session.reset'])).rowCount >= 1);
+  const { rows: revoked } = await client.query(
+    'SELECT "Actor", "Target" FROM scada_audit_events WHERE "Operation" = $1', ['session.revoke']);
+  assert.ok(revoked.some(row => row.Actor === 'admin' && row.Target === 'initial-password-changed'));
+
   const secret = 'Wrong-Secret-Password-9';
   const failedAgent = 'BddBrowser/1.0 (login-failed)';
   assert.equal((await login('typed-unknown-user', secret, failedAgent)).status, 401);

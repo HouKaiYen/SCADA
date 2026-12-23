@@ -35,7 +35,8 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
         }
 
         List<Claim> claims = [new(ClaimTypes.Name, account.Username), new(ClaimTypes.Role, account.Role),
-            new(AccountSessions.ClaimType, sessions.Create())];
+            new(AccountSessions.ClaimType, sessions.Create(account.Username,
+                AuditRequestDetails.SourceIpOf(HttpContext), AuditRequestDetails.LimitUserAgent(Request.Headers.UserAgent.ToString())))];
         if (account.MustChange)
         {
             claims.Add(new Claim(AccountsModule.InitialPasswordSession, "true"));
@@ -76,6 +77,7 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
     }
 
     [HttpDelete("sessions/current")]
+    [AuditedOperation("session.delete")]
     [Authorize]
     public async Task<IResult> LogoutAsync()
     {
