@@ -6,8 +6,8 @@ import {
   emptyAlarm,
   type EquipmentData,
   type Point,
-} from '../../model/equipment';
-import type { PointProblem } from '../../api/equipment-source';
+} from '@/features/equipment/model/equipment';
+import type { PointProblem } from '@/features/equipment/api/equipment-source';
 import { PointEditor } from './PointEditor';
 
 let problems: PointProblem[] = [];
@@ -130,9 +130,9 @@ describe('PointEditor 的伺服器錯誤顯示', () => {
         links={links}
       />,
     );
-    expect(long.container.querySelector('[data-invalid]')?.textContent).toContain(
-      '160',
-    );
+    expect(
+      long.container.querySelector('[data-invalid]')?.textContent,
+    ).toContain('160');
     long.unmount();
     const { container } = show();
     expect(container.querySelector('[data-invalid]')).toBeNull();
