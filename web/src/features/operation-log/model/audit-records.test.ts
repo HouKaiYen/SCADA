@@ -72,6 +72,55 @@ describe('操作中文名稱', () => {
     expect(operationName('acquisition.connection.update')).toBe('通訊連線修改');
     expect(operationName('future.thing')).toBe('future.thing');
   });
+
+  it('伺服器現有的設定變更操作代碼都有中文名稱', () => {
+    // 來自後端 AuditedOperation("…") 與執行期覆寫的操作名稱（登入類 session.* 另計）
+    const serverCodes = [
+      'account.create',
+      'account.password-change',
+      'acquisition.address.create',
+      'acquisition.address.delete',
+      'acquisition.address.update',
+      'acquisition.connection.create',
+      'acquisition.connection.delete',
+      'acquisition.connection.update',
+      'acquisition.module.create',
+      'acquisition.module.delete',
+      'acquisition.module.update',
+      'control.interlock-settings',
+      'equipment.create',
+      'equipment.delete',
+      'equipment.lock.takeover',
+      'equipment.points.publish',
+      'equipment.update',
+      'graphics.backup-export',
+      'graphics.backup-restore',
+      'graphics.bundle-export',
+      'graphics.bundle-restore',
+      'graphics.layout-save',
+      'graphics.settings-save',
+      'licensing.import',
+      'point.activation',
+      'point.binding-import',
+      'point.decode',
+      'point.rebind',
+      'role.assign',
+      'role.delete',
+      'role.save',
+      'schedule.delete',
+      'schedule.disable',
+      'schedule.edit',
+      'schedule.enable',
+      'schedule.publish',
+      'schedule.update',
+      'site.configuration.save',
+      'site.plan.upload',
+    ];
+    expect(serverCodes.filter((code) => operationName(code) === code)).toEqual(
+      [],
+    );
+    expect(configOperations).toEqual(expect.arrayContaining(serverCodes));
+  });
 });
 
 describe('分類與登入動作', () => {

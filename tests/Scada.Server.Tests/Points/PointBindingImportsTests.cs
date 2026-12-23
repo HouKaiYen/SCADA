@@ -100,6 +100,36 @@ public sealed class PointBindingImportsTests
         Assert.Single(target.Actors, actor => actor == "admin");
     }
 
+    [Fact]
+    public async Task ConcurrentAppliesLetExactlyOneProceedAndRejectTheOtherAsConflict()
+    {
+        Guid id = await CreateAsync();
+        target.ApplyDelay = TimeSpan.FromMilliseconds(100);
+
+        OperationResult[] results = await Task.WhenAll(
+            Task.Run(() => imports.ApplyAsync(id, "admin", CancellationToken.None)),
+            Task.Run(() => imports.ApplyAsync(id, "admin", CancellationToken.None)));
+
+        Assert.Single(results, result => result.Status == OperationStatus.Completed);
+        Assert.Single(results, result => result.Status == OperationStatus.Conflict);
+        Assert.Single(target.Actors, actor => actor == "admin");
+    }
+
+    [Fact]
+    public async Task AnApplyInProgressRejectsAnotherApply()
+    {
+        Guid id = await CreateAsync();
+        TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        target.ApplyGate = gate.Task;
+        Task<OperationResult> first = imports.ApplyAsync(id, "admin", CancellationToken.None);
+
+        OperationResult second = await imports.ApplyAsync(id, "admin", CancellationToken.None);
+        gate.SetResult();
+
+        Assert.Equal(OperationStatus.Conflict, second.Status);
+        Assert.Equal(OperationStatus.Completed, (await first).Status);
+    }
+
     private async Task<Guid> CreateAsync()
     {
         OperationResult created = await imports.CreateAsync("modbus", Rows, CancellationToken.None);
@@ -110,20 +140,33 @@ public sealed class PointBindingImportsTests
     {
         public List<string?> Actors { get; } = [];
         public bool FormalDataChanged { get; set; }
+        public TimeSpan ApplyDelay { get; set; }
+        public Task? ApplyGate { get; set; }
         public IReadOnlyList<PointBindingImport.Row>? LastRows { get; private set; }
         public string? LastProtocol { get; private set; }
 
-        public Task<OperationResult> ImportAsync(string? protocol, IReadOnlyList<PointBindingImport.Row> rows, string? actor,
+        public async Task<OperationResult> ImportAsync(string? protocol, IReadOnlyList<PointBindingImport.Row> rows, string? actor,
             CancellationToken token)
         {
+            if (actor is not null)
+            {
+                await (ApplyGate ?? Task.CompletedTask);
+                await Task.Delay(ApplyDelay, token);
+            }
+
+
             LastRows = rows;
             LastProtocol = protocol;
             if (actor is not null && FormalDataChanged)
             {
-                return Task.FromResult(new OperationResult(OperationStatus.Conflict, new { valid = false, published = false }));
+                return new OperationResult(OperationStatus.Conflict, new { valid = false, published = false });
             }
-            Actors.Add(actor);
-            return Task.FromResult(OperationResult.Completed(new { valid = true, published = actor is not null }));
+            lock (Actors)
+            {
+                Actors.Add(actor);
+            }
+
+            return OperationResult.Completed(new { valid = true, published = actor is not null });
         }
     }
 }
