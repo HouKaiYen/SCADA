@@ -30,8 +30,9 @@ internal sealed class ScheduleController(ScheduleService schedules) : Controller
         return schedules.ExecuteAsync(id, User.Identity!.Name!, "publish", revision, null, token);
     }
 
-    /// <summary>啟用或停用排程，回傳更新後的排程；稽核操作名稱依 enabled 為 schedule.enable 或 schedule.disable。</summary>
+    /// <summary>啟用或停用排程，回傳更新後的排程；稽核操作名稱預設 schedule.update（未登入等未進入動作的請求），動作內依 enabled 覆寫為 schedule.enable 或 schedule.disable。</summary>
     [HttpPatch]
+    [AuditedOperation("schedule.update")]
     public Task<IResult> SetEnabledAsync([FromRoute] Guid id, [FromQuery] int revision, [FromBody] ScheduleEnabledRequest body,
         CancellationToken token)
     {

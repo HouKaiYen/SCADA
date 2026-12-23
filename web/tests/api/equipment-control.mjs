@@ -157,6 +157,7 @@ export async function verifyEquipmentControl(client, url, administrator) {
   assert.equal(stored.draft.targets.length, 1);
   await assign('viewer');
   assert.equal((await post(schedule + '/revisions?revision=2', {})).status, 401);
+  assert.equal((await patch(schedule + '?revision=2', { enabled: true })).status, 401);
   assert.equal((await post(schedule + '/revisions?revision=2', {}, viewer)).status, 403);
   const managedRunId = 'managed:' + scheduleId.replaceAll('-', '') + ':' + run.replaceAll('-', '');
   const rejectedState = await client.query(
@@ -197,6 +198,7 @@ export async function verifyEquipmentControl(client, url, administrator) {
   );
   for (const [operation, actor, status] of [
     ['schedule.publish', 'anonymous', 401],
+    ['schedule.update', 'anonymous', 401],
     ['schedule.publish', account.username, 403],
     ['schedule.publish', 'admin', 201],
     ['schedule.enable', 'admin', 200],
