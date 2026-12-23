@@ -355,7 +355,7 @@ async function verifyPointAlarms(client, url, send, errorCodes, page) {
   const { rows: [device] } = await client.query(`
     INSERT INTO scada_devices (category_code, name, protocol) VALUES ('hvac', 'Simulated AHU', 'simulation') RETURNING id`);
   const source = {};
-  for (const key of ['fault', 'temp', 'mode']) {
+  for (const key of ['fault', 'temp', 'mode', 'trip', 'level']) {
     const address = crypto.randomUUID();
     const { rows: [point] } = await client.query(`
       WITH new_point AS (INSERT INTO scada_points (device_id, name, enabled) VALUES ($1, $2, false) RETURNING id)
@@ -367,7 +367,7 @@ async function verifyPointAlarms(client, url, send, errorCodes, page) {
   const equipment = crypto.randomUUID();
   assert.equal((await send('POST', '/api/equipment', { id: equipment, name: '空調箱 AHU-A', subsystemId: 'hvac', pageId: page })).status, 201);
   const path = '/api/equipment/' + equipment + '/points';
-  const id = { fault: crypto.randomUUID(), temp: crypto.randomUUID(), mode: crypto.randomUUID() };
+  const id = { fault: crypto.randomUUID(), temp: crypto.randomUUID(), mode: crypto.randomUUID(), trip: crypto.randomUUID(), level: crypto.randomUUID() };
   const points = [
     { id: id.fault, name: '故障', addressId: source.fault.id, decode: { mode: 'direct' },
       alarm: { enabled: true, condition: 'on', text: '空調箱故障', level: 1 } },
@@ -376,8 +376,15 @@ async function verifyPointAlarms(client, url, send, errorCodes, page) {
     { id: id.mode, name: '運轉模式', addressId: source.mode.id, decode: { mode: 'codeMap' },
       states: [{ code: 0, text: '停止' }, { code: 1, text: '運轉', level: 5 }, { code: 2, text: '故障', level: 1 }],
       alarm: { enabled: true, condition: 'code', text: '運轉模式', level: 3 } },
+    // 常閉故障接點：反向後邏輯值 1＝故障，原始值 0 時應警報
+    { id: id.trip, name: '常閉故障', addressId: source.trip.id, decode: { mode: 'direct', invert: true },
+      alarm: { enabled: true, condition: 'on', text: '常閉接點故障', level: 1 } },
+    { id: id.level, name: '水位', addressId: source.level.id, decode: { mode: 'registers', format: 'uint16' },
+      alarm: { enabled: true, condition: 'below', threshold: 20, text: '低水位', level: 3 } },
   ];
   for (const key of ['fault', 'temp', 'mode']) await set(key, 0);
+  await set('trip', 1);
+  await set('level', 50);
   const published = await send('PUT', path, { revision: 0, runPointId: null, cardRows: [], points });
   assert.equal(published.status, 200, await published.clone().text());
 
@@ -393,6 +400,8 @@ async function verifyPointAlarms(client, url, send, errorCodes, page) {
     ['空調箱故障', 1, 'equals', null, 1, null],
     ['運轉模式：故障', 1, 'equals', null, 2, 2],
     ['運轉模式：運轉', 5, 'equals', null, 1, 1],
+    ['常閉接點故障', 1, 'equals', null, 1, null],
+    ['低水位', 3, 'below', 20, 0, null],
   ].sort((a, b) => a[0].localeCompare(b[0])), '每個條件與有等級的代碼各一條規則，停止沒有等級不產生規則');
   const all = await rules();
   assert.ok(all.every(row => row.category === 'hvac' && row.page_path === '/monitoring/subsystems/hvac?page=' + page));
@@ -423,7 +432,15 @@ async function verifyPointAlarms(client, url, send, errorCodes, page) {
   await eventOf('運轉模式：故障', false);
   await set('mode', 0);
   await eventOf('運轉模式：運轉', false);
-  console.log('PASS: equipment-points / point alarms create rules and trigger by condition, threshold and code');
+  await set('trip', 0);
+  await eventOf('常閉接點故障', true);
+  await set('trip', 1);
+  await eventOf('常閉接點故障', false);
+  await set('level', 10);
+  await eventOf('低水位', true);
+  await set('level', 40);
+  await eventOf('低水位', false);
+  console.log('PASS: equipment-points / point alarms trigger above, below, by code and inverted contact');
 
   // 資料不完整：讀值無效時警報維持發生並標示不完整，恢復有效且正常後才恢復
   await set('temp', 30);
