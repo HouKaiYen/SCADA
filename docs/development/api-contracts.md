@@ -98,12 +98,12 @@
 | `PUT /api/graphics/{slug}/backup?expectedVersion=N` | 管理員送入原始 JSON 恢復同一 slug。建立缺少的頁面時省略 `expectedVersion`。資料版本、摘要、素材或引用不符回傳 400，頁面修訂衝突回傳 409 |
 | `GET /api/graphics/backup/bundle` | 管理員下載多頁圖控 JSON，包含每頁原修訂號、素材與點位引用 |
 | `PUT /api/graphics/backup/bundle` | 管理員送 `{bundle,expectedVersions}`，整批恢復圖控 |
-| `POST /api/alarms/rules` | 具匯入權限可送 `{name,category,priority,pagePath,sources}`，來源為 `{pointId,activeValue}` |
-| `GET /api/alarms/points` | 規則可引用的點位清單 |
-| `GET /api/alarms/live` | 即時警報快照 |
-| `GET /api/alarms/history` | 選填 `from,to,category,pointId,deviceId,priority,limit,offset` |
-| `GET /api/alarms/{id}/event` | `{alarm,playlistPath}`，未具攝影機權限時不提供播放清單路徑 |
-| `POST /api/alarms/{id}/acknowledge` | 具控制權限可確認警報 |
+| `POST /api/alarm-rules` | 具匯入權限可送 `{name,category,priority,pagePath,sources}`，來源為 `{pointId,activeValue}` |
+| `GET /api/alarm-source-points` | 規則可引用的點位清單 |
+| `GET /api/alarms?state=active` | 即時警報快照 |
+| `GET /api/alarms` | 預設 `state=all`（歷史）；選填 `from,to,category,pointId,deviceId,priority,limit,offset` |
+| `GET /api/alarms/{id}` | `{alarm,playlistPath}`，未具攝影機權限時不提供播放清單路徑 |
+| `PUT /api/alarms/{id}/acknowledgement` | 具控制權限可確認警報，重複確認仍回 204 |
 | `GET /api/cameras/{camera}/{asset}` | 具攝影機權限可讀取同來源 HLS 播放清單或影像分段 |
 
 模擬點位改綁時，`expectedAddress` 需與目前位址相同。原位址已變更或新位址已被占用時回傳 `409`。填入目前位址則回傳 `200`，省略位址異動紀錄。找不到點位或點位類型未支援時回傳 `404`。
@@ -201,7 +201,7 @@ SignalR Hub 路徑為 `/hubs/realtime`，同來源客戶端使用登入 Cookie�
 | 伺服器事件 | 參數 | 收到事件後 |
 |---|---|---|
 | `PointSamplesChanged` | 無 | 重新讀取目前開啟的 `/api/graphics/{slug}/samples` 或 `/api/points/{pointId}/latest` |
-| `AlarmsChanged` | 無 | 重新讀取 `/api/alarms/live`，需要時更新已開啟的警報詳情 |
+| `AlarmsChanged` | 無 | 重新讀取 `/api/alarms?state=active`，需要時更新已開啟的警報詳情 |
 
 各事件會在資料寫入成功後送出。未啟用逐頁訂閱的連線持續接收上述通知。所有登入連線都保留 `AlarmsChanged`，控制與設定仍由 HTTP API 處理。
 

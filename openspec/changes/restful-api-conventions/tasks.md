@@ -8,7 +8,7 @@
 
 ## 2. 警報
 
-- [ ] 2.1 `live`／`history` 合併為 `GET /api/alarms?state=`，`{id}/event` → `GET /api/alarms/{id}`，確認 → `PUT /api/alarms/{id}/acknowledgement`（重複確認仍 204），`rules` → `/api/alarm-rules`，`points` → `/api/alarm-source-points`；更新前端警報清單、歷史、確認與群組設定與 `alarms.mjs`、`equipment-points.mjs`。BDD 驗證規格「確認警報」含冪等。
+- [x] 2.1 `live`／`history` 合併為 `GET /api/alarms?state=`，`{id}/event` → `GET /api/alarms/{id}`，確認 → `PUT /api/alarms/{id}/acknowledgement`（重複確認仍 204），`rules` → `/api/alarm-rules`，`points` → `/api/alarm-source-points`；更新前端警報清單、歷史、確認與群組設定與 `alarms.mjs`、`equipment-points.mjs`。BDD 驗證規格「確認警報」含冪等。
 
 ## 3. 點位、控制與匯入
 

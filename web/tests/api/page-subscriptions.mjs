@@ -116,10 +116,10 @@ export async function verifyPageSubscriptions(database, url, administrator) {
     assert.equal(pending(second, update), false);
     assert.equal(pending(first, 'PointSamplesChanged'), false);
     assert.equal(pending(second, 'PointSamplesChanged'), false);
-    const alarms = await (await api('/api/alarms/live')).json();
+    const alarms = await (await api('/api/alarms?state=active')).json();
     const alarm = alarms.find(item => !item.acknowledgedAt);
     assert.ok(alarm);
-    assert.equal((await api('/api/alarms/' + alarm.id + '/acknowledge', administrator, 'POST')).status, 204);
+    assert.equal((await api('/api/alarms/' + alarm.id + '/acknowledgement', administrator, 'PUT')).status, 204);
     for (const client of [legacy, first]) {
       assert.deepEqual((await client.wait(frame => frame.target === 'AlarmsChanged')).arguments, []);
     }

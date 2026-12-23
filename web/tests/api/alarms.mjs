@@ -29,14 +29,14 @@ export async function verifyAlarms(client, url, administrator, cameraViewer, tak
 
   async function rule(name, priority, members, pagePath = '/graphics/3f') {
     const input = { name, priority, category: 'fire', pagePath, sources: members };
-    const response = await send('/api/alarms/rules', { method: 'POST', body: JSON.stringify(input) });
+    const response = await send('/api/alarm-rules', { method: 'POST', body: JSON.stringify(input) });
     assert.equal(response.status, 201);
     return (await response.json()).id;
   }
 
   async function waitFor(ruleId, predicate) {
     for (let attempt = 0; attempt < 90; attempt++) {
-      const response = await send('/api/alarms/live');
+      const response = await send('/api/alarms?state=active');
       assert.equal(response.status, 200);
       const rows = (await response.json()).filter((entry) => entry.ruleId === ruleId);
       if (rows.length === 1 && predicate(rows[0])) return rows[0];
@@ -45,9 +45,9 @@ export async function verifyAlarms(client, url, administrator, cameraViewer, tak
     assert.fail('Alarm did not reach the expected state.');
   }
 
-  assert.equal((await fetch(url + '/api/alarms/live')).status, 401);
-  assert.equal((await fetch(url + '/api/alarms/points')).status, 401);
-  const catalog = await send('/api/alarms/points');
+  assert.equal((await fetch(url + '/api/alarms?state=active')).status, 401);
+  assert.equal((await fetch(url + '/api/alarm-source-points')).status, 401);
+  const catalog = await send('/api/alarm-source-points');
   assert.equal(catalog.status, 200);
   assert.ok((await catalog.json()).some((item) => item.pointId === corridor.pointId && item.deviceId === device.id));
   for (const source of sources) await set(source, 0);
@@ -57,7 +57,7 @@ export async function verifyAlarms(client, url, administrator, cameraViewer, tak
 
   await set(corridor, 1);
   const raised = await waitFor(fire, (item) => item.triggeredPointIds.includes(corridor.pointId));
-  const eventApi = '/api/alarms/' + raised.id + '/event';
+  const eventApi = '/api/alarms/' + raised.id;
   assert.equal((await fetch(url + eventApi)).status, 401, '攝影機事件資料應受登入保護');
   const eventPage = await send(eventApi);
   assert.equal(eventPage.status, 200);
@@ -86,7 +86,7 @@ export async function verifyAlarms(client, url, administrator, cameraViewer, tak
   await waitFor(equipmentFault, (item) => item.triggeredPointIds.includes(fault.pointId));
   const individualAlarm = await waitFor(standalone, (item) => item.triggeredPointIds.includes(individual.pointId));
   assert.equal(individualAlarm.pagePath, '/graphics/3f');
-  const restricted = await fetch(url + '/api/alarms/' + individualAlarm.id + '/event', {
+  const restricted = await fetch(url + '/api/alarms/' + individualAlarm.id, {
     headers: { Cookie: cameraViewer },
   });
   assert.equal(restricted.status, 200);
@@ -111,13 +111,23 @@ export async function verifyAlarms(client, url, administrator, cameraViewer, tak
   await set(lobby, 0);
   const recovered = await waitFor(fire, (item) => !!item.recoveredAt);
   assert.equal(recovered.acknowledgedAt, null);
-  assert.equal((await send('/api/alarms/' + recovered.id + '/acknowledge', { method: 'POST' })).status, 204);
+  const acknowledgement = '/api/alarms/' + recovered.id + '/acknowledgement';
+  assert.equal((await send(acknowledgement, { method: 'PUT' })).status, 204);
+  assert.equal((await send(acknowledgement, { method: 'PUT' })).status, 204, '重複確認仍為 204（冪等）');
+  assert.equal((await send('/api/alarms/' + recovered.id + '/acknowledge', { method: 'POST' })).status, 404);
+  assert.equal((await send('/api/alarms/live')).status, 404);
+  assert.equal((await send('/api/alarms/history')).status, 404);
+  assert.equal((await send('/api/alarms/' + recovered.id + '/event')).status, 404);
+  // POST 到 GET 資源路徑時框架回 405，仍表示舊的建立路徑已不存在
+  assert.ok([404, 405].includes((await send('/api/alarms/rules', { method: 'POST', body: '{}' })).status));
+  assert.equal((await send('/api/alarms/points')).status, 404);
+  assert.equal((await send('/api/alarms?state=bogus')).status, 400);
   assert.equal((await (await send(eventApi)).json()).alarm.acknowledgedBy, 'admin');
 
   const query = new URLSearchParams({
     category: 'fire', deviceId: device.id, pointId: corridor.pointId, priority: '5', from: raised.raisedAt,
   });
-  const response = await send('/api/alarms/history?' + query);
+  const response = await send('/api/alarms?' + query);
   assert.equal(response.status, 200);
   const history = await response.json();
   assert.equal(history.length, 1);
