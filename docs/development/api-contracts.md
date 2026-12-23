@@ -83,8 +83,8 @@
 | `GET /api/points/{id}/binding/modbus`、`PUT /api/points/{id}/binding/modbus` | 讀取或用 `{expectedAddress,address}` 改綁 Modbus。位址為 `{area,address}` |
 | `GET /api/points/{id}/binding/bacnet`、`PUT /api/points/{id}/binding/bacnet` | 讀取或用 `{expectedAddress,address}` 改綁 BACnet。位址為 `{objectType,objectInstance,propertyId}` |
 | `GET /api/points/{id}/references` | 具匯入權限可查詢關聯，回傳 `{pointId,references}`，圖控項目依使用者可見頁面篩選 |
-| `POST /api/points/binding-import/preview` | 具匯入權限可預覽 CSV 或 Excel 模擬點位改綁 |
-| `POST /api/points/binding-import/publish` | 具匯入權限可重新驗證並發布，任一資料列有問題時整批回傳 409 |
+| `POST /api/point-binding-imports` | 具匯入權限上傳 CSV 或 Excel 點表（可加 `?protocol=modbus 或 bacnet`），回 201 與 `Location`，內容含 `id`、`status: preview` 與每列檢查結果；正式資料不變，內容暫存 30 分鐘 |
+| `PATCH /api/point-binding-imports/{id}` | 送 `{status:"applied"}` 套用暫存內容。正式資料已被改動或已套用過回 409（整批不套用），過期或不存在回 404，其他狀態值回 400 |
 | `GET /api/points/{id}/decoding` | 具匯入權限可讀取衍生點規則與修訂號 |
 | `PUT /api/points/{id}/decoding` | 送 `{revision,rule}`。新建時使用修訂號 0，另提供 `deviceId,name` |
 | `POST /api/point-decoding-previews` | 送 `rule`，回傳原始來源和解碼結果及品質 |

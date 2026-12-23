@@ -13,41 +13,61 @@ export async function verifyPointBindingImport(url, administrator) {
   const next = 'test,import-' + crypto.randomUUID();
   const csv = (address, expected = before) => 'pointId,expectedAddress,address\r\n'
     + `${pointId},${expected},"${address}"\r\n`;
-  const upload = (operation, content, filename = 'points.csv', session = headers) => {
+  const upload = (content, filename = 'points.csv', session = headers) => {
     const form = new FormData();
     form.set('file', new Blob([content]), filename);
-    return fetch(url + '/api/points/binding-import/' + operation, { method: 'POST', headers: session, body: form });
+    return fetch(url + '/api/point-binding-imports', { method: 'POST', headers: session, body: form });
   };
-  assert.equal((await upload('publish', csv(next), 'points.csv', {})).status, 401);
+  const apply = (id, session = headers, status = 'applied') => fetch(url + '/api/point-binding-imports/' + id, {
+    method: 'PATCH', headers: { ...session, 'Content-Type': 'application/json' }, body: JSON.stringify({ status }),
+  });
+  const create = async content => (await upload(content)).json();
+  for (const operation of ['preview', 'publish']) {
+    const retired = await fetch(url + '/api/points/binding-import/' + operation, { method: 'POST', headers });
+    assert.equal(retired.status, 404);
+  }
+  assert.equal((await upload(csv(next), 'points.csv', {})).status, 401);
   const login = await fetch(url + '/api/sessions', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username: 'control-viewer', password: 'ControlViewer2026!' }),
   });
   assert.equal(login.status, 204);
   const viewer = { Cookie: login.headers.get('set-cookie').split(';')[0] };
-  assert.equal((await upload('publish', csv(next), 'points.csv', viewer)).status, 403);
-  const occupied = await upload('publish', csv('control-test-Run'));
-  assert.equal(occupied.status, 409);
-  assert.equal((await occupied.json()).rows[0].error, 'addressInUse');
-  const preview = await upload('preview', csv(next));
-  assert.equal(preview.status, 200);
+  assert.equal((await upload(csv(next), 'points.csv', viewer)).status, 403);
+  const preview = await upload(csv(next));
+  assert.equal(preview.status, 201);
   const previewResult = await preview.json();
+  assert.equal(previewResult.status, 'preview');
   assert.equal(previewResult.valid, true);
+  assert.equal(preview.headers.get('location'), '/api/point-binding-imports/' + previewResult.id);
   assert.equal(previewResult.rows[0].referencesPath, '/api/points/' + pointId + '/references');
   assert.equal(await current(), before);
-  const excel = await upload('preview', workbook, 'points.xlsx');
-  assert.equal(excel.status, 200);
-  assert.equal((await excel.json()).rows[0].error, 'unsupportedPoint');
-  assert.equal((await upload('preview', 'invalid workbook', 'points.xlsx')).status, 400);
-  const batch = csv(next) + '00000000-0000-0000-0000-000000000001,before,after\r\n';
-  assert.equal((await upload('publish', batch)).status, 409);
+  assert.equal((await apply(previewResult.id, {})).status, 401);
+  assert.equal((await apply(previewResult.id, viewer)).status, 403);
+  assert.equal((await apply(previewResult.id, headers, 'preview')).status, 400);
+  assert.equal((await apply(crypto.randomUUID())).status, 404);
   assert.equal(await current(), before);
-  const applied = await upload('publish', csv(next));
+  const occupied = await create(csv('control-test-Run'));
+  const rejected = await apply(occupied.id);
+  assert.equal(rejected.status, 409);
+  assert.equal((await rejected.json()).rows[0].error, 'addressInUse');
+  const excel = await upload(workbook, 'points.xlsx');
+  assert.equal(excel.status, 201);
+  assert.equal((await excel.json()).rows[0].error, 'unsupportedPoint');
+  assert.equal((await upload('invalid workbook', 'points.xlsx')).status, 400);
+  const batch = await create(csv(next) + '00000000-0000-0000-0000-000000000001,before,after\r\n');
+  assert.equal((await apply(batch.id)).status, 409);
+  assert.equal(await current(), before);
+  const applied = await apply(previewResult.id);
   assert.equal(applied.status, 200);
-  assert.equal((await applied.json()).published, true);
+  const appliedResult = await applied.json();
+  assert.equal(appliedResult.published, true);
+  assert.equal(appliedResult.status, 'applied');
   assert.equal(await current(), next);
-  assert.equal((await upload('publish', csv(next))).status, 409);
+  assert.equal((await apply(previewResult.id)).status, 409);
+  const stale = await create(csv(next));
+  assert.equal((await apply(stale.id)).status, 409);
   const changes = await (await fetch(binding + '/changes', { headers })).json();
   assert.ok(changes.some(change => change.previousAddress === before && change.address === next && change.actor === 'admin'));
-  console.log('PASS: point-management / CSV publish, Excel preview, conflict and atomic rejection');
+  console.log('PASS: point-management / two-stage CSV import, Excel preview, conflict and atomic rejection');
 }

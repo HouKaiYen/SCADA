@@ -467,7 +467,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/points/binding-import/preview': {
+  '/api/point-binding-imports': {
     parameters: {
       query?: never;
       header?: never;
@@ -516,7 +516,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/points/binding-import/publish': {
+  '/api/point-binding-imports/{id}': {
     parameters: {
       query?: never;
       header?: never;
@@ -525,28 +525,24 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    post: {
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: {
       parameters: {
-        query?: {
-          protocol?: string;
-        };
+        query?: never;
         header?: never;
-        path?: never;
+        path: {
+          id: string;
+        };
         cookie?: never;
       };
       requestBody: {
         content: {
-          'application/x-www-form-urlencoded': {
-            ContentType?: string;
-            ContentDisposition?: string;
-            Headers?: {
-              [key: string]: string[];
-            };
-            /** Format: int64 */
-            Length?: number | string;
-            Name?: string;
-            FileName?: string;
-          };
+          'application/json': components['schemas']['PointBindingImportControllerImportPatch'];
+          'text/json': components['schemas']['PointBindingImportControllerImportPatch'];
+          'application/*+json': components['schemas']['PointBindingImportControllerImportPatch'];
         };
       };
       responses: {
@@ -559,10 +555,6 @@ export interface paths {
         };
       };
     };
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
     trace?: never;
   };
   '/api/points/{id}/references': {
@@ -3555,6 +3547,9 @@ export interface components {
     PointBindingControllerBindingInput: {
       expectedAddress: null | string;
       address: null | string;
+    };
+    PointBindingImportControllerImportPatch: {
+      status: null | string;
     };
     /** @enum {unknown} */
     PointDecodingMode:
