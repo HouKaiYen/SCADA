@@ -49,7 +49,7 @@ describe('LicensePage', () => {
   it('有效授權檔匯入後顯示新額度', async () => {
     open({ active: false });
     server.use(
-      http.post(at('/api/licensing/import'), () =>
+      http.put(at('/api/licensing/license'), () =>
         HttpResponse.json({ version: 1, hostId: host, pointLimit: 300 }),
       ),
     );
@@ -64,7 +64,7 @@ describe('LicensePage', () => {
   it('伺服器拒絕的授權檔顯示一致的錯誤，授權不變', async () => {
     open({ active: false });
     server.use(
-      http.post(at('/api/licensing/import'), () =>
+      http.put(at('/api/licensing/license'), () =>
         HttpResponse.json({ error: 'bad' }, { status: 400 }),
       ),
     );

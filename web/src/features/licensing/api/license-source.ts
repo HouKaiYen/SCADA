@@ -47,7 +47,7 @@ export async function importLicense(
 ): Promise<LicenseGrant> {
   try {
     return toGrant(
-      await send(client.POST('/api/licensing/import', { body: document })),
+      await send(client.PUT('/api/licensing/license', { body: document })),
     );
   } catch (error) {
     if (error instanceof ValidationError)

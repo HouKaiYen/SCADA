@@ -40,8 +40,8 @@ export async function verifyLicensing(url, cookie) {
   const target = await request.json();
 
   async function upload(document, session = cookie) {
-    return fetch(endpoint + 'import', {
-      method: 'POST',
+    return fetch(endpoint + 'license', {
+      method: 'PUT',
       headers: { Cookie: session, 'Content-Type': 'application/json' },
       body: JSON.stringify(document),
     });
@@ -52,6 +52,12 @@ export async function verifyLicensing(url, cookie) {
   const reissued = issue(target, 10);
   assert.equal((await upload(reissued, '')).status, 401);
   assert.equal((await upload(reissued)).status, 200);
+  const removed = await fetch(endpoint + 'import', {
+    method: 'POST',
+    headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+    body: JSON.stringify(reissued),
+  });
+  assert.ok([404, 405].includes(removed.status), `舊匯入路徑應已移除，實際 ${removed.status}`);
 
   const invalidSignature = { ...reissued, signature: Buffer.alloc(384).toString('base64') };
   assert.equal((await upload(invalidSignature)).status, 400);

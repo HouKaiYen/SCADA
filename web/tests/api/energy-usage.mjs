@@ -52,11 +52,13 @@ export async function verifyEnergyUsage(database, url, administrator) {
       { at: '2026-01-01T00:00:01Z', kilowatts: 80 },
     ],
   };
-  const replay = (body, authenticated = true) => fetch(simulation, {
+  const replay = (body, authenticated = true) => fetch(url + '/api/energy/demand/simulation-previews', {
     method: 'POST', headers: authenticated ? headers : { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
   assert.equal((await replay(input, false)).status, 401);
+  const oldReplay = await fetch(simulation, { method: 'POST', headers, body: JSON.stringify(input) });
+  assert.ok([404, 405].includes(oldReplay.status), `舊試算路徑應已移除，實際 ${oldReplay.status}`);
   assert.equal((await replay({ ...input, stageCount: null })).status, 400);
   const result = await replay(input);
   assert.equal(result.status, 200);

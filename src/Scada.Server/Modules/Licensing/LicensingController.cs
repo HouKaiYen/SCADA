@@ -26,7 +26,7 @@ internal sealed class LicensingController(IHostIdentity hostIdentity, LicensingS
         return grant is null ? Results.Ok(new { active = false }) : Results.Ok(grant);
     }
 
-    [HttpPost("import")]
+    [HttpPut("license")]
     [AuditedOperation("licensing.import", "offline-license")]
     public async Task<IResult> ImportAsync([FromBody] OfflineLicense.Document document, CancellationToken cancellationToken)
     {
