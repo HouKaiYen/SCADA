@@ -18,6 +18,7 @@
 
 - [ ] 3.1 監控的子系統頁面、點位總表、能源管理與總覽改用畫面訂閱，斷線重連時重新讀取快照。在瀏覽器以 NModbus 模擬從站驗證讀值即時更新與切換畫面。
   - 進度（2026-12-18）：子系統頁面已改用快照並每 5 秒輪詢更新（`pageScreensQuery`）；改為 `SubscribeScreen` 推送、點位總表、能源管理與總覽尚未做。
+  - 進度（2026-12-23）：子系統頁面改用 `SubscribeScreen` 推送，移除 5 秒輪詢；切換頁面、`ScreenSnapshotRequired` 與斷線恢復時重新讀取快照，推送依版本合併（`subscribeScreen`、`useScreenSubscription`、`applyScreenChanges`），有單元測試。尚未做：瀏覽器以 NModbus 模擬從站實測、點位總表、能源管理與總覽（依賴 1.1、1.3）。
 - [ ] 3.2 彈窗、警報聲與自動跳頁改由 `AlarmEvent` 觸發，取代 `auto-jump.ts` 的 BroadcastChannel 預覽來源。在瀏覽器驗證重大警報彈窗並跳頁、他人確認後停止警報聲。
 
 ## 4. 驗收

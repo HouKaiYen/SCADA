@@ -62,10 +62,42 @@ export function pointOnline(point: Point, data: EquipmentData) {
 export function applyReadings(
   readings: Readonly<Record<string, number | string>>,
   offline: readonly string[],
+  versions: Readonly<Record<string, string>> = {},
 ) {
   for (const key of Object.keys(demoReadings)) delete demoReadings[key];
   Object.assign(demoReadings, readings);
   for (const key of Object.keys(offlinePoints)) delete offlinePoints[key];
   for (const id of offline) offlinePoints[id] = true;
+  readingVersions.clear();
+  for (const [id, version] of Object.entries(versions))
+    readingVersions.set(id, version);
+}
+
+/** 各點位目前讀值的版本（固定格式的 UTC 字串，可用字串順序比較），避免較舊的推送覆蓋較新的讀值。 */
+const readingVersions = new Map<string, string>();
+
+/** 即時推送的一筆讀值，已換算成畫面使用的原始值；離線時沒有讀值。 */
+export type ReadingChange = {
+  readonly pointId: string;
+  readonly value: number | undefined;
+  readonly online: boolean;
+  readonly version: string | null;
+};
+
+/** 套用即時推送的讀值，只採用版本較新的；有任何變更時回傳 true。 */
+export function applyReadingChanges(changes: readonly ReadingChange[]) {
+  let applied = false;
+  for (const { pointId, value, online, version } of changes) {
+    const current = readingVersions.get(pointId);
+    if (version === null || (current !== undefined && version <= current))
+      continue;
+    readingVersions.set(pointId, version);
+    if (value === undefined) delete demoReadings[pointId];
+    else demoReadings[pointId] = value;
+    if (online) delete offlinePoints[pointId];
+    else offlinePoints[pointId] = true;
+    applied = true;
+  }
+  return applied;
 }
 export const demoReadFaults: Readonly<Record<string, ReadFault>> = {};

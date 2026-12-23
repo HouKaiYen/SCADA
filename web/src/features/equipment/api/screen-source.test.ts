@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { toScreenSnapshot } from './screen-source';
+import { toReadingChanges, toScreenSnapshot } from './screen-source';
 
 const body = {
   screen: 'page:lighting:p1',
@@ -82,4 +82,58 @@ test('沒有讀值或讀值為空的點位不列入', () => {
     samples: [{ pointId: 'switch', value: null, quality: 'communicationLost' }],
   });
   expect(readings).toEqual({});
+});
+
+test('快照帶出各點位讀值的版本', () => {
+  const { versions } = toScreenSnapshot({
+    ...body,
+    samples: [
+      { pointId: 'switch', value: 1, quality: 'good', version: 'v2' },
+      { pointId: 'status', value: null, quality: 'noData', version: null },
+    ],
+  });
+  expect(versions).toEqual({ switch: 'v2' });
+});
+
+test('推送的讀值依點位換算：反向點位換回原始值、品質不正常為離線、不認得的點位略過', () => {
+  const { points } = toScreenSnapshot(body);
+  expect(
+    toReadingChanges(
+      [
+        {
+          pointId: 'switch',
+          value: 0,
+          quality: 'good',
+          sampledAt: 't',
+          version: 'v1',
+        },
+        {
+          pointId: 'status',
+          value: 1,
+          quality: 'good',
+          sampledAt: 't',
+          version: 'v1',
+        },
+        {
+          pointId: 'missing',
+          value: 1,
+          quality: 'good',
+          sampledAt: 't',
+          version: 'v1',
+        },
+        {
+          pointId: 'status',
+          value: null,
+          quality: 'communicationLost',
+          sampledAt: 't',
+          version: 'v2',
+        },
+      ],
+      points,
+    ),
+  ).toEqual([
+    { pointId: 'switch', value: 0, online: true, version: 'v1' },
+    { pointId: 'status', value: 0, online: true, version: 'v1' },
+    { pointId: 'status', value: undefined, online: false, version: 'v2' },
+  ]);
 });

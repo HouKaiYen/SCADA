@@ -3,7 +3,12 @@ import { useSearchParams } from 'react-router';
 import { Link } from 'react-router';
 import { useState, type ReactNode } from 'react';
 import { monitoringControlSummary } from '../control-summary';
-import { loadEquipmentData, pageScreensQuery } from '@/features/equipment';
+import {
+  applyScreenChanges,
+  loadEquipmentData,
+  pageScreensQuery,
+} from '@/features/equipment';
+import { useScreenSubscription } from '@/shared/realtime';
 import { sessionQuery } from '@/features/auth';
 import { IntercomFloorPlan } from '@/features/intercom';
 import { LightingEditor } from '@/features/lighting';
@@ -200,6 +205,7 @@ export function PreviewGraphic(props: {
       key={reloads}
       {...props}
       pages={pages}
+      onSnapshotRequired={() => void screens.refetch()}
       onReload={async () => {
         await graphics.refetch();
         setReloads((count) => count + 1);
@@ -213,11 +219,14 @@ function GraphicPages({
   editing,
   pages,
   onReload,
+  onSnapshotRequired,
 }: {
   subsystem: Subsystem;
   editing: boolean;
   pages: readonly SitePage[];
   onReload: () => void;
+  /** 即時推送要求重讀快照（畫面內容變更、斷線恢復、切換頁面） */
+  onSnapshotRequired: () => void;
 }) {
   // 網址可指定開啟的頁面（例如警報跳轉），找不到時為第一頁
   const [search] = useSearchParams();
@@ -226,6 +235,14 @@ function GraphicPages({
     () => pages.find(({ id }) => id === requestedPage) ?? pages[0],
   );
   const [floor, setFloor] = useState(initialFloor);
+  // 監控時訂閱目前頁面的即時讀值；讀值存在共用的讀值表，套用後以計數重新繪製
+  const [, setPushes] = useState(0);
+  useScreenSubscription(editing ? null : `page:${subsystem.id}:${floor.id}`, {
+    onChanges: ({ changes }) => {
+      if (applyScreenChanges(changes)) setPushes((count) => count + 1);
+    },
+    onSnapshotRequired,
+  });
   const src = usePlanSrc(floor.plan);
   const [layout, setLayout] = useState(() =>
     loadGraphicLayout(subsystem.id, initialFloor),

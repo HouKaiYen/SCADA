@@ -1,6 +1,8 @@
 export {
   RealtimeConnection,
   subscribePage,
+  subscribeScreen,
+  type ScreenChanges,
   type HubLike,
   type RealtimeStatus,
 } from './connection';
@@ -14,3 +16,7 @@ export {
   useRealtimeStatus,
 } from './RealtimeStatusNotice';
 export { createRealtimeConnection } from './signalr';
+export {
+  RealtimeProvider,
+  useScreenSubscription,
+} from './use-screen-subscription';
