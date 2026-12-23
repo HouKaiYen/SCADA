@@ -425,8 +425,62 @@ async function verifyPointAlarms(client, url, send, errorCodes, page) {
   await eventOf('運轉模式：運轉', false);
   console.log('PASS: equipment-points / point alarms create rules and trigger by condition, threshold and code');
 
+  // 資料不完整：讀值無效時警報維持發生並標示不完整，恢復有效且正常後才恢復
+  await set('temp', 30);
+  await eventOf('溫度過高', true);
+  await set('temp', null);
+  const incomplete = async (name, expected) => {
+    for (let attempt = 0; attempt < 150; attempt++) {
+      const { rows } = await client.query(`
+        SELECT e.incomplete, e.recovered_at FROM scada_alarm_events e JOIN scada_alarm_rules r ON r.id = e.rule_id
+        WHERE r.name = $1 AND r.origin_point_id = ANY($2) ORDER BY e.raised_at DESC LIMIT 1`, [name, Object.values(id)]);
+      if (rows[0]?.incomplete === expected && rows[0].recovered_at === null) return;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    assert.fail('警報 ' + name + ' 的資料不完整標示不是 ' + expected);
+  };
+  await incomplete('溫度過高', true);
+  await set('temp', 20);
+  await eventOf('溫度過高', false);
+  console.log('PASS: equipment-points / invalid readings keep the alarm raised and marked incomplete');
+
+  // 警報群組：成員以自己的條件觸發群組規則，只產生一則群組警報；儲存設備不影響群組成員；離開群組恢復單點警報
+  const groupResponse = await send('POST', '/api/alarms/rules', { name: 'AHU 群組', category: 'hvac', priority: 1,
+    pagePath: null, sources: [{ pointId: id.temp, activeValue: 1 }, { pointId: id.mode, activeValue: 1 }] });
+  assert.equal(groupResponse.status, 201);
+  const group = (await groupResponse.json()).id;
+  assert.equal((await send('PUT', path, { revision: 1, runPointId: null, cardRows: [], points })).status, 200);
+  const members = await client.query('SELECT point_id FROM scada_alarm_sources WHERE rule_id = $1 ORDER BY point_id', [group]);
+  assert.deepEqual(members.rows.map(row => row.point_id), [id.temp, id.mode].sort(), '儲存設備點位後群組成員仍在');
+  const counts = async () => (await client.query(`
+    SELECT count(*) FILTER (WHERE e.rule_id = $1)::int AS group, count(*) FILTER (WHERE r.origin_point_id = ANY($2))::int AS own
+    FROM scada_alarm_events e JOIN scada_alarm_rules r ON r.id = e.rule_id`, [group, Object.values(id)])).rows[0];
+  const before = await counts();
+  await set('temp', 30);
+  await set('mode', 2);
+  for (let attempt = 0; attempt < 150 && (await counts()).group === before.group; attempt++)
+    await new Promise(resolve => setTimeout(resolve, 100));
+  await new Promise(resolve => setTimeout(resolve, 1500));
+  const { rows: [raisedGroup] } = await client.query(
+    'SELECT triggered_point_ids FROM scada_alarm_events WHERE rule_id = $1 AND recovered_at IS NULL', [group]);
+  assert.deepEqual([...raisedGroup.triggered_point_ids].sort(), [id.temp, id.mode].sort(), '群組警報保留觸發的成員');
+  assert.deepEqual(await counts(), { group: before.group + 1, own: before.own }, '成員觸發只產生一則群組警報');
+  await set('temp', 20);
+  await set('mode', 0);
+  for (let attempt = 0; attempt < 150; attempt++) {
+    const { rows } = await client.query('SELECT 1 FROM scada_alarm_events WHERE rule_id = $1 AND recovered_at IS NULL', [group]);
+    if (rows.length === 0) break;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  await client.query('DELETE FROM scada_alarm_sources WHERE rule_id = $1', [group]);
+  await set('temp', 30);
+  await eventOf('溫度過高', true);
+  await set('temp', 20);
+  await eventOf('溫度過高', false);
+  console.log('PASS: equipment-points / alarm group members raise one group alarm and fall back to point alarms');
+
   // 關閉警報與移除點位後規則同步；已有事件的規則留作歷史、不再連動
-  const next = { revision: 1, runPointId: null, cardRows: [], points: [
+  const next = { revision: 2, runPointId: null, cardRows: [], points: [
     { ...points[0], alarm: { ...points[0].alarm, enabled: false } },
     points[2],
   ] };
