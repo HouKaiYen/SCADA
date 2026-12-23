@@ -2073,6 +2073,7 @@ export interface paths {
           to?: string;
           actor?: string;
           operation?: string;
+          category?: string;
         };
         header?: never;
         path?: never;

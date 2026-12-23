@@ -10,8 +10,27 @@ internal sealed class AuditStore(ScadaDbContext database)
     internal sealed record Entry(Guid Id, DateTimeOffset OccurredAt, string Actor, string Operation,
         string? Target, string Outcome, string? Source, string? Feedback, string? SourceIp, string? UserAgent);
 
-    /// <summary>查詢條件；空值表示不限。時間區間為 [From, To)，Actor 與 Operation 為完全相符。</summary>
-    internal sealed record Filter(DateTimeOffset? From, DateTimeOffset? To, string? Actor, string? Operation);
+    /// <summary>分類：Session 為登入類（session.* 操作）；Config 為設定變更類（排除 session.* 與控制命令 control.execute）。</summary>
+    internal enum Category { Session, Config }
+
+    public static bool TryParseCategory(string text, out Category category)
+    {
+        switch (text)
+        {
+            case "session":
+                category = Category.Session;
+                return true;
+            case "config":
+                category = Category.Config;
+                return true;
+            default:
+                category = default;
+                return false;
+        }
+    }
+
+    /// <summary>查詢條件；空值表示不限。時間區間為 [From, To)，Actor 與 Operation 為完全相符，Category 為分類。</summary>
+    internal sealed record Filter(DateTimeOffset? From, DateTimeOffset? To, string? Actor, string? Operation, Category? Category = null);
 
     // 查詢投影由 EF Core 轉為 SQL 的 CAST，與執行環境的地區設定無關；加上 IFormatProvider 反而無法轉譯。
     [SuppressMessage("Globalization", "CA1305", Justification = "EF Core 轉為 SQL，不使用 .NET 的地區設定")]
@@ -20,7 +39,10 @@ internal sealed class AuditStore(ScadaDbContext database)
         var requests = database.Set<AuditEvent>().AsNoTracking()
             .Where(item => (filter.From == null || item.OccurredAt >= filter.From) && (filter.To == null || item.OccurredAt < filter.To)
                 && (filter.Actor == null || item.Actor == filter.Actor)
-                && (filter.Operation == null || item.Operation == filter.Operation)).Select(item => new
+                && (filter.Operation == null || item.Operation == filter.Operation)
+                && (filter.Category == null
+                    || (filter.Category == Category.Session ? item.Operation.StartsWith("session.")
+                        : !item.Operation.StartsWith("session.") && item.Operation != "control.execute"))).Select(item => new
         {
             item.Id,
             item.OccurredAt,
@@ -36,7 +58,8 @@ internal sealed class AuditStore(ScadaDbContext database)
         var commands = database.Set<EquipmentControlAudit>().AsNoTracking()
             .Where(item => (filter.From == null || item.AcceptedAt >= filter.From) && (filter.To == null || item.AcceptedAt < filter.To)
                 && (filter.Actor == null || item.Actor == filter.Actor)
-                && (filter.Operation == null || filter.Operation == "control.execute")).Select(item => new
+                && (filter.Operation == null || filter.Operation == "control.execute")
+                && filter.Category == null).Select(item => new
         {
             item.Id,
             OccurredAt = item.AcceptedAt,

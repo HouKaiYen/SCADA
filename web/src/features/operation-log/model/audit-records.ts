@@ -11,6 +11,9 @@ export type AuditEntry = {
   readonly userAgent: string | null;
 };
 
+/** 稽核查詢一次最多取回的筆數（伺服器上限）；取回筆數等於此值時，可能還有更舊的紀錄沒列出。 */
+export const auditLimit = 200;
+
 export type RecordCategory = 'operation' | 'login' | 'config';
 
 export const categoryNames: Record<RecordCategory, string> = {
@@ -162,18 +165,19 @@ export type AuditFilter = {
   readonly to?: string;
   readonly actor?: string;
   readonly operation?: string;
+  /** 伺服器端分類：session 為登入類，config 為設定變更類 */
+  readonly category?: 'session' | 'config';
 };
-
-const limit = 200;
 
 /** GET /api/audit 的查詢參數；時間為 [from, to)，轉成 UTC。 */
 export function auditQuery(filter: AuditFilter) {
   const actor = filter.actor?.trim();
   return {
-    limit,
+    limit: auditLimit,
     ...(filter.from && { from: new Date(filter.from).toISOString() }),
     ...(filter.to && { to: new Date(filter.to).toISOString() }),
     ...(actor && { actor }),
     ...(filter.operation && { operation: filter.operation }),
+    ...(filter.category && { category: filter.category }),
   };
 }

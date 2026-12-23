@@ -48,6 +48,7 @@ export async function verifyAudit(url, administrator, client) {
   assert.ok(!JSON.stringify(events).includes('ControlViewer2026!'));
   await verifyLoginRecords(url, client);
   await verifyLoginTrace(url, headers);
+  await verifyCategoryFilter(url, headers);
   console.log('PASS: login-audit / source ip, user agent, typed account and no password in the record');
   console.log('PASS: cross-module audit / protected read access, no mutation route and operation outcomes');
 }
@@ -149,4 +150,20 @@ export async function verifyThrottledLoginAudit(client, username, secret) {
     ['session.create', 'anonymous']);
   assert.equal(rowCount, 0, '被限流的登入不應記成 anonymous');
   console.log('PASS: login-audit / rate-limited attempts record the typed account and status 429');
+}
+
+// 規格 operation-log「依分類查詢」：category=session 只回登入類，category=config 排除登入類與控制命令，其他值為 400。
+async function verifyCategoryFilter(url, headers) {
+  const query = params => fetch(url + '/api/audit?' + new URLSearchParams(params), { headers });
+  const session = await (await query({ limit: 200, category: 'session' })).json();
+  assert.ok(session.length > 0 && session.every(event => event.operation.startsWith('session.')));
+  const config = await (await query({ limit: 200, category: 'config' })).json();
+  assert.ok(config.length > 0);
+  assert.ok(config.every(event => !event.operation.startsWith('session.') && event.operation !== 'control.execute'));
+  assert.ok(config.some(event => event.operation === 'account.create'));
+  // 與操作篩選並用時兩個條件都要符合
+  assert.deepEqual(await (await query({ category: 'session', operation: 'account.create' })).json(), []);
+  assert.deepEqual(await (await query({ category: 'config', operation: 'control.execute' })).json(), []);
+  assert.equal((await query({ category: 'unknown' })).status, 400);
+  console.log('PASS: operation-log / server-side category filter separates login, config and control records');
 }
