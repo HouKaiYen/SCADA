@@ -1,0 +1,156 @@
+import { describe, expect, it } from 'vitest';
+import {
+  actorText,
+  auditQuery,
+  browserName,
+  canViewAudit,
+  categoryOf,
+  configOperations,
+  loginAction,
+  loginActions,
+  operationName,
+  recordCategories,
+  resultOf,
+  type AuditEntry,
+} from './audit-records';
+
+const entry = (patch: Partial<AuditEntry>): AuditEntry => ({
+  id: '1',
+  occurredAt: '2026-12-23T09:00:00Z',
+  actor: 'admin',
+  operation: 'site.configuration.save',
+  target: null,
+  outcome: '200',
+  sourceIp: '192.168.1.20',
+  userAgent: null,
+  ...patch,
+});
+
+describe('瀏覽器簡短名稱', () => {
+  it.each([
+    [
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      'Chrome 120／Windows',
+    ],
+    [
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36 Edg/119.0.2151.58',
+      'Edge 119／Windows',
+    ],
+    [
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15',
+      'Safari 17／macOS',
+    ],
+    [
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0',
+      'Firefox 121／Windows',
+    ],
+    [
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+      'Chrome 120／Android',
+    ],
+    [
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1',
+      'Safari 17／iOS',
+    ],
+    ['curl/8.4.0', 'curl 8'],
+  ])('%s', (agent, expected) => {
+    expect(browserName(agent)).toBe(expected);
+  });
+
+  it('沒有或無法辨識時不亂猜', () => {
+    expect(browserName(null)).toBe('—');
+    expect(browserName('')).toBe('—');
+    expect(browserName('???')).toBe('未知瀏覽器');
+  });
+});
+
+describe('操作中文名稱', () => {
+  it('已知代碼顯示中文，未知代碼顯示原文', () => {
+    expect(operationName('equipment.points.publish')).toBe('設備點位儲存');
+    expect(operationName('site.configuration.save')).toBe('案場配置儲存');
+    expect(operationName('acquisition.connection.update')).toBe('通訊連線修改');
+    expect(operationName('future.thing')).toBe('future.thing');
+  });
+});
+
+describe('分類與登入動作', () => {
+  it('依操作代碼分成登入、設定變更與操作', () => {
+    expect(categoryOf('session.create')).toBe('login');
+    expect(categoryOf('session.reset')).toBe('login');
+    expect(categoryOf('equipment.points.publish')).toBe('config');
+    expect(categoryOf('control.execute')).toBe('control');
+  });
+
+  it('登入動作依結果區分成功與失敗，其餘一對一', () => {
+    expect(loginAction(entry({ operation: 'session.create' }))).toBe(
+      '登入成功',
+    );
+    expect(
+      loginAction(entry({ operation: 'session.create', outcome: '401' })),
+    ).toBe('登入失敗');
+    expect(
+      loginAction(entry({ operation: 'session.create', outcome: '429' })),
+    ).toBe('登入失敗');
+    expect(loginAction(entry({ operation: 'session.delete' }))).toBe('登出');
+    expect(loginAction(entry({ operation: 'session.expire' }))).toBe('逾時');
+    expect(loginAction(entry({ operation: 'session.revoke' }))).toBe(
+      '工作階段撤銷',
+    );
+    expect(loginAction(entry({ operation: 'session.reset' }))).toBe(
+      '伺服器重啟',
+    );
+    expect(loginActions).toHaveLength(6);
+  });
+
+  it('結果：2xx 成功、429 被速率限制、其餘失敗', () => {
+    expect(resultOf(entry({ outcome: '204' }))).toBe('成功');
+    expect(resultOf(entry({ outcome: '429' }))).toBe('被速率限制');
+    expect(resultOf(entry({ outcome: '403' }))).toBe('失敗');
+  });
+
+  it('系統寫入的紀錄顯示為系統', () => {
+    expect(actorText('system')).toBe('系統');
+    expect(actorText('admin')).toBe('admin');
+  });
+
+  it('設定變更的操作選項不含登入與控制命令', () => {
+    expect(configOperations).toContain('equipment.points.publish');
+    expect(configOperations.some((code) => code.startsWith('session.'))).toBe(
+      false,
+    );
+    expect(configOperations).not.toContain('control.execute');
+  });
+});
+
+describe('分類顯示權限', () => {
+  it('工程人員看得到三類，其他身分與載入中只有操作', () => {
+    expect(canViewAudit({ canEngineer: true })).toBe(true);
+    expect(canViewAudit({ canEngineer: false })).toBe(false);
+    expect(canViewAudit(null)).toBe(false);
+    expect(canViewAudit(undefined)).toBe(false);
+    expect(recordCategories(true)).toEqual(['operation', 'login', 'config']);
+    expect(recordCategories(false)).toEqual(['operation']);
+  });
+});
+
+describe('稽核查詢參數', () => {
+  it('空條件只帶筆數上限', () => {
+    expect(auditQuery({})).toEqual({ limit: 200 });
+  });
+
+  it('時間轉為 UTC ISO，帳號與操作原樣帶入', () => {
+    const query = auditQuery({
+      from: '2026-12-23T17:00',
+      to: '2026-12-23T17:30',
+      actor: ' admin ',
+      operation: 'session.create',
+    });
+    expect(query).toEqual({
+      limit: 200,
+      from: new Date('2026-12-23T17:00').toISOString(),
+      to: new Date('2026-12-23T17:30').toISOString(),
+      actor: 'admin',
+      operation: 'session.create',
+    });
+  });
+});

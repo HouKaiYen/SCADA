@@ -27,8 +27,8 @@ export function PreviewOverview() {
         <h2>排程與連動</h2>
         <span aria-hidden="true">→</span>
       </Link>
-      <Link className="panel overview-entry" to="/monitoring/operation-log">
-        <h2>操作紀錄</h2>
+      <Link className="panel overview-entry" to="/monitoring/records">
+        <h2>紀錄</h2>
         <span aria-hidden="true">→</span>
       </Link>
     </div>

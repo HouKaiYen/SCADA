@@ -19,7 +19,7 @@ const timeText = (iso: string) =>
     hour12: false,
   });
 
-/** 操作紀錄：手動、排程與連動的每一次操作與結果，含該執行卻未執行的情況。 */
+/** 操作類：手動、排程與連動的每一次操作與結果，含該執行卻未執行的情況。 */
 export function OperationLog() {
   const id = useId();
   const [records] = useState(loadRecords);
@@ -29,8 +29,7 @@ export function OperationLog() {
     setFilter({ ...filter, ...next });
 
   return (
-    <section className="panel operation-log">
-      <h2>操作紀錄</h2>
+    <div className="operation-log">
       <p className="hint">
         手動、排程與連動的每一次操作都會記錄，註明操作人或排程、連動名稱；該執行卻沒有執行（失敗、逾時、未執行、錯過執行）也會記錄原因，但不發警報。
       </p>
@@ -157,6 +156,6 @@ export function OperationLog() {
           )}
         </tbody>
       </table>
-    </section>
+    </div>
   );
 }

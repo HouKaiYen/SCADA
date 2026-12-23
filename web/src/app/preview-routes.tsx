@@ -18,7 +18,7 @@ import { DeviceFileEditor } from '@/features/device-templates';
 import { ElevatorEditor, ElevatorMonitor } from '@/features/elevator';
 import { EnergyEditor, EnergyMonitor } from '@/features/energy';
 import { LicensePage } from '@/features/licensing';
-import { OperationLog } from '@/features/operation-log';
+import { RecordsPage } from '@/features/operation-log';
 import { ReliabilityEditor, ReliabilityReport } from '@/features/reliability';
 import { PreviewSchedules } from '@/features/schedules';
 import { isConfigured, subsystems } from '@/features/subsystems';
@@ -131,7 +131,7 @@ const pages: Record<
   'live-alarms': { title: '即時警報', element: <LiveAlarms view="live" /> },
   'alarm-history': { title: '警報歷史', element: <AlarmHistory /> },
   'alarm-event': { title: '警報詳情', element: <LiveAlarms view="event" /> },
-  'operation-log': { title: '操作紀錄', element: <OperationLog /> },
+  records: { title: '紀錄', element: <RecordsPage /> },
   'monitoring-schedules': {
     title: '排程與連動',
     element: <ScheduleAutomationTabs editing={false} />,
