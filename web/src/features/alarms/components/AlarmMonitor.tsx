@@ -175,6 +175,7 @@ function EventToast({
         {place.length > 0 && ` · ${place.join('／')}`}
       </span>
       {alarm.rule && <span>由連動觸發：{alarm.rule}</span>}
+      {session?.visitor && <span>確認警報需要登入</span>}
     </AlarmToast>
   );
 }

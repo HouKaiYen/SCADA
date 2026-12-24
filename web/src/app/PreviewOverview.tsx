@@ -32,20 +32,24 @@ export function PreviewOverview() {
         </p>
       )}
       {/* 後端尚無即時需量與卸載狀態，顯示規格的未啟用狀態 */}
-      <LoadSheddingDisabledCard />
+      {(!session?.visitor || canViewSubsystem(session, 'energy')) && (
+        <LoadSheddingDisabledCard />
+      )}
       <LiveAlarms view="summary" />
       <Link className="panel overview-entry" to="/monitoring/alarms/history">
         <h2>警報歷史</h2>
         <span aria-hidden="true">→</span>
       </Link>
       <Link className="panel overview-entry" to="/monitoring/schedules">
-        <h2>排程與連動</h2>
+        <h2>{session?.visitor ? '排程' : '排程與連動'}</h2>
         <span aria-hidden="true">→</span>
       </Link>
-      <Link className="panel overview-entry" to="/monitoring/communication">
-        <h2>通訊狀態</h2>
-        <span aria-hidden="true">→</span>
-      </Link>
+      {!session?.visitor && (
+        <Link className="panel overview-entry" to="/monitoring/communication">
+          <h2>通訊狀態</h2>
+          <span aria-hidden="true">→</span>
+        </Link>
+      )}
       <Link className="panel overview-entry" to="/monitoring/records">
         <h2>紀錄</h2>
         <span aria-hidden="true">→</span>

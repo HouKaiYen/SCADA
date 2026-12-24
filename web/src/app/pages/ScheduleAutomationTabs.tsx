@@ -1,4 +1,6 @@
+import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
+import { sessionQuery } from '@/features/auth';
 import { Schedules } from '@/features/schedules';
 import { AutomationRules } from '@/features/automation';
 import { ConflictDemo } from '@/features/automation';
@@ -15,7 +17,9 @@ const tabOf = (view: string | null): Tab =>
 /** ⑤ 與監控區：排程與連動分為兩頁。 */
 export function ScheduleAutomationTabs({ editing }: { editing: boolean }) {
   const [search, setSearch] = useSearchParams();
-  const tab = tabOf(search.get('view'));
+  // 訪客只看得到排程：連動、控制群組與衝突檢視需要登入
+  const visitor = useQuery(sessionQuery).data?.visitor === true;
+  const tab = visitor ? 'schedules' : tabOf(search.get('view'));
   const open = (next: Tab, rule?: string) =>
     setSearch(
       (current) => {

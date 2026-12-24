@@ -1,6 +1,12 @@
 import './components/page-plan.css';
 export { boardPages, type BoardPageRef } from './api/board-pages';
 export { previewFloorImage } from './api/preview-floor';
+export {
+  loadPublicView,
+  savePublicView,
+  type PublicNetwork,
+  type PublicView,
+} from './api/public-view';
 export { siteQuery, useSaveSite } from './api/site-queries';
 export {
   planAccept,

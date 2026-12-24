@@ -54,7 +54,29 @@ const publicPaths = new Set(['/', '/login']);
 export type RouteSession = {
   readonly canEngineer: boolean;
   readonly viewOnly?: boolean;
+  readonly visitor?: boolean;
+  readonly viewableSubsystems?: readonly string[] | null;
 };
+
+/** 訪客可開的監控頁面；子系統頁另依開放清單判斷。 */
+const visitorPaths = new Set([
+  '/monitoring',
+  '/monitoring/alarms',
+  '/monitoring/alarms/history',
+  '/monitoring/alarms/event',
+  '/monitoring/alarm-location',
+  '/monitoring/records',
+  '/monitoring/schedules',
+  '/monitoring/schedules/lighting',
+  '/icons',
+]);
+
+function visitorMayOpen(path: string, session: RouteSession) {
+  const subsystem = /^\/monitoring\/subsystems\/([^/]+)/.exec(path)?.[1];
+  return subsystem
+    ? !!session.viewableSubsystems?.includes(subsystem)
+    : visitorPaths.has(path);
+}
 
 /**
  * 依伺服器回傳的身分決定能否進入：allow 進入、public 顯示公開版（未登入的圖例頁）、
@@ -68,6 +90,8 @@ export function routeAccess(
 ): 'allow' | 'public' | 'login' | 'forbidden' | 'relogin' {
   const path = url.split(/[?#]/)[0].replace(/\/$/, '') || '/';
   if (publicPaths.has(path)) return 'allow';
+  if (session?.visitor)
+    return visitorMayOpen(path, session) ? 'allow' : 'login';
   if (path === '/icons') return session ? 'allow' : 'public';
   if (!session) return 'login';
   const engineering =

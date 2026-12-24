@@ -91,3 +91,40 @@ it('子系統卡片依伺服器快照與 OverviewChanged 顯示狀態，沒有�
   expect(await screen.findByText('正常')).toBeTruthy();
   expect(screen.queryByText('離線設備 2')).toBeNull();
 });
+
+it('訪客的總覽只有開放的子系統，沒有通訊狀態、卸載狀態與連動', () => {
+  vi.stubGlobal('fetch', async () => Response.json([]));
+  applySubsystemSettings({
+    enabled: { lighting: true, ventilation: true },
+    order: [],
+  });
+  const client = new QueryClient();
+  client.setQueryData(sessionQuery.queryKey, {
+    username: '訪客',
+    roleId: null,
+    roleLabel: '免登入查看',
+    canControl: false,
+    canEngineer: false,
+    viewOnly: false,
+    expiresInSeconds: 0,
+    manageRoles: false,
+    viewableSubsystems: ['ventilation'],
+    passwordChangeRecommended: false,
+    visitor: true,
+  });
+  const { container } = render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <PreviewOverview />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  const links = [...container.querySelectorAll('a')].map((link) =>
+    link.getAttribute('href'),
+  );
+  expect(links).toContain('/monitoring/subsystems/ventilation');
+  expect(links).not.toContain('/monitoring/subsystems/lighting');
+  expect(links).not.toContain('/monitoring/communication');
+  expect(screen.queryByText('排程與連動')).toBeNull();
+  expect(screen.queryByText(/卸載/)).toBeNull();
+});

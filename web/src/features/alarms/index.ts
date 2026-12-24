@@ -3,6 +3,8 @@ import './components/preview-alarms.css';
 export { loadGroups, saveGroups } from './api/alarm-store';
 export { AlarmGroupTable } from './components/AlarmGroupTable';
 export { AlarmMonitor } from './components/AlarmMonitor';
+export { useAutoJump } from './hooks/use-auto-jump';
+export { activeAlarmsQuery } from './api/alarm-queries';
 export { AlarmOverview } from './components/AlarmOverview';
 export { AlarmReactionSettings } from './components/AlarmReactionSettings';
 export { useAlarmReactions } from './hooks/use-alarm-reactions';

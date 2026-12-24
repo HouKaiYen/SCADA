@@ -1,23 +1,14 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import {
+  loadPublicView,
+  savePublicView,
+  type PublicNetwork,
+  type PublicView,
+} from '@/features/site';
 import './public-view.css';
 
-/** 【畫面範例】免登入查看設定暫存於瀏覽器；正式版隨案場設定存伺服器並由伺服器判斷。 */
-const key = 'scada-sample-public-view';
-
-type PublicView = {
-  readonly subsystems: readonly string[];
-  readonly networks: readonly string[];
-};
-
-const empty: PublicView = { subsystems: [], networks: ['192.168.1.0/24'] };
-
-export function loadPublicView(): PublicView {
-  try {
-    return { ...empty, ...JSON.parse(localStorage.getItem(key) ?? '{}') };
-  } catch {
-    return empty;
-  }
-}
+const publicViewKey = ['site', 'public-view'] as const;
 
 /** IPv4 網段，例如 192.168.1.0/24；單一電腦可省略斜線。 */
 export function isNetwork(text: string) {
@@ -36,35 +27,54 @@ export function PublicViewSection({
   /** 已啟用的子系統，依顯示順序 */
   subsystems: readonly { readonly id: string; readonly name: string }[];
 }) {
-  const [value, setValue] = useState(loadPublicView);
-  const [network, setNetwork] = useState('');
-  const shown = subsystems.filter(({ id }) => value.subsystems.includes(id));
-  const text = network.trim();
-  const problem = !text
-    ? ''
-    : !isNetwork(text)
-      ? '格式例如 192.168.1.0/24 或 192.168.1.20'
-      : value.networks.includes(text)
-        ? '已在清單中'
-        : '';
+  const client = useQueryClient();
+  const query = useQuery({
+    queryKey: publicViewKey,
+    queryFn: loadPublicView,
+  });
+  const save = useMutation({
+    mutationFn: savePublicView,
+    onSuccess: (saved) => client.setQueryData(publicViewKey, saved),
+    // 例如他人剛改過（409）：重新讀取伺服器上的設定
+    onError: () => client.invalidateQueries({ queryKey: publicViewKey }),
+  });
+  if (!query.data)
+    return (
+      <section className="wide panel public-view">
+        <h2>免登入查看</h2>
+        {query.isError ? (
+          <p className="field-error" role="alert">
+            無法讀取免登入查看設定。
+          </p>
+        ) : (
+          <p className="hint">讀取中…</p>
+        )}
+      </section>
+    );
 
+  const value = query.data;
+  const shown = subsystems.filter(({ id }) => value.subsystems.includes(id));
+
+  /** 立即儲存；停用的子系統已由伺服器取消開放，不再送出。 */
   function update(next: Partial<PublicView>) {
     const merged = { ...value, ...next };
-    setValue(merged);
-    localStorage.setItem(key, JSON.stringify(merged));
+    save.mutate({
+      ...merged,
+      subsystems: merged.subsystems.filter((id) =>
+        subsystems.some((item) => item.id === id),
+      ),
+    });
   }
-
-  function addNetwork() {
-    if (!text || problem) return;
-    update({ networks: [...value.networks, text] });
-    setNetwork('');
-  }
+  const busy = save.isPending;
 
   return (
     <section className="wide panel public-view">
-      <h2>
-        免登入查看 <small className="hint">畫面範例，尚未實際生效</small>
-      </h2>
+      <h2>免登入查看</h2>
+      {save.isError && (
+        <p className="field-error" role="alert">
+          儲存失敗，已重新讀取伺服器上的設定。
+        </p>
+      )}
       <p className="hint">
         勾選的子系統，在現場內部網路打開監控畫面不用登入。從外部連線一律要登入。
       </p>
@@ -77,6 +87,7 @@ export function PublicViewSection({
           <label key={id}>
             <input
               type="checkbox"
+              disabled={busy}
               checked={value.subsystems.includes(id)}
               onChange={(event) =>
                 update({
@@ -92,47 +103,27 @@ export function PublicViewSection({
       </div>
       {shown.length > 0 && (
         <>
-          <div className="public-view__row">
-            <strong>內部網段</strong>
-            {value.networks.map((item) => (
-              <span className="public-view__network" key={item}>
-                {item}
-                <button
-                  type="button"
-                  aria-label={`移除 ${item}`}
-                  onClick={() =>
-                    update({
-                      networks: value.networks.filter(
-                        (other) => other !== item,
-                      ),
-                    })
-                  }
-                >
-                  ×
-                </button>
-              </span>
-            ))}
-            <input
-              aria-label="新增內部網段"
-              placeholder="192.168.1.0/24"
-              value={network}
-              onChange={(event) => setNetwork(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key !== 'Enter') return;
-                event.preventDefault();
-                addNetwork();
-              }}
-            />
-            <button
-              type="button"
-              disabled={!text || !!problem}
-              onClick={addNetwork}
-            >
-              ＋網段
-            </button>
-            {problem && <span className="field-error">{problem}</span>}
-          </div>
-          {value.networks.length === 0 && (
+          <NetworkRow
+            title="內部網段"
+            add="新增內部網段"
+            button="＋網段"
+            placeholder="192.168.1.0/24"
+            excluded={false}
+            networks={value.networks}
+            disabled={busy}
+            onChange={(networks) => update({ networks })}
+          />
+          <NetworkRow
+            title="排除位址（例如路由器）"
+            add="新增排除位址"
+            button="＋排除"
+            placeholder="192.168.1.1"
+            excluded
+            networks={value.networks}
+            disabled={busy}
+            onChange={(networks) => update({ networks })}
+          />
+          {!value.networks.some((item) => !item.excluded) && (
             <p className="field-error">沒有內部網段，目前所有人都要登入。</p>
           )}
           <dl className="public-view__scope">
@@ -147,5 +138,88 @@ export function PublicViewSection({
         </>
       )}
     </section>
+  );
+}
+
+function NetworkRow({
+  title,
+  add,
+  button,
+  placeholder,
+  excluded,
+  networks,
+  disabled,
+  onChange,
+}: {
+  title: string;
+  add: string;
+  button: string;
+  placeholder: string;
+  excluded: boolean;
+  /** 兩種清單合併的全部網段 */
+  networks: PublicNetwork[];
+  disabled: boolean;
+  onChange: (networks: PublicNetwork[]) => void;
+}) {
+  const [draft, setDraft] = useState('');
+  const text = draft.trim();
+  const problem = !text
+    ? ''
+    : !isNetwork(text)
+      ? '格式例如 192.168.1.0/24 或 192.168.1.20'
+      : networks.some((item) => item.network === text)
+        ? '已在清單中'
+        : '';
+
+  function submit() {
+    if (!text || problem || disabled) return;
+    onChange([...networks, { network: text, excluded, description: '' }]);
+    setDraft('');
+  }
+
+  return (
+    <div className="public-view__row">
+      <strong>{title}</strong>
+      {networks
+        .filter((item) => item.excluded === excluded)
+        .map((item) => (
+          <span
+            className="public-view__network"
+            key={item.network}
+            title={item.description}
+          >
+            {item.network}
+            <button
+              type="button"
+              aria-label={`移除 ${item.network}`}
+              disabled={disabled}
+              onClick={() =>
+                onChange(networks.filter((other) => other !== item))
+              }
+            >
+              ×
+            </button>
+          </span>
+        ))}
+      <input
+        aria-label={add}
+        placeholder={placeholder}
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter') return;
+          event.preventDefault();
+          submit();
+        }}
+      />
+      <button
+        type="button"
+        disabled={!text || !!problem || disabled}
+        onClick={submit}
+      >
+        {button}
+      </button>
+      {problem && <span className="field-error">{problem}</span>}
+    </div>
   );
 }
