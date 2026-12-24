@@ -14,5 +14,5 @@
 
 ## 4. 伺服器端
 
-- [ ] 4.1 BACnet 設備與物件的設定 API、驗證、權限與稽核，前端改接 API。以 `web/tests/api/` BDD 驗證規格情境，操作員 403 且資料不變。
+- [ ] 4.1 BACnet 設備與物件的設定 API、驗證、權限與稽核，前端改接 API。以 `web/tests/api/` BDD 驗證規格情境，操作員 403 且資料不變；binary 物件的點位可設定訊號反向（與 Modbus 位元相同，套用於設備點位解碼）。
 - [ ] 4.2 與使用者確認寫入優先權與釋放方式後，將 BACnet 寫入接上設備控制入口，擴充 `web/tests/api/bacnet-ip.mjs` 驗證。
