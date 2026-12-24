@@ -51,12 +51,56 @@ export async function verifyReliability(client, url, administrator) {
   assert.equal(response.status, 200);
   const report = await response.json();
   assert.equal(report.operatingSeconds, 30);
-  assert.equal(report.faultOrMissingSeconds, 60);
+  assert.equal(report.overloadSeconds, 60);
+  assert.equal(report.offlineSeconds, 0);
   assert.ok(Math.abs(report.percent - 100 / 3) < 1e-10);
   assert.equal(report.intervals[0].from, '2020-01-01T00:00:00Z');
   assert.equal(report.intervals[2].state, 'faultAndMissing');
   assert.ok(report.intervals.every((item) => item.bindingEffectiveAt === '2020-01-01T00:00:00Z'));
   console.log('PASS: reliability-analysis / saved revisions, operating and fault overlap');
+}
+
+// 運轉 90 小時、過載 10 小時（其間運轉點位仍成立）、通訊中斷 5 小時後恢復
+async function verifyOfflineCountedApart(client, url, administrator) {
+  const { rows: [device] } = await client.query(`
+    INSERT INTO scada_devices (category_code, name, protocol)
+    VALUES ('ventilation', 'Reliability offline fixture', 'simulation') RETURNING id
+  `);
+  const { rows: [operating, fault] } = await client.query(`
+    INSERT INTO scada_points (device_id, name) VALUES ($1, 'Operating'), ($1, 'Fault') RETURNING id
+  `, [device.id]);
+  const start = Date.parse('2020-02-01T00:00:00Z');
+  const at = (hours) => new Date(start + hours * 3_600_000).toISOString();
+  await client.query(`
+    INSERT INTO scada_reliability_bindings
+      (device_id, effective_at, operating_point_id, operating_value, fault_point_id, fault_value, valid_for_seconds)
+    VALUES ($1, $2, $3, 1, $4, 1, 86400)
+  `, [device.id, at(0), operating.id, fault.id]);
+  const sample = (point, hours, value) => client.query(
+    'INSERT INTO scada_point_samples (point_id, sampled_at, value, quality) VALUES ($1, $2, $3, $4)',
+    [point.id, at(hours), value, value === null ? 'communicationLost' : 'good']);
+  for (const hours of [0, 20, 40, 60, 80]) {
+    await sample(operating, hours, 1);
+    await sample(fault, hours, 0);
+  }
+  await sample(fault, 90, 1);
+  for (const [hours, value] of [[100, null], [105, 0]]) {
+    await sample(operating, hours, value);
+    await sample(fault, hours, value);
+  }
+
+  const query = new URLSearchParams({ from: at(0), to: at(110) });
+  const report = await (await fetch(
+    url + '/api/reliability/devices/' + device.id + '/report?' + query,
+    { headers: { Cookie: administrator } })).json();
+  assert.equal(report.operatingSeconds, 90 * 3600);
+  assert.equal(report.overloadSeconds, 10 * 3600);
+  assert.equal(report.offlineSeconds, 5 * 3600);
+  assert.equal(report.percent, 90);
+  const offline = report.intervals.filter((item) => item.state === 'missing');
+  assert.deepEqual(offline.map((item) => [item.from, item.to].map(Date.parse)),
+    [[Date.parse(at(100)), Date.parse(at(105))]]);
+  console.log('PASS: reliability-analysis / offline time counted apart, overload counted once');
 }
 
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
@@ -65,5 +109,6 @@ export const scenario = {
   order: 350,
   run: async ({ url, administrator, client }) => {
     await verifyReliability(client, url, administrator);
+    await verifyOfflineCountedApart(client, url, administrator);
   },
 };
