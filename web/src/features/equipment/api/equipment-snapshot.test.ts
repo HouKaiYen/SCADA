@@ -93,3 +93,25 @@ it('重新讀取後，所在頁面已沒有的設備與點位移除', () => {
   );
   expect(currentEquipmentState().points.map(({ id }) => id)).toEqual(['run']);
 });
+
+it('一次載入多頁時，單獨放置點位的頁面不蓋掉完整設備的卡片排列', () => {
+  const whole: Equipment = { ...pump, cardRows: [['run', 'fault']] };
+  applyMonitoredPages(
+    'fire',
+    ['f3', 'f4'],
+    [
+      page('f3', {
+        equipment: [whole],
+        points: [point('run'), point('fault')],
+      }),
+      page('f4', {
+        equipment: [{ ...pump, cardRows: [['fault']] }],
+        points: [point('fault')],
+        placedPointIds: ['fault'],
+      }),
+    ],
+  );
+  const { equipment, points } = currentEquipmentState();
+  expect(equipment.map(({ cardRows }) => cardRows)).toEqual([whole.cardRows]);
+  expect(points).toHaveLength(2);
+});
