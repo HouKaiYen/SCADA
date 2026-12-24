@@ -17,7 +17,7 @@ https://{$SCADA_PROXY_PUBLIC_IP}:{$SCADA_PROXY_HTTPS_PORT:443} {
 		path /api/capabilities /api/roles /api/roles/* /api/accounts/*/role
 		path /api/alarms /api/alarms/* /api/alarm-rules /api/alarm-source-points /api/graphics /api/graphics/* /api/cameras/* /api/points /api/points/* /api/point-decoding-previews /api/point-binding-imports /api/point-binding-imports/*
 		path /api/reliability/* /api/licensing/* /api/control/interlocks/* /api/audit /api/energy/*
-		path /api/control/schedules/*
+		path /api/control/schedules /api/control/schedules/* /api/control/targets/*
 		path /hubs/realtime /hubs/realtime/negotiate
 	}
 

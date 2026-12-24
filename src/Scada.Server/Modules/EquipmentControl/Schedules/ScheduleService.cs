@@ -63,9 +63,17 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
         }
 
         Definition? effective = operation switch { "edit" => input, "publish" => draft, "enable" => published, _ => null };
-        if (effective is not null && !IsAcceptable(operation, await ResolveAsync(database, configuration, effective, token)))
+        if (effective is not null)
         {
-            return Results.BadRequest();
+            EquipmentSchedule[] targets = await ResolveAsync(database, configuration, effective, token);
+            if (!IsAcceptable(operation, targets))
+            {
+                return Results.BadRequest();
+            }
+            if (operation == "publish" && IsPast(effective, targets))
+            {
+                return Results.BadRequest(new { error = "單次排程的時間已過" });
+            }
         }
 
         if (operation == "view")
@@ -138,6 +146,18 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
     private static bool IsAcceptable(string operation, EquipmentSchedule[] targets) => operation == "enable"
         ? targets.Any(target => target.Slots.Any(slot => slot.Valid))
         : targets.All(target => target.IsValid);
+
+    /// <summary>單次排程已沒有任何可執行的時間點（全部已過或為假日例外）。</summary>
+    private bool IsPast(Definition definition, EquipmentSchedule[] targets) =>
+        definition.Mode == ScheduleDefinitionRules.OnceMode
+        && !targets.Any(target => target.From(clock.GetUtcNow()).Any(occurrence => !occurrence.Holiday));
+
+    /// <summary>帳號是否可查看此排程（草稿與發布版本的全部對象）。</summary>
+    public Task<bool> CanViewAsync(string actor, Definition? draft, Definition? published, CancellationToken token) =>
+        AuthorizedAsync(actor, "view", draft, published, null, token);
+
+    /// <summary>排程顯示名稱；舊格式沒有名稱時以識別碼前 8 碼代替。</summary>
+    internal static string DisplayName(Guid id, Definition definition) => definition.Name ?? "排程 " + id.ToString()[..8];
 
     /// <summary>
     /// 排程授權（以目標點位所屬設備判斷）：檢視需查看權；修改須對前後全部目標有調整排程時間，目標有增減另需增刪排程設備；
