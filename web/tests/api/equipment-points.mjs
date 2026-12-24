@@ -287,8 +287,8 @@ async function verifyPointPublishing(client, send, errorCodes, operator, ahu, f5
     revision: site.revision, pages: site.pages,
     subsystems: site.subsystems.map(item => item.id === 'ventilation' ? { ...item, enabled: false, pageIds: [] } : item),
   });
-  assert.equal(withoutFanPage.status, 400, '取消仍有設備的子系統頁面被拒絕');
-  assert.deepEqual((await withoutFanPage.json()).errors, { '': ['取消配置的子系統頁面仍有設備，請先移動或刪除設備'] });
+  assert.equal(withoutFanPage.status, 409, '停用仍有設備的子系統被拒絕');
+  assert.deepEqual((await withoutFanPage.json()).equipment.map(item => [item.id, item.reason]), [[fan, 'subsystem']]);
   assert.equal((await send('DELETE', '/api/equipment/' + fan)).status, 204);
   assert.equal((await enabled([a.coil0]))[a.coil0], false);
   assert.equal((await send('DELETE', '/api/equipment/' + ahu)).status, 204);

@@ -6,7 +6,8 @@ using Scada.Server.Database;
 namespace Scada.Server.Modules.Site;
 
 /// <summary>案場頁面與子系統配置的讀取與整份替換。</summary>
-internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProvider clock)
+internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProvider clock,
+    ISiteEquipmentSource equipment)
 {
     /// <summary>合法子系統代碼，順序與前端 preview-subsystems.ts 一致。</summary>
     public static readonly string[] SubsystemIds =
@@ -50,6 +51,10 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
     internal sealed record Edit(int? Revision, PageInput[]? Pages, SubsystemInput[]? Subsystems);
     internal sealed record Error(string Target, string? Id, string Code, string[]? Subsystems = null);
 
+    /// <summary>因這次變更失去子系統或頁面的設備；Reason 為 subsystem（停用子系統）或 floor（取消頁面）。</summary>
+    private sealed record DisplacedEquipment(Guid Id, string Name, string SubsystemId, string SubsystemName,
+        Guid? PageId, string? PageName, string Reason);
+
     private sealed record Plan(SitePage[] Pages, SiteSubsystem[] Subsystems, SiteSubsystemPage[] Links, List<string> Order);
 
     public async Task<OperationResult> GetAsync(CancellationToken token) =>
@@ -74,8 +79,9 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
         }
 
         List<SiteSubsystemPage> existingLinks = await database.Set<SiteSubsystemPage>().ToListAsync(token);
-        Dictionary<Guid, string> existingPages = await database.Set<SitePage>().AsNoTracking()
-            .ToDictionaryAsync(page => page.Id, page => page.Name, token);
+        List<SitePage> storedPages = await database.Set<SitePage>().AsNoTracking().OrderBy(page => page.SortOrder)
+            .ToListAsync(token);
+        Dictionary<Guid, string> existingPages = storedPages.ToDictionary(page => page.Id, page => page.Name);
         HashSet<Guid> knownPlans = [.. await database.Set<SitePlan>().Select(plan => plan.Id).ToListAsync(token)];
         ValidationFailure failure = Validate(pages, subsystems, existingPages, knownPlans);
         if (failure.HasErrors)
@@ -84,6 +90,12 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
         }
 
         Plan plan = ToPlan(pages, subsystems);
+        DisplacedEquipment[] displaced = await DisplacedAsync(plan, existingLinks, storedPages, token);
+        if (displaced.Length > 0)
+        {
+            return InUse(displaced);
+        }
+
         try
         {
             await ReplaceAsync(plan, existingLinks, token);
@@ -97,15 +109,50 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
             SqlState: PostgresErrorCodes.RestrictViolation or PostgresErrorCodes.ForeignKeyViolation
         })
         {
-            // 子系統頁面仍有設備時由資料庫拒絕；列出受影響設備屬於任務 3.2a。
-            ValidationFailure inUse = new() { Details = new[] { new Error("configuration", null, "inUse") } };
-            inUse.Add("", "取消配置的子系統頁面仍有設備，請先移動或刪除設備");
-            return OperationResult.Rejected(inUse);
+            // 檢查之後才新增到頁面的設備由資料庫外鍵擋下，還原後重新列出
+            await transaction.RollbackAsync(token);
+            displaced = await DisplacedAsync(plan, existingLinks, storedPages, token);
+            if (displaced.Length == 0)
+            {
+                throw;
+            }
+            return InUse(displaced);
         }
 
         database.ChangeTracker.Clear();
         return OperationResult.Completed(await ReadAsync(token));
     }
+
+    /// <summary>
+    /// 只比對與已儲存設定的差異（規則同前端 placed-equipment.ts），原本就不符的設備不會擋住其他變更。
+    /// </summary>
+    private async Task<DisplacedEquipment[]> DisplacedAsync(Plan plan, List<SiteSubsystemPage> existingLinks,
+        List<SitePage> storedPages, CancellationToken token)
+    {
+        HashSet<string> enabled = [.. await database.Set<SiteSubsystem>().AsNoTracking()
+            .Where(item => item.Enabled).Select(item => item.Id).ToListAsync(token)];
+        enabled.ExceptWith(plan.Subsystems.Where(item => item.Enabled).Select(item => item.Id));
+        HashSet<(string, Guid)> unlinked = [.. existingLinks.Select(link => (link.SubsystemId, link.PageId))];
+        unlinked.ExceptWith(plan.Links.Select(link => (link.SubsystemId, link.PageId)));
+
+        Dictionary<Guid, (int Order, string Name)> pages = storedPages
+            .ToDictionary(page => page.Id, page => (page.SortOrder, page.Name));
+        IReadOnlyList<SiteEquipment> placed = await equipment.ListAsync(token);
+        return [.. placed
+            .Select(item => (Item: item, Reason: enabled.Contains(item.SubsystemId) ? "subsystem"
+                : item.PageId is Guid page && unlinked.Contains((item.SubsystemId, page)) ? "floor"
+                : null))
+            .Where(entry => entry.Reason is not null)
+            .OrderBy(entry => Array.IndexOf(SubsystemIds, entry.Item.SubsystemId))
+            .ThenBy(entry => entry.Item.PageId is Guid page ? pages[page].Order : -1)
+            .ThenBy(entry => entry.Item.Name, StringComparer.Ordinal)
+            .Select(entry => new DisplacedEquipment(entry.Item.Id, entry.Item.Name, entry.Item.SubsystemId,
+                SubsystemNameOf(entry.Item.SubsystemId), entry.Item.PageId,
+                entry.Item.PageId is Guid page ? pages[page].Name : null, entry.Reason!))];
+    }
+
+    private static OperationResult InUse(DisplacedEquipment[] displaced) =>
+        OperationResult.ConflictBecause("inUse", "仍有設備使用中，請先移動或刪除設備。", equipment: displaced);
 
     private static ValidationFailure Validate(PageInput[] pages, SubsystemInput[] subsystems,
         Dictionary<Guid, string> existingPages, HashSet<Guid> knownPlans)
