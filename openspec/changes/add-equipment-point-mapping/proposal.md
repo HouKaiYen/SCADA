@@ -15,7 +15,7 @@
 - 數值另支援 BCD 資料型別、無效值、放大倍率來源為 10 的次方；可控制數位點位可設為按鈕（只送出開），暫存器位元寫入保留其他位元；設備可複製並依位移遞增位址。
 - 設備可選擇是否固定顯示在監控頁的平面圖旁，預設不顯示；設備卡片的點位區塊可拖曳排列。
 - 圖示分為依 0、1 切換外觀的雙狀態圖示與外觀不變的單純圖示；剛好兩個代碼的點位也可作為設備的狀態點位。
-- 設備點位編輯：編輯立即生效、修訂號衝突、異動紀錄；以監控相同元件預覽標記與卡片，未模擬顯示實際讀值，可逐點模擬。
+- 設備點位編輯：編輯立即生效、修訂號衝突、異動紀錄；以監控相同元件預覽標記與卡片，只顯示實際讀值與通訊狀態（沒有讀值顯示「無讀值」與原因），不提供模擬。
 - **BREAKING**：移除點位角色、角色目錄、依角色帶入顯示預設與依角色配對回授（`equipment-point-roles`），由本變更的設備點位設定取代；圖控設備標記改綁 Equipment。取代進行中的 `add-equipment-point-roles`。
 
 不在本次範圍：BACnet 物件位址分配、AO 的步距與上下限設定、批次讀取最佳化。
@@ -24,7 +24,7 @@
 
 ### New Capabilities
 
-- `equipment-points`：設備建立、點位與通訊位址分配、解碼（含位元欄位、多位元組合）與訊號反向、讀寫與實際值、代碼控制、狀態文字與圖示、點位警報、設備點位編輯與發布、預覽與模擬、匯入與備份。
+- `equipment-points`：設備建立、點位與通訊位址分配、解碼（含位元欄位、多位元組合）與訊號反向、讀寫與實際值、代碼控制、狀態文字與圖示、點位警報、設備點位編輯與發布、預覽真實讀值、匯入與備份。
 
 ### Modified Capabilities
 
@@ -37,7 +37,7 @@
 
 - 資料庫：新增 `scada_equipment`、`scada_equipment_points`（顯示、讀寫、實際值、排序）及狀態代碼、警報、警報開關、卡片排列、解碼來源、擺放位置等正規化子表（皆附中文註解）；解碼規則新增直接位元、位元欄位、多位元組合模式與 `Invert`；警報來源新增條件類型與門檻；既有 Device 轉為通訊模組並建立對應 Equipment。
 - 後端：Points、Acquisition/Decoding、EquipmentControl（控制設定入庫、寫入編碼、FC16）、Alarms（門檻條件、等級對應）、Graphics（標記綁 Equipment）、Accounts（手動控制授權資源改為 Equipment）、專案備份。
-- 前端：`web/src/features/equipment/`（點位編輯、預覽、模擬）、`web/src/app/pages/setup/`（③ 設備頁）、`web/src/shared/floor-plan/`（`DeviceCard` 數值列、`SetpointInput`）。
+- 前端：`web/src/features/equipment/`（點位編輯、預覽）、`web/src/app/pages/setup/`（③ 設備頁）、`web/src/shared/floor-plan/`（`DeviceCard` 數值列、`SetpointInput`）。
 - 依賴 `add-communication-connections`（模組與位址）、`add-site-floor-config`（子系統與頁面）、`add-engineering-setup-flow`（③ 步驟）。
 - 取代 `add-equipment-point-roles`；其修訂號衝突檢查併入本變更（編輯立即生效，不再有發布前差異）。
 - 取代 `build-scada-v1` 點位管理中「小數位或倍率取自另一個點位」與「以點位 ID 引用原始點」的設定方式與用詞：改為取自 ② 的通訊位址，倍率稱為放大倍率。v1 規格保留原文作為歷史紀錄。

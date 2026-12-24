@@ -22,7 +22,7 @@
 4. **計算點位**：`PointDecoder.Evaluate` 對 `RegisterBit` 結果在回傳前套用反向；`indeterminate` 不換算。旗標由取樣流程傳入，保持 `PointDecoder` 無資料庫依賴。
 5. **驗證**：設定反向時後端檢查點位為位元型，否則回傳錯誤。
 6. **API**：旗標隨點位設定儲存；實際端點待實作時對照現有 `PointActivation`／binding 控制器決定，並記入任務。
-7. **前端**：點位儲存時一併送出 `invert`；`logicalBit` 與模擬預覽不變。
+7. **前端**：點位儲存時一併送出 `invert`；`logicalBit` 與預覽的邏輯值顯示不變。
 
 ## Risks / Trade-offs
 
