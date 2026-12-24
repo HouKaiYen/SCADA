@@ -1,11 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
+using Scada.Server.Modules.Realtime;
 
 namespace Scada.Server.Modules.Alarms;
 
 /// <summary>警報反應的讀取與整份替換。</summary>
-internal sealed class AlarmReactionService(ScadaDbContext database)
+internal sealed class AlarmReactionService(ScadaDbContext database, IRealtimeUpdates updates)
 {
     private static readonly string[] Sounds = ["none", "once", "repeat"];
 
@@ -45,6 +46,7 @@ internal sealed class AlarmReactionService(ScadaDbContext database)
         await database.Set<AlarmReactionRevision>().ExecuteUpdateAsync(
             update => update.SetProperty(item => item.Revision, revision + 1), token);
         await transaction.CommitAsync(token);
+        await updates.AlarmReactionsChangedAsync();
         return OperationResult.Completed(await ReadAsync(token));
     }
 

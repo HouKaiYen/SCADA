@@ -47,6 +47,8 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
 
     public Task AlarmsChangedAsync() => NotifyAsync("AlarmsChanged");
 
+    public Task AlarmReactionsChangedAsync() => NotifyAsync("AlarmReactionsChanged");
+
     public Task AlarmEventsAsync(IReadOnlyList<AlarmPush> events) =>
         events.Count == 0
             ? Task.CompletedTask

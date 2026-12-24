@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { setTimeout as delay } from 'node:timers/promises';
+import { openSocket } from './page-subscriptions.mjs';
 
 const defaults = [
   { level: '重大', popup: true, sound: 'repeat', jump: true },
@@ -33,12 +35,17 @@ export async function verifyAlarmReactions(url, administrator) {
   assert.deepEqual(await read(operator), { revision: 0, reactions: defaults }, '尚未修改過是預設值');
   console.log('PASS: alarm-reactions / defaults readable by any signed-in account');
 
+  // 儲存前先連線，才不會漏掉推送
+  const watcher = await openSocket(url, operator);
+  const pushed = frame => frame.target === 'AlarmReactionsChanged';
+
   const changed = [defaults[0], { level: '一般', popup: false, sound: 'none', jump: true }, defaults[2]];
   const saved = await save(engineer, { revision: 0, reactions: [...changed].reverse() });
   assert.equal(saved.status, 200);
   const expected = { revision: 1, reactions: changed };
   assert.deepEqual(await saved.json(), expected);
   assert.deepEqual(await read(operator), expected, '另一工作階段讀到相同設定');
+  assert.deepEqual((await watcher.wait(pushed)).arguments, []);
   console.log('PASS: alarm-reactions / saved settings shared with other sessions');
 
   assert.equal((await save(operator, { revision: 1, reactions: defaults })).status, 403);
@@ -71,6 +78,12 @@ export async function verifyAlarmReactions(url, administrator) {
   console.log('PASS: alarm-reactions / changes listed as configuration records');
 
   assert.equal((await save(engineer, { revision: 1, reactions: defaults })).status, 200);
+  // 推送依序到達：收到成功那次之後不應還有被拒絕請求的推送
+  await watcher.wait(pushed);
+  await delay(500);
+  assert.deepEqual(watcher.messages.filter(pushed), [], '儲存失敗不推送');
+  watcher.close();
+  console.log('PASS: alarm-reactions / other connections notified only after successful saves');
 }
 
 export const scenario = {
