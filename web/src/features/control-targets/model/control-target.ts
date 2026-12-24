@@ -21,6 +21,8 @@ export type ControlTarget = {
   readonly unit: string;
   readonly writable: boolean;
   readonly arming: boolean;
+  /** 按鈕式點位：動作只有送出（排程目錄使用） */
+  readonly pulse?: boolean;
   /** 所屬設備的子系統與所在頁面 */
   readonly subsystemId: string;
   readonly pageId: string;

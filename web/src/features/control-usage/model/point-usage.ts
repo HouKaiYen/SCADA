@@ -1,7 +1,7 @@
 import type { RuleGraph } from '@/features/automation';
 import { loadRules, type AutomationRule } from '@/features/automation';
 import type { ScheduleDefinition } from '@/features/schedules';
-import { loadSchedules, type Schedule } from '@/features/schedules';
+import { currentSchedules, type Schedule } from '@/features/schedules';
 
 /**
  * 點位被哪些排程與連動使用：
@@ -52,7 +52,10 @@ const ruleUses = (
 export function pointUsage(
   pointId: string,
   kind: UsageKind,
-  schedules: readonly Schedule[] = loadSchedules(),
+  schedules: readonly Pick<
+    Schedule,
+    'name' | 'draft' | 'published'
+  >[] = currentSchedules(),
   rules: readonly AutomationRule[] = loadRules(),
 ): PointUsage {
   return {

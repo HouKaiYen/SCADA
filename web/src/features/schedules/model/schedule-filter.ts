@@ -1,5 +1,5 @@
 import type { ControlTargetCatalog } from '@/features/control-targets';
-import type { Schedule } from '../api/schedule-store';
+import type { Schedule } from '../api/schedule-api';
 
 export type ScheduleFilter = {
   readonly subsystemId?: string;

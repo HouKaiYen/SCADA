@@ -21,7 +21,6 @@ import { EnergyEditor, EnergyMonitor } from '@/features/energy';
 import { LicensePage } from '@/features/licensing';
 import { RecordsPage } from '@/features/operation-log';
 import { ReliabilityEditor, ReliabilityReport } from '@/features/reliability';
-import { PreviewSchedules } from '@/features/schedules';
 import { isConfigured, subsystems } from '@/features/subsystems';
 import { monitoringControlSummary } from './pages/control-summary';
 import { EquipmentIconGallery } from './pages/gallery/EquipmentIconGallery';
@@ -136,9 +135,10 @@ const pages: Record<
     title: '排程與連動',
     element: <ScheduleAutomationTabs editing={false} />,
   },
+  // 原示範排程的詳情網址：改看排程清單
   'schedule-detail': {
-    title: '排程詳情',
-    element: <PreviewSchedules detail />,
+    title: '排程與連動',
+    element: <Navigate to="/monitoring/schedules" replace />,
   },
   'reliability-report': {
     title: '可靠度分析',

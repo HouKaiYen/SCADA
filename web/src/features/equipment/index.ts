@@ -57,7 +57,7 @@ export {
 } from './model/alarm-defaults';
 export { groupTarget, resolveTarget, targetHref } from './model/alarm-target';
 export { bacnetDecode } from './model/bacnet-decode';
-export { canSwitch, codeControl } from './model/code-control';
+export { canSwitch, codeControl, isPulse } from './model/code-control';
 export { codeLabel } from './model/code-radix';
 export {
   type BoardItemRef,
