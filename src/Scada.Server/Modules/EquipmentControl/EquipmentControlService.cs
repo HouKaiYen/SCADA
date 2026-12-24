@@ -17,12 +17,33 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
 {
     private readonly Channel<Submission> queue = Channel.CreateBounded<Submission>(
         new BoundedChannelOptions(256) { SingleReader = true });
+    private readonly SemaphoreSlim accepting = new(1, 1);
+    private DateTimeOffset lastAccepted;
 
     public async Task<EquipmentControlAudit> ExecuteAsync(EquipmentControlRequest request, CancellationToken cancellationToken)
     {
-        Submission submission = new(request, clock.GetUtcNow());
-        await queue.Writer.WriteAsync(submission, cancellationToken);
+        Submission submission = await AcceptAsync(request, cancellationToken);
         return await submission.Result.Task.WaitAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// 受理時間與排入佇列一併完成，執行順序即受理順序；時間至少相差 1 微秒（資料庫精度），紀錄排序才固定。
+    /// </summary>
+    private async Task<Submission> AcceptAsync(EquipmentControlRequest request, CancellationToken token)
+    {
+        await accepting.WaitAsync(token);
+        try
+        {
+            DateTimeOffset now = clock.GetUtcNow(), next = lastAccepted.AddMicroseconds(1);
+            lastAccepted = now > next ? now : next;
+            Submission submission = new(request, lastAccepted);
+            await queue.Writer.WriteAsync(submission, token);
+            return submission;
+        }
+        finally
+        {
+            accepting.Release();
+        }
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -39,9 +60,6 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
                 {
                     batch.Add(submission);
                 }
-
-                // 同時送出的請求進入佇列的順序可能與受理時間相反；一律依受理時間執行與記錄覆蓋者
-                batch = [.. batch.OrderBy(item => item.AcceptedAt)];
 
                 try
                 {
@@ -455,6 +473,12 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
 
         item.Audit.Feedback = "timedOut";
         item.Audit.Reason = ControlReasons.TimedOut;
+    }
+
+    public override void Dispose()
+    {
+        accepting.Dispose();
+        base.Dispose();
     }
 
     private sealed record Submission(EquipmentControlRequest Request, DateTimeOffset AcceptedAt)

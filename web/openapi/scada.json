@@ -933,6 +933,60 @@
         }
       }
     },
+    "/api/control/interlock-switch": {
+      "get": {
+        "tags": [
+          "EquipmentInterlock"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "EquipmentInterlock"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutomationSwitchInput"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutomationSwitchInput"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutomationSwitchInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/control/interlocks": {
+      "get": {
+        "tags": [
+          "EquipmentInterlock"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/control/interlocks/{id}": {
       "get": {
         "tags": [
@@ -955,6 +1009,94 @@
           }
         }
       },
+      "patch": {
+        "tags": [
+          "EquipmentInterlock"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquipmentInterlockControllerEnabledInput"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquipmentInterlockControllerEnabledInput"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquipmentInterlockControllerEnabledInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "EquipmentInterlock"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/control/interlocks/{id}/draft": {
       "put": {
         "tags": [
           "EquipmentInterlock"
@@ -974,22 +1116,100 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EquipmentInterlockControllerRuleInput"
+                "$ref": "#/components/schemas/EquipmentInterlockControllerDraftInput"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/EquipmentInterlockControllerRuleInput"
+                "$ref": "#/components/schemas/EquipmentInterlockControllerDraftInput"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/EquipmentInterlockControllerRuleInput"
+                "$ref": "#/components/schemas/EquipmentInterlockControllerDraftInput"
               }
             }
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/control/interlocks/{id}/evaluation-previews": {
+      "post": {
+        "tags": [
+          "EquipmentInterlock"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterlockPreviewInput"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterlockPreviewInput"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterlockPreviewInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/control/interlocks/{id}/revisions": {
+      "post": {
+        "tags": [
+          "EquipmentInterlock"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK"
@@ -3623,6 +3843,20 @@
           }
         }
       },
+      "AutomationSwitchInput": {
+        "required": [
+          "paused"
+        ],
+        "type": "object",
+        "properties": {
+          "paused": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "CommunicationStatusControllerEnabledRequest": {
         "required": [
           "enabled"
@@ -3985,10 +4219,9 @@
           }
         }
       },
-      "EquipmentInterlockControllerRuleInput": {
+      "EquipmentInterlockControllerDraftInput": {
         "required": [
           "revision",
-          "enabled",
           "definition"
         ],
         "type": "object",
@@ -4001,17 +4234,28 @@
             ],
             "format": "int32"
           },
-          "enabled": {
-            "type": "boolean"
-          },
           "definition": {
             "oneOf": [
               {
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/InterlockDefinition"
+                "$ref": "#/components/schemas/JsonElement"
               }
+            ]
+          }
+        }
+      },
+      "EquipmentInterlockControllerEnabledInput": {
+        "required": [
+          "enabled"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": [
+              "null",
+              "boolean"
             ]
           }
         }
@@ -4365,77 +4609,118 @@
         "type": "string",
         "format": "binary"
       },
-      "InterlockAction": {
+      "InterlockPreviewInput": {
         "required": [
-          "pointId",
-          "value"
+          "definition",
+          "points",
+          "alarms",
+          "window",
+          "at",
+          "previous"
         ],
         "type": "object",
         "properties": {
-          "pointId": {
-            "type": "string",
-            "format": "uuid"
+          "definition": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
           },
-          "value": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+          "points": {
             "type": [
-              "number",
-              "string"
+              "null",
+              "object"
             ],
-            "format": "double"
-          }
-        }
-      },
-      "InterlockCondition": {
-        "required": [
-          "pointId",
-          "comparison",
-          "value"
-        ],
-        "type": "object",
-        "properties": {
-          "pointId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "comparison": {
-            "type": "string"
-          },
-          "value": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "number",
-              "string"
-            ],
-            "format": "double"
-          }
-        }
-      },
-      "InterlockDefinition": {
-        "required": [
-          "matchAll",
-          "conditions",
-          "actions"
-        ],
-        "type": "object",
-        "properties": {
-          "matchAll": {
-            "type": "boolean"
-          },
-          "conditions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/InterlockCondition"
+            "additionalProperties": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "null",
+                "number",
+                "string"
+              ],
+              "format": "double"
             }
           },
-          "actions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/InterlockAction"
+          "alarms": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": [
+                "null",
+                "boolean"
+              ]
+            }
+          },
+          "window": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "boolean"
+            }
+          },
+          "at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "previous": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InterlockPreviewState"
+              }
+            ]
+          }
+        }
+      },
+      "InterlockPreviewState": {
+        "required": [
+          "results",
+          "timers"
+        ],
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": [
+                "null",
+                "boolean"
+              ]
+            }
+          },
+          "timers": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int64"
             }
           }
         }
       },
+      "JsonElement": { },
       "LightingInput": {
         "required": [
           "switchPointId",

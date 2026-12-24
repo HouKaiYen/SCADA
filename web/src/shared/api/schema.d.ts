@@ -926,6 +926,95 @@ export interface paths {
     };
     trace?: never;
   };
+  '/api/control/interlock-switch': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['AutomationSwitchInput'];
+          'text/json': components['schemas']['AutomationSwitchInput'];
+          'application/*+json': components['schemas']['AutomationSwitchInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/api/control/interlocks': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/control/interlocks/{id}': {
     parameters: {
       query?: never;
@@ -953,6 +1042,70 @@ export interface paths {
         };
       };
     };
+    put?: never;
+    post?: never;
+    delete: {
+      parameters: {
+        query?: {
+          revision?: number | string;
+        };
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch: {
+      parameters: {
+        query?: {
+          revision?: number | string;
+        };
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['EquipmentInterlockControllerEnabledInput'];
+          'text/json': components['schemas']['EquipmentInterlockControllerEnabledInput'];
+          'application/*+json': components['schemas']['EquipmentInterlockControllerEnabledInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/api/control/interlocks/{id}/draft': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
     put: {
       parameters: {
         query?: never;
@@ -964,9 +1117,9 @@ export interface paths {
       };
       requestBody: {
         content: {
-          'application/json': components['schemas']['EquipmentInterlockControllerRuleInput'];
-          'text/json': components['schemas']['EquipmentInterlockControllerRuleInput'];
-          'application/*+json': components['schemas']['EquipmentInterlockControllerRuleInput'];
+          'application/json': components['schemas']['EquipmentInterlockControllerDraftInput'];
+          'text/json': components['schemas']['EquipmentInterlockControllerDraftInput'];
+          'application/*+json': components['schemas']['EquipmentInterlockControllerDraftInput'];
         };
       };
       responses: {
@@ -980,6 +1133,84 @@ export interface paths {
       };
     };
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/control/interlocks/{id}/evaluation-previews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['InterlockPreviewInput'];
+          'text/json': components['schemas']['InterlockPreviewInput'];
+          'application/*+json': components['schemas']['InterlockPreviewInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/control/interlocks/{id}/revisions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: {
+          revision?: number | string;
+        };
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
     delete?: never;
     options?: never;
     head?: never;
@@ -3737,6 +3968,9 @@ export interface components {
       /** Format: double */
       activeValue: number | string;
     };
+    AutomationSwitchInput: {
+      paused: null | boolean;
+    };
     CommunicationStatusControllerEnabledRequest: {
       enabled: null | boolean;
     };
@@ -3825,11 +4059,13 @@ export interface components {
       value: null | number | string;
       kind?: null | string;
     };
-    EquipmentInterlockControllerRuleInput: {
+    EquipmentInterlockControllerDraftInput: {
       /** Format: int32 */
       revision: number | string;
-      enabled: boolean;
-      definition: null | components['schemas']['InterlockDefinition'];
+      definition: null | components['schemas']['JsonElement'];
+    };
+    EquipmentInterlockControllerEnabledInput: {
+      enabled: null | boolean;
     };
     EquipmentLockClaimRequest: {
       /** @default false */
@@ -3917,24 +4153,30 @@ export interface components {
     };
     /** Format: binary */
     IFormFile: string;
-    InterlockAction: {
-      /** Format: uuid */
-      pointId: string;
-      /** Format: double */
-      value: number | string;
+    InterlockPreviewInput: {
+      definition: null | components['schemas']['JsonElement'];
+      points: null | {
+        [key: string]: null | number | string;
+      };
+      alarms: null | {
+        [key: string]: null | boolean;
+      };
+      window: null | {
+        [key: string]: boolean;
+      };
+      /** Format: date-time */
+      at: null | string;
+      previous: null | components['schemas']['InterlockPreviewState'];
     };
-    InterlockCondition: {
-      /** Format: uuid */
-      pointId: string;
-      comparison: string;
-      /** Format: double */
-      value: number | string;
+    InterlockPreviewState: {
+      results: null | {
+        [key: string]: null | boolean;
+      };
+      timers: null | {
+        [key: string]: number | string;
+      };
     };
-    InterlockDefinition: {
-      matchAll: boolean;
-      conditions: components['schemas']['InterlockCondition'][];
-      actions: components['schemas']['InterlockAction'][];
-    };
+    JsonElement: unknown;
     LightingInput: {
       /** Format: uuid */
       switchPointId: null | string;
