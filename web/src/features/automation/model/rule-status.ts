@@ -15,7 +15,6 @@ export function ruleStatus(
       : { text: '停用' };
   if (paused) return { text: '全部暫停' };
   if (invalid) return { text: '對象無效' };
-  if (rule.sample) return { text: '已啟用（範例）' };
   const { state } = rule;
   if (!state) return { text: '等待判斷' };
   if (state.reason) return { text: '資料不可用', note: state.reason };

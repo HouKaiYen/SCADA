@@ -27,8 +27,6 @@ export type AutomationRule = {
   /** 最後觸發時間（ISO） */
   readonly lastTriggered?: string;
   readonly state?: RuleLiveState;
-  /** 【畫面範例】虛擬按鍵的連動：只保存在本瀏覽器，不由伺服器執行 */
-  readonly sample?: true;
 };
 
 const canonical = (value: unknown): unknown => {

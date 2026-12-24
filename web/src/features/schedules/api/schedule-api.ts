@@ -11,6 +11,7 @@ import {
 import type { ScheduleDefinition } from '../model/schedule';
 import {
   fromApiDefinition,
+  targetIdOf,
   toApiDefinition,
   type ApiDefinition,
 } from './schedule-conversion';
@@ -87,7 +88,7 @@ function toSchedule(item: ApiItem): Schedule {
     }),
     hasDraft: item.hasUnpublishedChanges,
     targets: item.targets.map((target) => ({
-      pointId: target.pointId,
+      pointId: targetIdOf(target.kind, target.pointId),
       arming: target.kind === 'arming',
       name: target.name,
       subsystemId: target.subsystemId ?? '',
@@ -98,7 +99,7 @@ function toSchedule(item: ApiItem): Schedule {
       next: {
         at: item.next.at,
         actions: item.next.actions.map(({ kind, pointId, value }) => ({
-          pointId,
+          pointId: targetIdOf(kind, pointId),
           arming: kind === 'arming',
           value,
         })),

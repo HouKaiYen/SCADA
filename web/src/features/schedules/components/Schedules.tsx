@@ -26,6 +26,7 @@ import {
 } from '../api/schedule-api';
 import { emptySchedule } from '../model/new-schedule';
 import type { ScheduleTarget } from '../model/schedule';
+import { buttonsQuery, groupsQuery } from '@/features/virtual-buttons';
 import { scheduleCatalog } from '../model/schedule-catalog';
 import {
   filterOptions,
@@ -59,6 +60,10 @@ export function Schedules({ mode }: { mode: EditMode }) {
   const session = useQuery(sessionQuery).data;
   const fromServer = useServerEquipment(session);
   const grants = useQuery(grantsQuery).data;
+  // 可選為排程對象；讀到後重新整理控制目錄。訪客不能讀取，名稱由排程清單提供
+  const signedIn = !!session && !session.visitor;
+  useQuery({ ...buttonsQuery, enabled: signedIn });
+  useQuery({ ...groupsQuery, enabled: signedIn });
   // 操作員沒有完整的設備清單：依排程對象所在頁面讀取畫面快照，取得點位與狀態文字
   const places = new Map(
     (session && fromServer ? (list.data ?? []) : [])

@@ -119,7 +119,7 @@ export function RuleEditor({
       setFormKey((key) => key + 1);
     }
   }
-  const unsaved = dirty || (!rule.sample && base.revision === 0);
+  const unsaved = dirty || base.revision === 0;
 
   const problems = validate(
     graph,

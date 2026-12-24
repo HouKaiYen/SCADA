@@ -66,6 +66,8 @@ const reasonNames: Record<string, string> = {
   inputUnavailable: '輸入資料不可用',
   oscillation: '執行過於頻繁，已自動暫停',
   outOfRange: '超出設定的範圍',
+  paused: '連動全部暫停',
+  noRules: '沒有連動使用',
 };
 
 export function actionText(entry: OperationEntry) {

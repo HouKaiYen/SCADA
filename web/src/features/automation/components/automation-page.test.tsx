@@ -66,11 +66,14 @@ let engineer = true;
 let grants: object = {};
 let paused = false;
 let requests: string[] = [];
+let buttons: object[] = [];
 const server = setupServer(
   http.get(url('/api/control/interlocks'), () => HttpResponse.json(stored)),
   http.get(url('/api/control/interlock-switch'), () =>
     HttpResponse.json({ paused, updatedBy: null, updatedAt: null }),
   ),
+  http.get(url('/api/virtual-buttons'), () => HttpResponse.json(buttons)),
+  http.get(url('/api/control-groups'), () => HttpResponse.json([])),
   http.get(url('/api/sessions/current'), () =>
     HttpResponse.json({ username: 'u', import: engineer }),
   ),
@@ -95,6 +98,7 @@ afterEach(() => {
   grants = {};
   paused = false;
   requests = [];
+  buttons = [];
 });
 
 const open = (editing = true) =>
@@ -242,5 +246,110 @@ describe('連動頁', () => {
     expect(
       await screen.findByRole('button', { name: '重新讀取' }),
     ).toBeTruthy();
+  });
+});
+
+describe('虛擬按鍵管理', () => {
+  const button = {
+    id: 'b1',
+    revision: 1,
+    name: '全棟全開',
+    kind: 'button',
+    subsystemId: 'lighting',
+    placement: { scope: 'subsystem', pageId: null },
+    state: 0,
+    canPress: true,
+  };
+
+  it('一鍵建立連動：存成只有條件的草稿並選取，不預設動作', async () => {
+    buttons = [button];
+    stored = [rule()];
+    let saved: { revision: number; definition: typeof definition } | undefined;
+    server.use(
+      http.put(
+        url('/api/control/interlocks/:id/draft'),
+        async ({ request, params }) => {
+          saved = (await request.json()) as typeof saved;
+          const created = rule({
+            id: params.id,
+            revision: 1,
+            name: saved!.definition.name,
+            enabled: false,
+            draft: saved!.definition,
+            published: null,
+            hasUnpublishedChanges: true,
+            state: null,
+          });
+          stored = [...stored, created];
+          return HttpResponse.json(created);
+        },
+      ),
+    );
+    open();
+    fireEvent.click(
+      await screen.findByRole('button', { name: /建立按下時的連動/ }),
+    );
+    const created = await row('按下「全棟全開」時');
+    await waitFor(() => expect(created.dataset.selected).toBe('true'));
+    expect(saved!.revision).toBe(0);
+    expect(
+      saved!.definition.nodes.map(({ config }) => config as object),
+    ).toEqual([
+      expect.objectContaining({ kind: 'point', pointId: 'vbtn:b1' }),
+      expect.objectContaining({ kind: 'compare', op: 'eq', value: 1 }),
+    ]);
+  });
+
+  it('使用中的按鍵刪除被拒時，列出使用它的連動與排程', async () => {
+    buttons = [button];
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    server.use(
+      http.delete(url('/api/virtual-buttons/b1'), () =>
+        HttpResponse.json(
+          {
+            code: 'inUse',
+            detail: '按鍵正在被連動或排程使用，請先移除引用。',
+            users: [{ kind: 'interlock', id: 'r1', name: '火警停空調' }],
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    open();
+    const line = (await screen.findByText('全棟全開')).closest('tr')!;
+    fireEvent.click(within(line).getByRole('button', { name: '刪除' }));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      '連動「火警停空調」',
+    );
+  });
+
+  it('同一子系統同名時擋下；換名稱後儲存到伺服器', async () => {
+    buttons = [button, { ...button, id: 'b2', name: '會議' }];
+    let body: object | undefined;
+    server.use(
+      http.put(url('/api/virtual-buttons/b1'), async ({ request }) => {
+        body = (await request.json()) as object;
+        buttons = [{ ...button, revision: 2, name: '全開' }];
+        return HttpResponse.json(buttons[0]);
+      }),
+    );
+    open();
+    const line = (await screen.findByText('全棟全開')).closest('tr')!;
+    fireEvent.click(within(line).getByRole('button', { name: '編輯' }));
+    fireEvent.change(screen.getByLabelText(/^名稱/), {
+      target: { value: '會議' },
+    });
+    expect(screen.getByRole('alert').textContent).toBe(
+      '同一子系統已有同名按鍵',
+    );
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: '儲存' }).disabled,
+    ).toBe(true);
+    fireEvent.change(screen.getByLabelText(/^名稱/), {
+      target: { value: '全開' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '儲存' }));
+    expect(await screen.findByText('全開')).toBeTruthy();
+    expect(body).toMatchObject({ revision: 1, name: '全開' });
   });
 });

@@ -138,6 +138,11 @@ describe('分類與登入動作', () => {
     expect(categoryOf('equipment.points.publish')).toBe('config');
     expect(categoryOf('control.execute')).toBe('control');
     expect(categoryOf('control.arming')).toBe('control');
+    expect(categoryOf('control.button')).toBe('control');
+    expect(categoryOf('control.group')).toBe('control');
+    expect(categoryOf('control.group-settings')).toBe('config');
+    expect(operationName('control.virtual-button-delete')).toBe('虛擬按鍵刪除');
+    expect(operationName('control.group-settings')).toBe('控制群組儲存');
   });
 
   it('登入動作依結果區分成功、失敗與被速率限制，其餘一對一', () => {

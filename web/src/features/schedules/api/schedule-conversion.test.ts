@@ -70,6 +70,32 @@ describe('預覽格式與 API 格式互轉', () => {
     );
   });
 
+  it('虛擬按鍵與控制群組在畫面以前綴區分，送出時還原為種類', () => {
+    const virtual: ApiDefinition = {
+      ...weekly,
+      targets: [
+        { pointId: 'b1', kind: 'button' },
+        { pointId: 'g1', kind: 'group' },
+      ],
+      entries: [
+        {
+          time: '18:00',
+          nextDay: false,
+          actions: [
+            { target: 0, op: 'set', value: 1 },
+            { target: 1, op: 'set', value: 1 },
+          ],
+        },
+      ],
+    };
+    const shown = fromApiDefinition(virtual);
+    expect(shown.targets).toEqual([
+      { pointId: 'vbtn:b1', arming: false },
+      { pointId: 'group:g1', arming: false },
+    ]);
+    expect(toApiDefinition('混合排程', shown)).toEqual(virtual);
+  });
+
   it('單次排程往返：只送日期，不送星期', () => {
     const once: ApiDefinition = {
       name: '單次開啟',
