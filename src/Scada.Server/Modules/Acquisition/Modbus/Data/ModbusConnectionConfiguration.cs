@@ -52,6 +52,8 @@ internal sealed class ModbusConnectionConfiguration : IEntityTypeConfiguration<M
             .HasComment("等待回應的逾時（毫秒），100–10000");
         entity.Property(item => item.Retries).HasColumnName("retries").HasDefaultValue(1)
             .HasComment("逾時後的重試次數，0–5");
+        entity.Property(item => item.Enabled).HasColumnName("enabled").HasDefaultValue(true)
+            .HasComment("是否啟用輪詢；停用時採集不讀取此連線下任何站號，其點位品質為已停用");
         entity.ToTable(table => table.HasComment("Modbus 連線：TCP 主機或 RTU 序列埠"));
     }
 }

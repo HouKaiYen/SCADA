@@ -41,8 +41,10 @@ internal sealed class AuditTargetNames(ScadaDbContext database)
         "equipment.update" or "equipment.delete" or "equipment.points.publish" => Kind.Equipment,
         "point.decode" or "point.rebind" or "control.execute" => Kind.Point,
         // 新增模組時路由上的識別碼是所屬連線，新增位址時是所屬模組
-        "acquisition.connection.update" or "acquisition.connection.delete" or "acquisition.module.create" => Kind.Connection,
-        "acquisition.module.update" or "acquisition.module.delete" or "acquisition.address.create" => Kind.Module,
+        "acquisition.connection.update" or "acquisition.connection.delete" or "acquisition.module.create"
+            or "acquisition.connection.disable" or "acquisition.connection.enable" or "acquisition.connection.availability" => Kind.Connection,
+        "acquisition.module.update" or "acquisition.module.delete" or "acquisition.address.create"
+            or "acquisition.module.disable" or "acquisition.module.enable" or "acquisition.module.availability" => Kind.Module,
         "acquisition.address.update" or "acquisition.address.delete" => Kind.Address,
         "schedule.edit" or "schedule.publish" or "schedule.update" or "schedule.enable" or "schedule.disable"
             or "schedule.delete" => Kind.Schedule,

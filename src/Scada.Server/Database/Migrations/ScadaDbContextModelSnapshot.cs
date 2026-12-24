@@ -327,6 +327,13 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("data_bits")
                         .HasComment("RTU 資料位元數");
 
+                    b.Property<bool>("Enabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("enabled")
+                        .HasComment("是否啟用輪詢；停用時採集不讀取此連線下任何站號，其點位品質為已停用");
+
                     b.Property<string>("Host")
                         .HasColumnType("text")
                         .HasColumnName("host")
@@ -405,6 +412,13 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("connection_id")
                         .HasComment("連線識別碼");
+
+                    b.Property<bool>("Enabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("enabled")
+                        .HasComment("是否啟用輪詢；停用時採集不讀取此站號，其點位品質為已停用");
 
                     b.Property<string>("Transport")
                         .IsRequired()

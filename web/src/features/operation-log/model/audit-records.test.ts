@@ -71,6 +71,12 @@ describe('操作中文名稱', () => {
     expect(operationName('equipment.points.publish')).toBe('設備點位儲存');
     expect(operationName('site.configuration.save')).toBe('案場配置儲存');
     expect(operationName('acquisition.connection.update')).toBe('通訊連線修改');
+    expect(operationName('acquisition.connection.disable')).toBe(
+      '通訊連線停用',
+    );
+    expect(operationName('acquisition.connection.enable')).toBe('通訊連線恢復');
+    expect(operationName('acquisition.module.disable')).toBe('通訊模組停用');
+    expect(operationName('acquisition.module.enable')).toBe('通訊模組恢復');
     expect(operationName('future.thing')).toBe('future.thing');
   });
 

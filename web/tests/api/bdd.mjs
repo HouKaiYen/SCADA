@@ -31,6 +31,7 @@ import { prepareEquipmentSchedules, verifyEquipmentSchedules } from './equipment
 import { licensePublicKey, verifyLicensing } from './licensing.mjs';
 import { verifyModbusConfiguration } from './modbus-configuration.mjs';
 import { verifyModbusTcp } from './modbus-tcp.mjs';
+import { verifyCommunicationStatus } from './communication-status.mjs';
 import { verifyPointQuota } from './point-quota.mjs';
 import { verifyReliability } from './reliability.mjs';
 import { verifyAcquisitionConnections } from './acquisition-connections.mjs';
@@ -182,6 +183,7 @@ try {
     await verifyAcquisitionConnections(client, url, administrator);
     await verifyModbusConfiguration(client);
     await verifyModbusTcp(client, url, administrator);
+    await verifyCommunicationStatus(client, url, administrator);
     await verifyRealtimeNotification(url, administrator, 'AlarmsChanged',
       () => verifyAlarms(client, url, administrator, cameraViewer, camera.takeOffline));
     const demoPoint = await verifyPageSubscriptions(client, url, administrator);
