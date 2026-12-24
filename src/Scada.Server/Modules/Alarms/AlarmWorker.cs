@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
+using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Realtime;
 using Scada.Server.Modules.Points;
 
@@ -11,7 +12,7 @@ internal sealed partial class AlarmWorker(
     IServiceScopeFactory scopes, TimeProvider clock, IRealtimeUpdates updates, ISamplingProgress sampling,
     ILogger<AlarmWorker> logger) : BackgroundService
 {
-    private sealed record Reading(AlarmSource Source, bool Enabled, PointSample? Latest);
+    private sealed record Reading(AlarmSource Source, bool Enabled, PointSample? Latest, bool Armed = true);
 
     private readonly AlarmSourceSettling settling = new();
 
@@ -40,7 +41,9 @@ internal sealed partial class AlarmWorker(
             from source in database.Set<AlarmSource>()
             join point in database.Set<Point>() on source.PointId equals point.Id
             select new Reading(source, point.Enabled, samples.Where(sample => sample.PointId == point.Id)
-                .OrderByDescending(sample => sample.SampledAt).FirstOrDefault()))
+                .OrderByDescending(sample => sample.SampledAt).FirstOrDefault(),
+                // 沒有保存值時視為開啟
+                !database.Set<PointArming>().Any(arming => arming.PointId == point.Id && !arming.Armed)))
             .AsNoTracking().ToListAsync(cancellationToken);
         HashSet<Guid> generated = [.. await database.Set<AlarmRule>().Where(rule => rule.OriginPointId != null)
             .Select(rule => rule.Id).ToListAsync(cancellationToken)];
@@ -62,9 +65,10 @@ internal sealed partial class AlarmWorker(
             // 來源剛變更（例如改了訊號反向）：讀值可能還是舊設定算的，這一輪維持目前狀態
             if (!group.All(item => settling.IsSettled(item.Source.PointId, lastRound))) continue;
 
-            Guid[] triggered = group.Where(item => IsValid(item) && Matches(item.Source, item.Latest!.Value!.Value))
+            // 警報開關關閉的來源不判斷：不觸發，既有警報因沒有觸發來源而恢復；其讀值是否有效也不影響
+            Guid[] triggered = group.Where(item => !IsDisarmed(item.Source, item.Armed) && IsValid(item) && Matches(item.Source, item.Latest!.Value!.Value))
                 .Select(item => item.Source.PointId).Distinct().Order().ToArray();
-            bool incomplete = group.Any(item => !IsValid(item));
+            bool incomplete = group.Any(item => !IsDisarmed(item.Source, item.Armed) && !IsValid(item));
             if (!active.TryGetValue(group.Key, out AlarmEvent? existing))
             {
                 if (triggered.Length > 0)
@@ -122,6 +126,9 @@ internal sealed partial class AlarmWorker(
             ? members.Contains(source.PointId) ? [] : [source]
             : own.Contains(source.PointId) ? own[source.PointId].Select(item => item with { RuleId = source.RuleId }) : [source])];
     }
+
+    /// <summary>提供警報開關的來源在開關關閉時不產生警報；沒有提供開關的來源不受保存的開關狀態影響。</summary>
+    internal static bool IsDisarmed(AlarmSource source, bool armed) => source.HasArming && !armed;
 
     /// <summary>來源條件是否成立：equals 比對 ActiveValue，above／below 比對門檻。</summary>
     internal static bool Matches(AlarmSource source, double value) => source.Condition switch

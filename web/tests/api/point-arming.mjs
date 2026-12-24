@@ -144,6 +144,29 @@ export async function verifyPointArming(client, url, administrator) {
   assert.equal((await send('DELETE', schedule + '?revision=4')).status, 204);
   assert.equal((await command('ir', 0)).status, 200);
   console.log('PASS: equipment-points / point arming schedule target, history and audit record');
+
+  // 警報判斷（此時紅外線 A 的開關為關閉、玻璃破碎為開啟）
+  const setValue = async (key, value) => assert.equal((await send('PUT', '/api/simulator/' + source[key].address, { value })).status, 204);
+  const events = async key => (await client.query(`
+    SELECT e.recovered_at, e.acknowledged_at FROM scada_alarm_events e JOIN scada_alarm_rules r ON r.id = e.rule_id
+    WHERE r.origin_point_id = $1 ORDER BY e.raised_at`, [id[key]])).rows;
+  await setValue('ir', 1);
+  await setValue('glass', 1);
+  await waitFor(async () => (await events('glass')).some(event => event.recovered_at === null), '玻璃破碎的開關開啟時應產生警報');
+  await sleep(2500);
+  assert.deepEqual(await events('ir'), [], '開關關閉時偵測觸發不產生警報');
+  const sample = await client.query('SELECT value FROM scada_point_samples WHERE point_id = $1 ORDER BY sampled_at DESC LIMIT 1', [id.ir]);
+  assert.equal(Number(sample.rows[0].value), 1, '開關關閉時仍照常記錄偵測狀態');
+  // 偵測中開啟開關：立即產生警報
+  assert.equal((await command('ir', 1)).status, 200);
+  await waitFor(async () => (await events('ir')).some(event => event.recovered_at === null), '偵測中開啟開關應立即產生警報', 50);
+  // 警報中關閉開關：尚未確認的警報轉為已復歸，維持未確認
+  assert.equal((await command('ir', 0)).status, 200);
+  const recovered = await waitFor(async () => (await events('ir')).find(event => event.recovered_at !== null), '關閉開關後警報應復歸', 50);
+  assert.equal(recovered.acknowledged_at, null, '復歸後仍維持未確認');
+  await setValue('ir', 0);
+  await setValue('glass', 0);
+  console.log('PASS: equipment-points / point arming gates alarms, re-evaluates when armed and recovers when disarmed');
   return { id, source };
 }
 
