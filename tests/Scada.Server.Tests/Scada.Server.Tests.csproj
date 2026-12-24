@@ -20,4 +20,8 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Scada.Server/Scada.Server.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- 前後端共用的規則評估向量 -->
+    <None Include="../rule-vectors.json" Link="rule-vectors.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

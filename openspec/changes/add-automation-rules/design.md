@@ -17,12 +17,12 @@
 
 ## Decisions
 
-1. **規則定義為節點圖 v2**：`{ version: 2, nodes: [{id, kind, config, position}], edges: [{from, fromPort, to, toPort}] }`。節點種類：`point`、`alarm`（點位警報或群組）、`time`（時段）、`compare`、`and`、`or`、`not`、`sustain`、`offDelay`、`action`（控制點位或警報開關，含成立時與解除時的值）、`notify`（產生警報或只寫操作紀錄）。埠分「數值」與「布林」兩型，連線只允許同型。每個節點只有一個輸出埠；輸入埠依節點種類命名：`compare` 有 `a`（數值）與 `b`（數值，可不接，不接時用設定的固定值），`and`／`or` 的 `in` 可接多條，其餘節點為單一 `in`。連線省略埠時視為接到 `in` 或 `a`，讓預覽版只有 `{from, to}` 的資料可直接讀取。
+1. **規則定義為節點圖 v2**：`{ version: 2, nodes: [{id, config: {kind, …}, x, y}], edges: [{from, to, toPort}] }`（與前端 `rule-graph.ts` 同形狀）。節點種類：`point`、`alarm`（點位警報或群組）、`time`（時段）、`compare`、`and`、`or`、`not`、`sustain`、`offDelay`、`action`（控制點位或警報開關，含成立時與解除時的值）、`notify`（產生警報或只寫操作紀錄）。埠分「數值」與「布林」兩型，連線只允許同型。每個節點只有一個輸出埠；輸入埠依節點種類命名：`compare` 有 `a`（數值）與 `b`（數值，可不接，不接時用設定的固定值），`and`／`or` 的 `in` 可接多條，其餘節點為單一 `in`。連線省略埠時視為接到 `in` 或 `a`，讓預覽版只有 `{from, to}` 的資料可直接讀取。
    - 比較兩個點位（2026-12-14 決定）：例如回風溫度接 `a`、溫度設定值接 `b`；任一輸入不可用時為 `unknown`。表單檢視的比較對象可選「固定值」或「點位」。
    - 替代方案：表單樹狀 JSON 為主、節點只是顯示。被否決，因為節點檢視需能表示共用節點與多組動作。
 2. **表單是節點圖的投影**：圖若為「每個動作節點只接一棵布林樹、無共用節點、每個 compare 的 `a` 接一個 point、`b` 不接或接一個 point」即可投影成表單；否則表單唯讀。表單編輯直接改圖，並以自動排列給新節點位置。
 3. **v1 相容**：讀取舊 `InterlockDefinition` 時轉為 v2（每個條件 → point＋compare，MatchAll → and／or，動作 → action.onTrue），儲存時一律寫 v2。
-4. **三值邏輯**：輸入不可用為 `unknown`；and 有 false 即 false、否則有 unknown 即 unknown；or 對稱；not(unknown)=unknown。整體 unknown 時維持前一狀態。前後端共用同一份測試向量（JSON）確保一致。
+4. **三值邏輯**：輸入不可用為 `unknown`；and 有 false 即 false、否則有 unknown 即 unknown；or 對稱；not(unknown)=unknown。整體 unknown 時維持前一狀態。前後端共用同一份測試向量（`tests/rule-vectors.json`）確保一致。
 5. **持續與延後解除狀態**：每個 sustain／offDelay 節點的計時起點存於規則的 `RuntimeStateJson`，伺服器重啟時清空並以當下結果為起始，不補送。
 6. **衝突改為受理順序**：移除 `EquipmentCommandPriority` 與依設備設定的來源優先順序（`EquipmentControl:Devices:{id}:Priority`）。控制服務依受理順序逐筆執行，先受理的命令結果仍為已寫入，以 `OverriddenById` 記錄之後以不同值覆蓋它的命令；`superseded` 結果只保留在舊紀錄。
 7. **震盪保護**：worker 記錄每條規則最近 1 分鐘的執行時間戳；超過 10 次即 `Enabled=false`、寫入 `PausedReason`，並透過警報模組發出系統警報。
