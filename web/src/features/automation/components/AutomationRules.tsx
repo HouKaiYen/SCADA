@@ -11,7 +11,11 @@ import {
   targetValid,
   type ControlTargetCatalog,
 } from '@/features/control-targets';
-import { pageScreensQuery, siteInfo } from '@/features/equipment';
+import {
+  pageScreensQuery,
+  siteInfo,
+  useServerEquipment,
+} from '@/features/equipment';
 import { LoadError, LoadingBlock } from '@/shared/ui';
 import {
   automationSwitchQuery,
@@ -105,7 +109,8 @@ export function AutomationRules({
   const canToggle =
     !!grants &&
     (grants.fullAccess || !!grants.switches?.includes('automationSwitch'));
-  const catalog = useCatalog(!!session && !session.canEngineer);
+  const fromServer = useServerEquipment(session);
+  const catalog = useCatalog(!!session && fromServer);
   const [samples, setSamples] = useState(loadSampleRules);
   const [pending, setPending] = useState<readonly AutomationRule[]>([]);
   const [selected, setSelected] = useState(initialRuleId);

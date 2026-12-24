@@ -98,3 +98,24 @@ describe('登入後返回的網址', () => {
       expect(redirectTarget(unsafe, '/monitoring')).toBe('/monitoring');
   });
 });
+
+describe('僅供查看時進入工程區', () => {
+  const expired = { canEngineer: true, viewOnly: true };
+
+  it('先要求重新登入', () => {
+    expect(routeAccess('/engineering?step=pages', expired)).toBe('relogin');
+    expect(routeAccess('/engineering/license', expired, '/engineering')).toBe(
+      'relogin',
+    );
+  });
+
+  it('到期時已開著的工程頁面保留', () => {
+    expect(
+      routeAccess('/engineering/license', expired, '/engineering/license'),
+    ).toBe('allow');
+  });
+
+  it('監控區照常查看', () => {
+    expect(routeAccess('/monitoring', expired)).toBe('allow');
+  });
+});

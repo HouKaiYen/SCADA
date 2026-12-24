@@ -54,6 +54,8 @@ export async function loadSession(
     manageRoles: capabilities.manageRoles === true,
     viewableSubsystems: viewable(capabilities),
     passwordChangeRecommended: permissions.passwordChangeRecommended === true,
+    viewOnly: permissions.viewOnly === true,
+    expiresInSeconds: Number(permissions.expiresInSeconds) || 0,
   };
 }
 

@@ -16,9 +16,16 @@ import { useSyncStatus } from '../api/use-sync-status';
  * 修改立即送到伺服器：儲存中顯示提示；伺服器不接受的點位內容保留在畫面上，原因只標在對應的欄位與點位列旁（頁面上方不另設橫幅），
  * 被他人更新時保留修改並提供重新讀取，其他失敗則以伺服器的內容重新載入畫面。
  */
-export function EquipmentGate({ children }: { children: ReactNode }) {
+export function EquipmentGate({
+  children,
+  passive = false,
+}: {
+  children: ReactNode;
+  /** 僅供查看：不讀取工程資料；先前載入的沿用 */
+  passive?: boolean;
+}) {
   const queryClient = useQueryClient();
-  const equipment = useQuery(equipmentQuery);
+  const equipment = useQuery({ ...equipmentQuery, enabled: !passive });
   const status = useSyncStatus();
 
   useEffect(() => {
@@ -37,6 +44,7 @@ export function EquipmentGate({ children }: { children: ReactNode }) {
   }, []);
 
   if (!equipment.data) {
+    if (passive) return children;
     if (equipment.isError)
       return (
         <LoadError

@@ -1,0 +1,28 @@
+.session-expiry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border: 1px solid #e0b252;
+  border-radius: 6px;
+  background: #fff6e0;
+}
+.relogin-dialog {
+  width: min(360px, calc(100vw - 32px));
+  box-sizing: border-box;
+  border: 1px solid #c4ccd8;
+  border-radius: 8px;
+  padding: 0;
+}
+.relogin-dialog::backdrop {
+  background: rgb(24 36 51 / 45%);
+}
+.relogin-dialog .login-panel {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 20px;
+}

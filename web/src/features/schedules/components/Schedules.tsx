@@ -11,6 +11,7 @@ import {
   loadEquipmentData,
   pageScreensQuery,
   siteInfo,
+  useServerEquipment,
 } from '@/features/equipment';
 import { LoadError, LoadingBlock } from '@/shared/ui';
 import {
@@ -56,10 +57,11 @@ export function Schedules({ mode }: { mode: EditMode }) {
   const client = useQueryClient();
   const list = useQuery({ ...schedulesQuery, refetchInterval: 30_000 });
   const session = useQuery(sessionQuery).data;
+  const fromServer = useServerEquipment(session);
   const grants = useQuery(grantsQuery).data;
   // 操作員沒有完整的設備清單：依排程對象所在頁面讀取畫面快照，取得點位與狀態文字
   const places = new Map(
-    (session && !session.canEngineer ? (list.data ?? []) : [])
+    (session && fromServer ? (list.data ?? []) : [])
       .flatMap(({ targets }) => targets)
       .filter(({ subsystemId, pageId }) => subsystemId && pageId)
       .map((target) => [`${target.subsystemId}|${target.pageId}`, target]),

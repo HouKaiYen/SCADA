@@ -42,6 +42,14 @@ export class UnauthorizedError extends ApiError {
 }
 
 /** 403：沒有權限，不重試。 */
+/** 登入滿期限：畫面仍可查看，操作要先重新登入。 */
+export class SessionExpiredError extends UnauthorizedError {
+  constructor() {
+    super();
+    this.message = '登入已到期，請重新登入後再操作';
+  }
+}
+
 export class ForbiddenError extends ApiError {
   constructor() {
     super('沒有權限執行此操作', 403);
@@ -102,7 +110,9 @@ export function toApiError(status: number, body: unknown): ApiError {
         problem.details,
       );
     case 401:
-      return new UnauthorizedError();
+      return problem.code === 'sessionExpired'
+        ? new SessionExpiredError()
+        : new UnauthorizedError();
     case 403:
       return new ForbiddenError();
     case 404:

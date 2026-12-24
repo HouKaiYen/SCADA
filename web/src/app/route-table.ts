@@ -51,23 +51,30 @@ export const routeTable: RouteObject[] = [
 const publicPaths = new Set(['/', '/login']);
 
 /** 路由權限判斷所需的身分資訊（來自伺服器的權限查詢）。 */
-export type RouteSession = { readonly canEngineer: boolean };
+export type RouteSession = {
+  readonly canEngineer: boolean;
+  readonly viewOnly?: boolean;
+};
 
 /**
  * 依伺服器回傳的身分決定能否進入：allow 進入、public 顯示公開版（未登入的圖例頁）、
- * login 導向登入頁、forbidden 顯示無權限。
+ * login 導向登入頁、forbidden 顯示無權限、relogin 要求重新登入（僅供查看時進入工程區）。
+ * openedPath 是登入到期當下已開著的頁面，保留顯示，不打斷正在看的內容。
  */
 export function routeAccess(
   url: string,
   session: RouteSession | null,
-): 'allow' | 'public' | 'login' | 'forbidden' {
+  openedPath: string | null = null,
+): 'allow' | 'public' | 'login' | 'forbidden' | 'relogin' {
   const path = url.split(/[?#]/)[0].replace(/\/$/, '') || '/';
   if (publicPaths.has(path)) return 'allow';
   if (path === '/icons') return session ? 'allow' : 'public';
   if (!session) return 'login';
   const engineering =
     path === '/engineering' || path.startsWith('/engineering/');
-  return engineering && !session.canEngineer ? 'forbidden' : 'allow';
+  if (!engineering) return 'allow';
+  if (!session.canEngineer) return 'forbidden';
+  return session.viewOnly && openedPath !== path ? 'relogin' : 'allow';
 }
 
 /** 登入後返回的網址：只接受站內路徑（避免被導向其他網站），登入頁本身不算。 */

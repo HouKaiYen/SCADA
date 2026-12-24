@@ -13,6 +13,7 @@ import {
   clientId,
   createApiClient,
   loginUrl,
+  onSessionExpired,
   onUnauthorized,
   send,
 } from './client';
@@ -24,6 +25,7 @@ import {
   NetworkError,
   retryOnNetworkError,
   ServerError,
+  SessionExpiredError,
   UnauthorizedError,
   ValidationError,
 } from './errors';
@@ -178,5 +180,39 @@ describe('重試與登入網址', () => {
         hash: '',
       }),
     ).toBe('/login?redirect=%2Fmonitoring%2Fhvac%3Fpage%3D3F');
+  });
+});
+
+describe('登入到期', () => {
+  const expired = () => problem(401, { code: 'sessionExpired' });
+
+  it('不導向登入頁，改通知到期，並分辨操作與讀取', async () => {
+    const redirect = vi.fn();
+    const handler = vi.fn();
+    onUnauthorized(redirect);
+    onSessionExpired(handler);
+    server.use(http.get(path, expired), http.put(path, expired));
+
+    await expect(load()).rejects.toBeInstanceOf(SessionExpiredError);
+    await expect(
+      send(api.PUT('/api/site/configuration', { body: {} as never })),
+    ).rejects.toThrow('登入已到期，請重新登入後再操作');
+
+    expect(redirect).not.toHaveBeenCalled();
+    expect(handler.mock.calls).toEqual([[false], [true]]);
+  });
+
+  it('自行處理 401 的查詢不觸發通知', async () => {
+    const handler = vi.fn();
+    onSessionExpired(handler);
+    server.use(http.get(path, expired));
+
+    await expect(
+      send(api.GET('/api/site/configuration'), {
+        redirectOnUnauthorized: false,
+      }),
+    ).rejects.toBeInstanceOf(UnauthorizedError);
+
+    expect(handler).not.toHaveBeenCalled();
   });
 });

@@ -68,6 +68,8 @@ function view(rows: () => readonly object[]) {
     roleLabel: '操作員',
     canControl: true,
     canEngineer: false,
+    viewOnly: false,
+    expiresInSeconds: 0,
     manageRoles: false,
     viewableSubsystems: null,
     passwordChangeRecommended: false,

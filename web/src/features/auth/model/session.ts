@@ -11,6 +11,10 @@ export type Session = {
   readonly manageRoles: boolean;
   /** 可查看的子系統代碼；null 代表不受限（工程人員），可靠度分析也僅限不受限者。 */
   readonly viewableSubsystems: readonly string[] | null;
+  /** 登入已到期：畫面仍可查看，操作與工程區要先重新登入 */
+  readonly viewOnly: boolean;
+  /** 距離登入到期的秒數；已到期為 0 */
+  readonly expiresInSeconds: number;
   /** 仍使用初始密碼，登入後先進入換密碼畫面 */
   readonly passwordChangeRecommended: boolean;
 };

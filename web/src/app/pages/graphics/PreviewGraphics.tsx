@@ -7,6 +7,7 @@ import {
   applyScreenChanges,
   loadEquipmentData,
   pageScreensQuery,
+  useServerEquipment,
 } from '@/features/equipment';
 import { useScreenSubscription } from '@/shared/realtime';
 import { sessionQuery } from '@/features/auth';
@@ -176,8 +177,9 @@ export function PreviewGraphic(props: {
   // 監控畫面的設備與讀值來自伺服器；工程區編輯用完整的設備清單，不需要
   const { data: session } = useQuery(sessionQuery);
   const pageIds = pages.map(({ id }) => id);
+  const fromScreens = useServerEquipment(session);
   const screens = useQuery({
-    ...pageScreensQuery(subsystem.id, pageIds, !session?.canEngineer),
+    ...pageScreensQuery(subsystem.id, pageIds, fromScreens),
     enabled: !editing && pages.length > 0 && session !== undefined,
   });
   // 重新讀取後以新內容重新開啟頁面
