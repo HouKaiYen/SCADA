@@ -9,6 +9,7 @@ internal sealed class AuditTargetNames(IEnumerable<IAuditTargetNameSource> sourc
     {
         ["site-configuration"] = "案場配置",
         ["site-plan"] = "平面圖",
+        ["alarm-reactions"] = "警報反應",
         ["equipment"] = "設備",
         ["modbus-connection"] = "Modbus 連線",
         ["modbus-module"] = "Modbus 模組",

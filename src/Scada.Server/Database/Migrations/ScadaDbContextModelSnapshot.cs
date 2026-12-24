@@ -646,6 +646,98 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Alarms.AlarmReaction", b =>
+                {
+                    b.Property<string>("Level")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("level")
+                        .HasComment("警報等級：重大、一般、提示；未分級比照一般");
+
+                    b.Property<bool>("Jump")
+                        .HasColumnType("boolean")
+                        .HasColumnName("jump")
+                        .HasComment("是否自動切到設備所在的圖控");
+
+                    b.Property<bool>("Popup")
+                        .HasColumnType("boolean")
+                        .HasColumnName("popup")
+                        .HasComment("是否閃爍畫面並顯示通知");
+
+                    b.Property<string>("Sound")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("sound")
+                        .HasComment("聲音：none 無、once 響一聲、repeat 持續響到確認");
+
+                    b.HasKey("Level")
+                        .HasName("pk_alarm_reactions");
+
+                    b.ToTable("alarm_reactions", null, t =>
+                        {
+                            t.HasComment("各警報等級發生時監控畫面的反應，全案場共用，固定三列");
+
+                            t.HasCheckConstraint("ck_alarm_reactions_level", "level IN ('重大', '一般', '提示')");
+
+                            t.HasCheckConstraint("ck_alarm_reactions_sound", "sound IN ('none', 'once', 'repeat')");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Level = "重大",
+                            Jump = true,
+                            Popup = true,
+                            Sound = "repeat"
+                        },
+                        new
+                        {
+                            Level = "一般",
+                            Jump = false,
+                            Popup = true,
+                            Sound = "once"
+                        },
+                        new
+                        {
+                            Level = "提示",
+                            Jump = false,
+                            Popup = false,
+                            Sound = "none"
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Alarms.AlarmReactionRevision", b =>
+                {
+                    b.Property<bool>("Singleton")
+                        .HasColumnType("boolean")
+                        .HasColumnName("singleton")
+                        .HasComment("固定為 true，確保只有一列");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision")
+                        .HasComment("修訂號，儲存時比對以偵測多人同時修改");
+
+                    b.HasKey("Singleton")
+                        .HasName("pk_alarm_reaction_revision");
+
+                    b.ToTable("alarm_reaction_revision", null, t =>
+                        {
+                            t.HasComment("警報反應設定的版本（單列），整份儲存時遞增");
+
+                            t.HasCheckConstraint("ck_alarm_reaction_revision_singleton", "singleton");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Singleton = true,
+                            Revision = 0
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Alarms.AlarmRule", b =>
                 {
                     b.Property<Guid>("Id")

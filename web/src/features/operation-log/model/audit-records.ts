@@ -107,6 +107,7 @@ const operationNames: Record<string, string> = {
   'acquisition.address.update': '通訊位址修改',
   'acquisition.address.delete': '通訊位址刪除',
   'control.interlock-settings': '連鎖設定儲存',
+  'alarm.reactions.save': '警報反應儲存',
   'equipment.create': '設備新增',
   'equipment.update': '設備修改',
   'equipment.delete': '設備刪除',
