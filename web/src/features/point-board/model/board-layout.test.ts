@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   estimateRows,
   pageColumns,
+  pageGap,
+  pageRow,
   placeSection,
   sectionRect,
   unplaceSection,
@@ -49,6 +51,13 @@ describe('分區預設大小', () => {
     };
     expect(estimateRows(tall)).toBeGreaterThan(estimateRows(top));
   });
+});
+
+it('格子很少時，估算的高度仍容得下最高的格子', () => {
+  // 標題與內距 60，狀態格兩列 44×2＋間距 6
+  const needed = 60 + 44 * 2 + 6;
+  const rows = estimateRows({ id: 's', title: '', items: [tile('one')] });
+  expect(rows * (pageRow + pageGap) - pageGap).toBeGreaterThanOrEqual(needed);
 });
 
 describe('放在整頁格線上', () => {
