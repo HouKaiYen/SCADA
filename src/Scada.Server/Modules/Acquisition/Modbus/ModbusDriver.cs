@@ -104,7 +104,7 @@ internal sealed class ModbusDriver : IDisposable
                 }
                 catch (OperationCanceledException error) when (!cancellationToken.IsCancellationRequested)
                 {
-                    throw new TimeoutException("The Modbus TCP connection timed out.", error);
+                    throw new ModbusConnectTimeoutException("The Modbus TCP connection timed out.", error);
                 }
                 using IModbusMaster master = factory.CreateMaster(tcp);
                 return Exchange(master, connection, exchange, cancellationToken);

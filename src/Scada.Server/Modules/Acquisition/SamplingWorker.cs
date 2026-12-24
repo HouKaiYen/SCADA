@@ -6,6 +6,7 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Acquisition.Modbus;
+using Scada.Server.Modules.Acquisition.Status;
 using Scada.Server.Modules.Reliability;
 using Scada.Server.Modules.Realtime;
 using Scada.Server.Modules.Points;
@@ -14,7 +15,8 @@ namespace Scada.Server.Modules.Acquisition;
 
 internal sealed partial class SamplingWorker(
     IServiceScopeFactory scopes, IPointReader reader, ModbusDriver modbus, BacnetDriver bacnet,
-    TimeProvider clock, IRealtimeUpdates updates, SamplingProgress progress, ILogger<SamplingWorker> logger) : BackgroundService
+    TimeProvider clock, IRealtimeUpdates updates, SamplingProgress progress, CommunicationHealth health,
+    ILogger<SamplingWorker> logger) : BackgroundService
 {
     private sealed record Target(Guid PointId, string Address, PointSample? Previous);
     private sealed record ModbusTarget(ModbusConnection Connection, ModbusDevice Device, ModbusPoint Point, PointSample? Previous)
@@ -81,6 +83,7 @@ internal sealed partial class SamplingWorker(
             select new ModbusTarget(connection, device, binding, samples.Where(sample => sample.PointId == point.Id)
                 .OrderByDescending(sample => sample.SampledAt).FirstOrDefault()))
             .AsNoTracking().ToListAsync(cancellationToken);
+        Dictionary<Guid, List<ModbusFailure?>> outcomes = [];
         foreach (ModbusTarget target in modbusTargets)
         {
             if (target.Disabled)
@@ -90,6 +93,7 @@ internal sealed partial class SamplingWorker(
             }
 
             double? value = null;
+            ModbusFailure? failure = null;
             try
             {
                 value = await modbus.ReadAsync(target.Connection, target.Device, target.Point, cancellationToken);
@@ -97,10 +101,23 @@ internal sealed partial class SamplingWorker(
             catch (Exception error) when (error is IOException or SocketException or TimeoutException
                 or UnauthorizedAccessException or SlaveException)
             {
+                failure = ModbusFailure.Classify(error);
                 LogModbusReadFailed(logger, error, target.Point.PointId);
             }
             RecordRawReading(target.Point.PointId, value, target.Previous);
+            if (!outcomes.TryGetValue(target.Device.DeviceId, out List<ModbusFailure?>? own))
+            {
+                outcomes[target.Device.DeviceId] = own = [];
+            }
+            own.Add(failure);
         }
+
+        DateTime finishedAt = clock.GetUtcNow().UtcDateTime;
+        foreach ((Guid moduleId, List<ModbusFailure?> results) in outcomes)
+        {
+            health.Record(moduleId, results, finishedAt);
+        }
+        health.Forget([.. modbusTargets.Select(target => target.Device.DeviceId).Distinct()]);
 
         List<BacnetTarget> bacnetTargets = await (
             from binding in database.Set<BacnetPoint>()
