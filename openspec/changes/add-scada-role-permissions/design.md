@@ -28,7 +28,7 @@
   - 「設備」指 `scada_equipment` 的實體設備（AHU-1 之類），其子系統取自 `subsystem_id`；點位經 `scada_equipment_points` 找到所屬設備。不屬於任何設備的點位，非工程人員一律拒絕。
   - 資料表：`scada_role_subsystem_grants`（角色、子系統、動作）、`scada_role_equipment_exceptions`（角色、設備；有列代表該設備改依例外）、`scada_role_equipment_exception_actions`（例外允許的動作，可為空集合代表全部排除）、`scada_role_switches`（角色、開關）。舊的 `scada_role_grants` 於遷移後移除。
   - 判斷：設備動作有效＝所屬子系統有 `view`，且（設備有例外時動作在例外集合內，否則動作在子系統授權內）。儲存角色時，伺服器拒絕沒有 `view` 卻有其他動作、沒有 `scheduleTime` 卻有 `scheduleTargets` 或 `schedulePublish` 的組合。
-  - 圖控頁與子系統的關聯：依 add-subsystem-graphics 的命名，子系統頁面的圖控 `slug` 為 `{子系統代碼}-{頁面識別碼}`，且該組合須存在於 `site_subsystem_pages`。查看授權以此推得所屬子系統；不符此命名的舊 slug 圖控只有工程人員能看（舊圖控依 add-subsystem-graphics 於新圖控上線後移除）。
+  - 圖控頁與子系統的關聯：依 add-subsystem-graphics 的命名，子系統頁面的圖控 `slug` 為 `{子系統代碼}-{頁面識別碼}`，且該組合須存在於 `site_subsystem_pages`。查看授權以此推得所屬子系統；不符此命名的舊 slug 圖控只有工程人員能看（舊圖控依 add-subsystem-graphics 於新圖控上線後移除）。（2026-12-24 更新：識別方式改為子系統與頁面兩欄，見 `normalize-table-relations`）
   - 手動控制動作歸類：設定值寫入、代碼對照狀態為 `controlSetpoint`；開關型的寫入 1 為 `controlStart`、0 為 `controlStop`；模擬點位依 `ManualActions` 的鍵：`start`、`stop` 為啟動、停止，其餘為設定值。
   - 排程操作歸類：檢視需子系統查看權；修改須對修改前後的全部目標有 `scheduleTime`，目標集合有增減另需 `scheduleTargets`；發布、啟用、停用為 `schedulePublish`；刪除為 `scheduleTargets`。
   - 遷移：內建的管理員、操作員、唯讀套用新預設權限（含目前所有子系統；之後新增的子系統由工程人員在角色頁補授權）。自訂角色的舊頁面授權，只要有該子系統任一頁面的查看權即轉為子系統查看；舊的設備授權逐設備轉為設備例外（不合併為子系統授權，行為與升級前相同）。舊授權的目標若沒有可對應的子系統或設備則捨棄。

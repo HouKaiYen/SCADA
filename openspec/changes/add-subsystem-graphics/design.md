@@ -40,10 +40,10 @@
 
 ### 2. 圖控版面沿用 GraphicPage
 
-- 每個子系統與頁面的組合對應一筆 `GraphicPage`，`slug` 為 `{subsystemId}-{pageId}`（最長 48 字元，低於 64 上限）。授權、訂閱、版本檢查與備份可直接沿用。
+- 每個子系統與頁面的組合對應一筆 `GraphicPage`，`slug` 為 `{subsystemId}-{pageId}`（最長 48 字元，低於 64 上限）。授權、訂閱、版本檢查與備份可直接沿用。（2026-12-24 更新：識別方式改為子系統與頁面兩欄，見 `normalize-table-relations`）
 - 背景改為可空值：這類頁面的平面圖取自 `site_pages.plan_id`（見 `add-site-floor-config`）。既有自帶背景的圖控不變。
 - 首次儲存前沒有資料列，讀取時回傳空版面與版本 0。授權介面列出已配置的子系統頁面，不要求先儲存版面。
-- `layout` 依子系統保存設備位置或燈具，皆為 JSON。設備位置以 `equipmentId` 對應，設備刪除後忽略。
+- `layout` 依子系統保存設備位置或燈具，皆為 JSON。設備位置以 `equipmentId` 對應，設備刪除後忽略。（2026-12-24 更新：設備與點位位置改存獨立資料表並關聯，`layout` 只留燈具與總表分區，見 `normalize-table-relations`）
 - 標記大小與顯示名稱屬於子系統：新增 `scada_graphic_settings(subsystem_id PK, marker_size, show_labels, revision)`。
 
 替代方案：另建子系統圖控資料表。會重做授權、訂閱與備份，不採用。
