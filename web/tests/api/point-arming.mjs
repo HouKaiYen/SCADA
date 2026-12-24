@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { openSocket } from './page-subscriptions.mjs';
 import { roleBody } from './role-fixtures.mjs';
 
 const json = cookie => ({ Cookie: cookie, 'Content-Type': 'application/json' });
@@ -67,6 +68,14 @@ export async function verifyPointArming(client, url, administrator) {
   const command = (key, value, cookie, kind = 'arming') => send('POST', `/api/points/${id[key]}/commands`, { kind, value }, cookie);
   assert.equal(await arming('ir'), undefined, '沒有保存值時視為開啟');
 
+  // 規格「監控畫面呈現控制對象」：監控快照提供每個警報開關的狀態、最後變更來源與下次排程
+  const screen = `page:hvac:${page}`;
+  const snapshot = async (cookie = administrator) => send('GET', `/api/screens/${screen}/snapshot`, undefined, cookie);
+  const switchOf = async key => (await (await snapshot()).json()).arming.find(item => item.pointId === id[key]);
+  assert.deepEqual((await (await snapshot()).json()).arming.map(item => item.pointId).sort(), [id.ir, id.glass].sort(),
+    '只列出提供警報開關的點位');
+  assert.deepEqual(await switchOf('ir'), { pointId: id.ir, armed: true, source: null, changedAt: null, next: null });
+
   // 授權：未登入 401；沒有控制權限、只有啟動權限都是 403，開關狀態不變
   assert.equal((await fetch(url + `/api/points/${id.ir}/commands`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'arming', value: 0 }),
@@ -85,6 +94,10 @@ export async function verifyPointArming(client, url, administrator) {
   await saveRole(['view', 'controlStart']);
   assert.equal((await send('PUT', '/api/accounts/' + operator.username + '/role', { roleId: 'arming-role' })).status, 200);
   assert.equal((await command('ir', 0, cookie)).status, 403, '只有啟動權限不能切換警報開關');
+  assert.equal((await snapshot(cookie)).status, 200, '有查看權限可讀取開關狀態');
+  assert.equal((await send('PUT', '/api/roles/arming-role', roleBody('Arming role', { subsystems: [] }))).status, 200);
+  assert.equal((await snapshot(cookie)).status, 403, '沒有頁面查看權限不能讀取開關狀態');
+  await saveRole(['view', 'controlStart']);
   assert.equal(await arming('ir'), undefined, '被拒絕時開關狀態不變');
   const rejected = await client.query(`
     SELECT "Outcome", "TargetKind", "ExecutedAt" FROM scada_equipment_control_audit
@@ -101,6 +114,8 @@ export async function verifyPointArming(client, url, administrator) {
 
   // 手動：有啟動與停止權限的操作員關閉，保存值與來源；不寫通訊設備（點位並未設定可寫入）
   await saveRole(['view', 'controlStart', 'controlStop']);
+  const watcher = await openSocket(url, administrator);
+  assert.equal((await watcher.call('SubscribeScreen', screen)).error, undefined);
   const closed = await command('ir', 0, cookie);
   assert.equal(closed.status, 200);
   const closedBody = await closed.json();
@@ -108,6 +123,12 @@ export async function verifyPointArming(client, url, administrator) {
   assert.equal(closedBody.outcome, 'written');
   assert.equal(closedBody.feedback, 'confirmed');
   assert.deepEqual(await arming('ir'), { armed: false, source: 'manual', updated_by: operator.username });
+  await watcher.wait(frame => frame.target === 'ScreenSnapshotRequired');
+  watcher.close();
+  const manual = await switchOf('ir');
+  assert.deepEqual([manual.armed, manual.source, manual.next], [false, 'manual', null]);
+  assert.ok(Date.parse(manual.changedAt) > Date.now() - 60000);
+  assert.equal(JSON.stringify(manual).includes(operator.username), false, '快照不揭露操作帳號');
   assert.equal(await arming('glass'), undefined, '其他偵測器的開關不受影響');
   assert.equal((await command('ir', 1)).status, 200);
   assert.deepEqual(await arming('ir'), { armed: true, source: 'manual', updated_by: 'admin' });
@@ -123,7 +144,12 @@ export async function verifyPointArming(client, url, administrator) {
   assert.equal((await send('PUT', schedule + '/draft', { revision: 0, definition })).status, 200);
   assert.equal((await send('POST', schedule + '/revisions?revision=1', {})).status, 201);
   assert.equal((await send('PATCH', schedule + '?revision=2', { enabled: true })).status, 200);
+  const upcoming = (await switchOf('ir')).next;
+  assert.equal(upcoming.armed, true);
+  assert.equal(Date.parse(upcoming.at), Date.parse(firstAt));
   await waitFor(async () => (await arming('ir'))?.armed === true, '排程沒有開啟警報開關', 300);
+  const after = await switchOf('ir');
+  assert.deepEqual([after.armed, after.source, after.next], [true, 'schedule', null], '單次排程執行後沒有下次');
   const scheduled = await arming('ir');
   assert.equal(scheduled.source, 'schedule');
   assert.equal(scheduled.updated_by, null);
@@ -142,6 +168,23 @@ export async function verifyPointArming(client, url, administrator) {
   assert.equal(entry.targetName, '3F 保全區 / 紅外線 A');
   assert.equal((await send('PATCH', schedule + '?revision=3', { enabled: false })).status, 200);
   assert.equal((await send('DELETE', schedule + '?revision=4')).status, 204);
+
+  // 每週排程：下次是啟用之後的第一個時間點，假日例外的那次略過
+  const weekly = '/api/control/schedules/' + crypto.randomUUID();
+  const start = new Date(Date.now() - 24 * 3600 * 1000);
+  const week = count => new Date(start.getTime() + count * 7 * 24 * 3600 * 1000);
+  const holiday = week(1).toISOString().slice(0, 10);
+  assert.equal((await send('PUT', weekly + '/draft', { revision: 0, definition: {
+    firstAt: start.toISOString(), weekly: true, holidays: [holiday], targets: [{ pointId: id.ir, action: 'disarm' }],
+  } })).status, 200);
+  assert.equal((await send('POST', weekly + '/revisions?revision=1', {})).status, 201);
+  assert.equal((await switchOf('ir')).next, null, '未啟用的排程不列為下次');
+  assert.equal((await send('PATCH', weekly + '?revision=2', { enabled: true })).status, 200);
+  const next = (await switchOf('ir')).next;
+  assert.equal(next.armed, false);
+  assert.equal(Date.parse(next.at), week(2).getTime());
+  assert.equal((await send('PATCH', weekly + '?revision=3', { enabled: false })).status, 200);
+  assert.equal((await send('DELETE', weekly + '?revision=4')).status, 204);
   assert.equal((await command('ir', 0)).status, 200);
   console.log('PASS: equipment-points / point arming schedule target, history and audit record');
 

@@ -24,6 +24,20 @@ export async function controlPoint(
   );
 }
 
+/** 切換點位的警報開關；需有所屬設備的啟動與停止權限。 */
+export async function switchArming(
+  pointId: string,
+  armed: boolean,
+  client: Client = api,
+) {
+  await send(
+    client.POST('/api/points/{pointId}/commands', {
+      params: { path: { pointId } },
+      body: { kind: 'arming', value: armed ? 1 : 0 },
+    }),
+  );
+}
+
 /** 開關要送出的值：代碼控制送開或關的代碼，數位點位送 1 或 0。 */
 export function switchValue(point: Point, on: boolean): number {
   const control = codeControl(point);

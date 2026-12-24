@@ -3,20 +3,22 @@ using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Scada.Server.Modules.Equipment;
+using Scada.Server.Modules.EquipmentControl.Schedules;
 using Scada.Server.Modules.Graphics;
 using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.Screens;
 
 /// <summary>
-/// 畫面內容（頁面、子系統頁面、設備、設備點位、圖控版面）經 EF Core 儲存後清除畫面點位快取；
+/// 畫面內容（頁面、子系統頁面、設備、設備點位、圖控版面、警報開關狀態與排程）經 EF Core 儲存後清除畫面點位快取；
 /// 在交易中儲存時等交易提交後才清除，避免其他請求在提交前重新快取舊內容。
 /// 批次刪除（ExecuteDelete）不經過這裡：刪除點位只會讓快取多出不再有讀值的點位，不影響推送。
 /// </summary>
 internal sealed class ScreenContentInterceptor(ScreenPointCache cache) : DbTransactionInterceptor, ISaveChangesInterceptor
 {
     private static readonly Type[] ContentTypes =
-        [typeof(SitePage), typeof(SiteSubsystemPage), typeof(EquipmentItem), typeof(EquipmentPoint), typeof(GraphicPage)];
+        [typeof(SitePage), typeof(SiteSubsystemPage), typeof(EquipmentItem), typeof(EquipmentPoint), typeof(GraphicPage),
+            typeof(PointArming), typeof(ManagedSchedule)];
 
     private readonly ConditionalWeakTable<DbContext, object> pending = [];
 

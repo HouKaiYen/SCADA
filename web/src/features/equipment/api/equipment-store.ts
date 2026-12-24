@@ -3,6 +3,7 @@ import {
   saveBacnetData,
   type ReadFault,
 } from '@/features/communication';
+import type { ArmingState } from '../model/arming';
 import type { EquipmentData, Point } from '../model/equipment';
 import { mergeExtras, saveExtras, splitExtras } from './equipment-extras-store';
 import { currentEquipmentState } from './equipment-snapshot';
@@ -58,6 +59,25 @@ export function pointOnline(point: Point, data: EquipmentData) {
     ({ id }) => id === point.addressId,
   )?.moduleId;
   return data.modules.find(({ id }) => id === moduleId)?.online ?? false;
+}
+
+/** 各警報開關目前的伺服器狀態，由監控畫面快照寫入。 */
+export const armingStates: Record<string, ArmingState> = {};
+
+/** 以快照的開關狀態取代目前的狀態。 */
+export function applyArming(states: Readonly<Record<string, ArmingState>>) {
+  for (const key of Object.keys(armingStates)) delete armingStates[key];
+  Object.assign(armingStates, states);
+}
+
+/** 手動切換成功後立即反映；下次快照以伺服器內容覆蓋。 */
+export function noteArmingSwitched(pointId: string, armed: boolean) {
+  armingStates[pointId] = {
+    ...armingStates[pointId],
+    armed,
+    source: 'manual',
+    changedAt: new Date().toISOString(),
+  };
 }
 
 /** 以快照的讀值取代目前的讀值。 */

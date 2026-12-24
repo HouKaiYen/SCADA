@@ -1,4 +1,5 @@
 import { logicalBit, multiStates, onOffCodes, type Point } from './equipment';
+import type { ArmingState } from './arming';
 
 /** 逐點位的模擬值：數位為 0／1（邏輯值），數值與無代碼的位元欄位為數字，多狀態點位為代碼字串。 */
 export type SimEntry = {
@@ -57,8 +58,13 @@ export function simValue(
 }
 
 /** 點位的警報開關是否開啟；沒有警報開關的點位一律視為開啟。 */
-export function isArmed(point: Point, sim: Simulation): boolean {
-  return !point.alarm.armingSwitch || sim[point.id]?.armed !== false;
+export function isArmed(
+  point: Point,
+  sim: Simulation,
+  states: Readonly<Record<string, ArmingState>> = {},
+): boolean {
+  if (!point.alarm.armingSwitch) return true;
+  return (sim[point.id]?.armed ?? states[point.id]?.armed) !== false;
 }
 
 /** 依點位的警報條件判斷模擬值是否觸發警報；警報開關關閉（armed＝false）時不觸發。 */

@@ -2,6 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { applyMonitoredPages } from './equipment-snapshot';
 import type { PageSample } from '@/shared/realtime';
 import {
+  applyArming,
   applyReadingChanges,
   applyReadings,
   loadEquipmentData,
@@ -35,6 +36,7 @@ export const pageScreensQuery = (
         Object.assign({}, ...screens.map((item) => item.versions)),
         screens.flatMap((item) => item.disabled),
       );
+      applyArming(Object.assign({}, ...screens.map((item) => item.arming)));
       // 每次讀取都回傳新值，讓使用的畫面重新繪製
       return Date.now();
     },

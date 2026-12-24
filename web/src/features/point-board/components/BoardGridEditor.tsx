@@ -44,7 +44,7 @@ export function BoardGridEditor({
   onSelect: (item: BoardItem | undefined) => void;
   onChange: (board: PointBoard) => void;
 }) {
-  const view = useBoardView(context);
+  const view = useBoardView(context, { preview: true });
   const columns = columnsOf(section);
   const itemOf = (key: string) =>
     section.items.find((item) => itemKey(item) === key);

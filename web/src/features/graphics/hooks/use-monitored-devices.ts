@@ -21,11 +21,14 @@ export function useMonitoredDevices(
   {
     controlSummary,
     linkedPointId,
+    preview,
   }: {
     /** 控制點位旁的控制摘要，由頁面提供（控制紀錄功能） */
     controlSummary: PointLinks['controlSummary'];
     /** 由自動連動控制的點位，停用手動開關 */
     linkedPointId?: string;
+    /** 工程區預覽：警報開關只改變畫面，不送出命令 */
+    preview?: boolean;
   },
 ) {
   const [sim, setSim] = useState<Simulation>({});
@@ -35,6 +38,7 @@ export function useMonitoredDevices(
     sim,
     linkedPointId,
     controlSummary,
+    armingControl: !preview,
     onArm: (id, armed) =>
       setSim((current) => ({ ...current, [id]: { ...current[id], armed } })),
   });

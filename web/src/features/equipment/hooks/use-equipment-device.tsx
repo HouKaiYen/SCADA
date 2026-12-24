@@ -30,14 +30,18 @@ import {
   type EquipmentData,
   type Point,
 } from '../model/equipment';
+import { armingText } from '../model/arming';
 import {
+  armingStates,
   disabledPoints,
   liveReadings,
+  noteArmingSwitched,
   pointOnline,
 } from '../api/equipment-store';
 import {
   controlFailure,
   controlPoint,
+  switchArming,
   switchValue,
 } from '../api/point-control';
 import { noReadingReason, noReadingText } from '../model/no-reading';
@@ -97,7 +101,9 @@ type DeviceOptions = {
   data: EquipmentData;
   /** 點位總表的模擬值；設備與點位頁不提供模擬 */
   sim?: Simulation;
-  /** 切換點位的警報開關 */
+  /** 監控畫面：切換警報開關前確認，確認後送出命令並顯示伺服器的開關狀態 */
+  armingControl?: boolean;
+  /** 預覽：只在畫面上切換警報開關 */
   onArm?: (pointId: string, armed: boolean) => void;
   /** 開關送出指令 */
   onSwitch?: (point: Point, on: boolean) => void;
@@ -113,6 +119,7 @@ const noSimulation: Simulation = {};
 export function useEquipmentDevices({
   data,
   sim = noSimulation,
+  armingControl,
   onArm,
   onSwitch,
   linkedPointId,
@@ -124,6 +131,9 @@ export function useEquipmentDevices({
   const [pulses, setPulses] = useState<Record<string, number>>({});
   const [codeCommands, setCodeCommands] = useState<Record<string, string>>({});
   const [controlError, setControlError] = useState<string>();
+  /** 開關狀態存在共用的狀態表，切換成功後以計數重新繪製 */
+  const [, setSwitched] = useState(0);
+  const armedOf = (point: Point) => isArmed(point, sim, armingStates);
   /** 沒有真實讀值的原因；有模擬值（點位總表）時視為有讀值。 */
   const missingReason = (point: Point) =>
     sim[point.id]?.value !== undefined
@@ -155,6 +165,26 @@ export function useEquipmentDevices({
         `${point.pointName || '（未命名）'}：${controlFailure(error)}`,
       );
     });
+  }
+  /** 確認後送出警報開關命令；成功才改變畫面。 */
+  function requestArming(equipment: Equipment, point: Point, armed: boolean) {
+    const name = point.pointName || '（未命名）';
+    const target = `「${equipment.name}－${name}」的警報開關`;
+    const triggered =
+      !isOffline(point) &&
+      isAlarm(point, simValue(point, sim, liveReadings), true);
+    const message = armed
+      ? `確定開啟${target}？${triggered ? `\n${name} 目前正在偵測，開啟後會立即產生警報。` : ''}`
+      : `確定關閉${target}？\n關閉後偵測不產生警報。`;
+    if (!window.confirm(message)) return;
+    setControlError(undefined);
+    switchArming(point.id, armed).then(
+      () => {
+        noteArmingSwitched(point.id, armed);
+        setSwitched((count) => count + 1);
+      },
+      (error: unknown) => setControlError(`${name}：${controlFailure(error)}`),
+    );
   }
   const forget = <T,>(
     set: (update: (current: Record<string, T>) => Record<string, T>) => void,
@@ -264,7 +294,7 @@ export function useEquipmentDevices({
       .map((point) => {
         const offline = isOffline(point);
         const value = simValue(point, sim, liveReadings);
-        const armed = isArmed(point, sim);
+        const armed = armedOf(point);
         const alarm = !offline && isAlarm(point, value, armed);
         // 代碼對照可為每個代碼各自指定圖示，開與關的圖示互相獨立
         const own = offline ? undefined : codeLook(point, value);
@@ -339,7 +369,7 @@ export function useEquipmentDevices({
       iconSource: 'device',
       // 沒有警報開關的設備為 undefined
       disarmed: armingPoints.length
-        ? armingPoints.every((point) => !isArmed(point, sim))
+        ? armingPoints.every((point) => !armedOf(point))
         : undefined,
       controls:
         controlPoints.length || armingPoints.length ? (
@@ -355,17 +385,30 @@ export function useEquipmentDevices({
                 true,
                 (() => {
                   const label = point.pointName || '（未命名）';
-                  const armed = isArmed(point, sim);
+                  const armed = armedOf(point);
+                  const state = armingStates[point.id];
+                  const unknown = armingControl && !state;
                   return (
                     <div key={`arm-${point.id}`} className="device-control">
                       <ControlSwitch
                         label={`${label} ${rangeLabel(point, data)} 警報開關`}
                         on={armed}
-                        onToggle={() => onArm?.(point.id, !armed)}
+                        onToggle={() =>
+                          armingControl
+                            ? requestArming(equipment, point, !armed)
+                            : onArm?.(point.id, !armed)
+                        }
                         onText="警報開啟"
                         offText="警報關閉"
+                        disabled={unknown}
+                        text={unknown ? '狀態未知' : undefined}
                       />
                       <span className="device-control__feedback">{label}</span>
+                      {armingControl && (
+                        <span className="device-control__feedback">
+                          {armingText(state)}
+                        </span>
+                      )}
                     </div>
                   );
                 })(),

@@ -10,7 +10,12 @@ import {
 } from '@/shared/api';
 import type { Point } from '../model/equipment';
 import { emptyAlarm } from '../model/equipment';
-import { controlFailure, controlPoint, switchValue } from './point-control';
+import {
+  controlFailure,
+  controlPoint,
+  switchArming,
+  switchValue,
+} from './point-control';
 
 const server = setupServer();
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
@@ -43,6 +48,25 @@ test('送出控制值到點位的控制入口', async () => {
   );
   await controlPoint('p', 1);
   expect(received).toEqual({ value: 1 });
+});
+
+test('警報開關以 arming 種類送 1 或 0', async () => {
+  const received: unknown[] = [];
+  server.use(
+    http.post(
+      new URL('/api/points/p/commands', window.location.href).href,
+      async ({ request }) => {
+        received.push(await request.json());
+        return HttpResponse.json({ outcome: 'written' });
+      },
+    ),
+  );
+  await switchArming('p', true);
+  await switchArming('p', false);
+  expect(received).toEqual([
+    { kind: 'arming', value: 1 },
+    { kind: 'arming', value: 0 },
+  ]);
 });
 
 test('沒有權限、被取代與設備未回應都有說明', async () => {

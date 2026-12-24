@@ -1,5 +1,6 @@
 import { api, send, ServerError } from '@/shared/api';
 import type { CardRows, IconKind } from '@/shared/floor-plan';
+import type { ArmingState } from '../model/arming';
 import type { Equipment, Point } from '../model/equipment';
 import type { PageSample } from '@/shared/realtime';
 import type { ReadingChange } from './equipment-store';
@@ -19,6 +20,8 @@ export type ScreenSnapshot = {
   readonly disabled: readonly string[];
   /** 各點位讀值的版本，供即時推送判斷新舊 */
   readonly versions: Readonly<Record<string, string>>;
+  /** 提供警報開關的點位的開關狀態 */
+  readonly arming: Readonly<Record<string, ArmingState>>;
 };
 
 const record = (value: unknown): Record<string, unknown> =>
@@ -26,6 +29,20 @@ const record = (value: unknown): Record<string, unknown> =>
     ? (value as Record<string, unknown>)
     : {};
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+
+function toArmingState(item: Record<string, unknown>): ArmingState {
+  const next = item.next ? record(item.next) : undefined;
+  return {
+    armed: item.armed !== false,
+    ...(typeof item.source === 'string' && {
+      source: item.source as ArmingState['source'],
+    }),
+    ...(typeof item.changedAt === 'string' && { changedAt: item.changedAt }),
+    ...(next && {
+      next: { armed: next.armed === true, at: String(next.at) },
+    }),
+  };
+}
 
 /** 伺服器的讀值是邏輯值；畫面的數位點位讀值是原始值再依反向設定換算，所以反向的點位要先換回去。 */
 function rawValue(point: Point, value: number) {
@@ -77,7 +94,12 @@ export function toScreenSnapshot(body: unknown): ScreenSnapshot {
       readings[point.id] = rawValue(point, sample.value);
     if (typeof sample.version === 'string') versions[point.id] = sample.version;
   }
-  return { equipment, points, readings, offline, disabled, versions };
+  const arming = Object.fromEntries(
+    list(data.arming)
+      .map(record)
+      .map((item) => [String(item.pointId), toArmingState(item)]),
+  );
+  return { equipment, points, readings, offline, disabled, versions, arming };
 }
 
 /** 把即時推送的讀值換算成畫面使用的原始值（反向點位換回去）；不在畫面點位中的略過。 */

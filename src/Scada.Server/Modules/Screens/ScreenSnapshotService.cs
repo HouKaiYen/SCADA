@@ -3,16 +3,18 @@ using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Equipment;
+using Scada.Server.Modules.EquipmentControl;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.Screens;
 
 /// <summary>
-/// 監控畫面的資料快照：一個畫面上有哪些設備與點位（不含通訊位址）以及各點位目前的讀值。
+/// 監控畫面的資料快照：一個畫面上有哪些設備與點位（不含通訊位址）以及各點位目前的讀值，以及提供警報開關的點位的開關狀態。
 /// 畫面識別目前支援子系統頁面 <c>page:{子系統代碼}:{頁面識別碼}</c>。
 /// </summary>
-internal sealed partial class ScreenSnapshotService(ScadaDbContext database, EquipmentPointService equipmentPoints)
+internal sealed partial class ScreenSnapshotService(ScadaDbContext database, EquipmentPointService equipmentPoints,
+    PointArmingReader pointArming)
 {
     private sealed record SampleRow(Guid PointId, bool Enabled, PointSample? Sample);
 
@@ -59,6 +61,7 @@ internal sealed partial class ScreenSnapshotService(ScadaDbContext database, Equ
         {
             screen,
             equipment,
+            arming = await pointArming.ReadAsync(equipmentIds, token),
             samples = readings.Select(item => new
             {
                 item.PointId,
