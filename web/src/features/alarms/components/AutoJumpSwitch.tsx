@@ -1,6 +1,9 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
+import { canViewSubsystem, sessionQuery } from '@/features/auth';
+import { activeAlarmsQuery } from '../api/alarm-queries';
 import { loadReactions } from '../api/alarm-store';
-import { jumpHref, latestToJump, loadAlarmLog } from '../model/auto-jump';
+import { jumpHref, latestToJump } from '../model/auto-jump';
 import { useAutoJump } from '../hooks/use-auto-jump';
 import { useAutoJumpPreference } from '../hooks/use-auto-jump-preference';
 import './alarm-step.css';
@@ -12,8 +15,22 @@ import './alarm-step.css';
 export function AutoJumpSwitch({ onOverview }: { onOverview: boolean }) {
   const [enabled, setEnabled] = useAutoJumpPreference();
   const navigate = useNavigate();
+  const client = useQueryClient();
+  const { data: session } = useQuery(sessionQuery);
   // 新警報只在停留於監控總覽時才自動切換
   useAutoJump(enabled && onOverview);
+  // 打開的那一刻直接跳到最新一則未確認的警報；之後只有新警報才跳
+  async function jumpToLatest() {
+    const active = await client.fetchQuery({
+      ...activeAlarmsQuery,
+      staleTime: 0,
+    });
+    const latest = latestToJump(
+      active.filter((item) => canViewSubsystem(session, item.subsystemId)),
+      loadReactions(),
+    );
+    if (latest?.href) navigate(jumpHref(latest.href));
+  }
   return (
     <div className="auto-jump">
       <button
@@ -23,10 +40,8 @@ export function AutoJumpSwitch({ onOverview }: { onOverview: boolean }) {
         title="打開時先跳到最新一則未確認的警報；之後停留在監控總覽時，新警報發生會自動切到警報畫面"
         onClick={() => {
           setEnabled(!enabled);
-          // 打開的那一刻直接跳到最新一則未確認的警報；之後只有新警報才跳
-          const latest =
-            !enabled && latestToJump(loadAlarmLog(), loadReactions());
-          if (latest && latest.href) navigate(jumpHref(latest.href));
+          // 讀不到清單時不切換，開關仍然打開
+          if (!enabled) void jumpToLatest().catch(() => undefined);
         }}
       >
         <span className="auto-jump__track" aria-hidden="true" />

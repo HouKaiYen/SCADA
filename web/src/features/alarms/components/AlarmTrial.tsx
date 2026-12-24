@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { AlarmLevel } from '@/features/equipment';
 import { playAlarmSound } from '../model/alarm-sound';
-import { acknowledgeAlarm, emitAlarm } from '../model/auto-jump';
 import type { AlarmReaction } from '../api/alarm-store';
 
 export type Trial = {
@@ -15,7 +14,7 @@ export type Trial = {
   readonly href?: string;
 };
 
-/** 依設定試播警報發生時的反應；不留下紀錄，也不切換這個畫面（預覽會通知開著監控總覽的分頁）。 */
+/** 依設定試播警報發生時的反應；不產生警報、不留下紀錄，也不切換畫面。 */
 export function AlarmTrial({
   trial,
   reaction,
@@ -31,24 +30,7 @@ export function AlarmTrial({
     if (popup) dialog.current?.showModal();
     return playAlarmSound(sound);
   }, [popup, sound]);
-  // 預覽：同時送出一則模擬警報，開著監控總覽的其他分頁會依自動跳頁的設定切換；
-  // 開發模式會執行兩次 effect，以 ref 確保每次試播只送一則
-  const emitted = useRef<{ trial: Trial; id: string }>(undefined);
-  useEffect(() => {
-    if (emitted.current?.trial === trial) return;
-    emitted.current = {
-      trial,
-      id: emitAlarm({
-        level: trial.level,
-        title: trial.title,
-        href: trial.href,
-      }),
-    };
-  }, [trial]);
-  const acknowledge = () => {
-    if (emitted.current) acknowledgeAlarm(emitted.current.id);
-    dialog.current?.close();
-  };
+  const acknowledge = () => dialog.current?.close();
 
   if (!popup)
     return (
@@ -83,7 +65,7 @@ export function AlarmTrial({
         <span className="alarm-badge" data-level={trial.level}>
           {trial.level}
         </span>
-        試播：預覽會送出一則模擬警報
+        試播
       </p>
       <h3 id="alarm-popup-title">{trial.title}</h3>
       {trial.sources && (
@@ -105,7 +87,7 @@ export function AlarmTrial({
         </p>
       )}
       <button type="button" className="primary" onClick={acknowledge}>
-        確認警報{sound === 'repeat' && '並停止聲音'}
+        結束試播{sound === 'repeat' && '並停止聲音'}
       </button>
     </dialog>
   );
