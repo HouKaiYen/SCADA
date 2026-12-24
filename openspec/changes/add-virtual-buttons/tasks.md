@@ -1,6 +1,6 @@
 ## 1. 建置流程順序
 
-- [ ] 1.1 先改 `setup-steps.test.ts` 為新順序（④ 警報、⑤ 排程與連動、⑥ 圖控），再調整 `setup-steps.ts` 與上一步／下一步；確認舊網址 `?step=` 仍可開啟。
+- [x] 1.1 先改 `setup-steps.test.ts` 為新順序（④ 警報、⑤ 排程與連動、⑥ 圖控），再調整 `setup-steps.ts` 與上一步／下一步；確認舊網址 `?step=` 仍可開啟。
 
 ## 2. 後端（依賴 add-automation-rules、add-schedule-targets-and-control-history 完成）
 

@@ -12,7 +12,7 @@ const tabOf = (view: string | null): Tab =>
     ? view
     : 'schedules';
 
-/** ⑥ 與監控區：排程與連動分為兩頁。 */
+/** ⑤ 與監控區：排程與連動分為兩頁。 */
 export function ScheduleAutomationTabs({ editing }: { editing: boolean }) {
   const [search, setSearch] = useSearchParams();
   const tab = tabOf(search.get('view'));

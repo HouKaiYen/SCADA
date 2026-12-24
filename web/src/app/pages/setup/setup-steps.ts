@@ -62,16 +62,16 @@ export const setupSteps: readonly SetupStep[] = [
     items: ['發生時的反應', '警報群組', '全案場警報總表'],
   },
   {
-    key: 'graphics',
-    number: 5,
-    title: '圖控',
-    items: ['在平面圖擺放設備標記', '照明範圍、攝影機、點位總表與卡片'],
-  },
-  {
     key: 'schedules',
-    number: 6,
+    number: 5,
     title: '排程與連動',
     items: ['設備排程', '設備連動規則'],
+  },
+  {
+    key: 'graphics',
+    number: 6,
+    title: '圖控',
+    items: ['在平面圖擺放設備標記', '照明範圍、攝影機、點位總表與卡片'],
   },
   {
     key: 'accounts',
