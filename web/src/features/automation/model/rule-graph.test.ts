@@ -405,3 +405,47 @@ describe('還沒加動作的規則', () => {
     expect(back?.sustain).toBe(nightLight.sustain);
   });
 });
+
+describe('自動排列', () => {
+  // 連線由來源右側水平接到目標左側；中間欄位在同一列有節點時會被蓋住
+  const covered = ({ nodes, edges }: RuleGraph) => {
+    const at = new Map(nodes.map((node) => [node.id, node]));
+    return edges.flatMap(({ from, to }) => {
+      const [start, end] = [at.get(from)!, at.get(to)!];
+      return nodes
+        .filter(
+          (node) =>
+            node.x > start.x &&
+            node.x < end.x &&
+            node.y === start.y &&
+            node.y === end.y,
+        )
+        .map((node) => `${from}→${to} 經過 ${node.id}`);
+    });
+  };
+
+  it('跨欄的連線不會被中間的節點蓋住', () => {
+    expect(covered(fromForm(nightLight, ids()))).toEqual([]);
+  });
+
+  it('同一欄的節點不重疊，動作在最右欄', () => {
+    const { nodes } = fromForm(
+      {
+        ...nightLight,
+        actions: [
+          ...nightLight.actions,
+          { pointId: 'fan', arming: false, onTrue: 1, onFalse: null },
+        ],
+      },
+      ids(),
+    );
+    const places = nodes.map(({ x, y }) => `${x},${y}`);
+    expect(new Set(places).size).toBe(nodes.length);
+    const right = Math.max(...nodes.map(({ x }) => x));
+    expect(
+      nodes
+        .filter(({ config }) => config.kind === 'action')
+        .every(({ x }) => x === right),
+    ).toBe(true);
+  });
+});

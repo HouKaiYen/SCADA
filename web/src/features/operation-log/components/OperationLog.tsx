@@ -196,8 +196,8 @@ export function OperationLog() {
                 const reason = reasonText(record);
                 return (
                   <tr key={record.id} data-result={resultNames[record.result]}>
-                    <td>{timeText(record.at)}</td>
-                    <td>
+                    <td data-label="時間">{timeText(record.at)}</td>
+                    <td data-label="來源">
                       <span
                         className="operation-log__source"
                         data-source={record.source}
@@ -205,10 +205,10 @@ export function OperationLog() {
                         {sourceNames[record.source]}
                       </span>
                     </td>
-                    <td>{record.actor}</td>
-                    <td>{record.target}</td>
-                    <td>{actionText(record)}</td>
-                    <td>
+                    <td data-label="操作人／名稱">{record.actor}</td>
+                    <td data-label="對象">{record.target}</td>
+                    <td data-label="動作">{actionText(record)}</td>
+                    <td data-label="結果">
                       <span
                         className="operation-log__result"
                         data-result={resultNames[record.result]}

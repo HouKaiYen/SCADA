@@ -94,3 +94,29 @@
   background: #fff1df;
   color: #8a4b00;
 }
+@media (max-width: 700px) {
+  .operation-log__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .operation-log__table tr,
+  .operation-log__table td {
+    display: block;
+  }
+  .operation-log__table tr {
+    padding: 4px 0;
+    border-bottom: 1px solid #e3e9f2;
+  }
+  .operation-log__table td {
+    border: 0;
+    padding: 2px 8px;
+  }
+  .operation-log__table td[data-label]::before {
+    content: attr(data-label) '：';
+    color: #50617a;
+    font-size: 0.8rem;
+  }
+}

@@ -507,6 +507,14 @@
   grid-template-columns: 2.5rem max-content max-content !important;
   column-gap: 20px !important;
 }
+@media (max-width: 600px) {
+  .rule-form__timing {
+    grid-template-columns: 2.5rem minmax(0, 1fr) !important;
+  }
+  .rule-form__timing > .rule-field {
+    grid-column: 2;
+  }
+}
 .rule-form .rule-field {
   display: flex;
   align-items: center;
