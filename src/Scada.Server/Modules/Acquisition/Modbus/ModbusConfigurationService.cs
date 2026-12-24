@@ -619,7 +619,7 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
 
     private async Task DeletePointsAsync(Guid[] pointIds, CancellationToken token)
     {
-        await database.Set<PointSample>().Where(item => pointIds.Contains(item.PointId)).ExecuteDeleteAsync(token);
+        await database.RemoveSamplesAsync(pointIds, token);
         await database.Set<ModbusPoint>().Where(item => pointIds.Contains(item.PointId)).ExecuteDeleteAsync(token);
         await database.Set<Point>().Where(item => pointIds.Contains(item.Id)).ExecuteDeleteAsync(token);
     }

@@ -73,7 +73,7 @@ internal sealed class EquipmentPointStore(ScadaDbContext database, AlarmRuleRemo
 
         Guid[] sources = await SourcesOfAsync(pointIds, token);
         await DetachAlarmsAsync(pointIds, token);
-        await database.Set<PointSample>().Where(sample => pointIds.Contains(sample.PointId)).ExecuteDeleteAsync(token);
+        await database.RemoveSamplesAsync(pointIds, token);
         await database.Set<Point>().Where(point => pointIds.Contains(point.Id) && point.IsCalculated)
             .ExecuteDeleteAsync(token);
         await ReleaseAddressesAsync(sources, token);
