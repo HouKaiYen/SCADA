@@ -13,9 +13,9 @@
 
 ## 3. 後端：失敗原因追蹤
 
-- [ ] 3.1 先寫失敗測試：`ModbusDriver` 失敗分類（連線拒絕、連線逾時、無回應、例外碼）、模組狀態彙總（全部失敗、部分失敗 N/M、恢復）
-- [ ] 3.2 `ModbusDriver` 拋出可分類的 `ModbusCommunicationException`
-- [ ] 3.3 新增 `CommunicationHealth` 追蹤模組與連線狀態、異常開始時間、最近成功時間；`SamplingWorker` 每輪回報
+- [x] 3.1 先寫失敗測試：`ModbusDriver` 失敗分類（連線拒絕、連線逾時、無回應、例外碼）、模組狀態彙總（全部失敗、部分失敗 N/M、恢復）
+- [x] 3.2 `ModbusDriver` 拋出可分類的 `ModbusCommunicationException`
+- [x] 3.3 新增 `CommunicationHealth` 追蹤模組與連線狀態、異常開始時間、最近成功時間；`SamplingWorker` 每輪回報
 
 ## 4. 後端：通訊狀態讀取 API
 
