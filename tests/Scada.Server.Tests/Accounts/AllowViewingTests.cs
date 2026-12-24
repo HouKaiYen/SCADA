@@ -22,6 +22,8 @@ public sealed class AllowViewingTests
         "AlarmsController.ListAsync",
         "CapabilitiesController.GetAsync",
         "CommunicationStatusController.ListAsync",
+        "ControlGroupController.GetAsync",
+        "ControlGroupController.ListAsync",
         "ControlTargetController.HistoryAsync",
         "ControlTargetController.SummaryAsync",
         "EquipmentInterlockController.GetAsync",
@@ -39,6 +41,8 @@ public sealed class AllowViewingTests
         "SitePlansController.GetAsync",
         "SubsystemGraphicsController.GetLayoutAsync",
         "SubsystemGraphicsController.GetSettingsAsync",
+        "VirtualButtonController.GetAsync",
+        "VirtualButtonController.ListAsync",
     ];
 
     [Fact]

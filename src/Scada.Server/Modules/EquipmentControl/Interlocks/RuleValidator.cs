@@ -1,3 +1,5 @@
+using Scada.Server.Modules.EquipmentControl.VirtualButtons;
+
 namespace Scada.Server.Modules.EquipmentControl.Interlocks;
 
 /// <summary>發布時檢查規則引用的對象。</summary>
@@ -84,7 +86,8 @@ internal static class RuleValidator
                     {
                         Add("未選擇點位");
                     }
-                    else if (!targets.PointExists(point.PointId))
+                    // 群組只能當控制對象，不能當輸入
+                    else if (VirtualTargets.TryGroup(point.PointId, out _) || !targets.PointExists(point.PointId))
                     {
                         Add("對象無效");
                     }

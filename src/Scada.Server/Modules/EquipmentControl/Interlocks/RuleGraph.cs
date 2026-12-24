@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Scada.Server.Modules.EquipmentControl.VirtualButtons;
 
 namespace Scada.Server.Modules.EquipmentControl.Interlocks;
 
@@ -113,7 +114,7 @@ internal static class RuleDefinition
 
     private static RuleNodeConfig Canonical(RuleNodeConfig config)
     {
-        static string Id(string value) => Guid.TryParse(value, out Guid id) ? id.ToString() : value;
+        static string Id(string value) => Guid.TryParse(value, out Guid id) ? id.ToString() : VirtualTargets.Canonical(value);
         return config switch
         {
             PointNode point => point with { PointId = Id(point.PointId) },

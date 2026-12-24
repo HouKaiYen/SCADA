@@ -6,6 +6,8 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Equipment;
+using Scada.Server.Modules.EquipmentControl.ControlGroups;
+using Scada.Server.Modules.EquipmentControl.VirtualButtons;
 using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.EquipmentControl.Schedules;
@@ -260,11 +262,21 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
             join alarm in database.Set<PointAlarm>() on setting.PointId equals alarm.PointId
             where ids.Contains(setting.PointId) && alarm.Enabled && alarm.ArmingSwitch
             select setting.PointId).ToListAsync(token)];
+        // 按鈕型只能按下（1），開關型可指定關或開（0、1）
+        Dictionary<Guid, bool> switches = await database.Set<VirtualButton>().Where(button => ids.Contains(button.Id))
+            .ToDictionaryAsync(button => button.Id, button => button.Kind == VirtualButtonKinds.Switch, token);
+        HashSet<Guid> groups = [.. await database.Set<ControlGroup>().Where(group => ids.Contains(group.Id))
+            .Select(group => group.Id).ToListAsync(token)];
         TimeZoneInfo zone = ScheduleDefinitionRules.SiteTimeZone(configuration);
         return [.. definition.Targets.Select((target, index) =>
         {
             Func<string, double, bool>? accepts =
-                target.Kind == ScheduleDefinitionRules.ArmingKind
+                target.Kind == VirtualTargets.ButtonKind
+                    ? switches.TryGetValue(target.PointId, out bool toggle)
+                        ? (_, value) => value == 1 || (toggle && value == 0) : null
+                : target.Kind == VirtualTargets.GroupKind
+                    ? groups.Contains(target.PointId) ? (_, value) => value == 1 : null
+                : target.Kind == ScheduleDefinitionRules.ArmingKind
                     ? armable.Contains(target.PointId) ? (_, _) => true : null
                 : equipment.TryGetValue(target.PointId, out Func<bool, double, bool>? control)
                     ? (op, value) => control(op == ScheduleDefinitionRules.PulseOp, value)

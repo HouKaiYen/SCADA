@@ -41,6 +41,8 @@ internal sealed class AuditTargetNames(IEnumerable<IAuditTargetNameSource> sourc
         "schedule.edit" or "schedule.publish" or "schedule.update" or "schedule.enable" or "schedule.disable"
             or "schedule.delete" => AuditTargetKind.Schedule,
         "control.interlock-settings" => AuditTargetKind.Interlock,
+        "control.button" or "control.virtual-button-settings" or "control.virtual-button-delete" => AuditTargetKind.VirtualButton,
+        "control.group" or "control.group-settings" or "control.group-delete" => AuditTargetKind.ControlGroup,
         _ => null
     };
 

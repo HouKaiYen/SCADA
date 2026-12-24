@@ -5,6 +5,8 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Accounts.Visitors;
 using Scada.Server.Modules.Equipment;
+using Scada.Server.Modules.EquipmentControl.ControlGroups;
+using Scada.Server.Modules.EquipmentControl.VirtualButtons;
 using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.EquipmentControl.Schedules;
@@ -44,6 +46,29 @@ internal sealed class ScheduleCatalog(ScadaDbContext database, IConfiguration co
             join item in database.Set<EquipmentItem>().AsNoTracking() on setting.EquipmentId equals item.Id
             where points.Contains(setting.PointId)
             select new { setting.PointId, item.Name, item.SubsystemId, item.PageId }).ToDictionaryAsync(item => item.PointId, token);
+        Dictionary<Guid, VirtualButton> buttons = await database.Set<VirtualButton>().AsNoTracking()
+            .Where(button => points.Contains(button.Id)).ToDictionaryAsync(button => button.Id, token);
+        Dictionary<Guid, string> groups = await database.Set<ControlGroup>().AsNoTracking()
+            .Where(group => points.Contains(group.Id)).ToDictionaryAsync(group => group.Id, group => group.Name, token);
+        ScheduleTargetView TargetView((string Kind, Guid PointId) key, bool valid)
+        {
+            if (key.Kind == VirtualTargets.ButtonKind)
+            {
+                VirtualButton? button = buttons.GetValueOrDefault(key.PointId);
+                return new(key.Kind, key.PointId, $"虛擬按鍵－{button?.Name}", button?.SubsystemId, button?.PageId, valid);
+            }
+
+            if (key.Kind == VirtualTargets.GroupKind)
+            {
+                return new(key.Kind, key.PointId, $"群組－{groups.GetValueOrDefault(key.PointId)}", null, null, valid);
+            }
+
+            string point = pointNames.GetValueOrDefault(key.PointId, "");
+            return equipment.GetValueOrDefault(key.PointId) is { } owner
+                ? new(key.Kind, key.PointId, $"{owner.Name}－{point}", owner.SubsystemId, owner.PageId, valid)
+                : new(key.Kind, key.PointId, point, null, null, valid);
+        }
+
         ILookup<Guid, UpcomingRun> runs = (await upcoming.ReadAsync(_ => true, token)).ToLookup(run => run.ScheduleId);
 
         List<ScheduleListItem> result = [];
@@ -60,16 +85,9 @@ internal sealed class ScheduleCatalog(ScadaDbContext database, IConfiguration co
                 }
             }
 
-            ScheduleTargetView[] targets = [.. validity.Select(item =>
-            {
-                string point = pointNames.GetValueOrDefault(item.Key.PointId, "");
-                return equipment.GetValueOrDefault(item.Key.PointId) is { } owner
-                    ? new ScheduleTargetView(item.Key.Kind, item.Key.PointId, $"{owner.Name}－{point}", owner.SubsystemId,
-                        owner.PageId, item.Value)
-                    : new ScheduleTargetView(item.Key.Kind, item.Key.PointId, point, null, null, item.Value);
-            })];
+            ScheduleTargetView[] targets = [.. validity.Select(item => TargetView(item.Key, item.Value))];
             ScheduleNextRun? next = runs[row.Id].GroupBy(run => run.At).MinBy(group => group.Key) is { } first
-                ? new(first.Key, [.. first.Select(run => new ScheduleNextAction(Kind(run.Kind), run.PointId, run.Value))])
+                ? new(first.Key, [.. first.Select(run => new ScheduleNextAction(ScheduleDefinitionRules.KindOf(run.Kind), run.PointId, run.Value))])
                 : null;
             result.Add(new(row.Id, row.Revision, row.Enabled, draft with { FirstAt = null },
                 published is null ? null : published with { FirstAt = null },
@@ -114,7 +132,7 @@ internal sealed class ScheduleCatalog(ScadaDbContext database, IConfiguration co
             .GroupBy(entry => entry.item.At)
             .OrderBy(group => group.Key)
             .Select(group => new ScheduleOccurrenceView(group.Key, group.All(entry => entry.item.Holiday),
-                [.. group.Select(entry => new ScheduleOccurrenceAction(Kind(entry.target.Kind), entry.target.PointId,
+                [.. group.Select(entry => new ScheduleOccurrenceAction(ScheduleDefinitionRules.KindOf(entry.target.Kind), entry.target.PointId,
                     entry.item.Value, entry.item.Valid))]))
             .ToArray());
     }
@@ -170,7 +188,4 @@ internal sealed class ScheduleCatalog(ScadaDbContext database, IConfiguration co
         string[] open = await access.VisibleSubsystemsAsync(visitor, token) ?? [];
         return (await access.PointsInAsync(points, open, token)).Count == points.Length;
     }
-
-    private static string Kind(EquipmentControlKind kind) => kind == EquipmentControlKind.Arming
-        ? ScheduleDefinitionRules.ArmingKind : ScheduleDefinitionRules.ControlKind;
 }

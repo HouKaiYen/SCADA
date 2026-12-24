@@ -111,7 +111,7 @@ public sealed class EquipmentScheduleWorkerPostgresTests
         {
             clock.Now = start;
             EquipmentScheduleWorker worker = new(provider.GetRequiredService<IServiceScopeFactory>(), configuration,
-                control, clock, NullLogger<EquipmentScheduleWorker>.Instance);
+                control, null!, clock, NullLogger<EquipmentScheduleWorker>.Instance);
             await worker.StartAsync(token);
             await Task.Delay(500, token);
             return worker;

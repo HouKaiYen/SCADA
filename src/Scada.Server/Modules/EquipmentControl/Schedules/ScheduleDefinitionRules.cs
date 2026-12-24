@@ -1,6 +1,8 @@
 using System.Globalization;
 using static Scada.Server.Modules.EquipmentControl.Schedules.ScheduleService;
 
+using Scada.Server.Modules.EquipmentControl.VirtualButtons;
+
 namespace Scada.Server.Modules.EquipmentControl.Schedules;
 
 /// <summary>排程定義版本 2 的驗證、舊格式轉換與案場時區。</summary>
@@ -9,6 +11,22 @@ internal static class ScheduleDefinitionRules
     internal const string WeeklyMode = "weekly", OnceMode = "once";
     internal const string ControlKind = "control", ArmingKind = "arming";
     internal const string SetOp = "set", PulseOp = "pulse";
+
+    internal static string KindOf(EquipmentControlKind kind) => kind switch
+    {
+        EquipmentControlKind.Arming => ArmingKind,
+        EquipmentControlKind.Button => VirtualTargets.ButtonKind,
+        EquipmentControlKind.Group => VirtualTargets.GroupKind,
+        _ => ControlKind
+    };
+
+    internal static EquipmentControlKind KindFrom(string? kind) => kind switch
+    {
+        ArmingKind => EquipmentControlKind.Arming,
+        VirtualTargets.ButtonKind => EquipmentControlKind.Button,
+        VirtualTargets.GroupKind => EquipmentControlKind.Group,
+        _ => EquipmentControlKind.Control
+    };
 
     /// <summary>時間列格式；轉換自舊格式的時間可能帶秒。</summary>
     internal const string TimeFormat = "HH:mm";
@@ -112,7 +130,8 @@ internal static class ScheduleDefinitionRules
 
     private static string? ValidateTargets(Target[]? targets) =>
         targets is { Length: > 0 and <= MaxTargets }
-        && targets.All(target => target is { Kind: ControlKind or ArmingKind } && target.PointId != Guid.Empty)
+        && targets.All(target => target is { Kind: ControlKind or ArmingKind or VirtualTargets.ButtonKind or VirtualTargets.GroupKind }
+            && target.PointId != Guid.Empty)
         && targets.Select(target => (target.Kind, target.PointId)).Distinct().Count() == targets.Length
             ? null : "控制對象不正確或重複";
 
@@ -152,7 +171,10 @@ internal static class ScheduleDefinitionRules
             {
                 string? expected = definition.Targets[action.Target].Kind == ArmingKind
                     ? action.Op is ArmAction or DisarmAction ? null : "警報開關"
-                    : action.Op is SetOp or PulseOp ? null : "控制點位";
+                    // 按鍵與群組只接受寫入值：按下或套用為 1，開關型按鍵 0 關、1 開
+                    : definition.Targets[action.Target].Kind is VirtualTargets.ButtonKind or VirtualTargets.GroupKind
+                        ? action.Op == SetOp ? null : "虛擬按鍵或群組"
+                        : action.Op is SetOp or PulseOp ? null : "控制點位";
                 if (expected is not null)
                 {
                     return $"{label} 的動作與對象種類不符（{expected}）";
