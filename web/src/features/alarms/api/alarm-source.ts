@@ -19,6 +19,8 @@ export type Alarm = {
   readonly href?: string;
   /** 由連動規則產生時的規則名稱；後端尚未提供時沒有 */
   readonly rule?: string;
+  /** 觸發過這次事件的點位 */
+  readonly pointIds: readonly string[];
 };
 
 type AlarmBody = {
@@ -36,6 +38,7 @@ type AlarmBody = {
   readonly acknowledgedAt: string | null;
   readonly acknowledgedBy: string | null;
   readonly href: string | null;
+  readonly triggeredPointIds?: readonly string[];
 };
 
 const toAlarm = (body: AlarmBody): Alarm => ({
@@ -51,6 +54,7 @@ const toAlarm = (body: AlarmBody): Alarm => ({
   acknowledgedAt: body.acknowledgedAt ?? undefined,
   acknowledgedBy: body.acknowledgedBy ?? undefined,
   href: body.href ?? undefined,
+  pointIds: body.triggeredPointIds ?? [],
 });
 
 /** active：仍在觸發或未確認（依發生時間由新到舊）；all：歷史，最近 100 筆。 */

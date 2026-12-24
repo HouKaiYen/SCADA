@@ -146,10 +146,16 @@ export function DeviceCard({
                   <button
                     type="button"
                     aria-label={`確認${point.label}警報`}
+                    disabled={point.acknowledging}
                     onClick={() => onAcknowledge(point)}
                   >
                     確認
                   </button>
+                )}
+                {!acknowledged && point.ackFailed && (
+                  <p className="field-error" role="alert">
+                    確認失敗，請再試一次。
+                  </p>
                 )}
               </li>
             );

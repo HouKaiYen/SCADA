@@ -1,4 +1,3 @@
-import type { AlarmRow } from '@/features/alarms';
 import type { FloorDevice, StatusMarkerProps } from '@/shared/floor-plan';
 
 /** 格子的狀態色調：正常、離線或警報等級。 */
@@ -8,8 +7,8 @@ export type TileTone = 'normal' | 'offline' | '重大' | '一般' | '提示';
 export type TileView = {
   readonly status: string;
   readonly tone: TileTone;
-  /** 正在發生的警報 */
-  readonly active: readonly AlarmRow[];
+  /** 尚未確認的警報事件；工程預覽為發生中的警報列 */
+  readonly pending: readonly string[];
   readonly marker: StatusMarkerProps;
   /** 卡片模式的設備卡片；群組沒有 */
   readonly device?: FloorDevice;

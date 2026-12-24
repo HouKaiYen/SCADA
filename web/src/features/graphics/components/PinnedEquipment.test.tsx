@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
+import { sessionQuery } from '@/features/auth';
 import { pageScreensQuery } from '@/features/equipment';
 import { PinnedEquipment } from './PinnedCards';
 
@@ -56,14 +57,22 @@ it('顯示在平面圖旁的保全設備固定列出開關、最後變更來源�
     http.get('*/api/screens/:screen/snapshot', () =>
       HttpResponse.json(snapshot),
     ),
+    http.get('*/api/alarms', () => HttpResponse.json([])),
   );
-  await new QueryClient().fetchQuery(pageScreensQuery('safety', ['p'], true));
+  const client = new QueryClient();
+  client.setQueryData(sessionQuery.queryKey, {
+    username: 'operator',
+    canControl: true,
+  } as never);
+  await client.fetchQuery(pageScreensQuery('safety', ['p'], true));
   render(
-    <PinnedEquipment
-      subsystemId="safety"
-      pageId="p"
-      controlSummary={() => null}
-    />,
+    <QueryClientProvider client={client}>
+      <PinnedEquipment
+        subsystemId="safety"
+        pageId="p"
+        controlSummary={() => null}
+      />
+    </QueryClientProvider>,
   );
   const card = screen.getByRole('article', { name: '3F 保全區' });
   expect(card.textContent).toMatch(/最後變更：手動 12\/24\s07:30/);

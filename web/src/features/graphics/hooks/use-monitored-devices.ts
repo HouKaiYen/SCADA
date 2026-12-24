@@ -1,9 +1,5 @@
 import { useState } from 'react';
-import {
-  useAcknowledgements,
-  type FloorDevice,
-  type FloorPoint,
-} from '@/shared/floor-plan';
+import type { FloorDevice, FloorPoint } from '@/shared/floor-plan';
 import {
   type Equipment,
   type EquipmentData,
@@ -14,8 +10,12 @@ import {
   type PointLinks,
 } from '@/features/equipment';
 import { useEquipmentDevices } from '@/features/equipment';
+import { usePointAlarms, type PointAlarm } from '@/features/alarms';
 
-/** 監控頁的設備狀態：開關、警報開關與警報確認。 */
+/**
+ * 監控頁的設備狀態：開關、警報開關與警報確認。
+ * 點位是否警報與是否確認以伺服器的警報事件為準；工程預覽依讀值在瀏覽器判斷。
+ */
 export function useMonitoredDevices(
   data: EquipmentData,
   {
@@ -27,12 +27,12 @@ export function useMonitoredDevices(
     controlSummary: PointLinks['controlSummary'];
     /** 由自動連動控制的點位，停用手動開關 */
     linkedPointId?: string;
-    /** 工程區預覽：警報開關只改變畫面，不送出命令 */
+    /** 工程區預覽：警報開關只改變畫面、警報依讀值判斷，不送出命令 */
     preview?: boolean;
   },
 ) {
   const [sim, setSim] = useState<Simulation>({});
-  const acknowledgements = useAcknowledgements();
+  const alarms = usePointAlarms({ enabled: !preview });
   const { deviceOf, ...controls } = useEquipmentDevices({
     data,
     sim,
@@ -42,24 +42,42 @@ export function useMonitoredDevices(
     onArm: (id, armed) =>
       setSim((current) => ({ ...current, [id]: { ...current[id], armed } })),
   });
+  /** 停用、離線與警報開關關閉的點位照原樣呈現，不標示警報。 */
+  function withAlarm(point: FloorPoint): FloorPoint {
+    if (point.level === 'offline' || point.level === 'disabled') return point;
+    const alarm = point.disarmed ? undefined : alarms.byPoint.get(point.id);
+    if (!alarm) return { ...point, level: 'normal' };
+    const pending = alarm.unacknowledged;
+    return {
+      ...point,
+      level: 'alarm',
+      ack: pending.length ? 'unacknowledged' : 'acknowledged',
+      acknowledging: alarms.isSending(pending),
+      ackFailed: alarms.hasFailed(pending),
+    };
+  }
+  const send = preview ? undefined : alarms.acknowledge;
   return {
     ...controls,
-    /** 預覽的模擬讀值，點位總表的群組狀態也依此判斷 */
-    sim,
-    simulate: setSim,
+    /** 監控中的點位警報；停用、離線與警報開關關閉的點位沒有 */
+    alarmOf: (point: Point): PointAlarm | undefined =>
+      controls.isOffline(point) || !controls.isArmed(point)
+        ? undefined
+        : alarms.byPoint.get(point.id),
+    alarmState: alarms,
     valueOf: (point: Point) => simValue(point, sim, liveReadings),
-    acknowledge: (_: FloorDevice, point: FloorPoint) =>
-      acknowledgements.acknowledge(point.id),
-    /** 以點位 id 確認，點位總表與平面圖共用確認狀態 */
-    acknowledgePoint: (pointId: string) =>
-      acknowledgements.acknowledge(pointId),
+    /** 確認該點位所有未確認的警報事件；沒有權限時為 undefined */
+    acknowledge:
+      send &&
+      ((_: FloorDevice, point: FloorPoint) =>
+        send(alarms.byPoint.get(point.id)?.unacknowledged ?? [])),
     /** 頁面已標示子系統與位置，卡片只顯示設備名稱 */
     deviceOf: (equipment: Equipment, onlyPointId?: string): FloorDevice => {
       const device = deviceOf(equipment, onlyPointId);
       return {
         ...device,
         code: '',
-        points: acknowledgements.apply(device.points),
+        points: preview ? device.points : device.points.map(withAlarm),
       };
     },
   };

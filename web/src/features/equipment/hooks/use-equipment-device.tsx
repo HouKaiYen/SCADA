@@ -580,7 +580,14 @@ export function useEquipmentDevices({
     };
   }
 
-  return { deviceOf, isOffline, isDisabled, isSwitchedOn, sendSwitch };
+  return {
+    deviceOf,
+    isOffline,
+    isDisabled,
+    isArmed: armedOf,
+    isSwitchedOn,
+    sendSwitch,
+  };
 
   function withSummary(point: Point, arming: boolean, control: ReactNode) {
     return (

@@ -63,3 +63,16 @@ it.each([
 
   expect(screen.getByRole('status').textContent).toBe(expected);
 });
+
+it('提示文字說明打開時先跳到等級最高、同等級最新的未確認警報', () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <AutoJumpSwitch onOverview={false} />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  expect(screen.getByRole('switch').getAttribute('title')).toContain(
+    '等級最高、同等級中最新的一則未確認警報',
+  );
+});

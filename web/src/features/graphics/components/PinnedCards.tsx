@@ -15,7 +15,8 @@ import { useMonitoredDevices } from '../hooks/use-monitored-devices';
 type CardActions = {
   /** 指到卡片時在圖面標出設備 */
   onHighlight?: (id: string | undefined) => void;
-  onAcknowledge: (device: FloorDevice, point: FloorPoint) => void;
+  /** 沒有確認權限時不提供 */
+  onAcknowledge?: (device: FloorDevice, point: FloorPoint) => void;
 };
 
 /** 只有數值、沒有控制的感測設備，例如溫濕度。 */
@@ -43,7 +44,9 @@ function PinnedCard({
     >
       <DeviceCard
         device={device}
-        onAcknowledge={(point) => onAcknowledge(device, point)}
+        onAcknowledge={
+          onAcknowledge && ((point) => onAcknowledge(device, point))
+        }
       />
       {!device.points.length && !device.controls && <p>尚未綁定點位。</p>}
     </article>
