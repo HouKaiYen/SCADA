@@ -6,6 +6,7 @@ internal static class ScreensModule
     {
         services.AddSingleton<ScreenPointCache>();
         services.AddSingleton<ScreenContentInterceptor>();
+        services.AddScoped<PageContentReader>();
         services.AddScoped<ScreenSnapshotService>();
         services.AddScoped<ScreenPointService>();
         services.AddScoped<OverviewService>();

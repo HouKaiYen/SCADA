@@ -13,6 +13,8 @@ internal sealed class ScreenPointService(IEnumerable<IScreenResolver> resolvers,
         {
             return null;
         }
-        return await cache.GetOrCreateAsync(screen, () => resolver.PointsAsync(screen, token));
+        string[]? only = await resolver.VisitorScopeAsync(principal, token);
+        string key = only is null ? screen : $"{screen}|{string.Join(',', only.Order())}";
+        return await cache.GetOrCreateAsync(key, () => resolver.PointsAsync(screen, only, token));
     }
 }

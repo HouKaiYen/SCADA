@@ -45,12 +45,12 @@ public sealed class PageScreenResolverPostgresTests
             new EquipmentPoint { PointId = otherSubsystem, EquipmentId = third, DisplayOrder = 0 });
         await database.SaveChangesAsync();
 
-        PageScreenResolver resolver = new(database, new RoleAccess(database));
+        PageScreenResolver resolver = new(database, new PageContentReader(database), new RoleAccess(database));
 
         Assert.True(resolver.Handles($"page:{subsystem}:{page}"));
         Assert.False(resolver.Handles("energy:electric"));
-        Assert.Equal([onPage], (await resolver.PointsAsync($"page:{subsystem}:{page}", CancellationToken.None))!);
-        Assert.Null(await resolver.PointsAsync($"page:{subsystem}:{Guid.NewGuid()}", CancellationToken.None));
-        Assert.Null(await resolver.PointsAsync("page:bad", CancellationToken.None));
+        Assert.Equal([onPage], (await resolver.PointsAsync($"page:{subsystem}:{page}", null, CancellationToken.None))!);
+        Assert.Null(await resolver.PointsAsync($"page:{subsystem}:{Guid.NewGuid()}", null, CancellationToken.None));
+        Assert.Null(await resolver.PointsAsync("page:bad", null, CancellationToken.None));
     }
 }

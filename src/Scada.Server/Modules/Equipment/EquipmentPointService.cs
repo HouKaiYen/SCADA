@@ -232,10 +232,11 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
     /// <summary>
     /// 監控畫面使用的設備內容：與設定畫面相同的點位與解碼設定，但不含通訊位址與位址來源，操作員不需要也不該看到。
     /// </summary>
-    internal async Task<object> MonitoringViewAsync(EquipmentItem item, CancellationToken token)
+    /// <param name="only">有值時只帶這些點位（單獨放到其他頁面的點位）。</param>
+    internal async Task<object> MonitoringViewAsync(EquipmentItem item, Guid[]? only, CancellationToken token)
     {
         List<EquipmentCardCell> cells = await database.Set<EquipmentCardCell>().AsNoTracking()
-            .Where(cell => cell.EquipmentId == item.Id).ToListAsync(token);
+            .Where(cell => cell.EquipmentId == item.Id && (only == null || only.Contains(cell.PointId))).ToListAsync(token);
         Guid[][] cardRows = [.. cells.GroupBy(cell => cell.RowIndex).OrderBy(row => row.Key)
             .Select(row => row.OrderBy(cell => cell.ColumnIndex).Select(cell => cell.PointId).ToArray())];
         return new
@@ -250,7 +251,8 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
             runPointId = item.RunPointId,
             cardRows,
             lighting = await LightingViewAsync(item.Id, token),
-            points = (await ReadPointsAsync(item.Id, token)).Select(WithoutAddresses)
+            points = (await ReadPointsAsync(item.Id, token))
+                .Where(point => only is null || only.Contains(point.Id!.Value)).Select(WithoutAddresses)
         };
     }
 

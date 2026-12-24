@@ -9,5 +9,5 @@ internal sealed class OverviewScreenResolver : IScreenResolver
 
     public Task<bool> CanViewAsync(ClaimsPrincipal principal, string screen, CancellationToken token) => Task.FromResult(true);
 
-    public Task<Guid[]?> PointsAsync(string screen, CancellationToken token) => Task.FromResult<Guid[]?>([]);
+    public Task<Guid[]?> PointsAsync(string screen, string[]? only, CancellationToken token) => Task.FromResult<Guid[]?>([]);
 }

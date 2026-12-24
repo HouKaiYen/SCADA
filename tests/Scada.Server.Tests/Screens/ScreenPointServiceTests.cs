@@ -17,7 +17,7 @@ public sealed class ScreenPointServiceTests
         public Task<bool> CanViewAsync(ClaimsPrincipal principal, string screen, CancellationToken token) =>
             Task.FromResult(Allowed);
 
-        public Task<Guid[]?> PointsAsync(string screen, CancellationToken token)
+        public Task<Guid[]?> PointsAsync(string screen, string[]? only, CancellationToken token)
         {
             Resolved++;
             return Task.FromResult(Points);

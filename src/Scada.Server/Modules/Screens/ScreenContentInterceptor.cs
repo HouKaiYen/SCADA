@@ -18,7 +18,7 @@ internal sealed class ScreenContentInterceptor(ScreenPointCache cache) : DbTrans
 {
     private static readonly Type[] ContentTypes =
         [typeof(SitePage), typeof(SiteSubsystemPage), typeof(EquipmentItem), typeof(EquipmentPoint), typeof(GraphicPage),
-            typeof(PointArming), typeof(ManagedSchedule)];
+            typeof(EquipmentPlacement), typeof(PointPlacement), typeof(PointArming), typeof(ManagedSchedule)];
 
     private readonly ConditionalWeakTable<DbContext, object> pending = [];
 

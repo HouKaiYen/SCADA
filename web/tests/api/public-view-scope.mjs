@@ -154,6 +154,12 @@ async function prepare({ url, client: database, shared }) {
   assert.equal((await api(`/api/subsystem-graphics/water/pages/${board}/board`, engineer, 'PUT', { version: 0,
     sections: [{ id: 'all', title: 'public-open-section', items: [...items, { kind: 'group', id: `${secret}-group` }] }] })).status, 200);
 
+  // 未開放的設備與點位也另外放到開放的平面圖頁
+  await database.query(`INSERT INTO scada_equipment_placements (equipment_id, subsystem_id, page_id) VALUES ($1, 'water', $2)`,
+    [closed.equipment, open.page]);
+  await database.query(`INSERT INTO scada_point_placements (point_id, subsystem_id, page_id) VALUES ($1, 'water', $2)`,
+    [closed.point, open.page]);
+
   // 開放點位的警報開關，供排程的下一次執行
   await database.query(
     `INSERT INTO scada_point_alarms (point_id, enabled, condition, threshold, text, level, arming_switch)
@@ -239,6 +245,9 @@ async function verifyContent({ url, shared }) {
   assert.deepEqual(snapshot.equipment.map(item => item.id), [open.equipment]);
   assert.ok(snapshot.arming.every(item => item.next === null));
   await read(`/api/screens/page:safety:${closed.page}/snapshot`, 403);
+  assert.deepEqual((await read(`/api/screens/page:water:${board}/snapshot`)).equipment.map(item => item.id), [open.equipment]);
+  const staff = await json(await api(`/api/screens/page:water:${open.page}/snapshot`, engineer));
+  assert.ok(staff.equipment.some(item => item.id === closed.equipment), '登入後看得到另外放置的設備');
   const layout = await read(`/api/subsystem-graphics/water/pages/${open.page}`);
   assert.deepEqual(layout.positions.map(item => item.equipmentId).sort(),
     [open.equipment, 'point:' + open.point].sort());

@@ -14,7 +14,7 @@ namespace Scada.Server.Modules.Screens;
 /// 監控畫面的資料快照：一個畫面上有哪些設備與點位（不含通訊位址）以及各點位目前的讀值，以及提供警報開關的點位的開關狀態。
 /// 畫面識別目前支援子系統頁面 <c>page:{子系統代碼}:{頁面識別碼}</c>。
 /// </summary>
-internal sealed partial class ScreenSnapshotService(ScadaDbContext database, EquipmentPointService equipmentPoints,
+internal sealed partial class ScreenSnapshotService(ScadaDbContext database, PageContentReader contents, EquipmentPointService equipmentPoints,
     PointArmingReader pointArming, PointDecodingService decoding)
 {
     private sealed record SampleRow(Guid PointId, bool Enabled, PointSample? Sample);
@@ -33,8 +33,8 @@ internal sealed partial class ScreenSnapshotService(ScadaDbContext database, Equ
         return true;
     }
 
-    /// <summary>訪客不帶警報開關的下一次排程：該排程可能包含未開放子系統的設備。</summary>
-    public async Task<OperationResult> PageSnapshotAsync(string screen, string subsystemId, Guid pageId, bool visitor,
+    /// <summary><paramref name="only"/> 有值時為訪客，只含這些子系統的設備。訪客不帶警報開關的下一次排程：該排程可能包含未開放子系統的設備。</summary>
+    public async Task<OperationResult> PageSnapshotAsync(string screen, string subsystemId, Guid pageId, string[]? only,
         CancellationToken token)
     {
         if (!await database.Set<SiteSubsystemPage>().AnyAsync(link => link.SubsystemId == subsystemId && link.PageId == pageId, token))
@@ -42,19 +42,21 @@ internal sealed partial class ScreenSnapshotService(ScadaDbContext database, Equ
             return OperationResult.Missing;
         }
 
+        PageContent content = await contents.ReadAsync(subsystemId, pageId, only, token);
+        // 完整顯示的設備即使沒有點位也要列出
+        Guid[] equipmentIds = [.. content.Equipment.Union(content.Points.Keys)];
+        Guid[] pointIds = [.. content.Points.Values.SelectMany(points => points)];
         List<EquipmentItem> items = await database.Set<EquipmentItem>().AsNoTracking()
-            .Where(item => item.SubsystemId == subsystemId && item.PageId == pageId)
+            .Where(item => equipmentIds.Contains(item.Id))
             .OrderBy(item => item.Name).ThenBy(item => item.Id).ToListAsync(token);
 
         List<object> equipment = [];
         foreach (EquipmentItem item in items)
         {
-            equipment.Add(await equipmentPoints.MonitoringViewAsync(item, token));
+            equipment.Add(await equipmentPoints.MonitoringViewAsync(item,
+                content.Equipment.Contains(item.Id) ? null : content.Points[item.Id], token));
         }
 
-        Guid[] equipmentIds = [.. items.Select(item => item.Id)];
-        Guid[] pointIds = await database.Set<EquipmentPoint>().AsNoTracking()
-            .Where(point => equipmentIds.Contains(point.EquipmentId)).Select(point => point.PointId).ToArrayAsync(token);
         DbSet<PointSample> samples = database.Set<PointSample>();
         List<SampleRow> readings = await database.Set<Point>().AsNoTracking().Where(point => pointIds.Contains(point.Id))
             .Select(point => new SampleRow(point.Id, point.Enabled, samples.Where(item => item.PointId == point.Id)
@@ -64,12 +66,14 @@ internal sealed partial class ScreenSnapshotService(ScadaDbContext database, Equ
             [.. readings.Where(item => item.Enabled && item.Sample?.Quality == PointDecoder.Indeterminate)
                 .Select(item => item.PointId)], token);
 
-        IReadOnlyList<ArmingState> arming = await pointArming.ReadAsync(equipmentIds, token);
+        ArmingState[] arming = [.. (await pointArming.ReadAsync(equipmentIds, token)).Where(item => pointIds.Contains(item.PointId))];
         return OperationResult.Completed(new
         {
             screen,
             equipment,
-            arming = visitor ? [.. arming.Select(item => item with { Next = null })] : arming,
+            placedEquipmentIds = content.PlacedEquipment,
+            placedPointIds = content.PlacedPoints,
+            arming = only is null ? arming : [.. arming.Select(item => item with { Next = null })],
             samples = readings.Select(item => new
             {
                 item.PointId,

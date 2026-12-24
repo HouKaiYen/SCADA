@@ -30,6 +30,7 @@ internal sealed class ScreensController(ScreenSnapshotService screens, OverviewS
         {
             return Results.StatusCode(403);
         }
-        return await screens.PageSnapshotAsync(screen, subsystemId, pageId, VisitorPrincipal.Is(User), token).ToHttpAsync();
+        string[]? only = VisitorPrincipal.Is(User) ? await access.VisibleSubsystemsAsync(User, token) ?? [] : null;
+        return await screens.PageSnapshotAsync(screen, subsystemId, pageId, only, token).ToHttpAsync();
     }
 }
