@@ -3,12 +3,13 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using Scada.Server.Database;
 using Scada.Server.Modules.Graphics;
+using Scada.Server.Modules.Realtime;
 
 namespace Scada.Server.Modules.Site;
 
 /// <summary>案場頁面與子系統配置的讀取與整份替換。</summary>
 internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProvider clock,
-    ISiteEquipmentSource equipment)
+    ISiteEquipmentSource equipment, IRealtimeUpdates updates)
 {
     /// <summary>合法子系統代碼，順序與前端 preview-subsystems.ts 一致。</summary>
     public static readonly string[] SubsystemIds =
@@ -61,8 +62,9 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
 
     private sealed record Plan(SitePage[] Pages, SiteSubsystem[] Subsystems, SiteSubsystemPage[] Links, List<string> Order);
 
-    public async Task<OperationResult> GetAsync(CancellationToken token) =>
-        OperationResult.Completed(await ReadAsync(token));
+    /// <summary><paramref name="only"/> 有值時（訪客）只回這些子系統、它們的頁面與平面圖。</summary>
+    public async Task<OperationResult> GetAsync(string[]? only, CancellationToken token) =>
+        OperationResult.Completed(await ReadAsync(only, token));
 
     public async Task<OperationResult> SaveAsync(Edit input, CancellationToken token)
     {
@@ -134,7 +136,8 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
         }
 
         database.ChangeTracker.Clear();
-        return OperationResult.Completed(await ReadAsync(token));
+        updates.DisconnectVisitors();
+        return OperationResult.Completed(await ReadAsync(null, token));
     }
 
     /// <summary>
@@ -336,7 +339,7 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
             .ExecuteDeleteAsync(token);
     }
 
-    private async Task<object> ReadAsync(CancellationToken token)
+    private async Task<object> ReadAsync(string[]? only, CancellationToken token)
     {
         int revision = await database.Set<SiteConfiguration>().AsNoTracking().Select(item => item.Revision)
             .SingleAsync(token);
@@ -347,6 +350,11 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
         Dictionary<Guid, int> order = pages.Select((page, index) => (page.Id, index)).ToDictionary();
         ILookup<string, Guid> links = (await database.Set<SiteSubsystemPage>().AsNoTracking().ToListAsync(token))
             .ToLookup(link => link.SubsystemId, link => link.PageId);
+        if (only is not null)
+        {
+            HashSet<Guid> shown = [.. only.SelectMany(id => links[id])];
+            pages = [.. pages.Where(page => shown.Contains(page.Id))];
+        }
         Guid[] planIds = [.. pages.Where(page => page.PlanId is not null).Select(page => page.PlanId!.Value).Distinct()];
         var plans = (await database.Set<SitePlan>().AsNoTracking().Where(plan => planIds.Contains(plan.Id))
             .Select(plan => new { plan.Id, plan.Name, plan.Width, plan.Height }).ToListAsync(token))
@@ -358,6 +366,7 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
             pages = pages.Select(page => new { page.Id, page.Name, page.PlanId }),
             // 尚未儲存過順序時依預設順序；已儲存者依 sort_order。
             subsystems = SubsystemIds.Select((id, index) => (id, index))
+                .Where(item => only is null || only.Contains(item.id))
                 .OrderBy(item => stored.TryGetValue(item.id, out SiteSubsystem? row) ? row.SortOrder : item.index)
                 .Select(item => item.id).Select(id => new
                 {

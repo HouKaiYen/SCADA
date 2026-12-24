@@ -7,6 +7,9 @@ internal interface IRealtimeUpdates
     Task PointSamplesChangedAsync(IReadOnlyList<PointSample> samples);
     Task AlarmsChangedAsync();
 
+    /// <summary>免登入查看的範圍改變：中斷全部訪客連線，重新連線時依新設定判斷。</summary>
+    void DisconnectVisitors();
+
     /// <summary>通知所有連線重新讀取警報反應；不帶內容。</summary>
     Task AlarmReactionsChangedAsync();
 

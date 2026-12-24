@@ -29,7 +29,8 @@ internal sealed class SubsystemGraphicsService(ScadaDbContext database)
     internal sealed record LayoutInput(int Version, Position[] Positions, Light[] Lights);
     internal sealed record SettingsInput(int Revision, int MarkerSize, bool ShowLabels);
 
-    public async Task<OperationResult> GetLayoutAsync(string subsystemId, Guid pageId, CancellationToken token)
+    /// <summary><paramref name="only"/> 有值時（訪客）只回這些子系統的設備與點位標記。</summary>
+    public async Task<OperationResult> GetLayoutAsync(string subsystemId, Guid pageId, string[]? only, CancellationToken token)
     {
         if (!await PageExistsAsync(subsystemId, pageId, token))
         {
@@ -47,6 +48,12 @@ internal sealed class SubsystemGraphicsService(ScadaDbContext database)
             .OrderBy(item => item.PointId).ToListAsync(token))
             .Select(item => new Position(PointPrefix + item.PointId, item.X, item.Y))];
         Light[] lights = page is null ? [] : JsonSerializer.Deserialize<LayoutBody>(page.Layout, Json)!.Lights;
+        if (only is not null)
+        {
+            HashSet<string> open = await MarkersInAsync(only, token);
+            equipment = [.. equipment.Where(item => open.Contains(item.EquipmentId))];
+            points = [.. points.Where(item => open.Contains(item.EquipmentId))];
+        }
         return OperationResult.Completed(new { version = page?.Version ?? 0, positions = equipment.Concat(points), lights });
     }
 
@@ -157,6 +164,16 @@ internal sealed class SubsystemGraphicsService(ScadaDbContext database)
         }
 
         return await SaveAsync(new { revision = settings.Revision, input.MarkerSize, input.ShowLabels }, token);
+    }
+
+    /// <summary>這些子系統的設備與點位，以版面中的標記編號表示。</summary>
+    private async Task<HashSet<string>> MarkersInAsync(string[] subsystems, CancellationToken token)
+    {
+        IQueryable<EquipmentItem> items = database.Set<EquipmentItem>().Where(item => subsystems.Contains(item.SubsystemId));
+        HashSet<string> markers = [.. (await items.Select(item => item.Id).ToListAsync(token)).Select(id => id.ToString())];
+        markers.UnionWith((await database.Set<EquipmentPoint>().Where(point => items.Any(item => item.Id == point.EquipmentId))
+            .Select(point => point.PointId).ToListAsync(token)).Select(id => PointPrefix + id));
+        return markers;
     }
 
     private Task<bool> PageExistsAsync(string subsystemId, Guid pageId, CancellationToken token) =>

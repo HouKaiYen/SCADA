@@ -33,7 +33,8 @@ const viewable = [
   'GET /api/subsystem-graphics/{subsystemId}/settings',
 ];
 /** 本來就不需登入的端點（登入本身與初始密碼更換）。 */
-const anonymous = ['GET /api/health', 'POST /api/sessions', 'PUT /api/sessions/current/password'];
+const anonymous = ['GET /api/health', 'GET /api/visitor-access', 'POST /api/sessions', 'POST /api/visitor-sessions',
+  'PUT /api/sessions/current/password'];
 
 const client = url => (path, cookie, method = 'GET', body) => fetch(url + path, {
   method,

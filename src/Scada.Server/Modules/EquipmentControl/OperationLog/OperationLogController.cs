@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Accounts;
+using Scada.Server.Modules.Accounts.Visitors;
+using Scada.Server.Modules.EquipmentControl.Schedules;
 
 namespace Scada.Server.Modules.EquipmentControl.OperationLog;
 
@@ -9,13 +11,15 @@ namespace Scada.Server.Modules.EquipmentControl.OperationLog;
 [Controller]
 [Authorize]
 [Route("api/operation-log")]
-internal sealed class OperationLogController(OperationLogQuery log, RoleAccess access) : ControllerBase
+internal sealed class OperationLogController(OperationLogQuery log, RoleAccess access, ScheduleCatalog schedules)
+    : ControllerBase
 {
     private static readonly string[] Sources = ["manual", "schedule", "rule"];
     private static readonly string[] ResultCodes = ["success", "failed", "timeout", "skipped", "missed"];
 
     [HttpGet]
     [AllowViewing]
+    [AllowVisitor]
     public async Task<IResult> ListAsync([FromQuery] DateTimeOffset? from, [FromQuery] DateTimeOffset? to,
         [FromQuery] string? source, [FromQuery] string? result, [FromQuery] string? text, [FromQuery] string? subsystem,
         [FromQuery] Guid? equipment, [FromQuery] string? before, [FromQuery] int? limit, CancellationToken token)
@@ -37,7 +41,8 @@ internal sealed class OperationLogController(OperationLogQuery log, RoleAccess a
 
         OperationFilter filter = new(from?.ToUniversalTime(), to?.ToUniversalTime(), Empty(source), Empty(result), Empty(text?.Trim()),
             Empty(subsystem), equipment);
-        return Results.Ok(await log.ListAsync(filter, cursor, limit ?? 50, visible, token));
+        IReadOnlySet<Guid>? named = VisitorPrincipal.Is(User) ? await schedules.VisibleIdsAsync(User, token) : null;
+        return Results.Ok(await log.ListAsync(filter, cursor, limit ?? 50, visible, named, token));
 
         static string? Empty(string? value) => string.IsNullOrEmpty(value) ? null : value;
     }

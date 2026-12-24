@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.SignalR;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Accounts.Roles;
+using Scada.Server.Modules.Accounts.Visitors;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Screens;
 using Connection = Scada.Server.Modules.Realtime.RealtimeSubscriptions.Connection;
@@ -23,10 +24,13 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
     private readonly RealtimeSubscriptions subscriptions;
     private readonly AccountSessions sessions;
     private readonly IServiceScopeFactory scopes;
+    private readonly VisitorConnections visitors;
 
     public RealtimeUpdates(IHubContext<RealtimeHub> hub, ILogger<RealtimeUpdates> logger,
-        RealtimeSubscriptions subscriptions, AccountSessions sessions, IServiceScopeFactory scopes, ScreenPointCache cache)
+        RealtimeSubscriptions subscriptions, AccountSessions sessions, IServiceScopeFactory scopes, ScreenPointCache cache,
+        VisitorConnections visitors)
     {
+        this.visitors = visitors;
         this.hub = hub;
         this.logger = logger;
         this.subscriptions = subscriptions;
@@ -37,23 +41,55 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
 
     public async Task PointSamplesChangedAsync(IReadOnlyList<PointSample> samples)
     {
+        // 每次推送前重新判斷訪客；不再符合者已中斷並移除訂閱
+        await DropVisitorsAsync();
         KeyValuePair<string, Connection>[] connections = subscriptions.Connections.ToArray();
-        string[] legacy = connections.Where(item => !item.Value.Scoped).Select(item => item.Key).ToArray();
+        // 訪客不收全域通知
+        string[] legacy = connections.Where(item => !item.Value.Scoped && !VisitorPrincipal.Is(item.Value.Principal))
+            .Select(item => item.Key).ToArray();
         await Task.WhenAll(
             NotifyAsync("PointSamplesChanged", hub.Clients.Clients(legacy)),
             Parallel.ForEachAsync(connections.Where(item => item.Value.Screen is not null), PublicationLimit,
                 (item, _) => new ValueTask(PublishAsync(item.Key, item.Value, samples))));
     }
 
-    public Task AlarmsChangedAsync() => NotifyAsync("AlarmsChanged");
+    public Task AlarmsChangedAsync() => NotifyAllAsync("AlarmsChanged");
 
-    public Task AlarmReactionsChangedAsync() => NotifyAsync("AlarmReactionsChanged");
+    public Task AlarmReactionsChangedAsync() => NotifyAllAsync("AlarmReactionsChanged");
 
-    public Task AlarmEventsAsync(IReadOnlyList<AlarmPush> events) =>
-        events.Count == 0
-            ? Task.CompletedTask
-            : Parallel.ForEachAsync(subscriptions.Connections.ToArray(), PublicationLimit,
-                (item, _) => new ValueTask(PublishAlarmsAsync(item.Key, item.Value.Principal, events)));
+    public void DisconnectVisitors() => visitors.DisconnectAll();
+
+    public async Task AlarmEventsAsync(IReadOnlyList<AlarmPush> events)
+    {
+        if (events.Count == 0)
+        {
+            return;
+        }
+        await DropVisitorsAsync();
+        await Parallel.ForEachAsync(subscriptions.Connections.ToArray(), PublicationLimit,
+            (item, _) => new ValueTask(PublishAlarmsAsync(item.Key, item.Value.Principal, events)));
+    }
+
+    private async Task<IReadOnlyCollection<string>> DropVisitorsAsync()
+    {
+        try
+        {
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(2));
+            return await visitors.EnforceAsync(timeout.Token);
+        }
+        catch (Exception error)
+        {
+            // 無法確認時視為不再符合
+            LogUpdateFailed(logger, error);
+            return visitors.DisconnectAll();
+        }
+    }
+
+    private async Task NotifyAllAsync(string notification)
+    {
+        IReadOnlyCollection<string> dropped = await DropVisitorsAsync();
+        await NotifyAsync(notification, hub.Clients.AllExcept(dropped));
+    }
 
     private async Task PublishAlarmsAsync(string id, ClaimsPrincipal principal, IReadOnlyList<AlarmPush> events)
     {
@@ -65,9 +101,11 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
             RoleAccess access = scope.ServiceProvider.GetRequiredService<RoleAccess>();
             foreach (AlarmPush alarm in events)
             {
-                if (sessions.CanView(principal) && await CanViewAsync(access, principal, alarm, token))
+                if (CanView(principal) && await CanViewAsync(access, principal, alarm, token))
                 {
-                    await hub.Clients.Client(id).SendAsync("AlarmEvent", alarm, token);
+                    // 訪客看不到帳號與連動規則
+                    AlarmPush shown = VisitorPrincipal.Is(principal) ? alarm with { AcknowledgedBy = null, Rule = null } : alarm;
+                    await hub.Clients.Client(id).SendAsync("AlarmEvent", shown, token);
                 }
             }
         }
@@ -84,9 +122,12 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
             ? access.CanViewPageAsync(principal, RoleAccess.Slug(alarm.SubsystemId, page), token)
             : access.CanOnSubsystemAsync(principal, alarm.SubsystemId, RoleActions.View, token);
 
-    private Task ScreenContentChangedAsync() =>
-        Task.WhenAll(subscriptions.Connections.Where(item => item.Value.Screen is not null)
+    private async Task ScreenContentChangedAsync()
+    {
+        await DropVisitorsAsync();
+        await Task.WhenAll(subscriptions.Connections.Where(item => item.Value.Screen is not null)
             .Select(item => SnapshotRequiredAsync(item.Key, item.Value)));
+    }
 
     private async Task PublishAsync(string id, Connection connection, IReadOnlyList<PointSample> samples)
     {
@@ -96,7 +137,7 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
             CancellationToken token = timeout.Token;
             await using AsyncServiceScope scope = scopes.CreateAsyncScope();
             ScreenPointService screens = scope.ServiceProvider.GetRequiredService<ScreenPointService>();
-            IReadOnlySet<Guid>? points = sessions.CanView(connection.Principal)
+            IReadOnlySet<Guid>? points = CanView(connection.Principal)
                 ? await screens.ResolveAsync(connection.Principal, connection.Screen!, token)
                 : null;
             if (points is null)
@@ -106,7 +147,7 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
             }
 
             PointSample[] changes = samples.Where(sample => points.Contains(sample.PointId)).ToArray();
-            if (changes.Length != 0 && sessions.CanView(connection.Principal) && subscriptions.IsCurrent(id, connection))
+            if (changes.Length != 0 && CanView(connection.Principal) && subscriptions.IsCurrent(id, connection))
             {
                 var rows = changes.Select(sample => new { sample.PointId, sample.Value, sample.Quality, sample.SampledAt, sample.Version, sample.Bits });
                 await hub.Clients.Client(id).SendAsync("ScreenPointSamplesChanged", new { screen = connection.Screen, changes = rows }, token);
@@ -121,7 +162,7 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
 
     private async Task SnapshotRequiredAsync(string id, Connection connection)
     {
-        if (!sessions.CanView(connection.Principal) || !subscriptions.IsCurrent(id, connection))
+        if (!CanView(connection.Principal) || !subscriptions.IsCurrent(id, connection))
         {
             return;
         }
@@ -135,6 +176,9 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
             LogUpdateFailed(logger, error);
         }
     }
+
+    /// <summary>訪客是否仍符合條件由 <see cref="DropVisitorsAsync"/> 與各次的查看權判斷。</summary>
+    private bool CanView(ClaimsPrincipal principal) => VisitorPrincipal.Is(principal) || sessions.CanView(principal);
 
     private async Task NotifyAsync(string notification, IClientProxy? clients = null)
     {

@@ -31,18 +31,19 @@ internal sealed class ControlHistoryReader(ScadaDbContext database, UpcomingSche
     public Task<bool> PointExistsAsync(Guid pointId, CancellationToken token) =>
         database.Set<Point>().AnyAsync(point => point.Id == pointId, token);
 
-    public async Task<ControlSummary> SummaryAsync(Guid pointId, string kind, CancellationToken token)
+    /// <summary><paramref name="named"/> 有值時（訪客），其他排程與連動的名稱、下一次執行一律不回傳。</summary>
+    public async Task<ControlSummary> SummaryAsync(Guid pointId, string kind, IReadOnlySet<Guid>? named, CancellationToken token)
     {
-        IReadOnlyList<ControlRecord> last = await HistoryAsync(pointId, kind, null, null, 1, token);
+        IReadOnlyList<ControlRecord> last = await HistoryAsync(pointId, kind, null, null, 1, named, token);
         UpcomingRun? next = (await upcoming.ReadAsync(target => target.PointId == pointId && target.Kind == kind, token))
-            .MinBy(run => run.At);
+            .Where(run => named?.Contains(run.ScheduleId) != false).MinBy(run => run.At);
         return new(pointId, kind, await StateAsync(pointId, kind, token), last.Count == 0 ? null : last[0],
             next is null ? null : new(next.At, next.Value, next.ScheduleId, next.Name));
     }
 
     /// <summary>依受理時間由新到舊，最多 take 筆；from 含、to 不含。</summary>
     public async Task<IReadOnlyList<ControlRecord>> HistoryAsync(Guid pointId, string kind, DateTimeOffset? from,
-        DateTimeOffset? to, int take, CancellationToken token)
+        DateTimeOffset? to, int take, IReadOnlySet<Guid>? named, CancellationToken token)
     {
         DateTimeOffset? since = from?.ToUniversalTime(), until = to?.ToUniversalTime();
         List<EquipmentControlAudit> rows = await database.Set<EquipmentControlAudit>().AsNoTracking()
@@ -52,10 +53,10 @@ internal sealed class ControlHistoryReader(ScadaDbContext database, UpcomingSche
         Guid[] overriders = [.. rows.Select(item => item.OverriddenById).OfType<Guid>().Distinct()];
         Dictionary<Guid, EquipmentControlAudit> byId = await database.Set<EquipmentControlAudit>().AsNoTracking()
             .Where(item => overriders.Contains(item.Id)).ToDictionaryAsync(item => item.Id, token);
-        return [.. rows.Select(item => new ControlRecord(item.Id, item.AcceptedAt, Source(item), Actor(item), Name(item),
-            item.Value, item.Outcome, item.Feedback, item.Reason, item.ScheduleId,
+        return [.. rows.Select(item => new ControlRecord(item.Id, item.AcceptedAt, Source(item), Actor(item), Name(item, named),
+            item.Value, item.Outcome, item.Feedback, item.Reason, Shown(item.ScheduleId, named),
             item.OverriddenById is Guid id && byId.GetValueOrDefault(id) is { } by
-                ? new(by.Id, by.AcceptedAt, Source(by), Actor(by), Name(by), by.Value)
+                ? new(by.Id, by.AcceptedAt, Source(by), Actor(by), Name(by, named), by.Value)
                 : null))];
     }
 
@@ -86,5 +87,16 @@ internal sealed class ControlHistoryReader(ScadaDbContext database, UpcomingSche
 
     private static string? Actor(EquipmentControlAudit item) => IsManual(item) ? item.Actor : null;
 
-    private static string? Name(EquipmentControlAudit item) => item.SourceName ?? Actor(item);
+    private static Guid? Shown(Guid? scheduleId, IReadOnlySet<Guid>? named) =>
+        scheduleId is Guid id && named?.Contains(id) == false ? null : scheduleId;
+
+    private static string? Name(EquipmentControlAudit item, IReadOnlySet<Guid>? named)
+    {
+        if (named is null)
+        {
+            return item.SourceName ?? Actor(item);
+        }
+        return IsManual(item) ? item.Actor
+            : item.ScheduleId is Guid id && named.Contains(id) ? item.SourceName : null;
+    }
 }

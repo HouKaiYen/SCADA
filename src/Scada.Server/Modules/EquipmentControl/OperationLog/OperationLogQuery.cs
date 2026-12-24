@@ -52,14 +52,18 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
         "control.interlock-pause-all", "control.interlock-resume-all", "alarm.acknowledge"
     ];
 
+    /// <summary>
+    /// <paramref name="named"/> 有值代表訪客：只列控制紀錄（不含稽核操作與連動規則紀錄），
+    /// 只顯示其中這些排程的名稱，連動名稱與內部說明不回傳。
+    /// </summary>
     public async Task<OperationPage> ListAsync(OperationFilter filter, OperationCursor? cursor, int limit,
-        string[]? visible, CancellationToken token)
+        string[]? visible, IReadOnlySet<Guid>? named, CancellationToken token)
     {
         List<OperationRecord> found = [];
         while (true)
         {
             List<EquipmentControlAudit> commands = await CommandsAsync(filter, cursor, token);
-            List<AuditEvent> events = await EventsAsync(filter, cursor, token);
+            List<AuditEvent> events = named is null ? await EventsAsync(filter, cursor, token) : [];
             // 某一來源還有更舊的資料時，只能處理到它這批最舊的位置，合併後才不漏筆
             OperationCursor? floor = new OperationCursor?[]
                 {
@@ -73,7 +77,7 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
             List<OperationRecord> records =
             [
                 .. await ControlRecordsAsync(
-                    [.. commands.Where(item => Ready(item.AcceptedAt, item.Id))], visible, token),
+                    [.. commands.Where(item => Ready(item.AcceptedAt, item.Id))], visible, named, token),
                 .. await EventRecordsAsync(
                     [.. events.Where(item => Ready(item.OccurredAt, item.Id))], visible, token)
             ];
@@ -122,7 +126,7 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
     }
 
     private async Task<IEnumerable<OperationRecord>> ControlRecordsAsync(List<EquipmentControlAudit> items, string[]? visible,
-        CancellationToken token)
+        IReadOnlySet<Guid>? named, CancellationToken token)
     {
         Guid[] points = [.. items.Where(item => item.TargetKind != "rule").Select(item => item.PointId).Distinct()];
         var cards = await (
@@ -147,7 +151,7 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
             // 不屬於任何設備（或已刪除）的對象只有不受限的帳號看得到
             bool allowed = visible is null || (rule ? visibleRules.Contains(item.PointId)
                 : card is not null && visible.Contains(card.SubsystemId));
-            if (!allowed)
+            if (!allowed || (named is not null && rule))
             {
                 return null;
             }
@@ -172,8 +176,14 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
             string result = notExecuted ? item.Reason == ControlReasons.Missed ? "missed" : "skipped"
                 : item.Reason == ControlReasons.TimedOut || item.Feedback == "timeout" ? "timeout"
                 : item.Outcome == "written" ? "success" : "failed";
-            return new OperationRecord(item.Id, item.AcceptedAt, source, item.SourceName ?? item.Actor, target, action,
-                rule ? null : item.Value, text, result, item.Reason, item.Detail,
+            string actor = named is null ? item.SourceName ?? item.Actor : source switch
+            {
+                "schedule" => item.ScheduleId is Guid id && named.Contains(id) ? item.SourceName ?? "排程" : "排程",
+                "rule" => "連動",
+                _ => item.Actor
+            };
+            return new OperationRecord(item.Id, item.AcceptedAt, source, actor, target, action,
+                rule ? null : item.Value, text, result, item.Reason, named is null ? item.Detail : null,
                 source == "schedule" && notExecuted ? item.AcceptedAt : null, card?.SubsystemId, card?.EquipmentId);
         }).OfType<OperationRecord>();
     }

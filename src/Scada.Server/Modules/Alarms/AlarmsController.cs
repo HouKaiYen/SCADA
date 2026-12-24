@@ -6,6 +6,7 @@ using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Graphics;
 using Scada.Server.Api;
 using Scada.Server.Modules.Accounts.Roles;
+using Scada.Server.Modules.Accounts.Visitors;
 
 namespace Scada.Server.Modules.Alarms;
 
@@ -44,6 +45,7 @@ internal sealed class AlarmsController(AlarmService alarms, IAuthorizationServic
     /// </summary>
     [HttpGet("api/alarms")]
     [AllowViewing]
+    [AllowVisitor]
     public async Task<IResult> ListAsync([FromQuery] string? state, [FromQuery] string? format,
         [FromQuery] DateTimeOffset? from, [FromQuery] DateTimeOffset? to,
         [FromQuery] string? category, [FromQuery] Guid? pointId, [FromQuery] Guid? deviceId,
@@ -51,6 +53,7 @@ internal sealed class AlarmsController(AlarmService alarms, IAuthorizationServic
         [FromQuery] Guid? pageId, [FromQuery] Guid? equipmentId,
         [FromQuery] int? limit, [FromQuery] int? offset, CancellationToken cancellationToken)
     {
+        bool visitor = VisitorPrincipal.Is(User);
         AlarmService.Filter filter = new(from, to, category, pointId, deviceId, priority, level, subsystem, pageId, equipmentId);
         if (state is not (null or "active" or "all") || format is not (null or "json" or "csv"))
         {
@@ -61,6 +64,11 @@ internal sealed class AlarmsController(AlarmService alarms, IAuthorizationServic
         if (format == "csv")
         {
             // 匯出不是查看畫面，僅供查看時要先重新登入。
+            if (visitor)
+            {
+                return Results.Unauthorized();
+            }
+
             if (!sessions.IsActive(User))
             {
                 return Results.Json(new { code = AccountsModule.SessionExpiredCode },
@@ -77,19 +85,20 @@ internal sealed class AlarmsController(AlarmService alarms, IAuthorizationServic
 
         string[]? visiblePages = await access.VisiblePagesAsync(User, cancellationToken);
         return state == "active"
-            ? await alarms.LiveAsync(filter, visibleSubsystems, visiblePages, cancellationToken).ToHttpAsync()
-            : await alarms.HistoryAsync(filter, limit, offset, visibleSubsystems, visiblePages, cancellationToken)
+            ? await alarms.LiveAsync(filter, visibleSubsystems, visiblePages, visitor, cancellationToken).ToHttpAsync()
+            : await alarms.HistoryAsync(filter, limit, offset, visibleSubsystems, visiblePages, visitor, cancellationToken)
                 .ToHttpAsync();
     }
 
     [HttpGet("api/alarms/{id:guid}")]
     [AllowViewing]
+    [AllowVisitor]
     public async Task<IResult> EventAsync([FromRoute] Guid id, CancellationToken cancellationToken)
     {
         bool canViewCamera = sessions.IsActive(User)
             && (await authorization.AuthorizeAsync(User, CameraStream.ViewPolicy)).Succeeded;
         return await alarms.EventAsync(id, canViewCamera, await access.VisibleSubsystemsAsync(User, cancellationToken),
-            await access.VisiblePagesAsync(User, cancellationToken), cancellationToken).ToHttpAsync();
+            await access.VisiblePagesAsync(User, cancellationToken), VisitorPrincipal.Is(User), cancellationToken).ToHttpAsync();
     }
 
     [HttpPut("api/alarms/{id:guid}/acknowledgement")]

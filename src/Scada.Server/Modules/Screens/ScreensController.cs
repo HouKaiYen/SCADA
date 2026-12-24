@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Api;
 using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Accounts;
+using Scada.Server.Modules.Accounts.Visitors;
 
 namespace Scada.Server.Modules.Screens;
 
@@ -14,6 +15,7 @@ internal sealed class ScreensController(ScreenSnapshotService screens, OverviewS
 {
     [HttpGet("{screen}/snapshot")]
     [AllowViewing]
+    [AllowVisitor]
     public async Task<IResult> SnapshotAsync([FromRoute] string screen, CancellationToken token)
     {
         if (screen == OverviewService.Screen)
@@ -28,6 +30,6 @@ internal sealed class ScreensController(ScreenSnapshotService screens, OverviewS
         {
             return Results.StatusCode(403);
         }
-        return await screens.PageSnapshotAsync(screen, subsystemId, pageId, token).ToHttpAsync();
+        return await screens.PageSnapshotAsync(screen, subsystemId, pageId, VisitorPrincipal.Is(User), token).ToHttpAsync();
     }
 }

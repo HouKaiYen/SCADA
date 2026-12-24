@@ -12,6 +12,7 @@ internal sealed class AlarmReactionsController(AlarmReactionService reactions) :
 {
     [HttpGet]
     [AllowViewing]
+    [AllowVisitor]
     [Authorize]
     public Task<IResult> GetAsync(CancellationToken token)
     {

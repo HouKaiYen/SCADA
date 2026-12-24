@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.EquipmentControl.Schedules;
 using Scada.Server.Modules.Accounts;
+using Scada.Server.Modules.Accounts.Visitors;
 
 namespace Scada.Server.Modules.EquipmentControl.History;
 
@@ -10,19 +11,21 @@ namespace Scada.Server.Modules.EquipmentControl.History;
 [Controller]
 [Authorize]
 [Route("api/control/targets/{pointId:guid}")]
-internal sealed class ControlTargetController(ControlHistoryReader history, RoleAccess access)
-    : ControllerBase
+internal sealed class ControlTargetController(ControlHistoryReader history, RoleAccess access,
+    ScheduleCatalog schedules) : ControllerBase
 {
     [HttpGet("summary")]
     [AllowViewing]
+    [AllowVisitor]
     public async Task<IResult> SummaryAsync([FromRoute] Guid pointId, [FromQuery] string? kind, CancellationToken token)
     {
         kind ??= ScheduleDefinitionRules.ControlKind;
-        return await RejectAsync(pointId, kind, token) ?? Results.Ok(await history.SummaryAsync(pointId, kind, token));
+        return await RejectAsync(pointId, kind, token) ?? Results.Ok(await history.SummaryAsync(pointId, kind, await NamedSchedulesAsync(token), token));
     }
 
     [HttpGet("history")]
     [AllowViewing]
+    [AllowVisitor]
     public async Task<IResult> HistoryAsync([FromRoute] Guid pointId, [FromQuery] string? kind,
         [FromQuery] DateTimeOffset? from, [FromQuery] DateTimeOffset? to, [FromQuery] int? take, CancellationToken token)
     {
@@ -30,7 +33,13 @@ internal sealed class ControlTargetController(ControlHistoryReader history, Role
         int count = take ?? ControlHistoryReader.MaxRecords;
         return await RejectAsync(pointId, kind, token) ?? (count is < 1 or > ControlHistoryReader.MaxRecords
             ? Results.BadRequest()
-            : Results.Ok(await history.HistoryAsync(pointId, kind, from, to, count, token)));
+            : Results.Ok(await history.HistoryAsync(pointId, kind, from, to, count, await NamedSchedulesAsync(token), token)));
+    }
+
+    /// <summary>訪客只看得到可查看排程的名稱與下一次執行；有帳號者為 null（不限制）。</summary>
+    private async Task<IReadOnlySet<Guid>?> NamedSchedulesAsync(CancellationToken token)
+    {
+        return VisitorPrincipal.Is(User) ? await schedules.VisibleIdsAsync(User, token) : null;
     }
 
     /// <summary>不屬於任何設備的點位只有工程人員可查；無權者不得得知點位是否存在。</summary>
@@ -42,7 +51,7 @@ internal sealed class ControlTargetController(ControlHistoryReader history, Role
         }
 
         bool allowed = await access.EquipmentOfPointAsync(pointId, token) is Guid equipment
-            ? await access.CanOnEquipmentAsync(User.Identity!.Name!, equipment, RoleActions.View, token)
+            ? await access.CanViewEquipmentAsync(User, equipment, token)
             : await access.VisibleSubsystemsAsync(User, token) is null;
         if (!allowed)
         {
