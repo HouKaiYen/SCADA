@@ -45,10 +45,19 @@ namespace Scada.Server.Database.Migrations
                 nullable: true,
                 comment: "規則名稱快照：發生當下的規則名稱");
 
-            // 規則可被刪除前，事件先保存名稱、類別與舊事件缺少的優先級
+            migrationBuilder.AddColumn<string>(
+                name: "rule_page_path",
+                table: "scada_alarm_events",
+                type: "character varying(256)",
+                maxLength: 256,
+                nullable: true,
+                comment: "連結畫面快照：發生當下規則連結的圖控或攝影機事件路徑，未設定為空");
+
+            // 規則可被刪除前，事件先保存名稱、類別、連結畫面與舊事件缺少的優先級
             migrationBuilder.Sql("""
                 UPDATE scada_alarm_events AS e
-                SET rule_name = r.name, rule_category = r.category, priority = COALESCE(e.priority, r.priority)
+                SET rule_name = r.name, rule_category = r.category, rule_page_path = r.page_path,
+                    priority = COALESCE(e.priority, r.priority)
                 FROM scada_alarm_rules AS r
                 WHERE r.id = e.rule_id;
                 """);
@@ -163,6 +172,10 @@ namespace Scada.Server.Database.Migrations
 
             migrationBuilder.DropIndex(
                 name: "ix_scada_alarm_events_rule_id",
+                table: "scada_alarm_events");
+
+            migrationBuilder.DropColumn(
+                name: "rule_page_path",
                 table: "scada_alarm_events");
 
             migrationBuilder.DropColumn(

@@ -109,6 +109,7 @@ internal static class AlarmSnapshots
                 RuleId = raise.RuleId,
                 RuleName = rule.Name,
                 RuleCategory = rule.Category,
+                RulePagePath = rule.PagePath,
                 RaisedAt = raisedAt,
                 AlarmText = alarmText,
                 Priority = rule.Priority,

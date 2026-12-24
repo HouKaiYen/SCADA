@@ -371,15 +371,15 @@ export async function verifyAlarmAccess(database, url, administrator) {
      VALUES ($1, $2, 0, '', '', '')`, [cooling.pointId, equipment]);
   const set = async (target, value) => assert.equal(
     (await api('/api/simulator/' + target.address, administrator, 'PUT', { value })).status, 204);
-  const createRule = async (name, category, member) => {
+  const createRule = async (name, category, member, pagePath) => {
     const response = await api('/api/alarm-rules', administrator, 'POST',
-      { name, priority: 1, category, sources: [member] });
+      { name, priority: 1, category, pagePath, sources: [member] });
     assert.equal(response.status, 201);
     return (await response.json()).id;
   };
   await set(cooling, 0);
   await set(smoke, 0);
-  const hvacRule = await createRule('權限空調警報', 'hvac', cooling);
+  const hvacRule = await createRule('權限空調警報', 'hvac', cooling, '/events/access-gate');
   const fireRule = await createRule('權限消防警報', 'fire', smoke);
   const raised = async rule => {
     for (let attempt = 0; ; attempt++) {
@@ -443,7 +443,7 @@ export async function verifyAlarmAccess(database, url, administrator) {
     await database.query('DELETE FROM scada_alarm_rules WHERE id = ANY($1)', [[hvacRule, fireRule]]);
     const remaining = await json('/api/alarms?state=all', operator);
     const own = remaining.find(item => item.id === hvac.id);
-    assert.deepEqual([own?.name, own?.category], ['權限空調警報', 'hvac']);
+    assert.deepEqual([own?.name, own?.category, own?.pagePath], ['權限空調警報', 'hvac', '/events/access-gate']);
     assert.ok(!remaining.some(item => item.id === fire.id), '規則移除後仍看不到無權的警報');
     assert.equal((await api('/api/alarms/' + fire.id, operator)).status, 404);
     await database.query('DELETE FROM scada_alarm_events WHERE id = ANY($1)', [ids]);

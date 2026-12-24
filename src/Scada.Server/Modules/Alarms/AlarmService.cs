@@ -314,18 +314,16 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
     }
 
     private static IQueryable<AlarmEntry> Entries(ScadaDbContext database) =>
-        // 規則只提供頁面路徑；規則移除後事件仍要查得到
+        // 只讀事件保存的快照；規則移除後事件仍要查得到
         from occurrence in database.Set<AlarmEvent>().AsNoTracking()
-        join rule in database.Set<AlarmRule>() on occurrence.RuleId equals (Guid?)rule.Id into rules
-        from rule in rules.DefaultIfEmpty()
         select new AlarmEntry
         {
             Id = occurrence.Id,
             RuleId = occurrence.RuleId,
             Name = occurrence.AlarmText ?? occurrence.RuleName,
             Category = occurrence.RuleCategory,
-            Priority = occurrence.Priority ?? rule.Priority,
-            PagePath = rule.PagePath,
+            Priority = occurrence.Priority!.Value,
+            PagePath = occurrence.RulePagePath,
             RaisedAt = occurrence.RaisedAt,
             RecoveredAt = occurrence.RecoveredAt,
             AcknowledgedAt = occurrence.AcknowledgedAt,

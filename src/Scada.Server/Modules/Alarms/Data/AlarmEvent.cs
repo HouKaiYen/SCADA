@@ -7,10 +7,11 @@ namespace Scada.Server.Modules.Alarms;
 internal sealed class AlarmEvent
 {
     public Guid Id { get; init; }
-    /// <summary>規則移除後為 null；名稱與類別另存於事件。</summary>
+    /// <summary>規則移除後為 null；名稱、類別與連結畫面另存於事件。</summary>
     public Guid? RuleId { get; init; }
     public required string RuleName { get; init; }
     public required string RuleCategory { get; init; }
+    public string? RulePagePath { get; init; }
     public DateTime RaisedAt { get; init; }
     public DateTime? RecoveredAt { get; set; }
     public DateTime? AcknowledgedAt { get; set; }

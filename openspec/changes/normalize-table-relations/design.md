@@ -47,7 +47,7 @@
 
 ### 5. 警報事件與規則
 
-`scada_alarm_events` 新增必填的 `rule_name`、`rule_category`，並由既有規則回填；`rule_id` 改可空，規則刪除時設為空。查詢改讀事件自身的欄位，不再連結規則表。
+`scada_alarm_events` 新增必填的 `rule_name`、`rule_category` 與可空的 `rule_page_path`，並由既有規則回填；`rule_id` 改可空，規則刪除時設為空。查詢改讀事件自身的欄位，不再連結規則表。
 
 刪除規則前在同一交易把未復歸的事件標記復歸，否則事件會永遠停在發生中。`scada_alarm_sources` 隨規則刪除。`scada_alarm_rules.automation_rule_id` 外鍵連到連動規則並連帶刪除；刪除連動規則時同樣先復歸。遷移時刪除只為歷史保留的失效規則。
 

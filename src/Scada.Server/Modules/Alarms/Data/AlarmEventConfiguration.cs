@@ -20,6 +20,8 @@ internal sealed class AlarmEventConfiguration : IEntityTypeConfiguration<AlarmEv
             .HasComment("規則名稱快照：發生當下的規則名稱");
         entity.Property(item => item.RuleCategory).HasColumnName("rule_category").HasMaxLength(80)
             .HasComment("規則分類快照：發生當下的分類（子系統），沒有子系統快照時據以過濾查看權限");
+        entity.Property(item => item.RulePagePath).HasColumnName("rule_page_path").HasMaxLength(256)
+            .HasComment("連結畫面快照：發生當下規則連結的圖控或攝影機事件路徑，未設定為空");
         entity.Property(item => item.RaisedAt).HasColumnName("raised_at")
             .HasComment("發生時間");
         entity.Property(item => item.RecoveredAt).HasColumnName("recovered_at")
