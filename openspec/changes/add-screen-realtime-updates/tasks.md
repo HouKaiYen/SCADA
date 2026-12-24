@@ -5,10 +5,13 @@
 - [ ] 1.1 `SubscribeScreen` 與畫面解析器：子系統頁面（含點位總表的跨子系統點位）、能源電表與水表頁；逐點權限過濾、解析快取與內容變更時的 `ScreenSnapshotRequired`。以單元測試驗證各畫面的點位集合與權限過濾。
   - 進度（2026-12-18）：子系統頁面畫面 `page:{subsystemId}:{pageId}` 的解析（設備、點位、不含通訊位址）與頁面授權過濾已完成；點位總表、能源電表與水表頁、解析快取與 `ScreenSnapshotRequired` 尚未做。
   - 進度（2026-12-23）：`SubscribeScreen`／`UnsubscribeScreen`、`IScreenResolver`（子系統頁面、舊版圖控頁）、點位集合快取（`ScreenPointCache`，權限每次檢查）與內容儲存後清除快取並送 `ScreenSnapshotRequired`（`ScreenContentInterceptor`，交易提交後才清除）已完成並有單元測試。剩點位總表與能源電表／水表頁的解析器：須等 `add-point-board-pages` 2.x 與能源表設備的後端完成。
+  - 進度（2026-12-24 核對）：保持未勾選。缺：(1) 點位總表解析器（跨子系統點位與逐點子系統可見過濾）及其單元測試，後端尚無頁面類型與總表版面（add-point-board-pages 2.1–2.4 未完成）；(2) `energy:electric`、`energy:water` 解析器（含虛擬電表成員）及其單元測試，後端尚無能源表設備；(3) 子系統頁面的單點標記（另外放置的點位）不在解析範圍，同樣依賴 add-point-board-pages 2.4。其餘（子系統頁面的設備點位、權限過濾、解析快取、`ScreenSnapshotRequired`）已有程式與單元測試。
 - [ ] 1.2 `ScreenPointSamplesChanged` 推送與 `GET /api/screens/{screen}/snapshot`，`SubscribePage(slug)` 改走同一管線。新增 `web/tests/api/realtime-screens.mjs`，以 `npm --prefix web run test:bdd` 驗證規格「畫面訂閱」情境：總表跨子系統、無權點位不推送、能源電表頁、切換畫面、未授權訂閱被拒。
   - 進度（2026-12-18）：`GET /api/screens/{screen}/snapshot` 已完成並於 `equipment-points.mjs` 驗證（操作員可讀、無通訊位址、含讀值、未授權 403、頁面不存在或不屬於子系統 404）；`ScreenPointSamplesChanged` 推送與 `SubscribeScreen` 尚未做。
   - 進度（2026-12-23）：`ScreenPointSamplesChanged` 推送完成，`SubscribePage(slug)` 改為 `graphics:{slug}` 畫面走同一管線（事件名稱不變）。`web/tests/api/realtime-screens.mjs` 已驗證：無權點位不推送、切換畫面、未授權訂閱被拒、內容變更要求重新讀取快照、撤權後停止推送。剩「總表跨子系統」與「能源電表頁」情境，隨上述解析器補上。
+  - 進度（2026-12-24 核對）：保持未勾選。缺：規格情境「總表含其他子系統的點位」（含無權點位不推送）與「能源管理電表頁」的推送、測試，以及這兩種畫面的 `GET /api/screens/{screen}/snapshot`（目前只接受 `page:`），皆依賴 1.1 缺少的解析器。其餘情境已由 `realtime-screens.mjs`、`page-subscriptions.mjs` 驗證。
 - [ ] 1.3 監控總覽彙總 `OverviewChanged`（子系統狀態與需量卸載），一秒合併。於 `realtime-screens.mjs` 驗證離線設備數與未確認警報數更新、只含可查看的子系統。
+  - 進度（2026-12-24 核對）：尚未開始。沒有 `overview` 畫面解析、`OverviewChanged` 推送、一秒合併與對應 BDD 情境。
 
 ## 2. 警報事件推送
 
@@ -20,6 +23,7 @@
   - 進度（2026-12-18）：子系統頁面已改用快照並每 5 秒輪詢更新（`pageScreensQuery`）；改為 `SubscribeScreen` 推送、點位總表、能源管理與總覽尚未做。
   - 進度（2026-12-23）：子系統頁面改用 `SubscribeScreen` 推送，移除 5 秒輪詢；切換頁面、`ScreenSnapshotRequired` 與斷線恢復時重新讀取快照，推送依版本合併（`subscribeScreen`、`useScreenSubscription`、`applyScreenChanges`），有單元測試。尚未做：瀏覽器以 NModbus 模擬從站實測、點位總表、能源管理與總覽（依賴 1.1、1.3）。
   - 進度（2026-12-23 瀏覽器實測）：以假 Modbus TCP 從站（埠 15020）接到空調 3F 設備，確認改暫存器與線圈後頁面即時更新且沒有輪詢請求；切到 4F 再回 3F 各讀一次快照並顯示期間變更的值；從站停止後點位顯示離線。斷線重連未實測（重啟伺服器後登入失效被導回登入頁），僅有單元測試。
+  - 進度（2026-12-24 核對）：保持未勾選。缺：點位總表、能源管理、監控總覽改用畫面訂閱（目前只有子系統平面頁呼叫 `useScreenSubscription`），以及斷線重連重新讀取快照的瀏覽器實測。
 - [ ] 3.2 彈窗、警報聲與自動跳頁改由 `AlarmEvent` 觸發，取代 `auto-jump.ts` 的 BroadcastChannel 預覽來源。在瀏覽器驗證重大警報彈窗並跳頁、他人確認後停止警報聲。
 
 ## 4. 驗收
