@@ -13,6 +13,7 @@ const monitoringLinks = [
   { path: '/monitoring/alarms/history', label: '警報歷史' },
   { path: '/monitoring/schedules', label: '排程與連動' },
   { path: '/monitoring/records', label: '紀錄' },
+  { path: '/monitoring/communication', label: '通訊狀態' },
   { path: '/monitoring/reliability', label: '可靠度分析' },
 ];
 

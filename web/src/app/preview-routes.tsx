@@ -14,6 +14,7 @@ import {
 } from '@/features/auth';
 import { AlarmHistory, LiveAlarms } from '@/features/alarms';
 import { AlarmLocationPage } from '@/features/alarm-location';
+import { CommunicationStatusPage } from '@/features/communication';
 import { DeviceFileEditor } from '@/features/device-templates';
 import { ElevatorEditor, ElevatorMonitor } from '@/features/elevator';
 import { EnergyEditor, EnergyMonitor } from '@/features/energy';
@@ -132,6 +133,10 @@ const pages: Record<
   'alarm-history': { title: '警報歷史', element: <AlarmHistory /> },
   'alarm-event': { title: '警報詳情', element: <LiveAlarms view="event" /> },
   records: { title: '紀錄', element: <RecordsPage /> },
+  'communication-status': {
+    title: '通訊狀態',
+    element: <CommunicationStatusPage />,
+  },
   'monitoring-schedules': {
     title: '排程與連動',
     element: <ScheduleAutomationTabs editing={false} />,

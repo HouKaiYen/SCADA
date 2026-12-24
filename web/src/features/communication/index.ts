@@ -86,3 +86,4 @@ export {
   type RegisterFormat,
   wordsOf,
 } from './model/register-format';
+export { CommunicationStatusPage } from './components/CommunicationStatusPage';
