@@ -208,7 +208,7 @@ export async function verifyOverview(database, url, administrator) {
     const baseline = await snapshot(viewer);
     assert.equal(baseline.loadShedding, null);
     assert.deepEqual(baseline.subsystems.map(item => item.id), ['lighting'], '只含可查看的子系統');
-    const { unacknowledged, offlineEquipment } = of(baseline, 'lighting');
+    const { unacknowledged, activeAlarms, offlineEquipment, state } = of(baseline, 'lighting');
     const everything = await snapshot(administrator);
     assert.ok(of(everything, 'ventilation'));
     const others = summary => summary.subsystems.filter(item => item.id !== 'lighting');
@@ -235,9 +235,19 @@ export async function verifyOverview(database, url, administrator) {
       && of(item, 'lighting').offlineEquipment === offlineEquipment);
     const active = await (await api('/api/alarms?state=active')).json();
     const alarm = active.find(item => item.ruleId === rule);
+    // wait 也會比對已收到的訊息，先清掉舊訊息才能確定讀到確認之後的彙總
+    operator.messages.length = 0;
     assert.equal((await api('/api/alarms/' + alarm.id + '/acknowledgement', administrator, 'PUT')).status, 204);
-    await next(operator, item => of(item, 'lighting').unacknowledged === unacknowledged);
+    const acknowledged = await next(operator, item => of(item, 'lighting').unacknowledged === unacknowledged);
+    assert.equal(of(acknowledged, 'lighting').activeAlarms, activeAlarms + 1);
+    assert.equal(of(acknowledged, 'lighting').state, 'abnormal', '已確認但尚未恢復仍為異常');
     console.log('PASS: realtime-screens / overview follows unacknowledged alarm count');
+
+    operator.messages.length = 0;
+    await set(0);
+    const recovered = await next(operator, item => of(item, 'lighting').activeAlarms === activeAlarms);
+    assert.equal(of(recovered, 'lighting').state, state);
+    console.log('PASS: realtime-screens / acknowledged but unrecovered alarm keeps subsystem abnormal');
 
     await delay(1500);
     operator.messages.length = 0;

@@ -10,10 +10,13 @@ using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.Screens;
 
-/// <summary>一個子系統的狀態彙總；沒有未確認警報也沒有離線設備時為 normal，否則為 abnormal。</summary>
-internal sealed record SubsystemSummary(string Id, int Unacknowledged, int OfflineEquipment)
+/// <summary>
+/// 一個子系統的狀態彙總；沒有作用中警報（未恢復或未確認）也沒有離線設備時為 normal，否則為 abnormal。
+/// 確認警報不代表條件已恢復，所以不讓狀態回到正常。
+/// </summary>
+internal sealed record SubsystemSummary(string Id, int Unacknowledged, int ActiveAlarms, int OfflineEquipment)
 {
-    public string State => Unacknowledged == 0 && OfflineEquipment == 0 ? "normal" : "abnormal";
+    public string State => ActiveAlarms == 0 && OfflineEquipment == 0 ? "normal" : "abnormal";
 }
 
 /// <summary>監控總覽的彙總；快照 API 與 <c>OverviewChanged</c> 推送共用。</summary>
@@ -36,12 +39,17 @@ internal sealed class OverviewService(ScadaDbContext database, RoleAccess access
         string[] subsystems = await database.Set<SiteSubsystem>().AsNoTracking().Where(item => item.Enabled)
             .OrderBy(item => item.SortOrder).ThenBy(item => item.Id).Select(item => item.Id).ToArrayAsync(token);
 
-        Dictionary<string, int> unacknowledged = await (
+        var alarms = await (
             from occurrence in database.Set<AlarmEvent>()
             join rule in database.Set<AlarmRule>() on occurrence.RuleId equals rule.Id
-            where occurrence.AcknowledgedAt == null
+            where occurrence.RecoveredAt == null || occurrence.AcknowledgedAt == null
             group occurrence by occurrence.SubsystemId ?? rule.Category into grouped
-            select new { grouped.Key, Count = grouped.Count() }).ToDictionaryAsync(row => row.Key, row => row.Count, token);
+            select new
+            {
+                grouped.Key,
+                Active = grouped.Count(),
+                Unacknowledged = grouped.Count(item => item.AcknowledgedAt == null)
+            }).ToDictionaryAsync(row => row.Key, token);
 
         DbSet<PointSample> samples = database.Set<PointSample>();
         IQueryable<Guid> lost = database.Set<Point>().Where(point => point.Enabled
@@ -54,8 +62,8 @@ internal sealed class OverviewService(ScadaDbContext database, RoleAccess access
             .GroupBy(item => item.SubsystemId).Select(grouped => new { grouped.Key, Count = grouped.Count() })
             .ToDictionaryAsync(row => row.Key, row => row.Count, token);
 
-        return new Overview([.. subsystems.Select(id =>
-            new SubsystemSummary(id, unacknowledged.GetValueOrDefault(id), offline.GetValueOrDefault(id)))]);
+        return new Overview([.. subsystems.Select(id => new SubsystemSummary(id, alarms.GetValueOrDefault(id)?.Unacknowledged ?? 0,
+            alarms.GetValueOrDefault(id)?.Active ?? 0, offline.GetValueOrDefault(id)))]);
     }
 
     /// <summary>只留下帳號可查看的子系統。</summary>
