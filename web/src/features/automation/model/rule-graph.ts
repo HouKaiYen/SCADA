@@ -813,21 +813,35 @@ export function autoLayout(graph: RuleGraph): RuleGraph {
   const last = Math.max(0, ...depth.values());
   for (const node of graph.nodes)
     if (isActionKind(node.config.kind)) depth.set(node.id, last);
-  const columns = new Map<number, string[]>();
-  for (const node of graph.nodes) {
-    const column = depth.get(node.id)!;
-    columns.set(column, [...(columns.get(column) ?? []), node.id]);
-  }
-  const position = new Map<string, { x: number; y: number }>();
-  for (const [column, ids] of columns)
-    ids.forEach((id, row) =>
-      position.set(id, {
-        x: 16 + column * (nodeWidth + columnGap),
-        y: 16 + row * (nodeHeight + rowGap),
-      }),
+  // 每個輸入各占一列，之後的節點沿用第一個輸入的列，跨欄的連線才不會被中間的節點蓋住
+  const rows = new Map<string, number>();
+  const nextRow = new Map<number, number>();
+  let inputRow = 0;
+  const placeRow = (id: string, trail = new Set<string>()): number => {
+    if (rows.has(id)) return rows.get(id)!;
+    if (trail.has(id)) return 0;
+    trail.add(id);
+    const ins = inputsOf(graph, id).map((from) => placeRow(from, trail));
+    const column = depth.get(id)!;
+    const row = Math.max(
+      ins.length ? Math.min(...ins) : inputRow,
+      nextRow.get(column) ?? 0,
     );
+    if (!ins.length) inputRow = row + 1;
+    rows.set(id, row);
+    nextRow.set(column, row + 1);
+    return row;
+  };
+  const sources = new Set(graph.edges.map(({ from }) => from));
+  // 由沒有後續的節點往回排，同一個判斷的輸入才會相鄰
+  for (const { id } of graph.nodes) if (!sources.has(id)) placeRow(id);
+  for (const { id } of graph.nodes) placeRow(id);
   return {
     ...graph,
-    nodes: graph.nodes.map((node) => ({ ...node, ...position.get(node.id)! })),
+    nodes: graph.nodes.map((node) => ({
+      ...node,
+      x: 16 + depth.get(node.id)! * (nodeWidth + columnGap),
+      y: 16 + rows.get(node.id)! * (nodeHeight + rowGap),
+    })),
   };
 }
