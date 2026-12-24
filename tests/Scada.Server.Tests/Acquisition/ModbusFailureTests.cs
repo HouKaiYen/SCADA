@@ -8,7 +8,7 @@ public sealed class ModbusFailureTests
 {
     private static readonly ModbusPoint Register = new(Guid.NewGuid(), "holdingRegister", 0);
 
-    private static async Task<Exception> ReadFailureAsync(int port, int timeoutMs = 300)
+    private static async Task<Exception> ReadFailureAsync(int port, int timeoutMs = 5000)
     {
         ModbusConnection connection = new(Guid.NewGuid(), "tcp", "127.0.0.1", port, null, null, null, null, null,
             TimeoutMs: timeoutMs, Retries: 0);
@@ -72,7 +72,7 @@ public sealed class ModbusFailureTests
         (TcpListener listener, Task server) = Serve(_ => null);
         try
         {
-            ModbusFailure failure = ModbusFailure.Classify(await ReadFailureAsync(((IPEndPoint)listener.LocalEndpoint).Port));
+            ModbusFailure failure = ModbusFailure.Classify(await ReadFailureAsync(((IPEndPoint)listener.LocalEndpoint).Port, 300));
 
             Assert.Equal(ModbusFailure.Timeout, failure.Kind);
         }
@@ -111,6 +111,36 @@ public sealed class ModbusFailureTests
             listener.Stop();
             await server;
         }
+    }
+
+    [Fact]
+    public async Task LateReplyToATimedOutRequestIsSkipped()
+    {
+        using TcpListener listener = new(IPAddress.Loopback, 0);
+        listener.Start();
+        async Task AnswerFirstRequestLate()
+        {
+            using TcpClient client = await listener.AcceptTcpClientAsync();
+            NetworkStream stream = client.GetStream();
+            byte[] first = new byte[12];
+            byte[] second = new byte[12];
+            await stream.ReadExactlyAsync(first);
+            // 等到重送的請求才回應，先送出第一個請求的遲來回應
+            await stream.ReadExactlyAsync(second);
+            await stream.WriteAsync((byte[])[.. first[..5], 5, 1, 3, 2, 0, 11]);
+            await stream.WriteAsync((byte[])[.. second[..5], 5, 1, 3, 2, 0, 22]);
+        }
+
+        Task server = AnswerFirstRequestLate();
+        ModbusConnection connection = new(Guid.NewGuid(), "tcp", "127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port,
+            null, null, null, null, null, TimeoutMs: 1000, Retries: 2);
+        using (ModbusDriver driver = new())
+        {
+            object value = await driver.ReadAsync(connection, new(Guid.NewGuid(), connection.Id, "tcp", 1), Register, default);
+            Assert.Equal("22", Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        await server;
     }
 
     [Fact]

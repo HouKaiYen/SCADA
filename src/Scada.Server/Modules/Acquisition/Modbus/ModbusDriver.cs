@@ -168,6 +168,8 @@ internal sealed class ModbusDriver : IDisposable
         master.Transport.ReadTimeout = connection.TimeoutMs;
         master.Transport.WriteTimeout = connection.TimeoutMs;
         master.Transport.Retries = connection.Retries;
+        // 逾時重送後，前次請求的遲來回應交易序號較舊；略過並繼續等本次回應，不當成通訊錯誤。
+        master.Transport.RetryOnOldResponseThreshold = (uint)connection.Retries + 1;
         cancellationToken.ThrowIfCancellationRequested();
         return exchange(master);
     }
