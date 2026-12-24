@@ -54,3 +54,12 @@ export async function verifyPointBinding(url, administrator) {
     && item.actor === 'control-viewer' && item.outcome === '403'));
   console.log('PASS: point-management / rebind authorization, conflicts, retained samples and graphic references');
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'point-binding',
+  order: 120,
+  run: async ({ url, administrator }) => {
+    await verifyPointBinding(url, administrator);
+  },
+};

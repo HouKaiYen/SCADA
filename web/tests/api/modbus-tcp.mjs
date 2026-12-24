@@ -231,3 +231,12 @@ async function verifyModuleReadings(client, url, administrator) {
     await silent.close();
   }
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'modbus-tcp',
+  order: 280,
+  run: async ({ url, administrator, client }) => {
+    await verifyModbusTcp(client, url, administrator);
+  },
+};

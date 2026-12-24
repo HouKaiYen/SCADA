@@ -55,3 +55,12 @@ export async function verifyPointDecoding(client, url, administrator) {
   await latest(derived, item => item.value === null && item.quality === 'indeterminate');
   console.log('PASS: point-management / derived configuration, preview, sampling, and source outage');
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'point-decoding',
+  order: 160,
+  run: async ({ url, administrator, client }) => {
+    await verifyPointDecoding(client, url, administrator);
+  },
+};

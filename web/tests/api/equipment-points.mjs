@@ -670,3 +670,12 @@ async function verifyAlarmEventSnapshots(client, url, send, f5, f6) {
   assert.equal((await send('DELETE', '/api/equipment/' + ahu)).status, 204);
   assert.equal((await send('DELETE', '/api/equipment/' + away)).status, 204);
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'equipment-points',
+  order: 210,
+  run: async ({ url, administrator, client }) => {
+    await verifyEquipmentPoints(client, url, administrator);
+  },
+};

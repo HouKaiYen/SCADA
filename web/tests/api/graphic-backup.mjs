@@ -65,3 +65,12 @@ export async function verifyGraphicBackup(url, administrator, viewer) {
   assert.equal((await get(secondUrl)).title, 'Second backup page');
   console.log('PASS: project-backup / graphic version, integrity, authorization and restoration');
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'graphic-backup',
+  order: 110,
+  run: async ({ url, administrator, camera, shared }) => {
+    await verifyGraphicBackup(url, administrator, shared.cameraViewer);
+  },
+};

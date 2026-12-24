@@ -95,3 +95,12 @@ export async function verifyPointReferences(client, url, administrator) {
     await client.query('DELETE FROM scada_alarm_rules WHERE id = $1', [alarmId]);
   }
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'point-references',
+  order: 130,
+  run: async ({ url, administrator, client }) => {
+    await verifyPointReferences(client, url, administrator);
+  },
+};

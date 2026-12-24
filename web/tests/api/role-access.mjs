@@ -82,3 +82,12 @@ export async function verifyRoleAccess(url, administrator, database) {
     await power.remove();
   }
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'role-access',
+  order: 180,
+  run: async ({ url, administrator, client }) => {
+    await verifyRoleAccess(url, administrator, client);
+  },
+};

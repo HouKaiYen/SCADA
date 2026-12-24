@@ -89,3 +89,12 @@ export async function verifySubsystemGraphics(url, administrator, database) {
   }
   console.log('PASS: subsystem-graphics / layout, lights and marker settings are validated, versioned and authorized');
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'subsystem-graphics',
+  order: 190,
+  run: async ({ url, administrator, client }) => {
+    await verifySubsystemGraphics(url, administrator, client);
+  },
+};

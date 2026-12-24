@@ -208,3 +208,12 @@ export async function verifyEquipmentLocks(url, administrator) {
     'PASS: equipment-edit-locks / claim, block, server enforcement, takeover permission and release',
   );
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'equipment-locks',
+  order: 230,
+  run: async ({ url, administrator }) => {
+    await verifyEquipmentLocks(url, administrator);
+  },
+};

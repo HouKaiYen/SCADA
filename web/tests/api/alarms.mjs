@@ -1,3 +1,4 @@
+import { verifyRealtimeNotification } from './realtime.mjs';
 import assert from 'node:assert/strict';
 
 export async function verifyAlarms(client, url, administrator, cameraViewer, takeCameraOffline) {
@@ -137,3 +138,13 @@ export async function verifyAlarms(client, url, administrator, cameraViewer, tak
   assert.ok(Date.parse(history[0].recoveredAt) >= Date.parse(history[0].raisedAt));
   console.log('PASS: alarm-management / grouped and individual alarms, independent recovery and acknowledgement');
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'alarms',
+  order: 300,
+  run: async ({ url, administrator, client, camera, shared }) => {
+    await verifyRealtimeNotification(url, administrator, 'AlarmsChanged',
+    () => verifyAlarms(client, url, administrator, shared.cameraViewer, camera.takeOffline));
+  },
+};

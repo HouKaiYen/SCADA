@@ -38,6 +38,7 @@ web/src/
 
 - 子資料夾只在有檔案時建立。功能內部再依子功能分組時，在 `components/` 之下用 kebab-case 子資料夾（例如 `equipment/components/point-editor/`）。
 - 測試與被測檔案放在一起（`site-pages.ts` 與 `site-pages.test.ts`）。跨模組的 API BDD 放在 `web/tests/api/`，由 `npm --prefix web run test:bdd` 執行。
+- BDD 情境自動載入：新增情境只要在 `web/tests/api/` 新增檔案並 `export const scenario = { name, order, phase?, settings?, run(ctx) }`，不必修改 `bdd.mjs`。`order` 同一階段由小到大執行（現有值間隔 10）；`phase` 為 `main`（預設）或 `afterRestart`（全部跑完後再重啟一次）；`settings` 為該情境需要的伺服器環境變數。沒有這行匯出的檔案是輔助或獨立腳本，不會被載入。完整契約見 `web/tests/api/bdd.mjs` 檔頭。
 
 ### 公開入口與依賴方向
 

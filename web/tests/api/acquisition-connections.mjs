@@ -221,3 +221,12 @@ export async function verifyAcquisitionConnections(client, url, administrator) {
   }
   console.log('PASS: communication / audit records accepted and rejected changes');
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'acquisition-connections',
+  order: 260,
+  run: async ({ url, administrator, client }) => {
+    await verifyAcquisitionConnections(client, url, administrator);
+  },
+};

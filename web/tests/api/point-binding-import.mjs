@@ -71,3 +71,12 @@ export async function verifyPointBindingImport(url, administrator) {
   assert.ok(changes.some(change => change.previousAddress === before && change.address === next && change.actor === 'admin'));
   console.log('PASS: point-management / two-stage CSV import, Excel preview, conflict and atomic rejection');
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'point-binding-import',
+  order: 150,
+  run: async ({ url, administrator }) => {
+    await verifyPointBindingImport(url, administrator);
+  },
+};

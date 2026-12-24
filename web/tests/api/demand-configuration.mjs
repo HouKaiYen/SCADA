@@ -37,3 +37,12 @@ export async function verifyDemandConfiguration(database, url, admin, viewer) {
   assert.equal(await commands(), originalCommands);
   console.log('PASS: demand configuration / engineering access, stage removal and historical snapshots');
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'demand-configuration',
+  order: 50,
+  run: async ({ url, administrator, client, camera, shared }) => {
+    await verifyDemandConfiguration(client, url, administrator, shared.cameraViewer);
+  },
+};
