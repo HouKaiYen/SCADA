@@ -28,6 +28,23 @@ export const kindNames: Record<NodeKind, string> = {
   notify: '警報／紀錄',
 };
 
+/** 不含括號說明的短名稱，用於按鈕與節點標題。 */
+export const shortKindName = (kind: NodeKind) =>
+  kindNames[kind].replace(/（.*）/, '');
+
+/** 可加入的節點，依用途分組。 */
+export const nodePalette: readonly {
+  label: string;
+  kinds: readonly NodeKind[];
+}[] = [
+  { label: '輸入', kinds: ['point', 'alarm', 'time'] },
+  {
+    label: '判斷',
+    kinds: ['compare', 'and', 'or', 'not', 'sustain', 'offDelay'],
+  },
+  { label: '動作', kinds: ['action', 'notify'] },
+];
+
 export type NodeGroup = 'input' | 'logic' | 'action';
 
 export const groupOfKind = (kind: NodeKind): NodeGroup =>

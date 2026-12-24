@@ -129,6 +129,23 @@ function reaches(graph: RuleGraph, from: string, target: string): boolean {
 }
 
 /** 檢查能否從 from 的輸出接到 to 的輸入；不行時回傳原因。 */
+const acceptingKinds: readonly NodeKind[] = [
+  'compare',
+  'and',
+  'or',
+  'not',
+  'sustain',
+  'offDelay',
+  'action',
+  'notify',
+];
+
+/** 這種節點的輸出後面接得上的節點種類。 */
+export function followingKinds(kind: NodeKind): readonly NodeKind[] {
+  const out = outputType(kind);
+  return acceptingKinds.filter((next) => out && inputType(next) === out);
+}
+
 export function connectProblem(
   graph: RuleGraph,
   from: string,

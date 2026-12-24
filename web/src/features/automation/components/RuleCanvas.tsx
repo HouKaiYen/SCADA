@@ -11,12 +11,15 @@ import {
   formulaOf,
   groupOfKind,
   kindNames,
+  nodePalette,
+  shortKindName,
 } from '../model/rule-catalog';
 import { type ControlTargetCatalog } from '@/features/control-targets';
 import {
   autoLayout,
   connect,
   connectProblem,
+  followingKinds,
   inputType,
   inputAt,
   multiInput,
@@ -35,15 +38,7 @@ import {
 } from '../model/rule-graph';
 import { createNodeId } from '../api/rule-store';
 import { NodeInspector } from './NodeInspector';
-
-const palette: readonly { label: string; kinds: readonly NodeKind[] }[] = [
-  { label: '輸入', kinds: ['point', 'alarm', 'time'] },
-  {
-    label: '判斷',
-    kinds: ['compare', 'and', 'or', 'not', 'sustain', 'offDelay'],
-  },
-  { label: '動作', kinds: ['action', 'notify'] },
-];
+import { WireMenu } from './WireMenu';
 
 export function defaultConfig(kind: NodeKind): NodeConfig {
   switch (kind) {
@@ -116,6 +111,14 @@ export function RuleCanvas({
   const [selectedEdge, setSelectedEdge] = useState<number>();
   const [drag, setDrag] = useState<Drag>();
   const [message, setMessage] = useState('');
+  /** 拉線到空白處放開後，等待選擇要接的節點 */
+  const [pending, setPending] = useState<{
+    from: string;
+    x: number;
+    y: number;
+    boardWidth: number;
+    boardHeight: number;
+  }>();
 
   useLayoutEffect(() => {
     latestRef.current = { graph, onChange };
@@ -299,6 +302,40 @@ export function RuleCanvas({
     setDrag(undefined);
   }
 
+  /** 在畫布空白處放開：拉線時跳出選單，拖曳節點時結束移動。 */
+  function dropOnBoard() {
+    if (drag?.type === 'wire') {
+      setPending({
+        from: drag.from,
+        x: drag.x,
+        y: drag.y,
+        boardWidth: board.current?.offsetWidth ?? 0,
+        boardHeight: board.current?.offsetHeight ?? 0,
+      });
+      setMessage('');
+    }
+    finishDrag();
+  }
+
+  /** 在放開的位置加上選擇的節點並接好線，兩者為同一步。 */
+  function addFollowing(kind: NodeKind) {
+    if (!pending) return;
+    const id = createNodeId();
+    const node: RuleNode = {
+      id,
+      config: defaultConfig(kind),
+      x: snap(pending.x),
+      y: snap(pending.y - nodeHeight / 2),
+    };
+    commit(
+      connect({ ...graph, nodes: [...graph.nodes, node] }, pending.from, id),
+    );
+    setPending(undefined);
+    setSelected(id);
+    setSelectedEdge(undefined);
+    board.current?.parentElement?.focus();
+  }
+
   function finishWire(to: string, inPort?: InputPort) {
     if (drag?.type !== 'wire') return;
     // 比較節點沒有指定接點時：a 空著接 a，否則 b 空著接 b，都有則取代 a
@@ -359,13 +396,15 @@ export function RuleCanvas({
   };
 
   const selectedNode = selected ? nodeById(graph, selected) : undefined;
+  const wire = drag?.type === 'wire' ? drag : pending;
+  const wireFrom = wire && nodeById(graph, wire.from);
 
   return (
     <div className="rule-canvas-layout">
       <div className="rule-canvas-wrap">
         <div className="rule-canvas-toolbar">
           {!readOnly &&
-            palette.map((group) => (
+            nodePalette.map((group) => (
               <span
                 key={group.label}
                 className="rule-palette"
@@ -374,7 +413,7 @@ export function RuleCanvas({
                 <small>{group.label}</small>
                 {group.kinds.map((kind) => (
                   <button key={kind} type="button" onClick={() => add(kind)}>
-                    ＋{kindNames[kind].replace(/（.*）/, '')}
+                    ＋{shortKindName(kind)}
                   </button>
                 ))}
               </span>
@@ -428,7 +467,7 @@ export function RuleCanvas({
             className="rule-canvas__board"
             style={{ width: width * zoom, height: height * zoom }}
             onPointerMove={onPointerMove}
-            onPointerUp={finishDrag}
+            onPointerUp={dropOnBoard}
             onPointerLeave={finishDrag}
             onPointerDown={(event) => {
               if (event.target === event.currentTarget) {
@@ -468,16 +507,12 @@ export function RuleCanvas({
                     </g>
                   );
                 })}
-                {drag?.type === 'wire' &&
-                  (() => {
-                    const from = nodeById(graph, drag.from);
-                    return from ? (
-                      <path
-                        className="rule-wire rule-wire--pending"
-                        d={curve(port(from, 'out'), drag)}
-                      />
-                    ) : null;
-                  })()}
+                {wire && wireFrom && (
+                  <path
+                    className="rule-wire rule-wire--pending"
+                    d={curve(port(wireFrom, 'out'), wire)}
+                  />
+                )}
               </svg>
               {graph.nodes.map((node) => {
                 const kind = node.config.kind;
@@ -596,7 +631,7 @@ export function RuleCanvas({
                     )}
                     <span className="rule-node__head">
                       <strong className="rule-node__kind">
-                        {kindNames[kind].replace(/（.*）/, '')}
+                        {shortKindName(kind)}
                       </strong>
                       {groupOfKind(kind) !== 'logic' && (
                         <span className="rule-node__text" title={summary(node)}>
@@ -642,10 +677,21 @@ export function RuleCanvas({
                 );
               })}
             </div>
+            {pending && wireFrom && (
+              <WireMenu
+                x={pending.x * zoom}
+                y={pending.y * zoom}
+                boardWidth={pending.boardWidth}
+                boardHeight={pending.boardHeight}
+                kinds={followingKinds(wireFrom.config.kind)}
+                onPick={addFollowing}
+                onClose={() => setPending(undefined)}
+              />
+            )}
           </div>
         </div>
         <p className="hint rule-canvas-hint">
-          右側圓點拖到另一節點即連線；點位（方形接點）要先接「比較」；比較有
+          右側圓點拖到另一節點即連線，拖到空白處可選要接的節點；點位（方形接點）要先接「比較」；比較有
           a、b 兩個接點，b 可接另一個點位當比較對象。Delete
           刪除，方向鍵移動，Ctrl+Z 復原，Ctrl+Y 重做。
         </p>
