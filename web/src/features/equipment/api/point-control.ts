@@ -4,6 +4,7 @@ import {
   ForbiddenError,
   send,
   ServerError,
+  SessionExpiredError,
 } from '@/shared/api';
 import type { Point } from '../model/equipment';
 import { codeControl } from '../model/code-control';
@@ -50,6 +51,7 @@ export function switchValue(point: Point, on: boolean): number {
 
 /** 控制失敗的說明，可直接顯示。 */
 export function controlFailure(error: unknown): string {
+  if (error instanceof SessionExpiredError) return error.message;
   if (error instanceof ForbiddenError) return '沒有控制這個點位的權限。';
   if (error instanceof ConflictError) return '指令已被新的指令取代。';
   if (error instanceof ServerError) return '設備沒有回應，指令未送達。';
