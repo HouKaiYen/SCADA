@@ -25,6 +25,7 @@
 - [ ] 3.6 警報：群組、即時與歷史、確認、警報事件與自動跳頁（`add-screen-realtime-updates` 3.2）；反應設定見 `share-alarm-reactions`。
 - [ ] 3.7 排程、連動、控制紀錄與操作紀錄（`add-schedule-targets-and-control-history` 4.1、`add-automation-rules` 4.1）。
 - [ ] 3.8 能源與可靠度（`add-energy-meter-insights` 3.1、`add-energy-analysis` 4.1、`build-scada-v1` 5.x）。
+  - 可靠度部分已改接（2026-12-24）：設定與累計時數改由 `/api/reliability` 提供，移除瀏覽器保存與示範時數，舊資料不搬移；尚待在瀏覽器驗證。能源部分未改接。
 
 每項驗收：該模組不再讀寫 localStorage（使用者偏好除外）、規格 `frontend-data-access` 的載入、衝突、欄位錯誤情境在該模組成立、畫面與操作和改接前相同；執行 web 的 lint、typecheck、test、format、build、test:bdd。
 

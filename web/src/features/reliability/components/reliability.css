@@ -80,3 +80,43 @@
 .reliability__table--report [data-number] {
   white-space: nowrap;
 }
+
+.reliability__table td small {
+  display: block;
+  color: #50617a;
+}
+
+/* 窄畫面：每台設備一張直式清單，不左右捲動 */
+@media (max-width: 760px) {
+  .reliability__table,
+  .reliability__table tbody,
+  .reliability__table tr,
+  .reliability__table :is(th, td) {
+    display: block;
+  }
+  .reliability__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .reliability__table tr {
+    padding: 8px 0;
+    border-bottom: 1px solid #dbe3ee;
+  }
+  .reliability__table tbody :is(th, td) {
+    padding: 2px 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+  .reliability__table [data-label]::before {
+    content: attr(data-label) '　';
+    color: #50617a;
+    font-size: 0.85rem;
+  }
+  .reliability__table select {
+    min-width: 0;
+  }
+}

@@ -52,6 +52,8 @@ describe('可靠度', () => {
   it('以時分顯示不足一小時的時間', () => {
     expect(formatHours(30)).toBe('0 小時 30 分');
     expect(formatHours(74_105)).toBe('1,235 小時 5 分');
+    // 伺服器秒數換算後不足一分鐘的部分不顯示
+    expect(formatHours(60.5)).toBe('1 小時 0 分');
   });
 });
 
