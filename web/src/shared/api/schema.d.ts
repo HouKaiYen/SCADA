@@ -3429,6 +3429,7 @@ export interface components {
     CommunicationStatusControllerEnabledRequest: {
       enabled: null | boolean;
     };
+    DayOfWeek: number;
     DecodeInput: {
       mode: null | string;
       /** Format: int32 */
@@ -3846,21 +3847,41 @@ export interface components {
       enabled: null | boolean;
     };
     ScheduleServiceDefinition: {
-      /** Format: date-time */
-      firstAt: string;
-      weekly: boolean;
-      holidays: string[];
       targets: components['schemas']['ScheduleServiceTarget'][];
+      holidays?: null | string[];
+      name?: null | string;
+      mode?: null | string;
+      days?: null | components['schemas']['DayOfWeek'][];
+      /** Format: date */
+      date?: null | string;
+      entries?: null | components['schemas']['ScheduleServiceEntry'][];
+      /** Format: date-time */
+      firstAt?: null | string;
+      weekly?: null | boolean;
     };
     ScheduleServiceEdit: {
       /** Format: int32 */
       revision: number | string;
       definition: null | components['schemas']['ScheduleServiceDefinition'];
     };
+    ScheduleServiceEntry: {
+      time: string;
+      actions: components['schemas']['ScheduleServiceEntryAction'][];
+      /** @default false */
+      nextDay: boolean;
+    };
+    ScheduleServiceEntryAction: {
+      /** Format: int32 */
+      target: number | string;
+      op: string;
+      /** Format: double */
+      value?: null | number | string;
+    };
     ScheduleServiceTarget: {
       /** Format: uuid */
       pointId: string;
-      action: string;
+      action?: null | string;
+      kind?: null | string;
     };
     SiteConfigurationServiceEdit: {
       /** Format: int32 */

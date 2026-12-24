@@ -13,7 +13,7 @@
 
 ## 2. 排程定義與執行
 
-- [ ] 2.1 `ScheduleService.Definition` v2（含時間列 `nextDay`）與 v1 相容讀取、驗證（同時間重複以時間加隔天判斷、對象同種類、時區）。以單元測試驗證轉換與驗證錯誤；`dotnet build`、`dotnet format --verify-no-changes`。
+- [x] 2.1 `ScheduleService.Definition` v2（含時間列 `nextDay`）與 v1 相容讀取、驗證（同時間重複以時間加隔天判斷、對象同種類、時區）。以單元測試驗證轉換與驗證錯誤；`dotnet build`、`dotnet format --verify-no-changes`。 已完成：定義型別、舊格式轉換（`ScheduleDefinitionRules.Upgrade`）、版本 2 驗證與案場時區（`Site:TimeZone`，預設 Asia/Taipei）；動作須與對象種類相符，同一排程可混合對象（依規格「排程控制對象」）。API 改收版本 2 於 2.2 接上。
 - [ ] 2.2 `EquipmentSchedule` 依星期與多個時間動作產生時間點，假日例外寫入 `skipped` 稽核；`EquipmentScheduleScenarios` 新增週一至週五兩個時間點、假日、錯過不補執行與 v1 排程照常執行的情境。
 - [ ] 2.3 `ResolveAsync` 改讀資料庫控制設定並支援設備點位（計算點）與警報開關目標；對象無效時略過並寫入稽核。以 BDD 驗證排程控制設備點位與警報開關、對象失效不影響其他對象。
 

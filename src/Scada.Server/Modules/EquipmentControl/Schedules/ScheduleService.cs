@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Accounts;
@@ -10,8 +11,31 @@ namespace Scada.Server.Modules.EquipmentControl.Schedules;
 
 internal sealed class ScheduleService(ScadaDbContext database, IConfiguration configuration, TimeProvider clock, RoleAccess access)
 {
-    internal sealed record Target(Guid PointId, string Action);
-    internal sealed record Definition(DateTimeOffset FirstAt, bool Weekly, DateOnly[] Holidays, Target[] Targets);
+    /// <summary>控制對象。版本 2 以 <see cref="Kind"/>（control、arming）區分；舊格式以 <see cref="Action"/> 指定動作名稱。</summary>
+    internal sealed record Target(Guid PointId,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Action = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Kind = null);
+
+    /// <summary>時間列中一個對象的動作：Target 為 Targets 的索引，Value 只用於 set。</summary>
+    internal sealed record EntryAction(int Target, string Op,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Value = null);
+
+    /// <summary>時間列：案場時間 HH:mm；NextDay 表示在所屬那天的下一天執行。</summary>
+    internal sealed record Entry(string Time, EntryAction[] Actions, bool NextDay = false);
+
+    /// <summary>
+    /// 排程定義。版本 2 為每週（<see cref="Days"/>）或單次（<see cref="Date"/>）的時間列；
+    /// 舊格式只有首次時間、每週重複與各對象的動作名稱，沒有 <see cref="Entries"/>。
+    /// </summary>
+    internal sealed record Definition(Target[] Targets, DateOnly[]? Holidays = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Name = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Mode = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DayOfWeek[]? Days = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateOnly? Date = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Entry[]? Entries = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? FirstAt = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Weekly = null);
+
     internal sealed record Edit(int Revision, Definition? Definition);
     internal sealed record Resolved(Guid DeviceId, string Action, EquipmentSchedule Schedule);
     /// <summary>點位警報開關的排程動作：arm 開啟、disarm 關閉；其餘動作名稱對應設備控制設定。</summary>
@@ -160,8 +184,8 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
 
     internal static Definition? Read(string? value) => value is null ? null : JsonSerializer.Deserialize<Definition>(value, Json);
 
-    private static bool Valid(Definition? input) => input is { Targets.Length: > 0 and <= 64, Holidays.Length: <= 366 }
-        && input.FirstAt.Year is >= 2000 and <= 9900 && input.Targets.All(item => item is not null
+    private static bool Valid(Definition? input) => input is { Targets.Length: > 0 and <= 64, Holidays.Length: <= 366, Entries: null, FirstAt: { Year: >= 2000 and <= 9900 } }
+        && input.Targets.All(item => item is not null
             && item.PointId != Guid.Empty && item.Action is { Length: > 0 and <= 48 }
             && item.Action.All(character => character is >= 'a' and <= 'z' or >= '0' and <= '9' or '-'))
         && input.Targets.Select(item => item.PointId).Distinct().Count() == input.Targets.Length;
@@ -189,8 +213,8 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
                     return null;
                 }
 
-                resolved.Add(new Resolved(equipmentId, target.Action, new EquipmentSchedule(target.PointId,
-                    target.Action == ArmAction ? 1 : 0, definition.FirstAt, definition.Weekly, definition.Holidays,
+                resolved.Add(new Resolved(equipmentId, target.Action!, new EquipmentSchedule(target.PointId,
+                    target.Action == ArmAction ? 1 : 0, definition.FirstAt!.Value, definition.Weekly ?? false, definition.Holidays!,
                     EquipmentControlKind.Arming)));
                 continue;
             }
@@ -202,8 +226,8 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
             {
                 return null;
             }
-            resolved.Add(new Resolved(deviceId, target.Action,
-                new EquipmentSchedule(target.PointId, value, definition.FirstAt, definition.Weekly, definition.Holidays)));
+            resolved.Add(new Resolved(deviceId, target.Action!,
+                new EquipmentSchedule(target.PointId, value, definition.FirstAt!.Value, definition.Weekly ?? false, definition.Holidays!)));
         }
         return resolved.ToArray();
     }
