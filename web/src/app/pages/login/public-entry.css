@@ -1,0 +1,25 @@
+.public-entry {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #dbe3ec;
+}
+.public-entry p {
+  margin: 0;
+  font-size: 1rem;
+}
+.public-entry label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.public-entry__enter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.public-entry__trial {
+  justify-self: start;
+}

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { ApiError, UnauthorizedError } from '@/shared/api';
 import { signIn } from '../api/session-source';
@@ -15,9 +16,12 @@ const failure = (error: unknown) =>
 export function LoginForm({
   onSignedIn,
   notice,
+  children,
 }: {
   onSignedIn: () => void;
   notice?: string;
+  /** 登入表單下方的內容，例如免登入查看入口 */
+  children?: ReactNode;
 }) {
   const login = useMutation({
     mutationFn: (input: { username: string; password: string }) =>
@@ -61,6 +65,7 @@ export function LoginForm({
             {login.isPending ? '登入中…' : '登入'}
           </button>
         </form>
+        {children}
       </section>
     </main>
   );

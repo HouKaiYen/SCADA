@@ -35,6 +35,7 @@ import { EquipmentGate } from '@/features/equipment';
 import { SiteConfigGate, siteQuery } from '@/features/site';
 import { LoadError, LoadingBlock } from '@/shared/ui';
 import { EquipmentIconGallery } from './pages/gallery/EquipmentIconGallery';
+import { PublicEntry } from './pages/login/PublicEntry';
 import { pageTitle, type PageHandle } from './page-title';
 import { previewRoutes } from './preview-routes';
 import { entryTarget, products } from './products';
@@ -95,7 +96,9 @@ function Login() {
           { replace: true },
         );
       }}
-    />
+    >
+      <PublicEntry />
+    </LoginForm>
   );
 }
 

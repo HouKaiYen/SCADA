@@ -1,0 +1,32 @@
+.public-view {
+  display: grid;
+  gap: 8px;
+}
+.public-view h2,
+.public-view p {
+  margin: 0;
+}
+.public-view__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.public-view__row label,
+.public-view__network {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.public-view__row input:not([type='checkbox']) {
+  width: 160px;
+}
+.public-view__scope {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+.public-view__scope dd {
+  margin: 0;
+}
