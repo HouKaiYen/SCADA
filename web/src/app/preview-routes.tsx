@@ -30,12 +30,7 @@ import { ScheduleAutomationTabs } from './pages/ScheduleAutomationTabs';
 import { EngineeringSetup } from './pages/setup/EngineeringSetup';
 import { PreviewOverview } from './PreviewOverview';
 import { routeTable } from './route-table';
-
-/** 工作區頁面的標題；子系統頁依網址參數決定。 */
-export type PageHandle = {
-  readonly title:
-    string | ((params: Readonly<Record<string, string | undefined>>) => string);
-};
+import type { PageHandle } from './page-title';
 
 const notFoundTitle = '找不到頁面';
 const subsystemOf = (id: string | undefined) =>
