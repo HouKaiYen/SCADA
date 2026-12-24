@@ -2,12 +2,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using Scada.Server.Database;
+using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.Equipment;
 
 /// <summary>設備的查詢、新增、修改與刪除。</summary>
-internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointStore points)
+internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointStore points,
+    AlarmRuleRemoval removal)
 {
     private const int MaxNameLength = 160;
     private const int MaxIconLength = 64;
@@ -114,6 +116,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         await points.RemovePointsAsync(pointIds, token);
         await database.Set<EquipmentItem>().Where(entry => entry.Id == id).ExecuteDeleteAsync(token);
         await transaction.CommitAsync(token);
+        await removal.PublishAsync();
         return OperationResult.Applied;
     }
 

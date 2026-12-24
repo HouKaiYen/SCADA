@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
+using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.Points;
@@ -13,7 +14,8 @@ using static Scada.Server.Modules.Equipment.EquipmentPointStore;
 namespace Scada.Server.Modules.Equipment;
 
 /// <summary>設備點位的讀取、預覽與整批發布。</summary>
-internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPointStore store)
+internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPointStore store,
+    AlarmRuleRemoval removal)
 {
     private const int MaxPoints = 500;
     private const int DisplayOrderShift = 1_000_000;
@@ -83,6 +85,7 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
 
         await SaveAsync(item, input, evaluation, token);
         await transaction.CommitAsync(token);
+        await removal.PublishAsync();
         database.ChangeTracker.Clear();
         return OperationResult.Completed(await ViewAsync(item, token));
     }

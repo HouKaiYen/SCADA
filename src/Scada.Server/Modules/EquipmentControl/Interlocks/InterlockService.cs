@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using Scada.Server.Database;
 
@@ -17,7 +18,8 @@ internal sealed record InterlockView(Guid Id, int Revision, string Name, bool En
     JsonElement? State);
 
 /// <summary>連動規則的草稿、發布、啟停與刪除；權限由入口檢查。</summary>
-internal sealed class InterlockService(ScadaDbContext database, InterlockTargets targets)
+internal sealed class InterlockService(ScadaDbContext database, InterlockTargets targets,
+    IAutomationAlarms alarms)
 {
     private const int MaxName = 80;
 
@@ -139,7 +141,11 @@ internal sealed class InterlockService(ScadaDbContext database, InterlockTargets
 
     public async Task<OperationResult> DeleteAsync(Guid id, int revision, CancellationToken token)
     {
-        EquipmentInterlockRule? rule = await FindAsync(id, token);
+        await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(token);
+        // 鎖住連動規則：提交前背景工作無法再為它新增警報規則
+        EquipmentInterlockRule? rule = await database.Set<EquipmentInterlockRule>()
+            .FromSql($"""SELECT * FROM scada_equipment_interlock_rules WHERE "Id" = {id} FOR UPDATE""")
+            .SingleOrDefaultAsync(token);
         if (rule is null)
         {
             return OperationResult.Missing;
@@ -150,6 +156,7 @@ internal sealed class InterlockService(ScadaDbContext database, InterlockTargets
             return OperationResult.Conflict;
         }
 
+        await alarms.RemoveRulesAsync(id, token);
         database.Remove(rule);
         try
         {
@@ -160,6 +167,8 @@ internal sealed class InterlockService(ScadaDbContext database, InterlockTargets
             return OperationResult.Conflict;
         }
 
+        await transaction.CommitAsync(token);
+        await alarms.PublishRemovedAsync();
         return OperationResult.Applied;
     }
 

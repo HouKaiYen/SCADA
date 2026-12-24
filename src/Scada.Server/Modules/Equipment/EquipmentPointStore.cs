@@ -9,20 +9,20 @@ using Scada.Server.Modules.Points;
 namespace Scada.Server.Modules.Equipment;
 
 /// <summary>設備點位與通訊位址啟用狀態的共用資料操作；呼叫端負責交易。</summary>
-internal sealed class EquipmentPointStore(ScadaDbContext database, TimeProvider clock)
+internal sealed class EquipmentPointStore(ScadaDbContext database, TimeProvider clock, AlarmRuleRemoval removal)
 {
     /// <summary>點位警報應有的一條規則；多狀態點位每個有等級的代碼一條，Code 為該代碼。</summary>
     internal sealed record DesiredAlarm(Guid PointId, long? Code, string Name, string Category, int Priority,
         string PagePath, string Condition, double ActiveValue, double? Threshold, bool HasArming);
 
-    /// <summary>點位被刪除前移除它的警報來源；規則已有事件紀錄時保留規則並切斷與點位的關係，沒有事件時一併刪除。</summary>
+    /// <summary>點位被刪除前移除它的警報來源與它產生的規則。</summary>
     public async Task DetachAlarmsAsync(Guid[] pointIds, CancellationToken token)
     {
         Guid[] ruleIds = [.. await database.Set<AlarmRule>().Where(rule => rule.OriginPointId != null
             && pointIds.Contains(rule.OriginPointId.Value)).Select(rule => rule.Id).ToListAsync(token)];
         await database.Set<AlarmSource>().Where(source => pointIds.Contains(source.PointId) || ruleIds.Contains(source.RuleId))
             .ExecuteDeleteAsync(token);
-        await RemoveRulesAsync(ruleIds, token);
+        await removal.RemoveAsync(ruleIds, token);
     }
 
     /// <summary>
@@ -61,25 +61,7 @@ internal sealed class EquipmentPointStore(ScadaDbContext database, TimeProvider 
         await database.SaveChangesAsync(token);
         database.AddRange(sources);
         await database.SaveChangesAsync(token);
-        await RemoveRulesAsync([.. byKey.Values.Select(rule => rule.Id)], token);
-    }
-
-    private async Task RemoveRulesAsync(Guid[] ruleIds, CancellationToken token)
-    {
-        if (ruleIds.Length == 0)
-        {
-            return;
-        }
-
-        await database.Set<AlarmSource>().Where(source => ruleIds.Contains(source.RuleId)).ExecuteDeleteAsync(token);
-        Guid[] withEvents = [.. await database.Set<AlarmEvent>().Where(item => ruleIds.Contains(item.RuleId))
-            .Select(item => item.RuleId).Distinct().ToListAsync(token)];
-        await database.Set<AlarmRule>().Where(rule => ruleIds.Contains(rule.Id) && !withEvents.Contains(rule.Id))
-            .ExecuteDeleteAsync(token);
-        // 已有事件紀錄的規則留作歷史，不再與點位連動
-        await database.Set<AlarmRule>().Where(rule => withEvents.Contains(rule.Id))
-            .ExecuteUpdateAsync(update => update.SetProperty(rule => rule.OriginPointId, (Guid?)null)
-                .SetProperty(rule => rule.OriginCode, (long?)null), token);
+        await removal.RemoveAsync([.. byKey.Values.Select(rule => rule.Id)], token);
     }
 
     /// <summary>刪除設備點位（計算點位、解碼、歷史），並把不再被引用的位址改回不啟用。</summary>

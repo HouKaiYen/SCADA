@@ -102,7 +102,7 @@ public sealed class EquipmentInterlockPostgresTests
             logs.CreateLogger<EquipmentControlService>());
         using EquipmentInterlockWorker worker = new(scopes, control, configuration, TimeProvider.System,
             logs.CreateLogger<EquipmentInterlockWorker>());
-        InterlockService interlocks = new(database, new InterlockTargets(database, configuration));
+        InterlockService interlocks = new(database, new InterlockTargets(database, configuration), new FailingAlarms());
         // 來源大於 9 且小於 20 時寫入動作點位
         static JsonElement Definition(Guid source, params (Guid Point, double Value)[] actions) => JsonSerializer.SerializeToElement(
             JsonNode.Parse(RuleDefinition.Write(new RuleGraph(
@@ -211,6 +211,8 @@ public sealed class EquipmentInterlockPostgresTests
 
         public Task RecoverAsync(Guid alarmRuleId, CancellationToken token) => Task.CompletedTask;
         public Task RecoverExceptAsync(IReadOnlyCollection<Guid> alarmRuleIds, CancellationToken token) => Task.CompletedTask;
+        public Task RemoveRulesAsync(Guid automationRuleId, CancellationToken token) => Task.CompletedTask;
+        public Task PublishRemovedAsync() => Task.CompletedTask;
     }
 }
 

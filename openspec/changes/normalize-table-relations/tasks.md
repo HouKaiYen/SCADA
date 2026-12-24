@@ -2,10 +2,10 @@
 
 ## 1. 警報（`AlarmHistorySnapshots`）
 
-- [ ] 1.1 事件新增規則名稱與類別並回填，`rule_id` 可空、規則刪除時清空；查詢與權限過濾改讀事件欄位。BDD：移除有歷史的點位警報後歷史不變、權限不變，且規則已刪除。
-- [ ] 1.2 刪除規則前復歸發生中的事件，移除「保留失效規則」的處理；來源隨規則刪除。BDD：發生中移除後記錄復歸且可確認。
-- [ ] 1.3 連動警報規則外鍵連到連動規則並連帶刪除，刪除前復歸。BDD：刪除發生中的連動規則。
-- [ ] 1.4 索引 `scada_points(device_id)`、`scada_alarm_sources(point_id)`、`scada_alarm_events(rule_id)`。
+- [x] 1.1 事件新增規則名稱與類別並回填，`rule_id` 可空、規則刪除時清空；查詢與權限過濾改讀事件欄位。BDD：移除有歷史的點位警報後歷史不變、權限不變，且規則已刪除。
+- [x] 1.2 刪除規則前復歸發生中的事件，移除「保留失效規則」的處理；來源隨規則刪除。BDD：發生中移除後記錄復歸且可確認。
+- [x] 1.3 連動警報規則外鍵連到連動規則並連帶刪除，刪除前復歸。BDD：刪除發生中的連動規則。
+- [x] 1.4 索引 `scada_points(device_id)`、`scada_alarm_sources(point_id)`、`scada_alarm_events(rule_id)`。
 
 ## 2. 排程（`ScheduleRunRelations`）
 

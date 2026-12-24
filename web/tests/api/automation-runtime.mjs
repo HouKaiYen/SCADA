@@ -159,6 +159,23 @@ async function verifyAutomationRuntime(client, url, administrator) {
   console.log('PASS: automation-runtime / alarm group input, disabling and enabling without replay');
   await verifyOscillation();
 
+  // 刪除發生中的連動規則：警報記錄復歸、歷史仍註明連動，警報規則一併刪除
+  await toggle(true);
+  await until(() => result('any', false), '啟用後沒有重新判斷');
+  await set('temperature', 30);
+  const [live] = await until(async () => {
+    const list = await alarms();
+    return list.length === 1 && list;
+  }, '刪除前沒有連動警報');
+  assert.equal((await send('DELETE', `/api/control/interlocks/${rule}?revision=1`)).status, 204);
+  const past = (await (await send('GET', '/api/alarms?limit=1000')).json()).find(item => item.id === live.id);
+  assert.ok(past?.recoveredAt, '刪除連動規則時記錄復歸');
+  assert.equal(past.rule, ruleName);
+  assert.equal(past.name, live.name);
+  assert.equal((await client.query(
+    'SELECT count(*)::int AS count FROM scada_alarm_rules WHERE automation_rule_id = $1', [rule])).rows[0].count, 0);
+  console.log('PASS: automation-runtime / deleting an active rule recovers its alarm and keeps the history');
+
   // 1 分鐘內第 11 次執行：暫停規則並發出系統警報，重新啟用後警報恢復
   async function verifyOscillation() {
     const noisy = crypto.randomUUID();

@@ -55,7 +55,7 @@ internal sealed class RuleSnapshot
             }).ToListAsync(token);
         Guid[] alarmRules = [.. sources.Select(source => source.RuleId).Distinct()];
         List<AlarmEvent> active = await database.Set<AlarmEvent>().AsNoTracking()
-            .Where(item => item.RecoveredAt == null && alarmRules.Contains(item.RuleId)).ToListAsync(token);
+            .Where(item => item.RecoveredAt == null && item.RuleId != null && alarmRules.Contains(item.RuleId.Value)).ToListAsync(token);
         return new RuleSnapshot(points.ToDictionary(point => point.Id, point => point.Name),
             points.Where(point => point.Latest is { Quality: "good", Value: not null })
                 .ToDictionary(point => point.Id, point => point.Latest!.Value!.Value),

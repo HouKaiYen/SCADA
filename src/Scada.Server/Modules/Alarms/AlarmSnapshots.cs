@@ -107,6 +107,8 @@ internal static class AlarmSnapshots
             {
                 Id = Guid.NewGuid(),
                 RuleId = raise.RuleId,
+                RuleName = rule.Name,
+                RuleCategory = rule.Category,
                 RaisedAt = raisedAt,
                 AlarmText = alarmText,
                 Priority = rule.Priority,

@@ -41,9 +41,8 @@ internal sealed class OverviewService(ScadaDbContext database, RoleAccess access
 
         var alarms = await (
             from occurrence in database.Set<AlarmEvent>()
-            join rule in database.Set<AlarmRule>() on occurrence.RuleId equals rule.Id
             where occurrence.RecoveredAt == null || occurrence.AcknowledgedAt == null
-            group occurrence by occurrence.SubsystemId ?? rule.Category into grouped
+            group occurrence by occurrence.SubsystemId ?? occurrence.RuleCategory into grouped
             select new
             {
                 grouped.Key,

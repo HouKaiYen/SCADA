@@ -10,11 +10,16 @@ internal sealed class AlarmEventConfiguration : IEntityTypeConfiguration<AlarmEv
         entity.ToTable("scada_alarm_events");
         entity.HasKey(item => item.Id);
         entity.HasIndex(item => item.RuleId).IsUnique().HasFilter("recovered_at IS NULL");
+        entity.HasIndex(item => item.RuleId, "ix_scada_alarm_events_rule_id");
         entity.HasIndex(item => new { item.RaisedAt, item.Id });
         entity.Property(item => item.Id).HasColumnName("id")
             .HasComment("事件識別碼");
         entity.Property(item => item.RuleId).HasColumnName("rule_id")
-            .HasComment("警報規則識別碼");
+            .HasComment("警報規則識別碼；規則移除後為空");
+        entity.Property(item => item.RuleName).HasColumnName("rule_name").HasMaxLength(160)
+            .HasComment("規則名稱快照：發生當下的規則名稱");
+        entity.Property(item => item.RuleCategory).HasColumnName("rule_category").HasMaxLength(80)
+            .HasComment("規則分類快照：發生當下的分類（子系統），沒有子系統快照時據以過濾查看權限");
         entity.Property(item => item.RaisedAt).HasColumnName("raised_at")
             .HasComment("發生時間");
         entity.Property(item => item.RecoveredAt).HasColumnName("recovered_at")
@@ -57,7 +62,7 @@ internal sealed class AlarmEventConfiguration : IEntityTypeConfiguration<AlarmEv
             .HasComment("觸發值快照：發生當下的工程值");
         entity.HasIndex(item => item.PageId);
         entity.HasIndex(item => item.EquipmentId);
-        entity.HasOne<AlarmRule>().WithMany().HasForeignKey(item => item.RuleId).OnDelete(DeleteBehavior.NoAction);
+        entity.HasOne<AlarmRule>().WithMany().HasForeignKey(item => item.RuleId).OnDelete(DeleteBehavior.SetNull);
         entity.ToTable(table => table.HasComment("警報事件：每次發生一筆"));
     }
 }

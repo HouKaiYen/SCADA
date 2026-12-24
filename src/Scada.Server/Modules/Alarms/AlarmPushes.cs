@@ -16,17 +16,14 @@ internal static class AlarmPushes
             return [];
         }
 
-        var rows = await (
-            from occurrence in database.Set<AlarmEvent>().AsNoTracking()
-            join rule in database.Set<AlarmRule>() on occurrence.RuleId equals rule.Id
-            where ids.Contains(occurrence.Id)
-            orderby occurrence.RaisedAt, occurrence.Id
-            select new { Event = occurrence, rule.Name, rule.Category }).ToListAsync(cancellationToken);
-        return [.. rows.Select(row =>
+        List<AlarmEvent> rows = await database.Set<AlarmEvent>().AsNoTracking()
+            .Where(occurrence => ids.Contains(occurrence.Id))
+            .OrderBy(occurrence => occurrence.RaisedAt).ThenBy(occurrence => occurrence.Id)
+            .ToListAsync(cancellationToken);
+        return [.. rows.Select(item =>
         {
-            AlarmEvent item = row.Event;
-            string subsystemId = item.SubsystemId ?? row.Category;
-            return new AlarmPush(item.Id, change, item.Level, item.AlarmText ?? row.Name, subsystemId, item.PageId,
+            string subsystemId = item.SubsystemId ?? item.RuleCategory;
+            return new AlarmPush(item.Id, change, item.Level, item.AlarmText ?? item.RuleName, subsystemId, item.PageId,
                 item.PageName, item.EquipmentName, item.RaisedAt, Href(subsystemId, item.EquipmentId, item.PageId),
                 item.AcknowledgedBy, item.AcknowledgedAt,
                 item.AutomationRule);
