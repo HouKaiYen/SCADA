@@ -47,6 +47,7 @@ public sealed class EquipmentInterlockPostgresTests
         services.AddLogging();
         services.AddDbContext<ScadaDbContext>(options => options.UseNpgsql(connection));
         services.AddScoped<RoleAccess>();
+        services.AddScoped<IAutomationAlarms, NoAlarms>();
         await using ServiceProvider provider = services.BuildServiceProvider();
         await using AsyncServiceScope scope = provider.CreateAsyncScope();
         ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
@@ -96,17 +97,28 @@ public sealed class EquipmentInterlockPostgresTests
         using ModbusDriver modbus = new();
         using EquipmentControlService control = new(scopes, configuration, driver, modbus, TimeProvider.System,
             logs.CreateLogger<EquipmentControlService>());
-        using EquipmentInterlockWorker worker = new(scopes, control, TimeProvider.System,
+        using EquipmentInterlockWorker worker = new(scopes, control, configuration, TimeProvider.System,
             logs.CreateLogger<EquipmentInterlockWorker>());
         EquipmentInterlockSettings settings = new(database, configuration);
         InterlockDefinition definition = new(true, [new(source, "greaterThan", 9), new(source, "lessThan", 20)],
             [new(first, 1), new(second, 2)]);
+        // 等背景工作取得起始狀態（即時狀態寫入）後才改變輸入
+        async Task BaselineAsync()
+        {
+            while (!await database.Set<EquipmentInterlockRule>().AsNoTracking()
+                .AnyAsync(item => item.Id == ruleId && item.RuntimeStateJson != null, token))
+            {
+                await Task.Delay(50, token);
+            }
+        }
+
         await SampleAsync(0);
         Assert.True((await settings.SaveAsync(ruleId, 0, true, definition, token)).Status == Scada.Server.Modules.OperationStatus.Completed);
         await control.StartAsync(token);
         await worker.StartAsync(token);
         try
         {
+            await BaselineAsync();
             await SampleAsync(11);
             List<EquipmentControlAudit> audit = await AuditAsync(2);
             Assert.True(audit.Select(item => item.PointId).SequenceEqual([first, second]));
@@ -116,6 +128,13 @@ public sealed class EquipmentInterlockPostgresTests
             Assert.True((await AuditAsync(2)).Count == 2);
             InterlockDefinition edited = definition with { Actions = [new(second, 3)] };
             Assert.True((await settings.SaveAsync(ruleId, 1, true, edited, token)).Status == Scada.Server.Modules.OperationStatus.Completed);
+            // 改版時條件已成立只作為起始狀態，不補送
+            await BaselineAsync();
+            await Task.Delay(1100, token);
+            Assert.True((await AuditAsync(2)).Count == 2);
+            await SampleAsync(0);
+            await Task.Delay(1100, token);
+            await SampleAsync(11);
             Assert.True((await AuditAsync(3))[^1].Value == 3);
             Assert.True((await settings.SaveAsync(ruleId, 2, false, edited, token)).Status == Scada.Server.Modules.OperationStatus.Completed);
             await SampleAsync(0);
@@ -142,5 +161,12 @@ public sealed class EquipmentInterlockPostgresTests
             await worker.StopAsync(CancellationToken.None);
             await control.StopAsync(CancellationToken.None);
         }
+    }
+
+    private sealed class NoAlarms : IAutomationAlarms
+    {
+        public Task RaiseAsync(AutomationAlarm alarm, CancellationToken token) => Task.CompletedTask;
+        public Task RecoverAsync(Guid alarmRuleId, CancellationToken token) => Task.CompletedTask;
+        public Task RecoverExceptAsync(IReadOnlyCollection<Guid> alarmRuleIds, CancellationToken token) => Task.CompletedTask;
     }
 }

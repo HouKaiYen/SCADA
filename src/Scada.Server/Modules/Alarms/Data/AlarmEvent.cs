@@ -28,4 +28,6 @@ internal sealed class AlarmEvent
     public string? PointName { get; init; }
     public string? StateText { get; init; }
     public double? TriggerValue { get; init; }
+    /// <summary>由連動觸發時的規則名稱。</summary>
+    public string? AutomationRule { get; init; }
 }

@@ -531,6 +531,12 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("alarm_text")
                         .HasComment("警報文字快照：發生當下的警報文字");
 
+                    b.Property<string>("AutomationRule")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("automation_rule")
+                        .HasComment("由連動觸發時的規則名稱快照；一般警報為空");
+
                     b.Property<Guid?>("EquipmentId")
                         .HasColumnType("uuid")
                         .HasColumnName("equipment_id")
@@ -647,6 +653,11 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id")
                         .HasComment("規則識別碼");
+
+                    b.Property<Guid?>("AutomationRuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("automation_rule_id")
+                        .HasComment("連動產生警報時的連動規則識別碼；一般警報規則為空");
 
                     b.Property<string>("Category")
                         .IsRequired()
@@ -1408,20 +1419,30 @@ namespace Scada.Server.Database.Migrations
                     b.Property<string>("DefinitionJson")
                         .IsRequired()
                         .HasColumnType("jsonb")
-                        .HasComment("規則內容（條件與動作）");
+                        .HasComment("規則內容（節點圖；舊版為條件與動作）");
 
                     b.Property<bool>("Enabled")
                         .HasColumnType("boolean")
                         .HasComment("是否啟用");
+
+                    b.Property<DateTimeOffset?>("LastTriggeredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasComment("最後一次執行動作的時間");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasComment("規則名稱");
 
                     b.Property<int>("Revision")
                         .IsConcurrencyToken()
                         .HasColumnType("integer")
                         .HasComment("修訂號，儲存時比對以偵測多人同時修改");
 
-                    b.Property<bool>("WasTrue")
-                        .HasColumnType("boolean")
-                        .HasComment("上次判斷時條件是否成立（用於只在成立瞬間觸發）");
+                    b.Property<string>("RuntimeStateJson")
+                        .HasColumnType("jsonb")
+                        .HasComment("執行中的即時狀態（各節點結果、計時剩餘秒數與未執行原因）；伺服器啟動時清空");
 
                     b.HasKey("Id");
 

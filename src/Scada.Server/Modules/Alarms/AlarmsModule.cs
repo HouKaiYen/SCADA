@@ -1,3 +1,5 @@
+using Scada.Server.Modules.EquipmentControl.Interlocks;
+
 namespace Scada.Server.Modules.Alarms;
 
 internal static class AlarmsModule
@@ -6,5 +8,6 @@ internal static class AlarmsModule
     {
         services.AddHostedService<AlarmWorker>();
         services.AddScoped<AlarmService>();
+        services.AddScoped<IAutomationAlarms, AutomationAlarms>();
     }
 }

@@ -44,15 +44,23 @@ internal sealed class EquipmentInterlockSettings(ScadaDbContext database, IConfi
         string json = JsonSerializer.Serialize(definition);
         if (rule is null)
         {
-            rule = new EquipmentInterlockRule { Id = id, DefinitionJson = json, Enabled = enabled, Revision = 1 };
+            rule = new EquipmentInterlockRule
+            {
+                Id = id,
+                Name = "連動 " + id.ToString()[..8],
+                DefinitionJson = json,
+                Enabled = enabled,
+                Revision = 1
+            };
             database.Add(rule);
         }
         else
         {
             rule.Revision++;
             rule.Enabled = enabled;
-            rule.WasTrue = false;
-            database.Entry(rule).Property(item => item.WasTrue).IsModified = true;
+            // 背景工作直接更新即時狀態，追蹤中的值可能過時
+            rule.RuntimeStateJson = null;
+            database.Entry(rule).Property(item => item.RuntimeStateJson).IsModified = true;
             rule.DefinitionJson = json;
         }
 

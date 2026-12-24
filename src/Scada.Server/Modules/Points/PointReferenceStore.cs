@@ -58,10 +58,22 @@ internal sealed class PointReferenceStore(ScadaDbContext database, RoleAccess ac
     {
         string conditions = JsonSerializer.Serialize(new { Conditions = new[] { new { PointId = id } } });
         string actions = JsonSerializer.Serialize(new { Actions = new[] { new { PointId = id } } });
-        List<InterlockReference> interlocks = await database.Set<EquipmentInterlockRule>()
-            .Where(rule => EF.Functions.JsonContains(rule.DefinitionJson, conditions) || EF.Functions.JsonContains(rule.DefinitionJson, actions))
-            .Select(rule => new InterlockReference(rule.Id, EF.Functions.JsonContains(rule.DefinitionJson, conditions),
-                EF.Functions.JsonContains(rule.DefinitionJson, actions))).ToListAsync(token);
+        // 節點圖（v2）的引用：點位節點與點位警報節點是條件，動作節點是動作
+        string pointNode = JsonSerializer.Serialize(new { nodes = new[] { new { config = new { kind = "point", pointId = id } } } });
+        string alarmNode = JsonSerializer.Serialize(
+            new { nodes = new[] { new { config = new { kind = "alarm", source = "point", id } } } });
+        string actionNode = JsonSerializer.Serialize(new { nodes = new[] { new { config = new { kind = "action", pointId = id } } } });
+        var matched = database.Set<EquipmentInterlockRule>().Select(rule => new
+        {
+            rule.Id,
+            Condition = EF.Functions.JsonContains(rule.DefinitionJson, conditions)
+                || EF.Functions.JsonContains(rule.DefinitionJson, pointNode)
+                || EF.Functions.JsonContains(rule.DefinitionJson, alarmNode),
+            Action = EF.Functions.JsonContains(rule.DefinitionJson, actions)
+                || EF.Functions.JsonContains(rule.DefinitionJson, actionNode)
+        });
+        List<InterlockReference> interlocks = await matched.Where(rule => rule.Condition || rule.Action)
+            .Select(rule => new InterlockReference(rule.Id, rule.Condition, rule.Action)).ToListAsync(token);
 
         references.AddRange(interlocks.Where(rule => rule.Condition)
             .Select(rule => new Reference("interlock", rule.Id.ToString(), "condition")));

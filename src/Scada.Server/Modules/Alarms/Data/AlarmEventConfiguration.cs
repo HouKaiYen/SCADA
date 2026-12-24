@@ -51,6 +51,8 @@ internal sealed class AlarmEventConfiguration : IEntityTypeConfiguration<AlarmEv
             .HasComment("點位名稱快照");
         entity.Property(item => item.StateText).HasColumnName("state_text")
             .HasComment("狀態快照：觸發時卡片顯示的值（狀態文字、代碼文字，或高於／低於門檻與單位）");
+        entity.Property(item => item.AutomationRule).HasColumnName("automation_rule").HasMaxLength(80)
+            .HasComment("由連動觸發時的規則名稱快照；一般警報為空");
         entity.Property(item => item.TriggerValue).HasColumnName("trigger_value")
             .HasComment("觸發值快照：發生當下的工程值");
         entity.HasIndex(item => item.PageId);
