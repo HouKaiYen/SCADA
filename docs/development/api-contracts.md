@@ -123,7 +123,7 @@ Modbus／BACnet 改綁同樣需要匯入權限，回應包含 `deviceId` 和目�
 | 方法與路徑 | 請求或回應 |
 |---|---|
 | `POST /api/points/{pointId}/commands` | 送 `{value}`。點位須可寫。一般角色需取得該設備與動作的手動控制授權。結果含 `outcome,feedback,observedValue` |
-| `GET /api/control/interlocks/{id}` | 具匯入權限可讀取連動規則 |
+| `GET /api/control/interlocks`、`/{id}` | 連動規則清單與單筆：`id,revision,name,enabled,draft,published,hasUnpublishedChanges,pausedReason,lastTriggeredAt,state`。引用的設備須全部可查看；沒有任何子系統查看權回 403。`draft` 只給工程人員，其他帳號只看已發布的規則。`state` 為 `{results,remaining,reason}`，停用或全部暫停時為 null |
 | `GET /api/control/schedules` | 帳號可查看的排程清單（全部對象都有查看權者），沒有任何子系統查看權回 403。每筆含 `id,revision,enabled,draft,published,hasUnpublishedChanges`、`targets`（`kind,pointId,name,subsystemId,pageId,valid`，名稱為「設備－點位」）與 `next`（`at` 與 `actions:[{kind,pointId,value}]`；依發布版本，停用或沒有下次執行為 null） |
 | `GET /api/control/schedules/{id}` | 讀取草稿、發布版本、啟用狀態及修訂號 |
 | `GET /api/control/schedules/{id}/occurrences?days=7` | 依草稿計算未來 1–31 天的執行時間點：`[{at,holiday,actions:[{kind,pointId,value,valid}]}]` |
@@ -133,7 +133,12 @@ Modbus／BACnet 改綁同樣需要匯入權限，回應包含 `deviceId` 和目�
 | `POST /api/control/schedules/{id}/revisions?revision=N` | 發布草稿為新版本，回 201 及新修訂號；對象無效或單次排程時間已過回 400 |
 | `PATCH /api/control/schedules/{id}?revision=N` | 送 `{enabled}` 啟用或停用，回 200 及更新後的排程（含修訂號） |
 | `DELETE /api/control/schedules/{id}?revision=N` | 刪除排程，成功為 204 |
-| `PUT /api/control/interlocks/{id}` | 具匯入權限可送 `{revision,enabled,definition}`，資料結構見下方「設備連動」 |
+| `PUT /api/control/interlocks/{id}/draft` | 工程人員送 `{revision,definition:{name,nodes,edges}}` 存草稿，建立用修訂號 0；草稿可不完整 |
+| `POST /api/control/interlocks/{id}/revisions?revision=N` | 工程人員發布草稿，回 201；未通過檢查回 400，`details` 為 `[{nodeId,text}]` |
+| `PATCH /api/control/interlocks/{id}?revision=N` | 具「開關連動」權送 `{enabled}`；未發布的規則回 400 |
+| `DELETE /api/control/interlocks/{id}?revision=N` | 工程人員刪除規則，成功為 204 |
+| `POST /api/control/interlocks/{id}/evaluation-previews` | 工程人員試算一次，回 200：`{results,remaining,timers,dispatches,notices,problems}`；不儲存、不送控制。可送 `definition`（未儲存內容）、`points`、`alarms`（鍵為 `source:id`）、`window`（節點 id）、`at`、`previous:{results,timers}`，省略者沿用目前讀值 |
+| `GET`、`PATCH /api/control/interlock-switch` | 連動總開關 `{paused,updatedBy,updatedAt}`；切換送 `{paused}`，需「開關連動」權 |
 | `GET /api/reliability/devices` | 可靠度報表可選設備 |
 | `GET /api/reliability/devices/{deviceId}/binding` | 運轉與故障訊號綁定 |
 | `PUT /api/reliability/devices/{deviceId}/binding` | 具匯入權限可送 `{operatingPointId,operatingValue,faultPointId,faultValue,validForSeconds}` |
@@ -183,7 +188,9 @@ Modbus／BACnet 改綁同樣需要匯入權限，回應包含 `deviceId` 和目�
 
 ### 設備連動
 
-一般設備連動以 `GET /api/control/interlocks/{id}` 讀取，以 `PUT` 建立、修改或停用。沿用管理員與工程人員的設定權限。建立送 `revision: 0`，更新需提交目前的 `revision`。規則包含 `enabled` 與 `definition`，後者包含 `matchAll`、`conditions` 和 `actions`。條件使用 `pointId`、`comparison` 和 `value`，動作使用 `pointId` 和 `value`。有效資料使條件成立時觸發，持續成立或資料暫缺時保留去重狀態。儲存新版本會重新判斷新規則，若新版本啟用且條件已成立就觸發。每個動作各自經共用控制服務執行與稽核。
+連動規則為節點圖：節點 `{id,config,x,y}`、連線 `{from,to,toPort?}`，節點種類與發布檢查見 `openspec/changes/add-automation-rules`。草稿與發布版本分開保存，發布才替換執行版本；啟用、發布與恢復總開關時以當下結果為起始狀態，不補做。停用、發布與啟停會清除即時狀態，修訂號不符回 409。同一規則 1 分鐘內第 11 次執行時自動停用並發出系統警報。每個動作各自經共用控制服務執行與稽核。舊版的條件清單讀取時轉換為節點圖。
+
+稽核依操作記為 `control.interlock-settings`（草稿）、`control.interlock-publish`、`control.interlock-enable`、`control.interlock-disable`、`control.interlock-delete`、`control.interlock-pause-all` 或 `control.interlock-resume-all`。
 
 ### 稽核查詢
 

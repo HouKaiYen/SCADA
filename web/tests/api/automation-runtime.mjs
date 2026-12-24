@@ -73,8 +73,8 @@ async function verifyAutomationRuntime(client, url, administrator) {
   };
   const rule = crypto.randomUUID();
   await client.query(`
-    INSERT INTO scada_equipment_interlock_rules ("Id", "Revision", "Enabled", "Name", "DefinitionJson")
-    VALUES ($1, 1, true, $2, $3)`, [rule, ruleName, JSON.stringify(definition)]);
+    INSERT INTO scada_equipment_interlock_rules ("Id", "Revision", "RunVersion", "Enabled", "Name", "DefinitionJson")
+    VALUES ($1, 1, 1, true, $2, $3)`, [rule, ruleName, JSON.stringify(definition)]);
 
   const status = async () => (await client.query(
     'SELECT "RuntimeStateJson" AS state FROM scada_equipment_interlock_rules WHERE "Id" = $1', [rule])).rows[0].state;
@@ -132,7 +132,7 @@ async function verifyAutomationRuntime(client, url, administrator) {
   await set('temperature', 30);
   await until(async () => (await values()).length === 7 && (await alarms()).length === 1, '沒有成立');
   const toggle = enabled => client.query(
-    `UPDATE scada_equipment_interlock_rules SET "Enabled" = $2, "Revision" = "Revision" + 1, "RuntimeStateJson" = NULL
+    `UPDATE scada_equipment_interlock_rules SET "Enabled" = $2, "RunVersion" = "RunVersion" + 1, "RuntimeStateJson" = NULL
      WHERE "Id" = $1`, [rule, enabled]);
   await toggle(false);
   await until(async () => (await alarms()).length === 0, '停用後連動警報沒有恢復');
@@ -163,8 +163,8 @@ async function verifyAutomationRuntime(client, url, administrator) {
       [flag, value]);
     await write(0);
     await client.query(`
-      INSERT INTO scada_equipment_interlock_rules ("Id", "Revision", "Enabled", "Name", "DefinitionJson")
-      VALUES ($1, 1, true, $2, $3)`, [noisy, noisyName, JSON.stringify({
+      INSERT INTO scada_equipment_interlock_rules ("Id", "Revision", "RunVersion", "Enabled", "Name", "DefinitionJson")
+      VALUES ($1, 1, 1, true, $2, $3)`, [noisy, noisyName, JSON.stringify({
       version: 2,
       nodes: [
         node('t', { kind: 'point', pointId: flag }),
@@ -199,7 +199,7 @@ async function verifyAutomationRuntime(client, url, administrator) {
     assert.equal((await paused()).length, 1, '暫停期間警報保留');
 
     await client.query(`UPDATE scada_equipment_interlock_rules SET "Enabled" = true, "PausedReason" = NULL,
-      "Revision" = "Revision" + 1 WHERE "Id" = $1`, [noisy]);
+      "RunVersion" = "RunVersion" + 1 WHERE "Id" = $1`, [noisy]);
     await until(async () => (await paused()).length === 0, '重新啟用後暫停警報沒有恢復');
     await client.query('UPDATE scada_equipment_interlock_rules SET "Enabled" = false WHERE "Id" = $1', [noisy]);
     console.log('PASS: automation-runtime / the eleventh execution within a minute pauses the rule');

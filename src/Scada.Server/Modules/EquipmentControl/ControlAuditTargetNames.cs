@@ -18,6 +18,6 @@ internal sealed class ControlAuditTargetNames(ScadaDbContext database) : IAuditT
             ? (await database.Set<ManagedSchedule>().AsNoTracking().Where(item => wanted.Contains(item.Id))
                 .Select(item => item.Id).ToListAsync(token)).ToDictionary(id => id, id => "排程 " + id.ToString()[..8])
             : (await database.Set<EquipmentInterlockRule>().AsNoTracking().Where(item => wanted.Contains(item.Id))
-                .Select(item => item.Id).ToListAsync(token)).ToDictionary(id => id, id => "連動 " + id.ToString()[..8]);
+                .Select(item => new { item.Id, item.Name }).ToListAsync(token)).ToDictionary(item => item.Id, item => item.Name);
     }
 }

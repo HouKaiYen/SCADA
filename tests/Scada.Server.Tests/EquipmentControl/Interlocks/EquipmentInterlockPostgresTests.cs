@@ -1,8 +1,11 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Scada.Server.Database;
+using Scada.Server.Modules;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.EquipmentControl;
@@ -99,9 +102,23 @@ public sealed class EquipmentInterlockPostgresTests
             logs.CreateLogger<EquipmentControlService>());
         using EquipmentInterlockWorker worker = new(scopes, control, configuration, TimeProvider.System,
             logs.CreateLogger<EquipmentInterlockWorker>());
-        EquipmentInterlockSettings settings = new(database, configuration);
-        InterlockDefinition definition = new(true, [new(source, "greaterThan", 9), new(source, "lessThan", 20)],
-            [new(first, 1), new(second, 2)]);
+        InterlockService interlocks = new(database, new InterlockTargets(database, configuration));
+        // 來源大於 9 且小於 20 時寫入動作點位
+        static JsonElement Definition(Guid source, params (Guid Point, double Value)[] actions) => JsonSerializer.SerializeToElement(
+            JsonNode.Parse(RuleDefinition.Write(new RuleGraph(
+                [
+                    new("p", new PointNode(source.ToString()), 0, 0),
+                    new("gt", new CompareNode("gt", 9), 0, 0),
+                    new("lt", new CompareNode("lt", 20), 0, 0),
+                    new("and", new AndNode(), 0, 0),
+                    .. actions.Select((action, index) =>
+                        new RuleNode($"a{index}", new ActionNode(action.Point.ToString(), false, action.Value, null), 0, 0)),
+                ],
+                [
+                    new("p", "gt"), new("p", "lt"), new("gt", "and"), new("lt", "and"),
+                    .. actions.Select((_, index) => new RuleEdge("and", $"a{index}")),
+                ])))!.AsObject().With("name", "連動 " + source.ToString()[..8]));
+
         // 等背景工作取得起始狀態（即時狀態寫入）後才改變輸入
         async Task BaselineAsync()
         {
@@ -112,8 +129,16 @@ public sealed class EquipmentInterlockPostgresTests
             }
         }
 
+        // 存草稿、發布，再依需要啟用
+        async Task SaveAsync(int revision, bool enabled, JsonElement definition)
+        {
+            Assert.Equal(OperationStatus.Completed, (await interlocks.SaveDraftAsync(ruleId, revision, definition, token)).Status);
+            Assert.Equal(OperationStatus.Created, (await interlocks.PublishAsync(ruleId, revision + 1, token)).Status);
+            Assert.Equal(OperationStatus.Completed, (await interlocks.SetEnabledAsync(ruleId, revision + 2, enabled, null, token)).Status);
+        }
+
         await SampleAsync(0);
-        Assert.True((await settings.SaveAsync(ruleId, 0, true, definition, token)).Status == Scada.Server.Modules.OperationStatus.Completed);
+        await SaveAsync(0, true, Definition(source, (first, 1), (second, 2)));
         await control.StartAsync(token);
         await worker.StartAsync(token);
         try
@@ -126,8 +151,7 @@ public sealed class EquipmentInterlockPostgresTests
             Assert.True(await driver.ReadAsync("first", token) == 1 && await driver.ReadAsync("second", token) == 2);
             await Task.Delay(1100, token);
             Assert.True((await AuditAsync(2)).Count == 2);
-            InterlockDefinition edited = definition with { Actions = [new(second, 3)] };
-            Assert.True((await settings.SaveAsync(ruleId, 1, true, edited, token)).Status == Scada.Server.Modules.OperationStatus.Completed);
+            await SaveAsync(3, true, Definition(source, (second, 3)));
             // 改版時條件已成立只作為起始狀態，不補送
             await BaselineAsync();
             await Task.Delay(1100, token);
@@ -136,7 +160,7 @@ public sealed class EquipmentInterlockPostgresTests
             await Task.Delay(1100, token);
             await SampleAsync(11);
             Assert.True((await AuditAsync(3))[^1].Value == 3);
-            Assert.True((await settings.SaveAsync(ruleId, 2, false, edited, token)).Status == Scada.Server.Modules.OperationStatus.Completed);
+            Assert.Equal(OperationStatus.Completed, (await interlocks.SetEnabledAsync(ruleId, 5, false, null, token)).Status);
             await SampleAsync(0);
             await Task.Delay(600, token);
             await SampleAsync(12);
@@ -168,5 +192,14 @@ public sealed class EquipmentInterlockPostgresTests
         public Task RaiseAsync(AutomationAlarm alarm, CancellationToken token) => Task.CompletedTask;
         public Task RecoverAsync(Guid alarmRuleId, CancellationToken token) => Task.CompletedTask;
         public Task RecoverExceptAsync(IReadOnlyCollection<Guid> alarmRuleIds, CancellationToken token) => Task.CompletedTask;
+    }
+}
+
+internal static class JsonObjectExtensions
+{
+    public static JsonObject With(this JsonObject json, string key, string value)
+    {
+        json[key] = value;
+        return json;
     }
 }

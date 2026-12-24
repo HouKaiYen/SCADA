@@ -18,7 +18,10 @@ internal static class EquipmentControlModule
         services.AddScoped<UpcomingSchedules>();
         services.AddScoped<ControlHistoryReader>();
         services.AddScoped<PointArmingReader>();
-        services.AddScoped<EquipmentInterlockSettings>();
+        services.AddScoped<InterlockService>();
+        services.AddScoped<InterlockTargets>();
+        services.AddScoped<InterlockPreview>();
+        services.AddScoped<AutomationSwitch>();
         services.AddHostedService<EquipmentInterlockWorker>();
         services.AddScoped<IAuditTargetNameSource, ControlAuditTargetNames>();
         services.AddScoped<IAuditEntrySource, ControlAuditEntrySource>();

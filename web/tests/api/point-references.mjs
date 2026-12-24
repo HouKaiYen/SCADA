@@ -25,7 +25,7 @@ export async function verifyPointReferences(client, url, administrator) {
     [deviceId, effectiveAt, pointId],
   );
   await client.query(
-    'INSERT INTO scada_equipment_interlock_rules ("Id", "Revision", "Enabled", "Name", "DefinitionJson") VALUES ($1, 1, FALSE, \'BDD reference\', $2)',
+    'INSERT INTO scada_equipment_interlock_rules ("Id", "Revision", "RunVersion", "Enabled", "Name", "DefinitionJson") VALUES ($1, 1, 1, FALSE, \'BDD reference\', $2)',
     [interlockId, JSON.stringify(interlock)],
   );
   await client.query(

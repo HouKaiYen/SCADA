@@ -3,6 +3,11 @@ using System.Text.Json.Serialization;
 
 namespace Scada.Server.Modules.EquipmentControl.Interlocks;
 
+/// <summary>舊版（v1）規則：條件全部或任一成立時寫入點位；只用於讀取既有資料。</summary>
+internal sealed record InterlockCondition(Guid PointId, string Comparison, double Value);
+internal sealed record InterlockAction(Guid PointId, double Value);
+internal sealed record InterlockDefinition(bool MatchAll, InterlockCondition[] Conditions, InterlockAction[] Actions);
+
 /// <summary>
 /// 連動規則 v2：輸入、判斷與動作節點組成的有向無環圖，形狀與前端 rule-graph.ts 相同。
 /// 兩邊的判斷語意以 tests/rule-vectors.json 鎖定。
@@ -79,6 +84,43 @@ internal static class RuleDefinition
 
         Stored stored = document.RootElement.Deserialize<Stored>(Options)!;
         return Normalize(new RuleGraph(stored.Nodes ?? [], stored.Edges ?? []));
+    }
+
+    /// <summary>
+    /// 由請求內容讀出節點圖；缺少節點或格式不符時為 null。點位識別碼統一為小寫連字號寫法，供引用查詢比對。
+    /// </summary>
+    public static RuleGraph? TryRead(JsonElement definition)
+    {
+        if (definition.ValueKind != JsonValueKind.Object || !definition.TryGetProperty("nodes", out _))
+        {
+            return null;
+        }
+
+        try
+        {
+            RuleGraph graph = Read(definition.GetRawText());
+            return graph.Nodes.Length > 200 || graph.Edges.Length > 400
+                || graph.Nodes.Any(node => node?.Config is null || string.IsNullOrEmpty(node.Id))
+                || graph.Edges.Any(edge => edge?.From is null || edge.To is null)
+                    ? null
+                    : graph with { Nodes = [.. graph.Nodes.Select(node => node with { Config = Canonical(node.Config) })] };
+        }
+        catch (Exception error) when (error is JsonException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    private static RuleNodeConfig Canonical(RuleNodeConfig config)
+    {
+        static string Id(string value) => Guid.TryParse(value, out Guid id) ? id.ToString() : value;
+        return config switch
+        {
+            PointNode point => point with { PointId = Id(point.PointId) },
+            ActionNode action => action with { PointId = Id(action.PointId) },
+            AlarmNode alarm => alarm with { Id = Id(alarm.Id) },
+            _ => config
+        };
     }
 
     /// <summary>只接一條的輸入寫成 in 與省略相同。</summary>
