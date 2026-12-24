@@ -1,0 +1,27 @@
+using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
+using Scada.Server.Database;
+using Scada.Server.Modules.Accounts;
+using Scada.Server.Modules.Acquisition.Modbus;
+
+namespace Scada.Server.Modules.Screens;
+
+/// <summary>診斷訂閱限工程角色；不含任何點位，位址原始值由 <c>ModuleReadingsChanged</c> 另行推送。</summary>
+internal sealed class DiagnosticScreenResolver(ScadaDbContext database) : IScreenResolver
+{
+    public bool Handles(string screen) => DiagnosticScreen.IsDiagnostic(screen);
+
+    public Task<bool> CanViewAsync(ClaimsPrincipal principal, string screen, CancellationToken token) =>
+        Task.FromResult(principal.IsInRole(AccountsModule.Engineer));
+
+    public async Task<Guid[]?> PointsAsync(string screen, CancellationToken token)
+    {
+        if (DiagnosticScreen.Modules(screen) is not { } modules)
+        {
+            return null;
+        }
+
+        int existing = await database.Set<ModbusDevice>().CountAsync(device => modules.Contains(device.DeviceId), token);
+        return existing == modules.Count ? [] : null;
+    }
+}

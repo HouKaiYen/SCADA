@@ -24,7 +24,7 @@ internal sealed class RealtimeHub(RealtimeSubscriptions subscriptions, AccountSe
     /// <summary>訂閱監控畫面（例如 <c>page:hvac:{頁面識別碼}</c>），取代這條連線前一個訂閱。</summary>
     public async Task SubscribeScreen(string screen)
     {
-        if (screen is not { Length: > 0 and <= 128 } || !await SelectAsync(screen, null))
+        if (screen is not { Length: > 0 and <= 256 } || !await SelectAsync(screen, null))
         {
             throw new HubException("Screen subscription denied.");
         }

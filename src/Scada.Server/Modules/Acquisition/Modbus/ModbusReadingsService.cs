@@ -40,6 +40,15 @@ internal sealed class ModbusReadingsService(
             return OperationResult.Rejected(failure);
         }
 
+        return await ModuleAsync(moduleId, area, offset, count, token) is { } readings
+            ? OperationResult.Completed(readings)
+            : OperationResult.Missing;
+    }
+
+    /// <summary>模組全部位址或指定區段的原始值；模組不存在時回傳 null。參數須已驗證。</summary>
+    public async Task<IReadOnlyList<Reading>?> ModuleAsync(
+        Guid moduleId, string? area, int? offset, int? count, CancellationToken token)
+    {
         var module = await (
             from device in database.Set<ModbusDevice>().AsNoTracking()
             join connection in database.Set<ModbusConnection>().AsNoTracking() on device.ConnectionId equals connection.Id
@@ -47,7 +56,7 @@ internal sealed class ModbusReadingsService(
             select new { Device = device, Connection = connection }).SingleOrDefaultAsync(token);
         if (module is null)
         {
-            return OperationResult.Missing;
+            return null;
         }
 
         List<Slot> slots = await SlotsAsync(moduleId, area, offset, count, token);
@@ -76,7 +85,7 @@ internal sealed class ModbusReadingsService(
         }
 
         await DiagnoseAsync(module.Connection, module.Device, toRead, results, token);
-        return OperationResult.Completed(slots.Select(slot => results[(slot.Area, slot.Offset)]).ToArray());
+        return slots.Select(slot => results[(slot.Area, slot.Offset)]).ToArray();
     }
 
     private static ValidationFailure Validate(string? area, int? offset, int? count)

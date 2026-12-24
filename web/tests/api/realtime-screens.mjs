@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
+import { addConnection, addModule, startSlave } from './modbus-slave.mjs';
 import { openSocket } from './page-subscriptions.mjs';
 import { roleBody } from './role-fixtures.mjs';
 
@@ -276,12 +277,115 @@ export async function verifyOverview(database, url, administrator) {
   }
 }
 
+/** 規格「位址原始值」即時推送：限工程角色、最多 4 個模組、只送變化、收起或取消訂閱即停止診斷讀取。 */
+export async function verifyDiagnosticSubscription(database, url, administrator) {
+  const api = (path, cookie = administrator, method = 'GET', body) => fetch(url + path, {
+    method, headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const credentials = { username: 'diagnostic-operator', password: 'DiagnosticOperator2026!', role: 'operator' };
+  assert.equal((await api('/api/accounts', administrator, 'POST', credentials)).status, 201);
+  const login = await api('/api/sessions', '', 'POST',
+    { username: credentials.username, password: credentials.password });
+  assert.equal(login.status, 204);
+  const operatorCookie = login.headers.get('set-cookie').split(';')[0];
+
+  // 位址 0 已啟用（由採集讀取）；10、20 尚未被點位使用，只有診斷讀取會讀到
+  const values = {};
+  const slave = await startSlave((unit, address) => values[`${unit}:${address}`] ?? unit * 100 + address);
+  const modules = [];
+  const sockets = [];
+  const connect = async cookie => {
+    const client = await openSocket(url, cookie);
+    sockets.push(client);
+    return client;
+  };
+  try {
+    const link = await addConnection(database, slave.port, 2000);
+    for (const unit of [1, 2, 3, 4, 5]) {
+      const module = await addModule(database, link, unit, `診斷模組 ${unit}`, unit === 1 ? [0] : []);
+      for (const address of [10, 20]) {
+        const { rows: [point] } = await database.query(`
+          WITH point AS (
+            INSERT INTO scada_points (device_id, name, enabled) VALUES ($1, $2, false) RETURNING id
+          )
+          INSERT INTO scada_modbus_points (point_id, area, address)
+          SELECT id, 'holdingRegister', $3 FROM point RETURNING point_id`,
+        [module.id, `診斷 ${unit} ${address}`, address]);
+        module[address] = point.point_id;
+      }
+      modules.push(module);
+    }
+    const [a, b] = modules;
+    const screen = (...items) => 'diagnostic:' + items.map(item => item.id).join(',');
+    const pushed = 'ModuleReadingsChanged';
+    const of = module => frame => frame.target === pushed && frame.arguments[0].moduleId === module.id;
+    const next = async (client, module) => (await client.wait(of(module))).arguments[0];
+    const valuesOf = push => Object.fromEntries(push.changes.map(change => [change.addressId, change.value]));
+
+    const operator = await connect(operatorCookie);
+    const engineer = await connect(administrator);
+    assert.ok((await operator.call('SubscribeScreen', screen(a))).error, '操作員不得訂閱診斷讀值');
+    for (const invalid of [screen(...modules), 'diagnostic:', 'diagnostic:nothing',
+      screen({ id: crypto.randomUUID() })]) {
+      assert.ok((await engineer.call('SubscribeScreen', invalid)).error, invalid);
+    }
+    assert.equal((await engineer.call('SubscribeScreen', screen(...modules.slice(0, 4)))).error, undefined, '最多 4 個');
+
+    assert.equal((await engineer.call('SubscribeScreen', screen(a, b))).error, undefined);
+    engineer.messages.length = 0;
+    const firstA = await next(engineer, a);
+    assert.ok(Date.parse(firstA.readAt) > 0);
+    assert.equal(valuesOf(firstA)[a[10]], 110);
+    assert.equal(valuesOf(firstA)[a[20]], 120);
+    assert.equal(valuesOf(await next(engineer, b))[b[10]], 210);
+    await delay(7000);
+    assert.deepEqual(engineer.messages.filter(frame => frame.target === pushed), [], '沒有變化不推送');
+
+    values['1:10'] = 111;
+    const changed = await next(engineer, a);
+    assert.deepEqual(changed.changes, [{ addressId: a[10], value: 111 }], '只送有變化的位址');
+    assert.equal(operator.messages.filter(frame => frame.target === pushed).length, 0);
+    console.log('PASS: diagnostic / engineers receive only changed address readings for up to four modules');
+
+    // 收起模組 B：改訂閱清單後不再收到 B
+    assert.equal((await engineer.call('SubscribeScreen', screen(a))).error, undefined);
+    engineer.messages.length = 0;
+    values['2:10'] = 999;
+    values['1:10'] = 112;
+    await engineer.wait(frame => of(a)(frame) && valuesOf(frame.arguments[0])[a[10]] === 112);
+    values['1:10'] = 113;
+    await engineer.wait(frame => of(a)(frame) && valuesOf(frame.arguments[0])[a[10]] === 113);
+    assert.deepEqual(engineer.messages.filter(of(b)), []);
+    console.log('PASS: diagnostic / collapsed modules are no longer pushed');
+
+    // 取消訂閱：未啟用位址不再被讀取，已啟用位址照常採集
+    await engineer.call('UnsubscribeScreen');
+    await delay(4000);
+    const reads = address => slave.requests.filter(request => request.address === address).length;
+    const [diagnosed, collected] = [reads(10) + reads(20), reads(0)];
+    await delay(7000);
+    assert.equal(reads(10) + reads(20), diagnosed, '沒有訂閱者時停止診斷讀取');
+    assert.ok(reads(0) > collected, '採集照常進行');
+    console.log('PASS: diagnostic / unused addresses are not read once nobody subscribes');
+  } finally {
+    for (const client of sockets) client.close();
+    await database.query('UPDATE scada_points SET enabled = false WHERE device_id = ANY($1)',
+      [modules.map(module => module.id)]);
+    await slave.close();
+  }
+}
+
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
-export const scenario = {
+export const scenario = [{
   name: 'realtime-screens',
   order: 320,
   run: async ({ url, administrator, client, shared }) => {
     await verifyRealtimeScreens(client, url, administrator, shared.demoPoint);
     await verifyOverview(client, url, administrator);
   },
-};
+}, {
+  name: 'diagnostic-readings',
+  order: 325,
+  run: async ({ url, administrator, client }) => verifyDiagnosticSubscription(client, url, administrator),
+}];

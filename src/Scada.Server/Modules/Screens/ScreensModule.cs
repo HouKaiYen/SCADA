@@ -12,5 +12,6 @@ internal static class ScreensModule
         services.AddScoped<IScreenResolver, PageScreenResolver>();
         services.AddScoped<IScreenResolver, GraphicPageScreenResolver>();
         services.AddScoped<IScreenResolver, OverviewScreenResolver>();
+        services.AddScoped<IScreenResolver, DiagnosticScreenResolver>();
     }
 }

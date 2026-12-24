@@ -7,5 +7,6 @@ internal static class RealtimeModule
         services.AddSingleton<RealtimeSubscriptions>();
         services.AddSingleton<IRealtimeUpdates, RealtimeUpdates>();
         services.AddHostedService<OverviewWorker>();
+        services.AddHostedService<DiagnosticWorker>();
     }
 }
