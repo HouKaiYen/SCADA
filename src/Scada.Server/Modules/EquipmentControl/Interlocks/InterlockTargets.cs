@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
+using Scada.Server.Modules.EquipmentControl.ControlGroups;
+using Scada.Server.Modules.EquipmentControl.VirtualButtons;
 using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Equipment;
@@ -33,16 +35,28 @@ internal sealed class InterlockTargets(ScadaDbContext database, IConfiguration c
                 or PointDecodingMode.CodeMap or PointDecodingMode.BitCombo)
             .Select(item => item.PointId));
 
+        string[] referenced = [.. PointIds(graph)];
+        Guid[] buttonIds = VirtualTargets.ButtonIds(referenced);
+        Guid[] groupIds = VirtualTargets.GroupIds(referenced);
+        HashSet<string> virtualTargets = [.. (await database.Set<VirtualButton>().AsNoTracking()
+                .Where(button => buttonIds.Contains(button.Id)).Select(button => button.Id).ToListAsync(token))
+            .Select(VirtualTargets.Button)];
+        HashSet<string> buttons = [.. virtualTargets];
+        virtualTargets.UnionWith((await database.Set<ControlGroup>().AsNoTracking()
+                .Where(group => groupIds.Contains(group.Id)).Select(group => group.Id).ToListAsync(token))
+            .Select(VirtualTargets.Group));
+
         return new RuleTargets(
-            id => Guid.TryParse(id, out Guid point) && existing.Contains(point),
-            (id, armingSwitch) => Guid.TryParse(id, out Guid point) && (armingSwitch ? arming : writable).Contains(point),
+            id => virtualTargets.Contains(id) || (Guid.TryParse(id, out Guid point) && existing.Contains(point)),
+            (id, armingSwitch) => (!armingSwitch && virtualTargets.Contains(id))
+                || (Guid.TryParse(id, out Guid point) && (armingSwitch ? arming : writable).Contains(point)),
             (source, id) => Guid.TryParse(id, out Guid key)
                 && sources.Any(item => source == "group" ? item.RuleId == key : item.PointId == key),
-            id => Guid.TryParse(id, out Guid point) && states.Contains(point));
+            id => buttons.Contains(id) || (Guid.TryParse(id, out Guid point) && states.Contains(point)));
     }
 
     /// <summary>
-    /// 可查看的規則：引用的設備點位都在可查看的子系統內；null 表示全部可看。不屬於任何設備的點位不設限。
+    /// 可查看的規則：引用的設備點位、按鍵與群組成員都在可查看的子系統內；null 表示全部可看。不屬於任何設備的點位不設限。
     /// </summary>
     public async Task<HashSet<Guid>> VisibleAsync(IReadOnlyList<EquipmentInterlockRule> rules, string[]? visibleSubsystems,
         CancellationToken token)
@@ -52,8 +66,21 @@ internal sealed class InterlockTargets(ScadaDbContext database, IConfiguration c
             return [.. rules.Select(rule => rule.Id)];
         }
 
-        Dictionary<Guid, Guid[]> referenced = rules.ToDictionary(rule => rule.Id,
-            rule => RuleSnapshot.Ids(PointIds(RuleDefinition.Read(rule.DefinitionJson ?? rule.DraftJson!))));
+        Dictionary<Guid, string[]> targets = rules.ToDictionary(rule => rule.Id,
+            rule => PointIds(RuleDefinition.Read(rule.DefinitionJson ?? rule.DraftJson!)).ToArray());
+        string[] all = [.. targets.Values.SelectMany(ids => ids)];
+        Guid[] buttonIds = VirtualTargets.ButtonIds(all);
+        Guid[] groupIds = VirtualTargets.GroupIds(all);
+        Dictionary<Guid, string> buttons = await database.Set<VirtualButton>().AsNoTracking()
+            .Where(button => buttonIds.Contains(button.Id)).ToDictionaryAsync(button => button.Id, button => button.SubsystemId, token);
+        ILookup<Guid, Guid> members = (await database.Set<ControlGroupMember>().AsNoTracking()
+                .Where(member => groupIds.Contains(member.GroupId) && member.PointId != null).ToListAsync(token))
+            .ToLookup(member => member.GroupId, member => member.PointId!.Value);
+        Dictionary<Guid, Guid[]> referenced = targets.ToDictionary(rule => rule.Key, rule => (Guid[])
+        [
+            .. RuleSnapshot.Ids(rule.Value),
+            .. VirtualTargets.GroupIds(rule.Value).SelectMany(group => members[group])
+        ]);
         Guid[] points = [.. referenced.Values.SelectMany(ids => ids).Distinct()];
         Dictionary<Guid, string> subsystems = await (
             from card in database.Set<EquipmentPoint>().AsNoTracking()
@@ -61,7 +88,10 @@ internal sealed class InterlockTargets(ScadaDbContext database, IConfiguration c
             where points.Contains(card.PointId)
             select new { card.PointId, equipment.SubsystemId }).ToDictionaryAsync(row => row.PointId, row => row.SubsystemId, token);
         return [.. referenced.Where(rule => rule.Value.All(id =>
-            !subsystems.TryGetValue(id, out string? subsystem) || visibleSubsystems.Contains(subsystem))).Select(rule => rule.Key)];
+                !subsystems.TryGetValue(id, out string? subsystem) || visibleSubsystems.Contains(subsystem))
+            && VirtualTargets.ButtonIds(targets[rule.Key]).All(id =>
+                !buttons.TryGetValue(id, out string? subsystem) || visibleSubsystems.Contains(subsystem)))
+            .Select(rule => rule.Key)];
     }
 
     private static IEnumerable<string> PointIds(RuleGraph graph) => graph.Nodes.Select(node => node.Config switch

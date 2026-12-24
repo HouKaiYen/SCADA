@@ -3,6 +3,8 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Audit;
 using Scada.Server.Modules.Equipment;
+using Scada.Server.Modules.EquipmentControl.ControlGroups;
+using Scada.Server.Modules.EquipmentControl.VirtualButtons;
 using Scada.Server.Modules.EquipmentControl.Interlocks;
 using Scada.Server.Modules.EquipmentControl.Schedules;
 using Scada.Server.Modules.Points;
@@ -11,7 +13,7 @@ namespace Scada.Server.Modules.EquipmentControl.OperationLog;
 
 /// <summary>
 /// 一筆操作紀錄。Action 為控制（control、arming）、紀錄文字（log）、規則未執行（rule）或受稽核的操作代碼；
-/// Value 與 ValueText 只有控制有值。
+/// Value 與 ValueText 只有控制有值。按下虛擬按鍵與套用控制群組也列為控制（control）。
 /// </summary>
 internal sealed record OperationRecord(Guid Id, DateTimeOffset At, string Source, string Actor, string Target,
     string Action, double? Value, string? ValueText, string Result, string? Reason, string? Detail,
@@ -144,13 +146,20 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
             .Where(rule => ruleIds.Contains(rule.Id)).ToListAsync(token);
         HashSet<Guid> visibleRules = await targets.VisibleAsync(rules, visible, token);
 
+        Dictionary<Guid, VirtualButton> buttons = await database.Set<VirtualButton>().AsNoTracking()
+            .Where(button => points.Contains(button.Id)).ToDictionaryAsync(button => button.Id, token);
+        Dictionary<Guid, string> groups = await database.Set<ControlGroup>().AsNoTracking()
+            .Where(group => points.Contains(group.Id)).ToDictionaryAsync(group => group.Id, group => group.Name, token);
+
         return items.Select(item =>
         {
             bool rule = item.TargetKind == "rule";
             var card = rule ? null : cards.GetValueOrDefault(item.PointId);
-            // 不屬於任何設備（或已刪除）的對象只有不受限的帳號看得到
+            VirtualButton? button = item.TargetKind == VirtualTargets.ButtonKind ? buttons.GetValueOrDefault(item.PointId) : null;
+            string? subsystem = button?.SubsystemId ?? card?.SubsystemId;
+            // 不屬於任何子系統（或已刪除）的對象只有不受限的帳號看得到
             bool allowed = visible is null || (rule ? visibleRules.Contains(item.PointId)
-                : card is not null && visible.Contains(card.SubsystemId));
+                : subsystem is not null && visible.Contains(subsystem));
             if (!allowed || (named is not null && rule))
             {
                 return null;
@@ -159,6 +168,9 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
             string source = item.Source switch { "Schedule" => "schedule", "Interlock" => "rule", _ => "manual" };
             string pointName = pointNames.GetValueOrDefault(item.PointId) ?? Deleted(item.PointId);
             string target = rule ? item.SourceName ?? Deleted(item.PointId)
+                : item.TargetKind == VirtualTargets.ButtonKind ? $"虛擬按鍵－{button?.Name ?? Deleted(item.PointId)}"
+                : item.TargetKind == VirtualTargets.GroupKind
+                    ? $"群組－{groups.GetValueOrDefault(item.PointId) ?? Deleted(item.PointId)}"
                 : card is null ? pointName : $"{card.Name}－{pointName}";
             string? text = item.TargetKind switch
             {
@@ -169,9 +181,12 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
                         { Length: > 0 } label => label,
                         _ => null
                     },
+                VirtualTargets.ButtonKind => button?.Kind == VirtualButtonKinds.Switch ? item.Value == 1 ? "開" : "關" : "按下",
+                VirtualTargets.GroupKind => "套用",
                 _ => null
             };
-            string action = rule ? item.Outcome == "written" ? "log" : "rule" : item.TargetKind;
+            string action = rule ? item.Outcome == "written" ? "log" : "rule"
+                : item.TargetKind is VirtualTargets.ButtonKind or VirtualTargets.GroupKind ? "control" : item.TargetKind;
             bool notExecuted = item.Outcome == "skipped";
             string result = notExecuted ? item.Reason == ControlReasons.Missed ? "missed" : "skipped"
                 : item.Reason == ControlReasons.TimedOut || item.Feedback == "timeout" ? "timeout"
@@ -184,7 +199,7 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
             };
             return new OperationRecord(item.Id, item.AcceptedAt, source, actor, target, action,
                 rule ? null : item.Value, text, result, item.Reason, named is null ? item.Detail : null,
-                source == "schedule" && notExecuted ? item.AcceptedAt : null, card?.SubsystemId, card?.EquipmentId);
+                source == "schedule" && notExecuted ? item.AcceptedAt : null, subsystem, card?.EquipmentId);
         }).OfType<OperationRecord>();
     }
 

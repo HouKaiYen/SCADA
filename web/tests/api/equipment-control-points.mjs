@@ -4,7 +4,7 @@ import { createServer } from 'node:net';
 import { entry, nextMinute, siteTime } from './schedule-fixtures.mjs';
 
 /** 會記錄寫入的 Modbus TCP 從站（站號 1）：支援讀 Coil／暫存器與寫單一 Coil、單一暫存器、多個暫存器。 */
-function startSlave() {
+export function startSlave() {
   const coils = new Map();
   const registers = new Map();
   const writes = [];

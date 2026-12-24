@@ -1520,6 +1520,87 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.EquipmentControl.ControlGroups.ControlGroup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("群組識別碼");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("name")
+                        .HasComment("群組名稱；不可重複");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision")
+                        .HasComment("修訂號，儲存時比對以偵測多人同時修改");
+
+                    b.HasKey("Id")
+                        .HasName("pk_control_groups");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ux_control_groups_name");
+
+                    b.ToTable("scada_control_groups", null, t =>
+                        {
+                            t.HasComment("控制群組：連動與排程可一次套用的多台設備與各自的值");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.EquipmentControl.ControlGroups.ControlGroupMember", b =>
+                {
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_id")
+                        .HasComment("群組識別碼");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position")
+                        .HasComment("成員顯示順序，0 起算");
+
+                    b.Property<string>("EquipmentName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("equipment_name")
+                        .HasComment("加入時的設備名稱，供指出失效的成員");
+
+                    b.Property<Guid?>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id")
+                        .HasComment("控制的點位；點位刪除後清空，成員失效");
+
+                    b.Property<string>("PointName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("point_name")
+                        .HasComment("加入時的點位名稱，供指出失效的成員");
+
+                    b.Property<double>("Value")
+                        .HasColumnType("double precision")
+                        .HasColumnName("value")
+                        .HasComment("套用時的值（顯示單位）：開關 0／1、無段調光 %、檔位與多狀態為寫入值、其他數值為工程值");
+
+                    b.HasKey("GroupId", "Position")
+                        .HasName("pk_control_group_members");
+
+                    b.HasIndex("PointId")
+                        .HasDatabaseName("ix_control_group_members_point");
+
+                    b.ToTable("scada_control_group_members", null, t =>
+                        {
+                            t.HasComment("控制群組成員與各自套用時的值");
+
+                            t.HasCheckConstraint("ck_control_group_members_position", "position >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.EquipmentControl.EquipmentControlAudit", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1568,7 +1649,7 @@ namespace Scada.Server.Database.Migrations
                     b.Property<string>("Reason")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
-                        .HasComment("未執行或失敗原因：holiday 假日例外、invalidTarget 對象或值無效、forbidden 權限不足、superseded 被同時的指令覆蓋、writeFailed 寫入失敗、timedOut 回饋逾時、missed 停機錯過、inputUnavailable 輸入資料不可用、oscillation 震盪暫停、outOfRange 超出設定範圍");
+                        .HasComment("未執行或失敗原因：holiday 假日例外、invalidTarget 對象或值無效、forbidden 權限不足、superseded 被同時的指令覆蓋、writeFailed 寫入失敗、timedOut 回饋逾時、missed 停機錯過、inputUnavailable 輸入資料不可用、oscillation 震盪暫停、outOfRange 超出設定範圍、paused 連動全部暫停、noRules 沒有連動使用");
 
                     b.Property<Guid?>("ScheduleId")
                         .HasColumnType("uuid")
@@ -1589,7 +1670,7 @@ namespace Scada.Server.Database.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
                         .HasDefaultValue("control")
-                        .HasComment("對象種類：control 設備控制、arming 點位警報開關、rule 連動規則紀錄");
+                        .HasComment("對象種類：control 設備控制、arming 點位警報開關、rule 連動規則紀錄、button 按下虛擬按鍵、group 套用控制群組");
 
                     b.Property<double>("Value")
                         .HasColumnType("double precision")
@@ -1606,7 +1687,7 @@ namespace Scada.Server.Database.Migrations
                         {
                             t.HasComment("設備控制紀錄：每個受理的控制指令一筆");
 
-                            t.HasCheckConstraint("ck_equipment_control_audit_target_kind", "\"TargetKind\" IN ('control', 'arming', 'rule')");
+                            t.HasCheckConstraint("ck_equipment_control_audit_target_kind", "\"TargetKind\" IN ('control', 'arming', 'rule', 'button', 'group')");
                         });
                 });
 
@@ -1702,12 +1783,12 @@ namespace Scada.Server.Database.Migrations
 
                     b.Property<Guid>("PointId")
                         .HasColumnType("uuid")
-                        .HasComment("對象點位識別碼；點位移除後保留，同一時間點仍不重複執行");
+                        .HasComment("對象識別碼（點位、虛擬按鍵或控制群組）；對象移除後保留，同一時間點仍不重複執行");
 
                     b.Property<string>("Kind")
                         .HasMaxLength(8)
                         .HasColumnType("character varying(8)")
-                        .HasComment("對象種類：control 控制、arming 警報開關");
+                        .HasComment("對象種類：control 控制、arming 警報開關、button 虛擬按鍵、group 控制群組");
 
                     b.Property<DateTimeOffset>("ScheduledAt")
                         .HasColumnType("timestamp with time zone")
@@ -1720,7 +1801,7 @@ namespace Scada.Server.Database.Migrations
                     b.Property<string>("Outcome")
                         .IsRequired()
                         .HasColumnType("text")
-                        .HasComment("結果：submitted 已送出或失敗原因");
+                        .HasComment("結果：submitted 已送出，或未執行、失敗原因");
 
                     b.HasKey("ScheduleId", "PointId", "Kind", "ScheduledAt");
 
@@ -1728,7 +1809,7 @@ namespace Scada.Server.Database.Migrations
                         {
                             t.HasComment("排程執行紀錄：每個排程時間點一筆，避免重複執行");
 
-                            t.HasCheckConstraint("ck_equipment_schedule_runs_kind", "\"Kind\" IN ('control', 'arming')");
+                            t.HasCheckConstraint("ck_equipment_schedule_runs_kind", "\"Kind\" IN ('control', 'arming', 'button', 'group')");
                         });
                 });
 
@@ -1766,6 +1847,102 @@ namespace Scada.Server.Database.Migrations
                     b.ToTable("scada_managed_schedules", null, t =>
                         {
                             t.HasComment("排程");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.EquipmentControl.VirtualButtons.VirtualButton", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("按鍵識別碼");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("kind")
+                        .HasComment("類型：button 按一下執行一次、switch 開與關各自觸發");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("name")
+                        .HasComment("按鍵名稱；同一子系統內不可重複");
+
+                    b.Property<Guid?>("PageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("page_id")
+                        .HasComment("只在某一頁時的頁面；所有頁面為空");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision")
+                        .HasComment("修訂號，儲存時比對以偵測多人同時修改");
+
+                    b.Property<string>("Scope")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .HasColumnType("character varying(9)")
+                        .HasColumnName("scope")
+                        .HasComment("顯示範圍：page 只在某一頁、subsystem 子系統所有頁面");
+
+                    b.Property<string>("SubsystemId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subsystem_id")
+                        .HasComment("所屬子系統，決定誰能按與顯示在哪個子系統");
+
+                    b.HasKey("Id")
+                        .HasName("pk_virtual_buttons");
+
+                    b.HasIndex("SubsystemId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ux_virtual_buttons_name");
+
+                    b.ToTable("scada_virtual_buttons", null, t =>
+                        {
+                            t.HasComment("虛擬按鍵：放在圖控上，按下後觸發連動，也可被排程按下");
+
+                            t.HasCheckConstraint("ck_virtual_buttons_kind", "kind IN ('button', 'switch')");
+
+                            t.HasCheckConstraint("ck_virtual_buttons_scope", "(scope = 'page' AND page_id IS NOT NULL) OR (scope = 'subsystem' AND page_id IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.EquipmentControl.VirtualButtons.VirtualButtonState", b =>
+                {
+                    b.Property<Guid>("ButtonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("button_id")
+                        .HasComment("按鍵識別碼");
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at")
+                        .HasComment("最後切換時間");
+
+                    b.Property<string>("ChangedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("changed_by")
+                        .HasComment("最後切換的帳號、排程或連動規則");
+
+                    b.Property<bool>("On")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_on")
+                        .HasComment("最後一次切換為開或關");
+
+                    b.HasKey("ButtonId")
+                        .HasName("pk_virtual_button_states");
+
+                    b.ToTable("scada_virtual_button_states", null, t =>
+                        {
+                            t.HasComment("開關型按鍵目前的狀態；沒有資料列代表關");
                         });
                 });
 
@@ -2713,6 +2890,22 @@ namespace Scada.Server.Database.Migrations
                         .HasConstraintName("fk_point_states_point");
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.EquipmentControl.ControlGroups.ControlGroupMember", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.EquipmentControl.ControlGroups.ControlGroup", null)
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_control_group_members_group");
+
+                    b.HasOne("Scada.Server.Modules.Points.Point", null)
+                        .WithMany()
+                        .HasForeignKey("PointId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_control_group_members_point");
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.EquipmentControl.Schedules.EquipmentScheduleRun", b =>
                 {
                     b.HasOne("Scada.Server.Modules.EquipmentControl.Schedules.ManagedSchedule", null)
@@ -2721,6 +2914,32 @@ namespace Scada.Server.Database.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_equipment_schedule_runs_schedule");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.EquipmentControl.VirtualButtons.VirtualButton", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Site.SiteSubsystem", null)
+                        .WithMany()
+                        .HasForeignKey("SubsystemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_virtual_buttons_subsystem");
+
+                    b.HasOne("Scada.Server.Modules.Site.SiteSubsystemPage", null)
+                        .WithMany()
+                        .HasForeignKey("SubsystemId", "PageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_virtual_buttons_page");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.EquipmentControl.VirtualButtons.VirtualButtonState", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.EquipmentControl.VirtualButtons.VirtualButton", null)
+                        .WithOne()
+                        .HasForeignKey("Scada.Server.Modules.EquipmentControl.VirtualButtons.VirtualButtonState", "ButtonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_virtual_button_states_button");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Graphics.GraphicEquipmentMarker", b =>

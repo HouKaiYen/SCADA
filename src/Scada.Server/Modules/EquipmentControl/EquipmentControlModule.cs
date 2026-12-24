@@ -1,7 +1,9 @@
 using Scada.Server.Modules.Audit;
+using Scada.Server.Modules.EquipmentControl.ControlGroups;
 using Scada.Server.Modules.EquipmentControl.History;
 using Scada.Server.Modules.EquipmentControl.Interlocks;
 using Scada.Server.Modules.EquipmentControl.Schedules;
+using Scada.Server.Modules.EquipmentControl.VirtualButtons;
 
 namespace Scada.Server.Modules.EquipmentControl;
 
@@ -23,7 +25,12 @@ internal static class EquipmentControlModule
         services.AddScoped<InterlockPreview>();
         services.AddScoped<AutomationSwitch>();
         services.AddScoped<OperationLog.OperationLogQuery>();
-        services.AddHostedService<EquipmentInterlockWorker>();
+        services.AddSingleton<EquipmentInterlockWorker>();
+        services.AddSingleton<IScheduledActivation>(provider => provider.GetRequiredService<EquipmentInterlockWorker>());
+        services.AddHostedService(provider => provider.GetRequiredService<EquipmentInterlockWorker>());
+        services.AddScoped<VirtualButtonService>();
+        services.AddScoped<VirtualButtonPresses>();
+        services.AddScoped<ControlGroupService>();
         services.AddScoped<IAuditTargetNameSource, ControlAuditTargetNames>();
         services.AddScoped<IAuditEntrySource, ControlAuditEntrySource>();
     }

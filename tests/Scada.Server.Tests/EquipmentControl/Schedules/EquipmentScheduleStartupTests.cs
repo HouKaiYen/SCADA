@@ -35,7 +35,7 @@ public sealed class EquipmentScheduleStartupTests
         await using ServiceProvider provider = new ServiceCollection().BuildServiceProvider();
         Warnings logger = new();
         using EquipmentScheduleWorker worker = new(provider.GetRequiredService<IServiceScopeFactory>(), configuration,
-            null!, TimeProvider.System, logger);
+            null!, null!, TimeProvider.System, logger);
 
         await worker.StartAsync(CancellationToken.None);
         await logger.Logged.Task.WaitAsync(TimeSpan.FromSeconds(5));

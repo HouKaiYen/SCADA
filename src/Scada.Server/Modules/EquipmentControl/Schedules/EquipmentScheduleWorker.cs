@@ -1,10 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 
+using Scada.Server.Modules.EquipmentControl.Interlocks;
+
 namespace Scada.Server.Modules.EquipmentControl.Schedules;
 
 internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scopes, IConfiguration configuration,
-    IEquipmentControl control, TimeProvider clock, ILogger<EquipmentScheduleWorker> logger) : BackgroundService
+    IEquipmentControl control, IScheduledActivation automation, TimeProvider clock, ILogger<EquipmentScheduleWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -55,7 +57,7 @@ internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scope
         {
             (EquipmentSchedule schedule, DateTimeOffset effectiveAt, _, Guid scheduleId, _) = plan;
             Guid pointId = schedule.PointId;
-            string kind = KindOf(schedule.Kind);
+            string kind = ScheduleDefinitionRules.KindOf(schedule.Kind);
             DateTimeOffset? previous = await database.Set<EquipmentScheduleRun>()
                 .Where(run => run.ScheduleId == scheduleId && run.PointId == pointId && run.Kind == kind)
                 .MaxAsync(run => (DateTimeOffset?)run.ScheduledAt, token);
@@ -99,9 +101,6 @@ internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scope
         }
     }
 
-    private static string KindOf(EquipmentControlKind kind) =>
-        kind == EquipmentControlKind.Arming ? ScheduleDefinitionRules.ArmingKind : ScheduleDefinitionRules.ControlKind;
-
     /// <summary>控制紀錄的操作者代碼；同一點位同時是控制與警報開關對象時，警報開關另用後綴區分。</summary>
     private static string ActorOf(Guid scheduleId, EquipmentSchedule target, EquipmentSchedule[] targets) =>
         $"managed:{scheduleId:N}:{target.PointId:N}" + (target.Kind == EquipmentControlKind.Arming
@@ -127,6 +126,12 @@ internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scope
     {
         try
         {
+            if (plan.Schedule.Kind is EquipmentControlKind.Button or EquipmentControlKind.Group)
+            {
+                await ActivateAsync(run, plan, value, token);
+                return;
+            }
+
             EquipmentControlAudit result = await control.ExecuteAsync(new EquipmentControlRequest(
                 plan.Schedule.PointId, value, plan.Actor, EquipmentCommandSource.Schedule, plan.Schedule.Kind,
                 plan.Name, plan.ScheduleId), token);
@@ -137,6 +142,18 @@ internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scope
             run.Outcome = "failed";
             LogRunFailed(logger, error, plan.ScheduleId);
         }
+    }
+
+    /// <summary>按下按鍵或套用群組：由連動決定要送出的控制，紀錄來源為排程。</summary>
+    private async Task ActivateAsync(EquipmentScheduleRun run, Planned plan, double value, CancellationToken token)
+    {
+        ActivationOrigin origin = new(EquipmentCommandSource.Schedule, plan.Actor, plan.Name, ScheduleId: plan.ScheduleId);
+        ActivationPlan activation = plan.Schedule.Kind == EquipmentControlKind.Button
+            ? await automation.PressAsync(plan.Schedule.PointId, value, origin, token)
+            : await automation.ApplyGroupAsync(plan.Schedule.PointId, origin, token);
+        run.CommandId = activation.RecordId;
+        run.Outcome = activation.Outcome == "executed" ? "submitted" : activation.Outcome;
+        await Task.WhenAll(activation.Commands.Select(command => control.ExecuteAsync(command, token)));
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Equipment schedule processing failed.")]

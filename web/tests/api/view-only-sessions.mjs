@@ -16,6 +16,8 @@ const viewable = [
   'GET /api/alarms/{id}',
   'GET /api/capabilities',
   'GET /api/communication-status',
+  'GET /api/control-groups',
+  'GET /api/control-groups/{id}',
   'GET /api/control/interlock-switch',
   'GET /api/control/interlocks',
   'GET /api/control/interlocks/{id}',
@@ -31,6 +33,8 @@ const viewable = [
   'GET /api/site/plans/{id}',
   'GET /api/subsystem-graphics/{subsystemId}/pages/{pageId}',
   'GET /api/subsystem-graphics/{subsystemId}/settings',
+  'GET /api/virtual-buttons',
+  'GET /api/virtual-buttons/{id}',
 ];
 /** 本來就不需登入的端點（登入本身與初始密碼更換）。 */
 const anonymous = ['GET /api/health', 'GET /api/visitor-access', 'POST /api/sessions', 'POST /api/visitor-sessions',

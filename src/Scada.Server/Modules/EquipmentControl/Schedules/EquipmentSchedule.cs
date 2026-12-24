@@ -31,8 +31,7 @@ internal sealed record EquipmentSchedule(Guid PointId, ScheduleSlot[] Slots, Day
             .Select(action => Slot(entry, action, accepts)))],
         definition.Days ?? [], definition.Date, definition.Holidays ?? [], zone,
         definition.FirstAt ?? DateTimeOffset.MinValue,
-        definition.Targets[target].Kind == ScheduleDefinitionRules.ArmingKind
-            ? EquipmentControlKind.Arming : EquipmentControlKind.Control);
+        ScheduleDefinitionRules.KindFrom(definition.Targets[target].Kind));
 
     private static ScheduleSlot Slot(ScheduleService.Entry entry, ScheduleService.EntryAction action,
         Func<string, double, bool>? accepts)

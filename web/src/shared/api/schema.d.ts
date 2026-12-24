@@ -982,6 +982,120 @@ export interface paths {
     };
     trace?: never;
   };
+  '/api/control-groups': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/control-groups/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ControlGroupInput'];
+          'text/json': components['schemas']['ControlGroupInput'];
+          'application/*+json': components['schemas']['ControlGroupInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete: {
+      parameters: {
+        query?: {
+          revision?: number | string;
+        };
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/control/interlock-switch': {
     parameters: {
       query?: never;
@@ -3664,6 +3778,161 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/virtual-buttons': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/virtual-buttons/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['VirtualButtonInput'];
+          'text/json': components['schemas']['VirtualButtonInput'];
+          'application/*+json': components['schemas']['VirtualButtonInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete: {
+      parameters: {
+        query?: {
+          revision?: number | string;
+        };
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/virtual-buttons/{id}/presses': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['VirtualButtonControllerPressInput'];
+          'text/json': components['schemas']['VirtualButtonControllerPressInput'];
+          'application/*+json': components['schemas']['VirtualButtonControllerPressInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/visitor-access': {
     parameters: {
       query?: never;
@@ -3791,6 +4060,11 @@ export interface components {
     AutomationSwitchInput: {
       paused: null | boolean;
     };
+    ButtonPlacement: {
+      scope: null | string;
+      /** Format: uuid */
+      pageId?: null | string;
+    };
     ColorTempInput: {
       mode: null | string;
       /** Format: uuid */
@@ -3814,6 +4088,12 @@ export interface components {
     };
     CommunicationStatusControllerEnabledRequest: {
       enabled: null | boolean;
+    };
+    ControlGroupInput: {
+      /** Format: int32 */
+      revision: number | string;
+      name: null | string;
+      members: null | components['schemas']['GroupMemberInput'][];
     };
     DayOfWeek: number;
     DecodeInput: {
@@ -3937,6 +4217,14 @@ export interface components {
       showBesidePlan: boolean;
       /** @default false */
       firePanel: boolean;
+    };
+    GroupMemberInput: {
+      /** Format: uuid */
+      pointId: null | string;
+      /** Format: double */
+      value: number | string;
+      /** Format: int32 */
+      position?: null | number | string;
     };
     HistoryInput: {
       /** Format: int32 */
@@ -4311,6 +4599,18 @@ export interface components {
       x: number | string;
       /** Format: double */
       y: number | string;
+    };
+    VirtualButtonControllerPressInput: {
+      /** Format: int32 */
+      value?: null | number | string;
+    };
+    VirtualButtonInput: {
+      /** Format: int32 */
+      revision: number | string;
+      name: null | string;
+      kind: null | string;
+      subsystemId: null | string;
+      placement: null | components['schemas']['ButtonPlacement'];
     };
   };
   responses: never;
