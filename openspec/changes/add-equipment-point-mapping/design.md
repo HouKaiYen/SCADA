@@ -13,7 +13,7 @@
 | 警報 | `AlarmRule`（名稱、類別、優先級 1–5、頁面）＋`AlarmSource`（點位、`ActiveValue` 相等觸發） | 點位警報產生規則；來源新增條件類型與門檻；等級 1／3／5 |
 | 角色 | `equipment-point-roles` 規格（角色、角色目錄、配對）尚未實作（`add-equipment-point-roles` 0/17） | 移除，改直接設定 |
 
-前端雛形已在 `web/src/features/equipment/` 完成畫面（設備步驟、位址挑選器、點位編輯、解碼、反向、讀寫與實際值、圖示浮動視窗、警報、預覽與逐點模擬、位址檢查），規則以 Vitest 驗證；`shared/floor-plan` 新增 `DeviceCard` 數值列與 `SetpointInput`。
+前端雛形已在 `web/src/features/equipment/` 完成畫面（設備步驟、位址挑選器、點位編輯、解碼、反向、讀寫與實際值、圖示浮動視窗、警報、預覽真實讀值、位址檢查），規則以 Vitest 驗證；`shared/floor-plan` 新增 `DeviceCard` 數值列與 `SetpointInput`。
 
 ## Goals / Non-Goals
 
