@@ -46,6 +46,18 @@
 - [ ] 7.3 拆分超過 300 行的組件（`EquipmentStep`、`ScheduleEditor`、`AccountsStep`、`RuleCanvas`、`PointEditor` 等），抽出重複區塊（例如 TCP／RTU 的 `ConnectionForm` 區塊），布林切換行為改為組合式組件；每拆一個組件補 Testing Library 組件測試覆蓋其規格情境。以 test、lint 與瀏覽器驗證。
 - [ ] 7.4 ESLint 加入組件行數上限（警告 300 行）與 `react` 建議規則，以 lint 通過驗證。
 
+## 8. 降低共用編輯點（2026-12-24 耦合檢視，平行開發時最常衝突的檔案）
+
+- [ ] 8.1 後端每個模組提供  註冊擴充方法（沿用既有 AddAccounts、AddAcquisition 等做法）， 只保留每模組一行與基礎設施；行為不變。以 可能的原因包括:
+ * 您拼錯了內建 dotnet 命令。
+ * 您打算執行 .NET 程式，但 dotnet-build 不存在。
+ * 您打算執行全域工具，但在 PATH 上找不到具有此名稱的以 dotnet 為首碼的可執行檔。、可能的原因包括:
+ * 您拼錯了內建 dotnet 命令。
+ * 您打算執行 .NET 程式，但 dotnet-test 不存在。
+ * 您打算執行全域工具，但在 PATH 上找不到具有此名稱的以 dotnet 為首碼的可執行檔。、完整 BDD 驗證，並以 grep 確認  不再有模組內部服務的 AddScoped／AddSingleton／AddHostedService。
+- [ ] 8.2 稽核對象名稱改由各模組提供：Audit 模組定義使用端小介面（宣告處理的對象種類並批次把識別碼換成名稱），各模組實作並在自己的  註冊， 只負責分派； 對控制稽核的直接查詢改由 EquipmentControl 提供的紀錄來源介面取得。行為不變，以既有單元測試、 與完整 BDD 驗證，並以 grep 確認 Audit 模組不再 using 其他業務模組的資料型別。
+- [ ] 8.3 BDD 自動載入：每個情境檔匯出 ， 依目錄掃描與  執行，需要特殊伺服器設定或重啟後驗證的以 ／ 宣告；新增情境不必修改 。以完整 BDD 通過且 PASS 數不變驗證。
+
 ## Workflow follow-up
 
 - 依賴：任務 1.1 的術語表需使用者確認；第 7 組依 `add-frontend-data-layer` 第 3 組各模組改接進度進行。
