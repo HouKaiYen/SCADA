@@ -8,6 +8,7 @@ import {
   type EquipmentData,
   type Point,
 } from '../model/equipment';
+import { previewPermission } from '../model/control-permission';
 import { useEquipmentDevice } from './use-equipment-device';
 
 const point = (overrides: Partial<Point>): Point => ({
@@ -37,6 +38,7 @@ const preview = (data: EquipmentData) =>
     useEquipmentDevice({
       equipment: data.equipment[0]!,
       data,
+      permission: previewPermission,
       controlSummary: () => null,
     } as never),
   ).result.current;

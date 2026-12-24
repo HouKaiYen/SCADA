@@ -1,6 +1,7 @@
 import {
   canSwitch,
   type ColorTempConfig,
+  type ControlPermission,
   type EquipmentData,
   type Point,
   simValue,
@@ -378,6 +379,8 @@ export function lightingSwitches(
 }
 
 export type LightingDimmer = {
+  /** 沒有控制權限：只顯示目前的值 */
+  readonly readOnly?: boolean;
   readonly id: string;
   readonly name: string;
   readonly equipmentId: string;
@@ -639,4 +642,36 @@ export function defaultLights(switches: readonly LightingSwitch[]): Light[] {
       y: 426,
     },
   ];
+}
+
+const permits =
+  (data: EquipmentData, permission: ControlPermission) =>
+  ({ id, equipmentId }: { id: string; equipmentId: string }) => {
+    const equipment = data.equipment.find((item) => item.id === equipmentId);
+    const point = data.points.find((item) => item.id === id);
+    return !!equipment && !!point && permission.point(equipment, point);
+  };
+
+/** 沒有控制權限的開關只顯示亮滅。 */
+export function permittedSwitches(
+  switches: readonly LightingSwitch[],
+  data: EquipmentData,
+  permission: ControlPermission,
+): LightingSwitch[] {
+  const permitted = permits(data, permission);
+  return switches.map((item) =>
+    permitted(item) ? item : { ...item, controllable: false, statusOnly: true },
+  );
+}
+
+/** 沒有控制權限的調光與色溫只顯示目前的值。 */
+export function permittedDimmers(
+  dimmers: readonly LightingDimmer[],
+  data: EquipmentData,
+  permission: ControlPermission,
+): LightingDimmer[] {
+  const permitted = permits(data, permission);
+  return dimmers.map((item) =>
+    permitted(item) ? item : { ...item, readOnly: true },
+  );
 }

@@ -9,7 +9,11 @@ import {
   type Simulation,
   type PointLinks,
 } from '@/features/equipment';
-import { useEquipmentDevices } from '@/features/equipment';
+import {
+  previewPermission,
+  useControlPermission,
+  useEquipmentDevices,
+} from '@/features/equipment';
 import { usePointAlarms, type PointAlarm } from '@/features/alarms';
 
 /**
@@ -33,8 +37,10 @@ export function useMonitoredDevices(
 ) {
   const [sim, setSim] = useState<Simulation>({});
   const alarms = usePointAlarms({ enabled: !preview });
+  const permission = useControlPermission();
   const { deviceOf, ...controls } = useEquipmentDevices({
     data,
+    permission: preview ? previewPermission : permission,
     sim,
     linkedPointId,
     controlSummary,

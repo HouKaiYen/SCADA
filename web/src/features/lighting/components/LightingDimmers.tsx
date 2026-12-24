@@ -19,6 +19,26 @@ const Name = ({ dimmer, compact }: Pick<Props, 'dimmer' | 'compact'>) => (
   </span>
 );
 
+const levelText = (dimmer: LightingDimmer, value: number) =>
+  dimmer.kelvin
+    ? `${rawToKelvin(dimmer, value)}K`
+    : `${rawToPercent(dimmer, value)}%`;
+
+/** 沒有控制權限時只顯示目前的亮度、色溫或檔位。 */
+function DimmerReading({ dimmer, compact }: Pick<Props, 'dimmer' | 'compact'>) {
+  const step = dimmer.steps.find(({ code }) => code === dimmer.value);
+  const text =
+    dimmer.kind === 'stepless'
+      ? levelText(dimmer, dimmer.value)
+      : step?.text || String(dimmer.value);
+  return (
+    <div className="lighting-preview__dimmer">
+      <Name dimmer={dimmer} compact={compact} />
+      <output>{dimmer.online ? text : '離線'}</output>
+    </div>
+  );
+}
+
 /** 無段調光：拖曳滑桿，放開或按方向鍵後送出，拖曳中只顯示數值。 */
 function SteplessDimmer({ dimmer, onSet, compact }: Props) {
   const [draft, setDraft] = useState<number>();
@@ -45,13 +65,7 @@ function SteplessDimmer({ dimmer, onSet, compact }: Props) {
           onKeyUp={commit}
           onBlur={commit}
         />
-        <output>
-          {dimmer.online
-            ? dimmer.kelvin
-              ? `${rawToKelvin(dimmer, shown)}K`
-              : `${rawToPercent(dimmer, shown)}%`
-            : '離線'}
-        </output>
+        <output>{dimmer.online ? levelText(dimmer, shown) : '離線'}</output>
       </label>
     </div>
   );
@@ -86,6 +100,7 @@ function StepsDimmer({ dimmer, onSet, compact }: Props) {
 
 /** 調光控制：無段為滑桿，按鍵為幾個檔位按鈕。 */
 export function DimmerControl(props: Props) {
+  if (props.dimmer.readOnly) return <DimmerReading {...props} />;
   return props.dimmer.kind === 'stepless' ? (
     <SteplessDimmer {...props} />
   ) : (

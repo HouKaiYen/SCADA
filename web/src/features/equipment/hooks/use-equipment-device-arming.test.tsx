@@ -20,6 +20,7 @@ import {
 import { DeviceCard } from '@/shared/floor-plan';
 import { applyArming, applyReadings } from '../api/equipment-store';
 import { emptyAlarm, type EquipmentData } from '../model/equipment';
+import { previewPermission } from '../model/control-permission';
 import { useEquipmentDevice } from './use-equipment-device';
 
 const commands: unknown[] = [];
@@ -77,6 +78,7 @@ function Card({ armingControl = true }: { armingControl?: boolean }) {
   const device = useEquipmentDevice({
     equipment: data.equipment[0]!,
     data,
+    permission: previewPermission,
     controlSummary: () => null,
     armingControl,
   });
