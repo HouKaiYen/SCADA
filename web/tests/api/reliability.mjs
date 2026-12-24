@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { verifyEquipmentReliability } from './reliability-equipment.mjs';
 
 export async function verifyReliability(client, url, administrator) {
   const { rows: [device] } = await client.query(`
@@ -106,9 +107,10 @@ async function verifyOfflineCountedApart(client, url, administrator) {
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
 export const scenario = {
   name: 'reliability',
-  order: 350,
+  order: 335, // 需在登入限流情境（340）之前登入觀看者
   run: async ({ url, administrator, client }) => {
     await verifyReliability(client, url, administrator);
     await verifyOfflineCountedApart(client, url, administrator);
+    await verifyEquipmentReliability(client, url, administrator);
   },
 };

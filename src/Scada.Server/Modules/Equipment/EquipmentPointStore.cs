@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Scada.Server.Modules.Reliability;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Acquisition.Decoding;
@@ -8,7 +9,7 @@ using Scada.Server.Modules.Points;
 namespace Scada.Server.Modules.Equipment;
 
 /// <summary>設備點位與通訊位址啟用狀態的共用資料操作；呼叫端負責交易。</summary>
-internal sealed class EquipmentPointStore(ScadaDbContext database)
+internal sealed class EquipmentPointStore(ScadaDbContext database, TimeProvider clock)
 {
     /// <summary>點位警報應有的一條規則；多狀態點位每個有等級的代碼一條，Code 為該代碼。</summary>
     internal sealed record DesiredAlarm(Guid PointId, long? Code, string Name, string Category, int Priority,
@@ -91,6 +92,7 @@ internal sealed class EquipmentPointStore(ScadaDbContext database)
 
         Guid[] sources = await SourcesOfAsync(pointIds, token);
         await DetachAlarmsAsync(pointIds, token);
+        await ReliabilityBindingMaintenance.RemovePointsAsync(database, pointIds, ReliabilityService.Now(clock), token);
         await database.Set<PointSample>().Where(sample => pointIds.Contains(sample.PointId)).ExecuteDeleteAsync(token);
         await database.Set<Point>().Where(point => pointIds.Contains(point.Id) && point.IsCalculated)
             .ExecuteDeleteAsync(token);
