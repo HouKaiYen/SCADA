@@ -21,6 +21,10 @@ internal sealed record ControlPlan(ControlWriteKind Kind, ushort[] Words, ushort
 /// <summary>把要控制的邏輯值（工程值或代碼）換成實際寫入的內容，是 <see cref="PointDecoder"/> 解碼的反向。</summary>
 internal static class ControlEncoder
 {
+    /// <summary>值是否符合解碼規則可寫入的內容；暫存器數值的範圍取決於換算來源的讀值，於執行時檢查。</summary>
+    public static bool Accepts(PointDecodingRule rule, double value) => rule.Mode == PointDecodingMode.Registers
+        ? double.IsFinite(value) : Encode(rule, value, new Dictionary<Guid, double>()) is not null;
+
     /// <summary>
     /// 回傳寫入內容；值不合法、超出型別範圍、不在代碼對照內、換算來源沒有讀值或模式不可寫入時為 null。
     /// scales 為小數位與倍率來源位址目前的讀值。

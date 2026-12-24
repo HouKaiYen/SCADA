@@ -56,12 +56,7 @@ internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scope
         foreach (ManagedSchedule row in published)
         {
             ScheduleService.Definition definition = ScheduleService.Read(row.Published, configuration)!;
-            EquipmentSchedule[]? targets = await ScheduleService.ResolveAsync(database, configuration, definition, token);
-            if (targets is null)
-            {
-                LogUnavailableTarget(logger, row.Id);
-                continue;
-            }
+            EquipmentSchedule[] targets = await ScheduleService.ResolveAsync(database, configuration, definition, token);
             // 沒有啟用時間時只從服務啟動起算
             schedules.AddRange(targets.Select(item => (RunId(row.Id, item, targets), item, (DateTimeOffset?)(row.EffectiveAt ?? startedAt))));
         }
@@ -76,16 +71,16 @@ internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scope
             for (int count = 0; count < 64 && occurrence is not null && occurrence.At <= now; count++)
             {
                 string outcome = EquipmentSchedule.IsMissed(occurrence.At, startedAt) ? "missed"
-                    : occurrence.Holiday ? "holiday" : "submitted";
+                    : occurrence.Holiday ? "holiday" : !occurrence.Valid ? "invalidTarget" : "submitted";
                 EquipmentScheduleRun run = new(id, occurrence.At.ToUniversalTime()) { Outcome = outcome };
                 database.Add(run);
                 if (outcome == "submitted")
                 {
                     due.Add((run, schedule, occurrence.Value));
                 }
-                else if (outcome == "holiday")
+                else if (outcome != "missed")
                 {
-                    database.Add(Skipped(run, schedule, occurrence.Value, "holiday"));
+                    database.Add(Skipped(run, schedule, occurrence.Value, outcome));
                 }
 
                 occurrence = schedule.GetNext(run.ScheduledAt, effectiveAt);
@@ -148,9 +143,6 @@ internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scope
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Equipment schedule {ScheduleId} is missing a valid point, value or start time.")]
     private static partial void LogInvalidSetting(ILogger logger, string scheduleId);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Managed schedule {ScheduleId} contains an unavailable target.")]
-    private static partial void LogUnavailableTarget(ILogger logger, Guid scheduleId);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Equipment schedule {ScheduleId} could not be completed.")]
     private static partial void LogRunFailed(ILogger logger, Exception error, string scheduleId);

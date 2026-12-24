@@ -63,7 +63,7 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
         }
 
         Definition? effective = operation switch { "edit" => input, "publish" => draft, "enable" => published, _ => null };
-        if (effective is not null && await ResolveAsync(database, configuration, effective, token) is null)
+        if (effective is not null && !(await ResolveAsync(database, configuration, effective, token)).All(target => target.IsValid))
         {
             return Results.BadRequest();
         }
@@ -213,39 +213,36 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
     /// <summary>API 只回版本 2 欄位；轉換保留的首次時間僅供執行端判斷起點。</summary>
     private static Definition? Public(Definition? definition) => definition is null ? null : definition with { FirstAt = null };
 
-    /// <summary>各控制對象的時間表；任一對象或動作無效時為 null。</summary>
-    internal static async Task<EquipmentSchedule[]?> ResolveAsync(ScadaDbContext database, IConfiguration configuration,
+    /// <summary>
+    /// 各控制對象的時間表，並依目前資料庫控制設定標示無效的對象與動作。可控制對象為可寫入的設備點位，
+    /// 或 appsettings 設定可寫入的非計算（模擬）點位；警報開關為提供警報開關的點位。
+    /// </summary>
+    internal static async Task<EquipmentSchedule[]> ResolveAsync(ScadaDbContext database, IConfiguration configuration,
         Definition definition, CancellationToken token)
     {
         Guid[] ids = [.. definition.Targets.Select(item => item.PointId)];
-        HashSet<Guid> devices = [.. await database.Set<Point>()
+        Dictionary<Guid, Func<bool, double, bool>> equipment =
+            await EquipmentControlService.EquipmentActionsAsync(database, ids, token);
+        HashSet<Guid> simulated = [.. (await database.Set<Point>()
             .Where(point => ids.Contains(point.Id) && point.Enabled && !point.IsCalculated)
-            .Select(point => point.Id).ToListAsync(token)];
+            .Select(point => point.Id).ToListAsync(token))
+            .Where(id => configuration.GetValue<bool>($"EquipmentControl:Points:{id}:Writable"))];
         HashSet<Guid> armable = [.. await (
             from setting in database.Set<EquipmentPoint>()
             join alarm in database.Set<PointAlarm>() on setting.PointId equals alarm.PointId
             where ids.Contains(setting.PointId) && alarm.Enabled && alarm.ArmingSwitch
             select setting.PointId).ToListAsync(token)];
         TimeZoneInfo zone = ScheduleDefinitionRules.SiteTimeZone(configuration);
-        List<EquipmentSchedule> resolved = [];
-        for (int index = 0; index < definition.Targets.Length; index++)
+        return [.. definition.Targets.Select((target, index) =>
         {
-            EquipmentSchedule schedule = EquipmentSchedule.For(definition, index, zone);
-            bool valid = schedule.Kind == EquipmentControlKind.Arming
-                ? armable.Contains(schedule.PointId)
-                : devices.Contains(schedule.PointId)
-                    && configuration.GetValue<bool>($"EquipmentControl:Points:{schedule.PointId}:Writable")
-                    && schedule.Slots.All(slot => double.IsFinite(slot.Value))
-                    && !definition.Entries!.Any(entry => entry.Actions.Any(action =>
-                        action.Target == index && action.Op == ScheduleDefinitionRules.PulseOp));
-            if (!valid)
-            {
-                return null;
-            }
-
-            resolved.Add(schedule);
-        }
-
-        return [.. resolved];
+            Func<string, double, bool>? accepts =
+                target.Kind == ScheduleDefinitionRules.ArmingKind
+                    ? armable.Contains(target.PointId) ? (_, _) => true : null
+                : equipment.TryGetValue(target.PointId, out Func<bool, double, bool>? control)
+                    ? (op, value) => control(op == ScheduleDefinitionRules.PulseOp, value)
+                : simulated.Contains(target.PointId) ? (op, _) => op == ScheduleDefinitionRules.SetOp : null;
+            return EquipmentSchedule.For(definition, index, zone, accepts ?? ((_, _) => false))
+                with { TargetValid = accepts is not null };
+        })];
     }
 }

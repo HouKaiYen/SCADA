@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.EquipmentControl;
 using Scada.Server.Modules.EquipmentControl.Schedules;
 
@@ -112,5 +113,31 @@ public sealed class EquipmentScheduleScenarios
                 Days: Workdays, Entries: [Row("08:00", 1)]), 1, Taipei);
 
         Assert.Null(schedule.GetUpcoming(At(21, 0)));
+    }
+
+    [Fact]
+    public void InvalidActionsKeepTheirTimeButAreNotUpcoming()
+    {
+        ScheduleService.Definition definition = new([new(Point, Kind: "control")], [], Name: "排程", Mode: "weekly",
+            Days: Workdays, Entries: [Row("08:00", 7), Row("18:00", 1)]);
+        EquipmentSchedule schedule = EquipmentSchedule.For(definition, 0, Taipei, (_, value) => value == 1);
+
+        // 無效的時間點仍存在（寫入略過紀錄），下次排程只列有效者
+        Assert.Equal([false, true], schedule.From(At(25, 0)).Take(2).Select(item => item.Valid));
+        Assert.Equal(At(25, 18), schedule.GetUpcoming(At(25, 7))!.At);
+        Assert.False(schedule.IsValid);
+        Assert.True(EquipmentSchedule.For(definition, 0, Taipei).IsValid);
+    }
+
+    [Fact]
+    public void ControlValuesMustFitTheDecodingRule()
+    {
+        Guid source = Guid.NewGuid();
+        PointDecodingRule level = new(PointDecodingMode.Direct, [source]);
+        PointDecodingRule codes = new(PointDecodingMode.CodeMap, [source], Codes: new() { [0] = 0, [255] = 255 });
+
+        Assert.True(ControlEncoder.Accepts(level, 1) && !ControlEncoder.Accepts(level, 2));
+        Assert.True(ControlEncoder.Accepts(codes, 255) && !ControlEncoder.Accepts(codes, 7));
+        Assert.True(ControlEncoder.Accepts(new(PointDecodingMode.Registers, [source], Format: RegisterFormat.Float32), 19.5));
     }
 }

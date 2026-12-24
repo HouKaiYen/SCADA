@@ -36,7 +36,7 @@ internal sealed class PointArmingReader(ScadaDbContext database, IConfiguration 
         })];
     }
 
-    /// <summary>各點位在已發布且啟用的排程中最近的一次開關動作；與排程執行相同，任一對象無效的排程整筆不算。</summary>
+    /// <summary>各點位在已發布且啟用的排程中最近的一次開關動作；與排程執行相同，只略過無效的對象，同排程其他對象照常列入。</summary>
     private async Task<Dictionary<Guid, ArmingChange>> UpcomingAsync(HashSet<Guid> points, CancellationToken token)
     {
         DateTimeOffset now = clock.GetUtcNow();
@@ -47,11 +47,12 @@ internal sealed class PointArmingReader(ScadaDbContext database, IConfiguration 
         {
             ScheduleService.Definition definition = ScheduleService.Read(row.Published, configuration)!;
             if (!definition.Targets.Any(target => points.Contains(target.PointId)
-                    && target.Kind == ScheduleDefinitionRules.ArmingKind)
-                || await ScheduleService.ResolveAsync(database, configuration, definition, token) is not { } targets)
+                    && target.Kind == ScheduleDefinitionRules.ArmingKind))
             {
                 continue;
             }
+
+            EquipmentSchedule[] targets = await ScheduleService.ResolveAsync(database, configuration, definition, token);
 
             DateTimeOffset from = row.EffectiveAt > now ? row.EffectiveAt.Value : now;
             foreach (EquipmentSchedule schedule in targets
