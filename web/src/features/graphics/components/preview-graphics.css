@@ -386,3 +386,7 @@
 .graphic-editor :is(p, small) {
   color: #50617a;
 }
+
+.graphic-legend-item > .status-marker {
+  flex-shrink: 0;
+}
