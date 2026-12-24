@@ -141,6 +141,17 @@ export async function verifyEquipmentReliability(client, url, administrator) {
   assert.equal(hidden.percent, null);
   assert.equal(hidden.operatingSeconds, null);
 
+  // 重新選擇後，等待重新選擇的期間不計入任何時數
+  await client.query(
+    'UPDATE scada_reliability_bindings SET effective_at = $2, valid_for_seconds = 86400 WHERE operating_point_id = $1',
+    [point.run.id, at(0)]);
+  assert.equal((await send('PUT', path, signal(point.run, point.run, 0))).status, 200);
+  const waiting = await read(`/api/reliability/equipment/${equipment.id}/report?`
+    + new URLSearchParams({ from: at(0), to: at(3) }));
+  assert.equal(waiting.operatingSeconds, 0);
+  assert.equal(waiting.overloadSeconds, 0);
+  assert.equal(waiting.offlineSeconds, 0);
+
   assert.equal((await send('DELETE', path)).status, 204);
   assert.equal(await listed(equipment.id), undefined);
   assert.equal(await result(equipment.id), undefined);

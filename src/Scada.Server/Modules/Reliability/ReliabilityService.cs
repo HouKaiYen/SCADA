@@ -153,7 +153,8 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
             DateTime periodStart = binding.EffectiveAt > fromUtc ? binding.EffectiveAt : fromUtc;
             DateTime periodEnd = index + 1 < revisions.Count && revisions[index + 1].EffectiveAt < toUtc
                 ? revisions[index + 1].EffectiveAt : toUtc;
-            if (periodEnd <= periodStart)
+            // 等待重新選擇點位的期間不累計
+            if (periodEnd <= periodStart || ReliabilityBindingMaintenance.NeedsReselection(binding))
             {
                 continue;
             }
