@@ -56,7 +56,18 @@ export function applyMonitoredPages(
   const byId = <T extends { readonly id: string }>(items: readonly T[]) => [
     ...new Map(items.map((item) => [item.id, item])).values(),
   ];
-  const equipment = byId(pages.flatMap((page) => page.equipment));
+  // 所在頁面與整台放置的頁面帶出完整設備，優先於只放單一點位的頁面
+  const whole = pages.flatMap((page) =>
+    page.equipment.filter(
+      (item) =>
+        (item.subsystemId === subsystemId && item.pageId === page.pageId) ||
+        page.placedEquipmentIds.includes(item.id),
+    ),
+  );
+  const equipment = byId([
+    ...pages.flatMap((page) => page.equipment),
+    ...whole,
+  ]);
   const points = byId(pages.flatMap((page) => page.points));
   const loaded = new Set(equipment.map(({ id }) => id));
   const replaced = new Set(
