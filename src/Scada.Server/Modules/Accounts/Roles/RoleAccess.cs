@@ -85,21 +85,29 @@ internal sealed class RoleAccess(ScadaDbContext database)
             && await database.Set<SiteSubsystemPage>().AnyAsync(link => link.SubsystemId == subsystem && link.PageId == page, token);
     }
 
-    /// <summary>可查看的圖控頁；null 代表不受限（工程人員）。</summary>
-    public async Task<string[]?> VisiblePagesAsync(ClaimsPrincipal principal, CancellationToken token)
+    /// <summary>可查看的子系統；null 代表不受限（工程人員）。</summary>
+    public async Task<string[]?> VisibleSubsystemsAsync(ClaimsPrincipal principal, CancellationToken token)
     {
         string? role = await CurrentRoleAsync(principal, token);
         if (role is null)
         {
             return [];
         }
-        if (role == AccountsModule.Engineer)
+        return role == AccountsModule.Engineer
+            ? null
+            : await database.Set<RoleSubsystemGrant>()
+                .Where(grant => grant.RoleId == role && grant.Action == RoleActions.View).Select(grant => grant.SubsystemId)
+                .ToArrayAsync(token);
+    }
+
+    /// <summary>可查看的圖控頁；null 代表不受限（工程人員）。</summary>
+    public async Task<string[]?> VisiblePagesAsync(ClaimsPrincipal principal, CancellationToken token)
+    {
+        string[]? subsystems = await VisibleSubsystemsAsync(principal, token);
+        if (subsystems is null)
         {
             return null;
         }
-        string[] subsystems = await database.Set<RoleSubsystemGrant>()
-            .Where(grant => grant.RoleId == role && grant.Action == RoleActions.View).Select(grant => grant.SubsystemId)
-            .ToArrayAsync(token);
         List<SiteSubsystemPage> links = await database.Set<SiteSubsystemPage>().AsNoTracking()
             .Where(link => subsystems.Contains(link.SubsystemId)).ToListAsync(token);
         return [.. links.Select(link => Slug(link.SubsystemId, link.PageId))];

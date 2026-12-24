@@ -9,11 +9,15 @@ namespace Scada.Server.Modules.Screens;
 [Controller]
 [Route("api/screens")]
 [Authorize]
-internal sealed class ScreensController(ScreenSnapshotService screens, RoleAccess access) : ControllerBase
+internal sealed class ScreensController(ScreenSnapshotService screens, OverviewService overviews, RoleAccess access) : ControllerBase
 {
     [HttpGet("{screen}/snapshot")]
     public async Task<IResult> SnapshotAsync([FromRoute] string screen, CancellationToken token)
     {
+        if (screen == OverviewService.Screen)
+        {
+            return Results.Ok(await overviews.VisibleToAsync(User, await overviews.SummarizeAsync(token), token));
+        }
         if (!ScreenSnapshotService.TryParsePage(screen, out string subsystemId, out Guid pageId))
         {
             return Results.NotFound();

@@ -132,11 +132,146 @@ export async function verifyRealtimeScreens(database, url, administrator, { poin
   }
 }
 
+/**
+ * 規格「監控總覽狀態彙總」：overview 畫面推送各子系統的未確認警報數與離線設備數，只含可查看的子系統，
+ * 數字沒有改變時不推送。需量卸載的目前需量後端尚無來源，loadShedding 為 null。
+ */
+export async function verifyOverview(database, url, administrator) {
+  const api = (path, cookie = administrator, method = 'GET', body) => fetch(url + path, {
+    method, headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const subsystems = ['ventilation', 'lighting'];
+  const { rows: previous } = await database.query(
+    'SELECT id, enabled FROM site_subsystems WHERE id = ANY($1)', [subsystems]);
+  for (const id of subsystems) {
+    await database.query(
+      `INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0)
+       ON CONFLICT (id) DO UPDATE SET enabled = true`, [id]);
+  }
+  const page = crypto.randomUUID();
+  await database.query('INSERT INTO site_pages (id, name, sort_order) VALUES ($1, $2, 0)', [page, 'overview-page']);
+  await database.query('INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', ['lighting', page]);
+  const equipment = crypto.randomUUID();
+  assert.equal((await api('/api/equipment', administrator, 'POST',
+    { id: equipment, name: 'LP-overview', subsystemId: 'lighting', pageId: page })).status, 201);
+  const { rows: [device] } = await database.query(`
+    INSERT INTO scada_devices (category_code, name, protocol)
+    VALUES ('lighting', 'Simulated overview panel', 'simulation') RETURNING id`);
+  const address = crypto.randomUUID();
+  const { rows: [point] } = await database.query(`
+    WITH new_point AS (
+      INSERT INTO scada_points (device_id, name, enabled) VALUES ($1, 'overview-fault', true) RETURNING id
+    )
+    INSERT INTO scada_point_bindings (point_id, address)
+    SELECT id, $2 FROM new_point RETURNING point_id`, [device.id, address]);
+  await database.query(
+    `INSERT INTO scada_equipment_points (point_id, equipment_id, display_order, off_text, on_text, unit)
+     VALUES ($1, $2, 0, '', '', '')`, [point.point_id, equipment]);
+  const set = async value => assert.equal(
+    (await api('/api/simulator/' + address, administrator, 'PUT', { value })).status, 204);
+  await set(0);
+  const created = await api('/api/alarm-rules', administrator, 'POST', { name: '總覽照明故障', priority: 1,
+    category: 'lighting', sources: [{ pointId: point.point_id, address, activeValue: 1 }] });
+  assert.equal(created.status, 201);
+  const rule = (await created.json()).id;
+
+  const saveRole = async ids => assert.equal((await api('/api/roles/graphic-test', administrator, 'PUT',
+    roleBody('Graphics test', { subsystems: ids.map(id => ({ id, actions: ['view'] })) }))).status, 200);
+  await saveRole(['lighting']);
+  const login = await api('/api/sessions', '', 'POST', { username: 'graphics-user', password: 'GraphicViewer2026!' });
+  assert.equal(login.status, 204);
+  const viewer = login.headers.get('set-cookie').split(';')[0];
+  // 第一筆讀值要先正常，基準值才不會把尚未寫入模擬值的瞬間算成離線
+  for (let attempt = 0; ; attempt++) {
+    const latest = await api('/api/points/' + point.point_id + '/latest');
+    if (latest.status === 200 && (await latest.json()).quality === 'good') break;
+    assert.ok(attempt < 100, '總覽測試點位沒有讀值');
+    await delay(100);
+  }
+  const snapshot = async cookie => {
+    const response = await api('/api/screens/overview/snapshot', cookie);
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  const of = (summary, id) => summary.subsystems.find(item => item.id === id);
+  const sockets = [];
+  const connect = async cookie => {
+    const client = await openSocket(url, cookie);
+    sockets.push(client);
+    return client;
+  };
+  const next = async (client, predicate) =>
+    (await client.wait(frame => frame.target === 'OverviewChanged' && predicate(frame.arguments[0]))).arguments[0];
+  try {
+    assert.equal((await fetch(url + '/api/screens/overview/snapshot')).status, 401);
+    const baseline = await snapshot(viewer);
+    assert.equal(baseline.loadShedding, null);
+    assert.deepEqual(baseline.subsystems.map(item => item.id), ['lighting'], '只含可查看的子系統');
+    const { unacknowledged, offlineEquipment } = of(baseline, 'lighting');
+    const everything = await snapshot(administrator);
+    assert.ok(of(everything, 'ventilation'));
+    const others = summary => summary.subsystems.filter(item => item.id !== 'lighting');
+
+    const operator = await connect(viewer);
+    const engineer = await connect(administrator);
+    assert.equal((await operator.call('SubscribeScreen', 'overview')).error, undefined);
+    assert.equal((await engineer.call('SubscribeScreen', 'overview')).error, undefined);
+    assert.deepEqual(await next(operator, () => true), baseline, '訂閱後先送目前的彙總');
+    await next(engineer, () => true);
+
+    // 通訊中斷：只有照明的離線設備數增加
+    await set(null);
+    const offline = await next(operator, item => of(item, 'lighting').offlineEquipment === offlineEquipment + 1);
+    assert.deepEqual(offline.subsystems.map(item => item.id), ['lighting']);
+    assert.equal(of(offline, 'lighting').state, 'abnormal');
+    const offlineEverything = await next(engineer,
+      item => of(item, 'lighting').offlineEquipment === offlineEquipment + 1);
+    assert.deepEqual(others(offlineEverything), others(everything), '其他子系統不變');
+    console.log('PASS: realtime-screens / overview counts offline equipment in viewable subsystems only');
+
+    await set(1);
+    await next(operator, item => of(item, 'lighting').unacknowledged === unacknowledged + 1
+      && of(item, 'lighting').offlineEquipment === offlineEquipment);
+    const active = await (await api('/api/alarms?state=active')).json();
+    const alarm = active.find(item => item.ruleId === rule);
+    assert.equal((await api('/api/alarms/' + alarm.id + '/acknowledgement', administrator, 'PUT')).status, 204);
+    await next(operator, item => of(item, 'lighting').unacknowledged === unacknowledged);
+    console.log('PASS: realtime-screens / overview follows unacknowledged alarm count');
+
+    await delay(1500);
+    operator.messages.length = 0;
+    await delay(2500);
+    assert.deepEqual(operator.messages.filter(frame => frame.target === 'OverviewChanged'), [], '沒有變化不推送');
+
+    await saveRole([]);
+    assert.deepEqual((await next(operator, () => true)).subsystems, []);
+    assert.deepEqual((await snapshot(viewer)).subsystems, []);
+    console.log('PASS: realtime-screens / overview is silent when unchanged and drops revoked subsystems');
+  } finally {
+    for (const client of sockets) client.close();
+    await saveRole(['ventilation']);
+    await database.query('DELETE FROM scada_alarm_events WHERE rule_id = $1', [rule]);
+    await database.query('DELETE FROM scada_alarm_sources WHERE rule_id = $1', [rule]);
+    await database.query('DELETE FROM scada_alarm_rules WHERE id = $1', [rule]);
+    await database.query('DELETE FROM scada_equipment_points WHERE equipment_id = $1', [equipment]);
+    await database.query('DELETE FROM scada_equipment WHERE id = $1', [equipment]);
+    await database.query('DELETE FROM site_subsystem_pages WHERE page_id = $1', [page]);
+    await database.query('DELETE FROM site_pages WHERE id = $1', [page]);
+    for (const id of subsystems) {
+      const row = previous.find(item => item.id === id);
+      if (row) await database.query('UPDATE site_subsystems SET enabled = $2 WHERE id = $1', [id, row.enabled]);
+      else await database.query('DELETE FROM site_subsystems WHERE id = $1', [id]);
+    }
+  }
+}
+
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
 export const scenario = {
   name: 'realtime-screens',
   order: 320,
   run: async ({ url, administrator, client, shared }) => {
     await verifyRealtimeScreens(client, url, administrator, shared.demoPoint);
+    await verifyOverview(client, url, administrator);
   },
 };
