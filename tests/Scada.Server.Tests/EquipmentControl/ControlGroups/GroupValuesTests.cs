@@ -27,7 +27,7 @@ public sealed class GroupValuesTests
     [Fact]
     public void SteppedDimmingOnlyAcceptsOneOfTheSteps()
     {
-        ValueScale steps = new(false, 0, 0, [0, 30, 70, 100]);
+        ValueScale steps = new(false, 0, 0, [new(0, "關"), new(30, "弱"), new(70, "中"), new(100, "強")]);
 
         Assert.Equal(70, GroupValues.ToRaw(70, steps));
         Assert.Null(GroupValues.ToRaw(50, steps));
@@ -48,6 +48,27 @@ public sealed class GroupValuesTests
     public void KelvinOutsideTheRangeIsRejected(double kelvin)
     {
         Assert.Null(GroupValues.ToRaw(kelvin, new ValueScale(true, 0, 100, [], 2700, 6500)));
+    }
+
+    /// <summary>規格 control-history：紀錄以畫面上的說法顯示調光與色溫的寫入值。</summary>
+    [Theory]
+    [InlineData(150, "59%")]
+    [InlineData(0, "0%")]
+    [InlineData(255, "100%")]
+    [InlineData(300, null)]
+    public void WrittenDimmingValueIsShownAsPercent(double raw, string? text)
+    {
+        Assert.Equal(text, GroupValues.ToText(raw, new ValueScale(true, 0, 255, [])));
+    }
+
+    [Fact]
+    public void WrittenColorTemperatureAndStepsUseTheirScreenWording()
+    {
+        Assert.Equal("4600K", GroupValues.ToText(50, new ValueScale(true, 0, 100, [], 2700, 6500, "K")));
+        ValueScale steps = new(false, 0, 0, [new(0, "暖光"), new(50, "自然")]);
+        Assert.Equal("暖光", GroupValues.ToText(0, steps));
+        Assert.Null(GroupValues.ToText(7, steps));
+        Assert.Null(GroupValues.ToText(7, null));
     }
 
     [Fact]

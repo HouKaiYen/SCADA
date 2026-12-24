@@ -48,19 +48,20 @@ internal static class GroupTargets
         return targets;
     }
 
-    private static async Task<Dictionary<Guid, ValueScale>> ScalesAsync(ScadaDbContext database, Guid[] ids,
+    /// <summary>調光與色溫點位目前的換算設定；其他點位不在結果中。</summary>
+    public static async Task<Dictionary<Guid, ValueScale>> ScalesAsync(ScadaDbContext database, Guid[] ids,
         CancellationToken token)
     {
         List<EquipmentLighting> lighting = await database.Set<EquipmentLighting>().AsNoTracking()
             .Where(item => (item.DimmerPointId != null && ids.Contains(item.DimmerPointId.Value))
                 || (item.ColorTempPointId != null && ids.Contains(item.ColorTempPointId.Value))).ToListAsync(token);
         Guid[] equipment = [.. lighting.Select(item => item.EquipmentId)];
-        ILookup<Guid, double> dimmerSteps = (await database.Set<DimmerStep>().AsNoTracking()
+        ILookup<Guid, ValueStep> dimmerSteps = (await database.Set<DimmerStep>().AsNoTracking()
             .Where(step => equipment.Contains(step.EquipmentId)).ToListAsync(token))
-            .ToLookup(step => step.EquipmentId, step => step.Value);
-        ILookup<Guid, double> colorSteps = (await database.Set<ColorTempStep>().AsNoTracking()
+            .ToLookup(step => step.EquipmentId, step => new ValueStep(step.Value, step.Name));
+        ILookup<Guid, ValueStep> colorSteps = (await database.Set<ColorTempStep>().AsNoTracking()
             .Where(step => equipment.Contains(step.EquipmentId)).ToListAsync(token))
-            .ToLookup(step => step.EquipmentId, step => step.Value);
+            .ToLookup(step => step.EquipmentId, step => new ValueStep(step.Value, step.Name));
         Dictionary<Guid, ValueScale> scales = [];
         foreach (EquipmentLighting item in lighting)
         {
@@ -73,7 +74,7 @@ internal static class GroupTargets
             if (item.ColorTempPointId is Guid color)
             {
                 scales[color] = new(item.ColorTempMode == "stepless", item.ColorTempMin ?? 0, item.ColorTempMax ?? 0,
-                    [.. colorSteps[item.EquipmentId]], item.ColorTempKelvinMin ?? 0, item.ColorTempKelvinMax ?? 0);
+                    [.. colorSteps[item.EquipmentId]], item.ColorTempKelvinMin ?? 0, item.ColorTempKelvinMax ?? 0, "K");
             }
         }
 
