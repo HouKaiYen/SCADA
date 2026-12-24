@@ -17,9 +17,16 @@ internal sealed partial class SamplingWorker(
     TimeProvider clock, IRealtimeUpdates updates, SamplingProgress progress, ILogger<SamplingWorker> logger) : BackgroundService
 {
     private sealed record Target(Guid PointId, string Address, PointSample? Previous);
-    private sealed record ModbusTarget(ModbusConnection Connection, ModbusDevice Device, ModbusPoint Point, PointSample? Previous);
+    private sealed record ModbusTarget(ModbusConnection Connection, ModbusDevice Device, ModbusPoint Point, PointSample? Previous)
+    {
+        public bool Disabled => !Connection.Enabled || !Device.Enabled;
+    }
+
     private sealed record BacnetTarget(BacnetDevice Device, BacnetPoint Point, PointSample? Previous);
     private sealed record DerivedTarget(PointDecodingConfiguration Configuration, PointSample? Previous);
+
+    /// <summary>連線或模組被停用時，其點位的取樣品質。</summary>
+    internal const string DisabledQuality = "disabled";
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -76,6 +83,12 @@ internal sealed partial class SamplingWorker(
             .AsNoTracking().ToListAsync(cancellationToken);
         foreach (ModbusTarget target in modbusTargets)
         {
+            if (target.Disabled)
+            {
+                RecordRawReading(target.Point.PointId, null, target.Previous, DisabledQuality);
+                continue;
+            }
+
             double? value = null;
             try
             {
@@ -132,9 +145,9 @@ internal sealed partial class SamplingWorker(
             await updates.PointSamplesChangedAsync(changed);
         }
 
-        void RecordRawReading(Guid pointId, double? value, PointSample? previous)
+        void RecordRawReading(Guid pointId, double? value, PointSample? previous, string? quality = null)
         {
-            string quality = value.HasValue ? "good" : "communicationLost";
+            quality ??= value.HasValue ? "good" : "communicationLost";
             readings[pointId] = AddSample(samples, pointId, value, quality, previous, heartbeats);
         }
     }

@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
+import { addConnection, addModule, startSlave, waitFor } from './modbus-slave.mjs';
 
 // OpenSpec add-communication-status-page / 通訊狀態頁：停用與恢復、狀態讀取與異常原因。
 export async function verifyCommunicationStatus(client, url, administrator) {
+  const users = await verifySwitches(client, url, administrator);
+  await verifyDisabledPolling(client, url, administrator);
+  return users;
+}
+
+async function verifySwitches(client, url, administrator) {
   const json = (cookie) => ({ Cookie: cookie, 'Content-Type': 'application/json' });
   const call = (cookie, method, path, body) => fetch(url + path, {
     method, headers: cookie ? json(cookie) : { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body),
@@ -79,4 +86,51 @@ export async function verifyCommunicationStatus(client, url, administrator) {
   }
   console.log('PASS: communication-status / switching is recorded in the audit log');
   return { operator, viewer, link: link.id, modules };
+}
+
+async function verifyDisabledPolling(client, url, administrator) {
+  const headers = { Cookie: administrator, 'Content-Type': 'application/json' };
+  const patch = (kind, id, enabled) => fetch(`${url}/api/communication-status/${kind}/${id}`, {
+    method: 'PATCH', headers, body: JSON.stringify({ enabled }),
+  });
+  const latest = async (point) => {
+    const response = await fetch(`${url}/api/points/${point}/latest`, { headers });
+    return response.ok ? response.json() : null;
+  };
+  const quality = async (points) => (await Promise.all(points.map(latest))).map(sample => sample?.quality ?? null);
+  const slave = await startSlave((unit, address) => unit * 100 + address);
+  try {
+    const link = await addConnection(client, slave.port);
+    const meter = await addModule(client, link, 1, '停用測試電表', [0, 1]);
+    const io = await addModule(client, link, 2, '停用測試 IO', [0]);
+    const all = [...meter.points, ...io.points];
+    await waitFor(async () => (await quality(all)).every(item => item === 'good'), '三個點位通訊正常');
+
+    // 停用模組：只停止該站號，點位品質為已停用，值為空
+    assert.equal((await patch('modules', meter.id, false)).status, 200);
+    await waitFor(async () => (await quality(meter.points)).every(item => item === 'disabled'), '電表點位已停用');
+    assert.equal((await latest(meter.points[0])).value, null);
+    assert.deepEqual(await quality(io.points), ['good'], '其他模組不受影響');
+    const frozen = slave.requests.filter(request => request.unit === 1).length;
+    await new Promise(resolve => setTimeout(resolve, 2500));
+    assert.equal(slave.requests.filter(request => request.unit === 1).length, frozen, '停用的模組不再被讀取');
+    assert.ok(slave.requests.filter(request => request.unit === 2).length > 0);
+
+    // 恢復模組
+    assert.equal((await patch('modules', meter.id, true)).status, 200);
+    await waitFor(async () => (await quality(meter.points)).every(item => item === 'good'), '電表點位恢復讀取');
+    assert.equal((await latest(meter.points[1])).value, 101);
+
+    // 停用連線：其下全部模組停止讀取
+    assert.equal((await patch('connections', link, false)).status, 200);
+    await waitFor(async () => (await quality(all)).every(item => item === 'disabled'), '連線下全部點位已停用');
+    const stopped = slave.requests.length;
+    await new Promise(resolve => setTimeout(resolve, 2500));
+    assert.equal(slave.requests.length, stopped, '停用的連線不再被讀取');
+    assert.equal((await patch('connections', link, true)).status, 200);
+    await waitFor(async () => (await quality(all)).every(item => item === 'good'), '連線恢復後重新讀取');
+    console.log('PASS: communication-status / disabled modules and connections stop polling and report disabled quality');
+  } finally {
+    await slave.close();
+  }
 }
