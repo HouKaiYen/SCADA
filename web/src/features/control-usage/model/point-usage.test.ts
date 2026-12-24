@@ -13,13 +13,11 @@ const definition = {
     { pointId: 'pir', arming: true },
   ],
 };
-const schedules: Schedule[] = [
+const schedules: Pick<Schedule, 'name' | 'draft' | 'published'>[] = [
   {
-    id: 's1',
     name: '公共區照明',
     draft: definition,
     published: definition,
-    enabled: true,
   },
 ];
 const rules: AutomationRule[] = [

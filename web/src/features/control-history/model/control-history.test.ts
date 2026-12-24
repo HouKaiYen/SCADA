@@ -1,81 +1,71 @@
 import { describe, expect, it } from 'vitest';
-import type { Schedule } from '@/features/schedules';
-import { nextScheduled, summarize, type ControlEntry } from './control-history';
+import {
+  overriddenManual,
+  resultText,
+  toRecord,
+  type ApiControlRecord,
+} from './control-history';
 
-const entry = (time: string, rest: Partial<ControlEntry>): ControlEntry => ({
-  time: new Date(`2026-12-15T${time}`).toISOString(),
+const record = (patch: Partial<ApiControlRecord>): ApiControlRecord => ({
+  id: 'r1',
+  at: '2026-12-15T09:00:00Z',
   source: 'manual',
   actor: '王小明',
+  name: '王小明',
   value: 1,
-  result: '成功',
-  ...rest,
+  outcome: 'written',
+  feedback: 'confirmed',
+  reason: null,
+  overriddenBy: null,
+  ...patch,
 });
 
-describe('控制摘要', () => {
-  it('最後一次變更為最新的一筆，被覆蓋的手動 60 秒內被連動改掉時提示', () => {
-    const data = summarize([
-      entry('09:00:00', {}),
-      entry('09:00:20', {
-        source: 'rule',
-        actor: '火警停空調',
-        value: 0,
-        note: '成立時',
-      }),
-    ]);
-    expect(data.last).toMatchObject({
+describe('控制紀錄', () => {
+  it('API 的 interlock 對應為連動，名稱取規則或排程名稱', () => {
+    expect(
+      toRecord(
+        record({ source: 'interlock', actor: null, name: '連動 1234abcd' }),
+      ),
+    ).toMatchObject({ source: 'rule', actor: '連動 1234abcd' });
+    expect(
+      toRecord(record({ source: 'schedule', actor: null, name: '辦公區空調' })),
+    ).toMatchObject({ source: 'schedule', actor: '辦公區空調' });
+  });
+
+  it.each([
+    ['skipped', null, 'holiday', '未執行（假日例外）'],
+    ['skipped', null, 'invalidTarget', '未執行（對象無效）'],
+    ['rejected', null, 'forbidden', '未執行（權限不足）'],
+    ['superseded', null, 'superseded', '未執行（被後續指令覆蓋）'],
+    ['failed', null, 'writeFailed', '失敗（寫入失敗）'],
+    ['written', 'timedOut', 'timedOut', '逾時'],
+    ['failed', 'timedOut', 'timedOut', '逾時'],
+    ['written', 'confirmed', null, '成功'],
+    ['written', null, null, '成功'],
+    ['pending', null, null, '處理中'],
+  ])('結果 %s／%s／%s 顯示為 %s', (outcome, feedback, reason, text) => {
+    expect(resultText(record({ outcome, feedback, reason }))).toBe(text);
+  });
+
+  it('手動操作 60 秒內被自動控制改掉時提示', () => {
+    const by = {
+      id: 'r2',
+      at: '2026-12-15T09:00:20Z',
+      source: 'interlock',
+      actor: null,
+      name: '火警停空調',
+      value: 0,
+    };
+    const manual = toRecord(record({ overriddenBy: by }));
+    expect(overriddenManual([manual])).toBe(manual);
+    expect(manual.overriddenBy).toMatchObject({
       source: 'rule',
       actor: '火警停空調',
-      value: 0,
     });
-    expect(data.overriddenManual).toMatchObject({ actor: '王小明' });
-    expect(data.recent[1].overriddenBy?.actor).toBe('火警停空調');
-  });
-
-  it('沒有紀錄時沒有最後變更', () => {
-    expect(summarize([]).last).toBeUndefined();
-  });
-
-  it('最多列出最近 20 筆，由新到舊', () => {
-    const many = Array.from({ length: 25 }, (_, index) =>
-      entry(`10:${String(index).padStart(2, '0')}:00`, { value: index % 2 }),
+    const later = toRecord(
+      record({ overriddenBy: { ...by, at: '2026-12-15T09:05:00Z' } }),
     );
-    const { recent } = summarize(many);
-    expect(recent).toHaveLength(20);
-    expect(recent[0].at).toBeGreaterThan(recent[19].at);
-  });
-
-  it('下次排程只看已發布、啟用且此對象有動作的時間列', () => {
-    const schedule = (enabled: boolean): Schedule => ({
-      id: 's',
-      name: '辦公區空調',
-      enabled,
-      draft: {} as Schedule['draft'],
-      published: {
-        mode: 'weekly',
-        days: [1, 2, 3, 4, 5],
-        targets: [
-          { pointId: 'ahu', arming: false },
-          { pointId: 'set', arming: false },
-        ],
-        entries: [
-          { time: '08:00', values: [1, 24] },
-          { time: '18:00', values: [0, null] },
-        ],
-        holidays: [],
-      },
-    });
-    const tuesday10 = new Date(2026, 11, 15, 10, 0);
-    expect(
-      nextScheduled([schedule(true)], 'set', false, tuesday10),
-    ).toMatchObject({
-      schedule: '辦公區空調',
-      value: 24,
-    });
-    expect(
-      nextScheduled([schedule(true)], 'set', false, tuesday10)?.run.at,
-    ).toEqual(new Date(2026, 11, 16, 8, 0));
-    expect(
-      nextScheduled([schedule(false)], 'ahu', false, tuesday10),
-    ).toBeUndefined();
+    const schedule = toRecord(record({ source: 'schedule', overriddenBy: by }));
+    expect(overriddenManual([later, schedule])).toBeUndefined();
   });
 });

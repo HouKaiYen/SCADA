@@ -6,6 +6,8 @@
 export type ScheduleTarget = {
   readonly pointId: string;
   readonly arming: boolean;
+  /** 按鈕式點位：值 1 代表「送出」（API 的 pulse） */
+  readonly pulse?: boolean;
 };
 
 /** 一個時間列：時間與各對象的寫入值（順序對應 targets；null 為不動作） */

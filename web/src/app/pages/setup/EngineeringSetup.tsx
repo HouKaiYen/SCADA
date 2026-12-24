@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useBlocker, useNavigate, useSearchParams } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
 import { AccountsPage } from '@/features/accounts';
 import { AlarmPage } from './AlarmPage';
 import { CommunicationPage } from './CommunicationPage';
 import { AssignmentPage } from './AssignmentPage';
 import { ScheduleAutomationTabs } from '../ScheduleAutomationTabs';
+import { schedulesQuery } from '@/features/schedules';
 import { currentSiteConfig } from '@/features/site';
 import { SubsystemList, isConfigured, subsystems } from '@/features/subsystems';
 import { PreviewSubsystemSettings } from './PreviewSubsystems';
@@ -55,6 +57,8 @@ function stepUrl(key: StepKey, { equipment, point }: PointTarget = {}) {
 
 /** 工程區建置流程：單一頁面依步驟切換，步驟與 ③ 的設備、點位存在網址。 */
 export function EngineeringSetup() {
+  // ③ 取消控制或刪除點位前要列出引用它的排程
+  useQuery(schedulesQuery);
   const [statuses, setStatuses] = useState(readStatuses);
   const [search] = useSearchParams();
   const navigate = useNavigate();

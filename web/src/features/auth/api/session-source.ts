@@ -1,4 +1,5 @@
 import { api, send, UnauthorizedError } from '@/shared/api';
+import type { Grants } from '../model/grants';
 import { roleLabel, type Session } from '../model/session';
 
 type Client = typeof api;
@@ -89,4 +90,22 @@ export async function changeInitialPassword(
     }),
     quiet,
   );
+}
+
+/** 目前角色的授權明細。 */
+export async function loadGrants(client: Client = api): Promise<Grants> {
+  const body = record(await send(client.GET('/api/capabilities')));
+  const grants = (value: unknown, key: string) =>
+    (Array.isArray(value) ? value : []).map(record).map((item) => ({
+      id: String(item[key]),
+      actions: Array.isArray(item.actions) ? item.actions.map(String) : [],
+    }));
+  return {
+    fullAccess: body.fullAccess === true,
+    subsystems: grants(body.subsystems, 'id'),
+    devices: grants(body.devices, 'equipmentId').map(({ id, actions }) => ({
+      equipmentId: id,
+      actions,
+    })),
+  };
 }

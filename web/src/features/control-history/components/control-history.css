@@ -51,3 +51,6 @@
 .control-summary p {
   margin: 2px 0;
 }
+.control-summary__result {
+  font-weight: 700;
+}

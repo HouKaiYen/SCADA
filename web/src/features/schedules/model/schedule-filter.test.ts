@@ -4,7 +4,7 @@ import type {
   ControlTarget,
 } from '@/features/control-targets';
 import { filterOptions, filterSchedules } from './schedule-filter';
-import type { Schedule } from '../api/schedule-store';
+import type { Schedule } from '../api/schedule-api';
 
 const point = (
   id: string,
@@ -43,6 +43,9 @@ const schedule = (name: string, ...ids: string[]): Schedule => {
     draft: definition,
     published: definition,
     enabled: true,
+    revision: 1,
+    hasDraft: false,
+    targets: [],
   };
 };
 const schedules = [

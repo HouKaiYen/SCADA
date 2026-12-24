@@ -120,3 +120,7 @@
 .schedule-list__filters small {
   color: #50617a;
 }
+.schedule-list__empty {
+  margin: 8px 0;
+  color: #50617a;
+}
