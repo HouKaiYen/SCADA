@@ -22,6 +22,8 @@ export { SubsystemPageMatrix } from './components/SubsystemPageMatrix';
 export { usePlanSrc } from './hooks/use-plan-src';
 export { displacedEquipment } from './model/placed-equipment';
 export { serverDisplaced } from './model/server-displaced';
+export { serverLayouts } from './model/server-layouts';
+export { RemoveLayoutsDialog } from './components/RemoveLayoutsDialog';
 export {
   pageUsers,
   isBoardPage,

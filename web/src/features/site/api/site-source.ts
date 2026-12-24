@@ -72,12 +72,17 @@ export async function loadSiteSettings(
   return toSiteSettings(await send(client.GET('/api/site/configuration')));
 }
 
-/** 儲存整份案場配置（頁面名稱去除前後空白）；回傳伺服器儲存後的內容。 */
+/**
+ * 儲存整份案場配置（頁面名稱去除前後空白）；回傳伺服器儲存後的內容。
+ * 取消使用已有圖控版面的頁面時，使用者確認後才帶 `removeLayouts`。
+ */
 export async function saveSiteSettings(
   draft: SiteSettings,
   client: Client = api,
+  removeLayouts = false,
 ): Promise<SiteSettings> {
   const body = {
+    ...(removeLayouts && { removeLayouts }),
     revision: draft.revision,
     pages: draft.pages.map((page) => ({
       id: page.id,

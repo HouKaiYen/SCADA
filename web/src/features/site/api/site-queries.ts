@@ -28,7 +28,13 @@ export const siteQuery = queryOptions({
 export function useSaveSite() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (draft: SiteSettings) => saveSiteSettings(draft),
+    mutationFn: ({
+      draft,
+      removeLayouts,
+    }: {
+      draft: SiteSettings;
+      removeLayouts?: boolean;
+    }) => saveSiteSettings(draft, undefined, removeLayouts),
     onSuccess: (saved) => {
       applySiteSettings(saved);
       queryClient.setQueryData(siteQuery.queryKey, saved);

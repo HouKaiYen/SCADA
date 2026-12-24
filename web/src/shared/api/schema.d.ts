@@ -4094,6 +4094,7 @@ export interface components {
       subsystems:
         | null
         | components['schemas']['SiteConfigurationServiceSubsystemInput'][];
+      removeLayouts?: null | boolean;
     };
     SiteConfigurationServicePageInput: {
       /** Format: uuid */

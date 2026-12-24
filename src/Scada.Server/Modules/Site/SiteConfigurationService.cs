@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using Scada.Server.Database;
+using Scada.Server.Modules.Graphics;
 
 namespace Scada.Server.Modules.Site;
 
@@ -48,10 +49,13 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
 
     internal sealed record PageInput(Guid? Id, string? Name, Guid? PlanId = null);
     internal sealed record SubsystemInput(string? Id, bool? Enabled, Guid[]? PageIds);
-    internal sealed record Edit(int? Revision, PageInput[]? Pages, SubsystemInput[]? Subsystems);
+    /// <summary><c>RemoveLayouts</c> 為 true 表示使用者已確認刪除取消使用頁面的圖控版面。</summary>
+    internal sealed record Edit(int? Revision, PageInput[]? Pages, SubsystemInput[]? Subsystems,
+        bool? RemoveLayouts = null);
     internal sealed record Error(string Target, string? Id, string Code, string[]? Subsystems = null);
 
     /// <summary>因這次變更失去子系統或頁面的設備；Reason 為 subsystem（停用子系統）或 floor（取消頁面）。</summary>
+    private sealed record RemovedLayout(string SubsystemId, string SubsystemName, Guid PageId, string PageName);
     private sealed record DisplacedEquipment(Guid Id, string Name, string SubsystemId, string SubsystemName,
         Guid? PageId, string? PageName, string Reason);
 
@@ -94,6 +98,16 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
         if (displaced.Length > 0)
         {
             return InUse(displaced);
+        }
+
+        if (input.RemoveLayouts != true)
+        {
+            RemovedLayout[] layouts = await RemovedLayoutsAsync(plan, storedPages, token);
+            if (layouts.Length > 0)
+            {
+                return OperationResult.ConflictBecause("layoutsInUse", "有圖控版面會一併刪除，請確認後再儲存。",
+                    layouts: layouts);
+            }
         }
 
         try
@@ -149,6 +163,20 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
             .Select(entry => new DisplacedEquipment(entry.Item.Id, entry.Item.Name, entry.Item.SubsystemId,
                 SubsystemNameOf(entry.Item.SubsystemId), entry.Item.PageId,
                 entry.Item.PageId is Guid page ? pages[page].Name : null, entry.Reason!))];
+    }
+
+    /// <summary>這次儲存會取消使用、且已有圖控版面的子系統頁面。</summary>
+    private async Task<RemovedLayout[]> RemovedLayoutsAsync(Plan plan, List<SitePage> storedPages, CancellationToken token)
+    {
+        HashSet<(string, Guid)> wanted = [.. plan.Links.Select(link => (link.SubsystemId, link.PageId))];
+        Dictionary<Guid, (int Order, string Name)> pages = storedPages
+            .ToDictionary(page => page.Id, page => (page.SortOrder, page.Name));
+        var drawn = await database.Set<GraphicPage>().AsNoTracking()
+            .Select(page => new { page.SubsystemId, page.PageId }).ToListAsync(token);
+        return [.. drawn.Where(page => !wanted.Contains((page.SubsystemId, page.PageId)))
+            .OrderBy(page => Array.IndexOf(SubsystemIds, page.SubsystemId)).ThenBy(page => pages[page.PageId].Order)
+            .Select(page => new RemovedLayout(page.SubsystemId, SubsystemNameOf(page.SubsystemId), page.PageId,
+                pages[page.PageId].Name))];
     }
 
     private static OperationResult InUse(DisplacedEquipment[] displaced) =>
