@@ -1,7 +1,6 @@
 import {
   loadCommunicationData,
   saveBacnetData,
-  type ReadFault,
 } from '@/features/communication';
 import type { ArmingState } from '../model/arming';
 import type { EquipmentData, Point } from '../model/equipment';
@@ -128,4 +127,3 @@ export function applyReadingChanges(changes: readonly ReadingChange[]) {
   }
   return applied;
 }
-export const demoReadFaults: Readonly<Record<string, ReadFault>> = {};

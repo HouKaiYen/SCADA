@@ -1,5 +1,5 @@
 import type { AddressSource } from './address';
-import type { AddressReadings, ByteOrder } from './address-readings';
+import type { ByteOrder } from './address-readings';
 import { aggregateStatus, type LinkStatus } from './communication';
 import type { RegisterFormat } from './register-format';
 
@@ -22,8 +22,6 @@ export type AddressUsage = {
   readonly boundTo: (moduleId: string) => number;
   /** 以數值解碼此位址的點位 */
   readonly decodesOf: (addressId: string) => readonly UsedDecode[];
-  /** 位址的原始讀值 */
-  readonly readings: AddressReadings;
 };
 
 /** 模組的連線狀態：依模組是否在線與綁定的點位數。 */

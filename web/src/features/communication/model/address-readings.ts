@@ -12,7 +12,8 @@ import {
 export type ReadFault =
   | { readonly kind: 'timeout' }
   | { readonly kind: 'exception'; readonly code: number }
-  | { readonly kind: 'offline' };
+  | { readonly kind: 'offline' }
+  | { readonly kind: 'disabled' };
 
 /** 一個通訊位址最近一次的讀取結果：原始值（位元 0／1、暫存器 0–65535、BACnet 讀值）或失敗原因。 */
 export type AddressReading =
@@ -33,6 +34,8 @@ export function faultText(fault: ReadFault): string {
       return '逾時未回應';
     case 'offline':
       return '模組離線';
+    case 'disabled':
+      return '已停用';
     case 'exception':
       return `例外碼 ${String(fault.code).padStart(2, '0')} ${exceptionNames[fault.code] ?? ''}`.trim();
   }
@@ -125,7 +128,7 @@ export function conversionTable(
   return { registers, rows };
 }
 
-/** 依解碼方式把工程值反推為依位址順序的暫存器值（預覽版示範讀值用）。 */
+/** 依解碼方式把工程值反推為依位址順序的暫存器值（換算的反向運算）。 */
 export function encodeRegisters(
   value: number,
   decode: NumberConversion,
