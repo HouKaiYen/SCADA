@@ -144,13 +144,24 @@
 
 ### Requirement: 通訊執行
 
-通訊模組與位址的設定 SHALL 由後端既有的 NModbus 驅動執行：讀取依區段使用 Read Coils、Read Discrete Inputs、Read Input Registers、Read Holding Registers，並以模組所屬連線與 Unit ID 通訊。只有被設備點位使用（包括作為小數位、放大倍率來源）而啟用的位址 SHALL 被採集；位址原始值的診斷讀取（見「位址原始值」）不屬於採集。連線或模組參數變更後，採集 SHALL 於下一輪取樣使用新參數。
+通訊模組與位址的設定 SHALL 由後端既有的 NModbus 驅動執行：讀取依區段使用 Read Coils、Read Discrete Inputs、Read Input Registers、Read Holding Registers，並以模組所屬連線與 Unit ID 通訊。只有被設備點位使用（包括作為小數位、放大倍率來源）而啟用的位址 SHALL 被採集；位址原始值的診斷讀取（見「位址原始值」）不屬於採集。連線或模組參數變更後，採集 SHALL 於下一輪取樣使用新參數。各連線的採集與控制 SHALL 互不等待；同一連線同一時間只送出一個請求。
 
 #### Scenario: 透過閘道讀取不同模組
 
 - **GIVEN** 連線 192.168.10.20:502 下有 Unit ID 1 與 10 的兩個模組，各有已啟用的位址
 - **WHEN** 採集服務執行一輪取樣
 - **THEN** 系統以同一 IP 與連接埠，分別用 Unit ID 1 與 10 讀取各自的位址
+
+#### Scenario: 一條連線沒有回應
+
+- **GIVEN** 連線 A 的設備斷線，每個位址都要等到逾時；連線 B 通訊正常
+- **WHEN** 連線 B 的位址數值改變，或對連線 B 的點位送出控制
+- **THEN** 連線 B 照常每輪更新並立即寫入，不等待連線 A；連線 A 的位址於自己讀取完成後標示通訊中斷
+
+#### Scenario: 剛改過的位址還沒讀到
+
+- **WHEN** 點位改用另一個位址，而該位址所屬連線還沒讀完
+- **THEN** 系統不以該位址過去的讀值計算點位，警報維持目前狀態，讀到新值後才重新判斷
 
 #### Scenario: 未使用的位址不採集
 

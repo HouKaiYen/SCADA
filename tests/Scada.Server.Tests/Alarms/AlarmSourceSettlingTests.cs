@@ -49,4 +49,16 @@ public sealed class AlarmSourceSettlingTests
         settling.Observe([.. sources.Reverse()], T0.AddSeconds(2));
         Assert.True(settling.IsSettled(Point, T0.AddSeconds(1.5)));
     }
+
+    [Fact]
+    public void PointsStillWaitingForTheirConnectionDoNotHoldBackOthers()
+    {
+        Guid other = Guid.NewGuid();
+        AlarmSourceSettling settling = new();
+        settling.Observe([Source(T0), new AlarmSource(Rule, other, 1) { ChangedAt = T0 }], T0);
+        SamplingRound round = new(T0.AddSeconds(1), new HashSet<Guid> { Point });
+
+        Assert.False(settling.IsSettled(Point, round.StartedAtFor(Point)), "所屬連線還沒讀完");
+        Assert.True(settling.IsSettled(other, round.StartedAtFor(other)));
+    }
 }
