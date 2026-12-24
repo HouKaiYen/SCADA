@@ -624,8 +624,19 @@ export function removePoint(
   return {
     ...data,
     equipment: data.equipment.map((item) => {
+      // 伺服器不接受排列中含有不存在的點位
+      const arranged = item.cardRows?.some((row) => row.includes(pointId))
+        ? {
+            ...item,
+            cardRows: item.cardRows
+              .map((row) => row.filter((id) => id !== pointId))
+              .filter((row) => row.length > 0),
+          }
+        : item;
       const unrun =
-        item.runPointId === pointId ? { ...item, runPointId: undefined } : item;
+        arranged.runPointId === pointId
+          ? { ...arranged, runPointId: undefined }
+          : arranged;
       const cleared =
         unrun.colorTemp?.pointId === pointId
           ? { ...unrun, colorTemp: undefined }

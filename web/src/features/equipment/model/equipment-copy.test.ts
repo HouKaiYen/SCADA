@@ -99,7 +99,7 @@ describe('copyEquipment', () => {
     });
   });
 
-  it('卡片排列對應到複製出的點位', () => {
+  it('卡片排列對應到複製出的點位，顯示在平面圖旁一併複製', () => {
     const original = data.points
       .filter((p) => p.equipmentId === 'e1')
       .map((p) => p.id);
@@ -108,7 +108,7 @@ describe('copyEquipment', () => {
         ...data,
         equipment: data.equipment.map((e) =>
           e.id === 'e1'
-            ? { ...e, cardRows: [[original[1]], [original[0]]] }
+            ? { ...e, pinned: true, cardRows: [[original[1]], [original[0]]] }
             : e,
         ),
       },
@@ -120,6 +120,7 @@ describe('copyEquipment', () => {
       .filter((p) => p.equipmentId === result.equipment?.id)
       .map((p) => p.id);
     expect(result.equipment?.cardRows).toEqual([[copied[1]], [copied[0]]]);
+    expect(result.equipment?.pinned).toBe(true);
   });
 
   it('目標位址尚未建立時不複製，並列出缺少的位址', () => {

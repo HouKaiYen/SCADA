@@ -42,7 +42,7 @@
 - [x] 2d.1 前端：③ 設備卡片可拖曳與以方向鍵排列點位區塊、恢復預設，複製設備帶入排列（`card-layout.ts`、`use-card-arrange.ts`）。以 Vitest 驗證排列規則，並在瀏覽器驗證上下左右、Esc 與重新開啟後保留。
 - [x] 2d.2 前端：圖示分為雙狀態與單純圖示，新增電梯上行、下行（`icons.ts`、`IconPicker`）。以 Vitest 驗證 0、1 外觀與文字帶入。
 - [x] 2d.3 前端：「顯示在平面圖旁」設定，預設不顯示（`pinned.ts`）；兩個代碼的點位可作為狀態點位（`simulation.ts`）。以 Vitest 驗證，並在瀏覽器驗證 AC-1 標記隨開關機改變。
-- [ ] 2d.4 後端：`show_beside_plan` 與 `scada_equipment_card_cells` 隨設備 API 讀寫，移除點位時由外鍵連帶清除排列，複製與備份保留。於 3.1 的設備 BDD 一併驗證。
+- [ ] 2d.4 後端：`show_beside_plan` 與 `scada_equipment_card_cells` 隨設備 API 讀寫，移除點位時由外鍵連帶清除排列，複製與備份保留。於 3.1 的設備 BDD 一併驗證。（2026-12-24 進度：讀寫、移除點位時清除排列與複製已完成並驗證；「備份保留」要等設備納入專案備份（7.2，延後），故未勾選。）
 
 ## 3. 設備與點位 API
 
