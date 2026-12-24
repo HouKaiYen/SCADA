@@ -3373,6 +3373,9 @@
           }
         }
       },
+      "DayOfWeek": {
+        "type": "integer"
+      },
       "DecodeInput": {
         "required": [
           "mode"
@@ -5155,32 +5158,75 @@
       },
       "ScheduleServiceDefinition": {
         "required": [
-          "firstAt",
-          "weekly",
-          "holidays",
           "targets"
         ],
         "type": "object",
         "properties": {
-          "firstAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "weekly": {
-            "type": "boolean"
-          },
-          "holidays": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "date"
-            }
-          },
           "targets": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ScheduleServiceTarget"
             }
+          },
+          "holidays": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "days": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DayOfWeek"
+            }
+          },
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "entries": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ScheduleServiceEntry"
+            }
+          },
+          "firstAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "weekly": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -5211,10 +5257,60 @@
           }
         }
       },
+      "ScheduleServiceEntry": {
+        "required": [
+          "time",
+          "actions"
+        ],
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "string"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleServiceEntryAction"
+            }
+          },
+          "nextDay": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "ScheduleServiceEntryAction": {
+        "required": [
+          "target",
+          "op"
+        ],
+        "type": "object",
+        "properties": {
+          "target": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "op": {
+            "type": "string"
+          },
+          "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "ScheduleServiceTarget": {
         "required": [
-          "pointId",
-          "action"
+          "pointId"
         ],
         "type": "object",
         "properties": {
@@ -5223,7 +5319,16 @@
             "format": "uuid"
           },
           "action": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
