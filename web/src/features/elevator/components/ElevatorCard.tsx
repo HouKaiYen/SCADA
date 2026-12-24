@@ -6,7 +6,11 @@ import {
   type Simulation,
   type PointLinks,
 } from '@/features/equipment';
-import { useEquipmentDevice } from '@/features/equipment';
+import {
+  previewPermission,
+  useControlPermission,
+  useEquipmentDevice,
+} from '@/features/equipment';
 import { CameraFeed, CameraFeedDialog } from '@/features/cameras';
 import { cameraStatus, type VideoSource } from '@/features/cameras';
 import './elevator.css';
@@ -29,9 +33,11 @@ export function ElevatorCard({
 }) {
   const [sim, setSim] = useState<Simulation>({});
   const [enlarged, setEnlarged] = useState(false);
+  const permission = useControlPermission();
   const device = useEquipmentDevice({
     equipment,
     data,
+    permission: preview ? previewPermission : permission,
     sim,
     controlSummary,
     armingControl: !preview,

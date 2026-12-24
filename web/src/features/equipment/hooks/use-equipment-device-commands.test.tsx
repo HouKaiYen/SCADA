@@ -14,6 +14,7 @@ import {
 import { DeviceCard } from '@/shared/floor-plan';
 import { applyReadingChanges, applyReadings } from '../api/equipment-store';
 import { emptyAlarm, type EquipmentData } from '../model/equipment';
+import { previewPermission } from '../model/control-permission';
 import { useEquipmentDevice } from './use-equipment-device';
 import { settleTime } from './use-sent-values';
 
@@ -60,6 +61,7 @@ function Card() {
   const device = useEquipmentDevice({
     data,
     equipment: data.equipment[0]!,
+    permission: previewPermission,
     controlSummary: () => null,
   });
   return <DeviceCard device={device} />;

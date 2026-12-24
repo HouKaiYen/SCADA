@@ -59,6 +59,7 @@ import {
   type Simulation,
 } from '../model/simulation';
 import { canWrite, isBitArea } from '@/features/communication';
+import type { ControlPermission } from '../model/control-permission';
 import type { PointLinks } from '../model/point-links';
 
 const numericReading = (value: number | string | undefined) =>
@@ -100,6 +101,8 @@ export function useEquipmentDevice({
 
 type DeviceOptions = {
   data: EquipmentData;
+  /** 沒有權限的控制不顯示，可控制點位改以讀值呈現 */
+  permission: ControlPermission;
   /** 點位總表的模擬值；設備與點位頁不提供模擬 */
   sim?: Simulation;
   /** 監控畫面：切換警報開關前確認，確認後送出命令並顯示伺服器的開關狀態 */
@@ -119,6 +122,7 @@ const noSimulation: Simulation = {};
 
 export function useEquipmentDevices({
   data,
+  permission,
   sim = noSimulation,
   armingControl,
   onArm,
@@ -223,11 +227,14 @@ export function useEquipmentDevices({
       ? points.filter(({ id }) => id === onlyPointId)
       : points;
     const runPoint = points.find((item) => item.id === equipment.runPointId);
-    const controlPoints = shown.filter((point) => point.writable);
+    const controllable = (point: Point) =>
+      point.writable && permission.point(equipment, point);
+    const controlPoints = shown.filter(controllable);
     // 具備警報開關的點位：開關顯示在卡片控制區，以點位名稱標示
     const armingPoints = shown.filter(
       (point) => point.alarm.enabled && point.alarm.armingSwitch,
     );
+    const canArm = permission.arming(equipment);
     const actualText = (point: Point) => {
       const feedback = points.find((item) => item.id === point.feedbackPointId);
       if (!feedback)
@@ -277,7 +284,7 @@ export function useEquipmentDevices({
     };
 
     const floorPoints: FloorPoint[] = shown
-      .filter((point) => !point.writable)
+      .filter((point) => !controllable(point))
       .map((point) => {
         const offline = isOffline(point);
         const value = simValue(point, sim, liveReadings);
@@ -377,19 +384,29 @@ export function useEquipmentDevices({
                   const unknown = armingControl && !state;
                   return (
                     <div key={`arm-${point.id}`} className="device-control">
-                      <ControlSwitch
-                        label={`${label} ${rangeLabel(point, data)} 警報開關`}
-                        on={armed}
-                        onToggle={() =>
-                          armingControl
-                            ? requestArming(equipment, point, !armed)
-                            : onArm?.(point.id, !armed)
-                        }
-                        onText="警報開啟"
-                        offText="警報關閉"
-                        disabled={unknown}
-                        text={unknown ? '狀態未知' : undefined}
-                      />
+                      {canArm ? (
+                        <ControlSwitch
+                          label={`${label} ${rangeLabel(point, data)} 警報開關`}
+                          on={armed}
+                          onToggle={() =>
+                            armingControl
+                              ? requestArming(equipment, point, !armed)
+                              : onArm?.(point.id, !armed)
+                          }
+                          onText="警報開啟"
+                          offText="警報關閉"
+                          disabled={unknown}
+                          text={unknown ? '狀態未知' : undefined}
+                        />
+                      ) : (
+                        <strong>
+                          {unknown
+                            ? '狀態未知'
+                            : armed
+                              ? '警報開啟'
+                              : '警報關閉'}
+                        </strong>
+                      )}
                       <span className="device-control__feedback">{label}</span>
                       {armingControl && (
                         <span className="device-control__feedback">

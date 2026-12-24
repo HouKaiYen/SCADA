@@ -4,12 +4,15 @@ import {
   liveReadings,
   loadEquipmentData,
   switchValue,
+  useControlPermission,
   useSentValues,
 } from '@/features/equipment';
 import {
   lightingColorTemps,
   lightingDimmers,
   lightingSwitches,
+  permittedDimmers,
+  permittedSwitches,
 } from '../model/lighting';
 
 /**
@@ -18,6 +21,7 @@ import {
  */
 export function useLightingControls(pageId: string) {
   const data = loadEquipmentData();
+  const permission = useControlPermission();
   const commands = useSentValues<boolean>();
   const levels = useSentValues<number>();
   const [controlError, setControlError] = useState<string>();
@@ -53,5 +57,12 @@ export function useLightingControls(pageId: string) {
     reportFailure(levels.send(id, value, value));
   }
 
-  return { switches, dimmers, colorTemps, toggle, dim, controlError };
+  return {
+    switches: permittedSwitches(switches, data, permission),
+    dimmers: permittedDimmers(dimmers, data, permission),
+    colorTemps: permittedDimmers(colorTemps, data, permission),
+    toggle,
+    dim,
+    controlError,
+  };
 }

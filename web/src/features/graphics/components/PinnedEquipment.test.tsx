@@ -4,7 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
-import { sessionQuery } from '@/features/auth';
+import { grantsQuery, sessionQuery } from '@/features/auth';
 import { pageScreensQuery } from '@/features/equipment';
 import { PinnedEquipment } from './PinnedCards';
 
@@ -64,6 +64,13 @@ it('顯示在平面圖旁的保全設備固定列出開關、最後變更來源�
     username: 'operator',
     canControl: true,
   } as never);
+  client.setQueryData(grantsQuery.queryKey, {
+    fullAccess: false,
+    subsystems: [
+      { id: 'safety', actions: ['view', 'controlStart', 'controlStop'] },
+    ],
+    devices: [],
+  });
   await client.fetchQuery(pageScreensQuery('safety', ['p'], true));
   render(
     <QueryClientProvider client={client}>

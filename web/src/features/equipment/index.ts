@@ -49,6 +49,11 @@ export {
   useEquipmentDevice,
   useEquipmentDevices,
 } from './hooks/use-equipment-device';
+export { useControlPermission } from './hooks/use-control-permission';
+export {
+  previewPermission,
+  type ControlPermission,
+} from './model/control-permission';
 export { addressUsage } from './model/address-usage';
 export {
   applyAlarmDefaults,

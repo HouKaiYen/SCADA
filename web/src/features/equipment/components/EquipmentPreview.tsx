@@ -1,6 +1,7 @@
 import { DeviceCard, summarizeDevice, StatusMarker } from '@/shared/floor-plan';
 import type { Equipment, EquipmentData } from '../model/equipment';
 import { useEquipmentDevice } from '../hooks/use-equipment-device';
+import { previewPermission } from '../model/control-permission';
 import type { PointLinks } from '../model/point-links';
 import './equipment.css';
 
@@ -15,7 +16,10 @@ export function EquipmentPreview({
   onArrange: (rows: string[][] | undefined) => void;
   controlSummary: PointLinks['controlSummary'];
 }) {
-  const device = useEquipmentDevice(props);
+  const device = useEquipmentDevice({
+    ...props,
+    permission: previewPermission,
+  });
   const summary = summarizeDevice(device);
 
   return (
