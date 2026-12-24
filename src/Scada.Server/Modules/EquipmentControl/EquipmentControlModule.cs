@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Audit;
 using Scada.Server.Modules.EquipmentControl.Interlocks;
 using Scada.Server.Modules.EquipmentControl.Schedules;
 
@@ -14,5 +15,7 @@ internal static class EquipmentControlModule
         services.AddScoped<ScheduleService>();
         services.AddScoped<EquipmentInterlockSettings>();
         services.AddHostedService<EquipmentInterlockWorker>();
+        services.AddScoped<IAuditTargetNameSource, ControlAuditTargetNames>();
+        services.AddScoped<IAuditEntrySource, ControlAuditEntrySource>();
     }
 }

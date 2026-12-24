@@ -1,4 +1,5 @@
 using Scada.Server.Modules.Acquisition.Bacnet;
+using Scada.Server.Modules.Audit;
 using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Acquisition.Modbus;
 
@@ -23,5 +24,6 @@ internal static class AcquisitionModule
         services.AddScoped<AcquisitionService>();
         services.AddScoped<ModbusConfigurationService>();
         services.AddScoped<Status.CommunicationStatusService>();
+        services.AddScoped<IAuditTargetNameSource, ModbusAuditTargetNames>();
     }
 }

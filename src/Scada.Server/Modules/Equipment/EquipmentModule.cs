@@ -1,3 +1,5 @@
+using Scada.Server.Modules.Audit;
+
 namespace Scada.Server.Modules.Equipment;
 
 internal static class EquipmentModule
@@ -8,5 +10,6 @@ internal static class EquipmentModule
         services.AddScoped<EquipmentPointStore>();
         services.AddScoped<EquipmentService>();
         services.AddScoped<EquipmentPointService>();
+        services.AddScoped<IAuditTargetNameSource, EquipmentAuditTargetNames>();
     }
 }
