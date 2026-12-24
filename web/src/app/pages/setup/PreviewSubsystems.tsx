@@ -26,6 +26,7 @@ import {
   validatePageNames,
 } from '@/features/site';
 import { hasPages, subsystems } from '@/features/subsystems';
+import { PublicViewSection } from './PublicViewSection';
 
 const subsystemIds = subsystems.map((item) => item.id);
 
@@ -220,6 +221,11 @@ function SubsystemSettingsForm({
                 : draft.subsystemPages,
           })
         }
+      />
+      <PublicViewSection
+        subsystems={sortByOrder(subsystems, draft.order, ({ id }) => id).filter(
+          ({ id }) => draft.enabled[id],
+        )}
       />
       <div className="wide site-settings-actions">
         <button className="primary" disabled={save.isPending}>
