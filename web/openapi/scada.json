@@ -6172,6 +6172,12 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

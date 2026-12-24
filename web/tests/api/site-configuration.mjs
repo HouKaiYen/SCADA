@@ -45,8 +45,8 @@ export async function verifySiteConfiguration(url, administrator, client) {
   const expected = {
     revision: 1,
     plans: [],
-    pages: [{ id: b1, name: 'B1', planId: null }, { id: f1, name: '1F', planId: null },
-      { id: f2, name: '冰水系統圖', planId: null }],
+    pages: [{ id: b1, name: 'B1' }, { id: f1, name: '1F' }, { id: f2, name: '冰水系統圖' }]
+      .map(page => ({ ...page, planId: null, kind: 'plan' })),
     subsystems: [...['parking', 'hvac', 'lighting'], ...subsystemIds.filter(id => !['parking', 'hvac', 'lighting'].includes(id))]
       .map(id => ({
         id,
@@ -98,7 +98,7 @@ export async function verifySiteConfiguration(url, administrator, client) {
   assert.equal(swapped.status, 200, '頁面互換名稱並刪除已取消配置的頁面');
   const swappedBody = await swapped.json();
   assert.equal(swappedBody.revision, 2);
-  assert.deepEqual(swappedBody.pages, renamed.pages.map(page => ({ ...page, planId: null })));
+  assert.deepEqual(swappedBody.pages, renamed.pages.map(page => ({ ...page, planId: null, kind: 'plan' })));
   const stale = await save(administrator, renamed);
   assert.equal(stale.status, 409, '舊 revision');
   assert.ok(stale.headers.get('content-type').startsWith('application/problem+json'));
@@ -167,7 +167,8 @@ export async function verifySiteConfiguration(url, administrator, client) {
   const withPlans = await save(administrator, shared);
   assert.equal(withPlans.status, 200);
   const withPlansBody = await withPlans.json();
-  assert.deepEqual(withPlansBody.pages, shared.pages, '兩個頁面共用同一張圖');
+  const asPlan = list => list.map(page => ({ ...page, kind: 'plan' }));
+  assert.deepEqual(withPlansBody.pages, asPlan(shared.pages), '兩個頁面共用同一張圖');
   assert.deepEqual(withPlansBody.plans, [{ id: pngPlan.id, name: 'floor.png', width: 40, height: 20 }],
     '只列出頁面使用中的圖，附名稱與尺寸');
   assert.deepEqual(withPlansBody.subsystems.slice(0, 3).map(item => item.id), ['water', 'parking', 'energy'], '順序依儲存順序');
@@ -181,7 +182,7 @@ export async function verifySiteConfiguration(url, administrator, client) {
     ...shared, revision: 3, pages: [{ ...shared.pages[0], planId: null }, shared.pages[1]],
   });
   assert.equal(removed.status, 200);
-  assert.deepEqual((await removed.json()).pages, [{ ...shared.pages[0], planId: null }, shared.pages[1]]);
+  assert.deepEqual((await removed.json()).pages, asPlan([{ ...shared.pages[0], planId: null }, shared.pages[1]]));
   assert.equal((await plan(administrator, pngPlan.id)).status, 200, '仍有頁面使用的圖不被清除');
 
   // 儲存時清除沒有頁面使用且上傳超過一天的圖檔；剛上傳、尚未儲存的圖保留
@@ -199,6 +200,36 @@ export async function verifySiteConfiguration(url, administrator, client) {
       'audit ' + outcome);
   }
   console.log('PASS: site-floor-config / audit records accepted and rejected saves');
+  // 點位總表（add-point-board-pages 2.2）
+  const before = await read(administrator);
+  const board = { id: crypto.randomUUID(), name: '消防總表', kind: 'board' };
+  const withBoard = {
+    pages: [...before.pages, board],
+    subsystems: before.subsystems.map(item => item.id === 'fire' ? { id: 'fire', enabled: true, pageIds: [board.id] } : item),
+  };
+  const put = async (pages, cookie = administrator) =>
+    save(cookie, { revision: (await read(administrator)).revision, pages, subsystems: withBoard.subsystems });
+  assert.equal((await put(withBoard.pages, operator)).status, 403);
+  const added = await put(withBoard.pages);
+  assert.equal(added.status, 200, await added.clone().text());
+  const stored = [...before.pages, { ...board, planId: null }];
+  assert.deepEqual((await added.json()).pages, stored);
+  assert.deepEqual((await read(operator)).pages, stored);
+  const revision = (await read(administrator)).revision;
+  const refused = (pages, code) => rejected({ revision, pages, subsystems: withBoard.subsystems }, { target: 'page', code });
+  await refused([...before.pages, { ...board, planId: pngPlan.id }], 'boardPlan');
+  await refused([...before.pages, { ...board, kind: 'plan' }], 'kindChanged');
+  await refused([...before.pages, { id: board.id, name: board.name }], 'kindChanged');
+  await refused([{ ...before.pages[0], planId: null, kind: 'board' }, ...before.pages.slice(1), board], 'kindChanged');
+  await refused([...withBoard.pages, { id: crypto.randomUUID(), name: '其他', kind: 'map' }], 'invalidKind');
+  const equipment = await fetch(url + '/api/equipment', {
+    method: 'POST', headers: json(administrator),
+    body: JSON.stringify({ name: '總表上的設備', subsystemId: 'fire', pageId: board.id }),
+  });
+  assert.equal(equipment.status, 400);
+  assert.deepEqual((await equipment.json()).details.map(item => item.code), ['boardPage']);
+  assert.equal((await save(administrator, { revision, pages: before.pages, subsystems: before.subsystems })).status, 200);
+  console.log('PASS: point-board / board pages have no plan, keep their kind and cannot hold equipment');
   return { pages: { b1, f1 } };
 }
 

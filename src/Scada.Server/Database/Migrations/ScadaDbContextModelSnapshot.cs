@@ -1245,6 +1245,36 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.EquipmentPlacement", b =>
+                {
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipment_id")
+                        .HasComment("設備識別碼");
+
+                    b.Property<string>("SubsystemId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subsystem_id")
+                        .HasComment("出現在哪個子系統");
+
+                    b.Property<Guid>("PageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("page_id")
+                        .HasComment("出現在哪個平面圖頁");
+
+                    b.HasKey("EquipmentId", "SubsystemId", "PageId")
+                        .HasName("pk_equipment_placements");
+
+                    b.HasIndex("SubsystemId", "PageId")
+                        .HasDatabaseName("ix_equipment_placements_page");
+
+                    b.ToTable("scada_equipment_placements", null, t =>
+                        {
+                            t.HasComment("設備另外出現的平面圖頁（所在頁面記在設備本身）");
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Equipment.EquipmentPoint", b =>
                 {
                     b.Property<Guid>("PointId")
@@ -1456,6 +1486,36 @@ namespace Scada.Server.Database.Migrations
                             t.HasComment("點位警報開關的目前狀態；沒有資料時視為開啟");
 
                             t.HasCheckConstraint("ck_point_arming_source", "source IN ('manual', 'schedule', 'interlock')");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.PointPlacement", b =>
+                {
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id")
+                        .HasComment("設備點位識別碼");
+
+                    b.Property<string>("SubsystemId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subsystem_id")
+                        .HasComment("出現在哪個子系統");
+
+                    b.Property<Guid>("PageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("page_id")
+                        .HasComment("出現在哪個平面圖頁");
+
+                    b.HasKey("PointId", "SubsystemId", "PageId")
+                        .HasName("pk_point_placements");
+
+                    b.HasIndex("SubsystemId", "PageId")
+                        .HasDatabaseName("ix_point_placements_page");
+
+                    b.ToTable("scada_point_placements", null, t =>
+                        {
+                            t.HasComment("單一設備點位另外出現的平面圖頁");
                         });
                 });
 
@@ -2002,7 +2062,7 @@ namespace Scada.Server.Database.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("layout")
-                        .HasComment("版面內容 {lights 燈具}；設備與點位的位置另存標記表");
+                        .HasComment("版面內容：平面圖頁為 {lights 燈具}（設備與點位位置另存標記表），點位總表為 {sections 分區與格子}");
 
                     b.Property<int>("Version")
                         .IsConcurrencyToken()
@@ -2415,6 +2475,15 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("id")
                         .HasComment("頁面識別碼");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasDefaultValue("plan")
+                        .HasColumnName("kind")
+                        .HasComment("頁面類型：plan 平面圖、board 點位總表；建立後不可變更");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -2441,6 +2510,10 @@ namespace Scada.Server.Database.Migrations
                     b.ToTable("site_pages", null, t =>
                         {
                             t.HasComment("案場頁面：樓層、棟別樓層、機房或系統圖，全案場共用一份清單");
+
+                            t.HasCheckConstraint("ck_site_pages_board_plan", "kind <> 'board' OR plan_id IS NULL");
+
+                            t.HasCheckConstraint("ck_site_pages_kind", "kind IN ('plan', 'board')");
 
                             t.HasCheckConstraint("ck_site_pages_name", "length(trim(name)) > 0");
                         });
@@ -2837,6 +2910,23 @@ namespace Scada.Server.Database.Migrations
                         .HasConstraintName("fk_equipment_lighting_switch");
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.EquipmentPlacement", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentItem", null)
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_equipment_placements_equipment");
+
+                    b.HasOne("Scada.Server.Modules.Site.SiteSubsystemPage", null)
+                        .WithMany()
+                        .HasForeignKey("SubsystemId", "PageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_equipment_placements_subsystem_page");
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Equipment.EquipmentPoint", b =>
                 {
                     b.HasOne("Scada.Server.Modules.Equipment.EquipmentItem", null)
@@ -2878,6 +2968,23 @@ namespace Scada.Server.Database.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_point_arming_alarm");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.PointPlacement", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentPoint", null)
+                        .WithMany()
+                        .HasForeignKey("PointId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_point_placements_point");
+
+                    b.HasOne("Scada.Server.Modules.Site.SiteSubsystemPage", null)
+                        .WithMany()
+                        .HasForeignKey("SubsystemId", "PageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_point_placements_subsystem_page");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Equipment.PointState", b =>

@@ -45,10 +45,16 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
     /// <summary>子系統是否使用頁面；能源管理以卡片顯示，設備不指定頁面。</summary>
     internal static bool UsesPages(string subsystemId) => !WithoutPages.Contains(subsystemId);
 
+    /// <summary>有自己畫面、不在平面圖放設備標記的子系統，與前端 equipment-pages.ts 一致。</summary>
+    private static readonly string[] OwnScreens = ["lighting", "surveillance", "energy", "elevator"];
+
+    /// <summary>子系統的平面圖頁能否另外放置設備與點位。</summary>
+    internal static bool HasEquipmentPlan(string subsystemId) => !OwnScreens.Contains(subsystemId);
+
     private const int MaxPages = 1000;
     private const int MaxNameLength = 64;
 
-    internal sealed record PageInput(Guid? Id, string? Name, Guid? PlanId = null);
+    internal sealed record PageInput(Guid? Id, string? Name, Guid? PlanId = null, string? Kind = null);
     internal sealed record SubsystemInput(string? Id, bool? Enabled, Guid[]? PageIds);
     /// <summary><c>RemoveLayouts</c> 為 true 表示使用者已確認刪除取消使用頁面的圖控版面。</summary>
     internal sealed record Edit(int? Revision, PageInput[]? Pages, SubsystemInput[]? Subsystems,
@@ -87,7 +93,7 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
         List<SiteSubsystemPage> existingLinks = await database.Set<SiteSubsystemPage>().ToListAsync(token);
         List<SitePage> storedPages = await database.Set<SitePage>().AsNoTracking().OrderBy(page => page.SortOrder)
             .ToListAsync(token);
-        Dictionary<Guid, string> existingPages = storedPages.ToDictionary(page => page.Id, page => page.Name);
+        Dictionary<Guid, SitePage> existingPages = storedPages.ToDictionary(page => page.Id);
         HashSet<Guid> knownPlans = [.. await database.Set<SitePlan>().Select(plan => plan.Id).ToListAsync(token)];
         ValidationFailure failure = Validate(pages, subsystems, existingPages, knownPlans);
         if (failure.HasErrors)
@@ -186,7 +192,7 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
         OperationResult.ConflictBecause("inUse", "仍有設備使用中，請先移動或刪除設備。", equipment: displaced);
 
     private static ValidationFailure Validate(PageInput[] pages, SubsystemInput[] subsystems,
-        Dictionary<Guid, string> existingPages, HashSet<Guid> knownPlans)
+        Dictionary<Guid, SitePage> existingPages, HashSet<Guid> knownPlans)
     {
         ValidationFailure failure = new();
         List<Error> details = [];
@@ -212,6 +218,19 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
             if (page.PlanId is { } planId && !knownPlans.Contains(planId))
             {
                 Reject($"pages[{index}].planId", "平面圖不存在，請重新上傳", new Error("page", id, "unknownPlan"));
+            }
+            string kind = page.Kind ?? SitePage.Plan;
+            if (kind is not (SitePage.Plan or SitePage.Board))
+            {
+                Reject($"pages[{index}].kind", "頁面類型只能是平面圖或點位總表", new Error("page", id, "invalidKind"));
+            }
+            else if (existingPages.TryGetValue(page.Id.Value, out SitePage? stored) && stored.Kind != kind)
+            {
+                Reject($"pages[{index}].kind", "頁面類型建立後不可變更", new Error("page", id, "kindChanged"));
+            }
+            else if (kind == SitePage.Board && page.PlanId is not null)
+            {
+                Reject($"pages[{index}].planId", "點位總表不能設定平面圖", new Error("page", id, "boardPlan"));
             }
             if (name.Length == 0)
             {
@@ -250,12 +269,12 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
             }
             foreach (Guid pageId in subsystem.PageIds!.Distinct().Where(pageId => !pageIds.Contains(pageId)))
             {
-                if (existingPages.TryGetValue(pageId, out string? removed))
+                if (existingPages.TryGetValue(pageId, out SitePage? removed))
                 {
                     removedInUse.TryAdd(pageId, []);
                     removedInUse[pageId].Add(id);
                     failure.Add($"subsystems[{index}].pageIds",
-                        $"頁面「{removed}」已從清單刪除，但子系統「{SubsystemNames[id]}」仍配置此頁面");
+                        $"頁面「{removed.Name}」已從清單刪除，但子系統「{SubsystemNames[id]}」仍配置此頁面");
                 }
                 else
                 {
@@ -272,7 +291,8 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
 
     private static Plan ToPlan(PageInput[] pages, SubsystemInput[] subsystems)
     {
-        SitePage[] sitePages = [.. pages.Select((page, index) => new SitePage(page.Id!.Value, page.Name!.Trim(), index, page.PlanId))];
+        SitePage[] sitePages = [.. pages.Select((page, index) => new SitePage(page.Id!.Value, page.Name!.Trim(), index, page.PlanId,
+            page.Kind ?? SitePage.Plan))];
         // 順序依請求中的排列；沒有列出的子系統依預設順序接在後面。
         string[] order = [.. subsystems.Select(item => item.Id!).Distinct().Concat(SubsystemIds).Distinct()];
         SiteSubsystem[] siteSubsystems = [.. subsystems.GroupBy(item => item.Id!).Select(group => group.First())
@@ -363,7 +383,7 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
         {
             revision,
             plans,
-            pages = pages.Select(page => new { page.Id, page.Name, page.PlanId }),
+            pages = pages.Select(page => new { page.Id, page.Name, page.PlanId, page.Kind }),
             // 尚未儲存過順序時依預設順序；已儲存者依 sort_order。
             subsystems = SubsystemIds.Select((id, index) => (id, index))
                 .Where(item => only is null || only.Contains(item.id))

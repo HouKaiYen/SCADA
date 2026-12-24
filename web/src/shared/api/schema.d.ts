@@ -4545,6 +4545,7 @@ export interface components {
       name: null | string;
       /** Format: uuid */
       planId?: null | string;
+      kind?: null | string;
     };
     SiteConfigurationServiceSubsystemInput: {
       id: null | string;
