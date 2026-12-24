@@ -12,7 +12,8 @@ namespace Scada.Server.Modules.Graphics;
 [Controller]
 [Route("api/subsystem-graphics/{subsystemId}")]
 [Authorize]
-internal sealed class SubsystemGraphicsController(SubsystemGraphicsService graphics, RoleAccess access) : ControllerBase
+internal sealed class SubsystemGraphicsController(SubsystemGraphicsService graphics, PointBoardService boards,
+    RoleAccess access) : ControllerBase
 {
     [HttpGet("pages/{pageId:guid}")]
     [AllowViewing]
@@ -32,6 +33,26 @@ internal sealed class SubsystemGraphicsController(SubsystemGraphicsService graph
         [FromBody] SubsystemGraphicsService.LayoutInput input, CancellationToken token)
     {
         return graphics.SaveLayoutAsync(subsystemId, pageId, input, token).ToHttpAsync();
+    }
+
+    [HttpGet("pages/{pageId:guid}/board")]
+    [AllowViewing]
+    [AllowVisitor]
+    public async Task<IResult> GetBoardAsync([FromRoute] string subsystemId, [FromRoute] Guid pageId, CancellationToken token)
+    {
+        return await access.CanViewPageAsync(User, RoleAccess.Slug(subsystemId, pageId), token)
+            ? await boards.GetAsync(subsystemId, pageId,
+                VisitorPrincipal.Is(User) ? await access.VisibleSubsystemsAsync(User, token) : null, token).ToHttpAsync()
+            : Results.StatusCode(403);
+    }
+
+    [HttpPut("pages/{pageId:guid}/board")]
+    [Authorize(Policy = AccountsModule.Import)]
+    [AuditedOperation("graphics.layout-save", "graphic-page")]
+    public Task<IResult> SaveBoardAsync([FromRoute] string subsystemId, [FromRoute] Guid pageId,
+        [FromBody] PointBoardInput input, CancellationToken token)
+    {
+        return boards.SaveAsync(subsystemId, pageId, input, token).ToHttpAsync();
     }
 
     [HttpGet("settings")]

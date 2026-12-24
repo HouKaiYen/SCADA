@@ -22,6 +22,7 @@ const viewable = [
   'GET /api/site/configuration',
   'GET /api/site/plans/{id}',
   'GET /api/subsystem-graphics/{subsystemId}/pages/{pageId}',
+  'GET /api/subsystem-graphics/{subsystemId}/pages/{pageId}/board',
   'GET /api/subsystem-graphics/{subsystemId}/settings',
 ];
 /** 本來就不需登入的端點。 */
@@ -145,6 +146,14 @@ async function prepare({ url, client: database, shared }) {
     positions: [open, closed].flatMap(area => [{ equipmentId: area.equipment, x: 1, y: 1 },
       { equipmentId: 'point:' + area.point, x: 2, y: 2 }]) })).status, 200);
 
+  // 開放子系統的點位總表上混入未開放的設備、點位與警報群組
+  const board = crypto.randomUUID();
+  await database.query(`INSERT INTO site_pages (id, name, sort_order, kind) VALUES ($1, 'public-open-board', 0, 'board')`, [board]);
+  await database.query(`INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ('water', $1)`, [board]);
+  const items = [open, closed].flatMap(area => [{ kind: 'equipment', id: area.equipment }, { kind: 'point', id: area.point }]);
+  assert.equal((await api(`/api/subsystem-graphics/water/pages/${board}/board`, engineer, 'PUT', { version: 0,
+    sections: [{ id: 'all', title: 'public-open-section', items: [...items, { kind: 'group', id: `${secret}-group` }] }] })).status, 200);
+
   // 開放點位的警報開關，供排程的下一次執行
   await database.query(
     `INSERT INTO scada_point_alarms (point_id, enabled, condition, threshold, text, level, arming_switch)
@@ -168,13 +177,13 @@ async function prepare({ url, client: database, shared }) {
   const [openAlarm] = await alarmsOf(api, engineer, open);
   const [closedAlarm] = await alarmsOf(api, engineer, closed);
   assert.equal((await api(`/api/alarms/${openAlarm.id}/acknowledgement`, engineer, 'PUT')).status, 204);
-  shared.publicView = { open, closed, schedules, openAlarm: openAlarm.id, closedAlarm: closedAlarm.id };
+  shared.publicView = { open, closed, board, schedules, openAlarm: openAlarm.id, closedAlarm: closedAlarm.id };
 }
 
 async function verifyEndpoints({ url, shared }) {
   const api = client(url);
   const engineer = await signIn(api);
-  const { open, schedules, openAlarm } = shared.publicView;
+  const { open, board, schedules, openAlarm } = shared.publicView;
   await publish(api, engineer, ['water']);
 
   const ids = { '/api/alarms/{id}': openAlarm, '/api/control/schedules/{id}': schedules.open,
@@ -185,7 +194,7 @@ async function verifyEndpoints({ url, shared }) {
     for (const method of Object.keys(operations)) {
       const name = `${method.toUpperCase()} ${path}`;
       const target = path.replace('{subsystemId}', 'water').replace('{screen}', `page:water:${open.page}`)
-        .replace('{pageId}', open.page).replace('{pointId}', open.point).replace('{slug}', 'demo-fan')
+        .replace('{pageId}', path.endsWith('/board') ? board : open.page).replace('{pointId}', open.point).replace('{slug}', 'demo-fan')
         .replace('{id}', ids[path] ?? crypto.randomUUID()).replace(/\{[^}]+\}/g, crypto.randomUUID());
       const response = await api(target, undefined, method.toUpperCase(),
         method === 'get' || method === 'delete' ? undefined : {});
@@ -205,7 +214,7 @@ async function verifyEndpoints({ url, shared }) {
 async function verifyContent({ url, shared }) {
   const api = client(url);
   const engineer = await signIn(api);
-  const { open, closed, schedules, openAlarm, closedAlarm } = shared.publicView;
+  const { open, closed, board, schedules, openAlarm, closedAlarm } = shared.publicView;
   /** 以訪客身分讀取；回應不得含有未開放子系統的任何內容。 */
   const read = async (path, status = 200) => {
     const response = await api(path);
@@ -233,6 +242,8 @@ async function verifyContent({ url, shared }) {
   const layout = await read(`/api/subsystem-graphics/water/pages/${open.page}`);
   assert.deepEqual(layout.positions.map(item => item.equipmentId).sort(),
     [open.equipment, 'point:' + open.point].sort());
+  const boardContent = await read(`/api/subsystem-graphics/water/pages/${board}/board`);
+  assert.deepEqual(boardContent.sections[0].items.map(item => item.id), [open.equipment, open.point]);
   await read('/api/subsystem-graphics/water/settings');
   await read(`/api/subsystem-graphics/safety/pages/${closed.page}`, 403);
   await read('/api/subsystem-graphics/safety/settings', 403);
