@@ -971,6 +971,52 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.ColorTempStep", b =>
+                {
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipment_id")
+                        .HasComment("設備識別碼");
+
+                    b.Property<int>("StepOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("step_order")
+                        .HasComment("檔位的顯示順序，由左到右，0 起算");
+
+                    b.Property<double>("Kelvin")
+                        .HasColumnType("double precision")
+                        .HasColumnName("kelvin")
+                        .HasComment("此檔位的色溫（K）");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("name")
+                        .HasComment("檔位名稱，顯示在按鈕上；空白時顯示色溫");
+
+                    b.Property<double>("Value")
+                        .HasColumnType("double precision")
+                        .HasColumnName("value")
+                        .HasComment("按下此檔位時寫入色溫點位的值；同設備內不可重複");
+
+                    b.HasKey("EquipmentId", "StepOrder")
+                        .HasName("pk_equipment_color_temp_steps");
+
+                    b.HasIndex("EquipmentId", "Value")
+                        .IsUnique()
+                        .HasDatabaseName("ux_equipment_color_temp_steps_value");
+
+                    b.ToTable("scada_equipment_color_temp_steps", null, t =>
+                        {
+                            t.HasComment("按鍵色溫的檔位；每個檔位有名稱、按下時寫入的值與對應的色溫");
+
+                            t.HasCheckConstraint("ck_equipment_color_temp_steps_kelvin", "kelvin > 0");
+
+                            t.HasCheckConstraint("ck_equipment_color_temp_steps_order", "step_order >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Equipment.DimmerStep", b =>
                 {
                     b.Property<Guid>("EquipmentId")
@@ -1125,6 +1171,37 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("equipment_id")
                         .HasComment("設備識別碼");
 
+                    b.Property<double?>("ColorTempKelvinMax")
+                        .HasColumnType("double precision")
+                        .HasColumnName("color_temp_kelvin_max")
+                        .HasComment("最大寫入值對應的色溫（K）；按鍵色溫為空");
+
+                    b.Property<double?>("ColorTempKelvinMin")
+                        .HasColumnType("double precision")
+                        .HasColumnName("color_temp_kelvin_min")
+                        .HasComment("最小寫入值對應的色溫（K）；按鍵色溫為空");
+
+                    b.Property<double?>("ColorTempMax")
+                        .HasColumnType("double precision")
+                        .HasColumnName("color_temp_max")
+                        .HasComment("無段色溫的最大寫入值；須大於最小寫入值，按鍵色溫為空");
+
+                    b.Property<double?>("ColorTempMin")
+                        .HasColumnType("double precision")
+                        .HasColumnName("color_temp_min")
+                        .HasComment("無段色溫的最小寫入值；按鍵色溫為空");
+
+                    b.Property<string>("ColorTempMode")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("color_temp_mode")
+                        .HasComment("色溫方式：stepless 無段（滑桿）、steps 按鍵（檔位）；空值為沒有色溫");
+
+                    b.Property<Guid?>("ColorTempPointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("color_temp_point_id")
+                        .HasComment("色溫點位：可控制的點位；須為同設備的點位且不與開關、調光相同，空值為尚未綁定位址");
+
                     b.Property<double?>("DimmerMax")
                         .HasColumnType("double precision")
                         .HasColumnName("dimmer_max")
@@ -1156,7 +1233,11 @@ namespace Scada.Server.Database.Migrations
 
                     b.ToTable("scada_equipment_lighting", null, t =>
                         {
-                            t.HasComment("照明設備的功能格綁定（開關控制與調光）；沒有資料列代表沒有設定，狀態顯示沿用設備的運轉狀態點位");
+                            t.HasComment("照明設備的功能格綁定（開關控制、調光與色溫）；沒有資料列代表沒有設定，狀態顯示沿用設備的運轉狀態點位");
+
+                            t.HasCheckConstraint("ck_equipment_lighting_color_temp_mode", "color_temp_mode IN ('stepless', 'steps')");
+
+                            t.HasCheckConstraint("ck_equipment_lighting_color_temp_range", "color_temp_mode IS DISTINCT FROM 'stepless' OR (color_temp_min IS NOT NULL AND color_temp_max IS NOT NULL AND color_temp_min < color_temp_max AND color_temp_kelvin_min IS NOT NULL AND color_temp_kelvin_max IS NOT NULL AND color_temp_kelvin_min > 0 AND color_temp_kelvin_max > 0)");
 
                             t.HasCheckConstraint("ck_equipment_lighting_mode", "dimmer_mode IN ('stepless', 'steps')");
 
@@ -1487,7 +1568,7 @@ namespace Scada.Server.Database.Migrations
                     b.Property<string>("Reason")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
-                        .HasComment("未執行或失敗原因：holiday 假日例外、invalidTarget 對象或值無效、forbidden 權限不足、superseded 被同時的指令覆蓋、writeFailed 寫入失敗、timedOut 回饋逾時、missed 停機錯過、inputUnavailable 輸入資料不可用、oscillation 震盪暫停");
+                        .HasComment("未執行或失敗原因：holiday 假日例外、invalidTarget 對象或值無效、forbidden 權限不足、superseded 被同時的指令覆蓋、writeFailed 寫入失敗、timedOut 回饋逾時、missed 停機錯過、inputUnavailable 輸入資料不可用、oscillation 震盪暫停、outOfRange 超出設定範圍");
 
                     b.Property<Guid?>("ScheduleId")
                         .HasColumnType("uuid")
@@ -2505,6 +2586,16 @@ namespace Scada.Server.Database.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.ColorTempStep", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentLighting", null)
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_equipment_color_temp_steps_lighting");
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Equipment.DimmerStep", b =>
                 {
                     b.HasOne("Scada.Server.Modules.Equipment.EquipmentLighting", null)
@@ -2549,6 +2640,12 @@ namespace Scada.Server.Database.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_equipment_lighting_equipment");
+
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentPoint", null)
+                        .WithMany()
+                        .HasForeignKey("EquipmentId", "ColorTempPointId")
+                        .HasPrincipalKey("EquipmentId", "PointId")
+                        .HasConstraintName("fk_equipment_lighting_color_temp");
 
                     b.HasOne("Scada.Server.Modules.Equipment.EquipmentPoint", null)
                         .WithMany()

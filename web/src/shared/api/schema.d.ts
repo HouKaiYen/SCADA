@@ -3791,6 +3791,27 @@ export interface components {
     AutomationSwitchInput: {
       paused: null | boolean;
     };
+    ColorTempInput: {
+      mode: null | string;
+      /** Format: uuid */
+      pointId: null | string;
+      /** Format: double */
+      min?: null | number | string;
+      /** Format: double */
+      max?: null | number | string;
+      /** Format: double */
+      kelvinMin?: null | number | string;
+      /** Format: double */
+      kelvinMax?: null | number | string;
+      steps?: null | components['schemas']['ColorTempStepInput'][];
+    };
+    ColorTempStepInput: {
+      name: null | string;
+      /** Format: double */
+      value: null | number | string;
+      /** Format: double */
+      kelvin: null | number | string;
+    };
     CommunicationStatusControllerEnabledRequest: {
       enabled: null | boolean;
     };
@@ -3953,6 +3974,7 @@ export interface components {
       /** Format: uuid */
       switchPointId: null | string;
       dimmer: null | components['schemas']['DimmerInput'];
+      colorTemp?: null | components['schemas']['ColorTempInput'];
     };
     ModbusConfigurationServiceAddressInput: {
       from: null | string;

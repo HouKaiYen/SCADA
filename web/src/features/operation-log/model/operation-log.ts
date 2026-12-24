@@ -65,6 +65,7 @@ const reasonNames: Record<string, string> = {
   missed: '伺服器停機期間錯過，不補做',
   inputUnavailable: '輸入資料不可用',
   oscillation: '執行過於頻繁，已自動暫停',
+  outOfRange: '超出設定的範圍',
 };
 
 export function actionText(entry: OperationEntry) {

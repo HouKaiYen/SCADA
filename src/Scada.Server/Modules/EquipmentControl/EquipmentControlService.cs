@@ -411,6 +411,14 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
             return null;
         }
 
+        if (await database.Set<EquipmentLighting>().AsNoTracking().AnyAsync(row => row.EquipmentId == target.EquipmentId
+            && row.ColorTempPointId == request.PointId && row.ColorTempMode == "stepless"
+            && (request.Value < row.ColorTempMin || request.Value > row.ColorTempMax), token))
+        {
+            audit.Reason = ControlReasons.OutOfRange;
+            return null;
+        }
+
         return new Prepared(audit, request.Source, new Target(request.PointId, target.EquipmentId, ""), "", target.Timeout,
             new ModbusWrite(target, plan));
     }

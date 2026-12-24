@@ -275,6 +275,7 @@ describe('照明功能格', () => {
     expect(lightingToBody(lighting)).toEqual({
       switchPointId: 'sw',
       dimmer: { mode: 'stepless', pointId: null, min: 0, max: 100 },
+      colorTemp: null,
     });
   });
 
@@ -308,6 +309,7 @@ describe('照明功能格', () => {
           { name: '亮', value: 100 },
         ],
       },
+      colorTemp: null,
     });
     expect(lightingToBody(undefined)).toBeNull();
   });

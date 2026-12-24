@@ -32,14 +32,14 @@ const data = {
       lighting: {
         switchPointId: 'sw',
         dimmer: { mode: 'stepless', pointId: 'dim', min: 0, max: 255 },
-      },
-      colorTemp: {
-        mode: 'stepless',
-        pointId: 'ct',
-        min: 0,
-        max: 100,
-        kelvinMin: 2700,
-        kelvinMax: 6500,
+        colorTemp: {
+          mode: 'stepless',
+          pointId: 'ct',
+          min: 0,
+          max: 100,
+          kelvinMin: 2700,
+          kelvinMax: 6500,
+        },
       },
     },
   ],

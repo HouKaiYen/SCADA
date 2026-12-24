@@ -4,13 +4,21 @@ namespace Scada.Server.Modules.Equipment;
 internal sealed record PublishInput(int? Revision, Guid? RunPointId, Guid[][]? CardRows, PointInput[]? Points,
     LightingInput? Lighting = null);
 
-/// <summary>照明設備的功能格綁定：開關控制點位與調光；狀態顯示沿用 RunPointId。null 代表沒有設定，空物件代表每格都空。</summary>
-internal sealed record LightingInput(Guid? SwitchPointId, DimmerInput? Dimmer);
+/// <summary>照明設備的功能格綁定：開關控制點位、調光與色溫；狀態顯示沿用 RunPointId。null 代表沒有設定，空物件代表每格都空。</summary>
+internal sealed record LightingInput(Guid? SwitchPointId, DimmerInput? Dimmer, ColorTempInput? ColorTemp = null);
 
 /// <summary>調光：stepless 為無段（Min、Max），steps 為按鍵（Steps）；PointId 空值表示尚未綁定位址。</summary>
 internal sealed record DimmerInput(string? Mode, Guid? PointId, double? Min = null, double? Max = null, DimmerStepInput[]? Steps = null);
 
 internal sealed record DimmerStepInput(string? Name, double? Value);
+
+/// <summary>
+/// 色溫：stepless 為無段（寫入值 Min 到 Max 線性對應 KelvinMin 到 KelvinMax），steps 為按鍵（Steps）；PointId 空值表示尚未綁定位址。
+/// </summary>
+internal sealed record ColorTempInput(string? Mode, Guid? PointId, double? Min = null, double? Max = null,
+    double? KelvinMin = null, double? KelvinMax = null, ColorTempStepInput[]? Steps = null);
+
+internal sealed record ColorTempStepInput(string? Name, double? Value, double? Kelvin);
 
 /// <summary>一個設備點位；讀取 API 以相同結構回傳。</summary>
 internal sealed record PointInput(

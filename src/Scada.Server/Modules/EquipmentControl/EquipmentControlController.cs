@@ -38,6 +38,8 @@ internal sealed class EquipmentControlController(IEquipmentControl control) : Co
         };
         return result.Outcome switch
         {
+            "rejected" when result.Reason == ControlReasons.OutOfRange => Results.ValidationProblem(
+                new Dictionary<string, string[]> { ["value"] = ["超出設定的範圍，沒有送出"] }),
             "rejected" => Results.StatusCode(StatusCodes.Status403Forbidden),
             "failed" => Results.Json(response, statusCode: StatusCodes.Status502BadGateway),
             _ => Results.Ok(response)
