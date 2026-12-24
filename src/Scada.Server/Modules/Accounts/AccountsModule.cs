@@ -16,13 +16,17 @@ internal static class AccountsModule
     internal const string Administrator = "administrator";
     internal const string CredentialRequests = "credential-requests";
     internal const string InitialPasswordSession = "scada-initial-password";
+    internal const string SessionExpiredCode = "sessionExpired";
+    private const string SessionExpiredKey = "scada-session-expired";
 
     public static void AddAccounts(this IServiceCollection services)
     {
         services.AddScoped<AccountService>();
         services.AddScoped<RoleAccess>();
         services.AddScoped<RoleService>();
-        services.AddSingleton<AccountSessions>();
+        services.AddSingleton(provider => new AccountSessions(provider.GetRequiredService<TimeProvider>(),
+            provider.GetRequiredService<IAuditLog>(),
+            AccountSessions.LifetimeFrom(provider.GetRequiredService<IConfiguration>()["Accounts:SessionLifetimeSeconds"])));
         services.AddScoped<IAccountStore, EfAccountStore>();
         // 須在資料庫遷移（DatabaseStartup）之後啟動：啟動時要寫入 session.reset 稽核。
         services.AddHostedService<SessionLifecycleWorker>();
@@ -57,7 +61,8 @@ internal static class AccountsModule
             options.Cookie.Name = "__Host-scada-session";
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             options.Cookie.SameSite = SameSiteMode.Strict;
-            options.ExpireTimeSpan = AccountSessions.Lifetime;
+            // 期限由 AccountSessions 判斷（到期後開著的畫面仍可查看），Cookie 本身不能先失效。
+            options.ExpireTimeSpan = TimeSpan.FromDays(365);
             options.SlidingExpiration = false;
             options.Events.OnValidatePrincipal = async context =>
             {
@@ -66,9 +71,13 @@ internal static class AccountsModule
                     context.RejectPrincipal();
                     return;
                 }
-                if (principal.HasClaim(claim => claim.Type == AccountSessions.ClaimType)
-                    && !context.HttpContext.RequestServices.GetRequiredService<AccountSessions>().IsActive(principal))
+                AccountSessions sessions = context.HttpContext.RequestServices.GetRequiredService<AccountSessions>();
+                SessionState state = sessions.StateOf(principal);
+                // 僅供查看的工作階段在沒有標示的端點上等同未登入。
+                if (state == SessionState.Ended || (state == SessionState.ViewOnly
+                    && context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<AllowViewingAttribute>() is null))
                 {
+                    context.HttpContext.Items[SessionExpiredKey] = sessions.IsPastExpiry(principal);
                     context.RejectPrincipal();
                     return;
                 }
@@ -77,7 +86,7 @@ internal static class AccountsModule
                 if (account is null || (principal.HasClaim(InitialPasswordSession, "true") && !account.MustChange))
                 {
                     // 帳號被移除或初始密碼已更換：舊工作階段被伺服器撤銷，記錄原因。
-                    await context.HttpContext.RequestServices.GetRequiredService<AccountSessions>().RevokeAsync(principal,
+                    await sessions.EndAsync(principal,
                         account is null ? "account-removed" : "initial-password-changed", context.HttpContext.RequestAborted);
                     context.RejectPrincipal();
                     return;
@@ -95,7 +104,9 @@ internal static class AccountsModule
             options.Events.OnRedirectToLogin = context =>
             {
                 context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                return Task.CompletedTask;
+                return context.HttpContext.Items[SessionExpiredKey] is true
+                    ? context.Response.WriteAsJsonAsync(new { code = SessionExpiredCode })
+                    : Task.CompletedTask;
             };
             options.Events.OnRedirectToAccessDenied = context =>
             {

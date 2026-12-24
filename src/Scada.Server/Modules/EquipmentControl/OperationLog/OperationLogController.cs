@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Modules.Accounts.Roles;
+using Scada.Server.Modules.Accounts;
 
 namespace Scada.Server.Modules.EquipmentControl.OperationLog;
 
@@ -14,6 +15,7 @@ internal sealed class OperationLogController(OperationLogQuery log, RoleAccess a
     private static readonly string[] ResultCodes = ["success", "failed", "timeout", "skipped", "missed"];
 
     [HttpGet]
+    [AllowViewing]
     public async Task<IResult> ListAsync([FromQuery] DateTimeOffset? from, [FromQuery] DateTimeOffset? to,
         [FromQuery] string? source, [FromQuery] string? result, [FromQuery] string? text, [FromQuery] string? subsystem,
         [FromQuery] Guid? equipment, [FromQuery] string? before, [FromQuery] int? limit, CancellationToken token)

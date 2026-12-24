@@ -14,6 +14,7 @@ namespace Scada.Server.Modules.Graphics;
 internal sealed class SubsystemGraphicsController(SubsystemGraphicsService graphics, RoleAccess access) : ControllerBase
 {
     [HttpGet("pages/{pageId:guid}")]
+    [AllowViewing]
     public async Task<IResult> GetLayoutAsync([FromRoute] string subsystemId, [FromRoute] Guid pageId, CancellationToken token)
     {
         return await access.CanViewPageAsync(User, RoleAccess.Slug(subsystemId, pageId), token)
@@ -30,6 +31,7 @@ internal sealed class SubsystemGraphicsController(SubsystemGraphicsService graph
     }
 
     [HttpGet("settings")]
+    [AllowViewing]
     public async Task<IResult> GetSettingsAsync([FromRoute] string subsystemId, CancellationToken token)
     {
         return await access.CanOnSubsystemAsync(User, subsystemId, RoleActions.View, token)

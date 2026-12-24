@@ -6,11 +6,18 @@ using Scada.Server.Modules.Screens;
 namespace Scada.Server.Modules.Realtime;
 
 [Authorize]
+[AllowViewing]
 internal sealed class RealtimeHub(RealtimeSubscriptions subscriptions, AccountSessions sessions, ScreenPointService screens)
     : Hub
 {
     public override Task OnConnectedAsync()
     {
+        HubCallerContext caller = Context;
+        if (!sessions.Connect(caller.User, caller.ConnectionId, caller.Abort))
+        {
+            caller.Abort();
+            return Task.CompletedTask;
+        }
         subscriptions.Add(Context.ConnectionId, Context.User!);
         return base.OnConnectedAsync();
     }
@@ -18,10 +25,12 @@ internal sealed class RealtimeHub(RealtimeSubscriptions subscriptions, AccountSe
     public override Task OnDisconnectedAsync(Exception? exception)
     {
         subscriptions.Remove(Context.ConnectionId);
+        sessions.Disconnect(Context.User, Context.ConnectionId);
         return base.OnDisconnectedAsync(exception);
     }
 
     /// <summary>訂閱監控畫面（例如 <c>page:hvac:{頁面識別碼}</c>），取代這條連線前一個訂閱。</summary>
+    [AllowViewing]
     public async Task SubscribeScreen(string screen)
     {
         if (screen is not { Length: > 0 and <= 256 } || !await SelectAsync(screen, null))
@@ -30,6 +39,7 @@ internal sealed class RealtimeHub(RealtimeSubscriptions subscriptions, AccountSe
         }
     }
 
+    [AllowViewing]
     public void UnsubscribeScreen() => subscriptions.Select(Context.ConnectionId, null);
 
     /// <summary>舊入口：訂閱舊版圖控頁，推送沿用 <c>PagePointSamplesChanged</c>。</summary>
@@ -44,8 +54,12 @@ internal sealed class RealtimeHub(RealtimeSubscriptions subscriptions, AccountSe
     public void UnsubscribePage() => subscriptions.Select(Context.ConnectionId, null);
 
     private async Task<bool> SelectAsync(string screen, string? legacyPage) =>
-        sessions.IsActive(Context.User)
+        MayWatch(screen)
         && await screens.ResolveAsync(Context.User!, screen, Context.ConnectionAborted) is not null
-        && sessions.IsActive(Context.User)
+        && MayWatch(screen)
         && subscriptions.Select(Context.ConnectionId, screen, legacyPage);
+
+    /// <summary>工程診斷只接受登入有效期間內的連線。</summary>
+    private bool MayWatch(string screen) =>
+        DiagnosticScreen.IsDiagnostic(screen) ? sessions.IsActive(Context.User) : sessions.CanView(Context.User);
 }

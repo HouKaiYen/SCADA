@@ -11,6 +11,7 @@ namespace Scada.Server.Modules.Site;
 internal sealed class SiteConfigurationController(SiteConfigurationService configuration) : ControllerBase
 {
     [HttpGet]
+    [AllowViewing]
     [Authorize]
     public Task<IResult> GetAsync(CancellationToken token)
     {

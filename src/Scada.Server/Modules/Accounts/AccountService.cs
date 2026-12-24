@@ -4,7 +4,7 @@ namespace Scada.Server.Modules.Accounts;
 
 internal sealed class AccountService(IAccountStore store)
 {
-    private const string DefaultAdmin = "admin";
+    internal const string DefaultAdmin = "admin";
     private static readonly PasswordHasher<string> Hasher = new();
 
     internal enum SaveResult { Saved, Invalid, Unauthorized, Conflict }
