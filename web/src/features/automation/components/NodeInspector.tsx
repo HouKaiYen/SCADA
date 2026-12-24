@@ -4,8 +4,10 @@ import { type ControlTargetCatalog } from '@/features/control-targets';
 import {
   connect,
   connectProblem,
+  inputAt,
   inputType,
   inputsOf,
+  type InputPort,
   nodeById,
   outputsOf,
   type NodeConfig,
@@ -58,9 +60,21 @@ export function NodeInspector({
     (item) => !connectProblem(graph, item.id, node.id),
   );
   const comparedPoint = (() => {
-    const source = nodeById(graph, inputs[0] ?? '');
+    const source = nodeById(graph, inputAt(graph, node.id, 'a') ?? '');
     return source?.config.kind === 'point' ? source.config.pointId : '';
   })();
+  const comparedTo = inputAt(graph, node.id, 'b');
+  const setPort = (port: InputPort, from: string) =>
+    onChange(
+      from
+        ? connect(graph, from, node.id, port)
+        : {
+            ...graph,
+            edges: graph.edges.filter(
+              (edge) => !(edge.to === node.id && (edge.toPort ?? 'a') === port),
+            ),
+          },
+    );
 
   return (
     <fieldset className="rule-inspector__body" disabled={readOnly}>
@@ -96,6 +110,7 @@ export function NodeInspector({
             op={config.op}
             value={config.value}
             value2={config.value2}
+            againstPoint={comparedTo !== undefined}
             onChange={(next) => set({ ...config, ...next })}
           />
         ) : (
@@ -139,7 +154,47 @@ export function NodeInspector({
         </p>
       )}
 
-      {inputType(config.kind) && (
+      {config.kind === 'compare' && (
+        <div className="rule-inspector__links">
+          <h5>輸入</h5>
+          {(['a', 'b'] as const).map((port) => {
+            const current = inputAt(graph, node.id, port);
+            const options = graph.nodes.filter(
+              (item) =>
+                item.id === current ||
+                !connectProblem(graph, item.id, node.id, port),
+            );
+            return (
+              <span className="rule-field" key={port}>
+                <label htmlFor={`${id}-${port}`}>
+                  {port === 'a' ? '輸入 a（被比較）' : '輸入 b（比較對象）'}
+                </label>
+                <select
+                  id={`${id}-${port}`}
+                  value={current ?? ''}
+                  disabled={readOnly}
+                  onChange={(event) => setPort(port, event.target.value)}
+                >
+                  <option value="">
+                    {port === 'a' ? '尚未接上' : '不接（用固定值）'}
+                  </option>
+                  {options.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {name(item.id)}
+                    </option>
+                  ))}
+                </select>
+              </span>
+            );
+          })}
+          {comparedTo !== undefined && (
+            <p className="hint">
+              比較對象接了點位，以兩個點位的即時值比較；任一邊資料不可用即為「資料不可用」。
+            </p>
+          )}
+        </div>
+      )}
+      {config.kind !== 'compare' && inputType(config.kind) && (
         <div className="rule-inspector__links">
           <h5>輸入</h5>
           <ul>

@@ -115,6 +115,7 @@ export function CompareFields({
   op,
   value,
   value2,
+  againstPoint = false,
   onChange,
 }: {
   catalog: ControlTargetCatalog;
@@ -122,6 +123,8 @@ export function CompareFields({
   op: CompareOp;
   value: number | null;
   value2?: number | null;
+  /** 比較對象為另一個點位：不顯示固定值，也不能選「在範圍內」 */
+  againstPoint?: boolean;
   onChange: (next: {
     op: CompareOp;
     value: number | null;
@@ -133,7 +136,9 @@ export function CompareFields({
   // 有狀態的點位只能比較等於或不等於
   const ops = point?.states
     ? compareOps.filter((item) => item.op === 'eq' || item.op === 'ne')
-    : compareOps;
+    : againstPoint
+      ? compareOps.filter((item) => item.op !== 'between')
+      : compareOps;
   return (
     <>
       <span className="rule-field">
@@ -152,14 +157,16 @@ export function CompareFields({
           ))}
         </select>
       </span>
-      <ValueInput
-        catalog={catalog}
-        pointId={pointId}
-        label={op === 'between' ? '下限' : '值'}
-        value={value}
-        onChange={(next) => onChange({ op, value: next, value2 })}
-      />
-      {op === 'between' && (
+      {!againstPoint && (
+        <ValueInput
+          catalog={catalog}
+          pointId={pointId}
+          label={op === 'between' ? '下限' : '值'}
+          value={value}
+          onChange={(next) => onChange({ op, value: next, value2 })}
+        />
+      )}
+      {!againstPoint && op === 'between' && (
         <ValueInput
           catalog={catalog}
           pointId={pointId}

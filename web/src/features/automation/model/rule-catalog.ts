@@ -5,6 +5,7 @@ import {
   type ControlTargetCatalog,
 } from '@/features/control-targets';
 import {
+  inputAt,
   inputsOf,
   isActionKind,
   nodeById,
@@ -82,11 +83,15 @@ export function describeCompare(
   catalog: ControlTargetCatalog,
   config: Extract<NodeConfig, { kind: 'compare' }>,
   pointId: string | undefined,
+  /** 比較對象接了另一個點位時，該點位的 id */
+  otherPointId?: string,
 ) {
+  const op = compareOps.find((item) => item.op === config.op)?.text;
+  if (otherPointId && config.op !== 'between')
+    return `${op} ${catalog.point(otherPointId)?.label ?? '未選擇點位'}`;
   const point = pointId ? catalog.point(pointId) : undefined;
   if (!point?.states || config.op === 'between')
     return describe(catalog, config);
-  const op = compareOps.find((item) => item.op === config.op)?.text;
   return `${op} ${valueText(catalog, point.id, config.value)}`;
 }
 
@@ -99,13 +104,15 @@ export function fitCompares(
   const nodes = graph.nodes.map((node) => {
     const { config } = node;
     if (config.kind !== 'compare') return node;
-    const source = nodeById(graph, inputsOf(graph, node.id)[0] ?? '');
+    const source = nodeById(graph, inputAt(graph, node.id, 'a') ?? '');
     if (source?.config.kind !== 'point') return node;
     const states = catalog.point(source.config.pointId)?.states;
     if (!states) return node;
     const opFits = config.op === 'eq' || config.op === 'ne';
+    // 比較對象為點位時不用固定值
     const valueFits =
       config.value === null ||
+      inputAt(graph, node.id, 'b') !== undefined ||
       states.some(({ value }) => value === config.value);
     if (opFits && valueFits) return node;
     changed = true;
@@ -146,9 +153,11 @@ export function formulaOf(
       case 'time':
         return `${daysText(config.days)} ${config.from}–${config.to}`;
       case 'compare': {
-        const source = nodeById(graph, inputs[0] ?? '');
+        const source = nodeById(graph, inputAt(graph, node.id, 'a') ?? '');
         const pointId =
           source?.config.kind === 'point' ? source.config.pointId : '';
+        const otherId = inputAt(graph, node.id, 'b');
+        const left = term(inputAt(graph, node.id, 'a'), depth + 1);
         const value = (v: number | null | undefined) =>
           pointId
             ? valueText(catalog, pointId, v ?? undefined).replace(
@@ -157,9 +166,9 @@ export function formulaOf(
               )
             : (v ?? '？');
         if (config.op === 'between')
-          return `${value(config.value)} ≦ ${child()} ≦ ${value(config.value2)}`;
+          return `${value(config.value)} ≦ ${left} ≦ ${value(config.value2)}`;
         const op = compareOps.find((item) => item.op === config.op)?.text;
-        return `${child()} ${op} ${value(config.value)}`;
+        return `${left} ${op} ${otherId ? term(otherId, depth + 1) : value(config.value)}`;
       }
       case 'and':
       case 'or': {

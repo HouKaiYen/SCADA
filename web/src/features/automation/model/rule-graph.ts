@@ -67,7 +67,15 @@ export type RuleNode = {
   readonly y: number;
 };
 
-export type RuleEdge = { readonly from: string; readonly to: string };
+/** 比較節點的輸入埠：a 為被比較的點位，b 為比較對象（不接時用固定值）。 */
+export type InputPort = 'a' | 'b';
+
+/** 連線；toPort 只用於比較節點，省略時視為 a（舊資料沒有埠）。 */
+export type RuleEdge = {
+  readonly from: string;
+  readonly to: string;
+  readonly toPort?: InputPort;
+};
 
 export type RuleGraph = {
   readonly nodes: readonly RuleNode[];
@@ -99,6 +107,11 @@ export const nodeById = (graph: RuleGraph, id: string) =>
 export const inputsOf = (graph: RuleGraph, id: string) =>
   graph.edges.filter(({ to }) => to === id).map(({ from }) => from);
 
+/** 接到指定輸入埠的節點；省略埠的連線算在 a。 */
+export const inputAt = (graph: RuleGraph, id: string, port: InputPort) =>
+  graph.edges.find((edge) => edge.to === id && (edge.toPort ?? 'a') === port)
+    ?.from;
+
 export const outputsOf = (graph: RuleGraph, id: string) =>
   graph.edges.filter(({ from }) => from === id).map(({ to }) => to);
 
@@ -120,6 +133,7 @@ export function connectProblem(
   graph: RuleGraph,
   from: string,
   to: string,
+  port: InputPort = 'a',
 ): string | undefined {
   const source = nodeById(graph, from);
   const target = nodeById(graph, to);
@@ -132,16 +146,37 @@ export function connectProblem(
     return out === 'number'
       ? '點位數值要先接「比較」才能變成成立／不成立'
       : '「比較」只接點位數值';
-  if (graph.edges.some((edge) => edge.from === from && edge.to === to))
+  if (target.config.kind === 'compare') {
+    if (port === 'b' && target.config.op === 'between')
+      return '範圍比較不能再接點位';
+    if (inputAt(graph, to, port === 'a' ? 'b' : 'a') === from)
+      return '比較的兩個輸入不能是同一個點位';
+    if (inputAt(graph, to, port) === from) return '已經連接';
+  } else if (graph.edges.some((edge) => edge.from === from && edge.to === to))
     return '已經連接';
   if (reaches(graph, to, from)) return '會形成循環';
   return undefined;
 }
 
 /** 連接兩個節點；只接一條的輸入會取代原本的連線。 */
-export function connect(graph: RuleGraph, from: string, to: string): RuleGraph {
-  if (connectProblem(graph, from, to)) return graph;
+export function connect(
+  graph: RuleGraph,
+  from: string,
+  to: string,
+  port: InputPort = 'a',
+): RuleGraph {
+  if (connectProblem(graph, from, to, port)) return graph;
   const target = nodeById(graph, to)!;
+  if (target.config.kind === 'compare')
+    return {
+      ...graph,
+      edges: [
+        ...graph.edges.filter(
+          (edge) => !(edge.to === to && (edge.toPort ?? 'a') === port),
+        ),
+        { from, to, toPort: port },
+      ],
+    };
   const kept = multiInput(target.config.kind)
     ? graph.edges
     : graph.edges.filter((edge) => edge.to !== to);
@@ -171,12 +206,19 @@ export function validate(
     const { config } = node;
     const inputs = inputsOf(graph, node.id).length;
     const add = (text: string) => problems.push({ nodeId: node.id, text });
-    if (inputType(config.kind) && inputs === 0) add('輸入未接上');
+    if (
+      config.kind === 'compare'
+        ? !inputAt(graph, node.id, 'a')
+        : inputType(config.kind) && inputs === 0
+    )
+      add('輸入未接上');
     if (multiInput(config.kind) && inputs === 1) add('至少要接兩個輸入');
     if (outputType(config.kind) && outputsOf(graph, node.id).length === 0)
       add('輸出未接到任何節點');
     if (config.kind === 'compare') {
-      if (config.value === null) add('缺少比較值');
+      const other = inputAt(graph, node.id, 'b');
+      if (config.value === null && !other) add('缺少比較值');
+      if (other && config.op === 'between') add('範圍比較不能再接點位');
       if (config.op === 'between' && (config.value2 ?? null) === null)
         add('缺少範圍上限');
     }
@@ -323,14 +365,19 @@ export function evaluate(
       case 'time':
         result = { value: inputs.window?.(id) ?? inWindow(config, inputs.now) };
         break;
-      case 'compare':
+      case 'compare': {
+        const left = results[inputAt(graph, id, 'a') ?? '']?.value;
+        const otherId = inputAt(graph, id, 'b');
+        // 比較對象接了點位就用點位的值；任一邊不可用為未知
+        const right = otherId ? results[otherId]?.value : config.value;
         result = {
           value:
-            typeof first === 'number' && config.value !== null
-              ? compare(config.op, first, config.value, config.value2)
+            typeof left === 'number' && typeof right === 'number'
+              ? compare(config.op, left, right, config.value2)
               : undefined,
         };
         break;
+      }
       case 'and':
         result = { value: ins.length ? and(ins.map(truth)) : undefined };
         break;
@@ -470,6 +517,8 @@ export type FormCondition =
       readonly op: CompareOp;
       readonly value: number | null;
       readonly value2?: number | null;
+      /** 比較對象為另一個點位；有值時不用 value */
+      readonly valuePointId?: string;
       readonly negate?: boolean;
     }
   | {
@@ -594,8 +643,13 @@ export function toForm(graph: RuleGraph): RuleForm | undefined {
             items: ins.map((id) => condition(take(id))),
           };
         case 'compare': {
-          const source = ins[0] && take(ins[0]);
+          const aId = inputAt(graph, current.id, 'a');
+          const bId = inputAt(graph, current.id, 'b');
+          const source = aId && take(aId);
           if (!source || source.config.kind !== 'point')
+            throw new Error('compare');
+          const other = bId ? take(bId) : undefined;
+          if (other && other.config.kind !== 'point')
             throw new Error('compare');
           return {
             type: 'point',
@@ -603,6 +657,9 @@ export function toForm(graph: RuleGraph): RuleForm | undefined {
             op: config.op,
             value: config.value,
             value2: config.value2,
+            ...(other?.config.kind === 'point'
+              ? { valuePointId: other.config.pointId }
+              : {}),
             negate,
           };
         }
@@ -670,6 +727,10 @@ export function fromForm(form: RuleForm, createId: () => string): RuleGraph {
           value2: item.value2,
         });
         edges.push({ from: point, to: id });
+        if (item.valuePointId !== undefined) {
+          const other = add({ kind: 'point', pointId: item.valuePointId });
+          edges.push({ from: other, to: id, toPort: 'b' });
+        }
         break;
       }
       case 'alarm':

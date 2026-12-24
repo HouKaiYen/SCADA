@@ -18,7 +18,7 @@ import {
   connect,
   connectProblem,
   inputType,
-  inputsOf,
+  inputAt,
   multiInput,
   nodeById,
   nodeHeight,
@@ -26,6 +26,7 @@ import {
   outputType,
   removeNode,
   type GraphProblem,
+  type InputPort,
   type NodeConfig,
   type NodeKind,
   type NodeResult,
@@ -192,11 +193,18 @@ export function RuleCanvas({
     return () => observer.disconnect();
   }, [graph.nodes, results, problems]);
 
-  const port = (node: RuleNode, side: 'in' | 'out') => {
+  const port = (node: RuleNode, side: 'in' | 'out', inPort?: InputPort) => {
     const size = nodeSizes[node.id];
+    // 比較節點有上下兩個輸入接點：a 在上、b 在下
+    const share =
+      side === 'in' && node.config.kind === 'compare'
+        ? inPort === 'b'
+          ? 0.72
+          : 0.28
+        : 0.5;
     return {
       x: node.x + (side === 'out' ? (size?.width ?? nodeWidth) : 0),
-      y: node.y + (size?.height ?? nodeHeight) / 2,
+      y: node.y + (size?.height ?? nodeHeight) * share,
     };
   };
 
@@ -291,12 +299,22 @@ export function RuleCanvas({
     setDrag(undefined);
   }
 
-  function finishWire(to: string) {
+  function finishWire(to: string, inPort?: InputPort) {
     if (drag?.type !== 'wire') return;
-    const problem = connectProblem(graph, drag.from, to);
+    // 比較節點沒有指定接點時：a 空著接 a，否則 b 空著接 b，都有則取代 a
+    const target = nodeById(graph, to);
+    const wanted: InputPort =
+      inPort ??
+      (target?.config.kind === 'compare' &&
+      inputAt(graph, to, 'a') &&
+      !inputAt(graph, to, 'b') &&
+      target.config.op !== 'between'
+        ? 'b'
+        : 'a');
+    const problem = connectProblem(graph, drag.from, to, wanted);
     if (problem) setMessage(`無法連接：${problem}`);
     else {
-      commit(connect(graph, drag.from, to));
+      commit(connect(graph, drag.from, to, wanted));
       setMessage('');
     }
     setDrag(undefined);
@@ -310,12 +328,13 @@ export function RuleCanvas({
 
   const summary = (node: RuleNode) => {
     if (node.config.kind !== 'compare') return describe(catalog, node.config);
-    const source = nodeById(graph, inputsOf(graph, node.id)[0] ?? '');
-    return describeCompare(
-      catalog,
-      node.config,
-      source?.config.kind === 'point' ? source.config.pointId : undefined,
-    );
+    const pointOf = (port: InputPort) => {
+      const source = nodeById(graph, inputAt(graph, node.id, port) ?? '');
+      return source?.config.kind === 'point'
+        ? source.config.pointId
+        : undefined;
+    };
+    return describeCompare(catalog, node.config, pointOf('a'), pointOf('b'));
   };
 
   const stateOf = (id: string) => {
@@ -427,10 +446,13 @@ export function RuleCanvas({
                   const from = nodeById(graph, edge.from);
                   const to = nodeById(graph, edge.to);
                   if (!from || !to) return null;
-                  const d = curve(port(from, 'out'), port(to, 'in'));
+                  const d = curve(
+                    port(from, 'out'),
+                    port(to, 'in', edge.toPort ?? 'a'),
+                  );
                   return (
                     <g
-                      key={`${edge.from}-${edge.to}`}
+                      key={`${edge.from}-${edge.to}-${edge.toPort ?? 'a'}`}
                       data-selected={selectedEdge === index || undefined}
                       data-state={stateOf(edge.from)}
                       onPointerDown={(event) => {
@@ -536,11 +558,35 @@ export function RuleCanvas({
                     onPointerUp={(event) => {
                       if (drag?.type === 'wire') {
                         event.stopPropagation();
-                        finishWire(node.id);
+                        const hit = (
+                          event.target as HTMLElement
+                        ).closest<HTMLElement>('[data-port]');
+                        finishWire(
+                          node.id,
+                          (hit?.dataset.port as InputPort | undefined) ??
+                            undefined,
+                        );
                       }
                     }}
                   >
-                    {inputType(kind) && (
+                    {kind === 'compare' &&
+                      (['a', 'b'] as const).map((name) => (
+                        <span
+                          key={name}
+                          className="rule-port rule-port--in rule-port--compare"
+                          data-type="number"
+                          data-port={name}
+                          title={
+                            name === 'a'
+                              ? '輸入 a：被比較的點位'
+                              : '輸入 b：比較對象點位（不接則用固定值）'
+                          }
+                          style={{ top: name === 'a' ? '28%' : '72%' }}
+                        >
+                          <i>{name}</i>
+                        </span>
+                      ))}
+                    {kind !== 'compare' && inputType(kind) && (
                       <span
                         className="rule-port rule-port--in"
                         data-type={inputType(kind)}
@@ -599,7 +645,8 @@ export function RuleCanvas({
           </div>
         </div>
         <p className="hint rule-canvas-hint">
-          右側圓點拖到另一節點即連線；點位（方形接點）要先接「比較」。Delete
+          右側圓點拖到另一節點即連線；點位（方形接點）要先接「比較」；比較有
+          a、b 兩個接點，b 可接另一個點位當比較對象。Delete
           刪除，方向鍵移動，Ctrl+Z 復原，Ctrl+Y 重做。
         </p>
       </div>

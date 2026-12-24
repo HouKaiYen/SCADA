@@ -105,7 +105,35 @@ function demoRules(): AutomationRule[] {
     },
     createNodeId,
   );
+  // 範例：回風溫度高於溫度設定值（兩個點位互比）時啟動排風機
+  const aboveSetpoint = fromForm(
+    {
+      when: {
+        type: 'group',
+        op: 'and',
+        items: [
+          {
+            type: 'point',
+            pointId: returnAir,
+            op: 'gt',
+            value: null,
+            valuePointId: ahuSetpoint,
+          },
+        ],
+      },
+      sustain: 0,
+      offDelay: 0,
+      actions: [{ pointId: exhaustFan, arming: false, onTrue: 1, onFalse: 0 }],
+    },
+    createNodeId,
+  );
   return [
+    {
+      id: 'demo-above-setpoint',
+      name: '回風溫度高於設定值排風',
+      draft: aboveSetpoint,
+      enabled: false,
+    },
     {
       id: 'demo-fire-ahu',
       name: '火警停空調',
