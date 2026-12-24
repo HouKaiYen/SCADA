@@ -521,12 +521,17 @@ export interface paths {
       parameters: {
         query?: {
           state?: string;
+          format?: string;
           from?: string;
           to?: string;
           category?: string;
           pointId?: string;
           deviceId?: string;
           priority?: number | string;
+          level?: string;
+          subsystem?: string;
+          pageId?: string;
+          equipmentId?: string;
           limit?: number | string;
           offset?: number | string;
         };

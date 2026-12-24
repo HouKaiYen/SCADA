@@ -27,6 +27,34 @@ internal sealed class AlarmEventConfiguration : IEntityTypeConfiguration<AlarmEv
             .HasComment("資料不完整（來源通訊異常，無法判斷）");
         entity.Property(item => item.TriggeredPointIds).HasColumnName("triggered_point_ids")
             .HasComment("觸發此事件的點位識別碼");
+        entity.Property(item => item.AlarmText).HasColumnName("alarm_text").HasMaxLength(160)
+            .HasComment("警報文字快照：發生當下的警報文字");
+        entity.Property(item => item.Priority).HasColumnName("priority")
+            .HasComment("優先級快照：發生當下規則的優先級");
+        entity.Property(item => item.Level).HasColumnName("level").HasMaxLength(8)
+            .HasComment("等級快照（重大、一般、提示）；非點位警報產生的規則沒有等級");
+        entity.Property(item => item.SubsystemId).HasColumnName("subsystem_id").HasMaxLength(80)
+            .HasComment("子系統代碼快照");
+        entity.Property(item => item.SubsystemName).HasColumnName("subsystem_name").HasMaxLength(80)
+            .HasComment("子系統名稱快照");
+        entity.Property(item => item.PageId).HasColumnName("page_id")
+            .HasComment("頁面識別碼快照；設備未指定頁面或群組警報為空");
+        entity.Property(item => item.PageName).HasColumnName("page_name").HasMaxLength(64)
+            .HasComment("頁面名稱快照");
+        entity.Property(item => item.EquipmentId).HasColumnName("equipment_id")
+            .HasComment("設備識別碼快照；群組警報為空");
+        entity.Property(item => item.EquipmentName).HasColumnName("equipment_name").HasMaxLength(160)
+            .HasComment("設備名稱快照");
+        entity.Property(item => item.PointId).HasColumnName("point_id")
+            .HasComment("點位識別碼快照；群組警報有多個觸發點位時為空");
+        entity.Property(item => item.PointName).HasColumnName("point_name")
+            .HasComment("點位名稱快照");
+        entity.Property(item => item.StateText).HasColumnName("state_text")
+            .HasComment("狀態快照：觸發時卡片顯示的值（狀態文字、代碼文字，或高於／低於門檻與單位）");
+        entity.Property(item => item.TriggerValue).HasColumnName("trigger_value")
+            .HasComment("觸發值快照：發生當下的工程值");
+        entity.HasIndex(item => item.PageId);
+        entity.HasIndex(item => item.EquipmentId);
         entity.HasOne<AlarmRule>().WithMany().HasForeignKey(item => item.RuleId).OnDelete(DeleteBehavior.NoAction);
         entity.ToTable(table => table.HasComment("警報事件：每次發生一筆"));
     }

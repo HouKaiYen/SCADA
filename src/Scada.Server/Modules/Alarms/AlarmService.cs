@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Graphics;
@@ -27,7 +28,34 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         public bool Incomplete { get; init; }
         public required Guid[] TriggeredPointIds { get; init; }
         public IReadOnlyList<TriggeredSource> TriggeredSources { get; set; } = [];
+        // 發生當下的快照；遷移前的舊事件可能為空
+        public string? AlarmText { get; init; }
+        public string? Level { get; init; }
+        public string? SubsystemId { get; init; }
+        public string? SubsystemName { get; init; }
+        public Guid? PageId { get; init; }
+        public string? PageName { get; init; }
+        public Guid? EquipmentId { get; init; }
+        public string? EquipmentName { get; init; }
+        public Guid? PointId { get; init; }
+        public string? PointName { get; init; }
+        public string? StateText { get; init; }
+        public double? TriggerValue { get; init; }
     }
+
+    /// <summary>警報查詢條件；等級為「重大、一般、提示」，子系統為子系統代碼。</summary>
+    internal sealed record Filter(DateTimeOffset? From = null, DateTimeOffset? To = null, string? Category = null,
+        Guid? PointId = null, Guid? DeviceId = null, int? Priority = null, string? Level = null, string? Subsystem = null,
+        Guid? PageId = null, Guid? EquipmentId = null)
+    {
+        internal static readonly string[] Levels = ["重大", "一般", "提示"];
+
+        public bool IsValid => Priority is null or >= 1 and <= 5 && (Level is null || Levels.Contains(Level)) && !(From > To);
+    }
+
+    private const int DefaultTake = 100;
+    private const int MaxTake = 1000;
+    private const int MaxExport = 10000;
 
     public async Task<OperationResult> EventAsync(Guid id, bool canViewCamera, string[]? visiblePages,
         CancellationToken cancellationToken)
@@ -85,26 +113,76 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         return OperationResult.Created(new { id = ruleId });
     }
 
-    public async Task<OperationResult> LiveAsync(string[]? visiblePages, CancellationToken cancellationToken)
+    public async Task<OperationResult> LiveAsync(Filter filter, string[]? visiblePages, CancellationToken cancellationToken)
     {
-        List<AlarmEntry> entries = await AddSourcesAsync(database, Entries(database).Where(item => item.RecoveredAt == null || item.AcknowledgedAt == null)
+        if (!filter.IsValid)
+        {
+            return OperationResult.Invalid;
+        }
+
+        List<AlarmEntry> entries = await AddSourcesAsync(database, Filtered(Entries(database), filter)
+            .Where(item => item.RecoveredAt == null || item.AcknowledgedAt == null)
             .OrderByDescending(item => item.Priority).ThenBy(item => item.RaisedAt).ThenBy(item => item.Id),
             cancellationToken);
         ApplyPageAccess(entries, visiblePages);
         return OperationResult.Completed(entries);
     }
 
-    public async Task<OperationResult> HistoryAsync(DateTimeOffset? from, DateTimeOffset? to, string? category,
-        Guid? pointId, Guid? deviceId, int? priority, int? limit, int? offset, string[]? visiblePages,
+    public async Task<OperationResult> HistoryAsync(Filter filter, int? limit, int? offset, string[]? visiblePages,
         CancellationToken cancellationToken)
     {
-        int take = limit ?? 100;
+        int take = limit ?? DefaultTake;
         int skip = offset ?? 0;
-        if (take is < 1 or > 1000 || skip < 0 || priority is < 1 or > 5 || from > to)
+        if (take is < 1 or > MaxTake || skip < 0 || !filter.IsValid)
         {
             return OperationResult.Invalid;
         }
-        IQueryable<AlarmEntry> query = Entries(database);
+
+        List<AlarmEntry> entries = await AddSourcesAsync(database,
+            Filtered(Entries(database), filter).OrderByDescending(item => item.RaisedAt).ThenByDescending(item => item.Id)
+                .Skip(skip).Take(take),
+            cancellationToken);
+        ApplyPageAccess(entries, visiblePages);
+        return OperationResult.Completed(entries);
+    }
+
+    /// <summary>
+    /// 匯出符合條件的警報為 CSV（UTF-8，含 BOM 以便試算表開啟），最多一萬筆，欄位為警報事件的快照內容。
+    /// </summary>
+    public async Task<OperationResult> ExportAsync(Filter filter, bool active, int? limit, CancellationToken cancellationToken)
+    {
+        int take = limit ?? MaxExport;
+        if (take is < 1 or > MaxExport || !filter.IsValid)
+        {
+            return OperationResult.Invalid;
+        }
+
+        IQueryable<AlarmEntry> query = Filtered(Entries(database), filter);
+        if (active)
+        {
+            query = query.Where(item => item.RecoveredAt == null || item.AcknowledgedAt == null);
+        }
+
+        List<AlarmEntry> entries = await query.OrderByDescending(item => item.RaisedAt).ThenByDescending(item => item.Id)
+            .Take(take).ToListAsync(cancellationToken);
+        string[] header = ["發生時間", "等級", "子系統", "頁面", "設備", "點位", "狀態", "觸發值", "警報文字", "恢復時間", "確認時間", "確認人"];
+        IEnumerable<string[]> rows = entries.Select(entry => new[]
+        {
+            Time(entry.RaisedAt), entry.Level ?? "", entry.SubsystemName ?? "", entry.PageName ?? "", entry.EquipmentName ?? "",
+            entry.PointName ?? "", entry.StateText ?? "",
+            entry.TriggerValue?.ToString("0.######", CultureInfo.InvariantCulture) ?? "", entry.AlarmText ?? entry.Name,
+            Time(entry.RecoveredAt), Time(entry.AcknowledgedAt), entry.AcknowledgedBy ?? ""
+        });
+        return OperationResult.Completed(AlarmCsv.Format(header, rows));
+
+        static string Time(DateTime? value) => value is DateTime utc
+            ? DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture) : "";
+    }
+
+    private IQueryable<AlarmEntry> Filtered(IQueryable<AlarmEntry> query, Filter filter)
+    {
+        (DateTimeOffset? from, DateTimeOffset? to, string? category, Guid? pointId, Guid? deviceId, int? priority, string? level,
+            string? subsystem, Guid? pageId, Guid? equipmentId) = filter;
         if (from is DateTimeOffset start)
         {
             query = query.Where(item => item.RaisedAt >= start.UtcDateTime);
@@ -130,12 +208,24 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         {
             query = query.Where(item => item.Priority == priority.Value);
         }
+        if (level is not null)
+        {
+            query = query.Where(item => item.Level == level);
+        }
+        if (!string.IsNullOrWhiteSpace(subsystem))
+        {
+            query = query.Where(item => item.SubsystemId == subsystem);
+        }
+        if (pageId.HasValue)
+        {
+            query = query.Where(item => item.PageId == pageId.Value);
+        }
+        if (equipmentId.HasValue)
+        {
+            query = query.Where(item => item.EquipmentId == equipmentId.Value);
+        }
 
-        List<AlarmEntry> entries = await AddSourcesAsync(database,
-            query.OrderByDescending(item => item.RaisedAt).ThenByDescending(item => item.Id).Skip(skip).Take(take),
-            cancellationToken);
-        ApplyPageAccess(entries, visiblePages);
-        return OperationResult.Completed(entries);
+        return query;
     }
 
     private static void ApplyPageAccess(List<AlarmEntry> entries, string[]? visiblePages)
@@ -180,16 +270,28 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         {
             Id = occurrence.Id,
             RuleId = rule.Id,
-            Name = rule.Name,
+            Name = occurrence.AlarmText ?? rule.Name,
             Category = rule.Category,
-            Priority = rule.Priority,
+            Priority = occurrence.Priority ?? rule.Priority,
             PagePath = rule.PagePath,
             RaisedAt = occurrence.RaisedAt,
             RecoveredAt = occurrence.RecoveredAt,
             AcknowledgedAt = occurrence.AcknowledgedAt,
             AcknowledgedBy = occurrence.AcknowledgedBy,
             Incomplete = occurrence.Incomplete,
-            TriggeredPointIds = occurrence.TriggeredPointIds
+            TriggeredPointIds = occurrence.TriggeredPointIds,
+            AlarmText = occurrence.AlarmText ?? rule.Name,
+            Level = occurrence.Level,
+            SubsystemId = occurrence.SubsystemId,
+            SubsystemName = occurrence.SubsystemName,
+            PageId = occurrence.PageId,
+            PageName = occurrence.PageName,
+            EquipmentId = occurrence.EquipmentId,
+            EquipmentName = occurrence.EquipmentName,
+            PointId = occurrence.PointId,
+            PointName = occurrence.PointName,
+            StateText = occurrence.StateText,
+            TriggerValue = occurrence.TriggerValue
         };
 
     private static async Task<List<AlarmEntry>> AddSourcesAsync(ScadaDbContext database, IQueryable<AlarmEntry> query,

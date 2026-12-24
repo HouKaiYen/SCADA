@@ -110,6 +110,7 @@ export async function verifyEquipmentPoints(client, url, administrator) {
   await verifyPointPublishing(client, send, errorCodes, operator, ahu, f5);
   await verifyAdvancedDecoding(client, send, errorCodes, f5);
   await verifyPointAlarms(client, url, send, errorCodes, f5);
+  await verifyAlarmEventSnapshots(client, url, send, f5, f6);
   return { ahu, pages: { f5, f6 } };
 }
 
@@ -548,4 +549,124 @@ async function verifyPointAlarms(client, url, send, errorCodes, page) {
   assert.equal((await send('DELETE', '/api/equipment/' + equipment)).status, 204);
   assert.deepEqual(await rules(), [], '刪除設備後點位警報規則一併移除');
   console.log('PASS: equipment-points / disabling alarms and removing points clean up generated rules');
+}
+
+// 警報事件保存發生當下的內容（OpenSpec add-equipment-point-mapping / 警報事件紀錄內容）。
+async function verifyAlarmEventSnapshots(client, url, send, f5, f6) {
+  const makePoint = async name => {
+    const { rows: [device] } = await client.query(`
+      INSERT INTO scada_devices (category_code, name, protocol) VALUES ('hvac', $1, 'simulation') RETURNING id`, [name]);
+    const address = crypto.randomUUID();
+    const { rows: [point] } = await client.query(`
+      WITH new_point AS (INSERT INTO scada_points (device_id, name, enabled) VALUES ($1, $2, false) RETURNING id)
+      INSERT INTO scada_point_bindings (point_id, address) SELECT id, $3 FROM new_point RETURNING point_id`,
+    [device.id, name, address]);
+    return { address, id: point.point_id };
+  };
+  const set = async (source, value) => assert.equal((await send('PUT', '/api/simulator/' + source.address, { value })).status, 204);
+  const alarms = async query => {
+    const response = await send('GET', '/api/alarms?state=all&limit=1000' + query);
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  const waitFor = async (query, predicate, message) => {
+    for (let attempt = 0; attempt < 150; attempt++) {
+      const found = (await alarms(query)).find(predicate);
+      if (found) return found;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    assert.fail(message);
+  };
+
+  const [fault, other, tank, mode] = [await makePoint('快照故障'), await makePoint('快照他頁故障'), await makePoint('快照水位'), await makePoint('快照模式')];
+  for (const source of [fault, other, mode]) await set(source, 0);
+  await set(tank, 50);
+  const create = async (name, pageId) => {
+    const id = crypto.randomUUID();
+    assert.equal((await send('POST', '/api/equipment', { id, name, subsystemId: 'hvac', pageId })).status, 201);
+    return id;
+  };
+  const ahu = await create('空調箱 AHU-S1', f5);
+  const away = await create('空調箱 AHU-S2', f6);
+  const ids = { fault: crypto.randomUUID(), tank: crypto.randomUUID(), mode: crypto.randomUUID(), other: crypto.randomUUID() };
+  const faultPoint = level => ({ id: ids.fault, name: '故障', addressId: fault.id, decode: { mode: 'direct' }, offText: '正常', onText: '故障',
+    alarm: { enabled: true, condition: 'on', text: '快照空調箱故障', level } });
+  const tankPoint = { id: ids.tank, name: '水位', addressId: tank.id, decode: { mode: 'registers', format: 'uint16' }, unit: 'cm',
+    alarm: { enabled: true, condition: 'below', threshold: 20, text: '快照低水位', level: 3 } };
+  const modePoint = { id: ids.mode, name: '運轉模式', addressId: mode.id, decode: { mode: 'codeMap' },
+    states: [{ code: 0, text: '停止' }, { code: 2, text: '過載', level: 5 }],
+    alarm: { enabled: true, condition: 'code', text: '快照模式', level: 3 } };
+  const otherPoint = { id: ids.other, name: '故障', addressId: other.id, decode: { mode: 'direct' }, offText: '正常', onText: '故障',
+    alarm: { enabled: true, condition: 'on', text: '快照他頁故障', level: 1 } };
+  const revisionOf = async id => (await (await send('GET', '/api/equipment/' + id + '/points')).json()).revision;
+  const publish = async (id, points) => {
+    const response = await send('PUT', '/api/equipment/' + id + '/points',
+      { revision: await revisionOf(id), runPointId: null, cardRows: [], points });
+    assert.equal(response.status, 200, await response.clone().text());
+  };
+  await publish(ahu, [faultPoint(1), tankPoint, modePoint]);
+  await publish(away, [otherPoint]);
+
+  await set(fault, 1);
+  const first = await waitFor('&equipmentId=' + ahu, item => item.alarmText === '快照空調箱故障' && item.recoveredAt === null,
+    '沒有產生故障警報事件');
+  assert.deepEqual({ level: first.level, priority: first.priority, subsystemId: first.subsystemId, subsystemName: first.subsystemName,
+    pageId: first.pageId, pageName: first.pageName, equipmentId: first.equipmentId, equipmentName: first.equipmentName,
+    pointId: first.pointId, pointName: first.pointName, stateText: first.stateText, triggerValue: first.triggerValue },
+  { level: '重大', priority: 1, subsystemId: 'hvac', subsystemName: '空調', pageId: f5, pageName: '5F', equipmentId: ahu,
+    equipmentName: '空調箱 AHU-S1', pointId: ids.fault, pointName: '故障', stateText: '故障', triggerValue: 1 });
+  await set(tank, 10);
+  const low = await waitFor('&equipmentId=' + ahu, item => item.alarmText === '快照低水位', '沒有產生低水位警報事件');
+  assert.deepEqual([low.level, low.stateText, low.triggerValue], ['一般', '低於 20cm', 10]);
+  await set(mode, 2);
+  const overload = await waitFor('&equipmentId=' + ahu, item => item.alarmText === '快照模式：過載', '沒有產生多狀態警報事件');
+  assert.deepEqual([overload.level, overload.stateText, overload.triggerValue], ['提示', '過載', 2]);
+  await set(other, 1);
+  const away1 = await waitFor('&equipmentId=' + away, item => item.alarmText === '快照他頁故障', '沒有產生其他頁面的警報事件');
+  console.log('PASS: equipment-points / alarm events keep the content at the moment they were raised');
+
+  // 之後改設備名稱與等級，已發生的事件不變；新事件才用新內容
+  await set(fault, 0);
+  await waitFor('&equipmentId=' + ahu, item => item.id === first.id && item.recoveredAt !== null, '故障警報沒有恢復');
+  const edit = await send('PUT', '/api/equipment/' + ahu, { revision: await revisionOf(ahu), name: '空調箱 AHU-S1A', subsystemId: 'hvac',
+    pageId: f5, showBesidePlan: false, firePanel: false });
+  assert.equal(edit.status, 200, await edit.clone().text());
+  await publish(ahu, [faultPoint(3), tankPoint, modePoint]);
+  const kept = (await alarms('&equipmentId=' + ahu)).find(item => item.id === first.id);
+  assert.deepEqual([kept.level, kept.priority, kept.equipmentName, kept.pageName, kept.stateText, kept.alarmText],
+    ['重大', 1, '空調箱 AHU-S1', '5F', '故障', '快照空調箱故障'], '改名與改等級不影響已發生的事件');
+  await set(fault, 1);
+  const renamed = await waitFor('&equipmentId=' + ahu, item => item.alarmText === '快照空調箱故障' && item.id !== first.id,
+    '改名後沒有產生新事件');
+  assert.deepEqual([renamed.level, renamed.priority, renamed.equipmentName], ['一般', 3, '空調箱 AHU-S1A'], '新事件使用新名稱與等級');
+  console.log('PASS: equipment-points / renaming and changing level do not alter past alarm events');
+
+  // 依頁面、等級、子系統、設備查詢即時與歷史，並可匯出
+  const ofQuery = async query => (await alarms(query)).map(item => item.id);
+  const byPageAndLevel = await alarms('&pageId=' + f5 + '&level=' + encodeURIComponent('重大'));
+  assert.ok(byPageAndLevel.some(item => item.id === first.id));
+  assert.ok(!byPageAndLevel.some(item => item.id === renamed.id || item.id === away1.id));
+  assert.ok(byPageAndLevel.every(item => item.pageId === f5 && item.level === '重大'));
+  assert.ok((await ofQuery('&pageId=' + f6)).includes(away1.id));
+  assert.ok(!(await ofQuery('&pageId=' + f6)).includes(first.id));
+  assert.deepEqual(await ofQuery('&equipmentId=' + away), [away1.id]);
+  assert.ok((await ofQuery('&subsystem=hvac&level=' + encodeURIComponent('一般'))).includes(renamed.id));
+  assert.ok(!(await ofQuery('&subsystem=power')).includes(first.id));
+  const live = await (await send('GET', '/api/alarms?state=active&pageId=' + f6 + '&level=' + encodeURIComponent('重大'))).json();
+  assert.ok(live.some(item => item.id === away1.id) && live.every(item => item.pageId === f6 && item.level === '重大'));
+  assert.equal((await send('GET', '/api/alarms?state=all&level=' + encodeURIComponent('緊急'))).status, 400);
+  const exported = await send('GET', '/api/alarms?state=all&format=csv&equipmentId=' + ahu);
+  assert.equal(exported.status, 200);
+  assert.ok(exported.headers.get('content-type').startsWith('text/csv'));
+  const lines = (await exported.text()).replace(/^﻿/, '').trim().split(/\r?\n/);
+  assert.ok(lines[0].startsWith('發生時間,等級,子系統,頁面,設備,點位,狀態,觸發值,警報文字,恢復時間,確認時間,確認人'));
+  assert.ok(lines.some(line => line.includes('重大,空調,5F,空調箱 AHU-S1,故障,故障,1,快照空調箱故障')));
+  assert.ok(lines.some(line => line.includes('一般,空調,5F,空調箱 AHU-S1A,故障,故障,1,快照空調箱故障')));
+  assert.equal((await send('GET', '/api/alarms?state=all&format=xml')).status, 400);
+  console.log('PASS: equipment-points / alarm events filter by page, level, subsystem and equipment and export to CSV');
+
+  await set(fault, 0);
+  await set(other, 0);
+  assert.equal((await send('DELETE', '/api/equipment/' + ahu)).status, 204);
+  assert.equal((await send('DELETE', '/api/equipment/' + away)).status, 204);
 }

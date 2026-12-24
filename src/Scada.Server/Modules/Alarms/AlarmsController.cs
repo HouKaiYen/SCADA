@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Modules.Accounts;
@@ -25,20 +26,37 @@ internal sealed class AlarmsController(AlarmService alarms, IAuthorizationServic
         return alarms.PointCatalogAsync(cancellationToken).ToHttpAsync();
     }
 
+    /// <summary>
+    /// 警報集合：state 為 active（未復歸或未確認）或 all（歷史，預設）；可依時間、等級、子系統、頁面、設備、點位篩選。
+    /// format 為 csv 時以同一集合的 CSV 表示匯出，最多一萬筆。
+    /// </summary>
     [HttpGet("api/alarms")]
-    public async Task<IResult> ListAsync([FromQuery] string? state,
+    public async Task<IResult> ListAsync([FromQuery] string? state, [FromQuery] string? format,
         [FromQuery] DateTimeOffset? from, [FromQuery] DateTimeOffset? to,
         [FromQuery] string? category, [FromQuery] Guid? pointId, [FromQuery] Guid? deviceId,
-        [FromQuery] int? priority, [FromQuery] int? limit, [FromQuery] int? offset, CancellationToken cancellationToken)
+        [FromQuery] int? priority, [FromQuery] string? level, [FromQuery] string? subsystem,
+        [FromQuery] Guid? pageId, [FromQuery] Guid? equipmentId,
+        [FromQuery] int? limit, [FromQuery] int? offset, CancellationToken cancellationToken)
     {
-        string[]? visiblePages = await access.VisiblePagesAsync(User, cancellationToken);
-        return state switch
+        AlarmService.Filter filter = new(from, to, category, pointId, deviceId, priority, level, subsystem, pageId, equipmentId);
+        if (state is not (null or "active" or "all") || format is not (null or "json" or "csv"))
         {
-            "active" => await alarms.LiveAsync(visiblePages, cancellationToken).ToHttpAsync(),
-            null or "all" => await alarms.HistoryAsync(from, to, category, pointId, deviceId, priority, limit, offset,
-                visiblePages, cancellationToken).ToHttpAsync(),
-            _ => await Task.FromResult(OperationResult.Invalid).ToHttpAsync(),
-        };
+            return await Task.FromResult(OperationResult.Invalid).ToHttpAsync();
+        }
+
+        if (format == "csv")
+        {
+            OperationResult exported = await alarms.ExportAsync(filter, state == "active", limit, cancellationToken);
+            return exported.Status == OperationStatus.Completed
+                ? Results.File([.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes((string)exported.Data!)],
+                    "text/csv; charset=utf-8", "alarms.csv")
+                : await Task.FromResult(exported).ToHttpAsync();
+        }
+
+        string[]? visiblePages = await access.VisiblePagesAsync(User, cancellationToken);
+        return state == "active"
+            ? await alarms.LiveAsync(filter, visiblePages, cancellationToken).ToHttpAsync()
+            : await alarms.HistoryAsync(filter, limit, offset, visiblePages, cancellationToken).ToHttpAsync();
     }
 
     [HttpGet("api/alarms/{id:guid}")]

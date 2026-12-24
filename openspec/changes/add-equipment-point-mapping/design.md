@@ -86,6 +86,13 @@
 
 警報事件快照：`AlarmEvent` 現只存 `RuleId`、時間、確認與觸發點位，名稱與優先級在查詢時由 `AlarmRule` 取得，規則修改後歷史會跟著變。新增快照欄位 `level`、`subsystem_id`、`page_id`、`page_name`、`equipment_id`、`equipment_name`、`point_id`、`point_name`、`state_text`、`raw_value`、`value`、`text`，由 `AlarmWorker` 產生事件時自設備點位設定填入；查詢 API 直接回傳快照，不再以規則補名稱。新增索引 `(raised_at, level)`、`(floor_id, raised_at)`、`(equipment_id, raised_at)` 支援篩選。既有事件於遷移時以當時的規則名稱與優先級回填 `text`、`level`，其餘欄位留空並在畫面顯示「—」。
 
+警報事件快照實作定案（5.2）：
+- 欄位：`alarm_text`、`priority`、`level`（重大、一般、提示）、`subsystem_id`、`subsystem_name`、`page_id`、`page_name`、`equipment_id`、`equipment_name`、`point_id`、`point_name`、`state_text`、`trigger_value`，皆可為空並有中文註解。`level` 只用於點位警報產生的規則（優先級 1 重大、3 一般、5 提示）；手動與群組規則沒有等級，只有 `priority`。群組警報只有一個觸發點位時填該點位與其設備，多個時設備與點位為空。`subsystem_id` 在沒有設備時取規則的類別。
+- 狀態 `state_text`：多狀態為代碼文字，數位為「開／關文字」，數值為「高於／低於 門檻與單位」。觸發值 `trigger_value` 為發生當下的工程值；取樣資料只保存解碼後的值，原始讀值（`raw_value`）不另保存。
+- 索引改為 `page_id`、`equipment_id` 單欄索引；時間與等級的組合索引待資料量需要時再加。
+- 遷移回填：舊事件依目前的規則、點位、設備與頁面盡力還原各欄位，無法判斷者留空，觸發值不回填。
+- API：`GET /api/alarms` 的即時（`state=active`）與歷史（`state=all`）皆回傳快照欄位（沿用 `name`、`priority`、`category` 等舊欄位，值改取快照），並支援查詢參數 `level`（重大、一般、提示）、`subsystem`（子系統代碼）、`pageId`、`equipmentId`，與既有的 `from`、`to`、`priority`、`pointId`、`deviceId`、`category`。匯出使用同一個集合資源，加上 `format=csv`，不另設動詞路徑，回應為 `text/csv`（UTF-8 含 BOM），最多一萬筆；`format` 只接受 `json`（預設）與 `csv`。
+
 ### 4a. 點位警報開關
 
 - 點位警報設定加入 `arming_switch`（布林）。開關狀態存於 `scada_point_arming`（見決策 1a），預設開啟，啟動時載入。
