@@ -32,7 +32,7 @@ internal sealed class SubsystemGraphicsService(ScadaDbContext database)
     /// <summary><paramref name="only"/> 有值時（訪客）只回這些子系統的設備與點位標記。</summary>
     public async Task<OperationResult> GetLayoutAsync(string subsystemId, Guid pageId, string[]? only, CancellationToken token)
     {
-        if (!await PageExistsAsync(subsystemId, pageId, token))
+        if (!await PlanPageExistsAsync(subsystemId, pageId, token))
         {
             return OperationResult.Missing;
         }
@@ -60,7 +60,7 @@ internal sealed class SubsystemGraphicsService(ScadaDbContext database)
     /// <summary>整份取代版面與標記位置；引用的設備或點位有任何一個不存在時整份拒絕。</summary>
     public async Task<OperationResult> SaveLayoutAsync(string subsystemId, Guid pageId, LayoutInput input, CancellationToken token)
     {
-        if (!await PageExistsAsync(subsystemId, pageId, token))
+        if (!await PlanPageExistsAsync(subsystemId, pageId, token))
         {
             return OperationResult.Missing;
         }
@@ -176,8 +176,10 @@ internal sealed class SubsystemGraphicsService(ScadaDbContext database)
         return markers;
     }
 
-    private Task<bool> PageExistsAsync(string subsystemId, Guid pageId, CancellationToken token) =>
-        database.Set<SiteSubsystemPage>().AnyAsync(link => link.SubsystemId == subsystemId && link.PageId == pageId, token);
+    /// <summary>子系統有使用這個平面圖頁；點位總表另由 <see cref="PointBoardService"/> 讀寫。</summary>
+    private Task<bool> PlanPageExistsAsync(string subsystemId, Guid pageId, CancellationToken token) =>
+        database.Set<SiteSubsystemPage>().AnyAsync(link => link.SubsystemId == subsystemId && link.PageId == pageId
+            && database.Set<SitePage>().Any(page => page.Id == pageId && page.Kind == SitePage.Plan), token);
 
     private async Task<OperationResult> SaveAsync(object result, CancellationToken token)
     {

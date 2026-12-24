@@ -29,6 +29,7 @@ public sealed class AllowVisitorTests
         "ScreensController.SnapshotAsync",
         "SiteConfigurationController.GetAsync",
         "SitePlansController.GetAsync",
+        "SubsystemGraphicsController.GetBoardAsync",
         "SubsystemGraphicsController.GetLayoutAsync",
         "SubsystemGraphicsController.GetSettingsAsync",
     ];

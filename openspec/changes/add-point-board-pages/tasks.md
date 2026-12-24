@@ -20,7 +20,7 @@
 
 - [x] 2.1 遷移：`site_pages.kind`（既有為 `plan`）與 `scada_equipment_placements`、`scada_point_placements`（主鍵為項目、`subsystem_id`、`page_id`，外鍵隨頁面、設備、點位連帶刪除，附中文註解）。以 `dotnet build SCADA.slnx`、`dotnet format SCADA.slnx --verify-no-changes --no-restore` 與 `pwsh -File tests/Test-CodeOrganization.ps1` 驗證，並確認既有案場設定讀寫不變。
 - [x] 2.2 案場設定 API 支援 `pages[].kind`：點位總表不可設定平面圖、既有頁面不可改類型、設備所在頁面不可為點位總表。擴充 `web/tests/api/site-configuration.mjs` 驗證新增點位總表後讀回、帶 `planId` 400、改類型 400、操作員修改 403。
-- [ ] 2.3 圖控版面接受 `board` 結構：分區（欄數 4–24、預設顯示方式、整頁位置）與格子（顯示方式、位置）格式、同頁不重複、格子位置不超出分區欄數且不重疊、分區位置不超出 24 欄且不重疊、未儲存時回傳空版面。擴充 `web/tests/api/graphics.mjs` 驗證儲存後讀回、重複項目 400、超出欄數或重疊 400、舊 revision 409、無編輯權限 403、未授權頁面不可讀取。
+- [x] 2.3 圖控版面接受 `board` 結構：分區（欄數 4–24、預設顯示方式、整頁位置）與格子（顯示方式、位置）格式、同頁不重複、格子位置不超出分區欄數且不重疊、分區位置不超出 24 欄且不重疊、未儲存時回傳空版面。擴充 `web/tests/api/graphics.mjs` 驗證儲存後讀回、重複項目 400、超出欄數或重疊 400、舊 revision 409、無編輯權限 403、未授權頁面不可讀取。
 - [ ] 2.4 設備與點位 API 讀寫另外放置的平面圖頁：拒絕點位總表、專用畫面子系統、受信總機與可控制點位的平面圖放置，刪除頁面、設備或點位時一併移除。擴充設備 BDD 驗證放置後讀回、各項拒絕 400、刪除頁面後放置消失。
 - [x] 2.5 警報群組保存 `icon`，只接受已知圖示。擴充警報群組 BDD 驗證儲存後讀回、未知圖示 400、未設定時回傳空值。
 

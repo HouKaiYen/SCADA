@@ -3718,6 +3718,68 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/subsystem-graphics/{subsystemId}/pages/{pageId}/board': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          subsystemId: string;
+          pageId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          subsystemId: string;
+          pageId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PointBoardInput'];
+          'text/json': components['schemas']['PointBoardInput'];
+          'application/*+json': components['schemas']['PointBoardInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/subsystem-graphics/{subsystemId}/settings': {
     parameters: {
       query?: never;
@@ -4060,6 +4122,31 @@ export interface components {
     AutomationSwitchInput: {
       paused: null | boolean;
     };
+    BoardItem: {
+      kind: null | string;
+      id: null | string;
+      display?: null | string;
+      at?: null | components['schemas']['BoardRect'];
+    };
+    BoardRect: {
+      /** Format: int32 */
+      x: number | string;
+      /** Format: int32 */
+      y: number | string;
+      /** Format: int32 */
+      w: number | string;
+      /** Format: int32 */
+      h: number | string;
+    };
+    BoardSection: {
+      id: null | string;
+      title: null | string;
+      /** Format: int32 */
+      columns: null | number | string;
+      display: null | string;
+      layout: null | components['schemas']['BoardRect'];
+      items: null | components['schemas']['BoardItem'][];
+    };
     ButtonPlacement: {
       scope: null | string;
       /** Format: uuid */
@@ -4321,6 +4408,11 @@ export interface components {
     };
     PointBindingImportControllerImportPatch: {
       status: null | string;
+    };
+    PointBoardInput: {
+      /** Format: int32 */
+      version: number | string;
+      sections: null | components['schemas']['BoardSection'][];
     };
     /** @enum {unknown} */
     PointDecodingMode:
