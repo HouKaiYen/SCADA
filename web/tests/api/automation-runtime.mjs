@@ -19,7 +19,8 @@ async function verifyAutomationRuntime(client, url, administrator) {
   const set = async (name, value) =>
     assert.equal((await send('PUT', '/api/simulator/automation-' + name, { value })).status, 204);
   async function until(check, message) {
-    for (let attempt = 0; attempt < 100; attempt++) {
+    // 完整套件中採集一輪可能需要數秒
+    for (let attempt = 0; attempt < 300; attempt++) {
       const result = await check();
       if (result) return result;
       await sleep(100);
@@ -147,6 +148,62 @@ async function verifyAutomationRuntime(client, url, administrator) {
     .filter(item => item.kind === 'interlock' && item.resourceId === rule).map(item => item.use);
   assert.deepEqual([await uses(id.temperature), await uses(id.fan)], [['condition'], ['action']]);
   console.log('PASS: automation-runtime / alarm group input, disabling and enabling without replay');
+  await verifyOscillation();
+
+  // 1 分鐘內第 11 次執行：暫停規則並發出系統警報，重新啟用後警報恢復
+  async function verifyOscillation() {
+    const noisy = crypto.randomUUID();
+    const noisyName = 'BDD 震盪';
+    // 震盪要求 1 分鐘內變化 11 次，不能受採集週期影響：用沒有通訊位址的點位直接寫入取樣
+    const flag = crypto.randomUUID();
+    await client.query("INSERT INTO scada_points(id, device_id, name, enabled) VALUES ($1, $2, 'flag', true)",
+      [flag, device.id]);
+    const write = value => client.query(
+      "INSERT INTO scada_point_samples(point_id, sampled_at, value, quality) VALUES ($1, clock_timestamp(), $2, 'good')",
+      [flag, value]);
+    await write(0);
+    await client.query(`
+      INSERT INTO scada_equipment_interlock_rules ("Id", "Revision", "Enabled", "Name", "DefinitionJson")
+      VALUES ($1, 1, true, $2, $3)`, [noisy, noisyName, JSON.stringify({
+      version: 2,
+      nodes: [
+        node('t', { kind: 'point', pointId: flag }),
+        node('on', { kind: 'compare', op: 'gt', value: 0 }),
+        node('log', { kind: 'notify', level: null, text: '震盪' }),
+      ],
+      edges: [{ from: 't', to: 'on' }, { from: 'on', to: 'log' }],
+    })]);
+    const row = async () => (await client.query(`SELECT "Enabled" AS enabled, "PausedReason" AS reason, "Revision" AS revision,
+      "RuntimeStateJson" AS state FROM scada_equipment_interlock_rules WHERE "Id" = $1`, [noisy])).rows[0];
+    const paused = async () => (await (await send('GET', '/api/alarms?state=active')).json())
+      .filter(item => item.rule === noisyName && !item.recoveredAt);
+    await until(async () => (await row()).state?.results?.on === false, '沒有起始狀態');
+    for (let change = 1; change <= 11; change++) {
+      const high = change % 2 === 1;
+      await write(high ? 1 : 0);
+      // 狀態先寫入、暫停在後：第 11 次要等到停用
+      await until(async () => {
+        const current = await row();
+        return change <= 10 ? current.state?.results?.on === high : !current.enabled;
+      }, '沒有判斷第 ' + change + ' 次變化');
+      assert.equal((await row()).enabled, change <= 10, '第 ' + change + ' 次');
+    }
+    const stopped = await row();
+    assert.deepEqual([stopped.reason, stopped.revision], ['1 分鐘內執行超過 10 次，已自動暫停', 2]);
+    const [alarm] = await until(async () => {
+      const list = await paused();
+      return list.length === 1 && list;
+    }, '沒有暫停警報');
+    assert.equal(alarm.alarmText, '連動規則暫停：' + noisyName);
+    await sleep(1100);
+    assert.equal((await paused()).length, 1, '暫停期間警報保留');
+
+    await client.query(`UPDATE scada_equipment_interlock_rules SET "Enabled" = true, "PausedReason" = NULL,
+      "Revision" = "Revision" + 1 WHERE "Id" = $1`, [noisy]);
+    await until(async () => (await paused()).length === 0, '重新啟用後暫停警報沒有恢復');
+    await client.query('UPDATE scada_equipment_interlock_rules SET "Enabled" = false WHERE "Id" = $1', [noisy]);
+    console.log('PASS: automation-runtime / the eleventh execution within a minute pauses the rule');
+  }
 }
 
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）

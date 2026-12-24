@@ -11,6 +11,8 @@ internal sealed class EquipmentInterlockRule
     public required string DefinitionJson { get; set; }
     public string? RuntimeStateJson { get; set; }
     public DateTimeOffset? LastTriggeredAt { get; set; }
+    /// <summary>震盪保護自動暫停的原因；重新啟用時清除。</summary>
+    public string? PausedReason { get; set; }
 
     public InterlockDefinition ReadDefinition() => JsonSerializer.Deserialize<InterlockDefinition>(DefinitionJson)!;
 

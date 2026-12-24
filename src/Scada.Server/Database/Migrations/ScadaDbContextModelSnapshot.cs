@@ -1435,6 +1435,11 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnType("character varying(80)")
                         .HasComment("規則名稱");
 
+                    b.Property<string>("PausedReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasComment("震盪保護自動暫停的原因；未暫停或已重新啟用時為空");
+
                     b.Property<int>("Revision")
                         .IsConcurrencyToken()
                         .HasColumnType("integer")
