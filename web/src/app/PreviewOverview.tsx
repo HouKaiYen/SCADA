@@ -5,19 +5,34 @@ import {
   canViewSubsystem,
   sessionQuery,
 } from '@/features/auth';
-import { LoadSheddingCard } from '@/features/energy';
+import { LoadSheddingDisabledCard } from '@/features/energy';
 import { LiveAlarms } from '@/features/alarms';
-import { SubsystemList } from '@/features/subsystems';
+import {
+  SubsystemList,
+  SubsystemStatus,
+  useOverview,
+} from '@/features/subsystems';
 
 export function PreviewOverview() {
   const { data: session } = useQuery(sessionQuery);
+  const overview = useOverview();
   return (
     <div className="overview">
       <SubsystemList
         canView={(id) => canViewSubsystem(session, id)}
         showReliability={canViewReliability(session)}
+        detail={(id) => {
+          const summary = overview.summaryOf(id);
+          return summary && <SubsystemStatus summary={summary} />;
+        }}
       />
-      <LoadSheddingCard />
+      {overview.failed && (
+        <p className="panel wide field-error" role="alert">
+          無法讀取子系統狀態。
+        </p>
+      )}
+      {/* 後端尚無即時需量與卸載狀態，顯示規格的未啟用狀態 */}
+      <LoadSheddingDisabledCard />
       <LiveAlarms view="summary" />
       <Link className="panel overview-entry" to="/monitoring/alarms/history">
         <h2>警報歷史</h2>

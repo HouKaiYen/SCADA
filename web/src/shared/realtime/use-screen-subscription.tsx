@@ -24,6 +24,9 @@ export function RealtimeProvider({
   return <RealtimeContext value={connection}>{children}</RealtimeContext>;
 }
 
+/** 登入後唯一的即時連線；沒有提供時為 null。 */
+export const useRealtime = () => useContext(RealtimeContext);
+
 /**
  * 訂閱目前顯示的監控畫面；screen 為 null（例如編輯中）時不訂閱。
  * 換到另一個畫面時，未訂閱期間的讀值可能過時，所以同時要求重讀快照。
@@ -33,6 +36,7 @@ export function useScreenSubscription(
   handlers: {
     readonly onChanges: (changes: ScreenChanges) => void;
     readonly onSnapshotRequired: () => void;
+    readonly onOverview?: (summary: unknown) => void;
   },
 ) {
   const connection = useContext(RealtimeContext);
@@ -49,6 +53,7 @@ export function useScreenSubscription(
     return subscribeScreen(connection, screen, {
       onChanges: (changes) => latest.current.onChanges(changes),
       onSnapshotRequired: () => latest.current.onSnapshotRequired(),
+      onOverview: (summary) => latest.current.onOverview?.(summary),
     });
   }, [connection, screen]);
 }

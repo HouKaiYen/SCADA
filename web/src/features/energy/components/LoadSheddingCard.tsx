@@ -58,6 +58,24 @@ function viewOf(config: LoadShedding, now: number, equipment: Equipment[]) {
   return { stages, run, current, trend };
 }
 
+/** 未啟用的需量卸載卡片；監控總覽尚無後端的卸載狀態來源時也顯示此空狀態。 */
+export function LoadSheddingDisabledCard() {
+  return (
+    <section className="panel shedding-card wide" aria-label="需量卸載">
+      <header>
+        <h2>需量卸載</h2>
+        <span className="status" data-state="離線">
+          未啟用
+        </span>
+      </header>
+      <p className="hint">
+        尚未啟用需量卸載。工程人員可在「工程區 → 圖控 → 能源管理 →
+        電表」頁設定契約容量、卸載門檻與各階段的設備群組。
+      </p>
+    </section>
+  );
+}
+
 /**
  * 監控總覽與電表頁的需量卸載卡片：契約容量、目前需量與使用率、
  * 需量趨勢圖（含契約容量、門檻、復歸線與卸載復歸標記）、各階段狀態與警報、最近事件。
@@ -65,21 +83,7 @@ function viewOf(config: LoadShedding, now: number, equipment: Equipment[]) {
  */
 export function LoadSheddingCard() {
   const [config] = useState(loadLoadShedding);
-  if (!config.enabled)
-    return (
-      <section className="panel shedding-card wide" aria-label="需量卸載">
-        <header>
-          <h2>需量卸載</h2>
-          <span className="status" data-state="離線">
-            未啟用
-          </span>
-        </header>
-        <p className="hint">
-          尚未啟用需量卸載。工程人員可在「工程區 → 圖控 → 能源管理 →
-          電表」頁設定契約容量、卸載門檻與各階段的設備群組。
-        </p>
-      </section>
-    );
+  if (!config.enabled) return <LoadSheddingDisabledCard />;
   return <ActiveCard config={config} />;
 }
 

@@ -188,3 +188,20 @@ describe('subscribeScreen', () => {
     await vi.waitFor(() => expect(onSnapshotRequired).toHaveBeenCalledOnce());
   });
 });
+
+it('連線啟動前訂閱的畫面，第一次連上後補訂閱並重讀快照', async () => {
+  const { hub } = fakeHub();
+  hub.invoke.mockRejectedValueOnce(new Error('not connected'));
+  const connection = new RealtimeConnection(hub);
+  const onSnapshotRequired = vi.fn();
+  subscribeScreen(connection, 'overview', {
+    onChanges: vi.fn(),
+    onSnapshotRequired,
+  });
+
+  await connection.start();
+
+  expect(hub.invoke).toHaveBeenCalledTimes(2);
+  expect(hub.invoke).toHaveBeenLastCalledWith('SubscribeScreen', 'overview');
+  expect(onSnapshotRequired).toHaveBeenCalled();
+});

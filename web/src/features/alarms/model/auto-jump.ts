@@ -71,64 +71,9 @@ export function latestToJump(
 export const alarmChannelName = 'scada-preview-alarm-events';
 const logKey = 'scada-preview-alarm-log';
 
-/** 今天某個時刻的 ISO 時間 */
-const today = (hours: number, minutes: number) => {
-  const time = new Date();
-  time.setHours(hours, minutes, 0, 0);
-  return time.toISOString();
-};
-
-/** 尚未有紀錄時的示範警報；只有重大預設會自動跳頁 */
-function demoAlarms(): LoggedAlarm[] {
-  // 沿用舊版示範的確認狀態
-  const confirmed = localStorage.getItem('scada-preview-acknowledged');
-  return [
-    {
-      id: 'demo-rule-night',
-      level: '提示',
-      title: '3F 下班時段偵測到人員',
-      location: '3F 保全區',
-      rule: '下班有人開走廊燈',
-      href: '/monitoring/subsystems/safety?page=3F',
-      time: today(7, 40),
-      acknowledged: false,
-    },
-    {
-      id: 'demo-lighting',
-      level: '一般',
-      title: '公共照明通訊中斷',
-      location: '公共照明 L-01',
-      href: '/monitoring/subsystems/lighting?page=3F',
-      time: today(9, 28),
-      acknowledged: false,
-    },
-    {
-      id: 'demo-intercom',
-      level: '重大',
-      title: '梯廳對講機求救',
-      location: '梯廳對講機 IC-01',
-      href: '/monitoring/subsystems/intercom?page=3F',
-      time: today(9, 35),
-      acknowledged: false,
-    },
-    {
-      id: 'demo-ahu',
-      level: '一般',
-      title: '空調箱送風溫度偏高',
-      location: '空調箱 AHU-01',
-      href: '/monitoring/subsystems/hvac?page=3F',
-      time: today(9, 42),
-      acknowledged: !!confirmed,
-      acknowledgedAt: confirmed ?? undefined,
-    },
-  ];
-}
-
 export function loadAlarmLog(): LoggedAlarm[] {
   try {
-    const stored = localStorage.getItem(logKey);
-    if (stored === null) return demoAlarms();
-    const value: unknown = JSON.parse(stored);
+    const value: unknown = JSON.parse(localStorage.getItem(logKey) ?? '[]');
     return Array.isArray(value) ? (value as LoggedAlarm[]) : [];
   } catch {
     return [];

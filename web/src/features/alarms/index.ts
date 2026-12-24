@@ -7,6 +7,7 @@ export {
   saveReactions,
 } from './api/alarm-store';
 export { AlarmGroupTable } from './components/AlarmGroupTable';
+export { AlarmMonitor } from './components/AlarmMonitor';
 export { AlarmOverview } from './components/AlarmOverview';
 export { AlarmReactionTable } from './components/AlarmReactionTable';
 export { AlarmTrial, type Trial } from './components/AlarmTrial';

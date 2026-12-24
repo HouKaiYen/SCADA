@@ -42,6 +42,8 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         public string? PointName { get; init; }
         public string? StateText { get; init; }
         public double? TriggerValue { get; init; }
+        /// <summary>跳轉目標，與 <c>AlarmEvent</c> 相同；沒有目標時為 null。</summary>
+        public string? Href => AlarmPushes.Href(SubsystemId ?? Category, EquipmentId, PageId);
     }
 
     /// <summary>警報查詢條件；等級為「重大、一般、提示」，子系統為子系統代碼。</summary>
