@@ -140,10 +140,11 @@ Modbus／BACnet 改綁同樣需要匯入權限，回應包含 `deviceId` 和目�
 | `POST /api/control/interlocks/{id}/evaluation-previews` | 工程人員試算一次，回 200：`{results,remaining,timers,dispatches,notices,problems}`；不儲存、不送控制。可送 `definition`（未儲存內容）、`points`、`alarms`（鍵為 `source:id`）、`window`（節點 id）、`at`、`previous:{results,timers}`，省略者沿用目前讀值 |
 | `GET`、`PATCH /api/control/interlock-switch` | 連動總開關 `{paused,updatedBy,updatedAt}`；切換送 `{paused}`，需「開關連動」權 |
 | `GET /api/operation-log?from=&to=&source=&result=&text=&subsystem=&equipment=&before=&limit=` | 操作紀錄，由新到舊，`{items,next}`；下一頁把 `next` 帶入 `before`，`limit` 1–200（預設 50）。每筆 `id,at,source,actor,target,action,value,valueText,result,reason,detail,scheduledAt,subsystemId,equipmentId`。`source` 為 `manual,schedule,rule`；`result` 為 `success,failed,timeout,skipped,missed`；`action` 為 `control,arming,log,rule` 或操作代碼（如 `schedule.publish`、`alarm.acknowledge`）。只列出可查看設備的紀錄，沒有任何子系統查看權回 403 |
-| `GET /api/reliability/devices` | 可靠度報表可選設備 |
-| `GET /api/reliability/devices/{deviceId}/binding` | 運轉與故障訊號綁定 |
-| `PUT /api/reliability/devices/{deviceId}/binding` | 具匯入權限可送 `{operatingPointId,operatingValue,faultPointId,faultValue,validForSeconds}` |
-| `GET /api/reliability/devices/{deviceId}/report` | 必填 `from,to`，回傳可靠度及區間明細 |
+| `GET /api/reliability/equipment` | 各設備目前的可靠度判斷點位；點位移除後該欄為 `null` 且 `needsReselection` 為 `true` |
+| `PUT /api/reliability/equipment/{equipmentId}/binding` | 具匯入權限可送 `{operatingPointId,operatingValue,faultPointId,faultValue,validForSeconds}` |
+| `DELETE /api/reliability/equipment/{equipmentId}/binding` | 不再分析這台設備 |
+| `GET /api/reliability/equipment/{equipmentId}/report` | 必填 `from,to`，回傳可靠度及區間明細 |
+| `GET /api/reliability/reports` | 各設備累計到現在的結果 |
 | `GET /api/energy/points/{pointId}/usage` | 必填 `from,to`，水電累積表趨勢，詳見下節 |
 | `POST /api/energy/demand/simulation-previews` | 登入後可重播模擬需量，回傳階段事件 |
 | `POST /api/energy/demand/simulation/runs` | 具匯入權限可保存模擬批次，回傳 201、摘要及詳情路徑 |

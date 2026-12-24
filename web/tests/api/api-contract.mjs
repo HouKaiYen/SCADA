@@ -10,7 +10,7 @@ export async function verifyApiContract(url, administrator) {
     '/api/alarms?limit=invalid',
     '/api/alarms?limit=',
     '/api/alarms?limit=1&limit=2',
-    '/api/reliability/devices/00000000-0000-0000-0000-000000000000/report',
+    '/api/reliability/equipment/00000000-0000-0000-0000-000000000000/report',
   ]) {
     const invalid = await fetch(url + path, { headers });
     assert.equal(invalid.status, 400);
