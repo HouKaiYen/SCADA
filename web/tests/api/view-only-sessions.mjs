@@ -142,6 +142,8 @@ async function verify({ url, client: database, shared }) {
     const live = await (await api('/api/alarms?state=active', operator)).text();
     assert.ok(live.includes(event.id));
 
+    console.log('PASS: always-on-monitoring / 值班螢幕超過 8 小時：繼續更新，不能確認警報');
+
     // 逐一呼叫全部端點：清單以外一律以 sessionExpired 拒絕（用權限最高的工程人員驗證）
     const document = JSON.parse(await readFile(new URL('../../openapi/scada.json', import.meta.url), 'utf8'));
     const allowed = [];
@@ -159,6 +161,8 @@ async function verify({ url, client: database, shared }) {
     }
     assert.deepEqual(allowed.sort(), [...viewable, ...anonymous].sort());
 
+    console.log('PASS: always-on-monitoring / 到期後直接呼叫控制 API：清單以外的端點一律拒絕');
+
     // 連線中斷後在寬限時間內可重新連上
     screen.close();
     const again = await connect(operator);
@@ -168,6 +172,8 @@ async function verify({ url, client: database, shared }) {
     await database.query('DELETE FROM scada_accounts WHERE username = $1', [accounts.removed]);
     assert.ok(await closed(orphan), '帳號移除後中斷連線');
     assert.equal((await api('/api/sessions/current', removed)).status, 401);
+
+    console.log('PASS: always-on-monitoring / 帳號移除後中斷畫面');
 
     // 重新登入結束原本僅供查看的工作階段；登出立即結束
     await signIn(api, accounts.operator, operator);
@@ -193,6 +199,7 @@ async function verify({ url, client: database, shared }) {
     const first = audit.find(item => item.operation === 'session.create');
     const expiry = audit.find(item => item.operation === 'session.expire');
     assert.ok(Math.abs(expiry.occurred_at - first.occurred_at - lifetimeSeconds * 1000) < 2000, JSON.stringify(audit));
+    console.log('PASS: always-on-monitoring / 重新登入、登出與逾時紀錄');
   } finally {
     for (const socket of sockets) socket.close();
   }
