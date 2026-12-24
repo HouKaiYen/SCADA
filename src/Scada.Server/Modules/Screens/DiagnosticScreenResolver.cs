@@ -14,7 +14,7 @@ internal sealed class DiagnosticScreenResolver(ScadaDbContext database) : IScree
     public Task<bool> CanViewAsync(ClaimsPrincipal principal, string screen, CancellationToken token) =>
         Task.FromResult(principal.IsInRole(AccountsModule.Engineer));
 
-    public async Task<Guid[]?> PointsAsync(string screen, CancellationToken token)
+    public async Task<Guid[]?> PointsAsync(string screen, string[]? only, CancellationToken token)
     {
         if (DiagnosticScreen.Modules(screen) is not { } modules)
         {

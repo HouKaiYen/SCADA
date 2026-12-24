@@ -10,6 +10,11 @@ internal interface IScreenResolver
 
     Task<bool> CanViewAsync(ClaimsPrincipal principal, string screen, CancellationToken token);
 
-    /// <summary>畫面目前包含的點位；畫面不存在時回傳 null。結果會被快取，不可依帳號而不同。</summary>
-    Task<Guid[]?> PointsAsync(string screen, CancellationToken token);
+    /// <summary>免登入訪客只能取得這些子系統的點位；null 表示不限制。</summary>
+    Task<string[]?> VisitorScopeAsync(ClaimsPrincipal principal, CancellationToken token) => Task.FromResult<string[]?>(null);
+
+    /// <summary>
+    /// 畫面目前包含的點位；畫面不存在時回傳 null。結果依畫面與 <paramref name="only"/> 快取，不可依帳號而不同。
+    /// </summary>
+    Task<Guid[]?> PointsAsync(string screen, string[]? only, CancellationToken token);
 }

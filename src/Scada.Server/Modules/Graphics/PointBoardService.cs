@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Scada.Server.Database;
@@ -10,9 +9,6 @@ namespace Scada.Server.Modules.Graphics;
 /// <summary>點位總表頁面的分區與格子，存在該子系統頁面的圖控版面中。</summary>
 internal sealed class PointBoardService(ScadaDbContext database)
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
-    private sealed record Body(BoardSection[] Sections);
     private sealed record Error(string Code);
 
     /// <summary>已刪除的設備與點位不回傳；<paramref name="only"/> 有值時（訪客）只回這些子系統的項目，也不回警報群組。</summary>
@@ -25,7 +21,7 @@ internal sealed class PointBoardService(ScadaDbContext database)
 
         GraphicPage? page = await database.Set<GraphicPage>().AsNoTracking()
             .SingleOrDefaultAsync(item => item.SubsystemId == subsystemId && item.PageId == pageId, token);
-        BoardSection[] sections = page is null ? [] : JsonSerializer.Deserialize<Body>(page.Layout, Json)!.Sections;
+        BoardSection[] sections = PointBoardLayout.Read(page?.Layout);
         HashSet<(string?, string?)> readable = await ExistingAsync(sections, only, token);
         return OperationResult.Completed(new
         {
@@ -65,7 +61,7 @@ internal sealed class PointBoardService(ScadaDbContext database)
             return Rejected(new("missingReference", "有設備或點位已不存在，請重新讀取點位總表"));
         }
 
-        string layout = JsonSerializer.Serialize(new Body(sections), Json);
+        string layout = PointBoardLayout.Write(sections);
         if (page is null)
         {
             page = new GraphicPage { SubsystemId = subsystemId, PageId = pageId, Layout = layout, Version = 1 };

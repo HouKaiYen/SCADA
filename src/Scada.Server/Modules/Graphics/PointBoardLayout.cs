@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace Scada.Server.Modules.Graphics;
 
 internal sealed record BoardProblem(string Code, string Message);
@@ -19,6 +21,16 @@ internal static class PointBoardLayout
     private const int MaxTitleLength = 64;
     private static readonly string[] Displays = ["icon", "name", "status", "card"];
     private static readonly string[] Kinds = [Point, Equipment, Group];
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    private sealed record Body(BoardSection[]? Sections);
+
+    /// <summary>讀出圖控版面中的分區；尚未儲存或平面圖頁沒有分區。</summary>
+    public static BoardSection[] Read(string? layout) =>
+        layout is null ? [] : JsonSerializer.Deserialize<Body>(layout, Json)!.Sections ?? [];
+
+    public static string Write(BoardSection[] sections) => JsonSerializer.Serialize(new Body(sections), Json);
 
     /// <summary>回傳第一個不符規則之處；全部符合時為 null。</summary>
     public static BoardProblem? Check(BoardSection?[]? sections)

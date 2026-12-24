@@ -31,9 +31,18 @@ export async function verifyRealtimeScreens(database, url, administrator, { poin
     await database.query('INSERT INTO site_pages (id, name, sort_order) VALUES ($1, $2, 0)', [page, 'screen-' + page.slice(0, 8)]);
     await database.query('INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', [subsystem, page]);
   }
+  const board = crypto.randomUUID();
+  await database.query("INSERT INTO site_pages (id, name, sort_order, kind) VALUES ($1, $2, 0, 'board')", [board, 'screen-' + board.slice(0, 8)]);
+  await database.query('INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', [subsystem, board]);
   const equipment = crypto.randomUUID();
   assert.equal((await api('/api/equipment', administrator, 'POST',
     { id: equipment, name: 'EF-screen', subsystemId: subsystem, pageId: a })).status, 201);
+  const { rows: [other] } = await database.query(
+    `INSERT INTO scada_points (device_id, name, enabled) SELECT device_id, 'EF-other', false FROM scada_points WHERE id = $1
+     RETURNING id`, [pointId]);
+  await database.query(
+    `INSERT INTO scada_equipment_points (point_id, equipment_id, display_order, off_text, on_text, unit)
+     VALUES ($1, $2, 1, '', '', '')`, [other.id, equipment]);
   await database.query(
     `INSERT INTO scada_equipment_points (point_id, equipment_id, display_order, off_text, on_text, unit)
      VALUES ($1, $2, 0, '', '', '')`, [pointId, equipment]);
@@ -112,6 +121,49 @@ export async function verifyRealtimeScreens(database, url, administrator, { poin
     assert.equal(received(operator, 94), false);
     console.log('PASS: realtime-screens / content change requests a snapshot and follows the new content');
 
+    // 另外放到 A：A 與所在頁面 B 都收到讀值；單一點位只帶出該點位
+    const place = async (path, pageIds) => {
+      operator.messages.length = 0;
+      const response = await api(path + '/placements', administrator, 'PUT',
+        { placements: pageIds.map(pageId => ({ subsystemId: subsystem, pageId })) });
+      assert.equal(response.status, 200, await response.text());
+      await operator.wait(entry => entry.target === 'ScreenSnapshotRequired');
+    };
+    const snapshot = async screen => (await api('/api/screens/' + screen + '/snapshot')).json();
+    const path = '/api/equipment/' + equipment;
+    await place(path, [a]);
+    const placed = await snapshot(screenA);
+    assert.deepEqual([placed.equipment.map(entry => [entry.id, entry.points.length]), placed.placedEquipmentIds, placed.placedPointIds],
+      [[[equipment, 2]], [equipment], []]);
+    await change(96);
+    await expect(operator, screenA, 96);
+    await expect(engineer, screenB, 96);
+    await place(path, []);
+    assert.deepEqual((await snapshot(screenA)).equipment, []);
+    await place(path + '/points/' + pointId, [a]);
+    const single = await snapshot(screenA);
+    assert.deepEqual([single.equipment.map(entry => entry.points.map(point => point.id)), single.placedEquipmentIds, single.placedPointIds],
+      [[[pointId]], [], [pointId]]);
+    assert.deepEqual(single.samples.map(sample => sample.pointId), [pointId]);
+    await change(97);
+    await expect(operator, screenA, 97);
+    await place(path + '/points/' + pointId, []);
+    console.log('PASS: realtime-screens / equipment and points placed on other pages are shown and pushed there');
+
+    // 點位總表：內容取自分區的格子
+    const screenBoard = `page:${subsystem}:${board}`;
+    assert.deepEqual((await snapshot(screenBoard)).equipment, []);
+    assert.equal((await operator.call('SubscribeScreen', screenBoard)).error, undefined);
+    operator.messages.length = 0;
+    const saved = await api(`/api/subsystem-graphics/${subsystem}/pages/${board}/board`, administrator, 'PUT', { version: 0,
+      sections: [{ id: 's', title: '', items: [{ kind: 'point', id: pointId }, { kind: 'group', id: 'g' }] }] });
+    assert.equal(saved.status, 200, await saved.text());
+    await operator.wait(entry => entry.target === 'ScreenSnapshotRequired');
+    assert.deepEqual((await snapshot(screenBoard)).equipment.map(entry => entry.points.map(point => point.id)), [[pointId]]);
+    await change(98);
+    await expect(operator, screenBoard, 98);
+    console.log('PASS: realtime-screens / point board shows and receives its items');
+
     // 撤權：不再推送，重新訂閱被拒
     assert.equal((await operator.call('SubscribeScreen', screenB)).error, undefined);
     await saveRole([]);
@@ -126,8 +178,9 @@ export async function verifyRealtimeScreens(database, url, administrator, { poin
     await saveRole([{ id: subsystem, actions: ['view'] }]);
     await database.query('DELETE FROM scada_equipment_points WHERE equipment_id = $1', [equipment]);
     await database.query('DELETE FROM scada_equipment WHERE id = $1', [equipment]);
-    await database.query('DELETE FROM site_subsystem_pages WHERE page_id = ANY($1)', [[a, b]]);
-    await database.query('DELETE FROM site_pages WHERE id = ANY($1)', [[a, b]]);
+    await database.query('DELETE FROM scada_points WHERE id = $1', [other.id]);
+    await database.query('DELETE FROM site_subsystem_pages WHERE page_id = ANY($1)', [[a, b, board]]);
+    await database.query('DELETE FROM site_pages WHERE id = ANY($1)', [[a, b, board]]);
     if (previous) await database.query('UPDATE site_subsystems SET enabled = $2 WHERE id = $1', [subsystem, previous.enabled]);
     else await database.query('DELETE FROM site_subsystems WHERE id = $1', [subsystem]);
   }
