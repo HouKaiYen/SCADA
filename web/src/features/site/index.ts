@@ -21,6 +21,7 @@ export { SitePageList } from './components/SitePageList';
 export { SubsystemPageMatrix } from './components/SubsystemPageMatrix';
 export { usePlanSrc } from './hooks/use-plan-src';
 export { displacedEquipment } from './model/placed-equipment';
+export { serverDisplaced } from './model/server-displaced';
 export {
   pageUsers,
   isBoardPage,

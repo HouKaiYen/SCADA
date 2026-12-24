@@ -12,8 +12,8 @@ internal readonly record struct OperationResult(OperationStatus Status, object? 
     public static OperationResult Conflict =>
         ConflictBecause("revisionConflict", "資料已被其他人更新，請重新讀取後再修改。");
 
-    public static OperationResult ConflictBecause(string code, string message, object? users = null) =>
-        new(OperationStatus.Conflict, new ConflictInfo(code, message, users));
+    public static OperationResult ConflictBecause(string code, string message, object? users = null, object? equipment = null) =>
+        new(OperationStatus.Conflict, new ConflictInfo(code, message, users, equipment));
 
     public static OperationResult Applied => new(OperationStatus.Applied);
 }
@@ -29,7 +29,7 @@ internal enum OperationStatus
 }
 
 /// <summary>衝突原因：code 供程式判讀，Message 可直接顯示；Users 列出使用中的項目（例如使用該頁面的子系統）。</summary>
-internal sealed record ConflictInfo(string Code, string Message, object? Users = null);
+internal sealed record ConflictInfo(string Code, string Message, object? Users = null, object? Equipment = null);
 
 /// <summary>
 /// 驗證失敗內容：欄位路徑（請求 JSON 的 camelCase 名稱與陣列索引，例如 pages[2].name；整體錯誤用空字串）

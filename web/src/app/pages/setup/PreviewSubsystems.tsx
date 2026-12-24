@@ -13,6 +13,7 @@ import {
   DisplacedEquipmentDialog,
   type DisplacedRow,
   displacedEquipment,
+  serverDisplaced,
   describePath,
   serverFieldErrors,
   siteQuery,
@@ -150,6 +151,14 @@ function SubsystemSettingsForm({
       setStatus('已儲存。監控總覽與圖控將依配置顯示。');
       onSaved?.();
     } catch (error) {
+      // 本機清單過時，例如另一位工程人員剛新增設備
+      const refused = serverDisplaced(error, equipmentHref);
+      if (refused.length > 0) {
+        setDisplaced(refused);
+        setStatus(`還有 ${refused.length} 台設備使用中，設定未儲存。`);
+        save.reset();
+        return;
+      }
       setStatus(
         error instanceof ConflictError
           ? ''
