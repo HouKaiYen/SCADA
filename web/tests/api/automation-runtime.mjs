@@ -143,6 +143,15 @@ async function verifyAutomationRuntime(client, url, administrator) {
   await set('temperature', 20);
   await until(async () => (await values()).length === 8, '啟用後的解除沒有執行');
   await toggle(false);
+  // 停用期間條件成立：不控制，也不逐次寫入未執行紀錄
+  const records = async () => (await client.query(
+    'SELECT count(*)::int AS count FROM scada_equipment_control_audit WHERE "Actor" = $1', [rule])).rows[0].count;
+  const before = await records();
+  await set('temperature', 30);
+  await until(() => lastSample('temperature', 30), '停用後沒有取樣');
+  await sleep(1100);
+  assert.equal(await records(), before, '停用期間不寫紀錄');
+  await set('temperature', 20);
   // 節點圖規則引用的點位列入點位引用
   const uses = async pointId => (await (await send('GET', `/api/points/${pointId}/references`)).json()).references
     .filter(item => item.kind === 'interlock' && item.resourceId === rule).map(item => item.use);
