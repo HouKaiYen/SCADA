@@ -9,7 +9,13 @@ import { ScheduleAutomationTabs } from '../ScheduleAutomationTabs';
 import { schedulesQuery } from '@/features/schedules';
 import { rulesQuery } from '@/features/automation';
 import { currentSiteConfig } from '@/features/site';
-import { SubsystemList, isConfigured, subsystems } from '@/features/subsystems';
+import { loadEquipmentData, siteInfo } from '@/features/equipment';
+import {
+  SubsystemList,
+  hasPages,
+  isConfigured,
+  subsystems,
+} from '@/features/subsystems';
 import { PreviewSubsystemSettings } from './PreviewSubsystems';
 import {
   blockingStep,
@@ -202,6 +208,20 @@ export function EngineeringSetup() {
   );
 }
 
+/** 圖控管理卡片上的內容：這個子系統有幾頁、幾台設備。 */
+function GraphicsSummary({ id }: { id: string }) {
+  const pages = siteInfo().pagesOf(id).length;
+  const equipment = loadEquipmentData().equipment.filter(
+    ({ subsystemId }) => subsystemId === id,
+  ).length;
+  return (
+    <small>
+      {hasPages(id) && `${pages} 頁・`}
+      {equipment} 台設備
+    </small>
+  );
+}
+
 function StepContent({
   step,
   target,
@@ -238,7 +258,7 @@ function StepContent({
     case 'graphics':
       return (
         <div className="overview">
-          <SubsystemList editing />
+          <SubsystemList editing detail={(id) => <GraphicsSummary id={id} />} />
         </div>
       );
     case 'alarms':

@@ -15,20 +15,24 @@ export function SubsystemList({
   /** 依登入者授權決定可顯示的子系統 */
   canView?: (subsystemId: string) => boolean;
   showReliability?: boolean;
-  /** 卡片下方的狀態列，例如監控總覽的警報與離線設備 */
+  /** 卡片下方的內容，例如監控總覽的警報與離線設備、工程區的頁面與設備數 */
   detail?: (subsystemId: string) => ReactNode;
 }) {
   const prefix = editing ? '/engineering/graphics' : '/monitoring/subsystems';
-  const items = editing
-    ? orderedSubsystems()
-    : orderedSubsystems().filter(
-        (item) => isConfigured(item.id) && canView(item.id),
-      );
+  const items = orderedSubsystems().filter(
+    (item) => isConfigured(item.id) && canView(item.id),
+  );
   return (
     <section className="panel wide">
       <h2>{editing ? '圖控管理' : '子系統'}</h2>
       <div className="subsystems">
-        {items.length === 0 && <p>此案場尚未配置子系統。</p>}
+        {items.length === 0 && (
+          <p>
+            {editing
+              ? '尚未啟用子系統，請先到「子系統及頁面」啟用。'
+              : '此案場尚未配置子系統。'}
+          </p>
+        )}
         {items.map((item) => (
           <Link
             className="subsystem subsystem-entry"
@@ -38,14 +42,6 @@ export function SubsystemList({
           >
             <EquipmentIcon kind={subsystemIcon(item.id)} />
             <strong>{item.name}</strong>
-            {editing && (
-              <>
-                <span className="status" data-state={item.state}>
-                  {item.state}
-                </span>
-                <small>{item.asset}</small>
-              </>
-            )}
             {detail?.(item.id)}
           </Link>
         ))}
