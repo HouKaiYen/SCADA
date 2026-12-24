@@ -49,6 +49,16 @@
   height: 30px;
 }
 
+.subsystem-summary {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: #50617a;
+  font-size: 0.85rem;
+}
+
 .check-row {
   display: flex;
   gap: 8px;

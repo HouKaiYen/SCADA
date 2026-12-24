@@ -48,7 +48,9 @@
 
 ### 4. 警報事件
 
-`AlarmEvent { id, change: "raised" | "acknowledged" | "recovered", level, text, subsystemId, pageId, pageName, equipmentName, raisedAt, href, rule?, acknowledgedBy?, acknowledgedAt? }`。內容取自 `add-equipment-point-mapping` 的事件快照；`href` 由 `alarm-jump-targets` 的目標規則產生。推送對象為所有已連線、可查看該頁面的連線（與訂閱的畫面無關），撤權或登出的連線不再收到。`AlarmsChanged` 保留給舊客戶端。
+`AlarmEvent { id, change: "raised" | "acknowledged" | "recovered", level, text, subsystemId, pageId, pageName, equipmentName, raisedAt, href, rule?, acknowledgedBy?, acknowledgedAt? }`。內容取自 `add-equipment-point-mapping` 的事件快照；`href` 由 `alarm-jump-targets` 的目標規則產生。推送對象為所有已連線、可查看該頁面的連線（與訂閱的畫面無關），撤權或登出的連線不再收到。`AlarmsChanged` 保留給舊客戶端。`GET /api/alarms` 的每筆事件附與推送相同規則的 `href`，清單的「跳到圖控」與打開自動跳頁開關時使用。
+
+前端尚無後端來源的內容不放示範資料：需量卸載卡片顯示「未啟用」空狀態，自訂跳轉目標與連動規則名稱在後端提供前不顯示。
 
 替代方案：維持只通知「有變動」，前端重抓清單後比對新警報。多一次往返，前端要自行比對差異，不採用（2026-12-14 決定）。
 

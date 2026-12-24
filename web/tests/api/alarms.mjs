@@ -259,6 +259,8 @@ export async function verifyAlarmEvents(database, url, administrator) {
       pageName: 'push-page', equipmentName: 'EF-push', href: `/monitoring/subsystems/${subsystem}?page=${page}`,
       acknowledgedBy: null, acknowledgedAt: null,
     });
+    const listed = await (await api('/api/alarms?state=active')).json();
+    assert.equal(listed.find(item => item.id === id).href, content.href, '清單與事件使用相同的跳轉目標');
     console.log('PASS: alarm-events / raised event carries the snapshot; no event without view permission');
 
     // 授權後，不論訂閱哪個畫面都收到確認與復歸

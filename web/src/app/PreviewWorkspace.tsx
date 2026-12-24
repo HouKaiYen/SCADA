@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
-import { AutoJumpSwitch } from '@/features/alarms';
+import { AlarmMonitor, AutoJumpSwitch } from '@/features/alarms';
 import { PageBarSlotContext } from '@/shared/ui';
 import { PreviewMonitoringNavigation } from './PreviewMonitoringNavigation';
 
@@ -168,6 +168,7 @@ export function PreviewWorkspace({
         </nav>
         {showMonitoringBar && <PreviewMonitoringNavigation path={path} />}
       </header>
+      {monitoring && <AlarmMonitor />}
       <main className="content">
         <PageBarSlotContext.Provider value={pageBarSlot}>
           {children}

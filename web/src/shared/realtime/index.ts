@@ -18,5 +18,6 @@ export {
 export { createRealtimeConnection } from './signalr';
 export {
   RealtimeProvider,
+  useRealtime,
   useScreenSubscription,
 } from './use-screen-subscription';
