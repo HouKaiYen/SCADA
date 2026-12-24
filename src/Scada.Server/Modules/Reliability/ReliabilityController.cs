@@ -8,9 +8,43 @@ namespace Scada.Server.Modules.Reliability;
 
 [Controller]
 [Route("api/reliability")]
-[Authorize]
-internal sealed class ReliabilityController(ReliabilityService reliability) : ControllerBase
+[Authorize(Policy = AccountsModule.Import)] // 可靠度不屬於子系統授權，僅限工程人員
+internal sealed class ReliabilityController(ReliabilityService reliability, ReliabilityEquipmentService equipment)
+    : ControllerBase
 {
+    [HttpGet("equipment")]
+    public Task<IResult> ListEquipmentAsync(CancellationToken cancellationToken)
+    {
+        return equipment.ListAsync(cancellationToken).ToHttpAsync();
+    }
+
+    [HttpPut("equipment/{equipmentId:guid}/binding")]
+    public Task<IResult> SaveEquipmentBindingAsync([FromRoute] Guid equipmentId,
+        [FromBody] ReliabilityService.BindingInput input, CancellationToken cancellationToken)
+    {
+        return equipment.SaveAsync(equipmentId, input, cancellationToken).ToHttpAsync();
+    }
+
+    [HttpDelete("equipment/{equipmentId:guid}/binding")]
+    public Task<IResult> DeleteEquipmentBindingAsync([FromRoute] Guid equipmentId, CancellationToken cancellationToken)
+    {
+        return equipment.DeleteAsync(equipmentId, cancellationToken).ToHttpAsync();
+    }
+
+    [HttpGet("equipment/{equipmentId:guid}/report")]
+    public Task<IResult> EquipmentReportAsync([FromRoute] Guid equipmentId,
+        [FromQuery, BindRequired] DateTimeOffset from, [FromQuery, BindRequired] DateTimeOffset to,
+        CancellationToken cancellationToken)
+    {
+        return equipment.ReportAsync(equipmentId, from, to, cancellationToken).ToHttpAsync();
+    }
+
+    [HttpGet("reports")]
+    public Task<IResult> ListReportsAsync(CancellationToken cancellationToken)
+    {
+        return equipment.ResultsAsync(cancellationToken).ToHttpAsync();
+    }
+
     [HttpGet("devices")]
     public Task<IResult> ListDevicesAsync(CancellationToken cancellationToken)
     {
@@ -24,7 +58,6 @@ internal sealed class ReliabilityController(ReliabilityService reliability) : Co
     }
 
     [HttpPut("devices/{deviceId:guid}/binding")]
-    [Authorize(Policy = AccountsModule.Import)]
     public Task<IResult> SaveBindingAsync([FromRoute] Guid deviceId, [FromBody] ReliabilityService.BindingInput input,
         CancellationToken cancellationToken)
     {
