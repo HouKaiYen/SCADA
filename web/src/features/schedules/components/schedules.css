@@ -124,3 +124,33 @@
   margin: 8px 0;
   color: #50617a;
 }
+/* 窄畫面：每個時間列的控制對象往下排，欄名改由各格自己的標題顯示 */
+@media (max-width: 720px) {
+  .schedule-editor__table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    border-bottom: 1px solid #e3e9f2;
+  }
+  .schedule-editor__table :is(th, td) {
+    min-width: 0;
+    border-bottom: 0;
+    overflow-wrap: anywhere;
+  }
+  .schedule-editor__table td:not(:last-child) {
+    flex: 1 1 100%;
+  }
+  .schedule-editor__table td:last-child {
+    margin-left: auto;
+  }
+  .schedule-editor__table .rule-field > label {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    white-space: normal;
+  }
+  .schedule-editor__table .rule-field {
+    flex-wrap: wrap;
+  }
+}

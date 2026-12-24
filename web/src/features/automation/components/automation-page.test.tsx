@@ -285,12 +285,18 @@ describe('虛擬按鍵管理', () => {
         },
       ),
     );
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
     open();
     fireEvent.click(
       await screen.findByRole('button', { name: /建立按下時的連動/ }),
     );
     const created = await row('按下「全棟全開」時');
     await waitFor(() => expect(created.dataset.selected).toBe('true'));
+    expect(scrolled.mock.contexts[0]).toBe(
+      (await screen.findByRole('region', { name: /按下「全棟全開」時/ }))
+        .parentElement,
+    );
     expect(saved!.revision).toBe(0);
     expect(
       saved!.definition.nodes.map(({ config }) => config as object),

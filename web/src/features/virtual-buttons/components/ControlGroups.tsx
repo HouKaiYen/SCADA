@@ -301,7 +301,7 @@ export function ControlGroups({ editing }: { editing: boolean }) {
                   onClick={() => setSelectedId(item.id)}
                 >
                   <span>{item.name || '（未命名）'}</span>
-                  <small>{item.members.length} 台設備</small>
+                  <small>{item.members.length} 個點位</small>
                 </button>
               </li>
             ))}

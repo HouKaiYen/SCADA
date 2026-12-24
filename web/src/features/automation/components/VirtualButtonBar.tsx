@@ -101,7 +101,7 @@ function ButtonBar({
             {titleOf(result)}：{summaryOf(result)}
           </span>
           {result.results.length > 0 && (
-            <details>
+            <details open={result.results.some((item) => !item.ok)}>
               <summary>逐台結果</summary>
               <ul>
                 {result.results.map((item, index) => (

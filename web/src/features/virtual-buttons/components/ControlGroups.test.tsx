@@ -120,6 +120,7 @@ it('列出成員各自的值；點位已刪除的成員保留原本名稱並提�
     screen.getByText('已失效，套用時略過').closest('tr')?.textContent,
   ).toBe('B 燈開關—已失效，套用時略過—移除');
   expect(screen.getByText(/有 1 個成員失效/)).toBeTruthy();
+  expect(screen.getByText('2 個點位')).toBeTruthy();
 });
 
 it('拖動滑桿時不送出，放開才儲存；失效成員以位置帶回', async () => {

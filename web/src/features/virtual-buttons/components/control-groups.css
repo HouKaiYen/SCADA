@@ -135,3 +135,26 @@
   min-width: 4.4em;
   font-variant-numeric: tabular-nums;
 }
+/* 窄畫面：成員與可加入的設備逐列換行，不左右捲動 */
+@media (max-width: 720px) {
+  .control-groups__name input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+  }
+  .control-groups__table thead {
+    display: none;
+  }
+  .control-groups__table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    border-bottom: 1px solid #dde4ee;
+  }
+  .control-groups__table td {
+    border-bottom: 0;
+  }
+  .control-groups__table td:last-child {
+    margin-left: auto;
+  }
+}

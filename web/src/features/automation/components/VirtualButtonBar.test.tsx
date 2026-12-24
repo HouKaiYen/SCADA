@@ -112,6 +112,7 @@ it('按下後列出觸發的連動與失敗的設備及原因', async () => {
     '「全棟全關」：觸發 1 條連動，1 項完成，1 項失敗。',
   );
   expect(status.textContent).toContain('B 燈 開關：寫入失敗');
+  expect(status.querySelector('details')?.open).toBe(true);
   expect(
     request.mock.calls.filter(([input]) => input.method === 'POST'),
   ).toHaveLength(1);
