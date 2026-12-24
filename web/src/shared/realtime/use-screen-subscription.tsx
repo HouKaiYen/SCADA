@@ -37,6 +37,7 @@ export function useScreenSubscription(
     readonly onChanges: (changes: ScreenChanges) => void;
     readonly onSnapshotRequired: () => void;
     readonly onOverview?: (summary: unknown) => void;
+    readonly onReadings?: (readings: unknown) => void;
   },
 ) {
   const connection = useContext(RealtimeContext);
@@ -54,6 +55,7 @@ export function useScreenSubscription(
       onChanges: (changes) => latest.current.onChanges(changes),
       onSnapshotRequired: () => latest.current.onSnapshotRequired(),
       onOverview: (summary) => latest.current.onOverview?.(summary),
+      onReadings: (readings) => latest.current.onReadings?.(readings),
     });
   }, [connection, screen]);
 }

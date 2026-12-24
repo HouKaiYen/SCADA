@@ -41,6 +41,7 @@ describe('原始值文字', () => {
     );
     expect(faultText({ kind: 'timeout' })).toBe('逾時未回應');
     expect(faultText({ kind: 'offline' })).toBe('模組離線');
+    expect(faultText({ kind: 'disabled' })).toBe('已停用');
   });
 });
 

@@ -63,3 +63,28 @@ it('沒有提供連線時不訂閱', () => {
     ),
   ).not.toThrow();
 });
+
+it('診斷畫面才接收 ModuleReadingsChanged', () => {
+  const { hub, value } = connection();
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <RealtimeProvider connection={value}>{children}</RealtimeProvider>
+  );
+  const onReadings = vi.fn();
+  const { rerender } = renderHook(
+    ({ screen }: { screen: string }) =>
+      useScreenSubscription(screen, {
+        onChanges: vi.fn(),
+        onSnapshotRequired: vi.fn(),
+        onReadings,
+      }),
+    { wrapper, initialProps: { screen: 'page:hvac:p1' } },
+  );
+  const readingsHandlers = () =>
+    hub.on.mock.calls.filter(([event]) => event === 'ModuleReadingsChanged');
+  expect(readingsHandlers()).toHaveLength(0);
+
+  rerender({ screen: 'diagnostic:m1' });
+  const [[, handler]] = readingsHandlers() as [string, (v: unknown) => void][];
+  handler({ moduleId: 'm1' });
+  expect(onReadings).toHaveBeenCalledWith({ moduleId: 'm1' });
+});

@@ -16,6 +16,7 @@ import type { AddressUsage } from '../model/address-usage';
 import { generateObjects, parseObjectImport } from '../model/bacnet';
 import { objectTypeOf } from '../model/bacnet-objects';
 import type { CommunicationData } from '../model/communication-data';
+import { useModuleReadings } from './DiagnosticReadings';
 import { ObjectRangeForm } from './ObjectRangeForm';
 import { RawValueCell } from './RawValueCell';
 import './address.css';
@@ -45,9 +46,7 @@ export function AddressSection({
   const addresses = sortAddresses(
     data.addresses.filter((item) => item.moduleId === module.id),
   );
-  const [readAt] = useState(() =>
-    new Date().toLocaleTimeString('zh-TW', { hour12: false }),
-  );
+  const raw = useModuleReadings(bacnet ? null : module.id);
 
   function add(list: Parameters<typeof mergeAddresses>[1], extra = '') {
     const result = mergeAddresses(data.addresses, list, () =>
@@ -138,11 +137,30 @@ export function AddressSection({
         {error && <p className="field-error">{error}</p>}
       </div>
 
-      <p className="hint address-read-hint">
-        展開時讀取所有{noun}
-        （含未使用）供試機對照，不存歷史、不計點位額度；上次讀取 {readAt}
-        {!bacnet && '。暫存器移過或按 Tab 可看各型別換算'}
-      </p>
+      {bacnet ? (
+        <p className="hint address-read-hint">
+          BACnet 物件讀值尚未接上伺服器。
+        </p>
+      ) : (
+        <p className="hint address-read-hint">
+          展開時讀取所有位址（含未使用）供試機對照，不存歷史、不計點位額度；
+          {raw.readAt
+            ? `上次讀取 ${new Date(raw.readAt).toLocaleTimeString('zh-TW', { hour12: false })}（值有變化時更新）`
+            : raw.loading
+              ? '讀取中…'
+              : '尚未讀取'}
+          。暫存器移過或按 Tab 可看各型別換算
+          {raw.paused && '。同時展開超過 4 個模組，此表暫停即時更新'}
+        </p>
+      )}
+      {raw.error && (
+        <p className="field-error" role="alert">
+          無法讀取原始值：{raw.error.message}{' '}
+          <button type="button" className="link-button" onClick={raw.retry}>
+            重試
+          </button>
+        </p>
+      )}
       <div className="address-table-scroll">
         <table className="address-table">
           <thead>
@@ -197,7 +215,7 @@ export function AddressSection({
                     <RawValueCell
                       address={item}
                       addresses={addresses}
-                      readings={usage.readings}
+                      readings={raw.readings}
                       used={usage.decodesOf(item.id)}
                     />
                   </td>

@@ -2,7 +2,7 @@
 import './components/address.css';
 import './components/communication.css';
 
-export { communicationQuery } from './api/communication-queries';
+export { communicationQuery, readingsKey } from './api/communication-queries';
 export {
   bacnetPart,
   modbusPart,
@@ -15,6 +15,7 @@ export {
 } from './api/communication-data-store';
 export { applyModbusState, loadConnections } from './api/communication-store';
 export { CommunicationGate } from './components/CommunicationGate';
+export { DiagnosticReadingsProvider } from './components/DiagnosticReadings';
 export { BacnetDevices } from './components/BacnetDevices';
 export { ConnectionForm } from './components/ConnectionForm';
 export { ModuleOptions } from './components/ModuleOptions';
@@ -22,8 +23,6 @@ export { ModuleSection } from './components/ModuleSection';
 export {
   type AddressReading,
   type AddressReadings,
-  encodeRegisters,
-  type ReadFault,
 } from './model/address-readings';
 export {
   type AddressUsage,

@@ -153,7 +153,7 @@ export type ScreenChanges = {
  * 訂閱一個監控畫面的即時讀值（後端 SubscribeScreen，例如 `page:hvac:{頁面識別碼}`）。
  * 一條連線同時只訂閱一個畫面；只轉交該畫面的變更。收到該畫面的 ScreenSnapshotRequired、
  * 訂閱被拒或斷線恢復時要求重讀快照，恢復後也重新訂閱；訂閱時連線尚未啟動者，第一次連上後補訂閱。
- * 監控總覽（`overview`）的彙總以 onOverview 接收。回傳取消函式。
+ * 監控總覽（`overview`）的彙總以 onOverview 接收，位址原始值（`diagnostic:`）以 onReadings 接收。回傳取消函式。
  */
 export function subscribeScreen(
   connection: RealtimeConnection,
@@ -162,6 +162,7 @@ export function subscribeScreen(
     readonly onChanges: (changes: ScreenChanges) => void;
     readonly onSnapshotRequired: () => void;
     readonly onOverview?: (summary: unknown) => void;
+    readonly onReadings?: (readings: unknown) => void;
   },
 ) {
   const subscribe = () =>
@@ -183,6 +184,13 @@ export function subscribeScreen(
       ? [
           connection.on('OverviewChanged', (summary: unknown) =>
             handlers.onOverview?.(summary),
+          ),
+        ]
+      : []),
+    ...(screen.startsWith('diagnostic:')
+      ? [
+          connection.on('ModuleReadingsChanged', (readings: unknown) =>
+            handlers.onReadings?.(readings),
           ),
         ]
       : []),
