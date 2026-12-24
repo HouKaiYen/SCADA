@@ -47,6 +47,8 @@ function toArmingState(item: Record<string, unknown>): ArmingState {
 /** 伺服器的讀值是邏輯值；畫面的數位點位讀值是原始值再依反向設定換算，所以反向的點位要先換回去。 */
 function rawValue(point: Point, value: number) {
   const { decode } = point;
+  // 組合點位的伺服器值是代碼數值，畫面以組合位元字串對照狀態
+  if (decode.kind === 'bitPair') return value.toString(2).padStart(2, '0');
   const inverted =
     (decode.kind === 'bit' || decode.kind === 'registerBit') && decode.invert;
   return inverted ? (value === 1 ? 0 : 1) : value;

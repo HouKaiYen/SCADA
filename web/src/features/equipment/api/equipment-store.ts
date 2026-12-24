@@ -104,7 +104,7 @@ const readingVersions = new Map<string, string>();
 /** 即時推送的一筆讀值，已換算成畫面使用的原始值；離線時沒有讀值。 */
 export type ReadingChange = {
   readonly pointId: string;
-  readonly value: number | undefined;
+  readonly value: number | string | undefined;
   readonly online: boolean;
   readonly disabled?: boolean;
   readonly version: string | null;

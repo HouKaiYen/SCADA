@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { toReadingChanges, toScreenSnapshot } from './screen-source';
+import { displayValue } from '../model/simulation';
 
 const body = {
   screen: 'page:lighting:p1',
@@ -207,4 +208,46 @@ test('快照的警報開關狀態以點位為鍵，空值欄位省略', () => {
     },
     glass: { armed: true },
   });
+});
+
+test('雙位元組合的讀值與推送換算為組合位元字串，卡片才對得到狀態文字', () => {
+  const snapshot = toScreenSnapshot({
+    ...body,
+    equipment: [
+      {
+        ...body.equipment[0],
+        points: [
+          {
+            id: 'ats',
+            name: 'ATS 回授',
+            addressId: null,
+            decode: { mode: 'bitCombo' },
+            states: [
+              { code: 2, text: '台電供電' },
+              { code: 1, text: '發電機供電' },
+            ],
+          },
+        ],
+      },
+    ],
+    samples: [{ pointId: 'ats', value: 1, quality: 'good' }],
+  });
+  expect(snapshot.readings).toEqual({ ats: '01' });
+  expect(displayValue(snapshot.points[0], snapshot.readings.ats)).toBe(
+    '發電機供電',
+  );
+  expect(
+    toReadingChanges(
+      [
+        {
+          pointId: 'ats',
+          value: 2,
+          quality: 'good',
+          sampledAt: 't',
+          version: 'v1',
+        },
+      ],
+      snapshot.points,
+    )[0].value,
+  ).toBe('10');
 });
