@@ -24,6 +24,8 @@ internal static class AccountsModule
         services.AddScoped<RoleService>();
         services.AddSingleton<AccountSessions>();
         services.AddScoped<IAccountStore, EfAccountStore>();
+        // 須在資料庫遷移（DatabaseStartup）之後啟動：啟動時要寫入 session.reset 稽核。
+        services.AddHostedService<SessionLifecycleWorker>();
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;

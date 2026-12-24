@@ -1,0 +1,18 @@
+using Scada.Server.Modules.EquipmentControl.Interlocks;
+using Scada.Server.Modules.EquipmentControl.Schedules;
+
+namespace Scada.Server.Modules.EquipmentControl;
+
+internal static class EquipmentControlModule
+{
+    public static void AddEquipmentControl(this IServiceCollection services)
+    {
+        services.AddSingleton<EquipmentControlService>();
+        services.AddSingleton<IEquipmentControl>(provider => provider.GetRequiredService<EquipmentControlService>());
+        services.AddHostedService(provider => provider.GetRequiredService<EquipmentControlService>());
+        services.AddHostedService<EquipmentScheduleWorker>();
+        services.AddScoped<ScheduleService>();
+        services.AddScoped<EquipmentInterlockSettings>();
+        services.AddHostedService<EquipmentInterlockWorker>();
+    }
+}
