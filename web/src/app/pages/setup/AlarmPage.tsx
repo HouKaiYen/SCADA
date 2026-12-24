@@ -19,14 +19,9 @@ import {
 } from '@/features/alarms';
 import { AlarmGroupTable } from '@/features/alarms';
 import { AlarmOverview } from '@/features/alarms';
-import { AlarmReactionTable } from '@/features/alarms';
+import { AlarmReactionSettings, useAlarmReactions } from '@/features/alarms';
 import { alarmRows, setAlarmLevel, type AlarmRow } from '@/features/alarms';
-import {
-  loadGroups,
-  loadReactions,
-  saveGroups,
-  saveReactions,
-} from '@/features/alarms';
+import { loadGroups, saveGroups } from '@/features/alarms';
 import { AlarmTrial, type Trial } from '@/features/alarms';
 import { PointAlarmDrawer } from '@/features/alarms';
 import { boardGroups, boardShows } from '@/features/point-board';
@@ -44,7 +39,7 @@ export function AlarmPage({
 }) {
   const [site] = useState(siteInfo);
   const [data, setData] = useState(loadEquipmentData);
-  const [reactions, setReactions] = useState(loadReactions);
+  const reactions = useAlarmReactions();
   const [trial, setTrial] = useState<Trial>();
   const [status, setStatus] = useState('');
   // 點選總表的點位時，在側邊欄修改警報設定，不離開這一步
@@ -97,15 +92,7 @@ export function AlarmPage({
 
   return (
     <div className="alarm-step">
-      <AlarmReactionTable
-        reactions={reactions}
-        onChange={(next) => {
-          setReactions(next);
-          saveReactions(next);
-          setStatus('已儲存發生時的反應。');
-        }}
-        onTry={tryLevel}
-      />
+      <AlarmReactionSettings onTry={tryLevel} />
       <AlarmGroupTable
         groups={groups}
         rows={rows}

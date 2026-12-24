@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { AlarmLevel } from '@/features/equipment';
 import { alarmLevels } from '../model/alarm-rows';
 import type {
@@ -17,10 +18,15 @@ export function AlarmReactionTable({
   reactions,
   onChange,
   onTry,
+  disabled,
+  children,
 }: {
   reactions: AlarmReactions;
   onChange: (reactions: AlarmReactions) => void;
   onTry: (level: AlarmLevel) => void;
+  disabled: boolean;
+  /** 儲存結果與警告 */
+  children: ReactNode;
 }) {
   const patch = (level: AlarmLevel, change: Partial<AlarmReaction>) =>
     onChange({ ...reactions, [level]: { ...reactions[level], ...change } });
@@ -58,6 +64,7 @@ export function AlarmReactionTable({
                       type="checkbox"
                       aria-label={`${level}警報閃爍與通知`}
                       checked={popup}
+                      disabled={disabled}
                       onChange={(event) =>
                         patch(level, { popup: event.currentTarget.checked })
                       }
@@ -67,6 +74,7 @@ export function AlarmReactionTable({
                     <select
                       aria-label={`${level}警報聲音`}
                       value={sound}
+                      disabled={disabled}
                       onChange={(event) =>
                         patch(level, {
                           sound: event.currentTarget.value as AlarmSound,
@@ -85,6 +93,7 @@ export function AlarmReactionTable({
                       type="checkbox"
                       aria-label={`${level}警報自動切到圖控`}
                       checked={jump}
+                      disabled={disabled}
                       onChange={(event) =>
                         patch(level, { jump: event.currentTarget.checked })
                       }
@@ -101,6 +110,7 @@ export function AlarmReactionTable({
           </tbody>
         </table>
       </div>
+      {children}
     </section>
   );
 }
