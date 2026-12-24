@@ -123,6 +123,29 @@ describe('copyEquipment', () => {
     expect(result.equipment?.pinned).toBe(true);
   });
 
+  it('多位元組合的全部位元位址一起位移；任一位址缺少時不複製', () => {
+    const combo = point('floor', 0, {
+      decode: {
+        kind: 'bitCombo',
+        otherAddressIds: ['di-1', 'di-2', 'di-3'],
+        states: [{ code: '1000', text: 'B1' }],
+      },
+    });
+    const source = { ...data, points: [combo] };
+    const copy = (offset: number) =>
+      copyEquipment(
+        source,
+        'e1',
+        { name: '3F', pageId: '3F', offset },
+        createId,
+      );
+    expect(copy(16).data.points[1]).toMatchObject({
+      addressId: 'di-16',
+      decode: { otherAddressIds: ['di-17', 'di-18', 'di-19'] },
+    });
+    expect(copy(45).missing).toEqual(['10049']);
+  });
+
   it('目標位址尚未建立時不複製，並列出缺少的位址', () => {
     const result = copyEquipment(
       data,

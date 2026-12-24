@@ -10,8 +10,6 @@ import {
   type CodeState,
   type Decoding,
   type LightingConfig,
-  type PairCode,
-  type PairState,
   type Point,
 } from '../model/equipment';
 
@@ -79,8 +77,9 @@ function statesOf(value: unknown): CodeState[] {
   });
 }
 
-const pairCodeOf = (code: unknown) =>
-  Number(code).toString(2).padStart(2, '0') as PairCode;
+/** 伺服器的組合代碼數值與畫面的組合位元字串（位元 1 在前）。 */
+export const comboCodeOf = (code: number, width: number) =>
+  code.toString(2).padStart(width, '0');
 
 /** 解碼方式與狀態對照；BACnet 的類比物件（analog）後端尚不支援，回傳 undefined。 */
 function decodeBody(decode: Decoding) {
@@ -126,11 +125,11 @@ function decodeBody(decode: Decoding) {
         states: decode.codes.map(stateBody),
         codeRadix: decode.codeRadix,
       };
-    case 'bitPair':
+    case 'bitCombo':
       return {
         decode: {
           mode: 'bitCombo',
-          additionalAddressIds: [decode.secondAddressId],
+          additionalAddressIds: [...decode.otherAddressIds],
         },
         states: decode.states.map((state) => ({
           ...stateBody(state),
@@ -233,15 +232,21 @@ function decodeOf(
         codes: states,
         ...(radix && { codeRadix: radix }),
       };
-    case 'bitCombo':
+    case 'bitCombo': {
+      // 監控畫面沒有位元位址，只有位元數
+      const ids = list(decode.additionalAddressIds).map(String);
+      const otherAddressIds = ids.length
+        ? ids
+        : Array<string>(Number(decode.bitCount ?? 2) - 1).fill('');
       return {
-        kind: 'bitPair',
-        secondAddressId: String(list(decode.additionalAddressIds)[0] ?? ''),
-        states: states.map((state): PairState => ({
+        kind: 'bitCombo',
+        otherAddressIds,
+        states: states.map((state) => ({
           ...state,
-          code: pairCodeOf(state.code),
+          code: comboCodeOf(Number(state.code), otherAddressIds.length + 1),
         })),
       };
+    }
     default:
       return { kind: 'bit', ...(decode.invert === true && { invert: true }) };
   }

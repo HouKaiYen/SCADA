@@ -221,7 +221,7 @@ test('雙位元組合的讀值與推送換算為組合位元字串，卡片才�
             id: 'ats',
             name: 'ATS 回授',
             addressId: null,
-            decode: { mode: 'bitCombo' },
+            decode: { mode: 'bitCombo', bitCount: 2 },
             states: [
               { code: 2, text: '台電供電' },
               { code: 1, text: '發電機供電' },
@@ -250,4 +250,27 @@ test('雙位元組合的讀值與推送換算為組合位元字串，卡片才�
       snapshot.points,
     )[0].value,
   ).toBe('10');
+});
+
+test('監控畫面沒有位元位址時，依伺服器給的位元數換算組合位元', () => {
+  const snapshot = toScreenSnapshot({
+    ...body,
+    equipment: [
+      {
+        ...body.equipment[0],
+        points: [
+          {
+            id: 'floor',
+            name: '樓層',
+            addressId: null,
+            decode: { mode: 'bitCombo', bitCount: 4 },
+            states: [{ code: 2, text: '2F' }],
+          },
+        ],
+      },
+    ],
+    samples: [{ pointId: 'floor', value: 2, quality: 'good' }],
+  });
+  expect(snapshot.readings).toEqual({ floor: '0010' });
+  expect(displayValue(snapshot.points[0], snapshot.readings.floor)).toBe('2F');
 });

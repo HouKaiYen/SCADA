@@ -171,8 +171,8 @@ describe('stateAlarmTexts', () => {
       pointName: 'ATS 回授',
       writable: false,
       decode: {
-        kind: 'bitPair',
-        secondAddressId: 'b',
+        kind: 'bitCombo',
+        otherAddressIds: ['b'],
         states: [
           { code: '10', text: '台電供電' },
           { code: '01', text: '發電機供電', level: '一般' },

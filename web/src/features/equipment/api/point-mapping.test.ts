@@ -136,8 +136,8 @@ describe('點位與伺服器格式互相轉換', () => {
     expect(roundTrip(point(field)).decode).toEqual(field);
 
     const pair: Decoding = {
-      kind: 'bitPair',
-      secondAddressId: 'a2',
+      kind: 'bitCombo',
+      otherAddressIds: ['a2'],
       states: [
         { code: '10', text: '台電' },
         { code: '01', text: '發電機', level: '一般' },
@@ -153,6 +153,24 @@ describe('點位與伺服器格式互相轉換', () => {
       (body?.states as { code: number }[]).map((state) => state.code),
     ).toEqual([2, 1, 0]);
     expect(roundTrip(point(pair)).decode).toEqual(pair);
+
+    const floors: Decoding = {
+      kind: 'bitCombo',
+      otherAddressIds: ['a2', 'a3', 'a4'],
+      states: [
+        { code: '1000', text: 'B1' },
+        { code: '0010', text: '2F' },
+      ],
+    };
+    const combo = toPointBody(point(floors));
+    expect(combo?.decode).toEqual({
+      mode: 'bitCombo',
+      additionalAddressIds: ['a2', 'a3', 'a4'],
+    });
+    expect(
+      (combo?.states as { code: number }[]).map((state) => state.code),
+    ).toEqual([8, 2]);
+    expect(roundTrip(point(floors)).decode).toEqual(floors);
   });
 
   it('多狀態點位的警報文字依各狀態產生，不沿用改解碼方式前留下的單一文字', () => {

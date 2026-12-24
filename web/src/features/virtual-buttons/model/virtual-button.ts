@@ -211,7 +211,7 @@ export function groupCandidates(data: EquipmentData): GroupCandidate[] {
     if (states?.length) {
       const options = states.map(({ code, text }) => ({
         value:
-          point.decode.kind === 'bitPair' ? parseInt(code, 2) : Number(code),
+          point.decode.kind === 'bitCombo' ? parseInt(code, 2) : Number(code),
         text: text || code,
       }));
       return [

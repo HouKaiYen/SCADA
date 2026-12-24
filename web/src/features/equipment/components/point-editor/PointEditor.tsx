@@ -8,11 +8,11 @@ import {
   type Address,
 } from '@/features/communication';
 import {
-  pairStatesForIcon,
-  toBitPair,
+  comboStatesForIcon,
+  toBitCombo,
   toSingleBit,
-} from '@/features/equipment/model/bit-pair';
-import { PairDecodeFields } from './BitPairFields';
+} from '@/features/equipment/model/bit-combo';
+import { ComboDecodeFields } from './BitComboFields';
 import { PointAlarmFields } from './PointAlarmFields';
 import { hasHistory } from '@/features/equipment/model/history-sampling';
 import { PointHistoryFields } from './PointHistoryFields';
@@ -92,10 +92,10 @@ export function PointEditor({
   const writableArea = canWrite(address.area);
   const decode = point.decode;
   const binary = decode.kind === 'bit' || decode.kind === 'registerBit';
-  const pair = decode.kind === 'bitPair';
+  const combo = decode.kind === 'bitCombo';
   const numeric = isNumeric(decode);
-  // 雙位元組合與位元欄位只能讀取
-  const readOnlyKind = pair || decode.kind === 'bitField';
+  // 多位元組合與位元欄位只能讀取
+  const readOnlyKind = combo || decode.kind === 'bitField';
   const bitAddress = isBitArea(address.area);
   const objectType = objectTypeOf(address.area);
   const problem = pointProblem(point, data);
@@ -138,7 +138,7 @@ export function PointEditor({
     const next = emptyDecode(kind);
     patch({
       decode: next,
-      writable: point.writable && kind !== 'bitField' && kind !== 'bitPair',
+      writable: point.writable && kind !== 'bitField' && kind !== 'bitCombo',
       alarm: {
         ...point.alarm,
         condition:
@@ -218,12 +218,12 @@ export function PointEditor({
                 ? textsForIcon(icon, point.icon, point.offText, point.onText)
                 : {}),
               // 雙位元組合帶入圖示對應的組合狀態（例如 ATS）
-              ...(decode.kind === 'bitPair' &&
-              pairStatesForIcon(icon, point.icon, decode.states)
+              ...(decode.kind === 'bitCombo' &&
+              comboStatesForIcon(icon, point.icon, decode.states)
                 ? {
                     decode: withStates(
                       decode,
-                      pairStatesForIcon(icon, point.icon, decode.states) ?? [],
+                      comboStatesForIcon(icon, point.icon, decode.states) ?? [],
                     ),
                   }
                 : {}),
@@ -279,7 +279,9 @@ export function PointEditor({
         </FieldFault>
       </div>
       {readOnlyKind && (
-        <p className="hint">{pair ? '雙位元組合' : '位元欄位'}點位只能讀取。</p>
+        <p className="hint">
+          {combo ? '多位元組合' : '位元欄位'}點位只能讀取。
+        </p>
       )}
       {point.writable && links.controlSummary(point.id, false)}
       {!writableArea && !readOnlyKind && (
@@ -386,21 +388,23 @@ export function PointEditor({
             <label>
               方式
               <select
-                value={pair ? 'bitPair' : 'bit'}
+                value={combo ? 'bitCombo' : 'bit'}
                 onChange={(event) =>
                   commit(
-                    event.target.value === 'bitPair'
-                      ? toBitPair(point, data)
+                    event.target.value === 'bitCombo'
+                      ? toBitCombo(point, data)
                       : toSingleBit(point),
                   )
                 }
               >
                 <option value="bit">單一位元</option>
-                <option value="bitPair">雙位元組合（兩個 DI 合成狀態）</option>
+                <option value="bitCombo">
+                  多位元組合（2–8 個 DI 合成狀態）
+                </option>
               </select>
             </label>
-            {decode.kind === 'bitPair' && (
-              <PairDecodeFields
+            {decode.kind === 'bitCombo' && (
+              <ComboDecodeFields
                 point={point}
                 decode={decode}
                 data={data}

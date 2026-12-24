@@ -231,10 +231,17 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         };
     }
 
+    /// <summary>監控畫面不帶通訊位址；多位元組合改帶位元數，供畫面把組合代碼換成組合位元。</summary>
     private static PointInput WithoutAddresses(PointInput point) => point with
     {
         AddressId = null,
-        Decode = point.Decode! with { DecimalPlacesSourceId = null, MultiplierSourceId = null, AdditionalAddressIds = null }
+        Decode = point.Decode! with
+        {
+            BitCount = point.Decode.Mode == "bitCombo" ? point.Decode.AdditionalAddressIds!.Length + 1 : point.Decode.BitCount,
+            DecimalPlacesSourceId = null,
+            MultiplierSourceId = null,
+            AdditionalAddressIds = null
+        }
     };
 
     private async Task<List<PointInput>> ReadPointsAsync(Guid equipmentId, CancellationToken token)

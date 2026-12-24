@@ -56,10 +56,11 @@ export function demoAddressReadings(
       case 'analog':
         values.set(address.id, Number(reading ?? 0));
         break;
-      case 'bitPair': {
-        const [first = '0', second = '0'] = String(reading ?? '00');
-        values.set(address.id, first === '1' ? 1 : 0);
-        values.set(decode.secondAddressId, second === '1' ? 1 : 0);
+      case 'bitCombo': {
+        const bits = String(reading ?? '');
+        [address.id, ...decode.otherAddressIds].forEach((id, index) =>
+          values.set(id, bits[index] === '1' ? 1 : 0),
+        );
         break;
       }
       case 'number':

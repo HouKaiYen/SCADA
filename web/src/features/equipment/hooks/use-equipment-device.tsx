@@ -10,7 +10,7 @@ import {
   type IconState,
   type SignalType,
 } from '@/shared/floor-plan';
-import { pairIconState } from '../model/bit-pair';
+import { comboIconState } from '../model/bit-combo';
 import {
   canSwitch,
   codeControl,
@@ -308,8 +308,8 @@ export function useEquipmentDevices({
             : undefined;
         let state: IconState | undefined;
         if (own?.state) state = own.state;
-        else if (point.decode.kind === 'bitPair')
-          state = offline ? undefined : pairIconState(kind, String(value));
+        else if (point.decode.kind === 'bitCombo')
+          state = offline ? undefined : comboIconState(kind, String(value));
         else if (look) state = look.state;
         else if (point.id === runPoint?.id)
           state = isOn(point) ? 'running' : 'stopped';

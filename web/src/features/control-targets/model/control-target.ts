@@ -49,7 +49,7 @@ function statesOf(point: Point): StateOption[] | undefined {
   const codes = multiStates(point);
   if (!codes) return undefined;
   return codes.map(({ code, text }) => ({
-    value: decode.kind === 'bitPair' ? parseInt(code, 2) : Number(code),
+    value: decode.kind === 'bitCombo' ? parseInt(code, 2) : Number(code),
     text: text || code,
   }));
 }

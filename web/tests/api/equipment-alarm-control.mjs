@@ -93,8 +93,10 @@ async function verifyAtsAlarms(client, url, administrator) {
       // 多狀態點位沒有單一警報文字，依各組合產生
       alarm: { enabled: true, condition: 'code', text: '', level: LEVELS.normal } }]);
 
-    const current = async () => (await (await send('GET', `/api/screens/page:power:${ats.pageId}/snapshot`)).json())
-      .samples.find((item) => item.pointId === point);
+    const snapshot = async () => (await send('GET', `/api/screens/page:power:${ats.pageId}/snapshot`)).json();
+    // 監控畫面沒有位元位址，需要位元數才能把代碼數值換成組合位元
+    assert.equal((await snapshot()).equipment.find((item) => item.id === ats.id).points[0].decode.bitCount, 2);
+    const current = async () => (await snapshot()).samples.find((item) => item.pointId === point);
     await waitFor(async () => (await current())?.value === 2, '台電供電的組合值');
     assert.deepEqual(await events(ats), [], '台電供電不警報');
 
