@@ -59,10 +59,16 @@ it('跳頁的網址標示來自警報，目標頁可提供返回監控總覽', (
 describe('打開開關時跳到最新一則未確認的警報', () => {
   const entry = (
     id: string,
-    time: string,
+    raisedAt: string,
     level: '重大' | '一般',
     acknowledged = false,
-  ) => ({ id, time, level, href: `/page/${id}`, acknowledged });
+  ) => ({
+    id,
+    raisedAt,
+    level,
+    href: `/page/${id}`,
+    acknowledgedAt: acknowledged ? raisedAt : undefined,
+  });
 
   it('取等級可自動切換、尚未確認的警報中等級最高、同等級時間最新的一則', () => {
     expect(

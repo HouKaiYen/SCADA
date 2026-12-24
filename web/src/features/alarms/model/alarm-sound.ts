@@ -18,17 +18,21 @@ function beep(context: AudioContext) {
   }
 }
 
-/** 播放警報聲，回傳停止函式。 */
+/** 播放警報聲，回傳停止函式；單次提示音播完自行釋放。瀏覽器不支援音訊時不發聲。 */
 export function playAlarmSound(sound: AlarmSound): () => void {
-  if (sound === 'none') return () => undefined;
+  if (sound === 'none' || typeof AudioContext === 'undefined')
+    return () => undefined;
   const context = new AudioContext();
   beep(context);
+  const stop = () => {
+    window.clearInterval(timer);
+    window.clearTimeout(done);
+    if (context.state !== 'closed') void context.close();
+  };
   const timer =
     sound === 'repeat'
       ? window.setInterval(() => beep(context), 1200)
       : undefined;
-  return () => {
-    window.clearInterval(timer);
-    void context.close();
-  };
+  const done = sound === 'once' ? window.setTimeout(stop, 1000) : undefined;
+  return stop;
 }
