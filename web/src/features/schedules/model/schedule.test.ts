@@ -34,6 +34,15 @@ describe('排程時間表', () => {
     );
   });
 
+  it('還沒填時間的時間列不列入預覽', () => {
+    const [first] = security.entries;
+    const runs = preview(
+      { ...security, entries: [...security.entries, { ...first, time: '' }] },
+      tuesday10,
+    );
+    expect(runs).toHaveLength(10);
+  });
+
   it('假日例外的時間點略過，下一次執行跳過該日', () => {
     const withHoliday = { ...security, holidays: ['2026-12-16'] };
     const runs = preview(withHoliday, tuesday10);
