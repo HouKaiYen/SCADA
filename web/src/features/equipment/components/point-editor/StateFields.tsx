@@ -5,6 +5,7 @@ import {
   stateAlarmTexts,
   type PlaceInfo,
 } from '@/features/equipment/model/alarm-defaults';
+import { comboValueLabel } from '@/features/equipment/model/bit-combo';
 import {
   codeLabel,
   formatCode,
@@ -21,20 +22,12 @@ import {
 } from '@/features/equipment/model/equipment';
 import { levels } from '@/features/equipment/model/point-shared';
 
-/** 以新的狀態清單取代多狀態解碼的狀態（雙位元組合為 states，其餘為 codes）。 */
+/** 以新的狀態清單取代多狀態解碼的狀態（多位元組合為 states，其餘為 codes）。 */
 export function withStates(
   decode: Decoding,
   states: readonly CodeState[],
 ): Decoding {
-  if (decode.kind === 'bitPair')
-    return {
-      ...decode,
-      // 組合代碼固定為四種，只更新文字與等級
-      states: decode.states.map((item) => {
-        const row = states.find((state) => state.code === item.code);
-        return row ? { ...item, text: row.text, level: row.level } : item;
-      }),
-    };
+  if (decode.kind === 'bitCombo') return { ...decode, states };
   if (decode.kind === 'codeMap' || decode.kind === 'bitField')
     return { ...decode, codes: states };
   return decode;
@@ -199,7 +192,11 @@ export function StateAlarmFields({
         {states.map((row) => (
           <label key={row.code} className="pair-state">
             <span>
-              <code>{codeLabel(row.code, radixOf(point.decode))}</code>
+              <code>
+                {point.decode.kind === 'bitCombo'
+                  ? comboValueLabel(row.code)
+                  : codeLabel(row.code, radixOf(point.decode))}
+              </code>
               {row.text || '（未命名）'}
             </span>
             <select

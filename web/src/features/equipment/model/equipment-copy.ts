@@ -41,10 +41,10 @@ export function copyEquipment(
   const moved = points.map((point) => ({
     point,
     addressId: target(point.addressId),
-    secondAddressId:
-      point.decode.kind === 'bitPair'
-        ? target(point.decode.secondAddressId)
-        : undefined,
+    otherAddressIds:
+      point.decode.kind === 'bitCombo'
+        ? point.decode.otherAddressIds.map(target)
+        : [],
   }));
   if (missing.size) return { data, missing: [...missing].sort() };
 
@@ -68,15 +68,18 @@ export function copyEquipment(
     ),
   };
   const copies: Point[] = moved.map(
-    ({ point, addressId, secondAddressId }) => ({
+    ({ point, addressId, otherAddressIds }) => ({
       ...point,
       id: ids.get(point.id) ?? createId(),
       equipmentId: equipment.id,
       addressId: addressId ?? point.addressId,
       feedbackPointId: point.feedbackPointId && ids.get(point.feedbackPointId),
       decode:
-        point.decode.kind === 'bitPair' && secondAddressId
-          ? { ...point.decode, secondAddressId }
+        point.decode.kind === 'bitCombo'
+          ? {
+              ...point.decode,
+              otherAddressIds: otherAddressIds.map((id) => id ?? ''),
+            }
           : point.decode,
     }),
   );

@@ -50,8 +50,9 @@ export function simValue(
     return logicalBit(Number(live[point.id] ?? 0) === 1 ? 1 : 0, decode.invert);
   const value = liveValue(point, live);
   if (value !== undefined) return value;
-  // 雙位元組合：兩個位元都沒有讀值時視為 00
-  if (decode.kind === 'bitPair') return '00';
+  // 多位元組合：沒有讀值時視為各位元皆 0
+  if (decode.kind === 'bitCombo')
+    return '0'.repeat(decode.otherAddressIds.length + 1);
   if (decode.kind === 'codeMap') return decode.codes[0]?.code ?? '';
   if (decode.kind === 'bitField') return decode.codes[0]?.code ?? 0;
   return 0;

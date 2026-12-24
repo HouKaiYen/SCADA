@@ -38,10 +38,6 @@ export function onOffCodes<T extends CodeState>(
   const on = codes.find((item) => item.on) ?? codes[1];
   return { on, off: codes[0] === on ? codes[1] : codes[0] };
 }
-/** 雙位元組合代碼：「位元 1 位元 2」 */
-export type PairCode = '10' | '01' | '00' | '11';
-/** 雙位元組合的一種狀態。 */
-export type PairState = CodeState & { readonly code: PairCode };
 
 export type MeterKind = 'electric' | 'water';
 /** 電表與水表的量測項目 */
@@ -196,10 +192,10 @@ export type Decoding =
       readonly codeRadix?: CodeRadix;
     }
   | {
-      /** 雙位元組合：起始位址為位元 1，再加第二個位元位址，四種組合各自顯示與警報 */
-      readonly kind: 'bitPair';
-      readonly secondAddressId: string;
-      readonly states: readonly PairState[];
+      /** 多位元組合：起始位址為位元 1，再加 1–7 個位元位址；代碼為各位元依序排列的字串 */
+      readonly kind: 'bitCombo';
+      readonly otherAddressIds: readonly string[];
+      readonly states: readonly CodeState[];
     };
 
 export type Alarm = {
@@ -273,10 +269,13 @@ export function usedAddresses(
 ): (Address | undefined)[] {
   const start = addresses.find((item) => item.id === point.addressId);
   if (!start) return [undefined];
-  if (point.decode.kind === 'bitPair') {
-    const { secondAddressId } = point.decode;
-    return [start, addresses.find((item) => item.id === secondAddressId)];
-  }
+  if (point.decode.kind === 'bitCombo')
+    return [
+      start,
+      ...point.decode.otherAddressIds.map((id) =>
+        addresses.find((item) => item.id === id),
+      ),
+    ];
   const count =
     point.decode.kind === 'number' ? wordsOf(point.decode.format) : 1;
   return Array.from({ length: count }, (_, index) =>
@@ -313,10 +312,15 @@ export function pointProblem(
   data: EquipmentData,
 ): string | undefined {
   const used = usedAddresses(point, data.addresses);
-  if (point.decode.kind === 'bitPair') {
+  if (point.decode.kind === 'bitCombo') {
     if (!used[0]) return '起始位址不存在';
-    if (!used[1]) return '請選擇第二個位元位址';
-    if (!isBitArea(used[1].area)) return '第二位址須為 Coil 或 Discrete Input';
+    const missing = used.findIndex((item) => !item);
+    if (missing > 0) return `請選擇位元 ${missing + 1} 位址`;
+    const register = used.findIndex((item) => !isBitArea(item!.area));
+    if (register >= 0)
+      return `位元 ${register + 1} 須為 Coil 或 Discrete Input`;
+    if (new Set(used.map((item) => item!.id)).size !== used.length)
+      return '位元位址不可重複';
   }
   if (used.some((item) => item === undefined)) {
     const start = used[0];
@@ -407,10 +411,10 @@ export function placeBits(
   return decode;
 }
 
-/** 多狀態點位（代碼對照、雙位元組合、有代碼的位元欄位）的狀態清單；其他點位回傳 undefined。 */
+/** 多狀態點位（代碼對照、多位元組合、有代碼的位元欄位）的狀態清單；其他點位回傳 undefined。 */
 export function multiStates(point: Point): readonly CodeState[] | undefined {
   const { decode } = point;
-  if (decode.kind === 'bitPair') return decode.states;
+  if (decode.kind === 'bitCombo') return decode.states;
   if (decode.kind === 'codeMap') return decode.codes;
   if (decode.kind === 'bitField' && decode.codes.length) return decode.codes;
   return undefined;
@@ -433,8 +437,8 @@ export function rangeLabel(point: Point, data: EquipmentData) {
   const start = used[0];
   if (!start) return '';
   const first = addressRef(start);
-  if (point.decode.kind === 'bitPair')
-    return used[1] ? `${first}＋${addressRef(used[1])}` : `${first}＋？`;
+  if (point.decode.kind === 'bitCombo')
+    return used.map((item) => (item ? addressRef(item) : '？')).join('＋');
   const last = formatRef(start.area, start.offset + used.length - 1);
   const range = bitRange(point.decode);
   const bit = !range
@@ -465,8 +469,8 @@ export function decodeSummary(decode: Decoding, data?: EquipmentData) {
         ? `${bits}｜代碼對照（${decode.codes.length} 項）`
         : bits;
     }
-    case 'bitPair':
-      return `雙位元組合（＋${ref(decode.secondAddressId)}）`;
+    case 'bitCombo':
+      return `多位元組合（${decode.otherAddressIds.map((id) => `＋${ref(id)}`).join('')}）`;
     case 'number':
       return [
         decode.format,
@@ -529,7 +533,7 @@ export function newPoint(
     writable:
       canWrite(address.area) &&
       decode.kind !== 'bitField' &&
-      decode.kind !== 'bitPair',
+      decode.kind !== 'bitCombo',
     decode,
     offText: bitLike ? '關' : '',
     onText: bitLike ? '開' : '',

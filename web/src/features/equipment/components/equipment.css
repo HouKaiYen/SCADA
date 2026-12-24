@@ -183,6 +183,10 @@
   grid-template-columns: 4.5rem 1fr auto;
   gap: 6px;
 }
+.combo-row {
+  grid-template-columns: 6rem auto minmax(0, 1fr) auto;
+  align-items: center;
+}
 .code-row button {
   min-width: 40px;
 }

@@ -56,7 +56,7 @@ function statesOf({ decode, onText }: Point) {
     case 'codeMap':
     case 'bitField':
       return decode.codes;
-    case 'bitPair':
+    case 'bitCombo':
       return decode.states;
     default:
       return [];

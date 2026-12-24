@@ -4,7 +4,7 @@ import type { ArmingState } from '../model/arming';
 import type { Equipment, Point } from '../model/equipment';
 import type { PageSample } from '@/shared/realtime';
 import type { ReadingChange } from './equipment-store';
-import { fromPointBody, lightingFromBody } from './point-mapping';
+import { comboCodeOf, fromPointBody, lightingFromBody } from './point-mapping';
 
 type Client = typeof api;
 
@@ -48,7 +48,8 @@ function toArmingState(item: Record<string, unknown>): ArmingState {
 function rawValue(point: Point, value: number) {
   const { decode } = point;
   // 組合點位的伺服器值是代碼數值，畫面以組合位元字串對照狀態
-  if (decode.kind === 'bitPair') return value.toString(2).padStart(2, '0');
+  if (decode.kind === 'bitCombo')
+    return comboCodeOf(value, decode.otherAddressIds.length + 1);
   const inverted =
     (decode.kind === 'bit' || decode.kind === 'registerBit') && decode.invert;
   return inverted ? (value === 1 ? 0 : 1) : value;

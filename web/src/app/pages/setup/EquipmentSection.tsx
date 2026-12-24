@@ -520,7 +520,7 @@ export function EquipmentSection({
                             .filter(
                               (item) =>
                                 !item.writable &&
-                                (item.decode.kind === 'bitPair' ||
+                                (item.decode.kind === 'bitCombo' ||
                                   hasOnOff(item)),
                             )
                             .map((item) => (
