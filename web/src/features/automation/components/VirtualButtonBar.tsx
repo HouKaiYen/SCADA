@@ -15,16 +15,22 @@ import { pressButton, type PressResult } from '../model/virtual-button-run';
 
 /**
  * 【畫面範例】圖控上的虛擬按鍵：本頁專屬的排前面，子系統共用的接在後面。
- * 按下後觸發以它為輸入的連動，並列出每台設備的結果。沒有控制權限時不顯示。
+ * 按下後觸發以它為輸入的連動，並列出每台設備的結果。
+ * 沒有控制權的帳號看得到但不能按；訪客不顯示。
  */
 export function VirtualButtonBar(place: Place) {
   const { data: session } = useQuery(sessionQuery);
-  return session?.canControl ? <ButtonBar {...place} /> : null;
+  if (!session || session.visitor) return null;
+  return <ButtonBar {...place} canPress={session.canControl} />;
 }
 
 type Place = { subsystemId: string; pageId: string };
 
-function ButtonBar({ subsystemId, pageId }: Place) {
+function ButtonBar({
+  subsystemId,
+  pageId,
+  canPress,
+}: Place & { canPress: boolean }) {
   const paused = useQuery(automationSwitchQuery).data?.paused ?? false;
   const [buttons] = useState(loadButtons);
   const [states, setStates] = useState(loadButtonStates);
@@ -60,7 +66,7 @@ function ButtonBar({ subsystemId, pageId }: Place) {
       className="virtual-button"
       data-kind={button.kind}
       aria-pressed={button.kind === 'switch' ? !!states[button.id] : undefined}
-      disabled={busy !== undefined}
+      disabled={!canPress || busy !== undefined}
       onClick={() => void press(button)}
     >
       {button.kind === 'switch' && (
