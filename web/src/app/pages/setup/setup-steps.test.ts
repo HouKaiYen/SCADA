@@ -15,8 +15,8 @@ describe('setupSteps', () => {
       '2通訊連線',
       '3設備與點位',
       '4警報',
-      '5圖控',
-      '6排程與連動',
+      '5排程與連動',
+      '6圖控',
       '7帳號與權限',
       '8備份與還原',
     ]);
@@ -75,6 +75,7 @@ describe('blockingStep', () => {
 describe('parseStepKey', () => {
   it('合法 key 原樣回傳，未知或空白回到第一步', () => {
     expect(parseStepKey('graphics')).toBe('graphics');
+    expect(parseStepKey('schedules')).toBe('schedules');
     expect(parseStepKey('unknown')).toBe('pages');
     expect(parseStepKey(null)).toBeUndefined();
   });
