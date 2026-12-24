@@ -477,6 +477,62 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/alarm-reactions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['AlarmReactionServiceEdit'];
+          'text/json': components['schemas']['AlarmReactionServiceEdit'];
+          'application/*+json': components['schemas']['AlarmReactionServiceEdit'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/alarm-rules': {
     parameters: {
       query?: never;
@@ -3995,6 +4051,17 @@ export interface components {
       level: null | number | string;
       /** @default false */
       armingSwitch: boolean;
+    };
+    AlarmReactionServiceEdit: {
+      /** Format: int32 */
+      revision: null | number | string;
+      reactions: null | components['schemas']['AlarmReactionServiceInput'][];
+    };
+    AlarmReactionServiceInput: {
+      level: null | string;
+      popup: null | boolean;
+      sound: null | string;
+      jump: null | boolean;
     };
     AlarmServiceRuleInput: {
       name: string;

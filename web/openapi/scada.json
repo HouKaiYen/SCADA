@@ -484,6 +484,48 @@
         }
       }
     },
+    "/api/alarm-reactions": {
+      "get": {
+        "tags": [
+          "AlarmReactions"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "AlarmReactions"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlarmReactionServiceEdit"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlarmReactionServiceEdit"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlarmReactionServiceEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/alarm-rules": {
       "post": {
         "tags": [
@@ -3863,6 +3905,68 @@
           }
         }
       },
+      "AlarmReactionServiceEdit": {
+        "required": [
+          "revision",
+          "reactions"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "reactions": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AlarmReactionServiceInput"
+            }
+          }
+        }
+      },
+      "AlarmReactionServiceInput": {
+        "required": [
+          "level",
+          "popup",
+          "sound",
+          "jump"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "popup": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "sound": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "jump": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "AlarmServiceRuleInput": {
         "required": [
           "name",
@@ -6300,6 +6404,9 @@
     },
     {
       "name": "Acquisition"
+    },
+    {
+      "name": "AlarmReactions"
     },
     {
       "name": "Alarms"
