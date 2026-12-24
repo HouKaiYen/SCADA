@@ -488,7 +488,7 @@ namespace Scada.Server.Database.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("quality")
-                        .HasComment("資料品質：good 正常、communicationLost 通訊中斷、indeterminate 無法判定");
+                        .HasComment("資料品質：good 正常、communicationLost 通訊中斷、indeterminate 無法判定、disabled 已停用");
 
                     b.Property<double?>("Value")
                         .HasColumnType("double precision")
@@ -502,7 +502,7 @@ namespace Scada.Server.Database.Migrations
                         {
                             t.HasComment("點位取樣歷史");
 
-                            t.HasCheckConstraint("scada_point_samples_quality_check", "(quality = 'good' AND value IS NOT NULL) OR (quality IN ('communicationLost', 'indeterminate') AND value IS NULL)");
+                            t.HasCheckConstraint("scada_point_samples_quality_check", "(quality = 'good' AND value IS NOT NULL) OR (quality IN ('communicationLost', 'indeterminate', 'disabled') AND value IS NULL)");
                         });
                 });
 
