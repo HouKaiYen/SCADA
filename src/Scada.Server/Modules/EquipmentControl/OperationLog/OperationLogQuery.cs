@@ -151,6 +151,8 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
         Dictionary<Guid, string> groups = await database.Set<ControlGroup>().AsNoTracking()
             .Where(group => points.Contains(group.Id)).ToDictionaryAsync(group => group.Id, group => group.Name, token);
 
+        Dictionary<Guid, ValueScale> scales = await GroupTargets.ScalesAsync(database, points, token);
+
         return items.Select(item =>
         {
             bool rule = item.TargetKind == "rule";
@@ -175,7 +177,8 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
             string? text = item.TargetKind switch
             {
                 "arming" => item.Value == 1 ? "警報開啟" : "警報關閉",
-                "control" => states[item.PointId].FirstOrDefault(state => state.Code == item.Value)?.Text
+                "control" => GroupValues.ToText(item.Value, scales.GetValueOrDefault(item.PointId))
+                    ?? states[item.PointId].FirstOrDefault(state => state.Code == item.Value)?.Text
                     ?? (item.Value == 1 ? card?.OnText : item.Value == 0 ? card?.OffText : null) switch
                     {
                         { Length: > 0 } label => label,

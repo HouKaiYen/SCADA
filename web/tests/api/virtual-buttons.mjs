@@ -121,6 +121,7 @@ async function verifyVirtualButtons(client, url, administrator) {
     // 建立按鍵：共用、專屬頁面、開關型
     const ids = () => crypto.randomUUID();
     const button = { all: ids(), meeting: ids(), toggle: ids(), loopC: ids(), loopD: ids(), lonely: ids() };
+    fixtures.push(() => client.query('DELETE FROM scada_virtual_buttons WHERE id = ANY($1::uuid[])', [Object.values(button)]));
     const buttonPath = key => '/api/virtual-buttons/' + button[key];
     const shared = { scope: 'subsystem' };
     const save = (key, name, extra = {}, cookie) => send('PUT', buttonPath(key),
@@ -233,6 +234,8 @@ async function verifyVirtualButtons(client, url, administrator) {
     const log = await read('/api/operation-log?limit=50');
     assert.ok(log.items.some(item => item.target === '虛擬按鍵－全棟全開' && item.actor === 'vbutton-operator'),
       JSON.stringify(log.items.slice(0, 5)));
+    const wording = target => log.items.find(item => item.target === target)?.valueText;
+    assert.deepEqual([wording('A 燈－調光'), wording('A 燈－色溫')], ['50%', '4600K'], '紀錄以畫面上的說法顯示');
     console.log('PASS: virtual-buttons / press applies the group, reports per device, records button and person');
 
     // 連動全部暫停
@@ -339,7 +342,6 @@ async function verifyVirtualButtons(client, url, administrator) {
     console.log('PASS: virtual-buttons / deleting keeps equipment; page buttons go with their page');
   } finally {
     for (const undo of [...fixtures, ...cleanup].reverse()) await undo();
-    await client.query("DELETE FROM scada_virtual_buttons WHERE subsystem_id = 'lighting'").catch(() => {});
     await client.query("DELETE FROM scada_accounts WHERE username LIKE 'vbutton-%'");
     await client.query("DELETE FROM scada_roles WHERE id LIKE 'vbutton-%'");
     await pageB.remove().catch(() => {});
