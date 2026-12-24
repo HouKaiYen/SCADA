@@ -13,7 +13,7 @@ import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { saveGroups } from '@/features/alarms';
 import { sessionQuery } from '@/features/auth';
 import { pageScreensQuery } from '@/features/equipment';
-import { savePointBoard } from '../api/point-board-store';
+
 import { PointBoardMonitor } from './PointBoardMonitor';
 
 const server = setupServer();
@@ -69,6 +69,22 @@ it('群組格的觸發與未確認取自伺服器事件，確認送到伺服器'
         arming: [],
       }),
     ),
+    http.get('*/api/subsystem-graphics/fire/pages/p/board', () =>
+      HttpResponse.json({
+        version: 1,
+        sections: [
+          {
+            id: 's',
+            title: '火警',
+            items: [
+              { kind: 'group', id: 'g' },
+              // 這個瀏覽器沒有的群組不顯示
+              { kind: 'group', id: 'unknown' },
+            ],
+          },
+        ],
+      }),
+    ),
     http.get('*/api/alarms', () => HttpResponse.json(events)),
     http.put('*/api/alarms/a1/acknowledgement', () => {
       events = [{ ...events[0], acknowledgedAt: '2026-12-24T01:01:00Z' }];
@@ -91,9 +107,7 @@ it('群組格的觸發與未確認取自伺服器事件，確認送到伺服器'
       members: ['smoke', 'heat'],
     } as never,
   ]);
-  savePointBoard('fire', 'p', [
-    { id: 's', title: '火警', items: [{ kind: 'group', id: 'g' }] },
-  ]);
+
   render(
     <QueryClientProvider client={client}>
       <PointBoardMonitor subsystemId="fire" page={{ id: 'p', name: '4F' }} />

@@ -1,9 +1,13 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { DeviceCard } from '@/shared/floor-plan';
 import type { SitePage } from '@/features/site';
+import { useEquipmentData } from '@/features/equipment';
+import { LoadError, LoadingBlock } from '@/shared/ui';
+import { pointBoardQuery, type StoredBoard } from '../api/point-board-api';
 import { AlarmRows } from './AlarmRows';
 import {
-  initialBoard,
+  boardContent,
   loadBoardContext,
   resolveItem,
   type BoardEntry,
@@ -20,15 +24,35 @@ const alarmHeadings = {
 } as const;
 
 /** 監控區點位總表：依格線排列；點選格子在旁邊看明細、確認警報，卡片模式直接操作。 */
-export function PointBoardMonitor({
-  subsystemId,
-  page,
-}: {
+export function PointBoardMonitor(props: {
   subsystemId: string;
   page: SitePage;
 }) {
-  const [context] = useState(loadBoardContext);
-  const [board] = useState(() => initialBoard(context, subsystemId, page.id));
+  const query = useQuery(pointBoardQuery(props.subsystemId, props.page.id));
+  if (query.data) return <MonitoredBoard {...props} stored={query.data} />;
+  return query.isError ? (
+    <LoadError
+      what="點位總表"
+      error={query.error}
+      onRetry={() => void query.refetch()}
+    />
+  ) : (
+    <LoadingBlock what="點位總表" minHeight={200} />
+  );
+}
+
+function MonitoredBoard({
+  subsystemId,
+  page,
+  stored,
+}: {
+  subsystemId: string;
+  page: SitePage;
+  stored: StoredBoard;
+}) {
+  const data = useEquipmentData();
+  const context = loadBoardContext(data);
+  const board = boardContent(context, subsystemId, stored);
   const boardView = useBoardView(context);
   const [selectedKey, setSelectedKey] = useState<string>();
   const sections = board.map((section) => ({

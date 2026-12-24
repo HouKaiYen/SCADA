@@ -1,4 +1,5 @@
 import './components/point-board.css';
 export { PointBoardEditor } from './components/PointBoardEditor';
 export { PointBoardMonitor } from './components/PointBoardMonitor';
-export { boardGroups, boardShows, setBoardShows } from './model/board-pages';
+export { useBoardGroups, useBoardPlacement } from './hooks/use-board-placement';
+export { pointBoardKey } from './api/point-board-api';

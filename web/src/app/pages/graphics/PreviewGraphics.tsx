@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
 import { Link } from 'react-router';
 import { useState, type ReactNode } from 'react';
@@ -23,7 +23,7 @@ import {
   usePlanSrc,
 } from '@/features/site';
 import { PointBoardEditor } from '@/features/point-board';
-import { PointBoardMonitor } from '@/features/point-board';
+import { PointBoardMonitor, pointBoardKey } from '@/features/point-board';
 import { SurveillanceEditor } from '@/features/surveillance';
 import { SurveillanceGraphic } from '@/features/surveillance';
 import type { Subsystem } from '@/features/subsystems';
@@ -229,13 +229,20 @@ function GraphicPages({
     () => pages.find(({ id }) => id === requestedPage) ?? pages[0],
   );
   const [floor, setFloor] = useState(initialFloor);
+  const client = useQueryClient();
   // 監控時訂閱目前頁面的即時讀值；讀值存在共用的讀值表，套用後以計數重新繪製
   const [, setPushes] = useState(0);
   useScreenSubscription(editing ? null : `page:${subsystem.id}:${floor.id}`, {
     onChanges: ({ changes }) => {
       if (applyScreenChanges(changes)) setPushes((count) => count + 1);
     },
-    onSnapshotRequired,
+    onSnapshotRequired: () => {
+      onSnapshotRequired();
+      // 點位總表的分區與格子也可能被改過
+      void client.invalidateQueries({
+        queryKey: pointBoardKey(subsystem.id, floor.id),
+      });
+    },
   });
   const src = usePlanSrc(floor.plan);
   const [layout, setLayout] = useState(() =>

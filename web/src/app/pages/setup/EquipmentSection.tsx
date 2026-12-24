@@ -69,7 +69,8 @@ import {
   siteInfo,
   hasOnOff,
 } from '@/features/equipment';
-import { boardPlacement, pointLinks } from './point-links';
+import { pointLinks } from './point-links';
+import { useBoardPlacement } from '@/features/point-board';
 import { MeterPreview } from '@/features/energy';
 import { SubsystemSelect, hasPages } from '@/features/subsystems';
 
@@ -124,6 +125,7 @@ export function EquipmentSection({
   onCheckAddress: (addressId: string) => void;
 }) {
   const site = siteInfo();
+  const boardPlacement = useBoardPlacement();
   // 點位位址顯示模組所在的連線（IP 或序列埠）與 Slave ID
   const [connections] = useState(loadConnections);
   const [subsystemFilter, setSubsystemFilter] = useState('all');

@@ -33,9 +33,7 @@ it('讀取版本與分區，伺服器未設定的欄位視為沒有', async () =
   );
   expect(await loadPointBoard('fire', 'p', client)).toStrictEqual({
     version: 2,
-    sections: [
-      { id: 's', title: '火警', items: [{ kind: 'point', id: 'a' }] },
-    ],
+    sections: [{ id: 's', title: '火警', items: [{ kind: 'point', id: 'a' }] }],
   });
 });
 

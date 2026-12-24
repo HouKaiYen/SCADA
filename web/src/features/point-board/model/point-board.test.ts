@@ -11,7 +11,6 @@ import {
   moveSection,
   moveToSection,
   placeItem,
-  pruneBoard,
   removeItem,
   removeSection,
   renameSection,
@@ -119,12 +118,6 @@ describe('格子', () => {
     expect(
       removeItem(board, 'a', { kind: 'group', id: 'g1' })[0].items,
     ).toEqual([{ kind: 'point', id: 'p1' }]);
-  });
-
-  it('已刪除的點位或群組不再顯示', () => {
-    expect(pruneBoard(board, ({ kind }) => kind === 'point')[0].items).toEqual([
-      { kind: 'point', id: 'p1' },
-    ]);
   });
 });
 
