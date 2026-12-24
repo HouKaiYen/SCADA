@@ -1609,9 +1609,18 @@ namespace Scada.Server.Database.Migrations
 
             modelBuilder.Entity("Scada.Server.Modules.EquipmentControl.Schedules.EquipmentScheduleRun", b =>
                 {
-                    b.Property<string>("ScheduleId")
-                        .HasColumnType("text")
+                    b.Property<Guid>("ScheduleId")
+                        .HasColumnType("uuid")
                         .HasComment("排程識別碼");
+
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasComment("對象點位識別碼；點位移除後保留，同一時間點仍不重複執行");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasComment("對象種類：control 控制、arming 警報開關");
 
                     b.Property<DateTimeOffset>("ScheduledAt")
                         .HasColumnType("timestamp with time zone")
@@ -1626,11 +1635,13 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnType("text")
                         .HasComment("結果：submitted 已送出或失敗原因");
 
-                    b.HasKey("ScheduleId", "ScheduledAt");
+                    b.HasKey("ScheduleId", "PointId", "Kind", "ScheduledAt");
 
                     b.ToTable("scada_equipment_schedule_runs", null, t =>
                         {
                             t.HasComment("排程執行紀錄：每個排程時間點一筆，避免重複執行");
+
+                            t.HasCheckConstraint("ck_equipment_schedule_runs_kind", "\"Kind\" IN ('control', 'arming')");
                         });
                 });
 
@@ -2488,6 +2499,16 @@ namespace Scada.Server.Database.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_point_states_point");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.EquipmentControl.Schedules.EquipmentScheduleRun", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.EquipmentControl.Schedules.ManagedSchedule", null)
+                        .WithMany()
+                        .HasForeignKey("ScheduleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_equipment_schedule_runs_schedule");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Graphics.GraphicSettings", b =>

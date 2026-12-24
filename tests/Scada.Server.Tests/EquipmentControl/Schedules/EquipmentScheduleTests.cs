@@ -4,12 +4,22 @@ namespace Scada.Server.Tests.EquipmentControl.Schedules;
 
 public sealed class EquipmentScheduleTests
 {
+    /// <summary>首次時間加上每週重複的單一時間列；時間依首次時間的時差。</summary>
+    private static EquipmentSchedule FromFirstAt(Guid pointId, double value, DateTimeOffset firstAt, bool weekly,
+        DateOnly[] holidays)
+    {
+        TimeZoneInfo zone = TimeZoneInfo.CreateCustomTimeZone("fixed", firstAt.Offset, null, null);
+        DateOnly date = DateOnly.FromDateTime(firstAt.DateTime);
+        return new(pointId, [new(TimeOnly.FromDateTime(firstAt.DateTime), false, value)],
+            weekly ? [firstAt.DayOfWeek] : [], weekly ? null : date, holidays, zone, firstAt);
+    }
+
     [Fact]
     public void OnceWeeklyHolidayAndStartupCutoff()
     {
         DateTimeOffset first = new(2026, 12, 7, 8, 0, 0, TimeSpan.FromHours(8));
-        EquipmentSchedule once = EquipmentSchedule.FromFirstAt(Guid.NewGuid(), 1, first, false, []);
-        EquipmentSchedule weekly = EquipmentSchedule.FromFirstAt(Guid.NewGuid(), 1, first, true, [new DateOnly(2026, 12, 14)]);
+        EquipmentSchedule once = FromFirstAt(Guid.NewGuid(), 1, first, false, []);
+        EquipmentSchedule weekly = FromFirstAt(Guid.NewGuid(), 1, first, true, [new DateOnly(2026, 12, 14)]);
         Assert.True(once.GetNext(null, null)!.At == first && once.GetNext(first, null) is null, "Single schedule only occurs once.");
         Assert.True(weekly.GetNext(first.ToUniversalTime(), null)!.At == first.AddDays(7),
             "Weekly recurrence survives a UTC database checkpoint.");
@@ -24,11 +34,11 @@ public sealed class EquipmentScheduleTests
     public void UpcomingOccurrenceSkipsPastTimesAndHolidays()
     {
         DateTimeOffset first = new(2026, 12, 7, 8, 0, 0, TimeSpan.FromHours(8));
-        EquipmentSchedule once = EquipmentSchedule.FromFirstAt(Guid.NewGuid(), 1, first, false, []);
-        EquipmentSchedule weekly = EquipmentSchedule.FromFirstAt(Guid.NewGuid(), 1, first, true, [new DateOnly(2026, 12, 14)]);
+        EquipmentSchedule once = FromFirstAt(Guid.NewGuid(), 1, first, false, []);
+        EquipmentSchedule weekly = FromFirstAt(Guid.NewGuid(), 1, first, true, [new DateOnly(2026, 12, 14)]);
         Assert.Equal(first, once.GetUpcoming(first)!.At);
         Assert.Null(once.GetUpcoming(first.AddSeconds(1)));
-        Assert.Null(EquipmentSchedule.FromFirstAt(Guid.NewGuid(), 1, first, false, [new DateOnly(2026, 12, 7)]).GetUpcoming(first));
+        Assert.Null(FromFirstAt(Guid.NewGuid(), 1, first, false, [new DateOnly(2026, 12, 7)]).GetUpcoming(first));
         Assert.Equal(first, weekly.GetUpcoming(first.AddDays(-30))!.At);
         Assert.Equal(first.AddDays(14), weekly.GetUpcoming(first.AddSeconds(1).ToUniversalTime())!.At);
     }

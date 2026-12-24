@@ -95,9 +95,6 @@ internal sealed class PointReferenceStore(ScadaDbContext database, RoleAccess ac
         references.AddRange(schedules.Where(item => item.Published)
             .Select(item => new Reference("managedSchedule", item.Id.ToString(), "published")));
 
-        references.AddRange(configuration.GetSection("EquipmentControl:Schedules").GetChildren()
-            .Where(item => Guid.TryParse(item["PointId"], out Guid pointId) && pointId == id)
-            .Select(item => new Reference("configuredSchedule", item.Key, "target")));
         references.AddRange(configuration.GetSection("EquipmentControl:Points").GetChildren()
             .Where(item => Guid.TryParse(item["FeedbackPointId"], out Guid pointId) && pointId == id)
             .Select(item => new Reference("controlPoint", item.Key, "feedback")));

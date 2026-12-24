@@ -199,13 +199,13 @@ Modbus／BACnet 改綁同樣需要匯入權限，回應包含 `deviceId` 和目�
 
 ### 排程管理
 
-主機設定檔排程從 `EquipmentControl:Schedules:{scheduleId}` 設定，包含 `Enabled`、`PointId`、`Value`、`FirstAt`、`Weekly` 及 `Holidays`。`FirstAt` 格式為 `yyyy-MM-ddTHH:mm:ss±HH:mm`，每週排程沿用同一固定偏移，假日以該偏移下的日期 `yyyy-MM-dd` 指定。每次排程在 PostgreSQL 以排程 ID 與執行時間唯一識別。服務啟動前錯過的排程記為 `missed`，假日例外記為 `holiday`，送入控制服務的排程可用命令 ID 查到設備回饋。排程 ID 應穩定對應同一排程，建立新的排程時使用新 ID。
+排程只由排程功能建立；主機設定檔的 `EquipmentControl:Schedules` 已移除，保留該區段時不會執行，服務啟動時記錄警告。每次執行在 PostgreSQL 以排程 ID、點位 ID、對象種類（`control` 或 `arming`）與原定時間唯一識別。服務啟動前錯過的排程記為 `missed`，假日例外記為 `holiday`，送入控制服務的排程可用命令 ID 查到設備回饋。刪除排程時執行紀錄一併刪除，控制紀錄保留結果與排程名稱。
 
 稽核依操作記為 `schedule.edit`、`schedule.publish`、`schedule.enable`、`schedule.disable` 或 `schedule.delete`，包含排程 ID、操作者及 HTTP 結果。
 
 `definition` 包含 `firstAt`（ISO 8601 含時區）、`weekly`、`holidays`（日期陣列）及 `targets`（`{pointId,action}` 陣列）。動作由伺服器的點位 `ManualActions` 對應設備寫入值。一般角色依目標點位所屬設備判斷：讀取需 `view`；修改須對前後全部目標有 `scheduleTime`，目標集合有增減（含建立新排程）另需 `scheduleTargets`；發布、啟用、停用需 `schedulePublish`；刪除需 `scheduleTargets`。涉及多個目標時，每個目標都須通過授權，任一不通過即整筆回傳 403。
 
-新排程先保存草稿，發布後須另行啟用。已啟用排程的草稿可獨立修改，發布才替換執行版本。只有生效時間之後的排定時刻會執行。修訂號不符回傳 409。既有主機設定檔排程仍以原流程執行。
+新排程先保存草稿，發布後須另行啟用。已啟用排程的草稿可獨立修改，發布才替換執行版本。只有生效時間之後的排定時刻會執行。修訂號不符回傳 409。
 
 ## 即時更新
 

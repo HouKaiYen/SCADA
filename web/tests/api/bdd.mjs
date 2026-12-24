@@ -9,6 +9,7 @@
 //     order: 40,                    // 必填：整數，同一階段內由小到大執行；現有值以 10 為間隔，方便插入
 //     phase: 'main',                // 選填：'main'（預設，管理員登入並重啟後）或 'afterRestart'（main 全部跑完後再重啟一次）
 //     settings: { Key__Name: 'v' }, // 選填：伺服器環境變數，物件或 (ctx) => 物件（可為 async，於重啟前呼叫）
+//     whileStopped: async (ctx) => { ... }, // 選填：'afterRestart' 情境在伺服器停止後、重新啟動前執行
 //     run: async (ctx) => { ... },  // 必填：驗收內容；失敗請 throw（assert），成功請 console.log('PASS: ...')
 //   };
 //
@@ -155,6 +156,7 @@ try {
       const settings = Object.assign({}, ...await Promise.all(
         restartScenarios.map(async (item) => (typeof item.settings === 'function' ? item.settings(ctx) : item.settings))));
       await stopServer(server);
+      for (const item of restartScenarios) await item.whileStopped?.(ctx);
       server = startServer(settings);
       await ready(server);
       await runScenarios(restartScenarios, ctx);
