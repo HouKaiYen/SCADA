@@ -24,7 +24,7 @@
 3. **v1 相容**：讀取舊 `InterlockDefinition` 時轉為 v2（每個條件 → point＋compare，MatchAll → and／or，動作 → action.onTrue），儲存時一律寫 v2。
 4. **三值邏輯**：輸入不可用為 `unknown`；and 有 false 即 false、否則有 unknown 即 unknown；or 對稱；not(unknown)=unknown。整體 unknown 時維持前一狀態。前後端共用同一份測試向量（JSON）確保一致。
 5. **持續與延後解除狀態**：每個 sustain／offDelay 節點的計時起點存於規則的 `RuntimeStateJson`，伺服器重啟時清空並以當下結果為起始，不補送。
-6. **衝突改為受理順序**：`EquipmentCommandPriority` 移除來源排名，同點位只取 `AcceptanceOrder` 最大者，其餘標為「已被後續指令覆蓋」。
+6. **衝突改為受理順序**：移除 `EquipmentCommandPriority` 與依設備設定的來源優先順序（`EquipmentControl:Devices:{id}:Priority`）。控制服務依受理順序逐筆執行，先受理的命令結果仍為已寫入，以 `OverriddenById` 記錄之後以不同值覆蓋它的命令；`superseded` 結果只保留在舊紀錄。
 7. **震盪保護**：worker 記錄每條規則最近 1 分鐘的執行時間戳；超過 10 次即 `Enabled=false`、寫入 `PausedReason`，並透過警報模組發出系統警報。
 9. **操作紀錄合併查詢**（2026-12-14 決定）：保留 HTTP 稽核（`scada_audit_events`，含排程變更、連動開關）與控制稽核（`scada_equipment_control_audit`，含手動、排程、連動控制與未執行原因）兩張表；`GET /api/operation-log` 在後端將兩者轉為同一組欄位（時間、來源、操作人或名稱、對象、動作、結果、原因、原定時間），合併排序並以時間游標分頁，依設備查看權過濾。前端不需自行合併。替代方案：另建單一操作紀錄表，資料重複保存；前端分別查詢再合併，分頁與排序無法正確，皆不採用。
 8. **前端節點畫布自行實作**：SVG 連線＋絕對定位節點，沿用點位總表的拖曳與格線經驗，不引入外部圖形庫（避免依賴與授權審查）；若後續效能不足再評估 React Flow。

@@ -21,7 +21,7 @@
 
 ## 2. 衝突規則
 
-- [ ] 2.1 `EquipmentCommandPriority` 改為依受理順序最後者為準，覆蓋者記錄原因；更新既有單元測試與控制 BDD。移除依設備設定優先順序的設定與 API；被覆蓋的命令記錄覆蓋者。（`add-schedule-targets-and-control-history` 的衝突情境已於規格同步修改；歸檔本變更前須先歸檔 `build-scada-v1`，`equipment-control` 的修改才能套用。）
+- [x] 2.1 `EquipmentCommandPriority` 改為依受理順序最後者為準，覆蓋者記錄原因；更新既有單元測試與控制 BDD。移除依設備設定優先順序的設定與 API；被覆蓋的命令記錄覆蓋者。（`add-schedule-targets-and-control-history` 的衝突情境已於規格同步修改；歸檔本變更前須先歸檔 `build-scada-v1`，`equipment-control` 的修改才能套用。）
 
 ## 3. 後端規則執行
 
