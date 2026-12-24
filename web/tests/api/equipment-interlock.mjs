@@ -77,3 +77,13 @@ export async function verifyEquipmentInterlock(database, url, administrator) {
   assert.equal((await audits()).length, 3);
   console.log('PASS: equipment-control / cross-system interlock actions, feedback, deduplication, edits and disable');
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'equipment-interlock',
+  order: 90,
+  settings: interlockSettings,
+  run: async ({ url, administrator, client }) => {
+    await verifyEquipmentInterlock(client, url, administrator);
+  },
+};

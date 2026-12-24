@@ -131,3 +131,12 @@ export async function verifyRealtimeScreens(database, url, administrator, { poin
     else await database.query('DELETE FROM site_subsystems WHERE id = $1', [subsystem]);
   }
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'realtime-screens',
+  order: 320,
+  run: async ({ url, administrator, client, shared }) => {
+    await verifyRealtimeScreens(client, url, administrator, shared.demoPoint);
+  },
+};

@@ -81,3 +81,12 @@ export async function verifyEnergyUsage(database, url, administrator) {
   assert.equal(rowCount, 1);
   console.log('PASS: energy-management / authorized demand replay API and stage events');
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'energy-usage',
+  order: 170,
+  run: async ({ url, administrator, client }) => {
+    await verifyEnergyUsage(client, url, administrator);
+  },
+};

@@ -68,3 +68,12 @@ export async function verifyLicensing(url, cookie) {
   assert.equal((await increased.json()).pointLimit, 20);
   console.log('PASS: access-and-licensing / 離線綁機授權驗收、離線驗證授權');
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'licensing',
+  order: 30,
+  run: async ({ url, administrator }) => {
+    await verifyLicensing(url, administrator);
+  },
+};

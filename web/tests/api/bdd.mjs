@@ -1,45 +1,37 @@
+// BDD 情境測試入口：啟動伺服器、建立管理員登入，再自動載入並依序執行 web/tests/api/*.mjs 內的情境。
+//
+// 情境描述契約（新增情境只需新增檔案，不必修改本檔）：
+//   某個 *.mjs 檔案以 `export const scenario` 匯出（單一物件；同檔有多個情境時為陣列），即會被自動載入。
+//   沒有這行匯出的檔案視為輔助／測試資料或獨立腳本（modbus-slave.mjs、camera-stream.mjs、camera-mediamtx.mjs 等），不會被載入。
+//
+//   export const scenario = {
+//     name: 'point-quota',          // 必填：唯一名稱，失敗時用來辨識情境
+//     order: 40,                    // 必填：整數，同一階段內由小到大執行；現有值以 10 為間隔，方便插入
+//     phase: 'main',                // 選填：'main'（預設，管理員登入並重啟後）或 'afterRestart'（main 全部跑完後再重啟一次）
+//     settings: { Key__Name: 'v' }, // 選填：伺服器環境變數，物件或 (ctx) => 物件（可為 async，於重啟前呼叫）
+//     run: async (ctx) => { ... },  // 必填：驗收內容；失敗請 throw（assert），成功請 console.log('PASS: ...')
+//   };
+//
+//   ctx：{ url, client, administrator, camera, shared }
+//     url            伺服器網址
+//     client         已連線的 pg.Client（測試資料庫）
+//     administrator  管理員登入 Cookie
+//     camera         假攝影機串流（camera-stream.mjs），含 verify、takeOffline
+//     shared         情境之間傳遞結果的物件，例如 camera-viewer 寫入 shared.cameraViewer 供後續情境使用
+//
+//   settings 的套用方式：'main' 階段情境的 settings（須為物件）合併後套用在每一次伺服器啟動（含登入前）；
+//   'afterRestart' 情境的 settings 只套用在該階段的那次重啟。
+//   同一階段內 order 不可重複。建立管理員與重啟前後的登入驗證（accounts.mjs）是前置步驟，由本檔直接呼叫。
 import { spawn, spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import pg from 'pg';
-import { verifyAcquisition } from './acquisition.mjs';
-import { verifyAlarms } from './alarms.mjs';
-import { verifyBacnetIp } from './bacnet-ip.mjs';
 import { startCameraFixture } from './camera-stream.mjs';
-import { verifyGraphics } from './graphics.mjs';
-import { verifyGraphicBackup } from './graphic-backup.mjs';
 import { verifyAccounts } from './accounts.mjs';
-import { verifyAudit, verifyThrottledLoginAudit } from './audit.mjs';
-import { verifyEnergyUsage } from './energy-usage.mjs';
-import { verifyDemandConfiguration } from './demand-configuration.mjs';
-import { verifyPointBinding } from './point-binding.mjs';
-import { verifyPointBindingImport } from './point-binding-import.mjs';
-import { verifyPointDecoding } from './point-decoding.mjs';
-import { verifyPointReferences } from './point-references.mjs';
-import { verifyRealtimeNotification } from './realtime.mjs';
-import { verifyLightingFunctions } from './lighting-functions.mjs';
-import { verifyPageSubscriptions } from './page-subscriptions.mjs';
-import { verifyRealtimeScreens } from './realtime-screens.mjs';
-import { verifyRoleAccess } from './role-access.mjs';
-import { verifySubsystemGraphics } from './subsystem-graphics.mjs';
-import { controlSettings, verifyEquipmentControl } from './equipment-control.mjs';
-import { interlockSettings, verifyEquipmentInterlock } from './equipment-interlock.mjs';
-import { prepareEquipmentSchedules, verifyEquipmentSchedules } from './equipment-schedule.mjs';
-import { licensePublicKey, verifyLicensing } from './licensing.mjs';
-import { verifyModbusConfiguration } from './modbus-configuration.mjs';
-import { verifyModbusTcp } from './modbus-tcp.mjs';
-import { verifyCommunicationStatus } from './communication-status.mjs';
-import { verifyPointQuota } from './point-quota.mjs';
-import { verifyReliability } from './reliability.mjs';
-import { verifyAcquisitionConnections } from './acquisition-connections.mjs';
-import { verifySiteConfiguration } from './site-configuration.mjs';
-import { verifyEquipmentPointControl } from './equipment-control-points.mjs';
-import { verifyEquipmentPoints } from './equipment-points.mjs';
-import { verifyEquipmentLocks } from './equipment-locks.mjs';
-import { verifyPointArming, verifyPointArmingAfterRestart } from './point-arming.mjs';
+import { licensePublicKey } from './licensing.mjs';
 
 const project = fileURLToPath(new URL('../../../src/Scada.Server/', import.meta.url));
 const fixtures = new URL('../../../tests/', import.meta.url);
@@ -50,9 +42,40 @@ if (!process.env.ConnectionStrings__Scada || !process.env.PGDATABASE) {
   throw new Error('Configure ConnectionStrings__Scada and PGDATABASE for a dedicated test database.');
 }
 
+// 自動載入：匯出 scenario 的檔案即為情境，依階段與 order 排序。
+async function discoverScenarios() {
+  const here = new URL('.', import.meta.url);
+  const files = (await readdir(here)).filter((file) => file.endsWith('.mjs') && file !== 'bdd.mjs').sort();
+  const scenarios = [];
+  for (const file of files) {
+    // 先看原始碼再載入：獨立執行的腳本（如 camera-mediamtx.mjs）載入時就會執行，不能盲目 import。
+    if (!/^export const scenario\b/m.test(await readFile(new URL(file, here), 'utf8'))) continue;
+    const exported = (await import(new URL(file, here))).scenario;
+    for (const item of [exported].flat()) {
+      const phase = item.phase ?? 'main';
+      assert.ok(item.name && Number.isInteger(item.order) && typeof item.run === 'function', `${file}: 情境缺少 name、order 或 run`);
+      assert.ok(['main', 'afterRestart'].includes(phase), `${file}: 未知的階段 ${phase}`);
+      scenarios.push({ ...item, phase, file });
+    }
+  }
+  scenarios.sort((a, b) => a.order - b.order);
+  const seen = new Set();
+  for (const item of scenarios) {
+    const key = `${item.phase}:${item.order}`;
+    assert.ok(!seen.has(key), `${item.file}: ${item.phase} 階段的 order ${item.order} 重複`);
+    seen.add(key);
+  }
+  return scenarios;
+}
+
+const scenarios = await discoverScenarios();
+const mainScenarios = scenarios.filter((item) => item.phase === 'main');
+const restartScenarios = scenarios.filter((item) => item.phase === 'afterRestart');
+const baseSettings = Object.assign({}, ...mainScenarios.map((item) => item.settings));
+
 const camera = await startCameraFixture();
 
-function startServer(scheduleSettings = {}) {
+function startServer(extraSettings = {}) {
   const published = process.env.SCADA_BDD_SERVER_EXE;
   const executable = published ? resolve(published) : 'dotnet';
   const args = published ? [] : ['bin/Debug/net10.0/Scada.Server.dll'];
@@ -60,9 +83,8 @@ function startServer(scheduleSettings = {}) {
     cwd: published ? dirname(executable) : project,
     env: {
       ...process.env,
-      ...controlSettings,
-      ...interlockSettings,
-      ...scheduleSettings,
+      ...baseSettings,
+      ...extraSettings,
       Licensing__PublicKey: licensePublicKey,
       CameraVideo__LocalHlsPort: String(camera.port),
       CameraVideo__RelayPassword: camera.relayPassword,
@@ -91,6 +113,17 @@ async function ready({ process }) {
   throw new Error('SCADA did not become ready.');
 }
 
+async function runScenarios(list, ctx) {
+  for (const item of list) {
+    try {
+      await item.run(ctx);
+    } catch (error) {
+      console.error(`FAIL: scenario ${item.name} (${item.file})`);
+      throw error;
+    }
+  }
+}
+
 let server = startServer();
 try {
   await ready(server);
@@ -111,112 +144,20 @@ try {
   server = startServer();
   await ready(server);
   const administrator = await verifyAfterRestart();
-  const headers = { Cookie: administrator };
-  const unauthorized = await fetch(url + '/api/graphics/');
-  assert.equal(unauthorized.status, 401);
-  assert.equal(unauthorized.headers.get('location'), null);
-  for (const path of [
-    '/api/alarms?limit=invalid',
-    '/api/alarms?limit=',
-    '/api/alarms?limit=1&limit=2',
-    '/api/reliability/devices/00000000-0000-0000-0000-000000000000/report',
-  ]) {
-    const invalid = await fetch(url + path, { headers });
-    assert.equal(invalid.status, 400);
-    assert.equal(await invalid.text(), '');
-  }
-  const malformed = await fetch(url + '/api/points', {
-    method: 'PATCH',
-    headers: { ...headers, 'Content-Type': 'application/json' },
-    body: '{',
-  });
-  assert.equal(malformed.status, 400);
-  assert.equal(await malformed.text(), '');
-  const unsupported = await fetch(url + '/api/points', {
-    method: 'PATCH',
-    headers: { ...headers, 'Content-Type': 'text/plain' },
-    body: '{}',
-  });
-  assert.equal(unsupported.status, 415);
-  assert.equal(await unsupported.text(), '');
-  assert.equal((await fetch(url + '/openapi/v1.json', { headers })).status, 404, '正式環境不公開 OpenAPI 文件');
-  console.log('PASS: api-architecture / request binding, authorization and error contract');
-  const cameraViewer = await camera.verify(url, administrator);
-  await verifyLicensing(url, administrator);
-  await verifyPointQuota(url, administrator);
 
-  // OpenSpec point-management / 點位編輯與匯入驗收 (stable identity portion).
   const client = new pg.Client({ connectionTimeoutMillis: 5000 });
   await client.connect();
   try {
-    await verifyDemandConfiguration(client, url, administrator, cameraViewer);
-    const history = await client.query('SELECT "MigrationId" FROM "__EFMigrationsHistory" WHERE "MigrationId" = $1',
-      ['20261201112430_Baseline']);
-    assert.deepEqual(history.rows, [{ MigrationId: '20261201112430_Baseline' }]);
-    const categories = await client.query('SELECT count(*)::integer AS count FROM scada_device_categories');
-    assert.equal(categories.rows[0].count, 13);
-    console.log('PASS: adopt-ef-core / baseline and initial categories persist across restart');
-
-    const scenario = await readFile(new URL('point-identity.sql', fixtures), 'utf8');
-    await client.query(scenario);
-    console.log('PASS: point-management / 點位編輯與匯入驗收 (stable identity)');
-    await verifyRealtimeNotification(url, administrator, 'PointSamplesChanged',
-      () => verifyAcquisition(client, url, administrator));
-    await verifyEquipmentControl(client, url, administrator);
-    await verifyEquipmentInterlock(client, url, administrator);
-    await verifyGraphics(client, url, administrator);
-    await verifyGraphicBackup(url, administrator, cameraViewer);
-    await verifyPointBinding(url, administrator);
-    await verifyPointReferences(client, url, administrator);
-    // 稽核查詢只回傳最近 200 筆：放在產生大量稽核事件的授權與設備情境之前
-    await verifyAudit(url, administrator, client);
-    await verifyPointBindingImport(url, administrator);
-    await verifyPointDecoding(client, url, administrator);
-    await verifyEnergyUsage(client, url, administrator);
-    await verifyRoleAccess(url, administrator, client);
-    await verifySubsystemGraphics(url, administrator, client);
-    await verifySiteConfiguration(url, administrator, client);
-    await verifyEquipmentPoints(client, url, administrator);
-    await verifyLightingFunctions(client, url, administrator);
-    await verifyEquipmentLocks(url, administrator);
-    await verifyEquipmentPointControl(client, url, administrator);
-    // 登入每分鐘有次數限制；本情境需要登入新帳號，與登入速率限制情境相隔夠遠
-    const pointArming = await verifyPointArming(client, url, administrator);
-    // 通訊測試產生大量稽核事件，放在稽核驗收之後。
-    await verifyAcquisitionConnections(client, url, administrator);
-    await verifyModbusConfiguration(client);
-    await verifyModbusTcp(client, url, administrator);
-    await verifyCommunicationStatus(client, url, administrator);
-    await verifyRealtimeNotification(url, administrator, 'AlarmsChanged',
-      () => verifyAlarms(client, url, administrator, cameraViewer, camera.takeOffline));
-    const demoPoint = await verifyPageSubscriptions(client, url, administrator);
-    await verifyRealtimeScreens(client, url, administrator, demoPoint);
-    await verifyBacnetIp(client, url, administrator);
-    const throttledUser = 'throttled-bdd-user';
-    const throttledSecret = 'Throttled-Secret-Value-7';
-    let throttled = false;
-    for (let attempt = 0; attempt < 25; attempt++) {
-      const response = await fetch(url + '/api/sessions', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: throttledUser, password: throttledSecret }),
-      });
-      if (response.status === 429) {
-        assert.ok(Number(response.headers.get('retry-after')) > 0);
-        throttled = true;
-        break;
-      }
-      assert.equal(response.status, 401);
+    const ctx = { url, client, administrator, camera, shared: {} };
+    await runScenarios(mainScenarios, ctx);
+    if (restartScenarios.length > 0) {
+      const settings = Object.assign({}, ...await Promise.all(
+        restartScenarios.map(async (item) => (typeof item.settings === 'function' ? item.settings(ctx) : item.settings))));
+      await stopServer(server);
+      server = startServer(settings);
+      await ready(server);
+      await runScenarios(restartScenarios, ctx);
     }
-    assert.equal(throttled, true, '連續登入失敗應受到限制');
-    await verifyThrottledLoginAudit(client, throttledUser, throttledSecret);
-    assert.equal((await fetch(url + '/api/alarms?state=active', { headers: { Cookie: administrator } })).status, 200);
-    console.log('PASS: access-and-licensing / login throttling preserves authenticated monitoring');
-    await verifyReliability(client, url, administrator);
-    await stopServer(server);
-    server = startServer(await prepareEquipmentSchedules());
-    await ready(server);
-    await verifyEquipmentSchedules(client);
-    await verifyPointArmingAfterRestart(client, pointArming);
   } finally {
     await client.end();
   }

@@ -53,3 +53,12 @@ export async function verifyGraphics(client, url, administrator) {
   assert.equal((await fetch(url + '/graphics/' + slug)).status, 200);
   console.log('PASS: graphics-and-video / background, point position and latest sample survive reopening');
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'graphics',
+  order: 100,
+  run: async ({ url, administrator, client }) => {
+    await verifyGraphics(client, url, administrator);
+  },
+};

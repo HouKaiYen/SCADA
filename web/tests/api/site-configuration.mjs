@@ -234,3 +234,12 @@ function makeJpeg(width, height) {
   frame.set([1, 0x11, 0, 2, 0x11, 1, 3, 0x11, 1], 8);
   return Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xc0]), frame, Buffer.from([0xff, 0xd9])]);
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'site-configuration',
+  order: 200,
+  run: async ({ url, administrator, client }) => {
+    await verifySiteConfiguration(url, administrator, client);
+  },
+};

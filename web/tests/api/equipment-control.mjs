@@ -217,3 +217,13 @@ export async function verifyEquipmentControl(client, url, administrator) {
   await client.query('DELETE FROM scada_equipment WHERE id = ANY($1::uuid[])', [[equipmentA, equipmentB, equipmentC]]);
   console.log('PASS: equipment-control / HTTP authorization, simulated write, feedback timeout and conflict audit');
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'equipment-control',
+  order: 80,
+  settings: controlSettings,
+  run: async ({ url, administrator, client }) => {
+    await verifyEquipmentControl(client, url, administrator);
+  },
+};

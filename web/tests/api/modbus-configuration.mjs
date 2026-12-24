@@ -64,3 +64,12 @@ export async function verifyModbusConfiguration(client) {
     await client.query('ROLLBACK');
   }
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'modbus-configuration',
+  order: 270,
+  run: async ({ client }) => {
+    await verifyModbusConfiguration(client);
+  },
+};

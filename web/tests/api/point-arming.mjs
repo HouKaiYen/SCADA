@@ -176,3 +176,23 @@ export async function verifyPointArmingAfterRestart(client, state) {
   assert.deepEqual(row, { armed: false, source: 'manual' }, '重新啟動後保留關閉狀態與來源');
   console.log('PASS: equipment-points / point arming state is kept after restart');
 }
+
+// 本檔有兩個情境（重啟前、重啟後），故 scenario 為陣列。
+export const scenario = [
+  {
+    name: 'point-arming',
+    // 登入每分鐘有次數限制；本情境需要登入新帳號，與登入速率限制情境相隔夠遠
+    order: 250,
+    run: async ({ url, administrator, client, shared }) => {
+      shared.pointArming = await verifyPointArming(client, url, administrator);
+    },
+  },
+  {
+    name: 'point-arming-after-restart',
+    order: 20,
+    phase: 'afterRestart',
+    run: async ({ client, shared }) => {
+      await verifyPointArmingAfterRestart(client, shared.pointArming);
+    },
+  },
+];

@@ -62,3 +62,14 @@ export async function verifyEquipmentSchedules(database) {
   ]);
   console.log('PASS: equipment-control / one-off and weekly schedules, holiday and missed audit');
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'equipment-schedule',
+  order: 10,
+  phase: 'afterRestart',
+  settings: prepareEquipmentSchedules,
+  run: async ({ client }) => {
+    await verifyEquipmentSchedules(client);
+  },
+};

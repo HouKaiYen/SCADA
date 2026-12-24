@@ -40,3 +40,12 @@ export async function verifyPointQuota(url, cookie) {
     await client.end();
   }
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'point-quota',
+  order: 40,
+  run: async ({ url, administrator }) => {
+    await verifyPointQuota(url, administrator);
+  },
+};

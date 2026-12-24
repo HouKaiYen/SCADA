@@ -58,3 +58,12 @@ export async function verifyReliability(client, url, administrator) {
   assert.ok(report.intervals.every((item) => item.bindingEffectiveAt === '2020-01-01T00:00:00Z'));
   console.log('PASS: reliability-analysis / saved revisions, operating and fault overlap');
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'reliability',
+  order: 350,
+  run: async ({ url, administrator, client }) => {
+    await verifyReliability(client, url, administrator);
+  },
+};

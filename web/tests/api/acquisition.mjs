@@ -1,3 +1,4 @@
+import { verifyRealtimeNotification } from './realtime.mjs';
 import assert from 'node:assert/strict';
 
 export async function verifyAcquisition(client, url, administrator) {
@@ -56,3 +57,13 @@ export async function verifyAcquisition(client, url, administrator) {
   }
   console.log('PASS: point-management / 設備分類與採集驗收');
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'acquisition',
+  order: 70,
+  run: async ({ url, administrator, client }) => {
+    await verifyRealtimeNotification(url, administrator, 'PointSamplesChanged',
+    () => verifyAcquisition(client, url, administrator));
+  },
+};

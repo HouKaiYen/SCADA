@@ -167,3 +167,12 @@ async function verifyCategoryFilter(url, headers) {
   assert.equal((await query({ category: 'unknown' })).status, 400);
   console.log('PASS: operation-log / server-side category filter separates login, config and control records');
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'audit',
+  order: 140,
+  run: async ({ url, administrator, client }) => {
+    await verifyAudit(url, administrator, client);
+  },
+};

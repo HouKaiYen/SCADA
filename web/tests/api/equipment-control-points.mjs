@@ -175,3 +175,12 @@ export async function verifyEquipmentPointControl(client, url, administrator) {
     await new Promise(resolve => slave.server.close(resolve));
   }
 }
+
+// 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
+export const scenario = {
+  name: 'equipment-control-points',
+  order: 240,
+  run: async ({ url, administrator, client }) => {
+    await verifyEquipmentPointControl(client, url, administrator);
+  },
+};
