@@ -6,8 +6,6 @@ using Scada.Server.Api;
 using Scada.Server.Database;
 using Scada.Server.Deployment;
 using Scada.Server.Modules.Acquisition;
-using Scada.Server.Modules.Acquisition.Modbus;
-using Scada.Server.Modules.Acquisition.Status;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Audit;
@@ -21,8 +19,6 @@ using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Reliability;
 using Scada.Server.Modules.Realtime;
 using Scada.Server.Modules.Site;
-using Scada.Server.Modules.EquipmentControl.Interlocks;
-using Scada.Server.Modules.EquipmentControl.Schedules;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
@@ -59,55 +55,26 @@ if (proxySettings.Exists())
         options.Listen(IPAddress.Loopback, backendPort);
     });
 }
-builder.Services.AddSingleton<ScreenPointCache>();
-builder.Services.AddSingleton<ScreenContentInterceptor>();
 builder.Services.AddDbContext<ScadaDbContext>((services, options) => options.UseNpgsql(localConnectionString)
     .AddInterceptors(services.GetRequiredService<ScreenContentInterceptor>()));
 builder.Services.AddScadaControllers();
 builder.Services.AddSignalR();
-builder.Services.AddSingleton<RealtimeSubscriptions>();
-builder.Services.AddSingleton<IRealtimeUpdates, RealtimeUpdates>();
-builder.Services.AddAccounts();
-builder.Services.AddScoped<AuditStore>();
-builder.Services.AddScoped<AuditTargetNames>();
-builder.Services.AddSingleton<IAuditLog, AuditLog>();
-builder.Services.AddLicensing();
-builder.Services.AddScoped<PointActivation>();
 builder.Services.AddMemoryCache();
-builder.Services.AddScoped<PointBindingService>();
-builder.Services.AddScoped<ProtocolPointBindings>();
-builder.Services.AddScoped<IPointBindingImportTarget, PointBindingImportTarget>();
-builder.Services.AddScoped<PointBindingImports>();
-builder.Services.AddScoped<PointReferenceStore>();
+// 背景服務依註冊順序啟動：資料庫遷移須最先，其後各模組的背景服務才能使用資料表。
 builder.Services.AddHostedService<DatabaseStartup>();
-// 須在資料庫遷移之後啟動：啟動時要寫入 session.reset 稽核。
-builder.Services.AddHostedService<SessionLifecycleWorker>();
+builder.Services.AddRealtime();
+builder.Services.AddScreens();
+builder.Services.AddAccounts();
+builder.Services.AddAudit();
+builder.Services.AddLicensing();
+builder.Services.AddPoints();
 builder.Services.AddAcquisition();
-builder.Services.AddSingleton<EquipmentControlService>();
-builder.Services.AddSingleton<IEquipmentControl>(provider => provider.GetRequiredService<EquipmentControlService>());
-builder.Services.AddHostedService(provider => provider.GetRequiredService<EquipmentControlService>());
-builder.Services.AddHostedService<EquipmentScheduleWorker>();
-builder.Services.AddScoped<ScheduleService>();
-builder.Services.AddScoped<EquipmentInterlockSettings>();
-builder.Services.AddHostedService<EquipmentInterlockWorker>();
-builder.Services.AddCameraStream();
-builder.Services.AddHostedService<AlarmWorker>();
-builder.Services.AddScoped<AlarmService>();
-builder.Services.AddScoped<EnergyUsageService>();
-builder.Services.AddScoped<DemandSimulationHistory>();
-builder.Services.AddScoped<AcquisitionService>();
-builder.Services.AddScoped<GraphicsService>();
-builder.Services.AddScoped<SubsystemGraphicsService>();
-builder.Services.AddScoped<ScreenSnapshotService>();
-builder.Services.AddScoped<ScreenPointService>();
-builder.Services.AddScoped<IScreenResolver, PageScreenResolver>();
-builder.Services.AddScoped<IScreenResolver, GraphicPageScreenResolver>();
-builder.Services.AddScoped<ReliabilityService>();
-builder.Services.AddScoped<LicensingService>();
-builder.Services.AddScoped<SiteConfigurationService>();
-builder.Services.AddScoped<SitePlanService>();
-builder.Services.AddScoped<ModbusConfigurationService>();
-builder.Services.AddScoped<CommunicationStatusService>();
+builder.Services.AddEquipmentControl();
+builder.Services.AddGraphics();
+builder.Services.AddAlarms();
+builder.Services.AddEnergy();
+builder.Services.AddReliability();
+builder.Services.AddSite();
 builder.Services.AddEquipment();
 
 if (generatingOpenApi)

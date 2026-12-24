@@ -48,7 +48,7 @@
 
 ## 8. 降低共用編輯點（2026-12-24 耦合檢視，平行開發時最常衝突的檔案）
 
-- [ ] 8.1 後端每個模組提供 `Add<模組>()` 註冊擴充方法（沿用既有 `AddAccounts`、`AddAcquisition` 等做法），`Program.cs` 只保留每模組一行與基礎設施；行為不變。以 `dotnet build SCADA.slnx`、`dotnet test`、完整 BDD 驗證，並以 grep 確認 `Program.cs` 不再有模組內部服務的 `AddScoped`／`AddSingleton`／`AddHostedService`。
+- [x] 8.1 後端每個模組提供 `Add<模組>()` 註冊擴充方法（沿用既有 `AddAccounts`、`AddAcquisition` 等做法），`Program.cs` 只保留每模組一行與基礎設施；行為不變。以 `dotnet build SCADA.slnx`、`dotnet test`、完整 BDD 驗證，並以 grep 確認 `Program.cs` 不再有模組內部服務的 `AddScoped`／`AddSingleton`／`AddHostedService`。
 - [ ] 8.2 稽核對象名稱改由各模組提供：Audit 模組定義使用端小介面（宣告處理的對象種類並批次把識別碼換成名稱），各模組實作並在自己的 `Add<模組>()` 註冊，`AuditTargetNames` 只負責分派；`AuditStore` 對控制稽核的直接查詢改由 EquipmentControl 提供的紀錄來源介面取得。行為不變，以既有單元測試、`audit.mjs` 與完整 BDD 驗證，並以 grep 確認 Audit 模組不再 using 其他業務模組的資料型別。
 - [x] 8.3 BDD 自動載入：每個情境檔匯出 `{ name, order, phase, settings, run }`，`bdd.mjs` 依目錄掃描與 `order` 執行，需要特殊伺服器設定或重啟後驗證的以 `settings`／`phase` 宣告；新增情境不必修改 `bdd.mjs`。以完整 BDD 通過且 PASS 數不變驗證。
 

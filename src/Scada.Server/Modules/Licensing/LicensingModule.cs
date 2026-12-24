@@ -7,5 +7,6 @@ internal static class LicensingModule
         services.AddSingleton<IHostIdentity, HostIdentity>();
         services.AddSingleton<OfflineLicense>();
         services.AddScoped<PostgresLicenseStore>();
+        services.AddScoped<LicensingService>();
     }
 }

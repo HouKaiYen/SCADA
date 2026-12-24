@@ -20,5 +20,8 @@ internal static class AcquisitionModule
         services.AddSingleton<Status.CommunicationHealth>();
         services.AddSingleton<Alarms.ISamplingProgress>(provider => provider.GetRequiredService<SamplingProgress>());
         services.AddHostedService<SamplingWorker>();
+        services.AddScoped<AcquisitionService>();
+        services.AddScoped<ModbusConfigurationService>();
+        services.AddScoped<Status.CommunicationStatusService>();
     }
 }
