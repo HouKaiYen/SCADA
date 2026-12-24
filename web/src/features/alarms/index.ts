@@ -9,7 +9,8 @@ export {
 export { AlarmGroupTable } from './components/AlarmGroupTable';
 export { AlarmMonitor } from './components/AlarmMonitor';
 export { AlarmOverview } from './components/AlarmOverview';
-export { AlarmReactionTable } from './components/AlarmReactionTable';
+export { AlarmReactionSettings } from './components/AlarmReactionSettings';
+export { useAlarmReactions } from './hooks/use-alarm-reactions';
 export { AlarmStateNotice } from './components/AlarmStateNotice';
 export { AlarmFlash, AlarmToast, AlarmToasts } from './components/AlarmToast';
 export { usePointAlarms } from './hooks/use-point-alarms';
