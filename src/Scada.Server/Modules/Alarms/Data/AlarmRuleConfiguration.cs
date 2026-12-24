@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Scada.Server.Modules.EquipmentControl.Interlocks;
 using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Alarms;
@@ -34,6 +35,8 @@ internal sealed class AlarmRuleConfiguration : IEntityTypeConfiguration<AlarmRul
             .HasComment("連動產生警報時的連動規則識別碼；一般警報規則為空");
         entity.HasOne<Point>().WithMany().HasForeignKey(item => item.OriginPointId)
             .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_alarm_rules_origin_point");
+        entity.HasOne<EquipmentInterlockRule>().WithMany().HasForeignKey(item => item.AutomationRuleId)
+            .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_alarm_rules_automation_rule");
         // 同一點位與代碼只產生一條規則（代碼為空也視為相同）
         entity.HasIndex(item => new { item.OriginPointId, item.OriginCode }).IsUnique().AreNullsDistinct(false)
             .HasFilter("origin_point_id IS NOT NULL").HasDatabaseName("ux_alarm_rules_origin");

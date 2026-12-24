@@ -52,8 +52,8 @@ internal sealed partial class AlarmWorker(
         Reading[] readings = [.. EffectiveSources([.. stored.Select(item => item.Source)], generated)
             .Select(source => byPoint[source.PointId] with { Source = source })];
         DbSet<AlarmEvent> alarms = database.Set<AlarmEvent>();
-        Dictionary<Guid, AlarmEvent> active = await alarms.Where(item => item.RecoveredAt == null)
-            .ToDictionaryAsync(item => item.RuleId, cancellationToken);
+        Dictionary<Guid, AlarmEvent> active = await alarms.Where(item => item.RecoveredAt == null && item.RuleId != null)
+            .ToDictionaryAsync(item => item.RuleId!.Value, cancellationToken);
         DateTime timestamp = clock.GetUtcNow().UtcDateTime;
         DateTime? lastRound = sampling.LastRoundStartedAt;
         settling.Observe(stored.Select(item => item.Source), timestamp);
@@ -102,7 +102,7 @@ internal sealed partial class AlarmWorker(
 
         foreach (AlarmEvent created in (await AlarmSnapshots.BuildAsync(database, raises, timestamp, cancellationToken)).Values)
         {
-            (bool incomplete, Guid[] triggered) = raisedFlags[created.RuleId];
+            (bool incomplete, Guid[] triggered) = raisedFlags[created.RuleId!.Value];
             created.Incomplete = incomplete;
             created.TriggeredPointIds = triggered;
             alarms.Add(created);

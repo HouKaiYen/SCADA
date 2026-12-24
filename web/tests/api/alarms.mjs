@@ -435,6 +435,19 @@ export async function verifyAlarmAccess(database, url, administrator) {
     assert.equal((await api('/api/alarm-rules/' + fireRule)).status, 200);
     assert.equal((await api('/api/alarm-source-points')).status, 200);
     console.log('PASS: alarm-access / list, export, detail, rule and acknowledgement follow subsystem view permission');
+
+    // 規則移除後，沒有子系統快照的舊事件仍依事件保存的分類判斷查看權限
+    const ids = [hvac.id, fire.id];
+    await database.query('UPDATE scada_alarm_events SET subsystem_id = NULL WHERE id = ANY($1)', [ids]);
+    await database.query('DELETE FROM scada_alarm_sources WHERE rule_id = ANY($1)', [[hvacRule, fireRule]]);
+    await database.query('DELETE FROM scada_alarm_rules WHERE id = ANY($1)', [[hvacRule, fireRule]]);
+    const remaining = await json('/api/alarms?state=all', operator);
+    const own = remaining.find(item => item.id === hvac.id);
+    assert.deepEqual([own?.name, own?.category], ['權限空調警報', 'hvac']);
+    assert.ok(!remaining.some(item => item.id === fire.id), '規則移除後仍看不到無權的警報');
+    assert.equal((await api('/api/alarms/' + fire.id, operator)).status, 404);
+    await database.query('DELETE FROM scada_alarm_events WHERE id = ANY($1)', [ids]);
+    console.log('PASS: alarm-access / removed rules keep their history and view permission');
   } finally {
     assert.equal((await restore()).status, 200);
     const rules = [hvacRule, fireRule];

@@ -9,6 +9,12 @@ internal sealed record AutomationAlarm(Guid AlarmRuleId, Guid AutomationRuleId, 
 
 internal interface IAutomationAlarms
 {
+    /// <summary>移除連動規則產生的警報規則並記錄復歸；在呼叫端的交易內執行。</summary>
+    Task RemoveRulesAsync(Guid automationRuleId, CancellationToken token);
+
+    /// <summary>交易提交後通知畫面已移除規則的復歸。</summary>
+    Task PublishRemovedAsync();
+
     /// <summary>產生警報；該節點已有發生中的警報時不重複產生。</summary>
     Task RaiseAsync(AutomationAlarm alarm, CancellationToken token);
 

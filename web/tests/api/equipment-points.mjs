@@ -537,16 +537,37 @@ async function verifyPointAlarms(client, url, send, errorCodes, page) {
   assert.equal(await tripEvents(), tripBefore, '改設定的瞬間不應以舊讀值產生假警報');
   console.log('PASS: equipment-points / changing point settings does not raise alarms from stale readings');
 
-  // 關閉警報與移除點位後規則同步；已有事件的規則留作歷史、不再連動
+  // 關閉警報與移除點位後規則刪除；歷史事件保留發生當時的內容，發生中的事件同時記錄復歸
+  await set('fault', 1);
+  await eventOf('空調箱故障', true);
+  await set('temp', 30);
+  await eventOf('溫度過高', true);
+  const history = async () => (await (await send('GET', '/api/alarms?limit=1000&equipmentId=' + equipment)).json())
+    .filter(item => ['空調箱故障', '溫度過高'].includes(item.name));
+  const occurred = await history();
+  const running = occurred.filter(item => !item.recoveredAt);
+  assert.deepEqual(running.map(item => item.name).sort(), ['溫度過高', '空調箱故障'].sort());
   const next = { revision: 9, runPointId: null, cardRows: [], points: [
     { ...points[0], alarm: { ...points[0].alarm, enabled: false } },
     points[2],
   ] };
   assert.equal((await send('PUT', path, next)).status, 200);
   assert.deepEqual((await rules()).map(row => row.name).sort(), ['運轉模式：故障', '運轉模式：運轉'].sort());
-  const detached = await client.query(`SELECT count(*)::int AS count FROM scada_alarm_rules r
-    WHERE r.name IN ('空調箱故障', '溫度過高') AND r.origin_point_id IS NULL`);
-  assert.equal(detached.rows[0].count, 2, '已有事件的規則不刪除，只切斷與點位的關係');
+  const kept = await client.query(`SELECT count(*)::int AS count FROM scada_alarm_rules
+    WHERE name IN ('空調箱故障', '溫度過高')`);
+  assert.equal(kept.rows[0].count, 0, '有事件紀錄的規則也一併刪除');
+  const after = await history();
+  const content = list => list.map(({ id, name, category, priority, level, equipmentName, pointName, raisedAt }) =>
+    ({ id, name, category, priority, level, equipmentName, pointName, raisedAt }));
+  assert.deepEqual(content(after), content(occurred), '規則刪除後歷史內容不變');
+  assert.ok(after.every(item => item.category === 'hvac' && item.recoveredAt), '發生中的事件記錄復歸');
+  for (const item of running) {
+    const current = after.find(entry => entry.id === item.id);
+    assert.equal(current.acknowledgedAt, null);
+    assert.equal((await send('PUT', '/api/alarms/' + item.id + '/acknowledgement')).status, 204, '復歸後仍可確認');
+  }
+  assert.ok((await history()).filter(item => running.some(entry => entry.id === item.id))
+    .every(item => item.acknowledgedAt));
   assert.equal((await send('DELETE', '/api/equipment/' + equipment)).status, 204);
   assert.deepEqual(await rules(), [], '刪除設備後點位警報規則一併移除');
   console.log('PASS: equipment-points / disabling alarms and removing points clean up generated rules');

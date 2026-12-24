@@ -595,10 +595,24 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("recovered_at")
                         .HasComment("恢復時間；尚未恢復為空");
 
-                    b.Property<Guid>("RuleId")
+                    b.Property<string>("RuleCategory")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("rule_category")
+                        .HasComment("規則分類快照：發生當下的分類（子系統），沒有子系統快照時據以過濾查看權限");
+
+                    b.Property<Guid?>("RuleId")
                         .HasColumnType("uuid")
                         .HasColumnName("rule_id")
-                        .HasComment("警報規則識別碼");
+                        .HasComment("警報規則識別碼；規則移除後為空");
+
+                    b.Property<string>("RuleName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("rule_name")
+                        .HasComment("規則名稱快照：發生當下的規則名稱");
 
                     b.Property<string>("StateText")
                         .HasColumnType("text")
@@ -639,6 +653,8 @@ namespace Scada.Server.Database.Migrations
                         .HasFilter("recovered_at IS NULL");
 
                     b.HasIndex("RaisedAt", "Id");
+
+                    b.HasIndex(new[] { "RuleId" }, "ix_scada_alarm_events_rule_id");
 
                     b.ToTable("scada_alarm_events", null, t =>
                         {
@@ -857,6 +873,8 @@ namespace Scada.Server.Database.Migrations
                         .HasComment("門檻值；above／below 必填，equals 必須為空");
 
                     b.HasKey("RuleId", "PointId");
+
+                    b.HasIndex("PointId");
 
                     b.ToTable("scada_alarm_sources", null, t =>
                         {
@@ -1868,6 +1886,8 @@ namespace Scada.Server.Database.Migrations
                     b.HasKey("Id")
                         .HasName("scada_points_pkey");
 
+                    b.HasIndex("DeviceId");
+
                     b.ToTable("scada_points", null, t =>
                         {
                             t.HasComment("點位：原始點位（通訊位址）或計算點位（由解碼產生）");
@@ -2326,12 +2346,17 @@ namespace Scada.Server.Database.Migrations
                     b.HasOne("Scada.Server.Modules.Alarms.AlarmRule", null)
                         .WithMany()
                         .HasForeignKey("RuleId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Alarms.AlarmRule", b =>
                 {
+                    b.HasOne("Scada.Server.Modules.EquipmentControl.Interlocks.EquipmentInterlockRule", null)
+                        .WithMany()
+                        .HasForeignKey("AutomationRuleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_alarm_rules_automation_rule");
+
                     b.HasOne("Scada.Server.Modules.Points.Point", null)
                         .WithMany()
                         .HasForeignKey("OriginPointId")
@@ -2350,7 +2375,7 @@ namespace Scada.Server.Database.Migrations
                     b.HasOne("Scada.Server.Modules.Alarms.AlarmRule", null)
                         .WithMany()
                         .HasForeignKey("RuleId")
-                        .OnDelete(DeleteBehavior.NoAction)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

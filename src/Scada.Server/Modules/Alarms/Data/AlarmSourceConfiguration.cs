@@ -29,7 +29,8 @@ internal sealed class AlarmSourceConfiguration : IEntityTypeConfiguration<AlarmS
         entity.Property(item => item.ChangedAt).HasColumnName("changed_at")
             .HasDefaultValueSql("clock_timestamp()").ValueGeneratedOnAdd()
             .HasComment("來源建立或隨點位設定重建的時間；採集以新設定跑完一輪前不判斷此來源");
-        entity.HasOne<AlarmRule>().WithMany().HasForeignKey(item => item.RuleId).OnDelete(DeleteBehavior.NoAction);
+        entity.HasIndex(item => item.PointId);
+        entity.HasOne<AlarmRule>().WithMany().HasForeignKey(item => item.RuleId).OnDelete(DeleteBehavior.Cascade);
         entity.HasOne<Point>().WithMany().HasForeignKey(item => item.PointId).OnDelete(DeleteBehavior.NoAction);
         entity.ToTable(table => table.HasComment("警報來源：規則依哪些點位判斷"));
     }

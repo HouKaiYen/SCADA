@@ -11,7 +11,8 @@ namespace Scada.Server.Modules.Alarms;
 /// 連動產生的警報與一般警報走同一套事件、確認與推送；每個動作節點對應一條沒有來源點位的警報規則，
 /// 因此不由警報背景工作判斷。
 /// </summary>
-internal sealed class AutomationAlarms(ScadaDbContext database, IRealtimeUpdates updates, TimeProvider clock)
+internal sealed class AutomationAlarms(ScadaDbContext database, IRealtimeUpdates updates, TimeProvider clock,
+    AlarmRuleRemoval removal)
     : IAutomationAlarms
 {
     /// <summary>規則引用的對象都沒有子系統時使用。</summary>
@@ -59,6 +60,8 @@ internal sealed class AutomationAlarms(ScadaDbContext database, IRealtimeUpdates
         {
             Id = Guid.NewGuid(),
             RuleId = alarm.AlarmRuleId,
+            RuleName = alarm.Text,
+            RuleCategory = subsystemId,
             RaisedAt = clock.GetUtcNow().UtcDateTime,
             AlarmText = alarm.Text,
             Priority = priority,
@@ -82,9 +85,17 @@ internal sealed class AutomationAlarms(ScadaDbContext database, IRealtimeUpdates
     public Task RecoverExceptAsync(IReadOnlyCollection<Guid> alarmRuleIds, CancellationToken token)
     {
         Guid[] kept = [.. alarmRuleIds];
-        return RecoverAsync(database.Set<AlarmEvent>().Where(item => !kept.Contains(item.RuleId)
+        return RecoverAsync(database.Set<AlarmEvent>().Where(item => item.RuleId != null && !kept.Contains(item.RuleId.Value)
             && database.Set<AlarmRule>().Any(rule => rule.Id == item.RuleId && rule.AutomationRuleId != null)), token);
     }
+
+    public async Task RemoveRulesAsync(Guid automationRuleId, CancellationToken token)
+    {
+        await removal.RemoveAsync([.. await database.Set<AlarmRule>()
+            .Where(rule => rule.AutomationRuleId == automationRuleId).Select(rule => rule.Id).ToListAsync(token)], token);
+    }
+
+    public Task PublishRemovedAsync() => removal.PublishAsync();
 
     private async Task RecoverAsync(IQueryable<AlarmEvent> occurrences, CancellationToken token)
     {

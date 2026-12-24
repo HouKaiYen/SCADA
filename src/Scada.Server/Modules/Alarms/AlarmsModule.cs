@@ -9,6 +9,7 @@ internal static class AlarmsModule
         services.AddHostedService<AlarmWorker>();
         services.AddScoped<AlarmService>();
         services.AddScoped<AlarmReactionService>();
+        services.AddScoped<AlarmRuleRemoval>();
         services.AddScoped<IAutomationAlarms, AutomationAlarms>();
     }
 }

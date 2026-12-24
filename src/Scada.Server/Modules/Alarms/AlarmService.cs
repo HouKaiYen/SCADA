@@ -19,7 +19,7 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
     private sealed class AlarmEntry
     {
         public Guid Id { get; init; }
-        public Guid RuleId { get; init; }
+        public Guid? RuleId { get; init; }
         public required string Name { get; init; }
         public required string Category { get; init; }
         public int Priority { get; init; }
@@ -314,14 +314,16 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
     }
 
     private static IQueryable<AlarmEntry> Entries(ScadaDbContext database) =>
+        // 規則只提供頁面路徑；規則移除後事件仍要查得到
         from occurrence in database.Set<AlarmEvent>().AsNoTracking()
-        join rule in database.Set<AlarmRule>() on occurrence.RuleId equals rule.Id
+        join rule in database.Set<AlarmRule>() on occurrence.RuleId equals (Guid?)rule.Id into rules
+        from rule in rules.DefaultIfEmpty()
         select new AlarmEntry
         {
             Id = occurrence.Id,
-            RuleId = rule.Id,
-            Name = occurrence.AlarmText ?? rule.Name,
-            Category = rule.Category,
+            RuleId = occurrence.RuleId,
+            Name = occurrence.AlarmText ?? occurrence.RuleName,
+            Category = occurrence.RuleCategory,
             Priority = occurrence.Priority ?? rule.Priority,
             PagePath = rule.PagePath,
             RaisedAt = occurrence.RaisedAt,
@@ -330,7 +332,7 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
             AcknowledgedBy = occurrence.AcknowledgedBy,
             Incomplete = occurrence.Incomplete,
             TriggeredPointIds = occurrence.TriggeredPointIds,
-            AlarmText = occurrence.AlarmText ?? rule.Name,
+            AlarmText = occurrence.AlarmText ?? occurrence.RuleName,
             Level = occurrence.Level,
             SubsystemId = occurrence.SubsystemId,
             SubsystemName = occurrence.SubsystemName,
