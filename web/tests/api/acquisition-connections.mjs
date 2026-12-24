@@ -188,14 +188,21 @@ export async function verifyAcquisitionConnections(client, url, administrator) {
   // 通訊狀態彙總：已啟用位址最近一筆樣本的品質
   const second2 = addresses[3];
   await client.query('UPDATE scada_points SET enabled = true WHERE id = $1', [second2.id]);
+  // 背景採集每秒也會替這些位址寫入通訊中斷樣本；被搶先時重寫再讀，彙總錯誤則重試後仍不符而失敗
   const sample = (point, quality) => client.query(
-    'INSERT INTO scada_point_samples (point_id, sampled_at, value, quality) VALUES ($1, now(), $2, $3)',
+    'INSERT INTO scada_point_samples (point_id, sampled_at, value, quality) VALUES ($1, clock_timestamp(), $2, $3)',
     [point, quality === 'good' ? 1 : null, quality]);
-  await sample(used.id, 'good');
-  assert.equal(((await modules(bus.id)).find(item => item.id === io.id)).status, 'online');
-  await sample(second2.id, 'communicationLost');
-  assert.equal(((await modules(bus.id)).find(item => item.id === io.id)).status, 'partial');
-  assert.equal((await connections()).find(item => item.id === bus.id).status, 'partial');
+  const aggregated = async (qualities, expected) => {
+    let status;
+    for (let attempt = 0; attempt < 10 && JSON.stringify(status) !== JSON.stringify(expected); attempt++) {
+      for (const [point, quality] of qualities) await sample(point, quality);
+      status = { module: (await modules(bus.id)).find(item => item.id === io.id).status,
+        connection: (await connections()).find(item => item.id === bus.id).status };
+    }
+    assert.deepEqual(status, expected);
+  };
+  await aggregated([[used.id, 'good'], [second2.id, 'good']], { module: 'online', connection: 'online' });
+  await aggregated([[used.id, 'good'], [second2.id, 'communicationLost']], { module: 'partial', connection: 'partial' });
   console.log('PASS: communication / in-use refusals and status aggregation');
 
   // 取消使用後可刪除；刪除模組一併刪除位址，刪除連線要先清空模組
