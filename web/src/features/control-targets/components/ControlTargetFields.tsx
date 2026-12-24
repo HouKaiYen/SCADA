@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import {
   compareOps,
   dayNames,
@@ -116,6 +116,7 @@ export function CompareFields({
   value,
   value2,
   againstPoint = false,
+  children,
   onChange,
 }: {
   catalog: ControlTargetCatalog;
@@ -125,6 +126,8 @@ export function CompareFields({
   value2?: number | null;
   /** 比較對象為另一個點位：不顯示固定值，也不能選「在範圍內」 */
   againstPoint?: boolean;
+  /** 排在比較方式與數值之間的欄位，例如比較對象 */
+  children?: ReactNode;
   onChange: (next: {
     op: CompareOp;
     value: number | null;
@@ -157,6 +160,7 @@ export function CompareFields({
           ))}
         </select>
       </span>
+      {children}
       {!againstPoint && (
         <ValueInput
           catalog={catalog}

@@ -58,4 +58,23 @@ describe('RuleFormEditor 比較對象', () => {
     expect(screen.getByLabelText('比較點位')).toBeTruthy();
     expect(screen.queryByLabelText('值')).toBeNull();
   });
+
+  it('比較對象排在比較方式之後、數值之前', () => {
+    render(
+      <RuleFormEditor
+        catalog={catalog}
+        initial={withPoint}
+        readOnly={false}
+        onChange={vi.fn()}
+      />,
+    );
+    const target = screen.getByLabelText('比較對象');
+    const follows = Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(
+      screen.getByLabelText('比較').compareDocumentPosition(target) & follows,
+    ).toBeTruthy();
+    expect(
+      target.compareDocumentPosition(screen.getByLabelText('值')) & follows,
+    ).toBeTruthy();
+  });
 });
