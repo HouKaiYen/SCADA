@@ -90,6 +90,7 @@ export function useBoardView(context: BoardContext) {
       };
     }
     const offline = monitored.isOffline(entry.point);
+    const disabled = monitored.isDisabled(entry.point);
     const single = pointMarker(
       monitored.deviceOf(entry.equipment),
       entry.point.id,
@@ -97,9 +98,11 @@ export function useBoardView(context: BoardContext) {
     // 可控制的點位不在卡片的點位中，標記改用點位的圖示
     const summary = single && summarizeDevice(single);
     return {
-      status: offline
-        ? '離線'
-        : displayValue(entry.point, monitored.valueOf(entry.point)),
+      status: disabled
+        ? '已停用'
+        : offline
+          ? '離線'
+          : displayValue(entry.point, monitored.valueOf(entry.point)),
       tone: tone === 'normal' && offline ? 'offline' : tone,
       active,
       marker: summary

@@ -17,7 +17,7 @@ function PointTile({ point, block }: { point: FloorPoint; block: BlockProps }) {
     >
       <span className="device-card__tile-icon">
         <EquipmentIcon kind={point.kind} state={pointIconState(point)} />
-        {point.level !== 'normal' && (
+        {point.level !== 'normal' && point.level !== 'disabled' && (
           <PointStatusBadge
             state={
               point.level === 'offline'
@@ -51,7 +51,7 @@ function PointValue({
       <dt>{point.label}</dt>
       <dd>
         {point.value}
-        {point.level !== 'normal' && (
+        {point.level !== 'normal' && point.level !== 'disabled' && (
           <PointStatusBadge
             state={
               point.level === 'offline'

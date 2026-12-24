@@ -20,7 +20,7 @@ export type DeviceSummary = {
 };
 
 export function pointIconState(point: FloorPoint): IconState {
-  if (point.level === 'offline') return 'offline';
+  if (point.level === 'offline' || point.level === 'disabled') return 'offline';
   if (point.level === 'alarm') return point.state ?? 'fault';
   return point.state ?? 'normal';
 }
@@ -37,7 +37,9 @@ function deviceIcon(device: FloorDevice): DeviceSummary['icon'] {
   }
   const run = device.points.find(({ id }) => id === device.primaryPointId);
   const state =
-    run && run.level !== 'offline' ? (run.state ?? 'stopped') : 'stopped';
+    run && run.level !== 'offline' && run.level !== 'disabled'
+      ? (run.state ?? 'stopped')
+      : 'stopped';
   return { kind: device.kind, state: device.iconState ?? state };
 }
 

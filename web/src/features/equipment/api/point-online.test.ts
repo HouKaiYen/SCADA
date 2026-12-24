@@ -33,3 +33,8 @@ test('有模組資料（工程人員）但找不到點位的模組時視為離�
   const module = { id: 'm1', online: true } as EquipmentData['modules'][number];
   expect(pointOnline(point, data([module]))).toBe(false);
 });
+
+test('已停用的點位視為離線', () => {
+  applyReadings({}, ['p1'], {}, ['p1']);
+  expect(pointOnline(point, data([]))).toBe(false);
+});

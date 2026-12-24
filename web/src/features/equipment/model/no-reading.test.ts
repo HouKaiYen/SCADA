@@ -62,3 +62,14 @@ describe('noReadingText', () => {
     expect(noReadingText('模組離線')).toBe('無讀值（模組離線）');
   });
 });
+
+describe('noReadingReason 通訊已停用', () => {
+  it('點位通訊已停用時為通訊已停用，優先於模組離線與尚未讀到', () => {
+    expect(
+      noReadingReason(point(), { ...base, online: false, disabled: true }),
+    ).toBe('通訊已停用');
+    expect(noReadingReason(point(), { ...base, disabled: true })).toBe(
+      '通訊已停用',
+    );
+  });
+});
