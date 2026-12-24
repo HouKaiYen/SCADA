@@ -3,6 +3,7 @@ export {
   sessionQuery,
   useLiveSession,
 } from './api/session-queries';
+export { forgetIdentityData } from './api/identity-data';
 export { allows, type GrantPlace, type Grants } from './model/grants';
 export { loadSession, signOut } from './api/session-source';
 export { InitialPasswordForm } from './components/InitialPasswordForm';

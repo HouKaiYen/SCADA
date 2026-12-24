@@ -19,6 +19,7 @@ import {
   InitialPasswordForm,
   LoginForm,
   SessionExpiry,
+  forgetIdentityData,
   sessionQuery,
   setCurrentActor,
   signOut,
@@ -177,9 +178,7 @@ function Workspace() {
   useEffect(() => {
     // 換了身分就不沿用前一位的資料
     if (previousIdentity.current && previousIdentity.current !== identity)
-      void queryClient.resetQueries({
-        predicate: (query) => query.queryKey[0] !== sessionQuery.queryKey[0],
-      });
+      forgetIdentityData(queryClient);
     previousIdentity.current = identity;
     if (!identity) return;
     void realtime.start();
