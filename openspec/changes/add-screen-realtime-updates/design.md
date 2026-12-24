@@ -4,7 +4,7 @@
 
 - `RealtimeHub` 提供 `SubscribePage(slug)`／`UnsubscribePage()`，`RealtimeUpdates` 依 `GraphicsService.PagePointsAsync(slug)` 過濾並推送 `PagePointSamplesChanged`；失敗時送 `PageSnapshotRequired`。未訂閱頁面的舊連線收全域 `PointSamplesChanged`，警報只廣播 `AlarmsChanged`。
 - 頁面授權以 `RoleAccess.CanViewPageAsync(slug)` 判斷；`add-scada-role-permissions` 改為子系統授權後，頁面可見性由頁面所屬子系統決定。
-- 新圖控以 `{subsystemId}-{pageId}` 為 `GraphicPage.slug`（`add-subsystem-graphics`），點位總表內容存於同一版面（`add-point-board-pages`）；能源管理沒有頁面。
+- 新圖控以 `{subsystemId}-{pageId}` 為 `GraphicPage.slug`（`add-subsystem-graphics`），點位總表內容存於同一版面（`add-point-board-pages`）；能源管理沒有頁面。（2026-12-24 更新：識別方式改為子系統與頁面兩欄，見 `normalize-table-relations`）
 - 前端預覽以 BroadcastChannel 模擬警報事件（`auto-jump.ts`），即時讀值為示範資料。
 
 ## Goals / Non-Goals
@@ -66,4 +66,4 @@
 
 1. 部署後端，新舊訂閱並存。
 2. 前端各監控畫面改用 `SubscribeScreen` 與 `AlarmEvent`。
-3. 舊 slug 圖控移除時（`add-subsystem-graphics` 任務 5.3）一併移除 `SubscribePage` 與全域 `PointSamplesChanged`。
+3. 舊 slug 圖控移除時（`normalize-table-relations` 任務 4.1）一併移除 `SubscribePage` 與全域 `PointSamplesChanged`。
