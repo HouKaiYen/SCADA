@@ -20,6 +20,8 @@ internal sealed class EquipmentInterlockRuleConfiguration : IEntityTypeConfigura
         rules.Property(item => item.RuntimeStateJson).HasColumnType("jsonb")
             .HasComment("執行中的即時狀態（各節點結果、計時剩餘秒數與未執行原因）；伺服器啟動時清空");
         rules.Property(item => item.LastTriggeredAt).HasComment("最後一次執行動作的時間");
+        rules.Property(item => item.PausedReason).HasMaxLength(200)
+            .HasComment("震盪保護自動暫停的原因；未暫停或已重新啟用時為空");
         rules.ToTable(table => table.HasComment("連動規則"));
     }
 }

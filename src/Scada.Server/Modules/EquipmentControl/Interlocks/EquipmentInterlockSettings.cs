@@ -58,6 +58,7 @@ internal sealed class EquipmentInterlockSettings(ScadaDbContext database, IConfi
         {
             rule.Revision++;
             rule.Enabled = enabled;
+            rule.PausedReason = enabled ? null : rule.PausedReason;
             // 背景工作直接更新即時狀態，追蹤中的值可能過時
             rule.RuntimeStateJson = null;
             database.Entry(rule).Property(item => item.RuntimeStateJson).IsModified = true;

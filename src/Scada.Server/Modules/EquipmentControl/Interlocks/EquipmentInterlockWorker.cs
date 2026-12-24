@@ -22,9 +22,13 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
         public RuleGraph Graph { get; } = graph;
         public RuleRuntime Runtime { get; set; } = new(graph);
         public string? Status { get; set; }
+        public OscillationGuard Guard { get; } = new();
     }
 
     private sealed record Status(Dictionary<string, object?> Results, Dictionary<string, int> Remaining, string? Reason);
+
+    /// <summary>暫停警報的識別鍵；含空白以免與節點識別碼相同。</summary>
+    private const string PausedKey = "paused by oscillation";
 
     private readonly Dictionary<Guid, Running> running = [];
     private bool cleared;
@@ -94,6 +98,13 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
                 continue;
             }
 
+            if (!entry.Guard.TryRecord(clock.GetUtcNow()))
+            {
+                await PauseAsync(database, alarms, rule, entry.Graph, token);
+                alarmRules.Add(AlarmRuleId(rule.Id, PausedKey));
+                continue;
+            }
+
             // 讀取規則之後才被停用或改版時不執行
             int claimed = await rules.Where(item => item.Id == rule.Id && item.Enabled && item.Revision == rule.Revision)
                 .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.LastTriggeredAt, clock.GetUtcNow()), token);
@@ -123,8 +134,26 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
             }
         }
 
+        // 已暫停規則的系統警報在重新啟用前保留
+        alarmRules.UnionWith((await rules.AsNoTracking().Where(rule => rule.PausedReason != null)
+            .Select(rule => rule.Id).ToListAsync(token)).Select(id => AlarmRuleId(id, PausedKey)));
         await alarms.RecoverExceptAsync(alarmRules, token);
         await Task.WhenAll(commands.Select(command => control.ExecuteAsync(command, token)));
+    }
+
+    /// <summary>超過震盪上限：停用規則（修訂號遞增）、記錄原因並發出系統警報，本次動作不執行。</summary>
+    private static async Task PauseAsync(ScadaDbContext database, IAutomationAlarms alarms, EquipmentInterlockRule rule,
+        RuleGraph graph, CancellationToken token)
+    {
+        int paused = await database.Set<EquipmentInterlockRule>()
+            .Where(item => item.Id == rule.Id && item.Enabled && item.Revision == rule.Revision)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.Enabled, false)
+                .SetProperty(item => item.Revision, item => item.Revision + 1)
+                .SetProperty(item => item.PausedReason, "1 分鐘內執行超過 10 次，已自動暫停"), token);
+        if (paused == 1)
+        {
+            await alarms.RaiseAsync(Alarm(rule, graph, PausedKey, "一般", "連動規則暫停：" + rule.Name), token);
+        }
     }
 
     /// <summary>停用或改版的規則丟棄執行狀態，新啟用者建立。</summary>
