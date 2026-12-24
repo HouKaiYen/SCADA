@@ -60,6 +60,10 @@ export async function verifyEquipmentSchedules(database) {
     { ScheduleId: 'bdd-once', Outcome: 'submitted', Source: 'Schedule', Feedback: 'confirmed' },
     { ScheduleId: 'bdd-weekly', Outcome: 'submitted', Source: 'Schedule', Feedback: 'confirmed' },
   ]);
+  // 停機錯過的時間點寫入一筆「錯過執行」紀錄，不送出命令
+  const { rows: skipped } = await database.query(`
+    SELECT "Outcome", "Reason" FROM scada_equipment_control_audit WHERE "Actor" = 'bdd-missed'`);
+  assert.deepEqual(skipped, [{ Outcome: 'skipped', Reason: 'missed' }]);
   console.log('PASS: equipment-control / one-off and weekly schedules, holiday and missed audit');
 }
 

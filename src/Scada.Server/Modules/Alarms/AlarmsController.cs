@@ -1,6 +1,7 @@
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Scada.Server.Modules.Audit;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Graphics;
 using Scada.Server.Api;
@@ -82,6 +83,7 @@ internal sealed class AlarmsController(AlarmService alarms, IAuthorizationServic
 
     [HttpPut("api/alarms/{id:guid}/acknowledgement")]
     [Authorize(Policy = AccountsModule.Control)]
+    [AuditedOperation("alarm.acknowledge")]
     public async Task<IResult> AcknowledgeAsync([FromRoute] Guid id, CancellationToken cancellationToken)
     {
         return await alarms.AcknowledgeAsync(id, User.Identity!.Name!,

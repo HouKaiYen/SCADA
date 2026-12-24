@@ -22,6 +22,7 @@ internal static class EquipmentControlModule
         services.AddScoped<InterlockTargets>();
         services.AddScoped<InterlockPreview>();
         services.AddScoped<AutomationSwitch>();
+        services.AddScoped<OperationLog.OperationLogQuery>();
         services.AddHostedService<EquipmentInterlockWorker>();
         services.AddScoped<IAuditTargetNameSource, ControlAuditTargetNames>();
         services.AddScoped<IAuditEntrySource, ControlAuditEntrySource>();

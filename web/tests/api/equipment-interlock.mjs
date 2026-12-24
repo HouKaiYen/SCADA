@@ -55,7 +55,7 @@ export async function verifyEquipmentInterlock(database, url, administrator) {
     assert.equal((await send('PATCH', `${path}?revision=${revision + 2}`, { enabled: true })).status, 200);
   }
   const audits = () => database.query(
-    'SELECT "Source", "PointId", "Value", "Feedback" FROM scada_equipment_control_audit WHERE "Actor" = $1 ORDER BY "Value"',
+    'SELECT "Source", "PointId", "Value", "Feedback" FROM scada_equipment_control_audit WHERE "Actor" = $1 AND "TargetKind" <> \'rule\' ORDER BY "Value"',
     [id],
   ).then(result => result.rows);
   async function until(check) {

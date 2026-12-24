@@ -1339,6 +1339,10 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnType("text")
                         .HasComment("下指令的帳號或系統");
 
+                    b.Property<string>("Detail")
+                        .HasColumnType("text")
+                        .HasComment("紀錄動作的文字，或未執行原因的補充說明");
+
                     b.Property<DateTimeOffset?>("ExecutedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasComment("實際寫入時間；尚未寫入為空");
@@ -1367,7 +1371,7 @@ namespace Scada.Server.Database.Migrations
                     b.Property<string>("Reason")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
-                        .HasComment("未執行或失敗原因：holiday 假日例外、invalidTarget 對象或值無效、forbidden 權限不足、superseded 被同時的指令覆蓋、writeFailed 寫入失敗、timedOut 回饋逾時");
+                        .HasComment("未執行或失敗原因：holiday 假日例外、invalidTarget 對象或值無效、forbidden 權限不足、superseded 被同時的指令覆蓋、writeFailed 寫入失敗、timedOut 回饋逾時、missed 停機錯過、inputUnavailable 輸入資料不可用、oscillation 震盪暫停");
 
                     b.Property<Guid?>("ScheduleId")
                         .HasColumnType("uuid")
@@ -1388,7 +1392,7 @@ namespace Scada.Server.Database.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
                         .HasDefaultValue("control")
-                        .HasComment("對象種類：control 設備控制、arming 點位警報開關");
+                        .HasComment("對象種類：control 設備控制、arming 點位警報開關、rule 連動規則紀錄");
 
                     b.Property<double>("Value")
                         .HasColumnType("double precision")
@@ -1405,7 +1409,7 @@ namespace Scada.Server.Database.Migrations
                         {
                             t.HasComment("設備控制紀錄：每個受理的控制指令一筆");
 
-                            t.HasCheckConstraint("ck_equipment_control_audit_target_kind", "\"TargetKind\" IN ('control', 'arming')");
+                            t.HasCheckConstraint("ck_equipment_control_audit_target_kind", "\"TargetKind\" IN ('control', 'arming', 'rule')");
                         });
                 });
 

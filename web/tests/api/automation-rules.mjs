@@ -64,7 +64,7 @@ async function verifyAutomationRules(client, url, administrator) {
   ];
   const definition = { name: 'BDD 走廊燈', nodes, edges: [{ from: 'p', to: 'on' }, { from: 'on', to: 'lamp' }] };
   const commands = async () => (await client.query(
-    'SELECT "Value" AS value FROM scada_equipment_control_audit WHERE "Actor" = $1 ORDER BY "AcceptedAt"', [rule]))
+    'SELECT "Value" AS value FROM scada_equipment_control_audit WHERE "Actor" = $1 AND "TargetKind" <> \'rule\' ORDER BY "AcceptedAt"', [rule]))
     .rows.map(row => row.value);
   const listed = async cookie => (await read('/api/control/interlocks', cookie)).find(item => item.id === rule);
 

@@ -81,8 +81,9 @@ internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scope
                 {
                     due.Add((run, plan, occurrence.Value));
                 }
-                else if (outcome != "missed")
+                else
                 {
+                    // 停機錯過的時間點只留紀錄，不補送命令
                     database.Add(Skipped(run, plan, occurrence.Value, outcome));
                 }
 
