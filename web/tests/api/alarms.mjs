@@ -323,6 +323,136 @@ export async function verifyAlarmEvents(database, url, administrator) {
   }
 }
 
+/**
+ * 規格「圖控頁面授權」：直接連結、API、即時訂閱及警報跳轉採相同的授權結果。
+ * 只能查看空調的操作員，在清單、歷史、CSV、單筆、規則與確認上都看不到消防警報。
+ */
+export async function verifyAlarmAccess(database, url, administrator) {
+  const api = (path, cookie = administrator, method = 'GET', body) => fetch(url + path, {
+    method, headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const json = async (path, cookie) => {
+    const response = await api(path, cookie);
+    assert.equal(response.status, 200, path);
+    return response.json();
+  };
+  const { rows: previous } = await database.query(
+    "SELECT id, enabled FROM site_subsystems WHERE id IN ('hvac', 'fire')");
+  for (const id of ['hvac', 'fire']) {
+    await database.query(
+      `INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0)
+       ON CONFLICT (id) DO UPDATE SET enabled = true`, [id]);
+  }
+  const page = crypto.randomUUID();
+  await database.query('INSERT INTO site_pages (id, name, sort_order) VALUES ($1, $2, 0)', [page, 'access-page']);
+  await database.query('INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', ['hvac', page]);
+  const equipment = crypto.randomUUID();
+  assert.equal((await api('/api/equipment', administrator, 'POST',
+    { id: equipment, name: 'AHU-access', subsystemId: 'hvac', pageId: page })).status, 201);
+  const { rows: [device] } = await database.query(`
+    INSERT INTO scada_devices (category_code, name, protocol)
+    VALUES ('ventilation', 'Simulated access panel', 'simulation') RETURNING id`);
+  const source = async label => {
+    const address = crypto.randomUUID();
+    const { rows: [row] } = await database.query(`
+      WITH new_point AS (
+        INSERT INTO scada_points (device_id, name, enabled) VALUES ($1, $2, true) RETURNING id
+      )
+      INSERT INTO scada_point_bindings (point_id, address)
+      SELECT id, $3 FROM new_point RETURNING point_id`, [device.id, label, address]);
+    return { address, pointId: row.point_id, activeValue: 1 };
+  };
+  // 空調警報有所在頁面（依頁面判斷），消防警報沒有設備（依規則分類判斷）
+  const cooling = await source('access-hvac');
+  const smoke = await source('access-fire');
+  await database.query(
+    `INSERT INTO scada_equipment_points (point_id, equipment_id, display_order, off_text, on_text, unit)
+     VALUES ($1, $2, 0, '', '', '')`, [cooling.pointId, equipment]);
+  const set = async (target, value) => assert.equal(
+    (await api('/api/simulator/' + target.address, administrator, 'PUT', { value })).status, 204);
+  const createRule = async (name, category, member) => {
+    const response = await api('/api/alarm-rules', administrator, 'POST',
+      { name, priority: 1, category, sources: [member] });
+    assert.equal(response.status, 201);
+    return (await response.json()).id;
+  };
+  await set(cooling, 0);
+  await set(smoke, 0);
+  const hvacRule = await createRule('權限空調警報', 'hvac', cooling);
+  const fireRule = await createRule('權限消防警報', 'fire', smoke);
+  const raised = async rule => {
+    for (let attempt = 0; ; attempt++) {
+      const found = (await json('/api/alarms?state=active')).find(item => item.ruleId === rule);
+      if (found) return found;
+      assert.ok(attempt < 100, '警報沒有發生');
+      await delay(100);
+    }
+  };
+  const builtIn = (await json('/api/roles')).find(item => item.id === 'operator');
+  const restore = () => api('/api/roles/operator', administrator, 'PUT', roleBody(builtIn.name, builtIn));
+  try {
+    await set(cooling, 1);
+    const hvac = await raised(hvacRule);
+    await set(smoke, 1);
+    const fire = await raised(fireRule);
+    assert.equal((await api('/api/roles/operator', administrator, 'PUT', roleBody(builtIn.name,
+      { subsystems: [{ id: 'hvac', actions: ['view', 'controlStart'] }] }))).status, 200);
+    const account = { username: 'alarm-hvac', password: 'AlarmHvacOnly2026!' };
+    assert.equal((await api('/api/accounts', administrator, 'POST', { ...account, role: 'operator' })).status, 201);
+    const login = await api('/api/sessions', '', 'POST', account);
+    assert.equal(login.status, 204);
+    const operator = login.headers.get('set-cookie').split(';')[0];
+
+    for (const query of ['?state=active', '?state=all', '?state=all&limit=1']) {
+      const list = await json('/api/alarms' + query, operator);
+      assert.ok(list.length > 0, query);
+      assert.ok(list.every(item => (item.subsystemId ?? item.category) === 'hvac'), query + ' 只含可查看的子系統');
+    }
+    assert.equal((await json('/api/alarms?state=all&limit=1', operator))[0].id, hvac.id, '先過濾再分頁');
+    assert.deepEqual(await json('/api/alarms?state=all&subsystem=fire', operator), []);
+    for (const state of ['active', 'all']) {
+      const exported = await api('/api/alarms?format=csv&state=' + state, operator);
+      assert.equal(exported.status, 200);
+      const csv = await exported.text();
+      assert.ok(csv.includes('權限空調警報'), state);
+      assert.ok(!csv.includes('權限消防警報'), state + ' 匯出不含無權的警報');
+    }
+    assert.equal((await api('/api/alarms/' + hvac.id, operator)).status, 200);
+    assert.equal((await api('/api/alarms/' + fire.id, operator)).status, 404);
+    assert.equal((await api('/api/alarm-rules/' + hvacRule, operator)).status, 200);
+    assert.equal((await api('/api/alarm-rules/' + fireRule, operator)).status, 404);
+    assert.equal((await api('/api/alarms/' + fire.id + '/acknowledgement', operator, 'PUT')).status, 404);
+    const { rows: [untouched] } = await database.query(
+      'SELECT acknowledged_at, acknowledged_by FROM scada_alarm_events WHERE id = $1', [fire.id]);
+    assert.deepEqual(untouched, { acknowledged_at: null, acknowledged_by: null }, '無權確認不寫入');
+    assert.equal((await api('/api/alarms/' + hvac.id + '/acknowledgement', operator, 'PUT')).status, 204);
+    assert.equal((await api('/api/alarm-source-points', operator)).status, 403);
+
+    const everything = (await json('/api/alarms?state=active')).map(item => item.id);
+    assert.ok(everything.includes(hvac.id) && everything.includes(fire.id), '工程人員看得到全部');
+    assert.equal((await api('/api/alarms/' + fire.id)).status, 200);
+    assert.equal((await api('/api/alarm-rules/' + fireRule)).status, 200);
+    assert.equal((await api('/api/alarm-source-points')).status, 200);
+    console.log('PASS: alarm-access / list, export, detail, rule and acknowledgement follow subsystem view permission');
+  } finally {
+    assert.equal((await restore()).status, 200);
+    const rules = [hvacRule, fireRule];
+    await database.query('DELETE FROM scada_alarm_events WHERE rule_id = ANY($1)', [rules]);
+    await database.query('DELETE FROM scada_alarm_sources WHERE rule_id = ANY($1)', [rules]);
+    await database.query('DELETE FROM scada_alarm_rules WHERE id = ANY($1)', [rules]);
+    await database.query('DELETE FROM scada_equipment_points WHERE equipment_id = $1', [equipment]);
+    await database.query('DELETE FROM scada_equipment WHERE id = $1', [equipment]);
+    await database.query('DELETE FROM site_subsystem_pages WHERE page_id = $1', [page]);
+    await database.query('DELETE FROM site_pages WHERE id = $1', [page]);
+    for (const id of ['hvac', 'fire']) {
+      const row = previous.find(item => item.id === id);
+      if (row) await database.query('UPDATE site_subsystems SET enabled = $2 WHERE id = $1', [id, row.enabled]);
+      else await database.query('DELETE FROM site_subsystems WHERE id = $1', [id]);
+    }
+  }
+}
+
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
 export const scenario = {
   name: 'alarms',
@@ -331,5 +461,6 @@ export const scenario = {
     await verifyRealtimeNotification(url, administrator, 'AlarmsChanged',
     () => verifyAlarms(client, url, administrator, shared.cameraViewer, camera.takeOffline));
     await verifyAlarmEvents(client, url, administrator);
+    await verifyAlarmAccess(client, url, administrator);
   },
 };

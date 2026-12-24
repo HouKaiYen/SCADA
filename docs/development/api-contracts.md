@@ -70,7 +70,7 @@
 
 工程人員可瀏覽所有圖控。其他角色的清單、頁面配置、背景與即時快照，依頁面所屬子系統是否有 `view` 授權判斷：子系統頁面的圖控 slug 為 `{子系統代碼}-{頁面識別碼}`，且該組合須存在於案場配置；不符此命名的舊 slug 圖控只有工程人員能看。已登入且無權限的直接請求回傳 403。修改角色授權後，現有登入工作階段的後續 HTTP 請求會套用新權限。
 
-使用者無權查看警報所指的圖控時，警報回應的 `pagePath` 為 null。
+使用者無權查看警報所指的圖控時，警報回應的 `pagePath` 為 null。警報清單、匯出、單筆、規則（`GET /api/alarm-rules/{id}`，依規則分類）與確認依子系統查看權判斷，規則與 `AlarmEvent` 推送相同；工程人員不受限。
 
 | 方法與路徑 | 請求或回應 |
 |---|---|
@@ -99,11 +99,11 @@
 | `GET /api/graphics/backup/bundle` | 管理員下載多頁圖控 JSON，包含每頁原修訂號、素材與點位引用 |
 | `PUT /api/graphics/backup/bundle` | 管理員送 `{bundle,expectedVersions}`，整批恢復圖控 |
 | `POST /api/alarm-rules` | 具匯入權限可送 `{name,category,priority,pagePath,sources}`，來源為 `{pointId,activeValue}` |
-| `GET /api/alarm-source-points` | 規則可引用的點位清單 |
-| `GET /api/alarms?state=active` | 即時警報快照 |
-| `GET /api/alarms` | 預設 `state=all`（歷史）；選填 `from,to,category,pointId,deviceId,priority,limit,offset` |
-| `GET /api/alarms/{id}` | `{alarm,playlistPath}`，未具攝影機權限時不提供播放清單路徑 |
-| `PUT /api/alarms/{id}/acknowledgement` | 具控制權限可確認警報，重複確認仍回 204 |
+| `GET /api/alarm-source-points` | 規則可引用的點位清單；具匯入權限（與建立規則相同） |
+| `GET /api/alarms?state=active` | 即時警報快照，只含可查看子系統的警報；每筆附 `href`（與 `AlarmEvent` 相同，沒有目標時為 null） |
+| `GET /api/alarms` | 預設 `state=all`（歷史）；選填 `from,to,category,pointId,deviceId,priority,limit,offset`；`format=csv` 匯出。清單與匯出都先依子系統查看權過濾，再套用分頁 |
+| `GET /api/alarms/{id}` | `{alarm,playlistPath}`，未具攝影機權限時不提供播放清單路徑；無權查看的警報回 404 |
+| `PUT /api/alarms/{id}/acknowledgement` | 具控制權限可確認警報，重複確認仍回 204；無權查看的警報回 404 且不寫入 |
 | `GET /api/cameras/{camera}/{asset}` | 具攝影機權限可讀取同來源 HLS 播放清單或影像分段 |
 
 模擬點位改綁時，`expectedAddress` 需與目前位址相同。原位址已變更或新位址已被占用時回傳 `409`。填入目前位址則回傳 `200`，省略位址異動紀錄。找不到點位或點位類型未支援時回傳 `404`。
