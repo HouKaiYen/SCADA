@@ -883,3 +883,18 @@
   background: #2063b9;
   color: white;
 }
+
+/* 比較節點的兩個輸入接點：a（被比較）在上、b（比較對象）在下 */
+.rule-port--compare {
+  transform: translateY(-50%);
+}
+.rule-port--compare i {
+  position: absolute;
+  left: 18px;
+  top: -2px;
+  font-size: 0.7rem;
+  font-style: normal;
+  line-height: 1;
+  color: #0f8a6a;
+  pointer-events: none;
+}

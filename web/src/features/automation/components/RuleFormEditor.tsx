@@ -72,6 +72,7 @@ function ConditionRow({
                 op: 'eq',
                 value: null,
                 value2: undefined,
+                valuePointId: undefined,
               })
             }
           />
@@ -82,8 +83,46 @@ function ConditionRow({
               op={item.op}
               value={item.value}
               value2={item.value2}
+              againstPoint={item.valuePointId !== undefined}
               onChange={(next) => onChange({ ...item, ...next })}
             />
+          )}
+          {item.pointId && !catalog.point(item.pointId)?.states && (
+            <>
+              <span className="rule-field">
+                <label htmlFor={`${id}-target`}>比較對象</label>
+                <select
+                  id={`${id}-target`}
+                  value={item.valuePointId === undefined ? 'value' : 'point'}
+                  onChange={(event) =>
+                    onChange(
+                      event.target.value === 'point'
+                        ? {
+                            ...item,
+                            op: item.op === 'between' ? 'gt' : item.op,
+                            value: null,
+                            value2: undefined,
+                            valuePointId: '',
+                          }
+                        : { ...item, valuePointId: undefined },
+                    )
+                  }
+                >
+                  <option value="value">固定值</option>
+                  <option value="point">點位</option>
+                </select>
+              </span>
+              {item.valuePointId !== undefined && (
+                <PointSelect
+                  catalog={catalog}
+                  label="比較點位"
+                  value={item.valuePointId}
+                  onChange={(valuePointId) =>
+                    onChange({ ...item, valuePointId })
+                  }
+                />
+              )}
+            </>
           )}
         </>
       )}

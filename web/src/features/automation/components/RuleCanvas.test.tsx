@@ -143,3 +143,57 @@ describe('RuleCanvas 復原與重做', () => {
     expect(currentGraph().nodes).toHaveLength(2);
   });
 });
+
+const compareGraph: RuleGraph = {
+  nodes: [
+    { id: 'p1', config: { kind: 'point', pointId: 'ret' }, x: 16, y: 16 },
+    { id: 'p2', config: { kind: 'point', pointId: 'set' }, x: 16, y: 120 },
+    {
+      id: 'al',
+      config: { kind: 'alarm', source: 'group', id: 'x' },
+      x: 16,
+      y: 220,
+    },
+    {
+      id: 'c',
+      config: { kind: 'compare', op: 'gt', value: null },
+      x: 240,
+      y: 16,
+    },
+  ],
+  edges: [{ from: 'p1', to: 'c' }],
+};
+
+const wireTo = (from: Element, target: Element) => {
+  fireEvent.pointerDown(from.querySelector('.rule-port--out')!);
+  fireEvent.pointerUp(target);
+};
+
+describe('RuleCanvas 比較兩個點位', () => {
+  it('比較節點顯示 a、b 兩個輸入接點', () => {
+    const { container } = render(<Harness initial={compareGraph} />);
+    expect(container.querySelectorAll('[data-port]')).toHaveLength(2);
+    expect(container.querySelector('[data-port="a"]')).toBeTruthy();
+    expect(container.querySelector('[data-port="b"]')).toBeTruthy();
+  });
+
+  it('拖到 b 接點會以 b 埠連線，a 的連線不變', () => {
+    const { container } = render(<Harness initial={compareGraph} />);
+    const from = container.querySelectorAll('.rule-node')[1];
+    wireTo(from, container.querySelector('[data-port="b"]')!);
+    expect(currentGraph().edges).toContainEqual({
+      from: 'p2',
+      to: 'c',
+      toPort: 'b',
+    });
+    expect(currentGraph().edges).toContainEqual({ from: 'p1', to: 'c' });
+  });
+
+  it('警報（布林）拖到 b 被拒絕並顯示原因', () => {
+    const { container } = render(<Harness initial={compareGraph} />);
+    const from = container.querySelectorAll('.rule-node')[2];
+    wireTo(from, container.querySelector('[data-port="b"]')!);
+    expect(currentGraph().edges).toHaveLength(1);
+    expect(screen.getByText(/無法連接：.*比較/)).toBeTruthy();
+  });
+});
