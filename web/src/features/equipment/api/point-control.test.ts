@@ -7,6 +7,7 @@ import {
   ForbiddenError,
   ServerError,
   UnauthorizedError,
+  SessionExpiredError,
 } from '@/shared/api';
 import type { Point } from '../model/equipment';
 import { emptyAlarm } from '../model/equipment';
@@ -84,6 +85,9 @@ test('沒有權限、被取代與設備未回應都有說明', async () => {
     expect(controlFailure(failure)).toMatch(/權限|取代|沒有回應/);
   }
   expect(controlFailure(new UnauthorizedError())).toContain('失敗');
+  expect(controlFailure(new SessionExpiredError())).toBe(
+    '登入已到期，請重新登入後再操作',
+  );
 });
 
 test('數位開關送 1 或 0，代碼開關送開或關的代碼', () => {

@@ -11,6 +11,11 @@ type Place = Pick<Location, 'pathname' | 'search' | 'hash'>;
 
 /** 登入頁網址，登入後返回原本的網址。 */
 export function loginUrl(place: Place) {
+  if (place.pathname === '/change-password') {
+    // 這一頁只是登入流程的中途，記下的是登入後原本要去的頁面
+    const target = new URLSearchParams(place.search).get('redirect');
+    return target ? '/login?redirect=' + encodeURIComponent(target) : '/login';
+  }
   return (
     '/login?redirect=' +
     encodeURIComponent(place.pathname + place.search + place.hash)

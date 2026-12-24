@@ -41,7 +41,6 @@ export class UnauthorizedError extends ApiError {
   }
 }
 
-/** 403：沒有權限，不重試。 */
 /** 登入滿期限：畫面仍可查看，操作要先重新登入。 */
 export class SessionExpiredError extends UnauthorizedError {
   constructor() {
@@ -50,6 +49,7 @@ export class SessionExpiredError extends UnauthorizedError {
   }
 }
 
+/** 403：沒有權限，不重試。 */
 export class ForbiddenError extends ApiError {
   constructor() {
     super('沒有權限執行此操作', 403);

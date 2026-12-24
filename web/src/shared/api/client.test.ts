@@ -181,6 +181,15 @@ describe('重試與登入網址', () => {
       }),
     ).toBe('/login?redirect=%2Fmonitoring%2Fhvac%3Fpage%3D3F');
   });
+
+  it('在更換初始密碼頁到期時，返回原本要去的頁面', () => {
+    const place = (search: string) =>
+      loginUrl({ pathname: '/change-password', search, hash: '' });
+    expect(place('?redirect=%2Fmonitoring%3Fpage%3D3F')).toBe(
+      '/login?redirect=%2Fmonitoring%3Fpage%3D3F',
+    );
+    expect(place('')).toBe('/login');
+  });
 });
 
 describe('登入到期', () => {
