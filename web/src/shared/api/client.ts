@@ -1,5 +1,10 @@
 import createClient from 'openapi-fetch';
-import { ApiError, NetworkError, toApiError } from './errors';
+import {
+  ApiError,
+  NetworkError,
+  SessionExpiredError,
+  toApiError,
+} from './errors';
 import type { paths } from './schema';
 
 type Place = Pick<Location, 'pathname' | 'search' | 'hash'>;
@@ -18,6 +23,22 @@ let unauthorized = () => window.location.assign(loginUrl(window.location));
 export function onUnauthorized(handler: () => void) {
   unauthorized = handler;
 }
+
+let expired: (operation: boolean) => void = () => {};
+
+/**
+ * 設定登入到期（401 sessionExpired）時的處理，回傳取消函式。
+ * operation 表示被拒絕的是會改變資料的操作（而不是讀取）；操作不會自動重送。
+ */
+export function onSessionExpired(handler: (operation: boolean) => void) {
+  expired = handler;
+  return () => {
+    if (expired === handler) expired = () => {};
+  };
+}
+
+/** 寫入請求的回應，用來分辨被拒絕的是操作還是讀取。 */
+const writes = new WeakSet<Response>();
 
 /**
  * 這個瀏覽器分頁的代號（每次開啟分頁重新產生）：隨每個請求送出，伺服器用它分辨同一帳號的不同分頁，
@@ -39,9 +60,12 @@ export function createApiClient(
   return createClient<paths>({
     baseUrl,
     credentials: 'same-origin',
-    fetch: (request) => {
+    fetch: async (request) => {
       request.headers.set('X-Client-Id', clientId);
-      return globalThis.fetch(request);
+      const response = await globalThis.fetch(request);
+      if (request.method !== 'GET' && request.method !== 'HEAD')
+        writes.add(response);
+      return response;
     },
   });
 }
@@ -72,8 +96,13 @@ export async function send<T>(
 
   const { data, error, response } = outcome;
   if (!response.ok) {
-    if (response.status === 401 && redirectOnUnauthorized) unauthorized();
-    throw toApiError(response.status, error);
+    const failure = toApiError(response.status, error);
+    if (response.status === 401 && redirectOnUnauthorized) {
+      // 登入到期不清掉畫面：由畫面決定提示重新登入。
+      if (failure instanceof SessionExpiredError) expired(writes.has(response));
+      else unauthorized();
+    }
+    throw failure;
   }
   return data as T;
 }

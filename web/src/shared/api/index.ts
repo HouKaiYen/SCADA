@@ -3,6 +3,7 @@ export {
   clientId,
   createApiClient,
   loginUrl,
+  onSessionExpired,
   onUnauthorized,
   send,
 } from './client';
@@ -18,6 +19,7 @@ export {
   NotFoundError,
   retryOnNetworkError,
   ServerError,
+  SessionExpiredError,
   toApiError,
   UnauthorizedError,
   ValidationError,

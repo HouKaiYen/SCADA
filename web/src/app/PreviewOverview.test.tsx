@@ -56,6 +56,8 @@ it('子系統卡片依伺服器快照與 OverviewChanged 顯示狀態，沒有�
     roleLabel: '操作員',
     canControl: true,
     canEngineer: false,
+    viewOnly: false,
+    expiresInSeconds: 0,
     manageRoles: false,
     viewableSubsystems: null,
     passwordChangeRecommended: false,

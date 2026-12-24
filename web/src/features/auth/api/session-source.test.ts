@@ -70,6 +70,8 @@ describe('loadSession', () => {
       roleLabel: '操作員',
       canControl: true,
       canEngineer: false,
+      viewOnly: false,
+      expiresInSeconds: 0,
       manageRoles: false,
       viewableSubsystems: [],
       passwordChangeRecommended: false,
@@ -161,6 +163,28 @@ describe('登入、登出與更換初始密碼', () => {
     expect(password).toEqual({
       currentPassword: 'admin',
       newPassword: 'new-password-2026',
+    });
+  });
+});
+
+describe('登入到期', () => {
+  it('讀出僅供查看與剩餘秒數', async () => {
+    server.use(
+      ...signedIn(
+        {
+          username: 'operator',
+          control: true,
+          viewOnly: true,
+          expiresInSeconds: 0,
+        },
+        'operator',
+      ),
+    );
+
+    await expect(loadSession(client)).resolves.toMatchObject({
+      canControl: true,
+      viewOnly: true,
+      expiresInSeconds: 0,
     });
   });
 });

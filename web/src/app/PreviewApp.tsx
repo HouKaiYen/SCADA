@@ -3,7 +3,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Link,
   Navigate,
@@ -18,9 +18,11 @@ import {
 import {
   InitialPasswordForm,
   LoginForm,
+  SessionExpiry,
   sessionQuery,
   setCurrentActor,
   signOut,
+  useLiveSession,
   type Session,
 } from '@/features/auth';
 import { createQueryClient, loginUrl, onUnauthorized } from '@/shared/api';
@@ -143,16 +145,20 @@ function Workspace() {
   const location = useLocation();
   const navigate = useNavigate();
   const matches = useMatches();
-  // 即時連線中斷時，伺服器可能已重新啟動而使工作階段失效（連線重試會一直收到 401），
-  // 因此每 10 秒重新查詢身分；確認已登出時回登入頁並帶回原網址。
+  // 確認已登出時回登入頁並帶回原網址。
   const realtimeDown = ['reconnecting', 'disconnected'].includes(
     useRealtimeStatus(realtime),
   );
-  const session = useQuery({
-    ...sessionQuery,
-    refetchInterval: realtimeDown ? 10_000 : false,
-  });
+  const session = useLiveSession(realtimeDown);
   const signedIn = session.data ?? null;
+  const path = location.pathname.replace(/\/$/, '') || '/';
+  // 登入到期當下已開著的頁面保留顯示；之後換頁進工程區要先重新登入。
+  const [openedPath, setOpenedPath] = useState<string | null>(null);
+  if (signedIn && !signedIn.viewOnly && openedPath !== path)
+    setOpenedPath(path);
+  if (signedIn?.viewOnly && openedPath !== null && openedPath !== path)
+    setOpenedPath(null);
+  const [relogin, setRelogin] = useState(false);
   // 路徑列的標題依子系統是否啟用決定，載入完成時要重新計算
   const site = useQuery({ ...siteQuery, enabled: signedIn !== null });
 
@@ -170,7 +176,8 @@ function Workspace() {
 
   if (session.isPending)
     return <LoadingBlock what="登入資訊" minHeight={240} />;
-  if (session.isError)
+  // 背景重讀失敗（例如短暫斷網）時保留畫面，不換成錯誤訊息。
+  if (session.isError && session.data === undefined)
     return (
       <LoadError
         what="登入資訊"
@@ -179,11 +186,10 @@ function Workspace() {
       />
     );
 
-  const access = routeAccess(location.pathname, signedIn);
+  const access = routeAccess(location.pathname, signedIn, openedPath);
   if (access === 'login') return <Navigate to={loginUrl(location)} replace />;
   if (access === 'public' || !signedIn) return <PublicIcons />;
 
-  const path = location.pathname.replace(/\/$/, '') || '/';
   const engineering =
     path === '/engineering' || path.startsWith('/engineering/');
   const page = matches.at(-1);
@@ -191,7 +197,9 @@ function Workspace() {
   const title =
     access === 'forbidden'
       ? '無工程區權限'
-      : pageTitle(handle, page?.params ?? {}, site.data !== undefined);
+      : access === 'relogin'
+        ? '請重新登入'
+        : pageTitle(handle, page?.params ?? {}, site.data !== undefined);
 
   return (
     <RealtimeProvider connection={realtime}>
@@ -208,14 +216,44 @@ function Workspace() {
           navigate('/login', { replace: true });
         }}
       >
-        {access === 'forbidden' ? (
+        <SessionExpiry
+          session={signedIn}
+          open={relogin}
+          onOpenChange={setRelogin}
+          onRefresh={() =>
+            void session.refetch().then(({ data }) => {
+              // 工作階段已結束（例如帳號移除或伺服器重新啟動）：比照登入過期處理。
+              if (data === null) queryClient.clear();
+            })
+          }
+          onSignedIn={(user) => {
+            // 換了帳號時不沿用前一位的資料。
+            if (user.toLowerCase() !== signedIn.username.toLowerCase())
+              queryClient.clear();
+            else
+              void session
+                .refetch()
+                .then(() => queryClient.invalidateQueries());
+          }}
+        />
+        {access === 'relogin' ? (
+          <>
+            <p>進入工程區前請重新登入。</p>
+            <p>
+              <button type="button" onClick={() => setRelogin(true)}>
+                重新登入
+              </button>
+            </p>
+            <Link to="/monitoring">返回監控總覽</Link>
+          </>
+        ) : access === 'forbidden' ? (
           <Link to="/monitoring">返回監控總覽</Link>
         ) : (
           <SiteConfigGate>
             {/* 通訊位址不對操作員公開，只有工程人員載入通訊設定 */}
             {signedIn.canEngineer ? (
-              <CommunicationGate>
-                <EquipmentGate>
+              <CommunicationGate passive={signedIn.viewOnly}>
+                <EquipmentGate passive={signedIn.viewOnly}>
                   <Outlet />
                 </EquipmentGate>
               </CommunicationGate>

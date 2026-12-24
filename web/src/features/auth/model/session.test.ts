@@ -18,6 +18,8 @@ describe('操作者與角色名稱', () => {
       canEngineer: false,
       manageRoles: false,
       viewableSubsystems: [],
+      viewOnly: false,
+      expiresInSeconds: 0,
       passwordChangeRecommended: false,
     });
     expect(currentActor()).toBe('op1（操作員）');
@@ -41,6 +43,8 @@ describe('可查看的子系統', () => {
     canEngineer: false,
     manageRoles: false,
     viewableSubsystems,
+    viewOnly: false,
+    expiresInSeconds: 0,
     passwordChangeRecommended: false,
   });
 
