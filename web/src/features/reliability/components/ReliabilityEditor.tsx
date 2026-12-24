@@ -117,7 +117,7 @@ function EquipmentRow({
       ) : (
         <td colSpan={2} className="reliability__hint">
           {options.length < 2
-            ? '狀態點位不足兩個，請先到「設備與點位」新增'
+            ? '唯讀的狀態點位不足兩個，請先到「設備與點位」新增'
             : ''}
         </td>
       )}
@@ -260,7 +260,7 @@ function ReliabilityForm({ saved }: { saved: ReliabilityBindings }) {
                 place={`${site.subsystemName(item.subsystemId)}／${site.pageName(item.pageId)}`}
                 options={signalOptions(item.id, points)}
                 binding={bindings[item.id]}
-                showErrors={attempted}
+                showErrors={attempted || saved[item.id] !== undefined}
                 onChange={(binding) =>
                   update({ ...bindings, [item.id]: binding })
                 }

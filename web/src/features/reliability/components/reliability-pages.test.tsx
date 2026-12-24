@@ -145,6 +145,42 @@ describe('可靠度分析', () => {
     expect(await screen.findByText(/尚未選擇要分析的設備/)).toBeTruthy();
   });
 
+  it('已儲存的設備點位被移除時，工程頁直接標示要重新選擇的欄位', async () => {
+    serve([
+      {
+        ...bound('a'),
+        faultPointId: null,
+        faultValue: null,
+        needsReselection: true,
+      },
+    ]);
+    open(<ReliabilityEditor />);
+    expect(await screen.findByText('請選擇過載點位')).toBeTruthy();
+    expect(screen.queryByText('請選擇運轉點位')).toBeNull();
+  });
+
+  it('剛勾選的設備在儲存前不標示錯誤', async () => {
+    serve([]);
+    open(<ReliabilityEditor />);
+    fireEvent.click(await screen.findByRole('checkbox', { name: '主機一' }));
+    expect(
+      screen.getByRole('combobox', { name: '主機一 運轉點位' }),
+    ).toBeTruthy();
+    expect(screen.queryByText('請選擇運轉點位')).toBeNull();
+  });
+
+  it('只有可控制的點位時說明需要唯讀的狀態點位', async () => {
+    data.points = data.points.map((item) => ({
+      ...(item as Point),
+      writable: true,
+    }));
+    serve([]);
+    open(<ReliabilityEditor />);
+    expect(await screen.findAllByText(/唯讀的狀態點位不足兩個/)).toHaveLength(
+      2,
+    );
+  });
+
   it('讀取失敗可重新載入', async () => {
     server.use(
       http.get(
