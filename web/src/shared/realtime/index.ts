@@ -1,16 +1,11 @@
 export {
   RealtimeConnection,
-  subscribePage,
   subscribeScreen,
   type ScreenChanges,
   type HubLike,
   type RealtimeStatus,
 } from './connection';
-export {
-  mergePageChanges,
-  type PageChanges,
-  type PageSample,
-} from './merge-samples';
+export type { PageSample } from './page-sample';
 export {
   RealtimeStatusNotice,
   useRealtimeStatus,

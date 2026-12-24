@@ -33,7 +33,7 @@ internal sealed class RealtimeHub(RealtimeSubscriptions subscriptions, AccountSe
     [AllowViewing]
     public async Task SubscribeScreen(string screen)
     {
-        if (screen is not { Length: > 0 and <= 256 } || !await SelectAsync(screen, null))
+        if (screen is not { Length: > 0 and <= 256 } || !await SelectAsync(screen))
         {
             throw new HubException("Screen subscription denied.");
         }
@@ -42,22 +42,11 @@ internal sealed class RealtimeHub(RealtimeSubscriptions subscriptions, AccountSe
     [AllowViewing]
     public void UnsubscribeScreen() => subscriptions.Select(Context.ConnectionId, null);
 
-    /// <summary>舊入口：訂閱舊版圖控頁，推送沿用 <c>PagePointSamplesChanged</c>。</summary>
-    public async Task SubscribePage(string slug)
-    {
-        if (slug is not { Length: > 0 and <= 64 } || !await SelectAsync(GraphicPageScreenResolver.Screen(slug), slug))
-        {
-            throw new HubException("Page subscription denied.");
-        }
-    }
-
-    public void UnsubscribePage() => subscriptions.Select(Context.ConnectionId, null);
-
-    private async Task<bool> SelectAsync(string screen, string? legacyPage) =>
+    private async Task<bool> SelectAsync(string screen) =>
         MayWatch(screen)
         && await screens.ResolveAsync(Context.User!, screen, Context.ConnectionAborted) is not null
         && MayWatch(screen)
-        && subscriptions.Select(Context.ConnectionId, screen, legacyPage);
+        && subscriptions.Select(Context.ConnectionId, screen);
 
     /// <summary>工程診斷只接受登入有效期間內的連線。</summary>
     private bool MayWatch(string screen) =>

@@ -33,11 +33,6 @@ export async function verifyAudit(url, administrator, client) {
     ['point.rebind', '200'],
     ['role.assign', '200'],
     ['role.save', '200'],
-    ['graphics.backup-export', '200'],
-    ['graphics.backup-restore', '200'],
-    ['graphics.backup-restore', '400'],
-    ['graphics.bundle-export', '200'],
-    ['graphics.bundle-restore', '200'],
     ['control.interlock-settings', '200'],
     ['control.execute', 'written'],
   ]) {

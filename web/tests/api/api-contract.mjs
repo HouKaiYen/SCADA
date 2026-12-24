@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 // 請求綁定、授權與錯誤契約（api-architecture）。
 export async function verifyApiContract(url, administrator) {
   const headers = { Cookie: administrator };
-  const unauthorized = await fetch(url + '/api/graphics/');
+  const unauthorized = await fetch(url + '/api/subsystem-graphics/hvac/settings');
   assert.equal(unauthorized.status, 401);
   assert.equal(unauthorized.headers.get('location'), null);
   for (const path of [

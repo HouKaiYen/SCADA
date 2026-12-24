@@ -68,7 +68,7 @@
 
 ## 點位、圖控及警報
 
-工程人員可瀏覽所有圖控。其他角色的清單、頁面配置、背景與即時快照，依頁面所屬子系統是否有 `view` 授權判斷：子系統頁面的圖控 slug 為 `{子系統代碼}-{頁面識別碼}`，且該組合須存在於案場配置；不符此命名的舊 slug 圖控只有工程人員能看。已登入且無權限的直接請求回傳 403。修改角色授權後，現有登入工作階段的後續 HTTP 請求會套用新權限。
+工程人員可瀏覽所有圖控。其他角色的圖控版面與畫面快照，依該子系統是否有 `view` 授權判斷，且子系統須使用該頁面。圖控一律以子系統與頁面識別。已登入且無權限的直接請求回傳 403。修改角色授權後，現有登入工作階段的後續 HTTP 請求會套用新權限。
 
 使用者無權查看警報所指的圖控時，警報回應的 `pagePath` 為 null。警報清單、匯出、單筆、規則（`GET /api/alarm-rules/{id}`，依規則分類）與確認依子系統查看權判斷，規則與 `AlarmEvent` 推送相同；工程人員不受限。
 
@@ -82,22 +82,17 @@
 | `GET /api/points/{id}/binding/changes` | 具匯入權限可查詢最近 100 筆位址異動，包含原位址、新位址、操作者與時間 |
 | `GET /api/points/{id}/binding/modbus`、`PUT /api/points/{id}/binding/modbus` | 讀取或用 `{expectedAddress,address}` 改綁 Modbus。位址為 `{area,address}` |
 | `GET /api/points/{id}/binding/bacnet`、`PUT /api/points/{id}/binding/bacnet` | 讀取或用 `{expectedAddress,address}` 改綁 BACnet。位址為 `{objectType,objectInstance,propertyId}` |
-| `GET /api/points/{id}/references` | 具匯入權限可查詢關聯，回傳 `{pointId,references}`，圖控項目依使用者可見頁面篩選 |
+| `GET /api/points/{id}/references` | 具匯入權限可查詢關聯，回傳 `{pointId,references}`， |
 | `POST /api/point-binding-imports` | 具匯入權限上傳 CSV 或 Excel 點表（可加 `?protocol=modbus 或 bacnet`），回 201 與 `Location`，內容含 `id`、`status: preview` 與每列檢查結果；正式資料不變，內容暫存 30 分鐘 |
 | `PATCH /api/point-binding-imports/{id}` | 送 `{status:"applied"}` 套用暫存內容。正式資料已被改動或已套用過回 409（整批不套用），過期或不存在回 404，其他狀態值回 400 |
 | `GET /api/points/{id}/decoding` | 具匯入權限可讀取衍生點規則與修訂號 |
 | `PUT /api/points/{id}/decoding` | 送 `{revision,rule}`。新建時使用修訂號 0，另提供 `deviceId,name` |
 | `POST /api/point-decoding-previews` | 送 `rule`，回傳原始來源和解碼結果及品質 |
 | `PUT /api/simulator/{address}` | 管理員寫入模擬來源，`{value}`，可用 null 模擬失聯 |
-| `GET /api/graphics` | 圖控頁面陣列 |
-| `GET /api/graphics/{slug}` | `{slug,title,version,backgroundPath,placements}` |
-| `PUT /api/graphics/{slug}` | 具匯入權限可送 `{title,version,image,placements}`。圖檔為 `{mediaType,base64}`，點位為 `{pointId,x,y}` |
-| `GET /api/graphics/{slug}/background` | 回傳圖片位元組，也可直接使用 `backgroundPath` |
-| `GET /api/graphics/{slug}/samples` | 回傳該頁點位的最新狀態與品質 |
-| `GET /api/graphics/{slug}/backup` | 管理員下載單頁 JSON，保留圖控背景與原點位 ID |
-| `PUT /api/graphics/{slug}/backup?expectedVersion=N` | 管理員送入原始 JSON 恢復同一 slug。建立缺少的頁面時省略 `expectedVersion`。資料版本、摘要、素材或引用不符回傳 400，頁面修訂衝突回傳 409 |
-| `GET /api/graphics/backup/bundle` | 管理員下載多頁圖控 JSON，包含每頁原修訂號、素材與點位引用 |
-| `PUT /api/graphics/backup/bundle` | 管理員送 `{bundle,expectedVersions}`，整批恢復圖控 |
+| `GET /api/subsystem-graphics/{subsystemId}/pages/{pageId}` | 子系統頁面的圖控版面 `{version,positions,lights}`，需該子系統查看權限；子系統未使用該頁回 404 |
+| `PUT /api/subsystem-graphics/{subsystemId}/pages/{pageId}` | 具匯入權限可送 `{version,positions,lights}` 整份取代；版本不符回 409 |
+| `GET /api/subsystem-graphics/{subsystemId}/settings`、`PUT` 同路徑 | 子系統的標記大小與名稱顯示 `{revision,markerSize,showLabels}` |
+| `GET /api/screens/{screen}/snapshot` | 畫面（例如 `page:{子系統}:{頁面}`）的設備與點位最新讀值 |
 | `POST /api/alarm-rules` | 具匯入權限可送 `{name,category,priority,pagePath,sources}`，來源為 `{pointId,activeValue}` |
 | `GET /api/alarm-source-points` | 規則可引用的點位清單；具匯入權限（與建立規則相同） |
 | `GET /api/alarms?state=active` | 即時警報快照，只含可查看子系統的警報；每筆附 `href`（與 `AlarmEvent` 相同，沒有目標時為 null） |
@@ -107,8 +102,6 @@
 | `GET /api/cameras/{camera}/{asset}` | 具攝影機權限可讀取同來源 HLS 播放清單或影像分段 |
 
 模擬點位改綁時，`expectedAddress` 需與目前位址相同。原位址已變更或新位址已被占用時回傳 `409`。填入目前位址則回傳 `200`，省略位址異動紀錄。找不到點位或點位類型未支援時回傳 `404`。
-
-圖控整批還原的 `expectedVersions` 採頁面 slug 對應目前修訂號，目標頁面尚未建立時填 null。每頁都要提供一筆。格式、摘要、素材及點位引用須通過驗證，任何頁面失敗都會回滾整批。上限為 128 頁及 24 MiB 的還原請求，匯出的背景原始資料總計最多 16 MiB。點位須預先存在於目的端。
 
 Modbus／BACnet 改綁同樣需要匯入權限，回應包含 `deviceId` 和目前 `address`。Modbus 位址採零起算，範圍 0–65535，區域為 `coil`、`discreteInput`、`inputRegister` 或 `holdingRegister`。BACnet 採物件類型、實例與屬性的組合。同設備位址衝突或原位址已變更時回傳 409。既有設備、點位 ID 和歷史資料會保留。
 
@@ -214,19 +207,19 @@ SignalR Hub 路徑為 `/hubs/realtime`，同來源客戶端使用登入 Cookie�
 
 | 伺服器事件 | 參數 | 收到事件後 |
 |---|---|---|
-| `PointSamplesChanged` | 無 | 重新讀取目前開啟的 `/api/graphics/{slug}/samples` 或 `/api/points/{pointId}/latest` |
+| `PointSamplesChanged` | 無 | 重新讀取目前開啟的畫面快照或 `/api/points/{pointId}/latest` |
 | `AlarmsChanged` | 無 | 重新讀取 `/api/alarms?state=active`，需要時更新已開啟的警報詳情 |
 
-各事件會在資料寫入成功後送出。未啟用逐頁訂閱的連線持續接收上述通知。所有登入連線都保留 `AlarmsChanged`，控制與設定仍由 HTTP API 處理。
+各事件會在資料寫入成功後送出。未啟用畫面訂閱的連線持續接收上述通知。所有登入連線都保留 `AlarmsChanged`，控制與設定仍由 HTTP API 處理。
 
-### 逐頁訂閱
+### 畫面訂閱
 
-呼叫 Hub 方法 `SubscribePage(slug)` 訂閱或切換一個圖控頁面。只有具備該頁面讀取權限的工作階段可訂閱。呼叫 `UnsubscribePage()` 停止該頁更新。成功訂閱或取消後，該連線停收全域 `PointSamplesChanged`。
+呼叫 Hub 方法 `SubscribeScreen(screen)` 訂閱或切換一個畫面，子系統頁面為 `page:{子系統代碼}:{頁面識別碼}`。只有具備該畫面讀取權限的工作階段可訂閱。呼叫 `UnsubscribeScreen()` 停止該畫面更新。成功訂閱或取消後，該連線停收全域 `PointSamplesChanged`。
 
-`PagePointSamplesChanged` 帶一個 `{page,changes}` 物件。每筆變更為 `{pointId,value,quality,sampledAt,version}`。圖控 HTTP 快照也回傳每筆 `version`，沒有歷史採樣時為 null。版本是固定六位小數的 UTC 字串，可用字串順序比較同一點位的更新，避免 JavaScript 日期轉換丟失微秒精度。
+`ScreenPointSamplesChanged` 帶一個 `{screen,changes}` 物件。每筆變更為 `{pointId,value,quality,sampledAt,version}`。畫面快照也回傳每筆 `version`，沒有歷史採樣時為 null。版本是固定六位小數的 UTC 字串，可用字串順序比較同一點位的更新，避免 JavaScript 日期轉換丟失微秒精度。
 
-1. 先註冊事件處理程序，再連線與訂閱。快照載入期間暫存該頁事件。
-2. 讀取 `GET /api/graphics/{slug}/samples`，逐點套用版本嚴格大於快照中版本的事件。略過其他頁面、重複及舊版本。換頁時清除上頁暫存並重新讀取快照。
-3. 遇到 `PageSnapshotRequired` 時重新讀取快照。斷線時可暫用 HTTP 輪詢，連線恢復後重新訂閱並採用相同的快照合併流程。服務不重播離線事件。
+1. 先註冊事件處理程序，再連線與訂閱。快照載入期間暫存該畫面事件。
+2. 讀取 `GET /api/screens/{screen}/snapshot`，逐點套用版本嚴格大於快照中版本的事件。略過其他畫面、重複及舊版本。換頁時清除上頁暫存並重新讀取快照。
+3. 遇到 `ScreenSnapshotRequired` 時重新讀取快照。斷線時可暫用 HTTP 輪詢，連線恢復後重新訂閱並採用相同的快照合併流程。服務不重播離線事件。
 
-登出後伺服器會撤銷該工作階段的監控資格。服務重啟會清除伺服器端工作階段，新版登入 Cookie 須重新登入。升級前發出的 Cookie 可沿用原有 HTTP 契約，重新登入後可開啟逐頁訂閱。
+登出後伺服器會撤銷該工作階段的監控資格。服務重啟會清除伺服器端工作階段，新版登入 Cookie 須重新登入。升級前發出的 Cookie 可沿用原有 HTTP 契約，重新登入後可開啟畫面訂閱。

@@ -1,4 +1,4 @@
-import type { PageChanges, PageSample } from './merge-samples';
+import type { PageSample } from './page-sample';
 
 /** 連線所需的 SignalR 操作；測試以假物件替代。 */
 export type HubLike = {
@@ -110,37 +110,6 @@ export class RealtimeConnection {
     this.current = status;
     this.listeners.forEach((listener) => listener());
   }
-}
-
-/**
- * 訂閱一個圖控頁面的即時讀值（後端 SubscribePage）。只轉交該頁的變更；
- * 收到 PageSnapshotRequired 或斷線恢復時要求重讀快照，恢復後也重新訂閱。回傳取消函式。
- */
-export function subscribePage(
-  connection: RealtimeConnection,
-  page: string,
-  handlers: {
-    readonly onChanges: (changes: PageChanges) => void;
-    readonly onSnapshotRequired: () => void;
-  },
-) {
-  const subscribe = () =>
-    connection.invoke('SubscribePage', page).catch(handlers.onSnapshotRequired);
-  const cleanups = [
-    connection.on('PagePointSamplesChanged', (changes: PageChanges) => {
-      if (changes.page === page) handlers.onChanges(changes);
-    }),
-    connection.on('PageSnapshotRequired', handlers.onSnapshotRequired),
-    connection.onReconnected(() => {
-      handlers.onSnapshotRequired();
-      void subscribe();
-    }),
-  ];
-  void subscribe();
-  return () => {
-    cleanups.forEach((cleanup) => cleanup());
-    void connection.invoke('UnsubscribePage').catch(() => undefined);
-  };
 }
 
 /** 伺服器推送的 ScreenPointSamplesChanged 內容。 */
