@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { loadCatalog } from '@/features/control-targets';
 import { loadEquipmentData } from '@/features/equipment';
@@ -7,7 +8,8 @@ import {
   shownOn,
   type VirtualButton,
 } from '@/features/virtual-buttons';
-import { loadPaused, loadRules } from '../api/rule-store';
+import { automationSwitchQuery } from '../api/rule-api';
+import { loadSampleRules } from '../api/sample-rules';
 import { pressButton, type PressResult } from '../model/virtual-button-run';
 
 /**
@@ -21,6 +23,7 @@ export function VirtualButtonBar({
   subsystemId: string;
   pageId: string;
 }) {
+  const paused = useQuery(automationSwitchQuery).data?.paused ?? false;
   const [buttons] = useState(loadButtons);
   const [states, setStates] = useState(loadButtonStates);
   const [busy, setBusy] = useState<string>();
@@ -37,11 +40,11 @@ export function VirtualButtonBar({
   async function press(button: VirtualButton) {
     setBusy(button.id);
     const outcome = await pressButton(button, {
-      rules: loadRules(),
+      rules: loadSampleRules(),
       buttons,
       catalog: loadCatalog(),
       data: loadEquipmentData(),
-      paused: loadPaused(),
+      paused,
     });
     setStates(loadButtonStates());
     setResult(outcome);

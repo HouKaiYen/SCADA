@@ -7,6 +7,7 @@ import { CommunicationPage } from './CommunicationPage';
 import { AssignmentPage } from './AssignmentPage';
 import { ScheduleAutomationTabs } from '../ScheduleAutomationTabs';
 import { schedulesQuery } from '@/features/schedules';
+import { rulesQuery } from '@/features/automation';
 import { currentSiteConfig } from '@/features/site';
 import { SubsystemList, isConfigured, subsystems } from '@/features/subsystems';
 import { PreviewSubsystemSettings } from './PreviewSubsystems';
@@ -59,6 +60,7 @@ function stepUrl(key: StepKey, { equipment, point }: PointTarget = {}) {
 export function EngineeringSetup() {
   // ③ 取消控制或刪除點位前要列出引用它的排程
   useQuery(schedulesQuery);
+  useQuery(rulesQuery);
   const [statuses, setStatuses] = useState(readStatuses);
   const [search] = useSearchParams();
   const navigate = useNavigate();

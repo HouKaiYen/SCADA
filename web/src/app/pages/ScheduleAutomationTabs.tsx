@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router';
 import { Schedules } from '@/features/schedules';
 import { AutomationRules } from '@/features/automation';
 import { ConflictDemo } from '@/features/automation';
+import { SwitchHistory } from '@/features/operation-log';
 import { ControlGroups } from '@/features/virtual-buttons';
 
 type Tab = 'schedules' | 'rules' | 'groups' | 'conflicts';
@@ -72,6 +73,7 @@ export function ScheduleAutomationTabs({ editing }: { editing: boolean }) {
       ) : tab === 'rules' ? (
         <AutomationRules
           editing={editing}
+          history={<SwitchHistory />}
           initialRuleId={search.get('rule') ?? undefined}
         />
       ) : tab === 'groups' ? (

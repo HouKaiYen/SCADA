@@ -12,6 +12,7 @@ import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createQueryClient } from '@/shared/api';
 import { RecordsPage } from './RecordsPage';
+import { SwitchHistory } from './SwitchHistory';
 
 const at = (path: string) => new URL(path, window.location.href).href;
 
@@ -220,5 +221,44 @@ describe('紀錄頁', () => {
     // 有目前名稱就顯示名稱而非識別碼；沒有名稱時退回原始對象
     expect(screen.getByText('空調 / 空調機房 / AHU-01')).toBeTruthy();
     expect(screen.queryByText('abc')).toBeNull();
+  });
+});
+
+describe('最近開關紀錄', () => {
+  it('只列出成功的連動啟停與總開關操作', async () => {
+    server.use(
+      http.get(at('/api/operation-log'), () =>
+        HttpResponse.json({
+          items: [
+            operation({
+              id: '1',
+              source: 'manual',
+              actor: 'admin',
+              target: '連動「火警停空調」',
+              action: 'control.interlock-disable',
+            }),
+            operation({
+              id: '2',
+              target: '連動「火警停空調」',
+              action: 'control.interlock-publish',
+            }),
+            operation({
+              id: '3',
+              target: '連動總開關',
+              action: 'control.interlock-pause-all',
+              result: 'failed',
+            }),
+          ],
+          next: null,
+        }),
+      ),
+    );
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <SwitchHistory />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText('「火警停空調」')).toBeTruthy();
+    expect(screen.getByText('最近開關紀錄（1）')).toBeTruthy();
   });
 });

@@ -107,5 +107,6 @@ export async function loadGrants(client: Client = api): Promise<Grants> {
       equipmentId: id,
       actions,
     })),
+    switches: Array.isArray(body.switches) ? body.switches.map(String) : [],
   };
 }

@@ -7,7 +7,7 @@ import {
   saveButtons,
   type VirtualButton,
 } from '@/features/virtual-buttons';
-import { emptyRule, loadRules, saveRules } from '../api/rule-store';
+import { emptyRule, type AutomationRule } from '../model/rule';
 import { fromForm } from '../model/rule-graph';
 import { rulesOf } from '../model/virtual-button-run';
 
@@ -19,13 +19,15 @@ type Draft = Omit<VirtualButton, 'id'>;
  */
 export function VirtualButtonsSection({
   editing,
-  onOpenRule,
+  rules,
+  onCreateRule,
 }: {
   editing: boolean;
-  /** 建立連動後切到「連動」分頁並選取這條規則 */
-  onOpenRule: (ruleId: string) => void;
+  /** 虛擬按鍵的連動（範例，只保存在本瀏覽器） */
+  rules: readonly AutomationRule[];
+  /** 保存新建立的連動並選取它 */
+  onCreateRule: (rule: AutomationRule) => void;
 }) {
-  const [rules] = useState(loadRules);
   const site = siteInfo();
   type SubsystemId = Parameters<typeof site.pagesOf>[0];
   const pagesOf = (id: string) => site.pagesOf(id as SubsystemId);
@@ -92,8 +94,7 @@ export function VirtualButtonsSection({
         () => crypto.randomUUID(),
       ),
     };
-    saveRules([...loadRules(), created]);
-    onOpenRule(created.id);
+    onCreateRule(created);
   }
 
   const pages = draft ? pagesOf(draft.subsystemId) : [];
