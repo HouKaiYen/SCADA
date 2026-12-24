@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import {
   StatusMarker,
   iconMarker,
+  type AlarmAcknowledgement,
   type IconKind,
   type IconState,
 } from '@/shared/floor-plan';
@@ -12,7 +13,8 @@ export type LegendItem = {
   kind: IconKind;
   state: IconState;
   label: string;
-  alarm?: boolean;
+  alarm?: AlarmAcknowledgement;
+  offline?: boolean;
   disarmed?: boolean;
 };
 
@@ -52,10 +54,16 @@ function GraphicLegend({ items }: { items: readonly LegendItem[] }) {
       <summary>本頁圖例</summary>
       <div className="panel graphic-legend__card">
         <ul className="legend">
-          {items.map(({ label, alarm, disarmed, kind, state }) => (
+          {items.map(({ label, alarm, offline, disarmed, kind, state }) => (
             <li className="graphic-legend-item" key={label}>
               <StatusMarker
-                {...iconMarker({ kind, state }, { alarm })}
+                {...iconMarker(
+                  { kind, state },
+                  {
+                    ...(alarm && { alarm: true, acknowledgement: alarm }),
+                    ...(offline && { offline }),
+                  },
+                )}
                 disarmed={disarmed}
               />
               <span>{label}</span>
