@@ -56,6 +56,29 @@ describe('toSiteSettings', () => {
     expect(settings.subsystemPages.parking).toEqual(['b1', 'f1']);
   });
 
+  it('點位總表頁保留類型，儲存時每一頁都帶類型', async () => {
+    const settings = toSiteSettings({
+      ...body,
+      pages: [
+        { id: 'b1', name: 'B1', planId: null, kind: 'plan' },
+        { id: 'board', name: '總表', planId: null, kind: 'board' },
+      ],
+    });
+    expect(settings.pages.map((page) => page.kind)).toEqual([
+      undefined,
+      'board',
+    ]);
+    let sent: { pages: { kind: string }[] } | undefined;
+    server.use(
+      http.put(base + '/api/site/configuration', async ({ request }) => {
+        sent = (await request.json()) as typeof sent;
+        return HttpResponse.json(body);
+      }),
+    );
+    await saveSiteSettings(settings, client);
+    expect(sent?.pages.map((page) => page.kind)).toEqual(['plan', 'board']);
+  });
+
   it('缺少修訂號的內容視為伺服器錯誤', () => {
     expect(() => toSiteSettings({})).toThrow();
   });
@@ -89,9 +112,9 @@ describe('案場配置的讀取與儲存', () => {
     expect(sent).toEqual({
       revision: 3,
       pages: [
-        { id: 'b1', name: 'B1', planId: 'p1' },
-        { id: 'f1', name: '1F', planId: 'p1' },
-        { id: 'm1', name: '機房', planId: null },
+        { id: 'b1', name: 'B1', planId: 'p1', kind: 'plan' },
+        { id: 'f1', name: '1F', planId: 'p1', kind: 'plan' },
+        { id: 'm1', name: '機房', planId: null, kind: 'plan' },
       ],
       subsystems: [
         { id: 'water', enabled: false, pageIds: [] },

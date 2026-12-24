@@ -42,8 +42,9 @@ export function toSiteSettings(body: unknown): SiteSettings {
     }),
   );
   const pages: SitePage[] = list(data.pages).map((item) => {
-    const { id, name, planId } = record(item);
+    const { id, name, planId, kind } = record(item);
     return {
+      ...(kind === 'board' && { kind: 'board' as const }),
       id: String(id),
       name: String(name),
       plan: typeof planId === 'string' ? (plans.get(planId) ?? null) : null,
@@ -88,6 +89,7 @@ export async function saveSiteSettings(
       id: page.id,
       name: page.name.trim(),
       planId: page.plan?.id ?? null,
+      kind: page.kind ?? 'plan',
     })),
     subsystems: draft.order.map((id) => ({
       id,
