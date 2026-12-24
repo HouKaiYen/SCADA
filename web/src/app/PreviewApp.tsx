@@ -32,10 +32,11 @@ import {
 } from '@/shared/realtime';
 import { CommunicationGate } from '@/features/communication';
 import { EquipmentGate } from '@/features/equipment';
-import { SiteConfigGate } from '@/features/site';
+import { SiteConfigGate, siteQuery } from '@/features/site';
 import { LoadError, LoadingBlock } from '@/shared/ui';
 import { EquipmentIconGallery } from './pages/gallery/EquipmentIconGallery';
-import { previewRoutes, type PageHandle } from './preview-routes';
+import { pageTitle, type PageHandle } from './page-title';
+import { previewRoutes } from './preview-routes';
 import { entryTarget, products } from './products';
 import { redirectTarget, routeAccess } from './route-table';
 import { PreviewWorkspace } from './PreviewWorkspace';
@@ -149,6 +150,8 @@ function Workspace() {
     refetchInterval: realtimeDown ? 10_000 : false,
   });
   const signedIn = session.data ?? null;
+  // 路徑列的標題依子系統是否啟用決定，載入完成時要重新計算
+  const site = useQuery({ ...siteQuery, enabled: signedIn !== null });
 
   useEffect(() => {
     setCurrentActor(signedIn);
@@ -185,9 +188,7 @@ function Workspace() {
   const title =
     access === 'forbidden'
       ? '無工程區權限'
-      : typeof handle?.title === 'function'
-        ? handle.title(page?.params ?? {})
-        : (handle?.title ?? '');
+      : pageTitle(handle, page?.params ?? {}, site.data !== undefined);
 
   return (
     <RealtimeProvider connection={realtime}>
