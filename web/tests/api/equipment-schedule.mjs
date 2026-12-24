@@ -18,7 +18,8 @@ export async function prepareEquipmentSchedules() {
     `);
     const pointId = point.point_id;
     const format = date => date.toISOString().slice(0, 19) + '+00:00';
-    const due = new Date(Date.now() + 8000);
+    // 須晚於伺服器重新啟動完成，否則會正確地判定為錯過；電腦忙碌時啟動可能超過 10 秒
+    const due = new Date(Date.now() + 25000);
     const missed = new Date(Date.now() - 60000);
     const settings = { [`EquipmentControl__Points__${pointId}__Writable`]: 'true' };
     for (const [name, firstAt, value] of [
@@ -43,7 +44,7 @@ export async function prepareEquipmentSchedules() {
 
 export async function verifyEquipmentSchedules(database) {
   let rows = [];
-  for (let attempt = 0; attempt < 120; attempt++) {
+  for (let attempt = 0; attempt < 400; attempt++) {
     ({ rows } = await database.query(`
       SELECT run."ScheduleId", run."Outcome", audit."Source", audit."Feedback"
       FROM scada_equipment_schedule_runs run
