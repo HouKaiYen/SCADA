@@ -4,10 +4,12 @@ namespace Scada.Server.Modules.Reliability;
 
 internal sealed record ReliabilityInterval(DateTime From, DateTime To, string State, DateTime BindingEffectiveAt);
 
-internal sealed record ReliabilityReport(TimeSpan Operating, TimeSpan FaultOrMissing, IReadOnlyList<ReliabilityInterval> Intervals)
+/// <summary>Overload 是過載時間（B）；Offline 是離線或缺資料時間，不影響可靠度。</summary>
+internal sealed record ReliabilityReport(TimeSpan Operating, TimeSpan Overload, TimeSpan Offline,
+    IReadOnlyList<ReliabilityInterval> Intervals)
 {
-    public double Percent => Operating == TimeSpan.Zero && FaultOrMissing == TimeSpan.Zero
-        ? 100 : Operating.TotalSeconds / (Operating + FaultOrMissing).TotalSeconds * 100;
+    public double Percent => Operating == TimeSpan.Zero && Overload == TimeSpan.Zero
+        ? 100 : Operating.TotalSeconds / (Operating + Overload).TotalSeconds * 100;
 }
 
 internal static class ReliabilityCalculation
@@ -16,7 +18,8 @@ internal static class ReliabilityCalculation
         IReadOnlyList<PointSample> operating, IReadOnlyList<PointSample> fault)
     {
         TimeSpan normalOperating = TimeSpan.Zero;
-        TimeSpan faultOrMissing = TimeSpan.Zero;
+        TimeSpan overload = TimeSpan.Zero;
+        TimeSpan offline = TimeSpan.Zero;
         List<ReliabilityInterval> intervals = [];
         SampleCursor operatingCursor = new(operating, binding.ValidForSeconds);
         SampleCursor faultCursor = new(fault, binding.ValidForSeconds);
@@ -38,9 +41,13 @@ internal static class ReliabilityCalculation
             };
 
             TimeSpan elapsed = next - time;
-            if (isFault || missing)
+            if (isFault)
             {
-                faultOrMissing += elapsed;
+                overload += elapsed;
+            }
+            else if (missing)
+            {
+                offline += elapsed;
             }
             else if (state == "operating")
             {
@@ -58,7 +65,7 @@ internal static class ReliabilityCalculation
             time = next;
         }
 
-        return new ReliabilityReport(normalOperating, faultOrMissing, intervals);
+        return new ReliabilityReport(normalOperating, overload, offline, intervals);
     }
 
     private sealed class SampleCursor(IReadOnlyList<PointSample> samples, int validForSeconds)

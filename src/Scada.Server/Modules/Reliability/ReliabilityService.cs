@@ -121,7 +121,8 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
         }
 
         TimeSpan operating = TimeSpan.Zero;
-        TimeSpan faultOrMissing = TimeSpan.Zero;
+        TimeSpan overload = TimeSpan.Zero;
+        TimeSpan offline = TimeSpan.Zero;
         List<ReliabilityInterval> intervals = [];
         for (int index = 0; index < revisions.Count; index++)
         {
@@ -138,20 +139,22 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
                 samples.Where(sample => sample.PointId == binding.OperatingPointId).ToArray(),
                 samples.Where(sample => sample.PointId == binding.FaultPointId).ToArray());
             operating += report.Operating;
-            faultOrMissing += report.FaultOrMissing;
+            overload += report.Overload;
+            offline += report.Offline;
             intervals.AddRange(report.Intervals);
         }
 
-        ReliabilityReport total = new(operating, faultOrMissing, intervals);
+        ReliabilityReport total = new(operating, overload, offline, intervals);
         return OperationResult.Completed(new
         {
             deviceId,
             from = fromUtc,
             to = toUtc,
             operatingSeconds = operating.TotalSeconds,
-            faultOrMissingSeconds = faultOrMissing.TotalSeconds,
+            overloadSeconds = overload.TotalSeconds,
+            offlineSeconds = offline.TotalSeconds,
             total.Percent,
-            hasAccumulatedTime = operating != TimeSpan.Zero || faultOrMissing != TimeSpan.Zero,
+            hasAccumulatedTime = operating != TimeSpan.Zero || overload != TimeSpan.Zero,
             total.Intervals,
         });
     }
