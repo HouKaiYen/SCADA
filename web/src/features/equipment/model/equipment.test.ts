@@ -113,6 +113,29 @@ describe('removePoint', () => {
     expect(next.points[0].feedbackPointId).toBeUndefined();
   });
 
+  it('把點位移出卡片排列，空的列一併移除', () => {
+    const data: EquipmentData = {
+      modules: [],
+      addresses: [],
+      equipment: [
+        {
+          id: 'e',
+          name: '空調箱',
+          subsystemId: 'hvac',
+          pageId: '3F',
+          cardRows: [['temp'], ['run', 'fault']],
+        },
+      ],
+      points: [],
+    };
+    const withoutTemp = removePoint(data, 'temp');
+    expect(withoutTemp.equipment[0].cardRows).toEqual([['run', 'fault']]);
+    expect(removePoint(data, 'run').equipment[0].cardRows).toEqual([
+      ['temp'],
+      ['fault'],
+    ]);
+  });
+
   it('清除照明功能對該點位的綁定', () => {
     const base = {
       equipmentId: 'e',

@@ -205,6 +205,7 @@ async function verifyPointPublishing(client, send, errorCodes, operator, ahu, f5
   const monitored = snapshot.equipment.find(item => item.id === ahu);
   assert.equal(monitored.runPointId, id.run);
   assert.deepEqual(monitored.cardRows, body.cardRows);
+  assert.equal(monitored.showBesidePlan, true, '顯示在平面圖旁的設定送到監控畫面');
   assert.deepEqual(monitored.points.map(point => point.id), points.map(point => point.id));
   assert.ok(monitored.points.every(point => point.addressId === null
     && point.decode.multiplierSourceId === null && point.decode.decimalPlacesSourceId === null));
