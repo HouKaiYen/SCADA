@@ -36,6 +36,10 @@ internal static class OperationResponse
         {
             extensions["equipment"] = conflict.Equipment;
         }
+        if (conflict.Layouts is not null)
+        {
+            extensions["layouts"] = conflict.Layouts;
+        }
         return Results.Problem(detail: conflict.Message, statusCode: StatusCodes.Status409Conflict, title: "發生衝突",
             extensions: extensions);
     }

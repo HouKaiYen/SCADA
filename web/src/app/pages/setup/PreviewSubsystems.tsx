@@ -14,6 +14,8 @@ import {
   type DisplacedRow,
   displacedEquipment,
   serverDisplaced,
+  serverLayouts,
+  RemoveLayoutsDialog,
   describePath,
   serverFieldErrors,
   siteQuery,
@@ -111,6 +113,7 @@ function SubsystemSettingsForm({
   const [attempted, setAttempted] = useState(false);
   const [status, setStatus] = useState('');
   const [displaced, setDisplaced] = useState<readonly DisplacedRow[]>([]);
+  const [layouts, setLayouts] = useState<readonly string[]>([]);
   const save = useSaveSite();
 
   useEffect(() => {
@@ -131,7 +134,7 @@ function SubsystemSettingsForm({
     save.reset();
   }
 
-  async function submit() {
+  async function submit(removeLayouts?: boolean) {
     if (save.isPending) return;
     setAttempted(true);
     if (hasErrors) {
@@ -145,7 +148,7 @@ function SubsystemSettingsForm({
       return;
     }
     try {
-      const result = await save.mutateAsync(draft);
+      const result = await save.mutateAsync({ draft, removeLayouts });
       setDraft(result);
       setDirty(false);
       setAttempted(false);
@@ -157,6 +160,13 @@ function SubsystemSettingsForm({
       if (refused.length > 0) {
         setDisplaced(refused);
         setStatus(`還有 ${refused.length} 台設備使用中，設定未儲存。`);
+        save.reset();
+        return;
+      }
+      const affected = serverLayouts(error);
+      if (affected.length > 0) {
+        setLayouts(affected);
+        setStatus('設定未儲存。');
         save.reset();
         return;
       }
@@ -235,6 +245,16 @@ function SubsystemSettingsForm({
           {status || (dirty ? '有未儲存的變更。' : '')}
         </output>
       </div>
+      {layouts.length > 0 && (
+        <RemoveLayoutsDialog
+          places={layouts}
+          onConfirm={() => {
+            setLayouts([]);
+            void submit(true);
+          }}
+          onClose={() => setLayouts([])}
+        />
+      )}
       {displaced.length > 0 && (
         <DisplacedEquipmentDialog
           rows={displaced}

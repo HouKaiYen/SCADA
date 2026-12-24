@@ -29,6 +29,7 @@ export class ConflictError extends ApiError {
     message = '設定已被其他人更新',
     readonly users?: unknown,
     readonly equipment?: unknown,
+    readonly layouts?: unknown,
   ) {
     super(message, 409);
   }
@@ -82,6 +83,7 @@ type Problem = {
   readonly detail?: unknown;
   readonly users?: unknown;
   readonly equipment?: unknown;
+  readonly layouts?: unknown;
 };
 
 const asProblem = (body: unknown): Problem =>
@@ -123,6 +125,7 @@ export function toApiError(status: number, body: unknown): ApiError {
         typeof problem.detail === 'string' ? problem.detail : undefined,
         problem.users,
         problem.equipment,
+        problem.layouts,
       );
     default:
       return new ServerError(status);

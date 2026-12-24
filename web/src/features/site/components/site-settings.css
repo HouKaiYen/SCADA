@@ -261,6 +261,16 @@
 .displaced-body > button {
   justify-self: end;
 }
+.displaced-places li {
+  padding: 8px 12px;
+  border: 1px solid #dbe3ee;
+  border-radius: 8px;
+}
+.displaced-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
 .site-floor-list .page-kind {
   display: inline-flex;
   align-items: center;
