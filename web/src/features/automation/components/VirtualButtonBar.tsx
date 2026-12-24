@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { sessionQuery } from '@/features/auth';
 import { loadCatalog } from '@/features/control-targets';
 import { loadEquipmentData } from '@/features/equipment';
 import {
@@ -14,15 +15,16 @@ import { pressButton, type PressResult } from '../model/virtual-button-run';
 
 /**
  * 【畫面範例】圖控上的虛擬按鍵：本頁專屬的排前面，子系統共用的接在後面。
- * 按下後觸發以它為輸入的連動，並列出每台設備的結果。
+ * 按下後觸發以它為輸入的連動，並列出每台設備的結果。沒有控制權限時不顯示。
  */
-export function VirtualButtonBar({
-  subsystemId,
-  pageId,
-}: {
-  subsystemId: string;
-  pageId: string;
-}) {
+export function VirtualButtonBar(place: Place) {
+  const { data: session } = useQuery(sessionQuery);
+  return session?.canControl ? <ButtonBar {...place} /> : null;
+}
+
+type Place = { subsystemId: string; pageId: string };
+
+function ButtonBar({ subsystemId, pageId }: Place) {
   const paused = useQuery(automationSwitchQuery).data?.paused ?? false;
   const [buttons] = useState(loadButtons);
   const [states, setStates] = useState(loadButtonStates);

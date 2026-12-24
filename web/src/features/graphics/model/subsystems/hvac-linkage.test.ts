@@ -58,8 +58,10 @@ describe('溫濕度連動', () => {
         point('別頁啟停', 'x', { writable: true, decode: { kind: 'bit' } }),
       ],
     };
-    const { sources, targets } = linkagePoints(data, equipment);
+    const { sources, targets } = linkagePoints(data, equipment, () => true);
     expect(sources.map(({ id }) => id)).toEqual(['溫度', '濕度']);
     expect(targets.map(({ id }) => id)).toEqual(['啟停']);
+    // 沒有控制權限的點位不能當連動對象
+    expect(linkagePoints(data, equipment, () => false).targets).toEqual([]);
   });
 });

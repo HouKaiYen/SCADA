@@ -4,6 +4,7 @@ import {
   api,
   ConflictError,
   NotFoundError,
+  onIdentityReset,
   send,
   ValidationError,
 } from '@/shared/api';
@@ -112,6 +113,9 @@ export async function loadSchedules(client: Client = api): Promise<Schedule[]> {
 }
 
 let current: readonly Schedule[] = [];
+onIdentityReset(() => {
+  current = [];
+});
 
 /** 最近一次讀到的排程，供點位設定的確認訊息同步查詢；由 `schedulesQuery` 載入。 */
 export const currentSchedules = () => current;

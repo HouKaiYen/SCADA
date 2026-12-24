@@ -3,6 +3,7 @@ import {
   isPinned,
   isNumeric,
   type Equipment,
+  type ControlPermission,
   type EquipmentData,
   type Point,
 } from '@/features/equipment';
@@ -38,6 +39,7 @@ export const defaultThreshold = (point: Point): Threshold =>
 export function linkagePoints(
   data: EquipmentData,
   equipment: readonly Equipment[],
+  mayControl: ControlPermission['point'],
 ) {
   const pointsOf = ({ id }: Equipment) =>
     data.points.filter(({ equipmentId }) => equipmentId === id);
@@ -52,6 +54,10 @@ export function linkagePoints(
           isNumeric(point.decode) &&
           (isTemperature(point) || isHumidity(point)),
       ),
-    targets: [...pinned, ...others].flatMap(pointsOf).filter(canSwitch),
+    targets: [...pinned, ...others].flatMap((item) =>
+      pointsOf(item).filter(
+        (point) => canSwitch(point) && mayControl(item, point),
+      ),
+    ),
   };
 }
