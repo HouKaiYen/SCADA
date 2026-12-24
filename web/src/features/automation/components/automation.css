@@ -885,15 +885,16 @@
 }
 
 /* 比較節點的兩個輸入接點：a（被比較）在上、b（比較對象）在下 */
+/* 標示放在接點方框內，避免壓到節點文字 */
 .rule-port--compare {
+  display: grid;
+  place-items: center;
   transform: translateY(-50%);
 }
 .rule-port--compare i {
-  position: absolute;
-  left: 18px;
-  top: -2px;
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   font-style: normal;
+  font-weight: 700;
   line-height: 1;
   color: #0f8a6a;
   pointer-events: none;
