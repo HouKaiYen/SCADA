@@ -1,10 +1,15 @@
 using System.Collections.Concurrent;
+using System.Text.Json.Serialization;
 using Scada.Server.Modules.Acquisition.Modbus;
 
 namespace Scada.Server.Modules.Acquisition.Status;
 
 /// <summary>模組異常的原因；部分點位異常時帶失敗數與已啟用點位數。</summary>
-internal sealed record CommunicationReason(string Kind, int? ExceptionCode, int? FailedCount, int? TotalCount)
+internal sealed record CommunicationReason(
+    string Kind,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? ExceptionCode,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? FailedCount,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? TotalCount)
 {
     public const string PartialFailure = "partialFailure";
 }

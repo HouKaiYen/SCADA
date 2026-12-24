@@ -19,9 +19,9 @@
 
 ## 4. 後端：通訊狀態讀取 API
 
-- [ ] 4.1 先寫失敗的 BDD：以行程內 Modbus TCP 從站產生連線失敗、逾時、例外碼 02、部分點位異常，驗證 `GET /api/communication-status`；操作員可讀、未登入 401
-- [ ] 4.2 `GET /api/communication-status` 合併設定、啟用旗標與健康追蹤
-- [ ] 4.3 重新產生 OpenAPI 與前端型別
+- [x] 4.1 先寫失敗的 BDD：以行程內 Modbus TCP 從站產生連線失敗、逾時、例外碼 02、部分點位異常，驗證 `GET /api/communication-status`；操作員可讀、未登入 401
+- [x] 4.2 `GET /api/communication-status` 合併設定、啟用旗標與健康追蹤
+- [x] 4.3 重新產生 OpenAPI 與前端型別
 
 ## 5. 前端
 
