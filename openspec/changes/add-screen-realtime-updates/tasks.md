@@ -11,7 +11,7 @@
   - 進度（2026-12-23）：`ScreenPointSamplesChanged` 推送完成，`SubscribePage(slug)` 改為 `graphics:{slug}` 畫面走同一管線（事件名稱不變）。`web/tests/api/realtime-screens.mjs` 已驗證：無權點位不推送、切換畫面、未授權訂閱被拒、內容變更要求重新讀取快照、撤權後停止推送。剩「總表跨子系統」與「能源電表頁」情境，隨上述解析器補上。
   - 進度（2026-12-24 核對）：保持未勾選。缺：規格情境「總表含其他子系統的點位」（含無權點位不推送）與「能源管理電表頁」的推送、測試，以及這兩種畫面的 `GET /api/screens/{screen}/snapshot`（目前只接受 `page:`），皆依賴 1.1 缺少的解析器。其餘情境已由 `realtime-screens.mjs`、`page-subscriptions.mjs` 驗證。
 - [ ] 1.3 監控總覽彙總 `OverviewChanged`（子系統狀態與需量卸載），一秒合併。於 `realtime-screens.mjs` 驗證離線設備數與未確認警報數更新、只含可查看的子系統。
-  - 進度（2026-12-24 核對）：尚未開始。沒有 `overview` 畫面解析、`OverviewChanged` 推送、一秒合併與對應 BDD 情境。
+  - 進度（2026-12-24）：`overview` 畫面訂閱、`GET /api/screens/overview/snapshot`、`OverviewChanged`（未確認警報數、離線設備數、`state` 為 normal／abnormal，只含可查看的子系統，每秒合併、有變化才推送）已完成，`realtime-screens.mjs` 已驗證。保持未勾選，缺：需量卸載的目前需量與階段，後端只有卸載模擬、沒有即時需量來源，`loadShedding` 固定為 null。
 
 ## 2. 警報事件推送
 
