@@ -7,11 +7,12 @@ import {
   type Point,
   liveReadings,
   loadEquipmentData,
+  multiStates,
   placeOf,
+  pointOnline,
   siteInfo,
   isAlarm,
   simValue,
-  type Simulation,
 } from '@/features/equipment';
 import {
   defaultBoard,
@@ -128,35 +129,28 @@ export function initialBoard(
   return pruneBoard(board, (item) => !!resolveItem(context, item));
 }
 
-/** 一則警報目前是否發生；所在模組離線或模擬離線時無法判斷。 */
+/**
+ * 一則警報目前是否發生；所在模組離線時無法判斷。
+ * alarmed 為伺服器上該點位是否有警報；工程預覽不提供，改依讀值判斷。
+ */
 export function rowState(
   { point, code }: AlarmRow,
   data: EquipmentData,
-  sim: Simulation,
+  alarmed?: boolean,
 ): 'normal' | 'active' | 'offline' {
-  const address = data.addresses.find(({ id }) => id === point.addressId);
-  const online = data.modules.find(
-    ({ id }) => id === address?.moduleId,
-  )?.online;
-  if (!online || sim[point.id]?.offline) return 'offline';
-  const value = simValue(point, sim, liveReadings);
-  return isAlarm(point, value) && (code === undefined || String(value) === code)
-    ? 'active'
-    : 'normal';
-}
-
-/** 預覽用：讓這則警報發生的模擬值。 */
-export function triggerValue({ point, code }: AlarmRow): number | string {
-  if (code !== undefined) return code;
-  const threshold = Number(point.alarm.threshold);
-  switch (point.alarm.condition) {
-    case 'off':
-      return 0;
-    case 'high':
-      return threshold + 1;
-    case 'low':
-      return threshold - 1;
-    default:
-      return 1;
-  }
+  if (!pointOnline(point, data)) return 'offline';
+  const value = simValue(point, {}, liveReadings);
+  const current = String(value);
+  if (alarmed === undefined)
+    return isAlarm(point, value) && (code === undefined || current === code)
+      ? 'active'
+      : 'normal';
+  // 多狀態點位一個代碼一列：標在目前代碼那一列；目前代碼不是警報代碼時每列都標示
+  const otherRow =
+    code !== undefined &&
+    code !== current &&
+    multiStates(point)?.some(
+      (state) => state.code === current && state.level !== undefined,
+    );
+  return alarmed && !otherRow ? 'active' : 'normal';
 }

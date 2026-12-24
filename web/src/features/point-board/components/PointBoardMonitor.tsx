@@ -37,18 +37,17 @@ export function PointBoardMonitor({
   }));
   const entries = sections.flatMap((section) => section.entries);
   const selected = entries.find(({ key }) => key === selectedKey);
+  const pending = selected ? boardView.view(selected).pending : [];
 
   function deviceCard(entry: BoardEntry) {
     const { device } = boardView.view(entry);
     return device ? (
       <DeviceCard
         device={device}
-        onAcknowledge={(point) => {
-          boardView.acknowledgeDevice(device, point);
-          boardView.acknowledge(
-            entry.alarms.filter((row) => row.point.id === point.id),
-          );
-        }}
+        onAcknowledge={
+          boardView.acknowledgeDevice &&
+          ((point) => boardView.acknowledgeDevice?.(device, point))
+        }
       />
     ) : (
       <AlarmRows rows={entry.alarms} showPoint stateOf={boardView.stateOf} />
@@ -65,14 +64,7 @@ export function PointBoardMonitor({
   return (
     <div className="point-board">
       <div className="point-board__toolbar">
-        <span className="hint">點選格子查看明細；預覽可在明細中模擬警報。</span>
-        <button
-          type="button"
-          disabled={!boardView.hasSimulation}
-          onClick={boardView.resetAll}
-        >
-          全部恢復
-        </button>
+        <span className="hint">點選格子查看明細。</span>
       </div>
       <div className="point-board__body">
         {/* 分區依整頁格線排列，可左右並排；內容超出時在分區內捲動 */}
@@ -108,24 +100,26 @@ export function PointBoardMonitor({
             {selected.kind !== 'group' && (
               <div className="pinned-card">{deviceCard(selected)}</div>
             )}
-            {boardView.isPending(selected) && (
+            {pending.length > 0 && boardView.acknowledge && (
               <button
                 type="button"
                 className="primary"
-                onClick={() =>
-                  boardView.acknowledge(boardView.view(selected).active)
-                }
+                disabled={boardView.isSending(pending)}
+                onClick={() => boardView.acknowledge?.(pending)}
               >
                 確認警報
               </button>
+            )}
+            {pending.length > 0 && boardView.hasFailed(pending) && (
+              <p className="field-error" role="alert">
+                確認失敗，請再試一次。
+              </p>
             )}
             <h3>{alarmHeadings[selected.kind]}</h3>
             <AlarmRows
               rows={selected.alarms}
               showPoint={selected.kind !== 'point'}
               stateOf={boardView.stateOf}
-              isSimulated={boardView.isSimulated}
-              onToggle={boardView.toggleAlarm}
             />
           </aside>
         )}

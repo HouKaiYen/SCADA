@@ -50,6 +50,7 @@ export function EquipmentGraphic({
   const monitored = useMonitoredDevices(data, {
     controlSummary,
     linkedPointId: linkage?.enabled ? linkage.targetId : undefined,
+    preview: editing,
   });
   const here = { subsystemId: subsystem.id, pageId: floor.id };
   const equipment = data.equipment.filter(

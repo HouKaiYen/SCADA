@@ -314,9 +314,15 @@
 
 .device-card__alarms li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   color: #a3292e;
+}
+
+.device-card__alarms .field-error {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 .device-card__alarms .point-status-badge {

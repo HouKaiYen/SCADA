@@ -1,19 +1,15 @@
 import type { AlarmRow } from '@/features/alarms';
 
-/** 群組成員或設備、點位的警報，以及是否發生；預覽可模擬。 */
+/** 群組成員或設備、點位的警報，以及是否發生。 */
 export function AlarmRows({
   rows,
   showPoint,
   stateOf,
-  isSimulated,
-  onToggle,
 }: {
   rows: readonly AlarmRow[];
   /** 群組與設備列出點位名稱 */
   showPoint: boolean;
   stateOf: (row: AlarmRow) => 'normal' | 'active' | 'offline';
-  isSimulated?: (row: AlarmRow) => boolean;
-  onToggle?: (row: AlarmRow) => void;
 }) {
   if (!rows.length) return <p className="hint">沒有設定警報。</p>;
   return (
@@ -36,11 +32,6 @@ export function AlarmRows({
                   ? '離線'
                   : '正常'}
             </span>
-            {onToggle && (
-              <button type="button" onClick={() => onToggle(row)}>
-                {isSimulated?.(row) ? '模擬恢復' : '模擬發生'}
-              </button>
-            )}
           </li>
         );
       })}

@@ -1,16 +1,20 @@
 import { createElement } from 'react';
 import { ControlSummary } from '@/features/control-history';
-import { useState } from 'react';
 import { summarizeDevice } from '@/shared/floor-plan';
-import { groupIcon, highestLevel } from '@/features/alarms';
-import type { AlarmRow } from '@/features/alarms';
-import { groupStatus } from '@/features/alarms';
-import { pointMarker } from '@/features/graphics';
-import { useMonitoredDevices } from '@/features/graphics';
-import { defaultPointIcon, displayValue } from '@/features/equipment';
+import {
+  groupIcon,
+  groupStatus,
+  highestAlarmLevel,
+  type AlarmRow,
+} from '@/features/alarms';
+import { pointMarker, useMonitoredDevices } from '@/features/graphics';
+import {
+  defaultPointIcon,
+  displayValue,
+  type Point,
+} from '@/features/equipment';
 import {
   rowState,
-  triggerValue,
   type BoardContext,
   type BoardEntry,
 } from '../model/board-context';
@@ -27,31 +31,59 @@ export function useBoardView(
       createElement(ControlSummary, { pointId, arming }),
     preview,
   });
-  const { sim, simulate } = monitored;
-  const [acknowledged, setAcknowledged] = useState<ReadonlySet<string>>(
-    new Set(),
-  );
-  const stateOf = (row: AlarmRow) => rowState(row, context.data, sim);
-  const pendingOf = (rows: readonly AlarmRow[]) =>
-    rows.some(({ key }) => !acknowledged.has(key));
+  const stateOf = (row: AlarmRow) =>
+    rowState(
+      row,
+      context.data,
+      preview ? undefined : !!monitored.alarmOf(row.point),
+    );
+
+  /** 這一格發生中的警報：監控取伺服器事件，工程預覽依讀值。 */
+  function alarmsOf(entry: BoardEntry) {
+    const rows = entry.alarms.filter((row) => stateOf(row) === 'active');
+    if (preview)
+      return {
+        count: rows.length,
+        level: highestAlarmLevel(rows.map((row) => row.level)),
+        pending: rows.map(({ key }) => key),
+      };
+    const points: Point[] =
+      entry.kind === 'group'
+        ? rows.map((row) => row.point)
+        : entry.kind === 'point'
+          ? [entry.point]
+          : context.data.points.filter(
+              ({ equipmentId }) => equipmentId === entry.equipment.id,
+            );
+    const found = [...new Set(points)].flatMap((point) => {
+      const alarm = monitored.alarmOf(point);
+      return alarm ? [alarm] : [];
+    });
+    return {
+      count: found.length,
+      level: highestAlarmLevel(found.map(({ level }) => level)),
+      pending: [...new Set(found.flatMap((item) => item.unacknowledged))],
+    };
+  }
 
   function view(entry: BoardEntry): TileView {
+    const { count, level, pending } = alarmsOf(entry);
     if (entry.kind === 'group') {
       const status = groupStatus(entry.alarms, stateOf);
       const active = status.state === 'active';
       const frame = active
-        ? pendingOf(status.active)
+        ? pending.length
           ? 'unacknowledged'
           : 'acknowledged'
         : undefined;
       return {
         status: boardStatusText(status),
         tone: active
-          ? entry.group.level
+          ? (level ?? entry.group.level)
           : status.state === 'incomplete'
             ? 'offline'
             : 'normal',
-        active: status.active,
+        pending,
         marker: {
           kind: groupIcon(entry.group),
           state: active
@@ -71,8 +103,7 @@ export function useBoardView(
         },
       };
     }
-    const active = entry.alarms.filter((row) => stateOf(row) === 'active');
-    const tone: TileTone = active.length ? highestLevel(active) : 'normal';
+    const tone: TileTone = count ? (level ?? '一般') : 'normal';
     if (entry.kind === 'equipment') {
       const device = monitored.deviceOf(entry.equipment);
       const summary = summarizeDevice(device);
@@ -80,15 +111,15 @@ export function useBoardView(
         ({ id }) => id === entry.equipment.runPointId,
       );
       return {
-        status: active.length
-          ? `${active.length} 則警報`
+        status: count
+          ? `${count} 則警報`
           : summary.offline.length
             ? '有點位離線'
             : run
               ? displayValue(run, monitored.valueOf(run))
               : '正常',
         tone: tone === 'normal' && summary.offline.length ? 'offline' : tone,
-        active,
+        pending,
         marker: { ...summary.icon, frame: summary.frame, badge: summary.badge },
         device,
       };
@@ -108,7 +139,7 @@ export function useBoardView(
           ? '離線'
           : displayValue(entry.point, monitored.valueOf(entry.point)),
       tone: tone === 'normal' && offline ? 'offline' : tone,
-      active,
+      pending,
       marker: summary
         ? { ...summary.icon, frame: summary.frame, badge: summary.badge }
         : {
@@ -119,39 +150,15 @@ export function useBoardView(
     };
   }
 
-  /** 確認後停止提示；平面圖上的同一點位也一併確認 */
-  function acknowledge(rows: readonly AlarmRow[]) {
-    setAcknowledged(
-      (current) => new Set([...current, ...rows.map(({ key }) => key)]),
-    );
-    for (const { point } of rows) monitored.acknowledgePoint(point.id);
-  }
-
-  /** 預覽用：模擬這則警報發生或恢復；恢復後再次發生需重新確認 */
-  function toggleAlarm(row: AlarmRow) {
-    const { [row.point.id]: current, ...rest } = sim;
-    if (current) {
-      simulate(rest);
-      setAcknowledged(
-        (keys) => new Set([...keys].filter((key) => key !== row.key)),
-      );
-    } else simulate({ ...sim, [row.point.id]: { value: triggerValue(row) } });
-  }
-
-  function resetAll() {
-    simulate({});
-    setAcknowledged(new Set());
-  }
-
+  const { alarmState } = monitored;
   return {
     view,
     stateOf,
-    isPending: (entry: BoardEntry) => pendingOf(view(entry).active),
-    isSimulated: (row: AlarmRow) => !!sim[row.point.id],
-    hasSimulation: Object.keys(sim).length > 0,
-    acknowledge,
+    isPending: (entry: BoardEntry) => view(entry).pending.length > 0,
+    /** 確認這些警報事件；沒有權限時為 undefined */
+    acknowledge: alarmState.acknowledge,
+    isSending: alarmState.isSending,
+    hasFailed: alarmState.hasFailed,
     acknowledgeDevice: monitored.acknowledge,
-    toggleAlarm,
-    resetAll,
   };
 }

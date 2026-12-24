@@ -8,8 +8,10 @@ export function useAcknowledgeAlarm(onDone?: () => void) {
   return useMutation({
     mutationFn: (id: string) => acknowledgeAlarm(id),
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: alarmsKey });
+      // 回傳重新讀取的結果，讓 mutateAsync 等到清單更新後才結束
+      const refreshed = client.invalidateQueries({ queryKey: alarmsKey });
       onDone?.();
+      return refreshed;
     },
   });
 }
