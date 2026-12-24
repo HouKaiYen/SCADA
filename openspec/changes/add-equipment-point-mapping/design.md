@@ -98,6 +98,11 @@
 - 點位警報設定加入 `arming_switch`（布林）。開關狀態存於 `scada_point_arming`（見決策 1a），預設開啟，啟動時載入。
 - 開關是點位的附屬控制：控制入口新增「警報開關」動作，目標為點位，沿用授權、衝突、稽核與排程；直接更新保存值，不呼叫 `ModbusDriver`。
 - `AlarmSource` 新增 `has_arming`；`AlarmWorker` 判斷條件成立且開關開啟才觸發；開關由關閉改為開啟時重新評估該來源；由開啟改為關閉時，未確認的警報轉為已復歸並維持未確認（沿用 `security-alarm-arming`）。
+- 控制入口（`POST /api/points/{pointId}/commands`）以 `kind` 區分對象：省略或 `control` 為設備控制，`arming` 為警報開關（`value` 1 開啟、0 關閉；其他值是驗證錯誤，回 400）。目標不是已啟用警報且提供開關的設備點位、或沒有權限時回 403。回應多一個 `targetKind`。
+- 手動切換（2026-12-24 使用者決定）須同時具備該點位所屬設備的 `controlStart` 與 `controlStop`，因為開與關都會改變保全狀態；排程與連動來源不檢查手動權限。
+- 排程目標沿用 `{ pointId, action }`，警報開關的動作為保留字 `arm`／`disarm`（與排程 v2 設計一致）；點位不是可切換的警報開關時整筆排程為對象無效。
+- 稽核：`scada_equipment_control_audit` 新增 `TargetKind`（control／arming）；稽核查詢以操作代碼 `control.arming` 列出，屬「操作」類。保存值寫入 `scada_point_arming`（來源 manual／schedule／interlock，手動記帳號），結果為 written 且回饋 confirmed。
+- 本階段不提供讀取開關狀態的 API；監控畫面（5a.3）需要時再補。重新啟動後狀態由資料表保留，`AlarmWorker` 每輪從資料庫讀取。
 - 取代 `add-security-alarm-arming` 原「一個開關對應多支偵測器」的設計（見 `specs/security-alarm-arming`）。開關屬於點位後不需要對應表，也不會有一支偵測器屬於多個開關的問題。
 
 替代方案：以沒有通訊位址的「內部點位」作為開關，讓多支偵測器共用。開關與偵測器分離、需另外指派，不採用。

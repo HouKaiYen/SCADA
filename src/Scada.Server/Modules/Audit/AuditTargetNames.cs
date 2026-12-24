@@ -39,7 +39,7 @@ internal sealed class AuditTargetNames(ScadaDbContext database)
     internal static Kind? KindOf(string operation) => operation switch
     {
         "equipment.update" or "equipment.delete" or "equipment.points.publish" => Kind.Equipment,
-        "point.decode" or "point.rebind" or "control.execute" => Kind.Point,
+        "point.decode" or "point.rebind" or "control.execute" or "control.arming" => Kind.Point,
         // 新增模組時路由上的識別碼是所屬連線，新增位址時是所屬模組
         "acquisition.connection.update" or "acquisition.connection.delete" or "acquisition.module.create"
             or "acquisition.connection.disable" or "acquisition.connection.enable" or "acquisition.connection.availability" => Kind.Connection,

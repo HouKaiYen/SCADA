@@ -27,6 +27,7 @@ public sealed class AuditTargetNamesTests
     [Theory]
     [InlineData("equipment.delete", "Equipment")]
     [InlineData("point.rebind", "Point")]
+    [InlineData("control.arming", "Point")]
     [InlineData("acquisition.module.create", "Connection")]
     [InlineData("acquisition.address.create", "Module")]
     [InlineData("acquisition.address.delete", "Address")]

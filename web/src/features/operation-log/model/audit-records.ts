@@ -37,7 +37,7 @@ export const recordCategories = (audit: boolean): RecordCategory[] =>
 export const categoryOf = (operation: string): RecordCategory | 'control' =>
   operation.startsWith('session.')
     ? 'login'
-    : operation === 'control.execute'
+    : operation === 'control.execute' || operation === 'control.arming'
       ? 'control'
       : 'config';
 
@@ -137,8 +137,13 @@ const operationNames: Record<string, string> = {
 };
 
 /** 操作代碼的中文名稱；沒有對照時顯示原代碼。 */
+/** 控制命令的操作代碼（屬「操作」類，不列入設定變更的選項）。 */
+const controlOperationNames: Record<string, string> = {
+  'control.arming': '警報開關切換',
+};
+
 export const operationName = (operation: string) =>
-  operationNames[operation] ?? operation;
+  operationNames[operation] ?? controlOperationNames[operation] ?? operation;
 
 /** 設定變更類可選的操作（已知代碼）。 */
 export const configOperations = Object.keys(operationNames);

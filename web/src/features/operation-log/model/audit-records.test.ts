@@ -77,6 +77,7 @@ describe('操作中文名稱', () => {
     expect(operationName('acquisition.connection.enable')).toBe('通訊連線恢復');
     expect(operationName('acquisition.module.disable')).toBe('通訊模組停用');
     expect(operationName('acquisition.module.enable')).toBe('通訊模組恢復');
+    expect(operationName('control.arming')).toBe('警報開關切換');
     expect(operationName('future.thing')).toBe('future.thing');
   });
 
@@ -136,6 +137,7 @@ describe('分類與登入動作', () => {
     expect(categoryOf('session.reset')).toBe('login');
     expect(categoryOf('equipment.points.publish')).toBe('config');
     expect(categoryOf('control.execute')).toBe('control');
+    expect(categoryOf('control.arming')).toBe('control');
   });
 
   it('登入動作依結果區分成功、失敗與被速率限制，其餘一對一', () => {
@@ -178,6 +180,7 @@ describe('分類與登入動作', () => {
       false,
     );
     expect(configOperations).not.toContain('control.execute');
+    expect(configOperations).not.toContain('control.arming');
   });
 });
 

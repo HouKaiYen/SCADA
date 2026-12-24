@@ -90,15 +90,32 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
         Dictionary<Guid, ModbusTarget> modbusTargets = await ModbusTargetsAsync(database,
             [.. points.Where(id => !targets.ContainsKey(id))], token);
         List<Prepared> prepared = [];
+        List<PointArmingControl.Prepared> armings = [];
         List<EquipmentControlAudit> audits = [];
         for (int index = 0; index < batch.Count; index++)
         {
             Submission submission = batch[index];
             EquipmentControlRequest request = submission.Request;
             EquipmentControlAudit audit = new(Guid.NewGuid(), request.PointId, request.Actor, request.Source.ToString(),
-                request.Value, submission.AcceptedAt);
+                request.Value, submission.AcceptedAt)
+            { TargetKind = request.Kind == EquipmentControlKind.Arming ? "arming" : "control" };
             audits.Add(audit);
             database.Add(audit);
+            if (request.Kind == EquipmentControlKind.Arming)
+            {
+                // 警報開關只更新 SCADA 保存的狀態，不進入通訊設備的寫入流程
+                if (await PointArmingControl.PrepareAsync(database, access, audit, index, request, token) is { } arming)
+                {
+                    armings.Add(arming);
+                }
+                else
+                {
+                    audit.Outcome = "rejected";
+                }
+
+                continue;
+            }
+
             if (modbusTargets.TryGetValue(request.PointId, out ModbusTarget? equipmentTarget))
             {
                 Prepared? planned = await PrepareModbusAsync(database, access, equipmentTarget, audit, index, request, token);
@@ -139,6 +156,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
 
         // Commit every accepted or rejected request before any simulated write can occur.
         await database.SaveChangesAsync(token);
+        await PointArmingControl.ApplyAsync(database, armings, GetPriority, clock.GetUtcNow(), token);
         Dictionary<Guid, Prepared> byId = prepared.ToDictionary(item => item.Pending.CommandId);
         foreach (IGrouping<Guid, Prepared> device in prepared.GroupBy(item => item.Target.DeviceId))
         {

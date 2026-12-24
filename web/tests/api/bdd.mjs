@@ -39,6 +39,7 @@ import { verifySiteConfiguration } from './site-configuration.mjs';
 import { verifyEquipmentPointControl } from './equipment-control-points.mjs';
 import { verifyEquipmentPoints } from './equipment-points.mjs';
 import { verifyEquipmentLocks } from './equipment-locks.mjs';
+import { verifyPointArming, verifyPointArmingAfterRestart } from './point-arming.mjs';
 
 const project = fileURLToPath(new URL('../../../src/Scada.Server/', import.meta.url));
 const fixtures = new URL('../../../tests/', import.meta.url);
@@ -179,6 +180,8 @@ try {
     await verifyLightingFunctions(client, url, administrator);
     await verifyEquipmentLocks(url, administrator);
     await verifyEquipmentPointControl(client, url, administrator);
+    // 登入每分鐘有次數限制；本情境需要登入新帳號，與登入速率限制情境相隔夠遠
+    const pointArming = await verifyPointArming(client, url, administrator);
     // 通訊測試產生大量稽核事件，放在稽核驗收之後。
     await verifyAcquisitionConnections(client, url, administrator);
     await verifyModbusConfiguration(client);
@@ -213,6 +216,7 @@ try {
     server = startServer(await prepareEquipmentSchedules());
     await ready(server);
     await verifyEquipmentSchedules(client);
+    await verifyPointArmingAfterRestart(client, pointArming);
   } finally {
     await client.end();
   }

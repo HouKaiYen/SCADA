@@ -3436,6 +3436,7 @@ export interface components {
     EquipmentControlControllerControlInput: {
       /** Format: double */
       value: null | number | string;
+      kind?: null | string;
     };
     EquipmentInterlockControllerRuleInput: {
       /** Format: int32 */

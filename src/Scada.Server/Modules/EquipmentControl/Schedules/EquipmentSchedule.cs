@@ -1,7 +1,7 @@
 namespace Scada.Server.Modules.EquipmentControl.Schedules;
 
 internal sealed record EquipmentSchedule(Guid PointId, double Value, DateTimeOffset FirstAt,
-    bool Weekly, DateOnly[] Holidays)
+    bool Weekly, DateOnly[] Holidays, EquipmentControlKind Kind = EquipmentControlKind.Control)
 {
     public DateTimeOffset? GetNext(DateTimeOffset? previous)
     {
