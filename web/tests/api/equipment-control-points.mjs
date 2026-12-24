@@ -103,10 +103,23 @@ export async function verifyEquipmentPointControl(client, url, administrator) {
         decode: { mode: 'registers', format: 'float32', lowWordFirst: true } },
       { id: id.bit, name: '旁通', addressId: address.flags, decode: { mode: 'registerBit', bit: 3 }, ...control },
       { id: id.mode, name: '運轉模式', addressId: address.mode, decode: { mode: 'codeMap' }, ...control,
-        states: [{ code: 0, text: '自動' }, { code: 255, text: '手動' }] },
+        // 代碼 0 代表開，兩個代碼各有自己的圖示
+        states: [{ code: 0, text: '自動', icon: 'fan', iconState: 'running', isOn: true },
+          { code: 255, text: '手動', icon: 'fan', iconState: 'stopped' }] },
     ];
     const published = await send('PUT', '/api/equipment/' + equipment + '/points', { revision: 0, runPointId: null, cardRows: [], points });
     assert.equal(published.status, 200, await published.clone().text());
+
+    // 代碼的圖示與開代碼隨點位設定保存，設定畫面與監控畫面讀到同樣的內容
+    const states = [
+      { code: 0, text: '自動', level: null, icon: 'fan', iconState: 'running', isOn: true },
+      { code: 255, text: '手動', level: null, icon: 'fan', iconState: 'stopped', isOn: false },
+    ];
+    const saved = await (await send('GET', `/api/equipment/${equipment}/points`)).json();
+    assert.deepEqual(saved.points.find(point => point.id === id.mode).states, states);
+    const snapshot = await (await send('GET', `/api/screens/page:hvac:${page}/snapshot`)).json();
+    assert.deepEqual(snapshot.equipment.find(item => item.id === equipment).points
+      .find(point => point.id === id.mode).states, states);
 
     // 唯讀角色沒有任何手動控制權（操作員內建角色可控制全部設備，不適合作為被拒對象）
     const viewer = await (async () => {
@@ -146,6 +159,10 @@ export async function verifyEquipmentPointControl(client, url, administrator) {
     result = await written(id.mode, 255);
     assert.equal(result.feedback, 'confirmed');
     assert.deepEqual(slave.writes.at(-1), { function: 6, address: 6, value: 255 });
+    // 切到開：寫入代表開的代碼 0
+    result = await written(id.mode, 0);
+    assert.equal(result.feedback, 'confirmed');
+    assert.deepEqual(slave.writes.at(-1), { function: 6, address: 6, value: 0 });
     // 按鈕式：只送出「開」
     result = await written(id.button, 1);
     assert.equal(result.outcome, 'written');
@@ -167,8 +184,8 @@ export async function verifyEquipmentPointControl(client, url, administrator) {
       'SELECT "Outcome" AS outcome, count(*)::int AS count FROM scada_equipment_control_audit WHERE "PointId" = ANY($1) GROUP BY "Outcome"',
       [Object.values(id)]);
     const counts = Object.fromEntries(audit.rows.map(row => [row.outcome, row.count]));
-    assert.deepEqual([counts.written, counts.rejected], [5, 4]);
-    console.log('PASS: equipment-control / equipment points write Modbus by inverse decoding and confirm with feedback');
+    assert.deepEqual([counts.written, counts.rejected], [6, 4]);
+    console.log('PASS: equipment-control / equipment points write Modbus by inverse decoding and confirm with feedback, code icons and on code persist');
 
     assert.equal((await send('DELETE', '/api/equipment/' + equipment)).status, 204);
   } finally {
