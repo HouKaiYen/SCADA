@@ -68,6 +68,13 @@ export async function verifyEquipmentInterlock(database, url, administrator) {
   ]);
   assert.equal((await save(1, true, { ...definition, actions: [{ pointId: secondTarget, value: 3 }] })).status, 200);
   await until(async () => (await audits()).some(row => row.Value === 3 && row.Feedback === 'confirmed'));
+  // 連動紀錄帶規則名稱；之後以不同值寫入時記錄覆蓋者
+  const { rows: history } = await database.query(`SELECT "Id" AS id, "Value" AS value, "SourceName" AS name, "ScheduleId" AS schedule,
+    "Reason" AS reason, "OverriddenById" AS overridden FROM scada_equipment_control_audit
+    WHERE "Actor" = $1 AND "PointId" = $2 ORDER BY "AcceptedAt"`, [id, secondTarget]);
+  assert.deepEqual(history.map(({ id: _, overridden: __, ...row }) => row), [2, 3].map(value =>
+    ({ value, name: '連動 ' + id.slice(0, 8), schedule: null, reason: null })));
+  assert.deepEqual(history.map(row => row.overridden), [history[1].id, null]);
   assert.equal((await save(2, false)).status, 200);
   assert.equal((await set(0)).status, 204);
   await until(() => sampled(0));

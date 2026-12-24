@@ -14,4 +14,4 @@ internal enum EquipmentControlKind
 
 /// <summary>控制命令；警報開關的 Value 為 1 開啟、0 關閉。</summary>
 internal sealed record EquipmentControlRequest(Guid PointId, double Value, string Actor, EquipmentCommandSource Source,
-    EquipmentControlKind Kind = EquipmentControlKind.Control);
+    EquipmentControlKind Kind = EquipmentControlKind.Control, string? SourceName = null, Guid? ScheduleId = null);

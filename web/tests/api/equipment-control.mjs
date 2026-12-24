@@ -86,6 +86,11 @@ export async function verifyEquipmentControl(client, url, administrator) {
   assert.equal(displaced.outcome, 'superseded');
   const conflict = await client.query('SELECT "Outcome", "ExecutedAt" FROM scada_equipment_control_audit WHERE "Id" = $1', [displaced.id]);
   assert.deepEqual(conflict.rows, [{ Outcome: 'superseded', ExecutedAt: null }]);
+  const winner = await responses.find(response => response.status === 200).json();
+  const reasons = await client.query('SELECT "Reason", "OverriddenById" FROM scada_equipment_control_audit WHERE "Id" = ANY($1) ORDER BY "Reason"',
+    [[displaced.id, timedOutResult.id]]);
+  assert.deepEqual(reasons.rows.map(row => row.Reason), ['superseded', 'timedOut']);
+  assert.equal(reasons.rows[0].OverriddenById, winner.id);
 
   // 授權以子系統與設備為單位：run 點位屬設備 A、speed 點位屬設備 B，都在送排風子系統
   const equipmentA = crypto.randomUUID();

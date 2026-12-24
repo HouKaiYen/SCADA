@@ -19,7 +19,7 @@
 
 ## 3. 稽核與查詢 API
 
-- [ ] 3.1 EF Core 遷移：稽核新增 `TargetKind`、`SourceName`、`ScheduleId`、`Reason` 與索引；手動、排程、連動寫入新欄位，被覆蓋時記錄覆蓋者。以 `pwsh -File tests/Test-CodeOrganization.ps1` 與既有控制 BDD 回歸驗證。
+- [x] 3.1 EF Core 遷移：稽核新增 `TargetKind`、`SourceName`、`ScheduleId`、`Reason` 與索引；手動、排程、連動寫入新欄位，被覆蓋時記錄覆蓋者。以 `pwsh -File tests/Test-CodeOrganization.ps1` 與既有控制 BDD 回歸驗證。 已完成：`SourceName` 手動為操作帳號、排程為排程名稱、連動規則沒有名稱故為「連動 識別碼前 8 碼」；被覆蓋者記於 `OverriddenById`（之後以不同值寫入同一對象，或同批衝突勝出的指令）；`Reason` 為 `holiday`、`invalidTarget`、`forbidden`、`superseded`、`writeFailed`、`timedOut`，既有略過紀錄的原因於遷移時由回饋欄移入。
 - [ ] 3.2 新增 `GET /api/control/schedules`、`/schedules/{id}/preview`、`/targets/{pointId}/summary`、`/targets/{pointId}/history`。新增 `web/tests/api/control-history.mjs`，以 `npm --prefix web run test:bdd` 驗證：清單與下次執行、草稿預覽 7 天、摘要（手動、排程、無排程）、紀錄排序與 20 筆上限、被覆蓋紀錄、無查看權 403。
 
 ## 4. 前端串接
