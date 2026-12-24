@@ -1,5 +1,5 @@
 import type { RuleGraph } from '@/features/automation';
-import { loadRules, type AutomationRule } from '@/features/automation';
+import { currentRules, type AutomationRule } from '@/features/automation';
 import type { ScheduleDefinition } from '@/features/schedules';
 import { currentSchedules, type Schedule } from '@/features/schedules';
 
@@ -56,7 +56,7 @@ export function pointUsage(
     Schedule,
     'name' | 'draft' | 'published'
   >[] = currentSchedules(),
-  rules: readonly AutomationRule[] = loadRules(),
+  rules: readonly AutomationRule[] = currentRules(),
 ): PointUsage {
   return {
     schedules: schedules

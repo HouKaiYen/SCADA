@@ -14,8 +14,8 @@ import {
   saveButtonState,
   type VirtualButton,
 } from '@/features/virtual-buttons';
-import type { AutomationRule } from '../api/rule-store';
-import { demoInputs, evaluateTrial } from '../components/TrialSection';
+import type { AutomationRule } from './rule';
+import { demoInputs, evaluateTrial } from './trial';
 import { dispatches, type RuleGraph } from './rule-graph';
 
 /**

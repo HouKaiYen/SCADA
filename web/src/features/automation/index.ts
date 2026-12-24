@@ -1,10 +1,6 @@
 import './components/automation.css';
-export {
-  type AutomationRule,
-  loadRules,
-  loadToggles,
-  type ToggleRecord,
-} from './api/rule-store';
+export { currentRules, rulesQuery } from './api/rule-api';
+export { type AutomationRule } from './model/rule';
 export { AutomationRules } from './components/AutomationRules';
 export { ConflictDemo } from './components/ConflictDemo';
 export { VirtualButtonBar } from './components/VirtualButtonBar';

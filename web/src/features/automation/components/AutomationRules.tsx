@@ -1,27 +1,44 @@
-import { useState } from 'react';
-import { describe, groupOfKind } from '../model/rule-catalog';
+import { useMemo, useState, type ReactNode } from 'react';
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { currentActor, grantsQuery, sessionQuery } from '@/features/auth';
 import {
   loadCatalog,
-  type ControlTargetCatalog,
   targetValid,
+  type ControlTargetCatalog,
 } from '@/features/control-targets';
-import { isActionKind, type RuleGraph } from '../model/rule-graph';
-import { currentActor } from '@/features/auth';
+import { pageScreensQuery, siteInfo } from '@/features/equipment';
+import { LoadError, LoadingBlock } from '@/shared/ui';
 import {
-  emptyRule,
-  hasDraft,
-  loadPaused,
-  loadToggles,
-  recordToggle,
-  loadRules,
-  savePaused,
-  saveRules,
-  type AutomationRule,
-} from '../api/rule-store';
-import { RuleEditor } from './RuleEditor';
+  automationSwitchQuery,
+  deleteRule,
+  isStale,
+  publishProblems,
+  publishRule,
+  ruleFailure,
+  rulesQuery,
+  saveRuleDraft,
+  setAutomationPaused,
+  setRuleEnabled,
+} from '../api/rule-api';
+import { loadSampleRules, saveSampleRules } from '../api/sample-rules';
+import { describe, groupOfKind } from '../model/rule-catalog';
+import type { RuleGraph } from '../model/rule-graph';
+import { emptyRule, hasUnpublished, type AutomationRule } from '../model/rule';
+import { ruleStatus } from '../model/rule-status';
+import {
+  RuleEditor,
+  type RuleSaveOutcome,
+  type RuleSaveRequest,
+} from './RuleEditor';
 import { VirtualButtonsSection } from './VirtualButtonsSection';
-import { demoInputs, evaluateTrial } from './TrialSection';
 import './automation.css';
+
+const refreshInterval = 3000;
 
 function summary(
   catalog: ControlTargetCatalog,
@@ -32,32 +49,6 @@ function summary(
     .filter(({ config }) => groupOfKind(config.kind) === group)
     .map(({ config }) => describe(catalog, config));
   return items.length ? items.join('、') : '—';
-}
-
-/** 規則目前的狀態（預覽以示範值計算）。 */
-function statusOf(
-  catalog: ControlTargetCatalog,
-  rule: AutomationRule,
-  paused: boolean,
-) {
-  if (!rule.published) return '未發布';
-  if (!rule.enabled) return '停用';
-  if (paused) return '全部暫停';
-  const graph = rule.published;
-  if (
-    graph.nodes.some(
-      ({ config }) =>
-        config.kind === 'action' &&
-        !targetValid(catalog, config.pointId, config.arming),
-    )
-  )
-    return '對象無效';
-  const { results } = evaluateTrial(graph, demoInputs(catalog, graph), {});
-  const values = graph.nodes
-    .filter(({ config }) => isActionKind(config.kind))
-    .map(({ id }) => results[id]?.value);
-  if (values.includes(undefined)) return '資料不可用';
-  return values.includes(true) ? '成立' : '未成立';
 }
 
 const timeText = (iso?: string) =>
@@ -71,220 +62,342 @@ const timeText = (iso?: string) =>
       })
     : '—';
 
+/** 控制目標目錄；操作人員沒有完整的設備清單，依各頁畫面快照取得名稱與狀態文字。 */
+function useCatalog(viewOnly: boolean) {
+  const [site] = useState(siteInfo);
+  const screens = useQueries({
+    queries: viewOnly
+      ? site.enabledSubsystems.flatMap(({ id }) => {
+          const pages = site.pagesOf(id).map((page) => page.id);
+          return pages.length ? [pageScreensQuery(id, pages, true)] : [];
+        })
+      : [],
+  });
+  const version = screens.map(({ data }) => data ?? 0).join();
+  return useMemo(() => {
+    // 畫面快照到達後重建
+    void version;
+    return loadCatalog();
+  }, [version]);
+}
+
 /** 連動頁：規則清單與選取規則的編輯。 */
 export function AutomationRules({
   editing,
-  canToggle = true,
   initialRuleId,
+  history,
 }: {
   editing: boolean;
-  /** 可開關連動（工程人員與有「開關連動」權的帳號，含連動總開關） */
-  canToggle?: boolean;
+  /** 清單下方的開關紀錄（由組合處提供，取自操作紀錄） */
+  history?: ReactNode;
   /** 一開始選取的規則（例如從虛擬按鍵建立連動後跳過來） */
   initialRuleId?: string;
 }) {
-  const [catalog] = useState(loadCatalog);
-  const [rules, setRules] = useState(loadRules);
-  const [selected, setSelected] = useState<string | undefined>(
-    () => rules.find(({ id }) => id === initialRuleId)?.id ?? rules[0]?.id,
-  );
-  const rule = rules.find(({ id }) => id === selected);
-  const [paused, setPaused] = useState(loadPaused);
+  const client = useQueryClient();
+  const list = useQuery({ ...rulesQuery, refetchInterval: refreshInterval });
+  const master = useQuery({
+    ...automationSwitchQuery,
+    refetchInterval: refreshInterval,
+  });
+  const session = useQuery(sessionQuery).data;
+  const grants = useQuery(grantsQuery).data;
+  // 工程人員與有「開關連動」權的帳號（含連動總開關）
+  const canToggle =
+    !!grants &&
+    (grants.fullAccess || !!grants.switches?.includes('automationSwitch'));
+  const catalog = useCatalog(!!session && !session.canEngineer);
+  const [samples, setSamples] = useState(loadSampleRules);
+  const [pending, setPending] = useState<readonly AutomationRule[]>([]);
+  const [selected, setSelected] = useState(initialRuleId);
   const [notice, setNotice] = useState('');
-  const [toggles, setToggles] = useState(loadToggles);
-
-  function setEnabled(target: AutomationRule, enabled: boolean) {
-    update(
-      rules.map((item) =>
-        item.id === target.id ? { ...item, enabled } : item,
+  const [failure, setFailure] = useState<{ id: string; text: string }>();
+  // 他人改過的規則重新讀取後，編輯畫面整個換成伺服器的內容
+  const [reloads, setReloads] = useState(0);
+  const write = useMutation({
+    mutationFn: (action: () => Promise<unknown>) => action(),
+    onSettled: () =>
+      Promise.all(
+        [
+          rulesQuery.queryKey,
+          automationSwitchQuery.queryKey,
+          ['operation-log'],
+          ['control-targets'],
+        ].map((queryKey) => client.invalidateQueries({ queryKey })),
       ),
-    );
-    setToggles(recordToggle(target.name, enabled ? '啟用' : '停用'));
-    setNotice(
-      `${currentActor()} 已${enabled ? '啟用' : '停用'}「${target.name}」，已寫入操作紀錄。`,
-    );
+  });
+
+  const stored = list.data ?? [];
+  const rules: readonly AutomationRule[] = [
+    ...stored,
+    ...samples,
+    ...pending.filter(({ id }) => !stored.some((item) => item.id === id)),
+  ];
+  const rule = rules.find(({ id }) => id === selected) ?? rules[0];
+  // 固定目前開啟的規則：清單依名稱排序，改名或他人新增時不可換掉編輯中的規則
+  if (list.data && rule && rule.id !== selected) setSelected(rule.id);
+  const paused = master.data?.paused ?? false;
+
+  function storeSamples(next: readonly AutomationRule[]) {
+    setSamples([...next]);
+    saveSampleRules(next);
+  }
+  const updateSample = (next: AutomationRule) =>
+    storeSamples(samples.map((item) => (item.id === next.id ? next : item)));
+
+  /** 送出寫入；失敗時在該規則旁顯示原因，並回傳錯誤 */
+  async function send(id: string, action: () => Promise<unknown>) {
+    setFailure(undefined);
+    setNotice('');
+    try {
+      await write.mutateAsync(action);
+      return undefined;
+    } catch (error) {
+      setFailure({ id, text: ruleFailure(error) });
+      if (isStale(error)) {
+        setPending((items) => items.filter((item) => item.id !== id));
+        setReloads((count) => count + 1);
+      }
+      return { error };
+    } finally {
+      // 已存到伺服器的新規則改由清單提供
+      const saved = client.getQueryData(rulesQuery.queryKey) ?? [];
+      setPending((items) =>
+        items.filter(({ id }) => !saved.some((item) => item.id === id)),
+      );
+    }
   }
 
-  function update(next: AutomationRule[]) {
-    setRules(next);
-    saveRules(next);
+  async function setEnabled(target: AutomationRule, enabled: boolean) {
+    if (target.sample) return updateSample({ ...target, enabled });
+    const failed = await send(target.id, () =>
+      setRuleEnabled(target.id, target.revision ?? 0, enabled),
+    );
+    if (!failed)
+      setNotice(
+        `${currentActor()} 已${enabled ? '啟用' : '停用'}「${target.name}」，已寫入操作紀錄。`,
+      );
+  }
+
+  async function switchAll(next: boolean) {
+    if (next && !window.confirm('暫停所有連動？暫停期間所有規則都不會執行。'))
+      return;
+    const failed = await send('', () => setAutomationPaused(next));
+    if (!failed)
+      setNotice(
+        `${currentActor()} 已${next ? '暫停所有連動' : '恢復所有連動'}，已寫入操作紀錄。`,
+      );
+  }
+
+  async function save(
+    target: AutomationRule,
+    { name, graph, publish, revision, unsaved }: RuleSaveRequest,
+  ): Promise<RuleSaveOutcome> {
+    if (target.sample) {
+      updateSample({
+        ...target,
+        name,
+        draft: graph,
+        ...(publish && { published: graph }),
+      });
+      return { done: true, problems: [] };
+    }
+    const failed = await send(target.id, async () => {
+      const saved = unsaved
+        ? await saveRuleDraft(target.id, revision, name, graph)
+        : revision;
+      if (publish) await publishRule(target.id, saved);
+    });
+    return { done: !failed, problems: publishProblems(failed?.error) };
+  }
+
+  async function remove(target: AutomationRule) {
+    if (target.sample)
+      storeSamples(samples.filter(({ id }) => id !== target.id));
+    else if (target.revision) {
+      const failed = await send(target.id, () =>
+        deleteRule(target.id, target.revision ?? 0),
+      );
+      if (failed) return;
+    }
+    setPending((items) => items.filter((item) => item.id !== target.id));
+    setSelected(undefined);
   }
 
   return (
     <div className="automation">
       <VirtualButtonsSection
         editing={editing}
-        onOpenRule={(id) => {
-          setRules(loadRules());
-          setSelected(id);
+        rules={samples}
+        onCreateRule={(created) => {
+          storeSamples([...samples, { ...created, sample: true }]);
+          setSelected(created.id);
         }}
       />
-      <section className="panel">
-        <div className="automation__head">
-          <h2>連動規則</h2>
-          {editing && (
-            <button
-              type="button"
-              className="primary"
-              onClick={() => {
-                const next = emptyRule(`新連動 ${rules.length + 1}`);
-                update([...rules, next]);
-                setSelected(next.id);
-              }}
-            >
-              ＋ 新增連動
-            </button>
-          )}
-        </div>
-        <div className="automation__master" data-paused={paused || undefined}>
-          {canToggle ? (
-            <label>
-              <input
-                type="checkbox"
-                role="switch"
-                checked={!paused}
-                onChange={(event) => {
-                  const next = !event.target.checked;
-                  if (
-                    next &&
-                    !window.confirm(
-                      '暫停所有連動？暫停期間所有規則都不會執行，該執行時會寫入「未執行：連動全部暫停」紀錄。',
-                    )
-                  )
-                    return;
-                  setPaused(next);
-                  savePaused(next);
-                  setToggles(
-                    recordToggle('連動總開關', next ? '全部暫停' : '恢復運作'),
-                  );
-                  setNotice(
-                    `${currentActor()} 已${next ? '暫停所有連動' : '恢復所有連動'}，已寫入操作紀錄。`,
-                  );
-                }}
-              />
-              連動總開關：{paused ? '全部暫停' : '運作中'}
-            </label>
-          ) : (
-            <span>連動總開關：{paused ? '全部暫停' : '運作中'}</span>
-          )}
-          {paused && (
-            <small>
-              暫停期間所有規則都不執行，恢復後依當下狀態判斷，不補做。
-            </small>
-          )}
-          <output aria-live="polite">{notice}</output>
-        </div>
-        <p className="hint">
-          當輸入（點位、警報、時段）符合條件時自動控制其他設備；條件解除時可自動復原。手動、排程與連動的控制以最後一次為準。
-        </p>
-        <table className="automation__table">
-          <thead>
-            <tr>
-              <th scope="col">啟用</th>
-              <th scope="col">名稱</th>
-              <th scope="col">輸入</th>
-              <th scope="col">動作</th>
-              <th scope="col">目前狀態</th>
-              <th scope="col">最後觸發</th>
-              <th scope="col">發布</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rules.map((item) => {
-              const status = statusOf(catalog, item, paused);
-              return (
-                <tr
-                  key={item.id}
-                  data-selected={item.id === selected || undefined}
+      {!list.data ? (
+        list.isError ? (
+          <LoadError
+            what="連動規則"
+            error={list.error}
+            onRetry={() => void list.refetch()}
+          />
+        ) : (
+          <LoadingBlock what="連動規則" minHeight={200} />
+        )
+      ) : (
+        <>
+          <section className="panel">
+            <div className="automation__head">
+              <h2>連動規則</h2>
+              {editing && (
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={() => {
+                    const next = emptyRule(`新連動 ${rules.length + 1}`);
+                    setPending([...pending, next]);
+                    setSelected(next.id);
+                  }}
                 >
-                  <td>
-                    {item.published ? (
-                      <input
-                        type="checkbox"
-                        role="switch"
-                        aria-label={`啟用「${item.name}」`}
-                        checked={item.enabled}
-                        disabled={!canToggle}
-                        onChange={(event) =>
-                          setEnabled(item, event.target.checked)
-                        }
-                      />
-                    ) : (
-                      <small title="發布後才能啟用">—</small>
-                    )}
-                  </td>
-                  <th scope="row">
-                    <button
-                      type="button"
-                      className="link-button"
-                      aria-pressed={item.id === selected}
-                      onClick={() => setSelected(item.id)}
-                    >
-                      {item.name}
-                    </button>
-                  </th>
-                  <td>{summary(catalog, item.draft, 'input')}</td>
-                  <td>{summary(catalog, item.draft, 'action')}</td>
-                  <td>
-                    <span className="automation__status" data-status={status}>
-                      {status}
-                    </span>
-                  </td>
-                  <td>{timeText(item.lastTriggered)}</td>
-                  <td>
-                    {!item.published
-                      ? '草稿'
-                      : hasDraft(item)
-                        ? '已發布・有未發布的草稿'
-                        : '已發布'}
-                  </td>
+                  ＋ 新增連動
+                </button>
+              )}
+            </div>
+            <div
+              className="automation__master"
+              data-paused={paused || undefined}
+            >
+              {!master.data ? (
+                <span>
+                  連動總開關：{master.isError ? '無法讀取' : '讀取中'}
+                </span>
+              ) : canToggle ? (
+                <label>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={!paused}
+                    disabled={write.isPending}
+                    onChange={(event) => void switchAll(!event.target.checked)}
+                  />
+                  連動總開關：{paused ? '全部暫停' : '運作中'}
+                </label>
+              ) : (
+                <span>連動總開關：{paused ? '全部暫停' : '運作中'}</span>
+              )}
+              {paused && (
+                <small>
+                  暫停期間所有規則都不執行，恢復後依當下狀態判斷，不補做。
+                </small>
+              )}
+              <output aria-live="polite">{notice}</output>
+            </div>
+            {failure && <p role="alert">{failure.text}</p>}
+            <p className="hint">
+              當輸入（點位、警報、時段）符合條件時自動控制其他設備；條件解除時可自動復原。手動、排程與連動的控制以最後一次為準。
+            </p>
+            <table className="automation__table">
+              <thead>
+                <tr>
+                  <th scope="col">啟用</th>
+                  <th scope="col">名稱</th>
+                  <th scope="col">輸入</th>
+                  <th scope="col">動作</th>
+                  <th scope="col">目前狀態</th>
+                  <th scope="col">最後觸發</th>
+                  <th scope="col">發布</th>
                 </tr>
-              );
-            })}
-            {rules.length === 0 && (
-              <tr>
-                <td colSpan={7}>尚未建立連動規則。</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-        <details className="automation__toggles" open={toggles.length > 0}>
-          <summary>開關紀錄（{toggles.length}）</summary>
-          {toggles.length === 0 ? (
-            <p className="hint">尚無開關紀錄。</p>
-          ) : (
-            <ol>
-              {toggles.slice(0, 10).map((record, index) => (
-                <li key={index}>
-                  <time>{timeText(record.time)}</time>
-                  <strong>{record.actor}</strong>
-                  {record.action}
-                  <span>
-                    {record.target === '連動總開關'
-                      ? '所有連動（總開關）'
-                      : `「${record.target}」`}
-                  </span>
-                </li>
-              ))}
-            </ol>
+              </thead>
+              <tbody>
+                {rules.map((item) => {
+                  const status = ruleStatus(item, {
+                    paused,
+                    // 操作人員的目錄只含部分設備，不在畫面上判斷對象
+                    invalid:
+                      !!session?.canEngineer &&
+                      !!item.published?.nodes.some(
+                        ({ config }) =>
+                          config.kind === 'action' &&
+                          !targetValid(catalog, config.pointId, config.arming),
+                      ),
+                  });
+                  return (
+                    <tr
+                      key={item.id}
+                      data-selected={item.id === rule?.id || undefined}
+                    >
+                      <td>
+                        {!item.published ? (
+                          <small title="發布後才能啟用">—</small>
+                        ) : canToggle ? (
+                          <input
+                            type="checkbox"
+                            role="switch"
+                            aria-label={`啟用「${item.name}」`}
+                            checked={item.enabled}
+                            disabled={write.isPending}
+                            onChange={(event) =>
+                              void setEnabled(item, event.target.checked)
+                            }
+                          />
+                        ) : (
+                          <small>{item.enabled ? '啟用' : '停用'}</small>
+                        )}
+                      </td>
+                      <th scope="row">
+                        <button
+                          type="button"
+                          className="link-button"
+                          aria-pressed={item.id === rule?.id}
+                          onClick={() => setSelected(item.id)}
+                        >
+                          {item.name}
+                        </button>
+                      </th>
+                      <td>{summary(catalog, item.draft, 'input')}</td>
+                      <td>{summary(catalog, item.draft, 'action')}</td>
+                      <td>
+                        <span
+                          className="automation__status"
+                          data-status={status.text}
+                        >
+                          {status.text}
+                        </span>
+                        {status.note && <small>{status.note}</small>}
+                      </td>
+                      <td>{timeText(item.lastTriggered)}</td>
+                      <td>
+                        {!item.published
+                          ? '草稿'
+                          : hasUnpublished(item)
+                            ? '已發布・有未發布的草稿'
+                            : '已發布'}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {rules.length === 0 && (
+                  <tr>
+                    <td colSpan={7}>尚未建立連動規則。</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+            {history}
+          </section>
+          {rule && (
+            <RuleEditor
+              key={`${rule.id}:${reloads}`}
+              catalog={catalog}
+              rule={rule}
+              readOnly={!editing}
+              canToggle={canToggle}
+              busy={write.isPending}
+              onSave={(request) => save(rule, request)}
+              onEnabled={(enabled) => void setEnabled(rule, enabled)}
+              onDelete={() => void remove(rule)}
+            />
           )}
-        </details>
-      </section>
-      {rule && (
-        <RuleEditor
-          key={rule.id}
-          catalog={catalog}
-          rule={rule}
-          readOnly={!editing}
-          onSave={(next) =>
-            update(rules.map((item) => (item.id === next.id ? next : item)))
-          }
-          onDelete={() => {
-            const next = rules.filter(({ id }) => id !== rule.id);
-            update(next);
-            setSelected(next[0]?.id);
-          }}
-        />
+        </>
       )}
     </div>
   );

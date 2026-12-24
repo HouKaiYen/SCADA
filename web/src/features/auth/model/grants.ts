@@ -9,6 +9,8 @@ export type Grants = {
     readonly equipmentId: string;
     readonly actions: readonly string[];
   }[];
+  /** 另外授予的開關權（例如 automationSwitch） */
+  readonly switches?: readonly string[];
 };
 
 export type GrantPlace = {

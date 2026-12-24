@@ -936,3 +936,12 @@
   color: #0f8a6a;
   pointer-events: none;
 }
+
+.automation__status[data-status='已自動暫停'] {
+  background: #fdecea;
+  color: #8a1c1c;
+}
+.automation__table td > small {
+  display: block;
+  overflow-wrap: anywhere;
+}

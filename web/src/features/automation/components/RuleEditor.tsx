@@ -8,32 +8,83 @@ import {
   fromForm,
   toForm,
   validate,
+  type GraphProblem,
   type NodeResult,
   type RuleGraph,
 } from '../model/rule-graph';
-import { createNodeId, hasDraft, type AutomationRule } from '../api/rule-store';
+import {
+  createNodeId,
+  hasUnpublished,
+  sameGraph,
+  type AutomationRule,
+} from '../model/rule';
 import { RuleCanvas } from './RuleCanvas';
 import { RuleFormEditor } from './RuleFormEditor';
 import { TrialSection } from './TrialSection';
 
 type View = 'form' | 'nodes';
 
+export type RuleSaveRequest = {
+  readonly name: string;
+  readonly graph: RuleGraph;
+  readonly publish: boolean;
+  readonly revision: number;
+  /** 草稿需要先儲存 */
+  readonly unsaved: boolean;
+};
+
+export type RuleSaveOutcome = {
+  readonly done: boolean;
+  /** 伺服器發布檢查的問題 */
+  readonly problems: readonly GraphProblem[];
+};
+
+const contentOf = (rule: AutomationRule) => ({
+  revision: rule.revision ?? 0,
+  name: rule.draftName ?? rule.name,
+  graph: rule.draft,
+});
+
+const sameContent = (
+  a: { name: string; graph: RuleGraph },
+  b: { name: string; graph: RuleGraph },
+) => a.name === b.name && sameGraph(a.graph, b.graph);
+
+/** 即時狀態轉成節點圖上的標示。 */
+const liveResults = (
+  state: NonNullable<AutomationRule['state']>,
+): Record<string, NodeResult> =>
+  Object.fromEntries(
+    Object.entries(state.results).map(([id, value]) => [
+      id,
+      { value: value ?? undefined, remaining: state.remaining[id] },
+    ]),
+  );
+
 /** 一條連動規則的編輯：表單與節點兩種檢視編輯同一份規則，可試算、儲存草稿與發布。 */
 export function RuleEditor({
   catalog,
   rule,
   readOnly,
+  canToggle,
+  busy,
   onSave,
+  onEnabled,
   onDelete,
 }: {
   catalog: ControlTargetCatalog;
   rule: AutomationRule;
   readOnly: boolean;
-  onSave: (rule: AutomationRule) => void;
+  canToggle: boolean;
+  busy: boolean;
+  onSave: (request: RuleSaveRequest) => Promise<RuleSaveOutcome>;
+  onEnabled: (enabled: boolean) => void;
   onDelete: () => void;
 }) {
   const nameId = useId();
-  const [name, setName] = useState(rule.name);
+  // 編輯所依據的伺服器內容與修訂號
+  const [base, setBase] = useState(() => contentOf(rule));
+  const [name, setName] = useState(base.name);
   const [graph, setGraph] = useState<RuleGraph>(() =>
     fitCompares(rule.draft, catalog),
   );
@@ -46,16 +97,52 @@ export function RuleEditor({
   const [results, setResults] =
     useState<Readonly<Record<string, NodeResult>>>();
   const [saved, setSaved] = useState('');
+  const [rejected, setRejected] = useState<readonly GraphProblem[]>([]);
+
+  const dirty = !sameContent({ name, graph }, base);
+  const server = contentOf(rule);
+  if (server.revision !== base.revision || !sameContent(server, base)) {
+    // 內容沒被別人改（只是啟停等遞增修訂號、或就是剛存的內容）就跟上；
+    // 編輯中而內容被別人改過時保留舊修訂號，儲存會回 409 再重新讀取
+    if (sameContent(server, base) || sameContent(server, { name, graph }))
+      setBase(server);
+    else if (
+      readOnly ||
+      sameContent(
+        { name, graph },
+        { name: base.name, graph: fitCompares(base.graph, catalog) },
+      )
+    ) {
+      setBase(server);
+      setName(server.name);
+      setGraph(fitCompares(server.graph, catalog));
+      setFormKey((key) => key + 1);
+    }
+  }
+  const unsaved = dirty || (!rule.sample && base.revision === 0);
 
   const problems = validate(
     graph,
     (id) => Boolean(catalog.point(id)),
     (pointId, arming) => targetValid(catalog, pointId, arming),
   );
+  const shownProblems = [
+    ...problems,
+    ...rejected.filter(
+      (problem) =>
+        !problems.some(
+          (item) =>
+            item.nodeId === problem.nodeId && item.text === problem.text,
+        ),
+    ),
+  ];
   const form = view === 'form' ? toForm(graph) : undefined;
-  const dirty =
-    name !== rule.name || JSON.stringify(graph) !== JSON.stringify(rule.draft);
-  const current: AutomationRule = { ...rule, name, draft: graph };
+  const live =
+    rule.state &&
+    rule.published &&
+    sameGraph(graph, fitCompares(rule.published, catalog))
+      ? liveResults(rule.state)
+      : undefined;
   const onResults = useCallback(
     (next: Readonly<Record<string, NodeResult>>) => setResults(next),
     [],
@@ -64,11 +151,23 @@ export function RuleEditor({
   function change(next: RuleGraph) {
     setGraph(fitCompares(next, catalog));
     setSaved('');
+    setRejected([]);
   }
 
-  function save(next: AutomationRule, text: string) {
-    onSave(next);
-    setSaved(text);
+  async function save(publish: boolean) {
+    setSaved('');
+    setRejected([]);
+    // 伺服器會去掉名稱前後空白
+    setName(name.trim());
+    const outcome = await onSave({
+      name: name.trim(),
+      graph,
+      publish,
+      revision: base.revision,
+      unsaved,
+    });
+    setRejected(outcome.problems);
+    if (outcome.done) setSaved(publish ? '已發布。' : '已儲存草稿。');
   }
 
   return (
@@ -120,6 +219,12 @@ export function RuleEditor({
         )}
       </div>
 
+      {(rule.pausedReason || rule.state?.reason) && (
+        <p className="hint" role="status">
+          {(!rule.enabled && rule.pausedReason) || rule.state?.reason}
+        </p>
+      )}
+
       {view === 'form' &&
         (form ? (
           <RuleFormEditor
@@ -145,23 +250,28 @@ export function RuleEditor({
           graph={graph}
           onChange={change}
           readOnly={readOnly}
-          results={trial ? results : undefined}
-          problems={problems}
+          results={trial ? results : live}
+          problems={shownProblems}
         />
       )}
 
       {trial && !readOnly && (
-        <TrialSection catalog={catalog} graph={graph} onResults={onResults} />
+        <TrialSection
+          ruleId={rule.id}
+          catalog={catalog}
+          graph={graph}
+          onResults={onResults}
+        />
       )}
 
       {!readOnly && (
         <>
-          {problems.length > 0 && (
+          {shownProblems.length > 0 && (
             <div className="rule-problems" role="status">
-              <strong>發布前需處理 {problems.length} 個問題</strong>
+              <strong>發布前需處理 {shownProblems.length} 個問題</strong>
               {view === 'form' && <span>（切到節點檢視可看到標示位置）</span>}
               <ul>
-                {problems.slice(0, 6).map((problem, index) => (
+                {shownProblems.slice(0, 6).map((problem, index) => (
                   <li key={index}>{problem.text}</li>
                 ))}
               </ul>
@@ -170,8 +280,8 @@ export function RuleEditor({
           <div className="rule-editor__actions">
             <button
               type="button"
-              disabled={!dirty}
-              onClick={() => save(current, '已儲存草稿。')}
+              disabled={!unsaved || busy || !name.trim()}
+              onClick={() => void save(false)}
             >
               儲存草稿
             </button>
@@ -180,24 +290,21 @@ export function RuleEditor({
               className="primary"
               disabled={
                 problems.length > 0 ||
+                busy ||
                 !name.trim() ||
-                (!dirty && !hasDraft(rule))
+                (!unsaved && !hasUnpublished(rule))
               }
-              onClick={() => save({ ...current, published: graph }, '已發布。')}
+              onClick={() => void save(true)}
             >
               發布
             </button>
-            {rule.published && (
+            {rule.published && canToggle && (
               <label>
                 <input
                   type="checkbox"
                   checked={rule.enabled}
-                  onChange={(event) =>
-                    save(
-                      { ...rule, enabled: event.target.checked },
-                      event.target.checked ? '已啟用。' : '已停用。',
-                    )
-                  }
+                  disabled={busy}
+                  onChange={(event) => onEnabled(event.target.checked)}
                 />
                 啟用
               </label>
@@ -205,6 +312,7 @@ export function RuleEditor({
             <button
               type="button"
               className="danger"
+              disabled={busy}
               onClick={() => {
                 if (window.confirm(`刪除連動規則「${rule.name}」？`))
                   onDelete();

@@ -4,120 +4,124 @@ import {
   valueText,
   type ControlTargetCatalog,
 } from '@/features/control-targets';
+import { previewRule, ruleFailure, type PreviewState } from '../api/rule-api';
 import {
-  dispatches,
-  notices,
-  evaluate,
-  type Evaluation,
+  isActionKind,
   type NodeResult,
   type RuleGraph,
-  type Timers,
-  type Truth,
 } from '../model/rule-graph';
+import { alarmKey, demoInputs, unavailable } from '../model/trial';
 
-type Unavailable = 'unavailable';
-const unavailable: Unavailable = 'unavailable';
-
-type TrialInputs = {
-  readonly points: Readonly<Record<string, number | Unavailable>>;
-  readonly alarms: Readonly<Record<string, Truth>>;
-  /** 時段節點：依目前時間、強制成立、強制不成立 */
-  readonly windows: Readonly<Record<string, 'clock' | 'on' | 'off'>>;
-};
-
-const alarmKey = (source: string, id: string) => `${source}:${id}`;
-
-/** 試算預設值：有狀態的點位取第一個狀態，數值點位為 0，警報未發生。 */
-export function demoInputs(
-  catalog: ControlTargetCatalog,
-  graph: RuleGraph,
-): TrialInputs {
-  const points: Record<string, number> = {};
-  for (const { config } of graph.nodes)
-    if (config.kind === 'point' && config.pointId)
-      points[config.pointId] =
-        catalog.point(config.pointId)?.states?.[0]?.value ?? 0;
-  return { points, alarms: {}, windows: {} };
-}
-
-export function evaluateTrial(
-  graph: RuleGraph,
-  inputs: TrialInputs,
-  timers: Timers,
-  now = new Date(),
-): Evaluation {
-  return evaluate(
-    graph,
-    {
-      point: (id) => {
-        // 試算中才加入的點位先以 0 計算
-        if (!(id in inputs.points)) return 0;
-        const value = inputs.points[id];
-        return value === unavailable ? undefined : value;
-      },
-      alarm: (source, id) => {
-        const key = alarmKey(source, id);
-        return key in inputs.alarms ? inputs.alarms[key] : false;
-      },
-      now,
-      window: (nodeId) => {
-        const mode = inputs.windows[nodeId];
-        return mode === 'on' ? true : mode === 'off' ? false : undefined;
-      },
-    },
-    timers,
-  );
-}
+type Unavailable = typeof unavailable;
 
 type LogEntry = { readonly time: string; readonly text: string };
 
-/** 試算：手動指定輸入，每秒重新計算，列出會送出的動作；不送出任何控制。 */
+/** 試算要送給伺服器的輸入：每個輸入節點都帶指定值，不沿用現場讀值。 */
+function requestInputs(
+  graph: RuleGraph,
+  inputs: ReturnType<typeof demoInputs>,
+) {
+  const points: Record<string, number | null> = {};
+  const alarms: Record<string, boolean | null> = {};
+  const window: Record<string, boolean> = {};
+  for (const { id, config } of graph.nodes) {
+    if (config.kind === 'point' && config.pointId) {
+      const value = inputs.points[config.pointId] ?? 0;
+      points[config.pointId] = value === unavailable ? null : value;
+    } else if (config.kind === 'alarm' && config.id) {
+      const key = alarmKey(config.source, config.id);
+      alarms[key] = key in inputs.alarms ? (inputs.alarms[key] ?? null) : false;
+    } else if (config.kind === 'time') {
+      const mode = inputs.windows[id];
+      if (mode === 'on' || mode === 'off') window[id] = mode === 'on';
+    }
+  }
+  return { points, alarms, window };
+}
+
+/** 試算：手動指定輸入，每秒由伺服器重新判斷，列出會送出的動作；不送出任何控制。 */
 export function TrialSection({
+  ruleId,
   catalog,
   graph,
   onResults,
 }: {
+  ruleId: string;
   catalog: ControlTargetCatalog;
   graph: RuleGraph;
   onResults: (results: Readonly<Record<string, NodeResult>>) => void;
 }) {
   const [inputs, setInputs] = useState(() => demoInputs(catalog, graph));
   const [log, setLog] = useState<readonly LogEntry[]>([]);
-  const last = useRef<Evaluation | undefined>(undefined);
+  const [failure, setFailure] = useState('');
+  const last = useRef<PreviewState | undefined>(undefined);
 
   useEffect(() => {
-    const tick = () => {
-      const previous = last.current;
-      const next = evaluateTrial(graph, inputs, previous?.timers ?? {});
-      last.current = next;
-      onResults(next.results);
-      if (!previous) return;
-      const sent = dispatches(graph, previous.results, next.results);
-      const noted = notices(graph, previous.results, next.results);
-      if (sent.length + noted.length === 0) return;
-      const time = new Date().toLocaleTimeString('zh-TW', { hour12: false });
-      setLog((entries) =>
-        [
-          ...sent.map((item) => ({
-            time,
-            text: `${item.when === 'onTrue' ? '成立' : '解除'}：${
-              catalog.point(item.pointId)?.label ?? item.pointId
-            }${item.arming ? ' 警報開關' : ''} → ${valueText(catalog, item.pointId, item.value, item.arming)}`,
-          })),
-          ...noted.map((item) => ({
-            time,
-            text: item.level
-              ? `${item.when === 'onTrue' ? `產生${item.level}警報` : '警報恢復'}：${item.text}（由連動觸發）`
-              : `寫入操作紀錄：${item.text}（${item.when === 'onTrue' ? '成立' : '解除'}，由連動觸發）`,
-          })),
-          ...entries,
-        ].slice(0, 20),
-      );
+    let stopped = false;
+    let busy = false;
+    const tick = async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        const previous = last.current;
+        const next = await previewRule(ruleId, {
+          definition: graph,
+          ...requestInputs(graph, inputs),
+          ...(previous && { previous }),
+        });
+        if (stopped) return;
+        setFailure('');
+        last.current = {
+          results: Object.fromEntries(
+            graph.nodes
+              .filter(({ config }) => isActionKind(config.kind))
+              .map(({ id }) => [id, next.results[id] ?? null])
+              .filter(([, value]) => typeof value !== 'number'),
+          ),
+          timers: next.timers,
+        };
+        onResults(
+          Object.fromEntries(
+            Object.entries(next.results).map(([id, value]) => [
+              id,
+              { value: value ?? undefined, remaining: next.remaining[id] },
+            ]),
+          ),
+        );
+        // 第一次只建立起始狀態，不算觸發
+        if (!previous) return;
+        if (next.dispatches.length + next.notices.length === 0) return;
+        const time = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+        setLog((entries) =>
+          [
+            ...next.dispatches.map((item) => ({
+              time,
+              text: `${item.onTrue ? '成立' : '解除'}：${
+                catalog.point(item.pointId)?.label ?? item.pointId
+              }${item.arming ? ' 警報開關' : ''} → ${valueText(catalog, item.pointId, item.value, item.arming)}`,
+            })),
+            ...next.notices.map((item) => ({
+              time,
+              text: item.level
+                ? `${item.onTrue ? `產生${item.level}警報` : '警報恢復'}：${item.text}（由連動觸發）`
+                : `寫入操作紀錄：${item.text}（${item.onTrue ? '成立' : '解除'}，由連動觸發）`,
+            })),
+            ...entries,
+          ].slice(0, 20),
+        );
+      } catch (error) {
+        if (!stopped) setFailure(ruleFailure(error));
+      } finally {
+        busy = false;
+      }
     };
-    tick();
-    const timer = window.setInterval(tick, 1000);
-    return () => window.clearInterval(timer);
-  }, [catalog, graph, inputs, onResults]);
+    void tick();
+    const timer = window.setInterval(() => void tick(), 1000);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+  }, [ruleId, catalog, graph, inputs, onResults]);
 
   const pointIds = [
     ...new Set(
@@ -245,6 +249,7 @@ export function TrialSection({
           <p className="hint">規則還沒有輸入。</p>
         )}
       </div>
+      {failure && <p role="alert">{failure}</p>}
       <h5>會送出的動作與紀錄</h5>
       <ol className="rule-trial__log" aria-live="polite">
         {log.map((entry, index) => (

@@ -36,7 +36,7 @@ import {
   type RuleGraph,
   type RuleNode,
 } from '../model/rule-graph';
-import { createNodeId } from '../api/rule-store';
+import { createNodeId } from '../model/rule';
 import { NodeInspector } from './NodeInspector';
 import { WireMenu } from './WireMenu';
 
