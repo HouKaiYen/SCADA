@@ -47,16 +47,6 @@ internal sealed record EquipmentSchedule(Guid PointId, ScheduleSlot[] Slots, Day
             double.IsFinite(value) && (accepts?.Invoke(action.Op, value) ?? true));
     }
 
-    /// <summary>首次時間加上每週重複的排程（appsettings 設定）；時間依首次時間的時差。</summary>
-    public static EquipmentSchedule FromFirstAt(Guid pointId, double value, DateTimeOffset firstAt, bool weekly,
-        DateOnly[] holidays)
-    {
-        TimeZoneInfo zone = TimeZoneInfo.CreateCustomTimeZone("fixed", firstAt.Offset, null, null);
-        DateOnly date = DateOnly.FromDateTime(firstAt.DateTime);
-        return new(pointId, [new(TimeOnly.FromDateTime(firstAt.DateTime), false, value)],
-            weekly ? [firstAt.DayOfWeek] : [], weekly ? null : date, holidays, zone, firstAt);
-    }
-
     /// <summary>from（含）之後的時間點，依時間遞增；同一時刻只有一個。</summary>
     public IEnumerable<ScheduledOccurrence> From(DateTimeOffset from)
     {

@@ -9,8 +9,8 @@
 
 ## 2. 排程（`ScheduleRunRelations`）
 
-- [ ] 2.1 執行紀錄拆欄並外鍵到排程，由既有文字鍵轉換；重新啟動不重複、刪除排程後操作紀錄保留、執行途中刪除不送控制。更新 `equipment-control.mjs`、`equipment-schedule.mjs`，補 BDD。
-- [ ] 2.2 移除設定檔排程，仍有設定時於啟動記錄警告；既有測試改由排程 API 建立。
+- [x] 2.1 執行紀錄拆欄並外鍵到排程，由既有文字鍵轉換；重新啟動不重複、刪除排程後操作紀錄保留、執行途中刪除不送控制。更新 `equipment-control.mjs`、`equipment-schedule.mjs`，補 BDD。
+- [x] 2.2 移除設定檔排程，仍有設定時於啟動記錄警告；既有測試改由排程 API 建立。
 
 ## 3. 可靠度（`ReliabilityByEquipment`）
 

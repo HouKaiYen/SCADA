@@ -183,13 +183,12 @@ export async function verifyEquipmentControl(client, url, administrator) {
   assert.equal((await post(schedule + '/revisions?revision=2', {})).status, 401);
   assert.equal((await patch(schedule + '?revision=2', { enabled: true })).status, 401);
   assert.equal((await post(schedule + '/revisions?revision=2', {}, viewer)).status, 403);
-  const managedRunId = 'managed:' + scheduleId.replaceAll('-', '') + ':' + run.replaceAll('-', '');
   const rejectedState = await client.query(
     'SELECT "Revision", "Published", "Enabled" FROM scada_managed_schedules WHERE "Id" = $1', [scheduleId],
   );
   assert.deepEqual(rejectedState.rows, [{ Revision: 2, Published: null, Enabled: false }]);
   const rejectedRuns = await client.query(
-    'SELECT 1 FROM scada_equipment_schedule_runs WHERE "ScheduleId" = $1', [managedRunId],
+    'SELECT 1 FROM scada_equipment_schedule_runs WHERE "ScheduleId" = $1', [scheduleId],
   );
   assert.equal(rejectedRuns.rowCount, 0);
   assert.equal((await post(schedule + '/revisions?revision=2', {}, administrator)).status, 201);
@@ -208,8 +207,9 @@ export async function verifyEquipmentControl(client, url, administrator) {
   let executions;
   for (let attempt = 0; attempt < 800; attempt++) {
     executions = await client.query(
-      'SELECT "CommandId" FROM scada_equipment_schedule_runs WHERE "ScheduleId" = $1',
-      [managedRunId],
+      `SELECT "CommandId" FROM scada_equipment_schedule_runs
+       WHERE "ScheduleId" = $1 AND "PointId" = $2 AND "Kind" = 'control'`,
+      [scheduleId, run],
     );
     if (executions.rows[0]?.CommandId) break;
     await new Promise(resolve => setTimeout(resolve, 100));
@@ -222,6 +222,12 @@ export async function verifyEquipmentControl(client, url, administrator) {
   assert.equal(disabledBody.revision, 5);
   assert.equal(disabledBody.published.targets[0].pointId, run);
   assert.equal((await fetch(url + schedule + '?revision=5', { method: 'DELETE', headers: { Cookie: administrator } })).status, 204);
+  // 刪除排程一併移除執行紀錄；操作紀錄仍保留控制結果與排程名稱
+  assert.equal((await client.query(
+    'SELECT 1 FROM scada_equipment_schedule_runs WHERE "ScheduleId" = $1', [scheduleId])).rowCount, 0);
+  const history = await client.query(
+    'SELECT "SourceName" FROM scada_equipment_control_audit WHERE "Id" = $1', [executions.rows[0].CommandId]);
+  assert.deepEqual(history.rows, [{ SourceName: 'BDD 排風機' }]);
   const { rows: scheduleAudit } = await client.query(
     'SELECT "Operation", "Actor", "StatusCode" FROM scada_audit_events WHERE "Target" = $1',
     [scheduleId],
