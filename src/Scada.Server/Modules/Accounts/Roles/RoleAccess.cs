@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
+using Scada.Server.Modules.Accounts.Visitors;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Site;
 
@@ -9,7 +10,7 @@ namespace Scada.Server.Modules.Accounts.Roles;
 
 /// <summary>
 /// 依角色目前的授權判斷可做什麼。工程人員不受限；其他角色依「子系統授權＋設備例外」即時展開，
-/// 因此子系統之後新增的設備與頁面自動沿用授權。
+/// 因此子系統之後新增的設備與頁面自動沿用授權。免登入查看的訪客只能查看開放的子系統，由這裡集中判斷。
 /// </summary>
 internal sealed class RoleAccess(ScadaDbContext database)
 {
@@ -52,6 +53,10 @@ internal sealed class RoleAccess(ScadaDbContext database)
     /// <summary>子系統層級的動作（例如點位與設備設定）。</summary>
     public async Task<bool> CanOnSubsystemAsync(ClaimsPrincipal principal, string subsystemId, string action, CancellationToken token)
     {
+        if (VisitorPrincipal.Is(principal))
+        {
+            return action == RoleActions.View && (await VisitorSubsystemsAsync(principal, token)).Contains(subsystemId);
+        }
         string? role = await CurrentRoleAsync(principal, token);
         return role == AccountsModule.Engineer
             || (role is not null && await HasSubsystemActionAsync(role, subsystemId, RoleActions.View, token)
@@ -68,6 +73,12 @@ internal sealed class RoleAccess(ScadaDbContext database)
 
     public async Task<bool> CanViewPageAsync(ClaimsPrincipal principal, string slug, CancellationToken token)
     {
+        if (VisitorPrincipal.Is(principal))
+        {
+            return TrySplitSlug(slug, out string open, out Guid linked)
+                && (await VisitorSubsystemsAsync(principal, token)).Contains(open)
+                && await database.Set<SiteSubsystemPage>().AnyAsync(link => link.SubsystemId == open && link.PageId == linked, token);
+        }
         string? role = await CurrentRoleAsync(principal, token);
         if (role is null)
         {
@@ -103,6 +114,10 @@ internal sealed class RoleAccess(ScadaDbContext database)
     /// <summary>可查看的子系統；null 代表不受限（工程人員）。</summary>
     public async Task<string[]?> VisibleSubsystemsAsync(ClaimsPrincipal principal, CancellationToken token)
     {
+        if (VisitorPrincipal.Is(principal))
+        {
+            return await VisitorSubsystemsAsync(principal, token);
+        }
         string? role = await CurrentRoleAsync(principal, token);
         if (role is null)
         {
@@ -127,6 +142,28 @@ internal sealed class RoleAccess(ScadaDbContext database)
             .Where(link => subsystems.Contains(link.SubsystemId)).ToListAsync(token);
         return [.. links.Select(link => Slug(link.SubsystemId, link.PageId))];
     }
+
+    /// <summary>能否查看設備：有帳號者依角色查看權，訪客依開放的子系統。</summary>
+    public async Task<bool> CanViewEquipmentAsync(ClaimsPrincipal principal, Guid equipmentId, CancellationToken token)
+    {
+        if (!VisitorPrincipal.Is(principal))
+        {
+            return await CanOnEquipmentAsync(principal.Identity!.Name!, equipmentId, RoleActions.View, token);
+        }
+        string[] open = await VisitorSubsystemsAsync(principal, token);
+        return await database.Set<EquipmentItem>().AnyAsync(item => item.Id == equipmentId && open.Contains(item.SubsystemId), token);
+    }
+
+    /// <summary>屬於這些子系統設備的點位。</summary>
+    public async Task<HashSet<Guid>> PointsInAsync(IReadOnlyCollection<Guid> points, string[] subsystems, CancellationToken token) =>
+        [.. await (
+            from point in database.Set<EquipmentPoint>().AsNoTracking()
+            join equipment in database.Set<EquipmentItem>() on point.EquipmentId equals equipment.Id
+            where points.Contains(point.PointId) && subsystems.Contains(equipment.SubsystemId)
+            select point.PointId).ToArrayAsync(token)];
+
+    private Task<string[]> VisitorSubsystemsAsync(ClaimsPrincipal visitor, CancellationToken token) =>
+        PublicSubsystemsAsync(VisitorPrincipal.SourceOf(visitor), token);
 
     internal static string Slug(string subsystemId, Guid pageId) => $"{subsystemId}-{pageId:D}";
 

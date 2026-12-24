@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.SignalR;
 using Scada.Server.Modules.Accounts;
+using Scada.Server.Modules.Accounts.Visitors;
 using Scada.Server.Modules.Screens;
 using Connection = Scada.Server.Modules.Realtime.RealtimeSubscriptions.Connection;
 
@@ -11,7 +12,7 @@ namespace Scada.Server.Modules.Realtime;
 /// 一秒內的多次變化因此合併為一次。沒有人訂閱時不查詢。
 /// </summary>
 internal sealed partial class OverviewWorker(IHubContext<RealtimeHub> hub, RealtimeSubscriptions subscriptions,
-    AccountSessions sessions, IServiceScopeFactory scopes, TimeProvider clock, ILogger<OverviewWorker> logger)
+    AccountSessions sessions, VisitorConnections visitors, IServiceScopeFactory scopes, TimeProvider clock, ILogger<OverviewWorker> logger)
     : BackgroundService
 {
     private readonly Dictionary<string, (Connection Connection, string Content)> sent = [];
@@ -35,7 +36,7 @@ internal sealed partial class OverviewWorker(IHubContext<RealtimeHub> hub, Realt
     private async Task PublishAsync(CancellationToken stoppingToken)
     {
         KeyValuePair<string, Connection>[] viewers = [.. subscriptions.Connections
-            .Where(item => item.Value.Screen == OverviewService.Screen && sessions.CanView(item.Value.Principal))];
+            .Where(item => item.Value.Screen == OverviewService.Screen && CanView(item.Value.Principal))];
         foreach (string gone in sent.Keys.Except(viewers.Select(item => item.Key)).ToArray())
         {
             sent.Remove(gone);
@@ -48,10 +49,11 @@ internal sealed partial class OverviewWorker(IHubContext<RealtimeHub> hub, Realt
         using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(5));
         CancellationToken token = timeout.Token;
+        IReadOnlyCollection<string> dropped = await visitors.EnforceAsync(token);
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
         OverviewService overviews = scope.ServiceProvider.GetRequiredService<OverviewService>();
         Overview all = await overviews.SummarizeAsync(token);
-        foreach ((string id, Connection connection) in viewers)
+        foreach ((string id, Connection connection) in viewers.Where(item => !dropped.Contains(item.Key)))
         {
             Overview visible = await overviews.VisibleToAsync(connection.Principal, all, token);
             string content = JsonSerializer.Serialize(visible);
@@ -59,13 +61,16 @@ internal sealed partial class OverviewWorker(IHubContext<RealtimeHub> hub, Realt
             {
                 continue;
             }
-            if (sessions.CanView(connection.Principal) && subscriptions.IsCurrent(id, connection))
+            if (CanView(connection.Principal) && subscriptions.IsCurrent(id, connection))
             {
                 await hub.Clients.Client(id).SendAsync("OverviewChanged", visible, token);
                 sent[id] = (connection, content);
             }
         }
     }
+
+    private bool CanView(System.Security.Claims.ClaimsPrincipal principal) =>
+        VisitorPrincipal.Is(principal) || sessions.CanView(principal);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Could not send the realtime monitoring overview.")]
     private static partial void LogPublishFailed(ILogger logger, Exception error);

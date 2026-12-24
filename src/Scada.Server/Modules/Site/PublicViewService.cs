@@ -1,11 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
+using Scada.Server.Modules.Realtime;
 
 namespace Scada.Server.Modules.Site;
 
 /// <summary>免登入查看設定（開放的子系統、內部網段與排除位址）的讀取與整份替換。</summary>
-internal sealed class PublicViewService(ScadaDbContext database)
+internal sealed class PublicViewService(ScadaDbContext database, IRealtimeUpdates updates)
 {
     private const int MaxNetworks = 100;
     private const int MaxDescriptionLength = 128;
@@ -79,6 +80,8 @@ internal sealed class PublicViewService(ScadaDbContext database)
             update => update.SetProperty(item => item.PublicViewRevision, revision + 1), token);
         await transaction.CommitAsync(token);
         database.ChangeTracker.Clear();
+        // 開放範圍或網段改變：訪客連線立即中斷，重新連線時依新設定判斷
+        updates.DisconnectVisitors();
         return OperationResult.Completed(await ReadAsync(token));
     }
 

@@ -33,7 +33,9 @@ internal sealed partial class ScreenSnapshotService(ScadaDbContext database, Equ
         return true;
     }
 
-    public async Task<OperationResult> PageSnapshotAsync(string screen, string subsystemId, Guid pageId, CancellationToken token)
+    /// <summary>訪客不帶警報開關的下一次排程：該排程可能包含未開放子系統的設備。</summary>
+    public async Task<OperationResult> PageSnapshotAsync(string screen, string subsystemId, Guid pageId, bool visitor,
+        CancellationToken token)
     {
         if (!await database.Set<SiteSubsystemPage>().AnyAsync(link => link.SubsystemId == subsystemId && link.PageId == pageId, token))
         {
@@ -62,11 +64,12 @@ internal sealed partial class ScreenSnapshotService(ScadaDbContext database, Equ
             [.. readings.Where(item => item.Enabled && item.Sample?.Quality == PointDecoder.Indeterminate)
                 .Select(item => item.PointId)], token);
 
+        IReadOnlyList<ArmingState> arming = await pointArming.ReadAsync(equipmentIds, token);
         return OperationResult.Completed(new
         {
             screen,
             equipment,
-            arming = await pointArming.ReadAsync(equipmentIds, token),
+            arming = visitor ? [.. arming.Select(item => item with { Next = null })] : arming,
             samples = readings.Select(item => new
             {
                 item.PointId,

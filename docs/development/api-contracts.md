@@ -19,6 +19,9 @@
 | `PUT /api/accounts/{username}/role` | 工程人員送 `{roleId}` 指派角色，成功為 200。改派最後一位工程人員會回傳 409 |
 | `DELETE /api/sessions/current` | 登入後可呼叫，成功為 204 並清除 Cookie |
 | `GET /api/sessions/current` | `{username,control,import,passwordChangeRecommended}`，`username` 為目前登入的帳號 |
+| `GET /api/visitor-access` | 不需登入。`{subsystems}`：這個來源不登入可以查看的子系統；外部連線、沒有內部網段或沒有開放項目時為空陣列 |
+| `POST /api/visitor-sessions` | 不需登入。符合條件時清除失效的登入 Cookie 並回 204，不符合為 401。之後不帶登入 Cookie 的查詢視為訪客，只能呼叫標示 `AllowVisitor` 的查詢端點，內容依開放的子系統過濾 |
+| `GET`、`PUT /api/site/public-view` | 限工程人員。`{revision,subsystems,networks:[{network,excluded,description}]}`；開放的子系統須已啟用，版本衝突 409，格式錯誤 400 |
 | `GET /api/capabilities` | 目前工作階段的 `{roleId,manageRoles,fullAccess,subsystems,devices,switches}`，授權內容同角色明細 |
 | `GET /api/licensing/request` | 管理員下載授權申請 JSON |
 | `GET /api/licensing/status` | 管理員查詢授權狀態或額度 |

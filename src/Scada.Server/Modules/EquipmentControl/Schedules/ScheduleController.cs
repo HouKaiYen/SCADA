@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Audit;
 using Scada.Server.Modules.Accounts;
+using Scada.Server.Modules.Accounts.Visitors;
 
 namespace Scada.Server.Modules.EquipmentControl.Schedules;
 
@@ -14,28 +15,33 @@ internal sealed class ScheduleController(ScheduleService schedules, ScheduleCata
     /// <summary>可查看的排程清單；沒有任何子系統查看權為 403。</summary>
     [HttpGet]
     [AllowViewing]
+    [AllowVisitor]
     public async Task<IResult> ListAsync(CancellationToken token)
     {
         return await access.VisibleSubsystemsAsync(User, token) is { Length: 0 }
             ? Results.StatusCode(StatusCodes.Status403Forbidden)
-            : Results.Ok(await catalog.ListAsync(User.Identity!.Name!, token));
+            : Results.Ok(await catalog.ListAsync(User, token));
     }
 
     /// <summary>草稿未來 days 天（1–31，預設 7）的執行時間點。</summary>
     [HttpGet("{id:guid}/occurrences")]
     [AllowViewing]
+    [AllowVisitor]
     public async Task<IResult> OccurrencesAsync([FromRoute] Guid id, [FromQuery] int? days, CancellationToken token)
     {
         return days is < 1 or > 31
             ? Results.BadRequest()
-            : await catalog.OccurrencesAsync(id, User.Identity!.Name!, days ?? 7, token);
+            : await catalog.OccurrencesAsync(id, User, days ?? 7, token);
     }
 
     [HttpGet("{id:guid}")]
     [AllowViewing]
+    [AllowVisitor]
     public Task<IResult> GetAsync([FromRoute] Guid id, CancellationToken token)
     {
-        return schedules.ExecuteAsync(id, User.Identity!.Name!, "view", 0, null, token);
+        return VisitorPrincipal.Is(User)
+            ? catalog.PublishedAsync(id, User, token)
+            : schedules.ExecuteAsync(id, User.Identity!.Name!, "view", 0, null, token);
     }
 
     [HttpPut("{id:guid}/draft")]

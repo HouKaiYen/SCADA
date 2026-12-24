@@ -17,6 +17,7 @@ internal static class AccountsModule
     internal const string CredentialRequests = "credential-requests";
     internal const string InitialPasswordSession = "scada-initial-password";
     internal const string SessionExpiredCode = "sessionExpired";
+    internal const string SessionCookie = "__Host-scada-session";
     private const string SessionExpiredKey = "scada-session-expired";
 
     public static void AddAccounts(this IServiceCollection services)
@@ -58,7 +59,7 @@ internal static class AccountsModule
         });
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
         {
-            options.Cookie.Name = "__Host-scada-session";
+            options.Cookie.Name = SessionCookie;
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             options.Cookie.SameSite = SameSiteMode.Strict;
             // 期限由 AccountSessions 判斷（到期後開著的畫面仍可查看），Cookie 本身不能先失效。

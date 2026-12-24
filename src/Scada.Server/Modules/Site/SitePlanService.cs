@@ -49,6 +49,11 @@ internal sealed class SitePlanService(ScadaDbContext database, TimeProvider cloc
         return OperationResult.Created(new { plan.Id, plan.Name, plan.Width, plan.Height });
     }
 
+    /// <summary>是否有這些子系統的頁面使用這張圖。</summary>
+    public Task<bool> IsUsedByAsync(Guid id, string[] subsystems, CancellationToken token) =>
+        database.Set<SitePage>().AnyAsync(page => page.PlanId == id && database.Set<SiteSubsystemPage>()
+            .Any(link => link.PageId == page.Id && subsystems.Contains(link.SubsystemId)), token);
+
     public Task<SitePlan?> FindAsync(Guid id, CancellationToken token) =>
         database.Set<SitePlan>().AsNoTracking().SingleOrDefaultAsync(plan => plan.Id == id, token);
 }

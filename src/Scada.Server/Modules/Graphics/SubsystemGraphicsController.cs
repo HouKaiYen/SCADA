@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Api;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Accounts.Roles;
+using Scada.Server.Modules.Accounts.Visitors;
 using Scada.Server.Modules.Audit;
 
 namespace Scada.Server.Modules.Graphics;
@@ -15,10 +16,13 @@ internal sealed class SubsystemGraphicsController(SubsystemGraphicsService graph
 {
     [HttpGet("pages/{pageId:guid}")]
     [AllowViewing]
+    [AllowVisitor]
     public async Task<IResult> GetLayoutAsync([FromRoute] string subsystemId, [FromRoute] Guid pageId, CancellationToken token)
     {
         return await access.CanViewPageAsync(User, RoleAccess.Slug(subsystemId, pageId), token)
-            ? await graphics.GetLayoutAsync(subsystemId, pageId, token).ToHttpAsync() : Results.StatusCode(403);
+            ? await graphics.GetLayoutAsync(subsystemId, pageId,
+                VisitorPrincipal.Is(User) ? await access.VisibleSubsystemsAsync(User, token) : null, token).ToHttpAsync()
+            : Results.StatusCode(403);
     }
 
     [HttpPut("pages/{pageId:guid}")]
@@ -32,6 +36,7 @@ internal sealed class SubsystemGraphicsController(SubsystemGraphicsService graph
 
     [HttpGet("settings")]
     [AllowViewing]
+    [AllowVisitor]
     public async Task<IResult> GetSettingsAsync([FromRoute] string subsystemId, CancellationToken token)
     {
         return await access.CanOnSubsystemAsync(User, subsystemId, RoleActions.View, token)

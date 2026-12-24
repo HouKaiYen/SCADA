@@ -1,6 +1,9 @@
 using System.Text.Json;
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
+using Scada.Server.Modules.Accounts.Roles;
+using Scada.Server.Modules.Accounts.Visitors;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Points;
 
@@ -22,21 +25,15 @@ internal sealed record ScheduleOccurrenceView(DateTimeOffset At, bool Holiday, S
 
 /// <summary>排程清單與草稿的未來執行時間；查看權限與單筆排程相同。</summary>
 internal sealed class ScheduleCatalog(ScadaDbContext database, IConfiguration configuration, TimeProvider clock,
-    ScheduleService schedules, UpcomingSchedules upcoming)
+    ScheduleService schedules, UpcomingSchedules upcoming, RoleAccess access)
 {
-    /// <summary>帳號可查看的排程（全部對象都有查看權），依名稱排序。</summary>
-    public async Task<IReadOnlyList<ScheduleListItem>> ListAsync(string actor, CancellationToken token)
+    /// <summary>
+    /// 可查看的排程（全部對象都有查看權），依名稱排序。訪客只看得到已發布的內容，未發布的草稿不回傳。
+    /// </summary>
+    public async Task<IReadOnlyList<ScheduleListItem>> ListAsync(ClaimsPrincipal principal, CancellationToken token)
     {
-        List<(ManagedSchedule Row, ScheduleService.Definition Draft, ScheduleService.Definition? Published)> visible = [];
-        foreach (ManagedSchedule row in await database.Set<ManagedSchedule>().AsNoTracking().ToListAsync(token))
-        {
-            ScheduleService.Definition draft = ScheduleService.Read(row.Draft, configuration)!;
-            ScheduleService.Definition? published = ScheduleService.Read(row.Published, configuration);
-            if (await schedules.CanViewAsync(actor, draft, published, token))
-            {
-                visible.Add((row, draft, published));
-            }
-        }
+        List<(ManagedSchedule Row, ScheduleService.Definition Draft, ScheduleService.Definition? Published)> visible =
+            await VisibleAsync(principal, token);
 
         Guid[] points = [.. visible.SelectMany(item => item.Draft.Targets.Concat(item.Published?.Targets ?? []))
             .Select(target => target.PointId).Distinct()];
@@ -84,21 +81,31 @@ internal sealed class ScheduleCatalog(ScadaDbContext database, IConfiguration co
         return [.. result.OrderBy(item => item.Draft.Name, StringComparer.Ordinal).ThenBy(item => item.Id)];
     }
 
-    /// <summary>草稿自現在起 days 天內的執行時間點，含假日例外；找不到排程為 404、無查看權為 403。</summary>
-    public async Task<IResult> OccurrencesAsync(Guid id, string actor, int days, CancellationToken token)
-    {
-        ManagedSchedule? row = await database.Set<ManagedSchedule>().AsNoTracking()
-            .SingleOrDefaultAsync(item => item.Id == id, token);
-        if (row is null)
-        {
-            return Results.NotFound();
-        }
+    /// <summary>可查看的排程識別碼；控制紀錄只向訪客顯示這些排程的名稱與下一次執行。</summary>
+    public async Task<IReadOnlySet<Guid>> VisibleIdsAsync(ClaimsPrincipal principal, CancellationToken token) =>
+        (await VisibleAsync(principal, token)).Select(item => item.Row.Id).ToHashSet();
 
-        ScheduleService.Definition draft = ScheduleService.Read(row.Draft, configuration)!;
-        if (!await schedules.CanViewAsync(actor, draft, ScheduleService.Read(row.Published, configuration), token))
+    /// <summary>訪客查看單一排程：只有已發布的內容。</summary>
+    public async Task<IResult> PublishedAsync(Guid id, ClaimsPrincipal visitor, CancellationToken token)
+    {
+        (IResult? rejected, ManagedSchedule? row, ScheduleService.Definition? content) = await FindAsync(id, visitor, token);
+        if (rejected is not null)
         {
-            return Results.StatusCode(StatusCodes.Status403Forbidden);
+            return rejected;
         }
+        ScheduleService.Definition published = content! with { FirstAt = null };
+        return Results.Ok(new { row!.Id, row.Revision, row.Enabled, draft = published, published });
+    }
+
+    /// <summary>草稿（訪客為已發布內容）自現在起 days 天內的執行時間點，含假日例外；找不到排程為 404、無查看權為 403。</summary>
+    public async Task<IResult> OccurrencesAsync(Guid id, ClaimsPrincipal principal, int days, CancellationToken token)
+    {
+        (IResult? rejected, _, ScheduleService.Definition? content) = await FindAsync(id, principal, token);
+        if (rejected is not null)
+        {
+            return rejected;
+        }
+        ScheduleService.Definition draft = content!;
 
         EquipmentSchedule[] targets = await ScheduleService.ResolveAsync(database, configuration, draft, token);
         DateTimeOffset now = clock.GetUtcNow(), end = now.AddDays(days);
@@ -110,6 +117,58 @@ internal sealed class ScheduleCatalog(ScadaDbContext database, IConfiguration co
                 [.. group.Select(entry => new ScheduleOccurrenceAction(Kind(entry.target.Kind), entry.target.PointId,
                     entry.item.Value, entry.item.Valid))]))
             .ToArray());
+    }
+
+    private async Task<List<(ManagedSchedule Row, ScheduleService.Definition Draft, ScheduleService.Definition? Published)>>
+        VisibleAsync(ClaimsPrincipal principal, CancellationToken token)
+    {
+        List<(ManagedSchedule, ScheduleService.Definition, ScheduleService.Definition?)> visible = [];
+        foreach (ManagedSchedule row in await database.Set<ManagedSchedule>().AsNoTracking().ToListAsync(token))
+        {
+            ScheduleService.Definition draft = ScheduleService.Read(row.Draft, configuration)!;
+            ScheduleService.Definition? published = ScheduleService.Read(row.Published, configuration);
+            if (!VisitorPrincipal.Is(principal))
+            {
+                if (await schedules.CanViewAsync(principal.Identity!.Name!, draft, published, token))
+                {
+                    visible.Add((row, draft, published));
+                }
+            }
+            else if (published is not null && await VisitorCanViewAsync(principal, draft, published, token))
+            {
+                visible.Add((row, published, published));
+            }
+        }
+        return visible;
+    }
+
+    /// <summary>回傳要顯示的內容（帳號為草稿、訪客為已發布版本），或拒絕的回應。</summary>
+    private async Task<(IResult? Rejected, ManagedSchedule? Row, ScheduleService.Definition? Content)> FindAsync(Guid id,
+        ClaimsPrincipal principal, CancellationToken token)
+    {
+        ManagedSchedule? row = await database.Set<ManagedSchedule>().AsNoTracking()
+            .SingleOrDefaultAsync(item => item.Id == id, token);
+        bool visitor = VisitorPrincipal.Is(principal);
+        if (row is null || (visitor && row.Published is null))
+        {
+            return (Results.NotFound(), null, null);
+        }
+
+        ScheduleService.Definition draft = ScheduleService.Read(row.Draft, configuration)!;
+        ScheduleService.Definition? published = ScheduleService.Read(row.Published, configuration);
+        bool allowed = visitor
+            ? await VisitorCanViewAsync(principal, draft, published!, token)
+            : await schedules.CanViewAsync(principal.Identity!.Name!, draft, published, token);
+        return allowed ? (null, row, visitor ? published : draft) : (Results.StatusCode(StatusCodes.Status403Forbidden), null, null);
+    }
+
+    /// <summary>草稿與發布版本的全部對象都屬於開放的子系統；任何一個不是就整筆不顯示。</summary>
+    private async Task<bool> VisitorCanViewAsync(ClaimsPrincipal visitor, ScheduleService.Definition draft,
+        ScheduleService.Definition published, CancellationToken token)
+    {
+        Guid[] points = [.. draft.Targets.Concat(published.Targets).Select(target => target.PointId).Distinct()];
+        string[] open = await access.VisibleSubsystemsAsync(visitor, token) ?? [];
+        return (await access.PointsInAsync(points, open, token)).Count == points.Length;
     }
 
     private static string Kind(EquipmentControlKind kind) => kind == EquipmentControlKind.Arming

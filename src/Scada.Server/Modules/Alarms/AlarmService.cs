@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
+using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Graphics;
 using Scada.Server.Modules.Realtime;
 using Scada.Server.Modules.Points;
@@ -10,7 +11,7 @@ using Scada.Server.Modules.Site;
 namespace Scada.Server.Modules.Alarms;
 
 internal sealed class AlarmService(ScadaDbContext database, IConfiguration configuration, TimeProvider clock,
-    IRealtimeUpdates updates)
+    IRealtimeUpdates updates, RoleAccess access)
 {
     internal sealed record SourceInput(Guid PointId, double ActiveValue);
     internal sealed record RuleInput(string Name, string Category, int Priority, string? PagePath, SourceInput[] Sources,
@@ -21,15 +22,15 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         public Guid Id { get; init; }
         public Guid? RuleId { get; init; }
         public required string Name { get; init; }
-        public required string Category { get; init; }
+        public required string Category { get; set; }
         public int Priority { get; init; }
         public string? PagePath { get; set; }
         public DateTime RaisedAt { get; init; }
         public DateTime? RecoveredAt { get; init; }
         public DateTime? AcknowledgedAt { get; init; }
-        public string? AcknowledgedBy { get; init; }
+        public string? AcknowledgedBy { get; set; }
         public bool Incomplete { get; init; }
-        public required Guid[] TriggeredPointIds { get; init; }
+        public required Guid[] TriggeredPointIds { get; set; }
         public IReadOnlyList<TriggeredSource> TriggeredSources { get; set; } = [];
         // 發生當下的快照；遷移前的舊事件可能為空
         public string? AlarmText { get; init; }
@@ -46,7 +47,7 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         public double? TriggerValue { get; init; }
         /// <summary>由連動觸發時的規則名稱。</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public string? Rule { get; init; }
+        public string? Rule { get; set; }
         /// <summary>跳轉目標，與 <c>AlarmEvent</c> 相同；沒有目標時為 null。</summary>
         public string? Href => AlarmPushes.Href(SubsystemId ?? Category, EquipmentId, PageId);
     }
@@ -77,7 +78,7 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
                     link.SubsystemId == (item.SubsystemId ?? item.Category) && link.PageId == item.PageId)));
 
     public async Task<OperationResult> EventAsync(Guid id, bool canViewCamera, string[]? visibleSubsystems,
-        string[]? visiblePages, CancellationToken cancellationToken)
+        string[]? visiblePages, bool visitor, CancellationToken cancellationToken)
     {
         List<AlarmEntry> entries = await AddSourcesAsync(database,
             Visible(Entries(database).Where(item => item.Id == id), visibleSubsystems), cancellationToken);
@@ -88,6 +89,7 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
 
         AlarmEntry alarm = entries[0];
         ApplyPageAccess(entries, visiblePages);
+        await RedactAsync(entries, visitor ? visibleSubsystems : null, cancellationToken);
         const string prefix = "/events/";
         string? playlistPath = null;
         if (alarm.PagePath is string path && path.StartsWith(prefix, StringComparison.Ordinal)
@@ -153,7 +155,7 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
     }
 
     public async Task<OperationResult> LiveAsync(Filter filter, string[]? visibleSubsystems, string[]? visiblePages,
-        CancellationToken cancellationToken)
+        bool visitor, CancellationToken cancellationToken)
     {
         if (!filter.IsValid)
         {
@@ -165,11 +167,12 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
             .OrderByDescending(item => item.Priority).ThenBy(item => item.RaisedAt).ThenBy(item => item.Id),
             cancellationToken);
         ApplyPageAccess(entries, visiblePages);
+        await RedactAsync(entries, visitor ? visibleSubsystems : null, cancellationToken);
         return OperationResult.Completed(entries);
     }
 
     public async Task<OperationResult> HistoryAsync(Filter filter, int? limit, int? offset, string[]? visibleSubsystems,
-        string[]? visiblePages, CancellationToken cancellationToken)
+        string[]? visiblePages, bool visitor, CancellationToken cancellationToken)
     {
         int take = limit ?? DefaultTake;
         int skip = offset ?? 0;
@@ -184,6 +187,7 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
                 .Skip(skip).Take(take),
             cancellationToken);
         ApplyPageAccess(entries, visiblePages);
+        await RedactAsync(entries, visitor ? visibleSubsystems : null, cancellationToken);
         return OperationResult.Completed(entries);
     }
 
@@ -268,6 +272,29 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         }
 
         return query;
+    }
+
+    /// <summary>
+    /// 訪客（<paramref name="open"/> 有值時）看不到帳號、連動規則、其他頁面連結與未開放子系統的觸發來源。
+    /// </summary>
+    private async Task RedactAsync(List<AlarmEntry> entries, string[]? open, CancellationToken cancellationToken)
+    {
+        if (open is null)
+        {
+            return;
+        }
+
+        HashSet<Guid> points = await access.PointsInAsync(
+            [.. entries.SelectMany(entry => entry.TriggeredPointIds).Distinct()], open, cancellationToken);
+        foreach (AlarmEntry entry in entries)
+        {
+            entry.AcknowledgedBy = null;
+            entry.Rule = null;
+            entry.PagePath = null;
+            entry.Category = entry.SubsystemId ?? entry.Category;
+            entry.TriggeredPointIds = [.. entry.TriggeredPointIds.Where(points.Contains)];
+            entry.TriggeredSources = [.. entry.TriggeredSources.Where(source => points.Contains(source.PointId))];
+        }
     }
 
     private static void ApplyPageAccess(List<AlarmEntry> entries, string[]? visiblePages)
