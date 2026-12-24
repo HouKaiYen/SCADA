@@ -100,8 +100,6 @@ export type SaveRequest = {
   /** 草稿需要先儲存 */
   readonly unsaved: boolean;
   readonly publish: boolean;
-  /** 發布時寫入操作紀錄的說明 */
-  readonly change: string;
 };
 
 /** 排程編輯：控制對象、時間表、假日例外、7 天預覽、發布。操作人員只能改時間表。 */
@@ -234,8 +232,6 @@ export function ScheduleEditor({
       setSaved('只能修改時間表，控制對象與動作不可變更。');
       return;
     }
-    const before = schedule.published ? scheduleText(schedule.published) : '';
-    const after = scheduleText(draft);
     setSaved('');
     const result = await onSave({
       id: schedule.id,
@@ -244,10 +240,6 @@ export function ScheduleEditor({
       draft,
       unsaved,
       publish,
-      change:
-        before && before !== after
-          ? `時間表 ${before} 改為 ${after} 並發布`
-          : '發布',
     });
     if (!result) return;
     setBase(result);

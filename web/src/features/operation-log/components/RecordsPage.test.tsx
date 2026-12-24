@@ -13,15 +13,56 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createQueryClient } from '@/shared/api';
 import { RecordsPage } from './RecordsPage';
 
-const server = setupServer();
+const at = (path: string) => new URL(path, window.location.href).href;
+
+let requested: string[] = [];
+const operation = (next: object) => ({
+  id: '1',
+  at: '2026-12-24T01:00:00Z',
+  source: 'rule',
+  actor: '火警停空調',
+  target: '空調箱－啟停',
+  action: 'control',
+  value: 0,
+  valueText: '停止',
+  result: 'success',
+  reason: null,
+  detail: null,
+  scheduledAt: null,
+  ...next,
+});
+
+const server = setupServer(
+  http.get(at('/api/operation-log'), ({ request }) => {
+    const { search, searchParams } = new URL(request.url);
+    requested.push(search);
+    return HttpResponse.json(
+      searchParams.get('before')
+        ? {
+            items: [
+              operation({
+                id: '2',
+                source: 'schedule',
+                actor: '公共區照明',
+                result: 'missed',
+                reason: 'missed',
+                scheduledAt: '2026-12-23T00:00:00Z',
+              }),
+            ],
+            next: null,
+          }
+        : { items: [operation({})], next: '123_abc' },
+    );
+  }),
+);
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   server.resetHandlers();
+  requested = [];
   cleanup();
 });
 afterAll(() => server.close());
 
-const at = (path: string) => new URL(path, window.location.href).href;
 const asRole = (engineer: boolean) =>
   server.use(
     http.get(at('/api/sessions/current'), () =>
@@ -59,11 +100,27 @@ const chrome =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
 describe('紀錄頁', () => {
+  it('操作類列出伺服器紀錄，依條件查詢並可載入更早的紀錄', async () => {
+    asRole(false);
+    show();
+    expect(await screen.findByText('停止')).toBeTruthy();
+    expect(screen.getByText('已列出 1 筆，還有更早的紀錄')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '載入更早的紀錄' }));
+    expect(await screen.findByText('伺服器停機期間錯過，不補做')).toBeTruthy();
+    expect(screen.getByText('共 2 筆')).toBeTruthy();
+    expect(requested.at(-1)).toContain('before=123_abc');
+    fireEvent.change(screen.getByLabelText('來源'), {
+      target: { value: 'rule' },
+    });
+    await screen.findByText('已列出 1 筆，還有更早的紀錄');
+    expect(requested.at(-1)).toContain('source=rule');
+  });
+
   it('操作員只有操作類，沒有分類切換', async () => {
     asRole(false);
     show();
     expect(await screen.findByRole('heading', { name: '紀錄' })).toBeTruthy();
-    await screen.findByText(/共 \d+ 筆/);
+    await screen.findByText(/\d+ 筆/);
     expect(screen.queryByRole('tab', { name: '登入' })).toBeNull();
     expect(screen.queryByRole('tab', { name: '設定變更' })).toBeNull();
   });
