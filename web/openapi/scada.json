@@ -516,6 +516,29 @@
         }
       }
     },
+    "/api/alarm-rules/{id}": {
+      "get": {
+        "tags": [
+          "Alarms"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/alarm-source-points": {
       "get": {
         "tags": [
@@ -3306,6 +3329,12 @@
             "items": {
               "$ref": "#/components/schemas/AlarmServiceSourceInput"
             }
+          },
+          "icon": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

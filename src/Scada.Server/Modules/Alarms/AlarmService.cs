@@ -11,7 +11,8 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
     IRealtimeUpdates updates)
 {
     internal sealed record SourceInput(Guid PointId, double ActiveValue);
-    internal sealed record RuleInput(string Name, string Category, int Priority, string? PagePath, SourceInput[] Sources);
+    internal sealed record RuleInput(string Name, string Category, int Priority, string? PagePath, SourceInput[] Sources,
+        string? Icon = null);
     private sealed record TriggeredSource(Guid PointId, string PointName, Guid DeviceId, string DeviceName);
     private sealed class AlarmEntry
     {
@@ -94,6 +95,7 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
             || string.IsNullOrWhiteSpace(input.Category) || input.Category.Length > 80 || input.Priority is < 1 or > 5
             || (input.PagePath is string path && (path.Length > 256 || !path.StartsWith('/') || path.StartsWith("//", StringComparison.Ordinal)
                 || path.Contains('\\') || path.Any(char.IsControl)))
+            || (input.Icon is not null && !AlarmIcons.Known.Contains(input.Icon))
             || input.Sources is not { Length: >= 1 and <= 500 }
             || input.Sources.Any(source => source is null || !double.IsFinite(source.ActiveValue)))
         {
@@ -107,10 +109,28 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         }
 
         Guid ruleId = Guid.NewGuid();
-        database.Add(new AlarmRule(ruleId, input.Name.Trim(), input.Category.Trim(), input.Priority, input.PagePath));
+        database.Add(new AlarmRule(ruleId, input.Name.Trim(), input.Category.Trim(), input.Priority, input.PagePath,
+            Icon: input.Icon));
         database.AddRange(input.Sources.Select(source => new AlarmSource(ruleId, source.PointId, source.ActiveValue)));
         await database.SaveChangesAsync(cancellationToken);
         return OperationResult.Created(new { id = ruleId });
+    }
+
+    public async Task<OperationResult> RuleAsync(Guid id, string[]? visiblePages, CancellationToken cancellationToken)
+    {
+        AlarmRule? rule = await database.Set<AlarmRule>().AsNoTracking()
+            .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        return rule is null
+            ? OperationResult.Missing
+            : OperationResult.Completed(new
+            {
+                id = rule.Id,
+                name = rule.Name,
+                category = rule.Category,
+                priority = rule.Priority,
+                pagePath = VisiblePagePath(rule.PagePath, visiblePages?.ToHashSet(StringComparer.Ordinal)),
+                icon = rule.Icon,
+            });
     }
 
     public async Task<OperationResult> LiveAsync(Filter filter, string[]? visiblePages, CancellationToken cancellationToken)
@@ -230,21 +250,21 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
 
     private static void ApplyPageAccess(List<AlarmEntry> entries, string[]? visiblePages)
     {
-        if (visiblePages is null)
-        {
-            return;
-        }
-
-        const string prefix = "/graphics/";
-        HashSet<string> allowed = visiblePages.ToHashSet(StringComparer.Ordinal);
+        HashSet<string>? allowed = visiblePages?.ToHashSet(StringComparer.Ordinal);
         foreach (AlarmEntry entry in entries)
         {
-            if (entry.PagePath is string path && path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-                && !allowed.Contains(path[prefix.Length..].Split('?', '#', '/')[0]))
-            {
-                entry.PagePath = null;
-            }
+            entry.PagePath = VisiblePagePath(entry.PagePath, allowed);
         }
+    }
+
+    /// <summary>圖控頁面路徑僅回給看得到該頁的使用者；其他路徑照原樣回傳。</summary>
+    private static string? VisiblePagePath(string? path, HashSet<string>? allowed)
+    {
+        const string prefix = "/graphics/";
+        return allowed is not null && path is not null && path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            && !allowed.Contains(path[prefix.Length..].Split('?', '#', '/')[0])
+            ? null
+            : path;
     }
 
     public async Task<OperationResult> AcknowledgeAsync(Guid id, string username, CancellationToken cancellationToken)

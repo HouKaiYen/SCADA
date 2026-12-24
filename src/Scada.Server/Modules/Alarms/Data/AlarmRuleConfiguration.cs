@@ -28,6 +28,8 @@ internal sealed class AlarmRuleConfiguration : IEntityTypeConfiguration<AlarmRul
             .HasComment("由點位警報自動產生時的來源點位；手動與群組規則為空");
         entity.Property(item => item.OriginCode).HasColumnName("origin_code")
             .HasComment("多狀態點位產生時對應的代碼；單一條件為空");
+        entity.Property(item => item.Icon).HasColumnName("icon").HasMaxLength(64)
+            .HasComment("警報群組在點位總表上的圖示代號；空值依分類推定");
         entity.HasOne<Point>().WithMany().HasForeignKey(item => item.OriginPointId)
             .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_alarm_rules_origin_point");
         // 同一點位與代碼只產生一條規則（代碼為空也視為相同）

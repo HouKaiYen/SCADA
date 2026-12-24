@@ -20,6 +20,14 @@ internal sealed class AlarmsController(AlarmService alarms, IAuthorizationServic
         return alarms.CreateAsync(input, cancellationToken).ToHttpAsync();
     }
 
+    /// <summary>單一警報規則（含警報群組圖示）；不可見的頁面路徑不回傳。</summary>
+    [HttpGet("api/alarm-rules/{id:guid}")]
+    public async Task<IResult> RuleAsync([FromRoute] Guid id, CancellationToken cancellationToken)
+    {
+        return await alarms.RuleAsync(id, await access.VisiblePagesAsync(User, cancellationToken), cancellationToken)
+            .ToHttpAsync();
+    }
+
     [HttpGet("api/alarm-source-points")]
     public Task<IResult> PointCatalogAsync(CancellationToken cancellationToken)
     {

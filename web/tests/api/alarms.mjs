@@ -28,8 +28,8 @@ export async function verifyAlarms(client, url, administrator, cameraViewer, tak
     })).status, 204);
   }
 
-  async function rule(name, priority, members, pagePath = '/graphics/3f') {
-    const input = { name, priority, category: 'fire', pagePath, sources: members };
+  async function rule(name, priority, members, pagePath = '/graphics/3f', icon) {
+    const input = { name, priority, category: 'fire', pagePath, sources: members, icon };
     const response = await send('/api/alarm-rules', { method: 'POST', body: JSON.stringify(input) });
     assert.equal(response.status, 201);
     return (await response.json()).id;
@@ -52,9 +52,31 @@ export async function verifyAlarms(client, url, administrator, cameraViewer, tak
   assert.equal(catalog.status, 200);
   assert.ok((await catalog.json()).some((item) => item.pointId === corridor.pointId && item.deviceId === device.id));
   for (const source of sources) await set(source, 0);
-  const fire = await rule('3F 火警', 5, [corridor, lobby], '/events/demo');
+  const fire = await rule('3F 火警', 5, [corridor, lobby], '/events/demo', 'waterLevel');
   const equipmentFault = await rule('3F 消防設備故障', 3, [fault]);
   const standalone = await rule('單點警報', 2, [individual]);
+
+  // 警報群組圖示：儲存後讀回、未設定時回傳空值、未知圖示拒絕
+  async function read(ruleId, cookie = administrator) {
+    const response = await send('/api/alarm-rules/' + ruleId, { headers: { Cookie: cookie } });
+    assert.equal(response.status, 200);
+    return response.json();
+  }
+  assert.deepEqual(await read(fire), {
+    id: fire, name: '3F 火警', category: 'fire', priority: 5, pagePath: '/events/demo', icon: 'waterLevel',
+  });
+  assert.equal((await read(equipmentFault)).icon, null);
+  assert.equal((await read(standalone, cameraViewer)).pagePath, null, '不可見的頁面路徑不回傳');
+  const countRules = async () => (await client.query('SELECT count(*) FROM scada_alarm_rules')).rows[0].count;
+  const ruleCount = await countRules();
+  for (const icon of ['rocket', 'WaterLevel', '']) {
+    const response = await send('/api/alarm-rules', { method: 'POST', body: JSON.stringify(
+      { name: '未知圖示', priority: 1, category: 'fire', sources: [fault], icon }) });
+    assert.equal(response.status, 400, '未知圖示應拒絕：' + icon);
+  }
+  assert.equal(await countRules(), ruleCount);
+  assert.equal((await fetch(url + '/api/alarm-rules/' + fire)).status, 401);
+  assert.equal((await send('/api/alarm-rules/' + crypto.randomUUID())).status, 404);
 
   await set(corridor, 1);
   const raised = await waitFor(fire, (item) => item.triggeredPointIds.includes(corridor.pointId));
