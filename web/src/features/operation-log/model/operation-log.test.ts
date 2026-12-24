@@ -75,6 +75,12 @@ describe('操作紀錄的查詢參數', () => {
     });
   });
 
+  it('帶入子系統與設備篩選', () => {
+    expect(
+      operationQuery({ subsystem: 'lighting', equipment: 'e1' }, undefined),
+    ).toEqual({ subsystem: 'lighting', equipment: 'e1', limit: 50 });
+  });
+
   it('帶入篩選與游標，空白搜尋不送', () => {
     expect(
       operationQuery(
