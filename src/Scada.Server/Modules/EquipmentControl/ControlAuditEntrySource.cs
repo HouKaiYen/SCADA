@@ -18,10 +18,12 @@ internal sealed class ControlAuditEntrySource(ScadaDbContext database) : IAuditE
             .Where(item => (filter.From == null || item.AcceptedAt >= filter.From) && (filter.To == null || item.AcceptedAt < filter.To)
                 && (filter.Actor == null || item.Actor == filter.Actor)
                 && (filter.Operation == null
-                    || filter.Operation == (item.TargetKind == "arming" ? "control.arming" : "control.execute")))
+                    || filter.Operation == (item.TargetKind == "arming" ? "control.arming"
+                        : item.TargetKind == "rule" ? "control.rule" : "control.execute")))
             .OrderByDescending(item => item.AcceptedAt).ThenByDescending(item => item.Id).Take(limit)
             .Select(item => new AuditStore.Entry(item.Id, item.AcceptedAt, item.Actor,
-                item.TargetKind == "arming" ? "control.arming" : "control.execute", item.PointId.ToString(), item.Outcome,
+                item.TargetKind == "arming" ? "control.arming" : item.TargetKind == "rule" ? "control.rule" : "control.execute",
+                item.PointId.ToString(), item.Outcome,
                 item.Source, item.Reason ?? item.Feedback, null, null)).ToListAsync(token);
     }
 }

@@ -19,6 +19,8 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
     private sealed class Running(int version, RuleGraph graph)
     {
         public int Version { get; } = version;
+        public bool Available { get; set; }
+        public bool Invalid { get; set; }
         public RuleGraph Graph { get; } = graph;
         public RuleRuntime Runtime { get; set; } = new(graph);
         public string? Status { get; set; }
@@ -91,12 +93,31 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
             {
                 // 對象恢復後重新取得起始狀態
                 entry.Runtime = new RuleRuntime(entry.Graph);
+                if (!entry.Invalid)
+                {
+                    entry.Invalid = true;
+                    await LogAsync(database, rule, "skipped", ControlReasons.InvalidTarget, null, token);
+                }
+
                 await SaveStatusAsync(database, rule, entry, new([], [], "對象無效"), token);
                 continue;
             }
 
             RuleStep step = entry.Runtime.Step(new RuleInputs(snapshot.Point, snapshot.Alarm, now));
-            await SaveStatusAsync(database, rule, entry, Describe(entry.Graph, step, snapshot), token);
+            Status status = Describe(entry.Graph, step, snapshot);
+            await SaveStatusAsync(database, rule, entry, status, token);
+            entry.Invalid = false;
+            // 只在輸入由可用變為不可用時記錄一次；啟用或重啟時尚未取樣不算
+            if (status.Reason is null)
+            {
+                entry.Available = true;
+            }
+            else if (entry.Available)
+            {
+                entry.Available = false;
+                await LogAsync(database, rule, "skipped", ControlReasons.InputUnavailable, status.Reason, token);
+            }
+
             foreach (RuleNotice baseline in step.Baselines.Where(item => item.Level is not null && !item.OnTrue))
             {
                 await alarms.RecoverAsync(AlarmRuleId(rule.Id, baseline.NodeId), token);
@@ -111,6 +132,7 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
             {
                 await PauseAsync(database, alarms, rule, entry.Graph, token);
                 alarmRules.Add(AlarmRuleId(rule.Id, PausedKey));
+                await LogAsync(database, rule, "skipped", ControlReasons.Oscillation, null, token);
                 continue;
             }
 
@@ -129,6 +151,12 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
             {
                 if (notice.Level is not string level)
                 {
+                    // 只寫操作紀錄的動作
+                    if (notice.OnTrue)
+                    {
+                        await LogAsync(database, rule, "written", null, notice.Text, token);
+                    }
+
                     continue;
                 }
 
@@ -148,6 +176,22 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
             .Select(rule => rule.Id).ToListAsync(token)).Select(id => AlarmRuleId(id, PausedKey)));
         await alarms.RecoverExceptAsync(alarmRules, token);
         await Task.WhenAll(commands.Select(command => control.ExecuteAsync(command, token)));
+    }
+
+    /// <summary>寫入規則本身的操作紀錄（紀錄動作與未執行原因），不產生警報。</summary>
+    private async Task LogAsync(ScadaDbContext database, EquipmentInterlockRule rule, string outcome, string? reason,
+        string? detail, CancellationToken token)
+    {
+        database.Add(new EquipmentControlAudit(Guid.NewGuid(), rule.Id, rule.Id.ToString(),
+            nameof(EquipmentCommandSource.Interlock), 0, clock.GetUtcNow())
+        {
+            TargetKind = "rule",
+            SourceName = rule.Name,
+            Outcome = outcome,
+            Reason = reason,
+            Detail = detail
+        });
+        await database.SaveChangesAsync(token);
     }
 
     /// <summary>超過震盪上限：停用規則（修訂號遞增）、記錄原因並發出系統警報，本次動作不執行。</summary>

@@ -80,7 +80,7 @@ async function verifyAutomationRuntime(client, url, administrator) {
     'SELECT "RuntimeStateJson" AS state FROM scada_equipment_interlock_rules WHERE "Id" = $1', [rule])).rows[0].state;
   const sent = async () => (await client.query(
     `SELECT "Value" AS value, "Feedback" AS feedback, "SourceName" AS name FROM scada_equipment_control_audit
-     WHERE "Actor" = $1 ORDER BY "AcceptedAt"`, [rule])).rows;
+     WHERE "Actor" = $1 AND "TargetKind" <> 'rule' ORDER BY "AcceptedAt"`, [rule])).rows;
   const values = async () => (await sent()).map(row => row.value);
   const alarms = async () => (await (await send('GET', '/api/alarms?state=active')).json())
     .filter(item => item.rule === ruleName && !item.recoveredAt);
