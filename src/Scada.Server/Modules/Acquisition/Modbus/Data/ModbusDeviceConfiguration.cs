@@ -24,6 +24,8 @@ internal sealed class ModbusDeviceConfiguration : IEntityTypeConfiguration<Modbu
             .HasComment("傳輸方式，與連線相同，用於檢查 Unit ID 範圍");
         entity.Property(item => item.UnitId).HasColumnName("unit_id")
             .HasComment("Modbus Unit ID（站號）");
+        entity.Property(item => item.Enabled).HasColumnName("enabled").HasDefaultValue(true)
+            .HasComment("是否啟用輪詢；停用時採集不讀取此站號，其點位品質為已停用");
         entity.ToTable(table => table.HasComment("Modbus 站號：設備所用的連線與 Unit ID"));
     }
 }

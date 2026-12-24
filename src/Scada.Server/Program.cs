@@ -7,6 +7,7 @@ using Scada.Server.Database;
 using Scada.Server.Deployment;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Acquisition.Modbus;
+using Scada.Server.Modules.Acquisition.Status;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Audit;
@@ -106,6 +107,7 @@ builder.Services.AddScoped<LicensingService>();
 builder.Services.AddScoped<SiteConfigurationService>();
 builder.Services.AddScoped<SitePlanService>();
 builder.Services.AddScoped<ModbusConfigurationService>();
+builder.Services.AddScoped<CommunicationStatusService>();
 builder.Services.AddEquipment();
 
 if (generatingOpenApi)

@@ -85,7 +85,7 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
             return duplicate;
         }
 
-        database.Entry(current).CurrentValues.SetValues(connection);
+        database.Entry(current).CurrentValues.SetValues(connection with { Enabled = current.Enabled });
         if (await SaveUniqueAsync(connection, token) is { } conflict)
         {
             return conflict;

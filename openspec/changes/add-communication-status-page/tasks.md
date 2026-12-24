@@ -1,10 +1,10 @@
 ## 1. 後端：停用旗標與 API
 
-- [ ] 1.1 先寫失敗測試（BDD）：停用／恢復連線與模組、重複操作冪等、檢視者被拒絕、不存在回 404、稽核操作名稱
-- [ ] 1.2 `ModbusConnection`、`ModbusDevice` 新增 `Enabled`（預設 true，欄位與資料表中文註解）與 EF 遷移
-- [ ] 1.3 新增 `CommunicationStatusController`／服務：`PATCH /api/communication-status/connections/{id}`、`/modules/{id}`（控制權限），動作內設定稽核操作 `acquisition.{connection|module}.{disable|enable}`，`AuditTargetNames` 補目標
-- [ ] 1.4 前端 `operation-log` 新增四個中文操作名稱與測試
-- [ ] 1.5 重新產生 OpenAPI 與前端型別
+- [x] 1.1 先寫失敗測試（BDD）：停用／恢復連線與模組、重複操作冪等、檢視者被拒絕、不存在回 404、稽核操作名稱
+- [x] 1.2 `ModbusConnection`、`ModbusDevice` 新增 `Enabled`（預設 true，欄位與資料表中文註解）與 EF 遷移
+- [x] 1.3 新增 `CommunicationStatusController`／服務：`PATCH /api/communication-status/connections/{id}`、`/modules/{id}`（控制權限），動作內設定稽核操作 `acquisition.{connection|module}.{disable|enable}`，`AuditTargetNames` 補目標
+- [x] 1.4 前端 `operation-log` 新增四個中文操作名稱與測試
+- [x] 1.5 重新產生 OpenAPI 與前端型別
 
 ## 2. 後端：取樣略過停用範圍
 

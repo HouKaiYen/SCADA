@@ -30,6 +30,12 @@ public sealed class AuditTargetNamesTests
     [InlineData("acquisition.module.create", "Connection")]
     [InlineData("acquisition.address.create", "Module")]
     [InlineData("acquisition.address.delete", "Address")]
+    [InlineData("acquisition.connection.disable", "Connection")]
+    [InlineData("acquisition.connection.enable", "Connection")]
+    [InlineData("acquisition.connection.availability", "Connection")]
+    [InlineData("acquisition.module.disable", "Module")]
+    [InlineData("acquisition.module.enable", "Module")]
+    [InlineData("acquisition.module.availability", "Module")]
     public void OperationsMapToTheEntityTheirRouteIdPointsAt(string operation, string kind) =>
         Assert.Equal(kind, AuditTargetNames.KindOf(operation)?.ToString());
 
