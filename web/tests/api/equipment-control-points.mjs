@@ -246,7 +246,22 @@ export async function verifyEquipmentPointControl(client, url, administrator) {
       { function: 16, address: 0, values: [0x0000, 0x419c] }]);
     assert.equal((await client.query('SELECT armed FROM scada_point_arming WHERE point_id = $1', [id.sensor])).rows[0].armed, false);
     console.log('PASS: schedules / equipment points and alarm arming run together and invalid targets are skipped with audit');
-    assert.equal((await send('DELETE', schedule + '?revision=3')).status, 204);
+
+    // OpenSpec 排程發布與權限 / 部分對象無效的排程可重新啟用；儲存草稿與發布仍要求全部對象有效
+    const enable = async (revision, enabled) => (await send('PATCH', schedule + '?revision=' + revision, { enabled })).status;
+    assert.equal(await enable(3, false), 200);
+    assert.equal(await enable(4, true), 200, '部分對象無效仍可重新啟用');
+    assert.equal(await enable(5, false), 200);
+    assert.equal((await draft(6, actions, date, time)).status, 400, '含無效對象的草稿不可儲存');
+    assert.equal((await send('POST', schedule + '/revisions?revision=6', {})).status, 400, '含無效對象不可發布');
+    // 全部對象失效（全部唯讀、取消警報開關）後不可啟用
+    const readOnly = changed.map(point => ({ ...point, writable: false, feedbackTimeoutMs: null, pulse: false }));
+    const withdrawn = await send('PUT', '/api/equipment/' + equipment + '/points', { revision: 3, runPointId: null, cardRows: [],
+      points: [...readOnly, { ...sensor, alarm: { ...sensor.alarm, armingSwitch: false } }] });
+    assert.equal(withdrawn.status, 200, await withdrawn.clone().text());
+    assert.equal(await enable(6, true), 400, '全部對象無效不可啟用');
+    console.log('PASS: schedules / partly invalid schedule can be enabled again, fully invalid cannot');
+    assert.equal((await send('DELETE', schedule + '?revision=6')).status, 204);
 
     assert.equal((await send('DELETE', '/api/equipment/' + equipment)).status, 204);
   } finally {

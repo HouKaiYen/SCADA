@@ -63,7 +63,7 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
         }
 
         Definition? effective = operation switch { "edit" => input, "publish" => draft, "enable" => published, _ => null };
-        if (effective is not null && !(await ResolveAsync(database, configuration, effective, token)).All(target => target.IsValid))
+        if (effective is not null && !IsAcceptable(operation, await ResolveAsync(database, configuration, effective, token)))
         {
             return Results.BadRequest();
         }
@@ -130,6 +130,14 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
             _ => Results.Ok(new { row.Id, row.Revision, row.Enabled }),
         };
     }
+
+    /// <summary>
+    /// 儲存草稿與發布要求全部對象與動作有效；啟用已發布版本只在沒有任何動作可執行時拒絕，
+    /// 無效的部分在時間點略過並記錄，與啟用中發生失效時相同。
+    /// </summary>
+    private static bool IsAcceptable(string operation, EquipmentSchedule[] targets) => operation == "enable"
+        ? targets.Any(target => target.Slots.Any(slot => slot.Valid))
+        : targets.All(target => target.IsValid);
 
     /// <summary>
     /// 排程授權（以目標點位所屬設備判斷）：檢視需查看權；修改須對前後全部目標有調整排程時間，目標有增減另需增刪排程設備；
