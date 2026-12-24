@@ -30,6 +30,13 @@ internal sealed class AlarmSourceSettling
 /// <summary>警報判斷需要知道的採集進度（由採集模組實作）。</summary>
 internal interface ISamplingProgress
 {
-    /// <summary>最近一輪完成的採集是何時開始的；尚未完成任何一輪時為 null。</summary>
-    DateTime? LastRoundStartedAt { get; }
+    /// <summary>最近一輪完成的採集；尚未完成任何一輪時為 null。</summary>
+    SamplingRound? LastRound { get; }
+}
+
+/// <summary>一輪採集：開始時間，以及所屬連線還沒讀完、尚無目前設定讀值的點位。</summary>
+internal sealed record SamplingRound(DateTime StartedAt, IReadOnlySet<Guid> Waiting)
+{
+    /// <summary>該點位的讀值依哪個時間點的設定算出；還沒讀到時為 null。</summary>
+    public DateTime? StartedAtFor(Guid pointId) => Waiting.Contains(pointId) ? null : StartedAt;
 }

@@ -144,6 +144,52 @@ public sealed class ModbusDriverTests
     }
 
     [Fact]
+    public async Task SilentConnectionDoesNotDelayOtherConnections()
+    {
+        // 接受連線但永遠不回應，讀取要等到逾時
+        TcpListener silent = new(IPAddress.Loopback, 0);
+        silent.Start();
+        TcpListener listener = new(IPAddress.Loopback, 0);
+        listener.Start();
+        using CancellationTokenSource stopListening = new();
+        ModbusFactory factory = new();
+        using IModbusSlaveNetwork network = factory.CreateSlaveNetwork(listener);
+        IModbusSlave slave = factory.CreateSlave(1);
+        network.AddSlave(slave);
+        slave.DataStore!.HoldingRegisters.WritePoints(0, [42]);
+        Task server = network.ListenAsync(stopListening.Token);
+        ModbusConnection To(TcpListener target, int timeout) => new(Guid.NewGuid(), "tcp", "127.0.0.1",
+            ((IPEndPoint)target.LocalEndpoint).Port, null, null, null, null, null, timeout, 0);
+        ModbusConnection dead = To(silent, 4000);
+        ModbusConnection healthy = To(listener, 1000);
+        ModbusPoint point = new(Guid.NewGuid(), "holdingRegister", 0);
+        ModbusDriver driver = new();
+        Task<double> waiting = Task.Run(() => driver.ReadAsync(dead, new(Guid.NewGuid(), dead.Id, "tcp", 1), point, default));
+        try
+        {
+            await Task.Delay(300);
+            Task<double> reading = Task.Run(() =>
+                driver.ReadAsync(healthy, new(Guid.NewGuid(), healthy.Id, "tcp", 1), point, default));
+            Assert.Same(reading, await Task.WhenAny(reading, waiting));
+            Assert.Equal(42, await reading);
+        }
+        finally
+        {
+            await Assert.ThrowsAnyAsync<Exception>(() => waiting);
+            silent.Stop();
+            await stopListening.CancelAsync();
+            try
+            {
+                await server;
+            }
+            catch (Exception error) when (error is OperationCanceledException or SocketException)
+            {
+            }
+            listener.Stop();
+        }
+    }
+
+    [Fact]
     public async Task TcpGatewayKeepsUnitsIsolated()
     {
         TcpListener listener = new(IPAddress.Loopback, 0);

@@ -37,6 +37,8 @@ internal sealed partial class AlarmWorker(
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
         ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
         DbSet<PointSample> samples = database.Set<PointSample>();
+        // 先取得進度再查讀值：查到的讀值一定不早於這一輪
+        SamplingRound? lastRound = sampling.LastRound;
         List<Reading> stored = await (
             from source in database.Set<AlarmSource>()
             join point in database.Set<Point>() on source.PointId equals point.Id
@@ -55,7 +57,6 @@ internal sealed partial class AlarmWorker(
         Dictionary<Guid, AlarmEvent> active = await alarms.Where(item => item.RecoveredAt == null && item.RuleId != null)
             .ToDictionaryAsync(item => item.RuleId!.Value, cancellationToken);
         DateTime timestamp = clock.GetUtcNow().UtcDateTime;
-        DateTime? lastRound = sampling.LastRoundStartedAt;
         settling.Observe(stored.Select(item => item.Source), timestamp);
 
         List<AlarmSnapshots.Raise> raises = [];
@@ -65,7 +66,7 @@ internal sealed partial class AlarmWorker(
         foreach (IGrouping<Guid, Reading> group in readings.GroupBy(item => item.Source.RuleId))
         {
             // 來源剛變更（例如改了訊號反向）：讀值可能還是舊設定算的，這一輪維持目前狀態
-            if (!group.All(item => settling.IsSettled(item.Source.PointId, lastRound))) continue;
+            if (!group.All(item => settling.IsSettled(item.Source.PointId, lastRound?.StartedAtFor(item.Source.PointId)))) continue;
 
             // 警報開關關閉的來源不判斷：不觸發，既有警報因沒有觸發來源而恢復；其讀值是否有效也不影響
             Guid[] triggered = group.Where(item => !IsDisarmed(item.Source, item.Armed) && IsValid(item) && Matches(item.Source, item.Latest!.Value!.Value))

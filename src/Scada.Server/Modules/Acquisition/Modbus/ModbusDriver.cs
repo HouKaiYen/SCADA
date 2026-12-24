@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.IO.Ports;
 using System.Net.Sockets;
 using NModbus;
@@ -10,14 +11,20 @@ internal sealed class ModbusDriver : IDisposable
     private readonly ModbusFactory factory = new();
     private readonly Func<ModbusConnection, IStreamResource> openSerial;
 
-    // The single acquisition worker serializes its reads. The gate also covers future control callers.
-    private readonly SemaphoreSlim gate = new(1, 1);
+    // 每條連線一把鎖：採集、診斷與控制在同一條連線上排隊，不同連線互不等待。
+    private readonly ConcurrentDictionary<Guid, SemaphoreSlim> gates = new();
 
     public ModbusDriver() : this(OpenSerial) { }
 
     internal ModbusDriver(Func<ModbusConnection, IStreamResource> openSerial) => this.openSerial = openSerial;
 
-    public void Dispose() => gate.Dispose();
+    public void Dispose()
+    {
+        foreach (SemaphoreSlim gate in gates.Values)
+        {
+            gate.Dispose();
+        }
+    }
 
     public Task<double> ReadAsync(ModbusConnection connection, ModbusDevice device, ModbusPoint point,
         CancellationToken cancellationToken) =>
@@ -107,6 +114,7 @@ internal sealed class ModbusDriver : IDisposable
     private async Task<T> ExchangeAsync<T>(ModbusConnection connection, Func<IModbusMaster, T> exchange,
         CancellationToken cancellationToken)
     {
+        SemaphoreSlim gate = gates.GetOrAdd(connection.Id, _ => new SemaphoreSlim(1, 1));
         await gate.WaitAsync(cancellationToken);
         try
         {
