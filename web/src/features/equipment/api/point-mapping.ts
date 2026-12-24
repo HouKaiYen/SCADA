@@ -5,6 +5,7 @@ import {
   emptyAlarm,
   type Alarm,
   type AlarmCondition,
+  multiStates,
   type AlarmLevel,
   type CodeState,
   type Decoding,
@@ -141,7 +142,8 @@ function decodeBody(decode: Decoding) {
   }
 }
 
-function alarmBody(alarm: Alarm) {
+function alarmBody(point: Point) {
+  const { alarm } = point;
   if (!alarm.enabled) return null;
   return {
     enabled: true,
@@ -150,7 +152,8 @@ function alarmBody(alarm: Alarm) {
       alarm.condition === 'high' || alarm.condition === 'low'
         ? Number(alarm.threshold)
         : null,
-    text: alarm.text,
+    // 多狀態點位沒有單一警報文字：留白由伺服器依各狀態產生
+    text: multiStates(point) ? '' : alarm.text,
     level: levelNumber[alarm.level],
     armingSwitch: alarm.armingSwitch === true,
   };
@@ -180,7 +183,7 @@ export function toPointBody(point: Point): Body | undefined {
         }
       : null,
     states: decoded.states ?? [],
-    alarm: alarmBody(point.alarm),
+    alarm: alarmBody(point),
   };
 }
 

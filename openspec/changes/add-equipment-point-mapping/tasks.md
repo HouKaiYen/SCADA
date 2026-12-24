@@ -18,12 +18,12 @@
 
 - [x] 2a.1 前端雙位元組合點位（`bit-pair.ts`、`BitPairFields.tsx`、`PointEditor`、`SimCell`、`EquipmentPreview`、示範 ATS-1）：位元 2 選擇、四種組合文字與警報等級、ATS 圖示四種外觀、狀態點位、點位表最高等級。以 Vitest（`bit-pair.test.ts`、`alarm-defaults.test.ts`、`io.test.ts`）與瀏覽器驗證模擬四種組合的卡片、標記與警報文字。
 - [ ] 2a.3 前端：雙位元組合擴充為多位元組合（2–8 個位元位址依序選取、組合位元與代碼並列、2–3 位元預列全部組合、4 位元以上手動加入、未定義組合不可判定；2 位元 ATS 圖示行為不變、複製設備與位址檢查涵蓋全部位址），示範以 DI 回報樓層的電梯。以 Vitest 與瀏覽器驗證規格情境，既有 ATS-1 情境維持通過。
-- [ ] 2a.2 `PointDecoder` 新增 `BitCombo` 模式與 `states` 欄位；警報修改生效時每個有等級的組合建立規則。以單元測試驗證 2 與 4 位元輸出、未定義組合與來源品質無效，擴充 `web/tests/api/alarms.mjs` 驗證 ATS 發電機供電一般警報與無回授重大警報。（2026-12-17 進度：`BitCombo` 解碼、保存與位址佔用已完成並以單元測試與 BDD 驗證；警報規則與 ATS 警報的 `alarms.mjs` 驗證待 5.1。）（2026-12-24 核對：`BitCombo` 解碼、保存與各組合警報規則已實作；缺 BDD 驗證 ATS 發電機供電一般警報與無回授重大警報，以及組合來源品質不良的單元測試。）
+- [x] 2a.2 `PointDecoder` 新增 `BitCombo` 模式與 `states` 欄位；警報修改生效時每個有等級的組合建立規則。以單元測試驗證 2 與 4 位元輸出、未定義組合與來源品質無效，擴充 `web/tests/api/alarms.mjs` 驗證 ATS 發電機供電一般警報與無回授重大警報。（2026-12-17 進度：`BitCombo` 解碼、保存與位址佔用已完成並以單元測試與 BDD 驗證；警報規則與 ATS 警報的 `alarms.mjs` 驗證待 5.1。）（2026-12-24：組合來源品質不良以 `PointDecoderTests` 驗證；ATS 發電機供電一般警報與無回授重大警報以 `web/tests/api/equipment-alarm-control.mjs` 驗證（未另寫在 `alarms.mjs`）。同時修正畫面上開啟多狀態警報時因警報文字空白被拒絕的問題：留白時依「等級-頁面-設備名稱-狀態」產生。）
 
 ## 2b. 位元欄位、多狀態警報與代碼控制
 
 - [x] 2b.1 前端：位元欄位解碼（起始位元、位元數、數值或代碼對照、位元範圍衝突與起始位元預設）、多狀態點位各代碼警報等級（代碼對照、位元欄位、多位元組合共用）、可控制代碼對照（兩個代碼為開關、三個以上為選單、實際值比對），示範電梯、消防迴路、冷氣與 0／255 燈控；代碼表 10／16 進位切換與自動換算。以 Vitest（`multi-state.test.ts`、`code-radix.test.ts`）與瀏覽器驗證規格情境。
-- [ ] 2b.2 後端：`PointDecoder` 新增 `BitField`，`states` 欄位，多狀態點位每個有等級的代碼建立警報規則，代碼控制寫入代碼值。以單元測試驗證位元截取與溢位、擴充 `web/tests/api/alarms.mjs` 驗證消防迴路動作與通訊異常、擴充 `web/tests/api/modbus-tcp.mjs` 驗證燈控寫入 255。（2026-12-17 進度：`BitField` 解碼、保存與位元範圍衝突已完成並驗證；多狀態點位的警報規則、代碼控制寫入與 `modbus-tcp.mjs` 燈控寫入 255 待後續。）（2026-12-24 核對：解碼、各代碼警報規則、代碼控制寫入與寫入 255（`equipment-control-points.mjs`）已完成；缺消防迴路（位元欄位代碼）動作與通訊異常的警報 BDD。）
+- [x] 2b.2 後端：`PointDecoder` 新增 `BitField`，`states` 欄位，多狀態點位每個有等級的代碼建立警報規則，代碼控制寫入代碼值。以單元測試驗證位元截取與溢位、擴充 `web/tests/api/alarms.mjs` 驗證消防迴路動作與通訊異常、擴充 `web/tests/api/modbus-tcp.mjs` 驗證燈控寫入 255。（2026-12-17 進度：`BitField` 解碼、保存與位元範圍衝突已完成並驗證；多狀態點位的警報規則、代碼控制寫入與 `modbus-tcp.mjs` 燈控寫入 255 待後續。）（2026-12-24：解碼、各代碼警報規則、代碼控制寫入與寫入 255（`equipment-control-points.mjs`）已完成；消防迴路動作、通訊異常與模組通訊中斷的警報以 `web/tests/api/equipment-alarm-control.mjs` 驗證。）
 - [x] 2b.3 前端：代碼對照與以代碼顯示的位元欄位，每個代碼可選圖示（卡片圖示磚與設備狀態點位的標記依目前代碼換圖示，開與關圖示獨立）；兩個代碼時可選哪個代碼是開，控制開關、運轉外觀與狀態點位依此判斷。以 Vitest 驗證代碼圖示、預設開代碼與 0=開；在瀏覽器驗證電梯運轉模式與冷氣電源狀態。
 - [x] 2b.4 後端：代碼的圖示與開代碼隨點位設定保存與生效，控制寫入依開代碼。（2026-12-24：伺服器保存、設定與監控畫面回傳圖示與開代碼，切到開時寫入代表開的代碼；以 `equipment-control-points.mjs` 驗證。）
 
@@ -54,7 +54,7 @@
 ## 4. 控制
 
 - [ ] 4.1 `EquipmentControlService` 改讀資料庫控制設定，實際值取代 `FeedbackPointId`，動作對應由狀態文字產生；手動控制授權資源改為 Equipment。以既有控制 BDD 回歸驗證衝突、稽核與授權。（2026-12-17 進度：設備點位的控制已改讀資料庫設定並接上 Modbus 寫入——依解碼規則反推寫入內容、授權與衝突以設備為單位（動作名稱取狀態文字）、按鈕式只接受開、被拒絕與失敗都有稽核，以實際值點位的解碼讀值確認；以 `equipment-control-points.mjs` 驗證，原本模擬協定的控制、連動與排程驗收不變。尚待：連動與排程目標改用設備點位、既有授權的對應轉換。）（2026-12-24 核對：缺排程與連動目標改用設備點位（目前只認 appsettings 控制點，排程的警報開關除外），以及既有授權的對應轉換。）
-- [ ] 4.2 控制寫入編碼與 NModbus 多暫存器寫入：反向、放大倍率與小數位逆算、float32／uint32 字序、`WriteMultipleRegisters`。擴充 `web/tests/api/modbus-tcp.mjs` 以模擬從站驗證：反向 Coil 寫入 0、uint16 ×0.1 寫入 225、float32 低字組在前寫入兩個暫存器後讀回 18.5。（2026-12-17 進度：`ControlEncoder`（反向、倍率與小數位逆算、float32／uint32 多暫存器與字組順序、BCD、位元欄位與暫存器位元遮罩、代碼）與 `ModbusDriver` 的 `WriteRegistersAsync`、`WriteMaskedRegisterAsync` 已完成並以單元測試驗證；接入控制服務與 `modbus-tcp.mjs` 驗收待 4.1。）（寫入驗收已併入 `equipment-control-points.mjs`：反向 Coil、float32 低字組在前寫兩個暫存器、暫存器位元只改自己的位元、代碼寫入、按鈕。）（2026-12-24 核對：寫入編碼與多暫存器寫入已接入控制服務；缺以模擬從站驗證 uint16 ×0.1 寫入 225（目前只有單元測試）。）
+- [x] 4.2 控制寫入編碼與 NModbus 多暫存器寫入：反向、放大倍率與小數位逆算、float32／uint32 字序、`WriteMultipleRegisters`。擴充 `web/tests/api/modbus-tcp.mjs` 以模擬從站驗證：反向 Coil 寫入 0、uint16 ×0.1 寫入 225、float32 低字組在前寫入兩個暫存器後讀回 18.5。（2026-12-17 進度：`ControlEncoder`（反向、倍率與小數位逆算、float32／uint32 多暫存器與字組順序、BCD、位元欄位與暫存器位元遮罩、代碼）與 `ModbusDriver` 的 `WriteRegistersAsync`、`WriteMaskedRegisterAsync` 已完成並以單元測試驗證；接入控制服務與 `modbus-tcp.mjs` 驗收待 4.1。）（寫入驗收已併入 `equipment-control-points.mjs`：反向 Coil、float32 低字組在前寫兩個暫存器、暫存器位元只改自己的位元、代碼寫入、按鈕。）（2026-12-24：反向 Coil、float32 低字組在前寫兩個暫存器以 `equipment-control-points.mjs` 驗證；uint16 ×0.1 設 22.5 寫入 225 以 `equipment-alarm-control.mjs` 的模擬從站驗證。）
 
 ## 5. 警報
 

@@ -2,10 +2,11 @@ import { once } from 'node:events';
 import { createServer } from 'node:net';
 
 /**
- * 行程內的 Modbus TCP 從站，只回應 Read Holding Registers。
- * behavior(unit, address) 回傳暫存器值、{ exception: 碼 } 讓設備回應例外，或 'silent' 接受連線但不回應。
+ * 行程內的 Modbus TCP 從站，回應讀取（功能碼 1–4）與單一寫入（5、6）。
+ * behavior(unit, address, code) 回傳該位址的值（位元位址為 0／1）、{ exception: 碼 } 讓設備回應例外，
+ * 或 'silent' 接受連線但不回應；code 是讀取的功能碼。寫入時呼叫 onWrite({ unit, function, address, value })。
  */
-export async function startSlave(behavior) {
+export async function startSlave(behavior, onWrite = () => {}) {
   const requests = [];
   const server = createServer((socket) => {
     socket.on('error', () => socket.destroy());
@@ -18,13 +19,20 @@ export async function startSlave(behavior) {
         input = input.subarray(length);
         const unit = frame[6];
         const address = frame.readUInt16BE(8);
+        const code = frame[7];
+        if (code === 5 || code === 6) {
+          const raw = frame.readUInt16BE(10);
+          onWrite({ unit, function: code, address, value: code === 5 ? Number(raw === 0xff00) : raw });
+          socket.write(frame);
+          continue;
+        }
         const count = frame.readUInt16BE(10);
         requests.push({ unit, address, count });
         // 多個暫存器時逐一詢問；任何一個要求例外或不回應，整個請求就是例外或不回應（與真實設備相同）
         const words = [];
         let outcome;
         for (let index = 0; index < count; index++) {
-          const result = behavior(unit, address + index);
+          const result = behavior(unit, address + index, code);
           if (result === 'silent' || typeof result === 'object') {
             outcome = result;
             break;
@@ -41,12 +49,18 @@ export async function startSlave(behavior) {
           socket.write(reply);
           continue;
         }
-        const reply = Buffer.alloc(9 + words.length * 2);
+        const bits = code === 1 || code === 2;
+        const data = Buffer.alloc(bits ? Math.ceil(words.length / 8) : words.length * 2);
+        words.forEach((word, index) => {
+          if (!bits) data.writeUInt16BE(word, index * 2);
+          else if (word) data[index >> 3] |= 1 << (index & 7);
+        });
+        const reply = Buffer.alloc(9 + data.length);
         frame.copy(reply, 0, 0, 7);
-        reply.writeUInt16BE(3 + words.length * 2, 4);
-        reply[7] = 3;
-        reply[8] = words.length * 2;
-        words.forEach((word, index) => reply.writeUInt16BE(word, 9 + index * 2));
+        reply.writeUInt16BE(3 + data.length, 4);
+        reply[7] = code;
+        reply[8] = data.length;
+        data.copy(reply, 9);
         socket.write(reply);
       }
     });
