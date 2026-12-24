@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   DeviceCard,
   summarizeDevice,
@@ -6,7 +5,7 @@ import {
   type FloorPoint,
 } from '@/shared/floor-plan';
 import {
-  loadEquipmentData,
+  useEquipmentData,
   isPinned,
   type PointLinks,
 } from '@/features/equipment';
@@ -76,7 +75,7 @@ export function PinnedEquipment({
   pageId: string;
   controlSummary: PointLinks['controlSummary'];
 }) {
-  const [data] = useState(loadEquipmentData);
+  const data = useEquipmentData();
   const { deviceOf, acknowledge } = useMonitoredDevices(data, {
     controlSummary,
   });

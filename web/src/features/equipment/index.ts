@@ -12,6 +12,7 @@ export { equipmentQuery } from './api/equipment-queries';
 export { applyScreenChanges, pageScreensQuery } from './api/screen-queries';
 export { controlFailure, controlPoint, switchValue } from './api/point-control';
 export { useSentValues } from './hooks/use-sent-values';
+export { useEquipmentData } from './hooks/use-equipment-data';
 export { EquipmentGate } from './components/EquipmentGate';
 export { useServerEquipment } from './hooks/use-server-equipment';
 export { EditLockNotice } from './components/EditLockNotice';
