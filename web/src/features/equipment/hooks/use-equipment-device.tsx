@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { useSentValues } from './use-sent-values';
 import {
   ControlButton,
   ControlSelect,
@@ -126,10 +127,10 @@ export function useEquipmentDevices({
   controlSummary,
 }: DeviceOptions) {
   const site = siteInfo();
-  const [commands, setCommands] = useState<Record<string, boolean>>({});
-  const [setpoints, setSetpoints] = useState<Record<string, number>>({});
+  const commands = useSentValues<boolean>();
+  const setpoints = useSentValues<number>();
+  const codeCommands = useSentValues<string>();
   const [pulses, setPulses] = useState<Record<string, number>>({});
-  const [codeCommands, setCodeCommands] = useState<Record<string, string>>({});
   const [controlError, setControlError] = useState<string>();
   /** 開關狀態存在共用的狀態表，切換成功後以計數重新繪製 */
   const [, setSwitched] = useState(0);
@@ -156,15 +157,14 @@ export function useEquipmentDevices({
     return reason ? noReadingText(reason) : '—';
   };
 
-  /** 把控制值送到伺服器；失敗時呼叫 undo 讓畫面回到實際狀態，並顯示原因。 */
-  function sendControl(point: Point, value: number, undo: () => void) {
+  /** 等待控制結果；失敗時顯示原因。 */
+  function reportFailure(point: Point, sending: Promise<void>) {
     setControlError(undefined);
-    controlPoint(point.id, value).catch((error: unknown) => {
-      undo();
+    sending.catch((error: unknown) =>
       setControlError(
         `${point.pointName || '（未命名）'}：${controlFailure(error)}`,
-      );
-    });
+      ),
+    );
   }
   /** 確認後送出警報開關命令；成功才改變畫面。 */
   function requestArming(equipment: Equipment, point: Point, armed: boolean) {
@@ -186,15 +186,6 @@ export function useEquipmentDevices({
       (error: unknown) => setControlError(`${name}：${controlFailure(error)}`),
     );
   }
-  const forget = <T,>(
-    set: (update: (current: Record<string, T>) => Record<string, T>) => void,
-    id: string,
-  ) =>
-    set((current) => {
-      const rest = { ...current };
-      delete rest[id];
-      return rest;
-    });
   const isOn = (point: Point) =>
     isOnValue(point, simValue(point, sim, liveReadings));
 
@@ -202,23 +193,19 @@ export function useEquipmentDevices({
   function isSwitchedOn(point: Point) {
     const control = codeControl(point);
     return control?.kind === 'switch'
-      ? (codeCommands[point.id] ??
+      ? (codeCommands.sentValue(point.id) ??
           String(simValue(point, sim, liveReadings))) === control.on.code
-      : (commands[point.id] ?? isOn(point));
+      : (commands.sentValue(point.id) ?? isOn(point));
   }
   function sendSwitch(point: Point, on: boolean) {
     if (!canSwitch(point)) return;
     const code = codeControl(point);
-    if (code?.kind === 'switch')
-      setCodeCommands((current) => ({
-        ...current,
-        [point.id]: (on ? code.on : code.off).code,
-      }));
-    else setCommands((current) => ({ ...current, [point.id]: on }));
-    sendControl(point, switchValue(point, on), () =>
+    const value = switchValue(point, on);
+    reportFailure(
+      point,
       code?.kind === 'switch'
-        ? forget(setCodeCommands, point.id)
-        : forget(setCommands, point.id),
+        ? codeCommands.send(point.id, (on ? code.on : code.off).code, value)
+        : commands.send(point.id, on, value),
     );
     onSwitch?.(point, on);
   }
@@ -424,14 +411,13 @@ export function useEquipmentDevices({
                   const control = codeControl(point);
                   if (control) {
                     const command =
-                      codeCommands[point.id] ??
+                      codeCommands.sentValue(point.id) ??
                       String(simValue(point, sim, liveReadings));
-                    const send = (next: string) => {
-                      setCodeCommands({ ...codeCommands, [point.id]: next });
-                      sendControl(point, Number(next), () =>
-                        forget(setCodeCommands, point.id),
+                    const send = (next: string) =>
+                      reportFailure(
+                        point,
+                        codeCommands.send(point.id, next, Number(next)),
                       );
-                    };
                     const feedbackNode = codeFeedback(point, control, command);
                     if (control.kind === 'switch') {
                       const on = command === control.on.code;
@@ -467,7 +453,7 @@ export function useEquipmentDevices({
                     point.decode.kind === 'analog'
                   ) {
                     const current =
-                      setpoints[point.id] ??
+                      setpoints.sentValue(point.id) ??
                       numericReading(liveValue(point, liveReadings));
                     if (current === undefined)
                       return (
@@ -491,9 +477,9 @@ export function useEquipmentDevices({
                         }
                         decimals={point.decode.decimals}
                         onSubmit={(value) => {
-                          setSetpoints({ ...setpoints, [point.id]: value });
-                          sendControl(point, value, () =>
-                            forget(setSetpoints, point.id),
+                          reportFailure(
+                            point,
+                            setpoints.send(point.id, value, value),
                           );
                         }}
                       >
@@ -510,11 +496,17 @@ export function useEquipmentDevices({
                         text={point.onText || '執行'}
                         onPress={() => {
                           setPulses({ ...pulses, [point.id]: sent + 1 });
-                          sendControl(point, 1, () =>
-                            setPulses((current) => ({
-                              ...current,
-                              [point.id]: sent,
-                            })),
+                          reportFailure(
+                            point,
+                            controlPoint(point.id, 1).catch(
+                              (error: unknown) => {
+                                setPulses((current) => ({
+                                  ...current,
+                                  [point.id]: sent,
+                                }));
+                                throw error;
+                              },
+                            ),
                           );
                         }}
                         disabled={isOffline(point)}

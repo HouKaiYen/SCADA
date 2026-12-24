@@ -100,6 +100,9 @@ export function applyReadings(
 /** 各點位目前讀值的版本（固定格式的 UTC 字串，可用字串順序比較），避免較舊的推送覆蓋較新的讀值。 */
 const readingVersions = new Map<string, string>();
 
+/** 點位目前讀值的版本；沒有讀值時為 undefined。 */
+export const readingVersion = (pointId: string) => readingVersions.get(pointId);
+
 /** 即時推送的一筆讀值，已換算成畫面使用的原始值；離線時沒有讀值。 */
 export type ReadingChange = {
   readonly pointId: string;
