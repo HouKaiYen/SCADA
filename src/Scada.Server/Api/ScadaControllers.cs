@@ -35,7 +35,9 @@ internal static class ScadaControllers
         });
     }
 
-    /// <summary>路徑依字元序排列：Controller 探索順序會因作業系統不同，排序後契約檔在 Windows 與 CI 上一致。</summary>
+    /// <summary>
+    /// 路徑與標籤依字元序排列：Controller 探索順序會因作業系統不同，排序後契約檔在 Windows 與 CI 上一致。
+    /// </summary>
     internal static void SortPaths(OpenApiDocument document)
     {
         KeyValuePair<string, IOpenApiPathItem>[] sorted = [.. document.Paths.OrderBy(path => path.Key, StringComparer.Ordinal)];
@@ -43,6 +45,11 @@ internal static class ScadaControllers
         foreach ((string key, IOpenApiPathItem item) in sorted)
         {
             document.Paths.Add(key, item);
+        }
+        if (document.Tags is { Count: > 0 } tags)
+        {
+            document.Tags = new SortedSet<OpenApiTag>(tags, Comparer<OpenApiTag>.Create(
+                (left, right) => string.CompareOrdinal(left.Name, right.Name)));
         }
     }
 

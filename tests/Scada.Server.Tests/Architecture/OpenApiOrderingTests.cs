@@ -24,4 +24,21 @@ public sealed class OpenApiOrderingTests
 
         Assert.Equal(["/api/alarms", "/api/alarms/{id}", "/api/point-previews", "/api/sessions"], document.Paths.Keys);
     }
+
+    [Fact]
+    public void TagsAreSortedOrdinally()
+    {
+        OpenApiDocument document = new()
+        {
+            Paths = [],
+            Tags = new HashSet<OpenApiTag>
+            {
+                new() { Name = "Schedule" }, new() { Name = "Equipment" }, new() { Name = "EquipmentControl" },
+            },
+        };
+
+        ScadaControllers.SortPaths(document);
+
+        Assert.Equal(["Equipment", "EquipmentControl", "Schedule"], document.Tags!.Select(tag => tag.Name));
+    }
 }
