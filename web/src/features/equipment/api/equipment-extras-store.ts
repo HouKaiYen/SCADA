@@ -8,19 +8,19 @@ import { withSlots } from '../model/lighting-slots';
 
 /**
  * 伺服器還沒有對應欄位的設備與點位設定，暫存在瀏覽器：
- * 另外出現的頁面標記、警報跳轉目標、攝影機調整、電表設定與量測項目。
+ * 警報跳轉目標、攝影機調整、電表設定與量測項目。
  * 這些欄位隨各自的功能（警報跳轉、能源管理）改接後端時一併移除。
  */
 const key = 'scada-preview-equipment-extras-v1';
 
 type EquipmentExtras = Pick<
   Equipment,
-  'placements' | 'alarmTarget' | 'alarmCameras' | 'meter'
+  'alarmTarget' | 'alarmCameras' | 'meter'
 > & {
   /** 早期只存在瀏覽器的色溫；載入時併入照明設定，下次儲存後由伺服器保存 */
   readonly colorTemp?: ColorTempConfig;
 };
-type PointExtras = Pick<Point, 'meterItem' | 'placements' | 'alarmTarget'>;
+type PointExtras = Pick<Point, 'meterItem' | 'alarmTarget'>;
 
 export type Extras = {
   readonly equipment: Readonly<Record<string, EquipmentExtras>>;
@@ -52,6 +52,13 @@ function upgradeColorTemp(extra: Record<string, unknown>) {
   return extra;
 }
 
+/** 出現的頁面已改存伺服器，瀏覽器暫存的舊內容不再使用。 */
+function withoutPlacements(extra: object) {
+  const rest: Record<string, unknown> = { ...extra };
+  delete rest.placements;
+  return rest;
+}
+
 export function loadExtras(): Extras {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
@@ -62,7 +69,7 @@ export function loadExtras(): Extras {
     const cleaned = Object.fromEntries(
       Object.entries((equipment ?? {}) as Record<string, object>).map(
         ([id, extra]) => {
-          const { lighting: _old, ...rest } = extra as Record<string, unknown>;
+          const { lighting: _old, ...rest } = withoutPlacements(extra);
           void _old;
           return [id, upgradeColorTemp(rest)];
         },
@@ -70,7 +77,11 @@ export function loadExtras(): Extras {
     );
     return {
       equipment: cleaned as Extras['equipment'],
-      points: (points ?? {}) as Extras['points'],
+      points: Object.fromEntries(
+        Object.entries((points ?? {}) as Record<string, object>).map(
+          ([id, extra]) => [id, withoutPlacements(extra)],
+        ),
+      ) as Extras['points'],
     };
   } catch {
     return { equipment: {}, points: {} };
@@ -89,14 +100,14 @@ export function splitExtras(data: Data): { core: Data; extras: Extras } {
   const equipmentExtras: Record<string, EquipmentExtras> = {};
   const pointExtras: Record<string, PointExtras> = {};
   const equipment = data.equipment.map((item) => {
-    const { placements, alarmTarget, alarmCameras, meter, ...core } = item;
-    const extra = { placements, alarmTarget, alarmCameras, meter };
+    const { alarmTarget, alarmCameras, meter, ...core } = item;
+    const extra = { alarmTarget, alarmCameras, meter };
     if (present(extra)) equipmentExtras[item.id] = extra;
     return core;
   });
   const points = data.points.map((item) => {
-    const { meterItem, placements, alarmTarget, ...core } = item;
-    const extra = { meterItem, placements, alarmTarget };
+    const { meterItem, alarmTarget, ...core } = item;
+    const extra = { meterItem, alarmTarget };
     if (present(extra)) pointExtras[item.id] = extra;
     return core;
   });

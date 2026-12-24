@@ -1,6 +1,12 @@
-import { allMessages, api, send, ValidationError } from '@/shared/api';
+import {
+  allMessages,
+  api,
+  ConflictError,
+  send,
+  ValidationError,
+} from '@/shared/api';
 import type { CardRows, IconKind } from '@/shared/floor-plan';
-import type { Equipment, Point } from '../model/equipment';
+import type { Equipment, PagePlacement, Point } from '../model/equipment';
 import {
   fromPointBody,
   lightingFromBody,
@@ -22,6 +28,9 @@ const record = (value: unknown): Record<string, unknown> =>
     ? (value as Record<string, unknown>)
     : {};
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+/** 沒有另外放置時省略欄位 */
+const placedAt = (value: unknown) =>
+  list(value).length > 0 && { placements: list(value) as PagePlacement[] };
 
 /** 讀取全部設備與各設備的點位。 */
 export async function loadEquipmentState(
@@ -59,6 +68,7 @@ export async function loadEquipmentState(
         runPointId: detail.runPointId,
       }),
       ...(cardRows.length > 0 && { cardRows }),
+      ...placedAt(summary.placements),
       ...(summary.showBesidePlan === true && { pinned: true }),
       ...(summary.firePanel === true && { firePanel: true }),
       ...(lightingFromBody(detail.lighting) && {
@@ -66,7 +76,10 @@ export async function loadEquipmentState(
       }),
     });
     for (const point of list(detail.points))
-      points.push(fromPointBody(point, id));
+      points.push({
+        ...fromPointBody(point, id),
+        ...placedAt(record(point).placements),
+      });
   }
   return { equipment, points, revisions };
 }
@@ -154,27 +167,104 @@ export async function syncEquipment(
       previous &&
       JSON.stringify(pointsBody(previous, before.points)) ===
         JSON.stringify(next);
-    if (unchanged || (!previous && next.points.length === 0)) continue;
-    try {
+    if (!unchanged && (previous || next.points.length > 0))
+      await savePoints(equipment, next, revision, after.points, client);
+    // 出現頁面不改設備修訂號；新點位要先存在伺服器才能放置，所以最後送
+    await savePlacements(
+      equipment,
+      previous,
+      before.points,
+      after.points,
+      client,
+    );
+  }
+}
+
+async function savePoints(
+  equipment: Equipment,
+  next: ReturnType<typeof pointsBody>,
+  revision: number,
+  points: readonly Point[],
+  client: Client,
+) {
+  try {
+    await send(
+      client.PUT('/api/equipment/{id}/points', {
+        params: { path: { id: equipment.id } },
+        body: { revision, ...next } as never,
+      }),
+    );
+  } catch (error) {
+    if (error instanceof ValidationError)
+      throw new PointsRejectedError(
+        pointProblems(
+          error,
+          equipment.id,
+          points
+            .filter((item) => item.equipmentId === equipment.id)
+            .map((item) => item.id),
+        ),
+      );
+    throw error;
+  }
+}
+
+const changed = (
+  before: readonly PagePlacement[] | undefined,
+  after: readonly PagePlacement[] | undefined,
+) => JSON.stringify(before ?? []) !== JSON.stringify(after ?? []);
+
+/** 設備與其點位另外出現的平面圖頁，有變動的整份取代。 */
+async function savePlacements(
+  equipment: Equipment,
+  previous: Equipment | undefined,
+  before: readonly Point[],
+  after: readonly Point[],
+  client: Client,
+) {
+  const body = (placements: readonly PagePlacement[] | undefined) => ({
+    placements: [...(placements ?? [])],
+  });
+  const old = new Map(before.map((item) => [item.id, item.placements]));
+  try {
+    if (changed(previous?.placements, equipment.placements))
       await send(
-        client.PUT('/api/equipment/{id}/points', {
+        client.PUT('/api/equipment/{id}/placements', {
           params: { path: { id: equipment.id } },
-          body: { revision, ...next } as never,
+          body: body(equipment.placements),
         }),
       );
-    } catch (error) {
-      if (error instanceof ValidationError)
-        throw new PointsRejectedError(
-          pointProblems(
-            error,
-            equipment.id,
-            after.points
-              .filter((item) => item.equipmentId === equipment.id)
-              .map((item) => item.id),
-          ),
+    for (const point of after)
+      if (
+        point.equipmentId === equipment.id &&
+        changed(old.get(point.id), point.placements)
+      )
+        await send(
+          client.PUT('/api/equipment/{id}/points/{pointId}/placements', {
+            params: { path: { id: equipment.id, pointId: point.id } },
+            body: body(point.placements),
+          }),
         );
-      throw error;
-    }
+  } catch (error) {
+    throw new PlacementsRejectedError(error);
+  }
+}
+
+/** 出現頁面沒有存入：帶著伺服器的說明，畫面改回伺服器的內容。 */
+export class PlacementsRejectedError extends Error {
+  constructor(cause: unknown) {
+    const holder =
+      cause instanceof ConflictError && cause.code === 'lockedByOther'
+        ? (cause.users as { user?: string } | undefined)?.user
+        : undefined;
+    super(
+      holder
+        ? `${holder} 正在編輯這台設備，出現的頁面沒有儲存`
+        : allMessages(cause)
+            .map(({ message }) => message)
+            .join('；'),
+    );
+    this.name = 'PlacementsRejectedError';
   }
 }
 
