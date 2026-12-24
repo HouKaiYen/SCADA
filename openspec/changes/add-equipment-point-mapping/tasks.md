@@ -64,7 +64,7 @@
 ## 5a. 點位警報開關
 
 - [x] 5a.1 點位警報開關：`arming_switch` 設定、`scada_point_arming` 保存與啟動載入、控制入口的警報開關動作（不寫 Modbus）、排程目標、異動紀錄。以 BDD 驗證手動與排程切換、重新啟動後保留、操作員無權限 403。（2026-12-24：控制入口以 `kind: "arming"` 切換、排程動作 `arm`/`disarm`、稽核 `control.arming`；手動切換須同時有啟動與停止權限；以 `web/tests/api/point-arming.mjs` 驗證手動與排程切換、重新啟動後保留與無權限 403。）
-- [ ] 5a.2 `AlarmWorker` 納入開關（關閉不觸發、開啟時立即重新評估、關閉時未確認警報轉已復歸）；擴充 `web/tests/api/alarms.mjs` 驗證。
+- [x] 5a.2 `AlarmWorker` 納入開關（關閉不觸發、開啟時立即重新評估、關閉時未確認警報轉已復歸）；擴充 `web/tests/api/alarms.mjs` 驗證。（2026-12-24：`AlarmWorker` 每輪從資料表讀開關，關閉不觸發、開啟於下一輪（1 秒內）重新評估、關閉時警報轉已復歸並維持未確認；以 `web/tests/api/point-arming.mjs` 驗證，未另寫在 `alarms.mjs`。）
 - [ ] 5a.3 監控安全圖控的警報開關：卡片內開關、設備顯示在平面圖旁時固定列出（最後變更來源、下次排程）、關閉時標記虛線淡色與圖例、手動切換確認（開啟時偵測器正在觸發則提醒會立即警報）。在瀏覽器驗證 `security-alarm-arming` 與 `scada-workspaces` 的相關情境。
 
 ## 6. 圖控與前端串接
