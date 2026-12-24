@@ -316,7 +316,8 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
             }
             else
             {
-                database.Entry(row).CurrentValues.SetValues(desired);
+                // 案場配置不修改免登入查看；停用的子系統一併取消開放，重新啟用時不會自己再公開。
+                database.Entry(row).CurrentValues.SetValues(desired with { PublicView = desired.Enabled && row.PublicView });
             }
         }
         await database.SaveChangesAsync(token);

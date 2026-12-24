@@ -18,5 +18,7 @@ internal sealed class SiteSubsystemConfiguration : IEntityTypeConfiguration<Site
         entity.Property(subsystem => subsystem.Enabled).HasColumnName("enabled").HasComment("是否啟用");
         entity.Property(subsystem => subsystem.SortOrder).HasColumnName("sort_order")
             .HasComment("子系統顯示順序，由小到大；導覽、清單與選單依此排列");
+        entity.Property(subsystem => subsystem.PublicView).HasColumnName("public_view").HasDefaultValue(false)
+            .HasComment("是否開放內部網路免登入查看；停用子系統時一併清除");
     }
 }

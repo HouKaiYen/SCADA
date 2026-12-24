@@ -3273,6 +3273,48 @@
         }
       }
     },
+    "/api/site/public-view": {
+      "get": {
+        "tags": [
+          "PublicView"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "PublicView"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicViewServiceEdit"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicViewServiceEdit"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicViewServiceEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/subsystem-graphics/{subsystemId}/pages/{pageId}": {
       "get": {
         "tags": [
@@ -5097,6 +5139,70 @@
           }
         }
       },
+      "PublicViewServiceEdit": {
+        "required": [
+          "revision",
+          "subsystems",
+          "networks"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "subsystems": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "networks": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PublicViewServiceNetworkInput"
+            }
+          }
+        }
+      },
+      "PublicViewServiceNetworkInput": {
+        "required": [
+          "network",
+          "excluded"
+        ],
+        "type": "object",
+        "properties": {
+          "network": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "excluded": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "PublishInput": {
         "required": [
           "revision",
@@ -5923,6 +6029,9 @@
     },
     {
       "name": "ProtocolPointBinding"
+    },
+    {
+      "name": "PublicView"
     },
     {
       "name": "Reliability"

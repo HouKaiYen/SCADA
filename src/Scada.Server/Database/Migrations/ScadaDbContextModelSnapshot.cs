@@ -2097,6 +2097,13 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("singleton")
                         .HasComment("固定為 true，確保只有一列");
 
+                    b.Property<int>("PublicViewRevision")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("public_view_revision")
+                        .HasComment("免登入查看設定的修訂號，與案場配置分開遞增");
+
                     b.Property<int>("Revision")
                         .IsConcurrencyToken()
                         .HasColumnType("integer")
@@ -2111,6 +2118,35 @@ namespace Scada.Server.Database.Migrations
                             t.HasComment("案場配置的版本（單列），整份頁面與子系統設定儲存時遞增");
 
                             t.HasCheckConstraint("ck_site_configuration_singleton", "singleton");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Site.SiteInternalNetwork", b =>
+                {
+                    b.Property<string>("Network")
+                        .HasMaxLength(18)
+                        .HasColumnType("character varying(18)")
+                        .HasColumnName("network")
+                        .HasComment("IPv4 網段（網路位址/前綴，/8 到 /32）");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("description")
+                        .HasComment("說明");
+
+                    b.Property<bool>("Excluded")
+                        .HasColumnType("boolean")
+                        .HasColumnName("excluded")
+                        .HasComment("是否為排除位址（例如路由器）；排除優先於內部網段");
+
+                    b.HasKey("Network")
+                        .HasName("pk_site_internal_networks");
+
+                    b.ToTable("site_internal_networks", null, t =>
+                        {
+                            t.HasComment("免登入查看的內部網段與排除位址；沒有任何未排除的網段時所有人都要登入");
                         });
                 });
 
@@ -2217,6 +2253,13 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("enabled")
                         .HasComment("是否啟用");
+
+                    b.Property<bool>("PublicView")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("public_view")
+                        .HasComment("是否開放內部網路免登入查看；停用子系統時一併清除");
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer")

@@ -17,5 +17,7 @@ internal sealed class SiteConfigurationConfiguration : IEntityTypeConfiguration<
             .HasComment("固定為 true，確保只有一列");
         entity.Property(item => item.Revision).HasColumnName("revision").IsConcurrencyToken()
             .HasComment("修訂號，儲存時比對以偵測多人同時修改");
+        entity.Property(item => item.PublicViewRevision).HasColumnName("public_view_revision").HasDefaultValue(0)
+            .HasComment("免登入查看設定的修訂號，與案場配置分開遞增");
     }
 }
