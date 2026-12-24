@@ -15,12 +15,20 @@ internal sealed class EquipmentControlAuditConfiguration : IEntityTypeConfigurat
         entry.Property(item => item.Source).HasComment("指令來源：手動、排程或連動");
         entry.Property(item => item.TargetKind).HasMaxLength(16).HasDefaultValue("control")
             .HasComment("對象種類：control 設備控制、arming 點位警報開關");
+        entry.Property(item => item.SourceName).HasComment("來源名稱：手動為操作帳號，排程為排程名稱，連動為規則名稱");
+        entry.Property(item => item.ScheduleId).HasComment("送出指令的排程識別碼；非排程指令為空");
         entry.Property(item => item.Value).HasComment("要寫入的值；警報開關為 1 開啟、0 關閉");
         entry.Property(item => item.AcceptedAt).HasComment("受理時間");
         entry.Property(item => item.ExecutedAt).HasComment("實際寫入時間；尚未寫入為空");
         entry.Property(item => item.Outcome).HasComment("結果：pending 處理中、成功或失敗原因");
         entry.Property(item => item.Feedback).HasComment("實際值確認結果");
         entry.Property(item => item.ObservedValue).HasComment("實際值點位讀到的值");
+        entry.Property(item => item.Reason).HasMaxLength(32).HasComment(
+            "未執行或失敗原因：holiday 假日例外、invalidTarget 對象或值無效、forbidden 權限不足、superseded 被同時的指令覆蓋、writeFailed 寫入失敗、timedOut 回饋逾時");
+        entry.Property(item => item.OverriddenById).HasComment("之後覆蓋本指令的指令識別碼；未被覆蓋為空");
+        // 依對象查最近紀錄
+        entry.HasIndex(item => new { item.PointId, item.TargetKind, item.AcceptedAt }).IsDescending(false, false, true);
+        entry.HasIndex(item => item.ScheduleId);
         entry.ToTable(table =>
         {
             table.HasComment("設備控制紀錄：每個受理的控制指令一筆");

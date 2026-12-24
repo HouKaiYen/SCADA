@@ -98,7 +98,11 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
             EquipmentControlRequest request = submission.Request;
             EquipmentControlAudit audit = new(Guid.NewGuid(), request.PointId, request.Actor, request.Source.ToString(),
                 request.Value, submission.AcceptedAt)
-            { TargetKind = request.Kind == EquipmentControlKind.Arming ? "arming" : "control" };
+            {
+                TargetKind = request.Kind == EquipmentControlKind.Arming ? "arming" : "control",
+                SourceName = request.Source == EquipmentCommandSource.Manual ? request.Actor : request.SourceName,
+                ScheduleId = request.ScheduleId
+            };
             audits.Add(audit);
             database.Add(audit);
             if (request.Kind == EquipmentControlKind.Arming)
@@ -110,7 +114,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
                 }
                 else
                 {
-                    audit.Outcome = "rejected";
+                    Reject(audit);
                 }
 
                 continue;
@@ -121,7 +125,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
                 Prepared? planned = await PrepareModbusAsync(database, access, equipmentTarget, audit, index, request, token);
                 if (planned is null)
                 {
-                    audit.Outcome = "rejected";
+                    Reject(audit);
                 }
                 else
                 {
@@ -133,11 +137,16 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
 
             IConfigurationSection settings = configuration.GetSection($"EquipmentControl:Points:{request.PointId}");
             if (!double.IsFinite(request.Value) || !Enum.IsDefined(request.Source)
-                || !targets.TryGetValue(request.PointId, out Target? target) || !settings.GetValue<bool>("Writable")
-                || (request.Source == EquipmentCommandSource.Manual
-                    && !await CanWriteManuallyAsync(access, request.Actor, target, request.Value, token)))
+                || !targets.TryGetValue(request.PointId, out Target? target) || !settings.GetValue<bool>("Writable"))
             {
-                audit.Outcome = "rejected";
+                Reject(audit);
+                continue;
+            }
+
+            if (request.Source == EquipmentCommandSource.Manual
+                && !await CanWriteManuallyAsync(access, request.Actor, target, request.Value, token))
+            {
+                Reject(audit, ControlReasons.Forbidden);
                 continue;
             }
 
@@ -145,7 +154,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
             string? feedbackAddress = await FeedbackAddressAsync(database, target.DeviceId, feedbackId, token);
             if (feedbackAddress is null)
             {
-                audit.Outcome = "rejected";
+                Reject(audit);
                 continue;
             }
 
@@ -163,7 +172,8 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
             EquipmentCommandDecision decision = GetPriority(device.Key).ResolveConflict(device.Select(item => item.Pending).ToArray());
             foreach (PendingEquipmentCommand displaced in decision.Superseded)
             {
-                byId[displaced.CommandId].Audit.Outcome = "superseded";
+                Supersede(byId[displaced.CommandId].Audit,
+                    byId[decision.Eligible.First(winner => winner.PointId == displaced.PointId).CommandId].Audit);
             }
             foreach (PendingEquipmentCommand eligible in decision.Eligible)
             {
@@ -171,17 +181,50 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
                 if (eligible.Source == EquipmentCommandSource.Manual
                     && !await AllowedManuallyAsync(access, item, eligible.Value, token))
                 {
-                    item.Audit.Outcome = "rejected";
+                    Reject(item.Audit, ControlReasons.Forbidden);
                     continue;
                 }
                 await WriteAsync(database, item, token);
             }
         }
 
+        await MarkOverriddenAsync(database, audits, token);
         await database.SaveChangesAsync(token);
         for (int index = 0; index < batch.Count; index++)
         {
             batch[index].Result.TrySetResult(audits[index]);
+        }
+    }
+
+    private static void Reject(EquipmentControlAudit audit, string reason = ControlReasons.InvalidTarget)
+    {
+        audit.Outcome = "rejected";
+        audit.Reason ??= reason;
+    }
+
+    internal static void Supersede(EquipmentControlAudit displaced, EquipmentControlAudit winner)
+    {
+        displaced.Outcome = "superseded";
+        displaced.Reason = ControlReasons.Superseded;
+        displaced.OverriddenById = winner.Id;
+    }
+
+    /// <summary>已寫入的命令覆蓋同一對象上一筆值不同的已寫入命令；同一批內的勝出命令值相同，不互相覆蓋。</summary>
+    private static async Task MarkOverriddenAsync(ScadaDbContext database, List<EquipmentControlAudit> batch,
+        CancellationToken token)
+    {
+        Guid[] current = [.. batch.Select(item => item.Id)];
+        foreach (EquipmentControlAudit written in batch.Where(item => item.Outcome == "written")
+            .DistinctBy(item => (item.PointId, item.TargetKind)))
+        {
+            EquipmentControlAudit? previous = await database.Set<EquipmentControlAudit>()
+                .Where(item => item.PointId == written.PointId && item.TargetKind == written.TargetKind
+                    && item.Outcome == "written" && !current.Contains(item.Id))
+                .OrderByDescending(item => item.AcceptedAt).FirstOrDefaultAsync(token);
+            if (previous is not null && previous.Value != written.Value)
+            {
+                previous.OverriddenById = written.Id;
+            }
         }
     }
 
@@ -247,6 +290,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
         while (clock.GetElapsedTime(started) < item.Timeout);
 
         item.Audit.Feedback = "timedOut";
+        item.Audit.Reason = ControlReasons.TimedOut;
     }
 
     /// <summary>
@@ -358,10 +402,15 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
         }
 
         if (ControlEncoder.Encode(target.Rule, request.Value, scales) is not ControlPlan plan
-            || !IsWritableArea(plan, target.Start.Area)
-            || (request.Source == EquipmentCommandSource.Manual
-                && !await access.CanOnEquipmentAsync(request.Actor, target.EquipmentId, ActionFor(target, request.Value), token)))
+            || !IsWritableArea(plan, target.Start.Area))
         {
+            return null;
+        }
+
+        if (request.Source == EquipmentCommandSource.Manual
+            && !await access.CanOnEquipmentAsync(request.Actor, target.EquipmentId, ActionFor(target, request.Value), token))
+        {
+            audit.Reason = ControlReasons.Forbidden;
             return null;
         }
 
@@ -398,6 +447,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
             or NModbus.SlaveException)
         {
             item.Audit.Outcome = "failed";
+            item.Audit.Reason = ControlReasons.WriteFailed;
             return;
         }
 
@@ -426,6 +476,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
         while (clock.GetElapsedTime(started) < item.Timeout);
 
         item.Audit.Feedback = "timedOut";
+        item.Audit.Reason = ControlReasons.TimedOut;
     }
 
     private sealed record Submission(EquipmentControlRequest Request, DateTimeOffset AcceptedAt)

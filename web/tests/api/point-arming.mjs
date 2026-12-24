@@ -224,11 +224,11 @@ export async function verifyPointArming(client, url, administrator) {
   assert.deepEqual([shown.mode, shown.days, shown.entries[0].actions, shown.firstAt],
     ['weekly', [siteTime(due).day], [{ target: 0, op: 'disarm' }], undefined]);
   const auditOf = async (scheduleId, point) => (await client.query(`
-    SELECT "Outcome", "Feedback", "TargetKind", "Value", "ExecutedAt" IS NULL AS unsent FROM scada_equipment_control_audit
+    SELECT "Outcome", "Feedback", "Reason", "TargetKind", "Value", "ExecutedAt" IS NULL AS unsent FROM scada_equipment_control_audit
     WHERE "Actor" = $1 AND "PointId" = $2`, ['managed:' + scheduleId.replaceAll('-', '') + ':' + point.replaceAll('-', ''), point])).rows[0];
   await waitFor(async () => (await auditOf(executed, id.ir))?.Outcome === 'written', '版本 1 排程沒有照常執行', 300);
   assert.deepEqual(await waitFor(() => auditOf(skipped, id.glass), '假日例外沒有寫入略過紀錄', 100),
-    { Outcome: 'skipped', Feedback: 'holiday', TargetKind: 'arming', Value: 0, unsent: true });
+    { Outcome: 'skipped', Feedback: null, Reason: 'holiday', TargetKind: 'arming', Value: 0, unsent: true });
   assert.equal((await arming('glass'))?.armed ?? true, true, '假日例外不切換開關');
   await client.query('DELETE FROM scada_managed_schedules WHERE "Id" = ANY($1::uuid[])', [[executed, skipped]]);
   assert.equal((await command('ir', 0)).status, 200);

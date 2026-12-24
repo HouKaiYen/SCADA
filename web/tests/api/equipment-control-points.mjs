@@ -177,6 +177,14 @@ export async function verifyEquipmentPointControl(client, url, administrator) {
     assert.equal((await control_(id.setpoint, 18.5, viewer)).status, 403);
     assert.equal((await control_(crypto.randomUUID(), 1)).status, 403);
     assert.equal(slave.writes.length, count, '被拒絕的控制沒有送出任何寫入');
+    // OpenSpec add-schedule-targets-and-control-history / 控制紀錄保存來源名稱與未執行原因
+    const reasons = await client.query(`SELECT "Actor" <> 'admin' AS viewer, "Reason" AS reason, "Value" AS value, "PointId" AS point
+      FROM scada_equipment_control_audit WHERE "Outcome" = 'rejected' ORDER BY "AcceptedAt"`);
+    assert.deepEqual(reasons.rows.filter(row => Object.values(id).includes(row.point)).map(row => [row.viewer, row.reason]),
+      [[false, 'invalidTarget'], [false, 'invalidTarget'], [false, 'invalidTarget'], [true, 'forbidden']]);
+    const manual = await client.query(`SELECT DISTINCT "SourceName" AS name, "ScheduleId" AS schedule FROM scada_equipment_control_audit
+      WHERE "PointId" = ANY($1) AND "Actor" = 'admin'`, [Object.values(id)]);
+    assert.deepEqual(manual.rows, [{ name: 'admin', schedule: null }]);
     assert.equal((await send('POST', `/api/points/${id.start}/commands`, { value: 1 }, '')).status, 401);
     assert.equal((await send('POST', `/api/points/${id.start}/control`, { value: 1 })).status, 404, '舊控制路徑已移除');
 
@@ -195,7 +203,8 @@ export async function verifyEquipmentPointControl(client, url, administrator) {
     assert.equal((await send('PUT', '/api/equipment/' + equipment + '/points',
       { revision: 1, runPointId: null, cardRows: [], points: [...points, sensor] })).status, 200);
 
-    const schedule = '/api/control/schedules/' + crypto.randomUUID();
+    const scheduleId = crypto.randomUUID();
+    const schedule = '/api/control/schedules/' + scheduleId;
     const targets = [id.start, id.mode, id.setpoint, id.button, id.bit].map(pointId => ({ kind: 'control', pointId }));
     targets.push({ kind: 'arming', pointId: id.sensor });
     const actions = [{ target: 0, op: 'set', value: 1 }, { target: 1, op: 'set', value: 0 }, { target: 2, op: 'set', value: 19.5 },
@@ -227,7 +236,8 @@ export async function verifyEquipmentPointControl(client, url, administrator) {
 
     const before = slave.writes.length;
     const scheduled = async () => (await client.query(`
-      SELECT "PointId" AS point, "Outcome" AS outcome, "Feedback" AS feedback FROM scada_equipment_control_audit
+      SELECT "Id" AS id, "PointId" AS point, "Outcome" AS outcome, "Feedback" AS feedback, "Reason" AS reason,
+        "SourceName" AS name, "ScheduleId" AS schedule, "OverriddenById" AS overridden FROM scada_equipment_control_audit
       WHERE "Source" = 'Schedule' AND "PointId" = ANY($1)`, [Object.values(id)])).rows;
     let rows = [];
     for (let attempt = 0; attempt < 900; attempt++) {
@@ -236,7 +246,9 @@ export async function verifyEquipmentPointControl(client, url, administrator) {
       await new Promise(resolve => setTimeout(resolve, 100));
     }
     const byPoint = Object.fromEntries(rows.map(row => [row.point, [row.outcome, row.feedback]]));
-    assert.deepEqual([byPoint[id.mode], byPoint[id.bit]], [['skipped', 'invalidTarget'], ['skipped', 'invalidTarget']]);
+    assert.deepEqual([byPoint[id.mode], byPoint[id.bit]], [['skipped', null], ['skipped', null]]);
+    assert.deepEqual(rows.filter(row => row.outcome === 'skipped').map(row => row.reason), ['invalidTarget', 'invalidTarget']);
+    assert.deepEqual([...new Set(rows.map(row => row.name + '|' + row.schedule))], ['BDD 辦公區|' + scheduleId]);
     assert.deepEqual([byPoint[id.start], byPoint[id.setpoint], byPoint[id.sensor]],
       [['written', 'confirmed'], ['written', 'confirmed'], ['written', 'confirmed']]);
     assert.equal(byPoint[id.button][0], 'written');
@@ -246,6 +258,14 @@ export async function verifyEquipmentPointControl(client, url, administrator) {
       { function: 16, address: 0, values: [0x0000, 0x419c] }]);
     assert.equal((await client.query('SELECT armed FROM scada_point_arming WHERE point_id = $1', [id.sensor])).rows[0].armed, false);
     console.log('PASS: schedules / equipment points and alarm arming run together and invalid targets are skipped with audit');
+
+    // 排程命令之後手動改成不同的值：記錄覆蓋者；寫入相同的值不算覆蓋
+    const overriddenBy = async point => (await scheduled()).find(row => row.point === point).overridden;
+    const off = await (await control_(id.start, 0)).json();
+    assert.equal(await overriddenBy(id.start), off.id);
+    assert.equal((await control_(id.setpoint, 19.5)).status, 200);
+    assert.equal(await overriddenBy(id.setpoint), null);
+    console.log('PASS: control-history / commands keep source name, schedule, reason and what overrode them');
 
     // OpenSpec 排程發布與權限 / 部分對象無效的排程可重新啟用；儲存草稿與發布仍要求全部對象有效
     const enable = async (revision, enabled) => (await send('PATCH', schedule + '?revision=' + revision, { enabled })).status;

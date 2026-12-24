@@ -26,9 +26,14 @@ internal static class PointArmingControl
             join alarm in database.Set<PointAlarm>().AsNoTracking() on setting.PointId equals alarm.PointId
             where setting.PointId == request.PointId && alarm.Enabled && alarm.ArmingSwitch
             select (Guid?)setting.EquipmentId).SingleOrDefaultAsync(token);
-        if (equipment is not Guid equipmentId
-            || (request.Source == EquipmentCommandSource.Manual && !await CanSwitchAsync(access, request.Actor, equipmentId, token)))
+        if (equipment is not Guid equipmentId)
         {
+            return null;
+        }
+
+        if (request.Source == EquipmentCommandSource.Manual && !await CanSwitchAsync(access, request.Actor, equipmentId, token))
+        {
+            audit.Reason = ControlReasons.Forbidden;
             return null;
         }
 
@@ -55,7 +60,8 @@ internal static class PointArmingControl
                 .ResolveConflict([.. equipment.Select(item => item.Pending)]);
             foreach (PendingEquipmentCommand displaced in decision.Superseded)
             {
-                byId[displaced.CommandId].Audit.Outcome = "superseded";
+                EquipmentControlService.Supersede(byId[displaced.CommandId].Audit,
+                    byId[decision.Eligible.First(winner => winner.PointId == displaced.PointId).CommandId].Audit);
             }
 
             foreach (PendingEquipmentCommand eligible in decision.Eligible)

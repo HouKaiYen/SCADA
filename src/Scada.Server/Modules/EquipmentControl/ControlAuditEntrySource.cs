@@ -22,6 +22,6 @@ internal sealed class ControlAuditEntrySource(ScadaDbContext database) : IAuditE
             .OrderByDescending(item => item.AcceptedAt).ThenByDescending(item => item.Id).Take(limit)
             .Select(item => new AuditStore.Entry(item.Id, item.AcceptedAt, item.Actor,
                 item.TargetKind == "arming" ? "control.arming" : "control.execute", item.PointId.ToString(), item.Outcome,
-                item.Source, item.Feedback, null, null)).ToListAsync(token);
+                item.Source, item.Reason ?? item.Feedback, null, null)).ToListAsync(token);
     }
 }

@@ -49,7 +49,8 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
             if (claimed == 1 && EquipmentInterlockEvaluation.ShouldDispatch(rule.WasTrue, current))
             {
                 commands.AddRange(definition.Actions.Select(action => new EquipmentControlRequest(action.PointId,
-                    action.Value, rule.Id.ToString(), EquipmentCommandSource.Interlock)));
+                    action.Value, rule.Id.ToString(), EquipmentCommandSource.Interlock,
+                    SourceName: "連動 " + rule.Id.ToString()[..8])));
             }
         }
 

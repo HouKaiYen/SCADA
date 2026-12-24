@@ -1345,14 +1345,31 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnType("text")
                         .HasComment("結果：pending 處理中、成功或失敗原因");
 
+                    b.Property<Guid?>("OverriddenById")
+                        .HasColumnType("uuid")
+                        .HasComment("之後覆蓋本指令的指令識別碼；未被覆蓋為空");
+
                     b.Property<Guid>("PointId")
                         .HasColumnType("uuid")
                         .HasComment("控制的點位識別碼");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasComment("未執行或失敗原因：holiday 假日例外、invalidTarget 對象或值無效、forbidden 權限不足、superseded 被同時的指令覆蓋、writeFailed 寫入失敗、timedOut 回饋逾時");
+
+                    b.Property<Guid?>("ScheduleId")
+                        .HasColumnType("uuid")
+                        .HasComment("送出指令的排程識別碼；非排程指令為空");
 
                     b.Property<string>("Source")
                         .IsRequired()
                         .HasColumnType("text")
                         .HasComment("指令來源：手動、排程或連動");
+
+                    b.Property<string>("SourceName")
+                        .HasColumnType("text")
+                        .HasComment("來源名稱：手動為操作帳號，排程為排程名稱，連動為規則名稱");
 
                     b.Property<string>("TargetKind")
                         .IsRequired()
@@ -1367,6 +1384,11 @@ namespace Scada.Server.Database.Migrations
                         .HasComment("要寫入的值；警報開關為 1 開啟、0 關閉");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ScheduleId");
+
+                    b.HasIndex("PointId", "TargetKind", "AcceptedAt")
+                        .IsDescending(false, false, true);
 
                     b.ToTable("scada_equipment_control_audit", null, t =>
                         {
