@@ -14,6 +14,12 @@ internal sealed class CommunicationStatusController(CommunicationStatusService s
 {
     internal sealed record EnabledRequest(bool? Enabled);
 
+    [HttpGet]
+    public Task<IResult> ListAsync(CancellationToken token)
+    {
+        return status.ListAsync(token).ToHttpAsync();
+    }
+
     [HttpPatch("connections/{id:guid}")]
     [Authorize(Policy = AccountsModule.Control)]
     [AuditedOperation("acquisition.connection.availability", "modbus-connection")]

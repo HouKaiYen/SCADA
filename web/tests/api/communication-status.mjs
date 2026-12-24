@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { addConnection, addModule, startSlave, waitFor } from './modbus-slave.mjs';
+import { addConnection, addModule, closedPort, startSlave, waitFor } from './modbus-slave.mjs';
 
 // OpenSpec add-communication-status-page / 通訊狀態頁：停用與恢復、狀態讀取與異常原因。
 export async function verifyCommunicationStatus(client, url, administrator) {
   const users = await verifySwitches(client, url, administrator);
   await verifyDisabledPolling(client, url, administrator);
+  await verifyStatusReasons(client, url, administrator, users);
   return users;
 }
 
@@ -130,6 +131,99 @@ async function verifyDisabledPolling(client, url, administrator) {
     assert.equal((await patch('connections', link, true)).status, 200);
     await waitFor(async () => (await quality(all)).every(item => item === 'good'), '連線恢復後重新讀取');
     console.log('PASS: communication-status / disabled modules and connections stop polling and report disabled quality');
+  } finally {
+    await slave.close();
+  }
+}
+
+async function verifyStatusReasons(client, url, administrator, { operator, viewer }) {
+  const headers = { Cookie: administrator };
+  const status = async (cookie = administrator) => {
+    const response = await fetch(url + '/api/communication-status', { headers: { Cookie: cookie } });
+    assert.equal(response.status, 200);
+    return (await response.json()).connections;
+  };
+  const moduleOf = async (id) => (await status()).flatMap(item => item.modules).find(item => item.id === id);
+  const connectionOf = async (id) => (await status()).find(item => item.id === id);
+
+  assert.equal((await fetch(url + '/api/communication-status')).status, 401);
+  assert.equal((await fetch(url + '/api/acquisition/connections', { headers: { Cookie: operator } })).status, 403);
+  assert.equal((await fetch(url + '/api/communication-status', { headers: { Cookie: viewer } })).status, 200);
+  assert.ok(Array.isArray(await status(operator)), '操作員可讀取通訊狀態');
+
+  // 設備狀態會變動：位址 0 回應正常、位址 1 回應例外碼 02、位址 2 永不回應
+  let mode = 'normal';
+  const slave = await startSlave((unit, address) => {
+    if (mode === 'silent') return 'silent';
+    if (unit === 2) return { exception: 2 };
+    if (unit === 3 && address === 1) return { exception: 2 };
+    return unit * 100 + address;
+  });
+  const refusedLink = await addConnection(client, await closedPort());
+  const refused = await addModule(client, refusedLink, 1, '連線失敗模組', [0]);
+  const liveLink = await addConnection(client, slave.port, 300);
+  const good = await addModule(client, liveLink, 1, '正常模組', [0, 1]);
+  const exception = await addModule(client, liveLink, 2, '例外模組', [10008]);
+  const partial = await addModule(client, liveLink, 3, '部分異常模組', [0, 1, 2, 3]);
+  const idle = await addModule(client, liveLink, 4, '沒有點位的模組', []);
+  try {
+    // 連線失敗
+    const failed = await waitFor(async () => {
+      const item = await moduleOf(refused.id);
+      return item?.state === 'abnormal' ? item : null;
+    }, '連線失敗的模組異常');
+    assert.deepEqual(failed.reason, { kind: 'connectionFailed' });
+    assert.ok(failed.since && !Number.isNaN(Date.parse(failed.since)), '有異常開始時間');
+    assert.equal(failed.lastSuccessAt, null, '從未成功');
+    const failedLink = await connectionOf(refusedLink);
+    assert.equal(failedLink.state, 'abnormal');
+    assert.deepEqual(failedLink.reason, { kind: 'connectionFailed' });
+    assert.equal(failedLink.abnormalModules, 1);
+    assert.equal(failedLink.transport, 'tcp');
+    assert.equal(failedLink.host, '127.0.0.1');
+
+    // 例外碼、部分點位異常、正常、沒有資料
+    await waitFor(async () => (await moduleOf(partial.id))?.state === 'abnormal', '部分異常模組');
+    assert.deepEqual((await moduleOf(exception.id)).reason, { kind: 'modbusException', exceptionCode: 2 });
+    assert.deepEqual((await moduleOf(partial.id)).reason, { kind: 'partialFailure', failedCount: 1, totalCount: 4 });
+    const healthy = await moduleOf(good.id);
+    assert.equal(healthy.state, 'normal');
+    assert.equal(healthy.reason, null);
+    assert.equal(healthy.since, null);
+    assert.ok(Date.parse(healthy.lastSuccessAt) > 0, '正常模組有最近成功時間');
+    assert.equal((await moduleOf(idle.id)).state, 'unknown', '沒有啟用點位為狀態未知');
+    const live = await connectionOf(liveLink);
+    assert.equal(live.state, 'abnormal');
+    assert.equal(live.abnormalModules, 2);
+    assert.equal(live.reason, null, '異常模組原因不同時連線不顯示單一原因');
+    assert.deepEqual(live.modules.map(item => item.unitId), [1, 2, 3, 4], '模組依站號排序');
+
+    // 連線逾時：設備接受連線卻不回應
+    mode = 'silent';
+    const slow = await waitFor(async () => {
+      const item = await moduleOf(good.id);
+      return item?.state === 'abnormal' ? item : null;
+    }, '正常模組變為逾時');
+    assert.deepEqual(slow.reason, { kind: 'timeout' });
+    assert.ok(slow.lastSuccessAt, '保留最近成功時間');
+    assert.ok(Date.parse(slow.since) >= Date.parse(slow.lastSuccessAt));
+
+    // 停用：狀態顯示已停用，不再有原因
+    mode = 'normal';
+    assert.equal((await fetch(`${url}/api/communication-status/modules/${good.id}`, {
+      method: 'PATCH', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: false }),
+    })).status, 200);
+    const stopped = await moduleOf(good.id);
+    assert.equal(stopped.state, 'disabled');
+    assert.equal(stopped.enabled, false);
+    assert.equal(stopped.reason, null);
+    assert.equal((await fetch(`${url}/api/communication-status/connections/${liveLink}`, {
+      method: 'PATCH', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: false }),
+    })).status, 200);
+    const off = await connectionOf(liveLink);
+    assert.equal(off.state, 'disabled');
+    assert.ok(off.modules.every(item => item.state === 'disabled'), '連線停用時其下模組一併顯示已停用');
+    console.log('PASS: communication-status / reports connection failure, timeout, device exception and partial failures');
   } finally {
     await slave.close();
   }

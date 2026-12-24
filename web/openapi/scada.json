@@ -758,6 +758,18 @@
         }
       }
     },
+    "/api/communication-status": {
+      "get": {
+        "tags": [
+          "CommunicationStatus"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/communication-status/connections/{id}": {
       "patch": {
         "tags": [
