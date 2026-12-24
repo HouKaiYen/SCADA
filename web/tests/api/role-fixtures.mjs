@@ -18,17 +18,15 @@ export async function createSubsystemGraphic(database, subsystem) {
     'INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0) ON CONFLICT (id) DO NOTHING', [subsystem]);
   await database.query(
     'INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', [subsystem, pageId]);
-  const slug = `${subsystem}-${pageId}`;
   await database.query(
-    `INSERT INTO scada_graphic_pages (slug, title, version, layout) VALUES ($1, 'fixture', 1, '{"positions":[],"lights":[]}')`,
-    [slug]);
+    `INSERT INTO scada_graphic_pages (subsystem_id, page_id, version, layout) VALUES ($1, $2, 1, '{"lights":[]}')`,
+    [subsystem, pageId]);
   return {
     pageId,
-    slug,
+    slug: `${subsystem}-${pageId}`,
     layout: `/api/subsystem-graphics/${subsystem}/pages/${pageId}`,
     screen: `page:${subsystem}:${pageId}`,
     async remove() {
-      await database.query('DELETE FROM scada_graphic_pages WHERE slug = $1', [slug]);
       await database.query('DELETE FROM site_subsystem_pages WHERE page_id = $1', [pageId]);
       await database.query('DELETE FROM site_pages WHERE id = $1', [pageId]);
       // 子系統若是本情境新增的，一併移除，不影響後續案場配置情境

@@ -13,6 +13,6 @@ internal sealed class PointReferencesController(PointReferenceStore queries) : C
     [HttpGet]
     public Task<IResult> GetAsync([FromRoute] Guid id, CancellationToken token)
     {
-        return queries.ReadAsync(id, token).ToHttpAsync();
+        return queries.ReadAsync(id, User, token).ToHttpAsync();
     }
 }

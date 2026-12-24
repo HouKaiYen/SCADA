@@ -1,13 +1,14 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using Scada.Server.Database;
-using Scada.Server.Modules.Accounts.Roles;
+using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.Graphics;
 
-/// <summary>子系統頁面的圖控版面（設備位置與燈具）與子系統的標記設定；平面圖取自案場配置，不在這裡保存。</summary>
+/// <summary>子系統頁面的圖控版面（設備與單點位置、燈具）與子系統的標記設定；平面圖取自案場配置，不在這裡保存。</summary>
 internal sealed class SubsystemGraphicsService(ScadaDbContext database)
 {
     /// <summary>燈具座標的基準圖面大小，與前端保存燈具時的圖面一致。</summary>
@@ -15,13 +16,16 @@ internal sealed class SubsystemGraphicsService(ScadaDbContext database)
     private const double PlanHeight = 1080;
     private const int DefaultMarkerSize = 60;
     private const int MaximumItems = 500;
+    /// <summary>單點標記在版面中的編號前綴，其後為設備點位識別碼；沒有前綴的是設備識別碼。</summary>
+    private const string PointPrefix = "point:";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     internal sealed record Position(string EquipmentId, double X, double Y);
     internal sealed record Vertex(double X, double Y);
     internal sealed record Light(string Id, string Name, string SwitchId, string Kind, double? X, double? Y,
         Vertex[]? Points, Vertex[][]? Holes);
-    internal sealed record LayoutBody(Position[] Positions, Light[] Lights);
+    private sealed record LayoutBody(Light[] Lights);
+    private sealed record Markers(GraphicEquipmentMarker[] Equipment, GraphicPointMarker[] Points);
     internal sealed record LayoutInput(int Version, Position[] Positions, Light[] Lights);
     internal sealed record SettingsInput(int Revision, int MarkerSize, bool ShowLabels);
 
@@ -33,35 +37,46 @@ internal sealed class SubsystemGraphicsService(ScadaDbContext database)
         }
 
         GraphicPage? page = await database.Set<GraphicPage>().AsNoTracking()
-            .SingleOrDefaultAsync(item => item.Slug == RoleAccess.Slug(subsystemId, pageId), token);
-        LayoutBody layout = page is null || page.Layout.StartsWith('[')
-            ? new LayoutBody([], []) : JsonSerializer.Deserialize<LayoutBody>(page.Layout, Json)!;
-        return OperationResult.Completed(new { version = page?.Version ?? 0, layout.Positions, layout.Lights });
+            .SingleOrDefaultAsync(item => item.SubsystemId == subsystemId && item.PageId == pageId, token);
+        Position[] equipment = [.. (await database.Set<GraphicEquipmentMarker>().AsNoTracking()
+            .Where(item => item.SubsystemId == subsystemId && item.PageId == pageId)
+            .OrderBy(item => item.EquipmentId).ToListAsync(token))
+            .Select(item => new Position(item.EquipmentId.ToString(), item.X, item.Y))];
+        Position[] points = [.. (await database.Set<GraphicPointMarker>().AsNoTracking()
+            .Where(item => item.SubsystemId == subsystemId && item.PageId == pageId)
+            .OrderBy(item => item.PointId).ToListAsync(token))
+            .Select(item => new Position(PointPrefix + item.PointId, item.X, item.Y))];
+        Light[] lights = page is null ? [] : JsonSerializer.Deserialize<LayoutBody>(page.Layout, Json)!.Lights;
+        return OperationResult.Completed(new { version = page?.Version ?? 0, positions = equipment.Concat(points), lights });
     }
 
+    /// <summary>整份取代版面與標記位置；引用的設備或點位有任何一個不存在時整份拒絕。</summary>
     public async Task<OperationResult> SaveLayoutAsync(string subsystemId, Guid pageId, LayoutInput input, CancellationToken token)
     {
         if (!await PageExistsAsync(subsystemId, pageId, token))
         {
             return OperationResult.Missing;
         }
-        if (!Valid(input))
+        if (!Valid(input) || ReadMarkers(subsystemId, pageId, input.Positions) is not { } markers)
         {
             return OperationResult.Invalid;
         }
 
-        string slug = RoleAccess.Slug(subsystemId, pageId);
-        GraphicPage? page = await database.Set<GraphicPage>().SingleOrDefaultAsync(item => item.Slug == slug, token);
+        GraphicPage? page = await database.Set<GraphicPage>()
+            .SingleOrDefaultAsync(item => item.SubsystemId == subsystemId && item.PageId == pageId, token);
         if ((page?.Version ?? 0) != input.Version)
         {
             return OperationResult.Conflict;
         }
+        if (!await AllExistAsync(markers, token))
+        {
+            return MissingReference();
+        }
 
-        string layout = JsonSerializer.Serialize(new LayoutBody(input.Positions, input.Lights), Json);
+        string layout = JsonSerializer.Serialize(new LayoutBody(input.Lights), Json);
         if (page is null)
         {
-            string title = await database.Set<SitePage>().Where(item => item.Id == pageId).Select(item => item.Name).SingleAsync(token);
-            page = new GraphicPage { Slug = slug, Title = title, Layout = layout, Version = 1 };
+            page = new GraphicPage { SubsystemId = subsystemId, PageId = pageId, Layout = layout, Version = 1 };
             database.Add(page);
         }
         else
@@ -70,7 +85,30 @@ internal sealed class SubsystemGraphicsService(ScadaDbContext database)
             page.Version++;
         }
 
-        return await SaveAsync(new { version = page.Version, input.Positions, input.Lights }, token);
+        await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(token);
+        try
+        {
+            // 先寫版面：版本比對在此鎖住該列，之後的標記取代不會與另一次儲存交錯
+            await database.SaveChangesAsync(token);
+            await database.Set<GraphicEquipmentMarker>()
+                .Where(item => item.SubsystemId == subsystemId && item.PageId == pageId).ExecuteDeleteAsync(token);
+            await database.Set<GraphicPointMarker>()
+                .Where(item => item.SubsystemId == subsystemId && item.PageId == pageId).ExecuteDeleteAsync(token);
+            database.AddRange(markers.Equipment);
+            database.AddRange(markers.Points);
+            await database.SaveChangesAsync(token);
+            await transaction.CommitAsync(token);
+        }
+        catch (DbUpdateException error) when (error.InnerException is PostgresException
+        { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+        {
+            return MissingReference();
+        }
+        catch (DbUpdateException error) when (IsConcurrentSave(error))
+        {
+            return OperationResult.Conflict;
+        }
+        return OperationResult.Completed(new { version = page.Version, input.Positions, input.Lights });
     }
 
     public async Task<OperationResult> GetSettingsAsync(string subsystemId, CancellationToken token)
@@ -130,18 +168,56 @@ internal sealed class SubsystemGraphicsService(ScadaDbContext database)
         {
             await database.SaveChangesAsync(token);
         }
-        catch (DbUpdateException error) when (error is DbUpdateConcurrencyException
-            || error.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException error) when (IsConcurrentSave(error))
         {
             return OperationResult.Conflict;
         }
         return OperationResult.Completed(result);
     }
 
+    private static bool IsConcurrentSave(DbUpdateException error) => error is DbUpdateConcurrencyException
+        || error.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
+
+    private static OperationResult MissingReference() =>
+        OperationResult.ConflictBecause("missingReference", "有設備或點位已不存在，請重新讀取圖控版面。");
+
+    private async Task<bool> AllExistAsync(Markers markers, CancellationToken token)
+    {
+        Guid[] equipment = [.. markers.Equipment.Select(item => item.EquipmentId)];
+        Guid[] points = [.. markers.Points.Select(item => item.PointId)];
+        return await database.Set<EquipmentItem>().CountAsync(item => equipment.Contains(item.Id), token) == equipment.Length
+            && await database.Set<EquipmentPoint>().CountAsync(item => points.Contains(item.PointId), token) == points.Length;
+    }
+
+    /// <summary>依編號分成設備與單點標記；編號格式不符或重複時回傳 null。</summary>
+    private static Markers? ReadMarkers(string subsystemId, Guid pageId, Position[] positions)
+    {
+        List<GraphicEquipmentMarker> equipment = [];
+        List<GraphicPointMarker> points = [];
+        foreach (Position item in positions)
+        {
+            bool single = item.EquipmentId.StartsWith(PointPrefix, StringComparison.Ordinal);
+            if (!Guid.TryParse(single ? item.EquipmentId[PointPrefix.Length..] : item.EquipmentId, out Guid id))
+            {
+                return null;
+            }
+            if (single)
+            {
+                points.Add(new(subsystemId, pageId, id, item.X, item.Y));
+            }
+            else
+            {
+                equipment.Add(new(subsystemId, pageId, id, item.X, item.Y));
+            }
+        }
+        return equipment.DistinctBy(item => item.EquipmentId).Count() == equipment.Count
+            && points.DistinctBy(item => item.PointId).Count() == points.Count
+            ? new([.. equipment], [.. points]) : null;
+    }
+
     private static bool Valid(LayoutInput input) =>
         input.Positions is { Length: <= MaximumItems } && input.Lights is { Length: <= MaximumItems }
         && input.Positions.All(item => item is { EquipmentId.Length: > 0 and <= 64 } && Percent(item.X) && Percent(item.Y))
-        && input.Positions.Select(item => item.EquipmentId).Distinct().Count() == input.Positions.Length
         && input.Lights.All(ValidLight) && input.Lights.Select(item => item.Id).Distinct().Count() == input.Lights.Length;
 
     private static bool ValidLight(Light? light) => light is { Id.Length: > 0 and <= 64, Name.Length: <= 160, SwitchId.Length: <= 64 }

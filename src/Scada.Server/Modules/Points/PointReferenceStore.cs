@@ -1,30 +1,39 @@
+using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
+using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.EquipmentControl.Interlocks;
 using Scada.Server.Modules.EquipmentControl.Schedules;
+using Scada.Server.Modules.Graphics;
 using Scada.Server.Modules.Reliability;
 
 namespace Scada.Server.Modules.Points;
 
-internal sealed class PointReferenceStore(ScadaDbContext database, IConfiguration configuration)
+internal sealed class PointReferenceStore(ScadaDbContext database, RoleAccess access, IConfiguration configuration)
 {
     private sealed record Reference(string Kind, string ResourceId, string Use, DateTime? EffectiveAt = null);
 
-    public async Task<OperationResult> ReadAsync(Guid id, CancellationToken token)
+    public async Task<OperationResult> ReadAsync(Guid id, ClaimsPrincipal principal, CancellationToken token)
     {
         if (!await database.Set<Point>().AnyAsync(point => point.Id == id, token))
         {
             return OperationResult.Missing;
         }
 
+        string[]? visiblePages = await access.VisiblePagesAsync(principal, token);
+        string[] graphics = [.. (await database.Set<GraphicPointMarker>().AsNoTracking()
+            .Where(marker => marker.PointId == id).ToListAsync(token))
+            .Select(marker => RoleAccess.Slug(marker.SubsystemId, marker.PageId))
+            .Where(page => visiblePages is null || visiblePages.Contains(page))];
         List<Guid> alarms = await database.Set<AlarmSource>().Where(source => source.PointId == id)
             .Select(source => source.RuleId).ToListAsync(token);
         List<ReliabilityBinding> bindings = await database.Set<ReliabilityBinding>().AsNoTracking()
             .Where(binding => binding.OperatingPointId == id || binding.FaultPointId == id).ToListAsync(token);
 
         List<Reference> references = [];
+        references.AddRange(graphics.Select(page => new Reference("graphicPage", page, "placement")));
         references.AddRange(alarms.Select(ruleId => new Reference("alarmRule", ruleId.ToString(), "source")));
         references.AddRange(bindings.Where(binding => binding.OperatingPointId == id)
             .Select(binding => new Reference("reliability", binding.EquipmentId.ToString(), "operating", binding.EffectiveAt)));
