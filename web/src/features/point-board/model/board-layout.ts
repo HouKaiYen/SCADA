@@ -21,7 +21,11 @@ export function estimateRows(section: BoardSection): number {
     ...rects.map((rect) => ('y' in rect ? rect.y + rect.h - 1 : 0)),
   );
   const area = rects.reduce((sum, rect) => sum + rect.w * rect.h, 0);
-  const tileRows = Math.max(placedBottom, Math.ceil(area / columns));
+  const tileRows = Math.max(
+    placedBottom,
+    Math.ceil(area / columns),
+    ...rects.map(({ h }) => h),
+  );
   const height =
     sectionChrome + (tileRows ? tileRows * (tileRow + tileGap) - tileGap : 0);
   return Math.max(2, Math.ceil((height + pageGap) / (pageRow + pageGap)));
