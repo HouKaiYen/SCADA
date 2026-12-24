@@ -3626,6 +3626,12 @@
               "string"
             ],
             "format": "double"
+          },
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

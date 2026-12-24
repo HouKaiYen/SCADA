@@ -1,0 +1,155 @@
+import assert from 'node:assert/strict';
+import { roleBody } from './role-fixtures.mjs';
+
+const json = cookie => ({ Cookie: cookie, 'Content-Type': 'application/json' });
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function waitFor(read, message, attempts = 200) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const value = await read();
+    if (value) return value;
+    await sleep(100);
+  }
+  return assert.fail(message);
+}
+
+// 規格 equipment-points「點位警報開關」與 security-alarm-arming「警報開關的手動與排程控制」。
+// 第一段在伺服器執行中驗證手動、排程與授權；重新啟動後由 verifyPointArmingAfterRestart 確認保留。
+export async function verifyPointArming(client, url, administrator) {
+  const send = (method, path, body, cookie = administrator) => fetch(url + path, {
+    method, headers: json(cookie), body: body === undefined ? undefined : JSON.stringify(body),
+  });
+
+  // 案場：hvac 子系統加一個專用頁面
+  const configuration = await (await send('GET', '/api/site/configuration')).json();
+  const page = crypto.randomUUID();
+  const subsystems = configuration.subsystems.filter(item => item.enabled || item.pageIds.length > 0);
+  const hvac = subsystems.find(item => item.id === 'hvac');
+  const saved = await send('PUT', '/api/site/configuration', {
+    revision: configuration.revision,
+    pages: [...configuration.pages, { id: page, name: '警報開關頁' }],
+    subsystems: [...subsystems.filter(item => item.id !== 'hvac'),
+      { id: 'hvac', enabled: true, pageIds: [...(hvac?.pageIds ?? []), page] }],
+  });
+  assert.equal(saved.status, 200);
+
+  // 三個偵測點位：紅外線 A、玻璃破碎提供警報開關，另一個沒有開關
+  const source = {};
+  const { rows: [device] } = await client.query(`
+    INSERT INTO scada_devices (category_code, name, protocol) VALUES ('hvac', 'Arming simulator', 'simulation') RETURNING id`);
+  for (const key of ['ir', 'glass', 'plain']) {
+    const address = crypto.randomUUID();
+    const { rows: [point] } = await client.query(`
+      WITH new_point AS (INSERT INTO scada_points (device_id, name, enabled) VALUES ($1, $2, false) RETURNING id)
+      INSERT INTO scada_point_bindings (point_id, address) SELECT id, $3 FROM new_point RETURNING point_id`,
+    [device.id, 'arming-' + key, address]);
+    source[key] = { address, id: point.point_id };
+    assert.equal((await send('PUT', '/api/simulator/' + address, { value: 0 })).status, 204);
+  }
+  const id = { ir: crypto.randomUUID(), glass: crypto.randomUUID(), plain: crypto.randomUUID() };
+  const detector = (key, name, text, armingSwitch) => ({
+    id: id[key], name, addressId: source[key].id, decode: { mode: 'direct' }, offText: '正常', onText: '偵測',
+    alarm: { enabled: true, condition: 'on', text, level: 1, armingSwitch },
+  });
+  const equipment = crypto.randomUUID();
+  assert.equal((await send('POST', '/api/equipment', { id: equipment, name: '3F 保全區', subsystemId: 'hvac', pageId: page })).status, 201);
+  const published = await send('PUT', '/api/equipment/' + equipment + '/points', {
+    revision: 0, runPointId: null, cardRows: [], points: [
+      detector('ir', '紅外線 A', '紅外線 A 偵測', true),
+      detector('glass', '玻璃破碎', '玻璃破碎偵測', true),
+      detector('plain', '無開關偵測', '無開關偵測', false),
+    ],
+  });
+  assert.equal(published.status, 200, await published.clone().text());
+
+  const arming = async key => (await client.query(
+    'SELECT armed, source, updated_by FROM scada_point_arming WHERE point_id = $1', [id[key]])).rows[0];
+  const command = (key, value, cookie, kind = 'arming') => send('POST', `/api/points/${id[key]}/commands`, { kind, value }, cookie);
+  assert.equal(await arming('ir'), undefined, '沒有保存值時視為開啟');
+
+  // 授權：未登入 401；沒有控制權限、只有啟動權限都是 403，開關狀態不變
+  assert.equal((await fetch(url + `/api/points/${id.ir}/commands`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'arming', value: 0 }),
+  })).status, 401);
+  const operator = { username: 'arming-operator', password: 'ArmingOperator2026!' };
+  assert.equal((await send('POST', '/api/accounts', { ...operator, role: 'viewer' })).status, 201);
+  const session = await fetch(url + '/api/sessions', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(operator),
+  });
+  assert.equal(session.status, 204);
+  const cookie = session.headers.get('set-cookie').split(';')[0];
+  assert.equal((await command('ir', 0, cookie)).status, 403, '沒有手動控制權限');
+  const saveRole = async actions => assert.equal((await send('PUT', '/api/roles/arming-role',
+    roleBody('Arming role', { subsystems: [{ id: 'hvac', actions }] }))).status, 200);
+  assert.equal((await send('PUT', '/api/accounts/' + operator.username + '/role', { roleId: 'viewer' })).status, 200);
+  await saveRole(['view', 'controlStart']);
+  assert.equal((await send('PUT', '/api/accounts/' + operator.username + '/role', { roleId: 'arming-role' })).status, 200);
+  assert.equal((await command('ir', 0, cookie)).status, 403, '只有啟動權限不能切換警報開關');
+  assert.equal(await arming('ir'), undefined, '被拒絕時開關狀態不變');
+  const rejected = await client.query(`
+    SELECT "Outcome", "TargetKind", "ExecutedAt" FROM scada_equipment_control_audit
+    WHERE "PointId" = $1 AND "Actor" = $2 ORDER BY "AcceptedAt"`, [id.ir, operator.username]);
+  assert.deepEqual(rejected.rows, [
+    { Outcome: 'rejected', TargetKind: 'arming', ExecutedAt: null },
+    { Outcome: 'rejected', TargetKind: 'arming', ExecutedAt: null }]);
+
+  // 不是警報開關的對象或內容不正確
+  assert.equal((await command('plain', 0)).status, 403, '點位沒有提供警報開關');
+  assert.equal((await command('ir', 2)).status, 400, '警報開關只接受 1 或 0，其他值是驗證錯誤');
+  assert.equal((await command('ir', 0, administrator, 'bogus')).status, 400);
+  assert.equal(await arming('plain'), undefined);
+
+  // 手動：有啟動與停止權限的操作員關閉，保存值與來源；不寫通訊設備（點位並未設定可寫入）
+  await saveRole(['view', 'controlStart', 'controlStop']);
+  const closed = await command('ir', 0, cookie);
+  assert.equal(closed.status, 200);
+  const closedBody = await closed.json();
+  assert.equal(closedBody.targetKind, 'arming');
+  assert.equal(closedBody.outcome, 'written');
+  assert.equal(closedBody.feedback, 'confirmed');
+  assert.deepEqual(await arming('ir'), { armed: false, source: 'manual', updated_by: operator.username });
+  assert.equal(await arming('glass'), undefined, '其他偵測器的開關不受影響');
+  assert.equal((await command('ir', 1)).status, 200);
+  assert.deepEqual(await arming('ir'), { armed: true, source: 'manual', updated_by: 'admin' });
+  console.log('PASS: equipment-points / point arming manual switch, stored source and permission checks');
+
+  // 排程：手動關閉後排程到點開啟，兩筆命令都保留
+  assert.equal((await command('ir', 0)).status, 200);
+  const schedule = '/api/control/schedules/' + crypto.randomUUID();
+  const firstAt = new Date(Date.now() + 8000).toISOString();
+  const definition = { firstAt, weekly: false, holidays: [], targets: [{ pointId: id.ir, action: 'arm' }] };
+  assert.equal((await send('PUT', schedule + '/draft', { revision: 0, definition: { ...definition, targets: [{ pointId: id.plain, action: 'arm' }] } })).status,
+    400, '沒有提供警報開關的點位不能成為排程目標');
+  assert.equal((await send('PUT', schedule + '/draft', { revision: 0, definition })).status, 200);
+  assert.equal((await send('POST', schedule + '/revisions?revision=1', {})).status, 201);
+  assert.equal((await send('PATCH', schedule + '?revision=2', { enabled: true })).status, 200);
+  await waitFor(async () => (await arming('ir'))?.armed === true, '排程沒有開啟警報開關', 300);
+  const scheduled = await arming('ir');
+  assert.equal(scheduled.source, 'schedule');
+  assert.equal(scheduled.updated_by, null);
+  const history = await client.query(`
+    SELECT "Source", "Value", "TargetKind", "Outcome", "Feedback" FROM scada_equipment_control_audit
+    WHERE "PointId" = $1 AND "Outcome" = 'written' ORDER BY "AcceptedAt"`, [id.ir]);
+  assert.deepEqual(history.rows, [
+    { Source: 'Manual', Value: 0, TargetKind: 'arming', Outcome: 'written', Feedback: 'confirmed' },
+    { Source: 'Manual', Value: 1, TargetKind: 'arming', Outcome: 'written', Feedback: 'confirmed' },
+    { Source: 'Manual', Value: 0, TargetKind: 'arming', Outcome: 'written', Feedback: 'confirmed' },
+    { Source: 'Schedule', Value: 1, TargetKind: 'arming', Outcome: 'written', Feedback: 'confirmed' }]);
+  const audit = await (await send('GET', '/api/audit?limit=200&operation=control.arming')).json();
+  const entry = audit.find(item => item.target === id.ir && item.source === 'Schedule');
+  assert.ok(entry, '異動紀錄要有排程來源的警報開關切換');
+  assert.equal(entry.operation, 'control.arming');
+  assert.equal(entry.targetName, '3F 保全區 / 紅外線 A');
+  assert.equal((await send('PATCH', schedule + '?revision=3', { enabled: false })).status, 200);
+  assert.equal((await send('DELETE', schedule + '?revision=4')).status, 204);
+  assert.equal((await command('ir', 0)).status, 200);
+  console.log('PASS: equipment-points / point arming schedule target, history and audit record');
+  return { id, source };
+}
+
+// 重新啟動後警報開關的狀態保留（伺服器重啟後原登入已失效，以資料表確認；警報判斷每輪從同一資料表讀取）。
+export async function verifyPointArmingAfterRestart(client, state) {
+  const row = (await client.query('SELECT armed, source FROM scada_point_arming WHERE point_id = $1', [state.id.ir])).rows[0];
+  assert.deepEqual(row, { armed: false, source: 'manual' }, '重新啟動後保留關閉狀態與來源');
+  console.log('PASS: equipment-points / point arming state is kept after restart');
+}

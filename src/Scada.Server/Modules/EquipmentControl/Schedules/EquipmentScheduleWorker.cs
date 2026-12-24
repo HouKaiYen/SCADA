@@ -106,7 +106,7 @@ internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scope
         try
         {
             EquipmentControlAudit result = await control.ExecuteAsync(new EquipmentControlRequest(
-                schedule.PointId, schedule.Value, run.ScheduleId, EquipmentCommandSource.Schedule), token);
+                schedule.PointId, schedule.Value, run.ScheduleId, EquipmentCommandSource.Schedule, schedule.Kind), token);
             run.CommandId = result.Id;
         }
         catch (Exception error) when (!token.IsCancellationRequested)

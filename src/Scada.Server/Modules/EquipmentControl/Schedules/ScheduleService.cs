@@ -14,6 +14,8 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
     internal sealed record Definition(DateTimeOffset FirstAt, bool Weekly, DateOnly[] Holidays, Target[] Targets);
     internal sealed record Edit(int Revision, Definition? Definition);
     internal sealed record Resolved(Guid DeviceId, string Action, EquipmentSchedule Schedule);
+    /// <summary>點位警報開關的排程動作：arm 開啟、disarm 關閉；其餘動作名稱對應設備控制設定。</summary>
+    internal const string ArmAction = "arm", DisarmAction = "disarm";
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public async Task<IResult> ExecuteAsync(Guid id, string actor, string operation, int revision, Definition? input,
@@ -171,9 +173,28 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
         Dictionary<Guid, Guid> devices = await database.Set<Point>()
             .Where(point => ids.Contains(point.Id) && point.Enabled && !point.IsCalculated)
             .ToDictionaryAsync(point => point.Id, point => point.DeviceId, token);
+        Guid[] armingIds = [.. definition.Targets.Where(item => item.Action is ArmAction or DisarmAction).Select(item => item.PointId)];
+        Dictionary<Guid, Guid> armable = await (
+            from setting in database.Set<EquipmentPoint>()
+            join alarm in database.Set<PointAlarm>() on setting.PointId equals alarm.PointId
+            where armingIds.Contains(setting.PointId) && alarm.Enabled && alarm.ArmingSwitch
+            select new { setting.PointId, setting.EquipmentId }).ToDictionaryAsync(item => item.PointId, item => item.EquipmentId, token);
         List<Resolved> resolved = [];
         foreach (Target target in definition.Targets)
         {
+            if (target.Action is ArmAction or DisarmAction)
+            {
+                if (!armable.TryGetValue(target.PointId, out Guid equipmentId))
+                {
+                    return null;
+                }
+
+                resolved.Add(new Resolved(equipmentId, target.Action, new EquipmentSchedule(target.PointId,
+                    target.Action == ArmAction ? 1 : 0, definition.FirstAt, definition.Weekly, definition.Holidays,
+                    EquipmentControlKind.Arming)));
+                continue;
+            }
+
             IConfigurationSection settings = configuration.GetSection($"EquipmentControl:Points:{target.PointId}");
             if (!devices.TryGetValue(target.PointId, out Guid deviceId) || !settings.GetValue<bool>("Writable")
                 || !double.TryParse(settings[$"ManualActions:{target.Action}"], System.Globalization.NumberStyles.Float,

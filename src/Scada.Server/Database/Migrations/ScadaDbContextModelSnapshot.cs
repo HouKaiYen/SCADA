@@ -1348,15 +1348,25 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnType("text")
                         .HasComment("指令來源：手動、排程或連動");
 
+                    b.Property<string>("TargetKind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("control")
+                        .HasComment("對象種類：control 設備控制、arming 點位警報開關");
+
                     b.Property<double>("Value")
                         .HasColumnType("double precision")
-                        .HasComment("要寫入的值");
+                        .HasComment("要寫入的值；警報開關為 1 開啟、0 關閉");
 
                     b.HasKey("Id");
 
                     b.ToTable("scada_equipment_control_audit", null, t =>
                         {
                             t.HasComment("設備控制紀錄：每個受理的控制指令一筆");
+
+                            t.HasCheckConstraint("ck_equipment_control_audit_target_kind", "\"TargetKind\" IN ('control', 'arming')");
                         });
                 });
 

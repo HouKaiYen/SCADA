@@ -5,4 +5,13 @@ internal interface IEquipmentControl
     Task<EquipmentControlAudit> ExecuteAsync(EquipmentControlRequest request, CancellationToken cancellationToken);
 }
 
-internal sealed record EquipmentControlRequest(Guid PointId, double Value, string Actor, EquipmentCommandSource Source);
+/// <summary>控制入口的對象種類：Control 為寫入設備，Arming 為點位警報開關（只更新 SCADA 保存的狀態，不寫通訊設備）。</summary>
+internal enum EquipmentControlKind
+{
+    Control,
+    Arming
+}
+
+/// <summary>控制命令；警報開關的 Value 為 1 開啟、0 關閉。</summary>
+internal sealed record EquipmentControlRequest(Guid PointId, double Value, string Actor, EquipmentCommandSource Source,
+    EquipmentControlKind Kind = EquipmentControlKind.Control);

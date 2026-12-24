@@ -62,13 +62,14 @@ internal sealed class AuditStore(ScadaDbContext database, AuditTargetNames targe
         var commands = database.Set<EquipmentControlAudit>().AsNoTracking()
             .Where(item => (filter.From == null || item.AcceptedAt >= filter.From) && (filter.To == null || item.AcceptedAt < filter.To)
                 && (filter.Actor == null || item.Actor == filter.Actor)
-                && (filter.Operation == null || filter.Operation == "control.execute")
+                && (filter.Operation == null
+                    || filter.Operation == (item.TargetKind == "arming" ? "control.arming" : "control.execute"))
                 && filter.Category == null).Select(item => new
                 {
                     item.Id,
                     OccurredAt = item.AcceptedAt,
                     item.Actor,
-                    Operation = "control.execute",
+                    Operation = item.TargetKind == "arming" ? "control.arming" : "control.execute",
                     Target = (string?)item.PointId.ToString(),
                     item.Outcome,
                     Source = (string?)item.Source,
