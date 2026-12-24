@@ -40,6 +40,9 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
                     batch.Add(submission);
                 }
 
+                // 同時送出的請求進入佇列的順序可能與受理時間相反；一律依受理時間執行與記錄覆蓋者
+                batch = [.. batch.OrderBy(item => item.AcceptedAt)];
+
                 try
                 {
                     await DispatchAsync(batch, stoppingToken);
