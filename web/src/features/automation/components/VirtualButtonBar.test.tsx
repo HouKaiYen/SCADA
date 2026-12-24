@@ -11,7 +11,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function open(canControl: boolean) {
+function open(session: { canControl: boolean; visitor?: boolean }) {
   saveButtons([
     {
       id: 'b1',
@@ -26,7 +26,7 @@ function open(canControl: boolean) {
   );
   vi.stubGlobal('fetch', request);
   const client = new QueryClient();
-  client.setQueryData(sessionQuery.queryKey, { canControl } as never);
+  client.setQueryData(sessionQuery.queryKey, session as never);
   render(
     <QueryClientProvider client={client}>
       <VirtualButtonBar subsystemId="lighting" pageId="p" />
@@ -35,13 +35,21 @@ function open(canControl: boolean) {
   return request;
 }
 
-it('可控制的帳號看得到虛擬按鍵', () => {
-  open(true);
-  expect(screen.getByRole('button', { name: /全棟全關/ })).toBeTruthy();
+const button = () =>
+  screen.getByRole<HTMLButtonElement>('button', { name: /全棟全關/ });
+
+it('有控制權的帳號可以按虛擬按鍵', () => {
+  open({ canControl: true });
+  expect(button().disabled).toBe(false);
 });
 
-it('沒有控制權限（含訪客）時不顯示，也不讀取連動開關', () => {
-  const request = open(false);
+it('沒有控制權的帳號看得到按鍵但不能按', () => {
+  open({ canControl: false });
+  expect(button().disabled).toBe(true);
+});
+
+it('訪客不顯示按鍵，也不讀取連動開關', () => {
+  const request = open({ canControl: false, visitor: true });
   expect(screen.queryByRole('button')).toBeNull();
   expect(request).not.toHaveBeenCalled();
 });
