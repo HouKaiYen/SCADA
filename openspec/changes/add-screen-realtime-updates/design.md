@@ -44,7 +44,7 @@
 
 ### 3. 總覽彙總
 
-`OverviewChanged { subsystems: [{ id, unacknowledged, offlineEquipment, state }], loadShedding: { demandKw, stage } | null }`。採集或警報變化後重新計算，同一秒內合併為一次推送，只含帳號可查看的子系統；需量卸載需能源管理的查看權。
+`OverviewChanged { subsystems: [{ id, unacknowledged, activeAlarms, offlineEquipment, state }], loadShedding: { demandKw, stage } | null }`。採集或警報變化後重新計算，同一秒內合併為一次推送，只含帳號可查看的子系統；`state` 在 `activeAlarms`（未恢復或未確認的警報，與 `GET /api/alarms?state=active` 相同定義）或 `offlineEquipment` 大於零時為 `abnormal`（2026-12-24 決定：確認不代表恢復）。需量卸載需能源管理的查看權。
 
 ### 4. 警報事件
 
