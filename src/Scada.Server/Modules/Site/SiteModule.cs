@@ -6,5 +6,6 @@ internal static class SiteModule
     {
         services.AddScoped<SiteConfigurationService>();
         services.AddScoped<SitePlanService>();
+        services.AddScoped<PublicViewService>();
     }
 }

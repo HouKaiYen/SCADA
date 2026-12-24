@@ -8,6 +8,7 @@ internal sealed class AuditTargetNames(IEnumerable<IAuditTargetNameSource> sourc
     private static readonly Dictionary<string, string> FixedNames = new()
     {
         ["site-configuration"] = "案場配置",
+        ["site-public-view"] = "免登入查看",
         ["site-plan"] = "平面圖",
         ["alarm-reactions"] = "警報反應",
         ["equipment"] = "設備",

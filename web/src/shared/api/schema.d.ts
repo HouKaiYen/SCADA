@@ -3486,6 +3486,62 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/site/public-view': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PublicViewServiceEdit'];
+          'text/json': components['schemas']['PublicViewServiceEdit'];
+          'application/*+json': components['schemas']['PublicViewServiceEdit'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/subsystem-graphics/{subsystemId}/pages/{pageId}': {
     parameters: {
       query?: never;
@@ -3993,6 +4049,17 @@ export interface components {
       area: string;
       /** Format: int32 */
       address: number | string;
+    };
+    PublicViewServiceEdit: {
+      /** Format: int32 */
+      revision: null | number | string;
+      subsystems: null | string[];
+      networks: null | components['schemas']['PublicViewServiceNetworkInput'][];
+    };
+    PublicViewServiceNetworkInput: {
+      network: null | string;
+      excluded: null | boolean;
+      description?: null | string;
     };
     PublishInput: {
       /** Format: int32 */
