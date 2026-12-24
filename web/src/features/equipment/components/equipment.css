@@ -580,74 +580,10 @@
 .invert-hint {
   margin: -4px 0 0;
 }
-.sim-cell {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  align-items: center;
-  white-space: nowrap;
-}
-.sim-toggle {
-  min-height: 30px;
-  padding: 0 8px;
-}
-.sim-toggle[aria-pressed='true'] {
-  background: #edf4ff;
-  border-color: #2063b9;
-}
-.sim-input {
-  min-height: 30px;
-  width: 6.5rem;
-  padding: 0 6px;
-}
-.sim-offline {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-  font-size: 0.85rem;
-  color: #50617a;
-}
-.sim-offline input {
-  min-height: 0;
-}
-.sim-alarm {
-  color: #b42318;
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-.address-table .sim-input {
-  width: 5.5rem;
-  min-height: 30px;
-}
-.address-table .sim-offline input {
-  width: auto;
-  min-height: 0;
-}
 .access-feedback {
   display: block;
   color: #50617a;
   font-size: 0.8rem;
-}
-
-.sim-tag {
-  border-radius: 4px;
-  padding: 1px 6px;
-  font-size: 0.75rem;
-  background: #e7edf4;
-  color: #50617a;
-}
-.sim-tag[data-kind='sim'] {
-  background: #fff3df;
-  color: #8a4b00;
-}
-.sim-reset {
-  min-height: 28px;
-  padding: 0 8px;
-  font-size: 0.8rem;
-}
-.sim-cell[data-simulated] .sim-toggle,
-.sim-cell[data-simulated] .sim-input {
-  border-color: #d98a00;
 }
 
 .equipment-layout[data-editing] {
@@ -1077,52 +1013,6 @@
   margin: 0;
   line-height: 1.6;
 }
-/* ==== 任何操作都不改變版面 ==== */
-/* 模擬欄：固定欄位（值｜實際／模擬｜離線｜警報），內容改變時寬度不變 */
-.sim-cell {
-  display: grid;
-  grid-template-columns: 6.5rem 3.6rem auto 1.4rem;
-  gap: 6px;
-  align-items: center;
-}
-.sim-cell > * {
-  box-sizing: border-box;
-  min-height: 28px;
-}
-.sim-cell > .hint:first-child {
-  grid-column: span 2;
-  display: inline-flex;
-  align-items: center;
-}
-.sim-cell .sim-toggle,
-.sim-cell .sim-input,
-.address-table .sim-cell .sim-input {
-  width: 100%;
-  min-height: 28px;
-  padding: 0 4px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.sim-cell .sim-tag,
-.sim-cell .sim-reset {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 28px;
-  padding: 0 4px;
-  white-space: nowrap;
-}
-.sim-cell .sim-reset {
-  background: #fff3df;
-  border-color: #d98a00;
-  color: #8a4b00;
-}
-.sim-cell .sim-alarm {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
 
 /* 點位表在上、預覽在下（窄時）：預覽變化不會推動點位表 */
 .detail-main > .equipment-preview {
@@ -1453,11 +1343,6 @@
   font-weight: 400;
 }
 
-/* 停用的模擬控制項讓點擊穿透到該列，仍可開啟點位設定 */
-.sim-cell :is(.sim-input, .sim-toggle):disabled {
-  pointer-events: none;
-}
-
 .equipment-display .equipment-pin {
   display: flex;
   align-items: center;
@@ -1568,7 +1453,6 @@
 .equipment-step .assignment-table .address-cell {
   white-space: nowrap;
 }
-.equipment-step .assignment-table .sim-input,
 .equipment-step .assignment-table input[type='number'] {
   width: 6rem;
 }

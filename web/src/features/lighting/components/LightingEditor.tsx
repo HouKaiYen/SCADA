@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { useState, type PointerEvent } from 'react';
 import { ConflictError, ForbiddenError } from '@/shared/api';
 import type { FloorPlanImage } from '@/shared/floor-plan';
-import { demoReadings, loadEquipmentData } from '@/features/equipment';
+import { liveReadings, loadEquipmentData } from '@/features/equipment';
 import type { SitePage } from '@/features/site';
 import {
   addHole,
@@ -142,7 +142,7 @@ export function LightingEditor({
 }) {
   const pageId = floor.id;
   const [switches] = useState(() =>
-    lightingSwitches(loadEquipmentData(), pageId, demoReadings),
+    lightingSwitches(loadEquipmentData(), pageId, liveReadings),
   );
   const placedDefaults = () =>
     scaleLights(defaultLights(switches), planSize, image);

@@ -3,7 +3,7 @@ import './components/history-sampling.css';
 import './components/meter.css';
 import './components/page-placement.css';
 export {
-  demoReadings,
+  liveReadings,
   loadEquipmentData,
   pointOnline,
   saveEquipmentData,
@@ -39,7 +39,6 @@ export {
   PointPagesField,
 } from './components/PagePlacementFields';
 export { SamplingDefaultsSection } from './components/SamplingDefaultsSection';
-export { SimCell } from './components/SimCell';
 export { AddressPicker } from './components/point-editor/AddressPicker';
 export { PointAlarmFields } from './components/point-editor/PointAlarmFields';
 export { PointEditor } from './components/point-editor/PointEditor';

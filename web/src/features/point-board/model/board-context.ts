@@ -5,7 +5,7 @@ import {
   type Equipment,
   type EquipmentData,
   type Point,
-  demoReadings,
+  liveReadings,
   loadEquipmentData,
   placeOf,
   siteInfo,
@@ -139,7 +139,7 @@ export function rowState(
     ({ id }) => id === address?.moduleId,
   )?.online;
   if (!online || sim[point.id]?.offline) return 'offline';
-  const value = simValue(point, sim, demoReadings);
+  const value = simValue(point, sim, liveReadings);
   return isAlarm(point, value) && (code === undefined || String(value) === code)
     ? 'active'
     : 'normal';

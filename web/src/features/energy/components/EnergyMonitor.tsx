@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   type MeterKind,
-  demoReadings,
+  liveReadings,
   loadEquipmentData,
   meterKindNames,
   siteInfo,
@@ -34,7 +34,7 @@ type Open = {
 export function EnergyMonitor({ kind }: { kind: MeterKind }) {
   const [cards] = useState(() =>
     orderCards(
-      meterCards(loadEquipmentData(), demoReadings, kind),
+      meterCards(loadEquipmentData(), liveReadings, kind),
       loadCardOrder(),
     ),
   );
@@ -42,7 +42,7 @@ export function EnergyMonitor({ kind }: { kind: MeterKind }) {
   // 虛擬電表只出現在電表頁
   const [virtuals] = useState(() => {
     if (kind !== 'electric') return [];
-    const all = meterCards(loadEquipmentData(), demoReadings, 'electric');
+    const all = meterCards(loadEquipmentData(), liveReadings, 'electric');
     return loadVirtualMeters().map((item) => ({
       item,
       card: virtualCard(item, all),

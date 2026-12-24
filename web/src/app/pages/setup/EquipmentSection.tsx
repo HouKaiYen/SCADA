@@ -67,10 +67,7 @@ import {
   useSyncStatus,
   decodeFor,
   siteInfo,
-  SimCell,
   hasOnOff,
-  isArmed,
-  type Simulation,
 } from '@/features/equipment';
 import { boardPlacement, pointLinks } from './point-links';
 import { MeterPreview } from '@/features/energy';
@@ -150,7 +147,6 @@ export function EquipmentSection({
   const [slotMessage, setSlotMessage] = useState<string>();
   const [adding, setAdding] = useState(false);
   const [copying, setCopying] = useState(false);
-  const [sim, setSim] = useState<Simulation>({});
 
   const filterFloors =
     subsystemFilter === 'all' ? site.pages : site.pagesOf(subsystemFilter);
@@ -175,7 +171,6 @@ export function EquipmentSection({
     setSelectedPoint(undefined);
     setPicking(undefined);
     setSlotMessage(undefined);
-    setSim({});
   }
 
   function updateEquipment(values: Partial<(typeof data.equipment)[number]>) {
@@ -643,7 +638,6 @@ export function EquipmentSection({
                             <th scope="col">通訊位址</th>
                             <th scope="col">讀寫</th>
                             <th scope="col">警報</th>
-                            <th scope="col">模擬</th>
                             <th scope="col">
                               {isMeter ? (
                                 '顯示'
@@ -779,28 +773,6 @@ export function EquipmentSection({
                                   )}
                                 </td>
                                 <td>
-                                  <SimCell
-                                    point={item}
-                                    sim={sim}
-                                    moduleOnline={module?.online ?? false}
-                                    armed={isArmed(item, sim)}
-                                    onChange={(entry) =>
-                                      setSim({
-                                        ...sim,
-                                        [item.id]: {
-                                          ...sim[item.id],
-                                          ...entry,
-                                        },
-                                      })
-                                    }
-                                    onReset={() => {
-                                      const next = { ...sim };
-                                      delete next[item.id];
-                                      setSim(next);
-                                    }}
-                                  />
-                                </td>
-                                <td>
                                   {check ?? (
                                     <button
                                       type="button"
@@ -857,15 +829,11 @@ export function EquipmentSection({
                   </OtherPoints>
                 </div>
                 {isMeter ? (
-                  <MeterPreview equipment={equipment} data={data} sim={sim} />
+                  <MeterPreview equipment={equipment} data={data} />
                 ) : isLighting ? null : (
                   <EquipmentPreview
                     equipment={equipment}
                     data={data}
-                    sim={sim}
-                    onArm={(pointId, armed) =>
-                      setSim({ ...sim, [pointId]: { ...sim[pointId], armed } })
-                    }
                     onArrange={(cardRows) => updateEquipment({ cardRows })}
                     controlSummary={pointLinks.controlSummary}
                   />
@@ -875,7 +843,6 @@ export function EquipmentSection({
                     key={equipment.id}
                     equipment={equipment}
                     data={data}
-                    sim={sim}
                   />
                 )}
               </div>

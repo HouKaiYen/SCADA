@@ -38,9 +38,8 @@ export function saveEquipmentData({
 
 /**
  * 點位目前的讀值（以點位識別碼為鍵），由監控畫面快照寫入；畫面同步讀取。
- * 名稱沿用預覽時期的 demoReadings，待即時推送接上後改名。
  */
-export const demoReadings: Record<string, number | string> = {};
+export const liveReadings: Record<string, number | string> = {};
 
 /** 讀值品質不是正常的點位（通訊中斷、無法判定、尚無資料、未啟用），畫面顯示離線。 */
 export const offlinePoints: Record<string, true> = {};
@@ -64,8 +63,8 @@ export function applyReadings(
   offline: readonly string[],
   versions: Readonly<Record<string, string>> = {},
 ) {
-  for (const key of Object.keys(demoReadings)) delete demoReadings[key];
-  Object.assign(demoReadings, readings);
+  for (const key of Object.keys(liveReadings)) delete liveReadings[key];
+  Object.assign(liveReadings, readings);
   for (const key of Object.keys(offlinePoints)) delete offlinePoints[key];
   for (const id of offline) offlinePoints[id] = true;
   readingVersions.clear();
@@ -92,8 +91,8 @@ export function applyReadingChanges(changes: readonly ReadingChange[]) {
     if (version === null || (current !== undefined && version <= current))
       continue;
     readingVersions.set(pointId, version);
-    if (value === undefined) delete demoReadings[pointId];
-    else demoReadings[pointId] = value;
+    if (value === undefined) delete liveReadings[pointId];
+    else liveReadings[pointId] = value;
     if (online) delete offlinePoints[pointId];
     else offlinePoints[pointId] = true;
     applied = true;

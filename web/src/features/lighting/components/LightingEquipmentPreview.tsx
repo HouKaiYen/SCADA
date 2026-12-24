@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import type {
-  Equipment,
-  EquipmentData,
-  Simulation,
+import {
+  liveReadings,
+  pointOnline,
+  type Equipment,
+  type EquipmentData,
 } from '@/features/equipment';
 import {
   lightingColorTemps,
@@ -13,38 +14,36 @@ import { LightingEquipmentCards } from './LightingEquipmentCards';
 
 /**
  * 工程區的監控預覽：照明設備綁定的開關控制、狀態顯示與調光，畫面與監控頁相同。
- * 讀值取自「模擬」欄位，按開關與調光只在預覽內生效，不會送到設備。
+ * 讀值取自即時讀值，按開關與調光只在預覽內生效，不會送到設備。
  */
 export function LightingEquipmentPreview({
   equipment,
   data,
-  sim,
 }: {
   equipment: Equipment;
   data: EquipmentData;
-  sim: Simulation;
 }) {
   const [commands, setCommands] = useState<Record<string, boolean>>({});
   const [levels, setLevels] = useState<Record<string, number>>({});
   const scoped = { ...data, equipment: [equipment] };
-  const live = Object.fromEntries(
-    Object.entries(sim).flatMap(([id, entry]) =>
-      entry.value === undefined ? [] : [[id, entry.value]],
-    ),
-  );
-  const online = (point: { id: string }) => sim[point.id]?.offline !== true;
-  const switches = lightingSwitches(scoped, equipment.pageId, live, online).map(
-    (item) => ({ ...item, on: commands[item.id] ?? item.on }),
-  );
-  const dimmers = lightingDimmers(scoped, equipment.pageId, live, online).map(
-    (item) => ({ ...item, value: levels[item.id] ?? item.value }),
-  );
+  const switches = lightingSwitches(
+    scoped,
+    equipment.pageId,
+    liveReadings,
+    pointOnline,
+  ).map((item) => ({ ...item, on: commands[item.id] ?? item.on }));
+  const dimmers = lightingDimmers(
+    scoped,
+    equipment.pageId,
+    liveReadings,
+    pointOnline,
+  ).map((item) => ({ ...item, value: levels[item.id] ?? item.value }));
 
   const colorTemps = lightingColorTemps(
     scoped,
     equipment.pageId,
-    live,
-    online,
+    liveReadings,
+    pointOnline,
   ).map((item) => ({ ...item, value: levels[item.id] ?? item.value }));
 
   return (
