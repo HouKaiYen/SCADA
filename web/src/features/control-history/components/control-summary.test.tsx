@@ -35,10 +35,10 @@ beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterAll(() => server.close());
 afterEach(cleanup);
 
-const open = () =>
+const open = (historyOnly = false) =>
   render(
     <QueryClientProvider client={createQueryClient()}>
-      <ControlSummary pointId="ir" arming />
+      <ControlSummary pointId="ir" arming historyOnly={historyOnly} />
     </QueryClientProvider>,
   );
 
@@ -62,6 +62,21 @@ describe('控制摘要', () => {
     details.open = true;
     fireEvent(details, new Event('toggle'));
     expect(await screen.findByRole('listitem')).toBeTruthy();
+  });
+
+  it('開關旁已顯示最後變更與下次排程時，只列控制紀錄與未成功的結果', async () => {
+    summary = {
+      last: record,
+      next: {
+        at: '2026-12-15T10:00:00Z',
+        value: 1,
+        scheduleId: 's',
+        name: '保全區上下班',
+      },
+    };
+    open(true);
+    const line = await screen.findByText(/控制紀錄/);
+    expect(line.textContent).toBe('控制紀錄・最後一次未執行（假日例外）');
   });
 
   it('沒有紀錄也沒有排程時不顯示', async () => {

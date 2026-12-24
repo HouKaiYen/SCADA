@@ -76,6 +76,8 @@ export function occurrences(
         : definition.date === key;
     if (!runs) continue;
     for (const entry of definition.entries) {
+      // 編輯中還沒填時間的時間列
+      if (!entry.time) continue;
       const runDay = new Date(day);
       if (entry.nextDay) runDay.setDate(runDay.getDate() + 1);
       const at = atTime(runDay, entry.time);

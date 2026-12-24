@@ -41,11 +41,14 @@ export function ControlSummary({
   pointId,
   arming,
   previewNote = false,
+  historyOnly = false,
 }: {
   pointId: string;
   arming: boolean;
   /** ③ 預覽：註明預覽中的操作不會記錄 */
   previewNote?: boolean;
+  /** 旁邊已顯示最後變更與下次排程時，只列可展開的紀錄與未成功的結果 */
+  historyOnly?: boolean;
 }) {
   const kind = arming ? 'arming' : 'control';
   const [open, setOpen] = useState(false);
@@ -63,7 +66,7 @@ export function ControlSummary({
     );
   const { last, next } = summary.data ?? {};
   // 沒有紀錄也沒有排程時不顯示，避免卡片雜亂
-  if (!last && !next) return null;
+  if (!last && (historyOnly || !next)) return null;
 
   const names = scheduleCatalog(loadEquipmentData());
   const text = (value: number) => valueText(names, pointId, value, arming);
@@ -77,7 +80,9 @@ export function ControlSummary({
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary>
-        {latest ? (
+        {historyOnly && latest ? (
+          `控制紀錄${latest.result === '成功' ? '' : `・最後一次${latest.result}`}`
+        ) : latest ? (
           <>
             最後：{who(latest)} {timeText(latest.at)} {text(latest.value)}{' '}
             {latest.result}
@@ -85,12 +90,14 @@ export function ControlSummary({
         ) : (
           '尚無控制紀錄'
         )}
-        <span className="control-summary__next">
-          ・
-          {next
-            ? `下次排程：${weekdayText(next.at)} ${text(next.value)}`
-            : '無排程'}
-        </span>
+        {!historyOnly && (
+          <span className="control-summary__next">
+            ・
+            {next
+              ? `下次排程：${weekdayText(next.at)} ${text(next.value)}`
+              : '無排程'}
+          </span>
+        )}
       </summary>
       {overridden?.overriddenBy && (
         <p className="control-summary__warn">
