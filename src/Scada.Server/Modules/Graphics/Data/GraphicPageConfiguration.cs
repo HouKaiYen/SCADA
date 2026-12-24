@@ -15,7 +15,7 @@ internal sealed class GraphicPageConfiguration : IEntityTypeConfiguration<Graphi
         entity.Property(page => page.Version).HasColumnName("version").IsConcurrencyToken()
             .HasComment("版本，儲存時比對以偵測多人同時修改");
         entity.Property(page => page.Layout).HasColumnName("layout").HasColumnType("jsonb")
-            .HasComment("版面內容 {lights 燈具}；設備與點位的位置另存標記表");
+            .HasComment("版面內容：平面圖頁為 {lights 燈具}（設備與點位位置另存標記表），點位總表為 {sections 分區與格子}");
         // 子系統取消使用頁面時版面一併刪除；反向不影響任何案場資料
         entity.HasOne<SiteSubsystemPage>().WithMany().HasForeignKey(page => new { page.SubsystemId, page.PageId })
             .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_graphic_pages_subsystem_page");

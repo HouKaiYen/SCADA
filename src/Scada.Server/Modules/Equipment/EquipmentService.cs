@@ -177,6 +177,10 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         {
             Reject("pageNotConfigured", "pageId", "此頁面不在子系統配置的頁面中");
         }
+        else if (await database.Set<SitePage>().AnyAsync(item => item.Id == page && item.Kind == SitePage.Board, token))
+        {
+            Reject("boardPage", "pageId", "點位總表不能作為設備的所在頁面");
+        }
         return failure;
     }
 
