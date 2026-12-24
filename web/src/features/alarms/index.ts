@@ -1,11 +1,6 @@
 import './components/alarm-step.css';
 import './components/preview-alarms.css';
-export {
-  loadGroups,
-  loadReactions,
-  saveGroups,
-  saveReactions,
-} from './api/alarm-store';
+export { loadGroups, saveGroups } from './api/alarm-store';
 export { AlarmGroupTable } from './components/AlarmGroupTable';
 export { AlarmMonitor } from './components/AlarmMonitor';
 export { AlarmOverview } from './components/AlarmOverview';

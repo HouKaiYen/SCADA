@@ -19,7 +19,6 @@ export const defaultReactions: AlarmReactions = {
   提示: { popup: false, sound: 'none', jump: false },
 };
 
-const reactionsKey = 'scada-preview-alarm-reactions';
 const groupsKey = 'scada-preview-alarm-groups';
 
 function read(key: string): unknown {
@@ -28,15 +27,6 @@ function read(key: string): unknown {
   } catch {
     return null;
   }
-}
-
-export function loadReactions(): AlarmReactions {
-  const stored = read(reactionsKey) as Partial<AlarmReactions> | null;
-  return { ...defaultReactions, ...stored };
-}
-
-export function saveReactions(reactions: AlarmReactions) {
-  localStorage.setItem(reactionsKey, JSON.stringify(reactions));
 }
 
 /** 群組所在頁面的欄位原名 floorId，讀取舊資料時改為 pageId。 */
