@@ -1,4 +1,5 @@
 using Scada.Server.Modules.Audit;
+using Scada.Server.Modules.EquipmentControl.History;
 using Scada.Server.Modules.EquipmentControl.Interlocks;
 using Scada.Server.Modules.EquipmentControl.Schedules;
 
@@ -13,6 +14,9 @@ internal static class EquipmentControlModule
         services.AddHostedService(provider => provider.GetRequiredService<EquipmentControlService>());
         services.AddHostedService<EquipmentScheduleWorker>();
         services.AddScoped<ScheduleService>();
+        services.AddScoped<ScheduleCatalog>();
+        services.AddScoped<UpcomingSchedules>();
+        services.AddScoped<ControlHistoryReader>();
         services.AddScoped<PointArmingReader>();
         services.AddScoped<EquipmentInterlockSettings>();
         services.AddHostedService<EquipmentInterlockWorker>();

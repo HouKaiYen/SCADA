@@ -58,7 +58,7 @@ internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scope
             ScheduleService.Definition definition = ScheduleService.Read(row.Published, configuration)!;
             EquipmentSchedule[] targets = await ScheduleService.ResolveAsync(database, configuration, definition, token);
             // 沒有啟用時間時只從服務啟動起算
-            string name = definition.Name ?? "排程 " + row.Id.ToString()[..8];
+            string name = ScheduleService.DisplayName(row.Id, definition);
             schedules.AddRange(targets.Select(item => new Planned(RunId(row.Id, item, targets), item,
                 row.EffectiveAt ?? startedAt, name, row.Id)));
         }

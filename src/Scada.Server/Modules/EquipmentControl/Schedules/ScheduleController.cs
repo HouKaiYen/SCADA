@@ -1,21 +1,40 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Audit;
 
 namespace Scada.Server.Modules.EquipmentControl.Schedules;
 
 [Controller]
 [Authorize]
-[Route("api/control/schedules/{id:guid}")]
-internal sealed class ScheduleController(ScheduleService schedules) : ControllerBase
+[Route("api/control/schedules")]
+internal sealed class ScheduleController(ScheduleService schedules, ScheduleCatalog catalog, RoleAccess access) : ControllerBase
 {
+    /// <summary>可查看的排程清單；沒有任何子系統查看權為 403。</summary>
     [HttpGet]
+    public async Task<IResult> ListAsync(CancellationToken token)
+    {
+        return await access.VisibleSubsystemsAsync(User, token) is { Length: 0 }
+            ? Results.StatusCode(StatusCodes.Status403Forbidden)
+            : Results.Ok(await catalog.ListAsync(User.Identity!.Name!, token));
+    }
+
+    /// <summary>草稿未來 days 天（1–31，預設 7）的執行時間點。</summary>
+    [HttpGet("{id:guid}/occurrences")]
+    public async Task<IResult> OccurrencesAsync([FromRoute] Guid id, [FromQuery] int? days, CancellationToken token)
+    {
+        return days is < 1 or > 31
+            ? Results.BadRequest()
+            : await catalog.OccurrencesAsync(id, User.Identity!.Name!, days ?? 7, token);
+    }
+
+    [HttpGet("{id:guid}")]
     public Task<IResult> GetAsync([FromRoute] Guid id, CancellationToken token)
     {
         return schedules.ExecuteAsync(id, User.Identity!.Name!, "view", 0, null, token);
     }
 
-    [HttpPut("draft")]
+    [HttpPut("{id:guid}/draft")]
     [AuditedOperation("schedule.edit")]
     public Task<IResult> EditAsync([FromRoute] Guid id, [FromBody] ScheduleService.Edit edit, CancellationToken token)
     {
@@ -23,7 +42,7 @@ internal sealed class ScheduleController(ScheduleService schedules) : Controller
     }
 
     /// <summary>發布草稿為新版本，成功回 201。</summary>
-    [HttpPost("revisions")]
+    [HttpPost("{id:guid}/revisions")]
     [AuditedOperation("schedule.publish")]
     public Task<IResult> PublishAsync([FromRoute] Guid id, [FromQuery] int revision, CancellationToken token)
     {
@@ -31,7 +50,7 @@ internal sealed class ScheduleController(ScheduleService schedules) : Controller
     }
 
     /// <summary>啟用或停用排程，回傳更新後的排程；稽核操作名稱預設 schedule.update（未登入等未進入動作的請求），動作內依 enabled 覆寫為 schedule.enable 或 schedule.disable。</summary>
-    [HttpPatch]
+    [HttpPatch("{id:guid}")]
     [AuditedOperation("schedule.update")]
     public Task<IResult> SetEnabledAsync([FromRoute] Guid id, [FromQuery] int revision, [FromBody] ScheduleEnabledRequest body,
         CancellationToken token)
@@ -46,7 +65,7 @@ internal sealed class ScheduleController(ScheduleService schedules) : Controller
         return schedules.ExecuteAsync(id, User.Identity!.Name!, operation, revision, null, token);
     }
 
-    [HttpDelete]
+    [HttpDelete("{id:guid}")]
     [AuditedOperation("schedule.delete")]
     public Task<IResult> DeleteAsync([FromRoute] Guid id, [FromQuery] int revision, CancellationToken token)
     {

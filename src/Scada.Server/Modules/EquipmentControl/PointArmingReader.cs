@@ -12,7 +12,7 @@ internal sealed record ArmingChange(bool Armed, DateTimeOffset At);
 internal sealed record ArmingState(Guid PointId, bool Armed, string? Source, DateTimeOffset? ChangedAt, ArmingChange? Next);
 
 /// <summary>讀取提供警報開關的點位狀態與下次排程；呼叫端負責查看權限。</summary>
-internal sealed class PointArmingReader(ScadaDbContext database, IConfiguration configuration, TimeProvider clock)
+internal sealed class PointArmingReader(ScadaDbContext database, UpcomingSchedules upcoming)
 {
     public async Task<IReadOnlyList<ArmingState>> ReadAsync(IReadOnlyCollection<Guid> equipmentIds, CancellationToken token)
     {
@@ -36,36 +36,14 @@ internal sealed class PointArmingReader(ScadaDbContext database, IConfiguration 
         })];
     }
 
-    /// <summary>各點位在已發布且啟用的排程中最近的一次開關動作；與排程執行相同，只略過無效的對象，同排程其他對象照常列入。</summary>
-    private async Task<Dictionary<Guid, ArmingChange>> UpcomingAsync(HashSet<Guid> points, CancellationToken token)
-    {
-        DateTimeOffset now = clock.GetUtcNow();
-        Dictionary<Guid, ArmingChange> next = [];
-        List<ManagedSchedule> schedules = await database.Set<ManagedSchedule>().AsNoTracking()
-            .Where(item => item.Enabled && item.Published != null).ToListAsync(token);
-        foreach (ManagedSchedule row in schedules)
+    /// <summary>各點位在已發布且啟用的排程中最近的一次開關動作。</summary>
+    private async Task<Dictionary<Guid, ArmingChange>> UpcomingAsync(HashSet<Guid> points, CancellationToken token) =>
+        (await upcoming.ReadAsync(target => target.Kind == ScheduleDefinitionRules.ArmingKind && points.Contains(target.PointId),
+            token))
+        .GroupBy(run => run.PointId)
+        .ToDictionary(group => group.Key, group =>
         {
-            ScheduleService.Definition definition = ScheduleService.Read(row.Published, configuration)!;
-            if (!definition.Targets.Any(target => points.Contains(target.PointId)
-                    && target.Kind == ScheduleDefinitionRules.ArmingKind))
-            {
-                continue;
-            }
-
-            EquipmentSchedule[] targets = await ScheduleService.ResolveAsync(database, configuration, definition, token);
-
-            DateTimeOffset from = row.EffectiveAt > now ? row.EffectiveAt.Value : now;
-            foreach (EquipmentSchedule schedule in targets
-                .Where(item => item.Kind == EquipmentControlKind.Arming && points.Contains(item.PointId)))
-            {
-                if (schedule.GetUpcoming(from) is { } upcoming
-                    && (!next.TryGetValue(schedule.PointId, out ArmingChange? current) || upcoming.At < current.At))
-                {
-                    next[schedule.PointId] = new ArmingChange(upcoming.Value == 1, upcoming.At);
-                }
-            }
-        }
-
-        return next;
-    }
+            UpcomingRun first = group.MinBy(run => run.At)!;
+            return new ArmingChange(first.Value == 1, first.At);
+        });
 }

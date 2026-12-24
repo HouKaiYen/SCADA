@@ -124,9 +124,13 @@ Modbus／BACnet 改綁同樣需要匯入權限，回應包含 `deviceId` 和目�
 |---|---|
 | `POST /api/points/{pointId}/commands` | 送 `{value}`。點位須可寫。一般角色需取得該設備與動作的手動控制授權。結果含 `outcome,feedback,observedValue` |
 | `GET /api/control/interlocks/{id}` | 具匯入權限可讀取連動規則 |
+| `GET /api/control/schedules` | 帳號可查看的排程清單（全部對象都有查看權者），沒有任何子系統查看權回 403。每筆含 `id,revision,enabled,draft,published,hasUnpublishedChanges`、`targets`（`kind,pointId,name,subsystemId,pageId,valid`，名稱為「設備－點位」）與 `next`（`at` 與 `actions:[{kind,pointId,value}]`；依發布版本，停用或沒有下次執行為 null） |
 | `GET /api/control/schedules/{id}` | 讀取草稿、發布版本、啟用狀態及修訂號 |
+| `GET /api/control/schedules/{id}/occurrences?days=7` | 依草稿計算未來 1–31 天的執行時間點：`[{at,holiday,actions:[{kind,pointId,value,valid}]}]` |
+| `GET /api/control/targets/{pointId}/summary?kind=` | 控制對象摘要，`kind` 為 `control`（預設）或 `arming`：`{pointId,kind,current,last,next}`。`current` 為 `{value,at,quality}`，控制取點位最新樣本，警報開關取保存值；`last` 為最後一筆紀錄；`next` 為 `{at,value,scheduleId,name}`，沒有啟用中的排程為 null。需所屬設備查看權，否則 403 |
+| `GET /api/control/targets/{pointId}/history?kind=&from=&to=&take=` | 控制紀錄，由新到舊，`take` 為 1–20（預設 20），`from` 含、`to` 不含；較舊紀錄以最舊一筆的 `at` 作下一次的 `to`。每筆含 `id,at,source,actor,name,value,outcome,feedback,reason,scheduleId,overriddenBy`。`source` 為 `manual,schedule,interlock`；`reason` 為 `holiday,invalidTarget,forbidden,superseded,writeFailed,timedOut` 或 null。需所屬設備查看權，否則 403 |
 | `PUT /api/control/schedules/{id}/draft` | 送 `{revision,definition}`，建立用修訂號 0 |
-| `POST /api/control/schedules/{id}/revisions?revision=N` | 發布草稿為新版本，回 201 及新修訂號 |
+| `POST /api/control/schedules/{id}/revisions?revision=N` | 發布草稿為新版本，回 201 及新修訂號；對象無效或單次排程時間已過回 400 |
 | `PATCH /api/control/schedules/{id}?revision=N` | 送 `{enabled}` 啟用或停用，回 200 及更新後的排程（含修訂號） |
 | `DELETE /api/control/schedules/{id}?revision=N` | 刪除排程，成功為 204 |
 | `PUT /api/control/interlocks/{id}` | 具匯入權限可送 `{revision,enabled,definition}`，資料結構見下方「設備連動」 |
