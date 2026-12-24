@@ -92,8 +92,8 @@ function fakeServer() {
 
 beforeEach(async () => {
   fakeServer();
-  await fetchSubsystemGraphics('power', [third.id, fourth.id]);
-  await fetchSubsystemGraphics('hvac', [third.id]);
+  await fetchSubsystemGraphics('power', [third, fourth]);
+  await fetchSubsystemGraphics('hvac', [third]);
 });
 
 test('標記文字預設不顯示', () => {
@@ -113,7 +113,7 @@ test('關閉標記文字後儲存，重新讀取仍為關閉', async () => {
   const layout = loadGraphicLayout('power', third);
   await saveGraphicLayout('power', third, { ...layout, showLabels: true });
   await saveGraphicLayout('power', third, { ...layout, showLabels: false });
-  await fetchSubsystemGraphics('power', [third.id]);
+  await fetchSubsystemGraphics('power', [third]);
   expect(loadGraphicLayout('power', third).showLabels).toBe(false);
 });
 
@@ -123,7 +123,7 @@ test('頁面改名後保留標記位置，重新讀取仍在伺服器', async ()
     ...loadGraphicLayout('power', third),
     positions,
   });
-  await fetchSubsystemGraphics('power', [third.id]);
+  await fetchSubsystemGraphics('power', [third]);
   const renamed = { ...third, name: 'A棟 3F' };
   expect(loadGraphicLayout('power', renamed).positions).toEqual(positions);
 });
@@ -148,7 +148,7 @@ test('版本已被他人更新時儲存失敗，保留原快取', async () => {
   });
   // 另一位工程人員在這之前已存過同一頁：本機版本落後
   fakeServer();
-  await fetchSubsystemGraphics('power', [third.id]);
+  await fetchSubsystemGraphics('power', [third]);
   await savePageLights('power', third.id, []);
   server.resetHandlers();
   server.use(
@@ -164,4 +164,25 @@ test('版本已被他人更新時儲存失敗，保留原快取', async () => {
     }),
   ).rejects.toBeInstanceOf(ConflictError);
   expect(loadGraphicLayout('power', third).positions).toEqual({});
+});
+
+test('有點位總表頁時只讀取平面圖頁的版面', async () => {
+  const requested: string[] = [];
+  server.use(
+    http.get(
+      at('/api/subsystem-graphics/:subsystem/pages/:page'),
+      ({ params }) => {
+        requested.push(String(params.page));
+        return HttpResponse.json({ version: 0, positions: [], lights: [] });
+      },
+    ),
+  );
+  const board = {
+    id: 'board',
+    name: '總表',
+    plan: null,
+    kind: 'board' as const,
+  };
+  await fetchSubsystemGraphics('power', [third, board]);
+  expect(requested).toEqual([third.id]);
 });
