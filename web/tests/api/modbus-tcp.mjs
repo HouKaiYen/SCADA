@@ -232,11 +232,98 @@ async function verifyModuleReadings(client, url, administrator) {
   }
 }
 
+/** 採集只讀啟用位址、使用模組的 Unit ID（改站號下一輪生效），並依連線的逾時與重試判斷成功或中斷。 */
+async function verifyAcquisitionTargets(client, url, administrator) {
+  const headers = { Cookie: administrator, 'Content-Type': 'application/json' };
+  const put = async (path, body) => {
+    const response = await fetch(url + path, { method: 'PUT', headers, body: JSON.stringify(body) });
+    assert.equal(response.status, 200, `${path} ${await response.clone().text()}`);
+  };
+  const latest = async (point) => {
+    const response = await fetch(`${url}/api/points/${point}/latest`, { headers });
+    return response.ok ? response.json() : {};
+  };
+  const reads = (point, value, quality = 'good') => waitFor(async () => {
+    const sample = await latest(point);
+    return sample.quality === quality && (value === undefined || sample.value === value);
+  }, `點位讀值 ${value} ${quality}`, 300);
+  const created = [];
+  const slaves = [];
+  const slaveFor = async (behavior) => {
+    const slave = await startSlave(behavior);
+    slaves.push(slave);
+    return slave;
+  };
+  const moduleFor = async (link, unit, name, addresses) => {
+    const module = await addModule(client, link, unit, name, addresses);
+    created.push(module.id);
+    return module;
+  };
+  try {
+    // 同一閘道下兩個 Unit ID；每個模組另有尚未被點位使用的位址
+    const gateway = await slaveFor((unit, address) => unit * 100 + address);
+    const link = await addConnection(client, gateway.port);
+    const first = await moduleFor(link, 1, '採集模組甲', [0, 2]);
+    const second = await moduleFor(link, 10, '採集模組乙', [5]);
+    for (const module of [first, second]) {
+      for (const address of [1, 30]) {
+        await client.query(`
+          WITH point AS (
+            INSERT INTO scada_points (device_id, name, enabled) VALUES ($1, $2, false) RETURNING id
+          )
+          INSERT INTO scada_modbus_points (point_id, area, address) SELECT id, 'holdingRegister', $3 FROM point`,
+        [module.id, `採集未啟用 ${address}`, address]);
+      }
+    }
+    await reads(first.points[0], 100);
+    await reads(first.points[1], 102);
+    await reads(second.points[0], 1005);
+    const targets = () => [...new Set(gateway.requests.map(request => `${request.unit}:${request.address}:${request.count}`))].sort();
+    assert.deepEqual(targets(), ['10:5:1', '1:0:1', '1:2:1'], '只讀取啟用位址，各用所屬模組的 Unit ID');
+
+    await put(`/api/acquisition/modules/${first.id}`, { name: '採集模組甲', unitId: 7 });
+    await reads(first.points[0], 700);
+    await reads(first.points[1], 702);
+    // 改站號後的下一輪起只用新站號：再等完整幾輪確認舊站號不再出現
+    gateway.requests.length = 0;
+    await waitFor(() => gateway.requests.filter(request => request.unit === 7).length >= 4, '新站號持續採集');
+    assert.deepEqual(targets(), ['10:5:1', '7:0:1', '7:2:1']);
+    console.log('PASS: acquisition / reads only enabled addresses with each module Unit ID, applying changes next round');
+
+    // 重試：同一條連線的前兩次請求不回應，第三次才回應
+    const flaky = await slaveFor((unit, address, code, attempt) => (attempt < 3 ? 'silent' : 55));
+    const flakyLink = await addConnection(client, flaky.port);
+    await put(`/api/acquisition/connections/${flakyLink}`,
+      { transport: 'tcp', host: '127.0.0.1', port: flaky.port, timeoutMs: 300, retries: 2 });
+    const retried = await moduleFor(flakyLink, 1, '採集重試模組', [0]);
+    await reads(retried.points[0], 55);
+    await put(`/api/acquisition/connections/${flakyLink}`,
+      { transport: 'tcp', host: '127.0.0.1', port: flaky.port, timeoutMs: 300, retries: 1 });
+    await reads(retried.points[0], undefined, 'communicationLost');
+    console.log('PASS: acquisition / retries decide between a good sample and communicationLost');
+
+    // 逾時：回應固定延後 1.5 秒，逾時 300 ms 讀不到，放寬到 10 秒後下一輪讀到
+    const slow = await slaveFor(() => ({ delay: 1500, value: 77 }));
+    const slowLink = await addConnection(client, slow.port);
+    const late = await moduleFor(slowLink, 1, '採集慢回應模組', [0]);
+    await reads(late.points[0], undefined, 'communicationLost');
+    await put(`/api/acquisition/connections/${slowLink}`,
+      { transport: 'tcp', host: '127.0.0.1', port: slow.port, timeoutMs: 10000, retries: 0 });
+    await reads(late.points[0], 77);
+    console.log('PASS: acquisition / the connection timeout decides whether a delayed reply is accepted');
+  } finally {
+    // 停止採集這些位址，後續情境不必再等已關閉的模擬從站
+    await client.query('UPDATE scada_points SET enabled = false WHERE device_id = ANY($1)', [created]);
+    for (const slave of slaves) await slave.close();
+  }
+}
+
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
 export const scenario = {
   name: 'modbus-tcp',
   order: 280,
   run: async ({ url, administrator, client }) => {
     await verifyModbusTcp(client, url, administrator);
+    await verifyAcquisitionTargets(client, url, administrator);
   },
 };

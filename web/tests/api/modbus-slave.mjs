@@ -3,14 +3,16 @@ import { createServer } from 'node:net';
 
 /**
  * 行程內的 Modbus TCP 從站，回應讀取（功能碼 1–4）與單一寫入（5、6）。
- * behavior(unit, address, code) 回傳該位址的值（位元位址為 0／1）、{ exception: 碼 } 讓設備回應例外，
- * 或 'silent' 接受連線但不回應；code 是讀取的功能碼。寫入時呼叫 onWrite({ unit, function, address, value })。
+ * behavior(unit, address, code, attempt) 回傳該位址的值（位元位址為 0／1）、{ exception: 碼 } 讓設備回應例外，
+ * { delay: 毫秒, value } 延後回應，或 'silent' 接受連線但不回應；code 是讀取的功能碼，
+ * attempt 是同一條連線上第幾個讀取請求（自 1 起算，逾時重送算在同一條連線）。寫入時呼叫 onWrite({ unit, function, address, value })。
  */
 export async function startSlave(behavior, onWrite = () => {}) {
   const requests = [];
   const server = createServer((socket) => {
     socket.on('error', () => socket.destroy());
     let input = Buffer.alloc(0);
+    let attempt = 0;
     socket.on('data', (chunk) => {
       input = Buffer.concat([input, chunk]);
       while (input.length >= 7 && input.length >= 6 + input.readUInt16BE(4)) {
@@ -28,11 +30,14 @@ export async function startSlave(behavior, onWrite = () => {}) {
         }
         const count = frame.readUInt16BE(10);
         requests.push({ unit, address, count });
+        attempt++;
+        let delay = 0;
         // 多個暫存器時逐一詢問；任何一個要求例外或不回應，整個請求就是例外或不回應（與真實設備相同）
         const words = [];
         let outcome;
         for (let index = 0; index < count; index++) {
-          const result = behavior(unit, address + index, code);
+          let result = behavior(unit, address + index, code, attempt);
+          if (typeof result === 'object' && 'delay' in result) ({ delay, value: result } = result);
           if (result === 'silent' || typeof result === 'object') {
             outcome = result;
             break;
@@ -61,7 +66,8 @@ export async function startSlave(behavior, onWrite = () => {}) {
         reply[7] = code;
         reply[8] = data.length;
         data.copy(reply, 9);
-        socket.write(reply);
+        if (delay) setTimeout(() => socket.destroyed || socket.write(reply), delay);
+        else socket.write(reply);
       }
     });
   });
