@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
+import { addConnection, addModule, closedPort, startSlave, waitFor } from './modbus-slave.mjs';
 import { verifyProtocolBindingImport } from './protocol-binding-import.mjs';
 
 export async function verifyModbusTcp(client, url, administrator) {
@@ -94,6 +95,7 @@ export async function verifyModbusTcp(client, url, administrator) {
         assert.equal(changes[0].address, 'holdingRegister:7');
         await verifyProtocolBindingImport(url, headers, points[0], 'modbus', 'holdingRegister:7', 'holdingRegister:8');
         console.log('PASS: point-management / TCP Gateway routes Unit IDs and records a timed-out unit');
+        await verifyModuleReadings(client, url, administrator);
         return;
       }
       await new Promise((resolve) => setTimeout(resolve, 100));
@@ -101,5 +103,131 @@ export async function verifyModbusTcp(client, url, administrator) {
     assert.fail('Modbus TCP values and timeout quality did not match');
   } finally {
     await new Promise((resolve) => gateway.close(resolve));
+  }
+}
+
+/** 位址原始值快照：未啟用位址可診斷讀取、例外碼只標記該位址、不寫樣本與不改額度；③ 的區段用法。 */
+async function verifyModuleReadings(client, url, administrator) {
+  const headers = { Cookie: administrator };
+  const get = (path, cookie = administrator) => fetch(url + path, { headers: cookie ? { Cookie: cookie } : {} });
+  const readings = async (moduleId, query = '') => {
+    const response = await get(`/api/acquisition/modules/${moduleId}/readings${query}`);
+    assert.equal(response.status, 200, `${query} ${await response.clone().text()}`);
+    return response.json();
+  };
+  const byRef = (items) => Object.fromEntries(items.map(item => [item.ref, item]));
+  const operatorSignIn = async () => {
+    const credentials = { username: 'readings-operator', password: 'ReadingsOperator2026!', role: 'operator' };
+    const created = await fetch(url + '/api/accounts', {
+      method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(credentials),
+    });
+    assert.equal(created.status, 201);
+    const login = await fetch(url + '/api/sessions', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: credentials.username, password: credentials.password }),
+    });
+    assert.equal(login.status, 204);
+    return login.headers.get('set-cookie').split(';')[0];
+  };
+
+  // 位址 0 已啟用；10–12、20、21、23 尚未被點位使用。11 回應例外碼 02
+  const slave = await startSlave((unit, address) => {
+    if (address === 11) return { exception: 2 };
+    return { 0: 100, 10: 0xab, 12: 0xcd, 20: 0x4369, 21: 0x8000, 23: 1 }[address] ?? unit * 100 + address;
+  });
+  const silent = await startSlave(() => 'silent');
+  try {
+    const link = await addConnection(client, slave.port);
+    const module = await addModule(client, link, 1, '快照測試模組', [0]);
+    const unused = [10, 11, 12, 20, 21, 23];
+    for (const address of unused) {
+      await client.query(`
+        WITH point AS (
+          INSERT INTO scada_points (device_id, name, enabled) VALUES ($1, $2, false) RETURNING id
+        )
+        INSERT INTO scada_modbus_points (point_id, area, address) SELECT id, 'holdingRegister', $3 FROM point`,
+      [module.id, `快照未啟用 ${address}`, address]);
+    }
+    await waitFor(async () => {
+      const latest = await get(`/api/points/${module.points[0]}/latest`);
+      return latest.ok && (await latest.json()).value === 100;
+    }, '已啟用位址已被採集');
+
+    const quota = async () => (await client.query('SELECT count(*)::int AS enabled FROM scada_points WHERE enabled')).rows[0].enabled;
+    const samples = async () => (await client.query(
+      'SELECT count(*)::int AS total FROM scada_point_samples s JOIN scada_points p ON p.id = s.point_id WHERE p.device_id = $1',
+      [module.id])).rows[0].total;
+    const quotaBefore = await quota();
+    const samplesBefore = await samples();
+    const addressesBefore = await (await get(`/api/acquisition/modules/${module.id}/addresses`)).json();
+
+    // ② 全模組：未啟用位址可讀、例外碼只讓該位址為 fault、已啟用位址取採集結果
+    const all = await readings(module.id);
+    assert.deepEqual(all.map(item => item.ref), ['40001', '40011', '40012', '40013', '40021', '40022', '40024']);
+    const found = byRef(all);
+    assert.equal(found['40011'].value, 0xab);
+    assert.equal(found['40013'].value, 0xcd);
+    assert.equal(found['40021'].value, 0x4369);
+    assert.equal(found['40022'].value, 0x8000);
+    assert.equal(found['40024'].value, 1);
+    assert.deepEqual(found['40012'].fault, { kind: 'exception', code: 2 });
+    assert.equal(found['40012'].value, undefined);
+    assert.ok(Date.parse(found['40012'].readAt) > 0, '例外也有讀取時間');
+    assert.equal(found['40001'].value, 100, '已啟用位址取採集結果');
+    assert.equal(found['40001'].addressId, module.points[0]);
+    assert.ok(all.filter(item => item.ref !== '40012').every(item => item.fault === undefined && Date.parse(item.readAt) > 0));
+    assert.ok(slave.requests.some(request => request.address === 10 && request.count === 3), '相鄰位址批次讀取');
+    assert.ok(slave.requests.some(request => request.address === 11 && request.count === 1), '整批例外時逐一讀取');
+
+    // 讀取不改變額度、樣本與位址啟用狀態
+    assert.equal(await quota(), quotaBefore, '點位額度不變');
+    assert.equal(await samples(), samplesBefore, '樣本數不變');
+    assert.deepEqual(await (await get(`/api/acquisition/modules/${module.id}/addresses`)).json(), addressesBefore);
+
+    // ③ 區段：count=4 讀回 0x4369／0x8000，未建立位址為 notCreated
+    const segment = await readings(module.id, '?area=holdingRegister&offset=20&count=4');
+    assert.deepEqual(segment.map(item => [item.ref, item.value, item.fault?.kind]), [
+      ['40021', 0x4369, undefined], ['40022', 0x8000, undefined], ['40023', undefined, 'notCreated'], ['40024', 1, undefined],
+    ]);
+    assert.equal(segment[2].addressId, undefined);
+    assert.equal(segment[2].readAt, undefined);
+    assert.equal(await quota(), quotaBefore);
+
+    // 參數驗證、權限
+    for (const query of ['?area=holdingRegister&offset=20&count=5', '?area=holdingRegister&offset=20&count=0',
+      '?area=holdingRegister&offset=65535&count=2', '?area=holdingRegister&offset=-1&count=1', '?area=unknown&offset=0&count=1',
+      '?area=holdingRegister', '?offset=1&count=1', '?count=1']) {
+      assert.equal((await get(`/api/acquisition/modules/${module.id}/readings${query}`)).status, 400, query);
+    }
+    assert.equal((await get(`/api/acquisition/modules/${crypto.randomUUID()}/readings`)).status, 404);
+    assert.equal((await get(`/api/acquisition/modules/${module.id}/readings`, '')).status, 401);
+    const operator = await operatorSignIn();
+    assert.equal((await get(`/api/acquisition/modules/${module.id}/readings`, operator)).status, 403);
+
+    // 模組停用：全部位址為 disabled，不讀取設備
+    const disable = (enabled) => fetch(`${url}/api/communication-status/modules/${module.id}`, {
+      method: 'PATCH', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled }),
+    });
+    assert.equal((await disable(false)).status, 200);
+    await waitFor(async () => (await (await get(`/api/points/${module.points[0]}/latest`)).json()).quality === 'disabled', '模組已停用');
+    const requestsAtDisable = slave.requests.length;
+    const disabled = await readings(module.id);
+    assert.ok(disabled.every(item => item.fault?.kind === 'disabled' && item.value === undefined));
+    assert.equal(slave.requests.length, requestsAtDisable, '停用的模組不讀取');
+    assert.equal((await disable(true)).status, 200);
+
+    // 離線與逾時：整段位址都帶同一個原因
+    const offlineLink = await addConnection(client, await closedPort());
+    const offline = await addModule(client, offlineLink, 1, '快照離線模組', [0, 1], false);
+    assert.deepEqual((await readings(offline.id)).map(item => item.fault), [{ kind: 'offline' }, { kind: 'offline' }]);
+    const silentLink = await addConnection(client, silent.port, 200);
+    const quiet = await addModule(client, silentLink, 1, '快照逾時模組', [0, 1], false);
+    assert.deepEqual((await readings(quiet.id)).map(item => item.fault), [{ kind: 'timeout' }, { kind: 'timeout' }]);
+    assert.deepEqual((await readings(quiet.id, '?area=holdingRegister&offset=0&count=3')).map(item => item.fault.kind),
+      ['timeout', 'timeout', 'notCreated']);
+    console.log('PASS: module-readings / unused addresses are readable, exception codes fault one address and nothing is persisted');
+  } finally {
+    await slave.close();
+    await silent.close();
   }
 }

@@ -18,24 +18,35 @@ export async function startSlave(behavior) {
         input = input.subarray(length);
         const unit = frame[6];
         const address = frame.readUInt16BE(8);
-        requests.push({ unit, address });
-        const result = behavior(unit, address);
-        if (result === 'silent') continue;
-        if (typeof result === 'object') {
+        const count = frame.readUInt16BE(10);
+        requests.push({ unit, address, count });
+        // 多個暫存器時逐一詢問；任何一個要求例外或不回應，整個請求就是例外或不回應（與真實設備相同）
+        const words = [];
+        let outcome;
+        for (let index = 0; index < count; index++) {
+          const result = behavior(unit, address + index);
+          if (result === 'silent' || typeof result === 'object') {
+            outcome = result;
+            break;
+          }
+          words.push(result);
+        }
+        if (outcome === 'silent') continue;
+        if (outcome) {
           const reply = Buffer.alloc(9);
           frame.copy(reply, 0, 0, 7);
           reply.writeUInt16BE(3, 4);
           reply[7] = frame[7] | 0x80;
-          reply[8] = result.exception;
+          reply[8] = outcome.exception;
           socket.write(reply);
           continue;
         }
-        const reply = Buffer.alloc(11);
+        const reply = Buffer.alloc(9 + words.length * 2);
         frame.copy(reply, 0, 0, 7);
-        reply.writeUInt16BE(5, 4);
+        reply.writeUInt16BE(3 + words.length * 2, 4);
         reply[7] = 3;
-        reply[8] = 2;
-        reply.writeUInt16BE(result, 9);
+        reply[8] = words.length * 2;
+        words.forEach((word, index) => reply.writeUInt16BE(word, 9 + index * 2));
         socket.write(reply);
       }
     });
@@ -66,8 +77,8 @@ export async function addConnection(client, port, timeoutMs = 300) {
   return link.id;
 }
 
-/** 在連線下新增一個模組與其啟用的 Holding Register 點位。 */
-export async function addModule(client, connectionId, unit, name, addresses) {
+/** 在連線下新增一個模組與其 Holding Register 點位（預設啟用；enabled 為 false 時是尚未被點位使用的位址）。 */
+export async function addModule(client, connectionId, unit, name, addresses, enabled = true) {
   const { rows: [module] } = await client.query(`
     WITH device AS (
       INSERT INTO scada_devices (category_code, name, protocol)
@@ -79,10 +90,10 @@ export async function addModule(client, connectionId, unit, name, addresses) {
   for (const address of addresses) {
     const { rows: [point] } = await client.query(`
       WITH point AS (
-        INSERT INTO scada_points (device_id, name, enabled) VALUES ($1, $2, true) RETURNING id
+        INSERT INTO scada_points (device_id, name, enabled) VALUES ($1, $2, $4) RETURNING id
       )
       INSERT INTO scada_modbus_points (point_id, area, address)
-      SELECT id, 'holdingRegister', $3 FROM point RETURNING point_id`, [module.id, `${name} ${address}`, address]);
+      SELECT id, 'holdingRegister', $3 FROM point RETURNING point_id`, [module.id, `${name} ${address}`, address, enabled]);
     points.push(point.point_id);
   }
   return { id: module.id, points };

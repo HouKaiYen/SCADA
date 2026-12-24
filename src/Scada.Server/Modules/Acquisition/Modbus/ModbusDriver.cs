@@ -35,6 +35,24 @@ internal sealed class ModbusDriver : IDisposable
             };
         }, cancellationToken);
 
+    /// <summary>診斷讀取：自起始位址連續讀取一段原始值（位元為 0／1），與採集共用同一個連線佇列。</summary>
+    public Task<int[]> ReadBlockAsync(ModbusConnection connection, ModbusDevice device, string area, int start, int count,
+        CancellationToken cancellationToken) =>
+        ExchangeAsync<int[]>(connection, master =>
+        {
+            byte unit = checked((byte)device.UnitId);
+            ushort address = checked((ushort)start);
+            ushort quantity = checked((ushort)count);
+            return area switch
+            {
+                "coil" => master.ReadCoils(unit, address, quantity).Select(bit => bit ? 1 : 0).ToArray(),
+                "discreteInput" => master.ReadInputs(unit, address, quantity).Select(bit => bit ? 1 : 0).ToArray(),
+                "inputRegister" => master.ReadInputRegisters(unit, address, quantity).Select(word => (int)word).ToArray(),
+                "holdingRegister" => master.ReadHoldingRegisters(unit, address, quantity).Select(word => (int)word).ToArray(),
+                _ => throw new ArgumentOutOfRangeException(nameof(area))
+            };
+        }, cancellationToken);
+
     public Task WriteAsync(ModbusConnection connection, ModbusDevice device, ModbusPoint point, ushort value,
         CancellationToken cancellationToken) =>
         ExchangeAsync(connection, master =>
