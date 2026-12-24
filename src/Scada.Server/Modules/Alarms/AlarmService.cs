@@ -4,6 +4,7 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Graphics;
 using Scada.Server.Modules.Realtime;
 using Scada.Server.Modules.Points;
+using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.Alarms;
 
@@ -60,11 +61,22 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
     private const int MaxTake = 1000;
     private const int MaxExport = 10000;
 
-    public async Task<OperationResult> EventAsync(Guid id, bool canViewCamera, string[]? visiblePages,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// 只留下可查看子系統的警報；與 <c>AlarmEvent</c> 推送同一規則：有所在頁面者依該子系統的頁面，
+    /// 否則依快照的子系統，舊事件依規則分類。<paramref name="subsystems"/> 為 null 代表不受限。
+    /// </summary>
+    private IQueryable<AlarmEntry> Visible(IQueryable<AlarmEntry> query, string[]? subsystems) =>
+        subsystems is null
+            ? query
+            : query.Where(item => subsystems.Contains(item.SubsystemId ?? item.Category)
+                && (item.PageId == null || database.Set<SiteSubsystemPage>().Any(link =>
+                    link.SubsystemId == (item.SubsystemId ?? item.Category) && link.PageId == item.PageId)));
+
+    public async Task<OperationResult> EventAsync(Guid id, bool canViewCamera, string[]? visibleSubsystems,
+        string[]? visiblePages, CancellationToken cancellationToken)
     {
         List<AlarmEntry> entries = await AddSourcesAsync(database,
-            Entries(database).Where(item => item.Id == id), cancellationToken);
+            Visible(Entries(database).Where(item => item.Id == id), visibleSubsystems), cancellationToken);
         if (entries.Count == 0)
         {
             return OperationResult.Missing;
@@ -118,11 +130,12 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         return OperationResult.Created(new { id = ruleId });
     }
 
-    public async Task<OperationResult> RuleAsync(Guid id, string[]? visiblePages, CancellationToken cancellationToken)
+    public async Task<OperationResult> RuleAsync(Guid id, string[]? visibleSubsystems, string[]? visiblePages,
+        CancellationToken cancellationToken)
     {
         AlarmRule? rule = await database.Set<AlarmRule>().AsNoTracking()
             .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
-        return rule is null
+        return rule is null || visibleSubsystems?.Contains(rule.Category) == false
             ? OperationResult.Missing
             : OperationResult.Completed(new
             {
@@ -135,14 +148,15 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
             });
     }
 
-    public async Task<OperationResult> LiveAsync(Filter filter, string[]? visiblePages, CancellationToken cancellationToken)
+    public async Task<OperationResult> LiveAsync(Filter filter, string[]? visibleSubsystems, string[]? visiblePages,
+        CancellationToken cancellationToken)
     {
         if (!filter.IsValid)
         {
             return OperationResult.Invalid;
         }
 
-        List<AlarmEntry> entries = await AddSourcesAsync(database, Filtered(Entries(database), filter)
+        List<AlarmEntry> entries = await AddSourcesAsync(database, Visible(Filtered(Entries(database), filter), visibleSubsystems)
             .Where(item => item.RecoveredAt == null || item.AcknowledgedAt == null)
             .OrderByDescending(item => item.Priority).ThenBy(item => item.RaisedAt).ThenBy(item => item.Id),
             cancellationToken);
@@ -150,8 +164,8 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         return OperationResult.Completed(entries);
     }
 
-    public async Task<OperationResult> HistoryAsync(Filter filter, int? limit, int? offset, string[]? visiblePages,
-        CancellationToken cancellationToken)
+    public async Task<OperationResult> HistoryAsync(Filter filter, int? limit, int? offset, string[]? visibleSubsystems,
+        string[]? visiblePages, CancellationToken cancellationToken)
     {
         int take = limit ?? DefaultTake;
         int skip = offset ?? 0;
@@ -161,7 +175,8 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         }
 
         List<AlarmEntry> entries = await AddSourcesAsync(database,
-            Filtered(Entries(database), filter).OrderByDescending(item => item.RaisedAt).ThenByDescending(item => item.Id)
+            Visible(Filtered(Entries(database), filter), visibleSubsystems)
+                .OrderByDescending(item => item.RaisedAt).ThenByDescending(item => item.Id)
                 .Skip(skip).Take(take),
             cancellationToken);
         ApplyPageAccess(entries, visiblePages);
@@ -171,7 +186,8 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
     /// <summary>
     /// 匯出符合條件的警報為 CSV（UTF-8，含 BOM 以便試算表開啟），最多一萬筆，欄位為警報事件的快照內容。
     /// </summary>
-    public async Task<OperationResult> ExportAsync(Filter filter, bool active, int? limit, CancellationToken cancellationToken)
+    public async Task<OperationResult> ExportAsync(Filter filter, bool active, int? limit, string[]? visibleSubsystems,
+        CancellationToken cancellationToken)
     {
         int take = limit ?? MaxExport;
         if (take is < 1 or > MaxExport || !filter.IsValid)
@@ -179,7 +195,7 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
             return OperationResult.Invalid;
         }
 
-        IQueryable<AlarmEntry> query = Filtered(Entries(database), filter);
+        IQueryable<AlarmEntry> query = Visible(Filtered(Entries(database), filter), visibleSubsystems);
         if (active)
         {
             query = query.Where(item => item.RecoveredAt == null || item.AcknowledgedAt == null);
@@ -269,8 +285,14 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
             : path;
     }
 
-    public async Task<OperationResult> AcknowledgeAsync(Guid id, string username, CancellationToken cancellationToken)
+    public async Task<OperationResult> AcknowledgeAsync(Guid id, string username, string[]? visibleSubsystems,
+        CancellationToken cancellationToken)
     {
+        if (!await Visible(Entries(database).Where(item => item.Id == id), visibleSubsystems).AnyAsync(cancellationToken))
+        {
+            return OperationResult.Missing;
+        }
+
         DateTime timestamp = clock.GetUtcNow().UtcDateTime;
         IQueryable<AlarmEvent> events = database.Set<AlarmEvent>().Where(item => item.Id == id);
         int updated = await events.Where(item => item.AcknowledgedAt == null).ExecuteUpdateAsync(setters => setters
@@ -284,7 +306,7 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
             await updates.AlarmEventsAsync(await AlarmPushes.LoadAsync(database, [id], "acknowledged", CancellationToken.None));
         }
 
-        return updated > 0 || await events.AnyAsync(cancellationToken) ? OperationResult.Applied : OperationResult.Missing;
+        return OperationResult.Applied;
     }
 
     private static IQueryable<AlarmEntry> Entries(ScadaDbContext database) =>

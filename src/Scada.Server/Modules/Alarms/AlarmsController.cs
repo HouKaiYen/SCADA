@@ -24,11 +24,13 @@ internal sealed class AlarmsController(AlarmService alarms, IAuthorizationServic
     [HttpGet("api/alarm-rules/{id:guid}")]
     public async Task<IResult> RuleAsync([FromRoute] Guid id, CancellationToken cancellationToken)
     {
-        return await alarms.RuleAsync(id, await access.VisiblePagesAsync(User, cancellationToken), cancellationToken)
-            .ToHttpAsync();
+        return await alarms.RuleAsync(id, await access.VisibleSubsystemsAsync(User, cancellationToken),
+            await access.VisiblePagesAsync(User, cancellationToken), cancellationToken).ToHttpAsync();
     }
 
+    /// <summary>建立規則時可引用的點位；與建立規則相同權限。</summary>
     [HttpGet("api/alarm-source-points")]
+    [Authorize(Policy = AccountsModule.Import)]
     public Task<IResult> PointCatalogAsync(CancellationToken cancellationToken)
     {
         return alarms.PointCatalogAsync(cancellationToken).ToHttpAsync();
@@ -52,9 +54,11 @@ internal sealed class AlarmsController(AlarmService alarms, IAuthorizationServic
             return await Task.FromResult(OperationResult.Invalid).ToHttpAsync();
         }
 
+        string[]? visibleSubsystems = await access.VisibleSubsystemsAsync(User, cancellationToken);
         if (format == "csv")
         {
-            OperationResult exported = await alarms.ExportAsync(filter, state == "active", limit, cancellationToken);
+            OperationResult exported = await alarms.ExportAsync(filter, state == "active", limit, visibleSubsystems,
+                cancellationToken);
             return exported.Status == OperationStatus.Completed
                 ? Results.File([.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes((string)exported.Data!)],
                     "text/csv; charset=utf-8", "alarms.csv")
@@ -63,22 +67,24 @@ internal sealed class AlarmsController(AlarmService alarms, IAuthorizationServic
 
         string[]? visiblePages = await access.VisiblePagesAsync(User, cancellationToken);
         return state == "active"
-            ? await alarms.LiveAsync(filter, visiblePages, cancellationToken).ToHttpAsync()
-            : await alarms.HistoryAsync(filter, limit, offset, visiblePages, cancellationToken).ToHttpAsync();
+            ? await alarms.LiveAsync(filter, visibleSubsystems, visiblePages, cancellationToken).ToHttpAsync()
+            : await alarms.HistoryAsync(filter, limit, offset, visibleSubsystems, visiblePages, cancellationToken)
+                .ToHttpAsync();
     }
 
     [HttpGet("api/alarms/{id:guid}")]
     public async Task<IResult> EventAsync([FromRoute] Guid id, CancellationToken cancellationToken)
     {
         bool canViewCamera = (await authorization.AuthorizeAsync(User, CameraStream.ViewPolicy)).Succeeded;
-        return await alarms.EventAsync(id, canViewCamera, await access.VisiblePagesAsync(User, cancellationToken),
-            cancellationToken).ToHttpAsync();
+        return await alarms.EventAsync(id, canViewCamera, await access.VisibleSubsystemsAsync(User, cancellationToken),
+            await access.VisiblePagesAsync(User, cancellationToken), cancellationToken).ToHttpAsync();
     }
 
     [HttpPut("api/alarms/{id:guid}/acknowledgement")]
     [Authorize(Policy = AccountsModule.Control)]
-    public Task<IResult> AcknowledgeAsync([FromRoute] Guid id, CancellationToken cancellationToken)
+    public async Task<IResult> AcknowledgeAsync([FromRoute] Guid id, CancellationToken cancellationToken)
     {
-        return alarms.AcknowledgeAsync(id, User.Identity!.Name!, cancellationToken).ToHttpAsync();
+        return await alarms.AcknowledgeAsync(id, User.Identity!.Name!,
+            await access.VisibleSubsystemsAsync(User, cancellationToken), cancellationToken).ToHttpAsync();
     }
 }
