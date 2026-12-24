@@ -30,7 +30,7 @@
 
 - 設備存於 `scada_equipment`，設備點位為 `scada_points` 的計算點（`IsCalculated = true`，不計額度），`Point.DeviceId` 指向其主要來源所屬的模組 Device，既有以 DeviceId 查詢點位的程式不需改寫。設備相關設定存於 `scada_equipment_points` 及其子表，欄位與約束見決策 1a。
 - 解碼沿用 `scada_point_decoding`：數值→`Registers`、暫存器位元→`RegisterBit`、代碼→`CodeMap`；新增 `Direct` 模式（單一位元來源直接輸出）；`Direct` 與 `RegisterBit` 新增 `Invert`。來源位址（含小數位、放大倍率來源）改存 `scada_point_decoding_sources`（見決策 1a），`definition` 只保留其餘參數。
-- 多位元組合：新增 `BitCombo` 模式，來源依序為位元 1…位元 n（2 ≤ n ≤ 8）的位元原始點，輸出值為 `Σ 位元k × 2^(n−k)`（位元 1 為最高位；n＝2 時 10→2、01→1、00→0、11→3，與原雙位元組合相同），任一來源品質無效時輸出不可判定；輸出值不在狀態代碼中時亦為不可判定，並保留原始組合供顯示。
+- 多位元組合：新增 `BitCombo` 模式，來源依序為位元 1…位元 n（2 ≤ n ≤ 8）的位元原始點，輸出值為 `Σ 位元k × 2^(n−k)`（位元 1 為最高位；n＝2 時 10→2、01→1、00→0、11→3，與原雙位元組合相同），任一來源品質無效時輸出不可判定；輸出值不在狀態代碼中時亦為不可判定，並保留原始組合供顯示。監控快照與即時推送在每筆讀值帶可空的 `bits`（組合位元字串），僅在來源皆可讀而組合未定義時有值；`bits` 不寫入取樣表，快照由來源最新取樣推得。組合位元或來源品質改變但值與品質不變時仍記一筆取樣，讓版本前進。
 - 數值：資料型別新增 `Bcd16`／`Bcd32`；`Registers` 模式新增 `InvalidRaw`（等於時品質為不可判定）與 `MultiplierIsPower`（放大倍率來源值作為 10 的次方）。
 - 位元欄位：新增 `BitField` 模式（`StartBit`、`Length`），輸出 `(raw >> StartBit) & (2^Length − 1)`。代碼對照、位元欄位與多位元組合的代碼、文字、警報等級與圖示統一存於 `scada_point_states`；位元欄位沒有代碼時以數值處理。代碼以十進位保存；`code_radix`（10／16）只決定編輯與顯示方式，不影響解碼與警報判斷。
 - 換位址＝更新 `scada_point_decoding_sources`，點位 ID 不變，歷史沿用。

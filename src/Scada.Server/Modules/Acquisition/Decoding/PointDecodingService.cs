@@ -17,6 +17,26 @@ internal sealed class PointDecodingService(ScadaDbContext database)
         return configuration is null ? OperationResult.Missing : Result(configuration);
     }
 
+    /// <summary>不可判定的點位中，屬於未定義多位元組合者的組合位元（依來源目前讀值）。</summary>
+    public async Task<IReadOnlyDictionary<Guid, string>> UndefinedCombinationsAsync(Guid[] pointIds, CancellationToken token)
+    {
+        Dictionary<Guid, PointDecodingRule> combos = (await database.Set<PointDecodingConfiguration>().AsNoTracking()
+                .Where(item => pointIds.Contains(item.PointId)).ToListAsync(token))
+            .Select(item => (item.PointId, Rule: item.ReadRule()))
+            .Where(item => item.Rule.Mode == PointDecodingMode.BitCombo)
+            .ToDictionary(item => item.PointId, item => item.Rule);
+        if (combos.Count == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        Dictionary<Guid, PointSample> current = await CurrentSamplesAsync(
+            [.. combos.Values.SelectMany(rule => rule.Sources).Distinct()], token);
+        return combos.Select(item => (item.Key, Bits: PointDecoder.UndefinedCombination(item.Value, current)))
+            .Where(item => item.Bits is not null)
+            .ToDictionary(item => item.Key, item => item.Bits!);
+    }
+
     public async Task<OperationResult> PreviewAsync(PointDecodingRule? rule, CancellationToken token)
     {
         if (rule is null || !rule.IsValid())
@@ -30,12 +50,7 @@ internal sealed class PointDecodingService(ScadaDbContext database)
             return OperationResult.Invalid;
         }
 
-        DbSet<PointSample> samples = database.Set<PointSample>();
-        List<PreviewInput> inputs = await database.Set<Point>().AsNoTracking().Where(point => ids.Contains(point.Id))
-            .Select(point => new PreviewInput(point.Id, point.Enabled, samples.Where(sample => sample.PointId == point.Id)
-                .OrderByDescending(sample => sample.SampledAt).FirstOrDefault())).ToListAsync(token);
-        Dictionary<Guid, PointSample> current = inputs.Where(input => input.Enabled && input.Latest is not null)
-            .ToDictionary(input => input.Id, input => input.Latest!);
+        Dictionary<Guid, PointSample> current = await CurrentSamplesAsync(ids, token);
         return OperationResult.Completed(new
         {
             sources = ids.Select(id => new
@@ -108,6 +123,17 @@ internal sealed class PointDecodingService(ScadaDbContext database)
         }
 
         return Result(configuration);
+    }
+
+    /// <summary>啟用中點位的最新取樣；停用或尚無取樣的點位不列入。</summary>
+    private async Task<Dictionary<Guid, PointSample>> CurrentSamplesAsync(Guid[] ids, CancellationToken token)
+    {
+        DbSet<PointSample> samples = database.Set<PointSample>();
+        List<PreviewInput> inputs = await database.Set<Point>().AsNoTracking().Where(point => ids.Contains(point.Id))
+            .Select(point => new PreviewInput(point.Id, point.Enabled, samples.Where(sample => sample.PointId == point.Id)
+                .OrderByDescending(sample => sample.SampledAt).FirstOrDefault())).ToListAsync(token);
+        return inputs.Where(input => input.Enabled && input.Latest is not null)
+            .ToDictionary(input => input.Id, input => input.Latest!);
     }
 
     private async Task<bool> HasSourcesAsync(Guid[] ids, CancellationToken token) =>

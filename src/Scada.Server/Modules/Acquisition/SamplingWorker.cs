@@ -155,8 +155,14 @@ internal sealed partial class SamplingWorker(
             .AsNoTracking().ToListAsync(cancellationToken);
         foreach (DerivedTarget target in derived)
         {
-            DecodedReading result = PointDecoder.Evaluate(target.Configuration.ReadRule(), readings);
-            AddSample(samples, target.Configuration.PointId, result.Value, result.Quality, target.Previous, heartbeats);
+            PointDecodingRule rule = target.Configuration.ReadRule();
+            DecodedReading result = PointDecoder.Evaluate(rule, readings);
+            // 多位元組合不可判定時值與品質可能不變，但組合位元或來源品質變了仍要記一筆，畫面才會更新
+            bool sourceChanged = rule.Mode == PointDecodingMode.BitCombo && result.Value is null
+                && rule.Sources.Any(id => readings.TryGetValue(id, out PointSample? source)
+                    && source.SampledAt > target.Previous?.SampledAt);
+            AddSample(samples, target.Configuration.PointId, result.Value, result.Quality, target.Previous, heartbeats,
+                sourceChanged, PointDecoder.UndefinedCombination(rule, readings));
         }
 
         PointSample[] changed = database.ChangeTracker.Entries<PointSample>().Select(entry => entry.Entity).ToArray();
@@ -173,11 +179,11 @@ internal sealed partial class SamplingWorker(
     }
 
     private PointSample AddSample(DbSet<PointSample> samples, Guid pointId, double? value, string quality, PointSample? previous,
-        IReadOnlyDictionary<Guid, TimeSpan> heartbeats)
+        IReadOnlyDictionary<Guid, TimeSpan> heartbeats, bool changed = false, string? bits = null)
     {
         DateTime sampledAt = clock.GetUtcNow().UtcDateTime;
         sampledAt = sampledAt.AddTicks(-(sampledAt.Ticks % TimeSpan.TicksPerMicrosecond));
-        if (previous is not null && previous.Value == value && previous.Quality == quality
+        if (!changed && previous is not null && previous.Value == value && previous.Quality == quality
             && (!value.HasValue || !heartbeats.TryGetValue(pointId, out TimeSpan interval)
                 || sampledAt - previous.SampledAt < interval))
         {
@@ -192,7 +198,7 @@ internal sealed partial class SamplingWorker(
                 sampledAt = nextTimestamp;
             }
         }
-        PointSample reading = new(pointId, sampledAt, value, quality);
+        PointSample reading = new(pointId, sampledAt, value, quality) { Bits = bits };
         samples.Add(reading);
         return reading;
     }

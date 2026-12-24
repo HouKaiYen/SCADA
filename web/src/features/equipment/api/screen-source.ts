@@ -55,6 +55,13 @@ function rawValue(point: Point, value: number) {
   return inverted ? (value === 1 ? 0 : 1) : value;
 }
 
+/**
+ * 未定義組合的組合位元：來源讀得到，只是沒有這個組合，畫面照樣顯示位元而非離線。
+ * 來源品質不良時伺服器不給組合位元。
+ */
+const undefinedBits = (bits: unknown) =>
+  typeof bits === 'string' ? bits : undefined;
+
 export function toScreenSnapshot(body: unknown): ScreenSnapshot {
   const data = record(body);
   if (!Array.isArray(data.equipment)) throw new ServerError(500);
@@ -91,9 +98,11 @@ export function toScreenSnapshot(body: unknown): ScreenSnapshot {
   for (const sample of list(data.samples).map(record)) {
     const point = byId.get(String(sample.pointId));
     if (!point) continue;
-    if (sample.quality !== 'good') offline.push(point.id);
+    const bits = undefinedBits(sample.bits);
+    if (sample.quality !== 'good' && !bits) offline.push(point.id);
     if (sample.quality === 'disabled') disabled.push(point.id);
-    if (typeof sample.value === 'number')
+    if (bits) readings[point.id] = bits;
+    else if (typeof sample.value === 'number')
       readings[point.id] = rawValue(point, sample.value);
     if (typeof sample.version === 'string') versions[point.id] = sample.version;
   }
@@ -114,14 +123,16 @@ export function toReadingChanges(
   return samples.flatMap((sample) => {
     const point = byId.get(sample.pointId);
     if (!point) return [];
-    const online = sample.quality === 'good';
+    const bits = undefinedBits(sample.bits);
+    const online = sample.quality === 'good' || bits !== undefined;
     return [
       {
         pointId: point.id,
         value:
-          online && typeof sample.value === 'number'
+          bits ??
+          (online && typeof sample.value === 'number'
             ? rawValue(point, sample.value)
-            : undefined,
+            : undefined),
         online,
         ...(sample.quality === 'disabled' && { disabled: true }),
         version: sample.version,

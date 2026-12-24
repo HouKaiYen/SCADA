@@ -96,12 +96,18 @@ export function isAlarm(
   }
 }
 
+/** 多位元組合讀到代碼表沒有的組合。 */
+export const isUndefinedCombo = (point: Point, value: number | string) =>
+  point.decode.kind === 'bitCombo' &&
+  !point.decode.states.some(({ code }) => code === String(value));
+
 /** 卡片上顯示的文字：數位用狀態文字，數值加單位，代碼用對照文字。 */
 export function displayValue(point: Point, value: number | string): string {
   if (isBinary(point)) {
     const on = Number(value) === 1;
     return (on ? point.onText : point.offText) || (on ? '1' : '0');
   }
+  if (isUndefinedCombo(point, value)) return `${value} 不可判定`;
   const states = multiStates(point);
   if (states)
     return (

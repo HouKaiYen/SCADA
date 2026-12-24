@@ -5,6 +5,8 @@ export type PageSample = {
   readonly quality: string;
   readonly sampledAt: string;
   readonly version: string | null;
+  /** 多位元組合未定義時的組合位元（例如 0110）；此時品質為不可判定、沒有數值。 */
+  readonly bits?: string | null;
 };
 
 /** 伺服器推送的 PagePointSamplesChanged 內容。 */

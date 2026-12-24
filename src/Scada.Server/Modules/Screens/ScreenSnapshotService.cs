@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
+using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.EquipmentControl;
 using Scada.Server.Modules.Points;
@@ -14,7 +15,7 @@ namespace Scada.Server.Modules.Screens;
 /// 畫面識別目前支援子系統頁面 <c>page:{子系統代碼}:{頁面識別碼}</c>。
 /// </summary>
 internal sealed partial class ScreenSnapshotService(ScadaDbContext database, EquipmentPointService equipmentPoints,
-    PointArmingReader pointArming)
+    PointArmingReader pointArming, PointDecodingService decoding)
 {
     private sealed record SampleRow(Guid PointId, bool Enabled, PointSample? Sample);
 
@@ -57,6 +58,10 @@ internal sealed partial class ScreenSnapshotService(ScadaDbContext database, Equ
             .Select(point => new SampleRow(point.Id, point.Enabled, samples.Where(item => item.PointId == point.Id)
                 .OrderByDescending(item => item.SampledAt).FirstOrDefault())).ToListAsync(token);
 
+        IReadOnlyDictionary<Guid, string> bits = await decoding.UndefinedCombinationsAsync(
+            [.. readings.Where(item => item.Enabled && item.Sample?.Quality == PointDecoder.Indeterminate)
+                .Select(item => item.PointId)], token);
+
         return OperationResult.Completed(new
         {
             screen,
@@ -68,7 +73,8 @@ internal sealed partial class ScreenSnapshotService(ScadaDbContext database, Equ
                 value = item.Enabled ? item.Sample?.Value : null,
                 sampledAt = item.Sample?.SampledAt,
                 version = item.Sample?.Version,
-                quality = item.Enabled ? item.Sample?.Quality ?? "noData" : "disabled"
+                quality = item.Enabled ? item.Sample?.Quality ?? "noData" : "disabled",
+                bits = bits.GetValueOrDefault(item.PointId)
             })
         });
     }

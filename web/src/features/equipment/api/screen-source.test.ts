@@ -274,3 +274,54 @@ test('監控畫面沒有位元位址時，依伺服器給的位元數換算組�
   expect(snapshot.readings).toEqual({ floor: '0010' });
   expect(displayValue(snapshot.points[0], snapshot.readings.floor)).toBe('2F');
 });
+
+const floorBody = {
+  ...body,
+  equipment: [
+    {
+      ...body.equipment[0],
+      points: [
+        {
+          id: 'floor',
+          name: '樓層',
+          addressId: null,
+          decode: { mode: 'bitCombo', bitCount: 4 },
+          states: [{ code: 2, text: '2F' }],
+        },
+      ],
+    },
+  ],
+};
+const sample = {
+  pointId: 'floor',
+  value: null,
+  sampledAt: 't',
+  version: 'v1',
+};
+
+test('未定義組合沿用伺服器給的組合位元，不算離線；品質不良仍為離線', () => {
+  const undefinedCombo = toScreenSnapshot({
+    ...floorBody,
+    samples: [{ ...sample, quality: 'indeterminate', bits: '0110' }],
+  });
+  expect(undefinedCombo.readings).toEqual({ floor: '0110' });
+  expect(undefinedCombo.offline).toEqual([]);
+
+  const badSource = toScreenSnapshot({
+    ...floorBody,
+    samples: [{ ...sample, quality: 'indeterminate', bits: null }],
+  });
+  expect(badSource.readings).toEqual({});
+  expect(badSource.offline).toEqual(['floor']);
+
+  const { points } = undefinedCombo;
+  expect(
+    toReadingChanges(
+      [{ ...sample, quality: 'indeterminate', bits: '0111' }],
+      points,
+    )[0],
+  ).toMatchObject({ value: '0111', online: true });
+  expect(
+    toReadingChanges([{ ...sample, quality: 'communicationLost' }], points)[0],
+  ).toMatchObject({ value: undefined, online: false });
+});
