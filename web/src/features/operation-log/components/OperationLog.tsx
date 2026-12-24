@@ -1,5 +1,6 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
+import { loadEquipmentData, siteInfo } from '@/features/equipment';
 import { LoadError, LoadingBlock } from '@/shared/ui';
 import { loadOperations } from '../api/operation-source';
 import {
@@ -39,6 +40,11 @@ export function OperationLog() {
   const shown = list.data?.pages.flatMap(({ items }) => items) ?? [];
   const set = (next: Partial<RecordFilter>) =>
     setFilter({ ...filter, ...next });
+  const subsystems = siteInfo().enabledSubsystems;
+  // 操作人員只有看過的頁面有設備清單；沒有可選的設備時不顯示設備篩選
+  const equipment = loadEquipmentData().equipment.filter(
+    (item) => !filter.subsystem || item.subsystemId === filter.subsystem,
+  );
 
   return (
     <div className="operation-log">
@@ -86,6 +92,45 @@ export function OperationLog() {
             ))}
           </select>
         </span>
+        <span className="rule-field">
+          <label htmlFor={`${id}-subsystem`}>子系統</label>
+          <select
+            id={`${id}-subsystem`}
+            value={filter.subsystem ?? ''}
+            onChange={(event) =>
+              set({
+                subsystem: event.target.value || undefined,
+                equipment: undefined,
+              })
+            }
+          >
+            <option value="">全部</option>
+            {subsystems.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </span>
+        {equipment.length > 0 && (
+          <span className="rule-field">
+            <label htmlFor={`${id}-equipment`}>設備</label>
+            <select
+              id={`${id}-equipment`}
+              value={filter.equipment ?? ''}
+              onChange={(event) =>
+                set({ equipment: event.target.value || undefined })
+              }
+            >
+              <option value="">全部</option>
+              {equipment.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </span>
+        )}
         <span className="rule-field">
           <label htmlFor={`${id}-from`}>從</label>
           <input

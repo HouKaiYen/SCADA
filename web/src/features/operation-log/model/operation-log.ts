@@ -98,6 +98,9 @@ export type RecordFilter = {
   /** YYYY-MM-DD，含當天 */
   readonly from?: string;
   readonly to?: string;
+  readonly subsystem?: string;
+  /** 設備識別碼 */
+  readonly equipment?: string;
 };
 
 export const pageSize = 50;
@@ -117,6 +120,8 @@ export function operationQuery(
   return {
     ...(filter.source && { source: filter.source }),
     ...(filter.result && { result: filter.result }),
+    ...(filter.subsystem && { subsystem: filter.subsystem }),
+    ...(filter.equipment && { equipment: filter.equipment }),
     ...(text && { text }),
     ...(filter.from && { from: dayStart(filter.from) }),
     ...(filter.to && { to: dayStart(filter.to, 1) }),
