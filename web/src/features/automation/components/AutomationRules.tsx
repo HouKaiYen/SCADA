@@ -66,6 +66,10 @@ const timeText = (iso?: string) =>
       })
     : '—';
 
+/** 新建立的連動在清單下方編輯，捲到看得見的位置 */
+const reveal = (element: HTMLElement | null) =>
+  element?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+
 /** 控制目標目錄；操作人員沒有完整的設備清單，依各頁畫面快照取得名稱與狀態文字。 */
 function useCatalog(viewOnly: boolean) {
   const [site] = useState(siteInfo);
@@ -115,6 +119,7 @@ export function AutomationRules({
   const catalog = useCatalog(!!session && fromServer);
   const [pending, setPending] = useState<readonly AutomationRule[]>([]);
   const [selected, setSelected] = useState(initialRuleId);
+  const [createdId, setCreatedId] = useState<string>();
   const [notice, setNotice] = useState('');
   const [failure, setFailure] = useState<{ id: string; text: string }>();
   // 他人改過的規則重新讀取後，編輯畫面整個換成伺服器的內容
@@ -203,7 +208,9 @@ export function AutomationRules({
     const failed = await send(created.id, () =>
       saveRuleDraft(created.id, 0, created.name, created.draft),
     );
-    if (!failed) setSelected(created.id);
+    if (failed) return;
+    setCreatedId(created.id);
+    setSelected(created.id);
   }
 
   async function remove(target: AutomationRule) {
@@ -246,6 +253,7 @@ export function AutomationRules({
                   onClick={() => {
                     const next = emptyRule(`新連動 ${rules.length + 1}`);
                     setPending([...pending, next]);
+                    setCreatedId(next.id);
                     setSelected(next.id);
                   }}
                 >
@@ -376,17 +384,19 @@ export function AutomationRules({
             {history}
           </section>
           {rule && (
-            <RuleEditor
-              key={`${rule.id}:${reloads}`}
-              catalog={catalog}
-              rule={rule}
-              readOnly={!editing}
-              canToggle={canToggle}
-              busy={write.isPending}
-              onSave={(request) => save(rule, request)}
-              onEnabled={(enabled) => void setEnabled(rule, enabled)}
-              onDelete={() => void remove(rule)}
-            />
+            <div ref={rule.id === createdId ? reveal : undefined}>
+              <RuleEditor
+                key={`${rule.id}:${reloads}`}
+                catalog={catalog}
+                rule={rule}
+                readOnly={!editing}
+                canToggle={canToggle}
+                busy={write.isPending}
+                onSave={(request) => save(rule, request)}
+                onEnabled={(enabled) => void setEnabled(rule, enabled)}
+                onDelete={() => void remove(rule)}
+              />
+            </div>
           )}
         </>
       )}
