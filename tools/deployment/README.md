@@ -37,6 +37,20 @@ pwsh -File tools/deployment/Register-ScadaProxyStartup.ps1 -CaddyExecutable C:\S
 
 加上 `-WhatIf` 可先驗證檔案及 Caddy 設定。註冊使用開機觸發的工作排程，帳號為 `LOCAL SERVICE`，無須互動登入。同名工作需要由維護人員另外管理。正式憑證、服務帳號讀取權限、開機及公網使用仍須按案場驗收。 [Microsoft 工作排程帳號](https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/new-scheduledtaskprincipal)
 
+## 免登入查看（值班螢幕）
+
+工程人員可在「案場配置」的「免登入查看」勾選子系統並設定內部網段。預設沒有任何開放項目，所有人都要登入。訪客只能查看勾選的子系統，不能控制設備、確認警報、看攝影機或進工程區。
+
+伺服器用「實際連進來的位址」判斷是否為內部網路。安裝時請確認下列事項：
+
+- 路由器的對外轉發（port 轉發）只能指向對外入口（反向代理的 HTTPS 443），不可指向 SCADA 自己監聽的埠。經過對外入口的連線一律要登入。
+- 有些路由器轉發時，會把外部使用者的位址換成路由器自己的位址。請把路由器位址加到「排除位址」。
+- 內部網段只填現場電腦實際使用的範圍。VPN 使用的網段不會自動包含，需要讓 VPN 使用者免登入時才另外加入。
+- 不要在伺服器上用 `netsh portproxy` 或其他本機轉發程式把外部連線轉給 SCADA，這樣外部使用者看起來會像伺服器本機。
+- 啟用代理模式（設定了 `Deployment__Proxy__*`）時，SCADA 只監聽本機，其他電腦都要經過代理，因此一律要登入；只有伺服器本機可以免登入查看。要讓現場其他電腦免登入查看，這些電腦必須能直接以 HTTPS 連到 SCADA（不經代理模式）。
+
+設定完成後，請分別從現場電腦和外部網路（例如手機行動網路）打開登入頁：現場應出現「免登入查看」按鈕，外部不可出現。
+
 本機維護可直接使用回環 HTTP。部署時將 PostgreSQL 的監聽位址設定為本機回環，並將 `ConnectionStrings__Scada` 的 Host 設為本機回環或 `localhost`。本機服務的專用執行帳號及跨網段驗收沿用現場驗收清單。
 
 在 PostgreSQL 服務與 SCADA 連線設定就緒後，使用管理員 PowerShell 7.3 以上版本註冊 SCADA。將下列 PostgreSQL 服務名稱換成部署主機上的實際名稱。
