@@ -330,10 +330,12 @@ export async function verifyDiagnosticSubscription(database, url, administrator)
       screen({ id: crypto.randomUUID() })]) {
       assert.ok((await engineer.call('SubscribeScreen', invalid)).error, invalid);
     }
-    assert.equal((await engineer.call('SubscribeScreen', screen(...modules.slice(0, 4)))).error, undefined, '最多 4 個');
+    // 另開連線驗證上限，避免先前訂閱的推送混入後面的比對
+    const widest = await connect(administrator);
+    assert.equal((await widest.call('SubscribeScreen', screen(...modules.slice(0, 4)))).error, undefined, '最多 4 個');
+    widest.close();
 
     assert.equal((await engineer.call('SubscribeScreen', screen(a, b))).error, undefined);
-    engineer.messages.length = 0;
     const firstA = await next(engineer, a);
     assert.ok(Date.parse(firstA.readAt) > 0);
     assert.equal(valuesOf(firstA)[a[10]], 110);
