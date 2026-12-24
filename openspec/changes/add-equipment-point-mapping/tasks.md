@@ -2,10 +2,10 @@
 
 ## 1. 前端雛形整理
 
-- [ ] 1.1 整理並提交 `web/src/features/equipment/` 的規則模組與測試：`model/equipment.ts`（解碼、衝突、使用中、後續字組、來源、反向、移除點位清除引用、工程值換算）、`simulation.ts`（模擬值與實際讀值、警報判斷、顯示文字）；以 `npm --prefix web run test` 驗證。
-- [ ] 1.2 提交共用元件變更：`DeviceCard` 數值列（`display: 'value'`）、`SetpointInput` 與 `setpoint.ts`（含測試）；確認監控既有頁面外觀不變。以 lint、typecheck、test、format 與瀏覽器檢查驗證。
-- [ ] 1.3 提交 ③ 畫面（含點位警報開關）：`AssignmentPage`、`EquipmentSection`、`AddressPicker`、`PointEditor`、`ScaleFields`、`IconPicker`、`EquipmentPreview`、`SimCell`、`AddressCheck`，並更新 `setup-steps.ts`。在瀏覽器以 1280 與 390 寬度驗證規格中 ③ 的情境，鍵盤可操作浮動視窗與設定值送出。
-- [ ] 1.4 前端 ③ 改為編輯後立即生效（2026-12-17 決定，取代原本依設備發布；2026-12-18 決定：文字欄位離開時才送出並檢查、不逐字送出，錯誤以欄位變紅加旁邊對話框顯示）：每次修改在通過驗證後自動送出整個設備的點位，沒有草稿與發布按鈕；驗證失敗（位址衝突、缺少暫存器、來源不存在、額度不足）時該次修改不套用，錯誤顯示在對應點位旁並可列出全部問題；修訂號衝突時提示已被他人更新並重新讀取。階段性退回由 `add-config-versions` 處理。以 Vitest 驗證錯誤清單與自動送出規則，在瀏覽器驗證規格「設備點位編輯與立即生效」的情境。
+- [ ] 1.1 整理並提交 `web/src/features/equipment/` 的規則模組與測試：`model/equipment.ts`（解碼、衝突、使用中、後續字組、來源、反向、移除點位清除引用、工程值換算）、`simulation.ts`（模擬值與實際讀值、警報判斷、顯示文字）；以 `npm --prefix web run test` 驗證。（2026-12-24 核對：規則模組與測試大多已在；缺「使用中／來源」的 Vitest（`pointsOnAddress`、`sourceUsers`、`addressUsage` 沒有任何測試）。模擬值已依後續決定移除。）
+- [ ] 1.2 提交共用元件變更：`DeviceCard` 數值列（`display: 'value'`）、`SetpointInput` 與 `setpoint.ts`（含測試）；確認監控既有頁面外觀不變。以 lint、typecheck、test、format 與瀏覽器檢查驗證。（2026-12-24 核對：程式與 `setpoint`／`SetpointInput` 測試已在；只缺監控既有頁面外觀的瀏覽器檢查。）
+- [ ] 1.3 提交 ③ 畫面（含點位警報開關）：`AssignmentPage`、`EquipmentSection`、`AddressPicker`、`PointEditor`、`ScaleFields`、`IconPicker`、`EquipmentPreview`、`SimCell`、`AddressCheck`，並更新 `setup-steps.ts`。在瀏覽器以 1280 與 390 寬度驗證規格中 ③ 的情境，鍵盤可操作浮動視窗與設定值送出。（2026-12-24 核對：畫面已在（`SimCell` 已依後續決定移除）；只缺 1280 與 390 寬度、鍵盤操作的瀏覽器檢查。）
+- [ ] 1.4 前端 ③ 改為編輯後立即生效（2026-12-17 決定，取代原本依設備發布；2026-12-18 決定：文字欄位離開時才送出並檢查、不逐字送出，錯誤以欄位變紅加旁邊對話框顯示）：每次修改在通過驗證後自動送出整個設備的點位，沒有草稿與發布按鈕；驗證失敗（位址衝突、缺少暫存器、來源不存在、額度不足）時該次修改不套用，錯誤顯示在對應點位旁並可列出全部問題；修訂號衝突時提示已被他人更新並重新讀取。階段性退回由 `add-config-versions` 處理。以 Vitest 驗證錯誤清單與自動送出規則，在瀏覽器驗證規格「設備點位編輯與立即生效」的情境。（2026-12-24 核對：自動送出、錯誤清單、就近顯示與衝突處理已實作並有 Vitest；缺瀏覽器驗證，以及「額度不足」的檢查（隨 3.3 延後）。）
 
 ## 2. 資料與解碼
 
@@ -18,19 +18,19 @@
 
 - [x] 2a.1 前端雙位元組合點位（`bit-pair.ts`、`BitPairFields.tsx`、`PointEditor`、`SimCell`、`EquipmentPreview`、示範 ATS-1）：位元 2 選擇、四種組合文字與警報等級、ATS 圖示四種外觀、狀態點位、點位表最高等級。以 Vitest（`bit-pair.test.ts`、`alarm-defaults.test.ts`、`io.test.ts`）與瀏覽器驗證模擬四種組合的卡片、標記與警報文字。
 - [ ] 2a.3 前端：雙位元組合擴充為多位元組合（2–8 個位元位址依序選取、組合位元與代碼並列、2–3 位元預列全部組合、4 位元以上手動加入、未定義組合不可判定；2 位元 ATS 圖示行為不變、複製設備與位址檢查涵蓋全部位址），示範以 DI 回報樓層的電梯。以 Vitest 與瀏覽器驗證規格情境，既有 ATS-1 情境維持通過。
-- [ ] 2a.2 `PointDecoder` 新增 `BitCombo` 模式與 `states` 欄位；警報修改生效時每個有等級的組合建立規則。以單元測試驗證 2 與 4 位元輸出、未定義組合與來源品質無效，擴充 `web/tests/api/alarms.mjs` 驗證 ATS 發電機供電一般警報與無回授重大警報。（2026-12-17 進度：`BitCombo` 解碼、保存與位址佔用已完成並以單元測試與 BDD 驗證；警報規則與 ATS 警報的 `alarms.mjs` 驗證待 5.1。）
+- [ ] 2a.2 `PointDecoder` 新增 `BitCombo` 模式與 `states` 欄位；警報修改生效時每個有等級的組合建立規則。以單元測試驗證 2 與 4 位元輸出、未定義組合與來源品質無效，擴充 `web/tests/api/alarms.mjs` 驗證 ATS 發電機供電一般警報與無回授重大警報。（2026-12-17 進度：`BitCombo` 解碼、保存與位址佔用已完成並以單元測試與 BDD 驗證；警報規則與 ATS 警報的 `alarms.mjs` 驗證待 5.1。）（2026-12-24 核對：`BitCombo` 解碼、保存與各組合警報規則已實作；缺 BDD 驗證 ATS 發電機供電一般警報與無回授重大警報，以及組合來源品質不良的單元測試。）
 
 ## 2b. 位元欄位、多狀態警報與代碼控制
 
 - [x] 2b.1 前端：位元欄位解碼（起始位元、位元數、數值或代碼對照、位元範圍衝突與起始位元預設）、多狀態點位各代碼警報等級（代碼對照、位元欄位、多位元組合共用）、可控制代碼對照（兩個代碼為開關、三個以上為選單、實際值比對），示範電梯、消防迴路、冷氣與 0／255 燈控；代碼表 10／16 進位切換與自動換算。以 Vitest（`multi-state.test.ts`、`code-radix.test.ts`）與瀏覽器驗證規格情境。
-- [ ] 2b.2 後端：`PointDecoder` 新增 `BitField`，`states` 欄位，多狀態點位每個有等級的代碼建立警報規則，代碼控制寫入代碼值。以單元測試驗證位元截取與溢位、擴充 `web/tests/api/alarms.mjs` 驗證消防迴路動作與通訊異常、擴充 `web/tests/api/modbus-tcp.mjs` 驗證燈控寫入 255。（2026-12-17 進度：`BitField` 解碼、保存與位元範圍衝突已完成並驗證；多狀態點位的警報規則、代碼控制寫入與 `modbus-tcp.mjs` 燈控寫入 255 待後續。）
+- [ ] 2b.2 後端：`PointDecoder` 新增 `BitField`，`states` 欄位，多狀態點位每個有等級的代碼建立警報規則，代碼控制寫入代碼值。以單元測試驗證位元截取與溢位、擴充 `web/tests/api/alarms.mjs` 驗證消防迴路動作與通訊異常、擴充 `web/tests/api/modbus-tcp.mjs` 驗證燈控寫入 255。（2026-12-17 進度：`BitField` 解碼、保存與位元範圍衝突已完成並驗證；多狀態點位的警報規則、代碼控制寫入與 `modbus-tcp.mjs` 燈控寫入 255 待後續。）（2026-12-24 核對：解碼、各代碼警報規則、代碼控制寫入與寫入 255（`equipment-control-points.mjs`）已完成；缺消防迴路（位元欄位代碼）動作與通訊異常的警報 BDD。）
 - [x] 2b.3 前端：代碼對照與以代碼顯示的位元欄位，每個代碼可選圖示（卡片圖示磚與設備狀態點位的標記依目前代碼換圖示，開與關圖示獨立）；兩個代碼時可選哪個代碼是開，控制開關、運轉外觀與狀態點位依此判斷。以 Vitest 驗證代碼圖示、預設開代碼與 0=開；在瀏覽器驗證電梯運轉模式與冷氣電源狀態。
 - [ ] 2b.4 後端：代碼的圖示與開代碼隨點位設定保存與生效，控制寫入依開代碼。
 
 ## 2c. 數值格式、按鈕控制與複製設備
 
 - [x] 2c.1 前端：bcd16／bcd32 資料型別、無效值、放大倍率來源 10 的次方與試算（`number-decode.ts`）；按鈕式控制（只送出開）與暫存器位元寫入提示；複製設備與位址位移（`equipment-copy.ts`、`EquipmentCopyForm`）；資料型別比對選擇（`DataTypeFields`、`convertAllFormats`：4 個讀值一次列出各型別結果，解碼分資料型別／字組與位元組順序／小數位放大倍率三組）；資料型別說明與計算教學（`DataTypeHelp`，彈出視窗、Esc 或點背景關閉；`explainRegisters`：目前型別的讀值範例逐步換算、現場讀值試算套用字組順序與位元組交換、各型別一覽與判斷方式）。以 Vitest（`number-decode.test.ts`、`equipment-copy.test.ts`、`multi-state.test.ts`）與瀏覽器驗證規格情境。
-- [ ] 2c.2 後端：`PointDecoder` 支援 BCD、`InvalidRaw`、`MultiplierIsPower`；按鈕式控制的動作限制；暫存器位元 read-modify-write 與同暫存器寫入排隊；設備複製 API（或前端以既有建立 API 批次送出）。以單元測試驗證 BCD 與無效值、以 `web/tests/api/modbus-tcp.mjs` 驗證寫入位元 8 後位元 9 保留。（2026-12-17 進度：`PointDecoder` 的 BCD、`InvalidRaw`、`MultiplierIsPower` 已完成並驗證；按鈕式控制限制、暫存器位元 read-modify-write 與設備複製待後續。）
+- [ ] 2c.2 後端：`PointDecoder` 支援 BCD、`InvalidRaw`、`MultiplierIsPower`；按鈕式控制的動作限制；暫存器位元 read-modify-write 與同暫存器寫入排隊；設備複製 API（或前端以既有建立 API 批次送出）。以單元測試驗證 BCD 與無效值、以 `web/tests/api/modbus-tcp.mjs` 驗證寫入位元 8 後位元 9 保留。（2026-12-17 進度：`PointDecoder` 的 BCD、`InvalidRaw`、`MultiplierIsPower` 已完成並驗證；按鈕式控制限制、暫存器位元 read-modify-write 與設備複製待後續。）（2026-12-24 核對：BCD、無效值、10 的次方倍率、按鈕限制、暫存器位元只改自己的位元與設備複製（前端以既有 API 送出）已完成；缺「同暫存器寫入排隊」的並行測試。）
 
 - [ ] 2c.3 前端：資料型別比對帶入即時讀值（讀取時間、重新讀取、各欄位沒有讀值的原因（與 ② 相同的失敗原因）、手動修改不被覆蓋與「帶入即時讀值」）；預覽只顯示真實讀值，模組離線時顯示無即時讀值。以 Vitest 驗證帶入與覆蓋規則，瀏覽器驗證規格情境。
 - [x] 2c.4 後端：原始暫存器值 API 併入 `add-communication-connections` 任務 4.4（`GET /api/acquisition/modules/{id}/readings`）；本任務只需在 `web/tests/api/modbus-tcp.mjs` 補 ③ 的用法：以 `area`、`offset`、`count=4` 讀回 0x4369／0x8000、未建立位址 `notCreated`、從站離線 `offline`。
@@ -53,8 +53,8 @@
 
 ## 4. 控制
 
-- [ ] 4.1 `EquipmentControlService` 改讀資料庫控制設定，實際值取代 `FeedbackPointId`，動作對應由狀態文字產生；手動控制授權資源改為 Equipment。以既有控制 BDD 回歸驗證衝突、稽核與授權。（2026-12-17 進度：設備點位的控制已改讀資料庫設定並接上 Modbus 寫入——依解碼規則反推寫入內容、授權與衝突以設備為單位（動作名稱取狀態文字）、按鈕式只接受開、被拒絕與失敗都有稽核，以實際值點位的解碼讀值確認；以 `equipment-control-points.mjs` 驗證，原本模擬協定的控制、連動與排程驗收不變。尚待：連動與排程目標改用設備點位、既有授權的對應轉換。）
-- [ ] 4.2 控制寫入編碼與 NModbus 多暫存器寫入：反向、放大倍率與小數位逆算、float32／uint32 字序、`WriteMultipleRegisters`。擴充 `web/tests/api/modbus-tcp.mjs` 以模擬從站驗證：反向 Coil 寫入 0、uint16 ×0.1 寫入 225、float32 低字組在前寫入兩個暫存器後讀回 18.5。（2026-12-17 進度：`ControlEncoder`（反向、倍率與小數位逆算、float32／uint32 多暫存器與字組順序、BCD、位元欄位與暫存器位元遮罩、代碼）與 `ModbusDriver` 的 `WriteRegistersAsync`、`WriteMaskedRegisterAsync` 已完成並以單元測試驗證；接入控制服務與 `modbus-tcp.mjs` 驗收待 4.1。）（寫入驗收已併入 `equipment-control-points.mjs`：反向 Coil、float32 低字組在前寫兩個暫存器、暫存器位元只改自己的位元、代碼寫入、按鈕。）
+- [ ] 4.1 `EquipmentControlService` 改讀資料庫控制設定，實際值取代 `FeedbackPointId`，動作對應由狀態文字產生；手動控制授權資源改為 Equipment。以既有控制 BDD 回歸驗證衝突、稽核與授權。（2026-12-17 進度：設備點位的控制已改讀資料庫設定並接上 Modbus 寫入——依解碼規則反推寫入內容、授權與衝突以設備為單位（動作名稱取狀態文字）、按鈕式只接受開、被拒絕與失敗都有稽核，以實際值點位的解碼讀值確認；以 `equipment-control-points.mjs` 驗證，原本模擬協定的控制、連動與排程驗收不變。尚待：連動與排程目標改用設備點位、既有授權的對應轉換。）（2026-12-24 核對：缺排程與連動目標改用設備點位（目前只認 appsettings 控制點，排程的警報開關除外），以及既有授權的對應轉換。）
+- [ ] 4.2 控制寫入編碼與 NModbus 多暫存器寫入：反向、放大倍率與小數位逆算、float32／uint32 字序、`WriteMultipleRegisters`。擴充 `web/tests/api/modbus-tcp.mjs` 以模擬從站驗證：反向 Coil 寫入 0、uint16 ×0.1 寫入 225、float32 低字組在前寫入兩個暫存器後讀回 18.5。（2026-12-17 進度：`ControlEncoder`（反向、倍率與小數位逆算、float32／uint32 多暫存器與字組順序、BCD、位元欄位與暫存器位元遮罩、代碼）與 `ModbusDriver` 的 `WriteRegistersAsync`、`WriteMaskedRegisterAsync` 已完成並以單元測試驗證；接入控制服務與 `modbus-tcp.mjs` 驗收待 4.1。）（寫入驗收已併入 `equipment-control-points.mjs`：反向 Coil、float32 低字組在前寫兩個暫存器、暫存器位元只改自己的位元、代碼寫入、按鈕。）（2026-12-24 核對：寫入編碼與多暫存器寫入已接入控制服務；缺以模擬從站驗證 uint16 ×0.1 寫入 225（目前只有單元測試）。）
 
 ## 5. 警報
 
@@ -70,7 +70,7 @@
 ## 6. 圖控與前端串接
 
 - [ ] 6.1 圖控標記改綁 Equipment，讀取 API 回傳設備點位顯示與控制設定；擴充 `web/tests/api/graphics.mjs` 驗證既有單點位標記不變、設備標記讀到設定。
-- [ ] 6.2 前端 ③ 以 API 取代 `equipment-store.ts`（設備、點位、預覽驗證、實際讀值），編輯立即生效、沒有發布步驟；在瀏覽器驗證新增、修改即生效、衝突與錯誤提示。（2026-12-17 進度：前端 ③ 已改為讀寫伺服器——工程人員載入設備與點位後顯示，修改立即排入同步（設備與點位共用修訂號、失敗時列出原因並以伺服器內容重新載入）；伺服器沒有的欄位暫存瀏覽器；已在瀏覽器驗證載入。尚待：在瀏覽器驗證新增、修改、衝突與錯誤提示的完整操作、錯誤就近顯示在點位旁、BACnet 類比物件與操作員的監控讀值（add-frontend-data-layer 3.5）。）
+- [ ] 6.2 前端 ③ 以 API 取代 `equipment-store.ts`（設備、點位、預覽驗證、實際讀值），編輯立即生效、沒有發布步驟；在瀏覽器驗證新增、修改即生效、衝突與錯誤提示。（2026-12-17 進度：前端 ③ 已改為讀寫伺服器——工程人員載入設備與點位後顯示，修改立即排入同步（設備與點位共用修訂號、失敗時列出原因並以伺服器內容重新載入）；伺服器沒有的欄位暫存瀏覽器；已在瀏覽器驗證載入。尚待：在瀏覽器驗證新增、修改、衝突與錯誤提示的完整操作、錯誤就近顯示在點位旁、BACnet 類比物件與操作員的監控讀值（add-frontend-data-layer 3.5）。）（2026-12-24 核對：缺 ③ 預覽的伺服器實際讀值（見 2c.3）、BACnet 類比物件的儲存，以及新增、修改、衝突與錯誤提示的瀏覽器驗證。）
 
 ## 7. 匯入與備份
 
