@@ -7,7 +7,7 @@ using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Reliability;
 
-/// <summary>以通訊裝置為單位的可靠度（沒有所屬設備的點位），以及設定與累計的共用規則。</summary>
+/// <summary>以設備為單位的可靠度設定與累計結果。</summary>
 internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider clock)
 {
     internal sealed record BindingInput(Guid OperatingPointId, double? OperatingValue,
@@ -36,80 +36,88 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
     public static async Task<IReadOnlyDictionary<Guid, TimeSpan>> HeartbeatIntervalsAsync(ScadaDbContext database,
         CancellationToken cancellationToken)
     {
-        List<ReliabilityBindingMaintenance.Owned> all = await ReliabilityBindingMaintenance.OwnedBindings(database)
+        List<ReliabilityBinding> all = await database.Set<ReliabilityBinding>().AsNoTracking()
             .ToListAsync(cancellationToken);
         return all
-            .GroupBy(owned => owned.EquipmentId ?? owned.Binding.DeviceId, owned => owned.Binding)
+            .GroupBy(binding => binding.EquipmentId)
             .Select(group => group.MaxBy(binding => binding.EffectiveAt)!)
             .SelectMany(binding => new[]
             {
                 (PointId: binding.OperatingPointId, binding.ValidForSeconds),
                 (PointId: binding.FaultPointId, binding.ValidForSeconds),
             })
-            .GroupBy(signal => signal.PointId)
+            .Where(signal => signal.PointId is not null)
+            .GroupBy(signal => signal.PointId!.Value)
             .ToDictionary(group => group.Key, group => TimeSpan.FromSeconds(group.Min(signal => signal.ValidForSeconds) / 2.0));
     }
 
-    public async Task<OperationResult> ListDevicesAsync(CancellationToken cancellationToken) =>
-        OperationResult.Completed(await database.Set<Device>().AsNoTracking()
-            .OrderBy(device => device.Name).ThenBy(device => device.Id)
-            .Select(device => new { device.Id, device.Name, device.CategoryCode }).ToListAsync(cancellationToken));
+    internal sealed record BindingResponse(Guid EquipmentId, DateTime EffectiveAt, Guid? OperatingPointId,
+        double? OperatingValue, Guid? FaultPointId, double? FaultValue, int ValidForSeconds, bool NeedsReselection);
 
-    private static object ToResponse(ReliabilityBinding binding) => new
+    internal sealed record ResultResponse(Guid EquipmentId, DateTime From, DateTime To, double? OperatingSeconds,
+        double? OverloadSeconds, double? OfflineSeconds, double? Percent, bool HasAccumulatedTime,
+        bool NeedsReselection);
+
+    /// <summary>點位已移除時該點位的值一併不回傳，另一個點位維持原選擇。</summary>
+    private static BindingResponse ToResponse(ReliabilityBinding binding) =>
+        new(binding.EquipmentId, binding.EffectiveAt,
+            binding.OperatingPointId, binding.OperatingPointId is null ? null : binding.OperatingValue,
+            binding.FaultPointId, binding.FaultPointId is null ? null : binding.FaultValue,
+            binding.ValidForSeconds, binding.NeedsReselection);
+
+    private IQueryable<ReliabilityBinding> Revisions(Guid equipmentId) =>
+        database.Set<ReliabilityBinding>().AsNoTracking().Where(binding => binding.EquipmentId == equipmentId)
+            .OrderBy(binding => binding.EffectiveAt);
+
+    private async Task<ILookup<Guid, ReliabilityBinding>> AllRevisionsAsync(CancellationToken token) =>
+        (await database.Set<ReliabilityBinding>().AsNoTracking().OrderBy(binding => binding.EffectiveAt)
+            .ToListAsync(token)).ToLookup(binding => binding.EquipmentId);
+
+    public async Task<OperationResult> ListAsync(CancellationToken token)
     {
-        binding.DeviceId,
-        binding.EffectiveAt,
-        binding.OperatingPointId,
-        binding.OperatingValue,
-        binding.FaultPointId,
-        binding.FaultValue,
-        binding.ValidForSeconds
-    };
-
-    private static IQueryable<ReliabilityBinding> Bindings(ScadaDbContext database, Guid deviceId) =>
-        database.Set<ReliabilityBinding>().AsNoTracking().Where(binding => binding.DeviceId == deviceId
-            && !database.Set<EquipmentPoint>().Any(point => point.PointId == binding.OperatingPointId));
-
-    public async Task<OperationResult> GetBindingAsync(Guid deviceId, CancellationToken cancellationToken)
-    {
-        ReliabilityBinding? binding = await Bindings(database, deviceId).OrderByDescending(item => item.EffectiveAt)
-            .FirstOrDefaultAsync(cancellationToken);
-        return binding is null ? OperationResult.Missing : OperationResult.Completed(ToResponse(binding));
+        ILookup<Guid, ReliabilityBinding> all = await AllRevisionsAsync(token);
+        return OperationResult.Completed(all.OrderBy(group => group.Key)
+            .Select(group => ToResponse(group.Last())).ToArray());
     }
 
-    public async Task<OperationResult> SaveBindingAsync(Guid deviceId, BindingInput input, CancellationToken cancellationToken)
+    public async Task<OperationResult> SaveAsync(Guid equipmentId, BindingInput input,
+        CancellationToken token)
     {
         if (!TryRead(input, out double operatingValue, out double faultValue, out int validFor))
         {
             return OperationResult.Invalid;
         }
 
-        if (!await database.Set<Device>().AnyAsync(device => device.Id == deviceId, cancellationToken))
+        if (!await database.Set<EquipmentItem>().AnyAsync(item => item.Id == equipmentId, token))
         {
             return OperationResult.Missing;
         }
 
         Guid[] pointIds = [.. new[] { input.OperatingPointId, input.FaultPointId }.Distinct()];
-        int signals = await database.Set<Point>().CountAsync(point => pointIds.Contains(point.Id)
-            && !database.Set<EquipmentPoint>().Any(setting => setting.PointId == point.Id), cancellationToken);
+        int signals = await database.Set<EquipmentPoint>().CountAsync(setting =>
+            setting.EquipmentId == equipmentId && !setting.Writable && pointIds.Contains(setting.PointId), token);
         if (signals != pointIds.Length)
         {
             return OperationResult.Invalid;
         }
 
+        ReliabilityBinding? latest = await Revisions(equipmentId).LastOrDefaultAsync(token);
         DateTime effectiveAt = Now(clock);
-        DateTime? last = await Bindings(database, deviceId).MaxAsync(binding => (DateTime?)binding.EffectiveAt, cancellationToken);
-        if (last.HasValue && effectiveAt <= last.Value)
+        ReliabilityBinding binding = new(equipmentId, effectiveAt, input.OperatingPointId, operatingValue,
+            input.FaultPointId, faultValue, validFor);
+        if (latest is not null && latest with { EffectiveAt = effectiveAt } == binding)
+        {
+            return OperationResult.Completed(ToResponse(latest));
+        }
+        if (latest is not null && effectiveAt <= latest.EffectiveAt)
         {
             return OperationResult.Conflict;
         }
 
-        ReliabilityBinding binding = new(deviceId, effectiveAt, input.OperatingPointId, operatingValue,
-            input.FaultPointId, faultValue, validFor);
         database.Add(binding);
         try
         {
-            await database.SaveChangesAsync(cancellationToken);
+            await database.SaveChangesAsync(token);
         }
         catch (DbUpdateException error) when (error.InnerException is PostgresException
         { SqlState: PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.ForeignKeyViolation })
@@ -119,27 +127,59 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
         return OperationResult.Completed(ToResponse(binding));
     }
 
-    public async Task<OperationResult> ReportAsync(Guid deviceId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    /// <summary>不再分析這台設備；設定版本一併移除。</summary>
+    public async Task<OperationResult> DeleteAsync(Guid equipmentId, CancellationToken token)
+    {
+        int deleted = await database.Set<ReliabilityBinding>()
+            .Where(binding => binding.EquipmentId == equipmentId)
+            .ExecuteDeleteAsync(token);
+        return deleted == 0 ? OperationResult.Missing : OperationResult.Applied;
+    }
+
+    public async Task<OperationResult> ReportAsync(Guid equipmentId, DateTimeOffset from, DateTimeOffset to,
+        CancellationToken token)
     {
         if (from >= to || to > clock.GetUtcNow())
         {
             return OperationResult.Invalid;
         }
 
-        List<ReliabilityBinding> revisions = await Bindings(database, deviceId)
-            .OrderBy(binding => binding.EffectiveAt).ToListAsync(cancellationToken);
-        if (revisions.Count == 0)
+        List<ReliabilityBinding> revisions = await Revisions(equipmentId).ToListAsync(token);
+        if (revisions.Count == 0 || revisions[^1].NeedsReselection)
         {
             return OperationResult.Missing;
         }
 
-        ReliabilityReport total = await AccumulateAsync(database, revisions, from.UtcDateTime, to.UtcDateTime,
-            cancellationToken);
-        return OperationResult.Completed(ToReport(deviceId, null, from.UtcDateTime, to.UtcDateTime, total));
+        ReliabilityReport total = await AccumulateAsync(revisions,
+            from.UtcDateTime, to.UtcDateTime, token);
+        return OperationResult.Completed(ToReport(equipmentId, from.UtcDateTime,
+            to.UtcDateTime, total));
+    }
+
+    /// <summary>各設備自第一版設定累計到現在的結果；需重新選擇點位的設備不提供時數。</summary>
+    public async Task<OperationResult> ResultsAsync(CancellationToken token)
+    {
+        DateTime to = Now(clock);
+        List<ResultResponse> results = [];
+        foreach (IGrouping<Guid, ReliabilityBinding> group in (await AllRevisionsAsync(token)).OrderBy(group => group.Key))
+        {
+            ReliabilityBinding[] revisions = [.. group];
+            DateTime from = revisions[0].EffectiveAt;
+            if (revisions[^1].NeedsReselection)
+            {
+                results.Add(new(group.Key, from, to, null, null, null, null, false, true));
+                continue;
+            }
+            ReliabilityReport total = await AccumulateAsync(revisions, from, to, token);
+            results.Add(new(group.Key, from, to, total.Operating.TotalSeconds, total.Overload.TotalSeconds,
+                total.Offline.TotalSeconds, total.Percent,
+                total.Operating != TimeSpan.Zero || total.Overload != TimeSpan.Zero, false));
+        }
+        return OperationResult.Completed(results);
     }
 
     /// <summary>依生效時間排序的各版設定分段累計，只計查詢區間內的部分。</summary>
-    public static async Task<ReliabilityReport> AccumulateAsync(ScadaDbContext database,
+    private async Task<ReliabilityReport> AccumulateAsync(
         IReadOnlyList<ReliabilityBinding> revisions, DateTime fromUtc, DateTime toUtc,
         CancellationToken cancellationToken)
     {
@@ -154,7 +194,7 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
             DateTime periodEnd = index + 1 < revisions.Count && revisions[index + 1].EffectiveAt < toUtc
                 ? revisions[index + 1].EffectiveAt : toUtc;
             // 等待重新選擇點位的期間不累計
-            if (periodEnd <= periodStart || ReliabilityBindingMaintenance.NeedsReselection(binding))
+            if (periodEnd <= periodStart || binding.NeedsReselection)
             {
                 continue;
             }
@@ -177,10 +217,9 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
         return new ReliabilityReport(operating, overload, offline, intervals);
     }
 
-    public static object ToReport(Guid? deviceId, Guid? equipmentId, DateTime from, DateTime to,
+    private static object ToReport(Guid equipmentId, DateTime from, DateTime to,
         ReliabilityReport total) => new
         {
-            deviceId,
             equipmentId,
             from,
             to,

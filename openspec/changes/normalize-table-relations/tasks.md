@@ -14,8 +14,8 @@
 
 ## 3. 可靠度（`ReliabilityByEquipment`）
 
-- [ ] 3.1 設定改以設備為主鍵、點位可空，刪除 `ReliabilityBindingMaintenance`；補 BDD：同時移除兩個點位、只移除一個、改接模組後刪除原模組、刪除設備。
-- [ ] 3.2 移除 `/api/reliability/devices`，既有測試改用設備路徑，更新 OpenAPI 與前端型別。
+- [x] 3.1 設定改以設備為主鍵、點位可空，刪除 `ReliabilityBindingMaintenance`；補 BDD：同時移除兩個點位、只移除一個、改接模組後刪除原模組、刪除設備。
+- [x] 3.2 移除 `/api/reliability/devices`，既有測試改用設備路徑，更新 OpenAPI 與前端型別。
 
 ## 4. 圖控（`GraphicPageRelations`）
 

@@ -40,9 +40,9 @@ internal sealed class PointReferenceStore(ScadaDbContext database, RoleAccess ac
         references.AddRange(graphics.Select(slug => new Reference("graphicPage", slug, "placement")));
         references.AddRange(alarms.Select(ruleId => new Reference("alarmRule", ruleId.ToString(), "source")));
         references.AddRange(bindings.Where(binding => binding.OperatingPointId == id)
-            .Select(binding => new Reference("reliability", binding.DeviceId.ToString(), "operating", binding.EffectiveAt)));
+            .Select(binding => new Reference("reliability", binding.EquipmentId.ToString(), "operating", binding.EffectiveAt)));
         references.AddRange(bindings.Where(binding => binding.FaultPointId == id)
-            .Select(binding => new Reference("reliability", binding.DeviceId.ToString(), "fault", binding.EffectiveAt)));
+            .Select(binding => new Reference("reliability", binding.EquipmentId.ToString(), "fault", binding.EffectiveAt)));
         await AddControlReferencesAsync(id, references, token);
 
         return OperationResult.Completed(new

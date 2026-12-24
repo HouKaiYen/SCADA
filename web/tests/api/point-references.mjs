@@ -9,8 +9,12 @@ export async function verifyPointReferences(client, url, administrator) {
   const alarmId = crypto.randomUUID();
   const interlockId = crypto.randomUUID();
   const scheduleId = crypto.randomUUID();
-  const { rows: [{ device_id: deviceId }] } = await client.query(
-    'SELECT device_id FROM scada_points WHERE id = $1', [pointId],
+  // 可靠度只能引用設備點位：暫時把這個點位掛在一台設備上
+  const equipmentId = crypto.randomUUID();
+  await client.query("INSERT INTO scada_equipment (id, name, subsystem_id, revision) VALUES ($1, 'Reference fixture', 'hvac', 1)", [equipmentId]);
+  await client.query(
+    "INSERT INTO scada_equipment_points (equipment_id, point_id, display_order, off_text, on_text, unit) VALUES ($1, $2, 0, '', '', '')",
+    [equipmentId, pointId],
   );
   const effectiveAt = '2026-01-01T00:00:00Z';
   const target = { targets: [{ pointId, action: 'start' }] };
@@ -21,8 +25,8 @@ export async function verifyPointReferences(client, url, administrator) {
   );
   await client.query('INSERT INTO scada_alarm_sources (rule_id, point_id, active_value) VALUES ($1, $2, 123456)', [alarmId, pointId]);
   await client.query(
-    'INSERT INTO scada_reliability_bindings (device_id, effective_at, operating_point_id, operating_value, fault_point_id, fault_value, valid_for_seconds) VALUES ($1, $2, $3, 1, $3, 0, 60)',
-    [deviceId, effectiveAt, pointId],
+    'INSERT INTO scada_reliability_bindings (equipment_id, effective_at, operating_point_id, operating_value, fault_point_id, fault_value, valid_for_seconds) VALUES ($1, $2, $3, 1, $3, 0, 60)',
+    [equipmentId, effectiveAt, pointId],
   );
   await client.query(
     'INSERT INTO scada_equipment_interlock_rules ("Id", "Revision", "RunVersion", "Enabled", "Name", "DefinitionJson") VALUES ($1, 1, 1, FALSE, \'BDD reference\', $2)',
@@ -46,8 +50,8 @@ export async function verifyPointReferences(client, url, administrator) {
     for (const [kind, resourceId, use] of [
       ['graphicPage', 'demo-fan', 'placement'],
       ['alarmRule', alarmId, 'source'],
-      ['reliability', deviceId, 'operating'],
-      ['reliability', deviceId, 'fault'],
+      ['reliability', equipmentId, 'operating'],
+      ['reliability', equipmentId, 'fault'],
       ['interlock', interlockId, 'condition'],
       ['interlock', interlockId, 'action'],
       ['managedSchedule', scheduleId, 'draft'],
@@ -90,7 +94,9 @@ export async function verifyPointReferences(client, url, administrator) {
   } finally {
     await client.query('DELETE FROM scada_managed_schedules WHERE "Id" = $1', [scheduleId]);
     await client.query('DELETE FROM scada_equipment_interlock_rules WHERE "Id" = $1', [interlockId]);
-    await client.query('DELETE FROM scada_reliability_bindings WHERE device_id = $1 AND effective_at = $2', [deviceId, effectiveAt]);
+    // 只解除點位與設備的關係；點位本身仍供後續情境使用，可靠度設定隨設備刪除
+    await client.query('DELETE FROM scada_equipment_points WHERE point_id = $1', [pointId]);
+    await client.query('DELETE FROM scada_equipment WHERE id = $1', [equipmentId]);
     await client.query('DELETE FROM scada_alarm_sources WHERE rule_id = $1', [alarmId]);
     await client.query('DELETE FROM scada_alarm_rules WHERE id = $1', [alarmId]);
   }

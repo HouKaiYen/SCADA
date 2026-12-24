@@ -1979,9 +1979,9 @@ namespace Scada.Server.Database.Migrations
 
             modelBuilder.Entity("Scada.Server.Modules.Reliability.ReliabilityBinding", b =>
                 {
-                    b.Property<Guid>("DeviceId")
+                    b.Property<Guid>("EquipmentId")
                         .HasColumnType("uuid")
-                        .HasColumnName("device_id")
+                        .HasColumnName("equipment_id")
                         .HasComment("設備識別碼");
 
                     b.Property<DateTime>("EffectiveAt")
@@ -1989,20 +1989,20 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("effective_at")
                         .HasComment("設定生效時間");
 
-                    b.Property<Guid>("FaultPointId")
+                    b.Property<Guid?>("FaultPointId")
                         .HasColumnType("uuid")
                         .HasColumnName("fault_point_id")
-                        .HasComment("故障點位識別碼");
+                        .HasComment("故障點位識別碼；點位移除時清空");
 
                     b.Property<double>("FaultValue")
                         .HasColumnType("double precision")
                         .HasColumnName("fault_value")
                         .HasComment("點位等於此值時視為故障");
 
-                    b.Property<Guid>("OperatingPointId")
+                    b.Property<Guid?>("OperatingPointId")
                         .HasColumnType("uuid")
                         .HasColumnName("operating_point_id")
-                        .HasComment("運轉狀態點位識別碼");
+                        .HasComment("運轉狀態點位識別碼；點位移除時清空");
 
                     b.Property<double>("OperatingValue")
                         .HasColumnType("double precision")
@@ -2014,7 +2014,7 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("valid_for_seconds")
                         .HasComment("取樣值的有效秒數，逾時視為未知");
 
-                    b.HasKey("DeviceId", "EffectiveAt");
+                    b.HasKey("EquipmentId", "EffectiveAt");
 
                     b.ToTable("scada_reliability_bindings", null, t =>
                         {
@@ -2559,23 +2559,24 @@ namespace Scada.Server.Database.Migrations
 
             modelBuilder.Entity("Scada.Server.Modules.Reliability.ReliabilityBinding", b =>
                 {
-                    b.HasOne("Scada.Server.Modules.Points.Device", null)
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentItem", null)
                         .WithMany()
-                        .HasForeignKey("DeviceId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_reliability_equipment");
 
-                    b.HasOne("Scada.Server.Modules.Points.Point", null)
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentPoint", null)
                         .WithMany()
-                        .HasForeignKey("FaultPointId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
+                        .HasForeignKey("EquipmentId", "FaultPointId")
+                        .HasPrincipalKey("EquipmentId", "PointId")
+                        .HasConstraintName("fk_reliability_fault_point");
 
-                    b.HasOne("Scada.Server.Modules.Points.Point", null)
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentPoint", null)
                         .WithMany()
-                        .HasForeignKey("OperatingPointId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
+                        .HasForeignKey("EquipmentId", "OperatingPointId")
+                        .HasPrincipalKey("EquipmentId", "PointId")
+                        .HasConstraintName("fk_reliability_operating_point");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Site.SitePage", b =>

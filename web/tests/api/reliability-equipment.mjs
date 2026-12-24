@@ -27,18 +27,21 @@ export async function verifyEquipmentReliability(client, url, administrator) {
   const { rows: [device] } = await client.query(`
     INSERT INTO scada_devices (category_code, name, protocol)
     VALUES ('hvac', 'Reliability equipment simulator', 'simulation') RETURNING id`);
-  const point = {};
-  for (const [key, writable] of [['run', false], ['trip', false], ['command', true], ['other', false]]) {
+  const equipmentPoint = (key, addressId, writable = false) => ({
+    id: crypto.randomUUID(), name: key, addressId, writable, decode: { mode: 'direct' }, offText: '否', onText: '是',
+  });
+  const rawPoint = async (key, writable = false) => {
     const address = crypto.randomUUID();
     const { rows: [source] } = await client.query(`
       WITH new_point AS (INSERT INTO scada_points (device_id, name, enabled) VALUES ($1, $2, false) RETURNING id)
       INSERT INTO scada_point_bindings (point_id, address) SELECT id, $3 FROM new_point RETURNING point_id`,
-    [device.id, 'reliability-' + key, address]);
+    [device.id, 'reliability-' + address, address]);
     assert.equal((await send('PUT', '/api/simulator/' + address, { value: 0 })).status, 204);
-    point[key] = {
-      id: crypto.randomUUID(), name: key, addressId: source.point_id, writable,
-      decode: { mode: 'direct' }, offText: '否', onText: '是',
-    };
+    return equipmentPoint(key, source.point_id, writable);
+  };
+  const point = {};
+  for (const [key, writable] of [['run', false], ['trip', false], ['command', true], ['other', false]]) {
+    point[key] = await rawPoint(key, writable);
   }
   const createEquipment = async (name, points) => {
     const id = crypto.randomUUID();
@@ -97,8 +100,7 @@ export async function verifyEquipmentReliability(client, url, administrator) {
   assert.equal((await send('PUT', `/api/reliability/equipment/${other.id}/binding`,
     { ...signal(point.other, point.other, 0) })).status, 200);
   assert.equal((await listed(equipment.id)).operatingPointId, point.run.id);
-  assert.equal((await send('GET', `/api/reliability/devices/${device.id}/binding`)).status, 404,
-    '設備的設定不混入通訊裝置的設定');
+  assert.equal((await send('GET', '/api/reliability/devices')).status, 404, '沒有以通訊裝置為單位的路徑');
 
   // 以固定的過去時段核對累計：運轉 1 小時、過載 1 小時，之後通訊中斷到現在
   const start = Date.parse('2021-01-01T00:00:00Z');
@@ -128,14 +130,16 @@ export async function verifyEquipmentReliability(client, url, administrator) {
   assert.equal(detail.offlineSeconds, 3600);
   assert.equal(detail.intervals.at(-1).state, 'missing');
 
-  // 移除過載點位：要求重新選擇，不以其他點位代替，且不顯示結果
+  // 只移除過載點位：運轉點位維持原選擇，要求重新選擇過載點位，且不顯示結果
   const removed = await send('PUT', `/api/equipment/${equipment.id}/points`,
     { revision: equipment.revision, runPointId: null, cardRows: [], points: [point.run, point.command] });
   assert.equal(removed.status, 200, await removed.clone().text());
   const stale = await listed(equipment.id);
   assert.equal(stale.needsReselection, true);
-  assert.equal(stale.operatingPointId, null);
+  assert.equal(stale.operatingPointId, point.run.id);
+  assert.equal(stale.operatingValue, 1);
   assert.equal(stale.faultPointId, null);
+  assert.equal(stale.faultValue, null);
   const hidden = await result(equipment.id);
   assert.equal(hidden.needsReselection, true);
   assert.equal(hidden.percent, null);
@@ -157,8 +161,76 @@ export async function verifyEquipmentReliability(client, url, administrator) {
   assert.equal(await result(equipment.id), undefined);
   assert.equal((await send('DELETE', path)).status, 404);
 
+  await verifyBothPointsRemoved({ send, listed, result, createEquipment, rawPoint });
+  await verifyModuleReplaced({ client, send, listed, createEquipment, equipmentPoint });
+
   // 刪除設備時一併移除其設定
   assert.equal((await send('DELETE', '/api/equipment/' + other.id)).status, 204);
   assert.equal(await listed(other.id), undefined);
   console.log('PASS: reliability-analysis / equipment bindings, accumulated results and point removal');
+}
+
+// 規格情境「同時移除兩個點位」：設定仍在，兩個點位都要重新選擇。
+async function verifyBothPointsRemoved({ send, listed, result, createEquipment, rawPoint }) {
+  const run = await rawPoint('run');
+  const trip = await rawPoint('trip');
+  const equipment = await createEquipment('可靠度雙點移除', [run, trip]);
+  assert.equal((await send('PUT', `/api/reliability/equipment/${equipment.id}/binding`,
+    { operatingPointId: run.id, operatingValue: 1, faultPointId: trip.id, faultValue: 1 })).status, 200);
+  const removed = await send('PUT', `/api/equipment/${equipment.id}/points`,
+    { revision: equipment.revision, runPointId: null, cardRows: [], points: [] });
+  assert.equal(removed.status, 200, await removed.clone().text());
+  const stale = await listed(equipment.id);
+  assert.ok(stale, '兩個點位同時移除後設備仍列在可靠度設定中');
+  assert.deepEqual([stale.operatingPointId, stale.faultPointId, stale.needsReselection], [null, null, true]);
+  const hidden = await result(equipment.id);
+  assert.deepEqual([hidden.needsReselection, hidden.operatingSeconds, hidden.percent], [true, null, null]);
+  assert.equal((await send('DELETE', '/api/equipment/' + equipment.id)).status, 204);
+  assert.equal(await listed(equipment.id), undefined);
+}
+
+// 規格情境「點位改接其他通訊模組」：刪除原本的模組不影響設定。
+async function verifyModuleReplaced({ client, send, listed, createEquipment, equipmentPoint }) {
+  const { rows: [link] } = await client.query(`
+    INSERT INTO scada_modbus_connections (id, transport, host, port, timeout_ms, retries)
+    VALUES (gen_random_uuid(), 'tcp', '127.0.0.1', 2, 100, 0) RETURNING id`);
+  const modules = [];
+  for (const unit of [1, 2]) {
+    const { rows: [module] } = await client.query(`
+      WITH device AS (
+        INSERT INTO scada_devices (category_code, name, protocol)
+        VALUES ('communication-module', $3, 'modbus') RETURNING id
+      )
+      INSERT INTO scada_modbus_devices (device_id, connection_id, transport, unit_id)
+      SELECT id, $1, 'tcp', $2 FROM device RETURNING device_id AS id`, [link.id, unit, `可靠度模組 ${unit}`]);
+    modules.push(module.id);
+  }
+  const addressOf = async (module) => {
+    const added = await send('POST', `/api/acquisition/modules/${module}/addresses`, { from: '10001', to: '10001' });
+    assert.ok(added.ok, await added.clone().text());
+    const { rows: [source] } = await client.query(
+      'SELECT id FROM scada_points WHERE device_id = $1 AND NOT is_calculated', [module]);
+    return source.id;
+  };
+  const before = equipmentPoint('run', await addressOf(modules[0]));
+  const equipment = await createEquipment('可靠度換模組', [before]);
+  const path = `/api/reliability/equipment/${equipment.id}/binding`;
+  const binding = await send('PUT', path,
+    { operatingPointId: before.id, operatingValue: 1, faultPointId: before.id, faultValue: 0 });
+  assert.equal(binding.status, 200);
+  const saved = await binding.json();
+
+  const after = await addressOf(modules[1]);
+  const moved = await send('PUT', `/api/equipment/${equipment.id}/points`, {
+    revision: equipment.revision, runPointId: null, cardRows: [],
+    points: [{ ...before, addressId: after }],
+  });
+  assert.equal(moved.status, 200, await moved.clone().text());
+  const deleted = await send('DELETE', `/api/acquisition/modules/${modules[0]}`);
+  assert.equal(deleted.status, 204, await deleted.clone().text());
+  assert.deepEqual(await listed(equipment.id), saved);
+
+  assert.equal((await send('DELETE', '/api/equipment/' + equipment.id)).status, 204);
+  assert.equal((await send('DELETE', `/api/acquisition/modules/${modules[1]}`)).status, 204);
+  assert.equal((await send('DELETE', `/api/acquisition/connections/${link.id}`)).status, 204);
 }

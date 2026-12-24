@@ -6,7 +6,6 @@ using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.Points;
-using Scada.Server.Modules.Reliability;
 using Scada.Server.Modules.Site;
 using static Scada.Server.Modules.Equipment.EquipmentPointPlanner;
 using static Scada.Server.Modules.Equipment.EquipmentPointStore;
@@ -724,7 +723,6 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
             setting.HistoryChangeBy = point.History?.ChangeBy;
         }
         await database.SaveChangesAsync(token);
-        await ReliabilityBindingMaintenance.FollowDevicesAsync(database, ids, token);
         foreach (Plan plan in evaluation.Plans)
         {
             settings[plan.Point.Id!.Value].FeedbackPointId = plan.Point.FeedbackPointId;
