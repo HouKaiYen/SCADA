@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
@@ -37,8 +38,7 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Weekly = null);
 
     internal sealed record Edit(int Revision, Definition? Definition);
-    internal sealed record Resolved(Guid DeviceId, string Action, EquipmentSchedule Schedule);
-    /// <summary>點位警報開關的排程動作：arm 開啟、disarm 關閉；其餘動作名稱對應設備控制設定。</summary>
+    /// <summary>點位警報開關的排程動作：arm 開啟、disarm 關閉。</summary>
     internal const string ArmAction = "arm", DisarmAction = "disarm";
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -51,13 +51,12 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
             return Results.NotFound();
         }
 
-        Definition? draft = Read(row?.Draft);
-        Definition? published = Read(row?.Published);
-        if (operation == "edit" && !Valid(input))
+        Definition? draft = Read(row?.Draft, configuration);
+        Definition? published = Read(row?.Published, configuration);
+        if (operation == "edit" && (input is null ? "缺少排程定義" : ScheduleDefinitionRules.Validate(input)) is string error)
         {
-            return Results.BadRequest();
+            return Results.BadRequest(new { error });
         }
-        Definition[] definitions = new[] { draft, published, input }.OfType<Definition>().ToArray();
         if (!await AuthorizedAsync(actor, operation, draft, published, input, token))
         {
             return Results.StatusCode(403);
@@ -71,7 +70,7 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
 
         if (operation == "view")
         {
-            return Results.Ok(new { row!.Id, row.Revision, row.Enabled, draft, published });
+            return Results.Ok(new { row!.Id, row.Revision, row.Enabled, draft = Public(draft), published = Public(published) });
         }
         if ((row?.Revision ?? 0) != revision)
         {
@@ -111,8 +110,8 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
         {
             await database.SaveChangesAsync(token);
         }
-        catch (DbUpdateException error) when (error is DbUpdateConcurrencyException
-            || error.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException failure) when (failure is DbUpdateConcurrencyException
+            || failure.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
         {
             return Results.Conflict();
         }
@@ -120,7 +119,14 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
         {
             "delete" => Results.NoContent(),
             "publish" => Results.Created($"/api/control/schedules/{row.Id}", new { row.Id, row.Revision, row.Enabled }),
-            "enable" or "disable" => Results.Ok(new { row.Id, row.Revision, row.Enabled, draft, published = Read(row.Published) }),
+            "enable" or "disable" => Results.Ok(new
+            {
+                row.Id,
+                row.Revision,
+                row.Enabled,
+                draft = Public(draft),
+                published = Public(Read(row.Published, configuration))
+            }),
             _ => Results.Ok(new { row.Id, row.Revision, row.Enabled }),
         };
     }
@@ -145,8 +151,6 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
 
         Guid[] Points(params Definition?[] definitions) =>
             [.. definitions.OfType<Definition>().SelectMany(definition => definition.Targets.Select(target => target.PointId)).Distinct()];
-        HashSet<string> Keys(Definition? definition) =>
-            [.. definition?.Targets.Select(target => $"{target.PointId}:{target.Action}") ?? []];
 
         Guid[] all = Points(draft, published, input);
         Dictionary<Guid, Guid> equipment = await database.Set<EquipmentPoint>().Where(point => all.Contains(point.PointId))
@@ -169,9 +173,9 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
                 return await AllowAsync(all, RoleActions.View);
             case "edit":
                 // 新排程的草稿為空，所有目標都算新增
-                HashSet<string> changed = Keys(draft);
-                changed.SymmetricExceptWith(Keys(input));
-                Guid[] changedPoints = [.. changed.Select(key => Guid.Parse(key[..key.IndexOf(':', StringComparison.Ordinal)])).Distinct()];
+                // 名稱不屬於時間表：改名視同改全部對象
+                Guid[] changedPoints = draft?.Name is not null && draft.Name != input!.Name
+                    ? all : ChangedPoints(draft, input!);
                 return await AllowAsync(all, RoleActions.ScheduleTime) && await AllowAsync(changedPoints, RoleActions.ScheduleTargets);
             case "publish" or "enable" or "disable":
                 return await AllowAsync(all, RoleActions.SchedulePublish);
@@ -182,53 +186,66 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
         }
     }
 
-    internal static Definition? Read(string? value) => value is null ? null : JsonSerializer.Deserialize<Definition>(value, Json);
+    /// <summary>
+    /// 對象或其各列動作（寫入值）有增減、改變的點位。只改星期、時間、單次日期與假日例外不算；
+    /// 與前端相同，以時間列的順序比對各列動作。
+    /// </summary>
+    private static Guid[] ChangedPoints(Definition? before, Definition after)
+    {
+        static HashSet<(Guid Point, string Signature)> Signatures(Definition? definition) => definition is null ? [] :
+            [.. definition.Targets.Select((target, index) => (target.PointId, $"{target.Kind}|" + string.Join(';',
+                definition.Entries!.SelectMany((entry, row) => entry.Actions.Where(action => action.Target == index)
+                    .Select(action => FormattableString.Invariant($"{row}:{action.Op}:{action.Value}"))))))];
 
-    private static bool Valid(Definition? input) => input is { Targets.Length: > 0 and <= 64, Holidays.Length: <= 366, Entries: null, FirstAt: { Year: >= 2000 and <= 9900 } }
-        && input.Targets.All(item => item is not null
-            && item.PointId != Guid.Empty && item.Action is { Length: > 0 and <= 48 }
-            && item.Action.All(character => character is >= 'a' and <= 'z' or >= '0' and <= '9' or '-'))
-        && input.Targets.Select(item => item.PointId).Distinct().Count() == input.Targets.Length;
+        HashSet<(Guid Point, string Signature)> changed = Signatures(before);
+        changed.SymmetricExceptWith(Signatures(after));
+        return [.. changed.Select(item => item.Point).Distinct()];
+    }
 
-    internal static async Task<Resolved[]?> ResolveAsync(ScadaDbContext database, IConfiguration configuration,
+    /// <summary>讀取保存的定義，舊格式轉為版本 2（動作名稱依目前控制設定轉為寫入值）。</summary>
+    internal static Definition? Read(string? value, IConfiguration configuration) => value is null ? null
+        : ScheduleDefinitionRules.Upgrade(JsonSerializer.Deserialize<Definition>(value, Json)!,
+            ScheduleDefinitionRules.SiteTimeZone(configuration),
+            (point, action) => double.TryParse(configuration[$"EquipmentControl:Points:{point}:ManualActions:{action}"],
+                NumberStyles.Float, CultureInfo.InvariantCulture, out double configured) && double.IsFinite(configured)
+                    ? configured : null);
+
+    /// <summary>API 只回版本 2 欄位；轉換保留的首次時間僅供執行端判斷起點。</summary>
+    private static Definition? Public(Definition? definition) => definition is null ? null : definition with { FirstAt = null };
+
+    /// <summary>各控制對象的時間表；任一對象或動作無效時為 null。</summary>
+    internal static async Task<EquipmentSchedule[]?> ResolveAsync(ScadaDbContext database, IConfiguration configuration,
         Definition definition, CancellationToken token)
     {
-        Guid[] ids = definition.Targets.Select(item => item.PointId).ToArray();
-        Dictionary<Guid, Guid> devices = await database.Set<Point>()
+        Guid[] ids = [.. definition.Targets.Select(item => item.PointId)];
+        HashSet<Guid> devices = [.. await database.Set<Point>()
             .Where(point => ids.Contains(point.Id) && point.Enabled && !point.IsCalculated)
-            .ToDictionaryAsync(point => point.Id, point => point.DeviceId, token);
-        Guid[] armingIds = [.. definition.Targets.Where(item => item.Action is ArmAction or DisarmAction).Select(item => item.PointId)];
-        Dictionary<Guid, Guid> armable = await (
+            .Select(point => point.Id).ToListAsync(token)];
+        HashSet<Guid> armable = [.. await (
             from setting in database.Set<EquipmentPoint>()
             join alarm in database.Set<PointAlarm>() on setting.PointId equals alarm.PointId
-            where armingIds.Contains(setting.PointId) && alarm.Enabled && alarm.ArmingSwitch
-            select new { setting.PointId, setting.EquipmentId }).ToDictionaryAsync(item => item.PointId, item => item.EquipmentId, token);
-        List<Resolved> resolved = [];
-        foreach (Target target in definition.Targets)
+            where ids.Contains(setting.PointId) && alarm.Enabled && alarm.ArmingSwitch
+            select setting.PointId).ToListAsync(token)];
+        TimeZoneInfo zone = ScheduleDefinitionRules.SiteTimeZone(configuration);
+        List<EquipmentSchedule> resolved = [];
+        for (int index = 0; index < definition.Targets.Length; index++)
         {
-            if (target.Action is ArmAction or DisarmAction)
-            {
-                if (!armable.TryGetValue(target.PointId, out Guid equipmentId))
-                {
-                    return null;
-                }
-
-                resolved.Add(new Resolved(equipmentId, target.Action!, new EquipmentSchedule(target.PointId,
-                    target.Action == ArmAction ? 1 : 0, definition.FirstAt!.Value, definition.Weekly ?? false, definition.Holidays!,
-                    EquipmentControlKind.Arming)));
-                continue;
-            }
-
-            IConfigurationSection settings = configuration.GetSection($"EquipmentControl:Points:{target.PointId}");
-            if (!devices.TryGetValue(target.PointId, out Guid deviceId) || !settings.GetValue<bool>("Writable")
-                || !double.TryParse(settings[$"ManualActions:{target.Action}"], System.Globalization.NumberStyles.Float,
-                    System.Globalization.CultureInfo.InvariantCulture, out double value) || !double.IsFinite(value))
+            EquipmentSchedule schedule = EquipmentSchedule.For(definition, index, zone);
+            bool valid = schedule.Kind == EquipmentControlKind.Arming
+                ? armable.Contains(schedule.PointId)
+                : devices.Contains(schedule.PointId)
+                    && configuration.GetValue<bool>($"EquipmentControl:Points:{schedule.PointId}:Writable")
+                    && schedule.Slots.All(slot => double.IsFinite(slot.Value))
+                    && !definition.Entries!.Any(entry => entry.Actions.Any(action =>
+                        action.Target == index && action.Op == ScheduleDefinitionRules.PulseOp));
+            if (!valid)
             {
                 return null;
             }
-            resolved.Add(new Resolved(deviceId, target.Action!,
-                new EquipmentSchedule(target.PointId, value, definition.FirstAt!.Value, definition.Weekly ?? false, definition.Holidays!)));
+
+            resolved.Add(schedule);
         }
-        return resolved.ToArray();
+
+        return [.. resolved];
     }
 }

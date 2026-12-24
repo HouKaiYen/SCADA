@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { openSocket } from './page-subscriptions.mjs';
 import { roleBody } from './role-fixtures.mjs';
+import { entry, nextMinute, siteTime } from './schedule-fixtures.mjs';
 
 const json = cookie => ({ Cookie: cookie, 'Content-Type': 'application/json' });
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -137,17 +138,21 @@ export async function verifyPointArming(client, url, administrator) {
   // 排程：手動關閉後排程到點開啟，兩筆命令都保留
   assert.equal((await command('ir', 0)).status, 200);
   const schedule = '/api/control/schedules/' + crypto.randomUUID();
-  const firstAt = new Date(Date.now() + 8000).toISOString();
-  const definition = { firstAt, weekly: false, holidays: [], targets: [{ pointId: id.ir, action: 'arm' }] };
-  assert.equal((await send('PUT', schedule + '/draft', { revision: 0, definition: { ...definition, targets: [{ pointId: id.plain, action: 'arm' }] } })).status,
+  const firstAt = nextMinute();
+  const { date, time } = siteTime(firstAt);
+  const definition = {
+    name: 'BDD 紅外線開啟', mode: 'once', date, holidays: [], targets: [{ kind: 'arming', pointId: id.ir }],
+    entries: [entry(time, { target: 0, op: 'arm' })],
+  };
+  assert.equal((await send('PUT', schedule + '/draft', { revision: 0, definition: { ...definition, targets: [{ kind: 'arming', pointId: id.plain }] } })).status,
     400, '沒有提供警報開關的點位不能成為排程目標');
   assert.equal((await send('PUT', schedule + '/draft', { revision: 0, definition })).status, 200);
   assert.equal((await send('POST', schedule + '/revisions?revision=1', {})).status, 201);
   assert.equal((await send('PATCH', schedule + '?revision=2', { enabled: true })).status, 200);
   const upcoming = (await switchOf('ir')).next;
   assert.equal(upcoming.armed, true);
-  assert.equal(Date.parse(upcoming.at), Date.parse(firstAt));
-  await waitFor(async () => (await arming('ir'))?.armed === true, '排程沒有開啟警報開關', 300);
+  assert.equal(Date.parse(upcoming.at), firstAt.getTime());
+  await waitFor(async () => (await arming('ir'))?.armed === true, '排程沒有開啟警報開關', 900);
   const after = await switchOf('ir');
   assert.deepEqual([after.armed, after.source, after.next], [true, 'schedule', null], '單次排程執行後沒有下次');
   const scheduled = await arming('ir');
@@ -162,10 +167,10 @@ export async function verifyPointArming(client, url, administrator) {
     { Source: 'Manual', Value: 0, TargetKind: 'arming', Outcome: 'written', Feedback: 'confirmed' },
     { Source: 'Schedule', Value: 1, TargetKind: 'arming', Outcome: 'written', Feedback: 'confirmed' }]);
   const audit = await (await send('GET', '/api/audit?limit=200&operation=control.arming')).json();
-  const entry = audit.find(item => item.target === id.ir && item.source === 'Schedule');
-  assert.ok(entry, '異動紀錄要有排程來源的警報開關切換');
-  assert.equal(entry.operation, 'control.arming');
-  assert.equal(entry.targetName, '3F 保全區 / 紅外線 A');
+  const recorded = audit.find(item => item.target === id.ir && item.source === 'Schedule');
+  assert.ok(recorded, '異動紀錄要有排程來源的警報開關切換');
+  assert.equal(recorded.operation, 'control.arming');
+  assert.equal(recorded.targetName, '3F 保全區 / 紅外線 A');
   assert.equal((await send('PATCH', schedule + '?revision=3', { enabled: false })).status, 200);
   assert.equal((await send('DELETE', schedule + '?revision=4')).status, 204);
 
@@ -173,18 +178,59 @@ export async function verifyPointArming(client, url, administrator) {
   const weekly = '/api/control/schedules/' + crypto.randomUUID();
   const start = new Date(Date.now() - 24 * 3600 * 1000);
   const week = count => new Date(start.getTime() + count * 7 * 24 * 3600 * 1000);
-  const holiday = week(1).toISOString().slice(0, 10);
-  assert.equal((await send('PUT', weekly + '/draft', { revision: 0, definition: {
-    firstAt: start.toISOString(), weekly: true, holidays: [holiday], targets: [{ pointId: id.ir, action: 'disarm' }],
-  } })).status, 200);
+  const yesterday = siteTime(start);
+  const weeklyDefinition = {
+    name: 'BDD 每週', mode: 'weekly', days: [yesterday.day], holidays: [siteTime(week(1)).date],
+    targets: [{ kind: 'arming', pointId: id.ir }], entries: [entry(yesterday.time, { target: 0, op: 'disarm' })],
+  };
+  assert.equal((await send('PUT', weekly + '/draft', { revision: 0, definition: weeklyDefinition })).status, 200);
   assert.equal((await send('POST', weekly + '/revisions?revision=1', {})).status, 201);
   assert.equal((await switchOf('ir')).next, null, '未啟用的排程不列為下次');
   assert.equal((await send('PATCH', weekly + '?revision=2', { enabled: true })).status, 200);
   const next = (await switchOf('ir')).next;
   assert.equal(next.armed, false);
-  assert.equal(Date.parse(next.at), week(2).getTime());
+  assert.equal(Date.parse(next.at), Math.floor(week(2).getTime() / 60000) * 60000);
   assert.equal((await send('PATCH', weekly + '?revision=3', { enabled: false })).status, 200);
   assert.equal((await send('DELETE', weekly + '?revision=4')).status, 204);
+
+  // 一天多個時間列與隔天列：下次取最近的一個
+  const rows = '/api/control/schedules/' + crypto.randomUUID();
+  const inHours = hours => new Date(Math.floor(Date.now() / 60000) * 60000 + hours * 3600 * 1000);
+  const owner = siteTime(inHours(2));
+  const tomorrow = siteTime(new Date(inHours(3).getTime() - 24 * 3600 * 1000));
+  assert.equal((await send('PUT', rows + '/draft', { revision: 0, definition: {
+    ...weeklyDefinition, days: [0, 1, 2, 3, 4, 5, 6], holidays: [],
+    entries: [entry(owner.time, { target: 0, op: 'arm' }),
+      { ...entry(tomorrow.time, { target: 0, op: 'disarm' }), nextDay: true }],
+  } })).status, 200);
+  assert.equal((await send('POST', rows + '/revisions?revision=1', {})).status, 201);
+  assert.equal((await send('PATCH', rows + '?revision=2', { enabled: true })).status, 200);
+  const nearest = (await switchOf('ir')).next;
+  assert.deepEqual([nearest.armed, Date.parse(nearest.at)], [true, inHours(2).getTime()]);
+  assert.equal((await send('DELETE', rows + '?revision=3')).status, 204);
+
+  // 升級前保存的排程照常執行，讀取時呈現為每週排程；假日例外記為略過
+  const due = new Date(Date.now() + 3000);
+  const legacy = async (point, action, holidays) => {
+    const scheduleId = crypto.randomUUID();
+    const text = JSON.stringify({ firstAt: due.toISOString(), weekly: true, holidays, targets: [{ pointId: point, action }] });
+    await client.query(`INSERT INTO scada_managed_schedules ("Id", "Revision", "Draft", "Published", "Enabled", "EffectiveAt")
+      VALUES ($1, 1, $2::jsonb, $2::jsonb, true, now())`, [scheduleId, text]);
+    return scheduleId;
+  };
+  const executed = await legacy(id.ir, 'disarm', []);
+  const skipped = await legacy(id.glass, 'disarm', [due.toISOString().slice(0, 10)]);
+  const shown = (await (await send('GET', '/api/control/schedules/' + executed)).json()).published;
+  assert.deepEqual([shown.mode, shown.days, shown.entries[0].actions, shown.firstAt],
+    ['weekly', [siteTime(due).day], [{ target: 0, op: 'disarm' }], undefined]);
+  const auditOf = async (scheduleId, point) => (await client.query(`
+    SELECT "Outcome", "Feedback", "TargetKind", "Value", "ExecutedAt" IS NULL AS unsent FROM scada_equipment_control_audit
+    WHERE "Actor" = $1 AND "PointId" = $2`, ['managed:' + scheduleId.replaceAll('-', '') + ':' + point.replaceAll('-', ''), point])).rows[0];
+  await waitFor(async () => (await auditOf(executed, id.ir))?.Outcome === 'written', '版本 1 排程沒有照常執行', 300);
+  assert.deepEqual(await waitFor(() => auditOf(skipped, id.glass), '假日例外沒有寫入略過紀錄', 100),
+    { Outcome: 'skipped', Feedback: 'holiday', TargetKind: 'arming', Value: 0, unsent: true });
+  assert.equal((await arming('glass'))?.armed ?? true, true, '假日例外不切換開關');
+  await client.query('DELETE FROM scada_managed_schedules WHERE "Id" = ANY($1::uuid[])', [[executed, skipped]]);
   assert.equal((await command('ir', 0)).status, 200);
   console.log('PASS: equipment-points / point arming schedule target, history and audit record');
 

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { entry, nextMinute, siteTime } from './schedule-fixtures.mjs';
 import { roleBody } from './role-fixtures.mjs';
 
 const run = 'c7d0861a-08b2-4ee2-b022-cf69cf30d001';
@@ -136,23 +137,35 @@ export async function verifyEquipmentControl(client, url, administrator) {
     method: 'PUT', headers: { 'Content-Type': 'application/json', Cookie: cookie },
     body: JSON.stringify({ revision, definition }),
   });
-  const firstAt = new Date(Date.now() + 12000).toISOString();
-  const definition = { firstAt, weekly: false, holidays: [], targets: [{ pointId: run, action: 'start' }] };
+  // 版本 2 的時間到分：草稿先訂在下下個整分，操作人員改為下一個整分
+  const soon = siteTime(nextMinute());
+  const afterSoon = siteTime(new Date(nextMinute().getTime() + 60000));
+  const definition = {
+    name: 'BDD 排風機', mode: 'once', date: afterSoon.date, holidays: [], targets: [{ kind: 'control', pointId: run }],
+    entries: [entry(afterSoon.time, { target: 0, op: 'set', value: 1 })],
+  };
   // 新排程的目標都算新增：沒有增刪排程設備權限者不能建立，工程人員可以
   assert.equal((await editDraft(definition, 0, viewer)).status, 403);
   assert.equal((await editDraft(definition, 0, administrator)).status, 200);
   // 只能調整時間：目標不變時接受
-  const later = { ...definition, firstAt: new Date(Date.now() + 13000).toISOString() };
+  const later = { ...definition, date: soon.date, entries: [entry(soon.time, { target: 0, op: 'set', value: 1 })] };
   assert.equal((await editDraft(later, 1, viewer)).status, 200);
+  // 寫入值不屬於時間表
+  const otherValue = { ...later, entries: [entry(soon.time, { target: 0, op: 'set', value: 0 })] };
+  assert.equal((await editDraft(otherValue, 2, viewer)).status, 403);
   assert.equal((await post(schedule + '/revisions?revision=2', {}, viewer)).status, 403);
-  const unauthorized = { ...later, targets: [...later.targets, { pointId: speed, action: 'set-speed' }] };
+  const unauthorized = {
+    ...later,
+    targets: [...later.targets, { kind: 'control', pointId: speed }],
+    entries: [entry(soon.time, { target: 0, op: 'set', value: 1 }, { target: 1, op: 'set', value: 60 })],
+  };
   assert.equal((await editDraft(unauthorized, 2, viewer)).status, 403);
   assert.equal((await patch(schedule + '?revision=2', { enabled: true }, viewer)).status, 403);
   assert.equal((await patch(schedule + '?revision=2', { enabled: false }, viewer)).status, 403);
   assert.equal((await fetch(url + schedule + '?revision=2', { method: 'DELETE', headers: { Cookie: viewer } })).status, 403);
   const stored = await (await fetch(url + schedule, { headers: { Cookie: viewer } })).json();
   assert.equal(stored.revision, 2);
-  assert.equal(stored.draft.targets[0].action, 'start');
+  assert.deepEqual(stored.draft.entries, [{ ...later.entries[0], nextDay: false }]);
   assert.equal(stored.published, null);
   assert.equal(stored.draft.targets.length, 1);
   await assign('viewer');
@@ -182,7 +195,7 @@ export async function verifyEquipmentControl(client, url, administrator) {
     assert.ok([404, 405].includes(status), `${old} 應已移除，實際 ${status}`);
   }
   let executions;
-  for (let attempt = 0; attempt < 200; attempt++) {
+  for (let attempt = 0; attempt < 800; attempt++) {
     executions = await client.query(
       'SELECT "CommandId" FROM scada_equipment_schedule_runs WHERE "ScheduleId" = $1',
       [managedRunId],

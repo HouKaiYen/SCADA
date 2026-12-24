@@ -45,22 +45,22 @@ internal sealed class PointArmingReader(ScadaDbContext database, IConfiguration 
             .Where(item => item.Enabled && item.Published != null).ToListAsync(token);
         foreach (ManagedSchedule row in schedules)
         {
-            ScheduleService.Definition definition = ScheduleService.Read(row.Published)!;
+            ScheduleService.Definition definition = ScheduleService.Read(row.Published, configuration)!;
             if (!definition.Targets.Any(target => points.Contains(target.PointId)
-                    && target.Action is ScheduleService.ArmAction or ScheduleService.DisarmAction)
+                    && target.Kind == ScheduleDefinitionRules.ArmingKind)
                 || await ScheduleService.ResolveAsync(database, configuration, definition, token) is not { } targets)
             {
                 continue;
             }
 
             DateTimeOffset from = row.EffectiveAt > now ? row.EffectiveAt.Value : now;
-            foreach (EquipmentSchedule schedule in targets.Select(item => item.Schedule)
+            foreach (EquipmentSchedule schedule in targets
                 .Where(item => item.Kind == EquipmentControlKind.Arming && points.Contains(item.PointId)))
             {
-                if (schedule.GetUpcoming(from) is DateTimeOffset at
-                    && (!next.TryGetValue(schedule.PointId, out ArmingChange? current) || at < current.At))
+                if (schedule.GetUpcoming(from) is { } upcoming
+                    && (!next.TryGetValue(schedule.PointId, out ArmingChange? current) || upcoming.At < current.At))
                 {
-                    next[schedule.PointId] = new ArmingChange(schedule.Value == 1, at);
+                    next[schedule.PointId] = new ArmingChange(upcoming.Value == 1, upcoming.At);
                 }
             }
         }
