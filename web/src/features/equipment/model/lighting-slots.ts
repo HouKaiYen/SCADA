@@ -60,7 +60,7 @@ export function slotPoint(
       : slot === 'status'
         ? equipment.runPointId
         : slot === 'colorTemp'
-          ? equipment.colorTemp?.pointId
+          ? equipment.lighting?.colorTemp?.pointId
           : equipment.lighting?.dimmer?.pointId;
   return id ? points.find((point) => point.id === id) : undefined;
 }
@@ -99,15 +99,18 @@ function withSlot(
   pointId: string | undefined,
 ): Equipment {
   if (slot === 'status') return { ...equipment, runPointId: pointId };
+  const lighting: LightingConfig = equipment.lighting ?? {};
   if (slot === 'colorTemp')
     return {
       ...equipment,
-      colorTemp: {
-        ...(equipment.colorTemp ?? colorTempDefault),
-        pointId: pointId ?? '',
+      lighting: {
+        ...lighting,
+        colorTemp: {
+          ...(lighting.colorTemp ?? colorTempDefault),
+          pointId: pointId ?? '',
+        },
       },
     };
-  const lighting: LightingConfig = equipment.lighting ?? {};
   if (slot === 'switch')
     return { ...equipment, lighting: { ...lighting, switchPointId: pointId } };
   const dimmer = lighting.dimmer ?? {

@@ -140,6 +140,10 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         { Code: "invalidLighting", Field: "lighting.dimmer.pointId" } => "調光點位必須是此設備的可控制點位，且不能與開關控制相同",
         { Code: "invalidLighting", Field: "lighting.dimmer.range" } => "無段調光的最小值必須小於最大值",
         { Code: "invalidLighting", Field: "lighting.dimmer.steps" } => "按鍵調光需要 2 到 12 個檔位，名稱不超過 40 字，寫入的值不可重複",
+        { Code: "invalidLighting", Field: "lighting.colorTemp.mode" } => "色溫方式只能是無段或按鍵",
+        { Code: "invalidLighting", Field: "lighting.colorTemp.pointId" } => "色溫點位必須是此設備的可控制點位，且不能與開關控制或調光相同",
+        { Code: "invalidLighting", Field: "lighting.colorTemp.range" } => "無段色溫的最小寫入值必須小於最大寫入值，且兩端都要填對應的色溫",
+        { Code: "invalidLighting", Field: "lighting.colorTemp.steps" } => "按鍵色溫需要 2 到 12 個檔位，名稱不超過 40 字，每檔都要有色溫，寫入的值不可重複",
         _ => "點位設定不正確"
     };
 
@@ -195,6 +199,8 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
 
         List<DimmerStep> steps = await database.Set<DimmerStep>().AsNoTracking()
             .Where(step => step.EquipmentId == equipmentId).OrderBy(step => step.StepOrder).ToListAsync(token);
+        List<ColorTempStep> colorTempSteps = await database.Set<ColorTempStep>().AsNoTracking()
+            .Where(step => step.EquipmentId == equipmentId).OrderBy(step => step.StepOrder).ToListAsync(token);
         return new
         {
             switchPointId = row.SwitchPointId,
@@ -205,6 +211,16 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
                 min = row.DimmerMin,
                 max = row.DimmerMax,
                 steps = steps.Select(step => new { name = step.Name, value = step.Value })
+            },
+            colorTemp = row.ColorTempMode is null ? null : new
+            {
+                mode = row.ColorTempMode,
+                pointId = row.ColorTempPointId,
+                min = row.ColorTempMin,
+                max = row.ColorTempMax,
+                kelvinMin = row.ColorTempKelvinMin,
+                kelvinMax = row.ColorTempKelvinMax,
+                steps = colorTempSteps.Select(step => new { name = step.Name, value = step.Value, kelvin = step.Kelvin })
             }
         };
     }
@@ -436,7 +452,7 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         return problems;
     }
 
-    /// <summary>照明功能格：只有照明設備可設定；開關與調光須是該設備的可控制點位；調光方式、範圍與檔位須正確。</summary>
+    /// <summary>照明功能格：只有照明設備可設定；開關、調光與色溫須是該設備各自不同的可控制點位；方式、範圍與檔位須正確。</summary>
     private async Task<List<Problem>> ValidateLightingAsync(Guid equipmentId, PublishInput input, CancellationToken token)
     {
         List<Problem> problems = [];
@@ -460,6 +476,14 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         {
             problems.Add(new Problem(lighting.SwitchPointId, "invalidLighting", "lighting.switchPointId"));
         }
+        problems.AddRange(ValidateDimmer(lighting, Controllable));
+        problems.AddRange(ValidateColorTemp(lighting, Controllable));
+        return problems;
+    }
+
+    private static List<Problem> ValidateDimmer(LightingInput lighting, Func<Guid?, bool> controllable)
+    {
+        List<Problem> problems = [];
         if (lighting.Dimmer is not DimmerInput dimmer)
         {
             return problems;
@@ -470,7 +494,7 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
             problems.Add(new Problem(null, "invalidLighting", "lighting.dimmer.mode"));
             return problems;
         }
-        if (dimmer.PointId is not null && (!Controllable(dimmer.PointId) || dimmer.PointId == lighting.SwitchPointId))
+        if (dimmer.PointId is not null && (!controllable(dimmer.PointId) || dimmer.PointId == lighting.SwitchPointId))
         {
             problems.Add(new Problem(dimmer.PointId, "invalidLighting", "lighting.dimmer.pointId"));
         }
@@ -488,6 +512,43 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         }
         return problems;
     }
+
+    private static List<Problem> ValidateColorTemp(LightingInput lighting, Func<Guid?, bool> controllable)
+    {
+        List<Problem> problems = [];
+        if (lighting.ColorTemp is not ColorTempInput colorTemp)
+        {
+            return problems;
+        }
+
+        if (colorTemp.Mode is not ("stepless" or "steps"))
+        {
+            problems.Add(new Problem(null, "invalidLighting", "lighting.colorTemp.mode"));
+            return problems;
+        }
+        if (colorTemp.PointId is not null && (!controllable(colorTemp.PointId)
+            || colorTemp.PointId == lighting.SwitchPointId || colorTemp.PointId == lighting.Dimmer?.PointId))
+        {
+            problems.Add(new Problem(colorTemp.PointId, "invalidLighting", "lighting.colorTemp.pointId"));
+        }
+        if (colorTemp.Mode == "stepless"
+            && !(colorTemp.Min is double min && colorTemp.Max is double max && double.IsFinite(min) && double.IsFinite(max) && min < max
+                && IsKelvin(colorTemp.KelvinMin) && IsKelvin(colorTemp.KelvinMax)))
+        {
+            problems.Add(new Problem(null, "invalidLighting", "lighting.colorTemp.range"));
+        }
+        if (colorTemp.Mode == "steps"
+            && !(colorTemp.Steps is { Length: >= 2 and <= 12 } steps
+                && steps.All(step => step is { Value: double value } && double.IsFinite(value) && IsKelvin(step.Kelvin)
+                    && (step.Name ?? "").Trim().Length <= 40)
+                && steps.Select(step => step.Value).Distinct().Count() == steps.Length))
+        {
+            problems.Add(new Problem(null, "invalidLighting", "lighting.colorTemp.steps"));
+        }
+        return problems;
+    }
+
+    private static bool IsKelvin(double? value) => value is double kelvin && double.IsFinite(kelvin) && kelvin > 0;
 
     private static List<Problem> ValidateLinks(PublishInput input, HashSet<Guid> inputIds)
     {
@@ -773,6 +834,8 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         if (input.Lighting is LightingInput lighting)
         {
             DimmerInput? dimmer = lighting.Dimmer;
+            ColorTempInput? colorTemp = lighting.ColorTemp;
+            bool steplessTemp = colorTemp?.Mode == "stepless";
             database.Add(new EquipmentLighting
             {
                 EquipmentId = equipmentId,
@@ -780,12 +843,23 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
                 DimmerMode = dimmer?.Mode,
                 DimmerPointId = dimmer?.PointId,
                 DimmerMin = dimmer?.Mode == "stepless" ? dimmer.Min : null,
-                DimmerMax = dimmer?.Mode == "stepless" ? dimmer.Max : null
+                DimmerMax = dimmer?.Mode == "stepless" ? dimmer.Max : null,
+                ColorTempMode = colorTemp?.Mode,
+                ColorTempPointId = colorTemp?.PointId,
+                ColorTempMin = steplessTemp ? colorTemp!.Min : null,
+                ColorTempMax = steplessTemp ? colorTemp!.Max : null,
+                ColorTempKelvinMin = steplessTemp ? colorTemp!.KelvinMin : null,
+                ColorTempKelvinMax = steplessTemp ? colorTemp!.KelvinMax : null
             });
             if (dimmer?.Mode == "steps")
             {
                 database.AddRange(dimmer.Steps!.Select((step, index) =>
                     new DimmerStep(equipmentId, index, (step.Name ?? "").Trim(), step.Value!.Value)));
+            }
+            if (colorTemp?.Mode == "steps")
+            {
+                database.AddRange(colorTemp.Steps!.Select((step, index) =>
+                    new ColorTempStep(equipmentId, index, (step.Name ?? "").Trim(), step.Value!.Value, step.Kelvin!.Value)));
             }
         }
 

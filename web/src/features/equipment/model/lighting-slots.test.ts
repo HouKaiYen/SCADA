@@ -232,7 +232,7 @@ describe('色溫功能格', () => {
     const data = bound(withDimmer, 'colorTemp', 'hr2');
     const equipment = data.equipment[0];
     expect(equipment.lighting?.dimmer?.pointId).toBe('p1');
-    expect(equipment.colorTemp).toMatchObject({
+    expect(equipment.lighting?.colorTemp).toMatchObject({
       mode: 'stepless',
       pointId: 'p2',
       min: 0,
@@ -262,7 +262,7 @@ describe('色溫功能格', () => {
       'hr2',
     );
     const cleared = unbindSlot(both, both.equipment[0], 'colorTemp');
-    expect(cleared.equipment[0].colorTemp).toBeUndefined();
+    expect(cleared.equipment[0].lighting?.colorTemp).toBeUndefined();
     expect(cleared.equipment[0].lighting?.dimmer?.pointId).toBe('p1');
     expect(cleared.points.map(({ id }) => id)).toEqual(['p1']);
   });

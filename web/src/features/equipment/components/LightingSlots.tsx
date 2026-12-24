@@ -132,7 +132,7 @@ export function LightingSlots({
             )}
             {slot === 'colorTemp' && point && (
               <ColorTempConfigFields
-                config={equipment.colorTemp}
+                config={equipment.lighting?.colorTemp}
                 defaults={{
                   min: 0,
                   max: 100,
@@ -140,7 +140,11 @@ export function LightingSlots({
                   kelvinMax: 6500,
                   steps: defaultTempSteps,
                 }}
-                onChange={(next) => onChange({ colorTemp: next })}
+                onChange={(next) =>
+                  onChange({
+                    lighting: { ...equipment.lighting, colorTemp: next },
+                  })
+                }
               />
             )}
           </div>

@@ -36,6 +36,7 @@ export type ControlRecordView = ControlCommandView & {
 const reasons: Record<string, string> = {
   holiday: '假日例外',
   invalidTarget: '對象無效',
+  outOfRange: '超出設定的範圍',
   forbidden: '權限不足',
   superseded: '被後續指令覆蓋',
   writeFailed: '寫入失敗',

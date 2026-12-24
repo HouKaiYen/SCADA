@@ -133,7 +133,7 @@ export function groupCandidates(data: EquipmentData): GroupCandidate[] {
     if (!equipment || !point.writable) return [];
     const base = { equipment, point };
     const dimmer = equipment.lighting?.dimmer;
-    const colorTemp = equipment.colorTemp;
+    const colorTemp = equipment.lighting?.colorTemp;
     if (dimmer?.pointId === point.id) {
       if (dimmer.mode === 'steps') {
         const options = dimmer.steps.map(({ value, text }) => ({

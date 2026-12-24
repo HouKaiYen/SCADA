@@ -116,6 +116,8 @@ export type ColorTempConfig =
 export type LightingConfig = {
   readonly switchPointId?: string;
   readonly dimmer?: LightingDimmer;
+  /** 色溫；沒有色溫功能時為 undefined */
+  readonly colorTemp?: ColorTempConfig;
 };
 
 export type Equipment = {
@@ -143,10 +145,8 @@ export type Equipment = {
   readonly pinned?: boolean;
   /** 消防：此設備為受信總機 */
   readonly firePanel?: boolean;
-  /** 照明：開關控制與調光的點位綁定 */
+  /** 照明：開關控制、調光與色溫的點位綁定 */
   readonly lighting?: LightingConfig;
-  /** 【範例】照明色溫：設定方式同調光（無段或按鍵），暫存於瀏覽器，尚未送後端 */
-  readonly colorTemp?: ColorTempConfig;
   /** 能源管理的表：類型與所在通訊模組；模組的每個迴路為一顆表 */
   readonly meter?: {
     readonly kind: MeterKind;
@@ -641,14 +641,10 @@ export function removePoint(
         arranged.runPointId === pointId
           ? { ...arranged, runPointId: undefined }
           : arranged;
-      const cleared =
-        unrun.colorTemp?.pointId === pointId
-          ? { ...unrun, colorTemp: undefined }
-          : unrun;
-      const { lighting } = cleared;
-      if (!lighting) return cleared;
+      const { lighting } = unrun;
+      if (!lighting) return unrun;
       return {
-        ...cleared,
+        ...unrun,
         lighting: {
           ...lighting,
           switchPointId:
@@ -657,6 +653,10 @@ export function removePoint(
               : lighting.switchPointId,
           dimmer:
             lighting.dimmer?.pointId === pointId ? undefined : lighting.dimmer,
+          colorTemp:
+            lighting.colorTemp?.pointId === pointId
+              ? undefined
+              : lighting.colorTemp,
         },
       };
     }),

@@ -255,6 +255,8 @@
 
 .lighting-preview__dimmer input[type='range'] {
   width: 100%;
+  box-sizing: border-box;
+  padding: 0;
   min-width: 0;
   margin: 0;
 }

@@ -9,6 +9,7 @@ import {
   type AlarmLevel,
   type CodeState,
   type Decoding,
+  type ColorTempConfig,
   type LightingConfig,
   type Point,
 } from '../model/equipment';
@@ -302,16 +303,64 @@ export function fromPointBody(value: unknown, equipmentId: string): Point {
   };
 }
 
+function colorTempFromBody(value: unknown): ColorTempConfig | undefined {
+  const body = record(value);
+  const pointId = typeof body.pointId === 'string' ? body.pointId : '';
+  if (body.mode === 'stepless')
+    return {
+      mode: 'stepless',
+      pointId,
+      min: Number(body.min),
+      max: Number(body.max),
+      kelvinMin: Number(body.kelvinMin),
+      kelvinMax: Number(body.kelvinMax),
+    };
+  if (body.mode === 'steps')
+    return {
+      mode: 'steps',
+      pointId,
+      steps: list(body.steps).map((item) => {
+        const step = record(item);
+        return {
+          value: Number(step.value),
+          text: String(step.name ?? ''),
+          kelvin: Number(step.kelvin),
+        };
+      }),
+    };
+  return undefined;
+}
+
+function colorTempToBody(config: ColorTempConfig | undefined) {
+  if (!config) return null;
+  const { pointId, ...rest } = config;
+  return {
+    pointId: pointId || null,
+    ...(rest.mode === 'stepless'
+      ? rest
+      : {
+          mode: rest.mode,
+          steps: rest.steps.map(({ text, value, kelvin }) => ({
+            name: text,
+            value,
+            kelvin,
+          })),
+        }),
+  };
+}
+
 /** 照明功能格的伺服器內容換成前端的設定；null 為沒有設定（舊設備），每格都空為空物件。 */
 export function lightingFromBody(value: unknown): LightingConfig | undefined {
   if (value === null || value === undefined) return undefined;
   const body = record(value);
+  const colorTemp = colorTempFromBody(body.colorTemp ?? {});
   const dimmer = record(body.dimmer);
   const pointId = typeof dimmer.pointId === 'string' ? dimmer.pointId : '';
   const config: LightingConfig = {
     ...(typeof body.switchPointId === 'string' && {
       switchPointId: body.switchPointId,
     }),
+    ...(colorTemp && { colorTemp }),
   };
   if (dimmer.mode === 'stepless')
     return {
@@ -358,5 +407,6 @@ export function lightingToBody(lighting: LightingConfig | undefined) {
               }),
         }
       : null,
+    colorTemp: colorTempToBody(lighting.colorTemp),
   };
 }

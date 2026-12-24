@@ -503,7 +503,7 @@ export const lightingDimmers = (
     { min: 0, max: 100 },
   );
 
-/** 【範例】本樓層照明設備綁定的色溫；沒綁位址的設備沒有。 */
+/** 本樓層照明設備綁定的色溫；沒綁位址的設備沒有。 */
 export const lightingColorTemps = (
   data: EquipmentData,
   pageId: string,
@@ -515,7 +515,7 @@ export const lightingColorTemps = (
     pageId,
     live,
     online,
-    (equipment) => equipment.colorTemp,
+    (equipment) => equipment.lighting?.colorTemp,
     { min: 0, max: 100 },
   );
 
@@ -524,12 +524,14 @@ export type LightingEquipmentGroup = {
   readonly equipment: string;
   readonly switches: readonly LightingSwitch[];
   readonly dimmers: readonly LightingDimmer[];
+  readonly colorTemps: readonly LightingDimmer[];
 };
 
-/** 同一設備的開關與調光放在同一組（同一張卡片），依設備第一次出現的順序。 */
+/** 同一設備的開關、調光與色溫放在同一組（同一張卡片），依設備第一次出現的順序。 */
 export function groupByEquipment(
   switches: readonly LightingSwitch[],
   dimmers: readonly LightingDimmer[],
+  colorTemps: readonly LightingDimmer[] = [],
 ): LightingEquipmentGroup[] {
   const groups = new Map<string, LightingEquipmentGroup>();
   const of = (item: { equipmentId: string; equipment: string }) =>
@@ -538,6 +540,7 @@ export function groupByEquipment(
       equipment: item.equipment,
       switches: [],
       dimmers: [],
+      colorTemps: [],
     };
   for (const item of switches) {
     const group = of(item);
@@ -551,6 +554,13 @@ export function groupByEquipment(
     groups.set(item.equipmentId, {
       ...group,
       dimmers: [...group.dimmers, item],
+    });
+  }
+  for (const item of colorTemps) {
+    const group = of(item);
+    groups.set(item.equipmentId, {
+      ...group,
+      colorTemps: [...group.colorTemps, item],
     });
   }
   return [...groups.values()];

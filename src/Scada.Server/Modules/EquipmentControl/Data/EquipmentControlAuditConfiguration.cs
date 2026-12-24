@@ -24,7 +24,7 @@ internal sealed class EquipmentControlAuditConfiguration : IEntityTypeConfigurat
         entry.Property(item => item.Feedback).HasComment("實際值確認結果");
         entry.Property(item => item.ObservedValue).HasComment("實際值點位讀到的值");
         entry.Property(item => item.Reason).HasMaxLength(32).HasComment(
-            "未執行或失敗原因：holiday 假日例外、invalidTarget 對象或值無效、forbidden 權限不足、superseded 被同時的指令覆蓋、writeFailed 寫入失敗、timedOut 回饋逾時、missed 停機錯過、inputUnavailable 輸入資料不可用、oscillation 震盪暫停");
+            "未執行或失敗原因：holiday 假日例外、invalidTarget 對象或值無效、forbidden 權限不足、superseded 被同時的指令覆蓋、writeFailed 寫入失敗、timedOut 回饋逾時、missed 停機錯過、inputUnavailable 輸入資料不可用、oscillation 震盪暫停、outOfRange 超出設定範圍");
         entry.Property(item => item.Detail).HasComment("紀錄動作的文字，或未執行原因的補充說明");
         entry.Property(item => item.OverriddenById).HasComment("之後覆蓋本指令的指令識別碼；未被覆蓋為空");
         // 依對象查最近紀錄

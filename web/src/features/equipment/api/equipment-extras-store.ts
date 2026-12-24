@@ -1,4 +1,10 @@
-import type { Equipment, EquipmentData, Point } from '../model/equipment';
+import type {
+  ColorTempConfig,
+  Equipment,
+  EquipmentData,
+  Point,
+} from '../model/equipment';
+import { withSlots } from '../model/lighting-slots';
 
 /**
  * 伺服器還沒有對應欄位的設備與點位設定，暫存在瀏覽器：
@@ -9,8 +15,11 @@ const key = 'scada-preview-equipment-extras-v1';
 
 type EquipmentExtras = Pick<
   Equipment,
-  'placements' | 'alarmTarget' | 'alarmCameras' | 'meter' | 'colorTemp'
->;
+  'placements' | 'alarmTarget' | 'alarmCameras' | 'meter'
+> & {
+  /** 早期只存在瀏覽器的色溫；載入時併入照明設定，下次儲存後由伺服器保存 */
+  readonly colorTemp?: ColorTempConfig;
+};
 type PointExtras = Pick<Point, 'meterItem' | 'placements' | 'alarmTarget'>;
 
 export type Extras = {
@@ -80,9 +89,8 @@ export function splitExtras(data: Data): { core: Data; extras: Extras } {
   const equipmentExtras: Record<string, EquipmentExtras> = {};
   const pointExtras: Record<string, PointExtras> = {};
   const equipment = data.equipment.map((item) => {
-    const { placements, alarmTarget, alarmCameras, meter, colorTemp, ...core } =
-      item;
-    const extra = { placements, alarmTarget, alarmCameras, meter, colorTemp };
+    const { placements, alarmTarget, alarmCameras, meter, ...core } = item;
+    const extra = { placements, alarmTarget, alarmCameras, meter };
     if (present(extra)) equipmentExtras[item.id] = extra;
     return core;
   });
@@ -106,11 +114,23 @@ export function mergeExtras(data: Data, extras: Extras = loadExtras()): Data {
           Object.entries(value).filter(([, item]) => item !== undefined),
         )
       : {};
+  const pointIds = new Set(data.points.map(({ id }) => id));
   return {
-    equipment: data.equipment.map((item) => ({
-      ...item,
-      ...strip(extras.equipment[item.id]),
-    })),
+    equipment: data.equipment.map((item) => {
+      const { colorTemp, ...extra } = extras.equipment[item.id] ?? {};
+      return {
+        ...item,
+        ...strip(extra),
+        ...(colorTemp &&
+          !item.lighting?.colorTemp &&
+          pointIds.has(colorTemp.pointId) && {
+            lighting: {
+              ...withSlots(item, data.points).lighting,
+              colorTemp,
+            },
+          }),
+      };
+    }),
     points: data.points.map((item) => ({
       ...item,
       ...strip(extras.points[item.id]),

@@ -34,6 +34,7 @@ describe('控制紀錄', () => {
 
   it.each([
     ['skipped', null, 'holiday', '未執行（假日例外）'],
+    ['rejected', null, 'outOfRange', '未執行（超出設定的範圍）'],
     ['skipped', null, 'invalidTarget', '未執行（對象無效）'],
     ['rejected', null, 'forbidden', '未執行（權限不足）'],
     ['superseded', null, 'superseded', '未執行（被後續指令覆蓋）'],
