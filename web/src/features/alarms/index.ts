@@ -11,6 +11,7 @@ export { AlarmMonitor } from './components/AlarmMonitor';
 export { AlarmOverview } from './components/AlarmOverview';
 export { AlarmReactionTable } from './components/AlarmReactionTable';
 export { AlarmStateNotice } from './components/AlarmStateNotice';
+export { AlarmFlash, AlarmToast, AlarmToasts } from './components/AlarmToast';
 export { usePointAlarms } from './hooks/use-point-alarms';
 export { highestAlarmLevel, type PointAlarm } from './model/point-alarms';
 export { AlarmTrial, type Trial } from './components/AlarmTrial';

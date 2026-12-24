@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import type { AlarmLevel } from '@/features/equipment';
 import { playAlarmSound } from '../model/alarm-sound';
 import type { AlarmReaction } from '../api/alarm-store';
+import { AlarmFlash, AlarmToast, AlarmToasts } from './AlarmToast';
 
 export type Trial = {
   readonly level: AlarmLevel;
@@ -24,13 +25,8 @@ export function AlarmTrial({
   reaction: AlarmReaction;
   onClose: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const { popup, sound, jump } = reaction;
-  useEffect(() => {
-    if (popup) dialog.current?.showModal();
-    return playAlarmSound(sound);
-  }, [popup, sound]);
-  const acknowledge = () => dialog.current?.close();
+  useEffect(() => playAlarmSound(sound), [sound]);
 
   if (!popup)
     return (
@@ -39,7 +35,7 @@ export function AlarmTrial({
           {trial.level}
         </span>
         <span>
-          {trial.title}：不跳出視窗，只列入即時警報
+          {trial.title}：不顯示通知，只列入即時警報
           {sound !== 'none' && '並發出聲音'}
           {jump && trial.href && `，畫面自動切到 ${trial.page}`}。
         </span>
@@ -54,41 +50,26 @@ export function AlarmTrial({
       </p>
     );
   return (
-    <dialog
-      ref={dialog}
-      className="alarm-popup"
-      data-level={trial.level}
-      aria-labelledby="alarm-popup-title"
-      onClose={onClose}
-    >
-      <p className="alarm-popup__level">
-        <span className="alarm-badge" data-level={trial.level}>
-          {trial.level}
-        </span>
-        試播
-      </p>
-      <h3 id="alarm-popup-title">{trial.title}</h3>
-      {trial.sources && (
-        <>
-          <p>觸發點位</p>
-          <ul>
-            {trial.sources.map((source) => (
-              <li key={source}>{source}</li>
-            ))}
-          </ul>
-        </>
-      )}
-      {jump && trial.href && (
-        <p>
-          同時將畫面切到「{trial.page}」。{' '}
-          <a href={trial.href} target="_blank" rel="noreferrer">
-            前往
-          </a>
-        </p>
-      )}
-      <button type="button" className="primary" onClick={acknowledge}>
-        結束試播{sound === 'repeat' && '並停止聲音'}
-      </button>
-    </dialog>
+    <>
+      <AlarmFlash level={trial.level} />
+      <AlarmToasts>
+        <AlarmToast
+          level={trial.level}
+          label="試播"
+          title={trial.title}
+          href={trial.href}
+          newTab
+          onClose={onClose}
+          actions={
+            <button type="button" className="primary" onClick={onClose}>
+              結束試播{sound === 'repeat' && '並停止聲音'}
+            </button>
+          }
+        >
+          {trial.sources && <span>觸發點位：{trial.sources.join('、')}</span>}
+          {jump && trial.href && <span>同時將畫面切到「{trial.page}」。</span>}
+        </AlarmToast>
+      </AlarmToasts>
+    </>
   );
 }

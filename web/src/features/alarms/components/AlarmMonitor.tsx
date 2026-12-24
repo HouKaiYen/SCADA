@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { sessionQuery } from '@/features/auth';
+import type { AlarmLevel } from '@/features/equipment';
 import { useRealtime } from '@/shared/realtime';
 import { activeAlarmsQuery, alarmsKey } from '../api/alarm-queries';
 import { loadReactions } from '../api/alarm-store';
@@ -8,35 +10,71 @@ import { useAcknowledgeAlarm } from '../hooks/use-acknowledge-alarm';
 import { useAlarmEvents } from '../hooks/use-alarm-events';
 import { reactionLevel, type AlarmEvent } from '../model/alarm-event';
 import { playAlarmSound } from '../model/alarm-sound';
-import {
-  applyAlarmEvent,
-  keepUnacknowledged,
-  repeatingSound,
-} from '../model/ringing';
+import { jumpHref } from '../model/auto-jump';
+import { loadHandled, markHandled } from '../model/handled-alarms';
+import { applyAlarmEvent, catchUp, repeatingSound } from '../model/ringing';
+import { AlarmFlash, AlarmToast, AlarmToasts } from './AlarmToast';
 import './preview-alarms.css';
 
+/** 同時最多顯示幾則通知，其餘以連結列出則數 */
+const visibleToasts = 3;
+
 /**
- * 監控區常駐：收到警報事件時依等級彈窗、播放警報聲，並讓警報清單重新讀取。
- * 任何人確認後停止該警報的彈窗與聲音；斷線恢復後以即時警報清單收斂。
+ * 監控區常駐：收到警報事件時依等級閃爍畫面四周、在右下角通知並播放警報聲，並讓警報清單重新讀取。
+ * 任何人確認後停止該警報的通知與聲音；開啟頁面與斷線恢復後以即時警報清單補齊錯過的警報。
  */
 export function AlarmMonitor() {
   const client = useQueryClient();
   const connection = useRealtime();
   const [ringing, setRinging] = useState<readonly AlarmEvent[]>([]);
+  const [flash, setFlash] = useState<AlarmLevel>();
+  const latest = useRef(ringing);
+  useEffect(() => {
+    latest.current = ringing;
+  });
   const refresh = () => void client.invalidateQueries({ queryKey: alarmsKey });
+
+  const remind = (alarm: AlarmEvent) => {
+    const level = reactionLevel(alarm.level);
+    const { popup, sound } = loadReactions()[level];
+    // 閃爍中再發生警報時不重新開始，避免連續警報造成不停閃爍
+    if (popup) setFlash((current) => current ?? level);
+    if (sound === 'once') playAlarmSound('once');
+  };
 
   useAlarmEvents((event) => {
     refresh();
     const reactions = loadReactions();
     setRinging((current) => applyAlarmEvent(current, event, reactions));
-    if (
-      event.change === 'raised' &&
-      reactions[reactionLevel(event.level)].sound === 'once'
-    )
-      playAlarmSound('once');
+    if (event.change === 'acknowledged') markHandled(event.id);
+    if (event.change === 'raised') remind(event);
+  });
+
+  const synchronize = useRef(() => {});
+  useEffect(() => {
+    synchronize.current = () => {
+      const known = new Set(latest.current.map(({ id }) => id));
+      client
+        .fetchQuery({ ...activeAlarmsQuery, staleTime: 0 })
+        .then((active) => {
+          const next = catchUp(latest.current, active, {
+            reactions: loadReactions(),
+            handled: loadHandled(),
+            known,
+          });
+          const present = new Set(latest.current.map(({ id }) => id));
+          setRinging(next);
+          // 錯過的警報依最急迫的一則提醒一次
+          const missed = next.find(({ id }) => !present.has(id));
+          if (missed) remind(missed);
+        })
+        // 讀取失敗由 AlarmStateNotice 提示
+        .catch(() => undefined);
+    };
   });
 
   useEffect(() => {
+    synchronize.current();
     if (!connection) return;
     const cleanups = [
       connection.on(
@@ -45,12 +83,7 @@ export function AlarmMonitor() {
       ),
       connection.onReconnected(() => {
         void client.invalidateQueries({ queryKey: alarmsKey });
-        void client
-          .fetchQuery({ ...activeAlarmsQuery, staleTime: 0 })
-          .then((active) =>
-            setRinging((current) => keepUnacknowledged(current, active)),
-          )
-          .catch(() => undefined);
+        synchronize.current();
       }),
     ];
     return () => cleanups.forEach((cleanup) => cleanup());
@@ -62,78 +95,77 @@ export function AlarmMonitor() {
   const shown = ringing.filter(
     ({ level }) => loadReactions()[reactionLevel(level)].popup,
   );
-  const drop = (id: string) =>
+  const drop = (id: string) => {
+    markHandled(id);
     setRinging((current) => current.filter((item) => item.id !== id));
-  return shown[0] ? (
-    <AlarmPopup
-      key={shown[0].id}
-      alarm={shown[0]}
-      waiting={shown.length - 1}
-      onDone={() => drop(shown[0].id)}
-    />
-  ) : null;
+  };
+  const waiting = shown.length - visibleToasts;
+  return (
+    <>
+      {flash && <AlarmFlash level={flash} onDone={() => setFlash(undefined)} />}
+      {shown.length > 0 && (
+        <AlarmToasts>
+          {shown.slice(0, visibleToasts).map((alarm) => (
+            <EventToast
+              key={alarm.id}
+              alarm={alarm}
+              onDone={() => drop(alarm.id)}
+            />
+          ))}
+          {waiting > 0 && (
+            <Link className="alarm-toasts__more" to="/monitoring/alarms">
+              另有 {waiting} 則，查看即時警報
+            </Link>
+          )}
+        </AlarmToasts>
+      )}
+    </>
+  );
 }
 
-function AlarmPopup({
+function EventToast({
   alarm,
-  waiting,
   onDone,
 }: {
   alarm: AlarmEvent;
-  waiting: number;
   onDone: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const { data: session } = useQuery(sessionQuery);
   const acknowledge = useAcknowledgeAlarm(onDone);
-  useEffect(() => {
-    dialog.current?.showModal?.();
-  }, []);
   const level = reactionLevel(alarm.level);
   const place = [alarm.pageName, alarm.equipmentName].filter(Boolean);
   return (
-    <dialog
-      ref={dialog}
-      className="alarm-popup"
-      data-level={level}
-      aria-labelledby="alarm-event-title"
-      onCancel={(event) => {
-        event.preventDefault();
-        onDone();
-      }}
+    <AlarmToast
+      level={level}
+      badge={alarm.level ?? '未分級'}
+      title={alarm.text}
+      href={alarm.href ? jumpHref(alarm.href) : '/monitoring/alarms'}
+      onClose={onDone}
+      actions={
+        session?.canControl && (
+          <>
+            <button
+              type="button"
+              className="primary"
+              disabled={acknowledge.isPending}
+              onClick={() => acknowledge.mutate(alarm.id)}
+            >
+              確認警報
+            </button>
+            {acknowledge.isError && (
+              <span className="field-error" role="alert">
+                確認失敗，請再試一次。
+              </span>
+            )}
+          </>
+        )
+      }
     >
-      <p className="alarm-popup__level">
-        <span className="alarm-badge" data-level={level}>
-          {alarm.level ?? '未分級'}
-        </span>
-        警報發生{waiting > 0 && `（另有 ${waiting} 則）`}
-      </p>
-      <h3 id="alarm-event-title">{alarm.text}</h3>
-      <p>
+      <span>
         {new Date(alarm.raisedAt).toLocaleString('zh-TW')}
         {place.length > 0 && ` · ${place.join('／')}`}
-      </p>
-      {alarm.rule && <p>由連動觸發：{alarm.rule}</p>}
-      {acknowledge.isError && (
-        <p className="field-error" role="alert">
-          確認失敗，請再試一次。
-        </p>
-      )}
-      <div className="actions">
-        {session?.canControl && (
-          <button
-            type="button"
-            className="primary"
-            disabled={acknowledge.isPending}
-            onClick={() => acknowledge.mutate(alarm.id)}
-          >
-            確認警報
-          </button>
-        )}
-        <button type="button" onClick={onDone}>
-          關閉
-        </button>
-      </div>
-    </dialog>
+      </span>
+      {alarm.rule && <span>由連動觸發：{alarm.rule}</span>}
+    </AlarmToast>
   );
 }

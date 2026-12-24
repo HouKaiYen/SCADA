@@ -7,6 +7,7 @@ import {
 } from '@/features/alarms';
 import { PageBarSlotContext } from '@/shared/ui';
 import { PreviewMonitoringNavigation } from './PreviewMonitoringNavigation';
+import { showsAlarmNotice } from './alarm-notice-pages';
 
 type Crumb = { label: string; href?: string };
 
@@ -172,7 +173,7 @@ export function PreviewWorkspace({
         </nav>
         {showMonitoringBar && <PreviewMonitoringNavigation path={path} />}
       </header>
-      {monitoring && <AlarmMonitor />}
+      {showsAlarmNotice(path) && <AlarmMonitor />}
       {monitoring && <AlarmStateNotice />}
       <main className="content">
         <PageBarSlotContext.Provider value={pageBarSlot}>
