@@ -32,6 +32,7 @@ const viewable = [
   'GET /api/site/configuration',
   'GET /api/site/plans/{id}',
   'GET /api/subsystem-graphics/{subsystemId}/pages/{pageId}',
+  'GET /api/subsystem-graphics/{subsystemId}/pages/{pageId}/board',
   'GET /api/subsystem-graphics/{subsystemId}/settings',
   'GET /api/virtual-buttons',
   'GET /api/virtual-buttons/{id}',
