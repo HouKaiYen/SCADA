@@ -1,9 +1,14 @@
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
+import { LoadError, LoadingBlock } from '@/shared/ui';
+import { loadOperations } from '../api/operation-source';
 import {
-  filterRecords,
-  loadRecords,
+  actionText,
+  reasonText,
+  resultNames,
   results,
   sourceNames,
+  sources,
   type OperationResult,
   type OperationSource,
   type RecordFilter,
@@ -22,9 +27,16 @@ const timeText = (iso: string) =>
 /** 操作類：手動、排程與連動的每一次操作與結果，含該執行卻未執行的情況。 */
 export function OperationLog() {
   const id = useId();
-  const [records] = useState(loadRecords);
   const [filter, setFilter] = useState<RecordFilter>({});
-  const shown = filterRecords(records, filter);
+  const list = useInfiniteQuery({
+    queryKey: ['operation-log', filter],
+    queryFn: ({ pageParam }) => loadOperations(filter, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.next ?? undefined,
+    placeholderData: keepPreviousData,
+    refetchInterval: 15_000,
+  });
+  const shown = list.data?.pages.flatMap(({ items }) => items) ?? [];
   const set = (next: Partial<RecordFilter>) =>
     setFilter({ ...filter, ...next });
 
@@ -47,7 +59,7 @@ export function OperationLog() {
             }
           >
             <option value="">全部</option>
-            {(['manual', 'schedule', 'rule'] as const).map((source) => (
+            {sources.map((source) => (
               <option key={source} value={source}>
                 {sourceNames[source]}
               </option>
@@ -69,7 +81,7 @@ export function OperationLog() {
             <option value="">全部</option>
             {results.map((result) => (
               <option key={result} value={result}>
-                {result}
+                {resultNames[result]}
               </option>
             ))}
           </select>
@@ -106,56 +118,84 @@ export function OperationLog() {
           清除條件
         </button>
       </div>
-      <p className="operation-log__count" aria-live="polite">
-        共 {shown.length} 筆
-      </p>
-      <table className="operation-log__table">
-        <thead>
-          <tr>
-            <th scope="col">時間</th>
-            <th scope="col">來源</th>
-            <th scope="col">操作人／名稱</th>
-            <th scope="col">對象</th>
-            <th scope="col">動作</th>
-            <th scope="col">結果</th>
-          </tr>
-        </thead>
-        <tbody>
-          {shown.map((record) => (
-            <tr key={record.id} data-result={record.result}>
-              <td>{timeText(record.time)}</td>
-              <td>
-                <span
-                  className="operation-log__source"
-                  data-source={record.source}
-                >
-                  {sourceNames[record.source]}
-                </span>
-              </td>
-              <td>{record.actor}</td>
-              <td>{record.target}</td>
-              <td>{record.action}</td>
-              <td>
-                <span
-                  className="operation-log__result"
-                  data-result={record.result}
-                >
-                  {record.result}
-                </span>
-                {record.scheduledAt && (
-                  <small>原定 {timeText(record.scheduledAt)}</small>
-                )}
-                {record.reason && <small>{record.reason}</small>}
-              </td>
-            </tr>
-          ))}
-          {shown.length === 0 && (
-            <tr>
-              <td colSpan={6}>沒有符合條件的紀錄。</td>
-            </tr>
+      {!list.data ? (
+        list.isError ? (
+          <LoadError
+            what="操作紀錄"
+            error={list.error}
+            onRetry={() => void list.refetch()}
+          />
+        ) : (
+          <LoadingBlock what="操作紀錄" minHeight={200} />
+        )
+      ) : (
+        <>
+          <p className="operation-log__count" aria-live="polite">
+            {list.hasNextPage
+              ? `已列出 ${shown.length} 筆，還有更早的紀錄`
+              : `共 ${shown.length} 筆`}
+          </p>
+          <table className="operation-log__table">
+            <thead>
+              <tr>
+                <th scope="col">時間</th>
+                <th scope="col">來源</th>
+                <th scope="col">操作人／名稱</th>
+                <th scope="col">對象</th>
+                <th scope="col">動作</th>
+                <th scope="col">結果</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((record) => {
+                const reason = reasonText(record);
+                return (
+                  <tr key={record.id} data-result={resultNames[record.result]}>
+                    <td>{timeText(record.at)}</td>
+                    <td>
+                      <span
+                        className="operation-log__source"
+                        data-source={record.source}
+                      >
+                        {sourceNames[record.source]}
+                      </span>
+                    </td>
+                    <td>{record.actor}</td>
+                    <td>{record.target}</td>
+                    <td>{actionText(record)}</td>
+                    <td>
+                      <span
+                        className="operation-log__result"
+                        data-result={resultNames[record.result]}
+                      >
+                        {resultNames[record.result]}
+                      </span>
+                      {record.scheduledAt && (
+                        <small>原定 {timeText(record.scheduledAt)}</small>
+                      )}
+                      {reason && <small>{reason}</small>}
+                    </td>
+                  </tr>
+                );
+              })}
+              {shown.length === 0 && (
+                <tr>
+                  <td colSpan={6}>沒有符合條件的紀錄。</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+          {list.hasNextPage && (
+            <button
+              type="button"
+              disabled={list.isFetchingNextPage}
+              onClick={() => void list.fetchNextPage()}
+            >
+              {list.isFetchingNextPage ? '讀取中…' : '載入更早的紀錄'}
+            </button>
           )}
-        </tbody>
-      </table>
+        </>
+      )}
     </div>
   );
 }

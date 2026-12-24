@@ -23,7 +23,6 @@ import {
   setScheduleEnabled,
   type Schedule,
 } from '../api/schedule-api';
-import { recordScheduleChange } from '../api/schedule-changes';
 import { emptySchedule } from '../model/new-schedule';
 import type { ScheduleTarget } from '../model/schedule';
 import { scheduleCatalog } from '../model/schedule-catalog';
@@ -166,7 +165,6 @@ export function Schedules({ mode }: { mode: EditMode }) {
       setScheduleEnabled(target.id, target.revision, enabled),
     );
     if (!done) return;
-    recordScheduleChange(target.name, enabled ? '啟用' : '停用');
     setNotice(`已${enabled ? '啟用' : '停用'}「${target.name}」。`);
   }
 
@@ -179,7 +177,6 @@ export function Schedules({ mode }: { mode: EditMode }) {
       if (publish) await publishSchedule(id, revision);
     });
     if (!done) return undefined;
-    if (publish) recordScheduleChange(name, request.change);
     return client
       .getQueryData(schedulesQuery.queryKey)
       ?.find((item) => item.id === id);
