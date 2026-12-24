@@ -45,7 +45,7 @@ export function formatPercent(percent: number) {
 
 export function formatHours(minutes: number) {
   const hours = Math.floor(minutes / 60);
-  return `${hours.toLocaleString('en-US')} 小時 ${minutes % 60} 分`;
+  return `${hours.toLocaleString('en-US')} 小時 ${Math.floor(minutes % 60)} 分`;
 }
 
 function statesOf({ decode, onText }: Point) {

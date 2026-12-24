@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
   type Equipment,
@@ -5,6 +6,7 @@ import {
   siteInfo,
 } from '@/features/equipment';
 import { orderedSubsystems } from '@/features/subsystems';
+import { LoadError, LoadingBlock } from '@/shared/ui';
 import {
   bindingErrors,
   hasSignal,
@@ -15,7 +17,7 @@ import {
   type Signal,
   type SignalOption,
 } from '../model/reliability';
-import { loadBindings, saveBindings } from '../api/reliability-store';
+import { bindingsQuery, useSaveReliability } from '../api/reliability-queries';
 import './reliability.css';
 
 const signalKey = ({ pointId, value }: Signal) =>
@@ -90,10 +92,10 @@ function EquipmentRow({
           {equipment.name}
         </label>
       </th>
-      <td>{place}</td>
+      <td data-label="位置">{place}</td>
       {binding ? (
         <>
-          <td>
+          <td data-label="運轉點位">
             <SignalSelect
               label={`${equipment.name} 運轉點位`}
               options={options}
@@ -102,7 +104,7 @@ function EquipmentRow({
               onChange={(run) => onChange({ ...binding, run })}
             />
           </td>
-          <td>
+          <td data-label="過載點位">
             <SignalSelect
               label={`${equipment.name} 過載點位`}
               options={options}
@@ -123,14 +125,38 @@ function EquipmentRow({
   );
 }
 
+const sameBinding = (a: ReliabilityBinding, b?: ReliabilityBinding) =>
+  b !== undefined && JSON.stringify(a) === JSON.stringify(b);
+
 /** 工程區：勾選納入分析的設備，並指定運轉與過載點位。 */
 export function ReliabilityEditor() {
+  const saved = useQuery(bindingsQuery);
+  if (saved.data) return <ReliabilityForm saved={saved.data} />;
+  return (
+    <section className="panel reliability">
+      <h2>選擇分析設備</h2>
+      {saved.isError ? (
+        <LoadError
+          what="可靠度設定"
+          error={saved.error}
+          onRetry={() => void saved.refetch()}
+        />
+      ) : (
+        <LoadingBlock what="可靠度設定" minHeight={200} />
+      )}
+    </section>
+  );
+}
+
+function ReliabilityForm({ saved }: { saved: ReliabilityBindings }) {
   const [{ equipment, points }] = useState(loadEquipmentData);
   const [site] = useState(siteInfo);
-  const [bindings, setBindings] = useState(loadBindings);
+  // 尚未修改時跟著伺服器的內容
+  const [draft, setDraft] = useState<ReliabilityBindings>();
+  const bindings = draft ?? saved;
+  const save = useSaveReliability();
   const [subsystemId, setSubsystemId] = useState('');
   const [attempted, setAttempted] = useState(false);
-  const [dirty, setDirty] = useState(false);
   const [status, setStatus] = useState('');
 
   const subsystemIds = orderedSubsystems()
@@ -141,9 +167,10 @@ export function ReliabilityEditor() {
   );
   const selected = equipment.filter(({ id }) => bindings[id]);
 
+  const dirty = draft !== undefined;
+
   function update(next: ReliabilityBindings) {
-    setBindings(next);
-    setDirty(true);
+    setDraft(next);
     setStatus('');
   }
 
@@ -154,7 +181,7 @@ export function ReliabilityEditor() {
     update(next);
   }
 
-  function save() {
+  function submit() {
     const invalid = selected.filter(
       ({ id }) =>
         Object.keys(bindingErrors(bindings[id], signalOptions(id, points)))
@@ -168,12 +195,26 @@ export function ReliabilityEditor() {
       );
       return;
     }
-    saveBindings(
-      Object.fromEntries(selected.map(({ id }) => [id, bindings[id]])),
+    setStatus('');
+    save.mutate(
+      {
+        saved: selected
+          .filter(({ id }) => !sameBinding(bindings[id], saved[id]))
+          .map(
+            ({ id }) =>
+              [id, bindings[id] as Required<ReliabilityBinding>] as const,
+          ),
+        removed: Object.keys(saved).filter((id) => !bindings[id]),
+      },
+      {
+        onSuccess: () => {
+          setDraft(undefined);
+          setAttempted(false);
+          setStatus('已儲存，監控區的可靠度分析會列出這些設備。');
+        },
+        onError: (error) => setStatus(`儲存失敗：${error.message}`),
+      },
     );
-    setAttempted(false);
-    setDirty(false);
-    setStatus('已儲存，監控區的可靠度分析會列出這些設備。');
   }
 
   return (
@@ -181,7 +222,7 @@ export function ReliabilityEditor() {
       className="panel reliability"
       onSubmit={(event) => {
         event.preventDefault();
-        save();
+        submit();
       }}
     >
       <h2>選擇分析設備</h2>
@@ -230,8 +271,8 @@ export function ReliabilityEditor() {
         </table>
       </div>
       <div className="reliability__actions">
-        <button className="primary" disabled={!dirty}>
-          儲存可靠度設定
+        <button className="primary" disabled={!dirty || save.isPending}>
+          {save.isPending ? '儲存中…' : '儲存可靠度設定'}
         </button>
         <output aria-live="polite">
           {status || (dirty ? '有未儲存的變更。' : '')}
