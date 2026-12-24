@@ -9,14 +9,14 @@ import { roleBody } from './role-fixtures.mjs';
  * 未授權訂閱被拒、切換畫面取代前一個訂閱、畫面內容變更時通知重新讀取快照。
  * 點位總表與能源電表頁的情境等 add-point-board-pages、能源表設備的後端完成後補上。
  */
-export async function verifyRealtimeScreens(database, url, administrator, { pointId }) {
+export async function verifyRealtimeScreens(database, url, administrator, { pointId: sourceId }) {
   const api = (path, cookie = administrator, method = 'GET', body) => fetch(url + path, {
     method, headers: { Cookie: cookie, 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   // 沿用子系統頁面訂閱情境交回的模擬點位
   const { rows: [{ address }] } = await database.query(
-    'SELECT address FROM scada_point_bindings WHERE point_id = $1', [pointId]);
+    'SELECT address FROM scada_point_bindings WHERE point_id = $1', [sourceId]);
   const change = async value => {
     assert.equal((await api('/api/simulator/' + address, administrator, 'PUT', { value })).status, 204);
   };
@@ -37,15 +37,17 @@ export async function verifyRealtimeScreens(database, url, administrator, { poin
   const equipment = crypto.randomUUID();
   assert.equal((await api('/api/equipment', administrator, 'POST',
     { id: equipment, name: 'EF-screen', subsystemId: subsystem, pageId: a })).status, 201);
-  const { rows: [other] } = await database.query(
-    `INSERT INTO scada_points (device_id, name, enabled) SELECT device_id, 'EF-other', false FROM scada_points WHERE id = $1
-     RETURNING id`, [pointId]);
-  await database.query(
-    `INSERT INTO scada_equipment_points (point_id, equipment_id, display_order, off_text, on_text, unit)
-     VALUES ($1, $2, 1, '', '', '')`, [other.id, equipment]);
-  await database.query(
-    `INSERT INTO scada_equipment_points (point_id, equipment_id, display_order, off_text, on_text, unit)
-     VALUES ($1, $2, 0, '', '', '')`, [pointId, equipment]);
+  // 同一台設備的兩個點位，都由模擬點位直接換算；沒有解碼設定的點位不會出現在快照
+  const { rows: [{ device_id: deviceId }] } = await database.query('SELECT device_id FROM scada_points WHERE id = $1', [sourceId]);
+  const [pointId, other] = [crypto.randomUUID(), crypto.randomUUID()];
+  for (const [order, id] of [pointId, other].entries()) {
+    const decoded = await api('/api/points/' + id + '/decoding', administrator, 'PUT',
+      { revision: 0, deviceId, name: 'EF-' + order, rule: { mode: 'registers', sources: [sourceId], format: 'uInt16' } });
+    assert.ok(decoded.ok, await decoded.text());
+    await database.query(
+      `INSERT INTO scada_equipment_points (point_id, equipment_id, display_order, off_text, on_text, unit)
+       VALUES ($1, $2, $3, '', '', '')`, [id, equipment, order]);
+  }
 
   const saveRole = async subsystems => {
     assert.equal((await api('/api/roles/graphic-test', administrator, 'PUT',
@@ -61,11 +63,11 @@ export async function verifyRealtimeScreens(database, url, administrator, { poin
   const update = 'ScreenPointSamplesChanged';
   const received = (client, value) => client.messages.some(frame => frame.target === update
     && frame.arguments[0].changes.some(item => item.value === value));
-  const expect = async (client, screen, value) => {
+  const expect = async (client, screen, value, points = [pointId, other]) => {
     const frame = await client.wait(item => item.target === update
       && item.arguments[0].changes.some(sample => sample.value === value));
     assert.equal(frame.arguments[0].screen, screen);
-    assert.deepEqual(frame.arguments[0].changes.map(sample => sample.pointId), [pointId]);
+    assert.deepEqual(frame.arguments[0].changes.map(sample => sample.pointId).sort(), points.toSorted());
   };
   const sockets = [];
   const connect = async cookie => {
@@ -82,6 +84,8 @@ export async function verifyRealtimeScreens(database, url, administrator, { poin
     assert.ok((await operator.call('SubscribeScreen', 'overview-unknown')).error);
     assert.equal((await operator.call('SubscribeScreen', screenA)).error, undefined);
     assert.equal((await engineer.call('SubscribeScreen', screenB)).error, undefined);
+    // 訂閱前仍會收到全域通知（換算點位的第一次讀值），只看訂閱之後的
+    operator.messages.length = 0;
 
     await change(91);
     await expect(operator, screenA, 91);
@@ -146,7 +150,7 @@ export async function verifyRealtimeScreens(database, url, administrator, { poin
       [[[pointId]], [], [pointId]]);
     assert.deepEqual(single.samples.map(sample => sample.pointId), [pointId]);
     await change(97);
-    await expect(operator, screenA, 97);
+    await expect(operator, screenA, 97, [pointId]);
     await place(path + '/points/' + pointId, []);
     console.log('PASS: realtime-screens / equipment and points placed on other pages are shown and pushed there');
 
@@ -161,7 +165,7 @@ export async function verifyRealtimeScreens(database, url, administrator, { poin
     await operator.wait(entry => entry.target === 'ScreenSnapshotRequired');
     assert.deepEqual((await snapshot(screenBoard)).equipment.map(entry => entry.points.map(point => point.id)), [[pointId]]);
     await change(98);
-    await expect(operator, screenBoard, 98);
+    await expect(operator, screenBoard, 98, [pointId]);
     console.log('PASS: realtime-screens / point board shows and receives its items');
 
     // 撤權：不再推送，重新訂閱被拒
@@ -178,7 +182,6 @@ export async function verifyRealtimeScreens(database, url, administrator, { poin
     await saveRole([{ id: subsystem, actions: ['view'] }]);
     await database.query('DELETE FROM scada_equipment_points WHERE equipment_id = $1', [equipment]);
     await database.query('DELETE FROM scada_equipment WHERE id = $1', [equipment]);
-    await database.query('DELETE FROM scada_points WHERE id = $1', [other.id]);
     await database.query('DELETE FROM site_subsystem_pages WHERE page_id = ANY($1)', [[a, b, board]]);
     await database.query('DELETE FROM site_pages WHERE id = ANY($1)', [[a, b, board]]);
     if (previous) await database.query('UPDATE site_subsystems SET enabled = $2 WHERE id = $1', [subsystem, previous.enabled]);
