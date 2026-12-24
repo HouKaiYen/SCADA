@@ -108,7 +108,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
             if (request.Kind == EquipmentControlKind.Arming)
             {
                 // 警報開關只更新 SCADA 保存的狀態，不進入通訊設備的寫入流程
-                if (await PointArmingControl.PrepareAsync(database, access, audit, index, request, token) is { } arming)
+                if (await PointArmingControl.PrepareAsync(database, access, audit, request, token) is { } arming)
                 {
                     armings.Add(arming);
                 }
@@ -122,7 +122,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
 
             if (modbusTargets.TryGetValue(request.PointId, out ModbusTarget? equipmentTarget))
             {
-                Prepared? planned = await PrepareModbusAsync(database, access, equipmentTarget, audit, index, request, token);
+                Prepared? planned = await PrepareModbusAsync(database, access, equipmentTarget, audit, request, token);
                 if (planned is null)
                 {
                     Reject(audit);
@@ -159,33 +159,22 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
             }
 
             TimeSpan timeout = TimeSpan.FromMilliseconds(Math.Clamp(settings.GetValue("FeedbackTimeoutMs", 1000), 50, 10000));
-            prepared.Add(new Prepared(new PendingEquipmentCommand(audit.Id, request.PointId, request.Value, request.Source, index),
-                audit, target, feedbackAddress, timeout));
+            prepared.Add(new Prepared(audit, request.Source, target, feedbackAddress, timeout));
         }
 
         // Commit every accepted or rejected request before any simulated write can occur.
         await database.SaveChangesAsync(token);
-        await PointArmingControl.ApplyAsync(database, armings, GetPriority, clock.GetUtcNow(), token);
-        Dictionary<Guid, Prepared> byId = prepared.ToDictionary(item => item.Pending.CommandId);
-        foreach (IGrouping<Guid, Prepared> device in prepared.GroupBy(item => item.Target.DeviceId))
+        await PointArmingControl.ApplyAsync(database, armings, clock.GetUtcNow(), token);
+        // 依受理順序逐筆執行，後受理的命令覆蓋先前的值
+        foreach (Prepared item in prepared)
         {
-            EquipmentCommandDecision decision = GetPriority(device.Key).ResolveConflict(device.Select(item => item.Pending).ToArray());
-            foreach (PendingEquipmentCommand displaced in decision.Superseded)
+            if (item.Source == EquipmentCommandSource.Manual && !await AllowedManuallyAsync(access, item, token))
             {
-                Supersede(byId[displaced.CommandId].Audit,
-                    byId[decision.Eligible.First(winner => winner.PointId == displaced.PointId).CommandId].Audit);
+                Reject(item.Audit, ControlReasons.Forbidden);
+                continue;
             }
-            foreach (PendingEquipmentCommand eligible in decision.Eligible)
-            {
-                Prepared item = byId[eligible.CommandId];
-                if (eligible.Source == EquipmentCommandSource.Manual
-                    && !await AllowedManuallyAsync(access, item, eligible.Value, token))
-                {
-                    Reject(item.Audit, ControlReasons.Forbidden);
-                    continue;
-                }
-                await WriteAsync(database, item, token);
-            }
+
+            await WriteAsync(database, item, token);
         }
 
         await MarkOverriddenAsync(database, audits, token);
@@ -202,36 +191,35 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
         audit.Reason ??= reason;
     }
 
-    internal static void Supersede(EquipmentControlAudit displaced, EquipmentControlAudit winner)
-    {
-        displaced.Outcome = "superseded";
-        displaced.Reason = ControlReasons.Superseded;
-        displaced.OverriddenById = winner.Id;
-    }
-
-    /// <summary>已寫入的命令覆蓋同一對象上一筆值不同的已寫入命令；同一批內的勝出命令值相同，不互相覆蓋。</summary>
+    /// <summary>已寫入的命令依受理順序覆蓋同一對象上一筆值不同的已寫入命令，含同一批受理者。</summary>
     private static async Task MarkOverriddenAsync(ScadaDbContext database, List<EquipmentControlAudit> batch,
         CancellationToken token)
     {
         Guid[] current = [.. batch.Select(item => item.Id)];
-        foreach (EquipmentControlAudit written in batch.Where(item => item.Outcome == "written")
-            .DistinctBy(item => (item.PointId, item.TargetKind)))
+        foreach (IGrouping<(Guid PointId, string TargetKind), EquipmentControlAudit> target in batch
+            .Where(item => item.Outcome == "written").GroupBy(item => (item.PointId, item.TargetKind)))
         {
+            (Guid pointId, string kind) = target.Key;
             EquipmentControlAudit? previous = await database.Set<EquipmentControlAudit>()
-                .Where(item => item.PointId == written.PointId && item.TargetKind == written.TargetKind
+                .Where(item => item.PointId == pointId && item.TargetKind == kind
                     && item.Outcome == "written" && !current.Contains(item.Id))
                 .OrderByDescending(item => item.AcceptedAt).FirstOrDefaultAsync(token);
-            if (previous is not null && previous.Value != written.Value)
+            foreach (EquipmentControlAudit written in target)
             {
-                previous.OverriddenById = written.Id;
+                if (previous is not null && previous.Value != written.Value)
+                {
+                    previous.OverriddenById = written.Id;
+                }
+
+                previous = written;
             }
         }
     }
 
-    private Task<bool> AllowedManuallyAsync(RoleAccess access, Prepared item, double value, CancellationToken token) =>
+    private Task<bool> AllowedManuallyAsync(RoleAccess access, Prepared item, CancellationToken token) =>
         item.Modbus is { } write
-            ? access.CanOnEquipmentAsync(item.Audit.Actor, write.Target.EquipmentId, ActionFor(write.Target, value), token)
-            : CanWriteManuallyAsync(access, item.Audit.Actor, item.Target, value, token);
+            ? access.CanOnEquipmentAsync(item.Audit.Actor, write.Target.EquipmentId, ActionFor(write.Target, item.Audit.Value), token)
+            : CanWriteManuallyAsync(access, item.Audit.Actor, item.Target, item.Audit.Value, token);
 
     private Task<bool> CanWriteManuallyAsync(RoleAccess access, string actor, Target target, double value,
         CancellationToken token)
@@ -242,18 +230,6 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
                 System.Globalization.CultureInfo.InvariantCulture, out double configured) && configured == value)
             .Select(action => action.Key).Take(2).ToArray();
         return access.CanControlPointAsync(actor, target.PointId, matches is [string action] ? ActionFor(action) : null, token);
-    }
-
-    private EquipmentCommandPriority GetPriority(Guid deviceId)
-    {
-        EquipmentCommandSource[]? order = configuration.GetSection($"EquipmentControl:Devices:{deviceId}:Priority")
-            .Get<EquipmentCommandSource[]>();
-        return order switch
-        {
-            null => EquipmentCommandPriority.Default,
-            { Length: 3 } => new EquipmentCommandPriority(order[0], order[1], order[2]),
-            _ => throw new InvalidOperationException("Equipment control priority must include all three sources.")
-        };
     }
 
     private static Task<string?> FeedbackAddressAsync(ScadaDbContext database, Guid deviceId, Guid pointId, CancellationToken token) =>
@@ -271,7 +247,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
             return;
         }
 
-        driver.SetReading(item.Target.Address, item.Pending.Value);
+        driver.SetReading(item.Target.Address, item.Audit.Value);
         item.Audit.ExecutedAt = clock.GetUtcNow();
         item.Audit.Outcome = "written";
         await database.SaveChangesAsync(token);
@@ -279,7 +255,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
         do
         {
             item.Audit.ObservedValue = await driver.ReadAsync(item.FeedbackAddress, token);
-            if (item.Audit.ObservedValue == item.Pending.Value)
+            if (item.Audit.ObservedValue == item.Audit.Value)
             {
                 item.Audit.Feedback = "confirmed";
                 return;
@@ -295,7 +271,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
 
     /// <summary>
     /// 設備點位的控制目標：點位的解碼規則反推要寫入的內容，寫到起始位址所在模組的連線與 Unit ID。
-    /// 衝突、授權與稽核以設備為單位。
+    /// 授權與稽核以設備為單位。
     /// </summary>
     private sealed record ModbusTarget(Guid PointId, Guid EquipmentId, PointDecodingRule Rule, bool Pulse, Guid FeedbackPointId,
         TimeSpan Timeout, ModbusConnection Connection, ModbusDevice Module, ModbusPoint Start, string OnText, string OffText,
@@ -304,7 +280,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
     private sealed record ModbusWrite(ModbusTarget Target, ControlPlan Plan);
 
     private sealed record Target(Guid PointId, Guid DeviceId, string Address);
-    private sealed record Prepared(PendingEquipmentCommand Pending, EquipmentControlAudit Audit, Target Target,
+    private sealed record Prepared(EquipmentControlAudit Audit, EquipmentCommandSource Source, Target Target,
         string FeedbackAddress, TimeSpan Timeout, ModbusWrite? Modbus = null);
 
     /// <summary>
@@ -382,7 +358,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
     /// 或沒有授權時為 null。
     /// </summary>
     private static async Task<Prepared?> PrepareModbusAsync(ScadaDbContext database, RoleAccess access, ModbusTarget target,
-        EquipmentControlAudit audit, int index, EquipmentControlRequest request, CancellationToken token)
+        EquipmentControlAudit audit, EquipmentControlRequest request, CancellationToken token)
     {
         if (!double.IsFinite(request.Value) || !Enum.IsDefined(request.Source) || (target.Pulse && request.Value != 1))
         {
@@ -414,8 +390,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
             return null;
         }
 
-        return new Prepared(new PendingEquipmentCommand(audit.Id, request.PointId, request.Value, request.Source, index),
-            audit, new Target(request.PointId, target.EquipmentId, ""), "", target.Timeout,
+        return new Prepared(audit, request.Source, new Target(request.PointId, target.EquipmentId, ""), "", target.Timeout,
             new ModbusWrite(target, plan));
     }
 
@@ -454,7 +429,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
         item.Audit.ExecutedAt = clock.GetUtcNow();
         item.Audit.Outcome = "written";
         await database.SaveChangesAsync(token);
-        double requested = item.Pending.Value;
+        double requested = item.Audit.Value;
         long started = clock.GetTimestamp();
         do
         {

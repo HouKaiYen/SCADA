@@ -129,8 +129,12 @@ public sealed class EquipmentInterlockPostgresTests
                 control.ExecuteAsync(new EquipmentControlRequest(first, 5, operatorName, EquipmentCommandSource.Manual), token),
                 control.ExecuteAsync(new EquipmentControlRequest(first, 6, "fixture-rule", EquipmentCommandSource.Interlock), token));
             Assert.True(conflict.Select(item => item.Source).SequenceEqual(["Schedule", "Manual", "Interlock"]));
-            Assert.True(conflict.Select(item => item.Outcome).SequenceEqual(["superseded", "superseded", "written"]));
-            Assert.True(conflict[0].ExecutedAt is null && conflict[1].ExecutedAt is null && conflict[2].Feedback == "confirmed");
+            // 依受理順序都執行，最後一次為準：先受理者記錄覆蓋者
+            Assert.True(conflict.All(item => item.Outcome == "written" && item.ExecutedAt is not null && item.Feedback == "confirmed"));
+            EquipmentControlAudit[] stored = await database.Set<EquipmentControlAudit>().AsNoTracking()
+                .Where(item => item.PointId == first && item.AcceptedAt >= conflict[0].AcceptedAt)
+                .OrderBy(item => item.AcceptedAt).ToArrayAsync(token);
+            Assert.Equal([conflict[1].Id, conflict[2].Id, null], stored.Select(item => item.OverriddenById));
             Assert.True(await driver.ReadAsync("first", token) == 6);
         }
         finally

@@ -39,7 +39,6 @@ internal sealed class EquipmentControlController(IEquipmentControl control) : Co
         return result.Outcome switch
         {
             "rejected" => Results.StatusCode(StatusCodes.Status403Forbidden),
-            "superseded" => Results.Conflict(response),
             "failed" => Results.Json(response, statusCode: StatusCodes.Status502BadGateway),
             _ => Results.Ok(response)
         };

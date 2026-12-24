@@ -12,6 +12,14 @@ internal enum EquipmentControlKind
     Arming
 }
 
+/// <summary>命令來源。來源不決定先後：同一點位依受理順序執行，最後一次為準。</summary>
+internal enum EquipmentCommandSource
+{
+    Interlock,
+    Manual,
+    Schedule
+}
+
 /// <summary>控制命令；警報開關的 Value 為 1 開啟、0 關閉。</summary>
 internal sealed record EquipmentControlRequest(Guid PointId, double Value, string Actor, EquipmentCommandSource Source,
     EquipmentControlKind Kind = EquipmentControlKind.Control, string? SourceName = null, Guid? ScheduleId = null);

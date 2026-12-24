@@ -213,6 +213,13 @@ async function verifyControlHistory(client, url, administrator) {
 
   assert.equal((await send('DELETE', weekly + '?revision=4')).status, 204);
   assert.equal((await send('DELETE', once + '?revision=3')).status, 204);
+  // 警報開關也依受理順序：同時送出的兩筆都成功，先受理者被後者覆蓋，保存值等於後者
+  const toggles = await Promise.all([command(id.c, 0), command(id.c, 1)]);
+  assert.deepEqual(toggles.map(item => item.outcome), ['written', 'written']);
+  const [later, earlier] = await read(historyPath(id.c));
+  assert.deepEqual([later.overriddenBy, earlier.overriddenBy?.id], [null, later.id]);
+  assert.equal((await read(summaryPath(id.c))).current.value, later.value);
+  console.log('PASS: control-history / simultaneous commands run in acceptance order');
   assert.equal((await send('DELETE', '/api/equipment/' + equipment)).status, 204);
 }
 

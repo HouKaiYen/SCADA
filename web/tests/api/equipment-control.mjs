@@ -80,17 +80,23 @@ export async function verifyEquipmentControl(client, url, administrator) {
     [timedOutResult.id],
   );
   assert.deepEqual(rows, [{ Actor: 'admin', Outcome: 'written', Feedback: 'timedOut' }]);
+  // 規格「最後一次為準」：同一批受理的兩筆啟停命令依受理順序都執行，先受理者記錄被後者覆蓋
   const responses = await queued;
-  assert.deepEqual(responses.map(response => response.status).sort(), [200, 409]);
-  const displaced = await responses.find(response => response.status === 409).json();
-  assert.equal(displaced.outcome, 'superseded');
-  const conflict = await client.query('SELECT "Outcome", "ExecutedAt" FROM scada_equipment_control_audit WHERE "Id" = $1', [displaced.id]);
-  assert.deepEqual(conflict.rows, [{ Outcome: 'superseded', ExecutedAt: null }]);
-  const winner = await responses.find(response => response.status === 200).json();
-  const reasons = await client.query('SELECT "Reason", "OverriddenById" FROM scada_equipment_control_audit WHERE "Id" = ANY($1) ORDER BY "Reason"',
-    [[displaced.id, timedOutResult.id]]);
-  assert.deepEqual(reasons.rows.map(row => row.Reason), ['superseded', 'timedOut']);
-  assert.equal(reasons.rows[0].OverriddenById, winner.id);
+  assert.deepEqual(responses.map(response => response.status), [200, 200]);
+  const results = await Promise.all(responses.map(response => response.json()));
+  const { rows: ordered } = await client.query(`SELECT "Id" AS id, "Value" AS value, "Outcome" AS outcome, "Reason" AS reason,
+    "OverriddenById" AS overridden, "ExecutedAt" IS NOT NULL AS executed FROM scada_equipment_control_audit
+    WHERE "Id" = ANY($1) ORDER BY "AcceptedAt"`, [results.map(result => result.id)]);
+  assert.deepEqual(ordered.map(({ outcome, reason, executed }) => [outcome, reason, executed]),
+    [['written', null, true], ['written', null, true]]);
+  assert.deepEqual(ordered.map(row => row.overridden), [ordered[1].id, null]);
+  // 最後受理者為最終值：取樣追上後等於它
+  let latest;
+  for (let attempt = 0; attempt < 100 && latest !== ordered[1].value; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 100));
+    latest = (await client.query('SELECT value FROM scada_point_samples WHERE point_id = $1 ORDER BY sampled_at DESC LIMIT 1', [run])).rows[0]?.value;
+  }
+  assert.equal(latest, ordered[1].value);
 
   // 授權以子系統與設備為單位：run 點位屬設備 A、speed 點位屬設備 B，都在送排風子系統
   const equipmentA = crypto.randomUUID();

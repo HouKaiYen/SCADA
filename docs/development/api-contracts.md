@@ -179,7 +179,7 @@ Modbus／BACnet 改綁同樣需要匯入權限，回應包含 `deviceId` 和目�
 
 首版設備控制介面為 `POST /api/points/{pointId}/commands`，JSON 請求提供數值 `value`。以 `EquipmentControl:Points:{pointId}:Writable` 啟用模擬點位。工程人員不受限。其他角色須對點位所屬設備取得手動控制授權（子系統授權，或該設備的例外）：`ManualActions` 鍵 `start` 為 `controlStart`、`stop` 為 `controlStop`、其餘為 `controlSetpoint`，並須由請求值唯一對應一個鍵。不屬於任何設備的點位、無對應或對應不唯一時回傳 403。
 
-`FeedbackPointId` 可指定同設備的回饋點，省略時讀取命令點。`FeedbackTimeoutMs` 預設為 1000。`EquipmentControl:Devices:{deviceId}:Priority` 可設定 `Interlock`、`Manual`、`Schedule` 的順序。API 分別回傳寫入結果與回饋狀態，衝突落選為 409。
+`FeedbackPointId` 可指定同設備的回饋點，省略時讀取命令點。`FeedbackTimeoutMs` 預設為 1000。手動、排程與連動不分優先順序：同一點位依受理順序執行，最後一次為準，先受理的命令在控制紀錄中記錄覆蓋它的命令。API 分別回傳寫入結果與回饋狀態。
 
 ### 設備連動
 
