@@ -1,10 +1,14 @@
-import { useState } from 'react';
-import { AlarmFlash, AlarmToast, AlarmToasts } from '@/features/alarms';
-import { subsystems } from '@/features/subsystems';
-import { loadPublicView } from '../setup/PublicViewSection';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
+import {
+  activeAlarmsQuery,
+  AlarmMonitor,
+  useAutoJump,
+} from '@/features/alarms';
+import { sessionQuery } from '@/features/auth';
+import { RealtimeProvider, type RealtimeConnection } from '@/shared/realtime';
 import './public-entry.css';
-
-type SampleAlarm = { readonly name: string; readonly at: string };
 
 /** 使用者正在輸入帳號密碼時不自動切換畫面，只顯示通知。 */
 const isTyping = () =>
@@ -13,46 +17,57 @@ const isTyping = () =>
   );
 
 /**
- * 【畫面範例】登入頁的免登入查看入口：一個按鈕進入監控總覽，再選開放的子系統；有警報時閃爍並在右下角通知，可自動跳到圖控。
- * 正式版的子系統與警報由伺服器提供，外部連線不會出現這一區。
+ * 登入頁的免登入查看入口：一個按鈕進入監控總覽；有警報時閃爍並在右下角通知，可自動跳到圖控。
+ * 是否符合條件由伺服器判斷，外部連線或沒有開放的子系統時不會出現這一區。
  */
-export function PublicEntry() {
-  const open = subsystems.filter(({ id }) =>
-    loadPublicView().subsystems.includes(id),
+export function PublicEntry({
+  connection,
+}: {
+  connection: RealtimeConnection;
+}) {
+  const { data: session } = useQuery({
+    ...sessionQuery,
+    refetchOnMount: 'always',
+    refetchInterval: 30_000,
+  });
+  if (!session?.visitor) return null;
+  return (
+    <RealtimeProvider connection={connection}>
+      <VisitorEntry connection={connection} />
+    </RealtimeProvider>
   );
+}
+
+function VisitorEntry({ connection }: { connection: RealtimeConnection }) {
+  const navigate = useNavigate();
+  const client = useQueryClient();
   const [autoJump, setAutoJump] = useState(true);
-  const [alarm, setAlarm] = useState<SampleAlarm>();
-  const [showing, setShowing] = useState(false);
-  const [message, setMessage] = useState('');
+  const { data: alarms } = useQuery(activeAlarmsQuery);
 
-  if (open.length === 0) return null;
-
-  const jump = (name: string) =>
-    setMessage(`範例：正式版會切到「${name}」發生警報的圖控。`);
-
-  function trial() {
-    setAlarm({
-      name: open[0].name,
-      at: new Date().toLocaleTimeString('zh-TW', { hour12: false }),
-    });
-    if (autoJump && !isTyping()) jump(open[0].name);
-    else setMessage('');
-    setShowing(true);
-  }
+  useEffect(() => {
+    void connection.start();
+    // 開放範圍改變時伺服器中斷訪客連線；接回後重新判斷
+    const stopWaiting = connection.onReconnected(
+      () => void client.invalidateQueries(),
+    );
+    return () => {
+      stopWaiting();
+      void connection.stop();
+    };
+  }, [client, connection]);
+  useAutoJump(autoJump, isTyping);
 
   return (
     <section className="public-entry" aria-label="免登入查看">
       <button
         type="button"
         className="public-entry__enter"
-        onClick={() =>
-          setMessage('範例：正式版會直接進入監控總覽，再選子系統。')
-        }
+        onClick={() => navigate('/monitoring')}
       >
         免登入查看
-        {alarm && (
+        {!!alarms?.length && (
           <span className="alarm-badge" data-level="重大">
-            警報 1
+            警報 {alarms.length}
           </span>
         )}
       </button>
@@ -64,29 +79,7 @@ export function PublicEntry() {
         />
         有警報時自動跳到圖控
       </label>
-      <button type="button" className="public-entry__trial" onClick={trial}>
-        試播警報（範例）
-      </button>
-      {message && <p role="status">{message}</p>}
-      {alarm && showing && (
-        <>
-          <AlarmFlash level="重大" />
-          <AlarmToasts>
-            <AlarmToast
-              level="重大"
-              label="警報發生（試播）"
-              title={`${alarm.name}設備異常`}
-              onOpen={() => {
-                setShowing(false);
-                jump(alarm.name);
-              }}
-              onClose={() => setShowing(false)}
-            >
-              <span>{alarm.at}・確認警報需要登入</span>
-            </AlarmToast>
-          </AlarmToasts>
-        </>
-      )}
+      <AlarmMonitor />
     </section>
   );
 }

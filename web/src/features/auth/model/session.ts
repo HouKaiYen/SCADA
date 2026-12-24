@@ -17,6 +17,8 @@ export type Session = {
   readonly expiresInSeconds: number;
   /** 仍使用初始密碼，登入後先進入換密碼畫面 */
   readonly passwordChangeRecommended: boolean;
+  /** 未登入、在內部網路免登入查看：只能查看開放的子系統 */
+  readonly visitor?: boolean;
 };
 
 const builtInRoles: Record<string, string> = {

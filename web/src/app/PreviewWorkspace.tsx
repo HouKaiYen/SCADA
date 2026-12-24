@@ -5,6 +5,7 @@ import {
   AlarmStateNotice,
   AutoJumpSwitch,
 } from '@/features/alarms';
+import { loginUrl } from '@/shared/api';
 import { PageBarSlotContext } from '@/shared/ui';
 import { PreviewMonitoringNavigation } from './PreviewMonitoringNavigation';
 import { showsAlarmNotice } from './alarm-notice-pages';
@@ -32,6 +33,7 @@ export function PreviewWorkspace({
   engineering,
   overview,
   canEngineer,
+  visitor = false,
   user,
   status,
   onLogout,
@@ -41,6 +43,8 @@ export function PreviewWorkspace({
   engineering: boolean;
   overview: boolean;
   canEngineer: boolean;
+  /** 免登入查看：不顯示帳號與登出，改提供登入 */
+  visitor?: boolean;
   /** 目前登入者，例如「admin（管理員）」 */
   user: string;
   /** 即時連線狀態提示 */
@@ -143,7 +147,11 @@ export function PreviewWorkspace({
           </span>
           {status}
           <span className="topbar-user">{user}</span>
-          <button onClick={onLogout}>登出</button>
+          {visitor ? (
+            <Link to={loginUrl(location)}>登入</Link>
+          ) : (
+            <button onClick={onLogout}>登出</button>
+          )}
         </div>
         <nav className="page-bar" aria-label="目前位置">
           <ol>

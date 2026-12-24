@@ -3,7 +3,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Link,
   Navigate,
@@ -48,6 +48,8 @@ import './preview-layout.css';
 
 const queryClient = createQueryClient();
 const realtime = createRealtimeConnection();
+/** 登入頁的訪客警報通知使用獨立連線，切到監控畫面時不必等前一條連線停止。 */
+const loginRealtime = createRealtimeConnection();
 
 /** 登入後的預設頁：可進工程區者到工程區，其餘到監控總覽。 */
 const homeOf = (session: Session | null) =>
@@ -86,6 +88,8 @@ function Login() {
         search.get('changed') ? '密碼已更換，請以新密碼登入。' : undefined
       }
       onSignedIn={async () => {
+        // 不沿用訪客看到的（已過濾的）資料
+        client.clear();
         const session = await client.fetchQuery({
           ...sessionQuery,
           staleTime: 0,
@@ -99,7 +103,7 @@ function Login() {
         );
       }}
     >
-      <PublicEntry />
+      <PublicEntry connection={loginRealtime} />
     </LoginForm>
   );
 }
@@ -166,13 +170,26 @@ function Workspace() {
     setCurrentActor(signedIn);
   }, [signedIn]);
 
-  // 登入後建立單一即時連線，登出或過期時關閉
-  const username = signedIn?.username;
+  // 登入後建立單一即時連線，登出或過期時關閉；身分改變（含轉為訪客）時重新連線
+  const visitor = signedIn?.visitor === true;
+  const identity = visitor ? '#visitor' : signedIn?.username;
+  const previousIdentity = useRef(identity);
   useEffect(() => {
-    if (!username) return;
+    // 換了身分就不沿用前一位的資料
+    if (previousIdentity.current && previousIdentity.current !== identity)
+      void queryClient.resetQueries({
+        predicate: (query) => query.queryKey[0] !== sessionQuery.queryKey[0],
+      });
+    previousIdentity.current = identity;
+    if (!identity) return;
     void realtime.start();
     return () => void realtime.stop();
-  }, [username]);
+  }, [identity]);
+  // 開放範圍改變時伺服器中斷訪客連線；接回後重新讀取身分與畫面資料
+  useEffect(() => {
+    if (visitor)
+      return realtime.onReconnected(() => void queryClient.invalidateQueries());
+  }, [visitor]);
 
   if (session.isPending)
     return <LoadingBlock what="登入資訊" minHeight={240} />;
@@ -208,7 +225,12 @@ function Workspace() {
         engineering={engineering}
         overview={path === '/monitoring'}
         canEngineer={signedIn.canEngineer}
-        user={`${signedIn.username}（${signedIn.roleLabel}）`}
+        visitor={visitor}
+        user={
+          visitor
+            ? signedIn.roleLabel
+            : `${signedIn.username}（${signedIn.roleLabel}）`
+        }
         status={<RealtimeStatusNotice connection={realtime} />}
         onLogout={async () => {
           await signOut();
@@ -216,26 +238,28 @@ function Workspace() {
           navigate('/login', { replace: true });
         }}
       >
-        <SessionExpiry
-          session={signedIn}
-          open={relogin}
-          onOpenChange={setRelogin}
-          onRefresh={() =>
-            void session.refetch().then(({ data }) => {
-              // 工作階段已結束（例如帳號移除或伺服器重新啟動）：比照登入過期處理。
-              if (data === null) queryClient.clear();
-            })
-          }
-          onSignedIn={(user) => {
-            // 換了帳號時不沿用前一位的資料。
-            if (user.toLowerCase() !== signedIn.username.toLowerCase())
-              queryClient.clear();
-            else
-              void session
-                .refetch()
-                .then(() => queryClient.invalidateQueries());
-          }}
-        />
+        {!visitor && (
+          <SessionExpiry
+            session={signedIn}
+            open={relogin}
+            onOpenChange={setRelogin}
+            onRefresh={() =>
+              void session.refetch().then(({ data }) => {
+                // 工作階段已結束（例如帳號移除或伺服器重新啟動）：比照登入過期處理。
+                if (data === null) queryClient.clear();
+              })
+            }
+            onSignedIn={(user) => {
+              // 換了帳號時不沿用前一位的資料。
+              if (user.toLowerCase() !== signedIn.username.toLowerCase())
+                queryClient.clear();
+              else
+                void session
+                  .refetch()
+                  .then(() => queryClient.invalidateQueries());
+            }}
+          />
+        )}
         {access === 'relogin' ? (
           <>
             <p>進入工程區前請重新登入。</p>

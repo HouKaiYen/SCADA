@@ -54,7 +54,9 @@ export function PreviewMonitoringNavigation({ path }: { path: string }) {
         {monitoringLinks
           .filter(
             ({ path: href }) =>
-              href !== '/monitoring/reliability' || canViewReliability(session),
+              (href !== '/monitoring/reliability' ||
+                canViewReliability(session)) &&
+              (href !== '/monitoring/communication' || !session?.visitor),
           )
           .map(({ path: href, label }) => (
             <Link
@@ -62,7 +64,9 @@ export function PreviewMonitoringNavigation({ path }: { path: string }) {
               to={href}
               aria-current={path === href ? 'page' : undefined}
             >
-              {label}
+              {session?.visitor && href === '/monitoring/schedules'
+                ? '排程'
+                : label}
             </Link>
           ))}
       </section>

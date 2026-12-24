@@ -119,3 +119,38 @@ describe('僅供查看時進入工程區', () => {
     expect(routeAccess('/monitoring', expired)).toBe('allow');
   });
 });
+
+describe('免登入查看的訪客', () => {
+  const visitor = {
+    canEngineer: false,
+    visitor: true,
+    viewableSubsystems: ['ventilation'],
+  };
+
+  it('只能進監控總覽、警報、排程、紀錄與開放的子系統', () => {
+    for (const path of [
+      '/monitoring',
+      '/monitoring/alarms',
+      '/monitoring/alarms/history',
+      '/monitoring/alarms/event?id=1',
+      '/monitoring/alarm-location',
+      '/monitoring/records',
+      '/monitoring/schedules',
+      '/monitoring/subsystems/ventilation?page=2',
+      '/icons',
+    ])
+      expect(routeAccess(path, visitor), path).toBe('allow');
+  });
+
+  it('其他頁面與未開放的子系統要求登入', () => {
+    for (const path of [
+      '/monitoring/communication',
+      '/monitoring/reliability',
+      '/monitoring/subsystems/lighting',
+      '/monitoring/subsystems/energy/water',
+      '/engineering',
+      '/change-password',
+    ])
+      expect(routeAccess(path, visitor), path).toBe('login');
+  });
+});
