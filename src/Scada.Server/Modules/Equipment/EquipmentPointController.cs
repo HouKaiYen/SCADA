@@ -9,7 +9,8 @@ namespace Scada.Server.Modules.Equipment;
 [Controller]
 [Route("api/equipment/{id:guid}/points")]
 [Authorize(Policy = AccountsModule.Import)]
-internal sealed class EquipmentPointController(EquipmentPointService points, EquipmentEditLockService locks) : ControllerBase
+internal sealed class EquipmentPointController(EquipmentPointService points, EquipmentPlacementService placements,
+    EquipmentEditLockService locks) : ControllerBase
 {
     [HttpGet]
     public Task<IResult> GetAsync([FromRoute] Guid id, CancellationToken token)
@@ -28,5 +29,13 @@ internal sealed class EquipmentPointController(EquipmentPointService points, Equ
     public async Task<IResult> PublishAsync([FromRoute] Guid id, [FromBody] PublishInput input, CancellationToken token)
     {
         return locks.Guard(id, this) ?? await points.PublishAsync(id, input, token).ToHttpAsync();
+    }
+
+    [HttpPut("{pointId:guid}/placements")]
+    [AuditedOperation("equipment.points.publish")]
+    public async Task<IResult> ReplacePlacementsAsync([FromRoute] Guid id, [FromRoute] Guid pointId,
+        [FromBody] PlacementsInput input, CancellationToken token)
+    {
+        return locks.Guard(id, this) ?? await placements.ReplacePointAsync(id, pointId, input, token).ToHttpAsync();
     }
 }

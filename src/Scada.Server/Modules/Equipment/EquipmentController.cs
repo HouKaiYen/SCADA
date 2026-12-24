@@ -8,7 +8,8 @@ namespace Scada.Server.Modules.Equipment;
 
 [Controller]
 [Route("api/equipment")]
-internal sealed class EquipmentController(EquipmentService equipment, EquipmentEditLockService locks) : ControllerBase
+internal sealed class EquipmentController(EquipmentService equipment, EquipmentPlacementService placements,
+    EquipmentEditLockService locks) : ControllerBase
 {
     [HttpGet]
     [Authorize]
@@ -31,6 +32,15 @@ internal sealed class EquipmentController(EquipmentService equipment, EquipmentE
     public async Task<IResult> UpdateAsync([FromRoute] Guid id, [FromBody] EquipmentService.Edit input, CancellationToken token)
     {
         return locks.Guard(id, this) ?? await equipment.UpdateAsync(id, input, token).ToHttpAsync();
+    }
+
+    [HttpPut("{id:guid}/placements")]
+    [Authorize(Policy = AccountsModule.Import)]
+    [AuditedOperation("equipment.update")]
+    public async Task<IResult> ReplacePlacementsAsync([FromRoute] Guid id, [FromBody] PlacementsInput input,
+        CancellationToken token)
+    {
+        return locks.Guard(id, this) ?? await placements.ReplaceEquipmentAsync(id, input, token).ToHttpAsync();
     }
 
     [HttpDelete("{id:guid}")]
