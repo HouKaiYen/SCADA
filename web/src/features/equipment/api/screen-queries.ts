@@ -26,10 +26,14 @@ export const pageScreensQuery = (
         pageIds.map((id) => loadPageScreen(subsystemId, id)),
       );
       if (applyEquipment)
-        applyMonitoredPages(subsystemId, pageIds, {
-          equipment: screens.flatMap(({ equipment }) => equipment),
-          points: screens.flatMap(({ points }) => points),
-        });
+        applyMonitoredPages(
+          subsystemId,
+          pageIds,
+          screens.map((screen, index) => ({
+            ...screen,
+            pageId: pageIds[index],
+          })),
+        );
       applyReadings(
         Object.assign({}, ...screens.map((item) => item.readings)),
         screens.flatMap((item) => item.offline),
