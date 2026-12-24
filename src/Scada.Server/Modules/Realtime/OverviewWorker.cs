@@ -35,7 +35,7 @@ internal sealed partial class OverviewWorker(IHubContext<RealtimeHub> hub, Realt
     private async Task PublishAsync(CancellationToken stoppingToken)
     {
         KeyValuePair<string, Connection>[] viewers = [.. subscriptions.Connections
-            .Where(item => item.Value.Screen == OverviewService.Screen && sessions.IsActive(item.Value.Principal))];
+            .Where(item => item.Value.Screen == OverviewService.Screen && sessions.CanView(item.Value.Principal))];
         foreach (string gone in sent.Keys.Except(viewers.Select(item => item.Key)).ToArray())
         {
             sent.Remove(gone);
@@ -59,7 +59,7 @@ internal sealed partial class OverviewWorker(IHubContext<RealtimeHub> hub, Realt
             {
                 continue;
             }
-            if (sessions.IsActive(connection.Principal) && subscriptions.IsCurrent(id, connection))
+            if (sessions.CanView(connection.Principal) && subscriptions.IsCurrent(id, connection))
             {
                 await hub.Clients.Client(id).SendAsync("OverviewChanged", visible, token);
                 sent[id] = (connection, content);

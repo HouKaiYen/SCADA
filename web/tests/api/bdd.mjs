@@ -21,7 +21,7 @@
 //     shared         情境之間傳遞結果的物件，例如 camera-viewer 寫入 shared.cameraViewer 供後續情境使用
 //
 //   settings 的套用方式：'main' 階段情境的 settings（須為物件）合併後套用在每一次伺服器啟動（含登入前）；
-//   'afterRestart' 情境的 settings 只套用在該階段的那次重啟。
+//   'afterRestart' 與 'shortSessions' 情境的 settings 只套用在各自階段的那次重啟（後者在前者之後）。
 //   同一階段內 order 不可重複。建立管理員與重啟前後的登入驗證（accounts.mjs）是前置步驟，由本檔直接呼叫。
 import { spawn, spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
@@ -55,7 +55,7 @@ async function discoverScenarios() {
     for (const item of [exported].flat()) {
       const phase = item.phase ?? 'main';
       assert.ok(item.name && Number.isInteger(item.order) && typeof item.run === 'function', `${file}: 情境缺少 name、order 或 run`);
-      assert.ok(['main', 'afterRestart'].includes(phase), `${file}: 未知的階段 ${phase}`);
+      assert.ok(['main', 'afterRestart', 'shortSessions'].includes(phase), `${file}: 未知的階段 ${phase}`);
       scenarios.push({ ...item, phase, file });
     }
   }
@@ -72,6 +72,8 @@ async function discoverScenarios() {
 const scenarios = await discoverScenarios();
 const mainScenarios = scenarios.filter((item) => item.phase === 'main');
 const restartScenarios = scenarios.filter((item) => item.phase === 'afterRestart');
+// 登入期限縮短會影響所有情境，因此另外重啟一次單獨執行。
+const shortSessionScenarios = scenarios.filter((item) => item.phase === 'shortSessions');
 const baseSettings = Object.assign({}, ...mainScenarios.map((item) => item.settings));
 
 const camera = await startCameraFixture();
@@ -152,14 +154,14 @@ try {
   try {
     const ctx = { url, client, administrator, camera, shared: {} };
     await runScenarios(mainScenarios, ctx);
-    if (restartScenarios.length > 0) {
+    for (const phase of [restartScenarios, shortSessionScenarios].filter((list) => list.length > 0)) {
       const settings = Object.assign({}, ...await Promise.all(
-        restartScenarios.map(async (item) => (typeof item.settings === 'function' ? item.settings(ctx) : item.settings))));
+        phase.map(async (item) => (typeof item.settings === 'function' ? item.settings(ctx) : item.settings))));
       await stopServer(server);
-      for (const item of restartScenarios) await item.whileStopped?.(ctx);
+      for (const item of phase) await item.whileStopped?.(ctx);
       server = startServer(settings);
       await ready(server);
-      await runScenarios(restartScenarios, ctx);
+      await runScenarios(phase, ctx);
     }
   } finally {
     await client.end();

@@ -15,14 +15,16 @@ namespace Scada.Server.Modules.EquipmentControl.Interlocks;
 [Authorize]
 [Route("api/control/interlocks")]
 internal sealed class EquipmentInterlockController(InterlockService interlocks, InterlockPreview previews,
-    AutomationSwitch switches, RoleAccess access) : ControllerBase
+    AutomationSwitch switches, RoleAccess access, AccountSessions sessions) : ControllerBase
 {
     internal sealed record DraftInput(int Revision, JsonElement? Definition);
     internal sealed record EnabledInput(bool? Enabled);
 
-    private bool IsEditor => User.IsInRole(AccountsModule.Engineer);
+    // 編輯中的草稿屬工程資料，僅供查看時不回傳。
+    private bool IsEditor => sessions.IsActive(User) && User.IsInRole(AccountsModule.Engineer);
 
     [HttpGet]
+    [AllowViewing]
     public async Task<IResult> ListAsync(CancellationToken token)
     {
         string[]? visible = await access.VisibleSubsystemsAsync(User, token);
@@ -32,6 +34,7 @@ internal sealed class EquipmentInterlockController(InterlockService interlocks, 
     }
 
     [HttpGet("{id:guid}")]
+    [AllowViewing]
     public async Task<IResult> GetAsync([FromRoute] Guid id, CancellationToken token)
     {
         string[]? visible = await access.VisibleSubsystemsAsync(User, token);
@@ -93,6 +96,7 @@ internal sealed class EquipmentInterlockController(InterlockService interlocks, 
 
     /// <summary>連動總開關。</summary>
     [HttpGet("/api/control/interlock-switch")]
+    [AllowViewing]
     public async Task<IResult> SwitchAsync(CancellationToken token)
     {
         return await access.VisibleSubsystemsAsync(User, token) is { Length: 0 }

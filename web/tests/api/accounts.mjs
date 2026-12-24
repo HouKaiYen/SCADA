@@ -22,10 +22,19 @@ export async function verifyAccounts(url) {
   const firstLogin = await send('login', temporary);
   assert.equal(firstLogin.status, 204);
   const initialCookie = firstLogin.headers.get('set-cookie').split(';')[0];
-  assert.deepEqual(await (await send('permissions', undefined, initialCookie)).json(), {
-    username: 'admin', control: true, import: true, passwordChangeRecommended: true,
+  const { expiresInSeconds, ...permissions } = await (await send('permissions', undefined, initialCookie)).json();
+  assert.deepEqual(permissions, {
+    username: 'admin', control: true, import: true, passwordChangeRecommended: true, viewOnly: false,
   });
+  assert.ok(expiresInSeconds > 8 * 60 * 60 - 60 && expiresInSeconds <= 8 * 60 * 60, '登入期限 8 小時');
   assert.equal((await fetch(url + '/api/alarms?state=active', { headers: { Cookie: initialCookie } })).status, 200);
+
+  async function permissionsOf(cookie) {
+    const { expiresInSeconds, viewOnly, ...permissions } = await (await send('permissions', undefined, cookie)).json();
+    assert.equal(viewOnly, false);
+    assert.ok(expiresInSeconds > 0);
+    return permissions;
+  }
 
   const passwords = [crypto.randomUUID(), crypto.randomUUID()];
   const passwordChanges = await Promise.all(passwords.map((newPassword) =>
@@ -80,7 +89,7 @@ export async function verifyAccounts(url) {
   const readerLogin = await send('login', reader);
   assert.equal(readerLogin.status, 204);
   const readerCookie = readerLogin.headers.get('set-cookie').split(';')[0];
-  assert.deepEqual(await (await send('permissions', undefined, readerCookie)).json(), {
+  assert.deepEqual(await permissionsOf(readerCookie), {
     username: 'reader',
     control: false,
     import: false,
@@ -95,7 +104,7 @@ export async function verifyAccounts(url) {
   const manager = { username: 'manager', password: crypto.randomUUID() };
   assert.equal((await send('accounts', { ...manager, role: 'administrator' }, adminCookie)).status, 201);
   const managerCookie = (await send('login', manager)).headers.get('set-cookie').split(';')[0];
-  assert.deepEqual(await (await send('permissions', undefined, managerCookie)).json(), {
+  assert.deepEqual(await permissionsOf(managerCookie), {
     username: 'manager', control: true, import: false, passwordChangeRecommended: false,
   });
   assert.equal((await (await capabilities(managerCookie)).json()).manageRoles, false);

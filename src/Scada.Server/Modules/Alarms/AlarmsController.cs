@@ -12,7 +12,8 @@ namespace Scada.Server.Modules.Alarms;
 [Controller]
 
 [Authorize]
-internal sealed class AlarmsController(AlarmService alarms, IAuthorizationService authorization, RoleAccess access) : ControllerBase
+internal sealed class AlarmsController(AlarmService alarms, IAuthorizationService authorization, RoleAccess access,
+    AccountSessions sessions) : ControllerBase
 {
     [HttpPost("api/alarm-rules")]
     [Authorize(Policy = AccountsModule.Import)]
@@ -42,6 +43,7 @@ internal sealed class AlarmsController(AlarmService alarms, IAuthorizationServic
     /// format 為 csv 時以同一集合的 CSV 表示匯出，最多一萬筆。
     /// </summary>
     [HttpGet("api/alarms")]
+    [AllowViewing]
     public async Task<IResult> ListAsync([FromQuery] string? state, [FromQuery] string? format,
         [FromQuery] DateTimeOffset? from, [FromQuery] DateTimeOffset? to,
         [FromQuery] string? category, [FromQuery] Guid? pointId, [FromQuery] Guid? deviceId,
@@ -58,6 +60,13 @@ internal sealed class AlarmsController(AlarmService alarms, IAuthorizationServic
         string[]? visibleSubsystems = await access.VisibleSubsystemsAsync(User, cancellationToken);
         if (format == "csv")
         {
+            // 匯出不是查看畫面，僅供查看時要先重新登入。
+            if (!sessions.IsActive(User))
+            {
+                return Results.Json(new { code = AccountsModule.SessionExpiredCode },
+                    statusCode: StatusCodes.Status401Unauthorized);
+            }
+
             OperationResult exported = await alarms.ExportAsync(filter, state == "active", limit, visibleSubsystems,
                 cancellationToken);
             return exported.Status == OperationStatus.Completed
@@ -74,9 +83,11 @@ internal sealed class AlarmsController(AlarmService alarms, IAuthorizationServic
     }
 
     [HttpGet("api/alarms/{id:guid}")]
+    [AllowViewing]
     public async Task<IResult> EventAsync([FromRoute] Guid id, CancellationToken cancellationToken)
     {
-        bool canViewCamera = (await authorization.AuthorizeAsync(User, CameraStream.ViewPolicy)).Succeeded;
+        bool canViewCamera = sessions.IsActive(User)
+            && (await authorization.AuthorizeAsync(User, CameraStream.ViewPolicy)).Succeeded;
         return await alarms.EventAsync(id, canViewCamera, await access.VisibleSubsystemsAsync(User, cancellationToken),
             await access.VisiblePagesAsync(User, cancellationToken), cancellationToken).ToHttpAsync();
     }

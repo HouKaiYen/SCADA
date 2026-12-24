@@ -9,6 +9,7 @@ namespace Scada.Server.Modules.Accounts.Roles;
 internal sealed class CapabilitiesController(RoleAccess access) : ControllerBase
 {
     [HttpGet]
+    [AllowViewing]
     public async Task<IResult> GetAsync(CancellationToken token)
     {
         return Results.Ok(await access.CapabilitiesAsync(User, token));

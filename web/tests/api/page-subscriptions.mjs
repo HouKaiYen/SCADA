@@ -36,6 +36,7 @@ export async function openSocket(url, cookie) {
     let invocation = 0;
     return {
       messages, wait,
+      closed: new Promise(resolve => socket.addEventListener('close', resolve, { once: true })),
       close: () => socket.close(),
       async call(target, ...args) {
         const invocationId = String(++invocation);
@@ -135,7 +136,8 @@ export async function verifyPageSubscriptions(database, url, administrator) {
     assert.equal((await api(page, viewer)).status, 401);
     await change(82);
     await expect(first, 82);
-    assert.ok((await restricted.call('SubscribePage', scoped.slug)).error);
+    // 登出後伺服器直接中斷該連線，之後不再收到任何資料
+    assert.ok(await Promise.race([restricted.closed.then(() => true), delay(5000, false, { ref: false })]), '登出後中斷連線');
     assert.equal(pending(restricted, update), false);
 
     assert.equal((await first.call('UnsubscribePage')).error, undefined);

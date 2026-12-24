@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.EquipmentControl.Schedules;
+using Scada.Server.Modules.Accounts;
 
 namespace Scada.Server.Modules.EquipmentControl.History;
 
@@ -13,6 +14,7 @@ internal sealed class ControlTargetController(ControlHistoryReader history, Role
     : ControllerBase
 {
     [HttpGet("summary")]
+    [AllowViewing]
     public async Task<IResult> SummaryAsync([FromRoute] Guid pointId, [FromQuery] string? kind, CancellationToken token)
     {
         kind ??= ScheduleDefinitionRules.ControlKind;
@@ -20,6 +22,7 @@ internal sealed class ControlTargetController(ControlHistoryReader history, Role
     }
 
     [HttpGet("history")]
+    [AllowViewing]
     public async Task<IResult> HistoryAsync([FromRoute] Guid pointId, [FromQuery] string? kind,
         [FromQuery] DateTimeOffset? from, [FromQuery] DateTimeOffset? to, [FromQuery] int? take, CancellationToken token)
     {

@@ -31,6 +31,7 @@ internal sealed class SitePlansController(SitePlanService plans) : ControllerBas
     }
 
     [HttpGet("{id:guid}")]
+    [AllowViewing]
     [Authorize]
     public async Task<IResult> GetAsync(Guid id, CancellationToken token)
     {

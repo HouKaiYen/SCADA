@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Audit;
+using Scada.Server.Modules.Accounts;
 
 namespace Scada.Server.Modules.EquipmentControl.Schedules;
 
@@ -12,6 +13,7 @@ internal sealed class ScheduleController(ScheduleService schedules, ScheduleCata
 {
     /// <summary>可查看的排程清單；沒有任何子系統查看權為 403。</summary>
     [HttpGet]
+    [AllowViewing]
     public async Task<IResult> ListAsync(CancellationToken token)
     {
         return await access.VisibleSubsystemsAsync(User, token) is { Length: 0 }
@@ -21,6 +23,7 @@ internal sealed class ScheduleController(ScheduleService schedules, ScheduleCata
 
     /// <summary>草稿未來 days 天（1–31，預設 7）的執行時間點。</summary>
     [HttpGet("{id:guid}/occurrences")]
+    [AllowViewing]
     public async Task<IResult> OccurrencesAsync([FromRoute] Guid id, [FromQuery] int? days, CancellationToken token)
     {
         return days is < 1 or > 31
@@ -29,6 +32,7 @@ internal sealed class ScheduleController(ScheduleService schedules, ScheduleCata
     }
 
     [HttpGet("{id:guid}")]
+    [AllowViewing]
     public Task<IResult> GetAsync([FromRoute] Guid id, CancellationToken token)
     {
         return schedules.ExecuteAsync(id, User.Identity!.Name!, "view", 0, null, token);

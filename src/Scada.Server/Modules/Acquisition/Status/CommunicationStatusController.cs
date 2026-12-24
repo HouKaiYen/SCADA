@@ -15,6 +15,7 @@ internal sealed class CommunicationStatusController(CommunicationStatusService s
     internal sealed record EnabledRequest(bool? Enabled);
 
     [HttpGet]
+    [AllowViewing]
     public Task<IResult> ListAsync(CancellationToken token)
     {
         return status.ListAsync(token).ToHttpAsync();

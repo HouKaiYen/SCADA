@@ -65,7 +65,7 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
             RoleAccess access = scope.ServiceProvider.GetRequiredService<RoleAccess>();
             foreach (AlarmPush alarm in events)
             {
-                if (sessions.IsActive(principal) && await CanViewAsync(access, principal, alarm, token))
+                if (sessions.CanView(principal) && await CanViewAsync(access, principal, alarm, token))
                 {
                     await hub.Clients.Client(id).SendAsync("AlarmEvent", alarm, token);
                 }
@@ -96,7 +96,7 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
             CancellationToken token = timeout.Token;
             await using AsyncServiceScope scope = scopes.CreateAsyncScope();
             ScreenPointService screens = scope.ServiceProvider.GetRequiredService<ScreenPointService>();
-            IReadOnlySet<Guid>? points = sessions.IsActive(connection.Principal)
+            IReadOnlySet<Guid>? points = sessions.CanView(connection.Principal)
                 ? await screens.ResolveAsync(connection.Principal, connection.Screen!, token)
                 : null;
             if (points is null)
@@ -106,7 +106,7 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
             }
 
             PointSample[] changes = samples.Where(sample => points.Contains(sample.PointId)).ToArray();
-            if (changes.Length != 0 && sessions.IsActive(connection.Principal) && subscriptions.IsCurrent(id, connection))
+            if (changes.Length != 0 && sessions.CanView(connection.Principal) && subscriptions.IsCurrent(id, connection))
             {
                 var rows = changes.Select(sample => new { sample.PointId, sample.Value, sample.Quality, sample.SampledAt, sample.Version, sample.Bits });
                 await (connection.LegacyPage is { } page
@@ -123,7 +123,7 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
 
     private async Task SnapshotRequiredAsync(string id, Connection connection)
     {
-        if (!sessions.IsActive(connection.Principal) || !subscriptions.IsCurrent(id, connection))
+        if (!sessions.CanView(connection.Principal) || !subscriptions.IsCurrent(id, connection))
         {
             return;
         }

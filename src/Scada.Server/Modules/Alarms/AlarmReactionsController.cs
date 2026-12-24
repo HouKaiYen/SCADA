@@ -11,6 +11,7 @@ namespace Scada.Server.Modules.Alarms;
 internal sealed class AlarmReactionsController(AlarmReactionService reactions) : ControllerBase
 {
     [HttpGet]
+    [AllowViewing]
     [Authorize]
     public Task<IResult> GetAsync(CancellationToken token)
     {

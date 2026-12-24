@@ -16,6 +16,7 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
 {
 
     [HttpPost("sessions")]
+    [AllowViewing] // 僅供查看時重新登入：需要知道舊工作階段才能結束它
     [AuditedOperation("session.create", "local-accounts")]
     [EnableRateLimiting(AccountsModule.CredentialRequests)]
     public async Task<IResult> LoginAsync([FromBody] Credentials input, CancellationToken cancellationToken)
@@ -34,9 +35,16 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
             return Results.Unauthorized();
         }
 
+        // 重新登入成功後，這個瀏覽器原本僅供查看的工作階段隨即結束。
+        if (sessions.StateOf(User) == SessionState.ViewOnly)
+        {
+            await sessions.EndAsync(User, null, cancellationToken);
+        }
+
         List<Claim> claims = [new(ClaimTypes.Name, account.Username), new(ClaimTypes.Role, account.Role),
             new(AccountSessions.ClaimType, sessions.Create(account.Username,
-                AuditRequestDetails.SourceIpOf(HttpContext), AuditRequestDetails.LimitUserAgent(Request.Headers.UserAgent.ToString())))];
+                AuditRequestDetails.SourceIpOf(HttpContext), AuditRequestDetails.LimitUserAgent(Request.Headers.UserAgent.ToString()))),
+            sessions.ExpiryClaim()];
         if (account.MustChange)
         {
             claims.Add(new Claim(AccountsModule.InitialPasswordSession, "true"));
@@ -57,6 +65,10 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
         }
 
         AccountService.SaveResult result = await accounts.ChangeInitialPasswordAsync(input.CurrentPassword, input.NewPassword, cancellationToken);
+        if (result == AccountService.SaveResult.Saved)
+        {
+            await sessions.RevokeAccountAsync(AccountService.DefaultAdmin, "initial-password-changed", cancellationToken);
+        }
         return MapSaveResult(result, StatusCodes.Status204NoContent);
     }
 
@@ -79,15 +91,17 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
     [HttpDelete("sessions/current")]
     [AuditedOperation("session.delete")]
     [Authorize]
+    [AllowViewing]
     public async Task<IResult> LogoutAsync()
     {
-        sessions.Revoke(User);
+        await sessions.EndAsync(User, null, HttpContext.RequestAborted);
         await HttpContext.SignOutAsync();
         return Results.NoContent();
     }
 
     [HttpGet("sessions/current")]
     [Authorize]
+    [AllowViewing]
     public async Task<IResult> PermissionsAsync()
     {
         return Results.Ok(new
@@ -95,7 +109,11 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
             username = User.Identity?.Name,
             control = (await authorization.AuthorizeAsync(User, AccountsModule.Control)).Succeeded,
             import = (await authorization.AuthorizeAsync(User, AccountsModule.Import)).Succeeded,
-            passwordChangeRecommended = User.HasClaim(AccountsModule.InitialPasswordSession, "true")
+            passwordChangeRecommended = User.HasClaim(AccountsModule.InitialPasswordSession, "true"),
+            // control 與 import 是畫面提示用的角色能力；僅供查看時伺服器仍一律拒絕。
+            viewOnly = !sessions.IsActive(User),
+            // 無條件進位：畫面在倒數結束後再詢問一次時，登入一定已經到期。
+            expiresInSeconds = (int)Math.Ceiling(sessions.Remaining(User).TotalSeconds)
         });
     }
 
