@@ -102,7 +102,8 @@ async function stopServer({ process, exited }) {
 }
 
 async function ready({ process }) {
-  for (let attempt = 0; attempt < 30; attempt++) {
+  // 首次啟動要建立整個資料庫，電腦忙碌時會超過 30 秒；伺服器結束時會立即失敗
+  for (let attempt = 0; attempt < 90; attempt++) {
     if (process.exitCode !== null) throw new Error('SCADA exited before becoming ready.');
     const response = await fetch(url + '/api/health', {
       signal: AbortSignal.timeout(1000),
