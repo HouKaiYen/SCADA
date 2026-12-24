@@ -81,6 +81,7 @@ export function ElevatorEditor({
       </div>
       <div className="elevator-editor">
         <ElevatorCard
+          preview
           key={selected.id}
           equipment={selected}
           data={data}

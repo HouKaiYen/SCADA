@@ -20,4 +20,17 @@ public sealed class EquipmentScheduleTests
             "Occurrences before service startup must be skipped.");
         Assert.True(!EquipmentSchedule.IsMissed(first, first), "An occurrence at startup is eligible.");
     }
+
+    [Fact]
+    public void UpcomingOccurrenceSkipsPastTimesAndHolidays()
+    {
+        DateTimeOffset first = new(2026, 12, 7, 8, 0, 0, TimeSpan.FromHours(8));
+        EquipmentSchedule once = new(Guid.NewGuid(), 1, first, false, []);
+        EquipmentSchedule weekly = new(Guid.NewGuid(), 1, first, true, [new DateOnly(2026, 12, 14)]);
+        Assert.Equal(first, once.GetUpcoming(first));
+        Assert.Null(once.GetUpcoming(first.AddSeconds(1)));
+        Assert.Null(new EquipmentSchedule(Guid.NewGuid(), 1, first, false, [new DateOnly(2026, 12, 7)]).GetUpcoming(first));
+        Assert.Equal(first, weekly.GetUpcoming(first.AddDays(-30)));
+        Assert.Equal(first.AddDays(14), weekly.GetUpcoming(first.AddSeconds(1).ToUniversalTime()));
+    }
 }

@@ -13,6 +13,7 @@ internal static class EquipmentControlModule
         services.AddHostedService(provider => provider.GetRequiredService<EquipmentControlService>());
         services.AddHostedService<EquipmentScheduleWorker>();
         services.AddScoped<ScheduleService>();
+        services.AddScoped<PointArmingReader>();
         services.AddScoped<EquipmentInterlockSettings>();
         services.AddHostedService<EquipmentInterlockWorker>();
         services.AddScoped<IAuditTargetNameSource, ControlAuditTargetNames>();

@@ -176,3 +176,35 @@ test('推送的已停用讀值標示 disabled 且沒有讀值', () => {
     },
   ]);
 });
+
+test('快照的警報開關狀態以點位為鍵，空值欄位省略', () => {
+  const snapshot = toScreenSnapshot({
+    equipment: [],
+    samples: [],
+    arming: [
+      {
+        pointId: 'ir',
+        armed: false,
+        source: 'schedule',
+        changedAt: '2026-12-24T00:00:00+00:00',
+        next: { armed: true, at: '2026-12-24T10:00:00+00:00' },
+      },
+      {
+        pointId: 'glass',
+        armed: true,
+        source: null,
+        changedAt: null,
+        next: null,
+      },
+    ],
+  });
+  expect(snapshot.arming).toStrictEqual({
+    ir: {
+      armed: false,
+      source: 'schedule',
+      changedAt: '2026-12-24T00:00:00+00:00',
+      next: { armed: true, at: '2026-12-24T10:00:00+00:00' },
+    },
+    glass: { armed: true },
+  });
+});

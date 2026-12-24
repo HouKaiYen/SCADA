@@ -102,7 +102,11 @@
 - 手動切換（2026-12-24 使用者決定）須同時具備該點位所屬設備的 `controlStart` 與 `controlStop`，因為開與關都會改變保全狀態；排程與連動來源不檢查手動權限。
 - 排程目標沿用 `{ pointId, action }`，警報開關的動作為保留字 `arm`／`disarm`（與排程 v2 設計一致）；點位不是可切換的警報開關時整筆排程為對象無效。
 - 稽核：`scada_equipment_control_audit` 新增 `TargetKind`（control／arming）；稽核查詢以操作代碼 `control.arming` 列出，屬「操作」類。保存值寫入 `scada_point_arming`（來源 manual／schedule／interlock，手動記帳號），結果為 written 且回饋 confirmed。
-- 本階段不提供讀取開關狀態的 API；監控畫面（5a.3）需要時再補。重新啟動後狀態由資料表保留，`AlarmWorker` 每輪從資料庫讀取。
+- 重新啟動後狀態由資料表保留，`AlarmWorker` 每輪從資料庫讀取。
+- 讀取開關狀態（5a.3）併入監控快照 `GET /api/screens/{screen}/snapshot` 的 `arming`：本頁每個提供警報開關的點位一筆 `{ pointId, armed, source, changedAt, next: { armed, at } | null }`；沒有保存值時 `armed` 為 true、`source` 與 `changedAt` 為 null，不含操作帳號。卡片的讀值本來就取自快照，查看權限也沿用該端點（頁面查看權），因此不另設 `GET /api/points/{id}/arming`。
+- `next` 取已發布且啟用的排程中，啟用時間與現在之後、非假日例外的最近一次開關動作；與排程執行相同，任一對象無效的排程整筆不算。
+- 開關狀態與排程內容儲存後沿用畫面內容變更通知（`ScreenSnapshotRequired`）讓畫面重新讀取快照。
+- 畫面：監控中切換開關以確認視窗確認後送出控制命令，成功才改變狀態；尚未取得快照的頁面開關停用並顯示「狀態未知」；工程區預覽不送出警報開關命令。卡片原有的控制摘要（`add-schedule-targets-and-control-history`，目前仍是預覽資料）保留不動，串接控制紀錄 API 時一併以伺服器資料取代。
 - 取代 `add-security-alarm-arming` 原「一個開關對應多支偵測器」的設計（見 `specs/security-alarm-arming`）。開關屬於點位後不需要對應表，也不會有一支偵測器屬於多個開關的問題。
 
 替代方案：以沒有通訊位址的「內部點位」作為開關，讓多支偵測器共用。開關與偵測器分離、需另外指派，不採用。

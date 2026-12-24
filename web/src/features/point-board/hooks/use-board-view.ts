@@ -18,10 +18,14 @@ import type { TileTone, TileView } from '../model/tile-view';
 import { boardStatusText } from '../model/point-board';
 
 /** 點位總表的狀態、標記與確認；監控與工程預覽共用。 */
-export function useBoardView(context: BoardContext) {
+export function useBoardView(
+  context: BoardContext,
+  { preview }: { preview?: boolean } = {},
+) {
   const monitored = useMonitoredDevices(context.data, {
     controlSummary: (pointId, arming) =>
       createElement(ControlSummary, { pointId, arming }),
+    preview,
   });
   const { sim, simulate } = monitored;
   const [acknowledged, setAcknowledged] = useState<ReadonlySet<string>>(
