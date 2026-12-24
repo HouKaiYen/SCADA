@@ -5,6 +5,7 @@ import { ConflictError, createApiClient } from '@/shared/api';
 import { emptyAlarm, type Equipment, type Point } from '../model/equipment';
 import {
   loadEquipmentState,
+  PlacementsRejectedError,
   PointsRejectedError,
   syncEquipment,
 } from './equipment-source';
@@ -329,5 +330,96 @@ describe('syncEquipment', () => {
         message: '運轉點位不在此設備',
       },
     ]);
+  });
+});
+
+describe('另外出現的平面圖頁（placements）', () => {
+  const at = { subsystemId: 'water', pageId: 'page-2' };
+
+  it('讀取設備與點位清單帶回的 placements', async () => {
+    server.use(
+      http.get(base + '/api/equipment', () =>
+        HttpResponse.json([
+          {
+            id: 'e1',
+            name: '泵',
+            subsystemId: 'fire',
+            pageId: 'page-1',
+            revision: 1,
+            placements: [at],
+          },
+        ]),
+      ),
+      http.get(base + '/api/equipment/e1/points', () =>
+        HttpResponse.json({
+          revision: 1,
+          points: [
+            { id: 'p1', name: '故障', decode: {}, placements: [at] },
+            { id: 'p2', name: '運轉', decode: {}, placements: [] },
+          ],
+        }),
+      ),
+    );
+    const state = await loadEquipmentState(client);
+    expect(state.equipment[0].placements).toEqual([at]);
+    expect(state.points.map((item) => item.placements)).toEqual([
+      [at],
+      undefined,
+    ]);
+  });
+
+  it('只改出現頁面時整份送到 placements，不動設備與點位', async () => {
+    const { calls, bodies } = record();
+    const before = {
+      equipment: [equipment('e1')],
+      points: [point('p1', 'e1', { placements: [at] })],
+    };
+    await syncEquipment(
+      before,
+      {
+        equipment: [equipment('e1', { placements: [at] })],
+        points: [point('p1', 'e1')],
+      },
+      { e1: 3 },
+      client,
+    );
+    expect(calls).toEqual([
+      'PUT /e1/placements',
+      'PUT /e1/points/p1/placements',
+    ]);
+    expect(bodies).toEqual([{ placements: [at] }, { placements: [] }]);
+  });
+
+  it('新點位先送點位內容，再送它的出現頁面', async () => {
+    const { calls } = record();
+    await syncEquipment(
+      { equipment: [equipment('e1')], points: [] },
+      {
+        equipment: [equipment('e1')],
+        points: [point('p1', 'e1', { placements: [at] })],
+      },
+      { e1: 3 },
+      client,
+    );
+    expect(calls).toEqual(['PUT /e1/points', 'PUT /e1/points/p1/placements']);
+  });
+
+  it('placements 被拒絕時丟出伺服器說明', async () => {
+    server.use(
+      http.put(base + '/api/equipment/e1/placements', () =>
+        HttpResponse.json(
+          { errors: { placements: ['這個頁面不能放置設備'] } },
+          { status: 400 },
+        ),
+      ),
+    );
+    await expect(
+      syncEquipment(
+        { equipment: [equipment('e1')], points: [] },
+        { equipment: [equipment('e1', { placements: [at] })], points: [] },
+        { e1: 3 },
+        client,
+      ),
+    ).rejects.toThrow(PlacementsRejectedError);
   });
 });

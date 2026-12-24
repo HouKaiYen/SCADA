@@ -90,6 +90,26 @@ describe('設備與點位的資料', () => {
     });
   });
 
+  it('瀏覽器舊暫存的出現頁面不再讀取', () => {
+    const old = [{ subsystemId: 'safety', pageId: 'old' }];
+    store.set(
+      'scada-preview-equipment-extras-v1',
+      JSON.stringify({
+        equipment: { e1: { placements: old } },
+        points: { p1: { placements: old, meterItem: 'power' } },
+      }),
+    );
+    applyEquipmentState({
+      equipment: [equipment],
+      points: [point],
+      revisions: {},
+    });
+    const data = loadEquipmentData();
+    expect(data.equipment[0].placements).toBeUndefined();
+    expect(data.points[0]).toMatchObject({ meterItem: 'power' });
+    expect(data.points[0].placements).toBeUndefined();
+  });
+
   it('儲存時暫存待送出的修改（離開欄位時才送伺服器），額外欄位與 BACnet 資料存在瀏覽器', () => {
     const queue = vi
       .spyOn(sync, 'stageEquipmentSync')
@@ -106,13 +126,12 @@ describe('設備與點位的資料', () => {
       points: [{ ...point, meterItem: 'power' }],
     });
     expect(queue).toHaveBeenCalledOnce();
+    // 出現的頁面由伺服器保存，隨修改一起送出
+    expect(queue.mock.calls[0][0].equipment[0].placements).toEqual([
+      { subsystemId: 'safety', pageId: 'pg2' },
+    ]);
     expect(JSON.parse(store.get('scada-preview-equipment-extras-v1')!)).toEqual(
-      {
-        equipment: {
-          e1: { placements: [{ subsystemId: 'safety', pageId: 'pg2' }] },
-        },
-        points: { p1: { meterItem: 'power' } },
-      },
+      { equipment: {}, points: { p1: { meterItem: 'power' } } },
     );
     expect(JSON.parse(store.get('scada-preview-bacnet-v1')!)).toEqual({
       modules: [],
