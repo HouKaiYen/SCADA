@@ -2,8 +2,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { canViewSubsystem, sessionQuery } from '@/features/auth';
 import { activeAlarmsQuery } from '../api/alarm-queries';
-import { loadReactions } from '../api/alarm-store';
 import { jumpHref, latestToJump } from '../model/auto-jump';
+import { useAlarmReactions } from '../hooks/use-alarm-reactions';
 import { useAutoJump } from '../hooks/use-auto-jump';
 import { useAutoJumpPreference } from '../hooks/use-auto-jump-preference';
 import './alarm-step.css';
@@ -17,6 +17,7 @@ export function AutoJumpSwitch({ onOverview }: { onOverview: boolean }) {
   const navigate = useNavigate();
   const client = useQueryClient();
   const { data: session } = useQuery(sessionQuery);
+  const reactions = useAlarmReactions();
   // 新警報只在停留於監控總覽時才自動切換
   useAutoJump(enabled && onOverview);
   // 打開的那一刻直接跳到最急的一則未確認警報；之後只有新警報才跳
@@ -27,7 +28,7 @@ export function AutoJumpSwitch({ onOverview }: { onOverview: boolean }) {
     });
     const latest = latestToJump(
       active.filter((item) => canViewSubsystem(session, item.subsystemId)),
-      loadReactions(),
+      reactions,
     );
     if (latest?.href) navigate(jumpHref(latest.href));
   }

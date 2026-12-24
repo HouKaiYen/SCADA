@@ -5,9 +5,14 @@ import { sessionQuery } from '@/features/auth';
 import type { AlarmLevel } from '@/features/equipment';
 import { useRealtime } from '@/shared/realtime';
 import { activeAlarmsQuery, alarmsKey } from '../api/alarm-queries';
-import { loadReactions } from '../api/alarm-store';
+import { latestReactions } from '../api/alarm-reactions';
+import type { AlarmReactions } from '../api/alarm-store';
 import { useAcknowledgeAlarm } from '../hooks/use-acknowledge-alarm';
 import { useAlarmEvents } from '../hooks/use-alarm-events';
+import {
+  useAlarmReactions,
+  useAlarmReactionsSync,
+} from '../hooks/use-alarm-reactions';
 import { reactionLevel, type AlarmEvent } from '../model/alarm-event';
 import { playAlarmSound } from '../model/alarm-sound';
 import { jumpHref } from '../model/auto-jump';
@@ -28,15 +33,17 @@ export function AlarmMonitor() {
   const connection = useRealtime();
   const [ringing, setRinging] = useState<readonly AlarmEvent[]>([]);
   const [flash, setFlash] = useState<AlarmLevel>();
+  useAlarmReactionsSync();
+  const reactions = useAlarmReactions();
   const latest = useRef(ringing);
   useEffect(() => {
     latest.current = ringing;
   });
   const refresh = () => void client.invalidateQueries({ queryKey: alarmsKey });
 
-  const remind = (alarm: AlarmEvent) => {
+  const remind = (alarm: AlarmEvent, current: AlarmReactions) => {
     const level = reactionLevel(alarm.level);
-    const { popup, sound } = loadReactions()[level];
+    const { popup, sound } = current[level];
     // 閃爍中再發生警報時不重新開始，避免連續警報造成不停閃爍
     if (popup) setFlash((current) => current ?? level);
     if (sound === 'once') playAlarmSound('once');
@@ -44,21 +51,23 @@ export function AlarmMonitor() {
 
   useAlarmEvents((event) => {
     refresh();
-    const reactions = loadReactions();
     setRinging((current) => applyAlarmEvent(current, event, reactions));
     if (event.change === 'acknowledged') markHandled(event.id);
-    if (event.change === 'raised') remind(event);
+    if (event.change === 'raised') remind(event, reactions);
   });
 
   const synchronize = useRef(() => {});
   useEffect(() => {
     synchronize.current = () => {
       const known = new Set(latest.current.map(({ id }) => id));
-      client
-        .fetchQuery({ ...activeAlarmsQuery, staleTime: 0 })
-        .then((active) => {
+      const settings = latestReactions(client);
+      Promise.all([
+        client.fetchQuery({ ...activeAlarmsQuery, staleTime: 0 }),
+        settings,
+      ])
+        .then(([active, current]) => {
           const next = catchUp(latest.current, active, {
-            reactions: loadReactions(),
+            reactions: current,
             handled: loadHandled(),
             known,
           });
@@ -66,7 +75,7 @@ export function AlarmMonitor() {
           setRinging(next);
           // 錯過的警報依最急迫的一則提醒一次
           const missed = next.find(({ id }) => !present.has(id));
-          if (missed) remind(missed);
+          if (missed) remind(missed, current);
         })
         // 讀取失敗由 AlarmStateNotice 提示
         .catch(() => undefined);
@@ -89,11 +98,11 @@ export function AlarmMonitor() {
     return () => cleanups.forEach((cleanup) => cleanup());
   }, [client, connection]);
 
-  const sound = repeatingSound(ringing, loadReactions());
+  const sound = repeatingSound(ringing, reactions);
   useEffect(() => playAlarmSound(sound), [sound]);
 
   const shown = ringing.filter(
-    ({ level }) => loadReactions()[reactionLevel(level)].popup,
+    ({ level }) => reactions[reactionLevel(level)].popup,
   );
   const drop = (id: string) => {
     markHandled(id);
