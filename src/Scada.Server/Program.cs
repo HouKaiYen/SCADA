@@ -99,10 +99,16 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 app.MapHub<RealtimeHub>("/hubs/realtime", options => options.CloseOnAuthenticationExpiration = true);
-app.MapFallbackToFile("/graphics/{slug:nonfile?}", "index.html");
-app.MapFallbackToFile("/events/{id:guid}", "index.html");
-app.MapFallbackToFile("/reliability", "index.html");
-app.MapFallbackToFile("/energy/demand", "index.html");
+// 畫面網址由前端路由處理：直接開啟或重新整理時回傳首頁。其他網址（含不存在的 API）仍為 404。
+string[] clientPages =
+[
+    "/login", "/change-password", "/icons", "/monitoring/{*path:nonfile}", "/engineering/{*path:nonfile}",
+    "/graphics/{slug:nonfile?}", "/events/{id:guid}", "/reliability", "/energy/demand",
+];
+foreach (string page in clientPages)
+{
+    app.MapFallbackToFile(page, "index.html");
+}
 DatabaseStartup.MapDatabaseHealth(app);
 
 await app.RunAsync();
