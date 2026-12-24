@@ -13,10 +13,13 @@ internal sealed class EquipmentInterlockRuleConfiguration : IEntityTypeConfigura
         rules.Property(rule => rule.Revision).IsConcurrencyToken()
             .HasComment("修訂號，儲存時比對以偵測多人同時修改");
         rules.Property(rule => rule.DefinitionJson).HasColumnType("jsonb")
-            .HasComment("規則內容（條件與動作）");
+            .HasComment("規則內容（節點圖；舊版為條件與動作）");
         rules.Property(item => item.Id).HasComment("規則識別碼");
         rules.Property(item => item.Enabled).HasComment("是否啟用");
-        rules.Property(item => item.WasTrue).HasComment("上次判斷時條件是否成立（用於只在成立瞬間觸發）");
+        rules.Property(item => item.Name).HasMaxLength(80).HasComment("規則名稱");
+        rules.Property(item => item.RuntimeStateJson).HasColumnType("jsonb")
+            .HasComment("執行中的即時狀態（各節點結果、計時剩餘秒數與未執行原因）；伺服器啟動時清空");
+        rules.Property(item => item.LastTriggeredAt).HasComment("最後一次執行動作的時間");
         rules.ToTable(table => table.HasComment("連動規則"));
     }
 }

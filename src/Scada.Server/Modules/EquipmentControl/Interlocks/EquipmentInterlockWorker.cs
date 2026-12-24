@@ -1,13 +1,34 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
-using Scada.Server.Modules.Acquisition;
-using Scada.Server.Modules.Points;
+using Scada.Server.Modules.EquipmentControl.Schedules;
 
 namespace Scada.Server.Modules.EquipmentControl.Interlocks;
 
+/// <summary>
+/// 每 500 毫秒判斷啟用中的連動規則，結果改變時送出控制、產生或恢復連動警報。
+/// 啟用、改版與伺服器啟動後的第一次已知結果只作為起始狀態，不補送。
+/// </summary>
 internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scopes, IEquipmentControl control,
-    TimeProvider clock, ILogger<EquipmentInterlockWorker> logger) : BackgroundService
+    IConfiguration configuration, TimeProvider clock, ILogger<EquipmentInterlockWorker> logger) : BackgroundService
 {
+    private static readonly JsonSerializerOptions StatusOptions = new(JsonSerializerDefaults.Web);
+
+    private sealed class Running(int revision, RuleGraph graph)
+    {
+        public int Revision { get; } = revision;
+        public RuleGraph Graph { get; } = graph;
+        public RuleRuntime Runtime { get; set; } = new(graph);
+        public string? Status { get; set; }
+    }
+
+    private sealed record Status(Dictionary<string, object?> Results, Dictionary<string, int> Remaining, string? Reason);
+
+    private readonly Dictionary<Guid, Running> running = [];
+    private bool cleared;
+
     protected override async Task ExecuteAsync(CancellationToken token)
     {
         using PeriodicTimer timer = new(TimeSpan.FromMilliseconds(500), clock);
@@ -28,47 +49,148 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
     {
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
         ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
+        IAutomationAlarms alarms = scope.ServiceProvider.GetRequiredService<IAutomationAlarms>();
         DbSet<EquipmentInterlockRule> rules = database.Set<EquipmentInterlockRule>();
+        if (!cleared)
+        {
+            // 前一次執行留下的即時狀態不再成立
+            await rules.ExecuteUpdateAsync(setters => setters.SetProperty(rule => rule.RuntimeStateJson, (string?)null), token);
+            cleared = true;
+        }
+
         List<EquipmentInterlockRule> active = await rules.AsNoTracking().Where(rule => rule.Enabled)
             .OrderBy(rule => rule.Id).ToListAsync(token);
+        Track(active);
+        RuleSnapshot snapshot = await RuleSnapshot.ReadAsync(database, [.. running.Values.Select(item => item.Graph)], token);
+        DateTimeOffset now = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), ScheduleDefinitionRules.SiteTimeZone(configuration));
         List<EquipmentControlRequest> commands = [];
+        HashSet<Guid> alarmRules = [];
         foreach (EquipmentInterlockRule rule in active)
         {
-            InterlockDefinition definition = rule.ReadDefinition();
-            Guid[] ids = definition.Conditions.Select(condition => condition.PointId).Distinct().ToArray();
-            Dictionary<Guid, double> values = await ReadValuesAsync(database, ids, token);
-            bool? current = EquipmentInterlockEvaluation.Evaluate(definition.Conditions, definition.MatchAll, values);
-            if (current is not bool next || next == rule.WasTrue)
+            if (!running.TryGetValue(rule.Id, out Running? entry))
             {
                 continue;
             }
 
-            int claimed = await rules.Where(candidate => candidate.Id == rule.Id && candidate.Enabled
-                    && candidate.Revision == rule.Revision && candidate.WasTrue == rule.WasTrue)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(candidate => candidate.WasTrue, next), token);
-            if (claimed == 1 && EquipmentInterlockEvaluation.ShouldDispatch(rule.WasTrue, current))
+            alarmRules.UnionWith(entry.Graph.Nodes.Where(node => node.Config is NotifyNode { Level: not null })
+                .Select(node => AlarmRuleId(rule.Id, node.Id)));
+            if (!snapshot.Refers(entry.Graph))
             {
-                commands.AddRange(definition.Actions.Select(action => new EquipmentControlRequest(action.PointId,
-                    action.Value, rule.Id.ToString(), EquipmentCommandSource.Interlock,
-                    SourceName: "連動 " + rule.Id.ToString()[..8])));
+                // 對象恢復後重新取得起始狀態
+                entry.Runtime = new RuleRuntime(entry.Graph);
+                await SaveStatusAsync(database, rule, entry, new([], [], "對象無效"), token);
+                continue;
+            }
+
+            RuleStep step = entry.Runtime.Step(new RuleInputs(snapshot.Point, snapshot.Alarm, now));
+            await SaveStatusAsync(database, rule, entry, Describe(entry.Graph, step, snapshot), token);
+            foreach (RuleNotice baseline in step.Baselines.Where(item => item.Level is not null && !item.OnTrue))
+            {
+                await alarms.RecoverAsync(AlarmRuleId(rule.Id, baseline.NodeId), token);
+            }
+
+            if (step.Dispatches.Count == 0 && step.Notices.Count == 0)
+            {
+                continue;
+            }
+
+            // 讀取規則之後才被停用或改版時不執行
+            int claimed = await rules.Where(item => item.Id == rule.Id && item.Enabled && item.Revision == rule.Revision)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.LastTriggeredAt, clock.GetUtcNow()), token);
+            if (claimed != 1)
+            {
+                continue;
+            }
+
+            commands.AddRange(step.Dispatches.Select(item => new EquipmentControlRequest(Guid.Parse(item.PointId), item.Value,
+                rule.Id.ToString(), EquipmentCommandSource.Interlock,
+                item.Arming ? EquipmentControlKind.Arming : EquipmentControlKind.Control, rule.Name)));
+            foreach (RuleNotice notice in step.Notices)
+            {
+                if (notice.Level is not string level)
+                {
+                    continue;
+                }
+
+                if (notice.OnTrue)
+                {
+                    await alarms.RaiseAsync(Alarm(rule, entry.Graph, notice.NodeId, level, notice.Text), token);
+                }
+                else
+                {
+                    await alarms.RecoverAsync(AlarmRuleId(rule.Id, notice.NodeId), token);
+                }
             }
         }
 
+        await alarms.RecoverExceptAsync(alarmRules, token);
         await Task.WhenAll(commands.Select(command => control.ExecuteAsync(command, token)));
     }
 
-    private static async Task<Dictionary<Guid, double>> ReadValuesAsync(ScadaDbContext database, Guid[] ids,
-        CancellationToken token)
+    /// <summary>停用或改版的規則丟棄執行狀態，新啟用者建立。</summary>
+    private void Track(List<EquipmentInterlockRule> active)
     {
-        DbSet<PointSample> samples = database.Set<PointSample>();
-        List<PointSample?> latest = await database.Set<Point>().AsNoTracking()
-            .Where(point => point.Enabled && ids.Contains(point.Id))
-            .Select(point => samples.Where(sample => sample.PointId == point.Id)
-                .OrderByDescending(sample => sample.SampledAt).FirstOrDefault()).ToListAsync(token);
-        return latest.OfType<PointSample>().Where(sample => sample.Quality == "good" && sample.Value.HasValue)
-            .ToDictionary(sample => sample.PointId, sample => sample.Value!.Value);
+        Dictionary<Guid, int> revisions = active.ToDictionary(rule => rule.Id, rule => rule.Revision);
+        foreach (Guid stale in running.Where(item => !revisions.TryGetValue(item.Key, out int revision)
+            || revision != item.Value.Revision).Select(item => item.Key).ToList())
+        {
+            running.Remove(stale);
+        }
+
+        foreach (EquipmentInterlockRule rule in active.Where(rule => !running.ContainsKey(rule.Id)))
+        {
+            try
+            {
+                running[rule.Id] = new Running(rule.Revision, rule.ReadGraph());
+            }
+            catch (JsonException error)
+            {
+                LogUnreadableRule(logger, error, rule.Id);
+            }
+        }
     }
+
+    private static Status Describe(RuleGraph graph, RuleStep step, RuleSnapshot snapshot)
+    {
+        string[] unavailable = snapshot.Unavailable(graph, step.Results);
+        return new(
+            step.Results.ToDictionary(item => item.Key, item => item.Value.Truth is bool truth ? truth : (object?)item.Value.Number),
+            step.Results.Where(item => item.Value.Remaining is not null)
+                .ToDictionary(item => item.Key, item => item.Value.Remaining!.Value),
+            unavailable.Length == 0 ? null : "輸入資料不可用：" + string.Join('、', unavailable));
+    }
+
+    /// <summary>即時狀態只在改變時寫入。</summary>
+    private static async Task SaveStatusAsync(ScadaDbContext database, EquipmentInterlockRule rule, Running entry,
+        Status status, CancellationToken token)
+    {
+        string json = JsonSerializer.Serialize(status, StatusOptions);
+        if (json == entry.Status && rule.RuntimeStateJson is not null)
+        {
+            return;
+        }
+
+        await database.Set<EquipmentInterlockRule>().Where(item => item.Id == rule.Id && item.Revision == rule.Revision)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.RuntimeStateJson, json), token);
+        entry.Status = json;
+    }
+
+    private static AutomationAlarm Alarm(EquipmentInterlockRule rule, RuleGraph graph, string nodeId, string level, string text)
+    {
+        RuleNodeConfig[] configs = [.. graph.Nodes.Select(node => node.Config)];
+        return new(AlarmRuleId(rule.Id, nodeId), rule.Id, rule.Name, level, text,
+            RuleSnapshot.Ids(configs.OfType<ActionNode>().Select(node => node.PointId)
+                .Concat(configs.OfType<PointNode>().Select(node => node.PointId))
+                .Concat(configs.OfType<AlarmNode>().Where(node => node.Source == "point").Select(node => node.Id))),
+            RuleSnapshot.Ids(configs.OfType<AlarmNode>().Where(node => node.Source == "group").Select(node => node.Id)));
+    }
+
+    internal static Guid AlarmRuleId(Guid ruleId, string nodeId) =>
+        new(SHA256.HashData(Encoding.UTF8.GetBytes($"{ruleId:N}/{nodeId}")).AsSpan(0, 16));
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Equipment interlock processing failed.")]
     private static partial void LogProcessingFailed(ILogger logger, Exception error);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Interlock rule {RuleId} has an unreadable definition.")]
+    private static partial void LogUnreadableRule(ILogger logger, Exception error, Guid ruleId);
 }

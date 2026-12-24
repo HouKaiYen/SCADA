@@ -54,11 +54,16 @@ export async function verifyEquipmentInterlock(database, url, administrator) {
     'SELECT value FROM scada_point_samples WHERE point_id = $1 ORDER BY sampled_at DESC LIMIT 1', [source],
   ).then(result => result.rows[0]?.value === value);
 
+  // 背景工作寫入即時狀態後，代表已取得起始狀態
+  const baseline = () => until(async () => (await database.query(
+    'SELECT 1 FROM scada_equipment_interlock_rules WHERE "Id" = $1 AND "RuntimeStateJson" IS NOT NULL', [id])).rowCount === 1);
+
   assert.equal((await put(path, { revision: 0, enabled: true, definition }, false)).status, 401);
   assert.equal((await set(0)).status, 204);
   await until(() => sampled(0));
   assert.equal((await save(0, true)).status, 200);
   assert.equal((await save(0, true)).status, 409);
+  await baseline();
   assert.equal((await set(11)).status, 204);
   await until(async () => (await audits()).filter(row => row.Feedback === 'confirmed').length === 2);
   await new Promise(resolve => setTimeout(resolve, 1100));
@@ -67,6 +72,14 @@ export async function verifyEquipmentInterlock(database, url, administrator) {
     { Source: 'Interlock', PointId: secondTarget, Value: 2, Feedback: 'confirmed' },
   ]);
   assert.equal((await save(1, true, { ...definition, actions: [{ pointId: secondTarget, value: 3 }] })).status, 200);
+  // 改版時條件已成立只作為起始狀態，不補送；解除後再次成立才執行新動作
+  await baseline();
+  await new Promise(resolve => setTimeout(resolve, 1100));
+  assert.equal((await audits()).length, 2);
+  assert.equal((await set(0)).status, 204);
+  await until(() => sampled(0));
+  await new Promise(resolve => setTimeout(resolve, 1100));
+  assert.equal((await set(11)).status, 204);
   await until(async () => (await audits()).some(row => row.Value === 3 && row.Feedback === 'confirmed'));
   // 連動紀錄帶規則名稱；之後以不同值寫入時記錄覆蓋者
   const { rows: history } = await database.query(`SELECT "Id" AS id, "Value" AS value, "SourceName" AS name, "ScheduleId" AS schedule,

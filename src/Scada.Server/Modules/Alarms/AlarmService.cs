@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
@@ -43,6 +44,9 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         public string? PointName { get; init; }
         public string? StateText { get; init; }
         public double? TriggerValue { get; init; }
+        /// <summary>由連動觸發時的規則名稱。</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Rule { get; init; }
         /// <summary>跳轉目標，與 <c>AlarmEvent</c> 相同；沒有目標時為 null。</summary>
         public string? Href => AlarmPushes.Href(SubsystemId ?? Category, EquipmentId, PageId);
     }
@@ -337,7 +341,8 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
             PointId = occurrence.PointId,
             PointName = occurrence.PointName,
             StateText = occurrence.StateText,
-            TriggerValue = occurrence.TriggerValue
+            TriggerValue = occurrence.TriggerValue,
+            Rule = occurrence.AutomationRule
         };
 
     private static async Task<List<AlarmEntry>> AddSourcesAsync(ScadaDbContext database, IQueryable<AlarmEntry> query,

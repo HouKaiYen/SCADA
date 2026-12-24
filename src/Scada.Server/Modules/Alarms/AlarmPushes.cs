@@ -28,7 +28,8 @@ internal static class AlarmPushes
             string subsystemId = item.SubsystemId ?? row.Category;
             return new AlarmPush(item.Id, change, item.Level, item.AlarmText ?? row.Name, subsystemId, item.PageId,
                 item.PageName, item.EquipmentName, item.RaisedAt, Href(subsystemId, item.EquipmentId, item.PageId),
-                item.AcknowledgedBy, item.AcknowledgedAt);
+                item.AcknowledgedBy, item.AcknowledgedAt,
+                item.AutomationRule);
         })];
     }
 

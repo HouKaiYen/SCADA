@@ -26,7 +26,7 @@
 ## 3. 後端規則執行
 
 - [x] 3.1 規則定義 v2（含輸入埠，省略埠時接 `in` 或 `a`）與 v1 相容讀取、發布驗證（未接節點、型別、循環、對象失效）；C# 評估器以 `rule-vectors.json` 驗證與前端一致。
-- [ ] 3.2 `EquipmentInterlockWorker` 支援警報／群組與時段輸入、持續與延後解除計時、解除時動作、unknown 維持狀態、啟用與重啟不補送；警報／紀錄動作產生與恢復連動警報（含規則名稱）。
+- [x] 3.2 `EquipmentInterlockWorker` 支援警報／群組與時段輸入、持續與延後解除計時、解除時動作、unknown 維持狀態、啟用與重啟不補送；警報／紀錄動作產生與恢復連動警報（含規則名稱）。
 - [ ] 3.5 操作紀錄：手動、排程、連動控制與紀錄動作寫入操作紀錄（來源、操作人或規則／排程名稱、結果），排程與連動未執行時寫入原因（假日例外、停用、暫停、對象無效、輸入不可用、失敗、逾時），伺服器恢復時為錯過的排程時間寫「錯過執行」且不補送；`GET /api/operation-log` 合併 HTTP 稽核與控制稽核（見 design 決策 9），依時間、來源、結果、設備篩選、以時間游標分頁並檢查查看權；BDD 驗證三種來源、未執行原因、停機錯過不補送、篩選與無權過濾。
 - [ ] 3.3 EF Core 遷移：`RuntimeStateJson`、`PausedReason`、`LastTriggeredAt`；震盪保護與系統警報。
 - [ ] 3.4 API：規則清單（含即時狀態）、試算 `POST /api/control/interlocks/{id}/evaluation-previews`（200 回傳結果，不儲存、不送控制）；啟停用 `PATCH {enabled}`、發布 `POST …/revisions`、草稿 `PUT …/draft`（比照排程 API）、發布錯誤回傳節點 id；權限檢查。新增 `web/tests/api/automation-rules.mjs` BDD：發布驗證、試算不寫控制、解除動作、震盪暫停、無權 403。
