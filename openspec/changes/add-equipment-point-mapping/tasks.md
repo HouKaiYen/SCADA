@@ -2,7 +2,7 @@
 
 ## 1. 前端雛形整理
 
-- [ ] 1.1 整理並提交 `web/src/features/equipment/` 的規則模組與測試：`model/equipment.ts`（解碼、衝突、使用中、後續字組、來源、反向、移除點位清除引用、工程值換算）、`simulation.ts`（模擬值與實際讀值、警報判斷、顯示文字）；以 `npm --prefix web run test` 驗證。（2026-12-24 核對：規則模組與測試大多已在；缺「使用中／來源」的 Vitest（`pointsOnAddress`、`sourceUsers`、`addressUsage` 沒有任何測試）。模擬值已依後續決定移除。）
+- [x] 1.1 整理並提交 `web/src/features/equipment/` 的規則模組與測試：`model/equipment.ts`（解碼、衝突、使用中、後續字組、來源、反向、移除點位清除引用、工程值換算）、`simulation.ts`（模擬值與實際讀值、警報判斷、顯示文字）；以 `npm --prefix web run test` 驗證。（2026-12-24：「使用中／來源」以 `address-usage.test.ts` 驗證；模擬值已依後續決定移除。）
 - [ ] 1.2 提交共用元件變更：`DeviceCard` 數值列（`display: 'value'`）、`SetpointInput` 與 `setpoint.ts`（含測試）；確認監控既有頁面外觀不變。以 lint、typecheck、test、format 與瀏覽器檢查驗證。（2026-12-24 核對：程式與 `setpoint`／`SetpointInput` 測試已在；只缺監控既有頁面外觀的瀏覽器檢查。）
 - [ ] 1.3 提交 ③ 畫面（含點位警報開關）：`AssignmentPage`、`EquipmentSection`、`AddressPicker`、`PointEditor`、`ScaleFields`、`IconPicker`、`EquipmentPreview`、`SimCell`、`AddressCheck`，並更新 `setup-steps.ts`。在瀏覽器以 1280 與 390 寬度驗證規格中 ③ 的情境，鍵盤可操作浮動視窗與設定值送出。（2026-12-24 核對：畫面已在（`SimCell` 已依後續決定移除）；只缺 1280 與 390 寬度、鍵盤操作的瀏覽器檢查。）
 - [ ] 1.4 前端 ③ 改為編輯後立即生效（2026-12-17 決定，取代原本依設備發布；2026-12-18 決定：文字欄位離開時才送出並檢查、不逐字送出，錯誤以欄位變紅加旁邊對話框顯示）：每次修改在通過驗證後自動送出整個設備的點位，沒有草稿與發布按鈕；驗證失敗（位址衝突、缺少暫存器、來源不存在、額度不足）時該次修改不套用，錯誤顯示在對應點位旁並可列出全部問題；修訂號衝突時提示已被他人更新並重新讀取。階段性退回由 `add-config-versions` 處理。以 Vitest 驗證錯誤清單與自動送出規則，在瀏覽器驗證規格「設備點位編輯與立即生效」的情境。（2026-12-24 核對：自動送出、錯誤清單、就近顯示與衝突處理已實作並有 Vitest；缺瀏覽器驗證，以及「額度不足」的檢查（隨 3.3 延後）。）
@@ -30,7 +30,7 @@
 ## 2c. 數值格式、按鈕控制與複製設備
 
 - [x] 2c.1 前端：bcd16／bcd32 資料型別、無效值、放大倍率來源 10 的次方與試算（`number-decode.ts`）；按鈕式控制（只送出開）與暫存器位元寫入提示；複製設備與位址位移（`equipment-copy.ts`、`EquipmentCopyForm`）；資料型別比對選擇（`DataTypeFields`、`convertAllFormats`：4 個讀值一次列出各型別結果，解碼分資料型別／字組與位元組順序／小數位放大倍率三組）；資料型別說明與計算教學（`DataTypeHelp`，彈出視窗、Esc 或點背景關閉；`explainRegisters`：目前型別的讀值範例逐步換算、現場讀值試算套用字組順序與位元組交換、各型別一覽與判斷方式）。以 Vitest（`number-decode.test.ts`、`equipment-copy.test.ts`、`multi-state.test.ts`）與瀏覽器驗證規格情境。
-- [ ] 2c.2 後端：`PointDecoder` 支援 BCD、`InvalidRaw`、`MultiplierIsPower`；按鈕式控制的動作限制；暫存器位元 read-modify-write 與同暫存器寫入排隊；設備複製 API（或前端以既有建立 API 批次送出）。以單元測試驗證 BCD 與無效值、以 `web/tests/api/modbus-tcp.mjs` 驗證寫入位元 8 後位元 9 保留。（2026-12-17 進度：`PointDecoder` 的 BCD、`InvalidRaw`、`MultiplierIsPower` 已完成並驗證；按鈕式控制限制、暫存器位元 read-modify-write 與設備複製待後續。）（2026-12-24 核對：BCD、無效值、10 的次方倍率、按鈕限制、暫存器位元只改自己的位元與設備複製（前端以既有 API 送出）已完成；缺「同暫存器寫入排隊」的並行測試。）
+- [x] 2c.2 後端：`PointDecoder` 支援 BCD、`InvalidRaw`、`MultiplierIsPower`；按鈕式控制的動作限制；暫存器位元 read-modify-write 與同暫存器寫入排隊；設備複製 API（或前端以既有建立 API 批次送出）。以單元測試驗證 BCD 與無效值、以 `web/tests/api/modbus-tcp.mjs` 驗證寫入位元 8 後位元 9 保留。（2026-12-17 進度：`PointDecoder` 的 BCD、`InvalidRaw`、`MultiplierIsPower` 已完成並驗證；按鈕式控制限制、暫存器位元 read-modify-write 與設備複製待後續。）（2026-12-24：BCD、無效值、10 的次方倍率、按鈕限制、暫存器位元只改自己的位元（`equipment-control-points.mjs`）與設備複製（前端以既有 API 送出）已完成；同暫存器寫入排隊以 `ModbusDriverTests` 的 16 個位元並行寫入驗證。）
 
 - [ ] 2c.3 前端：資料型別比對帶入即時讀值（讀取時間、重新讀取、各欄位沒有讀值的原因（與 ② 相同的失敗原因）、手動修改不被覆蓋與「帶入即時讀值」）；預覽只顯示真實讀值，模組離線時顯示無即時讀值。以 Vitest 驗證帶入與覆蓋規則，瀏覽器驗證規格情境。
 - [x] 2c.4 後端：原始暫存器值 API 併入 `add-communication-connections` 任務 4.4（`GET /api/acquisition/modules/{id}/readings`）；本任務只需在 `web/tests/api/modbus-tcp.mjs` 補 ③ 的用法：以 `area`、`offset`、`count=4` 讀回 0x4369／0x8000、未建立位址 `notCreated`、從站離線 `offline`。

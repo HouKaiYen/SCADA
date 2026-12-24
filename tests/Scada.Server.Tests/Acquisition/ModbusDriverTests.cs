@@ -97,6 +97,53 @@ public sealed class ModbusDriverTests
     }
 
     [Fact]
+    public async Task ConcurrentBitWritesToOneRegisterAreQueuedAndAllSurvive()
+    {
+        TcpListener listener = new(IPAddress.Loopback, 0);
+        listener.Start();
+        using CancellationTokenSource stopListening = new();
+        ModbusFactory factory = new();
+        using IModbusSlaveNetwork network = factory.CreateSlaveNetwork(listener);
+        IModbusSlave slave = factory.CreateSlave(1);
+        network.AddSlave(slave);
+        Task server = network.ListenAsync(stopListening.Token);
+        try
+        {
+            using ModbusDriver driver = new();
+            ModbusConnection tcp = new(Guid.NewGuid(), "tcp", "127.0.0.1",
+                ((IPEndPoint)listener.LocalEndpoint).Port, null, null, null, null, null);
+            ModbusDevice device = new(Guid.NewGuid(), tcp.Id, "tcp", 1);
+            // 每個寫入都是讀出、改一個位元、寫回；沒有排隊時後寫的會蓋掉先寫的位元
+            for (int round = 0; round < 10; round++)
+            {
+                slave.DataStore!.HoldingRegisters.WritePoints(30, [0]);
+                await Task.WhenAll(Enumerable.Range(0, 16).Select(bit => Task.Run(() =>
+                    driver.WriteMaskedRegisterAsync(tcp, device, 30, (ushort)(1 << bit), (ushort)(1 << bit), default))));
+                Assert.Equal(ushort.MaxValue, slave.DataStore.HoldingRegisters.ReadPoints(30, 1)[0]);
+            }
+        }
+        finally
+        {
+            await stopListening.CancelAsync();
+            try
+            {
+                await server;
+            }
+            catch (OperationCanceledException) when (stopListening.IsCancellationRequested)
+            {
+            }
+            catch (SocketException error) when (stopListening.IsCancellationRequested
+                && error.SocketErrorCode == SocketError.OperationAborted)
+            {
+            }
+            finally
+            {
+                listener.Stop();
+            }
+        }
+    }
+
+    [Fact]
     public async Task TcpGatewayKeepsUnitsIsolated()
     {
         TcpListener listener = new(IPAddress.Loopback, 0);
