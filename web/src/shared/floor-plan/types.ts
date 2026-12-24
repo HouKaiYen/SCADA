@@ -5,7 +5,8 @@ type Icon = ComponentProps<typeof EquipmentIcon>;
 export type IconKind = Icon['kind'];
 export type IconState = NonNullable<Icon['state']>;
 
-export type PointLevel = 'normal' | 'alarm' | 'offline';
+/** disabled 為通訊已停用：中性呈現，不算異常。 */
+export type PointLevel = 'normal' | 'alarm' | 'offline' | 'disabled';
 export type AlarmAcknowledgement = 'unacknowledged' | 'acknowledged';
 export type SignalType = 'DI' | 'DO' | 'AI' | 'AO' | 'MultiState';
 

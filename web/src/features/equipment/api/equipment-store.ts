@@ -44,6 +44,9 @@ export const liveReadings: Record<string, number | string> = {};
 /** 讀值品質不是正常的點位（通訊中斷、無法判定、尚無資料、未啟用），畫面顯示離線。 */
 export const offlinePoints: Record<string, true> = {};
 
+/** 通訊連線或模組被停用的點位（同時也在離線點位中），畫面顯示已停用而非離線。 */
+export const disabledPoints: Record<string, true> = {};
+
 /**
  * 點位是否在線上：有通訊模組資料時（工程人員）看模組的連線，沒有時（操作員）看讀值品質；
  * 兩者任一不正常都視為離線。
@@ -62,11 +65,14 @@ export function applyReadings(
   readings: Readonly<Record<string, number | string>>,
   offline: readonly string[],
   versions: Readonly<Record<string, string>> = {},
+  disabled: readonly string[] = [],
 ) {
   for (const key of Object.keys(liveReadings)) delete liveReadings[key];
   Object.assign(liveReadings, readings);
   for (const key of Object.keys(offlinePoints)) delete offlinePoints[key];
   for (const id of offline) offlinePoints[id] = true;
+  for (const key of Object.keys(disabledPoints)) delete disabledPoints[key];
+  for (const id of disabled) disabledPoints[id] = true;
   readingVersions.clear();
   for (const [id, version] of Object.entries(versions))
     readingVersions.set(id, version);
@@ -80,13 +86,14 @@ export type ReadingChange = {
   readonly pointId: string;
   readonly value: number | undefined;
   readonly online: boolean;
+  readonly disabled?: boolean;
   readonly version: string | null;
 };
 
 /** 套用即時推送的讀值，只採用版本較新的；有任何變更時回傳 true。 */
 export function applyReadingChanges(changes: readonly ReadingChange[]) {
   let applied = false;
-  for (const { pointId, value, online, version } of changes) {
+  for (const { pointId, value, online, disabled, version } of changes) {
     const current = readingVersions.get(pointId);
     if (version === null || (current !== undefined && version <= current))
       continue;
@@ -95,6 +102,8 @@ export function applyReadingChanges(changes: readonly ReadingChange[]) {
     else liveReadings[pointId] = value;
     if (online) delete offlinePoints[pointId];
     else offlinePoints[pointId] = true;
+    if (disabled) disabledPoints[pointId] = true;
+    else delete disabledPoints[pointId];
     applied = true;
   }
   return applied;

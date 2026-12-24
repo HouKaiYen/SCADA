@@ -460,3 +460,16 @@
   background: #eef1f5;
   opacity: 0.75;
 }
+
+.device-card__values > div[data-level='disabled'] {
+  color: #6b7a8f;
+}
+
+.device-card__tile[data-level='disabled'] {
+  border-style: dotted;
+  background: #f1f3f6;
+}
+
+.device-card__tile[data-level='disabled'] strong {
+  color: #6b7a8f;
+}

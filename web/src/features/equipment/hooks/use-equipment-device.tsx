@@ -30,7 +30,11 @@ import {
   type EquipmentData,
   type Point,
 } from '../model/equipment';
-import { liveReadings, pointOnline } from '../api/equipment-store';
+import {
+  disabledPoints,
+  liveReadings,
+  pointOnline,
+} from '../api/equipment-store';
 import {
   controlFailure,
   controlPoint,
@@ -127,12 +131,17 @@ export function useEquipmentDevices({
       : noReadingReason(point, {
           hasAddress: data.addresses.some(({ id }) => id === point.addressId),
           online: pointOnline(point, data),
+          disabled: isDisabled(point),
           live: liveReadings,
         });
+  /** 點位所屬通訊已停用（模擬值優先）。 */
+  const isDisabled = (point: Point) =>
+    sim[point.id]?.value === undefined && disabledPoints[point.id] === true;
   const isOffline = (point: Point) =>
     sim[point.id]?.offline === true || missingReason(point) !== undefined;
   /** 離線點位的顯示文字：沒有讀值時附原因。 */
   const offlineText = (point: Point) => {
+    if (isDisabled(point)) return '已停用';
     const reason = missingReason(point);
     return reason ? noReadingText(reason) : '—';
   };
@@ -280,7 +289,13 @@ export function useEquipmentDevices({
           code: rangeLabel(point, data),
           label: point.pointName || '（未命名）',
           value: offline ? offlineText(point) : displayValue(point, value),
-          level: offline ? 'offline' : alarm ? 'alarm' : 'normal',
+          level: isDisabled(point)
+            ? 'disabled'
+            : offline
+              ? 'offline'
+              : alarm
+                ? 'alarm'
+                : 'normal',
           kind: look?.kind ?? kind,
           state,
           signal: signalOf(point, data),
@@ -522,7 +537,7 @@ export function useEquipmentDevices({
     };
   }
 
-  return { deviceOf, isOffline, isSwitchedOn, sendSwitch };
+  return { deviceOf, isOffline, isDisabled, isSwitchedOn, sendSwitch };
 
   function withSummary(point: Point, arming: boolean, control: ReactNode) {
     return (

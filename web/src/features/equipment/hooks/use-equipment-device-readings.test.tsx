@@ -68,3 +68,12 @@ describe('預覽沒有模擬，只顯示真實讀值', () => {
     expect(preview(data).points[0]?.value).toBe('無讀值（通訊位址未建立）');
   });
 });
+
+describe('通訊已停用', () => {
+  it('點位顯示已停用，層級為 disabled 而非離線', () => {
+    applyReadings({}, ['temp'], {}, ['temp']);
+    const device = preview(dataOf([point({})]));
+    expect(device.points[0]?.value).toBe('已停用');
+    expect(device.points[0]?.level).toBe('disabled');
+  });
+});

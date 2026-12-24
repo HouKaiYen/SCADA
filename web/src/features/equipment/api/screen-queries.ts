@@ -33,6 +33,7 @@ export const pageScreensQuery = (
         Object.assign({}, ...screens.map((item) => item.readings)),
         screens.flatMap((item) => item.offline),
         Object.assign({}, ...screens.map((item) => item.versions)),
+        screens.flatMap((item) => item.disabled),
       );
       // 每次讀取都回傳新值，讓使用的畫面重新繪製
       return Date.now();

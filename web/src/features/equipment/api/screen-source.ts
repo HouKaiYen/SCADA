@@ -15,6 +15,8 @@ export type ScreenSnapshot = {
   readonly readings: Readonly<Record<string, number | string>>;
   /** 讀值品質不是正常的點位 */
   readonly offline: readonly string[];
+  /** 通訊已停用的點位（也列在離線中） */
+  readonly disabled: readonly string[];
   /** 各點位讀值的版本，供即時推送判斷新舊 */
   readonly versions: Readonly<Record<string, string>>;
 };
@@ -63,17 +65,19 @@ export function toScreenSnapshot(body: unknown): ScreenSnapshot {
 
   const readings: Record<string, number | string> = {};
   const offline: string[] = [];
+  const disabled: string[] = [];
   const versions: Record<string, string> = {};
   const byId = new Map(points.map((point) => [point.id, point]));
   for (const sample of list(data.samples).map(record)) {
     const point = byId.get(String(sample.pointId));
     if (!point) continue;
     if (sample.quality !== 'good') offline.push(point.id);
+    if (sample.quality === 'disabled') disabled.push(point.id);
     if (typeof sample.value === 'number')
       readings[point.id] = rawValue(point, sample.value);
     if (typeof sample.version === 'string') versions[point.id] = sample.version;
   }
-  return { equipment, points, readings, offline, versions };
+  return { equipment, points, readings, offline, disabled, versions };
 }
 
 /** 把即時推送的讀值換算成畫面使用的原始值（反向點位換回去）；不在畫面點位中的略過。 */
@@ -94,6 +98,7 @@ export function toReadingChanges(
             ? rawValue(point, sample.value)
             : undefined,
         online,
+        ...(sample.quality === 'disabled' && { disabled: true }),
         version: sample.version,
       },
     ];

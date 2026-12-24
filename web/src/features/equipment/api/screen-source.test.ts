@@ -137,3 +137,42 @@ test('推送的讀值依點位換算：反向點位換回原始值、品質不�
     { pointId: 'status', value: undefined, online: false, version: 'v2' },
   ]);
 });
+
+test('品質為已停用的點位列入停用清單，也視為離線', () => {
+  const { disabled, offline, readings } = toScreenSnapshot({
+    ...body,
+    samples: [
+      { pointId: 'switch', value: null, quality: 'disabled' },
+      { pointId: 'status', value: null, quality: 'communicationLost' },
+    ],
+  });
+  expect(disabled).toEqual(['switch']);
+  expect(offline).toEqual(['switch', 'status']);
+  expect(readings).toEqual({});
+});
+
+test('推送的已停用讀值標示 disabled 且沒有讀值', () => {
+  const { points } = toScreenSnapshot(body);
+  expect(
+    toReadingChanges(
+      [
+        {
+          pointId: 'switch',
+          value: null,
+          quality: 'disabled',
+          sampledAt: 't',
+          version: 'v1',
+        },
+      ],
+      points,
+    ),
+  ).toEqual([
+    {
+      pointId: 'switch',
+      value: undefined,
+      online: false,
+      disabled: true,
+      version: 'v1',
+    },
+  ]);
+});
