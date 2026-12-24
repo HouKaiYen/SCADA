@@ -3,7 +3,7 @@ import { useState } from 'react';
 import {
   placedOn,
   isFirePanel,
-  loadEquipmentData,
+  useEquipmentData,
   isPinned,
   useControlPermission,
 } from '@/features/equipment';
@@ -42,7 +42,7 @@ export function EquipmentGraphic({
   editor,
   controlSummary,
 }: GraphicViewProps) {
-  const [data] = useState(loadEquipmentData);
+  const data = useEquipmentData();
   const permission = useControlPermission();
   const [highlighted, setHighlighted] = useState<string>();
   const [linkage, setLinkage] = useFloorState<HvacLinkage | undefined>(
