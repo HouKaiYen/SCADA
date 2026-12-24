@@ -263,6 +263,16 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
     private sealed record Prepared(PendingEquipmentCommand Pending, EquipmentControlAudit Audit, Target Target,
         string FeedbackAddress, TimeSpan Timeout, ModbusWrite? Modbus = null);
 
+    /// <summary>
+    /// 可控制的設備點位各自接受的動作（pulse 表示按鈕送出）：按鈕只能送出，其他對象的值須符合解碼規則。
+    /// 與控制入口讀取相同的資料庫控制設定；不在結果中的點位不是可控制的設備點位。
+    /// </summary>
+    internal static async Task<Dictionary<Guid, Func<bool, double, bool>>> EquipmentActionsAsync(ScadaDbContext database,
+        Guid[] ids, CancellationToken token) =>
+        (await ModbusTargetsAsync(database, ids, token)).ToDictionary(item => item.Key,
+            item => (Func<bool, double, bool>)((pulse, value) =>
+                pulse == item.Value.Pulse && ControlEncoder.Accepts(item.Value.Rule, value)));
+
     /// <summary>可寫入的設備點位：解碼規則、起始位址所在的連線與模組，以及控制與實際值設定。</summary>
     private static async Task<Dictionary<Guid, ModbusTarget>> ModbusTargetsAsync(ScadaDbContext database, Guid[] ids,
         CancellationToken token)

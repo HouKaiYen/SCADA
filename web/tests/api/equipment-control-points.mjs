@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
+import { entry, nextMinute, siteTime } from './schedule-fixtures.mjs';
 
 /** 會記錄寫入的 Modbus TCP 從站（站號 1）：支援讀 Coil／暫存器與寫單一 Coil、單一暫存器、多個暫存器。 */
 function startSlave() {
@@ -82,7 +83,7 @@ export async function verifyEquipmentPointControl(client, url, administrator) {
       ) SELECT id FROM device`, [link.id]);
     const address = {};
     for (const [key, area, number] of [['start', 'coil', 0], ['button', 'coil', 1], ['sp0', 'holdingRegister', 0],
-      ['sp1', 'holdingRegister', 1], ['flags', 'holdingRegister', 5], ['mode', 'holdingRegister', 6]]) {
+      ['sp1', 'holdingRegister', 1], ['flags', 'holdingRegister', 5], ['mode', 'holdingRegister', 6], ['sensor', 'coil', 2]]) {
       const { rows: [point] } = await client.query(`
         WITH point AS (INSERT INTO scada_points (device_id, name, enabled) VALUES ($1, $2, false) RETURNING id)
         INSERT INTO scada_modbus_points (point_id, area, address) SELECT id, $3, $4 FROM point RETURNING point_id`,
@@ -186,6 +187,66 @@ export async function verifyEquipmentPointControl(client, url, administrator) {
     const counts = Object.fromEntries(audit.rows.map(row => [row.outcome, row.count]));
     assert.deepEqual([counts.written, counts.rejected], [6, 4]);
     console.log('PASS: equipment-control / equipment points write Modbus by inverse decoding and confirm with feedback, code icons and on code persist');
+
+    // OpenSpec add-schedule-targets-and-control-history / 排程控制設備點位與警報開關
+    id.sensor = crypto.randomUUID();
+    const sensor = { id: id.sensor, name: '濾網壓差', addressId: address.sensor, decode: { mode: 'direct' },
+      alarm: { enabled: true, condition: 'on', text: '濾網堵塞', level: 3, armingSwitch: true } };
+    assert.equal((await send('PUT', '/api/equipment/' + equipment + '/points',
+      { revision: 1, runPointId: null, cardRows: [], points: [...points, sensor] })).status, 200);
+
+    const schedule = '/api/control/schedules/' + crypto.randomUUID();
+    const targets = [id.start, id.mode, id.setpoint, id.button, id.bit].map(pointId => ({ kind: 'control', pointId }));
+    targets.push({ kind: 'arming', pointId: id.sensor });
+    const actions = [{ target: 0, op: 'set', value: 1 }, { target: 1, op: 'set', value: 0 }, { target: 2, op: 'set', value: 19.5 },
+      { target: 3, op: 'pulse' }, { target: 4, op: 'set', value: 0 }, { target: 5, op: 'disarm' }];
+    const draft = (revision, rowActions, date, time) => send('PUT', schedule + '/draft', { revision, definition: {
+      name: 'BDD 辦公區', mode: 'once', date, holidays: [], targets, entries: [entry(time, ...rowActions)],
+    } });
+    // 對象不支援的動作不能儲存：按鈕寫值、開關送出、代碼表以外的代碼、開關寫 2
+    for (const invalid of [{ target: 3, op: 'set', value: 1 }, { target: 0, op: 'pulse' },
+      { target: 1, op: 'set', value: 7 }, { target: 0, op: 'set', value: 2 }]) {
+      const at = siteTime(nextMinute());
+      assert.equal((await draft(0, [invalid], at.date, at.time)).status, 400, JSON.stringify(invalid));
+    }
+    const fireAt = nextMinute(10000);
+    const { date, time } = siteTime(fireAt);
+    assert.equal((await draft(0, actions, date, time)).status, 200);
+    assert.equal((await send('POST', schedule + '/revisions?revision=1', {})).status, 201);
+    assert.equal((await send('PATCH', schedule + '?revision=2', { enabled: true })).status, 200);
+
+    // 發布後代碼 0 從代碼表刪除、旁通改為唯讀：這兩個對象無效，其他照常
+    const changed = points.map(point => point.id === id.mode ? { ...point, states: [{ code: 255, text: '手動' }] }
+      : point.id === id.bit ? { ...point, writable: false, feedbackTimeoutMs: null } : point);
+    const republished = await send('PUT', '/api/equipment/' + equipment + '/points',
+      { revision: 2, runPointId: null, cardRows: [], points: [...changed, sensor] });
+    assert.equal(republished.status, 200, await republished.clone().text());
+    const monitoring = await (await send('GET', `/api/screens/page:hvac:${page}/snapshot`)).json();
+    const next = monitoring.arming.find(item => item.pointId === id.sensor).next;
+    assert.deepEqual([next?.armed, next && Date.parse(next.at)], [false, fireAt.getTime()], '其他對象無效時仍列出下次排程');
+
+    const before = slave.writes.length;
+    const scheduled = async () => (await client.query(`
+      SELECT "PointId" AS point, "Outcome" AS outcome, "Feedback" AS feedback FROM scada_equipment_control_audit
+      WHERE "Source" = 'Schedule' AND "PointId" = ANY($1)`, [Object.values(id)])).rows;
+    let rows = [];
+    for (let attempt = 0; attempt < 900; attempt++) {
+      rows = await scheduled();
+      if (rows.length === 6 && rows.every(row => row.outcome !== 'pending' && !(row.outcome === 'written' && !row.feedback))) break;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    const byPoint = Object.fromEntries(rows.map(row => [row.point, [row.outcome, row.feedback]]));
+    assert.deepEqual([byPoint[id.mode], byPoint[id.bit]], [['skipped', 'invalidTarget'], ['skipped', 'invalidTarget']]);
+    assert.deepEqual([byPoint[id.start], byPoint[id.setpoint], byPoint[id.sensor]],
+      [['written', 'confirmed'], ['written', 'confirmed'], ['written', 'confirmed']]);
+    assert.equal(byPoint[id.button][0], 'written');
+    // 反向開關寫 0、19.5 的 float32（低字組在前）、按鈕送出 1
+    assert.deepEqual(slave.writes.slice(before).sort((a, b) => a.function - b.function || a.address - b.address), [
+      { function: 5, address: 0, value: 0 }, { function: 5, address: 1, value: 1 },
+      { function: 16, address: 0, values: [0x0000, 0x419c] }]);
+    assert.equal((await client.query('SELECT armed FROM scada_point_arming WHERE point_id = $1', [id.sensor])).rows[0].armed, false);
+    console.log('PASS: schedules / equipment points and alarm arming run together and invalid targets are skipped with audit');
+    assert.equal((await send('DELETE', schedule + '?revision=3')).status, 204);
 
     assert.equal((await send('DELETE', '/api/equipment/' + equipment)).status, 204);
   } finally {
