@@ -16,6 +16,7 @@ import {
   siteInfo,
   useServerEquipment,
 } from '@/features/equipment';
+import { buttonsQuery, groupsQuery } from '@/features/virtual-buttons';
 import { LoadError, LoadingBlock } from '@/shared/ui';
 import {
   automationSwitchQuery,
@@ -29,7 +30,6 @@ import {
   setAutomationPaused,
   setRuleEnabled,
 } from '../api/rule-api';
-import { loadSampleRules, saveSampleRules } from '../api/sample-rules';
 import { describe, groupOfKind } from '../model/rule-catalog';
 import type { RuleGraph } from '../model/rule-graph';
 import { emptyRule, hasUnpublished, type AutomationRule } from '../model/rule';
@@ -77,12 +77,14 @@ function useCatalog(viewOnly: boolean) {
         })
       : [],
   });
+  const buttons = useQuery(buttonsQuery).data;
+  const groups = useQuery(groupsQuery).data;
   const version = screens.map(({ data }) => data ?? 0).join();
   return useMemo(() => {
-    // 畫面快照到達後重建
-    void version;
+    // 畫面快照、虛擬按鍵或控制群組到達後重建
+    void [version, buttons, groups];
     return loadCatalog();
-  }, [version]);
+  }, [version, buttons, groups]);
 }
 
 /** 連動頁：規則清單與選取規則的編輯。 */
@@ -111,7 +113,6 @@ export function AutomationRules({
     (grants.fullAccess || !!grants.switches?.includes('automationSwitch'));
   const fromServer = useServerEquipment(session);
   const catalog = useCatalog(!!session && fromServer);
-  const [samples, setSamples] = useState(loadSampleRules);
   const [pending, setPending] = useState<readonly AutomationRule[]>([]);
   const [selected, setSelected] = useState(initialRuleId);
   const [notice, setNotice] = useState('');
@@ -134,20 +135,12 @@ export function AutomationRules({
   const stored = list.data ?? [];
   const rules: readonly AutomationRule[] = [
     ...stored,
-    ...samples,
     ...pending.filter(({ id }) => !stored.some((item) => item.id === id)),
   ];
   const rule = rules.find(({ id }) => id === selected) ?? rules[0];
   // 固定目前開啟的規則：清單依名稱排序，改名或他人新增時不可換掉編輯中的規則
   if (list.data && rule && rule.id !== selected) setSelected(rule.id);
   const paused = master.data?.paused ?? false;
-
-  function storeSamples(next: readonly AutomationRule[]) {
-    setSamples([...next]);
-    saveSampleRules(next);
-  }
-  const updateSample = (next: AutomationRule) =>
-    storeSamples(samples.map((item) => (item.id === next.id ? next : item)));
 
   /** 送出寫入；失敗時在該規則旁顯示原因，並回傳錯誤 */
   async function send(id: string, action: () => Promise<unknown>) {
@@ -173,7 +166,6 @@ export function AutomationRules({
   }
 
   async function setEnabled(target: AutomationRule, enabled: boolean) {
-    if (target.sample) return updateSample({ ...target, enabled });
     const failed = await send(target.id, () =>
       setRuleEnabled(target.id, target.revision ?? 0, enabled),
     );
@@ -197,15 +189,6 @@ export function AutomationRules({
     target: AutomationRule,
     { name, graph, publish, revision, unsaved }: RuleSaveRequest,
   ): Promise<RuleSaveOutcome> {
-    if (target.sample) {
-      updateSample({
-        ...target,
-        name,
-        draft: graph,
-        ...(publish && { published: graph }),
-      });
-      return { done: true, problems: [] };
-    }
     const failed = await send(target.id, async () => {
       const saved = unsaved
         ? await saveRuleDraft(target.id, revision, name, graph)
@@ -215,10 +198,16 @@ export function AutomationRules({
     return { done: !failed, problems: publishProblems(failed?.error) };
   }
 
+  /** 從虛擬按鍵建立：先存成草稿，再選取供編輯 */
+  async function createDraft(created: AutomationRule) {
+    const failed = await send(created.id, () =>
+      saveRuleDraft(created.id, 0, created.name, created.draft),
+    );
+    if (!failed) setSelected(created.id);
+  }
+
   async function remove(target: AutomationRule) {
-    if (target.sample)
-      storeSamples(samples.filter(({ id }) => id !== target.id));
-    else if (target.revision) {
+    if (target.revision) {
       const failed = await send(target.id, () =>
         deleteRule(target.id, target.revision ?? 0),
       );
@@ -232,11 +221,8 @@ export function AutomationRules({
     <div className="automation">
       <VirtualButtonsSection
         editing={editing}
-        rules={samples}
-        onCreateRule={(created) => {
-          storeSamples([...samples, { ...created, sample: true }]);
-          setSelected(created.id);
-        }}
+        rules={stored}
+        onCreateRule={(created) => void createDraft(created)}
       />
       {!list.data ? (
         list.isError ? (

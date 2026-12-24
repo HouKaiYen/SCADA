@@ -1,22 +1,24 @@
 import './components/control-groups.css';
 export {
-  loadButtons,
-  loadButtonStates,
-  loadControlGroups,
-  saveButtons,
-  saveButtonState,
-  saveControlGroups,
-} from './api/virtual-button-store';
+  buttonsQuery,
+  currentButtons,
+  currentGroups,
+  deleteButton,
+  groupsQuery,
+  pressButton,
+  saveButton,
+  virtualFailure,
+} from './api/virtual-button-api';
 export { ControlGroups } from './components/ControlGroups';
 export {
   buttonIdOf,
-  buttonStates,
   buttonTargetId,
-  type ControlGroup,
   groupIdOf,
-  groupMembers,
+  groupTargetId,
   placementText,
+  type PressResult,
   shownOn,
   virtualTargets,
   type VirtualButton,
+  type VirtualTarget,
 } from './model/virtual-button';

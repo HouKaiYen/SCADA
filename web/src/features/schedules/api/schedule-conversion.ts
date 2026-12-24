@@ -2,12 +2,34 @@
  * 預覽格式（時間列的 `values[]`、`arming`）與 API 格式（`targets[].kind`、`entries[].actions`）互轉。
  * 數位、代碼與數值為 set，按鈕為 pulse，警報開關的 1／0 為 arm／disarm，null 不產生動作。
  */
+import {
+  buttonIdOf,
+  buttonTargetId,
+  groupIdOf,
+  groupTargetId,
+} from '@/features/virtual-buttons';
 import type { ScheduleDefinition, ScheduleTarget } from '../model/schedule';
 
 export type ApiTarget = {
   readonly pointId: string;
-  readonly kind: 'control' | 'arming';
+  readonly kind: 'control' | 'arming' | 'button' | 'group';
 };
+
+/** 控制目錄以前綴區分虛擬按鍵與控制群組，伺服器的排程以 kind 區分。 */
+export const targetIdOf = (kind: string, id: string) =>
+  kind === 'button'
+    ? buttonTargetId(id)
+    : kind === 'group'
+      ? groupTargetId(id)
+      : id;
+
+function toApiTarget({ pointId, arming }: ScheduleTarget): ApiTarget {
+  const button = buttonIdOf(pointId);
+  if (button) return { pointId: button, kind: 'button' };
+  const group = groupIdOf(pointId);
+  if (group) return { pointId: group, kind: 'group' };
+  return { pointId, kind: arming ? 'arming' : 'control' };
+}
 
 export type ApiAction = {
   readonly target: number;
@@ -54,7 +76,7 @@ export function fromApiDefinition(api: ApiDefinition): ScheduleDefinition {
     days: api.days ?? [],
     ...(api.date && { date: api.date }),
     targets: api.targets.map(({ pointId, kind }, index) => ({
-      pointId,
+      pointId: targetIdOf(kind, pointId),
       arming: kind === 'arming',
       ...(api.entries.some(({ actions }) =>
         actions.some(({ target, op }) => target === index && op === 'pulse'),
@@ -83,10 +105,7 @@ export function toApiDefinition(
     ...(weekly
       ? { days: [...definition.days].sort() }
       : { date: definition.date }),
-    targets: definition.targets.map(({ pointId, arming }) => ({
-      pointId,
-      kind: arming ? 'arming' : 'control',
-    })),
+    targets: definition.targets.map(toApiTarget),
     entries: definition.entries.map(({ time, nextDay, values }) => ({
       time,
       nextDay: nextDay ?? false,

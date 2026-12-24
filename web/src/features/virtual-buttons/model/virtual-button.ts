@@ -8,11 +8,12 @@ import {
 } from '@/features/equipment';
 
 /**
- * 【畫面範例】虛擬按鍵：放在圖控上的按鍵，按下後觸發連動規則，也可被排程按下。
- * 尚未串接後端，資料暫存於瀏覽器（見 add-virtual-buttons 規格草案）。
+ * 虛擬按鍵：放在圖控上的按鍵，按下後觸發連動規則，也可被排程按下。
  */
 export type VirtualButton = {
   readonly id: string;
+  /** 0＝尚未存到伺服器 */
+  readonly revision: number;
   readonly name: string;
   /** button：按一下執行一次；switch：開與關兩種狀態，各自觸發 */
   readonly kind: 'button' | 'switch';
@@ -22,6 +23,26 @@ export type VirtualButton = {
   readonly placement:
     | { readonly scope: 'page'; readonly pageId: string }
     | { readonly scope: 'subsystem' };
+  /** 開關型目前的狀態（0 關、1 開），按鈕型固定 0 */
+  readonly state: number;
+  /** 目前的帳號有所屬子系統的控制權 */
+  readonly canPress: boolean;
+};
+
+/** 按下的結果：觸發了哪些連動，以及每台設備成功或失敗。 */
+export type PressResult = {
+  readonly name: string;
+  readonly kind: VirtualButton['kind'];
+  readonly value: number;
+  /** noRules：沒有已啟用的連動使用；paused：連動全部暫停 */
+  readonly outcome: 'executed' | 'noRules' | 'paused';
+  readonly rules: readonly string[];
+  readonly results: readonly {
+    readonly device: string;
+    readonly target: string;
+    readonly ok: boolean;
+    readonly reason: string | null;
+  }[];
 };
 
 /** 連動與排程用的對象（與控制目錄的對象同形，避免依賴控制目錄）。 */
@@ -71,17 +92,27 @@ export function placementText(
 }
 
 /**
- * 【畫面範例】控制群組：每台設備各存自己要寫入的值（例如 A 燈開 80%、B 燈關、空調 26°C），
+ * 控制群組：每台設備各存自己要寫入的值（例如 A 燈開 80%、B 燈關、空調 26°C），
  * 連動、排程或虛擬按鍵「套用」群組時，每台照它自己的值寫入。
  */
 export type GroupMemberSetting = {
-  readonly pointId: string;
+  /** 點位已刪除時為 null */
+  readonly pointId: string | null;
   /** 依點位種類：開關為 0／1、調光為 %、色溫為 K、其他數值為工程值 */
   readonly value: number;
+  /** 在群組中的位置；點位已刪除的成員以此辨識 */
+  readonly position: number;
+  /** 加入時的設備與點位名稱，點位刪除後仍可辨認 */
+  readonly equipmentName: string;
+  readonly pointName: string;
+  /** 點位仍存在且可控制；失效的成員套用時略過 */
+  readonly valid: boolean;
 };
 
 export type ControlGroup = {
   readonly id: string;
+  /** 0＝尚未存到伺服器 */
+  readonly revision: number;
   readonly name: string;
   readonly members: readonly GroupMemberSetting[];
 };
@@ -117,11 +148,7 @@ export type GroupCandidate = {
     readonly step: number;
     readonly unit: string;
   };
-  /** 把設定的值換成點位寫入值 */
-  readonly toRaw: (value: number) => number;
 };
-
-const same = (value: number) => value;
 
 /**
  * 可以加入群組的點位：所有可控制的點位。值的選法與設備卡片一致：
@@ -146,7 +173,6 @@ export function groupCandidates(data: EquipmentData): GroupCandidate[] {
             kind: 'dimmer',
             options,
             initial: options.at(-1)?.value ?? 0,
-            toRaw: same,
           },
         ];
       }
@@ -156,10 +182,6 @@ export function groupCandidates(data: EquipmentData): GroupCandidate[] {
           kind: 'dimmer',
           initial: 100,
           range: { min: 0, max: 100, step: 1, unit: '%' },
-          toRaw: (percent) =>
-            Math.round(
-              dimmer.min + ((dimmer.max - dimmer.min) * percent) / 100,
-            ),
         },
       ];
     }
@@ -175,22 +197,16 @@ export function groupCandidates(data: EquipmentData): GroupCandidate[] {
             kind: 'colorTemp',
             options,
             initial: options[0]?.value ?? 0,
-            toRaw: same,
           },
         ];
       }
-      const { kelvinMin, kelvinMax, min, max } = colorTemp;
+      const { kelvinMin, kelvinMax } = colorTemp;
       return [
         {
           ...base,
           kind: 'colorTemp',
           initial: Math.round((kelvinMin + kelvinMax) / 2 / 100) * 100,
           range: { min: kelvinMin, max: kelvinMax, step: 100, unit: 'K' },
-          toRaw: (kelvin) => {
-            const span = kelvinMax - kelvinMin || 1;
-            const ratio = Math.min(1, Math.max(0, (kelvin - kelvinMin) / span));
-            return Math.round(min + ratio * (max - min));
-          },
         },
       ];
     }
@@ -204,7 +220,6 @@ export function groupCandidates(data: EquipmentData): GroupCandidate[] {
             { value: 1, text: point.onText || '開' },
             { value: 0, text: point.offText || '關' },
           ],
-          toRaw: same,
         },
       ];
     const states = multiStates(point);
@@ -220,21 +235,22 @@ export function groupCandidates(data: EquipmentData): GroupCandidate[] {
           kind: 'value',
           options,
           initial: options[0].value,
-          toRaw: same,
         },
       ];
     }
-    return [{ ...base, kind: 'value', initial: 0, toRaw: same }];
+    return [{ ...base, kind: 'value', initial: 0 }];
   });
 }
 
-/** 群組目前有效的成員與各自的值；已刪除或不能控制的點位不算。 */
+/** 群組的每個成員，連同目前的設備點位；讀不到設備資料或已失效時沒有 candidate。 */
 export function groupMembers(data: EquipmentData, group: ControlGroup) {
   const candidates = groupCandidates(data);
-  return group.members.flatMap((setting) => {
-    const found = candidates.find(({ point }) => point.id === setting.pointId);
-    return found ? [{ ...found, value: setting.value }] : [];
-  });
+  return group.members.map((setting) => ({
+    setting,
+    candidate: setting.valid
+      ? candidates.find(({ point }) => point.id === setting.pointId)
+      : undefined,
+  }));
 }
 
 /** 虛擬按鍵與控制群組，作為連動與排程可選的對象。 */

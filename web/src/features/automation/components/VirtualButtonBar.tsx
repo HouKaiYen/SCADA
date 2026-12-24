@@ -1,41 +1,52 @@
-import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { sessionQuery } from '@/features/auth';
-import { loadCatalog } from '@/features/control-targets';
-import { loadEquipmentData } from '@/features/equipment';
 import {
-  loadButtons,
-  loadButtonStates,
+  buttonsQuery,
+  pressButton,
   shownOn,
+  virtualFailure,
+  type PressResult,
   type VirtualButton,
 } from '@/features/virtual-buttons';
-import { automationSwitchQuery } from '../api/rule-api';
-import { loadSampleRules } from '../api/sample-rules';
-import { pressButton, type PressResult } from '../model/virtual-button-run';
+
+type Place = { subsystemId: string; pageId: string };
+
+const refreshInterval = 3000;
 
 /**
- * 【畫面範例】圖控上的虛擬按鍵：本頁專屬的排前面，子系統共用的接在後面。
- * 按下後觸發以它為輸入的連動，並列出每台設備的結果。
+ * 圖控上的虛擬按鍵：本頁專屬的排前面，子系統共用的接在後面。
+ * 按下由伺服器執行以它為輸入的連動，並列出每台設備的結果。
  * 沒有控制權的帳號看得到但不能按；訪客不顯示。
  */
 export function VirtualButtonBar(place: Place) {
   const { data: session } = useQuery(sessionQuery);
   if (!session || session.visitor) return null;
-  return <ButtonBar {...place} canPress={session.canControl} />;
+  return <ButtonBar {...place} canControl={session.canControl} />;
 }
 
-type Place = { subsystemId: string; pageId: string };
+const titleOf = ({ name, kind, value }: PressResult) =>
+  kind === 'switch' ? `「${name}」${value ? '開' : '關'}` : `「${name}」`;
+
+function summaryOf({ outcome, rules, results }: PressResult) {
+  if (outcome === 'paused') return '連動全部暫停中，沒有執行。';
+  if (outcome === 'noRules') return '沒有已啟用的連動使用這顆按鍵。';
+  const failed = results.filter(({ ok }) => !ok).length;
+  return `觸發 ${rules.length} 條連動，${results.length - failed} 項完成${failed ? `，${failed} 項失敗` : ''}。`;
+}
 
 function ButtonBar({
   subsystemId,
   pageId,
-  canPress,
-}: Place & { canPress: boolean }) {
-  const paused = useQuery(automationSwitchQuery).data?.paused ?? false;
-  const [buttons] = useState(loadButtons);
-  const [states, setStates] = useState(loadButtonStates);
-  const [busy, setBusy] = useState<string>();
-  const [result, setResult] = useState<PressResult>();
+  canControl,
+}: Place & { canControl: boolean }) {
+  const client = useQueryClient();
+  const buttons =
+    useQuery({ ...buttonsQuery, refetchInterval: refreshInterval }).data ?? [];
+  const press = useMutation({
+    mutationFn: (button: VirtualButton) => pressButton(button.id),
+    onSettled: () =>
+      client.invalidateQueries({ queryKey: buttonsQuery.queryKey }),
+  });
   const shown = buttons.filter((button) =>
     shownOn(button, subsystemId, pageId),
   );
@@ -44,20 +55,7 @@ function ButtonBar({
   const shared = shown.filter(
     ({ placement }) => placement.scope === 'subsystem',
   );
-
-  async function press(button: VirtualButton) {
-    setBusy(button.id);
-    const outcome = await pressButton(button, {
-      rules: loadSampleRules(),
-      buttons,
-      catalog: loadCatalog(),
-      data: loadEquipmentData(),
-      paused,
-    });
-    setStates(loadButtonStates());
-    setResult(outcome);
-    setBusy(undefined);
-  }
+  const result = press.data;
 
   const render = (button: VirtualButton) => (
     <button
@@ -65,19 +63,18 @@ function ButtonBar({
       type="button"
       className="virtual-button"
       data-kind={button.kind}
-      aria-pressed={button.kind === 'switch' ? !!states[button.id] : undefined}
-      disabled={!canPress || busy !== undefined}
-      onClick={() => void press(button)}
+      aria-pressed={button.kind === 'switch' ? !!button.state : undefined}
+      disabled={!canControl || !button.canPress || press.isPending}
+      onClick={() => press.mutate(button)}
     >
       {button.kind === 'switch' && (
         <span className="virtual-button__state">
-          {states[button.id] ? '開' : '關'}
+          {button.state ? '開' : '關'}
         </span>
       )}
       {button.name}
     </button>
   );
-  const failed = result?.results.filter(({ ok }) => !ok) ?? [];
 
   return (
     <div className="virtual-buttons" role="group" aria-label="虛擬按鍵">
@@ -93,13 +90,15 @@ function ButtonBar({
           {shared.map(render)}
         </div>
       )}
+      {press.isError && (
+        <p role="alert">
+          「{press.variables.name}」沒有執行：{virtualFailure(press.error)}
+        </p>
+      )}
       {result && (
         <div className="virtual-buttons__result" role="status">
           <span>
-            {result.title}：
-            {result.rules.length === 0
-              ? '沒有已啟用的連動使用這顆按鍵（或連動全部暫停）。'
-              : `觸發 ${result.rules.length} 條連動，${result.results.length - failed.length} 項完成${failed.length ? `，${failed.length} 項失敗` : ''}。`}
+            {titleOf(result)}：{summaryOf(result)}
           </span>
           {result.results.length > 0 && (
             <details>
@@ -115,7 +114,7 @@ function ButtonBar({
               </ul>
             </details>
           )}
-          <button type="button" onClick={() => setResult(undefined)}>
+          <button type="button" onClick={() => press.reset()}>
             關閉
           </button>
         </div>

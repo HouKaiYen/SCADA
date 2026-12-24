@@ -1,20 +1,27 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { siteInfo } from '@/features/equipment';
 import {
+  buttonsQuery,
   buttonTargetId,
-  loadButtons,
+  deleteButton,
   placementText,
-  saveButtons,
+  saveButton,
+  virtualFailure,
   type VirtualButton,
 } from '@/features/virtual-buttons';
 import { emptyRule, type AutomationRule } from '../model/rule';
-import { fromForm } from '../model/rule-graph';
-import { rulesOf } from '../model/virtual-button-run';
+import { fromForm, type RuleGraph } from '../model/rule-graph';
 
-type Draft = Omit<VirtualButton, 'id'>;
+type Draft = Omit<VirtualButton, 'state' | 'canPress'>;
+
+const usesButton = (graph: RuleGraph | undefined, targetId: string) =>
+  !!graph?.nodes.some(
+    ({ config }) => config.kind === 'point' && config.pointId === targetId,
+  );
 
 /**
- * 【畫面範例】虛擬按鍵管理：建立按鍵、選類型與顯示位置，並一鍵建立「按下時」的連動。
+ * 虛擬按鍵管理：建立按鍵、選類型與顯示位置，並一鍵建立「按下時」的連動。
  * 按鍵也會出現在排程與連動的對象清單（名稱前綴「虛擬按鍵－」）。
  */
 export function VirtualButtonsSection({
@@ -23,17 +30,25 @@ export function VirtualButtonsSection({
   onCreateRule,
 }: {
   editing: boolean;
-  /** 虛擬按鍵的連動（範例，只保存在本瀏覽器） */
   rules: readonly AutomationRule[];
-  /** 保存新建立的連動並選取它 */
+  /** 把新建立的連動存成草稿並選取它 */
   onCreateRule: (rule: AutomationRule) => void;
 }) {
   const site = siteInfo();
   type SubsystemId = Parameters<typeof site.pagesOf>[0];
   const pagesOf = (id: string) => site.pagesOf(id as SubsystemId);
-  const [buttons, setButtons] = useState(loadButtons);
+  const client = useQueryClient();
+  const list = useQuery(buttonsQuery);
+  const buttons = list.data ?? [];
+  const write = useMutation({
+    mutationFn: (action: () => Promise<unknown>) => action(),
+    onSettled: () =>
+      client.invalidateQueries({ queryKey: buttonsQuery.queryKey }),
+  });
   const firstSubsystem = site.enabledSubsystems[0]?.id ?? 'lighting';
   const blank = (subsystemId: string = firstSubsystem): Draft => ({
+    id: crypto.randomUUID(),
+    revision: 0,
     name: '',
     kind: 'button',
     subsystemId,
@@ -43,32 +58,26 @@ export function VirtualButtonsSection({
     },
   });
   const [draft, setDraft] = useState<Draft>();
-  const [editingId, setEditingId] = useState<string>();
 
-  function persist(next: VirtualButton[]) {
-    setButtons(next);
-    saveButtons(next);
-  }
   const duplicate =
     draft &&
     buttons.some(
       (item) =>
-        item.id !== editingId &&
+        item.id !== draft.id &&
         item.subsystemId === draft.subsystemId &&
         item.name.trim() === draft.name.trim(),
     );
 
-  function save() {
+  async function save() {
     if (!draft || !draft.name.trim() || duplicate) return;
-    if (editingId)
-      persist(
-        buttons.map((item) =>
-          item.id === editingId ? { ...draft, id: editingId } : item,
-        ),
+    const saved = { ...draft, name: draft.name.trim() };
+    await write
+      .mutateAsync(() => saveButton(saved))
+      .then(
+        () => setDraft(undefined),
+        // 原因顯示在下方
+        () => undefined,
       );
-    else persist([...buttons, { ...draft, id: crypto.randomUUID() }]);
-    setDraft(undefined);
-    setEditingId(undefined);
   }
 
   function createRule(button: VirtualButton) {
@@ -102,9 +111,15 @@ export function VirtualButtonsSection({
   return (
     <section className="panel virtual-buttons-admin">
       <div className="automation__head">
-        <h2>虛擬按鍵（範例）</h2>
+        <h2>虛擬按鍵</h2>
         {editing && !draft && (
-          <button type="button" onClick={() => setDraft(blank())}>
+          <button
+            type="button"
+            onClick={() => {
+              write.reset();
+              setDraft(blank());
+            }}
+          >
             ＋ 新增虛擬按鍵
           </button>
         )}
@@ -144,7 +159,13 @@ export function VirtualButtonsSection({
             子系統
             <select
               value={draft.subsystemId}
-              onChange={(event) => setDraft(blank(event.target.value))}
+              onChange={(event) =>
+                setDraft({
+                  ...draft,
+                  subsystemId: event.target.value,
+                  placement: blank(event.target.value).placement,
+                })
+              }
             >
               {site.enabledSubsystems.map(({ id, name }) => (
                 <option key={id} value={id}>
@@ -181,16 +202,16 @@ export function VirtualButtonsSection({
             <button
               type="button"
               className="primary"
-              disabled={!draft.name.trim() || duplicate}
-              onClick={save}
+              disabled={!draft.name.trim() || duplicate || write.isPending}
+              onClick={() => void save()}
             >
               儲存
             </button>
             <button
               type="button"
               onClick={() => {
+                write.reset();
                 setDraft(undefined);
-                setEditingId(undefined);
               }}
             >
               取消
@@ -203,7 +224,14 @@ export function VirtualButtonsSection({
           </div>
         </div>
       )}
-      {buttons.length === 0 ? (
+      {write.isError && (
+        <p role="alert" className="field-error">
+          {virtualFailure(write.error)}
+        </p>
+      )}
+      {!list.data ? (
+        <p>{list.isError ? '無法讀取虛擬按鍵，稍後會再試。' : '讀取中…'}</p>
+      ) : buttons.length === 0 ? (
         <p>尚無虛擬按鍵。</p>
       ) : (
         <table className="automation__table">
@@ -219,14 +247,15 @@ export function VirtualButtonsSection({
           </thead>
           <tbody>
             {buttons.map((button) => {
-              const used = rules.filter((rule) =>
-                (rule.published ?? rule.draft).nodes.some(
-                  ({ config }) =>
-                    config.kind === 'point' &&
-                    config.pointId === buttonTargetId(button.id),
-                ),
+              const target = buttonTargetId(button.id);
+              const used = rules.filter(
+                (rule) =>
+                  usesButton(rule.published, target) ||
+                  usesButton(rule.draft, target),
               );
-              const active = rulesOf(rules, button).length;
+              const active = used.filter(
+                (rule) => rule.enabled && usesButton(rule.published, target),
+              ).length;
               return (
                 <tr key={button.id}>
                   <td>{button.name}</td>
@@ -251,24 +280,23 @@ export function VirtualButtonsSection({
                         <button
                           type="button"
                           onClick={() => {
-                            setEditingId(button.id);
-                            setDraft({
-                              name: button.name,
-                              kind: button.kind,
-                              subsystemId: button.subsystemId,
-                              placement: button.placement,
-                            });
+                            write.reset();
+                            setDraft(button);
                           }}
                         >
                           編輯
                         </button>
                         <button
                           type="button"
-                          onClick={() =>
-                            persist(
-                              buttons.filter(({ id }) => id !== button.id),
+                          disabled={write.isPending}
+                          onClick={() => {
+                            if (
+                              window.confirm(`刪除虛擬按鍵「${button.name}」？`)
                             )
-                          }
+                              write.mutate(() =>
+                                deleteButton(button.id, button.revision),
+                              );
+                          }}
                         >
                           刪除
                         </button>

@@ -1,21 +1,33 @@
-import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 import { loadEquipmentData, siteInfo } from '@/features/equipment';
+import { LoadError, LoadingBlock } from '@/shared/ui';
 import {
-  loadControlGroups,
-  saveControlGroups,
-} from '../api/virtual-button-store';
+  deleteGroup,
+  groupsQuery,
+  saveGroup,
+  virtualFailure,
+} from '../api/virtual-button-api';
 import {
   groupCandidates,
   groupMembers,
   memberKindLabel,
   type ControlGroup,
   type GroupCandidate,
+  type GroupMemberSetting,
 } from '../model/virtual-button';
+
+/** 不與現有群組同名的預設名稱。 */
+function freeName(groups: readonly ControlGroup[]) {
+  let number = groups.length + 1;
+  while (groups.some(({ name }) => name === `新群組 ${number}`)) number++;
+  return `新群組 ${number}`;
+}
 
 /** 每台設備要寫入的值，選法與設備卡片一致：按鈕給選單、滑桿給滑桿、其他數值填數字。 */
 function MemberValue({
   member,
-  value,
+  value: stored,
   disabled,
   onChange,
 }: {
@@ -24,6 +36,11 @@ function MemberValue({
   disabled: boolean;
   onChange: (value: number) => void;
 }) {
+  // 拖動或輸入中的值，放開或離開欄位才儲存
+  const [value, setValue] = useState(stored);
+  const commit = () => {
+    if (value !== stored) onChange(value);
+  };
   const { point, equipment, options, range } = member;
   const label = `${equipment.name} ${point.pointName} 的值`;
   // 設備卡片是按鈕（開關、檔位、狀態）：給選單
@@ -54,7 +71,10 @@ function MemberValue({
           step={range.step}
           value={value}
           disabled={disabled}
-          onChange={(event) => onChange(Number(event.target.value))}
+          onChange={(event) => setValue(Number(event.target.value))}
+          onPointerUp={commit}
+          onKeyUp={commit}
+          onBlur={commit}
         />
         <output>
           {value}
@@ -71,50 +91,129 @@ function MemberValue({
         value={value}
         disabled={disabled}
         step="any"
-        onChange={(event) => onChange(Number(event.target.value))}
+        onChange={(event) => setValue(Number(event.target.value))}
+        onBlur={commit}
       />
       {point.unit && <span>{point.unit}</span>}
     </span>
   );
 }
 
+/** 名稱；離開欄位才儲存，空白或同名時留在畫面上並說明。 */
+function GroupName({
+  name: stored,
+  taken,
+  disabled,
+  onChange,
+}: {
+  name: string;
+  taken: (name: string) => boolean;
+  disabled: boolean;
+  onChange: (name: string) => void;
+}) {
+  const [name, setName] = useState(stored);
+  const text = name.trim();
+  const duplicate = taken(text);
+  return (
+    <label className="control-groups__name">
+      名稱
+      <input
+        value={name}
+        maxLength={30}
+        disabled={disabled}
+        aria-invalid={duplicate || !text}
+        onChange={(event) => setName(event.target.value)}
+        onBlur={() => {
+          if (text && !duplicate && text !== stored) onChange(text);
+        }}
+      />
+      {duplicate && (
+        <span role="alert" className="field-error">
+          已有同名群組
+        </span>
+      )}
+    </label>
+  );
+}
+
 /**
- * 【畫面範例】控制群組：挑選設備點位並為每一台設定要寫入的值，
+ * 讀取與儲存群組，修改立即生效。連續修改依序送出，每次接在自己上一次的修訂號之後；
+ * 他人已修改時停下並重新讀取。
+ */
+function useGroups() {
+  const client = useQueryClient();
+  const list = useQuery(groupsQuery);
+  // 還沒存完的內容先顯示在畫面上
+  const [drafts, setDrafts] = useState<readonly ControlGroup[]>([]);
+  const saved = useRef(new Map<string, number>());
+  const write = useMutation({
+    scope: { id: groupsQuery.queryKey[0] },
+    mutationFn: async ({ group, remove }: GroupWrite) => {
+      let revision = group.revision;
+      for (
+        let next = saved.current.get(`${group.id}:${revision}`);
+        next !== undefined;
+        next = saved.current.get(`${group.id}:${revision}`)
+      )
+        revision = next;
+      if (remove) return deleteGroup(group.id, revision);
+      const stored = await saveGroup({ ...group, revision });
+      saved.current.set(`${group.id}:${revision}`, stored.revision);
+      return stored;
+    },
+    onSettled: async (_result, _error, { group }) => {
+      await client.invalidateQueries({ queryKey: groupsQuery.queryKey });
+      setDrafts((items) => items.filter((item) => item !== group));
+    },
+  });
+  const stored = list.data ?? [];
+  const groups = [
+    ...stored.map((item) => drafts.find(({ id }) => id === item.id) ?? item),
+    ...drafts.filter(({ id }) => !stored.some((item) => item.id === id)),
+  ];
+  return {
+    list,
+    groups,
+    write,
+    change(group: ControlGroup) {
+      setDrafts((items) => [
+        ...items.filter(({ id }) => id !== group.id),
+        group,
+      ]);
+      write.mutate({ group });
+    },
+  };
+}
+
+type GroupWrite = { readonly group: ControlGroup; readonly remove?: true };
+
+/**
+ * 控制群組：挑選設備點位並為每一台設定要寫入的值，
  * 連動、排程或虛擬按鍵「套用」時，每台照自己的值寫入。
  */
 export function ControlGroups({ editing }: { editing: boolean }) {
   const site = siteInfo();
   const [data] = useState(loadEquipmentData);
-  const [groups, setGroups] = useState(loadControlGroups);
-  const [selectedId, setSelectedId] = useState(groups[0]?.id);
+  const { list, groups, write, change } = useGroups();
+  const [chosenId, setSelectedId] = useState<string>();
   const [subsystem, setSubsystem] = useState('');
   const [page, setPage] = useState('');
   const [query, setQuery] = useState('');
-  const group = groups.find(({ id }) => id === selectedId);
-
-  function persist(next: ControlGroup[]) {
-    setGroups(next);
-    saveControlGroups(next);
-  }
-  const change = (next: ControlGroup) =>
-    persist(groups.map((item) => (item.id === next.id ? next : item)));
-  const duplicate =
-    !!group &&
-    groups.some(
-      (item) => item.id !== group.id && item.name.trim() === group.name.trim(),
-    );
+  const group = groups.find(({ id }) => id === chosenId) ?? groups[0];
 
   function add() {
     const next: ControlGroup = {
       id: crypto.randomUUID(),
-      name: `新群組 ${groups.length + 1}`,
+      revision: 0,
+      name: freeName(groups),
       members: [],
     };
-    persist([...groups, next]);
+    change(next);
     setSelectedId(next.id);
   }
 
   const members = group ? groupMembers(data, group) : [];
+  const invalid = members.filter(({ setting }) => !setting.valid).length;
   const chosen = new Set(group?.members.map(({ pointId }) => pointId));
   const candidates = group
     ? groupCandidates(data).filter(
@@ -132,21 +231,28 @@ export function ControlGroups({ editing }: { editing: boolean }) {
         ...group.members,
         ...items
           .filter(({ point }) => !chosen.has(point.id))
-          .map(({ point, initial }) => ({ pointId: point.id, value: initial })),
+          .map(({ equipment, point, initial }, index) => ({
+            pointId: point.id,
+            value: initial,
+            position: group.members.length + index,
+            equipmentName: equipment.name,
+            pointName: point.pointName,
+            valid: true,
+          })),
       ],
     });
-  const removeMember = (pointId: string) =>
+  const removeMember = (setting: GroupMemberSetting) =>
     group &&
     change({
       ...group,
-      members: group.members.filter((item) => item.pointId !== pointId),
+      members: group.members.filter((item) => item !== setting),
     });
-  const setValue = (pointId: string, value: number) =>
+  const setValue = (setting: GroupMemberSetting, value: number) =>
     group &&
     change({
       ...group,
       members: group.members.map((item) =>
-        item.pointId === pointId ? { ...item, value } : item,
+        item === setting ? { ...item, value } : item,
       ),
     });
   const pages = subsystem
@@ -157,11 +263,22 @@ export function ControlGroups({ editing }: { editing: boolean }) {
       .filter(Boolean)
       .join(' · ');
 
+  if (!list.data)
+    return list.isError ? (
+      <LoadError
+        what="控制群組"
+        error={list.error}
+        onRetry={() => void list.refetch()}
+      />
+    ) : (
+      <LoadingBlock what="控制群組" minHeight={200} />
+    );
+
   return (
     <div className="control-groups">
       <section className="panel control-groups__list">
         <div className="control-groups__head">
-          <h2>控制群組（範例）</h2>
+          <h2>控制群組</h2>
           {editing && (
             <button type="button" className="primary" onClick={add}>
               ＋ 新增群組
@@ -180,7 +297,7 @@ export function ControlGroups({ editing }: { editing: boolean }) {
               <li key={item.id}>
                 <button
                   type="button"
-                  aria-pressed={item.id === selectedId}
+                  aria-pressed={item.id === group?.id}
                   onClick={() => setSelectedId(item.id)}
                 >
                   <span>{item.name || '（未命名）'}</span>
@@ -196,23 +313,20 @@ export function ControlGroups({ editing }: { editing: boolean }) {
           className="panel control-groups__detail"
           aria-label={`群組 ${group.name}`}
         >
-          <label className="control-groups__name">
-            名稱
-            <input
-              value={group.name}
-              maxLength={30}
-              disabled={!editing}
-              aria-invalid={duplicate || !group.name.trim()}
-              onChange={(event) =>
-                change({ ...group, name: event.target.value })
-              }
-            />
-            {duplicate && (
-              <span role="alert" className="field-error">
-                已有同名群組
-              </span>
-            )}
-          </label>
+          <GroupName
+            key={`${group.id}:${group.name}`}
+            name={group.name}
+            disabled={!editing}
+            taken={(name) =>
+              groups.some((item) => item.id !== group.id && item.name === name)
+            }
+            onChange={(name) => change({ ...group, name })}
+          />
+          {write.isError && (
+            <p role="alert" className="field-error">
+              {virtualFailure(write.error)}
+            </p>
+          )}
 
           <h3>成員與套用時的值（{members.length}）</h3>
           {members.length === 0 ? (
@@ -230,40 +344,54 @@ export function ControlGroups({ editing }: { editing: boolean }) {
                 </tr>
               </thead>
               <tbody>
-                {members.map((member) => (
-                  <tr key={member.point.id}>
-                    <td>{member.equipment.name}</td>
-                    <td>{member.point.pointName}</td>
-                    <td>{memberKindLabel[member.kind]}</td>
-                    <td>
-                      <MemberValue
-                        member={member}
-                        value={member.value}
-                        disabled={!editing}
-                        onChange={(value) => setValue(member.point.id, value)}
-                      />
-                    </td>
-                    <td>{place(member)}</td>
-                    {editing && (
+                {members.map(({ setting, candidate }) => {
+                  const { equipmentName, pointName, value } = setting;
+                  return (
+                    <tr
+                      key={setting.pointId ?? `#${setting.position}`}
+                      data-invalid={!setting.valid || undefined}
+                    >
+                      <td>{candidate?.equipment.name ?? equipmentName}</td>
+                      <td>{candidate?.point.pointName ?? pointName}</td>
                       <td>
-                        <button
-                          type="button"
-                          aria-label={`移除 ${member.equipment.name} ${member.point.pointName}`}
-                          onClick={() => removeMember(member.point.id)}
-                        >
-                          移除
-                        </button>
+                        {candidate ? memberKindLabel[candidate.kind] : '—'}
                       </td>
-                    )}
-                  </tr>
-                ))}
+                      <td>
+                        {candidate ? (
+                          <MemberValue
+                            key={value}
+                            member={candidate}
+                            value={value}
+                            disabled={!editing}
+                            onChange={(next) => setValue(setting, next)}
+                          />
+                        ) : setting.valid ? (
+                          value
+                        ) : (
+                          '已失效，套用時略過'
+                        )}
+                      </td>
+                      <td>{candidate ? place(candidate) : '—'}</td>
+                      {editing && (
+                        <td>
+                          <button
+                            type="button"
+                            aria-label={`移除 ${equipmentName} ${pointName}`}
+                            onClick={() => removeMember(setting)}
+                          >
+                            移除
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           )}
-          {group.members.length > members.length && (
+          {invalid > 0 && (
             <p className="hint">
-              有 {group.members.length - members.length}{' '}
-              台設備的點位已刪除或不能控制，套用時會略過。
+              有 {invalid} 個成員失效（點位已刪除或不能控制），套用時會略過。
             </p>
           )}
 
@@ -357,15 +485,15 @@ export function ControlGroups({ editing }: { editing: boolean }) {
                 <button
                   type="button"
                   className="danger"
+                  disabled={write.isPending}
                   onClick={() => {
-                    const rest = groups.filter(({ id }) => id !== group.id);
-                    persist(rest);
-                    setSelectedId(rest[0]?.id);
+                    if (window.confirm(`刪除群組「${group.name}」？`))
+                      write.mutate({ group, remove: true });
                   }}
                 >
                   刪除群組
                 </button>
-                <small className="hint">修改立即生效（範例存在瀏覽器）。</small>
+                <small className="hint">修改立即生效。</small>
               </div>
             </>
           )}

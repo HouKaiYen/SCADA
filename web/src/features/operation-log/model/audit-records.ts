@@ -16,6 +16,14 @@ export type AuditEntry = {
 /** 稽核查詢一次最多取回的筆數（伺服器上限）；取回筆數等於此值時，可能還有更舊的紀錄沒列出。 */
 export const auditLimit = 200;
 
+/** 送出的控制：點位控制、警報開關、按下虛擬按鍵與套用控制群組。 */
+const controlOperations: readonly string[] = [
+  'control.execute',
+  'control.arming',
+  'control.button',
+  'control.group',
+];
+
 export type RecordCategory = 'operation' | 'login' | 'config';
 
 export const categoryNames: Record<RecordCategory, string> = {
@@ -37,7 +45,7 @@ export const recordCategories = (audit: boolean): RecordCategory[] =>
 export const categoryOf = (operation: string): RecordCategory | 'control' =>
   operation.startsWith('session.')
     ? 'login'
-    : operation === 'control.execute' || operation === 'control.arming'
+    : controlOperations.includes(operation)
       ? 'control'
       : 'config';
 
@@ -107,6 +115,10 @@ const operationNames: Record<string, string> = {
   'acquisition.address.update': '通訊位址修改',
   'acquisition.address.delete': '通訊位址刪除',
   'control.interlock-settings': '連鎖設定儲存',
+  'control.virtual-button-settings': '虛擬按鍵儲存',
+  'control.virtual-button-delete': '虛擬按鍵刪除',
+  'control.group-settings': '控制群組儲存',
+  'control.group-delete': '控制群組刪除',
   'alarm.reactions.save': '警報反應儲存',
   'equipment.create': '設備新增',
   'equipment.update': '設備修改',

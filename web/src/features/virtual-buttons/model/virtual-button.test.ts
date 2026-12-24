@@ -68,26 +68,36 @@ describe('控制群組可加入的點位', () => {
   });
 });
 
-describe('套用群組時每台照自己的值寫入', () => {
-  it('調光以 % 換算、色溫以 K 換算、數值照填的值；已刪除的點位略過', () => {
+describe('群組成員', () => {
+  const member = (pointId: string | null, position: number, valid = true) => ({
+    pointId,
+    position,
+    value: 1,
+    equipmentName: '111',
+    pointName: '原本的名稱',
+    valid,
+  });
+
+  it('有效成員對應目前的設備點位；已刪除或不能控制的保留在清單中但沒有對應', () => {
     const members = groupMembers(data, {
       id: 'g',
+      revision: 1,
       name: '會議',
       members: [
-        { pointId: 'sw', value: 0 },
-        { pointId: 'dim', value: 50 },
-        { pointId: 'ct', value: 4600 },
-        { pointId: 'setpoint', value: 26 },
-        { pointId: 'gone', value: 1 },
+        member('sw', 0),
+        member(null, 1, false),
+        member('dim', 2, false),
       ],
     });
     expect(
-      members.map(({ point, toRaw, value }) => [point.id, toRaw(value)]),
+      members.map(({ setting, candidate }) => [
+        setting.position,
+        candidate?.point.id,
+      ]),
     ).toEqual([
-      ['sw', 0],
-      ['dim', 128],
-      ['ct', 50],
-      ['setpoint', 26],
+      [0, 'sw'],
+      [1, undefined],
+      [2, undefined],
     ]);
   });
 });
@@ -95,6 +105,9 @@ describe('套用群組時每台照自己的值寫入', () => {
 describe('虛擬按鍵的顯示位置', () => {
   const button = (placement: VirtualButton['placement']): VirtualButton => ({
     id: 'b',
+    revision: 1,
+    state: 0,
+    canPress: true,
     name: '全開',
     kind: 'button',
     subsystemId: 'lighting',
