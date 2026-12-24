@@ -221,9 +221,46 @@
 .rule-canvas:focus-visible {
   outline: 2px solid #2063b9;
 }
+/* 至少鋪滿可視範圍，右側與下方的空白處才能接收拖曳 */
 .rule-canvas__board {
   position: relative;
+  min-width: 100%;
+  min-height: 100%;
   touch-action: none;
+}
+.wire-menu {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid #b7c7dd;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 6px 20px rgb(16 42 82 / 18%);
+}
+.wire-menu > div {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 96px;
+}
+.wire-menu button {
+  min-height: 28px;
+  padding: 0 10px;
+  border-left-width: 3px;
+  font-size: 0.85rem;
+  text-align: left;
+  white-space: nowrap;
+}
+.wire-menu [data-group='logic'] button {
+  border-left-color: #7b61ff;
+}
+.wire-menu [data-group='action'] button {
+  border-left-color: #d97706;
+}
+.wire-menu button:focus-visible {
+  background: #e8f0fb;
 }
 .rule-canvas__scale {
   position: absolute;
