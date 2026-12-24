@@ -278,6 +278,8 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         if (updated > 0)
         {
             await updates.AlarmsChangedAsync();
+            // 確認已寫入：即使請求中斷，仍要讓其他操作員停止彈窗與警報聲
+            await updates.AlarmEventsAsync(await AlarmPushes.LoadAsync(database, [id], "acknowledged", CancellationToken.None));
         }
 
         return updated > 0 || await events.AnyAsync(cancellationToken) ? OperationResult.Applied : OperationResult.Missing;
