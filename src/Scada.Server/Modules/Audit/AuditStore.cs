@@ -1,11 +1,10 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
-using Scada.Server.Modules.EquipmentControl;
 
 namespace Scada.Server.Modules.Audit;
 
-internal sealed class AuditStore(ScadaDbContext database, AuditTargetNames targetNames)
+internal sealed class AuditStore(ScadaDbContext database, AuditTargetNames targetNames, IEnumerable<IAuditEntrySource> entrySources)
 {
     internal sealed record Entry(Guid Id, DateTimeOffset OccurredAt, string Actor, string Operation,
         string? Target, string Outcome, string? Source, string? Feedback, string? SourceIp, string? UserAgent)
@@ -59,27 +58,17 @@ internal sealed class AuditStore(ScadaDbContext database, AuditTargetNames targe
                             item.SourceIp,
                             item.UserAgent
                         });
-        var commands = database.Set<EquipmentControlAudit>().AsNoTracking()
-            .Where(item => (filter.From == null || item.AcceptedAt >= filter.From) && (filter.To == null || item.AcceptedAt < filter.To)
-                && (filter.Actor == null || item.Actor == filter.Actor)
-                && (filter.Operation == null
-                    || filter.Operation == (item.TargetKind == "arming" ? "control.arming" : "control.execute"))
-                && filter.Category == null).Select(item => new
-                {
-                    item.Id,
-                    OccurredAt = item.AcceptedAt,
-                    item.Actor,
-                    Operation = item.TargetKind == "arming" ? "control.arming" : "control.execute",
-                    Target = (string?)item.PointId.ToString(),
-                    item.Outcome,
-                    Source = (string?)item.Source,
-                    item.Feedback,
-                    SourceIp = (string?)null,
-                    UserAgent = (string?)null
-                });
-        List<Entry> entries = await requests.Concat(commands).OrderByDescending(item => item.OccurredAt).ThenByDescending(item => item.Id)
+        List<Entry> entries = await requests.OrderByDescending(item => item.OccurredAt).ThenByDescending(item => item.Id)
             .Take(limit).Select(item => new Entry(item.Id, item.OccurredAt, item.Actor, item.Operation, item.Target,
                 item.Outcome, item.Source, item.Feedback, item.SourceIp, item.UserAgent)).ToListAsync(token);
+        foreach (IAuditEntrySource source in entrySources)
+        {
+            entries.AddRange(await source.ListAsync(limit, filter, token));
+        }
+
+        // 識別碼以文字比較，與資料庫 uuid 的排序一致。
+        entries = [.. entries.OrderByDescending(entry => entry.OccurredAt)
+            .ThenByDescending(entry => entry.Id.ToString("N"), StringComparer.Ordinal).Take(limit)];
         List<string?> names = await targetNames.ResolveAsync([.. entries.Select(entry => (entry.Operation, entry.Target))], token);
         return [.. entries.Select((entry, index) => entry with { TargetName = names[index] })];
     }

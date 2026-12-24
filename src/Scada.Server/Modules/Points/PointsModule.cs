@@ -1,3 +1,5 @@
+using Scada.Server.Modules.Audit;
+
 namespace Scada.Server.Modules.Points;
 
 internal static class PointsModule
@@ -10,5 +12,6 @@ internal static class PointsModule
         services.AddScoped<IPointBindingImportTarget, PointBindingImportTarget>();
         services.AddScoped<PointBindingImports>();
         services.AddScoped<PointReferenceStore>();
+        services.AddScoped<IAuditTargetNameSource, PointAuditTargetNames>();
     }
 }

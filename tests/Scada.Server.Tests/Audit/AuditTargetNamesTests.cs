@@ -12,14 +12,14 @@ public sealed class AuditTargetNamesTests
     public async Task FixedTargetsShowTheirChineseName(string operation, string target, string expected)
     {
         // 固定對象不需查資料庫
-        AuditTargetNames names = new(null!);
+        AuditTargetNames names = new([]);
         Assert.Equal([expected], await names.ResolveAsync([(operation, target)], CancellationToken.None));
     }
 
     [Fact]
     public async Task UnknownOrMissingTargetsStayEmpty()
     {
-        AuditTargetNames names = new(null!);
+        AuditTargetNames names = new([]);
         Assert.Equal([null, null], await names.ResolveAsync([("session.create", null), ("role.delete", "custom-code")],
             CancellationToken.None));
     }
