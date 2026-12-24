@@ -52,6 +52,8 @@ public sealed class AlarmHistoryMigrationPostgresTests
                     ('7', '圖示群組', 'hvac', NULL, 'fan', NULL)
                 ) AS legacy (key, name, category, origin, icon, automation);
 
+                UPDATE scada_alarm_rules SET page_path = '/events/gate' WHERE name = '失效';
+
                 INSERT INTO scada_alarm_sources (rule_id, point_id, active_value, condition, has_arming)
                 SELECT ('00000000-0000-0000-0000-00000000000' || key)::uuid, '00000000-0000-0000-0000-0000000000c1',
                     1, 'equals', false
@@ -70,15 +72,15 @@ public sealed class AlarmHistoryMigrationPostgresTests
             List<string> rules = await database.Database.SqlQueryRaw<string>(
                 """SELECT name AS "Value" FROM scada_alarm_rules ORDER BY name COLLATE "C" """).ToListAsync();
             Assert.Equal((IEnumerable<string>)["圖示群組", "沒有事件", "群組", "連動", "點位警報"], rules);
-            // 事件：警報文字:名稱:類別:優先級:是否保留規則:是否復歸
+            // 事件：警報文字:名稱:類別:優先級:是否保留規則:是否復歸[:連結畫面]
             List<string> events = await database.Database.SqlQueryRaw<string>("""
                 SELECT concat_ws(':', alarm_text, rule_name, rule_category, priority,
-                    (rule_id IS NOT NULL)::int, (recovered_at IS NOT NULL)::int) AS "Value"
+                    (rule_id IS NOT NULL)::int, (recovered_at IS NOT NULL)::int, rule_page_path) AS "Value"
                 FROM scada_alarm_events ORDER BY alarm_text
                 """).ToListAsync();
             Assert.Equal(
             [
-                "a:失效:hvac:3:0:1", "b:失效:hvac:3:0:1", "c:點位警報:fire:3:1:0", "d:群組:hvac:3:1:1", "e:連動:hvac:3:1:0",
+                "a:失效:hvac:3:0:1:/events/gate", "b:失效:hvac:3:0:1:/events/gate", "c:點位警報:fire:3:1:0", "d:群組:hvac:3:1:1", "e:連動:hvac:3:1:0",
                 "f:已刪除的連動:hvac:3:0:1", "g:圖示群組:hvac:3:1:1"
             ], events);
         }

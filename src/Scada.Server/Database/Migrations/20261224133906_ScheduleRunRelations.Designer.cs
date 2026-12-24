@@ -617,6 +617,12 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("rule_name")
                         .HasComment("規則名稱快照：發生當下的規則名稱");
 
+                    b.Property<string>("RulePagePath")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("rule_page_path")
+                        .HasComment("連結畫面快照：發生當下規則連結的圖控或攝影機事件路徑，未設定為空");
+
                     b.Property<string>("StateText")
                         .HasColumnType("text")
                         .HasColumnName("state_text")
