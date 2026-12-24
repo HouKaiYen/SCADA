@@ -1,7 +1,7 @@
 import type { AddressUsage, UsedDecode } from '@/features/communication';
 import { demoAddressReadings } from './demo-address-readings';
 import { pointsOnAddress, sourceUsers, type EquipmentData } from './equipment';
-import { demoReadFaults, demoReadings } from '../api/equipment-store';
+import { demoReadFaults, liveReadings } from '../api/equipment-store';
 
 /** ② 位址表與模組狀態所需的點位使用情形。 */
 export function addressUsage(data: EquipmentData): AddressUsage {
@@ -40,6 +40,6 @@ export function addressUsage(data: EquipmentData): AddressUsage {
           : [],
       ),
     // 預覽版示範：展開時臨時讀取模組所有位址（含未使用），正式版由後端診斷讀取
-    readings: demoAddressReadings(data, demoReadings, demoReadFaults),
+    readings: demoAddressReadings(data, liveReadings, demoReadFaults),
   };
 }

@@ -4,7 +4,7 @@ import { moveTo } from '@/shared/lib';
 import {
   type MeterItemKey,
   type MeterKind,
-  demoReadings,
+  liveReadings,
   loadEquipmentData,
   saveEquipmentData,
   displayedItems,
@@ -38,7 +38,7 @@ import './energy.css';
 export function EnergyEditor({ kind }: { kind: MeterKind }) {
   const [data] = useState(loadEquipmentData);
   const [cards, setCards] = useState(() =>
-    orderCards(meterCards(data, demoReadings, kind), loadCardOrder()),
+    orderCards(meterCards(data, liveReadings, kind), loadCardOrder()),
   );
   // 各卡片自選的顯示項目（尚未儲存的變更）；只影響畫面，不動點位
   const [displays, setDisplays] = useState<
@@ -172,7 +172,7 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
                   displays[id] ??
                   displayedItems(source.equipment).map(({ key }) => key);
                 const card = displays[id]
-                  ? withDisplay(source, data, demoReadings, displays[id])
+                  ? withDisplay(source, data, liveReadings, displays[id])
                   : source;
                 return (
                   <li

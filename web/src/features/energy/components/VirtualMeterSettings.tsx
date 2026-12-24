@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { demoReadings, loadEquipmentData } from '@/features/equipment';
+import { liveReadings, loadEquipmentData } from '@/features/equipment';
 import { historySource } from '../model/history-source';
 import { loadLoadShedding } from '../model/load-shedding';
 import { EnergyMeterCard } from './EnergyMeterCard';
@@ -31,7 +31,7 @@ export function VirtualMeterSettings({
   const [notice, setNotice] = useState('');
   const [open, setOpen] = useState<VirtualMeter>();
 
-  const cards = meterCards(data, demoReadings, 'electric');
+  const cards = meterCards(data, liveReadings, 'electric');
   const physicalIds = cards.map(({ equipment }) => equipment.id);
   const problems = virtualProblems(draft, physicalIds);
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);

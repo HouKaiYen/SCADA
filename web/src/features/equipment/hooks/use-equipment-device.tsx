@@ -30,12 +30,13 @@ import {
   type EquipmentData,
   type Point,
 } from '../model/equipment';
-import { demoReadings, pointOnline } from '../api/equipment-store';
+import { liveReadings, pointOnline } from '../api/equipment-store';
 import {
   controlFailure,
   controlPoint,
   switchValue,
 } from '../api/point-control';
+import { noReadingReason, noReadingText } from '../model/no-reading';
 import { siteInfo } from '../model/point-shared';
 import {
   displayValue,
@@ -44,11 +45,17 @@ import {
   hasOnOff,
   isBinary,
   isOnValue,
+  liveValue,
   simValue,
   type Simulation,
 } from '../model/simulation';
 import { canWrite, isBitArea } from '@/features/communication';
 import type { PointLinks } from '../model/point-links';
+
+const numericReading = (value: number | string | undefined) =>
+  value === undefined || value === '' || !Number.isFinite(Number(value))
+    ? undefined
+    : Number(value);
 
 function signalOf(point: Point, data: EquipmentData): SignalType {
   const address = data.addresses.find((item) => item.id === point.addressId);
@@ -60,7 +67,7 @@ function signalOf(point: Point, data: EquipmentData): SignalType {
 }
 
 /**
- * 依「設備與點位」的設定組成監控卡片的內容。未模擬的點位顯示實際讀值；
+ * 依「設備與點位」的設定組成監控卡片的內容。點位顯示實際讀值，沒有讀值時顯示「無讀值」與原因；
  * 控制操作只改變畫面，正式版經設備控制入口送出。
  */
 /** 代碼對照點位目前代碼所指定的圖示。 */
@@ -84,7 +91,8 @@ export function useEquipmentDevice({
 
 type DeviceOptions = {
   data: EquipmentData;
-  sim: Simulation;
+  /** 點位總表的模擬值；設備與點位頁不提供模擬 */
+  sim?: Simulation;
   /** 切換點位的警報開關 */
   onArm?: (pointId: string, armed: boolean) => void;
   /** 開關送出指令 */
@@ -96,9 +104,11 @@ type DeviceOptions = {
 };
 
 /** 同頁的多台設備共用一份操作狀態，圖面與側邊的同一台設備保持一致。 */
+const noSimulation: Simulation = {};
+
 export function useEquipmentDevices({
   data,
-  sim,
+  sim = noSimulation,
   onArm,
   onSwitch,
   linkedPointId,
@@ -110,8 +120,22 @@ export function useEquipmentDevices({
   const [pulses, setPulses] = useState<Record<string, number>>({});
   const [codeCommands, setCodeCommands] = useState<Record<string, string>>({});
   const [controlError, setControlError] = useState<string>();
+  /** 沒有真實讀值的原因；有模擬值（點位總表）時視為有讀值。 */
+  const missingReason = (point: Point) =>
+    sim[point.id]?.value !== undefined
+      ? undefined
+      : noReadingReason(point, {
+          hasAddress: data.addresses.some(({ id }) => id === point.addressId),
+          online: pointOnline(point, data),
+          live: liveReadings,
+        });
   const isOffline = (point: Point) =>
-    sim[point.id]?.offline === true || !pointOnline(point, data);
+    sim[point.id]?.offline === true || missingReason(point) !== undefined;
+  /** 離線點位的顯示文字：沒有讀值時附原因。 */
+  const offlineText = (point: Point) => {
+    const reason = missingReason(point);
+    return reason ? noReadingText(reason) : '—';
+  };
 
   /** 把控制值送到伺服器；失敗時呼叫 undo 讓畫面回到實際狀態，並顯示原因。 */
   function sendControl(point: Point, value: number, undo: () => void) {
@@ -133,14 +157,14 @@ export function useEquipmentDevices({
       return rest;
     });
   const isOn = (point: Point) =>
-    isOnValue(point, simValue(point, sim, demoReadings));
+    isOnValue(point, simValue(point, sim, liveReadings));
 
   /** 開關的目前指令 */
   function isSwitchedOn(point: Point) {
     const control = codeControl(point);
     return control?.kind === 'switch'
       ? (codeCommands[point.id] ??
-          String(simValue(point, sim, demoReadings))) === control.on.code
+          String(simValue(point, sim, liveReadings))) === control.on.code
       : (commands[point.id] ?? isOn(point));
   }
   function sendSwitch(point: Point, on: boolean) {
@@ -182,9 +206,9 @@ export function useEquipmentDevices({
       const feedback = points.find((item) => item.id === point.feedbackPointId);
       if (!feedback)
         return <span className="device-control__feedback">無實際值</span>;
-      const value = simValue(feedback, sim, demoReadings);
+      const value = simValue(feedback, sim, liveReadings);
       const text = isOffline(feedback)
-        ? '—'
+        ? offlineText(feedback)
         : isBinary(feedback)
           ? String(Number(value) === 1 ? 1 : 0)
           : displayValue(feedback, value);
@@ -200,9 +224,13 @@ export function useEquipmentDevices({
       const feedback = points.find((item) => item.id === point.feedbackPointId);
       if (!feedback)
         return <span className="device-control__feedback">無實際值</span>;
-      const value = simValue(feedback, sim, demoReadings);
+      const value = simValue(feedback, sim, liveReadings);
       if (isOffline(feedback))
-        return <span className="device-control__feedback">實際值：—</span>;
+        return (
+          <span className="device-control__feedback">
+            實際值：{offlineText(feedback)}
+          </span>
+        );
       const text = displayValue(feedback, value);
       const match = multiStates(feedback)
         ? String(value) === command
@@ -226,7 +254,7 @@ export function useEquipmentDevices({
       .filter((point) => !point.writable)
       .map((point) => {
         const offline = isOffline(point);
-        const value = simValue(point, sim, demoReadings);
+        const value = simValue(point, sim, liveReadings);
         const armed = isArmed(point, sim);
         const alarm = !offline && isAlarm(point, value, armed);
         // 代碼對照可為每個代碼各自指定圖示，開與關的圖示互相獨立
@@ -251,7 +279,7 @@ export function useEquipmentDevices({
           id: point.id,
           code: rangeLabel(point, data),
           label: point.pointName || '（未命名）',
-          value: offline ? '—' : displayValue(point, value),
+          value: offline ? offlineText(point) : displayValue(point, value),
           level: offline ? 'offline' : alarm ? 'alarm' : 'normal',
           kind: look?.kind ?? kind,
           state,
@@ -264,7 +292,7 @@ export function useEquipmentDevices({
     // 狀態點位為代碼對照且目前代碼有指定圖示時，標記用該圖示（不再套用成對的開關外觀）
     const runOnline = runPoint && !isOffline(runPoint) ? runPoint : undefined;
     const runOwn = runOnline
-      ? codeLook(runOnline, simValue(runOnline, sim, demoReadings))
+      ? codeLook(runOnline, simValue(runOnline, sim, liveReadings))
       : undefined;
     const deviceKind =
       runOwn?.kind ??
@@ -339,7 +367,7 @@ export function useEquipmentDevices({
                   if (control) {
                     const command =
                       codeCommands[point.id] ??
-                      String(simValue(point, sim, demoReadings));
+                      String(simValue(point, sim, liveReadings));
                     const send = (next: string) => {
                       setCodeCommands({ ...codeCommands, [point.id]: next });
                       sendControl(point, Number(next), () =>
@@ -379,13 +407,24 @@ export function useEquipmentDevices({
                   if (
                     point.decode.kind === 'number' ||
                     point.decode.kind === 'analog'
-                  )
+                  ) {
+                    const current =
+                      setpoints[point.id] ??
+                      numericReading(liveValue(point, liveReadings));
+                    if (current === undefined)
+                      return (
+                        <div key={point.id} className="device-control">
+                          <span className="device-control__feedback">
+                            {label} {code}：{offlineText(point)}
+                          </span>
+                        </div>
+                      );
                     return (
                       <SetpointInput
                         key={point.id}
                         label={label}
                         code={code}
-                        value={setpoints[point.id] ?? 24}
+                        value={current}
                         unit={point.unit}
                         step={
                           Number(
@@ -403,6 +442,7 @@ export function useEquipmentDevices({
                         {actualText(point)}
                       </SetpointInput>
                     );
+                  }
                   if (isPulse(point)) {
                     const sent = pulses[point.id] ?? 0;
                     return (

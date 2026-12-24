@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   controlFailure,
   controlPoint,
-  demoReadings,
+  liveReadings,
   loadEquipmentData,
   switchValue,
 } from '@/features/equipment';
@@ -28,16 +28,16 @@ export function useLightingControls(pageId: string) {
   const [levels, setLevels] = useState<Record<string, number>>({});
   const [controlError, setControlError] = useState<string>();
 
-  const switches = lightingSwitches(data, pageId, demoReadings).map((item) => ({
+  const switches = lightingSwitches(data, pageId, liveReadings).map((item) => ({
     ...item,
     on: commands[item.id] ?? item.on,
   }));
-  const dimmers = lightingDimmers(data, pageId, demoReadings).map((item) => ({
+  const dimmers = lightingDimmers(data, pageId, liveReadings).map((item) => ({
     ...item,
     value: levels[item.id] ?? item.value,
   }));
 
-  const colorTemps = lightingColorTemps(data, pageId, demoReadings).map(
+  const colorTemps = lightingColorTemps(data, pageId, liveReadings).map(
     (item) => ({ ...item, value: levels[item.id] ?? item.value }),
   );
 

@@ -8,7 +8,7 @@ import {
   type Equipment,
   type EquipmentData,
   type Point,
-  demoReadings,
+  liveReadings,
   simValue,
   type Simulation,
   type PointLinks,
@@ -43,7 +43,7 @@ export function useMonitoredDevices(
     /** 預覽的模擬讀值，點位總表的群組狀態也依此判斷 */
     sim,
     simulate: setSim,
-    valueOf: (point: Point) => simValue(point, sim, demoReadings),
+    valueOf: (point: Point) => simValue(point, sim, liveReadings),
     acknowledge: (_: FloorDevice, point: FloorPoint) =>
       acknowledgements.acknowledge(point.id),
     /** 以點位 id 確認，點位總表與平面圖共用確認狀態 */

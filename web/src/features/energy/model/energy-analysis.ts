@@ -1,6 +1,6 @@
 import {
   type MeterKind,
-  demoReadings,
+  liveReadings,
   loadEquipmentData,
 } from '@/features/equipment';
 import { loadCardOrder, orderCards } from './card-order';
@@ -54,7 +54,7 @@ export type Subject = {
 /** 虛擬電表在前，實體表依卡片順序。 */
 export function loadSubjects(kind: MeterKind): Subject[] {
   const cards = orderCards(
-    meterCards(loadEquipmentData(), demoReadings, kind),
+    meterCards(loadEquipmentData(), liveReadings, kind),
     loadCardOrder(),
   );
   const virtuals: Subject[] =

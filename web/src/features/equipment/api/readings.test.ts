@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from 'vitest';
 import {
   applyReadingChanges,
   applyReadings,
-  demoReadings,
+  liveReadings,
   offlinePoints,
 } from './equipment-store';
 
@@ -16,7 +16,7 @@ test('推送只套用版本較新的讀值，並更新離線狀態', () => {
   ]);
 
   expect(applied).toBe(true);
-  expect(demoReadings).toEqual({ a: 1, b: 7, c: 9 });
+  expect(liveReadings).toEqual({ a: 1, b: 7, c: 9 });
   expect(offlinePoints).toEqual({});
 });
 
@@ -33,6 +33,6 @@ test('通訊中斷的推送清除讀值並標示離線', () => {
     { pointId: 'a', value: undefined, online: false, version: 'v3' },
   ]);
 
-  expect(demoReadings).toEqual({ b: 2 });
+  expect(liveReadings).toEqual({ b: 2 });
   expect(offlinePoints).toEqual({ a: true, b: true });
 });

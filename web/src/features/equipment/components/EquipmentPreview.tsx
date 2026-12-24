@@ -1,20 +1,16 @@
 import { DeviceCard, summarizeDevice, StatusMarker } from '@/shared/floor-plan';
 import type { Equipment, EquipmentData } from '../model/equipment';
-import type { Simulation } from '../model/simulation';
 import { useEquipmentDevice } from '../hooks/use-equipment-device';
 import type { PointLinks } from '../model/point-links';
 import './equipment.css';
 
-/** 以監控相同的標記與卡片元件，依各點位的模擬值預覽設備呈現。 */
+/** 以監控相同的標記與卡片元件，預覽設備呈現，只顯示實際讀值。 */
 export function EquipmentPreview({
   onArrange,
   ...props
 }: {
   equipment: Equipment;
   data: EquipmentData;
-  sim: Simulation;
-  /** 在預覽中切換點位的警報開關（只改變預覽） */
-  onArm?: (pointId: string, armed: boolean) => void;
   /** 調整卡片排列；undefined 為恢復預設 */
   onArrange: (rows: string[][] | undefined) => void;
   controlSummary: PointLinks['controlSummary'];
@@ -27,7 +23,7 @@ export function EquipmentPreview({
       <div className="preview-head">
         <strong>圖控預覽</strong>
         <span className="hint">
-          未模擬的點位顯示實際讀值（預覽版為示範資料）；在下方「模擬」欄可改為模擬值，可控制的點位直接操作卡片開關。
+          顯示設備目前的實際讀值與通訊狀態，沒有讀值時顯示原因。
         </span>
       </div>
       <div className="preview-body">
