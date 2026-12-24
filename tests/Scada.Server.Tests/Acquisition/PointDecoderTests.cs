@@ -97,6 +97,45 @@ public sealed class PointDecoderTests
     }
 
     [Fact]
+    public void InvertedRegisterBitStaysIndeterminateWhenSourceQualityIsBad()
+    {
+        Guid word = Guid.NewGuid();
+        PointDecodingRule bit = new(PointDecodingMode.RegisterBit, [word], Bit: 5, Invert: true);
+        DecodedReading unknown = new(null, PointDecoder.Indeterminate);
+        foreach (string quality in new[] { "communicationLost", "indeterminate", "disabled" })
+        {
+            Dictionary<Guid, PointSample> samples = new() { [word] = new PointSample(word, DateTime.UnixEpoch, null, quality) };
+            Assert.Equal(unknown, PointDecoder.Evaluate(bit, samples));
+        }
+
+        // 品質不良但仍帶數值時，一樣不可拿來反向
+        Assert.Equal(unknown, PointDecoder.Evaluate(bit,
+            new Dictionary<Guid, PointSample> { [word] = new PointSample(word, DateTime.UnixEpoch, 0, "communicationLost") }));
+    }
+
+    [Fact]
+    public void BitComboIsIndeterminateWhenAnySourceQualityIsBadOrMissing()
+    {
+        Guid first = Guid.NewGuid(), second = Guid.NewGuid();
+        PointDecodingRule pair = new(PointDecodingMode.BitCombo, [first, second],
+            Codes: new Dictionary<long, double> { [0] = 0, [1] = 1, [2] = 2, [3] = 3 });
+        DecodedReading unknown = new(null, PointDecoder.Indeterminate);
+        foreach (Guid bad in new[] { first, second })
+        {
+            foreach (string quality in new[] { "communicationLost", "indeterminate", "disabled" })
+            {
+                Dictionary<Guid, PointSample> samples = new() { [first] = Sample(first, 1), [second] = Sample(second, 0) };
+                samples[bad] = new PointSample(bad, DateTime.UnixEpoch, null, quality);
+                Assert.Equal(unknown, PointDecoder.Evaluate(pair, samples));
+                samples[bad] = new PointSample(bad, DateTime.UnixEpoch, 1, quality);
+                Assert.Equal(unknown, PointDecoder.Evaluate(pair, samples));
+                samples.Remove(bad);
+                Assert.Equal(unknown, PointDecoder.Evaluate(pair, samples));
+            }
+        }
+    }
+
+    [Fact]
     public void BitFieldTakesBitsFromOneRegisterAsNumberOrCode()
     {
         Guid word = Guid.NewGuid();
