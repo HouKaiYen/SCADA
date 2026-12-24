@@ -22,7 +22,7 @@
 - [ ] 3.3 設備與點位：設備、點位（編輯立即生效）、預覽讀值、歷史儲存設定（`add-equipment-point-mapping` 6.2、`add-energy-meter-insights` 3.1 的相關部分）。（2026-12-17 進度：設備與點位的載入、修改立即同步、能源設備無頁面與解碼、控制、警報規則的後端已完成，前端已接上並移除示範資料；錯誤就近顯示已完成（2026-12-17：伺服器拒絕的點位內容保留在畫面並標在點位列與編輯區，409 保留修改並提供重新讀取，頂端列出全部問題；頂端項目點選跳到該點位尚未做）；待補：完整操作的瀏覽器驗證。）
 - [ ] 3.4 帳號與角色（`add-scada-role-permissions` 1.2）。
 - [ ] 3.5 圖控版面、照明、攝影機、電梯、點位總表與監控讀值（`add-subsystem-graphics` 2.4、3.5、4.2，`add-point-board-pages` 3.1–3.3，`add-screen-realtime-updates` 3.1）。
-- [ ] 3.6 警報：反應設定、群組、即時與歷史、確認、警報事件與自動跳頁（`add-screen-realtime-updates` 3.2）。
+- [ ] 3.6 警報：群組、即時與歷史、確認、警報事件與自動跳頁（`add-screen-realtime-updates` 3.2）；反應設定見 `share-alarm-reactions`。
 - [ ] 3.7 排程、連動、控制紀錄與操作紀錄（`add-schedule-targets-and-control-history` 4.1、`add-automation-rules` 4.1）。
 - [ ] 3.8 能源與可靠度（`add-energy-meter-insights` 3.1、`add-energy-analysis` 4.1、`build-scada-v1` 5.x）。
 
