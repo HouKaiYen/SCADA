@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { request } from 'node:http';
 import { roleBody } from './role-fixtures.mjs';
 
 const password = 'PublicViewStaff2026!';
@@ -101,4 +102,108 @@ async function verifySettings({ url, client: database, administrator }) {
   await json(await save({ revision, subsystems: [], networks: [] }));
 }
 
-export const scenario = [{ name: '免登入查看：設定', order: 1000, run: verifySettings }];
+
+async function publicViewSettings(api, engineer, subsystems, networks) {
+  const { revision } = await json(await api(path, engineer));
+  return json(await api(path, engineer, 'PUT', { revision, subsystems, networks }));
+}
+
+const internal = { network: '192.168.1.0/24', excluded: false };
+const loopbackExcluded = { network: '127.0.0.1', excluded: true };
+
+async function engineerCookie(api) {
+  const response = await api('/api/sessions', undefined, 'POST', { username: 'public-view-engineer', password });
+  assert.equal(response.status, 204);
+  return response.headers.get('set-cookie').split(';')[0];
+}
+
+async function verifySource({ url }) {
+  const api = client(url);
+  const engineer = await engineerCookie(api);
+  const open = async (headers = {}) => (await json(await fetch(url + '/api/visitor-access', { headers }))).subsystems;
+  const enter = cookie => api('/api/visitor-sessions', cookie, 'POST');
+
+  await publicViewSettings(api, engineer, ['water'], []);
+  assert.deepEqual(await open(), []);
+  assert.equal((await enter()).status, 401);
+  console.log('PASS: always-on-monitoring / 沒有內部網段時所有人都要登入');
+
+  await publicViewSettings(api, engineer, ['water'], [internal]);
+  assert.deepEqual(await open(), ['water']);
+  assert.equal((await enter()).status, 204);
+  // 重新啟動前遺留的登入 Cookie 由「免登入查看」清除
+  const cleared = await enter('__Host-scada-session=stale');
+  assert.equal(cleared.status, 204);
+  assert.match(cleared.headers.get('set-cookie') ?? '', /^__Host-scada-session=;/);
+  console.log('PASS: always-on-monitoring / 內部網路的訪客：只回開放的子系統');
+
+  await publicViewSettings(api, engineer, ['water'], [internal, loopbackExcluded]);
+  assert.deepEqual(await open(), []);
+  assert.equal((await enter()).status, 401);
+  for (const header of ['X-Real-IP', 'True-Client-IP', 'CF-Connecting-IP'])
+    assert.deepEqual(await open({ [header]: '192.168.1.20' }), [], header);
+  for (const header of ['X-Forwarded-For', 'Forwarded']) {
+    const forged = await fetch(url + '/api/visitor-access', { headers: { [header]: '192.168.1.20' } });
+    assert.equal(forged.status, 403, header);
+  }
+  console.log('PASS: always-on-monitoring / 偽造來源：自行帶入的轉送標頭不影響判斷');
+
+  await publicViewSettings(api, engineer, [], []);
+}
+
+const port = () => Number(process.env.SCADA_BDD_PORT ?? '5080');
+const publicIp = '198.51.100.7';
+const proxyKey = 'p'.repeat(48);
+const router = '192.168.1.1';
+
+/** 模擬對外入口（反向代理）：路由器把外部連線的來源改成自己的內部位址。 */
+function throughProxy(target, { method = 'GET', cookie } = {}) {
+  return new Promise((resolve, reject) => {
+    const outgoing = request({ host: '127.0.0.1', port: port(), path: target, method, headers: {
+      Host: publicIp, 'X-Scada-Proxy-Key': proxyKey, 'X-Forwarded-For': router, 'X-Forwarded-Proto': 'https',
+      ...(cookie ? { Cookie: cookie } : {}),
+    } }, response => {
+      let text = '';
+      response.setEncoding('utf8');
+      response.on('data', chunk => { text += chunk; });
+      response.on('end', () => resolve({ status: response.statusCode, text }));
+    });
+    outgoing.on('error', reject);
+    outgoing.end();
+  });
+}
+
+async function verifyExternalEntry({ url }) {
+  const api = client(url);
+  const engineer = await engineerCookie(api);
+  await publicViewSettings(api, engineer, ['water'], [internal]);
+  assert.deepEqual((await json(await api('/api/visitor-access'))).subsystems, ['water']);
+  const access = await throughProxy('/api/visitor-access');
+  assert.equal(access.status, 200);
+  assert.deepEqual(JSON.parse(access.text).subsystems, []);
+  assert.equal((await throughProxy('/api/visitor-sessions', { method: 'POST' })).status, 401);
+  assert.equal((await throughProxy('/api/site/configuration')).status, 401);
+  console.log('PASS: always-on-monitoring / 路由器轉發：經對外入口一律要登入');
+  await publicViewSettings(api, engineer, [], []);
+}
+
+export const scenario = [{
+  name: '免登入查看：設定',
+  order: 1000,
+  run: verifySettings,
+}, {
+  name: '免登入查看：來源判斷',
+  order: 1010,
+  run: verifySource,
+}, {
+  name: '免登入查看：對外入口',
+  phase: 'afterRestart',
+  order: 1000,
+  settings: () => ({
+    Deployment__Proxy__PublicIp: publicIp,
+    Deployment__Proxy__BackendPort: String(port()),
+    Deployment__Proxy__SharedKey: proxyKey,
+    Deployment__AllowedNetworks__0: '192.168.1.0/24',
+  }),
+  run: verifyExternalEntry,
+}];

@@ -3456,6 +3456,30 @@
           }
         }
       }
+    },
+    "/api/visitor-access": {
+      "get": {
+        "tags": [
+          "Visitor"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/visitor-sessions": {
+      "post": {
+        "tags": [
+          "Visitor"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6056,6 +6080,9 @@
     },
     {
       "name": "SubsystemGraphics"
+    },
+    {
+      "name": "Visitor"
     }
   ]
 }

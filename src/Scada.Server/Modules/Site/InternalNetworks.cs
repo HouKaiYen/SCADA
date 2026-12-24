@@ -9,6 +9,30 @@ internal sealed partial class InternalNetworks
 {
     private const int ShortestPrefix = 8;
 
+    private readonly (IPNetwork Network, bool Excluded)[] networks;
+
+    public InternalNetworks(IEnumerable<SiteInternalNetwork> stored) =>
+        networks = [.. stored.Select(item => (IPNetwork.Parse(item.Network), item.Excluded))];
+
+    /// <summary>
+    /// 來源是否屬於內部：排除位址優先；沒有任何內部網段或無法判斷來源時一律否；伺服器本機算內部。
+    /// </summary>
+    public bool Contains(IPAddress? source)
+    {
+        if (source is null || !networks.Any(item => !item.Excluded))
+        {
+            return false;
+        }
+
+        IPAddress address = source.IsIPv4MappedToIPv6 ? source.MapToIPv4()
+            : source.Equals(IPAddress.IPv6Loopback) ? IPAddress.Loopback : source;
+        if (networks.Any(item => item.Excluded && item.Network.Contains(address)))
+        {
+            return false;
+        }
+        return IPAddress.IsLoopback(address) || networks.Any(item => !item.Excluded && item.Network.Contains(address));
+    }
+
     /// <summary>整理成「網路位址/前綴」；單一位址視為 /32。格式不符時回傳 null。</summary>
     public static string? Normalize(string? text)
     {

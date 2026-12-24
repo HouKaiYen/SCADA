@@ -34,6 +34,7 @@ internal sealed class LoopbackProxyAccess(IPAddress publicIp, string proxyKey)
         headers.Remove("X-Forwarded-Proto");
         context.Connection.RemoteIpAddress = Normalize(client);
         context.Request.Scheme = "https";
+        RequestOrigin.MarkExternal(context);
         return true;
     }
 

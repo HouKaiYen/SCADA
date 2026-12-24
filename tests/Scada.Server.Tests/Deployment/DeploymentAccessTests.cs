@@ -50,6 +50,26 @@ public sealed class DeploymentAccessTests
             DeploymentAccess.RequireLocalDatabase("Host=localhost,192.0.2.1;Database=scada"));
     }
 
+    [Fact]
+    public void TheExternalEntryIsNeverAnInternalSource()
+    {
+        LoopbackProxyAccess proxy = new(IPAddress.Parse("203.0.113.5"), ProxyKey);
+        DefaultHttpContext forwarded = ValidProxyRequest();
+        Assert.True(proxy.TryApply(forwarded, new DeploymentAccess(["192.0.2.0/24"])));
+        Assert.Null(RequestOrigin.DirectSource(forwarded));
+    }
+
+    [Fact]
+    public void DirectRequestsUseTheConnectionAddressAndIgnoreClientHeaders()
+    {
+        DefaultHttpContext context = new();
+        Assert.Null(RequestOrigin.DirectSource(context));
+        context.Connection.RemoteIpAddress = IPAddress.Parse("::ffff:198.51.100.21");
+        context.Request.Headers["X-Forwarded-For"] = "192.168.1.20";
+        context.Request.Headers["X-Real-IP"] = "192.168.1.20";
+        Assert.Equal(IPAddress.Parse("198.51.100.21"), RequestOrigin.DirectSource(context));
+    }
+
     private static DefaultHttpContext ValidProxyRequest()
     {
         DefaultHttpContext context = new();

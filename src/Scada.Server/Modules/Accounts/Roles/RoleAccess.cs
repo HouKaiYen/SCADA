@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
@@ -83,6 +84,20 @@ internal sealed class RoleAccess(ScadaDbContext database)
         }
         return await HasSubsystemActionAsync(role, subsystem, RoleActions.View, token)
             && await database.Set<SiteSubsystemPage>().AnyAsync(link => link.SubsystemId == subsystem && link.PageId == page, token);
+    }
+
+    /// <summary>
+    /// 免登入查看：這個直接來源目前可查看的子系統（已啟用且開放，並屬於內部網段）。空陣列代表仍要登入。
+    /// </summary>
+    public async Task<string[]> PublicSubsystemsAsync(IPAddress? source, CancellationToken token)
+    {
+        if (source is null || !new InternalNetworks(await database.Set<SiteInternalNetwork>().AsNoTracking().ToListAsync(token))
+            .Contains(source))
+        {
+            return [];
+        }
+        return await database.Set<SiteSubsystem>().AsNoTracking().Where(item => item.Enabled && item.PublicView)
+            .OrderBy(item => item.SortOrder).ThenBy(item => item.Id).Select(item => item.Id).ToArrayAsync(token);
     }
 
     /// <summary>可查看的子系統；null 代表不受限（工程人員）。</summary>
