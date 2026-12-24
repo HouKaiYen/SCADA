@@ -325,3 +325,17 @@ test('未定義組合沿用伺服器給的組合位元，不算離線；品質�
     toReadingChanges([{ ...sample, quality: 'communicationLost' }], points)[0],
   ).toMatchObject({ value: undefined, online: false });
 });
+
+test('快照帶出本頁另外放置的設備與點位；沒有欄位時為空', () => {
+  const snapshot = toScreenSnapshot({
+    equipment: [],
+    samples: [],
+    placedEquipmentIds: ['e1'],
+    placedPointIds: ['p1'],
+  });
+  expect(snapshot.placedEquipmentIds).toEqual(['e1']);
+  expect(snapshot.placedPointIds).toEqual(['p1']);
+  expect(
+    toScreenSnapshot({ equipment: [], samples: [] }).placedPointIds,
+  ).toEqual([]);
+});

@@ -12,6 +12,9 @@ type Client = typeof api;
 export type ScreenSnapshot = {
   readonly equipment: readonly Equipment[];
   readonly points: readonly Point[];
+  /** 本頁另外放置的設備與單一點位 */
+  readonly placedEquipmentIds: readonly string[];
+  readonly placedPointIds: readonly string[];
   /** 點位讀值；訊號反向的數位點位已換回原始值，與設定畫面的讀值格式相同 */
   readonly readings: Readonly<Record<string, number | string>>;
   /** 讀值品質不是正常的點位 */
@@ -111,7 +114,17 @@ export function toScreenSnapshot(body: unknown): ScreenSnapshot {
       .map(record)
       .map((item) => [String(item.pointId), toArmingState(item)]),
   );
-  return { equipment, points, readings, offline, disabled, versions, arming };
+  return {
+    equipment,
+    points,
+    placedEquipmentIds: list(data.placedEquipmentIds).map(String),
+    placedPointIds: list(data.placedPointIds).map(String),
+    readings,
+    offline,
+    disabled,
+    versions,
+    arming,
+  };
 }
 
 /** 把即時推送的讀值換算成畫面使用的原始值（反向點位換回去）；不在畫面點位中的略過。 */
