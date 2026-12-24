@@ -7,6 +7,7 @@ export {
   onUnauthorized,
   send,
 } from './client';
+export { onIdentityReset, resetIdentityStores } from './identity-stores';
 export { createQueryClient } from './query-client';
 export {
   allMessages,

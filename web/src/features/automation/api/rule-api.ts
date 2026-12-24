@@ -4,6 +4,7 @@ import {
   api,
   ConflictError,
   NotFoundError,
+  onIdentityReset,
   send,
   ValidationError,
 } from '@/shared/api';
@@ -66,6 +67,9 @@ export async function loadRules(
 }
 
 let current: readonly AutomationRule[] = [];
+onIdentityReset(() => {
+  current = [];
+});
 
 /** 最近一次讀到的規則，供點位設定的確認訊息同步查詢；由 `rulesQuery` 載入。 */
 export const currentRules = () => current;

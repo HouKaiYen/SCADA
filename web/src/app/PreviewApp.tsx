@@ -20,6 +20,8 @@ import {
   LoginForm,
   SessionExpiry,
   forgetIdentityData,
+  forgetSession,
+  handleUnauthorized,
   sessionQuery,
   setCurrentActor,
   signOut,
@@ -90,7 +92,7 @@ function Login() {
       }
       onSignedIn={async () => {
         // 不沿用訪客看到的（已過濾的）資料
-        client.clear();
+        forgetSession(client);
         const session = await client.fetchQuery({
           ...sessionQuery,
           staleTime: 0,
@@ -120,7 +122,7 @@ function ChangePassword() {
   return (
     <InitialPasswordForm
       onDone={() => {
-        queryClient.clear();
+        forgetSession(queryClient);
         navigate('/login?changed=1', { replace: true });
       }}
       onLater={() =>
@@ -233,7 +235,7 @@ function Workspace() {
         status={<RealtimeStatusNotice connection={realtime} />}
         onLogout={async () => {
           await signOut();
-          queryClient.clear();
+          forgetSession(queryClient);
           navigate('/login', { replace: true });
         }}
       >
@@ -245,13 +247,13 @@ function Workspace() {
             onRefresh={() =>
               void session.refetch().then(({ data }) => {
                 // 工作階段已結束（例如帳號移除或伺服器重新啟動）：比照登入過期處理。
-                if (data === null) queryClient.clear();
+                if (data === null) forgetSession(queryClient);
               })
             }
             onSignedIn={(user) => {
               // 換了帳號時不沿用前一位的資料。
               if (user.toLowerCase() !== signedIn.username.toLowerCase())
-                queryClient.clear();
+                forgetSession(queryClient);
               else
                 void session
                   .refetch()
@@ -301,10 +303,12 @@ const router = createBrowserRouter(
 
 // 工作階段過期（任何請求回 401）：清除快取並回登入頁，登入後返回原網址；
 // 有未儲存的變更時，離開確認會先詢問。
-onUnauthorized(() => {
-  queryClient.clear();
-  void router.navigate(loginUrl(window.location));
-});
+onUnauthorized(() =>
+  handleUnauthorized(
+    queryClient,
+    () => void router.navigate(loginUrl(window.location)),
+  ),
+);
 
 export function PreviewApp() {
   return (

@@ -1,3 +1,4 @@
+import { onIdentityReset } from '@/shared/api';
 import {
   loadCommunicationData,
   saveBacnetData,
@@ -130,3 +131,8 @@ export function applyReadingChanges(changes: readonly ReadingChange[]) {
   }
   return applied;
 }
+
+onIdentityReset(() => {
+  applyReadings({}, []);
+  applyArming({});
+});

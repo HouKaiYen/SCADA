@@ -5,6 +5,7 @@ import {
   isFirePanel,
   loadEquipmentData,
   isPinned,
+  useControlPermission,
 } from '@/features/equipment';
 import { DevicePlan } from '../DevicePlan';
 import { GraphicBoard } from '../GraphicBoard';
@@ -42,6 +43,7 @@ export function EquipmentGraphic({
   controlSummary,
 }: GraphicViewProps) {
   const [data] = useState(loadEquipmentData);
+  const permission = useControlPermission();
   const [highlighted, setHighlighted] = useState<string>();
   const [linkage, setLinkage] = useFloorState<HvacLinkage | undefined>(
     floor.id,
@@ -78,7 +80,7 @@ export function EquipmentGraphic({
   }));
   const pinnedIds = new Set(equipment.filter(isPinned).map(({ id }) => id));
   const pinned = devices.filter(({ id }) => pinnedIds.has(id));
-  const { sources, targets } = linkagePoints(data, equipment);
+  const { sources, targets } = linkagePoints(data, equipment, permission.point);
   const canLink =
     subsystem.id === 'hvac' && sources.length > 0 && targets.length > 0;
 
