@@ -1,43 +1,30 @@
-using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
-using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.EquipmentControl.Interlocks;
 using Scada.Server.Modules.EquipmentControl.Schedules;
-using Scada.Server.Modules.Graphics;
 using Scada.Server.Modules.Reliability;
 
 namespace Scada.Server.Modules.Points;
 
-internal sealed class PointReferenceStore(ScadaDbContext database, RoleAccess access, IConfiguration configuration)
+internal sealed class PointReferenceStore(ScadaDbContext database, IConfiguration configuration)
 {
     private sealed record Reference(string Kind, string ResourceId, string Use, DateTime? EffectiveAt = null);
 
-    public async Task<OperationResult> ReadAsync(Guid id, ClaimsPrincipal principal, CancellationToken token)
+    public async Task<OperationResult> ReadAsync(Guid id, CancellationToken token)
     {
         if (!await database.Set<Point>().AnyAsync(point => point.Id == id, token))
         {
             return OperationResult.Missing;
         }
 
-        string[]? visiblePages = await access.VisiblePagesAsync(principal, token);
-        string graphicPattern = JsonSerializer.Serialize(new[] { new { pointId = id } });
-        IQueryable<GraphicPage> pages = database.Set<GraphicPage>();
-        if (visiblePages is not null)
-        {
-            pages = pages.Where(page => visiblePages.Contains(page.Slug));
-        }
-        List<string> graphics = await pages.Where(page => EF.Functions.JsonContains(page.Layout, graphicPattern))
-            .Select(page => page.Slug).ToListAsync(token);
         List<Guid> alarms = await database.Set<AlarmSource>().Where(source => source.PointId == id)
             .Select(source => source.RuleId).ToListAsync(token);
         List<ReliabilityBinding> bindings = await database.Set<ReliabilityBinding>().AsNoTracking()
             .Where(binding => binding.OperatingPointId == id || binding.FaultPointId == id).ToListAsync(token);
 
         List<Reference> references = [];
-        references.AddRange(graphics.Select(slug => new Reference("graphicPage", slug, "placement")));
         references.AddRange(alarms.Select(ruleId => new Reference("alarmRule", ruleId.ToString(), "source")));
         references.AddRange(bindings.Where(binding => binding.OperatingPointId == id)
             .Select(binding => new Reference("reliability", binding.EquipmentId.ToString(), "operating", binding.EffectiveAt)));

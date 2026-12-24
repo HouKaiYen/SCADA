@@ -14,7 +14,7 @@ export async function verifyRealtimeScreens(database, url, administrator, { poin
     method, headers: { Cookie: cookie, 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  // 沿用舊版頁面訂閱情境的模擬點位（該情境結束時已清空 demo-fan 的圖面標記）
+  // 沿用子系統頁面訂閱情境交回的模擬點位
   const { rows: [{ address }] } = await database.query(
     'SELECT address FROM scada_point_bindings WHERE point_id = $1', [pointId]);
   const change = async value => {

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   RealtimeConnection,
-  subscribePage,
   subscribeScreen,
   type HubLike,
 } from './connection';
@@ -96,38 +95,6 @@ describe('RealtimeConnection', () => {
     await vi.advanceTimersByTimeAsync(5000);
     expect(hub.start).toHaveBeenCalledOnce();
     expect(connection.status).toBe('idle');
-  });
-});
-
-describe('subscribePage', () => {
-  it('訂閱頁面、只轉交該頁事件，重連後重新訂閱並要求重讀快照', async () => {
-    const { hub, emit, fire } = fakeHub();
-    const connection = new RealtimeConnection(hub);
-    await connection.start();
-    const onChanges = vi.fn();
-    const onSnapshotRequired = vi.fn();
-
-    const stop = subscribePage(connection, 'lighting-3f', {
-      onChanges,
-      onSnapshotRequired,
-    });
-    await vi.waitFor(() =>
-      expect(hub.invoke).toHaveBeenCalledWith('SubscribePage', 'lighting-3f'),
-    );
-    emit('PagePointSamplesChanged', { page: 'lighting-3f', changes: [] });
-    emit('PagePointSamplesChanged', { page: 'lighting-4f', changes: [] });
-    expect(onChanges).toHaveBeenCalledOnce();
-
-    emit('PageSnapshotRequired');
-    fire('reconnecting');
-    fire('reconnected');
-    await vi.waitFor(() => expect(hub.invoke).toHaveBeenCalledTimes(2));
-    expect(onSnapshotRequired).toHaveBeenCalledTimes(2);
-
-    stop();
-    expect(hub.invoke).toHaveBeenLastCalledWith('UnsubscribePage');
-    emit('PagePointSamplesChanged', { page: 'lighting-3f', changes: [] });
-    expect(onChanges).toHaveBeenCalledOnce();
   });
 });
 

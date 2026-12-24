@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
+import { demoPoint } from './role-fixtures.mjs';
 
 // A minimal Open XML workbook with one unknown point and inline text cells.
 const workbook = Buffer.from('UEsDBBQAAAAIAAoEg13+W4ZykAAAAPAAAAALAAAAX3JlbHMvLnJlbHOMz0EOwiAQheGrkDlAp7pwYaArN92aXgDpFJoCQ4BGvL3baly4f/lefnknr+vKsbg1FdGCj0WBqzVdEYtxFHTpOFFswS+cg66l42wxabNpS3ju+wvmowGDPJpinBXkcT6BmF6J/rF5WVZDNzZ7oFh/XHwtQEw6W6oKmscn5+3BvHUteMBB4kfg8AYAAP//AwBQSwMEFAAAAAgACgSDXUhvomDJAAAA5gEAABgAAAB4bC93b3Jrc2hlZXRzL3NoZWV0MS54bWx0kc2KwzAMhF8l+N4qyaGHxTH059Jzn8AbKxuz8Q+SIHn8pSWEPdhzEGLgEzNIr4l+eUaUZgtL5EHNIvkLgMcZg+Vzyhi3sEyJghU+J/oBzoTWfaCwQN+2FwjWR2X0x3tYsUZTWhsaVKeMHt/LtVONDMrHxUd8CSmjPRstJicf5ek0iNHwtmDckVsNwS3jKOiuzhEyF9B7DbUlBCitR+L+SNxXbrS7ToWxqyvVqd37xikRllrUCDsJUqkD/PsAHK81fwAAAP//AwBQSwMEFAAAAAgACgSDXRx0/DjfAAAA9gEAABMAAABbQ29udGVudF9UeXBlc10ueG1srJGxTgMxDIZf5ZQVNS4MDKjXhbICAy9gcr5edEkcxW4Jb48utAyodGLy4N//90nevH1mkq7GkKQ3k2p+ABA3UUSxnCnVGEYuEVUslz1kdDPuCe7W63twnJSSrnTpMNvNjkY8BO2eqlISz6k3hYKY7vE7uLB6gzkH71A9Jzim4RdldSLYQqFlZPJZbmoMBi4Sls3fgNPdy5FK8QN1r1j0GSP1BmqADy7zO/Nsr5dcsORx9I4GdodISa3kQjjIRKQx2DZtRJ/O3lf4LSzQxu0/i/z0nz2gvXv7BQAA//8DAFBLAwQUAAAACAAKBINdtlSqz5YAAADxAAAAGgAAAHhsL19yZWxzL3dvcmtib29rLnhtbC5yZWxzjM8xCsMwDAXQqxgdIEo6dChJpi5ZSy5gHCUOsS1jqTS9faFDSaFDpw9/eJ/f3ihYXTmJX7OYPYYkHXjVfEEU5ylaqThT2mOYuUSrUnFZMFu32YXwVNdnLEcD+vZommHqoAxTA2Z8ZvrH5nleHV3Z3SMl/TGBDy6beCIFM9qykHbwqQTf0VR7DIB9i18P+xcAAAD//wMAUEsDBBQAAAAIAAoEg11plJMOmQAAAOQAAAAPAAAAeGwvd29ya2Jvb2sueG1sjI8xDoMwEAS/gu4BOUiRAmGqNHT5goOP2ML2WXeOwvMjQehTrTTSzmqHD8v6ZF6bLcWsBnytpUfU2VOyeuFCeUtxYUm26oXlhVqErFNPVFPEa9veMNmQ4TD08o+DlyXMdOf5nSjXQyIUbQ2c1YeiMA77gv6yyTaRgQeHXBWanU3OQAeN9MEZkMl1gOOAZw3PZ+MXAAD//wMAUEsBAhQAFAAAAAgACgSDXf5bhnKQAAAA8AAAAAsAAAAAAAAAAAAAAAAAAAAAAF9yZWxzLy5yZWxzUEsBAhQAFAAAAAgACgSDXUhvomDJAAAA5gEAABgAAAAAAAAAAAAAAAAAuQAAAHhsL3dvcmtzaGVldHMvc2hlZXQxLnhtbFBLAQIUABQAAAAIAAoEg10cdPw43wAAAPYBAAATAAAAAAAAAAAAAAAAALgBAABbQ29udGVudF9UeXBlc10ueG1sUEsBAhQAFAAAAAgACgSDXbZUqs+WAAAA8QAAABoAAAAAAAAAAAAAAAAAyAIAAHhsL19yZWxzL3dvcmtib29rLnhtbC5yZWxzUEsBAhQAFAAAAAgACgSDXWmUkw6ZAAAA5AAAAA8AAAAAAAAAAAAAAAAAlgMAAHhsL3dvcmtib29rLnhtbFBLBQYAAAAABQAFAEUBAABcBAAAAAA=', 'base64');
 
-export async function verifyPointBindingImport(url, administrator) {
+export async function verifyPointBindingImport(client, url, administrator) {
   const headers = { Cookie: administrator };
-  const page = await (await fetch(url + '/api/graphics/demo-fan', { headers })).json();
-  const pointId = page.placements[0].pointId;
+  const { id: pointId } = await demoPoint(client);
   const binding = url + '/api/points/' + pointId + '/binding';
   const current = async () => (await (await fetch(binding, { headers })).json()).address;
   const before = await current();
@@ -76,7 +76,7 @@ export async function verifyPointBindingImport(url, administrator) {
 export const scenario = {
   name: 'point-binding-import',
   order: 150,
-  run: async ({ url, administrator }) => {
-    await verifyPointBindingImport(url, administrator);
+  run: async ({ url, administrator, client }) => {
+    await verifyPointBindingImport(client, url, administrator);
   },
 };

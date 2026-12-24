@@ -41,7 +41,8 @@ export async function verifyRoleAccess(url, administrator, database) {
     });
     assert.equal(login.status, 204);
     const viewer = { ...admin, Cookie: login.headers.get('set-cookie').split(';')[0] };
-    const page = '/api/graphics/' + ventilation.slug;
+    const page = ventilation.layout;
+    const snapshot = `/api/screens/${ventilation.screen}/snapshot`;
     // 唯讀角色預設可查看全部子系統頁面
     assert.equal((await request(page, viewer)).status, 200);
     assert.equal((await update({}, viewer)).status, 403);
@@ -50,20 +51,18 @@ export async function verifyRoleAccess(url, administrator, database) {
     const capabilities = async () => (await request('/api/capabilities', viewer)).json();
     assert.equal((await capabilities()).roleId, 'graphic-test');
     assert.deepEqual((await capabilities()).subsystems, [{ id: 'ventilation', actions: ['view'] }]);
-    const pages = await (await request('/api/graphics', viewer)).json();
-    assert.deepEqual(pages.map(item => item.slug), [ventilation.slug]);
-    for (const path of [page, page + '/samples']) {
+    for (const path of [page, snapshot]) {
       assert.equal((await request(path, viewer)).status, 200);
     }
-    // 其他子系統與不屬於任何子系統的舊 slug 圖控，非工程人員看不到
-    assert.equal((await request('/api/graphics/' + power.slug, viewer)).status, 403);
-    assert.equal((await request('/api/graphics/energy-fixture', viewer)).status, 403);
-    assert.equal((await request('/api/graphics/demo-fan', viewer)).status, 403);
+    // 其他子系統的頁面，以及子系統未使用的頁面，非工程人員看不到
+    assert.equal((await request(power.layout, viewer)).status, 403);
+    assert.equal((await request(`/api/screens/${power.screen}/snapshot`, viewer)).status, 403);
+    assert.equal((await request(`/api/subsystem-graphics/ventilation/pages/${power.pageId}`, viewer)).status, 403);
 
     // 撤權後，已登入的工作階段下一個請求立即套用
     assert.equal((await update({})).status, 200);
     assert.deepEqual((await capabilities()).subsystems, []);
-    for (const path of [page, page + '/samples']) {
+    for (const path of [page, snapshot]) {
       assert.equal((await request(path, viewer)).status, 403);
     }
     // 刪除角色：內建角色與仍有帳號使用的角色不可刪除，找不到為 404，未使用的自訂角色可刪除

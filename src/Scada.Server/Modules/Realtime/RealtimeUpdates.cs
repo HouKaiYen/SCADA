@@ -109,9 +109,7 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
             if (changes.Length != 0 && sessions.CanView(connection.Principal) && subscriptions.IsCurrent(id, connection))
             {
                 var rows = changes.Select(sample => new { sample.PointId, sample.Value, sample.Quality, sample.SampledAt, sample.Version, sample.Bits });
-                await (connection.LegacyPage is { } page
-                    ? hub.Clients.Client(id).SendAsync("PagePointSamplesChanged", new { page, changes = rows }, token)
-                    : hub.Clients.Client(id).SendAsync("ScreenPointSamplesChanged", new { screen = connection.Screen, changes = rows }, token));
+                await hub.Clients.Client(id).SendAsync("ScreenPointSamplesChanged", new { screen = connection.Screen, changes = rows }, token);
             }
         }
         catch (Exception error)
@@ -130,9 +128,7 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
         try
         {
             using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(2));
-            await (connection.LegacyPage is null
-                ? hub.Clients.Client(id).SendAsync("ScreenSnapshotRequired", new { screen = connection.Screen }, timeout.Token)
-                : hub.Clients.Client(id).SendAsync("PageSnapshotRequired", timeout.Token));
+            await hub.Clients.Client(id).SendAsync("ScreenSnapshotRequired", new { screen = connection.Screen }, timeout.Token);
         }
         catch (Exception error)
         {

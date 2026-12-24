@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
+import { demoPoint } from './role-fixtures.mjs';
 
 export async function verifyPointReferences(client, url, administrator) {
   const headers = { Cookie: administrator };
-  const response = await fetch(url + '/api/graphics/demo-fan', { headers });
-  assert.equal(response.status, 200);
-  const { pointId } = (await response.json()).placements[0];
+  const { id: pointId } = await demoPoint(client);
   const path = url + '/api/points/' + pointId + '/references';
   const alarmId = crypto.randomUUID();
   const interlockId = crypto.randomUUID();
@@ -48,7 +47,6 @@ export async function verifyPointReferences(client, url, administrator) {
     };
     const references = await getReferences();
     for (const [kind, resourceId, use] of [
-      ['graphicPage', 'demo-fan', 'placement'],
       ['alarmRule', alarmId, 'source'],
       ['reliability', equipmentId, 'operating'],
       ['reliability', equipmentId, 'fault'],
@@ -84,13 +82,12 @@ export async function verifyPointReferences(client, url, administrator) {
       const visible = await limited.json();
       assert.ok(visible.references.some(item => item.kind === 'alarmRule' && item.resourceId === alarmId));
       // 工程人員不受頁面授權限制，看得到全部參照；受限角色只看部分參照待點位設定動作可單獨授權（add-scada-role-permissions 1.4）後補測
-      assert.ok(visible.references.some(item => item.kind === 'graphicPage' && item.resourceId === 'demo-fan'));
       assert.equal((await assign('administrator')).status, 200);
       assert.equal((await fetch(path, { headers: operatorHeaders })).status, 403);
     } finally {
       assert.equal((await assign('viewer')).status, 200);
     }
-    console.log('PASS: point-management / stable point references across graphic, alarm, reliability, interlock and schedule data');
+    console.log('PASS: point-management / stable point references across alarm, reliability, interlock and schedule data');
   } finally {
     await client.query('DELETE FROM scada_managed_schedules WHERE "Id" = $1', [scheduleId]);
     await client.query('DELETE FROM scada_equipment_interlock_rules WHERE "Id" = $1', [interlockId]);

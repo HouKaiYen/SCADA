@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
+import { demoPoint } from './role-fixtures.mjs';
 
-export async function verifyPointBinding(url, administrator) {
+export async function verifyPointBinding(client, url, administrator) {
   const headers = { Cookie: administrator, 'Content-Type': 'application/json' };
-  const graphic = '/api/graphics/demo-fan';
-  const page = await (await fetch(url + graphic, { headers })).json();
-  const pointId = page.placements[0].pointId;
+  const { id: pointId } = await demoPoint(client);
   const base = url + '/api/points/' + pointId;
   const binding = base + '/binding';
   const previous = await (await fetch(binding, { headers })).json();
@@ -28,7 +27,6 @@ export async function verifyPointBinding(url, administrator) {
   const updated = await responses.find(response => response.ok).json();
   assert.equal(updated.pointId, pointId);
   assert.ok(attempts.includes(updated.address));
-  assert.equal((await (await fetch(url + graphic, { headers })).json()).placements[0].pointId, pointId);
   const changes = await (await fetch(binding + '/changes', { headers })).json();
   assert.equal(changes.length, 1);
   assert.equal(changes[0].previousAddress, previous.address);
@@ -59,7 +57,7 @@ export async function verifyPointBinding(url, administrator) {
 export const scenario = {
   name: 'point-binding',
   order: 120,
-  run: async ({ url, administrator }) => {
-    await verifyPointBinding(url, administrator);
+  run: async ({ url, administrator, client }) => {
+    await verifyPointBinding(client, url, administrator);
   },
 };
