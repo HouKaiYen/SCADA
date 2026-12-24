@@ -62,8 +62,8 @@
 
 **快照 API**（② 與 ③ 共用，2026-12-16 合併 `add-equipment-point-mapping` 原本的 `/api/modules/{id}/registers`）：
 
-- `GET /api/acquisition/modules/{id}/readings?area=&offset=&count=`：不帶參數時為模組所有位址，帶 `area`、`offset`、`count`（≤ 4）時為該段位址（③ 資料型別比對用）。每個位址回傳 `{ ref, addressId?, readAt, value }` 或 `{ ref, addressId?, readAt?, fault: { kind, code? } }`，`kind` 為 `timeout`／`exception`／`offline`／`notCreated`（只有帶參數時會出現）。
-- 已啟用的位址取採集快取的最新原始值；未啟用的位址做診斷讀取。
+- `GET /api/acquisition/modules/{id}/readings?area=&offset=&count=`：不帶參數時為模組所有位址，帶 `area`、`offset`、`count`（≤ 4）時為該段位址（③ 資料型別比對用）。每個位址回傳 `{ ref, area, offset, addressId?, readAt, value }` 或 `{ ref, area, offset, addressId?, readAt?, fault: { kind, code? } }`，`kind` 為 `timeout`／`exception`／`offline`／`disabled`（連線或模組已停用，不讀取）／`notCreated`（只有帶參數時會出現）。
+- 已啟用的位址取採集快取（採集每輪記錄在記憶體的最近一次原始讀取結果與時間，不寫入資料庫；尚無採集結果時改做診斷讀取）；未啟用的位址做診斷讀取。回傳以位址排序（區段先、偏移後），回應為陣列。
 
 **即時推送**（2026-12-16 決定採 SignalR，不輪詢，與 `add-screen-realtime-updates` 同一套訂閱）：
 
@@ -73,7 +73,7 @@
 **讀取方式：**
 
 - 診斷讀取沿用 `ModbusDriver` 與連線的逾時、重試，排入該連線既有的讀取佇列，不與採集同時送出（RTU 匯流排同一時間只能有一個請求）。
-- 未啟用位址依模組的區塊大小合併相鄰位址批次讀取（`add-device-template-import` 決策 4）；整批回應例外碼時改為逐一讀取該批，找出失敗的位址。
+- 未啟用位址依模組的區塊大小合併相鄰位址批次讀取（`add-device-template-import` 決策 4）；整批回應例外碼時改為逐一讀取該批，找出失敗的位址。連線無法建立或逾時時，同一模組其餘位址直接帶同一原因，不再逐一等待逾時。每批最多合併 16 個相鄰位址（模組區塊大小設定完成前的固定值），不跨過未建立的位址。
 - 結果不寫入樣本、不影響點位品質與狀態彙總，不啟用位址、不計點位額度。
 - NModbus 的 `SlaveException` 對應 `exception` 與例外碼；逾時（含重試）對應 `timeout`；無法建立連線對應 `offline`。
 - 換算表在前端計算（`address-readings.ts` 的 `conversionTable`，沿用 `number-decode.ts` 的 `explainRegisters`），API 只回傳 16 位元原始值。BACnet 物件回傳讀到的值，不提供換算。

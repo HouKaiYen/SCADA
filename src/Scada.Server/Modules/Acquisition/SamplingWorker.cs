@@ -16,7 +16,7 @@ namespace Scada.Server.Modules.Acquisition;
 internal sealed partial class SamplingWorker(
     IServiceScopeFactory scopes, IPointReader reader, ModbusDriver modbus, BacnetDriver bacnet,
     TimeProvider clock, IRealtimeUpdates updates, SamplingProgress progress, CommunicationHealth health,
-    ILogger<SamplingWorker> logger) : BackgroundService
+    RawReadingCache rawReadings, ILogger<SamplingWorker> logger) : BackgroundService
 {
     private sealed record Target(Guid PointId, string Address, PointSample? Previous);
     private sealed record ModbusTarget(ModbusConnection Connection, ModbusDevice Device, ModbusPoint Point, PointSample? Previous)
@@ -105,6 +105,8 @@ internal sealed partial class SamplingWorker(
                 LogModbusReadFailed(logger, error, target.Point.PointId);
             }
             RecordRawReading(target.Point.PointId, value, target.Previous);
+            rawReadings.Record(target.Point.PointId, new RawReading(target.Point.Area, target.Point.Address,
+                clock.GetUtcNow().UtcDateTime, value is double raw ? (int)raw : null, failure));
             if (!outcomes.TryGetValue(target.Device.DeviceId, out List<ModbusFailure?>? own))
             {
                 outcomes[target.Device.DeviceId] = own = [];
@@ -118,6 +120,7 @@ internal sealed partial class SamplingWorker(
             health.Record(moduleId, results, finishedAt);
         }
         health.Forget([.. modbusTargets.Select(target => target.Device.DeviceId).Distinct()]);
+        rawReadings.Forget(modbusTargets.Select(target => target.Point.PointId).ToHashSet());
 
         List<BacnetTarget> bacnetTargets = await (
             from binding in database.Set<BacnetPoint>()

@@ -33,7 +33,7 @@
 - [ ] 2c.2 後端：`PointDecoder` 支援 BCD、`InvalidRaw`、`MultiplierIsPower`；按鈕式控制的動作限制；暫存器位元 read-modify-write 與同暫存器寫入排隊；設備複製 API（或前端以既有建立 API 批次送出）。以單元測試驗證 BCD 與無效值、以 `web/tests/api/modbus-tcp.mjs` 驗證寫入位元 8 後位元 9 保留。（2026-12-17 進度：`PointDecoder` 的 BCD、`InvalidRaw`、`MultiplierIsPower` 已完成並驗證；按鈕式控制限制、暫存器位元 read-modify-write 與設備複製待後續。）
 
 - [ ] 2c.3 前端：資料型別比對帶入即時讀值（讀取時間、重新讀取、各欄位沒有讀值的原因（與 ② 相同的失敗原因）、手動修改不被覆蓋與「帶入即時讀值」）；預覽只顯示真實讀值，模組離線時顯示無即時讀值。以 Vitest 驗證帶入與覆蓋規則，瀏覽器驗證規格情境。
-- [ ] 2c.4 後端：原始暫存器值 API 併入 `add-communication-connections` 任務 4.4（`GET /api/acquisition/modules/{id}/readings`）；本任務只需在 `web/tests/api/modbus-tcp.mjs` 補 ③ 的用法：以 `area`、`offset`、`count=4` 讀回 0x4369／0x8000、未建立位址 `notCreated`、從站離線 `offline`。
+- [x] 2c.4 後端：原始暫存器值 API 併入 `add-communication-connections` 任務 4.4（`GET /api/acquisition/modules/{id}/readings`）；本任務只需在 `web/tests/api/modbus-tcp.mjs` 補 ③ 的用法：以 `area`、`offset`、`count=4` 讀回 0x4369／0x8000、未建立位址 `notCreated`、從站離線 `offline`。
 
 - [x] 2c.5 前端：紅外線、玻璃破碎點位開啟警報時預設勾選「提供警報開關」，取消後保存為 false 不再自動勾選；暫存器位元可控制時訊號型別為 DO。以 Vitest（`alarm-defaults.test.ts`）驗證。
 
