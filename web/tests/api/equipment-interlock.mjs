@@ -23,22 +23,37 @@ export async function verifyEquipmentInterlock(database, url, administrator) {
   `, [source, secondTarget]);
   const id = crypto.randomUUID();
   const headers = { Cookie: administrator, 'Content-Type': 'application/json' };
-  const put = (path, body, authenticated = true) => fetch(url + path, {
-    method: 'PUT',
+  const send = (method, path, body, authenticated = true) => fetch(url + path, {
+    method,
     headers: authenticated ? headers : { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
   const path = '/api/control/interlocks/' + id;
-  const definition = {
-    matchAll: true,
-    conditions: [
-      { pointId: source, comparison: 'greaterThan', value: 9 },
-      { pointId: source, comparison: 'lessThan', value: 20 },
+  const node = (name, config) => ({ id: name, config, x: 0, y: 0 });
+  // 來源大於 9 且小於 20 時寫入動作點位
+  const definition = (...actions) => ({
+    name: 'BDD 跨系統連動',
+    nodes: [
+      node('p', { kind: 'point', pointId: source }),
+      node('gt', { kind: 'compare', op: 'gt', value: 9 }),
+      node('lt', { kind: 'compare', op: 'lt', value: 20 }),
+      node('and', { kind: 'and' }),
+      ...actions.map(([pointId, value], index) =>
+        node('a' + index, { kind: 'action', pointId, arming: false, onTrue: value, onFalse: null })),
     ],
-    actions: [{ pointId: target, value: 1 }, { pointId: secondTarget, value: 2 }],
-  };
-  const set = value => put('/api/simulator/interlock-test-Source', { value });
-  const save = (revision, enabled, current = definition) => put(path, { revision, enabled, definition: current });
+    edges: [
+      { from: 'p', to: 'gt' }, { from: 'p', to: 'lt' }, { from: 'gt', to: 'and' }, { from: 'lt', to: 'and' },
+      ...actions.map((_, index) => ({ from: 'and', to: 'a' + index })),
+    ],
+  });
+  const current = definition([target, 1], [secondTarget, 2]);
+  const set = value => send('PUT', '/api/simulator/interlock-test-Source', { value });
+  // 存草稿、發布並啟用；revision 為目前修訂號
+  async function save(revision, body) {
+    assert.equal((await send('PUT', path + '/draft', { revision, definition: body })).status, 200);
+    assert.equal((await send('POST', `${path}/revisions?revision=${revision + 1}`)).status, 201);
+    assert.equal((await send('PATCH', `${path}?revision=${revision + 2}`, { enabled: true })).status, 200);
+  }
   const audits = () => database.query(
     'SELECT "Source", "PointId", "Value", "Feedback" FROM scada_equipment_control_audit WHERE "Actor" = $1 ORDER BY "Value"',
     [id],
@@ -58,11 +73,11 @@ export async function verifyEquipmentInterlock(database, url, administrator) {
   const baseline = () => until(async () => (await database.query(
     'SELECT 1 FROM scada_equipment_interlock_rules WHERE "Id" = $1 AND "RuntimeStateJson" IS NOT NULL', [id])).rowCount === 1);
 
-  assert.equal((await put(path, { revision: 0, enabled: true, definition }, false)).status, 401);
+  assert.equal((await send('PUT', path + '/draft', { revision: 0, definition: current }, false)).status, 401);
   assert.equal((await set(0)).status, 204);
   await until(() => sampled(0));
-  assert.equal((await save(0, true)).status, 200);
-  assert.equal((await save(0, true)).status, 409);
+  await save(0, current);
+  assert.equal((await send('PUT', path + '/draft', { revision: 0, definition: current })).status, 409);
   await baseline();
   assert.equal((await set(11)).status, 204);
   await until(async () => (await audits()).filter(row => row.Feedback === 'confirmed').length === 2);
@@ -71,7 +86,7 @@ export async function verifyEquipmentInterlock(database, url, administrator) {
     { Source: 'Interlock', PointId: target, Value: 1, Feedback: 'confirmed' },
     { Source: 'Interlock', PointId: secondTarget, Value: 2, Feedback: 'confirmed' },
   ]);
-  assert.equal((await save(1, true, { ...definition, actions: [{ pointId: secondTarget, value: 3 }] })).status, 200);
+  await save(3, definition([secondTarget, 3]));
   // 改版時條件已成立只作為起始狀態，不補送；解除後再次成立才執行新動作
   await baseline();
   await new Promise(resolve => setTimeout(resolve, 1100));
@@ -86,9 +101,9 @@ export async function verifyEquipmentInterlock(database, url, administrator) {
     "Reason" AS reason, "OverriddenById" AS overridden FROM scada_equipment_control_audit
     WHERE "Actor" = $1 AND "PointId" = $2 ORDER BY "AcceptedAt"`, [id, secondTarget]);
   assert.deepEqual(history.map(({ id: _, overridden: __, ...row }) => row), [2, 3].map(value =>
-    ({ value, name: '連動 ' + id.slice(0, 8), schedule: null, reason: null })));
+    ({ value, name: 'BDD 跨系統連動', schedule: null, reason: null })));
   assert.deepEqual(history.map(row => row.overridden), [history[1].id, null]);
-  assert.equal((await save(2, false)).status, 200);
+  assert.equal((await send('PATCH', path + '?revision=5', { enabled: false })).status, 200);
   assert.equal((await set(0)).status, 204);
   await until(() => sampled(0));
   assert.equal((await set(12)).status, 204);

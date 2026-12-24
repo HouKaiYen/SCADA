@@ -66,11 +66,15 @@ internal sealed class PointReferenceStore(ScadaDbContext database, RoleAccess ac
         var matched = database.Set<EquipmentInterlockRule>().Select(rule => new
         {
             rule.Id,
-            Condition = EF.Functions.JsonContains(rule.DefinitionJson, conditions)
-                || EF.Functions.JsonContains(rule.DefinitionJson, pointNode)
-                || EF.Functions.JsonContains(rule.DefinitionJson, alarmNode),
-            Action = EF.Functions.JsonContains(rule.DefinitionJson, actions)
-                || EF.Functions.JsonContains(rule.DefinitionJson, actionNode)
+            // 草稿與已發布版本的引用都列出；未發布或沒有草稿的欄位為 NULL，須先排除
+            Condition = (rule.DefinitionJson != null && (EF.Functions.JsonContains(rule.DefinitionJson, conditions)
+                    || EF.Functions.JsonContains(rule.DefinitionJson, pointNode)
+                    || EF.Functions.JsonContains(rule.DefinitionJson, alarmNode)))
+                || (rule.DraftJson != null && (EF.Functions.JsonContains(rule.DraftJson, pointNode)
+                    || EF.Functions.JsonContains(rule.DraftJson, alarmNode))),
+            Action = (rule.DefinitionJson != null && (EF.Functions.JsonContains(rule.DefinitionJson, actions)
+                    || EF.Functions.JsonContains(rule.DefinitionJson, actionNode)))
+                || (rule.DraftJson != null && EF.Functions.JsonContains(rule.DraftJson, actionNode))
         });
         List<InterlockReference> interlocks = await matched.Where(rule => rule.Condition || rule.Action)
             .Select(rule => new InterlockReference(rule.Id, rule.Condition, rule.Action)).ToListAsync(token);

@@ -1409,6 +1409,35 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.EquipmentControl.Interlocks.AutomationSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasComment("固定為 1");
+
+                    b.Property<bool>("Paused")
+                        .HasColumnType("boolean")
+                        .HasComment("連動總開關是否暫停全部規則");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasComment("最後切換時間");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasComment("最後切換的帳號");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("scada_automation_settings", null, t =>
+                        {
+                            t.HasComment("全案場連動設定（單一列）");
+
+                            t.HasCheckConstraint("ck_automation_settings_single", "\"Id\" = 1");
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.EquipmentControl.Interlocks.EquipmentInterlockRule", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1417,9 +1446,12 @@ namespace Scada.Server.Database.Migrations
                         .HasComment("規則識別碼");
 
                     b.Property<string>("DefinitionJson")
-                        .IsRequired()
                         .HasColumnType("jsonb")
-                        .HasComment("規則內容（節點圖；舊版為條件與動作）");
+                        .HasComment("已發布的規則內容（節點圖；舊版為條件與動作），未發布為空");
+
+                    b.Property<string>("DraftJson")
+                        .HasColumnType("jsonb")
+                        .HasComment("草稿（名稱與節點圖）");
 
                     b.Property<bool>("Enabled")
                         .HasColumnType("boolean")
@@ -1444,6 +1476,10 @@ namespace Scada.Server.Database.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("integer")
                         .HasComment("修訂號，儲存時比對以偵測多人同時修改");
+
+                    b.Property<int>("RunVersion")
+                        .HasColumnType("integer")
+                        .HasComment("執行版本，發布、啟用與停用時遞增");
 
                     b.Property<string>("RuntimeStateJson")
                         .HasColumnType("jsonb")

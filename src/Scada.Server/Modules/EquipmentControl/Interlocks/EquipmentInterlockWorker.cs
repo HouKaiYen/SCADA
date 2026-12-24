@@ -16,9 +16,9 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
 {
     private static readonly JsonSerializerOptions StatusOptions = new(JsonSerializerDefaults.Web);
 
-    private sealed class Running(int revision, RuleGraph graph)
+    private sealed class Running(int version, RuleGraph graph)
     {
-        public int Revision { get; } = revision;
+        public int Version { get; } = version;
         public RuleGraph Graph { get; } = graph;
         public RuleRuntime Runtime { get; set; } = new(graph);
         public string? Status { get; set; }
@@ -62,8 +62,17 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
             cleared = true;
         }
 
-        List<EquipmentInterlockRule> active = await rules.AsNoTracking().Where(rule => rule.Enabled)
-            .OrderBy(rule => rule.Id).ToListAsync(token);
+        // 總開關暫停時丟棄執行狀態，恢復後以當下結果為起始狀態；已發生的連動警報保留
+        if (await database.Set<AutomationSetting>().AnyAsync(item => item.Paused, token))
+        {
+            running.Clear();
+            await rules.Where(rule => rule.RuntimeStateJson != null)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(rule => rule.RuntimeStateJson, (string?)null), token);
+            return;
+        }
+
+        List<EquipmentInterlockRule> active = await rules.AsNoTracking()
+            .Where(rule => rule.Enabled && rule.DefinitionJson != null).OrderBy(rule => rule.Id).ToListAsync(token);
         Track(active);
         RuleSnapshot snapshot = await RuleSnapshot.ReadAsync(database, [.. running.Values.Select(item => item.Graph)], token);
         DateTimeOffset now = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), ScheduleDefinitionRules.SiteTimeZone(configuration));
@@ -106,7 +115,7 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
             }
 
             // 讀取規則之後才被停用或改版時不執行
-            int claimed = await rules.Where(item => item.Id == rule.Id && item.Enabled && item.Revision == rule.Revision)
+            int claimed = await rules.Where(item => item.Id == rule.Id && item.Enabled && item.RunVersion == rule.RunVersion)
                 .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.LastTriggeredAt, clock.GetUtcNow()), token);
             if (claimed != 1)
             {
@@ -146,9 +155,10 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
         RuleGraph graph, CancellationToken token)
     {
         int paused = await database.Set<EquipmentInterlockRule>()
-            .Where(item => item.Id == rule.Id && item.Enabled && item.Revision == rule.Revision)
+            .Where(item => item.Id == rule.Id && item.Enabled && item.RunVersion == rule.RunVersion)
             .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.Enabled, false)
                 .SetProperty(item => item.Revision, item => item.Revision + 1)
+                .SetProperty(item => item.RunVersion, item => item.RunVersion + 1)
                 .SetProperty(item => item.PausedReason, "1 分鐘內執行超過 10 次，已自動暫停"), token);
         if (paused == 1)
         {
@@ -159,9 +169,9 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
     /// <summary>停用或改版的規則丟棄執行狀態，新啟用者建立。</summary>
     private void Track(List<EquipmentInterlockRule> active)
     {
-        Dictionary<Guid, int> revisions = active.ToDictionary(rule => rule.Id, rule => rule.Revision);
-        foreach (Guid stale in running.Where(item => !revisions.TryGetValue(item.Key, out int revision)
-            || revision != item.Value.Revision).Select(item => item.Key).ToList())
+        Dictionary<Guid, int> versions = active.ToDictionary(rule => rule.Id, rule => rule.RunVersion);
+        foreach (Guid stale in running.Where(item => !versions.TryGetValue(item.Key, out int version)
+            || version != item.Value.Version).Select(item => item.Key).ToList())
         {
             running.Remove(stale);
         }
@@ -170,7 +180,7 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
         {
             try
             {
-                running[rule.Id] = new Running(rule.Revision, rule.ReadGraph());
+                running[rule.Id] = new Running(rule.RunVersion, rule.ReadGraph());
             }
             catch (JsonException error)
             {
@@ -199,7 +209,7 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
             return;
         }
 
-        await database.Set<EquipmentInterlockRule>().Where(item => item.Id == rule.Id && item.Revision == rule.Revision)
+        await database.Set<EquipmentInterlockRule>().Where(item => item.Id == rule.Id && item.RunVersion == rule.RunVersion)
             .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.RuntimeStateJson, json), token);
         entry.Status = json;
     }
