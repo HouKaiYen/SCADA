@@ -16,6 +16,7 @@
 ## 2. 警報事件推送
 
 - [ ] 2.1 `AlarmWorker` 與確認 API 在發生、確認、復歸時推送 `AlarmEvent`（事件快照、跳轉網址、連動規則名稱），依可查看頁面過濾；保留 `AlarmsChanged`。擴充 `web/tests/api/alarms.mjs` 驗證三種事件內容、無權連線收不到、撤權後不再收到。
+  - 進度（2026-12-24）：發生、確認、復歸的 `AlarmEvent` 推送、依頁面查看權過濾（沒有所在頁面者依子系統查看權）與 `AlarmsChanged` 保留已完成，`alarms.mjs` 已驗證。保持未勾選，缺：(1) 連動規則名稱 `rule`：後端連動尚不會產生警報（`add-automation-rules`），事件沒有此欄位；(2) 跳轉網址目前只用預設目標（設備所在頁面，沒有頁面的子系統開子系統畫面，沒有設備時為 null）：點位與設備的 `alarmTarget`（`add-alarm-jump-targets` 3.1）與警報群組的點位總表尚未保存於後端。
 
 ## 3. 前端串接
 

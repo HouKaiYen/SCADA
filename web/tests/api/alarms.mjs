@@ -1,5 +1,8 @@
 import { verifyRealtimeNotification } from './realtime.mjs';
 import assert from 'node:assert/strict';
+import { setTimeout as delay } from 'node:timers/promises';
+import { openSocket } from './page-subscriptions.mjs';
+import { roleBody } from './role-fixtures.mjs';
 
 export async function verifyAlarms(client, url, administrator, cameraViewer, takeCameraOffline) {
   const headers = { Cookie: administrator, 'Content-Type': 'application/json' };
@@ -161,6 +164,163 @@ export async function verifyAlarms(client, url, administrator, cameraViewer, tak
   console.log('PASS: alarm-management / grouped and individual alarms, independent recovery and acknowledgement');
 }
 
+/**
+ * 規格「警報事件推送」：發生、確認、復歸都推送 AlarmEvent，只給可查看該警報所在頁面的連線（與訂閱的畫面無關），
+ * 撤權或登出的連線收不到；沒有所在頁面的群組警報依子系統查看權。
+ */
+export async function verifyAlarmEvents(database, url, administrator) {
+  const api = (path, cookie = administrator, method = 'GET', body) => fetch(url + path, {
+    method, headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const subsystem = 'ventilation';
+  const { rows: [previous] } = await database.query('SELECT enabled FROM site_subsystems WHERE id = $1', [subsystem]);
+  await database.query(
+    `INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0)
+     ON CONFLICT (id) DO UPDATE SET enabled = true`, [subsystem]);
+  const page = crypto.randomUUID();
+  await database.query('INSERT INTO site_pages (id, name, sort_order) VALUES ($1, $2, 0)', [page, 'push-page']);
+  await database.query('INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', [subsystem, page]);
+  const equipment = crypto.randomUUID();
+  assert.equal((await api('/api/equipment', administrator, 'POST',
+    { id: equipment, name: 'EF-push', subsystemId: subsystem, pageId: page })).status, 201);
+  const { rows: [device] } = await database.query(`
+    INSERT INTO scada_devices (category_code, name, protocol)
+    VALUES ('ventilation', 'Simulated push fan', 'simulation') RETURNING id`);
+  const source = async label => {
+    const address = crypto.randomUUID();
+    const { rows: [row] } = await database.query(`
+      WITH new_point AS (
+        INSERT INTO scada_points (device_id, name, enabled) VALUES ($1, $2, true) RETURNING id
+      )
+      INSERT INTO scada_point_bindings (point_id, address)
+      SELECT id, $3 FROM new_point RETURNING point_id`, [device.id, label, address]);
+    return { address, pointId: row.point_id, activeValue: 1 };
+  };
+  const fault = await source('push-fault');
+  const grouped = await source('push-grouped');
+  await database.query(
+    `INSERT INTO scada_equipment_points (point_id, equipment_id, display_order, off_text, on_text, unit)
+     VALUES ($1, $2, 0, '', '', '')`, [fault.pointId, equipment]);
+  const set = async (target, value) => assert.equal(
+    (await api('/api/simulator/' + target.address, administrator, 'PUT', { value })).status, 204);
+  const createRule = async (name, member, pagePath) => {
+    const response = await api('/api/alarm-rules', administrator, 'POST',
+      { name, priority: 1, category: subsystem, pagePath, sources: [member] });
+    assert.equal(response.status, 201);
+    return (await response.json()).id;
+  };
+  await set(fault, 0);
+  await set(grouped, 0);
+  const rule = await createRule('排風機故障', fault, null);
+  // 點位產生的規則才有等級
+  await database.query('UPDATE scada_alarm_rules SET origin_point_id = $2 WHERE id = $1', [rule, fault.pointId]);
+  const group = await createRule('通風群組警報', grouped, '/events/demo');
+
+  const saveRole = async subsystems => assert.equal((await api('/api/roles/graphic-test', administrator, 'PUT',
+    roleBody('Graphics test', { subsystems }))).status, 200);
+  const view = [{ id: subsystem, actions: ['view'] }];
+  await saveRole([{ id: 'hvac', actions: ['view'] }]);
+  const signIn = async (username, password) => {
+    const response = await api('/api/sessions', '', 'POST', { username, password });
+    assert.equal(response.status, 204);
+    return response.headers.get('set-cookie').split(';')[0];
+  };
+  const viewer = await signIn('graphics-user', 'GraphicViewer2026!');
+
+  const of = (ruleEvent, change) => frame => frame.target === 'AlarmEvent'
+    && frame.arguments[0].text === ruleEvent && frame.arguments[0].change === change;
+  const next = async (client, text, change) => (await client.wait(of(text, change))).arguments[0];
+  const silent = async client => {
+    await delay(500);
+    assert.deepEqual(client.messages.filter(frame => frame.target === 'AlarmEvent'), []);
+  };
+  const acknowledge = async id => assert.equal(
+    (await api('/api/alarms/' + id + '/acknowledgement', administrator, 'PUT')).status, 204);
+  const sockets = [];
+  const connect = async cookie => {
+    const client = await openSocket(url, cookie);
+    sockets.push(client);
+    return client;
+  };
+  try {
+    const operator = await connect(viewer);
+    const engineer = await connect(administrator);
+
+    // 沒有查看權：收不到，仍收到舊版的有變動通知
+    await set(fault, 1);
+    const unseen = await next(engineer, '排風機故障', 'raised');
+    await operator.wait(frame => frame.target === 'AlarmsChanged');
+    await silent(operator);
+    const { id, raisedAt, ...content } = unseen;
+    assert.ok(id && Date.parse(raisedAt));
+    assert.deepEqual(content, {
+      change: 'raised', level: '重大', text: '排風機故障', subsystemId: subsystem, pageId: page,
+      pageName: 'push-page', equipmentName: 'EF-push', href: `/monitoring/subsystems/${subsystem}?page=${page}`,
+      acknowledgedBy: null, acknowledgedAt: null,
+    });
+    console.log('PASS: alarm-events / raised event carries the snapshot; no event without view permission');
+
+    // 授權後，不論訂閱哪個畫面都收到確認與復歸
+    await saveRole(view);
+    await acknowledge(id);
+    const acknowledged = await next(operator, '排風機故障', 'acknowledged');
+    assert.equal(acknowledged.id, id);
+    assert.equal(acknowledged.acknowledgedBy, 'admin');
+    assert.ok(Date.parse(acknowledged.acknowledgedAt));
+    assert.equal(acknowledged.href, content.href);
+    await next(engineer, '排風機故障', 'acknowledged');
+    await acknowledge(id);
+    await silent(operator);
+    await set(fault, 0);
+    const recovered = await next(operator, '排風機故障', 'recovered');
+    assert.equal(recovered.id, id);
+    assert.equal(recovered.acknowledgedBy, 'admin');
+    await next(engineer, '排風機故障', 'recovered');
+    await set(fault, 1);
+    const again = await next(operator, '排風機故障', 'raised');
+    assert.notEqual(again.id, id);
+    console.log('PASS: alarm-events / acknowledged and recovered events reach permitted connections once');
+
+    // 沒有所在頁面的群組警報：依子系統查看權；尚無點位總表可作目標，沒有跳轉網址
+    await set(grouped, 1);
+    const groupRaised = await next(operator, '通風群組警報', 'raised');
+    assert.deepEqual([groupRaised.pageId, groupRaised.level, groupRaised.href, groupRaised.subsystemId],
+      [null, null, null, subsystem]);
+    console.log('PASS: alarm-events / group alarm without a page follows subsystem view permission');
+
+    // 撤權與登出後不再收到
+    const leaving = await signIn('graphics-user', 'GraphicViewer2026!');
+    const signedOut = await connect(leaving);
+    assert.equal((await api('/api/sessions/current', leaving, 'DELETE')).status, 204);
+    await saveRole([]);
+    engineer.messages.length = 0;
+    operator.messages.length = 0;
+    signedOut.messages.length = 0;
+    await acknowledge(again.id);
+    await next(engineer, '排風機故障', 'acknowledged');
+    await set(fault, 0);
+    await next(engineer, '排風機故障', 'recovered');
+    await set(grouped, 0);
+    await next(engineer, '通風群組警報', 'recovered');
+    await silent(operator);
+    await silent(signedOut);
+    console.log('PASS: alarm-events / revoked and signed-out connections receive nothing');
+  } finally {
+    for (const client of sockets) client.close();
+    await saveRole(view);
+    await database.query('DELETE FROM scada_alarm_events WHERE rule_id = ANY($1)', [[rule, group]]);
+    await database.query('DELETE FROM scada_alarm_sources WHERE rule_id = ANY($1)', [[rule, group]]);
+    await database.query('DELETE FROM scada_alarm_rules WHERE id = ANY($1)', [[rule, group]]);
+    await database.query('DELETE FROM scada_equipment_points WHERE equipment_id = $1', [equipment]);
+    await database.query('DELETE FROM scada_equipment WHERE id = $1', [equipment]);
+    await database.query('DELETE FROM site_subsystem_pages WHERE page_id = $1', [page]);
+    await database.query('DELETE FROM site_pages WHERE id = $1', [page]);
+    if (previous) await database.query('UPDATE site_subsystems SET enabled = $2 WHERE id = $1', [subsystem, previous.enabled]);
+    else await database.query('DELETE FROM site_subsystems WHERE id = $1', [subsystem]);
+  }
+}
+
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
 export const scenario = {
   name: 'alarms',
@@ -168,5 +328,6 @@ export const scenario = {
   run: async ({ url, administrator, client, camera, shared }) => {
     await verifyRealtimeNotification(url, administrator, 'AlarmsChanged',
     () => verifyAlarms(client, url, administrator, shared.cameraViewer, camera.takeOffline));
+    await verifyAlarmEvents(client, url, administrator);
   },
 };

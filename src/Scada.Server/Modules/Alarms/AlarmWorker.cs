@@ -59,6 +59,8 @@ internal sealed partial class AlarmWorker(
         settling.Observe(stored.Select(item => item.Source), timestamp);
 
         List<AlarmSnapshots.Raise> raises = [];
+        List<Guid> recovered = [];
+        List<Guid> raised = [];
         Dictionary<Guid, (bool Incomplete, Guid[] Triggered)> raisedFlags = [];
         foreach (IGrouping<Guid, Reading> group in readings.GroupBy(item => item.Source.RuleId))
         {
@@ -86,6 +88,7 @@ internal sealed partial class AlarmWorker(
             if (!incomplete && triggered.Length == 0)
             {
                 existing.RecoveredAt = timestamp < existing.RaisedAt ? existing.RaisedAt : timestamp;
+                recovered.Add(existing.Id);
             }
             else
             {
@@ -103,11 +106,15 @@ internal sealed partial class AlarmWorker(
             created.Incomplete = incomplete;
             created.TriggeredPointIds = triggered;
             alarms.Add(created);
+            raised.Add(created.Id);
         }
 
         if (await database.SaveChangesAsync(cancellationToken) > 0)
         {
             await updates.AlarmsChangedAsync();
+            await updates.AlarmEventsAsync([
+                .. await AlarmPushes.LoadAsync(database, raised, "raised", cancellationToken),
+                .. await AlarmPushes.LoadAsync(database, recovered, "recovered", cancellationToken)]);
         }
     }
 
