@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.Graphics;
 
@@ -7,20 +8,16 @@ internal sealed class GraphicPageConfiguration : IEntityTypeConfiguration<Graphi
 {
     public void Configure(EntityTypeBuilder<GraphicPage> entity)
     {
-        entity.ToTable("scada_graphic_pages");
-        entity.HasKey(page => page.Slug);
-        entity.Property(page => page.Slug).HasColumnName("slug").HasMaxLength(64)
-            .HasComment("頁面代碼，例如 {子系統}-{頁面}");
-        entity.Property(page => page.Title).HasColumnName("title").HasMaxLength(160)
-            .HasComment("頁面標題");
+        entity.ToTable("scada_graphic_pages", table => table.HasComment("子系統頁面的圖控版面"));
+        entity.HasKey(page => new { page.SubsystemId, page.PageId }).HasName("pk_graphic_pages");
+        entity.Property(page => page.SubsystemId).HasColumnName("subsystem_id").HasMaxLength(32).HasComment("子系統代碼");
+        entity.Property(page => page.PageId).HasColumnName("page_id").HasComment("頁面識別碼");
         entity.Property(page => page.Version).HasColumnName("version").IsConcurrencyToken()
             .HasComment("版本，儲存時比對以偵測多人同時修改");
         entity.Property(page => page.Layout).HasColumnName("layout").HasColumnType("jsonb")
-            .HasComment("版面內容：舊圖控為點位標記陣列；子系統頁面為 {positions 設備位置, lights 燈具}");
-        entity.Property(page => page.MediaType).HasColumnName("media_type").HasMaxLength(32)
-            .HasComment("背景圖檔格式，例如 image/png；子系統頁面沒有背景");
-        entity.Property(page => page.Background).HasColumnName("background")
-            .HasComment("背景圖檔內容；子系統頁面沒有背景，平面圖取自案場配置");
-        entity.ToTable(table => table.HasComment("圖控頁面"));
+            .HasComment("版面內容 {lights 燈具}；設備與點位的位置另存標記表");
+        // 子系統取消使用頁面時版面一併刪除；反向不影響任何案場資料
+        entity.HasOne<SiteSubsystemPage>().WithMany().HasForeignKey(page => new { page.SubsystemId, page.PageId })
+            .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_graphic_pages_subsystem_page");
     }
 }

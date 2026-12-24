@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using Scada.Server.Database;
+using Scada.Server.Modules.Graphics;
 using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Site;
 
@@ -90,6 +91,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
             return OperationResult.Rejected(rejected);
         }
 
+        (string SubsystemId, Guid? PageId) previous = (item.SubsystemId, item.PageId);
         item.Name = name;
         item.SubsystemId = input.SubsystemId!;
         item.PageId = PageOf(input.SubsystemId, input.PageId);
@@ -97,6 +99,12 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         item.ShowBesidePlan = input.ShowBesidePlan;
         item.FirePanel = input.FirePanel;
         item.Revision++;
+        if (previous.PageId is Guid left && previous != (item.SubsystemId, item.PageId))
+        {
+            // 換頁後原頁面不再出現這台設備，其位置與設備的變更同一次儲存移除
+            database.RemoveRange(await database.Set<GraphicEquipmentMarker>().Where(marker => marker.EquipmentId == id
+                && marker.SubsystemId == previous.SubsystemId && marker.PageId == left).ToListAsync(token));
+        }
         OperationResult? failure = await SaveAsync(token);
         return failure ?? OperationResult.Completed(await SummaryAsync(id, token));
     }

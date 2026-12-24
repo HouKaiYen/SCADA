@@ -29,11 +29,11 @@ import { SurveillanceGraphic } from '@/features/surveillance';
 import type { Subsystem } from '@/features/subsystems';
 import {
   loadGraphicLayout,
+  saveFailure,
   saveGraphicLayout,
   subsystemGraphicsQuery,
   type GraphicLayout,
 } from '@/features/graphics';
-import { ConflictError, ForbiddenError } from '@/shared/api';
 import { LoadError, LoadingBlock } from '@/shared/ui';
 import { GraphicFloorRail } from '@/features/graphics';
 import { MarkerSizeFields } from '@/features/graphics';
@@ -126,14 +126,6 @@ function GraphicEditor({
       </form>
     </section>
   );
-}
-
-/** 儲存失敗的說明；被他人更新時要先重新讀取。 */
-function saveFailure(error: unknown) {
-  if (error instanceof ConflictError)
-    return '這個頁面已被其他人更新，請重新讀取後再修改。';
-  if (error instanceof ForbiddenError) return '沒有儲存圖控的權限。';
-  return '儲存失敗，請稍後再試。';
 }
 
 const hasIntercom = (pageId: string) =>

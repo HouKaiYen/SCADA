@@ -90,7 +90,7 @@
 | `POST /api/point-decoding-previews` | 送 `rule`，回傳原始來源和解碼結果及品質 |
 | `PUT /api/simulator/{address}` | 管理員寫入模擬來源，`{value}`，可用 null 模擬失聯 |
 | `GET /api/subsystem-graphics/{subsystemId}/pages/{pageId}` | 子系統頁面的圖控版面 `{version,positions,lights}`，需該子系統查看權限；子系統未使用該頁回 404 |
-| `PUT /api/subsystem-graphics/{subsystemId}/pages/{pageId}` | 具匯入權限可送 `{version,positions,lights}` 整份取代；版本不符回 409 |
+| `PUT /api/subsystem-graphics/{subsystemId}/pages/{pageId}` | 具匯入權限可送 `{version,positions,lights}` 整份取代。`positions` 的 `equipmentId` 為設備識別碼，單點標記為 `point:{設備點位識別碼}`；引用不存在的設備或點位回 409 `missingReference`，版本不符回 409 |
 | `GET /api/subsystem-graphics/{subsystemId}/settings`、`PUT` 同路徑 | 子系統的標記大小與名稱顯示 `{revision,markerSize,showLabels}` |
 | `GET /api/screens/{screen}/snapshot` | 畫面（例如 `page:{子系統}:{頁面}`）的設備與點位最新讀值 |
 | `POST /api/alarm-rules` | 具匯入權限可送 `{name,category,priority,pagePath,sources}`，來源為 `{pointId,activeValue}` |

@@ -1688,37 +1688,63 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Graphics.GraphicEquipmentMarker", b =>
+                {
+                    b.Property<string>("SubsystemId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subsystem_id")
+                        .HasComment("子系統代碼");
+
+                    b.Property<Guid>("PageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("page_id")
+                        .HasComment("頁面識別碼");
+
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipment_id")
+                        .HasComment("設備識別碼");
+
+                    b.Property<double>("X")
+                        .HasColumnType("double precision")
+                        .HasColumnName("x")
+                        .HasComment("水平位置，圖面寬度的百分比");
+
+                    b.Property<double>("Y")
+                        .HasColumnType("double precision")
+                        .HasColumnName("y")
+                        .HasComment("垂直位置，圖面高度的百分比");
+
+                    b.HasKey("SubsystemId", "PageId", "EquipmentId")
+                        .HasName("pk_graphic_equipment_markers");
+
+                    b.ToTable("scada_graphic_equipment_markers", null, t =>
+                        {
+                            t.HasComment("設備在圖控版面上的位置");
+
+                            t.HasCheckConstraint("ck_graphic_equipment_markers_position", "x BETWEEN 0 AND 100 AND y BETWEEN 0 AND 100");
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Graphics.GraphicPage", b =>
                 {
-                    b.Property<string>("Slug")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("slug")
-                        .HasComment("頁面代碼，例如 {子系統}-{頁面}");
+                    b.Property<string>("SubsystemId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subsystem_id")
+                        .HasComment("子系統代碼");
 
-                    b.Property<byte[]>("Background")
-                        .HasColumnType("bytea")
-                        .HasColumnName("background")
-                        .HasComment("背景圖檔內容；子系統頁面沒有背景，平面圖取自案場配置");
+                    b.Property<Guid>("PageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("page_id")
+                        .HasComment("頁面識別碼");
 
                     b.Property<string>("Layout")
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("layout")
-                        .HasComment("版面內容：舊圖控為點位標記陣列；子系統頁面為 {positions 設備位置, lights 燈具}");
-
-                    b.Property<string>("MediaType")
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)")
-                        .HasColumnName("media_type")
-                        .HasComment("背景圖檔格式，例如 image/png；子系統頁面沒有背景");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(160)
-                        .HasColumnType("character varying(160)")
-                        .HasColumnName("title")
-                        .HasComment("頁面標題");
+                        .HasComment("版面內容 {lights 燈具}；設備與點位的位置另存標記表");
 
                     b.Property<int>("Version")
                         .IsConcurrencyToken()
@@ -1726,11 +1752,51 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("version")
                         .HasComment("版本，儲存時比對以偵測多人同時修改");
 
-                    b.HasKey("Slug");
+                    b.HasKey("SubsystemId", "PageId")
+                        .HasName("pk_graphic_pages");
 
                     b.ToTable("scada_graphic_pages", null, t =>
                         {
-                            t.HasComment("圖控頁面");
+                            t.HasComment("子系統頁面的圖控版面");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Graphics.GraphicPointMarker", b =>
+                {
+                    b.Property<string>("SubsystemId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subsystem_id")
+                        .HasComment("子系統代碼");
+
+                    b.Property<Guid>("PageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("page_id")
+                        .HasComment("頁面識別碼");
+
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id")
+                        .HasComment("設備點位識別碼");
+
+                    b.Property<double>("X")
+                        .HasColumnType("double precision")
+                        .HasColumnName("x")
+                        .HasComment("水平位置，圖面寬度的百分比");
+
+                    b.Property<double>("Y")
+                        .HasColumnType("double precision")
+                        .HasColumnName("y")
+                        .HasComment("垂直位置，圖面高度的百分比");
+
+                    b.HasKey("SubsystemId", "PageId", "PointId")
+                        .HasName("pk_graphic_point_markers");
+
+                    b.ToTable("scada_graphic_point_markers", null, t =>
+                        {
+                            t.HasComment("單一設備點位另外放在圖控版面上的位置");
+
+                            t.HasCheckConstraint("ck_graphic_point_markers_position", "x BETWEEN 0 AND 100 AND y BETWEEN 0 AND 100");
                         });
                 });
 
@@ -2515,6 +2581,50 @@ namespace Scada.Server.Database.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_equipment_schedule_runs_schedule");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Graphics.GraphicEquipmentMarker", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentItem", null)
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_graphic_equipment_markers_equipment");
+
+                    b.HasOne("Scada.Server.Modules.Graphics.GraphicPage", null)
+                        .WithMany()
+                        .HasForeignKey("SubsystemId", "PageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_graphic_equipment_markers_page");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Graphics.GraphicPage", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Site.SiteSubsystemPage", null)
+                        .WithMany()
+                        .HasForeignKey("SubsystemId", "PageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_graphic_pages_subsystem_page");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Graphics.GraphicPointMarker", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentPoint", null)
+                        .WithMany()
+                        .HasForeignKey("PointId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_graphic_point_markers_point");
+
+                    b.HasOne("Scada.Server.Modules.Graphics.GraphicPage", null)
+                        .WithMany()
+                        .HasForeignKey("SubsystemId", "PageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_graphic_point_markers_page");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Graphics.GraphicSettings", b =>

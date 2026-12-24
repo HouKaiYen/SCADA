@@ -22,3 +22,4 @@ export { useMonitoredDevices } from './hooks/use-monitored-devices';
 export { sensorDevice, type SensorInput } from './model/devices/sensor-device';
 export { spreadPosition } from './model/subsystems/graphic-view';
 export { pointMarker } from './model/subsystems/point-marker';
+export { saveFailure } from './model/save-failure';

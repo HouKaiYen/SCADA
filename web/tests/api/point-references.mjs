@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { demoPoint } from './role-fixtures.mjs';
+import { createSubsystemGraphic, demoPoint } from './role-fixtures.mjs';
 
 export async function verifyPointReferences(client, url, administrator) {
   const headers = { Cookie: administrator };
@@ -16,8 +16,14 @@ export async function verifyPointReferences(client, url, administrator) {
     [equipmentId, pointId],
   );
   const effectiveAt = '2026-01-01T00:00:00Z';
+  // 圖控引用：這個點位另外放在一個子系統頁面上
+  const graphic = await createSubsystemGraphic(client, 'ventilation');
   const target = { targets: [{ pointId, action: 'start' }] };
   const interlock = { MatchAll: true, Conditions: [{ PointId: pointId }], Actions: [{ PointId: pointId }] };
+  await client.query(
+    'INSERT INTO scada_graphic_point_markers (subsystem_id, page_id, point_id, x, y) VALUES ($1, $2, $3, 1, 1)',
+    ['ventilation', graphic.pageId, pointId],
+  );
   await client.query(
     "INSERT INTO scada_alarm_rules (id, name, category, priority) VALUES ($1, 'Reference fixture', 'equipment', 1)",
     [alarmId],
@@ -47,6 +53,7 @@ export async function verifyPointReferences(client, url, administrator) {
     };
     const references = await getReferences();
     for (const [kind, resourceId, use] of [
+      ['graphicPage', graphic.slug, 'placement'],
       ['alarmRule', alarmId, 'source'],
       ['reliability', equipmentId, 'operating'],
       ['reliability', equipmentId, 'fault'],
@@ -82,15 +89,17 @@ export async function verifyPointReferences(client, url, administrator) {
       const visible = await limited.json();
       assert.ok(visible.references.some(item => item.kind === 'alarmRule' && item.resourceId === alarmId));
       // 工程人員不受頁面授權限制，看得到全部參照；受限角色只看部分參照待點位設定動作可單獨授權（add-scada-role-permissions 1.4）後補測
+      assert.ok(visible.references.some(item => item.kind === 'graphicPage' && item.resourceId === graphic.slug));
       assert.equal((await assign('administrator')).status, 200);
       assert.equal((await fetch(path, { headers: operatorHeaders })).status, 403);
     } finally {
       assert.equal((await assign('viewer')).status, 200);
     }
-    console.log('PASS: point-management / stable point references across alarm, reliability, interlock and schedule data');
+    console.log('PASS: point-management / stable point references across graphic, alarm, reliability, interlock and schedule data');
   } finally {
     await client.query('DELETE FROM scada_managed_schedules WHERE "Id" = $1', [scheduleId]);
     await client.query('DELETE FROM scada_equipment_interlock_rules WHERE "Id" = $1', [interlockId]);
+    await graphic.remove();
     // 只解除點位與設備的關係；點位本身仍供後續情境使用，可靠度設定隨設備刪除
     await client.query('DELETE FROM scada_equipment_points WHERE point_id = $1', [pointId]);
     await client.query('DELETE FROM scada_equipment WHERE id = $1', [equipmentId]);
