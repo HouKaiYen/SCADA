@@ -1,0 +1,110 @@
+.alarm-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 1001;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 52%,
+    #d3202033 74%,
+    #c61212b8 100%
+  );
+  animation: alarm-flash 0.7s ease-in-out 2;
+}
+.alarm-flash[data-level='一般'] {
+  background: radial-gradient(
+    ellipse at center,
+    transparent 60%,
+    #e0701f26 80%,
+    #d95c1080 100%
+  );
+}
+@keyframes alarm-flash {
+  40% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alarm-flash {
+    animation: alarm-flash 1.6s ease-in-out 1;
+  }
+}
+
+.alarm-toasts {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1002;
+  display: grid;
+  gap: 8px;
+  width: min(360px, calc(100vw - 32px));
+}
+.alarm-toast {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  border: 1px solid #aebed1;
+  border-left: 6px solid #c98a1b;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px #172d4440;
+  animation: alarm-toast-in 0.2s ease-out;
+}
+.alarm-toast[data-level='重大'] {
+  border-left-color: #c62828;
+}
+@keyframes alarm-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.alarm-toast .alarm-toast__body {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 4px 10px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.alarm-toast a.alarm-toast__body:hover,
+.alarm-toast button.alarm-toast__body:hover {
+  background: #f2f6fb;
+}
+.alarm-toast__level {
+  color: #50617a;
+  font-size: 0.875rem;
+}
+.alarm-toast__go {
+  color: #1f62b5;
+  font-size: 0.875rem;
+}
+.alarm-toast .alarm-toast__close {
+  align-self: start;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 1.125rem;
+}
+.alarm-toast__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 10px;
+}
+.alarm-toasts__more {
+  justify-self: end;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 2px 8px #172d4430;
+}

@@ -158,36 +158,6 @@
   background: white;
   box-shadow: 0 10px 28px #172d4433;
 }
-.alarm-popup {
-  width: min(460px, calc(100vw - 32px));
-  box-sizing: border-box;
-  padding: 18px;
-  border: 1px solid #aebed1;
-  border-top: 8px solid #c98a1b;
-  border-radius: 10px;
-  color: inherit;
-}
-.alarm-popup[data-level='重大'] {
-  border-top-color: #c62828;
-}
-.alarm-popup::backdrop {
-  background: #172d4466;
-}
-.alarm-popup[open] {
-  display: grid;
-  gap: 10px;
-}
-.alarm-popup :is(h3, p, ul) {
-  margin: 0;
-}
-.alarm-popup__level {
-  color: #50617a;
-  font-size: 0.875rem;
-}
-.alarm-popup .primary {
-  justify-self: end;
-}
-
 /* 點位警報側邊欄：覆蓋在右側，不離開這一步 */
 .alarm-drawer {
   position: fixed;

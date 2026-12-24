@@ -35,7 +35,7 @@ export function AlarmReactionTable({
           <thead>
             <tr>
               <th scope="col">等級</th>
-              <th scope="col">跳出視窗</th>
+              <th scope="col">閃爍與通知</th>
               <th scope="col">聲音</th>
               <th scope="col">自動切到圖控</th>
               <th scope="col">
@@ -56,7 +56,7 @@ export function AlarmReactionTable({
                   <td>
                     <input
                       type="checkbox"
-                      aria-label={`${level}警報跳出視窗`}
+                      aria-label={`${level}警報閃爍與通知`}
                       checked={popup}
                       onChange={(event) =>
                         patch(level, { popup: event.currentTarget.checked })

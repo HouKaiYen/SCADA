@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultReactions } from '../api/alarm-store';
 import type { AlarmEvent } from './alarm-event';
-import { applyAlarmEvent, keepUnacknowledged, repeatingSound } from './ringing';
+import { applyAlarmEvent, catchUp, repeatingSound } from './ringing';
 
 const event = (
   id: string,
@@ -75,19 +75,49 @@ describe('提醒中的警報', () => {
     ).toEqual(['a']);
   });
 
-  it('重新連線後移除斷線期間已確認或不在即時清單的提醒', () => {
+  it('重新連線後移除斷線期間已確認的提醒，補上斷線期間發生的警報', () => {
     const ringing = apply(
       event('gone', '重大', '2026-12-24T09:00:00Z'),
       event('acked', '重大', '2026-12-24T09:01:00Z'),
       event('waiting', '重大', '2026-12-24T09:02:00Z'),
     );
+    const listed = (id: string, raisedAt: string, acknowledgedAt?: string) => ({
+      id,
+      level: '重大' as const,
+      title: id,
+      location: '空調／3F',
+      subsystemId: 'hvac',
+      raisedAt,
+      acknowledgedAt,
+      pointIds: [],
+    });
+    const active = [
+      listed('acked', '2026-12-24T09:01:00Z', '2026-12-24T09:03:00Z'),
+      listed('waiting', '2026-12-24T09:02:00Z'),
+      listed('missed', '2026-12-24T09:04:00Z'),
+      listed('closed', '2026-12-24T09:04:30Z'),
+    ];
     expect(
       ids(
-        keepUnacknowledged(ringing, [
-          { id: 'acked', acknowledgedAt: '2026-12-24T09:03:00Z' },
-          { id: 'waiting' },
-        ]),
+        catchUp(ringing, active, {
+          reactions: defaultReactions,
+          handled: new Set(['closed']),
+          known: new Set(['gone', 'acked', 'waiting']),
+        }),
       ),
-    ).toEqual(['waiting']);
+    ).toEqual(['missed', 'waiting']);
+  });
+
+  it('讀取清單途中才發生的警報不會被移除', () => {
+    const ringing = apply(event('fresh', '重大', '2026-12-24T09:05:00Z'));
+    expect(
+      ids(
+        catchUp(ringing, [], {
+          reactions: defaultReactions,
+          handled: new Set(),
+          known: new Set(),
+        }),
+      ),
+    ).toEqual(['fresh']);
   });
 });
