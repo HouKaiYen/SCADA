@@ -160,10 +160,7 @@ export function PreviewGraphic(props: {
     return config.pages.filter(({ id }) => ids.includes(id));
   });
   const graphics = useQuery({
-    ...subsystemGraphicsQuery(
-      subsystem.id,
-      pages.map(({ id }) => id),
-    ),
+    ...subsystemGraphicsQuery(subsystem.id, pages),
     enabled: pages.length > 0,
   });
   // 監控畫面的設備與讀值來自伺服器；工程區編輯用完整的設備清單，不需要

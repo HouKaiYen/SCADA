@@ -9,7 +9,7 @@ import { ScheduleAutomationTabs } from '../ScheduleAutomationTabs';
 import { schedulesQuery } from '@/features/schedules';
 import { rulesQuery } from '@/features/automation';
 import { currentSiteConfig } from '@/features/site';
-import { loadEquipmentData, siteInfo } from '@/features/equipment';
+import { loadEquipmentData } from '@/features/equipment';
 import {
   SubsystemList,
   hasPages,
@@ -210,7 +210,7 @@ export function EngineeringSetup() {
 
 /** 圖控管理卡片上的內容：這個子系統有幾頁、幾台設備。 */
 function GraphicsSummary({ id }: { id: string }) {
-  const pages = siteInfo().pagesOf(id).length;
+  const pages = (currentSiteConfig().subsystemPages[id] ?? []).length;
   const equipment = loadEquipmentData().equipment.filter(
     ({ subsystemId }) => subsystemId === id,
   ).length;
