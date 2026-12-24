@@ -155,6 +155,26 @@ describe('點位與伺服器格式互相轉換', () => {
     expect(roundTrip(point(pair)).decode).toEqual(pair);
   });
 
+  it('多狀態點位的警報文字依各狀態產生，不沿用改解碼方式前留下的單一文字', () => {
+    const body = toPointBody(
+      point(
+        {
+          kind: 'codeMap',
+          codes: [{ code: '1', text: '故障', level: '重大' }],
+        },
+        {
+          alarm: {
+            ...emptyAlarm,
+            enabled: true,
+            condition: 'code',
+            text: '一般-B1-ATS-1-開',
+          },
+        },
+      ),
+    );
+    expect(body?.alarm).toMatchObject({ condition: 'code', text: '' });
+  });
+
   it('警報：條件名稱對應、門檻只用在高低、等級對應 1／3／5、關閉時不送', () => {
     const alarm = (value: Partial<Alarm>): Alarm => ({
       ...emptyAlarm,

@@ -66,6 +66,10 @@ internal static class AlarmSnapshots
             .Where(point => pointIds.Contains(point.Id)).ToDictionaryAsync(point => point.Id, point => point.Name, cancellationToken);
         Dictionary<Guid, EquipmentPoint> cards = await database.Set<EquipmentPoint>().AsNoTracking()
             .Where(point => pointIds.Contains(point.PointId)).ToDictionaryAsync(point => point.PointId, cancellationToken);
+        // 警報文字留白的多狀態點位：以發生當下的頁面與設備名稱產生文字
+        HashSet<Guid> defaultTexts = [.. await database.Set<PointAlarm>().AsNoTracking()
+            .Where(alarm => pointIds.Contains(alarm.PointId) && alarm.Text == "")
+            .Select(alarm => alarm.PointId).ToListAsync(cancellationToken)];
         Guid[] equipmentIds = [.. cards.Values.Select(card => card.EquipmentId).Distinct()];
         Dictionary<Guid, EquipmentItem> equipment = await database.Set<EquipmentItem>().AsNoTracking()
             .Where(item => equipmentIds.Contains(item.Id)).ToDictionaryAsync(item => item.Id, cancellationToken);
@@ -91,12 +95,20 @@ internal static class AlarmSnapshots
             EquipmentPoint? shown = pointId is Guid key ? cards.GetValueOrDefault(key) : null;
             Dictionary<long, string> codeTexts = pointId is Guid stateKey
                 ? states[stateKey].ToDictionary(state => state.Code, state => state.Text) : [];
+            string alarmText = rule.Name;
+            if (owner is not null && rule.OriginCode is long code && defaultTexts.Contains(rule.OriginPointId!.Value)
+                && codeTexts.TryGetValue(code, out string? stateName))
+            {
+                alarmText = StateAlarmText.Compose(rule.Priority,
+                    owner.PageId is Guid ownerPage ? pageNames.GetValueOrDefault(ownerPage) : null, owner.Name, stateName);
+            }
+
             events[raise.RuleId] = new AlarmEvent
             {
                 Id = Guid.NewGuid(),
                 RuleId = raise.RuleId,
                 RaisedAt = raisedAt,
-                AlarmText = rule.Name,
+                AlarmText = alarmText,
                 Priority = rule.Priority,
                 Level = rule.OriginPointId is null ? null : LevelOf(rule.Priority),
                 SubsystemId = subsystemId,

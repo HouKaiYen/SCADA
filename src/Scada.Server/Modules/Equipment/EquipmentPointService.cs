@@ -5,6 +5,7 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.Points;
+using Scada.Server.Modules.Site;
 using static Scada.Server.Modules.Equipment.EquipmentPointPlanner;
 using static Scada.Server.Modules.Equipment.EquipmentPointStore;
 
@@ -414,7 +415,9 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
             bool valid = alarm.Condition is string condition && Conditions.Contains(condition)
                 && (condition is "above" or "below") == numeric && (condition == "code") == coded
                 && (alarm.Threshold is not null) == numeric
-                && alarm.Text?.Trim() is { Length: > 0 and <= 160 } && alarm.Level is short level && Levels.Contains(level);
+                // 多狀態點位的警報文字可留白，依各狀態的預設格式產生
+                && alarm.Text?.Trim() is { Length: <= 160 } text && (text.Length > 0 || condition == "code")
+                && alarm.Level is short level && Levels.Contains(level);
             if (!valid)
             {
                 problems.Add(new Problem(id, "invalidAlarm", "alarm"));
@@ -565,10 +568,11 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
     }
 
     /// <summary>
-    /// 點位警報對應的規則：數位與數值點位一條（名稱為警報文字、優先級為等級），多狀態點位每個有等級的代碼一條。
+    /// 點位警報對應的規則：數位與數值點位一條（名稱為警報文字、優先級為等級），多狀態點位每個有等級的代碼一條，
+    /// 名稱為「警報文字：狀態」，警報文字留白時為「等級-頁面-設備名稱-狀態」。
     /// 跳轉頁面為設備所在子系統的圖控頁面。
     /// </summary>
-    private static List<DesiredAlarm> DesiredAlarms(EquipmentItem item, List<Plan> plans)
+    private static List<DesiredAlarm> DesiredAlarms(EquipmentItem item, string? pageName, List<Plan> plans)
     {
         string page = $"/monitoring/subsystems/{item.SubsystemId}" + (item.PageId is null ? "" : $"?page={item.PageId}");
         List<DesiredAlarm> desired = [];
@@ -596,8 +600,10 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
                     break;
                 case "code":
                     desired.AddRange((plan.Point.States ?? []).Where(state => state.Level is not null).Select(state =>
-                        new DesiredAlarm(id, state.Code, $"{text}：{state.Text!.Trim()}", item.SubsystemId, state.Level!.Value, page,
-                            "equals", state.Code!.Value, null, arming)));
+                        new DesiredAlarm(id, state.Code,
+                            text.Length > 0 ? $"{text}：{state.Text!.Trim()}"
+                                : StateAlarmText.Compose(state.Level!.Value, pageName, item.Name, state.Text!.Trim()),
+                            item.SubsystemId, state.Level!.Value, page, "equals", state.Code!.Value, null, arming)));
                     break;
             }
         }
@@ -744,7 +750,10 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
             }
         }
 
-        await store.SyncAlarmsAsync(ids, (IReadOnlyList<EquipmentPointStore.DesiredAlarm>)DesiredAlarms(item, evaluation.Plans), token);
+        string? pageName = await database.Set<SitePage>().AsNoTracking().Where(page => page.Id == item.PageId)
+            .Select(page => page.Name).SingleOrDefaultAsync(token);
+        await store.SyncAlarmsAsync(ids,
+            (IReadOnlyList<EquipmentPointStore.DesiredAlarm>)DesiredAlarms(item, pageName, evaluation.Plans), token);
 
         await database.Set<EquipmentCardCell>().Where(cell => cell.EquipmentId == equipmentId).ExecuteDeleteAsync(token);
         database.AddRange(input.CardRows!.SelectMany((row, rowIndex) => row.Select((pointId, columnIndex) =>
