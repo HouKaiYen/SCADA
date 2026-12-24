@@ -34,6 +34,33 @@ internal static class PointDecoder
             : new DecodedReading(null, Indeterminate);
     }
 
+    /// <summary>
+    /// 多位元組合的來源都讀得到、但組合不在代碼表時回傳組合位元（例如 0110）；
+    /// 有定義的組合或來源品質不良時回傳 null。
+    /// </summary>
+    public static string? UndefinedCombination(PointDecodingRule rule, IReadOnlyDictionary<Guid, PointSample> samples)
+    {
+        if (rule.Mode != PointDecodingMode.BitCombo || !rule.IsValid())
+        {
+            return null;
+        }
+
+        char[] bits = new char[rule.Sources.Length];
+        for (int i = 0; i < bits.Length; i++)
+        {
+            if (!samples.TryGetValue(rule.Sources[i], out PointSample? source)
+                || source.Quality != "good" || source.Value is not (0 or 1))
+            {
+                return null;
+            }
+
+            bits[i] = source.Value == 1 ? '1' : '0';
+        }
+
+        string combination = new(bits);
+        return rule.Codes!.ContainsKey(Convert.ToInt64(combination, 2)) ? null : combination;
+    }
+
     private static double? ReadCode(double value, Dictionary<long, double> codes)
     {
         if (value is < -9007199254740991 or > 9007199254740991 || Math.Truncate(value) != value)

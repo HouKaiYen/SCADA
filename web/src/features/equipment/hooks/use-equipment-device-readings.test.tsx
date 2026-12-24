@@ -77,3 +77,28 @@ describe('通訊已停用', () => {
     expect(device.points[0]?.level).toBe('disabled');
   });
 });
+
+describe('多位元組合的未定義組合', () => {
+  // 只定義兩個代碼的組合點位平常套用成對的開關外觀
+  const floor = point({
+    id: 'floor',
+    decode: {
+      kind: 'bitCombo',
+      otherAddressIds: ['a2', 'a3', 'a4'],
+      states: [
+        { code: '1000', text: 'B1' },
+        { code: '0100', text: '1F', level: '一般' },
+      ],
+    },
+    unit: '',
+    alarm: { ...emptyAlarm, enabled: true, condition: 'code' },
+  });
+
+  it('顯示組合位元並標示不可判定，不套用開關外觀也不視為離線或警報', () => {
+    applyReadings({ floor: '0110' }, []);
+    const shown = preview(dataOf([floor])).points[0];
+    expect(shown?.value).toBe('0110 不可判定');
+    expect(shown?.level).toBe('normal');
+    expect(shown?.state).toBeUndefined();
+  });
+});

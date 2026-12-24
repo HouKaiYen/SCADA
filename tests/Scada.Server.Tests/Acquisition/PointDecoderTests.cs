@@ -188,6 +188,35 @@ public sealed class PointDecoderTests
     }
 
     [Fact]
+    public void UndefinedCombinationReportsRawBitsOnlyWhenEverySourceIsGood()
+    {
+        Guid[] floors = [Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()];
+        PointDecodingRule rule = new(PointDecodingMode.BitCombo, floors,
+            Codes: new Dictionary<long, double> { [0b1000] = 8, [0b0100] = 4, [0b0010] = 2, [0b0001] = 1 });
+        Dictionary<Guid, PointSample> samples = floors.ToDictionary(id => id, id => Sample(id, 0));
+        samples[floors[1]] = Sample(floors[1], 1);
+        samples[floors[2]] = Sample(floors[2], 1);
+        Assert.Equal("0110", PointDecoder.UndefinedCombination(rule, samples));
+
+        samples[floors[1]] = Sample(floors[1], 0);
+        Assert.Null(PointDecoder.UndefinedCombination(rule, samples)); // 有定義的組合
+        samples[floors[1]] = Sample(floors[1], 1);
+
+        // 來源品質不良、缺少讀值或不是位元值時是「無法讀取」，不是未定義組合
+        foreach (string quality in new[] { "communicationLost", "indeterminate", "disabled" })
+        {
+            Dictionary<Guid, PointSample> bad = new(samples) { [floors[3]] = new(floors[3], DateTime.UnixEpoch, null, quality) };
+            Assert.Null(PointDecoder.UndefinedCombination(rule, bad));
+        }
+        Assert.Null(PointDecoder.UndefinedCombination(rule,
+            new Dictionary<Guid, PointSample>(samples) { [floors[3]] = Sample(floors[3], 2) }));
+        Assert.Null(PointDecoder.UndefinedCombination(rule,
+            samples.Where(item => item.Key != floors[0]).ToDictionary()));
+        Assert.Null(PointDecoder.UndefinedCombination(
+            new PointDecodingRule(PointDecodingMode.CodeMap, [floors[1]], Codes: new Dictionary<long, double>()), samples));
+    }
+
+    [Fact]
     public void BcdRegistersDecodeDigitsAndRejectNonDecimalNibbles()
     {
         Guid low = Guid.NewGuid(), high = Guid.NewGuid();

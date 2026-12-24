@@ -262,9 +262,9 @@ describe('以 DI 回報樓層的電梯（4 個位元）', () => {
     expect(pointProblem(floor, d)).toBeUndefined();
   });
 
-  it('顯示組合的文字；未定義的組合顯示組合位元且不警報', () => {
+  it('顯示組合的文字；未定義的組合顯示組合位元、標示不可判定且不警報', () => {
     expect(displayValue(floor, '0010')).toBe('2F');
-    expect(displayValue(floor, '0110')).toBe('0110');
+    expect(displayValue(floor, '0110')).toBe('0110 不可判定');
     expect(isAlarm(floor, '0010')).toBe(true);
     expect(isAlarm(floor, '0110')).toBe(false);
     expect(simValue(floor, {})).toBe('0000');

@@ -12,6 +12,7 @@ internal sealed class PointSampleConfiguration : IEntityTypeConfiguration<PointS
         entity.ToTable("scada_point_samples", table => table.HasCheckConstraint("scada_point_samples_quality_check",
             "(quality = 'good' AND value IS NOT NULL) OR (quality IN ('communicationLost', 'indeterminate', 'disabled') AND value IS NULL)"));
         entity.HasKey(item => new { item.PointId, item.SampledAt }).HasName("scada_point_samples_pkey");
+        entity.Ignore(item => item.Bits);
         entity.Property(item => item.PointId).HasColumnName("point_id")
             .HasComment("點位識別碼");
         entity.Property(item => item.SampledAt).HasColumnName("sampled_at")

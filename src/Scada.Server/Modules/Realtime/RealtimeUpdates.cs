@@ -106,7 +106,7 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
             PointSample[] changes = samples.Where(sample => points.Contains(sample.PointId)).ToArray();
             if (changes.Length != 0 && sessions.IsActive(connection.Principal) && subscriptions.IsCurrent(id, connection))
             {
-                var rows = changes.Select(sample => new { sample.PointId, sample.Value, sample.Quality, sample.SampledAt, sample.Version });
+                var rows = changes.Select(sample => new { sample.PointId, sample.Value, sample.Quality, sample.SampledAt, sample.Version, sample.Bits });
                 await (connection.LegacyPage is { } page
                     ? hub.Clients.Client(id).SendAsync("PagePointSamplesChanged", new { page, changes = rows }, token)
                     : hub.Clients.Client(id).SendAsync("ScreenPointSamplesChanged", new { screen = connection.Screen, changes = rows }, token));
