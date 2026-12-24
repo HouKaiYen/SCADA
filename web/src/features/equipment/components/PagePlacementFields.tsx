@@ -67,7 +67,6 @@ function PlacementDialog({
   rows,
   target,
   onPlacementsChange,
-  onBoardsChange,
   onClose,
   boardPlacement,
 }: {
@@ -76,10 +75,23 @@ function PlacementDialog({
   target: Target;
   boardPlacement: BoardPlacement;
   onPlacementsChange: (placements: readonly PagePlacement[]) => void;
-  onBoardsChange: () => void;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  async function setBoard(ref: BoardPageRef, shown: boolean) {
+    setSaving(true);
+    setError('');
+    try {
+      await boardPlacement.setShows(ref, target.item, shown);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : '儲存失敗');
+    } finally {
+      setSaving(false);
+    }
+  }
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
@@ -143,14 +155,10 @@ function PlacementDialog({
                           type="checkbox"
                           aria-label={`${name} ${ref.page.name}`}
                           checked={boardPlacement.shows(ref, target.item)}
-                          onChange={(event) => {
-                            boardPlacement.setShows(
-                              ref,
-                              target.item,
-                              event.currentTarget.checked,
-                            );
-                            onBoardsChange();
-                          }}
+                          disabled={saving || !boardPlacement.ready(ref)}
+                          onChange={(event) =>
+                            void setBoard(ref, event.currentTarget.checked)
+                          }
                         />
                         {ref.page.name}
                         <small>點位總表</small>
@@ -161,6 +169,11 @@ function PlacementDialog({
               ))}
             </tbody>
           </table>
+        )}
+        {error && (
+          <p className="field-error" role="alert">
+            {error}
+          </p>
         )}
         <button
           type="button"
@@ -189,8 +202,6 @@ function PlacementField({
   onPlacementsChange: (placements: readonly PagePlacement[]) => void;
 }) {
   const [open, setOpen] = useState(false);
-  // 點位總表的內容存在總表本身，勾選後重新讀取
-  const [, setVersion] = useState(0);
   const rows = placementRows(allowPlan);
   const names = shownNames(rows, target, boardPlacement);
   const summary =
@@ -212,7 +223,6 @@ function PlacementField({
           rows={rows}
           target={target}
           onPlacementsChange={onPlacementsChange}
-          onBoardsChange={() => setVersion((current) => current + 1)}
           onClose={() => setOpen(false)}
           boardPlacement={boardPlacement}
         />

@@ -50,12 +50,15 @@ export type BoardItemRef = {
 
 /** 點位總表的內容存在總表本身（點位總表功能），由頁面提供讀寫。 */
 export type BoardPlacement = {
+  /** 該總表的內容是否已讀到 */
+  readonly ready: (ref: BoardPageRef) => boolean;
   readonly shows: (ref: BoardPageRef, item: BoardItemRef) => boolean;
+  /** 沒有存入時丟出錯誤，訊息可直接顯示 */
   readonly setShows: (
     ref: BoardPageRef,
     item: BoardItemRef,
     shown: boolean,
-  ) => void;
+  ) => Promise<void>;
 };
 
 /** 設備目前出現的頁面：所在頁面、另外放置的平面圖頁，以及放了設備或其點位的點位總表。 */

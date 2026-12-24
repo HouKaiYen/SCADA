@@ -191,16 +191,6 @@ export function placeItem(
     : [{ ...fallback, items: [item] }];
 }
 
-/** 拿掉已刪除的點位或群組。 */
-export const pruneBoard = (
-  board: PointBoard,
-  exists: (item: BoardItem) => boolean,
-): PointBoard =>
-  board.map((section) => ({
-    ...section,
-    items: section.items.filter(exists),
-  }));
-
 export const boardStatusText = ({ state, active, offline }: GroupStatus) =>
   state === 'active'
     ? `${active.length} 點觸發${offline ? '，有離線' : ''}`

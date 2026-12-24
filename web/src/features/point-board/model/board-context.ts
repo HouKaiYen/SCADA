@@ -17,11 +17,10 @@ import {
 import {
   defaultBoard,
   itemKey,
-  pruneBoard,
   type BoardItem,
   type PointBoard,
 } from './point-board';
-import { loadPointBoard } from '../api/point-board-store';
+import type { StoredBoard } from '../api/point-board-api';
 
 /** 點位總表需要的案場資料：設備點位、警報與群組。 */
 export type BoardContext = {
@@ -31,8 +30,9 @@ export type BoardContext = {
   readonly groups: readonly AlarmGroup[];
 };
 
-export function loadBoardContext(): BoardContext {
-  const data = loadEquipmentData();
+export function loadBoardContext(
+  data: EquipmentData = loadEquipmentData(),
+): BoardContext {
   const site = siteInfo();
   const rows = alarmRows(data, placeOf(data, site));
   return { data, site, rows, groups: loadGroups(rows, site.pages) };
@@ -117,17 +117,18 @@ export function resolveItem(
   );
 }
 
-/** 已儲存的內容，沒有時用預設；拿掉已刪除的點位與群組。 */
-export function initialBoard(
+/**
+ * 尚未儲存過時用預設內容。刪除的點位與設備由伺服器略過；
+ * 群組只存在各瀏覽器，這裡解析不到的格子照樣保留，只是不顯示。
+ */
+export const boardContent = (
   context: BoardContext,
   subsystemId: string,
-  pageId: string,
-): PointBoard {
-  const board =
-    loadPointBoard(subsystemId, pageId) ??
-    defaultBoard(subsystemId, context.groups, context.rows);
-  return pruneBoard(board, (item) => !!resolveItem(context, item));
-}
+  { version, sections }: StoredBoard,
+): PointBoard =>
+  version === 0 && sections.length === 0
+    ? defaultBoard(subsystemId, context.groups, context.rows)
+    : sections;
 
 /**
  * 一則警報目前是否發生；所在模組離線時無法判斷。

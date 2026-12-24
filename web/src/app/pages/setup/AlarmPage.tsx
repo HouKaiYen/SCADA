@@ -24,7 +24,7 @@ import { alarmRows, setAlarmLevel, type AlarmRow } from '@/features/alarms';
 import { loadGroups, saveGroups } from '@/features/alarms';
 import { AlarmTrial, type Trial } from '@/features/alarms';
 import { PointAlarmDrawer } from '@/features/alarms';
-import { boardGroups, boardShows } from '@/features/point-board';
+import { useBoardGroups, useBoardPlacement } from '@/features/point-board';
 import { boardPages } from '@/features/site';
 import { pointLinks } from './point-links';
 import { targetName } from '@/features/alarm-location';
@@ -38,6 +38,8 @@ export function AlarmPage({
   onOpenPoint: (equipmentId: string, pointId: string) => void;
 }) {
   const [site] = useState(siteInfo);
+  const { shows: boardShows } = useBoardPlacement();
+  const boardGroups = useBoardGroups();
   const [data, setData] = useState(loadEquipmentData);
   const reactions = useAlarmReactions();
   const [trial, setTrial] = useState<Trial>();
@@ -76,7 +78,7 @@ export function AlarmPage({
     };
   }
   function groupTrialTarget(groupId: string) {
-    const target = groupTarget(groupId, boardGroups());
+    const target = groupTarget(groupId, boardGroups);
     return target
       ? { page: targetName(target), href: targetHref(target, {}) }
       : { page: '（未放上點位總表，不切換）' };

@@ -1,7 +1,16 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { allMessages, ConflictError } from '@/shared/api';
+import { LoadError, LoadingBlock } from '@/shared/ui';
 import type { SitePage } from '@/features/site';
+import {
+  pointBoardKey,
+  pointBoardQuery,
+  savePointBoard,
+  type StoredBoard,
+} from '../api/point-board-api';
 import { autoArrangeAll } from '../model/auto-arrange';
-import { initialBoard, loadBoardContext } from '../model/board-context';
+import { boardContent, loadBoardContext } from '../model/board-context';
 import { BoardPageEditor } from './BoardPageEditor';
 import { SectionSettings, TileSettings } from './BoardSettings';
 import {
@@ -10,26 +19,65 @@ import {
   type BoardItem,
   type PointBoard,
 } from '../model/point-board';
-import { savePointBoard } from '../api/point-board-store';
 import './point-board.css';
+
+type Props = {
+  subsystemId: string;
+  page: SitePage;
+  onDirtyChange: (dirty: boolean) => void;
+};
+
+/** 讀到伺服器的內容後開始編輯；重新讀取時以新內容重新開始。 */
+export function PointBoardEditor(props: Props) {
+  const query = useQuery(pointBoardQuery(props.subsystemId, props.page.id));
+  const [reloads, setReloads] = useState(0);
+  if (query.isError)
+    return (
+      <LoadError
+        what="點位總表"
+        error={query.error}
+        onRetry={() => void query.refetch()}
+      />
+    );
+  if (!query.data) return <LoadingBlock what="點位總表" minHeight={200} />;
+  return (
+    <BoardDraft
+      key={reloads}
+      {...props}
+      stored={query.data}
+      onReload={async () => {
+        const { isSuccess } = await query.refetch();
+        if (!isSuccess) return;
+        props.onDirtyChange(false);
+        setReloads((count) => count + 1);
+      }}
+    />
+  );
+}
 
 /**
  * 工程區點位總表：與監控相同的版面上直接編輯。
  * 點選分區標題或格子後，在上方設定列調整，設定列不佔用版面寬度。
  */
-export function PointBoardEditor({
+function BoardDraft({
   subsystemId,
   page,
   onDirtyChange,
-}: {
-  subsystemId: string;
-  page: SitePage;
-  onDirtyChange: (dirty: boolean) => void;
-}) {
+  stored,
+  onReload,
+}: Props & { stored: StoredBoard; onReload: () => Promise<void> }) {
+  const client = useQueryClient();
   const [context] = useState(loadBoardContext);
   const [board, setBoard] = useState(() =>
-    initialBoard(context, subsystemId, page.id),
+    boardContent(context, subsystemId, stored),
   );
+  const latest = useRef(board);
+  const [version, setVersion] = useState(stored.version);
+  const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState<{
+    message: string;
+    conflict: boolean;
+  }>();
   const [selected, setSelected] = useState<{
     sectionId: string;
     item?: BoardItem;
@@ -38,17 +86,41 @@ export function PointBoardEditor({
   const [status, setStatus] = useState('');
 
   function update(next: PointBoard) {
+    latest.current = next;
     setBoard(next);
     setDirty(true);
     onDirtyChange(true);
     setStatus('');
   }
 
-  function save() {
-    savePointBoard(subsystemId, page.id, board);
-    setDirty(false);
-    onDirtyChange(false);
-    setStatus('已儲存，監控頁重新載入後更新。');
+  async function save() {
+    setSaving(true);
+    setFailure(undefined);
+    try {
+      const saved = await savePointBoard(subsystemId, page.id, {
+        version,
+        sections: board,
+      });
+      client.setQueryData(pointBoardKey(subsystemId, page.id), saved);
+      setVersion(saved.version);
+      // 儲存期間又改過時仍有未儲存的變更
+      const unchanged = latest.current === board;
+      setDirty(!unchanged);
+      onDirtyChange(!unchanged);
+      setStatus('已儲存。');
+    } catch (error) {
+      const conflict = error instanceof ConflictError;
+      setFailure({
+        conflict,
+        message: conflict
+          ? '這張總表已被其他人更新，你的變更尚未儲存。重新讀取會放棄畫面上的變更。'
+          : allMessages(error)
+              .map(({ message }) => message)
+              .join('；'),
+      });
+    } finally {
+      setSaving(false);
+    }
   }
 
   // 選取的分區與格子以目前內容為準（位置與顯示方式會變）
@@ -89,8 +161,8 @@ export function PointBoardEditor({
           <button
             type="button"
             className="primary"
-            disabled={!dirty}
-            onClick={save}
+            disabled={!dirty || saving}
+            onClick={() => void save()}
           >
             儲存圖控
           </button>
@@ -98,6 +170,16 @@ export function PointBoardEditor({
             {dirty ? '有未儲存的變更。' : status}
           </output>
         </div>
+        {failure && (
+          <div className="data-feedback data-feedback--error" role="alert">
+            <span>{failure.message}</span>
+            {failure.conflict && (
+              <button type="button" onClick={() => void onReload()}>
+                重新讀取
+              </button>
+            )}
+          </div>
+        )}
         {section && (
           <SectionSettings
             key={section.id}
