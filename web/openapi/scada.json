@@ -2089,6 +2089,49 @@
         }
       }
     },
+    "/api/equipment/{id}/placements": {
+      "put": {
+        "tags": [
+          "Equipment"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlacementsInput"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlacementsInput"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlacementsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/equipment/{id}/point-previews": {
       "post": {
         "tags": [
@@ -2184,6 +2227,58 @@
             "application/*+json": {
               "schema": {
                 "$ref": "#/components/schemas/PublishInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/equipment/{id}/points/{pointId}/placements": {
+      "put": {
+        "tags": [
+          "EquipmentPoint"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pointId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlacementsInput"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlacementsInput"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlacementsInput"
               }
             }
           },
@@ -5359,6 +5454,45 @@
           }
         }
       },
+      "PagePlacement": {
+        "required": [
+          "subsystemId",
+          "pageId"
+        ],
+        "type": "object",
+        "properties": {
+          "subsystemId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pageId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "PlacementsInput": {
+        "required": [
+          "placements"
+        ],
+        "type": "object",
+        "properties": {
+          "placements": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PagePlacement"
+            }
+          }
+        }
+      },
       "PointActivationControllerActivationRequest": {
         "required": [
           "pointIds",
@@ -5752,6 +5886,15 @@
                 "$ref": "#/components/schemas/AlarmInput"
               }
             ]
+          },
+          "placements": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PagePlacement"
+            }
           }
         }
       },

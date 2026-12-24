@@ -10,7 +10,7 @@ namespace Scada.Server.Modules.Equipment;
 
 /// <summary>設備的查詢、新增、修改與刪除。</summary>
 internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointStore points,
-    AlarmRuleRemoval removal)
+    EquipmentPlacementService placements, AlarmRuleRemoval removal)
 {
     private const int MaxNameLength = 160;
     private const int MaxIconLength = 64;
@@ -21,7 +21,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         bool ShowBesidePlan = false, bool FirePanel = false);
     internal sealed record Error(string Code, string? Field = null);
     internal sealed record Summary(Guid Id, string Name, string SubsystemId, Guid? PageId, string? Icon,
-        bool ShowBesidePlan, bool FirePanel, int Revision, int PointCount);
+        bool ShowBesidePlan, bool FirePanel, int Revision, int PointCount, PagePlacement[]? Placements = null);
 
     public async Task<OperationResult> ListAsync(string? subsystem, Guid? page, CancellationToken token)
     {
@@ -36,7 +36,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         }
 
         List<Summary> items = await Summaries(query.OrderBy(item => item.Name)).ToListAsync(token);
-        return OperationResult.Completed(items);
+        return OperationResult.Completed(await WithPlacementsAsync(items, token));
     }
 
     public async Task<OperationResult> CreateAsync(Create input, CancellationToken token)
@@ -99,6 +99,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         item.ShowBesidePlan = input.ShowBesidePlan;
         item.FirePanel = input.FirePanel;
         item.Revision++;
+        await placements.PruneAsync(item, token);
         if (previous.PageId is Guid left && previous != (item.SubsystemId, item.PageId))
         {
             // 換頁後原頁面不再出現這台設備，其位置與設備的變更同一次儲存移除
@@ -213,8 +214,15 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         }
     }
 
-    private Task<Summary> SummaryAsync(Guid id, CancellationToken token) =>
-        Summaries(database.Set<EquipmentItem>().AsNoTracking().Where(item => item.Id == id)).SingleAsync(token);
+    private async Task<Summary> SummaryAsync(Guid id, CancellationToken token) =>
+        (await WithPlacementsAsync([await Summaries(database.Set<EquipmentItem>().AsNoTracking()
+            .Where(item => item.Id == id)).SingleAsync(token)], token))[0];
+
+    private async Task<List<Summary>> WithPlacementsAsync(List<Summary> items, CancellationToken token)
+    {
+        ILookup<Guid, PagePlacement> placed = await placements.OfEquipmentAsync([.. items.Select(item => item.Id)], token);
+        return [.. items.Select(item => item with { Placements = [.. placed[item.Id]] })];
+    }
 
     private IQueryable<Summary> Summaries(IQueryable<EquipmentItem> query)
     {

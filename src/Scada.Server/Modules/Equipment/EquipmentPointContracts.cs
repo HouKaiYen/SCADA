@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Scada.Server.Modules.Equipment;
 
 /// <summary>整批發布或預覽的設備點位內容；點位順序即顯示順序。</summary>
@@ -37,7 +39,9 @@ internal sealed record PointInput(
     short? CodeRadix = null,
     HistoryInput? History = null,
     StateInput[]? States = null,
-    AlarmInput? Alarm = null);
+    AlarmInput? Alarm = null,
+    // 讀取回應帶出另外出現的平面圖頁；發布時忽略，由放置的子資源修改
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PagePlacement[]? Placements = null);
 
 /// <summary>
 /// 解碼方式：direct（位元位址）、registerBit、registers（數值，含 bcd16、bcd32）、codeMap（代碼對照，代碼取自 states）、

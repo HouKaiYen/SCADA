@@ -14,7 +14,7 @@ namespace Scada.Server.Modules.Equipment;
 
 /// <summary>設備點位的讀取、預覽與整批發布。</summary>
 internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPointStore store,
-    AlarmRuleRemoval removal)
+    EquipmentPlacementService placements, AlarmRuleRemoval removal)
 {
     private const int MaxPoints = 500;
     private const int DisplayOrderShift = 1_000_000;
@@ -83,6 +83,8 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         }
 
         await SaveAsync(item, input, evaluation, token);
+        await placements.PruneAsync(item, token);
+        await database.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
         await removal.PublishAsync();
         database.ChangeTracker.Clear();
@@ -176,6 +178,8 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
             .Where(cell => cell.EquipmentId == item.Id).ToListAsync(token);
         Guid[][] cardRows = [.. cells.GroupBy(cell => cell.RowIndex).OrderBy(row => row.Key)
             .Select(row => row.OrderBy(cell => cell.ColumnIndex).Select(cell => cell.PointId).ToArray())];
+        List<PointInput> points = await ReadPointsAsync(item.Id, token);
+        ILookup<Guid, PagePlacement> placed = await placements.OfPointsAsync([.. points.Select(point => point.Id!.Value)], token);
         return new
         {
             equipmentId = item.Id,
@@ -183,7 +187,7 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
             runPointId,
             cardRows,
             lighting = await LightingViewAsync(item.Id, token),
-            points = await ReadPointsAsync(item.Id, token)
+            points = points.Select(point => point with { Placements = [.. placed[point.Id!.Value]] })
         };
     }
 
@@ -694,7 +698,8 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
 
     private static string Serialize(PointInput point) => JsonSerializer.Serialize(point with
     {
-        States = [.. (point.States ?? []).OrderBy(state => state.Code)]
+        States = [.. (point.States ?? []).OrderBy(state => state.Code)],
+        Placements = null
     });
 
     private async Task<AddressChanges> AddressChangesAsync(HashSet<Guid> existingIds, List<Plan> plans,

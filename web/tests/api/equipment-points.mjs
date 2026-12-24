@@ -59,7 +59,7 @@ export async function verifyEquipmentPoints(client, url, administrator) {
   assert.equal(created.status, 201);
   assert.deepEqual(await created.json(), {
     id: ahu, name: '空調箱 AHU-02', subsystemId: 'hvac', pageId: f5, icon: null, showBesidePlan: false,
-    firePanel: false, revision: 0, pointCount: 0,
+    firePanel: false, revision: 0, pointCount: 0, placements: [],
   });
   assert.deepEqual(await errorCodes(await send('POST', '/api/equipment',
     { name: 'EF-01', subsystemId: 'ventilation', pageId: f6 })), ['pageNotConfigured']);
@@ -81,7 +81,7 @@ export async function verifyEquipmentPoints(client, url, administrator) {
     firePanel: false };
   const renamed = await send('PUT', '/api/equipment/' + ahu, edit);
   assert.equal(renamed.status, 200);
-  assert.deepEqual(await renamed.json(), { id: ahu, ...edit, revision: 1, pointCount: 0 });
+  assert.deepEqual(await renamed.json(), { id: ahu, ...edit, revision: 1, pointCount: 0, placements: [] });
   assert.equal((await send('PUT', '/api/equipment/' + ahu, edit)).status, 409);
   assert.equal((await send('PUT', '/api/equipment/' + ahu, { ...edit, revision: 1 }, operator)).status, 403);
   assert.equal(await auditTargetName(send, 'equipment.update', ahu), '空調 / 6F / 空調箱 AHU-01');
@@ -111,6 +111,7 @@ export async function verifyEquipmentPoints(client, url, administrator) {
   await verifyAdvancedDecoding(client, send, errorCodes, f5);
   await verifyPointAlarms(client, url, send, errorCodes, f5);
   await verifyAlarmEventSnapshots(client, url, send, f5, f6);
+  await verifyPlacements(client, send, operator);
   return { ahu, pages: { f5, f6 } };
 }
 
@@ -297,6 +298,149 @@ async function verifyPointPublishing(client, send, errorCodes, operator, ahu, f5
   const all = [...Object.values(a), ...Object.values(b)];
   assert.deepEqual(Object.values(await enabled(all)), all.map(() => false), '刪除設備後位址全部改回不啟用');
   console.log('PASS: equipment-points / deleting equipment releases its addresses');
+}
+
+// 規格 point-board-placements：另外放置的平面圖頁讀寫、拒絕條件與隨頁面移除。
+async function verifyPlacements(client, send, operator) {
+  const json = async (response, status = 200) => {
+    assert.equal(response.status, status, await response.clone().text());
+    return response.json();
+  };
+  const site = () => send('GET', '/api/site/configuration').then(response => json(response));
+  const saveSite = async (pages, subsystems) => json(await send('PUT', '/api/site/configuration',
+    { revision: (await site()).revision, pages, subsystems, removeLayouts: true }));
+  const original = await site();
+  const page = { home: crypto.randomUUID(), water: crypto.randomUUID(), board: crypto.randomUUID(),
+    lighting: crypto.randomUUID() };
+  const linked = { hvac: [page.home, page.water, page.board], water: [page.water], lighting: [page.lighting] };
+  const pages = [...original.pages, { id: page.home, name: '放置所在頁' }, { id: page.water, name: '放置另一頁' },
+    { id: page.board, name: '放置總表', kind: 'board' }, { id: page.lighting, name: '放置照明頁' }];
+  const subsystems = original.subsystems.map(item => linked[item.id]
+    ? { id: item.id, enabled: true, pageIds: linked[item.id] } : item);
+  await saveSite(pages, subsystems);
+
+  const { rows: [device] } = await client.query(`
+    INSERT INTO scada_devices (category_code, name, protocol) VALUES ('hvac', 'IO-PLACE', 'modbus') RETURNING id`);
+  const { rows: [link] } = await client.query(`
+    INSERT INTO scada_modbus_connections (id, transport, host, port)
+    VALUES (gen_random_uuid(), 'tcp', '127.0.0.1', 11) RETURNING id`);
+  await client.query(`INSERT INTO scada_modbus_devices (device_id, connection_id, transport, unit_id)
+    VALUES ($1, $2, 'tcp', 4)`, [device.id, link.id]);
+  const coil = [];
+  for (const number of [0, 1]) {
+    const { rows: [point] } = await client.query(`
+      WITH point AS (INSERT INTO scada_points (device_id, name, enabled) VALUES ($1, $2, false) RETURNING id)
+      INSERT INTO scada_modbus_points (point_id, area, address) SELECT id, 'coil', $3 FROM point RETURNING point_id`,
+    [device.id, 'PLACE ' + number, number]);
+    coil.push(point.point_id);
+  }
+
+  const equipment = crypto.randomUUID();
+  const panel = crypto.randomUUID();
+  for (const [id, name, firePanel] of [[equipment, '放置泵浦', false], [panel, '放置受信總機', true]]) {
+    await json(await send('POST', '/api/equipment', { id, name, subsystemId: 'hvac', pageId: page.home, firePanel }), 201);
+  }
+  const id = { fault: crypto.randomUUID(), start: crypto.randomUUID() };
+  const points = [
+    { id: id.fault, name: '故障', addressId: coil[0], decode: { mode: 'direct' } },
+    { id: id.start, name: '啟停', addressId: coil[1], decode: { mode: 'direct' }, writable: true },
+  ];
+  const path = '/api/equipment/' + equipment;
+  const pointsPath = path + '/points';
+  const published = await json(await send('PUT', pointsPath, { revision: 0, runPointId: null, cardRows: [], points }));
+  assert.deepEqual(published.points.map(point => point.placements), [[], []]);
+
+  const water = { subsystemId: 'water', pageId: page.water };
+  const sameSubsystem = { subsystemId: 'hvac', pageId: page.water };
+  const put = (target, placements, cookie) => send('PUT', target + '/placements', { placements }, cookie);
+  const listed = async () => (await json(await send('GET', '/api/equipment'))).find(item => item.id === equipment);
+  const pointViews = async () => (await json(await send('GET', pointsPath))).points;
+  const pointPath = pointsPath + '/' + id.fault;
+  const bySubsystem = list => [...list].sort((a, b) => a.subsystemId.localeCompare(b.subsystemId));
+
+  assert.deepEqual(await json(await put(path, [water, sameSubsystem])), { placements: [sameSubsystem, water] });
+  assert.deepEqual(bySubsystem((await listed()).placements), [sameSubsystem, water]);
+  assert.deepEqual(await json(await put(pointPath, [water])), { placements: [water] });
+  assert.deepEqual((await pointViews()).map(point => point.placements), [[water], []]);
+  // 讀到的內容原樣送回發布：placements 不算點位變更
+  const view = await json(await send('GET', pointsPath));
+  const preview = await json(await send('POST', path + '/point-previews',
+    { revision: view.revision, runPointId: null, cardRows: [], points: view.points }));
+  assert.deepEqual(preview.diff.changed, []);
+  assert.equal(await auditTargetName(send, 'equipment.update', equipment), '空調 / 放置所在頁 / 放置泵浦');
+
+  const rejected = async (target, placements, code) => {
+    const response = await put(target, placements);
+    const body = await json(response, 400);
+    assert.deepEqual(body.details.map(error => error.code), [code], JSON.stringify(body));
+  };
+  for (const target of [path, pointPath]) {
+    await rejected(target, [{ subsystemId: 'hvac', pageId: page.board }], 'boardPage');
+    await rejected(target, [{ subsystemId: 'water', pageId: page.home }], 'pageNotConfigured');
+    await rejected(target, [{ subsystemId: 'lighting', pageId: page.lighting }], 'dedicatedScreen');
+    await rejected(target, [water, water], 'duplicate');
+    await rejected(target, [{ subsystemId: 'hvac', pageId: page.home }], 'homePage');
+    assert.equal((await put(target, [water], operator)).status, 403);
+    assert.equal((await send('PUT', target + '/placements', {})).status, 400);
+  }
+  await rejected('/api/equipment/' + panel, [water], 'firePanel');
+  await rejected(pointsPath + '/' + id.start, [water], 'writable');
+  assert.equal((await put('/api/equipment/' + crypto.randomUUID(), [])).status, 404);
+  assert.equal((await put(pointsPath + '/' + crypto.randomUUID(), [])).status, 404);
+  assert.equal((await put('/api/equipment/' + panel + '/points/' + id.fault, [])).status, 404);
+  assert.deepEqual(bySubsystem((await listed()).placements), [sameSubsystem, water], '拒絕後內容不變');
+
+  // 取消勾選移除該頁的標記位置
+  const layout = '/api/subsystem-graphics/water/pages/' + page.water;
+  const at = (equipmentId) => ({ equipmentId, x: 10, y: 20 });
+  await json(await send('PUT', layout, { version: 0, lights: [], positions: [at(equipment), at('point:' + id.fault)] }));
+  await json(await put(path, [sameSubsystem]));
+  assert.deepEqual((await json(await send('GET', layout))).positions, [at('point:' + id.fault)]);
+  await json(await put(pointPath, []));
+  assert.deepEqual((await json(await send('GET', layout))).positions, []);
+
+  // 所在頁面換到另外放置的頁面、改為受信總機、點位改為可控制時，不再適用的放置一併移除
+  await json(await put(path, [water, sameSubsystem]));
+  await json(await put(pointPath, [water, sameSubsystem]));
+  const edit = { name: '放置泵浦', subsystemId: 'hvac', pageId: page.water };
+  const current = await listed();
+  const moved = await json(await send('PUT', path, { ...edit, revision: current.revision }));
+  assert.deepEqual(moved.placements, [water]);
+  assert.deepEqual((await pointViews())[0].placements, [water]);
+  await json(await send('PUT', pointsPath, { revision: moved.revision, runPointId: null, cardRows: [],
+    points: [{ ...points[0], writable: true }, points[1]] }));
+  assert.deepEqual((await pointViews())[0].placements, []);
+  await json(await send('PUT', pointsPath, { revision: moved.revision + 1, runPointId: null, cardRows: [], points }));
+  await json(await put(pointPath, [water]));
+  const panelEdit = await json(await send('PUT', path, { ...edit, revision: moved.revision + 2, firePanel: true }));
+  assert.deepEqual(panelEdit.placements, []);
+  assert.deepEqual((await pointViews())[0].placements, []);
+
+  // 子系統取消使用頁面、刪除點位與設備時放置一併移除
+  await json(await send('PUT', path, { ...edit, revision: panelEdit.revision }));
+  await json(await put(path, [water]));
+  await json(await put(pointPath, [water]));
+  await saveSite(pages, subsystems.map(item => item.id === 'water' ? { ...item, enabled: false, pageIds: [] } : item));
+  assert.deepEqual((await listed()).placements, []);
+  assert.deepEqual((await pointViews())[0].placements, []);
+  await saveSite(pages, subsystems);
+  await json(await put(path, [water]));
+  await json(await put(pointPath, [water]));
+  const placements = async () => (await client.query(`
+    SELECT (SELECT count(*)::int FROM scada_equipment_placements) AS equipment,
+      (SELECT count(*)::int FROM scada_point_placements) AS point`)).rows[0];
+  assert.deepEqual(await placements(), { equipment: 1, point: 1 });
+  assert.equal((await send('DELETE', path)).status, 204);
+  assert.deepEqual(await placements(), { equipment: 0, point: 0 });
+
+  assert.equal((await send('DELETE', '/api/equipment/' + panel)).status, 204);
+  await client.query('DELETE FROM scada_modbus_points WHERE point_id = ANY($1)', [coil]);
+  await client.query('DELETE FROM scada_points WHERE device_id = $1', [device.id]);
+  await client.query('DELETE FROM scada_modbus_devices WHERE device_id = $1', [device.id]);
+  await client.query('DELETE FROM scada_devices WHERE id = $1', [device.id]);
+  await client.query('DELETE FROM scada_modbus_connections WHERE id = $1', [link.id]);
+  await saveSite(original.pages, original.subsystems);
+  console.log('PASS: equipment-points / placements on other plan pages are validated and follow page and point removal');
 }
 
 // 位元欄位、多位元組合、BCD 與無效值、倍率取 10 的次方：保存、讀回、位址啟用與驗證（解碼運算由單元測試驗證）。

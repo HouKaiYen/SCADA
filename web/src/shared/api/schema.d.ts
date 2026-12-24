@@ -2134,6 +2134,47 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/equipment/{id}/placements': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PlacementsInput'];
+          'text/json': components['schemas']['PlacementsInput'];
+          'application/*+json': components['schemas']['PlacementsInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/equipment/{id}/point-previews': {
     parameters: {
       query?: never;
@@ -2216,6 +2257,48 @@ export interface paths {
           'application/json': components['schemas']['PublishInput'];
           'text/json': components['schemas']['PublishInput'];
           'application/*+json': components['schemas']['PublishInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/equipment/{id}/points/{pointId}/placements': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+          pointId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PlacementsInput'];
+          'text/json': components['schemas']['PlacementsInput'];
+          'application/*+json': components['schemas']['PlacementsInput'];
         };
       };
       responses: {
@@ -4398,6 +4481,14 @@ export interface components {
       payload: null | string;
       signature: null | string;
     };
+    PagePlacement: {
+      subsystemId: null | string;
+      /** Format: uuid */
+      pageId: null | string;
+    };
+    PlacementsInput: {
+      placements: null | components['schemas']['PagePlacement'][];
+    };
     PointActivationControllerActivationRequest: {
       pointIds: null | string[];
       enabled: null | boolean;
@@ -4492,6 +4583,7 @@ export interface components {
       history?: null | components['schemas']['HistoryInput'];
       states?: null | components['schemas']['StateInput'][];
       alarm?: null | components['schemas']['AlarmInput'];
+      placements?: null | components['schemas']['PagePlacement'][];
     };
     ProtocolPointBindingControllerEditOfBacnetAddress: {
       expectedAddress:
