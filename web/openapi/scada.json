@@ -488,6 +488,13 @@
             }
           },
           {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "from",
             "in": "query",
             "schema": {
@@ -536,6 +543,36 @@
                 "string"
               ],
               "format": "int32"
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subsystem",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pageId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "equipmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -5319,19 +5356,55 @@
   },
   "tags": [
     {
-      "name": "Scada.Server"
+      "name": "Accounts"
     },
     {
-      "name": "SiteConfiguration"
+      "name": "Acquisition"
     },
     {
-      "name": "SitePlans"
+      "name": "Alarms"
     },
     {
-      "name": "Screens"
+      "name": "Audit"
     },
     {
-      "name": "Reliability"
+      "name": "CameraStream"
+    },
+    {
+      "name": "Capabilities"
+    },
+    {
+      "name": "DemandSimulation"
+    },
+    {
+      "name": "EnergyUsage"
+    },
+    {
+      "name": "Equipment"
+    },
+    {
+      "name": "EquipmentControl"
+    },
+    {
+      "name": "EquipmentEditLock"
+    },
+    {
+      "name": "EquipmentInterlock"
+    },
+    {
+      "name": "EquipmentPoint"
+    },
+    {
+      "name": "GraphicPageBackup"
+    },
+    {
+      "name": "Graphics"
+    },
+    {
+      "name": "Licensing"
+    },
+    {
+      "name": "ModbusConfiguration"
     },
     {
       "name": "PointActivation"
@@ -5343,73 +5416,37 @@
       "name": "PointBindingImport"
     },
     {
+      "name": "PointDecoding"
+    },
+    {
       "name": "PointReferences"
     },
     {
       "name": "ProtocolPointBinding"
     },
     {
-      "name": "Licensing"
+      "name": "Reliability"
     },
     {
-      "name": "CameraStream"
+      "name": "Roles"
     },
     {
-      "name": "GraphicPageBackup"
-    },
-    {
-      "name": "Graphics"
-    },
-    {
-      "name": "SubsystemGraphics"
-    },
-    {
-      "name": "Equipment"
-    },
-    {
-      "name": "EquipmentEditLock"
-    },
-    {
-      "name": "EquipmentPoint"
-    },
-    {
-      "name": "EquipmentControl"
+      "name": "Scada.Server"
     },
     {
       "name": "Schedule"
     },
     {
-      "name": "EquipmentInterlock"
+      "name": "Screens"
     },
     {
-      "name": "DemandSimulation"
+      "name": "SiteConfiguration"
     },
     {
-      "name": "EnergyUsage"
+      "name": "SitePlans"
     },
     {
-      "name": "Audit"
-    },
-    {
-      "name": "Alarms"
-    },
-    {
-      "name": "Acquisition"
-    },
-    {
-      "name": "ModbusConfiguration"
-    },
-    {
-      "name": "PointDecoding"
-    },
-    {
-      "name": "Accounts"
-    },
-    {
-      "name": "Capabilities"
-    },
-    {
-      "name": "Roles"
+      "name": "SubsystemGraphics"
     }
   ]
 }

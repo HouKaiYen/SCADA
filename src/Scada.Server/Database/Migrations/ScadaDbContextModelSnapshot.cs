@@ -511,10 +511,59 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("acknowledged_by")
                         .HasComment("確認者帳號");
 
+                    b.Property<string>("AlarmText")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("alarm_text")
+                        .HasComment("警報文字快照：發生當下的警報文字");
+
+                    b.Property<Guid?>("EquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipment_id")
+                        .HasComment("設備識別碼快照；群組警報為空");
+
+                    b.Property<string>("EquipmentName")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("equipment_name")
+                        .HasComment("設備名稱快照");
+
                     b.Property<bool>("Incomplete")
                         .HasColumnType("boolean")
                         .HasColumnName("incomplete")
                         .HasComment("資料不完整（來源通訊異常，無法判斷）");
+
+                    b.Property<string>("Level")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("level")
+                        .HasComment("等級快照（重大、一般、提示）；非點位警報產生的規則沒有等級");
+
+                    b.Property<Guid?>("PageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("page_id")
+                        .HasComment("頁面識別碼快照；設備未指定頁面或群組警報為空");
+
+                    b.Property<string>("PageName")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("page_name")
+                        .HasComment("頁面名稱快照");
+
+                    b.Property<Guid?>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id")
+                        .HasComment("點位識別碼快照；群組警報有多個觸發點位時為空");
+
+                    b.Property<string>("PointName")
+                        .HasColumnType("text")
+                        .HasColumnName("point_name")
+                        .HasComment("點位名稱快照");
+
+                    b.Property<int?>("Priority")
+                        .HasColumnType("integer")
+                        .HasColumnName("priority")
+                        .HasComment("優先級快照：發生當下規則的優先級");
 
                     b.Property<DateTime>("RaisedAt")
                         .HasColumnType("timestamp with time zone")
@@ -531,6 +580,28 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("rule_id")
                         .HasComment("警報規則識別碼");
 
+                    b.Property<string>("StateText")
+                        .HasColumnType("text")
+                        .HasColumnName("state_text")
+                        .HasComment("狀態快照：觸發時卡片顯示的值（狀態文字、代碼文字，或高於／低於門檻與單位）");
+
+                    b.Property<string>("SubsystemId")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("subsystem_id")
+                        .HasComment("子系統代碼快照");
+
+                    b.Property<string>("SubsystemName")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("subsystem_name")
+                        .HasComment("子系統名稱快照");
+
+                    b.Property<double?>("TriggerValue")
+                        .HasColumnType("double precision")
+                        .HasColumnName("trigger_value")
+                        .HasComment("觸發值快照：發生當下的工程值");
+
                     b.PrimitiveCollection<Guid[]>("TriggeredPointIds")
                         .IsRequired()
                         .HasColumnType("uuid[]")
@@ -538,6 +609,10 @@ namespace Scada.Server.Database.Migrations
                         .HasComment("觸發此事件的點位識別碼");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EquipmentId");
+
+                    b.HasIndex("PageId");
 
                     b.HasIndex("RuleId")
                         .IsUnique()

@@ -55,6 +55,8 @@ internal sealed partial class AlarmWorker(
         DateTime? lastRound = sampling.LastRoundStartedAt;
         settling.Observe(stored.Select(item => item.Source), timestamp);
 
+        List<AlarmSnapshots.Raise> raises = [];
+        Dictionary<Guid, (bool Incomplete, Guid[] Triggered)> raisedFlags = [];
         foreach (IGrouping<Guid, Reading> group in readings.GroupBy(item => item.Source.RuleId))
         {
             // 來源剛變更（例如改了訊號反向）：讀值可能還是舊設定算的，這一輪維持目前狀態
@@ -67,14 +69,11 @@ internal sealed partial class AlarmWorker(
             {
                 if (triggered.Length > 0)
                 {
-                    alarms.Add(new AlarmEvent
-                    {
-                        Id = Guid.NewGuid(),
-                        RuleId = group.Key,
-                        RaisedAt = timestamp,
-                        Incomplete = incomplete,
-                        TriggeredPointIds = triggered
-                    });
+                    Reading[] matched = [.. group.Where(item => triggered.Contains(item.Source.PointId))
+                        .DistinctBy(item => item.Source.PointId).OrderBy(item => item.Source.PointId)];
+                    raises.Add(new AlarmSnapshots.Raise(group.Key, [.. matched.Select(item => item.Source)],
+                        matched.ToDictionary(item => item.Source.PointId, item => item.Latest?.Value)));
+                    raisedFlags[group.Key] = (incomplete, triggered);
                 }
                 continue;
             }
@@ -92,6 +91,14 @@ internal sealed partial class AlarmWorker(
                     existing.TriggeredPointIds = sources;
                 }
             }
+        }
+
+        foreach (AlarmEvent created in (await AlarmSnapshots.BuildAsync(database, raises, timestamp, cancellationToken)).Values)
+        {
+            (bool incomplete, Guid[] triggered) = raisedFlags[created.RuleId];
+            created.Incomplete = incomplete;
+            created.TriggeredPointIds = triggered;
+            alarms.Add(created);
         }
 
         if (await database.SaveChangesAsync(cancellationToken) > 0)
