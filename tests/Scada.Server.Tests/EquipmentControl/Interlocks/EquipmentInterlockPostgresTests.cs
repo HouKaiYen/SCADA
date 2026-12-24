@@ -50,7 +50,7 @@ public sealed class EquipmentInterlockPostgresTests
         services.AddLogging();
         services.AddDbContext<ScadaDbContext>(options => options.UseNpgsql(connection));
         services.AddScoped<RoleAccess>();
-        services.AddScoped<IAutomationAlarms, NoAlarms>();
+        services.AddScoped<IAutomationAlarms, FailingAlarms>();
         await using ServiceProvider provider = services.BuildServiceProvider();
         await using AsyncServiceScope scope = provider.CreateAsyncScope();
         ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
@@ -139,6 +139,21 @@ public sealed class EquipmentInterlockPostgresTests
 
         await SampleAsync(0);
         await SaveAsync(0, true, Definition(source, (first, 1), (second, 2)));
+        // 排在前後的規則產生警報時失敗，不得影響其他規則的控制
+        Guid[] failing = [Guid.Parse("00000000" + ruleId.ToString()[8..]), Guid.Parse("ffffffff" + ruleId.ToString()[8..])];
+        foreach (Guid id in failing)
+        {
+            JsonElement definition = JsonSerializer.SerializeToElement(JsonNode.Parse(RuleDefinition.Write(new RuleGraph(
+                [
+                    new("p", new PointNode(source.ToString()), 0, 0),
+                    new("gt", new CompareNode("gt", 9), 0, 0),
+                    new("n", new NotifyNode("一般", "無法寫入"), 0, 0),
+                ],
+                [new("p", "gt"), new("gt", "n")])))!.AsObject().With("name", $"失敗 {id:N}"[..20]));
+            Assert.Equal(OperationStatus.Completed, (await interlocks.SaveDraftAsync(id, 0, definition, token)).Status);
+            Assert.Equal(OperationStatus.Created, (await interlocks.PublishAsync(id, 1, token)).Status);
+            Assert.Equal(OperationStatus.Completed, (await interlocks.SetEnabledAsync(id, 2, true, null, token)).Status);
+        }
         await control.StartAsync(token);
         await worker.StartAsync(token);
         try
@@ -183,13 +198,17 @@ public sealed class EquipmentInterlockPostgresTests
         finally
         {
             await worker.StopAsync(CancellationToken.None);
+            await database.Set<EquipmentInterlockRule>().Where(item => failing.Contains(item.Id))
+                .ExecuteDeleteAsync(CancellationToken.None);
             await control.StopAsync(CancellationToken.None);
         }
     }
 
-    private sealed class NoAlarms : IAutomationAlarms
+    private sealed class FailingAlarms : IAutomationAlarms
     {
-        public Task RaiseAsync(AutomationAlarm alarm, CancellationToken token) => Task.CompletedTask;
+        public Task RaiseAsync(AutomationAlarm alarm, CancellationToken token) =>
+            throw new InvalidOperationException("警報無法寫入");
+
         public Task RecoverAsync(Guid alarmRuleId, CancellationToken token) => Task.CompletedTask;
         public Task RecoverExceptAsync(IReadOnlyCollection<Guid> alarmRuleIds, CancellationToken token) => Task.CompletedTask;
     }

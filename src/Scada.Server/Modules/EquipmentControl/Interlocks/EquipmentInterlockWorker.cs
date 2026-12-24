@@ -82,100 +82,119 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
         HashSet<Guid> alarmRules = [];
         foreach (EquipmentInterlockRule rule in active)
         {
-            if (!running.TryGetValue(rule.Id, out Running? entry))
+            try
             {
-                continue;
+                await EvaluateAsync(database, alarms, rule, snapshot, now, commands, alarmRules, token);
             }
-
-            alarmRules.UnionWith(entry.Graph.Nodes.Where(node => node.Config is NotifyNode { Level: not null })
-                .Select(node => AlarmRuleId(rule.Id, node.Id)));
-            if (!snapshot.Refers(entry.Graph))
+            catch (Exception error) when (!token.IsCancellationRequested)
             {
-                // 對象恢復後重新取得起始狀態
-                entry.Runtime = new RuleRuntime(entry.Graph);
-                if (!entry.Invalid)
-                {
-                    entry.Invalid = true;
-                    await LogAsync(database, rule, "skipped", ControlReasons.InvalidTarget, null, token);
-                }
-
-                await SaveStatusAsync(database, rule, entry, new([], [], "對象無效"), token);
-                continue;
-            }
-
-            RuleStep step = entry.Runtime.Step(new RuleInputs(snapshot.Point, snapshot.Alarm, now));
-            Status status = Describe(entry.Graph, step, snapshot);
-            await SaveStatusAsync(database, rule, entry, status, token);
-            entry.Invalid = false;
-            // 只在輸入由可用變為不可用時記錄一次；啟用或重啟時尚未取樣不算
-            if (status.Reason is null)
-            {
-                entry.Available = true;
-            }
-            else if (entry.Available)
-            {
-                entry.Available = false;
-                await LogAsync(database, rule, "skipped", ControlReasons.InputUnavailable, status.Reason, token);
-            }
-
-            foreach (RuleNotice baseline in step.Baselines.Where(item => item.Level is not null && !item.OnTrue))
-            {
-                await alarms.RecoverAsync(AlarmRuleId(rule.Id, baseline.NodeId), token);
-            }
-
-            if (step.Dispatches.Count == 0 && step.Notices.Count == 0)
-            {
-                continue;
-            }
-
-            if (!entry.Guard.TryRecord(clock.GetUtcNow()))
-            {
-                await PauseAsync(database, alarms, rule, entry.Graph, token);
-                alarmRules.Add(AlarmRuleId(rule.Id, PausedKey));
-                await LogAsync(database, rule, "skipped", ControlReasons.Oscillation, null, token);
-                continue;
-            }
-
-            // 讀取規則之後才被停用或改版時不執行
-            int claimed = await rules.Where(item => item.Id == rule.Id && item.Enabled && item.RunVersion == rule.RunVersion)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.LastTriggeredAt, clock.GetUtcNow()), token);
-            if (claimed != 1)
-            {
-                continue;
-            }
-
-            commands.AddRange(step.Dispatches.Select(item => new EquipmentControlRequest(Guid.Parse(item.PointId), item.Value,
-                rule.Id.ToString(), EquipmentCommandSource.Interlock,
-                item.Arming ? EquipmentControlKind.Arming : EquipmentControlKind.Control, rule.Name)));
-            foreach (RuleNotice notice in step.Notices)
-            {
-                if (notice.Level is not string level)
-                {
-                    // 只寫操作紀錄的動作
-                    if (notice.OnTrue)
-                    {
-                        await LogAsync(database, rule, "written", null, notice.Text, token);
-                    }
-
-                    continue;
-                }
-
-                if (notice.OnTrue)
-                {
-                    await alarms.RaiseAsync(Alarm(rule, entry.Graph, notice.NodeId, level, notice.Text), token);
-                }
-                else
-                {
-                    await alarms.RecoverAsync(AlarmRuleId(rule.Id, notice.NodeId), token);
-                }
+                // 單一規則失敗不影響其他規則；未存入的紀錄不可帶到下一條規則
+                database.ChangeTracker.Clear();
+                LogRuleFailed(logger, error, rule.Id);
             }
         }
 
+        // 已決定的控制先送出，不受後續警報處理影響
+        await Task.WhenAll(commands.Select(command => control.ExecuteAsync(command, token)));
         // 已暫停規則的系統警報在重新啟用前保留
         alarmRules.UnionWith((await rules.AsNoTracking().Where(rule => rule.PausedReason != null)
             .Select(rule => rule.Id).ToListAsync(token)).Select(id => AlarmRuleId(id, PausedKey)));
         await alarms.RecoverExceptAsync(alarmRules, token);
-        await Task.WhenAll(commands.Select(command => control.ExecuteAsync(command, token)));
+    }
+
+    /// <summary>判斷一條規則；控制加入 commands，仍存在的連動警報加入 alarmRules。</summary>
+    private async Task EvaluateAsync(ScadaDbContext database, IAutomationAlarms alarms, EquipmentInterlockRule rule,
+        RuleSnapshot snapshot, DateTimeOffset now, List<EquipmentControlRequest> commands, HashSet<Guid> alarmRules,
+        CancellationToken token)
+    {
+        DbSet<EquipmentInterlockRule> rules = database.Set<EquipmentInterlockRule>();
+        if (!running.TryGetValue(rule.Id, out Running? entry))
+        {
+            return;
+        }
+
+        alarmRules.UnionWith(entry.Graph.Nodes.Where(node => node.Config is NotifyNode { Level: not null })
+            .Select(node => AlarmRuleId(rule.Id, node.Id)));
+        if (!snapshot.Refers(entry.Graph))
+        {
+            // 對象恢復後重新取得起始狀態
+            entry.Runtime = new RuleRuntime(entry.Graph);
+            if (!entry.Invalid)
+            {
+                entry.Invalid = true;
+                await LogAsync(database, rule, "skipped", ControlReasons.InvalidTarget, null, token);
+            }
+
+            await SaveStatusAsync(database, rule, entry, new([], [], "對象無效"), token);
+            return;
+        }
+
+        RuleStep step = entry.Runtime.Step(new RuleInputs(snapshot.Point, snapshot.Alarm, now));
+        Status status = Describe(entry.Graph, step, snapshot);
+        await SaveStatusAsync(database, rule, entry, status, token);
+        entry.Invalid = false;
+        // 只在輸入由可用變為不可用時記錄一次；啟用或重啟時尚未取樣不算
+        if (status.Reason is null)
+        {
+            entry.Available = true;
+        }
+        else if (entry.Available)
+        {
+            entry.Available = false;
+            await LogAsync(database, rule, "skipped", ControlReasons.InputUnavailable, status.Reason, token);
+        }
+
+        foreach (RuleNotice baseline in step.Baselines.Where(item => item.Level is not null && !item.OnTrue))
+        {
+            await alarms.RecoverAsync(AlarmRuleId(rule.Id, baseline.NodeId), token);
+        }
+
+        if (step.Dispatches.Count == 0 && step.Notices.Count == 0)
+        {
+            return;
+        }
+
+        if (!entry.Guard.TryRecord(clock.GetUtcNow()))
+        {
+            await PauseAsync(database, alarms, rule, entry.Graph, token);
+            alarmRules.Add(AlarmRuleId(rule.Id, PausedKey));
+            await LogAsync(database, rule, "skipped", ControlReasons.Oscillation, null, token);
+            return;
+        }
+
+        // 讀取規則之後才被停用或改版時不執行
+        int claimed = await rules.Where(item => item.Id == rule.Id && item.Enabled && item.RunVersion == rule.RunVersion)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.LastTriggeredAt, clock.GetUtcNow()), token);
+        if (claimed != 1)
+        {
+            return;
+        }
+
+        commands.AddRange(step.Dispatches.Select(item => new EquipmentControlRequest(Guid.Parse(item.PointId), item.Value,
+            rule.Id.ToString(), EquipmentCommandSource.Interlock,
+            item.Arming ? EquipmentControlKind.Arming : EquipmentControlKind.Control, rule.Name)));
+        foreach (RuleNotice notice in step.Notices)
+        {
+            if (notice.Level is not string level)
+            {
+                // 只寫操作紀錄的動作
+                if (notice.OnTrue)
+                {
+                    await LogAsync(database, rule, "written", null, notice.Text, token);
+                }
+
+                continue;
+            }
+
+            if (notice.OnTrue)
+            {
+                await alarms.RaiseAsync(Alarm(rule, entry.Graph, notice.NodeId, level, notice.Text), token);
+            }
+            else
+            {
+                await alarms.RecoverAsync(AlarmRuleId(rule.Id, notice.NodeId), token);
+            }
+        }
     }
 
     /// <summary>寫入規則本身的操作紀錄（紀錄動作與未執行原因），不產生警報。</summary>
@@ -273,6 +292,9 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Equipment interlock processing failed.")]
     private static partial void LogProcessingFailed(ILogger logger, Exception error);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Interlock rule {RuleId} could not be processed.")]
+    private static partial void LogRuleFailed(ILogger logger, Exception error, Guid ruleId);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Interlock rule {RuleId} has an unreadable definition.")]
     private static partial void LogUnreadableRule(ILogger logger, Exception error, Guid ruleId);
