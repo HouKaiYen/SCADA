@@ -21,13 +21,14 @@ import {
   vi,
 } from 'vitest';
 import { createQueryClient, toApiError } from '@/shared/api';
-import { importProjectFile } from '../api/config-versions';
+import { downloadProjectFile, importProjectFile } from '../api/config-versions';
 import { ConfigVersionsPage } from './ConfigVersionsPage';
 
 // jsdom 的檔案不能由測試的 fetch 送出；上傳與檢查由 config-versions.mjs 端到端驗證
 vi.mock('../api/config-versions', async (original) => ({
   ...(await original<object>()),
   importProjectFile: vi.fn(),
+  downloadProjectFile: vi.fn(),
 }));
 
 const server = setupServer();
@@ -164,10 +165,12 @@ it('退回失敗時顯示伺服器說明的原因', async () => {
 
 it('可下載專案檔；匯入後說明尚未套用，壞檔顯示原因', async () => {
   open();
-  const link = (await row('通訊與設備完成')).getByRole('link', {
-    name: '下載',
-  });
+  fireEvent.click(
+    (await row('通訊與設備完成')).getByRole('button', { name: '下載…' }),
+  );
+  const link = screen.getByRole('link', { name: '下載（不含攝影機密碼）' });
   expect(link.getAttribute('href')).toBe('/api/config/versions/b/file');
+  expect(screen.getByText(/還原後須重新輸入攝影機密碼/)).toBeTruthy();
   const pick = () =>
     fireEvent.change(screen.getByLabelText('匯入專案檔…'), {
       target: { files: [new File(['x'], '案場.zip')] },
@@ -187,6 +190,72 @@ it('可下載專案檔；匯入後說明尚未套用，壞檔顯示原因', asyn
   expect((await screen.findByRole('status')).textContent).toBe(
     '已匯入「另一台主機」。目前的設定沒有改變，要套用請按「退回這一版」。',
   );
+});
+
+it('下載含攝影機密碼的專案檔前，檢查專案檔密碼', async () => {
+  open();
+  fireEvent.click(
+    (await row('通訊與設備完成')).getByRole('button', { name: '下載…' }),
+  );
+  const type = (password: string, again: string) => {
+    fireEvent.change(screen.getByLabelText('專案檔密碼'), {
+      target: { value: password },
+    });
+    fireEvent.change(screen.getByLabelText('再輸入一次'), {
+      target: { value: again },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: '下載（含攝影機密碼）' }),
+    );
+  };
+  type('short', 'short');
+  expect(screen.getByRole('alert').textContent).toContain('至少 8 個字元');
+  type('project-2026', 'project-2027');
+  expect(screen.getByRole('alert').textContent).toContain('兩次輸入的密碼不同');
+  expect(downloadProjectFile).not.toHaveBeenCalled();
+  type('project-2026', 'project-2026');
+  expect(
+    await screen.findByText('已下載「通訊與設備完成」的專案檔。'),
+  ).toBeTruthy();
+  expect(vi.mocked(downloadProjectFile).mock.calls[0]).toMatchObject([
+    { id: 'b' },
+    'project-2026',
+  ]);
+  expect(screen.queryByLabelText('專案檔密碼')).toBeNull();
+});
+
+it('匯入含攝影機密碼的專案檔：可重新輸入密碼，或不帶密碼匯入', async () => {
+  const locked = (message: string) =>
+    toApiError(400, { errors: { password: [message] } });
+  const importing = vi.mocked(importProjectFile);
+  importing
+    .mockReset()
+    .mockRejectedValueOnce(locked('請輸入匯出時設定的專案檔密碼'))
+    .mockRejectedValueOnce(locked('專案檔密碼不正確'))
+    .mockResolvedValueOnce('另一台主機');
+  open();
+  const file = new File(['x'], '案場.zip');
+  fireEvent.change(await screen.findByLabelText('匯入專案檔…'), {
+    target: { files: [file] },
+  });
+  expect((await screen.findByRole('alert')).textContent).toContain('請輸入');
+  fireEvent.change(screen.getByLabelText('專案檔密碼'), {
+    target: { value: 'wrong' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: '匯入' }));
+  expect(await screen.findByText('專案檔密碼不正確')).toBeTruthy();
+  const skip = screen.getByRole<HTMLButtonElement>('button', {
+    name: '忘記密碼，不帶攝影機密碼匯入',
+  });
+  await waitFor(() => expect(skip.disabled).toBe(false));
+  fireEvent.click(skip);
+  expect(await screen.findByText(/已匯入「另一台主機」/)).toBeTruthy();
+  expect(importing.mock.calls).toEqual([
+    [file, undefined],
+    [file, { password: 'wrong' }],
+    [file, { withoutPasswords: true }],
+  ]);
+  expect(screen.queryByLabelText('專案檔密碼')).toBeNull();
 });
 
 it('刪除手動版本', async () => {

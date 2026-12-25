@@ -1808,6 +1808,10 @@ export interface paths {
         content: {
           'application/x-www-form-urlencoded': {
             file?: components['schemas']['IFormFile'];
+          } & {
+            password?: string;
+          } & {
+            withoutPasswords?: boolean;
           };
         };
       };
@@ -1947,6 +1951,47 @@ export interface paths {
     };
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/config/versions/{id}/file-exports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ProjectFileExportInput'];
+          'text/json': components['schemas']['ProjectFileExportInput'];
+          'application/*+json': components['schemas']['ProjectFileExportInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
     delete?: never;
     options?: never;
     head?: never;
@@ -6843,6 +6888,9 @@ export interface components {
     };
     PointTableControllerImportPatch: {
       status: null | string;
+    };
+    ProjectFileExportInput: {
+      password: null | string;
     };
     ProtocolPointBindingControllerEditOfBacnetAddress: {
       expectedAddress:

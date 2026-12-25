@@ -6,6 +6,7 @@ internal static class ConfigVersionsModule
     {
         services.AddScoped<ConfigSnapshot>();
         services.AddScoped<ProjectFile>();
+        services.AddSingleton<ProjectPasswords>();
         services.AddScoped<ConfigVersionService>();
     }
 }

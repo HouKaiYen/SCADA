@@ -12,7 +12,7 @@ namespace Scada.Server.Modules.ConfigVersions;
 
 /// <summary>工程設定版本的儲存、清單、刪除與整份退回。</summary>
 internal sealed partial class ConfigVersionService(ScadaDbContext database, ConfigSnapshot snapshot, AlarmRuleRemoval alarmRules,
-    ScreenPointCache screens, IRealtimeUpdates updates, TimeProvider clock, ILogger<ConfigVersionService> logger)
+    ScreenPointCache screens, ProjectPasswords passwords, IRealtimeUpdates updates, TimeProvider clock, ILogger<ConfigVersionService> logger)
 {
     private const int MaxNameLength = 100;
     private const int MaxNoteLength = 500;
@@ -20,6 +20,9 @@ internal sealed partial class ConfigVersionService(ScadaDbContext database, Conf
 
     internal sealed record VersionInput(string? Name, string? Note);
     internal sealed record RestorationInput(Guid? VersionId);
+
+    /// <summary>Password 為專案檔密碼；WithoutPasswords 為不帶攝影機密碼匯入。</summary>
+    internal sealed record ImportInput(Stream? File, string? Password, bool WithoutPasswords);
 
     private sealed record VersionView(Guid Id, string Name, string? Note, string Kind, string SavedBy, DateTime SavedAt,
         bool Compatible);
@@ -62,14 +65,28 @@ internal sealed partial class ConfigVersionService(ScadaDbContext database, Conf
             ? OperationResult.Missing : OperationResult.Applied;
 
     /// <summary>把專案檔匯入成一個版本；不影響目前的設定，要套用時再退回。</summary>
-    public async Task<OperationResult> ImportAsync(Stream? file, string user, CancellationToken token)
+    public async Task<OperationResult> ImportAsync(ImportInput input, string user, CancellationToken token)
     {
         DateTimeOffset now = clock.GetUtcNow();
-        if (file is null || await ProjectFile.ReadAsync(file, await snapshot.StructureAsync(token), now, token) is not { } project)
+        if (input.File is null || await ProjectFile.ReadAsync(input.File, await snapshot.StructureAsync(token), now, token) is not { } project)
         {
             ValidationFailure failure = new();
             failure.Add("file", "這不是專案檔，或檔案已損壞、不完整。");
             return OperationResult.Rejected(failure);
+        }
+
+        string? cameraPasswords = null;
+        if (project.CameraPasswords is { } sealedPasswords && !input.WithoutPasswords)
+        {
+            cameraPasswords = string.IsNullOrEmpty(input.Password) ? null
+                : passwords.Open(sealedPasswords, input.Password, project.ContentHash);
+            if (cameraPasswords is null)
+            {
+                ValidationFailure failure = new();
+                failure.Add("password", string.IsNullOrEmpty(input.Password)
+                    ? "這個專案檔含攝影機密碼，請輸入匯出時設定的專案檔密碼。" : "專案檔密碼不正確。");
+                return OperationResult.Rejected(failure);
+            }
         }
 
         ProjectFile.Manifest manifest = project.Manifest;
@@ -83,7 +100,8 @@ internal sealed partial class ConfigVersionService(ScadaDbContext database, Conf
             SavedBy = user,
             SavedAt = now.UtcDateTime,
             Structure = manifest.Structure!,
-            Content = project.Content
+            Content = project.Content,
+            CameraPasswords = cameraPasswords
         };
         Guid[] plans = [.. project.Plans.Select(plan => plan.Id)];
         Guid[] stored = await database.Set<SitePlan>().Where(plan => plans.Contains(plan.Id)).Select(plan => plan.Id).ToArrayAsync(token);
@@ -128,6 +146,7 @@ internal sealed partial class ConfigVersionService(ScadaDbContext database, Conf
             await alarmRules.RemoveAsync(await snapshot.RemovedAsync("scada_alarm_rules", target.Id, token), token);
             await database.RemoveSamplesAsync(await snapshot.RemovedAsync("scada_points", target.Id, token), token);
             await snapshot.ReplaceAsync(token);
+            await snapshot.RestorePasswordsAsync(target.Id, token);
             await transaction.CommitAsync(token);
         }
         catch (PostgresException error)

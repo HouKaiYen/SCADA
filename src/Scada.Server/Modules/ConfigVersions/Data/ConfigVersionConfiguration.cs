@@ -31,5 +31,7 @@ internal sealed class ConfigVersionConfiguration : IEntityTypeConfiguration<Conf
             .HasComment("儲存當時設定資料表的結構版號，與目前不同時不可退回");
         entity.Property(item => item.Content).HasColumnName("content").HasColumnType("jsonb")
             .HasComment("各設定資料表的內容；不含密碼、歷史讀值與事件");
+        entity.Property(item => item.CameraPasswords).HasColumnName("camera_passwords").HasColumnType("jsonb")
+            .HasComment("以本機金鑰加密的攝影機密碼（資料表:識別碼 對應密文）；較早儲存的版本為空");
     }
 }

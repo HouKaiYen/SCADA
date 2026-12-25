@@ -6,12 +6,15 @@ import { LoadError, LoadingBlock } from '@/shared/ui';
 import {
   configVersionsQuery,
   deleteConfigVersion,
+  downloadProjectFile,
   importProjectFile,
   projectFileUrl,
   restoreConfigVersion,
   saveConfigVersion,
   type ConfigVersion,
+  type ImportPasswords,
 } from '../api/config-versions';
+import { ProjectExportForm, ProjectImportForm } from './ProjectPasswordForm';
 import './config-versions.css';
 
 const timeOf = (value: string) =>
@@ -28,6 +31,9 @@ export function ConfigVersionsPage() {
   const [note, setNote] = useState('');
   const [notice, setNotice] = useState('');
   const [problem, setProblem] = useState('');
+  const [exporting, setExporting] = useState<ConfigVersion>();
+  /** 等待輸入專案檔密碼的檔案 */
+  const [locked, setLocked] = useState<{ file: File; problem: string }>();
 
   const change = useMutation({
     mutationFn: async ({
@@ -67,16 +73,37 @@ export function ConfigVersionsPage() {
     });
   }
 
-  function importFile(file: File) {
-    let name = '';
+  function importFile(file: File, passwords?: ImportPasswords) {
+    let name: string | undefined;
     change.mutate({
       run: async () => {
-        name = await importProjectFile(file);
+        try {
+          name = await importProjectFile(file, passwords);
+          setLocked(undefined);
+        } catch (error) {
+          const needed = allMessages(error).find(
+            ({ path }) => path === 'password',
+          );
+          setLocked(needed && { file, problem: needed.message });
+          if (!needed) throw error;
+        }
       },
-      done: () =>
-        setNotice(
-          `已匯入「${name}」。目前的設定沒有改變，要套用請按「退回這一版」。`,
-        ),
+      done: () => {
+        if (name !== undefined)
+          setNotice(
+            `已匯入「${name}」。目前的設定沒有改變，要套用請按「退回這一版」。`,
+          );
+      },
+    });
+  }
+
+  function download(version: ConfigVersion, password: string) {
+    change.mutate({
+      run: () => downloadProjectFile(version, password),
+      done: () => {
+        setExporting(undefined);
+        setNotice(`已下載「${version.name}」的專案檔。`);
+      },
     });
   }
 
@@ -134,7 +161,7 @@ export function ConfigVersionsPage() {
       <section className="panel" aria-labelledby="version-save">
         <h2 id="version-save">儲存目前的設定</h2>
         <p>
-          做到一個階段就存一版，之後可以整份退回。包含頁面、通訊、設備點位、警報、圖控、攝影機、排程連動與能源設定；不含帳號角色、授權、密碼、歷史讀值與事件。
+          做到一個階段就存一版，之後可以整份退回。包含頁面、通訊、設備點位、警報、圖控、攝影機、排程連動與能源設定；不含帳號角色、授權、歷史讀值與事件。
         </p>
         <form className="versions__form" onSubmit={save}>
           <label>
@@ -161,6 +188,26 @@ export function ConfigVersionsPage() {
         {message && !problem && <p role="status">{message}</p>}
         {problem && <p role="alert">{problem}</p>}
       </section>
+      {exporting && (
+        <ProjectExportForm
+          key={exporting.id}
+          versionName={exporting.name}
+          plainUrl={projectFileUrl(exporting.id)}
+          busy={busy}
+          onDownload={(password) => download(exporting, password)}
+          onClose={() => setExporting(undefined)}
+        />
+      )}
+      {locked && (
+        <ProjectImportForm
+          fileName={locked.file.name}
+          problem={locked.problem}
+          busy={busy}
+          onImport={(password) => importFile(locked.file, { password })}
+          onSkip={() => importFile(locked.file, { withoutPasswords: true })}
+          onClose={() => setLocked(undefined)}
+        />
+      )}
       <section className="panel" aria-labelledby="version-list">
         <div className="versions__head">
           <h2 id="version-list">版本清單</h2>
@@ -213,13 +260,13 @@ export function ConfigVersionsPage() {
                       >
                         退回這一版
                       </button>
-                      <a
-                        className="versions__download"
-                        href={projectFileUrl(version.id)}
-                        download
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setExporting(version)}
                       >
-                        下載
-                      </a>
+                        下載…
+                      </button>
                       {version.kind === 'manual' && (
                         <button
                           type="button"
@@ -240,7 +287,7 @@ export function ConfigVersionsPage() {
           </>
         )}
         <p>
-          搬到另一台電腦：先儲存版本並按「下載」，到另一台電腦按「匯入專案檔…」，再對該版本按「退回這一版」套用。專案檔包含設備、點位、圖控與平面圖；帳號、角色權限、授權、攝影機密碼與歷史資料不在內，須在另一台電腦重新設定。
+          搬到另一台電腦：先儲存版本並按「下載」，到另一台電腦按「匯入專案檔…」，再對該版本按「退回這一版」套用。專案檔包含設備、點位、圖控與平面圖；下載時設定專案檔密碼，攝影機密碼也會加密帶過去。帳號、角色權限、授權與歷史資料不在內，須在另一台電腦重新設定。
         </p>
       </section>
     </div>

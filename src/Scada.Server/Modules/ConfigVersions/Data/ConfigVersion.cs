@@ -18,4 +18,7 @@ internal sealed class ConfigVersion
 
     /// <summary>各設定資料表的全部內容（資料表名稱對應資料列）。</summary>
     public string Content { get; init; } = "{}";
+
+    /// <summary>以本機金鑰加密的攝影機密碼（「資料表:識別碼」對應密文）；較早儲存的版本為 null。</summary>
+    public string? CameraPasswords { get; init; }
 }

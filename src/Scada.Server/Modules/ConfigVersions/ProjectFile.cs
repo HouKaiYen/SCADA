@@ -10,9 +10,9 @@ namespace Scada.Server.Modules.ConfigVersions;
 
 /// <summary>
 /// 專案檔：把一個設定版本連同平面圖存成 ZIP，供另一台主機匯入成版本後退回。內容只在記憶體中檢查，不解壓到磁碟；
-/// 清單以外的項目、檢查碼不符、缺少資料表或圖檔時整份拒絕。檔案不含密碼。
+/// 清單以外的項目、檢查碼不符、缺少資料表或圖檔時整份拒絕。攝影機密碼只在設定專案檔密碼時加密帶出。
 /// </summary>
-internal sealed class ProjectFile(ScadaDbContext database)
+internal sealed class ProjectFile(ScadaDbContext database, ProjectPasswords passwords)
 {
     public const long MaxBytes = 1024L * 1024 * 1024;
     private const int MaxContentBytes = 200 * 1024 * 1024;
@@ -21,6 +21,8 @@ internal sealed class ProjectFile(ScadaDbContext database)
     private const int FormatVersion = 1;
     private const string ManifestEntry = "manifest.json";
     private const string ContentEntry = "content.json";
+    private const string PasswordsEntry = "camera-passwords.json";
+    private const int MaxPasswordsBytes = 10 * 1024 * 1024;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
     internal sealed record Manifest(string? Format, int FormatVersion, string? Name, string? Note, string? SavedBy,
@@ -28,12 +30,39 @@ internal sealed class ProjectFile(ScadaDbContext database)
 
     internal sealed record Plan(Guid Id, string? Name, string? Sha256);
 
-    internal sealed record Contents(Manifest Manifest, string Content, SitePlan[] Plans);
+    /// <summary>CameraPasswords 為仍以專案檔密碼加密的攝影機密碼，沒有帶出時為 null。</summary>
+    internal sealed record Contents(Manifest Manifest, string Content, byte[] ContentHash, SitePlan[] Plans, byte[]? CameraPasswords);
+
+    internal sealed record ExportInput(string? Password);
 
     private static string PlanEntry(Guid id) => $"plans/{id}";
 
+    /// <summary>檢查匯出時設定的專案檔密碼；版本不存在時為 null。</summary>
+    public async Task<ValidationFailure?> ValidateAsync(Guid versionId, string? password, CancellationToken token)
+    {
+        bool[] saved = await database.Set<ConfigVersion>().Where(item => item.Id == versionId)
+            .Select(item => item.CameraPasswords != null).ToArrayAsync(token);
+        if (saved.Length == 0)
+        {
+            return null;
+        }
+
+        ValidationFailure failure = new();
+        if (password is not { Length: >= ProjectPasswords.MinLength and <= ProjectPasswords.MaxLength })
+        {
+            failure.Add("password", $"專案檔密碼須為 {ProjectPasswords.MinLength} 到 {ProjectPasswords.MaxLength} 個字元");
+        }
+
+        if (!saved[0])
+        {
+            failure.Add("password", "這個版本是較早儲存的，沒有攝影機密碼；請重新存一版再下載。");
+        }
+
+        return failure;
+    }
+
     /// <summary>寫成暫存檔後回傳可讀取的串流，關閉時自動刪除；版本不存在時為 null。</summary>
-    public async Task<(string Name, Stream File)?> WriteAsync(Guid versionId, CancellationToken token)
+    public async Task<(string Name, Stream File)?> WriteAsync(Guid versionId, string? password, CancellationToken token)
     {
         ConfigVersion? version = await database.Set<ConfigVersion>().AsNoTracking()
             .SingleOrDefaultAsync(item => item.Id == versionId, token);
@@ -46,7 +75,7 @@ internal sealed class ProjectFile(ScadaDbContext database)
             FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.DeleteOnClose | FileOptions.Asynchronous);
         try
         {
-            await WriteAsync(file, version, token);
+            await WriteAsync(file, version, password, token);
             file.Position = 0;
         }
         catch
@@ -60,11 +89,17 @@ internal sealed class ProjectFile(ScadaDbContext database)
         return ($"SCADA專案-{name}-{date}.zip", file);
     }
 
-    private async Task WriteAsync(FileStream file, ConfigVersion version, CancellationToken token)
+    private async Task WriteAsync(FileStream file, ConfigVersion version, string? password, CancellationToken token)
     {
         await using ZipArchive archive = new(file, ZipArchiveMode.Create, leaveOpen: true);
         byte[] content = JsonSerializer.SerializeToUtf8Bytes(JsonElement.Parse(version.Content));
         await AddAsync(archive, ContentEntry, content, CompressionLevel.Optimal, token);
+        if (password is not null && version.CameraPasswords is { } stored)
+        {
+            byte[] protectedPasswords = passwords.Seal(stored, password, SHA256.HashData(content));
+            await AddAsync(archive, PasswordsEntry, protectedPasswords, CompressionLevel.NoCompression, token);
+        }
+
         List<Plan> plans = [];
         Guid[] used = await database.Set<ConfigVersionPlan>().Where(item => item.VersionId == version.Id)
             .Select(item => item.PlanId).ToArrayAsync(token);
@@ -95,6 +130,12 @@ internal sealed class ProjectFile(ScadaDbContext database)
             }
 
             HashSet<string> expected = [ManifestEntry, ContentEntry, .. plans.Select(plan => PlanEntry(plan.Id))];
+            bool hasPasswords = archive.GetEntry(PasswordsEntry) is not null;
+            if (hasPasswords)
+            {
+                expected.Add(PasswordsEntry);
+            }
+
             if (archive.Entries.Count != expected.Count || !archive.Entries.All(entry => expected.Contains(entry.FullName)))
             {
                 return null;
@@ -120,7 +161,8 @@ internal sealed class ProjectFile(ScadaDbContext database)
                     read.Width, read.Height, image, now));
             }
 
-            return new Contents(manifest, System.Text.Encoding.UTF8.GetString(content), [.. images]);
+            return new Contents(manifest, System.Text.Encoding.UTF8.GetString(content), SHA256.HashData(content), [.. images],
+                hasPasswords ? await ReadAsync(archive, PasswordsEntry, MaxPasswordsBytes, token) : null);
         }
         catch (Exception error) when (error is InvalidDataException or JsonException or EndOfStreamException
             or ArgumentOutOfRangeException)

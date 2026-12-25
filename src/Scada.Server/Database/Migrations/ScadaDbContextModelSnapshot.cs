@@ -1233,6 +1233,11 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("id")
                         .HasComment("版本識別碼");
 
+                    b.Property<string>("CameraPasswords")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("camera_passwords")
+                        .HasComment("以本機金鑰加密的攝影機密碼（資料表:識別碼 對應密文）；較早儲存的版本為空");
+
                     b.Property<string>("Content")
                         .IsRequired()
                         .HasColumnType("jsonb")

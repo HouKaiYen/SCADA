@@ -67,6 +67,15 @@ internal sealed class ConfigSnapshot(ScadaDbContext database)
         await UseVersionAsync(version.Id, token);
         await database.Database.ExecuteSqlRawAsync(Export, token);
         await database.Database.ExecuteSqlAsync($"""
+            UPDATE scada_config_versions SET camera_passwords = (
+                SELECT coalesce(jsonb_object_agg(key, protected_password), jsonb_build_object()) FROM (
+                    SELECT 'scada_cameras:' || id AS key, protected_password FROM scada_cameras
+                    UNION ALL
+                    SELECT 'scada_elevator_cameras:' || equipment_id, protected_password FROM scada_elevator_cameras
+                ) AS camera WHERE protected_password IS NOT NULL)
+            WHERE id = {version.Id}
+            """, token);
+        await database.Database.ExecuteSqlAsync($"""
             INSERT INTO scada_config_version_plans (version_id, plan_id)
             SELECT DISTINCT {version.Id}::uuid, plan_id FROM site_pages WHERE plan_id IS NOT NULL
             """, token);
@@ -99,6 +108,19 @@ internal sealed class ConfigSnapshot(ScadaDbContext database)
 
     /// <summary>以版本的內容整份取代目前的設定；須在 <see cref="LockAsync"/> 之後、同一筆交易內呼叫。</summary>
     public Task ReplaceAsync(CancellationToken token) => database.Database.ExecuteSqlRawAsync(Replace, token);
+
+    /// <summary>退回時重新建立的攝影機沒有密碼，以版本保存的密碼補上；仍有密碼的攝影機不變。</summary>
+    public Task RestorePasswordsAsync(Guid versionId, CancellationToken token) => database.Database.ExecuteSqlAsync($"""
+        WITH saved AS MATERIALIZED (
+            SELECT entry.key, entry.value FROM scada_config_versions AS version, jsonb_each_text(version.camera_passwords) AS entry
+            WHERE version.id = {versionId}
+        ), cameras AS (
+            UPDATE scada_cameras AS camera SET protected_password = saved.value FROM saved
+            WHERE saved.key = 'scada_cameras:' || camera.id AND camera.protected_password IS NULL
+        )
+        UPDATE scada_elevator_cameras AS camera SET protected_password = saved.value FROM saved
+        WHERE saved.key = 'scada_elevator_cameras:' || camera.equipment_id AND camera.protected_password IS NULL
+        """, token);
 
     private async Task UseVersionAsync(Guid versionId, CancellationToken token)
     {

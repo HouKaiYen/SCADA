@@ -31,8 +31,37 @@ export const deleteConfigVersion = (id: string) =>
 /** 專案檔的下載位址：版本連同平面圖，供另一台主機匯入。 */
 export const projectFileUrl = (id: string) => `/api/config/versions/${id}/file`;
 
+/** 下載含攝影機密碼的專案檔，攝影機密碼以專案檔密碼加密。 */
+export async function downloadProjectFile(
+  version: ConfigVersion,
+  password: string,
+) {
+  const content = await send(
+    api.POST('/api/config/versions/{id}/file-exports', {
+      params: { path: { id: version.id } },
+      body: { password },
+      parseAs: 'blob',
+    }),
+  );
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(content as Blob);
+  link.download = `SCADA專案-${version.name.replace(/[\\/:*?"<>|]/g, '_')}.zip`;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+export type ImportPasswords = {
+  /** 匯出時設定的專案檔密碼 */
+  readonly password?: string;
+  /** 不帶攝影機密碼匯入其他設定 */
+  readonly withoutPasswords?: boolean;
+};
+
 /** 把專案檔匯入成一個版本，不影響目前的設定；回傳版本名稱。 */
-export async function importProjectFile(file: File): Promise<string> {
+export async function importProjectFile(
+  file: File,
+  passwords: ImportPasswords = {},
+): Promise<string> {
   const body: unknown = await send(
     api.POST('/api/config/version-imports', {
       // 檔案由 bodySerializer 以 multipart 送出，型別文件只描述了表單欄位
@@ -40,6 +69,8 @@ export async function importProjectFile(file: File): Promise<string> {
       bodySerializer: () => {
         const form = new FormData();
         form.append('file', file);
+        if (passwords.password) form.append('password', passwords.password);
+        if (passwords.withoutPasswords) form.append('withoutPasswords', 'true');
         return form;
       },
     }),
