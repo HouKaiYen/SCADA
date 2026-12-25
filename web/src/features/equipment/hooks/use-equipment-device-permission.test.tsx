@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DeviceCard } from '@/shared/floor-plan';
+import { DeviceCard, summarizeDevice } from '@/shared/floor-plan';
 import { applyArming, applyReadings } from '../api/equipment-store';
 import { emptyAlarm, type EquipmentData } from '../model/equipment';
 import type { ControlPermission } from '../model/control-permission';
@@ -65,6 +65,25 @@ function Card({ permission }: { permission: ControlPermission }) {
     />
   );
 }
+
+it.each([true, false])(
+  '可控制的點位離線時設備標示離線，與帳號有沒有控制權限無關（%s）',
+  (allowed) => {
+    applyReadings({ run: 1, ir: 0 }, ['set']);
+    const { result } = renderHook(() =>
+      useEquipmentDevice({
+        equipment: data.equipment[0]!,
+        data,
+        permission: { point: () => allowed, arming: () => allowed },
+        controlSummary: () => null,
+        armingControl: true,
+      }),
+    );
+    const { offline, badge } = summarizeDevice(result.current);
+    expect(offline).toBe(1);
+    expect(badge).toEqual({ type: 'offline' });
+  },
+);
 
 describe('設備卡片依權限顯示控制', () => {
   it('沒有控制權限時不顯示任何控制，仍顯示目前的值', () => {

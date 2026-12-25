@@ -113,12 +113,12 @@ export function useBoardView(
       return {
         status: count
           ? `${count} 則警報`
-          : summary.offline.length
+          : summary.offline
             ? '有點位離線'
             : run
               ? displayValue(run, monitored.valueOf(run))
               : '正常',
-        tone: tone === 'normal' && summary.offline.length ? 'offline' : tone,
+        tone: tone === 'normal' && summary.offline ? 'offline' : tone,
         pending,
         marker: { ...summary.icon, frame: summary.frame, badge: summary.badge },
         device,
