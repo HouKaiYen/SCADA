@@ -36,3 +36,9 @@ it('單點標記只含該點位，圖示取自點位，不與設備標記共用�
 it('點位不在卡片上（例如可控制點位）時不建立標記', () => {
   expect(pointMarker(pump, 'command')).toBeUndefined();
 });
+
+it('單點標記不計入設備其他離線的可控制點位', () => {
+  expect(
+    pointMarker({ ...pump, offlineControls: 2 }, 'fault')?.offlineControls,
+  ).toBeUndefined();
+});
