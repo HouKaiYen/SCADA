@@ -46,35 +46,18 @@ internal static class TariffCatalog
 
     public static readonly int[] Calibers = [13, 20, 25, 40, 50, 75, 100, 150];
 
-    private static readonly string[] ElectricPlans =
-        ["lamp-flat", "lamp-two", "lamp-three", "low-flat", "low-two", "high-two", "high-three"];
-
     private static readonly string[] WaterPlans = ["twc", "tpe"];
 
     /// <summary>全部方案，依電價、水價的顯示順序。</summary>
-    public static string[] AllPlans => [.. ElectricPlans, .. WaterPlans];
+    public static string[] AllPlans => [.. TariffBuiltInRates.Plans.Keys];
 
     /// <summary>方案的單價項目；不在清單內的方案回傳 null。</summary>
-    public static string[]? RateItems(string planId) => planId switch
-    {
-        "lamp-flat" => Seasonal("basic", "tier1", "tier2", "tier3", "tier4"),
-        "lamp-two" or "low-two" or "high-two" => Seasonal("basic", "peak", "off"),
-        // 三段式非夏月沒有尖峰時段
-        "lamp-three" or "high-three" => ["basic.summer", "basic.other", "peak.summer", .. Seasonal("half", "off")],
-        "low-flat" => Seasonal("basic", "energy"),
-        "twc" => WaterItemsOf(4),
-        "tpe" => WaterItemsOf(5),
-        _ => null
-    };
+    public static string[]? RateItems(string planId) =>
+        TariffBuiltInRates.Plans.TryGetValue(planId, out (string Item, decimal Amount)[]? rates)
+            ? [.. rates.Select(rate => rate.Item)]
+            : null;
 
-    private static string[] WaterItemsOf(int tiers) =>
-        [.. Enumerable.Range(1, tiers).Select(tier => $"tier{tier}"),
-            .. Calibers.Select(caliber => $"basic.{caliber}"), "levy.conservation", "levy.sewage"];
-
-    private static string[] Seasonal(params string[] names) =>
-        [.. names.SelectMany(name => new[] { $"{name}.summer", $"{name}.other" })];
-
-    public static string[] Plans(string kind) => kind == MeterCatalog.Water ? WaterPlans : ElectricPlans;
+    public static string[] Plans(string kind) => kind == MeterCatalog.Water ? WaterPlans : [.. AllPlans.Except(WaterPlans)];
 
     public static string[] DefaultShown(string kind) => kind == MeterCatalog.Water ? ["twc"] : ["high-two", "high-three"];
 }

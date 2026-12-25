@@ -106,6 +106,9 @@ async function verifyEnergyHistory(client, url, administrator) {
     // 最高需量：每 15 分鐘的平均功率（虛擬電表為成員相加）中最高的一段
     if (at(-1, 30) >= new Date(billing.from))
       assert.deepEqual([billing.maxDemand.kw, Date.parse(billing.maxDemand.at)], [33, at(-1, 30).getTime()]);
+    // 逐時的最高需量，供分時段判斷超約
+    if (at(-1) >= new Date(billing.from))
+      assert.equal(billing.hours.find(entry => Date.parse(entry.at) === at(-1).getTime())?.maxKw, 33);
     const water = await read('/api/billing-usages/water');
     assert.deepEqual([water.hours, water.maxDemand], [[], null]);
 

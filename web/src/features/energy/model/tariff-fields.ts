@@ -1,4 +1,5 @@
-import { bandNames, plans, type Band, type Plan } from './tariffs';
+import { bandNames, bands } from './tariff-calendar';
+import { plans, type Plan } from './tariffs';
 import { calibers, waterPlans, type WaterPlan } from './water-tariffs';
 
 /** 費率表的一列；items 依欄位順序，null 表示該欄沒有這個單價。 */
@@ -25,31 +26,47 @@ const seasonal = (label: string, unit: string, name: string): RateRow => ({
   items: [`${name}.summer`, `${name}.other`],
 });
 
-function electricRows({ basic, energy }: Plan): RateRow[] {
-  const rows = [
-    seasonal('基本電費', basic === 'kW' ? '元／瓩·月' : '元／戶·月', 'basic'),
-  ];
+function electricRows({ basic, household, energy }: Plan): RateRow[] {
+  const perKw = '元／瓩·月';
+  const perMonth = '元／戶·月';
   const unit = '元／度';
-  if (energy.type === 'flat') rows.push(seasonal('流動電費', unit, 'energy'));
-  else if (energy.type === 'tiered')
-    rows.push(
-      ...energy.tiers.map((upTo, index) =>
-        seasonal(tierLabel(index, upTo), unit, `tier${index + 1}`),
-      ),
+  if (energy.type === 'tiered')
+    return energy.tiers.map((upTo, index) =>
+      seasonal(tierLabel(index, upTo), unit, `tier${index + 1}`),
     );
-  else {
-    const three = energy.schedule === 'three';
-    const bands: Band[] = three ? ['peak', 'half', 'off'] : ['peak', 'off'];
+  const contract = basic === 'kW';
+  const rows = [
+    seasonal(
+      contract ? '經常契約' : '基本電費',
+      contract ? perKw : perMonth,
+      'basic',
+    ),
+  ];
+  if (energy.type === 'flat')
+    return [...rows, seasonal('流動電費', unit, 'energy')];
+  const three = energy.schedule === 'three';
+  if (contract) {
+    if (three) rows.push(seasonal('半尖峰契約', perKw, 'basicHalf'));
+    rows.push(seasonal('離峰與週六半尖峰契約', perKw, 'basicOff'));
+  }
+  if (household) rows.push(seasonal('每戶基本電費', perMonth, 'household'));
+  for (const band of bands) {
+    if (band === 'half' && !three) continue;
+    if (band === 'sat' && !energy.saturdayHalf) continue;
+    const row = seasonal(bandNames[band], unit, band);
+    // 三段式非夏月沒有尖峰時段
     rows.push(
-      ...bands.map((band) => {
-        const row = seasonal(bandNames[band], unit, band);
-        // 三段式非夏月沒有尖峰時段
-        return three && band === 'peak'
-          ? { ...row, items: [row.items[0], null] }
-          : row;
-      }),
+      three && band === 'peak' ? { ...row, items: [row.items[0], null] } : row,
     );
   }
+  if (energy.extraAbove)
+    rows.push(
+      seasonal(
+        `超過 ${energy.extraAbove.toLocaleString()} 度加計`,
+        unit,
+        'extra',
+      ),
+    );
   return rows;
 }
 
@@ -66,7 +83,7 @@ const waterRows = ({ tiers, levies }: WaterPlan): RateRow[] => [
   })),
   ...levies.map(({ item, name, basis }) => ({
     label: name,
-    unit: basis === 'usage' ? '% 用水費' : '元／度',
+    unit: basis === 'usage' ? '% 未稅用水費' : '元／度',
     items: [item],
   })),
 ];

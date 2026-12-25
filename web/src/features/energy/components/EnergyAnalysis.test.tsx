@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -114,10 +115,11 @@ const billing = {
   from: '2026-11-30T16:00:00Z',
   to: '2026-12-01T03:00:00Z',
   hours: [
-    { at: '2026-12-01T01:00:00Z', usage: 30 },
-    { at: '2026-12-01T02:00:00Z', usage: null },
+    { at: '2026-12-01T01:00:00Z', usage: 30, maxKw: 262 },
+    // 沒有保存用量但有功率：不計電費，仍用來判斷超約
+    { at: '2026-12-01T02:00:00Z', usage: null, maxKw: 280 },
   ],
-  maxDemand: { at: '2026-12-01T01:15:00Z', kw: 262 },
+  maxDemand: { at: '2026-12-01T02:15:00Z', kw: 280 },
 };
 const ratePlans = (plans = builtPlans) =>
   http.get('*/api/tariff-plans', () => HttpResponse.json(plans));
@@ -140,9 +142,14 @@ it('電價分析使用計費表本月用量與需量卸載的契約容量，缺�
   open({ view: 'cost' });
   expect(await screen.findByText('總表')).toBeTruthy();
   expect(screen.getByText(/契約容量 250 kW/)).toBeTruthy();
-  expect(screen.getByText(/最高需量 262 kW（12\/1 09:15）/)).toBeTruthy();
+  expect(screen.getByText(/最高需量 280 kW（12\/1 10:15）/)).toBeTruthy();
   expect(screen.getByText(/1 小時沒有保存的用量/)).toBeTruthy();
   expect(screen.getAllByRole('row')).toHaveLength(2);
+  // 超出 30 kW：25 kW 按 2 倍、5 kW 按 3 倍
+  const row = screen.getByRole('row', { name: /高壓電力/ });
+  expect(within(row).getByText('10,849')).toBeTruthy();
+  expect(screen.getByText(/台電 2025\/10\/01 起實施的電價表/)).toBeTruthy();
+  expect(screen.getByText(/未計功率因數調整/)).toBeTruthy();
   expect(screen.getByText('採用 2000/01/01 起的費率')).toBeTruthy();
   expect(screen.queryByText(/天數比例/)).toBeNull();
 });

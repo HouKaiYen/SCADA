@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 
@@ -25,7 +27,7 @@ internal sealed class TariffRateService(ScadaDbContext database)
             .Include(item => item.Rates).OrderBy(item => item.EffectiveFrom).ToListAsync(token))
             .ToLookup(item => item.PlanId);
         return [.. TariffCatalog.AllPlans.Select(plan =>
-            View(plan, revisions.GetValueOrDefault(plan), versions[plan]))];
+            View(plan, revisions.GetValueOrDefault(plan), versions[plan].DefaultIfEmpty(BuiltInVersion(plan))))];
     }
 
     /// <summary>versionId 為 null 時新增版本，否則修改該版本。</summary>
@@ -115,10 +117,40 @@ internal sealed class TariffRateService(ScadaDbContext database)
     private async Task<(TariffRatePlan Plan, List<TariffRateVersion> Versions)> LoadAsync(string planId,
         CancellationToken token)
     {
-        TariffRatePlan plan = await database.Set<TariffRatePlan>().SingleAsync(item => item.PlanId == planId, token);
+        TariffRatePlan? plan = await database.Set<TariffRatePlan>().SingleOrDefaultAsync(item => item.PlanId == planId, token);
         List<TariffRateVersion> versions = await database.Set<TariffRateVersion>().Include(item => item.Rates)
             .Where(item => item.PlanId == planId).ToListAsync(token);
+        if (plan is null)
+        {
+            plan = new TariffRatePlan { PlanId = planId };
+            database.Add(plan);
+        }
+
+        if (versions.Count == 0)
+        {
+            TariffRateVersion version = BuiltInVersion(planId);
+            database.Add(version);
+            versions.Add(version);
+        }
+
         return (plan, versions);
+    }
+
+    /// <summary>
+    /// 退回較舊的設定版本後可能沒有後來新增的方案，以內建費率補上。
+    /// 識別碼由方案代碼算出，讀取時顯示的版本到修改時仍是同一個。
+    /// </summary>
+    private static TariffRateVersion BuiltInVersion(string planId)
+    {
+        Guid id = new(SHA256.HashData(Encoding.UTF8.GetBytes($"tariff-built-in:{planId}")).AsSpan(0, 16));
+        return new TariffRateVersion
+        {
+            Id = id,
+            PlanId = planId,
+            EffectiveFrom = TariffBuiltInRates.EffectiveFrom,
+            Rates = [.. TariffBuiltInRates.Plans[planId].Select(rate =>
+                new TariffRate { VersionId = id, Item = rate.Item, Amount = rate.Amount })]
+        };
     }
 
     /// <summary>方案的修訂號加一後儲存；同時有人修改同一方案時回報衝突。</summary>
@@ -177,19 +209,11 @@ internal sealed class TariffRateService(ScadaDbContext database)
         new(planId, revision, [.. versions.Select(version => new TariffRateVersionView(version.Id, version.EffectiveFrom,
             RatesOf(planId, version)))]);
 
-    /// <summary>退回較舊的設定版本後可能缺少後來新增的級距，沿用前一項的單價。</summary>
+    /// <summary>退回較舊的設定版本後可能缺少後來新增的單價項目，以內建金額補上。</summary>
     private static Dictionary<string, decimal> RatesOf(string planId, TariffRateVersion version)
     {
-        Dictionary<string, decimal> rates = version.Rates.ToDictionary(rate => rate.Item, rate => rate.Amount);
-        string[] items = TariffCatalog.RateItems(planId) ?? [];
-        for (int index = 1; index < items.Length; index++)
-        {
-            if (!rates.ContainsKey(items[index]) && rates.TryGetValue(items[index - 1], out decimal previous))
-            {
-                rates[items[index]] = previous;
-            }
-        }
-
-        return rates;
+        Dictionary<string, decimal> saved = version.Rates.ToDictionary(rate => rate.Item, rate => rate.Amount);
+        return TariffBuiltInRates.Plans[planId].ToDictionary(rate => rate.Item,
+            rate => saved.GetValueOrDefault(rate.Item, rate.Amount));
     }
 }

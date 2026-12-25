@@ -57,21 +57,21 @@ const record = async (request: Request) => {
   });
 };
 
-it('每個方案列出生效版本與目前採用者，並標示示範費率', async () => {
+it('每個方案列出生效版本與目前採用者，並註明公告來源', async () => {
   open();
   const high = await card('高壓電力 二段式時間電價');
   expect(within(high).getByText('2000/01/01 起')).toBeTruthy();
   expect(within(high).getByText('2099/01/01 起')).toBeTruthy();
   expect(within(high).getAllByText('目前採用')).toHaveLength(1);
-  expect(screen.getAllByRole('region')).toHaveLength(9);
-  expect(screen.getByText(/尚未核對/)).toBeTruthy();
+  expect(screen.getAllByRole('region')).toHaveLength(15);
+  expect(screen.getByText(/台電 2025\/10\/01 起實施的電價表/)).toBeTruthy();
 });
 
 it('新增版本帶入目前單價，只改有變的部分', async () => {
   server.use(
     http.post('*/api/tariff-plans/high-two/rate-versions', async (info) => {
       await record(info.request);
-      return HttpResponse.json(withTwoVersions[5], { status: 201 });
+      return HttpResponse.json(withTwoVersions[9], { status: 201 });
     }),
   );
   open();
@@ -147,7 +147,7 @@ it('確認後刪除版本；只剩一個版本時不能刪除', async () => {
   server.use(
     http.delete('*/api/tariff-plans/high-two/rate-versions/*', async (info) => {
       await record(info.request);
-      return HttpResponse.json(withTwoVersions[5]);
+      return HttpResponse.json(withTwoVersions[9]);
     }),
   );
   vi.spyOn(window, 'confirm').mockReturnValue(true);

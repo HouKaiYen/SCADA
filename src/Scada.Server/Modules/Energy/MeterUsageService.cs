@@ -13,7 +13,8 @@ internal sealed record MeterUsageItem(Guid Id, string Name, bool Virtual, double
 
 internal sealed record MeterUsageView(DateTime From, DateTime To, MeterUsageItem[] Items);
 
-internal sealed record BillingHour(DateTime At, double? Usage);
+/// <summary>MaxKw 為該小時內最高的 15 分鐘平均功率，沒有功率資料時為 null。</summary>
+internal sealed record BillingHour(DateTime At, double? Usage, double? MaxKw);
 
 /// <summary>本月最高的 15 分鐘平均功率（kW）與該段的開始時間。</summary>
 internal sealed record MaxDemand(DateTime At, double Kw);
@@ -84,25 +85,29 @@ internal sealed class MeterUsageService(ScadaDbContext database, MeterSampleStor
             .Select(item => item.PointId).ToArrayAsync(token);
         TimeSpan hour = TimeSpan.FromHours(1);
         Dictionary<DateTime, double> usage = await samples.IncreasesAsync(points, from, now, hour, from, token);
+        Dictionary<DateTime, double> demands = kind == MeterCatalog.Electric
+            ? await DemandsAsync(subject, from, now, token) : [];
+        Dictionary<DateTime, double> hourly = demands
+            .GroupBy(item => from + hour * ((item.Key - from).Ticks / hour.Ticks))
+            .ToDictionary(group => group.Key, group => group.Max(item => item.Value));
         int count = (int)((now - from).Ticks / hour.Ticks) + 1;
         return OperationResult.Completed(new BillingUsageView(subject.Id, subject.Name, subject.Virtual, from, now,
             [.. Enumerable.Range(0, count).Select(index => from + hour * index)
-                .Select(at => new BillingHour(at, usage.TryGetValue(at, out double value) ? value : null))],
-            kind == MeterCatalog.Electric ? await MaxDemandAsync(subject, from, now, token) : null));
+                .Select(at => new BillingHour(at, usage.TryGetValue(at, out double value) ? value : null,
+                    hourly.TryGetValue(at, out double kw) ? kw : null))],
+            demands.OrderByDescending(item => item.Value).ThenBy(item => item.Key)
+                .Select(item => new MaxDemand(item.Key, item.Value)).FirstOrDefault()));
     }
 
-    /// <summary>台電以每 15 分鐘的平均功率計算需量；各成員相加後取最高的一段，沒有功率資料時為 null。</summary>
-    private async Task<MaxDemand?> MaxDemandAsync(MeterSubject subject, DateTime from, DateTime to, CancellationToken token)
+    /// <summary>台電以每 15 分鐘的平均功率計算需量；各成員相加。</summary>
+    private async Task<Dictionary<DateTime, double>> DemandsAsync(MeterSubject subject, DateTime from, DateTime to,
+        CancellationToken token)
     {
         string power = MeterCatalog.MainItems(MeterCatalog.Electric).Rate;
         Guid[] points = await database.Set<MeterPointItem>()
             .Where(item => subject.Members.Contains(item.EquipmentId) && item.Item == power)
             .Select(item => item.PointId).ToArrayAsync(token);
-        Dictionary<DateTime, double> averages = await samples.AveragesAsync(
-            points, from, to, TimeSpan.FromMinutes(15), from, token);
-        return averages.Count == 0 ? null
-            : averages.OrderByDescending(item => item.Value).ThenBy(item => item.Key)
-                .Select(item => new MaxDemand(item.Key, item.Value)).First();
+        return await samples.AveragesAsync(points, from, to, TimeSpan.FromMinutes(15), from, token);
     }
 
     private async Task<double?> TotalAsync(Guid[] counters, MeterPeriod period, CancellationToken token)

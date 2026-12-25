@@ -41,8 +41,12 @@ export function useTariff(kind: MeterKind) {
 
   const saved = settings.data;
   const current = { ...saved, ...draft };
-  const uses: HourUse[] = usage.data.hours.flatMap(({ at, usage: value }) =>
-    value === null ? [] : [{ time: Date.parse(at), kwh: value }],
+  // 只有功率沒有用量的小時仍保留，用來判斷超約
+  const uses: HourUse[] = usage.data.hours.flatMap(
+    ({ at, usage: value, maxKw }) =>
+      value === null && maxKw === null
+        ? []
+        : [{ time: Date.parse(at), kwh: value ?? 0, kw: maxKw ?? undefined }],
   );
   const plans = rates.data;
   return {
@@ -58,7 +62,7 @@ export function useTariff(kind: MeterKind) {
       !!draft?.billingId && draft.billingId !== saved.effectiveBillingId,
     uses,
     /** 沒有保存用量的小時數，未計入試算 */
-    missingHours: usage.data.hours.length - uses.length,
+    missingHours: usage.data.hours.filter((hour) => hour.usage === null).length,
     now: Date.parse(usage.data.to),
     dirty: draft !== undefined,
     saving,

@@ -23,7 +23,7 @@ export type WaterPlan = {
   readonly name: string;
   /** 每月度數上限（最後一段為 Infinity） */
   readonly tiers: readonly number[];
-  /** 代徵費用：依度數，或依用水費的百分比 */
+  /** 代徵費用：依度數，或依未稅用水費的百分比 */
   readonly levies: readonly WaterLevy[];
 };
 
@@ -50,6 +50,9 @@ export const waterPlans: readonly WaterPlan[] = [
     levies: levies('volume'),
   },
 ];
+
+/** 用水費單價內含 5% 營業稅，代徵費用以未稅金額計算。 */
+const vat = 1.05;
 
 export type WaterBill = {
   readonly plan: WaterPlan;
@@ -103,7 +106,8 @@ export function waterBillOf(
     }
     levyCharge += plan.levies.reduce(
       (sum, { item, basis }) =>
-        sum + version.rates[item] * (basis === 'usage' ? usage / 100 : used),
+        sum +
+        version.rates[item] * (basis === 'usage' ? usage / vat / 100 : used),
       0,
     );
   }

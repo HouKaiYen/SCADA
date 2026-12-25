@@ -5,7 +5,8 @@ import { LoadError, LoadingBlock } from '@/shared/ui';
 import { demandSettingsQuery } from '../api/demand-shedding';
 import { useTariff } from '../hooks/use-tariff';
 import type { Subject } from '../model/energy-analysis';
-import { bandNames, billOf, isSummer, plans } from '../model/tariffs';
+import { bandNames, isSummer } from '../model/tariff-calendar';
+import { billOf, plans } from '../model/tariffs';
 import {
   BillingMeter,
   money,
@@ -24,6 +25,15 @@ const demandTime = (at: string) =>
     minute: '2-digit',
     hour12: false,
   });
+
+/** 高壓以上與表燈、低壓的夏月起迄不同，不一致時分開列出。 */
+function seasonText(now: number) {
+  const name = (supply: 'low' | 'high') =>
+    isSummer(new Date(now), supply) ? '夏月' : '非夏月';
+  return name('low') === name('high')
+    ? name('low')
+    : `表燈與低壓${name('low')}、高壓以上${name('high')}`;
+}
 
 /**
  * 電價分析：只用計費電表（代表台電帳單那一顆）的本月用電，依台電各方案試算。
@@ -54,14 +64,7 @@ export function TariffSection({
   const bills = plans
     .filter(({ id }) => engineering || settings.shownPlanIds.includes(id))
     .map((plan) =>
-      billOf(
-        plan,
-        tariff.versionsOf(plan.id),
-        uses,
-        contractKw,
-        now,
-        maxDemand?.kw,
-      ),
+      billOf(plan, tariff.versionsOf(plan.id), uses, contractKw, now),
     );
   // 少了契約容量時各方案不能互相比較
   const cheapest =
@@ -89,11 +92,12 @@ export function TariffSection({
             {maxDemand
               ? `${money(maxDemand.kw)} kW（${demandTime(maxDemand.at)}）`
               : '沒有功率資料，以每小時平均估算'}{' '}
-            · {isSummer(new Date(now)) ? '夏月' : '非夏月'}
+            · {seasonText(now)}
           </span>
         </div>
         <p className="analysis__warn">
-          示範費率：單價與時段參考第三方整理的台電電價表，尚未核對台電公告。基本電費以整月計。
+          內建費率與計算方式取自台電 2025/10/01
+          起實施的電價表。基本電費以整月計，標準型時間電價以三相用戶計；未計功率因數調整。
         </p>
         {contractKw === undefined && (
           <p className="analysis__warn">
@@ -152,6 +156,9 @@ export function TariffSection({
                               </span>
                             ))
                           : '不分時段'}
+                        {bill.extraCharge > 0 && (
+                          <span>超過度數加計 {money(bill.extraCharge)} 元</span>
+                        )}
                       </td>
                       <td>{money(bill.basicCharge)}</td>
                       <td>{bill.overage ? money(bill.overage) : '—'}</td>
