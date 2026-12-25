@@ -165,13 +165,13 @@ export function GraphicPage(props: { subsystem: Subsystem; editing: boolean }) {
     ...subsystemGraphicsQuery(subsystem.id, pages),
     enabled: pages.length > 0,
   });
-  // 監控畫面的設備與讀值來自伺服器；工程區編輯用完整的設備清單，不需要
+  // 監控畫面的設備與讀值來自伺服器；工程區編輯用完整的設備清單，只取讀值，讓編輯畫面與監控相同
   const { data: session } = useQuery(sessionQuery);
   const pageIds = pages.map(({ id }) => id);
   const fromScreens = useServerEquipment(session);
   const screens = useQuery({
     ...pageScreensQuery(subsystem.id, pageIds, fromScreens),
-    enabled: !editing && pages.length > 0 && session !== undefined,
+    enabled: pages.length > 0 && session !== undefined,
   });
   if (!pages.length)
     return (
@@ -180,7 +180,11 @@ export function GraphicPage(props: { subsystem: Subsystem; editing: boolean }) {
         editing={editing}
       />
     );
-  const failed = graphics.isError ? graphics : screens.isError ? screens : null;
+  const failed = graphics.isError
+    ? graphics
+    : !editing && screens.isError
+      ? screens
+      : null;
   if (failed)
     return (
       <LoadError
@@ -228,15 +232,16 @@ function GraphicPages({
   // 重新讀取後以新內容重新開啟目前頁面的編輯
   const [epoch, setEpoch] = useState(0);
   const floorId = useRef(floor.id);
-  // 監控時訂閱目前頁面的即時讀值；讀值存在共用的讀值表，套用後以計數重新繪製
+  // 訂閱目前頁面的即時讀值；讀值存在共用的讀值表，套用後以計數重新繪製
   const [, setPushes] = useState(0);
-  useScreenSubscription(editing ? null : `page:${subsystem.id}:${floor.id}`, {
+  useScreenSubscription(`page:${subsystem.id}:${floor.id}`, {
     onChanges: ({ changes }) => {
       if (applyScreenChanges(changes)) setPushes((count) => count + 1);
     },
     onSnapshotRequired: () => {
       onSnapshotRequired();
-      // 點位總表的分區與格子也可能被改過
+      // 點位總表的分區與格子也可能被改過；編輯中不重讀，避免影響尚未儲存的修改
+      if (editing) return;
       void client.invalidateQueries({
         queryKey: pointBoardKey(subsystem.id, floor.id),
       });
