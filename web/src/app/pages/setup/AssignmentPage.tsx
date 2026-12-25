@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { communicationQuery } from '@/features/communication';
 import { PointTableActions } from '@/features/point-table';
 import { useState } from 'react';
 import {
@@ -35,9 +36,13 @@ export function AssignmentPage({
     saveEquipmentData(next);
   }
 
-  /** 匯入在伺服器完成：重新讀取全部設備與點位 */
+  /** 匯入在伺服器完成：重新讀取通訊位址、設備與點位 */
   async function imported(text: string) {
-    await client.refetchQueries({ queryKey: equipmentQuery.queryKey });
+    await Promise.all(
+      [communicationQuery, equipmentQuery].map(({ queryKey }) =>
+        client.refetchQueries({ queryKey }),
+      ),
+    );
     setData(loadEquipmentData());
     setMessage(text);
   }

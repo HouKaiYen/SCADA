@@ -117,7 +117,7 @@ export async function verifyPointTable(database, url, administrator) {
     assert.match(refused.detail, /請重新匯入/);
     assert.equal((await pointsOf(pump.id)).points.find(point => point.name === '壓力').unit, 'MPa');
     const again = await upload(csv(['設備', '點位名稱', '單位'], ['點表水泵', '壓力', 'kPa']));
-    assert.match((await ok(await apply(again.id, { 'X-Client-Id': 'tab-2' }), 409)).detail, /正在編輯點表中的設備/);
+    assert.match((await ok(await apply(again.id, { 'X-Client-Id': 'tab-2' }), 409)).detail, /你正在另一個視窗編輯點表中的設備.*接手編輯/);
     await ok(await apply(again.id, { 'X-Client-Id': 'tab-1' }));
     assert.equal((await pointsOf(pump.id)).points.find(point => point.name === '壓力').unit, 'kPa');
     console.log('PASS: point-table / 套用前資料已變更或他人編輯中：拒絕整批並說明原因');

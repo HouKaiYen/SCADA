@@ -87,7 +87,14 @@ internal sealed class PointTableImports(PointTableService service, EditLockServi
         HashSet<string> wanted = [.. latest.EquipmentIds.Select(item => item.ToString())];
         EditLock? holder = locks.List(EditLockKind.Equipment)
             .FirstOrDefault(item => wanted.Contains(item.Key.Id) && (item.User != user || item.Client != client));
-        return holder is null ? null : $"「{holder.User}」正在編輯點表中的設備，請等對方完成。";
+        if (holder is null)
+        {
+            return null;
+        }
+
+        return holder.User == user
+            ? "你正在另一個視窗編輯點表中的設備，請先在那裡完成，或在該設備按「接手編輯」後重新匯入。"
+            : $"「{holder.User}」正在編輯點表中的設備，請等對方完成。";
     }
 
     private static string Key(Guid id) => "point-table-import:" + id;
