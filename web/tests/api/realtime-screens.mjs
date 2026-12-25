@@ -222,6 +222,18 @@ export async function verifyRealtimeScreens(database, url, administrator, { poin
       await change(89);
       await expect(operator, screenBoard, 89, [pointId, foreign.point]);
       console.log('PASS: realtime-screens / point board pushes points of other subsystems');
+
+      // 只能查看總表所屬子系統的操作員：總表上的內容照樣看得到，但不能開啟另一個子系統的頁面
+      await saveRole([{ id: subsystem, actions: ['view'] }]);
+      assert.equal((await operator.call('SubscribeScreen', screenBoard)).error, undefined);
+      operator.messages.length = 0;
+      const seen = await api(`/api/screens/${screenBoard}/snapshot`, viewer);
+      assert.equal(seen.status, 200, await seen.clone().text());
+      assert.deepEqual((await seen.json()).samples.map(sample => sample.pointId).sort(), [pointId, foreign.point].sort());
+      await change(90);
+      await expect(operator, screenBoard, 90, [pointId, foreign.point]);
+      assert.equal((await api(`/api/screens/page:${foreignSubsystem}:${a}/snapshot`, viewer)).status, 403);
+      console.log('PASS: realtime-screens / viewers of a point board receive all of its points');
     } finally {
       await saveRole([{ id: subsystem, actions: ['view'] }]);
       await database.query('DELETE FROM scada_equipment_points WHERE equipment_id = $1', [foreign.equipment]);
