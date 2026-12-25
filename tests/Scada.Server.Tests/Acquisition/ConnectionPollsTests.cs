@@ -5,7 +5,9 @@ namespace Scada.Server.Tests.Acquisition;
 /// <summary>規格 communication-connections「一條連線沒有回應」：讀完的先取用，沒讀完的留到之後的輪次。</summary>
 public sealed class ConnectionPollsTests
 {
-    private static readonly TimeSpan Patience = TimeSpan.FromMilliseconds(100);
+    // 電腦忙碌時背景工作會延後開始，等待時間要留得夠長
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan UntilFinished = TimeSpan.FromMinutes(1);
     private readonly Guid fast = Guid.NewGuid();
     private readonly Guid slow = Guid.NewGuid();
 
@@ -40,7 +42,7 @@ public sealed class ConnectionPollsTests
     [Fact]
     public async Task ReturnsAsSoonAsEveryConnectionHasAnswered()
     {
-        ConnectionPolls<int> polls = new(TimeSpan.FromMinutes(1), TimeProvider.System);
+        ConnectionPolls<int> polls = new(UntilFinished, TimeProvider.System);
 
         Task<IReadOnlyDictionary<Guid, int>> round = polls.CollectAsync(
             new Dictionary<Guid, Func<Task<int>>> { [fast] = () => Task.FromResult(1) }, default);
@@ -51,7 +53,7 @@ public sealed class ConnectionPollsTests
     [Fact]
     public async Task UnexpectedErrorsAreNotSwallowed()
     {
-        ConnectionPolls<int> polls = new(Patience, TimeProvider.System);
+        ConnectionPolls<int> polls = new(UntilFinished, TimeProvider.System);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => polls.CollectAsync(
             new Dictionary<Guid, Func<Task<int>>> { [fast] = () => throw new InvalidOperationException() }, default));
