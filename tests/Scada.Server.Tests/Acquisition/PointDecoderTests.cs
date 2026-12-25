@@ -97,12 +97,29 @@ public sealed class PointDecoderTests
     }
 
     [Fact]
+    public void PointsOnADisabledSourceAreDisabledWithoutAValue()
+    {
+        // 規格 communication-status：停用範圍內的點位品質為已停用；另一個來源同時斷線時仍以停用為準
+        Guid disabled = Guid.NewGuid(), lost = Guid.NewGuid();
+        Dictionary<Guid, PointSample> samples = new()
+        {
+            [disabled] = new PointSample(disabled, DateTime.UnixEpoch, null, "disabled"),
+            [lost] = new PointSample(lost, DateTime.UnixEpoch, null, "communicationLost")
+        };
+        PointDecodingRule bit = new(PointDecodingMode.RegisterBit, [disabled], Bit: 0, Invert: true);
+        PointDecodingRule meter = new(PointDecodingMode.Registers, [lost, disabled], Format: RegisterFormat.UInt32);
+        DecodedReading expected = new(null, "disabled");
+        Assert.Equal(expected, PointDecoder.Evaluate(bit, samples));
+        Assert.Equal(expected, PointDecoder.Evaluate(meter, samples));
+    }
+
+    [Fact]
     public void InvertedRegisterBitStaysIndeterminateWhenSourceQualityIsBad()
     {
         Guid word = Guid.NewGuid();
         PointDecodingRule bit = new(PointDecodingMode.RegisterBit, [word], Bit: 5, Invert: true);
         DecodedReading unknown = new(null, PointDecoder.Indeterminate);
-        foreach (string quality in new[] { "communicationLost", "indeterminate", "disabled" })
+        foreach (string quality in new[] { "communicationLost", "indeterminate" })
         {
             Dictionary<Guid, PointSample> samples = new() { [word] = new PointSample(word, DateTime.UnixEpoch, null, quality) };
             Assert.Equal(unknown, PointDecoder.Evaluate(bit, samples));
@@ -122,7 +139,7 @@ public sealed class PointDecoderTests
         DecodedReading unknown = new(null, PointDecoder.Indeterminate);
         foreach (Guid bad in new[] { first, second })
         {
-            foreach (string quality in new[] { "communicationLost", "indeterminate", "disabled" })
+            foreach (string quality in new[] { "communicationLost", "indeterminate" })
             {
                 Dictionary<Guid, PointSample> samples = new() { [first] = Sample(first, 1), [second] = Sample(second, 0) };
                 samples[bad] = new PointSample(bad, DateTime.UnixEpoch, null, quality);
@@ -203,7 +220,7 @@ public sealed class PointDecoderTests
         samples[floors[1]] = Sample(floors[1], 1);
 
         // 來源品質不良、缺少讀值或不是位元值時是「無法讀取」，不是未定義組合
-        foreach (string quality in new[] { "communicationLost", "indeterminate", "disabled" })
+        foreach (string quality in new[] { "communicationLost", "indeterminate" })
         {
             Dictionary<Guid, PointSample> bad = new(samples) { [floors[3]] = new(floors[3], DateTime.UnixEpoch, null, quality) };
             Assert.Null(PointDecoder.UndefinedCombination(rule, bad));

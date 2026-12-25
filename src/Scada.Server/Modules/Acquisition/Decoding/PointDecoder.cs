@@ -10,6 +10,13 @@ internal static class PointDecoder
 
     public static DecodedReading Evaluate(PointDecodingRule rule, IReadOnlyDictionary<Guid, PointSample> samples)
     {
+        // 來源的通訊被人為停用：點位也是已停用，不是讀不到
+        if (rule.IsValid() && rule.SourceIds().Any(id => samples.TryGetValue(id, out PointSample? source)
+            && source.Quality == SamplingWorker.DisabledQuality))
+        {
+            return new DecodedReading(null, SamplingWorker.DisabledQuality);
+        }
+
         if (!rule.IsValid() || rule.SourceIds().Any(id => !samples.TryGetValue(id, out PointSample? source)
             || source.Quality != "good" || source.Value is not double value || !double.IsFinite(value)))
         {
