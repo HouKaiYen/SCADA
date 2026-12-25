@@ -157,6 +157,43 @@ async function verifyOperationLog(client, url, administrator) {
   console.log('PASS: operation-log / only viewable equipment is listed');
 
   assert.equal((await send('DELETE', path + '?revision=3')).status, 204);
+  const removed = (await read(`?text=${encodeURIComponent(name)}&source=manual`)).items;
+  assert.deepEqual(removed.map(item => [item.action, item.target]), ['delete', 'enable', 'publish']
+    .map(action => ['control.interlock-' + action, `連動「${name}（已刪除）」`]));
+  const changes = await (await send('GET', '/api/audit?category=config&limit=200')).json();
+  assert.equal(changes.find(item => item.operation === 'control.interlock-delete' && item.target === rule).targetName,
+    name + '（已刪除）');
+
+  // 沒有保存名稱的舊紀錄
+  const forgotten = crypto.randomUUID();
+  await client.query(`INSERT INTO scada_audit_events ("Id", "OccurredAt", "Actor", "Operation", "Target", "StatusCode")
+    VALUES ($1, now(), 'bdd-old', 'schedule.enable', $2, 200)`, [crypto.randomUUID(), forgotten]);
+  assert.equal((await read('?text=bdd-old')).items[0].target, `排程 已刪除（${forgotten.slice(0, 8)}）`);
+  console.log('PASS: operation-log / 對象已刪除：顯示操作當時的名稱');
+
+  // 排程時間由幾點改成幾點
+  const schedule = crypto.randomUUID();
+  const schedulePath = '/api/control/schedules/' + schedule;
+  const timed = '紀錄測試時間';
+  let revision = 0;
+  const publish = async (time, value) => {
+    const draft = await send('PUT', schedulePath + '/draft', { revision, definition: { name: timed, mode: 'weekly',
+      days: [1], holidays: [], targets: [{ pointId: id.lamp, kind: 'control' }],
+      entries: [{ time, actions: [{ target: 0, op: 'set', value }] }] } });
+    assert.equal(draft.status, 200, await draft.clone().text());
+    const published = await send('POST', `${schedulePath}/revisions?revision=${revision + 1}`);
+    assert.equal(published.status, 201, await published.clone().text());
+    revision += 2;
+  };
+  await publish('08:00', 1);
+  await publish('07:30', 1);
+  await publish('07:30', 0);
+  const publications = async () => (await read(`?text=${encodeURIComponent(timed)}`)).items
+    .filter(item => item.action === 'schedule.publish').map(item => [item.target, item.detail]);
+  assert.deepEqual(await publications(), [[`排程「${timed}」`, null], [`排程「${timed}」`, '08:00 → 07:30'], [`排程「${timed}」`, null]]);
+  assert.equal((await send('DELETE', `${schedulePath}?revision=${revision}`)).status, 204);
+  assert.deepEqual((await publications())[1], [`排程「${timed}（已刪除）」`, '08:00 → 07:30']);
+  console.log('PASS: operation-log / 排程時間由幾點改成幾點');
 }
 
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）

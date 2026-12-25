@@ -56,7 +56,8 @@ internal sealed class ScheduleController(ScheduleService schedules, ScheduleCata
     [AuditedOperation("schedule.publish")]
     public Task<IResult> PublishAsync([FromRoute] Guid id, [FromQuery] int revision, CancellationToken token)
     {
-        return schedules.ExecuteAsync(id, User.Identity!.Name!, "publish", revision, null, token);
+        return schedules.ExecuteAsync(id, User.Identity!.Name!, "publish", revision, null, token,
+            summary => HttpContext.Items[AuditedOperationAttribute.SummaryKey] = summary);
     }
 
     /// <summary>啟用或停用排程，回傳更新後的排程；稽核操作名稱預設 schedule.update（未登入等未進入動作的請求），動作內依 enabled 覆寫為 schedule.enable 或 schedule.disable。</summary>

@@ -41,6 +41,12 @@ describe('操作紀錄的文字', () => {
     );
     expect(actionText(entry({ action: 'schedule.publish' }))).toBe('發布排程');
     expect(actionText(entry({ action: 'alarm.acknowledge' }))).toBe('確認警報');
+    const changed = entry({
+      action: 'schedule.publish',
+      detail: '08:00 → 07:30',
+    });
+    expect(actionText(changed)).toBe('發布排程：08:00 → 07:30');
+    expect(reasonText(changed)).toBeUndefined();
     expect(actionText(entry({ action: 'something.new' }))).toBe('其他操作');
   });
 

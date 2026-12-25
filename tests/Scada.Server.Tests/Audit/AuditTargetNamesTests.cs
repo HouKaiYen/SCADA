@@ -13,14 +13,14 @@ public sealed class AuditTargetNamesTests
     {
         // 固定對象不需查資料庫
         AuditTargetNames names = new([]);
-        Assert.Equal([expected], await names.ResolveAsync([(operation, target)], CancellationToken.None));
+        Assert.Equal([expected], await names.ResolveAsync([(operation, target, null)], CancellationToken.None));
     }
 
     [Fact]
     public async Task UnknownOrMissingTargetsStayEmpty()
     {
         AuditTargetNames names = new([]);
-        Assert.Equal([null, null], await names.ResolveAsync([("session.create", null), ("role.delete", "custom-code")],
+        Assert.Equal([null, null], await names.ResolveAsync([("session.create", null, null), ("role.delete", "custom-code", null)],
             CancellationToken.None));
     }
 
@@ -35,6 +35,10 @@ public sealed class AuditTargetNamesTests
     [InlineData("acquisition.connection.enable", "Connection")]
     [InlineData("acquisition.connection.availability", "Connection")]
     [InlineData("acquisition.module.disable", "Module")]
+    [InlineData("control.interlock-publish", "Interlock")]
+    [InlineData("control.interlock-enable", "Interlock")]
+    [InlineData("control.interlock-disable", "Interlock")]
+    [InlineData("control.interlock-delete", "Interlock")]
     [InlineData("acquisition.module.enable", "Module")]
     [InlineData("acquisition.module.availability", "Module")]
     public void OperationsMapToTheEntityTheirRouteIdPointsAt(string operation, string kind) =>
@@ -43,4 +47,8 @@ public sealed class AuditTargetNamesTests
     [Fact]
     public void DeletedLabelShowsFirstEightCharactersOfTheId() =>
         Assert.Equal("已刪除（12345678）", AuditTargetNames.Deleted(Guid.Parse("12345678-1234-1234-1234-123456789abc")));
+
+    [Fact]
+    public void DeletedLabelPrefersTheNameSavedAtTheTime() =>
+        Assert.Equal("無人關燈（已刪除）", AuditTargetNames.Deleted(Guid.NewGuid(), "無人關燈"));
 }

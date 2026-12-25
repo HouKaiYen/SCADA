@@ -922,9 +922,19 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnType("integer")
                         .HasComment("處理結果的 HTTP 狀態碼");
 
+                    b.Property<string>("Summary")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasComment("變更摘要，例如排程時間由幾點改成幾點；沒有時為空值");
+
                     b.Property<string>("Target")
                         .HasColumnType("text")
                         .HasComment("操作對象");
+
+                    b.Property<string>("TargetName")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasComment("操作當時的對象名稱，只在對象已刪除時顯示；較早的紀錄為空值");
 
                     b.Property<string>("UserAgent")
                         .HasMaxLength(512)

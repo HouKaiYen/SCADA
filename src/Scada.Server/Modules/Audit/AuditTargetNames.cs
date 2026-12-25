@@ -40,19 +40,36 @@ internal sealed class AuditTargetNames(IEnumerable<IAuditTargetNameSource> sourc
         "acquisition.address.update" or "acquisition.address.delete" => AuditTargetKind.Address,
         "schedule.edit" or "schedule.publish" or "schedule.update" or "schedule.enable" or "schedule.disable"
             or "schedule.delete" => AuditTargetKind.Schedule,
-        "control.interlock-settings" => AuditTargetKind.Interlock,
+        "control.interlock-settings" or "control.interlock-publish" or "control.interlock-update" or "control.interlock-enable"
+            or "control.interlock-disable" or "control.interlock-delete" => AuditTargetKind.Interlock,
         "control.button" or "control.virtual-button-settings" or "control.virtual-button-delete" => AuditTargetKind.VirtualButton,
         "control.group" or "control.group-settings" or "control.group-delete" => AuditTargetKind.ControlGroup,
         _ => null
     };
 
-    internal static string Deleted(Guid id) => $"已刪除（{id.ToString()[..8]}）";
+    /// <summary>已刪除對象的顯示文字；沒有保存當時名稱的舊紀錄以識別碼前 8 碼表示。</summary>
+    internal static string Deleted(Guid id, string? savedName = null) =>
+        savedName is null ? $"已刪除（{id.ToString()[..8]}）" : $"{savedName}（已刪除）";
+
+    /// <summary>對象目前的名稱，寫入紀錄時保存；不是可查名稱的對象或對象不存在時為空值。</summary>
+    public async Task<string?> CurrentAsync(string operation, string? target, CancellationToken token)
+    {
+        if (KindOf(operation) is not { } kind || !Guid.TryParse(target, out Guid id))
+        {
+            return null;
+        }
+        IReadOnlyDictionary<Guid, string> names = await SourceOf(kind).ResolveAsync(kind, [id], token);
+        return names.TryGetValue(id, out string? name) ? name : null;
+    }
+
+    private IAuditTargetNameSource SourceOf(AuditTargetKind kind) => sources.Single(candidate => candidate.Kinds.Contains(kind));
 
     /// <summary>回傳與輸入同順序的名稱；無法解析（沒有對象或不是可查名稱的對象）時為空值。</summary>
-    public async Task<List<string?>> ResolveAsync(IReadOnlyList<(string Operation, string? Target)> items, CancellationToken token)
+    public async Task<List<string?>> ResolveAsync(
+        IReadOnlyList<(string Operation, string? Target, string? SavedName)> items, CancellationToken token)
     {
         Dictionary<AuditTargetKind, HashSet<Guid>> wanted = [];
-        foreach ((string operation, string? target) in items)
+        foreach ((string operation, string? target, _) in items)
         {
             if (KindOf(operation) is { } kind && Guid.TryParse(target, out Guid id))
             {
@@ -68,8 +85,7 @@ internal sealed class AuditTargetNames(IEnumerable<IAuditTargetNameSource> sourc
         Dictionary<(AuditTargetKind, Guid), string> found = [];
         foreach ((AuditTargetKind kind, HashSet<Guid> ids) in wanted)
         {
-            IAuditTargetNameSource source = sources.Single(candidate => candidate.Kinds.Contains(kind));
-            foreach ((Guid id, string name) in await source.ResolveAsync(kind, [.. ids], token))
+            foreach ((Guid id, string name) in await SourceOf(kind).ResolveAsync(kind, [.. ids], token))
             {
                 found[(kind, id)] = name;
             }
@@ -79,7 +95,7 @@ internal sealed class AuditTargetNames(IEnumerable<IAuditTargetNameSource> sourc
         {
             if (KindOf(item.Operation) is { } kind && Guid.TryParse(item.Target, out Guid id))
             {
-                return found.TryGetValue((kind, id), out string? name) ? name : Deleted(id);
+                return found.TryGetValue((kind, id), out string? name) ? name : Deleted(id, item.SavedName);
             }
 
             return item.Target is not null && FixedNames.TryGetValue(item.Target, out string? fixedName) ? fixedName : null;

@@ -6,6 +6,9 @@ internal sealed class AuditedOperationAttribute(string operation, string? target
     /// <summary>動作內才能判斷是否稽核時，把操作名稱放進 HttpContext.Items 的鍵。</summary>
     public const string RuntimeOperationKey = "audit.operation";
 
+    /// <summary>動作寫入 HttpContext.Items 的變更摘要，成功時一併保存。</summary>
+    public const string SummaryKey = "audit.summary";
+
     public string Operation { get; } = operation;
     public string? Target { get; } = target;
 }

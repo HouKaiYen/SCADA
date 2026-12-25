@@ -294,7 +294,7 @@ async function verifyPointPublishing(client, send, errorCodes, operator, ahu, f5
   assert.equal((await send('DELETE', '/api/equipment/' + fan)).status, 204);
   assert.equal((await enabled([a.coil0]))[a.coil0], false);
   assert.equal((await send('DELETE', '/api/equipment/' + ahu)).status, 204);
-  assert.equal(await auditTargetName(send, 'equipment.points.publish', ahu), '已刪除（' + ahu.slice(0, 8) + '）');
+  assert.match(await auditTargetName(send, 'equipment.points.publish', ahu), /^.+ \/ .+（已刪除）$/, '顯示操作當時的名稱');
   const all = [...Object.values(a), ...Object.values(b)];
   assert.deepEqual(Object.values(await enabled(all)), all.map(() => false), '刪除設備後位址全部改回不啟用');
   console.log('PASS: equipment-points / deleting equipment releases its addresses');
