@@ -31,4 +31,13 @@ public sealed class ConfigTablesTests
 
         Assert.Equal(ConfigTables.SecretColumns.Order(), secrets.Order());
     }
+
+    [Fact]
+    public void ColumnNamesDoNotClashWithRowAliases()
+    {
+        using ScadaDbContext database = new(new DbContextOptionsBuilder<ScadaDbContext>().UseNpgsql("Host=unused").Options);
+        Assert.DoesNotContain(database.Model.GetEntityTypes().Where(entity => ConfigTables.Included.Contains(entity.GetTableName()))
+            .SelectMany(entity => entity.GetFlattenedProperties()).Select(property => property.GetColumnName()),
+            name => name is "exported_row" or "current_row" or "saved_row");
+    }
 }

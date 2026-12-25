@@ -7,6 +7,7 @@ namespace Scada.Server.Modules.ConfigVersions;
 
 /// <summary>
 /// 在資料庫內匯出與整份取代工程設定。資料表的欄位、主鍵、外鍵都取自資料庫目錄，新增欄位不需要修改這裡。
+/// 資料列的別名以 _row 結尾，避免與資料表的欄位同名而取到欄位值。
 /// 參數以交易範圍的設定值（scada.*）傳入，SQL 為固定內容。
 /// </summary>
 internal sealed class ConfigSnapshot(ScadaDbContext database)
@@ -85,7 +86,7 @@ internal sealed class ConfigSnapshot(ScadaDbContext database)
             name text;
         BEGIN
             FOREACH name IN ARRAY string_to_array(current_setting('scada.config_tables'), ',') LOOP
-                EXECUTE format('SELECT coalesce(jsonb_agg(to_jsonb(item) - $1), ''[]'') FROM %I AS item', name)
+                EXECUTE format('SELECT coalesce(jsonb_agg(to_jsonb(exported_row) - $1), ''[]'') FROM %I AS exported_row', name)
                     INTO entries USING secrets;
                 contents := contents || jsonb_build_object(name, entries);
             END LOOP;
@@ -147,8 +148,8 @@ internal sealed class ConfigSnapshot(ScadaDbContext database)
                 entries := contents -> name;
                 SELECT string_agg(quote_ident(attname), ', ' ORDER BY attnum) FILTER (WHERE NOT attname = ANY (secrets)),
                     string_agg(CASE WHEN lower(attname) IN ('revision', 'version')
-                        THEN format('%1$I = greatest(current.%1$I, saved.%1$I) + 1', attname)
-                        ELSE format('%1$I = saved.%1$I', attname) END, ', ')
+                        THEN format('%1$I = greatest(current_row.%1$I, saved_row.%1$I) + 1', attname)
+                        ELSE format('%1$I = saved_row.%1$I', attname) END, ', ')
                         FILTER (WHERE NOT attname = ANY (secrets) AND attidentity = ''),
                     bool_or(attname = ANY (secrets) OR lower(attname) IN ('revision', 'version'))
                 INTO fields, assignments, in_place
@@ -158,14 +159,14 @@ internal sealed class ConfigSnapshot(ScadaDbContext database)
                     WHERE contype = 'f' AND confrelid = name::regclass AND NOT conrelid = ANY (tables));
 
                 IF in_place THEN
-                    SELECT string_agg(format('current.%1$I = saved.%1$I', attname), ' AND ') INTO matching
+                    SELECT string_agg(format('current_row.%1$I = saved_row.%1$I', attname), ' AND ') INTO matching
                     FROM pg_constraint JOIN pg_attribute ON attrelid = conrelid AND attnum = ANY (conkey)
                     WHERE conrelid = name::regclass AND contype = 'p';
-                    EXECUTE format('DELETE FROM %1$I AS current WHERE NOT EXISTS (
-                        SELECT 1 FROM jsonb_populate_recordset(NULL::%1$I, $1) AS saved WHERE %2$s)', name, matching)
+                    EXECUTE format('DELETE FROM %1$I AS current_row WHERE NOT EXISTS (
+                        SELECT 1 FROM jsonb_populate_recordset(NULL::%1$I, $1) AS saved_row WHERE %2$s)', name, matching)
                         USING entries;
-                    EXECUTE format('UPDATE %1$I AS current SET %2$s FROM jsonb_populate_recordset(NULL::%1$I, $1) AS saved
-                        WHERE %3$s AND to_jsonb(current) - $2 IS DISTINCT FROM to_jsonb(saved) - $2',
+                    EXECUTE format('UPDATE %1$I AS current_row SET %2$s FROM jsonb_populate_recordset(NULL::%1$I, $1) AS saved_row
+                        WHERE %3$s AND to_jsonb(current_row) - $2 IS DISTINCT FROM to_jsonb(saved_row) - $2',
                         name, assignments, matching) USING entries, secrets;
                 ELSE
                     EXECUTE format('DELETE FROM %I', name);

@@ -153,6 +153,10 @@ async function verifyConfigVersions(client, url, administrator) {
       send('PUT', `/api/equipment/${equipment}/points`, { revision, runPointId: null, cardRows: [], points });
     const { revision } = await ok(await publish(kept, 0, [first, second]));
     await ok(await publish(removed, 0, [third]));
+    await ok(await send('PUT', `/api/meters/${removed}`,
+      { revision: 0, kind: 'electric', points: [{ pointId: third.id, item: 'power' }] }));
+    // 電表頁畫面上的設備（伺服器有快取）
+    const shown = async () => (await read('/api/screens/energy:electric/snapshot')).equipment.some(item => item.id === removed);
     await waitFor(async () => (await client.query('SELECT 1 FROM scada_point_samples WHERE point_id = $1', [first.id])).rowCount > 0,
       '保留的點位應有讀值');
 
@@ -185,6 +189,7 @@ async function verifyConfigVersions(client, url, administrator) {
     connections.push(await addConnection(client, 2, 300));
     const added = await addEquipment('CV 新增的設備');
     const changed = await configuration(client);
+    assert.equal(await shown(), false);
     assert.notDeepEqual(changed, original);
     const samples = async () => Number((await client.query(
       'SELECT count(*) FROM scada_point_samples WHERE point_id = $1', [first.id])).rows[0].count);
@@ -194,6 +199,7 @@ async function verifyConfigVersions(client, url, administrator) {
     await ok(await restore(stage.id));
     assert.deepEqual(await configuration(client), original);
     assert.deepEqual(await structure(client), definitions);
+    assert.equal(await shown(), true, '退回後畫面立即用新內容');
     assert.ok(await samples() >= before, '保留的點位不可失去歷史讀值');
     const automatic = (await read(versionsPath)).find(item => item.kind === 'auto');
     created.push(automatic.id);

@@ -5,13 +5,14 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Realtime;
+using Scada.Server.Modules.Screens;
 using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.ConfigVersions;
 
 /// <summary>工程設定版本的儲存、清單、刪除與整份退回。</summary>
 internal sealed partial class ConfigVersionService(ScadaDbContext database, ConfigSnapshot snapshot, AlarmRuleRemoval alarmRules,
-    IRealtimeUpdates updates, TimeProvider clock, ILogger<ConfigVersionService> logger)
+    ScreenPointCache screens, IRealtimeUpdates updates, TimeProvider clock, ILogger<ConfigVersionService> logger)
 {
     private const int MaxNameLength = 100;
     private const int MaxNoteLength = 500;
@@ -169,6 +170,8 @@ internal sealed partial class ConfigVersionService(ScadaDbContext database, Conf
     /// <summary>讓其他已開啟的畫面重新讀取；免登入的訪客重新連線，依退回後的公開範圍判斷。</summary>
     private async Task PublishAsync()
     {
+        // 直接改寫資料表，不經過內容儲存的攔截器
+        screens.Invalidate();
         await alarmRules.PublishAsync();
         await updates.AlarmsChangedAsync();
         await updates.AlarmReactionsChangedAsync();
