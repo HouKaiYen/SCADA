@@ -1,4 +1,5 @@
 import { useCallback, useId, useState } from 'react';
+import { useRuleDraft } from '../hooks/use-rule-draft';
 import { fitCompares } from '../model/rule-catalog';
 import {
   targetValid,
@@ -12,13 +13,9 @@ import {
   type NodeResult,
   type RuleGraph,
 } from '../model/rule-graph';
-import {
-  createNodeId,
-  hasUnpublished,
-  sameGraph,
-  type AutomationRule,
-} from '../model/rule';
+import { createNodeId, sameGraph, type AutomationRule } from '../model/rule';
 import { RuleCanvas } from './RuleCanvas';
+import { RuleEditorActions } from './RuleEditorActions';
 import { RuleFormEditor } from './RuleFormEditor';
 import { TrialSection } from './TrialSection';
 
@@ -38,17 +35,6 @@ export type RuleSaveOutcome = {
   /** 伺服器發布檢查的問題 */
   readonly problems: readonly GraphProblem[];
 };
-
-const contentOf = (rule: AutomationRule) => ({
-  revision: rule.revision ?? 0,
-  name: rule.draftName ?? rule.name,
-  graph: rule.draft,
-});
-
-const sameContent = (
-  a: { name: string; graph: RuleGraph },
-  b: { name: string; graph: RuleGraph },
-) => a.name === b.name && sameGraph(a.graph, b.graph);
 
 /** 即時狀態轉成節點圖上的標示。 */
 const liveResults = (
@@ -82,12 +68,6 @@ export function RuleEditor({
   onDelete: () => void;
 }) {
   const nameId = useId();
-  // 編輯所依據的伺服器內容與修訂號
-  const [base, setBase] = useState(() => contentOf(rule));
-  const [name, setName] = useState(base.name);
-  const [graph, setGraph] = useState<RuleGraph>(() =>
-    fitCompares(rule.draft, catalog),
-  );
   const [view, setView] = useState<View>(() =>
     toForm(rule.draft) ? 'form' : 'nodes',
   );
@@ -98,28 +78,13 @@ export function RuleEditor({
     useState<Readonly<Record<string, NodeResult>>>();
   const [saved, setSaved] = useState('');
   const [rejected, setRejected] = useState<readonly GraphProblem[]>([]);
-
-  const dirty = !sameContent({ name, graph }, base);
-  const server = contentOf(rule);
-  if (server.revision !== base.revision || !sameContent(server, base)) {
-    // 內容沒被別人改（只是啟停等遞增修訂號、或就是剛存的內容）就跟上；
-    // 編輯中而內容被別人改過時保留舊修訂號，儲存會回 409 再重新讀取
-    if (sameContent(server, base) || sameContent(server, { name, graph }))
-      setBase(server);
-    else if (
-      readOnly ||
-      sameContent(
-        { name, graph },
-        { name: base.name, graph: fitCompares(base.graph, catalog) },
-      )
-    ) {
-      setBase(server);
-      setName(server.name);
-      setGraph(fitCompares(server.graph, catalog));
-      setFormKey((key) => key + 1);
-    }
-  }
-  const unsaved = dirty || base.revision === 0;
+  const { revision, name, setName, graph, setGraph, dirty, unsaved } =
+    useRuleDraft({
+      rule,
+      catalog,
+      readOnly,
+      onReplaced: () => setFormKey((key) => key + 1),
+    });
 
   const problems = validate(
     graph,
@@ -163,7 +128,7 @@ export function RuleEditor({
       name: name.trim(),
       graph,
       publish,
-      revision: base.revision,
+      revision,
       unsaved,
     });
     setRejected(outcome.problems);
@@ -277,51 +242,18 @@ export function RuleEditor({
               </ul>
             </div>
           )}
-          <div className="rule-editor__actions">
-            <button
-              type="button"
-              disabled={!unsaved || busy || !name.trim()}
-              onClick={() => void save(false)}
-            >
-              儲存草稿
-            </button>
-            <button
-              type="button"
-              className="primary"
-              disabled={
-                problems.length > 0 ||
-                busy ||
-                !name.trim() ||
-                (!unsaved && !hasUnpublished(rule))
-              }
-              onClick={() => void save(true)}
-            >
-              發布
-            </button>
-            {rule.published && canToggle && (
-              <label>
-                <input
-                  type="checkbox"
-                  checked={rule.enabled}
-                  disabled={busy}
-                  onChange={(event) => onEnabled(event.target.checked)}
-                />
-                啟用
-              </label>
-            )}
-            <button
-              type="button"
-              className="danger"
-              disabled={busy}
-              onClick={() => {
-                if (window.confirm(`刪除連動規則「${rule.name}」？`))
-                  onDelete();
-              }}
-            >
-              刪除
-            </button>
-            <output aria-live="polite">{dirty ? '未儲存' : saved}</output>
-          </div>
+          <RuleEditorActions
+            rule={rule}
+            name={name}
+            unsaved={unsaved}
+            blocked={problems.length > 0}
+            busy={busy}
+            canToggle={canToggle}
+            status={dirty ? '未儲存' : saved}
+            onSave={(publish) => void save(publish)}
+            onEnabled={onEnabled}
+            onDelete={onDelete}
+          />
         </>
       )}
     </section>
