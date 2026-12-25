@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
 import { sessionQuery } from '@/features/auth';
@@ -17,26 +17,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('子系統卡片依伺服器快照與 OverviewChanged 顯示狀態，沒有示範警報', async () => {
-  const lighting = {
-    id: 'lighting',
-    unacknowledged: 0,
-    activeAlarms: 1,
-    offlineEquipment: 2,
-    state: 'abnormal',
-  };
-  vi.stubGlobal(
-    'fetch',
-    vi.fn((request: Request) =>
-      Promise.resolve(
-        Response.json(
-          request.url.includes('/overview/snapshot')
-            ? { subsystems: [lighting], loadShedding: null }
-            : [],
-        ),
-      ),
-    ),
-  );
+/** 以假的伺服器與即時連線呈現總覽，回傳推送事件的處理器。 */
+function renderOverview(fetch: (request: Request) => Promise<Response>) {
+  vi.stubGlobal('fetch', fetch);
   applySubsystemSettings({ enabled: { lighting: true }, order: [] });
   const handlers = new Map<string, (...args: unknown[]) => void>();
   const hub: HubLike = {
@@ -71,6 +54,57 @@ it('子系統卡片依伺服器快照與 OverviewChanged 顯示狀態，沒有�
       </MemoryRouter>
     </QueryClientProvider>,
   );
+
+  return handlers;
+}
+
+it('推送的需量或階段改變時重新讀取需量卸載狀態', async () => {
+  const fetch = vi.fn((request: Request) =>
+    Promise.resolve(
+      Response.json(
+        request.url.includes('/overview/snapshot')
+          ? { subsystems: [], loadShedding: { demandKw: 440, stage: 0 } }
+          : [],
+      ),
+    ),
+  );
+  const handlers = renderOverview(fetch);
+  const reads = () =>
+    fetch.mock.calls.filter(([request]) =>
+      request.url.includes('/demand-shedding/state'),
+    ).length;
+  await waitFor(() => expect(reads()).toBeGreaterThan(0));
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+  const before = reads();
+
+  await act(async () =>
+    handlers.get('OverviewChanged')?.({
+      subsystems: [],
+      loadShedding: { demandKw: 470, stage: 1 },
+    }),
+  );
+
+  await waitFor(() => expect(reads()).toBeGreaterThan(before));
+});
+
+it('子系統卡片依伺服器快照與 OverviewChanged 顯示狀態，沒有示範警報', async () => {
+  const lighting = {
+    id: 'lighting',
+    unacknowledged: 0,
+    activeAlarms: 1,
+    offlineEquipment: 2,
+    state: 'abnormal',
+  };
+  const fetch = vi.fn((request: Request) =>
+    Promise.resolve(
+      Response.json(
+        request.url.includes('/overview/snapshot')
+          ? { subsystems: [lighting], loadShedding: null }
+          : [],
+      ),
+    ),
+  );
+  const handlers = renderOverview(fetch);
 
   expect(await screen.findByText('離線設備 2')).toBeTruthy();
   expect(screen.getByText('警報 1')).toBeTruthy();

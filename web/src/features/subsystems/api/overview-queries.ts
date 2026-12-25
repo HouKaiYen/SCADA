@@ -4,6 +4,11 @@ import { api, send } from '@/shared/api';
 /** 監控總覽的彙總（快照與 `OverviewChanged` 推送內容相同）。 */
 export type Overview = {
   readonly subsystems: readonly SubsystemSummary[];
+  /** 沒有設定需量來源或不能查看能源管理時為 null */
+  readonly loadShedding: {
+    readonly demandKw: number | null;
+    readonly stage: number;
+  } | null;
 };
 
 export type SubsystemSummary = {

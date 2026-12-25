@@ -2,8 +2,10 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Accounts.Roles;
+using Scada.Server.Modules.Accounts.Visitors;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Alarms;
+using Scada.Server.Modules.Energy;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Site;
@@ -19,16 +21,19 @@ internal sealed record SubsystemSummary(string Id, int Unacknowledged, int Activ
     public string State => ActiveAlarms == 0 && OfflineEquipment == 0 ? "normal" : "abnormal";
 }
 
-/// <summary>監控總覽的彙總；快照 API 與 <c>OverviewChanged</c> 推送共用。</summary>
-internal sealed record Overview(IReadOnlyList<SubsystemSummary> Subsystems)
-{
-    /// <summary>需量卸載的目前需量與階段；後端尚無即時需量來源，固定為 null。</summary>
-    public object? LoadShedding { get; }
-}
+/// <summary>需量卸載的目前需量（讀不到為 null）與卸載到的最高階段（0 代表沒有卸載）。</summary>
+internal sealed record DemandSummary(double? DemandKw, int Stage);
 
-internal sealed class OverviewService(ScadaDbContext database, RoleAccess access)
+/// <summary>
+/// 監控總覽的彙總；快照 API 與 <c>OverviewChanged</c> 推送共用。
+/// 沒有設定需量來源或帳號不能查看能源管理時 LoadShedding 為 null。
+/// </summary>
+internal sealed record Overview(IReadOnlyList<SubsystemSummary> Subsystems, DemandSummary? LoadShedding);
+
+internal sealed class OverviewService(ScadaDbContext database, RoleAccess access, DemandMeter meter)
 {
     internal const string Screen = "overview";
+    private const string EnergySubsystem = "energy";
 
     /// <summary>
     /// 所有啟用子系統的彙總，給帳號看之前須經 <see cref="VisibleToAsync"/> 過濾。
@@ -62,13 +67,27 @@ internal sealed class OverviewService(ScadaDbContext database, RoleAccess access
             .ToDictionaryAsync(row => row.Key, row => row.Count, token);
 
         return new Overview([.. subsystems.Select(id => new SubsystemSummary(id, alarms.GetValueOrDefault(id)?.Unacknowledged ?? 0,
-            alarms.GetValueOrDefault(id)?.Active ?? 0, offline.GetValueOrDefault(id)))]);
+            alarms.GetValueOrDefault(id)?.Active ?? 0, offline.GetValueOrDefault(id)))], await DemandAsync(token));
     }
 
-    /// <summary>只留下帳號可查看的子系統。</summary>
+    private async Task<DemandSummary?> DemandAsync(CancellationToken token)
+    {
+        Guid? source = await database.Set<DemandSheddingSettings>().AsNoTracking()
+            .Select(item => item.SourceEquipmentId ?? item.SourceVirtualMeterId).SingleOrDefaultAsync(token);
+        if (source is null)
+        {
+            return null;
+        }
+        int stage = await database.Set<DemandSheddingActiveStage>().MaxAsync(item => (int?)item.Stage, token) ?? 0;
+        // 卡片只顯示到小數一位，較小的跳動不必推送
+        return new DemandSummary(await meter.ReadAsync(source, token) is { } kilowatts ? Math.Round(kilowatts, 1) : null, stage);
+    }
+
+    /// <summary>只留下帳號可查看的子系統；需量卸載另需能源管理查看權，訪客一律不給。</summary>
     public async Task<Overview> VisibleToAsync(ClaimsPrincipal principal, Overview overview, CancellationToken token)
     {
         string[]? visible = await access.VisibleSubsystemsAsync(principal, token);
-        return visible is null ? overview : new Overview([.. overview.Subsystems.Where(item => visible.Contains(item.Id))]);
+        return visible is null ? overview : new Overview([.. overview.Subsystems.Where(item => visible.Contains(item.Id))],
+            !VisitorPrincipal.Is(principal) && visible.Contains(EnergySubsystem) ? overview.LoadShedding : null);
     }
 }

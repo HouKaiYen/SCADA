@@ -148,6 +148,8 @@ async function verifyShedding(client, url, administrator, plant) {
   let view = await settled();
   assert.deepEqual(view.stages.map(stage => [stage.stage, stage.shedAt !== null]), [[1, true], [2, false]]);
   const shed = view.events[0];
+  assert.deepEqual((await read('/api/screens/overview/snapshot')).loadShedding, { demandKw: 440, stage: 1 },
+    '監控總覽彙總帶目前需量與階段');
   assert.deepEqual([shed.direction, shed.stage, shed.demandKw], ['shed', 1, 470]);
   assert.deepEqual(shed.commands.map(command => [command.equipmentId, command.result]),
     [[first.equipment, 'written'], [stopped.equipment, 'skipped']]);

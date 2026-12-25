@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
+using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Graphics;
 
@@ -34,7 +35,11 @@ internal sealed class PageContentReader(ScadaDbContext database)
             .Order().ToArrayAsync(token);
         ILookup<string?, Guid> board = await BoardItemsAsync(subsystemId, pageId, token);
         Guid[] whole = [.. placedEquipment, .. board[PointBoardLayout.Equipment]];
-        Guid[] single = [.. placedPoints, .. board[PointBoardLayout.Point]];
+        Guid[] groups = [.. board[PointBoardLayout.Group]];
+        // 警報群組的格子帶出成員點位；已解散的群組沒有成員
+        Guid[] members = await database.Set<AlarmGroupMember>().AsNoTracking()
+            .Where(member => groups.Contains(member.RuleId)).Select(member => member.PointId).ToArrayAsync(token);
+        Guid[] single = [.. placedPoints, .. board[PointBoardLayout.Point], .. members];
 
         HashSet<Guid> equipment = [.. await visible
             .Where(item => (item.SubsystemId == subsystemId && item.PageId == pageId) || whole.Contains(item.Id))
@@ -56,7 +61,7 @@ internal sealed class PageContentReader(ScadaDbContext database)
             .Where(page => page.SubsystemId == subsystemId && page.PageId == pageId)
             .Select(page => page.Layout).SingleOrDefaultAsync(token);
         return PointBoardLayout.Read(layout).SelectMany(section => section.Items!)
-            .Where(item => item!.Kind != PointBoardLayout.Group)
-            .ToLookup(item => item!.Kind, item => Guid.Parse(item!.Id!));
+            // 群組格子的識別碼不保證是 Guid（解散後保留原值），解析不了的不會對到任何成員
+            .ToLookup(item => item!.Kind, item => Guid.TryParse(item!.Id, out Guid id) ? id : Guid.Empty);
     }
 }
