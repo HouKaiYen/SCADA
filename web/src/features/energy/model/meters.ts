@@ -9,6 +9,7 @@ import {
   displayedItems,
   meterSettings,
   liveValue,
+  pointOnline,
   type LiveReadings,
   type Simulation,
 } from '@/features/equipment';
@@ -38,9 +39,7 @@ export function meterCard(
     ({ key, label, digits }): Reading => {
       const point = meterPoint(equipment.id, key, data.points);
       if (!point) return { label, value: '未設定', unit: '' };
-      const address = data.addresses.find(({ id }) => id === point.addressId);
-      const module = data.modules.find(({ id }) => id === address?.moduleId);
-      const online = module?.online === true && !sim[point.id]?.offline;
+      const online = pointOnline(point, data) && !sim[point.id]?.offline;
       links.push(online);
       const raw = sim[point.id]?.value ?? liveValue(point, live);
       const value = online && raw !== '' ? Number(raw) : NaN;
