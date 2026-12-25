@@ -13,6 +13,7 @@ import {
 import { boardPages } from '@/features/site';
 import { useState } from 'react';
 import { locationOf } from '../model/alarm-location';
+import { useCameras } from '@/features/cameras';
 import { CameraPickerDialog } from './CameraPickerDialog';
 
 /** 頁面名稱，例如「消防｜3F」；點位總表另外註明。 */
@@ -145,23 +146,34 @@ function AlarmCameraSummary({
   onChange: (next: EquipmentData) => void;
 }) {
   const [picking, setPicking] = useState(false);
-  const place = locationOf(equipment, data);
+  const query = useCameras(equipment.pageId);
+  const cameras = query.data ?? [];
+  const place = locationOf(equipment, data, cameras);
   const names = place?.listed.map(({ name }) => name) ?? [];
   return (
     <div className="alarm-cameras">
       <span>
         警報位置的攝影機：
-        {place?.cameras.length
+        {cameras.length
           ? names.join('、') || '未選擇'
-          : '此頁尚未設定攝影機'}
+          : query.data
+            ? '此頁尚未設定攝影機'
+            : query.error
+              ? '無法讀取'
+              : '讀取中'}
       </span>
-      <button type="button" onClick={() => setPicking(true)}>
+      <button
+        type="button"
+        disabled={!query.data}
+        onClick={() => setPicking(true)}
+      >
         選擇攝影機…
       </button>
       {picking && (
         <CameraPickerDialog
           equipment={equipment}
           data={data}
+          cameras={cameras}
           onChange={onChange}
           onClose={() => setPicking(false)}
         />

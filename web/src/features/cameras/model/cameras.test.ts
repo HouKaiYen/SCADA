@@ -1,23 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
   bearingTo,
-  cameraStatus,
   coveragePath,
-  demoCameras,
   newCamera,
   snapAngle,
   viewAngle,
 } from './cameras';
 
-const floor = { id: '3F', name: '3F' };
-
 describe('攝影機', () => {
   it('新增時使用下一個未用編號，尚無影像來源', () => {
-    const cameras = demoCameras(floor);
-    const added = newCamera(floor, cameras);
-    expect(added.id).toBe('3F-CAM-05');
-    expect(cameraStatus(added)).toBe('unset');
-    expect(newCamera(floor, cameras.slice(1)).id).toBe('3F-CAM-01');
+    const first = newCamera('a', []);
+    const second = newCamera('b', [first]);
+    expect([first.code, second.code]).toEqual(['CAM-01', 'CAM-02']);
+    expect(second.configured).toBe(false);
+    expect(newCamera('c', [second]).code).toBe('CAM-01');
   });
 
   it('0° 朝北、90° 朝東，扇形左右各半個視角', () => {

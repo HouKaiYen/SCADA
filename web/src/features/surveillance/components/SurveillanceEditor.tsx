@@ -4,34 +4,63 @@ import { GraphicBoard } from '@/features/graphics';
 import { loadMarkerSize, saveMarkerSize } from '@/features/graphics';
 import { MarkerSizeFields } from '@/features/graphics';
 import type { SitePage } from '@/features/site';
-import { defaultCameras, loadCameras, saveCameras } from '@/features/cameras';
-import { CameraPlan } from './CameraPlan';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { LoadError, LoadingBlock } from '@/shared/ui';
 import {
-  cameraStatus,
-  newCamera,
-  shortCameraId,
   type Camera,
+  camerasQuery,
+  newCamera,
+  saveCameras,
+  StreamSourceFields,
+  useSourceDraft,
 } from '@/features/cameras';
+import { CameraPlan } from './CameraPlan';
 import { cameraLegend } from '../model/camera-legend';
-import { cleanSource, streamUrlError } from '@/features/cameras';
-import { StreamSourceFields } from '@/features/cameras';
 import './surveillance.css';
 
-const statusText = { online: '', offline: '影像中斷', unset: '未設定來源' };
-
-/** 工程區監視：新增攝影機、設定影像來源，並在圖面調整位置、朝向與視角。 */
-export function SurveillanceEditor({
-  floor,
-  image,
-  dirty,
-  onDirtyChange,
-}: {
+type Props = {
   floor: SitePage;
   image: FloorPlanImage;
   dirty: boolean;
   onDirtyChange: (dirty: boolean) => void;
-}) {
-  const [cameras, setCameras] = useState(() => loadCameras(floor));
+};
+
+/** 工程區監視：新增攝影機、設定影像來源，並在圖面調整位置、朝向與視角。 */
+export function SurveillanceEditor(props: Props) {
+  const query = useQuery(camerasQuery(props.floor.id));
+  if (query.data) return <CameraEditor {...props} saved={query.data} />;
+  return query.error ? (
+    <LoadError
+      what="攝影機"
+      error={query.error}
+      onRetry={() => void query.refetch()}
+    />
+  ) : (
+    <LoadingBlock what="攝影機" minHeight={400} />
+  );
+}
+
+function CameraEditor({
+  floor,
+  image,
+  dirty,
+  onDirtyChange,
+  saved,
+}: Props & { saved: readonly Camera[] }) {
+  const client = useQueryClient();
+  const query = camerasQuery(floor.id);
+  const {
+    items: cameras,
+    update: change,
+    submit,
+    saving,
+  } = useSourceDraft<Camera>({
+    saved,
+    queryKey: query.queryKey,
+    read: () => client.fetchQuery({ ...query, staleTime: 0 }),
+    save: (base, items) => saveCameras(floor.id, base, items),
+    onDirtyChange,
+  });
   const [markerBaseSize, setMarkerBaseSize] = useState(() =>
     loadMarkerSize('surveillance'),
   );
@@ -43,9 +72,9 @@ export function SurveillanceEditor({
     setStatus('');
     onDirtyChange(true);
   }
-  function update(change: (current: Camera[]) => Camera[]) {
-    setCameras(change);
-    touch();
+  function update(next: (current: readonly Camera[]) => readonly Camera[]) {
+    setStatus('');
+    change(next);
   }
   const patch = (id: string, change: Partial<Camera>) =>
     update((current) =>
@@ -55,14 +84,6 @@ export function SurveillanceEditor({
     );
 
   async function save() {
-    const invalid = cameras.filter(({ url }) => url && streamUrlError(url));
-    if (invalid.length) {
-      setSelectedId(invalid[0].id);
-      setStatus(
-        `尚未儲存，請修正影像連結：${invalid.map(({ name }) => name).join('、')}。`,
-      );
-      return;
-    }
     try {
       await saveMarkerSize('surveillance', markerBaseSize);
     } catch {
@@ -71,11 +92,14 @@ export function SurveillanceEditor({
       );
       return;
     }
-    const clean = cameras.map(cleanSource);
-    setCameras(clean);
-    saveCameras(floor, clean);
+    const failure = await submit();
+    if (failure) {
+      if (failure.id) setSelectedId(failure.id);
+      setStatus(failure.message);
+      return;
+    }
     onDirtyChange(false);
-    setStatus('已儲存，監控圖控重新載入後更新。');
+    setStatus('已儲存。');
   }
 
   return (
@@ -94,8 +118,7 @@ export function SurveillanceEditor({
                   >
                     <span>{camera.name}</span>
                     <small>
-                      {statusText[cameraStatus(camera)] ||
-                        shortCameraId(camera.id)}
+                      {camera.configured ? camera.code : '未設定來源'}
                     </small>
                   </button>
                 </li>
@@ -104,7 +127,7 @@ export function SurveillanceEditor({
             <button
               type="button"
               onClick={() => {
-                const camera = newCamera(floor, cameras);
+                const camera = newCamera(crypto.randomUUID(), cameras);
                 update((current) => [...current, camera]);
                 setSelectedId(camera.id);
               }}
@@ -132,7 +155,7 @@ export function SurveillanceEditor({
           {selected && (
             <>
               <h2>
-                {selected.name} <small>{selected.id}</small>
+                {selected.name} <small>{selected.code}</small>
               </h2>
               <label>
                 名稱
@@ -168,19 +191,7 @@ export function SurveillanceEditor({
               touch();
             }}
           />
-          <button
-            type="button"
-            onClick={() => {
-              if (!window.confirm('要恢復本頁的預設攝影機嗎？儲存後才會生效。'))
-                return;
-              const demo = defaultCameras(floor);
-              update(() => demo);
-              setSelectedId(demo[0]?.id);
-            }}
-          >
-            恢復本頁預設
-          </button>
-          <button className="primary" disabled={!dirty}>
+          <button className="primary" disabled={!dirty || saving}>
             儲存圖控
           </button>
           <output aria-live="polite">

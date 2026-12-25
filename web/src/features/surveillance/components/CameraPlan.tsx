@@ -6,10 +6,8 @@ import {
   useMarkerDrag,
 } from '@/shared/floor-plan';
 import {
-  cameraStatus,
   coveragePath,
   pointAt,
-  shortCameraId,
   type Camera,
   type CameraView,
 } from '@/features/cameras';
@@ -92,7 +90,7 @@ export function CameraPlan({
             <g
               key={camera.id}
               data-selected={camera.id === selectedId}
-              data-offline={cameraStatus(camera) !== 'online'}
+              data-offline={!camera.configured}
             >
               <path d={coveragePath(center, range, camera)} />
               <line x1={center.x} y1={center.y} x2={tip.x} y2={tip.y} />
@@ -122,9 +120,9 @@ export function CameraPlan({
           <button
             type="button"
             className="status-marker floor-marker__button camera-plan__marker"
-            aria-label={`${camera.name} ${camera.id}${cameraStatus(camera) === 'online' ? '' : '，無影像'}`}
+            aria-label={`${camera.name} ${camera.code}${camera.configured ? '' : '，未設定來源'}`}
             aria-pressed={camera.id === selectedId}
-            data-offline={cameraStatus(camera) !== 'online' || undefined}
+            data-offline={!camera.configured || undefined}
             {...drag.handlers(camera)}
             onClick={(event) => {
               if (!drag.consumeClick(event)) onSelect(camera);
@@ -139,7 +137,7 @@ export function CameraPlan({
             </svg>
           </button>
           <span className="floor-marker__label" aria-hidden="true">
-            {shortCameraId(camera.id)}
+            {camera.code}
           </span>
         </div>
       ))}

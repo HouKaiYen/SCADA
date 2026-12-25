@@ -6,7 +6,9 @@ import { summarizeDevice, StatusMarker } from '@/shared/floor-plan';
 import { useMonitoredDevices } from '@/features/graphics';
 import { targetHref, loadEquipmentData, siteInfo } from '@/features/equipment';
 import { usePlanSrc } from '@/features/site';
-import { CameraFeed, CameraFeedDialog } from '@/features/cameras';
+import { CameraFeed, CameraFeedDialog, useCameras } from '@/features/cameras';
+import { LoadError, LoadingBlock } from '@/shared/ui';
+import { ForbiddenError } from '@/shared/api';
 import type { Camera } from '@/features/cameras';
 import { locationOf } from '../model/alarm-location';
 import { LocationPlan } from './LocationPlan';
@@ -30,7 +32,8 @@ export function AlarmLocationPage({
   );
   const monitored = useMonitoredDevices(data, { controlSummary });
   const [enlarged, setEnlarged] = useState<Camera>();
-  const place = equipment && locationOf(equipment, data);
+  const cameras = useCameras(equipment?.pageId);
+  const place = equipment && locationOf(equipment, data, cameras.data ?? []);
   const src = usePlanSrc(place?.floor.plan);
 
   if (!equipment || !place)
@@ -75,8 +78,22 @@ export function AlarmLocationPage({
           <p className="panel">{floor.name} 沒有平面圖，以下只列出攝影機。</p>
         )}
         <section className="alarm-location__cameras" aria-label="攝影機影像">
-          <h3>照得到的攝影機（{listed.length}）</h3>
-          {listed.length === 0 && (
+          <h3>照得到的攝影機{cameras.data && `（${listed.length}）`}</h3>
+          {!cameras.data &&
+            (cameras.error instanceof ForbiddenError ? (
+              <p>這個帳號沒有監視的查看權限，不列出攝影機。</p>
+            ) : cameras.error ? (
+              <LoadError
+                what="攝影機"
+                error={cameras.error}
+                onRetry={() => void cameras.refetch()}
+              />
+            ) : cameras.isLoading ? (
+              <LoadingBlock what="攝影機" minHeight={200} />
+            ) : (
+              <p>登入後可看攝影機。</p>
+            ))}
+          {cameras.data && listed.length === 0 && (
             <p>
               沒有照得到這個位置的攝影機。
               <Link to={pageHref}>前往 {floor.name} 圖控</Link>
