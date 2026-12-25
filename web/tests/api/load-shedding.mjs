@@ -26,7 +26,7 @@ async function setUp(client, url, administrator, label = 'LS') {
   await once(slave.server, 'listening');
   const connection = await addConnection(client, slave.server.address().port, 500);
   const power = await addModule(client, connection, 1, `${label}-METER`, [0], false);
-  const meter = await addEquipment('LS 電表');
+  const meter = await addEquipment(`${label} 電表`);
   const powerPoint = crypto.randomUUID();
   await ok(await send('PUT', `/api/equipment/${meter}/points`, {
     revision: 0, runPointId: null, cardRows: [],
@@ -54,7 +54,7 @@ async function setUp(client, url, administrator, label = 'LS') {
       WITH point AS (INSERT INTO scada_points (device_id, name, enabled) VALUES ($1, $2, false) RETURNING id)
       INSERT INTO scada_modbus_points (point_id, area, address) SELECT id, 'coil', $3 FROM point RETURNING point_id`,
     [io.id, `LS coil ${coil}`, coil]);
-    const equipment = await addEquipment(`LS 空調 ${coil + 1}`);
+    const equipment = await addEquipment(`${label} 空調 ${coil + 1}`);
     const point = crypto.randomUUID();
     await ok(await send('PUT', `/api/equipment/${equipment}/points`, {
       revision: 0, runPointId: null, cardRows: [],
@@ -65,7 +65,7 @@ async function setUp(client, url, administrator, label = 'LS') {
   }
   slave.failing.add(3);
   // 有兩個啟停點、分不出該用哪一個的設備
-  const ambiguous = { equipment: await addEquipment('LS 雙啟停'), points: [], coils: [4, 5] };
+  const ambiguous = { equipment: await addEquipment(`${label} 雙啟停`), points: [], coils: [4, 5] };
   const choices = [];
   for (const coil of ambiguous.coils) {
     slave.coils.set(coil, true);
@@ -80,7 +80,7 @@ async function setUp(client, url, administrator, label = 'LS') {
   await ok(await send('PUT', `/api/equipment/${ambiguous.equipment}/points`,
     { revision: 0, runPointId: null, cardRows: [], points: choices }));
   // 沒有任何點位的設備：找不到啟停點，只記錄
-  const unswitched = await addEquipment('LS 空調 無啟停點');
+  const unswitched = await addEquipment(`${label} 空調 無啟停點`);
   await status(200, await send('GET', `${root}/settings`));
 
   const demand = kilowatts => slave.registers.set(0, kilowatts);
