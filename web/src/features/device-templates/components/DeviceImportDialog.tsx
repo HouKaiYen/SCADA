@@ -107,7 +107,6 @@ export function DeviceImportDialog({
       : undefined;
   const problems = [
     ...(file?.problems ?? []),
-    ...(bacnet ? ['BACnet 型號匯入尚未支援'] : []),
     ...('problems' in checked ? checked.problems : (plan?.problems ?? [])),
   ];
   const points = plan?.equipment.flatMap((item) =>
@@ -127,7 +126,10 @@ export function DeviceImportDialog({
       onImported(
         `已匯入「${plan.row.template.name}」：${summary.equipment} 台設備、${summary.points} 個點位` +
           (summary.connections ? `，新增連線 ${plan.row.host}` : '') +
-          '。通訊位址已建立，設備可在 ③ 調整。',
+          (bacnet && summary.modules
+            ? `，新增 BACnet 設備 ${plan.row.host}`
+            : '') +
+          `。${bacnet ? '物件' : '通訊位址'}已建立，設備可在 ③ 調整。`,
       );
     } catch (error) {
       setRejected(allMessages(error).map(({ message }) => message));
@@ -292,7 +294,7 @@ export function DeviceImportDialog({
                 ? bacnet
                   ? `BACnet 設備 ${plan.row.host}、`
                   : `模組 Unit ${plan.row.unitId}、`
-                : '（沿用既有模組）'}
+                : `（沿用既有${bacnet ? ' BACnet 設備' : '模組'}）`}
               {plan.equipment.length} 台設備（{plan.equipment[0]?.name}
               {plan.equipment.length > 1 && ` … ${plan.equipment.at(-1)?.name}`}
               ）、
