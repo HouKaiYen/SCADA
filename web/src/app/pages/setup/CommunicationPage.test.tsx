@@ -1,0 +1,130 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CommunicationPage } from './CommunicationPage';
+
+const { syncModbus } = vi.hoisted(() => ({
+  syncModbus: vi.fn<(before: unknown, after: unknown) => Promise<void>>(),
+}));
+vi.mock('@/features/communication', async (importActual) => ({
+  ...(await importActual<typeof import('@/features/communication')>()),
+  loadConnections: () => [
+    {
+      id: 'c1',
+      transport: 'tcp',
+      host: '192.168.1.10',
+      port: 502,
+      timeoutMs: 1000,
+      retries: 1,
+      devices: [],
+    },
+    {
+      id: 'c2',
+      transport: 'rtu',
+      serialPort: 'COM3',
+      baudRate: 9600,
+      parity: 'none',
+      stopBits: 1,
+      timeoutMs: 1000,
+      retries: 1,
+      devices: [],
+    },
+  ],
+  syncModbus,
+  syncBacnet: () => Promise.resolve(),
+  DiagnosticReadingsProvider: ({ children }: { children: ReactNode }) =>
+    children,
+  BacnetDevices: ({ startNew }: { startNew: boolean }) => (
+    <p>BACnet {startNew ? '新增中' : '清單'}</p>
+  ),
+  ModuleSection: ({ connectionId }: { connectionId: string }) => (
+    <p>模組清單 {connectionId}</p>
+  ),
+}));
+vi.mock('@/features/equipment', async (importActual) => ({
+  ...(await importActual<typeof import('@/features/equipment')>()),
+  loadEquipmentData: () => ({
+    modules: [
+      { id: 'm1', connectionId: 'c2', name: 'M1', unitId: 1, online: true },
+    ],
+    addresses: [],
+    equipment: [],
+    points: [],
+  }),
+  saveEquipmentData: () => undefined,
+}));
+
+beforeEach(() => {
+  syncModbus.mockReset().mockResolvedValue();
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const show = () => {
+  const client = new QueryClient();
+  vi.spyOn(client, 'refetchQueries').mockResolvedValue();
+  return render(
+    <QueryClientProvider client={client}>
+      <CommunicationPage />
+    </QueryClientProvider>,
+  );
+};
+const click = (name: string | RegExp, index = 0) =>
+  fireEvent.click(screen.getAllByRole('button', { name })[index]!);
+
+describe('CommunicationPage', () => {
+  it('選擇類型後開啟對應的新增表單，BACnet 交給 BACnet 區塊', () => {
+    const { container } = show();
+    click('＋ 新增連線');
+    click(/Modbus RTU/);
+    expect(container.querySelectorAll('form')).toHaveLength(1);
+    expect(
+      screen
+        .getByRole('region', { name: 'Modbus RTU 匯流排' })
+        .querySelector('form'),
+    ).not.toBeNull();
+    click('＋ 新增連線');
+    click(/BACnet\/IP/);
+    expect(container.querySelectorAll('form')).toHaveLength(0);
+    expect(screen.getByText('BACnet 新增中')).toBeTruthy();
+  });
+
+  it('編輯連線送出後同步並顯示訊息', async () => {
+    const { container } = show();
+    click('編輯');
+    fireEvent.submit(container.querySelector('form')!);
+    expect(await screen.findByText(/^已更新「/)).toBeTruthy();
+    expect(syncModbus).toHaveBeenCalledOnce();
+  });
+
+  it('同步失敗時顯示原因', async () => {
+    syncModbus.mockImplementation(() =>
+      Promise.reject(new Error('伺服器拒絕')),
+    );
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    show();
+    click('刪除');
+    expect(await screen.findByText(/伺服器拒絕|儲存失敗/)).toBeTruthy();
+  });
+
+  it('底下仍有模組的連線不可刪除；可展開模組清單', async () => {
+    show();
+    click('刪除', 1);
+    await waitFor(() =>
+      expect(screen.getByText(/底下仍有 1 個通訊模組/)).toBeTruthy(),
+    );
+    expect(syncModbus).not.toHaveBeenCalled();
+    click(/^1 個/);
+    expect(screen.getByText('模組清單 c2')).toBeTruthy();
+  });
+});

@@ -12,7 +12,8 @@ import {
   type Point,
 } from '@/features/equipment/model/equipment';
 import { levels, siteInfo } from '@/features/equipment/model/point-shared';
-import { StateAlarmFields, withStates } from './StateFields';
+import { withStates } from '@/features/equipment/model/with-states';
+import { StateAlarmFields } from './StateAlarmFields';
 import type { PointLinks } from '@/features/equipment/model/point-links';
 import '../equipment.css';
 
