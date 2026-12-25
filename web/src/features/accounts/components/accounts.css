@@ -56,6 +56,7 @@
   color: #50617a;
 }
 .accounts__tag {
+  justify-self: start;
   margin-left: 6px;
   padding: 0 6px;
   border-radius: 999px;
