@@ -8,4 +8,9 @@ namespace Scada.Server.Modules.Realtime;
 /// </summary>
 internal sealed record AlarmPush(Guid Id, string Change, string? Level, string Text, string SubsystemId, Guid? PageId,
     string? PageName, string? EquipmentName, DateTime RaisedAt, string? Href, string? AcknowledgedBy, DateTime? AcknowledgedAt,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Rule);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Rule)
+{
+    /// <summary>群組警報其他成員所屬的子系統；只用來決定誰收得到，不送給客戶端。</summary>
+    [JsonIgnore]
+    public string[] MemberSubsystems { get; init; } = [];
+}

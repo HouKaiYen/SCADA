@@ -118,11 +118,33 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
         }
     }
 
-    /// <summary>頁面的可見性由所屬子系統決定；沒有所在頁面的警報依子系統查看權。</summary>
-    private static Task<bool> CanViewAsync(RoleAccess access, ClaimsPrincipal principal, AlarmPush alarm, CancellationToken token) =>
-        alarm.PageId is Guid page
-            ? access.CanViewPageAsync(principal, RoleAccess.Slug(alarm.SubsystemId, page), token)
-            : access.CanOnSubsystemAsync(principal, alarm.SubsystemId, RoleActions.View, token);
+    /// <summary>
+    /// 頁面的可見性由所屬子系統決定；沒有所在頁面的警報依子系統查看權。
+    /// 群組警報另送給看得到任一成員子系統的帳號，訪客除外（與警報清單同一規則）。
+    /// </summary>
+    private static async Task<bool> CanViewAsync(RoleAccess access, ClaimsPrincipal principal, AlarmPush alarm,
+        CancellationToken token)
+    {
+        if (alarm.PageId is Guid page
+            ? await access.CanViewPageAsync(principal, RoleAccess.Slug(alarm.SubsystemId, page), token)
+            : await access.CanOnSubsystemAsync(principal, alarm.SubsystemId, RoleActions.View, token))
+        {
+            return true;
+        }
+
+        if (!VisitorPrincipal.Is(principal))
+        {
+            foreach (string subsystem in alarm.MemberSubsystems)
+            {
+                if (await access.CanOnSubsystemAsync(principal, subsystem, RoleActions.View, token))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
 
     private async Task ScreenContentChangedAsync()
     {

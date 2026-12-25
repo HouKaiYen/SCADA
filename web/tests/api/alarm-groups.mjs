@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { startSlave } from './equipment-control-points.mjs';
+import { releaseEndpoint } from './modbus-slave.mjs';
+import { openSocket } from './page-subscriptions.mjs';
 import { createSubsystemGraphic, roleBody } from './role-fixtures.mjs';
 
 const path = '/api/alarm-groups';
@@ -38,6 +40,7 @@ export async function verifyAlarmGroups(client, url, administrator) {
 
     const addresses = {};
     for (const [index, slave] of slaves.entries()) {
+      await releaseEndpoint(client, slave.server.address().port);
       const { rows: [link] } = await client.query(`
         INSERT INTO scada_modbus_connections (id, transport, host, port, timeout_ms, retries)
         VALUES (gen_random_uuid(), 'tcp', '127.0.0.1', $1, 500, 0) RETURNING id`, [slave.server.address().port]);
@@ -275,6 +278,38 @@ export async function verifyAlarmGroups(client, url, administrator) {
     assert.deepEqual((await read(outsider)).groups, []);
     assert.equal((await read(operator)).groups.length, 1);
     console.log('PASS: alarm-groups / members outside the visible subsystems are not listed');
+
+    // 成員跨子系統：看得到任一成員的子系統，就看得到這則群組警報與推送；訪客只看事件所屬的公開子系統
+    const { rows: [energy] } = await client.query("SELECT enabled FROM site_subsystems WHERE id = 'energy'");
+    await client.query(`INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ('energy', true, 0)
+      ON CONFLICT (id) DO UPDATE SET enabled = true`);
+    const meter = crypto.randomUUID();
+    const meterPoint = crypto.randomUUID();
+    await ok(await send('POST', '/api/equipment', { id: meter, name: '群組測試電表', subsystemId: 'energy' }), 201);
+    await ok(await send('PUT', `/api/equipment/${meter}/points`, { revision: 0, runPointId: null, cardRows: [], points: [
+      { ...points.find((point) => point.id === id.a), id: meterPoint, name: '電表故障' }] }));
+    await ok(await send('PUT', '/api/roles/group-energy-only', roleBody('group-energy-only',
+      { subsystems: [{ id: 'energy', actions: ['view'] }] })));
+    const energyViewer = await login('group-energy', 'GroupEnergy2026!', 'group-energy-only');
+    const mixed = group('跨子系統異常', ['temp']);
+    mixed.members.push({ pointId: meterPoint, code: null });
+    await replace([mixed]);
+    const seen = async (cookie) => (await (await ok(await send('GET', '/api/alarms?state=active', undefined, cookie))).json())
+      .filter((item) => item.ruleId === mixed.id).length;
+    const watching = [await openSocket(url, energyViewer), await openSocket(url, outsider)];
+    main.registers.set(0, 99);
+    await raisedBy(mixed.id, ['temp']);
+    assert.deepEqual([await seen(energyViewer), await seen(operator), await seen(outsider)], [1, 1, 0]);
+    const pushed = (socket) => socket.messages.filter((frame) => frame.target === 'AlarmEvent'
+      && frame.arguments[0].text === '跨子系統異常').length;
+    await until('看得到其中一個成員的人應收到推送', async () => pushed(watching[0]) > 0);
+    assert.equal(pushed(watching[1]), 0);
+    await Promise.all(watching.map((socket) => socket.close()));
+    main.registers.set(0, 0);
+    await quiet();
+    console.log('PASS: alarm-groups / a group across subsystems is seen by viewers of any member subsystem');
+    await ok(await send('DELETE', '/api/equipment/' + meter), 204);
+    await client.query('UPDATE site_subsystems SET enabled = $1 WHERE id = $2', [energy?.enabled ?? false, 'energy']);
 
     await replace([]);
     await ok(await send('DELETE', '/api/equipment/' + equipment), 204);
