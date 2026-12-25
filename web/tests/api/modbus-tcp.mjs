@@ -319,6 +319,61 @@ async function verifyAcquisitionTargets(client, url, administrator) {
   }
 }
 
+/** 批次讀取：相鄰位址依區塊大小合併、某段失敗只影響該段、同一輪同一連線只開一條 TCP。 */
+async function verifyBatchReading(client, url, administrator) {
+  const range = (start, count) => Array.from({ length: count }, (_, index) => start + index);
+  // unit 1：兩段各 30 個；unit 2：區塊 32、50 個；unit 3：第二段不回應；unit 4：中間有一個不存在的位址
+  const slave = await startSlave((unit, address) => {
+    if (unit === 3 && address >= 100) return 'silent';
+    if (unit === 4 && address === 1) return { exception: 2 };
+    return unit * 1000 + address;
+  });
+  let link;
+  const modules = [];
+  try {
+    link = await addConnection(client, slave.port);
+    modules.push(await addModule(client, link, 1, '批次兩段', [...range(0, 30), ...range(100, 30)]));
+    modules.push(await addModule(client, link, 2, '批次區塊', range(0, 50)));
+    modules.push(await addModule(client, link, 3, '批次無回應', [0, 100]));
+    modules.push(await addModule(client, link, 4, '批次缺位址', [0, 1, 2]));
+    await client.query('UPDATE scada_modbus_devices SET register_block = 32 WHERE device_id = $1', [modules[1].id]);
+
+    const latest = async (point) => {
+      const response = await fetch(`${url}/api/points/${point}/latest`, { headers: { Cookie: administrator } });
+      if (!response.ok) return 'none';
+      const sample = await response.json();
+      return `${sample.value}/${sample.quality}`;
+    };
+    const reads = (point, value, quality = 'good') => waitFor(async () => await latest(point) === `${value}/${quality}`,
+      `點位應為 ${value}/${quality}`, 300);
+    // 讀值與逐點讀取相同：每個位址拿到自己的值
+    await reads(modules[0].points[29], 1029);
+    await reads(modules[0].points[59], 1129);
+    await reads(modules[1].points[49], 2049);
+    await reads(modules[2].points[0], 3000);
+    await reads(modules[2].points[1], null, 'communicationLost');
+    await reads(modules[3].points[0], 4000);
+    await reads(modules[3].points[2], 4002);
+    await reads(modules[3].points[1], null, 'communicationLost');
+
+    // 上面建點位期間的輪次只含部分點位；清掉後看完整的輪次
+    slave.requests.length = 0;
+    await waitFor(() => slave.requests.filter(request => request.unit === 2).length >= 4, '持續批次採集');
+    const shape = (unit) => [...new Set(slave.requests.filter(request => request.unit === unit)
+      .map(request => `${request.address}:${request.count}`))].sort();
+    assert.deepEqual(shape(1), ['0:30', '100:30']);
+    assert.deepEqual(shape(2), ['0:32', '32:18']);
+    // 同一輪的第一個模組與下一個模組走同一條 TCP 連線
+    const first = slave.requests.find(request => request.unit === 1);
+    assert.equal(slave.requests.find(request => request.unit === 2).connection, first.connection);
+    console.log('PASS: acquisition / adjacent addresses are read in blocks over one connection per round');
+  } finally {
+    await client.query('UPDATE scada_points SET enabled = false WHERE device_id = ANY($1)',
+      [modules.map(module => module.id)]);
+    await slave.close();
+  }
+}
+
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
 export const scenario = {
   name: 'modbus-tcp',
@@ -326,5 +381,6 @@ export const scenario = {
   run: async ({ url, administrator, client }) => {
     await verifyModbusTcp(client, url, administrator);
     await verifyAcquisitionTargets(client, url, administrator);
+    await verifyBatchReading(client, url, administrator);
   },
 };

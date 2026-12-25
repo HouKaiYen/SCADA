@@ -1,7 +1,8 @@
 import { Link } from 'react-router';
 import { useEffect, useId, useRef, useState } from 'react';
+import { allMessages } from '@/shared/api';
+import { importDevices } from '../api/device-import-source';
 import {
-  applyDeviceImport,
   planDeviceImport,
   readRequests,
   toImportRow,
@@ -24,16 +25,13 @@ const newTarget = 'new';
 export function DeviceImportDialog({
   connections,
   data,
-  onImport,
+  onImported,
   onCancel,
 }: {
   connections: readonly ModbusConnection[];
   data: EquipmentData;
-  onImport: (
-    connections: ModbusConnection[],
-    data: EquipmentData,
-    message: string,
-  ) => void;
+  /** 伺服器匯入成功後通知，由呼叫端重新讀取 */
+  onImported: (message: string) => void;
   onCancel: () => void;
 }) {
   const site = siteInfo();
@@ -54,6 +52,9 @@ export function DeviceImportDialog({
   const [name, setName] = useState('');
   const [pageId, setFloorId] = useState('');
   const pages = template ? site.pagesOf(template.subsystemId) : [];
+  // 伺服器拒絕的原因；改了任何欄位就清掉
+  const [rejected, setRejected] = useState<readonly string[]>([]);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -106,6 +107,7 @@ export function DeviceImportDialog({
       : undefined;
   const problems = [
     ...(file?.problems ?? []),
+    ...(bacnet ? ['BACnet 型號匯入尚未支援'] : []),
     ...('problems' in checked ? checked.problems : (plan?.problems ?? [])),
   ];
   const points = plan?.equipment.flatMap((item) =>
@@ -116,19 +118,21 @@ export function DeviceImportDialog({
   );
   const requests = plan && points && readRequests(points, plan.row.template);
 
-  function submit() {
-    if (!plan || problems.length > 0) return;
-    const result = applyDeviceImport([plan], [...connections], data, () =>
-      crypto.randomUUID(),
-    );
-    const { summary } = result;
-    onImport(
-      result.connections,
-      result.data,
-      `已匯入「${plan.row.template.name}」：${summary.equipment} 台設備、${summary.points} 個點位` +
-        (summary.connections ? `，新增連線 ${plan.row.host}` : '') +
-        '。通訊位址已建立，設備可在 ③ 調整。',
-    );
+  async function submit() {
+    if (!plan || problems.length > 0 || sending) return;
+    setSending(true);
+    setRejected([]);
+    try {
+      const summary = await importDevices(plan, connections, data);
+      onImported(
+        `已匯入「${plan.row.template.name}」：${summary.equipment} 台設備、${summary.points} 個點位` +
+          (summary.connections ? `，新增連線 ${plan.row.host}` : '') +
+          '。通訊位址已建立，設備可在 ③ 調整。',
+      );
+    } catch (error) {
+      setRejected(allMessages(error).map(({ message }) => message));
+      setSending(false);
+    }
   }
 
   return (
@@ -142,8 +146,9 @@ export function DeviceImportDialog({
         className="icon-dialog-body"
         onSubmit={(event) => {
           event.preventDefault();
-          submit();
+          void submit();
         }}
+        onChange={() => setRejected([])}
       >
         <header className="icon-dialog-head">
           <h3 id={titleId}>匯入設備</h3>
@@ -271,9 +276,9 @@ export function DeviceImportDialog({
           )}
         </div>
 
-        {problems.length > 0 && file ? (
+        {(problems.length > 0 && file) || rejected.length > 0 ? (
           <ul className="import-problems">
-            {problems.map((item) => (
+            {[...problems, ...rejected].map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
@@ -305,7 +310,10 @@ export function DeviceImportDialog({
         )}
 
         <div className="connection-actions">
-          <button className="primary" disabled={!plan || problems.length > 0}>
+          <button
+            className="primary"
+            disabled={!plan || problems.length > 0 || sending}
+          >
             {plan ? `匯入 ${plan.equipment.length} 台設備` : '匯入'}
           </button>
           <button type="button" onClick={() => dialog.current?.close()}>

@@ -19,6 +19,7 @@ internal sealed class AuditTargetNames(IEnumerable<IAuditTargetNameSource> sourc
         ["bacnet-device"] = "BACnet 設備",
         ["config-version"] = "工程設定版本",
         ["bacnet-object"] = "BACnet 物件",
+        ["device-imports"] = "設備匯入",
         ["graphic-page"] = "圖控頁面",
         ["graphic-pages"] = "全部圖控頁面",
         ["graphic-settings"] = "圖控設定",

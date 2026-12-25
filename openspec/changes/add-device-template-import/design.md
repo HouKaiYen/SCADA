@@ -26,7 +26,9 @@
 
 ### 2. 匯入以一個交易建立
 
-前端以 `planDeviceImport` 產生預覽，確認後先送出 `POST /api/acquisition/device-imports` 建立匯入預覽，再以 `PATCH /api/acquisition/device-imports/{id}`（`{status: "applied"}`）套用，請求內容為`{ connection: { id } | { host, port }, module: { id } | { unitId }, registerBlock, coilBlock, equipment: [{ name, subsystemId, pageId, meter?, points: [...] }] }`，即展開後的結果，不送設定檔本身。伺服器以單一交易建立連線、模組、位址、設備與點位並直接發布，套用與 `add-communication-connections`、`add-equipment-point-mapping` 相同的驗證（重複、位址使用中、額度），任一失敗整批回滾並回傳全部問題（400 或 409）。稽核記錄 `acquisition.device-import`，含建立的設備數。
+前端把設定檔依迴路展開後送出 `POST /api/acquisition/device-imports`，請求內容為 `{ connection: { id } | { host, port }, module: { id } | { unitId, name }, registerBlock, coilBlock, equipment: [{ name, subsystemId, pageId, icon, meter?: { kind }, points: [{ area, offset, meterItem?, settings }] }] }`，`settings` 與 ③ 發布點位的欄位相同，不送設定檔本身。伺服器在單一交易中依序呼叫連線、模組、位址、設備、點位與電表既有的服務（驗證規則只有一份），一步失敗仍繼續檢查其餘內容；建立預覽時一律回滾，回傳全部問題與將建立的數量（201）。`PATCH /api/acquisition/device-imports/{id}`（`{status: "applied"}`）以暫存內容重做一次，沒有問題才認可交易，否則整批回滾並以 400 回傳全部問題。預覽暫存於記憶體 30 分鐘，同一筆只能套用一次。稽核記錄 `acquisition.device-import`，含建立的設備與點位數。
+
+限制：只支援 Modbus。BACnet 設備與物件的伺服器端設定 API 尚未建立（`add-bacnet-objects` 4.1），BACnet 匯入待該項完成後再做。點位額度在設備點位發布時尚未檢查（延後），匯入沿用現況不另外檢查。
 
 替代方案：前端依序呼叫各 API。中途失敗會留下部分資料，不採用。
 
@@ -36,14 +38,14 @@
 
 ### 4. 批次讀取與連線重用
 
-`SamplingWorker` 每輪依連線分組，同一連線內依模組、區段排序並合併相鄰位址（不超過區塊大小、不跨未啟用位址），以 `ReadHoldingRegisters`／`ReadInputRegisters`／`ReadCoils`／`ReadInputs` 讀取多個值後拆回各位址。`ModbusDriver` 依連線保留一個 NModbus master（TCP 連線或序列埠），同一連線的請求依序送出；發生 IO 例外時關閉並於下次讀取重建。每批讀取套用連線的逾時與重試（`add-communication-connections` 決策 5a）。
+採集每輪依連線分組，同一連線內依模組、區段排序並合併相鄰位址（不超過區塊大小、不跨未啟用位址，沿用診斷讀取的 `ReadingBlocks` 分組），由 `ModbusBatchReader` 以多值讀取後拆回各位址。`ModbusDriver` 在一輪讀取期間保留該連線的 NModbus master（TCP 連線或序列埠），讀取與控制寫入依序共用，輪末關閉；寫入一律改用新開的連線且不重送。沿用的連線被對方關閉時換新連線再讀一次；其他 IO 錯誤與逾時即丟棄連線。每批讀取套用連線的逾時與重試。整段回應例外碼（例如某位址不存在）時改為逐一讀取，只讓失敗的位址變壞。
 
 替代方案：保持逐點讀取但加大逾時。仍然太慢，不採用。
 
 ## Risks / Trade-offs
 
 - [部分設備不支援一次讀多個暫存器或區塊內有不存在的位址] → 只合併啟用位址且不跨空洞；仍不支援時工程人員在設定檔或模組調小區塊大小（最小 1 即逐點讀取）。
-- [長時間保留連線，設備端可能主動斷線] → IO 例外即重建，不影響下一輪。
+- [設備端可能在一輪中主動斷線] → 換新連線再讀一次；連線不跨輪保留。
 - [匯入大量迴路的交易較大] → 迴路上限 64，點位數有限，單一交易可接受。
 
 ## Migration Plan

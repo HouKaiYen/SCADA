@@ -65,7 +65,7 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
             return OperationResult.Invalid;
         }
 
-        await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(token);
+        await using IDbContextTransaction? transaction = await DatabaseWrites.BeginUnlessNestedAsync(database, token);
         EquipmentItem? item = await database.Set<EquipmentItem>()
             .FromSql($"SELECT * FROM scada_equipment WHERE id = {equipmentId} FOR UPDATE").SingleOrDefaultAsync(token);
         if (item is null)
@@ -86,7 +86,10 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         await SaveAsync(item, input, evaluation, token);
         await placements.PruneAsync(item, token);
         await database.SaveChangesAsync(token);
-        await transaction.CommitAsync(token);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(token);
+        }
         await removal.PublishAsync();
         database.ChangeTracker.Clear();
         return OperationResult.Completed(await ViewAsync(item, token));
