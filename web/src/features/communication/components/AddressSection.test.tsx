@@ -60,6 +60,14 @@ describe('AddressSection', () => {
     );
   });
 
+  it('在欄位按 Enter 加入位址範圍', () => {
+    const { onChange } = show();
+    type('起始位址', '00005');
+    const { form } = screen.getByLabelText<HTMLInputElement>('起始位址');
+    fireEvent.submit(form!);
+    expect(onChange.mock.lastCall?.[0].addresses).toHaveLength(3);
+  });
+
   it('協定位址格式預覽參考位址', () => {
     show();
     type('位址格式', 'protocol');

@@ -49,6 +49,15 @@ export function NewEquipmentDialog({
   // 能源管理的設備不指定頁面
   const validFloor = isMeter || pages.some((item) => item.id === pageId);
 
+  // 與伺服器的規則相同：同一子系統同一頁面不可同名，不分大小寫
+  const duplicate = data.equipment.some(
+    (item) =>
+      item.subsystemId === subsystemId &&
+      (item.pageId || '') === (isMeter ? '' : pageId) &&
+      item.name.toLowerCase() === name.trim().toLowerCase(),
+  );
+  const ready = name.trim() !== '' && validFloor && !duplicate;
+
   useEffect(() => {
     dialog.current?.showModal();
     nameInput.current?.focus();
@@ -65,7 +74,7 @@ export function NewEquipmentDialog({
         className="icon-dialog-body new-equipment-form"
         onSubmit={(event) => {
           event.preventDefault();
-          if (name.trim() && subsystemId && validFloor)
+          if (ready && subsystemId)
             onCreate({
               name: name.trim(),
               subsystemId,
@@ -156,14 +165,17 @@ export function NewEquipmentDialog({
                     : '例如 3F 插座迴路'
             }
             ref={nameInput}
+            aria-invalid={duplicate || undefined}
             onChange={(event) => setName(event.target.value)}
           />
+          {duplicate && (
+            <span className="field-error" role="alert">
+              {isMeter ? '已有相同名稱的計量設備' : '此頁面已有相同名稱的設備'}
+            </span>
+          )}
         </label>
         <div className="new-equipment-actions">
-          <button
-            className="primary"
-            disabled={name.trim() === '' || !validFloor}
-          >
+          <button className="primary" disabled={!ready}>
             建立設備
           </button>
           <button type="button" onClick={() => dialog.current?.close()}>

@@ -38,13 +38,13 @@ beforeAll(async () => {
 afterEach(cleanup);
 afterAll(() => server.close());
 
-function open(subsystem = 'fire') {
+function open(subsystem = 'fire', equipment: unknown[] = []) {
   const onCreate = vi.fn();
   render(
     <MemoryRouter>
       <NewEquipmentDialog
         data={
-          { equipment: [], points: [], modules: [] } as unknown as EquipmentData
+          { equipment, points: [], modules: [] } as unknown as EquipmentData
         }
         defaultSubsystem={subsystem}
         onCreate={onCreate}
@@ -92,4 +92,18 @@ it('子系統沒有任何頁面時說明原因並可前往設定', () => {
       .getByRole('link', { name: '前往「子系統及頁面」' })
       .getAttribute('href'),
   ).toBe('/engineering?step=pages');
+});
+
+it('同一子系統同一頁面已有相同名稱時在視窗內提示，換頁或改名後可建立', () => {
+  const onCreate = open('water', [
+    { id: 'e', name: 'r型受信總機', subsystemId: 'water', pageId: 'f' },
+  ]);
+  fireEvent.change(screen.getByLabelText('頁面'), { target: { value: 'f' } });
+  expect(screen.getByText('此頁面已有相同名稱的設備')).toBeTruthy();
+  expect(create().disabled).toBe(true);
+
+  fireEvent.change(screen.getByLabelText('頁面'), { target: { value: 'b' } });
+  expect(screen.queryByText('此頁面已有相同名稱的設備')).toBeNull();
+  fireEvent.click(create());
+  expect(onCreate).toHaveBeenCalledTimes(1);
 });

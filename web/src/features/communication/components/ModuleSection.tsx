@@ -157,7 +157,13 @@ export function ModuleSection({
   const form = (
     <tr className="module-form">
       <td colSpan={5}>
-        <div className="module-form-fields">
+        <form
+          className="module-form-fields"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }}
+        >
           <label>
             模組名稱
             <input
@@ -201,13 +207,13 @@ export function ModuleSection({
               )}
             </label>
           ))}
-          <button type="button" className="primary" onClick={submit}>
+          <button className="primary">
             {editing === 'new' ? '新增模組' : '儲存'}
           </button>
           <button type="button" onClick={() => setEditing(undefined)}>
             取消
           </button>
-        </div>
+        </form>
       </td>
     </tr>
   );

@@ -24,7 +24,13 @@ export function AddressRangeForm({
         }`
       : '';
   return (
-    <div className="method-form">
+    <form
+      className="method-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit(from, to, note, protocol ? area : undefined);
+      }}
+    >
       <label>
         位址格式
         <select
@@ -78,19 +84,13 @@ export function AddressRangeForm({
         備註（單一位址時）
         <input value={note} onChange={(event) => setNote(event.target.value)} />
       </label>
-      <button
-        type="button"
-        className="primary"
-        onClick={() => onSubmit(from, to, note, protocol ? area : undefined)}
-      >
-        加入
-      </button>
+      <button className="primary">加入</button>
       {preview && <p className="hint">{preview}</p>}
       <p className="hint">
         {protocol
           ? '協定位址是 Modbus 封包中的位址，自 0 起算；廠商文件寫「位址 0x0001」或「Starting Address 1」時填 1，系統換算為參考位址（例如 Coil 1＝00002）。'
           : '使用 Modbus 參考位址：0xxxx＝Coil、1xxxx＝Discrete Input、3xxxx＝Input Register、4xxxx＝Holding Register，超過 9999 時用 6 碼（例如 410001）。每個位址是一個位元或一個 16 位元暫存器，資料型別在 ③ 解碼時設定。'}
       </p>
-    </div>
+    </form>
   );
 }
