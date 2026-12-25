@@ -204,4 +204,4 @@ public Task<IResult> ListAsync(CancellationToken cancellationToken)
 | 後端 xUnit 測試 | 本機 `dotnet test SCADA.slnx`；CI 在 Linux 執行 `tests/Scada.Server.Tests`（含 PostgreSQL 情境），在 Windows 執行 `tests/Scada.Tray.Tests` | 已導入（任務 4.2）；PostgreSQL 情境需設定 `SCADA_INTERLOCK_TEST_CONNECTION`、`SCADA_SITE_TEST_CONNECTION` 並指向專用測試資料庫，本機未設定時略過，CI 未設定時失敗 |
 | 後端架構規則 | 架構測試（ArchUnitNET，`tests/Scada.Server.Tests/Architecture`）：Controller 不直接用 `ScadaDbContext`、業務類別只在 `Modules/`、根命名空間無型別、Controller／Hub 後綴；背景服務 `Worker` 後綴、禁止的後綴；`pwsh -File tests/Test-CodeOrganization.ps1` 檢查根目錄只放 `Program.cs` 與 Controller action 區塊寫法 | 已導入（任務 4.3、5.1） |
 | 後端實體檔案 | 審閱；資料表對應不變以空遷移驗證 | 已完成（任務 5.2） |
-| 設計變數、CSS Modules、組件拆分與組件測試 | — | 第二階段（任務 7.x） |
+| 設計變數、共用樣式（`shared/styles/common.css`）、組件檔 300 行上限與組件測試 | — | 第二階段（任務 7.x） |

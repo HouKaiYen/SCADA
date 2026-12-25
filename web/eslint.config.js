@@ -222,6 +222,12 @@ export default tseslint.config(
       ],
     },
   },
+  // 組件檔不超過 300 行；測試與純圖形資料除外
+  {
+    files: ['src/**/*.tsx'],
+    ignores: ['src/**/*.test.tsx', 'src/shared/ui/equipment-icon-shapes.tsx'],
+    rules: { 'max-lines': ['error', 300] },
+  },
   // model/ 是純邏輯與型別：不引用 React（型別可用 import type），hook 放 hooks/use-*
   {
     files: ['src/features/*/model/**/*.{ts,tsx}'],

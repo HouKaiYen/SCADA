@@ -4,29 +4,8 @@ import { moduleStatus, type AddressUsage } from '../model/address-usage';
 import type { LinkStatus } from '../model/communication';
 import type { CommunicationData } from '../model/communication-data';
 import { AddressSection } from './AddressSection';
+import { ModuleForm, type ModuleValues } from './ModuleForm';
 import './address.css';
-
-type Draft = {
-  name: string;
-  unitId: string;
-  registerBlock: string;
-  coilBlock: string;
-};
-const emptyDraft: Draft = {
-  name: '',
-  unitId: '',
-  registerBlock: '',
-  coilBlock: '',
-};
-
-/** 一次讀取的數量；設備不支援一次讀多個時可調小，1 為逐一讀取。 */
-const blocks = [
-  { key: 'registerBlock', label: '一次讀取暫存器數', max: 125, usual: 64 },
-  { key: 'coilBlock', label: '一次讀取線圈數', max: 2000, usual: 512 },
-] as const;
-
-const unitRange = (transport: 'tcp' | 'rtu') =>
-  transport === 'tcp' ? { min: 0, max: 255 } : { min: 1, max: 247 };
 
 /** ② 連線底下的通訊模組，展開可管理模組的通訊位址。 */
 export function ModuleSection({
@@ -50,58 +29,11 @@ export function ModuleSection({
 }) {
   const [editing, setEditing] = useState<string>();
   const [open, setOpen] = useState<string>();
-  const [draft, setDraft] = useState(emptyDraft);
-  const [errors, setErrors] = useState<Partial<Draft>>({});
   const modules = modulesOf(data.modules, connectionId).sort(
     (a, b) => a.unitId - b.unitId,
   );
-  const { min, max } = unitRange(transport);
 
-  function start(module?: CommunicationModule) {
-    setEditing(module?.id ?? 'new');
-    setErrors({});
-    setDraft(
-      module
-        ? {
-            name: module.name,
-            unitId: String(module.unitId),
-            registerBlock: String(module.registerBlock ?? ''),
-            coilBlock: String(module.coilBlock ?? ''),
-          }
-        : {
-            ...emptyDraft,
-            unitId: String(
-              Math.max(min, ...modules.map((item) => item.unitId + 1)),
-            ),
-          },
-    );
-  }
-
-  function submit() {
-    const next: Partial<Draft> = {};
-    const unitId = Number(draft.unitId);
-    if (draft.name.trim() === '') next.name = '模組名稱不可空白';
-    if (!/^\d+$/.test(draft.unitId) || unitId < min || unitId > max)
-      next.unitId = `Unit ID 須為 ${min}–${max}`;
-    else {
-      const used = modules.find(
-        (item) => item.unitId === unitId && item.id !== editing,
-      );
-      if (used) next.unitId = `Unit ID ${unitId} 已被「${used.name}」使用`;
-    }
-    for (const block of blocks) {
-      const text = draft[block.key].trim();
-      if (text && (!/^\d+$/.test(text) || +text < 1 || +text > block.max))
-        next[block.key] = `${block.label}須為 1–${block.max}`;
-    }
-    setErrors(next);
-    if (Object.keys(next).length > 0) return;
-    const values = {
-      name: draft.name.trim(),
-      unitId,
-      registerBlock: Number(draft.registerBlock) || undefined,
-      coilBlock: Number(draft.coilBlock) || undefined,
-    };
+  function submit(values: ModuleValues) {
     if (editing === 'new') {
       const id = crypto.randomUUID();
       onChange(
@@ -154,68 +86,14 @@ export function ModuleSection({
     );
   }
 
-  const form = (
-    <tr className="module-form">
-      <td colSpan={5}>
-        <form
-          className="module-form-fields"
-          onSubmit={(event) => {
-            event.preventDefault();
-            submit();
-          }}
-        >
-          <label>
-            模組名稱
-            <input
-              value={draft.name}
-              placeholder="例如 IO 模組 IO-B1B"
-              aria-invalid={errors.name ? true : undefined}
-              onChange={(event) =>
-                setDraft({ ...draft, name: event.target.value })
-              }
-            />
-            {errors.name && <span className="field-error">{errors.name}</span>}
-          </label>
-          <label>
-            Unit ID（{min}–{max}）
-            <input
-              inputMode="numeric"
-              value={draft.unitId}
-              aria-invalid={errors.unitId ? true : undefined}
-              onChange={(event) =>
-                setDraft({ ...draft, unitId: event.target.value })
-              }
-            />
-            {errors.unitId && (
-              <span className="field-error">{errors.unitId}</span>
-            )}
-          </label>
-          {blocks.map((block) => (
-            <label key={block.key}>
-              {block.label}（1–{block.max}）
-              <input
-                inputMode="numeric"
-                value={draft[block.key]}
-                placeholder={`預設 ${block.usual}`}
-                aria-invalid={errors[block.key] ? true : undefined}
-                onChange={(event) =>
-                  setDraft({ ...draft, [block.key]: event.target.value })
-                }
-              />
-              {errors[block.key] && (
-                <span className="field-error">{errors[block.key]}</span>
-              )}
-            </label>
-          ))}
-          <button className="primary">
-            {editing === 'new' ? '新增模組' : '儲存'}
-          </button>
-          <button type="button" onClick={() => setEditing(undefined)}>
-            取消
-          </button>
-        </form>
-      </td>
-    </tr>
+  const formFor = (module?: CommunicationModule) => (
+    <ModuleForm
+      module={module}
+      modules={modules}
+      transport={transport}
+      onSubmit={submit}
+      onCancel={() => setEditing(undefined)}
+    />
   );
 
   return (
@@ -240,7 +118,7 @@ export function ModuleSection({
           )}
           {modules.map((module) => {
             if (editing === module.id)
-              return <Fragment key={module.id}>{form}</Fragment>;
+              return <Fragment key={module.id}>{formFor(module)}</Fragment>;
             const addresses = data.addresses.filter(
               (item) => item.moduleId === module.id,
             );
@@ -265,7 +143,10 @@ export function ModuleSection({
                   <td>{renderStatus(moduleStatus(module, usage))}</td>
                   <td>
                     <div className="row-actions">
-                      <button type="button" onClick={() => start(module)}>
+                      <button
+                        type="button"
+                        onClick={() => setEditing(module.id)}
+                      >
                         編輯
                       </button>
                       <button type="button" onClick={() => remove(module)}>
@@ -290,11 +171,15 @@ export function ModuleSection({
               </Fragment>
             );
           })}
-          {editing === 'new' && form}
+          {editing === 'new' && formFor()}
         </tbody>
       </table>
       {editing === undefined && (
-        <button type="button" className="link-button" onClick={() => start()}>
+        <button
+          type="button"
+          className="link-button"
+          onClick={() => setEditing('new')}
+        >
           ＋ 新增通訊模組
         </button>
       )}

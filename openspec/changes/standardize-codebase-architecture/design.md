@@ -119,6 +119,12 @@ web/src/
 - TypeScript 與 ESLint 命名規則：組件、型別 PascalCase；函式、變數 camelCase；常數物件 camelCase（不用 SCREAMING_CASE，與現行一致）；布林以 `is`／`has`／`can` 開頭只用於新程式，既有名稱不強制。
 - `tsconfig.json` 與 Vite 設定 `@/` 對應 `src/`，取代跨資料夾的 `../../`。
 
+- 組件檔以 `max-lines` 限制 300 行；樣式歸屬以 `shared/styles/ownership.test.ts` 檢查：同一名稱只由一個功能定義，三個以上功能使用的放在 `shared/styles`。
+
+替代方案：全面改用 CSS Modules。樣式名稱已有功能前綴，實際跨功能重複只有少數幾處，改寫 60 多個樣式檔的風險高於好處，改以上述檢查防止重複。
+
+替代方案：`eslint-plugin-react` 建議規則。目前版本（7.37.5）只支援到 ESLint 9.7，本專案使用 ESLint 10；其規則多已由 TypeScript 與 `react-hooks` 涵蓋，待支援後再評估。
+
 替代方案：`dependency-cruiser` 單獨檢查依賴。功能足夠，但多一套設定與 CI 步驟；ESLint 外掛可在編輯器即時提示，優先採用，依賴圖產生時可臨時使用 `madge`。
 
 ### 5. 前端命名後綴

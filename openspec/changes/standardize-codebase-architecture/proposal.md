@@ -15,7 +15,7 @@
 - 後端建置標準化：`Directory.Build.props`（可空性、警告視為錯誤、.NET 分析器、建置時檢查程式碼風格）與 `Directory.Packages.props` 集中管理套件版本。
 - 後端測試改用 xUnit：既有 `Scada.ProtocolTests` 情境轉為 xUnit 測試專案，新增架構測試（ArchUnitNET）檢查模組邊界、命名後綴與 Controller 不直接使用 `DbContext`，取代 `Test-CodeOrganization.ps1` 中可由架構測試涵蓋的檢查；CI 改執行 `dotnet test`。
 - 更新 `docs/development/code-organization.md` 為前後端完整規範（目錄、命名、依賴方向、測試位置），並調整 `add-frontend-data-layer` 的目錄設計以符合新結構。
-- 第二階段（`add-frontend-data-layer` 各模組改接後）：拆分大型組件（例如 `EquipmentStep.tsx` 838 行）、消除重複區塊、以設計變數（CSS custom properties）取代寫死的顏色並逐步改用 CSS Modules、補組件測試。
+- 第二階段（`add-frontend-data-layer` 各模組改接後）：拆分大型組件（例如 `EquipmentStep.tsx` 838 行）、消除重複區塊、以設計變數（CSS custom properties）取代寫死的顏色、把多個功能共用的樣式集中到共用檔並檢查歸屬、補組件測試。
 
 本變更不改變任何使用者可觀察的行為：畫面、操作、API、資料庫結構皆不變。`app/` 的 `Preview*` 命名與示範資料由 `add-frontend-data-layer` 任務 4.1 移除，本變更不重複處理。
 

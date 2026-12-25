@@ -13,7 +13,7 @@ const bill = (
 ) => billOf(plan(id), [builtVersion(id)], uses, contractKw, at, maxDemandKw);
 // 2026/12/23 為週三，12/26 為週六；7/1 為週三
 const winter = (hour: number, day = 23) => new Date(2026, 11, day, hour);
-const use = (time: Date, kwh: number): HourUse => ({
+const usage = (time: Date, kwh: number): HourUse => ({
   time: time.getTime(),
   kwh,
 });
@@ -36,7 +36,7 @@ describe('電價試算', () => {
   });
 
   it('累進電價分段計算', () => {
-    const result = bill('lamp-flat', [use(winter(1), 400)], 100, now);
+    const result = bill('lamp-flat', [usage(winter(1), 400)], 100, now);
     expect(result.energyCharge).toBeCloseTo(330 * 2.71 + 70 * 3.41);
     expect(result.basicCharge).toBe(0);
   });
@@ -44,7 +44,7 @@ describe('電價試算', () => {
   it('時間電價列出各時段度數，加總等於流動電費', () => {
     const result = bill(
       'high-two',
-      [use(winter(10), 20), use(winter(12), 5), use(winter(10, 26), 7)],
+      [usage(winter(10), 20), usage(winter(12), 5), usage(winter(10, 26), 7)],
       100,
       now,
     );
@@ -58,33 +58,33 @@ describe('電價試算', () => {
   });
 
   it('超約 10% 以內按基本電費 2 倍，超過部分按 3 倍', () => {
-    const result = bill('high-two', [use(winter(10), 130)], 100, now);
+    const result = bill('high-two', [usage(winter(10), 130)], 100, now);
     const rate = builtVersion('high-two').rates['basic.other'];
     expect(result.basicCharge).toBeCloseTo(100 * rate);
     expect(result.overage).toBeCloseTo((10 * 2 + 20 * 3) * rate);
   });
 
   it('有 15 分鐘需量時以它判斷超約，沒有才以每小時平均估算', () => {
-    const uses = [use(winter(10), 90)];
+    const uses = [usage(winter(10), 90)];
     const rate = builtVersion('high-two').rates['basic.other'];
     expect(bill('high-two', uses, 100, now).overage).toBe(0);
     expect(bill('high-two', uses, 100, now, 105).overage).toBeCloseTo(
       5 * 2 * rate,
     );
-    expect(bill('high-two', [use(winter(10), 130)], 100, now, 95).overage).toBe(
-      0,
-    );
+    expect(
+      bill('high-two', [usage(winter(10), 130)], 100, now, 95).overage,
+    ).toBe(0);
   });
 
   it('沒有契約容量時不計依容量計收的基本電費與超約', () => {
-    const result = bill('high-two', [use(winter(10), 130)], undefined, now);
+    const result = bill('high-two', [usage(winter(10), 130)], undefined, now);
     expect([result.basicCharge, result.overage]).toEqual([0, 0]);
   });
 });
 
 describe('水費試算', () => {
   it('用水費累進、基本費依口徑、代徵費用按度數', () => {
-    const uses = [use(winter(1), 15), use(winter(2), 5)];
+    const uses = [usage(winter(1), 15), usage(winter(2), 5)];
     const water = (caliber: number) =>
       waterBillOf(waterPlans[0], [builtVersion('twc')], uses, caliber, now);
     const result = water(75);
@@ -100,7 +100,7 @@ describe('水費試算', () => {
     const result = waterBillOf(
       waterPlans[0],
       [builtVersion('twc')],
-      [use(winter(1), 55)],
+      [usage(winter(1), 55)],
       20,
       now,
     );
@@ -112,7 +112,7 @@ describe('水費試算', () => {
       waterBillOf(
         waterPlans[1],
         [builtVersion('tpe')],
-        [use(winter(1), m3)],
+        [usage(winter(1), m3)],
         20,
         now,
       );
@@ -135,7 +135,7 @@ describe('跨生效日期分段', () => {
   ];
 
   it('整月只有一個版本時不分段', () => {
-    const result = bill('high-two', [use(on(10), 20)], 100, at);
+    const result = bill('high-two', [usage(on(10), 20)], 100, at);
     expect(result.periods).toMatchObject([
       { firstDay: 1, lastDay: 30, days: 30, share: 1 },
     ]);
@@ -147,7 +147,7 @@ describe('跨生效日期分段', () => {
       plan('high-two'),
       versions('high-two', { 'peak.other': 7, 'basic.other': 200 }),
       // 11/13 週五、11/16 週一
-      [use(on(13), 10), use(on(16), 20)],
+      [usage(on(13), 10), usage(on(16), 20)],
       100,
       at,
       105,
@@ -167,7 +167,7 @@ describe('跨生效日期分段', () => {
     const result = billOf(
       plan('lamp-flat'),
       versions('lamp-flat', { 'tier1.other': 3 }),
-      [use(on(2), 200), use(on(20), 100)],
+      [usage(on(2), 200), usage(on(20), 100)],
       undefined,
       at,
     );
@@ -179,7 +179,7 @@ describe('跨生效日期分段', () => {
     const result = waterBillOf(
       waterPlans[0],
       versions('twc', { tier1: 8, 'basic.50': 300, 'levy.sewage': 6 }),
-      [use(on(2), 8), use(on(20), 4)],
+      [usage(on(2), 8), usage(on(20), 4)],
       50,
       at,
     );
@@ -195,7 +195,10 @@ describe('跨生效日期分段', () => {
   it('跨季節的逐時用量依各自日期取夏月或非夏月單價', () => {
     const result = bill(
       'high-two',
-      [use(new Date(2026, 8, 30, 10), 10), use(new Date(2026, 9, 1, 10), 10)],
+      [
+        usage(new Date(2026, 8, 30, 10), 10),
+        usage(new Date(2026, 9, 1, 10), 10),
+      ],
       100,
       at,
     );
@@ -206,7 +209,7 @@ describe('跨生效日期分段', () => {
     const result = billOf(
       plan('low-flat'),
       [builtVersion('low-flat', '2026-11-16', { 'energy.other': 4 })],
-      [use(on(2), 10)],
+      [usage(on(2), 10)],
       undefined,
       at,
     );
