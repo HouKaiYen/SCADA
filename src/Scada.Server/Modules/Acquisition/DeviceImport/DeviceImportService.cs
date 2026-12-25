@@ -4,6 +4,7 @@ using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.Energy;
 using Scada.Server.Modules.Equipment;
+using Scada.Server.Modules.Licensing;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Screens;
 
@@ -15,7 +16,7 @@ namespace Scada.Server.Modules.Acquisition.DeviceImport;
 /// </summary>
 internal sealed class DeviceImportService(ScadaDbContext database, ModbusConfigurationService configuration,
     BacnetConfigurationService bacnet, EquipmentService equipment, EquipmentPointService points, MeterService meters,
-    ScreenPointCache screens)
+    ScreenPointCache screens, PointQuota quota)
 {
     private const int MaxEquipment = 64;
     private const int MaxPoints = 500;
@@ -28,7 +29,12 @@ internal sealed class DeviceImportService(ScadaDbContext database, ModbusConfigu
     {
         DeviceImportRun run = new(database);
         await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(token);
+        int before = await quota.BeginAsync(token);
         await ImportAsync(input, run, token);
+        if (run.Problems.Count == 0 && await quota.CheckAsync(before, token) is { } problem)
+        {
+            run.Add("", problem);
+        }
         if (commit && run.Problems.Count == 0)
         {
             await transaction.CommitAsync(token);

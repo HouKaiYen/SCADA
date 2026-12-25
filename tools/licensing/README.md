@@ -1,8 +1,30 @@
 # 離線發證
 
-1. 使用 SCADA 管理員工作階段，從 `GET /api/licensing/request` 下載案場主機的申請檔。
-2. 在獨立的發證環境執行 `pwsh -File Issue-License.ps1 -RequestFile request.json -PrivateKeyFile issuer.pem -PointLimit 100 -OutputFile license.json`。發證私鑰使用至少 3072 位元的 RSA PEM，應由發證環境保管。
-3. 案場服務以 `Licensing__PublicKey` 配置同一對金鑰的 SPKI 公鑰 PEM。將授權 JSON 以 `application/json` 送至 `PUT /api/licensing/license`，再透過 `GET /api/licensing/status` 確認結果。
-4. 增額時可用同一台主機的申請檔重新簽發。換機時以新主機下載的申請檔重新簽發。
+授權綁定一支 USB 隨身碟。發證工具與私鑰只放在發證端的電腦，不隨軟體交付。
 
-發證腳本與私鑰由發證端保管。部署端只需要驗證公鑰。Windows 主機識別由系統的 MachineGuid 雜湊衍生。非 Windows 的自動化測試環境使用 machine-id。
+## 第一次：產生發證金鑰
+
+```powershell
+./New-LicenseKey.ps1 -PrivateKeyFile D:\issuer\scada-issuer.pem -PublicKeyFile D:\issuer\license-public-key.pem
+```
+
+1. 依提示設定密碼（至少 12 個字元）。私鑰或密碼遺失後就無法再簽發授權，請另外備份。
+2. 把 `license-public-key.pem` 複製到 `src/Scada.Server/Modules/Licensing/`，提交並重新建置。公鑰會放進程式內，正式版本不能由設定更換。
+
+## 簽發新的隨身碟
+
+1. 把要交給客戶的隨身碟插在發證電腦。
+2. 執行 `./Issue-License.ps1 -DriveLetter E: -PrivateKeyFile D:\issuer\scada-issuer.pem -PointLimit 100`，需要期限時加上 `-ExpiresOn 2027-06-30`（當天仍可使用）。
+3. 隨身碟根目錄會有 `scada-license.json`。交給客戶插上後，系統會自動啟用。
+
+沒有自身序號的隨身碟會被拒絕。出現序號重複的警告時請換一支。
+
+## 增加點數或延長期限
+
+1. 客戶在「軟體授權」頁選擇隨身碟並下載申請檔。
+2. 執行 `./Issue-License.ps1 -RequestFile scada-license-request.json -OutputFile scada-license.json -PrivateKeyFile D:\issuer\scada-issuer.pem -PointLimit 200`。
+3. 客戶在同一頁匯入新的授權檔，或放到隨身碟根目錄取代舊檔。
+
+## 測試
+
+偵錯版本可用 `Licensing__PublicKey` 指定測試公鑰、以 `Licensing__TestDrives` 指定用來代替隨身碟的資料夾。正式版本沒有這些設定。

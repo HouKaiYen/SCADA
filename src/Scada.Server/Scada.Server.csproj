@@ -25,6 +25,7 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Scada.Server.Tests" />
+    <EmbeddedResource Include="Modules/Licensing/license-public-key.pem" LogicalName="Scada.Server.license-public-key.pem" Condition="Exists('Modules/Licensing/license-public-key.pem')" />
     <None Update="Licenses/BACnet-4.0.0.txt" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -36,7 +36,7 @@ import pg from 'pg';
 import { parseShard, selectShard } from './bdd-shards.mjs';
 import { startCameraFixture } from './camera-stream.mjs';
 import { verifyAccounts } from './accounts.mjs';
-import { licensePublicKey } from './licensing.mjs';
+import { licenseDrives, licensePublicKey } from './licensing.mjs';
 
 const project = fileURLToPath(new URL('../../../src/Scada.Server/', import.meta.url));
 const fixtures = new URL('../../../tests/', import.meta.url);
@@ -93,6 +93,7 @@ function startServer(extraSettings = {}) {
       ...baseSettings,
       ...extraSettings,
       Licensing__PublicKey: licensePublicKey,
+      Licensing__TestDrives: licenseDrives,
       CameraVideo__LocalHlsPort: String(camera.port),
       CameraVideo__RelayPassword: camera.relayPassword,
       CameraVideo__Streams__demo: 'fixture',

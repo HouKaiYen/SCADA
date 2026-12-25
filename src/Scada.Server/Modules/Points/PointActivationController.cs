@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Scada.Server.Api;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Audit;
 
@@ -22,12 +23,7 @@ internal sealed class PointActivationController(PointActivation activation) : Co
         }
 
         Guid[] ids = request.PointIds.Distinct().ToArray();
-        return await activation.ApplyAsync(ids, enabled, cancellationToken) switch
-        {
-            PointActivation.Outcome.Applied => Results.Ok(),
-            PointActivation.Outcome.UnknownPoint => Results.NotFound(),
-            PointActivation.Outcome.CapacityExceeded => Results.Conflict(new { error = "Point license capacity exceeded." }),
-            _ => throw new InvalidOperationException("Unexpected point activation result.")
-        };
+        OperationResult result = await activation.ApplyAsync(ids, enabled, cancellationToken);
+        return result.Status == OperationStatus.Applied ? Results.Ok() : await Task.FromResult(result).ToHttpAsync();
     }
 }

@@ -3670,9 +3670,9 @@ export interface paths {
       };
       requestBody: {
         content: {
-          'application/json': components['schemas']['OfflineLicenseDocument'];
-          'text/json': components['schemas']['OfflineLicenseDocument'];
-          'application/*+json': components['schemas']['OfflineLicenseDocument'];
+          'application/json': components['schemas']['LicenseDocument'];
+          'text/json': components['schemas']['LicenseDocument'];
+          'application/*+json': components['schemas']['LicenseDocument'];
         };
       };
       responses: {
@@ -3681,7 +3681,11 @@ export interface paths {
           headers: {
             [name: string]: unknown;
           };
-          content?: never;
+          content: {
+            'text/plain': components['schemas']['LicensingControllerLicenseStatusView'];
+            'application/json': components['schemas']['LicensingControllerLicenseStatusView'];
+            'text/json': components['schemas']['LicensingControllerLicenseStatusView'];
+          };
         };
       };
     };
@@ -3701,7 +3705,9 @@ export interface paths {
     };
     get: {
       parameters: {
-        query?: never;
+        query?: {
+          driveId?: string;
+        };
         header?: never;
         path?: never;
         cookie?: never;
@@ -3746,7 +3752,11 @@ export interface paths {
           headers: {
             [name: string]: unknown;
           };
-          content?: never;
+          content: {
+            'text/plain': components['schemas']['LicensingControllerLicenseStatusView'];
+            'application/json': components['schemas']['LicensingControllerLicenseStatusView'];
+            'text/json': components['schemas']['LicensingControllerLicenseStatusView'];
+          };
         };
       };
     };
@@ -6703,6 +6713,27 @@ export interface components {
       };
     };
     JsonElement: unknown;
+    LicenseDocument: {
+      payload: null | string;
+      signature: null | string;
+    };
+    LicensingControllerLicenseStatusView: {
+      /** Format: int32 */
+      usedPoints: number | string;
+      /** Format: int32 */
+      pointLimit: null | number | string;
+      /** Format: date-time */
+      issuedAt: null | string;
+      /** Format: date */
+      expiresOn: null | string;
+      expired: boolean;
+      driveId: null | string;
+      drivePresent: boolean;
+      /** Format: int32 */
+      graceSeconds: number | string;
+      foreignLicense: boolean;
+      drives: components['schemas']['UsbDrive'][];
+    };
     LightingInput: {
       /** Format: uuid */
       switchPointId: null | string;
@@ -6775,10 +6806,6 @@ export interface components {
       note: null | string;
       /** Format: uuid */
       id?: null | string;
-    };
-    OfflineLicenseDocument: {
-      payload: null | string;
-      signature: null | string;
     };
     PagePlacement: {
       subsystemId: null | string;
@@ -7119,6 +7146,10 @@ export interface components {
       /** Format: int32 */
       caliber: null | number | string;
       shownPlanIds: null | string[];
+    };
+    UsbDrive: {
+      id: null | string;
+      name: string;
     };
     VideoSourceInput: {
       url: null | string;

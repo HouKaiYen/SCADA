@@ -1,0 +1,11 @@
+namespace Scada.Server.Modules.Licensing;
+
+/// <summary>
+/// 目前的授權狀態。Grant 為採用中的授權，沒有或隨身碟移除超過 72 小時時為 null；
+/// ForeignLicense 表示讀到授權檔，但它綁定的隨身碟沒有插著。
+/// </summary>
+internal sealed record LicenseState(LicenseGrant? Grant, bool DrivePresent, TimeSpan GraceLeft, bool Expired,
+    bool ForeignLicense, IReadOnlyList<UsbDrive> Drives)
+{
+    public static readonly LicenseState None = new(null, false, TimeSpan.Zero, false, false, []);
+}

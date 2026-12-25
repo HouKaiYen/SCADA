@@ -3370,6 +3370,27 @@ namespace Scada.Server.Database.Migrations
                         .HasDefaultValueSql("true")
                         .HasComment("固定為 true，確保只有一列");
 
+                    b.Property<DateTimeOffset>("LastPresentAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_present_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("最後一次讀到授權隨身碟的時間");
+
+                    b.Property<DateTimeOffset>("LatestAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("latest_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("曾經到達的最晚時間，用來判斷到期，調回電腦時間不會變小");
+
+                    b.Property<int>("MissingSeconds")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("missing_seconds")
+                        .HasComment("授權隨身碟已移除的秒數，取時鐘與累計執行時間較大者；插著時為 0");
+
                     b.Property<string>("Payload")
                         .IsRequired()
                         .HasColumnType("text")

@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
+import { plugLicensedDrive } from './licensing.mjs';
 
 // OpenSpec access-and-licensing / 點位額度驗收.
 export async function verifyPointQuota(url, cookie) {
   const client = new pg.Client();
   await client.connect();
+  let unplug;
   try {
     const device = randomUUID();
     const points = Array.from({ length: 22 }, () => randomUUID());
@@ -18,6 +20,9 @@ export async function verifyPointQuota(url, cookie) {
       [device, points],
     );
 
+    const { rows: [{ total: used }] } = await client.query(
+      'SELECT count(*)::int AS total FROM scada_points WHERE enabled AND NOT is_calculated');
+    unplug = await plugLicensedDrive(url, cookie, client, used + 20);
     const batch = (pointIds) => fetch(url + '/api/points', {
       method: 'PATCH',
       headers: { Cookie: cookie, 'Content-Type': 'application/json' },
@@ -37,6 +42,7 @@ export async function verifyPointQuota(url, cookie) {
     assert.equal(await count(), 20);
     console.log('PASS: access-and-licensing / 點位額度驗收');
   } finally {
+    await unplug?.();
     await client.end();
   }
 }
@@ -44,7 +50,6 @@ export async function verifyPointQuota(url, cookie) {
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
 export const scenario = {
   name: 'point-quota',
-  needs: ['licensing'],
   order: 40,
   run: async ({ url, administrator }) => {
     await verifyPointQuota(url, administrator);

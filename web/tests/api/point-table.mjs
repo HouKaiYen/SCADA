@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createSubsystemGraphic } from './role-fixtures.mjs';
+import { plugLicensedDrive } from './licensing.mjs';
 
 // OpenSpec add-equipment-point-mapping / 匯入設備點位、點表對應與保留既有設定、點表先預覽再整批套用。
 export async function verifyPointTable(database, url, administrator) {
@@ -50,6 +51,13 @@ export async function verifyPointTable(database, url, administrator) {
       row('點表水泵', '跳脫', '10011'),
       row('點表水泵', '低水位', '10012'));
     const before = await state();
+    // 超過點位額度時整批拒絕，預覽就說明需要與可用的點數
+    const { rows: [{ total: used }] } = await database.query(
+      'SELECT count(*)::int AS total FROM scada_points WHERE enabled AND NOT is_calculated');
+    const unplug = await plugLicensedDrive(url, administrator, database, used + 1);
+    const exceeded = await upload('\ufeff' + table);
+    assert.match(exceeded.problems[0].message, new RegExp(`點位額度不足：需要 \\d+ 點，授權 ${used + 1} 點`));
+    await unplug();
     const preview = await upload('\ufeff' + table);
     assert.deepEqual(preview.problems, []);
     assert.deepEqual(preview.equipment.map(item => [item.name, item.subsystem, item.page, item.added, item.points.length]),

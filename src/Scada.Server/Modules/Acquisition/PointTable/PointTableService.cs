@@ -4,6 +4,7 @@ using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition.DeviceImport;
 using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.Equipment;
+using Scada.Server.Modules.Licensing;
 using Scada.Server.Modules.Screens;
 using Columns = Scada.Server.Modules.Acquisition.PointTable.PointTableColumns;
 
@@ -14,7 +15,7 @@ namespace Scada.Server.Modules.Acquisition.PointTable;
 /// 有任何問題或只是預覽時整批回滾。沒有列出的設備與點位不變，也不刪除資料。
 /// </summary>
 internal sealed class PointTableService(ScadaDbContext database, EquipmentService equipment, EquipmentPointService points,
-    ModbusConfigurationService modbus, BacnetConfigurationService bacnet, ScreenPointCache screens)
+    ModbusConfigurationService modbus, BacnetConfigurationService bacnet, ScreenPointCache screens, PointQuota quota)
 {
     private const int MaxAddressBatch = 500;
 
@@ -63,7 +64,12 @@ internal sealed class PointTableService(ScadaDbContext database, EquipmentServic
     {
         problems.Clear();
         await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(token);
+        int before = await quota.BeginAsync(token);
         Outcome outcome = await ImportAsync(rows, token);
+        if (outcome.Problems.Count == 0 && await quota.CheckAsync(before, token) is { } problem)
+        {
+            outcome = outcome with { Problems = [new PointTableProblem(null, problem)] };
+        }
         if (outcome.Problems.Count == 0 && accept?.Invoke(outcome) == true)
         {
             await transaction.CommitAsync(token);

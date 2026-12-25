@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { startBacnetSlave } from './bacnet-slave.mjs';
 import { releaseEndpoint, startSlave, waitFor } from './modbus-slave.mjs';
+import { plugLicensedDrive } from './licensing.mjs';
 
 // OpenSpec add-device-template-import / 匯入設備：整批建立、一次回報全部問題、失敗不留部分資料。
 export async function verifyDeviceImport(client, url, administrator) {
@@ -87,6 +88,13 @@ export async function verifyDeviceImport(client, url, administrator) {
     const before = await counts();
 
     assert.equal((await send('POST', '/api/acquisition/device-imports', body, operator)).status, 403);
+    // 超過點位額度時整批拒絕，預覽就說明需要與可用的點數
+    const { rows: [{ total: used }] } = await client.query(
+      'SELECT count(*)::int AS total FROM scada_points WHERE enabled AND NOT is_calculated');
+    const unplug = await plugLicensedDrive(url, administrator, client, used + 1);
+    const exceeded = await preview(body);
+    assert.match(exceeded.problems[0].message, new RegExp(`點位額度不足：需要 \\d+ 點，授權 ${used + 1} 點`));
+    await unplug();
     const planned = await preview(body);
     assert.equal(planned.status, 'preview');
     assert.deepEqual(planned.problems, []);

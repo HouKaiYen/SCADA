@@ -4,24 +4,21 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import type { LicenseDocument } from '../model/license';
-import { importLicense, loadGrant, loadHostId } from './license-source';
+import { importLicense, loadLicenseStatus } from './license-source';
 
-export const hostIdQuery = queryOptions({
-  queryKey: ['license', 'host-id'],
-  queryFn: () => loadHostId(),
-  staleTime: Infinity,
+/** 授權頁開著時定期更新，插拔隨身碟不需重新整理。 */
+export const licenseStatusQuery = queryOptions({
+  queryKey: ['license', 'status'],
+  queryFn: () => loadLicenseStatus(),
+  refetchInterval: 10_000,
 });
 
-export const grantQuery = queryOptions({
-  queryKey: ['license', 'grant'],
-  queryFn: async () => (await loadGrant()) ?? null,
-});
-
-/** 匯入授權檔，成功後以伺服器回傳的授權為準。 */
+/** 匯入授權檔，成功後以伺服器回傳的狀態為準。 */
 export function useImportLicense() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (document: LicenseDocument) => importLicense(document),
-    onSuccess: (grant) => queryClient.setQueryData(grantQuery.queryKey, grant),
+    onSuccess: (status) =>
+      queryClient.setQueryData(licenseStatusQuery.queryKey, status),
   });
 }

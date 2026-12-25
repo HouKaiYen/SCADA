@@ -1,0 +1,153 @@
+using System.Data.Common;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Scada.Server.Modules.EquipmentControl.Schedules;
+
+namespace Scada.Server.Modules.Licensing;
+
+/// <summary>定期讀取插著的隨身碟與授權檔，維持目前的授權狀態。</summary>
+internal sealed partial class LicenseWorker(IServiceScopeFactory scopes, IUsbDrives drives, LicenseVerifier verifier,
+    IConfiguration configuration, TimeProvider clock, ILogger<LicenseWorker> logger) : BackgroundService
+{
+    private static readonly TimeSpan Interval = TimeSpan.FromSeconds(5);
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    private readonly SemaphoreSlim turn = new(1, 1);
+    private readonly TimeZoneInfo zone = ScheduleDefinitionRules.SiteTimeZone(configuration);
+    private long? lastRefresh;
+
+    private sealed record Candidate(LicenseDocument Document, LicenseGrant Grant);
+
+    public LicenseState Current { get; private set; } = LicenseState.None;
+
+    public bool IsConfigured => verifier.IsConfigured;
+
+    public override void Dispose()
+    {
+        turn.Dispose();
+        base.Dispose();
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using PeriodicTimer timer = new(Interval, clock);
+        do
+        {
+            try
+            {
+                await RefreshAsync(stoppingToken);
+            }
+            catch (Exception error) when (error is DbException or DbUpdateException or IOException or UnauthorizedAccessException)
+            {
+                LogRefreshFailed(logger, error);
+            }
+        }
+        while (await timer.WaitForNextTickAsync(stoppingToken));
+    }
+
+    public async Task<LicenseState> RefreshAsync(CancellationToken token)
+    {
+        await turn.WaitAsync(token);
+        try
+        {
+            return await RefreshCoreAsync(null, token);
+        }
+        finally
+        {
+            turn.Release();
+        }
+    }
+
+    /// <summary>匯入授權檔；簽章、內容或隨身碟不符，或比目前的授權舊時拒絕，並保留原授權。</summary>
+    public async Task<OperationResult> ImportAsync(LicenseDocument document, CancellationToken token)
+    {
+        if (verifier.Verify(document) is not { } grant)
+        {
+            return Refused("授權檔的簽章或內容不正確，請向供應商確認。");
+        }
+
+        await turn.WaitAsync(token);
+        try
+        {
+            if (!drives.Connected().Any(drive => drive.Id == grant.DriveId))
+            {
+                return Refused("授權檔不屬於目前插著的隨身碟，請插上授權用的隨身碟再匯入。");
+            }
+
+            await RefreshCoreAsync(new Candidate(document, grant), token);
+            return Current.Grant == grant ? OperationResult.Completed(Current) : Refused("目前的授權比這個授權檔新，沒有變更。");
+        }
+        finally
+        {
+            turn.Release();
+        }
+    }
+
+    private async Task<LicenseState> RefreshCoreAsync(Candidate? imported, CancellationToken token)
+    {
+        await using AsyncServiceScope scope = scopes.CreateAsyncScope();
+        PostgresLicenseStore store = scope.ServiceProvider.GetRequiredService<PostgresLicenseStore>();
+        IReadOnlyList<UsbDrive> connected = drives.Connected();
+        DateTimeOffset now = clock.GetUtcNow();
+        TimeSpan elapsed = lastRefresh is { } last ? clock.GetElapsedTime(last) : TimeSpan.Zero;
+
+        (LicenseDocument Document, LicenseTrack Track)? stored = await store.ReadAsync(token);
+        Candidate? current = stored is { } item && verifier.Verify(item.Document) is { } grant
+            ? new(item.Document, grant) : null;
+        List<Candidate> found = [.. drives.LicenseFiles().Select(Read).OfType<Candidate>()];
+        if (imported is not null)
+        {
+            found.Add(imported);
+        }
+
+        bool IsPresent(Candidate candidate) => connected.Any(drive => drive.Id == candidate.Grant.DriveId);
+        Candidate? newest = found.Where(IsPresent).MaxBy(candidate => candidate.Grant.IssuedAt);
+        LicenseTrack? track = null;
+        if (newest is not null && (current is null || newest.Grant.IssuedAt > current.Grant.IssuedAt || !IsPresent(current)))
+        {
+            // 重新簽發的授權以簽發時間重新起算最晚日期，電腦時間曾經誤調到未來時才能恢復
+            bool reissued = current is null || newest.Grant.IssuedAt > current.Grant.IssuedAt;
+            DateTimeOffset latest = reissued ? newest.Grant.IssuedAt : stored!.Value.Track.LatestAt;
+            current = newest;
+            track = new LicenseTrack(now, TimeSpan.Zero, latest).Advance(true, now, TimeSpan.Zero);
+        }
+        else if (current is not null)
+        {
+            track = stored!.Value.Track.Advance(IsPresent(current), now, elapsed);
+        }
+
+        if (current is not null)
+        {
+            await store.SaveAsync(current.Document, track!, token);
+        }
+
+        lastRefresh = clock.GetTimestamp();
+        bool present = current is not null && IsPresent(current);
+        bool active = current is not null && track!.GraceLeft > TimeSpan.Zero;
+        return Current = new(active ? current!.Grant : null, present, active ? track!.GraceLeft : TimeSpan.Zero,
+            active && track!.IsExpired(current!.Grant, zone), !present && found.Count > 0, connected);
+    }
+
+    private Candidate? Read(string text)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<LicenseDocument>(text, Json) is { } document
+                && verifier.Verify(document) is { } grant ? new(document, grant) : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static OperationResult Refused(string message)
+    {
+        ValidationFailure failure = new();
+        failure.Add("", message);
+        return OperationResult.Rejected(failure);
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "無法更新授權狀態，沿用上一次的結果")]
+    private static partial void LogRefreshFailed(ILogger logger, Exception error);
+}

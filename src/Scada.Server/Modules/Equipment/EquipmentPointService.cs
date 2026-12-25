@@ -7,6 +7,7 @@ using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition.Modbus;
+using Scada.Server.Modules.Licensing;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Site;
 using static Scada.Server.Modules.Equipment.EquipmentPointPlanner;
@@ -16,7 +17,7 @@ namespace Scada.Server.Modules.Equipment;
 
 /// <summary>設備點位的讀取、預覽與整批發布。</summary>
 internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPointStore store,
-    EquipmentPlacementService placements, AlarmRuleRemoval removal)
+    EquipmentPlacementService placements, AlarmRuleRemoval removal, PointQuota quota)
 {
     private const int MaxPoints = 500;
     private const int DisplayOrderShift = 1_000_000;
@@ -66,6 +67,8 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         }
 
         await using IDbContextTransaction? transaction = await DatabaseWrites.BeginUnlessNestedAsync(database, token);
+        // 整批匯入時由匯入服務在最後檢查一次額度
+        int? used = transaction is null ? null : await quota.BeginAsync(token);
         EquipmentItem? item = await database.Set<EquipmentItem>()
             .FromSql($"SELECT * FROM scada_equipment WHERE id = {equipmentId} FOR UPDATE").SingleOrDefaultAsync(token);
         if (item is null)
@@ -86,6 +89,12 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         await SaveAsync(item, input, evaluation, token);
         await placements.PruneAsync(item, token);
         await database.SaveChangesAsync(token);
+        if (used is { } before && await quota.CheckAsync(before, token) is { } problem)
+        {
+            ValidationFailure failure = new();
+            failure.Add("points", problem);
+            return OperationResult.Rejected(failure);
+        }
         if (transaction is not null)
         {
             await transaction.CommitAsync(token);

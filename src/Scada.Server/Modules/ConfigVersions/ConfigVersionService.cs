@@ -4,6 +4,7 @@ using Npgsql;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Alarms;
+using Scada.Server.Modules.Licensing;
 using Scada.Server.Modules.Realtime;
 using Scada.Server.Modules.Screens;
 using Scada.Server.Modules.Site;
@@ -12,7 +13,7 @@ namespace Scada.Server.Modules.ConfigVersions;
 
 /// <summary>工程設定版本的儲存、清單、刪除與整份退回。</summary>
 internal sealed partial class ConfigVersionService(ScadaDbContext database, ConfigSnapshot snapshot, AlarmRuleRemoval alarmRules,
-    ScreenPointCache screens, ProjectPasswords passwords, IRealtimeUpdates updates, TimeProvider clock, ILogger<ConfigVersionService> logger)
+    ScreenPointCache screens, PointQuota quota, ProjectPasswords passwords, IRealtimeUpdates updates, TimeProvider clock, ILogger<ConfigVersionService> logger)
 {
     private const int MaxNameLength = 100;
     private const int MaxNoteLength = 500;
@@ -142,18 +143,24 @@ internal sealed partial class ConfigVersionService(ScadaDbContext database, Conf
         try
         {
             await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(token);
+            int used = await quota.BeginAsync(token);
             await snapshot.LockAsync(target.Id, token);
             await alarmRules.RemoveAsync(await snapshot.RemovedAsync("scada_alarm_rules", target.Id, token), token);
             await database.RemoveSamplesAsync(await snapshot.RemovedAsync("scada_points", target.Id, token), token);
             await snapshot.ReplaceAsync(token);
             await snapshot.RestorePasswordsAsync(target.Id, token);
+            if (await quota.CheckAsync(used, token) is { } problem)
+            {
+                await transaction.RollbackAsync(token);
+                await DiscardAsync(before);
+                return OperationResult.ConflictBecause("pointQuota", $"{problem}目前的設定沒有改變。");
+            }
             await transaction.CommitAsync(token);
         }
         catch (PostgresException error)
         {
             LogRestoreFailed(logger, error, target.Id);
-            // 設定沒有改變，不需要留下與目前相同的自動版本
-            await database.Set<ConfigVersion>().Where(item => item.Id == before.Id).ExecuteDeleteAsync(CancellationToken.None);
+            await DiscardAsync(before);
             return OperationResult.ConflictBecause("restoreFailed", error.SqlState is PostgresErrorCodes.LockNotAvailable
                     or PostgresErrorCodes.DeadlockDetected
                 ? "設定正在使用中，暫時無法退回；目前的設定沒有改變，請稍後再試。"
@@ -180,6 +187,10 @@ internal sealed partial class ConfigVersionService(ScadaDbContext database, Conf
         await snapshot.SaveAsync(version, token);
         return version;
     }
+
+    /// <summary>設定沒有改變時，不需要留下與目前相同的自動版本。</summary>
+    private Task<int> DiscardAsync(ConfigVersion saved) =>
+        database.Set<ConfigVersion>().Where(item => item.Id == saved.Id).ExecuteDeleteAsync(CancellationToken.None);
 
     private async Task PruneAsync(CancellationToken token)
     {

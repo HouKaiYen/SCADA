@@ -82,7 +82,7 @@ builder.Services.AddRealtime();
 builder.Services.AddScreens();
 builder.Services.AddAccounts();
 builder.Services.AddAudit();
-builder.Services.AddLicensing();
+builder.Services.AddLicensing(builder.Configuration);
 builder.Services.AddPoints();
 builder.Services.AddAcquisition();
 builder.Services.AddEquipmentControl();

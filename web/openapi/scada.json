@@ -3449,17 +3449,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OfflineLicenseDocument"
+                "$ref": "#/components/schemas/LicenseDocument"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/OfflineLicenseDocument"
+                "$ref": "#/components/schemas/LicenseDocument"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/OfflineLicenseDocument"
+                "$ref": "#/components/schemas/LicenseDocument"
               }
             }
           },
@@ -3467,7 +3467,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensingControllerLicenseStatusView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensingControllerLicenseStatusView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensingControllerLicenseStatusView"
+                }
+              }
+            }
           }
         }
       }
@@ -3476,6 +3493,15 @@
       "get": {
         "tags": [
           "Licensing"
+        ],
+        "parameters": [
+          {
+            "name": "driveId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
         ],
         "responses": {
           "200": {
@@ -3491,7 +3517,24 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensingControllerLicenseStatusView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensingControllerLicenseStatusView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensingControllerLicenseStatusView"
+                }
+              }
+            }
           }
         }
       }
@@ -8098,6 +8141,104 @@
         }
       },
       "JsonElement": { },
+      "LicenseDocument": {
+        "required": [
+          "payload",
+          "signature"
+        ],
+        "type": "object",
+        "properties": {
+          "payload": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "signature": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "LicensingControllerLicenseStatusView": {
+        "required": [
+          "usedPoints",
+          "pointLimit",
+          "issuedAt",
+          "expiresOn",
+          "expired",
+          "driveId",
+          "drivePresent",
+          "graceSeconds",
+          "foreignLicense",
+          "drives"
+        ],
+        "type": "object",
+        "properties": {
+          "usedPoints": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pointLimit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "issuedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "expiresOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "expired": {
+            "type": "boolean"
+          },
+          "driveId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "drivePresent": {
+            "type": "boolean"
+          },
+          "graceSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "foreignLicense": {
+            "type": "boolean"
+          },
+          "drives": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsbDrive"
+            }
+          }
+        }
+      },
       "LightingInput": {
         "required": [
           "switchPointId",
@@ -8469,27 +8610,6 @@
               "string"
             ],
             "format": "uuid"
-          }
-        }
-      },
-      "OfflineLicenseDocument": {
-        "required": [
-          "payload",
-          "signature"
-        ],
-        "type": "object",
-        "properties": {
-          "payload": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "signature": {
-            "type": [
-              "null",
-              "string"
-            ]
           }
         }
       },
@@ -10027,6 +10147,24 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "UsbDrive": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": "string"
           }
         }
       },

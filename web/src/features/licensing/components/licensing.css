@@ -99,3 +99,20 @@
   background: var(--color-alarm-bg-light);
   color: var(--color-red-669);
 }
+.license__drives {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.license__drives li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+.license__drives code {
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-850);
+}

@@ -1,6 +1,7 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Text.Json;
+using Scada.Server.Api;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Audit;
 
@@ -9,35 +10,48 @@ namespace Scada.Server.Modules.Licensing;
 [Controller]
 [Route("api/licensing")]
 [Authorize(Roles = AccountsModule.Engineer)]
-internal sealed class LicensingController(IHostIdentity hostIdentity, LicensingService licensing) : ControllerBase
+internal sealed class LicensingController(LicenseWorker license, PointQuota quota) : ControllerBase
 {
+    /// <summary>授權狀態；pointLimit 為 null 表示沒有有效授權，graceSeconds 為隨身碟移除後的剩餘秒數。</summary>
+    internal sealed record LicenseStatusView(int UsedPoints, int? PointLimit, DateTimeOffset? IssuedAt, DateOnly? ExpiresOn, bool Expired,
+        string? DriveId, bool DrivePresent, int GraceSeconds, bool ForeignLicense, IReadOnlyList<UsbDrive> Drives);
+
+    /// <summary>申請檔：只含格式版本與隨身碟識別碼。</summary>
     [HttpGet("request")]
     [AuditedOperation("licensing.read", "offline-license", DeniedOnly = true)]
-    public IResult RequestLicense()
+    public async Task<IResult> RequestLicenseAsync([FromQuery] string driveId, CancellationToken token)
     {
-        return Results.File(
-            JsonSerializer.SerializeToUtf8Bytes(new { version = 1, hostId = hostIdentity.GetHostId() }),
-            "application/json", "scada-license-request.json");
+        LicenseState state = await license.RefreshAsync(token);
+        return state.Drives.Any(drive => drive.Id == driveId)
+            ? Results.File(JsonSerializer.SerializeToUtf8Bytes(new { version = 2, driveId }),
+                "application/json", "scada-license-request.json")
+            : Results.NotFound();
     }
 
     [HttpGet("status")]
+    [ProducesResponseType<LicenseStatusView>(StatusCodes.Status200OK)]
     [AuditedOperation("licensing.read", "offline-license", DeniedOnly = true)]
-    public async Task<IResult> StatusAsync(CancellationToken cancellationToken)
+    public async Task<IResult> StatusAsync(CancellationToken token)
     {
-        OfflineLicense.Grant? grant = await licensing.StatusAsync(cancellationToken);
-        return grant is null ? Results.Ok(new { active = false }) : Results.Ok(grant);
+        return Results.Ok(await ViewAsync(await license.RefreshAsync(token), token));
     }
 
     [HttpPut("license")]
+    [ProducesResponseType<LicenseStatusView>(StatusCodes.Status200OK)]
     [AuditedOperation("licensing.import", "offline-license")]
-    public async Task<IResult> ImportAsync([FromBody] OfflineLicense.Document document, CancellationToken cancellationToken)
+    public async Task<IResult> ImportAsync([FromBody] LicenseDocument document, CancellationToken token)
     {
-        if (!licensing.IsConfigured)
+        if (!license.IsConfigured)
         {
-            return Results.Problem("The SCADA license verification key is not configured.", statusCode: 503);
+            return Results.Problem("這個版本沒有授權驗證公鑰，無法匯入授權檔。", statusCode: 503);
         }
 
-        OfflineLicense.Grant? grant = await licensing.ImportAsync(document, cancellationToken);
-        return grant is null ? Results.BadRequest(new { error = "Invalid license signature, contents, or host." }) : Results.Ok(grant);
+        OperationResult result = await license.ImportAsync(document, token);
+        return result.Data is LicenseState state ? Results.Ok(await ViewAsync(state, token)) : await Task.FromResult(result).ToHttpAsync();
     }
+
+    private async Task<LicenseStatusView> ViewAsync(LicenseState state, CancellationToken token) => new(
+        await quota.UsedAsync(token), state.Grant?.PointLimit, state.Grant?.IssuedAt,
+        state.Grant?.ExpiresOn, state.Expired, state.Grant?.DriveId, state.DrivePresent,
+        (int)state.GraceLeft.TotalSeconds, state.ForeignLicense, state.Drives);
 }
