@@ -139,3 +139,71 @@ it('群組格的觸發與未確認取自伺服器事件，確認送到伺服器'
   );
   expect(screen.queryByRole('button', { name: '確認警報' })).toBeNull();
 });
+
+it('沒有點位的設備與群組顯示無點位，不顯示正常', async () => {
+  server.use(
+    http.get('*/api/screens/:screen/snapshot', () =>
+      HttpResponse.json({
+        screen: 'page:fire:p',
+        equipment: [
+          { id: 'panel', name: '受信總機', subsystemId: 'fire', points: [] },
+        ],
+        samples: [],
+        arming: [],
+      }),
+    ),
+    http.get('*/api/subsystem-graphics/fire/pages/p/board', () =>
+      HttpResponse.json({
+        version: 1,
+        sections: [
+          {
+            id: 's',
+            title: '',
+            items: [
+              { kind: 'equipment', id: 'panel' },
+              { kind: 'group', id: 'empty' },
+            ],
+          },
+        ],
+      }),
+    ),
+    http.get('*/api/alarms', () => HttpResponse.json([])),
+    http.get('*/api/alarm-groups', () =>
+      HttpResponse.json({
+        revision: 1,
+        groups: [
+          {
+            id: 'empty',
+            name: '空群組',
+            level: '重大',
+            pageId: null,
+            category: null,
+            icon: null,
+            members: [],
+          },
+        ],
+      }),
+    ),
+  );
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+  });
+  client.setQueryData(sessionQuery.queryKey, {
+    username: 'operator',
+    canControl: true,
+  } as never);
+  await client.fetchQuery(pageScreensQuery('fire', ['p'], true));
+  await client.fetchQuery(alarmGroupsQuery);
+  render(
+    <QueryClientProvider client={client}>
+      <PointBoardMonitor subsystemId="fire" page={{ id: 'p', name: '4F' }} />
+    </QueryClientProvider>,
+  );
+
+  for (const name of ['受信總機：無點位', '空群組：無點位']) {
+    const tile = await screen.findByRole('button', { name });
+    expect(tile.closest('[data-tone]')?.getAttribute('data-tone')).toBe(
+      'offline',
+    );
+  }
+});

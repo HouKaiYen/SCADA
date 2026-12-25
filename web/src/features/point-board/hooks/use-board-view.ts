@@ -71,6 +71,8 @@ export function useBoardView(
     if (entry.kind === 'group') {
       const status = groupStatus(entry.alarms, stateOf);
       const active = status.state === 'active';
+      // 有離線或沒有任何點位時無法判斷，不以正常呈現
+      const unclear = status.state === 'incomplete' || status.state === 'none';
       const frame = active
         ? pending.length
           ? 'unacknowledged'
@@ -80,17 +82,13 @@ export function useBoardView(
         status: boardStatusText(status),
         tone: active
           ? (level ?? entry.group.level)
-          : status.state === 'incomplete'
+          : unclear
             ? 'offline'
             : 'normal',
         pending,
         marker: {
           kind: groupIcon(entry.group),
-          state: active
-            ? 'fault'
-            : status.state === 'incomplete'
-              ? 'offline'
-              : 'normal',
+          state: active ? 'fault' : unclear ? 'offline' : 'normal',
           frame,
           badge:
             frame && status.active.length > 1
@@ -107,18 +105,24 @@ export function useBoardView(
     if (entry.kind === 'equipment') {
       const device = monitored.deviceOf(entry.equipment);
       const summary = summarizeDevice(device);
+      const empty = !context.data.points.some(
+        ({ equipmentId }) => equipmentId === entry.equipment.id,
+      );
       const run = context.data.points.find(
         ({ id }) => id === entry.equipment.runPointId,
       );
       return {
         status: count
           ? `${count} 則警報`
-          : summary.offline
-            ? '有點位離線'
-            : run
-              ? displayValue(run, monitored.valueOf(run))
-              : '正常',
-        tone: tone === 'normal' && summary.offline ? 'offline' : tone,
+          : empty
+            ? '無點位'
+            : summary.offline
+              ? '有點位離線'
+              : run
+                ? displayValue(run, monitored.valueOf(run))
+                : '正常',
+        tone:
+          tone === 'normal' && (empty || summary.offline) ? 'offline' : tone,
         pending,
         marker: { ...summary.icon, frame: summary.frame, badge: summary.badge },
         device,
