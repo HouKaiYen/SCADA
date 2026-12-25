@@ -2,15 +2,12 @@ import { Fragment, useState, type ReactNode } from 'react';
 import './communication.css';
 import { isBacnet, type BacnetDevice } from '../model/address';
 import { moduleStatus, type AddressUsage } from '../model/address-usage';
-import {
-  defaultBacnetPort,
-  validateBacnetDevice,
-  type BacnetDraft,
-} from '../model/bacnet';
-import { objectTypes } from '../model/bacnet-objects';
+import type { BacnetDraft } from '../model/bacnet';
 import type { LinkStatus } from '../model/communication';
 import type { CommunicationData } from '../model/communication-data';
 import { AddressSection } from './AddressSection';
+import { BacnetDeviceForm } from './BacnetDeviceForm';
+import { BacnetObjectTypeHelp } from './BacnetObjectTypeHelp';
 
 /** ② 的 BACnet/IP 設備：維護設備的 IP 與連接埠，展開可管理設備的物件。 */
 export function BacnetDevices({
@@ -127,10 +124,10 @@ export function BacnetDevices({
         建立設備的 IP，再依廠商點表加入物件；物件代表的狀態、單位與警報於 ③
         設定。
       </p>
-      <ObjectTypeHelp />
+      <BacnetObjectTypeHelp />
 
       {editing !== undefined && (
-        <DeviceForm
+        <BacnetDeviceForm
           key={editing}
           devices={devices}
           original={original}
@@ -220,109 +217,5 @@ export function BacnetDevices({
         </div>
       )}
     </section>
-  );
-}
-
-function ObjectTypeHelp() {
-  return (
-    <details className="bacnet-help">
-      <summary>第一次設定 BACnet？物件類型說明</summary>
-      <p className="hint">
-        BACnet 設備把每個狀態或數值稱為「物件」，以類型加編號表示，例如
-        AI-1。請向設備廠商索取 BACnet 點表（物件清單）與設備 IP，連接埠通常是
-        47808（點表可能寫成 0xBAC0）。經由 BACnet 路由器連接的 MS/TP
-        設備目前不支援。
-      </p>
-      <div className="table-scroll">
-        <table className="connection-table">
-          <thead>
-            <tr>
-              <th scope="col">類型</th>
-              <th scope="col">名稱</th>
-              <th scope="col">用途</th>
-              <th scope="col">讀寫</th>
-            </tr>
-          </thead>
-          <tbody>
-            {objectTypes.map((item) => (
-              <tr key={item.area}>
-                <th scope="row">{item.code}</th>
-                <td>{item.name}</td>
-                <td>{item.usage}</td>
-                <td>{item.writable ? '可控制' : '唯讀'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </details>
-  );
-}
-
-const fields = [
-  { key: 'name', label: '設備名稱', placeholder: '例如 冰水主機 CH-02' },
-  { key: 'host', label: 'IP', placeholder: '192.168.20.12' },
-  { key: 'port', label: '連接埠', placeholder: String(defaultBacnetPort) },
-] as const;
-
-function DeviceForm({
-  devices,
-  original,
-  onSubmit,
-  onCancel,
-}: {
-  devices: readonly BacnetDevice[];
-  original?: BacnetDevice;
-  onSubmit: (draft: BacnetDraft) => void;
-  onCancel: () => void;
-}) {
-  const [draft, setDraft] = useState<BacnetDraft>({
-    name: original?.name ?? '',
-    host: original?.host ?? '',
-    port: String(original?.port ?? defaultBacnetPort),
-  });
-  const [errors, setErrors] = useState<Partial<BacnetDraft>>({});
-  return (
-    <form
-      className="connection-form bacnet-form"
-      aria-label={original ? `編輯 ${original.name}` : '新增 BACnet 設備'}
-      onSubmit={(event) => {
-        event.preventDefault();
-        const next = validateBacnetDevice(draft, devices, original?.id);
-        setErrors(next);
-        if (Object.keys(next).length === 0) onSubmit(draft);
-      }}
-    >
-      <div className="connection-fields">
-        {fields.map(({ key, label, placeholder }) => (
-          <label key={key} className="connection-field">
-            <span>{label}</span>
-            <input
-              value={draft[key]}
-              placeholder={placeholder}
-              inputMode={key === 'port' ? 'numeric' : undefined}
-              aria-invalid={errors[key] ? true : undefined}
-              aria-describedby={errors[key] ? `bacnet-${key}-error` : undefined}
-              onChange={(event) =>
-                setDraft({ ...draft, [key]: event.target.value })
-              }
-            />
-            {errors[key] && (
-              <span className="field-error" id={`bacnet-${key}-error`}>
-                {errors[key]}
-              </span>
-            )}
-          </label>
-        ))}
-      </div>
-      <div className="connection-actions">
-        <button className="primary">
-          {original ? '儲存變更' : '新增設備'}
-        </button>
-        <button type="button" onClick={onCancel}>
-          取消
-        </button>
-      </div>
-    </form>
   );
 }
