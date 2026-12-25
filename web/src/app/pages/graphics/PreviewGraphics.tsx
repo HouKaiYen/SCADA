@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
 import { Link } from 'react-router';
-import { useState, type ReactNode } from 'react';
+import { Fragment, useRef, useState, type ReactNode } from 'react';
 import { monitoringControlSummary } from '../control-summary';
 import {
   applyScreenChanges,
@@ -35,7 +35,12 @@ import {
   type GraphicLayout,
 } from '@/features/graphics';
 import { LoadError, LoadingBlock } from '@/shared/ui';
-import { GraphicFloorRail } from '@/features/graphics';
+import {
+  GraphicFloorRail,
+  GraphicLockScope,
+  useGraphicLocks,
+} from '@/features/graphics';
+import { camerasQuery } from '@/features/cameras';
 import { MarkerSizeFields } from '@/features/graphics';
 import { EquipmentGraphic } from '@/features/graphics';
 
@@ -171,8 +176,6 @@ export function PreviewGraphic(props: {
     ...pageScreensQuery(subsystem.id, pageIds, fromScreens),
     enabled: !editing && pages.length > 0 && session !== undefined,
   });
-  // 重新讀取後以新內容重新開啟頁面
-  const [reloads, setReloads] = useState(0);
   if (!pages.length)
     return (
       <GraphicEmpty
@@ -193,14 +196,10 @@ export function PreviewGraphic(props: {
     return <LoadingBlock what="圖控版面" minHeight={200} />;
   return (
     <GraphicPages
-      key={reloads}
       {...props}
       pages={pages}
       onSnapshotRequired={() => void screens.refetch()}
-      onReload={async () => {
-        await graphics.refetch();
-        setReloads((count) => count + 1);
-      }}
+      onReload={() => graphics.refetch()}
     />
   );
 }
@@ -215,7 +214,7 @@ function GraphicPages({
   subsystem: Subsystem;
   editing: boolean;
   pages: readonly SitePage[];
-  onReload: () => void;
+  onReload: () => Promise<unknown>;
   /** 即時推送要求重讀快照（畫面內容變更、斷線恢復、切換頁面） */
   onSnapshotRequired: () => void;
 }) {
@@ -227,6 +226,11 @@ function GraphicPages({
   );
   const [floor, setFloor] = useState(initialFloor);
   const client = useQueryClient();
+  const { data: session } = useQuery(sessionQuery);
+  const holders = useGraphicLocks(subsystem.id, editing);
+  // 重新讀取後以新內容重新開啟目前頁面的編輯
+  const [epoch, setEpoch] = useState(0);
+  const floorId = useRef(floor.id);
   // 監控時訂閱目前頁面的即時讀值；讀值存在共用的讀值表，套用後以計數重新繪製
   const [, setPushes] = useState(0);
   useScreenSubscription(editing ? null : `page:${subsystem.id}:${floor.id}`, {
@@ -270,19 +274,39 @@ function GraphicPages({
     if (selected.id === floor.id) return;
     if (dirty && !window.confirm('有未儲存的變更，要放棄並切換頁面嗎？'))
       return;
+    floorId.current = selected.id;
     setFloor(selected);
     setLayout(loadGraphicLayout(subsystem.id, selected));
     setDirty(false);
     setSaved(false);
   }
 
+  async function refresh() {
+    const current = floor;
+    client.removeQueries({
+      queryKey: pointBoardKey(subsystem.id, current.id),
+    });
+    client.removeQueries({ queryKey: camerasQuery(current.id).queryKey });
+    await onReload();
+    if (floorId.current !== current.id) return;
+    setLayout(loadGraphicLayout(subsystem.id, current));
+    setDirty(false);
+    setSaved(false);
+    setSaveError(undefined);
+    setEpoch((count) => count + 1);
+  }
+
   function workbench(className: string, children: ReactNode) {
+    // 編輯版面要先登記這一頁；沒有圖面可擺放時沒有東西可改
+    const lockable =
+      editing && (isBoardPage(floor) || Boolean(floor.plan && src));
     return (
       <div className={`graphic-workbench ${className}`}>
         <GraphicFloorRail
           pages={pages}
           selectedId={floor.id}
           onSelect={selectFloor}
+          holders={editing ? holders : undefined}
         />
         <div className="graphic-workbench__main">
           {!editing && (
@@ -293,7 +317,21 @@ function GraphicPages({
               pageId={floor.id}
             />
           )}
-          {children}
+          {lockable ? (
+            <GraphicLockScope
+              key={floor.id}
+              subsystemId={subsystem.id}
+              pageId={floor.id}
+              ownName={session?.username}
+              canTakeOver={session?.manageRoles === true}
+              dirty={dirty}
+              onRefresh={() => void refresh()}
+            >
+              <Fragment key={epoch}>{children}</Fragment>
+            </GraphicLockScope>
+          ) : (
+            children
+          )}
         </div>
       </div>
     );
@@ -395,7 +433,7 @@ function GraphicPages({
       dirty={dirty}
       saved={saved}
       error={saveError}
-      onReload={onReload}
+      onReload={() => void refresh()}
       onMarkerSizeChange={(markerBaseSize) =>
         updateLayout((current) => ({ ...current, markerBaseSize }))
       }

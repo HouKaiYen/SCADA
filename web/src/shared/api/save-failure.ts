@@ -9,7 +9,7 @@ import {
 export function saveFailure(error: unknown) {
   if (
     error instanceof ConflictError &&
-    (error.code === 'nameTaken' || error.code === 'inUse')
+    ['nameTaken', 'inUse', 'lockedByOther'].includes(error.code)
   )
     return error.message;
   if (error instanceof ConflictError || error instanceof NotFoundError)
