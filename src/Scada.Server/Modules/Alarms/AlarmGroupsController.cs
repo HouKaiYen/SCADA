@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Api;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Accounts.Roles;
+using Scada.Server.Modules.Accounts.Visitors;
 using Scada.Server.Modules.Audit;
 
 namespace Scada.Server.Modules.Alarms;
@@ -21,7 +22,7 @@ internal sealed class AlarmGroupsController(AlarmGroupService groups, IAuthoriza
     {
         bool editor = (await authorization.AuthorizeAsync(User, AccountsModule.Import)).Succeeded;
         string[]? visible = editor ? null : await access.VisibleSubsystemsAsync(User, token);
-        return await groups.GetAsync(visible, token).ToHttpAsync();
+        return await groups.GetAsync(visible, VisitorPrincipal.Is(User), token).ToHttpAsync();
     }
 
     [HttpPut]

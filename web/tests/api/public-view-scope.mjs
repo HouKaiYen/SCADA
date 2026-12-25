@@ -9,6 +9,7 @@ const settingsPath = '/api/site/public-view';
 
 /** 訪客能呼叫的全部端點；新增放行項目時這裡與 AllowVisitorTests 要一起改。 */
 const viewable = [
+  'GET /api/alarm-groups',
   'GET /api/alarm-reactions',
   'GET /api/alarms',
   'GET /api/alarms/{id}',
@@ -402,9 +403,43 @@ async function verifyRealtime({ url, client: database, shared }) {
   }
 }
 
+/** 規格 alarm-groups：訪客只讀得到成員全部屬於已公開子系統的群組。 */
+async function verifyGroups({ url, shared }) {
+  const api = client(url);
+  const engineer = await signIn(api);
+  const { open, closed } = shared.publicView;
+  const path = '/api/alarm-groups';
+  await publish(api, engineer, ['water']);
+  const before = await json(await api(path, engineer));
+  const group = (name, pageId, ...areas) => ({ id: crypto.randomUUID(), name, level: '重大', pageId, category: null, icon: null,
+    members: areas.map(area => ({ pointId: area.point, code: null })) });
+  const save = async groups => json(await api(path, engineer, 'PUT',
+    { revision: (await json(await api(path, engineer))).revision, groups }));
+  const visitorGroups = async () => {
+    const response = await api(path);
+    const text = await response.text();
+    assert.equal(response.status, 200, text);
+    for (const leak of [secret, closed.point, closed.page]) assert.ok(!text.includes(leak), `${path} 洩漏 ${leak}: ${text}`);
+    return JSON.parse(text).groups;
+  };
+  try {
+    const visible = group('公開群組', open.page, open);
+    await save([...before.groups, visible]);
+    assert.deepEqual((await visitorGroups()).filter(item => item.id === visible.id).map(item => item.name), ['公開群組']);
+    await save([...before.groups, group(secret + ' 未公開群組', closed.page, closed)]);
+    await visitorGroups();
+    await save([...before.groups, group(secret + ' 跨子系統群組', closed.page, open, closed)]);
+    await visitorGroups();
+    console.log('PASS: alarm-groups / 訪客只讀得到成員全部公開的群組');
+  } finally {
+    await save(before.groups);
+  }
+}
+
 export const scenario = [
   { name: '訪客範圍：準備', order: 1020, run: prepare },
   { name: '訪客範圍：端點清單', order: 1030, run: verifyEndpoints },
   { name: '訪客範圍：內容過濾', order: 1040, run: verifyContent },
   { name: '訪客範圍：即時連線', order: 1050, run: verifyRealtime },
+  { name: '訪客範圍：警報群組', order: 1055, run: verifyGroups },
 ];
