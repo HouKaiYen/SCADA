@@ -4,6 +4,7 @@ internal static class ReliabilityModule
 {
     public static void AddReliability(this IServiceCollection services)
     {
+        services.AddSingleton<ReliabilityTotals>();
         services.AddScoped<ReliabilityService>();
     }
 }

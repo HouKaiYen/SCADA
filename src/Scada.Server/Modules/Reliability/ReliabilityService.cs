@@ -8,7 +8,7 @@ using Scada.Server.Modules.Points;
 namespace Scada.Server.Modules.Reliability;
 
 /// <summary>以設備為單位的可靠度設定與累計結果。</summary>
-internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider clock)
+internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider clock, ReliabilityTotals totals)
 {
     internal sealed record BindingInput(Guid OperatingPointId, double? OperatingValue,
         Guid FaultPointId, double? FaultValue, int? ValidForSeconds = null);
@@ -170,51 +170,58 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
                 results.Add(new(group.Key, from, to, null, null, null, null, false, true));
                 continue;
             }
-            ReliabilityReport total = await AccumulateAsync(revisions, from, to, token);
+            ReliabilityTotal total = ReliabilityTotal.Zero;
+            foreach ((ReliabilityBinding binding, DateTime start, DateTime end) in Periods(revisions, from, to))
+            {
+                total = total.Add(await totals.AccumulateAsync(binding, start, end, to, SamplesAsync, token));
+            }
             results.Add(new(group.Key, from, to, total.Operating.TotalSeconds, total.Overload.TotalSeconds,
-                total.Offline.TotalSeconds, total.Percent,
-                total.Operating != TimeSpan.Zero || total.Overload != TimeSpan.Zero, false));
+                total.Offline.TotalSeconds, total.Percent, total.HasAccumulatedTime, false));
         }
         return OperationResult.Completed(results);
     }
 
-    /// <summary>依生效時間排序的各版設定分段累計，只計查詢區間內的部分。</summary>
+    /// <summary>依生效時間排序的各版設定在查詢區間內各自涵蓋的時段。</summary>
+    private static IEnumerable<(ReliabilityBinding Binding, DateTime From, DateTime To)> Periods(
+        IReadOnlyList<ReliabilityBinding> revisions, DateTime fromUtc, DateTime toUtc)
+    {
+        for (int index = 0; index < revisions.Count; index++)
+        {
+            ReliabilityBinding binding = revisions[index];
+            DateTime start = binding.EffectiveAt > fromUtc ? binding.EffectiveAt : fromUtc;
+            DateTime end = index + 1 < revisions.Count && revisions[index + 1].EffectiveAt < toUtc
+                ? revisions[index + 1].EffectiveAt : toUtc;
+            // 等待重新選擇點位的期間不累計
+            if (end > start && !binding.NeedsReselection)
+            {
+                yield return (binding, start, end);
+            }
+        }
+    }
+
+    private async Task<IReadOnlyList<PointSample>> SamplesAsync(ReliabilityBinding binding, DateTime from, DateTime to,
+        CancellationToken cancellationToken) =>
+        await database.Set<PointSample>().AsNoTracking()
+            .Where(sample => (sample.PointId == binding.OperatingPointId || sample.PointId == binding.FaultPointId)
+                && sample.SampledAt >= from && sample.SampledAt < to)
+            .OrderBy(sample => sample.SampledAt).ToListAsync(cancellationToken);
+
+    /// <summary>查詢區間的累計與逐段明細。</summary>
     private async Task<ReliabilityReport> AccumulateAsync(
         IReadOnlyList<ReliabilityBinding> revisions, DateTime fromUtc, DateTime toUtc,
         CancellationToken cancellationToken)
     {
-        TimeSpan operating = TimeSpan.Zero;
-        TimeSpan overload = TimeSpan.Zero;
-        TimeSpan offline = TimeSpan.Zero;
+        ReliabilityTotal total = ReliabilityTotal.Zero;
         List<ReliabilityInterval> intervals = [];
-        for (int index = 0; index < revisions.Count; index++)
+        foreach ((ReliabilityBinding binding, DateTime start, DateTime end) in Periods(revisions, fromUtc, toUtc))
         {
-            ReliabilityBinding binding = revisions[index];
-            DateTime periodStart = binding.EffectiveAt > fromUtc ? binding.EffectiveAt : fromUtc;
-            DateTime periodEnd = index + 1 < revisions.Count && revisions[index + 1].EffectiveAt < toUtc
-                ? revisions[index + 1].EffectiveAt : toUtc;
-            // 等待重新選擇點位的期間不累計
-            if (periodEnd <= periodStart || binding.NeedsReselection)
-            {
-                continue;
-            }
-
-            DateTime lookback = periodStart - TimeSpan.FromTicks(Math.Min(periodStart.Ticks,
-                TimeSpan.FromSeconds(binding.ValidForSeconds).Ticks));
-            List<PointSample> samples = await database.Set<PointSample>().AsNoTracking()
-                .Where(sample => (sample.PointId == binding.OperatingPointId || sample.PointId == binding.FaultPointId)
-                    && sample.SampledAt >= lookback && sample.SampledAt < periodEnd)
-                .OrderBy(sample => sample.SampledAt).ToListAsync(cancellationToken);
-            ReliabilityReport report = ReliabilityCalculation.Calculate(binding, periodStart, periodEnd,
-                samples.Where(sample => sample.PointId == binding.OperatingPointId).ToArray(),
-                samples.Where(sample => sample.PointId == binding.FaultPointId).ToArray());
-            operating += report.Operating;
-            overload += report.Overload;
-            offline += report.Offline;
+            ReliabilityReport report = await ReliabilityTotals.CalculateAsync(
+                binding, start, end, SamplesAsync, cancellationToken);
+            total = total.Add(report.Total);
             intervals.AddRange(report.Intervals);
         }
 
-        return new ReliabilityReport(operating, overload, offline, intervals);
+        return new ReliabilityReport(total.Operating, total.Overload, total.Offline, intervals);
     }
 
     private static object ToReport(Guid equipmentId, DateTime from, DateTime to,
@@ -227,7 +234,7 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
             overloadSeconds = total.Overload.TotalSeconds,
             offlineSeconds = total.Offline.TotalSeconds,
             total.Percent,
-            hasAccumulatedTime = total.Operating != TimeSpan.Zero || total.Overload != TimeSpan.Zero,
+            hasAccumulatedTime = total.Total.HasAccumulatedTime,
             total.Intervals,
         };
 }

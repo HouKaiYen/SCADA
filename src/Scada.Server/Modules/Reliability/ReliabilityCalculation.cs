@@ -8,8 +8,9 @@ internal sealed record ReliabilityInterval(DateTime From, DateTime To, string St
 internal sealed record ReliabilityReport(TimeSpan Operating, TimeSpan Overload, TimeSpan Offline,
     IReadOnlyList<ReliabilityInterval> Intervals)
 {
-    public double Percent => Operating == TimeSpan.Zero && Overload == TimeSpan.Zero
-        ? 100 : Operating.TotalSeconds / (Operating + Overload).TotalSeconds * 100;
+    public ReliabilityTotal Total => new(Operating, Overload, Offline);
+
+    public double Percent => Total.Percent;
 }
 
 internal static class ReliabilityCalculation
