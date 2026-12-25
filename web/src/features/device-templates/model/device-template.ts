@@ -253,6 +253,7 @@ export function toImportRow(
 }
 
 export type ImportSite = {
+  readonly isEnabled: (subsystemId: string) => boolean;
   readonly subsystemName: (id: string) => string;
   readonly homePagesOf: (
     subsystemId: string,
@@ -317,7 +318,11 @@ export function planDeviceImport(
             (item) => item.name === row.floor || item.id === row.floor,
           );
     const subsystem = site.subsystemName(template.subsystemId);
-    if (paged && pages.length === 0)
+    if (!site.isEnabled(template.subsystemId))
+      problems.push(
+        `「${subsystem}」子系統尚未啟用，請先在「子系統及頁面」啟用`,
+      );
+    else if (paged && pages.length === 0)
       problems.push(`「${subsystem}」子系統尚未配置頁面`);
     else if (paged && !floor)
       problems.push(`頁面「${row.floor}」不在「${subsystem}」子系統的頁面中`);
@@ -600,18 +605,20 @@ export function readRequests(
   return { batch, single };
 }
 
-/** 範本展開指定迴路數後使用的全部位址。 */
+/** 範本展開指定迴路後使用的全部位址，含 32 位元點位的第二個位址。 */
 export function templateAddresses(
   template: DeviceTemplate,
-  loops = template.loops,
+  loops: readonly number[] = Array.from(
+    { length: template.loops },
+    (_, index) => index + 1,
+  ),
 ): Pick<Address, 'area' | 'offset'>[] {
-  return Array.from({ length: loops }, (_, index) => index + 1).flatMap(
-    (loop) =>
-      template.points.flatMap((point) =>
-        Array.from({ length: pointWords(point) }, (_, word) => ({
-          area: point.area,
-          offset: loopOffset(template, point, loop) + word,
-        })),
-      ),
+  return loops.flatMap((loop) =>
+    template.points.flatMap((point) =>
+      Array.from({ length: pointWords(point) }, (_, word) => ({
+        area: point.area,
+        offset: loopOffset(template, point, loop) + word,
+      })),
+    ),
   );
 }

@@ -94,6 +94,7 @@ const vrv: DeviceTemplate = {
 };
 
 const site: ImportSite = {
+  isEnabled: () => true,
   subsystemName: (id) => (id === 'energy' ? '能源管理' : '空調'),
   homePagesOf: (subsystemId) =>
     subsystemId === 'energy' || subsystemId === 'hvac'
@@ -286,6 +287,17 @@ describe('planDeviceImport', () => {
     });
     expect(plan.problems).toEqual([]);
     expect(plan.pageId).toBe('');
+  });
+
+  it('子系統尚未啟用時先提醒，不必等伺服器拒絕', () => {
+    const { rows } = parseDeviceRows('PM-8,10.0.0.9,502,1,1,電表,', [meter]);
+    const [plan] = planDeviceImport(rows, [], empty, {
+      ...site,
+      isEnabled: () => false,
+    });
+    expect(plan.problems).toEqual([
+      '「能源管理」子系統尚未啟用，請先在「子系統及頁面」啟用',
+    ]);
   });
 
   it('其他子系統的頁面須在該子系統的頁面中，空白為第一頁', () => {

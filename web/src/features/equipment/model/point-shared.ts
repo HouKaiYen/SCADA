@@ -54,6 +54,7 @@ export function siteInfo() {
   const linked = (subsystemId: string, floor: { id: string }) =>
     (config.subsystemPages[subsystemId] ?? []).includes(floor.id);
   return {
+    isEnabled: isConfigured,
     pages: pages,
     /** 可作為設備所在頁面的頁面：含點位總表 */
     homePages: config.pages,

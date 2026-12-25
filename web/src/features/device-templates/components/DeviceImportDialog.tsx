@@ -5,6 +5,7 @@ import { importDevices } from '../api/device-import-source';
 import {
   planDeviceImport,
   readRequests,
+  templateAddresses,
   toImportRow,
   type DeviceTemplate,
 } from '../model/device-template';
@@ -110,13 +111,12 @@ export function DeviceImportDialog({
     ...(file?.problems ?? []),
     ...('problems' in checked ? checked.problems : (plan?.problems ?? [])),
   ];
-  const points = plan?.equipment.flatMap((item) =>
-    item.points.map(({ template: point, offset }) => ({
-      area: point.area,
-      offset,
-    })),
-  );
-  const requests = plan && points && readRequests(points, plan.row.template);
+  const requests =
+    plan &&
+    readRequests(
+      templateAddresses(plan.row.template, plan.row.loops),
+      plan.row.template,
+    );
 
   async function submit() {
     if (!plan || problems.length > 0 || sending) return;

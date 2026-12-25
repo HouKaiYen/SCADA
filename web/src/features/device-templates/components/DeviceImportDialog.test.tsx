@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { applySubsystemSettings } from '@/features/subsystems';
 import { toTemplateFile } from '../model/device-template-file';
 import { importDevices } from '../api/device-import-source';
 import { DeviceImportDialog } from './DeviceImportDialog';
@@ -15,6 +16,9 @@ beforeAll(() => {
   };
 });
 afterEach(cleanup);
+beforeAll(() =>
+  applySubsystemSettings({ enabled: { energy: true }, order: [] }),
+);
 
 const file = toTemplateFile({
   id: 'pm',
@@ -66,4 +70,45 @@ it('BACnet 型號填入 IP 後可匯入，訊息列出新增的 BACnet 設備', 
   expect(onImported.mock.calls[0]![0]).toBe(
     '已匯入「BACnet 電表」：2 台設備、2 個點位，新增 BACnet 設備 192.168.10.60。物件已建立，設備可在 ③ 調整。',
   );
+});
+
+it('每輪讀取次數計入 32 位元點位佔用的兩個位址，只算選到的迴路', async () => {
+  const meter = toTemplateFile({
+    id: 'pm8',
+    name: '電表',
+    protocol: 'modbus',
+    subsystemId: 'energy',
+    meterKind: 'electric',
+    loops: 8,
+    loopStride: 100,
+    registerBlock: 64,
+    coilBlock: 512,
+    points: [0, 2, 4].map((offset) => ({
+      name: `P${offset}`,
+      area: 'holdingRegister',
+      offset,
+      format: 'float32',
+      unit: 'V',
+    })),
+  });
+  render(
+    <MemoryRouter>
+      <DeviceImportDialog
+        connections={[]}
+        data={{ modules: [], addresses: [], equipment: [], points: [] }}
+        onImported={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    </MemoryRouter>,
+  );
+  const picked = new File([meter], 'pm8.json');
+  picked.text = () => Promise.resolve(meter);
+  fireEvent.change(document.querySelector('input[type="file"]')!, {
+    target: { files: [picked] },
+  });
+  fireEvent.change(await screen.findByLabelText('IP'), {
+    target: { value: '192.168.10.61' },
+  });
+  fireEvent.change(screen.getByLabelText('迴路'), { target: { value: '1-3' } });
+  expect(screen.getByText(/每輪讀取 3 次（逐點 18）/)).toBeTruthy();
 });
