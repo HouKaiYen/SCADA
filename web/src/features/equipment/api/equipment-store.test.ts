@@ -58,18 +58,14 @@ describe('設備與點位的資料', () => {
     store.set(
       'scada-preview-equipment-extras-v1',
       JSON.stringify({
-        equipment: {
-          e1: {
-            alarmTarget: { kind: 'page', subsystemId: 'hvac', pageId: 'pg' },
-          },
-        },
+        equipment: { e1: { meter: { kind: 'power' } } },
         points: { p1: { meterItem: 'power' } },
       }),
     );
     const data = loadEquipmentData();
     expect(data.equipment[0]).toMatchObject({
       id: 'e1',
-      alarmTarget: { kind: 'page' },
+      meter: { kind: 'power' },
     });
     expect(data.points[0]).toMatchObject({ id: 'p1', meterItem: 'power' });
   });

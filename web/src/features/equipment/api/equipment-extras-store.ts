@@ -8,19 +8,19 @@ import { withSlots } from '../model/lighting-slots';
 
 /**
  * 伺服器還沒有對應欄位的設備與點位設定，暫存在瀏覽器：
- * 警報跳轉目標、攝影機調整、電表設定與量測項目。
- * 這些欄位隨各自的功能（警報跳轉、能源管理）改接後端時一併移除。
+ * 電表設定與量測項目，隨能源管理改接後端時一併移除。
+ * 早期暫存的警報跳轉目標與攝影機調整已改存伺服器：舊值不再套用，也不主動刪除。
  */
 const key = 'scada-preview-equipment-extras-v1';
 
-type EquipmentExtras = Pick<
-  Equipment,
-  'alarmTarget' | 'alarmCameras' | 'meter'
-> & {
+type EquipmentExtras = Pick<Equipment, 'meter'> & {
   /** 早期只存在瀏覽器的色溫；載入時併入照明設定，下次儲存後由伺服器保存 */
   readonly colorTemp?: ColorTempConfig;
 };
-type PointExtras = Pick<Point, 'meterItem' | 'alarmTarget'>;
+type PointExtras = Pick<Point, 'meterItem'>;
+
+/** 改存伺服器前寫在瀏覽器的欄位。 */
+const legacyKeys = ['alarmTarget', 'alarmCameras'];
 
 export type Extras = {
   readonly equipment: Readonly<Record<string, EquipmentExtras>>;
@@ -88,8 +88,32 @@ export function loadExtras(): Extras {
   }
 }
 
-export function saveExtras(extras: Extras) {
-  localStorage.setItem(key, JSON.stringify(extras));
+const legacyOf = (extra: object | undefined) =>
+  Object.fromEntries(
+    Object.entries(extra ?? {}).filter(([name]) => legacyKeys.includes(name)),
+  );
+
+function keepingLegacy<T extends object>(
+  next: Readonly<Record<string, T>>,
+  stored: Readonly<Record<string, T>>,
+) {
+  const result: Record<string, object> = { ...next };
+  for (const [id, extra] of Object.entries(stored)) {
+    const legacy = legacyOf(extra);
+    if (Object.keys(legacy).length) result[id] = { ...legacy, ...next[id] };
+  }
+  return result;
+}
+
+export function saveExtras({ equipment, points }: Extras) {
+  const stored = loadExtras();
+  localStorage.setItem(
+    key,
+    JSON.stringify({
+      equipment: keepingLegacy(equipment, stored.equipment),
+      points: keepingLegacy(points, stored.points),
+    }),
+  );
 }
 
 const present = <T extends object>(value: T) =>
@@ -100,14 +124,14 @@ export function splitExtras(data: Data): { core: Data; extras: Extras } {
   const equipmentExtras: Record<string, EquipmentExtras> = {};
   const pointExtras: Record<string, PointExtras> = {};
   const equipment = data.equipment.map((item) => {
-    const { alarmTarget, alarmCameras, meter, ...core } = item;
-    const extra = { alarmTarget, alarmCameras, meter };
+    const { meter, ...core } = item;
+    const extra = { meter };
     if (present(extra)) equipmentExtras[item.id] = extra;
     return core;
   });
   const points = data.points.map((item) => {
-    const { meterItem, alarmTarget, ...core } = item;
-    const extra = { meterItem, alarmTarget };
+    const { meterItem, ...core } = item;
+    const extra = { meterItem };
     if (present(extra)) pointExtras[item.id] = extra;
     return core;
   });
@@ -122,7 +146,9 @@ export function mergeExtras(data: Data, extras: Extras = loadExtras()): Data {
   const strip = <T extends object>(value: T | undefined) =>
     value
       ? Object.fromEntries(
-          Object.entries(value).filter(([, item]) => item !== undefined),
+          Object.entries(value).filter(
+            ([name, item]) => item !== undefined && !legacyKeys.includes(name),
+          ),
         )
       : {};
   const pointIds = new Set(data.points.map(({ id }) => id));

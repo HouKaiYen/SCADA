@@ -1,3 +1,4 @@
+import { alarmTargetBody, alarmTargetOf } from './alarm-target-body';
 import type { RegisterFormat } from '@/features/communication';
 import type { IconKind, IconState } from '@/shared/floor-plan';
 import type { CodeRadix } from '../model/code-radix';
@@ -184,6 +185,7 @@ export function toPointBody(point: Point): Body | undefined {
       : null,
     states: decoded.states ?? [],
     alarm: alarmBody(point),
+    alarmTarget: alarmTargetBody(point.alarmTarget),
   };
 }
 
@@ -290,6 +292,9 @@ export function fromPointBody(value: unknown, equipmentId: string): Point {
     onText: String(body.onText ?? ''),
     unit: String(body.unit ?? ''),
     alarm: alarmOf(body.alarm),
+    ...(alarmTargetOf(body.alarmTarget) && {
+      alarmTarget: alarmTargetOf(body.alarmTarget),
+    }),
     ...(Object.keys(history).length > 0 && {
       history: {
         ...(typeof history.periodSec === 'number' && {

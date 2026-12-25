@@ -1,3 +1,4 @@
+import { alarmCamerasOf, alarmTargetOf } from './alarm-target-body';
 import { api, send, ServerError } from '@/shared/api';
 import type { CardRows, IconKind } from '@/shared/floor-plan';
 import type { ArmingState } from '../model/arming';
@@ -85,6 +86,12 @@ export function toScreenSnapshot(body: unknown): ScreenSnapshot {
       ...(cardRows.length > 0 && { cardRows: cardRows as CardRows }),
       ...(item.showBesidePlan === true && { pinned: true }),
       ...(item.firePanel === true && { firePanel: true }),
+      ...(alarmTargetOf(item.alarmTarget) && {
+        alarmTarget: alarmTargetOf(item.alarmTarget),
+      }),
+      ...(alarmCamerasOf(item.alarmCameras) && {
+        alarmCameras: alarmCamerasOf(item.alarmCameras),
+      }),
       ...(lightingFromBody(item.lighting) && {
         lighting: lightingFromBody(item.lighting),
       }),

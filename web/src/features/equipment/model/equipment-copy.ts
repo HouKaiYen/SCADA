@@ -21,6 +21,10 @@ function shifted(
  * 複製設備與其點位：點位位址依位移遞增（同模組、同區段），實際值、狀態點位與卡片排列對應到複製出的點位；
  * 小數位與倍率來源維持原位址。任一目標位址尚未建立時不複製，回傳缺少的位址。
  */
+/** 指定的頁面不一定出現複製出的設備（伺服器會拒絕），只沿用「警報位置與攝影機」。 */
+const copiedTarget = (target: Equipment['alarmTarget']) =>
+  target?.kind === 'locate' ? target : undefined;
+
 export function copyEquipment(
   data: EquipmentData,
   equipmentId: string,
@@ -54,6 +58,7 @@ export function copyEquipment(
     id: createId(),
     name,
     pageId,
+    alarmTarget: copiedTarget(source.alarmTarget),
     runPointId: source.runPointId && ids.get(source.runPointId),
     lighting: source.lighting && {
       switchPointId:
@@ -71,6 +76,7 @@ export function copyEquipment(
     ({ point, addressId, otherAddressIds }) => ({
       ...point,
       id: ids.get(point.id) ?? createId(),
+      alarmTarget: copiedTarget(point.alarmTarget),
       equipmentId: equipment.id,
       addressId: addressId ?? point.addressId,
       feedbackPointId: point.feedbackPointId && ids.get(point.feedbackPointId),

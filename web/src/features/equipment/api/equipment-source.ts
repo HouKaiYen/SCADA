@@ -1,4 +1,10 @@
 import {
+  alarmCamerasBody,
+  alarmCamerasOf,
+  alarmTargetBody,
+  alarmTargetOf,
+} from './alarm-target-body';
+import {
   allMessages,
   api,
   ConflictError,
@@ -71,6 +77,12 @@ export async function loadEquipmentState(
       ...placedAt(summary.placements),
       ...(summary.showBesidePlan === true && { pinned: true }),
       ...(summary.firePanel === true && { firePanel: true }),
+      ...(alarmTargetOf(summary.alarmTarget) && {
+        alarmTarget: alarmTargetOf(summary.alarmTarget),
+      }),
+      ...(alarmCamerasOf(summary.alarmCameras) && {
+        alarmCameras: alarmCamerasOf(summary.alarmCameras),
+      }),
       ...(lightingFromBody(detail.lighting) && {
         lighting: lightingFromBody(detail.lighting),
       }),
@@ -91,6 +103,8 @@ const equipmentBody = (equipment: Equipment) => ({
   icon: equipment.icon ?? null,
   showBesidePlan: equipment.pinned === true,
   firePanel: equipment.firePanel === true,
+  alarmTarget: alarmTargetBody(equipment.alarmTarget),
+  alarmCameras: alarmCamerasBody(equipment.alarmCameras),
 });
 
 type Data = {
