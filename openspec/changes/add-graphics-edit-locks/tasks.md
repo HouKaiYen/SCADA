@@ -18,4 +18,4 @@
 
 - [x] 3.1 兩個瀏覽器工作階段實際操作：取得、他人唯讀、閒置逾時釋放、接手、被接手後保留修改、不同頁面互不影響、監控端不受影響。
   - 完成（2026-12-25 瀏覽器驗收）：兩個帳號驗證取得、他人唯讀、閒置 5 分鐘後可取得、接手、被接手後修改保留且無法儲存、編輯不同頁面互不影響，監控照常。
-- [ ] 3.2 對照本變更每條情境確認都有測試；`openspec validate --all --strict` 通過後歸檔。
+- [x] 3.2 對照本變更每條情境確認都有測試；`openspec validate --all --strict` 通過後歸檔。（情境對應 graphics-edit-locks.mjs、EditLockServiceTests、graphic-locks.test.ts 與 GraphicLockScope.test.tsx。）

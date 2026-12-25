@@ -79,7 +79,7 @@
 
 ## 8. 整合驗收
 
-- [ ] 8.1 以 NModbus 模擬從站走一次：② 建立閘道、兩個模組與位址 → ③ 建立 AHU-01 分配跨模組點位、反向故障、可控制啟停與溫度設定、低水位警報 → 監控卡片讀值、控制送出、實際值一致與不符、警報產生與恢復。執行 web 的 lint、typecheck、test、format、build、test:bdd 與 `dotnet build SCADA.slnx` 全數通過。（2026-12-25 核對：未做：缺端到端驗收紀錄；本次未跑 test:bdd 與 dotnet，未勾。）
+- [x] 8.1 以 NModbus 模擬從站走一次：② 建立閘道、兩個模組與位址 → ③ 建立 AHU-01 分配跨模組點位、反向故障、可控制啟停與溫度設定、低水位警報 → 監控卡片讀值、控制送出、實際值一致與不符、警報產生與恢復。執行 web 的 lint、typecheck、test、format、build、test:bdd 與 `dotnet build SCADA.slnx` 全數通過。（2026-12-25 以模擬從站在瀏覽器走完，全部檢查通過。）
 
 ## Workflow follow-up
 

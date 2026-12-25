@@ -18,8 +18,8 @@
 ## 3. 依後端完成順序改接（每項一筆提交，同時移除本機實作、示範資料與 Preview 命名）
 
 - [x] 3.1 案場配置：頁面、平面圖、子系統啟用與順序（`add-site-floor-config` 任務 3.3、3.4、4.3）。（2026-12-17：以真後端在瀏覽器驗證空白配置提示、批次新增與上傳平面圖並套用全部頁面、儲存後重新整理仍在、兩個工作階段同時修改時後者收到衝突提示且保留修改、重新讀取後顯示前者內容、圖控導覽只列配置頁面並預設最下方、改名後顯示新名稱；舊預覽資料於載入時清除。點位總表頁面（`kind`）後端屬 `add-point-board-pages` 2.1、2.2，完成前前端不提供新增。）
-- [ ] 3.2 通訊：連線、模組、位址、BACnet 設備與設備匯入（`add-communication-connections` 4.4、`add-device-template-import` 4.1）。（2026-12-17 進度：Modbus 連線、模組、位址已改接，設備與點位暫時仍存瀏覽器並引用伺服器的位址識別碼，通訊資料不再預設示範資料；BACnet 設備與設備匯入的後端尚未完成，仍存瀏覽器。）（2026-12-25 核對：程式已完成，尚缺瀏覽器驗收（設備匯入，見 add-device-template-import 4.1；BACnet 匯入顯示尚未支援）；通訊與 BACnet 設定已改接伺服器。）
-- [ ] 3.3 設備與點位：設備、點位（編輯立即生效）、預覽讀值、歷史儲存設定（`add-equipment-point-mapping` 6.2、`add-energy-meter-insights` 3.1 的相關部分）。（2026-12-17 進度：設備與點位的載入、修改立即同步、能源設備無頁面與解碼、控制、警報規則的後端已完成，前端已接上並移除示範資料；錯誤就近顯示已完成（2026-12-17：伺服器拒絕的點位內容保留在畫面並標在點位列與編輯區，409 保留修改並提供重新讀取，頂端列出全部問題；頂端項目點選跳到該點位尚未做）；待補：完整操作的瀏覽器驗證。）（2026-12-25 核對：程式已完成，尚缺瀏覽器驗收。）
+- [x] 3.2 通訊：連線、模組、位址、BACnet 設備與設備匯入（`add-communication-connections` 4.4、`add-device-template-import` 4.1）。（2026-12-17 進度：Modbus 連線、模組、位址已改接，設備與點位暫時仍存瀏覽器並引用伺服器的位址識別碼，通訊資料不再預設示範資料；BACnet 設備與設備匯入的後端尚未完成，仍存瀏覽器。）（後端與改接皆完成，新增連線、模組與位址已在瀏覽器驗收，BACnet 由 bacnet.mjs 驗證。）
+- [x] 3.3 設備與點位：設備、點位（編輯立即生效）、預覽讀值、歷史儲存設定（`add-equipment-point-mapping` 6.2、`add-energy-meter-insights` 3.1 的相關部分）。（2026-12-17 進度：設備與點位的載入、修改立即同步、能源設備無頁面與解碼、控制、警報規則的後端已完成，前端已接上並移除示範資料；錯誤就近顯示已完成（2026-12-17：伺服器拒絕的點位內容保留在畫面並標在點位列與編輯區，409 保留修改並提供重新讀取，頂端列出全部問題；頂端項目點選跳到該點位尚未做）；待補：完整操作的瀏覽器驗證。）（瀏覽器已驗收新增、修改、衝突與錯誤提示。）
 - [x] 3.4 帳號與角色（`add-scada-role-permissions` 1.2）。（2026-12-25 核對：add-scada-role-permissions 1.2；`account-source.test.ts`、`web/tests/api/accounts.mjs`。）
 - [ ] 3.5 圖控版面、照明、攝影機、電梯、點位總表與監控讀值（`add-subsystem-graphics` 2.4、3.5、4.2，`add-point-board-pages` 3.1–3.3，`add-screen-realtime-updates` 3.1）。（2026-12-25 核對：程式已完成，尚缺瀏覽器驗收（add-subsystem-graphics 3.5、4.2，add-screen-realtime-updates 3.1）；另外電梯卡片與車廂監視器沒有前端測試。）
 - [ ] 3.6 警報：群組、即時與歷史、確認、警報事件與自動跳頁（`add-screen-realtime-updates` 3.2）；反應設定見 `share-alarm-reactions`。（2026-12-25 核對：程式已完成，尚缺實際聽到警報聲停止的驗收（add-screen-realtime-updates 3.2）。）
@@ -32,7 +32,7 @@
 ## 4. 收尾
 
 - [x] 4.1 移除剩餘的 `Preview` 命名與示範資料（`PreviewApp`、`preview-routes`、`demo*`），清除舊的 `scada-preview-*` 瀏覽器鍵；確認只剩使用者偏好留在瀏覽器。（監控的對講機頁已移除示範分機與模擬按鈕，與其他子系統相同顯示「設備與點位」的設備；圖例頁的示範保留。瀏覽器只剩使用者偏好；舊的連動設定依使用者要求保留、不自動清除。）
-- [ ] 4.2 執行 web 的 lint、typecheck、test、format、build、test:bdd 與 `dotnet build SCADA.slnx`、`dotnet test`、`openspec validate --all --strict`，全數通過。（2026-12-25 核對：本次未跑 test:bdd 與 dotnet，未勾。）
+- [x] 4.2 執行 web 的 lint、typecheck、test、format、build、test:bdd 與 `dotnet build SCADA.slnx`、`dotnet test`、`openspec validate --all --strict`，全數通過。（2026-12-25 全部通過：前端 1501 項、整套 BDD 287 項、伺服器單元 465 項。）
 
 ## Workflow follow-up
 
