@@ -41,6 +41,54 @@ async function structure(client) {
   return rows.map(row => row.item);
 }
 
+/** 必須真的有內容才算驗證到「專案檔可還原」的資料表：圖控、照明、攝影機、能源卡片、總表、點位與警報跳轉。 */
+const coveredTables = [
+  'site_pages', 'scada_graphic_equipment_markers', 'scada_graphic_settings', 'scada_equipment_placements',
+  'scada_point_placements', 'scada_equipment_lighting', 'scada_cameras', 'scada_elevator_cameras',
+  'scada_meter_card_orders', 'scada_meter_card_positions', 'scada_equipment', 'scada_equipment_points',
+  'scada_equipment_card_cells', 'scada_equipment_alarm_cameras', 'scada_point_alarms', 'scada_point_decoding',
+  'scada_modbus_connections', 'scada_modbus_devices', 'scada_modbus_points',
+];
+
+/** 在頁面放滿圖控、照明、攝影機、能源卡片、總表與警報跳轉設定；回傳移除方法。 */
+async function fillLayouts(client, page, board, equipmentId, [first, second]) {
+  const camera = crypto.randomUUID();
+  const tables = [
+    ['site_subsystem_pages', { subsystem_id: 'energy', page_id: page }],
+    ['site_subsystem_pages', { subsystem_id: 'energy', page_id: board }],
+    ['scada_graphic_pages', { subsystem_id: 'energy', page_id: page, version: 1, layout: '{}' }],
+    ['scada_graphic_settings', { subsystem_id: 'energy', marker_size: 64, show_labels: true, revision: 1 }],
+    ['scada_graphic_equipment_markers', { subsystem_id: 'energy', page_id: page, equipment_id: equipmentId, x: 12.5, y: 80 }],
+    ['scada_equipment_placements', { equipment_id: equipmentId, subsystem_id: 'energy', page_id: page }],
+    ['scada_point_placements', { point_id: first, subsystem_id: 'energy', page_id: board }],
+    ['scada_equipment_lighting', { equipment_id: equipmentId, dimmer_mode: 'stepless', dimmer_point_id: second, dimmer_min: 0, dimmer_max: 1000 }],
+    ['scada_cameras', { id: camera, page_id: page, number: 1, name: 'CV 大門', x: 30, y: 40, bearing: 90, field_of_view: 60, revision: 1,
+      url: 'rtsp://192.0.2.10/gate', username: 'viewer', protected_password: 'cv-secret' }],
+    ['scada_elevator_cameras', { equipment_id: equipmentId, revision: 1, url: 'rtsp://192.0.2.11/lift' }],
+    ['scada_meter_card_orders', { kind: 'electric', revision: 1 }],
+    ['scada_meter_card_positions', { equipment_id: equipmentId, kind: 'electric', position: 0 }],
+    ['scada_equipment_card_cells', { equipment_id: equipmentId, row_index: 0, column_index: 0, point_id: second }],
+    ['scada_equipment_alarm_cameras', { equipment_id: equipmentId, camera_id: camera, included: true }],
+  ];
+  const added = [];
+  for (const [table, row] of tables) {
+    const columns = Object.keys(row);
+    const { rowCount } = await client.query(`INSERT INTO ${table} (${columns.join(', ')})
+      VALUES (${columns.map((_, index) => `$${index + 1}`).join(', ')}) ON CONFLICT DO NOTHING`, Object.values(row));
+    if (rowCount > 0) added.push([table, columns.slice(0, 2), row]);
+  }
+  await client.query(`UPDATE scada_equipment SET show_beside_plan = true, alarm_target_kind = 'page',
+    alarm_target_subsystem_id = 'energy', alarm_target_page_id = $2 WHERE id = $1`, [equipmentId, page]);
+  return async () => {
+    await client.query(`UPDATE scada_equipment SET show_beside_plan = false, alarm_target_kind = NULL,
+      alarm_target_subsystem_id = NULL, alarm_target_page_id = NULL WHERE id = $1`, [equipmentId]);
+    for (const [table, keys, row] of added.toReversed()) {
+      await client.query(`DELETE FROM ${table} WHERE ${keys.map((key, index) => `${key} = $${index + 1}`).join(' AND ')}`,
+        keys.map(key => row[key]));
+    }
+  };
+}
+
 // OpenSpec add-config-versions / 儲存版本、退回版本、保留與相容性、權限。
 async function verifyConfigVersions(client, url, administrator) {
   const { send, ok, status, read, addEquipment, removeEquipment, createUser, cleanup } =
@@ -61,7 +109,7 @@ async function verifyConfigVersions(client, url, administrator) {
   };
 
   // 專案檔：版本連同平面圖匯出，換主機後匯入再退回
-  async function verifyProjectFiles() {
+  async function verifyProjectFiles(equipmentId, points) {
     const operator = await createUser('project-viewer', [{ id: 'energy', actions: ['view'] }]);
     const site = await read('/api/site/configuration');
     const form = new FormData();
@@ -69,14 +117,19 @@ async function verifyConfigVersions(client, url, administrator) {
     form.append('file', new Blob([image], { type: 'image/png' }), 'CV 平面圖.png');
     const plan = await ok(await fetch(url + '/api/site/plans', { method: 'POST', headers: { Cookie: administrator }, body: form }), 201);
     const page = { id: crypto.randomUUID(), name: 'CV 專案頁', planId: plan.id };
+    const board = { id: crypto.randomUUID(), name: 'CV 總表', planId: null, kind: 'board' };
     const input = pages => ({ pages, subsystems: site.subsystems
       .filter(item => item.enabled || item.pageIds.length > 0)
       .map(({ id, enabled, pageIds }) => ({ id, enabled, pageIds })) });
     const saveSite = async pages => ok(await send('PUT', '/api/site/configuration',
       { ...input(pages), revision: (await read('/api/site/configuration')).revision }));
-    await saveSite([...site.pages, page]);
+    await saveSite([...site.pages, page, board]);
+    const clearLayouts = await fillLayouts(client, page.id, board.id, equipmentId, points);
     const version = await save('含平面圖');
     const original = await configuration(client);
+    // 攝影機密碼不隨版本保存，匯入後須重新輸入
+    for (const camera of original.scada_cameras) camera.protected_password = null;
+    assert.deepEqual(coveredTables.filter(name => original[name].length === 0), [], '這些資料表沒有內容，等於沒有驗證');
 
     await status(403, await send('GET', `${versionsPath}/${version.id}/file`, undefined, operator));
     await status(404, await send('GET', `${versionsPath}/${crypto.randomUUID()}/file`));
@@ -90,7 +143,10 @@ async function verifyConfigVersions(client, url, administrator) {
     assert.deepEqual(entries.get(`plans/${plan.id}`), image);
     assert.ok(!/protected_password|password_hash/.test(entries.get('content.json').toString()), '專案檔不可含密碼');
 
+    assert.ok(!entries.get('content.json').toString().includes('cv-secret'), '專案檔不可含攝影機密碼');
+
     // 版本用到的圖檔不會被清掉
+    await clearLayouts();
     await saveSite(site.pages);
     await client.query(`UPDATE site_plans SET created_at = now() - interval '2 days' WHERE id = $1`, [plan.id]);
     await saveSite(site.pages);
@@ -149,10 +205,14 @@ async function verifyConfigVersions(client, url, administrator) {
     const upgraded = await configuration(client);
     const byId = rows => rows.toSorted((a, b) => a.id.localeCompare(b.id));
     assert.deepEqual(byId(upgraded.site_pages), byId(original.site_pages.map(page => ({ ...page, kind }))));
-    assert.deepEqual({ ...upgraded, site_pages: [] }, { ...original, site_pages: [] });
+    assert.deepEqual(byId(upgraded.scada_equipment),
+      byId(original.scada_equipment.map(item => ({ ...item, show_beside_plan: false }))));
+    const others = { site_pages: [], scada_equipment: [] };
+    assert.deepEqual({ ...upgraded, ...others }, { ...original, ...others });
     console.log('PASS: config-versions / a project file from older software is applied with defaults for newer settings');
 
-    // 換主機：沒有這個版本，也沒有這張圖
+    // 換主機：沒有這個版本，也沒有這張圖與任何版面
+    await clearLayouts();
     for (const id of [version.id, older.id]) await status(204, await send('DELETE', `${versionsPath}/${id}`));
     // 退回時自動存下的版本也用到這張圖
     await client.query(`DELETE FROM scada_config_versions WHERE kind = 'auto'`);
@@ -164,6 +224,7 @@ async function verifyConfigVersions(client, url, administrator) {
     await ok(await restore(imported.id));
     assert.deepEqual(await configuration(client), original);
     assert.deepEqual(await stored(), image);
+    await clearLayouts();
     await saveSite(site.pages);
     console.log('PASS: config-versions / a version exported to a file can be imported and restored with its plans');
   }
@@ -278,7 +339,7 @@ async function verifyConfigVersions(client, url, administrator) {
     await status(404, await send('DELETE', `${versionsPath}/${stage.id}`));
     console.log('PASS: config-versions / automatic versions are limited to 20 and manual versions stay until deleted');
 
-    await verifyProjectFiles();
+    await verifyProjectFiles(kept, [first.id, second.id]);
 
     const audit = await read('/api/audit?limit=200');
     for (const [operation, outcome] of [['config.version.create', '201'], ['config.version.create', '403'],

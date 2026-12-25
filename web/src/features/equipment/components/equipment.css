@@ -1266,16 +1266,16 @@
 
 .decode-trial small {
   display: block;
-  font-size: 0.75rem;
-  color: #5b6b82;
+  font-size: var(--font-size-750);
+  color: var(--color-text-muted);
 }
 
 .live-readings {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
-  font-size: 0.8125rem;
+  gap: var(--space-4) var(--space-12);
+  font-size: var(--font-size-813);
 }
 
 .data-type-help__panel details {

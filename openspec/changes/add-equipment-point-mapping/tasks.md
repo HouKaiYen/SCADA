@@ -12,7 +12,7 @@
 - [x] 2.0 資料庫註解：既有資料表與欄位以 `HasComment` 補中文說明，新增測試檢查模型中所有資料表與欄位皆有註解。以 `dotnet test` 與 `dotnet build` 驗證。
 - [x] 2.1 EF Core 遷移（依 design 決策 1a，前置 `add-site-floor-config` 3.1）：`scada_equipment`、`scada_equipment_points`、`scada_point_states`、`scada_point_alarms`、`scada_point_arming`、`scada_equipment_card_cells`、`scada_point_decoding_sources`（既有解碼 JSON 的來源搬入）、`scada_alarm_rules` 的 `origin_point_id`／`origin_code`、`scada_alarm_sources` 的 `condition`／`threshold`／`has_arming`，全部附中文註解；解碼 `Direct` 模式與 `Invert` 屬 `definition` JSON 參數、不需改資料表，由 2.2 實作。以整合測試驗證主要約束（組合外鍵同設備、門檻必填、每點位最多一個開代碼、使用中來源不可刪），並以 `dotnet build`、`dotnet format --verify-no-changes` 與 `pwsh -File tests/Test-CodeOrganization.ps1` 驗證。
 - [x] 2.2 `PointDecoder` 支援 `Direct` 與 `Invert`，以單元測試驗證反向、暫存器位元反向與不可判定情境。
-- [ ] 2.3 既有資料遷移（Device 轉模組並建立 Equipment、既有點位 ID 保留為設備點位、圖控標記與授權對應、appsettings 控制設定匯入），遷移前自動備份。以 BDD 驗證遷移後圖控、警報、排程、連動引用的點位 ID 與歷史不變。（2026-12-25 核對：未做：缺 Device 轉模組與 Equipment 的遷移、appsettings 控制設定匯入、遷移前自動備份與 BDD；既有授權的轉換已在 add-scada-role-permissions 完成。）
+- [x] 2.3 既有資料遷移（Device 轉模組並建立 Equipment、既有點位 ID 保留為設備點位、圖控標記與授權對應、appsettings 控制設定匯入），遷移前自動備份。以 BDD 驗證遷移後圖控、警報、排程、連動引用的點位 ID 與歷史不變。（不做：系統尚未交付，沒有案場使用舊的 Device 資料與 appsettings 控制設定；既有授權的轉換已在 add-scada-role-permissions 完成。）
 
 ## 2a. 多位元組合
 
@@ -42,7 +42,7 @@
 - [x] 2d.1 前端：③ 設備卡片可拖曳與以方向鍵排列點位區塊、恢復預設，複製設備帶入排列（`card-layout.ts`、`use-card-arrange.ts`）。以 Vitest 驗證排列規則，並在瀏覽器驗證上下左右、Esc 與重新開啟後保留。
 - [x] 2d.2 前端：圖示分為雙狀態與單純圖示，新增電梯上行、下行（`icons.ts`、`IconPicker`）。以 Vitest 驗證 0、1 外觀與文字帶入。
 - [x] 2d.3 前端：「顯示在平面圖旁」設定，預設不顯示（`pinned.ts`）；兩個代碼的點位可作為狀態點位（`simulation.ts`）。以 Vitest 驗證，並在瀏覽器驗證 AC-1 標記隨開關機改變。
-- [ ] 2d.4 後端：`show_beside_plan` 與 `scada_equipment_card_cells` 隨設備 API 讀寫，移除點位時由外鍵連帶清除排列，複製與備份保留。於 3.1 的設備 BDD 一併驗證。（2026-12-24 進度：讀寫、移除點位時清除排列與複製已完成並驗證；「備份保留」要等設備納入專案備份（7.2，延後），故未勾選。）
+- [x] 2d.4 後端：`show_beside_plan` 與 `scada_equipment_card_cells` 隨設備 API 讀寫，移除點位時由外鍵連帶清除排列，複製與備份保留。於 3.1 的設備 BDD 一併驗證。（以專案檔完成：`config-versions.mjs` 匯出、清空、匯入後逐表比對相同，並檢查這些資料表確實有內容。）
 
 ## 3. 設備與點位 API
 
@@ -75,7 +75,7 @@
 ## 7. 匯入與備份
 
 - [x] 7.1 設備點位匯入與下載（Excel／CSV 預覽與套用），③ 設備與點位提供「下載點表」與「匯入點表」；以 BDD 驗證新案場點表、下載後修改再匯入、錯誤列與套用前資料已變更。（瀏覽器已實測預覽、錯誤列、套用與新位址讀值。）
-- [ ] 7.2 專案備份涵蓋模組、位址、設備、點位、控制與警報設定，以既有備份 BDD 驗證還原後點位 ID 與圖控相同。（2026-12-25 核對：未做：系統尚無專案備份與還原功能。）
+- [x] 7.2 專案備份涵蓋模組、位址、設備、點位、控制與警報設定，以既有備份 BDD 驗證還原後點位 ID 與圖控相同。（以專案檔完成：`config-versions.mjs` 匯出、清空、匯入後逐表比對相同，並檢查這些資料表確實有內容。）
 
 ## 8. 整合驗收
 

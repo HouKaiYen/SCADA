@@ -130,6 +130,8 @@
 
 ### 7. 遷移既有資料
 
+> 2026-12-25 決定不做：系統尚未交付，沒有案場使用舊的 Device 資料與 appsettings 控制設定。以下保留為紀錄。
+
 1. 每個既有 Device 標為通訊模組（類別 `communication-module`），並建立同名 Equipment（子系統依原類別對應、頁面留空待工程人員補齊）。
 2. 為保留圖控、警報、排程、連動與歷史的引用，既有原始點的點位 ID 改作設備點位（轉為計算點，解碼為 `Direct`）；另建新的原始點承接其 `ModbusPoint` 綁定，作為通訊位址並維持啟用。
 3. 圖控標記、`manual-control` 授權由 Device 對應到新建的 Equipment。

@@ -25,6 +25,8 @@ export async function verifyGraphicsEditLocks(url, administrator, database) {
   const [plan, other, board] = [randomUUID(), randomUUID(), randomUUID()];
   const created = await database.query(
     'INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0) ON CONFLICT (id) DO NOTHING', [subsystem]);
+  const energy = await database.query(
+    "INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ('energy', true, 0) ON CONFLICT (id) DO NOTHING");
   for (const [page, kind] of [[plan, 'plan'], [other, 'plan'], [board, 'board']]) {
     await database.query('INSERT INTO site_pages (id, name, sort_order, kind) VALUES ($1, $2, 0, $3)',
       [page, 'lock-' + page.slice(0, 8), kind]);
@@ -39,6 +41,7 @@ export async function verifyGraphicsEditLocks(url, administrator, database) {
     assert.deepEqual([body.code, body.users.user], ['lockedByOther', user]);
   };
   const camera = randomUUID();
+  const equipment = randomUUID();
   const cameraBody = (revision, name) => ({
     revision, pageId: plan, name, x: 50, y: 40, bearing: 90, fieldOfView: 70,
     source: { url: null, username: null, password: null },
@@ -54,6 +57,13 @@ export async function verifyGraphicsEditLocks(url, administrator, database) {
     assert.deepEqual([mine.subsystemId, mine.user, mine.client], [subsystem, 'site-engineer', 'tab-1']);
     assert.ok(!(await (await send('GET', '/api/equipment/locks', administrator, 'tab-2')).json())
       .some((item) => item.equipmentId === undefined || item.pageId !== undefined));
+
+    // 監控端照常檢視；頁面被登記時，他人仍可編輯設備
+    assert.equal((await send('GET', layout(plan), administrator, 'tab-2')).status, 200);
+    const item = { id: equipment, name: '圖控鎖測試設備', subsystemId: 'energy' };
+    assert.equal((await send('POST', '/api/equipment', administrator, 'tab-2', item)).status, 201);
+    assert.equal((await send('PUT', `/api/equipment/${equipment}/lock`, administrator, 'tab-2')).status, 200);
+    assert.equal((await send('PUT', lock(plan), engineer, 'tab-1')).status, 200, '設備登記不影響圖控登記');
 
     // 伺服器端強制：版面（含燈具）與攝影機的寫入都擋下，內容不變
     const layoutBody = { version: 0, positions: [], lights: [] };
@@ -97,12 +107,14 @@ export async function verifyGraphicsEditLocks(url, administrator, database) {
     assert.ok(audit.count > 0);
     assert.equal((await fetch(url + '/api/subsystem-graphics/locks')).status, 401);
   } finally {
+    await send('DELETE', `/api/equipment/${equipment}`, administrator, 'tab-2');
     for (const [page, client] of [[plan, 'tab-1'], [other, 'tab-2'], [board, 'tab-1']]) {
       await send('DELETE', lock(page), client === 'tab-1' ? engineer : administrator, client);
     }
     await database.query('DELETE FROM scada_cameras WHERE page_id = $1', [plan]);
     await database.query('DELETE FROM site_subsystem_pages WHERE page_id = ANY($1::uuid[])', [[plan, other, board]]);
     await database.query('DELETE FROM site_pages WHERE id = ANY($1::uuid[])', [[plan, other, board]]);
+    if (energy.rowCount === 1) await database.query("DELETE FROM site_subsystems WHERE id = 'energy'");
     if (created.rowCount === 1) await database.query('DELETE FROM site_subsystems WHERE id = $1', [subsystem]);
   }
   console.log('PASS: graphics-edit-locks / claim, block, server enforcement on layout, board and cameras, takeover and release');

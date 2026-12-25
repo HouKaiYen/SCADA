@@ -41,6 +41,6 @@
 
 ## 5. 備份與整合驗收
 
-- [ ] 5.1 專案備份涵蓋版面、燈具、攝影機、標記設定與能源卡片順序。以備份 BDD 驗證還原後內容相同，且備份檔不含明文密碼。版面與標記位置依 `normalize-table-relations` 的資料表備份。（2026-12-25 核對：未做：系統尚無專案備份與還原功能。）
+- [x] 5.1 專案備份涵蓋版面、燈具、攝影機、標記設定與能源卡片順序。以備份 BDD 驗證還原後內容相同，且備份檔不含明文密碼。版面與標記位置依 `normalize-table-relations` 的資料表備份。（以專案檔完成：`config-versions.mjs` 匯出、清空、匯入後逐表比對相同，並檢查這些資料表確實有內容；攝影機密碼不在檔內。）
 - [ ] 5.2 端到端驗收：建立頁面與平面圖 → 建立設備並設定顯示在平面圖旁 → 擺放標記、燈具與攝影機 → 操作員查看、控制、確認警報與觀看影像。執行 `npm --prefix web run lint`、`typecheck`、`test`、`format:check`、`build`、`test:bdd`、`dotnet build SCADA.slnx` 與 `openspec validate --all --strict`。（2026-12-25 核對：未做：缺端到端瀏覽器驗收；本次未跑 test:bdd 與 dotnet，未勾。）
 - [x] 5.3 新圖控上線後移除舊的 slug 圖控：自帶背景的頁面入口、`GET /api/graphics/{slug}/background` 與舊頁面的授權與備份項目；資料庫的 `background` 欄位改為不再使用。以 `graphics.mjs` 驗證舊 slug 回 404、子系統頁面不受影響，並更新相關 BDD。（改由 `normalize-table-relations` 任務 4.1 完成，屆時一併勾選。）
