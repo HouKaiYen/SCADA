@@ -118,6 +118,7 @@ describe('loadEquipmentState', () => {
           ],
         }),
       ),
+      http.get(base + '/api/meters', () => HttpResponse.json([])),
       http.get(base + '/api/equipment/e2/points', () =>
         HttpResponse.json({
           equipmentId: 'e2',

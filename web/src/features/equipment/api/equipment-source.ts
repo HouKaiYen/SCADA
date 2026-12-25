@@ -13,6 +13,8 @@ import {
 } from '@/shared/api';
 import type { CardRows, IconKind } from '@/shared/floor-plan';
 import type { Equipment, PagePlacement, Point } from '../model/equipment';
+import { energySubsystem } from '../model/meter';
+import { loadMeters, saveMeter, withMeters } from './meter-settings';
 import {
   fromPointBody,
   lightingFromBody,
@@ -27,6 +29,8 @@ export type EquipmentState = {
   readonly equipment: readonly Equipment[];
   readonly points: readonly Point[];
   readonly revisions: Readonly<Record<string, number>>;
+  /** 各電表設定的修訂號，與設備的修訂號分開 */
+  readonly meterRevisions?: Readonly<Record<string, number>>;
 };
 
 const record = (value: unknown): Record<string, unknown> =>
@@ -93,7 +97,16 @@ export async function loadEquipmentState(
         ...placedAt(record(point).placements),
       });
   }
-  return { equipment, points, revisions };
+  const state = { equipment, points, revisions };
+  if (!equipment.some((item) => item.subsystemId === energySubsystem))
+    return state;
+  const meters = await loadMeters(client);
+  return {
+    ...withMeters(state, meters),
+    meterRevisions: Object.fromEntries(
+      meters.map((meter) => [meter.equipmentId, meter.revision]),
+    ),
+  };
 }
 
 const equipmentBody = (equipment: Equipment) => ({
@@ -136,7 +149,7 @@ function pointsBody(equipment: Equipment, points: readonly Point[]) {
  * 設備資料與點位共用同一個修訂號，每一步以伺服器回覆的修訂號接續。
  */
 export async function syncEquipment(
-  before: Data,
+  before: Data & Pick<EquipmentState, 'meterRevisions'>,
   after: Data,
   revisions: Readonly<Record<string, number>>,
   client: Client = api,
@@ -183,6 +196,7 @@ export async function syncEquipment(
         JSON.stringify(next);
     if (!unchanged && (previous || next.points.length > 0))
       await savePoints(equipment, next, revision, after.points, client);
+    await saveMeter(equipment, after.points, before, client);
     // 出現頁面不改設備修訂號；新點位要先存在伺服器才能放置，所以最後送
     await savePlacements(
       equipment,

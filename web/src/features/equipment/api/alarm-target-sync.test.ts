@@ -1,11 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it } from 'vitest';
-import {
-  loadExtras,
-  mergeExtras,
-  saveExtras,
-  splitExtras,
-} from './equipment-extras-store';
+import { clearLegacyColorTemp, withLegacyColorTemp } from './legacy-color-temp';
 import { fromPointBody, toPointBody } from './point-mapping';
 import { toScreenSnapshot } from './screen-source';
 import type { Equipment, EquipmentData } from '../model/equipment';
@@ -66,17 +61,14 @@ it('瀏覽器裡的舊跳轉目標不再套用，也不刪除', () => {
   localStorage.setItem(key, JSON.stringify(legacy));
   const equipment = { id: 'e', name: '泵' } as Equipment;
   const point = fromPointBody(body, 'e');
-  const merged = mergeExtras({ equipment: [equipment], points: [point] });
+  const merged = withLegacyColorTemp({
+    equipment: [equipment],
+    points: [point],
+  });
   expect(merged.equipment[0].alarmTarget).toBeUndefined();
   expect(merged.points[0].alarmTarget).toBeUndefined();
-
-  const { core, extras } = splitExtras({
-    equipment: [{ ...equipment, alarmTarget: page }],
-    points: [],
-  });
-  expect(core.equipment[0].alarmTarget).toEqual(page);
-  saveExtras(extras);
-  expect(loadExtras()).toMatchObject(legacy);
+  clearLegacyColorTemp();
+  expect(JSON.parse(localStorage.getItem(key)!)).toEqual(legacy);
 });
 
 it('複製設備時不沿用指定頁面，只沿用警報位置畫面', () => {

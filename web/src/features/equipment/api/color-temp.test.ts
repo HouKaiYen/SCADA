@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, it } from 'vitest';
 import type { EquipmentData } from '../model/equipment';
-import { loadExtras, mergeExtras, splitExtras } from './equipment-extras-store';
+import { clearLegacyColorTemp, withLegacyColorTemp } from './legacy-color-temp';
 import { lightingFromBody, lightingToBody } from './point-mapping';
 
 const key = 'scada-preview-equipment-extras-v1';
@@ -81,16 +81,18 @@ const storeOld = () =>
 
 it('瀏覽器裡的舊色溫設定併入照明設定，存檔後不再留在瀏覽器', () => {
   storeOld();
-  const [merged] = mergeExtras(
+  const [merged] = withLegacyColorTemp(
     data({ lighting: { switchPointId: 'sw' } }),
   ).equipment;
   expect(merged.lighting).toEqual({
     switchPointId: 'sw',
     colorTemp: { ...stepless, min: 2700, max: 6500 },
   });
-  const { core, extras } = splitExtras({ equipment: [merged], points: [] });
-  expect(core.equipment[0].lighting?.colorTemp).toBeDefined();
-  expect(extras.equipment).toEqual({});
+  clearLegacyColorTemp();
+  expect(JSON.parse(localStorage.getItem(key)!)).toEqual({
+    equipment: { lamp: {} },
+    points: {},
+  });
 });
 
 it('從未設定功能格的舊設備併入色溫時，保留原本推算出的開關', () => {
@@ -102,18 +104,20 @@ it('從未設定功能格的舊設備併入色溫時，保留原本推算出的�
     writable: true,
     decode: { kind: 'bit' },
   };
-  const merged = mergeExtras({ ...old, points: [...old.points, sw as never] });
+  const merged = withLegacyColorTemp({
+    ...old,
+    points: [...old.points, sw as never],
+  });
   expect(merged.equipment[0].lighting?.switchPointId).toBe('sw');
 });
 
 it('伺服器已有色溫，或色溫點位已不存在時，不使用瀏覽器的舊設定', () => {
   storeOld();
   expect(
-    mergeExtras(data({ lighting: { colorTemp: stepless } })).equipment[0]
-      .lighting?.colorTemp,
+    withLegacyColorTemp(data({ lighting: { colorTemp: stepless } }))
+      .equipment[0].lighting?.colorTemp,
   ).toEqual(stepless);
-  expect(mergeExtras(data({ lighting: {} }, [])).equipment[0].lighting).toEqual(
-    {},
-  );
-  expect(loadExtras().equipment.lamp).toBeDefined();
+  expect(
+    withLegacyColorTemp(data({ lighting: {} }, [])).equipment[0].lighting,
+  ).toEqual({});
 });
