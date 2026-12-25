@@ -1,6 +1,6 @@
 namespace Scada.Server.Modules.Acquisition.Modbus;
 
-/// <summary>診斷讀取的分組：把同一區段中相鄰的位址合併成一次讀取，不跨過沒有建立的位址。</summary>
+/// <summary>採集與診斷讀取的分組：把同一區段中相鄰的位址合併成一次讀取，不跨過沒有建立的位址。</summary>
 internal static class ReadingBlocks
 {
     public static IReadOnlyList<(int Start, int Count)> Plan(IEnumerable<int> offsets, int maxBlock)

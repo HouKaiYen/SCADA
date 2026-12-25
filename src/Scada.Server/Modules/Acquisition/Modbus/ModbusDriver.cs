@@ -12,7 +12,7 @@ internal sealed class ModbusDriver : IDisposable
     private readonly Func<ModbusConnection, IStreamResource> openSerial;
 
     // 每條連線一把鎖：採集、診斷與控制在同一條連線上排隊，不同連線互不等待。
-    private readonly ConcurrentDictionary<Guid, SemaphoreSlim> gates = new();
+    private readonly ConcurrentDictionary<Guid, Channel> channels = new();
 
     public ModbusDriver() : this(OpenSerial) { }
 
@@ -20,10 +20,21 @@ internal sealed class ModbusDriver : IDisposable
 
     public void Dispose()
     {
-        foreach (SemaphoreSlim gate in gates.Values)
+        foreach (Channel channel in channels.Values)
         {
-            gate.Dispose();
+            channel.Dispose();
         }
+    }
+
+    /// <summary>
+    /// 保留這條連線：放開之前，同一連線的讀寫共用同一條 TCP 連線或序列埠；放開時關閉。
+    /// 沒有保留時，每次讀寫各自開啟與關閉。
+    /// </summary>
+    public IAsyncDisposable Hold(Guid connectionId)
+    {
+        Channel channel = channels.GetOrAdd(connectionId, _ => new Channel());
+        Interlocked.Increment(ref channel.Holds);
+        return new Held(channel);
     }
 
     public Task<double> ReadAsync(ModbusConnection connection, ModbusDevice device, ModbusPoint point,
@@ -78,7 +89,7 @@ internal sealed class ModbusDriver : IDisposable
                     throw new ArgumentOutOfRangeException(nameof(point), "Point area or write value is unsupported.");
             }
             return true;
-        }, cancellationToken);
+        }, cancellationToken, write: true);
 
     /// <summary>自起始位址依序寫入一或多個暫存器（多個時為單一個 Write Multiple Registers 請求）。</summary>
     public Task WriteRegistersAsync(ModbusConnection connection, ModbusDevice device, int startAddress, ushort[] words,
@@ -97,7 +108,7 @@ internal sealed class ModbusDriver : IDisposable
             }
 
             return true;
-        }, cancellationToken);
+        }, cancellationToken, write: true);
 
     /// <summary>只改暫存器中遮罩內的位元：同一次連線內讀取目前值，合併後寫回，其餘位元保留。</summary>
     public Task WriteMaskedRegisterAsync(ModbusConnection connection, ModbusDevice device, int address, ushort mask,
@@ -109,21 +120,72 @@ internal sealed class ModbusDriver : IDisposable
             ushort current = master.ReadHoldingRegisters(unit, register, 1)[0];
             master.WriteSingleRegister(unit, register, (ushort)((current & ~mask) | (value & mask)));
             return true;
-        }, cancellationToken);
+        }, cancellationToken, write: true);
 
+    /// <param name="write">寫入一律用新開的連線，且失敗不重送：沿用的連線可能已被設備關閉，重送會寫兩次。</param>
     private async Task<T> ExchangeAsync<T>(ModbusConnection connection, Func<IModbusMaster, T> exchange,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, bool write = false)
     {
-        SemaphoreSlim gate = gates.GetOrAdd(connection.Id, _ => new SemaphoreSlim(1, 1));
-        await gate.WaitAsync(cancellationToken);
+        Channel channel = channels.GetOrAdd(connection.Id, _ => new Channel());
+        await channel.Gate.WaitAsync(cancellationToken);
         try
         {
-            if (connection.Transport == "tcp")
+            // 設定改過就不沿用
+            if (write || channel.Settings != connection)
             {
-                using TcpClient tcp = new();
+                channel.Close();
+            }
+
+            while (true)
+            {
+                bool reused = channel.Master is not null;
+                if (!reused)
+                {
+                    channel.Open(await OpenAsync(connection, cancellationToken), connection);
+                }
+
+                try
+                {
+                    return Exchange(channel.Master!, connection, exchange, cancellationToken);
+                }
+                catch (SlaveException)
+                {
+                    // 設備有回應例外碼，連線本身正常
+                    throw;
+                }
+                catch (Exception error)
+                {
+                    // 其他錯誤一律丟棄連線（逾時後遲來的回應不能留給下一次）
+                    channel.Close();
+                    // 沿用的連線被對方關掉時，換新連線再讀一次；逾時不重讀，避免多等一輪
+                    if (!reused || error is not (IOException or SocketException)
+                        || ModbusFailure.Classify(error).Kind == ModbusFailure.Timeout)
+                    {
+                        throw;
+                    }
+                }
+            }
+        }
+        finally
+        {
+            if (Volatile.Read(ref channel.Holds) == 0)
+            {
+                channel.Close();
+            }
+
+            channel.Gate.Release();
+        }
+    }
+
+    private async Task<IModbusMaster> OpenAsync(ModbusConnection connection, CancellationToken cancellationToken)
+    {
+        if (connection.Transport == "tcp")
+        {
+            TcpClient tcp = new();
+            try
+            {
                 using CancellationTokenSource connectTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                TimeSpan timeout = TimeSpan.FromMilliseconds(connection.TimeoutMs);
-                connectTimeout.CancelAfter(timeout);
+                connectTimeout.CancelAfter(TimeSpan.FromMilliseconds(connection.TimeoutMs));
                 try
                 {
                     await tcp.ConnectAsync(connection.Host!, connection.Port!.Value, connectTimeout.Token);
@@ -132,24 +194,23 @@ internal sealed class ModbusDriver : IDisposable
                 {
                     throw new ModbusConnectTimeoutException("The Modbus TCP connection timed out.", error);
                 }
-                using IModbusMaster master = factory.CreateMaster(tcp);
-                return Exchange(master, connection, exchange, cancellationToken);
-            }
 
-            if (connection.Transport != "rtu")
+                return factory.CreateMaster(tcp);
+            }
+            catch
             {
-                throw new ArgumentOutOfRangeException(nameof(connection));
+                tcp.Dispose();
+                throw;
             }
+        }
 
-            cancellationToken.ThrowIfCancellationRequested();
-            using IStreamResource stream = openSerial(connection);
-            using IModbusMaster rtu = factory.CreateRtuMaster(stream);
-            return Exchange(rtu, connection, exchange, cancellationToken);
-        }
-        finally
+        if (connection.Transport != "rtu")
         {
-            gate.Release();
+            throw new ArgumentOutOfRangeException(nameof(connection));
         }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        return factory.CreateRtuMaster(openSerial(connection));
     }
 
     private static IStreamResource OpenSerial(ModbusConnection connection)
@@ -180,6 +241,55 @@ internal sealed class ModbusDriver : IDisposable
         master.Transport.RetryOnOldResponseThreshold = (uint)connection.Retries + 1;
         cancellationToken.ThrowIfCancellationRequested();
         return exchange(master);
+    }
+
+    /// <summary>一條連線的排隊鎖與保留中的通訊物件。</summary>
+    private sealed class Channel : IDisposable
+    {
+        public readonly SemaphoreSlim Gate = new(1, 1);
+        public int Holds;
+
+        public IModbusMaster? Master { get; private set; }
+        public ModbusConnection? Settings { get; private set; }
+
+        public void Open(IModbusMaster master, ModbusConnection settings)
+        {
+            Master = master;
+            Settings = settings;
+        }
+
+        public void Close()
+        {
+            Master?.Dispose();
+            Master = null;
+            Settings = null;
+        }
+
+        public void Dispose()
+        {
+            Close();
+            Gate.Dispose();
+        }
+    }
+
+    private sealed class Held(Channel channel) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync()
+        {
+            Interlocked.Decrement(ref channel.Holds);
+            await channel.Gate.WaitAsync();
+            try
+            {
+                if (Volatile.Read(ref channel.Holds) == 0)
+                {
+                    channel.Close();
+                }
+            }
+            finally
+            {
+                channel.Gate.Release();
+            }
+        }
     }
 
     private sealed class SerialResource(SerialPort serial) : IStreamResource

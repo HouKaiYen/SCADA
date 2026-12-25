@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using System.Net.Sockets;
-using NModbus;
 using Npgsql;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition.Bacnet;
@@ -125,7 +124,7 @@ internal sealed partial class SamplingWorker(
                 .OrderByDescending(sample => sample.SampledAt).FirstOrDefault()))
             .AsNoTracking().ToListAsync(cancellationToken);
 
-        // 不同連線同時讀取；同一條連線的位址依序讀取
+        // 不同連線同時讀取；同一條連線的位址依序分段讀取
         Dictionary<Guid, Func<Task<IReadOnlyList<AddressRead>>>> reads = modbusTargets.Where(target => !target.Disabled)
             .GroupBy(target => target.Connection.Id)
             .ToDictionary(group => group.Key, group =>
@@ -328,38 +327,15 @@ internal sealed partial class SamplingWorker(
         return saved;
     }
 
-    /// <summary>依序讀取一條連線的位址；連續連不上達重試次數時，其餘位址直接視為同樣的失敗。</summary>
+    /// <summary>讀取一條連線的位址，相鄰位址合併讀取。</summary>
     private async Task<IReadOnlyList<AddressRead>> ReadModbusAsync(ModbusTarget[] targets, CancellationToken cancellationToken)
     {
-        List<AddressRead> results = new(targets.Length);
-        int refused = 0;
-        ModbusFailure? unreachable = null;
-        foreach (ModbusTarget target in targets)
-        {
-            double? value = null;
-            ModbusFailure? failure = unreachable;
-            if (failure is null)
-            {
-                try
-                {
-                    value = await modbus.ReadAsync(target.Connection, target.Device, target.Point, cancellationToken);
-                    refused = 0;
-                }
-                catch (Exception error) when (error is IOException or SocketException or TimeoutException
-                    or UnauthorizedAccessException or SlaveException)
-                {
-                    failure = ModbusFailure.Classify(error);
-                    LogModbusReadFailed(logger, error, target.Point.PointId);
-                    refused = error is ModbusConnectTimeoutException or SocketException ? refused + 1 : 0;
-                    if (refused > target.Connection.Retries)
-                    {
-                        unreachable = failure;
-                    }
-                }
-            }
-            results.Add(new AddressRead(target.Point.PointId, target.Settings, value, failure, clock.GetUtcNow().UtcDateTime));
-        }
-        return results;
+        Dictionary<Guid, object> settings = targets.ToDictionary(target => target.Point.PointId, target => target.Settings);
+        IReadOnlyList<ModbusBatchReader.Result> results = await ModbusBatchReader.ReadAsync(modbus, targets[0].Connection,
+            [.. targets.Select(target => new ModbusBatchReader.Request(target.Point.PointId, target.Device, target.Point))],
+            clock, (error, pointId) => LogModbusReadFailed(logger, error, pointId), cancellationToken);
+        return [.. results.Select(result => new AddressRead(result.PointId, settings[result.PointId], result.Value,
+            result.Failure, result.ReadAt))];
     }
 
     private List<AddressRead> ReadBacnet(IReadOnlyList<BacnetTarget> targets, CancellationToken cancellationToken)
