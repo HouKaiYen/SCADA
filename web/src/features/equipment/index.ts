@@ -9,6 +9,7 @@ export {
   saveEquipmentData,
 } from './api/equipment-store';
 export { equipmentQuery } from './api/equipment-queries';
+export { toPointBody } from './api/point-mapping';
 export {
   applyScreenChanges,
   meterScreen,

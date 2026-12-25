@@ -9,8 +9,10 @@ import { createServer } from 'node:net';
  */
 export async function startSlave(behavior, onWrite = () => {}) {
   const requests = [];
+  let connections = 0;
   const server = createServer((socket) => {
     socket.on('error', () => socket.destroy());
+    const connection = ++connections;
     let input = Buffer.alloc(0);
     let attempt = 0;
     socket.on('data', (chunk) => {
@@ -29,7 +31,7 @@ export async function startSlave(behavior, onWrite = () => {}) {
           continue;
         }
         const count = frame.readUInt16BE(10);
-        requests.push({ unit, address, count });
+        requests.push({ unit, address, count, connection });
         attempt++;
         let delay = 0;
         // 多個暫存器時逐一詢問；任何一個要求例外或不回應，整個請求就是例外或不回應（與真實設備相同）

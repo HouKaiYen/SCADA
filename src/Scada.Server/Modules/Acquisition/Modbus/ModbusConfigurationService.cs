@@ -21,7 +21,8 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
         Guid? Id, string? Transport, string? Host, int? Port, string? SerialPort, int? BaudRate, int? DataBits,
         string? Parity, int? StopBits, int? TimeoutMs, int? Retries);
 
-    internal sealed record ModuleInput(string? Name, int? UnitId, Guid? Id = null);
+    internal sealed record ModuleInput(string? Name, int? UnitId, Guid? Id = null, int? RegisterBlock = null,
+        int? CoilBlock = null);
     internal sealed record RowInput(string? Address, string? Note, Guid? Id = null);
     internal sealed record AddressInput(string? From, string? To, string? Note, RowInput[]? Rows);
     internal sealed record NoteInput(string? Note);
@@ -144,7 +145,8 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
 
         Device device = new(moduleId, ModuleCategory, input.Name!.Trim(), "modbus");
         database.Add(device);
-        database.Add(new ModbusDevice(device.Id, connectionId, connection.Transport, input.UnitId.Value));
+        database.Add(new ModbusDevice(device.Id, connectionId, connection.Transport, input.UnitId.Value,
+            RegisterBlock: input.RegisterBlock, CoilBlock: input.CoilBlock));
         if (await SaveUniqueAsync(null, token) is { } conflict)
         {
             return conflict;
@@ -551,6 +553,16 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
         if (input.UnitId is not int unit || unit < low || unit > high)
         {
             failure.Add("unitId", $"Unit ID 須為 {low}–{high} 的整數");
+        }
+
+        if (input.RegisterBlock is < 1 or > ModbusDevice.MaxRegisterBlock)
+        {
+            failure.Add("registerBlock", $"暫存器區塊大小須為 1–{ModbusDevice.MaxRegisterBlock}");
+        }
+
+        if (input.CoilBlock is < 1 or > ModbusDevice.MaxCoilBlock)
+        {
+            failure.Add("coilBlock", $"線圈區塊大小須為 1–{ModbusDevice.MaxCoilBlock}");
         }
 
         return failure;

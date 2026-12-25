@@ -120,6 +120,7 @@ const operationNames: Record<string, string> = {
   'acquisition.bacnetObject.create': 'BACnet 物件新增',
   'acquisition.bacnetObject.update': 'BACnet 物件修改',
   'acquisition.bacnetObject.delete': 'BACnet 物件刪除',
+  'acquisition.device-import': '設備匯入',
   'control.interlock-settings': '連鎖設定儲存',
   'control.virtual-button-settings': '虛擬按鍵儲存',
   'control.virtual-button-delete': '虛擬按鍵刪除',
