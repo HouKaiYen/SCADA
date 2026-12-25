@@ -18,8 +18,19 @@ internal sealed class EquipmentPointConfiguration : IEntityTypeConfiguration<Equ
             table.HasCheckConstraint("ck_equipment_points_code_radix", "code_radix IN (10, 16)");
             table.HasCheckConstraint("ck_equipment_points_history", "history_period_sec > 0 AND history_change_by >= 0");
             table.HasCheckConstraint("ck_equipment_points_display_order", "display_order >= 0");
+            table.HasCheckConstraint("ck_equipment_points_alarm_target",
+                "(alarm_target_kind IS NULL OR alarm_target_kind IN ('page', 'locate')) AND " +
+                "(alarm_target_kind IS NOT DISTINCT FROM 'page') = (alarm_target_subsystem_id IS NOT NULL) AND " +
+                "(alarm_target_page_id IS NULL OR alarm_target_subsystem_id IS NOT NULL)");
         });
         entity.HasKey(item => item.PointId).HasName("pk_equipment_points");
+        entity.Ignore(item => item.AlarmTarget);
+        entity.Property(item => item.AlarmTargetKind).HasColumnName("alarm_target_kind").HasMaxLength(8)
+            .HasComment("警報跳到：page 為指定頁面、locate 為警報位置與攝影機畫面；空值為沿用設備");
+        entity.Property(item => item.AlarmTargetSubsystemId).HasColumnName("alarm_target_subsystem_id").HasMaxLength(32)
+            .HasComment("警報跳到的子系統代碼；只有指定頁面時有值");
+        entity.Property(item => item.AlarmTargetPageId).HasColumnName("alarm_target_page_id")
+            .HasComment("警報跳到的頁面識別碼；頁面之後不再出現該設備時視為未設定");
         entity.HasAlternateKey(item => new { item.EquipmentId, item.PointId }).HasName("ux_equipment_points_equipment_point");
         entity.Property(item => item.PointId).HasColumnName("point_id").ValueGeneratedNever().HasComment("點位識別碼（對應 scada_points）");
         entity.Property(item => item.EquipmentId).HasColumnName("equipment_id").HasComment("所屬設備識別碼");

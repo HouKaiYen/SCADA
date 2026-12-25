@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
@@ -16,12 +17,16 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
     private const int MaxIconLength = 64;
 
     internal sealed record Create(Guid? Id, string? Name, string? SubsystemId, Guid? PageId, string? Icon = null,
-        bool ShowBesidePlan = false, bool FirePanel = false);
+        bool ShowBesidePlan = false, bool FirePanel = false, AlarmTarget? AlarmTarget = null,
+        AlarmCameras? AlarmCameras = null);
     internal sealed record Edit(int? Revision, string? Name, string? SubsystemId, Guid? PageId, string? Icon = null,
-        bool ShowBesidePlan = false, bool FirePanel = false);
+        bool ShowBesidePlan = false, bool FirePanel = false, AlarmTarget? AlarmTarget = null,
+        AlarmCameras? AlarmCameras = null);
     internal sealed record Error(string Code, string? Field = null);
     internal sealed record Summary(Guid Id, string Name, string SubsystemId, Guid? PageId, string? Icon,
-        bool ShowBesidePlan, bool FirePanel, int Revision, int PointCount, PagePlacement[]? Placements = null);
+        bool ShowBesidePlan, bool FirePanel, int Revision, int PointCount, PagePlacement[]? Placements = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AlarmTarget? AlarmTarget = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AlarmCameras? AlarmCameras = null);
 
     public async Task<OperationResult> ListAsync(string? subsystem, Guid? page, CancellationToken token)
     {
@@ -61,9 +66,17 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
             PageId = PageOf(input.SubsystemId, input.PageId),
             Icon = input.Icon,
             ShowBesidePlan = input.ShowBesidePlan,
-            FirePanel = input.FirePanel
+            FirePanel = input.FirePanel,
+            AlarmTarget = input.AlarmTarget
         };
+        rejected = await ValidateAlarmAsync(item, input.AlarmTarget, input.AlarmCameras, token);
+        if (rejected.HasErrors)
+        {
+            return OperationResult.Rejected(rejected);
+        }
+
         database.Add(item);
+        AlarmCameraStore.Add(database, item.Id, input.AlarmCameras);
         OperationResult? failure = await SaveAsync(token);
         return failure ?? OperationResult.Created(await SummaryAsync(item.Id, token));
     }
@@ -98,6 +111,15 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         item.Icon = input.Icon;
         item.ShowBesidePlan = input.ShowBesidePlan;
         item.FirePanel = input.FirePanel;
+        // 只檢查改過的跳轉目標：之前指定、現在不再出現的頁面照樣保留，不擋其他修改
+        rejected = await ValidateAlarmAsync(item, input.AlarmTarget == item.AlarmTarget ? null : input.AlarmTarget,
+            input.AlarmCameras, token);
+        if (rejected.HasErrors)
+        {
+            return OperationResult.Rejected(rejected);
+        }
+        item.AlarmTarget = input.AlarmTarget;
+        await AlarmCameraStore.ReplaceAsync(database, id, input.AlarmCameras, token);
         item.Revision++;
         await placements.PruneAsync(item, token);
         if (previous.PageId is Guid left && previous != (item.SubsystemId, item.PageId))
@@ -127,6 +149,33 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         await transaction.CommitAsync(token);
         await removal.PublishAsync();
         return OperationResult.Applied;
+    }
+
+    private async Task<ValidationFailure> ValidateAlarmAsync(EquipmentItem item, AlarmTarget? target,
+        AlarmCameras? cameras, CancellationToken token)
+    {
+        List<Error> errors = [];
+        ValidationFailure failure = new() { Details = errors };
+        void Reject(string code, string field, string message)
+        {
+            errors.Add(new Error(code, field));
+            failure.Add(field, message);
+        }
+
+        if (target is not null)
+        {
+            Guid[] pointIds = [.. await database.Set<EquipmentPoint>().Where(point => point.EquipmentId == item.Id)
+                .Select(point => point.PointId).ToListAsync(token)];
+            if (!await AlarmTargetRules.AllowsAsync(database, item, pointIds, target, token))
+            {
+                Reject("invalidAlarmTarget", "alarmTarget", AlarmTargetRules.Message);
+            }
+        }
+        if (cameras is not null && !cameras.IsValid())
+        {
+            Reject("invalidAlarmCameras", "alarmCameras", "攝影機調整不正確：同一台不可重複加入或排除");
+        }
+        return failure;
     }
 
     private static Guid? PageOf(string? subsystemId, Guid? pageId) =>
@@ -220,8 +269,17 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
 
     private async Task<List<Summary>> WithPlacementsAsync(List<Summary> items, CancellationToken token)
     {
-        ILookup<Guid, PagePlacement> placed = await placements.OfEquipmentAsync([.. items.Select(item => item.Id)], token);
-        return [.. items.Select(item => item with { Placements = [.. placed[item.Id]] })];
+        Guid[] ids = [.. items.Select(item => item.Id)];
+        ILookup<Guid, PagePlacement> placed = await placements.OfEquipmentAsync(ids, token);
+        Dictionary<Guid, AlarmTarget?> targets = await database.Set<EquipmentItem>().AsNoTracking()
+            .Where(item => ids.Contains(item.Id)).ToDictionaryAsync(item => item.Id, item => item.AlarmTarget, token);
+        Dictionary<Guid, AlarmCameras> cameras = await AlarmCameraStore.ReadAsync(database, ids, token);
+        return [.. items.Select(item => item with
+        {
+            Placements = [.. placed[item.Id]],
+            AlarmTarget = targets[item.Id],
+            AlarmCameras = cameras.GetValueOrDefault(item.Id)
+        })];
     }
 
     private IQueryable<Summary> Summaries(IQueryable<EquipmentItem> query)

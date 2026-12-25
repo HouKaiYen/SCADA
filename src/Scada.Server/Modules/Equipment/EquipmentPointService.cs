@@ -135,6 +135,7 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         { Code: "addressArea" } => "解碼方式與位址類型不符：位元位址只能直接讀取，暫存器才能用數值、暫存器位元或代碼對照",
         { Code: "invalidDecoding" } => "解碼設定不正確",
         { Code: "invalidFeedback" } => "實際值必須是此設備的其他點位",
+        { Code: "invalidAlarmTarget" } => AlarmTargetRules.Message,
         { Code: "invalidRunPoint" } => "運轉狀態點位必須是此設備的唯讀點位",
         { Code: "invalidCardRows" } => "卡片排列包含不存在或重複的點位",
         { Code: "invalidLighting", Field: "lighting" } => "只有照明子系統的設備可以設定照明功能",
@@ -248,6 +249,8 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
             pageId = item.PageId,
             icon = item.Icon,
             showBesidePlan = item.ShowBesidePlan,
+            alarmTarget = item.AlarmTarget,
+            alarmCameras = await AlarmCameraStore.ReadAsync(database, item.Id, token),
             firePanel = item.FirePanel,
             runPointId = item.RunPointId,
             cardRows,
@@ -298,7 +301,8 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
             : new HistoryInput(point.HistoryPeriodSec, point.HistoryChangeBy),
         [.. states.Select(state => new StateInput(state.Code, state.Text, state.Level, state.Icon, state.IconState, state.IsOn))],
         alarm is null ? null
-            : new AlarmInput(alarm.Enabled, alarm.Condition, alarm.Threshold, alarm.Text, alarm.Level, alarm.ArmingSwitch));
+            : new AlarmInput(alarm.Enabled, alarm.Condition, alarm.Threshold, alarm.Text, alarm.Level, alarm.ArmingSwitch),
+        point.AlarmTarget);
 
     private static DecodeInput DecodeOf(PointDecodingRule rule) => new(
         rule.Mode switch
@@ -386,6 +390,7 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         }
 
         problems.AddRange(ValidateLinks(input, inputIds));
+        problems.AddRange(await ValidateAlarmTargetsAsync(equipmentId, points, existing, token));
         problems.AddRange(await ValidateLightingAsync(equipmentId, input, token));
         List<Usage> others = await OtherUsagesAsync(equipmentId, [.. existingIds.Union(inputIds)],
             [.. plans.SelectMany(plan => plan.Rule.Sources)], token);
@@ -395,6 +400,33 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         Diff diff = DiffOf(existing, plans, inputIds);
         AddressChanges changes = await AddressChangesAsync(existingIds, plans, token);
         return new Evaluation(problems, plans, existing, diff, changes);
+    }
+
+    /// <summary>只檢查改過的跳轉目標：之前指定、現在不再出現的頁面照樣保留，不擋其他修改。</summary>
+    private async Task<List<Problem>> ValidateAlarmTargetsAsync(Guid equipmentId, PointInput[] points,
+        List<PointInput> existing, CancellationToken token)
+    {
+        Dictionary<Guid, AlarmTarget?> stored = existing.ToDictionary(point => point.Id!.Value, point => point.AlarmTarget);
+        PointInput[] changed = [.. points.Where(point => point.Id is Guid id && point.AlarmTarget is not null
+            && point.AlarmTarget != stored.GetValueOrDefault(id))];
+        if (changed.Length == 0)
+        {
+            return [];
+        }
+
+        EquipmentItem item = await database.Set<EquipmentItem>().AsNoTracking()
+            .SingleAsync(entry => entry.Id == equipmentId, token);
+        Guid[] ids = [.. points.Select(point => point.Id).OfType<Guid>()];
+        List<Problem> problems = [];
+        foreach (PointInput point in changed)
+        {
+            if (!await AlarmTargetRules.AllowsAsync(database, item, ids, point.AlarmTarget!, token))
+            {
+                problems.Add(new Problem(point.Id, "invalidAlarmTarget", "alarmTarget"));
+            }
+        }
+
+        return problems;
     }
 
     private static List<Problem> ValidateFields(PointInput point, HashSet<Guid> seen, Guid[] taken)
@@ -747,6 +779,7 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
             setting.CodeRadix = point.CodeRadix ?? 10;
             setting.HistoryPeriodSec = point.History?.PeriodSec;
             setting.HistoryChangeBy = point.History?.ChangeBy;
+            setting.AlarmTarget = point.AlarmTarget;
         }
         await database.SaveChangesAsync(token);
         foreach (Plan plan in evaluation.Plans)

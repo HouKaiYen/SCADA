@@ -4668,6 +4668,33 @@
           }
         }
       },
+      "AlarmCameras": {
+        "required": [
+          "include",
+          "exclude"
+        ],
+        "type": "object",
+        "properties": {
+          "include": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "exclude": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "AlarmGroupServiceEdit": {
         "required": [
           "revision",
@@ -4954,6 +4981,33 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "AlarmTarget": {
+        "required": [
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subsystemId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pageId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -5752,6 +5806,26 @@
           "firePanel": {
             "type": "boolean",
             "default": false
+          },
+          "alarmTarget": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AlarmTarget"
+              }
+            ]
+          },
+          "alarmCameras": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AlarmCameras"
+              }
+            ]
           }
         }
       },
@@ -5805,6 +5879,26 @@
           "firePanel": {
             "type": "boolean",
             "default": false
+          },
+          "alarmTarget": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AlarmTarget"
+              }
+            ]
+          },
+          "alarmCameras": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AlarmCameras"
+              }
+            ]
           }
         }
       },
@@ -6791,6 +6885,16 @@
               },
               {
                 "$ref": "#/components/schemas/AlarmInput"
+              }
+            ]
+          },
+          "alarmTarget": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AlarmTarget"
               }
             ]
           },
