@@ -30,11 +30,20 @@ export function SurveillanceGraphic({
   notice?: ReactNode;
 }) {
   const query = useCameras(floor.id);
-  const cameras = query.data ?? [];
   const [markerBaseSize] = useState(() => loadMarkerSize('surveillance'));
   const [selectedId, setSelectedId] = useState<string>();
   const [enlarged, setEnlarged] = useState(false);
-  const selected = cameras.find(({ id }) => id === selectedId) ?? cameras.at(0);
+  // 伺服器只知道主機是否連得上，且定期才更新；正在看的這台以實際播放結果為準
+  const [playback, setPlayback] = useState<boolean>();
+  const listed = query.data ?? [];
+  const playingId = (listed.find(({ id }) => id === selectedId) ?? listed.at(0))
+    ?.id;
+  const cameras = listed.map((camera) =>
+    playback !== undefined && camera.id === playingId
+      ? { ...camera, online: playback }
+      : camera,
+  );
+  const selected = cameras.find(({ id }) => id === playingId);
 
   return (
     <GraphicBoard
@@ -47,7 +56,14 @@ export function SurveillanceGraphic({
                 <h2>
                   {selected.name} <small>{selected.code}</small>
                 </h2>
-                <CameraFeed camera={selected} />
+                <CameraFeed
+                  camera={selected}
+                  onState={(state) =>
+                    setPlayback(
+                      state === 'loading' ? undefined : state === 'playing',
+                    )
+                  }
+                />
                 <button
                   type="button"
                   disabled={!selected.configured}

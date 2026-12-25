@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { usePlayback } from '../hooks/use-playback';
+import { useEffect, useEffectEvent, useRef } from 'react';
+import { usePlayback, type PlaybackState } from '../hooks/use-playback';
 import { playlistOf, type VideoSource } from '../model/cameras';
 import './cameras.css';
 
@@ -8,12 +8,16 @@ export function CameraVideo({
   src,
   label,
   failure = '影像中斷，正在重新連線。',
+  onState,
 }: {
   src: string;
   label: string;
   failure?: string;
+  onState?: (state: PlaybackState) => void;
 }) {
   const { video, state } = usePlayback(src);
+  const report = useEffectEvent((next: PlaybackState) => onState?.(next));
+  useEffect(() => report(state), [state]);
   return (
     <div className="camera-feed" data-state={state}>
       <video ref={video} aria-label={label} autoPlay muted playsInline />
@@ -30,7 +34,14 @@ export function CameraVideo({
 }
 
 /** 攝影機影像；由 SCADA 轉發，用戶端不會知道攝影機的位址。 */
-export function CameraFeed({ camera }: { camera: VideoSource }) {
+export function CameraFeed({
+  camera,
+  onState,
+}: {
+  camera: VideoSource;
+  /** 播放狀態改變時通知，切換攝影機時從載入中開始 */
+  onState?: (state: PlaybackState) => void;
+}) {
   const label = `${camera.code} ${camera.name}`;
   if (!camera.configured)
     return (
@@ -40,7 +51,7 @@ export function CameraFeed({ camera }: { camera: VideoSource }) {
       </div>
     );
   const src = playlistOf(camera);
-  return <CameraVideo key={src} src={src} label={label} />;
+  return <CameraVideo key={src} src={src} label={label} onState={onState} />;
 }
 
 export function CameraFeedDialog({
