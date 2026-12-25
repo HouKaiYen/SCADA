@@ -11,6 +11,7 @@ const accounts = { engineer: 'view-engineer', operator: 'view-operator', removed
 
 /** 僅供查看的工作階段能呼叫的全部端點；新增放行項目時這裡與 AllowViewingTests 要一起改。 */
 const viewable = [
+  'GET /api/alarm-groups',
   'GET /api/alarm-reactions',
   'GET /api/alarms',
   'GET /api/alarms/{id}',
