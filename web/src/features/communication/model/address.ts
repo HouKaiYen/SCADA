@@ -17,6 +17,9 @@ export type CommunicationModule = {
   readonly connectionId: string;
   readonly name: string;
   readonly unitId: number;
+  /** 一次最多讀取幾個暫存器、幾個線圈或接點；未設定時採預設值 */
+  readonly registerBlock?: number;
+  readonly coilBlock?: number;
   /** 模組通訊是否正常；由伺服器的通訊狀態推得，尚無資料時視為正常 */
   readonly online: boolean;
   /** 伺服器彙總的通訊狀態（已啟用位址最近一筆樣本的品質） */

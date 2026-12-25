@@ -87,6 +87,10 @@ export async function loadModbusState(
         connectionId: String(row.id),
         name: String(item.name),
         unitId: Number(item.unitId),
+        ...(item.registerBlock != null && {
+          registerBlock: Number(item.registerBlock),
+        }),
+        ...(item.coilBlock != null && { coilBlock: Number(item.coilBlock) }),
         online: status !== 'offline',
         status,
       });
@@ -223,7 +227,12 @@ export async function syncModbus(
 
   for (const module of next.modules) {
     const previous = oldModules.get(module.id);
-    const body = { name: module.name, unitId: module.unitId };
+    const body = {
+      name: module.name,
+      unitId: module.unitId,
+      registerBlock: module.registerBlock,
+      coilBlock: module.coilBlock,
+    };
     if (!previous)
       await send(
         client.POST('/api/acquisition/connections/{id}/modules', {
@@ -231,7 +240,12 @@ export async function syncModbus(
           body: { id: module.id, ...body } as never,
         }),
       );
-    else if (previous.name !== module.name || previous.unitId !== module.unitId)
+    else if (
+      previous.name !== module.name ||
+      previous.unitId !== module.unitId ||
+      previous.registerBlock !== module.registerBlock ||
+      previous.coilBlock !== module.coilBlock
+    )
       await send(
         client.PUT('/api/acquisition/modules/{id}', {
           params: { path: { id: module.id } },

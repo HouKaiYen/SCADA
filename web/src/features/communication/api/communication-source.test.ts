@@ -225,6 +225,24 @@ describe('syncModbus', () => {
     expect(bodies[2]).toEqual({ note: '備註' });
   });
 
+  it('只改一次讀取的數量也會送出；清空代表改回預設值', async () => {
+    const { calls, bodies } = record();
+    const state = (registerBlock?: number) => ({
+      connections: [tcp('c1', '10.0.0.1')],
+      data: {
+        modules: [{ ...module('m1', 'c1'), registerBlock }],
+        addresses: [],
+      },
+    });
+    await syncModbus(state(), state(1), client);
+    await syncModbus(state(1), state(), client);
+    expect(calls).toEqual(['PUT /modules/m1', 'PUT /modules/m1']);
+    expect(bodies).toEqual([
+      { name: '模組 m1', unitId: 1, registerBlock: 1 },
+      { name: '模組 m1', unitId: 1 },
+    ]);
+  });
+
   it('不處理 BACnet 的設備與物件', async () => {
     const { calls } = record();
     await syncModbus(
