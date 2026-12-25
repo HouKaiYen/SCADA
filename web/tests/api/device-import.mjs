@@ -53,9 +53,15 @@ export async function verifyDeviceImport(client, url, administrator) {
   const created = [];
   try {
     await releaseEndpoint(client, slave.port);
+    // 與畫面送出的點位欄位相同
     const settings = (name, format, unit) => ({
-      name, unit, writable: false,
-      decode: { mode: 'registers', format, lowWordFirst: false, swapBytes: false, decimalPlaces: 0, multiplier: 1 },
+      id: crypto.randomUUID(), addressId: crypto.randomUUID(), name, unit, writable: false, pulse: false,
+      icon: null, offText: '', onText: '', feedbackPointId: null, codeRadix: null, history: null, states: [],
+      alarm: null, alarmTarget: null,
+      decode: {
+        mode: 'registers', format, lowWordFirst: false, swapBytes: false, decimalPlaces: 0, multiplier: 1,
+        decimalPlacesSourceId: null, multiplierSourceId: null, multiplierIsPower: false, invalidRaw: null,
+      },
     });
     const meter = (loop, extra = {}) => ({
       name: `B1 匯入電表-${loop}`, subsystemId: 'energy', pageId: null, meter: { kind: 'electric' },

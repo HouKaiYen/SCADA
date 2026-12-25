@@ -15,7 +15,7 @@
 
 ## 4. 串接與驗收
 
-- [ ] 4.1 ② 匯入改接 API，介面不變；在瀏覽器以模擬從站匯入三迴路電表並在能源管理看到三張卡片的讀值。
+- [ ] 4.1 ② 匯入改接 API，介面不變；在瀏覽器以模擬從站匯入三迴路電表並在能源管理看到三張卡片的讀值。（程式已完成：匯入對話框改接 API、BACnet 顯示尚未支援；尚缺瀏覽器驗收。）
 - [ ] 4.2 執行 web 的 lint、typecheck、test、format、build、test:bdd 與 `dotnet build SCADA.slnx`、`dotnet test`、`openspec validate --all --strict`，全數通過。
 
 ## Workflow follow-up
