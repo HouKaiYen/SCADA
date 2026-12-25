@@ -30,9 +30,14 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AlarmTarget? AlarmTarget = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AlarmCameras? AlarmCameras = null);
 
-    public async Task<OperationResult> ListAsync(string? subsystem, Guid? page, CancellationToken token)
+    /// <summary><paramref name="visible"/> 有值時只回這些子系統的設備；null 代表不受限。</summary>
+    public async Task<OperationResult> ListAsync(string? subsystem, Guid? page, string[]? visible, CancellationToken token)
     {
         IQueryable<EquipmentItem> query = database.Set<EquipmentItem>().AsNoTracking();
+        if (visible is not null)
+        {
+            query = query.Where(item => visible.Contains(item.SubsystemId));
+        }
         if (subsystem is not null)
         {
             query = query.Where(item => item.SubsystemId == subsystem);

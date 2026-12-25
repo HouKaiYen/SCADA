@@ -54,6 +54,15 @@ internal sealed class SitePlanService(ScadaDbContext database, TimeProvider cloc
         database.Set<SitePage>().AnyAsync(page => page.PlanId == id && database.Set<SiteSubsystemPage>()
             .Any(link => link.PageId == page.Id && subsystems.Contains(link.SubsystemId)), token);
 
+    /// <summary>這張平面圖已掛在子系統頁面上，但其中沒有任何一個在可查看範圍內。尚未掛上的圖不屬於任何子系統。</summary>
+    public async Task<bool> IsHiddenFromAsync(Guid id, string[] subsystems, CancellationToken token)
+    {
+        string[] users = await database.Set<SitePage>().Where(page => page.PlanId == id)
+            .Join(database.Set<SiteSubsystemPage>(), page => page.Id, link => link.PageId, (_, link) => link.SubsystemId)
+            .ToArrayAsync(token);
+        return users.Length > 0 && !users.Intersect(subsystems).Any();
+    }
+
     public Task<SitePlan?> FindAsync(Guid id, CancellationToken token) =>
         database.Set<SitePlan>().AsNoTracking().SingleOrDefaultAsync(plan => plan.Id == id, token);
 }
