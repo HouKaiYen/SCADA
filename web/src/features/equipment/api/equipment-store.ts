@@ -70,6 +70,14 @@ export function noteArmingSwitched(pointId: string, armed: boolean) {
   };
 }
 
+/** 可交還設備自動控制的點位（BACnet），由監控畫面快照寫入。 */
+export const releasablePoints = new Set<string>();
+
+export function applyReleasable(pointIds: readonly string[]) {
+  releasablePoints.clear();
+  for (const id of pointIds) releasablePoints.add(id);
+}
+
 /** 以快照的讀值取代目前的讀值。 */
 export function applyReadings(
   readings: Readonly<Record<string, number | string>>,

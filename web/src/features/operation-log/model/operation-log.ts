@@ -54,6 +54,7 @@ const operationNames: Record<string, string> = {
   'control.interlock-pause-all': '全部暫停',
   'control.interlock-resume-all': '恢復運作',
   'alarm.acknowledge': '確認警報',
+  release: '交還設備自動控制',
 };
 
 const reasonNames: Record<string, string> = {
@@ -69,6 +70,7 @@ const reasonNames: Record<string, string> = {
   outOfRange: '超出設定的範圍',
   paused: '連動全部暫停',
   noRules: '沒有連動使用',
+  notReleasable: '點位不能交還',
 };
 
 export function actionText(entry: OperationEntry) {

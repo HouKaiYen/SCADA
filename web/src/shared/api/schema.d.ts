@@ -6153,7 +6153,7 @@ export interface components {
     };
     EquipmentControlControllerControlInput: {
       /** Format: double */
-      value: null | number | string;
+      value?: null | number | string;
       kind?: null | string;
     };
     EquipmentInterlockControllerDraftInput: {

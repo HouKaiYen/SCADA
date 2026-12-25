@@ -69,7 +69,10 @@ export function ControlSummary({
   if (!last && (historyOnly || !next)) return null;
 
   const names = scheduleCatalog(loadEquipmentData());
-  const text = (value: number) => valueText(names, pointId, value, arming);
+  const text = (command: { value: number; released?: boolean }) =>
+    command.released
+      ? '交還設備自動控制'
+      : valueText(names, pointId, command.value, arming);
   const latest = last ? toRecord(last) : undefined;
   const recent = (history.data ?? []).map(toRecord);
   const overridden = overriddenManual(recent);
@@ -84,7 +87,7 @@ export function ControlSummary({
           `控制紀錄${latest.result === '成功' ? '' : `・最後一次${latest.result}`}`
         ) : latest ? (
           <>
-            最後：{who(latest)} {timeText(latest.at)} {text(latest.value)}{' '}
+            最後：{who(latest)} {timeText(latest.at)} {text(latest)}{' '}
             {latest.result}
           </>
         ) : (
@@ -94,7 +97,7 @@ export function ControlSummary({
           <span className="control-summary__next">
             ・
             {next
-              ? `下次排程：${weekdayText(next.at)} ${text(next.value)}`
+              ? `下次排程：${weekdayText(next.at)} ${text(next)}`
               : '無排程'}
           </span>
         )}
@@ -123,7 +126,7 @@ export function ControlSummary({
               >
                 {sourceNames[command.source]}
               </span>
-              {command.actor} {text(command.value)}{' '}
+              {command.actor} {text(command)}{' '}
               <span className="control-summary__result">{command.result}</span>
               {command.overriddenBy &&
                 command.overriddenBy.value !== command.value && (
@@ -138,7 +141,7 @@ export function ControlSummary({
       )}
       {next && (
         <p className="control-summary__schedule">
-          下次排程「{next.name}」：{weekdayText(next.at)} {text(next.value)}
+          下次排程「{next.name}」：{weekdayText(next.at)} {text(next)}
         </p>
       )}
     </details>

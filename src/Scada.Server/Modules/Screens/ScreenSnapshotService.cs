@@ -44,9 +44,13 @@ internal sealed class ScreenSnapshotService(ScadaDbContext database, EquipmentPo
                 .Select(item => item.PointId)], token);
 
         ArmingState[] arming = [.. (await pointArming.ReadAsync(equipmentIds, token)).Where(item => pointIds.Contains(item.PointId))];
+        // 訪客不能控制，不需要知道哪些點位可交還
+        Guid[] releasable = only is null
+            ? await EquipmentControlService.ReleasablePointsAsync(database, pointIds, token) : [];
         return new
         {
             screen,
+            releasablePointIds = releasable,
             equipment,
             placedEquipmentIds = content.PlacedEquipment,
             placedPointIds = content.PlacedPoints,

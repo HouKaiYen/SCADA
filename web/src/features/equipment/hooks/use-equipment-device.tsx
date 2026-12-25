@@ -34,6 +34,7 @@ import {
 import { armingText } from '../model/arming';
 import {
   armingStates,
+  releasablePoints,
   disabledPoints,
   liveReadings,
   noteArmingSwitched,
@@ -42,6 +43,7 @@ import {
 import {
   controlFailure,
   controlPoint,
+  releasePoint,
   switchArming,
   switchValue,
 } from '../api/point-control';
@@ -190,6 +192,24 @@ export function useEquipmentDevices({
         setSwitched((count) => count + 1);
       },
       (error: unknown) => setControlError(`${name}：${controlFailure(error)}`),
+    );
+  }
+  /** 確認後交還設備自動控制；送出的值不再有效，改以讀值為準。 */
+  function requestRelease(equipment: Equipment, point: Point) {
+    const name = point.pointName || '（未命名）';
+    if (
+      !window.confirm(
+        `確定將「${equipment.name}－${name}」交還設備自動控制？\n交還後由設備自己的排程或程式決定狀態。`,
+      )
+    )
+      return;
+    reportFailure(
+      point,
+      releasePoint(point.id).then(() => {
+        commands.clear(point.id);
+        setpoints.clear(point.id);
+        codeCommands.clear(point.id);
+      }),
     );
   }
   const isOn = (point: Point) =>
@@ -587,6 +607,20 @@ export function useEquipmentDevices({
                     </div>
                   );
                 })(),
+                armingControl && releasablePoints.has(point.id) && (
+                  <div className="device-control">
+                    <button
+                      type="button"
+                      aria-label={`${point.pointName || '（未命名）'} 交還設備自動控制`}
+                      onClick={() => requestRelease(equipment, point)}
+                    >
+                      交還設備自動控制
+                    </button>
+                    <span className="device-control__feedback">
+                      按下交還前，設備自己的排程不會生效
+                    </span>
+                  </div>
+                ),
               ),
             )}
           </>
@@ -603,13 +637,19 @@ export function useEquipmentDevices({
     sendSwitch,
   };
 
-  function withSummary(point: Point, arming: boolean, control: ReactNode) {
+  function withSummary(
+    point: Point,
+    arming: boolean,
+    control: ReactNode,
+    release?: ReactNode,
+  ) {
     return (
       <div
         key={`${arming ? 'arm' : 'ctl'}-${point.id}`}
         className="device-control-group"
       >
         {control}
+        {release}
         {controlSummary(point.id, arming)}
       </div>
     );

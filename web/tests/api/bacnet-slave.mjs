@@ -2,6 +2,7 @@ import { createSocket } from 'node:dgram';
 import { once } from 'node:events';
 
 const readProperty = 12;
+const writeProperty = 15;
 const presentValue = 85;
 
 /** 應用層標籤的值：real 為 4、列舉（binary）為 9、不帶號整數（multi-state）為 2。 */
@@ -15,32 +16,93 @@ function encode(type, value) {
   return Buffer.from([type <= 5 ? 0x91 : 0x21, value]);
 }
 
+/** 寫入值的標籤與內容；這裡只認得本系統會寫的四種。 */
+function decode(body) {
+  if (body[0] === 0x00) return { tag: 'null', value: null };
+  if (body[0] === 0x44) return { tag: 'real', value: body.readFloatBE(1) };
+  if (body[0] === 0x91) return { tag: 'enumerated', value: body[1] };
+  if (body[0] === 0x21) return { tag: 'unsigned', value: body[1] };
+  return { tag: `unknown-${body[0]}`, value: null };
+}
+
 /**
  * BACnet/IP 假設備：以 `values`（鍵為「物件類型:編號」）回應 ReadProperty，沒有的物件不回應。
+ * WriteProperty 記在 `writes`（含值型別與優先權）；寫入非空值後讀得到該值，寫入 NULL 回到原本的值。
+ * `fail(物件, 'error' | 'silent')` 讓該物件的寫入回錯誤或不回應。
  * `requests` 記錄收到的服務代碼，供確認沒有寫入。
  */
 export async function startBacnetSlave(values) {
   const socket = createSocket('udp4');
   const requests = [];
+  const writes = [];
+  const failures = new Map();
+  const own = { ...values };
   socket.on('message', (message, sender) => {
     // BVLC 4 位元組、NPDU 2 位元組，其後為確認式請求
     const apdu = message.subarray(6);
     if (message[0] !== 0x81 || apdu[0] >> 4 !== 0) return;
-    requests.push(apdu[3]);
-    if (apdu[3] !== readProperty || apdu[4] !== 0x0c || apdu[10] !== presentValue) return;
+    const service = apdu[3];
+    requests.push(service);
+    if (
+      (service !== readProperty && service !== writeProperty) ||
+      apdu[4] !== 0x0c ||
+      apdu[10] !== presentValue
+    )
+      return;
     const object = apdu.readUInt32BE(5);
     const type = object >>> 22;
-    const value = values[`${type}:${object & 0x3fffff}`];
+    const key = `${type}:${object & 0x3fffff}`;
+    const reply = (body) => {
+      const header = Buffer.from([0x81, 0x0a, 0, 0]);
+      header.writeUInt16BE(body.length + 6, 2);
+      socket.send(
+        Buffer.concat([header, Buffer.from([0x01, 0x00]), body]),
+        sender.port,
+        sender.address,
+      );
+    };
+    if (service === writeProperty) {
+      // 內容為開啟標籤 3、值、關閉標籤 3，最後是內容標籤 4 的優先權
+      const end = apdu.lastIndexOf(0x3f);
+      const written = decode(apdu.subarray(12, end));
+      writes.push({
+        object: key,
+        ...written,
+        priority: apdu[end + 1] === 0x49 ? apdu[end + 2] : null,
+      });
+      const failure = failures.get(key);
+      if (failure === 'silent') return;
+      if (failure === 'error') {
+        // Error PDU：class property、code write-access-denied
+        reply(
+          Buffer.from([0x50, apdu[2], writeProperty, 0x91, 0x02, 0x91, 0x28]),
+        );
+        return;
+      }
+      values[key] = written.value ?? own[key];
+      reply(Buffer.from([0x20, apdu[2], writeProperty]));
+      return;
+    }
+    const value = values[key];
     if (value === undefined) return;
-    const body = Buffer.concat([
-      Buffer.from([0x01, 0x00, 0x30, apdu[2], readProperty]), apdu.subarray(4, 11),
-      Buffer.from([0x3e]), encode(type, value), Buffer.from([0x3f]),
-    ]);
-    const header = Buffer.from([0x81, 0x0a, 0, 0]);
-    header.writeUInt16BE(body.length + 4, 2);
-    socket.send(Buffer.concat([header, body]), sender.port, sender.address);
+    reply(
+      Buffer.concat([
+        Buffer.from([0x30, apdu[2], readProperty]),
+        apdu.subarray(4, 11),
+        Buffer.from([0x3e]),
+        encode(type, value),
+        Buffer.from([0x3f]),
+      ]),
+    );
   });
   socket.bind(0, '127.0.0.1');
   await once(socket, 'listening');
-  return { port: socket.address().port, requests, close: () => socket.close() };
+  return {
+    port: socket.address().port,
+    requests,
+    writes,
+    fail: (key, mode) =>
+      mode ? failures.set(key, mode) : failures.delete(key),
+    close: () => socket.close(),
+  };
 }

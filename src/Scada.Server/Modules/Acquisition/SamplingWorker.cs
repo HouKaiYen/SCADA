@@ -41,9 +41,6 @@ internal sealed partial class SamplingWorker(
     /// <summary>每輪最多等待各連線讀完的時間；沒讀完的連線留到之後的輪次。</summary>
     private static readonly TimeSpan RoundPatience = TimeSpan.FromSeconds(1);
 
-    /// <summary>BACnet/IP 設備共用一個讀取，沒有連線編號，以此代表。</summary>
-    private static readonly Guid BacnetPoll = Guid.Empty;
-
     private static readonly IReadOnlyDictionary<Guid, TimeSpan> NoHeartbeats = new Dictionary<Guid, TimeSpan>();
 
     private readonly ConnectionPolls<IReadOnlyList<AddressRead>> polls = new(RoundPatience, clock);
@@ -132,9 +129,12 @@ internal sealed partial class SamplingWorker(
                 ModbusTarget[] targets = [.. group];
                 return (Func<Task<IReadOnlyList<AddressRead>>>)(() => ReadModbusAsync(targets, cancellationToken));
             });
-        if (bacnetTargets.Count > 0)
+        // 每台 BACnet/IP 設備各自讀取，沒有回應的設備不拖慢其他設備
+        foreach (IGrouping<Guid, BacnetTarget> device in bacnetTargets.GroupBy(item => item.Device.DeviceId))
         {
-            reads[BacnetPoll] = () => Task.FromResult<IReadOnlyList<AddressRead>>(ReadBacnet(bacnetTargets, cancellationToken));
+            BacnetTarget[] own = [.. device];
+            reads[device.Key] = () => Task.Run<IReadOnlyList<AddressRead>>(
+                () => ReadBacnet(own, cancellationToken), cancellationToken);
         }
         Dictionary<Guid, object> settings = modbusTargets.Where(target => !target.Disabled)
             .Select(target => (target.Point.PointId, target.Settings))

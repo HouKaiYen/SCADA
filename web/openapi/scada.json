@@ -7053,9 +7053,6 @@
         }
       },
       "EquipmentControlControllerControlInput": {
-        "required": [
-          "value"
-        ],
         "type": "object",
         "properties": {
           "value": {

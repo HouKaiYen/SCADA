@@ -3,6 +3,7 @@ import { applyMonitoredPages } from './equipment-snapshot';
 import type { PageSample } from '@/shared/realtime';
 import {
   applyArming,
+  applyReleasable,
   applyReadingChanges,
   applyReadings,
   loadEquipmentData,
@@ -37,6 +38,7 @@ function applyScreens(
     screens.flatMap((item) => item.disabled),
   );
   applyArming(Object.assign({}, ...screens.map((item) => item.arming)));
+  applyReleasable(screens.flatMap((item) => item.releasablePointIds));
   // 每次讀取都回傳新值，讓使用的畫面重新繪製
   return Date.now();
 }

@@ -51,5 +51,14 @@ export function useSentValues<T>() {
     timers.current.add(timer);
   }
 
-  return { sentValue, send };
+  /** 不再顯示送出的值，改以讀值為準。 */
+  function clear(pointId: string) {
+    setSent((current) => {
+      const rest = { ...current };
+      delete rest[pointId];
+      return rest;
+    });
+  }
+
+  return { sentValue, send, clear };
 }

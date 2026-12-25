@@ -202,7 +202,7 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
                 _ => item.Actor
             };
             return new OperationRecord(item.Id, item.AcceptedAt, source, actor, target, action,
-                rule ? null : item.Value, text, result, item.Reason, named is null ? item.Detail : null,
+                rule || item.TargetKind == EquipmentControlService.ReleaseKind ? null : item.Value, text, result, item.Reason, named is null ? item.Detail : null,
                 source == "schedule" && notExecuted ? item.AcceptedAt : null, subsystem, card?.EquipmentId);
         }).OfType<OperationRecord>();
     }

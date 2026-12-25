@@ -42,7 +42,7 @@ internal sealed class AuditTargetNames(IEnumerable<IAuditTargetNameSource> sourc
             AuditTargetKind.BacnetDevice,
         "acquisition.bacnetObject.update" or "acquisition.bacnetObject.delete" => AuditTargetKind.BacnetObject,
         "energy.virtual-meter-settings" or "energy.virtual-meter-delete" => AuditTargetKind.VirtualMeter,
-        "point.decode" or "point.rebind" or "control.execute" or "control.arming" => AuditTargetKind.Point,
+        "point.decode" or "point.rebind" or "control.execute" or "control.arming" or "control.release" => AuditTargetKind.Point,
         // 新增模組時路由上的識別碼是所屬連線，新增位址時是所屬模組
         "acquisition.connection.update" or "acquisition.connection.delete" or "acquisition.module.create"
             or "acquisition.connection.disable" or "acquisition.connection.enable" or "acquisition.connection.availability" => AuditTargetKind.Connection,

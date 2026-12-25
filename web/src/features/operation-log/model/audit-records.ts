@@ -20,6 +20,7 @@ export const auditLimit = 200;
 const controlOperations: readonly string[] = [
   'control.execute',
   'control.arming',
+  'control.release',
   'control.button',
   'control.group',
 ];
@@ -191,6 +192,7 @@ const operationNames: Record<string, string> = {
 /** 控制命令的操作代碼（屬「操作」類，不列入設定變更的選項）。 */
 const controlOperationNames: Record<string, string> = {
   'control.arming': '警報開關切換',
+  'control.release': '交還設備自動控制',
 };
 
 export const operationName = (operation: string) =>

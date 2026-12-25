@@ -14,7 +14,7 @@ internal sealed record ControlOverride(Guid Id, DateTimeOffset At, string Source
 /// 一筆控制紀錄。Source 為 manual、schedule 或 interlock；Actor 只有手動命令提供；Name 為操作帳號、排程或連動規則名稱。
 /// </summary>
 internal sealed record ControlRecord(Guid Id, DateTimeOffset At, string Source, string? Actor, string? Name, double Value,
-    string Outcome, string? Feedback, string? Reason, Guid? ScheduleId, ControlOverride? OverriddenBy);
+    string Outcome, string? Feedback, string? Reason, Guid? ScheduleId, ControlOverride? OverriddenBy, bool Released);
 
 /// <summary>控制對象目前狀態：控制取點位最新樣本，警報開關取保存值（1 開啟、0 關閉）。</summary>
 internal sealed record ControlState(double? Value, DateTimeOffset? At, string Quality);
@@ -47,7 +47,10 @@ internal sealed class ControlHistoryReader(ScadaDbContext database, UpcomingSche
     {
         DateTimeOffset? since = from?.ToUniversalTime(), until = to?.ToUniversalTime();
         List<EquipmentControlAudit> rows = await database.Set<EquipmentControlAudit>().AsNoTracking()
-            .Where(item => item.PointId == pointId && item.TargetKind == kind
+            .Where(item => item.PointId == pointId
+                // 交還設備自動控制併入設備控制的紀錄
+                && (item.TargetKind == kind || (kind == ScheduleDefinitionRules.ControlKind
+                    && item.TargetKind == EquipmentControlService.ReleaseKind))
                 && (since == null || item.AcceptedAt >= since) && (until == null || item.AcceptedAt < until))
             .OrderByDescending(item => item.AcceptedAt).ThenByDescending(item => item.Id).Take(take).ToListAsync(token);
         Guid[] overriders = [.. rows.Select(item => item.OverriddenById).OfType<Guid>().Distinct()];
@@ -57,7 +60,7 @@ internal sealed class ControlHistoryReader(ScadaDbContext database, UpcomingSche
             item.Value, item.Outcome, item.Feedback, item.Reason, Shown(item.ScheduleId, named),
             item.OverriddenById is Guid id && byId.GetValueOrDefault(id) is { } by
                 ? new(by.Id, by.AcceptedAt, Source(by), Actor(by), Name(by, named), by.Value)
-                : null))];
+                : null, item.TargetKind == EquipmentControlService.ReleaseKind))];
     }
 
     private async Task<ControlState?> StateAsync(Guid pointId, string kind, CancellationToken token)
