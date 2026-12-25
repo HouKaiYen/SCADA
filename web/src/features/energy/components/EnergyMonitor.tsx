@@ -17,7 +17,6 @@ import { LoadSheddingCard } from './LoadSheddingCard';
 import { EnergyGate } from './EnergyGate';
 import { EnergyMeterCard } from './EnergyMeterCard';
 import { MeterHistoryDialog } from './MeterHistoryDialog';
-import { historySource } from '../model/history-source';
 import { meterCards, type MeterCard } from '../model/meters';
 import {
   virtualCard,
@@ -81,26 +80,16 @@ function Monitor({
       ? settings.virtualMeters.map((item) => ({
           item,
           card: virtualCard(item, cards),
-          members: cards.filter(({ equipment }) =>
-            item.memberIds.includes(equipment.id),
-          ),
         }))
       : [];
-  const [open, setOpen] = useState<Open & { members?: MeterCard[] }>();
+  const [open, setOpen] = useState<Open>();
   const [view, setView] = useAnalysisView(kind);
-
-  const series = useMemo(
-    () => open && historySource(open.card, open.members),
-    [open],
-  );
 
   return (
     <div className="energy">
       <div className="energy__toolbar">
         <EnergyPages base="/monitoring/subsystems/energy" current={kind} />
-        {view === 'cards' && (
-          <span>點卡片查看歷史趨勢 · 趨勢圖目前為示範數據</span>
-        )}
+        {view === 'cards' && <span>點卡片查看歷史趨勢</span>}
       </div>
       <AnalysisViews kind={kind} current={view} onChange={setView} />
       {view !== 'cards' ? (
@@ -115,7 +104,7 @@ function Monitor({
           ) : (
             <ul className="energy__cards">
               {/* 虛擬電表排在實體電表之前 */}
-              {virtuals.map(({ item, card, members }) => (
+              {virtuals.map(({ item, card }) => (
                 <li key={card.equipment.id}>
                   <EnergyMeterCard
                     card={card}
@@ -126,7 +115,6 @@ function Monitor({
                         place: virtualPlace(item),
                         card,
                         item,
-                        members,
                       })
                     }
                   />
@@ -150,13 +138,13 @@ function Monitor({
           )}
         </>
       )}
-      {open && series && (
+      {open && (
         <MeterHistoryDialog
           kind={kind}
+          id={open.item?.id ?? open.card.equipment.id}
           virtual={open.item !== undefined}
           name={open.name}
           place={open.place}
-          powerOf={series}
           onClose={() => setOpen(undefined)}
         />
       )}

@@ -1,0 +1,147 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+import type { ComponentProps } from 'react';
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import type { TrendChart } from '@/shared/charts';
+import { MeterHistoryDialog } from './MeterHistoryDialog';
+
+// jsdom 沒有畫布：只看交給圖表的資料
+const charts = vi.hoisted(() => ({ props: [] as unknown[] }));
+vi.mock('@/shared/charts', async (original) => ({
+  ...(await original<object>()),
+  TrendChart: (props: unknown) => {
+    charts.props.push(props);
+    return <div data-testid="chart" />;
+  },
+}));
+const chart = () => charts.props.at(-1) as ComponentProps<typeof TrendChart>;
+
+const requests: string[] = [];
+const history = (path: string) =>
+  http.get(path, ({ request }) => {
+    const url = new URL(request.url);
+    requests.push(url.pathname + url.search);
+    return HttpResponse.json({
+      from: '2026-12-25T00:00:00Z',
+      to: '2026-12-25T02:00:00Z',
+      step: 3600,
+      series: url.searchParams.getAll('measure').map((measure) => ({
+        measure,
+        unit: 'kW',
+        points: [
+          { at: '2026-12-25T00:00:00Z', value: null },
+          { at: '2026-12-25T01:00:00Z', value: 42.5 },
+        ],
+      })),
+    });
+  });
+const server = setupServer();
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: 'error' });
+  // jsdom 沒有實作對話框的開啟
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+});
+afterEach(() => {
+  cleanup();
+  server.resetHandlers();
+  requests.length = 0;
+  charts.props.length = 0;
+});
+afterAll(() => server.close());
+
+const open = (virtual = false) =>
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <MeterHistoryDialog
+        kind="electric"
+        id="m1"
+        virtual={virtual}
+        name="電表 1"
+        place=""
+        onClose={vi.fn()}
+      />
+    </QueryClientProvider>,
+  );
+
+it('預設讀取近 24 小時的功率，沒有資料的區間留空', async () => {
+  server.use(history('*/api/meters/m1/history'));
+  open();
+  await screen.findByTestId('chart');
+  expect(requests).toEqual(['/api/meters/m1/history?range=day&measure=power']);
+  expect(chart().series).toMatchObject([
+    {
+      id: 'power',
+      unit: 'kW',
+      points: [
+        { time: Date.parse('2026-12-25T00:00:00Z'), value: null },
+        { time: Date.parse('2026-12-25T01:00:00Z'), value: 42.5 },
+      ],
+    },
+  ]);
+  expect(screen.queryByText(/示範/)).toBeNull();
+});
+
+it('加選數據與切換範圍時重新讀取', async () => {
+  server.use(history('*/api/meters/m1/history'));
+  open();
+  await screen.findByTestId('chart');
+  fireEvent.click(screen.getByRole('checkbox', { name: /電壓/ }));
+  await waitFor(() =>
+    expect(chart().series.map(({ id }) => id)).toEqual(['voltage', 'power']),
+  );
+  fireEvent.change(screen.getByLabelText('時間範圍'), {
+    target: { value: 'week' },
+  });
+  await waitFor(() =>
+    expect(requests.at(-1)).toBe(
+      '/api/meters/m1/history?range=week&measure=voltage&measure=power',
+    ),
+  );
+});
+
+it('虛擬電表讀取虛擬電表的歷史', async () => {
+  server.use(history('*/api/virtual-meters/m1/history'));
+  open(true);
+  await screen.findByTestId('chart');
+  expect(requests[0]).toMatch(/^\/api\/virtual-meters\/m1\/history/);
+});
+
+it('讀取失敗時說明並可重試；整段沒有資料時說明', async () => {
+  server.use(
+    http.get(
+      '*/api/meters/m1/history',
+      () => new HttpResponse(null, { status: 500 }),
+    ),
+  );
+  open();
+  const retry = await screen.findByRole('button', { name: /重/ });
+  server.use(
+    http.get('*/api/meters/m1/history', () =>
+      HttpResponse.json({
+        series: [
+          {
+            measure: 'power',
+            points: [{ at: '2026-12-25T00:00:00Z', value: null }],
+          },
+        ],
+      }),
+    ),
+  );
+  fireEvent.click(retry);
+  expect(await screen.findByText(/沒有保存的資料/)).toBeTruthy();
+});
