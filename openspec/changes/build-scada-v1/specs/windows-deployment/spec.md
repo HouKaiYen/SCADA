@@ -26,7 +26,7 @@
 
 ### Requirement: HTTPS 入口與服務權限
 
-單機部署 SHALL 提供可直接用固定公網 IP 存取的 HTTPS 入口，憑證須涵蓋該 IP。入口 SHALL 限制核准來源，僅提供 Web 資源、明確核准的 API、SignalR 與經授權的 HLS。SCADA 後端、PostgreSQL 及 MediaMTX SHALL 僅在本機接受入口所需連線，設備通訊留在隔離網段。安裝指南 SHALL 說明入口信任邊界、無外網時的本機或區網驗收，以及服務執行帳號的最低所需權限。
+內部網路的電腦 SHALL 可直接以 SCADA 提供的 HTTPS 連線，來源限制為核准的內部網段。需要對外提供時適用以下要求：單機部署 SHALL 提供可直接用固定公網 IP 存取的 HTTPS 入口，憑證須涵蓋該 IP。入口 SHALL 限制核准來源，僅提供 Web 資源、明確核准的 API、SignalR 與經授權的 HLS。SCADA 後端、PostgreSQL 及 MediaMTX SHALL 僅在本機接受入口所需連線，設備通訊留在隔離網段。安裝指南 SHALL 說明入口信任邊界、無外網時的本機或區網驗收，以及服務執行帳號的最低所需權限。
 
 #### Scenario: 離線案場網路驗收
 
