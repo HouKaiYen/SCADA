@@ -32,6 +32,8 @@ export async function verifyRoleAccess(url, administrator, database) {
     assert.equal((await update({ subsystems: [{ id: 'ventilation', actions: ['view', 'scheduleTargets'] }] })).status, 400);
     assert.equal((await update({ subsystems: [{ id: 'nowhere', actions: ['view'] }] })).status, 400);
     assert.equal((await update({ switches: ['everything'] })).status, 400);
+    // 設備與點位只有工程人員能改，不提供單獨授權
+    assert.equal((await update({ subsystems: [{ id: 'ventilation', actions: ['view', 'configure'] }] })).status, 400);
     assert.equal((await update({ subsystems: [grant] })).status, 200);
     assert.equal((await request('/api/accounts', admin, 'POST', {
       username: 'graphics-user', password: 'GraphicViewer2026!', role: 'viewer',

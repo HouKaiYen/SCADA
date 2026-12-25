@@ -185,7 +185,7 @@ namespace Scada.Server.Database.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("action")
-                        .HasComment("動作：view、scheduleTime、scheduleTargets、schedulePublish、controlStart、controlStop、controlSetpoint、configure");
+                        .HasComment("動作：view、scheduleTime、scheduleTargets、schedulePublish、controlStart、controlStop、controlSetpoint");
 
                     b.HasKey("RoleId", "SubsystemId", "Action")
                         .HasName("pk_role_subsystem_grants");
@@ -194,7 +194,7 @@ namespace Scada.Server.Database.Migrations
                         {
                             t.HasComment("角色在子系統被授權的動作；勾選子系統即涵蓋其全部設備與頁面，含之後新增的");
 
-                            t.HasCheckConstraint("ck_role_subsystem_grants_action", "action IN ('view', 'scheduleTime', 'scheduleTargets', 'schedulePublish', 'controlStart', 'controlStop', 'controlSetpoint', 'configure')");
+                            t.HasCheckConstraint("ck_role_subsystem_grants_action", "action IN ('view', 'scheduleTime', 'scheduleTargets', 'schedulePublish', 'controlStart', 'controlStop', 'controlSetpoint')");
                         });
                 });
 

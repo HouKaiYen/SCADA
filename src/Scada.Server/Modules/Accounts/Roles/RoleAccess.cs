@@ -54,7 +54,7 @@ internal sealed class RoleAccess(ScadaDbContext database)
             || (role is not null && await database.Set<RoleSwitch>().AnyAsync(item => item.RoleId == role && item.Switch == switchName, token));
     }
 
-    /// <summary>子系統層級的動作（例如點位與設備設定）。</summary>
+    /// <summary>子系統層級的動作（例如查看）。</summary>
     public async Task<bool> CanOnSubsystemAsync(ClaimsPrincipal principal, string subsystemId, string action, CancellationToken token)
     {
         if (VisitorPrincipal.Is(principal))

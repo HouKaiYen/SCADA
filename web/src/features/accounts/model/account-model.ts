@@ -9,12 +9,11 @@ export const permissionActions = [
   { key: 'controlStart', label: '手動啟動' },
   { key: 'controlStop', label: '手動停止' },
   { key: 'controlSetpoint', label: '調整設定值' },
-  { key: 'configure', label: '點位與設備設定' },
 ] as const;
 
 export type PermissionAction = (typeof permissionActions)[number]['key'];
 
-/** 可對單一設備設定例外的動作：排程與手動控制。查看與設定以子系統為單位。 */
+/** 可對單一設備設定例外的動作：排程與手動控制。查看以子系統為單位。 */
 export const deviceActions: readonly PermissionAction[] = [
   'scheduleTime',
   'scheduleTargets',
@@ -93,7 +92,7 @@ export function seedState(subsystemIds: readonly string[]): AccountState {
         name: '管理員',
         builtIn: true,
         admin: false,
-        // 可調排程時間、發布並控制全部；不可增刪排程設備，也不可改點位與設備設定
+        // 可調排程時間、發布並控制全部；不可增刪排程設備
         grants: every([
           'view',
           'scheduleTime',
@@ -382,7 +381,6 @@ export function summarize(role: Role, subsystemIds: readonly string[]) {
         a.includes('controlStop') ||
         a.includes('controlSetpoint'),
     ),
-    configure: count((a) => a.includes('configure')),
   };
 }
 

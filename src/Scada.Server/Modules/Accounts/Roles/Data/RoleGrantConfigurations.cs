@@ -18,7 +18,7 @@ internal sealed class RoleSubsystemGrantConfiguration : IEntityTypeConfiguration
         grant.Property(item => item.SubsystemId).HasColumnName("subsystem_id").HasMaxLength(32)
             .HasComment("子系統代碼，合法清單由伺服器常數定義");
         grant.Property(item => item.Action).HasColumnName("action").HasMaxLength(32)
-            .HasComment("動作：view、scheduleTime、scheduleTargets、schedulePublish、controlStart、controlStop、controlSetpoint、configure");
+            .HasComment("動作：view、scheduleTime、scheduleTargets、schedulePublish、controlStart、controlStop、controlSetpoint");
         grant.HasOne<AccessRole>().WithMany().HasForeignKey(item => item.RoleId).OnDelete(DeleteBehavior.Cascade);
     }
 }

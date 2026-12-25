@@ -141,7 +141,7 @@ describe('角色明細', () => {
       admin: true,
       builtIn: true,
     });
-    expect(engineer.grants.hvac).toContain('configure');
+    expect(engineer.grants.hvac).toContain('scheduleTargets');
     expect(engineer.switches).toEqual([
       'automationSwitch',
       'loadSheddingSwitch',

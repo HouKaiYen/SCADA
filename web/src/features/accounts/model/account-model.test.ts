@@ -60,12 +60,11 @@ describe('預設角色', () => {
       view: 3,
       schedule: 3,
       control: 3,
-      configure: 3,
     });
     expect(role.grants.hvac).toContain('scheduleTargets');
   });
 
-  it('管理員可調排程時間並控制全部，但不能增刪排程設備或設定點位設備', () => {
+  it('管理員可調排程時間並控制全部，但不能增刪排程設備', () => {
     const grants = grantsOf(seed(), 'manager')?.hvac ?? [];
     expect(grants).toEqual(
       expect.arrayContaining([
@@ -78,7 +77,6 @@ describe('預設角色', () => {
       ]),
     );
     expect(grants).not.toContain('scheduleTargets');
-    expect(grants).not.toContain('configure');
   });
 
   it('管理員可開關連動與需量卸載連動，操作員與唯讀不行', () => {
@@ -138,12 +136,16 @@ describe('角色', () => {
   it('整欄設定：有任何一格未授權時全開，全開時再按則全關', () => {
     const cells = ids.map((subsystemId) => ({
       subsystemId,
-      action: 'configure' as const,
+      action: 'controlSetpoint' as const,
     }));
+    const granted = (state: ReturnType<typeof seed>) =>
+      ids.filter((id) =>
+        state.roles[1].grants[id]?.includes('controlSetpoint'),
+      );
     let state = okState(setGrants(seed(), 'manager', cells));
-    expect(summarize(state.roles[1], ids).configure).toBe(3);
+    expect(granted(state)).toEqual([]);
     state = okState(setGrants(state, 'manager', cells));
-    expect(summarize(state.roles[1], ids).configure).toBe(0);
+    expect(granted(state)).toEqual(ids);
   });
 
   it('新增角色可複製既有授權，名稱不可重複', () => {

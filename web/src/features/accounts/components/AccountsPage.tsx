@@ -142,8 +142,7 @@ function RolePanel({
                 {item.builtIn && <span className="accounts__tag">內建</span>}
                 <small>
                   {accountsOfRole(state, item.id).length} 帳號 · 查看{' '}
-                  {total.view} · 排程 {total.schedule} · 控制 {total.control} ·
-                  設定 {total.configure}
+                  {total.view} · 排程 {total.schedule} · 控制 {total.control}
                 </small>
               </button>
             </li>

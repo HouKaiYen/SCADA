@@ -10,14 +10,13 @@ internal static class RoleActions
     public const string ControlStart = "controlStart";
     public const string ControlStop = "controlStop";
     public const string ControlSetpoint = "controlSetpoint";
-    public const string Configure = "configure";
 
     public const string AutomationSwitch = "automationSwitch";
     public const string LoadSheddingSwitch = "loadSheddingSwitch";
 
     /// <summary>每個子系統可授權的動作。</summary>
     public static readonly string[] Subsystem =
-        [View, ScheduleTime, ScheduleTargets, SchedulePublish, ControlStart, ControlStop, ControlSetpoint, Configure];
+        [View, ScheduleTime, ScheduleTargets, SchedulePublish, ControlStart, ControlStop, ControlSetpoint];
 
     /// <summary>可對單一設備設定例外的動作：排程與手動控制。</summary>
     public static readonly string[] Device =
