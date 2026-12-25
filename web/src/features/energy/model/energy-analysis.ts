@@ -3,7 +3,7 @@ import {
   liveReadings,
   loadEquipmentData,
 } from '@/features/equipment';
-import { loadCardOrder, orderCards } from './card-order';
+import { orderCards } from './card-order';
 import { historySource } from './history-source';
 import {
   energySeries,
@@ -12,7 +12,7 @@ import {
   type HistoryRange,
 } from './meter-history';
 import { meterCards, type MeterCard } from './meters';
-import { loadVirtualMeters, virtualCard } from './virtual-meter';
+import { virtualCard, type VirtualMeter } from './virtual-meter';
 
 /** 電表、水表分頁底下可切換的內容。 */
 export type AnalysisView = 'cards' | 'usage' | 'live' | 'cost' | 'compare';
@@ -52,14 +52,18 @@ export type Subject = {
 };
 
 /** 虛擬電表在前，實體表依卡片順序。 */
-export function loadSubjects(kind: MeterKind): Subject[] {
+export function loadSubjects(
+  kind: MeterKind,
+  order: readonly string[],
+  virtualMeters: readonly VirtualMeter[],
+): Subject[] {
   const cards = orderCards(
     meterCards(loadEquipmentData(), liveReadings, kind),
-    loadCardOrder(),
+    order,
   );
   const virtuals: Subject[] =
     kind === 'electric'
-      ? loadVirtualMeters().map((item) => {
+      ? virtualMeters.map((item) => {
           const card = virtualCard(item, cards);
           return {
             id: card.equipment.id,

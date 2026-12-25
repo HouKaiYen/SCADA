@@ -1,5 +1,7 @@
 import { Link } from 'react-router';
 import { useRef, useState, type PointerEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { saveFailure } from '@/shared/api';
 import { moveTo } from '@/shared/lib';
 import {
   type MeterItemKey,
@@ -17,11 +19,11 @@ import {
   SamplingDefaultsSection,
 } from '@/features/equipment';
 import {
-  loadCardOrder,
-  mergeOrder,
-  orderCards,
+  energySettingsQuery,
   saveCardOrder,
-} from '../model/card-order';
+  type EnergySettings,
+} from '../api/energy-store';
+import { orderCards } from '../model/card-order';
 import { AnalysisViews, useAnalysisView } from './AnalysisViews';
 import { EnergyAnalysis } from './EnergyAnalysis';
 import { EnergyPages } from './EnergyPages';
@@ -29,27 +31,44 @@ import { historySource } from '../model/history-source';
 import { LoadSheddingSettings } from './LoadSheddingSettings';
 import { MeterHistoryDialog } from './MeterHistoryDialog';
 import { VirtualMeterSettings } from './VirtualMeterSettings';
-import { loadVirtualMeters } from '../model/virtual-meter';
+import { EnergyGate } from './EnergyGate';
 import { EnergyMeterCard } from './EnergyMeterCard';
 import { meterCards, withDisplay, type MeterCard } from '../model/meters';
 import './energy.css';
 
 /** 工程區能源管理圖控：顯示已建立的卡片並調整順序，電表與水表分頁。 */
 export function EnergyEditor({ kind }: { kind: MeterKind }) {
+  return (
+    <EnergyGate>
+      {(settings) => <Editor kind={kind} settings={settings} />}
+    </EnergyGate>
+  );
+}
+
+function Editor({
+  kind,
+  settings,
+}: {
+  kind: MeterKind;
+  settings: EnergySettings;
+}) {
+  const queryClient = useQueryClient();
+  const order = settings.orders[kind];
+  const virtuals = settings.virtualMeters;
   const [data] = useState(loadEquipmentData);
   const [cards, setCards] = useState(() =>
-    orderCards(meterCards(data, liveReadings, kind), loadCardOrder()),
+    orderCards(meterCards(data, liveReadings, kind), order.equipmentIds),
   );
   // 各卡片自選的顯示項目（尚未儲存的變更）；只影響畫面，不動點位
   const [displays, setDisplays] = useState<
     Readonly<Record<string, readonly MeterItemKey[]>>
   >({});
   const [site] = useState(siteInfo);
-  const [virtuals, setVirtuals] = useState(loadVirtualMeters);
   const [sampling, setSampling] = useState(loadSamplingDefaults);
   const [history, setHistory] = useState<MeterCard>();
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [problem, setProblem] = useState('');
   const [view, setView] = useAnalysisView(kind);
   const pointer = useRef<number | undefined>(undefined);
   const [drag, setDrag] = useState<{ id: string; over?: string }>();
@@ -92,6 +111,39 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
     setDrag(undefined);
   }
 
+  const reload = () =>
+    queryClient.refetchQueries({ queryKey: energySettingsQuery.queryKey });
+
+  async function save() {
+    setProblem('');
+    try {
+      await saveCardOrder(kind, {
+        revision: order.revision,
+        equipmentIds: ids,
+      });
+      if (Object.keys(displays).length)
+        saveEquipmentData({
+          ...data,
+          equipment: data.equipment.map((item) =>
+            displays[item.id]
+              ? {
+                  ...item,
+                  meter: {
+                    ...meterSettings(item, data),
+                    display: displays[item.id],
+                  },
+                }
+              : item,
+          ),
+        });
+      setDirty(false);
+      setSaved(true);
+    } catch (error) {
+      setProblem(saveFailure(error));
+    }
+    await reload();
+  }
+
   if (view !== 'cards')
     return (
       <div className="energy">
@@ -99,7 +151,12 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
           <EnergyPages base="/engineering/graphics/energy" current={kind} />
         </div>
         <AnalysisViews kind={kind} current={view} onChange={setView} />
-        <EnergyAnalysis kind={kind} view={view} engineering />
+        <EnergyAnalysis
+          kind={kind}
+          view={view}
+          settings={settings}
+          engineering
+        />
       </div>
     );
 
@@ -114,24 +171,7 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
         className="energy"
         onSubmit={(event) => {
           event.preventDefault();
-          saveCardOrder(mergeOrder(loadCardOrder(), ids));
-          if (Object.keys(displays).length)
-            saveEquipmentData({
-              ...data,
-              equipment: data.equipment.map((item) =>
-                displays[item.id]
-                  ? {
-                      ...item,
-                      meter: {
-                        ...meterSettings(item, data),
-                        display: displays[item.id],
-                      },
-                    }
-                  : item,
-              ),
-            });
-          setDirty(false);
-          setSaved(true);
+          void save();
         }}
       >
         <div className="energy__toolbar">
@@ -262,6 +302,11 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
               <button className="primary" disabled={!dirty}>
                 儲存圖控
               </button>
+              {problem && (
+                <p className="shedding__warn" role="alert">
+                  {problem}
+                </p>
+              )}
               <output aria-live="polite">
                 {dirty ? '有未儲存的變更。' : saved ? '已儲存。' : ''}
               </output>
@@ -280,7 +325,7 @@ export function EnergyEditor({ kind }: { kind: MeterKind }) {
       )}
       {kind === 'electric' && (
         <>
-          <VirtualMeterSettings saved={virtuals} onSaved={setVirtuals} />
+          <VirtualMeterSettings saved={virtuals} onReload={reload} />
           <LoadSheddingSettings virtuals={virtuals} />
         </>
       )}
