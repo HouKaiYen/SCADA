@@ -3,6 +3,7 @@ import { type AlarmLevel, type siteInfo } from '@/features/equipment';
 import { SubsystemSelect } from '@/features/subsystems';
 import { groupOf, type AlarmGroup } from '../model/alarm-groups';
 import { alarmLevels, type AlarmRow } from '../model/alarm-rows';
+import { AlarmBulkBar } from './AlarmBulkBar';
 
 const views = {
   set: '已設警報',
@@ -128,69 +129,17 @@ export function AlarmOverview({
         )}
       </div>
       {view === 'set' && (
-        <div className="alarm-bulk" aria-live="polite">
-          <span>已選 {selected.length} 則</span>
-          <label>
-            等級改為
-            <select
-              value={nextLevel}
-              onChange={(event) =>
-                setNextLevel(event.target.value as AlarmLevel)
-              }
-            >
-              {alarmLevels.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            disabled={selected.length === 0}
-            onClick={() => {
-              onSetLevel(selected, nextLevel);
-              setPicked(new Set());
-            }}
-          >
-            套用
-          </button>
-          <button
-            type="button"
-            disabled={selected.length === 0}
-            onClick={() => {
-              onGroup(selected);
-              setPicked(new Set());
-            }}
-          >
-            建立為一個群組
-          </button>
-          <button
-            type="button"
-            disabled={selected.length === 0}
-            title="依點位的樓層，將火警與故障分別建立群組"
-            onClick={() => {
-              onFloorGroups(selected);
-              setPicked(new Set());
-            }}
-          >
-            依樓層批次建立群組
-          </button>
-          <select
-            aria-label="將選取的警報加入既有群組"
-            value=""
-            disabled={selected.length === 0 || groups.length === 0}
-            onChange={(event) => {
-              onJoin(selected, event.currentTarget.value);
-              setPicked(new Set());
-            }}
-          >
-            <option value="">加入既有群組…</option>
-            {groups.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <AlarmBulkBar
+          selected={selected}
+          groups={groups}
+          nextLevel={nextLevel}
+          onNextLevel={setNextLevel}
+          onSetLevel={onSetLevel}
+          onGroup={onGroup}
+          onFloorGroups={onFloorGroups}
+          onJoin={onJoin}
+          onDone={() => setPicked(new Set())}
+        />
       )}
       <div className="alarm-scroll">
         <table className="alarm-table">
