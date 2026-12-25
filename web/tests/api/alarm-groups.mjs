@@ -136,7 +136,9 @@ export async function verifyAlarmGroups(client, url, administrator) {
 
     // ---- 群組取代成員警報
     const active = async () => (await ok(await send('GET', '/api/alarms?state=active'))).json();
-    const unrecovered = async () => (await active()).filter((item) => item.recoveredAt === null);
+    // 其他情境可能留下進行中的警報，只看本情境之後發生的規則
+    const others = new Set((await active()).map((item) => item.ruleId));
+    const unrecovered = async () => (await active()).filter((item) => item.recoveredAt === null && !others.has(item.ruleId));
     const until = async (message, check, seconds = 20) => {
       for (let attempt = 0; attempt < seconds * 10; attempt++) {
         const result = await check();
