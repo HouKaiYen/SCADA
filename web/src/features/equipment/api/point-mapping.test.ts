@@ -251,8 +251,12 @@ describe('點位與伺服器格式互相轉換', () => {
     expect(roundTrip(point({ kind: 'bit' })).history).toBeUndefined();
   });
 
-  it('BACnet 類比物件後端尚不支援，不送出', () => {
-    expect(toPointBody(point({ kind: 'analog', decimals: 1 }))).toBeUndefined();
+  it('BACnet 類比物件送出顯示小數位，讀回相同', () => {
+    const analog = point({ kind: 'analog', decimals: 1 });
+    expect(toPointBody(analog)).toMatchObject({
+      decode: { mode: 'analog', decimalPlaces: 1 },
+    });
+    expect(roundTrip(analog)).toEqual(analog);
   });
 });
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyModbusState } from '@/features/communication';
+import { applyCommunicationState } from '@/features/communication';
 import { emptyAlarm, type Equipment, type Point } from '../model/equipment';
 import { applyEquipmentState } from './equipment-snapshot';
 import { loadEquipmentData, saveEquipmentData } from './equipment-store';
@@ -27,7 +27,7 @@ const point: Point = {
 
 beforeEach(() => {
   store.clear();
-  applyModbusState({ connections: [], modules: [], addresses: [] });
+  applyCommunicationState({ connections: [], modules: [], addresses: [] });
   applyEquipmentState({ equipment: [], points: [], revisions: {} });
   vi.stubGlobal('localStorage', {
     getItem: (key: string) => store.get(key) ?? null,
@@ -71,7 +71,7 @@ describe('設備與點位的資料', () => {
   });
 
   it('通訊資料取自伺服器的模組與位址', () => {
-    applyModbusState({
+    applyCommunicationState({
       connections: [],
       modules: [
         { id: 'm', connectionId: 'c', name: 'IO-1', unitId: 1, online: true },
@@ -105,7 +105,7 @@ describe('設備與點位的資料', () => {
     expect(data.points[0].placements).toBeUndefined();
   });
 
-  it('儲存時暫存待送出的修改（離開欄位時才送伺服器），瀏覽器只存 BACnet 資料', () => {
+  it('儲存時暫存待送出的修改（離開欄位時才送伺服器），不寫入瀏覽器', () => {
     const queue = vi
       .spyOn(sync, 'stageEquipmentSync')
       .mockImplementation(() => undefined);
@@ -128,9 +128,6 @@ describe('設備與點位的資料', () => {
     // 電表的量測項目也由伺服器保存
     expect(queue.mock.calls[0][0].points[0].meterItem).toBe('power');
     expect(store.has('scada-preview-equipment-extras-v1')).toBe(false);
-    expect(JSON.parse(store.get('scada-preview-bacnet-v1')!)).toEqual({
-      modules: [],
-      addresses: [],
-    });
+    expect(store.has('scada-preview-bacnet-v1')).toBe(false);
   });
 });

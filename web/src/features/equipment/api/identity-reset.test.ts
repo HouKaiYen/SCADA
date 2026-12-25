@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { applyModbusState } from '@/features/communication';
+import { applyCommunicationState } from '@/features/communication';
 import { resetIdentityStores } from '@/shared/api';
 import { applyEquipmentState } from './equipment-snapshot';
 import {
@@ -11,7 +11,7 @@ import {
 } from './equipment-store';
 
 it('換身分後不留下前一位載入的設備、點位、位址與讀值', () => {
-  applyModbusState({
+  applyCommunicationState({
     connections: [],
     modules: [],
     addresses: [{ id: 'a' }],

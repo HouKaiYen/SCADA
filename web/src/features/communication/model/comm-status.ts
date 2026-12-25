@@ -1,4 +1,5 @@
 import type { BacnetDevice } from './address';
+import type { LinkStatus } from './communication';
 
 /** 通訊狀態頁的四種狀態；「未知」代表伺服器尚無資料可判斷。 */
 export type CommState = 'normal' | 'abnormal' | 'disabled' | 'unknown';
@@ -218,15 +219,26 @@ function connectionRow(connection: ServerConnection): CommRow {
   };
 }
 
+const bacnetStates: Record<LinkStatus, CommState> = {
+  online: 'normal',
+  partial: 'abnormal',
+  offline: 'abnormal',
+  noData: 'unknown',
+};
+const bacnetReasons: Partial<Record<LinkStatus, string>> = {
+  partial: '部分物件讀取失敗',
+  offline: '設備沒有回應',
+};
+
 function bacnetRow(device: BacnetDevice): CommRow {
   return {
     id: device.id,
     kind: 'bacnet',
     name: device.name,
     detail: `BACnet ${device.host}:${device.port}`,
-    // BACnet 目前存在瀏覽器，沒有伺服器的通訊狀態可用，也不能停用
-    state: 'unknown',
-    reason: null,
+    // 狀態由使用中物件最近的讀值品質彙總，伺服器沒有異常開始時間，也不能停用
+    state: bacnetStates[device.status ?? 'noData'],
+    reason: bacnetReasons[device.status ?? 'noData'] ?? null,
     since: null,
     lastSuccessAt: null,
     switchable: false,

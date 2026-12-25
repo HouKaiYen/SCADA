@@ -244,24 +244,6 @@ describe('syncEquipment', () => {
     expect(bodies[0]).toMatchObject({ subsystemId: 'energy', pageId: null });
   });
 
-  it('後端尚不支援的點位（BACnet 類比物件）丟出說明，不送出該設備的點位', async () => {
-    const { calls } = record();
-    await expect(
-      syncEquipment(
-        none,
-        {
-          equipment: [equipment('e1')],
-          points: [
-            point('p1', 'e1', { decode: { kind: 'analog', decimals: 1 } }),
-          ],
-        },
-        {},
-        client,
-      ),
-    ).rejects.toThrow('BACnet 類比物件');
-    expect(calls).toEqual(['POST /']);
-  });
-
   it('修訂號衝突（409）丟出 ConflictError', async () => {
     server.use(
       http.put(base + '/api/equipment/e1/points', () =>

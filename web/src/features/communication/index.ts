@@ -3,17 +3,13 @@ import './components/address.css';
 import './components/communication.css';
 
 export { communicationQuery, readingsKey } from './api/communication-queries';
+export { syncBacnet } from './api/bacnet-source';
+export { syncModbus } from './api/communication-source';
 export {
-  bacnetPart,
-  modbusPart,
-  syncModbus,
-  type ModbusState,
-} from './api/communication-source';
-export {
+  applyCommunicationState,
   loadCommunicationData,
-  saveBacnetData,
-} from './api/communication-data-store';
-export { applyModbusState, loadConnections } from './api/communication-store';
+  loadConnections,
+} from './api/communication-store';
 export { CommunicationGate } from './components/CommunicationGate';
 export { DiagnosticReadingsProvider } from './components/DiagnosticReadings';
 export { BacnetDevices } from './components/BacnetDevices';

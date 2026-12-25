@@ -28,6 +28,7 @@ internal static class PointDecoder
         {
             PointDecodingMode.RegisterBit => IsWord(values[0]) ? Level(((ushort)values[0] >> rule.Bit!.Value) & 1, rule.Invert) : null,
             PointDecodingMode.Direct => values[0] is 0 or 1 ? Level((int)values[0], rule.Invert) : null,
+            PointDecodingMode.Analog => values[0],
             PointDecodingMode.CodeMap => ReadCode(values[0], rule.Codes!),
             PointDecodingMode.BitField => ReadBitField(rule, values[0]),
             PointDecodingMode.BitCombo => ReadCombination(values, rule.Codes!),

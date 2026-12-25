@@ -125,22 +125,14 @@ type Data = {
   readonly points: readonly Point[];
 };
 
-/** 設備的點位內容（含運轉點位與卡片排列）；後端不支援的點位丟出錯誤。 */
+/** 設備的點位內容（含運轉點位與卡片排列）。 */
 function pointsBody(equipment: Equipment, points: readonly Point[]) {
   const own = points.filter((point) => point.equipmentId === equipment.id);
-  const bodies = own.map((point) => {
-    const body = toPointBody(point);
-    if (!body)
-      throw new Error(
-        `「${point.pointName}」使用伺服器尚不支援的解碼方式（BACnet 類比物件），無法儲存。`,
-      );
-    return body;
-  });
   return {
     runPointId: equipment.runPointId ?? null,
     cardRows: (equipment.cardRows ?? ([] as CardRows)).map((row) => [...row]),
     lighting: lightingToBody(equipment.lighting),
-    points: bodies,
+    points: own.map(toPointBody),
   };
 }
 

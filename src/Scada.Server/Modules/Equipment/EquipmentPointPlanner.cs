@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition.Decoding;
 
 namespace Scada.Server.Modules.Equipment;
@@ -5,7 +6,7 @@ namespace Scada.Server.Modules.Equipment;
 /// <summary>設備點位發布前的純規則：由起始位址與解碼設定組出解碼規則，並檢查位址衝突。</summary>
 internal static class EquipmentPointPlanner
 {
-    /// <summary>通訊位址；非 Modbus 位址的 Area、Number 為空。</summary>
+    /// <summary>通訊位址；Modbus 為區段與位址，BACnet 為物件類型與編號，其他來源的 Area、Number 為空。</summary>
     internal sealed record Address(Guid Id, Guid DeviceId, string? Area, int? Number);
     /// <summary>其他點位對位址的佔用；Bit 為空代表佔用整個位址。</summary>
     internal sealed record Usage(Guid SourceId, int? Bit, Guid PointId, string PointName, Guid? EquipmentId,
@@ -23,6 +24,21 @@ internal static class EquipmentPointPlanner
     private static readonly string[] BitAreas = ["coil", "discreteInput"];
     private static readonly string[] RegisterAreas = ["holdingRegister", "inputRegister"];
 
+    /// <summary>Coil、Holding Register 與 BACnet 的輸出、值物件可寫入，其餘只能讀取。</summary>
+    public static bool CanWrite(string area) =>
+        area is "coil" or "holdingRegister" || BacnetObjects.ByArea(area) is { Writable: true };
+
+    private static bool IsBit(string area) => BitAreas.Contains(area) || BacnetObjects.IsBinary(area);
+
+    /// <summary>BACnet 的解碼方式由物件類型決定：二進位為位元、類比為工程值、多狀態為代碼對照。</summary>
+    private static bool Fits(PointDecodingMode mode, string area) => mode switch
+    {
+        PointDecodingMode.Direct or PointDecodingMode.BitCombo => IsBit(area),
+        PointDecodingMode.Analog => BacnetObjects.IsAnalog(area),
+        PointDecodingMode.CodeMap => RegisterAreas.Contains(area) || BacnetObjects.IsMultiState(area),
+        _ => RegisterAreas.Contains(area)
+    };
+
     public static Resolution ResolveRule(Address start, DecodeInput decode, IReadOnlyList<StateInput> states,
         AddressFinder find, AddressById byId)
     {
@@ -34,6 +50,7 @@ internal static class EquipmentPointPlanner
             "codeMap" => PointDecodingMode.CodeMap,
             "bitField" => PointDecodingMode.BitField,
             "bitCombo" => PointDecodingMode.BitCombo,
+            "analog" => PointDecodingMode.Analog,
             _ => null
         };
         if (mode is not PointDecodingMode resolved)
@@ -41,10 +58,14 @@ internal static class EquipmentPointPlanner
             return Failed("invalidDecoding", "decode.mode");
         }
 
-        bool bitMode = resolved is PointDecodingMode.Direct or PointDecodingMode.BitCombo;
-        if (start.Area is string area && !(bitMode ? BitAreas : RegisterAreas).Contains(area))
+        if (start.Area is string area && !Fits(resolved, area))
         {
             return Failed("addressArea", "addressId");
+        }
+
+        if (start.Area is string multi && BacnetObjects.IsMultiState(multi) && states.Any(state => state.Code < 1))
+        {
+            return Failed("multiStateCode", "states");
         }
 
         RegisterFormat? format = null;
@@ -86,7 +107,7 @@ internal static class EquipmentPointPlanner
                 return Failed("unknownAddress", "decode.additionalAddressIds");
             }
 
-            if (other.Area is string otherArea && !BitAreas.Contains(otherArea))
+            if (other.Area is string otherArea && !IsBit(otherArea))
             {
                 return Failed("addressArea", "decode.additionalAddressIds");
             }
@@ -108,7 +129,7 @@ internal static class EquipmentPointPlanner
             Format: format,
             LowWordFirst: registers && decode.LowWordFirst,
             SwapBytes: registers && decode.SwapBytes,
-            DecimalPlaces: registers ? decode.DecimalPlaces : 0,
+            DecimalPlaces: registers || resolved == PointDecodingMode.Analog ? decode.DecimalPlaces : 0,
             DecimalPlacesSource: registers ? decode.DecimalPlacesSourceId : null,
             Multiplier: registers ? decode.Multiplier : 1,
             MultiplierSource: registers ? decode.MultiplierSourceId : null,
