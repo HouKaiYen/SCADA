@@ -29,6 +29,8 @@ public sealed class AllowViewingTests
         "EquipmentInterlockController.GetAsync",
         "EquipmentInterlockController.ListAsync",
         "EquipmentInterlockController.SwitchAsync",
+        "MeterController.GetAsync",
+        "MeterController.ListAsync",
         "OperationLogController.ListAsync",
         "RealtimeHub",
         "RealtimeHub.SubscribeScreen",
@@ -44,6 +46,8 @@ public sealed class AllowViewingTests
         "SubsystemGraphicsController.GetSettingsAsync",
         "VirtualButtonController.GetAsync",
         "VirtualButtonController.ListAsync",
+        "VirtualMeterController.GetAsync",
+        "VirtualMeterController.ListAsync",
     ];
 
     [Fact]

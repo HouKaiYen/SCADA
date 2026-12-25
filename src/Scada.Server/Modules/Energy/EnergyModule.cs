@@ -1,3 +1,5 @@
+using Scada.Server.Modules.Audit;
+
 namespace Scada.Server.Modules.Energy;
 
 internal static class EnergyModule
@@ -5,6 +7,9 @@ internal static class EnergyModule
     public static void AddEnergy(this IServiceCollection services)
     {
         services.AddScoped<EnergyUsageService>();
+        services.AddScoped<MeterService>();
+        services.AddScoped<VirtualMeterService>();
+        services.AddScoped<IAuditTargetNameSource, EnergyAuditTargetNames>();
         services.AddScoped<DemandSimulationHistory>();
     }
 }

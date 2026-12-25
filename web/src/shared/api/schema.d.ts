@@ -2456,6 +2456,101 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/meters': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: {
+          kind?: string;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/meters/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['MeterInput'];
+          'text/json': components['schemas']['MeterInput'];
+          'application/*+json': components['schemas']['MeterInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/operation-log': {
     parameters: {
       query?: never;
@@ -4078,6 +4173,120 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/virtual-meters': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/virtual-meters/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['VirtualMeterInput'];
+          'text/json': components['schemas']['VirtualMeterInput'];
+          'application/*+json': components['schemas']['VirtualMeterInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete: {
+      parameters: {
+        query?: {
+          revision?: number | string;
+        };
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/visitor-access': {
     parameters: {
       query?: never;
@@ -4433,6 +4642,21 @@ export interface components {
       switchPointId: null | string;
       dimmer: null | components['schemas']['DimmerInput'];
       colorTemp?: null | components['schemas']['ColorTempInput'];
+    };
+    MeterInput: {
+      /** Format: int32 */
+      revision: number | string;
+      kind: null | string;
+      /** Format: uuid */
+      moduleId: null | string;
+      items: null | string[];
+      display: null | string[];
+      points: null | components['schemas']['MeterPointInput'][];
+    };
+    MeterPointInput: {
+      /** Format: uuid */
+      pointId: string;
+      item: null | string;
     };
     ModbusConfigurationServiceAddressInput: {
       from: null | string;
@@ -4798,6 +5022,13 @@ export interface components {
       kind: null | string;
       subsystemId: null | string;
       placement: null | components['schemas']['ButtonPlacement'];
+    };
+    VirtualMeterInput: {
+      /** Format: int32 */
+      revision: number | string;
+      name: null | string;
+      memberIds: null | string[];
+      items: null | string[];
     };
   };
   responses: never;
