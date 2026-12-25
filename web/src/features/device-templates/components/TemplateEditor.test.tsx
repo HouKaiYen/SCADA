@@ -52,3 +52,22 @@ it('說明小數位是換算用，浮點數填 0', () => {
   render(<TemplateEditor value={template} onChange={vi.fn()} />);
   expect(screen.getByText(/小數位.*2205.*220\.5.*float.*填 0/)).toBeTruthy();
 });
+
+it('新增點位接在上一點之後，移除後送出其餘點位', () => {
+  const onChange = vi.fn<(next: DeviceTemplate) => void>();
+  render(<TemplateEditor value={template} onChange={onChange} />);
+  fireEvent.click(screen.getByRole('button', { name: '＋ 點位' }));
+  expect(onChange.mock.lastCall?.[0].points[1]).toMatchObject({
+    offset: 1,
+    format: 'uint16',
+  });
+  fireEvent.click(screen.getByRole('button', { name: '移除' }));
+  expect(onChange.mock.lastCall?.[0].points).toEqual([]);
+});
+
+it('設定檔有問題時列在下方', () => {
+  render(
+    <TemplateEditor value={{ ...template, name: '' }} onChange={vi.fn()} />,
+  );
+  expect(screen.getByRole('list', { name: '設定檔問題' })).toBeTruthy();
+});
