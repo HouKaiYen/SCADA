@@ -217,7 +217,8 @@ async function verifyPointPublishing(client, send, errorCodes, operator, ahu, f5
   assert.equal((await send('GET', '/api/screens/page:hvac:' + crypto.randomUUID() + '/snapshot')).status, 404);
   assert.equal((await send('GET', '/api/screens/page:power:' + page + '/snapshot')).status, 404);
   assert.equal((await send('GET', '/api/screens/page:power:' + page + '/snapshot', undefined, operator)).status, 403);
-  assert.equal((await send('GET', '/api/screens/energy:electric/snapshot')).status, 404);
+  // 沒有模組認得的畫面
+  assert.equal((await send('GET', '/api/screens/energy:gas/snapshot')).status, 404);
 
   const next = { ...body, revision: 2 };
   const extra = (point) => ({ ...next, points: [...points, { id: crypto.randomUUID(), name: '附加', ...point }] });
