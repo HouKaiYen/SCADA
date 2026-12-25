@@ -155,3 +155,87 @@ it('套用被拒時回傳伺服器的原因', async () => {
     importDevices(plan([]), [], data, client),
   ).rejects.toBeInstanceOf(ValidationError);
 });
+
+const bacnetTemplate: DeviceTemplate = {
+  ...template,
+  protocol: 'bacnet',
+  loops: 2,
+  loopStride: 10,
+  points: [
+    {
+      name: '功率',
+      area: 'analogInput',
+      offset: 1,
+      unit: 'kW',
+      meterItem: 'power',
+    },
+  ],
+};
+
+function bacnetPlan(existing: EquipmentData) {
+  const checked = toImportRow(1, {
+    template: bacnetTemplate,
+    host: '192.168.10.60',
+    port: '47808',
+    unitId: '',
+    loops: '',
+    name: 'B1 電表-{n}',
+    floor: '',
+  });
+  if (!('row' in checked)) throw new Error(checked.problems.join());
+  return planDeviceImport([checked.row], [], existing, {
+    subsystemName: () => '能源管理',
+    pagesOf: () => [],
+  })[0]!;
+}
+
+it('BACnet 型號送出新設備與物件類型、編號', async () => {
+  const { calls } = record([]);
+
+  await importDevices(bacnetPlan(data), [], data, client);
+
+  const body = calls[0]!.body as Record<string, unknown>;
+  expect(body.bacnet).toEqual({
+    host: '192.168.10.60',
+    port: 47808,
+    name: '三迴路電表 192.168.10.60',
+  });
+  expect(body).not.toHaveProperty('connection');
+  expect(body).not.toHaveProperty('module');
+  expect(body.equipment).toMatchObject([
+    {
+      meter: { kind: 'electric' },
+      points: [
+        {
+          area: 'analogInput',
+          offset: 1,
+          settings: { decode: { mode: 'analog', decimalPlaces: 1 } },
+        },
+      ],
+    },
+    { points: [{ area: 'analogInput', offset: 11 }] },
+  ]);
+});
+
+it('BACnet 設備已存在時沿用', async () => {
+  const { calls } = record([]);
+  const existing: EquipmentData = {
+    ...data,
+    modules: [
+      {
+        id: 'b1',
+        protocol: 'bacnetIp',
+        name: '電表',
+        host: '192.168.10.60',
+        port: 47808,
+        online: true,
+      },
+    ],
+  };
+
+  await importDevices(bacnetPlan(existing), [], existing, client);
+
+  expect((calls[0]!.body as Record<string, unknown>).bacnet).toEqual({
+    id: 'b1',
+  });
+});
