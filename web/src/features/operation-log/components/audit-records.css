@@ -1,10 +1,10 @@
 .audit-records {
   display: grid;
-  gap: 10px;
+  gap: var(--space-10);
 }
 .audit-records__error {
   margin: 0;
-  color: #8a1c1c;
+  color: var(--color-red-675);
 }
 .audit-records__table td {
   overflow-wrap: anywhere;
@@ -14,16 +14,16 @@
 }
 .audit-records__agent span {
   display: block;
-  color: #50617a;
-  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-800);
 }
 .audit-records .operation-log__result[data-result='被速率限制'] {
-  background: #fff1df;
-  color: #8a4b00;
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
 }
 .records-page {
   display: grid;
-  gap: 10px;
+  gap: var(--space-10);
 }
 .records-page h2 {
   margin: 0;

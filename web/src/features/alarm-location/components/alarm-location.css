@@ -1,12 +1,12 @@
 .alarm-location {
   display: grid;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .alarm-location__head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 6px 14px;
+  gap: var(--space-6) var(--space-14);
 }
 .alarm-location__head h2 {
   margin: 0;
@@ -15,14 +15,14 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(280px, 32%, 420px);
   align-items: start;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .alarm-location__plan {
   position: relative;
   overflow: hidden;
-  border: 1px solid #c9d8ee;
-  border-radius: 10px;
-  background: white;
+  border: 1px solid var(--color-border-accent);
+  border-radius: var(--radius-10);
+  background: var(--color-white);
 }
 .alarm-location__plan img {
   display: block;
@@ -41,12 +41,12 @@
 /* 警報位置持續提示 */
 .alarm-location__marker {
   border-radius: 50%;
-  box-shadow: 0 0 0 6px #c6282855;
+  box-shadow: 0 0 0 6px var(--color-red-533-a33);
   animation: alarm-location-pulse 1.2s ease-in-out infinite;
 }
 @keyframes alarm-location-pulse {
   50% {
-    box-shadow: 0 0 0 14px #c6282822;
+    box-shadow: 0 0 0 14px var(--color-red-533-a13);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -56,14 +56,14 @@
 }
 .alarm-location__cameras {
   display: grid;
-  gap: 10px;
+  gap: var(--space-10);
 }
 .alarm-location__cameras h3 {
   margin: 0;
 }
 .alarm-location__feed {
   display: grid;
-  gap: 6px;
+  gap: var(--space-6);
 }
 @media (max-width: 900px) {
   .alarm-location__body {
@@ -75,11 +75,11 @@
   justify-items: center;
 }
 .alarm-location__camera small {
-  padding: 0 4px;
-  border-radius: 4px;
-  background: #ffffffd9;
-  color: #172d44;
-  font-size: 0.7rem;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-4);
+  background: var(--color-gray-0-a85);
+  color: var(--color-text-strong);
+  font-size: var(--font-size-700);
   white-space: nowrap;
 }
 .alarm-location__camera[data-dimmed] {
@@ -88,14 +88,14 @@
 
 /* 選擇攝影機的彈出視窗 */
 .camera-picker h3 small {
-  margin-left: 6px;
-  color: #50617a;
+  margin-left: var(--space-6);
+  color: var(--color-text-muted);
   font-weight: 400;
 }
 .camera-picker__list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
-  gap: 10px;
+  gap: var(--space-10);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -103,20 +103,20 @@
 .camera-picker__list li {
   display: grid;
   align-content: start;
-  gap: 6px;
-  padding: 8px;
-  border: 1px solid #dbe3ee;
-  border-radius: 8px;
+  gap: var(--space-6);
+  padding: var(--space-8);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-8);
 }
 .camera-picker__list li[data-selected] {
-  border-color: #2063b9;
-  background: #f2f7ff;
+  border-color: var(--color-primary);
+  background: var(--color-slate-25);
 }
 .camera-picker__list label {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
 }
 .alarm-location__camera[data-highlighted] {
   z-index: 2;
@@ -124,13 +124,13 @@
   scale: 1.25;
 }
 .alarm-location__camera[data-highlighted] .status-marker {
-  outline: 3px solid #f5a623;
+  outline: 3px solid var(--color-amber-451);
   outline-offset: 2px;
 }
 .camera-picker__recommended {
-  padding: 0 6px;
-  border-radius: 4px;
-  background: #e6f4ea;
-  color: #14532d;
-  font-size: 0.75rem;
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-4);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+  font-size: var(--font-size-750);
 }

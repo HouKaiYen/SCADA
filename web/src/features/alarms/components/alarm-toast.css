@@ -7,8 +7,8 @@
   background: radial-gradient(
     ellipse at center,
     transparent 52%,
-    #d3202033 74%,
-    #c61212b8 100%
+    var(--color-red-524-a20) 74%,
+    var(--color-red-576-a72) 100%
   );
   animation: alarm-flash 0.7s ease-in-out 2;
 }
@@ -16,8 +16,8 @@
   background: radial-gradient(
     ellipse at center,
     transparent 60%,
-    #e0701f26 80%,
-    #d95c1080 100%
+    var(--color-orange-500-a15) 80%,
+    var(--color-orange-543-a50) 100%
   );
 }
 @keyframes alarm-flash {
@@ -37,21 +37,21 @@
   bottom: 16px;
   z-index: 1002;
   display: grid;
-  gap: 8px;
+  gap: var(--space-8);
   width: min(360px, calc(100vw - 32px));
 }
 .alarm-toast {
   display: grid;
   grid-template-columns: 1fr auto;
-  border: 1px solid #aebed1;
-  border-left: 6px solid #c98a1b;
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 8px 24px #172d4440;
+  border: 1px solid var(--color-slate-249);
+  border-left: 6px solid var(--color-amber-553);
+  border-radius: var(--radius-8);
+  background: var(--color-white);
+  box-shadow: 0 8px 24px var(--color-slate-822-a25);
   animation: alarm-toast-in 0.2s ease-out;
 }
 .alarm-toast[data-level='重大'] {
-  border-left-color: #c62828;
+  border-left-color: var(--color-alarm-accent);
 }
 @keyframes alarm-toast-in {
   from {
@@ -62,9 +62,9 @@
 .alarm-toast .alarm-toast__body {
   display: grid;
   justify-items: start;
-  gap: 4px;
+  gap: var(--space-4);
   min-width: 0;
-  padding: 10px 4px 10px 12px;
+  padding: var(--space-10) var(--space-4) var(--space-10) var(--space-12);
   border: 0;
   background: none;
   color: inherit;
@@ -74,15 +74,15 @@
 }
 .alarm-toast a.alarm-toast__body:hover,
 .alarm-toast button.alarm-toast__body:hover {
-  background: #f2f6fb;
+  background: var(--color-slate-33);
 }
 .alarm-toast__level {
-  color: #50617a;
-  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-875);
 }
 .alarm-toast__go {
-  color: #1f62b5;
-  font-size: 0.875rem;
+  color: var(--color-blue-584);
+  font-size: var(--font-size-875);
 }
 .alarm-toast .alarm-toast__close {
   align-self: start;
@@ -98,13 +98,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 0 12px 10px;
+  gap: var(--space-8);
+  padding: 0 var(--space-12) var(--space-10);
 }
 .alarm-toasts__more {
   justify-self: end;
-  padding: 4px 10px;
-  border-radius: 6px;
-  background: #fff;
-  box-shadow: 0 2px 8px #172d4430;
+  padding: var(--space-4) var(--space-10);
+  border-radius: var(--radius-6);
+  background: var(--color-white);
+  box-shadow: 0 2px 8px var(--color-slate-822-a19);
 }

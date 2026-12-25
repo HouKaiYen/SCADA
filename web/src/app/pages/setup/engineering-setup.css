@@ -1,6 +1,6 @@
 .setup {
   display: grid;
-  gap: 10px;
+  gap: var(--space-10);
 }
 .setup > * {
   min-width: 0;
@@ -15,7 +15,7 @@
 }
 .setup-steps ol {
   display: flex;
-  gap: 2px;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -26,26 +26,26 @@
   align-items: center;
   gap: 5px;
   min-height: 28px;
-  padding: 0 8px;
+  padding: 0 var(--space-8);
   border-color: transparent;
-  border-radius: 6px;
+  border-radius: var(--radius-6);
   background: transparent;
-  color: #304863;
+  color: var(--color-text-secondary);
   font-size: 0.84rem;
   white-space: nowrap;
 }
 .setup-steps button:hover,
 .setup-steps button:focus-visible {
-  background: #edf4ff;
+  background: var(--color-primary-bg-light);
 }
 .setup-steps button[aria-current='step'] {
-  background: #e6efff;
-  border-color: #2063b9;
-  color: #174f9f;
+  background: var(--color-primary-bg);
+  border-color: var(--color-primary);
+  color: var(--color-primary-strong);
   font-weight: 700;
 }
 .setup-steps button[data-status='pending'] {
-  color: #6b7a8f;
+  color: var(--color-text-subtle);
 }
 .setup-step-number {
   display: grid;
@@ -54,28 +54,28 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #e7edf4;
-  color: #34465c;
-  font-size: 0.7rem;
+  background: var(--color-slate-69);
+  color: var(--color-slate-718);
+  font-size: var(--font-size-700);
   font-weight: 700;
 }
 .setup-steps button[data-status='done'] .setup-step-number {
-  background: #1f7a4d;
-  color: white;
+  background: var(--color-green-700);
+  color: var(--color-white);
 }
 .setup-steps button[aria-current='step'] .setup-step-number {
-  background: #2063b9;
-  color: white;
+  background: var(--color-primary);
+  color: var(--color-white);
 }
 .setup-step-status {
-  font-size: 0.75rem;
-  color: #6b7a8f;
+  font-size: var(--font-size-750);
+  color: var(--color-text-subtle);
 }
 .setup-steps button[data-status='done'] .setup-step-status {
-  color: #1f7a4d;
+  color: var(--color-green-700);
 }
 .setup-steps button[data-status='todo'] .setup-step-status {
-  color: #a15c00;
+  color: var(--color-amber-684);
   font-weight: 700;
 }
 .setup-sr-only {
@@ -89,11 +89,11 @@
 
 .setup-notice {
   margin: 0;
-  padding: 6px 12px;
-  border-left: 4px solid #d98a00;
-  border-radius: 6px;
-  background: #fff8ea;
-  font-size: 0.9rem;
+  padding: var(--space-6) var(--space-12);
+  border-left: 4px solid var(--color-amber-575);
+  border-radius: var(--radius-6);
+  background: var(--color-amber-41);
+  font-size: var(--font-size-900);
 }
 
 .setup-placeholder ul {
@@ -104,7 +104,7 @@
 .setup-pager {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-12);
   flex-wrap: wrap;
 }
 .setup-pager button:disabled {

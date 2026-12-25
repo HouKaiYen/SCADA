@@ -5,9 +5,9 @@
 .module-list > table > thead th,
 .module-list > table > tbody > tr > td,
 .module-list > table > tbody > tr > th {
-  padding: 4px 12px 4px 0;
+  padding: var(--space-4) var(--space-12) var(--space-4) 0;
   text-align: left;
-  font-size: 0.9rem;
+  font-size: var(--font-size-900);
   white-space: nowrap;
 }
 .module-list tbody th {
@@ -16,13 +16,13 @@
 .module-form-fields {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--space-10);
   align-items: end;
-  padding: 6px 0;
+  padding: var(--space-6) 0;
 }
 .module-form-fields label {
   display: grid;
-  gap: 4px;
+  gap: var(--space-4);
 }
 .module-form-fields input {
   width: 11rem;
@@ -30,19 +30,19 @@
 
 .address-panel {
   display: grid;
-  gap: 10px;
-  margin: 4px 0 12px;
-  padding: 12px;
-  border: 1px solid #dbe3ee;
-  border-radius: 8px;
-  background: white;
+  gap: var(--space-10);
+  margin: var(--space-4) 0 var(--space-12);
+  padding: var(--space-12);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-8);
+  background: var(--color-white);
   white-space: normal;
 }
 .address-methods,
 .segmented {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-4);
 }
 .address-methods button,
 .segmented button {
@@ -50,20 +50,20 @@
 }
 .address-methods button[aria-selected='true'],
 .segmented button[aria-selected='true'] {
-  background: #2063b9;
-  border-color: #2063b9;
-  color: white;
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-white);
 }
 .method-form {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--space-10);
   align-items: end;
 }
 .method-form label,
 .method-import label {
   display: grid;
-  gap: 4px;
+  gap: var(--space-4);
 }
 .method-form input {
   width: 7rem;
@@ -77,17 +77,17 @@
   width: 100%;
   font: inherit;
   font-family: Consolas, 'Courier New', monospace;
-  border: 1px solid #c4ccd8;
-  border-radius: 6px;
-  padding: 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-6);
+  padding: var(--space-8);
   box-sizing: border-box;
 }
 .method-import-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--space-10);
   align-items: center;
-  margin: 8px 0;
+  margin: var(--space-8) 0;
 }
 .method-import-actions input[type='file'] {
   min-height: 0;
@@ -99,8 +99,8 @@
   position: relative;
   overflow: auto;
   max-height: 320px;
-  border: 1px solid #e6ecf3;
-  border-radius: 6px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-6);
 }
 .address-table-scroll.tall {
   max-height: 560px;
@@ -111,17 +111,17 @@
 }
 .address-table th,
 .address-table td {
-  padding: 4px 10px;
-  border-bottom: 1px solid #eef2f7;
+  padding: var(--space-4) var(--space-10);
+  border-bottom: 1px solid var(--color-surface-sunken);
   text-align: left;
   white-space: nowrap;
-  font-size: 0.9rem;
+  font-size: var(--font-size-900);
 }
 .address-table thead th {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: #f4f7fb;
+  background: var(--color-surface-muted);
 }
 .address-table tbody th {
   font-weight: 600;
@@ -131,13 +131,13 @@
   width: 9rem;
 }
 .unassigned {
-  color: #8a96a8;
+  color: var(--color-slate-400);
 }
 
 /* ② 位址表的原始值與換算表 */
 .address-read-hint {
-  margin: 4px 0;
-  font-size: 0.8125rem;
+  margin: var(--space-4) 0;
+  font-size: var(--font-size-813);
 }
 
 .raw-value {
@@ -146,9 +146,9 @@
 
 button.raw-value--register {
   min-height: 0;
-  padding: 1px 6px;
-  border: 1px dashed #b7c6d9;
-  border-radius: 4px;
+  padding: 1px var(--space-6);
+  border: 1px dashed var(--color-slate-216);
+  border-radius: var(--radius-4);
   background: transparent;
   cursor: help;
   font: inherit;
@@ -157,19 +157,19 @@ button.raw-value--register {
 button.raw-value--register:hover,
 button.raw-value--register[data-open] {
   border-style: solid;
-  border-color: #4a7fc1;
-  background: #eef5ff;
+  border-color: var(--color-blue-476);
+  background: var(--color-slate-33-b);
 }
 
 .raw-value__hint {
-  margin-left: 4px;
-  color: #6b7d95;
-  font-size: 0.75rem;
+  margin-left: var(--space-4);
+  color: var(--color-slate-498);
+  font-size: var(--font-size-750);
 }
 
 .raw-fault {
-  color: #b42318;
-  font-size: 0.8125rem;
+  color: var(--color-alarm);
+  font-size: var(--font-size-813);
 }
 
 .conversion-tip {
@@ -177,20 +177,20 @@ button.raw-value--register[data-open] {
   z-index: 1000;
   box-sizing: border-box;
   max-width: calc(100vw - 16px);
-  padding: 8px 10px;
-  border: 1px solid #c9d5e3;
-  border-radius: 6px;
-  background: #fff;
-  box-shadow: 0 6px 20px rgb(20 40 70 / 18%);
-  font-size: 0.8125rem;
+  padding: var(--space-8) var(--space-10);
+  border: 1px solid var(--color-slate-161);
+  border-radius: var(--radius-6);
+  background: var(--color-white);
+  box-shadow: 0 6px 20px var(--color-slate-824-a18);
+  font-size: var(--font-size-813);
   pointer-events: none;
 }
 
 .conversion-tip__head {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin: 0 0 6px;
+  gap: var(--space-6);
+  margin: 0 0 var(--space-6);
   font-weight: 600;
 }
 
@@ -201,14 +201,14 @@ button.raw-value--register[data-open] {
 
 .conversion-tip th,
 .conversion-tip td {
-  padding: 2px 8px;
-  border-bottom: 1px solid #eef2f7;
+  padding: var(--space-2) var(--space-8);
+  border-bottom: 1px solid var(--color-surface-sunken);
   text-align: right;
   white-space: nowrap;
 }
 
 .conversion-tip thead th {
-  color: #50617a;
+  color: var(--color-text-muted);
   font-weight: 600;
 }
 
@@ -217,14 +217,14 @@ button.raw-value--register[data-open] {
 }
 
 .conversion-tip td[data-used] {
-  outline: 2px solid #2f6fd0;
+  outline: 2px solid var(--color-blue-500);
   outline-offset: -2px;
-  background: #e3efff;
+  background: var(--color-slate-55);
   font-weight: 700;
 }
 
 .conversion-tip__na {
-  color: #8a97a8;
+  color: var(--color-slate-400-b);
 }
 
 .conversion-tip td.conversion-tip__na[colspan] {
@@ -232,20 +232,20 @@ button.raw-value--register[data-open] {
 }
 
 .conversion-tip__foot {
-  margin: 6px 0 0;
-  color: #6b7d95;
-  font-size: 0.75rem;
+  margin: var(--space-6) 0 0;
+  color: var(--color-slate-498);
+  font-size: var(--font-size-750);
 }
 
 @media (max-width: 560px) {
   .conversion-tip {
-    padding: 6px;
+    padding: var(--space-6);
     font-size: 0.6875rem;
   }
 
   .conversion-tip th,
   .conversion-tip td {
-    padding: 2px 3px;
+    padding: var(--space-2) 3px;
   }
 
   .conversion-tip thead th {

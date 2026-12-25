@@ -6,9 +6,9 @@
   gap: 0.5rem 0.75rem;
   margin-bottom: 0.5rem;
   padding: 0.4rem 0.6rem;
-  border-radius: 4px;
-  background: #fff3df;
-  color: #8a4b00;
+  border-radius: var(--radius-4);
+  background: var(--color-amber-63);
+  color: var(--color-warning-text);
 }
 
 .lock-scope {
@@ -25,5 +25,5 @@
 }
 .edit-lock-badge {
   display: block;
-  color: #8a4b00;
+  color: var(--color-warning-text);
 }

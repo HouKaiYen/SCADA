@@ -1,7 +1,7 @@
 :root {
   font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
-  color: #182433;
-  background: #f5f7fb;
+  color: var(--color-text);
+  background: var(--color-page-bg);
   line-height: 1.5;
 }
 
@@ -13,14 +13,14 @@ h1 {
   font-size: clamp(1.65rem, 4vw, 2rem);
 }
 h2 {
-  margin: 0 0 14px;
+  margin: 0 0 var(--space-14);
   font-size: 1.1rem;
 }
 p {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-12);
 }
 a {
-  color: #174f9f;
+  color: var(--color-primary-strong);
   text-underline-offset: 3px;
 }
 button,
@@ -35,56 +35,56 @@ button,
 input,
 select {
   min-height: 42px;
-  border: 1px solid #c4ccd8;
-  border-radius: 6px;
-  background: white;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-6);
+  background: var(--color-white);
   color: inherit;
-  padding: 0 12px;
+  padding: 0 var(--space-12);
 }
 /* 內距會讓滑桿拉到底時停在中途 */
 input[type='range'] {
   padding: 0;
 }
 :focus-visible {
-  outline: 2px solid #2367c3;
+  outline: 2px solid var(--color-blue-549);
   outline-offset: 3px;
 }
 .primary {
   display: inline-block;
   border: 0;
-  border-radius: 6px;
-  padding: 10px 16px;
-  background: #2063b9;
-  color: white;
+  border-radius: var(--radius-6);
+  padding: var(--space-10) var(--space-16);
+  background: var(--color-primary);
+  color: var(--color-white);
   text-decoration: none;
   font-weight: 600;
 }
 .overview {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
-  gap: 16px;
+  gap: var(--space-16);
 }
 .panel {
-  background: white;
-  border: 1px solid #dbe3ee;
-  border-radius: 10px;
-  padding: 20px;
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-10);
+  padding: var(--space-20);
 }
 .wide {
   grid-column: 1 / -1;
 }
 .status {
   display: inline-block;
-  border-radius: 5px;
-  padding: 3px 8px;
-  background: #e7edf4;
-  color: #34465c;
-  font-size: 0.85rem;
+  border-radius: var(--radius-5);
+  padding: 3px var(--space-8);
+  background: var(--color-slate-69);
+  color: var(--color-slate-718);
+  font-size: var(--font-size-850);
   white-space: nowrap;
 }
 .status[data-state='正常'] {
-  background: #e6f4ea;
-  color: #175938;
+  background: var(--color-success-bg);
+  color: var(--color-green-780);
 }
 
 .status[data-state='正常']::before {
@@ -98,23 +98,23 @@ input[type='range'] {
   vertical-align: 0.08em;
 }
 .status[data-state='異常'] {
-  background: #fce8e7;
-  color: #99282c;
+  background: var(--color-red-53-b);
+  color: var(--color-red-622);
 }
 form {
   display: grid;
-  gap: 8px;
+  gap: var(--space-8);
 }
 form .primary {
-  margin-top: 8px;
+  margin-top: var(--space-8);
 }
 .diagram {
   position: relative;
   min-height: 220px;
-  background: #f4f7fb;
-  border: 1px solid #dae4f0;
-  border-radius: 8px;
-  margin-bottom: 16px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-slate-102);
+  border-radius: var(--radius-8);
+  margin-bottom: var(--space-16);
 }
 .diagram-node {
   position: absolute;
@@ -124,17 +124,17 @@ form .primary {
   justify-items: start;
   gap: 7px;
   min-width: 100px;
-  padding: 10px;
-  border: 1px solid #acc4e2;
-  border-radius: 8px;
-  background: white;
+  padding: var(--space-10);
+  border: 1px solid var(--color-slate-220);
+  border-radius: var(--radius-8);
+  background: var(--color-white);
 }
 
 /* 捲軸：細、淡色、沒有上下箭頭，避免 Windows 預設的粗灰捲軸 */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #c3cedc transparent;
+  scrollbar-color: var(--color-slate-186) transparent;
 }
 *:hover {
-  scrollbar-color: #94a3b8 transparent;
+  scrollbar-color: var(--color-slate-349) transparent;
 }

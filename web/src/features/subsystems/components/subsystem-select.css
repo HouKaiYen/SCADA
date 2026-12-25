@@ -11,7 +11,7 @@
     display: flex;
     flex: 1;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-6);
     min-width: 0;
     min-height: 0;
     padding: 0;
@@ -24,32 +24,32 @@
     flex: none;
     width: 22px;
     height: 22px;
-    color: #174f9f;
+    color: var(--color-primary-strong);
   }
   .subsystem-select::picker(select) {
     max-height: min(480px, 70vh);
-    padding: 4px;
-    border: 1px solid #aebed1;
-    border-radius: 8px;
-    background: white;
-    box-shadow: 0 8px 22px #172d4433;
+    padding: var(--space-4);
+    border: 1px solid var(--color-slate-249);
+    border-radius: var(--radius-8);
+    background: var(--color-white);
+    box-shadow: 0 8px 22px var(--color-slate-822-a20);
   }
   .subsystem-select option {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
     min-height: 32px;
-    padding: 2px 10px;
-    border-radius: 5px;
+    padding: var(--space-2) var(--space-10);
+    border-radius: var(--radius-5);
   }
   .subsystem-select option::checkmark {
     display: none;
   }
   .subsystem-select option:is(:hover, :focus) {
-    background: #f0f5fc;
+    background: var(--color-slate-35);
   }
   .subsystem-select option:checked {
-    background: #e6efff;
+    background: var(--color-primary-bg);
     font-weight: 700;
   }
 }

@@ -46,6 +46,7 @@ import { appRoutes } from './app-routes';
 import { entryTarget, products } from './products';
 import { redirectTarget, routeAccess } from './route-table';
 import { WorkspaceLayout } from './WorkspaceLayout';
+import '@/shared/styles/tokens.css';
 import '@/shared/styles/base.css';
 import './layout.css';
 

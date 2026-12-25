@@ -1,10 +1,10 @@
 .alarm-step {
   display: grid;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .alarm-section {
   display: grid;
-  gap: 10px;
+  gap: var(--space-10);
   min-width: 0;
   margin: 0;
 }
@@ -13,25 +13,25 @@
 }
 .alarm-scroll {
   overflow-x: auto;
-  border: 1px solid #e6ecf3;
-  border-radius: 8px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-8);
 }
 .alarm-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--font-size-875);
 }
 .alarm-table :is(th, td) {
-  padding: 2px 8px;
-  border-bottom: 1px solid #eef2f7;
+  padding: var(--space-2) var(--space-8);
+  border-bottom: 1px solid var(--color-surface-sunken);
   text-align: left;
   white-space: nowrap;
 }
 .alarm-table tbody tr:hover {
-  background: #f8fafd;
+  background: var(--color-gray-18);
 }
 .alarm-muted {
-  color: #50617a;
+  color: var(--color-text-muted);
 }
 .alarm-cell--text {
   max-width: 18rem;
@@ -39,13 +39,13 @@
   text-overflow: ellipsis;
 }
 .alarm-section {
-  gap: 6px;
+  gap: var(--space-6);
 }
 .alarm-section .hint {
-  font-size: 0.8125rem;
+  font-size: var(--font-size-813);
 }
 .alarm-table thead th {
-  background: #f4f7fb;
+  background: var(--color-surface-muted);
   white-space: nowrap;
 }
 .alarm-table tbody tr:last-child > * {
@@ -74,24 +74,24 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
 }
 .alarm-filters .segmented [aria-pressed='true'] {
-  border-color: #2063b9;
-  background: #e6efff;
-  color: #174f9f;
+  border-color: var(--color-primary);
+  background: var(--color-primary-bg);
+  color: var(--color-primary-strong);
   font-weight: 700;
 }
 .alarm-bulk {
-  padding: 4px 8px;
-  border-radius: 8px;
-  background: #f4f7fb;
-  font-size: 0.875rem;
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-8);
+  background: var(--color-surface-muted);
+  font-size: var(--font-size-875);
 }
 .alarm-bulk label {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
 }
 .alarm-bulk :is(button, select),
 .alarm-filters :is(button, select) {
@@ -101,7 +101,7 @@
 }
 .alarm-group__members {
   display: grid;
-  gap: 8px;
+  gap: var(--space-8);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -116,14 +116,14 @@
 .alarm-group__members li {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 4px 2px 10px;
-  border-radius: 6px;
-  background: #f4f7fb;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-10);
+  border-radius: var(--radius-6);
+  background: var(--color-surface-muted);
 }
 .alarm-group__members button {
   min-height: 28px;
-  padding: 0 8px;
+  padding: 0 var(--space-8);
   border-color: transparent;
   background: transparent;
 }
@@ -132,10 +132,10 @@
   bottom: 12px;
   z-index: 2;
   justify-self: center;
-  padding: 8px 16px;
-  border-radius: 8px;
-  background: #172d44;
-  color: white;
+  padding: var(--space-8) var(--space-16);
+  border-radius: var(--radius-8);
+  background: var(--color-text-strong);
+  color: var(--color-white);
 }
 .alarm-step__status:empty {
   visibility: hidden;
@@ -148,15 +148,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: var(--space-8) var(--space-12);
   max-width: min(560px, calc(100vw - 32px));
   box-sizing: border-box;
   margin: 0;
-  padding: 12px;
-  border: 1px solid #aebed1;
-  border-radius: 8px;
-  background: white;
-  box-shadow: 0 10px 28px #172d4433;
+  padding: var(--space-12);
+  border: 1px solid var(--color-slate-249);
+  border-radius: var(--radius-8);
+  background: var(--color-white);
+  box-shadow: 0 10px 28px var(--color-slate-822-a20);
 }
 /* 點位警報側邊欄：覆蓋在右側，不離開這一步 */
 .alarm-drawer {
@@ -166,26 +166,26 @@
   z-index: 30;
   display: grid;
   align-content: start;
-  gap: 10px;
+  gap: var(--space-10);
   width: min(420px, calc(100vw - 32px));
   max-height: calc(100dvh - 140px);
   overflow: auto;
-  box-shadow: 0 12px 32px rgb(23 43 77 / 22%);
+  box-shadow: 0 12px 32px var(--color-slate-804-a22);
 }
 .alarm-drawer__head {
   display: flex;
   align-items: start;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-8);
 }
 .alarm-drawer__head h3 {
   margin: 0;
 }
 .alarm-drawer__head small {
-  color: #50617a;
+  color: var(--color-text-muted);
 }
 .alarm-table tr[data-selected] {
-  background: #e6efff;
+  background: var(--color-primary-bg);
 }
 
 /* 監控總覽導覽列右側的自動跳頁開關 */
@@ -197,17 +197,17 @@
 .auto-jump button {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
   min-height: 32px;
-  padding: 2px 10px;
-  font-size: 0.9rem;
+  padding: var(--space-2) var(--space-10);
+  font-size: var(--font-size-900);
 }
 .auto-jump__track {
   position: relative;
   width: 30px;
   height: 16px;
-  border-radius: 8px;
-  background: #b9c6d8;
+  border-radius: var(--radius-8);
+  background: var(--color-slate-214);
 }
 .auto-jump__track::after {
   content: '';
@@ -217,11 +217,11 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: white;
+  background: var(--color-white);
   transition: translate 0.15s;
 }
 .auto-jump [aria-checked='true'] .auto-jump__track {
-  background: #2063b9;
+  background: var(--color-primary);
 }
 .auto-jump [aria-checked='true'] .auto-jump__track::after {
   translate: 14px 0;

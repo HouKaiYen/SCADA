@@ -1,7 +1,7 @@
 .lighting-plan .lighting-preview__circuit text {
   font-size: 23px;
   paint-order: stroke;
-  stroke: white;
+  stroke: var(--color-white);
   stroke-width: 4px;
   stroke-linejoin: round;
 }
@@ -13,17 +13,17 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(280px, 26vw, 340px);
   align-items: start;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .light-editor__plan {
-  padding: 12px;
+  padding: var(--space-12);
 }
 .light-editor__plan .lighting-plan {
   display: block;
   width: 100%;
   height: auto;
-  border: 1px solid #8191a5;
-  border-radius: 8px;
+  border: 1px solid var(--color-slate-424);
+  border-radius: var(--radius-8);
   user-select: none;
 }
 .light-editable {
@@ -34,46 +34,46 @@
   outline: none;
 }
 .light-editable:focus-visible :is(polygon, circle) {
-  stroke: #1859a9;
+  stroke: var(--color-blue-622);
   stroke-width: 7px;
 }
 .light-canvas {
   display: grid;
-  gap: 8px;
+  gap: var(--space-8);
 }
 .light-canvas__toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: var(--space-8) var(--space-16);
 }
 .light-canvas__toolbar [role='group'] {
   display: flex;
-  gap: 4px;
+  gap: var(--space-4);
 }
 .light-canvas__toolbar button {
   min-height: 34px;
 }
 .light-canvas__toolbar [aria-pressed='true'] {
-  border-color: #2063b9;
-  background: #e6efff;
-  color: #174f9f;
+  border-color: var(--color-primary);
+  background: var(--color-primary-bg);
+  color: var(--color-primary-strong);
   font-weight: 700;
 }
 .light-canvas__toolbar p {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: var(--space-4) var(--space-12);
   margin: 0;
-  color: #50617a;
-  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-850);
   font-variant-numeric: tabular-nums;
 }
 .light-canvas kbd {
   padding: 1px 5px;
-  border: 1px solid #c4ccd8;
-  border-radius: 4px;
-  background: white;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-4);
+  background: var(--color-white);
   font-size: 0.8em;
 }
 .light-handles,
@@ -84,19 +84,19 @@
   outline: none;
 }
 .light-handles circle {
-  fill: white;
-  stroke: #1859a9;
+  fill: var(--color-white);
+  stroke: var(--color-blue-622);
   stroke-width: 4px;
 }
 .light-handles__vertex {
   cursor: move;
 }
 .light-handles__vertex[aria-pressed='true'] {
-  fill: #f28c18;
-  stroke: #8a4700;
+  fill: var(--color-orange-478);
+  stroke: var(--color-orange-729);
 }
 .light-handles__edge {
-  stroke: #1859a9;
+  stroke: var(--color-blue-622);
   stroke-width: 14px;
   stroke-opacity: 0.35;
   stroke-linecap: round;
@@ -106,7 +106,7 @@
   stroke-opacity: 0.7;
 }
 .light-handles__edge[aria-pressed='true'] {
-  stroke: #f28c18;
+  stroke: var(--color-orange-478);
   stroke-opacity: 1;
 }
 .light-handles__face {
@@ -114,11 +114,11 @@
   cursor: move;
 }
 .light-handles__face:hover {
-  fill: #1859a922;
+  fill: var(--color-blue-622-a13);
 }
 .light-handles__face[aria-pressed='true'] {
-  fill: #f28c1844;
-  stroke: #f28c18;
+  fill: var(--color-orange-478-a27);
+  stroke: var(--color-orange-478);
   stroke-width: 6px;
 }
 .light-handles__add {
@@ -128,16 +128,16 @@
   stroke-width: 2px;
 }
 .light-handles__add path {
-  stroke: #1859a9;
+  stroke: var(--color-blue-622);
   stroke-width: 2.5px;
 }
 .light-gizmo [data-axis='x'],
 .light-guide[data-axis='x'] {
-  --axis-color: #d42a2a;
+  --axis-color: var(--color-red-502);
 }
 .light-gizmo [data-axis='y'],
 .light-guide[data-axis='y'] {
-  --axis-color: #218a2c;
+  --axis-color: var(--color-green-665);
 }
 .light-gizmo path {
   fill: none;
@@ -146,7 +146,7 @@
 }
 .light-gizmo .light-gizmo__tip {
   fill: var(--axis-color);
-  stroke: white;
+  stroke: var(--color-white);
   stroke-width: 2px;
 }
 .light-gizmo .light-gizmo__hit {
@@ -167,12 +167,12 @@
 }
 .light-editor__side {
   display: grid;
-  gap: 10px;
+  gap: var(--space-10);
   min-width: 0;
 }
 .light-editor__side label {
   display: grid;
-  gap: 4px;
+  gap: var(--space-4);
 }
 .light-editor__side :is(input, select) {
   width: 100%;
@@ -182,34 +182,34 @@
   margin: 0;
 }
 .light-editor__side :is(p, small) {
-  color: #50617a;
+  color: var(--color-text-muted);
 }
 .light-editable[data-selected='true'] :is(polygon, circle) {
   stroke-width: 8px;
 }
 .light-editable[data-highlighted='true'] :is(polygon, circle) {
-  fill: #5b9bea;
-  stroke: #1859a9;
+  fill: var(--color-blue-363);
+  stroke: var(--color-blue-622);
   stroke-width: 8px;
   stroke-dasharray: none;
 }
 .light-switch {
   display: grid;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid #dbe3ee;
-  border-radius: 8px;
+  gap: var(--space-8);
+  padding: var(--space-10) var(--space-12);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-8);
 }
 .light-switch[data-active='true'] {
-  border-color: #174f9f;
-  background: #f4f8ff;
+  border-color: var(--color-primary-strong);
+  background: var(--color-slate-22);
 }
 .light-switch:hover {
-  border-color: #174f9f;
+  border-color: var(--color-primary-strong);
 }
 .light-switch h3 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--font-size-1000);
 }
 .light-switch h3 small {
   display: block;
@@ -218,22 +218,22 @@
 .light-switch__add {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: var(--space-6);
 }
 .light-switch__add button {
   min-height: 34px;
 }
 .light-item {
   display: grid;
-  gap: 8px;
-  padding: 10px;
-  border: 1px solid #2063b9;
-  border-radius: 6px;
-  background: white;
+  gap: var(--space-8);
+  padding: var(--space-10);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-6);
+  background: var(--color-white);
 }
 .light-editor__list {
   display: grid;
-  gap: 6px;
+  gap: var(--space-6);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -242,7 +242,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-8);
   width: 100%;
   text-align: left;
 }
@@ -255,7 +255,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-8);
   width: 100%;
   padding: 0;
   border: 0;
@@ -265,7 +265,7 @@
 }
 .light-switch__toggle::after {
   content: '▸';
-  color: #174f9f;
+  color: var(--color-primary-strong);
   font-size: 1.2rem;
 }
 .light-switch__toggle[aria-expanded='true']::after {

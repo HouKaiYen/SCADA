@@ -3,26 +3,26 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 12px;
-  padding: 8px 12px;
-  border: 1px solid #e0b252;
-  border-radius: 6px;
-  background: #fff6e0;
+  gap: var(--space-8);
+  margin-bottom: var(--space-12);
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--color-amber-400);
+  border-radius: var(--radius-6);
+  background: var(--color-amber-61);
 }
 .relogin-dialog {
   width: min(360px, calc(100vw - 32px));
   box-sizing: border-box;
-  border: 1px solid #c4ccd8;
-  border-radius: 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-8);
   padding: 0;
 }
 .relogin-dialog::backdrop {
-  background: rgb(24 36 51 / 45%);
+  background: var(--color-slate-853-a45);
 }
 .relogin-dialog .login-panel {
   display: grid;
-  gap: 8px;
+  gap: var(--space-8);
   width: 100%;
-  padding: 20px;
+  padding: var(--space-20);
 }

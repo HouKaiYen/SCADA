@@ -1,0 +1,313 @@
+/* 全站共用的設計變數；各樣式檔一律用 var()，不直接寫色碼 */
+:root {
+  /* 文字 */
+  --color-text: #182433;
+  --color-text-strong: #172d44;
+  --color-text-secondary: #304863;
+  --color-text-muted: #50617a;
+  --color-text-subtle: #6b7a8f;
+
+  /* 背景 */
+  --color-white: #fff;
+  --color-page-bg: #f5f7fb;
+  --color-surface-muted: #f4f7fb;
+  --color-surface-sunken: #eef2f7;
+
+  /* 邊框與分隔線 */
+  --color-border: #dbe3ee;
+  --color-border-subtle: #e3e9f2;
+  --color-border-light: #e6ecf3;
+  --color-border-accent: #c9d8ee;
+  --color-border-strong: #c4ccd8;
+  --color-divider: #dde4ee;
+
+  /* 主色（操作、選取） */
+  --color-primary: #2063b9;
+  --color-primary-strong: #174f9f;
+  --color-primary-bg: #e6efff;
+  --color-primary-bg-light: #edf4ff;
+
+  /* 警報與危險 */
+  --color-alarm: #b42318;
+  --color-alarm-accent: #c62828;
+  --color-alarm-strong: #a3292e;
+  --color-alarm-bg: #fdecea;
+  --color-alarm-bg-light: #fff1f1;
+
+  /* 警告 */
+  --color-warning-text: #8a4b00;
+  --color-warning-bg: #fff1df;
+
+  /* 正常 */
+  --color-success-text: #14532d;
+  --color-success-bg: #e6f4ea;
+
+  /* 離線與停用 */
+  --color-offline: #43576d;
+  --color-disabled: #7a8795;
+
+  /* 灰色階（數字越大越深，a 為不透明度） */
+  --color-gray-0-a85: #ffffffd9;
+  --color-gray-8: #fbfdff;
+  --color-gray-10: #fbfcfe;
+  --color-gray-18: #f8fafd;
+  --color-gray-20: #f8fafc;
+  --color-gray-22: #f7f9fc;
+  --color-gray-29: #f5f7fa;
+  --color-gray-33: #f4f6f9;
+  --color-gray-45: #f1f3f6;
+  --color-gray-1000-a15: rgb(0 0 0 / 15%);
+  --color-gray-1000-a67: #000a;
+
+  /* 藍灰色階（數字越大越深，a 為不透明度） */
+  --color-slate-22: #f4f8ff;
+  --color-slate-22-b: #f6f9fd;
+  --color-slate-24: #f3f8ff;
+  --color-slate-25: #f2f7ff;
+  --color-slate-25-b: #f5f8fc;
+  --color-slate-27: #f5f8fb;
+  --color-slate-29: #f3f7fc;
+  --color-slate-33: #f2f6fb;
+  --color-slate-33-b: #eef5ff;
+  --color-slate-35: #f0f5fc;
+  --color-slate-35-b: #f3f6f9;
+  --color-slate-37: #f1f5fa;
+  --color-slate-41: #eaf2ff;
+  --color-slate-43: #eef3fa;
+  --color-slate-43-b: #e9f2ff;
+  --color-slate-47: #eef3f8;
+  --color-slate-51: #eef2f6;
+  --color-slate-53: #e8f0fb;
+  --color-slate-53-b: #edf1f6;
+  --color-slate-53-c: #eef1f5;
+  --color-slate-55: #e3efff;
+  --color-slate-69: #e7edf4;
+  --color-slate-76: #dce9fb;
+  --color-slate-82: #e3e9f1;
+  --color-slate-86: #e1e8f1;
+  --color-slate-98: #dde5ef;
+  --color-slate-102: #dae4f0;
+  --color-slate-108: #dbe3ec;
+  --color-slate-114: #d8e1ec;
+  --color-slate-122: #d5dfeb;
+  --color-slate-124: #d5deea;
+  --color-slate-127: #d5dde8;
+  --color-slate-131: #d5dde6;
+  --color-slate-161: #c9d5e3;
+  --color-slate-161-b: #b9cff3;
+  --color-slate-163: #c6d3e5;
+  --color-slate-178: #c5d0de;
+  --color-slate-186: #c3cedc;
+  --color-slate-208: #b7c7dd;
+  --color-slate-210: #b9c7da;
+  --color-slate-214: #b9c6d8;
+  --color-slate-216: #b7c6d9;
+  --color-slate-220: #acc4e2;
+  --color-slate-222: #b7c4d6;
+  --color-slate-249: #aebed1;
+  --color-slate-337: #9aa7b8;
+  --color-slate-339: #8fa6c2;
+  --color-slate-349: #94a3b8;
+  --color-slate-378: #8a9bb3;
+  --color-slate-390: #8a99ad;
+  --color-slate-400: #8a96a8;
+  --color-slate-400-b: #8a97a8;
+  --color-slate-424: #8191a5;
+  --color-slate-424-a13: #8191a522;
+  --color-slate-459: #78899c;
+  --color-slate-498: #6b7d95;
+  --color-slate-529: #6b7785;
+  --color-slate-576: #5b6b7d;
+  --color-slate-586: #57687c;
+  --color-slate-596: #52677c;
+  --color-slate-698: #3c4a5e;
+  --color-slate-698-b: #384a62;
+  --color-slate-718: #34465c;
+  --color-slate-733: #344054;
+  --color-slate-743: #2c3e57;
+  --color-slate-780: #203850;
+  --color-slate-804-a18: rgb(23 43 77 / 18%);
+  --color-slate-804-a22: rgb(23 43 77 / 22%);
+  --color-slate-820: #1f2d3d;
+  --color-slate-820-a12: rgb(31 45 61 / 12%);
+  --color-slate-820-a15: rgb(31 45 61 / 15%);
+  --color-slate-822: #1c2b3f;
+  --color-slate-822-a13: #172d4422;
+  --color-slate-822-a19: #172d4430;
+  --color-slate-822-a20: #172d4433;
+  --color-slate-822-a25: #172d4440;
+  --color-slate-822-a40: #172d4466;
+  --color-slate-822-a60: #172d4499;
+  --color-slate-824-a18: rgb(20 40 70 / 18%);
+  --color-slate-825-a12: #0f2a4a1f;
+  --color-slate-837: #14273f;
+  --color-slate-841-a18: rgb(23 37 58 / 18%);
+  --color-slate-851: #1c2530;
+  --color-slate-853-a45: rgb(24 36 51 / 45%);
+  --color-slate-873-a45: rgb(15 30 50 / 45%);
+  --color-slate-888-a14: rgb(15 23 42 / 14%);
+  --color-slate-888-a25: rgb(15 23 42 / 25%);
+  --color-slate-888-a28: rgb(15 23 42 / 28%);
+
+  /* 藍色階（數字越大越深，a 為不透明度） */
+  --color-blue-139: #c9b8ff;
+  --color-blue-194: #a9c8f2;
+  --color-blue-214: #9cc2f5;
+  --color-blue-298-a20: #77b6ef33;
+  --color-blue-298-a33: #77b6ef55;
+  --color-blue-298-a53: #77b6ef88;
+  --color-blue-310: #7b61ff;
+  --color-blue-322: #7aa7e0;
+  --color-blue-363: #5b9bea;
+  --color-blue-476: #4a7fc1;
+  --color-blue-492: #2b7bd8;
+  --color-blue-498: #2a78d6;
+  --color-blue-500: #2f6fd0;
+  --color-blue-549: #2367c3;
+  --color-blue-557: #4b2fb3;
+  --color-blue-567: #2563b8;
+  --color-blue-575-a10: #2063b91a;
+  --color-blue-584: #1f62b5;
+  --color-blue-622: #1859a9;
+  --color-blue-622-a13: #1859a922;
+  --color-blue-631: #1764a5;
+  --color-blue-643-a8: rgb(23 79 159 / 8%);
+  --color-blue-643-a18: rgb(23 79 159 / 18%);
+  --color-blue-667: #194c91;
+  --color-blue-808-a18: rgb(16 42 82 / 18%);
+
+  /* 紅色階（數字越大越深，a 為不透明度） */
+  --color-red-45: #fdeaea;
+  --color-red-49: #fde8e8;
+  --color-red-53: #fde8e6;
+  --color-red-53-b: #fce8e7;
+  --color-red-55: #ffe3e3;
+  --color-red-202: #e3b4b4;
+  --color-red-235: #ee989b;
+  --color-red-414: #e34948;
+  --color-red-502: #d42a2a;
+  --color-red-524-a20: #d3202033;
+  --color-red-533-a10: #c628281a;
+  --color-red-533-a13: #c6282822;
+  --color-red-533-a33: #c6282855;
+  --color-red-539: #c0392b;
+  --color-red-576-a72: #c61212b8;
+  --color-red-586: #b71c1c;
+  --color-red-590: #b3261e;
+  --color-red-600-a40: #a3292e65;
+  --color-red-614: #9a2b2b;
+  --color-red-622: #99282c;
+  --color-red-663: #8c2027;
+  --color-red-669: #8a1f1f;
+  --color-red-669-b: #8e1b1b;
+  --color-red-675: #8a1c1c;
+  --color-red-680: #8f1d14;
+  --color-red-725: #7a1a12;
+
+  /* 橘色階（數字越大越深，a 為不透明度） */
+  --color-orange-25: #fff8f2;
+  --color-orange-437: #eb6834;
+  --color-orange-478: #f28c18;
+  --color-orange-478-a27: #f28c1844;
+  --color-orange-500-a15: #e0701f26;
+  --color-orange-543-a50: #d95c1080;
+  --color-orange-563: #d97706;
+  --color-orange-614: #b34a12;
+  --color-orange-729: #8a4700;
+  --color-orange-761: #7a4300;
+
+  /* 琥珀色階（數字越大越深，a 為不透明度） */
+  --color-amber-29: #fffaf0;
+  --color-amber-41: #fff8ea;
+  --color-amber-45: #fff7e8;
+  --color-amber-49: #fff8e6;
+  --color-amber-61: #fff6e0;
+  --color-amber-63: #fff3df;
+  --color-amber-80: #fff1d6;
+  --color-amber-271: #e6cf8e;
+  --color-amber-316: #f0c36d;
+  --color-amber-349: #e5b567;
+  --color-amber-400: #e0b252;
+  --color-amber-435: #f0a830;
+  --color-amber-451: #f5a623;
+  --color-amber-490: #d99a2b;
+  --color-amber-500: #ffb300;
+  --color-amber-535: #eda100;
+  --color-amber-553: #c98a1b;
+  --color-amber-561: #e0a100;
+  --color-amber-575: #d98a00;
+  --color-amber-684: #a15c00;
+  --color-amber-698: #9a5b00;
+  --color-amber-718: #86510a;
+  --color-amber-720: #875308;
+  --color-amber-729: #8a5a00;
+  --color-amber-761: #7a4b00;
+  --color-amber-761-b: #7a5a00;
+
+  /* 黃色階（數字越大越深，a 為不透明度） */
+  --color-yellow-59: #fff8e1;
+  --color-yellow-125: #fff1bf;
+  --color-yellow-137: #fef0ba;
+  --color-yellow-218: #fce693;
+
+  /* 綠色階（數字越大越深，a 為不透明度） */
+  --color-green-43: #eefaf2;
+  --color-green-49: #ecf9f2;
+  --color-green-59: #e9f7ef;
+  --color-green-76: #e3f4ea;
+  --color-green-112: #d4f1df;
+  --color-green-216: #b8d8c4;
+  --color-green-239: #a8dcc4;
+  --color-green-604: #1baf7a;
+  --color-green-631: #1f9d55;
+  --color-green-665: #218a2c;
+  --color-green-696: #1e7d32;
+  --color-green-700: #1f7a4d;
+  --color-green-700-b: #0f8a6a;
+  --color-green-704: #1d7a46;
+  --color-green-714: #12805a;
+  --color-green-739: #0b7a43;
+  --color-green-761: #14663c;
+  --color-green-761-b: #176345;
+  --color-green-776: #12603f;
+  --color-green-780: #175938;
+
+  /* 紫色階（數字越大越深，a 為不透明度） */
+  --color-purple-14: #faf8ff;
+  --color-purple-37: #f1ecff;
+
+  /* 間距 */
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-18: 18px;
+  --space-20: 20px;
+
+  /* 字級 */
+  --font-size-700: 0.7rem;
+  --font-size-750: 0.75rem;
+  --font-size-780: 0.78rem;
+  --font-size-800: 0.8rem;
+  --font-size-813: 0.8125rem;
+  --font-size-820: 0.82rem;
+  --font-size-850: 0.85rem;
+  --font-size-875: 0.875rem;
+  --font-size-880: 0.88rem;
+  --font-size-900: 0.9rem;
+  --font-size-950: 0.95rem;
+  --font-size-1000: 1rem;
+
+  /* 圓角 */
+  --radius-4: 4px;
+  --radius-5: 5px;
+  --radius-6: 6px;
+  --radius-8: 8px;
+  --radius-10: 10px;
+  --radius-12: 12px;
+  --radius-pill: 999px;
+}

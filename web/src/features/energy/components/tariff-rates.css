@@ -1,28 +1,28 @@
 .rates {
   display: grid;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .rates h2 {
-  margin: 0 0 6px;
+  margin: 0 0 var(--space-6);
   font-size: 1.05rem;
 }
 .rates h3 {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--font-size-950);
 }
 .rates__note {
   margin: 0;
-  color: #9a5b00;
+  color: var(--color-amber-698);
 }
 .rates__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   align-items: start;
-  gap: 10px;
+  gap: var(--space-10);
 }
 .rates .rates__card {
   min-width: 0;
-  padding: 10px 12px;
+  padding: var(--space-10) var(--space-12);
 }
 .rates__head,
 .rates__versions li,
@@ -30,25 +30,25 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
 }
 .rates__head {
   justify-content: space-between;
 }
 .rates__versions {
-  margin: 6px 0;
+  margin: var(--space-6) 0;
   padding: 0;
   list-style: none;
 }
 .rates__versions li {
-  margin-top: 4px;
+  margin-top: var(--space-4);
 }
 .rates__version[aria-pressed='true'] {
   font-weight: 700;
 }
 .rates__current {
-  color: #1d7a46;
-  font-size: 0.85rem;
+  color: var(--color-green-704);
+  font-size: var(--font-size-850);
 }
 .rates__table {
   width: 100%;
@@ -57,8 +57,8 @@
 }
 .rates__table th,
 .rates__table td {
-  padding: 2px 4px;
-  border-bottom: 1px solid #e3e9f2;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border-subtle);
   text-align: right;
 }
 .rates__table th:first-child {
@@ -68,7 +68,7 @@
 }
 .rates__table small {
   display: block;
-  color: #50617a;
+  color: var(--color-text-muted);
 }
 .rates__table input {
   box-sizing: border-box;
@@ -79,14 +79,14 @@
 .rates__date {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 6px 0;
+  gap: var(--space-6);
+  margin: var(--space-6) 0;
 }
 .rates__problems {
-  margin: 6px 0;
-  padding-left: 18px;
-  color: #b42318;
+  margin: var(--space-6) 0;
+  padding-left: var(--space-18);
+  color: var(--color-alarm);
 }
 .rates__actions {
-  margin-top: 8px;
+  margin-top: var(--space-8);
 }

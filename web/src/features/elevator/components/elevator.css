@@ -1,38 +1,38 @@
 .elevators {
   display: grid;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .elevators__toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
 }
 .elevators__toolbar [aria-pressed='true'] {
-  border-color: #2063b9;
-  background: #e6efff;
+  border-color: var(--color-primary);
+  background: var(--color-primary-bg);
 }
 .elevators__cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 540px), 1fr));
-  gap: 12px;
+  gap: var(--space-12);
 }
 .elevator-editor {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(280px, 28vw, 360px);
   align-items: start;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .elevator-card {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   align-items: start;
-  gap: 16px;
+  gap: var(--space-16);
 }
 .elevator-card__device,
 .elevator-card__camera {
   display: grid;
-  gap: 10px;
+  gap: var(--space-10);
 }
 .elevator-card__device .device-card__tiles {
   justify-content: flex-start;

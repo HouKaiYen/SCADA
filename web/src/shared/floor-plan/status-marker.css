@@ -8,10 +8,10 @@
   height: var(--status-marker-size);
   min-height: 0;
   padding: 0;
-  border: 2px solid #384a62;
+  border: 2px solid var(--color-slate-698-b);
   border-radius: calc(var(--status-marker-size) * 0.18);
-  background: #fff;
-  color: #172d44;
+  background: var(--color-white);
+  color: var(--color-text-strong);
 }
 
 .status-marker .equipment-icon {
@@ -26,7 +26,7 @@
     [data-state='off'],
     :not([data-state])
   ) {
-  color: #14273f;
+  color: var(--color-slate-837);
 }
 
 .status-marker .point-status-badge {
@@ -40,10 +40,10 @@
 
 .status-marker[data-disarmed] {
   border-style: dashed;
-  border-color: #8191a5;
-  background: #eef1f5;
+  border-color: var(--color-slate-424);
+  background: var(--color-slate-53-c);
 }
 
 .status-marker[data-disarmed] .equipment-icon {
-  color: #6b7a8f;
+  color: var(--color-text-subtle);
 }

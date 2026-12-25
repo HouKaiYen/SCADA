@@ -4,7 +4,7 @@
   flex: none;
   fill: none;
   stroke: currentColor;
-  color: #57687c;
+  color: var(--color-slate-586);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -12,17 +12,17 @@
 
 .equipment-icon[data-state='on'],
 .equipment-icon[data-state='normal'] {
-  color: #176345;
+  color: var(--color-green-761-b);
 }
 
 .equipment-icon[data-state='running'],
 .equipment-icon[data-state='going-up'],
 .equipment-icon[data-state='going-down'] {
-  color: #0b7a43;
+  color: var(--color-green-739);
 }
 
 .equipment-icon[data-state='acknowledged'] {
-  color: #174f9f;
+  color: var(--color-primary-strong);
 }
 
 .equipment-icon__direction-up,
@@ -54,11 +54,11 @@
 }
 
 .equipment-icon[data-state='ats-normal'] {
-  color: #174f9f;
+  color: var(--color-primary-strong);
 }
 
 .equipment-icon[data-state='ats-dual-feedback'] {
-  color: #875308;
+  color: var(--color-amber-720);
 }
 
 .equipment-icon[data-state='ats-normal'] .equipment-icon__ats-normal,
@@ -70,12 +70,12 @@
 .equipment-icon[data-state='fault'],
 .equipment-icon[data-state='ats-backup'],
 .equipment-icon[data-state='sounding'] {
-  color: #a3292e;
+  color: var(--color-alarm-strong);
 }
 
 .equipment-icon__sound-waves {
   display: none;
-  stroke: #a3292e;
+  stroke: var(--color-alarm-strong);
 }
 
 .equipment-icon[data-state='sounding'] .equipment-icon__sound-waves {
@@ -83,20 +83,20 @@
 }
 
 .equipment-icon[data-state='offline'] {
-  color: #57687c;
+  color: var(--color-slate-586);
 }
 
 .equipment-icon[data-state='water-high'],
 .equipment-icon[data-state='water-low'] {
-  color: #875308;
+  color: var(--color-amber-720);
 }
 
 .equipment-icon[data-state='water-normal'] {
-  color: #174f9f;
+  color: var(--color-primary-strong);
 }
 
 .equipment-icon[data-state='flood-detected'] {
-  color: #a3292e;
+  color: var(--color-alarm-strong);
 }
 
 .equipment-icon__water-high,
@@ -114,12 +114,12 @@
 }
 
 .equipment-icon[data-state='on'] .equipment-icon__light-fill {
-  fill: #fef0ba;
-  stroke: #875308;
+  fill: var(--color-yellow-137);
+  stroke: var(--color-amber-720);
 }
 
 .equipment-icon[data-state='on']:has(.equipment-icon__light-fill) {
-  color: #875308;
+  color: var(--color-amber-720);
 }
 
 .equipment-icon__rotor,

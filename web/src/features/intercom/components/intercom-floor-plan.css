@@ -1,7 +1,7 @@
 .intercom-floor-plan {
   display: grid;
   justify-items: start;
-  gap: 12px;
+  gap: var(--space-12);
 }
 
 .intercom-floor-plan > .floor-plan {

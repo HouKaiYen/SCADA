@@ -1,6 +1,6 @@
 .operation-log {
   display: grid;
-  gap: 10px;
+  gap: var(--space-10);
 }
 .operation-log h2,
 .operation-log p {
@@ -10,15 +10,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: 8px 12px;
+  gap: var(--space-8) var(--space-12);
 }
 .operation-log__filters .rule-field {
   display: grid;
-  gap: 2px;
+  gap: var(--space-2);
 }
 .operation-log__filters label {
-  color: #50617a;
-  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-800);
 }
 .operation-log__filters select,
 .operation-log__filters input,
@@ -32,8 +32,8 @@
   width: 100%;
 }
 .operation-log__count {
-  color: #50617a;
-  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-850);
 }
 .operation-log__table {
   width: 100%;
@@ -41,14 +41,14 @@
 }
 .operation-log__table th,
 .operation-log__table td {
-  padding: 6px 8px;
-  border-bottom: 1px solid #e3e9f2;
+  padding: var(--space-6) var(--space-8);
+  border-bottom: 1px solid var(--color-border-subtle);
   text-align: left;
   vertical-align: top;
 }
 .operation-log__table thead th {
-  color: #50617a;
-  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-850);
   white-space: nowrap;
 }
 .operation-log__table td:first-child {
@@ -57,42 +57,42 @@
 }
 .operation-log__table small {
   display: block;
-  color: #50617a;
+  color: var(--color-text-muted);
 }
 .operation-log__source {
-  padding: 0 6px;
-  border-radius: 4px;
-  font-size: 0.8rem;
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-4);
+  font-size: var(--font-size-800);
   white-space: nowrap;
 }
 .operation-log__source[data-source='manual'] {
-  background: #e6efff;
-  color: #174f9f;
+  background: var(--color-primary-bg);
+  color: var(--color-primary-strong);
 }
 .operation-log__source[data-source='schedule'] {
-  background: #f1ecff;
-  color: #4b2fb3;
+  background: var(--color-purple-37);
+  color: var(--color-blue-557);
 }
 .operation-log__source[data-source='rule'] {
-  background: #fff1df;
-  color: #8a4b00;
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
 }
 .operation-log__result {
-  padding: 0 6px;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  background: #e6f4ea;
-  color: #14532d;
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-800);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
   white-space: nowrap;
 }
 .operation-log__result:not([data-result='成功']) {
-  background: #fdecea;
-  color: #8a1c1c;
+  background: var(--color-alarm-bg);
+  color: var(--color-red-675);
 }
 .operation-log__result[data-result='未執行'],
 .operation-log__result[data-result='錯過執行'] {
-  background: #fff1df;
-  color: #8a4b00;
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
 }
 @media (max-width: 700px) {
   .operation-log__table thead {
@@ -107,16 +107,16 @@
     display: block;
   }
   .operation-log__table tr {
-    padding: 4px 0;
-    border-bottom: 1px solid #e3e9f2;
+    padding: var(--space-4) 0;
+    border-bottom: 1px solid var(--color-border-subtle);
   }
   .operation-log__table td {
     border: 0;
-    padding: 2px 8px;
+    padding: var(--space-2) var(--space-8);
   }
   .operation-log__table td[data-label]::before {
     content: attr(data-label) '：';
-    color: #50617a;
-    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-800);
   }
 }

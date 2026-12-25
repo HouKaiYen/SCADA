@@ -1,74 +1,74 @@
 .accounts {
   display: grid;
-  gap: 10px;
+  gap: var(--space-10);
 }
 .accounts h2 {
-  margin: 0 0 8px;
-  font-size: 1rem;
+  margin: 0 0 var(--space-8);
+  font-size: var(--font-size-1000);
 }
 .accounts .panel {
-  padding: 12px;
+  padding: var(--space-12);
 }
 .accounts__bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .accounts__bar p {
   margin: 0;
-  color: #50617a;
-  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-850);
 }
 .accounts__alert {
   margin: 0;
-  padding: 6px 10px;
-  border: 1px solid #e3b4b4;
-  border-radius: 6px;
-  background: #fff1f1;
-  color: #8a1f1f;
+  padding: var(--space-6) var(--space-10);
+  border: 1px solid var(--color-red-202);
+  border-radius: var(--radius-6);
+  background: var(--color-alarm-bg-light);
+  color: var(--color-red-669);
 }
 .accounts__layout {
   display: grid;
   grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
-  gap: 10px;
+  gap: var(--space-10);
   align-items: start;
 }
 .accounts__roles ul {
   display: grid;
-  gap: 4px;
-  margin: 0 0 10px;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-10);
   padding: 0;
   list-style: none;
 }
 .accounts__roles li button {
   display: grid;
   width: 100%;
-  gap: 2px;
-  padding: 6px 8px;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-8);
   text-align: left;
 }
 .accounts__roles li button[aria-current='true'] {
-  border-color: #2063b9;
-  background: #e6efff;
+  border-color: var(--color-primary);
+  background: var(--color-primary-bg);
 }
 .accounts__roles small {
-  color: #50617a;
+  color: var(--color-text-muted);
 }
 .accounts__tag {
   justify-self: start;
-  margin-left: 6px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: #eef2f7;
-  color: #50617a;
+  margin-left: var(--space-6);
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
   font-size: 0.72rem;
 }
 .accounts__inline {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
+  gap: var(--space-6);
+  margin-top: var(--space-8);
 }
 .accounts__inline input {
   flex: 1 1 120px;
@@ -84,13 +84,13 @@
 }
 .accounts__table th,
 .accounts__table td {
-  padding: 4px 8px;
-  border-bottom: 1px solid #e3e9f2;
+  padding: var(--space-4) var(--space-8);
+  border-bottom: 1px solid var(--color-border-subtle);
   text-align: center;
 }
 .accounts__table thead th {
-  color: #50617a;
-  font-size: 0.82rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-820);
 }
 .accounts__table th:first-child {
   text-align: left;
@@ -100,7 +100,7 @@
   min-height: 0;
   border-color: transparent;
   background: transparent;
-  padding: 2px 4px;
+  padding: var(--space-2) var(--space-4);
   font: inherit;
   font-weight: 700;
 }
@@ -112,9 +112,9 @@
   text-align: left;
 }
 .accounts__note {
-  margin: 8px 0 0;
-  color: #50617a;
-  font-size: 0.82rem;
+  margin: var(--space-8) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-820);
 }
 .sr-only {
   position: absolute;
@@ -132,44 +132,44 @@
 .accounts__switches {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 0 0 8px;
-  padding: 4px 10px 6px;
-  border: 1px solid #e3e9f2;
-  border-radius: 6px;
+  gap: var(--space-4) var(--space-16);
+  margin: 0 0 var(--space-8);
+  padding: var(--space-4) var(--space-10) var(--space-6);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-6);
 }
 .accounts__switches legend {
-  padding: 0 4px;
-  color: #50617a;
-  font-size: 0.82rem;
+  padding: 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-820);
 }
 .accounts__switches label {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
 }
 .accounts__expand {
   min-width: 3.2em;
-  margin-right: 4px;
+  margin-right: var(--space-4);
   font-variant-numeric: tabular-nums;
 }
 .accounts__device th,
 .accounts__device td {
-  background: #f8fafc;
+  background: var(--color-gray-20);
 }
 .accounts__device th {
   padding-left: 32px;
   font-weight: 400;
 }
 .accounts__device th > span:first-child {
-  margin-right: 6px;
+  margin-right: var(--space-6);
 }
 .accounts__reset {
   min-height: 0;
-  margin-left: 6px;
-  padding: 0 8px;
-  font-size: 0.78rem;
+  margin-left: var(--space-6);
+  padding: 0 var(--space-8);
+  font-size: var(--font-size-780);
 }
 .accounts__na {
-  color: #9aa7b8;
+  color: var(--color-slate-337);
 }

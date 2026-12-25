@@ -2,7 +2,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
 }
 
 .legend {
@@ -12,13 +12,13 @@
 .graphic-legend-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-10);
 }
 .graphic-workbench {
   display: grid;
   grid-template-columns: minmax(76px, auto) minmax(0, 1fr);
   align-items: start;
-  gap: 16px;
+  gap: var(--space-16);
 }
 .graphic-workbench__main {
   min-width: 0;
@@ -28,15 +28,15 @@
   top: 112px;
   max-height: calc(100dvh - 128px);
   overflow-y: auto;
-  padding: 8px 6px;
-  border: 1px solid #dbe3ee;
-  border-radius: 10px;
-  background: white;
+  padding: var(--space-8) var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-10);
+  background: var(--color-white);
 }
 .graphic-floor-rail h2 {
-  margin: 0 0 6px;
-  color: #50617a;
-  font-size: 0.8125rem;
+  margin: 0 0 var(--space-6);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-813);
   text-align: center;
 }
 .graphic-floor-rail button {
@@ -45,7 +45,7 @@
 }
 .graphic-floor-rail ul {
   display: grid;
-  gap: 4px;
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -53,28 +53,28 @@
 .graphic-floor-rail button {
   width: 100%;
   min-height: 34px;
-  padding: 4px;
+  padding: var(--space-4);
   border: 1px solid transparent;
   background: transparent;
-  color: #304863;
+  color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
 .graphic-floor-rail button:hover,
 .graphic-floor-rail button:focus-visible {
-  background: #edf4ff;
+  background: var(--color-primary-bg-light);
 }
 .graphic-floor-rail button[aria-pressed='true'] {
-  border-color: #b9cff3;
-  background: #e6efff;
-  color: #174f9f;
+  border-color: var(--color-slate-161-b);
+  background: var(--color-primary-bg);
+  color: var(--color-primary-strong);
   font-weight: 700;
 }
 .graphic-empty {
   display: grid;
   justify-items: center;
-  gap: 10px;
-  padding: 48px 20px;
-  color: #50617a;
+  gap: var(--space-10);
+  padding: 48px var(--space-20);
+  color: var(--color-text-muted);
   text-align: center;
 }
 .graphic-empty p {
@@ -83,22 +83,22 @@
 .graphic-board {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-10);
 }
 .graphic-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
 }
 .graphic-board__body {
   display: grid;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .graphic-side {
   display: grid;
   align-content: start;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .graphic-side .panel {
   margin: 0;
@@ -111,11 +111,11 @@
   display: inline-flex;
   align-items: center;
   min-height: 42px;
-  padding: 0 14px;
-  border: 1px solid #c4ccd8;
-  border-radius: 6px;
-  background: white;
-  color: #304863;
+  padding: 0 var(--space-14);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-6);
+  background: var(--color-white);
+  color: var(--color-text-secondary);
   cursor: pointer;
   list-style: none;
 }
@@ -124,13 +124,13 @@
 }
 .graphic-legend summary::after {
   content: '▾';
-  margin-left: 8px;
+  margin-left: var(--space-8);
   font-size: 0.75em;
 }
 .graphic-legend[open] summary {
-  border-color: #b9cff3;
-  background: #e6efff;
-  color: #174f9f;
+  border-color: var(--color-slate-161-b);
+  background: var(--color-primary-bg);
+  color: var(--color-primary-strong);
 }
 .graphic-legend[open] summary::after {
   content: '▴';
@@ -143,7 +143,7 @@
   width: max-content;
   max-width: min(420px, 80vw);
   margin: 0;
-  box-shadow: 0 10px 28px rgb(23 43 77 / 18%);
+  box-shadow: 0 10px 28px var(--color-slate-804-a18);
 }
 .graphic-legend__card .legend {
   margin: 0;
@@ -186,7 +186,7 @@
     max-width: 100%;
     box-sizing: border-box;
     margin: 0 auto;
-    padding: 12px;
+    padding: var(--space-12);
   }
   .graphic-stage > .panel:has(> .plan-missing, > .plan-notice) {
     width: 100%;
@@ -224,29 +224,29 @@
 }
 .pinned-card {
   display: grid;
-  gap: 10px;
-  padding: 12px;
+  gap: var(--space-10);
+  padding: var(--space-12);
 }
 .pinned-card .device-card__tiles {
   justify-content: flex-start;
 }
 .pinned-card[data-alarm] {
-  border-color: #c62828;
-  box-shadow: inset 4px 0 0 #c62828;
+  border-color: var(--color-alarm-accent);
+  box-shadow: inset 4px 0 0 var(--color-alarm-accent);
 }
 /* 感測設備：遠處也能一眼看到讀值 */
 .pinned-card[data-readings] .device-card__values {
   grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
-  gap: 8px;
+  gap: var(--space-8);
 }
 .pinned-card[data-readings] .device-card__values > div {
   display: grid;
-  gap: 2px;
-  padding: 8px;
-  border-radius: 8px;
+  gap: var(--space-2);
+  padding: var(--space-8);
+  border-radius: var(--radius-8);
 }
 .pinned-card[data-readings] dt {
-  color: #50617a;
+  color: var(--color-text-muted);
 }
 .pinned-card[data-readings] dd {
   font-size: 1.35rem;
@@ -254,43 +254,43 @@
   white-space: nowrap;
 }
 .hvac-linkage {
-  padding: 12px;
+  padding: var(--space-12);
 }
 .hvac-linkage summary {
   cursor: pointer;
   font-weight: 700;
 }
 .hvac-linkage summary small {
-  margin-left: 8px;
-  color: #50617a;
+  margin-left: var(--space-8);
+  color: var(--color-text-muted);
   font-weight: 400;
 }
 .hvac-linkage summary small[data-on] {
-  color: #14663c;
+  color: var(--color-green-761);
   font-weight: 700;
 }
 .hvac-linkage form {
   display: grid;
-  gap: 10px;
-  margin-top: 10px;
+  gap: var(--space-10);
+  margin-top: var(--space-10);
 }
 .hvac-linkage :is(form, fieldset) > label {
   display: grid;
-  gap: 4px;
+  gap: var(--space-4);
 }
 .hvac-linkage form .hvac-linkage__check {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
 }
 .hvac-linkage fieldset {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--space-8);
   min-width: 0;
   margin: 0;
-  border: 1px solid #dbe3ee;
-  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-8);
 }
 .hvac-linkage :is(select, input[type='number']) {
   box-sizing: border-box;
@@ -298,41 +298,41 @@
 }
 .hvac-linkage p {
   margin: 0;
-  color: #50617a;
-  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-875);
 }
 .plan-notice {
   margin: 0;
-  padding: 16px;
-  border: 1px dashed #b9c6d8;
-  border-radius: 8px;
-  background: #f4f7fb;
-  color: #50617a;
+  padding: var(--space-16);
+  border: 1px dashed var(--color-slate-214);
+  border-radius: var(--radius-8);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
   text-align: center;
 }
 .plan-missing {
   display: grid;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .plan-missing__cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   align-items: start;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .plan-missing__cards .panel {
   display: grid;
-  gap: 10px;
+  gap: var(--space-10);
   margin: 0;
-  padding: 12px;
+  padding: var(--space-12);
 }
 .diagram {
   position: relative;
   min-height: 220px;
-  background: #f4f7fb;
-  border: 1px solid #dae4f0;
-  border-radius: 8px;
-  margin-bottom: 16px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-slate-102);
+  border-radius: var(--radius-8);
+  margin-bottom: var(--space-16);
 }
 .diagram-node {
   position: absolute;
@@ -342,10 +342,10 @@
   justify-items: start;
   gap: 7px;
   min-width: 100px;
-  padding: 10px;
-  border: 1px solid #acc4e2;
-  border-radius: 8px;
-  background: white;
+  padding: var(--space-10);
+  border: 1px solid var(--color-slate-220);
+  border-radius: var(--radius-8);
+  background: var(--color-white);
 }
 @media (max-width: 700px) and (min-height: 480px) {
   .lighting-graphic-page {
@@ -361,16 +361,16 @@
 }
 .graphic-editor {
   display: grid;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .graphic-editor fieldset {
   display: grid;
-  gap: 8px;
+  gap: var(--space-8);
   min-width: 0;
   margin: 0;
-  padding: 10px 12px;
-  border: 1px solid #dbe3ee;
-  border-radius: 8px;
+  padding: var(--space-10) var(--space-12);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-8);
 }
 .graphic-editor legend {
   font-weight: 700;
@@ -378,13 +378,13 @@
 .graphic-editor__check {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
 }
 .graphic-editor p {
   margin: 0;
 }
 .graphic-editor :is(p, small) {
-  color: #50617a;
+  color: var(--color-text-muted);
 }
 
 .graphic-legend-item > .status-marker {

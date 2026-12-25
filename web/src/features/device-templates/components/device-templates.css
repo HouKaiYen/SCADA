@@ -1,14 +1,14 @@
 .device-files {
   display: grid;
-  gap: 16px;
+  gap: var(--space-16);
   min-width: 0;
 }
 .device-files h3 {
-  margin: 0 0 10px;
-  font-size: 1rem;
+  margin: 0 0 var(--space-10);
+  font-size: var(--font-size-1000);
 }
 .device-files .hint {
-  color: #50617a;
-  font-size: 0.9rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-900);
   margin: 0;
 }

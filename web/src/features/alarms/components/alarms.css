@@ -2,7 +2,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
 }
 
 .alarm-section-heading {
@@ -10,8 +10,8 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 6px 16px;
-  margin-bottom: 14px;
+  gap: var(--space-6) var(--space-16);
+  margin-bottom: var(--space-14);
 }
 .alarm-section-heading h2 {
   margin: 0;
@@ -24,7 +24,7 @@
 /* 即時警報：一則一行，名稱過長時以省略號收起 */
 .alarm-lines {
   display: grid;
-  gap: 4px;
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -33,14 +33,14 @@
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 4px 10px;
-  padding: 4px 10px;
-  border: 1px solid #dbe3ee;
-  border-radius: 6px;
+  gap: var(--space-4) var(--space-10);
+  padding: var(--space-4) var(--space-10);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-6);
 }
 .alarm-line__time {
-  color: #50617a;
-  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-850);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -50,27 +50,27 @@
   white-space: nowrap;
 }
 .alarm-line__title small {
-  margin-left: 8px;
-  color: #50617a;
+  margin-left: var(--space-8);
+  color: var(--color-text-muted);
 }
 .alarm-line .status {
-  font-size: 0.8rem;
+  font-size: var(--font-size-800);
 }
 .alarm-line__actions {
   display: flex;
-  gap: 6px;
+  gap: var(--space-6);
 }
 .alarm-line__button {
   display: inline-flex;
   align-items: center;
   min-height: 28px;
-  padding: 2px 10px;
-  border: 1px solid #2063b9;
-  border-radius: 6px;
-  background: white;
-  color: #174f9f;
+  padding: var(--space-2) var(--space-10);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-6);
+  background: var(--color-white);
+  color: var(--color-primary-strong);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--font-size-850);
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
@@ -78,7 +78,7 @@
 }
 .alarm-line__button:hover,
 .alarm-line__button:focus-visible {
-  background: #e6efff;
+  background: var(--color-primary-bg);
 }
 @media (max-width: 560px) {
   .alarm-line {
@@ -91,22 +91,22 @@
 }
 .alarm-history small {
   display: block;
-  color: #50617a;
+  color: var(--color-text-muted);
 }
 .alarm-history li {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 0;
+  gap: var(--space-12);
+  padding: var(--space-10) 0;
 }
 .alarm-history li + li {
-  border-top: 1px solid #dde4ee;
+  border-top: 1px solid var(--color-divider);
 }
 .alarm-line__rule {
-  margin-left: 8px;
-  padding: 0 6px;
-  border-radius: 4px;
-  background: #fff1df;
-  color: #8a4b00 !important;
+  margin-left: var(--space-8);
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-4);
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text) !important;
 }

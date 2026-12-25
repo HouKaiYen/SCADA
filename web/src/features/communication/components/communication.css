@@ -1,28 +1,28 @@
 .communication {
   display: grid;
-  gap: 16px;
+  gap: var(--space-16);
   min-width: 0;
 }
 .communication > * {
   min-width: 0;
 }
 .communication h3 {
-  margin: 0 0 10px;
-  font-size: 1rem;
+  margin: 0 0 var(--space-10);
+  font-size: var(--font-size-1000);
 }
 .communication .hint {
-  color: #50617a;
-  font-size: 0.9rem;
-  margin: 0 0 10px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-900);
+  margin: 0 0 var(--space-10);
 }
 .communication .field-error {
-  color: #b42318;
-  font-size: 0.85rem;
+  color: var(--color-alarm);
+  font-size: var(--font-size-850);
 }
 .communication-toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--space-12);
   align-items: center;
   justify-content: space-between;
 }
@@ -43,22 +43,22 @@
 }
 .connection-table th,
 .connection-table td {
-  padding: 8px 10px;
-  border-bottom: 1px solid #e6ecf3;
+  padding: var(--space-8) var(--space-10);
+  border-bottom: 1px solid var(--color-border-light);
   text-align: left;
   white-space: nowrap;
 }
 .connection-table thead th {
-  background: #f4f7fb;
-  font-size: 0.88rem;
-  color: #34465c;
+  background: var(--color-surface-muted);
+  font-size: var(--font-size-880);
+  color: var(--color-slate-718);
 }
 .connection-table tbody th {
   font-weight: 600;
 }
 .row-actions {
   display: flex;
-  gap: 6px;
+  gap: var(--space-6);
   justify-content: flex-end;
 }
 .row-actions button {
@@ -68,25 +68,25 @@
   min-height: 34px;
   border-color: transparent;
   background: transparent;
-  color: #174f9f;
-  padding: 0 6px;
+  color: var(--color-primary-strong);
+  padding: 0 var(--space-6);
 }
 .link-button:disabled {
-  color: #6b7a8f;
+  color: var(--color-text-subtle);
   cursor: default;
 }
 .attached-devices {
-  background: #f8fafd;
-  padding: 6px 10px 10px 28px;
+  background: var(--color-gray-18);
+  padding: var(--space-6) var(--space-10) var(--space-10) 28px;
 }
 .attached-devices table {
   border-collapse: collapse;
 }
 .attached-devices th,
 .attached-devices td {
-  padding: 4px 14px 4px 0;
+  padding: var(--space-4) var(--space-14) var(--space-4) 0;
   text-align: left;
-  font-size: 0.9rem;
+  font-size: var(--font-size-900);
 }
 .attached-devices tbody th {
   font-weight: 400;
@@ -94,7 +94,7 @@
 
 .connection-form {
   display: grid;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .connection-type {
   border: 0;
@@ -102,11 +102,11 @@
   margin: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 20px;
+  gap: var(--space-4) var(--space-20);
 }
 .connection-type legend {
   font-weight: 600;
-  margin-bottom: 4px;
+  margin-bottom: var(--space-4);
 }
 .connection-type small {
   width: 100%;
@@ -114,22 +114,22 @@
 .connection-fields {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
-  gap: 10px 14px;
+  gap: var(--space-10) var(--space-14);
 }
 .connection-fields-hint {
   grid-column: 1 / -1;
 }
 .connection-field {
   display: grid;
-  gap: 4px;
+  gap: var(--space-4);
   align-content: start;
 }
 .connection-field input[aria-invalid='true'] {
-  border-color: #b42318;
+  border-color: var(--color-alarm);
 }
 .connection-actions {
   display: flex;
-  gap: 10px;
+  gap: var(--space-10);
 }
 
 .visually-hidden {
@@ -144,26 +144,26 @@
 .bacnet-head {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: var(--space-8) var(--space-12);
   align-items: center;
   justify-content: space-between;
 }
 .bacnet-help {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-12);
 }
 .bacnet-help summary {
   cursor: pointer;
-  color: #174f9f;
+  color: var(--color-primary-strong);
 }
 .bacnet-help .hint {
-  margin: 8px 0;
+  margin: var(--space-8) 0;
 }
 .bacnet-form {
-  margin-bottom: 12px;
-  padding: 12px;
-  border: 1px solid #d5dfeb;
-  border-radius: 8px;
-  background: #f6f9fd;
+  margin-bottom: var(--space-12);
+  padding: var(--space-12);
+  border: 1px solid var(--color-slate-122);
+  border-radius: var(--radius-8);
+  background: var(--color-slate-22-b);
 }
 .attached-devices .address-table .point-sub {
   padding-left: 0;
@@ -171,43 +171,43 @@
 
 /* ── 緊湊化：列高、按鈕與區塊間距縮小，同一畫面看得到更多通道與模組 ── */
 .communication {
-  gap: 10px;
+  gap: var(--space-10);
 }
 .communication .panel {
-  padding: 12px 14px;
+  padding: var(--space-12) var(--space-14);
 }
 .communication h3 {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-6);
 }
 .communication .hint {
-  font-size: 0.85rem;
-  margin-bottom: 6px;
+  font-size: var(--font-size-850);
+  margin-bottom: var(--space-6);
 }
 .communication table th,
 .communication table td {
-  padding: 4px 8px;
+  padding: var(--space-4) var(--space-8);
 }
 .communication table thead th {
-  font-size: 0.8rem;
+  font-size: var(--font-size-800);
 }
 .communication .row-actions {
-  gap: 4px;
+  gap: var(--space-4);
 }
 .communication .row-actions button,
 .communication .bacnet-head > button,
 .communication-toolbar > button {
   min-height: 28px;
-  padding: 0 10px;
-  font-size: 0.85rem;
+  padding: 0 var(--space-10);
+  font-size: var(--font-size-850);
 }
 .communication .link-button {
   min-height: 28px;
 }
 .communication .status-badge {
-  font-size: 0.8rem;
+  font-size: var(--font-size-800);
 }
 .communication .bacnet-help {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-6);
 }
 
 /* 新增連線：先選類型 */
@@ -215,11 +215,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
-  gap: 6px;
-  padding: 8px 10px;
-  border: 1px solid #c9d8ee;
-  border-radius: 8px;
-  background: #f2f7ff;
+  gap: var(--space-6);
+  padding: var(--space-8) var(--space-10);
+  border: 1px solid var(--color-border-accent);
+  border-radius: var(--radius-8);
+  background: var(--color-slate-25);
 }
 .connection-choice > span {
   align-self: center;
@@ -230,24 +230,24 @@
   justify-items: start;
   gap: 0;
   min-width: 9rem;
-  padding: 4px 12px;
+  padding: var(--space-4) var(--space-12);
   text-align: left;
 }
 .connection-choice small {
-  color: #50617a;
-  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-750);
   font-weight: 400;
 }
 .connection-choice .link-button {
   align-self: center;
 }
 .communication .connection-form {
-  gap: 8px;
-  margin-bottom: 8px;
-  padding: 10px 12px;
-  border: 1px solid #d5dfeb;
-  border-radius: 8px;
-  background: #f6f9fd;
+  gap: var(--space-8);
+  margin-bottom: var(--space-8);
+  padding: var(--space-10) var(--space-12);
+  border: 1px solid var(--color-slate-122);
+  border-radius: var(--radius-8);
+  background: var(--color-slate-22-b);
 }
 .connection-type[hidden] {
   display: none;
@@ -257,19 +257,19 @@
 }
 .communication .connection-fields {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
-  gap: 6px 10px;
+  gap: var(--space-6) var(--space-10);
 }
 .communication .connection-field {
-  gap: 2px;
-  font-size: 0.85rem;
+  gap: var(--space-2);
+  font-size: var(--font-size-850);
 }
 .communication .connection-form input,
 .communication .connection-form select,
 .communication .connection-form button {
   min-height: 30px;
-  padding-top: 2px;
-  padding-bottom: 2px;
-  font-size: 0.9rem;
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+  font-size: var(--font-size-900);
 }
 .communication .connection-field input,
 .communication .connection-field select {
@@ -277,52 +277,52 @@
   box-sizing: border-box;
 }
 .connection-advanced {
-  margin: 8px 0;
+  margin: var(--space-8) 0;
 }
 .connection-advanced summary {
   cursor: pointer;
-  color: #50617a;
-  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-850);
 }
 .connection-advanced .hint {
-  margin: 4px 0 6px;
+  margin: var(--space-4) 0 var(--space-6);
 }
 .import-problems {
   margin: 0;
-  padding-left: 18px;
-  color: #b42318;
-  font-size: 0.85rem;
+  padding-left: var(--space-18);
+  color: var(--color-alarm);
+  font-size: var(--font-size-850);
 }
 .template-editor {
   display: grid;
-  gap: 8px;
+  gap: var(--space-8);
 }
 .template-head {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 12px;
+  gap: var(--space-6) var(--space-12);
 }
 .template-head label {
   display: grid;
-  gap: 2px;
-  font-size: 0.85rem;
+  gap: var(--space-2);
+  font-size: var(--font-size-850);
 }
 .template-points th,
 .template-points td {
-  padding: 4px 6px;
+  padding: var(--space-4) var(--space-6);
 }
 .file-button {
   display: inline-flex;
   align-items: center;
-  padding: 0 12px;
+  padding: 0 var(--space-12);
   min-height: 32px;
-  border: 1px solid #c5d0de;
-  border-radius: 6px;
-  background: white;
+  border: 1px solid var(--color-slate-178);
+  border-radius: var(--radius-6);
+  background: var(--color-white);
   cursor: pointer;
 }
 .file-button:focus-within {
-  outline: 2px solid #2063b9;
+  outline: 2px solid var(--color-primary);
 }
 .file-button input {
   position: absolute;
@@ -336,26 +336,26 @@
 .import-grid {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 8px 12px;
+  gap: var(--space-8) var(--space-12);
   align-items: center;
-  margin: 8px 0;
+  margin: var(--space-8) 0;
 }
 .import-grid > span {
-  color: #50617a;
-  font-size: 0.9rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-900);
 }
 .import-grid .hint {
-  margin: 4px 0 0;
-  font-size: 0.85rem;
-  color: #50617a;
+  margin: var(--space-4) 0 0;
+  font-size: var(--font-size-850);
+  color: var(--color-text-muted);
 }
 .import-inline {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 10px;
+  gap: var(--space-6) var(--space-10);
   align-items: center;
 }
 .import-summary {
-  margin: 6px 0;
-  font-size: 0.9rem;
+  margin: var(--space-6) 0;
+  font-size: var(--font-size-900);
 }

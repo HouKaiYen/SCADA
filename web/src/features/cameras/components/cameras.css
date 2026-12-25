@@ -6,40 +6,40 @@
   pointer-events: none;
 }
 .camera-plan__coverage path {
-  fill: #77b6ef33;
-  stroke: #1764a5;
+  fill: var(--color-blue-298-a20);
+  stroke: var(--color-blue-631);
   stroke-width: 2;
 }
 .camera-plan__coverage line {
-  stroke: #1764a5;
+  stroke: var(--color-blue-631);
   stroke-width: 3;
   stroke-dasharray: 10 8;
 }
 .camera-plan__coverage [data-selected='true'] path {
-  fill: #77b6ef88;
+  fill: var(--color-blue-298-a53);
   stroke-width: 5;
 }
 .camera-plan__coverage [data-offline='true'] path {
-  fill: #8191a522;
-  stroke: #8191a5;
+  fill: var(--color-slate-424-a13);
+  stroke: var(--color-slate-424);
   stroke-dasharray: 10 8;
 }
 .camera-plan__coverage [data-offline='true'] line {
-  stroke: #8191a5;
+  stroke: var(--color-slate-424);
 }
 .camera-fields label {
   display: grid;
-  gap: 4px;
+  gap: var(--space-4);
   min-width: 0;
 }
 .camera-fields fieldset {
   display: grid;
-  gap: 8px;
+  gap: var(--space-8);
   min-width: 0;
   margin: 0;
-  padding: 10px 12px;
-  border: 1px solid #dbe3ee;
-  border-radius: 8px;
+  padding: var(--space-10) var(--space-12);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-8);
 }
 .camera-fields legend {
   font-weight: 700;
@@ -50,30 +50,30 @@
   box-sizing: border-box;
 }
 .camera-fields input[aria-invalid='true'] {
-  border-color: #b42318;
+  border-color: var(--color-alarm);
 }
 .camera-fields small {
   overflow-wrap: anywhere;
 }
 .camera-fields__error {
   margin: 0;
-  color: #b42318;
-  font-size: 0.85rem;
+  color: var(--color-alarm);
+  font-size: var(--font-size-850);
 }
 .camera-fields__login {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .camera-feed {
   position: relative;
   overflow: hidden;
   aspect-ratio: 16 / 9;
-  border-radius: 6px;
-  background: #1c2530;
-  color: #fff;
-  font-size: 0.75rem;
+  border-radius: var(--radius-6);
+  background: var(--color-slate-851);
+  color: var(--color-white);
+  font-size: var(--font-size-750);
 }
 .camera-feed video {
   display: block;
@@ -86,15 +86,15 @@
   inset: 0;
   display: grid;
   place-content: center;
-  gap: 4px;
-  padding: 8px;
+  gap: var(--space-4);
+  padding: var(--space-8);
   text-align: center;
 }
 .camera-feed > span {
   position: absolute;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: #000a;
+  padding: 1px var(--space-6);
+  border-radius: var(--radius-4);
+  background: var(--color-gray-1000-a67);
 }
 .camera-feed__name {
   top: 6px;
@@ -105,17 +105,17 @@
   width: min(1200px, calc(100vw - 32px), calc((100dvh - 130px) * 16 / 9));
   max-width: none;
   padding: 0;
-  border: 1px solid #c9d8ee;
-  border-radius: 12px;
+  border: 1px solid var(--color-border-accent);
+  border-radius: var(--radius-12);
   color: inherit;
 }
 .camera-dialog::backdrop {
-  background: #172d4499;
+  background: var(--color-slate-822-a60);
 }
 .camera-dialog__body {
   display: grid;
-  gap: 12px;
-  padding: 16px;
+  gap: var(--space-12);
+  padding: var(--space-16);
 }
 .camera-dialog header {
   display: flex;
@@ -126,5 +126,5 @@
   margin: 0;
 }
 .camera-dialog .camera-feed {
-  font-size: 1rem;
+  font-size: var(--font-size-1000);
 }

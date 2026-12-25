@@ -1,42 +1,42 @@
 .energy {
   display: grid;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .energy__toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
 }
 .energy__toolbar > span {
   margin-left: auto;
-  color: #50617a;
+  color: var(--color-text-muted);
 }
 .energy__cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   align-items: start;
-  gap: 12px;
+  gap: var(--space-12);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .meter-card {
   display: grid;
-  gap: 12px;
-  padding: 16px;
+  gap: var(--space-12);
+  padding: var(--space-16);
 }
 .meter-card header {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-10);
 }
 .meter-card h2 {
   margin: 0;
 }
 .meter-card small {
-  color: #50617a;
+  color: var(--color-text-muted);
 }
 .meter-card .equipment-icon {
   width: 36px;
@@ -45,20 +45,20 @@
 .meter-card dl {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: var(--space-8);
   margin: 0;
 }
 .meter-card dl > div {
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: #f4f7fb;
+  padding: var(--space-8) var(--space-10);
+  border-radius: var(--radius-6);
+  background: var(--color-surface-muted);
 }
 .meter-card dl > div:last-child:nth-child(odd) {
   grid-column: 1 / -1;
 }
 .meter-card dt {
-  color: #50617a;
-  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-850);
 }
 .meter-card dd {
   margin: 0;
@@ -67,16 +67,16 @@
   font-variant-numeric: tabular-nums;
 }
 .meter-card dd small {
-  font-size: 0.8rem;
+  font-size: var(--font-size-800);
   font-weight: 400;
 }
 .energy__hint {
   margin: 0;
-  color: #50617a;
+  color: var(--color-text-muted);
 }
 .energy-card {
   display: grid;
-  gap: 6px;
+  gap: var(--space-6);
   cursor: grab;
   user-select: none;
 }
@@ -87,20 +87,20 @@
   opacity: 0.5;
 }
 .energy-card[data-over] .meter-card {
-  outline: 3px solid #2063b9;
+  outline: 3px solid var(--color-primary);
   outline-offset: 2px;
 }
 .energy-card__tools {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
 }
 .energy-card__tools button {
   min-height: 32px;
 }
 .energy-card__handle {
-  padding: 6px 8px;
-  color: #50617a;
+  padding: var(--space-6) var(--space-8);
+  color: var(--color-text-muted);
   touch-action: none;
 }
 .energy-card__tools a {
@@ -111,7 +111,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: var(--space-8) var(--space-16);
 }
 .shedding__head h2 {
   margin: 0;
@@ -119,12 +119,12 @@
 .shedding__head label {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
 }
 .shedding__hint {
-  margin: 6px 0 8px;
-  color: #50617a;
-  font-size: 0.85rem;
+  margin: var(--space-6) 0 var(--space-8);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-850);
 }
 .shedding__table {
   width: 100%;
@@ -132,14 +132,14 @@
 }
 .shedding__table th,
 .shedding__table td {
-  padding: 4px 8px;
-  border-bottom: 1px solid #e3e9f2;
+  padding: var(--space-4) var(--space-8);
+  border-bottom: 1px solid var(--color-border-subtle);
   text-align: left;
   vertical-align: top;
 }
 .shedding__table thead th {
-  color: #50617a;
-  font-size: 0.82rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-820);
 }
 .shedding__table input[type='number'] {
   width: 5.5em;
@@ -147,7 +147,7 @@
 .shedding__devices {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -155,48 +155,48 @@
 .shedding__devices li {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: #eef2f7;
+  gap: var(--space-4);
+  padding: 1px var(--space-6);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
 }
 .shedding__devices button {
   min-height: 0;
-  padding: 0 4px;
+  padding: 0 var(--space-4);
   border: 0;
   background: transparent;
 }
 .shedding__warn {
-  margin: 8px 0 0;
-  padding: 6px 10px;
-  border: 1px solid #e6cf8e;
-  border-radius: 6px;
-  background: #fff8e1;
+  margin: var(--space-8) 0 0;
+  padding: var(--space-6) var(--space-10);
+  border: 1px solid var(--color-amber-271);
+  border-radius: var(--radius-6);
+  background: var(--color-yellow-59);
 }
 .shedding__problems {
-  margin: 8px 0 0;
-  padding: 6px 10px 6px 26px;
-  border: 1px solid #e3b4b4;
-  border-radius: 6px;
-  background: #fff1f1;
-  color: #8a1f1f;
+  margin: var(--space-8) 0 0;
+  padding: var(--space-6) var(--space-10) var(--space-6) 26px;
+  border: 1px solid var(--color-red-202);
+  border-radius: var(--radius-6);
+  background: var(--color-alarm-bg-light);
+  color: var(--color-red-669);
 }
 
 .virtual__list {
   display: grid;
-  gap: 8px;
-  margin: 0 0 8px;
+  gap: var(--space-8);
+  margin: 0 0 var(--space-8);
   padding: 0;
   list-style: none;
 }
 .virtual__item {
-  padding: 8px;
-  border: 1px solid #e3e9f2;
-  border-radius: 6px;
+  padding: var(--space-8);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-6);
 }
 .virtual__row {
   display: flex;
-  gap: 8px;
+  gap: var(--space-8);
 }
 .virtual__row input {
   flex: 1 1 auto;
@@ -205,32 +205,32 @@
 .virtual__members {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 8px 0 0;
-  padding: 4px 10px 6px;
-  border: 1px solid #e3e9f2;
-  border-radius: 6px;
+  gap: var(--space-4) var(--space-16);
+  margin: var(--space-8) 0 0;
+  padding: var(--space-4) var(--space-10) var(--space-6);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-6);
 }
 .virtual__members legend {
-  padding: 0 4px;
-  color: #50617a;
-  font-size: 0.82rem;
+  padding: 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-820);
 }
 .virtual__members label {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
 }
 .virtual__cards {
-  margin: 12px 0 0;
+  margin: var(--space-12) 0 0;
   padding: 0;
   list-style: none;
 }
 
 .energy-card__display {
-  margin: 0 0 6px;
-  color: #50617a;
-  font-size: 0.85rem;
+  margin: 0 0 var(--space-6);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-850);
 }
 .energy-card__display summary {
   cursor: pointer;
@@ -238,33 +238,33 @@
 .energy-card__display-items {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
-  padding: 6px 0 2px;
+  gap: var(--space-4) var(--space-14);
+  padding: var(--space-6) 0 var(--space-2);
 }
 .energy-card__display-items label {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-4);
 }
 
 .shedding__shared {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
-  margin: 0 0 8px;
-  padding: 4px 10px 6px;
-  border: 1px solid #e3e9f2;
-  border-radius: 6px;
+  gap: var(--space-6) var(--space-16);
+  margin: 0 0 var(--space-8);
+  padding: var(--space-4) var(--space-10) var(--space-6);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-6);
 }
 .shedding__shared legend {
-  padding: 0 4px;
-  color: #50617a;
-  font-size: 0.82rem;
+  padding: 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-820);
 }
 .shedding__shared label {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
 }
 .shedding__text {
   min-width: 14em;

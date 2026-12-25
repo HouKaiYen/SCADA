@@ -1,36 +1,36 @@
 .comm-status h2 {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-8);
 }
 .comm-status__summary {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 10px;
+  gap: var(--space-8);
+  margin: 0 0 var(--space-10);
   font-weight: 700;
 }
 .comm-status__summary span {
-  border-radius: 6px;
-  padding: 4px 12px;
-  background: #e7edf4;
-  color: #34465c;
+  border-radius: var(--radius-6);
+  padding: var(--space-4) var(--space-12);
+  background: var(--color-slate-69);
+  color: var(--color-slate-718);
 }
 .comm-status__summary [data-state='normal'] {
-  background: #e3f4ea;
-  color: #1f7a4d;
+  background: var(--color-green-76);
+  color: var(--color-green-700);
 }
 .comm-status__summary [data-state='abnormal'] {
-  background: #fde8e6;
-  color: #b42318;
+  background: var(--color-red-53);
+  color: var(--color-alarm);
 }
 .comm-status .danger {
-  border-color: #c62828;
-  color: #b71c1c;
-  background: white;
+  border-color: var(--color-alarm-accent);
+  color: var(--color-red-586);
+  background: var(--color-white);
 }
 .comm-status__error {
-  margin: 10px 0 0;
-  font-size: 0.85rem;
-  color: #b42318;
+  margin: var(--space-10) 0 0;
+  font-size: var(--font-size-850);
+  color: var(--color-alarm);
 }
 .comm-list,
 .comm-group ul {
@@ -39,46 +39,46 @@
   padding: 0;
 }
 .comm-group {
-  margin-bottom: 8px;
-  border: 1px solid #d5dde6;
-  border-radius: 6px;
+  margin-bottom: var(--space-8);
+  border: 1px solid var(--color-slate-131);
+  border-radius: var(--radius-6);
   overflow: hidden;
 }
 .comm-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
-  padding: 6px 10px;
-  border-top: 1px solid #eef2f6;
+  gap: var(--space-4) var(--space-12);
+  padding: var(--space-6) var(--space-10);
+  border-top: 1px solid var(--color-slate-51);
 }
 .comm-group > ul > .comm-row:first-child {
   border-top: 0;
-  background: #f5f8fb;
+  background: var(--color-slate-27);
 }
 .comm-group .comm-row[data-kind='module'] {
   padding-left: 28px;
 }
 .comm-row[data-state='abnormal'] {
-  background: #fde8e6;
-  color: #7a1a12;
+  background: var(--color-red-53);
+  color: var(--color-red-725);
 }
 .comm-row[data-state='disabled'] {
-  color: #6b7785;
+  color: var(--color-slate-529);
 }
 .comm-row__state {
   flex: 0 0 5.5rem;
   font-weight: 700;
 }
 .comm-row[data-state='abnormal'] .comm-row__state {
-  color: #b42318;
+  color: var(--color-alarm);
 }
 .comm-row__name {
   flex: 1 1 180px;
   min-width: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 8px;
+  gap: var(--space-2) var(--space-8);
   align-items: baseline;
   overflow-wrap: anywhere;
 }
@@ -89,8 +89,8 @@
   flex: 1 1 170px;
   display: flex;
   flex-wrap: wrap;
-  gap: 0 12px;
-  font-size: 0.85rem;
+  gap: 0 var(--space-12);
+  font-size: var(--font-size-850);
 }
 .comm-row__action {
   flex: 0 0 auto;

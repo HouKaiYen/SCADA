@@ -1,7 +1,7 @@
 .realtime-status {
-  border-radius: 5px;
-  padding: 2px 8px;
-  background: #fff3df;
-  color: #8a4b00;
-  font-size: 0.85rem;
+  border-radius: var(--radius-5);
+  padding: var(--space-2) var(--space-8);
+  background: var(--color-amber-63);
+  color: var(--color-warning-text);
+  font-size: var(--font-size-850);
 }
