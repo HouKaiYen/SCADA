@@ -362,4 +362,77 @@ describe('排程頁', () => {
     await waitFor(() => expect(deleted).toBe(1));
     confirm.mockRestore();
   });
+
+  it('清單的開關停用排程並顯示結果', async () => {
+    stored = [item(2)];
+    let sent: unknown;
+    server.use(
+      http.patch(url('/api/control/schedules/s1'), async ({ request }) => {
+        sent = await request.json();
+        stored = [{ ...item(3), enabled: false, next: null }];
+        return HttpResponse.json({ revision: 3 });
+      }),
+    );
+    open();
+    fireEvent.click(await screen.findByRole('switch'));
+    expect(await screen.findByText('已停用「公共區照明」。')).toBeTruthy();
+    expect(sent).toEqual({ enabled: false });
+    expect(await screen.findByText('停用')).toBeTruthy();
+  });
+
+  it('用子系統篩選清單並顯示筆數', async () => {
+    const other = item(1);
+    const fan = {
+      ...other,
+      id: 's2',
+      draft: {
+        ...definition('07:00'),
+        targets: [{ pointId: 'fan', kind: 'control' }],
+      },
+      published: null,
+      targets: [
+        {
+          ...other.targets[0],
+          pointId: 'fan',
+          name: '排風機－啟停',
+          subsystemId: 'hvac',
+          pageId: 'p2',
+        },
+      ],
+      next: null,
+    };
+    fan.draft.name = '排風排程';
+    stored = [item(2), fan];
+    server.use(
+      http.get(url('/api/screens/:screen/snapshot'), () =>
+        HttpResponse.json({
+          equipment: [
+            {
+              id: 'e1',
+              name: '公共照明',
+              subsystemId: 'lighting',
+              pageId: 'p1',
+              points: [{ id: 'light', name: '迴路 1', writable: true }],
+            },
+            {
+              id: 'e2',
+              name: '排風機',
+              subsystemId: 'hvac',
+              pageId: 'p2',
+              points: [{ id: 'fan', name: '啟停', writable: true }],
+            },
+          ],
+          samples: [],
+        }),
+      ),
+    );
+    open();
+    expect(await screen.findByText('2 / 2 筆')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('子系統'), {
+      target: { value: 'hvac' },
+    });
+    expect(screen.getByText('1 / 2 筆')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '公共區照明' })).toBeNull();
+    expect(screen.getByRole('button', { name: '排風排程' })).toBeTruthy();
+  });
 });
