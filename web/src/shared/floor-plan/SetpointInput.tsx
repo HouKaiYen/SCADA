@@ -31,6 +31,16 @@ export function SetpointInput({
     number.toFixed(Math.max(0, Math.min(decimals, 6)));
   const [draft, setDraft] = useState(() => format(value));
   const [sent, setSent] = useState<number>();
+  const [current, setCurrent] = useState(value);
+  // 目前設定在別處改變時，沒有正在調整的輸入跟著更新，避免留下會送出舊值的按鈕
+  if (value !== current) {
+    setCurrent(value);
+    const adjusting =
+      draft !== format(current) &&
+      (sent === undefined || draft !== format(sent));
+    if (!adjusting) setDraft(format(value));
+    if (sent !== value) setSent(undefined);
+  }
   const result = evaluateDraft(draft, value, decimals, { min, max });
   const name = code ? `${label} ${code}` : label;
 
