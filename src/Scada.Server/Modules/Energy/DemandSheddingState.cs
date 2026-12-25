@@ -8,7 +8,7 @@ internal sealed record DemandStageState(int Stage, DateTime? ShedAt);
 internal sealed record DemandCommandView(Guid EquipmentId, string EquipmentName, string Result, string? Reason,
     string? Feedback);
 
-internal sealed record DemandEventView(int Stage, string Direction, DateTime At, double DemandKw,
+internal sealed record DemandEventView(int Stage, string Direction, DateTime At, double? DemandKw,
     DemandCommandView[] Commands);
 
 /// <summary>DemandKw 為 null 代表目前讀不到需量；Events 由新到舊。</summary>

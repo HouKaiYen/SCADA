@@ -1712,6 +1712,31 @@
         }
       }
     },
+    "/api/energy/demand-shedding/load-switches": {
+      "get": {
+        "tags": [
+          "DemandShedding"
+        ],
+        "parameters": [
+          {
+            "name": "equipmentId",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/energy/demand-shedding/previews": {
       "post": {
         "tags": [
@@ -1839,6 +1864,36 @@
             "application/*+json": {
               "schema": {
                 "$ref": "#/components/schemas/DemandSettingsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "DemandShedding"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemandSwitchInput"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemandSwitchInput"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemandSwitchInput"
               }
             }
           },
@@ -5464,6 +5519,55 @@
               "null",
               "string"
             ]
+          },
+          "switchPoints": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DemandSwitchPoint"
+            }
+          }
+        }
+      },
+      "DemandSwitchInput": {
+        "required": [
+          "revision",
+          "enabled"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "enabled": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "DemandSwitchPoint": {
+        "required": [
+          "equipmentId",
+          "pointId"
+        ],
+        "type": "object",
+        "properties": {
+          "equipmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pointId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },

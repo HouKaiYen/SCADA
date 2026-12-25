@@ -34,4 +34,7 @@ internal sealed class DemandSheddingDevice
     public Guid EquipmentId { get; init; }
     public int Stage { get; set; }
     public int Position { get; set; }
+
+    /// <summary>工程人員指定的啟停點；null 代表自動判斷。</summary>
+    public Guid? SwitchPointId { get; set; }
 }

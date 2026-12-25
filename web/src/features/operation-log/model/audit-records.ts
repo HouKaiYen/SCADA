@@ -130,6 +130,8 @@ const operationNames: Record<string, string> = {
   'alarm.acknowledge': '警報確認',
   'alarm.reactions.save': '警報反應儲存',
   'energy.demand-shedding-settings': '需量卸載設定儲存',
+  'energy.demand-shedding-enable': '啟用需量卸載',
+  'energy.demand-shedding-disable': '停用需量卸載',
   'energy.meter-settings': '水電表設定儲存',
   'energy.sampling-defaults': '水電表儲存週期預設值儲存',
   'energy.virtual-meter-settings': '虛擬電表儲存',

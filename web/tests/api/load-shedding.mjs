@@ -18,13 +18,14 @@ async function until(read, message, seconds = 40) {
   }
 }
 
-async function setUp(client, url, administrator) {
+/** label 區分同一資料庫中先後建立的兩組設備。 */
+async function setUp(client, url, administrator, label = 'LS') {
   const context = await energyContext(client, url, administrator);
   const { send, status, ok, read, addEquipment } = context;
   const slave = startSlave();
   await once(slave.server, 'listening');
   const connection = await addConnection(client, slave.server.address().port, 500);
-  const power = await addModule(client, connection, 1, 'LS-METER', [0], false);
+  const power = await addModule(client, connection, 1, `${label}-METER`, [0], false);
   const meter = await addEquipment('LS 電表');
   const powerPoint = crypto.randomUUID();
   await ok(await send('PUT', `/api/equipment/${meter}/points`, {
@@ -37,14 +38,14 @@ async function setUp(client, url, administrator) {
   }));
   const virtualMeter = crypto.randomUUID();
   await ok(await send('PUT', `/api/virtual-meters/${virtualMeter}`,
-    { revision: 0, name: 'LS 總表', memberIds: [meter] }));
+    { revision: 0, name: `${label} 總表`, memberIds: [meter] }));
 
   const { rows: [io] } = await client.query(`
     WITH device AS (
-      INSERT INTO scada_devices (category_code, name, protocol) VALUES ('communication-module', 'LS-IO', 'modbus') RETURNING id
+      INSERT INTO scada_devices (category_code, name, protocol) VALUES ('communication-module', $2, 'modbus') RETURNING id
     ), settings AS (
       INSERT INTO scada_modbus_devices (device_id, connection_id, transport, unit_id) SELECT id, $1, 'tcp', 2 FROM device
-    ) SELECT id FROM device`, [connection]);
+    ) SELECT id FROM device`, [connection, `${label}-IO`]);
   // 四台空調各一個啟停點：第 2 台原本就停止，第 4 台寫入會失敗
   const loads = [];
   for (const [coil, running] of [[0, true], [1, false], [2, true], [3, true]]) {
@@ -63,6 +64,21 @@ async function setUp(client, url, administrator) {
     loads.push({ equipment, point, coil });
   }
   slave.failing.add(3);
+  // 有兩個啟停點、分不出該用哪一個的設備
+  const ambiguous = { equipment: await addEquipment('LS 雙啟停'), points: [], coils: [4, 5] };
+  const choices = [];
+  for (const coil of ambiguous.coils) {
+    slave.coils.set(coil, true);
+    const { rows: [address] } = await client.query(`
+      WITH point AS (INSERT INTO scada_points (device_id, name, enabled) VALUES ($1, $2, false) RETURNING id)
+      INSERT INTO scada_modbus_points (point_id, area, address) SELECT id, 'coil', $3 FROM point RETURNING point_id`,
+    [io.id, `LS coil ${coil}`, coil]);
+    ambiguous.points.push(crypto.randomUUID());
+    choices.push({ id: ambiguous.points.at(-1), name: `啟停 ${coil}`, addressId: address.point_id, decode: { mode: 'direct' },
+      writable: true, feedbackTimeoutMs: 3000 });
+  }
+  await ok(await send('PUT', `/api/equipment/${ambiguous.equipment}/points`,
+    { revision: 0, runPointId: null, cardRows: [], points: choices }));
   // 沒有任何點位的設備：找不到啟停點，只記錄
   const unswitched = await addEquipment('LS 空調 無啟停點');
   await status(200, await send('GET', `${root}/settings`));
@@ -79,17 +95,23 @@ async function setUp(client, url, administrator) {
   const alarms = async () => (await client.query(`
     SELECT alarm_text AS text, level, recovered_at IS NOT NULL AS recovered FROM scada_alarm_events
     WHERE alarm_text LIKE 'LS %' ORDER BY raised_at, alarm_text`)).rows;
+  /** 介面規定至少 60 秒；測試直接縮短資料庫中的延遲，避免久等。 */
+  const shorten = (seconds = delaySec) =>
+    client.query('UPDATE scada_demand_shedding_settings SET delay_sec = $1', [seconds]);
   const settings = async change => {
     const current = await read(`${root}/settings`);
-    return ok(await send('PUT', `${root}/settings`, {
+    const response = await send('PUT', `${root}/settings`, {
       revision: current.revision, enabled: true, stageCount: 2, sourceId: virtualMeter, contractKw: 500,
-      thresholdKw: 450, delaySec, restoreBelowKw: 400, restoreDelaySec: delaySec,
+      thresholdKw: 450, delaySec: 60, restoreBelowKw: 400, restoreDelaySec: delaySec,
       stages: [
         { deviceIds: [loads[0].equipment, loads[1].equipment], estimatedKw: 30, alarmLevel: '提示', alarmText: 'LS 第一階段' },
         { deviceIds: [loads[2].equipment, loads[3].equipment, unswitched], estimatedKw: 40, alarmLevel: '一般', alarmText: 'LS 第二階段' },
       ],
       ...change,
-    }));
+    });
+    if (response.status !== 200) return response.json();
+    await shorten();
+    return response.json();
   };
   /** 重新啟動後原登入不能再寫入，清理直接改資料庫；測試資料庫每次重建。 */
   const close = async () => {
@@ -100,7 +122,7 @@ async function setUp(client, url, administrator) {
     await client.query('UPDATE scada_modbus_connections SET enabled = false WHERE id = $1', [connection]);
     slave.server.close();
   };
-  return { context, slave, connection, power, loads, demand, state, settled, writesTo, waitDemand, alarms, settings, close };
+  return { context, slave, connection, power, loads, ambiguous, demand, state, settled, writesTo, waitDemand, alarms, settings, shorten, close };
 }
 
 async function verifyShedding(client, url, administrator, plant) {
@@ -158,10 +180,10 @@ async function verifyShedding(client, url, administrator, plant) {
   assert.equal(slave.writes.length, writes);
   assert.deepEqual((await state()).stages.map(stage => stage.shedAt !== null), [true, true]);
 
-  // 停用與改設定不下命令，狀態保留
-  await settings({ enabled: false });
-  await settings({ enabled: false, delaySec: delaySec + 1 });
+  // 改設定不下命令，狀態保留
+  await settings({ restoreDelaySec: delaySec + 1 });
   assert.equal(slave.writes.length, writes);
+  assert.deepEqual((await state()).stages.map(stage => stage.shedAt !== null), [true, true]);
 
   // 第 2 階段的設備被人操作過：復歸時維持現狀並記錄原因；依相反順序復歸
   await ok(await send('POST', `/api/points/${second.point}/commands`, { value: 0 }));
@@ -187,7 +209,84 @@ async function verifyShedding(client, url, administrator, plant) {
   console.log('PASS: energy-management / load shedding controls devices by actual demand, with stage alarms');
 }
 
+/** 停用即結束卸載：設備維持停止、警報解除，重新啟用後不接續。 */
+async function verifyDisabling(plant) {
+  const { context: { send, ok, read }, slave, loads: [first], demand, state, writesTo, waitDemand, alarms } = plant;
+  const toggle = async enabled => ok(await send('PATCH', `${root}/settings`,
+    { revision: (await read(`${root}/settings`)).revision, enabled }));
+  await plant.settings({});
+  demand(470);
+  await until(() => writesTo(first.coil).at(-1) === 0, '第 1 階段應卸載');
+  demand(440);
+  await waitDemand(440);
+  await plant.settled();
+  const writes = slave.writes.length;
+  await toggle(false);
+  await until(async () => (await state()).stages.every(stage => stage.shedAt === null), '停用後應結束卸載');
+  const [ended] = (await state()).events;
+  assert.deepEqual([ended.direction, ended.stage, ended.commands.map(command => command.result)],
+    ['end', 1, ['skipped', 'skipped']]);
+  assert.match(ended.commands[0].reason, /停用/);
+  await until(async () => (await alarms()).every(alarm => alarm.recovered), '停用後應解除階段警報');
+  demand(100);
+  await plant.shorten(60);
+  await toggle(true);
+  await plant.shorten();
+  await waitDemand(100);
+  await sleep((delaySec + 2) * 1000);
+  assert.equal(slave.writes.length, writes, '重新啟用後不自動啟動先前停下的設備');
+  assert.equal(slave.coils.get(first.coil), false);
+  await ok(await send('POST', `/api/points/${first.point}/commands`, { value: 1 }));
+  console.log('PASS: energy-management / disabling load shedding ends shed stages without commands');
+}
+
+/** 啟停點分不出來時要指定；減少階段數後，多出的階段依條件復歸。 */
+async function verifySwitchPointsAndFewerStages(plant) {
+  const { context: { read }, slave, loads: [first, stopped], ambiguous, demand, state, settings, writesTo, waitDemand } = plant;
+  const stage = (deviceIds, switchPoints) =>
+    ({ deviceIds, switchPoints, estimatedKw: 30, alarmLevel: '一般', alarmText: 'LS 三階段' });
+  const three = chosen => ({ stageCount: 3, stages: [stage([stopped.equipment]),
+    stage([ambiguous.equipment], chosen), stage([first.equipment])] });
+  const listed = await read(`${root}/load-switches?equipmentId=${ambiguous.equipment}&equipmentId=${first.equipment}`);
+  assert.deepEqual(listed.map(item => [item.equipmentId, item.pointId, item.points.map(point => point.pointId).sort()]),
+    [[ambiguous.equipment, null, [...ambiguous.points].sort()], [first.equipment, first.point, [first.point]]]);
+  assert.ok((await settings(three())).errors['stages[1].switchPoints']);
+  assert.ok((await settings(three([{ equipmentId: ambiguous.equipment, pointId: first.point }]))).errors['stages[1].switchPoints']);
+  const chosen = [{ equipmentId: ambiguous.equipment, pointId: ambiguous.points[1] }];
+  assert.deepEqual((await settings(three(chosen))).stages[1].switchPoints, chosen);
+
+  demand(700);
+  await until(async () => (await state()).stages.every(item => item.shedAt !== null), '三個階段都應卸載');
+  await plant.settled();
+  assert.deepEqual([writesTo(ambiguous.coils[0]), writesTo(ambiguous.coils[1])], [[], [0]], '只使用指定的啟停點');
+  const writes = slave.writes.length;
+  await settings({ stageCount: 2, stages: three(chosen).stages.slice(0, 2) });
+  await sleep((delaySec + 2) * 1000);
+  assert.equal(slave.writes.length, writes);
+  assert.deepEqual((await state()).stages.map(item => item.shedAt !== null), [true, true, true]);
+  demand(100);
+  await waitDemand(100);
+  await until(async () => (await state()).stages.length === 2, '第 3 階段復歸後應移除');
+  await until(async () => (await state()).stages.every(item => item.shedAt === null), '其餘階段應復歸');
+  await plant.settled();
+  assert.equal(writesTo(first.coil).at(-1), 1);
+  assert.deepEqual(writesTo(ambiguous.coils[1]), [0, 1]);
+  console.log('PASS: energy-management / chosen switch points and removed stages restore by demand');
+}
+
 export const scenario = [{
+  name: 'load-shedding-decisions',
+  order: 1090,
+  run: async ({ url, administrator, client }) => {
+    const plant = await setUp(client, url, administrator, 'LD');
+    try {
+      await verifyDisabling(plant);
+      await verifySwitchPointsAndFewerStages(plant);
+    } finally {
+      await plant.close();
+    }
+  },
+}, {
   name: 'load-shedding',
   order: 1100,
   run: async ({ url, administrator, client, shared }) => {
@@ -196,7 +295,7 @@ export const scenario = [{
     await verifyShedding(client, url, administrator, plant);
     // 留下「第 1 階段已卸載」給重新啟動後的情境
     plant.demand(470);
-    await until(() => plant.writesTo(plant.loads[0].coil).length === 3, '再次卸載第 1 階段');
+    await until(() => plant.writesTo(plant.loads[0].coil).at(-1) === 0, '再次卸載第 1 階段');
     plant.demand(440);
     await plant.waitDemand(440);
   },
@@ -217,7 +316,7 @@ export const scenario = [{
       assert.deepEqual(await shedStages(), [1]);
       assert.equal((await alarms()).filter(alarm => !alarm.recovered).length, 1);
       demand(100);
-      await until(() => writesTo(loads[0].coil).length === 4, '重新啟動後接著復歸');
+      await until(() => slave.writes.length === writes + 1, '重新啟動後接著復歸');
       assert.equal(writesTo(loads[0].coil).at(-1), 1);
       await until(async () => (await alarms()).every(alarm => alarm.recovered), '復歸後解除警報');
       assert.deepEqual(await shedStages(), []);
