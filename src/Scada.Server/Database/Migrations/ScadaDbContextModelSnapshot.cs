@@ -236,6 +236,13 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("address")
                         .HasComment("IPv4 位址");
 
+                    b.Property<bool>("Enabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("enabled")
+                        .HasComment("是否啟用輪詢；停用時採集不讀取此設備，其點位品質為已停用");
+
                     b.Property<int>("Port")
                         .HasColumnType("integer")
                         .HasColumnName("port")

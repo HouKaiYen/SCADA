@@ -21,6 +21,8 @@ internal sealed class BacnetDeviceConfiguration : IEntityTypeConfiguration<Bacne
             .HasComment("IPv4 位址");
         entity.Property(item => item.Port).HasColumnName("port")
             .HasComment("UDP 埠號，1–65535");
+        entity.Property(item => item.Enabled).HasColumnName("enabled").HasDefaultValue(true)
+            .HasComment("是否啟用輪詢；停用時採集不讀取此設備，其點位品質為已停用");
         entity.ToTable(table => table.HasComment("BACnet/IP 設備的連線位址"));
     }
 }

@@ -1,8 +1,8 @@
 import { api, send } from '@/shared/api';
-import { parseStatus, type ServerConnection } from '../model/comm-status';
+import { parseStatus, type CommunicationStatus } from '../model/comm-status';
 
-/** 全部 Modbus 連線與模組的通訊狀態；任何已登入者可讀。 */
-export async function loadCommunicationStatus(): Promise<ServerConnection[]> {
+/** 全部 Modbus 連線、模組與 BACnet 設備的通訊狀態；任何已登入者可讀。 */
+export async function loadCommunicationStatus(): Promise<CommunicationStatus> {
   return parseStatus(await send(api.GET('/api/communication-status')));
 }
 
@@ -10,6 +10,16 @@ export async function loadCommunicationStatus(): Promise<ServerConnection[]> {
 export async function setConnectionEnabled(id: string, enabled: boolean) {
   await send(
     api.PATCH('/api/communication-status/connections/{id}', {
+      params: { path: { id } },
+      body: { enabled },
+    }),
+  );
+}
+
+/** 停用或恢復 BACnet 設備。 */
+export async function setBacnetDeviceEnabled(id: string, enabled: boolean) {
+  await send(
+    api.PATCH('/api/communication-status/bacnet-devices/{id}', {
       params: { path: { id } },
       body: { enabled },
     }),

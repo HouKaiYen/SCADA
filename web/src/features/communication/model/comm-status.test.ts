@@ -6,11 +6,11 @@ import {
   reasonText,
   summarize,
   type CommReason,
+  type ServerBacnetDevice,
   type CommState,
   type ServerConnection,
   type ServerModule,
 } from './comm-status';
-import type { BacnetDevice } from './address';
 
 const mod = (
   id: string,
@@ -47,13 +47,20 @@ const tcp = (
   modules,
   ...extra,
 });
-const bacnet = (id: string): BacnetDevice => ({
+const bacnet = (
+  id: string,
+  extra: Partial<ServerBacnetDevice> = {},
+): ServerBacnetDevice => ({
   id,
-  protocol: 'bacnetIp',
   name: `BACnet ${id}`,
   host: '10.0.0.9',
   port: 47808,
-  online: true,
+  enabled: true,
+  state: 'unknown',
+  reason: null,
+  since: null,
+  lastSuccessAt: null,
+  ...extra,
 });
 
 describe('異常原因文字', () => {
@@ -111,7 +118,7 @@ describe('伺服器回應解析', () => {
           ],
         },
       ],
-    });
+    }).connections;
     expect(connection).toMatchObject({
       transport: 'rtu',
       serialPort: 'COM3',
@@ -125,11 +132,19 @@ describe('伺服器回應解析', () => {
   });
 
   it('格式不符時視為沒有資料，未知狀態以狀態未知處理', () => {
-    expect(parseStatus(null)).toEqual([]);
-    expect(parseStatus({ connections: 'x' })).toEqual([]);
+    expect(parseStatus(null)).toEqual({ connections: [], bacnetDevices: [] });
+    expect(parseStatus({ connections: 'x' }).connections).toEqual([]);
+    expect(
+      parseStatus({ bacnetDevices: [{ id: 'b', reason: { kind: 'timeout' } }] })
+        .bacnetDevices[0],
+    ).toMatchObject({
+      state: 'unknown',
+      enabled: true,
+      reason: { kind: 'timeout' },
+    });
     const [connection] = parseStatus({
       connections: [{ id: 'c', state: 'weird', modules: [{ id: 'm' }] }],
-    });
+    }).connections;
     expect(connection.state).toBe('unknown');
     expect(connection.modules[0].state).toBe('unknown');
   });
@@ -199,27 +214,28 @@ describe('通訊狀態列', () => {
     expect(row.lockedByParent).toBe(false);
   });
 
-  it.each([
-    ['online', 'normal', null],
-    ['partial', 'abnormal', '部分物件讀取失敗'],
-    ['offline', 'abnormal', '設備沒有回應'],
-    ['noData', 'unknown', null],
-  ] as const)('BACnet 設備狀態 %s 顯示為 %s', (status, state, reason) => {
-    expect(buildRows([], [{ ...bacnet('b1'), status }])[0]).toMatchObject({
-      state,
-      reason,
-    });
-  });
-
-  it('BACnet 設備單獨成列，沒有讀值時為未知且不能停用', () => {
-    const rows = buildRows([], [bacnet('b1')]);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({
-      kind: 'bacnet',
-      state: 'unknown',
-      switchable: false,
-    });
-    expect(rows[0].modules).toEqual([]);
+  it('BACnet 設備單獨成列，顯示位址、原因與時間', () => {
+    const rows = buildRows(
+      [],
+      [
+        bacnet('b1', {
+          state: 'abnormal',
+          reason: { kind: 'deviceError' },
+          since: '2026-12-25T01:00:00Z',
+        }),
+      ],
+    );
+    expect(rows).toEqual([
+      expect.objectContaining({
+        kind: 'bacnet',
+        detail: 'BACnet 10.0.0.9:47808',
+        state: 'abnormal',
+        reason: '設備回應錯誤',
+        since: '2026-12-25T01:00:00Z',
+        lockedByParent: false,
+        modules: [],
+      }),
+    ]);
   });
 
   it('異常的連線與模組排在最前面，已停用排最後', () => {

@@ -38,8 +38,9 @@ internal sealed class AuditTargetNames(IEnumerable<IAuditTargetNameSource> sourc
         "equipment.update" or "equipment.delete" or "equipment.points.publish" or "energy.meter-settings"
             or "camera.elevator-save" => AuditTargetKind.Equipment,
         "camera.save" or "camera.delete" => AuditTargetKind.Camera,
-        "acquisition.bacnetDevice.update" or "acquisition.bacnetDevice.delete" or "acquisition.bacnetObject.create" =>
-            AuditTargetKind.BacnetDevice,
+        "acquisition.bacnetDevice.update" or "acquisition.bacnetDevice.delete" or "acquisition.bacnetObject.create"
+            or "acquisition.bacnetDevice.disable" or "acquisition.bacnetDevice.enable"
+            or "acquisition.bacnetDevice.availability" => AuditTargetKind.BacnetDevice,
         "acquisition.bacnetObject.update" or "acquisition.bacnetObject.delete" => AuditTargetKind.BacnetObject,
         "energy.virtual-meter-settings" or "energy.virtual-meter-delete" => AuditTargetKind.VirtualMeter,
         "point.decode" or "point.rebind" or "control.execute" or "control.arming" or "control.release" => AuditTargetKind.Point,

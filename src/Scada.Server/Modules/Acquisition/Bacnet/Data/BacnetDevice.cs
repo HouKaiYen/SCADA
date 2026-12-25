@@ -2,4 +2,8 @@ using System.Net;
 
 namespace Scada.Server.Modules.Acquisition.Bacnet;
 
-internal sealed record BacnetDevice(Guid DeviceId, IPAddress Address, int Port);
+internal sealed record BacnetDevice(Guid DeviceId, IPAddress Address, int Port)
+{
+    /// <summary>停用時採集不讀取此設備。</summary>
+    public bool Enabled { get; init; } = true;
+}

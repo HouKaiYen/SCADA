@@ -27,6 +27,7 @@ internal sealed partial class SamplingWorker(
 
     private sealed record BacnetTarget(BacnetDevice Device, BacnetPoint Point, PointSample? Previous)
     {
+        public bool Disabled => !Device.Enabled;
         public object Settings => (Device, Point);
     }
 
@@ -130,7 +131,8 @@ internal sealed partial class SamplingWorker(
                 return (Func<Task<IReadOnlyList<AddressRead>>>)(() => ReadModbusAsync(targets, cancellationToken));
             });
         // 每台 BACnet/IP 設備各自讀取，沒有回應的設備不拖慢其他設備
-        foreach (IGrouping<Guid, BacnetTarget> device in bacnetTargets.GroupBy(item => item.Device.DeviceId))
+        foreach (IGrouping<Guid, BacnetTarget> device in bacnetTargets.Where(item => !item.Disabled)
+            .GroupBy(item => item.Device.DeviceId))
         {
             BacnetTarget[] own = [.. device];
             reads[device.Key] = () => Task.Run<IReadOnlyList<AddressRead>>(
@@ -138,7 +140,7 @@ internal sealed partial class SamplingWorker(
         }
         Dictionary<Guid, object> settings = modbusTargets.Where(target => !target.Disabled)
             .Select(target => (target.Point.PointId, target.Settings))
-            .Concat(bacnetTargets.Select(target => (target.Point.PointId, target.Settings)))
+            .Concat(bacnetTargets.Where(target => !target.Disabled).Select(target => (target.Point.PointId, target.Settings)))
             .ToDictionary(item => item.PointId, item => item.Settings);
         // 讀取期間停用、刪除或改過設定的位址不採用
         HashSet<Guid> fresh = [];
@@ -173,15 +175,19 @@ internal sealed partial class SamplingWorker(
             AddressRead read = latest[pointId];
             rawReadings.Record(pointId, new RawReading(target.Point.Area, target.Point.Address, read.ReadAt,
                 (int?)read.Value, read.Failure));
-            if (!outcomes.TryGetValue(target.Device.DeviceId, out List<ModbusFailure?>? own))
-            {
-                outcomes[target.Device.DeviceId] = own = [];
-            }
-            own.Add(read.Failure);
+            Outcome(target.Device.DeviceId, read.Failure);
         }
         foreach (BacnetTarget target in bacnetTargets)
         {
-            RecordLatest(target.Point.PointId, target.Previous);
+            Guid pointId = target.Point.PointId;
+            if (target.Disabled)
+            {
+                RecordRawReading(pointId, null, target.Previous, DisabledQuality);
+                continue;
+            }
+
+            RecordLatest(pointId, target.Previous);
+            if (fresh.Contains(pointId)) Outcome(target.Device.DeviceId, latest[pointId].Failure);
         }
 
         DateTime finishedAt = clock.GetUtcNow().UtcDateTime;
@@ -189,7 +195,8 @@ internal sealed partial class SamplingWorker(
         {
             health.Record(moduleId, results, finishedAt);
         }
-        health.Forget([.. modbusTargets.Select(target => target.Device.DeviceId).Distinct()]);
+        health.Forget([.. modbusTargets.Select(target => target.Device.DeviceId)
+            .Concat(bacnetTargets.Select(target => target.Device.DeviceId)).Distinct()]);
         rawReadings.Forget(modbusTargets.Select(target => target.Point.PointId).ToHashSet());
 
         List<DerivedTarget> derived = await (
@@ -236,6 +243,15 @@ internal sealed partial class SamplingWorker(
             await updates.PointSamplesChangedAsync(changed);
         }
         return waiting;
+
+        void Outcome(Guid deviceId, ModbusFailure? failure)
+        {
+            if (!outcomes.TryGetValue(deviceId, out List<ModbusFailure?>? own))
+            {
+                outcomes[deviceId] = own = [];
+            }
+            own.Add(failure);
+        }
 
         void RecordRawReading(Guid pointId, double? value, PointSample? previous, string? quality = null)
         {
@@ -344,6 +360,7 @@ internal sealed partial class SamplingWorker(
         foreach (BacnetTarget target in targets)
         {
             double? value = null;
+            ModbusFailure? failure = null;
             try
             {
                 value = bacnet.Read(target.Device, target.Point, cancellationToken);
@@ -351,9 +368,15 @@ internal sealed partial class SamplingWorker(
             catch (Exception error) when (error is IOException or SocketException or TimeoutException or InvalidDataException
                 || error.GetType() == typeof(Exception))
             {
+                failure = new ModbusFailure(error switch
+                {
+                    TimeoutException => ModbusFailure.Timeout,
+                    IOException or SocketException => ModbusFailure.ConnectionFailed,
+                    _ => ModbusFailure.DeviceError
+                }, null);
                 LogBacnetReadFailed(logger, error, target.Point.PointId);
             }
-            results.Add(new AddressRead(target.Point.PointId, target.Settings, value, null, clock.GetUtcNow().UtcDateTime));
+            results.Add(new AddressRead(target.Point.PointId, target.Settings, value, failure, clock.GetUtcNow().UtcDateTime));
         }
         return results;
     }

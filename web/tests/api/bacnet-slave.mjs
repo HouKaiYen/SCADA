@@ -28,7 +28,7 @@ function decode(body) {
 /**
  * BACnet/IP 假設備：以 `values`（鍵為「物件類型:編號」）回應 ReadProperty，沒有的物件不回應。
  * WriteProperty 記在 `writes`（含值型別與優先權）；寫入非空值後讀得到該值，寫入 NULL 回到原本的值。
- * `fail(物件, 'error' | 'silent')` 讓該物件的寫入回錯誤或不回應。
+ * `fail(物件, 'error' | 'silent')` 讓該物件的讀取與寫入回錯誤或不回應。
  * `requests` 記錄收到的服務代碼，供確認沒有寫入。
  */
 export async function startBacnetSlave(values) {
@@ -83,8 +83,12 @@ export async function startBacnetSlave(values) {
       reply(Buffer.from([0x20, apdu[2], writeProperty]));
       return;
     }
+    if (failures.get(key) === 'error') {
+      reply(Buffer.from([0x50, apdu[2], readProperty, 0x91, 0x02, 0x91, 0x20]));
+      return;
+    }
     const value = values[key];
-    if (value === undefined) return;
+    if (value === undefined || failures.has(key)) return;
     reply(
       Buffer.concat([
         Buffer.from([0x30, apdu[2], readProperty]),
