@@ -73,7 +73,11 @@ export function watchClaim(
     try {
       const result = await target.claim();
       held = result.held;
-      if (stopped) return;
+      if (stopped) {
+        // 送出期間已離開：剛取得的登記不留著佔住別人
+        if (held) void target.release().catch(() => undefined);
+        return;
+      }
       emit(
         result.held
           ? { status: 'held' }
