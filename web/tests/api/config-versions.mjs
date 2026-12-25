@@ -106,6 +106,12 @@ async function verifyConfigVersions(client, url, administrator) {
     };
     const manifest = JSON.parse(entries.get('manifest.json'));
     const manifested = (changes, more = {}) => repack({ 'manifest.json': JSON.stringify({ ...manifest, ...changes }), ...more });
+    const otherSoftware = change => {
+      const content = JSON.parse(entries.get('content.json'));
+      change(content);
+      const text = JSON.stringify(content);
+      return manifested({ structure: 'other', contentSha256: createHash('sha256').update(text).digest('hex') }, { 'content.json': text });
+    };
     const partial = JSON.stringify({ site_pages: [] });
     for (const [reason, bytes, code] of [
       ['不是壓縮檔', Buffer.from('not a zip'), 400],
@@ -117,7 +123,8 @@ async function verifyConfigVersions(client, url, administrator) {
       ['圖檔不是圖片', manifested({ plans: manifest.plans.map(item => ({ ...item, sha256: createHash('sha256').update('x').digest('hex') })) },
         { [`plans/${plan.id}`]: 'x' }), 400],
       ['多出路徑', repack({ '../evil.txt': 'x' }), 400],
-      ['其他軟體版本', manifested({ structure: 'other' }), 409],
+      ['含有未知設定', otherSoftware(content => content.site_pages.forEach(page => { page.removed_setting = 'x'; })), 409],
+      ['缺少必要設定', otherSoftware(content => content.site_pages.forEach(page => { delete page.name; })), 409],
     ]) {
       const response = await importFile(bytes);
       assert.equal(response.status, code, reason + ' ' + await response.text());
@@ -126,8 +133,29 @@ async function verifyConfigVersions(client, url, administrator) {
     assert.deepEqual([await configuration(client), await read(versionsPath)], before);
     console.log('PASS: config-versions / damaged, altered or incompatible project files are refused without changes');
 
+    // 較舊的軟體匯出的檔案：沒有之後新增的欄位與資料表
+    const older = await ok(await importFile(otherSoftware(content => {
+      content.site_pages.forEach(page => { delete page.kind; });
+      content.scada_equipment.forEach(item => { delete item.show_beside_plan; });
+      delete content.scada_meter_sampling_defaults;
+    })), 201);
+    created.push(older.id);
+    assert.equal(older.compatible, true);
+    assert.equal((await read(versionsPath)).find(item => item.id === older.id).compatible, true);
+    await ok(await restore(older.id));
+    const { rows: [{ kind }] } = await client.query(`INSERT INTO site_pages (id, name, sort_order)
+      VALUES (gen_random_uuid(), 'CV 預設值', 999) RETURNING kind`);
+    await client.query(`DELETE FROM site_pages WHERE name = 'CV 預設值'`);
+    const upgraded = await configuration(client);
+    const byId = rows => rows.toSorted((a, b) => a.id.localeCompare(b.id));
+    assert.deepEqual(byId(upgraded.site_pages), byId(original.site_pages.map(page => ({ ...page, kind }))));
+    assert.deepEqual({ ...upgraded, site_pages: [] }, { ...original, site_pages: [] });
+    console.log('PASS: config-versions / a project file from older software is applied with defaults for newer settings');
+
     // 換主機：沒有這個版本，也沒有這張圖
-    await status(204, await send('DELETE', `${versionsPath}/${version.id}`));
+    for (const id of [version.id, older.id]) await status(204, await send('DELETE', `${versionsPath}/${id}`));
+    // 退回時自動存下的版本也用到這張圖
+    await client.query(`DELETE FROM scada_config_versions WHERE kind = 'auto'`);
     await saveSite(site.pages);
     assert.equal(await stored(), undefined, '沒有版本使用的舊圖會被清除');
     const imported = await ok(await importFile(file), 201);
@@ -228,7 +256,8 @@ async function verifyConfigVersions(client, url, administrator) {
     await client.query(`UPDATE scada_config_versions SET content = content || '{"scada_equipment": []}' WHERE id = $1`, [broken.id]);
     await unchanged('restoreFailed', broken.id);
     const old = await save('舊版軟體');
-    await client.query(`UPDATE scada_config_versions SET structure = 'old' WHERE id = $1`, [old.id]);
+    await client.query(`UPDATE scada_config_versions SET structure = 'old',
+      content = jsonb_set(content, '{scada_equipment,0,removed_setting}', '"x"') WHERE id = $1`, [old.id]);
     assert.equal((await read(versionsPath)).find(item => item.id === old.id).compatible, false);
     await unchanged('incompatible', old.id);
     await status(404, await restore(crypto.randomUUID()));

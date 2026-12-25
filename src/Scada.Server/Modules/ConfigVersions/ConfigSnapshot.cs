@@ -24,6 +24,39 @@ internal sealed class ConfigSnapshot(ScadaDbContext database)
             """).SingleAsync(token);
     }
 
+    /// <summary>
+    /// 結構與目前不同、且內容無法套用的版本：含有目前沒有的設定（資料表，或有值的欄位），或缺少沒有預設值的必要欄位。
+    /// 只缺少後來新增的設定時可以套用，由 <see cref="ReplaceAsync"/> 補上預設值。
+    /// </summary>
+    public async Task<Guid[]> IncompatibleAsync(CancellationToken token)
+    {
+        string[] tables = ConfigTables.Included;
+        string[] secrets = ConfigTables.SecretColumns;
+        string structure = await StructureAsync(token);
+        return await database.Database.SqlQuery<Guid>($"""
+            WITH fields AS MATERIALIZED (
+                SELECT table_name::text, column_name::text, is_nullable = 'NO' AND column_default IS NULL
+                    AND is_identity = 'NO' AND is_generated = 'NEVER' AND NOT column_name = ANY({secrets}) AS required
+                FROM information_schema.columns
+                WHERE table_schema = current_schema() AND table_name = ANY({tables})
+            ), saved_rows AS MATERIALIZED (
+                SELECT saved.id, entry.key AS table_name, item.value AS content
+                FROM scada_config_versions AS saved, jsonb_each(saved.content) AS entry, jsonb_array_elements(entry.value) AS item
+                WHERE saved.structure <> {structure}
+            ), saved_fields AS (
+                SELECT id, table_name, field.key AS column_name
+                FROM saved_rows, jsonb_each(content) AS field WHERE field.value <> 'null'
+                GROUP BY id, table_name, field.key
+            )
+            SELECT id AS "Value" FROM saved_fields
+            WHERE NOT EXISTS (SELECT 1 FROM fields WHERE fields.table_name = saved_fields.table_name
+                AND fields.column_name = saved_fields.column_name)
+            UNION
+            SELECT id FROM saved_rows JOIN fields USING (table_name)
+            WHERE required AND coalesce(content -> column_name, 'null') = 'null'
+            """).ToArrayAsync(token);
+    }
+
     /// <summary>新增一個版本並填入目前的設定；所有資料表取自同一個時間點。</summary>
     public async Task SaveAsync(ConfigVersion version, CancellationToken token)
     {
@@ -125,6 +158,8 @@ internal sealed class ConfigSnapshot(ScadaDbContext database)
             assignments text;
             matching text;
             in_place boolean;
+            present text[];
+            untouched text[];
         BEGIN
             SELECT content INTO STRICT contents FROM scada_config_versions
             WHERE id = current_setting('scada.version_id')::uuid;
@@ -146,11 +181,19 @@ internal sealed class ConfigSnapshot(ScadaDbContext database)
 
             FOREACH name IN ARRAY names LOOP
                 entries := contents -> name;
-                SELECT string_agg(quote_ident(attname), ', ' ORDER BY attnum) FILTER (WHERE NOT attname = ANY (secrets)),
+                -- 較舊的版本沒有這張資料表時，保留目前的內容
+                CONTINUE WHEN entries IS NULL;
+                -- 較舊的版本沒有的欄位：新增的列用預設值，既有的列保留目前的值
+                SELECT coalesce(array_agg(DISTINCT key), ARRAY[]::text[]) INTO present
+                FROM jsonb_array_elements(entries) AS item, jsonb_object_keys(item) AS key;
+                SELECT coalesce(array_agg(attname::text), ARRAY[]::text[]) INTO untouched FROM pg_attribute
+                WHERE attrelid = name::regclass AND attnum > 0 AND NOT attisdropped
+                    AND (attname = ANY (secrets) OR NOT attname = ANY (present));
+                SELECT string_agg(quote_ident(attname), ', ' ORDER BY attnum) FILTER (WHERE NOT attname = ANY (untouched)),
                     string_agg(CASE WHEN lower(attname) IN ('revision', 'version')
                         THEN format('%1$I = greatest(current_row.%1$I, saved_row.%1$I) + 1', attname)
                         ELSE format('%1$I = saved_row.%1$I', attname) END, ', ')
-                        FILTER (WHERE NOT attname = ANY (secrets) AND attidentity = ''),
+                        FILTER (WHERE NOT attname = ANY (untouched) AND attidentity = ''),
                     bool_or(attname = ANY (secrets) OR lower(attname) IN ('revision', 'version'))
                 INTO fields, assignments, in_place
                 FROM pg_attribute
@@ -165,12 +208,16 @@ internal sealed class ConfigSnapshot(ScadaDbContext database)
                     EXECUTE format('DELETE FROM %1$I AS current_row WHERE NOT EXISTS (
                         SELECT 1 FROM jsonb_populate_recordset(NULL::%1$I, $1) AS saved_row WHERE %2$s)', name, matching)
                         USING entries;
-                    EXECUTE format('UPDATE %1$I AS current_row SET %2$s FROM jsonb_populate_recordset(NULL::%1$I, $1) AS saved_row
-                        WHERE %3$s AND to_jsonb(current_row) - $2 IS DISTINCT FROM to_jsonb(saved_row) - $2',
-                        name, assignments, matching) USING entries, secrets;
+                    -- 版本內這張表是空的時，沒有欄位也沒有列要更新
+                    IF assignments IS NOT NULL THEN
+                        EXECUTE format('UPDATE %1$I AS current_row SET %2$s FROM jsonb_populate_recordset(NULL::%1$I, $1) AS saved_row
+                            WHERE %3$s AND to_jsonb(current_row) - $2 IS DISTINCT FROM to_jsonb(saved_row) - $2',
+                            name, assignments, matching) USING entries, untouched;
+                    END IF;
                 ELSE
                     EXECUTE format('DELETE FROM %I', name);
                 END IF;
+                CONTINUE WHEN fields IS NULL;
                 EXECUTE format('INSERT INTO %1$I (%2$s) OVERRIDING SYSTEM VALUE
                     SELECT %2$s FROM jsonb_populate_recordset(NULL::%1$I, $1) ON CONFLICT DO NOTHING', name, fields)
                     USING entries;

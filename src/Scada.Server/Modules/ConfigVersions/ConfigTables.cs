@@ -35,6 +35,9 @@ internal static class ConfigTables
         "scada_reliability_bindings"
     ];
 
+    /// <summary>專案檔一定要有的資料表；缺少時無法判斷哪些點位與規則要保留，不可當成較舊的軟體。</summary>
+    public static readonly string[] Essential = ["site_pages", "scada_points", "scada_alarm_rules"];
+
     /// <summary>不隨版本改變的資料表與原因。</summary>
     public static readonly IReadOnlyDictionary<string, string> Excluded = new Dictionary<string, string>
     {

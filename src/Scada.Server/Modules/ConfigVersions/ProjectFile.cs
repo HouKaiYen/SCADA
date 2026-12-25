@@ -81,8 +81,8 @@ internal sealed class ProjectFile(ScadaDbContext database)
         await AddAsync(archive, ManifestEntry, JsonSerializer.SerializeToUtf8Bytes(manifest, Json), CompressionLevel.Optimal, token);
     }
 
-    /// <summary>讀取並檢查專案檔；不是專案檔、損壞或內容不完整時為 null。</summary>
-    public static async Task<Contents?> ReadAsync(Stream stream, DateTimeOffset now, CancellationToken token)
+    /// <summary>讀取並檢查專案檔；不是專案檔、損壞或內容不完整時為 null。structure 為目前軟體的設定結構版號。</summary>
+    public static async Task<Contents?> ReadAsync(Stream stream, string structure, DateTimeOffset now, CancellationToken token)
     {
         try
         {
@@ -101,7 +101,7 @@ internal sealed class ProjectFile(ScadaDbContext database)
             }
 
             byte[] content = await ReadAsync(archive, ContentEntry, MaxContentBytes, token);
-            if (Hash(content) != manifest.ContentSha256 || PlansOf(content) is not { } used
+            if (Hash(content) != manifest.ContentSha256 || PlansOf(content, manifest.Structure == structure) is not { } used
                 || !used.SetEquals(plans.Select(plan => plan.Id)))
             {
                 return null;
@@ -130,13 +130,15 @@ internal sealed class ProjectFile(ScadaDbContext database)
         }
     }
 
-    /// <summary>內容須剛好包含每張設定資料表；回傳頁面用到的平面圖，格式不符時為 null。</summary>
-    private static HashSet<Guid>? PlansOf(byte[] content)
+    /// <summary>
+    /// 回傳頁面用到的平面圖，格式不符時為 null。同一結構的內容須剛好包含每張設定資料表；不同結構的只要求必要的資料表，
+    /// 能否套用由 <see cref="ConfigSnapshot.IncompatibleAsync"/> 判斷。
+    /// </summary>
+    private static HashSet<Guid>? PlansOf(byte[] content, bool sameStructure)
     {
         using JsonDocument document = JsonDocument.Parse(content);
         if (document.RootElement.ValueKind != JsonValueKind.Object
-            || !document.RootElement.EnumerateObject().Select(table => table.Name).Order()
-                .SequenceEqual(ConfigTables.Included.Order())
+            || !HasTables([.. document.RootElement.EnumerateObject().Select(table => table.Name)], sameStructure)
             || document.RootElement.EnumerateObject().Any(table => table.Value.ValueKind != JsonValueKind.Array
                 || table.Value.EnumerateArray().Any(row => row.ValueKind != JsonValueKind.Object)))
         {
@@ -161,6 +163,10 @@ internal sealed class ProjectFile(ScadaDbContext database)
 
         return used;
     }
+
+    private static bool HasTables(string[] tables, bool sameStructure) => sameStructure
+        ? tables.Order().SequenceEqual(ConfigTables.Included.Order())
+        : ConfigTables.Essential.All(tables.Contains);
 
     private static async Task AddAsync(ZipArchive archive, string name, byte[] content, CompressionLevel level,
         CancellationToken token)

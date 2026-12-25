@@ -26,11 +26,11 @@ internal sealed partial class ConfigVersionService(ScadaDbContext database, Conf
 
     public async Task<OperationResult> ListAsync(CancellationToken token)
     {
-        string structure = await snapshot.StructureAsync(token);
+        Guid[] incompatible = await snapshot.IncompatibleAsync(token);
         return OperationResult.Completed(await database.Set<ConfigVersion>().AsNoTracking()
             .OrderByDescending(item => item.SavedAt).ThenBy(item => item.Id)
             .Select(item => new VersionView(item.Id, item.Name, item.Note, item.Kind, item.SavedBy, item.SavedAt,
-                item.Structure == structure)).ToListAsync(token));
+                !incompatible.Contains(item.Id))).ToListAsync(token));
     }
 
     public async Task<OperationResult> CreateAsync(VersionInput input, string user, CancellationToken token)
@@ -65,7 +65,7 @@ internal sealed partial class ConfigVersionService(ScadaDbContext database, Conf
     public async Task<OperationResult> ImportAsync(Stream? file, string user, CancellationToken token)
     {
         DateTimeOffset now = clock.GetUtcNow();
-        if (file is null || await ProjectFile.ReadAsync(file, now, token) is not { } project)
+        if (file is null || await ProjectFile.ReadAsync(file, await snapshot.StructureAsync(token), now, token) is not { } project)
         {
             ValidationFailure failure = new();
             failure.Add("file", "這不是專案檔，或檔案已損壞、不完整。");
@@ -73,12 +73,6 @@ internal sealed partial class ConfigVersionService(ScadaDbContext database, Conf
         }
 
         ProjectFile.Manifest manifest = project.Manifest;
-        if (manifest.Structure != await snapshot.StructureAsync(token))
-        {
-            return OperationResult.ConflictBecause("incompatible",
-                "這個專案檔是由不同版本的軟體匯出，設定結構不相容，無法匯入。");
-        }
-
         string note = $"由專案檔匯入，原版本由 {manifest.SavedBy} 於 {manifest.SavedAt.ToLocalTime():yyyy/MM/dd HH:mm} 儲存。{manifest.Note}";
         ConfigVersion version = new()
         {
@@ -96,8 +90,17 @@ internal sealed partial class ConfigVersionService(ScadaDbContext database, Conf
         database.Add(version);
         database.AddRange(project.Plans.Where(plan => !stored.Contains(plan.Id)));
         database.AddRange(plans.Select(plan => new ConfigVersionPlan(version.Id, plan)));
+        await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(token);
         await database.SaveChangesAsync(token);
         database.ChangeTracker.Clear();
+        if ((await snapshot.IncompatibleAsync(token)).Contains(version.Id))
+        {
+            // 不提交交易，版本與圖檔都不會留下
+            return OperationResult.ConflictBecause("incompatible",
+                "這個專案檔含有目前軟體沒有的設定，或缺少必要的設定，無法匯入。請先把這台的軟體更新到與匯出時相同或更新的版本。");
+        }
+
+        await transaction.CommitAsync(token);
         return OperationResult.Created(ViewOf(version));
     }
 
@@ -105,16 +108,16 @@ internal sealed partial class ConfigVersionService(ScadaDbContext database, Conf
     public async Task<OperationResult> RestoreAsync(RestorationInput input, string user, CancellationToken token)
     {
         var target = await database.Set<ConfigVersion>().AsNoTracking().Where(item => item.Id == input.VersionId)
-            .Select(item => new { item.Id, item.Name, item.Structure }).SingleOrDefaultAsync(token);
+            .Select(item => new { item.Id, item.Name }).SingleOrDefaultAsync(token);
         if (target is null)
         {
             return OperationResult.Missing;
         }
 
-        if (target.Structure != await snapshot.StructureAsync(token))
+        if ((await snapshot.IncompatibleAsync(token)).Contains(target.Id))
         {
             return OperationResult.ConflictBecause("incompatible",
-                $"「{target.Name}」是由不同版本的軟體儲存，設定結構已不相容，無法退回。");
+                $"「{target.Name}」是由不同版本的軟體儲存，含有目前軟體沒有的設定，或缺少必要的設定，無法退回。");
         }
 
         ConfigVersion before = await SaveAsync(Shorten($"退回「{target.Name}」之前"), null, ConfigVersion.Automatic, user, token);
