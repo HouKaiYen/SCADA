@@ -112,3 +112,31 @@ it('每輪讀取次數計入 32 位元點位佔用的兩個位址，只算選到
   fireEvent.change(screen.getByLabelText('迴路'), { target: { value: '1-3' } });
   expect(screen.getByText(/每輪讀取 3 次（逐點 18）/)).toBeTruthy();
 });
+
+it('伺服器拒絕時列出原因，改動欄位後清除', async () => {
+  vi.mocked(importDevices).mockRejectedValue(new Error('位址已存在'));
+  render(
+    <MemoryRouter>
+      <DeviceImportDialog
+        connections={[]}
+        data={{ modules: [], addresses: [], equipment: [], points: [] }}
+        onImported={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    </MemoryRouter>,
+  );
+  const picked = new File([file], 'pm.json');
+  picked.text = () => Promise.resolve(file);
+  fireEvent.change(document.querySelector('input[type="file"]')!, {
+    target: { files: [picked] },
+  });
+  fireEvent.change(await screen.findByLabelText('IP'), {
+    target: { value: '192.168.10.60' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: '匯入 2 台設備' }));
+  expect(await screen.findByText('位址已存在')).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('IP'), {
+    target: { value: '192.168.10.61' },
+  });
+  expect(screen.queryByText('位址已存在')).toBeNull();
+});
