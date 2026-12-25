@@ -20,13 +20,20 @@ internal static class AlarmPushes
             .Where(occurrence => ids.Contains(occurrence.Id))
             .OrderBy(occurrence => occurrence.RaisedAt).ThenBy(occurrence => occurrence.Id)
             .ToListAsync(cancellationToken);
+        Guid?[] ruleIds = [.. rows.Select(item => (Guid?)item.RuleId).Distinct()];
+        ILookup<Guid, string> members = (await AlarmGroupScope.Members(database)
+                .Where(member => ruleIds.Contains(member.RuleId)).Distinct().ToListAsync(cancellationToken))
+            .ToLookup(member => member.RuleId, member => member.SubsystemId);
         return [.. rows.Select(item =>
         {
             string subsystemId = item.SubsystemId ?? item.RuleCategory;
             return new AlarmPush(item.Id, change, item.Level, item.AlarmText ?? item.RuleName, subsystemId, item.PageId,
                 item.PageName, item.EquipmentName, item.RaisedAt, Href(subsystemId, item.EquipmentId, item.PageId),
                 item.AcknowledgedBy, item.AcknowledgedAt,
-                item.AutomationRule);
+                item.AutomationRule)
+            {
+                MemberSubsystems = item.RuleId is Guid rule ? [.. members[rule]] : []
+            };
         })];
     }
 

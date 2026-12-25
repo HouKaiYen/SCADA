@@ -69,19 +69,27 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
     /// <summary>
     /// 只留下可查看子系統的警報；與 <c>AlarmEvent</c> 推送同一規則：有所在頁面者依該子系統的頁面，
     /// 否則依快照的子系統，舊事件依規則分類。<paramref name="subsystems"/> 為 null 代表不受限。
+    /// 群組警報另開放給看得到任一成員子系統的帳號；訪客不登入，只看事件所屬的公開子系統。
     /// </summary>
-    private IQueryable<AlarmEntry> Visible(IQueryable<AlarmEntry> query, string[]? subsystems) =>
-        subsystems is null
-            ? query
-            : query.Where(item => subsystems.Contains(item.SubsystemId ?? item.Category)
+    private IQueryable<AlarmEntry> Visible(IQueryable<AlarmEntry> query, string[]? subsystems, bool visitor = false)
+    {
+        if (subsystems is null)
+        {
+            return query;
+        }
+
+        IQueryable<AlarmGroupScope.Member> members = AlarmGroupScope.Members(database);
+        return query.Where(item => (subsystems.Contains(item.SubsystemId ?? item.Category)
                 && (item.PageId == null || database.Set<SiteSubsystemPage>().Any(link =>
-                    link.SubsystemId == (item.SubsystemId ?? item.Category) && link.PageId == item.PageId)));
+                    link.SubsystemId == (item.SubsystemId ?? item.Category) && link.PageId == item.PageId)))
+            || (!visitor && members.Any(member => member.RuleId == item.RuleId && subsystems.Contains(member.SubsystemId))));
+    }
 
     public async Task<OperationResult> EventAsync(Guid id, bool canViewCamera, string[]? visibleSubsystems,
         string[]? visiblePages, bool visitor, CancellationToken cancellationToken)
     {
         List<AlarmEntry> entries = await AddSourcesAsync(database,
-            Visible(Entries(database).Where(item => item.Id == id), visibleSubsystems), cancellationToken);
+            Visible(Entries(database).Where(item => item.Id == id), visibleSubsystems, visitor), cancellationToken);
         if (entries.Count == 0)
         {
             return OperationResult.Missing;
@@ -162,7 +170,7 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
             return OperationResult.Invalid;
         }
 
-        List<AlarmEntry> entries = await AddSourcesAsync(database, Visible(Filtered(Entries(database), filter), visibleSubsystems)
+        List<AlarmEntry> entries = await AddSourcesAsync(database, Visible(Filtered(Entries(database), filter), visibleSubsystems, visitor)
             .Where(item => item.RecoveredAt == null || item.AcknowledgedAt == null)
             .OrderByDescending(item => item.Priority).ThenBy(item => item.RaisedAt).ThenBy(item => item.Id),
             cancellationToken);
@@ -182,7 +190,7 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         }
 
         List<AlarmEntry> entries = await AddSourcesAsync(database,
-            Visible(Filtered(Entries(database), filter), visibleSubsystems)
+            Visible(Filtered(Entries(database), filter), visibleSubsystems, visitor)
                 .OrderByDescending(item => item.RaisedAt).ThenByDescending(item => item.Id)
                 .Skip(skip).Take(take),
             cancellationToken);
