@@ -6,6 +6,7 @@
   - 進度（2026-12-18）：子系統頁面畫面 `page:{subsystemId}:{pageId}` 的解析（設備、點位、不含通訊位址）與頁面授權過濾已完成；點位總表、能源電表與水表頁、解析快取與 `ScreenSnapshotRequired` 尚未做。
   - 進度（2026-12-23）：`SubscribeScreen`／`UnsubscribeScreen`、`IScreenResolver`（子系統頁面、舊版圖控頁）、點位集合快取（`ScreenPointCache`，權限每次檢查）與內容儲存後清除快取並送 `ScreenSnapshotRequired`（`ScreenContentInterceptor`，交易提交後才清除）已完成並有單元測試。剩點位總表與能源電表／水表頁的解析器：須等 `add-point-board-pages` 2.x 與能源表設備的後端完成。
   - 進度（2026-12-24 核對）：保持未勾選。缺：(1) 點位總表解析器（跨子系統點位與逐點子系統可見過濾）及其單元測試，後端尚無頁面類型與總表版面（add-point-board-pages 2.1–2.4 未完成）；(2) `energy:electric`、`energy:water` 解析器（含虛擬電表成員）及其單元測試，後端尚無能源表設備；(3) 子系統頁面的單點標記（另外放置的點位）不在解析範圍，同樣依賴 add-point-board-pages 2.4。其餘（子系統頁面的設備點位、權限過濾、解析快取、`ScreenSnapshotRequired`）已有程式與單元測試。
+  - 進度（2026-12-25）：`energy:electric`、`energy:water` 解析器與快照完成（`MeterScreenResolver`），以 `web/tests/api/energy-live.mjs` 驗證快照、推送、設定變更與權限；頁面與電表頁共用 `IContentScreenResolver`。點位總表已隨 add-point-board-pages 完成。
 - [ ] 1.2 `ScreenPointSamplesChanged` 推送與 `GET /api/screens/{screen}/snapshot`，`SubscribePage(slug)` 改走同一管線。新增 `web/tests/api/realtime-screens.mjs`，以 `npm --prefix web run test:bdd` 驗證規格「畫面訂閱」情境：總表跨子系統、無權點位不推送、能源電表頁、切換畫面、未授權訂閱被拒。
   - 進度（2026-12-18）：`GET /api/screens/{screen}/snapshot` 已完成並於 `equipment-points.mjs` 驗證（操作員可讀、無通訊位址、含讀值、未授權 403、頁面不存在或不屬於子系統 404）；`ScreenPointSamplesChanged` 推送與 `SubscribeScreen` 尚未做。
   - 進度（2026-12-23）：`ScreenPointSamplesChanged` 推送完成，`SubscribePage(slug)` 改為 `graphics:{slug}` 畫面走同一管線（事件名稱不變）。`web/tests/api/realtime-screens.mjs` 已驗證：無權點位不推送、切換畫面、未授權訂閱被拒、內容變更要求重新讀取快照、撤權後停止推送。剩「總表跨子系統」與「能源電表頁」情境，隨上述解析器補上。

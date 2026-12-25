@@ -10,7 +10,10 @@ namespace Scada.Server.Modules.Screens;
 /// 只放單一點位的設備僅含該點位與其回饋點位。Placed 為另外放到此平面圖頁的設備與點位。
 /// </summary>
 internal sealed record PageContent(IReadOnlySet<Guid> Equipment, IReadOnlyDictionary<Guid, Guid[]> Points,
-    Guid[] PlacedEquipment, Guid[] PlacedPoints);
+    Guid[] PlacedEquipment, Guid[] PlacedPoints)
+{
+    public Guid[] PointIds() => [.. Points.Values.SelectMany(points => points)];
+}
 
 /// <summary>算出頁面內容：所在頁面的設備、另外放置的設備與點位，以及點位總表的格子。快照與即時推送共用。</summary>
 internal sealed class PageContentReader(ScadaDbContext database)

@@ -11,7 +11,8 @@ namespace Scada.Server.Modules.Screens;
 [Controller]
 [Route("api/screens")]
 [Authorize]
-internal sealed class ScreensController(ScreenSnapshotService screens, OverviewService overviews, RoleAccess access) : ControllerBase
+internal sealed class ScreensController(ScreenSnapshotService screens, OverviewService overviews,
+    IEnumerable<IScreenResolver> resolvers) : ControllerBase
 {
     [HttpGet("{screen}/snapshot")]
     [AllowViewing]
@@ -22,15 +23,17 @@ internal sealed class ScreensController(ScreenSnapshotService screens, OverviewS
         {
             return Results.Ok(await overviews.VisibleToAsync(User, await overviews.SummarizeAsync(token), token));
         }
-        if (!ScreenSnapshotService.TryParsePage(screen, out string subsystemId, out Guid pageId))
+        if (resolvers.OfType<IContentScreenResolver>().FirstOrDefault(item => item.Handles(screen)) is not { } resolver)
         {
             return Results.NotFound();
         }
-        if (!await access.CanViewPageAsync(User, RoleAccess.Slug(subsystemId, pageId), token))
+        if (!await resolver.CanViewAsync(User, screen, token))
         {
             return Results.StatusCode(403);
         }
-        string[]? only = VisitorPrincipal.Is(User) ? await access.VisibleSubsystemsAsync(User, token) ?? [] : null;
-        return await screens.PageSnapshotAsync(screen, subsystemId, pageId, only, token).ToHttpAsync();
+        string[]? only = await resolver.VisitorScopeAsync(User, token);
+        return await resolver.ContentAsync(screen, only, token) is { } content
+            ? Results.Ok(await screens.ReadAsync(screen, content, only, token))
+            : Results.NotFound();
     }
 }
