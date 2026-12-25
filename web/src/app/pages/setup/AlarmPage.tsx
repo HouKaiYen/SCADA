@@ -114,7 +114,7 @@ export function AlarmPage({
         <AlarmGroupTable
           groups={groups}
           rows={rows}
-          pages={site.pages}
+          pages={site.homePages}
           onChange={(next) => void changeGroups(next)}
           onTry={(group, members) =>
             setTrial({

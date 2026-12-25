@@ -204,6 +204,7 @@ function BoardDraft({
             context={context}
             board={board}
             placed={placed}
+            page={{ subsystemId, pageId: page.id }}
             section={section}
             onChange={update}
             onRemoved={() => setSelected(undefined)}

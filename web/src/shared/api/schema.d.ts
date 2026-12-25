@@ -6360,8 +6360,6 @@ export interface components {
       icon?: null | string;
       /** @default false */
       showBesidePlan: boolean;
-      /** @default false */
-      firePanel: boolean;
       alarmTarget?: null | components['schemas']['AlarmTarget'];
       alarmCameras?: null | components['schemas']['AlarmCameras'];
     };
@@ -6375,8 +6373,6 @@ export interface components {
       icon?: null | string;
       /** @default false */
       showBesidePlan: boolean;
-      /** @default false */
-      firePanel: boolean;
       alarmTarget?: null | components['schemas']['AlarmTarget'];
       alarmCameras?: null | components['schemas']['AlarmCameras'];
     };

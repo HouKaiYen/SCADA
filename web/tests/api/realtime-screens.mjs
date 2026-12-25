@@ -113,7 +113,7 @@ export async function verifyRealtimeScreens(database, url, administrator, { poin
     const item = current.find(row => row.id === equipment);
     assert.equal((await api('/api/equipment/' + equipment, administrator, 'PUT', {
       revision: item.revision, name: item.name, subsystemId: subsystem, pageId: b, icon: null,
-      showBesidePlan: false, firePanel: false,
+      showBesidePlan: false,
     })).status, 200);
     for (const [client, screen] of [[operator, screenA], [engineer, screenB]]) {
       const frame = await client.wait(entry => entry.target === 'ScreenSnapshotRequired');

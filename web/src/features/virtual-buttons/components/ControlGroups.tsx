@@ -256,8 +256,8 @@ export function ControlGroups({ editing }: { editing: boolean }) {
       ),
     });
   const pages = subsystem
-    ? site.pagesOf(subsystem as Parameters<typeof site.pagesOf>[0])
-    : site.pages;
+    ? site.homePagesOf(subsystem as Parameters<typeof site.homePagesOf>[0])
+    : site.homePages;
   const place = ({ equipment }: GroupCandidate) =>
     [site.subsystemName(equipment.subsystemId), site.pageName(equipment.pageId)]
       .filter(Boolean)

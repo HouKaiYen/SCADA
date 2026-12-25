@@ -9,7 +9,7 @@ import { siteQuery } from '@/features/site';
 import type { EquipmentData } from '../model/equipment';
 import { NewEquipmentDialog } from './NewEquipmentDialog';
 
-// 消防只配置點位總表，給排水有平面圖頁
+// 消防只配置點位總表，給排水有平面圖頁與點位總表，空調沒有頁面
 const server = setupServer(
   http.get('*/api/site/configuration', () =>
     HttpResponse.json({
@@ -21,7 +21,8 @@ const server = setupServer(
       ],
       subsystems: [
         { id: 'fire', enabled: true, pageIds: ['b'] },
-        { id: 'water', enabled: true, pageIds: ['f'] },
+        { id: 'water', enabled: true, pageIds: ['b', 'f'] },
+        { id: 'hvac', enabled: true, pageIds: [] },
       ],
     }),
   ),
@@ -37,7 +38,7 @@ beforeAll(async () => {
 afterEach(cleanup);
 afterAll(() => server.close());
 
-function open() {
+function open(subsystem = 'fire') {
   const onCreate = vi.fn();
   render(
     <MemoryRouter>
@@ -45,7 +46,7 @@ function open() {
         data={
           { equipment: [], points: [], modules: [] } as unknown as EquipmentData
         }
-        defaultSubsystem="fire"
+        defaultSubsystem={subsystem}
         onCreate={onCreate}
         onCancel={vi.fn()}
       />
@@ -59,25 +60,33 @@ function open() {
 const create = () =>
   screen.getByRole<HTMLButtonElement>('button', { name: /^(新增|建立)/ });
 
-it('消防只有點位總表時仍可新增受信總機，不必選頁面', () => {
+const pageOptions = () =>
+  [...screen.getByLabelText<HTMLSelectElement>('頁面').options].map(
+    ({ textContent }) => textContent,
+  );
+
+it('子系統只有點位總表時自動選好，不需選類型', () => {
   const onCreate = open();
-  fireEvent.change(screen.getByLabelText('類型'), {
-    target: { value: 'panel' },
-  });
-  expect(screen.queryByLabelText('頁面')).toBeNull();
+  expect(pageOptions()).toEqual(['消防總表（點位總表）']);
+  expect(screen.queryByLabelText('類型')).toBeNull();
   fireEvent.click(create());
   expect(onCreate).toHaveBeenCalledWith({
     name: 'R型受信總機',
     subsystemId: 'fire',
-    pageId: '',
-    firePanel: true,
+    pageId: 'b',
   });
 });
 
-it('其他設備沒有平面圖頁時說明原因並可前往設定', () => {
-  open();
+it('平面圖頁排在點位總表前面，預設選平面圖頁', () => {
+  open('water');
+  expect(pageOptions()).toEqual(['3F', '消防總表（點位總表）']);
+  expect(screen.getByLabelText<HTMLSelectElement>('頁面').value).toBe('f');
+});
+
+it('子系統沒有任何頁面時說明原因並可前往設定', () => {
+  open('hvac');
   expect(create().disabled).toBe(true);
-  expect(screen.getByText(/沒有平面圖頁/)).toBeTruthy();
+  expect(screen.getByText(/沒有頁面/)).toBeTruthy();
   expect(
     screen
       .getByRole('link', { name: '前往「子系統及頁面」' })

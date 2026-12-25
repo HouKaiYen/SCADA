@@ -143,8 +143,6 @@ export type Equipment = {
   readonly cardRows?: CardRows;
   /** 卡片固定顯示在監控頁的平面圖旁 */
   readonly pinned?: boolean;
-  /** 消防：此設備為受信總機 */
-  readonly firePanel?: boolean;
   /** 照明：開關控制、調光與色溫的點位綁定 */
   readonly lighting?: LightingConfig;
   /** 能源管理的表：類型與所在通訊模組；模組的每個迴路為一顆表 */

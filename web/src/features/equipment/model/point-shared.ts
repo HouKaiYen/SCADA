@@ -42,7 +42,7 @@ export function decodeFor(area: Area, kind: Decoding['kind']): Decoding {
 /** 案場資訊：已啟用的子系統、各子系統配置的頁面。 */
 export function siteInfo() {
   const config = currentSiteConfig();
-  // 點位總表不放設備
+  // 平面圖頁：放設備標記用
   const pages = config.pages.filter((floor) => !isBoardPage(floor));
   // 能源管理的設備不指定頁面（id 為空），不顯示頁面名稱
   const pageName = (id: string) =>
@@ -51,16 +51,23 @@ export function siteInfo() {
       : (config.pages.find((item) => item.id === id)?.name ?? '未指定頁面');
   const subsystemName = (id: string) =>
     subsystems.find((item) => item.id === id)?.name ?? id;
+  const linked = (subsystemId: string, floor: { id: string }) =>
+    (config.subsystemPages[subsystemId] ?? []).includes(floor.id);
   return {
     pages: pages,
+    /** 可作為設備所在頁面的頁面：含點位總表 */
+    homePages: config.pages,
+    /** 子系統可選的所在頁面，平面圖頁排在點位總表前面 */
+    homePagesOf: (subsystemId: string) =>
+      [...pages, ...config.pages.filter(isBoardPage)].filter((floor) =>
+        linked(subsystemId, floor),
+      ),
     enabledSubsystems: orderedSubsystems().filter((item) =>
       isConfigured(item.id),
     ),
     /** 子系統配置的頁面（清單由下到上） */
     pagesOf: (subsystemId: string) =>
-      pages.filter((floor) =>
-        (config.subsystemPages[subsystemId] ?? []).includes(floor.id),
-      ),
+      pages.filter((floor) => linked(subsystemId, floor)),
     pageName,
     subsystemName,
     label: (equipment: Equipment) =>

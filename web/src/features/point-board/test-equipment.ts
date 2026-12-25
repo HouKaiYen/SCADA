@@ -1,6 +1,7 @@
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import { QueryClient } from '@tanstack/react-query';
 import { equipmentQuery } from '@/features/equipment';
+import { siteQuery } from '@/features/site';
 
 /** 測試用：以伺服器回應載入泵浦與受信總機（含偵煙點位）。 */
 export async function loadTestEquipment(
@@ -17,7 +18,7 @@ export async function loadTestEquipment(
   register(
     http.get('*/api/equipment', () =>
       HttpResponse.json([
-        equipment('panel', '受信總機', { firePanel: true }),
+        equipment('panel', '受信總機', { pageId: 'b' }),
         equipment('pump', '泵'),
       ]),
     ),
@@ -44,4 +45,24 @@ export async function loadTestEquipment(
     ),
   );
   await new QueryClient().fetchQuery(equipmentQuery);
+}
+
+/** 測試用：案場有平面圖頁與點位總表 b，受信總機的所在頁面是後者。 */
+export async function loadTestSite(
+  register: (...handlers: HttpHandler[]) => void,
+) {
+  register(
+    http.get('*/api/site/configuration', () =>
+      HttpResponse.json({
+        revision: 1,
+        plans: [],
+        pages: [
+          { id: 'f', name: '3F', planId: null, kind: 'plan' },
+          { id: 'b', name: '消防總表', planId: null, kind: 'board' },
+        ],
+        subsystems: [],
+      }),
+    ),
+  );
+  await new QueryClient().fetchQuery(siteQuery);
 }

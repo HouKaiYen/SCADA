@@ -95,7 +95,7 @@ const vrv: DeviceTemplate = {
 
 const site: ImportSite = {
   subsystemName: (id) => (id === 'energy' ? '能源管理' : '空調'),
-  pagesOf: (subsystemId) =>
+  homePagesOf: (subsystemId) =>
     subsystemId === 'energy' || subsystemId === 'hvac'
       ? [
           { id: 'b1', name: 'B1' },
@@ -282,7 +282,7 @@ describe('planDeviceImport', () => {
     const { rows } = parseDeviceRows('PM-8,10.0.0.9,502,1,1,電表,9F', [meter]);
     const [plan] = planDeviceImport(rows, [], empty, {
       ...site,
-      pagesOf: () => [],
+      homePagesOf: () => [],
     });
     expect(plan.problems).toEqual([]);
     expect(plan.pageId).toBe('');

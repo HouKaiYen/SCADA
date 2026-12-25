@@ -254,7 +254,7 @@ export function toImportRow(
 
 export type ImportSite = {
   readonly subsystemName: (id: string) => string;
-  readonly pagesOf: (
+  readonly homePagesOf: (
     subsystemId: string,
   ) => readonly { readonly id: string; readonly name: string }[];
 };
@@ -309,7 +309,7 @@ export function planDeviceImport(
     const { template } = row;
     const problems: string[] = [];
     const paged = hasPages(template.subsystemId);
-    const pages = paged ? site.pagesOf(template.subsystemId) : [];
+    const pages = paged ? site.homePagesOf(template.subsystemId) : [];
     const floor =
       row.floor === ''
         ? pages[0]

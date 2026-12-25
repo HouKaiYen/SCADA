@@ -256,7 +256,6 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
             showBesidePlan = item.ShowBesidePlan,
             alarmTarget = item.AlarmTarget,
             alarmCameras = await AlarmCameraStore.ReadAsync(database, item.Id, token),
-            firePanel = item.FirePanel,
             runPointId = item.RunPointId,
             cardRows,
             lighting = await LightingViewAsync(item.Id, token),

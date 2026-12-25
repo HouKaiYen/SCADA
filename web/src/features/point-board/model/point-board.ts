@@ -1,7 +1,7 @@
 import { groupRows, type AlarmGroup } from '@/features/alarms';
 import type { AlarmRow } from '@/features/alarms';
 import type { GroupStatus } from '@/features/alarms';
-import { isFirePanel } from '@/features/equipment';
+import { isBoardHome } from '@/features/equipment';
 
 /** 一格：一個點位、一整台設備，或一個警報群組（視為一個點，狀態為正常或 N 點觸發）。 */
 export type BoardItem = {
@@ -45,7 +45,7 @@ export const sameItem = (a: BoardItem, b: BoardItem) =>
 
 export const itemKey = ({ kind, id }: BoardItem) => `${kind}:${id}`;
 
-/** 尚未設定時的內容：消防先放入受信總機的警報群組，取代原本的受信總機頁。 */
+/** 尚未設定時的內容：消防先放入所在頁面是點位總表的設備警報群組（受信總機），取代原本的受信總機頁。 */
 export function defaultBoard(
   subsystemId: string,
   groups: readonly AlarmGroup[],
@@ -53,7 +53,7 @@ export function defaultBoard(
 ): PointBoard {
   if (subsystemId !== 'fire') return [];
   const panelGroups = groups.filter((group) =>
-    groupRows(group, rows).some(({ equipment }) => isFirePanel(equipment)),
+    groupRows(group, rows).some(({ equipment }) => isBoardHome(equipment)),
   );
   return panelGroups.length
     ? [

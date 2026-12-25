@@ -85,7 +85,6 @@ export function toScreenSnapshot(body: unknown): ScreenSnapshot {
       }),
       ...(cardRows.length > 0 && { cardRows: cardRows as CardRows }),
       ...(item.showBesidePlan === true && { pinned: true }),
-      ...(item.firePanel === true && { firePanel: true }),
       ...(alarmTargetOf(item.alarmTarget) && {
         alarmTarget: alarmTargetOf(item.alarmTarget),
       }),

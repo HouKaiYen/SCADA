@@ -10,6 +10,7 @@ import {
 } from '../model/device-template';
 import { parseTemplateFile } from '../model/device-template-file';
 import { type EquipmentData, siteInfo } from '@/features/equipment';
+import { homePageLabel } from '@/features/equipment';
 import { hasPages } from '@/features/subsystems';
 import {
   connectionLabel,
@@ -51,7 +52,7 @@ export function DeviceImportDialog({
   const [loops, setLoops] = useState('');
   const [name, setName] = useState('');
   const [pageId, setFloorId] = useState('');
-  const pages = template ? site.pagesOf(template.subsystemId) : [];
+  const pages = template ? site.homePagesOf(template.subsystemId) : [];
   // 伺服器拒絕的原因；改了任何欄位就清掉
   const [rejected, setRejected] = useState<readonly string[]>([]);
   const [sending, setSending] = useState(false);
@@ -268,7 +269,7 @@ export function DeviceImportDialog({
                   >
                     {pages.map((item, index) => (
                       <option key={item.id} value={index === 0 ? '' : item.id}>
-                        {item.name}
+                        {homePageLabel(item)}
                       </option>
                     ))}
                   </select>

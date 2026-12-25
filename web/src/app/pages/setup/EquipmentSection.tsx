@@ -17,8 +17,7 @@ import {
   EquipmentPreview,
   EquipmentPagesField,
   PointPagesField,
-  firePanelTypes,
-  isFirePanel,
+  HomePageOptions,
   IconPicker,
   LightingSlots,
   bindSlot,
@@ -151,7 +150,9 @@ export function EquipmentSection({
   const [copying, setCopying] = useState(false);
 
   const filterFloors =
-    subsystemFilter === 'all' ? site.pages : site.pagesOf(subsystemFilter);
+    subsystemFilter === 'all'
+      ? site.homePages
+      : site.homePagesOf(subsystemFilter);
   const equipmentList = data.equipment.filter(
     (item) =>
       (subsystemFilter === 'all' || item.subsystemId === subsystemFilter) &&
@@ -429,7 +430,7 @@ export function EquipmentSection({
                         updateEquipment({
                           subsystemId,
                           pageId: hasPages(subsystemId)
-                            ? (site.pagesOf(subsystemId)[0]?.id ??
+                            ? (site.homePagesOf(subsystemId)[0]?.id ??
                               equipment.pageId)
                             : '',
                         })
@@ -445,22 +446,17 @@ export function EquipmentSection({
                           updateEquipment({ pageId: event.target.value })
                         }
                       >
-                        {(isFirePanel(equipment) || !equipment.pageId) && (
-                          <option value="">
-                            {isFirePanel(equipment)
-                              ? '（不放在平面圖）'
-                              : '（請選擇）'}
-                          </option>
+                        {!equipment.pageId && (
+                          <option value="">（請選擇）</option>
                         )}
-                        {[...site.pagesOf(equipment.subsystemId)]
-                          .reverse()
-                          .map((item) => (
-                            <option key={item.id} value={item.id}>
-                              {item.name}
-                            </option>
-                          ))}
+                        <HomePageOptions
+                          pages={site.homePagesOf(equipment.subsystemId)}
+                        />
                       </select>
                     </label>
+                  )}
+                  {hasPages(equipment.subsystemId) && !equipment.pageId && (
+                    <p className="hint">這台設備沒有所在頁面，請選擇頁面。</p>
                   )}
                   <button
                     type="button"
@@ -537,30 +533,6 @@ export function EquipmentSection({
                                 {item.pointName || '（未命名）'}
                               </option>
                             ))}
-                        </select>
-                      </label>
-                    )}
-                    {equipment.subsystemId === 'fire' && (
-                      <label>
-                        類型
-                        <select
-                          value={isFirePanel(equipment) ? 'panel' : 'equipment'}
-                          onChange={(event) =>
-                            updateEquipment({
-                              firePanel: event.target.value === 'panel',
-                              // 改成一般設備時需要平面圖頁
-                              ...(event.target.value !== 'panel' &&
-                                !equipment.pageId && {
-                                  pageId: site.pagesOf('fire')[0]?.id ?? '',
-                                }),
-                            })
-                          }
-                        >
-                          {firePanelTypes.map(({ value, label }) => (
-                            <option key={value} value={value}>
-                              {label}
-                            </option>
-                          ))}
                         </select>
                       </label>
                     )}
@@ -926,9 +898,10 @@ export function EquipmentSection({
                 links={pointLinks}
               />
             )}
-            {point && pointAddress && !picking && (
+            {equipment && point && pointAddress && !picking && (
               <PointPagesField
                 key={`pages-${point.id}`}
+                equipment={equipment}
                 point={point}
                 boardPlacement={boardPlacement}
                 onPlacementsChange={(placements) =>

@@ -37,6 +37,11 @@
 - [ ] 4.1 專案備份涵蓋頁面類型、總表內容與另外放置的頁面。以備份 BDD 驗證還原後內容相同。
 - [x] 4.2 端到端驗收：新增點位總表 → 圖控建立分區並加入群組與點位 → 在「設備與點位」把泵浦放到其他子系統的平面圖與總表 → 操作員查看、確認警報。執行 `npm --prefix web run lint`、`typecheck`、`test`、`format:check`、`build`、`test:bdd`、`dotnet build SCADA.slnx` 與 `openspec validate --all --strict`。
 
+## 5. 移除消防設備類型
+
+- [x] 5.1 所在頁面可為點位總表：伺服器移除 `firePanel`、放置限制改看所在頁面是否為總表、遷移舊資料（`equipment-points`、`fire-panel-page` 改為 `board-home-equipment`）。執行相關 BDD 情境與 `dotnet test`。
+- [x] 5.2 前端新增／編輯／複製／匯入的頁面選項含點位總表、移除類型欄位、總表加入選單包含所在頁面為該總表的設備。執行 Vitest、tsc、eslint。
+
 ## Workflow follow-up
 
 - 封存順序需在 `add-site-floor-config` 與 `add-subsystem-graphics` 之後。
