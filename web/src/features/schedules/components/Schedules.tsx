@@ -34,10 +34,9 @@ import {
   type ScheduleFilter,
 } from '../model/schedule-filter';
 import { scheduleRights } from '../model/schedule-rights';
+import { scheduleText, targetLabel } from '../model/schedule-text';
 import {
-  scheduleText,
   ScheduleEditor,
-  targetLabel,
   type EditMode,
   type SaveRequest,
 } from './ScheduleEditor';
