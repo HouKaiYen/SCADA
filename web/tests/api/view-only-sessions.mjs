@@ -46,6 +46,7 @@ const viewable = [
   'GET /api/subsystem-graphics/{subsystemId}/pages/{pageId}',
   'GET /api/subsystem-graphics/{subsystemId}/pages/{pageId}/board',
   'GET /api/subsystem-graphics/{subsystemId}/settings',
+  'GET /api/tariff-plans',
   'GET /api/tariff-settings/{kind}',
   'GET /api/virtual-buttons',
   'GET /api/virtual-buttons/{id}',

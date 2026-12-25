@@ -5388,6 +5388,144 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/tariff-plans': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/tariff-plans/{planId}/rate-versions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          planId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['TariffRateVersionInput'];
+          'text/json': components['schemas']['TariffRateVersionInput'];
+          'application/*+json': components['schemas']['TariffRateVersionInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/tariff-plans/{planId}/rate-versions/{versionId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          planId: string;
+          versionId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['TariffRateVersionInput'];
+          'text/json': components['schemas']['TariffRateVersionInput'];
+          'application/*+json': components['schemas']['TariffRateVersionInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete: {
+      parameters: {
+        query?: {
+          revision?: number | string;
+        };
+        header?: never;
+        path: {
+          planId: string;
+          versionId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/tariff-settings/{kind}': {
     parameters: {
       query?: never;
@@ -6675,6 +6813,15 @@ export interface components {
       x: number | string;
       /** Format: double */
       y: number | string;
+    };
+    TariffRateVersionInput: {
+      /** Format: int32 */
+      revision: number | string;
+      /** Format: date */
+      effectiveFrom: null | string;
+      rates: null | {
+        [key: string]: number | string;
+      };
     };
     TariffSettingsInput: {
       /** Format: int32 */

@@ -37,7 +37,9 @@ internal static class MeterCatalog
     };
 }
 
-/// <summary>計價方案與水表口徑的代碼；費率表維護上線前固定於此。</summary>
+/// <summary>
+/// 計價方案、水表口徑與各方案的單價項目代碼。計價結構（時段、季節、級距）由程式定義，金額保存在資料庫。
+/// </summary>
 internal static class TariffCatalog
 {
     public const int DefaultCaliber = 50;
@@ -48,6 +50,25 @@ internal static class TariffCatalog
         ["lamp-flat", "lamp-two", "lamp-three", "low-flat", "low-two", "high-two", "high-three"];
 
     private static readonly string[] WaterPlans = ["twc", "tpe"];
+
+    /// <summary>全部方案，依電價、水價的顯示順序。</summary>
+    public static string[] AllPlans => [.. ElectricPlans, .. WaterPlans];
+
+    /// <summary>方案的單價項目；不在清單內的方案回傳 null。</summary>
+    public static string[]? RateItems(string planId) => planId switch
+    {
+        "lamp-flat" => Seasonal("basic", "tier1", "tier2", "tier3", "tier4"),
+        "lamp-two" or "low-two" or "high-two" => Seasonal("basic", "peak", "off"),
+        // 三段式非夏月沒有尖峰時段
+        "lamp-three" or "high-three" => ["basic.summer", "basic.other", "peak.summer", .. Seasonal("half", "off")],
+        "low-flat" => Seasonal("basic", "energy"),
+        "twc" or "tpe" => ["tier1", "tier2", "tier3", "tier4", .. Calibers.Select(caliber => $"basic.{caliber}"),
+            "levy.conservation", "levy.sewage"],
+        _ => null
+    };
+
+    private static string[] Seasonal(params string[] names) =>
+        [.. names.SelectMany(name => new[] { $"{name}.summer", $"{name}.other" })];
 
     public static string[] Plans(string kind) => kind == MeterCatalog.Water ? WaterPlans : ElectricPlans;
 

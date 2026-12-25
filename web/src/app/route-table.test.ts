@@ -31,6 +31,7 @@ describe('路由表涵蓋現有網址', () => {
     ['/engineering', 'engineering-setup'],
     ['/engineering/license', 'license'],
     ['/engineering/versions', 'config-versions'],
+    ['/engineering/tariffs', 'tariff-rates'],
     ['/engineering/device-files', 'device-templates'],
     ['/engineering/subsystems', 'legacy-subsystems'],
     ['/engineering/schedules', 'legacy-schedules'],

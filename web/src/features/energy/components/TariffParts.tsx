@@ -1,8 +1,43 @@
 import type { Subject } from '../model/energy-analysis';
+import type { RatePeriod } from '../model/rate-periods';
 import type { Tariff } from '../hooks/use-tariff';
 
 export const money = (value: number) =>
   Math.round(value).toLocaleString('en-US');
+
+export const slashDate = (day: string) => day.replaceAll('-', '/');
+
+/** 這個方案本月採用的費率；跨生效日期時列出各分段。 */
+export function RateNote({
+  periods,
+  now,
+}: {
+  periods: readonly RatePeriod[];
+  now: number;
+}) {
+  const month = new Date(now).getMonth() + 1;
+  return periods.map(({ version, firstDay, lastDay, days }) => (
+    <small key={version.id} className="analysis__rate">
+      {periods.length === 1
+        ? `採用 ${slashDate(version.effectiveFrom)} 起的費率`
+        : `${month}/${firstDay}～${month}/${lastDay} 採用 ${slashDate(version.effectiveFrom)} 起的費率（${days} 天）`}
+    </small>
+  ));
+}
+
+/** 有方案在本月調價時，說明分段計價的規則。 */
+export function SplitRule({
+  bills,
+}: {
+  bills: readonly { periods: readonly RatePeriod[] }[];
+}) {
+  if (!bills.some(({ periods }) => periods.length > 1)) return null;
+  return (
+    <p className="analysis__warn">
+      本月費率有調整：用量依日期套用當時的費率；基本費與累進級距按各版本涵蓋的天數比例計算。
+    </p>
+  );
+}
 
 /** 計費表：工程區可選擇，監控區只顯示名稱。 */
 export function BillingMeter({

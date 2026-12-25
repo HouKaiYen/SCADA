@@ -30,8 +30,9 @@ internal static class ConfigTables
         // 能源與可靠度
         "scada_meters", "scada_meter_items", "scada_meter_points", "scada_meter_card_orders", "scada_meter_card_positions",
         "scada_meter_sampling_defaults", "scada_virtual_meters", "scada_virtual_meter_members", "scada_tariff_settings",
-        "scada_tariff_shown_plans", "scada_demand_shedding_settings", "scada_demand_shedding_stages",
-        "scada_demand_shedding_devices", "scada_reliability_bindings"
+        "scada_tariff_shown_plans", "scada_tariff_rate_plans", "scada_tariff_rate_versions", "scada_tariff_rates",
+        "scada_demand_shedding_settings", "scada_demand_shedding_stages", "scada_demand_shedding_devices",
+        "scada_reliability_bindings"
     ];
 
     /// <summary>不隨版本改變的資料表與原因。</summary>

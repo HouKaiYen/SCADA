@@ -1889,6 +1889,91 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Energy.TariffRate", b =>
+                {
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("version_id")
+                        .HasComment("版本識別碼");
+
+                    b.Property<string>("Item")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("item")
+                        .HasComment("單價項目代碼，依方案的計價結構");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 4)
+                        .HasColumnType("numeric(12,4)")
+                        .HasColumnName("amount")
+                        .HasComment("金額（元）");
+
+                    b.HasKey("VersionId", "Item")
+                        .HasName("pk_tariff_rates");
+
+                    b.ToTable("scada_tariff_rates", null, t =>
+                        {
+                            t.HasComment("費率版本的各項單價");
+
+                            t.HasCheckConstraint("ck_tariff_rates_amount", "amount >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Energy.TariffRatePlan", b =>
+                {
+                    b.Property<string>("PlanId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("plan_id")
+                        .HasComment("計價方案代碼");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision")
+                        .HasComment("修訂號，偵測多人同時修改");
+
+                    b.HasKey("PlanId")
+                        .HasName("pk_tariff_rate_plans");
+
+                    b.ToTable("scada_tariff_rate_plans", null, t =>
+                        {
+                            t.HasComment("各計價方案費率版本的修訂號");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Energy.TariffRateVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("版本識別碼");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("effective_from")
+                        .HasComment("開始生效的日期（現場時間）");
+
+                    b.Property<string>("PlanId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("plan_id")
+                        .HasComment("計價方案代碼");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tariff_rate_versions");
+
+                    b.HasIndex("PlanId", "EffectiveFrom")
+                        .IsUnique()
+                        .HasDatabaseName("ux_tariff_rate_versions_date");
+
+                    b.ToTable("scada_tariff_rate_versions", null, t =>
+                        {
+                            t.HasComment("計價方案的費率生效版本");
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Energy.TariffSettings", b =>
                 {
                     b.Property<string>("Kind")
@@ -4193,6 +4278,26 @@ namespace Scada.Server.Database.Migrations
                         .HasConstraintName("fk_meter_points_point");
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Energy.TariffRate", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Energy.TariffRateVersion", null)
+                        .WithMany("Rates")
+                        .HasForeignKey("VersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tariff_rates_version");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Energy.TariffRateVersion", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Energy.TariffRatePlan", null)
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tariff_rate_versions_plan");
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Energy.TariffSettings", b =>
                 {
                     b.HasOne("Scada.Server.Modules.Equipment.EquipmentItem", null)
@@ -4588,6 +4693,11 @@ namespace Scada.Server.Database.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_site_subsystem_pages_subsystem");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Energy.TariffRateVersion", b =>
+                {
+                    b.Navigation("Rates");
                 });
 #pragma warning restore 612, 618
         }

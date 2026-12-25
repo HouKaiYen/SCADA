@@ -12,6 +12,7 @@ import { setupServer } from 'msw/node';
 import type { ComponentProps } from 'react';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { sessionQuery } from '@/features/auth';
+import { builtPlans, builtVersion } from '../model/rate-fixtures';
 import { EnergyAnalysis } from './EnergyAnalysis';
 
 // jsdom 沒有畫布
@@ -118,6 +119,8 @@ const billing = {
   ],
   maxDemand: { at: '2026-12-01T01:15:00Z', kw: 262 },
 };
+const ratePlans = (plans = builtPlans) =>
+  http.get('*/api/tariff-plans', () => HttpResponse.json(plans));
 const subjects = http.get('*/api/meter-usages', () =>
   HttpResponse.json({ items: [item('a', '總表', 100)] }),
 );
@@ -125,6 +128,7 @@ const subjects = http.get('*/api/meter-usages', () =>
 it('電價分析使用計費表本月用量與需量卸載的契約容量，缺資料時說明', async () => {
   server.use(
     subjects,
+    ratePlans(),
     http.get('*/api/tariff-settings/electric', () =>
       HttpResponse.json(tariff(null)),
     ),
@@ -139,11 +143,14 @@ it('電價分析使用計費表本月用量與需量卸載的契約容量，缺�
   expect(screen.getByText(/最高需量 262 kW（12\/1 09:15）/)).toBeTruthy();
   expect(screen.getByText(/1 小時沒有保存的用量/)).toBeTruthy();
   expect(screen.getAllByRole('row')).toHaveLength(2);
+  expect(screen.getByText('採用 2000/01/01 起的費率')).toBeTruthy();
+  expect(screen.queryByText(/天數比例/)).toBeNull();
 });
 
 it('工程區儲存水表口徑', async () => {
   server.use(
     subjects,
+    ratePlans(),
     http.get('*/api/tariff-settings/water', () =>
       HttpResponse.json(tariff(50)),
     ),
@@ -164,4 +171,28 @@ it('工程區儲存水表口徑', async () => {
       shownPlanIds: ['twc'],
     }),
   );
+});
+
+it('本月跨生效日期時列出分段與比例規則', async () => {
+  server.use(
+    subjects,
+    ratePlans(
+      builtPlans.map((plan) => ({
+        ...plan,
+        versions: [...plan.versions, builtVersion(plan.id, '2026-12-16')],
+      })),
+    ),
+    http.get('*/api/tariff-settings/water', () =>
+      HttpResponse.json(tariff(50)),
+    ),
+    http.get('*/api/billing-usages/water', () => HttpResponse.json(billing)),
+  );
+  open({ kind: 'water', view: 'cost' });
+  expect(
+    await screen.findByText('12/1～12/15 採用 2000/01/01 起的費率（15 天）'),
+  ).toBeTruthy();
+  expect(
+    screen.getByText('12/16～12/31 採用 2026/12/16 起的費率（16 天）'),
+  ).toBeTruthy();
+  expect(screen.getByText(/按各版本涵蓋的天數比例計算/)).toBeTruthy();
 });
