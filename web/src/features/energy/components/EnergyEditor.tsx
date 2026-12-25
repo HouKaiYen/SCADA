@@ -14,7 +14,6 @@ import {
   meterKindNames,
   meterSettings,
   siteInfo,
-  loadSamplingDefaults,
   meterPoints,
   SamplingDefaultsSection,
 } from '@/features/equipment';
@@ -66,7 +65,6 @@ function Editor({
     Readonly<Record<string, readonly MeterItemKey[]>>
   >({});
   const [site] = useState(siteInfo);
-  const [sampling, setSampling] = useState(loadSamplingDefaults);
   const [history, setHistory] = useState<MeterCard>();
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -164,11 +162,7 @@ function Editor({
 
   return (
     <>
-      <SamplingDefaultsSection
-        points={meterPoints(data)}
-        saved={sampling}
-        onSaved={setSampling}
-      />
+      <SamplingDefaultsSection points={meterPoints(data)} />
       <form
         className="energy"
         onSubmit={(event) => {
