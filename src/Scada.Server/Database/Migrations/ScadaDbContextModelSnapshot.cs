@@ -1588,6 +1588,33 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.EquipmentAlarmCamera", b =>
+                {
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipment_id")
+                        .HasComment("設備識別碼");
+
+                    b.Property<string>("CameraId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("camera_id")
+                        .HasComment("圖控版面中的攝影機識別碼；攝影機刪除後忽略");
+
+                    b.Property<bool>("Included")
+                        .HasColumnType("boolean")
+                        .HasColumnName("included")
+                        .HasComment("true 為手動加入，false 為手動排除");
+
+                    b.HasKey("EquipmentId", "CameraId")
+                        .HasName("pk_equipment_alarm_cameras");
+
+                    b.ToTable("scada_equipment_alarm_cameras", null, t =>
+                        {
+                            t.HasComment("設備的警報位置畫面攝影機手動調整（加入或排除自動判斷的結果）");
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Equipment.EquipmentCardCell", b =>
                 {
                     b.Property<Guid>("EquipmentId")
@@ -1631,6 +1658,23 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id")
                         .HasComment("設備識別碼");
+
+                    b.Property<string>("AlarmTargetKind")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("alarm_target_kind")
+                        .HasComment("警報跳到：page 為指定頁面、locate 為警報位置與攝影機畫面；空值為沿用所在頁面");
+
+                    b.Property<Guid?>("AlarmTargetPageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("alarm_target_page_id")
+                        .HasComment("警報跳到的頁面識別碼；頁面之後不再出現該設備時視為未設定");
+
+                    b.Property<string>("AlarmTargetSubsystemId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("alarm_target_subsystem_id")
+                        .HasComment("警報跳到的子系統代碼；只有指定頁面時有值");
 
                     b.Property<bool>("FirePanel")
                         .ValueGeneratedOnAdd()
@@ -1691,6 +1735,8 @@ namespace Scada.Server.Database.Migrations
                     b.ToTable("scada_equipment", null, t =>
                         {
                             t.HasComment("實體設備（例如 AHU、冰水主機），由多個設備點位組成");
+
+                            t.HasCheckConstraint("ck_equipment_alarm_target", "(alarm_target_kind IS NULL OR alarm_target_kind IN ('page', 'locate')) AND (alarm_target_kind IS NOT DISTINCT FROM 'page') = (alarm_target_subsystem_id IS NOT NULL) AND (alarm_target_page_id IS NULL OR alarm_target_subsystem_id IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_equipment_name", "length(trim(name)) > 0");
                         });
@@ -1814,6 +1860,23 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("point_id")
                         .HasComment("點位識別碼（對應 scada_points）");
 
+                    b.Property<string>("AlarmTargetKind")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("alarm_target_kind")
+                        .HasComment("警報跳到：page 為指定頁面、locate 為警報位置與攝影機畫面；空值為沿用設備");
+
+                    b.Property<Guid?>("AlarmTargetPageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("alarm_target_page_id")
+                        .HasComment("警報跳到的頁面識別碼；頁面之後不再出現該設備時視為未設定");
+
+                    b.Property<string>("AlarmTargetSubsystemId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("alarm_target_subsystem_id")
+                        .HasComment("警報跳到的子系統代碼；只有指定頁面時有值");
+
                     b.Property<short>("CodeRadix")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("smallint")
@@ -1905,6 +1968,8 @@ namespace Scada.Server.Database.Migrations
                     b.ToTable("scada_equipment_points", null, t =>
                         {
                             t.HasComment("設備點位的顯示、控制與歷史設定；點位本身是 scada_points 的計算點位");
+
+                            t.HasCheckConstraint("ck_equipment_points_alarm_target", "(alarm_target_kind IS NULL OR alarm_target_kind IN ('page', 'locate')) AND (alarm_target_kind IS NOT DISTINCT FROM 'page') = (alarm_target_subsystem_id IS NOT NULL) AND (alarm_target_page_id IS NULL OR alarm_target_subsystem_id IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_equipment_points_code_radix", "code_radix IN (10, 16)");
 
@@ -3572,6 +3637,16 @@ namespace Scada.Server.Database.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_equipment_dimmer_steps_lighting");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Equipment.EquipmentAlarmCamera", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentItem", null)
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_equipment_alarm_cameras_equipment");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Equipment.EquipmentCardCell", b =>

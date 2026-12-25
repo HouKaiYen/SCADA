@@ -40,6 +40,7 @@ internal sealed record PointInput(
     HistoryInput? History = null,
     StateInput[]? States = null,
     AlarmInput? Alarm = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AlarmTarget? AlarmTarget = null,
     // 讀取回應帶出另外出現的平面圖頁；發布時忽略，由放置的子資源修改
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PagePlacement[]? Placements = null);
 

@@ -4820,6 +4820,10 @@ export interface components {
       /** Format: double */
       value: null | number | string;
     };
+    AlarmCameras: {
+      include: null | string[];
+      exclude: null | string[];
+    };
     AlarmGroupServiceEdit: {
       /** Format: int32 */
       revision: null | number | string;
@@ -4878,6 +4882,12 @@ export interface components {
       pointId: string;
       /** Format: double */
       activeValue: number | string;
+    };
+    AlarmTarget: {
+      kind: null | string;
+      subsystemId?: null | string;
+      /** Format: uuid */
+      pageId?: null | string;
     };
     AutomationSwitchInput: {
       paused: null | boolean;
@@ -5056,6 +5066,8 @@ export interface components {
       showBesidePlan: boolean;
       /** @default false */
       firePanel: boolean;
+      alarmTarget?: null | components['schemas']['AlarmTarget'];
+      alarmCameras?: null | components['schemas']['AlarmCameras'];
     };
     EquipmentServiceEdit: {
       /** Format: int32 */
@@ -5069,6 +5081,8 @@ export interface components {
       showBesidePlan: boolean;
       /** @default false */
       firePanel: boolean;
+      alarmTarget?: null | components['schemas']['AlarmTarget'];
+      alarmCameras?: null | components['schemas']['AlarmCameras'];
     };
     GroupMemberInput: {
       /** Format: uuid */
@@ -5285,6 +5299,7 @@ export interface components {
       history?: null | components['schemas']['HistoryInput'];
       states?: null | components['schemas']['StateInput'][];
       alarm?: null | components['schemas']['AlarmInput'];
+      alarmTarget?: null | components['schemas']['AlarmTarget'];
       placements?: null | components['schemas']['PagePlacement'][];
     };
     ProtocolPointBindingControllerEditOfBacnetAddress: {
