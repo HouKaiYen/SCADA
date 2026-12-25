@@ -1,40 +1,47 @@
 import { useState } from 'react';
+import { ConflictError, saveFailure } from '@/shared/api';
 import { liveReadings, loadEquipmentData } from '@/features/equipment';
+import { saveVirtualMeters } from '../api/energy-store';
 import { historySource } from '../model/history-source';
 import { loadLoadShedding } from '../model/load-shedding';
 import { EnergyMeterCard } from './EnergyMeterCard';
 import { MeterHistoryDialog } from './MeterHistoryDialog';
 import { meterCards } from '../model/meters';
 import {
-  saveVirtualMeters,
   sumItems,
   virtualCard,
   virtualEquipmentId,
   virtualPlace,
   virtualProblems,
+  sameVirtual,
+  type SavedVirtualMeter,
   type VirtualMeter,
 } from '../model/virtual-meter';
-
-let counter = 0;
-const newId = () => `v${Date.now().toString(36)}${(counter += 1)}`;
 
 /** 電表頁：把數顆實體電表加總成虛擬電表（空調、動力、插座、電梯、全部…）。 */
 export function VirtualMeterSettings({
   saved,
-  onSaved,
+  onReload,
 }: {
-  saved: readonly VirtualMeter[];
-  onSaved: (list: readonly VirtualMeter[]) => void;
+  saved: readonly SavedVirtualMeter[];
+  /** 儲存後重新讀取；失敗時也重新讀取，取得最新的修訂號 */
+  onReload: () => Promise<unknown>;
 }) {
   const [data] = useState(loadEquipmentData);
-  const [draft, setDraft] = useState(saved);
+  // 尚未儲存的內容；沒有修改時跟著伺服器
+  const [edited, setDraft] = useState<readonly VirtualMeter[]>();
+  const draft = edited ?? saved;
   const [notice, setNotice] = useState('');
+  const [problem, setProblem] = useState('');
+  const [saving, setSaving] = useState(false);
   const [open, setOpen] = useState<VirtualMeter>();
 
   const cards = meterCards(data, liveReadings, 'electric');
   const physicalIds = cards.map(({ equipment }) => equipment.id);
   const problems = virtualProblems(draft, physicalIds);
-  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  const dirty =
+    draft.length !== saved.length ||
+    draft.some((item, index) => !sameVirtual(item, saved[index]!));
   // 被需量卸載當作來源的虛擬電表不能直接刪除
   const source = loadLoadShedding().sourceId;
   const blocked = saved.find(
@@ -50,6 +57,23 @@ export function VirtualMeterSettings({
     setNotice('');
   };
 
+  async function save() {
+    setSaving(true);
+    setProblem('');
+    let keep = false;
+    try {
+      await saveVirtualMeters(saved, draft);
+      setNotice('已儲存虛擬電表。');
+    } catch (error) {
+      setProblem(saveFailure(error));
+      // 他人已修改時改顯示最新內容；其他原因保留輸入，修正後可再儲存
+      keep = !(error instanceof ConflictError) || error.code === 'nameTaken';
+    }
+    await onReload();
+    if (!keep) setDraft(undefined);
+    setSaving(false);
+  }
+
   return (
     <section className="panel virtual" aria-label="虛擬電表">
       <div className="shedding__head">
@@ -57,7 +81,14 @@ export function VirtualMeterSettings({
         <button
           type="button"
           onClick={() => {
-            setDraft([...draft, { id: newId(), name: '', memberIds: [] }]);
+            setDraft([
+              ...draft,
+              {
+                id: crypto.randomUUID(),
+                name: '',
+                memberIds: [],
+              },
+            ]);
             setNotice('');
           }}
         >
@@ -149,6 +180,11 @@ export function VirtualMeterSettings({
           」目前是需量卸載的來源電表，請先在下方改選其他來源再刪除。
         </p>
       )}
+      {problem && (
+        <p className="shedding__warn" role="alert">
+          {problem}
+        </p>
+      )}
       {problems.length > 0 && (
         <ul className="shedding__problems" role="alert">
           {problems.map((text) => (
@@ -160,11 +196,11 @@ export function VirtualMeterSettings({
         <button
           type="button"
           className="primary"
-          disabled={!dirty || problems.length > 0 || blocked !== undefined}
+          disabled={
+            !dirty || saving || problems.length > 0 || blocked !== undefined
+          }
           onClick={() => {
-            saveVirtualMeters(draft);
-            onSaved(draft);
-            setNotice('已儲存虛擬電表。');
+            void save();
           }}
         >
           儲存虛擬電表
@@ -173,8 +209,9 @@ export function VirtualMeterSettings({
           type="button"
           disabled={!dirty}
           onClick={() => {
-            setDraft(saved);
+            setDraft(undefined);
             setNotice('');
+            setProblem('');
           }}
         >
           還原

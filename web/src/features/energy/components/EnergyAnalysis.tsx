@@ -7,6 +7,7 @@ import {
   useLiveNow,
 } from '@/shared/charts';
 import type { MeterKind } from '@/features/equipment';
+import type { EnergySettings } from '../api/energy-store';
 import {
   baselineNames,
   baselineUsage,
@@ -62,13 +63,21 @@ const format = (value: number) =>
 export function EnergyAnalysis({
   kind,
   view,
+  settings,
   engineering = false,
 }: {
   kind: MeterKind;
+  settings: EnergySettings;
   view: Exclude<AnalysisView, 'cards'>;
   engineering?: boolean;
 }) {
-  const [subjects] = useState(() => loadSubjects(kind));
+  const [subjects] = useState(() =>
+    loadSubjects(
+      kind,
+      settings.orders[kind].equipmentIds,
+      settings.virtualMeters,
+    ),
+  );
   const [selection, setSelection] = useState(() =>
     loadSelection(kind, subjects),
   );

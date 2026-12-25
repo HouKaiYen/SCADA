@@ -4,7 +4,7 @@ import type { MeterCard } from './meters';
 /**
  * 虛擬電表：把數顆實體電表的功率與累計電量加總成一張卡片，
  * 例如空調、動力、插座、電梯或全部。成員只能是實體電表，
- * 同一顆電表可屬於多個虛擬電表。預覽以瀏覽器保存。
+ * 同一顆電表可屬於多個虛擬電表。
  */
 export type VirtualMeter = {
   readonly id: string;
@@ -15,30 +15,24 @@ export type VirtualMeter = {
   readonly items?: readonly SumKey[];
 };
 
+/** 伺服器上的虛擬電表，帶修訂號避免互相覆蓋。 */
+export type SavedVirtualMeter = VirtualMeter & { readonly revision: number };
+
+/** 內容是否相同，不看修訂號。 */
+export const sameVirtual = (a: VirtualMeter, b: VirtualMeter) =>
+  JSON.stringify([a.id, a.name, a.memberIds, a.items]) ===
+  JSON.stringify([b.id, b.name, b.memberIds, b.items]);
+
 export type SumKey = 'power' | 'energy';
 export const sumItems: readonly { key: SumKey; label: string }[] = [
   { key: 'power', label: '功率' },
   { key: 'energy', label: '累計電量' },
 ];
 
-const key = 'scada-preview-virtual-meters';
 const prefix = 'virtual:';
 
 export const virtualEquipmentId = (id: string) => `${prefix}${id}`;
 export const isVirtualId = (id: string) => id.startsWith(prefix);
-
-export function loadVirtualMeters(): readonly VirtualMeter[] {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
-    return Array.isArray(value) ? (value as readonly VirtualMeter[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveVirtualMeters(list: readonly VirtualMeter[]) {
-  localStorage.setItem(key, JSON.stringify(list));
-}
 
 /** 儲存前的檢查；回傳每個問題的文字。 */
 export function virtualProblems(
