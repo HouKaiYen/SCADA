@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { unthrottled } from './role-fixtures.mjs';
 
 // OpenSpec access-and-licensing / 管理員重設帳號密碼、帳號自行更換密碼.
 export async function verifyPasswordReset(url, administrator, database) {
@@ -8,7 +9,8 @@ export async function verifyPasswordReset(url, administrator, database) {
     body: body && JSON.stringify(body),
   });
   const cookieOf = (response) => response.headers.get('set-cookie').split(';')[0];
-  const login = (password) => request('/api/sessions', undefined, 'POST', { username: 'reset-target', password });
+  const login = (password) => unthrottled(
+    () => request('/api/sessions', undefined, 'POST', { username: 'reset-target', password }));
   const session = async (password) => {
     const response = await login(password);
     assert.equal(response.status, 204);
@@ -19,8 +21,8 @@ export async function verifyPasswordReset(url, administrator, database) {
     .find((item) => item.username === 'reset-target').mustChange;
   const reset = (password, cookie = administrator, username = 'reset-target') =>
     request(`/api/accounts/${username}/password`, cookie, 'PUT', { password });
-  const change = (cookie, currentPassword, newPassword) =>
-    request('/api/sessions/current/password', cookie, 'PUT', { currentPassword, newPassword });
+  const change = (cookie, currentPassword, newPassword) => unthrottled(
+    () => request('/api/sessions/current/password', cookie, 'PUT', { currentPassword, newPassword }));
 
   const original = 'OriginalSecret-2026';
   const temporary = 'TemporarySecret-2026';

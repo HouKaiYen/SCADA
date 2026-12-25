@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { unthrottled } from './role-fixtures.mjs';
 
 const keys = generateKeyPairSync('rsa', {
   modulusLength: 3072,
@@ -33,7 +34,7 @@ function issue(request, points, privateKey = keys.privateKey) {
 }
 
 // OpenSpec access-and-licensing / 離線綁機授權驗收、離線驗證授權.
-export async function verifyLicensing(url, cookie, database) {
+export async function verifyLicensing(url, cookie) {
   const endpoint = url + '/api/licensing/';
   const request = await fetch(endpoint + 'request', { headers: { Cookie: cookie } });
   assert.equal(request.status, 200);
@@ -67,17 +68,17 @@ export async function verifyLicensing(url, cookie, database) {
   assert.equal(increased.status, 200);
   assert.equal((await increased.json()).pointLimit, 20);
   console.log('PASS: access-and-licensing / 離線綁機授權驗收、離線驗證授權');
-  await verifyEngineerOnly(url, cookie, database, reissued);
 }
 
 // OpenSpec license-page / 只限工程設定權限：其他帳號直接呼叫 API 時被拒絕並記錄稽核.
-async function verifyEngineerOnly(url, cookie, database, document) {
+async function verifyEngineerOnly(url, cookie, database) {
+  const document = {};
   const account = { username: 'licensing-manager', password: crypto.randomUUID() };
   const post = (path, body, headers = {}) => fetch(url + path, {
     method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body),
   });
   assert.equal((await post('/api/accounts', { ...account, role: 'administrator' }, { Cookie: cookie })).status, 201);
-  const login = await post('/api/sessions', account);
+  const login = await unthrottled(() => post('/api/sessions', account));
   assert.equal(login.status, 204);
   const session = login.headers.get('set-cookie').split(';')[0];
   const call = (path, init = {}) => fetch(url + '/api/licensing/' + path, {
@@ -99,10 +100,16 @@ async function verifyEngineerOnly(url, cookie, database, document) {
 }
 
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
-export const scenario = {
+export const scenario = [{
   name: 'licensing',
   order: 30,
-  run: async ({ url, administrator, client }) => {
-    await verifyLicensing(url, administrator, client);
+  run: async ({ url, administrator }) => {
+    await verifyLicensing(url, administrator);
   },
-};
+}, {
+  name: 'licensing-access',
+  order: 9520, // 排在最後：登入次數每分鐘有限，避免占用其他情境
+  run: async ({ url, administrator, client }) => {
+    await verifyEngineerOnly(url, administrator, client);
+  },
+}];
