@@ -32,7 +32,7 @@ internal sealed class EquipmentPlacementService(ScadaDbContext database)
         EquipmentPlacement[] wanted = [.. input.Placements!.Select(entry =>
             new EquipmentPlacement(equipmentId, entry!.SubsystemId!, entry.PageId!.Value))];
         ValidationFailure failure = await ValidateAsync(item, input, item.FirePanel ? "firePanel" : null,
-            [.. stored.Select(entry => (entry.SubsystemId, entry.PageId))], token);
+            [.. stored.Select(entry => (entry.SubsystemId, entry.PageId))], homeAllowed: false, token);
         if (failure.HasErrors)
         {
             return OperationResult.Rejected(failure);
@@ -68,7 +68,7 @@ internal sealed class EquipmentPlacementService(ScadaDbContext database)
             new PointPlacement(pointId, entry!.SubsystemId!, entry.PageId!.Value))];
         ValidationFailure failure = await ValidateAsync(item, input,
             item.FirePanel ? "firePanel" : point.Writable ? "writable" : null,
-            [.. stored.Select(entry => (entry.SubsystemId, entry.PageId))], token);
+            [.. stored.Select(entry => (entry.SubsystemId, entry.PageId))], homeAllowed: true, token);
         if (failure.HasErrors)
         {
             return OperationResult.Rejected(failure);
@@ -99,8 +99,7 @@ internal sealed class EquipmentPlacementService(ScadaDbContext database)
         HashSet<Guid> writable = [.. points.Where(point => point.Writable).Select(point => point.PointId)];
         PointPlacement[] single = [.. (await database.Set<PointPlacement>()
                 .Where(entry => pointIds.Contains(entry.PointId)).ToListAsync(token))
-            .Where(entry => item.FirePanel || writable.Contains(entry.PointId)
-                || IsHome(item, entry.SubsystemId, entry.PageId))];
+            .Where(entry => item.FirePanel || writable.Contains(entry.PointId))];
         database.RemoveRange(single);
         await RemoveMarkersAsync(single, token);
     }
@@ -129,8 +128,9 @@ internal sealed class EquipmentPlacementService(ScadaDbContext database)
             .SingleOrDefaultAsync(token);
 
     /// <param name="blocked">這個對象完全不能放上平面圖的原因；清空放置仍然允許。</param>
+    /// <param name="homeAllowed">單一點位可以放上設備的所在頁面；整台設備已固定出現在該頁。</param>
     private async Task<ValidationFailure> ValidateAsync(EquipmentItem item, PlacementsInput input, string? blocked,
-        HashSet<(string, Guid)> stored, CancellationToken token)
+        HashSet<(string, Guid)> stored, bool homeAllowed, CancellationToken token)
     {
         (string SubsystemId, Guid PageId)[] wanted =
             [.. input.Placements!.Select(entry => (entry!.SubsystemId!, entry.PageId!.Value))];
@@ -150,7 +150,7 @@ internal sealed class EquipmentPlacementService(ScadaDbContext database)
                 : !linked.Contains(target) ? "pageNotConfigured"
                 : boards.Contains(target.PageId) ? "boardPage"
                 : !SiteConfigurationService.HasEquipmentPlan(target.SubsystemId) ? "dedicatedScreen"
-                : IsHome(item, target.SubsystemId, target.PageId) ? "homePage"
+                : !homeAllowed && IsHome(item, target.SubsystemId, target.PageId) ? "homePage"
                 // 子系統停用前已放置的可以原樣保留
                 : !enabled.Contains(target.SubsystemId) && !stored.Contains(target) ? "subsystemDisabled"
                 : null;
