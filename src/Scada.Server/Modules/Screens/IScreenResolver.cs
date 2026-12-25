@@ -18,3 +18,10 @@ internal interface IScreenResolver
     /// </summary>
     Task<Guid[]?> PointsAsync(string screen, string[]? only, CancellationToken token);
 }
+
+/// <summary>由設備與點位組成、可讀取快照的畫面（子系統頁面、電表頁與水表頁）。</summary>
+internal interface IContentScreenResolver : IScreenResolver
+{
+    /// <summary>畫面目前的內容；畫面不存在時回傳 null。<paramref name="only"/> 有值時（訪客）只含這些子系統。</summary>
+    Task<PageContent?> ContentAsync(string screen, string[]? only, CancellationToken token);
+}

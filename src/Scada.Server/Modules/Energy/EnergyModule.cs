@@ -1,4 +1,5 @@
 using Scada.Server.Modules.Audit;
+using Scada.Server.Modules.Screens;
 
 namespace Scada.Server.Modules.Energy;
 
@@ -15,6 +16,7 @@ internal static class EnergyModule
         services.AddScoped<MeterSampleStore>();
         services.AddScoped<MeterHistoryService>();
         services.AddScoped<MeterUsageService>();
+        services.AddScoped<IScreenResolver, MeterScreenResolver>();
         services.AddScoped<IAuditTargetNameSource, EnergyAuditTargetNames>();
         services.AddScoped<DemandSimulationHistory>();
         services.AddScoped<DemandSheddingSettingsService>();

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Points;
+using Scada.Server.Modules.Screens;
 
 namespace Scada.Server.Modules.Energy;
 
@@ -15,7 +16,7 @@ internal sealed record MeterInput(int Revision, string? Kind, Guid? ModuleId, st
 internal sealed record MeterView(Guid EquipmentId, string Name, int Revision, string Kind, Guid? ModuleId,
     string[]? Items, string[]? Display, MeterPointInput[] Points);
 
-internal sealed class MeterService(ScadaDbContext database)
+internal sealed class MeterService(ScadaDbContext database, ScreenPointCache screens)
 {
     private const string Measure = "measure";
     private const string Display = "display";
@@ -87,6 +88,8 @@ internal sealed class MeterService(ScadaDbContext database)
         }
 
         await transaction.CommitAsync(token);
+        // 類型或量測項目改變時，開著的電表頁與水表頁要重新讀取
+        screens.Invalidate();
         return await GetAsync(equipmentId, token);
     }
 
