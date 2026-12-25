@@ -409,6 +409,11 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("device_id")
                         .HasComment("設備識別碼（對應 scada_devices）");
 
+                    b.Property<int?>("CoilBlock")
+                        .HasColumnType("integer")
+                        .HasColumnName("coil_block")
+                        .HasComment("批次讀取每次最多的線圈與接點數（1–2000），空值使用預設 512");
+
                     b.Property<Guid>("ConnectionId")
                         .HasColumnType("uuid")
                         .HasColumnName("connection_id")
@@ -420,6 +425,11 @@ namespace Scada.Server.Database.Migrations
                         .HasDefaultValue(true)
                         .HasColumnName("enabled")
                         .HasComment("是否啟用輪詢；停用時採集不讀取此站號，其點位品質為已停用");
+
+                    b.Property<int?>("RegisterBlock")
+                        .HasColumnType("integer")
+                        .HasColumnName("register_block")
+                        .HasComment("批次讀取每次最多的暫存器數（1–125），空值使用預設 64");
 
                     b.Property<string>("Transport")
                         .IsRequired()
@@ -440,6 +450,10 @@ namespace Scada.Server.Database.Migrations
                     b.ToTable("scada_modbus_devices", null, t =>
                         {
                             t.HasComment("Modbus 站號：設備所用的連線與 Unit ID");
+
+                            t.HasCheckConstraint("ck_modbus_device_coil_block", "coil_block BETWEEN 1 AND 2000");
+
+                            t.HasCheckConstraint("ck_modbus_device_register_block", "register_block BETWEEN 1 AND 125");
 
                             t.HasCheckConstraint("ck_modbus_device_unit_id", "(transport = 'tcp' AND unit_id BETWEEN 0 AND 255) OR (transport = 'rtu' AND unit_id BETWEEN 1 AND 247)");
                         });
