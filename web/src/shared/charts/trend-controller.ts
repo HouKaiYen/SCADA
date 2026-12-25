@@ -1,0 +1,169 @@
+import { autoRange, sameRange, type Range } from './axis';
+import { echarts } from './echarts-setup';
+import { extentOf, type Panel } from './trend-data';
+import { attachTrendInteraction } from './trend-interaction';
+import { trendOption } from './trend-option';
+import type { TrendSeries } from './trend-types';
+
+type Latest = {
+  readonly formatTime: (time: number) => string;
+  readonly onCustomChange?: (custom: boolean) => void;
+  readonly panels: readonly Panel[];
+  readonly series: readonly TrendSeries[];
+};
+
+/** 使用者調整過的範圍；未設定（undefined）代表自動。 */
+type View = { x?: Range; ys: (Range | undefined)[] };
+
+/** 圖表實例與檢視範圍；範圍直接用實際的時間與數值。 */
+export function createTrendController(initial: Latest) {
+  let chart: ReturnType<typeof echarts.init> | undefined;
+  let view: View = { ys: [] };
+  let reported = false;
+  // 上一次建構圖表的結構與資料範圍：結構沒變時只更新資料，保留使用者的檢視範圍
+  let built = '';
+  let prevFull: Range | undefined;
+  // 事件處理與格式函式讀取最新值，不因函式換新而重建圖表
+  let latest = initial;
+
+  /** 目前實際顯示的範圍：使用者調整過的用調整值，否則自動。 */
+  const effective = () => {
+    const { panels: current, series: all } = latest;
+    const { full } = extentOf(all);
+    const x = view.x ?? full;
+    const ys = current.map((panel, index) => {
+      const manual = view.ys[index];
+      if (manual) return manual;
+      const visible = panel.series.flatMap((item) => [
+        ...item.points
+          .filter(({ time }) => time >= x.min && time <= x.max)
+          .map(({ value }) => value ?? 0),
+        ...(item.references ?? []).map(({ value }) => value),
+      ]);
+      return autoRange(visible);
+    });
+    return { x, ys, full };
+  };
+
+  /** 自訂狀態改變時回報。 */
+  const report = () => {
+    const custom = view.x !== undefined || view.ys.some(Boolean);
+    if (custom !== reported) {
+      reported = custom;
+      latest.onCustomChange?.(custom);
+    }
+  };
+
+  /** 把範圍同步到圖表，並回報是否為自訂。 */
+  const render = () => {
+    const { x, ys } = effective();
+    chart?.setOption({
+      xAxis: ys.map(() => ({ min: x.min, max: x.max })),
+      yAxis: ys.map((y) => ({ min: y.min, max: y.max })),
+    });
+    report();
+  };
+
+  const reset = () => {
+    view = { ys: latest.panels.map(() => undefined) };
+    render();
+  };
+
+  /** 更新時間軸範圍；回到全範圍時視為自動。 */
+  const setX = (next: Range) => {
+    const { full } = extentOf(latest.series);
+    view = {
+      ...view,
+      x: sameRange(next, full) ? undefined : next,
+    };
+  };
+  const setY = (panel: number, next: Range) => {
+    const ys = [...view.ys];
+    ys[panel] = next;
+    view = { ...view, ys };
+  };
+
+  return {
+    update(next: Latest) {
+      latest = next;
+    },
+    reset,
+    /** 建立圖表並掛上互動；回傳釋放函式。 */
+    mount(element: HTMLDivElement) {
+      const instance = echarts.init(element);
+      chart = instance;
+      const observer = new ResizeObserver(() => instance.resize());
+      observer.observe(element);
+      const detach = attachTrendInteraction(element, {
+        latest: () => latest,
+        effective,
+        setX,
+        setY,
+        render,
+        reset,
+      });
+      return () => {
+        detach();
+        observer.disconnect();
+        instance.dispose();
+        chart = undefined;
+      };
+    },
+    /** 套用新資料或新高度。 */
+    apply(
+      series: readonly TrendSeries[],
+      panels: readonly Panel[],
+      chartHeight: number,
+    ) {
+      // 結構（圖層、數據項目、參考線與事件的有無、高度）改變時整張重建：
+      // 保留時間範圍，各圖層的 Y 軸回到自動。結構沒變只是資料更新（即時資料）時，
+      // 保留使用者的縮放與平移，不重置，提示框也不會被中斷。
+      const structure = JSON.stringify([
+        chartHeight,
+        panels.map((panel) => [
+          panel.unit,
+          panel.series.map((item) => [
+            item.id,
+            item.form,
+            item.colorIndex,
+            item.references?.length ?? 0,
+            (item.events?.length ?? 0) > 0,
+          ]),
+        ]),
+      ]);
+      const rebuild = structure !== built;
+      built = structure;
+      latest = { ...latest, panels, series };
+      const { full } = extentOf(series);
+      if (rebuild) {
+        view = { x: view.x, ys: panels.map(() => undefined) };
+      } else if (view.x && prevFull && view.x.max >= prevFull.max - 1) {
+        // 正看著最新資料的右緣：新資料進來時跟著往前移，維持同樣的視窗寬度
+        const shift = full.max - prevFull.max;
+        if (shift > 0)
+          view = {
+            ...view,
+            x: {
+              min: view.x.min + shift,
+              max: view.x.max + shift,
+            },
+          };
+      }
+      prevFull = full;
+      const { x, ys } = effective();
+      chart?.setOption(
+        trendOption({
+          panels,
+          chartHeight,
+          x,
+          ys,
+          latest: () => latest,
+        }),
+        rebuild,
+      );
+      // 資料換了，自訂狀態以保留的時間範圍為準
+      // （手動調整過的 Y 軸也算自訂）
+      report();
+    },
+  };
+}

@@ -1,0 +1,247 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { TrendSeries } from './trend-types';
+import { TrendChart } from './TrendChart';
+
+// jsdom 沒有畫布：只看交給 ECharts 的設定
+const chart = vi.hoisted(() => ({
+  setOption: vi.fn(),
+  resize: vi.fn(),
+  dispose: vi.fn(),
+}));
+vi.mock('./echarts-setup', () => ({ echarts: { init: () => chart } }));
+
+type Range = { min: number; max: number };
+type Option = {
+  xAxis: (Range & { axisLabel: { show: boolean } })[];
+  yAxis: (Range & { name?: string })[];
+  series: {
+    type: string;
+    data: [number, number | null][];
+    markLine?: unknown;
+    markPoint?: unknown;
+    areaStyle?: unknown;
+  }[];
+  tooltip: { formatter: (params: unknown) => string };
+};
+
+/** 最近一次整張建構的設定（不含只更新範圍的呼叫） */
+const built = () =>
+  chart.setOption.mock.calls
+    .map(([option]) => option as Option)
+    .filter((option) => option.series)
+    .at(-1)!;
+const ranges = () => chart.setOption.mock.calls.at(-1)![0] as Option;
+
+const points = (values: (number | null)[]) =>
+  values.map((value, index) => ({ time: (index + 1) * 1000, value }));
+
+const power: TrendSeries = {
+  id: 'p',
+  label: '功率<甲>',
+  unit: 'kW',
+  colorIndex: 0,
+  points: points([10, 20, 30, 40, 50, 60, 70, 80, 90, 100]),
+  references: [{ label: '契約', value: 120, colorIndex: 2 }],
+  events: [
+    { time: 2000, value: 20, label: '卸載', detail: 'A&B', colorIndex: 3 },
+  ],
+};
+const usage: TrendSeries = {
+  id: 'u',
+  label: '用電量',
+  unit: 'kWh',
+  form: 'column',
+  colorIndex: 1,
+  points: points([1, null, 3, 4, 5, 6, 7, 8, 9, 10]),
+};
+
+const formatTime = (time: number) => `T${time}`;
+
+beforeEach(() => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  Object.assign(HTMLElement.prototype, {
+    setPointerCapture: () => {},
+    hasPointerCapture: () => false,
+    releasePointerCapture: () => {},
+  });
+});
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+});
+
+function plot() {
+  const element = screen.getByRole('img');
+  element.getBoundingClientRect = () =>
+    ({ left: 0, top: 0, width: 600, height: 300 }) as DOMRect;
+  return element;
+}
+
+const pointer = (
+  element: Element,
+  type: string,
+  clientX: number,
+  clientY: number,
+) => {
+  const event = new MouseEvent(type, {
+    bubbles: true,
+    clientX,
+    clientY,
+    button: 0,
+  });
+  fireEvent(element, event);
+};
+
+it('顯示圖例、表格與無障礙名稱', () => {
+  render(<TrendChart series={[power, usage]} formatTime={formatTime} />);
+
+  expect(screen.getByRole('list', { name: '圖例' }).textContent).toBe(
+    '功率<甲>（kW）用電量（kWh）',
+  );
+  expect(screen.getByRole('img').getAttribute('aria-label')).toBe(
+    '趨勢圖：功率<甲>、用電量，共 10 筆',
+  );
+  expect(screen.getByRole('row', { name: 'T2000 20.0 無資料' })).toBeTruthy();
+  expect(screen.queryByText(/已暫停|即時/)).toBeNull();
+});
+
+it('單位不同分圖層，建立線與長條設定', () => {
+  render(<TrendChart series={[power, usage]} formatTime={formatTime} />);
+
+  const option = built();
+  expect(option.xAxis.map((axis) => axis.axisLabel.show)).toEqual([
+    false,
+    true,
+  ]);
+  expect(option.yAxis.map((axis) => axis.name)).toEqual(['kW', 'kWh']);
+  expect(option.xAxis[0]).toMatchObject({ min: 500, max: 10500 });
+  expect(option.series.map((item) => item.type)).toEqual(['line', 'bar']);
+  expect(option.series[0].markLine).toBeTruthy();
+  expect(option.series[0].markPoint).toBeTruthy();
+  expect(option.series[0].areaStyle).toBeTruthy();
+});
+
+it('提示框列出該時間的數值與事件並跳脫文字', () => {
+  render(<TrendChart series={[power, usage]} formatTime={formatTime} />);
+
+  const html = built().tooltip.formatter([{ value: [2000, 20] }]);
+  expect(html).toContain('<small>T2000</small>');
+  expect(html).toContain('<strong>20.0 kW</strong>');
+  expect(html).toContain('功率&lt;甲&gt;');
+  expect(html).toContain('<strong>無資料 </strong>');
+  expect(html).toContain('<small>A&amp;B</small>');
+  expect(built().tooltip.formatter([])).toBe('');
+});
+
+it('即時狀態顯示更新時間與暫停鈕', () => {
+  const onTogglePause = vi.fn();
+  render(
+    <TrendChart
+      series={[power]}
+      formatTime={formatTime}
+      live={{ updatedAt: 0, paused: true, onTogglePause }}
+    />,
+  );
+
+  expect(screen.queryByRole('list', { name: '圖例' })).toBeNull();
+  expect(screen.getByText(/已暫停/).textContent).toContain('08:00:00');
+  fireEvent.click(screen.getByRole('button', { name: '繼續' }));
+  expect(onTogglePause).toHaveBeenCalled();
+});
+
+it('滾輪縮放後回報自訂，按自動或雙擊還原', () => {
+  const onCustomChange = vi.fn();
+  render(
+    <TrendChart
+      series={[power]}
+      formatTime={formatTime}
+      onCustomChange={onCustomChange}
+    />,
+  );
+  const element = plot();
+
+  fireEvent.wheel(element, { clientX: 300, clientY: 100, deltaY: -100 });
+  expect(onCustomChange).toHaveBeenLastCalledWith(true);
+  const zoomed = ranges().xAxis[0];
+  expect(zoomed.max - zoomed.min).toBeLessThan(10000);
+
+  fireEvent.click(screen.getByRole('button', { name: '自動' }));
+  expect(onCustomChange).toHaveBeenLastCalledWith(false);
+  expect(ranges().xAxis[0]).toMatchObject({ min: 500, max: 10500 });
+
+  const autoY = ranges().yAxis[0];
+  fireEvent.wheel(element, { clientX: 20, clientY: 100, deltaY: -100 });
+  expect(ranges().yAxis[0]).not.toEqual(autoY);
+  fireEvent.dblClick(element, { clientX: 300, clientY: 100 });
+  expect(ranges().yAxis[0]).toEqual(autoY);
+});
+
+it('拖曳繪圖區平移時間與數值，拖曳軸區只縮放該軸', () => {
+  render(<TrendChart series={[power]} formatTime={formatTime} />);
+  const element = plot();
+  const auto = built();
+
+  pointer(element, 'pointerdown', 300, 100);
+  expect(element.style.cursor).toBe('grabbing');
+  pointer(element, 'pointermove', 400, 150);
+  pointer(element, 'pointerup', 400, 150);
+  expect(ranges().xAxis[0].min).toBeLessThan(auto.xAxis[0].min);
+  expect(ranges().yAxis[0].max).toBeGreaterThan(auto.yAxis[0].max);
+
+  fireEvent.click(screen.getByRole('button', { name: '自動' }));
+  pointer(element, 'pointerdown', 20, 100);
+  pointer(element, 'pointermove', 20, 200);
+  pointer(element, 'pointerup', 20, 200);
+  expect(ranges().xAxis[0]).toMatchObject({ min: 500, max: 10500 });
+  expect(ranges().yAxis[0]).not.toEqual({
+    min: auto.yAxis[0].min,
+    max: auto.yAxis[0].max,
+  });
+
+  fireEvent.click(screen.getByRole('button', { name: '自動' }));
+  pointer(element, 'pointerdown', 300, 285);
+  pointer(element, 'pointermove', 400, 285);
+  pointer(element, 'pointerup', 400, 285);
+  const scaled = ranges().xAxis[0];
+  expect(scaled.max - scaled.min).toBeLessThan(10000);
+});
+
+it('資料更新時保留縮放，停在右緣時跟著前進', () => {
+  const view = render(<TrendChart series={[power]} formatTime={formatTime} />);
+  const element = plot();
+  fireEvent.wheel(element, { clientX: 584, clientY: 100, deltaY: -100 });
+  const before = ranges().xAxis[0];
+
+  view.rerender(
+    <TrendChart
+      series={[
+        {
+          ...power,
+          points: points([10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110]),
+        },
+      ]}
+      formatTime={formatTime}
+    />,
+  );
+
+  expect(built().xAxis[0]).toMatchObject({
+    min: before.min + 1000,
+    max: before.max + 1000,
+  });
+  expect(chart.setOption.mock.calls.at(-1)![1]).toBe(false);
+});
+
+it('卸載時釋放圖表', () => {
+  render(<TrendChart series={[power]} formatTime={formatTime} />).unmount();
+
+  expect(chart.dispose).toHaveBeenCalled();
+});

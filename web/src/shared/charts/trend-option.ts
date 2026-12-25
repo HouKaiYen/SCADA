@@ -1,0 +1,193 @@
+import { panelRects, plotMargin, type Range } from './axis';
+import { chartTheme, seriesColor } from './chart-theme';
+import { escapeHtml, formatNumber, type Panel } from './trend-data';
+import type { TrendSeries } from './trend-types';
+
+type OptionInput = {
+  readonly panels: readonly Panel[];
+  readonly chartHeight: number;
+  readonly x: Range;
+  readonly ys: readonly Range[];
+  /** 提示框與軸標籤在繪製當下才讀，拿到最新資料 */
+  readonly latest: () => {
+    readonly series: readonly TrendSeries[];
+    readonly formatTime: (time: number) => string;
+  };
+};
+
+/** 整張圖表的 ECharts 設定。 */
+export function trendOption({
+  panels,
+  chartHeight,
+  x,
+  ys,
+  latest,
+}: OptionInput) {
+  const rects = panelRects(chartHeight, panels.length);
+  const lastPanel = panels.length - 1;
+  const metas = panels.flatMap((panel, panelIndex) =>
+    panel.series.map((item) => ({ item, panelIndex, panel })),
+  );
+  return {
+    animation: false,
+    grid: rects.map((rect) => ({
+      left: plotMargin.left,
+      right: plotMargin.right,
+      top: rect.top,
+      height: rect.height,
+    })),
+    tooltip: {
+      trigger: 'axis',
+      confine: true,
+      padding: 0,
+      borderWidth: 0,
+      backgroundColor: 'transparent',
+      extraCssText: 'box-shadow: none;',
+      axisPointer: {
+        type: 'line',
+        lineStyle: { color: chartTheme.axis, width: 1 },
+        link: [{ xAxisIndex: 'all' }],
+      },
+      formatter: (params: unknown) => {
+        const [first] = params as { value: [number, number] }[];
+        if (!first) return '';
+        const time = first.value[0];
+        // 提示框每次都讀最新資料，即時更新後內容才會正確
+        const current = latest().series;
+        const rows = current
+          .map((item) => {
+            const value = item.points.find(
+              (point) => point.time === time,
+            )?.value;
+            if (value === undefined) return '';
+            return `<div><span class="chart-tooltip__key" style="background:${seriesColor(item.colorIndex)}"></span><strong>${formatNumber(value, item.digits ?? 1)} ${value === null ? '' : escapeHtml(item.unit)}</strong><span>${escapeHtml(item.label)}</span></div>`;
+          })
+          .join('');
+        const events = current
+          .flatMap((item) =>
+            (item.events ?? []).filter((event) => event.time === time),
+          )
+          .map(
+            (event) =>
+              `<div class="chart-tooltip__event"><span class="chart-tooltip__dot" style="background:${seriesColor(event.colorIndex)}"></span><strong>${escapeHtml(event.label)}</strong>${event.detail ? `<small>${escapeHtml(event.detail)}</small>` : ''}</div>`,
+          )
+          .join('');
+        return `<div class="chart-tooltip"><small>${latest().formatTime(time)}</small>${rows}${events}</div>`;
+      },
+    },
+    xAxis: panels.map((_, index) => ({
+      type: 'time',
+      gridIndex: index,
+      min: x.min,
+      max: x.max,
+      axisLine: { lineStyle: { color: chartTheme.axis } },
+      axisTick: { show: false },
+      splitLine: { show: false },
+      axisLabel: {
+        show: index === lastPanel,
+        color: chartTheme.text.muted,
+        fontSize: chartTheme.fontSize,
+        hideOverlap: true,
+        formatter: (value: number) => latest().formatTime(value),
+      },
+    })),
+    yAxis: panels.map((panel, index) => ({
+      type: 'value',
+      gridIndex: index,
+      min: ys[index].min,
+      max: ys[index].max,
+      // 單位放在圖層左上方；沒有單位時改用數據名稱
+      name: panel.unit || panel.series[0].label,
+      nameLocation: 'end',
+      nameGap: 6,
+      nameTextStyle: {
+        color: chartTheme.text.secondary,
+        fontSize: chartTheme.fontSize,
+        align: 'left',
+      },
+      axisLine: { show: false },
+      axisTick: { show: false },
+      splitLine: { lineStyle: { color: chartTheme.grid } },
+      axisLabel: {
+        color: chartTheme.text.muted,
+        fontSize: chartTheme.fontSize,
+        formatter: (value: number) =>
+          value.toLocaleString('en-US', { maximumFractionDigits: 2 }),
+      },
+    })),
+    series: metas.map(({ item, panelIndex, panel }) => {
+      const color = seriesColor(item.colorIndex);
+      const data = item.points.map(({ time, value }) => [time, value]);
+      const base = {
+        name: item.label,
+        xAxisIndex: panelIndex,
+        yAxisIndex: panelIndex,
+        data,
+      };
+      return item.form === 'column'
+        ? {
+            ...base,
+            type: 'bar',
+            barMaxWidth: chartTheme.barMaxSize,
+            itemStyle: {
+              color,
+              borderRadius: [chartTheme.barRadius, chartTheme.barRadius, 0, 0],
+            },
+          }
+        : {
+            ...base,
+            type: 'line',
+            // 有斷開處時標出每一點，單獨一筆的資料才看得到
+            showSymbol: item.points.some(({ value }) => value === null),
+            symbolSize: chartTheme.marker * 2,
+            lineStyle: { width: chartTheme.lineWidth, color },
+            itemStyle: {
+              color,
+              borderColor: chartTheme.surface,
+              borderWidth: 2,
+            },
+            markLine: item.references?.length
+              ? {
+                  silent: true,
+                  symbol: 'none',
+                  data: item.references.map((reference) => ({
+                    yAxis: reference.value,
+                    lineStyle: {
+                      color: seriesColor(reference.colorIndex),
+                      width: 1.5,
+                      type: 'solid',
+                    },
+                    label: {
+                      // 文字用文字色，線的顏色負責區分
+                      formatter: `${reference.label} ${formatNumber(reference.value, item.digits ?? 1)}`,
+                      position: 'insideEndTop',
+                      color: chartTheme.text.secondary,
+                      fontSize: chartTheme.fontSize,
+                    },
+                  })),
+                }
+              : undefined,
+            markPoint: item.events?.length
+              ? {
+                  silent: true,
+                  symbol: 'circle',
+                  symbolSize: chartTheme.marker * 2 + 2,
+                  data: item.events.map((event) => ({
+                    coord: [event.time, event.value],
+                    itemStyle: {
+                      color: seriesColor(event.colorIndex),
+                      borderColor: chartTheme.surface,
+                      borderWidth: 2,
+                    },
+                    label: { show: false },
+                  })),
+                }
+              : undefined,
+            // 一個圖層只有一條線時才加淡色面積，多條線重疊會混濁
+            ...(panel.series.length === 1
+              ? { areaStyle: { color, opacity: chartTheme.areaOpacity } }
+              : {}),
+          };
+    }),
+  };
+}
