@@ -91,30 +91,31 @@ export async function verifyAlarmGroups(client, url, administrator) {
     const group = (name, keys, more = {}) => ({ id: crypto.randomUUID(), name, level: '重大', pageId: page,
       category: '火警', icon: null, members: keys.map((key) => ({ pointId: id[key], code: null })), ...more });
 
-    // ---- 保存警報群組
-    assert.deepEqual(await read(), { revision: 0, groups: [] });
+    // ---- 保存警報群組（其他情境可能先存過群組，版次從目前的值算起）
+    const { revision: initial } = await read();
+    assert.deepEqual(await read(), { revision: initial, groups: [] });
     assert.equal((await fetch(url + path)).status, 401);
     const operator = await login('group-operator', 'GroupOperator2026!', 'operator');
     const fire = group('4F 火警', ['a', 'b', 'c']);
-    assert.equal((await save({ revision: 0, groups: [fire] }, operator)).status, 403);
-    assert.deepEqual(await read(), { revision: 0, groups: [] });
+    assert.equal((await save({ revision: initial, groups: [fire] }, operator)).status, 403);
+    assert.deepEqual(await read(), { revision: initial, groups: [] });
     console.log('PASS: alarm-groups / saving needs engineering permission');
 
-    const saved = await (await ok(await save({ revision: 0, groups: [fire] }))).json();
-    assert.equal(saved.revision, 1);
+    const saved = await (await ok(await save({ revision: initial, groups: [fire] }))).json();
+    assert.equal(saved.revision, initial + 1);
     const sorted = (value) => ({ ...value,
       members: [...value.members].sort((x, y) => x.pointId.localeCompare(y.pointId) || (x.code ?? 0) - (y.code ?? 0)) });
     const engineer = await login('group-engineer', 'GroupEngineer2026!', 'engineer');
     assert.deepEqual((await read(engineer)).groups.map(sorted), [sorted(fire)]);
     console.log('PASS: alarm-groups / another computer reads the same groups');
 
-    const stale = await save({ revision: 0, groups: [] }, engineer);
+    const stale = await save({ revision: initial, groups: [] }, engineer);
     assert.equal(stale.status, 409, await stale.clone().text());
     assert.equal((await read()).groups.length, 1);
     console.log('PASS: alarm-groups / a stale save is rejected and keeps the other change');
 
     const rejected = async (groups, ...expected) => {
-      const response = await save({ revision: 1, groups });
+      const response = await save({ revision: initial + 1, groups });
       const text = await response.text();
       assert.equal(response.status, 400, text);
       for (const part of expected) assert.ok(text.includes(part), `${part} 不在 ${text}`);
@@ -125,7 +126,7 @@ export async function verifyAlarmGroups(client, url, administrator) {
       '找不到點位', missing);
     await rejected([fire, group('沒有這個頁面', [], { pageId: crypto.randomUUID() })], '沒有這個頁面');
     await rejected([fire, group('', [])]);
-    assert.equal((await read()).revision, 1);
+    assert.equal((await read()).revision, initial + 1);
     console.log('PASS: alarm-groups / duplicate or unknown members are rejected with their names');
 
     const { rows: [audit] } = await client.query(`
