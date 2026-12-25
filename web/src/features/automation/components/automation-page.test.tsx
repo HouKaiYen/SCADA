@@ -236,6 +236,31 @@ describe('連動頁', () => {
     });
   });
 
+  it('總開關暫停前先確認，取消就不送出', async () => {
+    grants = { switches: ['automationSwitch'] };
+    stored = [rule()];
+    const sent: unknown[] = [];
+    server.use(
+      http.patch(url('/api/control/interlock-switch'), async ({ request }) => {
+        sent.push(await request.json());
+        paused = true;
+        return HttpResponse.json({ paused });
+      }),
+    );
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    open();
+    const master = await screen.findByRole('switch', { name: /連動總開關/ });
+    fireEvent.click(master);
+    expect(confirm).toHaveBeenCalled();
+    expect(sent).toEqual([]);
+    confirm.mockReturnValue(true);
+    fireEvent.click(master);
+    expect(await screen.findByText(/已暫停所有連動/)).toBeTruthy();
+    expect(sent).toEqual([{ paused: true }]);
+    expect(await screen.findByText('連動總開關：全部暫停')).toBeTruthy();
+    expect(screen.getByText(/暫停期間所有規則都不執行/)).toBeTruthy();
+  });
+
   it('讀取失敗時顯示重試', async () => {
     server.use(
       http.get(url('/api/control/interlocks'), () =>
