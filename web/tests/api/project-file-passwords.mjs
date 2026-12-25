@@ -109,6 +109,7 @@ async function verifyProjectFilePasswords(client, url, administrator) {
     await client.query('DELETE FROM scada_cameras WHERE id = $1', [camera]);
     await send('DELETE', `/api/equipment/${lift}`);
     await cleanup();
+    await client.query('DELETE FROM site_subsystem_pages WHERE page_id = $1', [page]);
     await client.query('DELETE FROM site_pages WHERE id = $1', [page]);
     await client.query('DELETE FROM scada_config_versions WHERE NOT id = ANY($1::uuid[])', [earlier.map(item => item.id)]);
   }
