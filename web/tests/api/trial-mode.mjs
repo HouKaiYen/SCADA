@@ -43,7 +43,8 @@ async function verifyTrial({ client, url, signInAdministrator }) {
 
     await until(async () => !(await run()).running, '試用時間要結束');
     assert.equal((await run()).trialSeconds, 0);
-    await sleep(1500);
+    // 停止後畫面不可把最後的數值當成即時值
+    await until(async () => (await read(`/api/points/${point}/latest`)).quality === 'disabled', '停止後要標示讀值已停用');
     const [stoppedAt, connections] = [await sampledAt(), await client.query('SELECT count(*)::int AS total FROM scada_alarm_events WHERE recovered_at IS NULL')];
     await client.query(`INSERT INTO scada_alarm_rules (id, name, category, priority) VALUES ($1, '試用警報', 'test', 3)`, [rule]);
     await client.query('INSERT INTO scada_alarm_sources (rule_id, point_id, active_value) VALUES ($1, $2, 1)', [rule, point]);

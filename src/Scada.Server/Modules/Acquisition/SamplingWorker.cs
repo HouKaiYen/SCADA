@@ -21,13 +21,19 @@ internal sealed partial class SamplingWorker(
     private sealed record Target(Guid PointId, string Address, PointSample? Previous);
     private sealed record ModbusTarget(ModbusConnection Connection, ModbusDevice Device, ModbusPoint Point, PointSample? Previous)
     {
-        public bool Disabled => !Connection.Enabled || !Device.Enabled;
+        /// <summary>試用已結束，全部停止採集。</summary>
+        public bool Stopped { get; init; }
+
+        public bool Disabled => Stopped || !Connection.Enabled || !Device.Enabled;
         public object Settings => (Connection, Device, Point);
     }
 
     private sealed record BacnetTarget(BacnetDevice Device, BacnetPoint Point, PointSample? Previous)
     {
-        public bool Disabled => !Device.Enabled;
+        /// <summary>試用已結束，全部停止採集。</summary>
+        public bool Stopped { get; init; }
+
+        public bool Disabled => Stopped || !Device.Enabled;
         public object Settings => (Device, Point);
     }
 
@@ -54,16 +60,18 @@ internal sealed partial class SamplingWorker(
         using PeriodicTimer timer = new(TimeSpan.FromSeconds(1), clock);
         do
         {
-            if (!permit.Allowed)
-            {
-                continue;
-            }
-
             try
             {
+                if (!permit.Allowed)
+                {
+                    // 不讀取設備，只把點位標示為停用，避免最後的數值被當成即時值；不算完成一輪採集
+                    await SampleAsync(true, stoppingToken);
+                    continue;
+                }
+
                 // 先記下開始時間：這一輪讀到的設定一定不早於此刻已提交的內容
                 DateTime startedAt = clock.GetUtcNow().UtcDateTime;
-                IReadOnlySet<Guid> waiting = await SampleAsync(stoppingToken);
+                IReadOnlySet<Guid> waiting = await SampleAsync(false, stoppingToken);
                 progress.Completed(new Alarms.SamplingRound(startedAt, waiting));
             }
             catch (Exception error) when (!stoppingToken.IsCancellationRequested)
@@ -75,7 +83,7 @@ internal sealed partial class SamplingWorker(
     }
 
     /// <summary>執行一輪取樣，回傳還沒有目前設定讀值的點位。</summary>
-    private async Task<IReadOnlySet<Guid>> SampleAsync(CancellationToken cancellationToken)
+    private async Task<IReadOnlySet<Guid>> SampleAsync(bool stopped, CancellationToken cancellationToken)
     {
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
         ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
@@ -102,6 +110,12 @@ internal sealed partial class SamplingWorker(
 
         foreach (Target target in targets)
         {
+            if (stopped)
+            {
+                RecordRawReading(target.PointId, null, target.Previous, DisabledQuality);
+                continue;
+            }
+
             double? value = await reader.ReadAsync(target.Address, cancellationToken);
             RecordRawReading(target.PointId, value, target.Previous);
         }
@@ -126,6 +140,12 @@ internal sealed partial class SamplingWorker(
             select new BacnetTarget(device, binding, samples.Where(sample => sample.PointId == point.Id)
                 .OrderByDescending(sample => sample.SampledAt).FirstOrDefault()))
             .AsNoTracking().ToListAsync(cancellationToken);
+
+        if (stopped)
+        {
+            modbusTargets = [.. modbusTargets.Select(target => target with { Stopped = true })];
+            bacnetTargets = [.. bacnetTargets.Select(target => target with { Stopped = true })];
+        }
 
         // 不同連線同時讀取；同一條連線的位址依序分段讀取
         Dictionary<Guid, Func<Task<IReadOnlyList<AddressRead>>>> reads = modbusTargets.Where(target => !target.Disabled)
@@ -204,7 +224,8 @@ internal sealed partial class SamplingWorker(
         {
             health.Record(moduleId, results, finishedAt);
         }
-        health.Forget([.. modbusTargets.Select(target => target.Device.DeviceId)
+        // 停止採集時通訊狀態未知，不沿用停止前的結果
+        health.Forget(stopped ? [] : [.. modbusTargets.Select(target => target.Device.DeviceId)
             .Concat(bacnetTargets.Select(target => target.Device.DeviceId)).Distinct()]);
         rawReadings.Forget(modbusTargets.Select(target => target.Point.PointId)
             .Concat(bacnetTargets.Select(target => target.Point.PointId)).ToHashSet());
