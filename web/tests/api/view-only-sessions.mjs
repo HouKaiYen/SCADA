@@ -234,6 +234,7 @@ export const scenario = [{
   run: prepare,
 }, {
   name: '僅供查看：登入到期後的畫面',
+  seconds: 30,
   phase: 'shortSessions',
   order: 10,
   settings: { Accounts__SessionLifetimeSeconds: String(lifetimeSeconds) },

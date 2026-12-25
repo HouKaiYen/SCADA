@@ -226,6 +226,7 @@ async function verifyControlHistory(client, url, administrator) {
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
 export const scenario = {
   name: 'control-history',
+  seconds: 65,
   order: 370,
   run: async ({ url, administrator, client }) => {
     await verifyControlHistory(client, url, administrator);

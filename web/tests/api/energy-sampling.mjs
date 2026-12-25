@@ -146,6 +146,7 @@ async function verifyEnergySampling(client, url, administrator) {
 
 export const scenario = {
   name: 'energy-sampling',
+  seconds: 25,
   order: 402,
   run: ({ client, url, administrator }) => verifyEnergySampling(client, url, administrator),
 };

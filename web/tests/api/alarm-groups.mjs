@@ -326,6 +326,7 @@ export async function verifyAlarmGroups(client, url, administrator) {
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
 export const scenario = {
   name: 'alarm-groups',
+  seconds: 35,
   order: 385,
   run: async ({ url, administrator, client }) => {
     await verifyAlarmGroups(client, url, administrator);

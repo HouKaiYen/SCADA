@@ -10,6 +10,8 @@
 //     phase: 'main',                // 選填：'main'（預設，管理員登入並重啟後）或 'afterRestart'（main 全部跑完後再重啟一次）
 //     settings: { Key__Name: 'v' }, // 選填：伺服器環境變數，物件或 (ctx) => 物件（可為 async，於重啟前呼叫）
 //     whileStopped: async (ctx) => { ... }, // 選填：'afterRestart' 情境在伺服器停止後、重新啟動前執行
+//     needs: ['point-quota'],       // 選填：須在同一組先跑過的情境（分組平行執行時不會被拆開）
+//     seconds: 60,                  // 選填：估計秒數，分組時用來平均分配；預設 10
 //     run: async (ctx) => { ... },  // 必填：驗收內容；失敗請 throw（assert），成功請 console.log('PASS: ...')
 //   };
 //
@@ -22,6 +24,7 @@
 //
 //   settings 的套用方式：'main' 階段情境的 settings（須為物件）合併後套用在每一次伺服器啟動（含登入前）；
 //   'afterRestart' 與 'shortSessions' 情境的 settings 只套用在各自階段的那次重啟（後者在前者之後）。
+//   SCADA_BDD_SHARD=2/4 只跑第 2 組（共 4 組）；平行執行全部見 bdd-parallel.mjs。
 //   同一階段內 order 不可重複。建立管理員與重啟前後的登入驗證（accounts.mjs）是前置步驟，由本檔直接呼叫。
 import { spawn, spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
@@ -30,6 +33,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import pg from 'pg';
+import { parseShard, selectShard } from './bdd-shards.mjs';
 import { startCameraFixture } from './camera-stream.mjs';
 import { verifyAccounts } from './accounts.mjs';
 import { licensePublicKey } from './licensing.mjs';
@@ -69,7 +73,7 @@ async function discoverScenarios() {
   return scenarios;
 }
 
-const scenarios = await discoverScenarios();
+const scenarios = selectShard(await discoverScenarios(), parseShard(process.env.SCADA_BDD_SHARD));
 const mainScenarios = scenarios.filter((item) => item.phase === 'main');
 const restartScenarios = scenarios.filter((item) => item.phase === 'afterRestart');
 // 登入期限縮短會影響所有情境，因此另外重啟一次單獨執行。
@@ -119,8 +123,10 @@ async function ready({ process }) {
 
 async function runScenarios(list, ctx) {
   for (const item of list) {
+    const started = Date.now();
     try {
       await item.run(ctx);
+      console.log(`TIME: ${item.name} ${Math.round((Date.now() - started) / 1000)}`);
     } catch (error) {
       console.error(`FAIL: scenario ${item.name} (${item.file})`);
       throw error;

@@ -181,6 +181,7 @@ export async function verifyLightingFunctions(client, url, administrator) {
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
 export const scenario = {
   name: 'lighting-functions',
+  needs: ['site-configuration'],
   order: 220,
   run: async ({ url, administrator, client }) => {
     await verifyLightingFunctions(client, url, administrator);

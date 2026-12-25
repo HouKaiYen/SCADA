@@ -183,6 +183,7 @@ public Task<IResult> ListAsync(CancellationToken cancellationToken)
 |---|---|
 | 前端 | `npm --prefix web run lint`、`typecheck`、`test`、`format:check`、`build` |
 | API 行為 | `npm --prefix web run test:bdd`（需專用 PostgreSQL 測試資料庫，使用與 CI 相同的 `ConnectionStrings__Scada` 與 `PG*` 設定） |
+| API 行為（本機平行） | `npm --prefix web run test:bdd:parallel -- 6`（連線變數同上；分組各用 `{資料庫}_shard{編號}`，全部通過後刪除。依賴其他情境的情境要標 `needs`） |
 | 後端 | `dotnet build SCADA.slnx`、`dotnet format SCADA.slnx --verify-no-changes --no-restore`、測試（見導入狀態） |
 | 規格 | `openspec validate --all --strict` |
 

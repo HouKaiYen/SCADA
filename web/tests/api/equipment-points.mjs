@@ -2182,6 +2182,8 @@ async function verifyAlarmEventSnapshots(client, url, send, f5, f6) {
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
 export const scenario = {
   name: 'equipment-points',
+  seconds: 50,
+  needs: ['site-configuration'],
   order: 210,
   run: async ({ url, administrator, client }) => {
     await verifyEquipmentPoints(client, url, administrator);

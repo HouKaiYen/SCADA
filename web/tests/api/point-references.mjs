@@ -111,6 +111,7 @@ export async function verifyPointReferences(client, url, administrator) {
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
 export const scenario = {
   name: 'point-references',
+  needs: ['acquisition', 'equipment-control'],
   order: 130,
   run: async ({ url, administrator, client }) => {
     await verifyPointReferences(client, url, administrator);

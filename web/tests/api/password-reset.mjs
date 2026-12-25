@@ -87,6 +87,7 @@ export async function verifyPasswordReset(url, administrator, database) {
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
 export const scenario = {
   name: 'password-reset',
+  seconds: 60,
   order: 9500, // 會送出多次帳密請求，排在最後以免占用其他情境的每分鐘登入次數
   run: async ({ url, administrator, client }) => {
     await verifyPasswordReset(url, administrator, client);

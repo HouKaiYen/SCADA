@@ -791,6 +791,7 @@ async function verifyBacnetStatus(
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
 export const scenario = {
   name: 'communication-status',
+  seconds: 30,
   order: 290,
   run: async ({ url, administrator, client }) => {
     await verifyCommunicationStatus(client, url, administrator);

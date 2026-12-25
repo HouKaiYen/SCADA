@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:bdd": "node tests/api/bdd.mjs",
+    "test:bdd:parallel": "node tests/api/bdd-parallel.mjs",
     "check:cycles": "madge --circular --extensions ts,tsx --ts-config tsconfig.json src",
     "api:types": "openapi-typescript ./openapi/scada.json -o ./src/shared/api/schema.d.ts && prettier --write src/shared/api/schema.d.ts"
   },

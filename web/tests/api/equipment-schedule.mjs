@@ -95,6 +95,7 @@ export const scenario = [
   },
   {
     name: 'equipment-schedule',
+    seconds: 150, // 等待真正的排程時間到，含停機錯過的一分鐘
     order: 10,
     phase: 'afterRestart',
     settings: prepareEquipmentSchedules,

@@ -278,6 +278,7 @@ async function verifySwitchPointsAndFewerStages(plant) {
 
 export const scenario = [{
   name: 'load-shedding-decisions',
+  seconds: 45,
   order: 1090,
   run: async ({ url, administrator, client }) => {
     const plant = await setUp(client, url, administrator, 'LD');
@@ -290,6 +291,7 @@ export const scenario = [{
   },
 }, {
   name: 'load-shedding',
+  seconds: 55,
   order: 1100,
   run: async ({ url, administrator, client, shared }) => {
     const plant = await setUp(client, url, administrator);

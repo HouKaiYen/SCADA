@@ -14,8 +14,10 @@ export async function createSubsystemGraphic(database, subsystem) {
   const pageId = randomUUID();
   await database.query(
     'INSERT INTO site_pages (id, name, sort_order) VALUES ($1, $2, 0)', [pageId, 'role-fixture-' + pageId.slice(0, 8)]);
-  const created = await database.query(
-    'INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0) ON CONFLICT (id) DO NOTHING', [subsystem]);
+  // 先跑過的情境可能留下停用的子系統；結束時恢復原狀
+  const { rows: [before] } = await database.query('SELECT enabled FROM site_subsystems WHERE id = $1', [subsystem]);
+  await database.query(`INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0)
+    ON CONFLICT (id) DO UPDATE SET enabled = true`, [subsystem]);
   await database.query(
     'INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', [subsystem, pageId]);
   await database.query(
@@ -30,7 +32,8 @@ export async function createSubsystemGraphic(database, subsystem) {
       await database.query('DELETE FROM site_subsystem_pages WHERE page_id = $1', [pageId]);
       await database.query('DELETE FROM site_pages WHERE id = $1', [pageId]);
       // 子系統若是本情境新增的，一併移除，不影響後續案場配置情境
-      if (created.rowCount === 1) await database.query('DELETE FROM site_subsystems WHERE id = $1', [subsystem]);
+      if (!before) await database.query('DELETE FROM site_subsystems WHERE id = $1', [subsystem]);
+      else await database.query('UPDATE site_subsystems SET enabled = $2 WHERE id = $1', [subsystem, before.enabled]);
     },
   };
 }

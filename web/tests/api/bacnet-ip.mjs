@@ -336,6 +336,7 @@ async function verifyBacnetControl(client, url, administrator) {
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
 export const scenario = {
   name: 'bacnet-ip',
+  seconds: 25,
   order: 330,
   run: async ({ url, administrator, client }) => {
     await verifyBacnetIp(client, url, administrator);

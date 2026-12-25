@@ -469,6 +469,8 @@ export async function verifyAlarmAccess(database, url, administrator) {
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
 export const scenario = {
   name: 'alarms',
+  seconds: 30,
+  needs: ['camera-viewer', 'role-access'],
   order: 300,
   run: async ({ url, administrator, client, camera, shared }) => {
     await verifyRealtimeNotification(url, administrator, 'AlarmsChanged',

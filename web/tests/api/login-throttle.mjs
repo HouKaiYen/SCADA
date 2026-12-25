@@ -27,6 +27,6 @@ export async function verifyLoginThrottle(client, url, administrator) {
 
 export const scenario = {
   name: 'login-throttle',
-  order: 340,
+  order: 9900, // 主階段最後一個：會用完每分鐘的登入次數，之後伺服器重啟才歸零
   run: ({ client, url, administrator }) => verifyLoginThrottle(client, url, administrator),
 };

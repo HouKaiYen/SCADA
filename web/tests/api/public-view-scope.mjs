@@ -439,9 +439,9 @@ async function verifyGroups({ url, shared }) {
 }
 
 export const scenario = [
-  { name: '訪客範圍：準備', order: 1020, run: prepare },
+  { name: '訪客範圍：準備', needs: ['免登入查看：設定'], order: 1020, run: prepare },
   { name: '訪客範圍：端點清單', order: 1030, run: verifyEndpoints },
   { name: '訪客範圍：內容過濾', order: 1040, run: verifyContent },
-  { name: '訪客範圍：即時連線', order: 1050, run: verifyRealtime },
+  { name: '訪客範圍：即時連線', seconds: 20, order: 1050, run: verifyRealtime },
   { name: '訪客範圍：警報群組', order: 1055, run: verifyGroups },
 ];

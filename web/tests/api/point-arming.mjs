@@ -270,6 +270,7 @@ export async function verifyPointArmingAfterRestart(client, state) {
 export const scenario = [
   {
     name: 'point-arming',
+    seconds: 75,
     // 登入每分鐘有次數限制；本情境需要登入新帳號，與登入速率限制情境相隔夠遠
     order: 250,
     run: async ({ url, administrator, client, shared }) => {

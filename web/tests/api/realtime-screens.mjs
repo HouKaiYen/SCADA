@@ -524,6 +524,8 @@ export async function verifyDiagnosticSubscription(database, url, administrator)
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
 export const scenario = [{
   name: 'realtime-screens',
+  seconds: 25,
+  needs: ['page-subscriptions'],
   order: 320,
   run: async ({ url, administrator, client, shared }) => {
     await verifyRealtimeScreens(client, url, administrator, shared.demoPoint);
@@ -531,6 +533,7 @@ export const scenario = [{
   },
 }, {
   name: 'diagnostic-readings',
+  seconds: 30,
   order: 325,
   run: async ({ url, administrator, client }) => verifyDiagnosticSubscription(client, url, administrator),
 }];
