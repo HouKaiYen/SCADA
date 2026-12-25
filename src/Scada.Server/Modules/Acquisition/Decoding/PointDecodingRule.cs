@@ -33,6 +33,10 @@ internal sealed record PointDecodingRule(
         if (MultiplierSource is Guid multiplierSource) yield return multiplierSource;
     }
 
+    /// <summary>解出的是連續的量測值；否則為狀態（位元、代碼對照、位元組合）。</summary>
+    public bool IsNumeric() => Mode == PointDecodingMode.Registers
+        || (Mode == PointDecodingMode.BitField && Codes is not { Count: > 0 });
+
     public bool IsValid()
     {
         if (Sources is null || Sources.Length is < 1 or > 128 || Sources.Contains(Guid.Empty)

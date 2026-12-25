@@ -81,8 +81,11 @@ internal sealed partial class SamplingWorker(
         Dictionary<Guid, PointSample> readings = [];
         HashSet<Guid> waiting = [];
         List<PointSample> superseded = [];
+        List<PointSample> promoted = [];
+        // 數值型的量測（暫存器、BACnet 類比物件與數值解碼點位）只在品質改變時留存；類型直接取自本輪載入的設定
+        HashSet<Guid> measurements = [];
         IReadOnlyDictionary<Guid, TimeSpan> heartbeats = await ReliabilityService.HeartbeatIntervalsAsync(database, cancellationToken);
-        // 判斷可靠度缺口的點位每一筆都要留存
+        // 可靠度綁定的點位每一筆（含心跳）都要留存：累計時數與缺口判斷依這些紀錄
         IReadOnlyDictionary<Guid, MeterHistory> meters = await MeterHistory.LoadAsync(database, heartbeats.Keys, cancellationToken);
         List<Target> targets = await (
             from binding in database.Set<PointBinding>()
@@ -153,6 +156,8 @@ internal sealed partial class SamplingWorker(
         }
 
         Dictionary<Guid, List<ModbusFailure?>> outcomes = [];
+        measurements.UnionWith(modbusTargets.Where(target => target.Point.IsRegister()).Select(target => target.Point.PointId));
+        measurements.UnionWith(bacnetTargets.Where(target => target.Point.IsAnalog()).Select(target => target.Point.PointId));
         foreach (ModbusTarget target in modbusTargets)
         {
             Guid pointId = target.Point.PointId;
@@ -203,6 +208,11 @@ internal sealed partial class SamplingWorker(
                 continue;
             }
 
+            if (rule.IsNumeric())
+            {
+                measurements.Add(target.Configuration.PointId);
+            }
+
             DecodedReading result = PointDecoder.Evaluate(rule, readings);
             // 多位元組合不可判定時值與品質可能不變，但組合位元或來源品質變了仍要記一筆，畫面才會更新
             bool sourceChanged = rule.Mode == PointDecodingMode.BitCombo && result.Value is null
@@ -213,7 +223,7 @@ internal sealed partial class SamplingWorker(
         }
 
         PointSample[] changed = database.ChangeTracker.Entries<PointSample>().Select(entry => entry.Entity).ToArray();
-        if (await SaveSamplesAsync(database, superseded, cancellationToken) > 0)
+        if (await SaveSamplesAsync(database, superseded, promoted, cancellationToken) > 0)
         {
             await updates.PointSamplesChangedAsync(changed);
         }
@@ -242,14 +252,16 @@ internal sealed partial class SamplingWorker(
             }
         }
 
-        // 值或品質改變（或心跳到期）時寫一筆作為目前值；水電表另依自己的規則決定這筆是否留存為歷史
+        // 值或品質改變（或心跳到期）時寫一筆作為目前值，另決定這筆是否留存為歷史：
+        // 水電表依儲存週期與門檻；其他數值點只在第一筆與品質改變時；狀態點位與可靠度綁定的點位每筆都留存
         PointSample AddSample(Guid pointId, double? value, string quality, PointSample? previous,
             IReadOnlyDictionary<Guid, TimeSpan> intervals, bool changed = false, string? bits = null)
         {
             DateTime sampledAt = clock.GetUtcNow().UtcDateTime;
             sampledAt = sampledAt.AddTicks(-(sampledAt.Ticks % TimeSpan.TicksPerMicrosecond));
-            bool keep = !meters.TryGetValue(pointId, out MeterHistory? meter)
-                || meter.Rule.Keeps(meter.Kept, value, quality, sampledAt);
+            bool keep = meters.TryGetValue(pointId, out MeterHistory? meter)
+                ? meter.Rule.Keeps(meter.Kept, value, quality, sampledAt)
+                : !measurements.Contains(pointId) || heartbeats.ContainsKey(pointId) || previous?.Quality != quality;
             bool unchanged = !changed && previous is not null && previous.Value == value && previous.Quality == quality
                 && (!value.HasValue || !intervals.TryGetValue(pointId, out TimeSpan interval)
                     || sampledAt - previous.SampledAt < interval);
@@ -268,7 +280,8 @@ internal sealed partial class SamplingWorker(
 
                 if (previous.CurrentOnly)
                 {
-                    superseded.Add(previous);
+                    // 品質改變前的最後一筆正常讀值改為歷史，累計讀值的最後一段用量才不會少算
+                    (previous.Quality == "good" && quality != previous.Quality ? promoted : superseded).Add(previous);
                 }
             }
             PointSample reading = new(pointId, sampledAt, value, quality) { Bits = bits, CurrentOnly = !keep };
@@ -277,11 +290,11 @@ internal sealed partial class SamplingWorker(
         }
     }
 
-    /// <summary>存入本輪讀值，同時刪除被取代的僅供目前值紀錄。</summary>
+    /// <summary>存入本輪讀值，同時刪除被取代的僅供目前值紀錄，或把其中要保留的改為歷史。</summary>
     private static async Task<int> SaveSamplesAsync(ScadaDbContext database, List<PointSample> superseded,
-        CancellationToken cancellationToken)
+        List<PointSample> promoted, CancellationToken cancellationToken)
     {
-        if (superseded.Count == 0)
+        if (superseded.Count == 0 && promoted.Count == 0)
         {
             return await database.SaveChangesAsync(cancellationToken);
         }
@@ -293,6 +306,13 @@ internal sealed partial class SamplingWorker(
         await database.Database.ExecuteSqlAsync($"""
             DELETE FROM scada_point_samples AS sample USING unnest({points}, {times}) AS old(point_id, sampled_at)
             WHERE sample.point_id = old.point_id AND sample.sampled_at = old.sampled_at AND sample.current_only
+            """, cancellationToken);
+        Guid[] keptPoints = [.. promoted.Select(sample => sample.PointId)];
+        DateTime[] keptTimes = [.. promoted.Select(sample => sample.SampledAt)];
+        await database.Database.ExecuteSqlAsync($"""
+            UPDATE scada_point_samples AS sample SET current_only = FALSE
+            FROM unnest({keptPoints}, {keptTimes}) AS old(point_id, sampled_at)
+            WHERE sample.point_id = old.point_id AND sample.sampled_at = old.sampled_at
             """, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return saved;
