@@ -16,3 +16,38 @@ export const tariffPlansQuery = queryOptions({
     return body as readonly TariffPlanRates[];
   },
 });
+
+export type RateVersionInput = {
+  readonly revision: number;
+  readonly effectiveFrom: string;
+  readonly rates: Record<string, number>;
+};
+
+/** versionId 未給時新增版本。 */
+export const saveRateVersion = (
+  planId: string,
+  body: RateVersionInput,
+  versionId?: string,
+) =>
+  send(
+    versionId
+      ? api.PUT('/api/tariff-plans/{planId}/rate-versions/{versionId}', {
+          params: { path: { planId, versionId } },
+          body,
+        })
+      : api.POST('/api/tariff-plans/{planId}/rate-versions', {
+          params: { path: { planId } },
+          body,
+        }),
+  );
+
+export const deleteRateVersion = (
+  planId: string,
+  versionId: string,
+  revision: number,
+) =>
+  send(
+    api.DELETE('/api/tariff-plans/{planId}/rate-versions/{versionId}', {
+      params: { path: { planId, versionId }, query: { revision } },
+    }),
+  );

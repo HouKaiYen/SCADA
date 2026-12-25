@@ -9,6 +9,7 @@ it('除了工程工作區，每一頁都顯示警報通知', () => {
     '/icons',
     '/engineering/license',
     '/engineering/versions',
+    '/engineering/tariffs',
     '/engineering/device-files',
   ])
     expect(showsAlarmNotice(path), path).toBe(true);

@@ -2,6 +2,7 @@
 const standalone = [
   '/engineering/license',
   '/engineering/versions',
+  '/engineering/tariffs',
   '/engineering/device-files',
 ];
 
