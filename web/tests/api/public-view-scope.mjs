@@ -17,6 +17,8 @@ const viewable = [
   'GET /api/control/schedules/{id}/occurrences',
   'GET /api/control/targets/{pointId}/history',
   'GET /api/control/targets/{pointId}/summary',
+  'GET /api/meter-card-orders/{kind}',
+  'GET /api/meter-sampling-defaults',
   'GET /api/meters',
   'GET /api/meters/{id}',
   'GET /api/operation-log',
@@ -26,11 +28,12 @@ const viewable = [
   'GET /api/subsystem-graphics/{subsystemId}/pages/{pageId}',
   'GET /api/subsystem-graphics/{subsystemId}/pages/{pageId}/board',
   'GET /api/subsystem-graphics/{subsystemId}/settings',
+  'GET /api/tariff-settings/{kind}',
   'GET /api/virtual-meters',
   'GET /api/virtual-meters/{id}',
 ];
 /** 能源管理的端點：這個案場沒有開放能源子系統，訪客一律 403；開放後的內容在 energy-meters 情境驗證。 */
-const energyOnly = /^GET \/api\/(meters|virtual-meters)(\/|$)/;
+const energyOnly = /^GET \/api\/(meters|virtual-meters|meter-card-orders|meter-sampling-defaults|tariff-settings)(\/|$)/;
 /** 本來就不需登入的端點。 */
 const anonymous = [
   'GET /api/health',

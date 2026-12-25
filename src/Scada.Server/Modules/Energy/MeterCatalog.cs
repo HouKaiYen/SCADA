@@ -36,3 +36,20 @@ internal static class MeterCatalog
         _ => ""
     };
 }
+
+/// <summary>計價方案與水表口徑的代碼；費率表維護上線前固定於此。</summary>
+internal static class TariffCatalog
+{
+    public const int DefaultCaliber = 50;
+
+    public static readonly int[] Calibers = [13, 20, 25, 40, 50, 75, 100, 150];
+
+    private static readonly string[] ElectricPlans =
+        ["lamp-flat", "lamp-two", "lamp-three", "low-flat", "low-two", "high-two", "high-three"];
+
+    private static readonly string[] WaterPlans = ["twc", "tpe"];
+
+    public static string[] Plans(string kind) => kind == MeterCatalog.Water ? WaterPlans : ElectricPlans;
+
+    public static string[] DefaultShown(string kind) => kind == MeterCatalog.Water ? ["twc"] : ["high-two", "high-three"];
+}

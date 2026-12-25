@@ -1022,6 +1022,142 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Energy.MeterCardOrder", b =>
+                {
+                    b.Property<string>("Kind")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind")
+                        .HasComment("表的類型");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision")
+                        .HasComment("修訂號，偵測多人同時修改");
+
+                    b.HasKey("Kind")
+                        .HasName("pk_meter_card_orders");
+
+                    b.ToTable("scada_meter_card_orders", null, t =>
+                        {
+                            t.HasComment("水電表卡片排列順序的版本");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Energy.MeterCardPosition", b =>
+                {
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipment_id")
+                        .HasComment("設備識別碼");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind")
+                        .HasComment("表的類型");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position")
+                        .HasComment("排列位置，由 0 起");
+
+                    b.HasKey("EquipmentId")
+                        .HasName("pk_meter_card_positions");
+
+                    b.ToTable("scada_meter_card_positions", null, t =>
+                        {
+                            t.HasComment("水電表卡片的排列位置");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Energy.MeterComparison", b =>
+                {
+                    b.Property<string>("Username")
+                        .HasColumnType("text")
+                        .HasColumnName("username")
+                        .HasComment("帳號名稱");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind")
+                        .HasComment("表的類型");
+
+                    b.Property<Guid?>("TotalEquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("total_equipment_id")
+                        .HasComment("總表為實體表時的設備");
+
+                    b.Property<Guid?>("TotalVirtualMeterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("total_virtual_meter_id")
+                        .HasComment("總表為虛擬電表時的識別碼");
+
+                    b.HasKey("Username", "Kind")
+                        .HasName("pk_meter_comparisons");
+
+                    b.ToTable("scada_meter_comparisons", null, t =>
+                        {
+                            t.HasComment("使用者的能源分析比較設定");
+
+                            t.HasCheckConstraint("ck_meter_comparisons_kind", "kind IN ('electric', 'water')");
+
+                            t.HasCheckConstraint("ck_meter_comparisons_total", "total_equipment_id IS NULL OR total_virtual_meter_id IS NULL");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Energy.MeterComparisonSubject", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id")
+                        .HasComment("流水號");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid?>("EquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipment_id")
+                        .HasComment("實體表的設備；虛擬電表時為空");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind")
+                        .HasComment("表的類型");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position")
+                        .HasComment("勾選清單中的順序");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("username")
+                        .HasComment("帳號名稱");
+
+                    b.Property<Guid?>("VirtualMeterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("virtual_meter_id")
+                        .HasComment("虛擬電表；實體表時為空");
+
+                    b.HasKey("Id")
+                        .HasName("pk_meter_comparison_subjects");
+
+                    b.ToTable("scada_meter_comparison_subjects", null, t =>
+                        {
+                            t.HasComment("使用者勾選的比較對象");
+
+                            t.HasCheckConstraint("ck_meter_comparison_subjects_target", "(equipment_id IS NULL) <> (virtual_meter_id IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Energy.MeterItemSelection", b =>
                 {
                     b.Property<Guid>("EquipmentId")
@@ -1081,6 +1217,109 @@ namespace Scada.Server.Database.Migrations
                     b.ToTable("scada_meter_points", null, t =>
                         {
                             t.HasComment("水電表點位對應的量測項目");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Energy.MeterSamplingDefaults", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id")
+                        .HasComment("固定為 1");
+
+                    b.Property<double>("ChangeBy")
+                        .HasColumnType("double precision")
+                        .HasColumnName("change_by")
+                        .HasComment("預設數值變化門檻；0 為不依變化儲存");
+
+                    b.Property<int>("PeriodSec")
+                        .HasColumnType("integer")
+                        .HasColumnName("period_sec")
+                        .HasComment("預設儲存週期（秒）");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision")
+                        .HasComment("修訂號，偵測多人同時修改");
+
+                    b.HasKey("Id")
+                        .HasName("pk_meter_sampling_defaults");
+
+                    b.ToTable("scada_meter_sampling_defaults", null, t =>
+                        {
+                            t.HasComment("水電表歷史儲存的案場預設（單一列）");
+
+                            t.HasCheckConstraint("ck_meter_sampling_defaults_single", "id = 1");
+
+                            t.HasCheckConstraint("ck_meter_sampling_defaults_values", "period_sec BETWEEN 5 AND 86400 AND change_by >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Energy.TariffSettings", b =>
+                {
+                    b.Property<string>("Kind")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind")
+                        .HasComment("表的類型：electric 電表、water 水表");
+
+                    b.Property<Guid?>("BillingEquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("billing_equipment_id")
+                        .HasComment("計費的實體表；未指定為空");
+
+                    b.Property<Guid?>("BillingVirtualMeterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("billing_virtual_meter_id")
+                        .HasComment("計費的虛擬電表；未指定為空");
+
+                    b.Property<int?>("Caliber")
+                        .HasColumnType("integer")
+                        .HasColumnName("caliber")
+                        .HasComment("水表口徑（mm）；電表為空");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision")
+                        .HasComment("修訂號，偵測多人同時修改");
+
+                    b.HasKey("Kind")
+                        .HasName("pk_tariff_settings");
+
+                    b.ToTable("scada_tariff_settings", null, t =>
+                        {
+                            t.HasComment("電表與水表的計費設定");
+
+                            t.HasCheckConstraint("ck_tariff_settings_billing", "billing_equipment_id IS NULL OR billing_virtual_meter_id IS NULL");
+
+                            t.HasCheckConstraint("ck_tariff_settings_caliber", "(kind = 'water') = (caliber IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_tariff_settings_kind", "kind IN ('electric', 'water')");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Energy.TariffShownPlan", b =>
+                {
+                    b.Property<string>("Kind")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind")
+                        .HasComment("表的類型");
+
+                    b.Property<string>("PlanId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("plan_id")
+                        .HasComment("計價方案代碼");
+
+                    b.HasKey("Kind", "PlanId")
+                        .HasName("pk_tariff_shown_plans");
+
+                    b.ToTable("scada_tariff_shown_plans", null, t =>
+                        {
+                            t.HasComment("要在能源管理顯示的計價方案");
                         });
                 });
 
@@ -3040,6 +3279,67 @@ namespace Scada.Server.Database.Migrations
                         .HasConstraintName("fk_meters_module");
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Energy.MeterCardPosition", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentItem", null)
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_meter_card_positions_equipment");
+
+                    b.HasOne("Scada.Server.Modules.Energy.MeterCardOrder", null)
+                        .WithMany()
+                        .HasForeignKey("Kind")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_meter_card_positions_order");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Energy.MeterComparison", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentItem", null)
+                        .WithMany()
+                        .HasForeignKey("TotalEquipmentId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_meter_comparisons_total_equipment");
+
+                    b.HasOne("Scada.Server.Modules.Energy.VirtualMeter", null)
+                        .WithMany()
+                        .HasForeignKey("TotalVirtualMeterId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_meter_comparisons_total_virtual_meter");
+
+                    b.HasOne("Scada.Server.Modules.Accounts.Account", null)
+                        .WithMany()
+                        .HasForeignKey("Username")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_meter_comparisons_account");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Energy.MeterComparisonSubject", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentItem", null)
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_meter_comparison_subjects_equipment");
+
+                    b.HasOne("Scada.Server.Modules.Energy.VirtualMeter", null)
+                        .WithMany()
+                        .HasForeignKey("VirtualMeterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_meter_comparison_subjects_virtual_meter");
+
+                    b.HasOne("Scada.Server.Modules.Energy.MeterComparison", null)
+                        .WithMany()
+                        .HasForeignKey("Username", "Kind")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_meter_comparison_subjects_comparison");
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Energy.MeterItemSelection", b =>
                 {
                     b.HasOne("Scada.Server.Modules.Energy.Meter", null)
@@ -3065,6 +3365,31 @@ namespace Scada.Server.Database.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_meter_points_point");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Energy.TariffSettings", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentItem", null)
+                        .WithMany()
+                        .HasForeignKey("BillingEquipmentId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tariff_settings_equipment");
+
+                    b.HasOne("Scada.Server.Modules.Energy.VirtualMeter", null)
+                        .WithMany()
+                        .HasForeignKey("BillingVirtualMeterId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tariff_settings_virtual_meter");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Energy.TariffShownPlan", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Energy.TariffSettings", null)
+                        .WithMany()
+                        .HasForeignKey("Kind")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tariff_shown_plans_settings");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Energy.VirtualMeterMember", b =>

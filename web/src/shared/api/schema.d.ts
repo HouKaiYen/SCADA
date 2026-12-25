@@ -2456,6 +2456,182 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/meter-card-orders/{kind}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          kind: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          kind: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CardOrderInput'];
+          'text/json': components['schemas']['CardOrderInput'];
+          'application/*+json': components['schemas']['CardOrderInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/meter-comparisons/{kind}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          kind: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          kind: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['MeterComparisonValue'];
+          'text/json': components['schemas']['MeterComparisonValue'];
+          'application/*+json': components['schemas']['MeterComparisonValue'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/meter-sampling-defaults': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['SamplingDefaultsInput'];
+          'text/json': components['schemas']['SamplingDefaultsInput'];
+          'application/*+json': components['schemas']['SamplingDefaultsInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/meters': {
     parameters: {
       query?: never;
@@ -4018,6 +4194,66 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/tariff-settings/{kind}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          kind: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          kind: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['TariffSettingsInput'];
+          'text/json': components['schemas']['TariffSettingsInput'];
+          'application/*+json': components['schemas']['TariffSettingsInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/virtual-buttons': {
     parameters: {
       query?: never;
@@ -4444,6 +4680,11 @@ export interface components {
       /** Format: uuid */
       pageId?: null | string;
     };
+    CardOrderInput: {
+      /** Format: int32 */
+      revision: number | string;
+      equipmentIds: null | string[];
+    };
     ColorTempInput: {
       mode: null | string;
       /** Format: uuid */
@@ -4642,6 +4883,11 @@ export interface components {
       switchPointId: null | string;
       dimmer: null | components['schemas']['DimmerInput'];
       colorTemp?: null | components['schemas']['ColorTempInput'];
+    };
+    MeterComparisonValue: {
+      subjectIds: null | string[];
+      /** Format: uuid */
+      totalId: null | string;
     };
     MeterInput: {
       /** Format: int32 */
@@ -4899,6 +5145,14 @@ export interface components {
       id: null | string;
       actions: null | string[];
     };
+    SamplingDefaultsInput: {
+      /** Format: int32 */
+      revision: number | string;
+      /** Format: int32 */
+      periodSec: null | number | string;
+      /** Format: double */
+      changeBy: null | number | string;
+    };
     ScheduleEnabledRequest: {
       enabled: null | boolean;
     };
@@ -5010,6 +5264,15 @@ export interface components {
       x: number | string;
       /** Format: double */
       y: number | string;
+    };
+    TariffSettingsInput: {
+      /** Format: int32 */
+      revision: number | string;
+      /** Format: uuid */
+      billingId: null | string;
+      /** Format: int32 */
+      caliber: null | number | string;
+      shownPlanIds: null | string[];
     };
     VirtualButtonControllerPressInput: {
       /** Format: int32 */
