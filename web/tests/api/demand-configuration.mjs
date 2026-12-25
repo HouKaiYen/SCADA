@@ -1,48 +1,151 @@
 import assert from 'node:assert/strict';
+import { energyContext } from './energy-context.mjs';
 
-export async function verifyDemandConfiguration(database, url, admin, viewer) {
-  const base = url + '/api/energy/demand/simulation';
-  const request = (path, method, body, cookie = admin) => fetch(base + path, {
-    method, headers: { Cookie: cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  });
-  const stages = [100, 200, 300].map(shedAbove => ({
-    shedAbove, restoreAtOrBelow: shedAbove - 10, delaySeconds: 0, devices: [crypto.randomUUID()],
-  }));
-  const readings = [{ at: '2026-01-01T00:00:00Z', kilowatts: 310 }];
-  const configure = (body, cookie) => request('/configuration', 'PUT', body, cookie);
-  const run = async () => {
-    const response = await request('/runs', 'POST', { readings });
-    assert.equal(response.status, 201);
-    return (await response.json()).id;
-  };
-  const snapshot = async id => (await (await request('/runs/' + id, 'GET')).json()).replay;
-  const configuration = async () => (await (await request('/configuration', 'GET')).json());
-  const commands = async () => (await database.query('SELECT count(*) FROM scada_equipment_control_audit')).rows[0].count;
-  const originalCommands = await commands();
-  assert.deepEqual(await configuration(), { enabled: false, stageCount: 3, stages: [] });
-  assert.equal((await configure({ enabled: true, stages })).status, 200);
-  const original = await run();
-  const revised = stages.slice(0, 2).map(stage => ({ ...stage, devices: [crypto.randomUUID()] }));
-  assert.equal((await configure({ enabled: true, stageCount: 2, stages: revised })).status, 200);
-  assert.equal((await configure({ enabled: true, stages }, viewer)).status, 403);
-  assert.equal((await configure({ enabled: true, stageCount: 2, stages })).status, 400);
-  assert.deepEqual((await configuration()).stages, revised);
-  const current = await snapshot(await run());
-  assert.deepEqual(current.events.map(event => event.feedback[0].deviceId), revised.map(stage => stage.devices[0]));
-  const old = await snapshot(original);
-  assert.equal(old.stageCount, 3);
-  assert.deepEqual(old.events.map(event => event.feedback[0].deviceId), stages.map(stage => stage.devices[0]));
-  assert.equal((await configure({ enabled: false, stageCount: 2, stages: revised })).status, 200);
-  assert.equal((await request('/runs', 'POST', { readings })).status, 400);
-  assert.equal(await commands(), originalCommands);
-  console.log('PASS: demand configuration / engineering access, stage removal and historical snapshots');
+// 規格 energy-management「可配置卸載與復歸模擬」：共用門檻、各階段設定、遷移後的歷史批次與重播。
+export async function verifyDemandConfiguration(client, url, administrator) {
+  const { send, status, ok, read, addEquipment, createUser, cleanup } =
+    await energyContext(client, url, administrator);
+  const root = '/api/energy/demand-shedding';
+  const virtualMeter = crypto.randomUUID();
+  const runs = [];
+  try {
+    const meter = await addEquipment('DS 電表');
+    const water = await addEquipment('DS 水表');
+    await ok(await send('PUT', `/api/meters/${water}`, { revision: 0, kind: 'water', points: [] }));
+    const devices = [];
+    for (const number of [1, 2, 3, 4]) devices.push(await addEquipment(`DS 空調 ${number}`));
+    await ok(await send('PUT', `/api/virtual-meters/${virtualMeter}`,
+      { revision: 0, name: 'DS 總表', memberIds: [meter] }));
+    const viewer = await createUser('ds-viewer', [{ id: 'energy', actions: ['view'] }]);
+    const commands = async () =>
+      (await client.query('SELECT count(*) FROM scada_equipment_control_audit')).rows[0].count;
+    const originalCommands = await commands();
+
+    // 未設定：停用、三階段
+    const initial = await read(`${root}/settings`);
+    assert.deepEqual([initial.revision, initial.enabled, initial.stageCount, initial.sourceId, initial.needsReview],
+      [0, false, 3, null, false]);
+    assert.deepEqual(initial.stages.map(stage => stage.deviceIds), [[], [], []]);
+
+    const stage = (deviceIds, estimatedKw, alarmLevel = '一般') =>
+      ({ deviceIds, estimatedKw, alarmLevel, alarmText: '需量過高' });
+    const settings = {
+      revision: 0, enabled: true, stageCount: 3, sourceId: virtualMeter, contractKw: 500,
+      thresholdKw: 450, delaySec: 60, restoreBelowKw: 400, restoreDelaySec: 300,
+      stages: [stage([devices[0]], 30, '提示'), stage([devices[1]], 40), stage([devices[2]], 50, '重大')],
+    };
+    const save = (body, cookie) => send('PUT', `${root}/settings`, body, cookie);
+
+    // 檢查規則：拒絕時指出欄位
+    for (const [broken, field] of [
+      [{ thresholdKw: 600 }, 'thresholdKw'], [{ contractKw: 0 }, 'contractKw'], [{ restoreBelowKw: 450 }, 'restoreBelowKw'],
+      [{ delaySec: -1 }, 'delaySec'], [{ restoreDelaySec: null }, 'restoreDelaySec'], [{ sourceId: null }, 'sourceId'],
+      [{ sourceId: water }, 'sourceId'], [{ sourceId: crypto.randomUUID() }, 'sourceId'], [{ stageCount: 4 }, 'stageCount'],
+      [{ stages: [stage([], 30), stage([devices[1]], 40), stage([devices[2]], 50)] }, 'stages[0].deviceIds'],
+      [{ stages: [stage([devices[0]], 30), stage([devices[0]], 40), stage([devices[2]], 50)] }, 'stages[1].deviceIds'],
+      [{ stages: [stage([crypto.randomUUID()], 30), stage([devices[1]], 40), stage([devices[2]], 50)] }, 'stages[0].deviceIds'],
+      [{ stages: [stage([devices[0]], -1), stage([devices[1]], 40), stage([devices[2]], 50)] }, 'stages[0].estimatedKw'],
+      [{ stages: [stage([devices[0]], 30), { ...stage([devices[1]], 40), alarmText: ' ' }, stage([devices[2]], 50)] },
+        'stages[1].alarmText'],
+      [{ stages: [stage([devices[0]], 30), stage([devices[1]], 40, '緊急'), stage([devices[2]], 50)] }, 'stages[1].alarmLevel'],
+    ]) {
+      const rejected = await ok(await save({ ...settings, ...broken }), 400);
+      assert.ok(rejected.errors[field], `${field}: ${JSON.stringify(rejected.errors)}`);
+    }
+    await status(403, await save(settings, viewer));
+    await status(401, await save(settings, ''));
+
+    let saved = await ok(await save(settings));
+    assert.deepEqual([saved.revision, saved.enabled, saved.sourceId], [1, true, virtualMeter]);
+    await status(409, await save(settings));
+
+    // 重播與實際執行同一份計算：卸完回到門檻以下就停止
+    const at = minute => new Date(Date.UTC(2026, 0, 1, 0, minute)).toISOString();
+    const series = values => values.map((kilowatts, minute) => ({ at: at(minute), kilowatts }));
+    const replay = async body => (await ok(await send('POST', `${root}/previews`, body))).events
+      .map(event => `${event.direction}${event.stage}`);
+    assert.deepEqual(await replay({ readings: series(Array(6).fill(470)) }), ['shed1']);
+    assert.deepEqual(await replay({ readings: series(Array(6).fill(520)) }), ['shed1', 'shed2']);
+    assert.deepEqual(await replay({ readings: series([...Array(6).fill(700), ...Array(20).fill(300)]) }),
+      ['shed1', 'shed2', 'shed3', 'restore3', 'restore2', 'restore1']);
+    // 尚未儲存的新設定也能試算
+    assert.deepEqual(await replay({ settings: { ...settings, thresholdKw: 480 }, readings: series(Array(6).fill(470)) }), []);
+    await status(400, await send('POST', `${root}/previews`,
+      { settings: { ...settings, thresholdKw: 600 }, readings: series([1]) }));
+    await status(400, await send('POST', `${root}/previews`, { readings: [] }));
+    await status(401, await send('POST', `${root}/previews`, { readings: series([1]) }, ''));
+    for (const path of ['/api/energy/demand/simulation/configuration', '/api/energy/demand/simulation/runs',
+      '/api/energy/demand/simulation-previews']) {
+      const response = await send(path.endsWith('previews') ? 'POST' : 'GET', path, path.endsWith('previews') ? {} : undefined);
+      assert.ok([404, 405].includes(response.status), `舊路徑應已移除：${path} 實際 ${response.status}`);
+    }
+
+    // 保存的批次記下當時的設定
+    const run = async () => {
+      const response = await send('POST', `${root}/runs`, { readings: series(Array(6).fill(700)) });
+      const summary = await ok(response, 201);
+      assert.equal(response.headers.get('location'), `${root}/runs/${summary.id}`);
+      runs.push(summary.id);
+      return summary.id;
+    };
+    const original = await run();
+    await status(401, await send('GET', `${root}/runs/${original}`, undefined, ''));
+
+    // 三階段改兩階段保留第三階段；把隱藏階段的設備移到第一階段後，不再留在第三階段
+    saved = await ok(await save({ ...settings, revision: 1, stageCount: 2,
+      stages: [stage([devices[3]], 30), stage([devices[1]], 40)] }));
+    assert.deepEqual([saved.stageCount, saved.stages.map(item => item.deviceIds)],
+      [2, [[devices[3]], [devices[1]], [devices[2]]]]);
+    assert.equal(saved.stages[2].estimatedKw, 50);
+    assert.deepEqual(await replay({ readings: series(Array(8).fill(700)) }), ['shed1', 'shed2']);
+    saved = await ok(await save({ ...settings, revision: 2, stageCount: 2,
+      stages: [stage([devices[2]], 30), stage([devices[1]], 40)] }));
+    assert.deepEqual(saved.stages.map(item => item.deviceIds), [[devices[2]], [devices[1]], []]);
+
+    const snapshot = (await read(`${root}/runs/${original}`)).replay;
+    assert.equal(snapshot.stageCount, 3);
+    assert.equal(snapshot.limits.thresholdKw, 450);
+    assert.deepEqual(snapshot.events.map(event => event.feedback[0].deviceId), devices.slice(0, 3));
+    assert.ok((await read(`${root}/runs`)).some(item => item.id === original));
+
+    // 舊版保存的批次不改寫、仍讀得到
+    const legacy = crypto.randomUUID();
+    runs.push(legacy);
+    await client.query(`INSERT INTO scada_demand_simulation_runs ("Id", "CreatedAt", "StageCount", "ReplayJson")
+      VALUES ($1, now(), 2, $2)`, [legacy, JSON.stringify({
+      StageCount: 2,
+      Stages: [100, 120].map(shed => ({ ShedAbove: shed, RestoreAtOrBelow: shed - 10, Delay: '00:00:00', Devices: [devices[0]] })),
+      Readings: [{ At: '2026-01-01T00:00:00+00:00', Kilowatts: 130 }],
+      Events: [{ Stage: 1, Direction: 'shed', At: '2026-01-01T00:00:00+00:00', Kilowatts: 130, Devices: [devices[0]] }],
+    })]);
+    const old = (await read(`${root}/runs/${legacy}`)).replay;
+    assert.deepEqual([old.stages[0].shedAbove, old.limits, old.events[0].feedback[0].isShed], [100, null, true]);
+
+    // 停用時保留設定、不檢查必填；重播需附設定
+    saved = await ok(await save({ ...settings, revision: 3, enabled: false, contractKw: null, stages: [
+      stage([], null), stage([], null), stage([], null)] }));
+    assert.equal(saved.enabled, false);
+    await status(400, await send('POST', `${root}/previews`, { readings: series([1]) }));
+
+    // 儲存與重播都不對設備下命令，儲存記入設定變更
+    assert.equal(await commands(), originalCommands);
+    const audited = await client.query(
+      `SELECT count(*)::int AS count FROM scada_audit_events WHERE "Operation" = 'energy.demand-shedding-settings'`);
+    assert.ok(audited.rows[0].count >= 4);
+    console.log('PASS: demand configuration / shared limits, stage rules, replay and historical snapshots');
+  } finally {
+    await client.query('DELETE FROM scada_demand_shedding_settings; DELETE FROM scada_demand_shedding_stages');
+    await client.query('DELETE FROM scada_demand_simulation_runs WHERE "Id" = ANY($1::uuid[])', [runs]);
+    await send('DELETE', `/api/virtual-meters/${virtualMeter}?revision=1`);
+    await cleanup();
+  }
 }
 
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
 export const scenario = {
   name: 'demand-configuration',
-  order: 50,
-  run: async ({ url, administrator, client, camera, shared }) => {
-    await verifyDemandConfiguration(client, url, administrator, shared.cameraViewer);
+  order: 410,
+  run: async ({ url, administrator, client }) => {
+    await verifyDemandConfiguration(client, url, administrator);
   },
 };

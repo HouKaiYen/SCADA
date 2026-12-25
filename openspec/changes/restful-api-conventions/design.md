@@ -51,7 +51,10 @@
 | `POST /api/control/schedules/{id}/enable`、`/disable` | `PATCH /api/control/schedules/{id}` `{enabled}` | 200 回傳排程 |
 | `POST /api/control/schedules/{id}/publish` | `POST /api/control/schedules/{id}/revisions` | 201；草稿 `PUT .../draft` 不變 |
 | `POST /api/energy/demand/simulation` | `POST /api/energy/demand/simulation-previews` | 不保存的試算；保存仍 `POST .../simulation/runs` |
+
 | `POST /api/licensing/import` | `PUT /api/licensing/license` | |
+
+需量路徑之後由 `add-energy-meter-insights` 改為 `/api/energy/demand-shedding/*`。
 
 其餘已是名詞的路徑（`/api/acquisition/...`、`/api/graphics/...`、`/api/site/...`、`/api/screens/{screen}/snapshot`、`/api/points/{id}/latest`、`/api/simulator/{address}` 等）不變。
 

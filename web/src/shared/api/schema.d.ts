@@ -1730,7 +1730,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/energy/demand/simulation-previews': {
+  '/api/energy/demand-shedding/previews': {
     parameters: {
       query?: never;
       header?: never;
@@ -1748,9 +1748,9 @@ export interface paths {
       };
       requestBody: {
         content: {
-          'application/json': components['schemas']['DemandSimulationControllerSimulationInput'];
-          'text/json': components['schemas']['DemandSimulationControllerSimulationInput'];
-          'application/*+json': components['schemas']['DemandSimulationControllerSimulationInput'];
+          'application/json': components['schemas']['DemandSheddingControllerSimulationInput'];
+          'text/json': components['schemas']['DemandSheddingControllerSimulationInput'];
+          'application/*+json': components['schemas']['DemandSheddingControllerSimulationInput'];
         };
       };
       responses: {
@@ -1769,7 +1769,98 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/energy/demand/simulation/configuration': {
+  '/api/energy/demand-shedding/runs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['DemandSheddingControllerSimulationInput'];
+          'text/json': components['schemas']['DemandSheddingControllerSimulationInput'];
+          'application/*+json': components['schemas']['DemandSheddingControllerSimulationInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/energy/demand-shedding/runs/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/energy/demand-shedding/settings': {
     parameters: {
       query?: never;
       header?: never;
@@ -1803,9 +1894,9 @@ export interface paths {
       };
       requestBody: {
         content: {
-          'application/json': components['schemas']['DemandSimulationControllerConfigurationInput'];
-          'text/json': components['schemas']['DemandSimulationControllerConfigurationInput'];
-          'application/*+json': components['schemas']['DemandSimulationControllerConfigurationInput'];
+          'application/json': components['schemas']['DemandSettingsInput'];
+          'text/json': components['schemas']['DemandSettingsInput'];
+          'application/*+json': components['schemas']['DemandSettingsInput'];
         };
       };
       responses: {
@@ -1818,97 +1909,6 @@ export interface paths {
         };
       };
     };
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/energy/demand/simulation/runs': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description OK */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content?: never;
-        };
-      };
-    };
-    put?: never;
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody: {
-        content: {
-          'application/json': components['schemas']['DemandSimulationControllerSimulationInput'];
-          'text/json': components['schemas']['DemandSimulationControllerSimulationInput'];
-          'application/*+json': components['schemas']['DemandSimulationControllerSimulationInput'];
-        };
-      };
-      responses: {
-        /** @description OK */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content?: never;
-        };
-      };
-    };
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/energy/demand/simulation/runs/{id}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path: {
-          id: string;
-        };
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description OK */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content?: never;
-        };
-      };
-    };
-    put?: never;
     post?: never;
     delete?: never;
     options?: never;
@@ -4903,36 +4903,43 @@ export interface components {
       multiplierIsPower: boolean;
       additionalAddressIds?: null | string[];
     };
-    DemandSimulationControllerConfigurationInput: {
+    DemandSettingsInput: {
+      /** Format: int32 */
+      revision: number | string;
       enabled: null | boolean;
       /** Format: int32 */
       stageCount: null | number | string;
-      stages:
-        null | components['schemas']['DemandSimulationControllerStageInput'][];
+      /** Format: uuid */
+      sourceId: null | string;
+      /** Format: double */
+      contractKw: null | number | string;
+      /** Format: double */
+      thresholdKw: null | number | string;
+      /** Format: int32 */
+      delaySec: null | number | string;
+      /** Format: double */
+      restoreBelowKw: null | number | string;
+      /** Format: int32 */
+      restoreDelaySec: null | number | string;
+      stages: null | components['schemas']['DemandStageSettings'][];
     };
-    DemandSimulationControllerReadingInput: {
+    DemandSheddingControllerReadingInput: {
       /** Format: date-time */
       at: null | string;
       /** Format: double */
       kilowatts: null | number | string;
     };
-    DemandSimulationControllerSimulationInput: {
-      /** Format: int32 */
-      stageCount: null | number | string;
-      stages:
-        null | components['schemas']['DemandSimulationControllerStageInput'][];
+    DemandSheddingControllerSimulationInput: {
+      settings: null | components['schemas']['DemandSettingsInput'];
       readings:
-        | null
-        | components['schemas']['DemandSimulationControllerReadingInput'][];
+        null | components['schemas']['DemandSheddingControllerReadingInput'][];
     };
-    DemandSimulationControllerStageInput: {
+    DemandStageSettings: {
+      deviceIds: null | string[];
       /** Format: double */
-      shedAbove: null | number | string;
-      /** Format: double */
-      restoreAtOrBelow: null | number | string;
-      /** Format: int32 */
-      delaySeconds: null | number | string;
-      devices: null | string[];
+      estimatedKw: null | number | string;
+      alarmLevel: null | string;
+      alarmText: null | string;
     };
     DimmerInput: {
       mode: null | string;
