@@ -175,6 +175,23 @@ export async function verifySubsystemGraphics(url, administrator, database) {
       markerSize: 80,
       showLabels: true,
     });
+    // 只影響這個子系統：其他子系統仍是預設值
+    const elsewhere = 'graphic-settings-other';
+    await database.query(
+      'INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0)',
+      [elsewhere],
+    );
+    const untouched = await request(
+      `/api/subsystem-graphics/${elsewhere}/settings`,
+    );
+    await database.query('DELETE FROM site_subsystems WHERE id = $1', [
+      elsewhere,
+    ]);
+    assert.deepEqual(await untouched.json(), {
+      revision: 0,
+      markerSize: 60,
+      showLabels: false,
+    });
     assert.equal(
       (await request('/api/subsystem-graphics/nowhere/settings')).status,
       404,
