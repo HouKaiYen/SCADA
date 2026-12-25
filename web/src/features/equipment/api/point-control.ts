@@ -1,10 +1,12 @@
 import {
+  allMessages,
   api,
   ConflictError,
   ForbiddenError,
   send,
   ServerError,
   SessionExpiredError,
+  ValidationError,
 } from '@/shared/api';
 import type { Point } from '../model/equipment';
 import { codeControl } from '../model/code-control';
@@ -64,6 +66,11 @@ export function controlFailure(error: unknown): string {
   if (error instanceof SessionExpiredError) return error.message;
   if (error instanceof ForbiddenError) return '沒有控制這個點位的權限。';
   if (error instanceof ConflictError) return '指令已被新的指令取代。';
+  // 超出範圍、試用已結束等，伺服器已說明原因
+  if (error instanceof ValidationError)
+    return allMessages(error)
+      .map((item) => item.message)
+      .join('；');
   if (error instanceof ServerError) return '設備沒有回應，指令未送達。';
   return '控制失敗，請稍後再試。';
 }

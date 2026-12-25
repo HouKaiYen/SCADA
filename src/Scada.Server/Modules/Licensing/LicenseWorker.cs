@@ -6,7 +6,7 @@ namespace Scada.Server.Modules.Licensing;
 
 /// <summary>定期讀取插著的隨身碟與授權檔，維持目前的授權狀態。</summary>
 internal sealed partial class LicenseWorker(IServiceScopeFactory scopes, IUsbDrives drives, LicenseVerifier verifier,
-    IConfiguration configuration, TimeProvider clock, ILogger<LicenseWorker> logger) : BackgroundService
+    IConfiguration configuration, TimeProvider clock, ILogger<LicenseWorker> logger) : BackgroundService, IRunPermit
 {
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(5);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -18,6 +18,11 @@ internal sealed partial class LicenseWorker(IServiceScopeFactory scopes, IUsbDri
     private sealed record Candidate(LicenseDocument Document, LicenseGrant Grant);
 
     public LicenseState Current { get; private set; } = LicenseState.None;
+
+    /// <summary>這次啟動的試用時間。</summary>
+    public TrialClock Trial { get; private set; } = new(TrialLimit(configuration), TimeSpan.Zero);
+
+    public bool Allowed => !Current.IsTrial || !Trial.Ended;
 
     public bool IsConfigured => verifier.IsConfigured;
 
@@ -90,6 +95,9 @@ internal sealed partial class LicenseWorker(IServiceScopeFactory scopes, IUsbDri
         DateTimeOffset now = clock.GetUtcNow();
         TimeSpan elapsed = lastRefresh is { } last ? clock.GetElapsedTime(last) : TimeSpan.Zero;
 
+        Trial = Trial.Advance(Current.IsTrial, elapsed);
+        lastRefresh = clock.GetTimestamp();
+
         (LicenseDocument Document, LicenseTrack Track)? stored = await store.ReadAsync(token);
         Candidate? current = stored is { } item && verifier.Verify(item.Document) is { } grant
             ? new(item.Document, grant) : null;
@@ -120,11 +128,21 @@ internal sealed partial class LicenseWorker(IServiceScopeFactory scopes, IUsbDri
             await store.SaveAsync(current.Document, track!, token);
         }
 
-        lastRefresh = clock.GetTimestamp();
+        int used = await scope.ServiceProvider.GetRequiredService<PointQuota>().UsedAsync(token);
         bool present = current is not null && IsPresent(current);
         bool active = current is not null && track!.GraceLeft > TimeSpan.Zero;
         return Current = new(active ? current!.Grant : null, present, active ? track!.GraceLeft : TimeSpan.Zero,
-            active && track!.IsExpired(current!.Grant, zone), !present && found.Count > 0, connected);
+            active && track!.IsExpired(current!.Grant, zone), !present && found.Count > 0, connected, used);
+    }
+
+    private static TimeSpan? TrialLimit(IConfiguration configuration)
+    {
+#if DEBUG
+        return configuration.GetValue<double?>("Licensing:TrialMinutes") is { } minutes ? TimeSpan.FromMinutes(minutes) : null;
+#else
+        _ = configuration;
+        return TrialClock.Standard;
+#endif
     }
 
     private Candidate? Read(string text)

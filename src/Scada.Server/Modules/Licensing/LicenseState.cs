@@ -5,7 +5,10 @@ namespace Scada.Server.Modules.Licensing;
 /// ForeignLicense 表示讀到授權檔，但它綁定的隨身碟沒有插著。
 /// </summary>
 internal sealed record LicenseState(LicenseGrant? Grant, bool DrivePresent, TimeSpan GraceLeft, bool Expired,
-    bool ForeignLicense, IReadOnlyList<UsbDrive> Drives)
+    bool ForeignLicense, IReadOnlyList<UsbDrive> Drives, int UsedPoints)
 {
-    public static readonly LicenseState None = new(null, false, TimeSpan.Zero, false, false, []);
+    public static readonly LicenseState None = new(null, false, TimeSpan.Zero, false, false, [], 0);
+
+    /// <summary>沒有有效授權，或已啟用的點數超過授權上限。</summary>
+    public bool IsTrial => Grant is null || UsedPoints > Grant.PointLimit;
 }

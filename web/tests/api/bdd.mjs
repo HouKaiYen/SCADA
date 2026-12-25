@@ -23,7 +23,7 @@
 //     shared         情境之間傳遞結果的物件，例如 camera-viewer 寫入 shared.cameraViewer 供後續情境使用
 //
 //   settings 的套用方式：'main' 階段情境的 settings（須為物件）合併後套用在每一次伺服器啟動（含登入前）；
-//   'afterRestart' 與 'shortSessions' 情境的 settings 只套用在各自階段的那次重啟（後者在前者之後）。
+//   'afterRestart' 與 'shortSessions' 情境的 settings 只套用在各自階段的那次重啟（後者在前者之後）；'trial' 最後執行，方式相同。
 //   SCADA_BDD_SHARD=2/4 只跑第 2 組（共 4 組）；平行執行全部見 bdd-parallel.mjs。
 //   同一階段內 order 不可重複。建立管理員與重啟前後的登入驗證（accounts.mjs）是前置步驟，由本檔直接呼叫。
 import { spawn, spawnSync } from 'node:child_process';
@@ -59,7 +59,7 @@ async function discoverScenarios() {
     for (const item of [exported].flat()) {
       const phase = item.phase ?? 'main';
       assert.ok(item.name && Number.isInteger(item.order) && typeof item.run === 'function', `${file}: 情境缺少 name、order 或 run`);
-      assert.ok(['main', 'afterRestart', 'shortSessions'].includes(phase), `${file}: 未知的階段 ${phase}`);
+      assert.ok(['main', 'afterRestart', 'shortSessions', 'trial'].includes(phase), `${file}: 未知的階段 ${phase}`);
       scenarios.push({ ...item, phase, file });
     }
   }
@@ -78,6 +78,8 @@ const mainScenarios = scenarios.filter((item) => item.phase === 'main');
 const restartScenarios = scenarios.filter((item) => item.phase === 'afterRestart');
 // 登入期限縮短會影響所有情境，因此另外重啟一次單獨執行。
 const shortSessionScenarios = scenarios.filter((item) => item.phase === 'shortSessions');
+// 試用時間用完會停止採集與控制，因此最後另外重啟一次單獨執行。
+const trialScenarios = scenarios.filter((item) => item.phase === 'trial');
 const baseSettings = Object.assign({}, ...mainScenarios.map((item) => item.settings));
 
 const camera = await startCameraFixture();
@@ -159,9 +161,9 @@ try {
   const client = new pg.Client({ connectionTimeoutMillis: 5000 });
   await client.connect();
   try {
-    const ctx = { url, client, administrator, camera, shared: {} };
+    const ctx = { url, client, administrator, signInAdministrator: verifyAfterRestart, camera, shared: {} };
     await runScenarios(mainScenarios, ctx);
-    for (const phase of [restartScenarios, shortSessionScenarios].filter((list) => list.length > 0)) {
+    for (const phase of [restartScenarios, shortSessionScenarios, trialScenarios].filter((list) => list.length > 0)) {
       const settings = Object.assign({}, ...await Promise.all(
         phase.map(async (item) => (typeof item.settings === 'function' ? item.settings(ctx) : item.settings))));
       await stopServer(server);

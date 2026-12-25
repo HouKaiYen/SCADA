@@ -45,6 +45,7 @@ const reasons: Record<string, string> = {
   forbidden: '權限不足',
   superseded: '被後續指令覆蓋',
   writeFailed: '寫入失敗',
+  trialEnded: '試用已結束',
 };
 
 /** 結果與原因，例如「未執行（假日例外）」。 */

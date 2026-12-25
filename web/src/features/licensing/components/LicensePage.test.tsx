@@ -43,6 +43,8 @@ const none = {
   graceSeconds: 0,
   foreignLicense: false,
   drives: [drive],
+  trial: true,
+  trialSeconds: 4800,
 };
 const licensed = {
   ...none,
@@ -51,6 +53,8 @@ const licensed = {
   driveId: drive.id,
   drivePresent: true,
   graceSeconds: 259200,
+  trial: false,
+  trialSeconds: null,
 };
 
 function open(status: object) {
@@ -92,10 +96,18 @@ describe('LicensePage', () => {
   it('尚未授權：顯示已用數量、隨身碟與申請檔', async () => {
     open(none);
     expect(await screen.findByText('12 ／ —')).toBeTruthy();
+    expect(screen.getByText('試用中')).toBeTruthy();
+    expect(screen.getByText('1 小時 20 分')).toBeTruthy();
     expect(screen.getByText(drive.id)).toBeTruthy();
     expect(
       screen.getByRole('link', { name: '下載申請檔' }).getAttribute('href'),
     ).toBe('/api/licensing/request?driveId=' + drive.id);
+  });
+
+  it('試用結束時說明原因與做法', async () => {
+    open({ ...none, trialSeconds: 0 });
+    expect(await screen.findByText('試用已結束')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toContain('工程設定仍可編輯');
   });
 
   it('隨身碟沒有序號時請使用者換一支', async () => {

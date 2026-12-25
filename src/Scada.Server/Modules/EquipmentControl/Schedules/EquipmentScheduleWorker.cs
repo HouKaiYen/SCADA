@@ -2,11 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 
 using Scada.Server.Modules.EquipmentControl.Interlocks;
+using Scada.Server.Modules.Licensing;
 
 namespace Scada.Server.Modules.EquipmentControl.Schedules;
 
 internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scopes, IConfiguration configuration,
-    IEquipmentControl control, IScheduledActivation automation, TimeProvider clock, ILogger<EquipmentScheduleWorker> logger) : BackgroundService
+    IEquipmentControl control, IScheduledActivation automation, TimeProvider clock, IRunPermit permit,
+    ILogger<EquipmentScheduleWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -19,6 +21,13 @@ internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scope
         using PeriodicTimer timer = new(TimeSpan.FromSeconds(1), clock);
         do
         {
+            if (!permit.Allowed)
+            {
+                // 停止期間錯過的排程只留紀錄，恢復後不補執行
+                startedAt = clock.GetUtcNow();
+                continue;
+            }
+
             try
             {
                 await PollAsync(startedAt, stoppingToken);

@@ -8,12 +8,14 @@ using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Equipment;
+using Scada.Server.Modules.Licensing;
 using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.EquipmentControl;
 
 internal sealed partial class EquipmentControlService(IServiceScopeFactory scopes, IConfiguration configuration,
-    SimulatedPointDriver driver, ModbusDriver modbus, BacnetDriver bacnet, TimeProvider clock, ILogger<EquipmentControlService> logger)
+    SimulatedPointDriver driver, ModbusDriver modbus, BacnetDriver bacnet, TimeProvider clock, IRunPermit permit,
+    ILogger<EquipmentControlService> logger)
     : BackgroundService, IEquipmentControl
 {
     private readonly Channel<Submission> queue = Channel.CreateBounded<Submission>(
@@ -205,6 +207,12 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
         // 依受理順序逐筆執行，後受理的命令覆蓋先前的值
         foreach (Prepared item in prepared)
         {
+            if (!permit.Allowed)
+            {
+                Reject(item.Audit, ControlReasons.TrialEnded);
+                continue;
+            }
+
             if (item.Source == EquipmentCommandSource.Manual && !await AllowedManuallyAsync(access, item, token))
             {
                 Reject(item.Audit, ControlReasons.Forbidden);

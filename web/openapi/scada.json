@@ -4773,6 +4773,35 @@
         }
       }
     },
+    "/api/run-status": {
+      "get": {
+        "tags": [
+          "RunStatus"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunStatusControllerRunStatusView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunStatusControllerRunStatusView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunStatusControllerRunStatusView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/screens/{screen}/snapshot": {
       "get": {
         "tags": [
@@ -8173,7 +8202,9 @@
           "drivePresent",
           "graceSeconds",
           "foreignLicense",
-          "drives"
+          "drives",
+          "trial",
+          "trialSeconds"
         ],
         "type": "object",
         "properties": {
@@ -8236,6 +8267,18 @@
             "items": {
               "$ref": "#/components/schemas/UsbDrive"
             }
+          },
+          "trial": {
+            "type": "boolean"
+          },
+          "trialSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -9503,6 +9546,45 @@
           }
         }
       },
+      "RunStatusControllerRunStatusView": {
+        "required": [
+          "running",
+          "trialSeconds",
+          "graceSeconds",
+          "expiresOn"
+        ],
+        "type": "object",
+        "properties": {
+          "running": {
+            "type": "boolean"
+          },
+          "trialSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "graceSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "expiresOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
       "SamplingDefaultsInput": {
         "required": [
           "revision",
@@ -10430,6 +10512,9 @@
     },
     {
       "name": "Roles"
+    },
+    {
+      "name": "RunStatus"
     },
     {
       "name": "Scada.Server"

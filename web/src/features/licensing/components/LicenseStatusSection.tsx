@@ -18,6 +18,10 @@ const levelText = {
 function notices(status: LicenseStatus, today: Date): string[] {
   const { pointLimit, usedPoints, expiresOn } = status;
   const found: string[] = [];
+  if (status.trialSeconds === 0)
+    found.push(
+      '試用已結束，監控與控制已停止；請重新啟動軟體，或插上授權隨身碟。工程設定仍可編輯。',
+    );
   if (pointLimit === null) {
     if (status.foreignLicense)
       found.push('讀到的授權檔不屬於目前插著的隨身碟。');
@@ -43,6 +47,18 @@ function notices(status: LicenseStatus, today: Date): string[] {
   return found;
 }
 
+function stateText({
+  trial,
+  trialSeconds,
+  pointLimit,
+  expired,
+}: LicenseStatus) {
+  if (trial && trialSeconds === 0) return '試用已結束';
+  if (trial && trialSeconds !== null) return '試用中';
+  if (pointLimit === null) return '未授權';
+  return expired ? '已到期' : '已授權';
+}
+
 /** 授權狀態、期限與點位額度。 */
 export function LicenseStatusSection({ status }: { status: LicenseStatus }) {
   const { usedPoints, pointLimit } = status;
@@ -58,11 +74,7 @@ export function LicenseStatusSection({ status }: { status: LicenseStatus }) {
             pointLimit === null ? '離線' : problems.length ? '異常' : '正常'
           }
         >
-          {pointLimit === null
-            ? '未授權'
-            : status.expired
-              ? '已到期'
-              : '已授權'}
+          {stateText(status)}
         </span>
       </header>
       {problems.map((text) => (
@@ -83,6 +95,16 @@ export function LicenseStatusSection({ status }: { status: LicenseStatus }) {
             </span>
           </dd>
         </div>
+        {status.trial && status.trialSeconds !== 0 && (
+          <div>
+            <dt>試用剩餘時間</dt>
+            <dd>
+              {status.trialSeconds === null
+                ? '開發版本不限制試用時間'
+                : formatRemaining(status.trialSeconds)}
+            </dd>
+          </div>
+        )}
         {pointLimit !== null && (
           <div>
             <dt>期限</dt>

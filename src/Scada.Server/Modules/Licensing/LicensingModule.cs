@@ -9,6 +9,7 @@ internal static class LicensingModule
         services.AddScoped<PostgresLicenseStore>();
         services.AddScoped<PointQuota>();
         services.AddSingleton<LicenseWorker>();
+        services.AddSingleton<IRunPermit>(provider => provider.GetRequiredService<LicenseWorker>());
         services.AddHostedService(provider => provider.GetRequiredService<LicenseWorker>());
     }
 

@@ -8,6 +8,7 @@ import {
   useMatches,
   useNavigate,
 } from 'react-router';
+import { RunStatusNotice } from '@/features/licensing';
 import {
   SessionExpiry,
   forgetIdentityData,
@@ -130,7 +131,12 @@ export function Workspace() {
             ? signedIn.roleLabel
             : `${signedIn.username}（${signedIn.roleLabel}）`
         }
-        status={<RealtimeStatusNotice connection={realtime} />}
+        status={
+          <>
+            {!visitor && <RunStatusNotice />}
+            <RealtimeStatusNotice connection={realtime} />
+          </>
+        }
         onLogout={async () => {
           await signOut();
           forgetSession(queryClient);

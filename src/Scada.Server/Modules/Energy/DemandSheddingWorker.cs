@@ -1,8 +1,10 @@
+using Scada.Server.Modules.Licensing;
+
 namespace Scada.Server.Modules.Energy;
 
 /// <summary>啟用後每秒依實際需量判斷卸載與復歸；儲存設定本身不下命令。</summary>
 internal sealed partial class DemandSheddingWorker(IServiceScopeFactory scopes, TimeProvider clock,
-    ILogger<DemandSheddingWorker> logger) : BackgroundService
+    IRunPermit permit, ILogger<DemandSheddingWorker> logger) : BackgroundService
 {
     private DemandTimers timers;
     private int revision;
@@ -13,6 +15,12 @@ internal sealed partial class DemandSheddingWorker(IServiceScopeFactory scopes, 
         using PeriodicTimer timer = new(TimeSpan.FromSeconds(1), clock);
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
+            if (!permit.Allowed)
+            {
+                timers = default;
+                continue;
+            }
+
             try
             {
                 await PollAsync(stoppingToken);

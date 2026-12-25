@@ -28,6 +28,10 @@ export type LicenseStatus = {
   /** 讀到授權檔，但它綁定的隨身碟沒有插著 */
   readonly foreignLicense: boolean;
   readonly drives: readonly LicenseDrive[];
+  /** 試用模式：沒有有效授權，或點數超過授權 */
+  readonly trial: boolean;
+  /** 試用剩餘秒數；開發版本不限制時為 null */
+  readonly trialSeconds: number | null;
 };
 
 export type Terms = Pick<LicenseStatus, 'pointLimit' | 'expiresOn'>;

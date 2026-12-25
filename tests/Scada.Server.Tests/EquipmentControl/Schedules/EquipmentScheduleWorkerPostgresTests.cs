@@ -10,6 +10,7 @@ using Scada.Server.Database;
 using Scada.Server.Modules.EquipmentControl;
 using Scada.Server.Modules.EquipmentControl.Schedules;
 using Scada.Server.Modules.Points;
+using Scada.Server.Tests.Licensing;
 
 namespace Scada.Server.Tests.EquipmentControl.Schedules;
 
@@ -111,7 +112,7 @@ public sealed class EquipmentScheduleWorkerPostgresTests
         {
             clock.Now = start;
             EquipmentScheduleWorker worker = new(provider.GetRequiredService<IServiceScopeFactory>(), configuration,
-                control, null!, clock, NullLogger<EquipmentScheduleWorker>.Instance);
+                control, null!, clock, new TestRunPermit(), NullLogger<EquipmentScheduleWorker>.Instance);
             await worker.StartAsync(token);
             await Task.Delay(500, token);
             return worker;

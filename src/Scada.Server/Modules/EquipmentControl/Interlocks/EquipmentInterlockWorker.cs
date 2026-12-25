@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.EquipmentControl.Schedules;
+using Scada.Server.Modules.Licensing;
 
 namespace Scada.Server.Modules.EquipmentControl.Interlocks;
 
@@ -12,7 +13,8 @@ namespace Scada.Server.Modules.EquipmentControl.Interlocks;
 /// 啟用、改版與伺服器啟動後的第一次已知結果只作為起始狀態，不補送。
 /// </summary>
 internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scopes, IEquipmentControl control,
-    IConfiguration configuration, TimeProvider clock, ILogger<EquipmentInterlockWorker> logger) : BackgroundService
+    IConfiguration configuration, TimeProvider clock, IRunPermit permit,
+    ILogger<EquipmentInterlockWorker> logger) : BackgroundService
 {
     private static readonly JsonSerializerOptions StatusOptions = new(JsonSerializerDefaults.Web);
 
@@ -101,8 +103,8 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
             cleared = true;
         }
 
-        // 總開關暫停時丟棄執行狀態，恢復後以當下結果為起始狀態；已發生的連動警報保留
-        if (await database.Set<AutomationSetting>().AnyAsync(item => item.Paused, token))
+        // 試用結束或總開關暫停時丟棄執行狀態，恢復後以當下結果為起始狀態；已發生的連動警報保留
+        if (!permit.Allowed || await database.Set<AutomationSetting>().AnyAsync(item => item.Paused, token))
         {
             running.Clear();
             await rules.Where(rule => rule.RuntimeStateJson != null)

@@ -5010,6 +5010,43 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/run-status': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['RunStatusControllerRunStatusView'];
+            'application/json': components['schemas']['RunStatusControllerRunStatusView'];
+            'text/json': components['schemas']['RunStatusControllerRunStatusView'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/screens/{screen}/snapshot': {
     parameters: {
       query?: never;
@@ -6733,6 +6770,9 @@ export interface components {
       graceSeconds: number | string;
       foreignLicense: boolean;
       drives: components['schemas']['UsbDrive'][];
+      trial: boolean;
+      /** Format: int32 */
+      trialSeconds: null | number | string;
     };
     LightingInput: {
       /** Format: uuid */
@@ -7008,6 +7048,15 @@ export interface components {
     RoleServiceSubsystemInput: {
       id: null | string;
       actions: null | string[];
+    };
+    RunStatusControllerRunStatusView: {
+      running: boolean;
+      /** Format: int32 */
+      trialSeconds: null | number | string;
+      /** Format: int32 */
+      graceSeconds: null | number | string;
+      /** Format: date */
+      expiresOn: null | string;
     };
     SamplingDefaultsInput: {
       /** Format: int32 */

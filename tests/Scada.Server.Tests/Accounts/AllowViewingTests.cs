@@ -47,6 +47,7 @@ public sealed class AllowViewingTests
         "RealtimeHub",
         "RealtimeHub.SubscribeScreen",
         "RealtimeHub.UnsubscribeScreen",
+        "RunStatusController.Read",
         "ScheduleController.GetAsync",
         "ScheduleController.ListAsync",
         "ScheduleController.OccurrencesAsync",

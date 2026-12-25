@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Equipment;
+using Scada.Server.Modules.Licensing;
 using Scada.Server.Modules.Realtime;
 using Scada.Server.Modules.Points;
 
@@ -9,17 +10,24 @@ namespace Scada.Server.Modules.Alarms;
 
 internal sealed partial class AlarmWorker(
     IServiceScopeFactory scopes, TimeProvider clock, IRealtimeUpdates updates, ISamplingProgress sampling,
-    ILogger<AlarmWorker> logger) : BackgroundService
+    IRunPermit permit, ILogger<AlarmWorker> logger) : BackgroundService
 {
     private sealed record Reading(AlarmSource Source, bool Enabled, PointSample? Latest, bool Armed = true);
 
-    private readonly AlarmSourceSettling settling = new();
+    private AlarmSourceSettling settling = new();
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using PeriodicTimer timer = new(TimeSpan.FromSeconds(1), clock);
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
+            if (!permit.Allowed)
+            {
+                // 停止期間的讀值不更新；恢復後等新的一輪採集才判斷，避免把停止當成通訊中斷
+                settling = new();
+                continue;
+            }
+
             try
             {
                 await EvaluateAsync(stoppingToken);

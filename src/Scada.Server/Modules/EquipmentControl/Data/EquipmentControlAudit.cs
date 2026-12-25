@@ -6,7 +6,8 @@ internal static class ControlReasons
     public const string Holiday = "holiday", InvalidTarget = "invalidTarget", Forbidden = "forbidden",
         Superseded = "superseded", WriteFailed = "writeFailed", TimedOut = "timedOut",
         Missed = "missed", InputUnavailable = "inputUnavailable", Oscillation = "oscillation", OutOfRange = "outOfRange",
-        Paused = "paused", NoRules = "noRules", NotReleasable = "notReleasable";
+        Paused = "paused", NoRules = "noRules", NotReleasable = "notReleasable",
+        TrialEnded = "trialEnded";
 }
 
 internal sealed record EquipmentControlAudit(

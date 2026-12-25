@@ -10,11 +10,15 @@ namespace Scada.Server.Modules.Licensing;
 [Controller]
 [Route("api/licensing")]
 [Authorize(Roles = AccountsModule.Engineer)]
-internal sealed class LicensingController(LicenseWorker license, PointQuota quota) : ControllerBase
+internal sealed class LicensingController(LicenseWorker license) : ControllerBase
 {
-    /// <summary>授權狀態；pointLimit 為 null 表示沒有有效授權，graceSeconds 為隨身碟移除後的剩餘秒數。</summary>
+    /// <summary>
+    /// 授權狀態；pointLimit 為 null 表示沒有有效授權，graceSeconds 為隨身碟移除後的剩餘秒數；
+    /// trial 為試用模式，trialSeconds 為試用剩餘秒數（不限制時為 null）。
+    /// </summary>
     internal sealed record LicenseStatusView(int UsedPoints, int? PointLimit, DateTimeOffset? IssuedAt, DateOnly? ExpiresOn, bool Expired,
-        string? DriveId, bool DrivePresent, int GraceSeconds, bool ForeignLicense, IReadOnlyList<UsbDrive> Drives);
+        string? DriveId, bool DrivePresent, int GraceSeconds, bool ForeignLicense, IReadOnlyList<UsbDrive> Drives,
+        bool Trial, int? TrialSeconds);
 
     /// <summary>申請檔：只含格式版本與隨身碟識別碼。</summary>
     [HttpGet("request")]
@@ -33,7 +37,7 @@ internal sealed class LicensingController(LicenseWorker license, PointQuota quot
     [AuditedOperation("licensing.read", "offline-license", DeniedOnly = true)]
     public async Task<IResult> StatusAsync(CancellationToken token)
     {
-        return Results.Ok(await ViewAsync(await license.RefreshAsync(token), token));
+        return Results.Ok(View(await license.RefreshAsync(token)));
     }
 
     [HttpPut("license")]
@@ -47,11 +51,11 @@ internal sealed class LicensingController(LicenseWorker license, PointQuota quot
         }
 
         OperationResult result = await license.ImportAsync(document, token);
-        return result.Data is LicenseState state ? Results.Ok(await ViewAsync(state, token)) : await Task.FromResult(result).ToHttpAsync();
+        return result.Data is LicenseState state ? Results.Ok(View(state)) : await Task.FromResult(result).ToHttpAsync();
     }
 
-    private async Task<LicenseStatusView> ViewAsync(LicenseState state, CancellationToken token) => new(
-        await quota.UsedAsync(token), state.Grant?.PointLimit, state.Grant?.IssuedAt,
+    private LicenseStatusView View(LicenseState state) => new(state.UsedPoints, state.Grant?.PointLimit, state.Grant?.IssuedAt,
         state.Grant?.ExpiresOn, state.Expired, state.Grant?.DriveId, state.DrivePresent,
-        (int)state.GraceLeft.TotalSeconds, state.ForeignLicense, state.Drives);
+        (int)state.GraceLeft.TotalSeconds, state.ForeignLicense, state.Drives,
+        state.IsTrial, state.IsTrial ? (int?)license.Trial.Left?.TotalSeconds : null);
 }

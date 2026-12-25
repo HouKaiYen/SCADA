@@ -53,6 +53,7 @@ internal sealed class VirtualButtonPresses(ScadaDbContext database, EquipmentInt
         ControlReasons.TimedOut => "回饋逾時",
         ControlReasons.InvalidTarget => "對象或值無效",
         ControlReasons.Forbidden => "權限不足",
+        ControlReasons.TrialEnded => "試用已結束",
         _ => "未完成"
     };
 }

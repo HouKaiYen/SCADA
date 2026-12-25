@@ -63,6 +63,7 @@ const reasonNames: Record<string, string> = {
   forbidden: '沒有權限',
   superseded: '被後續指令覆蓋',
   writeFailed: '寫入失敗',
+  trialEnded: '試用已結束',
   timedOut: '回饋逾時',
   missed: '伺服器停機期間錯過，不補做',
   inputUnavailable: '輸入資料不可用',

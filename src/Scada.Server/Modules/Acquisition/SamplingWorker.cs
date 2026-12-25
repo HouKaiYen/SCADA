@@ -6,6 +6,7 @@ using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.Acquisition.Status;
+using Scada.Server.Modules.Licensing;
 using Scada.Server.Modules.Reliability;
 using Scada.Server.Modules.Realtime;
 using Scada.Server.Modules.Points;
@@ -15,7 +16,7 @@ namespace Scada.Server.Modules.Acquisition;
 internal sealed partial class SamplingWorker(
     IServiceScopeFactory scopes, IPointReader reader, ModbusDriver modbus, BacnetDriver bacnet,
     TimeProvider clock, IRealtimeUpdates updates, SamplingProgress progress, CommunicationHealth health,
-    RawReadingCache rawReadings, ILogger<SamplingWorker> logger) : BackgroundService
+    RawReadingCache rawReadings, IRunPermit permit, ILogger<SamplingWorker> logger) : BackgroundService
 {
     private sealed record Target(Guid PointId, string Address, PointSample? Previous);
     private sealed record ModbusTarget(ModbusConnection Connection, ModbusDevice Device, ModbusPoint Point, PointSample? Previous)
@@ -53,6 +54,11 @@ internal sealed partial class SamplingWorker(
         using PeriodicTimer timer = new(TimeSpan.FromSeconds(1), clock);
         do
         {
+            if (!permit.Allowed)
+            {
+                continue;
+            }
+
             try
             {
                 // 先記下開始時間：這一輪讀到的設定一定不早於此刻已提交的內容

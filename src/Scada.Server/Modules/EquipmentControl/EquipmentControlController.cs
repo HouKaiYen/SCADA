@@ -47,6 +47,8 @@ internal sealed class EquipmentControlController(IEquipmentControl control) : Co
                 new Dictionary<string, string[]> { ["kind"] = ["這個點位不能交還設備自動控制"] }),
             "rejected" when result.Reason == ControlReasons.OutOfRange => Results.ValidationProblem(
                 new Dictionary<string, string[]> { ["value"] = ["超出設定的範圍，沒有送出"] }),
+            "rejected" when result.Reason == ControlReasons.TrialEnded => Results.ValidationProblem(
+                new Dictionary<string, string[]> { [""] = ["試用已結束，控制已停止；請重新啟動軟體或插上授權隨身碟"] }),
             "rejected" => Results.StatusCode(StatusCodes.Status403Forbidden),
             "failed" => Results.Json(response, statusCode: StatusCodes.Status502BadGateway),
             _ => Results.Ok(response)

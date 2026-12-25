@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Scada.Server.Modules.EquipmentControl.Schedules;
+using Scada.Server.Tests.Licensing;
 
 namespace Scada.Server.Tests.EquipmentControl.Schedules;
 
@@ -35,7 +36,7 @@ public sealed class EquipmentScheduleStartupTests
         await using ServiceProvider provider = new ServiceCollection().BuildServiceProvider();
         Warnings logger = new();
         using EquipmentScheduleWorker worker = new(provider.GetRequiredService<IServiceScopeFactory>(), configuration,
-            null!, null!, TimeProvider.System, logger);
+            null!, null!, TimeProvider.System, new TestRunPermit(), logger);
 
         await worker.StartAsync(CancellationToken.None);
         await logger.Logged.Task.WaitAsync(TimeSpan.FromSeconds(5));

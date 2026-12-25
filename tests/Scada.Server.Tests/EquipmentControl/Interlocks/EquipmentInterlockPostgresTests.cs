@@ -15,6 +15,7 @@ using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Accounts;
+using Scada.Server.Tests.Licensing;
 
 namespace Scada.Server.Tests.EquipmentControl.Interlocks;
 
@@ -100,9 +101,9 @@ public sealed class EquipmentInterlockPostgresTests
         ILoggerFactory logs = provider.GetRequiredService<ILoggerFactory>();
         using ModbusDriver modbus = new();
         using EquipmentControlService control = new(scopes, configuration, driver, modbus, new BacnetDriver(), TimeProvider.System,
-            logs.CreateLogger<EquipmentControlService>());
+            new TestRunPermit(), logs.CreateLogger<EquipmentControlService>());
         using EquipmentInterlockWorker worker = new(scopes, control, configuration, TimeProvider.System,
-            logs.CreateLogger<EquipmentInterlockWorker>());
+            new TestRunPermit(), logs.CreateLogger<EquipmentInterlockWorker>());
         InterlockService interlocks = new(database, new InterlockTargets(database, configuration), new FailingAlarms());
         // 來源大於 9 且小於 20 時寫入動作點位
         static JsonElement Definition(Guid source, params (Guid Point, double Value)[] actions) => JsonSerializer.SerializeToElement(

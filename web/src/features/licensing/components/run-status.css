@@ -1,0 +1,11 @@
+.run-status {
+  border-radius: var(--radius-5);
+  padding: var(--space-2) var(--space-8);
+  background: var(--color-amber-63);
+  color: var(--color-warning-text);
+  font-size: var(--font-size-850);
+}
+.run-status[data-urgent] {
+  background: var(--color-red-55);
+  color: var(--color-red-669);
+}
