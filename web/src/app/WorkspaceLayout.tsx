@@ -7,7 +7,7 @@ import {
 } from '@/features/alarms';
 import { loginUrl } from '@/shared/api';
 import { PageBarSlotContext } from '@/shared/ui';
-import { PreviewMonitoringNavigation } from './PreviewMonitoringNavigation';
+import { MonitoringNavigation } from './MonitoringNavigation';
 import { showsAlarmNotice } from './alarm-notice-pages';
 
 type Crumb = { label: string; href?: string };
@@ -28,7 +28,7 @@ function breadcrumbs(
     : [{ label: area }, home, { label: title }];
 }
 
-export function PreviewWorkspace({
+export function WorkspaceLayout({
   title,
   engineering,
   overview,
@@ -190,7 +190,7 @@ export function PreviewWorkspace({
           {/* 監控區每一頁常駐 */}
           {monitoring && <AutoJumpSwitch onOverview={overview} />}
         </nav>
-        {showMonitoringBar && <PreviewMonitoringNavigation path={path} />}
+        {showMonitoringBar && <MonitoringNavigation path={path} />}
       </header>
       {showsAlarmNotice(path) && <AlarmMonitor />}
       {monitoring && <AlarmStateNotice />}

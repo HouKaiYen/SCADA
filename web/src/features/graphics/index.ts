@@ -1,4 +1,4 @@
-import './components/preview-graphics.css';
+import './components/graphics.css';
 export {
   type GraphicLayout,
   loadGraphicLayout,

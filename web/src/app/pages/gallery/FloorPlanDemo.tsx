@@ -4,7 +4,7 @@ import {
   useAcknowledgements,
   defaultMarkerBaseSize,
 } from '@/shared/floor-plan';
-import { previewFloorImage } from '@/features/site';
+import { sampleFloorImage } from '@/features/site';
 import { sensorDevice, type SensorInput } from '@/features/graphics';
 
 const sensors: SensorInput[] = [
@@ -167,7 +167,7 @@ export function FloorPlanDemo() {
         標記依平面圖顯示寬度等比例縮放，最小 24 CSS 像素，卡片大小不變。
       </p>
       <FloorPlan
-        image={previewFloorImage()}
+        image={sampleFloorImage()}
         devices={devices}
         markerBaseSize={baseSize}
         onAcknowledge={(device, point) =>

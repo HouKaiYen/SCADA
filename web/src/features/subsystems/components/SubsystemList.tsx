@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { EquipmentIcon } from '@/shared/ui';
 import { isConfigured, orderedSubsystems } from '../api/subsystem-store';
 import { subsystemIcon } from '../model/subsystem-icons';
-import './preview-subsystems.css';
+import './subsystem-list.css';
 
 export function SubsystemList({
   editing = false,

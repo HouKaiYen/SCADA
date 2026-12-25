@@ -154,10 +154,7 @@ function GraphicEmpty({ text, editing }: { text: string; editing: boolean }) {
 }
 
 /** 子系統圖控：頁面導覽只列出該子系統配置的頁面。 */
-export function PreviewGraphic(props: {
-  subsystem: Subsystem;
-  editing: boolean;
-}) {
+export function GraphicPage(props: { subsystem: Subsystem; editing: boolean }) {
   const { subsystem, editing } = props;
   const [pages] = useState(() => {
     const config = currentSiteConfig();

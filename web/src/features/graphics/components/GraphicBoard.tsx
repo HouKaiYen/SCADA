@@ -7,7 +7,7 @@ import {
   type IconState,
 } from '@/shared/floor-plan';
 import type { SitePage } from '@/features/site';
-import './preview-graphics.css';
+import './graphics.css';
 
 export type LegendItem = {
   kind: IconKind;

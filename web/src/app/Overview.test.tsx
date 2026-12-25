@@ -10,7 +10,7 @@ import {
   RealtimeProvider,
   type HubLike,
 } from '@/shared/realtime';
-import { PreviewOverview } from './PreviewOverview';
+import { Overview } from './Overview';
 
 afterEach(() => {
   cleanup();
@@ -66,7 +66,7 @@ it('子系統卡片依伺服器快照與 OverviewChanged 顯示狀態，沒有�
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <RealtimeProvider connection={new RealtimeConnection(hub)}>
-          <PreviewOverview />
+          <Overview />
         </RealtimeProvider>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -115,7 +115,7 @@ it('訪客的總覽只有開放的子系統，沒有通訊狀態、卸載狀態�
   const { container } = render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <PreviewOverview />
+        <Overview />
       </MemoryRouter>
     </QueryClientProvider>,
   );

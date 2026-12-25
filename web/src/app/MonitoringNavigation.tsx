@@ -17,7 +17,7 @@ const monitoringLinks = [
   { path: '/monitoring/reliability', label: '可靠度分析' },
 ];
 
-export function PreviewMonitoringNavigation({ path }: { path: string }) {
+export function MonitoringNavigation({ path }: { path: string }) {
   // 案場配置載入或儲存後重新顯示；順序與啟用狀態由伺服器的案場配置決定
   const { data: site } = useQuery(siteQuery);
   const { data: session } = useQuery(sessionQuery);

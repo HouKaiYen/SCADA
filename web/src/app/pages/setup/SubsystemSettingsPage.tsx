@@ -77,7 +77,7 @@ type Props = {
 };
 
 /** 子系統及頁面：案場頁面與子系統頁面配置，讀寫伺服器上的案場配置。 */
-export function PreviewSubsystemSettings(props: Props) {
+export function SubsystemSettingsPage(props: Props) {
   const site = useQuery(siteQuery);
   if (site.isError && !site.data)
     return (

@@ -1,6 +1,6 @@
 import './components/page-plan.css';
 export { boardPages, type BoardPageRef } from './api/board-pages';
-export { previewFloorImage } from './api/preview-floor';
+export { sampleFloorImage } from './api/sample-floor';
 export {
   loadPublicView,
   savePublicView,
@@ -16,7 +16,6 @@ export {
   type SiteSettings,
 } from './api/site-source';
 export { currentSiteConfig } from './api/site-store';
-export { isDemoFloor } from './model/demo-floor';
 export {
   DisplacedEquipmentDialog,
   type DisplacedRow,

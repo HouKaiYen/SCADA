@@ -9,7 +9,7 @@ import {
   type FloorPoint,
   type IconKind,
 } from '@/shared/floor-plan';
-import { previewFloorImage } from '@/features/site';
+import { sampleFloorImage } from '@/features/site';
 
 type DemoDevice = {
   id: string;
@@ -249,7 +249,7 @@ export function MultiPointDemo() {
       </p>
       <div className="gallery-plan-layout">
         <FloorPlan
-          image={previewFloorImage()}
+          image={sampleFloorImage()}
           devices={devices}
           onAcknowledge={(device, point) =>
             acknowledgements.acknowledge(`${device.id}:${point.id}`)

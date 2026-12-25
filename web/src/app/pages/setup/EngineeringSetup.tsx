@@ -16,7 +16,7 @@ import {
   isConfigured,
   subsystems,
 } from '@/features/subsystems';
-import { PreviewSubsystemSettings } from './PreviewSubsystems';
+import { SubsystemSettingsPage } from './SubsystemSettingsPage';
 import {
   blockingStep,
   defaultStep,
@@ -238,7 +238,7 @@ function StepContent({
   switch (step.key) {
     case 'pages':
       return (
-        <PreviewSubsystemSettings
+        <SubsystemSettingsPage
           onDirtyChange={onDirtyChange}
           onSaved={onSaved}
           equipmentHref={(equipment) => stepUrl('points', { equipment })}

@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { createQueryClient } from '@/shared/api';
-import { PreviewSubsystemSettings } from './PreviewSubsystems';
+import { SubsystemSettingsPage } from './SubsystemSettingsPage';
 
 const server = setupServer();
 beforeAll(() => {
@@ -63,7 +63,7 @@ it('會刪除版面時先列出子系統與頁面；取消不儲存，確認後�
   );
   render(
     <QueryClientProvider client={createQueryClient()}>
-      <PreviewSubsystemSettings
+      <SubsystemSettingsPage
         equipmentHref={(id) => id}
         onOpenEquipment={() => undefined}
       />

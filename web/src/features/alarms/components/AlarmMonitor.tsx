@@ -19,7 +19,7 @@ import { jumpHref } from '../model/auto-jump';
 import { loadHandled, markHandled } from '../model/handled-alarms';
 import { applyAlarmEvent, catchUp, repeatingSound } from '../model/ringing';
 import { AlarmFlash, AlarmToast, AlarmToasts } from './AlarmToast';
-import './preview-alarms.css';
+import './alarms.css';
 
 /** 同時最多顯示幾則通知，其餘以連結列出則數 */
 const visibleToasts = 3;

@@ -1,5 +1,5 @@
 import './components/alarm-step.css';
-import './components/preview-alarms.css';
+import './components/alarms.css';
 export {
   alarmGroupsQuery,
   currentAlarmGroups,

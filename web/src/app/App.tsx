@@ -42,12 +42,12 @@ import { LoadError, LoadingBlock } from '@/shared/ui';
 import { EquipmentIconGallery } from './pages/gallery/EquipmentIconGallery';
 import { PublicEntry } from './pages/login/PublicEntry';
 import { pageTitle, type PageHandle } from './page-title';
-import { previewRoutes } from './preview-routes';
+import { appRoutes } from './app-routes';
 import { entryTarget, products } from './products';
 import { redirectTarget, routeAccess } from './route-table';
-import { PreviewWorkspace } from './PreviewWorkspace';
-import '@/shared/styles/preview.css';
-import './preview-layout.css';
+import { WorkspaceLayout } from './WorkspaceLayout';
+import '@/shared/styles/base.css';
+import './layout.css';
 
 const queryClient = createQueryClient();
 const realtime = createRealtimeConnection();
@@ -221,7 +221,7 @@ function Workspace() {
 
   return (
     <RealtimeProvider connection={realtime}>
-      <PreviewWorkspace
+      <WorkspaceLayout
         title={title}
         engineering={engineering}
         overview={path === '/monitoring'}
@@ -287,13 +287,13 @@ function Workspace() {
             )}
           </SiteConfigGate>
         )}
-      </PreviewWorkspace>
+      </WorkspaceLayout>
     </RealtimeProvider>
   );
 }
 
 const router = createBrowserRouter(
-  previewRoutes({
+  appRoutes({
     entry: <Entry />,
     login: <Login />,
     'change-password': <ChangePassword />,
@@ -310,7 +310,7 @@ onUnauthorized(() =>
   ),
 );
 
-export function PreviewApp() {
+export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />

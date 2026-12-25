@@ -1,5 +1,5 @@
 import { sortByOrder } from '@/shared/lib';
-import { subsystems, type Subsystem } from '../model/preview-subsystems';
+import { subsystems, type Subsystem } from '../model/subsystems';
 
 /**
  * 子系統的啟用與顯示順序，來自伺服器的案場配置。

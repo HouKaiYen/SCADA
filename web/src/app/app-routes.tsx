@@ -25,10 +25,10 @@ import { ReliabilityEditor, ReliabilityReport } from '@/features/reliability';
 import { isConfigured, subsystems } from '@/features/subsystems';
 import { monitoringControlSummary } from './pages/control-summary';
 import { EquipmentIconGallery } from './pages/gallery/EquipmentIconGallery';
-import { PreviewGraphic } from './pages/graphics/PreviewGraphics';
+import { GraphicPage } from './pages/graphics/GraphicPages';
 import { ScheduleAutomationTabs } from './pages/ScheduleAutomationTabs';
 import { EngineeringSetup } from './pages/setup/EngineeringSetup';
-import { PreviewOverview } from './PreviewOverview';
+import { Overview } from './Overview';
 import { routeTable } from './route-table';
 import type { PageHandle } from './page-title';
 
@@ -81,7 +81,7 @@ function MonitoringSubsystem({ water = false }: { water?: boolean }) {
   if (item.id === 'elevator')
     return <ElevatorMonitor controlSummary={monitoringControlSummary} />;
   return (
-    <PreviewGraphic key={pageKey(item.id)} subsystem={item} editing={false} />
+    <GraphicPage key={pageKey(item.id)} subsystem={item} editing={false} />
   );
 }
 
@@ -108,7 +108,7 @@ function GraphicEditor({ water = false }: { water?: boolean }) {
       ) : item.id === 'elevator' ? (
         <ElevatorEditor controlSummary={monitoringControlSummary} />
       ) : (
-        <PreviewGraphic key={pageKey(item.id)} subsystem={item} editing />
+        <GraphicPage key={pageKey(item.id)} subsystem={item} editing />
       )}
     </BackToGraphics>
   );
@@ -119,7 +119,7 @@ const pages: Record<
   { title: PageHandle['title']; element: ReactNode }
 > = {
   icons: { title: '設備與狀態圖例', element: <EquipmentIconGallery /> },
-  'monitoring-overview': { title: '案場總覽', element: <PreviewOverview /> },
+  'monitoring-overview': { title: '案場總覽', element: <Overview /> },
   'alarm-location': {
     title: '警報位置與攝影機',
     element: <AlarmLocationPage controlSummary={monitoringControlSummary} />,
@@ -185,7 +185,7 @@ const pages: Record<
 };
 
 /** 依路由表代號接上畫面；入口、登入、換密碼與工作區版面由呼叫端提供。 */
-export function previewRoutes(
+export function appRoutes(
   shell: Record<'entry' | 'login' | 'change-password' | 'workspace', ReactNode>,
 ): RouteObject[] {
   const attach = (routes: readonly RouteObject[]): RouteObject[] =>

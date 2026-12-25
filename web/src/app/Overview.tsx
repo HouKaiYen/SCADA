@@ -13,7 +13,7 @@ import {
   useOverview,
 } from '@/features/subsystems';
 
-export function PreviewOverview() {
+export function Overview() {
   const { data: session } = useQuery(sessionQuery);
   const overview = useOverview();
   return (

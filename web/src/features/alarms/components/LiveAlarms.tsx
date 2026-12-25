@@ -6,7 +6,7 @@ import type { Alarm } from '../api/alarm-source';
 import { useAcknowledgeAlarm } from '../hooks/use-acknowledge-alarm';
 import { jumpHref } from '../model/auto-jump';
 import './alarm-step.css';
-import './preview-alarms.css';
+import './alarms.css';
 
 /** 今日的警報顯示「今日 09:42」，其他日期加上日期 */
 function timeText(iso: string) {
