@@ -32,6 +32,7 @@ const featureLayers = {
   schedules: 6,
   automation: 6,
   'device-templates': 6,
+  'point-table': 6,
   'alarm-location': 7,
   'control-history': 7,
   'control-usage': 7,

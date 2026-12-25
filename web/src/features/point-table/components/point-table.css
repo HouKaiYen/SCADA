@@ -1,0 +1,47 @@
+.point-table-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+.point-table-actions button {
+  min-height: 32px;
+  padding: 0 var(--space-12);
+}
+.point-table-dialog {
+  width: min(640px, 92vw);
+}
+.point-table-dialog p {
+  margin: 0;
+}
+.point-table-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+  overflow-wrap: anywhere;
+}
+.point-table-list {
+  max-height: 45vh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.point-table-list h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  margin: var(--space-8) 0 var(--space-4);
+}
+.point-table-list section > ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.point-table-list section li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-12);
+  font-size: var(--font-size-850);
+}

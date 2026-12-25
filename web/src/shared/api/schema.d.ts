@@ -3147,6 +3147,127 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/equipment/point-table': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/equipment/point-table-imports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/x-www-form-urlencoded': {
+            ContentType?: string;
+            ContentDisposition?: string;
+            Headers?: {
+              [key: string]: string[];
+            };
+            /** Format: int64 */
+            Length?: number | string;
+            Name?: string;
+            FileName?: string;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/equipment/point-table-imports/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PointTableControllerImportPatch'];
+          'text/json': components['schemas']['PointTableControllerImportPatch'];
+          'application/*+json': components['schemas']['PointTableControllerImportPatch'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    trace?: never;
+  };
   '/api/equipment/{id}': {
     parameters: {
       query?: never;
@@ -6719,6 +6840,9 @@ export interface components {
       alarm?: null | components['schemas']['AlarmInput'];
       alarmTarget?: null | components['schemas']['AlarmTarget'];
       placements?: null | components['schemas']['PagePlacement'][];
+    };
+    PointTableControllerImportPatch: {
+      status: null | string;
     };
     ProtocolPointBindingControllerEditOfBacnetAddress: {
       expectedAddress:

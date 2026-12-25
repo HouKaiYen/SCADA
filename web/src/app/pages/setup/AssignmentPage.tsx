@@ -1,8 +1,11 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { PointTableActions } from '@/features/point-table';
 import { useState } from 'react';
 import {
   AddressCheck,
   pointsOnAddress,
   type EquipmentData,
+  equipmentQuery,
   loadEquipmentData,
   saveEquipmentData,
 } from '@/features/equipment';
@@ -23,11 +26,20 @@ export function AssignmentPage({
 }) {
   const [data, setData] = useState(loadEquipmentData);
   const [view, setView] = useState<View>('equipment');
+  const client = useQueryClient();
+  const [message, setMessage] = useState<string>();
   const [focusAddress, setFocusAddress] = useState<string>();
 
   function change(next: EquipmentData) {
     setData(next);
     saveEquipmentData(next);
+  }
+
+  /** 匯入在伺服器完成：重新讀取全部設備與點位 */
+  async function imported(text: string) {
+    await client.refetchQueries({ queryKey: equipmentQuery.queryKey });
+    setData(loadEquipmentData());
+    setMessage(text);
   }
 
   const usedCount = data.addresses.filter(
@@ -62,7 +74,9 @@ export function AssignmentPage({
           {data.equipment.length} 台設備、{data.points.length} 個點位｜已使用{' '}
           {usedCount}／{data.addresses.length} 個通訊位址
         </span>
+        <PointTableActions onImported={(text) => void imported(text)} />
       </div>
+      {message && <p role="status">{message}</p>}
 
       {view === 'equipment' ? (
         <EquipmentSection

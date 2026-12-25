@@ -175,16 +175,29 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         input.Revision is not null && input.Points is { Length: <= MaxPoints } points && input.CardRows is not null
         && points.All(point => point is not null) && input.CardRows.All(row => row is not null);
 
+    /// <summary>設備目前的全部內容，結構與發布相同；供修改其中一部分後整批發布。沒有這台設備時為 null。</summary>
+    internal async Task<PublishInput?> ReadForEditAsync(Guid equipmentId, CancellationToken token)
+    {
+        var item = await database.Set<EquipmentItem>().AsNoTracking().Where(entry => entry.Id == equipmentId)
+            .Select(entry => new { entry.Revision, entry.RunPointId }).SingleOrDefaultAsync(token);
+        return item is null ? null : new PublishInput(item.Revision, item.RunPointId, await CardRowsAsync(equipmentId, token),
+            [.. await ReadPointsAsync(equipmentId, token)], await LightingAsync(equipmentId, token));
+    }
+
+    private async Task<Guid[][]> CardRowsAsync(Guid equipmentId, CancellationToken token, Guid[]? only = null)
+    {
+        List<EquipmentCardCell> cells = await database.Set<EquipmentCardCell>().AsNoTracking()
+            .Where(cell => cell.EquipmentId == equipmentId && (only == null || only.Contains(cell.PointId))).ToListAsync(token);
+        return [.. cells.GroupBy(cell => cell.RowIndex).OrderBy(row => row.Key)
+            .Select(row => row.OrderBy(cell => cell.ColumnIndex).Select(cell => cell.PointId).ToArray())];
+    }
+
     private async Task<object> ViewAsync(EquipmentItem item, CancellationToken token)
     {
         int revision = await database.Set<EquipmentItem>().AsNoTracking().Where(entry => entry.Id == item.Id)
             .Select(entry => entry.Revision).SingleAsync(token);
         Guid? runPointId = await database.Set<EquipmentItem>().AsNoTracking().Where(entry => entry.Id == item.Id)
             .Select(entry => entry.RunPointId).SingleAsync(token);
-        List<EquipmentCardCell> cells = await database.Set<EquipmentCardCell>().AsNoTracking()
-            .Where(cell => cell.EquipmentId == item.Id).ToListAsync(token);
-        Guid[][] cardRows = [.. cells.GroupBy(cell => cell.RowIndex).OrderBy(row => row.Key)
-            .Select(row => row.OrderBy(cell => cell.ColumnIndex).Select(cell => cell.PointId).ToArray())];
         List<PointInput> points = await ReadPointsAsync(item.Id, token);
         ILookup<Guid, PagePlacement> placed = await placements.OfPointsAsync([.. points.Select(point => point.Id!.Value)], token);
         return new
@@ -192,14 +205,14 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
             equipmentId = item.Id,
             revision,
             runPointId,
-            cardRows,
-            lighting = await LightingViewAsync(item.Id, token),
+            cardRows = await CardRowsAsync(item.Id, token),
+            lighting = await LightingAsync(item.Id, token),
             points = points.Select(point => point with { Placements = [.. placed[point.Id!.Value]] })
         };
     }
 
     /// <summary>照明功能格的內容；沒有設定（沒有資料列）為 null。</summary>
-    private async Task<object?> LightingViewAsync(Guid equipmentId, CancellationToken token)
+    private async Task<LightingInput?> LightingAsync(Guid equipmentId, CancellationToken token)
     {
         EquipmentLighting? row = await database.Set<EquipmentLighting>().AsNoTracking()
             .SingleOrDefaultAsync(entry => entry.EquipmentId == equipmentId, token);
@@ -212,28 +225,12 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
             .Where(step => step.EquipmentId == equipmentId).OrderBy(step => step.StepOrder).ToListAsync(token);
         List<ColorTempStep> colorTempSteps = await database.Set<ColorTempStep>().AsNoTracking()
             .Where(step => step.EquipmentId == equipmentId).OrderBy(step => step.StepOrder).ToListAsync(token);
-        return new
-        {
-            switchPointId = row.SwitchPointId,
-            dimmer = row.DimmerMode is null ? null : new
-            {
-                mode = row.DimmerMode,
-                pointId = row.DimmerPointId,
-                min = row.DimmerMin,
-                max = row.DimmerMax,
-                steps = steps.Select(step => new { name = step.Name, value = step.Value })
-            },
-            colorTemp = row.ColorTempMode is null ? null : new
-            {
-                mode = row.ColorTempMode,
-                pointId = row.ColorTempPointId,
-                min = row.ColorTempMin,
-                max = row.ColorTempMax,
-                kelvinMin = row.ColorTempKelvinMin,
-                kelvinMax = row.ColorTempKelvinMax,
-                steps = colorTempSteps.Select(step => new { name = step.Name, value = step.Value, kelvin = step.Kelvin })
-            }
-        };
+        return new LightingInput(row.SwitchPointId,
+            row.DimmerMode is null ? null : new DimmerInput(row.DimmerMode, row.DimmerPointId, row.DimmerMin, row.DimmerMax,
+                [.. steps.Select(step => new DimmerStepInput(step.Name, step.Value))]),
+            row.ColorTempMode is null ? null : new ColorTempInput(row.ColorTempMode, row.ColorTempPointId, row.ColorTempMin,
+                row.ColorTempMax, row.ColorTempKelvinMin, row.ColorTempKelvinMax,
+                [.. colorTempSteps.Select(step => new ColorTempStepInput(step.Name, step.Value, step.Kelvin))]));
     }
 
     /// <summary>
@@ -242,10 +239,6 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
     /// <param name="only">有值時只帶這些點位（單獨放到其他頁面的點位）。</param>
     internal async Task<object> MonitoringViewAsync(EquipmentItem item, Guid[]? only, CancellationToken token)
     {
-        List<EquipmentCardCell> cells = await database.Set<EquipmentCardCell>().AsNoTracking()
-            .Where(cell => cell.EquipmentId == item.Id && (only == null || only.Contains(cell.PointId))).ToListAsync(token);
-        Guid[][] cardRows = [.. cells.GroupBy(cell => cell.RowIndex).OrderBy(row => row.Key)
-            .Select(row => row.OrderBy(cell => cell.ColumnIndex).Select(cell => cell.PointId).ToArray())];
         return new
         {
             id = item.Id,
@@ -257,8 +250,8 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
             alarmTarget = item.AlarmTarget,
             alarmCameras = await AlarmCameraStore.ReadAsync(database, item.Id, token),
             runPointId = item.RunPointId,
-            cardRows,
-            lighting = await LightingViewAsync(item.Id, token),
+            cardRows = await CardRowsAsync(item.Id, token, only),
+            lighting = await LightingAsync(item.Id, token),
             points = (await ReadPointsAsync(item.Id, token))
                 .Where(point => only is null || only.Contains(point.Id!.Value)).Select(WithoutAddresses)
         };

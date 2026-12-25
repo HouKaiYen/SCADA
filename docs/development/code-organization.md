@@ -53,7 +53,7 @@ web/src/
 | 9 組合 | `app`（含 `app/pages/`） |
 | 8 跨功能畫面 | `point-board` |
 | 7 紀錄與定位 | `alarm-location`、`control-history`、`control-usage`、`operation-log` |
-| 6 畫面 | `lighting`、`surveillance`、`intercom`、`elevator`、`schedules`、`automation`、`device-templates` |
+| 6 畫面 | `lighting`、`surveillance`、`intercom`、`elevator`、`schedules`、`automation`、`device-templates`、`point-table` |
 | 5 領域 | `graphics`（看板、版面、標記等核心）、`cameras`（攝影機畫面與串流來源）、`energy`、`control-targets`、`reliability`、`accounts`、`licensing` |
 | 4 警報 | `alarms`（警報處理；控制目標的目錄、圖控與點位總表都會引用警報） |
 | 3 設備 | `equipment`（含點位的警報設定、頁面配置、歷史儲存設定） |

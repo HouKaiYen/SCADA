@@ -29,6 +29,8 @@ internal static class AcquisitionModule
         services.AddScoped<ModbusConfigurationService>();
         services.AddScoped<DeviceImportService>();
         services.AddScoped<DeviceImports>();
+        services.AddScoped<PointTable.PointTableService>();
+        services.AddScoped<PointTable.PointTableImports>();
         services.AddScoped<Status.CommunicationStatusService>();
         services.AddScoped<IAuditTargetNameSource, ModbusAuditTargetNames>();
         services.AddScoped<BacnetConfigurationService>();
