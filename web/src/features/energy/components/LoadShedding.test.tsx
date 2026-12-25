@@ -251,3 +251,62 @@ it('有多個啟停點的設備要先指定才能儲存', async () => {
     ],
   });
 });
+
+it('修改設定後提示未儲存，減少階段列出移除內容，可還原', async () => {
+  respond({
+    ...settings,
+    stageCount: 3,
+    stages: [stage(['ahu'], 1), stage([], 2), stage(['pump'], 3)],
+  });
+  open(
+    <LoadSheddingSettings virtuals={[{ id: 'v', name: '合計' } as never]} />,
+  );
+  const restore = await screen.findByRole<HTMLButtonElement>('button', {
+    name: '還原',
+  });
+  expect(restore.disabled).toBe(true);
+  expect(screen.getByRole('option', { name: '合計（虛擬電表）' })).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: '2 階段' }));
+  expect(screen.getByText('有未儲存的變更。')).toBeTruthy();
+  expect(screen.getByText(/儲存後將移除第 3 階段/)).toBeTruthy();
+  fireEvent.change(screen.getByLabelText(/卸載門檻/), {
+    target: { value: '440' },
+  });
+  fireEvent.change(screen.getByLabelText('第 1 階段警報文字'), {
+    target: { value: '改過' },
+  });
+  expect(screen.getByLabelText(/卸載門檻/)).toHaveProperty('value', '440');
+  expect(screen.getByLabelText('第 1 階段警報文字')).toHaveProperty(
+    'value',
+    '改過',
+  );
+
+  fireEvent.click(restore);
+  expect(screen.queryByText('有未儲存的變更。')).toBeNull();
+  expect(screen.getByLabelText(/卸載門檻/)).toHaveProperty('value', '450');
+  expect(screen.getByLabelText('第 3 階段警報文字')).toBeTruthy();
+});
+
+it('可移除與加入階段的設備', async () => {
+  respond();
+  open(<LoadSheddingSettings virtuals={[]} />);
+  fireEvent.click(
+    await screen.findByRole('button', { name: '從第 1 階段移除空調箱' }),
+  );
+  expect(
+    screen.queryByRole('button', { name: '從第 1 階段移除空調箱' }),
+  ).toBeNull();
+
+  const add = screen.getByLabelText('第 2 階段加入設備');
+  expect(within(add).getByRole('option', { name: '空調箱' })).toBeTruthy();
+  fireEvent.change(add, { target: { value: 'ahu' } });
+  expect(
+    screen.getByRole('button', { name: '從第 2 階段移除空調箱' }),
+  ).toBeTruthy();
+  expect(
+    within(screen.getByLabelText('第 1 階段加入設備')).getByRole('option', {
+      name: '空調箱 目前在第 2 階段',
+    }),
+  ).toBeTruthy();
+});
