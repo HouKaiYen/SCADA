@@ -131,7 +131,8 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
                     _ => "control"
                 },
                 SourceName = request.Source == EquipmentCommandSource.Manual ? request.Actor : request.SourceName,
-                ScheduleId = request.ScheduleId
+                ScheduleId = request.ScheduleId,
+                Detail = request.Detail
             };
             audits.Add(audit);
             database.Add(audit);

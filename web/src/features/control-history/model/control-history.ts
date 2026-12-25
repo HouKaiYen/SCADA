@@ -1,5 +1,12 @@
 /** 控制紀錄的顯示規則；資料由伺服器的控制稽核提供。 */
-import type { CommandSource } from '@/features/automation';
+
+export type CommandSource = 'manual' | 'schedule' | 'rule';
+
+export const sourceNames: Record<CommandSource, string> = {
+  manual: '手動',
+  schedule: '排程',
+  rule: '連動',
+};
 
 export type ApiControlCommand = {
   readonly id: string;

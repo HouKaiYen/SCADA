@@ -38,6 +38,7 @@ const viewable = [
   'GET /api/meters',
   'GET /api/meters/{id}',
   'GET /api/meters/{id}/history',
+  'GET /api/control-conflicts',
   'GET /api/operation-log',
   'GET /api/run-status',
   'GET /api/screens/{screen}/snapshot',

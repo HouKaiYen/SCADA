@@ -101,3 +101,13 @@
     font-size: var(--font-size-800);
   }
 }
+
+.operation-log__command {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-4) var(--space-8);
+}
+.operation-log__command time {
+  font-variant-numeric: tabular-nums;
+}

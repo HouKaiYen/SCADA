@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { sourceNames } from '@/features/automation';
 import { valueText } from '@/features/control-targets';
 import { loadEquipmentData } from '@/features/equipment';
 import { scheduleCatalog } from '@/features/schedules';
@@ -8,6 +7,7 @@ import { NotFoundError } from '@/shared/api';
 import { historyQuery, summaryQuery } from '../api/control-queries';
 import {
   overriddenManual,
+  sourceNames,
   toRecord,
   type ControlCommandView,
 } from '../model/control-history';

@@ -1998,6 +1998,51 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/control-conflicts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: {
+          withinSeconds?: number | string;
+          from?: string;
+          to?: string;
+          subsystem?: string;
+          equipment?: string;
+          before?: string;
+          limit?: number | string;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ControlConflictPage'];
+            'application/json': components['schemas']['ControlConflictPage'];
+            'text/json': components['schemas']['ControlConflictPage'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/control-groups': {
     parameters: {
       query?: never;
@@ -6601,6 +6646,31 @@ export interface components {
     ConfigVersionServiceVersionInput: {
       name: null | string;
       note: null | string;
+    };
+    ConflictCommand: {
+      /** Format: date-time */
+      at: string;
+      source: string;
+      name: string;
+      when: null | string;
+      /** Format: double */
+      value: number | string;
+      valueText: null | string;
+    };
+    ControlConflict: {
+      /** Format: uuid */
+      id: string;
+      target: string;
+      subsystemId: string;
+      /** Format: uuid */
+      equipmentId: string;
+      first: components['schemas']['ConflictCommand'];
+      second: components['schemas']['ConflictCommand'];
+      final: boolean;
+    };
+    ControlConflictPage: {
+      items: components['schemas']['ControlConflict'][];
+      next: null | string;
     };
     ControlGroupInput: {
       /** Format: int32 */

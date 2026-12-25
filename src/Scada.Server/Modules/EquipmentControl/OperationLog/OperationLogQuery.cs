@@ -4,6 +4,7 @@ using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Audit;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.EquipmentControl.ControlGroups;
+using Scada.Server.Modules.EquipmentControl.History;
 using Scada.Server.Modules.EquipmentControl.VirtualButtons;
 using Scada.Server.Modules.EquipmentControl.Interlocks;
 using Scada.Server.Modules.EquipmentControl.Schedules;
@@ -131,16 +132,7 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
         IReadOnlySet<Guid>? named, CancellationToken token)
     {
         Guid[] points = [.. items.Where(item => item.TargetKind != "rule").Select(item => item.PointId).Distinct()];
-        var cards = await (
-            from card in database.Set<EquipmentPoint>().AsNoTracking()
-            join equipment in database.Set<EquipmentItem>().AsNoTracking() on card.EquipmentId equals equipment.Id
-            where points.Contains(card.PointId)
-            select new { card.PointId, card.OffText, card.OnText, EquipmentId = equipment.Id, equipment.Name, equipment.SubsystemId })
-            .ToDictionaryAsync(row => row.PointId, token);
-        Dictionary<Guid, string> pointNames = await database.Set<Point>().AsNoTracking().Where(point => points.Contains(point.Id))
-            .ToDictionaryAsync(point => point.Id, point => point.Name, token);
-        ILookup<Guid, PointState> states = (await database.Set<PointState>().AsNoTracking()
-            .Where(state => points.Contains(state.PointId)).ToListAsync(token)).ToLookup(state => state.PointId);
+        ControlTargetTexts texts = await ControlTargetTexts.LoadAsync(database, points, token);
         Guid[] ruleIds = [.. items.Where(item => item.TargetKind == "rule").Select(item => item.PointId).Distinct()];
         List<EquipmentInterlockRule> rules = await database.Set<EquipmentInterlockRule>().AsNoTracking()
             .Where(rule => ruleIds.Contains(rule.Id)).ToListAsync(token);
@@ -151,12 +143,10 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
         Dictionary<Guid, string> groups = await database.Set<ControlGroup>().AsNoTracking()
             .Where(group => points.Contains(group.Id)).ToDictionaryAsync(group => group.Id, group => group.Name, token);
 
-        Dictionary<Guid, ValueScale> scales = await GroupTargets.ScalesAsync(database, points, token);
-
         return items.Select(item =>
         {
             bool rule = item.TargetKind == "rule";
-            var card = rule ? null : cards.GetValueOrDefault(item.PointId);
+            ControlTargetTexts.Card? card = rule ? null : texts.CardOf(item.PointId);
             VirtualButton? button = item.TargetKind == VirtualTargets.ButtonKind ? buttons.GetValueOrDefault(item.PointId) : null;
             string? subsystem = button?.SubsystemId ?? card?.SubsystemId;
             // 不屬於任何子系統（或已刪除）的對象只有不受限的帳號看得到
@@ -167,26 +157,17 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
                 return null;
             }
 
-            string source = item.Source switch { "Schedule" => "schedule", "Interlock" => "rule", "LoadShedding" => "loadShedding", _ => "manual" };
-            string pointName = pointNames.GetValueOrDefault(item.PointId) ?? Deleted(item.PointId);
+            string source = SourceCode(item.Source);
             string target = rule ? item.SourceName ?? Deleted(item.PointId)
                 : item.TargetKind == VirtualTargets.ButtonKind ? $"虛擬按鍵－{button?.Name ?? Deleted(item.PointId)}"
                 : item.TargetKind == VirtualTargets.GroupKind
                     ? $"群組－{groups.GetValueOrDefault(item.PointId) ?? Deleted(item.PointId)}"
-                : card is null ? pointName : $"{card.Name}－{pointName}";
+                : texts.Target(item.PointId);
             string? text = item.TargetKind switch
             {
-                "arming" => item.Value == 1 ? "警報開啟" : "警報關閉",
-                "control" => GroupValues.ToText(item.Value, scales.GetValueOrDefault(item.PointId))
-                    ?? states[item.PointId].FirstOrDefault(state => state.Code == item.Value)?.Text
-                    ?? (item.Value == 1 ? card?.OnText : item.Value == 0 ? card?.OffText : null) switch
-                    {
-                        { Length: > 0 } label => label,
-                        _ => null
-                    },
                 VirtualTargets.ButtonKind => button?.Kind == VirtualButtonKinds.Switch ? item.Value == 1 ? "開" : "關" : "按下",
                 VirtualTargets.GroupKind => "套用",
-                _ => null
+                _ => texts.Value(item)
             };
             string action = rule ? item.Outcome == "written" ? "log" : "rule"
                 : item.TargetKind is VirtualTargets.ButtonKind or VirtualTargets.GroupKind ? "control" : item.TargetKind;
@@ -202,7 +183,7 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
                 _ => item.Actor
             };
             return new OperationRecord(item.Id, item.AcceptedAt, source, actor, target, action,
-                rule || item.TargetKind == EquipmentControlService.ReleaseKind ? null : item.Value, text, result, item.Reason, named is null ? item.Detail : null,
+                rule || item.TargetKind == EquipmentControlService.ReleaseKind ? null : item.Value, text, result, item.Reason, named is null && item.TargetKind is not ("control" or "arming") ? item.Detail : null,
                 source == "schedule" && notExecuted ? item.AcceptedAt : null, subsystem, card?.EquipmentId);
         }).OfType<OperationRecord>();
     }
@@ -267,6 +248,10 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
                 : null;
         }).OfType<OperationRecord>();
     }
+
+    /// <summary>控制紀錄的來源代碼。</summary>
+    internal static string SourceCode(string source) =>
+        source switch { "Schedule" => "schedule", "Interlock" => "rule", "LoadShedding" => "loadShedding", _ => "manual" };
 
     private static string Short(Guid id) => id.ToString()[..8];
     private static string Deleted(Guid id) => AuditTargetNames.Deleted(id);

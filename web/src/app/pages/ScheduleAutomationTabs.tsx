@@ -3,8 +3,7 @@ import { useSearchParams } from 'react-router';
 import { sessionQuery } from '@/features/auth';
 import { Schedules } from '@/features/schedules';
 import { AutomationRules } from '@/features/automation';
-import { ConflictDemo } from '@/features/automation';
-import { SwitchHistory } from '@/features/operation-log';
+import { ControlConflicts, SwitchHistory } from '@/features/operation-log';
 import { ControlGroups } from '@/features/virtual-buttons';
 
 type Tab = 'schedules' | 'rules' | 'groups' | 'conflicts';
@@ -59,7 +58,7 @@ export function ScheduleAutomationTabs({ editing }: { editing: boolean }) {
             aria-pressed={tab === 'conflicts'}
             onClick={() => open('conflicts')}
           >
-            控制衝突（示範）
+            控制衝突
           </button>
         </div>
         {/* 控制群組是排程與連動共用的資源，不與它們並列，放在右側 */}
@@ -83,7 +82,7 @@ export function ScheduleAutomationTabs({ editing }: { editing: boolean }) {
       ) : tab === 'groups' ? (
         <ControlGroups editing={editing} />
       ) : (
-        <ConflictDemo />
+        <ControlConflicts />
       )}
     </div>
   );

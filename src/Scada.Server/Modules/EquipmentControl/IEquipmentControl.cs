@@ -28,6 +28,7 @@ internal enum EquipmentCommandSource
     LoadShedding
 }
 
-/// <summary>控制命令；警報開關的 Value 為 1 開啟、0 關閉。</summary>
+/// <summary>控制命令；警報開關的 Value 為 1 開啟、0 關閉。Detail 為送出時機的補充，例如連動「成立時」。</summary>
 internal sealed record EquipmentControlRequest(Guid PointId, double Value, string Actor, EquipmentCommandSource Source,
-    EquipmentControlKind Kind = EquipmentControlKind.Control, string? SourceName = null, Guid? ScheduleId = null);
+    EquipmentControlKind Kind = EquipmentControlKind.Control, string? SourceName = null, Guid? ScheduleId = null,
+    string? Detail = null);

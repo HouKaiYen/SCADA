@@ -27,6 +27,7 @@ internal static class EquipmentControlModule
         services.AddScoped<InterlockPreview>();
         services.AddScoped<AutomationSwitch>();
         services.AddScoped<OperationLog.OperationLogQuery>();
+        services.AddScoped<Conflicts.ControlConflictQuery>();
         services.AddSingleton<EquipmentInterlockWorker>();
         services.AddSingleton<IScheduledActivation>(provider => provider.GetRequiredService<EquipmentInterlockWorker>());
         services.AddHostedService(provider => provider.GetRequiredService<EquipmentInterlockWorker>());

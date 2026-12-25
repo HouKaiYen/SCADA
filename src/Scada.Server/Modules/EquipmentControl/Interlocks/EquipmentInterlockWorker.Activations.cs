@@ -76,7 +76,8 @@ internal sealed partial class EquipmentInterlockWorker : IScheduledActivation
         else
         {
             plan.Commands.Add(new(Guid.Parse(dispatch.PointId), dispatch.Value, actor, from.Source,
-                dispatch.Arming ? EquipmentControlKind.Arming : EquipmentControlKind.Control, from.Label, from.ScheduleId));
+                dispatch.Arming ? EquipmentControlKind.Arming : EquipmentControlKind.Control, from.Label, from.ScheduleId,
+                dispatch.OnTrue ? "成立時" : "解除時"));
         }
     }
 

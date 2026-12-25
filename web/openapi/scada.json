@@ -1882,6 +1882,99 @@
         }
       }
     },
+    "/api/control-conflicts": {
+      "get": {
+        "tags": [
+          "ControlConflict"
+        ],
+        "parameters": [
+          {
+            "name": "withinSeconds",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "subsystem",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "equipment",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlConflictPage"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlConflictPage"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlConflictPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/control-groups": {
       "get": {
         "tags": [
@@ -7103,6 +7196,107 @@
           }
         }
       },
+      "ConflictCommand": {
+        "required": [
+          "at",
+          "source",
+          "name",
+          "when",
+          "value",
+          "valueText"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "when": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "valueText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ControlConflict": {
+        "required": [
+          "id",
+          "target",
+          "subsystemId",
+          "equipmentId",
+          "first",
+          "second",
+          "final"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target": {
+            "type": "string"
+          },
+          "subsystemId": {
+            "type": "string"
+          },
+          "equipmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "first": {
+            "$ref": "#/components/schemas/ConflictCommand"
+          },
+          "second": {
+            "$ref": "#/components/schemas/ConflictCommand"
+          },
+          "final": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ControlConflictPage": {
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ControlConflict"
+            }
+          },
+          "next": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ControlGroupInput": {
         "required": [
           "revision",
@@ -10623,6 +10817,9 @@
     },
     {
       "name": "ConfigVersion"
+    },
+    {
+      "name": "ControlConflict"
     },
     {
       "name": "ControlGroup"
