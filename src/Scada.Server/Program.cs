@@ -88,7 +88,13 @@ WebApplication app = builder.Build();
 
 deploymentAccess.Apply(app, proxyAccess);
 app.UseDefaultFiles();
-app.UseStaticFiles();
+StaticFileOptions webFiles = new()
+{
+    // 首頁每次確認有沒有新版，更新後不會沿用舊畫面；assets 的檔名含內容雜湊，可長期快取
+    OnPrepareResponse = file => file.Context.Response.Headers.CacheControl =
+        file.Context.Request.Path.StartsWithSegments("/assets") ? "public, max-age=31536000, immutable" : "no-cache"
+};
+app.UseStaticFiles(webFiles);
 app.UseAuthentication();
 app.UseMiddleware<VisitorMiddleware>();
 app.UseMiddleware<AuditMiddleware>();
@@ -109,7 +115,7 @@ string[] clientPages =
 ];
 foreach (string page in clientPages)
 {
-    app.MapFallbackToFile(page, "index.html");
+    app.MapFallbackToFile(page, "index.html", webFiles);
 }
 DatabaseStartup.MapDatabaseHealth(app);
 
