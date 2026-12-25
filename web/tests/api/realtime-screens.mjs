@@ -168,6 +168,28 @@ export async function verifyRealtimeScreens(database, url, administrator, { poin
     await expect(operator, screenBoard, 98, [pointId]);
     console.log('PASS: realtime-screens / point board shows and receives its items');
 
+    // 警報群組格子：成員點位不在其他格子裡也要帶出並推送；群組成員改變後要求重新讀取快照
+    const groups = await (await api('/api/alarm-groups', administrator)).json();
+    const group = { id: crypto.randomUUID(), name: 'screen-group', level: '重大', pageId: null, category: '火警',
+      icon: null, members: [{ pointId: other, code: null }] };
+    const saveGroups = (version, groups) =>
+      api('/api/alarm-groups', administrator, 'PUT', { revision: version, groups });
+    assert.equal((await saveGroups(groups.revision, [...groups.groups, group])).status, 200);
+    const boardGroups = await api(`/api/subsystem-graphics/${subsystem}/pages/${board}/board`, administrator, 'PUT', {
+      version: 1,
+      sections: [{ id: 's', title: '', items: [{ kind: 'point', id: pointId }, { kind: 'group', id: group.id }] }],
+    });
+    assert.equal(boardGroups.status, 200, await boardGroups.text());
+    assert.deepEqual((await snapshot(screenBoard)).equipment.map(entry => entry.points.map(point => point.id).sort()),
+      [[pointId, other].sort()]);
+    await change(99);
+    await expect(operator, screenBoard, 99);
+    operator.messages.length = 0;
+    assert.equal((await saveGroups(groups.revision + 1, groups.groups)).status, 200);
+    await operator.wait(entry => entry.target === 'ScreenSnapshotRequired');
+    assert.deepEqual((await snapshot(screenBoard)).equipment.map(entry => entry.points.map(point => point.id)), [[pointId]]);
+    console.log('PASS: realtime-screens / point board includes alarm group members');
+
     // 撤權：不再推送，重新訂閱被拒
     assert.equal((await operator.call('SubscribeScreen', screenB)).error, undefined);
     await saveRole([]);

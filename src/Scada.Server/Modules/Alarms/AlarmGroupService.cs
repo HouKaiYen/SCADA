@@ -4,13 +4,14 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Realtime;
+using Scada.Server.Modules.Screens;
 using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.Alarms;
 
 /// <summary>警報群組整份讀寫；儲存後以點位儲存相同的步驟重建規則來源。</summary>
 internal sealed class AlarmGroupService(ScadaDbContext database, IPointAlarmRules pointRules, AlarmRuleRemoval removal,
-    RoleAccess access, IRealtimeUpdates updates)
+    RoleAccess access, IRealtimeUpdates updates, ScreenPointCache screens)
 {
     private const int NameLength = 160;
     private const int CategoryLength = 80;
@@ -81,6 +82,8 @@ internal sealed class AlarmGroupService(ScadaDbContext database, IPointAlarmRule
         await database.Set<AlarmGroupRevision>().ExecuteUpdateAsync(
             update => update.SetProperty(item => item.Revision, revision + 1), token);
         await transaction.CommitAsync(token);
+        // 成員以批次方式改寫，不經過內容儲存的攔截器
+        screens.Invalidate();
         summarize(Summary(before.Groups, after));
         await removal.PublishAsync();
         await updates.AlarmsChangedAsync();
