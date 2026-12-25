@@ -4953,6 +4953,39 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/subsystem-graphics/locks': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/subsystem-graphics/{subsystemId}/pages/{pageId}': {
     parameters: {
       query?: never;
@@ -5072,6 +5105,70 @@ export interface paths {
     };
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/subsystem-graphics/{subsystemId}/pages/{pageId}/lock': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          subsystemId: string;
+          pageId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json':
+            null | components['schemas']['GraphicsLockClaimRequest'];
+          'text/json': null | components['schemas']['GraphicsLockClaimRequest'];
+          'application/*+json':
+            null | components['schemas']['GraphicsLockClaimRequest'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          subsystemId: string;
+          pageId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
     options?: never;
     head?: never;
     patch?: never;
@@ -5933,6 +6030,10 @@ export interface components {
       firePanel: boolean;
       alarmTarget?: null | components['schemas']['AlarmTarget'];
       alarmCameras?: null | components['schemas']['AlarmCameras'];
+    };
+    GraphicsLockClaimRequest: {
+      /** @default false */
+      takeover: boolean;
     };
     GroupMemberInput: {
       /** Format: uuid */

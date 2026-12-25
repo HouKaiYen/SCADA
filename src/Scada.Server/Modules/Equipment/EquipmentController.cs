@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Api;
+using Scada.Server.Modules.EditLocks;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Audit;
 
@@ -9,7 +10,7 @@ namespace Scada.Server.Modules.Equipment;
 [Controller]
 [Route("api/equipment")]
 internal sealed class EquipmentController(EquipmentService equipment, EquipmentPlacementService placements,
-    EquipmentEditLockService locks) : ControllerBase
+    EditLockService locks) : ControllerBase
 {
     [HttpGet]
     [Authorize]
@@ -31,7 +32,7 @@ internal sealed class EquipmentController(EquipmentService equipment, EquipmentP
     [AuditedOperation("equipment.update")]
     public async Task<IResult> UpdateAsync([FromRoute] Guid id, [FromBody] EquipmentService.Edit input, CancellationToken token)
     {
-        return locks.Guard(id, this) ?? await equipment.UpdateAsync(id, input, token).ToHttpAsync();
+        return locks.Guard(EditLockKey.Equipment(id), this) ?? await equipment.UpdateAsync(id, input, token).ToHttpAsync();
     }
 
     [HttpPut("{id:guid}/placements")]
@@ -40,7 +41,7 @@ internal sealed class EquipmentController(EquipmentService equipment, EquipmentP
     public async Task<IResult> ReplacePlacementsAsync([FromRoute] Guid id, [FromBody] PlacementsInput input,
         CancellationToken token)
     {
-        return locks.Guard(id, this) ?? await placements.ReplaceEquipmentAsync(id, input, token).ToHttpAsync();
+        return locks.Guard(EditLockKey.Equipment(id), this) ?? await placements.ReplaceEquipmentAsync(id, input, token).ToHttpAsync();
     }
 
     [HttpDelete("{id:guid}")]
@@ -48,6 +49,6 @@ internal sealed class EquipmentController(EquipmentService equipment, EquipmentP
     [AuditedOperation("equipment.delete")]
     public async Task<IResult> DeleteAsync([FromRoute] Guid id, CancellationToken token)
     {
-        return locks.Guard(id, this) ?? await equipment.DeleteAsync(id, token).ToHttpAsync();
+        return locks.Guard(EditLockKey.Equipment(id), this) ?? await equipment.DeleteAsync(id, token).ToHttpAsync();
     }
 }

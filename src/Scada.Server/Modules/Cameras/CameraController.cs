@@ -4,6 +4,7 @@ using Scada.Server.Api;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Audit;
+using Scada.Server.Modules.EditLocks;
 
 namespace Scada.Server.Modules.Cameras;
 
@@ -11,8 +12,8 @@ namespace Scada.Server.Modules.Cameras;
 [Controller]
 [Authorize]
 [Route("api/cameras")]
-internal sealed class CameraController(CameraService cameras, RoleAccess access, IAuthorizationService authorization)
-    : ControllerBase
+internal sealed class CameraController(CameraService cameras, RoleAccess access, IAuthorizationService authorization,
+    EditLockService locks) : ControllerBase
 {
     [HttpGet]
     [AllowViewing]
@@ -27,16 +28,25 @@ internal sealed class CameraController(CameraService cameras, RoleAccess access,
     [HttpPut("{id:guid}")]
     [Authorize(Policy = AccountsModule.Import)]
     [AuditedOperation("camera.save")]
-    public Task<IResult> SaveAsync([FromRoute] Guid id, [FromBody] CameraInput input, CancellationToken token)
+    public async Task<IResult> SaveAsync([FromRoute] Guid id, [FromBody] CameraInput input, CancellationToken token)
     {
-        return cameras.SaveAsync(id, input, token).ToHttpAsync();
+        return await GuardPagesAsync(id, input.PageId, token) ?? await cameras.SaveAsync(id, input, token).ToHttpAsync();
     }
 
     [HttpDelete("{id:guid}")]
     [Authorize(Policy = AccountsModule.Import)]
     [AuditedOperation("camera.delete")]
-    public Task<IResult> DeleteAsync([FromRoute] Guid id, [FromQuery] int revision, CancellationToken token)
+    public async Task<IResult> DeleteAsync([FromRoute] Guid id, [FromQuery] int revision, CancellationToken token)
     {
-        return cameras.DeleteAsync(id, revision, token).ToHttpAsync();
+        return await GuardPagesAsync(id, null, token) ?? await cameras.DeleteAsync(id, revision, token).ToHttpAsync();
+    }
+
+    /// <summary>攝影機標記屬於監視的頁面版面：原頁面與目的頁面被他人編輯時不得寫入。</summary>
+    private async Task<IResult?> GuardPagesAsync(Guid cameraId, Guid? target, CancellationToken token)
+    {
+        Guid?[] pages = [await cameras.PageOfAsync(cameraId, token), target];
+        return pages.OfType<Guid>().Distinct()
+            .Select(page => locks.Guard(EditLockKey.GraphicPage(CameraService.Subsystem, page), this))
+            .FirstOrDefault(blocked => blocked is not null);
     }
 }

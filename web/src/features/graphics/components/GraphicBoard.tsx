@@ -22,11 +22,14 @@ export function GraphicFloorRail({
   pages,
   selectedId,
   onSelect,
+  holders,
 }: {
   /** 清單由下到上 */
   pages: readonly SitePage[];
   selectedId: string;
   onSelect: (floor: SitePage) => void;
+  /** 他人正在編輯的頁面與編輯者 */
+  holders?: Readonly<Record<string, string>>;
 }) {
   return (
     <nav className="graphic-floor-rail" aria-label="頁面">
@@ -40,6 +43,11 @@ export function GraphicFloorRail({
               onClick={() => onSelect(item)}
             >
               {item.name}
+              {holders?.[item.id] && (
+                <small className="edit-lock-badge">
+                  {holders[item.id]}編輯中
+                </small>
+              )}
             </button>
           </li>
         ))}

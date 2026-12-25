@@ -4609,6 +4609,18 @@
         }
       }
     },
+    "/api/subsystem-graphics/locks": {
+      "get": {
+        "tags": [
+          "GraphicsEditLock"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/subsystem-graphics/{subsystemId}/pages/{pageId}": {
       "get": {
         "tags": [
@@ -4762,6 +4774,106 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/subsystem-graphics/{subsystemId}/pages/{pageId}/lock": {
+      "put": {
+        "tags": [
+          "GraphicsEditLock"
+        ],
+        "parameters": [
+          {
+            "name": "subsystemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/GraphicsLockClaimRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/GraphicsLockClaimRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/GraphicsLockClaimRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "GraphicsEditLock"
+        ],
+        "parameters": [
+          {
+            "name": "subsystemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK"
@@ -6946,6 +7058,15 @@
                 "$ref": "#/components/schemas/AlarmCameras"
               }
             ]
+          }
+        }
+      },
+      "GraphicsLockClaimRequest": {
+        "type": "object",
+        "properties": {
+          "takeover": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -9177,6 +9298,9 @@
     },
     {
       "name": "EquipmentPoint"
+    },
+    {
+      "name": "GraphicsEditLock"
     },
     {
       "name": "Licensing"

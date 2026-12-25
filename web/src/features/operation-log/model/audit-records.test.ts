@@ -43,6 +43,7 @@ const runtimeOperations = [
   'graphics.backup-restore',
   'graphics.bundle-export',
   'graphics.bundle-restore',
+  'graphics.lock.takeover',
   'schedule.disable',
   'schedule.enable',
 ];

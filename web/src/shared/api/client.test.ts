@@ -13,6 +13,7 @@ import {
   clientId,
   createApiClient,
   loginUrl,
+  onLockRejected,
   onSessionExpired,
   onUnauthorized,
   send,
@@ -223,5 +224,32 @@ describe('登入到期', () => {
     ).rejects.toBeInstanceOf(UnauthorizedError);
 
     expect(handler).not.toHaveBeenCalled();
+  });
+});
+
+describe('寫入被編輯登記擋下', () => {
+  it('409 lockedByOther 時通知持有登記的畫面，其他衝突不通知', async () => {
+    let code = 'lockedByOther';
+    server.use(
+      http.put('*/api/equipment/e1', () =>
+        HttpResponse.json({ code }, { status: 409 }),
+      ),
+    );
+    let notified = 0;
+    const unsubscribe = onLockRejected(() => notified++);
+    const write = () =>
+      send(
+        api.PUT('/api/equipment/{id}', {
+          params: { path: { id: 'e1' } },
+          body: {} as never,
+        }),
+      ).catch(() => undefined);
+    await write();
+    code = 'conflict';
+    await write();
+    unsubscribe();
+    code = 'lockedByOther';
+    await write();
+    expect(notified).toBe(1);
   });
 });
