@@ -35,7 +35,7 @@
 ## 4. 備份與整合驗收
 
 - [ ] 4.1 專案備份涵蓋頁面類型、總表內容與另外放置的頁面。以備份 BDD 驗證還原後內容相同。
-- [ ] 4.2 端到端驗收：新增點位總表 → 圖控建立分區並加入群組與點位 → 在「設備與點位」把泵浦放到其他子系統的平面圖與總表 → 操作員查看、確認警報。執行 `npm --prefix web run lint`、`typecheck`、`test`、`format:check`、`build`、`test:bdd`、`dotnet build SCADA.slnx` 與 `openspec validate --all --strict`。
+- [x] 4.2 端到端驗收：新增點位總表 → 圖控建立分區並加入群組與點位 → 在「設備與點位」把泵浦放到其他子系統的平面圖與總表 → 操作員查看、確認警報。執行 `npm --prefix web run lint`、`typecheck`、`test`、`format:check`、`build`、`test:bdd`、`dotnet build SCADA.slnx` 與 `openspec validate --all --strict`。
 
 ## Workflow follow-up
 
