@@ -5,6 +5,7 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Realtime;
+using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.ConfigVersions;
 
@@ -58,6 +59,46 @@ internal sealed partial class ConfigVersionService(ScadaDbContext database, Conf
     public async Task<OperationResult> DeleteAsync(Guid id, CancellationToken token) =>
         await database.Set<ConfigVersion>().Where(item => item.Id == id).ExecuteDeleteAsync(token) == 0
             ? OperationResult.Missing : OperationResult.Applied;
+
+    /// <summary>把專案檔匯入成一個版本；不影響目前的設定，要套用時再退回。</summary>
+    public async Task<OperationResult> ImportAsync(Stream? file, string user, CancellationToken token)
+    {
+        DateTimeOffset now = clock.GetUtcNow();
+        if (file is null || await ProjectFile.ReadAsync(file, now, token) is not { } project)
+        {
+            ValidationFailure failure = new();
+            failure.Add("file", "這不是專案檔，或檔案已損壞、不完整。");
+            return OperationResult.Rejected(failure);
+        }
+
+        ProjectFile.Manifest manifest = project.Manifest;
+        if (manifest.Structure != await snapshot.StructureAsync(token))
+        {
+            return OperationResult.ConflictBecause("incompatible",
+                "這個專案檔是由不同版本的軟體匯出，設定結構不相容，無法匯入。");
+        }
+
+        string note = $"由專案檔匯入，原版本由 {manifest.SavedBy} 於 {manifest.SavedAt.ToLocalTime():yyyy/MM/dd HH:mm} 儲存。{manifest.Note}";
+        ConfigVersion version = new()
+        {
+            Id = Guid.NewGuid(),
+            Name = Shorten(manifest.Name!.Trim()),
+            Note = note[..Math.Min(note.Length, MaxNoteLength)],
+            Kind = ConfigVersion.Manual,
+            SavedBy = user,
+            SavedAt = now.UtcDateTime,
+            Structure = manifest.Structure!,
+            Content = project.Content
+        };
+        Guid[] plans = [.. project.Plans.Select(plan => plan.Id)];
+        Guid[] stored = await database.Set<SitePlan>().Where(plan => plans.Contains(plan.Id)).Select(plan => plan.Id).ToArrayAsync(token);
+        database.Add(version);
+        database.AddRange(project.Plans.Where(plan => !stored.Contains(plan.Id)));
+        database.AddRange(plans.Select(plan => new ConfigVersionPlan(version.Id, plan)));
+        await database.SaveChangesAsync(token);
+        database.ChangeTracker.Clear();
+        return OperationResult.Created(ViewOf(version));
+    }
 
     /// <summary>整份退回：先自動存下目前狀態，再於單一交易內取代；失敗時目前的設定不變。</summary>
     public async Task<OperationResult> RestoreAsync(RestorationInput input, string user, CancellationToken token)

@@ -1595,6 +1595,33 @@
         }
       }
     },
+    "/api/config/version-imports": {
+      "post": {
+        "tags": [
+          "ConfigVersion"
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/config/versions": {
       "get": {
         "tags": [
@@ -1639,6 +1666,29 @@
     },
     "/api/config/versions/{id}": {
       "delete": {
+        "tags": [
+          "ConfigVersion"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/config/versions/{id}/file": {
+      "get": {
         "tags": [
           "ConfigVersion"
         ],

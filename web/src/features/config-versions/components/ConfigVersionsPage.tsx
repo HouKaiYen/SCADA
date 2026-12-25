@@ -6,6 +6,8 @@ import { LoadError, LoadingBlock } from '@/shared/ui';
 import {
   configVersionsQuery,
   deleteConfigVersion,
+  importProjectFile,
+  projectFileUrl,
   restoreConfigVersion,
   saveConfigVersion,
   type ConfigVersion,
@@ -62,6 +64,19 @@ export function ConfigVersionsPage() {
         setName('');
         setNote('');
       },
+    });
+  }
+
+  function importFile(file: File) {
+    let name = '';
+    change.mutate({
+      run: async () => {
+        name = await importProjectFile(file);
+      },
+      done: () =>
+        setNotice(
+          `已匯入「${name}」。目前的設定沒有改變，要套用請按「退回這一版」。`,
+        ),
     });
   }
 
@@ -147,7 +162,22 @@ export function ConfigVersionsPage() {
         {problem && <p role="alert">{problem}</p>}
       </section>
       <section className="panel" aria-labelledby="version-list">
-        <h2 id="version-list">版本清單</h2>
+        <div className="versions__head">
+          <h2 id="version-list">版本清單</h2>
+          <label className="file-button">
+            匯入專案檔…
+            <input
+              type="file"
+              accept=".zip,application/zip"
+              disabled={busy}
+              onChange={(event) => {
+                const picked = event.target.files?.[0];
+                event.target.value = '';
+                if (picked) importFile(picked);
+              }}
+            />
+          </label>
+        </div>
         {versions.data.length === 0 ? (
           <p>還沒有版本。</p>
         ) : (
@@ -183,6 +213,13 @@ export function ConfigVersionsPage() {
                       >
                         退回這一版
                       </button>
+                      <a
+                        className="versions__download"
+                        href={projectFileUrl(version.id)}
+                        download
+                      >
+                        下載
+                      </a>
                       {version.kind === 'manual' && (
                         <button
                           type="button"
@@ -197,6 +234,9 @@ export function ConfigVersionsPage() {
                 ))}
               </tbody>
             </table>
+            <p>
+              換主機時，先在這裡下載版本，再到新主機匯入後退回；專案檔含平面圖，不含密碼。
+            </p>
             <p>
               自動版本在退回前產生，只保留最近 20 個；手動版本不會自動刪除。
             </p>

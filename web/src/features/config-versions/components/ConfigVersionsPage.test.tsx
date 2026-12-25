@@ -20,8 +20,15 @@ import {
   it,
   vi,
 } from 'vitest';
-import { createQueryClient } from '@/shared/api';
+import { createQueryClient, toApiError } from '@/shared/api';
+import { importProjectFile } from '../api/config-versions';
 import { ConfigVersionsPage } from './ConfigVersionsPage';
+
+// jsdom 的檔案不能由測試的 fetch 送出；上傳與檢查由 config-versions.mjs 端到端驗證
+vi.mock('../api/config-versions', async (original) => ({
+  ...(await original<object>()),
+  importProjectFile: vi.fn(),
+}));
 
 const server = setupServer();
 const requests: { method: string; path: string; body: unknown }[] = [];
@@ -152,6 +159,33 @@ it('退回失敗時顯示伺服器說明的原因', async () => {
   );
   await waitFor(() =>
     expect(screen.getByRole('alert').textContent).toContain('版本內容無法套用'),
+  );
+});
+
+it('可下載專案檔；匯入後說明尚未套用，壞檔顯示原因', async () => {
+  open();
+  const link = (await row('通訊與設備完成')).getByRole('link', {
+    name: '下載',
+  });
+  expect(link.getAttribute('href')).toBe('/api/config/versions/b/file');
+  const pick = () =>
+    fireEvent.change(screen.getByLabelText('匯入專案檔…'), {
+      target: { files: [new File(['x'], '案場.zip')] },
+    });
+  vi.mocked(importProjectFile).mockRejectedValueOnce(
+    toApiError(400, { errors: { file: ['檔案已損壞'] } }),
+  );
+  pick();
+  expect((await screen.findByRole('alert')).textContent).toContain('已損壞');
+  await waitFor(() =>
+    expect(
+      screen.getByLabelText<HTMLInputElement>('匯入專案檔…').disabled,
+    ).toBe(false),
+  );
+  vi.mocked(importProjectFile).mockResolvedValueOnce('另一台主機');
+  pick();
+  expect((await screen.findByRole('status')).textContent).toBe(
+    '已匯入「另一台主機」。目前的設定沒有改變，要套用請按「退回這一版」。',
   );
 });
 

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using Scada.Server.Database;
 using Scada.Server.Modules.Cameras;
+using Scada.Server.Modules.ConfigVersions;
 using Scada.Server.Modules.Graphics;
 using Scada.Server.Modules.Realtime;
 
@@ -356,12 +357,13 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
         await database.SaveChangesAsync(token);
     }
 
-    /// <summary>清除沒有頁面使用且上傳超過一天的圖檔；剛上傳、尚未儲存的圖不受影響。</summary>
+    /// <summary>清除沒有頁面與設定版本使用、且上傳超過一天的圖檔；剛上傳、尚未儲存的圖不受影響。</summary>
     private async Task RemoveStalePlansAsync(CancellationToken token)
     {
         DateTimeOffset cutoff = clock.GetUtcNow().AddDays(-1);
         await database.Set<SitePlan>()
-            .Where(plan => plan.CreatedAt < cutoff && !database.Set<SitePage>().Any(page => page.PlanId == plan.Id))
+            .Where(plan => plan.CreatedAt < cutoff && !database.Set<SitePage>().Any(page => page.PlanId == plan.Id)
+                && !database.Set<ConfigVersionPlan>().Any(used => used.PlanId == plan.Id))
             .ExecuteDeleteAsync(token);
     }
 
