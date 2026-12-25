@@ -2,7 +2,8 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
-import { saveGroups } from '@/features/alarms';
+import { QueryClient } from '@tanstack/react-query';
+import { alarmGroupsQuery } from '@/features/alarms';
 import type { BoardPageRef } from '@/features/site';
 import { loadTestEquipment } from '../test-equipment';
 import { setBoardShows } from './board-pages';
@@ -24,8 +25,18 @@ const item = { kind: 'equipment', id: 'pump' } as const;
 
 beforeEach(async () => {
   await loadTestEquipment((...handlers) => server.use(...handlers));
-  saveGroups([]);
+  await serverGroups([]);
 });
+
+/** 伺服器上的警報群組讀入同步快取。 */
+async function serverGroups(groups: unknown[]) {
+  server.use(
+    http.get('*/api/alarm-groups', () =>
+      HttpResponse.json({ revision: 1, groups }),
+    ),
+  );
+  await new QueryClient().fetchQuery(alarmGroupsQuery);
+}
 
 /** 回傳目前內容並記錄儲存的內容。 */
 function stored(version: number, sections: unknown[]) {
@@ -85,8 +96,16 @@ it('已經是勾選的狀態時不儲存', async () => {
 });
 
 it('消防尚未儲存過的總表以受信總機群組為基礎加入', async () => {
-  saveGroups([
-    { id: 'g', name: '3F 火警', level: '重大', members: ['smoke'] } as never,
+  await serverGroups([
+    {
+      id: 'g',
+      name: '3F 火警',
+      level: '重大',
+      pageId: null,
+      category: null,
+      icon: null,
+      members: [{ pointId: 'smoke', code: null }],
+    },
   ]);
   const sent = stored(0, []);
   await setBoardShows(board('fire'), item, true);

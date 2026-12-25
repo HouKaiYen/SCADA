@@ -12,7 +12,11 @@ import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { PointBoardEditor } from './PointBoardEditor';
 
-const server = setupServer();
+const server = setupServer(
+  http.get('*/api/alarm-groups', () =>
+    HttpResponse.json({ revision: 0, groups: [] }),
+  ),
+);
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   cleanup();

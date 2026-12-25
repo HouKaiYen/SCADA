@@ -9,7 +9,11 @@ import { siteQuery } from '@/features/site';
 import { loadTestEquipment } from '../test-equipment';
 import { useBoardGroups, useBoardPlacement } from './use-board-placement';
 
-const server = setupServer();
+const server = setupServer(
+  http.get('*/api/alarm-groups', () =>
+    HttpResponse.json({ revision: 0, groups: [] }),
+  ),
+);
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   cleanup();

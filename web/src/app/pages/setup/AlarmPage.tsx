@@ -1,4 +1,7 @@
 import { useCallback, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { allMessages, ConflictError } from '@/shared/api';
+import { LoadError, LoadingBlock } from '@/shared/ui';
 import {
   type AlarmLevel,
   type EquipmentData,
@@ -21,7 +24,7 @@ import { AlarmGroupTable } from '@/features/alarms';
 import { AlarmOverview } from '@/features/alarms';
 import { AlarmReactionSettings, useAlarmReactions } from '@/features/alarms';
 import { alarmRows, setAlarmLevel, type AlarmRow } from '@/features/alarms';
-import { loadGroups, saveGroups } from '@/features/alarms';
+import { saveAlarmGroups, useAlarmGroups } from '@/features/alarms';
 import { AlarmTrial, type Trial } from '@/features/alarms';
 import { PointAlarmDrawer } from '@/features/alarms';
 import { useBoardGroups, useBoardPlacement } from '@/features/point-board';
@@ -50,20 +53,32 @@ export function AlarmPage({
 
   const place = placeOf(data, site);
   const rows = alarmRows(data, place);
-  const [groups, setGroups] = useState(() => loadGroups(rows, site.pages));
+  const client = useQueryClient();
+  const shared = useAlarmGroups();
+  const groups = shared.data?.groups ?? [];
   const context = { pages: site.pages, createId: () => crypto.randomUUID() };
 
   function changeData(next: EquipmentData) {
     setData(next);
     saveEquipmentData(next);
   }
-  function changeGroups(
+  async function changeGroups(
     next: readonly AlarmGroup[],
     message = '已儲存警報群組。',
   ) {
-    setGroups(next);
-    saveGroups(next);
-    setStatus(message);
+    setStatus('');
+    try {
+      await saveAlarmGroups(client, next);
+      setStatus(message);
+    } catch (error) {
+      setStatus(
+        error instanceof ConflictError
+          ? '警報群組已被其他人更新，已重新讀取，請再改一次。'
+          : allMessages(error)
+              .map(({ message }) => message)
+              .join('；'),
+      );
+    }
   }
   /** 試播顯示的切換目標，與實際警報發生時相同 */
   function rowTarget({ point, equipment }: AlarmRow) {
@@ -95,23 +110,33 @@ export function AlarmPage({
   return (
     <div className="alarm-step">
       <AlarmReactionSettings onTry={tryLevel} />
-      <AlarmGroupTable
-        groups={groups}
-        rows={rows}
-        pages={site.pages}
-        onChange={(next) => changeGroups(next)}
-        onTry={(group, members) =>
-          setTrial({
-            level: group.level,
-            title: `${group.level}-${group.name}`,
-            sources: members.map(
-              ({ equipment, point, condition }) =>
-                `${equipment.name}／${point.pointName}：${condition}`,
-            ),
-            ...groupTrialTarget(group.id),
-          })
-        }
-      />
+      {shared.data ? (
+        <AlarmGroupTable
+          groups={groups}
+          rows={rows}
+          pages={site.pages}
+          onChange={(next) => void changeGroups(next)}
+          onTry={(group, members) =>
+            setTrial({
+              level: group.level,
+              title: `${group.level}-${group.name}`,
+              sources: members.map(
+                ({ equipment, point, condition }) =>
+                  `${equipment.name}／${point.pointName}：${condition}`,
+              ),
+              ...groupTrialTarget(group.id),
+            })
+          }
+        />
+      ) : shared.isError ? (
+        <LoadError
+          what="警報群組"
+          error={shared.error}
+          onRetry={() => void shared.refetch()}
+        />
+      ) : (
+        <LoadingBlock what="警報群組" />
+      )}
       <AlarmOverview
         rows={rows}
         groups={groups}
@@ -125,7 +150,7 @@ export function AlarmPage({
         }}
         onGroup={(selected) => {
           const next = addGroup(groups, selected, context);
-          changeGroups(
+          void changeGroups(
             next,
             `已建立「${next.at(-1)?.name}」，可在上方修改名稱、頁面與分類。`,
           );
@@ -136,13 +161,13 @@ export function AlarmPage({
             selected,
             context,
           );
-          changeGroups(
+          void changeGroups(
             next,
             `已將 ${selected.length - skipped} 則依樓層加入群組。${skipped ? `其餘 ${skipped} 則無法判斷是火警或故障，請手動加入。` : ''}`,
           );
         }}
         onJoin={(selected, id) =>
-          changeGroups(
+          void changeGroups(
             addMembers(groups, id, selected),
             `已將 ${selected.length} 則加入群組。`,
           )

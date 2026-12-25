@@ -1,6 +1,6 @@
 import { groupRows, type AlarmGroup } from '@/features/alarms';
 import { alarmRows, type AlarmRow } from '@/features/alarms';
-import { loadGroups } from '@/features/alarms';
+import { currentAlarmGroups } from '@/features/alarms';
 import {
   type Equipment,
   type EquipmentData,
@@ -35,7 +35,7 @@ export function loadBoardContext(
 ): BoardContext {
   const site = siteInfo();
   const rows = alarmRows(data, placeOf(data, site));
-  return { data, site, rows, groups: loadGroups(rows, site.pages) };
+  return { data, site, rows, groups: currentAlarmGroups() };
 }
 
 export type BoardEntry = {
@@ -119,7 +119,7 @@ export function resolveItem(
 
 /**
  * 尚未儲存過時用預設內容。刪除的點位與設備由伺服器略過；
- * 群組只存在各瀏覽器，這裡解析不到的格子照樣保留，只是不顯示。
+ * 已解散的群組解析不到，格子照樣保留，只是不顯示。
  */
 export const boardContent = (
   context: BoardContext,
