@@ -19,6 +19,11 @@
   border: 0;
 }
 
+/* 他人編輯中：整區淡化，看得出不能操作 */
+.edit-lock-scope[inert] {
+  opacity: 0.55;
+}
 .edit-lock-badge {
+  display: block;
   color: #8a4b00;
 }

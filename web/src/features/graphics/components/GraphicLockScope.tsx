@@ -54,7 +54,9 @@ export function GraphicLockScope({
           重新讀取
         </button>
       </EditLockNotice>
-      <div inert={state.status === 'blocked'}>{children}</div>
+      <div className="edit-lock-scope" inert={state.status === 'blocked'}>
+        {children}
+      </div>
     </>
   );
 }
