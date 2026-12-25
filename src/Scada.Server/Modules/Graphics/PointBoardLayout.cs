@@ -95,7 +95,7 @@ internal static class PointBoardLayout
             {
                 return new("kind", "格子只能是點位、設備或警報群組");
             }
-            // 警報群組只存在瀏覽器，不是 GUID 也不查是否存在
+            // 警報群組不查是否存在：群組解散後格子保留原識別碼
             string id = item.Id;
             if (item.Kind != Group)
             {

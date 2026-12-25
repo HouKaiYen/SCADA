@@ -49,9 +49,14 @@ internal sealed partial class AlarmWorker(
             .AsNoTracking().ToListAsync(cancellationToken);
         HashSet<Guid> generated = [.. await database.Set<AlarmRule>().Where(rule => rule.OriginPointId != null)
             .Select(rule => rule.Id).ToListAsync(cancellationToken)];
+        HashSet<Guid> groups = [.. await database.Set<AlarmGroup>().Select(group => group.RuleId)
+            .ToListAsync(cancellationToken)];
         Dictionary<Guid, Reading> byPoint = stored.DistinctBy(item => item.Source.PointId)
             .ToDictionary(item => item.Source.PointId);
-        Reading[] readings = [.. EffectiveSources([.. stored.Select(item => item.Source)], generated)
+        // 群組的來源由規則同步步驟寫好，不再與單點規則合併
+        AlarmSource[] configured = [.. stored.Select(item => item.Source)];
+        Reading[] readings = [.. EffectiveSources([.. configured.Where(source => !groups.Contains(source.RuleId))], generated)
+            .Concat(configured.Where(source => groups.Contains(source.RuleId)))
             .Select(source => byPoint[source.PointId] with { Source = source })];
         DbSet<AlarmEvent> alarms = database.Set<AlarmEvent>();
         Dictionary<Guid, AlarmEvent> active = await alarms.Where(item => item.RecoveredAt == null && item.RuleId != null)
@@ -76,7 +81,8 @@ internal sealed partial class AlarmWorker(
             {
                 if (triggered.Length > 0)
                 {
-                    Reading[] matched = [.. group.Where(item => triggered.Contains(item.Source.PointId))
+                    Reading[] matched = [.. group.Where(item => triggered.Contains(item.Source.PointId)
+                            && IsValid(item) && Matches(item.Source, item.Latest!.Value!.Value))
                         .DistinctBy(item => item.Source.PointId).OrderBy(item => item.Source.PointId)];
                     raises.Add(new AlarmSnapshots.Raise(group.Key, [.. matched.Select(item => item.Source)],
                         matched.ToDictionary(item => item.Source.PointId, item => item.Latest?.Value)));
@@ -99,6 +105,15 @@ internal sealed partial class AlarmWorker(
                     existing.TriggeredPointIds = sources;
                 }
             }
+        }
+
+        // 沒有任何成員可判斷的群組（成員刪除或全部關閉警報）：進行中的警報復歸
+        foreach (AlarmEvent orphan in active.Where(item => groups.Contains(item.Key)
+            && readings.All(reading => reading.Source.RuleId != item.Key)).Select(item => item.Value))
+        {
+            orphan.Incomplete = false;
+            orphan.RecoveredAt = timestamp < orphan.RaisedAt ? orphan.RaisedAt : timestamp;
+            recovered.Add(orphan.Id);
         }
 
         foreach (AlarmEvent created in (await AlarmSnapshots.BuildAsync(database, raises, timestamp, cancellationToken)).Values)

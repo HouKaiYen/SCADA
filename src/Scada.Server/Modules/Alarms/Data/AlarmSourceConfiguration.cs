@@ -13,7 +13,8 @@ internal sealed class AlarmSourceConfiguration : IEntityTypeConfiguration<AlarmS
             table.HasCheckConstraint("ck_alarm_sources_condition", "condition IN ('equals', 'above', 'below')");
             table.HasCheckConstraint("ck_alarm_sources_threshold", "(condition IN ('above', 'below')) = (threshold IS NOT NULL)");
         });
-        entity.HasKey(item => new { item.RuleId, item.PointId });
+        // 同一群組可包含一個多狀態點位的多個代碼
+        entity.HasKey(item => new { item.RuleId, item.PointId, item.ActiveValue });
         entity.Property(item => item.RuleId).HasColumnName("rule_id")
             .HasComment("警報規則識別碼");
         entity.Property(item => item.PointId).HasColumnName("point_id")

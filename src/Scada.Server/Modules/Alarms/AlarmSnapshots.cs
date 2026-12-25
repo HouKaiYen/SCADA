@@ -61,6 +61,8 @@ internal static class AlarmSnapshots
         Guid[] ruleIds = [.. raises.Select(item => item.RuleId).Distinct()];
         Dictionary<Guid, AlarmRule> rules = await database.Set<AlarmRule>().AsNoTracking()
             .Where(rule => ruleIds.Contains(rule.Id)).ToDictionaryAsync(rule => rule.Id, cancellationToken);
+        HashSet<Guid> groups = [.. await database.Set<AlarmGroup>().Where(group => ruleIds.Contains(group.RuleId))
+            .Select(group => group.RuleId).ToListAsync(cancellationToken)];
         Guid[] pointIds = [.. raises.Select(item => PointOf(item, rules.GetValueOrDefault(item.RuleId))).OfType<Guid>().Distinct()];
         Dictionary<Guid, string> pointNames = await database.Set<Point>().AsNoTracking()
             .Where(point => pointIds.Contains(point.Id)).ToDictionaryAsync(point => point.Id, point => point.Name, cancellationToken);
@@ -113,7 +115,7 @@ internal static class AlarmSnapshots
                 RaisedAt = raisedAt,
                 AlarmText = alarmText,
                 Priority = rule.Priority,
-                Level = rule.OriginPointId is null ? null : LevelOf(rule.Priority),
+                Level = rule.OriginPointId is null && !groups.Contains(rule.Id) ? null : LevelOf(rule.Priority),
                 SubsystemId = subsystemId,
                 SubsystemName = SiteConfigurationService.SubsystemNameOf(subsystemId),
                 PageId = owner?.PageId,

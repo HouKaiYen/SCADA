@@ -9,6 +9,7 @@ internal static class EquipmentModule
     {
         services.AddSingleton<EquipmentEditLockService>();
         services.AddScoped<EquipmentPointStore>();
+        services.AddScoped<Alarms.IPointAlarmRules, PointAlarmRules>();
         services.AddScoped<EquipmentPlacementService>();
         services.AddScoped<EquipmentService>();
         services.AddScoped<EquipmentPointService>();

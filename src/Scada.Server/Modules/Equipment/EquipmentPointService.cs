@@ -646,50 +646,6 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         })];
     }
 
-    /// <summary>
-    /// 點位警報對應的規則：數位與數值點位一條（名稱為警報文字、優先級為等級），多狀態點位每個有等級的代碼一條，
-    /// 名稱為「警報文字：狀態」，警報文字留白時為「等級-頁面-設備名稱-狀態」。
-    /// 跳轉頁面為設備所在子系統的圖控頁面。
-    /// </summary>
-    private static List<DesiredAlarm> DesiredAlarms(EquipmentItem item, string? pageName, List<Plan> plans)
-    {
-        string page = $"/monitoring/subsystems/{item.SubsystemId}" + (item.PageId is null ? "" : $"?page={item.PageId}");
-        List<DesiredAlarm> desired = [];
-        foreach (Plan plan in plans)
-        {
-            Guid id = plan.Point.Id!.Value;
-            if (plan.Point.Alarm is not { Enabled: true } alarm)
-            {
-                continue;
-            }
-
-            string text = alarm.Text!.Trim();
-            bool arming = alarm.ArmingSwitch;
-            switch (alarm.Condition)
-            {
-                case "on":
-                case "off":
-                    desired.Add(new DesiredAlarm(id, null, text, item.SubsystemId, alarm.Level!.Value, page, "equals",
-                        alarm.Condition == "on" ? 1 : 0, null, arming));
-                    break;
-                case "above":
-                case "below":
-                    desired.Add(new DesiredAlarm(id, null, text, item.SubsystemId, alarm.Level!.Value, page, alarm.Condition,
-                        0, (double)alarm.Threshold!.Value, arming));
-                    break;
-                case "code":
-                    desired.AddRange((plan.Point.States ?? []).Where(state => state.Level is not null).Select(state =>
-                        new DesiredAlarm(id, state.Code,
-                            text.Length > 0 ? $"{text}：{state.Text!.Trim()}"
-                                : StateAlarmText.Compose(state.Level!.Value, pageName, item.Name, state.Text!.Trim()),
-                            item.SubsystemId, state.Level!.Value, page, "equals", state.Code!.Value, null, arming)));
-                    break;
-            }
-        }
-
-        return desired;
-    }
-
     private static Diff DiffOf(List<PointInput> existing, List<Plan> plans, HashSet<Guid> inputIds)
     {
         Dictionary<Guid, string> before = existing.ToDictionary(point => point.Id!.Value, Serialize);
@@ -833,7 +789,8 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         string? pageName = await database.Set<SitePage>().AsNoTracking().Where(page => page.Id == item.PageId)
             .Select(page => page.Name).SingleOrDefaultAsync(token);
         await store.SyncAlarmsAsync(ids,
-            (IReadOnlyList<EquipmentPointStore.DesiredAlarm>)DesiredAlarms(item, pageName, evaluation.Plans), token);
+            PointAlarmRules.Desired(item, pageName,
+                evaluation.Plans.Where(plan => plan.Point.Alarm is not null).Select(plan => SettingsOf(plan.Point))), token);
 
         await database.Set<EquipmentCardCell>().Where(cell => cell.EquipmentId == equipmentId).ExecuteDeleteAsync(token);
         database.AddRange(input.CardRows!.SelectMany((row, rowIndex) => row.Select((pointId, columnIndex) =>
@@ -879,5 +836,13 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         Guid[] wanted = [.. evaluation.Plans.SelectMany(plan => plan.Rule.SourceIds()).Distinct()];
         await store.EnableAddressesAsync(wanted, token);
         await store.ReleaseAddressesAsync([.. oldSources.Except(wanted)], token);
+    }
+
+    private static PointAlarmRules.Settings SettingsOf(PointInput point)
+    {
+        AlarmInput alarm = point.Alarm!;
+        return new(point.Id!.Value, alarm.Enabled, alarm.Condition!, alarm.Threshold, alarm.Text!, alarm.Level ?? 0,
+            alarm.ArmingSwitch, [.. (point.States ?? []).Select(state =>
+                new PointAlarmRules.State(state.Code!.Value, state.Text!, state.Level))]);
     }
 }
