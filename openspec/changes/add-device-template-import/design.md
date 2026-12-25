@@ -28,7 +28,7 @@
 
 前端把設定檔依迴路展開後送出 `POST /api/acquisition/device-imports`，請求內容為 `{ connection: { id } | { host, port }, module: { id } | { unitId, name }, registerBlock, coilBlock, equipment: [{ name, subsystemId, pageId, icon, meter?: { kind }, points: [{ area, offset, meterItem?, settings }] }] }`，`settings` 與 ③ 發布點位的欄位相同，不送設定檔本身。伺服器在單一交易中依序呼叫連線、模組、位址、設備、點位與電表既有的服務（驗證規則只有一份），一步失敗仍繼續檢查其餘內容；建立預覽時一律回滾，回傳全部問題與將建立的數量（201）。`PATCH /api/acquisition/device-imports/{id}`（`{status: "applied"}`）以暫存內容重做一次，沒有問題才認可交易，否則整批回滾並以 400 回傳全部問題。預覽暫存於記憶體 30 分鐘，同一筆只能套用一次。稽核記錄 `acquisition.device-import`，含建立的設備與點位數。
 
-限制：只支援 Modbus。BACnet 設備與物件的伺服器端設定 API 尚未建立（`add-bacnet-objects` 4.1），BACnet 匯入待該項完成後再做。點位額度在設備點位發布時尚未檢查（延後），匯入沿用現況不另外檢查。
+BACnet/IP 型號以 `bacnet: { id } | { host, port, name }` 取代 `connection`、`module` 與區塊大小，點位的 `area` 為物件類型、`offset` 為物件編號。兩種協定共用同一匯入流程，只有通訊設備、位址檢查與建立（`DeviceImportProtocol`）不同：BACnet 呼叫 `BacnetConfigurationService` 建立設備並補齊物件（已有的沿用，每批 500 個）。通訊設備建立失敗時仍檢查點位的類型與位址，以一次列出全部問題。新建的 BACnet 設備計入摘要的 `modules`。點位額度在設備點位發布時尚未檢查（延後），匯入沿用現況不另外檢查。
 
 替代方案：前端依序呼叫各 API。中途失敗會留下部分資料，不採用。
 

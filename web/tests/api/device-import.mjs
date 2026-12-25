@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { startBacnetSlave } from './bacnet-slave.mjs';
 import { releaseEndpoint, startSlave, waitFor } from './modbus-slave.mjs';
 
 // OpenSpec add-device-template-import / 匯入設備：整批建立、一次回報全部問題、失敗不留部分資料。
@@ -51,6 +52,11 @@ export async function verifyDeviceImport(client, url, administrator) {
   // 位址的值就是位移，方便核對每個迴路讀到自己的位址
   const slave = await startSlave((unit, address) => address);
   const created = [];
+  // BACnet 假設備：類比輸入（0）與二進位輸入（3），兩個迴路間距 10
+  const bacnetSlave = await startBacnetSlave({
+    '0:1': 11.5, '0:2': 100, '3:1': 1, '0:11': 22.5, '0:12': 200, '3:11': 0,
+  });
+  let bacnetDevice;
   try {
     await releaseEndpoint(client, slave.port);
     // 與畫面送出的點位欄位相同
@@ -157,12 +163,91 @@ export async function verifyDeviceImport(client, url, administrator) {
       'SELECT "Summary" AS summary FROM scada_audit_events WHERE "Operation" = $1 AND "StatusCode" = 200', ['acquisition.device-import']);
     assert.deepEqual(audit.rows, [{ summary: '匯入 3 台設備、6 個點位' }]);
     console.log('PASS: device-import / applying is audited with the number of devices');
+
+    const bacnetCounts = async () => ({
+      ...await counts(),
+      bacnet: (await client.query('SELECT count(*)::int AS count FROM scada_bacnet_devices')).rows[0].count,
+    });
+    const object = (name, area, offset, decode, meterItem = null) => ({
+      area, offset, meterItem, settings: { ...settings(name, 'uint16', ''), decode },
+    });
+    const analog = { mode: 'analog', decimalPlaces: 1 };
+    const loop = (index, extra = {}) => ({
+      name: `B1 BACnet 電表-${index}`, subsystemId: 'energy', pageId: null, meter: { kind: 'electric' },
+      points: [
+        object('功率', 'analogInput', (index - 1) * 10 + 1, analog, 'power'),
+        object('電量', 'analogInput', (index - 1) * 10 + 2, analog, 'energy'),
+        object('運轉', 'binaryInput', (index - 1) * 10 + 1, { mode: 'direct' }),
+      ],
+      ...extra,
+    });
+    const bacnetBody = {
+      bacnet: { host: '127.0.0.1', port: bacnetSlave.port, name: '兩迴路電表 127.0.0.1' },
+      equipment: [loop(1), loop(2)],
+    };
+    const empty = await bacnetCounts();
+    const bacnetPlanned = await preview(bacnetBody);
+    assert.deepEqual(bacnetPlanned.problems, []);
+    assert.deepEqual(bacnetPlanned.summary, { connections: 0, modules: 1, equipment: 2, points: 6 });
+    assert.deepEqual(await bacnetCounts(), empty, '預覽不寫入資料');
+    const bacnetApplied = await apply(bacnetPlanned.id);
+    assert.equal(bacnetApplied.status, 200, await bacnetApplied.clone().text());
+
+    const device = (await read('/api/acquisition/bacnet-devices')).find((item) => item.port === bacnetSlave.port);
+    assert.deepEqual([device.name, device.host, device.objectCount, device.usedCount],
+      ['兩迴路電表 127.0.0.1', '127.0.0.1', 6, 6]);
+    bacnetDevice = device.id;
+    const objects = await read(`/api/acquisition/bacnet-devices/${bacnetDevice}/objects`);
+    assert.deepEqual(objects.map((item) => item.ref), ['BI-1', 'BI-11', 'AI-1', 'AI-2', 'AI-11', 'AI-12']);
+    const bacnetMeters = (await read('/api/meters')).filter((item) => item.moduleId === bacnetDevice);
+    assert.equal(bacnetMeters.length, 2);
+    created.push(...bacnetMeters.map((item) => item.equipmentId));
+    const secondLoop = bacnetMeters.find((item) => item.name === 'B1 BACnet 電表-2');
+    for (const [item, expected] of [['power', 22.5], ['energy', 200]]) {
+      const { pointId } = secondLoop.points.find((point) => point.item === item);
+      await waitFor(async () => {
+        const response = await send('GET', `/api/points/${pointId}/latest`);
+        return response.ok && (await response.json()).value === expected;
+      }, `匯入的 BACnet ${item} 讀值應為 ${expected}`, 200);
+    }
+    console.log('PASS: device-import / one request creates the BACnet device, objects, meters and points');
+
+    // 主機與埠重複、類型不正確：一次列出
+    const full = await bacnetCounts();
+    const wrongType = loop(4, { points: [object('溫度', 'holdingRegister', 0, analog)] });
+    const duplicated = await preview({ ...bacnetBody, equipment: [loop(3), wrongType] });
+    const duplicatedPaths = duplicated.problems.map((problem) => problem.path);
+    assert.ok(duplicatedPaths.includes('bacnet'), JSON.stringify(duplicated.problems));
+    assert.ok(duplicatedPaths.includes('equipment[1].points[0]'), JSON.stringify(duplicated.problems));
+    assert.equal((await apply(duplicated.id)).status, 400);
+    assert.deepEqual(await bacnetCounts(), full);
+
+    // 既有設備上物件已被其他點位使用、類型不正確：全部列出，新的物件也不留下
+    const reused = await preview({
+      bacnet: { id: bacnetDevice },
+      equipment: [
+        loop(1, { name: 'BACnet 重複-1' }),
+        loop(2, { name: 'BACnet 重複-2' }),
+        loop(5, { name: 'BACnet 新迴路' }),
+        wrongType,
+      ],
+    });
+    for (const [name, ref] of [['BACnet 重複-1', 'AI-1'], ['BACnet 重複-2', 'AI-11']]) {
+      assert.ok(reused.problems.some((problem) => problem.message.includes(name) && problem.message.includes(`（${ref}）`)),
+        `${name} ${ref}: ${JSON.stringify(reused.problems)}`);
+    }
+    assert.ok(reused.problems.some((problem) => problem.path === 'equipment[3].points[0]'), JSON.stringify(reused.problems));
+    assert.equal((await apply(reused.id)).status, 400);
+    assert.deepEqual(await bacnetCounts(), full, '失敗不留下部分資料');
+    console.log('PASS: device-import / BACnet duplicate endpoint, used objects and wrong types leave no data');
   } finally {
     // 停止採集匯入的位址，避免影響其他情境
     await client.query(`UPDATE scada_points SET enabled = false WHERE device_id IN (
       SELECT d.device_id FROM scada_modbus_devices d JOIN scada_modbus_connections c ON c.id = d.connection_id
       WHERE c.host = '127.0.0.1' AND c.port = $1)`, [slave.port]);
     for (const id of created) await send('DELETE', `/api/equipment/${id}`);
+    if (bacnetDevice) await send('DELETE', `/api/acquisition/bacnet-devices/${bacnetDevice}`);
+    bacnetSlave.close();
     await slave.close();
   }
 }

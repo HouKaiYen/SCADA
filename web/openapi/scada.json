@@ -6939,6 +6939,16 @@
             "items": {
               "$ref": "#/components/schemas/ImportEquipment"
             }
+          },
+          "bacnet": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ImportBacnetDevice"
+              }
+            ]
           }
         }
       },
@@ -7331,6 +7341,45 @@
       "IFormFile": {
         "type": "string",
         "format": "binary"
+      },
+      "ImportBacnetDevice": {
+        "required": [
+          "id",
+          "host",
+          "port",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "host": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "port": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
       },
       "ImportConnection": {
         "required": [
