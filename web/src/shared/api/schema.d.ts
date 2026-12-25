@@ -477,6 +477,62 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/alarm-groups': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['AlarmGroupServiceEdit'];
+          'text/json': components['schemas']['AlarmGroupServiceEdit'];
+          'application/*+json': components['schemas']['AlarmGroupServiceEdit'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/alarm-reactions': {
     parameters: {
       query?: never;
@@ -4763,6 +4819,28 @@ export interface components {
     AcquisitionServiceSimulatorReading: {
       /** Format: double */
       value: null | number | string;
+    };
+    AlarmGroupServiceEdit: {
+      /** Format: int32 */
+      revision: null | number | string;
+      groups: null | components['schemas']['AlarmGroupServiceInput'][];
+    };
+    AlarmGroupServiceInput: {
+      /** Format: uuid */
+      id: null | string;
+      name: null | string;
+      level: null | string;
+      /** Format: uuid */
+      pageId: null | string;
+      category: null | string;
+      icon: null | string;
+      members: null | components['schemas']['AlarmGroupServiceMember'][];
+    };
+    AlarmGroupServiceMember: {
+      /** Format: uuid */
+      pointId: null | string;
+      /** Format: int64 */
+      code: null | number | string;
     };
     AlarmInput: {
       enabled: boolean;

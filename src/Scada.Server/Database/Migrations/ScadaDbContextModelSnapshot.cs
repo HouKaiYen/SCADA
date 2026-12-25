@@ -393,7 +393,7 @@ namespace Scada.Server.Database.Migrations
                         {
                             t.HasComment("Modbus 連線：TCP 主機或 RTU 序列埠");
 
-                            t.HasCheckConstraint("ck_modbus_connection_parameters", "(transport = 'tcp' AND host IS NOT NULL AND btrim(host) <> ''\n    AND port IS NOT NULL AND port BETWEEN 1 AND 65535\n    AND serial_port IS NULL AND baud_rate IS NULL AND data_bits IS NULL\n    AND parity IS NULL AND stop_bits IS NULL)\nOR\n(transport = 'rtu' AND host IS NULL AND port IS NULL\n    AND serial_port IS NOT NULL AND serial_port ~ '^COM[1-9][0-9]*$'\n    AND baud_rate IS NOT NULL AND baud_rate > 0 AND data_bits = 8 AND data_bits IS NOT NULL\n    AND parity IS NOT NULL AND parity IN ('none', 'even', 'odd')\n    AND stop_bits IS NOT NULL AND stop_bits IN (1, 2))");
+                            t.HasCheckConstraint("ck_modbus_connection_parameters", "(transport = 'tcp' AND host IS NOT NULL AND btrim(host) <> ''\r\n    AND port IS NOT NULL AND port BETWEEN 1 AND 65535\r\n    AND serial_port IS NULL AND baud_rate IS NULL AND data_bits IS NULL\r\n    AND parity IS NULL AND stop_bits IS NULL)\r\nOR\r\n(transport = 'rtu' AND host IS NULL AND port IS NULL\r\n    AND serial_port IS NOT NULL AND serial_port ~ '^COM[1-9][0-9]*$'\r\n    AND baud_rate IS NOT NULL AND baud_rate > 0 AND data_bits = 8 AND data_bits IS NOT NULL\r\n    AND parity IS NOT NULL AND parity IN ('none', 'even', 'odd')\r\n    AND stop_bits IS NOT NULL AND stop_bits IN (1, 2))");
 
                             t.HasCheckConstraint("ck_modbus_connection_retries", "retries BETWEEN 0 AND 5");
 
@@ -675,6 +675,111 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Alarms.AlarmGroup", b =>
+                {
+                    b.Property<Guid>("RuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rule_id")
+                        .HasComment("群組識別碼，同時是判斷此群組的警報規則（名稱、優先級、圖示存於規則）");
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("category")
+                        .HasComment("自由分類，例如火警、故障；未分類為空");
+
+                    b.Property<Guid?>("PageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("page_id")
+                        .HasComment("所在頁面（例如樓層）；未指定或頁面已刪除為空");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position")
+                        .HasComment("清單中的順序，由 0 起算");
+
+                    b.HasKey("RuleId")
+                        .HasName("pk_alarm_groups");
+
+                    b.ToTable("scada_alarm_groups", null, t =>
+                        {
+                            t.HasComment("警報群組：多個點位警報合併為一則警報");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Alarms.AlarmGroupMember", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id")
+                        .HasComment("流水號");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("Code")
+                        .HasColumnType("bigint")
+                        .HasColumnName("code")
+                        .HasComment("多狀態點位的警報代碼；單一條件為空");
+
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id")
+                        .HasComment("成員點位識別碼");
+
+                    b.Property<Guid>("RuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rule_id")
+                        .HasComment("所屬警報群組識別碼");
+
+                    b.HasKey("Id")
+                        .HasName("pk_alarm_group_members");
+
+                    b.HasIndex("RuleId")
+                        .HasDatabaseName("ix_alarm_group_members_rule");
+
+                    b.HasIndex("PointId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("ux_alarm_group_members_point");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("PointId", "Code"), false);
+
+                    b.ToTable("scada_alarm_group_members", null, t =>
+                        {
+                            t.HasComment("警報群組成員");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Alarms.AlarmGroupRevision", b =>
+                {
+                    b.Property<bool>("Singleton")
+                        .HasColumnType("boolean")
+                        .HasColumnName("singleton")
+                        .HasComment("固定為 true，確保只有一列");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer")
+                        .HasColumnName("revision")
+                        .HasComment("修訂號，儲存時比對以偵測多人同時修改");
+
+                    b.HasKey("Singleton")
+                        .HasName("pk_alarm_group_revision");
+
+                    b.ToTable("scada_alarm_group_revision", null, t =>
+                        {
+                            t.HasComment("警報群組清單的版本（單列），整份儲存或成員點位刪除時遞增");
+
+                            t.HasCheckConstraint("ck_alarm_group_revision_singleton", "singleton");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Singleton = true,
+                            Revision = 0
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Alarms.AlarmReaction", b =>
                 {
                     b.Property<string>("Level")
@@ -885,7 +990,7 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("threshold")
                         .HasComment("門檻值；above／below 必填，equals 必須為空");
 
-                    b.HasKey("RuleId", "PointId");
+                    b.HasKey("RuleId", "PointId", "ActiveValue");
 
                     b.HasIndex("PointId");
 
@@ -3238,6 +3343,39 @@ namespace Scada.Server.Database.Migrations
                         .WithMany()
                         .HasForeignKey("RuleId")
                         .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Alarms.AlarmGroup", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Site.SitePage", null)
+                        .WithMany()
+                        .HasForeignKey("PageId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_alarm_groups_page");
+
+                    b.HasOne("Scada.Server.Modules.Alarms.AlarmRule", null)
+                        .WithOne()
+                        .HasForeignKey("Scada.Server.Modules.Alarms.AlarmGroup", "RuleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_alarm_groups_rule");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Alarms.AlarmGroupMember", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Points.Point", null)
+                        .WithMany()
+                        .HasForeignKey("PointId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_alarm_group_members_point");
+
+                    b.HasOne("Scada.Server.Modules.Alarms.AlarmGroup", null)
+                        .WithMany()
+                        .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_alarm_group_members_group");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Alarms.AlarmRule", b =>

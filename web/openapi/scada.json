@@ -484,6 +484,48 @@
         }
       }
     },
+    "/api/alarm-groups": {
+      "get": {
+        "tags": [
+          "AlarmGroups"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "AlarmGroups"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlarmGroupServiceEdit"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlarmGroupServiceEdit"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlarmGroupServiceEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/alarm-reactions": {
       "get": {
         "tags": [
@@ -4626,6 +4668,119 @@
           }
         }
       },
+      "AlarmGroupServiceEdit": {
+        "required": [
+          "revision",
+          "groups"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "groups": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AlarmGroupServiceInput"
+            }
+          }
+        }
+      },
+      "AlarmGroupServiceInput": {
+        "required": [
+          "id",
+          "name",
+          "level",
+          "pageId",
+          "category",
+          "icon",
+          "members"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "level": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pageId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "category": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "icon": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "members": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AlarmGroupServiceMember"
+            }
+          }
+        }
+      },
+      "AlarmGroupServiceMember": {
+        "required": [
+          "pointId",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "pointId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "code": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "AlarmInput": {
         "required": [
           "enabled",
@@ -7779,6 +7934,9 @@
     },
     {
       "name": "Acquisition"
+    },
+    {
+      "name": "AlarmGroups"
     },
     {
       "name": "AlarmReactions"

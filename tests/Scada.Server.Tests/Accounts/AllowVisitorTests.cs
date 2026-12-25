@@ -14,6 +14,7 @@ public sealed class AllowVisitorTests
     /// </summary>
     private static readonly string[] Allowed =
     [
+        "AlarmGroupsController.GetAsync",
         "AlarmReactionsController.GetAsync",
         "AlarmsController.EventAsync",
         "AlarmsController.ListAsync",

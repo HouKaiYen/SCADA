@@ -17,6 +17,7 @@ public sealed class AllowViewingTests
         "AccountsController.LoginAsync",
         "AccountsController.LogoutAsync",
         "AccountsController.PermissionsAsync",
+        "AlarmGroupsController.GetAsync",
         "AlarmReactionsController.GetAsync",
         "AlarmsController.EventAsync",
         "AlarmsController.ListAsync",

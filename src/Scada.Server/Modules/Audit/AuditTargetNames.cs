@@ -11,6 +11,7 @@ internal sealed class AuditTargetNames(IEnumerable<IAuditTargetNameSource> sourc
         ["site-public-view"] = "免登入查看",
         ["site-plan"] = "平面圖",
         ["alarm-reactions"] = "警報反應",
+        ["alarm-groups"] = "警報群組",
         ["equipment"] = "設備",
         ["modbus-connection"] = "Modbus 連線",
         ["modbus-module"] = "Modbus 模組",

@@ -16,7 +16,7 @@ internal sealed class AutomationAlarms(ScadaDbContext database, IRealtimeUpdates
     : IAutomationAlarms
 {
     /// <summary>規則引用的對象都沒有子系統時使用。</summary>
-    private const string FallbackSubsystem = "safety";
+    internal const string FallbackSubsystem = "safety";
 
     public async Task RaiseAsync(AutomationAlarm alarm, CancellationToken token)
     {

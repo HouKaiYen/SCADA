@@ -128,6 +128,7 @@ const operationNames: Record<string, string> = {
   'control.interlock-pause-all': '連動全部暫停',
   'control.interlock-resume-all': '連動恢復運作',
   'alarm.acknowledge': '警報確認',
+  'alarm.groups.save': '警報群組儲存',
   'alarm.reactions.save': '警報反應儲存',
   'energy.meter-settings': '水電表設定儲存',
   'energy.sampling-defaults': '水電表儲存週期預設值儲存',
