@@ -174,7 +174,7 @@ async function verify({ url, client: database, shared }) {
         const name = `${method.toUpperCase()} ${path}`;
         if (name === 'DELETE /api/sessions/current') continue;
         const target = path.replace('{subsystemId}', 'ventilation').replace('{screen}', 'overview')
-          .replace('{slug}', 'demo-fan').replace(/\{[^}]+\}/g, crypto.randomUUID());
+          .replace('{slug}', 'demo-fan').replace('{camera}', 'gate-camera').replace(/\{[^}]+\}/g, crypto.randomUUID());
         const response = await api(target, engineer, method.toUpperCase(),
           method === 'get' || method === 'delete' ? undefined : {});
         const body = await response.text();
