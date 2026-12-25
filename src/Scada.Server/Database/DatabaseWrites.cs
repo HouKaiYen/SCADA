@@ -1,10 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using Scada.Server.Database;
 
-namespace Scada.Server.Modules.Energy;
+namespace Scada.Server.Database;
 
-internal static class EnergyWrites
+internal static class DatabaseWrites
 {
     /// <summary>儲存設定；同時有人寫入（修訂號或唯一鍵衝突）或參照對象剛被刪除時回傳 false，由呼叫端回覆衝突。</summary>
     public static async Task<bool> TrySaveAsync(ScadaDbContext database, CancellationToken token)

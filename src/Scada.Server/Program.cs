@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Hosting.WindowsServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -10,6 +11,7 @@ using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Accounts.Visitors;
 using Scada.Server.Modules.Audit;
+using Scada.Server.Modules.Cameras;
 using Scada.Server.Modules.EquipmentControl;
 using Scada.Server.Modules.Energy;
 using Scada.Server.Modules.Equipment;
@@ -58,6 +60,17 @@ if (proxySettings.Exists())
 }
 builder.Services.AddDbContext<ScadaDbContext>((services, options) => options.UseNpgsql(localConnectionString)
     .AddInterceptors(services.GetRequiredService<ScreenContentInterceptor>()));
+// 固定名稱，安裝路徑改變後仍解得開已保存的攝影機密碼；安裝時可指定金鑰資料夾
+IDataProtectionBuilder dataProtection = builder.Services.AddDataProtection().SetApplicationName("SCADA");
+if (builder.Configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
+{
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+    if (OperatingSystem.IsWindows())
+    {
+        dataProtection.ProtectKeysWithDpapi(protectToLocalMachine: true);
+    }
+}
+
 builder.Services.AddScadaControllers();
 builder.Services.AddSignalR();
 builder.Services.AddMemoryCache();
@@ -72,6 +85,7 @@ builder.Services.AddPoints();
 builder.Services.AddAcquisition();
 builder.Services.AddEquipmentControl();
 builder.Services.AddGraphics();
+builder.Services.AddCameras();
 builder.Services.AddAlarms();
 builder.Services.AddEnergy();
 builder.Services.AddReliability();

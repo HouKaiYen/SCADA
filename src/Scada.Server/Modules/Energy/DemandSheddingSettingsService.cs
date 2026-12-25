@@ -109,7 +109,7 @@ internal sealed class DemandSheddingSettingsService(ScadaDbContext database, ILo
 
         await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(token);
         await SaveStagesAsync(input.Stages!, token);
-        if (!await EnergyWrites.TrySaveAsync(database, token))
+        if (!await DatabaseWrites.TrySaveAsync(database, token))
         {
             return OperationResult.Conflict;
         }
@@ -163,7 +163,7 @@ internal sealed class DemandSheddingSettingsService(ScadaDbContext database, ILo
 
         settings.Enabled = enabled;
         settings.Revision = input.Revision + 1;
-        return await EnergyWrites.TrySaveAsync(database, token)
+        return await DatabaseWrites.TrySaveAsync(database, token)
             ? OperationResult.Completed(await ReadAsync(token))
             : OperationResult.Conflict;
     }

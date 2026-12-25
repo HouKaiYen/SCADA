@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using Scada.Server.Database;
+using Scada.Server.Modules.Cameras;
 using Scada.Server.Modules.Graphics;
 using Scada.Server.Modules.Realtime;
 
@@ -182,7 +183,12 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
             .ToDictionary(page => page.Id, page => (page.SortOrder, page.Name));
         var drawn = await database.Set<GraphicPage>().AsNoTracking()
             .Select(page => new { page.SubsystemId, page.PageId }).ToListAsync(token);
+        // 攝影機跟著頁面本身，頁面刪除時才會移除
+        HashSet<Guid> remaining = [.. plan.Pages.Select(page => page.Id)];
+        Guid[] filmed = await database.Set<Camera>().Select(camera => camera.PageId).Distinct().ToArrayAsync(token);
         return [.. drawn.Where(page => !wanted.Contains((page.SubsystemId, page.PageId)))
+            .Union(filmed.Where(page => !remaining.Contains(page))
+                .Select(page => new { SubsystemId = "surveillance", PageId = page }))
             .OrderBy(page => Array.IndexOf(SubsystemIds, page.SubsystemId)).ThenBy(page => pages[page.PageId].Order)
             .Select(page => new RemovedLayout(page.SubsystemId, SubsystemNameOf(page.SubsystemId), page.PageId,
                 pages[page.PageId].Name))];
