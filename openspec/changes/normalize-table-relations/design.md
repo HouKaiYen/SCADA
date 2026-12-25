@@ -66,3 +66,17 @@
 - [取消頁面會刪除版面，重新勾選不會恢復] → 儲存前列出受影響的頁面並確認；日後可由設定版本退回。
 - [遷移刪除舊圖控、設定檔排程的執行紀錄與失效警報規則] → 警報事件先回填名稱與類別；發布說明列出移除項目。
 - [一次改多張表，遷移出錯影響範圍大] → 每個模組各一個遷移與提交，並以含舊資料的資料庫測試升級。
+
+## 完成後核對（2026-12-25）
+
+以系統目錄重新列出 72 張表（含能源設定），共 89 個外鍵欄位。沒有外鍵的識別碼欄位逐項核對如下，沒有應關聯而未關聯者：
+
+| 欄位 | 保留理由 |
+|---|---|
+| `scada_alarm_events` 的設備、頁面、點位、子系統、觸發點位與 `rule_page_path` | 歷史快照，對象刪除後仍要查得到 |
+| `scada_audit_events` 的操作者與對象、`scada_equipment_control_audit` 的點位、排程與被覆蓋的命令、`scada_point_binding_changes` 的點位與操作者 | 歷史快照；操作紀錄另存當時名稱 |
+| `scada_equipment_schedule_runs` 的 `PointId`、`CommandId` | 決策 4：點位移除後仍不可重複執行；命令屬於歷史 |
+| `scada_role_subsystem_grants.subsystem_id` | 子系統清單由伺服器常數定義，未啟用也可先授權 |
+| `scada_tariff_shown_plans.plan_id` | 計價方案代碼由程式定義，不是資料表；費率改存資料庫時（`add-energy-analysis` 3.3）再加關聯 |
+| `scada_alarm_rules.page_path` | 儲存點位時由設備位置產生的路徑文字，只用於判斷查看權，不是使用者設定的關聯 |
+| `unit_id`、`property_id`、`origin_code` | 通訊協定的編號或點位代碼，不是識別碼 |
