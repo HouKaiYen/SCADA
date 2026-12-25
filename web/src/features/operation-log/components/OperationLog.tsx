@@ -51,7 +51,7 @@ export function OperationLog() {
       <p className="hint">
         手動、排程與連動的每一次操作都會記錄，註明操作人或排程、連動名稱；該執行卻沒有執行（失敗、逾時、未執行、錯過執行）也會記錄原因，但不發警報。
       </p>
-      <div className="operation-log__filters">
+      <div className="filter-bar">
         <span className="rule-field">
           <label htmlFor={`${id}-source`}>來源</label>
           <select

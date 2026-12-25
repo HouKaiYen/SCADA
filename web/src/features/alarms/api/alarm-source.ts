@@ -1,5 +1,9 @@
 import type { AlarmLevel } from '@/features/equipment';
 import { api, send } from '@/shared/api';
+import {
+  alarmHistoryParams,
+  type AlarmHistoryFilter,
+} from '../model/alarm-history';
 
 /** 清單上的一則警報（`GET /api/alarms` 的事件快照）。 */
 export type Alarm = {
@@ -66,6 +70,30 @@ export async function loadAlarms(
     client.GET('/api/alarms', { params: { query: { state } } }),
   )) as unknown as readonly AlarmBody[];
   return body.map(toAlarm).sort((a, b) => b.raisedAt.localeCompare(a.raisedAt));
+}
+
+/** 每次載入的警報歷史筆數。 */
+export const historyPageSize = 100;
+
+/** 依條件查詢警報歷史，新的在前；offset 為略過的筆數。 */
+export async function loadAlarmHistory(
+  filter: AlarmHistoryFilter,
+  offset: number,
+  client: typeof api = api,
+): Promise<readonly Alarm[]> {
+  const body = (await send(
+    client.GET('/api/alarms', {
+      params: {
+        query: {
+          state: 'all',
+          ...alarmHistoryParams(filter),
+          limit: historyPageSize,
+          offset,
+        },
+      },
+    }),
+  )) as unknown as readonly AlarmBody[];
+  return body.map(toAlarm);
 }
 
 export async function acknowledgeAlarm(id: string, client: typeof api = api) {

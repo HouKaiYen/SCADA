@@ -76,7 +76,7 @@ function AuditRecords({
 
   return (
     <div className="audit-records">
-      <form className="operation-log__filters" onSubmit={submit}>
+      <form className="filter-bar" onSubmit={submit}>
         <span className="rule-field">
           <label htmlFor={`${id}-from`}>從</label>
           <input

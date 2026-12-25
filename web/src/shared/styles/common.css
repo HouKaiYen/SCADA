@@ -67,3 +67,22 @@
   border-color: var(--color-primary);
   color: var(--color-white);
 }
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-8) var(--space-12);
+}
+.filter-bar .rule-field {
+  display: grid;
+  gap: var(--space-2);
+}
+.filter-bar label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-800);
+}
+.filter-bar select,
+.filter-bar input,
+.filter-bar button {
+  min-height: 32px;
+}

@@ -20,7 +20,8 @@ export { highestAlarmLevel, type PointAlarm } from './model/point-alarms';
 export { AlarmTrial, type Trial } from './components/AlarmTrial';
 export { AutoJumpSwitch } from './components/AutoJumpSwitch';
 export { PointAlarmDrawer } from './components/PointAlarmDrawer';
-export { AlarmHistory, LiveAlarms } from './components/LiveAlarms';
+export { AlarmHistory } from './components/AlarmHistory';
+export { LiveAlarms } from './components/LiveAlarms';
 export {
   addFloorGroups,
   addGroup,

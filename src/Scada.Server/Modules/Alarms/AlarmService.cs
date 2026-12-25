@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Cameras;
+using Scada.Server.Modules.EquipmentControl.Schedules;
 using Scada.Server.Modules.Realtime;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Site;
@@ -219,6 +220,7 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
 
         List<AlarmEntry> entries = await query.OrderByDescending(item => item.RaisedAt).ThenByDescending(item => item.Id)
             .Take(take).ToListAsync(cancellationToken);
+        TimeZoneInfo zone = ScheduleDefinitionRules.SiteTimeZone(configuration);
         string[] header = ["發生時間", "等級", "子系統", "頁面", "設備", "點位", "狀態", "觸發值", "警報文字", "恢復時間", "確認時間", "確認人"];
         IEnumerable<string[]> rows = entries.Select(entry => new[]
         {
@@ -229,8 +231,9 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         });
         return OperationResult.Completed(AlarmCsv.Format(header, rows));
 
-        static string Time(DateTime? value) => value is DateTime utc
-            ? DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture) : "";
+        string Time(DateTime? value) => value is DateTime utc
+            ? TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zone)
+                .ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) : "";
     }
 
     private IQueryable<AlarmEntry> Filtered(IQueryable<AlarmEntry> query, Filter filter)

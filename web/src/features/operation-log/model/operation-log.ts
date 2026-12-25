@@ -1,3 +1,5 @@
+import { dayStart } from '@/shared/lib';
+
 export type OperationSource = 'manual' | 'schedule' | 'rule' | 'loadShedding';
 
 export type OperationResult =
@@ -116,12 +118,6 @@ export type RecordFilter = {
 };
 
 export const pageSize = 50;
-
-/** 本地日期當天 00:00 起算第 days 天的 ISO 時間。 */
-function dayStart(date: string, days = 0) {
-  const [year, month, day] = date.split('-').map(Number);
-  return new Date(year, month - 1, day + days).toISOString();
-}
 
 /** GET /api/operation-log 的查詢參數；時間為 [from, to)。 */
 export function operationQuery(

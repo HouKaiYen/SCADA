@@ -454,6 +454,8 @@ export async function verifyAlarmAccess(database, url, administrator) {
       const csv = await exported.text();
       assert.ok(csv.includes('權限空調警報'), state);
       assert.ok(!csv.includes('權限消防警報'), state + ' 匯出不含無權的警報');
+      const local = new Date(hvac.raisedAt).toLocaleString('sv-SE', { timeZone: 'Asia/Taipei' });
+      assert.ok(csv.includes(local), '匯出的時間為案場時間 ' + local);
     }
     assert.equal((await api('/api/alarms/' + hvac.id, operator)).status, 200);
     assert.equal((await api('/api/alarms/' + fire.id, operator)).status, 404);

@@ -110,3 +110,8 @@
   background: var(--color-warning-bg);
   color: var(--color-warning-text) !important;
 }
+.alarm-history__count {
+  margin: var(--space-8) 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-850);
+}
