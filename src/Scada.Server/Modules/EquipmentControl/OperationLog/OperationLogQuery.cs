@@ -167,7 +167,7 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
                 return null;
             }
 
-            string source = item.Source switch { "Schedule" => "schedule", "Interlock" => "rule", _ => "manual" };
+            string source = item.Source switch { "Schedule" => "schedule", "Interlock" => "rule", "LoadShedding" => "loadShedding", _ => "manual" };
             string pointName = pointNames.GetValueOrDefault(item.PointId) ?? Deleted(item.PointId);
             string target = rule ? item.SourceName ?? Deleted(item.PointId)
                 : item.TargetKind == VirtualTargets.ButtonKind ? $"虛擬按鍵－{button?.Name ?? Deleted(item.PointId)}"
@@ -198,6 +198,7 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
             {
                 "schedule" => item.ScheduleId is Guid id && named.Contains(id) ? item.SourceName ?? "排程" : "排程",
                 "rule" => "連動",
+                "loadShedding" => "需量卸載",
                 _ => item.Actor
             };
             return new OperationRecord(item.Id, item.AcceptedAt, source, actor, target, action,

@@ -9,8 +9,8 @@ namespace Scada.Server.Modules.Energy;
 [Controller]
 [Route("api/energy/demand-shedding")]
 [Authorize]
-internal sealed class DemandSheddingController(DemandSheddingSettingsService settings, DemandSimulationHistory history)
-    : ControllerBase
+internal sealed class DemandSheddingController(DemandSheddingSettingsService settings, DemandSimulationHistory history,
+    DemandSheddingState state) : ControllerBase
 {
     private const int MaxReadings = 10000;
     private const int MaxReadingDevices = 100000;
@@ -32,6 +32,12 @@ internal sealed class DemandSheddingController(DemandSheddingSettingsService set
     public Task<IResult> SaveSettingsAsync([FromBody] DemandSettingsInput input, CancellationToken token)
     {
         return settings.SaveAsync(input, token).ToHttpAsync();
+    }
+
+    [HttpGet("state")]
+    public async Task<IResult> GetStateAsync(CancellationToken token)
+    {
+        return Results.Ok(await state.ReadAsync(token));
     }
 
     [HttpPost("previews")]

@@ -25,8 +25,8 @@ internal sealed record DemandStageEvent(int Stage, string Direction, DateTimeOff
     public DemandDeviceFeedback[] Feedback { get; init; } = [];
 }
 
-/// <summary>已卸載的階段數，以及超過門檻、可復歸各自開始計時的時間。</summary>
-internal readonly record struct DemandProgress(int Shed, DateTimeOffset? AboveSince, DateTimeOffset? BelowSince);
+/// <summary>超過門檻、可復歸各自開始計時的時間。</summary>
+internal readonly record struct DemandTimers(DateTimeOffset? AboveSince, DateTimeOffset? BelowSince);
 
 internal enum DemandAction
 {
@@ -44,39 +44,37 @@ internal static class DemandSheddingSimulation
     public const string Restore = "restore";
 
     /// <summary>
-    /// 依目前的實際需量（已反映卸載的部分）決定下一步，一次最多一個階段。
-    /// estimatedKw 的長度即設定的階段數；讀不到需量時計時歸零。回傳的 Stage 由 1 起算。
+    /// 依目前的實際需量（已反映卸載的部分）決定下一步，一次最多一個階段。階段由 1 起算，estimatedKw 的長度即設定的階段數；
+    /// 超出階段數的已卸載階段（改成較少階段時）不處理。讀不到需量時計時歸零。
     /// </summary>
-    public static (DemandProgress Next, DemandAction Action, int Stage) Step(DemandLimits limits,
-        IReadOnlyList<double> estimatedKw, DemandProgress progress, DateTimeOffset at, double? kilowatts)
+    public static (DemandTimers Next, DemandAction Action, int Stage) Step(DemandLimits limits,
+        IReadOnlyList<double> estimatedKw, IReadOnlySet<int> shed, DemandTimers timers, DateTimeOffset at, double? kilowatts)
     {
-        (int shed, DateTimeOffset? aboveSince, DateTimeOffset? belowSince) = progress;
         if (kilowatts is not double demand || !double.IsFinite(demand))
         {
-            return (new(shed, null, null), DemandAction.None, 0);
+            return (default, DemandAction.None, 0);
         }
 
+        int[] stages = [.. Enumerable.Range(1, estimatedKw.Count)];
         if (demand > limits.ThresholdKw)
         {
-            aboveSince ??= at;
-            if (shed < estimatedKw.Count && at - aboveSince >= TimeSpan.FromSeconds(limits.DelaySec))
-            {
-                return (new(shed + 1, at, null), DemandAction.Shed, shed + 1);
-            }
-
-            return (new(shed, aboveSince, null), DemandAction.None, 0);
+            DateTimeOffset since = timers.AboveSince ?? at;
+            int next = stages.FirstOrDefault(stage => !shed.Contains(stage));
+            return next > 0 && at - since >= TimeSpan.FromSeconds(limits.DelaySec)
+                ? (new(at, null), DemandAction.Shed, next)
+                : (new(since, null), DemandAction.None, 0);
         }
 
-        // 超出設定階段數的部分（改成較少階段時仍在卸載）維持現狀
-        if (shed == 0 || shed > estimatedKw.Count || demand + estimatedKw[shed - 1] >= limits.RestoreBelowKw)
+        int last = stages.LastOrDefault(shed.Contains);
+        if (last == 0 || demand + estimatedKw[last - 1] >= limits.RestoreBelowKw)
         {
-            return (new(shed, null, null), DemandAction.None, 0);
+            return (default, DemandAction.None, 0);
         }
 
-        belowSince ??= at;
-        return at - belowSince >= TimeSpan.FromSeconds(limits.RestoreDelaySec)
-            ? (new(shed - 1, null, at), DemandAction.Restore, shed)
-            : (new(shed, null, belowSince), DemandAction.None, 0);
+        DateTimeOffset below = timers.BelowSince ?? at;
+        return at - below >= TimeSpan.FromSeconds(limits.RestoreDelaySec)
+            ? (new(null, at), DemandAction.Restore, last)
+            : (new(null, below), DemandAction.None, 0);
     }
 
     /// <summary>以未卸載時的需量重播：有效需量為實際需量扣除已卸載階段的預估卸載量。</summary>
@@ -85,7 +83,8 @@ internal static class DemandSheddingSimulation
     {
         double[] estimated = [.. stages.Select(stage => stage.EstimatedKw ?? 0)];
         List<DemandStageEvent> history = [];
-        DemandProgress progress = default;
+        HashSet<int> shed = [];
+        DemandTimers timers = default;
         DateTimeOffset? previous = null;
         foreach (DemandReading reading in readings)
         {
@@ -95,13 +94,16 @@ internal static class DemandSheddingSimulation
             }
 
             previous = reading.At;
-            (progress, DemandAction action, int stage) = Step(limits, estimated, progress, reading.At,
-                reading.Kilowatts - estimated.Take(progress.Shed).Sum());
-            if (action != DemandAction.None)
+            (timers, DemandAction action, int stage) = Step(limits, estimated, shed, timers, reading.At,
+                reading.Kilowatts - shed.Sum(number => estimated[number - 1]));
+            if (action == DemandAction.None)
             {
-                history.Add(new DemandStageEvent(stage, action == DemandAction.Shed ? Shed : Restore, reading.At,
-                    reading.Kilowatts!.Value, [.. stages[stage - 1].Devices]));
+                continue;
             }
+
+            _ = action == DemandAction.Shed ? shed.Add(stage) : shed.Remove(stage);
+            history.Add(new DemandStageEvent(stage, action == DemandAction.Shed ? Shed : Restore, reading.At,
+                reading.Kilowatts!.Value, [.. stages[stage - 1].Devices]));
         }
 
         return AddFeedback(history);

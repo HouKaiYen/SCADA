@@ -1,4 +1,4 @@
-export type OperationSource = 'manual' | 'schedule' | 'rule';
+export type OperationSource = 'manual' | 'schedule' | 'rule' | 'loadShedding';
 
 export type OperationResult =
   'success' | 'failed' | 'timeout' | 'skipped' | 'missed';
@@ -28,6 +28,7 @@ export const sourceNames: Record<OperationSource, string> = {
   manual: '手動',
   schedule: '排程',
   rule: '連動',
+  loadShedding: '需量卸載',
 };
 
 export const resultNames: Record<OperationResult, string> = {
