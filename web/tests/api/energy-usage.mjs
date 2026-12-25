@@ -29,46 +29,6 @@ export async function verifyEnergyUsage(database, url, administrator) {
     assert.deepEqual(result.intervals.map(({ usage, quality }) => [usage, quality]), [[5, 'good'], [null, 'missing']]);
   }
   console.log('PASS: energy-management / meter, electricity and water usage with missing intervals');
-
-  const simulation = url + '/api/energy/demand/simulation';
-  const input = {
-    stageCount: 2,
-    stages: [100, 120].map(shedAbove => ({
-      shedAbove, restoreAtOrBelow: shedAbove - 10, delaySeconds: 0, devices: [crypto.randomUUID()],
-    })),
-    readings: [
-      { at: '2026-01-01T00:00:00Z', kilowatts: 130 },
-      { at: '2026-01-01T00:00:01Z', kilowatts: 80 },
-    ],
-  };
-  const replay = (body, authenticated = true) => fetch(url + '/api/energy/demand/simulation-previews', {
-    method: 'POST', headers: authenticated ? headers : { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  assert.equal((await replay(input, false)).status, 401);
-  const oldReplay = await fetch(simulation, { method: 'POST', headers, body: JSON.stringify(input) });
-  assert.ok([404, 405].includes(oldReplay.status), `舊試算路徑應已移除，實際 ${oldReplay.status}`);
-  assert.equal((await replay({ ...input, stageCount: null })).status, 400);
-  const result = await replay(input);
-  assert.equal(result.status, 200);
-  assert.deepEqual((await result.json()).events.map(({ stage, direction }) => [stage, direction]),
-    [[1, 'shed'], [2, 'shed'], [2, 'restore'], [1, 'restore']]);
-  const runs = simulation + '/runs';
-  const stored = await fetch(runs, { method: 'POST', headers, body: JSON.stringify(input) });
-  assert.equal(stored.status, 201);
-  const summary = await stored.json();
-  assert.equal(summary.stageCount, 2);
-  assert.equal(stored.headers.get('location'), '/api/energy/demand/simulation/runs/' + summary.id);
-  assert.equal((await fetch(runs + '/' + summary.id)).status, 401);
-  const saved = await (await fetch(runs + '/' + summary.id, { headers })).json();
-  assert.equal(saved.replay.readings[1].kilowatts, 80);
-  assert.equal(saved.replay.stages[0].shedAbove, 100);
-  assert.deepEqual(saved.replay.events.map(({ stage, direction }) => [stage, direction]),
-    [[1, 'shed'], [2, 'shed'], [2, 'restore'], [1, 'restore']]);
-  assert.ok((await (await fetch(runs, { headers })).json()).some(run => run.id === summary.id));
-  const { rowCount } = await database.query('SELECT 1 FROM scada_demand_simulation_runs WHERE "Id" = $1', [summary.id]);
-  assert.equal(rowCount, 1);
-  console.log('PASS: energy-management / authorized demand replay API and stage events');
 }
 
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）

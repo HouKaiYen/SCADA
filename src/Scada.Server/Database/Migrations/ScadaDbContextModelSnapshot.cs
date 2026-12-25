@@ -1063,6 +1063,279 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Energy.DemandSheddingActiveStage", b =>
+                {
+                    b.Property<int>("Stage")
+                        .HasColumnType("integer")
+                        .HasColumnName("stage")
+                        .HasComment("階段編號");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id")
+                        .HasComment("卸載事件識別碼");
+
+                    b.HasKey("Stage")
+                        .HasName("pk_demand_shedding_active");
+
+                    b.ToTable("scada_demand_shedding_active", null, t =>
+                        {
+                            t.HasComment("目前已卸載的階段，重新啟動後接著執行");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Energy.DemandSheddingCommand", b =>
+                {
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id")
+                        .HasComment("事件識別碼");
+
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipment_id")
+                        .HasComment("設備識別碼；設備刪除後仍保留紀錄");
+
+                    b.Property<string>("EquipmentName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("equipment_name")
+                        .HasComment("當時的設備名稱");
+
+                    b.Property<string>("Feedback")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("feedback")
+                        .HasComment("實際值確認結果");
+
+                    b.Property<Guid?>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id")
+                        .HasComment("啟停點位；找不到唯一的啟停點時為空");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position")
+                        .HasComment("階段內的順序");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("text")
+                        .HasColumnName("reason")
+                        .HasComment("未下命令或失敗的原因");
+
+                    b.Property<string>("Result")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("result")
+                        .HasComment("結果：pending 待送、written 已寫入、failed 失敗、skipped 未下命令");
+
+                    b.Property<bool?>("RunningBefore")
+                        .HasColumnType("boolean")
+                        .HasColumnName("running_before")
+                        .HasComment("送出前是否在運轉；讀不到時為空");
+
+                    b.HasKey("EventId", "EquipmentId")
+                        .HasName("pk_demand_shedding_commands");
+
+                    b.ToTable("scada_demand_shedding_commands", null, t =>
+                        {
+                            t.HasComment("事件中每台設備的命令結果");
+
+                            t.HasCheckConstraint("ck_demand_shedding_commands_result", "result IN ('pending', 'written', 'failed', 'skipped')");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Energy.DemandSheddingDevice", b =>
+                {
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipment_id")
+                        .HasComment("設備識別碼");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position")
+                        .HasComment("階段內的顯示順序");
+
+                    b.Property<int>("Stage")
+                        .HasColumnType("integer")
+                        .HasColumnName("stage")
+                        .HasComment("所屬階段");
+
+                    b.Property<Guid?>("SwitchPointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("switch_point_id")
+                        .HasComment("指定的啟停點位；空值代表自動判斷");
+
+                    b.HasKey("EquipmentId")
+                        .HasName("pk_demand_shedding_devices");
+
+                    b.ToTable("scada_demand_shedding_devices", null, t =>
+                        {
+                            t.HasComment("各階段卸載的設備；一台設備只屬於一個階段");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Energy.DemandSheddingEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("事件識別碼");
+
+                    b.Property<double?>("DemandKw")
+                        .HasColumnType("double precision")
+                        .HasColumnName("demand_kw")
+                        .HasComment("當時的實際需量（kW）；停用時結束沒有數值");
+
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("direction")
+                        .HasComment("shed 卸載、restore 復歸、end 停用時結束");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at")
+                        .HasComment("發生時間（UTC）");
+
+                    b.Property<int>("Stage")
+                        .HasColumnType("integer")
+                        .HasColumnName("stage")
+                        .HasComment("階段編號");
+
+                    b.HasKey("Id")
+                        .HasName("pk_demand_shedding_events");
+
+                    b.HasIndex("OccurredAt")
+                        .HasDatabaseName("ix_demand_shedding_events_time");
+
+                    b.ToTable("scada_demand_shedding_events", null, t =>
+                        {
+                            t.HasComment("需量卸載與復歸的事件");
+
+                            t.HasCheckConstraint("ck_demand_shedding_events_direction", "direction IN ('shed', 'restore', 'end')");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Energy.DemandSheddingSettings", b =>
+                {
+                    b.Property<short>("Id")
+                        .HasColumnType("smallint")
+                        .HasColumnName("id")
+                        .HasComment("固定為 1");
+
+                    b.Property<double?>("ContractKw")
+                        .HasColumnType("double precision")
+                        .HasColumnName("contract_kw")
+                        .HasComment("契約容量（kW）");
+
+                    b.Property<int?>("DelaySec")
+                        .HasColumnType("integer")
+                        .HasColumnName("delay_sec")
+                        .HasComment("共用卸載延遲（秒）");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enabled")
+                        .HasComment("是否啟用實際卸載與復歸");
+
+                    b.Property<bool>("NeedsReview")
+                        .HasColumnType("boolean")
+                        .HasColumnName("needs_review")
+                        .HasComment("由舊版設定遷移，待工程人員確認");
+
+                    b.Property<double?>("RestoreBelowKw")
+                        .HasColumnType("double precision")
+                        .HasColumnName("restore_below_kw")
+                        .HasComment("共用復歸值（kW）");
+
+                    b.Property<int?>("RestoreDelaySec")
+                        .HasColumnType("integer")
+                        .HasColumnName("restore_delay_sec")
+                        .HasComment("共用復歸延遲（秒）");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision")
+                        .HasComment("修訂號，偵測多人同時修改");
+
+                    b.Property<Guid?>("SourceEquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_equipment_id")
+                        .HasComment("需量來源的實體電表設備");
+
+                    b.Property<Guid?>("SourceVirtualMeterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_virtual_meter_id")
+                        .HasComment("需量來源的虛擬電表");
+
+                    b.Property<int>("StageCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("stage_count")
+                        .HasComment("使用的階段數（2 或 3）");
+
+                    b.Property<double?>("ThresholdKw")
+                        .HasColumnType("double precision")
+                        .HasColumnName("threshold_kw")
+                        .HasComment("共用卸載門檻（kW）");
+
+                    b.HasKey("Id")
+                        .HasName("pk_demand_shedding_settings");
+
+                    b.ToTable("scada_demand_shedding_settings", null, t =>
+                        {
+                            t.HasComment("需量卸載的全案場共用設定，只有一列");
+
+                            t.HasCheckConstraint("ck_demand_shedding_settings_single", "id = 1");
+
+                            t.HasCheckConstraint("ck_demand_shedding_settings_source", "source_equipment_id IS NULL OR source_virtual_meter_id IS NULL");
+
+                            t.HasCheckConstraint("ck_demand_shedding_settings_stage_count", "stage_count IN (2, 3)");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Energy.DemandSheddingStage", b =>
+                {
+                    b.Property<int>("Stage")
+                        .HasColumnType("integer")
+                        .HasColumnName("stage")
+                        .HasComment("階段編號（由 1 起算）");
+
+                    b.Property<string>("AlarmLevel")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("alarm_level")
+                        .HasComment("卸載時產生的警報等級");
+
+                    b.Property<string>("AlarmText")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("alarm_text")
+                        .HasComment("卸載時產生的警報文字");
+
+                    b.Property<double?>("EstimatedKw")
+                        .HasColumnType("double precision")
+                        .HasColumnName("estimated_kw")
+                        .HasComment("這個階段卸載後預估降低的需量（kW）");
+
+                    b.HasKey("Stage")
+                        .HasName("pk_demand_shedding_stages");
+
+                    b.ToTable("scada_demand_shedding_stages", null, t =>
+                        {
+                            t.HasComment("需量卸載各階段的設定；改為較少階段時保留未使用的階段");
+
+                            t.HasCheckConstraint("ck_demand_shedding_stages_level", "alarm_level IN ('提示', '一般', '重大')");
+
+                            t.HasCheckConstraint("ck_demand_shedding_stages_stage", "stage BETWEEN 1 AND 3");
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Energy.DemandSimulationRun", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3471,6 +3744,64 @@ namespace Scada.Server.Database.Migrations
                         .HasForeignKey("RuleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Energy.DemandSheddingActiveStage", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Energy.DemandSheddingEvent", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_demand_shedding_active_event");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Energy.DemandSheddingCommand", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Energy.DemandSheddingEvent", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_demand_shedding_commands_event");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Energy.DemandSheddingDevice", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentItem", null)
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_demand_shedding_devices_equipment");
+
+                    b.HasOne("Scada.Server.Modules.Energy.DemandSheddingStage", null)
+                        .WithMany()
+                        .HasForeignKey("Stage")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_demand_shedding_devices_stage");
+
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentPoint", null)
+                        .WithMany()
+                        .HasForeignKey("SwitchPointId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_demand_shedding_devices_switch_point");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Energy.DemandSheddingSettings", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentItem", null)
+                        .WithMany()
+                        .HasForeignKey("SourceEquipmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_demand_shedding_settings_equipment");
+
+                    b.HasOne("Scada.Server.Modules.Energy.VirtualMeter", null)
+                        .WithMany()
+                        .HasForeignKey("SourceVirtualMeterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_demand_shedding_settings_virtual_meter");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Energy.Meter", b =>

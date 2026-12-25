@@ -90,7 +90,14 @@ export async function closedPort() {
   return port;
 }
 
+/** 系統會把已關閉從站的埠再分配出來；先前情境留下的連線讓出位址並停用，才不會撞上「同一位址不可重複」。 */
+export function releaseEndpoint(client, port) {
+  return client.query(`UPDATE scada_modbus_connections SET enabled = false, host = id || '.invalid'
+    WHERE host = '127.0.0.1' AND port = $1`, [port]);
+}
+
 export async function addConnection(client, port, timeoutMs = 300) {
+  await releaseEndpoint(client, port);
   const { rows: [link] } = await client.query(`
     INSERT INTO scada_modbus_connections (id, transport, host, port, timeout_ms, retries)
     VALUES (gen_random_uuid(), 'tcp', '127.0.0.1', $1, $2, 0) RETURNING id`, [port, timeoutMs]);

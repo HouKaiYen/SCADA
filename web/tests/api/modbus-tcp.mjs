@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
-import { addConnection, addModule, closedPort, startSlave, waitFor } from './modbus-slave.mjs';
+import { addConnection, addModule, closedPort, startSlave, waitFor, releaseEndpoint } from './modbus-slave.mjs';
 import { verifyProtocolBindingImport } from './protocol-binding-import.mjs';
 
 export async function verifyModbusTcp(client, url, administrator) {
@@ -33,6 +33,7 @@ export async function verifyModbusTcp(client, url, administrator) {
   gateway.listen(0, '127.0.0.1');
   await once(gateway, 'listening');
   try {
+    await releaseEndpoint(client, gateway.address().port);
     const { rows: [link] } = await client.query(`
       INSERT INTO scada_modbus_connections (id, transport, host, port, timeout_ms, retries)
       VALUES (gen_random_uuid(), 'tcp', '127.0.0.1', $1, 300, 0) RETURNING id

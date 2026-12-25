@@ -6,17 +6,18 @@ import {
   meterKindNames,
   siteInfo,
 } from '@/features/equipment';
-import { loadCardOrder, orderCards } from '../model/card-order';
+import type { EnergySettings } from '../api/energy-store';
+import { orderCards } from '../model/card-order';
 import { AnalysisViews, useAnalysisView } from './AnalysisViews';
 import { EnergyAnalysis } from './EnergyAnalysis';
 import { EnergyPages } from './EnergyPages';
 import { LoadSheddingCard } from './LoadSheddingCard';
+import { EnergyGate } from './EnergyGate';
 import { EnergyMeterCard } from './EnergyMeterCard';
 import { MeterHistoryDialog } from './MeterHistoryDialog';
 import { historySource } from '../model/history-source';
 import { meterCards, type MeterCard } from '../model/meters';
 import {
-  loadVirtualMeters,
   virtualCard,
   virtualPlace,
   type VirtualMeter,
@@ -32,25 +33,37 @@ type Open = {
 
 /** 監控區：「設備與點位」建立的表各一張卡片，電表與水表分頁。 */
 export function EnergyMonitor({ kind }: { kind: MeterKind }) {
-  const [cards] = useState(() =>
-    orderCards(
-      meterCards(loadEquipmentData(), liveReadings, kind),
-      loadCardOrder(),
-    ),
+  return (
+    <EnergyGate>
+      {(settings) => <Monitor kind={kind} settings={settings} />}
+    </EnergyGate>
+  );
+}
+
+function Monitor({
+  kind,
+  settings,
+}: {
+  kind: MeterKind;
+  settings: EnergySettings;
+}) {
+  const [data] = useState(loadEquipmentData);
+  const cards = orderCards(
+    meterCards(data, liveReadings, kind),
+    settings.orders[kind].equipmentIds,
   );
   const [site] = useState(siteInfo);
   // 虛擬電表只出現在電表頁
-  const [virtuals] = useState(() => {
-    if (kind !== 'electric') return [];
-    const all = meterCards(loadEquipmentData(), liveReadings, 'electric');
-    return loadVirtualMeters().map((item) => ({
-      item,
-      card: virtualCard(item, all),
-      members: all.filter(({ equipment }) =>
-        item.memberIds.includes(equipment.id),
-      ),
-    }));
-  });
+  const virtuals =
+    kind === 'electric'
+      ? settings.virtualMeters.map((item) => ({
+          item,
+          card: virtualCard(item, cards),
+          members: cards.filter(({ equipment }) =>
+            item.memberIds.includes(equipment.id),
+          ),
+        }))
+      : [];
   const [open, setOpen] = useState<Open & { members?: MeterCard[] }>();
   const [view, setView] = useAnalysisView(kind);
 
@@ -67,7 +80,7 @@ export function EnergyMonitor({ kind }: { kind: MeterKind }) {
       </div>
       <AnalysisViews kind={kind} current={view} onChange={setView} />
       {view !== 'cards' ? (
-        <EnergyAnalysis kind={kind} view={view} />
+        <EnergyAnalysis kind={kind} view={view} settings={settings} />
       ) : (
         <>
           {kind === 'electric' && <LoadSheddingCard />}

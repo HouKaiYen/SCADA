@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Energy;
 using Scada.Server.Modules.EquipmentControl.Interlocks;
 
 namespace Scada.Server.Modules.Alarms;
@@ -12,5 +13,6 @@ internal static class AlarmsModule
         services.AddScoped<AlarmGroupService>();
         services.AddScoped<AlarmRuleRemoval>();
         services.AddScoped<IAutomationAlarms, AutomationAlarms>();
+        services.AddScoped<IStageAlarms, DemandStageAlarms>();
     }
 }

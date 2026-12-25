@@ -14,7 +14,7 @@ namespace Scada.Server.Modules.EquipmentControl.OperationLog;
 internal sealed class OperationLogController(OperationLogQuery log, RoleAccess access, ScheduleCatalog schedules)
     : ControllerBase
 {
-    private static readonly string[] Sources = ["manual", "schedule", "rule"];
+    private static readonly string[] Sources = ["manual", "schedule", "rule", "loadShedding"];
     private static readonly string[] ResultCodes = ["success", "failed", "timeout", "skipped", "missed"];
 
     [HttpGet]

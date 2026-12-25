@@ -1,0 +1,78 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import type { SavedVirtualMeter } from '../model/virtual-meter';
+import { VirtualMeterSettings } from './VirtualMeterSettings';
+
+vi.mock('@/features/equipment', async (original) => ({
+  ...(await original<object>()),
+  loadEquipmentData: () => ({
+    modules: [],
+    addresses: [],
+    points: [],
+    equipment: [
+      { id: 'm1', name: '空調電表', subsystemId: 'energy', pageId: '' },
+    ],
+  }),
+}));
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const saved: SavedVirtualMeter = {
+  id: 'v1',
+  revision: 2,
+  name: '空調',
+  memberIds: ['m1'],
+  items: ['power', 'energy'],
+};
+
+/** 改名後儲存，伺服器以 409 拒絕，重新讀取得到 latest。 */
+async function rejectedWith(code: string, latest: SavedVirtualMeter) {
+  vi.stubGlobal('fetch', () =>
+    Promise.resolve(
+      Response.json({ code, detail: '名稱已被使用' }, { status: 409 }),
+    ),
+  );
+  const view = render(
+    <VirtualMeterSettings
+      saved={[saved]}
+      onReload={() => {
+        view.rerender(
+          <VirtualMeterSettings saved={[latest]} onReload={vi.fn()} />,
+        );
+        return Promise.resolve();
+      }}
+    />,
+  );
+  fireEvent.change(screen.getByLabelText('虛擬電表名稱'), {
+    target: { value: '動力' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: '儲存虛擬電表' }));
+  return screen.findByRole('alert');
+}
+const nameField = () => screen.getByLabelText<HTMLInputElement>('虛擬電表名稱');
+
+it('他人已修改時改顯示最新內容並說明', async () => {
+  const alert = await rejectedWith('conflict', {
+    ...saved,
+    revision: 3,
+    name: '空調（甲改的）',
+  });
+  expect(alert.textContent).toContain('其他人已修改或刪除');
+  await vi.waitFor(() => expect(nameField().value).toBe('空調（甲改的）'));
+});
+
+it('名稱已被使用時保留輸入，可以修正後再存', async () => {
+  const alert = await rejectedWith('nameTaken', saved);
+  expect(alert.textContent).toContain('名稱已被使用');
+  expect(nameField().value).toBe('動力');
+  await vi.waitFor(() =>
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: '儲存虛擬電表' })
+        .disabled,
+    ).toBe(false),
+  );
+});

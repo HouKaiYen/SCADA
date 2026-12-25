@@ -5,6 +5,7 @@ using Npgsql;
 using Scada.Server.Database;
 using Scada.Server.Modules.Graphics;
 using Scada.Server.Modules.Alarms;
+using Scada.Server.Modules.Energy;
 using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.Equipment;
@@ -140,6 +141,12 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         if (item is null)
         {
             return OperationResult.Missing;
+        }
+
+        // 設備列已鎖定，外鍵會擋下同時把它選為來源的儲存
+        if (await database.Set<DemandSheddingSettings>().AnyAsync(settings => settings.SourceEquipmentId == id, token))
+        {
+            return OperationResult.ConflictBecause("inUse", "這個電表是需量卸載的需量來源，請先在需量卸載設定改用其他電表。");
         }
 
         Guid[] pointIds = [.. await database.Set<EquipmentPoint>().Where(point => point.EquipmentId == id)
