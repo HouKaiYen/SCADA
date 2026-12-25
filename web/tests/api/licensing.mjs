@@ -33,7 +33,7 @@ function issue(request, points, privateKey = keys.privateKey) {
 }
 
 // OpenSpec access-and-licensing / 離線綁機授權驗收、離線驗證授權.
-export async function verifyLicensing(url, cookie) {
+export async function verifyLicensing(url, cookie, database) {
   const endpoint = url + '/api/licensing/';
   const request = await fetch(endpoint + 'request', { headers: { Cookie: cookie } });
   assert.equal(request.status, 200);
@@ -67,13 +67,42 @@ export async function verifyLicensing(url, cookie) {
   assert.equal(increased.status, 200);
   assert.equal((await increased.json()).pointLimit, 20);
   console.log('PASS: access-and-licensing / 離線綁機授權驗收、離線驗證授權');
+  await verifyEngineerOnly(url, cookie, database, reissued);
+}
+
+// OpenSpec license-page / 只限工程設定權限：其他帳號直接呼叫 API 時被拒絕並記錄稽核.
+async function verifyEngineerOnly(url, cookie, database, document) {
+  const account = { username: 'licensing-manager', password: crypto.randomUUID() };
+  const post = (path, body, headers = {}) => fetch(url + path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body),
+  });
+  assert.equal((await post('/api/accounts', { ...account, role: 'administrator' }, { Cookie: cookie })).status, 201);
+  const login = await post('/api/sessions', account);
+  assert.equal(login.status, 204);
+  const session = login.headers.get('set-cookie').split(';')[0];
+  const call = (path, init = {}) => fetch(url + '/api/licensing/' + path, {
+    ...init, headers: { Cookie: session, 'Content-Type': 'application/json' },
+  });
+  assert.equal((await call('request')).status, 403);
+  assert.equal((await call('status')).status, 403);
+  assert.equal((await call('license', { method: 'PUT', body: JSON.stringify(document) })).status, 403);
+  const audited = async () => (await database.query(
+    'SELECT "Operation", "StatusCode" FROM scada_audit_events WHERE "Actor" = $1 AND "Operation" LIKE $2 ORDER BY "Operation"',
+    [account.username, 'licensing.%'])).rows.map((row) => [row.Operation, row.StatusCode]);
+  assert.deepEqual(await audited(), [['licensing.import', 403], ['licensing.read', 403], ['licensing.read', 403]]);
+  // 工程人員正常查閱不寫稽核
+  const before = await database.query('SELECT count(*) FROM scada_audit_events WHERE "Operation" = $1', ['licensing.read']);
+  assert.equal((await fetch(url + '/api/licensing/status', { headers: { Cookie: cookie } })).status, 200);
+  const after = await database.query('SELECT count(*) FROM scada_audit_events WHERE "Operation" = $1', ['licensing.read']);
+  assert.equal(after.rows[0].count, before.rows[0].count);
+  console.log('PASS: license-page / 只限工程設定權限');
 }
 
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
 export const scenario = {
   name: 'licensing',
   order: 30,
-  run: async ({ url, administrator }) => {
-    await verifyLicensing(url, administrator);
+  run: async ({ url, administrator, client }) => {
+    await verifyLicensing(url, administrator, client);
   },
 };

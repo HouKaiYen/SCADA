@@ -167,6 +167,7 @@ const operationNames: Record<string, string> = {
   'graphics.layout-save': '圖控版面儲存',
   'graphics.settings-save': '圖控設定儲存',
   'licensing.import': '授權匯入',
+  'licensing.read': '授權資料查閱被拒',
   'point.activation': '點位啟用變更',
   'point.binding-import': '點位綁定匯入',
   'point.decode': '點位解碼設定',

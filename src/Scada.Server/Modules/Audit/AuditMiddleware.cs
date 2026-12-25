@@ -22,7 +22,8 @@ internal sealed partial class AuditMiddleware(RequestDelegate next, IServiceScop
         {
             // 動作內才能判斷操作名稱時（例如同一路由的一般取得與接手、啟用與停用），由動作寫入 Items 覆寫；未執行到動作（如 401）則用屬性的預設名稱。
             string? name = context.Items[AuditedOperationAttribute.RuntimeOperationKey] as string ?? operation?.Operation;
-            if (name is not null)
+            if (name is not null && (operation?.DeniedOnly != true
+                || status is StatusCodes.Status401Unauthorized or StatusCodes.Status403Forbidden))
             {
                 string actor = AuditRequestDetails.ChooseActor(context.Items[AuditRequestDetails.LoginNameKey] as string,
                     context.User.Identity?.Name);
