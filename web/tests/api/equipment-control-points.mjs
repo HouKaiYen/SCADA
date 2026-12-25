@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { entry, nextMinute, siteTime } from './schedule-fixtures.mjs';
+import { releaseEndpoint } from './modbus-slave.mjs';
 
 /** 會記錄寫入的 Modbus TCP 從站（站號 1）：支援讀 Coil／暫存器與寫單一 Coil、單一暫存器、多個暫存器。 */
 export function startSlave() {
@@ -78,6 +79,7 @@ export async function verifyEquipmentPointControl(client, url, administrator) {
     const site = await (await send('GET', '/api/site/configuration')).json();
     const page = site.subsystems.find(item => item.id === 'hvac').pageIds[0];
 
+    await releaseEndpoint(client, slave.server.address().port);
     const { rows: [link] } = await client.query(`
       INSERT INTO scada_modbus_connections (id, transport, host, port, timeout_ms, retries)
       VALUES (gen_random_uuid(), 'tcp', '127.0.0.1', $1, 500, 0) RETURNING id`, [slave.server.address().port]);
