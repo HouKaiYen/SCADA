@@ -1,0 +1,194 @@
+using System.Globalization;
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Scada.Server.Database;
+using Scada.Server.Modules.Site;
+
+namespace Scada.Server.Modules.ConfigVersions;
+
+/// <summary>
+/// 專案檔：把一個設定版本連同平面圖存成 ZIP，供另一台主機匯入成版本後退回。內容只在記憶體中檢查，不解壓到磁碟；
+/// 清單以外的項目、檢查碼不符、缺少資料表或圖檔時整份拒絕。檔案不含密碼。
+/// </summary>
+internal sealed class ProjectFile(ScadaDbContext database)
+{
+    public const long MaxBytes = 1024L * 1024 * 1024;
+    private const int MaxContentBytes = 200 * 1024 * 1024;
+    private const int MaxManifestBytes = 1024 * 1024;
+    private const string Format = "scada-project";
+    private const int FormatVersion = 1;
+    private const string ManifestEntry = "manifest.json";
+    private const string ContentEntry = "content.json";
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+
+    internal sealed record Manifest(string? Format, int FormatVersion, string? Name, string? Note, string? SavedBy,
+        DateTime SavedAt, string? Structure, string? ContentSha256, Plan[]? Plans);
+
+    internal sealed record Plan(Guid Id, string? Name, string? Sha256);
+
+    internal sealed record Contents(Manifest Manifest, string Content, SitePlan[] Plans);
+
+    private static string PlanEntry(Guid id) => $"plans/{id}";
+
+    /// <summary>寫成暫存檔後回傳可讀取的串流，關閉時自動刪除；版本不存在時為 null。</summary>
+    public async Task<(string Name, Stream File)?> WriteAsync(Guid versionId, CancellationToken token)
+    {
+        ConfigVersion? version = await database.Set<ConfigVersion>().AsNoTracking()
+            .SingleOrDefaultAsync(item => item.Id == versionId, token);
+        if (version is null)
+        {
+            return null;
+        }
+
+        FileStream file = new(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()), FileMode.CreateNew,
+            FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.DeleteOnClose | FileOptions.Asynchronous);
+        try
+        {
+            await WriteAsync(file, version, token);
+            file.Position = 0;
+        }
+        catch
+        {
+            await file.DisposeAsync();
+            throw;
+        }
+
+        string date = version.SavedAt.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+        string name = string.Join('_', version.Name.Split(Path.GetInvalidFileNameChars()));
+        return ($"SCADA專案-{name}-{date}.zip", file);
+    }
+
+    private async Task WriteAsync(FileStream file, ConfigVersion version, CancellationToken token)
+    {
+        await using ZipArchive archive = new(file, ZipArchiveMode.Create, leaveOpen: true);
+        byte[] content = JsonSerializer.SerializeToUtf8Bytes(JsonElement.Parse(version.Content));
+        await AddAsync(archive, ContentEntry, content, CompressionLevel.Optimal, token);
+        List<Plan> plans = [];
+        Guid[] used = await database.Set<ConfigVersionPlan>().Where(item => item.VersionId == version.Id)
+            .Select(item => item.PlanId).ToArrayAsync(token);
+        foreach (Guid id in used)
+        {
+            // 一次只讀一張，避免全部圖檔同時在記憶體
+            SitePlan plan = await database.Set<SitePlan>().AsNoTracking().SingleAsync(item => item.Id == id, token);
+            await AddAsync(archive, PlanEntry(id), plan.Content, CompressionLevel.NoCompression, token);
+            plans.Add(new Plan(id, plan.Name, Hash(plan.Content)));
+        }
+
+        Manifest manifest = new(Format, FormatVersion, version.Name, version.Note, version.SavedBy, version.SavedAt,
+            version.Structure, Hash(content), [.. plans]);
+        await AddAsync(archive, ManifestEntry, JsonSerializer.SerializeToUtf8Bytes(manifest, Json), CompressionLevel.Optimal, token);
+    }
+
+    /// <summary>讀取並檢查專案檔；不是專案檔、損壞或內容不完整時為 null。</summary>
+    public static async Task<Contents?> ReadAsync(Stream stream, DateTimeOffset now, CancellationToken token)
+    {
+        try
+        {
+            await using ZipArchive archive = new(stream, ZipArchiveMode.Read);
+            byte[] manifestBytes = await ReadAsync(archive, ManifestEntry, MaxManifestBytes, token);
+            if (JsonSerializer.Deserialize<Manifest>(manifestBytes, Json) is not
+                { Format: Format, FormatVersion: FormatVersion, Name.Length: > 0, Structure: not null, Plans: { } plans } manifest)
+            {
+                return null;
+            }
+
+            HashSet<string> expected = [ManifestEntry, ContentEntry, .. plans.Select(plan => PlanEntry(plan.Id))];
+            if (archive.Entries.Count != expected.Count || !archive.Entries.All(entry => expected.Contains(entry.FullName)))
+            {
+                return null;
+            }
+
+            byte[] content = await ReadAsync(archive, ContentEntry, MaxContentBytes, token);
+            if (Hash(content) != manifest.ContentSha256 || PlansOf(content) is not { } used
+                || !used.SetEquals(plans.Select(plan => plan.Id)))
+            {
+                return null;
+            }
+
+            List<SitePlan> images = [];
+            foreach (Plan plan in plans)
+            {
+                byte[] image = await ReadAsync(archive, PlanEntry(plan.Id), SitePlanService.MaxBytes, token);
+                if (Hash(image) != plan.Sha256 || PlanImage.Read(image) is not { } read)
+                {
+                    return null;
+                }
+
+                images.Add(new SitePlan(plan.Id, plan.Name is { Length: > 0 and <= 255 } name ? name : "plan", read.MediaType,
+                    read.Width, read.Height, image, now));
+            }
+
+            return new Contents(manifest, System.Text.Encoding.UTF8.GetString(content), [.. images]);
+        }
+        catch (Exception error) when (error is InvalidDataException or JsonException or EndOfStreamException
+            or ArgumentOutOfRangeException)
+        {
+            // 檔案損壞時，上傳串流在定位超出檔尾會丟出 ArgumentOutOfRangeException
+            return null;
+        }
+    }
+
+    /// <summary>內容須剛好包含每張設定資料表；回傳頁面用到的平面圖，格式不符時為 null。</summary>
+    private static HashSet<Guid>? PlansOf(byte[] content)
+    {
+        using JsonDocument document = JsonDocument.Parse(content);
+        if (document.RootElement.ValueKind != JsonValueKind.Object
+            || !document.RootElement.EnumerateObject().Select(table => table.Name).Order()
+                .SequenceEqual(ConfigTables.Included.Order())
+            || document.RootElement.EnumerateObject().Any(table => table.Value.ValueKind != JsonValueKind.Array
+                || table.Value.EnumerateArray().Any(row => row.ValueKind != JsonValueKind.Object)))
+        {
+            return null;
+        }
+
+        HashSet<Guid> used = [];
+        foreach (JsonElement page in document.RootElement.GetProperty("site_pages").EnumerateArray())
+        {
+            if (!page.TryGetProperty("plan_id", out JsonElement plan) || plan.ValueKind == JsonValueKind.Null)
+            {
+                continue;
+            }
+
+            if (plan.ValueKind != JsonValueKind.String || !plan.TryGetGuid(out Guid id))
+            {
+                return null;
+            }
+
+            used.Add(id);
+        }
+
+        return used;
+    }
+
+    private static async Task AddAsync(ZipArchive archive, string name, byte[] content, CompressionLevel level,
+        CancellationToken token)
+    {
+        await using Stream entry = await archive.CreateEntry(name, level).OpenAsync(token);
+        await entry.WriteAsync(content, token);
+    }
+
+    /// <summary>讀出一個項目；實際解開的大小超過上限就停止，不信任檔案自稱的大小。</summary>
+    private static async Task<byte[]> ReadAsync(ZipArchive archive, string name, int limit, CancellationToken token)
+    {
+        ZipArchiveEntry entry = archive.GetEntry(name) ?? throw new InvalidDataException($"Missing {name}.");
+        await using Stream source = await entry.OpenAsync(token);
+        using MemoryStream content = new();
+        byte[] buffer = new byte[81920];
+        int read;
+        while ((read = await source.ReadAsync(buffer, token)) > 0)
+        {
+            if (content.Length + read > limit)
+            {
+                throw new InvalidDataException($"{name} is too large.");
+            }
+
+            content.Write(buffer, 0, read);
+        }
+
+        return content.ToArray();
+    }
+
+    private static string Hash(byte[] content) => Convert.ToHexStringLower(SHA256.HashData(content));
+}

@@ -140,6 +140,8 @@ const operationNames: Record<string, string> = {
   'camera.save': '攝影機儲存',
   'config.version.create': '設定版本儲存',
   'config.version.delete': '設定版本刪除',
+  'config.version.export': '專案檔匯出',
+  'config.version.import': '專案檔匯入',
   'config.restore': '設定版本退回',
   'camera.delete': '攝影機刪除',
   'camera.preview': '影像來源預覽',

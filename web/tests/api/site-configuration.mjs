@@ -233,7 +233,7 @@ export async function verifySiteConfiguration(url, administrator, client) {
   return { pages: { b1, f1 } };
 }
 
-function makePng(width, height) {
+export function makePng(width, height) {
   const chunk = (type, data) => {
     const body = Buffer.concat([Buffer.from(type), data]);
     const length = Buffer.alloc(4);

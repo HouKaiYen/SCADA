@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { energyContext } from './energy-context.mjs';
+import { createHash } from 'node:crypto';
+import { makePng } from './site-configuration.mjs';
+import { readZip, writeZip } from './zip.mjs';
 import { addConnection, addModule, waitFor } from './modbus-slave.mjs';
 
 const versionsPath = '/api/config/versions';
@@ -12,6 +15,8 @@ const runtimeTables = new Set([
   'scada_demand_simulation_runs', 'scada_equipment_control_audit', 'scada_equipment_schedule_runs',
   'scada_meter_comparison_subjects', 'scada_meter_comparisons', 'scada_offline_license', 'scada_point_arming',
   'scada_point_binding_changes', 'scada_point_samples', 'scada_virtual_button_states',
+  // 圖檔內容不會改變，版本只記錄用到哪幾張
+  'scada_config_version_plans', 'site_plans',
 ]);
 
 /** 全部工程設定資料表的內容（不含修訂號），用來確認退回前後完全相同。 */
@@ -49,6 +54,92 @@ async function verifyConfigVersions(client, url, administrator) {
   const restore = versionId => send('POST', restorationsPath, { versionId });
   const connections = [];
   const { rows: earlier } = await client.query('SELECT id FROM scada_config_versions');
+  const importFile = (bytes, cookie = administrator) => {
+    const form = new FormData();
+    form.append('file', new Blob([bytes], { type: 'application/zip' }), '案場.zip');
+    return fetch(url + '/api/config/version-imports', { method: 'POST', headers: { Cookie: cookie }, body: form });
+  };
+
+  // 專案檔：版本連同平面圖匯出，換主機後匯入再退回
+  async function verifyProjectFiles() {
+    const operator = await createUser('project-viewer', [{ id: 'energy', actions: ['view'] }]);
+    const site = await read('/api/site/configuration');
+    const form = new FormData();
+    const image = makePng(48, 24);
+    form.append('file', new Blob([image], { type: 'image/png' }), 'CV 平面圖.png');
+    const plan = await ok(await fetch(url + '/api/site/plans', { method: 'POST', headers: { Cookie: administrator }, body: form }), 201);
+    const page = { id: crypto.randomUUID(), name: 'CV 專案頁', planId: plan.id };
+    const input = pages => ({ pages, subsystems: site.subsystems
+      .filter(item => item.enabled || item.pageIds.length > 0)
+      .map(({ id, enabled, pageIds }) => ({ id, enabled, pageIds })) });
+    const saveSite = async pages => ok(await send('PUT', '/api/site/configuration',
+      { ...input(pages), revision: (await read('/api/site/configuration')).revision }));
+    await saveSite([...site.pages, page]);
+    const version = await save('含平面圖');
+    const original = await configuration(client);
+
+    await status(403, await send('GET', `${versionsPath}/${version.id}/file`, undefined, operator));
+    await status(404, await send('GET', `${versionsPath}/${crypto.randomUUID()}/file`));
+    const exported = await status(200, await send('GET', `${versionsPath}/${version.id}/file`));
+    assert.equal(exported.headers.get('content-type'), 'application/zip');
+    assert.match(decodeURIComponent(exported.headers.get('content-disposition')), /含平面圖.*\.zip/);
+    const file = Buffer.from(await exported.arrayBuffer());
+    const entries = readZip(file);
+    const used = new Set([...site.pages, page].map(item => item.planId).filter(Boolean));
+    assert.deepEqual([...entries.keys()].sort(), ['content.json', 'manifest.json', ...[...used].map(id => `plans/${id}`)].sort());
+    assert.deepEqual(entries.get(`plans/${plan.id}`), image);
+    assert.ok(!/protected_password|password_hash/.test(entries.get('content.json').toString()), '專案檔不可含密碼');
+
+    // 版本用到的圖檔不會被清掉
+    await saveSite(site.pages);
+    await client.query(`UPDATE site_plans SET created_at = now() - interval '2 days' WHERE id = $1`, [plan.id]);
+    await saveSite(site.pages);
+    const stored = async () => (await client.query('SELECT content FROM site_plans WHERE id = $1', [plan.id])).rows[0]?.content;
+    assert.ok(await stored(), '版本用到的平面圖要保留');
+
+    // 損壞、不相容或內容不符的檔案一律拒絕，版本與設定不變
+    const before = [await configuration(client), await read(versionsPath)];
+    const repack = changes => {
+      const next = new Map(entries);
+      for (const [name, value] of Object.entries(changes)) if (value === null) next.delete(name); else next.set(name, Buffer.from(value));
+      return writeZip(next);
+    };
+    const manifest = JSON.parse(entries.get('manifest.json'));
+    const manifested = (changes, more = {}) => repack({ 'manifest.json': JSON.stringify({ ...manifest, ...changes }), ...more });
+    const partial = JSON.stringify({ site_pages: [] });
+    for (const [reason, bytes, code] of [
+      ['不是壓縮檔', Buffer.from('not a zip'), 400],
+      ['截斷', file.subarray(0, file.length - 200), 400],
+      ['缺少說明', repack({ 'manifest.json': null }), 400],
+      ['內容被改過', repack({ 'content.json': '{}' }), 400],
+      ['缺資料表', manifested({ contentSha256: createHash('sha256').update(partial).digest('hex') }, { 'content.json': partial }), 400],
+      ['缺圖檔', repack({ [`plans/${plan.id}`]: null }), 400],
+      ['圖檔不是圖片', manifested({ plans: manifest.plans.map(item => ({ ...item, sha256: createHash('sha256').update('x').digest('hex') })) },
+        { [`plans/${plan.id}`]: 'x' }), 400],
+      ['多出路徑', repack({ '../evil.txt': 'x' }), 400],
+      ['其他軟體版本', manifested({ structure: 'other' }), 409],
+    ]) {
+      const response = await importFile(bytes);
+      assert.equal(response.status, code, reason + ' ' + await response.text());
+    }
+    await status(403, await importFile(file, operator));
+    assert.deepEqual([await configuration(client), await read(versionsPath)], before);
+    console.log('PASS: config-versions / damaged, altered or incompatible project files are refused without changes');
+
+    // 換主機：沒有這個版本，也沒有這張圖
+    await status(204, await send('DELETE', `${versionsPath}/${version.id}`));
+    await saveSite(site.pages);
+    assert.equal(await stored(), undefined, '沒有版本使用的舊圖會被清除');
+    const imported = await ok(await importFile(file), 201);
+    created.push(imported.id);
+    assert.deepEqual([imported.name, imported.kind, imported.compatible], ['含平面圖', 'manual', true]);
+    await ok(await restore(imported.id));
+    assert.deepEqual(await configuration(client), original);
+    assert.deepEqual(await stored(), image);
+    await saveSite(site.pages);
+    console.log('PASS: config-versions / a version exported to a file can be imported and restored with its plans');
+  }
+
   try {
     // 準備一台有點位、警報與讀值的設備
     connections.push(await addConnection(client, 1, 300));
@@ -148,9 +239,13 @@ async function verifyConfigVersions(client, url, administrator) {
     await status(404, await send('DELETE', `${versionsPath}/${stage.id}`));
     console.log('PASS: config-versions / automatic versions are limited to 20 and manual versions stay until deleted');
 
+    await verifyProjectFiles();
+
     const audit = await read('/api/audit?limit=200');
     for (const [operation, outcome] of [['config.version.create', '201'], ['config.version.create', '403'],
-      ['config.version.delete', '204'], ['config.restore', '200'], ['config.restore', '403'], ['config.restore', '409']]) {
+      ['config.version.delete', '204'], ['config.restore', '200'], ['config.restore', '403'], ['config.restore', '409'],
+      ['config.version.export', '200'], ['config.version.export', '403'], ['config.version.import', '201'],
+      ['config.version.import', '400'], ['config.version.import', '403']]) {
       assert.ok(audit.some(event => event.operation === operation && event.outcome === outcome), `${operation} ${outcome}`);
     }
     console.log('PASS: config-versions / saving and restoring are audited, including rejections');

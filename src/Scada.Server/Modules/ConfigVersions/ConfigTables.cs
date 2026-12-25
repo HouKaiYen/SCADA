@@ -9,7 +9,7 @@ internal static class ConfigTables
     public static readonly string[] Included =
     [
         // 案場
-        "site_configuration", "site_internal_networks", "site_plans", "site_pages", "site_subsystems", "site_subsystem_pages",
+        "site_configuration", "site_internal_networks", "site_pages", "site_subsystems", "site_subsystem_pages",
         // 通訊與位址
         "scada_modbus_connections", "scada_devices", "scada_modbus_devices", "scada_bacnet_devices", "scada_points",
         "scada_modbus_points", "scada_bacnet_points", "scada_point_bindings", "scada_point_decoding",
@@ -46,6 +46,8 @@ internal static class ConfigTables
         ["scada_offline_license"] = "授權",
         ["scada_device_categories"] = "系統內建清單",
         ["scada_config_versions"] = "版本本身",
+        ["scada_config_version_plans"] = "版本本身",
+        ["site_plans"] = "圖檔上傳後不會改變，版本只記錄用到哪幾張並保留圖檔",
         ["scada_audit_events"] = "稽核紀錄",
         ["scada_point_samples"] = "歷史讀值",
         ["scada_point_binding_changes"] = "變更紀錄",

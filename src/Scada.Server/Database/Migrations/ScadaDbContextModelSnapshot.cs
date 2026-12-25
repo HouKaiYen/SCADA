@@ -1287,6 +1287,30 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.ConfigVersions.ConfigVersionPlan", b =>
+                {
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("version_id")
+                        .HasComment("版本識別碼");
+
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("plan_id")
+                        .HasComment("平面圖識別碼");
+
+                    b.HasKey("VersionId", "PlanId")
+                        .HasName("pk_config_version_plans");
+
+                    b.HasIndex("PlanId")
+                        .HasDatabaseName("ix_config_version_plans_plan");
+
+                    b.ToTable("scada_config_version_plans", null, t =>
+                        {
+                            t.HasComment("工程設定版本用到的平面圖，使圖檔保留到版本刪除");
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Energy.DemandSheddingActiveStage", b =>
                 {
                     b.Property<int>("Stage")
@@ -3988,6 +4012,23 @@ namespace Scada.Server.Database.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_elevator_cameras_equipment");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.ConfigVersions.ConfigVersionPlan", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Site.SitePlan", null)
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_config_version_plans_plan");
+
+                    b.HasOne("Scada.Server.Modules.ConfigVersions.ConfigVersion", null)
+                        .WithMany()
+                        .HasForeignKey("VersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_config_version_plans_version");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Energy.DemandSheddingActiveStage", b =>

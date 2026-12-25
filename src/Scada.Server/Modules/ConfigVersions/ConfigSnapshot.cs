@@ -32,6 +32,10 @@ internal sealed class ConfigSnapshot(ScadaDbContext database)
         await database.SaveChangesAsync(token);
         await UseVersionAsync(version.Id, token);
         await database.Database.ExecuteSqlRawAsync(Export, token);
+        await database.Database.ExecuteSqlAsync($"""
+            INSERT INTO scada_config_version_plans (version_id, plan_id)
+            SELECT DISTINCT {version.Id}::uuid, plan_id FROM site_pages WHERE plan_id IS NOT NULL
+            """, token);
         await transaction.CommitAsync(token);
         database.ChangeTracker.Clear();
     }
