@@ -10,7 +10,8 @@ namespace Scada.Server.Modules.Acquisition.Bacnet;
 [Controller]
 [Route("api/acquisition")]
 [Authorize(Policy = AccountsModule.Import)]
-internal sealed class BacnetConfigurationController(BacnetConfigurationService configuration) : ControllerBase
+internal sealed class BacnetConfigurationController(
+    BacnetConfigurationService configuration, BacnetReadingsService readings) : ControllerBase
 {
     [HttpGet("bacnet-devices")]
     public Task<IResult> ListAsync(CancellationToken token)
@@ -39,6 +40,13 @@ internal sealed class BacnetConfigurationController(BacnetConfigurationService c
     public Task<IResult> DeleteDeviceAsync([FromRoute] Guid id, CancellationToken token)
     {
         return configuration.DeleteDeviceAsync(id, token).ToHttpAsync();
+    }
+
+    /// <summary>設備所有物件目前的讀值快照。</summary>
+    [HttpGet("bacnet-devices/{id:guid}/readings")]
+    public Task<IResult> ReadingsAsync([FromRoute] Guid id, CancellationToken token)
+    {
+        return readings.ReadingsAsync(id, token).ToHttpAsync();
     }
 
     [HttpGet("bacnet-devices/{id:guid}/objects")]

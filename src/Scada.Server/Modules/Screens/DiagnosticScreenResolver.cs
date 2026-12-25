@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Accounts;
+using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition.Modbus;
 
 namespace Scada.Server.Modules.Screens;
@@ -21,7 +22,8 @@ internal sealed class DiagnosticScreenResolver(ScadaDbContext database) : IScree
             return null;
         }
 
-        int existing = await database.Set<ModbusDevice>().CountAsync(device => modules.Contains(device.DeviceId), token);
+        int existing = await database.Set<ModbusDevice>().CountAsync(device => modules.Contains(device.DeviceId), token)
+            + await database.Set<BacnetDevice>().CountAsync(device => modules.Contains(device.DeviceId), token);
         return existing == modules.Count ? [] : null;
     }
 }

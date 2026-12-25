@@ -35,15 +35,17 @@ const record = (value: unknown): Record<string, unknown> =>
 const readingOf = (value: unknown, fault: unknown): AddressReading =>
   typeof value === 'number' ? { value } : { fault: fault as ReadFault };
 
-/** 模組全部位址的快照。 */
+/** Modbus 模組全部位址，或 BACnet 設備全部物件的快照。 */
 export async function loadModuleReadings(
   moduleId: string,
+  bacnet = false,
   client: Client = api,
 ): Promise<ModuleReadings> {
+  const params = { path: { id: moduleId } };
   const rows: unknown = await send(
-    client.GET('/api/acquisition/modules/{id}/readings', {
-      params: { path: { id: moduleId } },
-    }),
+    bacnet
+      ? client.GET('/api/acquisition/bacnet-devices/{id}/readings', { params })
+      : client.GET('/api/acquisition/modules/{id}/readings', { params }),
   );
   return Object.fromEntries(
     (Array.isArray(rows) ? rows : []).map(record).map((item) => [

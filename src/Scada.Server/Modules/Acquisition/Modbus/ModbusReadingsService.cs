@@ -12,7 +12,7 @@ namespace Scada.Server.Modules.Acquisition.Modbus;
 /// 結果只回傳，不寫入樣本、不改點位品質、通訊狀態或額度。
 /// </summary>
 internal sealed class ModbusReadingsService(
-    ScadaDbContext database, ModbusDriver modbus, RawReadingCache cache, TimeProvider clock)
+    ScadaDbContext database, ModbusDriver modbus, RawReadingCache cache, TimeProvider clock) : IModuleReadings
 {
     /// <summary>一次診斷讀取最多合併的相鄰位址數（模組各自的區塊大小設定於範本匯入功能完成後改用）。</summary>
     internal const int BlockSize = 16;
@@ -43,6 +43,13 @@ internal sealed class ModbusReadingsService(
         return await ModuleAsync(moduleId, area, offset, count, token) is { } readings
             ? OperationResult.Completed(readings)
             : OperationResult.Missing;
+    }
+
+    public async Task<IReadOnlyList<AddressReading>?> ReadAsync(Guid moduleId, CancellationToken token)
+    {
+        IReadOnlyList<Reading>? readings = await ModuleAsync(moduleId, null, null, null, token);
+        return readings?.Where(item => item.AddressId is not null)
+            .Select(item => new AddressReading(item.AddressId!.Value, item.Value, item.Fault)).ToArray();
     }
 
     /// <summary>模組全部位址或指定區段的原始值；模組不存在時回傳 null。參數須已驗證。</summary>
@@ -76,7 +83,7 @@ internal sealed class ModbusReadingsService(
             {
                 results[(slot.Area, slot.Offset)] = cached.Failure is { } failed
                     ? Fault(slot, cached.ReadAt, ReadingFault.From(failed).Kind, ReadingFault.From(failed).Code)
-                    : Value(slot, cached.ReadAt, cached.Value!.Value);
+                    : Value(slot, cached.ReadAt, (int)cached.Value!.Value);
             }
             else
             {

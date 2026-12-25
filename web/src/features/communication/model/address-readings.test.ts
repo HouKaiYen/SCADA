@@ -42,6 +42,11 @@ describe('原始值文字', () => {
     expect(faultText({ kind: 'timeout' })).toBe('逾時未回應');
     expect(faultText({ kind: 'offline' })).toBe('模組離線');
     expect(faultText({ kind: 'disabled' })).toBe('已停用');
+    expect(faultText({ kind: 'deviceError' })).toBe('設備回應錯誤');
+    // BACnet 的 7.23 以 32 位元浮點數傳回
+    expect(
+      readingText({ area: 'analogInput' }, { value: 7.230000019073486 }),
+    ).toBe('7.23');
   });
 });
 

@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 namespace Scada.Server.Modules.Acquisition.Modbus;
 
 /// <summary>採集最近一次對某位址讀到的原始值或失敗原因。</summary>
-internal sealed record RawReading(string Area, int Address, DateTime ReadAt, int? Value, ModbusFailure? Failure);
+internal sealed record RawReading(string Area, int Address, DateTime ReadAt, double? Value, ModbusFailure? Failure);
 
 /// <summary>
 /// 採集快取：保存各已啟用位址最近一次的原始讀取結果（只在記憶體，不寫入資料庫），

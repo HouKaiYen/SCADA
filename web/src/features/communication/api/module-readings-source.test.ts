@@ -27,7 +27,9 @@ describe('位址原始值快照與推送', () => {
         response: new Response(),
       }),
     );
-    const readings = await loadModuleReadings('m1', { GET } as never);
+    const readings = await loadModuleReadings('m1', false, {
+      GET,
+    } as never);
     expect(GET).toHaveBeenCalledWith('/api/acquisition/modules/{id}/readings', {
       params: { path: { id: 'm1' } },
     });
@@ -67,4 +69,20 @@ describe('位址原始值快照與推送', () => {
       'diagnostic:b,c,d,e',
     );
   });
+});
+
+it('BACnet 設備的物件讀值由設備的路徑取得', async () => {
+  const requested: string[] = [];
+  const client = {
+    GET: (path: string) => {
+      requested.push(path);
+      return Promise.resolve({
+        data: [{ addressId: 'o1', readAt: '2026-12-25T01:00:00Z', value: 7.5 }],
+        response: new Response(null, { status: 200 }),
+      });
+    },
+  };
+  const readings = await loadModuleReadings('b1', true, client as never);
+  expect(requested).toEqual(['/api/acquisition/bacnet-devices/{id}/readings']);
+  expect(readings.o1?.reading).toEqual({ value: 7.5 });
 });

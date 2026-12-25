@@ -2,8 +2,12 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO.BACnet;
 using System.Net;
 using System.Net.Sockets;
+using Scada.Server.Modules.Acquisition.Modbus;
 
 namespace Scada.Server.Modules.Acquisition.Bacnet;
+
+/// <summary>一次物件讀取的結果；失敗時沒有值，帶原因與原始錯誤。</summary>
+internal readonly record struct BacnetRead(double? Value, ModbusFailure? Failure, Exception? Error);
 
 [SuppressMessage("Performance", "CA1822", Justification = "以 DI 注入的通訊驅動，保留執行個體方法以便替換與測試")]
 internal sealed class BacnetDriver
@@ -30,6 +34,27 @@ internal sealed class BacnetDriver
         return number is double value && double.IsFinite(value)
             ? value
             : throw new InvalidDataException("The BACnet/IP property did not contain a finite scalar.");
+    }
+
+    /// <summary>讀取物件；設備沒回應、連不上或回應錯誤時回傳原因，不拋出例外。</summary>
+    public BacnetRead TryRead(BacnetDevice device, BacnetPoint point, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return new BacnetRead(Read(device, point, cancellationToken), null, null);
+        }
+        // 套件以 Exception 本身回報設備的錯誤回應
+        catch (Exception error) when (error is IOException or SocketException or TimeoutException or InvalidDataException
+            || error.GetType() == typeof(Exception))
+        {
+            string kind = error switch
+            {
+                TimeoutException => ModbusFailure.Timeout,
+                IOException or SocketException => ModbusFailure.ConnectionFailed,
+                _ => ModbusFailure.DeviceError
+            };
+            return new BacnetRead(null, new ModbusFailure(kind, null), error);
+        }
     }
 
     public void Write(BacnetDevice device, BacnetPoint point, BacnetValue value, byte? priority,

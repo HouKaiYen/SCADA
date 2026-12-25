@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.SignalR;
 using Scada.Server.Modules.Accounts;
+using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.Screens;
 using Connection = Scada.Server.Modules.Realtime.RealtimeSubscriptions.Connection;
@@ -8,7 +9,7 @@ using Connection = Scada.Server.Modules.Realtime.RealtimeSubscriptions.Connectio
 namespace Scada.Server.Modules.Realtime;
 
 /// <summary>
-/// 有連線訂閱 <c>diagnostic:</c> 畫面時，每 3 秒讀取訂閱中模組的位址原始值（未啟用位址做診斷讀取、
+/// 有連線訂閱 <c>diagnostic:</c> 畫面時，每 3 秒讀取訂閱中模組與 BACnet 設備的位址原始值（未啟用位址做診斷讀取、
 /// 已啟用位址取採集快取），只把該連線尚未收到或有變化的位址以 <c>ModuleReadingsChanged</c> 推送。
 /// 沒有訂閱者時不讀取設備。
 /// </summary>
@@ -20,7 +21,7 @@ internal sealed partial class DiagnosticWorker(IHubContext<RealtimeHub> hub, Rea
 
     private sealed record Change(
         Guid AddressId,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Value,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Value,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ReadingFault? Fault);
 
     private readonly Dictionary<string, (Connection Connection, Dictionary<Guid, Change> Addresses)> sent = [];
@@ -79,14 +80,18 @@ internal sealed partial class DiagnosticWorker(IHubContext<RealtimeHub> hub, Rea
     private async Task PublishModuleAsync(Guid module, Viewer[] watching, CancellationToken token)
     {
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
-        ModbusReadingsService service = scope.ServiceProvider.GetRequiredService<ModbusReadingsService>();
-        if (await service.ModuleAsync(module, null, null, null, token) is not { } readings)
+        IReadOnlyList<AddressReading>? readings = null;
+        foreach (IModuleReadings source in scope.ServiceProvider.GetServices<IModuleReadings>())
+        {
+            readings ??= await source.ReadAsync(module, token);
+        }
+
+        if (readings is null)
         {
             return;
         }
 
-        Change[] current = [.. readings.Where(reading => reading.AddressId is not null)
-            .Select(reading => new Change(reading.AddressId!.Value, reading.Value, reading.Fault))];
+        Change[] current = [.. readings.Select(reading => new Change(reading.AddressId, reading.Value, reading.Fault))];
         DateTime readAt = clock.GetUtcNow().UtcDateTime;
         foreach (Viewer viewer in watching)
         {

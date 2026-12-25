@@ -174,7 +174,7 @@ internal sealed partial class SamplingWorker(
             if (!fresh.Contains(pointId)) continue;
             AddressRead read = latest[pointId];
             rawReadings.Record(pointId, new RawReading(target.Point.Area, target.Point.Address, read.ReadAt,
-                (int?)read.Value, read.Failure));
+                read.Value, read.Failure));
             Outcome(target.Device.DeviceId, read.Failure);
         }
         foreach (BacnetTarget target in bacnetTargets)
@@ -187,7 +187,11 @@ internal sealed partial class SamplingWorker(
             }
 
             RecordLatest(pointId, target.Previous);
-            if (fresh.Contains(pointId)) Outcome(target.Device.DeviceId, latest[pointId].Failure);
+            if (!fresh.Contains(pointId)) continue;
+            AddressRead read = latest[pointId];
+            rawReadings.Record(pointId, new RawReading(
+                target.Point.Area(), target.Point.ObjectInstance, read.ReadAt, read.Value, read.Failure));
+            Outcome(target.Device.DeviceId, read.Failure);
         }
 
         DateTime finishedAt = clock.GetUtcNow().UtcDateTime;
@@ -197,7 +201,8 @@ internal sealed partial class SamplingWorker(
         }
         health.Forget([.. modbusTargets.Select(target => target.Device.DeviceId)
             .Concat(bacnetTargets.Select(target => target.Device.DeviceId)).Distinct()]);
-        rawReadings.Forget(modbusTargets.Select(target => target.Point.PointId).ToHashSet());
+        rawReadings.Forget(modbusTargets.Select(target => target.Point.PointId)
+            .Concat(bacnetTargets.Select(target => target.Point.PointId)).ToHashSet());
 
         List<DerivedTarget> derived = await (
             from configuration in database.Set<PointDecodingConfiguration>()
@@ -359,24 +364,13 @@ internal sealed partial class SamplingWorker(
         List<AddressRead> results = new(targets.Count);
         foreach (BacnetTarget target in targets)
         {
-            double? value = null;
-            ModbusFailure? failure = null;
-            try
+            BacnetRead read = bacnet.TryRead(target.Device, target.Point, cancellationToken);
+            if (read.Error is { } error)
             {
-                value = bacnet.Read(target.Device, target.Point, cancellationToken);
-            }
-            catch (Exception error) when (error is IOException or SocketException or TimeoutException or InvalidDataException
-                || error.GetType() == typeof(Exception))
-            {
-                failure = new ModbusFailure(error switch
-                {
-                    TimeoutException => ModbusFailure.Timeout,
-                    IOException or SocketException => ModbusFailure.ConnectionFailed,
-                    _ => ModbusFailure.DeviceError
-                }, null);
                 LogBacnetReadFailed(logger, error, target.Point.PointId);
             }
-            results.Add(new AddressRead(target.Point.PointId, target.Settings, value, failure, clock.GetUtcNow().UtcDateTime));
+            results.Add(new AddressRead(
+                target.Point.PointId, target.Settings, read.Value, read.Failure, clock.GetUtcNow().UtcDateTime));
         }
         return results;
     }

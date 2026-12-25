@@ -86,24 +86,20 @@ export function DiagnosticReadingsProvider({
   );
 }
 
-/** 一個模組位址表的原始值：快照加即時推送。moduleId 為 null（BACnet 設備）時沒有讀值。 */
-export function useModuleReadings(moduleId: string | null) {
+/** 一個模組位址表（或 BACnet 設備物件表）的原始值：快照加即時推送。 */
+export function useModuleReadings(moduleId: string, bacnet = false) {
   const { watch, open, pushed } = useContext(DiagnosticsContext);
-  useEffect(() => (moduleId ? watch(moduleId) : undefined), [moduleId, watch]);
+  useEffect(() => watch(moduleId), [moduleId, watch]);
   const query = useQuery({
     queryKey: [...readingsKey, moduleId],
-    queryFn: () => loadModuleReadings(moduleId!),
-    enabled: moduleId !== null,
+    queryFn: () => loadModuleReadings(moduleId, bacnet),
     gcTime: 0,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     retry: false,
   });
-  const merged = mergeReadings(
-    query.data ?? {},
-    (moduleId && pushed[moduleId]) || {},
-  );
-  const position = moduleId ? open.indexOf(moduleId) : -1;
+  const merged = mergeReadings(query.data ?? {}, pushed[moduleId] ?? {});
+  const position = open.indexOf(moduleId);
   return {
     readings: readingsOf(merged),
     readAt: lastReadAt(merged),

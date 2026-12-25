@@ -16,6 +16,9 @@ internal static class AcquisitionModule
         services.AddSingleton<BacnetDriver>();
         services.AddSingleton<RawReadingCache>();
         services.AddScoped<ModbusReadingsService>();
+        services.AddScoped<BacnetReadingsService>();
+        services.AddScoped<IModuleReadings>(provider => provider.GetRequiredService<ModbusReadingsService>());
+        services.AddScoped<IModuleReadings>(provider => provider.GetRequiredService<BacnetReadingsService>());
         services.AddScoped<PointDecodingService>();
         services.AddSingleton<IPointReader>(provider => provider.GetRequiredService<SimulatedPointDriver>());
         services.AddSingleton<SamplingProgress>();

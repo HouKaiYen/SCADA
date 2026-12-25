@@ -14,6 +14,9 @@ internal sealed record ReadingFault(string Kind, [property: JsonIgnore(Condition
     /// <summary>無法連到主機或序列埠。</summary>
     public const string Offline = "offline";
 
+    /// <summary>BACnet 設備回應錯誤或無法解讀的值，例如物件不存在。</summary>
+    public const string DeviceError = "deviceError";
+
     /// <summary>位址尚未建立（只有指定區段時會出現）。</summary>
     public const string NotCreated = "notCreated";
 
@@ -24,6 +27,7 @@ internal sealed record ReadingFault(string Kind, [property: JsonIgnore(Condition
     {
         ModbusFailure.ModbusException => new ReadingFault(Exception, failure.ExceptionCode),
         ModbusFailure.Timeout => new ReadingFault(Timeout),
+        ModbusFailure.DeviceError => new ReadingFault(DeviceError),
         _ => new ReadingFault(Offline)
     };
 }

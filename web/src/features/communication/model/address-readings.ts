@@ -13,6 +13,7 @@ export type ReadFault =
   | { readonly kind: 'timeout' }
   | { readonly kind: 'exception'; readonly code: number }
   | { readonly kind: 'offline' }
+  | { readonly kind: 'deviceError' }
   | { readonly kind: 'disabled' };
 
 /** 一個通訊位址最近一次的讀取結果：原始值（位元 0／1、暫存器 0–65535、BACnet 讀值）或失敗原因。 */
@@ -34,6 +35,8 @@ export function faultText(fault: ReadFault): string {
       return '逾時未回應';
     case 'offline':
       return '模組離線';
+    case 'deviceError':
+      return '設備回應錯誤';
     case 'disabled':
       return '已停用';
     case 'exception':
@@ -48,7 +51,8 @@ export function readingText(
 ): string {
   if ('fault' in reading) return faultText(reading.fault);
   if (isRegister(address.area)) return hex4(reading.value);
-  return String(reading.value);
+  // BACnet 數值為 32 位元浮點數，只有 7 位有效數字
+  return String(Number(reading.value.toPrecision(7)));
 }
 
 /** 換算表的四種順序組合。 */
