@@ -126,7 +126,7 @@
 }
 @media (max-width: 900px) {
   .accounts__layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .accounts__switches {

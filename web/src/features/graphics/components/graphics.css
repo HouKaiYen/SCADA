@@ -212,14 +212,12 @@
   .graphic-floor-rail {
     position: static;
     max-height: none;
-    overflow-x: auto;
   }
   .graphic-floor-rail h2 {
     display: none;
   }
   .graphic-floor-rail ul {
-    grid-auto-columns: minmax(48px, 1fr);
-    grid-auto-flow: column;
+    grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
   }
 }
 .pinned-card {
