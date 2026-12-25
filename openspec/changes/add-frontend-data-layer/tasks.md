@@ -31,7 +31,7 @@
 
 ## 4. 收尾
 
-- [ ] 4.1 移除剩餘的 `Preview` 命名與示範資料（`PreviewApp`、`preview-routes`、`demo*`），清除舊的 `scada-preview-*` 瀏覽器鍵；確認只剩使用者偏好留在瀏覽器。（2026-12-25 核對：命名已清理；不自動清除瀏覽器裡的 `scada-preview-*` 舊資料，使用者要求保留舊的連動設定；仍缺對講機平面圖的伺服器資料來源，`IntercomFloorPlan` 還是示範分機。）
+- [x] 4.1 移除剩餘的 `Preview` 命名與示範資料（`PreviewApp`、`preview-routes`、`demo*`），清除舊的 `scada-preview-*` 瀏覽器鍵；確認只剩使用者偏好留在瀏覽器。（監控的對講機頁已移除示範分機與模擬按鈕，與其他子系統相同顯示「設備與點位」的設備；圖例頁的示範保留。瀏覽器只剩使用者偏好；舊的連動設定依使用者要求保留、不自動清除。）
 - [ ] 4.2 執行 web 的 lint、typecheck、test、format、build、test:bdd 與 `dotnet build SCADA.slnx`、`dotnet test`、`openspec validate --all --strict`，全數通過。（2026-12-25 核對：本次未跑 test:bdd 與 dotnet，未勾。）
 
 ## Workflow follow-up

@@ -152,3 +152,56 @@ it('編輯圖控時顯示目前讀值，並隨即時推送更新', async () => {
   await waitFor(() => expect(snapshotReads).toBeGreaterThan(snapshots));
   expect(boardReads).toBe(boards);
 });
+
+it('頁面沒有對講機設備時不顯示示範的對講機與模擬按鈕', async () => {
+  server.use(
+    http.get('*/api/site/configuration', () =>
+      HttpResponse.json({
+        revision: 1,
+        plans: [],
+        pages: [{ id: 'f3', name: '3F', planId: null, kind: 'plan' }],
+        subsystems: [{ id: 'intercom', enabled: true, pageIds: ['f3'] }],
+      }),
+    ),
+    http.get('*/api/screens/:screen/snapshot', () =>
+      HttpResponse.json({
+        screen: 'page:intercom:f3',
+        equipment: [],
+        samples: [],
+        arming: [],
+      }),
+    ),
+    http.get('*/api/subsystem-graphics/intercom/pages/f3', () =>
+      HttpResponse.json({ version: 0, layout: {}, positions: {} }),
+    ),
+    http.get('*/api/subsystem-graphics/intercom/settings', () =>
+      HttpResponse.json({ revision: 0 }),
+    ),
+    http.get('*/api/capabilities', () => HttpResponse.json([])),
+    http.get('*/api/virtual-buttons', () => HttpResponse.json([])),
+  );
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  client.setQueryData(sessionQuery.queryKey, {
+    username: 'operator',
+    canControl: true,
+    canEngineer: false,
+    viewableSubsystems: null,
+  } as never);
+  await client.fetchQuery(siteQuery);
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <GraphicPage
+          subsystem={{ id: 'intercom', name: '對講機' } as never}
+          editing={false}
+        />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+
+  expect(await screen.findByText(/3F 還沒有平面圖/)).toBeTruthy();
+  expect(screen.queryByText('模擬緊急求救')).toBeNull();
+  expect(screen.queryByText(/梯廳對講機/)).toBeNull();
+});

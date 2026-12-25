@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import type {
   FloorPlanImage,
   AlarmAcknowledgement,
@@ -6,7 +6,6 @@ import type {
   FloorPoint,
 } from '@/shared/floor-plan';
 import { DevicePlan } from '@/features/graphics';
-import type { SitePage } from '@/features/site';
 import './intercom-floor-plan.css';
 
 const points: Omit<FloorPoint, 'level'>[] = [
@@ -57,15 +56,12 @@ const points: Omit<FloorPoint, 'level'>[] = [
   },
 ];
 
-function intercomDevice(
-  floor: SitePage,
-  alarm?: AlarmAcknowledgement,
-): FloorDevice {
+function intercomDevice(alarm?: AlarmAcknowledgement): FloorDevice {
   return {
     id: 'IC-01',
     label: '梯廳對講機',
     kind: 'intercom',
-    room: `${floor.name} 梯廳`,
+    room: '3F 梯廳',
     x: 50,
     y: 43,
     iconSource: 'device',
@@ -84,34 +80,16 @@ function intercomDevice(
   };
 }
 
-const demoFloor: SitePage = { id: '3F', name: '3F' };
-
-/** 對講機平面圖：警報時自動展開卡片並只列警報點位，確認後保留到復歸。 */
-export function IntercomFloorPlan({
-  floor = demoFloor,
-  image,
-  notice,
-}: {
-  floor?: SitePage;
-  image?: FloorPlanImage;
-  notice?: ReactNode;
-}) {
-  const [alarmByFloor, setAlarmByFloor] = useState<
-    Partial<Record<string, AlarmAcknowledgement>>
-  >({});
-  const alarm = alarmByFloor[floor.id];
-
-  function setAlarm(next?: AlarmAcknowledgement) {
-    setAlarmByFloor((current) => ({ ...current, [floor.id]: next }));
-  }
+/** 圖例頁的對講機示範：警報時自動展開卡片並只列警報點位，確認後保留到復歸。 */
+export function IntercomFloorPlan({ image }: { image?: FloorPlanImage }) {
+  const [alarm, setAlarm] = useState<AlarmAcknowledgement>();
 
   return (
     <div className="intercom-floor-plan">
       <DevicePlan
         image={image}
-        notice={notice}
-        devices={[intercomDevice(floor, alarm)]}
-        scope={floor.id}
+        devices={[intercomDevice(alarm)]}
+        scope="intercom-sample"
         onAcknowledge={() => setAlarm('acknowledged')}
       />
       <button

@@ -5,13 +5,11 @@ import { Fragment, useRef, useState, type ReactNode } from 'react';
 import { monitoringControlSummary } from '../control-summary';
 import {
   applyScreenChanges,
-  loadEquipmentData,
   pageScreensQuery,
   useServerEquipment,
 } from '@/features/equipment';
 import { useScreenSubscription } from '@/shared/realtime';
 import { sessionQuery } from '@/features/auth';
-import { IntercomFloorPlan } from '@/features/intercom';
 import { LightingEditor } from '@/features/lighting';
 import { VirtualButtonBar } from '@/features/automation';
 import { LightingGraphic } from '@/features/lighting';
@@ -132,11 +130,6 @@ function GraphicEditor({
     </section>
   );
 }
-
-const hasIntercom = (pageId: string) =>
-  loadEquipmentData().equipment.some(
-    (item) => item.subsystemId === 'intercom' && item.pageId === pageId,
-  );
 
 const pagesHref = '/engineering?step=pages';
 
@@ -416,15 +409,6 @@ function GraphicPages({
           notice={notice}
         />
       ),
-    );
-
-  // 尚未在「設備與點位」建立對講機的頁面，保留警報操作的示範
-  if (!editing && subsystem.id === 'intercom' && !hasIntercom(floor.id))
-    return workbench(
-      'graphic-workbench--intercom',
-      <div className="panel">
-        <IntercomFloorPlan floor={floor} image={image} notice={notice} />
-      </div>,
     );
 
   const editor = editing && (
