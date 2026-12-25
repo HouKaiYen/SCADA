@@ -200,3 +200,10 @@ it('刪除手動版本', async () => {
     ['DELETE', '/api/config/versions/b'],
   ]);
 });
+
+it('新電腦還沒有版本時，也看得到搬移步驟', async () => {
+  server.use(http.get('*/api/config/versions', () => HttpResponse.json([])));
+  open();
+  await screen.findByText('還沒有版本。');
+  expect(screen.getByText(/搬到另一台電腦/)).toBeTruthy();
+});
