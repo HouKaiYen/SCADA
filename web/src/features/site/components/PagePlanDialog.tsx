@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { type SitePage, assignPlan, reshapedPages } from '../model/site-pages';
+import {
+  type SitePage,
+  assignPlan,
+  isBoardPage,
+  reshapedPages,
+} from '../model/site-pages';
 import { planAccept, uploadPlan } from '../api/site-source';
 import { usePlanSrc } from '../hooks/use-plan-src';
 import './page-plan.css';
@@ -29,7 +34,9 @@ export function PagePlanDialog({
     dialog.current?.showModal();
   }, []);
 
-  const others = pages.filter(({ id }) => id !== floor.id);
+  // 點位總表不用平面圖
+  const planPages = pages.filter((page) => !isBoardPage(page));
+  const others = planPages.filter(({ id }) => id !== floor.id);
   const sharing = floor.plan
     ? others.filter((item) => item.plan?.id === floor.plan?.id)
     : [];
@@ -136,7 +143,7 @@ export function PagePlanDialog({
               )}
               <button
                 type="button"
-                onClick={() => setTargets(pages.map(({ id }) => id))}
+                onClick={() => setTargets(planPages.map(({ id }) => id))}
               >
                 全部頁面
               </button>
@@ -145,7 +152,7 @@ export function PagePlanDialog({
               </button>
             </div>
             <ul>
-              {[...pages].reverse().map(({ id, name, plan: current }) => (
+              {[...planPages].reverse().map(({ id, name, plan: current }) => (
                 <li key={id}>
                   <label>
                     <input
