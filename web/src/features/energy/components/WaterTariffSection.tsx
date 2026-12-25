@@ -79,7 +79,8 @@ export function WaterTariffSection({
           </span>
         </div>
         <p className="analysis__warn">
-          示範費率：單價、基本費與代徵費用參考網路整理，尚未核對自來水事業公告。基本費以整月計。
+          內建費率取自台灣自來水公司 2026/03/04 與臺北自來水事業處 2016/03/01
+          起的公告；污水下水道使用費與水源保育費依所在地不同，請在「費率」頁確認。基本費以整月計。
         </p>
         <UsageNotes tariff={tariff} />
       </section>

@@ -175,5 +175,21 @@ internal sealed class TariffRateService(ScadaDbContext database)
 
     private static TariffPlanView View(string planId, int revision, IEnumerable<TariffRateVersion> versions) =>
         new(planId, revision, [.. versions.Select(version => new TariffRateVersionView(version.Id, version.EffectiveFrom,
-            version.Rates.ToDictionary(rate => rate.Item, rate => rate.Amount)))]);
+            RatesOf(planId, version)))]);
+
+    /// <summary>退回較舊的設定版本後可能缺少後來新增的級距，沿用前一項的單價。</summary>
+    private static Dictionary<string, decimal> RatesOf(string planId, TariffRateVersion version)
+    {
+        Dictionary<string, decimal> rates = version.Rates.ToDictionary(rate => rate.Item, rate => rate.Amount);
+        string[] items = TariffCatalog.RateItems(planId) ?? [];
+        for (int index = 1; index < items.Length; index++)
+        {
+            if (!rates.ContainsKey(items[index]) && rates.TryGetValue(items[index - 1], out decimal previous))
+            {
+                rates[items[index]] = previous;
+            }
+        }
+
+        return rates;
+    }
 }

@@ -90,9 +90,38 @@ describe('水費試算', () => {
     const result = water(75);
     expect(result.usageCharge).toBeCloseTo(10 * 7.35 + 10 * 9.45);
     expect(result.tiers.map(({ m3 }) => m3)).toEqual([10, 10]);
-    expect(result.basicCharge).toBe(680);
-    expect(result.levyCharge).toBeCloseTo(20 * 5.5);
-    expect(water(50).basicCharge).toBe(272);
+    expect(result.basicCharge).toBe(963.9);
+    // 水源保育與回饋費為用水費的 5%，污水下水道使用費每度 5 元
+    expect(result.levyCharge).toBeCloseTo(result.usageCharge * 0.05 + 20 * 5);
+    expect(water(50).basicCharge).toBe(357);
+  });
+
+  it('台水每月 55 度與公告的累進差額算法相同', () => {
+    const result = waterBillOf(
+      waterPlans[0],
+      [builtVersion('twc')],
+      [use(winter(1), 55)],
+      20,
+      now,
+    );
+    expect(result.usageCharge).toBeCloseTo(55 * 12.075 - 110.25);
+  });
+
+  it('臺北市 20 mm、25 度與公告算例相同，超過 1000 度採第五段', () => {
+    const taipei = (m3: number) =>
+      waterBillOf(
+        waterPlans[1],
+        [builtVersion('tpe')],
+        [use(winter(1), m3)],
+        20,
+        now,
+      );
+    const small = taipei(25);
+    // 公告金額四捨五入到元（134 元）
+    expect(small.usageCharge).toBeCloseTo(133.5);
+    expect(small.basicCharge).toBe(68);
+    expect(small.levyCharge).toBeCloseTo(12.5 + 125);
+    expect(taipei(1200).usageCharge).toBeCloseTo(1200 * 20 - 7242);
   });
 });
 
@@ -157,8 +186,10 @@ describe('跨生效日期分段', () => {
     // 第一段級距各 5 度
     expect(result.tiers.map(({ m3 }) => m3)).toEqual([9, 3]);
     expect(result.usageCharge).toBeCloseTo(5 * 7.35 + 3 * 9.45 + 4 * 8);
-    expect(result.basicCharge).toBeCloseTo((272 + 300) / 2);
-    expect(result.levyCharge).toBeCloseTo(8 * 5.5 + 4 * 6.5);
+    expect(result.basicCharge).toBeCloseTo((357 + 300) / 2);
+    expect(result.levyCharge).toBeCloseTo(
+      result.usageCharge * 0.05 + 8 * 5 + 4 * 6,
+    );
   });
 
   it('跨季節的逐時用量依各自日期取夏月或非夏月單價', () => {

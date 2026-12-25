@@ -31,13 +31,13 @@ const built = {
   },
   twc: {
     tier1: 7.35, tier2: 9.45, tier3: 11.55, tier4: 12.075,
-    'basic.13': 17, 'basic.20': 34, 'basic.25': 68, 'basic.40': 136, 'basic.50': 272, 'basic.75': 680,
-    'basic.100': 1360, 'basic.150': 3060, 'levy.conservation': 0.5, 'levy.sewage': 5,
+    'basic.13': 17.85, 'basic.20': 35.7, 'basic.25': 66.15, 'basic.40': 196.35, 'basic.50': 357, 'basic.75': 963.9,
+    'basic.100': 1909.95, 'basic.150': 5301.45, 'levy.conservation': 5, 'levy.sewage': 5,
   },
   tpe: {
-    tier1: 5, tier2: 6.7, tier3: 8.4, tier4: 9.1,
-    'basic.13': 10, 'basic.20': 20, 'basic.25': 40, 'basic.40': 100, 'basic.50': 200, 'basic.75': 500,
-    'basic.100': 1000, 'basic.150': 2500, 'levy.conservation': 0.5, 'levy.sewage': 5,
+    tier1: 5, tier2: 6.7, tier3: 8.5, tier4: 14, tier5: 20,
+    'basic.13': 17, 'basic.20': 68, 'basic.25': 126, 'basic.40': 374, 'basic.50': 680, 'basic.75': 1836,
+    'basic.100': 3638, 'basic.150': 10098, 'levy.conservation': 0.5, 'levy.sewage': 5,
   },
 };
 
@@ -47,7 +47,7 @@ async function verifyTariffRates(client, url, administrator) {
   const path = '/api/tariff-plans/high-two/rate-versions';
   const added = [];
   try {
-    // 內建費率：每個方案一個版本，數值與原示範費率相同
+    // 內建費率：每個方案一個版本，水費為公告金額，電費為示範費率
     const plans = await read('/api/tariff-plans');
     assert.deepEqual(plans.map(item => item.id), Object.keys(built));
     for (const item of plans) {
@@ -55,6 +55,11 @@ async function verifyTariffRates(client, url, administrator) {
       assert.deepEqual(item.versions.map(version => version.effectiveFrom), ['2000-01-01'], item.id);
       assert.deepEqual(item.versions[0].rates, built[item.id], item.id);
     }
+    // 退回沒有第五段的舊設定版本時，第五段沿用前一段單價
+    await client.query(`DELETE FROM scada_tariff_rates WHERE item = 'tier5'`);
+    assert.equal((await plan('tpe')).versions[0].rates.tier5, 14);
+    await client.query(`INSERT INTO scada_tariff_rates (version_id, item, amount)
+      SELECT id, 'tier5', 20 FROM scada_tariff_rate_versions WHERE plan_id = 'tpe'`);
     const [first] = (await plan('high-two')).versions;
 
     // 新增生效版本，只改一個單價

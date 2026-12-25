@@ -28,7 +28,7 @@ export function TariffRatesPage() {
   return (
     <div className="rates">
       <p className="rates__note">
-        示範費率：內建版本的單價尚未核對台電與自來水事業公告。調整費率時新增一個版本，填開始生效的日期與新單價；本月跨生效日期的帳單會依日期分段計算。
+        示範費率：電費內建版本的單價尚未核對台電公告；水費取自兩家自來水事業公告，代徵費用請依所在地確認。調整費率時新增一個版本，填開始生效的日期與新單價；本月跨生效日期的帳單會依日期分段計算。
       </p>
       {kinds.map(({ kind, title }) => (
         <div key={kind}>

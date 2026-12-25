@@ -64,9 +64,9 @@ const waterRows = ({ tiers, levies }: WaterPlan): RateRow[] => [
     unit: '元／月',
     items: [`basic.${caliber}`],
   })),
-  ...levies.map(({ item, name }) => ({
+  ...levies.map(({ item, name, basis }) => ({
     label: name,
-    unit: '元／度',
+    unit: basis === 'usage' ? '% 用水費' : '元／度',
     items: [item],
   })),
 ];

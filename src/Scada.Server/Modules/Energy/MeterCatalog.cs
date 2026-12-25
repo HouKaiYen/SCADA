@@ -62,10 +62,14 @@ internal static class TariffCatalog
         // 三段式非夏月沒有尖峰時段
         "lamp-three" or "high-three" => ["basic.summer", "basic.other", "peak.summer", .. Seasonal("half", "off")],
         "low-flat" => Seasonal("basic", "energy"),
-        "twc" or "tpe" => ["tier1", "tier2", "tier3", "tier4", .. Calibers.Select(caliber => $"basic.{caliber}"),
-            "levy.conservation", "levy.sewage"],
+        "twc" => WaterItemsOf(4),
+        "tpe" => WaterItemsOf(5),
         _ => null
     };
+
+    private static string[] WaterItemsOf(int tiers) =>
+        [.. Enumerable.Range(1, tiers).Select(tier => $"tier{tier}"),
+            .. Calibers.Select(caliber => $"basic.{caliber}"), "levy.conservation", "levy.sewage"];
 
     private static string[] Seasonal(params string[] names) =>
         [.. names.SelectMany(name => new[] { $"{name}.summer", $"{name}.other" })];

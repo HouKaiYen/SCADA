@@ -13,14 +13,18 @@ const season = (rows: Record<string, readonly number[]>) =>
     ),
   );
 
-const water = (tiers: readonly number[], basic: readonly number[]) =>
+const water = (
+  tiers: readonly number[],
+  basic: readonly number[],
+  conservation: number,
+) =>
   Object.fromEntries([
     ...tiers.map((rate, index) => [`tier${index + 1}`, rate]),
     ...[13, 20, 25, 40, 50, 75, 100, 150].map((caliber, index) => [
       `basic.${caliber}`,
       basic[index],
     ]),
-    ['levy.conservation', 0.5],
+    ['levy.conservation', conservation],
     ['levy.sewage', 5],
   ]);
 
@@ -62,9 +66,14 @@ const built: Record<string, Record<string, number>> = {
   }),
   twc: water(
     [7.35, 9.45, 11.55, 12.075],
-    [17, 34, 68, 136, 272, 680, 1360, 3060],
+    [17.85, 35.7, 66.15, 196.35, 357, 963.9, 1909.95, 5301.45],
+    5,
   ),
-  tpe: water([5, 6.7, 8.4, 9.1], [10, 20, 40, 100, 200, 500, 1000, 2500]),
+  tpe: water(
+    [5, 6.7, 8.5, 14, 20],
+    [17, 68, 126, 374, 680, 1836, 3638, 10098],
+    0.5,
+  ),
 };
 
 export const builtVersion = (
