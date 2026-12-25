@@ -38,18 +38,15 @@
   background: var(--color-white);
   white-space: normal;
 }
-.address-methods,
-.segmented {
+.address-methods {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
 }
-.address-methods button,
-.segmented button {
+.address-methods button {
   min-height: 36px;
 }
-.address-methods button[aria-selected='true'],
-.segmented button[aria-selected='true'] {
+.address-methods button[aria-selected='true'] {
   background: var(--color-primary);
   border-color: var(--color-primary);
   color: var(--color-white);
@@ -137,7 +134,6 @@
 /* ② 位址表的原始值與換算表 */
 .address-read-hint {
   margin: var(--space-4) 0;
-  font-size: var(--font-size-813);
 }
 
 .raw-value {

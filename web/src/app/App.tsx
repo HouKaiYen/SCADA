@@ -1,3 +1,4 @@
+import '@/shared/styles/common.css';
 import {
   QueryClientProvider,
   useQuery,

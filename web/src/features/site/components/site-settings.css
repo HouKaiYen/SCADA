@@ -1,12 +1,3 @@
-.hint {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-900);
-}
-.field-error {
-  color: var(--color-alarm);
-  font-size: var(--font-size-850);
-}
-
 .site-floor-list {
   list-style: none;
   margin: 0 0 var(--space-16);

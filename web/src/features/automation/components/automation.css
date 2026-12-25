@@ -469,9 +469,7 @@
   gap: var(--space-8);
 }
 .rule-editor__name {
-  display: flex;
   align-items: center;
-  gap: var(--space-6);
 }
 .rule-editor__name input {
   min-width: 14rem;
@@ -550,8 +548,7 @@
   gap: var(--space-4);
   margin-left: auto;
 }
-.rule-group__add button,
-.rule-add {
+.rule-group__add button {
   min-height: 26px !important;
   padding: 0 var(--space-8) !important;
   font-size: var(--font-size-800) !important;
@@ -951,8 +948,4 @@
 .automation__status[data-status='已自動暫停'] {
   background: var(--color-alarm-bg);
   color: var(--color-red-675);
-}
-.automation__table td > small {
-  display: block;
-  overflow-wrap: anywhere;
 }
