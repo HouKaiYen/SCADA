@@ -21,3 +21,12 @@ describe('saveFailure', () => {
     expect(saveFailure(new ServerError(500))).toBe('儲存失敗，請稍後再試。');
   });
 });
+
+describe('saveFailure：他人持有編輯登記', () => {
+  it('沿用伺服器訊息顯示編輯者', () => {
+    const message = '「wang」正在編輯此圖控頁面，請等對方完成。';
+    expect(saveFailure(new ConflictError('lockedByOther', message))).toBe(
+      message,
+    );
+  });
+});

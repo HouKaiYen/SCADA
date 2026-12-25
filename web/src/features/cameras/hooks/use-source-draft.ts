@@ -57,7 +57,11 @@ export function useSourceDraft<T extends VideoSource>({
       }
       const { item, error } = result.failed;
       setDraft(result);
-      if (!(error instanceof ConflictError || error instanceof NotFoundError))
+      // 他人持有編輯登記：保留修改，不換成伺服器內容
+      if (
+        !(error instanceof ConflictError || error instanceof NotFoundError) ||
+        (error instanceof ConflictError && error.code === 'lockedByOther')
+      )
         return {
           id: item.id,
           message: `「${item.name}」尚未儲存：${saveFailure(error)}`,
