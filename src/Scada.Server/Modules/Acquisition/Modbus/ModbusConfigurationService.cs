@@ -176,7 +176,12 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
         }
 
         database.Entry(device).CurrentValues.SetValues(device with { Name = input.Name!.Trim() });
-        database.Entry(settings).CurrentValues.SetValues(settings with { UnitId = input.UnitId.Value });
+        database.Entry(settings).CurrentValues.SetValues(settings with
+        {
+            UnitId = input.UnitId.Value,
+            RegisterBlock = input.RegisterBlock,
+            CoilBlock = input.CoilBlock
+        });
         if (await SaveUniqueAsync(null, token) is { } conflict)
         {
             return conflict;
@@ -411,20 +416,22 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
         int? BaudRate, int? DataBits, string? Parity, int? StopBits, int TimeoutMs, int Retries, string Status,
         List<ModuleView> Modules);
 
-    private sealed record ModuleView(Guid Id, string Name, int UnitId, int AddressCount, int UsedCount, string Status);
+    private sealed record ModuleView(Guid Id, string Name, int UnitId, int? RegisterBlock, int? CoilBlock, int AddressCount,
+        int UsedCount, string Status);
 
     private async Task<Dictionary<Guid, ModuleView>> ModulesAsync(CancellationToken token)
     {
         var modules = await (
             from settings in database.Set<ModbusDevice>().AsNoTracking()
             join device in database.Set<Device>().AsNoTracking() on settings.DeviceId equals device.Id
-            select new { device.Id, device.Name, settings.UnitId }).ToListAsync(token);
+            select new { device.Id, device.Name, settings.UnitId, settings.RegisterBlock, settings.CoilBlock }).ToListAsync(token);
         IReadOnlyDictionary<Guid, DeviceLink> links = await DeviceLink.ReadAsync(
             database, [.. modules.Select(module => module.Id)], token);
         return modules.ToDictionary(module => module.Id, module =>
         {
             DeviceLink link = links.GetValueOrDefault(module.Id, DeviceLink.None);
-            return new ModuleView(module.Id, module.Name, module.UnitId, link.Total, link.Used, link.Status);
+            return new ModuleView(module.Id, module.Name, module.UnitId, module.RegisterBlock, module.CoilBlock,
+                link.Total, link.Used, link.Status);
         });
     }
 

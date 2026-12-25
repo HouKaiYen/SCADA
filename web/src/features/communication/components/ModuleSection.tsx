@@ -6,7 +6,24 @@ import type { CommunicationData } from '../model/communication-data';
 import { AddressSection } from './AddressSection';
 import './address.css';
 
-type Draft = { name: string; unitId: string };
+type Draft = {
+  name: string;
+  unitId: string;
+  registerBlock: string;
+  coilBlock: string;
+};
+const emptyDraft: Draft = {
+  name: '',
+  unitId: '',
+  registerBlock: '',
+  coilBlock: '',
+};
+
+/** 一次讀取的數量；設備不支援一次讀多個時可調小，1 為逐一讀取。 */
+const blocks = [
+  { key: 'registerBlock', label: '一次讀取暫存器數', max: 125, usual: 64 },
+  { key: 'coilBlock', label: '一次讀取線圈數', max: 2000, usual: 512 },
+] as const;
 
 const unitRange = (transport: 'tcp' | 'rtu') =>
   transport === 'tcp' ? { min: 0, max: 255 } : { min: 1, max: 247 };
@@ -33,7 +50,7 @@ export function ModuleSection({
 }) {
   const [editing, setEditing] = useState<string>();
   const [open, setOpen] = useState<string>();
-  const [draft, setDraft] = useState<Draft>({ name: '', unitId: '' });
+  const [draft, setDraft] = useState(emptyDraft);
   const [errors, setErrors] = useState<Partial<Draft>>({});
   const modules = modulesOf(data.modules, connectionId).sort(
     (a, b) => a.unitId - b.unitId,
@@ -45,9 +62,14 @@ export function ModuleSection({
     setErrors({});
     setDraft(
       module
-        ? { name: module.name, unitId: String(module.unitId) }
+        ? {
+            name: module.name,
+            unitId: String(module.unitId),
+            registerBlock: String(module.registerBlock ?? ''),
+            coilBlock: String(module.coilBlock ?? ''),
+          }
         : {
-            name: '',
+            ...emptyDraft,
             unitId: String(
               Math.max(min, ...modules.map((item) => item.unitId + 1)),
             ),
@@ -67,9 +89,19 @@ export function ModuleSection({
       );
       if (used) next.unitId = `Unit ID ${unitId} 已被「${used.name}」使用`;
     }
+    for (const block of blocks) {
+      const text = draft[block.key].trim();
+      if (text && (!/^\d+$/.test(text) || +text < 1 || +text > block.max))
+        next[block.key] = `${block.label}須為 1–${block.max}`;
+    }
     setErrors(next);
     if (Object.keys(next).length > 0) return;
-    const values = { name: draft.name.trim(), unitId };
+    const values = {
+      name: draft.name.trim(),
+      unitId,
+      registerBlock: Number(draft.registerBlock) || undefined,
+      coilBlock: Number(draft.coilBlock) || undefined,
+    };
     if (editing === 'new') {
       const id = crypto.randomUUID();
       onChange(
@@ -152,6 +184,23 @@ export function ModuleSection({
               <span className="field-error">{errors.unitId}</span>
             )}
           </label>
+          {blocks.map((block) => (
+            <label key={block.key}>
+              {block.label}（1–{block.max}）
+              <input
+                inputMode="numeric"
+                value={draft[block.key]}
+                placeholder={`預設 ${block.usual}`}
+                aria-invalid={errors[block.key] ? true : undefined}
+                onChange={(event) =>
+                  setDraft({ ...draft, [block.key]: event.target.value })
+                }
+              />
+              {errors[block.key] && (
+                <span className="field-error">{errors[block.key]}</span>
+              )}
+            </label>
+          ))}
           <button type="button" className="primary" onClick={submit}>
             {editing === 'new' ? '新增模組' : '儲存'}
           </button>

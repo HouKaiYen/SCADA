@@ -116,7 +116,7 @@ export async function verifyAcquisitionConnections(client, url, administrator) {
 
   // 通訊模組：Unit ID 範圍、同連線不可重複
   const meter = await created(`/connections/${gateway.id}/modules`, { name: '電表 PM-01', unitId: 10 });
-  assert.deepEqual({ ...meter, id: undefined }, { id: undefined, name: '電表 PM-01', unitId: 10, addressCount: 0, usedCount: 0, status: 'noData' });
+  assert.deepEqual({ ...meter, id: undefined }, { id: undefined, name: '電表 PM-01', unitId: 10, registerBlock: null, coilBlock: null, addressCount: 0, usedCount: 0, status: 'noData' });
   assert.match((await refused('POST', `/connections/${gateway.id}/modules`, { name: 'X', unitId: 10 }, 409)).detail,
     /Unit ID 10.*電表 PM-01/);
   const modules = async (connectionId) => (await connections()).find(item => item.id === connectionId).modules;
@@ -135,6 +135,15 @@ export async function verifyAcquisitionConnections(client, url, administrator) {
   const renamed = await call(administrator, 'PUT', `/modules/${io.id}`, { name: 'IO-B1B', unitId: 5 });
   assert.equal(renamed.status, 200);
   assert.deepEqual([(await renamed.json()).unitId, (await modules(bus.id))[0].name], [5, 'IO-B1B']);
+  // 一次讀取的數量：可調小（1 為逐一讀取），不填為預設值，超出協定上限拒絕
+  const single = await call(administrator, 'PUT', `/modules/${io.id}`, { name: 'IO-B1B', unitId: 5, registerBlock: 1, coilBlock: 16 });
+  assert.equal(single.status, 200);
+  const blocks = async () => { const [module] = await modules(bus.id); return [module.registerBlock ?? null, module.coilBlock ?? null]; };
+  assert.deepEqual(await blocks(), [1, 16]);
+  const tooLarge = await refused('PUT', `/modules/${io.id}`, { name: 'IO-B1B', unitId: 5, registerBlock: 126, coilBlock: 0 }, 400);
+  assert.ok(tooLarge.errors.registerBlock && tooLarge.errors.coilBlock);
+  assert.equal((await call(administrator, 'PUT', `/modules/${io.id}`, { name: 'IO-B1B', unitId: 5 })).status, 200);
+  assert.deepEqual(await blocks(), [null, null]);
   const second = await created(`/connections/${bus.id}/modules`, { name: 'IO-2', unitId: 6 });
   assert.equal((await refused('PUT', `/modules/${second.id}`, { name: 'IO-2', unitId: 5 }, 409)).code, 'duplicateUnitId');
   const device = await client.query(`
