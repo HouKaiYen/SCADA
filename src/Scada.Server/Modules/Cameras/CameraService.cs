@@ -27,6 +27,9 @@ internal sealed class CameraService(ScadaDbContext database, CameraSecrets secre
             .OrderBy(item => item.Number).ToListAsync(token)).Select(item => View(item, withSource))];
     }
 
+    public Task<Guid?> PageOfAsync(Guid id, CancellationToken token) =>
+        database.Set<Camera>().Where(item => item.Id == id).Select(item => (Guid?)item.PageId).SingleOrDefaultAsync(token);
+
     public async Task<OperationResult> SaveAsync(Guid id, CameraInput input, CancellationToken token)
     {
         ValidationFailure failure = Check(id, input);
