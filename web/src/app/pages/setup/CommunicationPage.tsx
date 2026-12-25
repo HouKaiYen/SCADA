@@ -1,127 +1,42 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import {
-  aggregateStatus,
   BacnetDevices,
-  communicationQuery,
-  ConnectionForm,
   connectionLabel,
   DiagnosticReadingsProvider,
   formatSerial,
-  loadConnections,
-  ModuleSection,
   modulesOf,
-  moduleStatus,
-  readingsKey,
-  syncBacnet,
-  syncModbus,
-  toConnection,
   withTiming,
-  type AddressUsage,
-  type CommunicationData,
   type ModbusConnection,
 } from '@/features/communication';
 import { DeviceImportDialog } from '@/features/device-templates';
-import {
-  addressUsage,
-  type EquipmentData,
-  equipmentQuery,
-  loadEquipmentData,
-  saveEquipmentData,
-} from '@/features/equipment';
-import { allMessages } from '@/shared/api';
+import { addressUsage } from '@/features/equipment';
 import { CountdownToast, StatusBadge } from '@/shared/ui';
-
-type Transport = 'tcp' | 'rtu';
-type Editing =
-  | { mode: 'new'; transport: Transport }
-  | { mode: 'edit'; id: string }
-  | undefined;
+import { ConnectionChoice } from './communication-page/ConnectionChoice';
+import { ConnectionTable } from './communication-page/ConnectionTable';
+import type { Editing } from './communication-page/editing';
+import { ModbusConnectionForm } from './communication-page/ModbusConnectionForm';
+import { useCommunicationChanges } from './communication-page/use-communication-changes';
 
 /** 建置流程 ② 通訊連線。 */
 export function CommunicationPage() {
-  const queryClient = useQueryClient();
-  const [connections, setConnections] = useState(loadConnections);
-  const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<Editing>();
-  const [message, setMessage] = useState('');
-  const [rejection, setRejection] = useState<{ id: number; text: string }>();
-  const closeRejection = () => setRejection(undefined);
-  const [io, setIo] = useState(loadEquipmentData);
   // 按「新增連線」後選擇類型
   const [choosing, setChoosing] = useState(false);
   // 選擇 BACnet/IP 時遞增，讓 BACnet 區塊重新打開新增表單
   const [bacnetNew, setBacnetNew] = useState(0);
   const [importing, setImporting] = useState(false);
-
-  /**
-   * 把修改送到伺服器並立即生效；通訊設定須先於引用它的設備點位。
-   * 失敗時不套用並提示原因；不論成功或失敗，畫面都以伺服器目前的內容為準。
-   */
-  async function apply(
-    nextConnections: ModbusConnection[],
-    nextIo: EquipmentData,
-    text: string,
-  ) {
-    if (saving) return;
-    setSaving(true);
-    try {
-      await syncModbus(
-        { connections, data: io },
-        { connections: nextConnections, data: nextIo },
-      );
-      await syncBacnet(io, nextIo);
-      saveEquipmentData(nextIo);
-      setEditing(undefined);
-      if (text) setMessage(text);
-      closeRejection();
-    } catch (error) {
-      reject(
-        error instanceof Error
-          ? allMessages(error)
-              .map((item) => item.message)
-              .join('；')
-          : '儲存失敗',
-      );
-    } finally {
-      await reload();
-      setSaving(false);
-    }
-  }
-
-  async function reload() {
-    await queryClient.refetchQueries({ queryKey: communicationQuery.queryKey });
-    // 新增的位址或改過的站號立即重讀，不必等下一次推送
-    void queryClient.invalidateQueries({ queryKey: readingsKey });
-    setConnections(loadConnections());
-    setIo(loadEquipmentData());
-  }
-
-  /** 匯入在伺服器完成：設備與點位、通訊資料都重新讀取 */
-  async function imported(text: string) {
-    setImporting(false);
-    setSaving(true);
-    await queryClient.refetchQueries({ queryKey: equipmentQuery.queryKey });
-    await reload();
-    setSaving(false);
-    setMessage(text);
-    closeRejection();
-  }
-
-  const commit = (next: ModbusConnection[], text: string) =>
-    apply(next, io, text);
-
-  function reject(text: string) {
-    setMessage('');
-    setRejection((current) => ({ id: (current?.id ?? 0) + 1, text }));
-  }
-
-  const changeIo = (next: EquipmentData, text: string) =>
-    apply(connections, next, text);
-
-  /** 通訊資料併回預覽資料（設備與點位不變） */
-  const changeCommunication = (next: CommunicationData, text: string) =>
-    changeIo({ ...io, ...next }, text);
+  const {
+    connections,
+    io,
+    message,
+    setMessage,
+    rejection,
+    closeRejection,
+    reject,
+    commit,
+    changeCommunication,
+    imported,
+  } = useCommunicationChanges(() => setEditing(undefined));
   const usage = addressUsage(io);
 
   function remove(connection: ModbusConnection) {
@@ -145,6 +60,26 @@ export function CommunicationPage() {
       : undefined;
   const tcp = connections.filter((item) => item.transport === 'tcp');
   const rtu = connections.filter((item) => item.transport === 'rtu');
+
+  function choose(value: 'tcp' | 'rtu' | 'bacnet') {
+    setChoosing(false);
+    if (value === 'bacnet') {
+      setEditing(undefined);
+      setBacnetNew((count) => count + 1);
+    } else setEditing({ mode: 'new', transport: value });
+  }
+
+  /** 該類連線的新增或編輯表單；不屬於這一類時不顯示。 */
+  const formOf = (transport: 'tcp' | 'rtu') =>
+    editingTransport(editing, original) === transport ? (
+      <ModbusConnectionForm
+        editing={editing}
+        original={original}
+        connections={connections}
+        onCancel={() => setEditing(undefined)}
+        onSave={commit}
+      />
+    ) : undefined;
 
   return (
     <DiagnosticReadingsProvider>
@@ -180,42 +115,10 @@ export function CommunicationPage() {
           </div>
         </div>
         {choosing && (
-          <div
-            className="connection-choice"
-            role="group"
-            aria-label="選擇要新增的連線類型"
-          >
-            <span>要新增哪種？</span>
-            {(
-              [
-                ['tcp', 'Modbus TCP', '閘道或 TCP 設備'],
-                ['rtu', 'Modbus RTU', 'RS-485 匯流排'],
-                ['bacnet', 'BACnet/IP', 'BACnet 設備'],
-              ] as const
-            ).map(([value, name, detail]) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => {
-                  setChoosing(false);
-                  if (value === 'bacnet') {
-                    setEditing(undefined);
-                    setBacnetNew((count) => count + 1);
-                  } else setEditing({ mode: 'new', transport: value });
-                }}
-              >
-                <strong>{name}</strong>
-                <small>{detail}</small>
-              </button>
-            ))}
-            <button
-              type="button"
-              className="link-button"
-              onClick={() => setChoosing(false)}
-            >
-              取消
-            </button>
-          </div>
+          <ConnectionChoice
+            onChoose={choose}
+            onCancel={() => setChoosing(false)}
+          />
         )}
 
         <output className="communication-message" aria-live="polite">
@@ -242,40 +145,7 @@ export function CommunicationPage() {
 
         <ConnectionTable
           title="Modbus TCP"
-          form={
-            editingTransport(editing, original) === 'tcp' ? (
-              <ConnectionForm
-                key={editing?.mode === 'edit' ? editing.id : 'new'}
-                transport={
-                  editing?.mode === 'new' ? editing.transport : undefined
-                }
-                connections={connections}
-                original={original}
-                onCancel={() => setEditing(undefined)}
-                onSubmit={(draft) => {
-                  if (original) {
-                    const updated = toConnection(
-                      draft,
-                      original.id,
-                      original.devices,
-                    );
-                    commit(
-                      connections.map((item) =>
-                        item.id === original.id ? updated : item,
-                      ),
-                      `已更新「${connectionLabel(updated)}」。`,
-                    );
-                  } else {
-                    const added = toConnection(draft, crypto.randomUUID());
-                    commit(
-                      [...connections, added],
-                      `已新增「${connectionLabel(added)}」。`,
-                    );
-                  }
-                }}
-              />
-            ) : undefined
-          }
+          form={formOf('tcp')}
           io={io}
           usage={usage}
           onIoChange={changeCommunication}
@@ -295,40 +165,7 @@ export function CommunicationPage() {
         />
         <ConnectionTable
           title="Modbus RTU 匯流排"
-          form={
-            editingTransport(editing, original) === 'rtu' ? (
-              <ConnectionForm
-                key={editing?.mode === 'edit' ? editing.id : 'new'}
-                transport={
-                  editing?.mode === 'new' ? editing.transport : undefined
-                }
-                connections={connections}
-                original={original}
-                onCancel={() => setEditing(undefined)}
-                onSubmit={(draft) => {
-                  if (original) {
-                    const updated = toConnection(
-                      draft,
-                      original.id,
-                      original.devices,
-                    );
-                    commit(
-                      connections.map((item) =>
-                        item.id === original.id ? updated : item,
-                      ),
-                      `已更新「${connectionLabel(updated)}」。`,
-                    );
-                  } else {
-                    const added = toConnection(draft, crypto.randomUUID());
-                    commit(
-                      [...connections, added],
-                      `已新增「${connectionLabel(added)}」。`,
-                    );
-                  }
-                }}
-              />
-            ) : undefined
-          }
+          form={formOf('rtu')}
           io={io}
           usage={usage}
           onIoChange={changeCommunication}
@@ -362,7 +199,10 @@ export function CommunicationPage() {
             connections={connections}
             data={io}
             onCancel={() => setImporting(false)}
-            onImported={(text) => void imported(text)}
+            onImported={(text) => {
+              setImporting(false);
+              void imported(text);
+            }}
           />
         )}
       </div>
@@ -373,131 +213,3 @@ export function CommunicationPage() {
 /** 編輯中或新增中的表單屬於哪一種連線 */
 const editingTransport = (editing: Editing, original?: ModbusConnection) =>
   editing?.mode === 'new' ? editing.transport : original?.transport;
-
-function ConnectionTable({
-  title,
-  io,
-  usage,
-  onIoChange,
-  onReject,
-  connections,
-  columns,
-  cells,
-  onEdit,
-  onDelete,
-  form,
-}: {
-  title: string;
-  /** 此類連線的新增或編輯表單 */
-  form?: ReactNode;
-  io: CommunicationData;
-  usage: AddressUsage;
-  onIoChange: (next: CommunicationData, message: string) => void;
-  onReject: (message: string) => void;
-  connections: readonly ModbusConnection[];
-  columns: readonly string[];
-  cells: (item: ModbusConnection) => string[];
-  onEdit: (item: ModbusConnection) => void;
-  onDelete: (item: ModbusConnection) => void;
-}) {
-  const [expanded, setExpanded] = useState<string>();
-  if (connections.length === 0 && !form) return null;
-  const span = columns.length + 3;
-  return (
-    <section className="panel" aria-label={title}>
-      <h3>{title}</h3>
-      {form}
-      {connections.length > 0 && (
-        <div className="table-scroll">
-          <table className="connection-table">
-            <thead>
-              <tr>
-                {columns.map((column) => (
-                  <th scope="col" key={column}>
-                    {column}
-                  </th>
-                ))}
-                <th scope="col">通訊模組</th>
-                <th scope="col">通訊狀態</th>
-                <th scope="col">
-                  <span className="visually-hidden">操作</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {connections.map((item) => {
-                const open = expanded === item.id;
-                return [
-                  <tr key={item.id}>
-                    {cells(item).map((cell, index) =>
-                      index === 0 ? (
-                        <th scope="row" key={columns[index]}>
-                          {cell}
-                        </th>
-                      ) : (
-                        <td key={columns[index]}>{cell}</td>
-                      ),
-                    )}
-                    <td>
-                      <button
-                        type="button"
-                        className="link-button"
-                        aria-expanded={open}
-                        aria-controls={`modules-${item.id}`}
-                        onClick={() => setExpanded(open ? undefined : item.id)}
-                      >
-                        {modulesOf(io.modules, item.id).length} 個
-                        {open ? ' ▲' : ' ▼'}
-                      </button>
-                    </td>
-                    <td>
-                      <StatusBadge
-                        status={aggregateStatus(
-                          modulesOf(io.modules, item.id).map((module) => {
-                            const status = moduleStatus(module, usage);
-                            return status === 'online'
-                              ? { good: 1, lost: 0 }
-                              : status === 'offline'
-                                ? { good: 0, lost: 1 }
-                                : { good: 0, lost: 0 };
-                          }),
-                        )}
-                      />
-                    </td>
-                    <td>
-                      <div className="row-actions">
-                        <button type="button" onClick={() => onEdit(item)}>
-                          編輯
-                        </button>
-                        <button type="button" onClick={() => onDelete(item)}>
-                          刪除
-                        </button>
-                      </div>
-                    </td>
-                  </tr>,
-                  open && (
-                    <tr key={`${item.id}-modules`} id={`modules-${item.id}`}>
-                      <td colSpan={span} className="attached-devices">
-                        <ModuleSection
-                          connectionId={item.id}
-                          transport={item.transport}
-                          data={io}
-                          usage={usage}
-                          onChange={onIoChange}
-                          onReject={onReject}
-                          renderStatus={(status) => (
-                            <StatusBadge status={status} />
-                          )}
-                        />
-                      </td>
-                    </tr>
-                  ),
-                ];
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  );
-}

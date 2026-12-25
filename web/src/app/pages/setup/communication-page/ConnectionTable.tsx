@@ -1,0 +1,140 @@
+import { useState, type ReactNode } from 'react';
+import {
+  aggregateStatus,
+  ModuleSection,
+  modulesOf,
+  moduleStatus,
+  type AddressUsage,
+  type CommunicationData,
+  type ModbusConnection,
+} from '@/features/communication';
+import { StatusBadge } from '@/shared/ui';
+
+/** 一種傳輸方式的連線表格，可展開各連線的通訊模組。 */
+export function ConnectionTable({
+  title,
+  io,
+  usage,
+  onIoChange,
+  onReject,
+  connections,
+  columns,
+  cells,
+  onEdit,
+  onDelete,
+  form,
+}: {
+  title: string;
+  /** 此類連線的新增或編輯表單 */
+  form?: ReactNode;
+  io: CommunicationData;
+  usage: AddressUsage;
+  onIoChange: (next: CommunicationData, message: string) => void;
+  onReject: (message: string) => void;
+  connections: readonly ModbusConnection[];
+  columns: readonly string[];
+  cells: (item: ModbusConnection) => string[];
+  onEdit: (item: ModbusConnection) => void;
+  onDelete: (item: ModbusConnection) => void;
+}) {
+  const [expanded, setExpanded] = useState<string>();
+  if (connections.length === 0 && !form) return null;
+  const span = columns.length + 3;
+  return (
+    <section className="panel" aria-label={title}>
+      <h3>{title}</h3>
+      {form}
+      {connections.length > 0 && (
+        <div className="table-scroll">
+          <table className="connection-table">
+            <thead>
+              <tr>
+                {columns.map((column) => (
+                  <th scope="col" key={column}>
+                    {column}
+                  </th>
+                ))}
+                <th scope="col">通訊模組</th>
+                <th scope="col">通訊狀態</th>
+                <th scope="col">
+                  <span className="visually-hidden">操作</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {connections.map((item) => {
+                const open = expanded === item.id;
+                return [
+                  <tr key={item.id}>
+                    {cells(item).map((cell, index) =>
+                      index === 0 ? (
+                        <th scope="row" key={columns[index]}>
+                          {cell}
+                        </th>
+                      ) : (
+                        <td key={columns[index]}>{cell}</td>
+                      ),
+                    )}
+                    <td>
+                      <button
+                        type="button"
+                        className="link-button"
+                        aria-expanded={open}
+                        aria-controls={`modules-${item.id}`}
+                        onClick={() => setExpanded(open ? undefined : item.id)}
+                      >
+                        {modulesOf(io.modules, item.id).length} 個
+                        {open ? ' ▲' : ' ▼'}
+                      </button>
+                    </td>
+                    <td>
+                      <StatusBadge
+                        status={aggregateStatus(
+                          modulesOf(io.modules, item.id).map((module) => {
+                            const status = moduleStatus(module, usage);
+                            return status === 'online'
+                              ? { good: 1, lost: 0 }
+                              : status === 'offline'
+                                ? { good: 0, lost: 1 }
+                                : { good: 0, lost: 0 };
+                          }),
+                        )}
+                      />
+                    </td>
+                    <td>
+                      <div className="row-actions">
+                        <button type="button" onClick={() => onEdit(item)}>
+                          編輯
+                        </button>
+                        <button type="button" onClick={() => onDelete(item)}>
+                          刪除
+                        </button>
+                      </div>
+                    </td>
+                  </tr>,
+                  open && (
+                    <tr key={`${item.id}-modules`} id={`modules-${item.id}`}>
+                      <td colSpan={span} className="attached-devices">
+                        <ModuleSection
+                          connectionId={item.id}
+                          transport={item.transport}
+                          data={io}
+                          usage={usage}
+                          onChange={onIoChange}
+                          onReject={onReject}
+                          renderStatus={(status) => (
+                            <StatusBadge status={status} />
+                          )}
+                        />
+                      </td>
+                    </tr>
+                  ),
+                ];
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
