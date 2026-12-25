@@ -10,7 +10,15 @@ import {
 } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { createQueryClient } from '@/shared/api';
 import type { EditMode } from './ScheduleEditor';
 import { Schedules } from './Schedules';
@@ -281,5 +289,150 @@ describe('排程頁', () => {
     expect((screen.getByLabelText('排程名稱') as HTMLInputElement).value).toBe(
       '新排程 2',
     );
+  });
+
+  const editor = async () => {
+    stored = [item(2)];
+    open();
+    await screen.findByRole('button', { name: '儲存草稿' });
+    await screen.findAllByText('公共照明－迴路 1：開');
+  };
+
+  it('切換單次、勾選星期與隔天會反映在表單上', async () => {
+    await editor();
+    const monday = screen.getByRole('checkbox', { name: '一' });
+    fireEvent.click(monday);
+    expect((monday as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(screen.getByRole('checkbox', { name: '隔天' }));
+    expect(
+      (screen.getByRole('checkbox', { name: '隔天' }) as HTMLInputElement)
+        .checked,
+    ).toBe(true);
+    fireEvent.click(button('單次'));
+    expect(button('單次').getAttribute('aria-pressed')).toBe('true');
+    expect((screen.getByLabelText('日期') as HTMLInputElement).value).toMatch(
+      /^\d{4}-\d{2}-\d{2}$/,
+    );
+    expect(screen.getByText('未儲存')).toBeTruthy();
+  });
+
+  it('假日例外可新增與移除，重複日期不能再加', async () => {
+    await editor();
+    const input = screen.getByLabelText('新增假日例外日期');
+    fireEvent.change(input, { target: { value: '2027-01-01' } });
+    fireEvent.click(button('＋假日'));
+    expect(screen.getByText('2027-01-01')).toBeTruthy();
+    fireEvent.change(input, { target: { value: '2027-01-01' } });
+    expect(button('＋假日').disabled).toBe(true);
+    fireEvent.click(button('移除假日 2027-01-01'));
+    expect(screen.queryByText('2027-01-01')).toBeNull();
+  });
+
+  it('移除時間列與控制對象後列出發布前的問題', async () => {
+    await editor();
+    expect(screen.getByText(/未來 7 天預覽/).textContent).toMatch(/[1-9] 次/);
+    fireEvent.click(button('移除 18:00 這一列'));
+    expect(screen.queryByLabelText('第 1 列時間')).toBeNull();
+    expect(screen.getByText('未來 7 天沒有執行時間。')).toBeTruthy();
+    fireEvent.click(button('移除控制對象 公共照明－迴路 1'));
+    expect(screen.getByText(/發布前需處理 \d+ 個問題/)).toBeTruthy();
+    expect(button('發布').disabled).toBe(true);
+    const options = within(screen.getByLabelText('加入控制對象'))
+      .getAllByRole('option')
+      .map((option) => option.textContent);
+    expect(options).toContain('公共照明－迴路 1');
+  });
+
+  it('刪除前先確認，取消就不送出', async () => {
+    let deleted = 0;
+    server.use(
+      http.delete(url('/api/control/schedules/s1'), () => {
+        deleted += 1;
+        stored = [];
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await editor();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    fireEvent.click(button('刪除'));
+    expect(confirm).toHaveBeenCalledWith('刪除排程「公共區照明」？');
+    expect(deleted).toBe(0);
+    confirm.mockReturnValue(true);
+    fireEvent.click(button('刪除'));
+    await waitFor(() => expect(deleted).toBe(1));
+    confirm.mockRestore();
+  });
+
+  it('清單的開關停用排程並顯示結果', async () => {
+    stored = [item(2)];
+    let sent: unknown;
+    server.use(
+      http.patch(url('/api/control/schedules/s1'), async ({ request }) => {
+        sent = await request.json();
+        stored = [{ ...item(3), enabled: false, next: null }];
+        return HttpResponse.json({ revision: 3 });
+      }),
+    );
+    open();
+    fireEvent.click(await screen.findByRole('switch'));
+    expect(await screen.findByText('已停用「公共區照明」。')).toBeTruthy();
+    expect(sent).toEqual({ enabled: false });
+    expect(await screen.findByText('停用')).toBeTruthy();
+  });
+
+  it('用子系統篩選清單並顯示筆數', async () => {
+    const other = item(1);
+    const fan = {
+      ...other,
+      id: 's2',
+      draft: {
+        ...definition('07:00'),
+        targets: [{ pointId: 'fan', kind: 'control' }],
+      },
+      published: null,
+      targets: [
+        {
+          ...other.targets[0],
+          pointId: 'fan',
+          name: '排風機－啟停',
+          subsystemId: 'hvac',
+          pageId: 'p2',
+        },
+      ],
+      next: null,
+    };
+    fan.draft.name = '排風排程';
+    stored = [item(2), fan];
+    server.use(
+      http.get(url('/api/screens/:screen/snapshot'), () =>
+        HttpResponse.json({
+          equipment: [
+            {
+              id: 'e1',
+              name: '公共照明',
+              subsystemId: 'lighting',
+              pageId: 'p1',
+              points: [{ id: 'light', name: '迴路 1', writable: true }],
+            },
+            {
+              id: 'e2',
+              name: '排風機',
+              subsystemId: 'hvac',
+              pageId: 'p2',
+              points: [{ id: 'fan', name: '啟停', writable: true }],
+            },
+          ],
+          samples: [],
+        }),
+      ),
+    );
+    open();
+    expect(await screen.findByText('2 / 2 筆')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('子系統'), {
+      target: { value: 'hvac' },
+    });
+    expect(screen.getByText('1 / 2 筆')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '公共區照明' })).toBeNull();
+    expect(screen.getByRole('button', { name: '排風排程' })).toBeTruthy();
   });
 });

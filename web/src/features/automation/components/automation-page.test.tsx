@@ -236,6 +236,31 @@ describe('連動頁', () => {
     });
   });
 
+  it('總開關暫停前先確認，取消就不送出', async () => {
+    grants = { switches: ['automationSwitch'] };
+    stored = [rule()];
+    const sent: unknown[] = [];
+    server.use(
+      http.patch(url('/api/control/interlock-switch'), async ({ request }) => {
+        sent.push(await request.json());
+        paused = true;
+        return HttpResponse.json({ paused });
+      }),
+    );
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    open();
+    const master = await screen.findByRole('switch', { name: /連動總開關/ });
+    fireEvent.click(master);
+    expect(confirm).toHaveBeenCalled();
+    expect(sent).toEqual([]);
+    confirm.mockReturnValue(true);
+    fireEvent.click(master);
+    expect(await screen.findByText(/已暫停所有連動/)).toBeTruthy();
+    expect(sent).toEqual([{ paused: true }]);
+    expect(await screen.findByText('連動總開關：全部暫停')).toBeTruthy();
+    expect(screen.getByText(/暫停期間所有規則都不執行/)).toBeTruthy();
+  });
+
   it('讀取失敗時顯示重試', async () => {
     server.use(
       http.get(url('/api/control/interlocks'), () =>
@@ -357,5 +382,30 @@ describe('虛擬按鍵管理', () => {
     fireEvent.click(screen.getByRole('button', { name: '儲存' }));
     expect(await screen.findByText('全開')).toBeTruthy();
     expect(body).toMatchObject({ revision: 1, name: '全開' });
+  });
+});
+
+describe('虛擬按鍵表單', () => {
+  it('新增時預設為單頁按鈕，空白名稱不能儲存，取消後關閉', async () => {
+    open();
+    fireEvent.click(
+      await screen.findByRole('button', { name: '＋ 新增虛擬按鍵' }),
+    );
+    expect((screen.getByLabelText('類型') as HTMLSelectElement).value).toBe(
+      'button',
+    );
+    expect(screen.getByRole('button', { name: '儲存' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    fireEvent.change(screen.getByLabelText('顯示位置'), {
+      target: { value: '*' },
+    });
+    expect((screen.getByLabelText('顯示位置') as HTMLSelectElement).value).toBe(
+      '*',
+    );
+    fireEvent.click(screen.getByRole('button', { name: '取消' }));
+    expect(screen.queryByLabelText('顯示位置')).toBeNull();
+    expect(screen.getByText('尚無虛擬按鍵。')).toBeTruthy();
   });
 });

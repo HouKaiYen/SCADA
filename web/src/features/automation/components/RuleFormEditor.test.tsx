@@ -78,3 +78,75 @@ describe('RuleFormEditor 比較對象', () => {
     ).toBeTruthy();
   });
 });
+
+describe('RuleFormEditor 條件與動作', () => {
+  const open = () => {
+    const onChange = vi.fn();
+    render(
+      <RuleFormEditor
+        catalog={catalog}
+        initial={withPoint}
+        readOnly={false}
+        onChange={onChange}
+      />,
+    );
+    return () => onChange.mock.calls.at(-1)![0] as RuleForm;
+  };
+  const click = (name: string, index = 0) =>
+    fireEvent.click(screen.getAllByRole('button', { name })[index]);
+
+  it('群組最多巢狀兩層，新群組用相反的組合方式，可移除', () => {
+    const last = open();
+    click('＋群組');
+    expect(last().when.items[1]).toEqual({
+      type: 'group',
+      op: 'or',
+      items: [],
+    });
+    click('＋群組', 1);
+    expect(screen.getAllByRole('button', { name: '＋群組' })).toHaveLength(2);
+    click('移除條件群組');
+    expect(last().when.items).toHaveLength(1);
+  });
+
+  it('新增、改類型、反向與移除條件', () => {
+    const last = open();
+    click('＋條件');
+    fireEvent.change(screen.getAllByLabelText('條件')[1], {
+      target: { value: 'time' },
+    });
+    expect(last().when.items[1]).toMatchObject({
+      type: 'time',
+      from: '18:00',
+      to: '08:00',
+    });
+    fireEvent.click(screen.getAllByRole('checkbox', { name: '反向' })[1]);
+    expect(last().when.items[1]).toMatchObject({ negate: true });
+    click('移除條件', 1);
+    expect(last().when.items).toHaveLength(1);
+  });
+
+  it('新增與移除控制動作、警報／紀錄與時間', () => {
+    const last = open();
+    click('＋控制');
+    expect(last().actions).toEqual([
+      { pointId: '', arming: false, onTrue: null, onFalse: null },
+    ]);
+    click('移除動作');
+    expect(last().actions).toEqual([]);
+    click('＋警報／紀錄');
+    fireEvent.change(screen.getByLabelText('說明'), {
+      target: { value: '火警' },
+    });
+    expect(last().notices).toEqual([{ level: '一般', text: '火警' }]);
+    click('移除警報／紀錄');
+    expect(last().notices).toEqual([]);
+    fireEvent.change(screen.getByLabelText('連續成立'), {
+      target: { value: '30' },
+    });
+    fireEvent.change(screen.getByLabelText('解除後再維持'), {
+      target: { value: '5' },
+    });
+    expect(last()).toMatchObject({ sustain: 30, offDelay: 5 });
+  });
+});

@@ -209,3 +209,45 @@ it('檢視時不能修改', async () => {
     screen.queryByRole('button', { name: /新增|加入|刪除|移除/ }),
   ).toBeNull();
 });
+
+it('新增群組取不重複的預設名稱並選取它', async () => {
+  open();
+  fireEvent.click(await screen.findByRole('button', { name: '＋ 新增群組' }));
+  expect(screen.getByRole('region', { name: '群組 新群組 2' })).toBeTruthy();
+});
+
+it('移除成員後立即儲存', async () => {
+  open();
+  fireEvent.click(
+    await screen.findByRole('button', { name: '移除 A 燈 調光' }),
+  );
+  await waitFor(() => expect(stored[0].revision).toBe(4));
+  expect(stored[0].members.map(({ pointId }) => pointId)).toEqual([null]);
+});
+
+it('搜尋只列出符合的點位，全部加入只加尚未加入的', async () => {
+  open();
+  const search = await screen.findByRole('searchbox', {
+    name: '搜尋設備或點位',
+  });
+  fireEvent.change(search, { target: { value: '沒有這個' } });
+  expect(screen.getByText('沒有符合條件的可控制點位。')).toBeTruthy();
+  expect(
+    screen.getByRole<HTMLButtonElement>('button', { name: '全部加入' })
+      .disabled,
+  ).toBe(true);
+  fireEvent.change(search, { target: { value: '開關' } });
+  fireEvent.click(screen.getByRole('button', { name: '全部加入' }));
+  expect(screen.getByText('已加入')).toBeTruthy();
+  await waitFor(() => expect(stored[0].members).toHaveLength(3));
+});
+
+it('開關點位用選單選值，選了就儲存', async () => {
+  stored = [{ ...stored[0], members: [member('sw', 0, 1)] }];
+  open();
+  const select = await screen.findByRole('combobox', {
+    name: 'A 燈 開關 的值',
+  });
+  fireEvent.change(select, { target: { value: '0' } });
+  await waitFor(() => expect(stored[0].members[0].value).toBe(0));
+});
