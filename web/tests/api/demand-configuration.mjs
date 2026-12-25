@@ -127,6 +127,11 @@ export async function verifyDemandConfiguration(client, url, administrator) {
     assert.equal(saved.enabled, false);
     await status(400, await send('POST', `${root}/previews`, { readings: series([1]) }));
 
+    // 被需量卸載當作來源的虛擬電表不可刪除（停用中也一樣），並說明原因
+    const inUse = await ok(await send('DELETE', `/api/virtual-meters/${virtualMeter}?revision=1`), 409);
+    assert.equal(inUse.code, 'inUse', JSON.stringify(inUse));
+    assert.match(inUse.detail ?? inUse.title, /需量卸載/);
+
     // 儲存與重播都不對設備下命令，儲存記入設定變更
     assert.equal(await commands(), originalCommands);
     const audited = await client.query(

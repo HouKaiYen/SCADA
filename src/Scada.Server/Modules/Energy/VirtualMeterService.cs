@@ -113,6 +113,11 @@ internal sealed class VirtualMeterService(ScadaDbContext database)
             return OperationResult.Conflict;
         }
 
+        if (await database.Set<DemandSheddingSettings>().AnyAsync(item => item.SourceVirtualMeterId == id, token))
+        {
+            return OperationResult.ConflictBecause("inUse", "這個虛擬電表是需量卸載的需量來源，請先在需量卸載設定改用其他電表。");
+        }
+
         database.Remove(meter);
         return await EnergyWrites.TrySaveAsync(database, token) ? OperationResult.Applied : OperationResult.Conflict;
     }
