@@ -2,17 +2,19 @@
 
 ## 1. 畫面訂閱
 
-- [ ] 1.1 `SubscribeScreen` 與畫面解析器：子系統頁面（含點位總表的跨子系統點位）、能源電表與水表頁；逐點權限過濾、解析快取與內容變更時的 `ScreenSnapshotRequired`。以單元測試驗證各畫面的點位集合與權限過濾。
+- [x] 1.1 `SubscribeScreen` 與畫面解析器：子系統頁面（含點位總表的跨子系統點位）、能源電表與水表頁；逐點權限過濾、解析快取與內容變更時的 `ScreenSnapshotRequired`。以單元測試驗證各畫面的點位集合與權限過濾。
   - 進度（2026-12-18）：子系統頁面畫面 `page:{subsystemId}:{pageId}` 的解析（設備、點位、不含通訊位址）與頁面授權過濾已完成；點位總表、能源電表與水表頁、解析快取與 `ScreenSnapshotRequired` 尚未做。
   - 進度（2026-12-23）：`SubscribeScreen`／`UnsubscribeScreen`、`IScreenResolver`（子系統頁面、舊版圖控頁）、點位集合快取（`ScreenPointCache`，權限每次檢查）與內容儲存後清除快取並送 `ScreenSnapshotRequired`（`ScreenContentInterceptor`，交易提交後才清除）已完成並有單元測試。剩點位總表與能源電表／水表頁的解析器：須等 `add-point-board-pages` 2.x 與能源表設備的後端完成。
   - 進度（2026-12-24 核對）：保持未勾選。缺：(1) 點位總表解析器（跨子系統點位與逐點子系統可見過濾）及其單元測試，後端尚無頁面類型與總表版面（add-point-board-pages 2.1–2.4 未完成）；(2) `energy:electric`、`energy:water` 解析器（含虛擬電表成員）及其單元測試，後端尚無能源表設備；(3) 子系統頁面的單點標記（另外放置的點位）不在解析範圍，同樣依賴 add-point-board-pages 2.4。其餘（子系統頁面的設備點位、權限過濾、解析快取、`ScreenSnapshotRequired`）已有程式與單元測試。
   - 進度（2026-12-25）：`energy:electric`、`energy:water` 解析器與快照完成（`MeterScreenResolver`），以 `web/tests/api/energy-live.mjs` 驗證快照、推送、設定變更與權限；頁面與電表頁共用 `IContentScreenResolver`。點位總表已隨 add-point-board-pages 完成。
   - 進度（2026-12-25 再核對）：點位總表的警報群組格子帶出成員點位（`realtime-screens.mjs` 已驗證）。保持未勾選，缺：有帳號者的逐點子系統查看權過濾；此項與 `add-point-board-pages` 設計「以總表頁面查看權限為準」相反，待使用者決定（見 design 的 Risks）。
-- [ ] 1.2 `ScreenPointSamplesChanged` 推送與 `GET /api/screens/{screen}/snapshot`，`SubscribePage(slug)` 改走同一管線。新增 `web/tests/api/realtime-screens.mjs`，以 `npm --prefix web run test:bdd` 驗證規格「畫面訂閱」情境：總表跨子系統、無權點位不推送、能源電表頁、切換畫面、未授權訂閱被拒。
+  - 完成（2026-12-25）：使用者定案「看得到總表就看得到上面全部讀值」，有帳號者不需逐點過濾；訪客仍只看開放的子系統。
+- [x] 1.2 `ScreenPointSamplesChanged` 推送與 `GET /api/screens/{screen}/snapshot`，`SubscribePage(slug)` 改走同一管線。新增 `web/tests/api/realtime-screens.mjs`，以 `npm --prefix web run test:bdd` 驗證規格「畫面訂閱」情境：總表跨子系統、無權點位不推送、能源電表頁、切換畫面、未授權訂閱被拒。
   - 進度（2026-12-18）：`GET /api/screens/{screen}/snapshot` 已完成並於 `equipment-points.mjs` 驗證（操作員可讀、無通訊位址、含讀值、未授權 403、頁面不存在或不屬於子系統 404）；`ScreenPointSamplesChanged` 推送與 `SubscribeScreen` 尚未做。
   - 進度（2026-12-23）：`ScreenPointSamplesChanged` 推送完成，`SubscribePage(slug)` 改為 `graphics:{slug}` 畫面走同一管線（事件名稱不變）。`web/tests/api/realtime-screens.mjs` 已驗證：無權點位不推送、切換畫面、未授權訂閱被拒、內容變更要求重新讀取快照、撤權後停止推送。剩「總表跨子系統」與「能源電表頁」情境，隨上述解析器補上。
   - 進度（2026-12-24 核對）：保持未勾選。缺：規格情境「總表含其他子系統的點位」（含無權點位不推送）與「能源管理電表頁」的推送、測試，以及這兩種畫面的 `GET /api/screens/{screen}/snapshot`（目前只接受 `page:`），皆依賴 1.1 缺少的解析器。其餘情境已由 `realtime-screens.mjs`、`page-subscriptions.mjs` 驗證。
   - 進度（2026-12-25 再核對）：總表、能源電表頁的快照與推送已完成並有測試（`realtime-screens.mjs` 含跨子系統點位、`energy-live.mjs`）。保持未勾選，只缺「無權查看的點位」情境，待 1.1 的查看權決定。
+  - 完成（2026-12-25）：`realtime-screens.mjs` 驗證只有總表子系統權限的操作員收得到全部點位。
 - [x] 1.3 監控總覽彙總 `OverviewChanged`（子系統狀態與需量卸載），一秒合併。於 `realtime-screens.mjs` 驗證離線設備數與未確認警報數更新、只含可查看的子系統。
   - 進度（2026-12-24）：`overview` 畫面訂閱、`GET /api/screens/overview/snapshot`、`OverviewChanged`（未確認警報數、離線設備數、`state` 為 normal／abnormal，只含可查看的子系統，每秒合併、有變化才推送）已完成，`realtime-screens.mjs` 已驗證。保持未勾選，缺：需量卸載的目前需量與階段，後端只有卸載模擬、沒有即時需量來源，`loadShedding` 固定為 null。
 
