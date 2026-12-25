@@ -16,17 +16,16 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
 {
     private const int MaxNameLength = 160;
     private const int MaxIconLength = 64;
-    private const string FireSubsystem = "fire";
 
     internal sealed record Create(Guid? Id, string? Name, string? SubsystemId, Guid? PageId, string? Icon = null,
-        bool ShowBesidePlan = false, bool FirePanel = false, AlarmTarget? AlarmTarget = null,
+        bool ShowBesidePlan = false, AlarmTarget? AlarmTarget = null,
         AlarmCameras? AlarmCameras = null);
     internal sealed record Edit(int? Revision, string? Name, string? SubsystemId, Guid? PageId, string? Icon = null,
-        bool ShowBesidePlan = false, bool FirePanel = false, AlarmTarget? AlarmTarget = null,
+        bool ShowBesidePlan = false, AlarmTarget? AlarmTarget = null,
         AlarmCameras? AlarmCameras = null);
     internal sealed record Error(string Code, string? Field = null);
     internal sealed record Summary(Guid Id, string Name, string SubsystemId, Guid? PageId, string? Icon,
-        bool ShowBesidePlan, bool FirePanel, int Revision, int PointCount, PagePlacement[]? Placements = null,
+        bool ShowBesidePlan, int Revision, int PointCount, PagePlacement[]? Placements = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AlarmTarget? AlarmTarget = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AlarmCameras? AlarmCameras = null);
 
@@ -54,7 +53,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         }
 
         string name = input.Name?.Trim() ?? "";
-        ValidationFailure rejected = await ValidateAsync(name, input.SubsystemId, input.PageId, input.FirePanel, input.Icon, token);
+        ValidationFailure rejected = await ValidateAsync(name, input.SubsystemId, input.PageId, input.Icon, token);
         if (rejected.HasErrors)
         {
             return OperationResult.Rejected(rejected);
@@ -68,7 +67,6 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
             PageId = PageOf(input.SubsystemId, input.PageId),
             Icon = input.Icon,
             ShowBesidePlan = input.ShowBesidePlan,
-            FirePanel = input.FirePanel,
             AlarmTarget = input.AlarmTarget
         };
         rejected = await ValidateAlarmAsync(item, input.AlarmTarget, input.AlarmCameras, token);
@@ -100,7 +98,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         }
 
         string name = input.Name?.Trim() ?? "";
-        ValidationFailure rejected = await ValidateAsync(name, input.SubsystemId, input.PageId, input.FirePanel, input.Icon, token);
+        ValidationFailure rejected = await ValidateAsync(name, input.SubsystemId, input.PageId, input.Icon, token);
         if (rejected.HasErrors)
         {
             return OperationResult.Rejected(rejected);
@@ -112,7 +110,6 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         item.PageId = PageOf(input.SubsystemId, input.PageId);
         item.Icon = input.Icon;
         item.ShowBesidePlan = input.ShowBesidePlan;
-        item.FirePanel = input.FirePanel;
         // 只檢查改過的跳轉目標：之前指定、現在不再出現的頁面照樣保留，不擋其他修改
         rejected = await ValidateAlarmAsync(item, input.AlarmTarget == item.AlarmTarget ? null : input.AlarmTarget,
             input.AlarmCameras, token);
@@ -189,7 +186,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
     private static Guid? PageOf(string? subsystemId, Guid? pageId) =>
         subsystemId is not null && SiteConfigurationService.UsesPages(subsystemId) ? pageId : null;
 
-    private async Task<ValidationFailure> ValidateAsync(string name, string? subsystemId, Guid? pageId, bool firePanel,
+    private async Task<ValidationFailure> ValidateAsync(string name, string? subsystemId, Guid? pageId,
         string? icon, CancellationToken token)
     {
         List<Error> errors = [];
@@ -232,20 +229,12 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         }
         else if (pageId is null || pageId == Guid.Empty)
         {
-            // 受信總機以點位或警報群組放上點位總表，不放在平面圖
-            if (!(firePanel && subsystem.Id == FireSubsystem))
-            {
-                Reject("pageNotConfigured", "pageId", "請選擇設備所在的平面圖頁");
-            }
+            Reject("pageNotConfigured", "pageId", "請選擇設備所在的頁面");
         }
         else if (pageId is not Guid page || !await database.Set<SiteSubsystemPage>()
             .AnyAsync(link => link.SubsystemId == subsystemId && link.PageId == page, token))
         {
             Reject("pageNotConfigured", "pageId", "此頁面不在子系統配置的頁面中");
-        }
-        else if (await database.Set<SitePage>().AnyAsync(item => item.Id == page && item.Kind == SitePage.Board, token))
-        {
-            Reject("boardPage", "pageId", "點位總表不能作為設備的所在頁面");
         }
         return failure;
     }
@@ -302,7 +291,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
     {
         IQueryable<EquipmentPoint> equipmentPoints = database.Set<EquipmentPoint>();
         return query.Select(item => new Summary(item.Id, item.Name, item.SubsystemId, item.PageId, item.Icon,
-            item.ShowBesidePlan, item.FirePanel, item.Revision,
+            item.ShowBesidePlan, item.Revision,
             equipmentPoints.Count(point => point.EquipmentId == item.Id)));
     }
 }

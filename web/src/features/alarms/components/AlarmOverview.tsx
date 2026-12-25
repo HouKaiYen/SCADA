@@ -108,7 +108,7 @@ export function AlarmOverview({
           onChange={(event) => setFloorId(event.target.value)}
         >
           <option value="all">全部頁面</option>
-          {[...site.pages].reverse().map(({ id, name }) => (
+          {[...site.homePages].reverse().map(({ id, name }) => (
             <option key={id} value={id}>
               {name}
             </option>

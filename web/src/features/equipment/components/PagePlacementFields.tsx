@@ -7,7 +7,7 @@ import {
   type BoardItemRef,
   type BoardPlacement,
 } from '../model/equipment-pages';
-import { isFirePanel } from '../model/fire-panel';
+import { isBoardHome } from '../model/home-page';
 import type { Equipment, Point, PagePlacement } from '../model/equipment';
 import { siteInfo } from '../model/point-shared';
 import { boardPages, type BoardPageRef, type SitePage } from '@/features/site';
@@ -162,6 +162,11 @@ function PlacementDialog({
                         />
                         {ref.page.name}
                         <small>點位總表</small>
+                        {target.primary &&
+                          isPrimary(target.primary, {
+                            subsystemId,
+                            pageId: ref.page.id,
+                          }) && <small>所在頁面</small>}
                       </label>
                     ))}
                   </td>
@@ -231,7 +236,7 @@ function PlacementField({
   );
 }
 
-/** 設備：所在頁面固定，可另外放到任何子系統的平面圖頁與點位總表。受信總機不畫在平面圖，只能放上點位總表。 */
+/** 設備：所在頁面固定，可另外放到任何子系統的平面圖頁與點位總表。所在頁面是點位總表的設備不畫在平面圖，只能放上點位總表。 */
 export function EquipmentPagesField({
   equipment,
   onPlacementsChange,
@@ -245,11 +250,11 @@ export function EquipmentPagesField({
     <PlacementField
       title={equipment.name}
       target={{
-        primary: isFirePanel(equipment) ? undefined : equipment,
+        primary: equipment,
         placements: equipment.placements,
         item: { kind: 'equipment', id: equipment.id },
       }}
-      allowPlan={!isFirePanel(equipment)}
+      allowPlan={!isBoardHome(equipment)}
       onPlacementsChange={onPlacementsChange}
       boardPlacement={boardPlacement}
     />
@@ -258,10 +263,13 @@ export function EquipmentPagesField({
 
 /** 點位：另外以單點標記放上平面圖頁，或放上點位總表。可控制的點位不在卡片上，只能放上點位總表。 */
 export function PointPagesField({
+  equipment,
   point,
   onPlacementsChange,
   boardPlacement,
 }: {
+  /** 點位所屬設備 */
+  equipment: Equipment;
   point: Point;
   boardPlacement: BoardPlacement;
   onPlacementsChange: (placements: readonly PagePlacement[]) => void;
@@ -273,7 +281,7 @@ export function PointPagesField({
         placements: point.placements,
         item: { kind: 'point', id: point.id },
       }}
-      allowPlan={!point.writable}
+      allowPlan={!point.writable && !isBoardHome(equipment)}
       onPlacementsChange={onPlacementsChange}
       boardPlacement={boardPlacement}
     />

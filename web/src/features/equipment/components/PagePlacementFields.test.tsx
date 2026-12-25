@@ -74,3 +74,21 @@ it('總表沒有存入時顯示說明，勾選維持原狀', async () => {
   );
   expect(box('消防 消防總表').checked).toBe(false);
 });
+
+it('所在頁面是點位總表的設備沒有平面圖可勾選，總表標示為所在頁面', () => {
+  render(
+    <EquipmentPagesField
+      equipment={{ id: 'e', name: '泵', subsystemId: 'fire', pageId: 'b' }}
+      onPlacementsChange={vi.fn()}
+      boardPlacement={{
+        ready: () => true,
+        shows: () => false,
+        setShows: vi.fn(),
+      }}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: '設定（0）' }));
+  expect(screen.queryByRole('checkbox', { name: /3F/ })).toBeNull();
+  expect(box('消防 消防總表').disabled).toBe(false);
+  expect(screen.getByText('所在頁面')).toBeTruthy();
+});

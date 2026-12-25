@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
 import { QueryClient } from '@tanstack/react-query';
 import { alarmGroupsQuery } from '@/features/alarms';
 import type { BoardPageRef } from '@/features/site';
-import { loadTestEquipment } from '../test-equipment';
+import { loadTestEquipment, loadTestSite } from '../test-equipment';
 import { setBoardShows } from './board-pages';
 
 const server = setupServer();
@@ -24,6 +24,7 @@ const board = (subsystemId: string): BoardPageRef => ({
 const item = { kind: 'equipment', id: 'pump' } as const;
 
 beforeEach(async () => {
+  await loadTestSite((...handlers) => server.use(...handlers));
   await loadTestEquipment((...handlers) => server.use(...handlers));
   await serverGroups([]);
 });

@@ -2,7 +2,6 @@ import { Link } from 'react-router';
 import { useState } from 'react';
 import {
   placedOn,
-  isFirePanel,
   useEquipmentData,
   isPinned,
   useControlPermission,
@@ -55,12 +54,7 @@ export function EquipmentGraphic({
     preview: editing,
   });
   const here = { subsystemId: subsystem.id, pageId: floor.id };
-  const equipment = data.equipment.filter(
-    (item) =>
-      placedOn(item, here) &&
-      // 受信總機以警報群組放上點位總表
-      !isFirePanel(item),
-  );
+  const equipment = data.equipment.filter((item) => placedOn(item, here));
   // 另外放上本頁的單一點位
   const pointMarkers = data.points
     .filter((point) => placedOn(point, here))

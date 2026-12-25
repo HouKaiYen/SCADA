@@ -5,6 +5,7 @@ import { formatRef } from '@/features/communication';
 import { type Equipment, type EquipmentData } from '../model/equipment';
 import { hasPages } from '@/features/subsystems';
 import { siteInfo } from '../model/point-shared';
+import { HomePageOptions } from './HomePageOptions';
 import './equipment.css';
 
 /** 複製設備：新名稱、頁面與位址位移，點位位址依位移遞增（例如每戶對講機 +16）。 */
@@ -20,7 +21,7 @@ export function EquipmentCopyForm({
   onCancel: () => void;
 }) {
   const site = siteInfo();
-  const pages = site.pagesOf(equipment.subsystemId);
+  const pages = site.homePagesOf(equipment.subsystemId);
   const [name, setName] = useState(`${equipment.name}（複製）`);
   const [pageId, setFloorId] = useState(equipment.pageId);
   const [offsetText, setOffsetText] = useState(
@@ -104,11 +105,7 @@ export function EquipmentCopyForm({
             value={pageId}
             onChange={(event) => setFloorId(event.target.value)}
           >
-            {[...pages].reverse().map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
+            <HomePageOptions pages={pages} />
           </select>
         </label>
       )}

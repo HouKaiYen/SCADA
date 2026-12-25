@@ -77,6 +77,7 @@ export {
   type BoardPlacement,
   equipmentAppears,
   placedOn,
+  isPrimary,
 } from './model/equipment-pages';
 export {
   accessSummary,
@@ -112,7 +113,8 @@ export {
   replaceAddress,
   sourceUsers,
 } from './model/equipment';
-export { firePanelTypes, isFirePanel } from './model/fire-panel';
+export { isBoardHome, homePageLabel } from './model/home-page';
+export { HomePageOptions } from './components/HomePageOptions';
 export { meterPoints } from './model/history-sampling';
 export {
   binaryLook,

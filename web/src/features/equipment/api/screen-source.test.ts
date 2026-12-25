@@ -12,7 +12,6 @@ const body = {
       pageId: 'p1',
       icon: 'light',
       showBesidePlan: true,
-      firePanel: false,
       runPointId: 'status',
       cardRows: [['status']],
       points: [

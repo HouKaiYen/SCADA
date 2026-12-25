@@ -61,7 +61,7 @@ function plan(connections: readonly ModbusConnection[]) {
   if (!('row' in checked)) throw new Error(checked.problems.join());
   return planDeviceImport([checked.row], connections, data, {
     subsystemName: () => '能源管理',
-    pagesOf: () => [],
+    homePagesOf: () => [],
   })[0]!;
 }
 
@@ -185,7 +185,7 @@ function bacnetPlan(existing: EquipmentData) {
   if (!('row' in checked)) throw new Error(checked.problems.join());
   return planDeviceImport([checked.row], [], existing, {
     subsystemName: () => '能源管理',
-    pagesOf: () => [],
+    homePagesOf: () => [],
   })[0]!;
 }
 

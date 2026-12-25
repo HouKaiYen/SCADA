@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { firePanelTypes } from '../model/fire-panel';
+import { HomePageOptions } from './HomePageOptions';
 import type { Equipment, EquipmentData, MeterKind } from '../model/equipment';
 import {
   defaultMeterModule,
@@ -29,7 +29,6 @@ export function NewEquipmentDialog({
     subsystemId: string;
     pageId: string;
     meter?: Equipment['meter'];
-    firePanel?: boolean;
   }) => void;
   onCancel: () => void;
 }) {
@@ -40,17 +39,15 @@ export function NewEquipmentDialog({
   const [subsystemId, setSubsystemId] = useState(
     defaultSubsystem ?? site.enabledSubsystems[0]?.id ?? '',
   );
-  const pages = site.pagesOf(subsystemId);
+  const pages = site.homePagesOf(subsystemId);
   const [pageId, setFloorId] = useState(defaultFloor ?? pages[0]?.id ?? '');
   const [name, setName] = useState('');
   const [meterKind, setMeterKind] = useState<MeterKind>('electric');
   const [moduleId, setModuleId] = useState(() => defaultMeterModule(data));
   const isMeter = subsystemId === energySubsystem;
   const isFire = subsystemId === 'fire';
-  const [fireType, setFireType] = useState('equipment');
-  // 能源管理的設備與受信總機不放在平面圖，不選頁面
-  const offPlan = isMeter || (isFire && fireType === 'panel');
-  const validFloor = offPlan || pages.some((item) => item.id === pageId);
+  // 能源管理的設備不指定頁面
+  const validFloor = isMeter || pages.some((item) => item.id === pageId);
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -72,9 +69,8 @@ export function NewEquipmentDialog({
             onCreate({
               name: name.trim(),
               subsystemId,
-              pageId: offPlan ? '' : pageId,
+              pageId: isMeter ? '' : pageId,
               ...(isMeter && { meter: { kind: meterKind, moduleId } }),
-              ...(isFire && { firePanel: fireType === 'panel' }),
             });
         }}
       >
@@ -88,11 +84,11 @@ export function NewEquipmentDialog({
             value={subsystemId}
             onSelect={(id) => {
               setSubsystemId(id);
-              setFloorId(site.pagesOf(id)[0]?.id ?? '');
+              setFloorId(site.homePagesOf(id)[0]?.id ?? '');
             }}
           />
         </label>
-        {!offPlan && (
+        {!isMeter && (
           <label>
             頁面
             <select
@@ -100,43 +96,17 @@ export function NewEquipmentDialog({
               onChange={(event) => setFloorId(event.target.value)}
             >
               {pages.length === 0 && (
-                <option value="">（沒有可選的平面圖頁）</option>
+                <option value="">（沒有可選的頁面）</option>
               )}
-              {[...pages].reverse().map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
+              <HomePageOptions pages={pages} />
             </select>
           </label>
         )}
-        {!offPlan && pages.length === 0 && (
+        {!isMeter && pages.length === 0 && (
           <p className="hint">
-            此子系統沒有平面圖頁，設備不能只放在點位總表。請先配置一個平面圖頁，不必上傳圖面。{' '}
+            此子系統沒有頁面。請先配置一個平面圖頁或點位總表。{' '}
             <Link to="/engineering?step=pages">前往「子系統及頁面」</Link>
           </p>
-        )}
-        {isFire && (
-          <>
-            <label>
-              類型
-              <select
-                value={fireType}
-                onChange={(event) => setFireType(event.target.value)}
-              >
-                {firePanelTypes.map(({ value, label }) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <p className="hint">
-              {fireType === 'panel'
-                ? '不放在平面圖，不必選頁面；可將點位或警報群組放上消防的點位總表。'
-                : '顯示在消防的設備平面圖，與給排水、電力等設備相同。'}
-            </p>
-          </>
         )}
         {isMeter && (
           <>

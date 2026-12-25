@@ -80,7 +80,6 @@ export async function loadEquipmentState(
       ...(cardRows.length > 0 && { cardRows }),
       ...placedAt(summary.placements),
       ...(summary.showBesidePlan === true && { pinned: true }),
-      ...(summary.firePanel === true && { firePanel: true }),
       ...(alarmTargetOf(summary.alarmTarget) && {
         alarmTarget: alarmTargetOf(summary.alarmTarget),
       }),
@@ -115,7 +114,6 @@ const equipmentBody = (equipment: Equipment) => ({
   pageId: equipment.pageId === '' ? null : equipment.pageId,
   icon: equipment.icon ?? null,
   showBesidePlan: equipment.pinned === true,
-  firePanel: equipment.firePanel === true,
   alarmTarget: alarmTargetBody(equipment.alarmTarget),
   alarmCameras: alarmCamerasBody(equipment.alarmCameras),
 });

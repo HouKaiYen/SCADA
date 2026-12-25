@@ -1,7 +1,12 @@
-import { describe, expect, it } from 'vitest';
+// @vitest-environment jsdom
+import { QueryClient } from '@tanstack/react-query';
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AlarmGroup } from '@/features/alarms';
 import type { AlarmRow } from '@/features/alarms';
 import { emptyAlarm } from '@/features/equipment';
+import { siteQuery } from '@/features/site';
 import {
   addItem,
   addSection,
@@ -17,7 +22,26 @@ import {
   type PointBoard,
 } from './point-board';
 
-const row = (key: string, firePanel: boolean): AlarmRow => ({
+const server = setupServer(
+  http.get('*/api/site/configuration', () =>
+    HttpResponse.json({
+      revision: 1,
+      plans: [],
+      pages: [
+        { id: '3F', name: '3F', planId: null, kind: 'plan' },
+        { id: 'b', name: '消防總表', planId: null, kind: 'board' },
+      ],
+      subsystems: [],
+    }),
+  ),
+);
+beforeAll(async () => {
+  server.listen({ onUnhandledRequest: 'error' });
+  await new QueryClient().fetchQuery(siteQuery);
+});
+afterAll(() => server.close());
+
+const row = (key: string, pageId: string): AlarmRow => ({
   key,
   condition: '動作',
   level: '重大',
@@ -26,8 +50,7 @@ const row = (key: string, firePanel: boolean): AlarmRow => ({
     id: key,
     name: key,
     subsystemId: 'fire',
-    pageId: '3F',
-    firePanel,
+    pageId,
   },
   point: {
     id: key,
@@ -48,7 +71,7 @@ const group = (id: string, member: string): AlarmGroup => ({
   level: '重大',
   members: [member],
 });
-const rows = [row('偵煙', true), row('泵浦', false)];
+const rows = [row('偵煙', 'b'), row('泵浦', '3F')];
 const groups = [group('3F 火警', '偵煙'), group('泵浦群組', '泵浦')];
 
 const board: PointBoard = [
@@ -64,7 +87,7 @@ const board: PointBoard = [
 ];
 
 describe('預設內容', () => {
-  it('消防預設放入含受信總機點位的警報群組', () => {
+  it('消防預設放入所在頁面是點位總表的設備警報群組', () => {
     expect(defaultBoard('fire', groups, rows)).toEqual([
       {
         id: 'fire-panel',

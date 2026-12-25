@@ -2,7 +2,7 @@ import { loadGraphicLayout } from '@/features/graphics';
 import { spreadPosition } from '@/features/graphics';
 import {
   placedOn,
-  isFirePanel,
+  isBoardHome,
   type Equipment,
   type EquipmentData,
 } from '@/features/equipment';
@@ -24,10 +24,11 @@ export function locationOf(
   const floor = currentSiteConfig().pages.find(
     ({ id }) => id === equipment.pageId,
   );
-  if (!floor) return undefined;
+  // 所在頁面是點位總表的設備沒有平面圖位置
+  if (!floor || isBoardHome(equipment)) return undefined;
   const here = { subsystemId: equipment.subsystemId, pageId: floor.id };
   const index = data.equipment
-    .filter((item) => placedOn(item, here) && !isFirePanel(item))
+    .filter((item) => placedOn(item, here))
     .findIndex(({ id }) => id === equipment.id);
   const position =
     loadGraphicLayout(equipment.subsystemId, floor).positions[equipment.id] ??

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { isPrimary, type PagePlacement } from '@/features/equipment';
 import type { BoardContext } from '../model/board-context';
 import {
   isOnBoard,
@@ -11,7 +12,8 @@ import {
 } from '../model/point-board';
 
 /**
- * 可加入的格子：全部警報群組，以及「出現的頁面」選了這張總表的設備與點位。
+ * 可加入的格子：全部警報群組，以及出現在這張總表的設備與點位
+ * （「出現的頁面」選了這一頁，或所在頁面就是這一頁）。
  * 設備與點位在其他分區時也列出，加入等於移到這個分區。
  */
 function choicesOf(
@@ -19,11 +21,12 @@ function choicesOf(
   board: PointBoard,
   placed: readonly BoardItem[],
   section: BoardSection,
+  page: PagePlacement,
 ) {
   const sectionOf = (item: BoardItem) =>
     board.find(({ items }) => items.some((entry) => sameItem(entry, item)));
-  const selectable = (item: BoardItem) =>
-    placed.some((entry) => sameItem(entry, item)) &&
+  const selectable = (item: BoardItem, home: boolean) =>
+    (home || placed.some((entry) => sameItem(entry, item))) &&
     sectionOf(item)?.id !== section.id;
   const labelled = (item: BoardItem, name: string) => {
     const current = sectionOf(item);
@@ -37,11 +40,15 @@ function choicesOf(
   const groupItems = groups
     .map(({ id, name }) => ({ item: { kind: 'group', id } as const, name }))
     .filter(({ item }) => !isOnBoard(board, item));
-  const wholeItems = data.equipment
-    .map((entry) =>
-      labelled({ kind: 'equipment', id: entry.id }, site.label(entry)),
-    )
-    .filter(({ item }) => selectable(item));
+  const atHome = (entry: (typeof data.equipment)[number]) =>
+    isPrimary(entry, page);
+  const wholeItems = data.equipment.flatMap((entry) => {
+    const choice = labelled(
+      { kind: 'equipment', id: entry.id },
+      site.label(entry),
+    );
+    return selectable(choice.item, atHome(entry)) ? [choice] : [];
+  });
   const equipment = data.equipment
     .map((entry) => ({
       id: entry.id,
@@ -51,7 +58,7 @@ function choicesOf(
         .map(({ id, pointName }) =>
           labelled({ kind: 'point', id }, pointName || '（未命名）'),
         )
-        .filter(({ item }) => selectable(item)),
+        .filter(({ item }) => selectable(item, atHome(entry))),
     }))
     .filter(({ points }) => points.length > 0);
   return { groupItems, wholeItems, equipment };
@@ -62,6 +69,7 @@ export function AddItem({
   board,
   placed,
   section,
+  page,
   onAdd,
 }: {
   context: BoardContext;
@@ -69,6 +77,8 @@ export function AddItem({
   /** 已存入這張總表的格子，即「出現的頁面」選了這一頁的項目 */
   placed: readonly BoardItem[];
   section: BoardSection;
+  /** 這張總表 */
+  page: PagePlacement;
   onAdd: (item: BoardItem) => void;
 }) {
   const [value, setValue] = useState('');
@@ -77,6 +87,7 @@ export function AddItem({
     board,
     placed,
     section,
+    page,
   );
   const all = [
     ...groupItems,

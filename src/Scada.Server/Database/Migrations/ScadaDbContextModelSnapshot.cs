@@ -2197,13 +2197,6 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("alarm_target_subsystem_id")
                         .HasComment("警報跳到的子系統代碼；只有指定頁面時有值");
 
-                    b.Property<bool>("FirePanel")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false)
-                        .HasColumnName("fire_panel")
-                        .HasComment("消防：此設備為受信總機");
-
                     b.Property<string>("Icon")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")

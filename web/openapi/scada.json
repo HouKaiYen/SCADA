@@ -7170,10 +7170,6 @@
             "type": "boolean",
             "default": false
           },
-          "firePanel": {
-            "type": "boolean",
-            "default": false
-          },
           "alarmTarget": {
             "oneOf": [
               {
@@ -7240,10 +7236,6 @@
             ]
           },
           "showBesidePlan": {
-            "type": "boolean",
-            "default": false
-          },
-          "firePanel": {
             "type": "boolean",
             "default": false
           },

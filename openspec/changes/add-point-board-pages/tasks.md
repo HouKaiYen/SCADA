@@ -39,8 +39,8 @@
 
 ## 5. 移除消防設備類型
 
-- [ ] 5.1 所在頁面可為點位總表：伺服器移除 `firePanel`、放置限制改看所在頁面是否為總表、遷移舊資料（`equipment-points`、`fire-panel-page` 改為 `board-home-equipment`）。執行相關 BDD 情境與 `dotnet test`。
-- [ ] 5.2 前端新增／編輯／複製／匯入的頁面選項含點位總表、移除類型欄位、總表加入選單包含所在頁面為該總表的設備。執行 Vitest、tsc、eslint。
+- [x] 5.1 所在頁面可為點位總表：伺服器移除 `firePanel`、放置限制改看所在頁面是否為總表、遷移舊資料（`equipment-points`、`fire-panel-page` 改為 `board-home-equipment`）。執行相關 BDD 情境與 `dotnet test`。
+- [x] 5.2 前端新增／編輯／複製／匯入的頁面選項含點位總表、移除類型欄位、總表加入選單包含所在頁面為該總表的設備。執行 Vitest、tsc、eslint。
 
 ## Workflow follow-up
 

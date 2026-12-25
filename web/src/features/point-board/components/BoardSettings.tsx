@@ -1,3 +1,4 @@
+import type { PagePlacement } from '@/features/equipment';
 import { AddItem } from './AddBoardItem';
 import { autoArrange } from '../model/auto-arrange';
 import { boundToContent } from '../model/tile-measure';
@@ -194,6 +195,7 @@ export function SectionSettings({
   board,
   placed,
   section,
+  page,
   onChange,
   onRemoved,
 }: {
@@ -202,6 +204,8 @@ export function SectionSettings({
   /** 已存入這張總表的格子 */
   placed: readonly BoardItem[];
   section: BoardSection;
+  /** 這張總表 */
+  page: PagePlacement;
   onChange: (board: PointBoard) => void;
   onRemoved: () => void;
 }) {
@@ -342,6 +346,7 @@ export function SectionSettings({
         context={context}
         board={board}
         placed={placed}
+        page={page}
         section={section}
         onAdd={(item) =>
           onChange(

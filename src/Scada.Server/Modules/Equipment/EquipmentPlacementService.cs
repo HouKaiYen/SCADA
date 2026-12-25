@@ -31,7 +31,8 @@ internal sealed class EquipmentPlacementService(ScadaDbContext database)
             .Where(entry => entry.EquipmentId == equipmentId).ToListAsync(token);
         EquipmentPlacement[] wanted = [.. input.Placements!.Select(entry =>
             new EquipmentPlacement(equipmentId, entry!.SubsystemId!, entry.PageId!.Value))];
-        ValidationFailure failure = await ValidateAsync(item, input, item.FirePanel ? "firePanel" : null,
+        ValidationFailure failure = await ValidateAsync(item, input,
+            await IsBoardHomeAsync(item, token) ? "boardHome" : null,
             [.. stored.Select(entry => (entry.SubsystemId, entry.PageId))], homeAllowed: false, token);
         if (failure.HasErrors)
         {
@@ -67,7 +68,7 @@ internal sealed class EquipmentPlacementService(ScadaDbContext database)
         PointPlacement[] wanted = [.. input.Placements!.Select(entry =>
             new PointPlacement(pointId, entry!.SubsystemId!, entry.PageId!.Value))];
         ValidationFailure failure = await ValidateAsync(item, input,
-            item.FirePanel ? "firePanel" : point.Writable ? "writable" : null,
+            await IsBoardHomeAsync(item, token) ? "boardHome" : point.Writable ? "writable" : null,
             [.. stored.Select(entry => (entry.SubsystemId, entry.PageId))], homeAllowed: true, token);
         if (failure.HasErrors)
         {
@@ -82,13 +83,14 @@ internal sealed class EquipmentPlacementService(ScadaDbContext database)
     }
 
     /// <summary>
-    /// 設備或點位變更後移除不再適用的放置（改為受信總機、點位改為可控制、所在頁面移到該頁）；由呼叫端儲存。
+    /// 設備或點位變更後移除不再適用的放置（所在頁面改為點位總表、點位改為可控制、所在頁面移到該頁）；由呼叫端儲存。
     /// </summary>
     public async Task PruneAsync(EquipmentItem item, CancellationToken token)
     {
+        bool boardHome = await IsBoardHomeAsync(item, token);
         EquipmentPlacement[] equipment = [.. (await database.Set<EquipmentPlacement>()
                 .Where(entry => entry.EquipmentId == item.Id).ToListAsync(token))
-            .Where(entry => item.FirePanel || IsHome(item, entry.SubsystemId, entry.PageId))];
+            .Where(entry => boardHome || IsHome(item, entry.SubsystemId, entry.PageId))];
         database.RemoveRange(equipment);
         // 移到原本另外放置的頁面時，已擺好的標記位置留給所在頁面使用
         await RemoveMarkersAsync([.. equipment.Where(entry => !IsHome(item, entry.SubsystemId, entry.PageId))], token);
@@ -99,7 +101,7 @@ internal sealed class EquipmentPlacementService(ScadaDbContext database)
         HashSet<Guid> writable = [.. points.Where(point => point.Writable).Select(point => point.PointId)];
         PointPlacement[] single = [.. (await database.Set<PointPlacement>()
                 .Where(entry => pointIds.Contains(entry.PointId)).ToListAsync(token))
-            .Where(entry => item.FirePanel || writable.Contains(entry.PointId))];
+            .Where(entry => boardHome || writable.Contains(entry.PointId))];
         database.RemoveRange(single);
         await RemoveMarkersAsync(single, token);
     }
@@ -115,6 +117,10 @@ internal sealed class EquipmentPlacementService(ScadaDbContext database)
         (await database.Set<PointPlacement>().AsNoTracking().Where(entry => pointIds.Contains(entry.PointId))
             .OrderBy(entry => entry.SubsystemId).ThenBy(entry => entry.PageId).ToListAsync(token))
         .ToLookup(entry => entry.PointId, entry => new PagePlacement(entry.SubsystemId, entry.PageId));
+
+    /// <summary>所在頁面是點位總表的設備不放平面圖。</summary>
+    private Task<bool> IsBoardHomeAsync(EquipmentItem item, CancellationToken token) =>
+        database.Set<SitePage>().AnyAsync(page => page.Id == item.PageId && page.Kind == SitePage.Board, token);
 
     private static bool IsWellFormed(PlacementsInput input) =>
         input.Placements is { Length: <= MaxPlacements } entries
@@ -171,7 +177,7 @@ internal sealed class EquipmentPlacementService(ScadaDbContext database)
     private static string Message(string code) => code switch
     {
         "duplicate" => "同一頁面重複",
-        "firePanel" => "受信總機只能放上點位總表",
+        "boardHome" => "所在頁面是點位總表的設備只能放上點位總表",
         "writable" => "可控制的點位只能放上點位總表",
         "pageNotConfigured" => "此頁面不在子系統配置的頁面中",
         "boardPage" => "點位總表的內容請在總表中設定",

@@ -13,10 +13,12 @@ const context = {
     equipment: [
       { id: 'ahu', name: 'AHU-01' },
       { id: 'lamp', name: '走廊燈' },
+      { id: 'panel', name: '受信總機', subsystemId: 'fire', pageId: 'board' },
     ],
     points: [
       { id: 'temp', equipmentId: 'ahu', pointName: '回風溫度' },
       { id: 'run', equipmentId: 'ahu', pointName: '啟停' },
+      { id: 'smoke', equipmentId: 'panel', pointName: '偵煙' },
     ],
   },
   groups: [{ id: 'g', name: '4F 火警' }],
@@ -25,7 +27,11 @@ const context = {
 const ahu: BoardItem = { kind: 'equipment', id: 'ahu' };
 const temp: BoardItem = { kind: 'point', id: 'temp' };
 
-function open(board: PointBoard, placed: readonly BoardItem[]) {
+function open(
+  board: PointBoard,
+  placed: readonly BoardItem[],
+  pageId = 'other',
+) {
   const onAdd = vi.fn();
   render(
     <MemoryRouter>
@@ -34,6 +40,7 @@ function open(board: PointBoard, placed: readonly BoardItem[]) {
         board={board}
         placed={placed}
         section={board[1]}
+        page={{ subsystemId: 'fire', pageId }}
         onAdd={onAdd}
       />
     </MemoryRouter>,
@@ -78,4 +85,9 @@ it('沒有可選的設備或點位時說明要先設定出現的頁面', () => {
       .getByRole('link', { name: '前往「設備與點位」' })
       .getAttribute('href'),
   ).toBe('/engineering?step=points');
+});
+
+it('所在頁面是這張總表的設備與點位，未曾放上也可加入', () => {
+  open(sections([]), [], 'board');
+  expect(options()).toEqual(['4F 火警', '受信總機', '偵煙']);
 });
