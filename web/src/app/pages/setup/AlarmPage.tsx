@@ -89,21 +89,24 @@ export function AlarmPage({
     );
     return {
       page: targetName(target),
-      href: targetHref(target, { pointId: point.id }),
+      href: targetHref(target, {
+        pointId: point.id,
+        equipmentId: equipment.id,
+      }),
     };
   }
   function groupTrialTarget(groupId: string) {
     const target = groupTarget(groupId, boardGroups);
     return target
       ? { page: targetName(target), href: targetHref(target, {}) }
-      : { page: '（未放上點位總表，不切換）' };
+      : { stay: '群組未放上點位總表，畫面不會切換。' };
   }
   function tryLevel(level: AlarmLevel) {
     const example = rows.find((row) => row.level === level);
     setTrial({
       level,
       title: example?.text ?? `${level}-3F-示範設備-觸發`,
-      ...(example ? rowTarget(example) : { page: '示範子系統／3F' }),
+      ...(example && rowTarget(example)),
     });
   }
 

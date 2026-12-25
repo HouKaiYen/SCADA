@@ -61,8 +61,9 @@ export function targetHref(
     return target.pageId
       ? `/monitoring/subsystems/${target.subsystemId}?${new URLSearchParams({ page: target.pageId })}`
       : `/monitoring/subsystems/${target.subsystemId}`;
-  const query: Record<string, string> = source.pointId
-    ? { point: source.pointId }
-    : { equipment: source.equipmentId ?? '' };
+  const query = {
+    ...(source.pointId && { point: source.pointId }),
+    ...(source.equipmentId && { equipment: source.equipmentId }),
+  };
   return `/monitoring/alarm-location?${new URLSearchParams(query)}`;
 }

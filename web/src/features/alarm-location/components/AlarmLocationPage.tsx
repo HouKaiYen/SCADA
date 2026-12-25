@@ -1,11 +1,25 @@
-import { useSearchParams } from 'react-router';
-import { Link } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
+import { Link, useSearchParams } from 'react-router';
 import type { PointLinks } from '@/features/equipment';
 import { useState } from 'react';
+import { sessionQuery } from '@/features/auth';
 import { summarizeDevice, StatusMarker } from '@/shared/floor-plan';
-import { useMonitoredDevices } from '@/features/graphics';
-import { targetHref, loadEquipmentData, siteInfo } from '@/features/equipment';
-import { usePlanSrc } from '@/features/site';
+import { useScreenSubscription } from '@/shared/realtime';
+import {
+  subsystemGraphicsQuery,
+  useMonitoredDevices,
+} from '@/features/graphics';
+import {
+  applyScreenChanges,
+  equipmentHomeQuery,
+  loadEquipmentData,
+  pageScreensQuery,
+  siteInfo,
+  targetHref,
+  useEquipmentData,
+  useServerEquipment,
+} from '@/features/equipment';
+import { currentSiteConfig, usePlanSrc, type SitePage } from '@/features/site';
 import { CameraFeed, CameraFeedDialog, useCameras } from '@/features/cameras';
 import { LoadError, LoadingBlock } from '@/shared/ui';
 import { ForbiddenError } from '@/shared/api';
@@ -14,30 +28,109 @@ import { locationOf } from '../model/alarm-location';
 import { LocationPlan } from './LocationPlan';
 import './alarm-location.css';
 
+const notFound = <p className="panel">找不到這則警報的設備或所在頁面。</p>;
+
+type PageProps = {
+  /** 設備卡片的控制摘要，由頁面提供（控制紀錄功能） */
+  readonly controlSummary: PointLinks['controlSummary'];
+};
+
 /**
  * 警報位置與攝影機：所在頁面的平面圖只標示發生警報的設備與列出的攝影機，
- * 旁邊列出照得到它的攝影機影像。以 ?point= 或 ?equipment= 開啟。
+ * 旁邊列出照得到它的攝影機影像。以 ?equipment= 開啟，並以 ?point= 指出發生警報的點位；
+ * 只有 ?point= 時由已載入的工程資料找出設備。
  */
-export function AlarmLocationPage({
-  controlSummary,
-}: {
-  /** 設備卡片的控制摘要，由頁面提供（控制紀錄功能） */
-  controlSummary: PointLinks['controlSummary'];
-}) {
-  const [data] = useState(loadEquipmentData);
+export function AlarmLocationPage({ controlSummary }: PageProps) {
   const [query] = useSearchParams();
-  const point = data.points.find(({ id }) => id === query.get('point'));
-  const equipment = data.equipment.find(
-    ({ id }) => id === (point?.equipmentId ?? query.get('equipment')),
+  const pointId = query.get('point') ?? undefined;
+  const { data: session } = useQuery(sessionQuery);
+  const fromServer = useServerEquipment(session);
+  const loaded = loadEquipmentData();
+  const equipmentId =
+    query.get('equipment') ??
+    loaded.points.find(({ id }) => id === pointId)?.equipmentId ??
+    '';
+  const listed = useQuery({
+    ...equipmentHomeQuery(equipmentId),
+    enabled: fromServer && equipmentId !== '',
+  });
+  const home = fromServer
+    ? listed.data
+    : loaded.equipment.find(({ id }) => id === equipmentId);
+  const floor =
+    home && currentSiteConfig().pages.find(({ id }) => id === home.pageId);
+
+  if (fromServer && listed.isError)
+    return (
+      <LoadError
+        what="設備"
+        error={listed.error}
+        onRetry={() => void listed.refetch()}
+      />
+    );
+  if (fromServer && listed.isLoading)
+    return <LoadingBlock what="設備" minHeight={200} />;
+  if (!home || !floor || floor.kind === 'board') return notFound;
+  return (
+    <AlarmLocation
+      key={equipmentId}
+      subsystemId={home.subsystemId}
+      floor={floor}
+      equipmentId={equipmentId}
+      pointId={pointId}
+      fromServer={fromServer}
+      controlSummary={controlSummary}
+    />
   );
+}
+
+/** 載入所在頁面的設備、標記位置與即時讀值後顯示。 */
+function AlarmLocation({
+  subsystemId,
+  floor: page,
+  equipmentId,
+  pointId,
+  fromServer,
+  controlSummary,
+}: PageProps & {
+  readonly subsystemId: string;
+  readonly floor: SitePage;
+  readonly equipmentId: string;
+  readonly pointId?: string;
+  readonly fromServer: boolean;
+}) {
+  const screens = useQuery(
+    pageScreensQuery(subsystemId, [page.id], fromServer),
+  );
+  const graphics = useQuery(subsystemGraphicsQuery(subsystemId, [page]));
+  const [, setPushes] = useState(0);
+  useScreenSubscription(`page:${subsystemId}:${page.id}`, {
+    onChanges: ({ changes }) => {
+      if (applyScreenChanges(changes)) setPushes((count) => count + 1);
+    },
+    onSnapshotRequired: () => void screens.refetch(),
+  });
+  const data = useEquipmentData();
+  const point = data.points.find(({ id }) => id === pointId);
+  const equipment = data.equipment.find(({ id }) => id === equipmentId);
   const monitored = useMonitoredDevices(data, { controlSummary });
   const [enlarged, setEnlarged] = useState<Camera>();
   const cameras = useCameras(equipment?.pageId);
   const place = equipment && locationOf(equipment, data, cameras.data ?? []);
   const src = usePlanSrc(place?.floor.plan);
 
-  if (!equipment || !place)
-    return <p className="panel">找不到這則警報的設備或所在頁面。</p>;
+  const failed = [screens, graphics].find(({ isError }) => isError);
+  if (failed?.error)
+    return (
+      <LoadError
+        what="警報位置"
+        error={failed.error}
+        onRetry={() => void failed.refetch()}
+      />
+    );
+  if (screens.isLoading || graphics.isLoading)
+    return <LoadingBlock what="警報位置" minHeight={200} />;
+  if (!equipment || !place) return notFound;
   const { floor, position, size, listed } = place;
   const site = siteInfo();
   const summary = summarizeDevice(monitored.deviceOf(equipment));

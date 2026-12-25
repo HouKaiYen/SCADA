@@ -58,10 +58,10 @@ export function AlarmTargetField({
   const current = point ? point.alarmTarget : equipment.alarmTarget;
   const resolved = resolveTarget(point ?? {}, equipment, appears);
   const inherited = resolveTarget({}, equipment, appears);
-  const href = targetHref(
-    resolved,
-    point ? { pointId: point.id } : { equipmentId: equipment.id },
-  );
+  const href = targetHref(resolved, {
+    pointId: point?.id,
+    equipmentId: equipment.id,
+  });
 
   function choose(key: string) {
     const target: AlarmTarget | undefined =

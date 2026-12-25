@@ -42,6 +42,21 @@ const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 const placedAt = (value: unknown) =>
   list(value).length > 0 && { placements: list(value) as PagePlacement[] };
 
+/** 設備的所在子系統與頁面；找不到設備時為 null，沒有所在頁面時 pageId 為空字串。 */
+export async function loadEquipmentHome(
+  id: string,
+): Promise<PagePlacement | null> {
+  const found = list(await send(api.GET('/api/equipment')))
+    .map(record)
+    .find((item) => item.id === id);
+  return found
+    ? {
+        subsystemId: String(found.subsystemId),
+        pageId: typeof found.pageId === 'string' ? found.pageId : '',
+      }
+    : null;
+}
+
 /** 讀取全部設備與各設備的點位。 */
 export async function loadEquipmentState(
   client: Client = api,

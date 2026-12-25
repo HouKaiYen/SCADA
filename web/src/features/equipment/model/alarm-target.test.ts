@@ -65,6 +65,9 @@ it('目標網址', () => {
   expect(targetHref(locate, { pointId: 'p 1' })).toBe(
     '/monitoring/alarm-location?point=p+1',
   );
+  expect(targetHref(locate, { pointId: 'p', equipmentId: 'fp-01' })).toBe(
+    '/monitoring/alarm-location?point=p&equipment=fp-01',
+  );
   expect(targetHref(locate, { equipmentId: 'fp-01' })).toBe(
     '/monitoring/alarm-location?equipment=fp-01',
   );

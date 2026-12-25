@@ -8,7 +8,7 @@ export {
   pointOnline,
   saveEquipmentData,
 } from './api/equipment-store';
-export { equipmentQuery } from './api/equipment-queries';
+export { equipmentHomeQuery, equipmentQuery } from './api/equipment-queries';
 export { useEquipmentReadings } from './hooks/use-equipment-readings';
 export { toPointBody } from './api/point-mapping';
 export {

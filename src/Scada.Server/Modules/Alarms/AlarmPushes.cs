@@ -24,11 +24,14 @@ internal static class AlarmPushes
         ILookup<Guid, string> members = (await AlarmGroupScope.Members(database)
                 .Where(member => ruleIds.Contains(member.RuleId)).Distinct().ToListAsync(cancellationToken))
             .ToLookup(member => member.RuleId, member => member.SubsystemId);
+        IReadOnlyDictionary<Guid, string?> destinations = await AlarmDestinations.ResolveAsync(database,
+            [.. rows.Select(item => new AlarmDestinations.Source(item.Id, item.RuleId, item.SubsystemId ?? item.RuleCategory,
+                item.EquipmentId, item.PageId, item.PointId))], cancellationToken);
         return [.. rows.Select(item =>
         {
             string subsystemId = item.SubsystemId ?? item.RuleCategory;
             return new AlarmPush(item.Id, change, item.Level, item.AlarmText ?? item.RuleName, subsystemId, item.PageId,
-                item.PageName, item.EquipmentName, item.RaisedAt, Href(subsystemId, item.EquipmentId, item.PageId),
+                item.PageName, item.EquipmentName, item.RaisedAt, destinations[item.Id],
                 item.AcknowledgedBy, item.AcknowledgedAt,
                 item.AutomationRule)
             {
@@ -36,13 +39,4 @@ internal static class AlarmPushes
             };
         })];
     }
-
-    /// <summary>
-    /// add-alarm-jump-targets 的預設目標：設備所在頁面；沒有頁面的子系統開啟子系統畫面；沒有設備時不切換。
-    /// 點位與設備的自訂目標、群組的點位總表尚未保存於後端。
-    /// </summary>
-    internal static string? Href(string subsystemId, Guid? equipmentId, Guid? pageId) =>
-        equipmentId is null ? null
-        : pageId is Guid page ? $"/monitoring/subsystems/{subsystemId}?page={page:D}"
-        : $"/monitoring/subsystems/{subsystemId}";
 }

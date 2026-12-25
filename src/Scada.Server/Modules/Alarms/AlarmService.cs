@@ -49,7 +49,7 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? Rule { get; set; }
         /// <summary>跳轉目標，與 <c>AlarmEvent</c> 相同；沒有目標時為 null。</summary>
-        public string? Href => AlarmPushes.Href(SubsystemId ?? Category, EquipmentId, PageId);
+        public string? Href { get; set; }
     }
 
     /// <summary>警報查詢條件；等級為「重大、一般、提示」，子系統為子系統代碼。</summary>
@@ -384,6 +384,14 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         CancellationToken cancellationToken)
     {
         List<AlarmEntry> entries = await query.ToListAsync(cancellationToken);
+        IReadOnlyDictionary<Guid, string?> destinations = await AlarmDestinations.ResolveAsync(database,
+            [.. entries.Select(entry => new AlarmDestinations.Source(entry.Id, entry.RuleId, entry.SubsystemId ?? entry.Category,
+                entry.EquipmentId, entry.PageId, entry.PointId))], cancellationToken);
+        foreach (AlarmEntry entry in entries)
+        {
+            entry.Href = destinations[entry.Id];
+        }
+
         Guid[] ids = entries.SelectMany(entry => entry.TriggeredPointIds).Distinct().ToArray();
         if (ids.Length == 0)
         {

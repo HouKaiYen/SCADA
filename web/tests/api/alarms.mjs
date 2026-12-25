@@ -238,6 +238,7 @@ export async function verifyAlarmEvents(database, url, administrator) {
   const acknowledge = async id => assert.equal(
     (await api('/api/alarms/' + id + '/acknowledgement', administrator, 'PUT')).status, 204);
   const sockets = [];
+  const [placed, board] = [crypto.randomUUID(), crypto.randomUUID()];
   const connect = async cookie => {
     const client = await openSocket(url, cookie);
     sockets.push(client);
@@ -284,12 +285,48 @@ export async function verifyAlarmEvents(database, url, administrator) {
     assert.notEqual(again.id, id);
     console.log('PASS: alarm-events / acknowledged and recovered events reach permitted connections once');
 
-    // 沒有所在頁面的群組警報：依子系統查看權；尚無點位總表可作目標，沒有跳轉網址
+    // 沒有所在頁面的群組警報：依子系統查看權；沒有放上點位總表，沒有跳轉網址
     await set(grouped, 1);
     const groupRaised = await next(operator, '通風群組警報', 'raised');
     assert.deepEqual([groupRaised.pageId, groupRaised.level, groupRaised.href, groupRaised.subsystemId],
       [null, null, null, subsystem]);
     console.log('PASS: alarm-events / group alarm without a page follows subsystem view permission');
+
+    // OpenSpec add-alarm-jump-targets：點位設定、設備設定、所在頁面依序決定目標；頁面不再出現設備時視為未設定
+    const hrefOf = async (alarm = again.id) =>
+      (await (await api('/api/alarms?state=active')).json()).find(item => item.id === alarm).href;
+    const aim = (table, key, target, kind, targetPage) => database.query(
+      `UPDATE ${table} SET alarm_target_kind = $2, alarm_target_subsystem_id = $3, alarm_target_page_id = $4 WHERE ${key} = $1`,
+      [target, kind, targetPage && subsystem, targetPage]);
+    const pageHref = target => `/monitoring/subsystems/${subsystem}?page=${target}`;
+    const locateHref = `/monitoring/alarm-location?point=${fault.pointId}&equipment=${equipment}`;
+    for (const [id, kind] of [[placed, 'plan'], [board, 'board']]) {
+      await database.query('INSERT INTO site_pages (id, name, sort_order, kind) VALUES ($1, $2, 0, $3)', [id, 'push-' + kind, kind]);
+      await database.query('INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', [subsystem, id]);
+    }
+    await aim('scada_equipment', 'id', equipment, 'locate', null);
+    assert.equal(await hrefOf(), locateHref);
+    await aim('scada_equipment_points', 'point_id', fault.pointId, 'page', placed);
+    assert.equal(await hrefOf(), locateHref, '設備沒有出現在點位設定的頁面：改用設備的設定');
+    await database.query('INSERT INTO scada_equipment_placements (equipment_id, subsystem_id, page_id) VALUES ($1, $2, $3)',
+      [equipment, subsystem, placed]);
+    assert.equal(await hrefOf(), pageHref(placed));
+    await aim('scada_equipment', 'id', equipment, 'page', placed);
+    await aim('scada_equipment_points', 'point_id', fault.pointId, 'locate', null);
+    await acknowledge(again.id);
+    assert.equal((await next(operator, '排風機故障', 'acknowledged')).href, locateHref, '推送使用相同的目標');
+    await aim('scada_equipment_points', 'point_id', fault.pointId, null, null);
+    assert.equal(await hrefOf(), pageHref(placed));
+    await database.query('DELETE FROM scada_equipment_placements WHERE equipment_id = $1', [equipment]);
+    assert.equal(await hrefOf(), pageHref(page), '取消放置後回到所在頁面');
+
+    // 群組的目標是放置它的點位總表
+    await database.query('INSERT INTO scada_alarm_groups (rule_id, position) VALUES ($1, 9999)', [group]);
+    assert.equal(await hrefOf(groupRaised.id), null, '沒有放上總表不切換');
+    await database.query('INSERT INTO scada_graphic_pages (subsystem_id, page_id, version, layout) VALUES ($1, $2, 1, $3)',
+      [subsystem, board, JSON.stringify({ sections: [{ id: 's', title: '總表', items: [{ kind: 'group', id: group }] }] })]);
+    assert.equal(await hrefOf(groupRaised.id), pageHref(board));
+    console.log('PASS: alarm-events / alarms jump to the configured target of the point, equipment or group');
 
     // 撤權與登出後不再收到
     const leaving = await signIn('graphics-user', 'GraphicViewer2026!');
@@ -299,8 +336,6 @@ export async function verifyAlarmEvents(database, url, administrator) {
     engineer.messages.length = 0;
     operator.messages.length = 0;
     signedOut.messages.length = 0;
-    await acknowledge(again.id);
-    await next(engineer, '排風機故障', 'acknowledged');
     await set(fault, 0);
     await next(engineer, '排風機故障', 'recovered');
     await set(grouped, 0);
@@ -311,13 +346,15 @@ export async function verifyAlarmEvents(database, url, administrator) {
   } finally {
     for (const client of sockets) client.close();
     await saveRole(view);
+    await database.query('DELETE FROM scada_alarm_groups WHERE rule_id = $1', [group]);
     await database.query('DELETE FROM scada_alarm_events WHERE rule_id = ANY($1)', [[rule, group]]);
     await database.query('DELETE FROM scada_alarm_sources WHERE rule_id = ANY($1)', [[rule, group]]);
     await database.query('DELETE FROM scada_alarm_rules WHERE id = ANY($1)', [[rule, group]]);
     await database.query('DELETE FROM scada_equipment_points WHERE equipment_id = $1', [equipment]);
     await database.query('DELETE FROM scada_equipment WHERE id = $1', [equipment]);
-    await database.query('DELETE FROM site_subsystem_pages WHERE page_id = $1', [page]);
-    await database.query('DELETE FROM site_pages WHERE id = $1', [page]);
+    await database.query('DELETE FROM scada_graphic_pages WHERE page_id = $1', [board]);
+    await database.query('DELETE FROM site_subsystem_pages WHERE page_id = ANY($1)', [[page, placed, board]]);
+    await database.query('DELETE FROM site_pages WHERE id = ANY($1)', [[page, placed, board]]);
     if (previous) await database.query('UPDATE site_subsystems SET enabled = $2 WHERE id = $1', [subsystem, previous.enabled]);
     else await database.query('DELETE FROM site_subsystems WHERE id = $1', [subsystem]);
   }
