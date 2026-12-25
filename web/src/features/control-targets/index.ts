@@ -1,17 +1,13 @@
 import './components/control-targets.css';
 export { loadCatalog } from './api/control-target-store';
-export {
-  ActionFields,
-  type ActionValue,
-  AlarmSelect,
-  CompareFields,
-  NoticeFields,
-  type NoticeValue,
-  PointSelect,
-  SecondsInput,
-  TimeFields,
-  ValueInput,
-} from './components/ControlTargetFields';
+export { ActionFields, type ActionValue } from './components/ActionFields';
+export { AlarmSelect } from './components/AlarmSelect';
+export { CompareFields } from './components/CompareFields';
+export { NoticeFields, type NoticeValue } from './components/NoticeFields';
+export { PointSelect } from './components/PointSelect';
+export { SecondsInput } from './components/SecondsInput';
+export { TimeFields } from './components/TimeFields';
+export { ValueInput } from './components/ValueInput';
 export {
   type AlarmSource,
   buildCatalog,
