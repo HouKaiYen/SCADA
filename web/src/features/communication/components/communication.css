@@ -1,0 +1,361 @@
+.communication {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.communication > * {
+  min-width: 0;
+}
+.communication h3 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+.communication .hint {
+  color: #50617a;
+  font-size: 0.9rem;
+  margin: 0 0 10px;
+}
+.communication .field-error {
+  color: #b42318;
+  font-size: 0.85rem;
+}
+.communication-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.communication-toolbar .hint {
+  margin: 0;
+}
+.communication-message:empty {
+  display: none;
+}
+
+.table-scroll {
+  position: relative;
+  overflow-x: auto;
+}
+.connection-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.connection-table th,
+.connection-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #e6ecf3;
+  text-align: left;
+  white-space: nowrap;
+}
+.connection-table thead th {
+  background: #f4f7fb;
+  font-size: 0.88rem;
+  color: #34465c;
+}
+.connection-table tbody th {
+  font-weight: 600;
+}
+.row-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.row-actions button {
+  min-height: 34px;
+}
+.link-button {
+  min-height: 34px;
+  border-color: transparent;
+  background: transparent;
+  color: #174f9f;
+  padding: 0 6px;
+}
+.link-button:disabled {
+  color: #6b7a8f;
+  cursor: default;
+}
+.attached-devices {
+  background: #f8fafd;
+  padding: 6px 10px 10px 28px;
+}
+.attached-devices table {
+  border-collapse: collapse;
+}
+.attached-devices th,
+.attached-devices td {
+  padding: 4px 14px 4px 0;
+  text-align: left;
+  font-size: 0.9rem;
+}
+.attached-devices tbody th {
+  font-weight: 400;
+}
+
+.connection-form {
+  display: grid;
+  gap: 12px;
+}
+.connection-type {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+.connection-type legend {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.connection-type small {
+  width: 100%;
+}
+.connection-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  gap: 10px 14px;
+}
+.connection-fields-hint {
+  grid-column: 1 / -1;
+}
+.connection-field {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.connection-field input[aria-invalid='true'] {
+  border-color: #b42318;
+}
+.connection-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.bacnet-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.bacnet-help {
+  margin-bottom: 12px;
+}
+.bacnet-help summary {
+  cursor: pointer;
+  color: #174f9f;
+}
+.bacnet-help .hint {
+  margin: 8px 0;
+}
+.bacnet-form {
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid #d5dfeb;
+  border-radius: 8px;
+  background: #f6f9fd;
+}
+.attached-devices .address-table .point-sub {
+  padding-left: 0;
+}
+
+/* ── 緊湊化：列高、按鈕與區塊間距縮小，同一畫面看得到更多通道與模組 ── */
+.communication {
+  gap: 10px;
+}
+.communication .panel {
+  padding: 12px 14px;
+}
+.communication h3 {
+  margin-bottom: 6px;
+}
+.communication .hint {
+  font-size: 0.85rem;
+  margin-bottom: 6px;
+}
+.communication table th,
+.communication table td {
+  padding: 4px 8px;
+}
+.communication table thead th {
+  font-size: 0.8rem;
+}
+.communication .row-actions {
+  gap: 4px;
+}
+.communication .row-actions button,
+.communication .bacnet-head > button,
+.communication-toolbar > button {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 0.85rem;
+}
+.communication .link-button {
+  min-height: 28px;
+}
+.communication .status-badge {
+  font-size: 0.8rem;
+}
+.communication .bacnet-help {
+  margin-bottom: 6px;
+}
+
+/* 新增連線：先選類型 */
+.connection-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid #c9d8ee;
+  border-radius: 8px;
+  background: #f2f7ff;
+}
+.connection-choice > span {
+  align-self: center;
+  font-weight: 700;
+}
+.connection-choice > button:not(.link-button) {
+  display: grid;
+  justify-items: start;
+  gap: 0;
+  min-width: 9rem;
+  padding: 4px 12px;
+  text-align: left;
+}
+.connection-choice small {
+  color: #50617a;
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+.connection-choice .link-button {
+  align-self: center;
+}
+.communication .connection-form {
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border: 1px solid #d5dfeb;
+  border-radius: 8px;
+  background: #f6f9fd;
+}
+.connection-type[hidden] {
+  display: none;
+}
+.communication .connection-form h3 {
+  margin: 0;
+}
+.communication .connection-fields {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
+  gap: 6px 10px;
+}
+.communication .connection-field {
+  gap: 2px;
+  font-size: 0.85rem;
+}
+.communication .connection-form input,
+.communication .connection-form select,
+.communication .connection-form button {
+  min-height: 30px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  font-size: 0.9rem;
+}
+.communication .connection-field input,
+.communication .connection-field select {
+  width: 100%;
+  box-sizing: border-box;
+}
+.connection-advanced {
+  margin: 8px 0;
+}
+.connection-advanced summary {
+  cursor: pointer;
+  color: #50617a;
+  font-size: 0.85rem;
+}
+.connection-advanced .hint {
+  margin: 4px 0 6px;
+}
+.import-problems {
+  margin: 0;
+  padding-left: 18px;
+  color: #b42318;
+  font-size: 0.85rem;
+}
+.template-editor {
+  display: grid;
+  gap: 8px;
+}
+.template-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.template-head label {
+  display: grid;
+  gap: 2px;
+  font-size: 0.85rem;
+}
+.template-points th,
+.template-points td {
+  padding: 4px 6px;
+}
+.file-button {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  min-height: 32px;
+  border: 1px solid #c5d0de;
+  border-radius: 6px;
+  background: white;
+  cursor: pointer;
+}
+.file-button:focus-within {
+  outline: 2px solid #2063b9;
+}
+.file-button input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.device-import-dialog {
+  width: min(640px, 92vw);
+}
+.import-grid {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 12px;
+  align-items: center;
+  margin: 8px 0;
+}
+.import-grid > span {
+  color: #50617a;
+  font-size: 0.9rem;
+}
+.import-grid .hint {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: #50617a;
+}
+.import-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+}
+.import-summary {
+  margin: 6px 0;
+  font-size: 0.9rem;
+}

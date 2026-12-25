@@ -1,0 +1,49 @@
+.status-marker {
+  --status-marker-size: var(--marker-size, 44px);
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: var(--status-marker-size);
+  height: var(--status-marker-size);
+  min-height: 0;
+  padding: 0;
+  border: 2px solid #384a62;
+  border-radius: calc(var(--status-marker-size) * 0.18);
+  background: #fff;
+  color: #172d44;
+}
+
+.status-marker .equipment-icon {
+  width: 66%;
+  height: 66%;
+  stroke-width: 3;
+}
+
+.status-marker
+  .equipment-icon:is(
+    [data-state='stopped'],
+    [data-state='off'],
+    :not([data-state])
+  ) {
+  color: #14273f;
+}
+
+.status-marker .point-status-badge {
+  position: absolute;
+  top: calc(var(--status-marker-size) * -0.16);
+  right: calc(var(--status-marker-size) * -0.16);
+  width: max(14px, calc(var(--status-marker-size) * 0.45));
+  height: max(14px, calc(var(--status-marker-size) * 0.45));
+  font-size: max(9px, calc(var(--status-marker-size) * 0.3));
+}
+
+.status-marker[data-disarmed] {
+  border-style: dashed;
+  border-color: #8191a5;
+  background: #eef1f5;
+}
+
+.status-marker[data-disarmed] .equipment-icon {
+  color: #6b7a8f;
+}

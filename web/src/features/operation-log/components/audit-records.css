@@ -1,0 +1,33 @@
+.audit-records {
+  display: grid;
+  gap: 10px;
+}
+.audit-records__error {
+  margin: 0;
+  color: #8a1c1c;
+}
+.audit-records__table td {
+  overflow-wrap: anywhere;
+}
+.audit-records__agent summary {
+  cursor: pointer;
+}
+.audit-records__agent span {
+  display: block;
+  color: #50617a;
+  font-size: 0.8rem;
+}
+.audit-records .operation-log__result[data-result='被速率限制'] {
+  background: #fff1df;
+  color: #8a4b00;
+}
+.records-page {
+  display: grid;
+  gap: 10px;
+}
+.records-page h2 {
+  margin: 0;
+}
+.records-page .segmented {
+  justify-self: start;
+}

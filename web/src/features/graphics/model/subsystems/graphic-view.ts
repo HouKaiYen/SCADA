@@ -1,0 +1,46 @@
+import type { PointLinks } from '@/features/equipment';
+import type { ReactNode } from 'react';
+import type {
+  FloorPlanImage,
+  MarkerPosition,
+  FloorDevice,
+} from '@/shared/floor-plan';
+import type { SitePage } from '@/features/site';
+import type { Subsystem } from '@/features/subsystems';
+
+export type MarkerPositions = Readonly<Record<string, MarkerPosition>>;
+
+export type GraphicViewProps = {
+  subsystem: Subsystem;
+  floor: SitePage;
+  /** 頁面的平面圖；監控頁沒有圖面時仍顯示設備與控制 */
+  image?: FloorPlanImage;
+  /** 沒有平面圖的說明 */
+  notice?: ReactNode;
+  editing: boolean;
+  /** 本頁調整過的標記位置，未列出的設備使用預設位置 */
+  positions: MarkerPositions;
+  /** 工程區拖曳標記 */
+  onMove?: (device: Pick<FloorDevice, 'id'>, position: MarkerPosition) => void;
+  markerBaseSize: number;
+  /** 標記下方顯示設備名稱 */
+  showLabels: boolean;
+  /** 工程區的圖控編輯面板 */
+  editor?: ReactNode;
+  /** 設備卡片的控制摘要，由頁面提供（控制紀錄功能） */
+  controlSummary: PointLinks['controlSummary'];
+};
+
+/** 套用調整過的標記位置。 */
+export function placeDevices(
+  devices: readonly FloorDevice[],
+  positions: MarkerPositions,
+): FloorDevice[] {
+  return devices.map((device) => ({ ...device, ...positions[device.id] }));
+}
+
+/** 尚未擺放的設備依序排開，避免標記重疊。 */
+export const spreadPosition = (index: number): MarkerPosition => ({
+  x: 20 + (index % 4) * 20,
+  y: 30 + (Math.floor(index / 4) % 4) * 18,
+});

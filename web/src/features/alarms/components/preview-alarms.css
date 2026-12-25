@@ -1,0 +1,112 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.alarm-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-bottom: 14px;
+}
+.alarm-section-heading h2 {
+  margin: 0;
+}
+.alarm-history {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+/* 即時警報：一則一行，名稱過長時以省略號收起 */
+.alarm-lines {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.alarm-line {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 4px 10px;
+  border: 1px solid #dbe3ee;
+  border-radius: 6px;
+}
+.alarm-line__time {
+  color: #50617a;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.alarm-line__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.alarm-line__title small {
+  margin-left: 8px;
+  color: #50617a;
+}
+.alarm-line .status {
+  font-size: 0.8rem;
+}
+.alarm-line__actions {
+  display: flex;
+  gap: 6px;
+}
+.alarm-line__button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 1px solid #2063b9;
+  border-radius: 6px;
+  background: white;
+  color: #174f9f;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.alarm-line__button:hover,
+.alarm-line__button:focus-visible {
+  background: #e6efff;
+}
+@media (max-width: 560px) {
+  .alarm-line {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+  .alarm-line .status,
+  .alarm-line__actions {
+    grid-column: 3;
+  }
+}
+.alarm-history small {
+  display: block;
+  color: #50617a;
+}
+.alarm-history li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+}
+.alarm-history li + li {
+  border-top: 1px solid #dde4ee;
+}
+.alarm-line__rule {
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: #fff1df;
+  color: #8a4b00 !important;
+}

@@ -1,0 +1,118 @@
+.setup {
+  display: grid;
+  gap: 10px;
+}
+.setup > * {
+  min-width: 0;
+}
+
+/* 建置步驟：顯示於頁首導覽列，單列精簡分頁 */
+.setup-steps {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.setup-steps ol {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.setup-steps button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 8px;
+  border-color: transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #304863;
+  font-size: 0.84rem;
+  white-space: nowrap;
+}
+.setup-steps button:hover,
+.setup-steps button:focus-visible {
+  background: #edf4ff;
+}
+.setup-steps button[aria-current='step'] {
+  background: #e6efff;
+  border-color: #2063b9;
+  color: #174f9f;
+  font-weight: 700;
+}
+.setup-steps button[data-status='pending'] {
+  color: #6b7a8f;
+}
+.setup-step-number {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #e7edf4;
+  color: #34465c;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.setup-steps button[data-status='done'] .setup-step-number {
+  background: #1f7a4d;
+  color: white;
+}
+.setup-steps button[aria-current='step'] .setup-step-number {
+  background: #2063b9;
+  color: white;
+}
+.setup-step-status {
+  font-size: 0.75rem;
+  color: #6b7a8f;
+}
+.setup-steps button[data-status='done'] .setup-step-status {
+  color: #1f7a4d;
+}
+.setup-steps button[data-status='todo'] .setup-step-status {
+  color: #a15c00;
+  font-weight: 700;
+}
+.setup-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.setup-notice {
+  margin: 0;
+  padding: 6px 12px;
+  border-left: 4px solid #d98a00;
+  border-radius: 6px;
+  background: #fff8ea;
+  font-size: 0.9rem;
+}
+
+.setup-placeholder ul {
+  margin: 0;
+  padding-left: 1.3rem;
+}
+
+.setup-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.setup-pager button:disabled {
+  visibility: hidden;
+}
+
+/* 工程建置流程善用畫面寬度 */
+.content:has(> .setup) {
+  width: min(100%, 1760px);
+  padding-inline: clamp(10px, 1.6vw, 24px);
+}

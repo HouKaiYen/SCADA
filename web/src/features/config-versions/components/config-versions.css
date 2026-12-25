@@ -1,0 +1,61 @@
+.versions {
+  display: grid;
+  gap: 12px;
+}
+.versions .panel {
+  padding: 14px 16px;
+}
+.versions h2 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+.versions p {
+  margin: 4px 0 8px;
+}
+.versions__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+.versions__form label {
+  display: grid;
+  gap: 4px;
+}
+.versions__form label:nth-of-type(2) {
+  flex: 1 1 260px;
+}
+.versions table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.versions th,
+.versions td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #e3e9f2;
+  text-align: left;
+  vertical-align: top;
+}
+.versions th {
+  color: #50617a;
+  font-weight: 400;
+}
+.versions td small {
+  display: block;
+  color: #6b7a8f;
+  overflow-wrap: anywhere;
+}
+.versions td:last-child {
+  white-space: nowrap;
+}
+.versions td > * + button,
+.versions__download {
+  margin-left: 8px;
+}
+.versions__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}

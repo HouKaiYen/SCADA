@@ -1,0 +1,1687 @@
+.lost {
+  color: #b42318;
+}
+.assignment-table tbody tr {
+  cursor: pointer;
+}
+.assignment-table tbody tr:hover {
+  background: #f6f9fd;
+}
+.assignment-table tbody tr[aria-selected='true'] {
+  background: #edf4ff;
+}
+
+.assignment {
+  display: grid;
+  gap: 12px;
+}
+.assignment-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.assignment-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 430px);
+  gap: 16px;
+  align-items: start;
+}
+.assignment-layout > * {
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .assignment-layout {
+    grid-template-columns: 1fr;
+  }
+}
+.assignment-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 10px;
+}
+.assignment-filters label:first-child {
+  display: grid;
+  gap: 4px;
+}
+.assignment-editor {
+  position: sticky;
+  top: 12px;
+}
+.editor-fields {
+  display: grid;
+  gap: 10px;
+}
+.editor-fields h3 {
+  margin: 0;
+  font-size: 1rem;
+  display: grid;
+}
+.editor-fields h3 small {
+  font-weight: 400;
+  color: #50617a;
+}
+.editor-fields label {
+  display: grid;
+  gap: 4px;
+}
+.field-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+.inline-add {
+  display: flex;
+  gap: 6px;
+}
+.inline-add input {
+  flex: 1;
+  min-width: 0;
+}
+.alarm-fields {
+  border: 1px solid #e6ecf3;
+  border-radius: 8px;
+  padding: 8px 12px 12px;
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.alarm-fields legend label {
+  display: flex;
+}
+.alarm-fields .hint {
+  margin: 0;
+}
+
+.equipment-cards {
+  display: grid;
+  gap: 12px;
+}
+.equipment-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.equipment-name {
+  font-weight: 600;
+  width: 14rem;
+}
+.editor-fields input,
+.editor-fields select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.editor-fields input[type='checkbox'] {
+  width: auto;
+}
+.editor-fields > button {
+  justify-self: start;
+}
+.point-tabs,
+.add-point {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.point-tabs button,
+.add-point button {
+  min-height: 34px;
+}
+.point-tabs button[aria-selected='true'] {
+  background: #2063b9;
+  border-color: #2063b9;
+  color: white;
+}
+.point-editor {
+  display: grid;
+  gap: 10px;
+  border-top: 1px solid #e6ecf3;
+  padding-top: 10px;
+}
+.point-editor label {
+  display: grid;
+  gap: 4px;
+}
+.point-editor label.check-row {
+  display: flex;
+}
+.point-editor > button {
+  justify-self: start;
+}
+.decode-fields {
+  border: 1px solid #e6ecf3;
+  border-radius: 8px;
+  padding: 8px 12px 12px;
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.decode-fields legend {
+  font-weight: 600;
+}
+.code-map {
+  display: grid;
+  gap: 6px;
+}
+.code-radix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 0.875rem;
+}
+
+.code-row {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr auto;
+  gap: 6px;
+}
+.combo-row {
+  grid-template-columns: 6rem auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+.code-row button {
+  min-width: 40px;
+}
+.scale-fields {
+  display: grid;
+  gap: 8px;
+}
+.scale-row {
+  display: grid;
+  grid-template-columns: 4.2rem 6.5rem minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+}
+.scale-label {
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+.scale-test {
+  border: 1px dashed #c4ccd8;
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+.scale-test summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.scale-test .hint {
+  margin: 6px 0;
+}
+.scale-test-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+.scale-test-fields label {
+  display: grid;
+  gap: 4px;
+}
+.scale-result {
+  display: block;
+  margin-top: 6px;
+  font-weight: 600;
+}
+.equipment-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.equipment-layout > * {
+  min-width: 0;
+}
+@media (max-width: 860px) {
+  .equipment-layout {
+    grid-template-columns: 1fr;
+  }
+}
+.equipment-step {
+  display: grid;
+  gap: 4px;
+}
+.equipment-list h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.equipment-list-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.equipment-list-head button {
+  min-height: 36px;
+  padding: 0 12px;
+}
+.equipment-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 640px;
+  overflow-y: auto;
+}
+.equipment-list li button {
+  width: 100%;
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  text-align: left;
+  padding: 8px 10px;
+  min-height: 0;
+}
+.equipment-list li button[aria-current='true'] {
+  border-color: #2063b9;
+  background: #edf4ff;
+}
+.equipment-list small {
+  color: #50617a;
+}
+.new-equipment {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  margin-bottom: 10px;
+  border: 1px solid #c9d8ee;
+  border-radius: 8px;
+  background: #f6f9fd;
+}
+.new-equipment label,
+.new-equipment-form label {
+  display: grid;
+  gap: 4px;
+}
+.new-equipment input,
+.new-equipment select,
+.new-equipment-form input,
+.new-equipment-form select {
+  width: 100%;
+  box-sizing: border-box;
+}
+.new-equipment-actions {
+  display: flex;
+  gap: 8px;
+}
+.icon-dialog.new-equipment-dialog {
+  width: min(440px, calc(100vw - 32px));
+}
+.new-equipment-form .new-equipment-actions {
+  justify-content: flex-end;
+}
+.new-equipment-form .new-equipment-actions button {
+  margin: 0;
+}
+.equipment-detail {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.equipment-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+.equipment-head label {
+  display: grid;
+  gap: 4px;
+}
+.add-point-button {
+  justify-self: start;
+}
+.address-picker {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #c9d8ee;
+  border-radius: 8px;
+  background: #f6f9fd;
+}
+.picker-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.picker-head h4 {
+  margin: 0;
+}
+.address-picker .assignment-filters label {
+  display: grid;
+  gap: 4px;
+}
+.address-picker .assignment-filters label.check-row {
+  display: flex;
+}
+.address-picker .address-table button {
+  min-height: 32px;
+}
+.point-address {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.point-address button {
+  min-height: 34px;
+}
+.equipment-step > .assignment-filters label {
+  display: grid;
+  gap: 4px;
+}
+.equipment-detail > .link-button {
+  justify-self: start;
+}
+
+.row-remove {
+  min-height: 30px;
+  padding: 0 10px;
+}
+.equipment-detail .assignment-table td,
+.equipment-detail .assignment-table th {
+  white-space: normal;
+  vertical-align: top;
+}
+.equipment-detail .assignment-table td:last-child {
+  white-space: nowrap;
+}
+.equipment-detail .assignment-table tbody th,
+.equipment-detail .assignment-table td:nth-child(5) {
+  white-space: nowrap;
+}
+
+.equipment-display {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: end;
+}
+.equipment-display label {
+  display: grid;
+  gap: 4px;
+}
+.icon-picker {
+  display: grid;
+  gap: 4px;
+  position: relative;
+}
+.icon-picker-label {
+  font-size: 0.95rem;
+}
+.icon-picker-current {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+}
+.icon-picker-current .equipment-icon {
+  width: 26px;
+  height: 26px;
+}
+.icon-option .equipment-icon {
+  width: 32px;
+  height: 32px;
+}
+.icon-dialog {
+  width: min(640px, calc(100vw - 32px));
+  max-height: min(80vh, 720px);
+  padding: 0;
+  border: 1px solid #c9d8ee;
+  border-radius: 12px;
+  box-shadow: 0 16px 40px #172d4440;
+  color: inherit;
+}
+.icon-dialog::backdrop {
+  background: #172d4466;
+}
+.icon-dialog-body {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px 18px;
+}
+.icon-dialog-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: -16px -18px 0;
+  padding: 12px 18px;
+  background: white;
+  border-bottom: 1px solid #e6ecf3;
+}
+.icon-dialog-head h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.icon-group {
+  display: grid;
+  gap: 4px;
+}
+.icon-group strong {
+  font-size: 0.85rem;
+  color: #50617a;
+}
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 4px;
+}
+.icon-option {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: 0;
+  padding: 6px 2px;
+  border-color: transparent;
+  background: #f6f9fd;
+}
+.icon-option small {
+  font-size: 0.75rem;
+}
+.icon-option__states {
+  display: flex;
+  gap: 8px;
+}
+.icon-section {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #dbe3ee;
+}
+.icon-section h4 {
+  margin: 0;
+}
+.icon-section h4 small {
+  color: #50617a;
+  font-weight: 400;
+}
+.icon-option[aria-pressed='true'] {
+  border-color: #2063b9;
+  background: #edf4ff;
+}
+
+.equipment-preview {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed #c4ccd8;
+  border-radius: 8px;
+  background: #fbfcfe;
+}
+.preview-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.preview-head .segmented button {
+  min-height: 32px;
+}
+.preview-head .segmented button[aria-pressed='true'] {
+  background: #2063b9;
+  border-color: #2063b9;
+  color: white;
+}
+.preview-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: start;
+}
+.preview-arrange {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  color: #50617a;
+  font-size: 0.85rem;
+}
+.preview-arrange button {
+  min-height: 32px;
+}
+.preview-marker {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px;
+}
+.preview-marker .status-marker {
+  width: 56px;
+  height: 56px;
+}
+.preview-card {
+  display: grid;
+  gap: 10px;
+  width: max-content;
+  max-width: min(360px, 100%);
+  padding: 10px 12px;
+  border: 1px solid #aebed1;
+  border-radius: 8px;
+  background: white;
+  box-shadow: 0 5px 14px #172d4422;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+.equipment-preview .hint {
+  margin: 0;
+}
+
+.invert-hint {
+  margin: -4px 0 0;
+}
+.access-feedback {
+  display: block;
+  color: #50617a;
+  font-size: 0.8rem;
+}
+
+.equipment-layout[data-editing] {
+  grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
+}
+.side-editor {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  overscroll-behavior: contain;
+}
+.side-editor-head {
+  position: sticky;
+  top: -20px;
+  z-index: 2;
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  margin: -20px -20px 0;
+  padding: 12px 20px;
+  background: white;
+  border-bottom: 1px solid #e6ecf3;
+}
+.side-editor-head button {
+  min-height: 34px;
+}
+.side-editor .point-editor {
+  border-top: 0;
+  padding-top: 0;
+}
+.side-editor .address-picker .address-table-scroll {
+  max-height: none;
+}
+@media (max-width: 860px) {
+  .equipment-layout[data-editing] {
+    grid-template-columns: 1fr;
+  }
+  .side-editor {
+    position: static;
+    max-height: none;
+  }
+}
+.point-editor input,
+.point-editor select,
+.address-picker .assignment-filters select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.point-editor input[type='checkbox'],
+.point-editor input[type='radio'] {
+  width: auto;
+}
+.point-editor .code-radix label.check-row {
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+@media (max-width: 860px) {
+  .equipment-layout[data-editing] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.equipment-detail {
+  grid-template-columns: minmax(0, 1fr);
+}
+.equipment-detail > * {
+  min-width: 0;
+}
+.equipment-preview {
+  grid-template-columns: minmax(0, 1fr);
+}
+.preview-head .hint {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+/* 點位設定欄放在右側 */
+@media (min-width: 861px) {
+  .equipment-layout[data-editing] {
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
+  }
+  .equipment-layout[data-editing] > .side-editor {
+    order: 2;
+  }
+}
+/* 設備清單固定顯示；編輯點位時為三欄：清單｜精簡設備詳細｜點位設定 */
+.equipment-list {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.equipment-list ul {
+  max-height: none;
+}
+@media (min-width: 1100px) {
+  .equipment-layout[data-editing] {
+    grid-template-columns:
+      minmax(180px, 210px) minmax(0, 1fr)
+      minmax(320px, 380px);
+  }
+}
+@media (min-width: 861px) and (max-width: 1099px) {
+  .equipment-layout[data-editing] {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  }
+  .equipment-layout[data-editing] > .equipment-list {
+    grid-column: 1 / -1;
+    position: static;
+    max-height: 220px;
+  }
+}
+@media (max-width: 860px) {
+  .equipment-list {
+    position: static;
+    max-height: none;
+  }
+  .equipment-layout[data-editing] > .side-editor {
+    order: 1;
+  }
+  .equipment-layout[data-editing] > .equipment-detail {
+    order: 2;
+  }
+}
+
+/* 編輯時精簡設備詳細 */
+.equipment-layout[data-editing] .equipment-detail {
+  padding: 14px;
+  gap: 10px;
+}
+.equipment-layout[data-editing] .equipment-head,
+.equipment-layout[data-editing] .equipment-display {
+  gap: 6px 10px;
+}
+.equipment-layout[data-editing] .equipment-head input {
+  width: 11rem;
+}
+.equipment-layout[data-editing] .equipment-head label,
+.equipment-layout[data-editing] .equipment-display label,
+.equipment-layout[data-editing] .icon-picker-label {
+  font-size: 0.85rem;
+}
+.equipment-layout[data-editing] .equipment-head input,
+.equipment-layout[data-editing] .equipment-head select,
+.equipment-layout[data-editing] .equipment-head button,
+.equipment-layout[data-editing] .equipment-display select,
+.equipment-layout[data-editing] .icon-picker-current {
+  min-height: 34px;
+}
+.equipment-layout[data-editing] .equipment-preview {
+  padding: 8px 10px;
+}
+.equipment-layout[data-editing] .preview-head .hint {
+  display: none;
+}
+.equipment-layout[data-editing] .preview-marker .status-marker {
+  width: 44px;
+  height: 44px;
+}
+.equipment-layout[data-editing] .preview-card {
+  max-width: 100%;
+  font-size: 0.82rem;
+}
+
+.equipment-layout[data-editing] .equipment-list li button {
+  padding: 6px 8px;
+}
+.equipment-list-head {
+  flex-wrap: wrap;
+}
+.equipment-list-head h3,
+.equipment-list-head button {
+  white-space: nowrap;
+}
+.equipment-layout[data-editing] .equipment-list {
+  padding: 12px;
+}
+.equipment-layout[data-editing] .equipment-list li button {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 6px;
+}
+.equipment-layout[data-editing] .equipment-list li button strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.88rem;
+}
+.equipment-layout[data-editing] .equipment-list li button small {
+  display: none;
+}
+.equipment-layout[data-editing] .equipment-list .status-badge {
+  font-size: 0.75rem;
+  padding: 1px 6px;
+}
+/* 精簡 ③ 上方的分頁與統計 */
+.assignment {
+  gap: 8px;
+}
+.assignment-toolbar .segmented button {
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 0.88rem;
+}
+.assignment-toolbar .hint {
+  margin: 0;
+  font-size: 0.82rem;
+}
+.equipment-step {
+  gap: 0;
+}
+
+/* 設備清單內的篩選 */
+.equipment-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.equipment-filters select {
+  min-height: 32px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 6px;
+  font-size: 0.85rem;
+}
+.equipment-layout[data-editing] .equipment-filters {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* 固定欄位於頁首（約 116px）下方 */
+.equipment-list,
+.side-editor {
+  top: 128px;
+  max-height: calc(100vh - 140px);
+}
+.equipment-list,
+.side-editor {
+  box-sizing: border-box;
+  top: calc(var(--header-height, 116px) + 12px);
+  max-height: calc(100vh - var(--header-height, 116px) - 114px);
+}
+
+/* 設備資料壓成一列；點位表與預覽同時顯示 */
+.equipment-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: end;
+}
+.equipment-summary > .equipment-head,
+.equipment-summary > .equipment-display {
+  gap: 6px 10px;
+}
+.equipment-summary label,
+.equipment-summary .icon-picker-label {
+  font-size: 0.8rem;
+  color: #50617a;
+}
+.equipment-summary input,
+.equipment-summary select,
+.equipment-summary button,
+.equipment-summary .icon-picker-current {
+  min-height: 34px;
+}
+.equipment-summary .equipment-head input {
+  width: 10rem;
+}
+.equipment-detail {
+  gap: 10px;
+}
+.detail-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.detail-main > * {
+  min-width: 0;
+}
+.detail-points {
+  display: grid;
+  gap: 6px;
+}
+.detail-main > .equipment-preview {
+  order: -1;
+}
+.equipment-preview .preview-head .hint {
+  display: none;
+}
+@container detail (min-width: 850px) {
+  .detail-main {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 320px);
+  }
+  .detail-main > .equipment-preview {
+    order: 0;
+    position: sticky;
+    top: calc(var(--header-height, 116px) + 12px);
+    max-height: calc(100vh - var(--header-height, 116px) - 24px);
+    box-sizing: border-box;
+    overflow-y: auto;
+  }
+  .preview-body {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .preview-marker {
+    flex-direction: row;
+    justify-self: start;
+    padding: 0;
+  }
+  .preview-card {
+    max-width: none;
+    width: auto;
+  }
+}
+
+/* 精簡點位表 */
+.detail-points .address-table-scroll {
+  max-height: none;
+}
+.point-sub {
+  display: block;
+  font-weight: 400;
+  font-size: 0.78rem;
+  color: #50617a;
+  padding-left: 6px;
+}
+.address-cell {
+  white-space: nowrap;
+}
+.alarm-badge {
+  display: inline-block;
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  background: #fff3df;
+  color: #8a4b00;
+}
+.alarm-badge[data-level='重大'] {
+  background: #fde8e6;
+  color: #b42318;
+}
+.row-remove {
+  min-width: 30px;
+  padding: 0 6px;
+}
+
+/* 設備清單一律精簡；版面欄寬 */
+.equipment-layout {
+  grid-template-columns: minmax(170px, 200px) minmax(0, 1fr);
+  gap: 12px;
+}
+.equipment-list {
+  padding: 12px;
+}
+.equipment-list li button {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 6px;
+  padding: 6px 8px;
+}
+.equipment-list li button strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.88rem;
+}
+.equipment-list li button small {
+  display: none;
+}
+.equipment-list .status-badge {
+  font-size: 0.75rem;
+  padding: 1px 6px;
+}
+.equipment-filters {
+  grid-template-columns: minmax(0, 1fr);
+}
+.equipment-list-head h3 {
+  font-size: 0.95rem;
+}
+.equipment-list-head button {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 0.85rem;
+}
+@media (min-width: 1100px) {
+  .equipment-layout[data-editing] {
+    grid-template-columns:
+      minmax(170px, 200px) minmax(0, 1fr)
+      minmax(320px, 380px);
+  }
+}
+@media (max-width: 860px) {
+  .equipment-layout,
+  .equipment-layout[data-editing] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.equipment-detail {
+  container: detail / inline-size;
+}
+
+.detail-points .assignment-table :is(th, td):nth-child(3) {
+  white-space: nowrap;
+}
+@container detail (max-width: 700px) {
+  .detail-points
+    .assignment-table
+    :is(th, td):is(:nth-child(3), :nth-child(4)) {
+    display: none;
+  }
+}
+
+/* 右側點位設定欄一開始就預留；未選點位時顯示提示，不因選取而改變版面 */
+.side-editor-empty {
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* 點位表在上、預覽在下（窄時）：預覽變化不會推動點位表 */
+.detail-main > .equipment-preview {
+  order: 1;
+}
+@container detail (min-width: 850px) {
+  .detail-main > .equipment-preview {
+    order: 0;
+  }
+}
+
+/* 右側點位設定欄：固定高度，內容在欄內捲動 */
+@media (min-width: 1100px) {
+  .equipment-layout > .side-editor {
+    height: calc(100vh - var(--header-height, 116px) - 114px);
+  }
+}
+
+/* 寬度不足 1100px：點位設定改為浮動抽屜，不擠動頁面 */
+@media (max-width: 1099px) {
+  .equipment-layout[data-editing] {
+    grid-template-columns: minmax(170px, 200px) minmax(0, 1fr);
+  }
+  .equipment-layout[data-editing] > .equipment-list {
+    grid-column: auto;
+    position: sticky;
+    max-height: calc(100vh - var(--header-height, 116px) - 114px);
+  }
+  .equipment-layout[data-editing] > .equipment-detail {
+    order: 0;
+  }
+  /* 浮在畫面上的卡片：四周留縫、圓角、明顯陰影 */
+  .equipment-layout > .side-editor {
+    position: fixed;
+    z-index: 30;
+    top: calc(var(--header-height, 116px) + 8px);
+    right: 12px;
+    bottom: 12px;
+    width: min(400px, calc(100vw - 24px));
+    height: auto;
+    max-height: none;
+    margin: 0;
+    border-radius: 14px;
+    border: 1px solid #d5dde8;
+    box-shadow:
+      0 18px 48px rgb(15 23 42 / 28%),
+      0 4px 12px rgb(15 23 42 / 14%);
+    animation: side-editor-float 0.18s ease-out;
+  }
+  .equipment-layout > .side-editor .side-editor-head {
+    border-radius: 14px 14px 0 0;
+  }
+  .equipment-layout > .side-editor[data-empty] {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .equipment-layout[data-editing] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .equipment-layout[data-editing] > .equipment-list {
+    position: static;
+    max-height: none;
+  }
+}
+@keyframes side-editor-float {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .equipment-layout > .side-editor {
+    animation: none;
+  }
+}
+
+/* 點位表通訊位址：參考位址在上、模組名稱在下 */
+.detail-points .address-cell .address-ref {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* 綁定點位：按鈕與說明放在同一區塊 */
+.bind-point {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  border: 1px dashed #c9d8ee;
+  border-radius: 8px;
+  background: #f6f9fd;
+}
+.bind-point .hint {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+/* 預覽卡片依內容縮到最小，並置中於預覽欄 */
+.preview-card {
+  box-sizing: border-box;
+  gap: 8px;
+  padding: 8px 10px;
+}
+@container detail (min-width: 850px) {
+  .preview-body {
+    align-items: center;
+  }
+  .preview-card {
+    width: max-content;
+    max-width: 100%;
+  }
+}
+
+/* 雙位元組合：四種組合各一列 */
+.pair-states {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.pair-state {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.pair-state > span {
+  display: flex;
+  gap: 0.4rem;
+  align-items: baseline;
+}
+
+.pair-state small {
+  color: #50617a;
+}
+
+.pair-alarm-texts {
+  margin: 0.25rem 0 0;
+  padding-left: 1.2rem;
+}
+
+/* 資料型別說明 */
+.data-type-help__panel {
+  margin-top: 6px;
+  padding: 10px;
+  border: 1px solid #d8e1ec;
+  border-radius: 8px;
+  background: #f7f9fc;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.data-type-help__panel p,
+.data-type-help__panel ul {
+  margin: 0 0 8px;
+}
+
+.data-type-help__panel ul {
+  padding-left: 1.2rem;
+}
+
+.data-type-help__panel .data-type-help__list {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.data-type-help__list li {
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.data-type-help__list li[aria-current] {
+  background: #e3efff;
+  outline: 1px solid #9cc2f5;
+}
+
+.data-type-help__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  align-items: baseline;
+}
+
+.data-type-help__head code {
+  font-weight: 700;
+}
+
+.data-type-help__head span {
+  color: #50617a;
+}
+
+.data-type-help__panel h5 {
+  margin: 10px 0 4px;
+  font-size: 0.875rem;
+}
+
+.decode-steps {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 6px;
+  padding-left: 1.4rem;
+}
+
+.decode-steps li {
+  display: grid;
+  gap: 1px;
+}
+
+.decode-steps li > span {
+  color: #50617a;
+  font-size: 0.75rem;
+}
+
+.decode-steps code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
+}
+
+.decode-steps__result strong {
+  font-size: 1rem;
+}
+
+.decode-trial {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.decode-trial label {
+  display: grid;
+  gap: 2px;
+  font-size: 0.75rem;
+}
+
+.decode-trial input {
+  min-width: 0;
+}
+
+.data-type-help__panel details {
+  margin-bottom: 8px;
+}
+
+.data-type-dialog {
+  width: min(720px, calc(100vw - 32px));
+  max-height: min(86vh, 860px);
+}
+
+.data-type-dialog .data-type-help__panel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.875rem;
+}
+
+.decode-group {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #e6ecf3;
+}
+
+.decode-group h4 {
+  margin: 0;
+  font-size: 0.875rem;
+  color: #2c3e57;
+}
+
+.decode-group .hint {
+  margin: 0;
+}
+
+.format-compare {
+  display: grid;
+  gap: 2px;
+}
+
+.format-compare__row {
+  min-height: 0;
+  line-height: 1.3;
+  display: grid !important;
+  grid-template-columns: auto 4.5rem 1fr auto;
+  align-items: center;
+  gap: 8px !important;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.8125rem;
+}
+
+.format-compare__row:hover {
+  background: #f1f5fa;
+}
+
+.format-compare__row[data-selected] {
+  background: #e3efff;
+  outline: 1px solid #9cc2f5;
+}
+
+.format-compare .format-compare__row input {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.format-compare__words {
+  color: #50617a;
+}
+
+.format-compare__row strong {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.format-compare__row strong[data-invalid] {
+  color: #8a97a8;
+  font-weight: 400;
+}
+
+.equipment-display .equipment-pin {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+}
+.equipment-summary .equipment-pin input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+}
+.equipment-pin span {
+  display: grid;
+  line-height: 1.3;
+}
+
+/* ── ③ 緊湊化：設備清單一行一台、點位表一列一行、控制項縮小 ── */
+.equipment-step .panel {
+  padding: 10px 12px;
+}
+.equipment-step .equipment-list-head {
+  margin-bottom: 6px;
+}
+.equipment-step .equipment-list-head button,
+.equipment-step .equipment-filters select,
+.equipment-step .equipment-filters button {
+  min-height: 28px;
+  font-size: 0.85rem;
+}
+.equipment-step .equipment-filters {
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.equipment-step .equipment-list ul {
+  gap: 2px;
+}
+.equipment-step .equipment-list li button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 8px;
+  font-size: 0.85rem;
+}
+.equipment-step .equipment-list li button > * {
+  min-width: 0;
+}
+.equipment-step .equipment-list li button strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.equipment-step .equipment-list .status-badge {
+  flex: none;
+  font-size: 0.75rem;
+}
+.equipment-step .equipment-detail {
+  gap: 8px;
+}
+.equipment-step .equipment-head {
+  gap: 6px 10px;
+}
+.equipment-step .equipment-head label {
+  gap: 2px;
+  font-size: 0.85rem;
+}
+.equipment-step .equipment-detail input,
+.equipment-step .equipment-detail select,
+.equipment-step .equipment-detail button {
+  min-height: 30px;
+  font-size: 0.9rem;
+}
+.equipment-step .assignment-table th,
+.equipment-step .assignment-table td {
+  padding: 2px 6px;
+  vertical-align: middle;
+}
+/* 點位名稱與單位、位址與模組放同一行 */
+.equipment-step .assignment-table .point-sub {
+  display: inline;
+  padding-left: 6px;
+}
+.equipment-step .assignment-table select,
+.equipment-step .assignment-table input,
+.equipment-step .assignment-table button {
+  min-height: 26px;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 0.85rem;
+}
+.equipment-step .assignment-table .link-button {
+  padding: 0 2px;
+}
+@media (min-width: 1100px) {
+  .equipment-step .equipment-layout[data-editing] {
+    grid-template-columns:
+      minmax(170px, 200px) minmax(0, 1fr)
+      minmax(280px, 320px);
+    gap: 10px;
+  }
+}
+/* 位址以選單挑選時（電表等已在上方選定模組），不再重複顯示模組名稱 */
+.equipment-step .assignment-table .address-cell select + .point-sub {
+  display: none;
+}
+.equipment-step .assignment-table .address-cell {
+  white-space: nowrap;
+}
+.equipment-step .assignment-table input[type='number'] {
+  width: 6rem;
+}
+.equipment-step .assignment-table .address-cell select {
+  max-width: 12rem;
+}
+.equipment-step .side-editor {
+  gap: 8px;
+}
+.equipment-step .side-editor input:not([type='checkbox']):not([type='radio']),
+.equipment-step .side-editor select,
+.equipment-step .side-editor button {
+  min-height: 30px;
+  font-size: 0.9rem;
+}
+.equipment-step .side-editor label {
+  font-size: 0.9rem;
+}
+.equipment-step .side-editor .hint {
+  font-size: 0.8rem;
+}
+.equipment-step .side-editor {
+  overflow-x: hidden;
+}
+
+/* ③ 圖控預覽一律在點位表下方（不移到上方或側欄），並壓縮上下空間 */
+.equipment-step .detail-main > .equipment-preview {
+  order: 1;
+  position: static;
+  max-height: none;
+  overflow: visible;
+}
+@container detail (min-width: 850px) {
+  .equipment-step .detail-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .equipment-step .detail-main > .equipment-preview {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+  .equipment-step .preview-body {
+    flex-direction: row;
+    align-items: start;
+  }
+  .equipment-step .preview-marker {
+    flex-direction: column;
+  }
+  .equipment-step .preview-card {
+    width: max-content;
+    max-width: min(360px, 100%);
+  }
+}
+/* 標題與「恢復預設排列」同一列，卡片與標記並排 */
+.equipment-step .equipment-preview {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'head arrange'
+    'body body';
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 10px;
+}
+.equipment-step .equipment-preview > .preview-head {
+  grid-area: head;
+}
+.equipment-step .equipment-preview > .preview-body {
+  grid-area: body;
+  gap: 12px;
+}
+.equipment-step .equipment-preview > .preview-arrange {
+  grid-area: arrange;
+  justify-content: flex-end;
+  font-size: 0.8rem;
+}
+.equipment-step .preview-arrange button,
+.equipment-step .preview-head .segmented button {
+  min-height: 26px;
+  font-size: 0.8rem;
+}
+.equipment-step .preview-marker {
+  padding: 0;
+}
+.equipment-step .preview-marker .status-marker {
+  width: 44px;
+  height: 44px;
+}
+.equipment-step .preview-card {
+  gap: 6px;
+  padding: 8px 10px;
+}
+/* 點位表的狀態說明與位址來源可換行（取代先前的同一行顯示） */
+.equipment-step .assignment-table .point-sub {
+  display: block;
+  padding-left: 0;
+  white-space: normal;
+}
+.equipment-step .assignment-table tbody th {
+  min-width: 7rem;
+  max-width: 14rem;
+  white-space: normal;
+}
+.equipment-step .assignment-table .address-cell {
+  min-width: 10rem;
+  max-width: 16rem;
+  white-space: normal;
+}
+/* 設備清單不橫向捲動：標題、篩選與按鈕都縮到清單寬度內 */
+.equipment-step .equipment-list,
+.equipment-step .equipment-list ul {
+  overflow-x: hidden;
+}
+/* 清單欄寬固定為清單寬；否則最長名稱撐寬欄位，右側狀態被裁掉 */
+.equipment-step .equipment-list ul {
+  grid-template-columns: minmax(0, 1fr);
+}
+.equipment-step .equipment-list li {
+  min-width: 0;
+}
+/* 按鈕寬 100% 含內距與邊框，否則會比清單寬而出現橫向捲軸 */
+.equipment-step .equipment-list li button {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.equipment-step .equipment-list-head {
+  flex-wrap: wrap;
+}
+.equipment-step .equipment-filters > *,
+.equipment-step .equipment-filters select,
+.equipment-step .equipment-filters button {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+/* 代碼表每列的圖示：只顯示圖示，按下開啟圖示選擇 */
+.code-row {
+  grid-template-columns: 4.5rem 1fr auto auto;
+  align-items: center;
+}
+.icon-picker[data-compact] .icon-picker-label,
+.icon-picker[data-compact] .icon-picker-current > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.icon-picker[data-compact] .icon-picker-current {
+  min-height: 30px;
+  padding: 2px 6px;
+}
+.icon-picker[data-compact] .icon-picker-current svg {
+  width: 22px;
+  height: 22px;
+}
+.code-row:has(.code-on) {
+  grid-template-columns: 4.5rem 1fr auto auto auto;
+}
+.code-on {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.code-row:has(.code-on) {
+  grid-template-columns: 3.5rem minmax(0, 1fr) auto auto auto;
+  gap: 4px;
+}
+.code-row input {
+  min-width: 0;
+}
+.code-row .code-on {
+  display: flex !important;
+  flex-direction: row;
+  align-items: center;
+  gap: 2px;
+}
+.code-row .code-on input {
+  margin: 0;
+}
+
+/* 錯誤欄位：紅框加浮動提示對話框；都不佔版面，欄位與表格位置維持不動 */
+/* 沒有問題時外層不佔版面，排版與直接放內容相同 */
+.field-slot:not(.field-fault) {
+  display: contents;
+}
+
+.field-fault {
+  position: relative;
+  border-radius: 6px;
+}
+
+/* 區塊型欄位（解碼、警報等）才在外圍加紅框；單一欄位只把輸入框框線變紅 */
+.field-fault:not(:has(> label)) {
+  outline: 2px solid #b42318;
+  outline-offset: 2px;
+}
+
+.field-fault :is(input, select, textarea) {
+  border-color: #b42318;
+}
+
+.field-bubble {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 8px;
+  z-index: 5;
+  max-width: min(22rem, 100%);
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+  background: #b42318;
+  color: #fff;
+  font-size: 0.85rem;
+  box-shadow: 0 4px 12px rgb(15 23 42 / 25%);
+  pointer-events: none;
+}
+
+.field-bubble::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 14px;
+  border: 5px solid transparent;
+  border-top: 0;
+  border-bottom-color: #b42318;
+}

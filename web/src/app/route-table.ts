@@ -1,0 +1,116 @@
+import type { RouteObject } from 'react-router';
+
+/**
+ * 網址對應的頁面代號（不含畫面）；router.tsx 依代號接上畫面。
+ * 既有網址與查詢參數（?step=、?page=、?view=、from=alarm）全部保留。
+ */
+export const routeTable: RouteObject[] = [
+  { id: 'entry', path: '/' },
+  { id: 'login', path: '/login' },
+  { id: 'change-password', path: '/change-password' },
+  {
+    id: 'workspace',
+    children: [
+      { id: 'icons', path: '/icons' },
+      {
+        path: '/monitoring',
+        children: [
+          { id: 'monitoring-overview', index: true },
+          { id: 'alarm-location', path: 'alarm-location' },
+          { id: 'live-alarms', path: 'alarms' },
+          { id: 'alarm-history', path: 'alarms/history' },
+          { id: 'alarm-event', path: 'alarms/event' },
+          { id: 'records', path: 'records' },
+          { id: 'communication-status', path: 'communication' },
+          { id: 'monitoring-schedules', path: 'schedules' },
+          { id: 'schedule-detail', path: 'schedules/lighting' },
+          { id: 'reliability-report', path: 'reliability' },
+          { id: 'monitoring-subsystem', path: 'subsystems/:subsystemId' },
+          { id: 'monitoring-energy-water', path: 'subsystems/energy/water' },
+        ],
+      },
+      {
+        path: '/engineering',
+        children: [
+          { id: 'engineering-setup', index: true },
+          { id: 'license', path: 'license' },
+          { id: 'config-versions', path: 'versions' },
+          { id: 'device-templates', path: 'device-files' },
+          { id: 'legacy-subsystems', path: 'subsystems' },
+          { id: 'legacy-schedules', path: 'schedules' },
+          { id: 'reliability-editor', path: 'graphics/reliability' },
+          { id: 'graphic-editor', path: 'graphics/:subsystemId' },
+          { id: 'graphic-editor-energy-water', path: 'graphics/energy/water' },
+        ],
+      },
+      { id: 'not-found', path: '*' },
+    ],
+  },
+];
+
+/** 不需登入的頁面 */
+const publicPaths = new Set(['/', '/login']);
+
+/** 路由權限判斷所需的身分資訊（來自伺服器的權限查詢）。 */
+export type RouteSession = {
+  readonly canEngineer: boolean;
+  readonly viewOnly?: boolean;
+  readonly visitor?: boolean;
+  readonly viewableSubsystems?: readonly string[] | null;
+};
+
+/** 訪客可開的監控頁面；子系統頁另依開放清單判斷。 */
+const visitorPaths = new Set([
+  '/monitoring',
+  '/monitoring/alarms',
+  '/monitoring/alarms/history',
+  '/monitoring/alarms/event',
+  '/monitoring/alarm-location',
+  '/monitoring/records',
+  '/monitoring/schedules',
+  '/monitoring/schedules/lighting',
+  '/icons',
+]);
+
+function visitorMayOpen(path: string, session: RouteSession) {
+  const subsystem = /^\/monitoring\/subsystems\/([^/]+)/.exec(path)?.[1];
+  return subsystem
+    ? !!session.viewableSubsystems?.includes(subsystem)
+    : visitorPaths.has(path);
+}
+
+/**
+ * 依伺服器回傳的身分決定能否進入：allow 進入、public 顯示公開版（未登入的圖例頁）、
+ * login 導向登入頁、forbidden 顯示無權限、relogin 要求重新登入（僅供查看時進入工程區）。
+ * openedPath 是登入到期當下已開著的頁面，保留顯示，不打斷正在看的內容。
+ */
+export function routeAccess(
+  url: string,
+  session: RouteSession | null,
+  openedPath: string | null = null,
+): 'allow' | 'public' | 'login' | 'forbidden' | 'relogin' {
+  const path = url.split(/[?#]/)[0].replace(/\/$/, '') || '/';
+  if (publicPaths.has(path)) return 'allow';
+  if (session?.visitor)
+    return visitorMayOpen(path, session) ? 'allow' : 'login';
+  if (path === '/icons') return session ? 'allow' : 'public';
+  if (!session) return 'login';
+  const engineering =
+    path === '/engineering' || path.startsWith('/engineering/');
+  if (!engineering) return 'allow';
+  if (!session.canEngineer) return 'forbidden';
+  return session.viewOnly && openedPath !== path ? 'relogin' : 'allow';
+}
+
+/** 登入後返回的網址：只接受站內路徑（避免被導向其他網站），登入頁本身不算。 */
+export function redirectTarget(value: string | null, fallback: string) {
+  if (
+    !value ||
+    !value.startsWith('/') ||
+    value.startsWith('//') ||
+    value.includes('\\')
+  )
+    return fallback;
+  const path = value.split(/[?#]/)[0];
+  return path === '/login' ? fallback : value;
+}

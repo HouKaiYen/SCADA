@@ -1,0 +1,160 @@
+/* 【畫面範例】控制群組：左側清單、右側成員 */
+.control-groups {
+  display: grid;
+  grid-template-columns: clamp(220px, 24vw, 280px) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+.control-groups > .panel {
+  min-width: 0;
+}
+.control-groups__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.control-groups__head h2 {
+  margin: 0;
+}
+.control-groups__list ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.control-groups__list li button {
+  display: grid;
+  width: 100%;
+  gap: 2px;
+  text-align: left;
+}
+.control-groups__list li button small {
+  color: #50617a;
+}
+.control-groups__list [aria-pressed='true'] {
+  border-color: #2063b9;
+  background: #e6efff;
+  color: #174f9f;
+}
+.control-groups__detail {
+  display: grid;
+  gap: 10px;
+}
+.control-groups__detail h3 {
+  margin: 4px 0 0;
+}
+.control-groups__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px 12px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.control-groups__fields label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.control-groups__members {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.control-groups__members li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid #dbe3ee;
+  border-radius: 6px;
+}
+.control-groups__members li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.control-groups__members small {
+  display: block;
+  color: #50617a;
+}
+.control-groups__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.control-groups__filters > * {
+  min-width: 0;
+}
+.control-groups__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.control-groups__table :is(th, td) {
+  padding: 4px 6px;
+  border-bottom: 1px solid #dde4ee;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.control-groups__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 720px) {
+  .control-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.control-groups__name {
+  display: grid;
+  gap: 4px;
+  max-width: 360px;
+}
+.control-groups__value {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.control-groups__value input {
+  width: 90px;
+}
+.control-groups__value--slider input {
+  width: 140px;
+}
+.control-groups__value output {
+  min-width: 4.4em;
+  font-variant-numeric: tabular-nums;
+}
+/* 窄畫面：成員與可加入的設備逐列換行，不左右捲動 */
+@media (max-width: 720px) {
+  .control-groups__name input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+  }
+  .control-groups__table thead {
+    display: none;
+  }
+  .control-groups__table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    border-bottom: 1px solid #dde4ee;
+  }
+  .control-groups__table td {
+    border-bottom: 0;
+  }
+  .control-groups__table td:last-child {
+    margin-left: auto;
+  }
+}

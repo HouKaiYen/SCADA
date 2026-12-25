@@ -1,0 +1,127 @@
+.camera-plan__marker {
+  border-radius: 50%;
+}
+.camera-plan__marker svg {
+  width: 74%;
+  height: 74%;
+  fill: #14273f;
+}
+.camera-plan__marker[data-offline] {
+  border-style: dashed;
+  border-color: #6b7a8f;
+  background: #eef1f5;
+}
+.camera-plan__marker[data-offline] svg {
+  fill: #6b7a8f;
+}
+
+.camera-side,
+.camera-fields {
+  display: grid;
+  gap: 10px;
+}
+:is(.camera-side, .camera-fields) :is(h2, h3) {
+  margin: 0;
+}
+.camera-side h3 {
+  font-size: 0.95rem;
+}
+:is(.camera-side, .camera-fields, .camera-dialog) small {
+  color: #50617a;
+  font-weight: 400;
+}
+.camera-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.camera-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+.camera-list button[aria-pressed='true'] {
+  border-color: #2063b9;
+  background: #e6efff;
+}
+
+.camera-handles * {
+  touch-action: none;
+}
+.camera-handles :is(path, circle) {
+  pointer-events: all;
+}
+.camera-plan__coverage .camera-handles__sector {
+  fill: transparent;
+  stroke: none;
+  cursor: grab;
+}
+.camera-handles circle {
+  fill: white;
+  stroke: #1764a5;
+  stroke-width: 5px;
+}
+.camera-handles .camera-handles__aim {
+  fill: #f28c18;
+  stroke: white;
+  cursor: grab;
+}
+.camera-handles__edge {
+  cursor: ew-resize;
+}
+.camera-handles circle:focus-visible {
+  outline: none;
+  stroke: #14273f;
+  stroke-width: 8px;
+}
+.camera-handles text {
+  fill: #14273f;
+  font-size: 26px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: white;
+  stroke-width: 6px;
+}
+.camera-feed--offline {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+.camera-feed--offline > span {
+  position: static;
+}
+.camera-hint {
+  color: #50617a;
+  font-size: 0.9rem;
+}
+.camera-toolbar {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+.camera-toolbar__cameras,
+.camera-list--row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.camera-list--row,
+.camera-toolbar__cameras {
+  gap: 4px;
+}
+.camera-toolbar__cameras button {
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 8px;
+  font-size: 0.82rem;
+}
+.camera-toolbar__cameras small {
+  color: #50617a;
+  font-size: 0.72rem;
+}

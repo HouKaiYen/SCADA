@@ -1,0 +1,186 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
+using Scada.Server.Database;
+using Scada.Server.Modules.Acquisition;
+using Scada.Server.Modules.Alarms;
+using Scada.Server.Modules.Realtime;
+using Scada.Server.Modules.Site;
+
+namespace Scada.Server.Modules.ConfigVersions;
+
+/// <summary>工程設定版本的儲存、清單、刪除與整份退回。</summary>
+internal sealed partial class ConfigVersionService(ScadaDbContext database, ConfigSnapshot snapshot, AlarmRuleRemoval alarmRules,
+    IRealtimeUpdates updates, TimeProvider clock, ILogger<ConfigVersionService> logger)
+{
+    private const int MaxNameLength = 100;
+    private const int MaxNoteLength = 500;
+    private const int KeptAutomatic = 20;
+
+    internal sealed record VersionInput(string? Name, string? Note);
+    internal sealed record RestorationInput(Guid? VersionId);
+
+    private sealed record VersionView(Guid Id, string Name, string? Note, string Kind, string SavedBy, DateTime SavedAt,
+        bool Compatible);
+
+    public async Task<OperationResult> ListAsync(CancellationToken token)
+    {
+        string structure = await snapshot.StructureAsync(token);
+        return OperationResult.Completed(await database.Set<ConfigVersion>().AsNoTracking()
+            .OrderByDescending(item => item.SavedAt).ThenBy(item => item.Id)
+            .Select(item => new VersionView(item.Id, item.Name, item.Note, item.Kind, item.SavedBy, item.SavedAt,
+                item.Structure == structure)).ToListAsync(token));
+    }
+
+    public async Task<OperationResult> CreateAsync(VersionInput input, string user, CancellationToken token)
+    {
+        ValidationFailure failure = new();
+        string name = input.Name?.Trim() ?? "";
+        string note = input.Note?.Trim() ?? "";
+        if (name.Length is 0 or > MaxNameLength)
+        {
+            failure.Add("name", name.Length == 0 ? "名稱不可空白" : $"名稱不可超過 {MaxNameLength} 字");
+        }
+
+        if (note.Length > MaxNoteLength)
+        {
+            failure.Add("note", $"說明不可超過 {MaxNoteLength} 字");
+        }
+
+        if (failure.HasErrors)
+        {
+            return OperationResult.Rejected(failure);
+        }
+
+        ConfigVersion version = await SaveAsync(name, note.Length == 0 ? null : note, ConfigVersion.Manual, user, token);
+        return OperationResult.Created(ViewOf(version));
+    }
+
+    public async Task<OperationResult> DeleteAsync(Guid id, CancellationToken token) =>
+        await database.Set<ConfigVersion>().Where(item => item.Id == id).ExecuteDeleteAsync(token) == 0
+            ? OperationResult.Missing : OperationResult.Applied;
+
+    /// <summary>把專案檔匯入成一個版本；不影響目前的設定，要套用時再退回。</summary>
+    public async Task<OperationResult> ImportAsync(Stream? file, string user, CancellationToken token)
+    {
+        DateTimeOffset now = clock.GetUtcNow();
+        if (file is null || await ProjectFile.ReadAsync(file, now, token) is not { } project)
+        {
+            ValidationFailure failure = new();
+            failure.Add("file", "這不是專案檔，或檔案已損壞、不完整。");
+            return OperationResult.Rejected(failure);
+        }
+
+        ProjectFile.Manifest manifest = project.Manifest;
+        if (manifest.Structure != await snapshot.StructureAsync(token))
+        {
+            return OperationResult.ConflictBecause("incompatible",
+                "這個專案檔是由不同版本的軟體匯出，設定結構不相容，無法匯入。");
+        }
+
+        string note = $"由專案檔匯入，原版本由 {manifest.SavedBy} 於 {manifest.SavedAt.ToLocalTime():yyyy/MM/dd HH:mm} 儲存。{manifest.Note}";
+        ConfigVersion version = new()
+        {
+            Id = Guid.NewGuid(),
+            Name = Shorten(manifest.Name!.Trim()),
+            Note = note[..Math.Min(note.Length, MaxNoteLength)],
+            Kind = ConfigVersion.Manual,
+            SavedBy = user,
+            SavedAt = now.UtcDateTime,
+            Structure = manifest.Structure!,
+            Content = project.Content
+        };
+        Guid[] plans = [.. project.Plans.Select(plan => plan.Id)];
+        Guid[] stored = await database.Set<SitePlan>().Where(plan => plans.Contains(plan.Id)).Select(plan => plan.Id).ToArrayAsync(token);
+        database.Add(version);
+        database.AddRange(project.Plans.Where(plan => !stored.Contains(plan.Id)));
+        database.AddRange(plans.Select(plan => new ConfigVersionPlan(version.Id, plan)));
+        await database.SaveChangesAsync(token);
+        database.ChangeTracker.Clear();
+        return OperationResult.Created(ViewOf(version));
+    }
+
+    /// <summary>整份退回：先自動存下目前狀態，再於單一交易內取代；失敗時目前的設定不變。</summary>
+    public async Task<OperationResult> RestoreAsync(RestorationInput input, string user, CancellationToken token)
+    {
+        var target = await database.Set<ConfigVersion>().AsNoTracking().Where(item => item.Id == input.VersionId)
+            .Select(item => new { item.Id, item.Name, item.Structure }).SingleOrDefaultAsync(token);
+        if (target is null)
+        {
+            return OperationResult.Missing;
+        }
+
+        if (target.Structure != await snapshot.StructureAsync(token))
+        {
+            return OperationResult.ConflictBecause("incompatible",
+                $"「{target.Name}」是由不同版本的軟體儲存，設定結構已不相容，無法退回。");
+        }
+
+        ConfigVersion before = await SaveAsync(Shorten($"退回「{target.Name}」之前"), null, ConfigVersion.Automatic, user, token);
+        try
+        {
+            await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(token);
+            await snapshot.LockAsync(target.Id, token);
+            await alarmRules.RemoveAsync(await snapshot.RemovedAsync("scada_alarm_rules", target.Id, token), token);
+            await database.RemoveSamplesAsync(await snapshot.RemovedAsync("scada_points", target.Id, token), token);
+            await snapshot.ReplaceAsync(token);
+            await transaction.CommitAsync(token);
+        }
+        catch (PostgresException error)
+        {
+            LogRestoreFailed(logger, error, target.Id);
+            // 設定沒有改變，不需要留下與目前相同的自動版本
+            await database.Set<ConfigVersion>().Where(item => item.Id == before.Id).ExecuteDeleteAsync(CancellationToken.None);
+            return OperationResult.ConflictBecause("restoreFailed", error.SqlState is PostgresErrorCodes.LockNotAvailable
+                    or PostgresErrorCodes.DeadlockDetected
+                ? "設定正在使用中，暫時無法退回；目前的設定沒有改變，請稍後再試。"
+                : "版本內容無法套用，目前的設定沒有改變。");
+        }
+
+        await PruneAsync(CancellationToken.None);
+        await PublishAsync();
+        return OperationResult.Completed(ViewOf(before));
+    }
+
+    private async Task<ConfigVersion> SaveAsync(string name, string? note, string kind, string user, CancellationToken token)
+    {
+        ConfigVersion version = new()
+        {
+            Id = Guid.NewGuid(),
+            Name = name,
+            Note = note,
+            Kind = kind,
+            SavedBy = user,
+            SavedAt = clock.GetUtcNow().UtcDateTime,
+            Structure = await snapshot.StructureAsync(token)
+        };
+        await snapshot.SaveAsync(version, token);
+        return version;
+    }
+
+    private async Task PruneAsync(CancellationToken token)
+    {
+        Guid[] kept = await database.Set<ConfigVersion>().Where(item => item.Kind == ConfigVersion.Automatic)
+            .OrderByDescending(item => item.SavedAt).Take(KeptAutomatic).Select(item => item.Id).ToArrayAsync(token);
+        await database.Set<ConfigVersion>()
+            .Where(item => item.Kind == ConfigVersion.Automatic && !kept.Contains(item.Id)).ExecuteDeleteAsync(token);
+    }
+
+    /// <summary>讓其他已開啟的畫面重新讀取；免登入的訪客重新連線，依退回後的公開範圍判斷。</summary>
+    private async Task PublishAsync()
+    {
+        await alarmRules.PublishAsync();
+        await updates.AlarmsChangedAsync();
+        await updates.AlarmReactionsChangedAsync();
+        await updates.AlarmGroupsChangedAsync();
+        updates.DisconnectVisitors();
+    }
+
+    private static VersionView ViewOf(ConfigVersion version) => new(version.Id, version.Name, version.Note, version.Kind,
+        version.SavedBy, version.SavedAt, true);
+
+    private static string Shorten(string name) => name.Length <= MaxNameLength ? name : name[..MaxNameLength];
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Restoring configuration version {VersionId} failed; the configuration is unchanged.")]
+    private static partial void LogRestoreFailed(ILogger logger, Exception error, Guid versionId);
+}

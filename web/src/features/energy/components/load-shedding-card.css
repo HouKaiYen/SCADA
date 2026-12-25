@@ -1,0 +1,147 @@
+.shedding-card header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.shedding-card header h2 {
+  margin: 0;
+}
+.shedding-card header small {
+  margin-left: auto;
+  color: #6b7a8f;
+}
+.shedding-card__figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.shedding-card__figures > div {
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #f4f7fb;
+}
+.shedding-card__figures dt {
+  color: #50617a;
+  font-size: 0.82rem;
+}
+.shedding-card__figures dd {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.shedding-card__figures small {
+  color: #50617a;
+  font-weight: 400;
+}
+.shedding-card__bar {
+  position: relative;
+  height: 10px;
+  margin-bottom: 12px;
+  border-radius: 5px;
+  background: #e3e9f2;
+}
+.shedding-card__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 5px;
+  background: #2a78d6;
+}
+.shedding-card__fill[data-over] {
+  background: #eb6834;
+}
+.shedding-card__mark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: #1f2d3d;
+}
+.shedding-card__mark--restore {
+  background: #1baf7a;
+}
+.shedding-card__body {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
+}
+.shedding-card__stages {
+  width: 100%;
+  border-collapse: collapse;
+}
+.shedding-card__stages caption,
+.shedding-card__events h3 {
+  margin: 0 0 4px;
+  color: #50617a;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: left;
+}
+.shedding-card__stages th,
+.shedding-card__stages td {
+  padding: 4px 8px;
+  border-bottom: 1px solid #e3e9f2;
+  text-align: left;
+}
+.shedding-card__stages thead th {
+  color: #50617a;
+  font-size: 0.82rem;
+}
+.shedding-card__stages tr[data-shed] {
+  background: #fff8f2;
+}
+.shedding-card__alarm {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #eef2f7;
+  font-size: 0.85rem;
+}
+.shedding-card__alarm[data-level='重大'] {
+  background: #ffe3e3;
+  color: #8a1f1f;
+}
+.shedding-card__alarm[data-level='一般'] {
+  background: #fff1d6;
+  color: #7a4b00;
+}
+.shedding-card__events ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shedding-card__events li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.shedding-card__events time {
+  color: #50617a;
+  font-variant-numeric: tabular-nums;
+}
+.shedding-card__events [data-kind='卸載'] {
+  color: #b34a12;
+  font-weight: 600;
+}
+.shedding-card__events [data-kind='復歸'] {
+  color: #12805a;
+  font-weight: 600;
+}
+.shedding-card__events small {
+  color: #6b7a8f;
+}
+@media (max-width: 760px) {
+  .shedding-card__body {
+    grid-template-columns: 1fr;
+  }
+}
+.shedding-card__result {
+  flex-basis: 100%;
+}
+.shedding-card__result[data-result='failed'] {
+  color: #b42318;
+}

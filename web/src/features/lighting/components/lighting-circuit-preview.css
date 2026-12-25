@@ -1,0 +1,457 @@
+.lighting-preview__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.lighting-preview__drawing {
+  background: #eef3f8;
+  border: 1px solid #c4ccd8;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.lighting-preview__drawing svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lighting-preview__floor {
+  fill: white;
+  stroke: #52677c;
+  stroke-width: 3px;
+}
+
+.lighting-preview__wall {
+  fill: none;
+  stroke: #52677c;
+  stroke-width: 3px;
+}
+
+.lighting-preview__room-name,
+.lighting-preview__circuit text {
+  fill: #203850;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.lighting-preview__circuit polygon,
+.lighting-preview__circuit circle {
+  fill: #edf1f6;
+  stroke: #78899c;
+  stroke-width: 2px;
+  stroke-dasharray: 5 4;
+}
+
+.lighting-preview__circuit[data-lit='true'] :is(polygon, circle) {
+  fill: #fce693;
+  stroke: #86510a;
+  stroke-dasharray: none;
+}
+
+.lighting-preview__circuit[data-previewed='true'] :is(polygon, circle) {
+  stroke: #1859a9;
+  stroke-width: 5px;
+  stroke-dasharray: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lighting-preview__circuit :is(polygon, circle) {
+    transition: fill 160ms ease-out;
+  }
+}
+
+.lighting-preview__legend {
+  margin: 0;
+  padding: 4px 12px 12px;
+  font-size: 0.875rem;
+}
+
+.lighting-preview__legend span {
+  margin-inline: 0.35em;
+}
+
+.lighting-preview__switches {
+  display: grid;
+  gap: 8px;
+}
+
+.lighting-preview__legend-lit,
+.lighting-preview__legend-range {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  vertical-align: middle;
+}
+
+.lighting-preview__legend-lit {
+  background: #fce693;
+  border: 1px solid #86510a;
+}
+
+.lighting-preview__legend-range {
+  border: 2px solid #1859a9;
+}
+
+.lighting-preview__controls-title {
+  margin: 0 0 8px;
+}
+
+.lighting-preview__switch-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #dbe3ee;
+  border-radius: 8px;
+}
+
+.lighting-preview__switch-row[data-previewed='true'] {
+  border-color: #174f9f;
+  background: #e9f2ff;
+}
+
+.lighting-preview__switch-row strong,
+.lighting-preview__switch-row small {
+  display: block;
+}
+
+.lighting-preview__switch-row small {
+  color: #50617a;
+}
+
+.lighting-preview__status .equipment-icon {
+  width: 32px;
+  height: 32px;
+}
+
+/* 照明設備卡片：標題列（設備名稱與整體狀態）＋開關列＋調光列 */
+.lighting-preview__cards {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.lighting-preview__card {
+  container: lighting-card / inline-size;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #c6d3e5;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(23 79 159 / 8%);
+}
+
+/* 圖面與設備互相對照：有對象時其他範圍淡化，可對照的範圍顯示手指游標 */
+.lighting-preview__drawing[data-focus]
+  .lighting-preview__circuit:not([data-previewed='true']) {
+  opacity: 0.4;
+}
+
+.lighting-preview__circuit[data-linked] {
+  cursor: pointer;
+}
+
+.lighting-preview__hint {
+  margin: 0;
+  padding: 6px 10px;
+  color: #50617a;
+  font-size: 0.85rem;
+}
+
+.lighting-preview__card-title {
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lighting-preview__card[data-selected='true'] {
+  border-color: #174f9f;
+  background: #f3f8ff;
+}
+
+.lighting-preview__card[data-previewed='true'] {
+  border-color: #174f9f;
+  box-shadow: 0 0 0 2px rgb(23 79 159 / 18%);
+}
+
+.lighting-preview__card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lighting-preview__card-head h4 {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lighting-preview__chip {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #50617a;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.lighting-preview__chip[data-state='on'] {
+  background: #fff1bf;
+  color: #7a5a00;
+}
+
+.lighting-preview__chip[data-state='offline'] {
+  background: #fdeaea;
+  color: #9a2b2b;
+}
+
+.lighting-preview__card .lighting-preview__switch-row,
+.lighting-preview__card .lighting-preview__dimmer {
+  min-width: 0;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid #e1e8f1;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.lighting-preview__dimmer {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid #dbe3ee;
+  border-radius: 8px;
+}
+
+/* 無段調光：名稱、滑桿、數值同一列 */
+.lighting-preview__dimmer label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.lighting-preview__dimmer input[type='range'] {
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+}
+
+.lighting-preview__dimmer output {
+  min-width: 3.2em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.lighting-preview__dimmer-name strong,
+.lighting-preview__dimmer-name small {
+  display: block;
+}
+
+.lighting-preview__dimmer-name small {
+  color: #50617a;
+}
+
+/* 按鍵調光：名稱與檔位同一列，檔位平均分配寬度，名稱太長以刪節號截斷，不換行 */
+.lighting-preview__dimmer--steps {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.lighting-preview__steps {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.lighting-preview__steps button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 5px 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lighting-preview__steps button[aria-pressed='true'] {
+  border-color: #174f9f;
+  background: #e9f2ff;
+  font-weight: 700;
+}
+
+.lighting-preview__dimmer-name,
+.lighting-preview__card .lighting-preview__switch-row > div:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 卡片很窄時：名稱獨占一列，控制在下一列，仍不換行 */
+@container lighting-card (max-width: 259px) {
+  .lighting-preview__card .lighting-preview__switch-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .lighting-preview__card .lighting-preview__switch-row > div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .lighting-preview__card .lighting-preview__state-text {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .lighting-preview__state-text[data-state='on'] {
+    color: #7a5a00;
+  }
+
+  .lighting-preview__state-text[data-state='offline'] {
+    color: #9a2b2b;
+  }
+
+  .lighting-preview__toggle {
+    justify-self: end;
+  }
+
+  .lighting-preview__dimmer label {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .lighting-preview__dimmer label .lighting-preview__dimmer-name {
+    grid-column: 1 / -1;
+  }
+
+  .lighting-preview__dimmer--steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.lighting-preview__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 5px;
+  border-color: transparent;
+  white-space: nowrap;
+}
+
+.lighting-preview__toggle .equipment-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.lighting-preview__controlled {
+  padding-left: 1.2em;
+}
+
+@media (max-width: 720px) {
+  .lighting-preview__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.lighting-preview--primary {
+  container: lighting-graphic / inline-size;
+}
+
+.lighting-preview--primary .lighting-preview__layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lighting-preview--primary .lighting-preview__drawing {
+  background: white;
+}
+
+.lighting-preview--primary .lighting-preview__circuit :is(polygon, circle) {
+  fill-opacity: 0.55;
+}
+
+.lighting-preview--primary .lighting-preview__circuit text {
+  paint-order: stroke;
+  stroke: white;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+@container lighting-graphic (min-width: 740px) {
+  .lighting-preview--primary .lighting-preview__layout {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 16px;
+  }
+}
+
+@media (min-height: 480px) {
+  .lighting-preview--primary {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    padding: 10px 12px;
+  }
+
+  .lighting-preview--primary > :is(h2, p) {
+    margin-bottom: 4px;
+  }
+
+  .lighting-preview--primary .lighting-preview__layout {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .lighting-preview--primary .lighting-preview__drawing {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .lighting-preview--primary .lighting-preview__drawing svg {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .lighting-preview--primary .lighting-preview__legend {
+    padding: 2px 6px 4px;
+  }
+
+  .lighting-preview--primary .lighting-preview__switch-row {
+    padding: 0 5px;
+  }
+
+  .lighting-preview--primary .lighting-preview__switches {
+    gap: 4px;
+  }
+}
+
+@container lighting-graphic (min-width: 620px) {
+  .lighting-preview--primary .lighting-preview__layout {
+    grid-template-columns: minmax(0, 1fr) 210px;
+    grid-template-rows: minmax(0, 1fr);
+  }
+}

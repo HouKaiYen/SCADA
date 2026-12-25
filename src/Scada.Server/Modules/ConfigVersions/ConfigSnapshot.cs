@@ -1,0 +1,183 @@
+using System.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Scada.Server.Database;
+
+namespace Scada.Server.Modules.ConfigVersions;
+
+/// <summary>
+/// 在資料庫內匯出與整份取代工程設定。資料表的欄位、主鍵、外鍵都取自資料庫目錄，新增欄位不需要修改這裡。
+/// 參數以交易範圍的設定值（scada.*）傳入，SQL 為固定內容。
+/// </summary>
+internal sealed class ConfigSnapshot(ScadaDbContext database)
+{
+    /// <summary>目前設定資料表的結構版號：由資料表、欄位、型別與可否為空算出，結構一有變動就不同。</summary>
+    public async Task<string> StructureAsync(CancellationToken token)
+    {
+        string[] tables = ConfigTables.Included;
+        return await database.Database.SqlQuery<string>($"""
+            SELECT md5(string_agg(concat_ws(' ', table_name, column_name, data_type, udt_name, is_nullable), ','
+                ORDER BY table_name COLLATE "C", column_name COLLATE "C")) AS "Value"
+            FROM information_schema.columns
+            WHERE table_schema = current_schema() AND table_name = ANY({tables})
+            """).SingleAsync(token);
+    }
+
+    /// <summary>新增一個版本並填入目前的設定；所有資料表取自同一個時間點。</summary>
+    public async Task SaveAsync(ConfigVersion version, CancellationToken token)
+    {
+        await using IDbContextTransaction transaction =
+            await database.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        database.Add(version);
+        await database.SaveChangesAsync(token);
+        await UseVersionAsync(version.Id, token);
+        await database.Database.ExecuteSqlRawAsync(Export, token);
+        await database.Database.ExecuteSqlAsync($"""
+            INSERT INTO scada_config_version_plans (version_id, plan_id)
+            SELECT DISTINCT {version.Id}::uuid, plan_id FROM site_pages WHERE plan_id IS NOT NULL
+            """, token);
+        await transaction.CommitAsync(token);
+        database.ChangeTracker.Clear();
+    }
+
+    /// <summary>鎖住全部設定資料表，等進行中的讀寫完成；須在取代設定的交易一開始呼叫。</summary>
+    public async Task LockAsync(Guid versionId, CancellationToken token)
+    {
+        await UseVersionAsync(versionId, token);
+        await database.Database.ExecuteSqlRawAsync(Lock, token);
+    }
+
+    /// <summary>版本裡沒有、退回後會移除的資料列識別碼。</summary>
+    public async Task<Guid[]> RemovedAsync(string table, Guid versionId, CancellationToken token) => table switch
+    {
+        "scada_points" => await database.Database.SqlQuery<Guid>($"""
+            SELECT id AS "Value" FROM scada_points WHERE NOT id IN (
+                SELECT (item ->> 'id')::uuid FROM scada_config_versions AS version,
+                    jsonb_array_elements(version.content -> 'scada_points') AS item WHERE version.id = {versionId})
+            """).ToArrayAsync(token),
+        "scada_alarm_rules" => await database.Database.SqlQuery<Guid>($"""
+            SELECT id AS "Value" FROM scada_alarm_rules WHERE NOT id IN (
+                SELECT (item ->> 'id')::uuid FROM scada_config_versions AS version,
+                    jsonb_array_elements(version.content -> 'scada_alarm_rules') AS item WHERE version.id = {versionId})
+            """).ToArrayAsync(token),
+        _ => throw new ArgumentOutOfRangeException(nameof(table))
+    };
+
+    /// <summary>以版本的內容整份取代目前的設定；須在 <see cref="LockAsync"/> 之後、同一筆交易內呼叫。</summary>
+    public Task ReplaceAsync(CancellationToken token) => database.Database.ExecuteSqlRawAsync(Replace, token);
+
+    private async Task UseVersionAsync(Guid versionId, CancellationToken token)
+    {
+        string tables = string.Join(',', ConfigTables.Included);
+        string secrets = string.Join(',', ConfigTables.SecretColumns);
+        await database.Database.ExecuteSqlAsync($"""
+            SELECT set_config('scada.version_id', {versionId.ToString()}, true),
+                set_config('scada.config_tables', {tables}, true), set_config('scada.secret_columns', {secrets}, true)
+            """, token);
+    }
+
+    private const string Export = """
+        DO $$
+        DECLARE
+            secrets text[] := string_to_array(current_setting('scada.secret_columns'), ',');
+            contents jsonb := jsonb_build_object();
+            entries jsonb;
+            name text;
+        BEGIN
+            FOREACH name IN ARRAY string_to_array(current_setting('scada.config_tables'), ',') LOOP
+                EXECUTE format('SELECT coalesce(jsonb_agg(to_jsonb(item) - $1), ''[]'') FROM %I AS item', name)
+                    INTO entries USING secrets;
+                contents := contents || jsonb_build_object(name, entries);
+            END LOOP;
+            UPDATE scada_config_versions SET content = contents WHERE id = current_setting('scada.version_id')::uuid;
+        END $$
+        """;
+
+    private const string Lock = """
+        DO $$
+        DECLARE
+            names text;
+        BEGIN
+            SELECT string_agg(quote_ident(name), ', ' ORDER BY name) INTO names
+            FROM unnest(string_to_array(current_setting('scada.config_tables'), ',')) AS name;
+            SET LOCAL lock_timeout = '10s';
+            EXECUTE 'LOCK TABLE ' || names || ' IN ACCESS EXCLUSIVE MODE';
+        END $$
+        """;
+
+    /// <summary>
+    /// 設定資料表之間的外鍵與其他唯一索引先移除、最後照原定義建回：取代途中不必管先後順序，也不會連帶刪除，
+    /// 建回時由資料庫檢查整份內容是否一致。被歷史與執行紀錄引用的資料表只增刪改有差異的列，讓紀錄保持關聯。
+    /// 有修訂號的列改變時修訂號往上加，仍開著舊畫面的人儲存時會被擋下。
+    /// </summary>
+    private const string Replace = """
+        DO $$
+        DECLARE
+            names text[] := string_to_array(current_setting('scada.config_tables'), ',');
+            secrets text[] := string_to_array(current_setting('scada.secret_columns'), ',');
+            tables oid[];
+            contents jsonb;
+            entries jsonb;
+            name text;
+            command text;
+            fields text;
+            assignments text;
+            matching text;
+            in_place boolean;
+        BEGIN
+            SELECT content INTO STRICT contents FROM scada_config_versions
+            WHERE id = current_setting('scada.version_id')::uuid;
+            SELECT array_agg(item::regclass::oid) INTO tables FROM unnest(names) AS item;
+
+            CREATE TEMP TABLE config_definitions ON COMMIT DROP AS
+                SELECT 1 AS step, format('ALTER TABLE %s DROP CONSTRAINT %I', conrelid::regclass, conname) AS removal,
+                    format('ALTER TABLE %s ADD CONSTRAINT %I %s', conrelid::regclass, conname, pg_get_constraintdef(oid)) AS creation
+                FROM pg_constraint
+                WHERE contype = 'f' AND conrelid = ANY (tables) AND confrelid = ANY (tables)
+                UNION ALL
+                SELECT 2, format('DROP INDEX %s', indexrelid::regclass), pg_get_indexdef(indexrelid)
+                FROM pg_index
+                WHERE indrelid = ANY (tables) AND indisunique
+                    AND NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conindid = indexrelid AND contype IN ('p', 'u'));
+            FOR command IN SELECT removal FROM config_definitions ORDER BY step LOOP
+                EXECUTE command;
+            END LOOP;
+
+            FOREACH name IN ARRAY names LOOP
+                entries := contents -> name;
+                SELECT string_agg(quote_ident(attname), ', ' ORDER BY attnum) FILTER (WHERE NOT attname = ANY (secrets)),
+                    string_agg(CASE WHEN lower(attname) IN ('revision', 'version')
+                        THEN format('%1$I = greatest(current.%1$I, saved.%1$I) + 1', attname)
+                        ELSE format('%1$I = saved.%1$I', attname) END, ', ')
+                        FILTER (WHERE NOT attname = ANY (secrets) AND attidentity = ''),
+                    bool_or(attname = ANY (secrets) OR lower(attname) IN ('revision', 'version'))
+                INTO fields, assignments, in_place
+                FROM pg_attribute
+                WHERE attrelid = name::regclass AND attnum > 0 AND NOT attisdropped AND attgenerated = '';
+                in_place := in_place OR EXISTS (SELECT 1 FROM pg_constraint
+                    WHERE contype = 'f' AND confrelid = name::regclass AND NOT conrelid = ANY (tables));
+
+                IF in_place THEN
+                    SELECT string_agg(format('current.%1$I = saved.%1$I', attname), ' AND ') INTO matching
+                    FROM pg_constraint JOIN pg_attribute ON attrelid = conrelid AND attnum = ANY (conkey)
+                    WHERE conrelid = name::regclass AND contype = 'p';
+                    EXECUTE format('DELETE FROM %1$I AS current WHERE NOT EXISTS (
+                        SELECT 1 FROM jsonb_populate_recordset(NULL::%1$I, $1) AS saved WHERE %2$s)', name, matching)
+                        USING entries;
+                    EXECUTE format('UPDATE %1$I AS current SET %2$s FROM jsonb_populate_recordset(NULL::%1$I, $1) AS saved
+                        WHERE %3$s AND to_jsonb(current) - $2 IS DISTINCT FROM to_jsonb(saved) - $2',
+                        name, assignments, matching) USING entries, secrets;
+                ELSE
+                    EXECUTE format('DELETE FROM %I', name);
+                END IF;
+                EXECUTE format('INSERT INTO %1$I (%2$s) OVERRIDING SYSTEM VALUE
+                    SELECT %2$s FROM jsonb_populate_recordset(NULL::%1$I, $1) ON CONFLICT DO NOTHING', name, fields)
+                    USING entries;
+            END LOOP;
+
+            FOR command IN SELECT creation FROM config_definitions ORDER BY step DESC LOOP
+                EXECUTE command;
+            END LOOP;
+        END $$
+        """;
+}

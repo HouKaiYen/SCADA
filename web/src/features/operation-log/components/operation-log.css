@@ -1,0 +1,122 @@
+.operation-log {
+  display: grid;
+  gap: 10px;
+}
+.operation-log h2,
+.operation-log p {
+  margin: 0;
+}
+.operation-log__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+}
+.operation-log__filters .rule-field {
+  display: grid;
+  gap: 2px;
+}
+.operation-log__filters label {
+  color: #50617a;
+  font-size: 0.8rem;
+}
+.operation-log__filters select,
+.operation-log__filters input,
+.operation-log__filters button {
+  min-height: 32px;
+}
+.operation-log__search {
+  flex: 1 1 14rem;
+}
+.operation-log__search input {
+  width: 100%;
+}
+.operation-log__count {
+  color: #50617a;
+  font-size: 0.85rem;
+}
+.operation-log__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.operation-log__table th,
+.operation-log__table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #e3e9f2;
+  text-align: left;
+  vertical-align: top;
+}
+.operation-log__table thead th {
+  color: #50617a;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.operation-log__table td:first-child {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.operation-log__table small {
+  display: block;
+  color: #50617a;
+}
+.operation-log__source {
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.operation-log__source[data-source='manual'] {
+  background: #e6efff;
+  color: #174f9f;
+}
+.operation-log__source[data-source='schedule'] {
+  background: #f1ecff;
+  color: #4b2fb3;
+}
+.operation-log__source[data-source='rule'] {
+  background: #fff1df;
+  color: #8a4b00;
+}
+.operation-log__result {
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  background: #e6f4ea;
+  color: #14532d;
+  white-space: nowrap;
+}
+.operation-log__result:not([data-result='成功']) {
+  background: #fdecea;
+  color: #8a1c1c;
+}
+.operation-log__result[data-result='未執行'],
+.operation-log__result[data-result='錯過執行'] {
+  background: #fff1df;
+  color: #8a4b00;
+}
+@media (max-width: 700px) {
+  .operation-log__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .operation-log__table tr,
+  .operation-log__table td {
+    display: block;
+  }
+  .operation-log__table tr {
+    padding: 4px 0;
+    border-bottom: 1px solid #e3e9f2;
+  }
+  .operation-log__table td {
+    border: 0;
+    padding: 2px 8px;
+  }
+  .operation-log__table td[data-label]::before {
+    content: attr(data-label) '：';
+    color: #50617a;
+    font-size: 0.8rem;
+  }
+}

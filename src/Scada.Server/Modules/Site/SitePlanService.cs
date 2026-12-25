@@ -1,0 +1,59 @@
+using Microsoft.EntityFrameworkCore;
+using Scada.Server.Database;
+
+namespace Scada.Server.Modules.Site;
+
+/// <summary>頁面平面圖的上傳與讀取；圖與頁面的對應隨案場配置儲存。</summary>
+internal sealed class SitePlanService(ScadaDbContext database, TimeProvider clock)
+{
+    public const int MaxBytes = 20 * 1024 * 1024;
+
+    public async Task<OperationResult> UploadAsync(
+        string? fileName, long length, Stream stream, CancellationToken token)
+    {
+        ValidationFailure failure = new();
+        string name = Path.GetFileName(fileName ?? "").Trim();
+        if (length == 0)
+        {
+            failure.Add("file", "請選擇圖檔");
+        }
+        else if (length > MaxBytes)
+        {
+            failure.Add("file", "圖檔超過 20 MB，請先縮小。");
+        }
+
+        byte[] content = [];
+        (string MediaType, int Width, int Height)? image = null;
+        if (!failure.HasErrors)
+        {
+            content = new byte[length];
+            await stream.ReadExactlyAsync(content, token);
+            image = PlanImage.Read(content);
+        }
+
+        if (!failure.HasErrors && image is null)
+        {
+            failure.Add("file", "只支援 PNG、JPG 圖檔，檔案也可能已損壞；CAD 圖或 PDF 請先轉成圖片。");
+        }
+
+        if (failure.HasErrors || image is not { } read)
+        {
+            return OperationResult.Rejected(failure);
+        }
+
+        SitePlan plan = new(Guid.NewGuid(), name.Length is > 0 and <= 255 ? name : "plan", read.MediaType,
+            read.Width, read.Height, content, clock.GetUtcNow());
+        database.Add(plan);
+        await database.SaveChangesAsync(token);
+        database.ChangeTracker.Clear();
+        return OperationResult.Created(new { plan.Id, plan.Name, plan.Width, plan.Height });
+    }
+
+    /// <summary>是否有這些子系統的頁面使用這張圖。</summary>
+    public Task<bool> IsUsedByAsync(Guid id, string[] subsystems, CancellationToken token) =>
+        database.Set<SitePage>().AnyAsync(page => page.PlanId == id && database.Set<SiteSubsystemPage>()
+            .Any(link => link.PageId == page.Id && subsystems.Contains(link.SubsystemId)), token);
+
+    public Task<SitePlan?> FindAsync(Guid id, CancellationToken token) =>
+        database.Set<SitePlan>().AsNoTracking().SingleOrDefaultAsync(plan => plan.Id == id, token);
+}

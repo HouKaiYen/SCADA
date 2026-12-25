@@ -1,0 +1,155 @@
+/* 照明設備的三個功能格 */
+.lighting-slots {
+  container: lighting-slots / inline-size;
+  display: grid;
+  gap: 10px;
+  /* fieldset 預設的最小寬度是內容寬度，會讓內容撐出欄位；改成可縮小 */
+  min-inline-size: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 14px;
+  /* 與其他點位、監控預覽同一層級：不再多包一層外框，各功能格自己是一張卡片 */
+  padding: 0;
+  border: 0;
+}
+
+.lighting-slots > legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.lighting-slots :is(input, select, button) {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.lighting-slot {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #dbe3ee;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.lighting-slot[data-selected] {
+  border-color: #174f9f;
+  background: #f3f8ff;
+}
+
+.lighting-slot > strong {
+  white-space: nowrap;
+}
+
+.lighting-slot > :is(.link-button, .hint) {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.lighting-slot__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-self: end;
+}
+
+.lighting-slot__config {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 12px;
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 1px dashed #c6d3e5;
+}
+
+.lighting-slot__config label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.lighting-slot__config :is(input, select) {
+  width: 100%;
+}
+
+.lighting-slot__range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.lighting-slot__steps {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.lighting-slot__step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 96px) auto;
+  align-items: end;
+  gap: 10px;
+  min-width: 0;
+}
+
+.lighting-slot__steps > button {
+  justify-self: start;
+}
+
+/* 欄位窄時：名稱獨占一列，位址與按鈕在下一列，檔位的欄位各占一列 */
+@container lighting-slots (max-width: 459px) {
+  .lighting-slot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lighting-slot__actions {
+    justify-self: start;
+  }
+
+  .lighting-slot__step {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .lighting-slot__step > button {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+/* 其他點位：收合在功能格下方 */
+.other-points {
+  min-width: 0;
+  margin-top: 0;
+  padding: 10px 14px;
+  border: 1px solid #dbe3ee;
+  border-radius: 10px;
+}
+
+.other-points > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.other-points[open] > summary {
+  margin-bottom: 10px;
+}
+
+.other-points .bind-point {
+  margin-top: 10px;
+}
+
+/* 色溫的檔位多一欄色溫（K） */
+.lighting-slot__step--kelvin {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 96px) minmax(0, 96px) auto;
+}
+@container lighting-slots (max-width: 459px) {
+  .lighting-slot__step--kelvin {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+git diff --cached --check
+
+pattern='-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY-----|gh[pousr]_[[:alnum:]_]{30,}|github_pat_[[:alnum:]_]{30,}|AKIA[0-9A-Z]{16}'
+status=0
+git grep --cached -I -l -E -e "$pattern" -- >&2 || status=$?
+case "$status" in
+    0) echo 'Commit blocked: possible secret in staged content.' >&2; exit 1 ;;
+    1) ;;
+    *) exit "$status" ;;
+esac
+
+if git diff --cached --name-only --diff-filter=ACMR | grep -Ei '(^|/)(\.env($|\.(local|production)(\.|$))|[^/]+\.(pfx|p12|key)$)' >&2; then
+    echo 'Commit blocked: sensitive file in staging area.' >&2
+    exit 1
+fi

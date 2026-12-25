@@ -1,0 +1,184 @@
+using Microsoft.EntityFrameworkCore.Storage;
+using Scada.Server.Database;
+using Scada.Server.Modules.Acquisition.Bacnet;
+using Scada.Server.Modules.Acquisition.Modbus;
+using Scada.Server.Modules.Energy;
+using Scada.Server.Modules.Equipment;
+using Scada.Server.Modules.Points;
+using Scada.Server.Modules.Screens;
+
+namespace Scada.Server.Modules.Acquisition.DeviceImport;
+
+/// <summary>
+/// 整批匯入：在單一交易中依序呼叫通訊設備、位址、設備、點位與電表既有的服務，沿用它們的驗證。
+/// 一步失敗仍繼續檢查其餘內容以一次回報；有任何問題或只是預覽時整批回滾。
+/// </summary>
+internal sealed class DeviceImportService(ScadaDbContext database, ModbusConfigurationService configuration,
+    BacnetConfigurationService bacnet, EquipmentService equipment, EquipmentPointService points, MeterService meters,
+    ScreenPointCache screens)
+{
+    private const int MaxEquipment = 64;
+    private const int MaxPoints = 500;
+    private const int MaxAddressBatch = 500;
+
+    internal sealed record Outcome(DeviceImportProblem[] Problems, DeviceImportSummary Summary);
+
+    /// <param name="commit">false 為預覽：照樣執行全部步驟後回滾。</param>
+    public async Task<Outcome> RunAsync(DeviceImportInput input, bool commit, CancellationToken token)
+    {
+        DeviceImportRun run = new(database);
+        await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(token);
+        await ImportAsync(input, run, token);
+        if (commit && run.Problems.Count == 0)
+        {
+            await transaction.CommitAsync(token);
+            screens.Invalidate();
+        }
+        else
+        {
+            await transaction.RollbackAsync(token);
+        }
+
+        database.ChangeTracker.Clear();
+        return new Outcome([.. run.Problems],
+            new DeviceImportSummary(run.Connections, run.Modules, run.Equipment, run.Points));
+    }
+
+    private async Task ImportAsync(DeviceImportInput input, DeviceImportRun run, CancellationToken token)
+    {
+        if (input.Equipment is not { Length: > 0 and <= MaxEquipment } items || items.Any(item => item is null))
+        {
+            run.Add("equipment", $"設備須為 1–{MaxEquipment} 台");
+            return;
+        }
+
+        DeviceImportProtocol protocol = input.Bacnet is null
+            ? new ModbusImportProtocol(database, configuration)
+            : new BacnetImportProtocol(database, bacnet);
+        Guid? deviceId = await protocol.DeviceAsync(input, run, token);
+        for (int index = 0; index < items.Length; index++)
+        {
+            await EquipmentAsync(items[index], $"equipment[{index}]", protocol, deviceId, run, token);
+        }
+    }
+
+    private async Task EquipmentAsync(ImportEquipment item, string path, DeviceImportProtocol protocol, Guid? deviceId,
+        DeviceImportRun run, CancellationToken token)
+    {
+        string label = $"「{item.Name?.Trim()}」";
+        OperationResult created = await equipment.CreateAsync(
+            new EquipmentService.Create(Guid.NewGuid(), item.Name, item.SubsystemId, item.PageId, item.Icon), token);
+        if (!run.Succeeded(created, path, label))
+        {
+            return;
+        }
+
+        run.Equipment++;
+        EquipmentService.Summary summary = (EquipmentService.Summary)created.Data!;
+        if (item.Points is not { Length: > 0 and <= MaxPoints } wanted)
+        {
+            run.Add($"{path}.points", $"{label}的點位須為 1–{MaxPoints} 個");
+            return;
+        }
+
+        // 通訊設備建立失敗時仍檢查點位的類型與位址，以一次回報全部問題
+        if (!Valid(wanted, protocol, path, label, run) || deviceId is not Guid device)
+        {
+            return;
+        }
+
+        Dictionary<(string Area, int Offset), Guid>? addresses = await AddressesAsync(protocol, device, item, path, run, token);
+        if (addresses is null)
+        {
+            return;
+        }
+
+        PointInput[] inputs = [.. wanted.Select(point => point.Settings! with
+        {
+            Id = Guid.NewGuid(),
+            AddressId = addresses[(point.Area!, point.Offset)]
+        })];
+        OperationResult published = await points.PublishAsync(summary.Id,
+            new PublishInput(summary.Revision, null, [], inputs), token);
+        if (!run.Succeeded(published, path, label, key => Describe(key, wanted, protocol)))
+        {
+            return;
+        }
+
+        run.Points += inputs.Length;
+        if (item.Meter is null)
+        {
+            return;
+        }
+
+        MeterPointInput[] measured = [.. wanted.Zip(inputs)
+            .Where(pair => pair.First.MeterItem is not null)
+            .Select(pair => new MeterPointInput(pair.Second.Id!.Value, pair.First.MeterItem))];
+        OperationResult saved = await meters.SaveAsync(summary.Id,
+            new MeterInput(0, item.Meter.Kind, device, null, null, measured), token);
+        run.Succeeded(saved, $"{path}.meter", label);
+    }
+
+    /// <summary>每個點位的區段（或物件類型）與位址範圍；其餘欄位由點位發布檢查。</summary>
+    private static bool Valid(ImportPoint[] wanted, DeviceImportProtocol protocol, string path, string label,
+        DeviceImportRun run)
+    {
+        bool valid = true;
+        for (int index = 0; index < wanted.Length; index++)
+        {
+            ImportPoint? point = wanted[index];
+            if (point?.Settings?.Decode is null || !protocol.Accepts(point))
+            {
+                run.Add($"{path}.points[{index}]", $"{label}第 {index + 1} 個點位的{protocol.InvalidAddress}");
+                valid = false;
+            }
+        }
+
+        return valid;
+    }
+
+    /// <summary>在通訊設備上補齊這台設備用到的位址（已有的沿用），回傳區段與位移對應的位址識別碼。</summary>
+    private static async Task<Dictionary<(string Area, int Offset), Guid>?> AddressesAsync(DeviceImportProtocol protocol,
+        Guid deviceId, ImportEquipment item, string path, DeviceImportRun run, CancellationToken token)
+    {
+        Dictionary<(string Area, int Offset), string> notes = [];
+        foreach (ImportPoint point in item.Points!)
+        {
+            string note = $"{item.Name?.Trim()} {point.Settings!.Name?.Trim()}";
+            for (int word = 0; word < protocol.Words(point.Settings.Decode!); word++)
+            {
+                (string, int) key = (point.Area!, point.Offset + word);
+                if (word == 0 || !notes.ContainsKey(key))
+                {
+                    notes[key] = word == 0 ? note[..Math.Min(note.Length, 200)] : "";
+                }
+            }
+        }
+
+        foreach ((string Area, int Offset, string Note)[] rows in notes.Select(address => (address.Key.Area, address.Key.Offset, address.Value))
+            .Chunk(MaxAddressBatch))
+        {
+            OperationResult added = await protocol.AddAsync(deviceId, rows, token);
+            if (!run.Succeeded(added, $"{path}.points", $"「{item.Name?.Trim()}」的位址"))
+            {
+                return null;
+            }
+        }
+
+        return await protocol.AddressesAsync(deviceId, token);
+    }
+
+    /// <summary>欄位路徑 points[i]… 換成「點位名稱（位址）」。</summary>
+    private static string Describe(string key, ImportPoint[] wanted, DeviceImportProtocol protocol)
+    {
+        int open = key.IndexOf('['), close = key.IndexOf(']');
+        if (!key.StartsWith("points[", StringComparison.Ordinal)
+            || !int.TryParse(key.AsSpan(open + 1, close - open - 1), out int index) || index >= wanted.Length)
+        {
+            return "";
+        }
+
+        ImportPoint point = wanted[index];
+        return $"的「{point.Settings!.Name?.Trim()}」（{protocol.Format(point.Area!, point.Offset)}）";
+    }
+}
