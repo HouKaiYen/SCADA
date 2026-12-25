@@ -1,47 +1,91 @@
 namespace Scada.Server.Modules.Energy;
 
 internal sealed record DemandReading(DateTimeOffset At, double? Kilowatts);
-internal sealed record DemandStage(double ShedAbove, double RestoreAtOrBelow, TimeSpan Delay, Guid[] Devices);
+
+/// <summary>
+/// 一個卸載階段。EstimatedKw、警報欄位為目前的設定；ShedAbove、RestoreAtOrBelow、Delay 只出現在舊版保存的歷史批次。
+/// </summary>
+internal sealed record DemandStage(Guid[] Devices)
+{
+    public double? EstimatedKw { get; init; }
+    public string? AlarmLevel { get; init; }
+    public string? AlarmText { get; init; }
+    public double? ShedAbove { get; init; }
+    public double? RestoreAtOrBelow { get; init; }
+    public TimeSpan? Delay { get; init; }
+}
+
+/// <summary>所有階段共用的門檻與延遲（秒）。</summary>
+internal sealed record DemandLimits(double ThresholdKw, int DelaySec, double RestoreBelowKw, int RestoreDelaySec);
+
 internal sealed record DemandDeviceFeedback(Guid DeviceId, bool IsShed);
+
 internal sealed record DemandStageEvent(int Stage, string Direction, DateTimeOffset At, double Kilowatts, Guid[] Devices)
 {
     public DemandDeviceFeedback[] Feedback { get; init; } = [];
 }
 
-internal sealed class DemandSheddingSimulation
+/// <summary>已卸載的階段數，以及超過門檻、可復歸各自開始計時的時間。</summary>
+internal readonly record struct DemandProgress(int Shed, DateTimeOffset? AboveSince, DateTimeOffset? BelowSince);
+
+internal enum DemandAction
 {
-    private readonly DemandStage[] stages;
+    None,
+    Shed,
+    Restore
+}
 
-    public DemandSheddingSimulation(int? stageCount, IReadOnlyList<DemandStage> stages)
+/// <summary>
+/// 卸載與復歸的計算，重播與實際執行共用；規則與 web 的 load-shedding-sim.ts 相同。
+/// </summary>
+internal static class DemandSheddingSimulation
+{
+    public const string Shed = "shed";
+    public const string Restore = "restore";
+
+    /// <summary>
+    /// 依目前的實際需量（已反映卸載的部分）決定下一步，一次最多一個階段。
+    /// estimatedKw 的長度即設定的階段數；讀不到需量時計時歸零。回傳的 Stage 由 1 起算。
+    /// </summary>
+    public static (DemandProgress Next, DemandAction Action, int Stage) Step(DemandLimits limits,
+        IReadOnlyList<double> estimatedKw, DemandProgress progress, DateTimeOffset at, double? kilowatts)
     {
-        int count = stageCount ?? 3;
-        if (count is not (2 or 3) || stages.Count != count)
+        (int shed, DateTimeOffset? aboveSince, DateTimeOffset? belowSince) = progress;
+        if (kilowatts is not double demand || !double.IsFinite(demand))
         {
-            throw new ArgumentException("Configure exactly two or three demand stages.");
+            return (new(shed, null, null), DemandAction.None, 0);
         }
 
-        for (int index = 0; index < count; index++)
+        if (demand > limits.ThresholdKw)
         {
-            DemandStage stage = stages[index];
-            if (!double.IsFinite(stage.ShedAbove) || !double.IsFinite(stage.RestoreAtOrBelow)
-                || stage.RestoreAtOrBelow < 0 || stage.RestoreAtOrBelow >= stage.ShedAbove
-                || stage.Delay < TimeSpan.Zero || stage.Devices.Length == 0
-                || stage.Devices.Contains(Guid.Empty) || stage.Devices.Distinct().Count() != stage.Devices.Length
-                || (index > 0 && (stage.ShedAbove <= stages[index - 1].ShedAbove
-                    || stage.RestoreAtOrBelow < stages[index - 1].RestoreAtOrBelow)))
+            aboveSince ??= at;
+            if (shed < estimatedKw.Count && at - aboveSince >= TimeSpan.FromSeconds(limits.DelaySec))
             {
-                throw new ArgumentException("Demand stages must have ordered thresholds, delays and valid device groups.");
+                return (new(shed + 1, at, null), DemandAction.Shed, shed + 1);
             }
+
+            return (new(shed, aboveSince, null), DemandAction.None, 0);
         }
 
-        this.stages = stages.Select(stage => stage with { Devices = [.. stage.Devices] }).ToArray();
+        // 超出設定階段數的部分（改成較少階段時仍在卸載）維持現狀
+        if (shed == 0 || shed > estimatedKw.Count || demand + estimatedKw[shed - 1] >= limits.RestoreBelowKw)
+        {
+            return (new(shed, null, null), DemandAction.None, 0);
+        }
+
+        belowSince ??= at;
+        return at - belowSince >= TimeSpan.FromSeconds(limits.RestoreDelaySec)
+            ? (new(shed - 1, null, at), DemandAction.Restore, shed)
+            : (new(shed, null, belowSince), DemandAction.None, 0);
     }
 
-    public DemandStageEvent[] Run(IReadOnlyList<DemandReading> readings)
+    /// <summary>以未卸載時的需量重播：有效需量為實際需量扣除已卸載階段的預估卸載量。</summary>
+    public static DemandStageEvent[] Run(DemandLimits limits, IReadOnlyList<DemandStage> stages,
+        IReadOnlyList<DemandReading> readings)
     {
+        double[] estimated = [.. stages.Select(stage => stage.EstimatedKw ?? 0)];
         List<DemandStageEvent> history = [];
-        int active = 0;
-        (int Stage, bool Restore, DateTimeOffset Since)? pending = null;
+        DemandProgress progress = default;
         DateTimeOffset? previous = null;
         foreach (DemandReading reading in readings)
         {
@@ -51,37 +95,12 @@ internal sealed class DemandSheddingSimulation
             }
 
             previous = reading.At;
-            if (reading.Kilowatts is not double demand || !double.IsFinite(demand) || demand < 0)
+            (progress, DemandAction action, int stage) = Step(limits, estimated, progress, reading.At,
+                reading.Kilowatts - estimated.Take(progress.Shed).Sum());
+            if (action != DemandAction.None)
             {
-                pending = null;
-                continue;
-            }
-
-            while (true)
-            {
-                bool restore = active > 0 && demand <= stages[active - 1].RestoreAtOrBelow;
-                bool shed = active < stages.Length && demand > stages[active].ShedAbove;
-                if (!restore && !shed)
-                {
-                    pending = null;
-                    break;
-                }
-
-                int index = restore ? active - 1 : active;
-                if (pending is null || pending.Value.Stage != index || pending.Value.Restore != restore)
-                {
-                    pending = (index, restore, reading.At);
-                }
-
-                DemandStage stage = stages[index];
-                if (reading.At - pending.Value.Since < stage.Delay)
-                {
-                    break;
-                }
-
-                history.Add(new DemandStageEvent(index + 1, restore ? "restore" : "shed", reading.At, demand, [.. stage.Devices]));
-                active += restore ? -1 : 1;
-                pending = null;
+                history.Add(new DemandStageEvent(stage, action == DemandAction.Shed ? Shed : Restore, reading.At,
+                    reading.Kilowatts!.Value, [.. stages[stage - 1].Devices]));
             }
         }
 
@@ -93,7 +112,7 @@ internal sealed class DemandSheddingSimulation
         Dictionary<Guid, int> activeStagesByDevice = [];
         return history.Select(stageEvent =>
         {
-            int change = stageEvent.Direction == "shed" ? 1 : -1;
+            int change = stageEvent.Direction == Shed ? 1 : -1;
             DemandDeviceFeedback[] feedback = stageEvent.Devices.Select(deviceId =>
             {
                 int activeStages = activeStagesByDevice.GetValueOrDefault(deviceId) + change;

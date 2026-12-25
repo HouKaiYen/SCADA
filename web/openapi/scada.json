@@ -1712,26 +1712,26 @@
         }
       }
     },
-    "/api/energy/demand/simulation-previews": {
+    "/api/energy/demand-shedding/previews": {
       "post": {
         "tags": [
-          "DemandSimulation"
+          "DemandShedding"
         ],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DemandSimulationControllerSimulationInput"
+                "$ref": "#/components/schemas/DemandSheddingControllerSimulationInput"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/DemandSimulationControllerSimulationInput"
+                "$ref": "#/components/schemas/DemandSheddingControllerSimulationInput"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/DemandSimulationControllerSimulationInput"
+                "$ref": "#/components/schemas/DemandSheddingControllerSimulationInput"
               }
             }
           },
@@ -1744,68 +1744,26 @@
         }
       }
     },
-    "/api/energy/demand/simulation/configuration": {
-      "get": {
-        "tags": [
-          "DemandSimulation"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "DemandSimulation"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DemandSimulationControllerConfigurationInput"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DemandSimulationControllerConfigurationInput"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/DemandSimulationControllerConfigurationInput"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/api/energy/demand/simulation/runs": {
+    "/api/energy/demand-shedding/runs": {
       "post": {
         "tags": [
-          "DemandSimulation"
+          "DemandShedding"
         ],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DemandSimulationControllerSimulationInput"
+                "$ref": "#/components/schemas/DemandSheddingControllerSimulationInput"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/DemandSimulationControllerSimulationInput"
+                "$ref": "#/components/schemas/DemandSheddingControllerSimulationInput"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/DemandSimulationControllerSimulationInput"
+                "$ref": "#/components/schemas/DemandSheddingControllerSimulationInput"
               }
             }
           },
@@ -1819,7 +1777,7 @@
       },
       "get": {
         "tags": [
-          "DemandSimulation"
+          "DemandShedding"
         ],
         "responses": {
           "200": {
@@ -1828,10 +1786,10 @@
         }
       }
     },
-    "/api/energy/demand/simulation/runs/{id}": {
+    "/api/energy/demand-shedding/runs/{id}": {
       "get": {
         "tags": [
-          "DemandSimulation"
+          "DemandShedding"
         ],
         "parameters": [
           {
@@ -1844,6 +1802,48 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/energy/demand-shedding/settings": {
+      "get": {
+        "tags": [
+          "DemandShedding"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "DemandShedding"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemandSettingsInput"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemandSettingsInput"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemandSettingsInput"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK"
@@ -5259,14 +5259,29 @@
           }
         }
       },
-      "DemandSimulationControllerConfigurationInput": {
+      "DemandSettingsInput": {
         "required": [
+          "revision",
           "enabled",
           "stageCount",
+          "sourceId",
+          "contractKw",
+          "thresholdKw",
+          "delaySec",
+          "restoreBelowKw",
+          "restoreDelaySec",
           "stages"
         ],
         "type": "object",
         "properties": {
+          "revision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
           "enabled": {
             "type": [
               "null",
@@ -5282,18 +5297,70 @@
             ],
             "format": "int32"
           },
+          "sourceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "contractKw": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "thresholdKw": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "delaySec": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "restoreBelowKw": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "restoreDelaySec": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
           "stages": {
             "type": [
               "null",
               "array"
             ],
             "items": {
-              "$ref": "#/components/schemas/DemandSimulationControllerStageInput"
+              "$ref": "#/components/schemas/DemandStageSettings"
             }
           }
         }
       },
-      "DemandSimulationControllerReadingInput": {
+      "DemandSheddingControllerReadingInput": {
         "required": [
           "at",
           "kilowatts"
@@ -5318,31 +5385,22 @@
           }
         }
       },
-      "DemandSimulationControllerSimulationInput": {
+      "DemandSheddingControllerSimulationInput": {
         "required": [
-          "stageCount",
-          "stages",
+          "settings",
           "readings"
         ],
         "type": "object",
         "properties": {
-          "stageCount": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "stages": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "$ref": "#/components/schemas/DemandSimulationControllerStageInput"
-            }
+          "settings": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DemandSettingsInput"
+              }
+            ]
           },
           "readings": {
             "type": [
@@ -5350,48 +5408,21 @@
               "array"
             ],
             "items": {
-              "$ref": "#/components/schemas/DemandSimulationControllerReadingInput"
+              "$ref": "#/components/schemas/DemandSheddingControllerReadingInput"
             }
           }
         }
       },
-      "DemandSimulationControllerStageInput": {
+      "DemandStageSettings": {
         "required": [
-          "shedAbove",
-          "restoreAtOrBelow",
-          "delaySeconds",
-          "devices"
+          "deviceIds",
+          "estimatedKw",
+          "alarmLevel",
+          "alarmText"
         ],
         "type": "object",
         "properties": {
-          "shedAbove": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "null",
-              "number",
-              "string"
-            ],
-            "format": "double"
-          },
-          "restoreAtOrBelow": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "null",
-              "number",
-              "string"
-            ],
-            "format": "double"
-          },
-          "delaySeconds": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "devices": {
+          "deviceIds": {
             "type": [
               "null",
               "array"
@@ -5400,6 +5431,27 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "estimatedKw": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "alarmLevel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "alarmText": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -7805,7 +7857,7 @@
       "name": "ControlTarget"
     },
     {
-      "name": "DemandSimulation"
+      "name": "DemandShedding"
     },
     {
       "name": "EnergyUsage"
