@@ -37,3 +37,12 @@ export async function createSubsystemGraphic(database, subsystem) {
 
 /** 角色儲存內容：子系統授權、設備例外與全案場開關。 */
 export const roleBody = (name, { subsystems = [], devices = [], switches = [] } = {}) => ({ name, subsystems, devices, switches });
+
+/** 帳密請求每分鐘有次數上限；排在其他情境之後的登入可能剛好用完，依 Retry-After 等下一個時段。 */
+export async function unthrottled(send) {
+  for (;;) {
+    const response = await send();
+    if (response.status !== 429) return response;
+    await new Promise((resolve) => setTimeout(resolve, (Number(response.headers.get('retry-after')) || 5) * 1000));
+  }
+}

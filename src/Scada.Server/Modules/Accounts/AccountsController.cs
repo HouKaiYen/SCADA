@@ -54,22 +54,57 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
         return Results.NoContent();
     }
 
+    /// <summary>已登入者更換自己的密碼；未登入時只有主機本機可更換初始管理員密碼。</summary>
     [HttpPut("sessions/current/password")]
-    [AuditedOperation("account.password-change", "initial-administrator")]
+    [AuditedOperation("account.password-change", "local-accounts")]
     [EnableRateLimiting(AccountsModule.CredentialRequests)]
-    public async Task<IResult> ChangeInitialPasswordAsync([FromBody] InitialPassword input, CancellationToken cancellationToken)
+    public async Task<IResult> ChangePasswordAsync([FromBody] PasswordChange input, CancellationToken cancellationToken)
     {
-        if (!IsLocal(HttpContext))
+        bool local = IsLocal(HttpContext);
+        bool signedIn = sessions.IsActive(User);
+        if (!signedIn && !local)
         {
             return Results.StatusCode(StatusCodes.Status403Forbidden);
         }
 
-        AccountService.SaveResult result = await accounts.ChangeInitialPasswordAsync(input.CurrentPassword, input.NewPassword, cancellationToken);
+        string username = signedIn ? User.Identity!.Name! : AccountService.DefaultAdmin;
+        AccountService.SaveResult result = await accounts.ChangePasswordAsync(
+            username, input.CurrentPassword, input.NewPassword, local, !signedIn, cancellationToken);
         if (result == AccountService.SaveResult.Saved)
         {
-            await sessions.RevokeAccountAsync(AccountService.DefaultAdmin, "initial-password-changed", cancellationToken);
+            // 初始管理員密碼更換後連同目前工作階段一起失效；其他帳號保留目前工作階段。
+            bool initial = AccountService.IsInitialPassword(username, input.CurrentPassword!);
+            await sessions.RevokeAccountAsync(username, initial ? "initial-password-changed" : "password-changed",
+                cancellationToken, initial ? null : User);
+            if (!initial)
+            {
+                await KeepSignedInAsync();
+            }
         }
         return MapSaveResult(result, StatusCodes.Status204NoContent);
+    }
+
+    [HttpPut("accounts/{username}/password")]
+    [AuditedOperation("account.password-reset")]
+    [Authorize(Roles = AccountsModule.Engineer)]
+    public async Task<IResult> ResetPasswordAsync(
+        string username, [FromBody] PasswordReset input, CancellationToken cancellationToken)
+    {
+        AccountService.SaveResult result = await accounts.ResetPasswordAsync(
+            username, User.Identity?.Name, input.Password, cancellationToken);
+        if (result == AccountService.SaveResult.Saved)
+        {
+            await sessions.RevokeAccountAsync(username.ToLowerInvariant(), "password-reset", cancellationToken);
+        }
+        return MapSaveResult(result, StatusCodes.Status204NoContent);
+    }
+
+    /// <summary>重新簽發目前工作階段的 Cookie，移除「以須換密碼的密碼登入」的標記。</summary>
+    private Task KeepSignedInAsync()
+    {
+        ClaimsIdentity identity = new(User.Claims.Where(claim => claim.Type != AccountsModule.InitialPasswordSession),
+            CookieAuthenticationDefaults.AuthenticationScheme);
+        return HttpContext.SignInAsync(new ClaimsPrincipal(identity));
     }
 
     [HttpPost("accounts")]
@@ -123,6 +158,8 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
         AccountService.SaveResult.Invalid => Results.BadRequest(),
         AccountService.SaveResult.Unauthorized => Results.Unauthorized(),
         AccountService.SaveResult.Conflict => Results.Conflict(),
+        AccountService.SaveResult.Forbidden => Results.StatusCode(StatusCodes.Status403Forbidden),
+        AccountService.SaveResult.NotFound => Results.NotFound(),
         _ => throw new ArgumentOutOfRangeException(nameof(result))
     };
 
@@ -132,6 +169,7 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
             || (IPAddress.TryParse(context.Request.Host.Host.Trim('[', ']'), out IPAddress? host) && IPAddress.IsLoopback(host)));
 
     internal sealed record Credentials(string? Username, string? Password);
-    internal sealed record InitialPassword(string? CurrentPassword, string? NewPassword);
+    internal sealed record PasswordChange(string? CurrentPassword, string? NewPassword);
+    internal sealed record PasswordReset(string? Password);
     internal sealed record NewAccount(string? Username, string? Password, string? Role);
 }

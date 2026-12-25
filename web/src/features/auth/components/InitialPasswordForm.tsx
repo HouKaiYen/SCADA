@@ -13,12 +13,12 @@ const failure = (error: unknown) =>
     : error instanceof UnauthorizedError
       ? '目前密碼錯誤'
       : error instanceof ValidationError
-        ? '新密碼需 12–128 字'
+        ? '新密碼需 12–128 字，且不可與目前密碼相同'
         : error instanceof Error
           ? error.message
           : '更換失敗';
 
-/** 仍使用初始密碼時，登入後先進入此畫面；伺服器只接受主機本機更換。 */
+/** 仍使用初始密碼或密碼被重設時，登入後先進入此畫面；初始密碼只接受主機本機更換。 */
 export function InitialPasswordForm({
   onDone,
   onLater,
@@ -38,8 +38,8 @@ export function InitialPasswordForm({
     <main className="login">
       <section className="panel login-panel">
         <span className="brand">SCADA</span>
-        <h1>更換初始密碼</h1>
-        <p>此帳號仍使用初始密碼，請先更換。</p>
+        <h1>更換密碼</h1>
+        <p>此帳號使用初始或臨時密碼，請先更換。</p>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -51,6 +51,10 @@ export function InitialPasswordForm({
             }
             if (next !== data.get('confirm')) {
               setProblem('兩次輸入的新密碼不一致');
+              return;
+            }
+            if (next === data.get('current')) {
+              setProblem('新密碼不可與目前密碼相同');
               return;
             }
             setProblem(undefined);

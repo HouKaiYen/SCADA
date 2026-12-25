@@ -47,6 +47,48 @@
         }
       }
     },
+    "/api/accounts/{username}/password": {
+      "put": {
+        "tags": [
+          "Accounts"
+        ],
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountsControllerPasswordReset"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountsControllerPasswordReset"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountsControllerPasswordReset"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/accounts/{username}/role": {
       "put": {
         "tags": [
@@ -4535,17 +4577,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AccountsControllerInitialPassword"
+                "$ref": "#/components/schemas/AccountsControllerPasswordChange"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/AccountsControllerInitialPassword"
+                "$ref": "#/components/schemas/AccountsControllerPasswordChange"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/AccountsControllerInitialPassword"
+                "$ref": "#/components/schemas/AccountsControllerPasswordChange"
               }
             }
           },
@@ -5653,27 +5695,6 @@
           }
         }
       },
-      "AccountsControllerInitialPassword": {
-        "required": [
-          "currentPassword",
-          "newPassword"
-        ],
-        "type": "object",
-        "properties": {
-          "currentPassword": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "newPassword": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        }
-      },
       "AccountsControllerNewAccount": {
         "required": [
           "username",
@@ -5695,6 +5716,41 @@
             ]
           },
           "role": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AccountsControllerPasswordChange": {
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ],
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "newPassword": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AccountsControllerPasswordReset": {
+        "required": [
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "password": {
             "type": [
               "null",
               "string"

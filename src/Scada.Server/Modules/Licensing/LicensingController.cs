@@ -12,6 +12,7 @@ namespace Scada.Server.Modules.Licensing;
 internal sealed class LicensingController(IHostIdentity hostIdentity, LicensingService licensing) : ControllerBase
 {
     [HttpGet("request")]
+    [AuditedOperation("licensing.read", "offline-license", DeniedOnly = true)]
     public IResult RequestLicense()
     {
         return Results.File(
@@ -20,6 +21,7 @@ internal sealed class LicensingController(IHostIdentity hostIdentity, LicensingS
     }
 
     [HttpGet("status")]
+    [AuditedOperation("licensing.read", "offline-license", DeniedOnly = true)]
     public async Task<IResult> StatusAsync(CancellationToken cancellationToken)
     {
         OfflineLicense.Grant? grant = await licensing.StatusAsync(cancellationToken);

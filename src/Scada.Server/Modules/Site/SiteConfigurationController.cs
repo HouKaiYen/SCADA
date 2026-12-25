@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Api;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Accounts.Roles;
-using Scada.Server.Modules.Accounts.Visitors;
 using Scada.Server.Modules.Audit;
 
 namespace Scada.Server.Modules.Site;
@@ -19,8 +18,7 @@ internal sealed class SiteConfigurationController(SiteConfigurationService confi
     [Authorize]
     public async Task<IResult> GetAsync(CancellationToken token)
     {
-        return await configuration.GetAsync(
-            VisitorPrincipal.Is(User) ? await access.VisibleSubsystemsAsync(User, token) : null, token).ToHttpAsync();
+        return await configuration.GetAsync(await access.VisibleSubsystemsAsync(User, token), token).ToHttpAsync();
     }
 
     [HttpPut]

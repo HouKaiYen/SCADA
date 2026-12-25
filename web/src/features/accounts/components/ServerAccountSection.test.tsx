@@ -108,4 +108,44 @@ describe('ServerAccountSection', () => {
       (screen.getByLabelText('admin 的角色') as HTMLSelectElement).value,
     ).toBe('engineer');
   });
+
+  it('重設密碼需輸入兩次並確認，成功後標記須換密碼', async () => {
+    let sent: unknown;
+    server.use(
+      rolesHandler,
+      http.get(at('/api/accounts'), () =>
+        HttpResponse.json([
+          { username: 'reader', roleId: 'viewer', mustChange: !!sent },
+        ]),
+      ),
+      http.put(at('/api/accounts/reader/password'), async ({ request }) => {
+        sent = await request.json();
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    show();
+    fireEvent.click(
+      await screen.findByRole('button', { name: '重設 reader 的密碼' }),
+    );
+    const submit = (password: string, confirm: string) => {
+      fireEvent.change(screen.getByLabelText('臨時密碼'), {
+        target: { value: password },
+      });
+      fireEvent.change(screen.getByLabelText('再次輸入臨時密碼'), {
+        target: { value: confirm },
+      });
+      fireEvent.click(screen.getByRole('button', { name: '確認重設' }));
+    };
+
+    submit('short', 'short');
+    expect((await screen.findByRole('alert')).textContent).toContain('12');
+    submit('temporary-pass-1', 'temporary-pass-2');
+    expect(screen.getByRole('alert').textContent).toContain('不一致');
+    expect(sent).toBeUndefined();
+
+    submit('temporary-pass-1', 'temporary-pass-1');
+    expect(await screen.findByText('下次登入須換密碼')).toBeTruthy();
+    expect(sent).toEqual({ password: 'temporary-pass-1' });
+    expect(screen.queryByLabelText('臨時密碼')).toBeNull();
+  });
 });

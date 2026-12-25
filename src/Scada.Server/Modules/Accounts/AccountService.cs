@@ -7,7 +7,7 @@ internal sealed class AccountService(IAccountStore store)
     internal const string DefaultAdmin = "admin";
     private static readonly PasswordHasher<string> Hasher = new();
 
-    internal enum SaveResult { Saved, Invalid, Unauthorized, Conflict }
+    internal enum SaveResult { Saved, Invalid, Unauthorized, Conflict, Forbidden, NotFound }
 
     internal sealed record Login(string Username, string Role, bool MustChange);
 
@@ -28,23 +28,59 @@ internal sealed class AccountService(IAccountStore store)
             : null;
     }
 
-    public async Task<SaveResult> ChangeInitialPasswordAsync(
-        string? currentPassword, string? newPassword, CancellationToken cancellationToken)
+    internal static bool IsInitialPassword(string username, string currentPassword) =>
+        username == DefaultAdmin && currentPassword == DefaultAdmin;
+
+    /// <summary>
+    /// 帳號輸入目前密碼更換自己的密碼，成功後解除須換密碼標記。
+    /// <paramref name="initialOnly"/>：未登入的主機本機請求只能更換初始管理員密碼。
+    /// 仍是初始管理員密碼時只接受主機本機（<paramref name="local"/>）。
+    /// </summary>
+    public async Task<SaveResult> ChangePasswordAsync(string username, string? currentPassword, string? newPassword,
+        bool local, bool initialOnly, CancellationToken cancellationToken)
     {
         if (currentPassword is null or { Length: > 128 } || !ValidPassword(newPassword))
         {
             return SaveResult.Invalid;
         }
 
-        StoredAccount? account = await store.FindAsync(DefaultAdmin, cancellationToken);
-        if (account is not { MustChange: true } || !Matches(DefaultAdmin, account.Hash, currentPassword))
+        StoredAccount? account = await store.FindAsync(username, cancellationToken);
+        bool initial = account is { MustChange: true } && IsInitialPassword(username, currentPassword);
+        if (account is null || (initialOnly && !initial) || !Matches(username, account.Hash, currentPassword))
         {
             return SaveResult.Unauthorized;
         }
 
-        string hash = Hasher.HashPassword(DefaultAdmin, newPassword!);
-        return await store.UpdateInitialPasswordAsync(hash, account.Hash, cancellationToken)
+        if (initial && !local)
+        {
+            return SaveResult.Forbidden;
+        }
+
+        // 沿用目前密碼等於沒換：重設給的臨時密碼必須失效。
+        if (newPassword == currentPassword)
+        {
+            return SaveResult.Invalid;
+        }
+
+        string hash = Hasher.HashPassword(username, newPassword!);
+        return await store.ChangePasswordAsync(username, hash, account.Hash, cancellationToken)
             ? SaveResult.Saved : SaveResult.Conflict;
+    }
+
+    /// <summary>工程人員重設其他帳號的密碼，該帳號下次登入須自行更換。</summary>
+    public async Task<SaveResult> ResetPasswordAsync(
+        string username, string? actor, string? newPassword, CancellationToken cancellationToken)
+    {
+        if (!ValidUsername(username) || !ValidPassword(newPassword)
+            || username.Equals(actor, StringComparison.OrdinalIgnoreCase))
+        {
+            return SaveResult.Invalid;
+        }
+
+        string name = username.ToLowerInvariant();
+        string hash = Hasher.HashPassword(name, newPassword!);
+        return await store.ResetPasswordAsync(name, hash, cancellationToken)
+            ? SaveResult.Saved : SaveResult.NotFound;
     }
 
     public Task<IReadOnlyList<AccountSummary>> ListAccountsAsync(CancellationToken cancellationToken) =>

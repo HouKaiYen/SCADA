@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Api;
 using Scada.Server.Modules.EditLocks;
 using Scada.Server.Modules.Accounts;
+using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Audit;
 
 namespace Scada.Server.Modules.Equipment;
@@ -10,13 +11,14 @@ namespace Scada.Server.Modules.Equipment;
 [Controller]
 [Route("api/equipment")]
 internal sealed class EquipmentController(EquipmentService equipment, EquipmentPlacementService placements,
-    EditLockService locks) : ControllerBase
+    EditLockService locks, RoleAccess access) : ControllerBase
 {
     [HttpGet]
     [Authorize]
-    public Task<IResult> ListAsync([FromQuery] string? subsystem, [FromQuery] Guid? page, CancellationToken token)
+    public async Task<IResult> ListAsync([FromQuery] string? subsystem, [FromQuery] Guid? page, CancellationToken token)
     {
-        return equipment.ListAsync(subsystem, page, token).ToHttpAsync();
+        return await equipment.ListAsync(subsystem, page, await access.VisibleSubsystemsAsync(User, token), token)
+            .ToHttpAsync();
     }
 
     [HttpPost]

@@ -70,7 +70,7 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
 
     private sealed record Plan(SitePage[] Pages, SiteSubsystem[] Subsystems, SiteSubsystemPage[] Links, List<string> Order);
 
-    /// <summary><paramref name="only"/> 有值時（訪客）只回這些子系統、它們的頁面與平面圖。</summary>
+    /// <summary><paramref name="only"/> 有值時（訪客與非工程人員）只回這些子系統、它們的頁面與平面圖。</summary>
     public async Task<OperationResult> GetAsync(string[]? only, CancellationToken token) =>
         OperationResult.Completed(await ReadAsync(only, token));
 

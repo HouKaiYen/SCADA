@@ -98,7 +98,8 @@ export const actorText = (actor: string) =>
 
 const operationNames: Record<string, string> = {
   'account.create': '帳號新增',
-  'account.password-change': '初始密碼更換',
+  'account.password-change': '自行更換密碼',
+  'account.password-reset': '重設帳號密碼',
   'acquisition.connection.create': '通訊連線新增',
   'acquisition.connection.update': '通訊連線修改',
   'acquisition.connection.delete': '通訊連線刪除',
@@ -172,6 +173,7 @@ const operationNames: Record<string, string> = {
   'graphics.layout-save': '圖控版面儲存',
   'graphics.settings-save': '圖控設定儲存',
   'licensing.import': '授權匯入',
+  'licensing.read': '授權資料查閱被拒',
   'point.activation': '點位啟用變更',
   'point.binding-import': '點位綁定匯入',
   'point.decode': '點位解碼設定',

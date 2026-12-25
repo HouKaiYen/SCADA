@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
+import { sessionQuery } from '@/features/auth';
 import { ConflictError, ValidationError } from '@/shared/api';
 import { accountsQuery, roleOptionsQuery } from '../api/account-queries';
 import { assignAccountRole, createAccount } from '../api/account-source';
+import { ResetPasswordForm } from './ResetPasswordForm';
 
 const createFailure = (error: unknown) =>
   error instanceof ConflictError
@@ -28,6 +30,9 @@ export function ServerAccountSection() {
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [roleId, setRoleId] = useState('viewer');
+  const [resetting, setResetting] = useState<string>();
+  // 重設只用於其他帳號；自己的密碼走自行更換
+  const self = client.getQueryData(sessionQuery.queryKey)?.username;
 
   const refresh = () => client.invalidateQueries({ queryKey: ['accounts'] });
   const create = useMutation({
@@ -68,38 +73,66 @@ export function ServerAccountSection() {
           <tr>
             <th scope="col">帳號</th>
             <th scope="col">角色</th>
+            <th scope="col">密碼</th>
           </tr>
         </thead>
         <tbody>
           {(accounts.data ?? []).map((account) => (
-            <tr key={account.username}>
-              <th scope="row">
-                {account.username}
-                {account.mustChange && (
-                  <span className="accounts__tag">下次登入須換密碼</span>
-                )}
-              </th>
-              <td>
-                <select
-                  aria-label={`${account.username} 的角色`}
-                  value={account.roleId}
-                  disabled={assign.isPending}
-                  onChange={(event) => {
-                    create.reset();
-                    assign.mutate({
-                      username: account.username,
-                      roleId: event.target.value,
-                    });
-                  }}
-                >
-                  {roleList.map((role) => (
-                    <option key={role.id} value={role.id}>
-                      {role.name}
-                    </option>
-                  ))}
-                </select>
-              </td>
-            </tr>
+            <Fragment key={account.username}>
+              <tr>
+                <th scope="row">
+                  {account.username}
+                  {account.mustChange && (
+                    <span className="accounts__tag">下次登入須換密碼</span>
+                  )}
+                </th>
+                <td>
+                  <select
+                    aria-label={`${account.username} 的角色`}
+                    value={account.roleId}
+                    disabled={assign.isPending}
+                    onChange={(event) => {
+                      create.reset();
+                      assign.mutate({
+                        username: account.username,
+                        roleId: event.target.value,
+                      });
+                    }}
+                  >
+                    {roleList.map((role) => (
+                      <option key={role.id} value={role.id}>
+                        {role.name}
+                      </option>
+                    ))}
+                  </select>
+                </td>
+                <td>
+                  {account.username !== self && (
+                    <button
+                      type="button"
+                      aria-label={`重設 ${account.username} 的密碼`}
+                      onClick={() => setResetting(account.username)}
+                    >
+                      重設密碼
+                    </button>
+                  )}
+                </td>
+              </tr>
+              {resetting === account.username && (
+                <tr>
+                  <td colSpan={3}>
+                    <ResetPasswordForm
+                      username={account.username}
+                      onDone={() => {
+                        setResetting(undefined);
+                        void refresh();
+                      }}
+                      onCancel={() => setResetting(undefined)}
+                    />
+                  </td>
+                </tr>
+              )}
+            </Fragment>
           ))}
         </tbody>
       </table>

@@ -60,6 +60,47 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/accounts/{username}/password': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          username: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['AccountsControllerPasswordReset'];
+          'text/json': components['schemas']['AccountsControllerPasswordReset'];
+          'application/*+json': components['schemas']['AccountsControllerPasswordReset'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/accounts/{username}/role': {
     parameters: {
       query?: never;
@@ -4858,9 +4899,9 @@ export interface paths {
       };
       requestBody: {
         content: {
-          'application/json': components['schemas']['AccountsControllerInitialPassword'];
-          'text/json': components['schemas']['AccountsControllerInitialPassword'];
-          'application/*+json': components['schemas']['AccountsControllerInitialPassword'];
+          'application/json': components['schemas']['AccountsControllerPasswordChange'];
+          'text/json': components['schemas']['AccountsControllerPasswordChange'];
+          'application/*+json': components['schemas']['AccountsControllerPasswordChange'];
         };
       };
       responses: {
@@ -5970,14 +6011,17 @@ export interface components {
       username: null | string;
       password: null | string;
     };
-    AccountsControllerInitialPassword: {
-      currentPassword: null | string;
-      newPassword: null | string;
-    };
     AccountsControllerNewAccount: {
       username: null | string;
       password: null | string;
       role: null | string;
+    };
+    AccountsControllerPasswordChange: {
+      currentPassword: null | string;
+      newPassword: null | string;
+    };
+    AccountsControllerPasswordReset: {
+      password: null | string;
     };
     AcquisitionServiceSimulatorReading: {
       /** Format: double */

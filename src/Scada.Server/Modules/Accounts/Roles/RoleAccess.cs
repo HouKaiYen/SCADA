@@ -38,6 +38,10 @@ internal sealed class RoleAccess(ScadaDbContext database)
         return role is not null && (role == AccountsModule.Engineer || await RoleCanOnEquipmentAsync(role, equipmentId, action, token));
     }
 
+    /// <summary>能否讀取點位資料：依點位所屬設備的子系統查看權；不屬於任何設備的點位只有工程人員可讀。</summary>
+    public Task<bool> CanViewPointAsync(ClaimsPrincipal principal, Guid pointId, CancellationToken token) =>
+        CanControlPointAsync(principal.Identity!.Name!, pointId, RoleActions.View, token);
+
     public Task<Guid?> EquipmentOfPointAsync(Guid pointId, CancellationToken token) =>
         database.Set<EquipmentPoint>().Where(point => point.PointId == pointId)
             .Select(point => (Guid?)point.EquipmentId).SingleOrDefaultAsync(token);

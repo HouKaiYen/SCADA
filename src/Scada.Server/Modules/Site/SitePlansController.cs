@@ -39,8 +39,11 @@ internal sealed class SitePlansController(SitePlanService plans, RoleAccess acce
     public async Task<IResult> GetAsync(Guid id, CancellationToken token)
     {
         bool visitor = VisitorPrincipal.Is(User);
-        SitePlan? plan = visitor && !await plans.IsUsedByAsync(id, await access.VisibleSubsystemsAsync(User, token) ?? [], token)
-            ? null : await plans.FindAsync(id, token);
+        string[]? visible = await access.VisibleSubsystemsAsync(User, token);
+        bool hidden = visible is not null && (visitor
+            ? !await plans.IsUsedByAsync(id, visible, token)
+            : await plans.IsHiddenFromAsync(id, visible, token));
+        SitePlan? plan = hidden ? null : await plans.FindAsync(id, token);
         if (plan is null)
         {
             return Results.NotFound();

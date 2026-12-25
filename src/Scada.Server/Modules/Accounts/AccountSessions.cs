@@ -123,13 +123,15 @@ internal sealed class AccountSessions(TimeProvider clock, IAuditLog audit, TimeS
         principal.FindFirstValue(ClaimType) is string id
             ? RemoveAsync([id], reason, cancellationToken) : Task.CompletedTask;
 
-    /// <summary>帳號密碼更換、停用或刪除時，結束它的全部工作階段。</summary>
-    public Task RevokeAccountAsync(string username, string reason, CancellationToken cancellationToken)
+    /// <summary>帳號密碼更換、停用或刪除時，結束它的工作階段；<paramref name="keep"/> 的工作階段保留。</summary>
+    public Task RevokeAccountAsync(string username, string reason, CancellationToken cancellationToken,
+        ClaimsPrincipal? keep = null)
     {
+        string? kept = keep?.FindFirstValue(ClaimType);
         string[] ids;
         lock (gate)
         {
-            ids = [.. sessions.Where(item => item.Value.Username == username).Select(item => item.Key)];
+            ids = [.. sessions.Where(item => item.Value.Username == username && item.Key != kept).Select(item => item.Key)];
         }
         return RemoveAsync(ids, reason, cancellationToken);
     }
