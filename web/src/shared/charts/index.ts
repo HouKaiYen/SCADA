@@ -7,6 +7,7 @@ export {
   type TrendEvent,
   type TrendPoint,
   type TrendReference,
+  type TrendSample,
   type TrendSeries,
 } from './TrendChart';
 export { liveIntervalMs, useLiveNow } from './use-live-now';

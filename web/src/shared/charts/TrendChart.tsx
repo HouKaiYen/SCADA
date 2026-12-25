@@ -15,6 +15,11 @@ import { echarts } from './echarts-setup';
 import './charts.css';
 
 export type TrendPoint = { readonly time: number; readonly value: number };
+/** 一筆資料；沒有資料的時間 value 為 null，線條在該處斷開。 */
+export type TrendSample = {
+  readonly time: number;
+  readonly value: number | null;
+};
 
 export type TrendSeries = {
   readonly id: string;
@@ -26,7 +31,7 @@ export type TrendSeries = {
   readonly form?: 'line' | 'column';
   /** 固定的色票順序：顏色跟著數據，不隨勾選數量改變 */
   readonly colorIndex: number;
-  readonly points: readonly TrendPoint[];
+  readonly points: readonly TrendSample[];
   /** 水平參考線，例如契約容量與門檻；Y 軸自動範圍會把它們一併納入 */
   readonly references?: readonly TrendReference[];
   /** 標在曲線上的事件，例如卸載與復歸；滑過該時間點時顯示在提示框 */
@@ -75,11 +80,11 @@ const escapeHtml = (text: string) =>
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
 
-const formatNumber = (value: number, digits: number) =>
-  value.toLocaleString('en-US', {
+const formatNumber = (value: number | null | undefined, digits: number) =>
+  value?.toLocaleString('en-US', {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
-  });
+  }) ?? '無資料';
 
 /** 最少同時顯示的資料點數 */
 const minVisible = 5;
@@ -169,7 +174,7 @@ export function TrendChart({
       const visible = panel.series.flatMap((item) => [
         ...item.points
           .filter(({ time }) => time >= x.min && time <= x.max)
-          .map(({ value }) => value),
+          .map(({ value }) => value ?? 0),
         ...(item.references ?? []).map(({ value }) => value),
       ]);
       return autoRange(visible);
@@ -251,7 +256,7 @@ export function TrendChart({
       const width = full.max - full.min;
       const auto = autoRange(
         latest.current.panels[panel]?.series.flatMap((item) => [
-          ...item.points.map(({ value }) => value),
+          ...item.points.map(({ value }) => value ?? 0),
           ...(item.references ?? []).map(({ value }) => value),
         ]) ?? [],
       );
@@ -469,7 +474,7 @@ export function TrendChart({
                   (point) => point.time === time,
                 )?.value;
                 if (value === undefined) return '';
-                return `<div><span class="chart-tooltip__key" style="background:${seriesColor(item.colorIndex)}"></span><strong>${formatNumber(value, item.digits ?? 1)} ${escapeHtml(item.unit)}</strong><span>${escapeHtml(item.label)}</span></div>`;
+                return `<div><span class="chart-tooltip__key" style="background:${seriesColor(item.colorIndex)}"></span><strong>${formatNumber(value, item.digits ?? 1)} ${value === null ? '' : escapeHtml(item.unit)}</strong><span>${escapeHtml(item.label)}</span></div>`;
               })
               .join('');
             const events = current
@@ -551,7 +556,8 @@ export function TrendChart({
             : {
                 ...base,
                 type: 'line',
-                showSymbol: false,
+                // 有斷開處時標出每一點，單獨一筆的資料才看得到
+                showSymbol: item.points.some(({ value }) => value === null),
                 symbolSize: chartTheme.marker * 2,
                 lineStyle: { width: chartTheme.lineWidth, color },
                 itemStyle: {
@@ -681,10 +687,7 @@ export function TrendChart({
                   <th scope="row">{formatTime(time)}</th>
                   {series.map((item) => (
                     <td key={item.id}>
-                      {formatNumber(
-                        item.points[row]?.value ?? Number.NaN,
-                        item.digits ?? 1,
-                      )}
+                      {formatNumber(item.points[row]?.value, item.digits ?? 1)}
                     </td>
                   ))}
                 </tr>

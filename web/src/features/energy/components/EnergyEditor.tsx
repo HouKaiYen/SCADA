@@ -27,7 +27,7 @@ import { orderCards } from '../model/card-order';
 import { AnalysisViews, useAnalysisView } from './AnalysisViews';
 import { EnergyAnalysis } from './EnergyAnalysis';
 import { EnergyPages } from './EnergyPages';
-import { historySource } from '../model/history-source';
+import { useMeterScreen } from '../hooks/use-meter-screen';
 import { LoadSheddingSettings } from './LoadSheddingSettings';
 import { MeterHistoryDialog } from './MeterHistoryDialog';
 import { VirtualMeterSettings } from './VirtualMeterSettings';
@@ -38,6 +38,8 @@ import './energy.css';
 
 /** 工程區能源管理圖控：顯示已建立的卡片並調整順序，電表與水表分頁。 */
 export function EnergyEditor({ kind }: { kind: MeterKind }) {
+  // 卡片預覽顯示伺服器的即時讀值；讀不到時照樣可以編輯
+  useMeterScreen(kind);
   return (
     <EnergyGate>
       {(settings) => <Editor kind={kind} settings={settings} />}
@@ -211,9 +213,8 @@ function Editor({
                 const shown =
                   displays[id] ??
                   displayedItems(source.equipment).map(({ key }) => key);
-                const card = displays[id]
-                  ? withDisplay(source, data, liveReadings, displays[id])
-                  : source;
+                // 每次重算，讀值才會跟著即時推送更新
+                const card = withDisplay(source, data, liveReadings, shown);
                 return (
                   <li
                     key={id}
@@ -317,9 +318,9 @@ function Editor({
       {history && (
         <MeterHistoryDialog
           kind={kind}
+          id={history.equipment.id}
           name={history.equipment.name}
           place={site.pageName(history.equipment.pageId)}
-          powerOf={historySource(history, undefined)}
           onClose={() => setHistory(undefined)}
         />
       )}

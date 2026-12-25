@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { ConflictError, saveFailure } from '@/shared/api';
 import { liveReadings, loadEquipmentData } from '@/features/equipment';
 import { saveVirtualMeters } from '../api/energy-store';
-import { historySource } from '../model/history-source';
 import { loadLoadShedding } from '../model/load-shedding';
 import { EnergyMeterCard } from './EnergyMeterCard';
 import { MeterHistoryDialog } from './MeterHistoryDialog';
@@ -237,14 +236,9 @@ export function VirtualMeterSettings({
         <MeterHistoryDialog
           kind="electric"
           virtual
+          id={open.id}
           name={open.name}
           place={virtualPlace(open)}
-          powerOf={historySource(
-            virtualCard(open, cards),
-            cards.filter(({ equipment }) =>
-              open.memberIds.includes(equipment.id),
-            ),
-          )}
           onClose={() => setOpen(undefined)}
         />
       )}
