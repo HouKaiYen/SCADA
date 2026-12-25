@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { loadEquipmentData, type PointLinks } from '@/features/equipment';
-import { elevatorsOf, loadElevatorCameras } from '../api/elevator-store';
+import { LoadError } from '@/shared/ui';
+import {
+  camerasOf,
+  elevatorsOf,
+  useElevatorCameras,
+} from '../api/elevator-cameras';
 import { ElevatorCard } from './ElevatorCard';
 import './elevator.css';
 
@@ -11,14 +16,22 @@ export function ElevatorMonitor({
   controlSummary: PointLinks['controlSummary'];
 }) {
   const [data] = useState(loadEquipmentData);
-  const [cameras] = useState(() => loadElevatorCameras(data));
   const elevators = elevatorsOf(data);
+  const query = useElevatorCameras();
+  const cameras = query.data && camerasOf(elevators, query.data);
   return (
     <div className="elevators">
       {elevators.length === 0 && (
         <p className="panel">
           尚未建立電梯，請由工程人員在「設備與點位」新增。
         </p>
+      )}
+      {query.error && elevators.length > 0 && (
+        <LoadError
+          what="車廂監視器"
+          error={query.error}
+          onRetry={() => void query.refetch()}
+        />
       )}
       <div className="elevators__cards">
         {elevators.map((equipment) => (
@@ -27,7 +40,7 @@ export function ElevatorMonitor({
             equipment={equipment}
             data={data}
             controlSummary={controlSummary}
-            camera={cameras[equipment.id]}
+            camera={cameras?.find(({ id }) => id === equipment.id)}
           />
         ))}
       </div>

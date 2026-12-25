@@ -1,5 +1,3 @@
-import { useState } from 'react';
-import { CameraFeed } from './CameraFeed';
 import type { VideoSource } from '../model/cameras';
 import {
   protocolOf,
@@ -19,28 +17,22 @@ export function StreamSourceFields({
   camera: VideoSource;
   onChange: (change: Partial<VideoSource>) => void;
 }) {
-  const [password, setPassword] = useState('');
-  /** 預覽中的連結；連結變更後自動關閉，避免看到舊畫面 */
-  const [previewUrl, setPreviewUrl] = useState<string>();
-  const previewing = previewUrl !== undefined && previewUrl === camera.url;
+  const keeps = camera.hasPassword && camera.password === undefined;
   const protocol = protocolOf(camera.url) ?? streamProtocols[0];
   const error = camera.url ? streamUrlError(camera.url) : undefined;
 
-  function changePassword(value: string) {
-    setPassword(value);
-    onChange({ hasPassword: value !== '' });
-  }
+  const changeUrl = (url: string) => onChange({ url, configured: url !== '' });
 
-  function changeUrl(text: string) {
-    const parts = splitCredentials(text);
+  /** 離開欄位時把連結中的帳號密碼移到各自的欄位。 */
+  function splitUrl(text: string) {
+    const { url, username, password } = splitCredentials(text);
+    if (username === undefined && url === camera.url) return;
     onChange({
-      url: parts.url,
-      ...(parts.username !== undefined && { username: parts.username }),
-      ...(parts.password !== undefined && {
-        hasPassword: parts.password !== '',
-      }),
+      url,
+      configured: url !== '',
+      ...(username !== undefined && { username }),
+      ...(password !== undefined && { password }),
     });
-    if (parts.password !== undefined) setPassword(parts.password);
   }
 
   return (
@@ -51,7 +43,7 @@ export function StreamSourceFields({
         <select
           value={protocol.scheme}
           onChange={(event) =>
-            onChange({ url: withProtocol(camera.url, event.target.value) })
+            changeUrl(withProtocol(camera.url, event.target.value))
           }
         >
           {streamProtocols.map(({ scheme, label }) => (
@@ -69,8 +61,8 @@ export function StreamSourceFields({
           spellCheck={false}
           autoComplete="off"
           aria-invalid={error !== undefined}
-          onChange={(event) => onChange({ url: event.target.value })}
-          onBlur={(event) => changeUrl(event.target.value)}
+          onChange={(event) => changeUrl(event.target.value)}
+          onBlur={(event) => splitUrl(event.target.value)}
         />
       </label>
       {error ? (
@@ -91,28 +83,25 @@ export function StreamSourceFields({
           密碼
           <input
             type="password"
-            value={password}
-            placeholder={camera.hasPassword ? '已設定' : ''}
+            value={camera.password ?? ''}
+            placeholder={
+              camera.password === '' ? '儲存後清除' : keeps ? '已設定' : ''
+            }
             autoComplete="new-password"
-            onChange={(event) => changePassword(event.target.value)}
+            onChange={(event) =>
+              onChange({ password: event.target.value || undefined })
+            }
           />
         </label>
       </div>
-      <small>貼上含帳密的連結會自動拆開。範例不會儲存密碼。</small>
-      <button
-        type="button"
-        aria-expanded={previewing}
-        disabled={!camera.url || error !== undefined}
-        onClick={() => setPreviewUrl(previewing ? undefined : camera.url)}
-      >
-        {previewing ? '關閉預覽' : '預覽影像'}
-      </button>
-      {previewing && (
-        <>
-          <CameraFeed camera={camera} />
-          <small>範例顯示模擬影像，尚未連線到這個連結。</small>
-        </>
+      {keeps && (
+        <button type="button" onClick={() => onChange({ password: '' })}>
+          清除密碼
+        </button>
       )}
+      <small>
+        貼上含帳密的連結會自動拆開。密碼加密保存在伺服器，不會再顯示。
+      </small>
     </fieldset>
   );
 }

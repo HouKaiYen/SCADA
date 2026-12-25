@@ -7,7 +7,7 @@ import {
 } from '@/features/equipment';
 import { usePlanSrc } from '@/features/site';
 import { toggleCamera } from '@/features/cameras';
-import { CameraFeed } from '@/features/cameras';
+import { type Camera, CameraFeed } from '@/features/cameras';
 import { locationOf } from '../model/alarm-location';
 import { LocationPlan } from './LocationPlan';
 import './alarm-location.css';
@@ -20,11 +20,14 @@ import './alarm-location.css';
 export function CameraPickerDialog({
   equipment,
   data,
+  cameras: available,
   onChange,
   onClose,
 }: {
   equipment: Equipment;
   data: EquipmentData;
+  /** 設備所在頁面的全部攝影機 */
+  cameras: readonly Camera[];
   onChange: (next: EquipmentData) => void;
   onClose: () => void;
 }) {
@@ -33,7 +36,7 @@ export function CameraPickerDialog({
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
-  const place = locationOf(equipment, data);
+  const place = locationOf(equipment, data, available);
   const src = usePlanSrc(place?.floor.plan);
   const surveillanceHref = `/engineering/graphics/surveillance?${new URLSearchParams(
     place ? { page: place.floor.id } : {},

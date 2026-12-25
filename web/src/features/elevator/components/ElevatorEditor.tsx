@@ -1,14 +1,24 @@
-import { Link } from 'react-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { loadEquipmentData, type PointLinks } from '@/features/equipment';
-import type { VideoSource } from '@/features/cameras';
-import { cleanSource, streamUrlError } from '@/features/cameras';
-import { StreamSourceFields } from '@/features/cameras';
+import { Link } from 'react-router';
 import {
+  type Equipment,
+  type EquipmentData,
+  loadEquipmentData,
+  type PointLinks,
+} from '@/features/equipment';
+import {
+  StreamSourceFields,
+  useSourceDraft,
+  type VideoSource,
+} from '@/features/cameras';
+import { LoadError, LoadingBlock } from '@/shared/ui';
+import {
+  camerasOf,
+  elevatorCamerasQuery,
   elevatorsOf,
-  loadElevatorCameras,
   saveElevatorCameras,
-} from '../api/elevator-store';
+} from '../api/elevator-cameras';
 import { ElevatorCard } from './ElevatorCard';
 import './elevator.css';
 
@@ -19,50 +29,82 @@ export function ElevatorEditor({
   controlSummary: PointLinks['controlSummary'];
 }) {
   const [data] = useState(loadEquipmentData);
-  const [cameras, setCameras] = useState(() => loadElevatorCameras(data));
   const elevators = elevatorsOf(data);
-  const [selectedId, setSelectedId] = useState(elevators[0]?.id);
-  const [dirty, setDirty] = useState(false);
-  const [status, setStatus] = useState('');
-  const selected = elevators.find(({ id }) => id === selectedId);
-
-  function update(id: string, change: Partial<VideoSource>) {
-    setCameras((current) => ({
-      ...current,
-      [id]: { ...current[id], ...change },
-    }));
-    setDirty(true);
-    setStatus('');
-  }
-
-  function save() {
-    const invalid = elevators.filter(({ id }) => {
-      const { url } = cameras[id];
-      return url && streamUrlError(url);
-    });
-    if (invalid.length) {
-      setSelectedId(invalid[0].id);
-      setStatus(
-        `尚未儲存，請修正監視器連結：${invalid.map(({ name }) => name).join('、')}。`,
-      );
-      return;
-    }
-    const clean = Object.fromEntries(
-      Object.entries(cameras).map(([id, camera]) => [id, cleanSource(camera)]),
-    );
-    setCameras(clean);
-    saveElevatorCameras(clean);
-    setDirty(false);
-    setStatus('已儲存，監控圖控重新載入後更新。');
-  }
-
-  if (!selected)
+  const query = useQuery(elevatorCamerasQuery);
+  if (!elevators.length)
     return (
       <p className="panel">
         尚未建立電梯，請先到
         <Link to="/engineering?step=points">設備與點位</Link>新增。
       </p>
     );
+  if (query.data)
+    return (
+      <CameraEditor
+        data={data}
+        elevators={elevators}
+        saved={camerasOf(elevators, query.data)}
+        controlSummary={controlSummary}
+      />
+    );
+  return query.error ? (
+    <LoadError
+      what="車廂監視器"
+      error={query.error}
+      onRetry={() => void query.refetch()}
+    />
+  ) : (
+    <LoadingBlock what="車廂監視器" minHeight={300} />
+  );
+}
+
+function CameraEditor({
+  data,
+  elevators,
+  saved,
+  controlSummary,
+}: {
+  data: EquipmentData;
+  elevators: readonly Equipment[];
+  saved: readonly VideoSource[];
+  controlSummary: PointLinks['controlSummary'];
+}) {
+  const client = useQueryClient();
+  const [dirty, setDirty] = useState(false);
+  const {
+    items: cameras,
+    update: change,
+    submit,
+    saving,
+  } = useSourceDraft<VideoSource>({
+    saved,
+    queryKey: elevatorCamerasQuery.queryKey,
+    read: async () =>
+      camerasOf(
+        elevators,
+        await client.fetchQuery({ ...elevatorCamerasQuery, staleTime: 0 }),
+      ),
+    save: saveElevatorCameras,
+    onDirtyChange: setDirty,
+  });
+  const [selectedId, setSelectedId] = useState(elevators[0].id);
+  const [status, setStatus] = useState('');
+  const selected =
+    elevators.find(({ id }) => id === selectedId) ?? elevators[0];
+  const camera = cameras.find(({ id }) => id === selected.id);
+
+  function update(id: string, next: Partial<VideoSource>) {
+    setStatus('');
+    change((current) =>
+      current.map((item) => (item.id === id ? { ...item, ...next } : item)),
+    );
+  }
+
+  async function save() {
+    const failure = await submit();
+    if (failure?.id) setSelectedId(failure.id);
+    setStatus(failure?.message ?? '已儲存。');
+  }
 
   return (
     <div className="elevators">
@@ -86,13 +128,13 @@ export function ElevatorEditor({
           equipment={selected}
           data={data}
           controlSummary={controlSummary}
-          camera={cameras[selected.id]}
+          camera={camera}
         />
         <form
           className="panel camera-fields"
           onSubmit={(event) => {
             event.preventDefault();
-            save();
+            void save();
           }}
         >
           <h2>{selected.name}</h2>
@@ -101,13 +143,15 @@ export function ElevatorEditor({
           >
             修改點位
           </Link>
-          <StreamSourceFields
-            key={selected.id}
-            legend="車廂監視器"
-            camera={cameras[selected.id]}
-            onChange={(change) => update(selected.id, change)}
-          />
-          <button className="primary" disabled={!dirty}>
+          {camera && (
+            <StreamSourceFields
+              key={selected.id}
+              legend="車廂監視器"
+              camera={camera}
+              onChange={(next) => update(selected.id, next)}
+            />
+          )}
+          <button className="primary" disabled={!dirty || saving}>
             儲存圖控
           </button>
           <output aria-live="polite">

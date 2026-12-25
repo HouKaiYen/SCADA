@@ -1,7 +1,16 @@
 import './components/cameras.css';
-export { defaultCameras, loadCameras, saveCameras } from './api/camera-store';
+export {
+  camerasQuery,
+  saveCameras,
+  type SavedSource,
+  sourceFields,
+  sourceInput,
+} from './api/cameras';
+export { saveEach } from './api/save-each';
 export { CameraFeed, CameraFeedDialog } from './components/CameraFeed';
 export { StreamSourceFields } from './components/StreamSourceFields';
+export { useCameras } from './hooks/use-cameras';
+export { useSourceDraft } from './hooks/use-source-draft';
 export {
   coverageRatio,
   covers,
@@ -11,15 +20,13 @@ export {
 export {
   bearingTo,
   type Camera,
-  cameraStatus,
   type CameraView,
   coveragePath,
   newCamera,
   pointAt,
-  shortCameraId,
   snapAngle,
   type VideoSource,
   viewAngle,
   viewLimits,
 } from './model/cameras';
-export { cleanSource, streamUrlError } from './model/stream-source';
+export { streamUrlError } from './model/stream-source';

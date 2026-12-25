@@ -1,5 +1,4 @@
 import type { MarkerPosition } from '@/shared/floor-plan';
-import { parseFloorLevel, type SitePage } from '@/features/site';
 
 /** bearing 為朝向（0° 朝北、90° 朝東），fieldOfView 為水平視角。 */
 export type CameraView = {
@@ -9,63 +8,49 @@ export type CameraView = {
 /** 一個影像來源；平面圖攝影機與電梯車廂監視器共用。 */
 export type VideoSource = {
   readonly id: string;
+  /** 畫面上的短編號，例如 CAM-01、車廂 */
+  readonly code: string;
   readonly name: string;
+  readonly revision: number;
+  /** 是否已設定來源；監控使用者只看得到這個，連結與帳號為空白 */
+  readonly configured: boolean;
   /** 不含帳號密碼的影像連結；空白為尚未設定 */
   readonly url: string;
   readonly username: string;
-  /** 密碼不存於瀏覽器，只記錄是否已設定 */
+  /** 伺服器是否已保存密碼；密碼本身不會傳回 */
   readonly hasPassword: boolean;
-  /** 預覽用：模擬影像是否連線 */
-  readonly online: boolean;
+  /** 這次編輯輸入的密碼：未提供為沿用，空白為清除 */
+  readonly password?: string;
 };
-export type Camera = MarkerPosition & CameraView & VideoSource;
+export type Camera = MarkerPosition &
+  CameraView &
+  VideoSource & { readonly number: number };
 
 export const viewLimits = { min: 15, max: 150 };
 
-export const cameraStatus = ({ url, online }: VideoSource) =>
-  !url ? 'unset' : online ? 'online' : 'offline';
+export const codeOf = (number: number) =>
+  `CAM-${String(number).padStart(2, '0')}`;
 
-/** 示範攝影機，各頁面相同；連結為示意。 */
-export function demoCameras(floor: SitePage): Camera[] {
-  const subnet = Math.abs(parseFloorLevel(floor.id) ?? 1);
-  return [
-    { name: '走廊西側', x: 27, y: 58, bearing: 90, fieldOfView: 70 },
-    { name: '走廊東側', x: 78, y: 60, bearing: 270, fieldOfView: 70 },
-    { name: '電梯廳', x: 22, y: 74, bearing: 0, fieldOfView: 90 },
-    { name: 'B 梯出入口', x: 42, y: 78, bearing: 315, fieldOfView: 60 },
-  ].map((camera, index) => ({
-    ...camera,
-    id: `${floor.name}-CAM-0${index + 1}`,
-    url: `rtsp://192.168.${subnet}.${index + 11}:554/stream1`,
-    username: '',
-    hasPassword: false,
-    online: index !== 3,
-  }));
-}
-
-export function newCamera(
-  floor: SitePage,
-  existing: readonly Camera[],
-): Camera {
+/** 新攝影機先用下一個可用編號，儲存時由伺服器確定。 */
+export function newCamera(id: string, existing: readonly Camera[]): Camera {
   let number = 1;
-  const idOf = () => `${floor.name}-CAM-${String(number).padStart(2, '0')}`;
-  while (existing.some(({ id }) => id === idOf())) number++;
+  while (existing.some((camera) => camera.number === number)) number++;
   return {
-    id: idOf(),
+    id,
+    code: codeOf(number),
+    number,
+    revision: 0,
     name: '新攝影機',
     x: 50,
     y: 50,
     bearing: 0,
     fieldOfView: 70,
+    configured: false,
     url: '',
     username: '',
     hasPassword: false,
-    online: true,
   };
 }
-
-/** 圖面標籤省略頁面名稱，例如「3F-CAM-01」顯示 CAM-01。 */
-export const shortCameraId = (id: string) => id.replace(/^.*-(?=CAM-)/, '');
 
 export function pointAt(
   center: MarkerPosition,

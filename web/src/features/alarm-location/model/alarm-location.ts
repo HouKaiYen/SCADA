@@ -7,8 +7,7 @@ import {
   type EquipmentData,
 } from '@/features/equipment';
 import { currentSiteConfig, planSizeOf, planWidth } from '@/features/site';
-import { covers, listedCameras } from '@/features/cameras';
-import { loadCameras } from '@/features/cameras';
+import { type Camera, covers, listedCameras } from '@/features/cameras';
 
 /** 沒有平面圖時以預設圖面大小判斷攝影機（與示範圖相同比例） */
 const defaultSize = { width: planWidth, height: Math.round(planWidth * 0.713) };
@@ -17,7 +16,11 @@ const defaultSize = { width: planWidth, height: Math.round(planWidth * 0.713) };
  * 警報位置：設備所在頁面、設備在該頁圖控上的位置（未擺放時與圖控相同的預設排列），
  * 以及同頁攝影機中照得到它的（含手動加入、排除）。
  */
-export function locationOf(equipment: Equipment, data: EquipmentData) {
+export function locationOf(
+  equipment: Equipment,
+  data: EquipmentData,
+  cameras: readonly Camera[],
+) {
   const floor = currentSiteConfig().pages.find(
     ({ id }) => id === equipment.pageId,
   );
@@ -30,7 +33,6 @@ export function locationOf(equipment: Equipment, data: EquipmentData) {
     loadGraphicLayout(equipment.subsystemId, floor).positions[equipment.id] ??
     spreadPosition(Math.max(0, index));
   const size = floor.plan ? planSizeOf(floor.plan) : defaultSize;
-  const cameras = loadCameras(floor);
   return {
     floor,
     position,

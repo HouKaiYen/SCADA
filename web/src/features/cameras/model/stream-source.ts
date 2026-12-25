@@ -81,7 +81,7 @@ export function cleanSource<T extends VideoSource>(source: T): T {
     ...source,
     url,
     username: username ?? source.username,
-    hasPassword: source.hasPassword || Boolean(password),
+    password: password ?? source.password,
   };
 }
 

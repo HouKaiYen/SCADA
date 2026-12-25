@@ -6,10 +6,9 @@ import { PinnedEquipment } from '@/features/graphics';
 import { loadMarkerSize } from '@/features/graphics';
 import type { SitePage } from '@/features/site';
 import { cameraLegend } from '../model/camera-legend';
-import { loadCameras } from '@/features/cameras';
-import { CameraFeed, CameraFeedDialog } from '@/features/cameras';
+import { CameraFeed, CameraFeedDialog, useCameras } from '@/features/cameras';
+import { LoadError, LoadingBlock } from '@/shared/ui';
 import { CameraPlan } from './CameraPlan';
-import { cameraStatus } from '@/features/cameras';
 import './surveillance.css';
 
 /** 監控區監視：平面圖顯示攝影機位置與視角，側邊預覽影像並可開大視窗。 */
@@ -25,11 +24,12 @@ export function SurveillanceGraphic({
   /** 沒有平面圖時取代圖面，仍可由清單看影像 */
   notice?: ReactNode;
 }) {
-  const [cameras] = useState(() => loadCameras(floor));
+  const query = useCameras(floor.id);
+  const cameras = query.data ?? [];
   const [markerBaseSize] = useState(() => loadMarkerSize('surveillance'));
-  const [selectedId, setSelectedId] = useState(cameras[0]?.id);
+  const [selectedId, setSelectedId] = useState<string>();
   const [enlarged, setEnlarged] = useState(false);
-  const selected = cameras.find(({ id }) => id === selectedId);
+  const selected = cameras.find(({ id }) => id === selectedId) ?? cameras.at(0);
 
   return (
     <GraphicBoard
@@ -40,12 +40,12 @@ export function SurveillanceGraphic({
             {selected ? (
               <>
                 <h2>
-                  {selected.name} <small>{selected.id}</small>
+                  {selected.name} <small>{selected.code}</small>
                 </h2>
                 <CameraFeed camera={selected} />
                 <button
                   type="button"
-                  disabled={cameraStatus(selected) !== 'online'}
+                  disabled={!selected.configured}
                   onClick={() => setEnlarged(true)}
                 >
                   開啟大視窗
@@ -56,22 +56,28 @@ export function SurveillanceGraphic({
                     <li key={camera.id}>
                       <button
                         type="button"
-                        aria-pressed={camera.id === selectedId}
+                        aria-pressed={camera.id === selected.id}
                         onClick={() => setSelectedId(camera.id)}
                       >
                         <span>{camera.name}</span>
                         <small>
-                          {cameraStatus(camera) === 'online'
-                            ? camera.id
-                            : '無影像'}
+                          {camera.configured ? camera.code : '未設定來源'}
                         </small>
                       </button>
                     </li>
                   ))}
                 </ul>
               </>
-            ) : (
+            ) : query.data ? (
               <p>本頁尚未設定攝影機。</p>
+            ) : query.error ? (
+              <LoadError
+                what="攝影機"
+                error={query.error}
+                onRetry={() => void query.refetch()}
+              />
+            ) : (
+              <LoadingBlock what="攝影機" minHeight={200} />
             )}
           </section>
           <PinnedEquipment
@@ -86,7 +92,7 @@ export function SurveillanceGraphic({
         <CameraPlan
           image={image}
           cameras={cameras}
-          selectedId={selectedId}
+          selectedId={selected?.id}
           markerBaseSize={markerBaseSize}
           onSelect={({ id }) => setSelectedId(id)}
         />
