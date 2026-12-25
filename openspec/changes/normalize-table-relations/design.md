@@ -78,5 +78,5 @@
 | `scada_equipment_schedule_runs` 的 `PointId`、`CommandId` | 決策 4：點位移除後仍不可重複執行；命令屬於歷史 |
 | `scada_role_subsystem_grants.subsystem_id` | 子系統清單由伺服器常數定義，未啟用也可先授權 |
 | `scada_tariff_shown_plans.plan_id` | 計價方案代碼由程式定義，不是資料表；費率改存資料庫時（`add-energy-analysis` 3.3）再加關聯 |
-| `scada_alarm_rules.page_path` | 儲存點位時由設備位置產生的路徑文字，只用於判斷查看權，不是使用者設定的關聯 |
+| `scada_alarm_rules.page_path` | 儲存點位時產生的路徑文字，畫面依設備目前位置跳轉，不使用此欄；之後可移除 |
 | `unit_id`、`property_id`、`origin_code` | 通訊協定的編號或點位代碼，不是識別碼 |
