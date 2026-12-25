@@ -121,6 +121,10 @@
   color: #50617a;
   font-size: 0.85rem;
 }
+.analysis__rate {
+  display: block;
+  color: #50617a;
+}
 .analysis__best {
   margin-left: 6px;
   padding: 1px 6px;

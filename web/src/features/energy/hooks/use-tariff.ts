@@ -8,6 +8,7 @@ import {
   tariffSettingsQuery,
   type TariffSettings,
 } from '../api/analysis';
+import { tariffPlansQuery } from '../api/tariff-rates';
 import type { HourUse } from '../model/tariffs';
 
 type Edit = Partial<
@@ -19,17 +20,23 @@ export function useTariff(kind: MeterKind) {
   const client = useQueryClient();
   const settings = useQuery(tariffSettingsQuery(kind));
   const usage = useQuery(billingUsageQuery(kind));
+  const rates = useQuery(tariffPlansQuery);
   const [draft, setDraft] = useState<Edit>();
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const [problem, setProblem] = useState('');
-  const failed = [settings, usage].find((query) => query.isError);
+  const failed = [settings, usage, rates].find((query) => query.isError);
 
-  if (!settings.data || !usage.data)
+  if (!settings.data || !usage.data || !rates.data)
     return {
       ready: false as const,
       error: failed?.error,
-      retry: () => void Promise.all([settings.refetch(), usage.refetch()]),
+      retry: () =>
+        void Promise.all([
+          settings.refetch(),
+          usage.refetch(),
+          rates.refetch(),
+        ]),
     };
 
   const saved = settings.data;
@@ -37,8 +44,12 @@ export function useTariff(kind: MeterKind) {
   const uses: HourUse[] = usage.data.hours.flatMap(({ at, usage: value }) =>
     value === null ? [] : [{ time: Date.parse(at), kwh: value }],
   );
+  const plans = rates.data;
   return {
     ready: true as const,
+    /** 方案的費率版本 */
+    versionsOf: (planId: string) =>
+      plans.find(({ id }) => id === planId)!.versions,
     settings: current,
     /** 目前試算所用的計費表 */
     billing: usage.data,

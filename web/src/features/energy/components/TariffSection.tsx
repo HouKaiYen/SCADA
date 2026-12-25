@@ -9,8 +9,10 @@ import { bandNames, billOf, isSummer, plans } from '../model/tariffs';
 import {
   BillingMeter,
   money,
+  RateNote,
   SaveTariff,
   ShownCheckbox,
+  SplitRule,
   UsageNotes,
 } from './TariffParts';
 
@@ -51,7 +53,16 @@ export function TariffSection({
   const { maxDemand } = tariff.billing;
   const bills = plans
     .filter(({ id }) => engineering || settings.shownPlanIds.includes(id))
-    .map((plan) => billOf(plan, uses, contractKw, now, maxDemand?.kw));
+    .map((plan) =>
+      billOf(
+        plan,
+        tariff.versionsOf(plan.id),
+        uses,
+        contractKw,
+        now,
+        maxDemand?.kw,
+      ),
+    );
   // 少了契約容量時各方案不能互相比較
   const cheapest =
     contractKw === undefined
@@ -99,6 +110,7 @@ export function TariffSection({
         <>
           <section className="panel" aria-label="各方案電費">
             <h3>本月至今電費試算</h3>
+            <SplitRule bills={bills} />
             <table className="analysis__table">
               <thead>
                 <tr>
@@ -129,6 +141,7 @@ export function TariffSection({
                         {bill.total === cheapest && (
                           <span className="analysis__best">最省</span>
                         )}
+                        <RateNote periods={bill.periods} now={now} />
                       </td>
                       <td>{money(bill.energyCharge)}</td>
                       <td className="analysis__bands">

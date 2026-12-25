@@ -6,8 +6,10 @@ import { calibers, waterBillOf, waterPlans } from '../model/water-tariffs';
 import {
   BillingMeter,
   money,
+  RateNote,
   SaveTariff,
   ShownCheckbox,
+  SplitRule,
   UsageNotes,
 } from './TariffParts';
 
@@ -31,11 +33,13 @@ export function WaterTariffSection({
     );
   if (!tariff.billing.billingId) return <p className="panel">尚未建立水表。</p>;
 
-  const { settings, uses } = tariff;
+  const { settings, uses, now } = tariff;
   const caliber = settings.caliber ?? 50;
   const bills = waterPlans
     .filter(({ id }) => engineering || settings.shownPlanIds.includes(id))
-    .map((plan) => waterBillOf(plan, uses, caliber));
+    .map((plan) =>
+      waterBillOf(plan, tariff.versionsOf(plan.id), uses, caliber, now),
+    );
   const cheapest = Math.min(...bills.map(({ total }) => total));
   const m3 = uses.reduce((sum, { kwh }) => sum + kwh, 0);
 
@@ -87,6 +91,7 @@ export function WaterTariffSection({
         <>
           <section className="panel" aria-label="各方案水費">
             <h3>本月至今水費試算</h3>
+            <SplitRule bills={bills} />
             <table className="analysis__table">
               <thead>
                 <tr>
@@ -117,6 +122,7 @@ export function WaterTariffSection({
                         {bills.length > 1 && bill.total === cheapest && (
                           <span className="analysis__best">最省</span>
                         )}
+                        <RateNote periods={bill.periods} now={now} />
                       </td>
                       <td>{money(bill.usageCharge)}</td>
                       <td className="analysis__bands">
