@@ -112,27 +112,3 @@ export function waterBillOf(
     total: usageCharge + basicCharge + levyCharge,
   };
 }
-
-export type WaterTariffSettings = {
-  readonly billingId?: string;
-  readonly caliber: number;
-  readonly shownPlanIds: readonly string[];
-};
-
-const key = 'scada-preview-water-tariff';
-
-export function loadWaterTariffSettings(): WaterTariffSettings {
-  try {
-    const value = JSON.parse(
-      localStorage.getItem(key) ?? 'null',
-    ) as WaterTariffSettings | null;
-    if (value && Array.isArray(value.shownPlanIds)) return value;
-  } catch {
-    // 讀不到就用預設
-  }
-  return { caliber: 50, shownPlanIds: ['twc'] };
-}
-
-export function saveWaterTariffSettings(settings: WaterTariffSettings) {
-  localStorage.setItem(key, JSON.stringify(settings));
-}

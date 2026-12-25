@@ -32,7 +32,6 @@ export const sumItems: readonly { key: SumKey; label: string }[] = [
 const prefix = 'virtual:';
 
 export const virtualEquipmentId = (id: string) => `${prefix}${id}`;
-export const isVirtualId = (id: string) => id.startsWith(prefix);
 
 /** 儲存前的檢查；回傳每個問題的文字。 */
 export function virtualProblems(

@@ -1,20 +1,18 @@
-import { useMemo, useState } from 'react';
-import { CompareBars, useLiveNow } from '@/shared/charts';
+import { useQuery } from '@tanstack/react-query';
+import { sessionQuery } from '@/features/auth';
+import { CompareBars } from '@/shared/charts';
+import { LoadError, LoadingBlock } from '@/shared/ui';
+import { demandSettingsQuery } from '../api/demand-shedding';
+import { useTariff } from '../hooks/use-tariff';
 import type { Subject } from '../model/energy-analysis';
-import { loadLoadShedding } from '../model/load-shedding';
+import { bandNames, billOf, isSummer, plans } from '../model/tariffs';
 import {
-  bandNames,
-  billOf,
-  isSummer,
-  loadTariffSettings,
-  monthToDate,
-  plans,
-  saveTariffSettings,
-  type TariffSettings,
-} from '../model/tariffs';
-import { isVirtualId } from '../model/virtual-meter';
-
-const money = (value: number) => Math.round(value).toLocaleString('en-US');
+  BillingMeter,
+  money,
+  SaveTariff,
+  ShownCheckbox,
+  UsageNotes,
+} from './TariffParts';
 
 /**
  * 電價分析：只用計費電表（代表台電帳單那一顆）的本月用電，依台電各方案試算。
@@ -27,64 +25,57 @@ export function TariffSection({
   subjects: readonly Subject[];
   engineering: boolean;
 }) {
-  const [saved, setSaved] = useState(loadTariffSettings);
-  const [draft, setDraft] = useState<TariffSettings>(saved);
-  const [notice, setNotice] = useState('');
-  // 電費以小時為單位計算，每分鐘更新即可
-  const { now } = useLiveNow(60_000);
-  const settings = engineering ? draft : saved;
-  const [contractKw] = useState(() => loadLoadShedding().contractKw);
+  const tariff = useTariff('electric');
+  // 需量卸載的設定不開放給不登入的訪客
+  const { data: session } = useQuery(sessionQuery);
+  const demand = useQuery({ ...demandSettingsQuery, enabled: !!session });
+  if (!tariff.ready)
+    return tariff.error ? (
+      <LoadError what="電價分析" error={tariff.error} onRetry={tariff.retry} />
+    ) : (
+      <LoadingBlock what="電價分析" minHeight={200} />
+    );
+  if (!tariff.billing.billingId) return <p className="panel">尚未建立電表。</p>;
 
-  const billing =
-    subjects.find(({ id }) => id === settings.billingId) ??
-    subjects.find(({ name }) => name === '全部') ??
-    subjects[0];
-
-  const uses = useMemo(
-    () => (billing ? monthToDate(billing, now) : []),
-    [billing, now],
-  );
+  const { settings, uses, now } = tariff;
+  const contractKw = demand.data?.contractKw ?? undefined;
   const bills = plans
     .filter(({ id }) => engineering || settings.shownPlanIds.includes(id))
     .map((plan) => billOf(plan, uses, contractKw, now));
-  const cheapest = Math.min(...bills.map(({ total }) => total));
+  // 少了契約容量時各方案不能互相比較
+  const cheapest =
+    contractKw === undefined
+      ? undefined
+      : Math.min(...bills.map(({ total }) => total));
   const kwh = uses.reduce((sum, { kwh: value }) => sum + value, 0);
-  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
-
-  if (!billing) return <p className="panel">尚未建立電表。</p>;
 
   return (
     <div className="analysis">
       <section className="panel analysis__pick" aria-label="計費設定">
         <div className="analysis__row">
-          計費電表
-          {engineering ? (
-            <select
-              value={billing.id}
-              onChange={(event) => {
-                setDraft({ ...draft, billingId: event.target.value });
-                setNotice('');
-              }}
-            >
-              {subjects.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                  {isVirtualId(id) ? '（虛擬）' : ''}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <strong>{billing.name}</strong>
-          )}
+          <BillingMeter
+            label="計費電表"
+            tariff={tariff}
+            subjects={subjects}
+            engineering={engineering}
+          />
           <span>
             本月至今 <strong>{money(kwh)}</strong> 度 · 契約容量{' '}
-            {money(contractKw)} kW（取自需量卸載）·{' '}
-            {isSummer(new Date(now)) ? '夏月' : '非夏月'}
+            {contractKw === undefined
+              ? '未設定'
+              : `${money(contractKw)} kW（取自需量卸載）`}{' '}
+            · {isSummer(new Date(now)) ? '夏月' : '非夏月'}
           </span>
         </div>
         <p className="analysis__warn">
           示範費率：單價與時段參考第三方整理的台電電價表，尚未核對台電公告。基本電費以整月計。
         </p>
+        {contractKw === undefined && (
+          <p className="analysis__warn">
+            沒有契約容量，依容量計收的基本電費與超約附加未計入，無法比較哪個方案最省。
+          </p>
+        )}
+        <UsageNotes tariff={tariff} />
       </section>
       {bills.length === 0 ? (
         <p className="panel">
@@ -110,27 +101,11 @@ export function TariffSection({
               <tbody>
                 {bills.map((bill) => {
                   const { plan } = bill;
-                  const shown = draft.shownPlanIds.includes(plan.id);
                   return (
                     <tr key={plan.id}>
                       {engineering && (
                         <td>
-                          <input
-                            type="checkbox"
-                            aria-label={`${plan.group}${plan.name}在能源管理顯示`}
-                            checked={shown}
-                            onChange={() => {
-                              setDraft({
-                                ...draft,
-                                shownPlanIds: shown
-                                  ? draft.shownPlanIds.filter(
-                                      (id) => id !== plan.id,
-                                    )
-                                  : [...draft.shownPlanIds, plan.id],
-                              });
-                              setNotice('');
-                            }}
-                          />
+                          <ShownCheckbox tariff={tariff} plan={plan} />
                         </td>
                       )}
                       <td>
@@ -162,25 +137,7 @@ export function TariffSection({
                 })}
               </tbody>
             </table>
-            {engineering && (
-              <div className="energy__toolbar">
-                <button
-                  type="button"
-                  className="primary"
-                  disabled={!dirty}
-                  onClick={() => {
-                    saveTariffSettings(draft);
-                    setSaved(draft);
-                    setNotice('已儲存。');
-                  }}
-                >
-                  儲存電價設定
-                </button>
-                <output aria-live="polite">
-                  {dirty ? '有未儲存的變更。' : notice}
-                </output>
-              </div>
-            )}
+            {engineering && <SaveTariff label="儲存電價設定" tariff={tariff} />}
           </section>
           <section className="panel" aria-label="合計比較">
             <h3>合計比較（元）</h3>

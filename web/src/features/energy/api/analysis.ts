@@ -1,0 +1,112 @@
+import { keepPreviousData, queryOptions } from '@tanstack/react-query';
+import { api, send } from '@/shared/api';
+import type { MeterKind } from '@/features/equipment';
+import type { MeterUsage } from '../model/energy-analysis';
+import type { HistoryRange } from '../model/meter-history';
+
+/** 比較對象與總表，跟著登入帳號保存；subjectIds 為 null 表示尚未選過。 */
+export type Comparison = {
+  readonly subjectIds: readonly string[] | null;
+  readonly totalId: string | null;
+};
+
+/** 計費表、水表口徑與要在能源管理顯示的方案。 */
+export type TariffSettings = {
+  readonly revision: number;
+  readonly billingId: string | null;
+  /** 實際採用的計費表；未指定時為預設 */
+  readonly effectiveBillingId: string | null;
+  readonly caliber: number | null;
+  readonly shownPlanIds: readonly string[];
+};
+
+export type BillingUsage = {
+  readonly billingId: string | null;
+  readonly name: string | null;
+  readonly to: string;
+  /** 本月至今的逐時用量；沒有保存資料的小時 usage 為 null */
+  readonly hours: readonly {
+    readonly at: string;
+    readonly usage: number | null;
+  }[];
+};
+
+/** 即時值的更新週期（秒）。 */
+export const liveRefreshSec = 10;
+
+/** 各表的即時值、期間用量與基準期用量；虛擬電表在前，實體表依卡片順序。 */
+export const meterUsagesQuery = (
+  kind: MeterKind,
+  range: HistoryRange,
+  live: boolean,
+) =>
+  queryOptions({
+    queryKey: ['meter-usages', kind, range],
+    queryFn: async () => {
+      const body: unknown = await send(
+        api.GET('/api/meter-usages', { params: { query: { kind, range } } }),
+      );
+      return (body as { items: MeterUsage[] }).items;
+    },
+    refetchInterval: live ? liveRefreshSec * 1000 : 60_000,
+    placeholderData: keepPreviousData,
+  });
+
+export const comparisonQuery = (kind: MeterKind) =>
+  queryOptions({
+    queryKey: ['meter-comparison', kind],
+    queryFn: async () => {
+      const body: unknown = await send(
+        api.GET('/api/meter-comparisons/{kind}', {
+          params: { path: { kind } },
+        }),
+      );
+      return body as Comparison;
+    },
+  });
+
+export const saveComparison = (
+  kind: MeterKind,
+  { subjectIds, totalId }: Comparison,
+) =>
+  send(
+    api.PUT('/api/meter-comparisons/{kind}', {
+      params: { path: { kind } },
+      body: { subjectIds: [...(subjectIds ?? [])], totalId },
+    }),
+  );
+
+export const tariffSettingsQuery = (kind: MeterKind) =>
+  queryOptions({
+    queryKey: ['tariff-settings', kind],
+    queryFn: async () => {
+      const body: unknown = await send(
+        api.GET('/api/tariff-settings/{kind}', { params: { path: { kind } } }),
+      );
+      return body as TariffSettings;
+    },
+  });
+
+export const saveTariffSettings = (
+  kind: MeterKind,
+  { revision, billingId, caliber, shownPlanIds }: TariffSettings,
+) =>
+  send(
+    api.PUT('/api/tariff-settings/{kind}', {
+      params: { path: { kind } },
+      body: { revision, billingId, caliber, shownPlanIds: [...shownPlanIds] },
+    }),
+  );
+
+/** 計費表本月至今的逐時用量；電費以小時計算，每分鐘更新即可。 */
+export const billingUsageQuery = (kind: MeterKind) =>
+  queryOptions({
+    queryKey: ['billing-usages', kind],
+    queryFn: async () => {
+      const body: unknown = await send(
+        api.GET('/api/billing-usages/{kind}', { params: { path: { kind } } }),
+      );
+      return body as BillingUsage;
+    },
+    refetchInterval: 60_000,
+  });
