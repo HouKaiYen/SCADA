@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Scada.Server.Modules.EditLocks;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Audit;
 
@@ -9,12 +10,12 @@ namespace Scada.Server.Modules.Equipment;
 [Controller]
 [Route("api/equipment")]
 [Authorize(Policy = AccountsModule.Import)]
-internal sealed class EquipmentEditLockController(EquipmentEditLockService locks) : ControllerBase
+internal sealed class EquipmentEditLockController(EditLockService locks) : ControllerBase
 {
     [HttpGet("locks")]
     public IResult List()
     {
-        return Results.Ok(locks.List().Select(EquipmentEditLockResponse.Describe));
+        return Results.Ok(locks.List(EditLockKind.Equipment).Select(EditLockResponse.Describe));
     }
 
     [HttpPut("{id:guid}/lock")]
@@ -23,8 +24,8 @@ internal sealed class EquipmentEditLockController(EquipmentEditLockService locks
         string user = User.Identity!.Name!;
         if (body?.Takeover != true)
         {
-            EditLockResult result = locks.Claim(id, user, Request.ClientOf());
-            return result.Held ? EquipmentEditLockResponse.Held(result.Holder) : EquipmentEditLockResponse.LockedBy(result.Holder);
+            EditLockResult result = locks.Claim(EditLockKey.Equipment(id), user, Request.ClientOf());
+            return result.Held ? EditLockResponse.Held(result.Holder) : EditLockResponse.LockedBy(result.Holder);
         }
 
         // 接手只有工程人員可用；只在接手時留稽核，一般取得與續期不留。
@@ -34,13 +35,13 @@ internal sealed class EquipmentEditLockController(EquipmentEditLockService locks
             return Results.Forbid();
         }
 
-        return EquipmentEditLockResponse.Held(locks.TakeOver(id, user, Request.ClientOf()).Holder);
+        return EditLockResponse.Held(locks.TakeOver(EditLockKey.Equipment(id), user, Request.ClientOf()).Holder);
     }
 
     [HttpDelete("{id:guid}/lock")]
     public IResult Release([FromRoute] Guid id)
     {
-        locks.Release(id, User.Identity!.Name!, Request.ClientOf());
+        locks.Release(EditLockKey.Equipment(id), User.Identity!.Name!, Request.ClientOf());
         return Results.NoContent();
     }
 }

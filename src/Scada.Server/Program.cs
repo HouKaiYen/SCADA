@@ -12,6 +12,7 @@ using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Accounts.Visitors;
 using Scada.Server.Modules.Audit;
 using Scada.Server.Modules.Cameras;
+using Scada.Server.Modules.EditLocks;
 using Scada.Server.Modules.EquipmentControl;
 using Scada.Server.Modules.Energy;
 using Scada.Server.Modules.Equipment;
@@ -90,6 +91,7 @@ builder.Services.AddAlarms();
 builder.Services.AddEnergy();
 builder.Services.AddReliability();
 builder.Services.AddSite();
+builder.Services.AddEditLocks();
 builder.Services.AddEquipment();
 
 if (generatingOpenApi)
