@@ -160,14 +160,16 @@ public sealed class ModbusDriverTests
         Task server = network.ListenAsync(stopListening.Token);
         ModbusConnection To(TcpListener target, int timeout) => new(Guid.NewGuid(), "tcp", "127.0.0.1",
             ((IPEndPoint)target.LocalEndpoint).Port, null, null, null, null, null, timeout, 0);
-        ModbusConnection dead = To(silent, 4000);
-        ModbusConnection healthy = To(listener, 1000);
+        // 逾時留得夠長：電腦忙碌時正常的回應也可能慢；結束時主動斷線，不必等到逾時
+        ModbusConnection dead = To(silent, 60_000);
+        ModbusConnection healthy = To(listener, 20_000);
         ModbusPoint point = new(Guid.NewGuid(), "holdingRegister", 0);
         ModbusDriver driver = new();
         Task<double> waiting = Task.Run(() => driver.ReadAsync(dead, new(Guid.NewGuid(), dead.Id, "tcp", 1), point, default));
+        TcpClient? accepted = null;
         try
         {
-            await Task.Delay(300);
+            accepted = await silent.AcceptTcpClientAsync();
             Task<double> reading = Task.Run(() =>
                 driver.ReadAsync(healthy, new(Guid.NewGuid(), healthy.Id, "tcp", 1), point, default));
             Assert.Same(reading, await Task.WhenAny(reading, waiting));
@@ -175,8 +177,9 @@ public sealed class ModbusDriverTests
         }
         finally
         {
-            await Assert.ThrowsAnyAsync<Exception>(() => waiting);
+            accepted?.Dispose();
             silent.Stop();
+            await Assert.ThrowsAnyAsync<Exception>(() => waiting);
             await stopListening.CancelAsync();
             try
             {
