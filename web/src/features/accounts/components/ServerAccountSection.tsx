@@ -83,7 +83,7 @@ export function ServerAccountSection() {
                 <th scope="row">
                   {account.username}
                   {account.mustChange && (
-                    <span className="accounts__tag">下次登入須換密碼</span>
+                    <span className="accounts__tag">下次登入提醒換密碼</span>
                   )}
                 </th>
                 <td>

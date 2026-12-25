@@ -22,9 +22,12 @@ const failure = (error: unknown) =>
 export function InitialPasswordForm({
   onDone,
   onLater,
+  voluntary = false,
 }: {
   onDone: () => void;
   onLater: () => void;
+  /** 帳號自己要換，不是系統提醒 */
+  voluntary?: boolean;
 }) {
   const [problem, setProblem] = useState<string>();
   const change = useMutation({
@@ -39,7 +42,11 @@ export function InitialPasswordForm({
       <section className="panel login-panel">
         <span className="brand">SCADA</span>
         <h1>更換密碼</h1>
-        <p>此帳號使用初始或臨時密碼，請先更換。</p>
+        <p>
+          {voluntary
+            ? '更換後，這個帳號在其他地方的登入會失效。'
+            : '此帳號使用初始或臨時密碼，請先更換。'}
+        </p>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -90,7 +97,7 @@ export function InitialPasswordForm({
             更換密碼
           </button>
           <button type="button" onClick={onLater}>
-            稍後再換
+            {voluntary ? '取消' : '稍後再換'}
           </button>
         </form>
       </section>

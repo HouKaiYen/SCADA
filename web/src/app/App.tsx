@@ -121,6 +121,7 @@ function ChangePassword() {
   if (!session.data) return <Navigate to={loginUrl(location)} replace />;
   return (
     <InitialPasswordForm
+      voluntary={!session.data.passwordChangeRecommended}
       onDone={async () => {
         forgetSession(queryClient);
         // 更換初始密碼會一併登出；其他帳號更換後保留目前登入

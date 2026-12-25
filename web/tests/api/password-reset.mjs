@@ -43,7 +43,7 @@ export async function verifyPasswordReset(url, administrator, database) {
   assert.equal((await me(existing)).status, 200);
   assert.equal(await mustChange(), false);
 
-  // 重設：舊密碼與既有工作階段失效，下次登入須換密碼
+  // 重設：舊密碼與既有工作階段失效，下次登入提醒換密碼
   assert.equal((await reset(temporary, administrator, 'Reset-Target')).status, 204);
   assert.equal((await me(existing)).status, 401);
   assert.equal((await login(original)).status, 401);

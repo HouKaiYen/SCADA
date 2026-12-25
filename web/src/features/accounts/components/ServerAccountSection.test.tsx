@@ -41,7 +41,7 @@ describe('ServerAccountSection', () => {
     );
     show();
     expect(await screen.findByText('admin')).toBeTruthy();
-    expect(screen.getByText('下次登入須換密碼')).toBeTruthy();
+    expect(screen.getByText('下次登入提醒換密碼')).toBeTruthy();
     const select = (await screen.findByLabelText(
       'reader 的角色',
     )) as HTMLSelectElement;
@@ -109,7 +109,7 @@ describe('ServerAccountSection', () => {
     ).toBe('engineer');
   });
 
-  it('重設密碼需輸入兩次並確認，成功後標記須換密碼', async () => {
+  it('重設密碼需輸入兩次並確認，成功後標記提醒換密碼', async () => {
     let sent: unknown;
     server.use(
       rolesHandler,
@@ -144,7 +144,7 @@ describe('ServerAccountSection', () => {
     expect(sent).toBeUndefined();
 
     submit('temporary-pass-1', 'temporary-pass-1');
-    expect(await screen.findByText('下次登入須換密碼')).toBeTruthy();
+    expect(await screen.findByText('下次登入提醒換密碼')).toBeTruthy();
     expect(sent).toEqual({ password: 'temporary-pass-1' });
     expect(screen.queryByLabelText('臨時密碼')).toBeNull();
   });

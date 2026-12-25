@@ -172,7 +172,14 @@ export function WorkspaceLayout({
           {visitor ? (
             <Link to={loginUrl(location)}>登入</Link>
           ) : (
-            <button onClick={onLogout}>登出</button>
+            <>
+              <Link
+                to={`/change-password?redirect=${encodeURIComponent(location.pathname + location.search)}`}
+              >
+                換密碼
+              </Link>
+              <button onClick={onLogout}>登出</button>
+            </>
           )}
         </div>
         <nav className="page-bar" aria-label="目前位置">

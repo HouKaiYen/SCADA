@@ -75,6 +75,19 @@ describe('LoginForm', () => {
 });
 
 describe('InitialPasswordForm', () => {
+  it('自己要換密碼時說明影響並可取消', () => {
+    const cancel = vi.fn();
+    render(
+      wrap(
+        <InitialPasswordForm voluntary onDone={() => {}} onLater={cancel} />,
+      ),
+    );
+    expect(screen.getByText(/其他地方的登入會失效/)).toBeTruthy();
+    expect(screen.queryByText(/初始或臨時密碼/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '取消' }));
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
   it('新密碼太短或不一致時不送出', () => {
     render(wrap(<InitialPasswordForm onDone={() => {}} onLater={() => {}} />));
     type('目前密碼', 'admin');
