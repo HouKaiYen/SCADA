@@ -126,7 +126,8 @@ function BoardDraft({
       onDirtyChange(!unchanged);
       setStatus('已儲存。');
     } catch (error) {
-      const conflict = error instanceof ConflictError;
+      const conflict =
+        error instanceof ConflictError && error.code !== 'lockedByOther';
       setFailure({
         conflict,
         message: conflict

@@ -1,16 +1,16 @@
 using Microsoft.Extensions.Time.Testing;
-using Scada.Server.Modules.Equipment;
+using Scada.Server.Modules.EditLocks;
 
-namespace Scada.Server.Tests.Equipment;
+namespace Scada.Server.Tests.EditLocks;
 
-public sealed class EquipmentEditLockServiceTests
+public sealed class EditLockServiceTests
 {
-    private static readonly Guid Ahu01 = Guid.NewGuid();
-    private static readonly Guid Ahu02 = Guid.NewGuid();
+    private static readonly EditLockKey Ahu01 = EditLockKey.Equipment(Guid.NewGuid());
+    private static readonly EditLockKey Ahu02 = EditLockKey.Equipment(Guid.NewGuid());
     private readonly FakeTimeProvider clock = new();
-    private readonly EquipmentEditLockService locks;
+    private readonly EditLockService locks;
 
-    public EquipmentEditLockServiceTests() => locks = new EquipmentEditLockService(clock);
+    public EditLockServiceTests() => locks = new EditLockService(clock);
 
     [Fact]
     public void NobodyHoldingMeansTheFirstClaimerGetsIt()
@@ -129,10 +129,10 @@ public sealed class EquipmentEditLockServiceTests
         locks.Claim(Ahu02, "li", "tab-2");
         clock.Advance(TimeSpan.FromMinutes(3));
 
-        IReadOnlyList<EditLock> live = locks.List();
+        IReadOnlyList<EditLock> live = locks.List(EditLockKind.Equipment);
 
         EditLock only = Assert.Single(live);
-        Assert.Equal(Ahu02, only.EquipmentId);
+        Assert.Equal(Ahu02, only.Key);
         Assert.Equal("li", only.User);
     }
 
@@ -152,5 +152,29 @@ public sealed class EquipmentEditLockServiceTests
         EditLock? blocking = locks.GuardWrite(Ahu01, "li", "tab-2");
 
         Assert.Equal("wang", blocking?.User);
+    }
+
+    [Fact]
+    public void DifferentKindsWithTheSameIdDoNotBlockEachOther()
+    {
+        const string id = "同一個代號";
+        locks.Claim(new EditLockKey(EditLockKind.Equipment, id), "wang", "tab-1");
+
+        EditLockKey page = new(EditLockKind.GraphicPage, id);
+
+        Assert.True(locks.Claim(page, "li", "tab-2").Held);
+        Assert.Equal("li", Assert.Single(locks.List(EditLockKind.GraphicPage)).User);
+        Assert.Equal("wang", Assert.Single(locks.List(EditLockKind.Equipment)).User);
+    }
+
+    [Fact]
+    public void LocksOfDifferentGraphicPagesDoNotBlockEachOther()
+    {
+        Guid floor3 = Guid.NewGuid();
+        locks.Claim(EditLockKey.GraphicPage("hvac", floor3), "wang", "tab-1");
+
+        Assert.True(locks.Claim(EditLockKey.GraphicPage("hvac", Guid.NewGuid()), "li", "tab-2").Held);
+        Assert.True(locks.Claim(EditLockKey.GraphicPage("power", floor3), "li", "tab-2").Held);
+        Assert.False(locks.Claim(EditLockKey.GraphicPage("hvac", floor3), "li", "tab-2").Held);
     }
 }

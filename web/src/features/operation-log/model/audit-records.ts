@@ -158,6 +158,7 @@ const operationNames: Record<string, string> = {
   'equipment.delete': '設備刪除',
   'equipment.points.publish': '設備點位儲存',
   'equipment.lock.takeover': '設備編輯鎖接手',
+  'graphics.lock.takeover': '圖控編輯鎖接手',
   'graphics.backup-export': '圖控備份匯出',
   'graphics.backup-restore': '圖控備份還原',
   'graphics.bundle-export': '圖控包匯出',

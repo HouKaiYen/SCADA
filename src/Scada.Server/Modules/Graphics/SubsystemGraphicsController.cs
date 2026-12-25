@@ -5,6 +5,7 @@ using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Accounts.Visitors;
 using Scada.Server.Modules.Audit;
+using Scada.Server.Modules.EditLocks;
 
 namespace Scada.Server.Modules.Graphics;
 
@@ -13,7 +14,7 @@ namespace Scada.Server.Modules.Graphics;
 [Route("api/subsystem-graphics/{subsystemId}")]
 [Authorize]
 internal sealed class SubsystemGraphicsController(SubsystemGraphicsService graphics, PointBoardService boards,
-    RoleAccess access) : ControllerBase
+    RoleAccess access, EditLockService locks) : ControllerBase
 {
     [HttpGet("pages/{pageId:guid}")]
     [AllowViewing]
@@ -29,10 +30,11 @@ internal sealed class SubsystemGraphicsController(SubsystemGraphicsService graph
     [HttpPut("pages/{pageId:guid}")]
     [Authorize(Policy = AccountsModule.Import)]
     [AuditedOperation("graphics.layout-save", "graphic-page")]
-    public Task<IResult> SaveLayoutAsync([FromRoute] string subsystemId, [FromRoute] Guid pageId,
+    public async Task<IResult> SaveLayoutAsync([FromRoute] string subsystemId, [FromRoute] Guid pageId,
         [FromBody] SubsystemGraphicsService.LayoutInput input, CancellationToken token)
     {
-        return graphics.SaveLayoutAsync(subsystemId, pageId, input, token).ToHttpAsync();
+        return locks.Guard(EditLockKey.GraphicPage(subsystemId, pageId), this)
+            ?? await graphics.SaveLayoutAsync(subsystemId, pageId, input, token).ToHttpAsync();
     }
 
     [HttpGet("pages/{pageId:guid}/board")]
@@ -49,10 +51,11 @@ internal sealed class SubsystemGraphicsController(SubsystemGraphicsService graph
     [HttpPut("pages/{pageId:guid}/board")]
     [Authorize(Policy = AccountsModule.Import)]
     [AuditedOperation("graphics.layout-save", "graphic-page")]
-    public Task<IResult> SaveBoardAsync([FromRoute] string subsystemId, [FromRoute] Guid pageId,
+    public async Task<IResult> SaveBoardAsync([FromRoute] string subsystemId, [FromRoute] Guid pageId,
         [FromBody] PointBoardInput input, CancellationToken token)
     {
-        return boards.SaveAsync(subsystemId, pageId, input, token).ToHttpAsync();
+        return locks.Guard(EditLockKey.GraphicPage(subsystemId, pageId), this)
+            ?? await boards.SaveAsync(subsystemId, pageId, input, token).ToHttpAsync();
     }
 
     [HttpGet("settings")]

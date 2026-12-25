@@ -46,7 +46,7 @@ export function useBoardPlacement(): BoardPlacement {
       } catch (error) {
         await client.invalidateQueries({ queryKey: key });
         throw new Error(
-          error instanceof ConflictError
+          error instanceof ConflictError && error.code !== 'lockedByOther'
             ? `${ref.page.name}已被其他人更新，已重新讀取，請再勾選一次。`
             : allMessages(error)
                 .map(({ message }) => message)

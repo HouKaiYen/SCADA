@@ -129,3 +129,19 @@ it('被別人改過時換成最新內容並說明', async () => {
     '別人改的',
   );
 });
+
+it('他人持有頁面編輯登記時保留修改並顯示編輯者', async () => {
+  await open();
+  type('名稱', '我改的');
+  server.use(
+    http.put('*/api/cameras/:id', () =>
+      HttpResponse.json(
+        { code: 'lockedByOther', detail: '「wang」正在編輯此圖控頁面' },
+        { status: 409 },
+      ),
+    ),
+  );
+  save();
+  await screen.findByText(/「wang」正在編輯/);
+  expect(screen.getByLabelText<HTMLInputElement>('名稱').value).toBe('我改的');
+});

@@ -106,3 +106,20 @@ it('儲存時版本過期：說明已被更新並重新讀取，勾選依伺服�
   expect(reads).toBe(before + 2);
   expect(result.current.placement.shows(ref, item)).toBe(false);
 });
+
+it('總表被他人持有編輯登記時顯示編輯者', async () => {
+  const { result } = await setup(
+    http.get(board, () => HttpResponse.json({ version: 1, sections: [] })),
+    http.put(board, () =>
+      HttpResponse.json(
+        { code: 'lockedByOther', detail: '「wang」正在編輯此圖控頁面' },
+        { status: 409 },
+      ),
+    ),
+  );
+  await act(() =>
+    expect(result.current.placement.setShows(ref, item, true)).rejects.toThrow(
+      '「wang」正在編輯此圖控頁面',
+    ),
+  );
+});
