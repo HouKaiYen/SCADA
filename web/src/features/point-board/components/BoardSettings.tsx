@@ -20,6 +20,7 @@ import {
 } from '../model/board-layout';
 import {
   addItem,
+  isOnBoard,
   itemKey,
   moveItem,
   moveSection,
@@ -191,12 +192,15 @@ export function TileSettings({
 export function SectionSettings({
   context,
   board,
+  placed,
   section,
   onChange,
   onRemoved,
 }: {
   context: BoardContext;
   board: PointBoard;
+  /** 已存入這張總表的格子 */
+  placed: readonly BoardItem[];
   section: BoardSection;
   onChange: (board: PointBoard) => void;
   onRemoved: () => void;
@@ -337,8 +341,15 @@ export function SectionSettings({
       <AddItem
         context={context}
         board={board}
-        sectionTitle={title}
-        onAdd={(item) => onChange(addItem(board, section.id, item))}
+        placed={placed}
+        section={section}
+        onAdd={(item) =>
+          onChange(
+            isOnBoard(board, item)
+              ? moveToSection(board, item, section.id)
+              : addItem(board, section.id, item),
+          )
+        }
       />
     </div>
   );
