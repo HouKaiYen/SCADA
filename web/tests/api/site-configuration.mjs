@@ -85,6 +85,7 @@ export async function verifySiteConfiguration(url, administrator, client) {
   assert.equal(saved.status, 200);
   const expected = {
     revision: 1,
+    name: null,
     plans: [],
     pages: [
       { id: b1, name: 'B1' },

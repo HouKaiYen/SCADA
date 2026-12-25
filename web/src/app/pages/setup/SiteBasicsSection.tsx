@@ -149,6 +149,7 @@ function RetentionRow({
   return (
     <>
       <div className="site-basics__row" role="group" aria-label="保存期限">
+        <strong>歷史讀值保存</strong>
         {fields.map(([field, label]) => (
           <span key={field} className="site-basics__years">
             <label>
