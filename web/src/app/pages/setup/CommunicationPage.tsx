@@ -13,6 +13,7 @@ import {
   modulesOf,
   moduleStatus,
   readingsKey,
+  syncBacnet,
   syncModbus,
   toConnection,
   withTiming,
@@ -53,7 +54,7 @@ export function CommunicationPage() {
   const [importing, setImporting] = useState(false);
 
   /**
-   * 把修改送到伺服器並立即生效：Modbus 的連線、模組與位址存伺服器，BACnet 與設備點位仍存瀏覽器。
+   * 把修改送到伺服器並立即生效；通訊設定須先於引用它的設備點位。
    * 失敗時不套用並提示原因；不論成功或失敗，畫面都以伺服器目前的內容為準。
    */
   async function apply(
@@ -68,6 +69,7 @@ export function CommunicationPage() {
         { connections, data: io },
         { connections: nextConnections, data: nextIo },
       );
+      await syncBacnet(io, nextIo);
       saveEquipmentData(nextIo);
       setEditing(undefined);
       if (text) setMessage(text);

@@ -30,8 +30,10 @@ export type BacnetDevice = {
   readonly name: string;
   readonly host: string;
   readonly port: number;
-  /** 預覽用：模擬設備通訊是否正常 */
+  /** 設備通訊是否正常；由伺服器的通訊狀態推得，尚無資料時視為正常 */
   readonly online: boolean;
+  /** 伺服器彙總的通訊狀態（使用中物件最近一筆樣本的品質） */
+  readonly status?: LinkStatus;
 };
 
 /** 通訊位址的來源 */

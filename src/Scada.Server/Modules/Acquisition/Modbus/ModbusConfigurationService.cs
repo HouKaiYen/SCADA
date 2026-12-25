@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using Scada.Server.Database;
+using Scada.Server.Modules.Acquisition.Status;
 using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Acquisition.Modbus;
@@ -416,20 +417,12 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
             from settings in database.Set<ModbusDevice>().AsNoTracking()
             join device in database.Set<Device>().AsNoTracking() on settings.DeviceId equals device.Id
             select new { device.Id, device.Name, settings.UnitId }).ToListAsync(token);
-        var points = await database.Set<Point>().AsNoTracking().Where(point => !point.IsCalculated)
-            .Join(database.Set<ModbusDevice>(), point => point.DeviceId, settings => settings.DeviceId,
-                (point, _) => new { point.Id, point.DeviceId, point.Enabled }).ToListAsync(token);
-        Guid[] enabledIds = [.. points.Where(point => point.Enabled).Select(point => point.Id)];
-        Dictionary<Guid, string> quality = (await database.Set<PointSample>().FromSql(
-                $"SELECT DISTINCT ON (point_id) point_id, sampled_at, value, quality, current_only FROM scada_point_samples WHERE point_id = ANY({enabledIds}) ORDER BY point_id, sampled_at DESC")
-            .AsNoTracking().ToListAsync(token)).ToDictionary(sample => sample.PointId, sample => sample.Quality);
-
+        IReadOnlyDictionary<Guid, DeviceLink> links = await DeviceLink.ReadAsync(
+            database, [.. modules.Select(module => module.Id)], token);
         return modules.ToDictionary(module => module.Id, module =>
         {
-            var own = points.Where(point => point.DeviceId == module.Id).ToList();
-            string[] states = [.. own.Where(point => point.Enabled && quality.ContainsKey(point.Id)).Select(point => quality[point.Id])];
-            return new ModuleView(module.Id, module.Name, module.UnitId, own.Count, own.Count(point => point.Enabled),
-                Aggregate(states.Count(state => state == "good"), states.Count(state => state == "communicationLost")));
+            DeviceLink link = links.GetValueOrDefault(module.Id, DeviceLink.None);
+            return new ModuleView(module.Id, module.Name, module.UnitId, link.Total, link.Used, link.Status);
         });
     }
 
@@ -455,9 +448,6 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
                 connection.StopBits, connection.TimeoutMs, connection.Retries, status, own);
         })];
     }
-
-    private static string Aggregate(int good, int lost) =>
-        good == 0 && lost == 0 ? "noData" : lost == 0 ? "online" : good == 0 ? "offline" : "partial";
 
     // ---- 驗證與輔助 ----
 

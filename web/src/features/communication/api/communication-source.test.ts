@@ -225,7 +225,7 @@ describe('syncModbus', () => {
     expect(bodies[2]).toEqual({ note: '備註' });
   });
 
-  it('BACnet 的設備與物件不送到伺服器', async () => {
+  it('不處理 BACnet 的設備與物件', async () => {
     const { calls } = record();
     await syncModbus(
       { connections: [], data: { modules: [], addresses: [] } },

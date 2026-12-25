@@ -5,6 +5,7 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Acquisition.Decoding;
+using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Site;
@@ -21,7 +22,6 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
     private const int DisplayOrderShift = 1_000_000;
     private static readonly string[] Conditions = ["on", "off", "above", "below", "code"];
     private static readonly short[] Levels = [1, 3, 5];
-    private static readonly string[] WritableAreas = ["coil", "holdingRegister"];
 
     internal sealed record Diff(Guid[] Added, Guid[] Removed, Guid[] Changed);
     internal sealed record AddressChanges(Guid[] Enabled, Guid[] Released);
@@ -123,7 +123,7 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         { Code: "conflict", Detail: Holder { EquipmentName: string equipment } holder } =>
             $"位址已被「{equipment}」的「{holder.PointName}」使用",
         { Code: "conflict", Detail: Holder holder } => $"位址已被「{holder.PointName}」使用",
-        { Code: "invalidControl", Field: "writable" } => "此位址不能寫入，只有 Coil 與 Holding Register 可設為可控制",
+        { Code: "invalidControl", Field: "writable" } => "此位址不能寫入，只有 Coil、Holding Register 與 BACnet 的輸出、值物件可設為可控制",
         { Code: "invalidControl" } => "按鈕式控制、實際值與逾時只能用在可控制的點位，逾時須為 100–60000 毫秒",
         { Code: "invalidPoint" } => "點位資料不完整：識別碼不可重複，名稱（160 字以內）、位址與解碼方式必填",
         { Code: "pointTaken" } => "點位識別碼已被其他點位使用",
@@ -132,7 +132,9 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         { Code: "invalidAlarm" } => "警報設定不正確：條件須符合點位類型，數值點位須填門檻，警報文字不可空白",
         { Code: "unknownAddress" } => "通訊位址不存在",
         { Code: "unknownSource" } => "小數位或放大倍率的來源位址不存在",
-        { Code: "addressArea" } => "解碼方式與位址類型不符：位元位址只能直接讀取，暫存器才能用數值、暫存器位元或代碼對照",
+        { Code: "bacnetSource" } => "BACnet 物件不可作為小數位或放大倍率的來源",
+        { Code: "addressArea" } => "解碼方式與位址類型不符：位元位址只能直接讀取，暫存器才能用數值、暫存器位元或代碼對照；BACnet 依物件類型決定",
+        { Code: "multiStateCode" } => "BACnet 多狀態物件的代碼須自 1 起",
         { Code: "invalidDecoding" } => "解碼設定不正確",
         { Code: "invalidFeedback" } => "實際值必須是此設備的其他點位",
         { Code: "invalidAlarmTarget" } => AlarmTargetRules.Message,
@@ -308,6 +310,7 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         rule.Mode switch
         {
             PointDecodingMode.Direct => "direct",
+            PointDecodingMode.Analog => "analog",
             PointDecodingMode.RegisterBit => "registerBit",
             PointDecodingMode.Registers => "registers",
             PointDecodingMode.CodeMap => "codeMap",
@@ -369,15 +372,23 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
             {
                 foreach (Guid? source in new[] { point.Decode!.DecimalPlacesSourceId, point.Decode.MultiplierSourceId })
                 {
-                    if (source is Guid sourceId && !addresses.ContainsKey(sourceId))
+                    if (source is not Guid sourceId)
+                    {
+                        continue;
+                    }
+                    if (!addresses.TryGetValue(sourceId, out Address? scale))
                     {
                         own.Add(new Problem(id, "unknownSource", "decode"));
+                    }
+                    else if (BacnetObjects.ByArea(scale.Area) is not null)
+                    {
+                        own.Add(new Problem(id, "bacnetSource", "decode"));
                     }
                 }
                 Resolution resolution = ResolveRule(address, point.Decode, point.States ?? [], Finder(addresses),
                     sourceId => addresses.GetValueOrDefault(sourceId));
                 own.AddRange(resolution.Problems.Select(problem => problem with { PointId = id }));
-                if (point.Writable && address.Area is string area && !WritableAreas.Contains(area))
+                if (point.Writable && address.Area is string area && !CanWrite(area))
                 {
                     own.Add(new Problem(id, "invalidControl", "writable"));
                 }
@@ -477,7 +488,7 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         {
             // 位元欄位沒有代碼對照時以數值判斷，有代碼對照時與代碼點位相同
             bool coded = point.Decode.Mode is "codeMap" or "bitCombo" || point.Decode.Mode == "bitField" && states.Length > 0;
-            bool numeric = point.Decode.Mode == "registers" || point.Decode.Mode == "bitField" && states.Length == 0;
+            bool numeric = point.Decode.Mode is "registers" or "analog" || point.Decode.Mode == "bitField" && states.Length == 0;
             bool valid = alarm.Condition is string condition && Conditions.Contains(condition)
                 && (condition is "above" or "below") == numeric && (condition == "code") == coded
                 && (alarm.Threshold is not null) == numeric
@@ -617,17 +628,21 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
     private async Task<Dictionary<Guid, Address>> AddressesAsync(Guid[] ids, CancellationToken token)
     {
         IQueryable<ModbusPoint> modbus = database.Set<ModbusPoint>();
+        IQueryable<BacnetPoint> bacnet = database.Set<BacnetPoint>();
         return await database.Set<Point>().AsNoTracking().Where(point => ids.Contains(point.Id) && !point.IsCalculated)
             .Select(point => new
             {
                 point.Id,
                 point.DeviceId,
                 Modbus = modbus.Where(item => item.PointId == point.Id).Select(item => new { item.Area, item.Address })
-                    .FirstOrDefault()
+                    .FirstOrDefault(),
+                Bacnet = bacnet.Where(item => item.PointId == point.Id)
+                    .Select(item => new { item.ObjectType, item.ObjectInstance }).FirstOrDefault()
             })
             .ToDictionaryAsync(item => item.Id,
-                item => new Address(item.Id, item.DeviceId, item.Modbus == null ? null : item.Modbus.Area,
-                    item.Modbus == null ? null : item.Modbus.Address), token);
+                item => new Address(item.Id, item.DeviceId,
+                    item.Modbus?.Area ?? (item.Bacnet is { } bound ? BacnetObjects.ByType(bound.ObjectType)?.Area : null),
+                    item.Modbus?.Address ?? item.Bacnet?.ObjectInstance), token);
     }
 
     private AddressFinder Finder(Dictionary<Guid, Address> cache) => (deviceId, area, number) =>

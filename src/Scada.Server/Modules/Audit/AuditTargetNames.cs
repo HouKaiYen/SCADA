@@ -16,6 +16,8 @@ internal sealed class AuditTargetNames(IEnumerable<IAuditTargetNameSource> sourc
         ["modbus-connection"] = "Modbus 連線",
         ["modbus-module"] = "Modbus 模組",
         ["modbus-address"] = "Modbus 位址",
+        ["bacnet-device"] = "BACnet 設備",
+        ["bacnet-object"] = "BACnet 物件",
         ["graphic-page"] = "圖控頁面",
         ["graphic-pages"] = "全部圖控頁面",
         ["graphic-settings"] = "圖控設定",
@@ -34,6 +36,9 @@ internal sealed class AuditTargetNames(IEnumerable<IAuditTargetNameSource> sourc
         "equipment.update" or "equipment.delete" or "equipment.points.publish" or "energy.meter-settings"
             or "camera.elevator-save" => AuditTargetKind.Equipment,
         "camera.save" or "camera.delete" => AuditTargetKind.Camera,
+        "acquisition.bacnetDevice.update" or "acquisition.bacnetDevice.delete" or "acquisition.bacnetObject.create" =>
+            AuditTargetKind.BacnetDevice,
+        "acquisition.bacnetObject.update" or "acquisition.bacnetObject.delete" => AuditTargetKind.BacnetObject,
         "energy.virtual-meter-settings" or "energy.virtual-meter-delete" => AuditTargetKind.VirtualMeter,
         "point.decode" or "point.rebind" or "control.execute" or "control.arming" => AuditTargetKind.Point,
         // 新增模組時路由上的識別碼是所屬連線，新增位址時是所屬模組

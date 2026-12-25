@@ -1,7 +1,7 @@
 namespace Scada.Server.Modules.Audit;
 
 /// <summary>稽核操作的識別碼指向哪一種對象；每種對象的名稱由擁有該資料的模組提供。</summary>
-internal enum AuditTargetKind { Equipment, Point, Connection, Module, Address, Schedule, Interlock, VirtualButton, ControlGroup, VirtualMeter, Camera }
+internal enum AuditTargetKind { Equipment, Point, Connection, Module, Address, Schedule, Interlock, VirtualButton, ControlGroup, VirtualMeter, Camera, BacnetDevice, BacnetObject }
 
 /// <summary>稽核模組定義、由各模組實作：把某幾種對象的識別碼批次換成目前的名稱。</summary>
 internal interface IAuditTargetNameSource

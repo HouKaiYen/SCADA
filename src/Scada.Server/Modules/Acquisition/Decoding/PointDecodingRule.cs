@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace Scada.Server.Modules.Acquisition.Decoding;
 
 [JsonConverter(typeof(JsonStringEnumConverter<PointDecodingMode>))]
-internal enum PointDecodingMode { RegisterBit, CodeMap, Registers, DiscreteInputs, Direct, BitField, BitCombo }
+internal enum PointDecodingMode { RegisterBit, CodeMap, Registers, DiscreteInputs, Direct, BitField, BitCombo, Analog }
 
 [JsonConverter(typeof(JsonStringEnumConverter<RegisterFormat>))]
 internal enum RegisterFormat { UInt16, Int16, UInt32, Int32, Float32, UInt64, Int64, Float64, Bcd16, Bcd32 }
@@ -34,7 +34,7 @@ internal sealed record PointDecodingRule(
     }
 
     /// <summary>解出的是連續的量測值；否則為狀態（位元、代碼對照、位元組合）。</summary>
-    public bool IsNumeric() => Mode == PointDecodingMode.Registers
+    public bool IsNumeric() => Mode is PointDecodingMode.Registers or PointDecodingMode.Analog
         || (Mode == PointDecodingMode.BitField && Codes is not { Count: > 0 });
 
     public bool IsValid()
@@ -48,7 +48,7 @@ internal sealed record PointDecodingRule(
         }
 
         if (Mode != PointDecodingMode.Registers
-            && (LowWordFirst || SwapBytes || DecimalPlaces != 0 || DecimalPlacesSource is not null
+            && (LowWordFirst || SwapBytes || (DecimalPlaces != 0 && Mode != PointDecodingMode.Analog) || DecimalPlacesSource is not null
                 || Multiplier != 1 || MultiplierSource is not null || MultiplierIsPower || InvalidRaw is not null))
         {
             return false;
@@ -69,6 +69,8 @@ internal sealed record PointDecodingRule(
         {
             PointDecodingMode.RegisterBit => Sources.Length == 1 && Bit is >= 0 and < 16,
             PointDecodingMode.Direct => Sources.Length == 1,
+            // 設備回傳的就是工程值，小數位只用於顯示
+            PointDecodingMode.Analog => Sources.Length == 1 && DecimalPlaces is >= 0 and <= 6,
             PointDecodingMode.CodeMap => Sources.Length == 1 && ValidCodes(Codes),
             PointDecodingMode.BitField => Sources.Length == 1 && Bit is >= 0 and < 16 && BitCount is >= 1
                 && Bit + BitCount <= 16 && (Codes is null || ValidCodes(Codes)),

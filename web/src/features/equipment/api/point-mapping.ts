@@ -83,7 +83,7 @@ function statesOf(value: unknown): CodeState[] {
 export const comboCodeOf = (code: number, width: number) =>
   code.toString(2).padStart(width, '0');
 
-/** 解碼方式與狀態對照；BACnet 的類比物件（analog）後端尚不支援，回傳 undefined。 */
+/** 解碼方式與狀態對照。 */
 function decodeBody(decode: Decoding) {
   switch (decode.kind) {
     case 'bit':
@@ -138,8 +138,8 @@ function decodeBody(decode: Decoding) {
           code: parseInt(state.code, 2),
         })),
       };
-    default:
-      return undefined;
+    case 'analog':
+      return { decode: { mode: 'analog', decimalPlaces: decode.decimals } };
   }
 }
 
@@ -160,10 +160,9 @@ function alarmBody(point: Point) {
   };
 }
 
-/** 送給伺服器的點位內容；解碼方式後端尚不支援（BACnet 類比物件）時為 undefined。 */
-export function toPointBody(point: Point): Body | undefined {
+/** 送給伺服器的點位內容。 */
+export function toPointBody(point: Point): Body {
   const decoded = decodeBody(point.decode);
-  if (!decoded) return undefined;
   return {
     id: point.id,
     name: point.pointName,
@@ -221,6 +220,8 @@ function decodeOf(
           invalidValue: decode.invalidRaw,
         }),
       };
+    case 'analog':
+      return { kind: 'analog', decimals: Number(decode.decimalPlaces ?? 0) };
     case 'codeMap':
       return {
         kind: 'codeMap',

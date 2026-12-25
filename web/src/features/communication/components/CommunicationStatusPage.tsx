@@ -7,8 +7,7 @@ import {
   setConnectionEnabled,
   setModuleEnabled,
 } from '../api/communication-status-source';
-import { loadCommunicationData } from '../api/communication-data-store';
-import { isBacnet } from '../model/address';
+import { bacnetDevicesQuery } from '../api/communication-queries';
 import {
   buildRows,
   canToggleCommunication,
@@ -85,6 +84,11 @@ function StatusRow({ row, canToggle, onToggle }: RowProps) {
 export function CommunicationStatusPage() {
   const status = useQuery(communicationStatusQuery);
   const { data: session } = useQuery(sessionQuery);
+  // BACnet 設備只有可讀取通訊設定的工程人員看得到
+  const bacnet = useQuery({
+    ...bacnetDevicesQuery,
+    enabled: session?.canEngineer === true,
+  });
   const queryClient = useQueryClient();
   const toggle = useMutation({
     mutationFn: ({ row, enabled }: { row: CommRow; enabled: boolean }) =>
@@ -107,8 +111,7 @@ export function CommunicationStatusPage() {
     );
   if (!status.data) return <LoadingBlock what="通訊狀態" minHeight={200} />;
 
-  const { modules } = loadCommunicationData();
-  const rows = buildRows(status.data, modules.filter(isBacnet));
+  const rows = buildRows(status.data, bacnet.data ?? []);
   const summary = summarize(rows);
   const canToggle = canToggleCommunication(session);
   const onToggle = (row: CommRow, enabled: boolean) =>

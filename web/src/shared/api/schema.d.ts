@@ -161,6 +161,242 @@ export interface paths {
     };
     trace?: never;
   };
+  '/api/acquisition/bacnet-devices': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['BacnetConfigurationServiceDeviceInput'];
+          'text/json': components['schemas']['BacnetConfigurationServiceDeviceInput'];
+          'application/*+json': components['schemas']['BacnetConfigurationServiceDeviceInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/acquisition/bacnet-devices/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['BacnetConfigurationServiceDeviceInput'];
+          'text/json': components['schemas']['BacnetConfigurationServiceDeviceInput'];
+          'application/*+json': components['schemas']['BacnetConfigurationServiceDeviceInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/acquisition/bacnet-devices/{id}/objects': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['BacnetConfigurationServiceObjectsInput'];
+          'text/json': components['schemas']['BacnetConfigurationServiceObjectsInput'];
+          'application/*+json': components['schemas']['BacnetConfigurationServiceObjectsInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/acquisition/bacnet-objects/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['BacnetConfigurationServiceNoteInput'];
+          'text/json': components['schemas']['BacnetConfigurationServiceNoteInput'];
+          'application/*+json': components['schemas']['BacnetConfigurationServiceNoteInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    trace?: never;
+  };
   '/api/acquisition/connections': {
     parameters: {
       query?: never;
@@ -5300,6 +5536,29 @@ export interface components {
     AutomationSwitchInput: {
       paused: null | boolean;
     };
+    BacnetConfigurationServiceDeviceInput: {
+      name: null | string;
+      host: null | string;
+      /** Format: int32 */
+      port: null | number | string;
+      /** Format: uuid */
+      id?: null | string;
+    };
+    BacnetConfigurationServiceNoteInput: {
+      note: null | string;
+    };
+    BacnetConfigurationServiceObjectInput: {
+      type: null | string;
+      /** Format: int32 */
+      instance: null | number | string;
+      note: null | string;
+      /** Format: uuid */
+      id?: null | string;
+    };
+    BacnetConfigurationServiceObjectsInput: {
+      objects:
+        null | components['schemas']['BacnetConfigurationServiceObjectInput'][];
+    };
     BoardItem: {
       kind: null | string;
       id: null | string;
@@ -5682,7 +5941,8 @@ export interface components {
       | 'DiscreteInputs'
       | 'Direct'
       | 'BitField'
-      | 'BitCombo';
+      | 'BitCombo'
+      | 'Analog';
     PointDecodingRule: {
       mode: components['schemas']['PointDecodingMode'];
       sources: string[];

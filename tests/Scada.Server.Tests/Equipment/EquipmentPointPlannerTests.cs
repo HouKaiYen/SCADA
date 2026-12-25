@@ -47,6 +47,39 @@ public sealed class EquipmentPointPlannerTests
     }
 
     [Fact]
+    public void BacnetObjectTypeDecidesTheDecoding()
+    {
+        Address binary = new(Guid.NewGuid(), Module, "binaryValue", 1);
+        Address analog = new(Guid.NewGuid(), Module, "analogInput", 1);
+        Address multi = new(Guid.NewGuid(), Module, "multiStateValue", 1);
+
+        Assert.True(Resolve(binary, new DecodeInput("direct", Invert: true)).Rule!.Invert);
+        PointDecodingRule number = Resolve(analog, new DecodeInput("analog", DecimalPlaces: 2)).Rule!;
+        Assert.Equal((PointDecodingMode.Analog, 2), (number.Mode, number.DecimalPlaces));
+        Assert.True(number.IsNumeric());
+        Assert.Equal([1L, 2L], Resolve(multi, new DecodeInput("codeMap"), new StateInput(1, "冷氣"), new StateInput(2, "送風")).Rule!.Codes!.Keys);
+
+        Assert.Equal("multiStateCode",
+            Assert.Single(Resolve(multi, new DecodeInput("codeMap"), new StateInput(0, "停")).Problems).Code);
+        Assert.Equal("invalidDecoding", Assert.Single(Resolve(analog, new DecodeInput("analog", DecimalPlaces: 7)).Problems).Code);
+        foreach ((Address start, string mode) in new[] { (binary, "analog"), (analog, "direct"), (analog, "codeMap"), (Coil, "analog"), (Word, "analog") })
+        {
+            Assert.Equal("addressArea", Assert.Single(Resolve(start, new DecodeInput(mode)).Problems).Code);
+        }
+    }
+
+    [Theory]
+    [InlineData("coil", true)]
+    [InlineData("inputRegister", false)]
+    [InlineData("binaryInput", false)]
+    [InlineData("analogInput", false)]
+    [InlineData("multiStateInput", false)]
+    [InlineData("binaryOutput", true)]
+    [InlineData("analogValue", true)]
+    [InlineData("multiStateValue", true)]
+    public void OnlyOutputsAndValuesCanBeWritten(string area, bool writable) => Assert.Equal(writable, CanWrite(area));
+
+    [Fact]
     public void CodeMapCodesComeFromStates()
     {
         Resolution codes = Resolve(Word, new DecodeInput("codeMap"), new StateInput(0, "關"), new StateInput(255, "開"));

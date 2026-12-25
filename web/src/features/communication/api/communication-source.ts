@@ -2,7 +2,6 @@ import { api, send } from '@/shared/api';
 import {
   isBacnet,
   type Address,
-  type AddressSource,
   type CommunicationModule,
   type ModbusArea,
 } from '../model/address';
@@ -14,21 +13,16 @@ import type {
   Parity,
 } from '../model/communication';
 import type { CommunicationData } from '../model/communication-data';
+import { asLinkStatus, list, record } from './communication-values';
 
 type Client = typeof api;
 
-/** 伺服器保存的 Modbus 通訊設定：連線、通訊模組與位址。BACnet 另存於瀏覽器。 */
+/** 伺服器保存的 Modbus 通訊設定：連線、通訊模組與位址。BACnet 見 `bacnet-source`。 */
 export type ModbusState = {
   readonly connections: readonly ModbusConnection[];
   readonly modules: readonly CommunicationModule[];
   readonly addresses: readonly Address[];
 };
-
-const record = (value: unknown): Record<string, unknown> =>
-  typeof value === 'object' && value !== null
-    ? (value as Record<string, unknown>)
-    : {};
-const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 
 /** 通訊狀態換成品質計數，讓既有的彙總規則沿用。 */
 const countsOf = (status: LinkStatus) =>
@@ -39,11 +33,6 @@ const countsOf = (status: LinkStatus) =>
       : status === 'partial'
         ? { good: 1, lost: 1 }
         : { good: 0, lost: 0 };
-
-const asStatus = (value: unknown): LinkStatus =>
-  value === 'online' || value === 'partial' || value === 'offline'
-    ? value
-    : 'noData';
 
 function toConnection(
   item: Record<string, unknown>,
@@ -88,11 +77,11 @@ export async function loadModbusState(
       id: String(item.id),
       name: String(item.name),
       unitId: Number(item.unitId),
-      ...countsOf(asStatus(item.status)),
+      ...countsOf(asLinkStatus(item.status)),
     }));
     connections.push(toConnection(row, devices));
     for (const item of own) {
-      const status = asStatus(item.status);
+      const status = asLinkStatus(item.status);
       modules.push({
         id: String(item.id),
         connectionId: String(row.id),
@@ -128,8 +117,8 @@ export async function loadModbusState(
   return { connections, modules, addresses };
 }
 
-/** Modbus 的通訊資料；BACnet 設備與物件不在伺服器。 */
-export function modbusPart(data: CommunicationData) {
+/** 通訊資料中的 Modbus 部分。 */
+function modbusPart(data: CommunicationData) {
   const modules = data.modules.filter(
     (item): item is CommunicationModule => !isBacnet(item),
   );
@@ -141,17 +130,6 @@ export function modbusPart(data: CommunicationData) {
     ),
   };
 }
-
-export const bacnetPart = (data: CommunicationData) => {
-  const modules = data.modules.filter((item): item is AddressSource =>
-    isBacnet(item),
-  );
-  const ids = new Set(modules.map(({ id }) => id));
-  return {
-    modules,
-    addresses: data.addresses.filter(({ moduleId }) => ids.has(moduleId)),
-  };
-};
 
 function connectionBody(connection: ModbusConnection) {
   const base = {

@@ -199,7 +199,19 @@ describe('通訊狀態列', () => {
     expect(row.lockedByParent).toBe(false);
   });
 
-  it('BACnet 設備單獨成列，沒有後端狀態故為未知且不能停用', () => {
+  it.each([
+    ['online', 'normal', null],
+    ['partial', 'abnormal', '部分物件讀取失敗'],
+    ['offline', 'abnormal', '設備沒有回應'],
+    ['noData', 'unknown', null],
+  ] as const)('BACnet 設備狀態 %s 顯示為 %s', (status, state, reason) => {
+    expect(buildRows([], [{ ...bacnet('b1'), status }])[0]).toMatchObject({
+      state,
+      reason,
+    });
+  });
+
+  it('BACnet 設備單獨成列，沒有讀值時為未知且不能停用', () => {
     const rows = buildRows([], [bacnet('b1')]);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
