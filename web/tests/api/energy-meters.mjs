@@ -45,6 +45,16 @@ async function verifyEnergyMeters(client, url, administrator) {
     // 顯示順序固定依項目順序
     assert.deepEqual(saved.display, ['power', 'energy']);
     await status(409, await send('PUT', `/api/meters/${meterA}`, settings));
+    // 修改點位內容不影響量測項目的對應；移除點位時一併移除對應
+    const pointsOf = async points => ok(await send('PUT', `/api/equipment/${meterA}/points`, {
+      revision: (await read(`/api/equipment/${meterA}/points`)).revision, runPointId: null, cardRows: [], points }));
+    await pointsOf([input(point.a, '總功率', addresses[0]), input(point.aEnergy, '累計電量', addresses[1])]);
+    assert.deepEqual((await read(`/api/meters/${meterA}`)).points, saved.points);
+    await pointsOf([input(point.a, '總功率', addresses[0])]);
+    assert.deepEqual((await read(`/api/meters/${meterA}`)).points, [{ pointId: point.a, item: 'power' }]);
+    await pointsOf([input(point.a, '功率', addresses[0]), input(point.aEnergy, '累計電量', addresses[1])]);
+    const restored = await ok(await send('PUT', `/api/meters/${meterA}`, { ...settings, revision: 1 }));
+    assert.deepEqual([restored.revision, restored.points], [2, saved.points]);
     for (const broken of [
       { display: [] }, { display: ['flow'] }, { kind: 'gas' }, { moduleId: crypto.randomUUID() },
       { points: [{ pointId: point.b, item: 'power' }] },

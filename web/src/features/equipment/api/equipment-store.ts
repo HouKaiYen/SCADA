@@ -5,24 +5,24 @@ import {
 } from '@/features/communication';
 import type { ArmingState } from '../model/arming';
 import type { EquipmentData, Point } from '../model/equipment';
-import { mergeExtras, saveExtras, splitExtras } from './equipment-extras-store';
 import { currentEquipmentState } from './equipment-snapshot';
 import { stageEquipmentSync } from './equipment-sync';
+import { clearLegacyColorTemp, withLegacyColorTemp } from './legacy-color-temp';
 
 /**
- * 設備與點位：伺服器保存的內容（`EquipmentGate` 載入後同步讀取）加上瀏覽器暫存的額外欄位，
+ * 設備與點位：伺服器保存的內容（`EquipmentGate` 載入後同步讀取），
  * 連同通訊的模組與位址（Modbus 取自伺服器、BACnet 取自瀏覽器）。
  */
 export function loadEquipmentData(): EquipmentData {
   const { equipment, points } = currentEquipmentState();
   return {
     ...loadCommunicationData(),
-    ...mergeExtras({ equipment: [...equipment], points: [...points] }),
+    ...withLegacyColorTemp({ equipment: [...equipment], points: [...points] }),
   };
 }
 
 /**
- * 修改立即生效：設備與點位先暫存，該項修改完成（離開欄位、選定、按下按鈕）時送到伺服器；BACnet 的通訊資料與伺服器還沒有的額外欄位存瀏覽器。
+ * 修改立即生效：設備與點位先暫存，該項修改完成（離開欄位、選定、按下按鈕）時送到伺服器；BACnet 的通訊資料存瀏覽器。
  * Modbus 的連線、模組與位址由通訊頁以 `syncModbus` 送出，需先於引用它們的點位。
  */
 export function saveEquipmentData({
@@ -32,8 +32,7 @@ export function saveEquipmentData({
   points,
 }: EquipmentData) {
   saveBacnetData({ modules, addresses });
-  const { extras } = splitExtras({ equipment, points });
-  saveExtras(extras);
+  clearLegacyColorTemp();
   stageEquipmentSync({ equipment, points });
 }
 

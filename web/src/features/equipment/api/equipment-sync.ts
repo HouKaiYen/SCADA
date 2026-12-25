@@ -1,6 +1,5 @@
 import { allMessages, ConflictError } from '@/shared/api';
 import type { EquipmentData } from '../model/equipment';
-import { splitExtras } from './equipment-extras-store';
 import { currentEquipmentState } from './equipment-snapshot';
 import {
   PointsRejectedError,
@@ -93,16 +92,15 @@ export function flushStagedSync() {
   queueEquipmentSync(next);
 }
 
-/** 排入一次修改；設備與點位以外的欄位（瀏覽器暫存的額外欄位）不送伺服器。 */
+/** 排入一次修改。 */
 export function queueEquipmentSync(
   next: Pick<EquipmentData, 'equipment' | 'points'>,
 ) {
-  const { core } = splitExtras(next);
   update({ pending: status.pending + 1 });
   chain = chain.then(async () => {
     try {
       const before = currentEquipmentState();
-      await syncEquipment(before, core, before.revisions);
+      await syncEquipment(before, next, before.revisions);
       await refetch();
       update({
         pending: status.pending - 1,
