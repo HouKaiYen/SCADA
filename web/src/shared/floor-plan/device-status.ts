@@ -7,7 +7,7 @@ import type {
 } from './types';
 
 export type MarkerBadge =
-  | { type: AlarmAcknowledgement | 'offline' }
+  | { type: AlarmAcknowledgement | 'offline' | 'disabled' }
   | { type: 'count'; value: number; tone: AlarmAcknowledgement | 'offline' }
   | null;
 
@@ -18,6 +18,8 @@ export type DeviceSummary = {
   alarms: FloorPoint[];
   /** 離線的點位數，含可控制的點位 */
   offline: number;
+  /** 所有點位的通訊都已停用 */
+  disabled: boolean;
 };
 
 export function pointIconState(point: FloorPoint): IconState {
@@ -54,6 +56,9 @@ export function summarizeDevice(device: FloorDevice): DeviceSummary {
       ? 'acknowledged'
       : 'unacknowledged'
     : undefined;
+  const disabled =
+    device.points.length > 0 &&
+    device.points.every(({ level }) => level === 'disabled');
   const abnormal = alarms.length + offline;
   const badge: MarkerBadge =
     abnormal > 1
@@ -62,8 +67,10 @@ export function summarizeDevice(device: FloorDevice): DeviceSummary {
         ? { type: frame }
         : offline
           ? { type: 'offline' }
-          : null;
-  return { icon: deviceIcon(device), frame, badge, alarms, offline };
+          : disabled
+            ? { type: 'disabled' }
+            : null;
+  return { icon: deviceIcon(device), frame, badge, alarms, offline, disabled };
 }
 
 export function cardPoints(device: FloorDevice) {

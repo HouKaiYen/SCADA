@@ -1,8 +1,15 @@
 import type { SubsystemSummary } from '../api/overview-queries';
 
-/** 監控總覽子系統卡片的狀態列：正常或異常，只列出不為零的數字。 */
+const stateText = {
+  normal: '正常',
+  abnormal: '異常',
+  unknown: '狀態不明',
+  unmonitored: '沒有監看中的點位',
+} as const;
+
+/** 監控總覽子系統卡片的狀態列：狀態與不為零的數字。 */
 export function SubsystemStatus({ summary }: { summary: SubsystemSummary }) {
-  const state = summary.state === 'normal' ? '正常' : '異常';
+  const state = stateText[summary.state];
   return (
     <span className="subsystem-summary">
       <span className="status" data-state={state}>
@@ -14,6 +21,9 @@ export function SubsystemStatus({ summary }: { summary: SubsystemSummary }) {
       )}
       {summary.offlineEquipment > 0 && (
         <span>離線設備 {summary.offlineEquipment}</span>
+      )}
+      {summary.unreadEquipment > 0 && (
+        <span>尚未讀到的設備 {summary.unreadEquipment}</span>
       )}
     </span>
   );

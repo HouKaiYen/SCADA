@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Accounts.Roles;
@@ -13,12 +14,16 @@ using Scada.Server.Modules.Site;
 namespace Scada.Server.Modules.Screens;
 
 /// <summary>
-/// 一個子系統的狀態彙總；沒有作用中警報（未恢復或未確認）也沒有離線設備時為 normal，否則為 abnormal。
+/// 一個子系統的狀態彙總；有作用中警報（未恢復或未確認）或離線設備時為 abnormal。
 /// 確認警報不代表條件已恢復，所以不讓狀態回到正常。
+/// 有設備從未讀到為 unknown；沒有任何監看中的點位為 unmonitored，兩者都不能說是 normal。
 /// </summary>
-internal sealed record SubsystemSummary(string Id, int Unacknowledged, int ActiveAlarms, int OfflineEquipment)
+internal sealed record SubsystemSummary(string Id, int Unacknowledged, int ActiveAlarms, int OfflineEquipment,
+    int UnreadEquipment, [property: JsonIgnore] bool Monitored)
 {
-    public string State => ActiveAlarms == 0 && OfflineEquipment == 0 ? "normal" : "abnormal";
+    public string State => ActiveAlarms > 0 || OfflineEquipment > 0 ? "abnormal"
+        : UnreadEquipment > 0 ? "unknown"
+        : Monitored ? "normal" : "unmonitored";
 }
 
 /// <summary>需量卸載的目前需量（讀不到為 null）與卸載到的最高階段（0 代表沒有卸載）。</summary>
@@ -37,7 +42,7 @@ internal sealed class OverviewService(ScadaDbContext database, RoleAccess access
 
     /// <summary>
     /// 所有啟用子系統的彙總，給帳號看之前須經 <see cref="VisibleToAsync"/> 過濾。
-    /// 設備任一啟用點位的最新讀值品質不正常即視為離線；停用與尚未讀到的點位不計。
+    /// 設備任一啟用點位的最新讀值品質不正常即視為離線；從未讀到的另外計數，通訊停用的點位不算監看中。
     /// </summary>
     public async Task<Overview> SummarizeAsync(CancellationToken token)
     {
@@ -56,18 +61,26 @@ internal sealed class OverviewService(ScadaDbContext database, RoleAccess access
             }).ToDictionaryAsync(row => row.Key, token);
 
         DbSet<PointSample> samples = database.Set<PointSample>();
-        IQueryable<Guid> lost = database.Set<Point>().Where(point => point.Enabled
-                && samples.Where(sample => sample.PointId == point.Id).OrderByDescending(sample => sample.SampledAt).Take(1)
-                    .Any(sample => sample.Quality != "good" && sample.Quality != SamplingWorker.DisabledQuality))
-            .Select(point => point.Id);
-        IQueryable<Guid> offlineItems = database.Set<EquipmentPoint>().Where(card => lost.Contains(card.PointId))
-            .Select(card => card.EquipmentId);
-        Dictionary<string, int> offline = await database.Set<EquipmentItem>().Where(item => offlineItems.Contains(item.Id))
-            .GroupBy(item => item.SubsystemId).Select(grouped => new { grouped.Key, Count = grouped.Count() })
-            .ToDictionaryAsync(row => row.Key, row => row.Count, token);
+        // 每台設備各有哪幾種最新品質（沒有讀值為 null）
+        var qualities = await (
+            from card in database.Set<EquipmentPoint>()
+            join point in database.Set<Point>() on card.PointId equals point.Id
+            join item in database.Set<EquipmentItem>() on card.EquipmentId equals item.Id
+            where point.Enabled
+            select new
+            {
+                item.SubsystemId,
+                item.Id,
+                Quality = samples.Where(sample => sample.PointId == point.Id).OrderByDescending(sample => sample.SampledAt)
+                    .Select(sample => sample.Quality).FirstOrDefault()
+            }).Distinct().ToListAsync(token);
+        var monitored = qualities.Where(row => row.Quality != SamplingWorker.DisabledQuality).ToLookup(row => row.SubsystemId);
 
         return new Overview([.. subsystems.Select(id => new SubsystemSummary(id, alarms.GetValueOrDefault(id)?.Unacknowledged ?? 0,
-            alarms.GetValueOrDefault(id)?.Active ?? 0, offline.GetValueOrDefault(id)))], await DemandAsync(token));
+            alarms.GetValueOrDefault(id)?.Active ?? 0,
+            monitored[id].Where(row => row.Quality is not (null or "good")).Select(row => row.Id).Distinct().Count(),
+            monitored[id].Count(row => row.Quality is null),
+            monitored[id].Any()))], await DemandAsync(token));
     }
 
     private async Task<DemandSummary?> DemandAsync(CancellationToken token)

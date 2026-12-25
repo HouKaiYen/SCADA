@@ -16,7 +16,10 @@ export type SubsystemSummary = {
   readonly unacknowledged: number;
   readonly activeAlarms: number;
   readonly offlineEquipment: number;
-  readonly state: 'normal' | 'abnormal';
+  /** 有啟用的點位從未讀到的設備數 */
+  readonly unreadEquipment: number;
+  /** unknown：有設備從未讀到；unmonitored：沒有監看中的點位 */
+  readonly state: 'normal' | 'abnormal' | 'unknown' | 'unmonitored';
 };
 
 export async function loadOverview(client: typeof api = api) {

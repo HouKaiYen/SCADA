@@ -93,6 +93,7 @@ it('子系統卡片依伺服器快照與 OverviewChanged 顯示狀態，沒有�
     unacknowledged: 0,
     activeAlarms: 1,
     offlineEquipment: 2,
+    unreadEquipment: 0,
     state: 'abnormal',
   };
   const fetch = vi.fn((request: Request) =>
@@ -124,6 +125,34 @@ it('子系統卡片依伺服器快照與 OverviewChanged 顯示狀態，沒有�
   );
   expect(await screen.findByText('正常')).toBeTruthy();
   expect(screen.queryByText('離線設備 2')).toBeNull();
+});
+
+it.each([
+  ['unknown', 1, '狀態不明', '尚未讀到的設備 1'],
+  ['unmonitored', 0, '沒有監看中的點位', undefined],
+])('狀態為 %s 時不顯示正常', async (state, unreadEquipment, text, detail) => {
+  const lighting = {
+    id: 'lighting',
+    unacknowledged: 0,
+    activeAlarms: 0,
+    offlineEquipment: 0,
+    unreadEquipment,
+    state,
+  };
+  renderOverview(
+    vi.fn((request: Request) =>
+      Promise.resolve(
+        Response.json(
+          request.url.includes('/overview/snapshot')
+            ? { subsystems: [lighting], loadShedding: null }
+            : [],
+        ),
+      ),
+    ),
+  );
+  expect(await screen.findByText(text)).toBeTruthy();
+  expect(screen.queryByText('正常')).toBeNull();
+  if (detail) expect(screen.getByText(detail)).toBeTruthy();
 });
 
 it('訪客的總覽只有開放的子系統，沒有通訊狀態、卸載狀態與連動', () => {

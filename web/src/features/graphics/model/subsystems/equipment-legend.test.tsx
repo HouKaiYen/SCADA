@@ -51,6 +51,7 @@ it('目前沒有警報時，圖例仍說明警報的各種確認狀態與離線'
       badge: undefined,
     },
     { text: '通訊離線或資料無效', frame: null, badge: 'offline' },
+    { text: '通訊已停用', frame: null, badge: 'disabled' },
   ]);
 });
 

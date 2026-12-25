@@ -108,6 +108,16 @@ describe('summarizeDevice', () => {
     expect(summary.icon.state).toBe('running');
   });
 
+  it('所有點位的通訊都停用時顯示停用記號；只停用一部分則不顯示', () => {
+    const off = { level: 'disabled' as const };
+    expect(
+      summarizeDevice(device([run('stopped', off), fault(false, off)])).badge,
+    ).toEqual({ type: 'disabled' });
+    expect(
+      summarizeDevice(device([run('running'), fault(false, off)])).badge,
+    ).toBeNull();
+  });
+
   it('多點位設備的回授離線時圖示不改為離線', () => {
     const summary = summarizeDevice(
       device([run('running', { level: 'offline' }), fault(false)]),

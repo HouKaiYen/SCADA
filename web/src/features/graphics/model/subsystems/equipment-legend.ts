@@ -52,6 +52,7 @@ export function equipmentLegend(
       label: '警報已復歸但未確認：圖示恢復平時，請到「即時警報」確認',
     },
     { kind, state, offline: true, label: '通訊離線或資料無效' },
+    { kind, state, disabled: true, label: '通訊已停用' },
     ...(devices.some(({ disarmed }) => disarmed !== undefined)
       ? [{ kind, state, disarmed: true, label: '虛線淡色：警報開關關閉' }]
       : []),

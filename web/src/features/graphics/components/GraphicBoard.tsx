@@ -15,6 +15,7 @@ export type LegendItem = {
   label: string;
   alarm?: AlarmAcknowledgement;
   offline?: boolean;
+  disabled?: boolean;
   disarmed?: boolean;
 };
 
@@ -62,21 +63,24 @@ function GraphicLegend({ items }: { items: readonly LegendItem[] }) {
       <summary>本頁圖例</summary>
       <div className="panel graphic-legend__card">
         <ul className="legend">
-          {items.map(({ label, alarm, offline, disarmed, kind, state }) => (
-            <li className="graphic-legend-item" key={label}>
-              <StatusMarker
-                {...iconMarker(
-                  { kind, state },
-                  {
-                    ...(alarm && { alarm: true, acknowledgement: alarm }),
-                    ...(offline && { offline }),
-                  },
-                )}
-                disarmed={disarmed}
-              />
-              <span>{label}</span>
-            </li>
-          ))}
+          {items.map(
+            ({ label, alarm, offline, disabled, disarmed, kind, state }) => (
+              <li className="graphic-legend-item" key={label}>
+                <StatusMarker
+                  {...iconMarker(
+                    { kind, state },
+                    {
+                      ...(alarm && { alarm: true, acknowledgement: alarm }),
+                      ...(offline && { offline }),
+                      ...(disabled && { disabled }),
+                    },
+                  )}
+                  disarmed={disarmed}
+                />
+                <span>{label}</span>
+              </li>
+            ),
+          )}
         </ul>
       </div>
     </details>

@@ -199,7 +199,9 @@ export function FloorPlan({
             : '，有未確認警報'
           : summary.offline
             ? '，有點位離線'
-            : '';
+            : summary.disabled
+              ? '，通訊已停用'
+              : '';
         return (
           <div
             key={device.id}

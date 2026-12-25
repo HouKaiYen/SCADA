@@ -17,6 +17,10 @@
   background: #43576d;
 }
 
+.point-status-badge[data-status='disabled'] {
+  background: #7a8795;
+}
+
 .status-marker:not([data-point-alarm]):has(
     .equipment-icon:is(
       [data-state='running'],

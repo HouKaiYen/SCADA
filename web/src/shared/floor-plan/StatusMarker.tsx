@@ -59,19 +59,23 @@ export function iconMarker(
   {
     alarm,
     acknowledgement = 'unacknowledged',
+    disabled,
     offline = icon.state === 'offline',
   }: {
     alarm?: boolean;
     acknowledgement?: AlarmAcknowledgement;
     offline?: boolean;
+    disabled?: boolean;
   } = {},
 ): StatusMarkerProps {
   const isAlarm = alarm ?? isEquipmentAlarmState(icon.state);
   const frame = isAlarm ? acknowledgement : undefined;
   const badge: MarkerBadge = frame
     ? { type: frame }
-    : offline
-      ? { type: 'offline' }
-      : null;
+    : disabled
+      ? { type: 'disabled' }
+      : offline
+        ? { type: 'offline' }
+        : null;
   return { ...icon, frame, badge };
 }
