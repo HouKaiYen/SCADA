@@ -12,25 +12,6 @@ export const historyRanges: readonly {
   { key: 'month', label: '近 30 天' },
 ];
 
-export function seeded(text: string) {
-  let state = 2166136261;
-  for (const char of text)
-    state = Math.imul(state ^ char.charCodeAt(0), 16777619);
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/**
- * 即時變動係數：讓最新一筆資料隨「現在」緩慢起伏，示範即時更新（約 0.97～1.03）。
- * 正式版由最新樣本取代。
- */
-export const liveFactor = (now: number, phase = 0) =>
-  0.97 + 0.06 * (0.5 + 0.5 * Math.sin(now / 9000 + phase));
-
 export function formatHistoryTime(range: HistoryRange, time: number) {
   const date = new Date(time);
   const pad = (value: number) => String(value).padStart(2, '0');

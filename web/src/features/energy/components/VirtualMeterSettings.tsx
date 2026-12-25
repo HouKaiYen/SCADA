@@ -1,15 +1,15 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ConflictError, saveFailure } from '@/shared/api';
 import { liveReadings, loadEquipmentData } from '@/features/equipment';
 import { saveVirtualMeters } from '../api/energy-store';
-import { loadLoadShedding } from '../model/load-shedding';
+import { demandSettingsQuery } from '../api/demand-shedding';
 import { EnergyMeterCard } from './EnergyMeterCard';
 import { MeterHistoryDialog } from './MeterHistoryDialog';
 import { meterCards } from '../model/meters';
 import {
   sumItems,
   virtualCard,
-  virtualEquipmentId,
   virtualPlace,
   virtualProblems,
   sameVirtual,
@@ -42,11 +42,9 @@ export function VirtualMeterSettings({
     draft.length !== saved.length ||
     draft.some((item, index) => !sameVirtual(item, saved[index]!));
   // 被需量卸載當作來源的虛擬電表不能直接刪除
-  const source = loadLoadShedding().sourceId;
+  const source = useQuery(demandSettingsQuery).data?.sourceId;
   const blocked = saved.find(
-    (item) =>
-      source === virtualEquipmentId(item.id) &&
-      !draft.some(({ id }) => id === item.id),
+    (item) => source === item.id && !draft.some(({ id }) => id === item.id),
   );
 
   const edit = (id: string, patch: Partial<VirtualMeter>) => {

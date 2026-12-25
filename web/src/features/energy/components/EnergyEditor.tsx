@@ -187,7 +187,6 @@ function Editor({
           <Link to="/engineering?step=points">
             ＋ 到「設備與點位」新增{meterKindNames[kind]}
           </Link>
-          <span>目前為示範數據</span>
         </div>
         <AnalysisViews
           kind={kind}

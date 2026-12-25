@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { SavedVirtualMeter } from '../model/virtual-meter';
@@ -36,6 +37,9 @@ async function rejectedWith(code: string, latest: SavedVirtualMeter) {
       Response.json({ code, detail: '名稱已被使用' }, { status: 409 }),
     ),
   );
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   const view = render(
     <VirtualMeterSettings
       saved={[saved]}
@@ -46,6 +50,11 @@ async function rejectedWith(code: string, latest: SavedVirtualMeter) {
         return Promise.resolve();
       }}
     />,
+    {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    },
   );
   fireEvent.change(screen.getByLabelText('虛擬電表名稱'), {
     target: { value: '動力' },

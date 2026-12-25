@@ -139,3 +139,9 @@
     grid-template-columns: 1fr;
   }
 }
+.shedding-card__result {
+  flex-basis: 100%;
+}
+.shedding-card__result[data-result='failed'] {
+  color: #b42318;
+}
