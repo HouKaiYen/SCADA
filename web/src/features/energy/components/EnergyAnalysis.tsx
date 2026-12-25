@@ -1,11 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import {
-  CompareBars,
-  SharePie,
-  seriesColor,
-  chartTheme,
-} from '@/shared/charts';
+import { seriesColor, chartTheme } from '@/shared/charts';
 import type { MeterKind } from '@/features/equipment';
 import { LoadError, LoadingBlock } from '@/shared/ui';
 import { liveRefreshSec, meterUsagesQuery } from '../api/analysis';
@@ -13,8 +8,6 @@ import type { EnergySettings } from '../api/energy-store';
 import { useComparison } from '../hooks/use-comparison';
 import {
   baselineNames,
-  compareRow,
-  shareOf,
   units,
   withMembers,
   type AnalysisView,
@@ -22,12 +15,11 @@ import {
   type Subject,
 } from '../model/energy-analysis';
 import { historyRanges, type HistoryRange } from '../model/meter-history';
+import { CompareView } from './CompareSection';
+import { ShareView } from './ShareSection';
 import { TariffSection } from './TariffSection';
 import { WaterTariffSection } from './WaterTariffSection';
 import './energy-analysis.css';
-
-const format = (value: number) =>
-  value.toLocaleString('en-US', { maximumFractionDigits: 1 });
 
 type Props = {
   kind: MeterKind;
@@ -229,167 +221,5 @@ function Comparison({
         />
       )}
     </div>
-  );
-}
-
-function ShareView({
-  selected,
-  total,
-  valueOf,
-  title,
-  unit,
-  colorOf,
-}: {
-  selected: readonly Subject[];
-  total: Subject | undefined;
-  valueOf: (subject: Subject) => number | null;
-  title: string;
-  unit: string;
-  colorOf: (name: string) => string;
-}) {
-  const share = shareOf(selected, total, valueOf);
-  const bars =
-    total && !selected.includes(total) ? [total, ...selected] : selected;
-  return (
-    <div className="analysis__charts">
-      <section className="panel" aria-label={title}>
-        <h3>{title}</h3>
-        <CompareBars
-          label={title}
-          categories={bars.map(({ name }) => name)}
-          unit={unit}
-          series={[
-            {
-              name: title,
-              values: bars.map((item) => valueOf(item) ?? undefined),
-              colors: bars.map(({ name }) => colorOf(name)),
-            },
-          ]}
-        />
-      </section>
-      <section className="panel" aria-label="佔比">
-        <h3>
-          佔比 · {total ? `${total.name} = 100%` : '勾選加總 = 100%'}
-          {share.total !== undefined && (
-            <small>
-              {format(share.total)} {unit}
-            </small>
-          )}
-        </h3>
-        {share.slices.length > 0 ? (
-          <SharePie
-            label="佔比"
-            unit={unit}
-            slices={share.slices}
-            colorOf={colorOf}
-          />
-        ) : (
-          <p className="analysis__warn">
-            {share.total === undefined
-              ? '總表沒有資料，無法計算佔比。'
-              : '勾選的表都沒有資料，無法計算佔比。'}
-          </p>
-        )}
-        {share.missing.length > 0 && share.slices.length > 0 && (
-          <p className="analysis__warn">
-            沒有資料、未列入佔比：
-            {share.missing.map(({ name }) => name).join('、')}
-          </p>
-        )}
-        {share.overlap && (
-          <p className="analysis__warn">
-            勾選的表彼此重疊，加總超過總表，比例僅供參考。
-          </p>
-        )}
-        {share.outside.length > 0 && (
-          <p className="energy__hint">
-            不在總表內、只列在長條圖：
-            {share.outside.map(({ name }) => name).join('、')}
-          </p>
-        )}
-        {!total && (
-          <p className="energy__hint">未指定總表，看不出未勾選部分的用量。</p>
-        )}
-      </section>
-    </div>
-  );
-}
-
-function CompareView({
-  selected,
-  range,
-  baseline,
-  unit,
-}: {
-  selected: readonly Subject[];
-  range: HistoryRange;
-  baseline: Baseline;
-  unit: string;
-}) {
-  const rows = selected.map((item) => compareRow(item, baseline));
-  const fallback = rows.filter(({ used }) => used !== baseline);
-  const label = historyRanges.find(({ key: value }) => value === range)!.label;
-  return (
-    <section className="panel" aria-label="同期比較">
-      <h3>
-        本期與{baselineNames[baseline]}（{label}）
-      </h3>
-      {fallback.length > 0 && (
-        <p className="analysis__warn">
-          {fallback.map(({ item }) => item.name).join('、')}
-          沒有去年資料，改與上一期比較。
-        </p>
-      )}
-      <CompareBars
-        label="同期比較"
-        categories={rows.map(({ item }) => item.name)}
-        unit={unit}
-        series={[
-          {
-            name: baselineNames[baseline],
-            values: rows.map(({ base }) => base ?? undefined),
-            color: chartTheme.neutral,
-          },
-          {
-            name: '本期',
-            values: rows.map(({ item }) => item.usage ?? undefined),
-          },
-        ]}
-      />
-      <table className="analysis__table">
-        <thead>
-          <tr>
-            <th>對象</th>
-            <th>本期</th>
-            <th>基準</th>
-            <th>基準期</th>
-            <th>增減</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ item, base, used, diff }) => {
-            const amount = (value: number | null) =>
-              value === null ? '無資料' : `${format(value)} ${unit}`;
-            return (
-              <tr key={item.id}>
-                <td>{item.name}</td>
-                <td>{amount(item.usage)}</td>
-                <td>{baselineNames[used]}</td>
-                <td>{amount(base)}</td>
-                <td
-                  className={
-                    diff === undefined ? '' : diff > 0 ? 'is-up' : 'is-down'
-                  }
-                >
-                  {diff === undefined
-                    ? '—'
-                    : `${diff > 0 ? '▲' : '▼'} ${Math.abs(diff).toFixed(1)}%`}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </section>
   );
 }
