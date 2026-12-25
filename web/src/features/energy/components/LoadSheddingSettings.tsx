@@ -1,23 +1,34 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
   type AlarmLevel,
   loadEquipmentData,
   levels,
 } from '@/features/equipment';
+import { ConflictError, saveFailure } from '@/shared/api';
+import { LoadError, LoadingBlock } from '@/shared/ui';
+import {
+  demandSettingsQuery,
+  loadSwitchesQuery,
+  saveDemandSettings,
+  type DemandSettings,
+  type LoadSwitch,
+} from '../api/demand-shedding';
 import {
   activeStages,
   assignEquipment,
-  loadLoadShedding,
+  chooseSwitch,
   problemsOf,
   removedStages,
-  saveLoadShedding,
   setStageCount,
+  toDraft,
+  toSettings,
   unassignEquipment,
   updateStage,
   type LoadShedding,
   type StageCount,
 } from '../model/load-shedding';
-import { virtualEquipmentId, type VirtualMeter } from '../model/virtual-meter';
+import type { VirtualMeter } from '../model/virtual-meter';
 
 type SharedKey =
   'contractKw' | 'threshold' | 'delaySec' | 'restoreBelow' | 'restoreDelaySec';
@@ -35,16 +46,52 @@ const sharedFields: readonly {
   { key: 'restoreDelaySec', label: '復歸延遲', unit: '秒' },
 ];
 
+/** 清空輸入框時視為尚未填寫。 */
+const numberOf = (input: HTMLInputElement) =>
+  Number.isNaN(input.valueAsNumber) ? null : input.valueAsNumber;
+
 /** 電表頁的需量卸載設定：開啟、階段數、共用門檻，以及各階段的設備群組與警報。 */
 export function LoadSheddingSettings({
   virtuals,
 }: {
   virtuals: readonly VirtualMeter[];
 }) {
+  const settings = useQuery(demandSettingsQuery);
+  if (!settings.data)
+    return settings.isError ? (
+      <LoadError
+        what="需量卸載設定"
+        error={settings.error}
+        onRetry={() => void settings.refetch()}
+      />
+    ) : (
+      <LoadingBlock what="需量卸載設定" minHeight={200} />
+    );
+  return <Editor server={settings.data} virtuals={virtuals} />;
+}
+
+function Editor({
+  server,
+  virtuals,
+}: {
+  server: DemandSettings;
+  virtuals: readonly VirtualMeter[];
+}) {
+  const client = useQueryClient();
   const [data] = useState(loadEquipmentData);
-  const [saved, setSaved] = useState(loadLoadShedding);
-  const [config, setConfig] = useState<LoadShedding>(saved);
+  const saved = toDraft(server);
+  // 尚未儲存的內容；沒有修改時跟著伺服器
+  const [edited, setConfig] = useState<LoadShedding>();
+  const config = edited ?? saved;
   const [notice, setNotice] = useState('');
+  const [failure, setFailure] = useState('');
+  const [saving, setSaving] = useState(false);
+  const switches =
+    useQuery(
+      loadSwitchesQuery(
+        config.stages.flatMap(({ equipmentIds }) => equipmentIds).sort(),
+      ),
+    ).data ?? [];
 
   const meters = data.equipment.filter(
     ({ meter }) => meter?.kind === 'electric',
@@ -60,14 +107,20 @@ export function LoadSheddingSettings({
   const nameOf = (id: string) =>
     data.equipment.find((item) => item.id === id)?.name ?? '（已不存在）';
   const known = {
-    meterIds: [
-      ...meters.map(({ id }) => id),
-      ...virtuals.map(({ id }) => virtualEquipmentId(id)),
-    ],
+    meterIds: [...meters.map(({ id }) => id), ...virtuals.map(({ id }) => id)],
     equipmentIds: data.equipment.map(({ id }) => id),
+    switches: switches.map(({ equipmentId, pointId, points }) => ({
+      equipmentId,
+      name: nameOf(equipmentId),
+      ambiguous: pointId === null && points.length > 1,
+    })),
   };
   const problems = problemsOf(config, known);
-  const dirty = JSON.stringify(config) !== JSON.stringify(saved);
+  // 第一次設定時帶入的建議值也還沒儲存
+  const dirty =
+    server.revision === 0 ||
+    server.needsReview ||
+    JSON.stringify(config) !== JSON.stringify(saved);
   // 目前儲存的設定比選擇的階段數多時，列出將被移除的階段與設備
   const dropped =
     saved.stageCount > config.stageCount
@@ -77,7 +130,25 @@ export function LoadSheddingSettings({
   const change = (next: LoadShedding) => {
     setConfig(next);
     setNotice('');
+    setFailure('');
   };
+
+  async function save() {
+    setSaving(true);
+    setFailure('');
+    let keep = false;
+    try {
+      await saveDemandSettings(toSettings(config, server.revision));
+      setNotice('已儲存需量卸載設定。');
+    } catch (error) {
+      setFailure(saveFailure(error));
+      // 他人已修改時改顯示最新內容；其他原因保留輸入，修正後可再儲存
+      keep = !(error instanceof ConflictError);
+    }
+    await client.invalidateQueries({ queryKey: ['demand-shedding'] });
+    if (!keep) setConfig(undefined);
+    setSaving(false);
+  }
 
   return (
     <section className="panel shedding" aria-label="需量卸載">
@@ -108,7 +179,7 @@ export function LoadSheddingSettings({
               </option>
             ))}
             {virtuals.map(({ id, name }) => (
-              <option key={id} value={virtualEquipmentId(id)}>
+              <option key={id} value={id}>
                 {name}（虛擬電表）
               </option>
             ))}
@@ -127,6 +198,11 @@ export function LoadSheddingSettings({
           ))}
         </div>
       </div>
+      {server.needsReview && (
+        <p className="shedding__warn" role="status">
+          這份設定由舊版轉換而來，請確認內容並儲存後才能啟用。
+        </p>
+      )}
       <p className="shedding__hint">
         需量超過卸載門檻並持續延遲時間後，卸載第 1
         階段；卸完若已回到門檻以下就停止，否則再等一次延遲，卸載下一階段。低於復歸值並持續復歸延遲後，依相反順序逐階段復歸。每個階段卸載時產生警報，復歸後自動解除。啟用後會依實際需量對各階段設備下卸載與復歸命令；按下儲存本身只保存設定，不會立即控制設備。
@@ -140,9 +216,9 @@ export function LoadSheddingSettings({
             <input
               type="number"
               min={0}
-              value={config[key]}
+              value={config[key] ?? ''}
               onChange={(event) =>
-                change({ ...config, [key]: event.target.valueAsNumber })
+                change({ ...config, [key]: numberOf(event.target) })
               }
             />
             {unit}
@@ -169,11 +245,11 @@ export function LoadSheddingSettings({
                   type="number"
                   min={0}
                   aria-label={`第 ${index + 1} 階段預估卸載量`}
-                  value={stage.estimatedKw}
+                  value={stage.estimatedKw ?? ''}
                   onChange={(event) =>
                     change(
                       updateStage(config, index, {
-                        estimatedKw: event.target.valueAsNumber,
+                        estimatedKw: numberOf(event.target),
                       }),
                     )
                   }
@@ -217,6 +293,16 @@ export function LoadSheddingSettings({
                   {stage.equipmentIds.map((id) => (
                     <li key={id}>
                       {nameOf(id)}
+                      <SwitchChoice
+                        name={nameOf(id)}
+                        device={switches.find(
+                          (item) => item.equipmentId === id,
+                        )}
+                        value={stage.switchPoints[id] ?? ''}
+                        onChange={(pointId) =>
+                          change(chooseSwitch(config, index, id, pointId))
+                        }
+                      />
                       <button
                         type="button"
                         aria-label={`從第 ${index + 1} 階段移除${nameOf(id)}`}
@@ -285,29 +371,63 @@ export function LoadSheddingSettings({
         <button
           type="button"
           className="primary"
-          disabled={!dirty || problems.length > 0}
-          onClick={() => {
-            saveLoadShedding(config);
-            setSaved(config);
-            setNotice('已儲存需量卸載設定。');
-          }}
+          disabled={!dirty || saving || problems.length > 0}
+          onClick={() => void save()}
         >
           儲存需量卸載
         </button>
         <button
           type="button"
-          disabled={!dirty}
+          disabled={!edited}
           onClick={() => {
-            setConfig(saved);
+            setConfig(undefined);
             setNotice('');
+            setFailure('');
           }}
         >
           還原
         </button>
+        {failure && <p role="alert">{failure}</p>}
         <output aria-live="polite">
           {dirty ? '有未儲存的變更。' : notice}
         </output>
       </div>
     </section>
+  );
+}
+
+/** 卸載時要操作哪個點位；只有一個或能判斷時不需選擇。 */
+function SwitchChoice({
+  name,
+  device,
+  value,
+  onChange,
+}: {
+  name: string;
+  device: LoadSwitch | undefined;
+  value: string;
+  onChange: (pointId: string) => void;
+}) {
+  if (!device) return null;
+  const { points, pointId } = device;
+  if (points.length === 0)
+    return <small className="shedding__warn">沒有可用的啟停點</small>;
+  if (points.length === 1 && !value) return null;
+  const automatic = points.find((point) => point.pointId === pointId);
+  return (
+    <select
+      aria-label={`${name}的啟停點`}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      <option value="">
+        {automatic ? `自動（${automatic.name}）` : '請選擇啟停點'}
+      </option>
+      {points.map((point) => (
+        <option key={point.pointId} value={point.pointId}>
+          {point.name}
+        </option>
+      ))}
+    </select>
   );
 }

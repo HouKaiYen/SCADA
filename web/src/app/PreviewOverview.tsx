@@ -5,7 +5,7 @@ import {
   canViewSubsystem,
   sessionQuery,
 } from '@/features/auth';
-import { LoadSheddingDisabledCard } from '@/features/energy';
+import { LoadSheddingCard } from '@/features/energy';
 import { LiveAlarms } from '@/features/alarms';
 import {
   SubsystemList,
@@ -31,10 +31,7 @@ export function PreviewOverview() {
           無法讀取子系統狀態。
         </p>
       )}
-      {/* 後端尚無即時需量與卸載狀態，顯示規格的未啟用狀態 */}
-      {(!session?.visitor || canViewSubsystem(session, 'energy')) && (
-        <LoadSheddingDisabledCard />
-      )}
+      <LoadSheddingCard />
       <LiveAlarms view="summary" />
       <Link className="panel overview-entry" to="/monitoring/alarms/history">
         <h2>警報歷史</h2>

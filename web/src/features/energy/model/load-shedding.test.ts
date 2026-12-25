@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   assignEquipment,
+  chooseSwitch,
   defaultLoadShedding,
-  loadLoadShedding,
   problemsOf,
   removedStages,
   setStageCount,
@@ -29,7 +29,7 @@ describe('預設與驗證', () => {
     const config = defaultLoadShedding();
     expect(config.stageCount).toBe(3);
     expect(config.enabled).toBe(false);
-    expect(config.contractKw).toBeGreaterThan(config.threshold);
+    expect(config.contractKw).toBeGreaterThan(config.threshold!);
     expect(config.stages.map(({ alarmLevel }) => alarmLevel)).toEqual([
       '提示',
       '一般',
@@ -89,8 +89,33 @@ describe('預設與驗證', () => {
     );
   });
 
-  it('沒有儲存過時讀到預設', () => {
-    expect(loadLoadShedding().stageCount).toBe(3);
+  it('卸載延遲至少 60 秒，沒有填的數值要提醒', () => {
+    expect(problemsOf({ ...ready(), delaySec: 59 }, known)).toContain(
+      '卸載延遲至少 60 秒。',
+    );
+    expect(problemsOf({ ...ready(), delaySec: 60 }, known)).toEqual([]);
+    expect(problemsOf({ ...ready(), contractKw: null }, known)).toContain(
+      '契約容量須大於 0。',
+    );
+    expect(problemsOf({ ...ready(), restoreDelaySec: null }, known)).toContain(
+      '請填復歸延遲，且不可為負。',
+    );
+  });
+
+  it('有多個啟停點又分不出來時要指定；指定後即可', () => {
+    const switches = [{ equipmentId: 'e2', name: '泵浦', ambiguous: true }];
+    expect(problemsOf(ready(), { ...known, switches })).toEqual([
+      '第 2 階段：請指定「泵浦」的啟停點。',
+    ]);
+    const chosen = chooseSwitch(ready(), 1, 'e2', 'p9');
+    expect(problemsOf(chosen, { ...known, switches })).toEqual([]);
+    // 移到其他階段時一併帶走，移除設備時一併清掉
+    expect(assignEquipment(chosen, 0, 'e2').stages[0].switchPoints).toEqual({
+      e2: 'p9',
+    });
+    expect(unassignEquipment(chosen, 1, 'e2').stages[1].switchPoints).toEqual(
+      {},
+    );
   });
 });
 

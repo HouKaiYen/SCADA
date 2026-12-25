@@ -29,10 +29,6 @@ export const sumItems: readonly { key: SumKey; label: string }[] = [
   { key: 'energy', label: '累計電量' },
 ];
 
-const prefix = 'virtual:';
-
-export const virtualEquipmentId = (id: string) => `${prefix}${id}`;
-
 /** 儲存前的檢查；回傳每個問題的文字。 */
 export function virtualProblems(
   list: readonly VirtualMeter[],
@@ -101,7 +97,7 @@ export function virtualCard(
     });
   return {
     equipment: {
-      id: virtualEquipmentId(meter.id),
+      id: meter.id,
       name: meter.name,
       subsystemId: 'energy',
       pageId: '',

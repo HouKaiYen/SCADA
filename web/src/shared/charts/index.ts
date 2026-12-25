@@ -10,4 +10,3 @@ export {
   type TrendSample,
   type TrendSeries,
 } from './TrendChart';
-export { liveIntervalMs, useLiveNow } from './use-live-now';
