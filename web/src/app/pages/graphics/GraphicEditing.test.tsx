@@ -1,0 +1,166 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+import { MemoryRouter } from 'react-router';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+import { sessionQuery } from '@/features/auth';
+import { equipmentQuery } from '@/features/equipment';
+import { siteQuery } from '@/features/site';
+import { GraphicPage } from './GraphicPages';
+
+const saved: unknown[] = [];
+let fail = false;
+const plan = { id: 'p1', name: '平面圖', width: 1515, height: 1080 };
+const layout = (version: number) => ({ version, positions: [], lights: [] });
+const server = setupServer(
+  http.get('*/api/site/configuration', () =>
+    HttpResponse.json({
+      revision: 1,
+      plans: [plan],
+      pages: [
+        { id: 'f1', name: '1F', planId: 'p1', kind: 'plan' },
+        { id: 'f2', name: '2F', planId: 'p1', kind: 'plan' },
+      ],
+      subsystems: [{ id: 'hvac', enabled: true, pageIds: ['f1', 'f2'] }],
+    }),
+  ),
+  http.get('*/api/equipment', () => HttpResponse.json([])),
+  http.get('*/api/screens/:screen/snapshot', ({ params }) =>
+    HttpResponse.json({
+      screen: params.screen,
+      equipment: [],
+      samples: [],
+      arming: [],
+    }),
+  ),
+  http.get('*/api/subsystem-graphics/hvac/pages/:page', () =>
+    HttpResponse.json(layout(1)),
+  ),
+  http.put('*/api/subsystem-graphics/hvac/pages/:page', async () =>
+    HttpResponse.json(layout(2)),
+  ),
+  http.get('*/api/subsystem-graphics/hvac/settings', () =>
+    HttpResponse.json({ revision: 1, markerSize: 24, showLabels: false }),
+  ),
+  http.put('*/api/subsystem-graphics/hvac/settings', async ({ request }) => {
+    if (fail) return HttpResponse.json({}, { status: 500 });
+    saved.push(await request.json());
+    return HttpResponse.json({ revision: 2, markerSize: 24, showLabels: true });
+  }),
+  http.get('*/api/subsystem-graphics/locks', () => HttpResponse.json([])),
+  http.put('*/api/subsystem-graphics/hvac/pages/:page/lock', () =>
+    HttpResponse.json({}),
+  ),
+  http.delete(
+    '*/api/subsystem-graphics/hvac/pages/:page/lock',
+    () => new HttpResponse(null, { status: 204 }),
+  ),
+  http.get('*/api/alarm-groups', () =>
+    HttpResponse.json({ revision: 0, groups: [] }),
+  ),
+  http.get('*/api/alarms', () => HttpResponse.json([])),
+  http.get('*/api/capabilities', () => HttpResponse.json([])),
+);
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeEach(() => {
+  fail = false;
+  saved.length = 0;
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+afterAll(() => server.close());
+
+async function open() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  client.setQueryData(sessionQuery.queryKey, {
+    username: 'engineer',
+    canControl: true,
+    canEngineer: true,
+    viewableSubsystems: null,
+  } as never);
+  await client.fetchQuery(siteQuery);
+  await client.fetchQuery(equipmentQuery);
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <GraphicPage
+          subsystem={{ id: 'hvac', name: '空調' } as never}
+          editing
+        />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  await screen.findByRole('heading', { name: '圖控編輯' });
+}
+
+const labels = () =>
+  screen.getByRole('checkbox', { name: '在標記下方顯示設備名稱' });
+const save = () => screen.getByRole('button', { name: '儲存圖控' });
+
+it('修改後可儲存並顯示已儲存', async () => {
+  await open();
+  expect(save()).toHaveProperty('disabled', true);
+  expect(
+    screen.getByRole('button', { name: '恢復本頁預設位置' }),
+  ).toHaveProperty('disabled', true);
+
+  fireEvent.click(labels());
+  expect(screen.getByText('有未儲存的變更。')).toBeTruthy();
+  fireEvent.click(save());
+
+  expect(
+    await screen.findByText('已儲存，監控圖控重新載入後更新。'),
+  ).toBeTruthy();
+  expect(saved).toHaveLength(1);
+  expect(save()).toHaveProperty('disabled', true);
+});
+
+it('儲存失敗顯示原因，可重新讀取', async () => {
+  fail = true;
+  await open();
+  fireEvent.click(labels());
+  fireEvent.click(save());
+
+  await screen.findByRole('alert');
+  fireEvent.click(screen.getByRole('button', { name: '重新讀取' }));
+
+  await vi.waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  expect(save()).toHaveProperty('disabled', true);
+});
+
+it('有未儲存變更時切換頁面先確認', async () => {
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  await open();
+  fireEvent.click(labels());
+
+  fireEvent.click(screen.getByRole('button', { name: /2F/ }));
+  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(screen.getByText('有未儲存的變更。')).toBeTruthy();
+
+  confirm.mockReturnValue(true);
+  fireEvent.click(screen.getByRole('button', { name: /2F/ }));
+  expect(screen.queryByText('有未儲存的變更。')).toBeNull();
+  expect(labels()).toHaveProperty('checked', false);
+});
