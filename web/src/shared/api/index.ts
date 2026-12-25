@@ -3,6 +3,7 @@ export {
   clientId,
   createApiClient,
   loginUrl,
+  onLockRejected,
   onSessionExpired,
   onUnauthorized,
   send,
