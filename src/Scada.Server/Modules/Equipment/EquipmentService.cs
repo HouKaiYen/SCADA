@@ -16,6 +16,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
 {
     private const int MaxNameLength = 160;
     private const int MaxIconLength = 64;
+    private const string FireSubsystem = "fire";
 
     internal sealed record Create(Guid? Id, string? Name, string? SubsystemId, Guid? PageId, string? Icon = null,
         bool ShowBesidePlan = false, bool FirePanel = false, AlarmTarget? AlarmTarget = null,
@@ -53,7 +54,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         }
 
         string name = input.Name?.Trim() ?? "";
-        ValidationFailure rejected = await ValidateAsync(name, input.SubsystemId, input.PageId, input.Icon, token);
+        ValidationFailure rejected = await ValidateAsync(name, input.SubsystemId, input.PageId, input.FirePanel, input.Icon, token);
         if (rejected.HasErrors)
         {
             return OperationResult.Rejected(rejected);
@@ -99,7 +100,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         }
 
         string name = input.Name?.Trim() ?? "";
-        ValidationFailure rejected = await ValidateAsync(name, input.SubsystemId, input.PageId, input.Icon, token);
+        ValidationFailure rejected = await ValidateAsync(name, input.SubsystemId, input.PageId, input.FirePanel, input.Icon, token);
         if (rejected.HasErrors)
         {
             return OperationResult.Rejected(rejected);
@@ -188,8 +189,8 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
     private static Guid? PageOf(string? subsystemId, Guid? pageId) =>
         subsystemId is not null && SiteConfigurationService.UsesPages(subsystemId) ? pageId : null;
 
-    private async Task<ValidationFailure> ValidateAsync(string name, string? subsystemId, Guid? pageId, string? icon,
-        CancellationToken token)
+    private async Task<ValidationFailure> ValidateAsync(string name, string? subsystemId, Guid? pageId, bool firePanel,
+        string? icon, CancellationToken token)
     {
         List<Error> errors = [];
         ValidationFailure failure = new() { Details = errors };
@@ -227,6 +228,14 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
             if (pageId is Guid given && given != Guid.Empty)
             {
                 Reject("pageNotConfigured", "pageId", "此子系統不使用頁面");
+            }
+        }
+        else if (pageId is null || pageId == Guid.Empty)
+        {
+            // 受信總機以點位或警報群組放上點位總表，不放在平面圖
+            if (!(firePanel && subsystem.Id == FireSubsystem))
+            {
+                Reject("pageNotConfigured", "pageId", "請選擇設備所在的平面圖頁");
             }
         }
         else if (pageId is not Guid page || !await database.Set<SiteSubsystemPage>()

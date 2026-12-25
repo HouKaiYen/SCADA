@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { firePanelTypes } from '../model/fire-panel';
 import type { Equipment, EquipmentData, MeterKind } from '../model/equipment';
 import {
@@ -47,8 +48,9 @@ export function NewEquipmentDialog({
   const isMeter = subsystemId === energySubsystem;
   const isFire = subsystemId === 'fire';
   const [fireType, setFireType] = useState('equipment');
-  // 能源管理沒有平面圖頁面，不選頁面
-  const validFloor = isMeter || pages.some((item) => item.id === pageId);
+  // 能源管理的設備與受信總機不放在平面圖，不選頁面
+  const offPlan = isMeter || (isFire && fireType === 'panel');
+  const validFloor = offPlan || pages.some((item) => item.id === pageId);
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -70,7 +72,7 @@ export function NewEquipmentDialog({
             onCreate({
               name: name.trim(),
               subsystemId,
-              pageId: isMeter ? '' : pageId,
+              pageId: offPlan ? '' : pageId,
               ...(isMeter && { meter: { kind: meterKind, moduleId } }),
               ...(isFire && { firePanel: fireType === 'panel' }),
             });
@@ -90,7 +92,7 @@ export function NewEquipmentDialog({
             }}
           />
         </label>
-        {!isMeter && (
+        {!offPlan && (
           <label>
             頁面
             <select
@@ -98,7 +100,7 @@ export function NewEquipmentDialog({
               onChange={(event) => setFloorId(event.target.value)}
             >
               {pages.length === 0 && (
-                <option value="">此子系統尚未配置頁面</option>
+                <option value="">（沒有可選的平面圖頁）</option>
               )}
               {[...pages].reverse().map((item) => (
                 <option key={item.id} value={item.id}>
@@ -107,6 +109,12 @@ export function NewEquipmentDialog({
               ))}
             </select>
           </label>
+        )}
+        {!offPlan && pages.length === 0 && (
+          <p className="hint">
+            此子系統沒有平面圖頁，設備不能只放在點位總表。請先配置一個平面圖頁，不必上傳圖面。{' '}
+            <Link to="/engineering?step=pages">前往「子系統及頁面」</Link>
+          </p>
         )}
         {isFire && (
           <>
@@ -125,7 +133,7 @@ export function NewEquipmentDialog({
             </label>
             <p className="hint">
               {fireType === 'panel'
-                ? '不放在平面圖；在「警報」將點位建立成群組後，可放上消防的點位總表。'
+                ? '不放在平面圖，不必選頁面；可將點位或警報群組放上消防的點位總表。'
                 : '顯示在消防的設備平面圖，與給排水、電力等設備相同。'}
             </p>
           </>

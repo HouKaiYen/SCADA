@@ -445,6 +445,13 @@ export function EquipmentSection({
                           updateEquipment({ pageId: event.target.value })
                         }
                       >
+                        {(isFirePanel(equipment) || !equipment.pageId) && (
+                          <option value="">
+                            {isFirePanel(equipment)
+                              ? '（不放在平面圖）'
+                              : '（請選擇）'}
+                          </option>
+                        )}
                         {[...site.pagesOf(equipment.subsystemId)]
                           .reverse()
                           .map((item) => (
@@ -541,6 +548,11 @@ export function EquipmentSection({
                           onChange={(event) =>
                             updateEquipment({
                               firePanel: event.target.value === 'panel',
+                              // 改成一般設備時需要平面圖頁
+                              ...(event.target.value !== 'panel' &&
+                                !equipment.pageId && {
+                                  pageId: site.pagesOf('fire')[0]?.id ?? '',
+                                }),
                             })
                           }
                         >
