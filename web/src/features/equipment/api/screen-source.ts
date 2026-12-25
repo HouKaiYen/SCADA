@@ -162,15 +162,18 @@ export function toReadingChanges(
 }
 
 /** 讀取子系統頁面的監控快照；沒有查看權限時為 ForbiddenError。 */
-export async function loadPageScreen(
+export const loadPageScreen = (
   subsystemId: string,
   pageId: string,
   client: Client = api,
-) {
+) => loadScreen(`page:${subsystemId}:${pageId}`, client);
+
+/** 讀取一個畫面的監控快照（子系統頁面、電表頁或水表頁）。 */
+export async function loadScreen(screen: string, client: Client = api) {
   return toScreenSnapshot(
     await send(
       client.GET('/api/screens/{screen}/snapshot', {
-        params: { path: { screen: `page:${subsystemId}:${pageId}` } },
+        params: { path: { screen } },
       }),
     ),
   );

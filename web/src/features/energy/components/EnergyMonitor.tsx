@@ -6,6 +6,8 @@ import {
   meterKindNames,
   siteInfo,
 } from '@/features/equipment';
+import { LoadError, LoadingBlock } from '@/shared/ui';
+import { useMeterScreen } from '../hooks/use-meter-screen';
 import type { EnergySettings } from '../api/energy-store';
 import { orderCards } from '../model/card-order';
 import { AnalysisViews, useAnalysisView } from './AnalysisViews';
@@ -33,9 +35,23 @@ type Open = {
 
 /** 監控區：「設備與點位」建立的表各一張卡片，電表與水表分頁。 */
 export function EnergyMonitor({ kind }: { kind: MeterKind }) {
+  const screen = useMeterScreen(kind);
+  const what = `${meterKindNames[kind]}讀值`;
+  if (!screen.data)
+    return screen.isError ? (
+      <LoadError
+        what={what}
+        error={screen.error}
+        onRetry={() => void screen.refetch()}
+      />
+    ) : (
+      <LoadingBlock what={what} minHeight={200} />
+    );
   return (
     <EnergyGate>
-      {(settings) => <Monitor kind={kind} settings={settings} />}
+      {(settings) => (
+        <Monitor kind={kind} settings={settings} loadedAt={screen.data} />
+      )}
     </EnergyGate>
   );
 }
@@ -43,11 +59,17 @@ export function EnergyMonitor({ kind }: { kind: MeterKind }) {
 function Monitor({
   kind,
   settings,
+  loadedAt,
 }: {
   kind: MeterKind;
   settings: EnergySettings;
+  /** 快照讀取的時間；重新讀取後設備與設定可能已改變 */
+  loadedAt: number;
 }) {
-  const [data] = useState(loadEquipmentData);
+  const data = useMemo(() => {
+    void loadedAt;
+    return loadEquipmentData();
+  }, [loadedAt]);
   const cards = orderCards(
     meterCards(data, liveReadings, kind),
     settings.orders[kind].equipmentIds,
@@ -76,7 +98,9 @@ function Monitor({
     <div className="energy">
       <div className="energy__toolbar">
         <EnergyPages base="/monitoring/subsystems/energy" current={kind} />
-        {view === 'cards' && <span>點卡片查看歷史趨勢 · 目前為示範數據</span>}
+        {view === 'cards' && (
+          <span>點卡片查看歷史趨勢 · 趨勢圖目前為示範數據</span>
+        )}
       </div>
       <AnalysisViews kind={kind} current={view} onChange={setView} />
       {view !== 'cards' ? (
