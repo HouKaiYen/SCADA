@@ -16,6 +16,7 @@ internal sealed class AuditTargetNames(IEnumerable<IAuditTargetNameSource> sourc
         ["modbus-connection"] = "Modbus 連線",
         ["modbus-module"] = "Modbus 模組",
         ["modbus-address"] = "Modbus 位址",
+        ["device-imports"] = "設備匯入",
         ["graphic-page"] = "圖控頁面",
         ["graphic-pages"] = "全部圖控頁面",
         ["graphic-settings"] = "圖控設定",

@@ -11,7 +11,7 @@
 
 ## 3. 匯入 API
 
-- [ ] 3.1 `POST /api/acquisition/device-imports`（建立預覽）與 `PATCH /api/acquisition/device-imports/{id}`（`{status: "applied"}` 套用）：套用時單一交易建立連線、模組（帶區塊大小）、位址、設備與點位並發布，沿用既有驗證，失敗整批回滾並回傳全部問題；稽核。新增 `web/tests/api/device-import.mjs` 驗證規格「匯入設備」情境、操作員 403、額度不足時資料不變。
+- [x] 3.1 `POST /api/acquisition/device-imports`（建立預覽）與 `PATCH /api/acquisition/device-imports/{id}`（`{status: "applied"}` 套用）：套用時單一交易建立連線、模組（帶區塊大小）、位址、設備與點位並發布，沿用既有驗證，失敗整批回滾並回傳全部問題；稽核。新增 `web/tests/api/device-import.mjs` 驗證規格「匯入設備」情境、操作員 403、匯入失敗時資料不變。BACnet 匯入待 `add-bacnet-objects` 4.1；點位額度檢查延後。
 
 ## 4. 串接與驗收
 

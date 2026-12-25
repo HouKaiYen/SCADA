@@ -154,7 +154,7 @@ internal static class EquipmentPointPlanner
 
     private static Resolution Failed(string code, string field) => new(null, [new Problem(null, code, field)]);
 
-    private static int WordCount(RegisterFormat? format) => format switch
+    internal static int WordCount(RegisterFormat? format) => format switch
     {
         RegisterFormat.UInt32 or RegisterFormat.Int32 or RegisterFormat.Float32 or RegisterFormat.Bcd32 => 2,
         RegisterFormat.UInt64 or RegisterFormat.Int64 or RegisterFormat.Float64 => 4,

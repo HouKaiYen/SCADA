@@ -318,6 +318,86 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/acquisition/device-imports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['DeviceImportInput'];
+          'text/json': components['schemas']['DeviceImportInput'];
+          'application/*+json': components['schemas']['DeviceImportInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/acquisition/device-imports/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['DeviceImportControllerImportPatch'];
+          'text/json': components['schemas']['DeviceImportControllerImportPatch'];
+          'application/*+json': components['schemas']['DeviceImportControllerImportPatch'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    trace?: never;
+  };
   '/api/acquisition/modules/{id}': {
     parameters: {
       query?: never;
@@ -5470,6 +5550,18 @@ export interface components {
       /** Format: uuid */
       pointId: string;
     };
+    DeviceImportControllerImportPatch: {
+      status: null | string;
+    };
+    DeviceImportInput: {
+      connection: null | components['schemas']['ImportConnection'];
+      module: null | components['schemas']['ImportModule'];
+      /** Format: int32 */
+      registerBlock: null | number | string;
+      /** Format: int32 */
+      coilBlock: null | number | string;
+      equipment: null | components['schemas']['ImportEquipment'][];
+    };
     DimmerInput: {
       mode: null | string;
       /** Format: uuid */
@@ -5553,6 +5645,39 @@ export interface components {
     };
     /** Format: binary */
     IFormFile: string;
+    ImportConnection: {
+      /** Format: uuid */
+      id: null | string;
+      host: null | string;
+      /** Format: int32 */
+      port: null | number | string;
+    };
+    ImportEquipment: {
+      name: null | string;
+      subsystemId: null | string;
+      /** Format: uuid */
+      pageId: null | string;
+      icon: null | string;
+      meter: null | components['schemas']['ImportMeter'];
+      points: null | components['schemas']['ImportPoint'][];
+    };
+    ImportMeter: {
+      kind: null | string;
+    };
+    ImportModule: {
+      /** Format: uuid */
+      id: null | string;
+      /** Format: int32 */
+      unitId: null | number | string;
+      name: null | string;
+    };
+    ImportPoint: {
+      area: null | string;
+      /** Format: int32 */
+      offset: number | string;
+      meterItem: null | string;
+      settings: null | components['schemas']['PointInput'];
+    };
     InterlockPreviewInput: {
       definition: null | components['schemas']['JsonElement'];
       points: null | {
@@ -5636,6 +5761,10 @@ export interface components {
       unitId: null | number | string;
       /** Format: uuid */
       id?: null | string;
+      /** Format: int32 */
+      registerBlock?: null | number | string;
+      /** Format: int32 */
+      coilBlock?: null | number | string;
     };
     ModbusConfigurationServiceNoteInput: {
       note: null | string;
