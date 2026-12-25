@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { energyContext } from './energy-context.mjs';
+import { roleBody } from './role-fixtures.mjs';
 
 // 規格 energy-management「可配置卸載與復歸模擬」：共用門檻、各階段設定、遷移後的歷史批次與重播。
 export async function verifyDemandConfiguration(client, url, administrator) {
@@ -39,7 +40,7 @@ export async function verifyDemandConfiguration(client, url, administrator) {
     // 檢查規則：拒絕時指出欄位
     for (const [broken, field] of [
       [{ thresholdKw: 600 }, 'thresholdKw'], [{ contractKw: 0 }, 'contractKw'], [{ restoreBelowKw: 450 }, 'restoreBelowKw'],
-      [{ delaySec: -1 }, 'delaySec'], [{ restoreDelaySec: null }, 'restoreDelaySec'], [{ sourceId: null }, 'sourceId'],
+      [{ delaySec: 59 }, 'delaySec'], [{ restoreDelaySec: null }, 'restoreDelaySec'], [{ sourceId: null }, 'sourceId'],
       [{ sourceId: water }, 'sourceId'], [{ sourceId: crypto.randomUUID() }, 'sourceId'], [{ stageCount: 4 }, 'stageCount'],
       [{ stages: [stage([], 30), stage([devices[1]], 40), stage([devices[2]], 50)] }, 'stages[0].deviceIds'],
       [{ stages: [stage([devices[0]], 30), stage([devices[0]], 40), stage([devices[2]], 50)] }, 'stages[1].deviceIds'],
@@ -131,6 +132,40 @@ export async function verifyDemandConfiguration(client, url, administrator) {
     const inUse = await ok(await send('DELETE', `/api/virtual-meters/${virtualMeter}?revision=1`), 409);
     assert.equal(inUse.code, 'inUse', JSON.stringify(inUse));
     assert.match(inUse.detail ?? inUse.title, /需量卸載/);
+
+    // 實體電表當作來源時也不可刪除；改用其他來源後才能刪
+    saved = await ok(await save({ ...settings, revision: 4, sourceId: meter }));
+    const meterInUse = await ok(await send('DELETE', `/api/equipment/${meter}`), 409);
+    assert.equal(meterInUse.code, 'inUse', JSON.stringify(meterInUse));
+    assert.match(meterInUse.detail ?? meterInUse.title, /需量卸載/);
+    assert.equal((await read(`${root}/settings`)).sourceId, meter);
+
+    // 「開關需量卸載連動」只能啟用與停用
+    const toggle = (body, cookie) => send('PATCH', `${root}/settings`, body, cookie);
+    const switcher = await createUser('ds-switcher', [{ id: 'energy', actions: ['view'] }]);
+    await status(403, await toggle({ revision: 5, enabled: false }, switcher));
+    await status(200, await send('PUT', '/api/roles/ds-switcher-role', roleBody('ds-switcher',
+      { subsystems: [{ id: 'energy', actions: ['view'] }], switches: ['loadSheddingSwitch'] })));
+    await status(403, await toggle({ revision: 5, enabled: false }, viewer));
+    await status(401, await toggle({ revision: 5, enabled: false }, ''));
+    await status(400, await toggle({ revision: 5 }, switcher));
+    await status(409, await toggle({ revision: 4, enabled: false }, switcher));
+    saved = await ok(await toggle({ revision: 5, enabled: false }, switcher));
+    assert.deepEqual([saved.revision, saved.enabled, saved.thresholdKw], [6, false, 450]);
+    await status(403, await save({ ...settings, revision: 6 }, switcher));
+    // 待確認的舊設定要先由工程人員儲存過才能啟用
+    await client.query('UPDATE scada_demand_shedding_settings SET needs_review = true');
+    await status(400, await toggle({ revision: 6, enabled: true }, switcher));
+    await client.query('UPDATE scada_demand_shedding_settings SET needs_review = false, contract_kw = NULL');
+    assert.ok((await ok(await toggle({ revision: 6, enabled: true }, switcher), 400)).errors.contractKw);
+    await client.query('UPDATE scada_demand_shedding_settings SET contract_kw = 500');
+    saved = await ok(await toggle({ revision: 6, enabled: true }, switcher));
+    assert.deepEqual([saved.revision, saved.enabled], [7, true]);
+    for (const operation of ['enable', 'disable']) {
+      const { rows: [entry] } = await client.query(
+        'SELECT count(*)::int AS count FROM scada_audit_events WHERE "Operation" = $1', [`energy.demand-shedding-${operation}`]);
+      assert.ok(entry.count >= 1, operation);
+    }
 
     // 儲存與重播都不對設備下命令，儲存記入設定變更
     assert.equal(await commands(), originalCommands);

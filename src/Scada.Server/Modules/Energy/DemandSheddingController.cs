@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Api;
 using Scada.Server.Modules.Accounts;
+using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Audit;
 
 namespace Scada.Server.Modules.Energy;
@@ -10,7 +11,7 @@ namespace Scada.Server.Modules.Energy;
 [Route("api/energy/demand-shedding")]
 [Authorize]
 internal sealed class DemandSheddingController(DemandSheddingSettingsService settings, DemandSimulationHistory history,
-    DemandSheddingState state) : ControllerBase
+    DemandSheddingState state, ILoadSwitches switches, RoleAccess access) : ControllerBase
 {
     private const int MaxReadings = 10000;
     private const int MaxReadingDevices = 100000;
@@ -32,6 +33,30 @@ internal sealed class DemandSheddingController(DemandSheddingSettingsService set
     public Task<IResult> SaveSettingsAsync([FromBody] DemandSettingsInput input, CancellationToken token)
     {
         return settings.SaveAsync(input, token).ToHttpAsync();
+    }
+
+    /// <summary>啟用或停用；依角色的「開關需量卸載連動」授權，不需要工程權限。</summary>
+    [HttpPatch("settings")]
+    [AuditedOperation("energy.demand-shedding-settings")]
+    public async Task<IResult> SwitchAsync([FromBody] DemandSwitchInput input, CancellationToken token)
+    {
+        if (input.Enabled is { } enabled)
+        {
+            HttpContext.Items[AuditedOperationAttribute.RuntimeOperationKey] =
+                enabled ? "energy.demand-shedding-enable" : "energy.demand-shedding-disable";
+        }
+
+        return await access.CanSwitchAsync(User, RoleActions.LoadSheddingSwitch, token)
+            ? await settings.SwitchAsync(input, token).ToHttpAsync()
+            : Results.StatusCode(StatusCodes.Status403Forbidden);
+    }
+
+    /// <summary>設備可用的啟停點；pointId 為系統判斷的結果，null 代表需要指定。</summary>
+    [HttpGet("load-switches")]
+    [Authorize(Policy = AccountsModule.Import)]
+    public async Task<IResult> ListLoadSwitchesAsync([FromQuery] Guid[] equipmentId, CancellationToken token)
+    {
+        return Results.Ok(await switches.ReadAsync([.. equipmentId.Distinct().Select(id => new LoadChoice(id, null))], token));
     }
 
     [HttpGet("state")]
@@ -99,7 +124,7 @@ internal sealed class DemandSheddingController(DemandSheddingSettingsService set
             DemandSettingsView saved = await settings.ReadAsync(token);
             stageCount = saved.StageCount;
             limits = saved.Enabled ? saved.Limits() : null;
-            stages = [.. saved.ActiveStages()];
+            stages = [.. saved.Stages.Take(stageCount)];
             if (limits is null)
             {
                 failure.Add("settings", "需量卸載尚未啟用，請附上要試算的設定");

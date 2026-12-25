@@ -32,10 +32,11 @@ internal sealed class DemandSheddingExecution(ScadaDbContext database, IEquipmen
         }
     }
 
-    public async Task ShedAsync(DemandSettingsView settings, int stage, double demand, CancellationToken token)
+    public async Task ShedAsync(DemandSettingsView settings, int stage, double demand, DateTimeOffset at,
+        CancellationToken token)
     {
-        IReadOnlyList<LoadSwitch> loads = await switches.ReadAsync(settings.Stages[stage - 1].DeviceIds!, token);
-        DemandSheddingEvent occurrence = NewEvent(stage, DemandSheddingSimulation.Shed, demand);
+        IReadOnlyList<LoadSwitch> loads = await switches.ReadAsync(settings.Stages[stage - 1].Loads(), token);
+        DemandSheddingEvent occurrence = NewEvent(stage, DemandSheddingSimulation.Shed, demand, at);
         List<DemandSheddingCommand> commands = [.. loads.Select((load, position) =>
         {
             (string result, string? reason) = load switch
@@ -65,7 +66,7 @@ internal sealed class DemandSheddingExecution(ScadaDbContext database, IEquipmen
     }
 
     /// <summary>只恢復由本功能停止、之後沒有被改動過的設備。</summary>
-    public async Task RestoreAsync(int stage, double demand, CancellationToken token)
+    public async Task RestoreAsync(int stage, double demand, DateTimeOffset at, CancellationToken token)
     {
         DemandSheddingActiveStage active = await database.Set<DemandSheddingActiveStage>()
             .SingleAsync(item => item.Stage == stage, token);
@@ -73,9 +74,9 @@ internal sealed class DemandSheddingExecution(ScadaDbContext database, IEquipmen
             .SingleAsync(item => item.Id == active.EventId, token);
         List<DemandSheddingCommand> stops = await database.Set<DemandSheddingCommand>().AsNoTracking()
             .Where(item => item.EventId == shed.Id).OrderBy(item => item.Position).ToListAsync(token);
-        Dictionary<Guid, LoadSwitch> current = (await switches.ReadAsync([.. stops.Select(item => item.EquipmentId)], token))
+        Dictionary<Guid, LoadSwitch> current = (await switches.ReadAsync([.. stops.Select(item => new LoadChoice(item.EquipmentId, item.PointId))], token))
             .ToDictionary(item => item.EquipmentId);
-        DemandSheddingEvent occurrence = NewEvent(stage, DemandSheddingSimulation.Restore, demand);
+        DemandSheddingEvent occurrence = NewEvent(stage, DemandSheddingSimulation.Restore, demand, at);
         List<DemandSheddingCommand> commands = [];
         foreach (DemandSheddingCommand stop in stops)
         {
@@ -98,6 +99,43 @@ internal sealed class DemandSheddingExecution(ScadaDbContext database, IEquipmen
         await database.SaveChangesAsync(token);
         await alarms.RecoverAsync(stage, token);
         await SendAsync(commands, 1, stage, token);
+    }
+
+    /// <summary>停用時結束所有已卸載的階段：不下命令，設備維持現狀，之後不再接續。</summary>
+    public async Task EndAsync(CancellationToken token)
+    {
+        List<DemandSheddingActiveStage> ended = await database.Set<DemandSheddingActiveStage>()
+            .OrderByDescending(item => item.Stage).ToListAsync(token);
+        if (ended.Count == 0)
+        {
+            return;
+        }
+
+        Guid[] events = [.. ended.Select(item => item.EventId)];
+        ILookup<Guid, DemandSheddingCommand> stops = (await database.Set<DemandSheddingCommand>().AsNoTracking()
+            .Where(item => events.Contains(item.EventId)).ToListAsync(token)).ToLookup(item => item.EventId);
+        foreach (DemandSheddingActiveStage active in ended)
+        {
+            DemandSheddingEvent occurrence = NewEvent(active.Stage, DemandSheddingSimulation.End, null, clock.GetUtcNow());
+            database.Add(occurrence);
+            database.AddRange(stops[active.EventId].Select(stop => new DemandSheddingCommand
+            {
+                EventId = occurrence.Id,
+                EquipmentId = stop.EquipmentId,
+                EquipmentName = stop.EquipmentName,
+                Position = stop.Position,
+                PointId = stop.PointId,
+                Result = DemandSheddingCommand.Skipped,
+                Reason = "需量卸載已停用，維持現狀"
+            }));
+            database.Remove(active);
+        }
+
+        await database.SaveChangesAsync(token);
+        foreach (DemandSheddingActiveStage active in ended)
+        {
+            await alarms.RecoverAsync(active.Stage, token);
+        }
     }
 
     /// <summary>不復歸的原因；null 代表要恢復運轉。</summary>
@@ -133,9 +171,10 @@ internal sealed class DemandSheddingExecution(ScadaDbContext database, IEquipmen
         return current.PointId == point && current.IsOn == true ? "設備已在運轉" : null;
     }
 
-    private DemandSheddingEvent NewEvent(int stage, string direction, double demand)
+    /// <summary>at 為判斷當下的時間，事件間隔才會與設定的延遲一致。</summary>
+    private static DemandSheddingEvent NewEvent(int stage, string direction, double? demand, DateTimeOffset at)
     {
-        DateTime now = clock.GetUtcNow().UtcDateTime;
+        DateTime now = at.UtcDateTime;
         return new DemandSheddingEvent
         {
             Id = Guid.NewGuid(),

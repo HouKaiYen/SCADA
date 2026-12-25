@@ -7,7 +7,7 @@ internal sealed class DemandSheddingEvent
     public int Stage { get; init; }
     public required string Direction { get; init; }
     public DateTime OccurredAt { get; init; }
-    public double DemandKw { get; init; }
+    public double? DemandKw { get; init; }
 }
 
 /// <summary>卸載或復歸對一台設備的處理；送出前先以 pending 保存，重新啟動後不重送。</summary>

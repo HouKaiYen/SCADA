@@ -1730,6 +1730,41 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/energy/demand-shedding/load-switches': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: {
+          equipmentId?: string[];
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/energy/demand-shedding/previews': {
     parameters: {
       query?: never;
@@ -1913,7 +1948,30 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    patch?: never;
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['DemandSwitchInput'];
+          'text/json': components['schemas']['DemandSwitchInput'];
+          'application/*+json': components['schemas']['DemandSwitchInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
     trace?: never;
   };
   '/api/energy/demand-shedding/state': {
@@ -4973,6 +5031,18 @@ export interface components {
       estimatedKw: null | number | string;
       alarmLevel: null | string;
       alarmText: null | string;
+      switchPoints?: null | components['schemas']['DemandSwitchPoint'][];
+    };
+    DemandSwitchInput: {
+      /** Format: int32 */
+      revision: number | string;
+      enabled: null | boolean;
+    };
+    DemandSwitchPoint: {
+      /** Format: uuid */
+      equipmentId: string;
+      /** Format: uuid */
+      pointId: string;
     };
     DimmerInput: {
       mode: null | string;

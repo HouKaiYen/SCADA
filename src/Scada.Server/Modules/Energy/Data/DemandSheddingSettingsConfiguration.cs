@@ -30,7 +30,7 @@ internal sealed class DemandSheddingSettingsConfiguration : IEntityTypeConfigura
         entity.Property(item => item.RestoreDelaySec).HasColumnName("restore_delay_sec").HasComment("共用復歸延遲（秒）");
         entity.Property(item => item.NeedsReview).HasColumnName("needs_review").HasComment("由舊版設定遷移，待工程人員確認");
         entity.HasOne<EquipmentItem>().WithMany().HasForeignKey(item => item.SourceEquipmentId)
-            .OnDelete(DeleteBehavior.SetNull).HasConstraintName("fk_demand_shedding_settings_equipment");
+            .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_demand_shedding_settings_equipment");
         entity.HasOne<VirtualMeter>().WithMany().HasForeignKey(item => item.SourceVirtualMeterId)
             .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_demand_shedding_settings_virtual_meter");
     }
@@ -63,6 +63,9 @@ internal sealed class DemandSheddingDeviceConfiguration : IEntityTypeConfigurati
         entity.Property(item => item.EquipmentId).HasColumnName("equipment_id").ValueGeneratedNever().HasComment("設備識別碼");
         entity.Property(item => item.Stage).HasColumnName("stage").HasComment("所屬階段");
         entity.Property(item => item.Position).HasColumnName("position").HasComment("階段內的顯示順序");
+        entity.Property(item => item.SwitchPointId).HasColumnName("switch_point_id").HasComment("指定的啟停點位；空值代表自動判斷");
+        entity.HasOne<EquipmentPoint>().WithMany().HasForeignKey(item => item.SwitchPointId)
+            .OnDelete(DeleteBehavior.SetNull).HasConstraintName("fk_demand_shedding_devices_switch_point");
         entity.HasOne<DemandSheddingStage>().WithMany().HasForeignKey(item => item.Stage)
             .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_demand_shedding_devices_stage");
         entity.HasOne<EquipmentItem>().WithMany().HasForeignKey(item => item.EquipmentId)

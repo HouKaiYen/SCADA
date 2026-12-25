@@ -43,29 +43,31 @@ internal static class DemandSheddingSimulation
     public const string Shed = "shed";
     public const string Restore = "restore";
 
+    /// <summary>停用時結束卸載，設備維持現狀；只出現在實際執行的事件。</summary>
+    public const string End = "end";
+
     /// <summary>
-    /// 依目前的實際需量（已反映卸載的部分）決定下一步，一次最多一個階段。階段由 1 起算，estimatedKw 的長度即設定的階段數；
-    /// 超出階段數的已卸載階段（改成較少階段時）不處理。讀不到需量時計時歸零。
+    /// 依目前的實際需量（已反映卸載的部分）決定下一步，一次最多一個階段。階段由 1 起算，只卸載 stageCount 以內的階段；
+    /// 超出的已卸載階段（改成較少階段時）仍依復歸條件復歸。讀不到需量時計時歸零。
     /// </summary>
     public static (DemandTimers Next, DemandAction Action, int Stage) Step(DemandLimits limits,
-        IReadOnlyList<double> estimatedKw, IReadOnlySet<int> shed, DemandTimers timers, DateTimeOffset at, double? kilowatts)
+        IReadOnlyList<double> estimatedKw, int stageCount, IReadOnlySet<int> shed, DemandTimers timers, DateTimeOffset at, double? kilowatts)
     {
         if (kilowatts is not double demand || !double.IsFinite(demand))
         {
             return (default, DemandAction.None, 0);
         }
 
-        int[] stages = [.. Enumerable.Range(1, estimatedKw.Count)];
         if (demand > limits.ThresholdKw)
         {
             DateTimeOffset since = timers.AboveSince ?? at;
-            int next = stages.FirstOrDefault(stage => !shed.Contains(stage));
+            int next = Enumerable.Range(1, stageCount).FirstOrDefault(stage => !shed.Contains(stage));
             return next > 0 && at - since >= TimeSpan.FromSeconds(limits.DelaySec)
                 ? (new(at, null), DemandAction.Shed, next)
                 : (new(since, null), DemandAction.None, 0);
         }
 
-        int last = stages.LastOrDefault(shed.Contains);
+        int last = shed.DefaultIfEmpty().Max();
         if (last == 0 || demand + estimatedKw[last - 1] >= limits.RestoreBelowKw)
         {
             return (default, DemandAction.None, 0);
@@ -94,7 +96,7 @@ internal static class DemandSheddingSimulation
             }
 
             previous = reading.At;
-            (timers, DemandAction action, int stage) = Step(limits, estimated, shed, timers, reading.At,
+            (timers, DemandAction action, int stage) = Step(limits, estimated, estimated.Length, shed, timers, reading.At,
                 reading.Kilowatts - shed.Sum(number => estimated[number - 1]));
             if (action == DemandAction.None)
             {

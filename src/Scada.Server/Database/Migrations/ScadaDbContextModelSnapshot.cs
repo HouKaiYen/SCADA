@@ -1058,6 +1058,11 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("stage")
                         .HasComment("所屬階段");
 
+                    b.Property<Guid?>("SwitchPointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("switch_point_id")
+                        .HasComment("指定的啟停點位；空值代表自動判斷");
+
                     b.HasKey("EquipmentId")
                         .HasName("pk_demand_shedding_devices");
 
@@ -1074,17 +1079,17 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("id")
                         .HasComment("事件識別碼");
 
-                    b.Property<double>("DemandKw")
+                    b.Property<double?>("DemandKw")
                         .HasColumnType("double precision")
                         .HasColumnName("demand_kw")
-                        .HasComment("當時的實際需量（kW）");
+                        .HasComment("當時的實際需量（kW）；停用時結束沒有數值");
 
                     b.Property<string>("Direction")
                         .IsRequired()
                         .HasMaxLength(8)
                         .HasColumnType("character varying(8)")
                         .HasColumnName("direction")
-                        .HasComment("shed 卸載、restore 復歸");
+                        .HasComment("shed 卸載、restore 復歸、end 停用時結束");
 
                     b.Property<DateTime>("OccurredAt")
                         .HasColumnType("timestamp with time zone")
@@ -1106,7 +1111,7 @@ namespace Scada.Server.Database.Migrations
                         {
                             t.HasComment("需量卸載與復歸的事件");
 
-                            t.HasCheckConstraint("ck_demand_shedding_events_direction", "direction IN ('shed', 'restore')");
+                            t.HasCheckConstraint("ck_demand_shedding_events_direction", "direction IN ('shed', 'restore', 'end')");
                         });
                 });
 
@@ -3573,6 +3578,12 @@ namespace Scada.Server.Database.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_demand_shedding_devices_stage");
+
+                    b.HasOne("Scada.Server.Modules.Equipment.EquipmentPoint", null)
+                        .WithMany()
+                        .HasForeignKey("SwitchPointId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_demand_shedding_devices_switch_point");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Energy.DemandSheddingSettings", b =>
@@ -3580,7 +3591,7 @@ namespace Scada.Server.Database.Migrations
                     b.HasOne("Scada.Server.Modules.Equipment.EquipmentItem", null)
                         .WithMany()
                         .HasForeignKey("SourceEquipmentId")
-                        .OnDelete(DeleteBehavior.SetNull)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_demand_shedding_settings_equipment");
 
                     b.HasOne("Scada.Server.Modules.Energy.VirtualMeter", null)

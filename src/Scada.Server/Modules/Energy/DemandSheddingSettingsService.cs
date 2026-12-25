@@ -5,7 +5,18 @@ using Scada.Server.Modules.Equipment;
 
 namespace Scada.Server.Modules.Energy;
 
-internal sealed record DemandStageSettings(Guid[]? DeviceIds, double? EstimatedKw, string? AlarmLevel, string? AlarmText);
+internal sealed record DemandSwitchPoint(Guid EquipmentId, Guid PointId);
+
+/// <summary>SwitchPoints 只列出工程人員指定啟停點的設備，其餘由系統判斷。</summary>
+internal sealed record DemandStageSettings(Guid[]? DeviceIds, double? EstimatedKw, string? AlarmLevel, string? AlarmText,
+    DemandSwitchPoint[]? SwitchPoints = null)
+{
+    public LoadChoice[] Loads() => [.. DeviceIds!.Select(id =>
+        new LoadChoice(id, SwitchPoints?.FirstOrDefault(item => item.EquipmentId == id)?.PointId))];
+}
+
+/// <summary>只啟用或停用，不改其他設定。</summary>
+internal sealed record DemandSwitchInput(int Revision, bool? Enabled);
 
 /// <summary>Stages 可只送使用中的階段，或連同保留的第三階段一起送。</summary>
 internal sealed record DemandSettingsInput(int Revision, bool? Enabled, int? StageCount, Guid? SourceId, double? ContractKw,
@@ -15,9 +26,6 @@ internal sealed record DemandSettingsView(int Revision, bool Enabled, int StageC
     double? ThresholdKw, int? DelaySec, double? RestoreBelowKw, int? RestoreDelaySec, DemandStageSettings[] Stages,
     bool NeedsReview)
 {
-    /// <summary>使用中的階段。</summary>
-    public IEnumerable<DemandStageSettings> ActiveStages() => Stages.Take(StageCount);
-
     /// <summary>計算用的共用門檻；尚未填齊時為 null。</summary>
     public DemandLimits? Limits() =>
         ThresholdKw is double threshold && DelaySec is int delay && RestoreBelowKw is double restore
@@ -26,10 +34,11 @@ internal sealed record DemandSettingsView(int Revision, bool Enabled, int StageC
             : null;
 }
 
-internal sealed class DemandSheddingSettingsService(ScadaDbContext database)
+internal sealed class DemandSheddingSettingsService(ScadaDbContext database, ILoadSwitches switches)
 {
     private const int MaxStages = 3;
     private const int MaxDevices = 500;
+    private const int MinDelaySec = 60;
     private const int MaxDelaySec = 86400;
     private const int MaxText = 200;
     private static readonly string[] Levels = ["提示", "一般", "重大"];
@@ -40,15 +49,16 @@ internal sealed class DemandSheddingSettingsService(ScadaDbContext database)
             .SingleOrDefaultAsync(token) ?? new();
         Dictionary<int, DemandSheddingStage> stages = await database.Set<DemandSheddingStage>().AsNoTracking()
             .ToDictionaryAsync(item => item.Stage, token);
-        ILookup<int, Guid> devices = (await database.Set<DemandSheddingDevice>().AsNoTracking()
-                .OrderBy(item => item.Position).ToListAsync(token))
-            .ToLookup(item => item.Stage, item => item.EquipmentId);
+        ILookup<int, DemandSheddingDevice> devices = (await database.Set<DemandSheddingDevice>().AsNoTracking()
+                .OrderBy(item => item.Position).ToListAsync(token)).ToLookup(item => item.Stage);
         return new DemandSettingsView(settings.Revision, settings.Enabled, settings.StageCount,
             settings.SourceEquipmentId ?? settings.SourceVirtualMeterId, settings.ContractKw, settings.ThresholdKw,
             settings.DelaySec, settings.RestoreBelowKw, settings.RestoreDelaySec,
             [.. Enumerable.Range(1, MaxStages).Select(number => stages.TryGetValue(number, out DemandSheddingStage? stage)
-                ? new DemandStageSettings([.. devices[number]], stage.EstimatedKw, stage.AlarmLevel, stage.AlarmText)
-                : new DemandStageSettings([], null, Levels[number - 1], $"需量卸載：第 {number} 階段已卸載"))],
+                ? new DemandStageSettings([.. devices[number].Select(item => item.EquipmentId)], stage.EstimatedKw,
+                    stage.AlarmLevel, stage.AlarmText, [.. devices[number].Where(item => item.SwitchPointId is not null)
+                        .Select(item => new DemandSwitchPoint(item.EquipmentId, item.SwitchPointId!.Value))])
+                : new DemandStageSettings([], null, Levels[number - 1], $"需量卸載：第 {number} 階段已卸載", []))],
             settings.NeedsReview);
     }
 
@@ -59,6 +69,11 @@ internal sealed class DemandSheddingSettingsService(ScadaDbContext database)
         if (input.Enabled is null)
         {
             failure.Add("enabled", "請指定是否啟用");
+        }
+
+        if (!failure.HasErrors)
+        {
+            await CheckSwitchesAsync(input, failure, token);
         }
 
         if (failure.HasErrors)
@@ -103,6 +118,94 @@ internal sealed class DemandSheddingSettingsService(ScadaDbContext database)
         return OperationResult.Completed(await ReadAsync(token));
     }
 
+    /// <summary>啟用時套用與儲存相同的檢查；由舊版遷移、尚未確認的設定不可直接啟用。</summary>
+    public async Task<OperationResult> SwitchAsync(DemandSwitchInput input, CancellationToken token)
+    {
+        DemandSettingsView current = await ReadAsync(token);
+        if (current.Revision != input.Revision)
+        {
+            return OperationResult.Conflict;
+        }
+
+        ValidationFailure failure = new();
+        if (input.Enabled is not bool enabled)
+        {
+            failure.Add("enabled", "請指定是否啟用");
+            return OperationResult.Rejected(failure);
+        }
+
+        if (enabled)
+        {
+            DemandSettingsInput check = new(current.Revision, true, current.StageCount, current.SourceId, current.ContractKw,
+                current.ThresholdKw, current.DelaySec, current.RestoreBelowKw, current.RestoreDelaySec, current.Stages);
+            failure = await CheckAsync(check, true, token);
+            if (current.NeedsReview)
+            {
+                failure.Add("enabled", "設定由舊版帶入，請工程人員確認並儲存後再啟用");
+            }
+
+            if (!failure.HasErrors)
+            {
+                await CheckSwitchesAsync(check, failure, token);
+            }
+
+            if (failure.HasErrors)
+            {
+                return OperationResult.Rejected(failure);
+            }
+        }
+
+        DemandSheddingSettings? settings = await database.Set<DemandSheddingSettings>().SingleOrDefaultAsync(token);
+        if (settings is null)
+        {
+            return OperationResult.Completed(current);
+        }
+
+        settings.Enabled = enabled;
+        settings.Revision = input.Revision + 1;
+        return await EnergyWrites.TrySaveAsync(database, token)
+            ? OperationResult.Completed(await ReadAsync(token))
+            : OperationResult.Conflict;
+    }
+
+    /// <summary>指定的啟停點須屬於該設備且可用；啟用時，使用中階段分不出啟停點的設備須先指定。</summary>
+    private async Task CheckSwitchesAsync(DemandSettingsInput input, ValidationFailure failure, CancellationToken token)
+    {
+        DemandStageSettings[] stages = input.Stages!;
+        Dictionary<Guid, LoadSwitch> found = (await switches.ReadAsync([.. stages.SelectMany(stage => stage.Loads())], token))
+            .ToDictionary(item => item.EquipmentId);
+        for (int index = 0; index < stages.Length; index++)
+        {
+            string path = $"stages[{index}].switchPoints";
+            DemandSwitchPoint[] specified = stages[index].SwitchPoints ?? [];
+            if (specified.DistinctBy(item => item.EquipmentId).Count() != specified.Length
+                || specified.Any(item => !stages[index].DeviceIds!.Contains(item.EquipmentId)))
+            {
+                failure.Add(path, "指定啟停點的設備須在這個階段內，且只能指定一次");
+                continue;
+            }
+
+            bool active = input.Enabled == true && index < (input.StageCount ?? MaxStages);
+            foreach (LoadChoice load in stages[index].Loads())
+            {
+                LoadSwitch device = found[load.EquipmentId];
+                if (device.PointId is not null)
+                {
+                    continue;
+                }
+
+                if (load.PointId is not null)
+                {
+                    failure.Add(path, $"「{device.Name}」指定的啟停點已不能使用，請重新選擇");
+                }
+                else if (active && device.Points.Length > 1)
+                {
+                    failure.Add(path, $"「{device.Name}」有多個可能的啟停點，請指定一個");
+                }
+            }
+        }
+    }
+
     private async Task SaveStagesAsync(DemandStageSettings[] inputs, CancellationToken token)
     {
         Dictionary<int, DemandSheddingStage> existing = await database.Set<DemandSheddingStage>()
@@ -123,8 +226,13 @@ internal sealed class DemandSheddingSettingsService(ScadaDbContext database)
             stage.EstimatedKw = input.EstimatedKw;
             stage.AlarmLevel = input.AlarmLevel!;
             stage.AlarmText = input.AlarmText?.Trim() ?? "";
-            database.AddRange(input.DeviceIds!.Select((id, position) =>
-                new DemandSheddingDevice { EquipmentId = id, Stage = number, Position = position }));
+            database.AddRange(input.Loads().Select((load, position) => new DemandSheddingDevice
+            {
+                EquipmentId = load.EquipmentId,
+                Stage = number,
+                Position = position,
+                SwitchPointId = load.PointId
+            }));
         }
     }
 
@@ -237,9 +345,9 @@ internal sealed class DemandSheddingSettingsService(ScadaDbContext database)
             failure.Add("restoreBelowKw", "復歸值須大於 0 且低於卸載門檻");
         }
 
-        if (input.DelaySec is not (>= 0 and <= MaxDelaySec))
+        if (input.DelaySec is not (>= MinDelaySec and <= MaxDelaySec))
         {
-            failure.Add("delaySec", "卸載延遲須為 0 到 86400 秒");
+            failure.Add("delaySec", $"卸載延遲須為 {MinDelaySec} 到 {MaxDelaySec} 秒");
         }
 
         if (input.RestoreDelaySec is not (>= 0 and <= MaxDelaySec))

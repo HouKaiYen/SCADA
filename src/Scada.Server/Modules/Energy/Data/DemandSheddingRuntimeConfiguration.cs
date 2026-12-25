@@ -10,14 +10,14 @@ internal sealed class DemandSheddingEventConfiguration : IEntityTypeConfiguratio
         entity.ToTable("scada_demand_shedding_events", table =>
         {
             table.HasComment("需量卸載與復歸的事件");
-            table.HasCheckConstraint("ck_demand_shedding_events_direction", "direction IN ('shed', 'restore')");
+            table.HasCheckConstraint("ck_demand_shedding_events_direction", "direction IN ('shed', 'restore', 'end')");
         });
         entity.HasKey(item => item.Id).HasName("pk_demand_shedding_events");
         entity.Property(item => item.Id).HasColumnName("id").ValueGeneratedNever().HasComment("事件識別碼");
         entity.Property(item => item.Stage).HasColumnName("stage").HasComment("階段編號");
-        entity.Property(item => item.Direction).HasColumnName("direction").HasMaxLength(8).HasComment("shed 卸載、restore 復歸");
+        entity.Property(item => item.Direction).HasColumnName("direction").HasMaxLength(8).HasComment("shed 卸載、restore 復歸、end 停用時結束");
         entity.Property(item => item.OccurredAt).HasColumnName("occurred_at").HasComment("發生時間（UTC）");
-        entity.Property(item => item.DemandKw).HasColumnName("demand_kw").HasComment("當時的實際需量（kW）");
+        entity.Property(item => item.DemandKw).HasColumnName("demand_kw").HasComment("當時的實際需量（kW）；停用時結束沒有數值");
         entity.HasIndex(item => item.OccurredAt).HasDatabaseName("ix_demand_shedding_events_time");
     }
 }

@@ -36,7 +36,12 @@ internal sealed partial class DemandSheddingWorker(IServiceScopeFactory scopes, 
             reconciled = true;
         }
 
-        // 停用時維持現狀；改過設定後重新計時
+        if (!settings.Enabled)
+        {
+            await execution.EndAsync(token);
+        }
+
+        // 改過設定後重新計時
         if (!settings.Enabled || settings.Limits() is not { } limits || settings.Revision != revision)
         {
             timers = default;
@@ -44,17 +49,18 @@ internal sealed partial class DemandSheddingWorker(IServiceScopeFactory scopes, 
             return;
         }
 
+        DateTimeOffset now = clock.GetUtcNow();
         double? demand = await scope.ServiceProvider.GetRequiredService<DemandMeter>().ReadAsync(settings.SourceId, token);
         (timers, DemandAction action, int stage) = DemandSheddingSimulation.Step(limits,
-            [.. settings.ActiveStages().Select(item => item.EstimatedKw ?? 0)], await execution.ShedStagesAsync(token),
-            timers, clock.GetUtcNow(), demand);
+            [.. settings.Stages.Select(item => item.EstimatedKw ?? 0)], settings.StageCount, await execution.ShedStagesAsync(token),
+            timers, now, demand);
         if (action == DemandAction.Shed)
         {
-            await execution.ShedAsync(settings, stage, demand!.Value, token);
+            await execution.ShedAsync(settings, stage, demand!.Value, now, token);
         }
         else if (action == DemandAction.Restore)
         {
-            await execution.RestoreAsync(stage, demand!.Value, token);
+            await execution.RestoreAsync(stage, demand!.Value, now, token);
         }
     }
 
