@@ -66,6 +66,8 @@ import {
   useSyncStatus,
   decodeFor,
   siteInfo,
+  type Equipment,
+  useEquipmentReadings,
   hasOnOff,
 } from '@/features/equipment';
 import { pointLinks } from './point-links';
@@ -98,7 +100,18 @@ function OtherPoints({
   );
 }
 
-/** ③ 主要流程：依子系統與頁面建立設備，在設備底下挑選通訊位址綁定為點位。 */
+/** 持續接收設備的實際讀值，只重新繪製內含的預覽，不影響正在編輯的欄位。 */
+function LiveReadings({
+  equipment,
+  children,
+}: {
+  equipment: Equipment;
+  children: () => ReactNode;
+}) {
+  useEquipmentReadings(equipment);
+  return <>{children()}</>;
+}
+
 /** 刪除點位時一併說明受影響的排程與連動。 */
 const withUsage = (text: string, pointId: string) => {
   const warning = pointLinks.usageWarning(pointId, 'any', '刪除');
@@ -108,6 +121,7 @@ ${warning}`
     : text;
 };
 
+/** ③ 主要流程：依子系統與頁面建立設備，在設備底下挑選通訊位址綁定為點位。 */
 export function EquipmentSection({
   data,
   initialEquipment,
@@ -814,23 +828,26 @@ export function EquipmentSection({
                     </div>
                   </OtherPoints>
                 </div>
-                {isMeter ? (
-                  <MeterPreview equipment={equipment} data={data} />
-                ) : isLighting ? null : (
-                  <EquipmentPreview
-                    equipment={equipment}
-                    data={data}
-                    onArrange={(cardRows) => updateEquipment({ cardRows })}
-                    controlSummary={pointLinks.controlSummary}
-                  />
-                )}
-                {isLighting && (
-                  <LightingEquipmentPreview
-                    key={equipment.id}
-                    equipment={equipment}
-                    data={data}
-                  />
-                )}
+                <LiveReadings equipment={equipment}>
+                  {() =>
+                    isMeter ? (
+                      <MeterPreview equipment={equipment} data={data} />
+                    ) : isLighting ? (
+                      <LightingEquipmentPreview
+                        key={equipment.id}
+                        equipment={equipment}
+                        data={data}
+                      />
+                    ) : (
+                      <EquipmentPreview
+                        equipment={equipment}
+                        data={data}
+                        onArrange={(cardRows) => updateEquipment({ cardRows })}
+                        controlSummary={pointLinks.controlSummary}
+                      />
+                    )
+                  }
+                </LiveReadings>
               </div>
             </fieldset>
           </section>

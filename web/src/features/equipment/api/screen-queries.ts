@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions, skipToken } from '@tanstack/react-query';
 import { applyMonitoredPages } from './equipment-snapshot';
 import type { PageSample } from '@/shared/realtime';
 import {
@@ -8,8 +8,8 @@ import {
   applyReadings,
   loadEquipmentData,
 } from './equipment-store';
-import type { MeterKind } from '../model/equipment';
-import { energySubsystem } from '../model/meter';
+import type { Equipment, MeterKind } from '../model/equipment';
+import { energySubsystem, meterKindOf } from '../model/meter';
 import { loadMeters, withMeters } from './meter-settings';
 import {
   loadPageScreen,
@@ -85,6 +85,25 @@ export const meterScreenQuery = (kind: MeterKind, applyEquipment: boolean) =>
         applyEquipment,
       );
     },
+    refetchOnWindowFocus: false,
+    gcTime: 0,
+  });
+
+/** 設備讀值所在的即時畫面：電表與水表為能源頁，其他為所在頁面；未指定頁面時沒有。 */
+export const equipmentScreen = (equipment: Equipment) =>
+  equipment.subsystemId === energySubsystem
+    ? meterScreen(meterKindOf(equipment))
+    : equipment.pageId
+      ? `page:${equipment.subsystemId}:${equipment.pageId}`
+      : null;
+
+/** 工程區預覽單一設備用的讀值；設備清單沿用編輯中的內容，只更新讀值。 */
+export const equipmentScreenQuery = (screen: string | null) =>
+  queryOptions({
+    queryKey: ['screens', 'equipment', screen],
+    queryFn: screen
+      ? async () => applyScreens('', [], [await loadScreen(screen)], false)
+      : skipToken,
     refetchOnWindowFocus: false,
     gcTime: 0,
   });
