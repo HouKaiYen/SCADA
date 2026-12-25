@@ -1,17 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
-import { Link } from 'react-router';
-import { Fragment, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { monitoringControlSummary } from '../control-summary';
-import {
-  applyScreenChanges,
-  pageScreensQuery,
-  useServerEquipment,
-} from '@/features/equipment';
-import { useScreenSubscription } from '@/shared/realtime';
+import { pageScreensQuery, useServerEquipment } from '@/features/equipment';
 import { sessionQuery } from '@/features/auth';
 import { LightingEditor } from '@/features/lighting';
-import { VirtualButtonBar } from '@/features/automation';
 import { LightingGraphic } from '@/features/lighting';
 import {
   currentSiteConfig,
@@ -25,126 +18,16 @@ import { PointBoardMonitor, pointBoardKey } from '@/features/point-board';
 import { SurveillanceEditor } from '@/features/surveillance';
 import { SurveillanceGraphic } from '@/features/surveillance';
 import type { Subsystem } from '@/features/subsystems';
-import {
-  loadGraphicLayout,
-  saveFailure,
-  saveGraphicLayout,
-  subsystemGraphicsQuery,
-  type GraphicLayout,
-} from '@/features/graphics';
+import { subsystemGraphicsQuery } from '@/features/graphics';
 import { LoadError, LoadingBlock } from '@/shared/ui';
-import {
-  GraphicFloorRail,
-  GraphicLockScope,
-  useGraphicLocks,
-} from '@/features/graphics';
+import { useGraphicLocks } from '@/features/graphics';
 import { camerasQuery } from '@/features/cameras';
-import { MarkerSizeFields } from '@/features/graphics';
+import { GraphicEditor } from './GraphicEditor';
+import { GraphicEmpty } from './GraphicEmpty';
+import { GraphicWorkbench } from './GraphicWorkbench';
+import { useGraphicLayout } from './use-graphic-layout';
+import { usePageSubscription } from './use-page-subscription';
 import { EquipmentGraphic } from '@/features/graphics';
-
-function GraphicEditor({
-  markerBaseSize,
-  showLabels,
-  moved,
-  dirty,
-  saved,
-  error,
-  onReload,
-  onMarkerSizeChange,
-  onShowLabelsChange,
-  onResetPositions,
-  onSave,
-}: {
-  markerBaseSize: number;
-  showLabels: boolean;
-  /** 本頁有標記不在預設位置 */
-  moved: boolean;
-  dirty: boolean;
-  saved: boolean;
-  /** 儲存失敗的原因 */
-  error?: string;
-  /** 被他人更新後重新讀取伺服器的內容 */
-  onReload: () => void;
-  onMarkerSizeChange: (value: number) => void;
-  onShowLabelsChange: (value: boolean) => void;
-  onResetPositions: () => void;
-  onSave: () => void;
-}) {
-  return (
-    <section className="panel wide">
-      <h2>圖控編輯</h2>
-      <form
-        className="graphic-editor"
-        onSubmit={(event) => {
-          event.preventDefault();
-          onSave();
-        }}
-      >
-        <fieldset>
-          <legend>標記位置</legend>
-          <p>
-            直接拖曳圖面上的標記。選取標記後可用方向鍵微調，按住 Shift
-            移動較多。
-          </p>
-          <button type="button" disabled={!moved} onClick={onResetPositions}>
-            恢復本頁預設位置
-          </button>
-        </fieldset>
-        <MarkerSizeFields
-          value={markerBaseSize}
-          onChange={onMarkerSizeChange}
-        />
-        <fieldset>
-          <legend>標記文字</legend>
-          <label className="graphic-editor__check">
-            <input
-              type="checkbox"
-              checked={showLabels}
-              onChange={(event) =>
-                onShowLabelsChange(event.currentTarget.checked)
-              }
-            />
-            在標記下方顯示設備名稱
-          </label>
-          <small>套用到此子系統的所有頁面。</small>
-        </fieldset>
-        <button className="primary" disabled={!dirty}>
-          儲存圖控
-        </button>
-        <output aria-live="polite">
-          {dirty
-            ? '有未儲存的變更。'
-            : saved
-              ? '已儲存，監控圖控重新載入後更新。'
-              : ''}
-        </output>
-        {error && (
-          <p role="alert">
-            {error}
-            <button type="button" onClick={onReload}>
-              重新讀取
-            </button>
-          </p>
-        )}
-      </form>
-    </section>
-  );
-}
-
-const pagesHref = '/engineering?step=pages';
-
-function GraphicEmpty({ text, editing }: { text: string; editing: boolean }) {
-  return (
-    <section className="panel graphic-empty">
-      <p>{text}</p>
-      {editing ? (
-        <Link to={pagesHref}>前往「子系統及頁面」</Link>
-      ) : (
-        <p>請由工程人員在「子系統及頁面」設定。</p>
-      )}
-    </section>
-  );
-}
 
 /** 子系統圖控：頁面導覽只列出該子系統配置的頁面。 */
 export function GraphicPage(props: { subsystem: Subsystem; editing: boolean }) {
@@ -225,45 +108,24 @@ function GraphicPages({
   // 重新讀取後以新內容重新開啟目前頁面的編輯
   const [epoch, setEpoch] = useState(0);
   const floorId = useRef(floor.id);
-  // 訂閱目前頁面的即時讀值；讀值存在共用的讀值表，套用後以計數重新繪製
-  const [, setPushes] = useState(0);
-  useScreenSubscription(`page:${subsystem.id}:${floor.id}`, {
-    onChanges: ({ changes }) => {
-      if (applyScreenChanges(changes)) setPushes((count) => count + 1);
-    },
-    onSnapshotRequired: () => {
-      onSnapshotRequired();
-      // 點位總表的分區與格子也可能被改過；編輯中不重讀，避免影響尚未儲存的修改
-      if (editing) return;
-      void client.invalidateQueries({
-        queryKey: pointBoardKey(subsystem.id, floor.id),
-      });
-    },
+  usePageSubscription({
+    subsystemId: subsystem.id,
+    pageId: floor.id,
+    editing,
+    onSnapshotRequired,
   });
   const src = usePlanSrc(floor.plan);
-  const [layout, setLayout] = useState(() =>
-    loadGraphicLayout(subsystem.id, initialFloor),
-  );
-  const [dirty, setDirty] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [saveError, setSaveError] = useState<string>();
-
-  async function save() {
-    try {
-      await saveGraphicLayout(subsystem.id, floor, layout);
-      setDirty(false);
-      setSaved(true);
-      setSaveError(undefined);
-    } catch (error) {
-      setSaveError(saveFailure(error));
-    }
-  }
-
-  function updateLayout(change: (current: GraphicLayout) => GraphicLayout) {
-    setLayout(change);
-    setDirty(true);
-    setSaved(false);
-  }
+  const {
+    layout,
+    dirty,
+    setDirty,
+    saved,
+    saveError,
+    clearSaveError,
+    save,
+    updateLayout,
+    load,
+  } = useGraphicLayout(subsystem.id, initialFloor);
 
   function selectFloor(selected: SitePage) {
     if (selected.id === floor.id) return;
@@ -271,9 +133,7 @@ function GraphicPages({
       return;
     floorId.current = selected.id;
     setFloor(selected);
-    setLayout(loadGraphicLayout(subsystem.id, selected));
-    setDirty(false);
-    setSaved(false);
+    load(selected);
   }
 
   async function refresh() {
@@ -284,51 +144,29 @@ function GraphicPages({
     client.removeQueries({ queryKey: camerasQuery(current.id).queryKey });
     await onReload();
     if (floorId.current !== current.id) return;
-    setLayout(loadGraphicLayout(subsystem.id, current));
-    setDirty(false);
-    setSaved(false);
-    setSaveError(undefined);
+    load(current);
+    clearSaveError();
     setEpoch((count) => count + 1);
   }
 
   function workbench(className: string, children: ReactNode) {
-    // 編輯版面要先登記這一頁；沒有圖面可擺放時沒有東西可改
-    const lockable =
-      editing && (isBoardPage(floor) || Boolean(floor.plan && src));
     return (
-      <div className={`graphic-workbench ${className}`}>
-        <GraphicFloorRail
-          pages={pages}
-          selectedId={floor.id}
-          onSelect={selectFloor}
-          holders={editing ? holders : undefined}
-        />
-        <div className="graphic-workbench__main">
-          {!editing && (
-            <VirtualButtonBar
-              // 與圖面元件同層，key 不可和它們的 floor.id 重複，否則切換樓層時舊的按鍵列會殘留
-              key={`buttons-${floor.id}`}
-              subsystemId={subsystem.id}
-              pageId={floor.id}
-            />
-          )}
-          {lockable ? (
-            <GraphicLockScope
-              key={floor.id}
-              subsystemId={subsystem.id}
-              pageId={floor.id}
-              ownName={session?.username}
-              canTakeOver={session?.manageRoles === true}
-              dirty={dirty}
-              onRefresh={() => void refresh()}
-            >
-              <Fragment key={epoch}>{children}</Fragment>
-            </GraphicLockScope>
-          ) : (
-            children
-          )}
-        </div>
-      </div>
+      <GraphicWorkbench
+        className={className}
+        subsystemId={subsystem.id}
+        editing={editing}
+        pages={pages}
+        floor={floor}
+        src={src}
+        holders={holders}
+        session={session}
+        dirty={dirty}
+        epoch={epoch}
+        onSelectFloor={selectFloor}
+        onRefresh={() => void refresh()}
+      >
+        {children}
+      </GraphicWorkbench>
     );
   }
 
@@ -429,7 +267,7 @@ function GraphicPages({
       onResetPositions={() =>
         updateLayout((current) => ({ ...current, positions: {} }))
       }
-      onSave={() => void save()}
+      onSave={() => void save(floor)}
     />
   );
   return workbench(

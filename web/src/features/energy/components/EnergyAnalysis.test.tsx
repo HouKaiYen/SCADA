@@ -196,3 +196,37 @@ it('本月跨生效日期時列出分段與比例規則', async () => {
   ).toBeTruthy();
   expect(screen.getByText(/按各版本涵蓋的天數比例計算/)).toBeTruthy();
 });
+
+it('用量佔比依總表計算，可換期間與總表並列出沒有資料的表', async () => {
+  server.use(
+    http.get('*/api/meter-usages', () =>
+      HttpResponse.json({
+        items: [
+          item('t', '總表', 200),
+          item('a', '電表 A', 50),
+          item('b', '電表 B', null),
+        ],
+      }),
+    ),
+    http.get('*/api/meter-comparisons/electric', () =>
+      HttpResponse.json({ subjectIds: ['a', 'b'], totalId: 't' }),
+    ),
+    put('*/api/meter-comparisons/electric'),
+  );
+  open({ view: 'usage' });
+
+  expect(await screen.findByText('佔比 · 總表 = 100%')).toBeTruthy();
+  expect(screen.getByText('200 kWh')).toBeTruthy();
+  expect(screen.getByText('沒有資料、未列入佔比：電表 B')).toBeTruthy();
+  expect(screen.queryByRole('radio')).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: '全不選' }));
+  expect(screen.getByText('請勾選至少一個比較對象。')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '全選' }));
+  fireEvent.change(screen.getByRole('combobox', { name: '圓餅總表（100%）' }), {
+    target: { value: '' },
+  });
+  expect(
+    await screen.findByText('未指定總表，看不出未勾選部分的用量。'),
+  ).toBeTruthy();
+});

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { MemoryRouter } from 'react-router';
@@ -81,4 +81,85 @@ it('工程區卡片顯示伺服器的即時讀值', async () => {
   );
   expect(await screen.findByText('總水表')).toBeTruthy();
   expect(await screen.findByText('12.0')).toBeTruthy();
+});
+
+it('用箭頭或拖曳調整卡片順序並儲存', async () => {
+  const orders: unknown[] = [];
+  const second = { ...meter, id: 'w2', name: '支線水表' };
+  server.use(
+    http.get('*/api/equipment', () =>
+      HttpResponse.json([
+        { ...meter, revision: 1 },
+        { ...second, revision: 1 },
+      ]),
+    ),
+    http.get('*/api/equipment/w2/points', () =>
+      HttpResponse.json({ revision: 1, points: [] }),
+    ),
+    http.get('*/api/meters', () =>
+      HttpResponse.json(
+        ['w', 'w2'].map((equipmentId) => ({
+          equipmentId,
+          revision: 1,
+          kind: 'water',
+          moduleId: null,
+          items: ['flow'],
+          display: null,
+          points: [],
+        })),
+      ),
+    ),
+    http.put('*/api/meter-card-orders/water', async ({ request }) => {
+      const body = (await request.json()) as object;
+      orders.push(body);
+      return HttpResponse.json({ ...body, revision: 1 });
+    }),
+  );
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+  });
+  client.setQueryData(sessionQuery.queryKey, {
+    username: 'engineer',
+    canEngineer: true,
+  } as never);
+  await client.fetchQuery(equipmentQuery);
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <EnergyEditor kind="water" />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  const names = () =>
+    screen
+      .getAllByRole('button', { name: /往前移$/ })
+      .map((button) => button.getAttribute('aria-label'));
+  const save = () =>
+    screen.getByRole<HTMLButtonElement>('button', { name: '儲存圖控' });
+
+  fireEvent.click(
+    await screen.findByRole('button', { name: '支線水表往前移' }),
+  );
+  expect(names()).toEqual(['支線水表往前移', '總水表往前移']);
+  expect(screen.getByText('有未儲存的變更。')).toBeTruthy();
+
+  const cards = document.querySelectorAll<HTMLElement>('[data-card]');
+  Object.assign(cards[0], { setPointerCapture: () => {} });
+  document.elementFromPoint = () => cards[1];
+  const pointer = (type: string) => {
+    const event = new MouseEvent(type, { bubbles: true, button: 0 });
+    Object.assign(event, { pointerId: 1, pointerType: 'mouse' });
+    fireEvent(cards[0], event);
+  };
+  pointer('pointerdown');
+  expect(cards[0].getAttribute('data-dragged')).toBe('true');
+  pointer('pointermove');
+  expect(cards[1].getAttribute('data-over')).toBe('true');
+  pointer('pointerup');
+  expect(names()).toEqual(['總水表往前移', '支線水表往前移']);
+
+  fireEvent.click(screen.getByRole('button', { name: '支線水表往前移' }));
+  fireEvent.click(save());
+  expect(await screen.findByText('已儲存。')).toBeTruthy();
+  expect(orders).toEqual([{ revision: 0, equipmentIds: ['w2', 'w'] }]);
 });

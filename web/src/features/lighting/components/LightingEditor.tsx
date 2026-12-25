@@ -1,119 +1,22 @@
 import { Link } from 'react-router';
 import { useState, type PointerEvent } from 'react';
-import { ConflictError, ForbiddenError } from '@/shared/api';
 import type { FloorPlanImage } from '@/shared/floor-plan';
 import { liveReadings, loadEquipmentData } from '@/features/equipment';
 import type { SitePage } from '@/features/site';
 import {
-  addHole,
   defaultLights,
   groupLights,
   lightingSwitches,
   newLight,
   planSize,
-  removeHole,
   scaleLights,
   type Light,
-  type LightingSwitch,
 } from '../model/lighting';
 import { loadLights, saveLights } from '../api/lighting-store';
+import { saveFailure } from './light-save-failure';
 import { LightEditorPlan } from './LightEditorPlan';
+import { LightList } from './LightList';
 import './lighting.css';
-
-/** 燈具清單；選取的燈具展開名稱與刪除。 */
-function LightList({
-  lights,
-  selectedId,
-  orphanTargets,
-  onSelect,
-  onChange,
-  onRemove,
-}: {
-  lights: readonly Light[];
-  selectedId?: string;
-  /** 原開關已移除的燈具可改放到這些開關底下 */
-  orphanTargets?: readonly LightingSwitch[];
-  onSelect: (id: string) => void;
-  onChange: (light: Light) => void;
-  onRemove: (id: string) => void;
-}) {
-  return (
-    <ul className="light-editor__list">
-      {lights.map((light) => {
-        const kind = light.kind === 'area' ? '區域' : '點燈';
-        if (light.id !== selectedId)
-          return (
-            <li key={light.id} data-light-id={light.id}>
-              <button type="button" onClick={() => onSelect(light.id)}>
-                <span>
-                  {light.id} {light.name}
-                </span>
-                <small>{kind}</small>
-              </button>
-            </li>
-          );
-        return (
-          <li key={light.id} className="light-item" data-light-id={light.id}>
-            <label>
-              {light.id} {kind}名稱
-              <input
-                value={light.name}
-                onChange={(event) =>
-                  onChange({ ...light, name: event.target.value })
-                }
-              />
-            </label>
-            {orphanTargets && orphanTargets.length > 0 && (
-              <label>
-                移到開關
-                <select
-                  value=""
-                  onChange={(event) =>
-                    onChange({ ...light, switchId: event.target.value })
-                  }
-                >
-                  <option value="">請選擇</option>
-                  {orphanTargets.map(({ id, name, equipment }) => (
-                    <option key={id} value={id}>
-                      {equipment}｜{name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <p>
-              {light.kind === 'area'
-                ? '以點、線、面模式選取後拖曳，或拖曳紅、綠箭頭沿軸向移動。點模式可拖曳＋新增角點，雙擊圓點刪除。'
-                : '直接在圖面上拖曳，拖曳箭頭沿軸向移動，或用方向鍵微調。'}
-            </p>
-            {light.kind === 'area' && (
-              <>
-                <button type="button" onClick={() => onChange(addHole(light))}>
-                  ＋ 挖空
-                </button>
-                {light.holes?.map((_, hole) => (
-                  <button
-                    key={hole}
-                    type="button"
-                    onClick={() => onChange(removeHole(light, hole))}
-                  >
-                    取消挖空 {hole + 1}
-                  </button>
-                ))}
-                {light.holes && light.holes.length > 0 && (
-                  <p>面模式可移動整個空洞，點、線模式調整形狀。</p>
-                )}
-              </>
-            )}
-            <button type="button" onClick={() => onRemove(light.id)}>
-              刪除 {light.id}
-            </button>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 type Hovered = { lightId?: string; switchId?: string };
 
@@ -334,14 +237,4 @@ export function LightingEditor({
       </form>
     </div>
   );
-}
-
-/** 儲存失敗的說明；被他人更新時要重新整理頁面讀取最新內容。 */
-function saveFailure(error: unknown) {
-  if (error instanceof ConflictError && error.code === 'lockedByOther')
-    return error.message;
-  if (error instanceof ConflictError)
-    return '這個頁面已被其他人更新，請重新整理頁面讀取後再修改。';
-  if (error instanceof ForbiddenError) return '沒有儲存圖控的權限。';
-  return '儲存失敗，請稍後再試。';
 }

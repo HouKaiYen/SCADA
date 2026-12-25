@@ -13,7 +13,8 @@ import { autoArrangeAll } from '../model/auto-arrange';
 import { useAlarmGroups } from '@/features/alarms';
 import { boardContent, loadBoardContext } from '../model/board-context';
 import { BoardPageEditor } from './BoardPageEditor';
-import { SectionSettings, TileSettings } from './BoardSettings';
+import { SectionSettings } from './SectionSettings';
+import { TileSettings } from './TileSettings';
 import {
   addSection,
   sameItem,
