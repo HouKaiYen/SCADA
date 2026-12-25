@@ -9,7 +9,10 @@ internal sealed class AuditStore(ScadaDbContext database, AuditTargetNames targe
     internal sealed record Entry(Guid Id, DateTimeOffset OccurredAt, string Actor, string Operation,
         string? Target, string Outcome, string? Source, string? Feedback, string? SourceIp, string? UserAgent)
     {
-        /// <summary>對象目前的名稱，查詢時才解析；對象已不存在時為「已刪除（識別碼前 8 碼）」，無法解析時為空值。</summary>
+        /// <summary>
+        /// 對象目前的名稱，查詢時才解析；對象已不存在時為「當時名稱（已刪除）」，沒有保存名稱的舊紀錄為
+        /// 「已刪除（識別碼前 8 碼）」，無法解析時為空值。
+        /// </summary>
         public string? TargetName { get; init; }
     }
 
@@ -56,11 +59,13 @@ internal sealed class AuditStore(ScadaDbContext database, AuditTargetNames targe
                             Source = (string?)null,
                             Feedback = (string?)null,
                             item.SourceIp,
-                            item.UserAgent
+                            item.UserAgent,
+                            item.TargetName
                         });
         List<Entry> entries = await requests.OrderByDescending(item => item.OccurredAt).ThenByDescending(item => item.Id)
             .Take(limit).Select(item => new Entry(item.Id, item.OccurredAt, item.Actor, item.Operation, item.Target,
-                item.Outcome, item.Source, item.Feedback, item.SourceIp, item.UserAgent)).ToListAsync(token);
+                item.Outcome, item.Source, item.Feedback, item.SourceIp, item.UserAgent)
+            { TargetName = item.TargetName }).ToListAsync(token);
         foreach (IAuditEntrySource source in entrySources)
         {
             entries.AddRange(await source.ListAsync(limit, filter, token));
@@ -69,7 +74,7 @@ internal sealed class AuditStore(ScadaDbContext database, AuditTargetNames targe
         // 識別碼以文字比較，與資料庫 uuid 的排序一致。
         entries = [.. entries.OrderByDescending(entry => entry.OccurredAt)
             .ThenByDescending(entry => entry.Id.ToString("N"), StringComparer.Ordinal).Take(limit)];
-        List<string?> names = await targetNames.ResolveAsync([.. entries.Select(entry => (entry.Operation, entry.Target))], token);
+        List<string?> names = await targetNames.ResolveAsync([.. entries.Select(entry => (entry.Operation, entry.Target, entry.TargetName))], token);
         return [.. entries.Select((entry, index) => entry with { TargetName = names[index] })];
     }
 }

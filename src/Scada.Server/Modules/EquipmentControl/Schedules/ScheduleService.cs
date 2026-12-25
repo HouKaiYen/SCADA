@@ -45,7 +45,7 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public async Task<IResult> ExecuteAsync(Guid id, string actor, string operation, int revision, Definition? input,
-        CancellationToken token)
+        CancellationToken token, Action<string?>? summarize = null)
     {
         ManagedSchedule? row = await database.Set<ManagedSchedule>().SingleOrDefaultAsync(item => item.Id == id, token);
         if (row is null && operation != "edit")
@@ -98,6 +98,7 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
                 row.Draft = JsonSerializer.Serialize(input, Json);
                 break;
             case "publish":
+                summarize?.Invoke(ScheduleTimeChange.Describe(published, draft!));
                 row.Published = row.Draft;
                 row.EffectiveAt = clock.GetUtcNow();
                 break;

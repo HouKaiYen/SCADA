@@ -249,24 +249,26 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
             else if (item.Operation.StartsWith("schedule.", StringComparison.Ordinal))
             {
                 bool exists = schedules.TryGetValue(id, out (string Name, Guid[] Points) schedule);
-                target = exists ? $"排程「{schedule.Name}」" : "排程 " + Deleted(id);
+                target = exists ? $"排程「{schedule.Name}」" : RemovedTarget("排程", id, item.TargetName);
                 allowed = visible is null || (exists && schedule.Points.All(point =>
                     subsystems.TryGetValue(point, out string? owner) && visible.Contains(owner)));
             }
             else
             {
                 EquipmentInterlockRule? rule = rules.FirstOrDefault(candidate => candidate.Id == id);
-                target = rule is null ? "連動 " + Deleted(id) : $"連動「{rule.Name}」";
+                target = rule is null ? RemovedTarget("連動", id, item.TargetName) : $"連動「{rule.Name}」";
                 allowed = visible is null || visibleRules.Contains(id);
             }
 
             return allowed
                 ? new OperationRecord(item.Id, item.OccurredAt, "manual", item.Actor, target, item.Operation, null, null,
-                    item.StatusCode is >= 200 and < 300 ? "success" : "failed", null, null, null, subsystem, null)
+                    item.StatusCode is >= 200 and < 300 ? "success" : "failed", null, item.Summary, null, subsystem, null)
                 : null;
         }).OfType<OperationRecord>();
     }
 
     private static string Short(Guid id) => id.ToString()[..8];
-    private static string Deleted(Guid id) => $"已刪除（{Short(id)}）";
+    private static string Deleted(Guid id) => AuditTargetNames.Deleted(id);
+    private static string RemovedTarget(string kind, Guid id, string? savedName) =>
+        savedName is null ? $"{kind} {Deleted(id)}" : $"{kind}「{AuditTargetNames.Deleted(id, savedName)}」";
 }

@@ -79,15 +79,20 @@ export function actionText(entry: OperationEntry) {
       return entry.detail ? `寫入紀錄：${entry.detail}` : '寫入紀錄';
     case 'rule':
       return '規則未執行';
-    default:
-      return operationNames[entry.action] ?? '其他操作';
+    default: {
+      const name = operationNames[entry.action] ?? '其他操作';
+      return entry.detail ? `${name}：${entry.detail}` : name;
+    }
   }
 }
 
-/** 未成功的原因與補充說明；紀錄文字已顯示在動作欄。 */
+/** 未成功的原因與補充說明；紀錄文字與切換操作的變更內容已顯示在動作欄。 */
 export function reasonText({ action, reason, detail }: OperationEntry) {
   const name = reason ? reasonNames[reason] : undefined;
-  const note = action === 'log' ? undefined : (detail ?? undefined);
+  const note =
+    action === 'log' || action in operationNames
+      ? undefined
+      : (detail ?? undefined);
   if (!name) return note;
   if (!note) return name;
   return note.startsWith(name) ? note : `${name}：${note}`;
