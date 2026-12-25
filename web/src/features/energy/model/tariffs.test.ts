@@ -56,6 +56,18 @@ describe('電價試算', () => {
     expect(bill.overage).toBeCloseTo((10 * 2 + 20 * 3) * rate);
   });
 
+  it('有 15 分鐘需量時以它判斷超約，沒有才以每小時平均估算', () => {
+    const uses = [use(winter(10), 90)];
+    const rate = plan('high-two').basic.rate.other;
+    expect(billOf(plan('high-two'), uses, 100, now).overage).toBe(0);
+    expect(billOf(plan('high-two'), uses, 100, now, 105).overage).toBeCloseTo(
+      5 * 2 * rate,
+    );
+    expect(
+      billOf(plan('high-two'), [use(winter(10), 130)], 100, now, 95).overage,
+    ).toBe(0);
+  });
+
   it('沒有契約容量時不計依容量計收的基本電費與超約', () => {
     const bill = billOf(
       plan('high-two'),

@@ -29,6 +29,8 @@ export type BillingUsage = {
     readonly at: string;
     readonly usage: number | null;
   }[];
+  /** 本月最高的 15 分鐘平均功率與該段開始時間；水表或沒有功率資料時為 null */
+  readonly maxDemand: { readonly at: string; readonly kw: number } | null;
 };
 
 /** 即時值的更新週期（秒）。 */
