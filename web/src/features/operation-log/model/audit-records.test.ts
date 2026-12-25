@@ -28,6 +28,42 @@ const entry = (patch: Partial<AuditEntry>): AuditEntry => ({
   ...patch,
 });
 
+/** 執行時才決定、不寫在屬性上的操作代碼；圖控備份為舊紀錄仍會出現的代碼。 */
+const runtimeOperations = [
+  'acquisition.connection.disable',
+  'acquisition.connection.enable',
+  'acquisition.module.disable',
+  'acquisition.module.enable',
+  'control.interlock-enable',
+  'control.interlock-disable',
+  'control.interlock-pause-all',
+  'control.interlock-resume-all',
+  'equipment.lock.takeover',
+  'graphics.backup-export',
+  'graphics.backup-restore',
+  'graphics.bundle-export',
+  'graphics.bundle-restore',
+  'schedule.disable',
+  'schedule.enable',
+];
+
+/** 伺服器程式實際使用的操作代碼；新增操作時漏了中文名稱會在此失敗。 */
+function serverOperations() {
+  const sources = import.meta.glob<string>(
+    '../../../../../src/Scada.Server/Modules/**/*.cs',
+    { query: '?raw', import: 'default', eager: true },
+  );
+  return [
+    ...new Set(
+      Object.values(sources).flatMap((source) =>
+        [...source.matchAll(/AuditedOperation\("([^"]+)"/g)].map(
+          ([, code]) => code!,
+        ),
+      ),
+    ),
+  ];
+}
+
 describe('瀏覽器簡短名稱', () => {
   it.each([
     [
@@ -83,47 +119,10 @@ describe('操作中文名稱', () => {
 
   it('伺服器現有的設定變更操作代碼都有中文名稱', () => {
     // 來自後端 AuditedOperation("…") 與執行期覆寫的操作名稱（登入類 session.* 另計）
-    const serverCodes = [
-      'account.create',
-      'account.password-change',
-      'acquisition.address.create',
-      'acquisition.address.delete',
-      'acquisition.address.update',
-      'acquisition.connection.create',
-      'acquisition.connection.delete',
-      'acquisition.connection.update',
-      'acquisition.module.create',
-      'acquisition.module.delete',
-      'acquisition.module.update',
-      'control.interlock-settings',
-      'equipment.create',
-      'equipment.delete',
-      'equipment.lock.takeover',
-      'equipment.points.publish',
-      'equipment.update',
-      'graphics.backup-export',
-      'graphics.backup-restore',
-      'graphics.bundle-export',
-      'graphics.bundle-restore',
-      'graphics.layout-save',
-      'graphics.settings-save',
-      'licensing.import',
-      'point.activation',
-      'point.binding-import',
-      'point.decode',
-      'point.rebind',
-      'role.assign',
-      'role.delete',
-      'role.save',
-      'schedule.delete',
-      'schedule.disable',
-      'schedule.edit',
-      'schedule.enable',
-      'schedule.publish',
-      'schedule.update',
-      'site.configuration.save',
-      'site.plan.upload',
-    ];
+    const serverCodes = [...serverOperations(), ...runtimeOperations].filter(
+      (code) => categoryOf(code) === 'config',
+    );
+    expect(serverCodes.length).toBeGreaterThan(40);
     expect(serverCodes.filter((code) => operationName(code) === code)).toEqual(
       [],
     );
