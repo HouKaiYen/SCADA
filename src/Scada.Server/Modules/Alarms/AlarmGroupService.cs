@@ -26,7 +26,8 @@ internal sealed class AlarmGroupService(ScadaDbContext database, IPointAlarmRule
     internal sealed record View(int Revision, Group[] Groups);
 
     /// <summary><paramref name="subsystems"/> 有值時只回傳這些子系統的成員，沒有可見成員的群組不列出。</summary>
-    public async Task<OperationResult> GetAsync(string[]? subsystems, CancellationToken token)
+    /// <remarks>群組名稱與頁面可能透露未公開的子系統，<paramref name="visitor"/> 只讀得到成員全部可見的群組。</remarks>
+    public async Task<OperationResult> GetAsync(string[]? subsystems, bool visitor, CancellationToken token)
     {
         View view = await ReadAsync(token);
         if (subsystems is null)
@@ -39,6 +40,7 @@ internal sealed class AlarmGroupService(ScadaDbContext database, IPointAlarmRule
         return OperationResult.Completed(view with
         {
             Groups = [.. view.Groups
+                .Where(group => !visitor || group.Members.All(member => visible.Contains(member.PointId)))
                 .Select(group => group with { Members = [.. group.Members.Where(member => visible.Contains(member.PointId))] })
                 .Where(group => group.Members.Length > 0)]
         });
