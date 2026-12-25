@@ -1264,6 +1264,20 @@
   min-width: 0;
 }
 
+.decode-trial small {
+  display: block;
+  font-size: 0.75rem;
+  color: #5b6b82;
+}
+
+.live-readings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 0.8125rem;
+}
+
 .data-type-help__panel details {
   margin-bottom: var(--space-8);
 }

@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { DataTypeHelp } from './DataTypeHelp';
 import {
@@ -8,11 +9,17 @@ import {
   convertAllFormats,
   convertedText as shown,
   parseRawValue,
+  segmentReadingsQuery,
 } from '@/features/communication';
+import {
+  liveState,
+  registerFields,
+  restoreLive,
+  type ManualRegisters,
+} from '@/features/equipment/model/live-registers';
 import { type NumberDecoding } from '@/features/equipment/model/equipment';
 import '../equipment.css';
 
-/** 換算結果的顯示：整數原樣（超過安全整數範圍改科學記號），小數取 7 位有效數字。 */
 const validRegister = (value: number | undefined): value is number =>
   value !== undefined &&
   Number.isInteger(value) &&
@@ -20,7 +27,7 @@ const validRegister = (value: number | undefined): value is number =>
   value <= 0xffff;
 
 /**
- * 資料型別：輸入現場讀值，一次列出各型別換算結果，點選即設為點位的資料型別；
+ * 資料型別：帶入即時讀值或輸入現場讀值，一次列出各型別換算結果，點選即設為點位的資料型別；
  * 字組順序與位元組交換另成一組並放在前面，變更後換算結果跟著更新。
  */
 export function DataTypeFields({
@@ -40,8 +47,24 @@ export function DataTypeFields({
   onChange: (values: Partial<NumberDecoding>) => void;
 }) {
   const name = useId();
-  const [texts, setTexts] = useState(['0x4148', '0x0000', '0x0000', '0x0000']);
-  const values = texts.map(parseRawValue);
+  // 只記手動修改過的欄位；其餘欄位跟著即時讀值
+  const [manual, setManual] = useState<ManualRegisters>({});
+  const live = useQuery(
+    segmentReadingsQuery(
+      address.moduleId,
+      address.area,
+      address.offset,
+      Math.min(4, 65536 - address.offset),
+    ),
+  );
+  const fields = registerFields(
+    address.area,
+    address.offset,
+    live.data,
+    manual,
+  );
+  const state = live.data && liveState(live.data);
+  const values = fields.map((field) => parseRawValue(field.text));
   const valid = values.every(validRegister);
   // 讀值不合法時仍列出各型別（結果顯示 —），版面不跳動
   const results = valid
@@ -76,26 +99,59 @@ export function DataTypeFields({
       <section className="decode-group" aria-label="資料型別">
         <h4>資料型別</h4>
         <p className="hint">
-          輸入現場讀到的暫存器值（十進位或 0x 開頭的 16
+          欄位帶入即時讀值，也可自行輸入暫存器值（十進位或 0x 開頭的 16
           進位），下表列出各型別換算結果，點選即設為此點位的資料型別。結果已套用上方的字組與位元組順序，未套用小數位與放大倍率。
         </p>
+        <div className="live-readings">
+          <span role="status">
+            {live.isFetching
+              ? '讀取即時讀值中…'
+              : live.error
+                ? `無法讀取即時讀值：${live.error.message}`
+                : state &&
+                  ('readAt' in state
+                    ? `即時讀值（讀取時間 ${new Date(state.readAt).toLocaleTimeString('zh-TW', { hour12: false })}）`
+                    : `無即時讀值（${state.unavailable}）`)}
+          </span>
+          <button
+            type="button"
+            className="link-button"
+            disabled={live.isFetching}
+            onClick={() => void live.refetch()}
+          >
+            重新讀取
+          </button>
+          {state && 'readAt' in state && (
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => setManual(restoreLive(manual, fields))}
+            >
+              帶入即時讀值
+            </button>
+          )}
+        </div>
         <div className="decode-trial">
-          {texts.map((text, index) => (
-            <label key={index}>
-              {formatRef(address.area, address.offset + index)}
-              <input
-                inputMode="text"
-                value={text}
-                aria-invalid={!validRegister(values[index]) || undefined}
-                onChange={(event) =>
-                  setTexts(
-                    texts.map((item, i) =>
-                      i === index ? event.target.value : item,
-                    ),
-                  )
-                }
-              />
-            </label>
+          {fields.map((field, index) => (
+            <div key={index}>
+              <label>
+                {formatRef(address.area, address.offset + index)}
+                <input
+                  inputMode="text"
+                  value={field.text}
+                  aria-invalid={!validRegister(values[index]) || undefined}
+                  aria-describedby={
+                    field.reason ? `${name}-reason-${index}` : undefined
+                  }
+                  onChange={(event) =>
+                    setManual({ ...manual, [index]: event.target.value })
+                  }
+                />
+              </label>
+              {field.reason && (
+                <small id={`${name}-reason-${index}`}>{field.reason}</small>
+              )}
+            </div>
           ))}
         </div>
         {!valid && (

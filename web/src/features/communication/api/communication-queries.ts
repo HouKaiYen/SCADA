@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import { loadBacnetDevices, loadBacnetState } from './bacnet-source';
+import { loadSegmentReadings } from './module-readings-source';
 import { statusRefreshMs } from './communication-status-queries';
 import { loadModbusState } from './communication-source';
 import {
@@ -35,3 +36,19 @@ export const bacnetDevicesQuery = queryOptions({
   queryFn: () => loadBacnetDevices(),
   refetchInterval: statusRefreshMs,
 });
+
+/** 點位設定用的區段原始值：開啟時讀一次，之後由使用者重新讀取。 */
+export const segmentReadingsQuery = (
+  moduleId: string,
+  area: string,
+  offset: number,
+  count: number,
+) =>
+  queryOptions({
+    queryKey: [...readingsKey, moduleId, area, offset, count],
+    queryFn: () => loadSegmentReadings(moduleId, area, offset, count),
+    gcTime: 0,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });

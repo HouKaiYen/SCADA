@@ -2,7 +2,12 @@
 import './components/address.css';
 import './components/communication.css';
 
-export { communicationQuery, readingsKey } from './api/communication-queries';
+export {
+  communicationQuery,
+  readingsKey,
+  segmentReadingsQuery,
+} from './api/communication-queries';
+export { type SegmentReading } from './api/module-readings-source';
 export { syncBacnet } from './api/bacnet-source';
 export { syncModbus } from './api/communication-source';
 export {
@@ -19,6 +24,7 @@ export { ModuleSection } from './components/ModuleSection';
 export {
   type AddressReading,
   type AddressReadings,
+  faultText,
 } from './model/address-readings';
 export {
   type AddressUsage,
@@ -69,6 +75,7 @@ export {
   type DecodeStep,
   explainRegisters,
   minus,
+  hex4,
   parseRawValue,
   rawHex,
   sampleRegisters,

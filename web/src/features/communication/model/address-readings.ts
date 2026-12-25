@@ -14,7 +14,9 @@ export type ReadFault =
   | { readonly kind: 'exception'; readonly code: number }
   | { readonly kind: 'offline' }
   | { readonly kind: 'deviceError' }
-  | { readonly kind: 'disabled' };
+  | { readonly kind: 'disabled' }
+  /** 指定區段讀取時，該位址沒有建立通訊位址 */
+  | { readonly kind: 'notCreated' };
 
 /** 一個通訊位址最近一次的讀取結果：原始值（位元 0／1、暫存器 0–65535、BACnet 讀值）或失敗原因。 */
 export type AddressReading =
@@ -39,6 +41,8 @@ export function faultText(fault: ReadFault): string {
       return '設備回應錯誤';
     case 'disabled':
       return '已停用';
+    case 'notCreated':
+      return '未建立';
     case 'exception':
       return `例外碼 ${String(fault.code).padStart(2, '0')} ${exceptionNames[fault.code] ?? ''}`.trim();
   }

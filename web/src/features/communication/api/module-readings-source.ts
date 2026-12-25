@@ -16,6 +16,13 @@ export type TimedReading = {
 /** 以位址 ID 為鍵的模組讀值。 */
 export type ModuleReadings = Readonly<Record<string, TimedReading>>;
 
+/** 指定區段內一個暫存器的讀值；沒有讀取時 at 為 0。 */
+export type SegmentReading = {
+  readonly offset: number;
+  readonly reading: AddressReading;
+  readonly at: number;
+};
+
 /** 伺服器推送的 ModuleReadingsChanged 內容：只含有變化的位址。 */
 export type ModuleReadingsPush = {
   readonly moduleId: string;
@@ -56,6 +63,26 @@ export async function loadModuleReadings(
       },
     ]),
   );
+}
+
+/** Modbus 模組指定區段（1–4 個位址）的原始值；未建立的位址也各回一筆。 */
+export async function loadSegmentReadings(
+  moduleId: string,
+  area: string,
+  offset: number,
+  count: number,
+  client: Client = api,
+): Promise<readonly SegmentReading[]> {
+  const rows: unknown = await send(
+    client.GET('/api/acquisition/modules/{id}/readings', {
+      params: { path: { id: moduleId }, query: { area, offset, count } },
+    }),
+  );
+  return (Array.isArray(rows) ? rows : []).map(record).map((item) => ({
+    offset: Number(item.offset),
+    reading: readingOf(item.value, item.fault),
+    at: item.readAt ? Date.parse(String(item.readAt)) : 0,
+  }));
 }
 
 export function pushedReadings(push: ModuleReadingsPush): ModuleReadings {

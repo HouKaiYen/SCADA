@@ -474,6 +474,7 @@ export function PointEditor({
             {decode.kind === 'number' && (
               <>
                 <DataTypeFields
+                  key={address.id}
                   decode={decode}
                   address={address}
                   rangeText={rangeLabel(point, data)}
