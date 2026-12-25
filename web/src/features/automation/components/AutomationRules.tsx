@@ -11,6 +11,7 @@ import {
   targetValid,
   type ControlTargetCatalog,
 } from '@/features/control-targets';
+import { useAlarmGroups } from '@/features/alarms';
 import {
   pageScreensQuery,
   siteInfo,
@@ -83,12 +84,13 @@ function useCatalog(viewOnly: boolean) {
   });
   const buttons = useQuery(buttonsQuery).data;
   const groups = useQuery(groupsQuery).data;
+  const alarmGroups = useAlarmGroups().data;
   const version = screens.map(({ data }) => data ?? 0).join();
   return useMemo(() => {
-    // 畫面快照、虛擬按鍵或控制群組到達後重建
-    void [version, buttons, groups];
+    // 畫面快照、虛擬按鍵、控制群組或警報群組到達後重建
+    void [version, buttons, groups, alarmGroups];
     return loadCatalog();
-  }, [version, buttons, groups]);
+  }, [version, buttons, groups, alarmGroups]);
 }
 
 /** 連動頁：規則清單與選取規則的編輯。 */

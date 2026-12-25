@@ -10,6 +10,7 @@ import {
   type StoredBoard,
 } from '../api/point-board-api';
 import { autoArrangeAll } from '../model/auto-arrange';
+import { useAlarmGroups } from '@/features/alarms';
 import { boardContent, loadBoardContext } from '../model/board-context';
 import { BoardPageEditor } from './BoardPageEditor';
 import { SectionSettings, TileSettings } from './BoardSettings';
@@ -30,6 +31,8 @@ type Props = {
 /** 讀到伺服器的內容後開始編輯；重新讀取時以新內容重新開始。 */
 export function PointBoardEditor(props: Props) {
   const query = useQuery(pointBoardQuery(props.subsystemId, props.page.id));
+  // 草稿在建立時取用警報群組，讀到後才開始編輯
+  const groups = useAlarmGroups();
   const [reloads, setReloads] = useState(0);
   if (query.isError)
     return (
@@ -39,7 +42,16 @@ export function PointBoardEditor(props: Props) {
         onRetry={() => void query.refetch()}
       />
     );
-  if (!query.data) return <LoadingBlock what="點位總表" minHeight={200} />;
+  if (groups.isError && !groups.data)
+    return (
+      <LoadError
+        what="警報群組"
+        error={groups.error}
+        onRetry={() => void groups.refetch()}
+      />
+    );
+  if (!query.data || !groups.data)
+    return <LoadingBlock what="點位總表" minHeight={200} />;
   return (
     <BoardDraft
       key={reloads}

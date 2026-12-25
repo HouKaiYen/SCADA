@@ -10,7 +10,7 @@ import {
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
-import { saveGroups } from '@/features/alarms';
+import { alarmGroupsQuery } from '@/features/alarms';
 import { sessionQuery } from '@/features/auth';
 import { pageScreensQuery } from '@/features/equipment';
 
@@ -99,14 +99,28 @@ it('群組格的觸發與未確認取自伺服器事件，確認送到伺服器'
     canControl: true,
   } as never);
   await client.fetchQuery(pageScreensQuery('fire', ['p'], true));
-  saveGroups([
-    {
-      id: 'g',
-      name: '4F 火警群組',
-      level: '重大',
-      members: ['smoke', 'heat'],
-    } as never,
-  ]);
+  server.use(
+    http.get('*/api/alarm-groups', () =>
+      HttpResponse.json({
+        revision: 1,
+        groups: [
+          {
+            id: 'g',
+            name: '4F 火警群組',
+            level: '重大',
+            pageId: null,
+            category: null,
+            icon: null,
+            members: [
+              { pointId: 'smoke', code: null },
+              { pointId: 'heat', code: null },
+            ],
+          },
+        ],
+      }),
+    ),
+  );
+  await client.fetchQuery(alarmGroupsQuery);
 
   render(
     <QueryClientProvider client={client}>

@@ -1,6 +1,7 @@
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { allMessages, ConflictError } from '@/shared/api';
 import type { BoardPlacement } from '@/features/equipment';
+import { useAlarmGroups } from '@/features/alarms';
 import { boardPages, type BoardPageRef } from '@/features/site';
 import { pointBoardKey, pointBoardQuery } from '../api/point-board-api';
 import { boardContent, loadBoardContext } from '../model/board-context';
@@ -13,6 +14,8 @@ function useBoardContents() {
   const results = useQueries({
     queries: refs.map((ref) => pointBoardQuery(ref.subsystemId, ref.page.id)),
   });
+  // 預設的總表內容含警報群組，讀到後才算就緒
+  const groupsReady = !!useAlarmGroups().data;
   const context = loadBoardContext();
   const stored = ({ subsystemId, page }: BoardPageRef) =>
     results[
@@ -21,7 +24,7 @@ function useBoardContents() {
       )
     ]?.data;
   return {
-    ready: (ref: BoardPageRef) => !!stored(ref),
+    ready: (ref: BoardPageRef) => groupsReady && !!stored(ref),
     contents: (ref: BoardPageRef) => {
       const found = stored(ref);
       return found ? boardContent(context, ref.subsystemId, found) : [];

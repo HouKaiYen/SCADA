@@ -1,3 +1,4 @@
+import { useAlarmGroups } from '@/features/alarms';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { DeviceCard } from '@/shared/floor-plan';
@@ -51,6 +52,8 @@ function MonitoredBoard({
   stored: StoredBoard;
 }) {
   const data = useEquipmentData();
+  // 群組讀到或改變時重新繪製；內容由 loadBoardContext 取用
+  useAlarmGroups();
   const context = loadBoardContext(data);
   const board = boardContent(context, subsystemId, stored);
   const boardView = useBoardView(context);
