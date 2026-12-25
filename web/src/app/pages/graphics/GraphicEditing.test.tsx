@@ -164,3 +164,15 @@ it('有未儲存變更時切換頁面先確認', async () => {
   expect(screen.queryByText('有未儲存的變更。')).toBeNull();
   expect(labels()).toHaveProperty('checked', false);
 });
+
+it('放棄變更切換頁面後，不留下上一頁的儲存錯誤', async () => {
+  fail = true;
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  await open();
+  fireEvent.click(labels());
+  fireEvent.click(save());
+  await screen.findByRole('alert');
+
+  fireEvent.click(screen.getByRole('button', { name: /2F/ }));
+  expect(screen.queryByRole('alert')).toBeNull();
+});

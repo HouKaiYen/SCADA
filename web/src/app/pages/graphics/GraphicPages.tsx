@@ -121,7 +121,6 @@ function GraphicPages({
     setDirty,
     saved,
     saveError,
-    clearSaveError,
     save,
     updateLayout,
     load,
@@ -145,7 +144,6 @@ function GraphicPages({
     await onReload();
     if (floorId.current !== current.id) return;
     load(current);
-    clearSaveError();
     setEpoch((count) => count + 1);
   }
 

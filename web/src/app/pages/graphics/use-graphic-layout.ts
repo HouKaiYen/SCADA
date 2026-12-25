@@ -38,6 +38,7 @@ export function useGraphicLayout(subsystemId: string, initialFloor: SitePage) {
     setLayout(loadGraphicLayout(subsystemId, floor));
     setDirty(false);
     setSaved(false);
+    setSaveError(undefined);
   }
 
   return {
@@ -46,7 +47,6 @@ export function useGraphicLayout(subsystemId: string, initialFloor: SitePage) {
     setDirty,
     saved,
     saveError,
-    clearSaveError: () => setSaveError(undefined),
     save,
     updateLayout,
     load,
