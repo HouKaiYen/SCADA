@@ -1,7 +1,3 @@
-import { historySource } from './history-source';
-import { seeded } from './meter-history';
-import type { Subject } from './energy-analysis';
-
 /**
  * 台電計價方式（示範費率）。單價與時段參考第三方整理的台電電價表，
  * 尚未核對台電公告；正式版由工程人員維護費率與生效日期。
@@ -150,33 +146,6 @@ export function bandOf(date: Date, schedule: 'two' | 'three'): Band {
 
 export type HourUse = { readonly time: number; readonly kwh: number };
 
-const hour = 3_600_000;
-
-/**
- * 計費電表本月至今每小時用電（示範數據）：以近 24 小時曲線為每日樣板，
- * 每天加上小幅變化，週末打六折。
- */
-export function monthToDate(subject: Subject, now: number): HourUse[] {
-  const profile = historySource(subject.card, subject.members)('day', now);
-  const byHour = new Map(
-    profile.map(({ time, value }) => [new Date(time).getHours(), value]),
-  );
-  const start = new Date(now);
-  start.setDate(1);
-  start.setHours(0, 0, 0, 0);
-  const result: HourUse[] = [];
-  for (let time = start.getTime(); time < now; time += hour) {
-    const date = new Date(time);
-    const random = seeded(`${subject.id}/${date.toDateString()}`);
-    const weekend = date.getDay() === 0 || date.getDay() === 6 ? 0.6 : 1;
-    const kw =
-      (byHour.get(date.getHours()) ?? 0) * weekend * (0.9 + random() * 0.2);
-    const elapsed = Math.min((now - time) / hour, 1);
-    result.push({ time, kwh: kw * elapsed });
-  }
-  return result;
-}
-
 export type Bill = {
   readonly plan: Plan;
   readonly kwh: number;
@@ -195,7 +164,8 @@ const seasonal = (rate: Seasonal, date: Date) =>
 export function billOf(
   plan: Plan,
   uses: readonly HourUse[],
-  contractKw: number,
+  /** 契約容量；未設定時不計依容量計收的基本電費與超約 */
+  contractKw: number | undefined,
   now: number,
 ): Bill {
   const date = new Date(now);
@@ -227,13 +197,16 @@ export function billOf(
     }
   }
   const basicRate = seasonal(plan.basic.rate, date);
-  const basicCharge =
-    plan.basic.per === 'kW' ? basicRate * contractKw : basicRate;
-  // 最高需量以每小時平均功率近似
-  const maxKw = Math.max(0, ...uses.map(({ kwh }) => kwh));
-  const excess = plan.basic.per === 'kW' ? Math.max(maxKw - contractKw, 0) : 0;
-  const within = Math.min(excess, contractKw * 0.1);
-  const overage = (within * 2 + (excess - within) * 3) * basicRate;
+  let basicCharge = plan.basic.per === 'kW' ? 0 : basicRate;
+  let overage = 0;
+  if (plan.basic.per === 'kW' && contractKw !== undefined) {
+    basicCharge = basicRate * contractKw;
+    // 最高需量以每小時平均功率近似
+    const maxKw = Math.max(0, ...uses.map(({ kwh }) => kwh));
+    const excess = Math.max(maxKw - contractKw, 0);
+    const within = Math.min(excess, contractKw * 0.1);
+    overage = (within * 2 + (excess - within) * 3) * basicRate;
+  }
   const total = energyCharge + basicCharge + overage;
   return {
     plan,
@@ -246,28 +219,4 @@ export function billOf(
       .filter((band) => bands.has(band))
       .map((band) => ({ band, ...bands.get(band)! })),
   };
-}
-
-/** 工程區選擇的計費電表與要在能源管理顯示的方案。 */
-export type TariffSettings = {
-  readonly billingId?: string;
-  readonly shownPlanIds: readonly string[];
-};
-
-const key = 'scada-preview-energy-tariff';
-
-export function loadTariffSettings(): TariffSettings {
-  try {
-    const value = JSON.parse(
-      localStorage.getItem(key) ?? 'null',
-    ) as TariffSettings | null;
-    if (value && Array.isArray(value.shownPlanIds)) return value;
-  } catch {
-    // 讀不到就用預設
-  }
-  return { shownPlanIds: ['high-two', 'high-three'] };
-}
-
-export function saveTariffSettings(settings: TariffSettings) {
-  localStorage.setItem(key, JSON.stringify(settings));
 }

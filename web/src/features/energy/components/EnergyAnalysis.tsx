@@ -1,63 +1,40 @@
+import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import {
   CompareBars,
   SharePie,
   seriesColor,
   chartTheme,
-  useLiveNow,
 } from '@/shared/charts';
 import type { MeterKind } from '@/features/equipment';
+import { LoadError, LoadingBlock } from '@/shared/ui';
+import { liveRefreshSec, meterUsagesQuery } from '../api/analysis';
 import type { EnergySettings } from '../api/energy-store';
+import { useComparison } from '../hooks/use-comparison';
 import {
   baselineNames,
-  baselineUsage,
-  liveOf,
-  loadSubjects,
+  compareRow,
   shareOf,
   units,
-  usageOf,
+  withMembers,
   type AnalysisView,
   type Baseline,
   type Subject,
 } from '../model/energy-analysis';
 import { historyRanges, type HistoryRange } from '../model/meter-history';
-import { isVirtualId } from '../model/virtual-meter';
 import { TariffSection } from './TariffSection';
 import { WaterTariffSection } from './WaterTariffSection';
 import './energy-analysis.css';
 
-type Selection = { ids: readonly string[]; totalId?: string };
-
-const key = 'scada-preview-energy-analysis';
-
-function loadSelection(kind: MeterKind, subjects: readonly Subject[]) {
-  try {
-    const all = JSON.parse(localStorage.getItem(key) ?? '{}') as Partial<
-      Record<MeterKind, Selection>
-    >;
-    if (all[kind]) return all[kind];
-  } catch {
-    // 讀不到就用預設
-  }
-  // 預設：全選，總表為第一個虛擬電表
-  return {
-    ids: subjects.map(({ id }) => id),
-    totalId: subjects.find(({ id }) => isVirtualId(id))?.id,
-  };
-}
-
-function saveSelection(kind: MeterKind, selection: Selection) {
-  let all = {};
-  try {
-    all = JSON.parse(localStorage.getItem(key) ?? '{}') as object;
-  } catch {
-    // 覆寫損毀的資料
-  }
-  localStorage.setItem(key, JSON.stringify({ ...all, [kind]: selection }));
-}
-
 const format = (value: number) =>
   value.toLocaleString('en-US', { maximumFractionDigits: 1 });
+
+type Props = {
+  kind: MeterKind;
+  settings: EnergySettings;
+  view: Exclude<AnalysisView, 'cards'>;
+  engineering?: boolean;
+};
 
 /** 電表、水表分頁底下的分析內容（卡片以外的四種）。 */
 export function EnergyAnalysis({
@@ -65,31 +42,62 @@ export function EnergyAnalysis({
   view,
   settings,
   engineering = false,
+}: Props) {
+  const [range, setRange] = useState<HistoryRange>('month');
+  const live = view === 'live';
+  // 期間只影響用量與同期比較
+  const usages = useQuery(
+    meterUsagesQuery(kind, live || view === 'cost' ? 'day' : range, live),
+  );
+  if (!usages.data)
+    return usages.isError ? (
+      <LoadError
+        what="用量"
+        error={usages.error}
+        onRetry={() => void usages.refetch()}
+      />
+    ) : (
+      <LoadingBlock what="用量" minHeight={200} />
+    );
+  const subjects = withMembers(usages.data, settings.virtualMeters);
+  if (view === 'cost')
+    return kind === 'electric' ? (
+      <TariffSection subjects={subjects} engineering={engineering} />
+    ) : (
+      <WaterTariffSection subjects={subjects} engineering={engineering} />
+    );
+  if (!subjects.length) return <p className="panel">尚未建立可分析的表。</p>;
+  return (
+    <Comparison
+      kind={kind}
+      view={view}
+      subjects={subjects}
+      range={range}
+      onRange={setRange}
+      updating={usages.isPlaceholderData}
+    />
+  );
+}
+
+function Comparison({
+  kind,
+  view,
+  subjects,
+  range,
+  onRange,
+  updating,
 }: {
   kind: MeterKind;
-  settings: EnergySettings;
-  view: Exclude<AnalysisView, 'cards'>;
-  engineering?: boolean;
+  view: 'usage' | 'live' | 'compare';
+  subjects: readonly Subject[];
+  range: HistoryRange;
+  onRange: (range: HistoryRange) => void;
+  /** 換了期間，新資料還沒讀到 */
+  updating: boolean;
 }) {
-  const [subjects] = useState(() =>
-    loadSubjects(
-      kind,
-      settings.orders[kind].equipmentIds,
-      settings.virtualMeters,
-    ),
-  );
-  const [selection, setSelection] = useState(() =>
-    loadSelection(kind, subjects),
-  );
-  const [range, setRange] = useState<HistoryRange>('month');
+  const { loading, selection, problem, change } = useComparison(kind, subjects);
   const [baseline, setBaseline] = useState<Baseline>('lastYear');
-  const { now } = useLiveNow();
   const unit = units[kind];
-
-  function update(next: Selection) {
-    setSelection(next);
-    saveSelection(kind, next);
-  }
 
   const colorOf = useMemo(() => {
     const colors = new Map(
@@ -98,16 +106,11 @@ export function EnergyAnalysis({
     return (name: string) => colors.get(name) ?? chartTheme.neutral;
   }, [subjects]);
 
-  if (view === 'cost')
-    return kind === 'electric' ? (
-      <TariffSection subjects={subjects} engineering={engineering} />
-    ) : (
-      <WaterTariffSection subjects={subjects} engineering={engineering} />
-    );
+  if (loading) return <LoadingBlock what="比較對象" minHeight={200} />;
 
-  if (!subjects.length) return <p className="panel">尚未建立可分析的表。</p>;
-
-  const selected = subjects.filter(({ id }) => selection.ids.includes(id));
+  const selected = subjects.filter(({ id }) =>
+    selection.subjectIds.includes(id),
+  );
   const total = subjects.find(({ id }) => id === selection.totalId);
 
   return (
@@ -117,31 +120,25 @@ export function EnergyAnalysis({
           <strong>比較對象</strong>
           <button
             type="button"
-            onClick={() =>
-              update({ ...selection, ids: subjects.map(({ id }) => id) })
-            }
+            onClick={() => change({ subjectIds: subjects.map(({ id }) => id) })}
           >
             全選
           </button>
-          <button
-            type="button"
-            onClick={() => update({ ...selection, ids: [] })}
-          >
+          <button type="button" onClick={() => change({ subjectIds: [] })}>
             全不選
           </button>
         </div>
         <div className="analysis__subjects">
-          {subjects.map(({ id, name }) => (
+          {subjects.map(({ id, name, virtual }) => (
             <label key={id}>
               <input
                 type="checkbox"
-                checked={selection.ids.includes(id)}
+                checked={selection.subjectIds.includes(id)}
                 onChange={(event) =>
-                  update({
-                    ...selection,
-                    ids: event.target.checked
-                      ? [...selection.ids, id]
-                      : selection.ids.filter((item) => item !== id),
+                  change({
+                    subjectIds: event.target.checked
+                      ? [...selection.subjectIds, id]
+                      : selection.subjectIds.filter((item) => item !== id),
                   })
                 }
               />
@@ -150,7 +147,7 @@ export function EnergyAnalysis({
                 style={{ background: colorOf(name) }}
               />
               {name}
-              {isVirtualId(id) && <small>虛擬</small>}
+              {virtual && <small>虛擬</small>}
             </label>
           ))}
         </div>
@@ -160,17 +157,14 @@ export function EnergyAnalysis({
             <select
               value={selection.totalId ?? ''}
               onChange={(event) =>
-                update({
-                  ...selection,
-                  totalId: event.target.value || undefined,
-                })
+                change({ totalId: event.target.value || null })
               }
             >
               <option value="">未指定（以勾選加總為 100%）</option>
-              {subjects.map(({ id, name }) => (
+              {subjects.map(({ id, name, virtual }) => (
                 <option key={id} value={id}>
                   {name}
-                  {isVirtualId(id) ? '（虛擬）' : ''}
+                  {virtual ? '（虛擬）' : ''}
                 </option>
               ))}
             </select>
@@ -181,7 +175,7 @@ export function EnergyAnalysis({
             期間
             <select
               value={range}
-              onChange={(event) => setRange(event.target.value as HistoryRange)}
+              onChange={(event) => onRange(event.target.value as HistoryRange)}
             >
               {historyRanges.map(({ key: value, label }) => (
                 <option key={value} value={value}>
@@ -207,34 +201,33 @@ export function EnergyAnalysis({
             )}
           </div>
         )}
+        {problem && <p role="alert">選擇沒有存到帳號：{problem}</p>}
       </section>
-      {!selected.length ? (
+      {updating ? (
+        <LoadingBlock what="用量" minHeight={200} />
+      ) : !selected.length ? (
         <p className="panel">請勾選至少一個比較對象。</p>
       ) : view === 'compare' ? (
         <CompareView
           selected={selected}
           range={range}
           baseline={baseline}
-          now={now}
           unit={unit.amount}
         />
       ) : (
         <ShareView
           selected={selected}
           total={total}
-          valueOf={(item) =>
-            view === 'usage' ? usageOf(item, range, now) : liveOf(item, now)
-          }
+          valueOf={(item) => (view === 'usage' ? item.usage : item.live)}
           title={
             view === 'usage'
               ? `${unit.amountName}（${historyRanges.find(({ key: value }) => value === range)!.label}）`
-              : `目前${unit.rateName}（每 5 秒更新）`
+              : `目前${unit.rateName}（每 ${liveRefreshSec} 秒更新）`
           }
           unit={view === 'usage' ? unit.amount : unit.rate}
           colorOf={colorOf}
         />
       )}
-      <p className="energy__hint">目前為示範數據。</p>
     </div>
   );
 }
@@ -249,7 +242,7 @@ function ShareView({
 }: {
   selected: readonly Subject[];
   total: Subject | undefined;
-  valueOf: (subject: Subject) => number;
+  valueOf: (subject: Subject) => number | null;
   title: string;
   unit: string;
   colorOf: (name: string) => string;
@@ -268,7 +261,7 @@ function ShareView({
           series={[
             {
               name: title,
-              values: bars.map(valueOf),
+              values: bars.map((item) => valueOf(item) ?? undefined),
               colors: bars.map(({ name }) => colorOf(name)),
             },
           ]}
@@ -277,16 +270,32 @@ function ShareView({
       <section className="panel" aria-label="佔比">
         <h3>
           佔比 · {total ? `${total.name} = 100%` : '勾選加總 = 100%'}
-          <small>
-            {format(share.total)} {unit}
-          </small>
+          {share.total !== undefined && (
+            <small>
+              {format(share.total)} {unit}
+            </small>
+          )}
         </h3>
-        <SharePie
-          label="佔比"
-          unit={unit}
-          slices={share.slices}
-          colorOf={colorOf}
-        />
+        {share.slices.length > 0 ? (
+          <SharePie
+            label="佔比"
+            unit={unit}
+            slices={share.slices}
+            colorOf={colorOf}
+          />
+        ) : (
+          <p className="analysis__warn">
+            {share.total === undefined
+              ? '總表沒有資料，無法計算佔比。'
+              : '勾選的表都沒有資料，無法計算佔比。'}
+          </p>
+        )}
+        {share.missing.length > 0 && share.slices.length > 0 && (
+          <p className="analysis__warn">
+            沒有資料、未列入佔比：
+            {share.missing.map(({ name }) => name).join('、')}
+          </p>
+        )}
         {share.overlap && (
           <p className="analysis__warn">
             勾選的表彼此重疊，加總超過總表，比例僅供參考。
@@ -310,25 +319,14 @@ function CompareView({
   selected,
   range,
   baseline,
-  now,
   unit,
 }: {
   selected: readonly Subject[];
   range: HistoryRange;
   baseline: Baseline;
-  now: number;
   unit: string;
 }) {
-  const rows = selected.map((item) => {
-    const current = usageOf(item, range, now);
-    const lastYear = baselineUsage(item, range, now, 'lastYear');
-    // 沒有去年資料時改與上一期比較
-    const used: Baseline =
-      baseline === 'lastYear' && lastYear === undefined ? 'previous' : baseline;
-    const base =
-      used === 'lastYear' ? lastYear : baselineUsage(item, range, now, used);
-    return { item, current, base, used };
-  });
+  const rows = selected.map((item) => compareRow(item, baseline));
   const fallback = rows.filter(({ used }) => used !== baseline);
   const label = historyRanges.find(({ key: value }) => value === range)!.label;
   return (
@@ -349,10 +347,13 @@ function CompareView({
         series={[
           {
             name: baselineNames[baseline],
-            values: rows.map(({ base }) => base),
+            values: rows.map(({ base }) => base ?? undefined),
             color: chartTheme.neutral,
           },
-          { name: '本期', values: rows.map(({ current }) => current) },
+          {
+            name: '本期',
+            values: rows.map(({ item }) => item.usage ?? undefined),
+          },
         ]}
       />
       <table className="analysis__table">
@@ -366,16 +367,15 @@ function CompareView({
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ item, current, base, used }) => {
-            const diff = base ? ((current - base) / base) * 100 : undefined;
+          {rows.map(({ item, base, used, diff }) => {
+            const amount = (value: number | null) =>
+              value === null ? '無資料' : `${format(value)} ${unit}`;
             return (
               <tr key={item.id}>
                 <td>{item.name}</td>
-                <td>
-                  {format(current)} {unit}
-                </td>
+                <td>{amount(item.usage)}</td>
                 <td>{baselineNames[used]}</td>
-                <td>{base === undefined ? '—' : `${format(base)} ${unit}`}</td>
+                <td>{amount(base)}</td>
                 <td
                   className={
                     diff === undefined ? '' : diff > 0 ? 'is-up' : 'is-down'

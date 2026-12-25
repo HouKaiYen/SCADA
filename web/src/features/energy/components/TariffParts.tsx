@@ -1,0 +1,112 @@
+import type { Subject } from '../model/energy-analysis';
+import type { Tariff } from '../hooks/use-tariff';
+
+export const money = (value: number) =>
+  Math.round(value).toLocaleString('en-US');
+
+/** 計費表：工程區可選擇，監控區只顯示名稱。 */
+export function BillingMeter({
+  label,
+  tariff,
+  subjects,
+  engineering,
+}: {
+  label: string;
+  tariff: Tariff;
+  subjects: readonly Subject[];
+  engineering: boolean;
+}) {
+  const { settings, billing } = tariff;
+  if (!engineering)
+    return (
+      <>
+        {label}
+        <strong>{billing.name}</strong>
+      </>
+    );
+  return (
+    <label>
+      {label}
+      <select
+        value={settings.billingId ?? settings.effectiveBillingId ?? ''}
+        onChange={(event) => tariff.change({ billingId: event.target.value })}
+      >
+        {subjects.map(({ id, name, virtual }) => (
+          <option key={id} value={id}>
+            {name}
+            {virtual ? '（虛擬）' : ''}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** 影響試算結果的提醒：計費表尚未儲存、部分時間沒有資料。 */
+export function UsageNotes({ tariff }: { tariff: Tariff }) {
+  return (
+    <>
+      {tariff.billingChanged && (
+        <p className="analysis__warn">
+          目前仍以「{tariff.billing.name}」試算，儲存後改用新選的計費表。
+        </p>
+      )}
+      {tariff.missingHours > 0 && (
+        <p className="analysis__warn">
+          本月有 {tariff.missingHours} 小時沒有保存的用量，未計入試算。
+        </p>
+      )}
+    </>
+  );
+}
+
+/** 工程區：這個方案是否在能源管理顯示。 */
+export function ShownCheckbox({
+  tariff,
+  plan,
+}: {
+  tariff: Tariff;
+  plan: { readonly id: string; readonly group: string; readonly name: string };
+}) {
+  const { shownPlanIds } = tariff.settings;
+  const shown = shownPlanIds.includes(plan.id);
+  return (
+    <input
+      type="checkbox"
+      aria-label={`${plan.group}${plan.name}在能源管理顯示`}
+      checked={shown}
+      onChange={() =>
+        tariff.change({
+          shownPlanIds: shown
+            ? shownPlanIds.filter((id) => id !== plan.id)
+            : [...shownPlanIds, plan.id],
+        })
+      }
+    />
+  );
+}
+
+export function SaveTariff({
+  label,
+  tariff,
+}: {
+  label: string;
+  tariff: Tariff;
+}) {
+  return (
+    <div className="energy__toolbar">
+      <button
+        type="button"
+        className="primary"
+        disabled={!tariff.dirty || tariff.saving}
+        onClick={() => void tariff.save()}
+      >
+        {label}
+      </button>
+      {tariff.problem && <p role="alert">{tariff.problem}</p>}
+      <output aria-live="polite">
+        {tariff.dirty ? '有未儲存的變更。' : tariff.notice}
+      </output>
+    </div>
+  );
+}

@@ -1,0 +1,165 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+import type { ComponentProps } from 'react';
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { sessionQuery } from '@/features/auth';
+import { EnergyAnalysis } from './EnergyAnalysis';
+
+// jsdom 沒有畫布
+vi.mock('@/shared/charts', async (original) => ({
+  ...(await original<object>()),
+  CompareBars: ({ label }: { label: string }) => <div>圖：{label}</div>,
+  SharePie: ({ label }: { label: string }) => <div>圖：{label}</div>,
+}));
+
+const item = (id: string, name: string, usage: number | null) => ({
+  id,
+  name,
+  virtual: false,
+  live: 1,
+  usage,
+  previous: 80,
+  lastYear: null,
+});
+const puts: { path: string; body: unknown }[] = [];
+const server = setupServer();
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+afterEach(() => {
+  cleanup();
+  puts.length = 0;
+  server.resetHandlers();
+});
+afterAll(() => server.close());
+
+const settings = {
+  virtualMeters: [],
+  orders: {
+    electric: { revision: 0, equipmentIds: [] },
+    water: { revision: 0, equipmentIds: [] },
+  },
+};
+function open(props: Partial<ComponentProps<typeof EnergyAnalysis>>) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+  });
+  client.setQueryData(sessionQuery.queryKey, { username: 'op' } as never);
+  render(
+    <QueryClientProvider client={client}>
+      <EnergyAnalysis
+        kind="electric"
+        view="compare"
+        settings={settings}
+        {...props}
+      />
+    </QueryClientProvider>,
+  );
+}
+const put = (path: string) =>
+  http.put(path, async ({ request }) => {
+    const body = await request.json();
+    puts.push({ path: new URL(request.url).pathname, body });
+    return HttpResponse.json(body as object);
+  });
+
+it('同期比較顯示伺服器的用量，沒有去年資料時改用上一期；勾選存到帳號', async () => {
+  server.use(
+    http.get('*/api/meter-usages', () =>
+      HttpResponse.json({
+        items: [item('a', '電表 A', 100), item('b', '電表 B', null)],
+      }),
+    ),
+    http.get('*/api/meter-comparisons/electric', () =>
+      HttpResponse.json({ subjectIds: null, totalId: null }),
+    ),
+    put('*/api/meter-comparisons/electric'),
+  );
+  open({});
+  expect(await screen.findByText('100 kWh')).toBeTruthy();
+  expect(screen.getByText('▲ 25.0%')).toBeTruthy();
+  expect(screen.getByText(/沒有去年資料，改與上一期比較/)).toBeTruthy();
+  expect(screen.queryByText(/示範/)).toBeNull();
+
+  fireEvent.click(screen.getByRole('checkbox', { name: /電表 B/ }));
+  await waitFor(() =>
+    expect(puts).toEqual([
+      {
+        path: '/api/meter-comparisons/electric',
+        body: { subjectIds: ['a'], totalId: null },
+      },
+    ]),
+  );
+});
+
+const tariff = (caliber: number | null) => ({
+  revision: 3,
+  billingId: null,
+  effectiveBillingId: 'a',
+  caliber,
+  shownPlanIds: caliber ? ['twc'] : ['high-two'],
+});
+const billing = {
+  billingId: 'a',
+  name: '總表',
+  virtual: false,
+  from: '2026-11-30T16:00:00Z',
+  to: '2026-12-01T03:00:00Z',
+  hours: [
+    { at: '2026-12-01T01:00:00Z', usage: 30 },
+    { at: '2026-12-01T02:00:00Z', usage: null },
+  ],
+};
+const subjects = http.get('*/api/meter-usages', () =>
+  HttpResponse.json({ items: [item('a', '總表', 100)] }),
+);
+
+it('電價分析使用計費表本月用量與需量卸載的契約容量，缺資料時說明', async () => {
+  server.use(
+    subjects,
+    http.get('*/api/tariff-settings/electric', () =>
+      HttpResponse.json(tariff(null)),
+    ),
+    http.get('*/api/billing-usages/electric', () => HttpResponse.json(billing)),
+    http.get('*/api/energy/demand-shedding/settings', () =>
+      HttpResponse.json({ revision: 1, contractKw: 250, stages: [] }),
+    ),
+  );
+  open({ view: 'cost' });
+  expect(await screen.findByText('總表')).toBeTruthy();
+  expect(screen.getByText(/契約容量 250 kW/)).toBeTruthy();
+  expect(screen.getByText(/1 小時沒有保存的用量/)).toBeTruthy();
+  expect(screen.getAllByRole('row')).toHaveLength(2);
+});
+
+it('工程區儲存水表口徑', async () => {
+  server.use(
+    subjects,
+    http.get('*/api/tariff-settings/water', () =>
+      HttpResponse.json(tariff(50)),
+    ),
+    http.get('*/api/billing-usages/water', () => HttpResponse.json(billing)),
+    put('*/api/tariff-settings/water'),
+  );
+  open({ kind: 'water', view: 'cost', engineering: true });
+  fireEvent.change(await screen.findByLabelText('水表口徑'), {
+    target: { value: '75' },
+  });
+  expect(screen.getByText('有未儲存的變更。')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '儲存水費設定' }));
+  await waitFor(() =>
+    expect(puts[0]?.body).toEqual({
+      revision: 3,
+      billingId: null,
+      caliber: 75,
+      shownPlanIds: ['twc'],
+    }),
+  );
+});

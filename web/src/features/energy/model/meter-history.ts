@@ -1,25 +1,16 @@
-import type { TrendPoint } from '@/shared/charts';
 import type { MeterKind } from '@/features/equipment';
 
-/** 歷史區間：粒度隨區間放大，點數都在 24～42 之間。 */
+/** 歷史區間；資料粒度隨區間放大，由伺服器決定。 */
 export type HistoryRange = 'day' | 'week' | 'month';
 
 export const historyRanges: readonly {
   readonly key: HistoryRange;
   readonly label: string;
-  /** 每筆資料涵蓋的小時數 */
-  readonly stepHours: number;
-  readonly count: number;
 }[] = [
-  { key: 'day', label: '近 24 小時', stepHours: 1, count: 24 },
-  { key: 'week', label: '近 7 天', stepHours: 4, count: 42 },
-  { key: 'month', label: '近 30 天', stepHours: 24, count: 30 },
+  { key: 'day', label: '近 24 小時' },
+  { key: 'week', label: '近 7 天' },
+  { key: 'month', label: '近 30 天' },
 ];
-
-const hour = 3_600_000;
-
-/** 取整到小時，讓同一小時內重新開啟時資料一致。 */
-export const hourOf = (time: number) => Math.floor(time / hour) * hour;
 
 export function seeded(text: string) {
   let state = 2166136261;
@@ -39,59 +30,6 @@ export function seeded(text: string) {
  */
 export const liveFactor = (now: number, phase = 0) =>
   0.97 + 0.06 * (0.5 + 0.5 * Math.sin(now / 9000 + phase));
-
-/** 預覽用示範資料：以目前功率為基準，加上日夜起伏與小幅雜訊；正式版改由歷史樣本取得。 */
-export function demoPowerSeries(
-  seed: string,
-  basePower: number,
-  range: HistoryRange,
-  now: number,
-): TrendPoint[] {
-  const { stepHours, count } = historyRanges.find(({ key }) => key === range)!;
-  const random = seeded(`${seed}/${range}`);
-  const end = hourOf(now);
-  return Array.from({ length: count }, (_, index) => {
-    const time = end - (count - 1 - index) * stepHours * hour;
-    const hourOfDay = new Date(time).getHours();
-    const daily = 0.5 + 0.5 * Math.sin(((hourOfDay - 9) / 24) * Math.PI * 2);
-    const noise = 0.95 + random() * 0.1;
-    // 最新一筆是正在進行的區間，隨現在變動
-    const live = index === count - 1 ? liveFactor(now, basePower) : 1;
-    const value = basePower * (0.6 + 0.5 * daily) * noise * live;
-    return { time, value: Math.round(value * 10) / 10 };
-  });
-}
-
-/**
- * 每筆資料區間的用電量（kWh）＝平均功率 × 區間小時數。
- * 傳入 now 時，正在進行的最後一個區間只計到現在，會隨時間增加。
- */
-export function energySeries(
-  power: readonly TrendPoint[],
-  range: HistoryRange,
-  now?: number,
-): TrendPoint[] {
-  const { stepHours } = historyRanges.find(({ key }) => key === range)!;
-  return power.map(({ time, value }, index) => {
-    const elapsed =
-      now !== undefined && index === power.length - 1
-        ? Math.min(Math.max((now - time) / hour, 0), stepHours)
-        : stepHours;
-    return { time, value: Math.round(value * elapsed * 10) / 10 };
-  });
-}
-
-/** 虛擬電表：成員逐點相加。 */
-export function sumSeries(series: readonly (readonly TrendPoint[])[]) {
-  const [first, ...rest] = series;
-  return (first ?? []).map(({ time }, index) => ({
-    time,
-    value:
-      Math.round(
-        [first, ...rest].reduce((sum, item) => sum + item[index].value, 0) * 10,
-      ) / 10,
-  }));
-}
 
 export function formatHistoryTime(range: HistoryRange, time: number) {
   const date = new Date(time);
