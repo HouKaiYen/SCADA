@@ -55,6 +55,28 @@ async function verifyEnergyMeters(client, url, administrator) {
     await pointsOf([input(point.a, '功率', addresses[0]), input(point.aEnergy, '累計電量', addresses[1])]);
     const restored = await ok(await send('PUT', `/api/meters/${meterA}`, { ...settings, revision: 1 }));
     assert.deepEqual([restored.revision, restored.points], [2, saved.points]);
+    // 一個模組三個迴路各自一張卡片；取消勾選的項目移除點位後，位址不再使用、可刪除
+    const meterC = await addEquipment('EM 電表 C');
+    const c = { power: crypto.randomUUID(), energy: crypto.randomUUID() };
+    const pointsOfC = async (revision, points) => ok(await send('PUT', `/api/equipment/${meterC}/points`, {
+      revision, runPointId: null, cardRows: [], points }));
+    const power = input(c.power, '功率', addresses[3]);
+    await pointsOfC(0, [power, input(c.energy, '累計電量', addresses[4])]);
+    const circuit = (points, items) => ({ revision: 0, kind: 'electric', moduleId, items, points });
+    await ok(await send('PUT', `/api/meters/${meterB}`,
+      circuit([{ pointId: point.b, item: 'power' }], ['power'])));
+    const three = await ok(await send('PUT', `/api/meters/${meterC}`, circuit(
+      [{ pointId: c.power, item: 'power' }, { pointId: c.energy, item: 'energy' }], ['power', 'energy'])));
+    assert.deepEqual((await read('/api/meters')).filter(item => item.moduleId === moduleId)
+      .map(item => item.equipmentId).sort(), [meterA, meterB, meterC].sort());
+    const release = () => send('DELETE', `/api/acquisition/addresses/${addresses[4]}`);
+    await status(409, await release());
+    await pointsOfC((await read(`/api/equipment/${meterC}/points`)).revision, [power]);
+    const trimmed = await ok(await send('PUT', `/api/meters/${meterC}`, {
+      ...circuit([{ pointId: c.power, item: 'power' }], ['power']), revision: three.revision }));
+    assert.deepEqual([trimmed.items, trimmed.points], [['power'], [{ pointId: c.power, item: 'power' }]]);
+    await status(204, await release());
+    await removeEquipment(meterC);
     for (const broken of [
       { display: [] }, { display: ['flow'] }, { kind: 'gas' }, { moduleId: crypto.randomUUID() },
       { points: [{ pointId: point.b, item: 'power' }] },

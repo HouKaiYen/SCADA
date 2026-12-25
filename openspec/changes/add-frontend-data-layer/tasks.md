@@ -21,8 +21,8 @@
 - [x] 3.2 通訊：連線、模組、位址、BACnet 設備與設備匯入（`add-communication-connections` 4.4、`add-device-template-import` 4.1）。（2026-12-17 進度：Modbus 連線、模組、位址已改接，設備與點位暫時仍存瀏覽器並引用伺服器的位址識別碼，通訊資料不再預設示範資料；BACnet 設備與設備匯入的後端尚未完成，仍存瀏覽器。）（後端與改接皆完成，新增連線、模組與位址已在瀏覽器驗收，BACnet 由 bacnet.mjs 驗證。）
 - [x] 3.3 設備與點位：設備、點位（編輯立即生效）、預覽讀值、歷史儲存設定（`add-equipment-point-mapping` 6.2、`add-energy-meter-insights` 3.1 的相關部分）。（2026-12-17 進度：設備與點位的載入、修改立即同步、能源設備無頁面與解碼、控制、警報規則的後端已完成，前端已接上並移除示範資料；錯誤就近顯示已完成（2026-12-17：伺服器拒絕的點位內容保留在畫面並標在點位列與編輯區，409 保留修改並提供重新讀取，頂端列出全部問題；頂端項目點選跳到該點位尚未做）；待補：完整操作的瀏覽器驗證。）（瀏覽器已驗收新增、修改、衝突與錯誤提示。）
 - [x] 3.4 帳號與角色（`add-scada-role-permissions` 1.2）。（2026-12-25 核對：add-scada-role-permissions 1.2；`account-source.test.ts`、`web/tests/api/accounts.mjs`。）
-- [ ] 3.5 圖控版面、照明、攝影機、電梯、點位總表與監控讀值（`add-subsystem-graphics` 2.4、3.5、4.2，`add-point-board-pages` 3.1–3.3，`add-screen-realtime-updates` 3.1）。（2026-12-25 核對：程式已完成，尚缺瀏覽器驗收（add-subsystem-graphics 3.5、4.2，add-screen-realtime-updates 3.1）；另外電梯卡片與車廂監視器沒有前端測試。）
-- [ ] 3.6 警報：群組、即時與歷史、確認、警報事件與自動跳頁（`add-screen-realtime-updates` 3.2）；反應設定見 `share-alarm-reactions`。（2026-12-25 核對：程式已完成，尚缺實際聽到警報聲停止的驗收（add-screen-realtime-updates 3.2）。）
+- [x] 3.5 圖控版面、照明、攝影機、電梯、點位總表與監控讀值（`add-subsystem-graphics` 2.4、3.5、4.2，`add-point-board-pages` 3.1–3.3，`add-screen-realtime-updates` 3.1）。（瀏覽器驗收完成，並補電梯卡片與監視畫面測試。）
+- [x] 3.6 警報：群組、即時與歷史、確認、警報事件與自動跳頁（`add-screen-realtime-updates` 3.2）；反應設定見 `share-alarm-reactions`。（瀏覽器驗收完成，含警報聲停止。）
 - [x] 3.7 排程、連動、控制紀錄與操作紀錄（`add-schedule-targets-and-control-history` 4.1、`add-automation-rules` 4.1）。（2026-12-25 核對：add-schedule-targets-and-control-history 4.1、add-automation-rules 4.1；`schedule-api.test.ts`、`rule-api.test.ts`、`audit-source.test.ts`。）
 - [x] 3.8 能源與可靠度（`add-energy-meter-insights` 3.1、`add-energy-analysis` 4.1、`build-scada-v1` 5.x）。（2026-12-25 核對：add-energy-meter-insights 3.1、add-energy-analysis 4.1、build-scada-v1 5.x；`energy-store.test.ts`、`EnergyAnalysis.test.tsx`、`reliability-source.test.ts`。）
   - 可靠度部分已改接（2026-12-24）：設定與累計時數改由 `/api/reliability` 提供，移除瀏覽器保存與示範時數，舊資料不搬移；尚待在瀏覽器驗證。能源部分未改接。
