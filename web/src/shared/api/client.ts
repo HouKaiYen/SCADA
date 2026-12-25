@@ -1,6 +1,7 @@
 import createClient from 'openapi-fetch';
 import {
   ApiError,
+  ConflictError,
   NetworkError,
   SessionExpiredError,
   toApiError,
@@ -39,6 +40,16 @@ export function onSessionExpired(handler: (operation: boolean) => void) {
   expired = handler;
   return () => {
     if (expired === handler) expired = () => {};
+  };
+}
+
+const lockRejections = new Set<() => void>();
+
+/** 寫入被他人的編輯登記擋下（409 lockedByOther）時通知，讓持有登記的畫面立即重新確認；回傳取消函式。 */
+export function onLockRejected(handler: () => void) {
+  lockRejections.add(handler);
+  return () => {
+    lockRejections.delete(handler);
   };
 }
 
@@ -107,6 +118,8 @@ export async function send<T>(
       if (failure instanceof SessionExpiredError) expired(writes.has(response));
       else unauthorized();
     }
+    if (failure instanceof ConflictError && failure.code === 'lockedByOther')
+      lockRejections.forEach((handler) => handler());
     throw failure;
   }
   return data as T;
