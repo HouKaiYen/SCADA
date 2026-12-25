@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
-import { roleBody } from './role-fixtures.mjs';
+import { roleBody, unthrottled } from './role-fixtures.mjs';
 
 const password = 'PublicViewStaff2026!';
 const path = '/api/site/public-view';
@@ -25,7 +25,7 @@ async function verifySettings({ url, client: database, administrator }) {
   assert.equal((await api('/api/accounts', administrator, 'POST',
     { username: 'public-view-staff', password, role: 'public-view-staff' })).status, 201);
   const signIn = async username => {
-    const response = await api('/api/sessions', undefined, 'POST', { username, password });
+    const response = await unthrottled(() => api('/api/sessions', undefined, 'POST', { username, password }));
     assert.equal(response.status, 204);
     return response.headers.get('set-cookie').split(';')[0];
   };
@@ -112,7 +112,7 @@ const internal = { network: '192.168.1.0/24', excluded: false };
 const loopbackExcluded = { network: '127.0.0.1', excluded: true };
 
 async function engineerCookie(api) {
-  const response = await api('/api/sessions', undefined, 'POST', { username: 'public-view-engineer', password });
+  const response = await unthrottled(() => api('/api/sessions', undefined, 'POST', { username: 'public-view-engineer', password }));
   assert.equal(response.status, 204);
   return response.headers.get('set-cookie').split(';')[0];
 }

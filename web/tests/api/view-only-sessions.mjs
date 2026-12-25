@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { addConnection, addModule } from './modbus-slave.mjs';
 import { openSocket } from './page-subscriptions.mjs';
-import { roleBody } from './role-fixtures.mjs';
+import { roleBody, unthrottled } from './role-fixtures.mjs';
 
 const lifetimeSeconds = 10;
 const password = 'ViewOnlyWatch2026!';
@@ -65,7 +65,7 @@ const client = url => (path, cookie, method = 'GET', body) => fetch(url + path, 
 });
 
 async function signIn(api, username, cookie) {
-  const response = await api('/api/sessions', cookie, 'POST', { username, password });
+  const response = await unthrottled(() => api('/api/sessions', cookie, 'POST', { username, password }));
   assert.equal(response.status, 204, `${username} 登入`);
   return response.headers.get('set-cookie').split(';')[0];
 }

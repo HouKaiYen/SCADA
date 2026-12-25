@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { openSocket } from './page-subscriptions.mjs';
+import { unthrottled } from './role-fixtures.mjs';
 
 const password = 'PublicViewStaff2026!';
 const settingsPath = '/api/site/public-view';
@@ -65,7 +66,7 @@ const json = async (response, status = 200) => {
 };
 
 async function signIn(api) {
-  const response = await api('/api/sessions', undefined, 'POST', { username: 'public-view-engineer', password });
+  const response = await unthrottled(() => api('/api/sessions', undefined, 'POST', { username: 'public-view-engineer', password }));
   assert.equal(response.status, 204);
   return response.headers.get('set-cookie').split(';')[0];
 }
