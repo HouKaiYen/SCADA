@@ -24,6 +24,7 @@ import { DeviceImportDialog } from '@/features/device-templates';
 import {
   addressUsage,
   type EquipmentData,
+  equipmentQuery,
   loadEquipmentData,
   saveEquipmentData,
 } from '@/features/equipment';
@@ -81,15 +82,28 @@ export function CommunicationPage() {
           : '儲存失敗',
       );
     } finally {
-      await queryClient.refetchQueries({
-        queryKey: communicationQuery.queryKey,
-      });
-      // 新增的位址或改過的站號立即重讀，不必等下一次推送
-      void queryClient.invalidateQueries({ queryKey: readingsKey });
-      setConnections(loadConnections());
-      setIo(loadEquipmentData());
+      await reload();
       setSaving(false);
     }
+  }
+
+  async function reload() {
+    await queryClient.refetchQueries({ queryKey: communicationQuery.queryKey });
+    // 新增的位址或改過的站號立即重讀，不必等下一次推送
+    void queryClient.invalidateQueries({ queryKey: readingsKey });
+    setConnections(loadConnections());
+    setIo(loadEquipmentData());
+  }
+
+  /** 匯入在伺服器完成：設備與點位、通訊資料都重新讀取 */
+  async function imported(text: string) {
+    setImporting(false);
+    setSaving(true);
+    await queryClient.refetchQueries({ queryKey: equipmentQuery.queryKey });
+    await reload();
+    setSaving(false);
+    setMessage(text);
+    closeRejection();
   }
 
   const commit = (next: ModbusConnection[], text: string) =>
@@ -346,10 +360,7 @@ export function CommunicationPage() {
             connections={connections}
             data={io}
             onCancel={() => setImporting(false)}
-            onImport={(nextConnections, nextIo, text) => {
-              void apply([...nextConnections], nextIo, text);
-              setImporting(false);
-            }}
+            onImported={(text) => void imported(text)}
           />
         )}
       </div>

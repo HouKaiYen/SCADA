@@ -1,0 +1,97 @@
+import { api, send } from '@/shared/api';
+import type { ModbusConnection } from '@/features/communication';
+import { toPointBody, type EquipmentData } from '@/features/equipment';
+import { applyDeviceImport, type ImportPlan } from '../model/device-template';
+
+type Client = typeof api;
+
+/** 將建立（或已建立）的數量。 */
+export type DeviceImportSummary = {
+  readonly connections: number;
+  readonly modules: number;
+  readonly equipment: number;
+  readonly points: number;
+};
+
+type Preview = {
+  readonly id: string;
+  readonly problems: readonly { readonly message: string }[];
+};
+
+/** 把預覽依設定檔展開成匯入 API 的內容；只支援 Modbus。 */
+function importBody(
+  plan: ImportPlan,
+  connections: readonly ModbusConnection[],
+  data: EquipmentData,
+) {
+  const { row, connection, module } = plan;
+  // 沿用前端展開迴路的結果，取出本次新增的設備、點位與其位址
+  const result = applyDeviceImport([plan], connections, data, () =>
+    crypto.randomUUID(),
+  );
+  const known = new Set(data.equipment.map(({ id }) => id));
+  const addresses = new Map(
+    result.data.addresses.map((address) => [address.id, address]),
+  );
+  return {
+    connection:
+      connection?.kind === 'existing'
+        ? { id: connection.id }
+        : { host: row.host, port: row.port },
+    module:
+      module.kind === 'existing'
+        ? { id: module.id }
+        : {
+            unitId: row.unitId,
+            name: `${row.template.name} #${row.unitId}`,
+          },
+    registerBlock: row.template.registerBlock,
+    coilBlock: row.template.coilBlock,
+    equipment: result.data.equipment
+      .filter(({ id }) => !known.has(id))
+      .map((item) => ({
+        name: item.name,
+        subsystemId: item.subsystemId,
+        pageId: item.pageId || null,
+        icon: item.icon ?? null,
+        meter: item.meter ? { kind: item.meter.kind } : null,
+        points: result.data.points
+          .filter((point) => point.equipmentId === item.id)
+          .map((point) => {
+            const address = addresses.get(point.addressId)!;
+            return {
+              area: address.area,
+              offset: address.offset,
+              meterItem: point.meterItem ?? null,
+              settings: toPointBody(point),
+            };
+          }),
+      })),
+  };
+}
+
+/**
+ * 匯入設備：先建立預覽讓伺服器檢查全部問題，沒有問題才套用（整批成功或整批不變）。
+ * 有問題時丟出錯誤，訊息列出全部原因。
+ */
+export async function importDevices(
+  plan: ImportPlan,
+  connections: readonly ModbusConnection[],
+  data: EquipmentData,
+  client: Client = api,
+): Promise<DeviceImportSummary> {
+  const preview = (await send(
+    client.POST('/api/acquisition/device-imports', {
+      body: importBody(plan, connections, data) as never,
+    }),
+  )) as unknown as Preview;
+  if (preview.problems.length > 0)
+    throw new Error(preview.problems.map(({ message }) => message).join('；'));
+  const applied = (await send(
+    client.PATCH('/api/acquisition/device-imports/{id}', {
+      params: { path: { id: preview.id } },
+      body: { status: 'applied' },
+    }),
+  )) as unknown as { readonly summary: DeviceImportSummary };
+  return applied.summary;
+}
