@@ -12,6 +12,9 @@ internal static class EnergyModule
         services.AddScoped<TariffBilling>();
         services.AddScoped<MeterSettingsService>();
         services.AddScoped<MeterComparisonService>();
+        services.AddScoped<MeterSampleStore>();
+        services.AddScoped<MeterHistoryService>();
+        services.AddScoped<MeterUsageService>();
         services.AddScoped<IAuditTargetNameSource, EnergyAuditTargetNames>();
         services.AddScoped<DemandSimulationHistory>();
     }

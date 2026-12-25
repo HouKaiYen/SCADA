@@ -14,6 +14,7 @@ const viewable = [
   'GET /api/alarm-reactions',
   'GET /api/alarms',
   'GET /api/alarms/{id}',
+  'GET /api/billing-usages/{kind}',
   'GET /api/capabilities',
   'GET /api/communication-status',
   'GET /api/control-groups',
@@ -29,8 +30,10 @@ const viewable = [
   'GET /api/meter-card-orders/{kind}',
   'GET /api/meter-comparisons/{kind}',
   'GET /api/meter-sampling-defaults',
+  'GET /api/meter-usages',
   'GET /api/meters',
   'GET /api/meters/{id}',
+  'GET /api/meters/{id}/history',
   'GET /api/operation-log',
   'GET /api/screens/{screen}/snapshot',
   'GET /api/sessions/current',
@@ -44,6 +47,7 @@ const viewable = [
   'GET /api/virtual-buttons/{id}',
   'GET /api/virtual-meters',
   'GET /api/virtual-meters/{id}',
+  'GET /api/virtual-meters/{id}/history',
 ];
 /** 本來就不需登入的端點（登入本身與初始密碼更換）。 */
 const anonymous = ['GET /api/health', 'GET /api/visitor-access', 'POST /api/sessions', 'POST /api/visitor-sessions',

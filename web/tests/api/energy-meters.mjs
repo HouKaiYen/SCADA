@@ -2,55 +2,22 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { startSlave } from './equipment-control-points.mjs';
 import { addConnection, addModule } from './modbus-slave.mjs';
-import { roleBody } from './role-fixtures.mjs';
-
-const password = 'EnergyMeter2026!';
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+import { energyContext } from './energy-context.mjs';
 
 // 規格 energy-virtual-meters、meter-card-display：虛擬電表與每台表的設定。
 async function verifyEnergyMeters(client, url, administrator) {
-  const send = (method, path, body, cookie = administrator) => fetch(url + path, {
-    method, headers: { ...(cookie ? { Cookie: cookie } : {}), 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const status = async (expected, response) => {
-    assert.equal(response.status, expected, await response.clone().text());
-    return response;
-  };
-  const ok = async (response, expected = 200) => (await status(expected, response)).json();
-  const read = async (path, cookie = administrator) => ok(await send('GET', path, undefined, cookie));
-  const signIn = async account => {
-    for (let attempt = 0; attempt < 40; attempt++) {
-      const response = await send('POST', '/api/sessions', account, '');
-      if (response.status !== 429) {
-        await status(204, response);
-        return response.headers.get('set-cookie').split(';')[0];
-      }
-      await sleep(2000);
-    }
-    return assert.fail('登入次數限制');
-  };
-
+  const { send, status, ok, read, addEquipment, createUser, cleanup, removeEquipment } =
+    await energyContext(client, url, administrator);
   const slave = startSlave();
   await once(slave.server, 'listening');
-  const equipment = [];
   const virtualIds = [];
-  const users = [];
   let connection;
   let moduleId;
-  const createdSubsystem = await client.query(
-    "INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ('energy', true, 0) ON CONFLICT (id) DO NOTHING");
   try {
     connection = await addConnection(client, slave.server.address().port, 500);
     const module = await addModule(client, connection, 1, 'EM-IO', [0, 1, 2, 3, 4, 5], false);
     moduleId = module.id;
     const addresses = module.points;
-    const addEquipment = async (name, subsystemId = 'energy') => {
-      const id = crypto.randomUUID();
-      await status(201, await send('POST', '/api/equipment', { id, name, subsystemId }));
-      equipment.push(id);
-      return id;
-    };
     const meterA = await addEquipment('EM 電表 A');
     const meterB = await addEquipment('EM 電表 B');
     const water = await addEquipment('EM 水表');
@@ -109,13 +76,6 @@ async function verifyEnergyMeters(client, url, administrator) {
     assert.equal((await read('/api/virtual-meters')).filter(item => virtualIds.includes(item.id)).length, 2);
 
     // 查看需能源子系統查看權，寫入需工程權限
-    const createUser = async (username, subsystems) => {
-      await status(200, await send('PUT', `/api/roles/${username}-role`, roleBody(username, { subsystems })));
-      await status(201, await send('POST', '/api/accounts', { username, password, role: 'viewer' }));
-      users.push(username);
-      await status(200, await send('PUT', `/api/accounts/${username}/role`, { roleId: username + '-role' }));
-      return signIn({ username, password });
-    };
     const viewer = await createUser('em-viewer', [{ id: 'energy', actions: ['view'] }]);
     const outsider = await createUser('em-outsider', [{ id: 'lighting', actions: ['view'] }]);
     for (const path of ['/api/meters', `/api/meters/${meterA}`, '/api/virtual-meters', `/api/virtual-meters/${hvac}`]) {
@@ -133,8 +93,7 @@ async function verifyEnergyMeters(client, url, administrator) {
     assert.deepEqual(audited.rows.map(row => row.operation), ['energy.meter-settings', 'energy.virtual-meter-delete', 'energy.virtual-meter-settings']);
 
     // 刪除設備時成員自動移除
-    await status(204, await send('DELETE', `/api/equipment/${meterB}`));
-    equipment.splice(equipment.indexOf(meterB), 1);
+    await removeEquipment(meterB);
     assert.deepEqual((await read(`/api/virtual-meters/${all}`)).memberIds, [meterA]);
     await status(409, await send('DELETE', `/api/virtual-meters/${all}?revision=9`));
     await status(204, await send('DELETE', `/api/virtual-meters/${all}?revision=1`));
@@ -143,14 +102,9 @@ async function verifyEnergyMeters(client, url, administrator) {
     console.log('PASS: 水電表與虛擬電表設定');
   } finally {
     await client.query('DELETE FROM scada_virtual_meters WHERE id = ANY($1::uuid[])', [virtualIds]).catch(() => {});
-    for (const id of equipment) await send('DELETE', `/api/equipment/${id}`);
-    for (const username of users) {
-      await send('DELETE', `/api/accounts/${username}`);
-      await send('DELETE', `/api/roles/${username}-role`);
-    }
+    await cleanup();
     if (moduleId) await send('DELETE', `/api/acquisition/modules/${moduleId}`);
     if (connection) await send('DELETE', `/api/acquisition/connections/${connection}`);
-    if (createdSubsystem.rowCount === 1) await client.query("DELETE FROM site_subsystems WHERE id = 'energy'");
     slave.server.close();
   }
 }

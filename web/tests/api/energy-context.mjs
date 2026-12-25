@@ -31,8 +31,17 @@ export async function energyContext(client, url, administrator) {
   };
   const equipment = [];
   const users = [];
-  const subsystem = await client.query(
-    "INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ('energy', true, 0) ON CONFLICT (id) DO NOTHING");
+  const restores = [];
+  /** 啟用子系統；清理時還原成原本的狀態（原本沒有的移除）。 */
+  const enableSubsystem = async id => {
+    const { rows: [before] } = await client.query('SELECT enabled FROM site_subsystems WHERE id = $1', [id]);
+    await client.query(`INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0)
+      ON CONFLICT (id) DO UPDATE SET enabled = true`, [id]);
+    restores.push(() => before
+      ? client.query('UPDATE site_subsystems SET enabled = $2 WHERE id = $1', [id, before.enabled])
+      : client.query('DELETE FROM site_subsystems WHERE id = $1', [id]));
+  };
+  await enableSubsystem('energy');
 
   const addEquipment = async (name, subsystemId = 'energy') => {
     const id = crypto.randomUUID();
@@ -57,7 +66,7 @@ export async function energyContext(client, url, administrator) {
       await send('DELETE', `/api/accounts/${username}`);
       await send('DELETE', `/api/roles/${username}-role`);
     }
-    if (subsystem.rowCount === 1) await client.query("DELETE FROM site_subsystems WHERE id = 'energy'");
+    for (const restore of restores.reverse()) await restore();
   };
-  return { send, status, ok, read, addEquipment, removeEquipment, createUser, cleanup };
+  return { send, status, ok, read, addEquipment, removeEquipment, createUser, enableSubsystem, cleanup };
 }
