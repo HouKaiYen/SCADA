@@ -1,12 +1,10 @@
 import { queryOptions } from '@tanstack/react-query';
 import {
-  allMessages,
   api,
   ConflictError,
-  NotFoundError,
   onIdentityReset,
+  saveFailure,
   send,
-  ValidationError,
 } from '@/shared/api';
 import type {
   ControlGroup,
@@ -158,15 +156,5 @@ export function virtualFailure(error: unknown) {
     );
     return `${error.message}（${names.join('、')}）`;
   }
-  if (error instanceof ConflictError && error.code === 'nameTaken')
-    return error.message;
-  if (error instanceof ConflictError || error instanceof NotFoundError)
-    return '其他人已修改或刪除，已重新讀取最新內容。';
-  if (error instanceof ValidationError)
-    return (
-      allMessages(error)
-        .map(({ message }) => message)
-        .join('、') || '內容無效，請確認後再試。'
-    );
-  return error instanceof Error ? error.message : '儲存失敗，請稍後再試。';
+  return saveFailure(error);
 }
