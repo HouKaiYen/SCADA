@@ -114,6 +114,7 @@ const operationNames: Record<string, string> = {
   'acquisition.address.create': '通訊位址新增',
   'acquisition.address.update': '通訊位址修改',
   'acquisition.address.delete': '通訊位址刪除',
+  'acquisition.device-import': '設備匯入',
   'control.interlock-settings': '連鎖設定儲存',
   'control.virtual-button-settings': '虛擬按鍵儲存',
   'control.virtual-button-delete': '虛擬按鍵刪除',

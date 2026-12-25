@@ -1,6 +1,7 @@
 using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Audit;
 using Scada.Server.Modules.Acquisition.Decoding;
+using Scada.Server.Modules.Acquisition.DeviceImport;
 using Scada.Server.Modules.Acquisition.Modbus;
 
 namespace Scada.Server.Modules.Acquisition;
@@ -23,6 +24,8 @@ internal static class AcquisitionModule
         services.AddHostedService<SamplingWorker>();
         services.AddScoped<AcquisitionService>();
         services.AddScoped<ModbusConfigurationService>();
+        services.AddScoped<DeviceImportService>();
+        services.AddScoped<DeviceImports>();
         services.AddScoped<Status.CommunicationStatusService>();
         services.AddScoped<IAuditTargetNameSource, ModbusAuditTargetNames>();
     }

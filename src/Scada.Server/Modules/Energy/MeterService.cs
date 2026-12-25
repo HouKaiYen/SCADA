@@ -73,7 +73,7 @@ internal sealed class MeterService(ScadaDbContext database, ScreenPointCache scr
         meter.CustomItems = input.Items is not null;
         meter.Revision = input.Revision + 1;
 
-        await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(token);
+        await using IDbContextTransaction? transaction = await DatabaseWrites.BeginUnlessNestedAsync(database, token);
         await database.Set<MeterItemSelection>().Where(item => item.EquipmentId == equipmentId).ExecuteDeleteAsync(token);
         await database.Set<MeterPointItem>().Where(item => item.EquipmentId == equipmentId).ExecuteDeleteAsync(token);
         database.AddRange((input.Items ?? []).Distinct()
@@ -87,7 +87,11 @@ internal sealed class MeterService(ScadaDbContext database, ScreenPointCache scr
             return OperationResult.Conflict;
         }
 
-        await transaction.CommitAsync(token);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(token);
+        }
+
         // 類型或量測項目改變時，開著的電表頁與水表頁要重新讀取
         screens.Invalidate();
         return await GetAsync(equipmentId, token);
