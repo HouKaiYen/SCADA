@@ -41,10 +41,10 @@
 
 ## 7. 第二階段（各模組在 add-frontend-data-layer 改接後進行）
 
-- [ ] 7.1 設計變數：在 `shared/styles/tokens.css` 定義顏色、間距、字級、圓角，取代各 CSS 中寫死的值；以 grep 寫死色碼數量歸零（例外列表除外）與瀏覽器比對畫面驗證。
-- [ ] 7.2 樣式改為 CSS Modules（`<Component>.module.css`），逐功能移除全域 class；以 build 與瀏覽器比對畫面驗證。
-- [ ] 7.3 拆分超過 300 行的組件（`EquipmentStep`、`ScheduleEditor`、`AccountsStep`、`RuleCanvas`、`PointEditor` 等），抽出重複區塊（例如 TCP／RTU 的 `ConnectionForm` 區塊），布林切換行為改為組合式組件；每拆一個組件補 Testing Library 組件測試覆蓋其規格情境。以 test、lint 與瀏覽器驗證。
-- [ ] 7.4 ESLint 加入組件行數上限（警告 300 行）與 `react` 建議規則，以 lint 通過驗證。
+- [ ] 7.1 設計變數：在 `shared/styles/tokens.css` 定義顏色、間距、字級、圓角，取代各 CSS 中寫死的值；以 grep 寫死色碼數量歸零（例外列表除外）與瀏覽器比對畫面驗證。（2026-12-25 核對：未做：沒有 `tokens.css`，CSS 仍有大量寫死色碼。）
+- [ ] 7.2 樣式改為 CSS Modules（`<Component>.module.css`），逐功能移除全域 class；以 build 與瀏覽器比對畫面驗證。（2026-12-25 核對：未做：沒有任何 `.module.css`。）
+- [ ] 7.3 拆分超過 300 行的組件（`EquipmentStep`、`ScheduleEditor`、`AccountsStep`、`RuleCanvas`、`PointEditor` 等），抽出重複區塊（例如 TCP／RTU 的 `ConnectionForm` 區塊），布林切換行為改為組合式組件；每拆一個組件補 Testing Library 組件測試覆蓋其規格情境。以 test、lint 與瀏覽器驗證。（2026-12-25 核對：未做：仍有多個超過 300 行的組件（最大為 `EquipmentSection`）。）
+- [ ] 7.4 ESLint 加入組件行數上限（警告 300 行）與 `react` 建議規則，以 lint 通過驗證。（2026-12-25 核對：未做：ESLint 未設定組件行數上限與 react 建議規則。）
 
 ## 8. 降低共用編輯點（2026-12-24 耦合檢視，平行開發時最常衝突的檔案）
 

@@ -28,7 +28,7 @@
 
 ## 5. 整合驗收
 
-- [ ] 5.1 執行 web 的 lint、typecheck、test、format、build、test:bdd 與 `dotnet build SCADA.slnx`、`dotnet test`，全數通過。
+- [ ] 5.1 執行 web 的 lint、typecheck、test、format、build、test:bdd 與 `dotnet build SCADA.slnx`、`dotnet test`，全數通過。（2026-12-25 核對：本次未跑 test:bdd 與 dotnet，未勾。）
 
 ## Workflow follow-up
 

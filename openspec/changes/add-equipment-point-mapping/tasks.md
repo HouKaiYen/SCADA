@@ -12,7 +12,7 @@
 - [x] 2.0 資料庫註解：既有資料表與欄位以 `HasComment` 補中文說明，新增測試檢查模型中所有資料表與欄位皆有註解。以 `dotnet test` 與 `dotnet build` 驗證。
 - [x] 2.1 EF Core 遷移（依 design 決策 1a，前置 `add-site-floor-config` 3.1）：`scada_equipment`、`scada_equipment_points`、`scada_point_states`、`scada_point_alarms`、`scada_point_arming`、`scada_equipment_card_cells`、`scada_point_decoding_sources`（既有解碼 JSON 的來源搬入）、`scada_alarm_rules` 的 `origin_point_id`／`origin_code`、`scada_alarm_sources` 的 `condition`／`threshold`／`has_arming`，全部附中文註解；解碼 `Direct` 模式與 `Invert` 屬 `definition` JSON 參數、不需改資料表，由 2.2 實作。以整合測試驗證主要約束（組合外鍵同設備、門檻必填、每點位最多一個開代碼、使用中來源不可刪），並以 `dotnet build`、`dotnet format --verify-no-changes` 與 `pwsh -File tests/Test-CodeOrganization.ps1` 驗證。
 - [x] 2.2 `PointDecoder` 支援 `Direct` 與 `Invert`，以單元測試驗證反向、暫存器位元反向與不可判定情境。
-- [ ] 2.3 既有資料遷移（Device 轉模組並建立 Equipment、既有點位 ID 保留為設備點位、圖控標記與授權對應、appsettings 控制設定匯入），遷移前自動備份。以 BDD 驗證遷移後圖控、警報、排程、連動引用的點位 ID 與歷史不變。
+- [ ] 2.3 既有資料遷移（Device 轉模組並建立 Equipment、既有點位 ID 保留為設備點位、圖控標記與授權對應、appsettings 控制設定匯入），遷移前自動備份。以 BDD 驗證遷移後圖控、警報、排程、連動引用的點位 ID 與歷史不變。（2026-12-25 核對：未做：缺 Device 轉模組與 Equipment 的遷移、appsettings 控制設定匯入、遷移前自動備份與 BDD；既有授權的轉換已在 add-scada-role-permissions 完成。）
 
 ## 2a. 多位元組合
 
@@ -32,7 +32,7 @@
 - [x] 2c.1 前端：bcd16／bcd32 資料型別、無效值、放大倍率來源 10 的次方與試算（`number-decode.ts`）；按鈕式控制（只送出開）與暫存器位元寫入提示；複製設備與位址位移（`equipment-copy.ts`、`EquipmentCopyForm`）；資料型別比對選擇（`DataTypeFields`、`convertAllFormats`：4 個讀值一次列出各型別結果，解碼分資料型別／字組與位元組順序／小數位放大倍率三組）；資料型別說明與計算教學（`DataTypeHelp`，彈出視窗、Esc 或點背景關閉；`explainRegisters`：目前型別的讀值範例逐步換算、現場讀值試算套用字組順序與位元組交換、各型別一覽與判斷方式）。以 Vitest（`number-decode.test.ts`、`equipment-copy.test.ts`、`multi-state.test.ts`）與瀏覽器驗證規格情境。
 - [x] 2c.2 後端：`PointDecoder` 支援 BCD、`InvalidRaw`、`MultiplierIsPower`；按鈕式控制的動作限制；暫存器位元 read-modify-write 與同暫存器寫入排隊；設備複製 API（或前端以既有建立 API 批次送出）。以單元測試驗證 BCD 與無效值、以 `web/tests/api/modbus-tcp.mjs` 驗證寫入位元 8 後位元 9 保留。（2026-12-17 進度：`PointDecoder` 的 BCD、`InvalidRaw`、`MultiplierIsPower` 已完成並驗證；按鈕式控制限制、暫存器位元 read-modify-write 與設備複製待後續。）（2026-12-24：BCD、無效值、10 的次方倍率、按鈕限制、暫存器位元只改自己的位元（`equipment-control-points.mjs`）與設備複製（前端以既有 API 送出）已完成；同暫存器寫入排隊以 `ModbusDriverTests` 的 16 個位元並行寫入驗證。）
 
-- [ ] 2c.3 前端：資料型別比對帶入即時讀值（讀取時間、重新讀取、各欄位沒有讀值的原因（與 ② 相同的失敗原因）、手動修改不被覆蓋與「帶入即時讀值」）；預覽只顯示真實讀值，模組離線時顯示無即時讀值。以 Vitest 驗證帶入與覆蓋規則，瀏覽器驗證規格情境。
+- [ ] 2c.3 前端：資料型別比對帶入即時讀值（讀取時間、重新讀取、各欄位沒有讀值的原因（與 ② 相同的失敗原因）、手動修改不被覆蓋與「帶入即時讀值」）；預覽只顯示真實讀值，模組離線時顯示無即時讀值。以 Vitest 驗證帶入與覆蓋規則，瀏覽器驗證規格情境。（2026-12-25 核對：未完成：預覽已顯示真實讀值與無讀值原因（remove-point-simulation）；缺資料型別比對帶入即時讀值（讀取時間、重新讀取、手動修改不被覆蓋）。）
 - [x] 2c.4 後端：原始暫存器值 API 併入 `add-communication-connections` 任務 4.4（`GET /api/acquisition/modules/{id}/readings`）；本任務只需在 `web/tests/api/modbus-tcp.mjs` 補 ③ 的用法：以 `area`、`offset`、`count=4` 讀回 0x4369／0x8000、未建立位址 `notCreated`、從站離線 `offline`。
 
 - [x] 2c.5 前端：紅外線、玻璃破碎點位開啟警報時預設勾選「提供警報開關」，取消後保存為 false 不再自動勾選；暫存器位元可控制時訊號型別為 DO。以 Vitest（`alarm-defaults.test.ts`）驗證。
@@ -53,7 +53,7 @@
 
 ## 4. 控制
 
-- [ ] 4.1 `EquipmentControlService` 改讀資料庫控制設定，實際值取代 `FeedbackPointId`，動作對應由狀態文字產生；手動控制授權資源改為 Equipment。以既有控制 BDD 回歸驗證衝突、稽核與授權。（2026-12-17 進度：設備點位的控制已改讀資料庫設定並接上 Modbus 寫入——依解碼規則反推寫入內容、授權與衝突以設備為單位（動作名稱取狀態文字）、按鈕式只接受開、被拒絕與失敗都有稽核，以實際值點位的解碼讀值確認；以 `equipment-control-points.mjs` 驗證，原本模擬協定的控制、連動與排程驗收不變。尚待：連動與排程目標改用設備點位、既有授權的對應轉換。）（2026-12-24 核對：缺排程與連動目標改用設備點位（目前只認 appsettings 控制點，排程的警報開關除外），以及既有授權的對應轉換。）
+- [x] 4.1 `EquipmentControlService` 改讀資料庫控制設定，實際值取代 `FeedbackPointId`，動作對應由狀態文字產生；手動控制授權資源改為 Equipment。以既有控制 BDD 回歸驗證衝突、稽核與授權。（2026-12-17 進度：設備點位的控制已改讀資料庫設定並接上 Modbus 寫入——依解碼規則反推寫入內容、授權與衝突以設備為單位（動作名稱取狀態文字）、按鈕式只接受開、被拒絕與失敗都有稽核，以實際值點位的解碼讀值確認；以 `equipment-control-points.mjs` 驗證，原本模擬協定的控制、連動與排程驗收不變。尚待：連動與排程目標改用設備點位、既有授權的對應轉換。）（2026-12-24 核對：缺排程與連動目標改用設備點位（目前只認 appsettings 控制點，排程的警報開關除外），以及既有授權的對應轉換。）（2026-12-25 核對：排程目標見 `equipment-control-points.mjs`，連動目標見 `virtual-buttons.mjs`、`automation-runtime.mjs`，授權轉換見 add-scada-role-permissions 的 `RoleGrantMigrationPostgresTests.cs`。）
 - [x] 4.2 控制寫入編碼與 NModbus 多暫存器寫入：反向、放大倍率與小數位逆算、float32／uint32 字序、`WriteMultipleRegisters`。擴充 `web/tests/api/modbus-tcp.mjs` 以模擬從站驗證：反向 Coil 寫入 0、uint16 ×0.1 寫入 225、float32 低字組在前寫入兩個暫存器後讀回 18.5。（2026-12-17 進度：`ControlEncoder`（反向、倍率與小數位逆算、float32／uint32 多暫存器與字組順序、BCD、位元欄位與暫存器位元遮罩、代碼）與 `ModbusDriver` 的 `WriteRegistersAsync`、`WriteMaskedRegisterAsync` 已完成並以單元測試驗證；接入控制服務與 `modbus-tcp.mjs` 驗收待 4.1。）（寫入驗收已併入 `equipment-control-points.mjs`：反向 Coil、float32 低字組在前寫兩個暫存器、暫存器位元只改自己的位元、代碼寫入、按鈕。）（2026-12-24：反向 Coil、float32 低字組在前寫兩個暫存器以 `equipment-control-points.mjs` 驗證；uint16 ×0.1 設 22.5 寫入 225 以 `equipment-alarm-control.mjs` 的模擬從站驗證。）
 
 ## 5. 警報
@@ -69,17 +69,17 @@
 
 ## 6. 圖控與前端串接
 
-- [ ] 6.1 圖控標記改綁 Equipment，讀取 API 回傳設備點位顯示與控制設定；擴充 `web/tests/api/graphics.mjs` 驗證既有單點位標記不變、設備標記讀到設定。
-- [ ] 6.2 前端 ③ 以 API 取代 `equipment-store.ts`（設備、點位、預覽驗證、實際讀值），編輯立即生效、沒有發布步驟；在瀏覽器驗證新增、修改即生效、衝突與錯誤提示。（2026-12-17 進度：前端 ③ 已改為讀寫伺服器——工程人員載入設備與點位後顯示，修改立即排入同步（設備與點位共用修訂號、失敗時列出原因並以伺服器內容重新載入）；伺服器沒有的欄位暫存瀏覽器；已在瀏覽器驗證載入。尚待：在瀏覽器驗證新增、修改、衝突與錯誤提示的完整操作、錯誤就近顯示在點位旁、BACnet 類比物件與操作員的監控讀值（add-frontend-data-layer 3.5）。）（2026-12-24 核對：缺 ③ 預覽的伺服器實際讀值（見 2c.3）、BACnet 類比物件的儲存，以及新增、修改、衝突與錯誤提示的瀏覽器驗證。）
+- [ ] 6.1 圖控標記改綁 Equipment，讀取 API 回傳設備點位顯示與控制設定；擴充 `web/tests/api/graphics.mjs` 驗證既有單點位標記不變、設備標記讀到設定。（2026-12-25 核對：已由 add-subsystem-graphics（子系統頁面與標記）與 add-screen-realtime-updates（畫面快照回傳點位與控制設定）取代舊圖控標記。）
+- [ ] 6.2 前端 ③ 以 API 取代 `equipment-store.ts`（設備、點位、預覽驗證、實際讀值），編輯立即生效、沒有發布步驟；在瀏覽器驗證新增、修改即生效、衝突與錯誤提示。（2026-12-17 進度：前端 ③ 已改為讀寫伺服器——工程人員載入設備與點位後顯示，修改立即排入同步（設備與點位共用修訂號、失敗時列出原因並以伺服器內容重新載入）；伺服器沒有的欄位暫存瀏覽器；已在瀏覽器驗證載入。尚待：在瀏覽器驗證新增、修改、衝突與錯誤提示的完整操作、錯誤就近顯示在點位旁、BACnet 類比物件與操作員的監控讀值（add-frontend-data-layer 3.5）。）（2026-12-24 核對：缺 ③ 預覽的伺服器實際讀值（見 2c.3）、BACnet 類比物件的儲存，以及新增、修改、衝突與錯誤提示的瀏覽器驗證。）（2026-12-25 核對：程式已完成，尚缺瀏覽器驗收（新增、修改、衝突與錯誤提示）；BACnet 物件儲存已由 add-bacnet-objects 4.1 完成，預覽實際讀值已由 remove-point-simulation 完成。）
 
 ## 7. 匯入與備份
 
-- [ ] 7.1 設備點位匯入（Excel／CSV 預覽與發布），以 BDD 驗證新案場點表與錯誤列。
-- [ ] 7.2 專案備份涵蓋模組、位址、設備、點位、控制與警報設定，以既有備份 BDD 驗證還原後點位 ID 與圖控相同。
+- [ ] 7.1 設備點位匯入（Excel／CSV 預覽與發布），以 BDD 驗證新案場點表與錯誤列。（2026-12-25 核對：未做：缺設備點位的 Excel／CSV 預覽與發布。add-device-template-import 提供型號設定檔匯入，`point-binding-imports` 只匯入舊式點位綁定，兩者都未涵蓋本項。）
+- [ ] 7.2 專案備份涵蓋模組、位址、設備、點位、控制與警報設定，以既有備份 BDD 驗證還原後點位 ID 與圖控相同。（2026-12-25 核對：未做：系統尚無專案備份與還原功能。）
 
 ## 8. 整合驗收
 
-- [ ] 8.1 以 NModbus 模擬從站走一次：② 建立閘道、兩個模組與位址 → ③ 建立 AHU-01 分配跨模組點位、反向故障、可控制啟停與溫度設定、低水位警報 → 監控卡片讀值、控制送出、實際值一致與不符、警報產生與恢復。執行 web 的 lint、typecheck、test、format、build、test:bdd 與 `dotnet build SCADA.slnx` 全數通過。
+- [ ] 8.1 以 NModbus 模擬從站走一次：② 建立閘道、兩個模組與位址 → ③ 建立 AHU-01 分配跨模組點位、反向故障、可控制啟停與溫度設定、低水位警報 → 監控卡片讀值、控制送出、實際值一致與不符、警報產生與恢復。執行 web 的 lint、typecheck、test、format、build、test:bdd 與 `dotnet build SCADA.slnx` 全數通過。（2026-12-25 核對：未做：缺端到端驗收紀錄；本次未跑 test:bdd 與 dotnet，未勾。）
 
 ## Workflow follow-up
 

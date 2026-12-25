@@ -24,7 +24,7 @@
 
 - [x] 2c.1 前端：頁面清單上傳、更換、移除平面圖，一張套用多頁，比例不同時提醒（`site-plan.ts`、`site-plan-store.ts`、`PagePlanDialog`）。以 Vitest 驗證套用、比例提醒、移除後不恢復，並在瀏覽器驗證上傳、格式錯誤與共用圖面。
 - [x] 2c.2 前端：矩陣拖曳調整子系統順序，各清單與選單依順序顯示並附圖示（`shared/ordering/`、`subsystem-order.ts`、`SubsystemSelect`）。以 Vitest 驗證排序規則，並在瀏覽器驗證各頁順序一致。
-- [ ] 2c.3 在瀏覽器以滑鼠將圖檔拖入視窗，驗證與選擇檔案結果相同。
+- [ ] 2c.3 在瀏覽器以滑鼠將圖檔拖入視窗，驗證與選擇檔案結果相同。（2026-12-25 核對：程式已完成，尚缺瀏覽器驗收（拖放圖檔）。）
 
 ## 3. 伺服器端保存
 
@@ -41,4 +41,4 @@
 
 ## 5. 整合驗收
 
-- [ ] 5.1 端到端走一次：從空白配置建立 B3～12F 與 PH、啟用停管並只勾地下層、啟用照明且不勾 PH、將 B1 改名後儲存，以操作員工作階段確認監控總覽只列出已啟用子系統；第 4 組完成後再確認圖控頁面導覽與名稱。執行 `npm --prefix web run lint`、`typecheck`、`test`、`format:check`、`build`、`test:bdd` 與 `dotnet build SCADA.slnx` 全數通過。
+- [ ] 5.1 端到端走一次：從空白配置建立 B3～12F 與 PH、啟用停管並只勾地下層、啟用照明且不勾 PH、將 B1 改名後儲存，以操作員工作階段確認監控總覽只列出已啟用子系統；第 4 組完成後再確認圖控頁面導覽與名稱。執行 `npm --prefix web run lint`、`typecheck`、`test`、`format:check`、`build`、`test:bdd` 與 `dotnet build SCADA.slnx` 全數通過。（2026-12-25 核對：尚缺瀏覽器端到端驗收；本次未跑 test:bdd 與 dotnet，未勾。）
