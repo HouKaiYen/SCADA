@@ -384,3 +384,28 @@ describe('虛擬按鍵管理', () => {
     expect(body).toMatchObject({ revision: 1, name: '全開' });
   });
 });
+
+describe('虛擬按鍵表單', () => {
+  it('新增時預設為單頁按鈕，空白名稱不能儲存，取消後關閉', async () => {
+    open();
+    fireEvent.click(
+      await screen.findByRole('button', { name: '＋ 新增虛擬按鍵' }),
+    );
+    expect((screen.getByLabelText('類型') as HTMLSelectElement).value).toBe(
+      'button',
+    );
+    expect(screen.getByRole('button', { name: '儲存' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    fireEvent.change(screen.getByLabelText('顯示位置'), {
+      target: { value: '*' },
+    });
+    expect((screen.getByLabelText('顯示位置') as HTMLSelectElement).value).toBe(
+      '*',
+    );
+    fireEvent.click(screen.getByRole('button', { name: '取消' }));
+    expect(screen.queryByLabelText('顯示位置')).toBeNull();
+    expect(screen.getByText('尚無虛擬按鍵。')).toBeTruthy();
+  });
+});
