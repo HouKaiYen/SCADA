@@ -103,7 +103,11 @@ async function verifyEnergyHistory(client, url, administrator) {
       assert.equal(billing.hours.find(entry => Date.parse(entry.at) === time)?.usage, value);
     }
     assert.equal(billing.hours.length, Math.floor((now - Date.parse(billing.from)) / hour) + 1);
-    assert.deepEqual((await read('/api/billing-usages/water')).hours, []);
+    // 最高需量：每 15 分鐘的平均功率（虛擬電表為成員相加）中最高的一段
+    if (at(-1, 30) >= new Date(billing.from))
+      assert.deepEqual([billing.maxDemand.kw, Date.parse(billing.maxDemand.at)], [33, at(-1, 30).getTime()]);
+    const water = await read('/api/billing-usages/water');
+    assert.deepEqual([water.hours, water.maxDemand], [[], null]);
 
     // 權限
     const viewer = await createUser('eh-viewer', [{ id: 'energy', actions: ['view'] }]);

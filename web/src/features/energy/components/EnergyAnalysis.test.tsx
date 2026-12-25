@@ -116,6 +116,7 @@ const billing = {
     { at: '2026-12-01T01:00:00Z', usage: 30 },
     { at: '2026-12-01T02:00:00Z', usage: null },
   ],
+  maxDemand: { at: '2026-12-01T01:15:00Z', kw: 262 },
 };
 const subjects = http.get('*/api/meter-usages', () =>
   HttpResponse.json({ items: [item('a', '總表', 100)] }),
@@ -135,6 +136,7 @@ it('電價分析使用計費表本月用量與需量卸載的契約容量，缺�
   open({ view: 'cost' });
   expect(await screen.findByText('總表')).toBeTruthy();
   expect(screen.getByText(/契約容量 250 kW/)).toBeTruthy();
+  expect(screen.getByText(/最高需量 262 kW（12\/1 09:15）/)).toBeTruthy();
   expect(screen.getByText(/1 小時沒有保存的用量/)).toBeTruthy();
   expect(screen.getAllByRole('row')).toHaveLength(2);
 });

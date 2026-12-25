@@ -14,6 +14,15 @@ import {
   UsageNotes,
 } from './TariffParts';
 
+const demandTime = (at: string) =>
+  new Date(at).toLocaleString('zh-TW', {
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+
 /**
  * 電價分析：只用計費電表（代表台電帳單那一顆）的本月用電，依台電各方案試算。
  * 工程區列出全部方案並勾選要在能源管理顯示的；能源管理只顯示勾選的方案。
@@ -39,9 +48,10 @@ export function TariffSection({
 
   const { settings, uses, now } = tariff;
   const contractKw = demand.data?.contractKw ?? undefined;
+  const { maxDemand } = tariff.billing;
   const bills = plans
     .filter(({ id }) => engineering || settings.shownPlanIds.includes(id))
-    .map((plan) => billOf(plan, uses, contractKw, now));
+    .map((plan) => billOf(plan, uses, contractKw, now, maxDemand?.kw));
   // 少了契約容量時各方案不能互相比較
   const cheapest =
     contractKw === undefined
@@ -64,6 +74,10 @@ export function TariffSection({
             {contractKw === undefined
               ? '未設定'
               : `${money(contractKw)} kW（取自需量卸載）`}{' '}
+            · 最高需量{' '}
+            {maxDemand
+              ? `${money(maxDemand.kw)} kW（${demandTime(maxDemand.at)}）`
+              : '沒有功率資料，以每小時平均估算'}{' '}
             · {isSummer(new Date(now)) ? '夏月' : '非夏月'}
           </span>
         </div>

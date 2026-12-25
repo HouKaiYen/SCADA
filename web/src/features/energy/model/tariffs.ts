@@ -167,6 +167,8 @@ export function billOf(
   /** 契約容量；未設定時不計依容量計收的基本電費與超約 */
   contractKw: number | undefined,
   now: number,
+  /** 本月最高的 15 分鐘平均功率；沒有功率資料時以每小時平均估算 */
+  maxDemandKw?: number,
 ): Bill {
   const date = new Date(now);
   const kwh = uses.reduce((sum, { kwh }) => sum + kwh, 0);
@@ -201,8 +203,7 @@ export function billOf(
   let overage = 0;
   if (plan.basic.per === 'kW' && contractKw !== undefined) {
     basicCharge = basicRate * contractKw;
-    // 最高需量以每小時平均功率近似
-    const maxKw = Math.max(0, ...uses.map(({ kwh }) => kwh));
+    const maxKw = maxDemandKw ?? Math.max(0, ...uses.map(({ kwh }) => kwh));
     const excess = Math.max(maxKw - contractKw, 0);
     const within = Math.min(excess, contractKw * 0.1);
     overage = (within * 2 + (excess - within) * 3) * basicRate;
