@@ -19,6 +19,8 @@ public sealed class AllowVisitorTests
         "AlarmsController.ListAsync",
         "ControlTargetController.HistoryAsync",
         "ControlTargetController.SummaryAsync",
+        "MeterController.GetAsync",
+        "MeterController.ListAsync",
         "OperationLogController.ListAsync",
         "RealtimeHub",
         "RealtimeHub.SubscribeScreen",
@@ -32,6 +34,8 @@ public sealed class AllowVisitorTests
         "SubsystemGraphicsController.GetBoardAsync",
         "SubsystemGraphicsController.GetLayoutAsync",
         "SubsystemGraphicsController.GetSettingsAsync",
+        "VirtualMeterController.GetAsync",
+        "VirtualMeterController.ListAsync",
     ];
 
     private static IEnumerable<MethodInfo> Marked<TAttribute>() where TAttribute : Attribute =>
