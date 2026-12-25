@@ -341,6 +341,17 @@ export async function verifyOverview(database, url, administrator) {
     assert.deepEqual(await next(operator, () => true), baseline, '訂閱後先送目前的彙總');
     await next(engineer, () => true);
 
+    // 設定需量來源後才有卸載彙總；需能源管理的查看權
+    await database.query(`INSERT INTO scada_demand_shedding_settings (id, revision, enabled, stage_count,
+      source_equipment_id, needs_review) VALUES (1, 1, false, 2, $1, false)`, [equipment]);
+    try {
+      const demand = await next(engineer, item => item.loadShedding !== null);
+      assert.deepEqual(demand.loadShedding, { demandKw: null, stage: 0 });
+      assert.equal((await snapshot(viewer)).loadShedding, null, '沒有能源管理查看權');
+    } finally {
+      await database.query('DELETE FROM scada_demand_shedding_settings');
+    }
+
     // 通訊中斷：只有照明的離線設備數增加
     await set(null);
     const offline = await next(operator, item => of(item, 'lighting').offlineEquipment === offlineEquipment + 1);

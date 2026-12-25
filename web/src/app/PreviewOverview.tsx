@@ -1,11 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { Link } from 'react-router';
 import {
   canViewReliability,
   canViewSubsystem,
   sessionQuery,
 } from '@/features/auth';
-import { LoadSheddingCard } from '@/features/energy';
+import { demandStateQuery, LoadSheddingCard } from '@/features/energy';
 import { LiveAlarms } from '@/features/alarms';
 import {
   SubsystemList,
@@ -16,6 +17,14 @@ import {
 export function PreviewOverview() {
   const { data: session } = useQuery(sessionQuery);
   const overview = useOverview();
+  const client = useQueryClient();
+  const demand = overview.loadShedding;
+  const demandKey = demand && `${demand.demandKw}/${demand.stage}`;
+  // 推送的需量或階段改變時，卡片立即重讀；事件與命令結果仍由卡片自己定期讀取
+  useEffect(() => {
+    if (demandKey)
+      void client.invalidateQueries({ queryKey: demandStateQuery.queryKey });
+  }, [client, demandKey]);
   return (
     <div className="overview">
       <SubsystemList

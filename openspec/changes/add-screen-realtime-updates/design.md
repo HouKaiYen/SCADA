@@ -46,6 +46,8 @@
 
 `OverviewChanged { subsystems: [{ id, unacknowledged, activeAlarms, offlineEquipment, state }], loadShedding: { demandKw, stage } | null }`。採集或警報變化後重新計算，同一秒內合併為一次推送，只含帳號可查看的子系統；`state` 在 `activeAlarms`（未恢復或未確認的警報，與 `GET /api/alarms?state=active` 相同定義）或 `offlineEquipment` 大於零時為 `abnormal`（2026-12-24 決定：確認不代表恢復）。需量卸載需能源管理的查看權。
 
+`loadShedding`（2026-12-25）：`demandKw` 為需量來源目前功率（讀不到為 null，取到小數一位），`stage` 為目前已卸載的最高階段（沒有卸載為 0）；沒有設定需量來源、帳號不能查看能源管理或訪客時整個為 null。前端在需量或階段改變時讓卡片重讀狀態；卡片的事件與命令結果不在推送內容內，原有的定期讀取保留。
+
 ### 4. 警報事件
 
 `AlarmEvent { id, change: "raised" | "acknowledged" | "recovered", level, text, subsystemId, pageId, pageName, equipmentName, raisedAt, href, rule?, acknowledgedBy?, acknowledgedAt? }`。內容取自 `add-equipment-point-mapping` 的事件快照；`href` 由 `alarm-jump-targets` 的目標規則產生。推送對象為所有已連線、可查看該頁面的連線（與訂閱的畫面無關），撤權或登出的連線不再收到。`AlarmsChanged` 保留給舊客戶端。`GET /api/alarms` 的每筆事件附與推送相同規則的 `href`，清單的「跳到圖控」與打開自動跳頁開關時使用。
@@ -58,6 +60,7 @@
 
 ## Risks / Trade-offs
 
+- [待決定：總表上其他子系統點位的查看權] `add-point-board-pages` 的設計定為「以總表頁面的查看權限為準」，本變更的規格要求逐點依子系統過濾，兩者相反。目前實作依前者（訪客仍只拿得到開放子系統的內容），使用者決定前任務 1.1、1.2 不勾選。
 - [點位總表跨子系統，權限需逐點判斷] → 解析結果依角色快取，角色或總表變更時清除。
 - [總覽彙總計算頻繁] → 以一秒合併，並只在狀態數字改變時推送。
 - [舊 `SubscribePage` 與新 `SubscribeScreen` 並存期間行為不一致] → 兩者共用同一推送管線，`page` 畫面與舊入口結果相同；BDD 同時涵蓋兩者直到移除。

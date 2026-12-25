@@ -18,6 +18,7 @@ export function useOverview() {
   });
   return {
     failed: isError,
+    loadShedding: data?.loadShedding ?? null,
     summaryOf: (id: string) => data?.subsystems.find((item) => item.id === id),
   };
 }
