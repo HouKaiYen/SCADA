@@ -5,15 +5,15 @@ using Scada.Server.Modules.Realtime;
 
 namespace Scada.Server.Modules.Site;
 
-/// <summary>免登入查看設定（開放的子系統、內部網段與排除位址）的讀取與整份替換。</summary>
+/// <summary>免登入查看設定（開放的子系統、內部網段、排除位址與對外入口）的讀取與整份替換。</summary>
 internal sealed class PublicViewService(ScadaDbContext database, IRealtimeUpdates updates)
 {
     private const int MaxNetworks = 100;
     private const int MaxDescriptionLength = 128;
 
     internal sealed record NetworkInput(string? Network, bool? Excluded, string? Description = null);
-    internal sealed record Edit(int? Revision, string?[]? Subsystems, NetworkInput?[]? Networks);
-    internal sealed record View(int Revision, string[] Subsystems, SiteInternalNetwork[] Networks);
+    internal sealed record Edit(int? Revision, string?[]? Subsystems, NetworkInput?[]? Networks, bool ExternalEntry = false);
+    internal sealed record View(int Revision, string[] Subsystems, SiteInternalNetwork[] Networks, bool ExternalEntry);
 
     public async Task<OperationResult> GetAsync(CancellationToken token) =>
         OperationResult.Completed(await ReadAsync(token));
@@ -77,7 +77,8 @@ internal sealed class PublicViewService(ScadaDbContext database, IRealtimeUpdate
         database.AddRange(next);
         await database.SaveChangesAsync(token);
         await database.Set<SiteConfiguration>().ExecuteUpdateAsync(
-            update => update.SetProperty(item => item.PublicViewRevision, revision + 1), token);
+            update => update.SetProperty(item => item.PublicViewRevision, revision + 1)
+                .SetProperty(item => item.PublicViewExternal, input.ExternalEntry), token);
         await transaction.CommitAsync(token);
         database.ChangeTracker.Clear();
         // 開放範圍或網段改變：訪客連線立即中斷，重新連線時依新設定判斷
@@ -88,12 +89,11 @@ internal sealed class PublicViewService(ScadaDbContext database, IRealtimeUpdate
     private async Task<View> ReadAsync(CancellationToken token)
     {
         // 版本先讀：之間有人儲存時版本偏舊，以此版本送出會得到 409 而不是覆蓋
-        int revision = await database.Set<SiteConfiguration>().AsNoTracking().Select(item => item.PublicViewRevision)
-            .SingleAsync(token);
+        SiteConfiguration site = await database.Set<SiteConfiguration>().AsNoTracking().SingleAsync(token);
         string[] subsystems = await database.Set<SiteSubsystem>().AsNoTracking().Where(item => item.Enabled && item.PublicView)
             .OrderBy(item => item.SortOrder).ThenBy(item => item.Id).Select(item => item.Id).ToArrayAsync(token);
         SiteInternalNetwork[] networks = await database.Set<SiteInternalNetwork>().AsNoTracking()
             .OrderBy(item => item.Excluded).ThenBy(item => item.Network).ToArrayAsync(token);
-        return new View(revision, subsystems, networks);
+        return new View(site.PublicViewRevision, subsystems, networks, site.PublicViewExternal);
     }
 }

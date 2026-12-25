@@ -1,4 +1,3 @@
-using System.Net;
 using Scada.Server.Deployment;
 using Scada.Server.Modules.Accounts.Roles;
 
@@ -15,7 +14,7 @@ internal sealed class VisitorMiddleware(RequestDelegate next)
         if (context.GetEndpoint()?.Metadata.GetMetadata<AllowVisitorAttribute>() is not null
             && context.User.Identity?.IsAuthenticated != true
             && !context.Request.Cookies.ContainsKey(AccountsModule.SessionCookie)
-            && RequestOrigin.DirectSource(context) is IPAddress source
+            && RequestOrigin.SourceOf(context) is { } source
             && (await access.PublicSubsystemsAsync(source, context.RequestAborted)).Length > 0)
         {
             context.User = VisitorPrincipal.Create(source);

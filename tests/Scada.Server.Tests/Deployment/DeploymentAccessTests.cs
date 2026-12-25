@@ -51,23 +51,23 @@ public sealed class DeploymentAccessTests
     }
 
     [Fact]
-    public void TheExternalEntryIsNeverAnInternalSource()
+    public void TheExternalEntryIsMarkedSoItsAddressIsNotTrustedAsInternal()
     {
         LoopbackProxyAccess proxy = new(IPAddress.Parse("203.0.113.5"), ProxyKey);
         DefaultHttpContext forwarded = ValidProxyRequest();
         Assert.True(proxy.TryApply(forwarded, new DeploymentAccess(["192.0.2.0/24"])));
-        Assert.Null(RequestOrigin.DirectSource(forwarded));
+        Assert.True(RequestOrigin.SourceOf(forwarded)!.External);
     }
 
     [Fact]
     public void DirectRequestsUseTheConnectionAddressAndIgnoreClientHeaders()
     {
         DefaultHttpContext context = new();
-        Assert.Null(RequestOrigin.DirectSource(context));
+        Assert.Null(RequestOrigin.SourceOf(context));
         context.Connection.RemoteIpAddress = IPAddress.Parse("::ffff:198.51.100.21");
         context.Request.Headers["X-Forwarded-For"] = "192.168.1.20";
         context.Request.Headers["X-Real-IP"] = "192.168.1.20";
-        Assert.Equal(IPAddress.Parse("198.51.100.21"), RequestOrigin.DirectSource(context));
+        Assert.Equal(new RequestSource(IPAddress.Parse("198.51.100.21"), false), RequestOrigin.SourceOf(context));
     }
 
     private static DefaultHttpContext ValidProxyRequest()

@@ -4615,6 +4615,8 @@ export interface components {
       revision: null | number | string;
       subsystems: null | string[];
       networks: null | components['schemas']['PublicViewServiceNetworkInput'][];
+      /** @default false */
+      externalEntry: boolean;
     };
     PublicViewServiceNetworkInput: {
       network: null | string;

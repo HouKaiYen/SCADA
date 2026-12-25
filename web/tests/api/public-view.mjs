@@ -36,7 +36,7 @@ async function verifySettings({ url, client: database, administrator }) {
      ON CONFLICT (id) DO UPDATE SET enabled = EXCLUDED.enabled`);
 
   const initial = await json(await api(path, engineer));
-  assert.deepEqual([initial.subsystems, initial.networks], [[], []]);
+  assert.deepEqual([initial.subsystems, initial.networks, initial.externalEntry], [[], [], false]);
   assert.equal((await api(path)).status, 401);
   assert.equal((await api(path, staff)).status, 403);
   assert.equal((await api(path, staff, 'PUT', { revision: 0, subsystems: [], networks: [] })).status, 403);
@@ -103,9 +103,9 @@ async function verifySettings({ url, client: database, administrator }) {
 }
 
 
-async function publicViewSettings(api, engineer, subsystems, networks) {
+async function publicViewSettings(api, engineer, subsystems, networks, externalEntry = false) {
   const { revision } = await json(await api(path, engineer));
-  return json(await api(path, engineer, 'PUT', { revision, subsystems, networks }));
+  return json(await api(path, engineer, 'PUT', { revision, subsystems, networks, externalEntry }));
 }
 
 const internal = { network: '192.168.1.0/24', excluded: false };
@@ -183,7 +183,25 @@ async function verifyExternalEntry({ url }) {
   assert.deepEqual(JSON.parse(access.text).subsystems, []);
   assert.equal((await throughProxy('/api/visitor-sessions', { method: 'POST' })).status, 401);
   assert.equal((await throughProxy('/api/site/configuration')).status, 401);
-  console.log('PASS: always-on-monitoring / 路由器轉發：經對外入口一律要登入');
+  console.log('PASS: always-on-monitoring / 路由器轉發：經對外入口預設要登入');
+
+  // 另外開啟後，經對外入口只看得到開放的子系統，仍不能控制或確認
+  await publicViewSettings(api, engineer, ['water'], [], true);
+  assert.deepEqual(JSON.parse((await throughProxy('/api/visitor-access')).text).subsystems, ['water']);
+  assert.equal((await throughProxy('/api/visitor-sessions', { method: 'POST' })).status, 204);
+  const site = await throughProxy('/api/site/configuration');
+  assert.equal(site.status, 200);
+  assert.deepEqual(JSON.parse(site.text).subsystems.map(item => item.id), ['water']);
+  const nowhere = crypto.randomUUID();
+  for (const [target, method] of [['/api/site/public-view', 'GET'], ['/api/alarms/' + nowhere + '/acknowledgement', 'PUT'],
+    ['/api/control/interlocks/' + nowhere + '/draft', 'PUT']])
+    assert.equal((await throughProxy(target, { method })).status, 401, target);
+  // 開關只影響對外入口：沒有內部網段時，直接連入仍要登入
+  assert.deepEqual((await json(await api('/api/visitor-access'))).subsystems, []);
+  console.log('PASS: always-on-monitoring / 開啟外部入口免登入查看：只看開放的子系統');
+
+  await publicViewSettings(api, engineer, ['water'], []);
+  assert.deepEqual(JSON.parse((await throughProxy('/api/visitor-access')).text).subsystems, []);
   await publicViewSettings(api, engineer, [], []);
 }
 

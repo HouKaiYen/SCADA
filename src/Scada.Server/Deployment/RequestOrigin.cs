@@ -2,7 +2,10 @@ using System.Net;
 
 namespace Scada.Server.Deployment;
 
-/// <summary>分辨請求是不是直接連到伺服器。免登入查看只考慮直接連入的來源位址。</summary>
+/// <summary>請求的來源：External 為經對外入口連入，這時位址不能用來判斷是否為內部。</summary>
+internal sealed record RequestSource(IPAddress Address, bool External);
+
+/// <summary>分辨請求是直接連到伺服器，還是經對外入口連入。</summary>
 internal static class RequestOrigin
 {
     private const string ExternalEntryKey = "scada-external-entry";
@@ -11,14 +14,14 @@ internal static class RequestOrigin
     public static void MarkExternal(HttpContext context) => context.Items[ExternalEntryKey] = true;
 
     /// <summary>
-    /// 連線的真實來源位址；經對外入口或無法判斷時為 null。不讀取任何用戶端可自行帶入的標頭。
+    /// 連線的來源；無法判斷時為 null。不讀取任何用戶端可自行帶入的標頭。
     /// </summary>
-    public static IPAddress? DirectSource(HttpContext context)
+    public static RequestSource? SourceOf(HttpContext context)
     {
-        if (context.Items.ContainsKey(ExternalEntryKey) || context.Connection.RemoteIpAddress is not { } address)
+        if (context.Connection.RemoteIpAddress is not { } address)
         {
             return null;
         }
-        return address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
+        return new(address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address, context.Items.ContainsKey(ExternalEntryKey));
     }
 }

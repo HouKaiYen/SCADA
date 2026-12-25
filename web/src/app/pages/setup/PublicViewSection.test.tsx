@@ -19,6 +19,7 @@ type Saved = {
   revision: number;
   subsystems: string[];
   networks: { network: string; excluded: boolean; description: string }[];
+  externalEntry: boolean;
 };
 
 function show(initial: Partial<Saved> = {}) {
@@ -26,6 +27,7 @@ function show(initial: Partial<Saved> = {}) {
     revision: 1,
     subsystems: [],
     networks: [],
+    externalEntry: false,
     ...initial,
   };
   const saved: Saved[] = [];
@@ -69,7 +71,12 @@ it('預設全部要登入；勾選後立即存到伺服器並列出可看與仍�
   expect(screen.getByText(/控制設備、確認警報、攝影機畫面/)).toBeTruthy();
   expect(screen.getByText(/目前所有人都要登入/)).toBeTruthy();
   expect(saved).toEqual([
-    { revision: 1, subsystems: ['ventilation'], networks: [] },
+    {
+      revision: 1,
+      subsystems: ['ventilation'],
+      networks: [],
+      externalEntry: false,
+    },
   ]);
   expect(screen.queryByText(/畫面範例/)).toBeNull();
 });
@@ -93,4 +100,16 @@ it('內部網段與排除位址分開管理，儲存時保留原本的說明', a
   );
   await waitFor(() => expect(saved).toHaveLength(2));
   expect(saved[1].revision).toBe(2);
+});
+
+it('外部入口預設要登入；另外開啟時說明風險並立即儲存', async () => {
+  const saved = show({ subsystems: ['ventilation'] });
+  const box =
+    await screen.findByLabelText<HTMLInputElement>('外部入口也可免登入查看');
+  expect(box.checked).toBe(false);
+  expect(screen.queryByText(/從外部連進來的人都能看到/)).toBeNull();
+  fireEvent.click(box);
+  expect(await screen.findByText(/從外部連進來的人都能看到通風/)).toBeTruthy();
+  expect(saved[0].externalEntry).toBe(true);
+  expect(screen.queryByText(/目前所有人都要登入/)).toBeNull();
 });

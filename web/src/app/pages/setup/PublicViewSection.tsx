@@ -76,7 +76,7 @@ export function PublicViewSection({
         </p>
       )}
       <p className="hint">
-        勾選的子系統，在現場內部網路打開監控畫面不用登入。從外部連線一律要登入。
+        勾選的子系統，在現場內部網路打開監控畫面不用登入。從外部連線預設要登入。
       </p>
       <div className="public-view__row" role="group" aria-label="開放的子系統">
         <strong>開放的子系統</strong>
@@ -123,8 +123,33 @@ export function PublicViewSection({
             disabled={busy}
             onChange={(networks) => update({ networks })}
           />
+          <div className="public-view__row">
+            <strong>外部入口</strong>
+            <label>
+              <input
+                type="checkbox"
+                disabled={busy}
+                checked={value.externalEntry}
+                onChange={(event) =>
+                  update({ externalEntry: event.target.checked })
+                }
+              />
+              外部入口也可免登入查看
+            </label>
+            {value.externalEntry && (
+              <span className="field-error">
+                從外部連進來的人都能看到
+                {shown.map(({ name }) => name).join('、')}
+                的現場狀態，不需要帳號。
+              </span>
+            )}
+          </div>
           {!value.networks.some((item) => !item.excluded) && (
-            <p className="field-error">沒有內部網段，目前所有人都要登入。</p>
+            <p className="field-error">
+              {value.externalEntry
+                ? '沒有內部網段，現場內部網路的人仍要登入。'
+                : '沒有內部網段，目前所有人都要登入。'}
+            </p>
           )}
           <dl className="public-view__scope">
             <dt>不登入可以看</dt>

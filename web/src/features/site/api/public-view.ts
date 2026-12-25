@@ -11,6 +11,8 @@ export type PublicView = {
   readonly revision: number;
   readonly subsystems: string[];
   readonly networks: PublicNetwork[];
+  /** 經對外入口連入者是否也可免登入查看 */
+  readonly externalEntry: boolean;
 };
 
 export async function loadPublicView() {
