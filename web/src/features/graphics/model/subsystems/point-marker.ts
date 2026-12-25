@@ -15,6 +15,7 @@ export function pointMarker(
       iconSource: 'point',
       primaryPointId: undefined,
       controls: undefined,
+      offlineControls: undefined,
       cardRows: undefined,
     }
   );
