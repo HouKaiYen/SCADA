@@ -58,4 +58,6 @@ export type FloorDevice = {
   /** 警報開關關閉時的淡色虛線樣式 */
   disarmed?: boolean;
   controls?: ReactNode;
+  /** 控制區中離線的點位數；這些點位不在 points 內 */
+  offlineControls?: number;
 };

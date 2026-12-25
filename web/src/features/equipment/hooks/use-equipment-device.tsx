@@ -358,6 +358,9 @@ export function useEquipmentDevices({
       x: 50,
       y: 50,
       points: floorPoints,
+      offlineControls: controlPoints.filter(
+        (point) => isOffline(point) && !isDisabled(point),
+      ).length,
       cardRows: equipment.cardRows,
       primaryPointId: runPoint?.id,
       iconSource: 'device',

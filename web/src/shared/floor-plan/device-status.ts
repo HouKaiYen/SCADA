@@ -16,7 +16,8 @@ export type DeviceSummary = {
   frame?: AlarmAcknowledgement;
   badge: MarkerBadge;
   alarms: FloorPoint[];
-  offline: FloorPoint[];
+  /** 離線的點位數，含可控制的點位 */
+  offline: number;
 };
 
 export function pointIconState(point: FloorPoint): IconState {
@@ -45,19 +46,21 @@ function deviceIcon(device: FloorDevice): DeviceSummary['icon'] {
 
 export function summarizeDevice(device: FloorDevice): DeviceSummary {
   const alarms = device.points.filter(({ level }) => level === 'alarm');
-  const offline = device.points.filter(({ level }) => level === 'offline');
+  const offline =
+    device.points.filter(({ level }) => level === 'offline').length +
+    (device.offlineControls ?? 0);
   const frame: AlarmAcknowledgement | undefined = alarms.length
     ? alarms.every(({ ack }) => ack === 'acknowledged')
       ? 'acknowledged'
       : 'unacknowledged'
     : undefined;
-  const abnormal = alarms.length + offline.length;
+  const abnormal = alarms.length + offline;
   const badge: MarkerBadge =
     abnormal > 1
       ? { type: 'count', value: abnormal, tone: frame ?? 'offline' }
       : frame
         ? { type: frame }
-        : offline.length
+        : offline
           ? { type: 'offline' }
           : null;
   return { icon: deviceIcon(device), frame, badge, alarms, offline };

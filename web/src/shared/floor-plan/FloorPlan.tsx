@@ -197,7 +197,7 @@ export function FloorPlan({
           ? summary.frame === 'acknowledged'
             ? '，警報已確認'
             : '，有未確認警報'
-          : summary.offline.length
+          : summary.offline
             ? '，有點位離線'
             : '';
         return (
