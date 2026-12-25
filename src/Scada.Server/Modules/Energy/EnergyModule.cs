@@ -18,5 +18,9 @@ internal static class EnergyModule
         services.AddScoped<IAuditTargetNameSource, EnergyAuditTargetNames>();
         services.AddScoped<DemandSimulationHistory>();
         services.AddScoped<DemandSheddingSettingsService>();
+        services.AddScoped<DemandMeter>();
+        services.AddScoped<DemandSheddingExecution>();
+        services.AddScoped<DemandSheddingState>();
+        services.AddHostedService<DemandSheddingWorker>();
     }
 }

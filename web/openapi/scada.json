@@ -1851,6 +1851,18 @@
         }
       }
     },
+    "/api/energy/demand-shedding/state": {
+      "get": {
+        "tags": [
+          "DemandShedding"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/energy/points/{pointId}/usage": {
       "get": {
         "tags": [

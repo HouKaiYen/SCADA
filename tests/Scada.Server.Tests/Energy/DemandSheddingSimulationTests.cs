@@ -70,19 +70,21 @@ public sealed class DemandSheddingSimulationTests
     [Fact]
     public void UnreadableDemandNeitherShedsNorRestores()
     {
-        DemandProgress shed = new(1, null, Start);
-        (DemandProgress next, DemandAction action, _) = DemandSheddingSimulation.Step(Limits, [30, 40], shed,
-            Start.AddHours(1), null);
-        Assert.Equal((new DemandProgress(1, null, null), DemandAction.None), (next, action));
+        (DemandTimers next, DemandAction action, _) = DemandSheddingSimulation.Step(Limits, [30, 40],
+            new HashSet<int> { 1 }, new(null, Start), Start.AddHours(1), null);
+        Assert.Equal((default(DemandTimers), DemandAction.None), (next, action));
     }
 
     [Fact]
     public void StagesBeyondTheConfiguredCountAreLeftAlone()
     {
-        DemandProgress three = new(3, null, Start);
-        (DemandProgress next, DemandAction action, _) = DemandSheddingSimulation.Step(Limits, [30, 40], three,
+        DemandTimers due = new(null, Start);
+        (_, DemandAction action, int stage) = DemandSheddingSimulation.Step(Limits, [30, 40],
+            new HashSet<int> { 1, 3 }, due, Start.AddHours(1), 100);
+        Assert.Equal((DemandAction.Restore, 1), (action, stage));
+        (_, action, _) = DemandSheddingSimulation.Step(Limits, [30, 40], new HashSet<int> { 3 }, due,
             Start.AddHours(1), 100);
-        Assert.Equal((3, DemandAction.None), (next.Shed, action));
+        Assert.Equal(DemandAction.None, action);
     }
 
     [Fact]

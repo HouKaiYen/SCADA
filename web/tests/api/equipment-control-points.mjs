@@ -8,6 +8,9 @@ export function startSlave() {
   const coils = new Map();
   const registers = new Map();
   const writes = [];
+  /** 這些 Coil 位址的寫入回覆例外；refused 記錄被拒絕的嘗試。 */
+  const failing = new Set();
+  const refused = [];
   const server = createServer((socket) => {
     socket.on('error', () => socket.destroy());
     let input = Buffer.alloc(0);
@@ -36,6 +39,9 @@ export function startSlave() {
           const bytes = Buffer.alloc(count * 2);
           for (let index = 0; index < count; index++) bytes.writeUInt16BE(registers.get(address + index) ?? 0, index * 2);
           socket.write(head(Buffer.concat([Buffer.from([3, bytes.length]), bytes])));
+        } else if (function_ === 5 && failing.has(address)) {
+          refused.push({ address });
+          socket.write(head(Buffer.from([0x85, 4])));
         } else if (function_ === 5) {
           const on = frame.readUInt16BE(10) === 0xff00;
           coils.set(address, on);
@@ -57,7 +63,7 @@ export function startSlave() {
     });
   });
   server.listen(0, '127.0.0.1');
-  return { server, coils, registers, writes };
+  return { server, coils, registers, writes, failing, refused };
 }
 
 // OpenSpec add-equipment-point-mapping / 控制：設備點位依解碼的反向寫入 Modbus，並以實際值確認。

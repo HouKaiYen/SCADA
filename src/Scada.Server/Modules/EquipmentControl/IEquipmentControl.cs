@@ -22,7 +22,8 @@ internal enum EquipmentCommandSource
 {
     Interlock,
     Manual,
-    Schedule
+    Schedule,
+    LoadShedding
 }
 
 /// <summary>控制命令；警報開關的 Value 為 1 開啟、0 關閉。</summary>
