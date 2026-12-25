@@ -6,7 +6,8 @@ import { addConnection, addModule, waitFor } from './modbus-slave.mjs';
 
 // 規格 meter-history-sampling：水電表依週期與變化門檻留存，即時值與警報仍跟著每次讀值；其他點位照舊。
 async function verifyEnergySampling(client, url, administrator) {
-  const { send, status, ok, read, addEquipment, cleanup } = await energyContext(client, url, administrator);
+  const { send, status, ok, read, addEquipment, enableSubsystem, cleanup } =
+    await energyContext(client, url, administrator);
   const slave = startSlave();
   await once(slave.server, 'listening');
   const pageId = crypto.randomUUID();
@@ -28,7 +29,7 @@ async function verifyEnergySampling(client, url, administrator) {
     const module = await addModule(client, connection, 1, 'EP-IO', [0, 1]);
     moduleId = module.id;
     const meter = await addEquipment('EP 電表');
-    await client.query('INSERT INTO site_subsystems (id, enabled, sort_order) VALUES (\'lighting\', true, 0) ON CONFLICT DO NOTHING');
+    await enableSubsystem('lighting');
     await client.query('INSERT INTO site_pages (id, name, sort_order) VALUES ($1, \'energy-sampling\', 0)', [pageId]);
     await client.query('INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES (\'lighting\', $1)', [pageId]);
     lighting = crypto.randomUUID();
@@ -83,10 +84,10 @@ async function verifyEnergySampling(client, url, administrator) {
     console.log('PASS: 水電表依週期與變化門檻留存，即時值與警報不受影響');
   } finally {
     await client.query('DELETE FROM scada_meter_sampling_defaults').catch(() => {});
-    await cleanup();
     if (lighting) await send('DELETE', `/api/equipment/${lighting}`);
     await client.query('DELETE FROM site_subsystem_pages WHERE page_id = $1', [pageId]).catch(() => {});
     await client.query('DELETE FROM site_pages WHERE id = $1', [pageId]).catch(() => {});
+    await cleanup();
     if (moduleId) await send('DELETE', `/api/acquisition/modules/${moduleId}`);
     if (connection) await send('DELETE', `/api/acquisition/connections/${connection}`);
     slave.server.close();
