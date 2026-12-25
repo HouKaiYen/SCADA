@@ -30,6 +30,9 @@ async function verifyEnergySampling(client, url, administrator) {
   try {
     await status(200, await send('PUT', '/api/meter-sampling-defaults',
       { revision: 0, periodSec: 3600, changeBy: 10 }));
+    // 位址一建立就開始採集，先設好初始值
+    set(100);
+    counter(100);
     connection = await addConnection(client, slave.server.address().port, 500);
     const module = await addModule(client, connection, 1, 'EP-IO', [0, 1, 2, 3, 4]);
     moduleId = module.id;
@@ -44,8 +47,6 @@ async function verifyEnergySampling(client, url, administrator) {
       counter: crypto.randomUUID(), breaker: crypto.randomUUID() };
     const input = (id, extra = {}, address = 0) => ({ id, name: '功率', addressId: module.points[address],
       decode: { mode: 'registers', format: 'uint16' }, ...extra });
-    set(100);
-    counter(100);
     const publish = (equipment, revision, points) => send('PUT', `/api/equipment/${equipment}/points`,
       { revision, runPointId: null, cardRows: [], points });
     const alarm = { enabled: true, condition: 'above', threshold: 104, text: '功率偏高', level: 1 };
