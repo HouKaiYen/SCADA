@@ -15,7 +15,7 @@ import { BitDecodeFields } from './BitDecodeFields';
 import { decodeFields } from './decode-fields';
 import type { PointPatch } from './point-patch';
 import { RegisterDecodeFields } from './RegisterDecodeFields';
-import { CodeRows } from './StateFields';
+import { CodeRows } from './CodeRows';
 
 /** 依位址種類顯示解碼設定：位元、BACnet 類比與多狀態、暫存器。 */
 export function PointDecodeFields({

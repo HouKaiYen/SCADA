@@ -51,7 +51,7 @@ export { SamplingDefaultsSection } from './components/SamplingDefaultsSection';
 export { AddressPicker } from './components/point-editor/AddressPicker';
 export { PointAlarmFields } from './components/point-editor/PointAlarmFields';
 export { PointEditor } from './components/point-editor/PointEditor';
-export { withStates } from './components/point-editor/StateFields';
+export { withStates } from './model/with-states';
 export {
   useEquipmentDevice,
   useEquipmentDevices,

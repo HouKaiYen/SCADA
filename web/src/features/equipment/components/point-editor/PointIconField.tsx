@@ -5,7 +5,7 @@ import {
   textsForIcon,
 } from '@/features/equipment/model/icons';
 import { IconPicker } from '../IconPicker';
-import { withStates } from './StateFields';
+import { withStates } from '@/features/equipment/model/with-states';
 
 /** 唯讀的狀態點位可選圖示；其他點位說明卡片上的呈現方式。 */
 export function PointIconField({

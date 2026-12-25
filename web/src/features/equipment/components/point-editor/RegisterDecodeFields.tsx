@@ -18,7 +18,8 @@ import { DataTypeFields } from './DataTypeFields';
 import { decodeFields } from './decode-fields';
 import type { PointPatch } from './point-patch';
 import { ScaleFields } from './ScaleFields';
-import { BitFieldFields, CodeRows } from './StateFields';
+import { BitFieldFields } from './BitFieldFields';
+import { CodeRows } from './CodeRows';
 
 /** 暫存器位址的解碼：數值、位元、代碼對照或位元欄位。 */
 export function RegisterDecodeFields({
