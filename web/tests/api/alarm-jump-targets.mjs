@@ -27,7 +27,7 @@ export async function verifyAlarmJumpTargets(client, url, administrator) {
         INSERT INTO scada_devices (category_code, name, protocol) VALUES ('hvac', 'IO-JUMP', 'modbus') RETURNING id
       ), link AS (
         INSERT INTO scada_modbus_connections (id, transport, host, port, timeout_ms, retries)
-        VALUES (gen_random_uuid(), 'tcp', '127.0.0.1', 1, 500, 0) RETURNING id
+        VALUES (gen_random_uuid(), 'tcp', '127.0.0.1', 23, 500, 0) RETURNING id
       ), settings AS (
         INSERT INTO scada_modbus_devices (device_id, connection_id, transport, unit_id)
         SELECT device.id, link.id, 'tcp', 1 FROM device, link
