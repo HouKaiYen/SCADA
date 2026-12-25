@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using System.Net;
+using Scada.Server.Deployment;
 using System.Security.Claims;
 using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Accounts.Visitors;
@@ -13,8 +13,10 @@ internal sealed class VisitorConnections(IServiceScopeFactory scopes, RealtimeSu
 {
     internal const int Limit = 100;
     internal const int LimitPerSource = 20;
+    /// <summary>對外入口的總數另外限制，外部訪客不會占滿現場螢幕的名額。</summary>
+    internal const int LimitExternal = 50;
 
-    private sealed record Visitor(ClaimsPrincipal Principal, IPAddress Source, Action Close);
+    private sealed record Visitor(ClaimsPrincipal Principal, RequestSource Source, Action Close);
 
     private readonly ConcurrentDictionary<string, Visitor> connections = new();
     private readonly Lock gate = new();
@@ -27,7 +29,8 @@ internal sealed class VisitorConnections(IServiceScopeFactory scopes, RealtimeSu
         }
         lock (gate)
         {
-            if (connections.Count >= Limit || connections.Values.Count(item => item.Source.Equals(source)) >= LimitPerSource)
+            if (connections.Count >= Limit || connections.Values.Count(item => item.Source == source) >= LimitPerSource
+                || (source.External && connections.Values.Count(item => item.Source.External) >= LimitExternal))
             {
                 return false;
             }
@@ -52,7 +55,7 @@ internal sealed class VisitorConnections(IServiceScopeFactory scopes, RealtimeSu
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
         RoleAccess access = scope.ServiceProvider.GetRequiredService<RoleAccess>();
         List<KeyValuePair<string, Visitor>> denied = [];
-        foreach (IGrouping<IPAddress, KeyValuePair<string, Visitor>> source in current.GroupBy(item => item.Value.Source))
+        foreach (IGrouping<RequestSource, KeyValuePair<string, Visitor>> source in current.GroupBy(item => item.Value.Source))
         {
             if ((await access.PublicSubsystemsAsync(source.Key, token)).Length == 0)
             {

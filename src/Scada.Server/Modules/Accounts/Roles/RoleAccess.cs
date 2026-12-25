@@ -1,4 +1,4 @@
-using System.Net;
+using Scada.Server.Deployment;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
@@ -98,12 +98,15 @@ internal sealed class RoleAccess(ScadaDbContext database)
     }
 
     /// <summary>
-    /// 免登入查看：這個直接來源目前可查看的子系統（已啟用且開放，並屬於內部網段）。空陣列代表仍要登入。
+    /// 免登入查看：這個來源目前可查看的子系統（已啟用且開放）。直接連入須屬於內部網段，經對外入口須另外開放。
+    /// 空陣列代表仍要登入。
     /// </summary>
-    public async Task<string[]> PublicSubsystemsAsync(IPAddress? source, CancellationToken token)
+    public async Task<string[]> PublicSubsystemsAsync(RequestSource? source, CancellationToken token)
     {
-        if (source is null || !new InternalNetworks(await database.Set<SiteInternalNetwork>().AsNoTracking().ToListAsync(token))
-            .Contains(source))
+        bool allowed = source is not null && (source.External
+            ? await database.Set<SiteConfiguration>().AsNoTracking().AnyAsync(item => item.PublicViewExternal, token)
+            : new InternalNetworks(await database.Set<SiteInternalNetwork>().AsNoTracking().ToListAsync(token)).Contains(source.Address));
+        if (!allowed)
         {
             return [];
         }

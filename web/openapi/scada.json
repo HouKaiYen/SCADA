@@ -6044,6 +6044,10 @@
             "items": {
               "$ref": "#/components/schemas/PublicViewServiceNetworkInput"
             }
+          },
+          "externalEntry": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

@@ -6,7 +6,7 @@ using Scada.Server.Modules.Accounts.Roles;
 namespace Scada.Server.Modules.Accounts.Visitors;
 
 /// <summary>
-/// 免登入查看的入口，不需登入。不符合訪客條件（外部、非內部網段、沒有開放的子系統）時不透露任何子系統。
+/// 免登入查看的入口，不需登入。不符合訪客條件（外部入口未開放、非內部網段、沒有開放的子系統）時不透露任何子系統。
 /// </summary>
 [Controller]
 internal sealed class VisitorController(RoleAccess access, AccountSessions sessions) : ControllerBase
@@ -16,7 +16,7 @@ internal sealed class VisitorController(RoleAccess access, AccountSessions sessi
     [HttpGet("api/visitor-access")]
     public async Task<IResult> GetAsync(CancellationToken token)
     {
-        return Results.Ok(new VisitorAccess(await access.PublicSubsystemsAsync(RequestOrigin.DirectSource(HttpContext), token)));
+        return Results.Ok(new VisitorAccess(await access.PublicSubsystemsAsync(RequestOrigin.SourceOf(HttpContext), token)));
     }
 
     /// <summary>
@@ -26,7 +26,7 @@ internal sealed class VisitorController(RoleAccess access, AccountSessions sessi
     [HttpPost("api/visitor-sessions")]
     public async Task<IResult> CreateAsync(CancellationToken token)
     {
-        if ((await access.PublicSubsystemsAsync(RequestOrigin.DirectSource(HttpContext), token)).Length == 0)
+        if ((await access.PublicSubsystemsAsync(RequestOrigin.SourceOf(HttpContext), token)).Length == 0)
         {
             return Results.Unauthorized();
         }
