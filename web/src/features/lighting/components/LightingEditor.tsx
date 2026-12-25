@@ -11,7 +11,6 @@ import {
   planSize,
   scaleLights,
   type Light,
-  type LightingSwitch,
 } from '../model/lighting';
 import { loadLights, saveLights } from '../api/lighting-store';
 import { saveFailure } from './light-save-failure';
