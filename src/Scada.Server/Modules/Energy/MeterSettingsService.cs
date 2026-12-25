@@ -63,7 +63,7 @@ internal sealed class MeterSettingsService(ScadaDbContext database, TariffBillin
         saved.PeriodSec = input.PeriodSec!.Value;
         saved.ChangeBy = input.ChangeBy!.Value;
         saved.Revision = input.Revision + 1;
-        return await EnergyWrites.TrySaveAsync(database, token)
+        return await DatabaseWrites.TrySaveAsync(database, token)
             ? OperationResult.Completed(await SamplingAsync(token))
             : OperationResult.Conflict;
     }
@@ -140,7 +140,7 @@ internal sealed class MeterSettingsService(ScadaDbContext database, TariffBillin
         await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(token);
         await database.Set<TariffShownPlan>().Where(item => item.Kind == kind).ExecuteDeleteAsync(token);
         database.AddRange(input.ShownPlanIds!.Distinct().Select(plan => new TariffShownPlan { Kind = kind, PlanId = plan }));
-        if (!await EnergyWrites.TrySaveAsync(database, token))
+        if (!await DatabaseWrites.TrySaveAsync(database, token))
         {
             return OperationResult.Conflict;
         }
@@ -200,7 +200,7 @@ internal sealed class MeterSettingsService(ScadaDbContext database, TariffBillin
             .ExecuteDeleteAsync(token);
         database.AddRange(ids.Select((id, position) =>
             new MeterCardPosition { EquipmentId = id, Kind = kind, Position = position }));
-        if (!await EnergyWrites.TrySaveAsync(database, token))
+        if (!await DatabaseWrites.TrySaveAsync(database, token))
         {
             return OperationResult.Conflict;
         }

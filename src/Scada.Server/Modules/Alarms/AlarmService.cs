@@ -3,7 +3,7 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Accounts.Roles;
-using Scada.Server.Modules.Graphics;
+using Scada.Server.Modules.Cameras;
 using Scada.Server.Modules.Realtime;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Site;

@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Scada.Server.Modules.Graphics;
+namespace Scada.Server.Modules.Cameras;
 
 [Controller]
 [Route("api/cameras")]

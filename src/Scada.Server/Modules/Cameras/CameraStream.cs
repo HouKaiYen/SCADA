@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Scada.Server.Modules.Accounts;
 
-namespace Scada.Server.Modules.Graphics;
+namespace Scada.Server.Modules.Cameras;
 
 internal static partial class CameraStream
 {

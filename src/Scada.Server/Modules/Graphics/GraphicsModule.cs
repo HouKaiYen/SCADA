@@ -6,6 +6,5 @@ internal static class GraphicsModule
     {
         services.AddScoped<SubsystemGraphicsService>();
         services.AddScoped<PointBoardService>();
-        services.AddCameraStream();
     }
 }

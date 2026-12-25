@@ -76,7 +76,7 @@ internal sealed class MeterComparisonService(ScadaDbContext database, TariffBill
             EquipmentId = known[subject].Virtual ? null : subject,
             VirtualMeterId = known[subject].Virtual ? subject : null
         }));
-        if (!await EnergyWrites.TrySaveAsync(database, token))
+        if (!await DatabaseWrites.TrySaveAsync(database, token))
         {
             return OperationResult.Conflict;
         }

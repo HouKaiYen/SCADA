@@ -91,7 +91,7 @@ internal sealed class VirtualMeterService(ScadaDbContext database)
         await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(token);
         await database.Set<VirtualMeterMember>().Where(item => item.VirtualMeterId == id).ExecuteDeleteAsync(token);
         database.AddRange(members.Select(member => new VirtualMeterMember { VirtualMeterId = id, EquipmentId = member }));
-        if (!await EnergyWrites.TrySaveAsync(database, token))
+        if (!await DatabaseWrites.TrySaveAsync(database, token))
         {
             return OperationResult.Conflict;
         }
@@ -119,7 +119,7 @@ internal sealed class VirtualMeterService(ScadaDbContext database)
         }
 
         database.Remove(meter);
-        return await EnergyWrites.TrySaveAsync(database, token) ? OperationResult.Applied : OperationResult.Conflict;
+        return await DatabaseWrites.TrySaveAsync(database, token) ? OperationResult.Applied : OperationResult.Conflict;
     }
 
     private static OperationResult NameTaken => OperationResult.ConflictBecause("nameTaken", "已有同名的虛擬電表。");

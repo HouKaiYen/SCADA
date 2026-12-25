@@ -889,6 +889,41 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/cameras': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: {
+          pageId?: string;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/cameras/{camera}/{asset}': {
     parameters: {
       query?: never;
@@ -920,6 +955,68 @@ export interface paths {
     put?: never;
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/cameras/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CameraInput'];
+          'text/json': components['schemas']['CameraInput'];
+          'application/*+json': components['schemas']['CameraInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete: {
+      parameters: {
+        query?: {
+          revision?: number | string;
+        };
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
     options?: never;
     head?: never;
     patch?: never;
@@ -1779,6 +1876,80 @@ export interface paths {
       };
     };
     put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/elevator-cameras': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/elevator-cameras/{equipmentId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          equipmentId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ElevatorCameraInput'];
+          'text/json': components['schemas']['ElevatorCameraInput'];
+          'application/*+json': components['schemas']['ElevatorCameraInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
     post?: never;
     delete?: never;
     options?: never;
@@ -5013,6 +5184,22 @@ export interface components {
       /** Format: uuid */
       pageId?: null | string;
     };
+    CameraInput: {
+      /** Format: int32 */
+      revision: number | string;
+      /** Format: uuid */
+      pageId: null | string;
+      name: null | string;
+      /** Format: double */
+      x: null | number | string;
+      /** Format: double */
+      y: null | number | string;
+      /** Format: double */
+      bearing: null | number | string;
+      /** Format: double */
+      fieldOfView: null | number | string;
+      source: null | components['schemas']['VideoSourceInput'];
+    };
     CardOrderInput: {
       /** Format: int32 */
       revision: number | string;
@@ -5146,6 +5333,11 @@ export interface components {
       name: null | string;
       /** Format: double */
       value: null | number | string;
+    };
+    ElevatorCameraInput: {
+      /** Format: int32 */
+      revision: number | string;
+      source: null | components['schemas']['VideoSourceInput'];
     };
     EquipmentControlControllerControlInput: {
       /** Format: double */
@@ -5630,6 +5822,11 @@ export interface components {
       /** Format: int32 */
       caliber: null | number | string;
       shownPlanIds: null | string[];
+    };
+    VideoSourceInput: {
+      url: null | string;
+      username: null | string;
+      password: null | string;
     };
     VirtualButtonControllerPressInput: {
       /** Format: int32 */

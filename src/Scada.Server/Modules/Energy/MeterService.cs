@@ -82,7 +82,7 @@ internal sealed class MeterService(ScadaDbContext database, ScreenPointCache scr
             .Select(item => new MeterItemSelection { EquipmentId = equipmentId, Usage = Display, Item = item }));
         database.AddRange((input.Points ?? [])
             .Select(point => new MeterPointItem { PointId = point.PointId, EquipmentId = equipmentId, Item = point.Item! }));
-        if (!await EnergyWrites.TrySaveAsync(database, token))
+        if (!await DatabaseWrites.TrySaveAsync(database, token))
         {
             return OperationResult.Conflict;
         }
