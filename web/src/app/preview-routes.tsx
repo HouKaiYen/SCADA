@@ -18,6 +18,7 @@ import { CommunicationStatusPage } from '@/features/communication';
 import { DeviceFileEditor } from '@/features/device-templates';
 import { ElevatorEditor, ElevatorMonitor } from '@/features/elevator';
 import { EnergyEditor, EnergyMonitor } from '@/features/energy';
+import { ConfigVersionsPage } from '@/features/config-versions';
 import { LicensePage } from '@/features/licensing';
 import { RecordsPage } from '@/features/operation-log';
 import { ReliabilityEditor, ReliabilityReport } from '@/features/reliability';
@@ -154,6 +155,7 @@ const pages: Record<
   },
   'engineering-setup': { title: '工程建置流程', element: <EngineeringSetup /> },
   license: { title: '軟體授權', element: <LicensePage /> },
+  'config-versions': { title: '設定版本', element: <ConfigVersionsPage /> },
   'device-templates': {
     title: '設備設定檔編輯器',
     element: <DeviceFileEditor />,

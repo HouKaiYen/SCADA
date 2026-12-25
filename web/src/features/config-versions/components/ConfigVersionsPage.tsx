@@ -1,0 +1,208 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState, type FormEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router';
+import { allMessages } from '@/shared/api';
+import { LoadError, LoadingBlock } from '@/shared/ui';
+import {
+  configVersionsQuery,
+  deleteConfigVersion,
+  restoreConfigVersion,
+  saveConfigVersion,
+  type ConfigVersion,
+} from '../api/config-versions';
+import './config-versions.css';
+
+const timeOf = (value: string) =>
+  new Date(value).toLocaleString('zh-TW', { hour12: false });
+
+/** 設定版本：做到一個階段存一版，之後可以整份退回。 */
+export function ConfigVersionsPage() {
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  // 退回後全部資料重新載入，本頁也會重新掛載，結果訊息放在瀏覽紀錄狀態中保留
+  const { state } = useLocation() as { state: { restored?: string } | null };
+  const versions = useQuery(configVersionsQuery);
+  const [name, setName] = useState('');
+  const [note, setNote] = useState('');
+  const [notice, setNotice] = useState('');
+  const [problem, setProblem] = useState('');
+
+  const change = useMutation({
+    mutationFn: async ({
+      run,
+    }: {
+      run: () => Promise<unknown>;
+      done: () => Promise<void> | void;
+    }) => run(),
+    onMutate: () => {
+      setNotice('');
+      setProblem('');
+    },
+    onSuccess: (_result, { done }) => done(),
+    onError: (error) =>
+      setProblem(
+        allMessages(error)
+          .map((item) => item.message)
+          .join('；'),
+      ),
+    onSettled: () =>
+      client.invalidateQueries({ queryKey: configVersionsQuery.queryKey }),
+  });
+
+  function save(event: FormEvent) {
+    event.preventDefault();
+    if (!name.trim()) {
+      setProblem('名稱不可空白');
+      return;
+    }
+    change.mutate({
+      run: () => saveConfigVersion(name.trim(), note.trim()),
+      done: () => {
+        setNotice(`已儲存「${name.trim()}」。`);
+        setName('');
+        setNote('');
+      },
+    });
+  }
+
+  function restore(version: ConfigVersion) {
+    if (
+      !window.confirm(
+        `確定退回「${version.name}」（${timeOf(version.savedAt)}）？\n\n` +
+          '整個案場的工程設定會換成這一版，所有人立即套用，還沒儲存的修改會放棄。\n' +
+          '這一版沒有的點位會移除，它們的歷史讀值也會一併刪除，之後無法復原。\n' +
+          '目前的設定會先自動存成一版，退錯了可以再退回來。',
+      )
+    )
+      return;
+    change.mutate({
+      run: () => restoreConfigVersion(version.id),
+      done: async () => {
+        await navigate('.', {
+          replace: true,
+          state: { restored: version.name },
+        });
+        // 各頁的資料全部重新載入
+        await client.resetQueries();
+      },
+    });
+  }
+
+  function remove(version: ConfigVersion) {
+    if (
+      !window.confirm(`確定刪除版本「${version.name}」？目前的設定不受影響。`)
+    )
+      return;
+    change.mutate({
+      run: () => deleteConfigVersion(version.id),
+      done: () => setNotice(`已刪除「${version.name}」。`),
+    });
+  }
+
+  if (!versions.data)
+    return versions.isError ? (
+      <LoadError
+        what="設定版本"
+        error={versions.error}
+        onRetry={() => void versions.refetch()}
+      />
+    ) : (
+      <LoadingBlock what="設定版本" minHeight={200} />
+    );
+
+  const message =
+    notice || (state?.restored ? `已退回「${state.restored}」。` : '');
+  const busy = change.isPending;
+
+  return (
+    <div className="versions">
+      <section className="panel" aria-labelledby="version-save">
+        <h2 id="version-save">儲存目前的設定</h2>
+        <p>
+          做到一個階段就存一版，之後可以整份退回。包含頁面、通訊、設備點位、警報、圖控、攝影機、排程連動與能源設定；不含帳號角色、授權、密碼、歷史讀值與事件。
+        </p>
+        <form className="versions__form" onSubmit={save}>
+          <label>
+            名稱
+            <input
+              value={name}
+              maxLength={100}
+              placeholder="例如：通訊與設備完成"
+              onChange={(event) => setName(event.target.value)}
+            />
+          </label>
+          <label>
+            說明（選填）
+            <input
+              value={note}
+              maxLength={500}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          </label>
+          <button type="submit" disabled={busy}>
+            存版本
+          </button>
+        </form>
+        {message && !problem && <p role="status">{message}</p>}
+        {problem && <p role="alert">{problem}</p>}
+      </section>
+      <section className="panel" aria-labelledby="version-list">
+        <h2 id="version-list">版本清單</h2>
+        {versions.data.length === 0 ? (
+          <p>還沒有版本。</p>
+        ) : (
+          <>
+            <table>
+              <thead>
+                <tr>
+                  <th>名稱</th>
+                  <th>類型</th>
+                  <th>儲存者</th>
+                  <th>時間</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                {versions.data.map((version) => (
+                  <tr key={version.id}>
+                    <td>
+                      {version.name}
+                      {version.note && <small>{version.note}</small>}
+                      {!version.compatible && (
+                        <small>由不同版本的軟體儲存，無法退回</small>
+                      )}
+                    </td>
+                    <td>{version.kind === 'auto' ? '自動' : '手動'}</td>
+                    <td>{version.savedBy}</td>
+                    <td>{timeOf(version.savedAt)}</td>
+                    <td>
+                      <button
+                        type="button"
+                        disabled={busy || !version.compatible}
+                        onClick={() => restore(version)}
+                      >
+                        退回這一版
+                      </button>
+                      {version.kind === 'manual' && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => remove(version)}
+                        >
+                          刪除
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p>
+              自動版本在退回前產生，只保留最近 20 個；手動版本不會自動刪除。
+            </p>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}

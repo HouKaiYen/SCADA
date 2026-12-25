@@ -34,6 +34,7 @@ export const routeTable: RouteObject[] = [
         children: [
           { id: 'engineering-setup', index: true },
           { id: 'license', path: 'license' },
+          { id: 'config-versions', path: 'versions' },
           { id: 'device-templates', path: 'device-files' },
           { id: 'legacy-subsystems', path: 'subsystems' },
           { id: 'legacy-schedules', path: 'schedules' },
