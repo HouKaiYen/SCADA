@@ -200,6 +200,16 @@ internal sealed partial class SamplingWorker(
             select new DerivedTarget(configuration, samples.Where(sample => sample.PointId == point.Id)
                 .OrderByDescending(sample => sample.SampledAt).FirstOrDefault()))
             .AsNoTracking().ToListAsync(cancellationToken);
+        // 等待連線期間才新增或啟用的來源，本輪還沒讀；留到下一輪，不當成通訊中斷
+        Guid[] unread = [.. derived.SelectMany(target => target.Configuration.ReadRule().SourceIds())
+            .Where(id => !readings.ContainsKey(id)).Distinct()];
+        if (unread.Length > 0)
+        {
+            waiting.UnionWith(await database.Set<Point>()
+                .Where(point => unread.Contains(point.Id) && point.Enabled && !point.IsCalculated)
+                .Select(point => point.Id).ToListAsync(cancellationToken));
+        }
+
         foreach (DerivedTarget target in derived)
         {
             PointDecodingRule rule = target.Configuration.ReadRule();
