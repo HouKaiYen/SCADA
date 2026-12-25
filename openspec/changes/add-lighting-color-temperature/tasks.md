@@ -13,4 +13,4 @@
 ## 3. 驗證
 
 - [x] 3.1 瀏覽器實測：無段與按鍵色溫的設定、卡片與預覽顯示、0–255 調光顯示百分比。
-- [ ] 3.2 對照每條情境確認有測試；`openspec validate --all --strict`、web 的 lint、typecheck、test、format:check、build、test:bdd 與 `dotnet build SCADA.slnx` 全數通過。
+- [x] 3.2 對照每條情境確認有測試；`openspec validate --all --strict`、web 的 lint、typecheck、test、format:check、build、test:bdd 與 `dotnet build SCADA.slnx` 全數通過。

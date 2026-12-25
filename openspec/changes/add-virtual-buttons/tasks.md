@@ -19,4 +19,4 @@
 ## 4. 驗證
 
 - [x] 4.1 瀏覽器實測：建立共用與專屬按鍵、一鍵建立連動、群組套用（含離線設備失敗回報）、排程選按鍵與群組、切換樓層不殘留按鍵列、窄畫面無超出。
-- [ ] 4.2 對照每條情境確認有測試；`openspec validate --all --strict`、web 的 lint、typecheck、test、format:check、build、test:bdd 與 `dotnet build SCADA.slnx` 全數通過。
+- [x] 4.2 對照每條情境確認有測試；`openspec validate --all --strict`、web 的 lint、typecheck、test、format:check、build、test:bdd 與 `dotnet build SCADA.slnx` 全數通過。
