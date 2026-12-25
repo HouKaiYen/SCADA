@@ -22,8 +22,13 @@ internal sealed record ControlPlan(ControlWriteKind Kind, ushort[] Words, ushort
 internal static class ControlEncoder
 {
     /// <summary>值是否符合解碼規則可寫入的內容；暫存器數值的範圍取決於換算來源的讀值，於執行時檢查。</summary>
-    public static bool Accepts(PointDecodingRule rule, double value) => rule.Mode == PointDecodingMode.Registers
-        ? double.IsFinite(value) : Encode(rule, value, new Dictionary<Guid, double>()) is not null;
+    public static bool Accepts(PointDecodingRule rule, double value) => rule.Mode switch
+    {
+        PointDecodingMode.Registers => double.IsFinite(value),
+        // BACnet 類比物件直接寫工程值（REAL）
+        PointDecodingMode.Analog => float.IsFinite((float)value),
+        _ => Encode(rule, value, new Dictionary<Guid, double>()) is not null
+    };
 
     /// <summary>
     /// 回傳寫入內容；值不合法、超出型別範圍、不在代碼對照內、換算來源沒有讀值或模式不可寫入時為 null。

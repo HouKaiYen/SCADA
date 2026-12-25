@@ -1,11 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
+using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Acquisition.Status;
 
-/// <summary>通訊連線與模組的狀態與啟用開關。停用後採集不再讀取該範圍。</summary>
+/// <summary>通訊連線、模組與 BACnet 設備的狀態與啟用開關。停用後採集不再讀取該範圍。</summary>
 internal sealed class CommunicationStatusService(ScadaDbContext database, CommunicationHealth health)
 {
     private const string Normal = "normal";
@@ -20,10 +21,13 @@ internal sealed class CommunicationStatusService(ScadaDbContext database, Commun
         bool Enabled, string State, CommunicationReason? Reason, DateTime? Since, DateTime? LastSuccessAt,
         int AbnormalModules, IReadOnlyList<ModuleStatus> Modules);
 
-    internal sealed record StatusList(IReadOnlyList<ConnectionStatus> Connections);
+    internal sealed record BacnetStatus(Guid Id, string Name, string Host, int Port, bool Enabled, string State,
+        CommunicationReason? Reason, DateTime? Since, DateTime? LastSuccessAt);
+
+    internal sealed record StatusList(IReadOnlyList<ConnectionStatus> Connections, IReadOnlyList<BacnetStatus> BacnetDevices);
 
     public async Task<OperationResult> ListAsync(CancellationToken token) =>
-        OperationResult.Completed(new StatusList(await ReadAsync(token)));
+        OperationResult.Completed(new StatusList(await ReadAsync(token), await ReadBacnetAsync(token)));
 
     public async Task<OperationResult> SetConnectionEnabledAsync(Guid id, bool enabled, CancellationToken token)
     {
@@ -49,6 +53,35 @@ internal sealed class CommunicationStatusService(ScadaDbContext database, Commun
         database.Entry(module).CurrentValues.SetValues(module with { Enabled = enabled });
         await database.SaveChangesAsync(token);
         return OperationResult.Completed((await ReadAsync(token)).SelectMany(item => item.Modules).Single(item => item.Id == id));
+    }
+
+    public async Task<OperationResult> SetBacnetDeviceEnabledAsync(Guid id, bool enabled, CancellationToken token)
+    {
+        BacnetDevice? device = await database.Set<BacnetDevice>().SingleOrDefaultAsync(item => item.DeviceId == id, token);
+        if (device is null)
+        {
+            return OperationResult.Missing;
+        }
+
+        database.Entry(device).CurrentValues.SetValues(device with { Enabled = enabled });
+        await database.SaveChangesAsync(token);
+        return OperationResult.Completed((await ReadBacnetAsync(token)).Single(item => item.Id == id));
+    }
+
+    private async Task<List<BacnetStatus>> ReadBacnetAsync(CancellationToken token)
+    {
+        var devices = await (
+            from settings in database.Set<BacnetDevice>().AsNoTracking()
+            join device in database.Set<Device>().AsNoTracking() on settings.DeviceId equals device.Id
+            orderby device.Name, device.Id
+            select new { Settings = settings, device.Name }).ToListAsync(token);
+
+        return [.. devices.Select(item =>
+        {
+            ModuleStatus current = ModuleOf(true, item.Settings.DeviceId, item.Name, 0, item.Settings.Enabled);
+            return new BacnetStatus(current.Id, current.Name, item.Settings.Address.ToString(), item.Settings.Port,
+                current.Enabled, current.State, current.Reason, current.Since, current.LastSuccessAt);
+        })];
     }
 
     private async Task<List<ConnectionStatus>> ReadAsync(CancellationToken token)

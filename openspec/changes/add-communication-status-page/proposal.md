@@ -11,7 +11,7 @@
 - 連線與模組可「停用／恢復」，一次點擊即生效、不需確認。工程人員與具控制權限的操作員可操作，檢視者唯讀。停用後該範圍停止輪詢，影響的點位品質為「已停用」，並記錄稽核。
 - 後端新增唯讀資源 `GET /api/communication-status`（任何已登入者可讀）與 `PATCH /api/communication-status/connections/{id}`、`PATCH /api/communication-status/modules/{id}` 修改啟用狀態。
 - 後端取樣依啟用狀態略過停用的連線與模組，並追蹤每次讀取失敗的原因與時間。
-- 前端以伺服器資料取代範例的瀏覽器停用紀錄。BACnet 目前存在瀏覽器，先顯示「狀態未知」且不提供停用，待 BACnet 資料上後端再接。
+- 前端以伺服器資料取代範例的瀏覽器停用紀錄。BACnet 設備的狀態與停用改由 `add-bacnet-objects` 4.3 提供。
 
 ## Capabilities
 
@@ -27,4 +27,4 @@
 - 前端：`features/communication` 狀態頁改接 API；`features/operation-log` 新增操作名稱；`app` 路由與監控總覽連結。
 - API：OpenAPI 契約新增上述路徑。
 - 與其他 change 的關係：`add-communication-connections`（工程頁連線／模組／位址維護）不衝突，兩者共用連線與模組資源但讀取路徑不同；工程頁 `GET /api/acquisition/connections` 仍僅工程人員可讀。
-- 範圍外：BACnet 狀態與停用、停用期間的控制寫入、通訊失敗警報、狀態歷史保存（重新啟動伺服器後狀態與最近成功時間從頭累積）。
+- 範圍外：BACnet 狀態與停用（由 `add-bacnet-objects` 提供）、停用期間的控制寫入、通訊失敗警報、狀態歷史保存（重新啟動伺服器後狀態與最近成功時間從頭累積）。

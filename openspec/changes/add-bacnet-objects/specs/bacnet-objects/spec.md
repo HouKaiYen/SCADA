@@ -66,6 +66,69 @@
 - **WHEN** 工程人員更換位址為 AI-1
 - **THEN** 點位 ID、名稱、單位與警報門檻保留，解碼改為類比並改為唯讀
 
+### Requirement: BACnet 控制寫入
+
+可控制的設備點位使用 BO、BV、AO、AV、MSO 或 MSV 物件時，設備控制入口 SHALL 以優先權 8 寫入 Present_Value：二進位物件寫 0 或 1（列舉，套用訊號反向），類比物件寫 REAL，多狀態物件寫代碼（不帶號整數，須在代碼對照內）。控制權限、控制確認、稽核、控制紀錄、實際值確認與失敗回報 SHALL 與 Modbus 點位相同；排程、連動、虛擬按鍵、控制群組與需量卸載 SHALL 同樣適用。設備回錯誤、沒有回應或無法送出時 SHALL 紀錄為寫入失敗，SHALL NOT 顯示成功，也 SHALL NOT 重送。
+
+#### Scenario: 寫入類比值
+
+- **WHEN** 操作員對使用 AV-2 的可控制點位送出 25.5
+- **THEN** 設備收到一次 WriteProperty，值為 REAL 25.5、優先權 8；讀回相同值後控制紀錄為已確認
+
+#### Scenario: 寫入二進位與多狀態
+
+- **WHEN** 操作員啟動使用 BO-1 的點位，並把使用 MSV-1 的點位設為代碼 2
+- **THEN** BO-1 收到列舉 1、MSV-1 收到不帶號整數 2，優先權皆為 8
+
+#### Scenario: 設備回應錯誤
+
+- **WHEN** 設備對 WriteProperty 回應錯誤或沒有回應
+- **THEN** API 回 502、控制紀錄為寫入失敗，設備只收到一次寫入要求
+
+#### Scenario: 唯讀物件或不可控制點位
+
+- **WHEN** 對使用 AI-1 或未設為可控制的點位送出控制值
+- **THEN** 請求被拒絕，設備沒有收到寫入
+
+### Requirement: 交還設備自動控制
+
+系統 SHALL 提供獨立的控制動作「交還設備自動控制」（`POST /api/points/{pointId}/commands`，`kind` 為 `release`），以優先權 8 寫入 NULL。它 SHALL 只適用可控制的 BACnet 點位，其他點位 SHALL 回 400 且不寫入任何設備。有狀態的開關點位 SHALL 需要啟動與停止權限，其他點位 SHALL 需要調整設定值權限。每次交還 SHALL 記錄稽核與控制紀錄。伺服器 SHALL NOT 自動交還。監控畫面的控制卡片 SHALL 只在可交還且有控制權時顯示按鈕並說明「按下交還前，設備自己的排程不會生效」，按下後 SHALL 先確認。
+
+#### Scenario: 交還
+
+- **GIVEN** SCADA 已對 AV-2 寫入 25.5
+- **WHEN** 操作員按下「交還設備自動控制」並確認
+- **THEN** 設備收到值為 NULL、優先權 8 的 WriteProperty，控制紀錄顯示「交還設備自動控制」
+
+#### Scenario: Modbus 點位要求交還
+
+- **WHEN** 對 Modbus 點位送出 `release`
+- **THEN** 回 400，設備沒有收到寫入
+
+#### Scenario: 無權限的交還
+
+- **WHEN** 沒有控制權限的帳號送出 `release`
+- **THEN** 回 403，設備沒有收到寫入
+
+#### Scenario: 僅供查看
+
+- **WHEN** 沒有控制權或僅供查看的使用者開啟控制卡片
+- **THEN** 沒有交還按鈕
+
+### Requirement: BACnet 設備通訊狀態
+
+通訊狀態 API 與「通訊狀態」頁 SHALL 列出每台 BACnet/IP 設備的啟用狀態、狀態、原因（連線失敗、連線逾時、設備回應錯誤、部分點位異常）、異常開始時間與最近成功時間，任何已登入者可讀。具控制權限者 SHALL 可用 `PATCH /api/communication-status/bacnet-devices/{id}` 停用與恢復並記錄稽核；停用後採集 SHALL NOT 讀取該設備，其點位品質為已停用。
+
+#### Scenario: 設備沒有回應
+
+- **WHEN** BACnet 設備不回應 ReadProperty
+- **THEN** 該設備狀態為異常、原因「連線逾時」，有異常開始時間
+
+#### Scenario: 停用與恢復
+
+- **WHEN** 操作員停用該設備後再恢復
+- **THEN** 停用期間不讀取且點位品質為已停用，恢復後重新讀取，紀錄頁出現停用與恢復
+
 ### Requirement: BACnet 設定保存與權限
 
 BACnet/IP 設備與物件 SHALL 保存在伺服器端資料庫，只有管理員與工程人員 SHALL 可以讀取與修改，其他角色的請求 SHALL 被拒絕且資料不變。伺服器 SHALL 以相同規則驗證並記錄稽核。

@@ -8,13 +8,15 @@ internal interface IEquipmentControl
 /// <summary>
 /// 對象種類：Control 為寫入設備，Arming 為點位警報開關（只更新 SCADA 保存的狀態，不寫通訊設備）。
 /// Button、Group 只用於排程對象（按下虛擬按鍵、套用控制群組），不送入控制入口。
+/// Release 是交還設備自動控制（BACnet 寫入 NULL），沒有值，只由人工下達。
 /// </summary>
 internal enum EquipmentControlKind
 {
     Control,
     Arming,
     Button,
-    Group
+    Group,
+    Release
 }
 
 /// <summary>命令來源。來源不決定先後：同一點位依受理順序執行，最後一次為準。</summary>

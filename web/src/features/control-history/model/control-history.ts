@@ -11,6 +11,8 @@ export type ApiControlCommand = {
   /** 操作帳號、排程或連動規則名稱 */
   readonly name: string | null;
   readonly value: number;
+  /** 交還設備自動控制；沒有值 */
+  readonly released?: boolean;
 };
 
 export type ApiControlRecord = ApiControlCommand & {
@@ -26,6 +28,7 @@ export type ControlCommandView = {
   readonly source: CommandSource;
   readonly actor: string;
   readonly value: number;
+  readonly released?: true;
 };
 
 export type ControlRecordView = ControlCommandView & {
@@ -69,6 +72,7 @@ const toCommand = (command: ApiControlCommand): ControlCommandView => ({
   source: sources[command.source] ?? 'manual',
   actor: command.name ?? command.actor ?? '—',
   value: command.value,
+  ...(command.released && { released: true as const }),
 });
 
 export const toRecord = (record: ApiControlRecord): ControlRecordView => ({

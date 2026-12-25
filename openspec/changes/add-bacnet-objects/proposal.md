@@ -11,7 +11,10 @@
 - ③ 的位址挑選器與位址檢查納入 BACnet 物件，分配後依物件類型決定解碼方式、是否可控制、狀態文字、單位與警報，不需設定暫存器資料型別。
 - 畫面提供物件類型說明，讓不熟悉 BACnet 的工程人員能依廠商點表填寫。
 
-本次先完成前端預覽（資料存於瀏覽器），伺服器端保存列為後續任務。
+- 設備控制入口以優先權 8 寫入 BACnet 物件，並可「交還設備自動控制」（寫入 NULL）。
+- 通訊狀態 API 與頁面納入 BACnet 設備，可停用與恢復。
+
+本次先完成前端預覽（資料存於瀏覽器），伺服器端保存、控制寫入與通訊狀態列為後續任務。
 
 不在本次範圍：自動搜尋設備（Who-Is）與讀取物件清單、BACnet 路由器後方的 MS/TP 設備、COV 訂閱、Present_Value 以外的屬性、BACnet 內建警報與排程。
 
@@ -23,9 +26,11 @@
 
 ### Modified Capabilities
 
+- `communication-status`（`add-communication-status-page`）：加入 BACnet 設備的狀態與停用。
+
 ## Impact
 
 - 前端：`web/src/features/communication/`（BACnet 設備區）、`web/src/features/communication/`（物件規則與面板）、`web/src/features/equipment/`（位址挑選器、位址檢查、點位編輯、預覽資料）。
-- 後端（後續任務）：沿用 `scada_bacnet_devices`、`scada_bacnet_points` 與 `BacnetDriver`，新增設定 API。
+- 後端（後續任務）：沿用 `scada_bacnet_devices`、`scada_bacnet_points` 與 `BacnetDriver`，新增設定 API、控制寫入與通訊狀態；設備加啟用欄位，控制紀錄的對象種類加 `release`（一個遷移）。
 - 與 `add-communication-connections`：該變更的「BACnet/IP 設備位址列示」需求改由本變更定義。
 - 與 `add-equipment-point-mapping`：沿用其設備、點位、警報與預覽規則，只補上 BACnet 物件作為來源。

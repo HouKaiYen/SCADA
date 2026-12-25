@@ -76,11 +76,11 @@ const connectionOf = (
 });
 
 /** 伺服器內容：PATCH 會改變之後 GET 的回應，像真實伺服器一樣。 */
-function serve(connections: Mutable[]) {
+function serve(connections: Mutable[], bacnetDevices: Mutable[] = []) {
   const patches: { path: string; body: unknown }[] = [];
   server.use(
     http.get(at('/api/communication-status'), () =>
-      HttpResponse.json({ connections }),
+      HttpResponse.json({ connections, bacnetDevices }),
     ),
     http.patch(
       at('/api/communication-status/:kind/:id'),
@@ -91,6 +91,11 @@ function serve(connections: Mutable[]) {
           body,
         });
         const state = body.enabled ? 'normal' : 'disabled';
+        for (const device of bacnetDevices)
+          if (params.kind === 'bacnet-devices' && device.id === params.id) {
+            device.enabled = body.enabled;
+            device.state = state;
+          }
         for (const connection of connections) {
           if (params.kind === 'connections' && connection.id === params.id) {
             connection.enabled = body.enabled;
@@ -208,6 +213,35 @@ describe('通訊狀態頁', () => {
       name: '恢復 一樓電表',
     }) as HTMLButtonElement;
     expect(restore.disabled).toBe(true);
+  });
+
+  it('操作員看得到 BACnet 設備並可停用與恢復', async () => {
+    asRole('operator');
+    const patches = serve(
+      [],
+      [
+        {
+          id: 'b1',
+          name: '冰水主機控制器',
+          host: '10.0.0.9',
+          port: 47808,
+          enabled: true,
+          state: 'abnormal',
+          reason: { kind: 'timeout' },
+          since: '2026-12-25T01:00:00Z',
+          lastSuccessAt: null,
+        },
+      ],
+    );
+    show();
+    expect(await screen.findByText('連線逾時（設備沒有回應）')).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole('button', { name: '停用 冰水主機控制器' }),
+    );
+    await waitFor(() => expect(summaryOf().getByText('停用 1')).toBeTruthy());
+    expect(patches).toEqual([
+      { path: '/bacnet-devices/b1', body: { enabled: false } },
+    ]);
   });
 
   it('停用失敗時提示並保留原狀態', async () => {

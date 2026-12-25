@@ -25,6 +25,16 @@ export async function controlPoint(
   );
 }
 
+/** 交還設備自動控制（BACnet）；設備沒有接受時丟出錯誤。 */
+export async function releasePoint(pointId: string, client: Client = api) {
+  await send(
+    client.POST('/api/points/{pointId}/commands', {
+      params: { path: { pointId } },
+      body: { kind: 'release' },
+    }),
+  );
+}
+
 /** 切換點位的警報開關；需有所屬設備的啟動與停止權限。 */
 export async function switchArming(
   pointId: string,

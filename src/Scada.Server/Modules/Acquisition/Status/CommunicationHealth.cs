@@ -18,13 +18,13 @@ internal sealed record CommunicationReason(
 internal sealed record ModuleHealth(bool Normal, CommunicationReason? Reason, DateTime? Since, DateTime? LastSuccessAt);
 
 /// <summary>
-/// 追蹤各通訊模組最近一輪取樣的結果。狀態只存在記憶體：每秒更新、保存歷史價值低；
+/// 追蹤各通訊模組與 BACnet 設備最近一輪取樣的結果。狀態只存在記憶體：每秒更新、保存歷史價值低；
 /// 伺服器重新啟動後，在第一輪取樣完成前各模組為「狀態未知」。
 /// </summary>
 internal sealed class CommunicationHealth
 {
     private static readonly string[] Severity =
-        [ModbusFailure.ConnectionFailed, ModbusFailure.Timeout, ModbusFailure.ModbusException];
+        [ModbusFailure.ConnectionFailed, ModbusFailure.Timeout, ModbusFailure.ModbusException, ModbusFailure.DeviceError];
 
     private readonly ConcurrentDictionary<Guid, ModuleHealth> modules = new();
 

@@ -67,7 +67,9 @@ internal sealed class EquipmentLoadSwitches(ScadaDbContext database) : ILoadSwit
     {
         DateTimeOffset from = new(since, TimeSpan.Zero);
         List<EquipmentControlAudit> audits = await database.Set<EquipmentControlAudit>().AsNoTracking()
-            .Where(item => item.PointId == pointId && item.TargetKind == "control" && item.AcceptedAt >= from
+            .Where(item => item.PointId == pointId
+                && (item.TargetKind == "control" || item.TargetKind == EquipmentControlService.ReleaseKind)
+                && item.AcceptedAt >= from
                 && item.Outcome != "rejected" && item.Outcome != "skipped")
             .OrderBy(item => item.AcceptedAt).ToListAsync(token);
         string shedding = EquipmentCommandSource.LoadShedding.ToString();

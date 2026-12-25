@@ -1519,6 +1519,49 @@
         }
       }
     },
+    "/api/communication-status/bacnet-devices/{id}": {
+      "patch": {
+        "tags": [
+          "CommunicationStatus"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommunicationStatusControllerEnabledRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommunicationStatusControllerEnabledRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommunicationStatusControllerEnabledRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/communication-status/connections/{id}": {
       "patch": {
         "tags": [
@@ -7255,9 +7298,6 @@
         }
       },
       "EquipmentControlControllerControlInput": {
-        "required": [
-          "value"
-        ],
         "type": "object",
         "properties": {
           "value": {

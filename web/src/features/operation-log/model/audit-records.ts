@@ -20,6 +20,7 @@ export const auditLimit = 200;
 const controlOperations: readonly string[] = [
   'control.execute',
   'control.arming',
+  'control.release',
   'control.button',
   'control.group',
 ];
@@ -112,6 +113,9 @@ const operationNames: Record<string, string> = {
   'acquisition.module.disable': '通訊模組停用',
   'acquisition.module.enable': '通訊模組恢復',
   'acquisition.module.availability': '通訊模組停用或恢復',
+  'acquisition.bacnetDevice.disable': 'BACnet 設備停用',
+  'acquisition.bacnetDevice.enable': 'BACnet 設備恢復',
+  'acquisition.bacnetDevice.availability': 'BACnet 設備停用或恢復',
   'acquisition.address.create': '通訊位址新增',
   'acquisition.address.update': '通訊位址修改',
   'acquisition.address.delete': '通訊位址刪除',
@@ -196,6 +200,7 @@ const operationNames: Record<string, string> = {
 /** 控制命令的操作代碼（屬「操作」類，不列入設定變更的選項）。 */
 const controlOperationNames: Record<string, string> = {
   'control.arming': '警報開關切換',
+  'control.release': '交還設備自動控制',
 };
 
 export const operationName = (operation: string) =>

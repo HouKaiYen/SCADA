@@ -5,9 +5,9 @@ import { LoadError, LoadingBlock } from '@/shared/ui';
 import { communicationStatusQuery } from '../api/communication-status-queries';
 import {
   setConnectionEnabled,
+  setBacnetDeviceEnabled,
   setModuleEnabled,
 } from '../api/communication-status-source';
-import { bacnetDevicesQuery } from '../api/communication-queries';
 import {
   buildRows,
   canToggleCommunication,
@@ -52,7 +52,7 @@ function StatusRow({ row, canToggle, onToggle }: RowProps) {
         {row.since !== null && <span>異常開始：{formatTime(row.since)}</span>}
         <span>最近成功：{formatTime(row.lastSuccessAt)}</span>
       </span>
-      {canToggle && row.switchable && (
+      {canToggle && (
         <span className="comm-row__action">
           {row.state === 'disabled' ? (
             <button
@@ -84,17 +84,14 @@ function StatusRow({ row, canToggle, onToggle }: RowProps) {
 export function CommunicationStatusPage() {
   const status = useQuery(communicationStatusQuery);
   const { data: session } = useQuery(sessionQuery);
-  // BACnet 設備只有可讀取通訊設定的工程人員看得到
-  const bacnet = useQuery({
-    ...bacnetDevicesQuery,
-    enabled: session?.canEngineer === true,
-  });
   const queryClient = useQueryClient();
   const toggle = useMutation({
     mutationFn: ({ row, enabled }: { row: CommRow; enabled: boolean }) =>
       row.kind === 'module'
         ? setModuleEnabled(row.id, enabled)
-        : setConnectionEnabled(row.id, enabled),
+        : row.kind === 'bacnet'
+          ? setBacnetDeviceEnabled(row.id, enabled)
+          : setConnectionEnabled(row.id, enabled),
     onSettled: () =>
       queryClient.invalidateQueries({
         queryKey: communicationStatusQuery.queryKey,
@@ -111,7 +108,7 @@ export function CommunicationStatusPage() {
     );
   if (!status.data) return <LoadingBlock what="通訊狀態" minHeight={200} />;
 
-  const rows = buildRows(status.data, bacnet.data ?? []);
+  const rows = buildRows(status.data.connections, status.data.bacnetDevices);
   const summary = summarize(rows);
   const canToggle = canToggleCommunication(session);
   const onToggle = (row: CommRow, enabled: boolean) =>

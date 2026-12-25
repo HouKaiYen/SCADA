@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Scada.Server.Database;
 using Scada.Server.Modules;
+using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.EquipmentControl;
@@ -98,7 +99,7 @@ public sealed class EquipmentInterlockPostgresTests
         IServiceScopeFactory scopes = provider.GetRequiredService<IServiceScopeFactory>();
         ILoggerFactory logs = provider.GetRequiredService<ILoggerFactory>();
         using ModbusDriver modbus = new();
-        using EquipmentControlService control = new(scopes, configuration, driver, modbus, TimeProvider.System,
+        using EquipmentControlService control = new(scopes, configuration, driver, modbus, new BacnetDriver(), TimeProvider.System,
             logs.CreateLogger<EquipmentControlService>());
         using EquipmentInterlockWorker worker = new(scopes, control, configuration, TimeProvider.System,
             logs.CreateLogger<EquipmentInterlockWorker>());

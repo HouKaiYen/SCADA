@@ -37,10 +37,18 @@ internal sealed class BacnetDriver
     {
         cancellationToken.ThrowIfCancellationRequested();
         using BacnetClient client = OpenClient(device);
-        if (!client.WritePropertyRequest(Address(device), Object(point), (BacnetPropertyIds)point.PropertyId, [value],
-            priority: priority))
+        // 套件的 WritePropertyRequest 逾時會重送；控制命令只送一次
+        using BacnetAsyncResult result = (BacnetAsyncResult)client.BeginWritePropertyRequest(Address(device), Object(point),
+            (BacnetPropertyIds)point.PropertyId, [value], waitForTransmit: true, priority: priority);
+        if (!result.WaitForDone(client.Timeout))
         {
             throw new TimeoutException("BACnet/IP did not acknowledge WriteProperty.");
+        }
+
+        client.EndWritePropertyRequest(result, out Exception? error);
+        if (error is not null)
+        {
+            throw error;
         }
     }
 

@@ -236,6 +236,13 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("address")
                         .HasComment("IPv4 位址");
 
+                    b.Property<bool>("Enabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("enabled")
+                        .HasComment("是否啟用輪詢；停用時採集不讀取此設備，其點位品質為已停用");
+
                     b.Property<int>("Port")
                         .HasColumnType("integer")
                         .HasColumnName("port")
@@ -2905,7 +2912,7 @@ namespace Scada.Server.Database.Migrations
                     b.Property<string>("Reason")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
-                        .HasComment("未執行或失敗原因：holiday 假日例外、invalidTarget 對象或值無效、forbidden 權限不足、superseded 被同時的指令覆蓋、writeFailed 寫入失敗、timedOut 回饋逾時、missed 停機錯過、inputUnavailable 輸入資料不可用、oscillation 震盪暫停、outOfRange 超出設定範圍、paused 連動全部暫停、noRules 沒有連動使用");
+                        .HasComment("未執行或失敗原因：holiday 假日例外、invalidTarget 對象或值無效、forbidden 權限不足、superseded 被同時的指令覆蓋、writeFailed 寫入失敗、timedOut 回饋逾時、missed 停機錯過、inputUnavailable 輸入資料不可用、oscillation 震盪暫停、outOfRange 超出設定範圍、paused 連動全部暫停、noRules 沒有連動使用、notReleasable 點位不能交還");
 
                     b.Property<Guid?>("ScheduleId")
                         .HasColumnType("uuid")
@@ -2926,11 +2933,11 @@ namespace Scada.Server.Database.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
                         .HasDefaultValue("control")
-                        .HasComment("對象種類：control 設備控制、arming 點位警報開關、rule 連動規則紀錄、button 按下虛擬按鍵、group 套用控制群組");
+                        .HasComment("對象種類：control 設備控制、arming 點位警報開關、rule 連動規則紀錄、button 按下虛擬按鍵、group 套用控制群組、release 交還設備自動控制");
 
                     b.Property<double>("Value")
                         .HasColumnType("double precision")
-                        .HasComment("要寫入的值；警報開關為 1 開啟、0 關閉");
+                        .HasComment("要寫入的值；警報開關為 1 開啟、0 關閉；交還固定為 0");
 
                     b.HasKey("Id");
 
@@ -2943,7 +2950,7 @@ namespace Scada.Server.Database.Migrations
                         {
                             t.HasComment("設備控制紀錄：每個受理的控制指令一筆");
 
-                            t.HasCheckConstraint("ck_equipment_control_audit_target_kind", "\"TargetKind\" IN ('control', 'arming', 'rule', 'button', 'group')");
+                            t.HasCheckConstraint("ck_equipment_control_audit_target_kind", "\"TargetKind\" IN ('control', 'arming', 'rule', 'button', 'group', 'release')");
                         });
                 });
 

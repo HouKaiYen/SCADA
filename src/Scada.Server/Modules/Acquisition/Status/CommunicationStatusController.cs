@@ -6,7 +6,7 @@ using Scada.Server.Modules.Audit;
 
 namespace Scada.Server.Modules.Acquisition.Status;
 
-/// <summary>通訊狀態：任何已登入者可讀；停用與恢復連線或模組需要控制權限。</summary>
+/// <summary>通訊狀態：任何已登入者可讀；停用與恢復連線、模組或 BACnet 設備需要控制權限。</summary>
 [Controller]
 [Route("api/communication-status")]
 [Authorize]
@@ -51,5 +51,20 @@ internal sealed class CommunicationStatusController(CommunicationStatusService s
         HttpContext.Items[AuditedOperationAttribute.RuntimeOperationKey] =
             enabled ? "acquisition.module.enable" : "acquisition.module.disable";
         return status.SetModuleEnabledAsync(id, enabled, token).ToHttpAsync();
+    }
+    [HttpPatch("bacnet-devices/{id:guid}")]
+    [Authorize(Policy = AccountsModule.Control)]
+    [AuditedOperation("acquisition.bacnetDevice.availability", "bacnet-device")]
+    public Task<IResult> SetBacnetDeviceEnabledAsync([FromRoute] Guid id, [FromBody] EnabledRequest body,
+        CancellationToken token)
+    {
+        if (body.Enabled is not { } enabled)
+        {
+            return Task.FromResult(Results.BadRequest());
+        }
+
+        HttpContext.Items[AuditedOperationAttribute.RuntimeOperationKey] =
+            enabled ? "acquisition.bacnetDevice.enable" : "acquisition.bacnetDevice.disable";
+        return status.SetBacnetDeviceEnabledAsync(id, enabled, token).ToHttpAsync();
     }
 }

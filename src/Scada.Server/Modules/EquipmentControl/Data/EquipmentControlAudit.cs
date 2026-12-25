@@ -6,7 +6,7 @@ internal static class ControlReasons
     public const string Holiday = "holiday", InvalidTarget = "invalidTarget", Forbidden = "forbidden",
         Superseded = "superseded", WriteFailed = "writeFailed", TimedOut = "timedOut",
         Missed = "missed", InputUnavailable = "inputUnavailable", Oscillation = "oscillation", OutOfRange = "outOfRange",
-        Paused = "paused", NoRules = "noRules";
+        Paused = "paused", NoRules = "noRules", NotReleasable = "notReleasable";
 }
 
 internal sealed record EquipmentControlAudit(
@@ -14,7 +14,8 @@ internal sealed record EquipmentControlAudit(
 {
     /// <summary>
     /// 對象種類：control 為設備控制，arming 為點位警報開關，rule 為連動規則本身的紀錄（PointId 為規則識別碼），
-    /// button、group 為按下虛擬按鍵、套用控制群組的紀錄（PointId 為按鍵或群組識別碼）。
+    /// button、group 為按下虛擬按鍵、套用控制群組的紀錄（PointId 為按鍵或群組識別碼），
+    /// release 為交還設備自動控制（Value 固定 0，沒有意義）。
     /// </summary>
     public string TargetKind { get; init; } = "control";
     /// <summary>來源名稱：手動為操作帳號，排程為排程名稱，連動為規則名稱。</summary>

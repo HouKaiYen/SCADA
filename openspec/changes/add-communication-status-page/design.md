@@ -60,7 +60,7 @@
 
 - `GET /api/communication-status` 以 TanStack Query 每 5 秒重新讀取。
 - 操作按鈕依 `session.canEngineer || session.canControl` 顯示；檢視者無按鈕。
-- BACnet 設備仍來自瀏覽器，一律「狀態未知」且不提供停用；排序規則與摘要數量沿用範例。
+- BACnet 設備的狀態與停用由 `add-bacnet-objects` 決策 7 提供；排序規則與摘要數量沿用範例。
 
 ## 待決與取捨
 

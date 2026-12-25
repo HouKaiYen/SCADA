@@ -77,7 +77,8 @@ internal sealed class BacnetConfigurationService(ScadaDbContext database)
 
         Device device = await database.Set<Device>().SingleAsync(item => item.Id == id, token);
         database.Entry(device).CurrentValues.SetValues(device with { Name = input.Name!.Trim() });
-        database.Entry(current).CurrentValues.SetValues(settings);
+        // 修改連線位址不改啟用旗標
+        database.Entry(current).CurrentValues.SetValues(settings with { Enabled = current.Enabled });
         return await SaveUniqueAsync(settings, token) ?? OperationResult.Completed((await ReadAsync(id, token)).Single());
     }
 

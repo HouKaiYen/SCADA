@@ -64,6 +64,24 @@ describe('控制摘要', () => {
     expect(await screen.findByRole('listitem')).toBeTruthy();
   });
 
+  it('交還設備自動控制的紀錄沒有值', async () => {
+    summary = {
+      last: {
+        ...record,
+        source: 'manual',
+        name: 'operator',
+        outcome: 'written',
+        reason: null,
+        released: true,
+      },
+      next: null,
+    };
+    open();
+    const line = await screen.findByText(/最後：/);
+    expect(line.textContent).toContain('交還設備自動控制 成功');
+    expect(line.textContent).not.toContain('警報關閉');
+  });
+
   it('開關旁已顯示最後變更與下次排程時，只列控制紀錄與未成功的結果', async () => {
     summary = {
       last: record,
