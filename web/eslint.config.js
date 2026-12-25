@@ -24,6 +24,7 @@ const featureLayers = {
   reliability: 5,
   accounts: 5,
   licensing: 5,
+  'config-versions': 5,
   lighting: 6,
   surveillance: 6,
   intercom: 6,

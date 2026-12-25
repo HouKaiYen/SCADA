@@ -1205,6 +1205,74 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.ConfigVersions.ConfigVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("版本識別碼");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("content")
+                        .HasComment("各設定資料表的內容；不含密碼、歷史讀值與事件");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("kind")
+                        .HasComment("類型：manual 為人工儲存，auto 為退回前自動儲存");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name")
+                        .HasComment("版本名稱");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note")
+                        .HasComment("說明；未填為空");
+
+                    b.Property<DateTime>("SavedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("saved_at")
+                        .HasComment("儲存時間");
+
+                    b.Property<string>("SavedBy")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("saved_by")
+                        .HasComment("儲存者帳號");
+
+                    b.Property<string>("Structure")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("structure")
+                        .HasComment("儲存當時設定資料表的結構版號，與目前不同時不可退回");
+
+                    b.HasKey("Id")
+                        .HasName("pk_config_versions");
+
+                    b.HasIndex("SavedAt")
+                        .HasDatabaseName("ix_config_versions_saved_at");
+
+                    b.ToTable("scada_config_versions", null, t =>
+                        {
+                            t.HasComment("工程設定版本：整個案場工程設定在某個時間點的完整內容");
+
+                            t.HasCheckConstraint("ck_config_versions_kind", "kind IN ('manual', 'auto')");
+
+                            t.HasCheckConstraint("ck_config_versions_name", "length(trim(name)) > 0");
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Energy.DemandSheddingActiveStage", b =>
                 {
                     b.Property<int>("Stage")

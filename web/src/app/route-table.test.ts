@@ -30,6 +30,7 @@ describe('路由表涵蓋現有網址', () => {
     ['/monitoring/subsystems/energy/water', 'monitoring-energy-water'],
     ['/engineering', 'engineering-setup'],
     ['/engineering/license', 'license'],
+    ['/engineering/versions', 'config-versions'],
     ['/engineering/device-files', 'device-templates'],
     ['/engineering/subsystems', 'legacy-subsystems'],
     ['/engineering/schedules', 'legacy-schedules'],

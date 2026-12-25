@@ -113,6 +113,7 @@ export function PreviewWorkspace({
                 aria-current={
                   engineering &&
                   path !== '/engineering/license' &&
+                  path !== '/engineering/versions' &&
                   path !== '/engineering/device-files'
                     ? 'page'
                     : undefined
@@ -129,6 +130,16 @@ export function PreviewWorkspace({
                 }
               >
                 設定檔編輯器
+              </Link>
+            )}
+            {canEngineer && (
+              <Link
+                to="/engineering/versions"
+                aria-current={
+                  path === '/engineering/versions' ? 'page' : undefined
+                }
+              >
+                設定版本
               </Link>
             )}
             {canEngineer && (
