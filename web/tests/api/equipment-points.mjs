@@ -379,10 +379,14 @@ async function verifyPlacements(client, send, operator) {
     await rejected(target, [{ subsystemId: 'water', pageId: page.home }], 'pageNotConfigured');
     await rejected(target, [{ subsystemId: 'lighting', pageId: page.lighting }], 'dedicatedScreen');
     await rejected(target, [water, water], 'duplicate');
-    await rejected(target, [{ subsystemId: 'hvac', pageId: page.home }], 'homePage');
     assert.equal((await put(target, [water], operator)).status, 403);
     assert.equal((await send('PUT', target + '/placements', {})).status, 400);
   }
+  // 所在頁面已固定出現整台設備；單一點位仍可另外放上同一頁
+  const home = { subsystemId: 'hvac', pageId: page.home };
+  await rejected(path, [home], 'homePage');
+  assert.deepEqual(await json(await put(pointPath, [home])), { placements: [home] });
+  await json(await put(pointPath, [water]));
   await rejected('/api/equipment/' + panel, [water], 'firePanel');
   await rejected(pointsPath + '/' + id.start, [water], 'writable');
   assert.equal((await put('/api/equipment/' + crypto.randomUUID(), [])).status, 404);
@@ -406,7 +410,7 @@ async function verifyPlacements(client, send, operator) {
   const current = await listed();
   const moved = await json(await send('PUT', path, { ...edit, revision: current.revision }));
   assert.deepEqual(moved.placements, [water]);
-  assert.deepEqual((await pointViews())[0].placements, [water]);
+  assert.deepEqual(bySubsystem((await pointViews())[0].placements), [sameSubsystem, water], '單一點位不隨設備所在頁面移除');
   await json(await send('PUT', pointsPath, { revision: moved.revision, runPointId: null, cardRows: [],
     points: [{ ...points[0], writable: true }, points[1]] }));
   assert.deepEqual((await pointViews())[0].placements, []);
