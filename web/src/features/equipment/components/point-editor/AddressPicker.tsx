@@ -90,7 +90,6 @@ export function AddressPicker({
           <thead>
             <tr>
               <th scope="col">{noun}</th>
-              <th scope="col">備註</th>
               <th scope="col">使用情形</th>
               <th scope="col">
                 <span className="visually-hidden">選擇</span>
@@ -100,7 +99,7 @@ export function AddressPicker({
           <tbody>
             {visible.length === 0 && (
               <tr>
-                <td colSpan={4}>
+                <td colSpan={3}>
                   {addresses.length === 0
                     ? `尚未建立${noun}，請先到 ② 通訊連線建立。`
                     : `沒有未使用的${noun}。`}
@@ -119,8 +118,10 @@ export function AddressPicker({
                         {objectTypeOf(item.area)?.name}
                       </small>
                     )}
+                    {item.note && (
+                      <small className="point-sub">{item.note}</small>
+                    )}
                   </th>
-                  <td>{item.note}</td>
                   <td>
                     {used.length ? (
                       used.join('、')

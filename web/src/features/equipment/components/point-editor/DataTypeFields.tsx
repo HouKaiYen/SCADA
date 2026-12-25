@@ -100,7 +100,7 @@ export function DataTypeFields({
         <h4>資料型別</h4>
         <p className="hint">
           欄位帶入即時讀值，也可自行輸入暫存器值（十進位或 0x 開頭的 16
-          進位），下表列出各型別換算結果，點選即設為此點位的資料型別。結果已套用上方的字組與位元組順序，未套用小數位與放大倍率。
+          進位），下表列出各型別佔用的暫存器數與換算結果，點選即設為此點位的資料型別。結果已套用上方的字組與位元組順序，未套用小數位與放大倍率。
         </p>
         <div className="live-readings">
           <span role="status">
@@ -175,7 +175,7 @@ export function DataTypeFields({
               />
               <code>{item.format}</code>
               <span className="format-compare__words">
-                {wordsOf(item.format)} 個暫存器
+                {wordsOf(item.format)} 個
               </span>
               <strong
                 data-invalid={(valid && item.value === undefined) || undefined}

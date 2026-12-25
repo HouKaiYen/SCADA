@@ -356,6 +356,9 @@
 .picker-head h4 {
   margin: 0;
 }
+.picker-head button {
+  flex: none;
+}
 .address-picker .assignment-filters label {
   display: grid;
   gap: var(--space-4);
@@ -365,6 +368,17 @@
 }
 .address-picker .address-table button {
   min-height: 32px;
+}
+/* 側欄較窄：使用情形換行顯示，選擇按鈕才不會被擠出畫面 */
+.address-picker .address-table :is(th, td) {
+  padding-inline: var(--space-6);
+}
+.address-picker .address-table :is(th[scope='row'], td:nth-child(2)) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.address-picker .address-table .point-sub {
+  padding-left: 0;
 }
 .point-address {
   display: flex;
@@ -1348,6 +1362,7 @@
 }
 
 .format-compare__words {
+  white-space: nowrap;
   color: var(--color-text-muted);
 }
 
