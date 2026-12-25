@@ -1,35 +1,19 @@
 using System.Net;
-using System.Net.Http.Headers;
-using System.Text;
 using System.Text.RegularExpressions;
-using Scada.Server.Modules.Accounts;
 
 namespace Scada.Server.Modules.Cameras;
 
-internal static partial class CameraStream
+/// <summary>把轉發程式的 HLS 影像轉成 SCADA 的同源位址；只轉送檢查過的清單與片段。</summary>
+internal sealed partial class CameraPlayback(IConfiguration configuration, IHttpClientFactory clients,
+    CameraVideoOptions options)
 {
-    private const string RelayUser = "scada-relay";
-    public const string ViewPolicy = "camera-view";
-
-    public static void AddCameraStream(this IServiceCollection services)
-    {
-        services.AddAuthorizationBuilder().AddPolicy(ViewPolicy,
-            policy => policy.RequireRole(AccountsModule.Engineer, AccountsModule.Administrator, "operator"));
-        services.AddHttpClient(nameof(CameraStream), (provider, client) =>
-        {
-            int port = provider.GetRequiredService<IConfiguration>().GetValue("CameraVideo:LocalHlsPort", 8888);
-            client.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, "127.0.0.1", port).Uri;
-            client.Timeout = System.Threading.Timeout.InfiniteTimeSpan;
-        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
-        {
-            AllowAutoRedirect = false,
-            UseCookies = false,
-            UseProxy = false
-        });
-    }
+    public const string Client = "camera-relay-playback";
+    public const string AliasPolicy = "camera-view";
 
     public static string? PlaylistPath(string camera, IConfiguration configuration) =>
         ConfiguredPath(camera, configuration) is null ? null : $"/api/cameras/{camera}/index.m3u8";
+
+    public string? PathOfAlias(string camera) => ConfiguredPath(camera, configuration);
 
     private static string? ConfiguredPath(string camera, IConfiguration configuration)
     {
@@ -37,8 +21,9 @@ internal static partial class CameraStream
         return path is not null && Alias().IsMatch(path) ? path : null;
     }
 
-    public static async Task RelayAsync(string camera, string asset, IConfiguration configuration,
-        IHttpClientFactory clients, HttpContext context, CancellationToken cancellationToken)
+    /// <summary>path 為轉發程式的路徑名稱，null 代表沒有這個攝影機；prefix 為對外位址的開頭。</summary>
+    public async Task RelayAsync(string? path, string prefix, string asset, HttpContext context,
+        CancellationToken cancellationToken)
     {
         if (!context.Request.IsHttps && (context.Connection.RemoteIpAddress is not { } remote || !IPAddress.IsLoopback(remote)))
         {
@@ -46,7 +31,6 @@ internal static partial class CameraStream
             return;
         }
 
-        string? path = ConfiguredPath(camera, configuration);
         string suffix = context.Request.QueryString.Value ?? "";
         if (path is null || !Asset().IsMatch(asset) || (suffix.Length != 0 && !PlaybackQuery(suffix)))
         {
@@ -54,21 +38,18 @@ internal static partial class CameraStream
             return;
         }
 
-        string? relayPassword = configuration["CameraVideo:RelayPassword"];
-        if (relayPassword is not { Length: >= 32 and <= 128 } || relayPassword.Any(char.IsWhiteSpace))
+        if (options.RelayPassword is null)
         {
             context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
             return;
         }
 
-        using HttpClient client = clients.CreateClient(nameof(CameraStream));
+        using HttpClient client = clients.CreateClient(Client);
         using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(15));
         try
         {
             using HttpRequestMessage request = new(HttpMethod.Get, $"{path}/{asset}{suffix}");
-            request.Headers.Authorization = new AuthenticationHeaderValue("Basic",
-                Convert.ToBase64String(Encoding.UTF8.GetBytes($"{RelayUser}:{relayPassword}")));
             using HttpResponseMessage upstream = await client.SendAsync(request,
                 HttpCompletionOption.ResponseHeadersRead, timeout.Token);
             string? location = upstream.Headers.Location?.OriginalString;
@@ -78,7 +59,7 @@ internal static partial class CameraStream
                 && PlaybackQuery(location[expectedRedirect.Length..]))
             {
                 context.Response.Headers.CacheControl = "private, no-store";
-                context.Response.Redirect($"/api/cameras/{camera}/{asset}{location[expectedRedirect.Length..]}");
+                context.Response.Redirect($"{prefix}{asset}{location[expectedRedirect.Length..]}");
                 return;
             }
             if (!upstream.IsSuccessStatusCode)

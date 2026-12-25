@@ -1,3 +1,4 @@
+import { SourcePreview } from './SourcePreview';
 import type { VideoSource } from '../model/cameras';
 import {
   protocolOf,
@@ -99,6 +100,10 @@ export function StreamSourceFields({
           清除密碼
         </button>
       )}
+      <SourcePreview
+        camera={camera}
+        disabled={!camera.url || error !== undefined}
+      />
       <small>
         貼上含帳密的連結會自動拆開。密碼加密保存在伺服器，不會再顯示。
       </small>

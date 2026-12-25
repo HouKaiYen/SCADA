@@ -6,7 +6,12 @@ import { PinnedEquipment } from '@/features/graphics';
 import { loadMarkerSize } from '@/features/graphics';
 import type { SitePage } from '@/features/site';
 import { cameraLegend } from '../model/camera-legend';
-import { CameraFeed, CameraFeedDialog, useCameras } from '@/features/cameras';
+import {
+  CameraFeed,
+  CameraFeedDialog,
+  noVideo,
+  useCameras,
+} from '@/features/cameras';
 import { LoadError, LoadingBlock } from '@/shared/ui';
 import { CameraPlan } from './CameraPlan';
 import './surveillance.css';
@@ -60,9 +65,7 @@ export function SurveillanceGraphic({
                         onClick={() => setSelectedId(camera.id)}
                       >
                         <span>{camera.name}</span>
-                        <small>
-                          {camera.configured ? camera.code : '未設定來源'}
-                        </small>
+                        <small>{noVideo(camera) ?? camera.code}</small>
                       </button>
                     </li>
                   ))}

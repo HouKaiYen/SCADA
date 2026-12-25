@@ -71,8 +71,8 @@ export class NetworkError extends ApiError {
 }
 
 export class ServerError extends ApiError {
-  constructor(status: number) {
-    super('伺服器發生錯誤，請稍後再試', status);
+  constructor(status: number, message = '伺服器發生錯誤，請稍後再試') {
+    super(message, status);
   }
 }
 
@@ -126,6 +126,12 @@ export function toApiError(status: number, body: unknown): ApiError {
         problem.users,
         problem.equipment,
         problem.layouts,
+      );
+    case 503:
+      // 伺服器說明目前不能使用的原因，例如影像轉發尚未啟用
+      return new ServerError(
+        status,
+        typeof problem.detail === 'string' ? problem.detail : undefined,
       );
     default:
       return new ServerError(status);

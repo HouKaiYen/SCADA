@@ -73,12 +73,24 @@ async function verifyCameras(client, url, administrator) {
     await status(401, await send('GET', list, undefined, ''));
     console.log('PASS: surveillance-graphics / 監控使用者看不到來源與憑證，沒有權限不能讀取或修改');
 
+    // 播放依所屬子系統授權；預覽只限工程人員，且不接受伺服器本機位址
+    const play = cookie => send('GET', `/api/cameras/${camera}/index.m3u8`, undefined, cookie);
+    await status(401, await play(''));
+    await status(403, await play(outsider));
+    await status(503, await play(viewer));
+    await status(404, await send('GET', `/api/cameras/${second}/index.m3u8`, undefined, viewer));
+    const preview = (text, cookie) => send('POST', '/api/camera-previews', { source: source(text) }, cookie);
+    await status(403, await preview('rtsp://192.168.1.10/a', viewer));
+    for (const local of ['rtsp://127.0.0.1/a', 'rtsp://[::1]/a', 'rtsp://169.254.1.1/a', ''])
+      assert.ok((await ok(await preview(local), 400)).errors['source.url'], local);
+    console.log('PASS: surveillance-graphics / 播放與預覽的權限，預覽拒絕伺服器本機位址');
+
     const lift = crypto.randomUUID();
     await status(201, await send('POST', '/api/equipment', { id: lift, name: 'CAM 客梯', subsystemId: 'elevator', pageId: page }));
     const other = await addEquipment('CAM 電表');
     const cabin = `/api/elevator-cameras/${lift}`;
     assert.deepEqual((await read('/api/elevator-cameras')).find(item => item.equipmentId === lift),
-      { equipmentId: lift, revision: 0, configured: false, source: { url: null, username: null, hasPassword: false } });
+      { equipmentId: lift, revision: 0, configured: false, online: null, source: { url: null, username: null, hasPassword: false } });
     const saved = await ok(await send('PUT', cabin, { revision: 0, source: source('rtsp://user:pw@192.168.1.20/cabin') }));
     assert.deepEqual([saved.revision, saved.source], [1, { url: 'rtsp://192.168.1.20/cabin', username: 'user', hasPassword: true }]);
     await status(409, await send('PUT', cabin, { revision: 0, source: source(null) }));

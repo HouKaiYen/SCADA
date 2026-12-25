@@ -68,7 +68,9 @@
 
 - `scada_cameras` 存監視頁面的攝影機：`id uuid`、`page_id`、頁面內不重複的 `number`（顯示為 CAM-01，由伺服器取下一個可用號碼）、`name`、`x`、`y`、`bearing`、`field_of_view`、`revision`。`scada_elevator_cameras` 以電梯的 `equipment_id` 為主鍵。兩張表各有相同的來源欄位 `url`、`username`、`protected_password`；車廂監視器沒有位置與朝向，分表後不需要「兩者擇一」的空值規則。
 - 密碼以 ASP.NET Core Data Protection 加密，金鑰不在資料庫；應用程式名稱固定，`DataProtection:KeysPath` 可指定服務帳號專用目錄，Windows 上以 DPAPI 保護。API 以 `hasPassword` 表示；更新時未提供密碼代表沿用，明確清除才移除。金鑰遺失時視為沒有密碼，需重新輸入。
-- SCADA 透過只綁定本機回環的 MediaMTX 控制 API 新增、更新與移除路徑，路徑名稱使用攝影機 ID。啟動時以資料庫為準重新同步。`CameraVideo:Streams` 於遷移時匯入別名，來源連結需由工程人員重新輸入。
+- SCADA 透過只綁定本機回環的 MediaMTX 控制 API 管理 `scada-<識別碼>` 路徑，現場自行設定的路徑不動。背景工作以資料庫為準核對：設定變更後立即執行，另外每 10 秒核對一次，因此 MediaMTX 重新啟動、頁面或電梯連帶刪除攝影機都會跟上。`CameraVideo:Streams` 的固定代號維持由主機設定提供，不匯入資料庫。
+- 攝影機只在有人觀看時連線。圖面與清單的「影像中斷」由伺服器每 20 秒試連攝影機連接埠判斷；SRT 使用 UDP，無法判斷時不標示。
+- 伺服器本機位址預設拒絕；錄影軟體與 SCADA 同一台主機時，由主機設定 `CameraVideo:AllowLocalSources` 開放。
 - 播放沿用 `/api/cameras/{camera}/index.m3u8`。Safari 使用原生 HLS，其他瀏覽器使用隨前端離線封裝的 `hls.js`。
 - 預覽建立短效的暫時路徑，限圖控編輯權限、限制同時數量並在關閉或逾時後移除。伺服器只接受允許的協定，拒絕回環、鏈路本機位址與解析到這些位址的主機名稱，避免預覽被用來探測主機服務。
 

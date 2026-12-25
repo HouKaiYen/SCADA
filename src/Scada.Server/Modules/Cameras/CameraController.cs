@@ -14,13 +14,11 @@ namespace Scada.Server.Modules.Cameras;
 internal sealed class CameraController(CameraService cameras, RoleAccess access, IAuthorizationService authorization)
     : ControllerBase
 {
-    private const string Subsystem = "surveillance";
-
     [HttpGet]
     [AllowViewing]
     public async Task<IResult> ListAsync([FromQuery] Guid pageId, CancellationToken token)
     {
-        return await access.CanOnSubsystemAsync(User, Subsystem, RoleActions.View, token)
+        return await access.CanOnSubsystemAsync(User, CameraService.Subsystem, RoleActions.View, token)
             ? Results.Ok(await cameras.ListAsync(pageId,
                 (await authorization.AuthorizeAsync(User, AccountsModule.Import)).Succeeded, token))
             : Results.StatusCode(StatusCodes.Status403Forbidden);

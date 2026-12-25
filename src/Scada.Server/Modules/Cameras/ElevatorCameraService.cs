@@ -7,10 +7,12 @@ namespace Scada.Server.Modules.Cameras;
 internal sealed record ElevatorCameraInput(int Revision, VideoSourceInput? Source);
 
 /// <summary>Source 只給工程人員；尚未設定過的電梯修訂號為 0。</summary>
-internal sealed record ElevatorCameraView(Guid EquipmentId, int Revision, bool Configured, VideoSourceView? Source);
+internal sealed record ElevatorCameraView(Guid EquipmentId, int Revision, bool Configured, bool? Online,
+    VideoSourceView? Source);
 
 /// <summary>電梯的車廂監視器。</summary>
-internal sealed class ElevatorCameraService(ScadaDbContext database, CameraSecrets secrets)
+internal sealed class ElevatorCameraService(ScadaDbContext database, CameraSecrets secrets, CameraVideoOptions options,
+    CameraRelaySignal signal, CameraReachability reachability)
 {
     public const string Subsystem = "elevator";
 
@@ -26,7 +28,7 @@ internal sealed class ElevatorCameraService(ScadaDbContext database, CameraSecre
     public async Task<OperationResult> SaveAsync(Guid equipmentId, ElevatorCameraInput input, CancellationToken token)
     {
         ValidationFailure failure = new();
-        VideoSource.Check(input.Source, failure);
+        VideoSource.Check(input.Source, options, failure);
         if (failure.HasErrors)
         {
             return OperationResult.Rejected(failure);
@@ -51,17 +53,21 @@ internal sealed class ElevatorCameraService(ScadaDbContext database, CameraSecre
 
         camera.Source.Apply(input.Source!, secrets);
         camera.Revision = input.Revision + 1;
-        return await DatabaseWrites.TrySaveAsync(database, token)
-            ? OperationResult.Completed(View(camera, true))
-            : OperationResult.Conflict;
+        if (!await DatabaseWrites.TrySaveAsync(database, token))
+        {
+            return OperationResult.Conflict;
+        }
+
+        signal.Changed();
+        return OperationResult.Completed(View(camera, true));
     }
 
     private IQueryable<EquipmentItem> Elevators() =>
         database.Set<EquipmentItem>().AsNoTracking().Where(item => item.SubsystemId == Subsystem);
 
-    private static ElevatorCameraView View(ElevatorCamera camera, bool withSource)
+    private ElevatorCameraView View(ElevatorCamera camera, bool withSource)
     {
         return new ElevatorCameraView(camera.EquipmentId, camera.Revision, camera.Source.Url is not null,
-            withSource ? camera.Source.View() : null);
+            reachability.Of(camera.EquipmentId), withSource ? camera.Source.View() : null);
     }
 }

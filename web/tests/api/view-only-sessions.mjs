@@ -17,6 +17,7 @@ const viewable = [
   'GET /api/alarms/{id}',
   'GET /api/billing-usages/{kind}',
   'GET /api/cameras',
+  'GET /api/cameras/{id}/{asset}',
   'GET /api/capabilities',
   'GET /api/communication-status',
   'GET /api/control-groups',

@@ -19,7 +19,7 @@ internal sealed class VideoSource
 
     public VideoSourceView View() => new(Url, Username, ProtectedPassword is not null);
 
-    public static void Check(VideoSourceInput? input, ValidationFailure failure)
+    public static void Check(VideoSourceInput? input, CameraVideoOptions options, ValidationFailure failure)
     {
         if (input is null)
         {
@@ -32,7 +32,7 @@ internal sealed class VideoSource
         {
             failure.Add("source.url", $"連結不超過 {MaxUrl} 字");
         }
-        else if (address.Url.Length > 0 && VideoAddress.Problem(address.Url) is { } problem)
+        else if (address.Url.Length > 0 && VideoAddress.Problem(address.Url, options.AllowLocalSources) is { } problem)
         {
             failure.Add("source.url", problem);
         }

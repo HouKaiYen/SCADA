@@ -8,7 +8,7 @@ export function useCameras(pageId: string | undefined) {
   return useQuery({
     ...camerasQuery(pageId ?? ''),
     enabled: !!session && pageId !== undefined,
-    // 監控畫面長開，工程人員的修改要跟上
-    refetchInterval: 60_000,
+    // 監控畫面長開，連線狀態與工程人員的修改要跟上
+    refetchInterval: 20_000,
   });
 }

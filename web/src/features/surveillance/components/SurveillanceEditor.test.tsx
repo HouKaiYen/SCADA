@@ -32,6 +32,7 @@ const camera = {
   bearing: 0,
   fieldOfView: 70,
   configured: true,
+  online: true,
   source: {
     url: 'rtsp://192.168.1.10/a',
     username: 'admin',

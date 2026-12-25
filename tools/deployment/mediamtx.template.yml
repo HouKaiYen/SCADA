@@ -1,4 +1,5 @@
-# Inject credentials and explicitly configured camera paths in the service environment.
+# Inject the relay password in the service environment. SCADA registers the camera paths
+# through the loopback-only control API; nothing here is reachable from another host.
 authMethod: internal
 authInternalUsers:
   - user: scada-relay
@@ -7,14 +8,15 @@ authInternalUsers:
     ips: [127.0.0.1]
     permissions:
       - action: read
-        path: unconfigured
+      - action: api
 
 rtsp: false
 rtmp: false
 webrtc: false
 srt: false
 moq: false
-api: false
+api: true
+apiAddress: 127.0.0.1:9997
 metrics: false
 pprof: false
 playback: false

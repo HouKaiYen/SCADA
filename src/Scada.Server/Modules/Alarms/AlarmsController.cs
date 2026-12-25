@@ -96,7 +96,7 @@ internal sealed class AlarmsController(AlarmService alarms, IAuthorizationServic
     public async Task<IResult> EventAsync([FromRoute] Guid id, CancellationToken cancellationToken)
     {
         bool canViewCamera = sessions.IsActive(User)
-            && (await authorization.AuthorizeAsync(User, CameraStream.ViewPolicy)).Succeeded;
+            && (await authorization.AuthorizeAsync(User, CameraPlayback.AliasPolicy)).Succeeded;
         return await alarms.EventAsync(id, canViewCamera, await access.VisibleSubsystemsAsync(User, cancellationToken),
             await access.VisiblePagesAsync(User, cancellationToken), VisitorPrincipal.Is(User), cancellationToken).ToHttpAsync();
     }

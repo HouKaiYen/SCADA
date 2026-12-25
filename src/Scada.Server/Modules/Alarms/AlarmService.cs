@@ -103,7 +103,7 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         if (alarm.PagePath is string path && path.StartsWith(prefix, StringComparison.Ordinal)
             && canViewCamera)
         {
-            playlistPath = CameraStream.PlaylistPath(path[prefix.Length..], configuration);
+            playlistPath = CameraPlayback.PlaylistPath(path[prefix.Length..], configuration);
         }
 
         return OperationResult.Completed(new { alarm, playlistPath });
