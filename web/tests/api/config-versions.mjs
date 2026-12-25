@@ -156,6 +156,10 @@ async function verifyConfigVersions(client, url, administrator) {
     await waitFor(async () => (await client.query('SELECT 1 FROM scada_point_samples WHERE point_id = $1', [first.id])).rowCount > 0,
       '保留的點位應有讀值');
 
+    // 水電表的量測項目資料表有名為 item 的欄位，存版本與退回須照常運作
+    await ok(await send('PUT', `/api/meters/${kept}`,
+      { revision: 0, kind: 'electric', items: ['power'], display: ['power'], points: [] }));
+
     // 權限：操作員不能看、存、退
     const operator = await createUser('version-viewer', [{ id: 'energy', actions: ['view'] }]);
     const stage = await save(' 通訊與設備完成 ', '第一階段');

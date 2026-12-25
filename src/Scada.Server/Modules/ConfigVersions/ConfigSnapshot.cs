@@ -85,7 +85,8 @@ internal sealed class ConfigSnapshot(ScadaDbContext database)
             name text;
         BEGIN
             FOREACH name IN ARRAY string_to_array(current_setting('scada.config_tables'), ',') LOOP
-                EXECUTE format('SELECT coalesce(jsonb_agg(to_jsonb(item) - $1), ''[]'') FROM %I AS item', name)
+                -- 別名不可與任何欄位同名（例如 item），否則會取到欄位而不是整列
+                EXECUTE format('SELECT coalesce(jsonb_agg(to_jsonb(config_row) - $1), ''[]'') FROM %I AS config_row', name)
                     INTO entries USING secrets;
                 contents := contents || jsonb_build_object(name, entries);
             END LOOP;
