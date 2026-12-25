@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using System.Net.Sockets;
 using NModbus;
 using Npgsql;
@@ -79,7 +80,10 @@ internal sealed partial class SamplingWorker(
         DbSet<PointSample> samples = database.Set<PointSample>();
         Dictionary<Guid, PointSample> readings = [];
         HashSet<Guid> waiting = [];
+        List<PointSample> superseded = [];
         IReadOnlyDictionary<Guid, TimeSpan> heartbeats = await ReliabilityService.HeartbeatIntervalsAsync(database, cancellationToken);
+        // 判斷可靠度缺口的點位每一筆都要留存
+        IReadOnlyDictionary<Guid, MeterHistory> meters = await MeterHistory.LoadAsync(database, heartbeats.Keys, cancellationToken);
         List<Target> targets = await (
             from binding in database.Set<PointBinding>()
             join point in database.Set<Point>() on binding.PointId equals point.Id
@@ -204,12 +208,12 @@ internal sealed partial class SamplingWorker(
             bool sourceChanged = rule.Mode == PointDecodingMode.BitCombo && result.Value is null
                 && rule.Sources.Any(id => readings.TryGetValue(id, out PointSample? source)
                     && source.SampledAt > target.Previous?.SampledAt);
-            AddSample(samples, target.Configuration.PointId, result.Value, result.Quality, target.Previous, heartbeats,
+            AddSample(target.Configuration.PointId, result.Value, result.Quality, target.Previous, heartbeats,
                 sourceChanged, PointDecoder.UndefinedCombination(rule, readings));
         }
 
         PointSample[] changed = database.ChangeTracker.Entries<PointSample>().Select(entry => entry.Entity).ToArray();
-        if (await database.SaveChangesAsync(cancellationToken) > 0)
+        if (await SaveSamplesAsync(database, superseded, cancellationToken) > 0)
         {
             await updates.PointSamplesChangedAsync(changed);
         }
@@ -218,7 +222,7 @@ internal sealed partial class SamplingWorker(
         void RecordRawReading(Guid pointId, double? value, PointSample? previous, string? quality = null)
         {
             quality ??= value.HasValue ? "good" : "communicationLost";
-            readings[pointId] = AddSample(samples, pointId, value, quality, previous, heartbeats);
+            readings[pointId] = AddSample(pointId, value, quality, previous, heartbeats);
         }
 
         // 連線還沒讀完時沿用最近一次的讀值；數值相同不會重複存入，前一輪存檔失敗時則補存
@@ -226,14 +230,72 @@ internal sealed partial class SamplingWorker(
         {
             if (latest.TryGetValue(pointId, out AddressRead? read))
             {
-                readings[pointId] = AddSample(samples, pointId, read.Value, read.Value.HasValue ? "good" : "communicationLost",
-                    previous, fresh.Contains(pointId) ? heartbeats : NoHeartbeats);
+                // 沿用的舊讀值不因週期到了而再留存一筆
+                string quality = read.Value.HasValue ? "good" : "communicationLost";
+                readings[pointId] = !fresh.Contains(pointId) && previous?.Value == read.Value && previous?.Quality == quality
+                    ? previous!
+                    : AddSample(pointId, read.Value, quality, previous, heartbeats);
             }
             else
             {
                 waiting.Add(pointId);
             }
         }
+
+        // 值或品質改變（或心跳到期）時寫一筆作為目前值；水電表另依自己的規則決定這筆是否留存為歷史
+        PointSample AddSample(Guid pointId, double? value, string quality, PointSample? previous,
+            IReadOnlyDictionary<Guid, TimeSpan> intervals, bool changed = false, string? bits = null)
+        {
+            DateTime sampledAt = clock.GetUtcNow().UtcDateTime;
+            sampledAt = sampledAt.AddTicks(-(sampledAt.Ticks % TimeSpan.TicksPerMicrosecond));
+            bool keep = !meters.TryGetValue(pointId, out MeterHistory? meter)
+                || meter.Rule.Keeps(meter.Kept, value, quality, sampledAt);
+            bool unchanged = !changed && previous is not null && previous.Value == value && previous.Quality == quality
+                && (!value.HasValue || !intervals.TryGetValue(pointId, out TimeSpan interval)
+                    || sampledAt - previous.SampledAt < interval);
+            if (unchanged && (meter is null || !keep))
+            {
+                return previous!;
+            }
+
+            if (previous is not null)
+            {
+                DateTime nextTimestamp = previous.SampledAt.AddTicks(TimeSpan.TicksPerMicrosecond);
+                if (sampledAt < nextTimestamp)
+                {
+                    sampledAt = nextTimestamp;
+                }
+
+                if (previous.CurrentOnly)
+                {
+                    superseded.Add(previous);
+                }
+            }
+            PointSample reading = new(pointId, sampledAt, value, quality) { Bits = bits, CurrentOnly = !keep };
+            samples.Add(reading);
+            return reading;
+        }
+    }
+
+    /// <summary>存入本輪讀值，同時刪除被取代的僅供目前值紀錄。</summary>
+    private static async Task<int> SaveSamplesAsync(ScadaDbContext database, List<PointSample> superseded,
+        CancellationToken cancellationToken)
+    {
+        if (superseded.Count == 0)
+        {
+            return await database.SaveChangesAsync(cancellationToken);
+        }
+
+        await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        int saved = await database.SaveChangesAsync(cancellationToken);
+        Guid[] points = [.. superseded.Select(sample => sample.PointId)];
+        DateTime[] times = [.. superseded.Select(sample => sample.SampledAt)];
+        await database.Database.ExecuteSqlAsync($"""
+            DELETE FROM scada_point_samples AS sample USING unnest({points}, {times}) AS old(point_id, sampled_at)
+            WHERE sample.point_id = old.point_id AND sample.sampled_at = old.sampled_at AND sample.current_only
+            """, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return saved;
     }
 
     /// <summary>依序讀取一條連線的位址；連續連不上達重試次數時，其餘位址直接視為同樣的失敗。</summary>
@@ -288,31 +350,6 @@ internal sealed partial class SamplingWorker(
             results.Add(new AddressRead(target.Point.PointId, target.Settings, value, null, clock.GetUtcNow().UtcDateTime));
         }
         return results;
-    }
-
-    private PointSample AddSample(DbSet<PointSample> samples, Guid pointId, double? value, string quality, PointSample? previous,
-        IReadOnlyDictionary<Guid, TimeSpan> heartbeats, bool changed = false, string? bits = null)
-    {
-        DateTime sampledAt = clock.GetUtcNow().UtcDateTime;
-        sampledAt = sampledAt.AddTicks(-(sampledAt.Ticks % TimeSpan.TicksPerMicrosecond));
-        if (!changed && previous is not null && previous.Value == value && previous.Quality == quality
-            && (!value.HasValue || !heartbeats.TryGetValue(pointId, out TimeSpan interval)
-                || sampledAt - previous.SampledAt < interval))
-        {
-            return previous;
-        }
-
-        if (previous is not null)
-        {
-            DateTime nextTimestamp = previous.SampledAt.AddTicks(TimeSpan.TicksPerMicrosecond);
-            if (sampledAt < nextTimestamp)
-            {
-                sampledAt = nextTimestamp;
-            }
-        }
-        PointSample reading = new(pointId, sampledAt, value, quality) { Bits = bits };
-        samples.Add(reading);
-        return reading;
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Unable to save SCADA samples.")]

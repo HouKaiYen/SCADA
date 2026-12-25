@@ -484,6 +484,13 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("sampled_at")
                         .HasComment("取樣時間");
 
+                    b.Property<bool>("CurrentOnly")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("current_only")
+                        .HasComment("僅供目前值：水電表未達儲存週期或變化門檻的讀值，下一筆寫入時刪除");
+
                     b.Property<string>("Quality")
                         .IsRequired()
                         .HasColumnType("text")
@@ -1802,7 +1809,7 @@ namespace Scada.Server.Database.Migrations
 
                             t.HasCheckConstraint("ck_equipment_points_feedback_timeout", "feedback_timeout_ms BETWEEN 100 AND 60000");
 
-                            t.HasCheckConstraint("ck_equipment_points_history", "history_period_sec > 0 AND history_change_by > 0");
+                            t.HasCheckConstraint("ck_equipment_points_history", "history_period_sec > 0 AND history_change_by >= 0");
 
                             t.HasCheckConstraint("ck_equipment_points_pulse", "NOT pulse OR writable");
                         });

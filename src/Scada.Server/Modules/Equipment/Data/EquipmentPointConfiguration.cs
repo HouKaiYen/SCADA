@@ -16,7 +16,7 @@ internal sealed class EquipmentPointConfiguration : IEntityTypeConfiguration<Equ
                 "(writable OR (feedback_point_id IS NULL AND feedback_timeout_ms IS NULL)) AND feedback_point_id <> point_id");
             table.HasCheckConstraint("ck_equipment_points_feedback_timeout", "feedback_timeout_ms BETWEEN 100 AND 60000");
             table.HasCheckConstraint("ck_equipment_points_code_radix", "code_radix IN (10, 16)");
-            table.HasCheckConstraint("ck_equipment_points_history", "history_period_sec > 0 AND history_change_by > 0");
+            table.HasCheckConstraint("ck_equipment_points_history", "history_period_sec > 0 AND history_change_by >= 0");
             table.HasCheckConstraint("ck_equipment_points_display_order", "display_order >= 0");
         });
         entity.HasKey(item => item.PointId).HasName("pk_equipment_points");
