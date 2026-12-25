@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Equipment;
@@ -25,7 +24,7 @@ internal sealed partial class AlarmWorker(
             {
                 await EvaluateAsync(stoppingToken);
             }
-            catch (Exception error) when (error is NpgsqlException or DbUpdateException)
+            catch (Exception error) when (!stoppingToken.IsCancellationRequested)
             {
                 LogEvaluateFailed(logger, error);
             }

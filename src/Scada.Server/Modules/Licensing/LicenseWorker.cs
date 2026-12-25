@@ -1,4 +1,3 @@
-using System.Data.Common;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Modules.EquipmentControl.Schedules;
@@ -37,7 +36,7 @@ internal sealed partial class LicenseWorker(IServiceScopeFactory scopes, IUsbDri
             {
                 await RefreshAsync(stoppingToken);
             }
-            catch (Exception error) when (error is DbException or DbUpdateException or IOException or UnauthorizedAccessException)
+            catch (Exception error) when (!stoppingToken.IsCancellationRequested)
             {
                 LogRefreshFailed(logger, error);
             }

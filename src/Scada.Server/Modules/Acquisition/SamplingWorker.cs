@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using System.Net.Sockets;
-using Npgsql;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition.Decoding;
@@ -61,7 +60,7 @@ internal sealed partial class SamplingWorker(
                 IReadOnlySet<Guid> waiting = await SampleAsync(stoppingToken);
                 progress.Completed(new Alarms.SamplingRound(startedAt, waiting));
             }
-            catch (Exception error) when (error is NpgsqlException or DbUpdateException)
+            catch (Exception error) when (!stoppingToken.IsCancellationRequested)
             {
                 LogSaveFailed(logger, error);
             }
