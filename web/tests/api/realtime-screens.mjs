@@ -190,6 +190,48 @@ export async function verifyRealtimeScreens(database, url, administrator, { poin
     assert.deepEqual((await snapshot(screenBoard)).equipment.map(entry => entry.points.map(point => point.id)), [[pointId]]);
     console.log('PASS: realtime-screens / point board includes alarm group members');
 
+    // 總表放了其他子系統的點位：兩個子系統都能查看的操作員收得到
+    const foreign = { equipment: crypto.randomUUID(), point: crypto.randomUUID() };
+    const foreignSubsystem = 'water';
+    const { rows: [foreignBefore] } = await database.query(
+      'SELECT enabled FROM site_subsystems WHERE id = $1', [foreignSubsystem]);
+    await database.query(
+      `INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0)
+       ON CONFLICT (id) DO UPDATE SET enabled = true`, [foreignSubsystem]);
+    try {
+      await database.query('INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', [foreignSubsystem, a]);
+      assert.equal((await api('/api/equipment', administrator, 'POST',
+        { id: foreign.equipment, name: 'P-screen', subsystemId: foreignSubsystem, pageId: a })).status, 201);
+      const decoded = await api('/api/points/' + foreign.point + '/decoding', administrator, 'PUT',
+        { revision: 0, deviceId, name: 'P-0', rule: { mode: 'registers', sources: [sourceId], format: 'uInt16' } });
+      assert.ok(decoded.ok, await decoded.text());
+      await database.query(
+        `INSERT INTO scada_equipment_points (point_id, equipment_id, display_order, off_text, on_text, unit)
+         VALUES ($1, $2, 0, '', '', '')`, [foreign.point, foreign.equipment]);
+      await saveRole([{ id: subsystem, actions: ['view'] }, { id: foreignSubsystem, actions: ['view'] }]);
+      assert.equal((await operator.call('SubscribeScreen', screenBoard)).error, undefined);
+      operator.messages.length = 0;
+      const crossed = await api(`/api/subsystem-graphics/${subsystem}/pages/${board}/board`, administrator, 'PUT', {
+        version: 2,
+        sections: [{ id: 's', title: '', items: [{ kind: 'point', id: pointId }, { kind: 'point', id: foreign.point }] }],
+      });
+      assert.equal(crossed.status, 200, await crossed.text());
+      await operator.wait(entry => entry.target === 'ScreenSnapshotRequired');
+      assert.deepEqual((await snapshot(screenBoard)).samples.map(sample => sample.pointId).sort(),
+        [pointId, foreign.point].sort());
+      await change(89);
+      await expect(operator, screenBoard, 89, [pointId, foreign.point]);
+      console.log('PASS: realtime-screens / point board pushes points of other subsystems');
+    } finally {
+      await saveRole([{ id: subsystem, actions: ['view'] }]);
+      await database.query('DELETE FROM scada_equipment_points WHERE equipment_id = $1', [foreign.equipment]);
+      await database.query('DELETE FROM scada_equipment WHERE id = $1', [foreign.equipment]);
+      await database.query('DELETE FROM site_subsystem_pages WHERE subsystem_id = $1 AND page_id = $2', [foreignSubsystem, a]);
+      if (foreignBefore) {
+        await database.query('UPDATE site_subsystems SET enabled = $2 WHERE id = $1', [foreignSubsystem, foreignBefore.enabled]);
+      } else await database.query('DELETE FROM site_subsystems WHERE id = $1', [foreignSubsystem]);
+    }
+
     // 撤權：不再推送，重新訂閱被拒
     assert.equal((await operator.call('SubscribeScreen', screenB)).error, undefined);
     await saveRole([]);
