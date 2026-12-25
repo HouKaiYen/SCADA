@@ -75,6 +75,7 @@ export {
 } from './model/number-decode';
 export {
   defaultConversion,
+  isFloat,
   formats,
   isBcd,
   type NumberConversion,

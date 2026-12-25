@@ -6,6 +6,7 @@ import {
   formatRef,
   formats,
   isBitArea,
+  isFloat,
   isRegister,
   type Area,
   type ModbusArea,
@@ -213,6 +214,12 @@ export function TemplateEditor({
         {modbus &&
           '設備讀取大量位址會回例外碼時，調小區塊大小；跨越設備不存在的位址不會合併讀取。'}
       </p>
+      {modbus && (
+        <p className="hint">
+          小數位用來換算：設備傳 2205、小數位 1，得到 220.5。float
+          型別傳來的已是實際值，填 0。
+        </p>
+      )}
 
       <div className="table-scroll">
         <table className="connection-table template-points">
@@ -287,11 +294,13 @@ export function TemplateEditor({
                         <select
                           aria-label={`第 ${index + 1} 點型別`}
                           value={point.format ?? 'uint16'}
-                          onChange={(event) =>
+                          onChange={(event) => {
+                            const format = event.target.value as RegisterFormat;
                             setPoint(index, {
-                              format: event.target.value as RegisterFormat,
-                            })
-                          }
+                              format,
+                              ...(isFloat(format) && { decimals: 0 }),
+                            });
+                          }}
                         >
                           {formats.map((format) => (
                             <option key={format}>{format}</option>

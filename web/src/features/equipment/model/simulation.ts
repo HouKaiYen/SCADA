@@ -1,3 +1,4 @@
+import { isFloat } from '@/features/communication';
 import { logicalBit, multiStates, onOffCodes, type Point } from './equipment';
 import type { ArmingState } from './arming';
 
@@ -101,6 +102,23 @@ export const isUndefinedCombo = (point: Point, value: number | string) =>
   point.decode.kind === 'bitCombo' &&
   !point.decode.states.some(({ code }) => code === String(value));
 
+/** 只看小數位無法得知有幾位小數時（浮點數、倍率帶小數、換算取自位址）至少顯示的位數 */
+const fractionDigits = 2;
+
+/** 顯示幾位小數：小數位是換算用的設定，浮點數填 0 時不能因此把小數捨去。 */
+function shownDigits({ decode }: Point): number {
+  if (decode.kind === 'analog') return decode.decimals;
+  if (decode.kind !== 'number') return 0;
+  const fractional =
+    isFloat(decode.format) ||
+    decode.multiplierSource !== undefined ||
+    decode.decimalsSource !== undefined ||
+    !Number.isInteger(decode.multiplier);
+  return fractional
+    ? Math.max(fractionDigits, decode.decimals)
+    : decode.decimals;
+}
+
 /** 卡片上顯示的文字：數位用狀態文字，數值加單位，代碼用對照文字。 */
 export function displayValue(point: Point, value: number | string): string {
   if (isBinary(point)) {
@@ -113,13 +131,9 @@ export function displayValue(point: Point, value: number | string): string {
     return (
       states.find((row) => row.code === String(value))?.text || String(value)
     );
-  const decimals =
-    point.decode.kind === 'number' || point.decode.kind === 'analog'
-      ? point.decode.decimals
-      : 0;
   const number = Number(value);
   const text = Number.isFinite(number)
-    ? number.toFixed(Math.max(0, Math.min(decimals, 6)))
+    ? number.toFixed(Math.max(0, Math.min(shownDigits(point), 6)))
     : '—';
   return `${text} ${point.unit}`.trim();
 }

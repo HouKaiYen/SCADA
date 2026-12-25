@@ -24,6 +24,9 @@ export const formats: readonly RegisterFormat[] = [
   'bcd32',
 ];
 
+/** 浮點型別：設備回傳的就是實際值，通常不需小數位換算。 */
+export const isFloat = (format: RegisterFormat) => format.startsWith('float');
+
 export const wordsOf = (format: RegisterFormat) =>
   format.endsWith('64') ? 4 : format.endsWith('32') ? 2 : 1;
 

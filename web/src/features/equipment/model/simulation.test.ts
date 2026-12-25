@@ -117,6 +117,34 @@ describe('displayValue', () => {
   });
 });
 
+describe('displayValue 的小數', () => {
+  const shown = (value: number, conversion: object) =>
+    displayValue(
+      point({
+        unit: 'V',
+        decode: { ...defaultNumber, ...conversion },
+      }),
+      value,
+    );
+
+  it('整數型別依小數位顯示', () => {
+    expect(shown(220.5, { decimals: 1 })).toBe('220.5 V');
+    expect(shown(3, { decimals: 0 })).toBe('3 V');
+  });
+
+  it('浮點數不需為了顯示而設小數位，至少顯示兩位', () => {
+    expect(shown(220.5, { format: 'float32', decimals: 0 })).toBe('220.50 V');
+    expect(shown(0.98, { format: 'float64', decimals: 0 })).toBe('0.98 V');
+    expect(shown(1.2346, { format: 'float32', decimals: 3 })).toBe('1.235 V');
+  });
+
+  it('倍率帶小數或取自位址時也至少顯示兩位', () => {
+    expect(shown(220.5, { multiplier: 0.1 })).toBe('220.50 V');
+    expect(shown(220.5, { multiplierSource: 'a' })).toBe('220.50 V');
+    expect(shown(220.5, { decimalsSource: 'a' })).toBe('220.50 V');
+  });
+});
+
 describe('兩種狀態的點位', () => {
   const codes = (...values: string[]) =>
     point({
