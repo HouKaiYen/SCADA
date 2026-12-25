@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Api;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Accounts.Roles;
+using Scada.Server.Modules.Accounts.Visitors;
 using Scada.Server.Modules.Audit;
 
 namespace Scada.Server.Modules.Site;
@@ -18,7 +19,20 @@ internal sealed class SiteConfigurationController(SiteConfigurationService confi
     [Authorize]
     public async Task<IResult> GetAsync(CancellationToken token)
     {
-        return await configuration.GetAsync(await access.VisibleSubsystemsAsync(User, token), token).ToHttpAsync();
+        return await configuration.GetAsync(await access.VisibleSubsystemsAsync(User, token),
+            VisitorPrincipal.Is(User), token).ToHttpAsync();
+    }
+
+    internal sealed record NameInput(string? Name);
+
+    /// <summary>變更案場名稱；空白代表清除。</summary>
+    [HttpPut("name")]
+    [Authorize(Policy = AccountsModule.Import)]
+    [AuditedOperation("site.name.save", "site-name")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public Task<IResult> SaveNameAsync([FromBody] NameInput input, CancellationToken token)
+    {
+        return configuration.SaveNameAsync(input.Name, token).ToHttpAsync();
     }
 
     [HttpPut]

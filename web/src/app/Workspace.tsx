@@ -122,6 +122,7 @@ export function Workspace() {
     <RealtimeProvider connection={realtime}>
       <WorkspaceLayout
         title={title}
+        siteName={site.data?.name ?? ''}
         engineering={engineering}
         overview={path === '/monitoring'}
         canEngineer={signedIn.canEngineer}

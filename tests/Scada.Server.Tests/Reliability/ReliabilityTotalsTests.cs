@@ -71,6 +71,43 @@ public sealed class ReliabilityTotalsTests : IDisposable
     }
 
     [Fact]
+    public async Task CarryoverReplacesRemovedSamples()
+    {
+        ReliabilityBinding binding = Binding();
+        PointSample[] samples = [.. Samples(binding, TimeSpan.FromDays(75))];
+        DateTime to = Start.AddDays(75);
+        DateTime through = Start.AddDays(40).AddMinutes(7);
+        ReliabilityTotal expected = await new ReliabilityTotals(cache).AccumulateAsync(binding, Start, to, to, Load(samples));
+        using MemoryCache removal = new(new MemoryCacheOptions());
+        ReliabilityTotal carried = await new ReliabilityTotals(removal).AccumulateAsync(
+            binding, Start, through, to, Load(samples));
+        ReliabilityCarryover carryover = new()
+        {
+            EquipmentId = binding.EquipmentId,
+            EffectiveAt = binding.EffectiveAt,
+            Through = through,
+            Operating = carried.Operating,
+            Overload = carried.Overload,
+            Offline = carried.Offline
+        };
+        // 每個點位保留界線前的最後一筆，其餘刪除
+        PointSample[] kept = [.. samples.Where(sample => sample.SampledAt >= through
+            || sample.SampledAt == samples.Where(other => other.PointId == sample.PointId && other.SampledAt < through)
+                .Max(other => other.SampledAt))];
+
+        using MemoryCache restarted = new(new MemoryCacheOptions());
+        ReliabilityTotal actual = await new ReliabilityTotals(restarted).AccumulateAsync(
+            binding, Start, to, to, Load(kept), carryover);
+
+        Assert.True(kept.Length < samples.Length);
+        Assert.Equal(expected, actual);
+        // 計算到更早的時間時不可多算
+        ReliabilityTotal earlier = await new ReliabilityTotals(restarted).AccumulateAsync(
+            binding, Start, through, to, Load(kept), carryover);
+        Assert.Equal(carried, earlier);
+    }
+
+    [Fact]
     public async Task EndedRevisionIsReadOnlyOnce()
     {
         ReliabilityBinding binding = Binding();

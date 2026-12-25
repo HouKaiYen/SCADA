@@ -39,13 +39,17 @@ internal sealed class ReliabilityTotals(IMemoryCache cache)
     private sealed record Checkpoint(DateTime Through, ReliabilityTotal Total);
 
     public async Task<ReliabilityTotal> AccumulateAsync(ReliabilityBinding binding, DateTime from, DateTime to,
-        DateTime now, LoadSamples load, CancellationToken cancellationToken = default)
+        DateTime now, LoadSamples load, ReliabilityCarryover? carryover = null, CancellationToken cancellationToken = default)
     {
         Key key = new(binding, from);
-        Checkpoint checkpoint = cache.Get<Checkpoint>(key) ?? new Checkpoint(from, ReliabilityTotal.Zero);
+        // 較早的讀值可能已刪除，由保存的累計接續
+        Checkpoint start = carryover is { } kept && from == binding.EffectiveAt && kept.Through <= to
+            ? new Checkpoint(kept.Through, new(kept.Operating, kept.Overload, kept.Offline))
+            : new Checkpoint(from, ReliabilityTotal.Zero);
+        Checkpoint checkpoint = cache.Get<Checkpoint>(key) ?? start;
         if (checkpoint.Through > to)
         {
-            checkpoint = new Checkpoint(from, ReliabilityTotal.Zero);
+            checkpoint = start;
         }
 
         DateTime settled = now - Unsettled < to ? now - Unsettled : to;

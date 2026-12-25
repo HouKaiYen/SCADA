@@ -30,6 +30,7 @@ function breadcrumbs(
 
 export function WorkspaceLayout({
   title,
+  siteName,
   engineering,
   overview,
   canEngineer,
@@ -40,6 +41,8 @@ export function WorkspaceLayout({
   children,
 }: {
   title: string;
+  /** 案場名稱；未設定時為空字串 */
+  siteName: string;
   engineering: boolean;
   overview: boolean;
   canEngineer: boolean;
@@ -165,7 +168,8 @@ export function WorkspaceLayout({
             )}
           </nav>
           <span className="topbar-site">
-            示範案場 · {engineering ? '工程區' : '監控區'}
+            {siteName && `${siteName} · `}
+            {engineering ? '工程區' : '監控區'}
           </span>
           {status}
           <span className="topbar-user">{user}</span>

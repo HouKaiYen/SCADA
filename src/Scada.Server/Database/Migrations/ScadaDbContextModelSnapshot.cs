@@ -3361,6 +3361,42 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.HistoryRetention.HistoryRetentionSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id")
+                        .HasComment("固定為 1");
+
+                    b.Property<int>("EnergyYears")
+                        .HasColumnType("integer")
+                        .HasColumnName("energy_years")
+                        .HasComment("能源管理設備（電表與水表）點位的保存年數");
+
+                    b.Property<int>("PointYears")
+                        .HasColumnType("integer")
+                        .HasColumnName("point_years")
+                        .HasComment("一般點位的保存年數");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision")
+                        .HasComment("修訂號，偵測多人同時修改");
+
+                    b.HasKey("Id")
+                        .HasName("pk_history_retention");
+
+                    b.ToTable("scada_history_retention", null, t =>
+                        {
+                            t.HasComment("歷史讀值的保存期限（單一列）；沒有資料列時使用預設 3 年");
+
+                            t.HasCheckConstraint("ck_history_retention_single", "id = 1");
+
+                            t.HasCheckConstraint("ck_history_retention_years", "point_years BETWEEN 1 AND 20 AND energy_years BETWEEN 1 AND 20");
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Licensing.StoredLicense", b =>
                 {
                     b.Property<bool>("Singleton")
@@ -3637,12 +3673,59 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.Reliability.ReliabilityCarryover", b =>
+                {
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipment_id")
+                        .HasComment("設備識別碼");
+
+                    b.Property<DateTime>("EffectiveAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("effective_at")
+                        .HasComment("可靠度設定的生效時間，與設定版本對應");
+
+                    b.Property<TimeSpan>("Offline")
+                        .HasColumnType("interval")
+                        .HasColumnName("offline")
+                        .HasComment("累計離線時間");
+
+                    b.Property<TimeSpan>("Operating")
+                        .HasColumnType("interval")
+                        .HasColumnName("operating")
+                        .HasComment("累計運轉時間");
+
+                    b.Property<TimeSpan>("Overload")
+                        .HasColumnType("interval")
+                        .HasColumnName("overload")
+                        .HasComment("累計過載時間");
+
+                    b.Property<DateTime>("Through")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("through")
+                        .HasComment("累計到此時間為止（不含）");
+
+                    b.HasKey("EquipmentId", "EffectiveAt")
+                        .HasName("pk_reliability_carryovers");
+
+                    b.ToTable("scada_reliability_carryovers", null, t =>
+                        {
+                            t.HasComment("過期讀值刪除前保存的可靠度累計，之後的計算由此接續");
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Site.SiteConfiguration", b =>
                 {
                     b.Property<bool>("Singleton")
                         .HasColumnType("boolean")
                         .HasColumnName("singleton")
                         .HasComment("固定為 true，確保只有一列");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("name")
+                        .HasComment("案場名稱，顯示於頁首；未設定為空");
 
                     b.Property<bool>("PublicViewExternal")
                         .ValueGeneratedOnAdd()

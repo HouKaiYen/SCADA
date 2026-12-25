@@ -22,8 +22,8 @@
 
 ## Impact
 
-- 資料庫：`site_configuration` 加案場名稱與兩個期限欄位；新增可靠度累計表。
-- 後端：`GET`／`PUT /api/site/settings`；每日刪除的背景工作；可靠度累計由保存的時數接續。
+- 資料庫：`site_configuration` 加案場名稱；新增保存期限表與可靠度累計表。
+- 後端：`PUT /api/site/configuration/name`、`GET`／`PUT /api/history-retention`；每日刪除的背景工作；可靠度累計由保存的時數接續。
 - 前端：頁首、工程區「子系統及頁面」。
 - 專案檔與設定版本包含案場名稱與期限。
 - 使用者決定（2026-12-26）：預設 3 年、能源分開設定；一般點位的歷史曲線與水電報表匯出不做。

@@ -71,8 +71,24 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
     private sealed record Plan(SitePage[] Pages, SiteSubsystem[] Subsystems, SiteSubsystemPage[] Links, List<string> Order);
 
     /// <summary><paramref name="only"/> 有值時（訪客與非工程人員）只回這些子系統、它們的頁面與平面圖。</summary>
-    public async Task<OperationResult> GetAsync(string[]? only, CancellationToken token) =>
-        OperationResult.Completed(await ReadAsync(only, token));
+    public async Task<OperationResult> GetAsync(string[]? only, bool visitor, CancellationToken token) =>
+        OperationResult.Completed(await ReadAsync(only, token, visitor));
+
+    /// <summary>變更案場名稱；空白代表清除。</summary>
+    public async Task<OperationResult> SaveNameAsync(string? input, CancellationToken token)
+    {
+        string? name = input?.Trim() is { Length: > 0 } text ? text : null;
+        if (name?.Length > SiteConfiguration.MaxNameLength || name?.Any(char.IsControl) == true)
+        {
+            ValidationFailure failure = new();
+            failure.Add("name", $"案場名稱最多 {SiteConfiguration.MaxNameLength} 字，且不可換行");
+            return OperationResult.Rejected(failure);
+        }
+
+        await database.Set<SiteConfiguration>().ExecuteUpdateAsync(
+            update => update.SetProperty(item => item.Name, name), token);
+        return OperationResult.Applied;
+    }
 
     public async Task<OperationResult> SaveAsync(Edit input, CancellationToken token)
     {
@@ -367,10 +383,9 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
             .ExecuteDeleteAsync(token);
     }
 
-    private async Task<object> ReadAsync(string[]? only, CancellationToken token)
+    private async Task<object> ReadAsync(string[]? only, CancellationToken token, bool visitor = false)
     {
-        int revision = await database.Set<SiteConfiguration>().AsNoTracking().Select(item => item.Revision)
-            .SingleAsync(token);
+        SiteConfiguration site = await database.Set<SiteConfiguration>().AsNoTracking().SingleAsync(token);
         List<SitePage> pages = await database.Set<SitePage>().AsNoTracking().OrderBy(page => page.SortOrder)
             .ToListAsync(token);
         Dictionary<string, SiteSubsystem> stored = await database.Set<SiteSubsystem>().AsNoTracking()
@@ -389,7 +404,9 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
             .OrderBy(plan => Array.IndexOf(planIds, plan.Id)).ToList();
         return new
         {
-            revision,
+            site.Revision,
+            // 免登入查看時不提供案場名稱
+            name = visitor ? null : site.Name,
             plans,
             pages = pages.Select(page => new { page.Id, page.Name, page.PlanId, page.Kind }),
             // 尚未儲存過順序時依預設順序；已儲存者依 sort_order。

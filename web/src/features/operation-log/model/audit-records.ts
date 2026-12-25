@@ -193,6 +193,8 @@ const operationNames: Record<string, string> = {
   'schedule.publish': '排程發布',
   'schedule.update': '排程更新',
   'site.configuration.save': '案場配置儲存',
+  'history-retention.save': '歷史保存期限儲存',
+  'site.name.save': '案場名稱儲存',
   'site.public-view.save': '免登入查看儲存',
   'site.plan.upload': '案場平面圖上傳',
 };

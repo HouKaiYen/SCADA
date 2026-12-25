@@ -29,6 +29,7 @@ import {
 } from '@/features/site';
 import { hasPages, subsystems } from '@/features/subsystems';
 import { PublicViewSection } from './PublicViewSection';
+import { SiteBasicsSection } from './SiteBasicsSection';
 
 const subsystemIds = subsystems.map((item) => item.id);
 
@@ -232,6 +233,7 @@ function SubsystemSettingsForm({
           })
         }
       />
+      <SiteBasicsSection name={saved.name ?? ''} />
       <PublicViewSection
         subsystems={sortByOrder(subsystems, draft.order, ({ id }) => id).filter(
           ({ id }) => draft.enabled[id],

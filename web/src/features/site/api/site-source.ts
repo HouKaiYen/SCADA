@@ -14,6 +14,8 @@ export type SiteConfig = {
 export type SiteSettings = SiteConfig & {
   /** 儲存時帶回伺服器，版本已被他人更新時被拒絕（409） */
   readonly revision: number;
+  /** 案場名稱；未設定時為空字串 */
+  readonly name?: string;
   readonly enabled: Readonly<Record<string, boolean>>;
   /** 子系統 id，依顯示順序 */
   readonly order: readonly string[];
@@ -55,6 +57,7 @@ export function toSiteSettings(body: unknown): SiteSettings {
   const used = rows.filter((row) => known.has(String(row.id)));
   return {
     revision: data.revision,
+    name: typeof data.name === 'string' ? data.name : '',
     pages,
     order: used.map((row) => String(row.id)),
     enabled: Object.fromEntries(

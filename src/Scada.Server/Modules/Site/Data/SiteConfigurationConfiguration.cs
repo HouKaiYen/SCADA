@@ -15,6 +15,8 @@ internal sealed class SiteConfigurationConfiguration : IEntityTypeConfiguration<
         entity.HasKey(item => item.Singleton).HasName("pk_site_configuration");
         entity.Property(item => item.Singleton).HasColumnName("singleton").ValueGeneratedNever()
             .HasComment("固定為 true，確保只有一列");
+        entity.Property(item => item.Name).HasColumnName("name").HasMaxLength(SiteConfiguration.MaxNameLength)
+            .HasComment("案場名稱，顯示於頁首；未設定為空");
         entity.Property(item => item.Revision).HasColumnName("revision").IsConcurrencyToken()
             .HasComment("修訂號，儲存時比對以偵測多人同時修改");
         entity.Property(item => item.PublicViewRevision).HasColumnName("public_view_revision").HasDefaultValue(0)

@@ -3653,6 +3653,70 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/history-retention': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['HistoryRetentionView'];
+            'application/json': components['schemas']['HistoryRetentionView'];
+            'text/json': components['schemas']['HistoryRetentionView'];
+          };
+        };
+      };
+    };
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['HistoryRetentionInput'];
+          'text/json': components['schemas']['HistoryRetentionInput'];
+          'application/*+json': components['schemas']['HistoryRetentionInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['HistoryRetentionView'];
+            'application/json': components['schemas']['HistoryRetentionView'];
+            'text/json': components['schemas']['HistoryRetentionView'];
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/licensing/license': {
     parameters: {
       query?: never;
@@ -5307,6 +5371,45 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/site/configuration/name': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['SiteConfigurationControllerNameInput'];
+          'text/json': components['schemas']['SiteConfigurationControllerNameInput'];
+          'application/*+json': components['schemas']['SiteConfigurationControllerNameInput'];
+        };
+      };
+      responses: {
+        /** @description No Content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/site/plans': {
     parameters: {
       query?: never;
@@ -6683,6 +6786,23 @@ export interface components {
       /** Format: double */
       changeBy: null | number | string;
     };
+    HistoryRetentionInput: {
+      /** Format: int32 */
+      revision: number | string;
+      /** Format: int32 */
+      pointYears: null | number | string;
+      /** Format: int32 */
+      energyYears: null | number | string;
+      confirmRemoval?: null | boolean;
+    };
+    HistoryRetentionView: {
+      /** Format: int32 */
+      revision: number | string;
+      /** Format: int32 */
+      pointYears: number | string;
+      /** Format: int32 */
+      energyYears: number | string;
+    };
     /** Format: binary */
     IFormFile: string;
     ImportBacnetDevice: {
@@ -7105,6 +7225,9 @@ export interface components {
       pointId: string;
       action?: null | string;
       kind?: null | string;
+    };
+    SiteConfigurationControllerNameInput: {
+      name: null | string;
     };
     SiteConfigurationServiceEdit: {
       /** Format: int32 */

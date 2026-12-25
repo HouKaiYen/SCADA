@@ -127,6 +127,49 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
         return OperationResult.Completed(ToResponse(binding));
     }
 
+    /// <summary>刪除過期讀值前，把各版設定到 <paramref name="cutoff"/> 為止的累計存起來，刪除後的時數與可靠度才不會改變。</summary>
+    public async Task CarryForwardAsync(DateTime cutoff, CancellationToken token)
+    {
+        DateTime now = Now(clock);
+        Dictionary<(Guid, DateTime), ReliabilityCarryover> carryovers = await CarryoversAsync(token);
+        foreach (IGrouping<Guid, ReliabilityBinding> group in await AllRevisionsAsync(token))
+        {
+            List<ReliabilityBinding> revisions = [.. group];
+            foreach ((ReliabilityBinding binding, DateTime start, DateTime end) in
+                Periods(revisions, revisions[0].EffectiveAt, cutoff))
+            {
+                ReliabilityCarryover? saved = carryovers.GetValueOrDefault((binding.EquipmentId, binding.EffectiveAt));
+                if (saved?.Through >= end)
+                {
+                    continue;
+                }
+
+                ReliabilityTotal total = await totals.AccumulateAsync(binding, start, end, now, SamplesAsync, saved, token);
+                if (saved is null)
+                {
+                    database.Add(new ReliabilityCarryover
+                    {
+                        EquipmentId = binding.EquipmentId,
+                        EffectiveAt = binding.EffectiveAt,
+                        Through = end,
+                        Operating = total.Operating,
+                        Overload = total.Overload,
+                        Offline = total.Offline
+                    });
+                    continue;
+                }
+
+                (saved.Through, saved.Operating, saved.Overload, saved.Offline) =
+                    (end, total.Operating, total.Overload, total.Offline);
+            }
+        }
+
+        await database.SaveChangesAsync(token);
+    }
+
+    private Task<Dictionary<(Guid, DateTime), ReliabilityCarryover>> CarryoversAsync(CancellationToken token) =>
+        database.Set<ReliabilityCarryover>().ToDictionaryAsync(item => (item.EquipmentId, item.EffectiveAt), token);
+
     /// <summary>不再分析這台設備；設定版本一併移除。</summary>
     public async Task<OperationResult> DeleteAsync(Guid equipmentId, CancellationToken token)
     {
@@ -160,6 +203,7 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
     public async Task<OperationResult> ResultsAsync(CancellationToken token)
     {
         DateTime to = Now(clock);
+        Dictionary<(Guid, DateTime), ReliabilityCarryover> carryovers = await CarryoversAsync(token);
         List<ResultResponse> results = [];
         foreach (IGrouping<Guid, ReliabilityBinding> group in (await AllRevisionsAsync(token)).OrderBy(group => group.Key))
         {
@@ -173,7 +217,8 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
             ReliabilityTotal total = ReliabilityTotal.Zero;
             foreach ((ReliabilityBinding binding, DateTime start, DateTime end) in Periods(revisions, from, to))
             {
-                total = total.Add(await totals.AccumulateAsync(binding, start, end, to, SamplesAsync, token));
+                total = total.Add(await totals.AccumulateAsync(binding, start, end, to, SamplesAsync,
+                    carryovers.GetValueOrDefault((binding.EquipmentId, binding.EffectiveAt)), token));
             }
             results.Add(new(group.Key, from, to, total.Operating.TotalSeconds, total.Overload.TotalSeconds,
                 total.Offline.TotalSeconds, total.Percent, total.HasAccumulatedTime, false));

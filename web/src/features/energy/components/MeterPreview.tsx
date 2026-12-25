@@ -19,9 +19,7 @@ export function MeterPreview({
     <section className="equipment-preview" aria-label="能源管理卡片預覽">
       <div className="preview-head">
         <strong>能源管理卡片預覽</strong>
-        <span className="hint">
-          未模擬的點位顯示實際讀值（預覽版為示範資料）；在「模擬」欄可改為模擬值。
-        </span>
+        <span className="hint">顯示點位目前的實際讀值。</span>
       </div>
       <div className="meter-preview">
         <EnergyMeterCard

@@ -2,6 +2,12 @@ import './components/page-plan.css';
 export { boardPages, type BoardPageRef } from './api/board-pages';
 export { sampleFloorImage } from './api/sample-floor';
 export {
+  loadHistoryRetention,
+  saveHistoryRetention,
+  saveSiteName,
+  type HistoryRetention,
+} from './api/site-basics';
+export {
   loadPublicView,
   savePublicView,
   type PublicNetwork,

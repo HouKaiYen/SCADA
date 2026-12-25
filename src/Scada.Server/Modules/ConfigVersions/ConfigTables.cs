@@ -54,6 +54,8 @@ internal static class ConfigTables
         ["site_plans"] = "圖檔上傳後不會改變，版本只記錄用到哪幾張並保留圖檔",
         ["scada_audit_events"] = "稽核紀錄",
         ["scada_point_samples"] = "歷史讀值",
+        ["scada_reliability_carryovers"] = "歷史讀值的累計",
+        ["scada_history_retention"] = "縮短期限會刪除讀值，不可因退回版本或匯入專案檔改變",
         ["scada_point_binding_changes"] = "變更紀錄",
         ["scada_point_arming"] = "執行狀態：警報開關",
         ["scada_alarm_events"] = "警報事件",
