@@ -121,9 +121,19 @@ function ChangePassword() {
   if (!session.data) return <Navigate to={loginUrl(location)} replace />;
   return (
     <InitialPasswordForm
-      onDone={() => {
+      onDone={async () => {
         forgetSession(queryClient);
-        navigate('/login?changed=1', { replace: true });
+        // 更換初始密碼會一併登出；其他帳號更換後保留目前登入
+        const current = await queryClient.fetchQuery({
+          ...sessionQuery,
+          staleTime: 0,
+        });
+        navigate(
+          current && !current.visitor
+            ? redirectTarget(search.get('redirect'), homeOf(current))
+            : '/login?changed=1',
+          { replace: true },
+        );
       }}
       onLater={() =>
         navigate(redirectTarget(search.get('redirect'), homeOf(session.data)), {

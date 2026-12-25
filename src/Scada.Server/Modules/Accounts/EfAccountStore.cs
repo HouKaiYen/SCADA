@@ -21,15 +21,24 @@ internal sealed class EfAccountStore(ScadaDbContext database) : IAccountStore
     public Task<bool> RoleExistsAsync(string role, CancellationToken cancellationToken) =>
         database.Set<AccessRole>().AnyAsync(item => item.Id == role, cancellationToken);
 
-    public async Task<bool> UpdateInitialPasswordAsync(
-        string newHash, string oldHash, CancellationToken cancellationToken)
+    public async Task<bool> ChangePasswordAsync(
+        string username, string newHash, string oldHash, CancellationToken cancellationToken)
     {
         int affected = await database.Accounts
-            .Where(account => account.Username == "admin" && account.PasswordChangeRequired
-                && account.PasswordHash == oldHash)
+            .Where(account => account.Username == username && account.PasswordHash == oldHash)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(account => account.PasswordHash, newHash)
                 .SetProperty(account => account.PasswordChangeRequired, false), cancellationToken);
+
+        return affected == 1;
+    }
+
+    public async Task<bool> ResetPasswordAsync(string username, string newHash, CancellationToken cancellationToken)
+    {
+        int affected = await database.Accounts.Where(account => account.Username == username)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(account => account.PasswordHash, newHash)
+                .SetProperty(account => account.PasswordChangeRequired, true), cancellationToken);
 
         return affected == 1;
     }

@@ -9,7 +9,8 @@ internal sealed partial class AuditMiddleware(RequestDelegate next, IServiceScop
     {
         AuditedOperationAttribute? operation = context.GetEndpoint()?.Metadata.GetMetadata<AuditedOperationAttribute>();
         string? target = Guid.TryParse(context.Request.RouteValues["id"]?.ToString(), out Guid id)
-            ? id.ToString() : operation?.Target;
+            ? id.ToString() : operation?.Target
+            ?? Limit(context.Request.RouteValues["username"]?.ToString()?.ToLowerInvariant(), 64);
         // 刪除後就查不到名稱，因此在執行前先取
         string? targetName = operation is null ? null : await CurrentNameAsync(operation.Operation, target);
         int status = StatusCodes.Status500InternalServerError;

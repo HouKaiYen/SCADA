@@ -98,7 +98,8 @@ export const actorText = (actor: string) =>
 
 const operationNames: Record<string, string> = {
   'account.create': '帳號新增',
-  'account.password-change': '初始密碼更換',
+  'account.password-change': '自行更換密碼',
+  'account.password-reset': '重設帳號密碼',
   'acquisition.connection.create': '通訊連線新增',
   'acquisition.connection.update': '通訊連線修改',
   'acquisition.connection.delete': '通訊連線刪除',

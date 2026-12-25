@@ -68,6 +68,20 @@ export async function createAccount(
   );
 }
 
+/** 重設其他帳號的密碼；該帳號下次登入須自行更換，既有工作階段失效。 */
+export async function resetAccountPassword(
+  username: string,
+  password: string,
+  client: Client = api,
+) {
+  await send(
+    client.PUT('/api/accounts/{username}/password', {
+      params: { path: { username } },
+      body: { password },
+    }),
+  );
+}
+
 export async function assignAccountRole(
   username: string,
   roleId: string,
