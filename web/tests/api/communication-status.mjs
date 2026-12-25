@@ -107,10 +107,22 @@ async function verifyDisabledPolling(client, url, administrator) {
     const all = [...meter.points, ...io.points];
     await waitFor(async () => (await quality(all)).every(item => item === 'good'), '三個點位通訊正常');
 
+    // 由停用模組的位址換算的設備點位，也要是已停用而不是讀不到
+    const { rows: [{ device_id: deviceId }] } = await client.query('SELECT device_id FROM scada_points WHERE id = $1', [meter.points[0]]);
+    const derived = crypto.randomUUID();
+    const created = await fetch(url + '/api/points/' + derived + '/decoding', {
+      method: 'PUT', headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ revision: 0, deviceId, name: '停用測試換算點位', rule: { mode: 'registerBit', sources: [meter.points[0]], bit: 2 } }),
+    });
+    assert.equal(created.status, 200, await created.clone().text());
+    await waitFor(async () => (await quality([derived]))[0] === 'good', '換算點位通訊正常');
+
     // 停用模組：只停止該站號，點位品質為已停用，值為空
     assert.equal((await patch('modules', meter.id, false)).status, 200);
     await waitFor(async () => (await quality(meter.points)).every(item => item === 'disabled'), '電表點位已停用');
     assert.equal((await latest(meter.points[0])).value, null);
+    await waitFor(async () => (await quality([derived]))[0] === 'disabled', '換算點位已停用');
+    assert.equal((await latest(derived)).value, null);
     assert.deepEqual(await quality(io.points), ['good'], '其他模組不受影響');
     const frozen = slave.requests.filter(request => request.unit === 1).length;
     await new Promise(resolve => setTimeout(resolve, 2500));
@@ -121,6 +133,7 @@ async function verifyDisabledPolling(client, url, administrator) {
     assert.equal((await patch('modules', meter.id, true)).status, 200);
     await waitFor(async () => (await quality(meter.points)).every(item => item === 'good'), '電表點位恢復讀取');
     assert.equal((await latest(meter.points[1])).value, 101);
+    await waitFor(async () => (await quality([derived]))[0] === 'good', '換算點位恢復讀取');
 
     // 停用連線：其下全部模組停止讀取
     assert.equal((await patch('connections', link, false)).status, 200);
