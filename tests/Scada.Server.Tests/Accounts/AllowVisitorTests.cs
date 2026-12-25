@@ -42,6 +42,7 @@ public sealed class AllowVisitorTests
         "SubsystemGraphicsController.GetBoardAsync",
         "SubsystemGraphicsController.GetLayoutAsync",
         "SubsystemGraphicsController.GetSettingsAsync",
+        "TariffRateController.ListAsync",
         "VirtualMeterController.GetAsync",
         "VirtualMeterController.ListAsync",
     ];

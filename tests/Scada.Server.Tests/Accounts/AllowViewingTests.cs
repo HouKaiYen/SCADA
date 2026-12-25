@@ -56,6 +56,7 @@ public sealed class AllowViewingTests
         "SubsystemGraphicsController.GetBoardAsync",
         "SubsystemGraphicsController.GetLayoutAsync",
         "SubsystemGraphicsController.GetSettingsAsync",
+        "TariffRateController.ListAsync",
         "VirtualButtonController.GetAsync",
         "VirtualButtonController.ListAsync",
         "VirtualMeterController.GetAsync",
