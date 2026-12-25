@@ -67,6 +67,8 @@ export function PointBoardEditor(props: Props) {
   );
 }
 
+const itemsOf = (board: PointBoard) => board.flatMap(({ items }) => items);
+
 /**
  * 工程區點位總表：與監控相同的版面上直接編輯。
  * 點選分區標題或格子後，在上方設定列調整，設定列不佔用版面寬度。
@@ -83,6 +85,8 @@ function BoardDraft({
   const [board, setBoard] = useState(() =>
     boardContent(context, subsystemId, stored),
   );
+  // 可加入的設備與點位：已存入這張總表的，移除後儲存前仍可加回
+  const [placed, setPlaced] = useState(() => itemsOf(board));
   const latest = useRef(board);
   const [version, setVersion] = useState(stored.version);
   const [saving, setSaving] = useState(false);
@@ -115,6 +119,7 @@ function BoardDraft({
       });
       client.setQueryData(pointBoardKey(subsystemId, page.id), saved);
       setVersion(saved.version);
+      setPlaced(itemsOf(board));
       // 儲存期間又改過時仍有未儲存的變更
       const unchanged = latest.current === board;
       setDirty(!unchanged);
@@ -197,6 +202,7 @@ function BoardDraft({
             key={section.id}
             context={context}
             board={board}
+            placed={placed}
             section={section}
             onChange={update}
             onRemoved={() => setSelected(undefined)}
