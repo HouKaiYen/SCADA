@@ -14,6 +14,8 @@ export type VideoSource = {
   readonly revision: number;
   /** 是否已設定來源；監控使用者只看得到這個，連結與帳號為空白 */
   readonly configured: boolean;
+  /** 攝影機是否連得上；尚未檢查或無法判斷時為 null */
+  readonly online: boolean | null;
   /** 不含帳號密碼的影像連結；空白為尚未設定 */
   readonly url: string;
   readonly username: string;
@@ -27,6 +29,14 @@ export type Camera = MarkerPosition &
   VideoSource & { readonly number: number };
 
 export const viewLimits = { min: 15, max: 150 };
+
+/** 播放位址；車廂監視器以電梯的識別碼播放。 */
+export const playlistOf = ({ id }: VideoSource) =>
+  `/api/cameras/${id}/index.m3u8`;
+
+/** 圖面與清單上的說明；有影像時為 undefined。 */
+export const noVideo = ({ configured, online }: VideoSource) =>
+  !configured ? '未設定來源' : online === false ? '影像中斷' : undefined;
 
 export const codeOf = (number: number) =>
   `CAM-${String(number).padStart(2, '0')}`;
@@ -46,6 +56,7 @@ export function newCamera(id: string, existing: readonly Camera[]): Camera {
     bearing: 0,
     fieldOfView: 70,
     configured: false,
+    online: null,
     url: '',
     username: '',
     hasPassword: false,

@@ -7,6 +7,8 @@ namespace Scada.Server.Modules.Cameras;
 /// <summary>影像連結；Url 不含帳號密碼，連結中原有的憑證拆到另外兩欄。</summary>
 internal sealed partial record VideoAddress(string Url, string? Username, string? Password)
 {
+    public const string LocalProblem = "不可使用伺服器本機的位址";
+
     /// <summary>拆出連結中的帳號密碼，避免憑證留在連結裡。</summary>
     public static VideoAddress Split(string text)
     {
@@ -23,7 +25,7 @@ internal sealed partial record VideoAddress(string Url, string? Username, string
     }
 
     /// <summary>連結不能使用的原因；正確時為 null。與前端 stream-source.ts 的檢查一致，另外拒絕伺服器本機位址。</summary>
-    public static string? Problem(string url)
+    public static string? Problem(string url, bool allowLocal = false)
     {
         Match match = Address().Match(url);
         if (!match.Success)
@@ -43,7 +45,7 @@ internal sealed partial record VideoAddress(string Url, string? Username, string
             return "請填寫攝影機或 NVR 的 IP 或主機名稱";
         }
 
-        if (HostProblem(host) is { } problem)
+        if (HostProblem(host, allowLocal) is { } problem)
         {
             return problem;
         }
@@ -61,6 +63,32 @@ internal sealed partial record VideoAddress(string Url, string? Username, string
             : null;
     }
 
+    /// <summary>轉發程式連線用的完整連結。SRT 沒有帳號密碼欄位，憑證由連結參數提供。</summary>
+    public static string WithCredentials(string url, string? username, string? password)
+    {
+        if (username is null || url.StartsWith("srt:", StringComparison.OrdinalIgnoreCase))
+        {
+            return url;
+        }
+
+        string user = Uri.EscapeDataString(username) + (password is null ? "" : ":" + Uri.EscapeDataString(password));
+        return url.Insert(url.IndexOf("://", StringComparison.Ordinal) + 3, user + "@");
+    }
+
+    /// <summary>影像來源的主機與連接埠；SRT 使用 UDP，無法以連線判斷。</summary>
+    public static (string Host, int Port)? TcpTarget(string url)
+    {
+        Uri address = new(url);
+        int port = address.Port > 0 ? address.Port : address.Scheme.ToLowerInvariant() switch
+        {
+            "rtsp" => 554,
+            "rtsps" => 322,
+            "rtmp" => 1935,
+            _ => 0
+        };
+        return port == 0 || address.Scheme.Equals("srt", StringComparison.OrdinalIgnoreCase) ? null : (address.DnsSafeHost, port);
+    }
+
     /// <summary>伺服器本機與鏈路本機位址；允許連線會讓攝影機設定可以探測伺服器自己的服務。</summary>
     public static bool IsLocal(IPAddress address)
     {
@@ -70,9 +98,9 @@ internal sealed partial record VideoAddress(string Url, string? Username, string
             || (actual.AddressFamily == AddressFamily.InterNetwork && actual.GetAddressBytes() is [0, ..] or [169, 254, ..]);
     }
 
-    private static string? HostProblem(string host)
+    private static string? HostProblem(string host, bool allowLocal)
     {
-        const string local = "不可使用伺服器本機的位址";
+        string? local = allowLocal ? null : LocalProblem;
         bool numeric = NumericHost().IsMatch(host);
         if (numeric || host[0] == '[')
         {

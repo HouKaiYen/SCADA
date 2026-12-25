@@ -14,6 +14,7 @@ type SavedElevatorCamera = {
   readonly equipmentId: string;
   readonly revision: number;
   readonly configured: boolean;
+  readonly online: boolean | null;
   readonly source: SavedSource;
 };
 
@@ -33,6 +34,7 @@ const toSource = ({
   equipmentId,
   revision,
   configured,
+  online,
   source,
 }: SavedElevatorCamera): VideoSource => ({
   id: equipmentId,
@@ -40,6 +42,7 @@ const toSource = ({
   name: '',
   revision,
   configured,
+  online,
   ...sourceFields(source),
 });
 
@@ -54,6 +57,7 @@ export const camerasOf = (
         equipmentId: id,
         revision: 0,
         configured: false,
+        online: null,
         source: null,
       })),
     name,
@@ -81,6 +85,6 @@ export function useElevatorCameras() {
   return useQuery({
     ...elevatorCamerasQuery,
     enabled: !!session,
-    refetchInterval: 60_000,
+    refetchInterval: 20_000,
   });
 }

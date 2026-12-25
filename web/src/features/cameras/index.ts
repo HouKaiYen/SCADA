@@ -23,6 +23,7 @@ export {
   type CameraView,
   coveragePath,
   newCamera,
+  noVideo,
   pointAt,
   snapAngle,
   type VideoSource,

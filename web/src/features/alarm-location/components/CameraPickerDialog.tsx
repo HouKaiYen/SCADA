@@ -13,7 +13,7 @@ import { LocationPlan } from './LocationPlan';
 import './alarm-location.css';
 
 /**
- * 選擇警報位置畫面要列出的攝影機：每台附預覽畫面，照得到設備位置的標示「推薦」並排在前面，可自由勾選；
+ * 選擇警報位置畫面要列出的攝影機：每台可看影像，照得到設備位置的標示「推薦」並排在前面，可自由勾選；
  * 指到某台時在平面圖上標示。
  * 攝影機本身在「圖控 › 監視」設定，提供前往連結。
  */
@@ -33,6 +33,7 @@ export function CameraPickerDialog({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [highlighted, setHighlighted] = useState<string>();
+  const [watching, setWatching] = useState<string>();
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
@@ -139,8 +140,20 @@ export function CameraPickerDialog({
                       </small>
                     )}
                   </label>
-                  {/* 預覽畫面，方便判斷要選哪台 */}
-                  <CameraFeed camera={camera} />
+                  {/* 一次只播放一台，避免同時連到整頁的攝影機 */}
+                  {watching === camera.id && <CameraFeed camera={camera} />}
+                  <button
+                    type="button"
+                    aria-expanded={watching === camera.id}
+                    disabled={!camera.configured}
+                    onClick={() =>
+                      setWatching(
+                        watching === camera.id ? undefined : camera.id,
+                      )
+                    }
+                  >
+                    {watching === camera.id ? '關閉影像' : '看影像'}
+                  </button>
                 </li>
               ))}
             </ul>

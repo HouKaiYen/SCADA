@@ -69,13 +69,15 @@ pwsh -File tools/deployment/Register-ScadaProxyStartup.ps1 -CaddyExecutable C:\S
 
 建立警報規則時，將圖控路徑填成 `/events/<攝影機代號>` 以關聯已配置的攝影機。警報清單會依每筆事件開啟獨立頁面。播放器隨 Web 資源離線發佈，HLS.js 授權隨 Windows 輸出保留於 `Licenses/HLS.js-LICENSE.txt`。
 
-SCADA 使用 `CameraVideo__Streams__<攝影機代號>` 對應 MediaMTX 的 HLS 路徑名稱，例如以 `CameraVideo__Streams__lobby=entrance` 提供 `/api/cameras/lobby/index.m3u8`。SCADA 只會連到本機回環位址，預設使用 8888 埠。可用 `CameraVideo__LocalHlsPort` 指定其他本機埠。MediaMTX 的 HLS 端點須綁定本機回環，使用一般 fMP4 HLS 並輸出同一路徑下的相對資源。遠端用戶透過 SCADA 的 HTTPS 入口登入並取得影像。
+攝影機與車廂監視器的來源由工程人員在「圖控」設定。SCADA 把設定加密存在資料庫，並透過只綁定本機的 MediaMTX 控制介面（預設 9997 埠，`CameraVideo__LocalApiPort`）建立 `scada-` 開頭的路徑；MediaMTX 重新啟動或設定變更後會自動恢復，其他路徑不受影響。錄影軟體與 SCADA 裝在同一台主機時，設定 `CameraVideo__AllowLocalSources=true` 才能使用本機位址，預設拒絕。加密金鑰可用 `DataProtection__KeysPath` 指定服務帳號專用目錄；金鑰遺失時需重新輸入攝影機密碼。
 
-攝影機 RTSP 帳密須由部署端透過受保護的設定交給 MediaMTX。使用專用的唯讀攝影機帳號，限制 MediaMTX 設定與程序日誌的存取。完整 RTSP URL 屬於秘密，不可寫入 Git、SCADA 串流對照或散布包；URL 編碼不會加密帳密。攝影機支援時可使用 RTSPS 並驗證攝影機憑證。
+仍可用主機設定提供固定代號：SCADA 使用 `CameraVideo__Streams__<攝影機代號>` 對應 MediaMTX 的 HLS 路徑名稱，例如以 `CameraVideo__Streams__lobby=entrance` 提供 `/api/cameras/lobby/index.m3u8`。SCADA 只會連到本機回環位址，預設使用 8888 埠。可用 `CameraVideo__LocalHlsPort` 指定其他本機埠。MediaMTX 的 HLS 端點須綁定本機回環，使用一般 fMP4 HLS 並輸出同一路徑下的相對資源。遠端用戶透過 SCADA 的 HTTPS 入口登入並取得影像。
 
-MediaMTX 的 HLS 入口必須要求專用的 `scada-relay` 帳號。移除預設匿名讀取權限，僅允許本機回環上的中繼帳號讀取核准的攝影機路徑。把同一份獨立中繼密碼透過受保護的服務設定提供給 MediaMTX 和 SCADA 的 `CameraVideo__RelayPassword`，缺少有效密碼時 SCADA 會拒絕轉發。停用不使用的 MediaMTX 輸出與管理介面，並由設備網段 ACL 限制攝影機或 NVR 的 RTSP 入口只能由核准的中繼主機存取。配置後驗證直接連入 MediaMTX 或攝影機的非中繼端均無法播放。
+以固定代號提供的攝影機，RTSP 帳密須由部署端透過受保護的設定交給 MediaMTX。使用專用的唯讀攝影機帳號，限制 MediaMTX 設定與程序日誌的存取。完整 RTSP URL 屬於秘密，不可寫入 Git、SCADA 串流對照或散布包；URL 編碼不會加密帳密。攝影機支援時可使用 RTSPS 並驗證攝影機憑證。
 
-離線包內的 `mediamtx/mediamtx.template.yml` 已設定本機 HLS、fMP4 和停用其他監聽服務。使用 MediaMTX 啟動環境的 `MTX_AUTHINTERNALUSERS_0_PASS` 傳入中繼密碼，將 `MTX_AUTHINTERNALUSERS_0_PERMISSIONS_0_PATH` 設為核准的串流路徑，例如 `entrance`。用 `MTX_PATHS_ENTRANCE_SOURCE` 提供 RTSP 來源，再由 SCADA 的 `CameraVideo__Streams__lobby` 指向 `entrance`。多部攝影機可由部署設定為中繼帳號加入多個明列的路徑權限。實際啟動前可先執行 `mediamtx.exe --validate-conf=mediamtx.template.yml` 檢查設定。[MediaMTX 設定參考](https://mediamtx.org/docs/references/configuration-file)
+MediaMTX 的 HLS 入口必須要求專用的 `scada-relay` 帳號。移除預設匿名讀取權限，僅允許本機回環上的中繼帳號讀取攝影機路徑與使用控制介面。把同一份獨立中繼密碼透過受保護的服務設定提供給 MediaMTX 和 SCADA 的 `CameraVideo__RelayPassword`，缺少有效密碼時 SCADA 會拒絕轉發。停用不使用的 MediaMTX 輸出，控制介面只能綁定本機回環，並由設備網段 ACL 限制攝影機或 NVR 的 RTSP 入口只能由核准的中繼主機存取。配置後驗證直接連入 MediaMTX 或攝影機的非中繼端均無法播放。
+
+離線包內的 `mediamtx/mediamtx.template.yml` 已設定本機 HLS、fMP4、本機控制介面，並停用其他監聽服務。使用 MediaMTX 啟動環境的 `MTX_AUTHINTERNALUSERS_0_PASS` 傳入中繼密碼。需要固定代號時，用 `MTX_PATHS_ENTRANCE_SOURCE` 提供 RTSP 來源，再由 SCADA 的 `CameraVideo__Streams__lobby` 指向 `entrance`。實際啟動前可先執行 `mediamtx.exe --validate-conf=mediamtx.template.yml` 檢查設定。[MediaMTX 設定參考](https://mediamtx.org/docs/references/configuration-file)
 
 本機整合測試使用 FFmpeg 產生測試圖案，透過受控的回環 RTSP 來源驗證 MediaMTX 轉發、SCADA 授權、fMP4 影像和斷線回應。將 `SCADA_BDD_SERVER_EXE`、`SCADA_MEDIAMTX_EXE`、`SCADA_FFMPEG_EXE` 設成各自的執行檔路徑，將 `ConnectionStrings__Scada` 指向新的隔離資料庫，再執行 `node web/tests/api/camera-mediamtx.mjs`。FFmpeg 只用於測試。
 

@@ -7,13 +7,17 @@ namespace Scada.Server.Modules.Cameras;
 internal sealed record CameraInput(int Revision, Guid? PageId, string? Name, double? X, double? Y, double? Bearing,
     double? FieldOfView, VideoSourceInput? Source);
 
-/// <summary>Source 只給工程人員；監控使用者只知道是否已設定來源。</summary>
+/// <summary>
+/// Source 只給工程人員；監控使用者只知道是否已設定來源。Online 為攝影機是否連得上，尚未檢查或無法判斷時為 null。
+/// </summary>
 internal sealed record CameraView(Guid Id, int Revision, Guid PageId, int Number, string Name, double X, double Y,
-    double Bearing, double FieldOfView, bool Configured, VideoSourceView? Source);
+    double Bearing, double FieldOfView, bool Configured, bool? Online, VideoSourceView? Source);
 
 /// <summary>監視頁面的攝影機。</summary>
-internal sealed class CameraService(ScadaDbContext database, CameraSecrets secrets)
+internal sealed class CameraService(ScadaDbContext database, CameraSecrets secrets, CameraVideoOptions options,
+    CameraRelaySignal signal, CameraReachability reachability)
 {
+    public const string Subsystem = "surveillance";
     private const int MaxName = 80;
     private const int MaxPerPage = 200;
 
@@ -69,9 +73,13 @@ internal sealed class CameraService(ScadaDbContext database, CameraSecrets secre
         (camera.Bearing, camera.FieldOfView) = (input.Bearing!.Value, input.FieldOfView!.Value);
         camera.Source.Apply(input.Source!, secrets);
         camera.Revision = input.Revision + 1;
-        return await DatabaseWrites.TrySaveAsync(database, token)
-            ? OperationResult.Completed(View(camera, true))
-            : OperationResult.Conflict;
+        if (!await DatabaseWrites.TrySaveAsync(database, token))
+        {
+            return OperationResult.Conflict;
+        }
+
+        signal.Changed();
+        return OperationResult.Completed(View(camera, true));
     }
 
     public async Task<OperationResult> DeleteAsync(Guid id, int revision, CancellationToken token)
@@ -88,10 +96,16 @@ internal sealed class CameraService(ScadaDbContext database, CameraSecrets secre
         }
 
         database.Remove(camera);
-        return await DatabaseWrites.TrySaveAsync(database, token) ? OperationResult.Applied : OperationResult.Conflict;
+        if (!await DatabaseWrites.TrySaveAsync(database, token))
+        {
+            return OperationResult.Conflict;
+        }
+
+        signal.Changed();
+        return OperationResult.Applied;
     }
 
-    private static ValidationFailure Check(Guid id, CameraInput input)
+    private ValidationFailure Check(Guid id, CameraInput input)
     {
         ValidationFailure failure = new();
         if (id == Guid.Empty || input.Revision < 0)
@@ -124,13 +138,14 @@ internal sealed class CameraService(ScadaDbContext database, CameraSecrets secre
             failure.Add("fieldOfView", "視角須為 15–150 度");
         }
 
-        VideoSource.Check(input.Source, failure);
+        VideoSource.Check(input.Source, options, failure);
         return failure;
     }
 
-    private static CameraView View(Camera camera, bool withSource)
+    private CameraView View(Camera camera, bool withSource)
     {
         return new CameraView(camera.Id, camera.Revision, camera.PageId, camera.Number, camera.Name, camera.X, camera.Y,
-            camera.Bearing, camera.FieldOfView, camera.Source.Url is not null, withSource ? camera.Source.View() : null);
+            camera.Bearing, camera.FieldOfView, camera.Source.Url is not null,
+            reachability.Of(camera.Id), withSource ? camera.Source.View() : null);
     }
 }

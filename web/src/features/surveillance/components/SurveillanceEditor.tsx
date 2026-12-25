@@ -10,6 +10,7 @@ import {
   type Camera,
   camerasQuery,
   newCamera,
+  noVideo,
   saveCameras,
   StreamSourceFields,
   useSourceDraft,
@@ -117,9 +118,7 @@ function CameraEditor({
                     onClick={() => setSelectedId(camera.id)}
                   >
                     <span>{camera.name}</span>
-                    <small>
-                      {camera.configured ? camera.code : '未設定來源'}
-                    </small>
+                    <small>{noVideo(camera) ?? camera.code}</small>
                   </button>
                 </li>
               ))}

@@ -132,6 +132,8 @@ const operationNames: Record<string, string> = {
   'alarm.reactions.save': '警報反應儲存',
   'camera.save': '攝影機儲存',
   'camera.delete': '攝影機刪除',
+  'camera.preview': '影像來源預覽',
+  'camera.preview-close': '影像來源預覽關閉',
   'camera.elevator-save': '車廂監視器儲存',
   'energy.demand-shedding-settings': '需量卸載設定儲存',
   'energy.demand-shedding-enable': '啟用需量卸載',

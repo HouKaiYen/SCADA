@@ -51,4 +51,31 @@ public sealed class VideoAddressTests
         Assert.Equal(new VideoAddress("rtsp://192.168.30.11/a@b", null, null),
             VideoAddress.Split("rtsp://192.168.30.11/a@b"));
     }
+
+    [Fact]
+    public void LocalAddressesNeedTheHostSetting()
+    {
+        Assert.Null(VideoAddress.Problem("rtsp://127.0.0.1:8554/a", allowLocal: true));
+        Assert.Contains("IP", VideoAddress.Problem("rtsp://127.0.1/a", allowLocal: true), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("rtsp://admin:p%40ss@192.168.30.11/s1", "192.168.30.11", 554)]
+    [InlineData("rtsps://nvr.local/s1", "nvr.local", 322)]
+    [InlineData("rtmp://192.168.30.12:1936/live", "192.168.30.12", 1936)]
+    [InlineData("https://nvr.local/a.m3u8", "nvr.local", 443)]
+    public void KnowsWhereToConnect(string url, string host, int port)
+    {
+        Assert.Equal((host, port), VideoAddress.TcpTarget(url));
+        Assert.Null(VideoAddress.TcpTarget("srt://192.168.30.13:8890"));
+    }
+
+    [Fact]
+    public void CredentialsAreEscapedForTheRelay()
+    {
+        Assert.Equal("rtsp://admin:p%40ss%23@192.168.30.11/s1",
+            VideoAddress.WithCredentials("rtsp://192.168.30.11/s1", "admin", "p@ss#"));
+        Assert.Equal("rtsp://admin@192.168.30.11/s1", VideoAddress.WithCredentials("rtsp://192.168.30.11/s1", "admin", null));
+        Assert.Equal("srt://192.168.30.13:8890", VideoAddress.WithCredentials("srt://192.168.30.13:8890", "admin", "x"));
+    }
 }

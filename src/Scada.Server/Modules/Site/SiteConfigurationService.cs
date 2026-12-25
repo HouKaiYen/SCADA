@@ -188,7 +188,7 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, TimeProv
         Guid[] filmed = await database.Set<Camera>().Select(camera => camera.PageId).Distinct().ToArrayAsync(token);
         return [.. drawn.Where(page => !wanted.Contains((page.SubsystemId, page.PageId)))
             .Union(filmed.Where(page => !remaining.Contains(page))
-                .Select(page => new { SubsystemId = "surveillance", PageId = page }))
+                .Select(page => new { SubsystemId = CameraService.Subsystem, PageId = page }))
             .OrderBy(page => Array.IndexOf(SubsystemIds, page.SubsystemId)).ThenBy(page => pages[page.PageId].Order)
             .Select(page => new RemovedLayout(page.SubsystemId, SubsystemNameOf(page.SubsystemId), page.PageId,
                 pages[page.PageId].Name))];

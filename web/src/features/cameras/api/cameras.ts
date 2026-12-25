@@ -22,6 +22,7 @@ type SavedCamera = Pick<
   | 'bearing'
   | 'fieldOfView'
   | 'configured'
+  | 'online'
 > & { readonly source: SavedSource };
 
 export const sourceFields = (source: SavedSource) => ({

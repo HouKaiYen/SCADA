@@ -7,6 +7,7 @@ import {
 } from '@/shared/floor-plan';
 import {
   coveragePath,
+  noVideo,
   pointAt,
   type Camera,
   type CameraView,
@@ -90,7 +91,7 @@ export function CameraPlan({
             <g
               key={camera.id}
               data-selected={camera.id === selectedId}
-              data-offline={!camera.configured}
+              data-offline={noVideo(camera) !== undefined}
             >
               <path d={coveragePath(center, range, camera)} />
               <line x1={center.x} y1={center.y} x2={tip.x} y2={tip.y} />
@@ -120,9 +121,11 @@ export function CameraPlan({
           <button
             type="button"
             className="status-marker floor-marker__button camera-plan__marker"
-            aria-label={`${camera.name} ${camera.code}${camera.configured ? '' : '，未設定來源'}`}
+            aria-label={[camera.name, camera.code, noVideo(camera)]
+              .filter(Boolean)
+              .join(' ')}
             aria-pressed={camera.id === selectedId}
-            data-offline={!camera.configured || undefined}
+            data-offline={noVideo(camera) !== undefined || undefined}
             {...drag.handlers(camera)}
             onClick={(event) => {
               if (!drag.consumeClick(event)) onSelect(camera);
