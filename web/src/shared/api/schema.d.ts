@@ -6129,6 +6129,7 @@ export interface components {
       /** Format: int32 */
       coilBlock: null | number | string;
       equipment: null | components['schemas']['ImportEquipment'][];
+      bacnet?: null | components['schemas']['ImportBacnetDevice'];
     };
     DimmerInput: {
       mode: null | string;
@@ -6217,6 +6218,14 @@ export interface components {
     };
     /** Format: binary */
     IFormFile: string;
+    ImportBacnetDevice: {
+      /** Format: uuid */
+      id: null | string;
+      host: null | string;
+      /** Format: int32 */
+      port: null | number | string;
+      name: null | string;
+    };
     ImportConnection: {
       /** Format: uuid */
       id: null | string;

@@ -18,21 +18,8 @@ type Preview = {
   readonly problems: readonly { readonly message: string }[];
 };
 
-/** 把預覽依設定檔展開成匯入 API 的內容；只支援 Modbus。 */
-function importBody(
-  plan: ImportPlan,
-  connections: readonly ModbusConnection[],
-  data: EquipmentData,
-) {
-  const { row, connection, module } = plan;
-  // 沿用前端展開迴路的結果，取出本次新增的設備、點位與其位址
-  const result = applyDeviceImport([plan], connections, data, () =>
-    crypto.randomUUID(),
-  );
-  const known = new Set(data.equipment.map(({ id }) => id));
-  const addresses = new Map(
-    result.data.addresses.map((address) => [address.id, address]),
-  );
+/** 連線與模組：既有的只填 id。 */
+function modbusTarget({ row, connection, module }: ImportPlan) {
   return {
     connection:
       connection?.kind === 'existing'
@@ -47,6 +34,43 @@ function importBody(
           },
     registerBlock: row.template.registerBlock,
     coilBlock: row.template.coilBlock,
+  };
+}
+
+/** BACnet 設備：既有的只填 id，新設備的名稱沿用展開時取的名稱。 */
+function bacnetTarget(
+  { row, module }: ImportPlan,
+  data: EquipmentData,
+  expanded: EquipmentData,
+) {
+  if (module.kind === 'existing') return { id: module.id };
+  const known = new Set(data.modules.map(({ id }) => id));
+  return {
+    host: row.host,
+    port: row.port,
+    name: expanded.modules.find(({ id }) => !known.has(id))!.name,
+  };
+}
+
+/** 把預覽依設定檔展開成匯入 API 的內容。 */
+function importBody(
+  plan: ImportPlan,
+  connections: readonly ModbusConnection[],
+  data: EquipmentData,
+) {
+  const { row } = plan;
+  // 沿用前端展開迴路的結果，取出本次新增的設備、點位與其位址
+  const result = applyDeviceImport([plan], connections, data, () =>
+    crypto.randomUUID(),
+  );
+  const known = new Set(data.equipment.map(({ id }) => id));
+  const addresses = new Map(
+    result.data.addresses.map((address) => [address.id, address]),
+  );
+  return {
+    ...(row.template.protocol === 'bacnet'
+      ? { bacnet: bacnetTarget(plan, data, result.data) }
+      : modbusTarget(plan)),
     equipment: result.data.equipment
       .filter(({ id }) => !known.has(id))
       .map((item) => ({

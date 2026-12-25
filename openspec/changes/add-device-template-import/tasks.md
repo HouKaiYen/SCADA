@@ -12,11 +12,12 @@
 
 ## 3. 匯入 API
 
-- [x] 3.1 `POST /api/acquisition/device-imports`（建立預覽）與 `PATCH /api/acquisition/device-imports/{id}`（`{status: "applied"}` 套用）：套用時單一交易建立連線、模組（帶區塊大小）、位址、設備與點位並發布，沿用既有驗證，失敗整批回滾並回傳全部問題；稽核。新增 `web/tests/api/device-import.mjs` 驗證規格「匯入設備」情境、操作員 403、匯入失敗時資料不變。BACnet 匯入待 `add-bacnet-objects` 4.1；點位額度檢查延後。
+- [x] 3.1 `POST /api/acquisition/device-imports`（建立預覽）與 `PATCH /api/acquisition/device-imports/{id}`（`{status: "applied"}` 套用）：套用時單一交易建立連線、模組（帶區塊大小）、位址、設備與點位並發布，沿用既有驗證，失敗整批回滾並回傳全部問題；稽核。新增 `web/tests/api/device-import.mjs` 驗證規格「匯入設備」情境、操作員 403、匯入失敗時資料不變。BACnet 匯入見 3.2；點位額度檢查延後。
+- [x] 3.2 匯入 API 與 ② 匯入支援 BACnet/IP 型號（新設備或沿用既有設備、補齊物件）。擴充 `web/tests/api/device-import.mjs`（以 BACnet 假設備匯入兩迴路型號並讀到值；主機與埠重複、物件已被使用、類型不正確時全部列出且不留資料）、`device-import-source.test.ts`，新增 `DeviceImportDialog.test.tsx`。
 
 ## 4. 串接與驗收
 
-- [ ] 4.1 ② 匯入改接 API，介面不變；在瀏覽器以模擬從站匯入三迴路電表並在能源管理看到三張卡片的讀值。（程式已完成：匯入對話框改接 API、BACnet 顯示尚未支援；尚缺瀏覽器驗收。）
+- [ ] 4.1 ② 匯入改接 API，介面不變；在瀏覽器以模擬從站匯入三迴路電表並在能源管理看到三張卡片的讀值。（程式已完成：匯入對話框改接 API；尚缺瀏覽器驗收。）
 - [ ] 4.2 執行 web 的 lint、typecheck、test、format、build、test:bdd 與 `dotnet build SCADA.slnx`、`dotnet test`、`openspec validate --all --strict`，全數通過。
 
 ## Workflow follow-up
