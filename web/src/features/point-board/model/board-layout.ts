@@ -1,5 +1,6 @@
 import { columnsOf, overlaps, rectOf } from './board-grid';
 import type { BoardSection, GridRect, PointBoard } from './point-board';
+import { narrowOrder } from './narrow-order';
 
 /** 整頁格線：固定欄數與列高，與 CSS 的 --page-row、--page-gap 一致 */
 export const pageColumns = 24;
@@ -81,6 +82,11 @@ export function sectionStyle(section: BoardSection) {
     ? {
         gridColumn: `${rect.x} / span ${rect.w}`,
         gridRow: `${rect.y} / span ${rect.h}`,
+        order: narrowOrder(rect),
       }
-    : { gridColumn: `span ${rect.w}`, gridRow: `span ${rect.h}` };
+    : {
+        gridColumn: `span ${rect.w}`,
+        gridRow: `span ${rect.h}`,
+        order: narrowOrder(rect),
+      };
 }

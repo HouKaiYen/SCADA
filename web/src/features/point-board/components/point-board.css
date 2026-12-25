@@ -408,6 +408,18 @@ button.board-tile__body {
     grid-row: auto !important;
     overflow: visible;
   }
+  /* 監控：格子保留看得到名稱的寬度並自動換行，卡片佔整列 */
+  .board-grid:not([data-editing]) {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    grid-auto-rows: minmax(76px, auto);
+  }
+  .board-grid:not([data-editing]) > .board-tile {
+    grid-column: auto !important;
+    grid-row: auto !important;
+  }
+  .board-grid:not([data-editing]) > .board-tile[data-display='card'] {
+    grid-column: 1 / -1 !important;
+  }
 }
 
 /* 警報跳到 */

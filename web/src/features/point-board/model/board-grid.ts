@@ -6,6 +6,7 @@ import {
   type PointBoard,
   type TileDisplay,
 } from './point-board';
+import { narrowOrder } from './narrow-order';
 
 export const defaultColumns = 12;
 export const defaultDisplay: TileDisplay = 'status';
@@ -132,8 +133,13 @@ export function gridStyle(section: BoardSection, item: BoardItem) {
     ? {
         gridColumn: `${rect.x} / span ${rect.w}`,
         gridRow: `${rect.y} / span ${rect.h}`,
+        order: narrowOrder(rect),
       }
-    : { gridColumn: `span ${rect.w}`, gridRow: `span ${rect.h}` };
+    : {
+        gridColumn: `span ${rect.w}`,
+        gridRow: `span ${rect.h}`,
+        order: narrowOrder(rect),
+      };
 }
 
 /** 清除位置，改由格線自動排入。 */
