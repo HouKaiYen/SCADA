@@ -104,3 +104,15 @@ describe('多位元組合的未定義組合', () => {
     expect(shown?.state).toBeUndefined();
   });
 });
+
+it.each([
+  ['bit', 'DI'],
+  ['registerBit', 'DI'],
+  ['uint16', 'AI'],
+])('操作員沒有通訊位址時依解碼方式標示訊號型別（%s 為 %s）', (kind, signal) => {
+  const data = dataOf([
+    point({ addressId: '', decode: { kind } as unknown as Point['decode'] }),
+  ]);
+  const device = preview({ ...data, addresses: [] });
+  expect(device.points[0]!.signal).toBe(signal);
+});

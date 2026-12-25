@@ -70,9 +70,11 @@ const numericReading = (value: number | string | undefined) =>
 function signalOf(point: Point, data: EquipmentData): SignalType {
   const address = data.addresses.find((item) => item.id === point.addressId);
   if (multiStates(point)) return 'MultiState';
-  const write = point.writable && address && canWrite(address.area);
-  if (address && isBitArea(address.area)) return write ? 'DO' : 'DI';
-  if (point.decode.kind === 'registerBit') return write ? 'DO' : 'DI';
+  // 監控快照不提供通訊位址，依解碼方式與讀寫設定判斷
+  const write = point.writable && (!address || canWrite(address.area));
+  const bit =
+    point.decode.kind === 'bit' || point.decode.kind === 'registerBit';
+  if (bit || (address && isBitArea(address.area))) return write ? 'DO' : 'DI';
   return write ? 'AO' : 'AI';
 }
 
