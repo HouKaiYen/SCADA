@@ -24,7 +24,6 @@ export { EditLockNotice } from './components/EditLockNotice';
 export { useEditClaim, useEditLocks } from './api/edit-locks';
 export { takeOverEditLock } from './api/edit-locks-source';
 export { rejectedText, useSyncStatus } from './api/use-sync-status';
-export { loadSamplingDefaults } from './api/sampling-defaults-store';
 export { AddressCheck } from './components/AddressCheck';
 export { LightingSlots } from './components/LightingSlots';
 export {

@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type {
   EquipmentData,
@@ -7,13 +8,14 @@ import type {
 import {
   changeProblem,
   cleanHistory,
+  defaultSampling,
   effectiveSampling,
   formatPeriod,
   maxPeriodSec,
   minPeriodSec,
   periodProblem,
 } from '@/features/equipment/model/history-sampling';
-import { loadSamplingDefaults } from '@/features/equipment/api/sampling-defaults-store';
+import { samplingDefaultsQuery } from '@/features/equipment/api/sampling-defaults';
 import '../history-sampling.css';
 
 /** 點位的歷史儲存：沿用案場預設，或自訂儲存週期與數值變化門檻。 */
@@ -26,7 +28,7 @@ export function PointHistoryFields({
   data: EquipmentData;
   onChange: (next: EquipmentData) => void;
 }) {
-  const defaults = loadSamplingDefaults();
+  const defaults = useQuery(samplingDefaultsQuery).data ?? defaultSampling;
   const current = effectiveSampling(defaults, point.history);
   // 輸入中的文字；通過檢查才寫入點位
   const [period, setPeriod] = useState(String(current.periodSec));

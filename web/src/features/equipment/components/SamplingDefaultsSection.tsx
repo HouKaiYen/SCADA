@@ -1,4 +1,7 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { ConflictError, saveFailure } from '@/shared/api';
+import { LoadError, LoadingBlock } from '@/shared/ui';
 import type { Point } from '../model/equipment';
 import {
   changeProblem,
@@ -10,22 +13,54 @@ import {
   periodProblem,
   type SamplingDefaults,
 } from '../model/history-sampling';
-import { saveSamplingDefaults } from '../api/sampling-defaults-store';
+import {
+  samplingDefaultsQuery,
+  saveSamplingDefaults,
+  type SavedSamplingDefaults,
+} from '../api/sampling-defaults';
 import './history-sampling.css';
 
 /** 案場預設的歷史儲存週期；點位未自訂時沿用，並顯示預估資料量。 */
 export function SamplingDefaultsSection({
   points,
-  saved,
-  onSaved,
 }: {
   points: readonly Point[];
-  saved: SamplingDefaults;
-  onSaved: (value: SamplingDefaults) => void;
 }) {
-  const [period, setPeriod] = useState(String(saved.periodSec));
-  const [change, setChange] = useState(String(saved.changeBy));
+  const saved = useQuery(samplingDefaultsQuery);
+  if (saved.data) return <Editor points={points} saved={saved.data} />;
+  return saved.isError ? (
+    <LoadError
+      what="歷史儲存預設"
+      error={saved.error}
+      onRetry={() => void saved.refetch()}
+    />
+  ) : (
+    <LoadingBlock what="歷史儲存預設" minHeight={40} />
+  );
+}
+
+function Editor({
+  points,
+  saved,
+}: {
+  points: readonly Point[];
+  saved: SavedSamplingDefaults;
+}) {
+  const client = useQueryClient();
+  // 尚未儲存的輸入；沒有修改時跟著伺服器
+  const [edited, setEdited] = useState<{ period?: string; change?: string }>(
+    {},
+  );
+  const period = edited.period ?? String(saved.periodSec);
+  const change = edited.change ?? String(saved.changeBy);
   const [notice, setNotice] = useState('');
+  const [problem, setProblem] = useState('');
+  const [saving, setSaving] = useState(false);
+  const input = (patch: typeof edited) => {
+    setEdited({ ...edited, ...patch });
+    setNotice('');
+    setProblem('');
+  };
   const periodError = periodProblem(Number(period));
   const changeError = changeProblem(Number(change));
   const draft: SamplingDefaults = {
@@ -35,6 +70,23 @@ export function SamplingDefaultsSection({
   const valid = periodError === undefined && changeError === undefined;
   const dirty =
     draft.periodSec !== saved.periodSec || draft.changeBy !== saved.changeBy;
+
+  async function save() {
+    setSaving(true);
+    let keep = false;
+    try {
+      await saveSamplingDefaults({ ...draft, revision: saved.revision });
+      setNotice('已儲存案場預設。');
+    } catch (error) {
+      setProblem(saveFailure(error));
+      // 他人已修改時改顯示最新內容；其他原因保留輸入，修正後可再儲存
+      keep = !(error instanceof ConflictError);
+    }
+    await client.invalidateQueries(samplingDefaultsQuery);
+    if (!keep) setEdited({});
+    setSaving(false);
+  }
+
   const rows = valid ? dailyRows(points, draft) : undefined;
 
   return (
@@ -53,8 +105,7 @@ export function SamplingDefaultsSection({
             step={1}
             value={period}
             onChange={(event) => {
-              setPeriod(event.target.value);
-              setNotice('');
+              input({ period: event.target.value });
             }}
           />
           秒{!periodError && `（每 ${formatPeriod(Number(period))}）`}
@@ -67,8 +118,7 @@ export function SamplingDefaultsSection({
             step="any"
             value={change}
             onChange={(event) => {
-              setChange(event.target.value);
-              setNotice('');
+              input({ change: event.target.value });
             }}
           />
           （各點位的單位；0 為不依變化儲存）
@@ -102,12 +152,8 @@ export function SamplingDefaultsSection({
           <button
             type="button"
             className="primary"
-            disabled={!valid || !dirty}
-            onClick={() => {
-              saveSamplingDefaults(draft);
-              onSaved(draft);
-              setNotice('已儲存案場預設。');
-            }}
+            disabled={!valid || !dirty || saving}
+            onClick={() => void save()}
           >
             儲存預設
           </button>
@@ -115,13 +161,14 @@ export function SamplingDefaultsSection({
             type="button"
             disabled={!dirty}
             onClick={() => {
-              setPeriod(String(saved.periodSec));
-              setChange(String(saved.changeBy));
+              setEdited({});
               setNotice('');
+              setProblem('');
             }}
           >
             還原
           </button>
+          {problem && <p role="alert">{problem}</p>}
           <output aria-live="polite">
             {dirty ? '有未儲存的變更。' : notice}
           </output>
