@@ -21,6 +21,8 @@ internal sealed class PointSampleConfiguration : IEntityTypeConfiguration<PointS
             .HasComment("取樣值；品質不是 good 時為空");
         entity.Property(item => item.Quality).HasColumnName("quality")
             .HasComment("資料品質：good 正常、communicationLost 通訊中斷、indeterminate 無法判定、disabled 已停用");
+        entity.Property(item => item.CurrentOnly).HasColumnName("current_only").HasDefaultValue(false)
+            .HasComment("僅供目前值：水電表未達儲存週期或變化門檻的讀值，下一筆寫入時刪除");
         entity.HasOne<Point>().WithMany().HasForeignKey(item => item.PointId)
             .OnDelete(DeleteBehavior.NoAction).HasConstraintName("scada_point_samples_point_id_fkey");
         entity.ToTable(table => table.HasComment("點位取樣歷史"));

@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
+using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Acquisition.Modbus;
@@ -417,7 +418,8 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         }
         if (point.Icon is { Length: 0 or > 64 } || point.OffText is { Length: > 64 } || point.OnText is { Length: > 64 }
             || point.Unit is { Length: > 32 } || point.CodeRadix is not (null or 10 or 16)
-            || point.History is { PeriodSec: <= 0 } or { ChangeBy: <= 0 })
+            || point.History is { PeriodSec: < MeterSampling.MinPeriodSec or > MeterSampling.MaxPeriodSec }
+                or { ChangeBy: < 0 })
         {
             problems.Add(new Problem(id, "invalidSettings"));
         }
