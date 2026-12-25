@@ -18,6 +18,7 @@ async function verifyEnergySampling(client, url, administrator) {
   const set = value => [0, 1].forEach(address => slave.registers.set(address, value));
   const state = value => slave.registers.set(2, value);
   const counter = value => slave.registers.set(3, value);
+  const breaker = value => slave.registers.set(4, value);
   const values = all => all.map(row => row.value);
   const rows = async point => (await client.query(
     'SELECT value, quality, current_only FROM scada_point_samples WHERE point_id = $1 ORDER BY sampled_at', [point])).rows;
@@ -30,7 +31,7 @@ async function verifyEnergySampling(client, url, administrator) {
     await status(200, await send('PUT', '/api/meter-sampling-defaults',
       { revision: 0, periodSec: 3600, changeBy: 10 }));
     connection = await addConnection(client, slave.server.address().port, 500);
-    const module = await addModule(client, connection, 1, 'EP-IO', [0, 1, 2, 3]);
+    const module = await addModule(client, connection, 1, 'EP-IO', [0, 1, 2, 3, 4]);
     moduleId = module.id;
     const meter = await addEquipment('EP 電表');
     await enableSubsystem('lighting');
@@ -40,7 +41,7 @@ async function verifyEnergySampling(client, url, administrator) {
     await status(201, await send('POST', '/api/equipment',
       { id: lighting, name: 'EP 其他設備', subsystemId: 'lighting', pageId }));
     const point = { meter: crypto.randomUUID(), other: crypto.randomUUID(), bit: crypto.randomUUID(),
-      counter: crypto.randomUUID() };
+      counter: crypto.randomUUID(), breaker: crypto.randomUUID() };
     const input = (id, extra = {}, address = 0) => ({ id, name: '功率', addressId: module.points[address],
       decode: { mode: 'registers', format: 'uint16' }, ...extra });
     set(100);
@@ -50,7 +51,8 @@ async function verifyEnergySampling(client, url, administrator) {
     const alarm = { enabled: true, condition: 'above', threshold: 104, text: '功率偏高', level: 1 };
     const counterInput = input(point.counter, {}, 3);
     counterInput.name = '累計電量';
-    await status(200, await publish(meter, 0, [input(point.meter, { alarm }), counterInput]));
+    await status(200, await publish(meter, 0, [input(point.meter, { alarm }), counterInput,
+      { id: point.breaker, name: '開關', addressId: module.points[4], decode: { mode: 'registerBit', bit: 0 } }]));
     await ok(await send('PUT', `/api/meters/${meter}`,
       { revision: 0, kind: 'electric', points: [{ pointId: point.counter, item: 'energy' }] }));
     const otherAlarm = { ...alarm, text: '溫度偏高' };
@@ -60,6 +62,12 @@ async function verifyEnergySampling(client, url, administrator) {
     await latest(point.meter, 100);
     await latest(point.other, 100);
     await latest(point.bit, 0);
+    // 電表上的狀態點位：週期內的每次變化都留存
+    await latest(point.breaker, 0);
+    breaker(1);
+    await latest(point.breaker, 1);
+    breaker(0);
+    assert.deepEqual(kept(await latest(point.breaker, 0)), [0, 1, 0]);
     // 變化未超過門檻：即時值與警報照常更新，但不留存歷史
     set(105);
     let all = await latest(point.meter, 105);

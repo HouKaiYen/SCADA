@@ -84,6 +84,8 @@ internal sealed partial class SamplingWorker(
         List<PointSample> promoted = [];
         // 數值型的量測（暫存器、BACnet 類比物件與數值解碼點位）只在品質改變時留存；類型直接取自本輪載入的設定
         HashSet<Guid> measurements = [];
+        // 狀態點位（位元、代碼對照、位元組合）每次變化都留存，在水電表上也不套用週期與門檻
+        HashSet<Guid> states = [];
         IReadOnlyDictionary<Guid, TimeSpan> heartbeats = await ReliabilityService.HeartbeatIntervalsAsync(database, cancellationToken);
         // 可靠度綁定的點位每一筆（含心跳）都要留存：累計時數與缺口判斷依這些紀錄
         IReadOnlyDictionary<Guid, MeterHistory> meters = await MeterHistory.LoadAsync(database, heartbeats.Keys, cancellationToken);
@@ -208,10 +210,7 @@ internal sealed partial class SamplingWorker(
                 continue;
             }
 
-            if (rule.IsNumeric())
-            {
-                measurements.Add(target.Configuration.PointId);
-            }
+            (rule.IsNumeric() ? measurements : states).Add(target.Configuration.PointId);
 
             DecodedReading result = PointDecoder.Evaluate(rule, readings);
             // 多位元組合不可判定時值與品質可能不變，但組合位元或來源品質變了仍要記一筆，畫面才會更新
@@ -253,13 +252,14 @@ internal sealed partial class SamplingWorker(
         }
 
         // 值或品質改變（或心跳到期）時寫一筆作為目前值，另決定這筆是否留存為歷史：
-        // 水電表依儲存週期與門檻；其他數值點只在第一筆與品質改變時；狀態點位與可靠度綁定的點位每筆都留存
+        // 水電表的數值點依儲存週期與門檻；其他數值點只在第一筆與品質改變時；狀態點位與可靠度綁定的點位每筆都留存
         PointSample AddSample(Guid pointId, double? value, string quality, PointSample? previous,
             IReadOnlyDictionary<Guid, TimeSpan> intervals, bool changed = false, string? bits = null)
         {
             DateTime sampledAt = clock.GetUtcNow().UtcDateTime;
             sampledAt = sampledAt.AddTicks(-(sampledAt.Ticks % TimeSpan.TicksPerMicrosecond));
-            bool keep = meters.TryGetValue(pointId, out MeterHistory? meter)
+            MeterHistory? meter = states.Contains(pointId) ? null : meters.GetValueOrDefault(pointId);
+            bool keep = meter is not null
                 ? meter.Rule.Keeps(meter.Kept, value, quality, sampledAt)
                 : !measurements.Contains(pointId) || heartbeats.ContainsKey(pointId) || previous?.Quality != quality;
             bool unchanged = !changed && previous is not null && previous.Value == value && previous.Quality == quality
