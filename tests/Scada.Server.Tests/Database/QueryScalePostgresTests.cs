@@ -101,9 +101,10 @@ public sealed class QueryScalePostgresTests
                 Assert.Single(recorder.Commands, command => command.Contains("FROM scada_equipment_control_audit", StringComparison.Ordinal));
             }
 
-            OperationPage first = await log.ListAsync(new(start, null, null, null, null, null, null), null, 700, null, null, default);
-            OperationPage rest = await log.ListAsync(new(start, null, null, null, null, null, null),
-                OperationCursor.Parse(first.Next!), 700, null, null, default);
+            // 資料庫可能留有其他測試的紀錄，只看這裡建立的期間
+            OperationFilter period = new(start, start.AddDays(2), null, null, null, null, null);
+            OperationPage first = await log.ListAsync(period, null, 700, null, null, default);
+            OperationPage rest = await log.ListAsync(period, OperationCursor.Parse(first.Next!), 700, null, null, default);
             Assert.Null(rest.Next);
             Assert.Equal(1201, first.Items.Concat(rest.Items).Select(item => item.Id).Distinct().Count());
             // 只查連動開關時不必讀控制紀錄
