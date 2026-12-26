@@ -58,7 +58,7 @@ web/src/
 | 5 領域 | `graphics`（看板、版面、標記等核心）、`cameras`（攝影機畫面與串流來源）、`energy`、`control-targets`、`reliability`、`accounts`、`licensing` |
 | 4 警報 | `alarms`（警報處理；控制目標的目錄、圖控與點位總表都會引用警報） |
 | 3 設備 | `equipment`（含點位的警報設定、頁面配置、歷史儲存設定） |
-| 2 案場與通訊 | `site`、`communication` |
+| 2 案場與通訊 | `site`、`communication`、`record-export`（各紀錄頁共用的匯出） |
 | 1 基礎 | `auth`、`subsystems` |
 | 0 共用 | `shared/*` |
 
