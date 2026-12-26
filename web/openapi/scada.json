@@ -4760,6 +4760,14 @@
             }
           },
           {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "schema": {
@@ -4774,7 +4782,33 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PointHistorySample"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PointHistorySample"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PointHistorySample"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -4798,6 +4832,44 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/recorded-points": {
+      "get": {
+        "tags": [
+          "Acquisition"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecordedPoint"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecordedPoint"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecordedPoint"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -9406,6 +9478,37 @@
           }
         }
       },
+      "PointHistorySample": {
+        "required": [
+          "pointId",
+          "sampledAt",
+          "value",
+          "quality"
+        ],
+        "type": "object",
+        "properties": {
+          "pointId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sampledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "quality": {
+            "type": "string"
+          }
+        }
+      },
       "PointInput": {
         "required": [
           "id",
@@ -9816,6 +9919,43 @@
                 "$ref": "#/components/schemas/LightingInput"
               }
             ]
+          }
+        }
+      },
+      "RecordedPoint": {
+        "required": [
+          "id",
+          "name",
+          "unit",
+          "equipmentId",
+          "equipmentName",
+          "subsystemId",
+          "recording"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "equipmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "equipmentName": {
+            "type": "string"
+          },
+          "subsystemId": {
+            "type": "string"
+          },
+          "recording": {
+            "type": "boolean"
           }
         }
       },

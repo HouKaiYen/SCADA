@@ -9,8 +9,18 @@ namespace Scada.Server.Modules.Acquisition;
 [Controller]
 [Route("api")]
 [Authorize]
-internal sealed class AcquisitionController(AcquisitionService acquisition, RoleAccess access) : ControllerBase
+internal sealed class AcquisitionController(AcquisitionService acquisition, RecordedPoints recorded, RoleAccess access)
+    : ControllerBase
 {
+    /// <summary>可查詢歷史的數值點位，只列出帳號可查看的子系統。</summary>
+    [HttpGet("recorded-points")]
+    [AllowViewing]
+    [ProducesResponseType<IReadOnlyList<RecordedPoint>>(StatusCodes.Status200OK)]
+    public async Task<IResult> RecordedAsync(CancellationToken cancellationToken)
+    {
+        return Results.Ok(await recorded.ListAsync(await access.VisibleSubsystemsAsync(User, cancellationToken), cancellationToken));
+    }
+
     [HttpGet("points/{pointId:guid}/latest")]
     public async Task<IResult> LatestAsync([FromRoute] Guid pointId, CancellationToken cancellationToken)
     {
@@ -19,12 +29,15 @@ internal sealed class AcquisitionController(AcquisitionService acquisition, Role
             : Results.Forbid();
     }
 
+    /// <summary>點位保存的歷史，由舊到新；超過 limit 時取最新的幾筆，以最舊一筆的時間作為 before 接續載入。</summary>
     [HttpGet("points/{pointId:guid}/history")]
+    [AllowViewing]
+    [ProducesResponseType<PointHistorySample[]>(StatusCodes.Status200OK)]
     public async Task<IResult> HistoryAsync([FromRoute] Guid pointId, [FromQuery] DateTimeOffset? from,
-        [FromQuery] DateTimeOffset? to, [FromQuery] int? limit, CancellationToken cancellationToken)
+        [FromQuery] DateTimeOffset? to, [FromQuery] DateTimeOffset? before, [FromQuery] int? limit, CancellationToken cancellationToken)
     {
         return await access.CanViewPointAsync(User, pointId, cancellationToken)
-            ? await acquisition.HistoryAsync(pointId, from, to, limit, cancellationToken).ToHttpAsync()
+            ? await acquisition.HistoryAsync(pointId, from, to, before, limit, cancellationToken).ToHttpAsync()
             : Results.Forbid();
     }
 

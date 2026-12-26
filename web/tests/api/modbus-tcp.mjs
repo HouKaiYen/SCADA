@@ -89,7 +89,9 @@ export async function verifyModbusTcp(client, url, administrator) {
         assert.ok(applied);
         const retained = await (await fetch(urlForPoint + '/history', { headers })).json();
         assert.ok(retained.some(sample => sample.value === 100));
-        assert.ok(retained.some(sample => sample.value === 107));
+        // 沒有設定記錄的數值點位，新值只供目前值使用，不列入歷史
+        assert.ok(!retained.some(sample => sample.value === 107));
+        assert.equal((await (await fetch(urlForPoint + '/latest', { headers })).json()).value, 107);
         const changes = await (await fetch(urlForPoint + '/binding/changes', { headers })).json();
         assert.equal(changes.length, 1);
         assert.equal(changes[0].previousAddress, 'holdingRegister:0');

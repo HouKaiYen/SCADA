@@ -195,8 +195,21 @@ describe('分類顯示權限', () => {
     expect(canViewAudit({ canEngineer: false })).toBe(false);
     expect(canViewAudit(null)).toBe(false);
     expect(canViewAudit(undefined)).toBe(false);
-    expect(recordCategories(true)).toEqual(['operation', 'login', 'config']);
-    expect(recordCategories(false)).toEqual(['operation']);
+    expect(recordCategories({ canEngineer: true })).toEqual([
+      'operation',
+      'value',
+      'login',
+      'config',
+    ]);
+    expect(recordCategories({ canEngineer: false })).toEqual([
+      'operation',
+      'value',
+    ]);
+    // 免登入查看與身分未知時沒有數值歷史
+    expect(recordCategories({ canEngineer: false, visitor: true })).toEqual([
+      'operation',
+    ]);
+    expect(recordCategories(undefined)).toEqual(['operation']);
   });
 });
 

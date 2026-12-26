@@ -26,6 +26,7 @@ internal static class AcquisitionModule
         services.AddSingleton<Alarms.ISamplingProgress>(provider => provider.GetRequiredService<SamplingProgress>());
         services.AddHostedService<SamplingWorker>();
         services.AddScoped<AcquisitionService>();
+        services.AddScoped<RecordedPoints>();
         services.AddScoped<ModbusConfigurationService>();
         services.AddScoped<DeviceImportService>();
         services.AddScoped<DeviceImports>();

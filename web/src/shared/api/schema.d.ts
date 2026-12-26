@@ -4841,6 +4841,7 @@ export interface paths {
         query?: {
           from?: string;
           to?: string;
+          before?: string;
           limit?: number | string;
         };
         header?: never;
@@ -4856,7 +4857,11 @@ export interface paths {
           headers: {
             [name: string]: unknown;
           };
-          content?: never;
+          content: {
+            'text/plain': components['schemas']['PointHistorySample'][];
+            'application/json': components['schemas']['PointHistorySample'][];
+            'text/json': components['schemas']['PointHistorySample'][];
+          };
         };
       };
     };
@@ -4892,6 +4897,43 @@ export interface paths {
             [name: string]: unknown;
           };
           content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/recorded-points': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['RecordedPoint'][];
+            'application/json': components['schemas']['RecordedPoint'][];
+            'text/json': components['schemas']['RecordedPoint'][];
+          };
         };
       };
     };
@@ -7157,6 +7199,15 @@ export interface components {
       deviceId?: null | string;
       name?: null | string;
     };
+    PointHistorySample: {
+      /** Format: uuid */
+      pointId: string;
+      /** Format: date-time */
+      sampledAt: string;
+      /** Format: double */
+      value: null | number | string;
+      quality: string;
+    };
     PointInput: {
       /** Format: uuid */
       id: null | string;
@@ -7236,6 +7287,17 @@ export interface components {
       cardRows: null | string[][];
       points: null | components['schemas']['PointInput'][];
       lighting?: null | components['schemas']['LightingInput'];
+    };
+    RecordedPoint: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      unit: string;
+      /** Format: uuid */
+      equipmentId: string;
+      equipmentName: string;
+      subsystemId: string;
+      recording: boolean;
     };
     /** @enum {unknown} */
     RegisterFormat:

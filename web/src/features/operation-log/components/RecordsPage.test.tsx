@@ -117,16 +117,17 @@ describe('紀錄頁', () => {
     expect(requested.at(-1)).toContain('source=rule');
   });
 
-  it('操作員只有操作類，沒有分類切換', async () => {
+  it('操作員有操作與數值，沒有登入與設定變更', async () => {
     asRole(false);
     show();
     expect(await screen.findByRole('heading', { name: '紀錄' })).toBeTruthy();
     await screen.findByText(/\d+ 筆/);
+    expect(await screen.findByRole('tab', { name: '數值' })).toBeTruthy();
     expect(screen.queryByRole('tab', { name: '登入' })).toBeNull();
     expect(screen.queryByRole('tab', { name: '設定變更' })).toBeNull();
   });
 
-  it('工程人員看到三類；登入類列出動作、來源 IP 與瀏覽器簡稱', async () => {
+  it('工程人員另有登入與設定變更；登入類列出動作、來源 IP 與瀏覽器簡稱', async () => {
     asRole(true);
     server.use(
       audit([

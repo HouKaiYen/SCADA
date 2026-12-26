@@ -2,18 +2,18 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { sessionQuery } from '@/features/auth';
 import {
-  canViewAudit,
   categoryNames,
   recordCategories,
   type RecordCategory,
 } from '../model/audit-records';
 import { ConfigRecords, LoginRecords } from './AuditRecords';
 import { OperationLog } from './OperationLog';
+import { ValueRecords } from './ValueRecords';
 
-/** 紀錄頁：操作、登入、設定變更三類；登入與設定變更只有具稽核查閱權（工程人員）看得到。 */
+/** 紀錄頁：操作、數值、登入與設定變更；登入與設定變更只有工程人員看得到，免登入查看只有操作。 */
 export function RecordsPage() {
   const { data: session } = useQuery(sessionQuery);
-  const categories = recordCategories(canViewAudit(session));
+  const categories = recordCategories(session);
   const [picked, setPicked] = useState<RecordCategory>('operation');
   const category = categories.includes(picked) ? picked : 'operation';
 
@@ -36,6 +36,7 @@ export function RecordsPage() {
         </div>
       )}
       {category === 'operation' && <OperationLog />}
+      {category === 'value' && <ValueRecords />}
       {category === 'login' && <LoginRecords />}
       {category === 'config' && <ConfigRecords />}
     </section>

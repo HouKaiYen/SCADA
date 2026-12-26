@@ -25,10 +25,11 @@ const controlOperations: readonly string[] = [
   'control.group',
 ];
 
-export type RecordCategory = 'operation' | 'login' | 'config';
+export type RecordCategory = 'operation' | 'value' | 'login' | 'config';
 
 export const categoryNames: Record<RecordCategory, string> = {
   operation: '操作',
+  value: '數值',
   login: '登入',
   config: '設定變更',
 };
@@ -38,9 +39,18 @@ export const canViewAudit = (
   session: { readonly canEngineer: boolean } | null | undefined,
 ) => session?.canEngineer === true;
 
-/** 該身分看得到的分類；非工程人員只有「操作」。 */
-export const recordCategories = (audit: boolean): RecordCategory[] =>
-  audit ? ['operation', 'login', 'config'] : ['operation'];
+/** 該身分看得到的分類：登入與設定變更限工程人員，數值歷史需有帳號。 */
+export const recordCategories = (
+  session:
+    | { readonly canEngineer: boolean; readonly visitor?: boolean }
+    | null
+    | undefined,
+): RecordCategory[] => {
+  if (!session || session.visitor) return ['operation'];
+  return canViewAudit(session)
+    ? ['operation', 'value', 'login', 'config']
+    : ['operation', 'value'];
+};
 
 /** 稽核紀錄所屬分類；控制命令屬「操作」類，不列入登入與設定變更。 */
 export const categoryOf = (operation: string): RecordCategory | 'control' =>
