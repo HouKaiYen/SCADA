@@ -13,6 +13,7 @@ import { MemoryRouter } from 'react-router';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { sessionQuery } from '@/features/auth';
 import { createQueryClient } from '@/shared/api';
+import { captureDownloads } from '@/shared/test';
 import { refreshAlarms } from '../api/alarm-queries';
 import { AlarmHistory } from './AlarmHistory';
 
@@ -30,7 +31,7 @@ vi.mock('@/features/equipment', async (original) => ({
       { id: 'e2', name: '受信總機', subsystemId: 'fire' },
     ],
     points: [
-      { id: 'p1', equipmentId: 'e1', pointName: '送風溫度' },
+      { id: 'p1', equipmentId: 'e1', pointName: '送風溫度', unit: '°C' },
       { id: 'p2', equipmentId: 'e2', pointName: '火警' },
     ],
   }),
@@ -54,6 +55,18 @@ const entry = (index: number) => ({
 });
 
 const requests: URLSearchParams[] = [];
+const recorded: unknown[] = [];
+/** 只有第一筆有觸發點位，供匯出檢查 */
+const triggered = {
+  pointId: 'p1',
+  pointName: '送風溫度',
+  stateText: '過高',
+  triggerValue: 31.5,
+  recoveredAt: '2026-12-24T02:00:00Z',
+  acknowledgedAt: '2026-12-24T03:00:00Z',
+  acknowledgedBy: '王小明',
+  rule: '高溫停機',
+};
 let total = 3;
 /** 開啟頁面後新發生的警報數，排在最前面 */
 let added = 0;
@@ -64,16 +77,22 @@ const server = setupServer(
     const offset = Number(query.get('offset') ?? 0);
     const count = Math.min(Number(query.get('limit')), total + added - offset);
     return HttpResponse.json(
-      Array.from({ length: Math.max(0, count) }, (_, i) =>
-        entry(offset + i - added),
-      ),
+      Array.from({ length: Math.max(0, count) }, (_, i) => ({
+        ...entry(offset + i - added),
+        ...(offset + i === added && triggered),
+      })),
     );
+  }),
+  http.post('*/api/exports', async ({ request }) => {
+    recorded.push(await request.json());
+    return new HttpResponse(null, { status: 204 });
   }),
 );
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   cleanup();
   requests.length = 0;
+  recorded.length = 0;
   total = 3;
   added = 0;
 });
@@ -97,6 +116,10 @@ function open(session: object = {}) {
 }
 const choose = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const exportAs = (format: string) => {
+  fireEvent.click(screen.getByRole('button', { name: '匯出' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: new RegExp(format) }));
+};
 const options = (label: string) =>
   [...screen.getByLabelText<HTMLSelectElement>(label).options].map(
     ({ text }) => text,
@@ -125,11 +148,16 @@ it('依時間、等級、子系統、設備與點位查詢，並以相同條件�
     to: new Date(2026, 11, 3).toISOString(),
   };
   await vi.waitFor(() => expect(last()).toMatchObject(expected));
-  const link = screen.getByRole<HTMLAnchorElement>('link', { name: '匯出' });
-  expect(Object.fromEntries(new URL(link.href).searchParams)).toEqual({
+  await screen.findByText('共 3 筆');
+  const downloads = captureDownloads();
+  requests.length = 0;
+  exportAs('CSV');
+  await vi.waitFor(() => expect(downloads).toHaveLength(1));
+  expect(Object.fromEntries(requests[0]!)).toEqual({
     ...expected,
     state: 'all',
-    format: 'csv',
+    limit: '1000',
+    offset: '0',
   });
 
   // 換子系統時，不屬於它的設備與點位條件一併清除
@@ -141,6 +169,35 @@ it('依時間、等級、子系統、設備與點位查詢，並以相同條件�
   await vi.waitFor(() => expect(last()).not.toHaveProperty('level'));
 });
 
+it('匯出目前條件的全部警報，欄位與文字同畫面，數值附單位', async () => {
+  total = 1002;
+  open();
+  await screen.findByText('已列出 100 筆，還有更早的警報');
+  const downloads = captureDownloads();
+  requests.length = 0;
+  const before = Date.now();
+  exportAs('CSV');
+  await vi.waitFor(() => expect(downloads).toHaveLength(1));
+
+  const lines = (await downloads[0]!.blob.text()).split('\r\n').slice(0, -1);
+  expect(lines).toHaveLength(1 + 1002);
+  expect(lines[0]).toBe(
+    '發生時間,等級,警報,子系統,頁面,設備,點位,觸發狀態,觸發值,單位,狀態,復歸時間,確認時間,確認人,連動規則',
+  );
+  expect(lines[1]).toBe(
+    '2026-12-24 09:00:00,一般,警報 0,空調,3F,AHU-01,送風溫度,過高,31.5,°C,已復歸・已確認,2026-12-24 10:00:00,2026-12-24 11:00:00,王小明,高溫停機',
+  );
+  expect(lines[2]).toBe(
+    '2026-12-24 09:00:00,一般,警報 1,空調,3F,AHU-01,,,,,尚未確認,,,,',
+  );
+  expect(requests.map((query) => query.get('offset'))).toEqual(['0', '1000']);
+  for (const query of requests)
+    expect(Date.parse(query.get('to')!)).toBeGreaterThanOrEqual(before);
+  expect(recorded).toEqual([
+    { content: 'alarm-history', format: 'csv', rows: 1002 },
+  ]);
+});
+
 it('超過 100 筆時可以再載入較早的警報', async () => {
   total = 130;
   open();
@@ -150,11 +207,27 @@ it('超過 100 筆時可以再載入較早的警報', async () => {
   expect(last()).toMatchObject({ offset: '100' });
 });
 
-it('沒有符合條件的警報時說明，僅供查看時不提供匯出', async () => {
+it('沒有符合條件的警報時說明，匯出停用', async () => {
   total = 0;
-  open({ viewOnly: true });
+  open();
   await screen.findByText('沒有符合條件的警報。');
-  expect(screen.queryByRole('link', { name: '匯出' })).toBeNull();
+  expect(
+    screen.getByRole<HTMLButtonElement>('button', { name: '匯出' }).disabled,
+  ).toBe(true);
+  expect(screen.getByText('沒有可匯出的紀錄')).toBeTruthy();
+});
+
+it('僅供查看時匯出提示重新登入，不讀取也不下載', async () => {
+  open({ viewOnly: true });
+  await screen.findByText('共 3 筆');
+  const downloads = captureDownloads();
+  requests.length = 0;
+  exportAs('Excel');
+  expect(screen.getByRole('alert').textContent).toContain('登入已到期');
+  expect(screen.getByRole('link', { name: '重新登入' })).toBeTruthy();
+  expect(requests).toEqual([]);
+  expect(recorded).toEqual([]);
+  expect(downloads).toEqual([]);
 });
 
 const loadEarlier = async () => {

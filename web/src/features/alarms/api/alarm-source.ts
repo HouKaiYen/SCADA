@@ -5,6 +5,11 @@ import {
   alarmHistoryParams,
   type AlarmHistoryFilter,
 } from '../model/alarm-history';
+import {
+  collectRecords,
+  exportRange,
+  type ExportContext,
+} from '@/features/record-export';
 
 /** 清單上的一則警報（`GET /api/alarms` 的事件快照）。 */
 export type Alarm = {
@@ -132,6 +137,76 @@ export async function acknowledgeAlarms(
 
 /** 每次載入的警報歷史筆數。 */
 export const historyPageSize = 100;
+
+/** 匯出用的警報：另含發生當下的位置、點位與觸發值。 */
+export type AlarmDetail = Alarm & {
+  readonly subsystemName?: string;
+  readonly pageName?: string;
+  readonly equipmentName?: string;
+  readonly pointId?: string;
+  readonly pointName?: string;
+  readonly stateText?: string;
+  readonly triggerValue?: number;
+};
+
+type AlarmDetailBody = AlarmBody & {
+  readonly pointId?: string | null;
+  readonly pointName?: string | null;
+  readonly stateText?: string | null;
+  readonly triggerValue?: number | null;
+  readonly rule?: string | null;
+};
+
+const toDetail = (body: AlarmDetailBody): AlarmDetail => ({
+  ...toAlarm(body),
+  subsystemName: body.subsystemName ?? undefined,
+  pageName: body.pageName ?? undefined,
+  equipmentName: body.equipmentName ?? undefined,
+  pointId: body.pointId ?? undefined,
+  pointName: body.pointName ?? undefined,
+  stateText: body.stateText ?? undefined,
+  triggerValue: body.triggerValue ?? undefined,
+  rule: body.rule ?? undefined,
+});
+
+/** 匯出每批讀取的則數（伺服器上限）。 */
+const exportPageSize = 1000;
+
+/** 匯出用：依目前條件讀到最舊的一則，只含按下匯出前發生的警報。 */
+export async function loadAllAlarmHistory(
+  filter: AlarmHistoryFilter,
+  { at, signal, onProgress }: ExportContext,
+) {
+  const params = alarmHistoryParams(filter);
+  const range = exportRange(at, params.from, params.to);
+  if (range.empty) return [];
+  return collectRecords<AlarmDetail, number>({
+    load: async (offset = 0) => {
+      const body = (await send(
+        api.GET('/api/alarms', {
+          params: {
+            query: {
+              state: 'all',
+              ...params,
+              to: range.to,
+              limit: exportPageSize,
+              offset,
+            },
+          },
+          signal,
+        }),
+      )) as unknown as readonly AlarmDetailBody[];
+      return {
+        items: body.map(toDetail),
+        next: body.length < exportPageSize ? null : offset + exportPageSize,
+      };
+    },
+    // 讀取期間若有新寫入的警報，相鄰批次會重疊
+    key: (alarm) => alarm.id,
+    signal,
+    onProgress,
+  });
+}
 
 /** 依條件查詢警報歷史，新的在前；offset 為略過的筆數。 */
 export async function loadAlarmHistory(

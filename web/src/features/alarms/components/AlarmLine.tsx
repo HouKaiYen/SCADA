@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { canViewSubsystem, sessionQuery } from '@/features/auth';
 import { AlarmLevelBadge } from '@/shared/ui';
 import type { Alarm } from '../api/alarm-source';
+import { statusText } from '../model/alarm-status';
 import { jumpHref } from '../model/auto-jump';
 import './alarm-step.css';
 import './alarms.css';
@@ -49,8 +50,7 @@ export function AlarmStatus({ alarm }: { alarm: Alarm }) {
           .join('\n') || undefined
       }
     >
-      {alarm.recoveredAt && '已復歸・'}
-      {alarm.acknowledgedAt ? '已確認' : '尚未確認'}
+      {statusText(alarm)}
     </span>
   );
 }

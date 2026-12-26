@@ -1,22 +1,23 @@
 import {
   keepPreviousData,
   useInfiniteQuery,
-  useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
-import { sessionQuery } from '@/features/auth';
 import { loadEquipmentData, siteInfo } from '@/features/equipment';
+import { ExportButton, exportSheet } from '@/features/record-export';
 import { pauseWhenPaged, showLatestPage } from '@/shared/api';
 import { LoadError, LoadingBlock, PausedUpdates } from '@/shared/ui';
 import { DateField } from '@/shared/date-fields';
 import { alarmsKey } from '../api/alarm-queries';
-import { historyPageSize, loadAlarmHistory } from '../api/alarm-source';
 import {
-  alarmExportUrl,
-  type AlarmHistoryFilter,
-} from '../model/alarm-history';
+  historyPageSize,
+  loadAlarmHistory,
+  loadAllAlarmHistory,
+} from '../api/alarm-source';
+import { alarmColumns } from '../model/alarm-columns';
+import type { AlarmHistoryFilter } from '../model/alarm-history';
 import { alarmLevels } from '../model/alarm-rows';
 import { AlarmLine } from './AlarmLine';
 import { FilterSelect } from './FilterSelect';
@@ -24,13 +25,15 @@ import { FilterSelect } from './FilterSelect';
 /** 警報歷史的查詢條件；選了子系統或設備後，下一層只列出其中的項目。 */
 function HistoryFilters({
   filter,
+  empty,
   onChange,
 }: {
   filter: AlarmHistoryFilter;
+  /** 目前條件沒有任何警報 */
+  empty: boolean;
   onChange: (filter: AlarmHistoryFilter) => void;
 }) {
   const id = useId();
-  const { data: session } = useQuery(sessionQuery);
   const { equipment, points } = loadEquipmentData();
   const set = (next: AlarmHistoryFilter) => onChange({ ...filter, ...next });
   const shown = equipment.filter(
@@ -90,15 +93,19 @@ function HistoryFilters({
       <button type="button" onClick={() => onChange({})}>
         清除條件
       </button>
-      {session && !session.viewOnly && !session.visitor && (
-        <a
-          href={alarmExportUrl(filter)}
-          download
-          title="以目前條件匯出表格檔，最多一萬筆"
-        >
-          匯出
-        </a>
-      )}
+      <ExportButton
+        content="alarm-history"
+        empty={empty}
+        load={async (context) => [
+          exportSheet(
+            '警報歷史',
+            alarmColumns(
+              (pointId) => points.find((point) => point.id === pointId)?.unit,
+            ),
+            await loadAllAlarmHistory(filter, context),
+          ),
+        ]}
+      />
     </div>
   );
 }
@@ -131,7 +138,11 @@ export function AlarmHistory() {
         <h2>警報歷史</h2>
         <Link to="/monitoring/alarms/event">查看最新事件</Link>
       </div>
-      <HistoryFilters filter={filter} onChange={setFilter} />
+      <HistoryFilters
+        filter={filter}
+        empty={alarms?.length === 0}
+        onChange={setFilter}
+      />
       {alarms ? (
         <>
           <p className="alarm-history__count" aria-live="polite">

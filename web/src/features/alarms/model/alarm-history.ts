@@ -21,11 +21,3 @@ export function alarmHistoryParams(filter: AlarmHistoryFilter) {
     ...(to && { to: dayStart(to, 1) }),
   };
 }
-
-/** 以相同條件匯出 CSV 的位址。 */
-export function alarmExportUrl(filter: AlarmHistoryFilter) {
-  const { pointId = [], ...rest } = alarmHistoryParams(filter);
-  const query = new URLSearchParams({ state: 'all', format: 'csv', ...rest });
-  for (const id of pointId) query.append('pointId', id);
-  return `/api/alarms?${query}`;
-}
