@@ -82,8 +82,12 @@ public sealed class QueryScalePostgresTests
                 .Select(point => point.PointId).SingleAsync();
             DateTimeOffset start = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
             // 要找的只有最舊的一筆，前面有好幾批不相關的紀錄；同一時間的紀錄超過一批時也不可卡住
-            database.Add(Command(wanted, "wanted-operator", start));
-            database.AddRange(Enumerable.Range(1, 1200).Select(_ => Command(other, "someone", start.AddDays(1))));
+            EquipmentControlAudit[] created =
+            [
+                Command(wanted, "wanted-operator", start),
+                .. Enumerable.Range(1, 1200).Select(_ => Command(other, "someone", start.AddDays(1))),
+            ];
+            database.AddRange(created);
             await database.SaveChangesAsync();
             OperationLogQuery log = new(database, new InterlockTargets(database, new ConfigurationBuilder().Build()),
                 new ConfigurationBuilder().Build());
@@ -101,12 +105,14 @@ public sealed class QueryScalePostgresTests
                 Assert.Single(recorder.Commands, command => command.Contains("FROM scada_equipment_control_audit", StringComparison.Ordinal));
             }
 
-            // 資料庫可能留有其他測試的紀錄，只看這裡建立的期間
+            // 資料庫可能留有其他測試的紀錄：限定期間讀取，並只比對這裡建立的
             OperationFilter period = new(start, start.AddDays(2), null, null, null, null, null);
             OperationPage first = await log.ListAsync(period, null, 700, null, null, default);
             OperationPage rest = await log.ListAsync(period, OperationCursor.Parse(first.Next!), 700, null, null, default);
             Assert.Null(rest.Next);
-            Assert.Equal(1201, first.Items.Concat(rest.Items).Select(item => item.Id).Distinct().Count());
+            Guid[] listed = [.. first.Items.Concat(rest.Items).Select(item => item.Id)];
+            Assert.Equal(listed.Length, listed.Distinct().Count());
+            Assert.Empty(created.Select(item => item.Id).Except(listed));
             // 只查連動開關時不必讀控制紀錄
             recorder.Commands.Clear();
             await log.ListAsync(new(start, null, null, null, null, null, null, ["control.interlock-enable"]), null, 50, null, null, default);
