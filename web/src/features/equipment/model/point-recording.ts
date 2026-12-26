@@ -83,15 +83,21 @@ export function recordingText(history: PointHistory | undefined, unit: string) {
   return changeBy === 0 ? '有變動就記錄' : change;
 }
 
+export const sameHistory = (
+  a: PointHistory | undefined,
+  b: PointHistory | undefined,
+) => a?.periodSec === b?.periodSec && a?.changeBy === b?.changeBy;
+
 export function applyRecording(
   data: EquipmentData,
-  pointIds: ReadonlySet<string>,
-  history: PointHistory | undefined,
+  /** 要修改的點位與新的設定；undefined 為不記錄 */
+  histories: ReadonlyMap<string, PointHistory | undefined>,
 ): EquipmentData {
   return {
     ...data,
     points: data.points.map((point) => {
-      if (!pointIds.has(point.id)) return point;
+      if (!histories.has(point.id)) return point;
+      const history = histories.get(point.id);
       const next = { ...point, history };
       if (!history) delete next.history;
       return next;

@@ -73,7 +73,7 @@ describe('記錄方式', () => {
   });
 
   it('只套用到指定的點位，並估算固定時間的每日筆數', () => {
-    const next = applyRecording(data, new Set(['temp']), { periodSec: 60 });
+    const next = applyRecording(data, new Map([['temp', { periodSec: 60 }]]));
     expect(next.points.map(({ history }) => history)).toEqual([
       { periodSec: 60 },
       undefined,
@@ -82,7 +82,7 @@ describe('記錄方式', () => {
       undefined,
     ]);
     expect(recordingRows(next.points)).toBe(1440);
-    const cleared = applyRecording(next, new Set(['temp']), undefined);
+    const cleared = applyRecording(next, new Map([['temp', undefined]]));
     expect(cleared.points[0]).not.toHaveProperty('history');
   });
 });

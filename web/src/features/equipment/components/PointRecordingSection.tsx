@@ -1,17 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { subsystems } from '@/features/subsystems';
-import { releaseEditLock } from '../api/edit-locks-source';
-import { problemText, useSyncStatus } from '../api/use-sync-status';
+import { problemText } from '../api/use-sync-status';
+import { useRecordingDrafts } from '../hooks/use-recording-drafts';
 import type { EquipmentData } from '../model/equipment';
 import { heavyDailyRows } from '../model/history-sampling';
 import {
-  applyRecording,
   draftProblem,
   historyOf,
   recordablePoints,
   recordingDraft,
   recordingRows,
-  recordingText,
 } from '../model/point-recording';
 import { RecordingFields } from './RecordingFields';
 import './history-sampling.css';
@@ -19,7 +17,7 @@ import './history-sampling.css';
 /** 一次列出的點位上限；其餘以篩選縮小範圍，全選仍包含所有篩選結果。 */
 const shownLimit = 200;
 
-/** 溫度、壓力等一般數值要不要記錄歷史：篩選、勾選多個點位後一次套用。 */
+/** 溫度、壓力等一般數值要不要記錄歷史：每列各自選擇，一次儲存。 */
 export function PointRecordingSection({
   data,
   onChange,
@@ -30,26 +28,12 @@ export function PointRecordingSection({
   const [subsystemId, setSubsystemId] = useState('');
   const [keyword, setKeyword] = useState('');
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  const [draft, setDraft] = useState(() => recordingDraft({ periodSec: 60 }));
-  const [notice, setNotice] = useState('');
-  const { problems, conflict, error, pending } = useSyncStatus();
-  // 儲存中或沒存入時不顯示已套用；原因由頁面上方或下方的錯誤說明
-  const saved = !pending && !conflict && !error && problems.length === 0;
-
-  // 寫入會登記為編輯中；這一頁不停留在個別設備，存完就釋放，不擋其他人編輯
-  const written = useRef<string[]>([]);
-  const saving = pending > 0;
-  useEffect(() => {
-    if (!saving) return;
-    return () => {
-      // 釋放失敗時登記會自動逾時
-      for (const id of written.current.splice(0))
-        void releaseEditLock(id).catch(() => undefined);
-    };
-  }, [saving]);
+  const [fill, setFill] = useState(() => recordingDraft({ periodSec: 60 }));
 
   const equipment = new Map(data.equipment.map((item) => [item.id, item]));
   const points = recordablePoints(data);
+  const drafts = useRecordingDrafts(data, points, onChange);
+  const { changed, problems } = drafts;
   const used = new Set(
     points.map((point) => equipment.get(point.equipmentId)?.subsystemId),
   );
@@ -61,9 +45,18 @@ export function PointRecordingSection({
       `${owner?.name ?? ''} ${point.pointName}`.toLowerCase().includes(text)
     );
   });
-  // 只套用到看得到的篩選結果，避免改到已經篩選掉的點位
+  const listed = filtered.slice(0, shownLimit);
+  // 只填入看得到的篩選結果，避免改到已經篩選掉的點位
   const chosen = filtered.filter(({ id }) => selected.has(id));
-  const rows = recordingRows(points);
+  const unlisted = changed.filter((point) => !listed.includes(point)).length;
+  const rows = recordingRows(
+    points.map((point) => {
+      const draft = drafts.draftOf(point);
+      return {
+        history: draftProblem(draft) ? point.history : historyOf(draft),
+      };
+    }),
+  );
 
   function toggle(ids: readonly string[], checked: boolean) {
     const next = new Set(selected);
@@ -71,21 +64,6 @@ export function PointRecordingSection({
       if (checked) next.add(id);
       else next.delete(id);
     setSelected(next);
-    setNotice('');
-  }
-
-  function apply() {
-    const history = historyOf(draft);
-    written.current = [
-      ...new Set(chosen.map(({ equipmentId }) => equipmentId)),
-    ];
-    onChange(
-      applyRecording(data, new Set(chosen.map(({ id }) => id)), history),
-    );
-    setNotice(
-      `已套用到 ${chosen.length} 個點位：${recordingText(history, '')}`,
-    );
-    setSelected(new Set());
   }
 
   return (
@@ -93,7 +71,7 @@ export function PointRecordingSection({
       <h2>其他數值要不要記錄</h2>
       <div className="sampling-panel__body">
         <p className="hint">
-          溫度、壓力等數值預設不記錄，只顯示目前值。勾選點位後選擇記錄方式再套用。開關、故障等狀態一定會在改變時記錄，不必設定。
+          溫度、壓力等數值預設不記錄，只顯示目前值。每個點位可以各自選擇，改完按儲存。開關、故障等狀態一定會在改變時記錄，不必設定。
         </p>
         {points.length === 0 ? (
           <p className="hint">目前沒有可設定的數值點位。</p>
@@ -115,14 +93,42 @@ export function PointRecordingSection({
                   ))}
               </select>
               <input
-                type="search"
                 className="recording-search"
+                type="search"
                 aria-label="搜尋設備或點位"
                 placeholder="搜尋設備或點位"
                 value={keyword}
                 onChange={(event) => setKeyword(event.target.value)}
               />
             </div>
+            {chosen.length > 0 && (
+              <div
+                className="recording-fill"
+                role="group"
+                aria-label="一起設成"
+              >
+                <span>一起設成</span>
+                <RecordingFields
+                  draft={fill}
+                  unit="（各點位的單位）"
+                  name="一起設成"
+                  onChange={setFill}
+                />
+                <button
+                  type="button"
+                  disabled={!!draftProblem(fill)}
+                  onClick={() => {
+                    drafts.edit(
+                      chosen.map(({ id }) => id),
+                      fill,
+                    );
+                    setSelected(new Set());
+                  }}
+                >
+                  填入勾選的 {chosen.length} 個
+                </button>
+              </div>
+            )}
             <div className="recording-list">
               <table className="address-table">
                 <thead>
@@ -144,18 +150,20 @@ export function PointRecordingSection({
                     </th>
                     <th>設備</th>
                     <th>點位</th>
-                    <th>目前記錄方式</th>
+                    <th>記錄方式</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.slice(0, shownLimit).map((point) => {
+                  {listed.map((point) => {
                     const owner = equipment.get(point.equipmentId)?.name ?? '';
+                    const name = `${owner} ${point.pointName}`;
+                    const isChanged = drafts.isChanged(point);
                     return (
-                      <tr key={point.id}>
+                      <tr key={point.id} data-changed={isChanged || undefined}>
                         <td>
                           <input
                             type="checkbox"
-                            aria-label={`${owner} ${point.pointName}`}
+                            aria-label={name}
                             checked={selected.has(point.id)}
                             onChange={(event) =>
                               toggle([point.id], event.target.checked)
@@ -163,8 +171,22 @@ export function PointRecordingSection({
                           />
                         </td>
                         <td>{owner}</td>
-                        <td>{point.pointName}</td>
-                        <td>{recordingText(point.history, point.unit)}</td>
+                        <td>
+                          {point.pointName}{' '}
+                          {isChanged && (
+                            <span className="recording-list__changed">
+                              未儲存
+                            </span>
+                          )}
+                        </td>
+                        <td>
+                          <RecordingFields
+                            draft={drafts.draftOf(point)}
+                            unit={point.unit}
+                            name={name}
+                            onChange={(next) => drafts.edit([point.id], next)}
+                          />
+                        </td>
                       </tr>
                     );
                   })}
@@ -178,24 +200,26 @@ export function PointRecordingSection({
                 個；全選會包含全部符合的點位。
               </p>
             )}
-            <RecordingFields
-              draft={draft}
-              unit="（各點位的單位）"
-              onChange={(next) => {
-                setDraft(next);
-                setNotice('');
-              }}
-            />
             <div className="sampling-panel__actions">
               <button
                 type="button"
                 className="primary"
-                disabled={chosen.length === 0 || !!draftProblem(draft)}
-                onClick={apply}
+                disabled={changed.length === 0 || drafts.invalid}
+                onClick={drafts.save}
               >
-                套用到勾選的 {chosen.length} 個點位
+                儲存{changed.length > 0 && ` ${changed.length} 個點位`}
               </button>
-              {notice && saved && <output>{notice}</output>}
+              {changed.length > 0 && (
+                <button type="button" onClick={drafts.cancel}>
+                  取消變更
+                </button>
+              )}
+              {unlisted > 0 && (
+                <span className="hint">
+                  其中 {unlisted} 個不在目前清單中，也會一起儲存。
+                </span>
+              )}
+              {drafts.notice && <output>{drafts.notice}</output>}
             </div>
             {problems.length > 0 && (
               <p className="history-fields__error" role="alert">

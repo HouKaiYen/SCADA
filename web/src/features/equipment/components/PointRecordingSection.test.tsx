@@ -71,60 +71,97 @@ function show() {
 const set = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const check = (label: string) => fireEvent.click(screen.getByLabelText(label));
-const applyButton = () =>
-  screen.getByRole<HTMLButtonElement>('button', { name: /^套用到勾選的/ });
+const saveButton = () =>
+  screen.getByRole<HTMLButtonElement>('button', { name: /^儲存/ });
 
-it('篩選後全選，只改篩選結果中的數值點位', () => {
-  const { histories } = show();
-  expect(screen.queryByLabelText('AHU-01 運轉')).toBeNull();
-  set('子系統', 'hvac');
-  check('全選篩選結果');
-  set('記錄間隔（秒）', '300');
-  fireEvent.click(applyButton());
+it('每個點位各自選擇記錄方式，一次儲存', () => {
+  const { saved, histories } = show();
+  expect(screen.queryByLabelText('AHU-01 運轉 記錄方式')).toBeNull();
+  expect(saveButton().disabled).toBe(true);
+  set('AHU-01 送風溫度 記錄方式', 'period');
+  set('AHU-01 送風溫度 記錄間隔（秒）', '300');
+  set('揚水泵 壓力 記錄方式', 'change');
+  expect(saved).toHaveLength(0);
+  expect(screen.getAllByText('未儲存')).toHaveLength(2);
+  expect(screen.getByText(/每日約 288 筆/)).toBeTruthy();
+  fireEvent.click(saveButton());
+  expect(saved).toHaveLength(1);
   expect(histories()).toEqual({
     t1: { periodSec: 300 },
-    t2: { periodSec: 300 },
+    t2: undefined,
+    run: undefined,
+    p1: { changeBy: 0 },
+  });
+  expect(screen.queryByText('未儲存')).toBeNull();
+  expect(screen.getByText('已儲存 2 個點位')).toBeTruthy();
+});
+
+it('改回原本的設定就不算變更，也可以全部取消', () => {
+  const { saved } = show();
+  set('AHU-01 送風溫度 記錄方式', 'period');
+  set('AHU-01 送風溫度 記錄方式', 'none');
+  expect(screen.queryByText('未儲存')).toBeNull();
+  set('揚水泵 壓力 記錄方式', 'both');
+  fireEvent.click(screen.getByRole('button', { name: '取消變更' }));
+  expect(
+    screen.getByLabelText<HTMLSelectElement>('揚水泵 壓力 記錄方式').value,
+  ).toBe('none');
+  expect(saved).toHaveLength(0);
+});
+
+it('任一列時間太短時不能儲存，並在該列說明', () => {
+  show();
+  set('AHU-01 送風溫度 記錄方式', 'change');
+  set('揚水泵 壓力 記錄方式', 'period');
+  set('揚水泵 壓力 記錄間隔（秒）', '3');
+  expect(saveButton().disabled).toBe(true);
+  const alert = screen.getByRole('alert');
+  expect(alert.textContent).toContain('5 秒');
+  expect(alert.closest('tr')!.textContent).toContain('壓力');
+});
+
+it('勾選後把同一設定填入篩選結果，儲存前仍可逐列調整', () => {
+  const { saved, histories } = show();
+  expect(screen.queryByRole('group', { name: '一起設成' })).toBeNull();
+  check('揚水泵 壓力');
+  set('子系統', 'hvac');
+  expect(screen.queryByRole('group', { name: '一起設成' })).toBeNull();
+  check('全選篩選結果');
+  set('一起設成 記錄間隔（秒）', '300');
+  fireEvent.click(screen.getByRole('button', { name: '填入勾選的 2 個' }));
+  expect(saved).toHaveLength(0);
+  set('AHU-01 回風溫度 記錄間隔（秒）', '600');
+  fireEvent.click(saveButton());
+  expect(histories()).toEqual({
+    t1: { periodSec: 300 },
+    t2: { periodSec: 600 },
     run: undefined,
     p1: undefined,
   });
-  expect(screen.getAllByText('每 5 分鐘')).toHaveLength(2);
-  expect(screen.getByText(/已套用到 2 個點位/)).toBeTruthy();
-  expect(screen.getByText(/每日約 576 筆/)).toBeTruthy();
 });
 
-it('勾選後被篩選掉的點位不受影響', () => {
+it('換篩選條件後，先前的修改仍保留並說明', () => {
   const { histories } = show();
-  check('AHU-01 送風溫度');
-  check('揚水泵 壓力');
+  set('AHU-01 送風溫度 記錄方式', 'change');
   set('搜尋設備或點位', '揚水');
-  set('記錄方式', 'change');
-  expect(applyButton().textContent).toContain('1 個');
-  fireEvent.click(applyButton());
-  expect(histories()).toMatchObject({ t1: undefined, p1: { changeBy: 0 } });
+  expect(screen.getByText(/1 個不在目前清單中/)).toBeTruthy();
+  fireEvent.click(saveButton());
+  expect(histories()).toMatchObject({ t1: { changeBy: 0 } });
 });
 
-it('沒有勾選或時間太短時不能套用', () => {
-  show();
-  expect(applyButton().disabled).toBe(true);
-  check('揚水泵 壓力');
-  expect(applyButton().disabled).toBe(false);
-  set('記錄間隔（秒）', '3');
-  expect(applyButton().disabled).toBe(true);
-  expect(screen.getByRole('alert').textContent).toContain('5 秒');
-});
-
-it('設備正由他人編輯而沒存入時，不顯示已套用', () => {
+it('設備正由他人編輯而沒存入時，不顯示已儲存', () => {
   conflict = true;
   show();
-  check('揚水泵 壓力');
-  fireEvent.click(applyButton());
-  expect(screen.queryByText(/已套用到/)).toBeNull();
+  set('揚水泵 壓力 記錄方式', 'change');
+  fireEvent.click(saveButton());
+  expect(screen.queryByText(/已儲存/)).toBeNull();
 });
 
 it('存完後釋放設備的編輯登記，其他人與重新整理後都能立即編輯', () => {
   const { refresh } = show();
-  check('全選篩選結果');
-  fireEvent.click(applyButton());
+  set('AHU-01 送風溫度 記錄方式', 'change');
+  set('揚水泵 壓力 記錄方式', 'change');
+  fireEvent.click(saveButton());
   expect(release).not.toHaveBeenCalled();
   pending = 1;
   refresh();

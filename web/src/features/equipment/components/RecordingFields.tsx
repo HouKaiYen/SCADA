@@ -10,23 +10,27 @@ import {
 } from '../model/history-sampling';
 import './history-sampling.css';
 
-/** 選擇記錄方式與對應的時間、門檻；單一點位與多點套用共用。 */
+/** 選擇記錄方式與對應的時間、門檻；點位設定、清單每一列與一起設成共用。 */
 export function RecordingFields({
   draft,
   unit,
+  name = '',
   onChange,
 }: {
   draft: RecordingDraft;
   /** 門檻的單位；多個點位一起設定時為「各點位的單位」 */
   unit: string;
+  /** 同一頁有多組時，用來分辨是哪個點位的欄位 */
+  name?: string;
   onChange: (next: RecordingDraft) => void;
 }) {
   const problem = draftProblem(draft);
+  const label = (text: string) => `${name} ${text}`.trim();
   return (
     <>
       <div className="history-fields__row">
         <select
-          aria-label="記錄方式"
+          aria-label={label('記錄方式')}
           value={draft.mode}
           onChange={(event) =>
             onChange({ ...draft, mode: event.target.value as RecordingMode })
@@ -42,7 +46,7 @@ export function RecordingFields({
             每
             <input
               type="number"
-              aria-label="記錄間隔（秒）"
+              aria-label={label('記錄間隔（秒）')}
               min={minPeriodSec}
               max={maxPeriodSec}
               step={1}
@@ -59,7 +63,7 @@ export function RecordingFields({
             變動超過
             <input
               type="number"
-              aria-label="變動門檻"
+              aria-label={label('變動門檻')}
               min={0}
               step="any"
               value={draft.change}

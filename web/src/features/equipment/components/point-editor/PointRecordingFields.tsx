@@ -32,7 +32,7 @@ export function PointRecordingFields({
           setDraft(next);
           if (!draftProblem(next))
             onChange(
-              applyRecording(data, new Set([point.id]), historyOf(next)),
+              applyRecording(data, new Map([[point.id, historyOf(next)]])),
             );
         }}
       />
