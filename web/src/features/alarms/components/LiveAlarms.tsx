@@ -4,6 +4,7 @@ import { canViewSubsystem, sessionQuery } from '@/features/auth';
 import { AlarmLevelBadge, Toast } from '@/shared/ui';
 import { activeAlarmsQuery, alarmHistoryQuery } from '../api/alarm-queries';
 import { useAcknowledgeAlarm } from '../hooks/use-acknowledge-alarm';
+import { useShownAlarms } from '../hooks/use-shown-alarms';
 import { jumpHref } from '../model/auto-jump';
 import {
   AlarmLine,
@@ -21,6 +22,7 @@ export function LiveAlarms({ view }: { view: 'summary' | 'live' | 'event' }) {
   const { data: alarms, isError } = useQuery(
     view === 'event' ? alarmHistoryQuery : activeAlarmsQuery,
   );
+  const { shown, more } = useShownAlarms(alarms);
   const acknowledge = useAcknowledgeAlarm();
   const onAcknowledge = (id: string) =>
     session?.canControl ? () => acknowledge.mutate(id) : undefined;
@@ -95,7 +97,7 @@ export function LiveAlarms({ view }: { view: 'summary' | 'live' | 'event' }) {
         alarms.length === 0 && <p>目前沒有警報。</p>
       )}
       <ul className={summary ? 'alarm-lines' : 'alarm-lines list-scroll'}>
-        {(summary ? alarms?.slice(0, 5) : alarms)?.map((item) => (
+        {(summary ? alarms?.slice(0, 5) : shown)?.map((item) => (
           <AlarmLine
             key={item.id}
             item={item}
@@ -103,6 +105,7 @@ export function LiveAlarms({ view }: { view: 'summary' | 'live' | 'event' }) {
           />
         ))}
       </ul>
+      {!summary && more}
     </section>
   );
 }

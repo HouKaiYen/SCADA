@@ -116,3 +116,17 @@ it('清單有變動時重新讀取，確認以 PUT 送出', async () => {
     ).toBe(true),
   );
 });
+
+it('即時警報頁很多則時分批顯示，不漏列', async () => {
+  view(() =>
+    Array.from({ length: 120 }, (_, index) => ({
+      ...entry,
+      id: `m${index}`,
+      alarmText: `警報 ${index}`,
+    })),
+  );
+  expect(await screen.findByText('警報 0')).toBeTruthy();
+  expect(screen.queryByText('警報 119')).toBeNull();
+  fireEvent.click(screen.getByText('再顯示 20 則（還有 20 則）'));
+  expect(screen.getByText('警報 119')).toBeTruthy();
+});

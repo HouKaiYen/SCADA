@@ -5,6 +5,7 @@ import { canViewSubsystem, sessionQuery } from '@/features/auth';
 import { AlarmLevelBadge } from '@/shared/ui';
 import type { Alarm } from '../api/alarm-source';
 import { activeAlarmsQuery } from '../api/alarm-queries';
+import { useShownAlarms } from '../hooks/use-shown-alarms';
 import { jumpHref } from '../model/auto-jump';
 import { AlarmStatus, Pending, timeText } from './AlarmLine';
 import './alarm-bell.css';
@@ -24,6 +25,7 @@ export function AlarmBell() {
   const popup = useRef<HTMLDivElement>(null);
   const { data: session } = useQuery(sessionQuery);
   const { data: alarms, isError } = useQuery(activeAlarmsQuery);
+  const { shown, more } = useShownAlarms(alarms);
   const label = bellLabel(alarms, isError);
   const close = () => popup.current?.hidePopover();
   return (
@@ -61,7 +63,7 @@ export function AlarmBell() {
           alarms.length === 0 && <p>目前沒有警報。</p>
         )}
         <ul>
-          {alarms?.map((item) => (
+          {shown?.map((item) => (
             <li key={item.id}>
               <Link
                 className="alarm-bell__item"
@@ -85,6 +87,7 @@ export function AlarmBell() {
             </li>
           ))}
         </ul>
+        {more}
       </div>
     </>
   );

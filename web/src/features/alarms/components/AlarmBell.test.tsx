@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
 import { sessionQuery } from '@/features/auth';
@@ -108,4 +108,20 @@ it('讀取失敗時不顯示成沒有警報', async () => {
   });
   expect(bell.textContent).toBe('?');
   expect(screen.queryByText('目前沒有警報。')).toBeNull();
+});
+
+it('警報很多時先列 100 則，其餘按下才加，則數仍是全部', async () => {
+  const many = Array.from({ length: 250 }, (_, index) => alarm(`${index}`));
+  open(() => Response.json(many));
+  expect(
+    await screen.findByRole('button', {
+      name: '即時警報 250 則，250 則尚未確認',
+    }),
+  ).toBeTruthy();
+  const count = () => document.querySelectorAll('.alarm-bell__popup li').length;
+  expect(count()).toBe(100);
+  fireEvent.click(screen.getByText('再顯示 100 則（還有 150 則）'));
+  fireEvent.click(screen.getByText('再顯示 50 則（還有 50 則）'));
+  expect(count()).toBe(250);
+  expect(screen.queryByText(/再顯示/)).toBeNull();
 });
