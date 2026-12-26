@@ -40,6 +40,8 @@ export async function releaseEditLock(equipmentId: string) {
   await send(
     api.DELETE('/api/equipment/{id}/lock', {
       params: { path: { id: equipmentId } },
+      // 重新整理或關閉分頁時請求仍會送達，不會被自己的登記擋住
+      keepalive: true,
     }),
   );
 }

@@ -28,8 +28,9 @@ describe('圖控頁面編輯登記的來源', () => {
     const calls: string[] = [];
     server.use(
       http.put(path, () => HttpResponse.json(lock('me'))),
-      http.delete(path, () => {
-        calls.push('release');
+      http.delete(path, ({ request }) => {
+        // 重新整理或關閉分頁時也要送達
+        calls.push(request.keepalive ? 'release' : 'dropped');
         return new HttpResponse(null, { status: 204 });
       }),
     );

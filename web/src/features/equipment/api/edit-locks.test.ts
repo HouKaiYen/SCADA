@@ -66,8 +66,9 @@ describe('設備編輯登記的來源', () => {
   it('其他錯誤照常丟出；釋放與接手各送對應的請求', async () => {
     const calls: string[] = [];
     server.use(
-      http.delete('*/api/equipment/e1/lock', () => {
-        calls.push('release');
+      http.delete('*/api/equipment/e1/lock', ({ request }) => {
+        // 重新整理或關閉分頁時也要送達
+        calls.push(request.keepalive ? 'release' : 'dropped');
         return new HttpResponse(null, { status: 204 });
       }),
       http.put('*/api/equipment/e1/lock', async ({ request }) => {

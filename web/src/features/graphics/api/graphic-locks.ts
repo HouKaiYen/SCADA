@@ -14,7 +14,8 @@ export function graphicLock(key: string): LockTarget {
   return {
     claim: () => claimResult(send(api.PUT(lockPath, { params }))),
     release: async () => {
-      await send(api.DELETE(lockPath, { params }));
+      // keepalive：重新整理或關閉分頁時請求仍會送達，不會被自己的登記擋住
+      await send(api.DELETE(lockPath, { params, keepalive: true }));
     },
   };
 }
