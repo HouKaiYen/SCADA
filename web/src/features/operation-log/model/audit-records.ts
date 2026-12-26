@@ -90,6 +90,7 @@ export const actorText = (actor: string) =>
   actor === 'system' ? '系統' : actor;
 
 const operationNames: Record<string, string> = {
+  'record.export': '匯出',
   'account.create': '帳號新增',
   'account.password-change': '自行更換密碼',
   'account.password-reset': '重設帳號密碼',

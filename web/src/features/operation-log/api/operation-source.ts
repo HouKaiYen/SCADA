@@ -1,3 +1,8 @@
+import {
+  collectRecords,
+  exportRange,
+  type ExportContext,
+} from '@/features/record-export';
 import { api, send } from '@/shared/api';
 import {
   operationQuery,
@@ -6,6 +11,9 @@ import {
 } from '../model/operation-log';
 
 type Client = typeof api;
+
+/** 匯出每批讀取的筆數（伺服器上限）。 */
+const exportPageSize = 200;
 
 export type OperationPage = {
   readonly items: readonly OperationEntry[];
@@ -25,4 +33,33 @@ export async function loadOperations(
     }),
   );
   return body as OperationPage;
+}
+
+/** 匯出用：依目前條件讀到最舊的一筆，只含按下匯出前的紀錄。 */
+export async function loadAllOperations(
+  filter: RecordFilter,
+  { at, signal, onProgress }: ExportContext,
+) {
+  const query = operationQuery(filter, undefined);
+  const range = exportRange(at, query.from, query.to);
+  if (range.empty) return [];
+  return collectRecords<OperationEntry, string>({
+    load: async (before) =>
+      (await send(
+        api.GET('/api/operation-log', {
+          params: {
+            query: {
+              ...query,
+              to: range.to,
+              limit: exportPageSize,
+              ...(before && { before }),
+            },
+          },
+          signal,
+        }),
+      )) as unknown as OperationPage,
+    key: (item) => item.id,
+    signal,
+    onProgress,
+  });
 }

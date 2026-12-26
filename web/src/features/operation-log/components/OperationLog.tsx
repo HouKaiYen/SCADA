@@ -4,9 +4,10 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useId, useState } from 'react';
+import { ExportButton, exportSheet } from '@/features/record-export';
 import { pauseWhenPaged, showLatestPage } from '@/shared/api';
 import { LoadError, LoadingBlock, PausedUpdates } from '@/shared/ui';
-import { loadOperations } from '../api/operation-source';
+import { loadAllOperations, loadOperations } from '../api/operation-source';
 import {
   actionText,
   reasonText,
@@ -18,6 +19,7 @@ import {
   type OperationSource,
   type RecordFilter,
 } from '../model/operation-log';
+import { operationColumns } from '../model/record-columns';
 import { TargetFields } from './TargetFields';
 import './operation-log.css';
 
@@ -109,6 +111,17 @@ export function OperationLog() {
         <button type="button" onClick={() => setFilter({})}>
           清除條件
         </button>
+        <ExportButton
+          content="operation-log"
+          empty={!!list.data && shown.length === 0}
+          load={async (context) => [
+            exportSheet(
+              '操作紀錄',
+              operationColumns,
+              await loadAllOperations(filter, context),
+            ),
+          ]}
+        />
       </div>
       {!list.data ? (
         list.isError ? (

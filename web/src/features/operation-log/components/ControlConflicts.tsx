@@ -4,9 +4,10 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useId, useState } from 'react';
+import { ExportButton, exportSheet } from '@/features/record-export';
 import { pauseWhenPaged, showLatestPage } from '@/shared/api';
 import { LoadError, LoadingBlock, PausedUpdates } from '@/shared/ui';
-import { loadConflicts } from '../api/conflict-source';
+import { loadAllConflicts, loadConflicts } from '../api/conflict-source';
 import {
   conflictReason,
   valueOf,
@@ -15,6 +16,7 @@ import {
   type ConflictFilter,
 } from '../model/control-conflicts';
 import { sourceNames } from '../model/operation-log';
+import { conflictColumns } from '../model/record-columns';
 import { TargetFields } from './TargetFields';
 import './operation-log.css';
 
@@ -76,6 +78,17 @@ export function ControlConflicts() {
         <button type="button" onClick={() => setFilter(defaults)}>
           清除條件
         </button>
+        <ExportButton
+          content="control-conflicts"
+          empty={!!list.data && shown.length === 0}
+          load={async (context) => [
+            exportSheet(
+              '控制衝突',
+              conflictColumns,
+              await loadAllConflicts(filter, context),
+            ),
+          ]}
+        />
       </div>
       {!list.data ? (
         list.isError ? (

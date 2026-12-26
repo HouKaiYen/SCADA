@@ -1,3 +1,9 @@
+import {
+  addMicrosecond,
+  collectRecords,
+  exportRange,
+  type ExportContext,
+} from '@/features/record-export';
 import { api, send } from '@/shared/api';
 import {
   auditQuery,
@@ -31,20 +37,88 @@ export type AuditPage = {
   readonly truncated: boolean;
 };
 
+async function requestAudit(
+  query: ReturnType<typeof auditQuery>,
+  client: Client,
+  signal?: AbortSignal,
+) {
+  const data: unknown = await send(
+    client.GET('/api/audit', { params: { query }, signal }),
+  );
+  return (Array.isArray(data) ? data : [])
+    .filter(
+      (item): item is Record<string, unknown> =>
+        typeof item === 'object' && item !== null,
+    )
+    .map(toEntry);
+}
+
 /** 稽核紀錄（新的在前）；只有工程人員能讀，其他角色為 ForbiddenError。 */
 async function loadAudit(
   filter: AuditFilter,
   client: Client,
 ): Promise<AuditPage> {
-  const data: unknown = await send(
-    client.GET('/api/audit', { params: { query: auditQuery(filter) } }),
-  );
-  const items = (Array.isArray(data) ? data : []).filter(
-    (item): item is Record<string, unknown> =>
-      typeof item === 'object' && item !== null,
-  );
-  return { entries: items.map(toEntry), truncated: items.length >= auditLimit };
+  const entries = await requestAudit(auditQuery(filter), client);
+  return { entries, truncated: entries.length >= auditLimit };
 }
+
+/**
+ * 匯出用：稽核查詢沒有游標，以上一批最舊的時間接續往前讀；
+ * 同一時刻超過一批而無法前進時整個失敗，不漏資料。
+ */
+async function loadAllAudit(
+  filter: AuditFilter,
+  { at, signal, onProgress }: ExportContext,
+  keep: (entry: AuditEntry) => boolean = () => true,
+  client: Client = api,
+) {
+  const query = auditQuery(filter);
+  const range = exportRange(at, query.from, query.to);
+  if (range.empty) return [];
+  return collectRecords<AuditEntry, string>({
+    load: async (to = range.to) => {
+      const entries = await requestAudit({ ...query, to }, client, signal);
+      return {
+        items: entries.filter(keep),
+        next:
+          entries.length < auditLimit
+            ? null
+            : addMicrosecond(entries.at(-1)!.occurredAt),
+      };
+    },
+    key: (entry) => entry.id,
+    signal,
+    onProgress,
+  });
+}
+
+export function loadAllLoginRecords(
+  filter: Omit<AuditFilter, 'operation' | 'category'>,
+  action: LoginAction | undefined,
+  context: ExportContext,
+) {
+  return loadAllAudit(
+    loginFilter(filter, action),
+    context,
+    (entry) => !action || loginAction(entry) === action,
+  );
+}
+
+export function loadAllConfigRecords(
+  filter: Omit<AuditFilter, 'category'>,
+  context: ExportContext,
+) {
+  return loadAllAudit({ ...filter, category: 'config' }, context);
+}
+
+const loginFilter = (
+  filter: Omit<AuditFilter, 'operation' | 'category'>,
+  action: LoginAction | undefined,
+): AuditFilter => ({
+  ...filter,
+  category: 'session',
+  ...(action && { operation: loginOperationOf(action) }),
+});
 
 /** 登入類：由伺服器依分類篩出登入相關操作，一次查詢；成功或失敗等動作再於本機區分。 */
 export async function loadLoginRecords(
@@ -52,14 +126,7 @@ export async function loadLoginRecords(
   action: LoginAction | undefined,
   client: Client = api,
 ): Promise<AuditPage> {
-  const page = await loadAudit(
-    {
-      ...filter,
-      category: 'session',
-      ...(action && { operation: loginOperationOf(action) }),
-    },
-    client,
-  );
+  const page = await loadAudit(loginFilter(filter, action), client);
   return {
     ...page,
     entries: page.entries.filter(
