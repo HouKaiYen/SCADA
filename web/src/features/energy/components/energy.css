@@ -270,3 +270,24 @@
 .shedding__text {
   min-width: 14em;
 }
+
+/* 工程區的卡片比照監控區縮小，每列多放幾張，操作與顯示項目不另佔高度 */
+.energy--dense .energy__cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+}
+.energy--dense .energy-card {
+  gap: var(--space-2);
+}
+.energy--dense .energy-card__tools button {
+  min-height: 28px;
+  padding-block: 0;
+}
+.energy--dense .energy-card__display {
+  margin: 0;
+}
+.energy--dense .meter-card dl {
+  gap: var(--space-4);
+}
+.energy--dense .meter-card dl > div {
+  padding-block: var(--space-2);
+}

@@ -1,28 +1,24 @@
-.rates {
-  display: grid;
-  gap: var(--space-12);
-}
-.rates h2 {
-  margin: 0 0 var(--space-6);
-  font-size: 1.05rem;
-}
-.rates h3 {
-  margin: 0;
-  font-size: var(--font-size-950);
-}
 .rates__note {
   margin: 0;
   color: var(--color-amber-698);
 }
-.rates__grid {
+.rates__plans {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
-  align-items: start;
-  gap: var(--space-10);
+  gap: 2px;
 }
-.rates .rates__card {
-  min-width: 0;
-  padding: var(--space-10) var(--space-12);
+.analysis-split__side .rates__plans button {
+  min-height: 30px;
+  padding: var(--space-2) var(--space-10);
+  border-color: transparent;
+  text-align: left;
+}
+.analysis-split__side .rates__plans button[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-primary-bg-light);
+  font-weight: 700;
+}
+.rates__card h3 {
+  margin: 0;
 }
 .rates__head,
 .rates__versions li,
@@ -67,7 +63,7 @@
   font-weight: 400;
 }
 .rates__table small {
-  display: block;
+  margin-left: var(--space-8);
   color: var(--color-text-muted);
 }
 .rates__table input {

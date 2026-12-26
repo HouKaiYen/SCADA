@@ -51,7 +51,11 @@ function open(plans = withTwoVersions) {
     </QueryClientProvider>,
   );
 }
-const card = (name: string) => screen.findByRole('region', { name });
+/** 在左側選方案，取得右側的單價 */
+const card = async (name: string) => {
+  fireEvent.click(await screen.findByRole('button', { name }));
+  return screen.findByRole('region', { name });
+};
 const record = async (request: Request) => {
   const url = new URL(request.url);
   sent.push({
@@ -67,7 +71,8 @@ it('每個方案列出生效版本與目前採用者，並註明公告來源', a
   expect(within(high).getByText('2000/01/01 起')).toBeTruthy();
   expect(within(high).getByText('2099/01/01 起')).toBeTruthy();
   expect(within(high).getAllByText('目前採用')).toHaveLength(1);
-  expect(screen.getAllByRole('region')).toHaveLength(15);
+  const list = screen.getByRole('complementary', { name: '選擇方案' });
+  expect(within(list).getAllByRole('button')).toHaveLength(15);
   expect(screen.getByText(/台電 2025\/10\/01 起實施的電價表/)).toBeTruthy();
 });
 
@@ -182,4 +187,24 @@ it('是能源管理電表、水表之後的分頁', async () => {
     '費率',
   ]);
   expect(links[2].getAttribute('aria-current')).toBe('page');
+});
+
+it('右側只顯示左側選取的方案；編輯中換方案先詢問', async () => {
+  open();
+  const high = await card('高壓電力 二段式時間電價');
+  expect(screen.getAllByRole('region')).toEqual([high]);
+  fireEvent.click(within(high).getByRole('button', { name: '新增版本' }));
+
+  const low = screen.getByRole('button', { name: '低壓電力 非時間電價' });
+  fireEvent.click(low);
+  await answerConfirm(false);
+  expect(within(high).getByRole('button', { name: '儲存版本' })).toBeTruthy();
+
+  fireEvent.click(low);
+  await answerConfirm(true);
+  expect(
+    await screen.findByRole('region', { name: '低壓電力 非時間電價' }),
+  ).toBeTruthy();
+  expect(low.getAttribute('aria-pressed')).toBe('true');
+  expect(screen.queryByRole('button', { name: '儲存版本' })).toBeNull();
 });

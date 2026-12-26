@@ -7,6 +7,7 @@ import { MemoryRouter } from 'react-router';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { sessionQuery } from '@/features/auth';
 import { equipmentQuery } from '@/features/equipment';
+import { answerConfirm } from '@/shared/test';
 import { EnergyEditor } from './EnergyEditor';
 
 const point = {
@@ -162,4 +163,43 @@ it('用箭頭或拖曳調整卡片順序並儲存', async () => {
   fireEvent.click(save());
   expect(await screen.findByText('已儲存。')).toBeTruthy();
   expect(orders).toEqual([{ revision: 0, equipmentIds: ['w2', 'w'] }]);
+});
+
+it('電表的虛擬電表與需量卸載各自一頁；有未儲存的變更時先詢問', async () => {
+  server.use(
+    http.get('*/api/energy/demand-shedding/settings', () =>
+      HttpResponse.json(null, { status: 503 }),
+    ),
+  );
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+  });
+  client.setQueryData(sessionQuery.queryKey, {
+    username: 'engineer',
+    canEngineer: true,
+  } as never);
+  await client.fetchQuery(equipmentQuery);
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <EnergyEditor kind="electric" />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  const tab = (name: string) => screen.getByRole('button', { name });
+  await screen.findByRole('button', { name: '虛擬電表' });
+  expect(screen.queryByRole('region', { name: '虛擬電表' })).toBeNull();
+
+  fireEvent.click(tab('虛擬電表'));
+  const virtual = await screen.findByRole('region', { name: '虛擬電表' });
+  fireEvent.click(tab('＋ 新增虛擬電表'));
+
+  fireEvent.click(tab('需量卸載'));
+  await answerConfirm(false);
+  expect(virtual.isConnected).toBe(true);
+
+  fireEvent.click(tab('需量卸載'));
+  await answerConfirm(true);
+  expect(await screen.findByText(/無法讀取需量卸載設定/)).toBeTruthy();
+  expect(screen.queryByRole('region', { name: '虛擬電表' })).toBeNull();
 });

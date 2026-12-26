@@ -4,11 +4,22 @@ import type { VirtualMeter } from './virtual-meter';
 /** 電表、水表分頁底下可切換的內容。 */
 export type AnalysisView = 'cards' | 'usage' | 'live' | 'cost' | 'compare';
 
-/** 電表為電價分析，水表為水費分析。 */
-export const analysisViews = (
+/** 只在工程區電表分頁出現的設定。 */
+export type EnergySettingsView = 'virtual' | 'shedding';
+export type EnergyView = AnalysisView | EnergySettingsView;
+
+const settingsViews: readonly { key: EnergyView; label: string }[] = [
+  { key: 'virtual', label: '虛擬電表' },
+  { key: 'shedding', label: '需量卸載' },
+];
+
+/** 電表為電價分析，水表為水費分析；工程區的電表另有虛擬電表與需量卸載。 */
+export const energyViews = (
   kind: MeterKind,
-): readonly { key: AnalysisView; label: string }[] => [
+  engineering = false,
+): readonly { key: EnergyView; label: string }[] => [
   { key: 'cards', label: '卡片' },
+  ...(engineering && kind === 'electric' ? settingsViews : []),
   { key: 'usage', label: '用量分析' },
   { key: 'live', label: '即時分析' },
   { key: 'cost', label: kind === 'electric' ? '電價分析' : '水費分析' },

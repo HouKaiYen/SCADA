@@ -19,6 +19,7 @@ import {
   type StageCount,
 } from '../model/load-shedding';
 import type { VirtualMeter } from '../model/virtual-meter';
+import { useDirtyReport } from '../hooks/use-dirty-report';
 import { SheddingSharedFields } from './SheddingSharedFields';
 import { SheddingStageTable } from './SheddingStageTable';
 
@@ -27,11 +28,13 @@ const stageCounts: readonly { value: StageCount; label: string }[] = [
   { value: 3, label: '3 階段' },
 ];
 
-/** 電表頁的需量卸載設定：開啟、階段數、共用門檻，以及各階段的設備群組與警報。 */
+/** 需量卸載分頁的設定：開啟、階段數、共用門檻，以及各階段的設備群組與警報。 */
 export function LoadSheddingSettings({
   virtuals,
+  onDirtyChange,
 }: {
   virtuals: readonly VirtualMeter[];
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const settings = useQuery(demandSettingsQuery);
   if (!settings.data)
@@ -44,15 +47,23 @@ export function LoadSheddingSettings({
     ) : (
       <LoadingBlock what="需量卸載設定" minHeight={200} />
     );
-  return <Editor server={settings.data} virtuals={virtuals} />;
+  return (
+    <Editor
+      server={settings.data}
+      virtuals={virtuals}
+      onDirtyChange={onDirtyChange}
+    />
+  );
 }
 
 function Editor({
   server,
   virtuals,
+  onDirtyChange,
 }: {
   server: DemandSettings;
   virtuals: readonly VirtualMeter[];
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const client = useQueryClient();
   const [data] = useState(loadEquipmentData);
@@ -98,6 +109,7 @@ function Editor({
     server.revision === 0 ||
     server.needsReview ||
     JSON.stringify(config) !== JSON.stringify(saved);
+  useDirtyReport(dirty, onDirtyChange);
   // 目前儲存的設定比選擇的階段數多時，列出將被移除的階段與設備
   const dropped =
     saved.stageCount > config.stageCount

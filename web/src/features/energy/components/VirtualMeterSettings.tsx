@@ -4,6 +4,7 @@ import { ConflictError, saveFailure } from '@/shared/api';
 import { liveReadings, loadEquipmentData } from '@/features/equipment';
 import { saveVirtualMeters } from '../api/energy-store';
 import { demandSettingsQuery } from '../api/demand-shedding';
+import { useDirtyReport } from '../hooks/use-dirty-report';
 import { EnergyMeterCard } from './EnergyMeterCard';
 import { MeterHistoryDialog } from './MeterHistoryDialog';
 import { meterCards } from '../model/meters';
@@ -17,14 +18,16 @@ import {
   type VirtualMeter,
 } from '../model/virtual-meter';
 
-/** 電表頁：把數顆實體電表加總成虛擬電表（空調、動力、插座、電梯、全部…）。 */
+/** 虛擬電表分頁：把數顆實體電表加總成虛擬電表（空調、動力、插座、電梯、全部…）。 */
 export function VirtualMeterSettings({
   saved,
   onReload,
+  onDirtyChange,
 }: {
   saved: readonly SavedVirtualMeter[];
   /** 儲存後重新讀取；失敗時也重新讀取，取得最新的修訂號 */
   onReload: () => Promise<unknown>;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const [data] = useState(loadEquipmentData);
   // 尚未儲存的內容；沒有修改時跟著伺服器
@@ -41,6 +44,7 @@ export function VirtualMeterSettings({
   const dirty =
     draft.length !== saved.length ||
     draft.some((item, index) => !sameVirtual(item, saved[index]!));
+  useDirtyReport(dirty, onDirtyChange);
   // 被需量卸載當作來源的虛擬電表不能直接刪除
   const source = useQuery(demandSettingsQuery).data?.sourceId;
   const blocked = saved.find(
@@ -174,7 +178,7 @@ export function VirtualMeterSettings({
       {blocked && (
         <p className="shedding__warn" role="status">
           「{blocked.name}
-          」目前是需量卸載的來源電表，請先在下方改選其他來源再刪除。
+          」目前是需量卸載的來源電表，請先到「需量卸載」改選其他來源再刪除。
         </p>
       )}
       {problem && (

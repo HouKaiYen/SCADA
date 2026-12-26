@@ -6,6 +6,7 @@ import {
   saveRateVersion,
   type TariffPlanRates,
 } from '../api/tariff-rates';
+import { useDirtyReport } from '../hooks/use-dirty-report';
 import { versionAt } from '../model/rate-periods';
 import type { RateTable } from '../model/tariff-fields';
 import { draftOf, RateHead, RateVersionForm } from './RateVersionForm';
@@ -16,15 +17,19 @@ export function RatePlanCard({
   table,
   plan,
   reload,
+  onDirtyChange,
 }: {
   table: RateTable;
   plan: TariffPlanRates;
   reload: () => Promise<unknown>;
+  /** 正在填寫版本 */
+  onDirtyChange: (dirty: boolean) => void;
 }) {
   const current = versionAt(plan.versions, new Date());
   const [selectedId, setSelectedId] = useState<string>();
   const [draft, setDraft] = useState<ReturnType<typeof draftOf>>();
   const [problem, setProblem] = useState('');
+  useDirtyReport(draft !== undefined, onDirtyChange);
   const selected = plan.versions.find(({ id }) => id === selectedId) ?? current;
 
   async function remove(versionId: string, date: string) {
