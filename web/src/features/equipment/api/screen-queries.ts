@@ -9,6 +9,7 @@ import {
   applyReleasable,
   applyReadingChanges,
   applyReadings,
+  loadEquipmentData,
 } from './equipment-store';
 import type { Equipment, MeterKind } from '../model/equipment';
 import { energySubsystem, meterKindOf } from '../model/meter';
@@ -81,6 +82,38 @@ export const pageScreensQuery = (
     },
     refetchOnWindowFocus: false,
     // 快取只供同步讀取，每次進入頁面都以伺服器目前的內容為準
+    gcTime: 0,
+  });
+
+/** 整個子系統（不分頁面）的即時畫面識別。 */
+export const subsystemScreen = (subsystemId: string) =>
+  `subsystem:${subsystemId}`;
+
+/** 整個子系統的監控快照，供不分頁面列出全部設備的電梯頁使用。 */
+export const subsystemScreenQuery = (
+  subsystemId: string,
+  applyEquipment: boolean,
+) =>
+  queryOptions({
+    queryKey: ['screens', 'subsystem', subsystemId, applyEquipment],
+    queryFn: async ({ signal }) => {
+      const screen = await loadScreen(subsystemScreen(subsystemId), signal);
+      // 快取中原有的頁面也要取代，設備已全部移走的頁面才不會留下舊設備
+      const pageIds = [
+        ...new Set(
+          [...loadEquipmentData().equipment, ...screen.equipment]
+            .filter((item) => item.subsystemId === subsystemId)
+            .map(({ pageId }) => pageId),
+        ),
+      ];
+      return applyScreens(
+        subsystemId,
+        pageIds,
+        pageIds.map(() => screen),
+        applyEquipment,
+      );
+    },
+    refetchOnWindowFocus: false,
     gcTime: 0,
   });
 

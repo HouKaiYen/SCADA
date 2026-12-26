@@ -18,8 +18,10 @@ type SavedElevatorCamera = {
   readonly source: SavedSource;
 };
 
+export const elevatorSubsystem = 'elevator';
+
 export const elevatorsOf = ({ equipment }: EquipmentData) =>
-  equipment.filter(({ subsystemId }) => subsystemId === 'elevator');
+  equipment.filter(({ subsystemId }) => subsystemId === elevatorSubsystem);
 
 export const elevatorCamerasQuery = queryOptions({
   queryKey: ['elevator-cameras'],

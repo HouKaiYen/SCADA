@@ -1,11 +1,11 @@
-import { useState } from 'react';
-import { loadEquipmentData, type PointLinks } from '@/features/equipment';
-import { LoadError } from '@/shared/ui';
+import { useEquipmentData, type PointLinks } from '@/features/equipment';
+import { LoadError, LoadingBlock } from '@/shared/ui';
 import {
   camerasOf,
   elevatorsOf,
   useElevatorCameras,
 } from '../api/elevator-cameras';
+import { useElevatorScreen } from '../hooks/use-elevator-screen';
 import { ElevatorCard } from './ElevatorCard';
 import './elevator.css';
 
@@ -15,10 +15,21 @@ export function ElevatorMonitor({
 }: {
   controlSummary: PointLinks['controlSummary'];
 }) {
-  const [data] = useState(loadEquipmentData);
+  const screen = useElevatorScreen();
+  const data = useEquipmentData();
   const elevators = elevatorsOf(data);
   const query = useElevatorCameras();
   const cameras = query.data && camerasOf(elevators, query.data);
+  if (!screen.data)
+    return screen.isError ? (
+      <LoadError
+        what="電梯"
+        error={screen.error}
+        onRetry={() => void screen.refetch()}
+      />
+    ) : (
+      <LoadingBlock what="電梯" minHeight={200} />
+    );
   return (
     <div className="elevators">
       {elevators.length === 0 && (

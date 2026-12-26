@@ -99,6 +99,13 @@ async function verifyCameras(client, url, administrator) {
     const seen = await (await status(200, await send('GET', '/api/elevator-cameras', undefined, outsider))).text();
     assert.ok(seen.includes(lift) && !seen.includes('192.168') && !seen.includes('user'));
     await status(403, await send('GET', '/api/elevator-cameras', undefined, viewer));
+    // 規格 realtime-monitoring「直接開啟電梯頁」：不分頁面取得全部電梯，沒有查看權限者拒絕
+    const lifts = '/api/screens/subsystem:elevator/snapshot';
+    const screen = await (await status(200, await send('GET', lifts, undefined, outsider))).json();
+    assert.ok(screen.equipment.some(item => item.id === lift));
+    assert.ok(!screen.equipment.some(item => item.id === other));
+    await status(403, await send('GET', lifts, undefined, viewer));
+    console.log('PASS: realtime-monitoring / 直接開啟電梯頁取得全部電梯，沒有權限者拒絕');
     await status(204, await send('DELETE', `/api/equipment/${lift}`));
     assert.equal((await client.query('SELECT 1 FROM scada_elevator_cameras WHERE equipment_id = $1', [lift])).rowCount, 0);
     console.log('PASS: elevator-graphics / 車廂監視器來源依電梯保存，憑證規則與攝影機相同');
