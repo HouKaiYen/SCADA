@@ -1,10 +1,16 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
+import { ExportButton, exportSheet } from '@/features/record-export';
 import { LoadError, LoadingBlock, SegmentedTabs } from '@/shared/ui';
 import { DateField } from '@/shared/date-fields';
-import { loadValues, recordedPointsQuery } from '../api/value-source';
 import {
-  pageSize,
+  loadAllValues,
+  loadValues,
+  recordedPointsQuery,
+} from '../api/value-source';
+import { valueColumns } from '../model/value-columns';
+import {
+  olderThan,
   pickPoint,
   rangeProblem,
   recentDays,
@@ -78,11 +84,26 @@ function ValueViews({ points }: { points: readonly RecordedPoint[] }) {
   );
 }
 
+/** 一段日期內保存的數值；可接續載入更早的。 */
+function useValues(point: RecordedPoint, range: DayRange, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: ['point-values', point.id, range],
+    queryFn: ({ pageParam }) => loadValues(point.id, range, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => olderThan(page, range),
+    enabled,
+    // 換日期時保留舊內容；換點位時不可把別的點位的數值掛在新點位下
+    placeholderData: (previous, query) =>
+      query?.queryKey[1] === point.id ? previous : undefined,
+  });
+}
+
 function ValueSearch({ points, picked, onPick }: PointFieldsProps) {
   const id = useId();
   const [range, setRange] = useState(() => recentDays(7));
   const { point } = pickPoint(points, picked);
   const problem = rangeProblem(range);
+  const list = useValues(point, range, !problem);
 
   return (
     <div className="operation-log">
@@ -109,6 +130,17 @@ function ValueSearch({ points, picked, onPick }: PointFieldsProps) {
             {name}
           </button>
         ))}
+        <ExportButton
+          content="value-records"
+          empty={!!problem || list.data?.pages[0]?.length === 0}
+          load={async (context) => [
+            exportSheet(
+              '數值清單',
+              valueColumns(point),
+              await loadAllValues(point.id, range, context),
+            ),
+          ]}
+        />
       </div>
       {!point.recording && (
         <p className="hint">這個數值已停止記錄，只能查到先前保存的資料。</p>
@@ -116,7 +148,7 @@ function ValueSearch({ points, picked, onPick }: PointFieldsProps) {
       {problem ? (
         <p role="alert">{problem}</p>
       ) : (
-        <ValueTable point={point} range={range} />
+        <ValueTable point={point} list={list} />
       )}
     </div>
   );
@@ -124,21 +156,11 @@ function ValueSearch({ points, picked, onPick }: PointFieldsProps) {
 
 function ValueTable({
   point,
-  range,
+  list,
 }: {
   point: RecordedPoint;
-  range: DayRange;
+  list: ReturnType<typeof useValues>;
 }) {
-  const list = useInfiniteQuery({
-    queryKey: ['point-values', point.id, range],
-    queryFn: ({ pageParam }) => loadValues(point.id, range, pageParam),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (page) =>
-      page.length === pageSize ? page.at(-1)!.sampledAt : undefined,
-    // 換日期時保留舊內容；換點位時不可把別的點位的數值掛在新點位下
-    placeholderData: (previous, query) =>
-      query?.queryKey[1] === point.id ? previous : undefined,
-  });
   if (!list.data)
     return list.isError ? (
       <LoadError

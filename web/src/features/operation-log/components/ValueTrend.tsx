@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { ExportButton, exportSheet } from '@/features/record-export';
 import { TrendChart } from '@/shared/charts';
 import { PeriodNav } from '@/shared/date-fields';
 import { dateKey, periodText, type Period } from '@/shared/lib';
 import { LoadError, LoadingBlock } from '@/shared/ui';
 import { trendQuery } from '../api/value-source';
+import { trendColumns } from '../model/value-columns';
 import { pickPoint, type RecordedPoint } from '../model/value-records';
 import {
   trendPeriodNames,
@@ -57,6 +59,21 @@ function TrendPanel({
         <h3>
           {point.equipmentName}｜{point.name}｜{periodText(period, date)}
         </h3>
+        <ExportButton
+          content="value-trend"
+          empty={!!data && !data.summary}
+          load={async ({ at }) => {
+            const shown =
+              data ?? (await trend.refetch({ throwOnError: true })).data;
+            return [
+              exportSheet(
+                '數值曲線',
+                trendColumns(point),
+                shown?.points.filter(({ time }) => time < at.getTime()) ?? [],
+              ),
+            ];
+          }}
+        />
       </div>
       {!point.recording && (
         <p className="hint">這個數值已停止記錄，只能查到先前保存的資料。</p>

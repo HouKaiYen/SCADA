@@ -44,11 +44,29 @@ export const rangeProblem = ({ from, to }: DayRange) =>
       : undefined;
 
 /** 歷史查詢參數：含起訖日整天；before 為已載入最舊一筆的時間。 */
-export const historyQuery = ({ from, to }: DayRange, before?: string) => ({
+export const historyQuery = (
+  { from, to }: DayRange,
+  before?: string,
+  limit = pageSize,
+) => ({
   from: dayStart(from),
   before: before ?? dayStart(to, 1),
-  limit: pageSize,
+  limit,
 });
+
+/** 下一批的 before；沒取滿，或最舊一筆已在起日零點時，沒有更早的紀錄。 */
+export function olderThan(
+  page: readonly ValueSample[],
+  { from }: DayRange,
+  limit = pageSize,
+) {
+  const oldest = page.at(-1)?.sampledAt;
+  return oldest !== undefined &&
+    page.length === limit &&
+    Date.parse(oldest) !== Date.parse(dayStart(from))
+    ? oldest
+    : undefined;
+}
 
 const qualityNames: Record<string, string> = {
   communicationLost: '通訊中斷',
@@ -56,10 +74,14 @@ const qualityNames: Record<string, string> = {
   disabled: '已停用',
 };
 
-export const sampleText = ({ value, quality }: ValueSample, unit: string) =>
-  value === null
-    ? (qualityNames[quality] ?? '沒有數值')
-    : `${value.toLocaleString('zh-TW', { maximumFractionDigits: 6 })} ${unit}`.trim();
+/** 沒有數值時的原因；有數值時為 undefined。 */
+export const missingText = ({ value, quality }: ValueSample) =>
+  value === null ? (qualityNames[quality] ?? '沒有數值') : undefined;
+
+export const sampleText = (sample: ValueSample, unit: string) =>
+  sample.value === null
+    ? missingText(sample)
+    : `${sample.value.toLocaleString('zh-TW', { maximumFractionDigits: 6 })} ${unit}`.trim();
 
 export type PickedPoint = {
   readonly subsystem?: string;
