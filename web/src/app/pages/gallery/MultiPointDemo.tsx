@@ -238,7 +238,7 @@ export function MultiPointDemo() {
   });
 
   return (
-    <section className="panel wide" id="multi-point-equipment-preview">
+    <section className="panel wide gallery-plan">
       <h2>多點位設備</h2>
       <p>
         一台設備只放一個標記。設備圖示依運轉回授顯示，故障不改變運轉圖示，只以警報框與記號提示；角標數字為異常點位數。卡片以圖示磚列出實際存在的點位，左上角標示訊號型別，滑鼠停留可看點位編號。

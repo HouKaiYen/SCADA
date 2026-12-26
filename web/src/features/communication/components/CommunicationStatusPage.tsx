@@ -115,7 +115,7 @@ export function CommunicationStatusPage() {
     toggle.mutate({ row, enabled });
 
   return (
-    <section className="panel comm-status">
+    <section className="panel comm-status" data-wide>
       <h2>通訊狀態</h2>
       <p className="comm-status__summary" aria-label="通訊狀態摘要">
         <span data-state="normal">正常 {summary.normal}</span>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { EquipmentIcon, isEquipmentAlarmState } from '@/shared/ui';
 import { StatusMarker } from '@/shared/floor-plan';
 import {
@@ -89,50 +90,57 @@ function AcknowledgmentPreview({
   );
 }
 
-export function ScadaIconCatalog() {
+export function EquipmentStateIcons() {
+  return (
+    <section className="panel wide">
+      <h2>平面圖 · 設備運轉狀態</h2>
+      <p>有動作回授的設備用動畫表示。門位的開啟與關閉使用固定圖示。</p>
+      <CatalogRows rows={equipmentRows} />
+    </section>
+  );
+}
+
+export function AlarmStateIcons() {
   const [alarmState, setAlarmState] =
     useState<AlarmPreviewState>('unacknowledged');
-
   return (
-    <>
-      <section className="panel wide" id="equipment-states">
-        <h2>平面圖 · 設備運轉狀態</h2>
-        <p>有動作回授的設備用動畫表示。門位的開啟與關閉使用固定圖示。</p>
-        <CatalogRows rows={equipmentRows} />
-      </section>
-      <section className="panel wide" id="alarm-states">
-        <h2>平面圖 · 警報與確認</h2>
-        <p>
-          設備故障一律以通用設備故障圖示顯示，不疊加在運轉或分合圖示上。門位、窗戶與捲門範例以異於設定的常態位置示範警報。點位接線與觸發條件依案場設定。
-        </p>
-        <AcknowledgmentPreview
-          alarmState={alarmState}
-          onToggle={() =>
-            setAlarmState((current) =>
-              current === 'acknowledged' ? 'unacknowledged' : 'acknowledged',
-            )
-          }
-        />
-        <CatalogRows rows={alarmRows} alarmState={alarmState} />
-      </section>
-      <section className="panel wide" id="subsystem-icons">
-        <h2>子系統導覽圖示</h2>
-        <ul className="icon-catalog__samples">
-          {subsystemIcons.map(({ label, ...icon }) => (
-            <li
-              key={label}
-              id={icon.kind === 'meter' ? 'power-page-icons' : undefined}
-            >
-              <EquipmentIcon {...icon} />
-              {icon.kind === 'intercom' ? (
-                <a href="#intercom-preview">{label}</a>
-              ) : (
-                <span>{label}</span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
-    </>
+    <section className="panel wide">
+      <h2>平面圖 · 警報與確認</h2>
+      <p>
+        設備故障一律以通用設備故障圖示顯示，不疊加在運轉或分合圖示上。門位、窗戶與捲門範例以異於設定的常態位置示範警報。點位接線與觸發條件依案場設定。
+      </p>
+      <AcknowledgmentPreview
+        alarmState={alarmState}
+        onToggle={() =>
+          setAlarmState((current) =>
+            current === 'acknowledged' ? 'unacknowledged' : 'acknowledged',
+          )
+        }
+      />
+      <CatalogRows rows={alarmRows} alarmState={alarmState} />
+    </section>
+  );
+}
+
+export function SubsystemIcons() {
+  return (
+    <section className="panel wide">
+      <h2>子系統導覽圖示</h2>
+      <ul className="icon-catalog__samples">
+        {subsystemIcons.map(({ label, ...icon }) => (
+          <li
+            key={label}
+            id={icon.kind === 'meter' ? 'power-page-icons' : undefined}
+          >
+            <EquipmentIcon {...icon} />
+            {icon.kind === 'intercom' ? (
+              <Link to="#intercom-preview">{label}</Link>
+            ) : (
+              <span>{label}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

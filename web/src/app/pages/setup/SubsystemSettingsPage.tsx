@@ -191,7 +191,7 @@ function SubsystemSettingsForm({
 
   return (
     <form
-      className="overview"
+      className="overview site-setup"
       onSubmit={(event) => {
         event.preventDefault();
         void submit();

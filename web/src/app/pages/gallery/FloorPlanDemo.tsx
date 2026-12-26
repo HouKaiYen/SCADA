@@ -145,7 +145,7 @@ export function FloorPlanDemo() {
   });
 
   return (
-    <section className="panel wide" id="floor-point-preview">
+    <section className="panel wide gallery-plan">
       <h2>平面圖標記預覽</h2>
       <p>
         滑鼠移到標記上展開卡片，移開收起；點選標記固定卡片，再點一次或點空白處收起，按

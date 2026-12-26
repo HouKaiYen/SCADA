@@ -2,7 +2,16 @@
   grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-12) var(--space-18);
+  gap: var(--space-4);
+}
+.gallery-links a {
+  padding: var(--space-6) var(--space-12);
+  border-radius: var(--radius-6);
+  text-decoration: none;
+}
+.gallery-links a[aria-current] {
+  background: var(--color-primary);
+  color: var(--color-white);
 }
 
 .gallery-range {
@@ -59,4 +68,10 @@
   .gallery-plan-layout {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* 示範平面圖依寬度縮放，限制寬度以減少捲動 */
+.gallery-plan {
+  box-sizing: border-box;
+  width: min(100%, 940px);
 }

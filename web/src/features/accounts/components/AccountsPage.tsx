@@ -86,8 +86,8 @@ export function AccountsPage() {
           apply={apply}
         />
         <GrantMatrix state={state} roleId={role.id} apply={apply} />
+        <ServerAccountSection />
       </div>
-      <ServerAccountSection />
     </div>
   );
 }

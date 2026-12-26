@@ -86,32 +86,34 @@ export function ControlConflicts() {
               ? `已列出 ${shown.length} 筆，還有更早的紀錄`
               : `共 ${shown.length} 筆`}
           </p>
-          <table className="operation-log__table">
-            <thead>
-              <tr>
-                <th scope="col">對象</th>
-                <th scope="col">先後控制</th>
-                <th scope="col">原因與結果</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((conflict) => (
-                <tr key={conflict.id}>
-                  <td data-label="對象">{conflict.target}</td>
-                  <td data-label="先後控制">
-                    <Command command={conflict.first} />
-                    <Command command={conflict.second} />
-                  </td>
-                  <td data-label="原因與結果">{conflictReason(conflict)}</td>
-                </tr>
-              ))}
-              {shown.length === 0 && (
+          <div className="list-scroll">
+            <table className="operation-log__table">
+              <thead>
                 <tr>
-                  <td colSpan={3}>目前條件下沒有控制衝突。</td>
+                  <th scope="col">對象</th>
+                  <th scope="col">先後控制</th>
+                  <th scope="col">原因與結果</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {shown.map((conflict) => (
+                  <tr key={conflict.id}>
+                    <td data-label="對象">{conflict.target}</td>
+                    <td data-label="先後控制">
+                      <Command command={conflict.first} />
+                      <Command command={conflict.second} />
+                    </td>
+                    <td data-label="原因與結果">{conflictReason(conflict)}</td>
+                  </tr>
+                ))}
+                {shown.length === 0 && (
+                  <tr>
+                    <td colSpan={3}>目前條件下沒有控制衝突。</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
           {list.hasNextPage && (
             <button
               type="button"

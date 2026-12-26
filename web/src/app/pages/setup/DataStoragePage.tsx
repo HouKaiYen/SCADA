@@ -17,10 +17,10 @@ export function DataStoragePage() {
     saveEquipmentData(next);
   }
   return (
-    <>
+    <div className="data-storage">
       <HistoryRetentionSection />
       <SamplingDefaultsSection points={meterPoints(data)} />
       <PointRecordingSection data={data} onChange={change} />
-    </>
+    </div>
   );
 }

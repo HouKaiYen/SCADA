@@ -145,33 +145,35 @@ function AuditRecords({
           )}
         </p>
       )}
-      <table className="operation-log__table audit-records__table">
-        <thead>
-          <tr>
-            {headers.map((header) => (
-              <th key={header} scope="col">
-                {header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((entry) => (
-            <tr key={entry.id}>
-              {rows(entry).map((cell, index) => (
-                <td key={headers[index]} data-label={headers[index]}>
-                  {cell}
-                </td>
+      <div className="list-scroll">
+        <table className="operation-log__table audit-records__table">
+          <thead>
+            <tr>
+              {headers.map((header) => (
+                <th key={header} scope="col">
+                  {header}
+                </th>
               ))}
             </tr>
-          ))}
-          {query.isSuccess && data.length === 0 && (
-            <tr>
-              <td colSpan={headers.length}>沒有符合條件的紀錄。</td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.map((entry) => (
+              <tr key={entry.id}>
+                {rows(entry).map((cell, index) => (
+                  <td key={headers[index]} data-label={headers[index]}>
+                    {cell}
+                  </td>
+                ))}
+              </tr>
+            ))}
+            {query.isSuccess && data.length === 0 && (
+              <tr>
+                <td colSpan={headers.length}>沒有符合條件的紀錄。</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

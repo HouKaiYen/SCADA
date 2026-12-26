@@ -51,7 +51,7 @@ export function LightingCircuitPreview() {
   return (
     <section
       className="panel wide lighting-preview"
-      id="lighting-preview"
+
       aria-labelledby="lighting-preview-title"
     >
       <h2 id="lighting-preview-title">樓層照明控制範圍</h2>

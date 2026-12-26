@@ -61,7 +61,7 @@ export function ServerAccountSection() {
         : '';
 
   return (
-    <section className="panel" aria-label="帳號">
+    <section className="panel accounts__users" aria-label="帳號">
       <h2>帳號</h2>
       <table className="accounts__table accounts__accounts">
         <thead>

@@ -19,7 +19,7 @@ export function RecordsPage() {
   const category = categories.includes(picked) ? picked : 'operation';
 
   return (
-    <section className="panel records-page">
+    <section className="panel records-page" data-wide>
       <h2>紀錄</h2>
       {categories.length > 1 && (
         <SegmentedTabs

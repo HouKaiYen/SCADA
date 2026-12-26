@@ -15,7 +15,7 @@ const atsFeedback = [
 
 export function AtsIconPreview() {
   return (
-    <section className="panel wide" id="ats-preview">
+    <section className="panel wide">
       <h2>ATS 自動切換開關</h2>
       <p>DI 1 表示該側到位。此預覽將切到發電機供電視為警報，實際依案場設定。</p>
       <ul className="ats-preview__cases">

@@ -115,3 +115,21 @@
   width: min(100%, 1760px);
   padding-inline: clamp(10px, 1.6vw, 24px);
 }
+.data-storage {
+  display: grid;
+  align-items: start;
+  gap: var(--space-12);
+}
+.data-storage > .panel {
+  margin: 0;
+}
+@media (min-width: 1300px) {
+  .data-storage {
+    grid-template-columns: 520px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .data-storage > :last-child {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}

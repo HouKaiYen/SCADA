@@ -119,56 +119,61 @@ export function OperationLog() {
               ? `已列出 ${shown.length} 筆，還有更早的紀錄`
               : `共 ${shown.length} 筆`}
           </p>
-          <table className="operation-log__table">
-            <thead>
-              <tr>
-                <th scope="col">時間</th>
-                <th scope="col">來源</th>
-                <th scope="col">操作人／名稱</th>
-                <th scope="col">對象</th>
-                <th scope="col">動作</th>
-                <th scope="col">結果</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((record) => {
-                const reason = reasonText(record);
-                return (
-                  <tr key={record.id} data-result={resultNames[record.result]}>
-                    <td data-label="時間">{timeText(record.at)}</td>
-                    <td data-label="來源">
-                      <span
-                        className="operation-log__source"
-                        data-source={record.source}
-                      >
-                        {sourceNames[record.source]}
-                      </span>
-                    </td>
-                    <td data-label="操作人／名稱">{record.actor}</td>
-                    <td data-label="對象">{record.target}</td>
-                    <td data-label="動作">{actionText(record)}</td>
-                    <td data-label="結果">
-                      <span
-                        className="operation-log__result"
-                        data-result={resultNames[record.result]}
-                      >
-                        {resultNames[record.result]}
-                      </span>
-                      {record.scheduledAt && (
-                        <small>原定 {timeText(record.scheduledAt)}</small>
-                      )}
-                      {reason && <small>{reason}</small>}
-                    </td>
-                  </tr>
-                );
-              })}
-              {shown.length === 0 && (
+          <div className="list-scroll">
+            <table className="operation-log__table">
+              <thead>
                 <tr>
-                  <td colSpan={6}>沒有符合條件的紀錄。</td>
+                  <th scope="col">時間</th>
+                  <th scope="col">來源</th>
+                  <th scope="col">操作人／名稱</th>
+                  <th scope="col">對象</th>
+                  <th scope="col">動作</th>
+                  <th scope="col">結果</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {shown.map((record) => {
+                  const reason = reasonText(record);
+                  return (
+                    <tr
+                      key={record.id}
+                      data-result={resultNames[record.result]}
+                    >
+                      <td data-label="時間">{timeText(record.at)}</td>
+                      <td data-label="來源">
+                        <span
+                          className="operation-log__source"
+                          data-source={record.source}
+                        >
+                          {sourceNames[record.source]}
+                        </span>
+                      </td>
+                      <td data-label="操作人／名稱">{record.actor}</td>
+                      <td data-label="對象">{record.target}</td>
+                      <td data-label="動作">{actionText(record)}</td>
+                      <td data-label="結果">
+                        <span
+                          className="operation-log__result"
+                          data-result={resultNames[record.result]}
+                        >
+                          {resultNames[record.result]}
+                        </span>
+                        {record.scheduledAt && (
+                          <small>原定 {timeText(record.scheduledAt)}</small>
+                        )}
+                        {reason && <small>{reason}</small>}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {shown.length === 0 && (
+                  <tr>
+                    <td colSpan={6}>沒有符合條件的紀錄。</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
           {list.hasNextPage && (
             <button
               type="button"

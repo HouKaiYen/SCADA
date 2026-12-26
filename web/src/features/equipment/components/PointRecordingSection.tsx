@@ -129,7 +129,7 @@ export function PointRecordingSection({
                 </button>
               </div>
             )}
-            <div className="recording-list">
+            <div className="recording-list list-scroll">
               <table className="address-table">
                 <thead>
                   <tr>

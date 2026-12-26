@@ -192,12 +192,11 @@ html {
   width: min(100%, 1240px);
   box-sizing: border-box;
   margin-inline: auto;
-  padding: clamp(12px, 2vw, 20px) clamp(16px, 4vw, 40px) clamp(16px, 4vw, 40px);
+  padding: var(--space-12) clamp(16px, 4vw, 40px);
 }
 /* 圖表與卡片較多的頁面用滿寬度，少捲動 */
 .content:has([data-wide]) {
   width: min(100%, 1760px);
-  padding-block: var(--space-12);
 }
 .workspace-shell--graphic .content {
   width: 100%;

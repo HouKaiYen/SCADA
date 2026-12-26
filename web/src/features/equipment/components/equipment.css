@@ -743,7 +743,7 @@
 .side-editor {
   box-sizing: border-box;
   top: calc(var(--header-height, 116px) + 12px);
-  max-height: calc(100vh - var(--header-height, 116px) - 114px);
+  max-height: calc(100vh - var(--header-height, 116px) - 120px);
 }
 
 /* 設備資料壓成一列；點位表與預覽同時顯示 */
@@ -922,7 +922,7 @@
 /* 右側點位設定欄：固定高度，內容在欄內捲動 */
 @media (min-width: 1100px) {
   .equipment-layout > .side-editor {
-    height: calc(100vh - var(--header-height, 116px) - 114px);
+    height: calc(100vh - var(--header-height, 116px) - 120px);
   }
 }
 
@@ -934,7 +934,7 @@
   .equipment-layout[data-editing] > .equipment-list {
     grid-column: auto;
     position: sticky;
-    max-height: calc(100vh - var(--header-height, 116px) - 114px);
+    max-height: calc(100vh - var(--header-height, 116px) - 120px);
   }
   .equipment-layout[data-editing] > .equipment-detail {
     order: 0;
@@ -1313,11 +1313,6 @@
   padding: var(--space-2) var(--space-6);
   vertical-align: middle;
 }
-/* 點位名稱與單位、位址與模組放同一行 */
-.equipment-step .assignment-table .point-sub {
-  display: inline;
-  padding-left: var(--space-6);
-}
 .equipment-step .assignment-table select,
 .equipment-step .assignment-table input,
 .equipment-step .assignment-table button {
@@ -1436,11 +1431,14 @@
   gap: var(--space-6);
   padding: var(--space-8) var(--space-10);
 }
-/* 點位表的狀態說明與位址來源可換行（取代先前的同一行顯示） */
+/* 點位表的狀態說明與位址來源接在同一行，欄寬不夠時才換行 */
 .equipment-step .assignment-table .point-sub {
-  display: block;
+  display: inline-block;
   padding-left: 0;
   white-space: normal;
+}
+.equipment-step .assignment-table .address-ref + .point-sub {
+  margin-left: var(--space-8);
 }
 .equipment-step .assignment-table tbody th {
   min-width: 7rem;
@@ -1572,4 +1570,15 @@
   border: 5px solid transparent;
   border-top: 0;
   border-bottom-color: var(--color-alarm);
+}
+/* 設備的警報跳到、攝影機與結果排成一列，讓下方的圖控預覽留在同一畫面 */
+.equipment-summary .alarm-target {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-16);
+}
+.equipment-summary .alarm-target .hint {
+  margin: 0;
 }

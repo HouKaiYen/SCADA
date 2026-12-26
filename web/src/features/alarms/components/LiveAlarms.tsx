@@ -74,7 +74,10 @@ export function LiveAlarms({ view }: { view: 'summary' | 'live' | 'event' }) {
 
   const summary = view === 'summary';
   return (
-    <section className={summary ? 'panel wide' : 'panel'}>
+    <section
+      className={summary ? 'panel wide' : 'panel'}
+      data-wide={summary ? undefined : true}
+    >
       {summary ? (
         <div className="alarm-section-heading">
           <h2>即時警報</h2>
@@ -91,7 +94,7 @@ export function LiveAlarms({ view }: { view: 'summary' | 'live' | 'event' }) {
       ) : (
         alarms.length === 0 && <p>目前沒有警報。</p>
       )}
-      <ul className="alarm-lines">
+      <ul className={summary ? 'alarm-lines' : 'alarm-lines list-scroll'}>
         {(summary ? alarms?.slice(0, 5) : alarms)?.map((item) => (
           <AlarmLine
             key={item.id}

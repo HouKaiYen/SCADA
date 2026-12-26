@@ -134,3 +134,22 @@ form .primary {
 *:hover {
   scrollbar-color: var(--color-slate-349) transparent;
 }
+
+/* 長清單在框內捲動、標題列固定，篩選條件與頁面其他部分不跟著捲走；
+   --list-above 為清單以外占用的高度 */
+@media (min-width: 701px) {
+  .list-scroll {
+    overflow: auto;
+    max-height: max(
+      260px,
+      calc(100dvh - var(--header-height, 139px) - var(--list-above, 340px))
+    );
+  }
+  .list-scroll thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-white);
+    box-shadow: 0 1px 0 var(--color-border-subtle);
+  }
+}

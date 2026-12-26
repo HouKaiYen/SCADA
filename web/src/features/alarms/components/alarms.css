@@ -115,3 +115,7 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-850);
 }
+/* 警報頁的清單上方只有標題與一列條件，可以多顯示幾則 */
+.alarm-lines.list-scroll {
+  --list-above: 230px;
+}

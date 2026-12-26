@@ -199,31 +199,35 @@ function ValueTable({
           ? `已列出 ${shown.length} 筆，還有更早的紀錄`
           : `共 ${shown.length} 筆`}
       </p>
-      <table className="operation-log__table">
-        <thead>
-          <tr>
-            <th scope="col">時間</th>
-            <th scope="col">{point.name}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {shown.map((sample) => (
-            <tr key={sample.sampledAt}>
-              <td data-label="時間">
-                <time dateTime={sample.sampledAt}>
-                  {timeText(sample.sampledAt)}
-                </time>
-              </td>
-              <td data-label={point.name}>{sampleText(sample, point.unit)}</td>
-            </tr>
-          ))}
-          {shown.length === 0 && (
+      <div className="list-scroll">
+        <table className="operation-log__table">
+          <thead>
             <tr>
-              <td colSpan={2}>這段日期沒有保存的紀錄。</td>
+              <th scope="col">時間</th>
+              <th scope="col">{point.name}</th>
             </tr>
-          )}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {shown.map((sample) => (
+              <tr key={sample.sampledAt}>
+                <td data-label="時間">
+                  <time dateTime={sample.sampledAt}>
+                    {timeText(sample.sampledAt)}
+                  </time>
+                </td>
+                <td data-label={point.name}>
+                  {sampleText(sample, point.unit)}
+                </td>
+              </tr>
+            ))}
+            {shown.length === 0 && (
+              <tr>
+                <td colSpan={2}>這段日期沒有保存的紀錄。</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
       {list.hasNextPage && (
         <button
           type="button"

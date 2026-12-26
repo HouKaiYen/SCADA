@@ -149,7 +149,7 @@ export function AlarmHistory() {
   const alarms = list.data?.pages.flat();
 
   return (
-    <section className="panel">
+    <section className="panel" data-wide>
       <div className="alarm-section-heading">
         <h2>警報歷史</h2>
         <Link to="/monitoring/alarms/event">查看最新事件</Link>
@@ -164,7 +164,7 @@ export function AlarmHistory() {
                 ? `已列出 ${alarms.length} 筆，還有更早的警報`
                 : `共 ${alarms.length} 筆`}
           </p>
-          <ul className="alarm-lines" aria-label="警報紀錄">
+          <ul className="alarm-lines list-scroll" aria-label="警報紀錄">
             {alarms.map((item) => (
               <AlarmLine key={item.id} item={item} />
             ))}

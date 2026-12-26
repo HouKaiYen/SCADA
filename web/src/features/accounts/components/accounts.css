@@ -34,6 +34,24 @@
   gap: var(--space-10);
   align-items: start;
 }
+.accounts__users {
+  grid-column: 1 / -1;
+}
+.accounts__users button {
+  white-space: nowrap;
+}
+.accounts__users :is(button, input, select) {
+  min-height: 34px;
+}
+/* 寬螢幕三欄並排：角色、授權、帳號 */
+@media (min-width: 1500px) {
+  .accounts__layout {
+    grid-template-columns: 230px minmax(0, 1fr) 460px;
+  }
+  .accounts__users {
+    grid-column: auto;
+  }
+}
 .accounts__roles ul {
   display: grid;
   gap: var(--space-4);
@@ -87,7 +105,7 @@
 }
 .accounts__table th,
 .accounts__table td {
-  padding: var(--space-4) var(--space-8);
+  padding: 2px var(--space-8);
   border-bottom: 1px solid var(--color-border-subtle);
   text-align: center;
 }
