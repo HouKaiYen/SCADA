@@ -349,6 +349,28 @@ async function verifyConfigVersions(client, url, administrator) {
       assert.ok(audit.some(event => event.operation === operation && event.outcome === outcome), `${operation} ${outcome}`);
     }
     console.log('PASS: config-versions / saving and restoring are audited, including rejections');
+
+    // 規格 config-versions「存檔的操作紀錄」：看得出是哪一份存檔，刪除後仍有名稱
+    const recorded = (operation, outcome, name) => {
+      const event = audit.find(item => item.operation === operation && item.outcome === outcome && item.targetName === name);
+      assert.ok(event, `${operation} ${outcome} 應記錄「${name}」：` + JSON.stringify(audit
+        .filter(item => item.operation === operation && item.outcome === outcome).map(item => item.targetName)));
+      return event;
+    };
+    const names = (operation, outcome) => audit.filter(item => item.operation === operation && item.outcome === outcome)
+      .map(item => item.targetName);
+    recorded('config.version.create', '201', `${stage.name}（已刪除）`);
+    recorded('config.version.delete', '204', `${stage.name}（已刪除）`);
+    recorded('config.restore', '200', `${stage.name}（已刪除）`);
+    recorded('config.restore', '409', '內容損壞');
+    recorded('config.restore', '409', '舊版軟體');
+    assert.ok(names('config.version.import', '201').every(name => name.startsWith('含平面圖')), '匯入應記錄存檔名稱');
+    const isExported = name => name.startsWith('含平面圖');
+    const exportedBy = outcome => audit.find(item => item.operation === 'config.version.export' && item.outcome === outcome
+      && isExported(item.targetName ?? ''))?.actor;
+    assert.ok(exportedBy('200') && exportedBy('403'), '匯出應記錄存檔名稱與帳號');
+    assert.notEqual(exportedBy('200'), exportedBy('403'));
+    console.log('PASS: config-versions / 操作紀錄看得出是誰對哪一份存檔匯出、匯入、還原或刪除');
   } finally {
     await cleanup();
     for (const name of ['CV 保留的設備', 'CV 會被刪除的設備', 'CV 新增的設備']) {

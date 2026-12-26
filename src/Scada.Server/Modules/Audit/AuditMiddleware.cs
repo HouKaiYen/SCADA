@@ -29,8 +29,13 @@ internal sealed partial class AuditMiddleware(RequestDelegate next, IServiceScop
                 string actor = AuditRequestDetails.ChooseActor(context.Items[AuditRequestDetails.LoginNameKey] as string,
                     context.User.Identity?.Name);
                 bool succeeded = status is >= 200 and < 300;
-                // 新增的對象在執行後才有名稱
-                targetName ??= succeeded ? await CurrentNameAsync(name, target) : null;
+                bool identified = context.Items[AuditedOperationAttribute.TargetKey] is Guid;
+                if (identified)
+                {
+                    target = context.Items[AuditedOperationAttribute.TargetKey]!.ToString();
+                }
+                // 新增的對象與請求內容指定的對象，執行後才知道名稱
+                targetName ??= succeeded || identified ? await CurrentNameAsync(name, target) : null;
                 await Persist(new AuditEvent(Guid.NewGuid(), clock.GetUtcNow(), actor, name, target, status,
                     AuditRequestDetails.SourceIpOf(context),
                     AuditRequestDetails.LimitUserAgent(context.Request.Headers.UserAgent.ToString()))

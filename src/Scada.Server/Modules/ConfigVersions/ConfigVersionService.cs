@@ -37,7 +37,7 @@ internal sealed partial class ConfigVersionService(ScadaDbContext database, Conf
                 !incompatible.Contains(item.Id))).ToListAsync(token));
     }
 
-    public async Task<OperationResult> CreateAsync(VersionInput input, string user, CancellationToken token)
+    public async Task<OperationResult> CreateAsync(VersionInput input, string user, Action<Guid> saved, CancellationToken token)
     {
         ValidationFailure failure = new();
         string name = input.Name?.Trim() ?? "";
@@ -58,6 +58,7 @@ internal sealed partial class ConfigVersionService(ScadaDbContext database, Conf
         }
 
         ConfigVersion version = await SaveAsync(name, note.Length == 0 ? null : note, ConfigVersion.Manual, user, token);
+        saved(version.Id);
         return OperationResult.Created(ViewOf(version));
     }
 
@@ -65,8 +66,8 @@ internal sealed partial class ConfigVersionService(ScadaDbContext database, Conf
         await database.Set<ConfigVersion>().Where(item => item.Id == id).ExecuteDeleteAsync(token) == 0
             ? OperationResult.Missing : OperationResult.Applied;
 
-    /// <summary>把專案檔匯入成一個版本；不影響目前的設定，要套用時再退回。</summary>
-    public async Task<OperationResult> ImportAsync(ImportInput input, string user, CancellationToken token)
+    /// <summary>把專案檔匯入成一個版本；不影響目前的設定，要套用時再退回。saved 收到新版本的識別碼。</summary>
+    public async Task<OperationResult> ImportAsync(ImportInput input, string user, Action<Guid> saved, CancellationToken token)
     {
         DateTimeOffset now = clock.GetUtcNow();
         if (input.File is null || await ProjectFile.ReadAsync(input.File, await snapshot.StructureAsync(token), now, token) is not { } project)
@@ -120,6 +121,7 @@ internal sealed partial class ConfigVersionService(ScadaDbContext database, Conf
         }
 
         await transaction.CommitAsync(token);
+        saved(version.Id);
         return OperationResult.Created(ViewOf(version));
     }
 

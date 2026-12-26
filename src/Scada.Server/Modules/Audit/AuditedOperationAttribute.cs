@@ -9,6 +9,9 @@ internal sealed class AuditedOperationAttribute(string operation, string? target
     /// <summary>動作寫入 HttpContext.Items 的變更摘要，成功時一併保存。</summary>
     public const string SummaryKey = "audit.summary";
 
+    /// <summary>對象不在路由上時（新增的對象、請求內容指定的對象），動作把識別碼（Guid）放進 HttpContext.Items 的鍵。</summary>
+    public const string TargetKey = "audit.target";
+
     /// <summary>只記錄被拒絕（401、403）的請求，用於正常查閱不需稽核的端點。</summary>
     public bool DeniedOnly { get; init; }
 

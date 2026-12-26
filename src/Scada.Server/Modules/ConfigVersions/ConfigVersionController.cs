@@ -22,7 +22,7 @@ internal sealed class ConfigVersionController(ConfigVersionService versions, Pro
     [AuditedOperation("config.version.create", "config-version")]
     public Task<IResult> CreateAsync([FromBody] ConfigVersionService.VersionInput input, CancellationToken token)
     {
-        return versions.CreateAsync(input, User.Identity!.Name!, token).ToHttpAsync();
+        return versions.CreateAsync(input, User.Identity!.Name!, RecordTarget, token).ToHttpAsync();
     }
 
     [HttpDelete("versions/{id:guid}")]
@@ -68,7 +68,7 @@ internal sealed class ConfigVersionController(ConfigVersionService versions, Pro
         [FromForm] bool withoutPasswords, CancellationToken token)
     {
         await using Stream? stream = file?.OpenReadStream();
-        return await versions.ImportAsync(new(stream, password, withoutPasswords), User.Identity!.Name!, token).ToHttpAsync();
+        return await versions.ImportAsync(new(stream, password, withoutPasswords), User.Identity!.Name!, RecordTarget, token).ToHttpAsync();
     }
 
     /// <summary>整份退回到指定的版本；成功時回傳退回前自動儲存的版本。</summary>
@@ -76,6 +76,13 @@ internal sealed class ConfigVersionController(ConfigVersionService versions, Pro
     [AuditedOperation("config.restore", "config-version")]
     public Task<IResult> RestoreAsync([FromBody] ConfigVersionService.RestorationInput input, CancellationToken token)
     {
+        if (input.VersionId is { } version)
+        {
+            RecordTarget(version);
+        }
+
         return versions.RestoreAsync(input, User.Identity!.Name!, token).ToHttpAsync();
     }
+
+    private void RecordTarget(Guid version) => HttpContext.Items[AuditedOperationAttribute.TargetKey] = version;
 }

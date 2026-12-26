@@ -58,6 +58,8 @@ internal sealed class AuditTargetNames(IEnumerable<IAuditTargetNameSource> sourc
             or "control.interlock-disable" or "control.interlock-delete" => AuditTargetKind.Interlock,
         "control.button" or "control.virtual-button-settings" or "control.virtual-button-delete" => AuditTargetKind.VirtualButton,
         "control.group" or "control.group-settings" or "control.group-delete" => AuditTargetKind.ControlGroup,
+        "config.version.create" or "config.version.delete" or "config.version.export" or "config.version.import"
+            or "config.restore" => AuditTargetKind.ConfigVersion,
         _ => null
     };
 

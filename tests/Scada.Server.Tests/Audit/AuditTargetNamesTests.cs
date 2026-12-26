@@ -41,6 +41,11 @@ public sealed class AuditTargetNamesTests
     [InlineData("control.interlock-delete", "Interlock")]
     [InlineData("acquisition.module.enable", "Module")]
     [InlineData("acquisition.module.availability", "Module")]
+    [InlineData("config.version.create", "ConfigVersion")]
+    [InlineData("config.version.delete", "ConfigVersion")]
+    [InlineData("config.version.export", "ConfigVersion")]
+    [InlineData("config.version.import", "ConfigVersion")]
+    [InlineData("config.restore", "ConfigVersion")]
     public void OperationsMapToTheEntityTheirRouteIdPointsAt(string operation, string kind) =>
         Assert.Equal(kind, AuditTargetNames.KindOf(operation)?.ToString());
 
