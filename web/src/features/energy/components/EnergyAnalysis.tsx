@@ -16,6 +16,7 @@ import {
 } from '../model/energy-analysis';
 import { historyRanges, type HistoryRange } from '../model/meter-history';
 import { CompareView } from './CompareSection';
+import { RangeComparison } from './RangeComparison';
 import { ShareView } from './ShareSection';
 import { TariffSection } from './TariffSection';
 import { WaterTariffSection } from './WaterTariffSection';
@@ -58,6 +59,8 @@ export function EnergyAnalysis({
     ) : (
       <WaterTariffSection subjects={subjects} engineering={engineering} />
     );
+  if (view === 'ranges')
+    return <RangeComparison key={kind} kind={kind} subjects={subjects} />;
   if (!subjects.length) return <p className="panel">尚未建立可分析的表。</p>;
   return (
     <Comparison

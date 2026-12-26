@@ -1,0 +1,39 @@
+.ranges {
+  display: grid;
+  gap: var(--space-10);
+  min-width: 0;
+}
+
+.ranges__segments {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.ranges__segment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.ranges__segment small {
+  color: var(--color-text-muted);
+}
+
+.ranges__swatch {
+  display: inline-block;
+  margin-right: var(--space-6);
+}
+
+.ranges button[aria-pressed='true'] {
+  font-weight: 700;
+  border-color: var(--color-primary);
+}
+
+.ranges__sample {
+  margin: 0;
+  padding: var(--space-6) var(--space-12);
+  border: 1px solid var(--color-amber-271);
+  border-radius: var(--radius-6);
+  background: var(--color-yellow-59);
+}

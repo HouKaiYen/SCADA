@@ -2,7 +2,8 @@ import type { MeterKind } from '@/features/equipment';
 import type { VirtualMeter } from './virtual-meter';
 
 /** 電表、水表分頁底下可切換的內容。 */
-export type AnalysisView = 'cards' | 'usage' | 'live' | 'cost' | 'compare';
+export type AnalysisView =
+  'cards' | 'usage' | 'live' | 'cost' | 'compare' | 'ranges';
 
 /** 電表為電價分析，水表為水費分析。 */
 export const analysisViews = (
@@ -13,6 +14,7 @@ export const analysisViews = (
   { key: 'live', label: '即時分析' },
   { key: 'cost', label: kind === 'electric' ? '電價分析' : '水費分析' },
   { key: 'compare', label: '同期比較' },
+  { key: 'ranges', label: '區間比較' },
 ];
 
 export const units = {
