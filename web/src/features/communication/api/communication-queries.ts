@@ -1,7 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
-import { loadBacnetDevices, loadBacnetState } from './bacnet-source';
+import { loadBacnetState } from './bacnet-source';
 import { loadSegmentReadings } from './module-readings-source';
-import { statusRefreshMs } from './communication-status-queries';
 import { loadModbusState } from './communication-source';
 import {
   applyCommunicationState,
@@ -28,13 +27,6 @@ export const communicationQuery = queryOptions({
     return state;
   },
   refetchOnWindowFocus: false,
-});
-
-/** 通訊狀態頁的 BACnet 設備；與 Modbus 的狀態以相同間隔重新讀取。 */
-export const bacnetDevicesQuery = queryOptions({
-  queryKey: ['communication', 'bacnet-devices'],
-  queryFn: () => loadBacnetDevices(),
-  refetchInterval: statusRefreshMs,
 });
 
 /** 點位設定用的區段原始值：開啟時讀一次，之後由使用者重新讀取。 */

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  fromLegacy,
   occurrences,
   nextRun,
   onlyTimesChanged,
@@ -82,20 +81,6 @@ describe('排程時間表', () => {
     );
     expect(problems).toContainEqual({ text: '18:00 重複', entry: 1 });
     expect(problems).toContainEqual({ text: '18:00 沒有任何動作', entry: 1 });
-  });
-
-  it('升級前的排程轉為等效的每週排程', () => {
-    expect(
-      fromLegacy({
-        firstAt: new Date(2026, 11, 14, 18, 0).toISOString(),
-        weekly: true,
-        targets: [{ pointId: 'light', value: 1 }],
-      }),
-    ).toMatchObject({
-      mode: 'weekly',
-      days: [1],
-      entries: [{ time: '18:00', values: [1] }],
-    });
   });
 
   it('只改時間、星期、假日時視為只改時間表；改動作或對象則不是', () => {

@@ -1,25 +1,89 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addAccount,
   addRole,
   clearDeviceException,
   deviceActionsOf,
   hasDeviceException,
-  assignRole,
   normalizeActions,
-  removeAccount,
   removeRole,
   renameRole,
-  resetPassword,
   roleChanges,
-  seedState,
   setGrants,
   summarize,
   toggleDeviceGrant,
   toggleGrant,
   toggleSwitch,
+  type AccountState,
+  type PermissionAction,
   type Result,
+  permissionActions,
+  switchActions,
 } from './account-model';
+
+const all = permissionActions.map(({ key }) => key);
+const allSwitches = switchActions.map(({ key }) => key);
+
+/** 四個內建角色各一個帳號。 */
+function seedState(subsystemIds: readonly string[]): AccountState {
+  const every = (actions: readonly PermissionAction[]) =>
+    Object.fromEntries(subsystemIds.map((id) => [id, actions]));
+  return {
+    roles: [
+      {
+        id: 'engineer',
+        name: '工程人員',
+        builtIn: true,
+        admin: true,
+        grants: every(all),
+        switches: allSwitches,
+      },
+      {
+        id: 'manager',
+        name: '管理員',
+        builtIn: true,
+        admin: false,
+        // 可調排程時間、發布並控制全部；不可增刪排程設備
+        grants: every([
+          'view',
+          'scheduleTime',
+          'schedulePublish',
+          'controlStart',
+          'controlStop',
+          'controlSetpoint',
+        ]),
+        switches: allSwitches,
+      },
+      {
+        id: 'operator',
+        name: '操作員',
+        builtIn: true,
+        admin: false,
+        // 查看並手動控制全部設備；不能改排程，也不能開關連動與需量卸載
+        grants: every([
+          'view',
+          'controlStart',
+          'controlStop',
+          'controlSetpoint',
+        ]),
+        switches: [],
+      },
+      {
+        id: 'viewer',
+        name: '唯讀',
+        builtIn: true,
+        admin: false,
+        grants: every(['view']),
+        switches: [],
+      },
+    ],
+    accounts: [
+      { id: 'a1', name: 'engineer', roleId: 'engineer' },
+      { id: 'a2', name: 'manager', roleId: 'manager' },
+      { id: 'a3', name: 'duty', roleId: 'operator' },
+      { id: 'a4', name: 'guest', roleId: 'viewer' },
+    ],
+  };
+}
 
 const ids = ['hvac', 'power', 'lighting'];
 const seed = () => seedState(ids);
@@ -158,43 +222,16 @@ describe('角色', () => {
   it('內建角色不能更名或刪除，仍有帳號使用的角色不能刪除', () => {
     expect(renameRole(seed(), 'manager', '值班').ok).toBe(false);
     expect(removeRole(seed(), 'viewer').ok).toBe(false);
-    let state = okState(addRole(seed(), '夜班', undefined, 'r9'));
-    state = okState(addAccount(state, 'night-1', 'r9', 'a9'));
-    expect(removeRole(state, 'r9').ok).toBe(false);
-    state = okState(removeAccount(state, 'a9'));
+    const state = okState(addRole(seed(), '夜班', undefined, 'r9'));
+    const used = {
+      ...state,
+      accounts: [
+        ...state.accounts,
+        { id: 'a9', name: 'night-1', roleId: 'r9' },
+      ],
+    };
+    expect(removeRole(used, 'r9').ok).toBe(false);
     expect(removeRole(state, 'r9').ok).toBe(true);
-  });
-});
-
-describe('帳號', () => {
-  it('帳號名稱不可重複或空白', () => {
-    expect(addAccount(seed(), 'guest', 'viewer', 'x').ok).toBe(false);
-    expect(addAccount(seed(), ' ', 'viewer', 'x').ok).toBe(false);
-  });
-
-  it('不能降級或刪除最後一位工程人員', () => {
-    expect(assignRole(seed(), 'a1', 'manager').ok).toBe(false);
-    expect(removeAccount(seed(), 'a1').ok).toBe(false);
-  });
-
-  it('有第二位工程人員後可以降級第一位', () => {
-    const state = okState(assignRole(seed(), 'a2', 'engineer'));
-    expect(assignRole(state, 'a1', 'manager').ok).toBe(true);
-  });
-
-  it('重設密碼後該帳號下次登入須更換密碼', () => {
-    const state = okState(resetPassword(seed(), 'a2', 'temporary-pass-1'));
-    expect(state.accounts.find(({ id }) => id === 'a2')?.mustChange).toBe(true);
-    expect(
-      state.accounts.find(({ id }) => id === 'a1')?.mustChange,
-    ).toBeUndefined();
-  });
-
-  it('重設密碼要求 12 至 128 字元且不得全為空白', () => {
-    expect(resetPassword(seed(), 'a2', 'short').ok).toBe(false);
-    expect(resetPassword(seed(), 'a2', ' '.repeat(12)).ok).toBe(false);
-    expect(resetPassword(seed(), 'a2', 'x'.repeat(129)).ok).toBe(false);
-    expect(resetPassword(seed(), 'nobody', 'temporary-pass-1').ok).toBe(false);
   });
 });
 

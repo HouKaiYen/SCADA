@@ -27,7 +27,6 @@ import {
   ringKeys,
   scaleLights,
   type AreaLight,
-  kelvinToRaw,
   rawToKelvin,
   rawToPercent,
 } from './lighting';
@@ -572,19 +571,15 @@ describe('色溫的寫入值與色溫對應', () => {
     online: true,
   };
 
-  it('無段：寫入值範圍線性對應色溫範圍，超出時取端點', () => {
+  it('無段：寫入值範圍線性對應色溫範圍', () => {
     expect(rawToKelvin(stepless, 0)).toBe(2700);
     expect(rawToKelvin(stepless, 50)).toBe(4600);
     expect(rawToKelvin(stepless, 100)).toBe(6500);
-    expect(kelvinToRaw(stepless, 4600)).toBe(50);
-    expect(kelvinToRaw(stepless, 9000)).toBe(100);
-    expect(kelvinToRaw(stepless, 1000)).toBe(0);
   });
 
   it('不是色溫功能時原值回傳', () => {
     const dimmer = { ...stepless, kelvin: undefined };
     expect(rawToKelvin(dimmer, 30)).toBe(30);
-    expect(kelvinToRaw(dimmer, 30)).toBe(30);
   });
 });
 

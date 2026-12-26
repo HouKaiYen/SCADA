@@ -12,7 +12,7 @@ import {
   vi,
 } from 'vitest';
 import { clientId } from '@/shared/api';
-import { watchEditClaim, type ClaimState } from './edit-locks';
+import { watchClaim, type ClaimState } from '@/shared/edit-lock';
 import {
   claimEditLock,
   loadEditLocks,
@@ -87,7 +87,13 @@ describe('設備編輯登記的來源', () => {
   });
 });
 
-describe('watchEditClaim', () => {
+const watchEditClaim = (id: string, onState: (state: ClaimState) => void) =>
+  watchClaim(
+    { claim: () => claimEditLock(id), release: () => releaseEditLock(id) },
+    onState,
+  );
+
+describe('設備編輯登記的續期與釋放', () => {
   const minute = 60_000;
   let holder: string | undefined;
   let calls: string[];

@@ -1,10 +1,4 @@
-export {
-  RealtimeConnection,
-  subscribeScreen,
-  type ScreenChanges,
-  type HubLike,
-  type RealtimeStatus,
-} from './connection';
+export { RealtimeConnection, type HubLike } from './connection';
 export type { PageSample } from './page-sample';
 export {
   RealtimeStatusNotice,

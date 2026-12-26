@@ -138,13 +138,6 @@ export function toApiError(status: number, body: unknown): ApiError {
   }
 }
 
-/** 某欄位的錯誤訊息，供欄位旁顯示；不是驗證錯誤時為空陣列。 */
-export function messagesAt(error: unknown, path: string): readonly string[] {
-  return error instanceof ValidationError
-    ? (error.fieldErrors[path] ?? [])
-    : [];
-}
-
 /** 全部問題，依伺服器回傳順序；沒有任何欄位錯誤時以錯誤本身的訊息列在頂端。 */
 export function allMessages(
   error: unknown,

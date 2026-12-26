@@ -1,11 +1,8 @@
 import type { ControlTargetCatalog } from '@/features/control-targets';
-import {
-  evaluate,
-  type Evaluation,
-  type RuleGraph,
-  type Timers,
-  type Truth,
-} from './rule-graph';
+import type { RuleGraph } from './rule-graph';
+
+/** 成立、不成立、未知（輸入資料不可用） */
+type Truth = boolean | undefined;
 
 export const unavailable = 'unavailable';
 
@@ -29,34 +26,4 @@ export function demoInputs(
       points[config.pointId] =
         catalog.point(config.pointId)?.states?.[0]?.value ?? 0;
   return { points, alarms: {}, windows: {} };
-}
-
-/** 瀏覽器內判斷一次（虛擬按鍵範例用；連動頁的試算由伺服器判斷）。 */
-export function evaluateTrial(
-  graph: RuleGraph,
-  inputs: TrialInputs,
-  timers: Timers,
-  now = new Date(),
-): Evaluation {
-  return evaluate(
-    graph,
-    {
-      point: (id) => {
-        // 試算中才加入的點位先以 0 計算
-        if (!(id in inputs.points)) return 0;
-        const value = inputs.points[id];
-        return value === unavailable ? undefined : value;
-      },
-      alarm: (source, id) => {
-        const key = alarmKey(source, id);
-        return key in inputs.alarms ? inputs.alarms[key] : false;
-      },
-      now,
-      window: (nodeId) => {
-        const mode = inputs.windows[nodeId];
-        return mode === 'on' ? true : mode === 'off' ? false : undefined;
-      },
-    },
-    timers,
-  );
 }

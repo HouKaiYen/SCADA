@@ -102,9 +102,6 @@
   padding: 0;
   list-style: none;
 }
-.alarm-group__head {
-  align-items: end;
-}
 .alarm-group__members {
   display: flex;
   flex-wrap: wrap;

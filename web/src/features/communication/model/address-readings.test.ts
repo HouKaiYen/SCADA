@@ -3,13 +3,48 @@ import type { Address } from './address';
 import {
   byteOrders,
   conversionTable,
-  encodeRegisters,
   faultText,
   readingText,
   type AddressReadings,
 } from './address-readings';
 import { explainRegisters } from './number-decode';
-import { defaultConversion } from './register-format';
+import {
+  defaultConversion,
+  isBcd,
+  wordsOf,
+  type NumberConversion,
+} from './register-format';
+
+/** 依解碼方式把工程值反推為依位址順序的暫存器值（換算的反向運算）。 */
+function encodeRegisters(value: number, decode: NumberConversion): number[] {
+  const count = wordsOf(decode.format);
+  const bits = BigInt(16 * count);
+  const multiplier = decode.multiplierSource ? 1 : decode.multiplier;
+  const raw = value / (Math.pow(10, -decode.decimals) * multiplier);
+  let combined: bigint;
+  if (decode.format === 'float32') {
+    const view = new DataView(new ArrayBuffer(4));
+    view.setFloat32(0, raw);
+    combined = BigInt(view.getUint32(0));
+  } else if (decode.format === 'float64') {
+    const view = new DataView(new ArrayBuffer(8));
+    view.setFloat64(0, raw);
+    combined = view.getBigUint64(0);
+  } else if (isBcd(decode.format)) {
+    combined = BigInt(`0x${Math.max(0, Math.round(raw))}`);
+  } else {
+    const integer = BigInt(Math.round(raw));
+    combined = integer < 0n ? (1n << bits) + integer : integer;
+  }
+  combined &= (1n << bits) - 1n;
+  let words = Array.from({ length: count }, (_, index) =>
+    Number((combined >> BigInt(16 * (count - 1 - index))) & 0xffffn),
+  );
+  if (decode.lowWordFirst) words = words.reverse();
+  if (decode.swapBytes)
+    words = words.map((word) => ((word & 0xff) << 8) | (word >> 8));
+  return words;
+}
 
 const reg = (offset: number, id = `r${offset}`): Address => ({
   id,

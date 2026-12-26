@@ -3,7 +3,6 @@ export { ConfirmDialog, confirmAction, confirmDiscard } from './ConfirmDialog';
 export { CloseButton } from './CloseButton';
 export {
   ConflictNotice,
-  FieldError,
   FormErrors,
   LoadError,
   LoadingBlock,
@@ -17,4 +16,4 @@ export { RemoveButton } from './RemoveButton';
 export { SegmentedTabs } from './SegmentedTabs';
 export { Switch } from './Switch';
 export { Toast, ToastArea } from './Toast';
-export { StatusBadge, type BadgeStatus } from './StatusBadge';
+export { StatusBadge } from './StatusBadge';

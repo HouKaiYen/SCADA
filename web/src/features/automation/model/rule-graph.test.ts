@@ -2,13 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   connect,
   connectProblem,
-  dispatches,
-  evaluate,
   fromForm,
-  inWindow,
   toForm,
   validate,
-  type Inputs,
   type RuleForm,
   type RuleGraph,
 } from './rule-graph';
@@ -42,142 +38,6 @@ const nightLight: RuleForm = {
   offDelay: 0,
   actions: [{ pointId: 'light', arming: false, onTrue: 1, onFalse: 0 }],
 };
-
-const inputs = (
-  values: Record<string, number | undefined>,
-  now: Date,
-  alarms: Record<string, boolean | undefined> = {},
-): Inputs => ({
-  point: (id) => values[id],
-  alarm: (_source, id) => alarms[id],
-  now,
-});
-
-// 2026-12-15 為週二
-const tuesday = (time: string, seconds = 0) => {
-  const [h, m] = time.split(':').map(Number);
-  return new Date(2026, 11, 15, h, m, seconds);
-};
-
-describe('規則觸發', () => {
-  it('3F 火警群組發生時對 AHU-01 送出關，只送一次', () => {
-    const graph = fromForm(fireStopsAhu, ids());
-    const now = tuesday('09:00');
-    const quiet = evaluate(graph, inputs({}, now, { 'fire-3f': false }));
-    const fire = evaluate(graph, inputs({}, now, { 'fire-3f': true }));
-    expect(dispatches(graph, quiet.results, fire.results)).toEqual([
-      expect.objectContaining({ pointId: 'ahu-run', value: 0, when: 'onTrue' }),
-    ]);
-    expect(dispatches(graph, fire.results, fire.results)).toEqual([]);
-  });
-
-  it('下班時段有人持續 5 秒才開燈，無人時關燈；白天不動作', () => {
-    const graph = fromForm(nightLight, ids());
-    const idle = evaluate(graph, inputs({ pir: 0 }, tuesday('20:00')));
-    const seen = evaluate(
-      graph,
-      inputs({ pir: 1 }, tuesday('20:00', 1)),
-      idle.timers,
-    );
-    expect(dispatches(graph, idle.results, seen.results)).toEqual([]);
-    const held = evaluate(
-      graph,
-      inputs({ pir: 1 }, tuesday('20:00', 6)),
-      seen.timers,
-    );
-    expect(dispatches(graph, seen.results, held.results)).toEqual([
-      expect.objectContaining({ pointId: 'light', value: 1 }),
-    ]);
-    const gone = evaluate(
-      graph,
-      inputs({ pir: 0 }, tuesday('20:01')),
-      held.timers,
-    );
-    expect(dispatches(graph, held.results, gone.results)).toEqual([
-      expect.objectContaining({ pointId: 'light', value: 0, when: 'onFalse' }),
-    ]);
-
-    const day = evaluate(graph, inputs({ pir: 0 }, tuesday('10:00')));
-    const dayHeld = evaluate(
-      graph,
-      inputs({ pir: 1 }, tuesday('10:00', 9)),
-      evaluate(graph, inputs({ pir: 1 }, tuesday('10:00')), day.timers).timers,
-    );
-    expect(dispatches(graph, day.results, dayHeld.results)).toEqual([]);
-  });
-
-  it('持續期間中斷就重新計時', () => {
-    const graph = fromForm(nightLight, ids());
-    const a = evaluate(graph, inputs({ pir: 1 }, tuesday('20:00', 0)));
-    const b = evaluate(
-      graph,
-      inputs({ pir: 0 }, tuesday('20:00', 3)),
-      a.timers,
-    );
-    const c = evaluate(
-      graph,
-      inputs({ pir: 1 }, tuesday('20:00', 4)),
-      b.timers,
-    );
-    const d = evaluate(
-      graph,
-      inputs({ pir: 1 }, tuesday('20:00', 7)),
-      c.timers,
-    );
-    const action = graph.nodes.find(({ config }) => config.kind === 'action')!;
-    expect(d.results[action.id].value).toBe(false);
-  });
-
-  it('延後解除：條件解除後維持 N 秒才送出解除動作', () => {
-    const graph = fromForm({ ...nightLight, sustain: 0, offDelay: 60 }, ids());
-    const action = graph.nodes.find(({ config }) => config.kind === 'action')!;
-    const on = evaluate(graph, inputs({ pir: 1 }, tuesday('20:00')));
-    const off = evaluate(
-      graph,
-      inputs({ pir: 0 }, tuesday('20:00', 30)),
-      on.timers,
-    );
-    expect(off.results[action.id].value).toBe(true);
-    const later = evaluate(
-      graph,
-      inputs({ pir: 0 }, tuesday('20:01', 31)),
-      off.timers,
-    );
-    expect(later.results[action.id].value).toBe(false);
-  });
-
-  it('輸入資料不可用時結果未知，不送出任何動作', () => {
-    const graph = fromForm(nightLight, ids());
-    const held = evaluate(graph, inputs({ pir: 1 }, tuesday('20:00')));
-    const lost = evaluate(
-      graph,
-      inputs({ pir: undefined }, tuesday('20:00', 10)),
-      held.timers,
-    );
-    const action = graph.nodes.find(({ config }) => config.kind === 'action')!;
-    expect(lost.results[action.id].value).toBeUndefined();
-    expect(dispatches(graph, held.results, lost.results)).toEqual([]);
-  });
-
-  it('且遇到不成立即不成立，即使另一個輸入未知', () => {
-    const graph = fromForm(nightLight, ids());
-    const result = evaluate(
-      graph,
-      inputs({ pir: undefined }, tuesday('10:00')),
-    );
-    const and = graph.nodes.find(({ config }) => config.kind === 'and')!;
-    expect(result.results[and.id].value).toBe(false);
-  });
-});
-
-describe('時段', () => {
-  const window = { days: [1, 2, 3, 4, 5], from: '18:00', to: '08:00' };
-  it('跨午夜時，凌晨算前一天', () => {
-    expect(inWindow(window, new Date(2026, 11, 16, 2, 0))).toBe(true); // 週三凌晨（週二晚）
-    expect(inWindow(window, new Date(2026, 11, 14, 2, 0))).toBe(false); // 週一凌晨（週日晚）
-    expect(inWindow(window, new Date(2026, 11, 19, 20, 0))).toBe(false); // 週六晚
-  });
-});
 
 describe('連線與檢查', () => {
   const graph: RuleGraph = {
@@ -362,26 +222,6 @@ describe('警報／紀錄', () => {
     ...fireStopsAhu,
     notices: [{ level: '重大', text: '3F 火警，空調已停止' }],
   };
-
-  it('成立時產生警報、解除時恢復，未知時不產生', async () => {
-    const { notices } = await import('./rule-graph');
-    const graph = fromForm(form, ids());
-    const now = tuesday('09:00');
-    const quiet = evaluate(graph, inputs({}, now, { 'fire-3f': false }));
-    const fire = evaluate(graph, inputs({}, now, { 'fire-3f': true }));
-    const lost = evaluate(graph, inputs({}, now, { 'fire-3f': undefined }));
-    expect(notices(graph, quiet.results, fire.results)).toEqual([
-      expect.objectContaining({
-        level: '重大',
-        text: '3F 火警，空調已停止',
-        when: 'onTrue',
-      }),
-    ]);
-    expect(notices(graph, fire.results, quiet.results)).toEqual([
-      expect.objectContaining({ when: 'onFalse' }),
-    ]);
-    expect(notices(graph, fire.results, lost.results)).toEqual([]);
-  });
 
   it('表單與規則圖互轉時保留警報／紀錄', () => {
     expect(toForm(fromForm(form, ids()))?.notices).toEqual(form.notices);

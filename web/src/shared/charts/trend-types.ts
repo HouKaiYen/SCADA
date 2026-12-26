@@ -1,4 +1,3 @@
-export type TrendPoint = { readonly time: number; readonly value: number };
 /** 一筆資料；沒有資料的時間 value 為 null，線條在該處斷開。 */
 export type TrendSample = {
   readonly time: number;

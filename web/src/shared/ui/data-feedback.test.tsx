@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ConflictError, NetworkError, ValidationError } from '@/shared/api';
 import {
   ConflictNotice,
-  FieldError,
   FormErrors,
   LoadError,
   LoadingBlock,
@@ -84,16 +83,6 @@ describe('欄位錯誤', () => {
     );
     expect(document.activeElement).toBe(field);
     expect(field.scrollIntoView).toHaveBeenCalled();
-  });
-
-  it('欄位旁只顯示該欄位的訊息', () => {
-    render(<FieldError error={error} path="pages[1].name" />);
-    expect(screen.getByText('頁面名稱重複')).toBeTruthy();
-    cleanup();
-    const { container } = render(
-      <FieldError error={error} path="pages[0].name" />,
-    );
-    expect(container.innerHTML).toBe('');
   });
 
   it('沒有錯誤時不顯示', () => {

@@ -30,4 +30,3 @@ export {
   viewAngle,
   viewLimits,
 } from './model/cameras';
-export { streamUrlError } from './model/stream-source';

@@ -30,13 +30,6 @@ export type ScheduleDefinition = {
   readonly holidays: readonly string[];
 };
 
-/** 升級前的排程：首次時間＋每週重複或單次，每個對象一個寫入值 */
-export type LegacyDefinition = {
-  readonly firstAt: string;
-  readonly weekly: boolean;
-  readonly targets: readonly { pointId: string; value: number }[];
-};
-
 export type Occurrence = {
   readonly at: Date;
   readonly entry: ScheduleEntry;
@@ -153,23 +146,6 @@ export function validate(
       });
   });
   return problems;
-}
-
-/** 升級前的排程轉為新格式：首次時間的星期與時間（單次則為日期與時間）。 */
-export function fromLegacy(legacy: LegacyDefinition): ScheduleDefinition {
-  const first = new Date(legacy.firstAt);
-  const entry: ScheduleEntry = {
-    time: `${pad(first.getHours())}:${pad(first.getMinutes())}`,
-    values: legacy.targets.map(({ value }) => value),
-  };
-  return {
-    mode: legacy.weekly ? 'weekly' : 'once',
-    days: legacy.weekly ? [first.getDay()] : [],
-    date: legacy.weekly ? undefined : dateKey(first),
-    targets: legacy.targets.map(({ pointId }) => ({ pointId, arming: false })),
-    entries: [entry],
-    holidays: [],
-  };
 }
 
 /** 操作人員只能改時間表：比對控制對象與各列動作是否不變。 */

@@ -16,15 +16,6 @@ export type AuditEntry = {
 /** 稽核查詢一次最多取回的筆數（伺服器上限）；取回筆數等於此值時，可能還有更舊的紀錄沒列出。 */
 export const auditLimit = 200;
 
-/** 送出的控制：點位控制、警報開關、按下虛擬按鍵與套用控制群組。 */
-const controlOperations: readonly string[] = [
-  'control.execute',
-  'control.arming',
-  'control.release',
-  'control.button',
-  'control.group',
-];
-
 export type RecordCategory = 'operation' | 'value' | 'login' | 'config';
 
 export const categoryNames: Record<RecordCategory, string> = {
@@ -52,14 +43,6 @@ export const recordCategories = (
     : ['operation', 'value'];
 };
 
-/** 稽核紀錄所屬分類；控制命令屬「操作」類，不列入登入與設定變更。 */
-export const categoryOf = (operation: string): RecordCategory | 'control' =>
-  operation.startsWith('session.')
-    ? 'login'
-    : controlOperations.includes(operation)
-      ? 'control'
-      : 'config';
-
 const loginActionCodes = {
   登入成功: 'session.create',
   登入失敗: 'session.create',
@@ -74,7 +57,6 @@ export type LoginAction = keyof typeof loginActionCodes;
 export const loginActions = Object.keys(loginActionCodes) as LoginAction[];
 export const loginOperationOf = (action: LoginAction) =>
   loginActionCodes[action];
-export const loginOperations = [...new Set(Object.values(loginActionCodes))];
 
 const succeeded = (outcome: string) => /^2\d\d$/.test(outcome);
 

@@ -22,7 +22,6 @@ import {
   allMessages,
   ConflictError,
   ForbiddenError,
-  messagesAt,
   NetworkError,
   retryOnNetworkError,
   ServerError,
@@ -92,8 +91,6 @@ describe('send', () => {
       api.PUT('/api/site/configuration', { body: {} as never }),
     ).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(ValidationError);
-    expect(messagesAt(error, 'pages[1].name')).toEqual(['頁面名稱重複']);
-    expect(messagesAt(error, 'pages[0].name')).toEqual([]);
     expect(allMessages(error)).toEqual([
       { path: 'pages[1].name', message: '頁面名稱重複' },
       { path: 'pages[4].name', message: '頁面名稱重複' },

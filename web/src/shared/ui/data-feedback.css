@@ -34,12 +34,6 @@
   text-decoration: underline;
   cursor: pointer;
 }
-.data-feedback__field {
-  display: flex;
-  flex-direction: column;
-  color: var(--color-alarm);
-  font-size: var(--font-size-850);
-}
 /* 儲存中的提示浮在角落，出現與消失時不推擠版面 */
 .data-feedback--saving {
   position: fixed;

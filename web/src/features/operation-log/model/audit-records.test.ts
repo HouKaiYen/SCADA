@@ -4,7 +4,6 @@ import {
   auditQuery,
   browserName,
   canViewAudit,
-  categoryOf,
   configOperations,
   loginAction,
   loginActions,
@@ -27,6 +26,15 @@ const entry = (patch: Partial<AuditEntry>): AuditEntry => ({
   userAgent: null,
   ...patch,
 });
+
+/** 送出的控制：點位控制、警報開關、按下虛擬按鍵與套用控制群組。 */
+const controlOperations: string[] = [
+  'control.execute',
+  'control.arming',
+  'control.release',
+  'control.button',
+  'control.group',
+];
 
 /** 執行時才決定、不寫在屬性上的操作代碼；圖控備份為舊紀錄仍會出現的代碼。 */
 const runtimeOperations = [
@@ -121,7 +129,8 @@ describe('操作中文名稱', () => {
   it('伺服器現有的設定變更操作代碼都有中文名稱', () => {
     // 來自後端 AuditedOperation("…") 與執行期覆寫的操作名稱（登入類 session.* 另計）
     const serverCodes = [...serverOperations(), ...runtimeOperations].filter(
-      (code) => categoryOf(code) === 'config',
+      (code) =>
+        !code.startsWith('session.') && !controlOperations.includes(code),
     );
     expect(serverCodes.length).toBeGreaterThan(40);
     expect(serverCodes.filter((code) => operationName(code) === code)).toEqual(
@@ -131,16 +140,8 @@ describe('操作中文名稱', () => {
   });
 });
 
-describe('分類與登入動作', () => {
-  it('依操作代碼分成登入、設定變更與操作', () => {
-    expect(categoryOf('session.create')).toBe('login');
-    expect(categoryOf('session.reset')).toBe('login');
-    expect(categoryOf('equipment.points.publish')).toBe('config');
-    expect(categoryOf('control.execute')).toBe('control');
-    expect(categoryOf('control.arming')).toBe('control');
-    expect(categoryOf('control.button')).toBe('control');
-    expect(categoryOf('control.group')).toBe('control');
-    expect(categoryOf('control.group-settings')).toBe('config');
+describe('登入動作', () => {
+  it('設定類的控制操作有中文名稱', () => {
     expect(operationName('control.virtual-button-delete')).toBe('虛擬按鍵刪除');
     expect(operationName('control.group-settings')).toBe('控制群組儲存');
   });

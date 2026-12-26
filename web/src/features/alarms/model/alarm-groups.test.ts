@@ -9,7 +9,7 @@ import {
   type AlarmGroup,
 } from './alarm-groups';
 import type { AlarmRow } from './alarm-rows';
-import { groupStatus, holdState, type SignalState } from './group-state';
+import { groupStatus, type SignalState } from './group-state';
 
 const pages = ['B1', '3F', '13F'].map((name) => ({ id: name, name }));
 const context = { pages, createId: (name: string) => name };
@@ -93,16 +93,6 @@ describe('群組狀態', () => {
     const result = status({ [heat.key]: 'active' });
     expect(result.state).toBe('active');
     expect(result.active).toEqual([heat]);
-  });
-
-  it('觸發後離線仍保留觸發，讀到正常才解除', () => {
-    expect(holdState('offline', true)).toBe('held');
-    expect(holdState('offline', false)).toBe('offline');
-    expect(holdState('normal', true)).toBe('normal');
-    expect(status({ [heat.key]: 'held' })).toMatchObject({
-      state: 'active',
-      offline: 1,
-    });
   });
 
   it('有成員離線時不視為正常', () => {

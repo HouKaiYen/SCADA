@@ -31,8 +31,6 @@ export const switchActions = [
 
 export type SwitchAction = (typeof switchActions)[number]['key'];
 
-const allSwitches = switchActions.map(({ key }) => key);
-
 /** 子系統 id → 已授權的動作。未列出代表全部拒絕。 */
 export type PermissionGrants = Readonly<
   Record<string, readonly PermissionAction[]>
@@ -74,80 +72,8 @@ export type Result =
 
 const all = permissionActions.map(({ key }) => key);
 
-export function seedState(subsystemIds: readonly string[]): AccountState {
-  const every = (actions: readonly PermissionAction[]) =>
-    Object.fromEntries(subsystemIds.map((id) => [id, actions]));
-  return {
-    roles: [
-      {
-        id: 'engineer',
-        name: '工程人員',
-        builtIn: true,
-        admin: true,
-        grants: every(all),
-        switches: allSwitches,
-      },
-      {
-        id: 'manager',
-        name: '管理員',
-        builtIn: true,
-        admin: false,
-        // 可調排程時間、發布並控制全部；不可增刪排程設備
-        grants: every([
-          'view',
-          'scheduleTime',
-          'schedulePublish',
-          'controlStart',
-          'controlStop',
-          'controlSetpoint',
-        ]),
-        switches: allSwitches,
-      },
-      {
-        id: 'operator',
-        name: '操作員',
-        builtIn: true,
-        admin: false,
-        // 查看並手動控制全部設備；不能改排程，也不能開關連動與需量卸載
-        grants: every([
-          'view',
-          'controlStart',
-          'controlStop',
-          'controlSetpoint',
-        ]),
-        switches: [],
-      },
-      {
-        id: 'viewer',
-        name: '唯讀',
-        builtIn: true,
-        admin: false,
-        grants: every(['view']),
-        switches: [],
-      },
-    ],
-    accounts: [
-      { id: 'a1', name: 'engineer', roleId: 'engineer' },
-      { id: 'a2', name: 'manager', roleId: 'manager' },
-      { id: 'a3', name: 'duty', roleId: 'operator' },
-      { id: 'a4', name: 'guest', roleId: 'viewer' },
-    ],
-  };
-}
-
 const fail = (reason: string): Result => ({ ok: false, reason });
 const done = (state: AccountState): Result => ({ ok: true, state });
-
-const adminCount = (state: AccountState) => {
-  const adminIds = new Set(
-    state.roles.filter(({ admin }) => admin).map(({ id }) => id),
-  );
-  return state.accounts.filter(({ roleId }) => adminIds.has(roleId)).length;
-};
-
-export function roleOf(state: AccountState, account: Account) {
-  return state.roles.find(({ id }) => id === account.roleId);
-}
 
 export function accountsOfRole(state: AccountState, roleId: string) {
   return state.accounts.filter((account) => account.roleId === roleId);
@@ -301,71 +227,6 @@ export function removeRole(state: AccountState, roleId: string): Result {
     ...state,
     roles: state.roles.filter(({ id }) => id !== roleId),
   });
-}
-
-export function addAccount(
-  state: AccountState,
-  name: string,
-  roleId: string,
-  id: string,
-): Result {
-  const text = name.trim();
-  if (!text) return fail('請輸入帳號名稱。');
-  if (state.accounts.some((account) => account.name === text))
-    return fail('帳號名稱已存在。');
-  if (!state.roles.some((role) => role.id === roleId))
-    return fail('請選擇角色。');
-  return done({
-    ...state,
-    accounts: [...state.accounts, { id, name: text, roleId }],
-  });
-}
-
-/** 預覽不保存密碼本身；只驗證規則並標記下次登入須更換。 */
-export function resetPassword(
-  state: AccountState,
-  accountId: string,
-  password: string,
-): Result {
-  if (!state.accounts.some(({ id }) => id === accountId))
-    return fail('找不到帳號。');
-  if (password.length < 12 || password.length > 128 || !password.trim())
-    return fail('密碼須為 12 至 128 個字元，且不能全是空白。');
-  return done({
-    ...state,
-    accounts: state.accounts.map((item) =>
-      item.id === accountId ? { ...item, mustChange: true } : item,
-    ),
-  });
-}
-
-export function assignRole(
-  state: AccountState,
-  accountId: string,
-  roleId: string,
-): Result {
-  const account = state.accounts.find(({ id }) => id === accountId);
-  const role = state.roles.find(({ id }) => id === roleId);
-  if (!account || !role) return fail('找不到帳號或角色。');
-  const next = {
-    ...state,
-    accounts: state.accounts.map((item) =>
-      item.id === accountId ? { ...item, roleId } : item,
-    ),
-  };
-  if (adminCount(next) === 0)
-    return fail('至少要保留一位工程人員，不能降級最後一位工程人員。');
-  return done(next);
-}
-
-export function removeAccount(state: AccountState, accountId: string): Result {
-  const next = {
-    ...state,
-    accounts: state.accounts.filter(({ id }) => id !== accountId),
-  };
-  if (adminCount(next) === 0)
-    return fail('至少要保留一位工程人員，不能刪除最後一位工程人員。');
-  return done(next);
 }
 
 /** 角色摘要：可查看、可排程、可控制、可設定的子系統數。 */

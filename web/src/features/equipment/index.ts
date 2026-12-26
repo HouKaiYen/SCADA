@@ -17,7 +17,7 @@ export {
   meterScreenQuery,
   pageScreensQuery,
 } from './api/screen-queries';
-export { controlFailure, controlPoint, switchValue } from './api/point-control';
+export { controlFailure, switchValue } from './api/point-control';
 export { useSentValues } from './hooks/use-sent-values';
 export { useEquipmentData } from './hooks/use-equipment-data';
 export { EquipmentGate } from './components/EquipmentGate';
@@ -72,10 +72,9 @@ export {
 } from './model/alarm-defaults';
 export { groupTarget, resolveTarget, targetHref } from './model/alarm-target';
 export { bacnetDecode } from './model/bacnet-decode';
-export { canSwitch, codeControl, isPulse } from './model/code-control';
+export { canSwitch, isPulse } from './model/code-control';
 export { codeLabel } from './model/code-radix';
 export {
-  type BoardItemRef,
   type BoardPlacement,
   equipmentAppears,
   placedOn,
@@ -94,12 +93,9 @@ export {
   emptyAlarm,
   type Equipment,
   equipmentStatus,
-  type LightingConfig,
   type ColorTempConfig,
-  type LightingDimmer as LightingDimmerConfig,
   type EquipmentData,
   type Point,
-  isNumeric,
   type MeterItemKey,
   type MeterKind,
   multiStates,
@@ -113,7 +109,6 @@ export {
   removeConfirmText,
   removePoint,
   replaceAddress,
-  sourceUsers,
 } from './model/equipment';
 export { isBoardHome, homePageLabel } from './model/home-page';
 export { HomePageOptions } from './components/HomePageOptions';
@@ -150,7 +145,6 @@ export {
   displayValue,
   hasOnOff,
   isAlarm,
-  isArmed,
   type LiveReadings,
   liveValue,
   type Simulation,

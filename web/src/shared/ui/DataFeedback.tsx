@@ -1,4 +1,4 @@
-import { allMessages, ConflictError, messagesAt } from '@/shared/api';
+import { allMessages, ConflictError } from '@/shared/api';
 import './data-feedback.css';
 
 /** 讀取中：佔住原本內容的位置，避免版面跳動。 */
@@ -105,18 +105,5 @@ export function FormErrors({
         ))}
       </ul>
     </div>
-  );
-}
-
-/** 欄位旁的錯誤訊息。 */
-export function FieldError({ error, path }: { error: unknown; path: string }) {
-  const messages = messagesAt(error, path);
-  if (messages.length === 0) return null;
-  return (
-    <span className="data-feedback__field">
-      {messages.map((message) => (
-        <span key={message}>{message}</span>
-      ))}
-    </span>
   );
 }

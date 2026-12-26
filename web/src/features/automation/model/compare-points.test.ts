@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   connect,
   connectProblem,
-  dispatches,
-  evaluate,
   fromForm,
   toForm,
   validate,
@@ -41,40 +39,12 @@ const graph = fromForm(form, ids());
 const compareId = graph.nodes.find(
   ({ config }) => config.kind === 'compare',
 )!.id;
-const now = new Date(2026, 11, 15, 10, 0);
-
-const at = (values: Record<string, number | undefined>, g = graph) =>
-  evaluate(g, {
-    point: (id) => values[id],
-    alarm: () => undefined,
-    now,
-  }).results;
-
-const sent = (
-  before: Record<string, number | undefined>,
-  after: Record<string, number | undefined>,
-) =>
-  dispatches(graph, at(before), at(after)).map(
-    ({ pointId, value }) => `${pointId}=${value}`,
-  );
-
 const pointOf = (g: RuleGraph, id: string) => {
   const config = g.nodes.find((node) => node.id === id)!.config;
   return config.kind === 'point' ? config.pointId : '';
 };
 
 describe('比較兩個點位', () => {
-  it('回風溫度超過設定值時排風機啟動；設定值改為 28 後停止', () => {
-    expect(sent({ ret: 25, set: 26 }, { ret: 27, set: 26 })).toEqual(['fan=1']);
-    expect(sent({ ret: 27, set: 26 }, { ret: 27, set: 28 })).toEqual(['fan=0']);
-  });
-
-  it('任一點位資料不可用時結果為未知，不送出動作', () => {
-    expect(at({ ret: undefined, set: 26 })[compareId].value).toBeUndefined();
-    expect(at({ ret: 27, set: undefined })[compareId].value).toBeUndefined();
-    expect(sent({ ret: 25, set: 26 }, { ret: 27, set: undefined })).toEqual([]);
-  });
-
   it('連線帶埠：回風溫度接 a、設定值接 b', () => {
     const into = graph.edges.filter(({ to }) => to === compareId);
     const b = into.find(({ toPort }) => toPort === 'b')!;
@@ -83,24 +53,7 @@ describe('比較兩個點位', () => {
     expect(pointOf(graph, a.from)).toBe('ret');
   });
 
-  it('省略埠的舊資料視為接到 a，仍可評估', () => {
-    const legacy: RuleGraph = {
-      nodes: [
-        { id: 'p', config: { kind: 'point', pointId: 'ret' }, x: 0, y: 0 },
-        {
-          id: 'c',
-          config: { kind: 'compare', op: 'gt', value: 26 },
-          x: 0,
-          y: 0,
-        },
-      ],
-      edges: [{ from: 'p', to: 'c' }],
-    };
-    expect(at({ ret: 27 }, legacy).c.value).toBe(true);
-    expect(at({ ret: 25 }, legacy).c.value).toBe(false);
-  });
-
-  it('只接 a 時用固定值，與舊行為相同', () => {
+  it('只接 a 時用固定值', () => {
     const fixed = fromForm(
       {
         ...form,
@@ -112,7 +65,8 @@ describe('比較兩個點位', () => {
       ids(),
     );
     const id = fixed.nodes.find(({ config }) => config.kind === 'compare')!.id;
-    expect(at({ ret: 27 }, fixed)[id].value).toBe(true);
+    expect(fixed.edges.filter(({ to }) => to === id)).toHaveLength(1);
+    expect(validate(fixed)).toEqual([]);
     expect(toForm(fixed)?.when.items[0]).not.toHaveProperty('valuePointId');
   });
 

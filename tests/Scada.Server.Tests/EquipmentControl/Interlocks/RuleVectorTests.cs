@@ -5,7 +5,7 @@ using Scada.Server.Modules.EquipmentControl.Interlocks;
 namespace Scada.Server.Tests.EquipmentControl.Interlocks;
 
 /// <summary>
-/// 前後端共用的測試向量（tests/rule-vectors.json）：前端 rule-vectors.test.ts 讀同一份檔案，兩邊結果必須相同。
+/// 規則的測試向量（tests/rule-vectors.json）：判斷只在伺服器執行；發布檢查與前端 rule-vectors.test.ts 讀同一份，兩邊結果必須相同。
 /// </summary>
 public sealed class RuleVectorTests
 {
@@ -17,7 +17,7 @@ public sealed class RuleVectorTests
 
     [Theory]
     [MemberData(nameof(Vectors))]
-    public void EvaluatorMatchesTheFrontend(string name)
+    public void EvaluatorMatchesTheVectors(string name)
     {
         JsonElement vector = Named("vectors", name);
         RuleGraph graph = RuleDefinition.Read(vector.GetProperty("graph").GetRawText());

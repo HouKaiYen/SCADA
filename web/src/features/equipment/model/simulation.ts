@@ -28,10 +28,6 @@ export const isOnValue = (point: Point, value: number | string) =>
 /** 實際讀值（預覽版為示範資料，正式版取自點位最新樣本）。 */
 export type LiveReadings = Readonly<Record<string, number | string>>;
 
-/** 此點位是否有模擬值或模擬離線。 */
-export const isSimulated = (point: Point, sim: Simulation) =>
-  sim[point.id] !== undefined;
-
 /** 點位的實際讀值；數值點位可取自起始位址的示範讀值，新綁定的點位也有數值可看。 */
 export const liveValue = (point: Point, live: LiveReadings) =>
   live[point.id] ??

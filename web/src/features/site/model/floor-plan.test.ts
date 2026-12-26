@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { demoPlan, planSizeOf, type FloorPlan } from './floor-plan';
+import { planSizeOf, type FloorPlan } from './floor-plan';
 import { assignPlan, reshapedPages } from './site-pages';
 
 const plan = (id: string, width: number, height: number): FloorPlan => ({
@@ -31,7 +31,10 @@ describe('頁面平面圖', () => {
   });
 
   it('座標寬度固定，高度依原圖比例', () => {
-    expect(planSizeOf(demoPlan)).toEqual({ width: 1515, height: 1080 });
+    expect(planSizeOf({ width: 1515, height: 1080 })).toEqual({
+      width: 1515,
+      height: 1080,
+    });
     expect(planSizeOf({ width: 3030, height: 1000 })).toEqual({
       width: 1515,
       height: 500,

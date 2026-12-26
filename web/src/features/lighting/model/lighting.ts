@@ -422,17 +422,6 @@ export function rawToKelvin(item: LightingDimmer, raw: number) {
   return Math.round(kelvin.min + ratio * (kelvin.max - kelvin.min));
 }
 
-/** 色溫（K）換成寫入值；超出範圍時取最近的端點。 */
-export function kelvinToRaw(item: LightingDimmer, target: number) {
-  const { kelvin, min, max } = item;
-  if (!kelvin || kelvin.max === kelvin.min) return target;
-  const ratio = Math.min(
-    1,
-    Math.max(0, (target - kelvin.min) / (kelvin.max - kelvin.min)),
-  );
-  return Math.round(min + ratio * (max - min));
-}
-
 /** 點位是否在線上；預覽用模擬值決定。 */
 type Online = (point: Point, data: EquipmentData) => boolean;
 

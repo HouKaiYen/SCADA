@@ -10,7 +10,7 @@ export {
   SetpointInput,
 } from './controls';
 export { DeviceCard } from './DeviceCard';
-export { summarizeDevice, type MarkerBadge } from './device-status';
+export { summarizeDevice } from './device-status';
 export { FloorPlan, type FloorPlanImage } from './FloorPlan';
 export { useAcknowledgements, useSimulatedCommands } from './hooks';
 export type { MarkerPosition } from './marker-position';

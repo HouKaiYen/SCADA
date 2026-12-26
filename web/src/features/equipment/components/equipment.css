@@ -73,14 +73,6 @@
   grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: var(--space-10);
 }
-.inline-add {
-  display: flex;
-  gap: var(--space-6);
-}
-.inline-add input {
-  flex: 1;
-  min-width: 0;
-}
 .alarm-fields {
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-8);
@@ -96,21 +88,6 @@
   margin: 0;
 }
 
-.equipment-cards {
-  display: grid;
-  gap: var(--space-12);
-}
-.equipment-card-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-8);
-  align-items: center;
-  margin-bottom: var(--space-10);
-}
-.equipment-name {
-  font-weight: 600;
-  width: 14rem;
-}
 .editor-fields input,
 .editor-fields select {
   width: 100%;
@@ -541,12 +518,6 @@
 .invert-hint {
   margin: -4px 0 0;
 }
-.access-feedback {
-  display: block;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-800);
-}
-
 .equipment-layout[data-editing] {
   grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
 }

@@ -21,11 +21,7 @@ export { BacnetDevices } from './components/BacnetDevices';
 export { ConnectionForm } from './components/ConnectionForm';
 export { ModuleOptions } from './components/ModuleOptions';
 export { ModuleSection } from './components/ModuleSection';
-export {
-  type AddressReading,
-  type AddressReadings,
-  faultText,
-} from './model/address-readings';
+export { faultText } from './model/address-readings';
 export {
   type AddressUsage,
   moduleStatus,
@@ -35,7 +31,6 @@ export {
   addressRef,
   type Area,
   areaNames,
-  type BacnetDevice,
   canWrite,
   formatRef,
   type Address,
@@ -44,7 +39,6 @@ export {
   isBitArea,
   isRegister,
   type ModbusArea,
-  type CommunicationModule,
   modulesOf,
   sortAddresses,
 } from './model/address';
