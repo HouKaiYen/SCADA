@@ -49,7 +49,7 @@ export function GraphicWorkbench({
   const lockable =
     editing && (isBoardPage(floor) || Boolean(floor.plan && src));
   const area = useRef<HTMLDivElement>(null);
-  const content = usePageSlide(pages, floor.id);
+  const { content, bounce } = usePageSlide(pages, floor.id);
   return (
     <div className={`graphic-workbench ${className}`} ref={area}>
       <GraphicFloorRail
@@ -59,6 +59,7 @@ export function GraphicWorkbench({
         holders={editing ? holders : undefined}
         // 編輯時只有清單可滾動換頁，避免擺放途中離開
         wheelArea={editing ? undefined : area}
+        onEdge={bounce}
       />
       <div className="graphic-workbench__main" ref={content}>
         {!editing && (

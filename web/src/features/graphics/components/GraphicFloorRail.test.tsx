@@ -22,13 +22,20 @@ afterEach(() => {
   scrollIntoView.mockClear();
 });
 
-function Rail({ initial }: { initial: string }) {
+function Rail({
+  initial,
+  onEdge,
+}: {
+  initial: string;
+  onEdge?: (direction: 1 | -1) => void;
+}) {
   const [selected, setSelected] = useState(initial);
   return (
     <GraphicFloorRail
       pages={pages}
       selectedId={selected}
       onSelect={({ id }) => setSelected(id)}
+      onEdge={onEdge}
     />
   );
 }
@@ -52,10 +59,15 @@ it('在頁面清單上滾一格換一頁，方向與清單排列相同', () => {
   expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
 });
 
-it('到清單頭尾就停住，不繞回另一端', () => {
-  render(<Rail initial="1F" />);
+it('到清單頭尾就停住並通知，不繞回另一端', () => {
+  const onEdge = vi.fn();
+  render(<Rail initial="2F" onEdge={onEdge} />);
+  roll(100);
+  expect(current()).toBe('1F');
+  expect(onEdge).not.toHaveBeenCalled();
   expect(roll(100)).toBe(false);
   expect(current()).toBe('1F');
+  expect(onEdge.mock.calls).toEqual([[1]]);
 });
 
 it('觸控板的連續小幅捲動累積到一格才換頁，不會一次跳過多頁', () => {

@@ -26,6 +26,7 @@ export function GraphicFloorRail({
   onSelect,
   holders,
   wheelArea,
+  onEdge,
 }: {
   /** 清單由下到上 */
   pages: readonly SitePage[];
@@ -35,6 +36,8 @@ export function GraphicFloorRail({
   holders?: Readonly<Record<string, string>>;
   /** 滾輪可換頁的範圍；省略時只有這份清單 */
   wheelArea?: RefObject<HTMLElement | null>;
+  /** 已在清單頭尾仍繼續滾動；1 為往下，-1 為往上 */
+  onEdge?: (direction: 1 | -1) => void;
 }) {
   const rail = useRef<HTMLElement>(null);
   // 畫面由上到下的順序
@@ -42,7 +45,10 @@ export function GraphicFloorRail({
   const turnPage = (direction: 1 | -1) => {
     const index = ordered.findIndex(({ id }) => id === selectedId) + direction;
     const next = ordered[index];
-    if (!next) return;
+    if (!next) {
+      onEdge?.(direction);
+      return;
+    }
     onSelect(next);
     // 頁面多到清單需要捲動時，讓選到的頁面保持看得見
     const buttons = rail.current?.querySelectorAll('button');
