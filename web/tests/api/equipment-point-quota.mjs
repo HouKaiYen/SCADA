@@ -59,8 +59,13 @@ async function verifyEquipmentQuota(url, cookie, client) {
   } finally {
     await unplug?.();
     await cleanup();
+    // 採集可能同時寫入離線讀值：鎖住讀值表，連同讀值一起刪除
+    await client.query('BEGIN');
+    await client.query('LOCK TABLE scada_point_samples IN SHARE ROW EXCLUSIVE MODE');
     await client.query('DELETE FROM scada_modbus_points WHERE point_id IN (SELECT id FROM scada_points WHERE device_id = $1)', [device]);
+    await client.query('DELETE FROM scada_point_samples WHERE point_id IN (SELECT id FROM scada_points WHERE device_id = $1)', [device]);
     await client.query('DELETE FROM scada_points WHERE device_id = $1', [device]);
+    await client.query('COMMIT');
     await client.query('DELETE FROM scada_modbus_devices WHERE device_id = $1', [device]);
     await client.query('DELETE FROM scada_devices WHERE id = $1', [device]);
     await client.query('DELETE FROM scada_modbus_connections WHERE id = $1', [link]);
