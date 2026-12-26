@@ -71,7 +71,10 @@ jobs:
           npm test
           npm run build
 
+      # 建置會執行伺服器以產生 OpenAPI；授權只支援 Windows，在此改用除錯版內建的測試隨身碟資料夾
       - name: Build SCADA
+        env:
+          Licensing__TestDrives: ${{ runner.temp }}
         run: dotnet build SCADA.slnx --no-restore
 
       # 建置會輸出 web/openapi/scada.json；前端型別須與後端契約一致，未重新產生即失敗
