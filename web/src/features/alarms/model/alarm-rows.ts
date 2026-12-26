@@ -5,6 +5,7 @@ import {
   type PlaceInfo,
   withStates,
   multiStates,
+  pointsOf,
   type AlarmLevel,
   type Equipment,
   type EquipmentData,
@@ -77,8 +78,7 @@ function pointRows(
 /** 所有唯讀點位的警報，含尚未設定警報的點位；依設備清單排列。 */
 export const alarmRows = (data: EquipmentData, place: Place): AlarmRow[] =>
   data.equipment.flatMap((equipment) =>
-    data.points
-      .filter((point) => point.equipmentId === equipment.id)
+    pointsOf(data.points, equipment.id)
       .filter((point) => !point.writable || point.alarm.enabled)
       .flatMap((point) => pointRows(point, equipment, place(equipment.id))),
   );

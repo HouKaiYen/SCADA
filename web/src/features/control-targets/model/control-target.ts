@@ -1,6 +1,7 @@
 import type { AlarmGroup } from '@/features/alarms';
 import { alarmRows } from '@/features/alarms';
 import {
+  indexById,
   multiStates,
   type EquipmentData,
   type Point,
@@ -61,20 +62,20 @@ export function buildCatalog(
   groups: readonly AlarmGroup[],
   site = siteInfo(),
 ): ControlTargetCatalog {
-  const equipmentName = (id: string) =>
-    data.equipment.find((item) => item.id === id)?.name ?? '未指定設備';
-  const equipmentOf = (id: string) =>
-    data.equipment.find((item) => item.id === id);
-  const points = data.points.map((point): ControlTarget => ({
-    subsystemId: equipmentOf(point.equipmentId)?.subsystemId ?? '',
-    pageId: equipmentOf(point.equipmentId)?.pageId ?? '',
-    id: point.id,
-    label: `${equipmentName(point.equipmentId)}－${point.pointName}`,
-    states: statesOf(point),
-    unit: point.unit,
-    writable: point.writable,
-    arming: Boolean(point.alarm.armingSwitch),
-  }));
+  const equipmentById = indexById(data.equipment);
+  const points = data.points.map((point): ControlTarget => {
+    const equipment = equipmentById.get(point.equipmentId);
+    return {
+      subsystemId: equipment?.subsystemId ?? '',
+      pageId: equipment?.pageId ?? '',
+      id: point.id,
+      label: `${equipment?.name ?? '未指定設備'}－${point.pointName}`,
+      states: statesOf(point),
+      unit: point.unit,
+      writable: point.writable,
+      arming: Boolean(point.alarm.armingSwitch),
+    };
+  });
   const rows = alarmRows(data, placeOf(data, site)).filter(
     ({ level }) => level,
   );

@@ -8,6 +8,7 @@ export {
   pointOnline,
   saveEquipmentData,
 } from './api/equipment-store';
+export { currentEquipmentState } from './api/equipment-snapshot';
 export { equipmentHomeQuery, equipmentQuery } from './api/equipment-queries';
 export { useEquipmentReadings } from './hooks/use-equipment-readings';
 export { toPointBody } from './api/point-mapping';
@@ -110,6 +111,7 @@ export {
   removePoint,
   replaceAddress,
 } from './model/equipment';
+export { indexById, pointsOf } from './model/equipment-index';
 export { isBoardHome, homePageLabel } from './model/home-page';
 export { HomePageOptions } from './components/HomePageOptions';
 export { meterPoints } from './model/history-sampling';

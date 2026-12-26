@@ -2,6 +2,7 @@ import { onIdentityReset } from '@/shared/api';
 import { loadCommunicationData } from '@/features/communication';
 import type { ArmingState } from '../model/arming';
 import type { EquipmentData, Point } from '../model/equipment';
+import { indexById } from '../model/equipment-index';
 import { currentEquipmentState } from './equipment-snapshot';
 import { stageEquipmentSync } from './equipment-sync';
 import { clearLegacyColorTemp, withLegacyColorTemp } from './legacy-color-temp';
@@ -45,10 +46,10 @@ export const disabledPoints: Record<string, true> = {};
 export function pointOnline(point: Point, data: EquipmentData) {
   if (offlinePoints[point.id]) return false;
   if (data.modules.length === 0) return true;
-  const moduleId = data.addresses.find(
-    ({ id }) => id === point.addressId,
-  )?.moduleId;
-  return data.modules.find(({ id }) => id === moduleId)?.online ?? false;
+  const address = indexById(data.addresses).get(point.addressId);
+  return (
+    (address && indexById(data.modules).get(address.moduleId))?.online ?? false
+  );
 }
 
 /** 各警報開關目前的伺服器狀態，由監控畫面快照寫入。 */

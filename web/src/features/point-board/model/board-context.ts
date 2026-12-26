@@ -5,6 +5,7 @@ import {
   type Equipment,
   type EquipmentData,
   type Point,
+  indexById,
   liveReadings,
   loadEquipmentData,
   multiStates,
@@ -87,7 +88,7 @@ export function resolveItem(
   const placeOf = (equipment: Equipment) =>
     `${site.subsystemName(equipment.subsystemId)}｜${site.pageName(equipment.pageId)}`;
   if (item.kind === 'equipment') {
-    const equipment = data.equipment.find(({ id }) => id === item.id);
+    const equipment = indexById(data.equipment).get(item.id);
     return (
       equipment && {
         ...base,
@@ -101,8 +102,8 @@ export function resolveItem(
       }
     );
   }
-  const point = data.points.find(({ id }) => id === item.id);
-  const equipment = data.equipment.find(({ id }) => id === point?.equipmentId);
+  const point = indexById(data.points).get(item.id);
+  const equipment = point && indexById(data.equipment).get(point.equipmentId);
   return (
     point &&
     equipment && {

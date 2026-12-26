@@ -3,6 +3,7 @@ import { api, send, ServerError } from '@/shared/api';
 import type { CardRows, IconKind } from '@/shared/floor-plan';
 import type { ArmingState } from '../model/arming';
 import type { Equipment, Point } from '../model/equipment';
+import { indexById } from '../model/equipment-index';
 import type { PageSample } from '@/shared/realtime';
 import type { ReadingChange } from './equipment-store';
 import { comboCodeOf, fromPointBody, lightingFromBody } from './point-mapping';
@@ -141,7 +142,7 @@ export function toReadingChanges(
   samples: readonly PageSample[],
   points: readonly Point[],
 ): ReadingChange[] {
-  const byId = new Map(points.map((point) => [point.id, point]));
+  const byId = indexById(points);
   return samples.flatMap((sample) => {
     const point = byId.get(sample.pointId);
     if (!point) return [];

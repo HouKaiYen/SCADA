@@ -1,12 +1,14 @@
 import { queryOptions, skipToken } from '@tanstack/react-query';
-import { applyMonitoredPages } from './equipment-snapshot';
+import {
+  applyMonitoredPages,
+  currentEquipmentState,
+} from './equipment-snapshot';
 import type { PageSample } from '@/shared/realtime';
 import {
   applyArming,
   applyReleasable,
   applyReadingChanges,
   applyReadings,
-  loadEquipmentData,
 } from './equipment-store';
 import type { Equipment, MeterKind } from '../model/equipment';
 import { energySubsystem, meterKindOf } from '../model/meter';
@@ -110,4 +112,6 @@ export const equipmentScreenQuery = (screen: string | null) =>
 
 /** 套用畫面訂閱推送的讀值；有任何變更時回傳 true，呼叫端據此重新繪製。 */
 export const applyScreenChanges = (samples: readonly PageSample[]) =>
-  applyReadingChanges(toReadingChanges(samples, loadEquipmentData().points));
+  applyReadingChanges(
+    toReadingChanges(samples, currentEquipmentState().points),
+  );
