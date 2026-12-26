@@ -49,6 +49,7 @@ type AlarmBody = {
   readonly acknowledgedBy: string | null;
   readonly href: string | null;
   readonly triggeredPointIds?: readonly string[];
+  readonly rule?: string | null;
 };
 
 const toAlarm = (body: AlarmBody): Alarm => ({
@@ -65,6 +66,7 @@ const toAlarm = (body: AlarmBody): Alarm => ({
   acknowledgedBy: body.acknowledgedBy ?? undefined,
   href: body.href ?? undefined,
   pointIds: body.triggeredPointIds ?? [],
+  rule: body.rule ?? undefined,
 });
 
 /** 最近發生的一則警報，包含已結束的。 */
@@ -154,7 +156,6 @@ type AlarmDetailBody = AlarmBody & {
   readonly pointName?: string | null;
   readonly stateText?: string | null;
   readonly triggerValue?: number | null;
-  readonly rule?: string | null;
 };
 
 const toDetail = (body: AlarmDetailBody): AlarmDetail => ({
@@ -166,7 +167,6 @@ const toDetail = (body: AlarmDetailBody): AlarmDetail => ({
   pointName: body.pointName ?? undefined,
   stateText: body.stateText ?? undefined,
   triggerValue: body.triggerValue ?? undefined,
-  rule: body.rule ?? undefined,
 });
 
 /** 匯出每批讀取的則數（伺服器上限）。 */

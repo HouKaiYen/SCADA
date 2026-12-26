@@ -198,6 +198,12 @@ it('匯出目前條件的全部警報，欄位與文字同畫面，數值附單�
   ]);
 });
 
+it('由連動觸發的警報標示規則名稱', async () => {
+  open();
+
+  expect(await screen.findByText('由連動觸發：高溫停機')).toBeTruthy();
+});
+
 it('超過 100 筆時可以再載入較早的警報', async () => {
   total = 130;
   open();
