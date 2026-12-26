@@ -18,7 +18,7 @@ export function ControlSwitch({
   onText?: string;
   offText?: string;
   disabled?: boolean;
-  /** 取代開啟或關閉文字，例如「自動連動中」 */
+  /** 取代開啟或關閉文字，例如警報開關狀態未知 */
   text?: string;
 }) {
   return (

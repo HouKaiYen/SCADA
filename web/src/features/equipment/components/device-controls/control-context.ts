@@ -12,6 +12,4 @@ export type ControlContext = {
   points: readonly Point[];
   readings: DeviceReadings;
   commands: DeviceCommands;
-  /** 由自動連動控制的點位，停用手動開關 */
-  linkedPointId?: string;
 };

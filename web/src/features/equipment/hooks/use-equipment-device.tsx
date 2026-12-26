@@ -34,8 +34,6 @@ type DeviceOptions = {
   onArm?: (pointId: string, armed: boolean) => void;
   /** 開關送出指令 */
   onSwitch?: (point: Point, on: boolean) => void;
-  /** 由自動連動控制的點位，停用手動開關 */
-  linkedPointId?: string;
   /** 控制點位與警報開關旁的控制摘要，由使用端提供 */
   controlSummary: PointLinks['controlSummary'];
 };
@@ -50,7 +48,6 @@ export function useEquipmentDevices({
   armingControl,
   onArm,
   onSwitch,
-  linkedPointId,
   controlSummary,
 }: DeviceOptions) {
   const site = siteInfo();
@@ -106,7 +103,7 @@ export function useEquipmentDevices({
             armingControl={armingControl}
             onArm={onArm}
             controlSummary={controlSummary}
-            context={{ data, points, readings, commands, linkedPointId }}
+            context={{ data, points, readings, commands }}
           />
         ) : undefined,
     };

@@ -1,7 +1,6 @@
 import { ControlSwitch } from '@/shared/floor-plan';
 import { rangeLabel, type Point } from '@/features/equipment/model/equipment';
 import type { ControlContext } from './control-context';
-import { linkedProps } from './switch-props';
 
 /** 數位點位的開關，附實際值是否相符。 */
 export function SwitchControl({
@@ -21,7 +20,7 @@ export function SwitchControl({
       onToggle={() => commands.sendSwitch(point, !command)}
       onText={point.onText || '開啟'}
       offText={point.offText || '關閉'}
-      {...linkedProps(point, context)}
+      disabled={context.readings.isOffline(point)}
     />
   );
   if (!feedback)

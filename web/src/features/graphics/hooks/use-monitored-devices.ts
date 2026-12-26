@@ -24,13 +24,10 @@ export function useMonitoredDevices(
   data: EquipmentData,
   {
     controlSummary,
-    linkedPointId,
     preview,
   }: {
     /** 控制點位旁的控制摘要，由頁面提供（控制紀錄功能） */
     controlSummary: PointLinks['controlSummary'];
-    /** 由自動連動控制的點位，停用手動開關 */
-    linkedPointId?: string;
     /** 工程區預覽：警報開關只改變畫面、警報依讀值判斷，不送出命令 */
     preview?: boolean;
   },
@@ -42,7 +39,6 @@ export function useMonitoredDevices(
     data,
     permission: preview ? previewPermission : permission,
     sim,
-    linkedPointId,
     controlSummary,
     armingControl: !preview,
     onArm: (id, armed) =>

@@ -3,7 +3,6 @@ import type { CodeControl } from '@/features/equipment/model/code-control';
 import { rangeLabel, type Point } from '@/features/equipment/model/equipment';
 import { CodeFeedback } from './ControlFeedback';
 import type { ControlContext } from './control-context';
-import { linkedProps } from './switch-props';
 
 /** 代碼對照點位：兩個代碼為開關，三個以上為選單。 */
 export function CodePointControl({
@@ -44,7 +43,7 @@ export function CodePointControl({
           onToggle={() => commands.sendSwitch(point, !on)}
           onText={control.on.text || '開啟'}
           offText={control.off.text || '關閉'}
-          {...linkedProps(point, context)}
+          disabled={context.readings.isOffline(point)}
         />
         {feedbackNode}
       </div>

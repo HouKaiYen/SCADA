@@ -251,54 +251,6 @@
   line-height: 1.2;
   white-space: nowrap;
 }
-.hvac-linkage {
-  padding: var(--space-12);
-}
-.hvac-linkage summary {
-  cursor: pointer;
-  font-weight: 700;
-}
-.hvac-linkage summary small {
-  margin-left: var(--space-8);
-  color: var(--color-text-muted);
-  font-weight: 400;
-}
-.hvac-linkage summary small[data-on] {
-  color: var(--color-green-761);
-  font-weight: 700;
-}
-.hvac-linkage form {
-  display: grid;
-  gap: var(--space-10);
-  margin-top: var(--space-10);
-}
-.hvac-linkage :is(form, fieldset) > label {
-  display: grid;
-  gap: var(--space-4);
-}
-.hvac-linkage form .hvac-linkage__check {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-}
-.hvac-linkage fieldset {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-8);
-  min-width: 0;
-  margin: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-8);
-}
-.hvac-linkage :is(select, input[type='number']) {
-  box-sizing: border-box;
-  width: 100%;
-}
-.hvac-linkage p {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-875);
-}
 .plan-notice {
   margin: 0;
   padding: var(--space-16);

@@ -16,7 +16,7 @@
 - 能源管理的電表與水表在「設備與點位」建立，以卡片呈現並分為兩頁，卡片可調整順序。
 
 不在本次範圍：
-- 溫濕度與空調的連動規則。屬於 `equipment-control` 的一般設備連動；預覽中的連動面板只是示範。
+- 溫濕度與空調的連動規則。屬於 `equipment-control` 的一般設備連動，在「排程與連動」設定，圖控頁不另設連動。
 - 用電與用水的用量、趨勢與需量，屬於 `energy-management`。
 - 可靠度分析，屬於 `reliability-analysis`。
 - 頁面、平面圖與子系統順序，屬於 `add-site-floor-config`；設備、點位與卡片排列，屬於 `add-equipment-point-mapping`。

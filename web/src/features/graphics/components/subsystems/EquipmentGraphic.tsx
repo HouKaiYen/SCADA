@@ -1,11 +1,6 @@
 import { Link } from 'react-router';
 import { useState } from 'react';
-import {
-  placedOn,
-  useEquipmentData,
-  isPinned,
-  useControlPermission,
-} from '@/features/equipment';
+import { placedOn, useEquipmentData, isPinned } from '@/features/equipment';
 import { DevicePlan } from '../DevicePlan';
 import { GraphicBoard } from '../GraphicBoard';
 import { PinnedCards } from '../PinnedCards';
@@ -16,14 +11,7 @@ import {
   spreadPosition,
   type GraphicViewProps,
 } from '@/features/graphics/model/subsystems/graphic-view';
-import { useFloorState } from '@/features/graphics/hooks/use-floor-state';
 import { pointMarker } from '@/features/graphics/model/subsystems/point-marker';
-import {
-  linkagePoints,
-  linkedCommand,
-  type HvacLinkage,
-} from '@/features/graphics/model/subsystems/hvac-linkage';
-import { HvacLinkageSection } from './HvacLinkageSection';
 
 const pointsLink = <Link to="/engineering?step=points">設備與點位</Link>;
 
@@ -42,15 +30,9 @@ export function EquipmentGraphic({
   controlSummary,
 }: GraphicViewProps) {
   const data = useEquipmentData();
-  const permission = useControlPermission();
   const [highlighted, setHighlighted] = useState<string>();
-  const [linkage, setLinkage] = useFloorState<HvacLinkage | undefined>(
-    floor.id,
-    undefined,
-  );
   const monitored = useMonitoredDevices(data, {
     controlSummary,
-    linkedPointId: linkage?.enabled ? linkage.targetId : undefined,
     preview: editing,
   });
   const here = { subsystemId: subsystem.id, pageId: floor.id };
@@ -74,27 +56,6 @@ export function EquipmentGraphic({
   }));
   const pinnedIds = new Set(equipment.filter(isPinned).map(({ id }) => id));
   const pinned = devices.filter(({ id }) => pinnedIds.has(id));
-  const { sources, targets } = linkagePoints(data, equipment, permission.point);
-  const canLink =
-    subsystem.id === 'hvac' && sources.length > 0 && targets.length > 0;
-
-  function applyLinkage(next: HvacLinkage) {
-    setLinkage(next);
-    const target = targets.find(({ id }) => id === next.targetId);
-    if (!next.enabled || !target) return;
-    const readings = sources
-      .filter(
-        (point) => point.id in next.thresholds && !monitored.isOffline(point),
-      )
-      .map((point) => ({
-        ...next.thresholds[point.id],
-        value: Number(monitored.valueOf(point)),
-      }));
-    monitored.sendSwitch(
-      target,
-      linkedCommand(readings, monitored.isSwitchedOn(target)),
-    );
-  }
 
   return (
     <GraphicBoard
@@ -114,25 +75,11 @@ export function EquipmentGraphic({
         editing
           ? editor
           : pinned.length > 0 && (
-              <>
-                <PinnedCards
-                  devices={pinned}
-                  onHighlight={setHighlighted}
-                  onAcknowledge={monitored.acknowledge}
-                />
-                {canLink && (
-                  <HvacLinkageSection
-                    key={floor.id}
-                    sources={sources}
-                    targets={targets}
-                    linkage={linkage}
-                    nameOf={(point) =>
-                      `${equipment.find(({ id }) => id === point.equipmentId)?.name ?? ''} ${point.pointName}`
-                    }
-                    onApply={applyLinkage}
-                  />
-                )}
-              </>
+              <PinnedCards
+                devices={pinned}
+                onHighlight={setHighlighted}
+                onAcknowledge={monitored.acknowledge}
+              />
             )
       }
     >
