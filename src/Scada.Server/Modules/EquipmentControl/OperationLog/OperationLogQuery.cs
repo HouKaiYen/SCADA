@@ -9,6 +9,7 @@ using Scada.Server.Modules.EquipmentControl.VirtualButtons;
 using Scada.Server.Modules.EquipmentControl.Interlocks;
 using Scada.Server.Modules.EquipmentControl.Schedules;
 using Scada.Server.Modules.Points;
+using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.EquipmentControl.OperationLog;
 
@@ -187,6 +188,13 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
             if (item.Operation is "control.interlock-pause-all" or "control.interlock-resume-all")
             {
                 (target, allowed) = ("連動總開關", true);
+            }
+            else if (item.Operation == "alarm.acknowledge-all")
+            {
+                // 沒有指定子系統時，範圍是操作人可查看的全部警報
+                subsystem = item.Target;
+                target = subsystem is null ? "全部警報" : SiteConfigurationService.SubsystemNameOf(subsystem) + "警報";
+                allowed = visible is null || subsystem is null || visible.Contains(subsystem);
             }
             else if (item.Operation == "alarm.acknowledge")
             {

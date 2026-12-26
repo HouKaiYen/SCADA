@@ -21,6 +21,7 @@ public sealed class AllowViewingTests
         "AcquisitionController.RecordedAsync",
         "AlarmGroupsController.GetAsync",
         "AlarmReactionsController.GetAsync",
+        "AlarmsController.CountAsync",
         "AlarmsController.EventAsync",
         "AlarmsController.ListAsync",
         "CameraController.ListAsync",

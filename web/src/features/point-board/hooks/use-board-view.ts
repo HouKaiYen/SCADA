@@ -22,12 +22,18 @@ import {
 import type { TileTone, TileView } from '../model/tile-view';
 import { boardStatusText } from '../model/point-board';
 
-/** 點位總表的狀態、標記與確認；監控與工程預覽共用。 */
+/** 點位總表的狀態、標記與確認；監控與工程預覽共用。`entries` 為畫面上的格子。 */
 export function useBoardView(
   context: BoardContext,
+  entries: readonly BoardEntry[],
   { preview }: { preview?: boolean } = {},
 ) {
   const monitored = useMonitoredDevices(context.data, {
+    shown: entries.flatMap((entry) =>
+      entry.kind === 'group'
+        ? entry.alarms.map((row) => row.point)
+        : pointsOf(context.data.points, entry.equipment.id),
+    ),
     controlSummary: (pointId, arming) =>
       createElement(ControlSummary, { pointId, arming }),
     preview,

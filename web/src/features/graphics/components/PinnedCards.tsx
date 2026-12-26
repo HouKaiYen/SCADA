@@ -7,6 +7,7 @@ import {
 import {
   useEquipmentData,
   isPinned,
+  pointsOf,
   type PointLinks,
 } from '@/features/equipment';
 import { useMonitoredDevices } from '../hooks/use-monitored-devices';
@@ -76,21 +77,21 @@ export function PinnedEquipment({
   controlSummary: PointLinks['controlSummary'];
 }) {
   const data = useEquipmentData();
+  const equipment = data.equipment.filter(
+    (item) =>
+      item.subsystemId === subsystemId &&
+      item.pageId === pageId &&
+      isPinned(item),
+  );
   const { deviceOf, acknowledge, controlNotice } = useMonitoredDevices(data, {
+    shown: equipment.flatMap(({ id }) => pointsOf(data.points, id)),
     controlSummary,
   });
   return (
     <>
       {controlNotice}
       <PinnedCards
-        devices={data.equipment
-          .filter(
-            (item) =>
-              item.subsystemId === subsystemId &&
-              item.pageId === pageId &&
-              isPinned(item),
-          )
-          .map((item) => deviceOf(item))}
+        devices={equipment.map((item) => deviceOf(item))}
         onAcknowledge={acknowledge}
       />
     </>

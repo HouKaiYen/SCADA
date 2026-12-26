@@ -21,7 +21,7 @@ https://{$SCADA_PROXY_PUBLIC_IP}:{$SCADA_PROXY_HTTPS_PORT:443} {
 		path /api/visitor-access /api/visitor-sessions /api/capabilities
 		path /api/accounts /api/accounts/* /api/roles /api/roles/*
 		# 監控與控制
-		path /api/alarms /api/alarms/* /api/alarm-groups /api/alarm-reactions
+		path /api/alarms /api/alarms/* /api/alarm-counts /api/alarm-acknowledgements /api/alarm-groups /api/alarm-reactions
 		path /api/points/* /api/screens/* /api/reliability/* /api/control/* /api/control-conflicts
 		path /api/control-groups /api/control-groups/* /api/virtual-buttons /api/virtual-buttons/*
 		path /api/cameras /api/cameras/* /api/camera-previews /api/camera-previews/* /api/elevator-cameras /api/elevator-cameras/*

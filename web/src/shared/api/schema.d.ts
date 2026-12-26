@@ -869,6 +869,89 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/alarm-acknowledgements': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['AlarmsControllerAcknowledgementInput'];
+          'text/json': components['schemas']['AlarmsControllerAcknowledgementInput'];
+          'application/*+json': components['schemas']['AlarmsControllerAcknowledgementInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['AlarmServiceAcknowledgedAlarms'];
+            'application/json': components['schemas']['AlarmServiceAcknowledgedAlarms'];
+            'text/json': components['schemas']['AlarmServiceAcknowledgedAlarms'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/alarm-counts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: {
+          level?: string;
+          subsystem?: string;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['AlarmServiceAlarmCounts'];
+            'application/json': components['schemas']['AlarmServiceAlarmCounts'];
+            'text/json': components['schemas']['AlarmServiceAlarmCounts'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/alarm-groups': {
     parameters: {
       query?: never;
@@ -996,13 +1079,17 @@ export interface paths {
           from?: string;
           to?: string;
           category?: string;
-          pointId?: string;
+          pointId?: string[];
           deviceId?: string;
           priority?: number | string;
           level?: string;
           subsystem?: string;
           pageId?: string;
           equipmentId?: string;
+          acknowledged?: boolean;
+          recovered?: boolean;
+          after?: string;
+          order?: string;
           limit?: number | string;
           offset?: number | string;
         };
@@ -5833,6 +5920,28 @@ export interface components {
       popup: null | boolean;
       sound: null | string;
       jump: null | boolean;
+    };
+    AlarmsControllerAcknowledgementInput: {
+      subsystem: null | string;
+      level: null | string;
+      /** Format: date-time */
+      through: null | string;
+    };
+    AlarmServiceAcknowledgedAlarms: {
+      /** Format: int32 */
+      acknowledged: number | string;
+    };
+    AlarmServiceAlarmCounts: {
+      /** Format: date-time */
+      through: null | string;
+      levels: components['schemas']['AlarmServiceLevelCount'][];
+    };
+    AlarmServiceLevelCount: {
+      level: string;
+      /** Format: int32 */
+      active: number | string;
+      /** Format: int32 */
+      unacknowledged: number | string;
     };
     AlarmTarget: {
       kind: null | string;

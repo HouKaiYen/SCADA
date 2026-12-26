@@ -133,6 +133,7 @@ const operationNames: Record<string, string> = {
   'control.interlock-pause-all': '連動全部暫停',
   'control.interlock-resume-all': '連動恢復運作',
   'alarm.acknowledge': '警報確認',
+  'alarm.acknowledge-all': '警報全部確認',
   'alarm.groups.save': '警報群組儲存',
   'alarm.reactions.save': '警報反應儲存',
   'camera.save': '攝影機儲存',

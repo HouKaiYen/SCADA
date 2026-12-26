@@ -11,6 +11,7 @@ import {
   equipmentHomeQuery,
   loadEquipmentData,
   pageScreensQuery,
+  pointsOf,
   siteInfo,
   targetHref,
   useEquipmentData,
@@ -111,7 +112,10 @@ function AlarmLocation({
   const data = useEquipmentData();
   const point = data.points.find(({ id }) => id === pointId);
   const equipment = data.equipment.find(({ id }) => id === equipmentId);
-  const monitored = useMonitoredDevices(data, { controlSummary });
+  const monitored = useMonitoredDevices(data, {
+    shown: equipment ? pointsOf(data.points, equipment.id) : [],
+    controlSummary,
+  });
   const [enlarged, setEnlarged] = useState<Camera>();
   const cameras = useCameras(equipment?.pageId);
   const place = equipment && locationOf(equipment, data, cameras.data ?? []);

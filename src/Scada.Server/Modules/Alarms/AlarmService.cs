@@ -11,7 +11,7 @@ using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.Alarms;
 
-internal sealed class AlarmService(ScadaDbContext database, IConfiguration configuration, TimeProvider clock,
+internal sealed partial class AlarmService(ScadaDbContext database, IConfiguration configuration, TimeProvider clock,
     IRealtimeUpdates updates, RoleAccess access)
 {
     private sealed record TriggeredSource(Guid PointId, string PointName, Guid DeviceId, string DeviceName);
@@ -33,6 +33,9 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         // 發生當下的快照；遷移前的舊事件可能為空
         public string? AlarmText { get; init; }
         public string? Level { get; init; }
+        /// <summary>急迫順序：重大、一般（含沒有分級）、提示，與 <see cref="Filter.Levels"/> 的順序相同。</summary>
+        [JsonIgnore]
+        public int Rank { get; init; }
         public string? SubsystemId { get; init; }
         public string? SubsystemName { get; init; }
         public Guid? PageId { get; init; }
@@ -52,12 +55,16 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
 
     /// <summary>警報查詢條件；等級為「重大、一般、提示」，子系統為子系統代碼。</summary>
     internal sealed record Filter(DateTimeOffset? From = null, DateTimeOffset? To = null, string? Category = null,
-        Guid? PointId = null, Guid? DeviceId = null, int? Priority = null, string? Level = null, string? Subsystem = null,
-        Guid? PageId = null, Guid? EquipmentId = null)
+        Guid[]? PointIds = null, Guid? DeviceId = null, int? Priority = null, string? Level = null, string? Subsystem = null,
+        Guid? PageId = null, Guid? EquipmentId = null, bool? Acknowledged = null, bool? Recovered = null)
     {
         internal static readonly string[] Levels = ["重大", "一般", "提示"];
 
-        public bool IsValid => Priority is null or >= 1 and <= 5 && (Level is null || Levels.Contains(Level)) && !(From > To);
+        /// <summary>一次最多查詢的點位數。</summary>
+        private const int MaxPoints = 100;
+
+        public bool IsValid => Priority is null or >= 1 and <= 5 && (Level is null || Levels.Contains(Level)) && !(From > To)
+            && !(PointIds?.Length > MaxPoints);
     }
 
     private const int DefaultTake = 100;
@@ -105,23 +112,6 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         }
 
         return OperationResult.Completed(new { alarm, playlistPath });
-    }
-
-    public async Task<OperationResult> LiveAsync(Filter filter, string[]? visibleSubsystems, string[]? visiblePages,
-        bool visitor, CancellationToken cancellationToken)
-    {
-        if (!filter.IsValid)
-        {
-            return OperationResult.Invalid;
-        }
-
-        List<AlarmEntry> entries = await AddSourcesAsync(database, Visible(Filtered(Entries(database), filter), visibleSubsystems, visitor)
-            .Where(item => item.RecoveredAt == null || item.AcknowledgedAt == null)
-            .OrderByDescending(item => item.Priority).ThenBy(item => item.RaisedAt).ThenBy(item => item.Id),
-            cancellationToken);
-        ApplyPageAccess(entries, visiblePages);
-        await RedactAsync(entries, visitor ? visibleSubsystems : null, cancellationToken);
-        return OperationResult.Completed(entries);
     }
 
     public async Task<OperationResult> HistoryAsync(Filter filter, int? limit, int? offset, string[]? visibleSubsystems,
@@ -182,8 +172,8 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
 
     private IQueryable<AlarmEntry> Filtered(IQueryable<AlarmEntry> query, Filter filter)
     {
-        (DateTimeOffset? from, DateTimeOffset? to, string? category, Guid? pointId, Guid? deviceId, int? priority, string? level,
-            string? subsystem, Guid? pageId, Guid? equipmentId) = filter;
+        (DateTimeOffset? from, DateTimeOffset? to, string? category, Guid[]? pointIds, Guid? deviceId, int? priority, string? level,
+            string? subsystem, Guid? pageId, Guid? equipmentId, bool? acknowledged, bool? recovered) = filter;
         if (from is DateTimeOffset start)
         {
             query = query.Where(item => item.RaisedAt >= start.UtcDateTime);
@@ -196,9 +186,17 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         {
             query = query.Where(item => item.Category == category);
         }
-        if (pointId.HasValue)
+        if (pointIds is { Length: > 0 })
         {
-            query = query.Where(item => item.TriggeredPointIds.Contains(pointId.Value));
+            query = query.Where(item => item.TriggeredPointIds.Any(point => pointIds.Contains(point)));
+        }
+        if (acknowledged.HasValue)
+        {
+            query = query.Where(item => (item.AcknowledgedAt != null) == acknowledged.Value);
+        }
+        if (recovered.HasValue)
+        {
+            query = query.Where(item => (item.RecoveredAt != null) == recovered.Value);
         }
         if (deviceId.HasValue)
         {
@@ -314,6 +312,7 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
             TriggeredPointIds = occurrence.TriggeredPointIds,
             AlarmText = occurrence.AlarmText ?? occurrence.RuleName,
             Level = occurrence.Level,
+            Rank = occurrence.Level == "重大" ? 0 : occurrence.Level == "提示" ? 2 : 1,
             SubsystemId = occurrence.SubsystemId,
             SubsystemName = occurrence.SubsystemName,
             PageId = occurrence.PageId,

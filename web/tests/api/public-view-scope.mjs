@@ -11,6 +11,7 @@ const settingsPath = '/api/site/public-view';
 
 /** 訪客能呼叫的全部端點；新增放行項目時這裡與 AllowVisitorTests 要一起改。 */
 const viewable = [
+  'GET /api/alarm-counts',
   'GET /api/alarm-groups',
   'GET /api/alarm-reactions',
   'GET /api/alarms',

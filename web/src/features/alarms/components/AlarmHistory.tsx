@@ -19,39 +19,7 @@ import {
 } from '../model/alarm-history';
 import { alarmLevels } from '../model/alarm-rows';
 import { AlarmLine } from './AlarmLine';
-
-type Choice = { readonly id: string; readonly name: string };
-
-function FilterSelect({
-  label,
-  value,
-  choices,
-  onChange,
-}: {
-  label: string;
-  value: string | undefined;
-  choices: readonly Choice[];
-  onChange: (value: string | undefined) => void;
-}) {
-  const id = useId();
-  return (
-    <span className="rule-field">
-      <label htmlFor={id}>{label}</label>
-      <select
-        id={id}
-        value={value ?? ''}
-        onChange={(event) => onChange(event.target.value || undefined)}
-      >
-        <option value="">全部</option>
-        {choices.map((choice) => (
-          <option key={choice.id} value={choice.id}>
-            {choice.name}
-          </option>
-        ))}
-      </select>
-    </span>
-  );
-}
+import { FilterSelect } from './FilterSelect';
 
 /** 警報歷史的查詢條件；選了子系統或設備後，下一層只列出其中的項目。 */
 function HistoryFilters({

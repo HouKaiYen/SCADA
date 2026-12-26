@@ -1,32 +1,39 @@
 import { useQuery } from '@tanstack/react-query';
-import { useId, useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { canViewSubsystem, sessionQuery } from '@/features/auth';
 import { AlarmLevelBadge } from '@/shared/ui';
-import type { Alarm } from '../api/alarm-source';
-import { activeAlarmsQuery } from '../api/alarm-queries';
-import { useShownAlarms } from '../hooks/use-shown-alarms';
+import { alarmCountsQuery } from '../api/alarm-queries';
+import { useLiveAlarms } from '../hooks/use-live-alarms';
+import {
+  activeCount,
+  unacknowledgedCount,
+  type AlarmCounts,
+} from '../model/alarm-counts';
 import { jumpHref } from '../model/auto-jump';
 import { AlarmStatus, Pending, timeText } from './AlarmLine';
 import './alarm-bell.css';
 
 const listHref = '/monitoring/alarms';
 
-function bellLabel(alarms: readonly Alarm[] | undefined, failed: boolean) {
-  if (!alarms) return failed ? '即時警報無法讀取' : '即時警報讀取中';
-  if (alarms.length === 0) return '目前沒有即時警報';
-  const waiting = alarms.filter((item) => !item.acknowledgedAt).length;
-  return `即時警報 ${alarms.length} 則，${waiting ? `${waiting} 則尚未確認` : '都已確認'}`;
+function bellLabel(counts: AlarmCounts | undefined, failed: boolean) {
+  if (!counts) return failed ? '即時警報無法讀取' : '即時警報讀取中';
+  const total = activeCount(counts);
+  if (total === 0) return '目前沒有即時警報';
+  const waiting = unacknowledgedCount(counts);
+  return `即時警報 ${total} 則，${waiting ? `${waiting} 則尚未確認` : '都已確認'}`;
 }
 
-/** 頂端列的警報鈴鐺：顯示即時警報則數，點開列出全部，點一則跳到它的圖控。 */
+/** 頂端列的警報鈴鐺：平時只顯示即時警報則數，點開才分批讀取清單，點一則跳到它的圖控。 */
 export function AlarmBell() {
   const id = useId();
   const popup = useRef<HTMLDivElement>(null);
   const { data: session } = useQuery(sessionQuery);
-  const { data: alarms, isError } = useQuery(activeAlarmsQuery);
-  const { shown, more } = useShownAlarms(alarms);
-  const label = bellLabel(alarms, isError);
+  const { data: counts, isError } = useQuery(alarmCountsQuery());
+  const [opened, setOpened] = useState(false);
+  const { alarms, failed, more } = useLiveAlarms({}, opened);
+  const total = counts && activeCount(counts);
+  const label = bellLabel(counts, isError);
   const close = () => popup.current?.hidePopover();
   return (
     <>
@@ -36,12 +43,12 @@ export function AlarmBell() {
         popoverTarget={id}
         aria-label={label}
         title={label}
-        data-waiting={alarms?.some((item) => !item.acknowledgedAt) || undefined}
+        data-waiting={(counts && unacknowledgedCount(counts) > 0) || undefined}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21.5h4M12 5V3" />
         </svg>
-        {alarms ? alarms.length > 0 && <b>{alarms.length}</b> : isError && '?'}
+        {counts ? !!total && <b>{total}</b> : isError && '?'}
       </button>
       <div
         ref={popup}
@@ -50,20 +57,21 @@ export function AlarmBell() {
         className="alarm-bell__popup"
         role="region"
         aria-label="即時警報清單"
+        onToggle={(event) => setOpened(event.newState === 'open')}
       >
         <div className="alarm-bell__heading">
-          <strong>即時警報{alarms && `（${alarms.length}）`}</strong>
+          <strong>即時警報{counts && `（${total}）`}</strong>
           <Link to={listHref} onClick={close}>
             開啟即時警報頁
           </Link>
         </div>
         {!alarms ? (
-          <Pending failed={isError} />
+          <Pending failed={failed || isError} />
         ) : (
           alarms.length === 0 && <p>目前沒有警報。</p>
         )}
         <ul>
-          {shown?.map((item) => (
+          {alarms?.map((item) => (
             <li key={item.id}>
               <Link
                 className="alarm-bell__item"

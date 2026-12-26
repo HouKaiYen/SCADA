@@ -72,9 +72,9 @@ function MonitoredBoard({
       })),
     };
   }, [data, groups, stored, subsystemId]);
-  const boardView = useBoardView(context);
-  const [selectedKey, setSelectedKey] = useState<string>();
   const entries = sections.flatMap((section) => section.entries);
+  const boardView = useBoardView(context, entries);
+  const [selectedKey, setSelectedKey] = useState<string>();
   const selected = entries.find(({ key }) => key === selectedKey);
   const pending = selected ? boardView.view(selected).pending : [];
 

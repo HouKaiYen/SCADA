@@ -2,7 +2,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
-  activeAlarmsQuery,
+  activeCount,
+  alarmCountsQuery,
   AlarmMonitor,
   useAutoJump,
 } from '@/features/alarms';
@@ -43,7 +44,8 @@ function VisitorEntry({ connection }: { connection: RealtimeConnection }) {
   const navigate = useNavigate();
   const client = useQueryClient();
   const [autoJump, setAutoJump] = useState(true);
-  const { data: alarms } = useQuery(activeAlarmsQuery);
+  const { data: counts } = useQuery(alarmCountsQuery());
+  const alarms = counts ? activeCount(counts) : 0;
 
   useEffect(() => {
     void connection.start();
@@ -66,9 +68,7 @@ function VisitorEntry({ connection }: { connection: RealtimeConnection }) {
         onClick={() => navigate('/monitoring')}
       >
         免登入查看
-        {!!alarms?.length && (
-          <AlarmLevelBadge level="重大" text={`警報 ${alarms.length}`} />
-        )}
+        {alarms > 0 && <AlarmLevelBadge level="重大" text={`警報 ${alarms}`} />}
       </button>
       <label>
         <input

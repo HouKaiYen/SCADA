@@ -11,6 +11,7 @@ import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
 import { sessionQuery, type Session } from '@/features/auth';
 import { RealtimeConnection, type HubLike } from '@/shared/realtime';
+import { serveAlarms } from '@/shared/test';
 import { PublicEntry } from './PublicEntry';
 
 const handlers = new Map<string, Set<(event: unknown) => void>>();
@@ -62,7 +63,7 @@ function show(session: Session | null, typed = '') {
       return new Response(null, { status: 204 });
     if (/sessions\/current|capabilities/.test(pathname))
       return new Response(null, { status: 401 });
-    return Response.json([]);
+    return serveAlarms([]).fetch(request);
   });
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },

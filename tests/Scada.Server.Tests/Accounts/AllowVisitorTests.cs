@@ -16,6 +16,7 @@ public sealed class AllowVisitorTests
     [
         "AlarmGroupsController.GetAsync",
         "AlarmReactionsController.GetAsync",
+        "AlarmsController.CountAsync",
         "AlarmsController.EventAsync",
         "AlarmsController.ListAsync",
         "ControlTargetController.HistoryAsync",

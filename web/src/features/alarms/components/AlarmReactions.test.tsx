@@ -10,6 +10,7 @@ import {
 } from '@/shared/realtime';
 import { alarmReactionsQuery } from '../api/alarm-reactions';
 import { defaultReactions, type AlarmReactions } from '../api/alarm-store';
+import { serveAlarms, type ServedAlarm } from '@/shared/test';
 import { AlarmMonitor } from './AlarmMonitor';
 import { AutoJumpSwitch } from './AutoJumpSwitch';
 
@@ -50,7 +51,7 @@ beforeEach(() => {
     'fetch',
     vi.fn((request: Request) => {
       if (!request.url.includes('/api/alarm-reactions'))
-        return Promise.resolve(Response.json(server.active));
+        return serveAlarms(server.active as ServedAlarm[]).fetch(request);
       if (server.fail)
         return Promise.resolve(new Response(null, { status: 500 }));
       const reactions = Object.entries(server.reactions).map(

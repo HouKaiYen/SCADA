@@ -4,6 +4,7 @@ import {
   indexById,
   isPinned,
   placedOn,
+  pointsOf,
   useEquipmentData,
 } from '@/features/equipment';
 import { DevicePlan } from '../DevicePlan';
@@ -36,19 +37,22 @@ export function EquipmentGraphic({
 }: GraphicViewProps) {
   const data = useEquipmentData();
   const [highlighted, setHighlighted] = useState<string>();
+  const here = { subsystemId: subsystem.id, pageId: floor.id };
+  const equipment = data.equipment.filter((item) => placedOn(item, here));
+  const placedPoints = data.points.filter((point) => placedOn(point, here));
   const monitored = useMonitoredDevices(data, {
+    shown: [
+      ...equipment.flatMap(({ id }) => pointsOf(data.points, id)),
+      ...placedPoints,
+    ],
     controlSummary,
     preview: editing,
   });
-  const here = { subsystemId: subsystem.id, pageId: floor.id };
-  const equipment = data.equipment.filter((item) => placedOn(item, here));
   // 另外放上本頁的單一點位
-  const pointMarkers = data.points
-    .filter((point) => placedOn(point, here))
-    .flatMap((point) => {
-      const owner = indexById(data.equipment).get(point.equipmentId);
-      return (owner && pointMarker(monitored.deviceOf(owner), point.id)) ?? [];
-    });
+  const pointMarkers = placedPoints.flatMap((point) => {
+    const owner = indexById(data.equipment).get(point.equipmentId);
+    return (owner && pointMarker(monitored.deviceOf(owner), point.id)) ?? [];
+  });
   const devices = [
     ...equipment.map((item) => monitored.deviceOf(item)),
     ...pointMarkers,

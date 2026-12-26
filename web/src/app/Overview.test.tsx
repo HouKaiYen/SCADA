@@ -9,6 +9,7 @@ import {
   within,
 } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import { alarmServer, serveAlarms } from '@/shared/test';
 import { afterEach, expect, it, vi } from 'vitest';
 import { sessionQuery } from '@/features/auth';
 import { applySubsystemSettings } from '@/features/subsystems';
@@ -27,7 +28,12 @@ afterEach(() => {
 
 /** 以假的伺服器與即時連線呈現總覽，回傳推送事件的處理器。 */
 function renderOverview(fetch: (request: Request) => Promise<Response>) {
-  vi.stubGlobal('fetch', fetch);
+  const alarms = alarmServer([]);
+  vi.stubGlobal(
+    'fetch',
+    async (request: Request) =>
+      (await alarms(request)) ?? (await fetch(request)),
+  );
   applySubsystemSettings({ enabled: { lighting: true }, order: [] });
   const handlers = new Map<string, (...args: unknown[]) => void>();
   const hub: HubLike = {
@@ -230,7 +236,7 @@ it.each([
 });
 
 it('訪客的總覽只有開放的子系統，沒有通訊狀態、卸載狀態與連動', () => {
-  vi.stubGlobal('fetch', async () => Response.json([]));
+  vi.stubGlobal('fetch', serveAlarms([]).fetch);
   applySubsystemSettings({
     enabled: { lighting: true, ventilation: true },
     order: [],

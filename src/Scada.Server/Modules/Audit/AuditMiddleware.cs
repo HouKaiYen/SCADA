@@ -30,9 +30,9 @@ internal sealed partial class AuditMiddleware(RequestDelegate next, IServiceScop
                     context.User.Identity?.Name);
                 bool succeeded = status is >= 200 and < 300;
                 bool identified = context.Items[AuditedOperationAttribute.TargetKey] is Guid;
-                if (identified)
+                if (identified || context.Items[AuditedOperationAttribute.TargetKey] is string)
                 {
-                    target = context.Items[AuditedOperationAttribute.TargetKey]!.ToString();
+                    target = Limit(context.Items[AuditedOperationAttribute.TargetKey]!.ToString(), 64);
                 }
                 // 新增的對象與請求內容指定的對象，執行後才知道名稱
                 targetName ??= succeeded || identified ? await CurrentNameAsync(name, target) : null;

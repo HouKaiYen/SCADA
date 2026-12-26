@@ -13,18 +13,19 @@ export type AlarmHistoryFilter = {
 
 /** `GET /api/alarms` 的篩選參數。 */
 export function alarmHistoryParams(filter: AlarmHistoryFilter) {
-  const { from, to, ...rest } = filter;
+  const { from, to, pointId, ...rest } = filter;
   return {
     ...rest,
+    ...(pointId && { pointId: [pointId] }),
     ...(from && { from: dayStart(from) }),
     ...(to && { to: dayStart(to, 1) }),
   };
 }
 
 /** 以相同條件匯出 CSV 的位址。 */
-export const alarmExportUrl = (filter: AlarmHistoryFilter) =>
-  `/api/alarms?${new URLSearchParams({
-    state: 'all',
-    format: 'csv',
-    ...alarmHistoryParams(filter),
-  })}`;
+export function alarmExportUrl(filter: AlarmHistoryFilter) {
+  const { pointId = [], ...rest } = alarmHistoryParams(filter);
+  const query = new URLSearchParams({ state: 'all', format: 'csv', ...rest });
+  for (const id of pointId) query.append('pointId', id);
+  return `/api/alarms?${query}`;
+}

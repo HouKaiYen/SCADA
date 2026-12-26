@@ -55,6 +55,13 @@ const snapshot = ({
       showBesidePlan: true,
       points: [point('ir', '紅外線')],
     },
+    {
+      id: 'elsewhere',
+      name: '其他頁的設備',
+      subsystemId: 'safety',
+      pageId: 'q',
+      points: [point('other', '門磁')],
+    },
   ],
   samples: [{ pointId: 'ir', value, quality }],
   arming: [{ pointId: 'ir', armed }],
@@ -89,12 +96,20 @@ async function view({
   canControl?: boolean;
   status?: number;
 } = {}) {
-  const state = { events, acknowledged: [] as string[] };
+  const state = {
+    events,
+    acknowledged: [] as string[],
+    /** 最近一次查詢警報的點位 */
+    asked: [] as string[],
+  };
   server.use(
     http.get('*/api/screens/:screen/snapshot', () =>
       HttpResponse.json(snapshot(reading)),
     ),
-    http.get('*/api/alarms', () => HttpResponse.json(state.events)),
+    http.get('*/api/alarms', ({ request }) => {
+      state.asked = new URL(request.url).searchParams.getAll('pointId');
+      return HttpResponse.json(state.events);
+    }),
     http.put('*/api/alarms/:id/acknowledgement', async ({ params }) => {
       await delay(30);
       if (status !== 204) return new HttpResponse(null, { status });
@@ -123,11 +138,20 @@ async function view({
     </QueryClientProvider>,
   );
   await waitFor(() =>
-    expect(client.getQueryState(['alarms', 'active'])?.status).toBe('success'),
+    expect(
+      client
+        .getQueryCache()
+        .find({ queryKey: ['alarms', 'points'], exact: false })?.state.status,
+    ).toBe('success'),
   );
   const card = screen.getByRole('article', { name: '3F 保全區' });
   return { client, card, state };
 }
+
+it('只查詢畫面上設備的點位，不含其他頁的', async () => {
+  const { state } = await view();
+  expect(state.asked).toEqual(['ir']);
+});
 
 const button = () => screen.queryByRole('button', { name: '確認紅外線警報' });
 

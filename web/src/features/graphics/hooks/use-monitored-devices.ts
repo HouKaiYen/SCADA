@@ -23,9 +23,12 @@ import { usePointAlarms, type PointAlarm } from '@/features/alarms';
 export function useMonitoredDevices(
   data: EquipmentData,
   {
+    shown,
     controlSummary,
     preview,
   }: {
+    /** 畫面上會顯示的點位；只讀取這些點位的警報 */
+    shown: readonly Point[];
     /** 控制點位旁的控制摘要，由頁面提供（控制紀錄功能） */
     controlSummary: PointLinks['controlSummary'];
     /** 工程區預覽：警報開關只改變畫面、警報依讀值判斷，不送出命令 */
@@ -33,7 +36,8 @@ export function useMonitoredDevices(
   },
 ) {
   const [sim, setSim] = useState<Simulation>({});
-  const alarms = usePointAlarms({ enabled: !preview });
+  const pointIds = [...new Set(shown.map(({ id }) => id))].sort();
+  const alarms = usePointAlarms(pointIds, { enabled: !preview });
   const permission = useControlPermission();
   const { deviceOf, ...controls } = useEquipmentDevices({
     data,

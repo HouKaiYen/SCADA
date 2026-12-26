@@ -55,6 +55,8 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
 
     public Task AlarmsChangedAsync() => NotifyAllAsync("AlarmsChanged");
 
+    public Task AlarmsAcknowledgedAsync() => NotifyAllAsync("AlarmsAcknowledged");
+
     public Task AlarmReactionsChangedAsync() => NotifyAllAsync("AlarmReactionsChanged");
 
     public Task AlarmGroupsChangedAsync() => NotifyAllAsync("AlarmGroupsChanged");
@@ -67,9 +69,10 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
         {
             return;
         }
+        IReadOnlyList<AlarmPush> urgent = AlarmPush.MostUrgent(events);
         await DropVisitorsAsync();
         await Parallel.ForEachAsync(subscriptions.Connections.ToArray(), PublicationLimit,
-            (item, _) => new ValueTask(PublishAlarmsAsync(item.Key, item.Value.Principal, events)));
+            (item, _) => new ValueTask(PublishAlarmsAsync(item.Key, item.Value.Principal, urgent)));
     }
 
     private async Task<IReadOnlyCollection<string>> DropVisitorsAsync()

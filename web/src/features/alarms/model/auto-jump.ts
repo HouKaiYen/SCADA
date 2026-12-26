@@ -1,5 +1,4 @@
 import type { AlarmLevel } from '@/features/equipment';
-import { byUrgency } from './urgency';
 import { reactionLevel } from './alarm-event';
 import type { AlarmReactions } from '../api/alarm-store';
 
@@ -23,22 +22,3 @@ export function shouldJump(
 /** 標示由警報自動切換，目標畫面據此顯示返回監控總覽。 */
 export const jumpHref = (href: string) =>
   `${href}${href.includes('?') ? '&' : '?'}from=alarm`;
-
-/** 打開開關時要跳去的警報：等級可自動切換、尚未確認者中，等級最高、同等級時間最新的一則。 */
-export function latestToJump<
-  T extends {
-    readonly level?: AlarmLevel | null;
-    readonly href?: string | null;
-    readonly raisedAt: string;
-    readonly acknowledgedAt?: string | null;
-  },
->(alarms: readonly T[], reactions: AlarmReactions): T | undefined {
-  return byUrgency(
-    alarms.filter(
-      (alarm) =>
-        !alarm.acknowledgedAt &&
-        !!alarm.href &&
-        reactions[reactionLevel(alarm.level)].jump,
-    ),
-  )[0];
-}

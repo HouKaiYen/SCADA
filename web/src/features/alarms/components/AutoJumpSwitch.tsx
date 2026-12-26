@@ -1,8 +1,9 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { canViewSubsystem, sessionQuery } from '@/features/auth';
-import { activeAlarmsQuery } from '../api/alarm-queries';
-import { jumpHref, latestToJump } from '../model/auto-jump';
+import { loadLiveAlarms } from '../api/alarm-source';
+import { alarmLevels } from '../model/alarm-rows';
+import { jumpHref } from '../model/auto-jump';
 import { useAlarmReactions } from '../hooks/use-alarm-reactions';
 import { useAutoJump } from '../hooks/use-auto-jump';
 import { useAutoJumpPreference } from '../hooks/use-auto-jump-preference';
@@ -16,22 +17,23 @@ import { Switch } from '@/shared/ui';
 export function AutoJumpSwitch({ onOverview }: { onOverview: boolean }) {
   const [enabled, setEnabled] = useAutoJumpPreference();
   const navigate = useNavigate();
-  const client = useQueryClient();
   const { data: session } = useQuery(sessionQuery);
   const reactions = useAlarmReactions();
   // 新警報只在停留於監控總覽時才自動切換
   useAutoJump(enabled && onOverview);
   // 打開的那一刻直接跳到最急的一則未確認警報；之後只有新警報才跳
   async function jumpToLatest() {
-    const active = await client.fetchQuery({
-      ...activeAlarmsQuery,
-      staleTime: 0,
-    });
-    const latest = latestToJump(
-      active.filter((item) => canViewSubsystem(session, item.subsystemId)),
-      reactions,
-    );
-    if (latest?.href) navigate(jumpHref(latest.href));
+    for (const level of alarmLevels.filter((item) => reactions[item].jump)) {
+      const waiting = await loadLiveAlarms({
+        level,
+        acknowledged: false,
+        order: 'newest',
+      });
+      const latest = waiting.find(
+        (item) => item.href && canViewSubsystem(session, item.subsystemId),
+      );
+      if (latest?.href) return navigate(jumpHref(latest.href));
+    }
   }
   return (
     <div className="auto-jump">

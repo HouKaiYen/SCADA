@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using Scada.Server.Database;
+using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.EquipmentControl;
@@ -117,6 +118,39 @@ public sealed class QueryScalePostgresTests
             recorder.Commands.Clear();
             await log.ListAsync(new(start, null, null, null, null, null, null, ["control.interlock-enable"]), null, 50, null, null, default);
             Assert.DoesNotContain(recorder.Commands, command => command.Contains("FROM scada_equipment_control_audit", StringComparison.Ordinal));
+        });
+    }
+
+    [SkippableFact]
+    public async Task LiveAlarmsDoNotReadFinishedHistory()
+    {
+        await RunAsync(async (database, _, _) =>
+        {
+            Guid point = Guid.NewGuid();
+            await database.Database.ExecuteSqlAsync($"""
+                INSERT INTO scada_alarm_events (id, rule_name, rule_category, raised_at, recovered_at, acknowledged_at,
+                    acknowledged_by, priority, level, subsystem_id, triggered_point_ids, incomplete)
+                SELECT gen_random_uuid(), '規模測試', 'energy', now() - number * interval '1 minute',
+                    CASE WHEN number > 3 THEN now() END, CASE WHEN number > 3 THEN now() END, 'someone', 3, '一般', 'energy',
+                    ARRAY[{point}::uuid], false
+                FROM generate_series(1, 20000) AS number
+                """);
+            await database.Database.ExecuteSqlRawAsync("ANALYZE scada_alarm_events");
+            AlarmService alarms = new(database, new ConfigurationBuilder().Build(), TimeProvider.System, null!, null!);
+            long before = await WholeTableReadsAsync();
+
+            AlarmService.AlarmCounts counts = Assert.IsType<AlarmService.AlarmCounts>(
+                (await alarms.CountAsync(new(Subsystem: "energy", Level: "一般"), null, false, default)).Data);
+            await alarms.LiveAsync(new(), null, null, false, null, null, false, default);
+            await alarms.LiveAsync(new(PointIds: [point], Recovered: false), null, null, false, null, null, false, default);
+            await alarms.LiveAsync(new(Level: "一般", Acknowledged: false), null, null, true, null, null, false, default);
+
+            Assert.InRange(counts.Levels.Sum(level => level.Active), 3, 1000);
+            Assert.Equal(before, await WholeTableReadsAsync());
+
+            Task<long> WholeTableReadsAsync() => database.Database.SqlQuery<long>($"""
+                SELECT seq_scan AS "Value" FROM pg_stat_xact_user_tables WHERE relname = 'scada_alarm_events'
+                """).SingleAsync();
         });
     }
 

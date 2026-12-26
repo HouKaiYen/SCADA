@@ -56,6 +56,7 @@ const operationNames: Record<string, string> = {
   'control.interlock-pause-all': '全部暫停',
   'control.interlock-resume-all': '恢復運作',
   'alarm.acknowledge': '確認警報',
+  'alarm.acknowledge-all': '全部確認',
   release: '交還設備自動控制',
 };
 

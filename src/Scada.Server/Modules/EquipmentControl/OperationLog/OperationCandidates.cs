@@ -22,7 +22,8 @@ internal sealed class OperationCandidates
     [
         "schedule.publish", "schedule.enable", "schedule.disable", "schedule.delete",
         "control.interlock-publish", "control.interlock-enable", "control.interlock-disable", "control.interlock-delete",
-        "control.interlock-pause-all", "control.interlock-resume-all", "alarm.acknowledge"
+        "control.interlock-pause-all", "control.interlock-resume-all", "alarm.acknowledge",
+        "alarm.acknowledge-all"
     ];
 
     private static readonly string[] AutomaticSources = ["Schedule", "Interlock", "LoadShedding"];
@@ -193,7 +194,7 @@ internal sealed class OperationCandidates
     {
         // 只有警報確認帶得出所屬子系統
         string[] operations = [.. AuditOperations.Where(operation => (filter.Actions is null || filter.Actions.Contains(operation))
-            && (filter.Subsystem is null || operation == "alarm.acknowledge"))];
+            && (filter.Subsystem is null || operation is "alarm.acknowledge" or "alarm.acknowledge-all"))];
         IQueryable<AuditEvent> items = database.Set<AuditEvent>().AsNoTracking()
             .Where(item => operations.Contains(item.Operation) && (filter.From == null || item.OccurredAt >= filter.From)
                 && (filter.To == null || item.OccurredAt < filter.To));

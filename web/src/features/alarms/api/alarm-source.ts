@@ -1,5 +1,6 @@
 import type { AlarmLevel } from '@/features/equipment';
 import { api, send } from '@/shared/api';
+import type { AlarmCounts } from '../model/alarm-counts';
 import {
   alarmHistoryParams,
   type AlarmHistoryFilter,
@@ -61,15 +62,72 @@ const toAlarm = (body: AlarmBody): Alarm => ({
   pointIds: body.triggeredPointIds ?? [],
 });
 
-/** active：仍在觸發或未確認（依發生時間由新到舊）；all：歷史，最近 100 筆。 */
-export async function loadAlarms(
-  state: 'active' | 'all',
+/** 最近發生的一則警報，包含已結束的。 */
+export async function loadLatestAlarm(
+  client: typeof api = api,
+): Promise<Alarm | null> {
+  const body = (await send(
+    client.GET('/api/alarms', {
+      params: { query: { state: 'all', limit: 1 } },
+    }),
+  )) as unknown as readonly AlarmBody[];
+  return body[0] ? toAlarm(body[0]) : null;
+}
+
+/** 即時警報的範圍；未指定表示不限。 */
+export type AlarmScope = {
+  readonly subsystem?: string;
+  readonly level?: AlarmLevel;
+};
+
+/** 每次讀取的即時警報則數，與伺服器預設相同。 */
+export const liveBatchSize = 100;
+
+/**
+ * 仍在觸發或未確認的警報，等級高者在前、同等級較早發生者在前；`after` 為上一批最後一則。
+ * `order: 'newest'` 改為最新發生的在前。
+ */
+export async function loadLiveAlarms(
+  query: AlarmScope & {
+    readonly acknowledged?: boolean;
+    readonly recovered?: boolean;
+    readonly pointId?: string[];
+    readonly after?: string;
+    readonly order?: 'newest';
+    readonly limit?: number;
+  } = {},
   client: typeof api = api,
 ): Promise<readonly Alarm[]> {
   const body = (await send(
-    client.GET('/api/alarms', { params: { query: { state } } }),
+    client.GET('/api/alarms', {
+      params: { query: { state: 'active', ...query } },
+    }),
   )) as unknown as readonly AlarmBody[];
-  return body.map(toAlarm).sort((a, b) => b.raisedAt.localeCompare(a.raisedAt));
+  return body.map(toAlarm);
+}
+
+export async function loadAlarmCounts(
+  scope: AlarmScope = {},
+  client: typeof api = api,
+): Promise<AlarmCounts> {
+  return (await send(
+    client.GET('/api/alarm-counts', { params: { query: scope } }),
+  )) as unknown as AlarmCounts;
+}
+
+/** 確認範圍內截至 `through` 發生的全部未確認警報，回傳確認的則數。 */
+export async function acknowledgeAlarms(
+  scope: AlarmScope,
+  through: string,
+  client: typeof api = api,
+): Promise<number> {
+  const { subsystem = null, level = null } = scope;
+  const { acknowledged } = await send(
+    client.POST('/api/alarm-acknowledgements', {
+      body: { subsystem, level, through },
+    }),
+  );
+  return Number(acknowledged);
 }
 
 /** 每次載入的警報歷史筆數。 */
