@@ -99,6 +99,9 @@ function ButtonBar({
           {shared.map(render)}
         </div>
       )}
+      {!shown.some((button) => canControl && button.canPress) && (
+        <small>目前帳號只能查看，不能操作</small>
+      )}
       {press.isError && (
         <p role="alert">
           「{press.variables.name}」沒有執行：{virtualFailure(press.error)}

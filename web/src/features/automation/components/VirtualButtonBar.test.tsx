@@ -183,6 +183,16 @@ it('開關型使用與設備卡片相同的開關，按鈕型仍是按鈕', asyn
   );
 });
 
+it('不能操作時說明原因，能操作時不顯示', async () => {
+  const buttons = [button('b1', '空調連動開關', { kind: 'switch', state: 1 })];
+  open({ canControl: false }, buttons);
+  expect(await screen.findByText('目前帳號只能查看，不能操作')).toBeTruthy();
+  cleanup();
+  open({ canControl: true }, buttons);
+  await screen.findByRole('switch');
+  expect(screen.queryByText('目前帳號只能查看，不能操作')).toBeNull();
+});
+
 it('沒有控制權時開關看得到狀態但不能切換', async () => {
   open({ canControl: false }, [
     button('b1', '空調連動開關', { kind: 'switch', state: 1 }),
