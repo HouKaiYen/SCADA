@@ -30,7 +30,7 @@ export const confirmedText = ({ acknowledgedAt, acknowledgedBy }: Alarm) =>
     : '尚未確認';
 
 /** 狀態欄：是否確認，已復歸時一併標示。 */
-function AlarmStatus({ alarm }: { alarm: Alarm }) {
+export function AlarmStatus({ alarm }: { alarm: Alarm }) {
   const state = !alarm.acknowledgedAt
     ? '異常'
     : alarm.recoveredAt

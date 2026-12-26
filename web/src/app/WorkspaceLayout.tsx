@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import {
+  AlarmBell,
   AlarmMonitor,
   AlarmStateNotice,
   AutoJumpSwitch,
@@ -156,6 +157,7 @@ export function WorkspaceLayout({
               </Link>
             )}
           </nav>
+          {showsAlarmNotice(path) && <AlarmBell />}
           <span className="topbar-site">
             {siteName && `${siteName} · `}
             {engineering ? '工程區' : '監控區'}

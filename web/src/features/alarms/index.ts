@@ -18,6 +18,7 @@ export { AlarmFlash, AlarmToast, AlarmToasts } from './components/AlarmToast';
 export { usePointAlarms } from './hooks/use-point-alarms';
 export { highestAlarmLevel, type PointAlarm } from './model/point-alarms';
 export { AlarmTrial, type Trial } from './components/AlarmTrial';
+export { AlarmBell } from './components/AlarmBell';
 export { AutoJumpSwitch } from './components/AutoJumpSwitch';
 export { PointAlarmDrawer } from './components/PointAlarmDrawer';
 export { AlarmHistory } from './components/AlarmHistory';
