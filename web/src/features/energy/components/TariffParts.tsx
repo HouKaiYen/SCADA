@@ -1,11 +1,20 @@
 import type { Subject } from '../model/energy-analysis';
-import type { RatePeriod } from '../model/rate-periods';
+import {
+  builtInFrom,
+  type RatePeriod,
+  type RateVersion,
+} from '../model/rate-periods';
 import type { Tariff } from '../hooks/use-tariff';
 
 export const money = (value: number) =>
   Math.round(value).toLocaleString('en-US');
 
 export const slashDate = (day: string) => day.replaceAll('-', '/');
+
+const rateName = ({ effectiveFrom }: RateVersion) =>
+  effectiveFrom === builtInFrom
+    ? '採用內建費率'
+    : `採用 ${slashDate(effectiveFrom)} 起的費率`;
 
 /** 這個方案本月採用的費率；跨生效日期時列出各分段。 */
 export function RateNote({
@@ -19,8 +28,8 @@ export function RateNote({
   return periods.map(({ version, firstDay, lastDay, days }) => (
     <small key={version.id} className="analysis__rate">
       {periods.length === 1
-        ? `採用 ${slashDate(version.effectiveFrom)} 起的費率`
-        : `${month}/${firstDay}～${month}/${lastDay} 採用 ${slashDate(version.effectiveFrom)} 起的費率（${days} 天）`}
+        ? rateName(version)
+        : `${month}/${firstDay}～${month}/${lastDay} ${rateName(version)}（${days} 天）`}
     </small>
   ));
 }

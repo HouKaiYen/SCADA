@@ -6,6 +6,9 @@ export type RateVersion = {
   readonly rates: Readonly<Record<string, number>>;
 };
 
+/** 內建公告費率的生效日期；只表示最早的版本，不是公告實施的日期。 */
+export const builtInFrom = '2000-01-01';
+
 /** 帳單月份中適用同一版本的連續日期。 */
 export type RatePeriod = {
   readonly version: RateVersion;

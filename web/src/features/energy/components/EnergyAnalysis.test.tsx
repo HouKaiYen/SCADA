@@ -290,7 +290,7 @@ it('電價分析使用計費表本月用量與需量卸載的契約容量，缺�
   expect(within(row).getByText('10,849')).toBeTruthy();
   expect(screen.getByText(/台電 2025\/10\/01 起實施的電價表/)).toBeTruthy();
   expect(screen.getByText(/未計功率因數調整/)).toBeTruthy();
-  expect(screen.getByText('採用 2000/01/01 起的費率')).toBeTruthy();
+  expect(screen.getByText('採用內建費率')).toBeTruthy();
   expect(screen.queryByText(/天數比例/)).toBeNull();
 });
 
@@ -361,7 +361,7 @@ it('本月跨生效日期時列出分段與比例規則', async () => {
   );
   open({ kind: 'water', view: 'cost' });
   expect(
-    await screen.findByText('12/1～12/15 採用 2000/01/01 起的費率（15 天）'),
+    await screen.findByText('12/1～12/15 採用內建費率（15 天）'),
   ).toBeTruthy();
   expect(
     screen.getByText('12/16～12/31 採用 2026/12/16 起的費率（16 天）'),
