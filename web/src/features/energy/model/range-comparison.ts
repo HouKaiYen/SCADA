@@ -104,6 +104,9 @@ export const change = (value: number, base: number) =>
   base > 0 ? ((value - base) / base) * 100 : undefined;
 
 /** 月份 YYYY-MM 往前移動。 */
+export const currentMonth = () => dayText(new Date()).slice(0, 7);
+export const monthName = (month: string) =>
+  `${month.slice(0, 4)} 年 ${Number(month.slice(5))} 月`;
 export const shiftMonth = (month: string, months: number) =>
   addMonths(`${month}-01`, months).slice(0, 7);
 

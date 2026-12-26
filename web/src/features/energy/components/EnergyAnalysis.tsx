@@ -14,6 +14,7 @@ import {
 } from '../model/energy-analysis';
 import { historyRanges, type HistoryRange } from '../model/meter-history';
 import { MonthCost } from './MonthCost';
+import { MonthPicker } from './MonthPicker';
 import { ShareView } from './ShareSection';
 import { TariffSection } from './TariffSection';
 import { UsageComparison } from './UsageComparison';
@@ -35,6 +36,7 @@ export function EnergyAnalysis({
   engineering = false,
 }: Props) {
   const [range, setRange] = useState<HistoryRange>('month');
+  const [month, setMonth] = useState<string>();
   const live = view === 'live';
   // 期間只影響用量分析
   const usages = useQuery(
@@ -51,12 +53,17 @@ export function EnergyAnalysis({
       <LoadingBlock what="用量" minHeight={200} />
     );
   const subjects = withMembers(usages.data, settings.virtualMeters);
-  if (view === 'cost')
-    return kind === 'electric' ? (
-      <TariffSection subjects={subjects} engineering={engineering} />
-    ) : (
-      <WaterTariffSection subjects={subjects} engineering={engineering} />
+  if (view === 'cost') {
+    const Section = kind === 'electric' ? TariffSection : WaterTariffSection;
+    return (
+      <div className="analysis">
+        {subjects.length > 0 && (
+          <MonthPicker month={month} onChange={setMonth} />
+        )}
+        <Section subjects={subjects} engineering={engineering} month={month} />
+      </div>
     );
+  }
   if (!subjects.length) return <p className="panel">尚未建立可分析的表。</p>;
   return (
     <Comparison

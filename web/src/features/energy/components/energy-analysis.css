@@ -2,6 +2,10 @@
   display: grid;
   gap: var(--space-12);
 }
+/* 換月份時保留原本的內容，讀到新資料前變淡 */
+.analysis[aria-busy='true'] {
+  opacity: 0.5;
+}
 .analysis h3 {
   display: flex;
   align-items: baseline;
@@ -24,6 +28,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-8);
+}
+/* 固定另起一行，文字長短不影響下方位置 */
+.analysis__summary {
+  flex-basis: 100%;
 }
 .analysis__row label {
   display: inline-flex;

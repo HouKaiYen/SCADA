@@ -1,4 +1,8 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useState } from 'react';
 import type { MeterKind } from '@/features/equipment';
 import { ConflictError, saveFailure } from '@/shared/api';
@@ -9,17 +13,22 @@ import {
   type TariffSettings,
 } from '../api/analysis';
 import { tariffPlansQuery } from '../api/tariff-rates';
+import { currentMonth, dayText, monthName } from '../model/range-comparison';
 import { usesOf } from '../model/tariffs';
 
 type Edit = Partial<
   Pick<TariffSettings, 'billingId' | 'caliber' | 'shownPlanIds'>
 >;
 
-/** 電價或水費分析：計費設定（含工程區未儲存的修改）與計費表本月至今的用量。 */
-export function useTariff(kind: MeterKind) {
+/** 電價或水費分析：計費設定（含工程區未儲存的修改）與計費表在某月份的用量，未指定月份為本月至今。 */
+export function useTariff(kind: MeterKind, month?: string) {
   const client = useQueryClient();
   const settings = useQuery(tariffSettingsQuery(kind));
-  const usage = useQuery(billingUsageQuery(kind));
+  const usage = useQuery({
+    ...billingUsageQuery(kind, month),
+    // 換月份時先保留原本的內容，版面不跳動
+    placeholderData: keepPreviousData,
+  });
   const rates = useQuery(tariffPlansQuery);
   const [draft, setDraft] = useState<Edit>();
   const [saving, setSaving] = useState(false);
@@ -42,6 +51,10 @@ export function useTariff(kind: MeterKind) {
   const saved = settings.data;
   const current = { ...saved, ...draft };
   const uses = usesOf(usage.data.hours);
+  const now = Date.parse(usage.data.to);
+  // 以已讀到的資料為準，讀取新月份時不會標錯
+  const shown = dayText(new Date(now)).slice(0, 7);
+  const past = shown !== currentMonth();
   const plans = rates.data;
   return {
     ready: true as const,
@@ -57,7 +70,14 @@ export function useTariff(kind: MeterKind) {
     uses,
     /** 沒有保存用量的小時數，未計入試算 */
     missingHours: usage.data.hours.filter((hour) => hour.usage === null).length,
-    now: Date.parse(usage.data.to),
+    /** 試算的時刻：本月為現在，過去月份為月底 */
+    now,
+    past,
+    periodName: past ? monthName(shown) : '本月至今',
+    /** 過去月份完全沒有保存的用量 */
+    empty: past && usage.data.hours.every((hour) => hour.usage === null),
+    /** 換了月份，新資料還沒讀到 */
+    switching: usage.isPlaceholderData,
     dirty: draft !== undefined,
     saving,
     notice,

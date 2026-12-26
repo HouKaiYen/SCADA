@@ -10,6 +10,7 @@ import { billOf, plans } from '../model/tariffs';
 import {
   BillingMeter,
   money,
+  NoUsage,
   RateNote,
   SaveTariff,
   ShownCheckbox,
@@ -26,27 +27,36 @@ const demandTime = (at: string) =>
     hour12: false,
   });
 
-/** 高壓以上與表燈、低壓的夏月起迄不同，不一致時分開列出。 */
+/** 當月 1 日到 now 的季節；高壓以上與表燈、低壓的夏月起迄不同，不一致時分開列出。 */
 function seasonText(now: number) {
-  const name = (supply: 'low' | 'high') =>
-    isSummer(new Date(now), supply) ? '夏月' : '非夏月';
+  const last = new Date(now);
+  const first = new Date(last.getFullYear(), last.getMonth(), 1);
+  const name = (supply: 'low' | 'high') => {
+    const [from, to] = [first, last].map((date) =>
+      isSummer(date, supply) ? '夏月' : '非夏月',
+    );
+    return from === to ? to : `${from}轉${to}`;
+  };
   return name('low') === name('high')
     ? name('low')
     : `表燈與低壓${name('low')}、高壓以上${name('high')}`;
 }
 
 /**
- * 電價分析：只用計費電表（代表台電帳單那一顆）的本月用電，依台電各方案試算。
+ * 電價分析：只用計費電表（代表台電帳單那一顆）當月的用電，依台電各方案試算。
  * 工程區列出全部方案並勾選要在能源管理顯示的；能源管理只顯示勾選的方案。
  */
 export function TariffSection({
   subjects,
   engineering,
+  month,
 }: {
   subjects: readonly Subject[];
   engineering: boolean;
+  /** 未給為本月至今 */
+  month?: string;
 }) {
-  const tariff = useTariff('electric');
+  const tariff = useTariff('electric', month);
   // 需量卸載的設定不開放給不登入的訪客
   const { data: session } = useQuery(sessionQuery);
   const demand = useQuery({ ...demandSettingsQuery, enabled: !!session });
@@ -58,7 +68,7 @@ export function TariffSection({
     );
   if (!tariff.billing.billingId) return <p className="panel">尚未建立電表。</p>;
 
-  const { settings, uses, now } = tariff;
+  const { settings, uses, now, past, periodName } = tariff;
   const contractKw = demand.data?.contractKw ?? undefined;
   const { maxDemand } = tariff.billing;
   const bills = plans
@@ -74,7 +84,7 @@ export function TariffSection({
   const kwh = uses.reduce((sum, { kwh: value }) => sum + value, 0);
 
   return (
-    <div className="analysis">
+    <div className="analysis" aria-busy={tariff.switching}>
       <section className="panel analysis__pick" aria-label="計費設定">
         <div className="analysis__row">
           <BillingMeter
@@ -83,15 +93,19 @@ export function TariffSection({
             subjects={subjects}
             engineering={engineering}
           />
-          <span>
-            本月至今 <strong>{money(kwh)}</strong> 度 · 契約容量{' '}
+          <span className="analysis__summary">
+            {periodName}{' '}
+            <strong>{tariff.empty ? '沒有用量' : `${money(kwh)} 度`}</strong> ·
+            契約容量{' '}
             {contractKw === undefined
               ? '未設定'
-              : `${money(contractKw)} kW（取自需量卸載）`}{' '}
-            · 最高需量{' '}
-            {maxDemand
-              ? `${money(maxDemand.kw)} kW（${demandTime(maxDemand.at)}）`
-              : '沒有功率資料，以每小時平均估算'}{' '}
+              : `${money(contractKw)} kW（${past ? '需量卸載目前的設定' : '取自需量卸載'}）`}{' '}
+            {!tariff.empty &&
+              `· 最高需量 ${
+                maxDemand
+                  ? `${money(maxDemand.kw)} kW（${demandTime(maxDemand.at)}）`
+                  : '沒有功率資料，以每小時平均估算'
+              } `}
             · {seasonText(now)}
           </span>
         </div>
@@ -108,14 +122,16 @@ export function TariffSection({
         )}
         <UsageNotes tariff={tariff} />
       </section>
-      {bills.length === 0 ? (
+      {tariff.empty ? (
+        <NoUsage tariff={tariff} />
+      ) : bills.length === 0 ? (
         <p className="panel">
           尚未選擇要顯示的計價方式，請由工程人員在工程區的電價分析勾選。
         </p>
       ) : (
         <>
           <section className="panel" aria-label="各方案電費">
-            <h3>本月至今電費試算</h3>
+            <h3>{periodName}電費試算</h3>
             <SplitRule bills={bills} />
             <table className="analysis__table">
               <thead>

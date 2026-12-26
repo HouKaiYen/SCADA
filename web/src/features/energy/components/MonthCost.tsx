@@ -12,6 +12,7 @@ import {
   dayStart,
   dayText,
   fullDays,
+  monthName,
   monthSegment,
   shiftMonth,
 } from '../model/range-comparison';
@@ -19,9 +20,6 @@ import { billOf, plans, usesOf } from '../model/tariffs';
 import { waterBillOf, waterPlans } from '../model/water-tariffs';
 import { ChangeText } from './ChangeText';
 import { money } from './TariffParts';
-
-const monthName = (month: string) =>
-  `${month.slice(0, 4)} 年 ${Number(month.slice(5))} 月`;
 
 /** 電費或水費：任選一個月，與上個月、去年同月或指定的月份比較。 */
 export function MonthCost({

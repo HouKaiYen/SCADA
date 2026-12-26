@@ -6,6 +6,7 @@ import { calibers, waterBillOf, waterPlans } from '../model/water-tariffs';
 import {
   BillingMeter,
   money,
+  NoUsage,
   RateNote,
   SaveTariff,
   ShownCheckbox,
@@ -14,17 +15,20 @@ import {
 } from './TariffParts';
 
 /**
- * 水費分析：只用計費水表（代表自來水帳單那一顆）的本月用水，依各自來水事業的水價試算。
+ * 水費分析：只用計費水表（代表自來水帳單那一顆）當月的用水，依各自來水事業的水價試算。
  * 工程區列出全部方案並勾選要在能源管理顯示的；能源管理只顯示勾選的方案。
  */
 export function WaterTariffSection({
   subjects,
   engineering,
+  month,
 }: {
   subjects: readonly Subject[];
   engineering: boolean;
+  /** 未給為本月至今 */
+  month?: string;
 }) {
-  const tariff = useTariff('water');
+  const tariff = useTariff('water', month);
   if (!tariff.ready)
     return tariff.error ? (
       <LoadError what="水費分析" error={tariff.error} onRetry={tariff.retry} />
@@ -33,7 +37,7 @@ export function WaterTariffSection({
     );
   if (!tariff.billing.billingId) return <p className="panel">尚未建立水表。</p>;
 
-  const { settings, uses, now } = tariff;
+  const { settings, uses, now, periodName } = tariff;
   const caliber = settings.caliber ?? 50;
   const bills = waterPlans
     .filter(({ id }) => engineering || settings.shownPlanIds.includes(id))
@@ -44,7 +48,7 @@ export function WaterTariffSection({
   const m3 = uses.reduce((sum, { kwh }) => sum + kwh, 0);
 
   return (
-    <div className="analysis">
+    <div className="analysis" aria-busy={tariff.switching}>
       <section className="panel analysis__pick" aria-label="計費設定">
         <div className="analysis__row">
           <BillingMeter
@@ -74,8 +78,11 @@ export function WaterTariffSection({
               水表口徑<strong>{caliber} mm</strong>
             </>
           )}
-          <span>
-            本月至今 <strong>{money(m3)}</strong> 度（m³）
+          <span className="analysis__summary">
+            {periodName}用水{' '}
+            <strong>
+              {tariff.empty ? '沒有用量' : `${money(m3)} 度（m³）`}
+            </strong>
           </span>
         </div>
         <p className="analysis__warn">
@@ -84,14 +91,16 @@ export function WaterTariffSection({
         </p>
         <UsageNotes tariff={tariff} />
       </section>
-      {bills.length === 0 ? (
+      {tariff.empty ? (
+        <NoUsage tariff={tariff} />
+      ) : bills.length === 0 ? (
         <p className="panel">
           尚未選擇要顯示的計價方式，請由工程人員在工程區的水費分析勾選。
         </p>
       ) : (
         <>
           <section className="panel" aria-label="各方案水費">
-            <h3>本月至今水費試算</h3>
+            <h3>{periodName}水費試算</h3>
             <SplitRule bills={bills} />
             <table className="analysis__table">
               <thead>

@@ -16,7 +16,7 @@ const rateName = ({ effectiveFrom }: RateVersion) =>
     ? '採用內建費率'
     : `採用 ${slashDate(effectiveFrom)} 起的費率`;
 
-/** 這個方案本月採用的費率；跨生效日期時列出各分段。 */
+/** 這個方案當月採用的費率；跨生效日期時列出各分段。 */
 export function RateNote({
   periods,
   now,
@@ -34,7 +34,7 @@ export function RateNote({
   ));
 }
 
-/** 有方案在本月調價時，說明分段計價的規則。 */
+/** 有方案在當月調價時，說明分段計價的規則。 */
 export function SplitRule({
   bills,
 }: {
@@ -43,7 +43,7 @@ export function SplitRule({
   if (!bills.some(({ periods }) => periods.length > 1)) return null;
   return (
     <p className="analysis__warn">
-      本月費率有調整：用量依日期套用當時的費率；基本費與累進級距按各版本涵蓋的天數比例計算。
+      當月費率有調整：用量依日期套用當時的費率；基本費與累進級距按各版本涵蓋的天數比例計算。
     </p>
   );
 }
@@ -95,13 +95,19 @@ export function UsageNotes({ tariff }: { tariff: Tariff }) {
           目前仍以「{tariff.billing.name}」試算，儲存後改用新選的計費表。
         </p>
       )}
-      {tariff.missingHours > 0 && (
+      {tariff.missingHours > 0 && !tariff.empty && (
         <p className="analysis__warn">
-          本月有 {tariff.missingHours} 小時沒有保存的用量，未計入試算。
+          {tariff.past ? tariff.periodName : '本月'}有 {tariff.missingHours}{' '}
+          小時沒有保存的用量，未計入試算。
         </p>
       )}
     </>
   );
+}
+
+/** 過去月份沒有用量時的說明，取代只有基本費的試算。 */
+export function NoUsage({ tariff }: { tariff: Tariff }) {
+  return <p className="panel">{tariff.periodName}沒有保存的用量，無法試算。</p>;
 }
 
 /** 工程區：這個方案是否在能源管理顯示。 */

@@ -402,3 +402,119 @@ it('用量佔比依總表計算，可換期間與總表並列出沒有資料的�
     await screen.findByText('未指定總表，看不出未勾選部分的用量。'),
   ).toBeTruthy();
 });
+
+describe('查看其他月份', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 26, 9) });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  /** 每月 3 日 10 時用 100 度；2025-09 沒有資料。 */
+  const monthly = (
+    kind: string,
+    asked: (string | null)[],
+    held?: Promise<void>,
+  ) =>
+    http.get(`*/api/billing-usages/${kind}`, async ({ request }) => {
+      const month = new URL(request.url).searchParams.get('month');
+      asked.push(month);
+      if (month) await held;
+      const name = month ?? '2026-12';
+      const [year, order] = name.split('-').map(Number);
+      const at = new Date(year!, order! - 1, 3, 10).toISOString();
+      const empty = name === '2025-09';
+      return HttpResponse.json({
+        billingId: 'a',
+        name: '總表',
+        to: month
+          ? new Date(new Date(year!, order!, 1).getTime() - 1).toISOString()
+          : new Date(2026, 11, 26, 9).toISOString(),
+        hours: [{ at, usage: empty ? null : 100, maxKw: empty ? null : 90 }],
+        maxDemand: empty ? null : { at, kw: 90 },
+      });
+    });
+  const month = () => screen.getByLabelText<HTMLInputElement>('月份');
+  const select = (value: string) =>
+    fireEvent.change(month(), { target: { value } });
+
+  it('電費依選擇的月份以當月季節試算，可逐月切換並回到本月', async () => {
+    const asked: (string | null)[] = [];
+    server.use(subjects, ...tariffReads(), monthly('electric', asked));
+    open({ view: 'cost' });
+    expect(await screen.findByText('本月至今電費試算')).toBeTruthy();
+    expect(month().value).toBe('2026-12');
+    expect(screen.getByRole('button', { name: '下個月' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    expect(screen.getByText(/ · 非夏月$/)).toBeTruthy();
+
+    select('2026-07');
+    expect(await screen.findByText('2026 年 7 月電費試算')).toBeTruthy();
+    expect(screen.getByText(/最高需量 90 kW（7\/3 10:00）/)).toBeTruthy();
+    expect(screen.getByText(/ · 夏月$/)).toBeTruthy();
+    expect(screen.getByText(/250 kW（需量卸載目前的設定）/)).toBeTruthy();
+    // 週五 10 時為高壓二段式尖峰，夏月每度 6.75 元
+    const row = screen.getByRole('row', { name: /高壓電力/ });
+    expect(within(row).getByText('675')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: '上個月' }));
+    expect(await screen.findByText('2026 年 6 月電費試算')).toBeTruthy();
+    select('2026-10');
+    expect(
+      await screen.findByText(/表燈與低壓非夏月、高壓以上夏月轉非夏月$/),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '回到本月' }));
+    expect(await screen.findByText('本月至今電費試算')).toBeTruthy();
+    expect(asked).toEqual([null, '2026-07', '2026-06', '2026-10']);
+  });
+
+  it('讀取新月份時保留原本內容與月份標示，選擇的月份立即更新', async () => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    server.use(subjects, ...tariffReads(), monthly('electric', [], held));
+    open({ view: 'cost' });
+    await screen.findByText('本月至今電費試算');
+    select('2026-07');
+    expect(month().value).toBe('2026-07');
+    const table = screen.getByRole('region', { name: '各方案電費' });
+    expect(within(table).getByText('本月至今電費試算')).toBeTruthy();
+    expect(table.closest('[aria-busy="true"]')).toBeTruthy();
+    release();
+    expect(await screen.findByText('2026 年 7 月電費試算')).toBeTruthy();
+    expect(table.closest('[aria-busy="true"]')).toBeNull();
+  });
+
+  it('沒有資料的月份不顯示金額，尚未開始的月份不查詢', async () => {
+    const asked: (string | null)[] = [];
+    server.use(subjects, ...tariffReads(), monthly('electric', asked));
+    open({ view: 'cost' });
+    await screen.findByText('本月至今電費試算');
+    select('2027-01');
+    fireEvent.blur(month());
+    expect(month().value).toBe('2026-12');
+    select('2025-09');
+    expect(
+      await screen.findByText('2025 年 9 月沒有保存的用量，無法試算。'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByText(/最高需量|0 度/)).toBeNull();
+    expect(asked).toEqual([null, '2025-09']);
+  });
+
+  it('水費也可以選擇月份', async () => {
+    server.use(
+      subjects,
+      ratePlans(),
+      http.get('*/api/tariff-settings/water', () =>
+        HttpResponse.json(tariff(50)),
+      ),
+      monthly('water', []),
+    );
+    open({ kind: 'water', view: 'cost' });
+    await screen.findByText('本月至今水費試算');
+    select('2026-07');
+    expect(await screen.findByText('2026 年 7 月水費試算')).toBeTruthy();
+    expect(screen.getByText(/2026 年 7 月用水/)).toBeTruthy();
+  });
+});
