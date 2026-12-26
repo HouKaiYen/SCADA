@@ -2,7 +2,7 @@ import type { ExportSheet, ExportValue } from './table';
 import { localText } from './time';
 
 /** 試算表會把這些符號開頭的文字當成公式；只處理文字，負數不受影響。 */
-const formula = /^[=+\-@]/;
+const formula = /^[=+\-@\t\r]/;
 
 function cell(value: ExportValue) {
   const text =

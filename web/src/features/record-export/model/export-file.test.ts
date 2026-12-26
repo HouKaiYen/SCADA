@@ -42,17 +42,21 @@ describe('CSV', () => {
     );
   });
 
-  it('以 = + - @ 開頭的文字前加單引號，數字不受影響', async () => {
+  it('以 = + - @ 或定位、換行字元開頭的文字前加單引號，數字不受影響', async () => {
     const sheet: ExportSheet = {
       name: '公式',
       headers: ['文字', '數字'],
-      rows: ['=a', '+a', '-a', '@a', 'a=b'].map((value) => [value, -1]),
+      rows: ['=a', '+a', '-a', '@a', '\t=a', 'a=b'].map((value) => [
+        value,
+        -1,
+      ]),
     };
     expect((await text('csv', [sheet])).split('\r\n').slice(1, -1)).toEqual([
       "'=a,-1",
       "'+a,-1",
       "'-a,-1",
       "'@a,-1",
+      "'\t=a,-1",
       'a=b,-1',
     ]);
   });
