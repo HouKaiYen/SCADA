@@ -30,10 +30,7 @@
   border-color: var(--color-primary);
 }
 
-.ranges__sample {
-  margin: 0;
-  padding: var(--space-6) var(--space-12);
-  border: 1px solid var(--color-amber-271);
-  border-radius: var(--radius-6);
-  background: var(--color-yellow-59);
+.ranges__amount small {
+  display: block;
+  color: var(--color-text-muted);
 }

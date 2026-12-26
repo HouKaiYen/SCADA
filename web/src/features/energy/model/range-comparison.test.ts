@@ -4,10 +4,12 @@ import {
   dayCount,
   fullDays,
   monthSegment,
+  perDay,
+  presets,
   segmentProblem,
   shifted,
   shiftMonth,
-  summarize,
+  usageChange,
 } from './range-comparison';
 
 const segment = (from: string, to: string) => ({ id: 1, from, to });
@@ -48,23 +50,59 @@ describe('區間', () => {
   });
 });
 
-describe('用量整理', () => {
-  const at = (day: number, hour: number, kwh: number) => ({
-    time: new Date(2026, 6, day, hour).getTime(),
-    kwh,
+describe('常用組合', () => {
+  const pick = (today: string, key: string) =>
+    presets(today)
+      .find((item) => item.key === key)!
+      .segments.map(({ from, to }) => [from, to]);
+
+  it('還沒過完的今天不計入，對照區間取相同日期', () => {
+    const today = '2026-12-26';
+    expect(pick(today, 'lastMonth')).toEqual([
+      ['2026-12-01', '2026-12-25'],
+      ['2026-11-01', '2026-11-25'],
+    ]);
+    expect(pick(today, 'lastYearMonth')).toEqual([
+      ['2026-12-01', '2026-12-25'],
+      ['2025-12-01', '2025-12-25'],
+    ]);
+    expect(pick(today, 'week')).toEqual([
+      ['2026-12-19', '2026-12-25'],
+      ['2026-12-12', '2026-12-18'],
+    ]);
+    expect(pick(today, 'year')).toEqual([
+      ['2026-01-01', '2026-12-25'],
+      ['2025-01-01', '2025-12-25'],
+    ]);
   });
 
-  it('加總每天與各時段，沒有資料的日子不算進平均', () => {
-    const result = summarize(segment('2026-07-01', '2026-07-03'), [
-      at(1, 8, 10),
-      at(1, 9, 20),
-      at(3, 8, 30),
-      at(4, 8, 99),
+  it('上個月以整月比較，閏年二月取到月底', () => {
+    expect(pick('2025-03-10', 'previousMonth')).toEqual([
+      ['2025-02-01', '2025-02-28'],
+      ['2024-02-01', '2024-02-29'],
     ]);
-    expect(result.daily).toEqual([30, null, 30]);
-    expect(result).toMatchObject({ total: 60, days: 2, perDay: 30 });
-    expect(result.hourly[8]).toBe(20);
-    expect(result.hourly[0]).toBeNull();
+  });
+
+  it('1 月 1 日時以當天比較', () => {
+    expect(pick('2026-01-01', 'year')).toEqual([
+      ['2026-01-01', '2026-01-01'],
+      ['2025-01-01', '2025-01-01'],
+    ]);
+  });
+});
+
+describe('增減', () => {
+  it('天數不同時以每天平均比較，沒有資料的日子不算', () => {
+    const usage = (days: (number | null)[]) => ({
+      total: days.reduce<number>((sum, value) => sum + (value ?? 0), 0),
+      days,
+    });
+    expect(perDay(usage([30, null, 30]))).toBe(30);
+    expect(usageChange(usage([30, 30]), usage([20, 20, 20]))).toBeCloseTo(50);
+    expect(perDay({ total: null, days: [null] })).toBeUndefined();
+    expect(
+      usageChange(usage([30]), { total: null, days: [null] }),
+    ).toBeUndefined();
   });
 
   it('基準為 0 時不顯示百分比', () => {

@@ -7,18 +7,16 @@ import { liveRefreshSec, meterUsagesQuery } from '../api/analysis';
 import type { EnergySettings } from '../api/energy-store';
 import { useComparison } from '../hooks/use-comparison';
 import {
-  baselineNames,
   units,
   withMembers,
   type AnalysisView,
-  type Baseline,
   type Subject,
 } from '../model/energy-analysis';
 import { historyRanges, type HistoryRange } from '../model/meter-history';
-import { CompareView } from './CompareSection';
-import { RangeComparison } from './RangeComparison';
+import { MonthCost } from './MonthCost';
 import { ShareView } from './ShareSection';
 import { TariffSection } from './TariffSection';
+import { UsageComparison } from './UsageComparison';
 import { WaterTariffSection } from './WaterTariffSection';
 import './energy-analysis.css';
 
@@ -38,9 +36,9 @@ export function EnergyAnalysis({
 }: Props) {
   const [range, setRange] = useState<HistoryRange>('month');
   const live = view === 'live';
-  // 期間只影響用量與同期比較
+  // 期間只影響用量分析
   const usages = useQuery(
-    meterUsagesQuery(kind, live || view === 'cost' ? 'day' : range, live),
+    meterUsagesQuery(kind, view === 'usage' ? range : 'day', live),
   );
   if (!usages.data)
     return usages.isError ? (
@@ -59,8 +57,6 @@ export function EnergyAnalysis({
     ) : (
       <WaterTariffSection subjects={subjects} engineering={engineering} />
     );
-  if (view === 'ranges')
-    return <RangeComparison key={kind} kind={kind} subjects={subjects} />;
   if (!subjects.length) return <p className="panel">尚未建立可分析的表。</p>;
   return (
     <Comparison
@@ -91,7 +87,6 @@ function Comparison({
   updating: boolean;
 }) {
   const { loading, selection, problem, change } = useComparison(kind, subjects);
-  const [baseline, setBaseline] = useState<Baseline>('lastYear');
   const unit = units[kind];
 
   const colorOf = useMemo(() => {
@@ -165,7 +160,7 @@ function Comparison({
             </select>
           </label>
         )}
-        {view !== 'live' && (
+        {view === 'usage' && (
           <div className="analysis__row">
             期間
             <select
@@ -178,22 +173,6 @@ function Comparison({
                 </option>
               ))}
             </select>
-            {view === 'compare' && (
-              <>
-                比較基準
-                {(['lastYear', 'previous'] as const).map((value) => (
-                  <label key={value}>
-                    <input
-                      type="radio"
-                      name="baseline"
-                      checked={baseline === value}
-                      onChange={() => setBaseline(value)}
-                    />
-                    {baselineNames[value]}
-                  </label>
-                ))}
-              </>
-            )}
           </div>
         )}
         {problem && <p role="alert">選擇沒有存到帳號：{problem}</p>}
@@ -203,11 +182,11 @@ function Comparison({
       ) : !selected.length ? (
         <p className="panel">請勾選至少一個比較對象。</p>
       ) : view === 'compare' ? (
-        <CompareView
+        <UsageComparison
+          key={kind}
+          kind={kind}
           selected={selected}
-          range={range}
-          baseline={baseline}
-          unit={unit.amount}
+          totalId={selection.totalId}
         />
       ) : (
         <ShareView
@@ -223,6 +202,7 @@ function Comparison({
           colorOf={colorOf}
         />
       )}
+      {view === 'compare' && <MonthCost key={kind} kind={kind} />}
     </div>
   );
 }

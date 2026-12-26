@@ -2,6 +2,7 @@ import { seriesColor } from '@/shared/charts';
 import {
   dayCount,
   maxSegments,
+  presets,
   segmentProblem,
   shifted,
   shiftNames,
@@ -9,7 +10,7 @@ import {
   type Shift,
 } from '../model/range-comparison';
 
-/** 選擇 2 到 4 段日期；第一段為主要區間，可一鍵加入前一段、上個月或去年同期。 */
+/** 一鍵選常用組合，或自選 2 到 4 段日期；第一段為主要區間，可一鍵加入前一段、上個月或去年同期。 */
 export function SegmentPicker({
   segments,
   today,
@@ -26,8 +27,26 @@ export function SegmentPicker({
       ...segments,
       { id: Math.max(...segments.map(({ id }) => id)) + 1, ...dates },
     ]);
+  const same = (dates: readonly Segment[]) =>
+    dates.length === segments.length &&
+    dates.every(
+      ({ from, to }, index) =>
+        from === segments[index]!.from && to === segments[index]!.to,
+    );
   return (
     <div className="ranges__segments">
+      <div className="analysis__row" role="group" aria-label="常用比較">
+        {presets(today).map((preset) => (
+          <button
+            key={preset.key}
+            type="button"
+            aria-pressed={same(preset.segments)}
+            onClick={() => onChange(preset.segments)}
+          >
+            {preset.label}
+          </button>
+        ))}
+      </div>
       {segments.map((segment, index) => {
         const problem = segmentProblem(segment, today);
         const name = `第 ${index + 1} 段`;

@@ -2,8 +2,7 @@ import type { MeterKind } from '@/features/equipment';
 import type { VirtualMeter } from './virtual-meter';
 
 /** 電表、水表分頁底下可切換的內容。 */
-export type AnalysisView =
-  'cards' | 'usage' | 'live' | 'cost' | 'compare' | 'ranges';
+export type AnalysisView = 'cards' | 'usage' | 'live' | 'cost' | 'compare';
 
 /** 電表為電價分析，水表為水費分析。 */
 export const analysisViews = (
@@ -13,8 +12,7 @@ export const analysisViews = (
   { key: 'usage', label: '用量分析' },
   { key: 'live', label: '即時分析' },
   { key: 'cost', label: kind === 'electric' ? '電價分析' : '水費分析' },
-  { key: 'compare', label: '同期比較' },
-  { key: 'ranges', label: '區間比較' },
+  { key: 'compare', label: '用量比較' },
 ];
 
 export const units = {
@@ -32,15 +30,13 @@ export const units = {
   },
 } as const;
 
-/** 一顆表的即時值與各期用量；沒有資料時為 null。 */
+/** 一顆表的即時值與期間用量；沒有資料時為 null。 */
 export type MeterUsage = {
   readonly id: string;
   readonly name: string;
   readonly virtual: boolean;
   readonly live: number | null;
   readonly usage: number | null;
-  readonly previous: number | null;
-  readonly lastYear: number | null;
 };
 
 /** 可比較的對象：實體表或虛擬電表（虛擬電表帶成員）。 */
@@ -122,21 +118,3 @@ export function shareOf(
 }
 
 /** 同期比較的基準。 */
-export type Baseline = 'lastYear' | 'previous';
-
-export const baselineNames: Record<Baseline, string> = {
-  lastYear: '去年同期',
-  previous: '上一期',
-};
-
-/** 一個對象的本期與基準期；沒有去年資料時改與上一期比較。 */
-export function compareRow(item: Subject, baseline: Baseline) {
-  const used: Baseline =
-    baseline === 'lastYear' && item.lastYear === null ? 'previous' : baseline;
-  const base = item[used];
-  const diff =
-    item.usage !== null && base
-      ? ((item.usage - base) / base) * 100
-      : undefined;
-  return { item, base, used, diff };
-}

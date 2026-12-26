@@ -1,5 +1,3 @@
-import type { HourUse } from './tariffs';
-
 /** 一段要比較的日期；起訖日都包含，格式 YYYY-MM-DD。 */
 export type Segment = {
   readonly id: number;
@@ -61,44 +59,44 @@ export function segmentProblem(segment: Segment, today: string) {
   return undefined;
 }
 
+/** 一個表在某一段的用量；沒有資料的日子為 null。 */
 export type SegmentUsage = {
-  readonly total: number;
-  /** 有資料的天數；天數不同的區間以每天平均比較 */
-  readonly days: number;
-  readonly perDay: number;
-  readonly daily: readonly (number | null)[];
-  /** 一天 24 個小時各自的平均用量 */
-  readonly hourly: readonly (number | null)[];
+  readonly total: number | null;
+  readonly days: readonly (number | null)[];
 };
 
-export function summarize(
-  segment: Segment,
-  uses: readonly HourUse[],
-): SegmentUsage {
-  const start = dayStart(segment.from);
-  const daily: (number | null)[] = Array.from(
-    { length: dayCount(segment) },
-    () => null,
-  );
-  const hours = Array.from({ length: 24 }, () => ({ sum: 0, count: 0 }));
-  for (const { time, kwh } of uses) {
-    const at = new Date(time);
-    const index = dayCount({ from: segment.from, to: dayText(at) }) - 1;
-    if (at < start || index >= daily.length) continue;
-    daily[index] = (daily[index] ?? 0) + kwh;
-    const hour = hours[at.getHours()]!;
-    hour.sum += kwh;
-    hour.count += 1;
-  }
-  const known = daily.filter((value) => value !== null);
-  const total = known.reduce((sum, value) => sum + value, 0);
-  return {
-    total,
-    days: known.length,
-    perDay: known.length ? total / known.length : 0,
-    daily,
-    hourly: hours.map(({ sum, count }) => (count ? sum / count : null)),
-  };
+/** 一個表在一段日期的用量；partial 表示開始後才有讀值，資料不完整。 */
+export type PeriodUsage = SegmentUsage & {
+  readonly id: string;
+  readonly partial: boolean;
+  /** 一天 24 個時段各自的平均用量 */
+  readonly hours: readonly (number | null)[];
+};
+
+const slash = (text: string) => text.replaceAll('-', '/');
+export const segmentText = ({ from, to }: Pick<Segment, 'from' | 'to'>) =>
+  `${slash(from)}～${slash(to)}`;
+
+/** 可以比較的一段日期與各表用量；index 為第幾段，決定顏色。 */
+export type LoadedSegment = {
+  readonly segment: Segment;
+  readonly index: number;
+  readonly usages: ReadonlyMap<string, PeriodUsage>;
+};
+
+/** 有資料的日子平均每天的用量；整段沒有資料時無法計算。 */
+export function perDay({ total, days }: SegmentUsage) {
+  const known = days.filter((value) => value !== null).length;
+  return total === null || !known ? undefined : total / known;
+}
+
+/** 主要區間比對照區間增減的百分比，以平均每天計算，天數不同也能比。 */
+export function usageChange(main: SegmentUsage, other: SegmentUsage) {
+  const value = perDay(main);
+  const base = perDay(other);
+  return value === undefined || base === undefined
+    ? undefined
+    : change(value, base);
 }
 
 /** 與基準相差的百分比；基準為 0 時無法比較。 */
@@ -125,4 +123,51 @@ export function monthSegment(month: string, days?: number) {
     from: `${month}-01`,
     to: `${month}-${pad(Math.min(days ?? length, length))}`,
   };
+}
+
+/** 常用的同期組合；還沒過完的今天不計入，1 日時才以當天比較。 */
+export function presets(today: string) {
+  const month = today.slice(0, 7);
+  const last = shiftMonth(month, -1);
+  const yesterday = addDays(today, -1);
+  const thisMonth = monthSegment(month, fullDays(today));
+  const newYear = `${today.slice(0, 4)}-01-01`;
+  const pair = (
+    key: string,
+    label: string,
+    main: Omit<Segment, 'id'>,
+    other: Omit<Segment, 'id'>,
+  ) => ({
+    key,
+    label,
+    segments: [
+      { id: 1, ...main },
+      { id: 2, ...other },
+    ] as readonly Segment[],
+  });
+  const before = (main: Omit<Segment, 'id'>, shift: Shift) =>
+    [main, shifted({ id: 1, ...main }, shift)] as const;
+  return [
+    pair('lastMonth', '本月跟上個月', ...before(thisMonth, 'lastMonth')),
+    pair('lastYearMonth', '本月跟去年同月', ...before(thisMonth, 'lastYear')),
+    pair(
+      'previousMonth',
+      '上個月跟去年同月',
+      monthSegment(last),
+      monthSegment(shiftMonth(last, -12)),
+    ),
+    pair(
+      'week',
+      '近 7 天跟前 7 天',
+      ...before({ from: addDays(yesterday, -6), to: yesterday }, 'before'),
+    ),
+    pair(
+      'year',
+      '今年跟去年同期',
+      ...before(
+        { from: newYear, to: yesterday < newYear ? today : yesterday },
+        'lastYear',
+      ),
+    ),
+  ];
 }

@@ -104,6 +104,20 @@ export type HourUse = {
   readonly kw?: number;
 };
 
+/** 伺服器的逐時用量轉為試算資料；只有功率沒有用量的小時仍保留，用來判斷超約。 */
+export const usesOf = (
+  hours: readonly {
+    readonly at: string;
+    readonly usage: number | null;
+    readonly maxKw: number | null;
+  }[],
+): HourUse[] =>
+  hours.flatMap(({ at, usage, maxKw }) =>
+    usage === null && maxKw === null
+      ? []
+      : [{ time: Date.parse(at), kwh: usage ?? 0, kw: maxKw ?? undefined }],
+  );
+
 export type Bill = {
   readonly plan: Plan;
   readonly kwh: number;

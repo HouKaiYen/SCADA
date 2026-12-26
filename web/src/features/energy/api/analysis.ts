@@ -3,6 +3,7 @@ import { api, send } from '@/shared/api';
 import type { MeterKind } from '@/features/equipment';
 import type { MeterUsage } from '../model/energy-analysis';
 import type { HistoryRange } from '../model/meter-history';
+import type { PeriodUsage, Segment } from '../model/range-comparison';
 
 /** 比較對象與總表，跟著登入帳號保存；subjectIds 為 null 表示尚未選過。 */
 export type Comparison = {
@@ -102,13 +103,35 @@ export const saveTariffSettings = (
     }),
   );
 
-/** 計費表本月至今的逐時用量；電費以小時計算，每分鐘更新即可。 */
-export const billingUsageQuery = (kind: MeterKind) =>
+/** 勾選的表在一段日期（起訖日都包含）的用量。 */
+export const periodUsageQuery = (
+  kind: MeterKind,
+  { from, to }: Pick<Segment, 'from' | 'to'>,
+  ids: readonly string[],
+) =>
   queryOptions({
-    queryKey: ['billing-usages', kind],
+    queryKey: ['meter-period-usages', kind, from, to, ids],
     queryFn: async () => {
       const body: unknown = await send(
-        api.GET('/api/billing-usages/{kind}', { params: { path: { kind } } }),
+        api.GET('/api/meter-period-usages', {
+          params: { query: { kind, from, to, id: [...ids] } },
+        }),
+      );
+      return (body as { items: PeriodUsage[] }).items;
+    },
+    enabled: ids.length > 0,
+    staleTime: 5 * 60_000,
+  });
+
+/** 計費表的逐時用量，未指定月份（YYYY-MM）為本月至今；電費以小時計算，每分鐘更新即可。 */
+export const billingUsageQuery = (kind: MeterKind, month?: string) =>
+  queryOptions({
+    queryKey: ['billing-usages', kind, ...(month ? [month] : [])],
+    queryFn: async () => {
+      const body: unknown = await send(
+        api.GET('/api/billing-usages/{kind}', {
+          params: { path: { kind }, query: { month } },
+        }),
       );
       return body as BillingUsage;
     },

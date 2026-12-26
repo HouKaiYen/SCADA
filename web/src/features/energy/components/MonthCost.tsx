@@ -1,8 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { sessionQuery } from '@/features/auth';
 import type { MeterKind } from '@/features/equipment';
 import { LoadError, LoadingBlock } from '@/shared/ui';
+import { billingUsageQuery, type BillingUsage } from '../api/analysis';
 import { demandSettingsQuery } from '../api/demand-shedding';
 import { useTariff } from '../hooks/use-tariff';
 import { units } from '../model/energy-analysis';
@@ -14,8 +15,7 @@ import {
   monthSegment,
   shiftMonth,
 } from '../model/range-comparison';
-import { sampleUses } from '../model/range-sample';
-import { billOf, plans } from '../model/tariffs';
+import { billOf, plans, usesOf } from '../model/tariffs';
 import { waterBillOf, waterPlans } from '../model/water-tariffs';
 import { ChangeText } from './ChangeText';
 import { money } from './TariffParts';
@@ -24,7 +24,8 @@ const monthName = (month: string) =>
   `${month.slice(0, 4)} 年 ${Number(month.slice(5))} 月`;
 
 /** 電費或水費：任選一個月，與上個月、去年同月或指定的月份比較。 */
-export function MonthCost({ kind, now }: { kind: MeterKind; now: number }) {
+export function MonthCost({ kind }: { kind: MeterKind }) {
+  const [now] = useState(() => Date.now());
   const tariff = useTariff(kind);
   const { data: session } = useQuery(sessionQuery);
   const demand = useQuery({
@@ -37,6 +38,13 @@ export function MonthCost({ kind, now }: { kind: MeterKind; now: number }) {
   const [other, setOther] = useState(() => shiftMonth(thisMonth, -1));
   const [chosen, setChosen] = useState<string>();
   const what = kind === 'electric' ? '電費' : '水費';
+  const valid = !!month && !!other && month <= thisMonth && other <= thisMonth;
+  const usages = useQueries({
+    queries: [month, other].map((value) => ({
+      ...billingUsageQuery(kind, value),
+      enabled: valid,
+    })),
+  });
   if (!tariff.ready)
     return tariff.error ? (
       <LoadError what={what} error={tariff.error} onRetry={tariff.retry} />
@@ -55,15 +63,13 @@ export function MonthCost({ kind, now }: { kind: MeterKind; now: number }) {
   const partial = month === thisMonth || other === thisMonth;
   const days = partial ? fullDays(today) : undefined;
 
-  const costOf = (value: string) => {
-    const segment = monthSegment(value, days);
-    const uses = sampleUses(
-      kind,
-      tariff.billing.name ?? '計費表',
-      segment,
-      now,
-    );
-    const end = Math.min(dayStart(segment.to).getTime() + 86_399_000, now);
+  /** 沒有保存用量的月份無法計算。 */
+  const costOf = (value: string, usage: BillingUsage) => {
+    const end = dayStart(monthSegment(value, days).to).getTime() + 86_400_000;
+    const hours = usage.hours.filter(({ at }) => Date.parse(at) < end);
+    if (hours.every((hour) => hour.usage === null)) return undefined;
+    const uses = usesOf(hours);
+    const until = Math.min(end - 1000, now);
     const versions = tariff.versionsOf(planId);
     const total =
       kind === 'electric'
@@ -72,25 +78,26 @@ export function MonthCost({ kind, now }: { kind: MeterKind; now: number }) {
             versions,
             uses,
             demand.data?.contractKw ?? undefined,
-            end,
+            until,
           ).total
         : waterBillOf(
             waterPlans.find(({ id }) => id === planId)!,
             versions,
             uses,
             tariff.settings.caliber ?? 50,
-            end,
+            until,
           ).total;
     const amount = uses.reduce((sum, { kwh }) => sum + kwh, 0);
     return { amount, total, average: amount ? total / amount : 0 };
   };
-  const valid = month && other && month <= thisMonth && other <= thisMonth;
-  const current = valid ? costOf(month) : undefined;
-  const base = valid ? costOf(other) : undefined;
+  const [first, second] = usages;
+  const failed = usages.find((query) => query.isError);
+  const current = first!.data && costOf(month, first!.data);
+  const base = second!.data && costOf(other, second!.data);
   const unit = units[kind].amount;
 
   return (
-    <section className="panel ranges" aria-label={`${what}月份比較`}>
+    <section className="panel ranges">
       <h3>{what}月份比較</h3>
       <div className="analysis__row">
         <label>
@@ -141,11 +148,19 @@ export function MonthCost({ kind, now }: { kind: MeterKind; now: number }) {
           </select>
         </label>
       </div>
-      {!current || !base ? (
+      {!valid ? (
         <p className="field-error">請選擇兩個不晚於本月的月份。</p>
+      ) : failed ? (
+        <LoadError
+          what={what}
+          error={failed.error}
+          onRetry={() => usages.forEach((query) => void query.refetch())}
+        />
+      ) : !first!.data || !second!.data ? (
+        <LoadingBlock what={what} minHeight={120} />
       ) : (
         <>
-          <table className="analysis__table">
+          <table className="analysis__table" aria-label={`${what}月份比較`}>
             <thead>
               <tr>
                 <th>項目</th>
@@ -163,28 +178,41 @@ export function MonthCost({ kind, now }: { kind: MeterKind; now: number }) {
                   ['平均每度（元）', 'average', (v: number) => v.toFixed(2)],
                 ] as const
               ).map(([label, key, text]) => {
-                const raw = current[key] - base[key];
+                const cell = (cost: typeof current) =>
+                  cost ? text(cost[key]) : '無資料';
+                const raw = current && base ? current[key] - base[key] : 0;
                 // 不到最小顯示單位的差距視為 0，避免出現 -0.00
                 const diff = Math.abs(raw) < 0.005 ? 0 : raw;
                 return (
                   <tr key={key}>
                     <td>{label}</td>
                     <td>
-                      <strong>{text(current[key])}</strong>
+                      <strong>{cell(current)}</strong>
                     </td>
-                    <td>{text(base[key])}</td>
+                    <td>{cell(base)}</td>
                     <td>
-                      {diff > 0 ? '+' : ''}
-                      {text(diff)}
+                      {current && base
+                        ? `${diff > 0 ? '+' : ''}${text(diff)}`
+                        : '—'}
                     </td>
                     <td>
-                      <ChangeText value={change(current[key], base[key])} />
+                      <ChangeText
+                        value={
+                          current && base
+                            ? change(current[key], base[key])
+                            : undefined
+                        }
+                      />
                     </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
+          <p className="hint">
+            依計費表「{first!.data.name ?? '未設定'}」與當月的費率計算
+            {kind === 'electric' && '；契約容量以目前設定試算'}。
+          </p>
           {partial && (
             <p className="analysis__warn">
               本月還沒過完，兩個月的用量都只算 1 日到 {days}{' '}

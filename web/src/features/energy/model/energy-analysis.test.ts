@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareRow, shareOf, type Subject } from './energy-analysis';
+import { shareOf, type Subject } from './energy-analysis';
 
 const subject = (
   id: string,
@@ -12,8 +12,6 @@ const subject = (
   members,
   live: null,
   usage,
-  previous: 80,
-  lastYear: 50,
 });
 const usage = (item: Subject) => item.usage;
 const all = subject('全部', 100, ['a', 'b', 'c']);
@@ -61,29 +59,5 @@ describe('佔比', () => {
     expect(share.missing.map(({ id }) => id)).toEqual(['b']);
     expect(share.slices.map(({ label }) => label)).toEqual(['a', '其他']);
     expect(shareOf([a], { ...all, usage: null }, usage).total).toBeUndefined();
-  });
-});
-
-describe('同期比較', () => {
-  it('增減以基準期為準', () => {
-    expect(compareRow(subject('a', 100), 'lastYear')).toMatchObject({
-      base: 50,
-      used: 'lastYear',
-      diff: 100,
-    });
-    expect(compareRow(subject('a', 60), 'previous').diff).toBe(-25);
-  });
-
-  it('沒有去年資料時改與上一期比較', () => {
-    expect(
-      compareRow({ ...subject('a', 100), lastYear: null }, 'lastYear'),
-    ).toMatchObject({ base: 80, used: 'previous', diff: 25 });
-  });
-
-  it('本期沒有資料或基準為 0 時不算增減', () => {
-    expect(compareRow(subject('a', null), 'lastYear').diff).toBeUndefined();
-    expect(
-      compareRow({ ...subject('a', 9), previous: 0 }, 'previous').diff,
-    ).toBeUndefined();
   });
 });

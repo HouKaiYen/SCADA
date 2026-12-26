@@ -11,7 +11,16 @@ import {
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import type { ComponentProps } from 'react';
-import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { sessionQuery } from '@/features/auth';
 import { builtPlans, builtVersion } from '../model/rate-fixtures';
 import { EnergyAnalysis } from './EnergyAnalysis';
@@ -20,6 +29,9 @@ import { EnergyAnalysis } from './EnergyAnalysis';
 vi.mock('@/shared/charts', async (original) => ({
   ...(await original<object>()),
   CompareBars: ({ label }: { label: string }) => <div>圖：{label}</div>,
+  TrendChart: ({ series }: { series: readonly { label: string }[] }) => (
+    <div>走勢：{series.map(({ label }) => label).join('、')}</div>
+  ),
   SharePie: ({ label }: { label: string }) => <div>圖：{label}</div>,
 }));
 
@@ -29,8 +41,6 @@ const item = (id: string, name: string, usage: number | null) => ({
   virtual: false,
   live: 1,
   usage,
-  previous: 80,
-  lastYear: null,
 });
 const puts: { path: string; body: unknown }[] = [];
 const server = setupServer();
@@ -72,33 +82,147 @@ const put = (path: string) =>
     return HttpResponse.json(body as object);
   });
 
-it('同期比較顯示伺服器的用量，沒有去年資料時改用上一期；勾選存到帳號', async () => {
-  server.use(
-    http.get('*/api/meter-usages', () =>
-      HttpResponse.json({
-        items: [item('a', '電表 A', 100), item('b', '電表 B', null)],
+const comparison = (subjectIds: string[] | null) =>
+  http.get('*/api/meter-comparisons/electric', () =>
+    HttpResponse.json({ subjectIds, totalId: null }),
+  );
+const tariffReads = () => [
+  ratePlans(),
+  http.get('*/api/tariff-settings/electric', () =>
+    HttpResponse.json(tariff(null)),
+  ),
+  http.get('*/api/energy/demand-shedding/settings', () =>
+    HttpResponse.json({ contractKw: 250 }),
+  ),
+];
+/** 每段每天固定用量：主要區間 a=12、b=6，其他區間 a=10、b 沒有資料。 */
+const periods = (asked: string[]) =>
+  http.get('*/api/meter-period-usages', ({ request }) => {
+    const query = new URL(request.url).searchParams;
+    const [from, to] = [query.get('from')!, query.get('to')!];
+    asked.push(`${from}~${to}`);
+    const length = (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
+    const main = from.startsWith('2026-12');
+    return HttpResponse.json({
+      from,
+      to,
+      items: query.getAll('id').map((id) => {
+        const value = id === 'a' ? (main ? 12 : 10) : main ? 6 : null;
+        return {
+          id,
+          total: value === null ? null : value * length,
+          partial: value === null,
+          days: Array.from({ length }, () => value),
+          hours: Array.from({ length: 24 }, () => value),
+        };
       }),
-    ),
-    http.get('*/api/meter-comparisons/electric', () =>
-      HttpResponse.json({ subjectIds: null, totalId: null }),
-    ),
-    put('*/api/meter-comparisons/electric'),
-  );
-  open({});
-  expect(await screen.findByText('100 kWh')).toBeTruthy();
-  expect(screen.getByText('▲ 25.0%')).toBeTruthy();
-  expect(screen.getByText(/沒有去年資料，改與上一期比較/)).toBeTruthy();
-  expect(screen.queryByText(/示範/)).toBeNull();
+    });
+  });
 
-  fireEvent.click(screen.getByRole('checkbox', { name: /電表 B/ }));
-  await waitFor(() =>
-    expect(puts).toEqual([
-      {
-        path: '/api/meter-comparisons/electric',
-        body: { subjectIds: ['a'], totalId: null },
-      },
-    ]),
+describe('用量比較', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 26, 9) });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const meters = http.get('*/api/meter-usages', () =>
+    HttpResponse.json({
+      items: [item('a', '總表', 100), item('b', '空調', null)],
+    }),
   );
+  const months = http.get('*/api/billing-usages/electric', ({ request }) => {
+    const month = new URL(request.url).searchParams.get('month')!;
+    return HttpResponse.json({
+      billingId: 'a',
+      name: '總表',
+      virtual: false,
+      from: `${month}-01T00:00:00+08:00`,
+      to: `${month}-28T00:00:00+08:00`,
+      hours:
+        month === '2026-10'
+          ? [{ at: `${month}-02T01:00:00+08:00`, usage: null, maxKw: null }]
+          : [
+              { at: `${month}-02T01:00:00+08:00`, usage: 100, maxKw: null },
+              { at: `${month}-26T01:00:00+08:00`, usage: 900, maxKw: null },
+            ],
+      maxDemand: null,
+    });
+  });
+
+  it('預設本月跟上個月，勾選的表各自列出用量與增減，勾選存到帳號', async () => {
+    const asked: string[] = [];
+    server.use(
+      meters,
+      comparison(null),
+      periods(asked),
+      months,
+      ...tariffReads(),
+      put('*/api/meter-comparisons/electric'),
+    );
+    open({});
+    const table = await screen.findByRole('table', { name: '各表用量比較' });
+    const row = (name: RegExp) => within(table).getByRole('row', { name });
+    await waitFor(() => expect(row(/總表/).textContent).toContain('▲ 20.0%'));
+    expect(asked.sort()).toEqual([
+      '2026-11-01~2026-11-25',
+      '2026-12-01~2026-12-25',
+    ]);
+    expect(row(/總表/).textContent).toContain('300 kWh');
+    // 上個月沒有資料：不當成 0，也不算增減
+    expect(row(/空調/).textContent).toContain('無資料');
+    expect(row(/空調/).textContent).not.toContain('▲');
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /空調/ }));
+    await waitFor(() =>
+      expect(puts[0]?.body).toEqual({ subjectIds: ['a'], totalId: null }),
+    );
+  });
+
+  it('一鍵改跟去年同月比，也能再加一段', async () => {
+    const asked: string[] = [];
+    server.use(
+      meters,
+      comparison(['a']),
+      periods(asked),
+      months,
+      ...tariffReads(),
+    );
+    open({});
+    fireEvent.click(
+      await screen.findByRole('button', { name: '本月跟去年同月' }),
+    );
+    await waitFor(() => expect(asked).toContain('2025-12-01~2025-12-25'));
+    fireEvent.click(screen.getByRole('button', { name: /自選日期/ }));
+    expect(screen.getByLabelText('第 3 段開始日期')).toBeTruthy();
+  });
+
+  it('月份費用取相同天數；沒有保存用量的月份顯示無資料', async () => {
+    server.use(
+      meters,
+      comparison(['a']),
+      periods([]),
+      months,
+      ...tariffReads(),
+    );
+    open({});
+    const costs = await screen.findByRole('table', { name: '電費月份比較' });
+    // 26 日的 900 度還沒過完，不計入
+    const amounts = within(within(costs).getByRole('row', { name: /用量/ }))
+      .getAllByRole('cell')
+      .map(({ textContent }) => textContent);
+    expect(amounts.slice(1)).toEqual(['100', '100', '0', '持平']);
+    expect(screen.getByText(/只算 1 日到 25 日/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('對照月份'), {
+      target: { value: '2026-10' },
+    });
+    await waitFor(() =>
+      expect(
+        within(
+          screen.getByRole('table', { name: '電費月份比較' }),
+        ).getAllByText('無資料').length,
+      ).toBeGreaterThan(0),
+    );
+  });
 });
 
 const tariff = (caliber: number | null) => ({

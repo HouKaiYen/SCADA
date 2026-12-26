@@ -9,7 +9,7 @@ import {
   type TariffSettings,
 } from '../api/analysis';
 import { tariffPlansQuery } from '../api/tariff-rates';
-import type { HourUse } from '../model/tariffs';
+import { usesOf } from '../model/tariffs';
 
 type Edit = Partial<
   Pick<TariffSettings, 'billingId' | 'caliber' | 'shownPlanIds'>
@@ -41,13 +41,7 @@ export function useTariff(kind: MeterKind) {
 
   const saved = settings.data;
   const current = { ...saved, ...draft };
-  // 只有功率沒有用量的小時仍保留，用來判斷超約
-  const uses: HourUse[] = usage.data.hours.flatMap(
-    ({ at, usage: value, maxKw }) =>
-      value === null && maxKw === null
-        ? []
-        : [{ time: Date.parse(at), kwh: value ?? 0, kw: maxKw ?? undefined }],
-  );
+  const uses = usesOf(usage.data.hours);
   const plans = rates.data;
   return {
     ready: true as const,
