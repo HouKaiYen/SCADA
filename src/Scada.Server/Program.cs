@@ -77,6 +77,7 @@ if (builder.Configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath
 builder.Services.AddScadaControllers();
 builder.Services.AddSignalR();
 builder.Services.AddMemoryCache();
+builder.Services.AddWebFileCompression();
 // 背景服務依註冊順序啟動：資料庫遷移須最先，其後各模組的背景服務才能使用資料表。
 builder.Services.AddHostedService<DatabaseStartup>();
 builder.Services.AddRealtime();
@@ -114,6 +115,7 @@ StaticFileOptions webFiles = new()
     OnPrepareResponse = file => file.Context.Response.Headers.CacheControl =
         file.Context.Request.Path.StartsWithSegments("/assets") ? "public, max-age=31536000, immutable" : "no-cache"
 };
+app.UseWebFileCompression();
 app.UseStaticFiles(webFiles);
 app.UseAuthentication();
 app.UseMiddleware<VisitorMiddleware>();
