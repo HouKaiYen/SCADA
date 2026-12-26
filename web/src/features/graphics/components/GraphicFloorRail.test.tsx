@@ -1,0 +1,91 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { SitePage } from '@/features/site';
+import { GraphicFloorRail } from './GraphicBoard';
+
+// 清單由下到上：畫面上由上而下為 3F、2F、1F
+const pages = ['1F', '2F', '3F'].map(
+  (name) => ({ id: name, name, planId: null }) as unknown as SitePage,
+);
+const scrollIntoView = vi.fn();
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['performance'] });
+  Element.prototype.scrollIntoView = scrollIntoView;
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  scrollIntoView.mockClear();
+});
+
+function Rail({ initial }: { initial: string }) {
+  const [selected, setSelected] = useState(initial);
+  return (
+    <GraphicFloorRail
+      pages={pages}
+      selectedId={selected}
+      onSelect={({ id }) => setSelected(id)}
+    />
+  );
+}
+
+const rail = () => screen.getByRole('navigation', { name: '頁面' });
+const current = () => screen.getByRole('button', { pressed: true }).textContent;
+/** 隔一段時間再滾一格；傳回 false 表示已攔下網頁本身的捲動。 */
+function roll(deltaY: number, options: WheelEventInit = {}, after = 1000) {
+  vi.advanceTimersByTime(after);
+  return fireEvent.wheel(rail(), { deltaY, ...options });
+}
+
+it('在頁面清單上滾一格換一頁，方向與清單排列相同', () => {
+  render(<Rail initial="3F" />);
+  expect(roll(100)).toBe(false);
+  expect(current()).toBe('2F');
+  roll(100);
+  expect(current()).toBe('1F');
+  roll(-100);
+  expect(current()).toBe('2F');
+  expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+});
+
+it('到清單頭尾就停住，不繞回另一端', () => {
+  render(<Rail initial="1F" />);
+  expect(roll(100)).toBe(false);
+  expect(current()).toBe('1F');
+});
+
+it('觸控板的連續小幅捲動累積到一格才換頁，不會一次跳過多頁', () => {
+  render(<Rail initial="3F" />);
+  roll(20);
+  expect(current()).toBe('3F');
+  for (let index = 0; index < 6; index += 1) roll(20, {}, 10);
+  expect(current()).toBe('2F');
+});
+
+it('以行為單位回報的滾輪也是一格換一頁', () => {
+  render(<Rail initial="3F" />);
+  roll(3, { deltaMode: 1 });
+  expect(current()).toBe('2F');
+});
+
+it('按住 Ctrl 縮放網頁或左右捲動時不換頁', () => {
+  render(<Rail initial="3F" />);
+  expect(roll(100, { ctrlKey: true })).toBe(true);
+  expect(roll(10, { deltaX: 100 })).toBe(true);
+  expect(current()).toBe('3F');
+});
+
+it('窄螢幕的頁面橫向排列時，滾輪維持捲動網頁', () => {
+  vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(
+    function (this: HTMLElement) {
+      return this.textContent === '3F' ? 0 : 80;
+    },
+  );
+  render(<Rail initial="3F" />);
+  expect(roll(100)).toBe(true);
+  expect(current()).toBe('3F');
+});

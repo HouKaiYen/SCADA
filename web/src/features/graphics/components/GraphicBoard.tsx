@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import {
   StatusMarker,
   iconMarker,
@@ -7,6 +7,7 @@ import {
   type IconState,
 } from '@/shared/floor-plan';
 import type { SitePage } from '@/features/site';
+import { useWheelPaging } from '../hooks/use-wheel-paging';
 import './graphics.css';
 
 export type LegendItem = {
@@ -32,11 +33,23 @@ export function GraphicFloorRail({
   /** 他人正在編輯的頁面與編輯者 */
   holders?: Readonly<Record<string, string>>;
 }) {
+  const rail = useRef<HTMLElement>(null);
+  // 畫面由上到下的順序
+  const ordered = [...pages].reverse();
+  useWheelPaging(rail, (direction) => {
+    const index = ordered.findIndex(({ id }) => id === selectedId) + direction;
+    const next = ordered[index];
+    if (!next) return;
+    onSelect(next);
+    // 頁面多到清單需要捲動時，讓選到的頁面保持看得見
+    const buttons = rail.current?.querySelectorAll('button');
+    buttons?.item(index).scrollIntoView({ block: 'nearest' });
+  });
   return (
-    <nav className="graphic-floor-rail" aria-label="頁面">
-      <h2>頁面</h2>
+    <nav className="graphic-floor-rail" aria-label="頁面" ref={rail}>
+      <h2 title="在這裡滾動滑鼠滾輪可切換頁面">頁面</h2>
       <ul>
-        {[...pages].reverse().map((item) => (
+        {ordered.map((item) => (
           <li key={item.id}>
             <button
               type="button"
