@@ -2,8 +2,6 @@ using System.Globalization;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Scada.Server.Database;
 using Scada.Server.Modules.Accounts;
 
 namespace Scada.Server.Modules.Audit;
@@ -15,8 +13,7 @@ namespace Scada.Server.Modules.Audit;
 [Controller]
 [Authorize]
 [Route("api/exports")]
-internal sealed partial class ExportsController(ScadaDbContext database, TimeProvider clock, ILogger<ExportsController> logger)
-    : ControllerBase
+internal sealed class ExportsController(ExportAudit audit, TimeProvider clock) : ControllerBase
 {
     private const string Operation = "record.export";
     private const int MaxRows = 100_000;
@@ -63,26 +60,15 @@ internal sealed partial class ExportsController(ScadaDbContext database, TimePro
         }
 
         // 不交給中介層記錄：那裡寫入失敗只記錄日誌，這裡必須讓畫面知道沒有記成。
-        database.Add(new AuditEvent(Guid.NewGuid(), clock.GetUtcNow(),
+        AuditEvent entry = new(Guid.NewGuid(), clock.GetUtcNow(),
             AuditRequestDetails.ChooseActor(null, User.Identity?.Name), Operation, code, StatusCodes.Status204NoContent,
             AuditRequestDetails.SourceIpOf(HttpContext),
             AuditRequestDetails.LimitUserAgent(Request.Headers.UserAgent.ToString()))
         {
             TargetName = string.Create(CultureInfo.InvariantCulture, $"{content.Name}、{formatName}、{rows} 筆"),
-        });
-        try
-        {
-            await database.SaveChangesAsync(token);
-        }
-        catch (DbUpdateException error)
-        {
-            LogRecordFailed(logger, error);
-            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
-        }
-
-        return Results.NoContent();
+        };
+        return await audit.TryRecordAsync(entry, token)
+            ? Results.NoContent()
+            : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
     }
-
-    [LoggerMessage(Level = LogLevel.Error, Message = "Could not record an export; the export was refused.")]
-    private static partial void LogRecordFailed(ILogger logger, Exception error);
 }

@@ -6,6 +6,7 @@ internal static class AuditModule
     {
         services.AddScoped<AuditStore>();
         services.AddScoped<AuditTargetNames>();
+        services.AddScoped<ExportAudit>();
         services.AddSingleton<IAuditLog, AuditLog>();
     }
 }
