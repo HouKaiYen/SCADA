@@ -154,6 +154,31 @@ it('電價分析使用計費表本月用量與需量卸載的契約容量，缺�
   expect(screen.queryByText(/天數比例/)).toBeNull();
 });
 
+it.each([
+  [true, 1],
+  [false, 0],
+])(
+  '沒有契約容量時只對工程人員說明填寫位置（工程區 %s）',
+  async (engineering, count) => {
+    server.use(
+      subjects,
+      ratePlans(),
+      http.get('*/api/tariff-settings/electric', () =>
+        HttpResponse.json(tariff(null)),
+      ),
+      http.get('*/api/billing-usages/electric', () =>
+        HttpResponse.json(billing),
+      ),
+      http.get('*/api/energy/demand-shedding/settings', () =>
+        HttpResponse.json({ revision: 1, contractKw: null, stages: [] }),
+      ),
+    );
+    open({ view: 'cost', engineering });
+    expect(await screen.findByText(/沒有契約容量/)).toBeTruthy();
+    expect(screen.queryAllByText(/不必啟用卸載/)).toHaveLength(count);
+  },
+);
+
 it('工程區儲存水表口徑', async () => {
   server.use(
     subjects,

@@ -160,7 +160,19 @@ const pages: Record<
   'engineering-setup': { title: '工程建置流程', element: <EngineeringSetup /> },
   license: { title: '軟體授權', element: <LicensePage /> },
   'config-versions': { title: '設定版本', element: <ConfigVersionsPage /> },
-  'tariff-rates': { title: '費率', element: <TariffRatesPage /> },
+  // 費率原本獨立一頁，已移到能源管理
+  'legacy-tariffs': {
+    title: '費率',
+    element: <Navigate to="/engineering/graphics/energy/tariffs" replace />,
+  },
+  'tariff-rates': {
+    title: '能源管理費率',
+    element: (
+      <BackToGraphics>
+        <TariffRatesPage />
+      </BackToGraphics>
+    ),
+  },
   'device-templates': {
     title: '設備設定檔編輯器',
     element: <DeviceFileEditor />,

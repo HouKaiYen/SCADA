@@ -117,7 +117,6 @@ export function WorkspaceLayout({
                   engineering &&
                   path !== '/engineering/license' &&
                   path !== '/engineering/versions' &&
-                  path !== '/engineering/tariffs' &&
                   path !== '/engineering/device-files'
                     ? 'page'
                     : undefined
@@ -144,16 +143,6 @@ export function WorkspaceLayout({
                 }
               >
                 設定版本
-              </Link>
-            )}
-            {canEngineer && (
-              <Link
-                to="/engineering/tariffs"
-                aria-current={
-                  path === '/engineering/tariffs' ? 'page' : undefined
-                }
-              >
-                費率
               </Link>
             )}
             {canEngineer && (

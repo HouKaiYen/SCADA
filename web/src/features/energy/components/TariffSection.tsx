@@ -102,6 +102,8 @@ export function TariffSection({
         {contractKw === undefined && (
           <p className="analysis__warn">
             沒有契約容量，依容量計收的基本電費與超約附加未計入，無法比較哪個方案最省。
+            {engineering &&
+              '請到上方「卡片」，在下面的「需量卸載」填寫契約容量並儲存，不必啟用卸載。'}
           </p>
         )}
         <UsageNotes tariff={tariff} />

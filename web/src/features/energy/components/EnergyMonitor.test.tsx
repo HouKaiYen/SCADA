@@ -112,6 +112,8 @@ it('操作員看到伺服器的水表與讀值，推送後數值跟著更新', a
   const { hub, emit } = open();
   expect(await screen.findByText('總水表')).toBeTruthy();
   expect(screen.getByText('12.0')).toBeTruthy();
+  expect(screen.getByRole('link', { name: '水表' })).toBeTruthy();
+  expect(screen.queryByRole('link', { name: '費率' })).toBeNull();
   await waitFor(() =>
     expect(hub.invoke).toHaveBeenCalledWith('SubscribeScreen', 'energy:water'),
   );

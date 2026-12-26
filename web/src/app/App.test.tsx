@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -39,13 +40,14 @@ vi.stubGlobal(
 );
 
 let signedIn = true;
+let canEngineer = false;
 const server = setupServer(
   http.get('*/api/sessions/current', () =>
     signedIn
       ? HttpResponse.json({
           username: 'op',
           control: false,
-          import: false,
+          import: canEngineer,
           expiresInSeconds: 3600,
         })
       : new HttpResponse(null, { status: 401 }),
@@ -60,7 +62,11 @@ const server = setupServer(
 // 第一次載入整個應用程式的轉譯較久
 vi.setConfig({ testTimeout: 30_000 });
 beforeAll(() => server.listen());
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  server.resetHandlers();
+  canEngineer = false;
+});
 afterAll(() => server.close());
 
 async function open(path: string) {
@@ -95,4 +101,36 @@ it('仍使用初始密碼的頁面可稍後再說回到預設頁', async () => {
 
   fireEvent.click(await screen.findByRole('button', { name: /稍後再換|取消/ }));
   await waitFor(() => expect(window.location.pathname).toBe('/monitoring'));
+});
+
+it('原費率網址轉到工程區能源管理，頁首不另列費率', async () => {
+  signedIn = true;
+  canEngineer = true;
+  // 進入工程區前先載入案場配置、通訊設定與設備
+  server.use(
+    http.get('*/api/site/configuration', () =>
+      HttpResponse.json({
+        revision: 1,
+        plans: [],
+        pages: [],
+        subsystems: [{ id: 'energy', enabled: true, pageIds: [] }],
+      }),
+    ),
+    ...[
+      'acquisition/connections',
+      'acquisition/bacnet-devices',
+      'equipment',
+      'meters',
+    ].map((path) => http.get(`*/api/${path}`, () => HttpResponse.json([]))),
+  );
+  await open('/engineering/tariffs');
+
+  const header = await screen.findByRole('navigation', { name: '工作區導覽' });
+  expect(within(header).getByRole('link', { name: '設定版本' })).toBeTruthy();
+  expect(within(header).queryByRole('link', { name: '費率' })).toBeNull();
+  await waitFor(() =>
+    expect(window.location.pathname).toBe(
+      '/engineering/graphics/energy/tariffs',
+    ),
+  );
 });

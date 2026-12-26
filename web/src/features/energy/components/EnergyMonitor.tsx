@@ -88,7 +88,7 @@ function Monitor({
   return (
     <div className="energy">
       <div className="energy__toolbar">
-        <EnergyPages base="/monitoring/subsystems/energy" current={kind} />
+        <EnergyPages current={kind} />
         {view === 'cards' && <span>點卡片查看歷史趨勢</span>}
       </div>
       <AnalysisViews kind={kind} current={view} onChange={setView} />

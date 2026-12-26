@@ -80,7 +80,7 @@ export function WaterTariffSection({
         </div>
         <p className="analysis__warn">
           內建費率取自台灣自來水公司 2026/03/04 與臺北自來水事業處 2016/03/01
-          起的公告；污水下水道使用費與水源保育費依所在地不同，請在「費率」頁確認。基本費以整月計。
+          起的公告；污水下水道使用費與水源保育費依所在地不同，請工程人員在能源管理的「費率」確認。基本費以整月計。
         </p>
         <UsageNotes tariff={tariff} />
       </section>

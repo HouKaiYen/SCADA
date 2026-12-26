@@ -10,6 +10,7 @@ import {
 } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
+import { MemoryRouter } from 'react-router';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { builtPlans, builtVersion } from '../model/rate-fixtures';
 import { TariffRatesPage } from './TariffRatesPage';
@@ -43,7 +44,9 @@ function open(plans = withTwoVersions) {
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <TariffRatesPage />
+      <MemoryRouter>
+        <TariffRatesPage />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -166,4 +169,16 @@ it('確認後刪除版本；只剩一個版本時不能刪除', async () => {
       name: '刪除 2000/01/01 版本',
     }).disabled,
   ).toBe(true);
+});
+
+it('是能源管理電表、水表之後的分頁', async () => {
+  open();
+  const pages = await screen.findByRole('navigation', { name: '能源管理頁面' });
+  const links = within(pages).getAllByRole('link');
+  expect(links.map(({ textContent }) => textContent)).toEqual([
+    '電表',
+    '水表',
+    '費率',
+  ]);
+  expect(links[2].getAttribute('aria-current')).toBe('page');
 });

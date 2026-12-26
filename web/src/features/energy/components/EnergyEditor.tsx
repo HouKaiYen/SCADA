@@ -119,7 +119,7 @@ function Editor({
     return (
       <div className="energy">
         <div className="energy__toolbar">
-          <EnergyPages base="/engineering/graphics/energy" current={kind} />
+          <EnergyPages engineering current={kind} />
         </div>
         <AnalysisViews kind={kind} current={view} onChange={setView} />
         <EnergyAnalysis
@@ -143,7 +143,7 @@ function Editor({
       >
         <div className="energy__toolbar">
           <EnergyPages
-            base="/engineering/graphics/energy"
+            engineering
             current={kind}
             onLeave={() =>
               !dirty || window.confirm('有未儲存的變更，要放棄並切換頁面嗎？')
