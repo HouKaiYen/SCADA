@@ -189,11 +189,11 @@ export function WorkspaceLayout({
                 className="page-bar__menu"
                 aria-expanded={!menu.collapsed}
                 aria-controls={monitoringMenuId}
+                aria-label="選單"
                 title={menu.collapsed ? '展開選單' : '收合選單'}
                 onClick={menu.toggle}
               >
                 <span aria-hidden="true">☰</span>
-                選單
               </button>
             )}
             <ol>
@@ -230,8 +230,8 @@ export function WorkspaceLayout({
         </header>
         {showsAlarmNotice(path) && <AlarmMonitor />}
         <div className="workspace-body">
-          {hasMonitoringMenu && !menu.collapsed && (
-            <MonitoringNavigation path={path} />
+          {hasMonitoringMenu && (
+            <MonitoringNavigation path={path} collapsed={menu.collapsed} />
           )}
           <main className="content">
             <PageBarSlotContext.Provider value={pageBarSlot}>

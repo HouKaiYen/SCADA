@@ -20,7 +20,13 @@ const monitoringLinks = [
 ];
 
 /** 監控區左側的直向選單；項目再多也只往下排。 */
-export function MonitoringNavigation({ path }: { path: string }) {
+export function MonitoringNavigation({
+  path,
+  collapsed,
+}: {
+  path: string;
+  collapsed: boolean;
+}) {
   // 案場配置載入或儲存後重新顯示；順序與啟用狀態由伺服器的案場配置決定
   const { data: site } = useQuery(siteQuery);
   const { data: session } = useQuery(sessionQuery);
@@ -35,6 +41,8 @@ export function MonitoringNavigation({ path }: { path: string }) {
       id={monitoringMenuId}
       className="monitoring-menu"
       aria-label="監控導覽"
+      // 收合時保留在畫面結構裡，才能播放滑動效果
+      inert={collapsed}
     >
       <div className="monitoring-menu__list">
         <section aria-labelledby="monitoring-subsystems">

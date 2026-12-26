@@ -111,17 +111,20 @@ it('監控選單在頁首以外，列出全部子系統並標示目前頁面', (
 });
 
 it('可收合選單，換頁後維持收合，再按一次展開', () => {
+  // 收合時保留元素才能播放滑動效果，但不能被點到或以 Tab 移入
+  const usable = () => !menu()!.hasAttribute('inert');
   open('/monitoring/subsystems/energy');
   expect(toggle().getAttribute('aria-expanded')).toBe('true');
+  expect(usable()).toBe(true);
   fireEvent.click(toggle());
-  expect(menu()).toBeNull();
+  expect(usable()).toBe(false);
   expect(toggle().getAttribute('aria-expanded')).toBe('false');
 
   cleanup();
   open('/monitoring/alarms');
-  expect(menu()).toBeNull();
+  expect(usable()).toBe(false);
   fireEvent.click(toggle());
-  expect(menu()).toBeTruthy();
+  expect(usable()).toBe(true);
 });
 
 it('監控總覽已列出子系統，不顯示選單', () => {

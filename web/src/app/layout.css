@@ -69,7 +69,9 @@ html {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-18);
-  padding: var(--space-4) clamp(14px, 4vw, 38px);
+  position: relative;
+  /* 左側固定留給選單鈕，有沒有選單的頁面，位置文字都從同一點開始 */
+  padding: var(--space-4) clamp(14px, 4vw, 38px) var(--space-4) 38px;
   border-bottom: 1px solid var(--color-divider);
   background: var(--color-gray-18);
 }
@@ -117,14 +119,42 @@ html {
   flex: none;
   width: 140px;
   box-sizing: border-box;
+  /* 不用 hidden：會讓裡面的清單無法固定在頁首下方 */
+  overflow: clip;
   border-right: 1px solid var(--color-divider);
   background: var(--color-gray-18);
+}
+.monitoring-menu[inert] {
+  width: 0;
+  border-right-width: 0;
+  visibility: hidden;
+}
+.monitoring-menu[inert] .monitoring-menu__list {
+  opacity: 0;
+  transform: translateX(-32px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .monitoring-menu {
+    transition:
+      width 220ms ease-out,
+      grid-template-rows 220ms ease-out,
+      border-width 220ms ease-out,
+      visibility 220ms;
+  }
+  .monitoring-menu__list {
+    transition:
+      opacity 180ms ease-out,
+      transform 220ms ease-out,
+      padding 220ms ease-out;
+  }
 }
 .monitoring-menu__list {
   position: sticky;
   top: var(--header-height);
   display: grid;
   gap: var(--space-10);
+  /* 收合途中文字不重新折行 */
+  width: 139px;
   box-sizing: border-box;
   max-height: calc(100dvh - var(--header-height));
   overflow-y: auto;
@@ -149,13 +179,14 @@ html {
   color: var(--color-text-muted);
 }
 .page-bar__menu {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-6);
+  position: absolute;
+  top: 6px;
+  left: 5px;
+  display: grid;
+  place-items: center;
+  width: 28px;
   min-height: 28px;
-  padding: 0 var(--space-10);
-  font-size: var(--font-size-880);
+  padding: 0;
 }
 .workspace-nav a,
 .monitoring-menu a {
@@ -275,15 +306,29 @@ html {
   .workspace-body > .content {
     flex: 1;
   }
-  .monitoring-menu {
+  .monitoring-menu,
+  .monitoring-menu[inert] {
+    display: grid;
+    grid-template-rows: 1fr;
     width: 100%;
     border-right: 0;
     border-bottom: 1px solid var(--color-divider);
   }
+  .monitoring-menu[inert] {
+    grid-template-rows: 0fr;
+    border-bottom-width: 0;
+  }
+  .monitoring-menu[inert] .monitoring-menu__list {
+    padding-block: 0;
+    transform: translateY(-12px);
+  }
   .monitoring-menu__list {
     position: static;
     gap: var(--space-4);
+    width: auto;
+    min-height: 0;
     max-height: none;
+    overflow: hidden;
     padding: var(--space-4) clamp(14px, 4vw, 38px);
   }
   .monitoring-menu section {
