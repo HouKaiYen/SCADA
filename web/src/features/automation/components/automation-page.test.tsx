@@ -257,7 +257,9 @@ describe('連動頁', () => {
     fireEvent.click(master);
     expect(await screen.findByText(/已暫停所有連動/)).toBeTruthy();
     expect(sent).toEqual([{ paused: true }]);
-    expect(await screen.findByText('連動總開關：全部暫停')).toBeTruthy();
+    // 規則清單的狀態也會顯示「全部暫停」，這裡只看總開關
+    await vi.waitFor(() => expect(master.textContent).toBe('全部暫停'));
+    expect(master.getAttribute('aria-checked')).toBe('false');
     expect(screen.getByText(/暫停期間所有規則都不執行/)).toBeTruthy();
   });
 

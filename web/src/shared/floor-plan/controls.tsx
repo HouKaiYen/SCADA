@@ -1,41 +1,6 @@
 import type { ReactNode } from 'react';
-import { EquipmentIcon } from '@/shared/ui';
+import { EquipmentIcon, Switch } from '@/shared/ui';
 import type { FeedbackStatus } from './command-feedback';
-
-export function ControlSwitch({
-  label,
-  on,
-  onToggle,
-  onText = '開啟',
-  offText = '關閉',
-  disabled,
-  text,
-}: {
-  /** 無障礙名稱，需指明控制對象 */
-  label: string;
-  on: boolean;
-  onToggle: () => void;
-  onText?: string;
-  offText?: string;
-  disabled?: boolean;
-  /** 取代開啟或關閉文字，例如警報開關狀態未知 */
-  text?: string;
-}) {
-  return (
-    <button
-      type="button"
-      className="device-control-switch"
-      role="switch"
-      aria-label={label}
-      aria-checked={on}
-      disabled={disabled}
-      onClick={onToggle}
-    >
-      <EquipmentIcon kind="switch" state={on ? 'on' : 'off'} />
-      {text ?? (on ? onText : offText)}
-    </button>
-  );
-}
 
 /** 按鈕式控制：只送出開，例如燈控模式、復歸。 */
 export function ControlButton({
@@ -146,7 +111,7 @@ export function CommandSwitch({
 }) {
   return (
     <div className="device-control">
-      <ControlSwitch
+      <Switch
         label={code ? `${label} ${code}` : label}
         on={command}
         onToggle={onToggle}

@@ -1,3 +1,4 @@
+import { Switch } from '@/shared/ui';
 /** 連動總開關與寫入結果提示。 */
 export function MasterSwitch({
   state,
@@ -19,16 +20,17 @@ export function MasterSwitch({
       {!state.data ? (
         <span>連動總開關：{state.isError ? '無法讀取' : '讀取中'}</span>
       ) : canToggle ? (
-        <label>
-          <input
-            type="checkbox"
-            role="switch"
-            checked={!paused}
+        <>
+          <strong>連動總開關</strong>
+          <Switch
+            label="連動總開關"
+            on={!paused}
+            onText="運作中"
+            offText="全部暫停"
             disabled={busy}
-            onChange={(event) => onPause(!event.target.checked)}
+            onToggle={() => onPause(!paused)}
           />
-          連動總開關：{paused ? '全部暫停' : '運作中'}
-        </label>
+        </>
       ) : (
         <span>連動總開關：{paused ? '全部暫停' : '運作中'}</span>
       )}

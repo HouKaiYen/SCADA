@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EquipmentIcon } from '@/shared/ui';
+import { Switch } from '@/shared/ui';
 
 const circuits = [
   {
@@ -166,30 +166,21 @@ export function LightingCircuitPreview() {
                   <strong>{name}</strong>
                   <small>{id}</small>
                 </div>
-                <button
-                  type="button"
-                  className="lighting-preview__toggle"
-                  role="switch"
-                  aria-checked={enabled[id]}
-                  aria-label={name}
+                <Switch
+                  label={name}
+                  on={enabled[id]}
                   onFocus={(event) => {
                     if (event.currentTarget.matches(':focus-visible'))
                       setFocused(id);
                   }}
                   onBlur={() => setFocused(undefined)}
-                  onClick={() =>
+                  onToggle={() =>
                     setEnabled((current) => ({
                       ...current,
                       [id]: !current[id],
                     }))
                   }
-                >
-                  <EquipmentIcon
-                    kind="switch"
-                    state={enabled[id] ? 'on' : 'off'}
-                  />
-                  <span>{enabled[id] ? '開啟' : '關閉'}</span>
-                </button>
+                />
               </div>
             ))}
           </div>

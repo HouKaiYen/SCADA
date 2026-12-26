@@ -333,7 +333,7 @@
     color: var(--color-red-614);
   }
 
-  .lighting-preview__toggle {
+  .lighting-preview__switch-row .switch {
     justify-self: end;
   }
 
@@ -348,20 +348,6 @@
   .lighting-preview__dimmer--steps {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-.lighting-preview__toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-6);
-  padding: 0 5px;
-  border-color: transparent;
-  white-space: nowrap;
-}
-
-.lighting-preview__toggle .equipment-icon {
-  width: 40px;
-  height: 40px;
 }
 
 .lighting-preview__controlled {

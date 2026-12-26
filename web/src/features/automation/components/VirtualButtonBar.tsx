@@ -8,6 +8,7 @@ import {
   type PressResult,
   type VirtualButton,
 } from '@/features/virtual-buttons';
+import { Switch } from '@/shared/ui';
 
 type Place = { subsystemId: string; pageId: string };
 
@@ -57,24 +58,32 @@ function ButtonBar({
   );
   const result = press.data;
 
-  const render = (button: VirtualButton) => (
-    <button
-      key={button.id}
-      type="button"
-      className="virtual-button"
-      data-kind={button.kind}
-      aria-pressed={button.kind === 'switch' ? !!button.state : undefined}
-      disabled={!canControl || !button.canPress || press.isPending}
-      onClick={() => press.mutate(button)}
-    >
-      {button.kind === 'switch' && (
-        <span className="virtual-button__state">
-          {button.state ? '開' : '關'}
-        </span>
-      )}
-      {button.name}
-    </button>
-  );
+  const render = (button: VirtualButton) => {
+    const disabled = !canControl || !button.canPress || press.isPending;
+    return button.kind === 'switch' ? (
+      <span key={button.id} className="virtual-switch">
+        {button.name}
+        <Switch
+          label={button.name}
+          on={!!button.state}
+          onText="開"
+          offText="關"
+          disabled={disabled}
+          onToggle={() => press.mutate(button)}
+        />
+      </span>
+    ) : (
+      <button
+        key={button.id}
+        type="button"
+        className="virtual-button"
+        disabled={disabled}
+        onClick={() => press.mutate(button)}
+      >
+        {button.name}
+      </button>
+    );
+  };
 
   return (
     <div className="virtual-buttons" role="group" aria-label="虛擬按鍵">

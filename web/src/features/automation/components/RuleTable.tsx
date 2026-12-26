@@ -2,6 +2,7 @@ import {
   targetValid,
   type ControlTargetCatalog,
 } from '@/features/control-targets';
+import { Switch } from '@/shared/ui';
 import { describe, groupOfKind } from '../model/rule-catalog';
 import type { RuleGraph } from '../model/rule-graph';
 import { hasUnpublished, type AutomationRule } from '../model/rule';
@@ -88,15 +89,14 @@ export function RuleTable({
                 {!item.published ? (
                   <small title="發布後才能啟用">—</small>
                 ) : canToggle ? (
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    aria-label={`啟用「${item.name}」`}
-                    checked={item.enabled}
+                  <Switch
+                    small
+                    label={`啟用「${item.name}」`}
+                    on={item.enabled}
+                    onText="開"
+                    offText="關"
                     disabled={busy}
-                    onChange={(event) =>
-                      onEnabledChange(item, event.target.checked)
-                    }
+                    onToggle={() => onEnabledChange(item, !item.enabled)}
                   />
                 ) : (
                   <small>{item.enabled ? '啟用' : '停用'}</small>

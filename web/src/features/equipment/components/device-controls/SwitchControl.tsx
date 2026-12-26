@@ -1,4 +1,4 @@
-import { ControlSwitch } from '@/shared/floor-plan';
+import { Switch } from '@/shared/ui';
 import { rangeLabel, type Point } from '@/features/equipment/model/equipment';
 import type { ControlContext } from './control-context';
 
@@ -14,7 +14,7 @@ export function SwitchControl({
   const command = commands.isSwitchedOn(point);
   const feedback = points.find((item) => item.id === point.feedbackPointId);
   const control = (
-    <ControlSwitch
+    <Switch
       label={`${point.pointName || '（未命名）'} ${rangeLabel(point, data)}`}
       on={command}
       onToggle={() => commands.sendSwitch(point, !command)}

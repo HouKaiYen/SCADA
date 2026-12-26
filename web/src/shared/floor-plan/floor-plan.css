@@ -355,14 +355,6 @@
   gap: var(--space-4) var(--space-8);
 }
 
-.device-control-switch {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-6);
-  padding-inline: var(--space-6);
-}
-
 .device-control-button {
   display: inline-flex;
   align-items: center;
@@ -378,11 +370,6 @@
 .device-control-select {
   min-height: 32px;
   max-width: 100%;
-}
-
-.device-control-switch .equipment-icon {
-  width: 30px;
-  height: 30px;
 }
 
 .device-control__feedback {

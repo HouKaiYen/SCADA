@@ -1,4 +1,5 @@
-import { ControlSelect, ControlSwitch } from '@/shared/floor-plan';
+import { ControlSelect } from '@/shared/floor-plan';
+import { Switch } from '@/shared/ui';
 import type { CodeControl } from '@/features/equipment/model/code-control';
 import { rangeLabel, type Point } from '@/features/equipment/model/equipment';
 import { CodeFeedback } from './ControlFeedback';
@@ -37,7 +38,7 @@ export function CodePointControl({
     const on = command === control.on.code;
     return (
       <div className="device-control">
-        <ControlSwitch
+        <Switch
           label={`${label} ${code}`}
           on={on}
           onToggle={() => commands.sendSwitch(point, !on)}

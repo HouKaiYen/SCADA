@@ -3,6 +3,7 @@ import {
   valueText,
   type ControlTargetCatalog,
 } from '@/features/control-targets';
+import { Switch } from '@/shared/ui';
 import type { Schedule } from '../api/schedule-api';
 import type { ScheduleTarget } from '../model/schedule';
 import { scheduleText, targetLabel } from '../model/schedule-text';
@@ -80,15 +81,14 @@ export function ScheduleTable({
             <tr key={item.id} data-selected={item.id === selected || undefined}>
               <td>
                 {item.published ? (
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    aria-label={`啟用「${item.name}」`}
-                    checked={item.enabled}
+                  <Switch
+                    small
+                    label={`啟用「${item.name}」`}
+                    on={item.enabled}
+                    onText="開"
+                    offText="關"
                     disabled={busy || !rightsOf(item).publish}
-                    onChange={(event) =>
-                      onEnabledChange(item, event.target.checked)
-                    }
+                    onToggle={() => onEnabledChange(item, !item.enabled)}
                   />
                 ) : (
                   <small title="發布後才能啟用">—</small>

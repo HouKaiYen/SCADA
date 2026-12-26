@@ -6,7 +6,6 @@ export {
   CommandSwitch,
   ControlButton,
   ControlSelect,
-  ControlSwitch,
   SetpointControl,
   SetpointInput,
 } from './controls';

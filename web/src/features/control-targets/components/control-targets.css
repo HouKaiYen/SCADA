@@ -149,51 +149,6 @@
 .rule-days input {
   min-height: 0 !important;
 }
-.automation input[role='switch'] {
-  appearance: none;
-  position: relative;
-  width: 34px;
-  height: 18px;
-  margin: 0;
-  border-radius: var(--radius-pill);
-  background: var(--color-slate-210);
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.automation input[role='switch']::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--color-white);
-  transition: translate 0.15s;
-}
-.automation input[role='switch']:checked {
-  background: var(--color-green-631);
-}
-.automation input[role='switch']:checked::after {
-  translate: 16px 0;
-}
-.automation input[role='switch']:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-.automation input[role='switch']:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-.automation input[role='switch'] {
-  flex: none;
-  width: 34px !important;
-  height: 18px !important;
-  min-width: 0 !important;
-  min-height: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-}
 @media (max-width: 600px) {
   .automation__table thead {
     display: none;

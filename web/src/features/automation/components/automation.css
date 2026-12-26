@@ -697,12 +697,6 @@
   border-color: var(--color-amber-316);
   background: var(--color-amber-49);
 }
-.automation__master label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-6);
-  font-weight: 700;
-}
 .automation__master small {
   color: var(--color-amber-729);
 }
@@ -780,16 +774,10 @@
   gap: var(--space-6);
   min-height: 34px;
 }
-.virtual-button[aria-pressed='true'] {
-  border-color: var(--color-primary);
-  background: var(--color-primary-bg);
-  color: var(--color-primary-strong);
-}
-.virtual-button__state {
-  padding: 0 var(--space-6);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-sunken);
-  font-size: var(--font-size-800);
+.virtual-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
 }
 .virtual-buttons__result {
   display: flex;

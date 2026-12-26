@@ -1,4 +1,4 @@
-import { ControlSwitch } from '@/shared/floor-plan';
+import { Switch } from '@/shared/ui';
 import { armingStates } from '@/features/equipment/api/equipment-store';
 import { armingText } from '@/features/equipment/model/arming';
 import { rangeLabel, type Point } from '@/features/equipment/model/equipment';
@@ -26,7 +26,7 @@ export function ArmingControl({
   return (
     <div className="device-control">
       {canArm ? (
-        <ControlSwitch
+        <Switch
           label={`${label} ${rangeLabel(point, data)} 警報開關`}
           on={armed}
           onToggle={() => onToggle(!armed)}

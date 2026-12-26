@@ -1,0 +1,21 @@
+.switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  padding-inline: var(--space-6);
+  white-space: nowrap;
+}
+.switch .equipment-icon {
+  width: 30px;
+  height: 30px;
+}
+.switch[data-small] {
+  min-height: 30px;
+  gap: var(--space-4);
+  font-size: var(--font-size-850);
+}
+.switch[data-small] .equipment-icon {
+  width: 22px;
+  height: 22px;
+}

@@ -1,4 +1,4 @@
-import { EquipmentIcon } from '@/shared/ui';
+import { EquipmentIcon, Switch } from '@/shared/ui';
 import type { LightingSwitch } from '../model/lighting';
 
 /** 開關列：名稱、狀態圖示（亮、滅、離線）與開關按鈕；只有狀態的開關不能按。 */
@@ -52,25 +52,16 @@ export function LightingSwitchRow({
           {!online ? '離線' : on ? '亮' : '滅'}
         </span>
       ) : (
-        <button
-          type="button"
-          className="lighting-preview__toggle"
-          role="switch"
-          aria-checked={on}
-          aria-label={`${equipment} ${name}`}
-          disabled={!controllable}
+        <Switch
+          label={`${equipment} ${name}`}
+          on={on}
+          offline={!controllable}
           onFocus={(event) => {
             if (event.currentTarget.matches(':focus-visible')) onFocus?.(id);
           }}
           onBlur={() => onBlur?.()}
-          onClick={() => onToggle(id, !on)}
-        >
-          <EquipmentIcon
-            kind="switch"
-            state={!controllable ? 'offline' : on ? 'on' : 'off'}
-          />
-          <span>{!controllable ? '離線' : on ? '開啟' : '關閉'}</span>
-        </button>
+          onToggle={() => onToggle(id, !on)}
+        />
       )}
     </div>
   );

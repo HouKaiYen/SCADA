@@ -152,3 +152,43 @@ it('無法送出時說明原因', async () => {
   fireEvent.click(pressing);
   await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
 });
+
+it('開關型使用與設備卡片相同的開關，按鈕型仍是按鈕', async () => {
+  const buttons = [
+    button('b1', '空調連動開關', { kind: 'switch', state: 0 }),
+    button('b2', '夜間照明', { kind: 'switch', state: 1 }),
+    button('b3', '全棟全關'),
+  ];
+  const request = open({ canControl: true }, buttons, {
+    name: '空調連動開關',
+    kind: 'switch',
+    value: 1,
+    outcome: 'noRules',
+    rules: [],
+    results: [],
+  });
+  const off = await screen.findByRole('switch', { name: '空調連動開關' });
+  expect(off.getAttribute('aria-checked')).toBe('false');
+  expect(off.textContent).toBe('關');
+  const on = screen.getByRole('switch', { name: '夜間照明' });
+  expect(on.getAttribute('aria-checked')).toBe('true');
+  expect(on.textContent).toBe('開');
+  expect(screen.getByText('空調連動開關')).toBeTruthy();
+  expect(screen.getAllByRole('button')).toHaveLength(1);
+  fireEvent.click(off);
+  await vi.waitFor(() =>
+    expect(
+      request.mock.calls.filter(([input]) => input.method === 'POST'),
+    ).toHaveLength(1),
+  );
+});
+
+it('沒有控制權時開關看得到狀態但不能切換', async () => {
+  open({ canControl: false }, [
+    button('b1', '空調連動開關', { kind: 'switch', state: 1 }),
+  ]);
+  const item = await screen.findByRole<HTMLButtonElement>('switch', {
+    name: '空調連動開關',
+  });
+  expect(item.disabled).toBe(true);
+});
