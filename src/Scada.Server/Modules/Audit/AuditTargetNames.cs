@@ -114,7 +114,8 @@ internal sealed class AuditTargetNames(IEnumerable<IAuditTargetNameSource> sourc
                 return found.TryGetValue((kind, id), out string? name) ? name : Deleted(id, item.SavedName);
             }
 
-            return item.Target is not null && FixedNames.TryGetValue(item.Target, out string? fixedName) ? fixedName : null;
+            // 沒有可查詢的對象時，顯示寫入當時保存的說明（例如匯出的內容、格式與筆數）。
+            return item.Target is not null && FixedNames.TryGetValue(item.Target, out string? fixedName) ? fixedName : item.SavedName;
         })];
     }
 }

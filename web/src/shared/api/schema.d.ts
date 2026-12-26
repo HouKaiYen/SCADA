@@ -3471,6 +3471,48 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/exports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json':
+            null | components['schemas']['ExportsControllerExportRequest'];
+          'text/json':
+            null | components['schemas']['ExportsControllerExportRequest'];
+          'application/*+json':
+            null | components['schemas']['ExportsControllerExportRequest'];
+        };
+      };
+      responses: {
+        /** @description No Content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/health': {
     parameters: {
       query?: never;
@@ -6284,6 +6326,12 @@ export interface components {
       showBesidePlan: boolean;
       alarmTarget?: null | components['schemas']['AlarmTarget'];
       alarmCameras?: null | components['schemas']['AlarmCameras'];
+    };
+    ExportsControllerExportRequest: {
+      content: null | string;
+      format: null | string;
+      /** Format: int32 */
+      rows: null | number | string;
     };
     GraphicsLockClaimRequest: {
       /** @default false */

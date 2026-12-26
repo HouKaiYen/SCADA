@@ -3428,6 +3428,58 @@
         }
       }
     },
+    "/api/exports": {
+      "post": {
+        "tags": [
+          "Exports"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ExportsControllerExportRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ExportsControllerExportRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ExportsControllerExportRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/health": {
       "get": {
         "tags": [
@@ -7671,6 +7723,37 @@
           }
         }
       },
+      "ExportsControllerExportRequest": {
+        "required": [
+          "content",
+          "format",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "format": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rows": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "GraphicsLockClaimRequest": {
         "type": "object",
         "properties": {
@@ -10250,6 +10333,9 @@
     },
     {
       "name": "EquipmentPoint"
+    },
+    {
+      "name": "Exports"
     },
     {
       "name": "GraphicsEditLock"

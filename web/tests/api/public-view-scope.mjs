@@ -287,6 +287,7 @@ async function verifyContent({ url, shared }) {
   assert.equal((await read(`/api/alarms/${openAlarm}`)).playlistPath, null);
   await read(`/api/alarms/${closedAlarm}`, 404);
   await read('/api/alarms?format=csv', 401);
+  assert.equal((await api('/api/exports', undefined, 'POST', { content: 'alarm-history', format: 'csv', rows: 1 })).status, 401);
   await read('/api/alarm-reactions');
   console.log('PASS: always-on-monitoring / 開放子系統發生警報：只顯示開放子系統的警報，不能匯出');
 

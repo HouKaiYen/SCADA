@@ -156,6 +156,7 @@ async function verify({ url, client: database, shared }) {
     await expired(await api(`/api/screens/${page}/snapshot`, idle), '到期時沒有開著畫面的登入直接結束');
     await expired(await api(`/api/points/${pointId}/commands`, operator, 'POST', { kind: 'control', value: 1 }), '控制');
     await expired(await api('/api/alarms?format=csv', operator), '匯出');
+    await expired(await api('/api/exports', operator, 'POST', { content: 'alarm-history', format: 'csv', rows: 1 }), '匯出紀錄');
     assert.equal((await screen.call('SubscribeScreen', page)).error, undefined, '到期後仍可改訂閱畫面');
     assert.ok((await screen.call('SubscribePage', 'demo-fan')).error, '沒有標示的即時介面方法拒絕');
     assert.ok((await engineering.call('SubscribeScreen', diagnostic)).error, '到期的工程人員不能訂閱診斷');
