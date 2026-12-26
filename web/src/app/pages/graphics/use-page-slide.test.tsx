@@ -41,11 +41,11 @@ it('剛開啟時不播放，換到下面的頁面由下往上滑入，換到上�
   const view = render(<Page id="3F" />);
   expect(animate).not.toHaveBeenCalled();
   view.rerender(<Page id="2F" />);
-  expect(starts()).toEqual(['translateY(48px)']);
+  expect(starts()).toEqual(['translateY(140px)']);
   view.rerender(<Page id="2F" />);
   expect(starts()).toHaveLength(1);
   view.rerender(<Page id="3F" />);
-  expect(starts()[1]).toBe('translateY(-48px)');
+  expect(starts()[1]).toBe('translateY(-140px)');
 });
 
 it('系統設定減少動態效果時直接切換', () => {

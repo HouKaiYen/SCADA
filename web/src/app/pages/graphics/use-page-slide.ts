@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import type { SitePage } from '@/features/site';
 
 const timing: KeyframeAnimationOptions = {
-  duration: 240,
+  duration: 170,
   easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)',
 };
 
@@ -25,7 +25,7 @@ export function usePageSlide(pages: readonly SitePage[], pageId: string) {
       return;
     element.animate(
       [
-        { opacity: 0, transform: `translateY(${lower ? 48 : -48}px)` },
+        { opacity: 0.3, transform: `translateY(${lower ? 140 : -140}px)` },
         { opacity: 1, transform: 'none' },
       ],
       timing,

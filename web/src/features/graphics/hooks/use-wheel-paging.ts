@@ -3,7 +3,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 /** 累積多少捲動量算一格；滑鼠滾輪一格約 100，觸控板會拆成許多小段 */
 const stepDistance = 60;
 /** 換頁後暫停的毫秒數，避免一次滑動跳過好幾頁，也讓換頁動畫播完 */
-const pauseMs = 250;
+const pauseMs = 180;
 /** 停頓超過這段毫秒數，才算新的一次滾動 */
 const idleMs = 500;
 const typing = 'input:not([type=checkbox], [type=radio]), textarea, select';
