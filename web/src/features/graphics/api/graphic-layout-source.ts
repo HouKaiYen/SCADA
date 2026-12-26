@@ -57,12 +57,14 @@ function toSettings(body: unknown): GraphicSettings {
 export async function loadPageLayout(
   subsystemId: string,
   pageId: string,
+  signal?: AbortSignal,
   client: Client = api,
 ) {
   return toLayout(
     await send(
       client.GET('/api/subsystem-graphics/{subsystemId}/pages/{pageId}', {
         params: { path: { subsystemId, pageId } },
+        signal,
       }),
     ),
   );
@@ -70,12 +72,14 @@ export async function loadPageLayout(
 
 export async function loadGraphicSettings(
   subsystemId: string,
+  signal?: AbortSignal,
   client: Client = api,
 ) {
   return toSettings(
     await send(
       client.GET('/api/subsystem-graphics/{subsystemId}/settings', {
         params: { path: { subsystemId } },
+        signal,
       }),
     ),
   );

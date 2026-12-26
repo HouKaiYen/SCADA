@@ -5,6 +5,7 @@ import {
   type Equipment,
   type EquipmentData,
   type Point,
+  indexById,
   liveReadings,
   loadEquipmentData,
   multiStates,
@@ -16,6 +17,7 @@ import {
 } from '@/features/equipment';
 import {
   defaultBoard,
+  defaultBoardSubsystem,
   itemKey,
   type BoardItem,
   type PointBoard,
@@ -87,7 +89,7 @@ export function resolveItem(
   const placeOf = (equipment: Equipment) =>
     `${site.subsystemName(equipment.subsystemId)}｜${site.pageName(equipment.pageId)}`;
   if (item.kind === 'equipment') {
-    const equipment = data.equipment.find(({ id }) => id === item.id);
+    const equipment = indexById(data.equipment).get(item.id);
     return (
       equipment && {
         ...base,
@@ -101,8 +103,8 @@ export function resolveItem(
       }
     );
   }
-  const point = data.points.find(({ id }) => id === item.id);
-  const equipment = data.equipment.find(({ id }) => id === point?.equipmentId);
+  const point = indexById(data.points).get(item.id);
+  const equipment = point && indexById(data.equipment).get(point.equipmentId);
   return (
     point &&
     equipment && {
@@ -117,6 +119,16 @@ export function resolveItem(
   );
 }
 
+const isUnsaved = ({ version, sections }: StoredBoard) =>
+  version === 0 && sections.length === 0;
+
+/**
+ * 內容取決於整個子系統的設備，需要各頁的快照：消防尚未儲存過的總表列出受信總機的警報群組，
+ * 成員可能在其他頁。儲存過的總表由伺服器在該頁快照帶出所有格子的內容。
+ */
+export const needsWholeSubsystem = (subsystemId: string, stored: StoredBoard) =>
+  subsystemId === defaultBoardSubsystem && isUnsaved(stored);
+
 /**
  * 尚未儲存過時用預設內容。刪除的點位與設備由伺服器略過；
  * 已解散的群組解析不到，格子照樣保留，只是不顯示。
@@ -124,11 +136,11 @@ export function resolveItem(
 export const boardContent = (
   context: BoardContext,
   subsystemId: string,
-  { version, sections }: StoredBoard,
+  stored: StoredBoard,
 ): PointBoard =>
-  version === 0 && sections.length === 0
+  isUnsaved(stored)
     ? defaultBoard(subsystemId, context.groups, context.rows)
-    : sections;
+    : stored.sections;
 
 /**
  * 一則警報目前是否發生；所在模組離線時無法判斷。

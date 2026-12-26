@@ -2,6 +2,7 @@ import { onIdentityReset } from '@/shared/api';
 import { loadCommunicationData } from '@/features/communication';
 import type { ArmingState } from '../model/arming';
 import type { EquipmentData, Point } from '../model/equipment';
+import { indexById } from '../model/equipment-index';
 import { currentEquipmentState } from './equipment-snapshot';
 import { stageEquipmentSync } from './equipment-sync';
 import { clearLegacyColorTemp, withLegacyColorTemp } from './legacy-color-temp';
@@ -45,10 +46,10 @@ export const disabledPoints: Record<string, true> = {};
 export function pointOnline(point: Point, data: EquipmentData) {
   if (offlinePoints[point.id]) return false;
   if (data.modules.length === 0) return true;
-  const moduleId = data.addresses.find(
-    ({ id }) => id === point.addressId,
-  )?.moduleId;
-  return data.modules.find(({ id }) => id === moduleId)?.online ?? false;
+  const address = indexById(data.addresses).get(point.addressId);
+  return (
+    (address && indexById(data.modules).get(address.moduleId))?.online ?? false
+  );
 }
 
 /** 各警報開關目前的伺服器狀態，由監控畫面快照寫入。 */
@@ -94,6 +95,50 @@ export function applyReadings(
   readingVersions.clear();
   for (const [id, version] of Object.entries(versions))
     readingVersions.set(id, version);
+}
+
+/** 一頁快照中的點位與它們的讀值、開關狀態。 */
+type SnapshotReadings = {
+  readonly points: readonly Point[];
+  readonly readings: Readonly<Record<string, number | string>>;
+  readonly offline: readonly string[];
+  readonly disabled: readonly string[];
+  readonly versions: Readonly<Record<string, string>>;
+  readonly arming: Readonly<Record<string, ArmingState>>;
+  readonly releasablePointIds: readonly string[];
+};
+
+const setOrDelete = <T>(
+  table: Record<string, T>,
+  key: string,
+  value: T | undefined,
+) => {
+  if (value === undefined) delete table[key];
+  else table[key] = value;
+};
+
+/**
+ * 以快照更新它所含點位的讀值與開關狀態，其他點位不動。
+ * `keepNewer` 為 true 時保留版本比快照新的讀值（快照讀取後才收到的推送）。
+ */
+export function updateReadings(snapshot: SnapshotReadings, keepNewer: boolean) {
+  const offline = new Set(snapshot.offline);
+  const disabled = new Set(snapshot.disabled);
+  const releasable = new Set(snapshot.releasablePointIds);
+  for (const { id } of snapshot.points) {
+    setOrDelete(armingStates, id, snapshot.arming[id]);
+    if (releasable.has(id)) releasablePoints.add(id);
+    else releasablePoints.delete(id);
+
+    const version = snapshot.versions[id];
+    const current = readingVersions.get(id);
+    if (keepNewer && version && current && version < current) continue;
+    setOrDelete(liveReadings, id, snapshot.readings[id]);
+    setOrDelete(offlinePoints, id, offline.has(id) || undefined);
+    setOrDelete(disabledPoints, id, disabled.has(id) || undefined);
+    if (version) readingVersions.set(id, version);
+    else readingVersions.delete(id);
+  }
 }
 
 /** 各點位目前讀值的版本（固定格式的 UTC 字串，可用字串順序比較），避免較舊的推送覆蓋較新的讀值。 */

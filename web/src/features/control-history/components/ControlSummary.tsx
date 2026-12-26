@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { valueText } from '@/features/control-targets';
-import { loadEquipmentData } from '@/features/equipment';
-import { scheduleCatalog } from '@/features/schedules';
+import { currentScheduleCatalog } from '@/features/schedules';
 import { NotFoundError } from '@/shared/api';
 import { historyQuery, summaryQuery } from '../api/control-queries';
 import {
@@ -68,7 +67,7 @@ export function ControlSummary({
   // 沒有紀錄也沒有排程時不顯示，避免卡片雜亂
   if (!last && (historyOnly || !next)) return null;
 
-  const names = scheduleCatalog(loadEquipmentData());
+  const names = currentScheduleCatalog();
   const text = (command: { value: number; released?: boolean }) =>
     command.released
       ? '交還設備自動控制'

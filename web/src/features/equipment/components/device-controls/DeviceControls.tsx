@@ -1,7 +1,6 @@
 import { releasablePoints } from '@/features/equipment/api/equipment-store';
 import type { Equipment, Point } from '@/features/equipment/model/equipment';
 import type { PointLinks } from '@/features/equipment/model/point-links';
-import { Toast } from '@/shared/ui';
 import { ArmingControl } from './ArmingControl';
 import type { ControlContext } from './control-context';
 import { PointControl } from './PointControl';
@@ -32,16 +31,6 @@ export function DeviceControls({
   const { commands } = context;
   return (
     <>
-      {commands.controlError && (
-        <Toast
-          tone="error"
-          sticky
-          title="控制沒有執行"
-          onClose={commands.clearControlError}
-        >
-          <p>{commands.controlError}</p>
-        </Toast>
-      )}
       {armingPoints.map((point) => (
         <div key={`arm-${point.id}`} className="device-control-group">
           <ArmingControl

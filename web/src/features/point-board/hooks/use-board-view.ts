@@ -11,6 +11,7 @@ import { pointMarker, useMonitoredDevices } from '@/features/graphics';
 import {
   defaultPointIcon,
   displayValue,
+  pointsOf,
   type Point,
 } from '@/features/equipment';
 import {
@@ -47,14 +48,12 @@ export function useBoardView(
         level: highestAlarmLevel(rows.map((row) => row.level)),
         pending: rows.map(({ key }) => key),
       };
-    const points: Point[] =
+    const points: readonly Point[] =
       entry.kind === 'group'
         ? rows.map((row) => row.point)
         : entry.kind === 'point'
           ? [entry.point]
-          : context.data.points.filter(
-              ({ equipmentId }) => equipmentId === entry.equipment.id,
-            );
+          : pointsOf(context.data.points, entry.equipment.id);
     const found = [...new Set(points)].flatMap((point) => {
       const alarm = monitored.alarmOf(point);
       return alarm ? [alarm] : [];
@@ -66,7 +65,15 @@ export function useBoardView(
     };
   }
 
-  function view(entry: BoardEntry): TileView {
+  // 同一次繪製中一格會用到好幾次（格子、卡片、是否待確認），只算一次
+  const views = new Map<BoardEntry, TileView>();
+  function view(entry: BoardEntry) {
+    const known = views.get(entry) ?? tileOf(entry);
+    views.set(entry, known);
+    return known;
+  }
+
+  function tileOf(entry: BoardEntry): TileView {
     const { count, level, pending } = alarmsOf(entry);
     if (entry.kind === 'group') {
       const status = groupStatus(entry.alarms, stateOf);
@@ -105,12 +112,9 @@ export function useBoardView(
     if (entry.kind === 'equipment') {
       const device = monitored.deviceOf(entry.equipment);
       const summary = summarizeDevice(device);
-      const empty = !context.data.points.some(
-        ({ equipmentId }) => equipmentId === entry.equipment.id,
-      );
-      const run = context.data.points.find(
-        ({ id }) => id === entry.equipment.runPointId,
-      );
+      const points = pointsOf(context.data.points, entry.equipment.id);
+      const empty = points.length === 0;
+      const run = points.find(({ id }) => id === entry.equipment.runPointId);
       return {
         status: count
           ? `${count} 則警報`
@@ -157,6 +161,7 @@ export function useBoardView(
   const { alarmState } = monitored;
   return {
     view,
+    controlNotice: monitored.controlNotice,
     stateOf,
     isPending: (entry: BoardEntry) => view(entry).pending.length > 0,
     /** 確認這些警報事件；沒有權限時為 undefined */

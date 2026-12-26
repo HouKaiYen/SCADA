@@ -3,6 +3,7 @@ import { api, send, ServerError } from '@/shared/api';
 import type { CardRows, IconKind } from '@/shared/floor-plan';
 import type { ArmingState } from '../model/arming';
 import type { Equipment, Point } from '../model/equipment';
+import { indexById } from '../model/equipment-index';
 import type { PageSample } from '@/shared/realtime';
 import type { ReadingChange } from './equipment-store';
 import { comboCodeOf, fromPointBody, lightingFromBody } from './point-mapping';
@@ -141,7 +142,7 @@ export function toReadingChanges(
   samples: readonly PageSample[],
   points: readonly Point[],
 ): ReadingChange[] {
-  const byId = new Map(points.map((point) => [point.id, point]));
+  const byId = indexById(points);
   return samples.flatMap((sample) => {
     const point = byId.get(sample.pointId);
     if (!point) return [];
@@ -167,15 +168,20 @@ export function toReadingChanges(
 export const loadPageScreen = (
   subsystemId: string,
   pageId: string,
-  client: Client = api,
-) => loadScreen(`page:${subsystemId}:${pageId}`, client);
+  signal?: AbortSignal,
+) => loadScreen(`page:${subsystemId}:${pageId}`, signal);
 
 /** 讀取一個畫面的監控快照（子系統頁面、電表頁或水表頁）。 */
-export async function loadScreen(screen: string, client: Client = api) {
+export async function loadScreen(
+  screen: string,
+  signal?: AbortSignal,
+  client: Client = api,
+) {
   return toScreenSnapshot(
     await send(
       client.GET('/api/screens/{screen}/snapshot', {
         params: { path: { screen } },
+        signal,
       }),
     ),
   );

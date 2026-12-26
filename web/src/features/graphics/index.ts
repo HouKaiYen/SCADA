@@ -8,7 +8,10 @@ export {
   currentPageLayout,
   savePageLights,
 } from './api/graphic-layout-store';
-export { subsystemGraphicsQuery } from './api/graphic-layout-queries';
+export {
+  graphicSettingsQuery,
+  pageLayoutQuery,
+} from './api/graphic-layout-queries';
 export { useGraphicLocks } from './api/graphic-locks';
 export { DevicePlan } from './components/DevicePlan';
 export {

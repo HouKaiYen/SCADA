@@ -264,12 +264,15 @@ export function FloorPlan({
               aria-label={`${device.label} ${device.code ?? device.id}`}
               aria-hidden={!isOpen}
             >
-              <DeviceCard
-                device={device}
-                onAcknowledge={
-                  onAcknowledge && ((point) => onAcknowledge(device, point))
-                }
-              />
+              {/* 打開才放內容：卡片裡的控制摘要會向伺服器查詢並定時重讀 */}
+              {isOpen && (
+                <DeviceCard
+                  device={device}
+                  onAcknowledge={
+                    onAcknowledge && ((point) => onAcknowledge(device, point))
+                  }
+                />
+              )}
             </div>
           </div>
         );

@@ -1,7 +1,9 @@
 import type { FloorDevice } from '@/shared/floor-plan';
+import { ControlErrorNotice } from '../components/device-controls/ControlErrorNotice';
 import { DeviceControls } from '../components/device-controls/DeviceControls';
 import type { ControlPermission } from '../model/control-permission';
 import type { Equipment, EquipmentData, Point } from '../model/equipment';
+import { pointsOf } from '../model/equipment-index';
 import type { PointLinks } from '../model/point-links';
 import { siteInfo } from '../model/point-shared';
 import type { Simulation } from '../model/simulation';
@@ -19,7 +21,17 @@ export function useEquipmentDevice({
   equipment,
   ...options
 }: DeviceOptions & { equipment: Equipment }): FloorDevice {
-  return useEquipmentDevices(options).deviceOf(equipment);
+  const { deviceOf, controlNotice } = useEquipmentDevices(options);
+  const device = deviceOf(equipment);
+  return {
+    ...device,
+    controls: device.controls && (
+      <>
+        {controlNotice}
+        {device.controls}
+      </>
+    ),
+  };
 }
 
 type DeviceOptions = {
@@ -56,9 +68,7 @@ export function useEquipmentDevices({
 
   /** onlyPointId：只列出這個點位與它的控制（點位總表的單點卡片）；實際值仍可取自同設備的其他點位 */
   function deviceOf(equipment: Equipment, onlyPointId?: string): FloorDevice {
-    const points = data.points.filter(
-      (item) => item.equipmentId === equipment.id,
-    );
+    const points = pointsOf(data.points, equipment.id);
     const shown = onlyPointId
       ? points.filter(({ id }) => id === onlyPointId)
       : points;
@@ -110,6 +120,8 @@ export function useEquipmentDevices({
 
   return {
     deviceOf,
+    /** 控制失敗的提示，整頁放一次；操作後卡片可能已收起，所以不放在卡片裡 */
+    controlNotice: <ControlErrorNotice commands={commands} />,
     isOffline: readings.isOffline,
     isDisabled: readings.isDisabled,
     isArmed: readings.armedOf,

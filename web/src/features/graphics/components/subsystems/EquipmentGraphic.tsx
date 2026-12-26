@@ -1,6 +1,11 @@
 import { Link } from 'react-router';
 import { useState } from 'react';
-import { placedOn, useEquipmentData, isPinned } from '@/features/equipment';
+import {
+  indexById,
+  isPinned,
+  placedOn,
+  useEquipmentData,
+} from '@/features/equipment';
 import { DevicePlan } from '../DevicePlan';
 import { GraphicBoard } from '../GraphicBoard';
 import { PinnedCards } from '../PinnedCards';
@@ -41,7 +46,7 @@ export function EquipmentGraphic({
   const pointMarkers = data.points
     .filter((point) => placedOn(point, here))
     .flatMap((point) => {
-      const owner = data.equipment.find(({ id }) => id === point.equipmentId);
+      const owner = indexById(data.equipment).get(point.equipmentId);
       return (owner && pointMarker(monitored.deviceOf(owner), point.id)) ?? [];
     });
   const devices = [
@@ -83,6 +88,7 @@ export function EquipmentGraphic({
             )
       }
     >
+      {monitored.controlNotice}
       <DevicePlan
         image={image}
         notice={notice}

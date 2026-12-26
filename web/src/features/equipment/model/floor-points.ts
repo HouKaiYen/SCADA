@@ -10,12 +10,13 @@ import {
   type EquipmentData,
   type Point,
 } from './equipment';
+import { indexById } from './equipment-index';
 import { binaryLook, defaultEquipmentIcon, defaultPointIcon } from './icons';
 import { displayValue, hasOnOff, isAlarm } from './simulation';
 import type { DeviceReadings } from '../api/device-readings';
 
 function signalOf(point: Point, data: EquipmentData): SignalType {
-  const address = data.addresses.find((item) => item.id === point.addressId);
+  const address = indexById(data.addresses).get(point.addressId);
   if (multiStates(point)) return 'MultiState';
   // 監控快照不提供通訊位址，依解碼方式與讀寫設定判斷
   const write = point.writable && (!address || canWrite(address.area));

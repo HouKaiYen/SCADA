@@ -1,5 +1,5 @@
 import { useAlarmGroups } from '@/features/alarms';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { DeviceCard } from '@/shared/floor-plan';
 import type { SitePage } from '@/features/site';
@@ -29,7 +29,11 @@ export function PointBoardMonitor(props: {
   subsystemId: string;
   page: SitePage;
 }) {
-  const query = useQuery(pointBoardQuery(props.subsystemId, props.page.id));
+  const query = useQuery({
+    ...pointBoardQuery(props.subsystemId, props.page.id),
+    // 圖控換頁時已先讀取，掛載時不重複請求；內容變更時由圖控通知重讀
+    refetchOnMount: false,
+  });
   if (query.data) return <MonitoredBoard {...props} stored={query.data} />;
   return query.isError ? (
     <LoadError
@@ -52,16 +56,24 @@ function MonitoredBoard({
   stored: StoredBoard;
 }) {
   const data = useEquipmentData();
-  // 群組讀到或改變時重新繪製；內容由 loadBoardContext 取用
-  useAlarmGroups();
-  const context = loadBoardContext(data);
-  const board = boardContent(context, subsystemId, stored);
+  const groups = useAlarmGroups().data;
+  // 每次推送讀值都會重新繪製；設備、群組與總表內容沒變時沿用
+  const { context, sections } = useMemo(() => {
+    // 群組讀到或改變時重算；內容由 loadBoardContext 取用
+    void groups;
+    const loaded = loadBoardContext(data);
+    return {
+      context: loaded,
+      sections: boardContent(loaded, subsystemId, stored).map((section) => ({
+        ...section,
+        entries: section.items.flatMap(
+          (item) => resolveItem(loaded, item) ?? [],
+        ),
+      })),
+    };
+  }, [data, groups, stored, subsystemId]);
   const boardView = useBoardView(context);
   const [selectedKey, setSelectedKey] = useState<string>();
-  const sections = board.map((section) => ({
-    ...section,
-    entries: section.items.flatMap((item) => resolveItem(context, item) ?? []),
-  }));
   const entries = sections.flatMap((section) => section.entries);
   const selected = entries.find(({ key }) => key === selectedKey);
   const pending = selected ? boardView.view(selected).pending : [];
@@ -90,6 +102,7 @@ function MonitoredBoard({
 
   return (
     <div className="point-board">
+      {boardView.controlNotice}
       <div className="point-board__toolbar">
         <span className="hint">點選格子查看明細。</span>
       </div>

@@ -6,6 +6,7 @@ import {
 } from '@/features/subsystems';
 import type { PlaceInfo } from './alarm-defaults';
 import { bacnetDecode } from './bacnet-decode';
+import { indexById } from './equipment-index';
 import { isBacnetArea, isBitArea, type Area } from '@/features/communication';
 import {
   defaultNumber,
@@ -86,7 +87,7 @@ export function siteInfo() {
 export const placeOf =
   (data: EquipmentData, site: ReturnType<typeof siteInfo>) =>
   (equipmentId: string): PlaceInfo => {
-    const equipment = data.equipment.find(({ id }) => id === equipmentId);
+    const equipment = indexById(data.equipment).get(equipmentId);
     return {
       floor: site.pageName(equipment?.pageId ?? ''),
       subsystemId: equipment?.subsystemId ?? '',

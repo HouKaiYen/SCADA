@@ -5,10 +5,7 @@ import { useState } from 'react';
 import { sessionQuery } from '@/features/auth';
 import { summarizeDevice, StatusMarker } from '@/shared/floor-plan';
 import { useScreenSubscription } from '@/shared/realtime';
-import {
-  subsystemGraphicsQuery,
-  useMonitoredDevices,
-} from '@/features/graphics';
+import { pageLayoutQuery, useMonitoredDevices } from '@/features/graphics';
 import {
   applyScreenChanges,
   equipmentHomeQuery,
@@ -102,7 +99,7 @@ function AlarmLocation({
   const screens = useQuery(
     pageScreensQuery(subsystemId, [page.id], fromServer),
   );
-  const graphics = useQuery(subsystemGraphicsQuery(subsystemId, [page]));
+  const graphics = useQuery(pageLayoutQuery(subsystemId, page.id));
   const [, setPushes] = useState(0);
   useScreenSubscription(`page:${subsystemId}:${page.id}`, {
     onChanges: ({ changes }) => {

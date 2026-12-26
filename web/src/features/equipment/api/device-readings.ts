@@ -5,6 +5,7 @@ import {
   pointOnline,
 } from './equipment-store';
 import type { EquipmentData, Point } from '../model/equipment';
+import { indexById } from '../model/equipment-index';
 import { noReadingReason, noReadingText } from '../model/no-reading';
 import {
   isArmed,
@@ -24,7 +25,7 @@ export function deviceReadings(data: EquipmentData, sim: Simulation) {
     sim[point.id]?.value !== undefined
       ? undefined
       : noReadingReason(point, {
-          hasAddress: data.addresses.some(({ id }) => id === point.addressId),
+          hasAddress: indexById(data.addresses).has(point.addressId),
           online: pointOnline(point, data),
           disabled: isDisabled(point),
           live: liveReadings,

@@ -14,6 +14,7 @@ import {
   type NumberConversion,
 } from '@/features/communication';
 import type { CodeRadix } from './code-radix';
+import { addressAfter, indexById } from './equipment-index';
 
 export type AlarmLevel = '重大' | '一般' | '提示';
 export type AlarmCondition = 'on' | 'off' | 'high' | 'low' | 'code';
@@ -265,24 +266,17 @@ export function usedAddresses(
   point: Point,
   addresses: readonly Address[],
 ): (Address | undefined)[] {
-  const start = addresses.find((item) => item.id === point.addressId);
+  const start = indexById(addresses).get(point.addressId);
   if (!start) return [undefined];
   if (point.decode.kind === 'bitCombo')
     return [
       start,
-      ...point.decode.otherAddressIds.map((id) =>
-        addresses.find((item) => item.id === id),
-      ),
+      ...point.decode.otherAddressIds.map((id) => indexById(addresses).get(id)),
     ];
   const count =
     point.decode.kind === 'number' ? wordsOf(point.decode.format) : 1;
   return Array.from({ length: count }, (_, index) =>
-    addresses.find(
-      (item) =>
-        item.moduleId === start.moduleId &&
-        item.area === start.area &&
-        item.offset === start.offset + index,
-    ),
+    addressAfter(addresses, start, index),
   );
 }
 
