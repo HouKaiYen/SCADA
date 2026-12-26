@@ -2,6 +2,7 @@ import { verifyRealtimeNotification } from './realtime.mjs';
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { openSocket } from './page-subscriptions.mjs';
+import { insertAlarmRule } from './point-fixtures.mjs';
 import { roleBody } from './role-fixtures.mjs';
 
 export async function verifyAlarms(client, url, administrator, cameraViewer, takeCameraOffline) {
@@ -32,10 +33,7 @@ export async function verifyAlarms(client, url, administrator, cameraViewer, tak
   }
 
   async function rule(name, priority, members, pagePath = '/graphics/3f', icon) {
-    const input = { name, priority, category: 'fire', pagePath, sources: members, icon };
-    const response = await send('/api/alarm-rules', { method: 'POST', body: JSON.stringify(input) });
-    assert.equal(response.status, 201);
-    return (await response.json()).id;
+    return insertAlarmRule(client, { name, priority, category: 'fire', pagePath, icon, sources: members });
   }
 
   async function waitFor(ruleId, predicate) {
@@ -50,36 +48,10 @@ export async function verifyAlarms(client, url, administrator, cameraViewer, tak
   }
 
   assert.equal((await fetch(url + '/api/alarms?state=active')).status, 401);
-  assert.equal((await fetch(url + '/api/alarm-source-points')).status, 401);
-  const catalog = await send('/api/alarm-source-points');
-  assert.equal(catalog.status, 200);
-  assert.ok((await catalog.json()).some((item) => item.pointId === corridor.pointId && item.deviceId === device.id));
   for (const source of sources) await set(source, 0);
   const fire = await rule('3F 火警', 5, [corridor, lobby], '/events/demo', 'waterLevel');
   const equipmentFault = await rule('3F 消防設備故障', 3, [fault]);
   const standalone = await rule('單點警報', 2, [individual]);
-
-  // 警報群組圖示：儲存後讀回、未設定時回傳空值、未知圖示拒絕
-  async function read(ruleId, cookie = administrator) {
-    const response = await send('/api/alarm-rules/' + ruleId, { headers: { Cookie: cookie } });
-    assert.equal(response.status, 200);
-    return response.json();
-  }
-  assert.deepEqual(await read(fire), {
-    id: fire, name: '3F 火警', category: 'fire', priority: 5, pagePath: '/events/demo', icon: 'waterLevel',
-  });
-  assert.equal((await read(equipmentFault)).icon, null);
-  assert.equal((await read(standalone, cameraViewer)).pagePath, null, '不可見的頁面路徑不回傳');
-  const countRules = async () => (await client.query('SELECT count(*) FROM scada_alarm_rules')).rows[0].count;
-  const ruleCount = await countRules();
-  for (const icon of ['rocket', 'WaterLevel', '']) {
-    const response = await send('/api/alarm-rules', { method: 'POST', body: JSON.stringify(
-      { name: '未知圖示', priority: 1, category: 'fire', sources: [fault], icon }) });
-    assert.equal(response.status, 400, '未知圖示應拒絕：' + icon);
-  }
-  assert.equal(await countRules(), ruleCount);
-  assert.equal((await fetch(url + '/api/alarm-rules/' + fire)).status, 401);
-  assert.equal((await send('/api/alarm-rules/' + crypto.randomUUID())).status, 404);
 
   await set(corridor, 1);
   const raised = await waitFor(fire, (item) => item.triggeredPointIds.includes(corridor.pointId));
@@ -204,12 +176,8 @@ export async function verifyAlarmEvents(database, url, administrator) {
      VALUES ($1, $2, 0, '', '', '')`, [fault.pointId, equipment]);
   const set = async (target, value) => assert.equal(
     (await api('/api/simulator/' + target.address, administrator, 'PUT', { value })).status, 204);
-  const createRule = async (name, member, pagePath) => {
-    const response = await api('/api/alarm-rules', administrator, 'POST',
-      { name, priority: 1, category: subsystem, pagePath, sources: [member] });
-    assert.equal(response.status, 201);
-    return (await response.json()).id;
-  };
+  const createRule = (name, member, pagePath) =>
+    insertAlarmRule(database, { name, category: subsystem, pagePath, sources: [member] });
   await set(fault, 0);
   await set(grouped, 0);
   const rule = await createRule('排風機故障', fault, null);
@@ -408,12 +376,8 @@ export async function verifyAlarmAccess(database, url, administrator) {
      VALUES ($1, $2, 0, '', '', '')`, [cooling.pointId, equipment]);
   const set = async (target, value) => assert.equal(
     (await api('/api/simulator/' + target.address, administrator, 'PUT', { value })).status, 204);
-  const createRule = async (name, category, member, pagePath) => {
-    const response = await api('/api/alarm-rules', administrator, 'POST',
-      { name, priority: 1, category, pagePath, sources: [member] });
-    assert.equal(response.status, 201);
-    return (await response.json()).id;
-  };
+  const createRule = (name, category, member, pagePath) =>
+    insertAlarmRule(database, { name, category, pagePath, sources: [member] });
   await set(cooling, 0);
   await set(smoke, 0);
   const hvacRule = await createRule('權限空調警報', 'hvac', cooling, '/events/access-gate');
@@ -459,21 +423,16 @@ export async function verifyAlarmAccess(database, url, administrator) {
     }
     assert.equal((await api('/api/alarms/' + hvac.id, operator)).status, 200);
     assert.equal((await api('/api/alarms/' + fire.id, operator)).status, 404);
-    assert.equal((await api('/api/alarm-rules/' + hvacRule, operator)).status, 200);
-    assert.equal((await api('/api/alarm-rules/' + fireRule, operator)).status, 404);
     assert.equal((await api('/api/alarms/' + fire.id + '/acknowledgement', operator, 'PUT')).status, 404);
     const { rows: [untouched] } = await database.query(
       'SELECT acknowledged_at, acknowledged_by FROM scada_alarm_events WHERE id = $1', [fire.id]);
     assert.deepEqual(untouched, { acknowledged_at: null, acknowledged_by: null }, '無權確認不寫入');
     assert.equal((await api('/api/alarms/' + hvac.id + '/acknowledgement', operator, 'PUT')).status, 204);
-    assert.equal((await api('/api/alarm-source-points', operator)).status, 403);
 
     const everything = (await json('/api/alarms?state=active')).map(item => item.id);
     assert.ok(everything.includes(hvac.id) && everything.includes(fire.id), '工程人員看得到全部');
     assert.equal((await api('/api/alarms/' + fire.id)).status, 200);
-    assert.equal((await api('/api/alarm-rules/' + fireRule)).status, 200);
-    assert.equal((await api('/api/alarm-source-points')).status, 200);
-    console.log('PASS: alarm-access / list, export, detail, rule and acknowledgement follow subsystem view permission');
+    console.log('PASS: alarm-access / list, export, detail and acknowledgement follow subsystem view permission');
 
     // 規則移除後，沒有子系統快照的舊事件仍依事件保存的分類判斷查看權限
     const ids = [hvac.id, fire.id];

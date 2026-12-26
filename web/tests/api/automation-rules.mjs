@@ -74,9 +74,6 @@ async function verifyAutomationRules(client, url, administrator) {
   assert.equal((await ok(await send('PUT', path + '/draft', { revision: 0, definition: incomplete }))).revision, 1);
   assert.equal((await send('PUT', path + '/draft', { revision: 0, definition })).status, 409);
   assert.equal((await send('PATCH', path + '?revision=1', { enabled: true })).status, 400, '未發布不可啟用');
-  // 只存草稿的引用也列出
-  const references = await read(`/api/points/${id.sensor}/references`);
-  assert.ok(JSON.stringify(references).includes(rule), JSON.stringify(references));
   const refused = await ok(await send('POST', path + '/revisions?revision=1'), 400);
   assert.ok(refused.details.some(item => item.nodeId === 'and' && item.text === '輸入未接上'));
   assert.ok(refused.details.some(item => item.nodeId === 'lamp' && item.text === '輸入未接上'));

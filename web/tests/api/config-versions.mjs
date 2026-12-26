@@ -12,9 +12,9 @@ const restorationsPath = '/api/config/restorations';
 const runtimeTables = new Set([
   '__EFMigrationsHistory', 'scada_accounts', 'scada_alarm_events', 'scada_audit_events', 'scada_config_versions',
   'scada_demand_shedding_active', 'scada_demand_shedding_commands', 'scada_demand_shedding_events',
-  'scada_demand_simulation_runs', 'scada_equipment_control_audit', 'scada_equipment_schedule_runs',
+  'scada_equipment_control_audit', 'scada_equipment_schedule_runs',
   'scada_meter_comparison_subjects', 'scada_meter_comparisons', 'scada_offline_license', 'scada_point_arming',
-  'scada_point_binding_changes', 'scada_point_samples', 'scada_virtual_button_states',
+  'scada_point_samples', 'scada_virtual_button_states',
   // 圖檔內容不會改變，版本只記錄用到哪幾張
   'scada_config_version_plans', 'site_plans',
 ]);

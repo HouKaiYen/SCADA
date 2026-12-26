@@ -1596,36 +1596,6 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Scada.Server.Modules.Energy.DemandSimulationRun", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasComment("執行識別碼");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasComment("執行時間");
-
-                    b.Property<string>("ReplayJson")
-                        .IsRequired()
-                        .HasColumnType("jsonb")
-                        .HasComment("模擬過程，供重播");
-
-                    b.Property<int>("StageCount")
-                        .HasColumnType("integer")
-                        .HasComment("卸載段數");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CreatedAt");
-
-                    b.ToTable("scada_demand_simulation_runs", null, t =>
-                        {
-                            t.HasComment("需量卸載模擬的執行紀錄");
-                        });
-                });
-
             modelBuilder.Entity("Scada.Server.Modules.Energy.Meter", b =>
                 {
                     b.Property<Guid>("EquipmentId")
@@ -3583,46 +3553,6 @@ namespace Scada.Server.Database.Migrations
                             t.HasComment("點位綁定的位址字串");
 
                             t.HasCheckConstraint("scada_point_bindings_address_check", "length(trim(address)) > 0");
-                        });
-                });
-
-            modelBuilder.Entity("Scada.Server.Modules.Points.PointBindingChange", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasComment("紀錄識別碼");
-
-                    b.Property<string>("Actor")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasComment("變更者帳號");
-
-                    b.Property<string>("Address")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasComment("變更後位址");
-
-                    b.Property<DateTimeOffset>("ChangedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasComment("變更時間");
-
-                    b.Property<Guid>("PointId")
-                        .HasColumnType("uuid")
-                        .HasComment("點位識別碼");
-
-                    b.Property<string>("PreviousAddress")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasComment("變更前位址");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("PointId", "ChangedAt");
-
-                    b.ToTable("scada_point_binding_changes", null, t =>
-                        {
-                            t.HasComment("點位位址變更紀錄");
                         });
                 });
 

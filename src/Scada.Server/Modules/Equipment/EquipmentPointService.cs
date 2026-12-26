@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
@@ -15,7 +14,7 @@ using static Scada.Server.Modules.Equipment.EquipmentPointStore;
 
 namespace Scada.Server.Modules.Equipment;
 
-/// <summary>設備點位的讀取、預覽與整批發布。</summary>
+/// <summary>設備點位的讀取與整批發布。</summary>
 internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPointStore store,
     EquipmentPlacementService placements, AlarmRuleRemoval removal, PointQuota quota)
 {
@@ -24,39 +23,14 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
     private static readonly string[] Conditions = ["on", "off", "above", "below", "code"];
     private static readonly short[] Levels = [1, 3, 5];
 
-    internal sealed record Diff(Guid[] Added, Guid[] Removed, Guid[] Changed);
-    internal sealed record AddressChanges(Guid[] Enabled, Guid[] Released);
     private sealed record Plan(PointInput Point, Address Address, PointDecodingRule Rule);
-    private sealed record Evaluation(List<Problem> Problems, List<Plan> Plans, List<PointInput> Existing, Diff Diff,
-        AddressChanges Addresses);
+    private sealed record Evaluation(List<Problem> Problems, List<Plan> Plans, List<PointInput> Existing);
 
     public async Task<OperationResult> GetAsync(Guid equipmentId, CancellationToken token)
     {
         EquipmentItem? item = await database.Set<EquipmentItem>().AsNoTracking()
             .SingleOrDefaultAsync(entry => entry.Id == equipmentId, token);
         return item is null ? OperationResult.Missing : OperationResult.Completed(await ViewAsync(item, token));
-    }
-
-    public async Task<OperationResult> PreviewAsync(Guid equipmentId, PublishInput input, CancellationToken token)
-    {
-        if (!IsWellFormed(input))
-        {
-            return OperationResult.Invalid;
-        }
-        if (!await database.Set<EquipmentItem>().AnyAsync(entry => entry.Id == equipmentId, token))
-        {
-            return OperationResult.Missing;
-        }
-
-        Evaluation evaluation = await EvaluateAsync(equipmentId, input, token);
-        ValidationFailure failure = ToFailure(evaluation.Problems, input.Points!);
-        return OperationResult.Completed(new
-        {
-            errors = failure.ToDictionary(),
-            details = evaluation.Problems,
-            evaluation.Diff,
-            evaluation.Addresses
-        });
     }
 
     public async Task<OperationResult> PublishAsync(Guid equipmentId, PublishInput input, CancellationToken token)
@@ -327,19 +301,6 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         BitCount: rule.BitCount, InvalidRaw: rule.InvalidRaw, MultiplierIsPower: rule.MultiplierIsPower,
         AdditionalAddressIds: rule.Mode == PointDecodingMode.BitCombo ? [.. rule.Sources.Skip(1)] : null);
 
-    private static PointInput Normalize(PointInput point, PointDecodingRule rule) => point with
-    {
-        Name = point.Name!.Trim(),
-        Decode = DecodeOf(rule),
-        OffText = point.OffText ?? "",
-        OnText = point.OnText ?? "",
-        Unit = point.Unit ?? "",
-        CodeRadix = point.CodeRadix ?? 10,
-        History = point.History is { PeriodSec: null, ChangeBy: null } ? null : point.History,
-        States = [.. (point.States ?? []).OrderBy(state => state.Code)],
-        Alarm = point.Alarm
-    };
-
     private async Task<Evaluation> EvaluateAsync(Guid equipmentId, PublishInput input, CancellationToken token)
     {
         PointInput[] points = input.Points!;
@@ -412,9 +373,7 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         problems.AddRange(FindConflicts([.. plans.Select(plan => new Planned(plan.Point.Id!.Value, plan.Point.Name!.Trim(),
             plan.Rule))], others));
 
-        Diff diff = DiffOf(existing, plans, inputIds);
-        AddressChanges changes = await AddressChangesAsync(existingIds, plans, token);
-        return new Evaluation(problems, plans, existing, diff, changes);
+        return new Evaluation(problems, plans, existing);
     }
 
     /// <summary>只檢查改過的跳轉目標：之前指定、現在不再出現的頁面照樣保留，不擋其他修改。</summary>
@@ -697,45 +656,14 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         })];
     }
 
-    private static Diff DiffOf(List<PointInput> existing, List<Plan> plans, HashSet<Guid> inputIds)
-    {
-        Dictionary<Guid, string> before = existing.ToDictionary(point => point.Id!.Value, Serialize);
-        Guid[] added = [.. inputIds.Where(id => !before.ContainsKey(id))];
-        Guid[] removed = [.. before.Keys.Where(id => !inputIds.Contains(id))];
-        Guid[] changed = [.. plans.Where(plan => before.TryGetValue(plan.Point.Id!.Value, out string? old)
-            && old != Serialize(Normalize(plan.Point, plan.Rule))).Select(plan => plan.Point.Id!.Value)];
-        return new Diff(added, removed, changed);
-    }
-
-    private static string Serialize(PointInput point) => JsonSerializer.Serialize(point with
-    {
-        States = [.. (point.States ?? []).OrderBy(state => state.Code)],
-        Placements = null
-    });
-
-    private async Task<AddressChanges> AddressChangesAsync(HashSet<Guid> existingIds, List<Plan> plans,
-        CancellationToken token)
-    {
-        Guid[] wanted = [.. plans.SelectMany(plan => plan.Rule.SourceIds()).Distinct()];
-        Guid[] old = await store.SourcesOfAsync([.. existingIds], token);
-        Guid[] enabled = [.. await database.Set<Point>().AsNoTracking()
-            .Where(point => wanted.Contains(point.Id) && !point.Enabled).Select(point => point.Id).ToListAsync(token)];
-        Guid[] candidates = [.. old.Except(wanted)];
-        Guid[] own = [.. existingIds];
-        Guid[] stillUsed = [.. await database.Set<PointDecodingConfiguration>().AsNoTracking()
-            .Where(configuration => !own.Contains(configuration.PointId))
-            .SelectMany(configuration => configuration.Sources.Select(source => source.SourcePointId))
-            .Where(source => candidates.Contains(source)).Distinct().ToListAsync(token)];
-        return new AddressChanges(enabled, [.. candidates.Except(stillUsed)]);
-    }
-
     private async Task SaveAsync(EquipmentItem item, PublishInput input, Evaluation evaluation, CancellationToken token)
     {
         Guid equipmentId = item.Id;
         HashSet<Guid> inputIds = [.. evaluation.Plans.Select(plan => plan.Point.Id!.Value)];
         Guid[] ids = [.. inputIds];
-        Guid[] oldSources = await store.SourcesOfAsync([.. evaluation.Existing.Select(point => point.Id!.Value)], token);
-        await store.RemovePointsAsync([.. evaluation.Diff.Removed], token);
+        Guid[] existingIds = [.. evaluation.Existing.Select(point => point.Id!.Value)];
+        Guid[] oldSources = await store.SourcesOfAsync(existingIds, token);
+        await store.RemovePointsAsync([.. existingIds.Except(ids)], token);
 
         // 先移開顯示順序並清除實際值，避免重新排序與互相引用時暫時違反唯一索引或外鍵。
         await database.Set<EquipmentPoint>().Where(point => point.EquipmentId == equipmentId).ExecuteUpdateAsync(update => update

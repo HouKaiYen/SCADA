@@ -2,13 +2,12 @@ import assert from 'node:assert/strict';
 import { energyContext } from './energy-context.mjs';
 import { roleBody } from './role-fixtures.mjs';
 
-// 規格 energy-management「可配置卸載與復歸模擬」：共用門檻、各階段設定、遷移後的歷史批次與重播。
+// 規格 energy-management「可配置卸載與復歸模擬」：共用門檻與各階段設定。
 export async function verifyDemandConfiguration(client, url, administrator) {
   const { send, status, ok, read, addEquipment, createUser, cleanup } =
     await energyContext(client, url, administrator);
   const root = '/api/energy/demand-shedding';
   const virtualMeter = crypto.randomUUID();
-  const runs = [];
   try {
     const meter = await addEquipment('DS 電表');
     const water = await addEquipment('DS 水表');
@@ -60,73 +59,20 @@ export async function verifyDemandConfiguration(client, url, administrator) {
     assert.deepEqual([saved.revision, saved.enabled, saved.sourceId], [1, true, virtualMeter]);
     await status(409, await save(settings));
 
-    // 重播與實際執行同一份計算：卸完回到門檻以下就停止
-    const at = minute => new Date(Date.UTC(2026, 0, 1, 0, minute)).toISOString();
-    const series = values => values.map((kilowatts, minute) => ({ at: at(minute), kilowatts }));
-    const replay = async body => (await ok(await send('POST', `${root}/previews`, body))).events
-      .map(event => `${event.direction}${event.stage}`);
-    assert.deepEqual(await replay({ readings: series(Array(6).fill(470)) }), ['shed1']);
-    assert.deepEqual(await replay({ readings: series(Array(6).fill(520)) }), ['shed1', 'shed2']);
-    assert.deepEqual(await replay({ readings: series([...Array(6).fill(700), ...Array(20).fill(300)]) }),
-      ['shed1', 'shed2', 'shed3', 'restore3', 'restore2', 'restore1']);
-    // 尚未儲存的新設定也能試算
-    assert.deepEqual(await replay({ settings: { ...settings, thresholdKw: 480 }, readings: series(Array(6).fill(470)) }), []);
-    await status(400, await send('POST', `${root}/previews`,
-      { settings: { ...settings, thresholdKw: 600 }, readings: series([1]) }));
-    await status(400, await send('POST', `${root}/previews`, { readings: [] }));
-    await status(401, await send('POST', `${root}/previews`, { readings: series([1]) }, ''));
-    for (const path of ['/api/energy/demand/simulation/configuration', '/api/energy/demand/simulation/runs',
-      '/api/energy/demand/simulation-previews']) {
-      const response = await send(path.endsWith('previews') ? 'POST' : 'GET', path, path.endsWith('previews') ? {} : undefined);
-      assert.ok([404, 405].includes(response.status), `舊路徑應已移除：${path} 實際 ${response.status}`);
-    }
-
-    // 保存的批次記下當時的設定
-    const run = async () => {
-      const response = await send('POST', `${root}/runs`, { readings: series(Array(6).fill(700)) });
-      const summary = await ok(response, 201);
-      assert.equal(response.headers.get('location'), `${root}/runs/${summary.id}`);
-      runs.push(summary.id);
-      return summary.id;
-    };
-    const original = await run();
-    await status(401, await send('GET', `${root}/runs/${original}`, undefined, ''));
-
     // 三階段改兩階段保留第三階段；把隱藏階段的設備移到第一階段後，不再留在第三階段
     saved = await ok(await save({ ...settings, revision: 1, stageCount: 2,
       stages: [stage([devices[3]], 30), stage([devices[1]], 40)] }));
     assert.deepEqual([saved.stageCount, saved.stages.map(item => item.deviceIds)],
       [2, [[devices[3]], [devices[1]], [devices[2]]]]);
     assert.equal(saved.stages[2].estimatedKw, 50);
-    assert.deepEqual(await replay({ readings: series(Array(8).fill(700)) }), ['shed1', 'shed2']);
     saved = await ok(await save({ ...settings, revision: 2, stageCount: 2,
       stages: [stage([devices[2]], 30), stage([devices[1]], 40)] }));
     assert.deepEqual(saved.stages.map(item => item.deviceIds), [[devices[2]], [devices[1]], []]);
 
-    const snapshot = (await read(`${root}/runs/${original}`)).replay;
-    assert.equal(snapshot.stageCount, 3);
-    assert.equal(snapshot.limits.thresholdKw, 450);
-    assert.deepEqual(snapshot.events.map(event => event.feedback[0].deviceId), devices.slice(0, 3));
-    assert.ok((await read(`${root}/runs`)).some(item => item.id === original));
-
-    // 舊版保存的批次不改寫、仍讀得到
-    const legacy = crypto.randomUUID();
-    runs.push(legacy);
-    await client.query(`INSERT INTO scada_demand_simulation_runs ("Id", "CreatedAt", "StageCount", "ReplayJson")
-      VALUES ($1, now(), 2, $2)`, [legacy, JSON.stringify({
-      StageCount: 2,
-      Stages: [100, 120].map(shed => ({ ShedAbove: shed, RestoreAtOrBelow: shed - 10, Delay: '00:00:00', Devices: [devices[0]] })),
-      Readings: [{ At: '2026-01-01T00:00:00+00:00', Kilowatts: 130 }],
-      Events: [{ Stage: 1, Direction: 'shed', At: '2026-01-01T00:00:00+00:00', Kilowatts: 130, Devices: [devices[0]] }],
-    })]);
-    const old = (await read(`${root}/runs/${legacy}`)).replay;
-    assert.deepEqual([old.stages[0].shedAbove, old.limits, old.events[0].feedback[0].isShed], [100, null, true]);
-
-    // 停用時保留設定、不檢查必填；重播需附設定
+    // 停用時保留設定、不檢查必填
     saved = await ok(await save({ ...settings, revision: 3, enabled: false, contractKw: null, stages: [
       stage([], null), stage([], null), stage([], null)] }));
     assert.equal(saved.enabled, false);
-    await status(400, await send('POST', `${root}/previews`, { readings: series([1]) }));
 
     // 被需量卸載當作來源的虛擬電表不可刪除（停用中也一樣），並說明原因
     const inUse = await ok(await send('DELETE', `/api/virtual-meters/${virtualMeter}?revision=1`), 409);
@@ -167,15 +113,14 @@ export async function verifyDemandConfiguration(client, url, administrator) {
       assert.ok(entry.count >= 1, operation);
     }
 
-    // 儲存與重播都不對設備下命令，儲存記入設定變更
+    // 儲存不對設備下命令，儲存記入設定變更
     assert.equal(await commands(), originalCommands);
     const audited = await client.query(
       `SELECT count(*)::int AS count FROM scada_audit_events WHERE "Operation" = 'energy.demand-shedding-settings'`);
     assert.ok(audited.rows[0].count >= 4);
-    console.log('PASS: demand configuration / shared limits, stage rules, replay and historical snapshots');
+    console.log('PASS: demand configuration / shared limits and stage rules');
   } finally {
     await client.query('DELETE FROM scada_demand_shedding_settings; DELETE FROM scada_demand_shedding_stages');
-    await client.query('DELETE FROM scada_demand_simulation_runs WHERE "Id" = ANY($1::uuid[])', [runs]);
     await send('DELETE', `/api/virtual-meters/${virtualMeter}?revision=1`);
     await cleanup();
   }

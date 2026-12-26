@@ -36,7 +36,7 @@ internal sealed class DemandSheddingExecution(ScadaDbContext database, IEquipmen
         CancellationToken token)
     {
         IReadOnlyList<LoadSwitch> loads = await switches.ReadAsync(settings.Stages[stage - 1].Loads(), token);
-        DemandSheddingEvent occurrence = NewEvent(stage, DemandSheddingSimulation.Shed, demand, at);
+        DemandSheddingEvent occurrence = NewEvent(stage, DemandSheddingRules.Shed, demand, at);
         List<DemandSheddingCommand> commands = [.. loads.Select((load, position) =>
         {
             (string result, string? reason) = load switch
@@ -76,7 +76,7 @@ internal sealed class DemandSheddingExecution(ScadaDbContext database, IEquipmen
             .Where(item => item.EventId == shed.Id).OrderBy(item => item.Position).ToListAsync(token);
         Dictionary<Guid, LoadSwitch> current = (await switches.ReadAsync([.. stops.Select(item => new LoadChoice(item.EquipmentId, item.PointId))], token))
             .ToDictionary(item => item.EquipmentId);
-        DemandSheddingEvent occurrence = NewEvent(stage, DemandSheddingSimulation.Restore, demand, at);
+        DemandSheddingEvent occurrence = NewEvent(stage, DemandSheddingRules.Restore, demand, at);
         List<DemandSheddingCommand> commands = [];
         foreach (DemandSheddingCommand stop in stops)
         {
@@ -116,7 +116,7 @@ internal sealed class DemandSheddingExecution(ScadaDbContext database, IEquipmen
             .Where(item => events.Contains(item.EventId)).ToListAsync(token)).ToLookup(item => item.EventId);
         foreach (DemandSheddingActiveStage active in ended)
         {
-            DemandSheddingEvent occurrence = NewEvent(active.Stage, DemandSheddingSimulation.End, null, clock.GetUtcNow());
+            DemandSheddingEvent occurrence = NewEvent(active.Stage, DemandSheddingRules.End, null, clock.GetUtcNow());
             database.Add(occurrence);
             database.AddRange(stops[active.EventId].Select(stop => new DemandSheddingCommand
             {

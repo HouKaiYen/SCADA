@@ -59,7 +59,7 @@ internal sealed partial class DemandSheddingWorker(IServiceScopeFactory scopes, 
 
         DateTimeOffset now = clock.GetUtcNow();
         double? demand = await scope.ServiceProvider.GetRequiredService<DemandMeter>().ReadAsync(settings.SourceId, token);
-        (timers, DemandAction action, int stage) = DemandSheddingSimulation.Step(limits,
+        (timers, DemandAction action, int stage) = DemandSheddingRules.Step(limits,
             [.. settings.Stages.Select(item => item.EstimatedKw ?? 0)], settings.StageCount, await execution.ShedStagesAsync(token),
             timers, now, demand);
         if (action == DemandAction.Shed)

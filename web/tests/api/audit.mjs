@@ -29,8 +29,6 @@ export async function verifyAudit(url, administrator, client) {
     ['session.create', '401'],
     ['account.create', '201'],
     ['licensing.import', '200'],
-    ['point.activation', '200'],
-    ['point.rebind', '200'],
     ['role.assign', '200'],
     ['role.save', '200'],
     ['control.interlock-settings', '200'],
@@ -166,7 +164,7 @@ async function verifyCategoryFilter(url, headers) {
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
 export const scenario = {
   name: 'audit',
-  needs: ['licensing', 'point-quota', 'point-binding', 'equipment-control', 'equipment-interlock'],
+  needs: ['licensing', 'equipment-control', 'equipment-interlock'],
   order: 140,
   run: async ({ url, administrator, client }) => {
     await verifyAudit(url, administrator, client);

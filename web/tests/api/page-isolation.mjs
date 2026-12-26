@@ -48,7 +48,6 @@ export async function verifyPageIsolation(url, administrator, database) {
   }
   const { ventilation: own, power: other } = areas;
   const account = { username: 'isolation-user', password: 'IsolationViewer2026!' };
-  const range = '?from=2026-01-01T00:00:00Z&to=2026-01-02T00:00:00Z';
   const paths = (area) => [
     `/api/points/${area.point}/latest`, `/api/points/${area.point}/history`, `/api/site/plans/${area.plan}`,
     area.graphic.layout, `/api/screens/${area.graphic.screen}/snapshot`,
@@ -62,7 +61,7 @@ export async function verifyPageIsolation(url, administrator, database) {
     const cookie = login.headers.get('set-cookie').split(';')[0];
 
     // 匿名一律拒絕
-    for (const path of [...paths(own), '/api/equipment', '/api/site/configuration', `/api/energy/points/${own.point}/usage${range}`]) {
+    for (const path of [...paths(own), '/api/equipment', '/api/site/configuration']) {
       assert.equal((await request(path)).status, 401, '匿名 ' + path);
     }
 
@@ -76,8 +75,6 @@ export async function verifyPageIsolation(url, administrator, database) {
       assert.equal((await request(path, cookie)).status, 403, path);
     }
     assert.equal((await request(plan, cookie)).status, 404, plan);
-    // 能源點位用量屬能源子系統
-    assert.equal((await request(`/api/energy/points/${own.point}/usage${range}`, cookie)).status, 403);
 
     const names = (items) => items.map((item) => item.name).filter((name) => name.startsWith('ISO ')).sort();
     assert.deepEqual(names(await read('/api/equipment', cookie)), ['ISO ventilation']);

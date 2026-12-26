@@ -14,9 +14,6 @@ namespace Scada.Server.Modules.Alarms;
 internal sealed class AlarmService(ScadaDbContext database, IConfiguration configuration, TimeProvider clock,
     IRealtimeUpdates updates, RoleAccess access)
 {
-    internal sealed record SourceInput(Guid PointId, double ActiveValue);
-    internal sealed record RuleInput(string Name, string Category, int Priority, string? PagePath, SourceInput[] Sources,
-        string? Icon = null);
     private sealed record TriggeredSource(Guid PointId, string PointName, Guid DeviceId, string DeviceName);
     private sealed class AlarmEntry
     {
@@ -108,59 +105,6 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         }
 
         return OperationResult.Completed(new { alarm, playlistPath });
-    }
-
-    public async Task<OperationResult> PointCatalogAsync(CancellationToken cancellationToken) =>
-        OperationResult.Completed(await (
-            from point in database.Set<Point>().AsNoTracking()
-            join device in database.Set<Device>() on point.DeviceId equals device.Id
-            orderby device.Name, point.Name, point.Id
-            select new { pointId = point.Id, pointName = point.Name, deviceId = device.Id, deviceName = device.Name })
-            .ToListAsync(cancellationToken));
-
-    public async Task<OperationResult> CreateAsync(RuleInput input, CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(input.Name) || input.Name.Length > 160
-            || string.IsNullOrWhiteSpace(input.Category) || input.Category.Length > 80 || input.Priority is < 1 or > 5
-            || (input.PagePath is string path && (path.Length > 256 || !path.StartsWith('/') || path.StartsWith("//", StringComparison.Ordinal)
-                || path.Contains('\\') || path.Any(char.IsControl)))
-            || (input.Icon is not null && !AlarmIcons.Known.Contains(input.Icon))
-            || input.Sources is not { Length: >= 1 and <= 500 }
-            || input.Sources.Any(source => source is null || !double.IsFinite(source.ActiveValue)))
-        {
-            return OperationResult.Invalid;
-        }
-        Guid[] pointIds = input.Sources.Select(source => source.PointId).Distinct().ToArray();
-        if (pointIds.Length != input.Sources.Length
-            || await database.Set<Point>().CountAsync(point => pointIds.Contains(point.Id), cancellationToken) != pointIds.Length)
-        {
-            return OperationResult.Invalid;
-        }
-
-        Guid ruleId = Guid.NewGuid();
-        database.Add(new AlarmRule(ruleId, input.Name.Trim(), input.Category.Trim(), input.Priority, input.PagePath,
-            Icon: input.Icon));
-        database.AddRange(input.Sources.Select(source => new AlarmSource(ruleId, source.PointId, source.ActiveValue)));
-        await database.SaveChangesAsync(cancellationToken);
-        return OperationResult.Created(new { id = ruleId });
-    }
-
-    public async Task<OperationResult> RuleAsync(Guid id, string[]? visibleSubsystems, string[]? visiblePages,
-        CancellationToken cancellationToken)
-    {
-        AlarmRule? rule = await database.Set<AlarmRule>().AsNoTracking()
-            .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
-        return rule is null || visibleSubsystems?.Contains(rule.Category) == false
-            ? OperationResult.Missing
-            : OperationResult.Completed(new
-            {
-                id = rule.Id,
-                name = rule.Name,
-                category = rule.Category,
-                priority = rule.Priority,
-                pagePath = VisiblePagePath(rule.PagePath, visiblePages?.ToHashSet(StringComparer.Ordinal)),
-                icon = rule.Icon,
-            });
     }
 
     public async Task<OperationResult> LiveAsync(Filter filter, string[]? visibleSubsystems, string[]? visiblePages,

@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Scada.Server.Database;
-using Scada.Server.Modules;
 using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Points;
 
@@ -35,9 +34,10 @@ public sealed class PointDecodingSourcePostgresTests
 
         PointDecodingRule rule = new(PointDecodingMode.Registers, [high, low], Format: RegisterFormat.UInt32,
             DecimalPlacesSource: decimals);
-        OperationResult saved = await new PointDecodingService(database)
-            .SaveAsync(derived, new PointDecodingService.Edit(0, rule, device, "Fixture power"), default);
-        Assert.Equal(OperationStatus.Completed, saved.Status);
+        PointDecodingConfiguration configuration = new() { PointId = derived, Revision = 1, Definition = "{}" };
+        configuration.WriteRule(rule);
+        database.AddRange(new Point(derived, device, "Fixture power", true, true), configuration);
+        await database.SaveChangesAsync();
 
         database.ChangeTracker.Clear();
         List<(string Role, int Ordinal, Guid Source)> rows = (await database.Set<PointDecodingConfiguration>()

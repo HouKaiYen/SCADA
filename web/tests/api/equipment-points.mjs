@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { insertAlarmRule } from './point-fixtures.mjs';
 
 const json = (cookie) => ({
   Cookie: cookie,
@@ -580,29 +581,26 @@ async function verifyPointPublishing(
     addressId: a.hr5,
     decode: { mode: 'registers', format: 'float32' },
   });
-  const previewPath = '/api/equipment/' + ahu + '/point-previews';
-  const beforePreview = await send('GET', path).then((response) =>
+  const beforeRejection = await send('GET', path).then((response) =>
     response.json(),
   );
-  const preview = await send('POST', previewPath, missing);
-  assert.equal(preview.status, 200);
-  const previewed = await preview.json();
+  const incompleteWord = await send('PUT', path, missing);
+  assert.equal(incompleteWord.status, 400);
+  const incompleteBody = await incompleteWord.json();
   assert.deepEqual(
-    previewed.details.map((error) => [error.code, error.detail]),
+    incompleteBody.details.map((error) => [error.code, error.detail]),
     [['missingRegister', { area: 'holdingRegister', address: 6 }]],
   );
-  assert.deepEqual(previewed.errors, {
+  assert.deepEqual(incompleteBody.errors, {
     'points[6].addressId': ['需要連續的暫存器，尚未建立 40007'],
   });
-  assert.equal(previewed.diff.added.length, 1);
-  assert.deepEqual(await errorCodes(await send('PUT', path, missing)), [
-    'missingRegister',
-  ]);
   const sameBit = extra({
     addressId: a.hr0,
     decode: { mode: 'registerBit', bit: 0 },
   });
-  const conflicts = await (await send('POST', previewPath, sameBit)).json();
+  const saveConflict = await send('PUT', path, sameBit);
+  assert.equal(saveConflict.status, 400);
+  const conflicts = await saveConflict.json();
   assert.deepEqual(
     conflicts.details.map((error) => [error.code, error.detail.pointId]),
     [['conflict', id.fire]],
@@ -610,20 +608,11 @@ async function verifyPointPublishing(
   assert.deepEqual(conflicts.errors, {
     'points[6].addressId': ['位址已被「火警」使用'],
   });
-  const saveConflict = await send('PUT', path, sameBit);
-  assert.equal(saveConflict.status, 400);
-  assert.deepEqual(
-    (await saveConflict.json()).errors,
-    conflicts.errors,
-    '預覽與儲存回傳相同的錯誤清單',
-  );
   assert.deepEqual(
     await send('GET', path).then((response) => response.json()),
-    beforePreview,
-    '預覽不改變已存內容',
+    beforeRejection,
+    '被拒絕的儲存不改變已存內容',
   );
-  // 舊路徑已移除
-  assert.equal((await send('POST', path + '/preview', sameBit)).status, 404);
 
   const fan = crypto.randomUUID();
   assert.equal(
@@ -930,17 +919,6 @@ async function verifyPlacements(client, send, operator) {
     (await pointViews()).map((point) => point.placements),
     [[water], []],
   );
-  // 讀到的內容原樣送回發布：placements 不算點位變更
-  const view = await json(await send('GET', pointsPath));
-  const preview = await json(
-    await send('POST', path + '/point-previews', {
-      revision: view.revision,
-      runPointId: null,
-      cardRows: [],
-      points: view.points,
-    }),
-  );
-  assert.deepEqual(preview.diff.changed, []);
   assert.equal(
     await auditTargetName(send, 'equipment.update', equipment),
     '空調 / 放置所在頁 / 放置泵浦',
@@ -1615,18 +1593,14 @@ async function verifyPointAlarms(client, url, send, errorCodes, page) {
   );
 
   // 警報群組：成員以自己的條件觸發群組規則，只產生一則群組警報；儲存設備不影響群組成員；離開群組恢復單點警報
-  const groupResponse = await send('POST', '/api/alarm-rules', {
+  const group = await insertAlarmRule(client, {
     name: 'AHU 群組',
     category: 'hvac',
-    priority: 1,
-    pagePath: null,
     sources: [
       { pointId: id.temp, activeValue: 1 },
       { pointId: id.mode, activeValue: 1 },
     ],
   });
-  assert.equal(groupResponse.status, 201);
-  const group = (await groupResponse.json()).id;
   assert.equal(
     (
       await send('PUT', path, {

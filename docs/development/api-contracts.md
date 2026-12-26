@@ -66,51 +66,28 @@
 | `PUT /api/equipment/{id}` | 具匯入權限可送 `{revision,name,subsystemId,pageId,icon,showBesidePlan,firePanel}`，成功 200 並遞增修訂號；修訂號不符 409 |
 | `DELETE /api/equipment/{id}` | 具匯入權限，成功 204。一併刪除設備點位與其歷史，不再被引用的通訊位址改回不啟用 |
 | `GET /api/equipment/{id}/points` | 具匯入權限。`{equipmentId,revision,runPointId,cardRows,points}`；`cardRows` 為由上到下各列的點位 id，空陣列為預設排列；每個點位 `{id,name,addressId,decode,icon,offText,onText,unit,writable,pulse,feedbackPointId,feedbackTimeoutMs,codeRadix,history,states,alarm}`，`decode` 為 `{mode,bit,format,lowWordFirst,swapBytes,decimalPlaces,decimalPlacesSourceId,multiplier,multiplierSourceId,invert,bitCount,invalidRaw,multiplierIsPower,additionalAddressIds}`，`mode` 為 `direct`、`registerBit`、`registers`、`codeMap`（代碼取自 `states`）、`bitField`（暫存器自 `bit` 起 `bitCount` 個位元，有 `states` 時為代碼對照）、`bitCombo`（起始位址與 `additionalAddressIds` 的位元依序合成組合代碼，第一個為最高位，組合與顯示取自 `states`，至少 2 個、最多 8 個位元），`format` 如 `uint16`、`float32`、`bcd16`、`bcd32`；`invalidRaw` 為原始位元等於此值時不可判定，`multiplierIsPower` 表示倍率來源的值是 10 的次方 |
-| `POST /api/equipment/{id}/point-previews` | 具匯入權限，送與發布相同內容，不寫入。回傳 `{errors,details,diff:{added,removed,changed},addresses:{enabled,released}}`，`errors` 與 `details` 同發布的 400 內容 |
 | `PUT /api/equipment/{id}/points` | 具匯入權限可送 `{revision,runPointId,cardRows,points}` 整批發布，點位順序即顯示順序，新點位用前端產生的 UUID，未列出的既有點位連同歷史刪除。數值型別跨多個暫存器時由起始位址自動取後續位址。成功 200 回傳與讀取相同內容並遞增修訂號；修訂號不符 409；驗證失敗 400，`errors` 以 `points[3].addressId` 等路徑列出中文訊息，`details` 每筆為 `{pointId,code,field,detail}`，`code` 包含 `missingRegister`（`detail` 為缺少的 `{area,address}`）、`conflict`（`detail` 為佔用的 `{pointId,pointName,equipmentId,equipmentName}`）、`addressArea`、`unknownAddress`、`unknownSource`、`invalidDecoding`、`invalidState`、`invalidAlarm`、`invalidControl`、`invalidFeedback`、`invalidRunPoint`、`invalidCardRows`、`pointTaken`。發布後啟用點位使用的位址與小數位、放大倍率來源位址，不再被引用的位址改回不啟用。稽核操作代碼 `equipment.points.publish`；點位警報生效時一併建立或更新警報規則：數位與數值點位一條（名稱為警報文字、優先級為等級 1／3／5、分類為子系統、跳轉頁面為 `/monitoring/subsystems/{子系統}?page={頁面}`），多狀態點位每個有等級的代碼一條（名稱為「警報文字：狀態文字」）；來源條件為 `equals`、`above`、`below`。關閉警報、移除點位或刪除設備時規則同步移除，已有事件紀錄的規則保留為歷史並不再連動。 |
 
 ## 點位、圖控及警報
 
 工程人員可瀏覽所有圖控。其他角色的圖控版面與畫面快照，依該子系統是否有 `view` 授權判斷，且子系統須使用該頁面。圖控一律以子系統與頁面識別。已登入且無權限的直接請求回傳 403。修改角色授權後，現有登入工作階段的後續 HTTP 請求會套用新權限。
 
-使用者無權查看警報所指的圖控時，警報回應的 `pagePath` 為 null。警報清單、匯出、單筆、規則（`GET /api/alarm-rules/{id}`，依規則分類）與確認依子系統查看權判斷，規則與 `AlarmEvent` 推送相同；工程人員不受限。
+使用者無權查看警報所指的圖控時，警報回應的 `pagePath` 為 null。警報清單、匯出、單筆與確認依子系統查看權判斷，規則與 `AlarmEvent` 推送相同；工程人員不受限。
 
 | 方法與路徑 | 請求或回應 |
 |---|---|
 | `GET /api/points/{pointId}/latest` | 最近一筆 `{pointId,sampledAt,value,quality}` |
 | `GET /api/points/{pointId}/history` | 選填 `from`、`to`、`limit`，回傳按時間排序的採樣陣列 |
-| `PATCH /api/points` | 具匯入權限可送 `{pointIds,enabled}` |
-| `GET /api/points/{id}/binding` | 具匯入權限可查詢目前的模擬點位位址 |
-| `PUT /api/points/{id}/binding` | 具匯入權限可送 `{expectedAddress,address}` 變更模擬點位位址，保留點位 ID |
-| `GET /api/points/{id}/binding/changes` | 具匯入權限可查詢最近 100 筆位址異動，包含原位址、新位址、操作者與時間 |
-| `GET /api/points/{id}/binding/modbus`、`PUT /api/points/{id}/binding/modbus` | 讀取或用 `{expectedAddress,address}` 改綁 Modbus。位址為 `{area,address}` |
-| `GET /api/points/{id}/binding/bacnet`、`PUT /api/points/{id}/binding/bacnet` | 讀取或用 `{expectedAddress,address}` 改綁 BACnet。位址為 `{objectType,objectInstance,propertyId}` |
-| `GET /api/points/{id}/references` | 具匯入權限可查詢關聯，回傳 `{pointId,references}`， |
-| `POST /api/point-binding-imports` | 具匯入權限上傳 CSV 或 Excel 點表（可加 `?protocol=modbus 或 bacnet`），回 201 與 `Location`，內容含 `id`、`status: preview` 與每列檢查結果；正式資料不變，內容暫存 30 分鐘 |
-| `PATCH /api/point-binding-imports/{id}` | 送 `{status:"applied"}` 套用暫存內容。正式資料已被改動或已套用過回 409（整批不套用），過期或不存在回 404，其他狀態值回 400 |
-| `GET /api/points/{id}/decoding` | 具匯入權限可讀取衍生點規則與修訂號 |
-| `PUT /api/points/{id}/decoding` | 送 `{revision,rule}`。新建時使用修訂號 0，另提供 `deviceId,name` |
-| `POST /api/point-decoding-previews` | 送 `rule`，回傳原始來源和解碼結果及品質 |
 | `PUT /api/simulator/{address}` | 管理員寫入模擬來源，`{value}`，可用 null 模擬失聯 |
 | `GET /api/subsystem-graphics/{subsystemId}/pages/{pageId}` | 子系統頁面的圖控版面 `{version,positions,lights}`，需該子系統查看權限；子系統未使用該頁回 404 |
 | `PUT /api/subsystem-graphics/{subsystemId}/pages/{pageId}` | 具匯入權限可送 `{version,positions,lights}` 整份取代。`positions` 的 `equipmentId` 為設備識別碼，單點標記為 `point:{設備點位識別碼}`；引用不存在的設備或點位回 409 `missingReference`，版本不符回 409 |
 | `GET /api/subsystem-graphics/{subsystemId}/settings`、`PUT` 同路徑 | 子系統的標記大小與名稱顯示 `{revision,markerSize,showLabels}` |
 | `GET /api/screens/{screen}/snapshot` | 畫面（例如 `page:{子系統}:{頁面}`）的設備與點位最新讀值 |
-| `POST /api/alarm-rules` | 具匯入權限可送 `{name,category,priority,pagePath,sources}`，來源為 `{pointId,activeValue}` |
-| `GET /api/alarm-source-points` | 規則可引用的點位清單；具匯入權限（與建立規則相同） |
 | `GET /api/alarms?state=active` | 即時警報快照，只含可查看子系統的警報；每筆附 `href`（與 `AlarmEvent` 相同，沒有目標時為 null） |
 | `GET /api/alarms` | 預設 `state=all`（歷史）；選填 `from,to,category,pointId,deviceId,priority,limit,offset`；`format=csv` 匯出。清單與匯出都先依子系統查看權過濾，再套用分頁 |
 | `GET /api/alarms/{id}` | `{alarm,playlistPath}`，未具攝影機權限時不提供播放清單路徑；無權查看的警報回 404 |
 | `PUT /api/alarms/{id}/acknowledgement` | 具控制權限可確認警報，重複確認仍回 204；無權查看的警報回 404 且不寫入 |
 | `GET /api/cameras/{camera}/{asset}` | 具攝影機權限可讀取同來源 HLS 播放清單或影像分段 |
-
-模擬點位改綁時，`expectedAddress` 需與目前位址相同。原位址已變更或新位址已被占用時回傳 `409`。填入目前位址則回傳 `200`，省略位址異動紀錄。找不到點位或點位類型未支援時回傳 `404`。
-
-Modbus／BACnet 改綁同樣需要匯入權限，回應包含 `deviceId` 和目前 `address`。Modbus 位址採零起算，範圍 0–65535，區域為 `coil`、`discreteInput`、`inputRegister` 或 `holdingRegister`。BACnet 採物件類型、實例與屬性的組合。同設備位址衝突或原位址已變更時回傳 409。既有設備、點位 ID 和歷史資料會保留。
-
-批次預覽與發布採 `multipart/form-data`，檔案欄位為 `file`，上限 1 MiB、500 筆。UTF-8 CSV 或 `.xlsx` 第一張工作表的前三欄依序為 `pointId,expectedAddress,address`，首列為欄名。Excel 位址應設為文字，匯入拒絕公式。回應包含 `valid`、`published` 與逐列檢查結果。可辨識的點位會附 `referencesPath`，供操作員查看影響。參照項目包含 `kind`、`resourceId`、`use`，可靠度參照另有 `effectiveAt`。
-
-一個匯入檔使用一種協定。預設為 `simulation`。Modbus 使用 `?protocol=modbus`，位址欄格式如 `holdingRegister:7`。BACnet 使用 `?protocol=bacnet`，位址欄格式為 `物件類型:實例:屬性`，例如 `2:7:85`。兩個位址欄皆使用同一格式。
 
 衍生點規則的 `sources` 是按順序排列的原始點位 ID。位元拆分用 `registerBit` 與 `bit`，代碼對照用 `codeMap` 與 `codes`，多暫存器用 `registers` 與 `format`，電梯逐樓 DI 用 `discreteInputs` 與 `discreteValues`。位元欄位用 `bitField` 與 `bit`、`bitCount`（有 `codes` 時為代碼對照，否則回傳欄位數值），多位元組合用 `bitCombo` 與 `codes`（組合代碼，第一個來源為最高位，未定義的組合為不可判定）。多暫存器可設定 `lowWordFirst`、`swapBytes`、`decimalPlaces`、`decimalPlacesSource`、`multiplier` 及 `multiplierSource`，格式含 `bcd16`、`bcd32`（任一位數大於 9 時不可判定），`invalidRaw` 等於原始位元時不可判定，`multiplierIsPower` 時倍率來源的值作為 10 的次方（需為整數）。解碼使用各來源點的採樣值，來源缺資料、DI 衝突或未知代碼時會回傳 `indeterminate`。
 
@@ -141,42 +118,6 @@ Modbus／BACnet 改綁同樣需要匯入權限，回應包含 `deviceId` 和目�
 | `DELETE /api/reliability/equipment/{equipmentId}/binding` | 不再分析這台設備 |
 | `GET /api/reliability/equipment/{equipmentId}/report` | 必填 `from,to`，回傳可靠度及區間明細 |
 | `GET /api/reliability/reports` | 各設備累計到現在的結果 |
-| `GET /api/energy/points/{pointId}/usage` | 必填 `from,to`，水電累積表趨勢，詳見下節 |
-| `POST /api/energy/demand/simulation-previews` | 登入後可重播模擬需量，回傳階段事件 |
-| `POST /api/energy/demand/simulation/runs` | 具匯入權限可保存模擬批次，回傳 201、摘要及詳情路徑 |
-| `GET /api/energy/demand/simulation/runs` | 登入後可查詢最近 100 筆摘要 |
-| `GET /api/energy/demand/simulation/runs/{id}` | 登入後可讀取已保存的採樣、門檻與事件 |
-
-### 水電用量查詢
-
-使用圖控的原始點位 ID。呼叫端應指定累積用量點，電力類別以 kWh 表示，給排水類別以 m³ 表示。範圍包含兩端採樣，最多 10,000 筆，超出或起訖順序無效為 400，點位不存在或設備類別不符為 404。
-
-回應的 `from/to` 是請求範圍，`observedFrom/observedTo` 是實際採樣涵蓋的範圍。後端對相鄰的有效、非負累積讀值取差。缺資料為 `missing`，計數倒退為 `counterDecreased`，兩者的區間 `usage` 為 null。 `total` 加總有效差值，無有效區間時為 null。圖表應顯示採樣涵蓋範圍及品質，以區分區間缺口與實際零用量。
-
-```json
-{
-  "pointId": "31f3c46d-a686-43d3-8726-c460eb0be379",
-  "unit": "kWh",
-  "from": "2026-01-01T00:00:00Z",
-  "to": "2026-01-01T01:00:00Z",
-  "observedFrom": "2026-01-01T00:00:00Z",
-  "observedTo": "2026-01-01T01:00:00Z",
-  "total": 5,
-  "intervals": [
-    { "from": "2026-01-01T00:00:00Z", "to": "2026-01-01T01:00:00Z", "usage": 5, "quality": "good" }
-  ]
-}
-```
-
-### 需量模擬重播
-
-請求傳入 `stageCount`、`stages` 和 `readings`。省略 `stageCount` 時使用三階段。每階段需傳 `shedAbove`、`restoreAtOrBelow`、`delaySeconds` 與設備 UUID 陣列 `devices`。卸載門檻須遞增，復歸門檻不得遞減，且各階段復歸門檻須低於同階段卸載門檻。採樣須依時間遞增，每筆含 `at` 和 `kilowatts`，null 表示資料中斷並重設待觸發延遲。
-
-成功回傳 `{stageCount,events}`。每筆事件提供 `stage`（從 1 起算）、`direction`（`shed` 或 `restore`）、`at`、`kilowatts` 及 `devices`。卸載先低後高，復歸先高後低，兩者都套用個別階段延遲。上限為 10,000 筆採樣、每階段 500 台設備，採樣筆數乘以各階段設備數量總和不得超過 100,000。無效輸入回傳 400。此端點只重播呼叫端提供的採樣，事件由回應傳回。
-
-用相同請求格式 POST 到 `/api/energy/demand/simulation/runs` 可保存重播結果。需要匯入權限，成功時回傳 201、`{id,createdAt,stageCount}` 及 `Location`。GET 詳情回傳 `{id,createdAt,replay}`，其中 `replay` 含 `stageCount,stages,readings,events`，階段延遲在詳情中以 TimeSpan 字串 `delay` 表示。找不到批次時回傳 404。每批保存當時的設定快照，供折線圖重現原始曲線及事件。
-
-重播及歷史詳情中的每個事件包含 `feedback`，元素為 `{deviceId,isShed}`，表示該事件後的模擬設備狀態。若設備仍受其他啟用階段卸載，單一階段復歸後仍回傳 `isShed: true`。既有批次由保存的事件順序補出回饋。
 
 ### 設備控制
 

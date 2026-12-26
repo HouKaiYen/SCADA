@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { openSocket } from './page-subscriptions.mjs';
+import { insertAlarmRule } from './point-fixtures.mjs';
 import { unthrottled } from './role-fixtures.mjs';
 
 const password = 'PublicViewStaff2026!';
@@ -110,9 +111,9 @@ async function addArea({ url, database, api, engineer }, subsystem, label) {
   await database.query(
     `INSERT INTO scada_equipment_points (point_id, equipment_id, display_order, off_text, on_text, unit)
      VALUES ($1, $2, 0, '', '', '')`, [point.point_id, equipment]);
-  const rule = await json(await api('/api/alarm-rules', engineer, 'POST', { name: `${label}-alarm`, priority: 1,
-    category: subsystem, sources: [{ pointId: point.point_id, address, activeValue: 1 }] }), 201);
-  return { subsystem, label, page, plan, equipment, point: point.point_id, address, rule: rule.id };
+  const rule = await insertAlarmRule(database, { name: `${label}-alarm`, category: subsystem,
+    sources: [{ pointId: point.point_id, activeValue: 1 }] });
+  return { subsystem, label, page, plan, equipment, point: point.point_id, address, rule };
 }
 
 async function addSchedule(database, name, points, published = true) {

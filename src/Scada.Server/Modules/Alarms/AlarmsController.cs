@@ -16,29 +16,6 @@ namespace Scada.Server.Modules.Alarms;
 internal sealed class AlarmsController(AlarmService alarms, IAuthorizationService authorization, RoleAccess access,
     AccountSessions sessions) : ControllerBase
 {
-    [HttpPost("api/alarm-rules")]
-    [Authorize(Policy = AccountsModule.Import)]
-    public Task<IResult> CreateAsync([FromBody] AlarmService.RuleInput input, CancellationToken cancellationToken)
-    {
-        return alarms.CreateAsync(input, cancellationToken).ToHttpAsync();
-    }
-
-    /// <summary>單一警報規則（含警報群組圖示）；不可見的頁面路徑不回傳。</summary>
-    [HttpGet("api/alarm-rules/{id:guid}")]
-    public async Task<IResult> RuleAsync([FromRoute] Guid id, CancellationToken cancellationToken)
-    {
-        return await alarms.RuleAsync(id, await access.VisibleSubsystemsAsync(User, cancellationToken),
-            await access.VisiblePagesAsync(User, cancellationToken), cancellationToken).ToHttpAsync();
-    }
-
-    /// <summary>建立規則時可引用的點位；與建立規則相同權限。</summary>
-    [HttpGet("api/alarm-source-points")]
-    [Authorize(Policy = AccountsModule.Import)]
-    public Task<IResult> PointCatalogAsync(CancellationToken cancellationToken)
-    {
-        return alarms.PointCatalogAsync(cancellationToken).ToHttpAsync();
-    }
-
     /// <summary>
     /// 警報集合：state 為 active（未復歸或未確認）或 all（歷史，預設）；可依時間、等級、子系統、頁面、設備、點位篩選。
     /// format 為 csv 時以同一集合的 CSV 表示匯出，最多一萬筆。

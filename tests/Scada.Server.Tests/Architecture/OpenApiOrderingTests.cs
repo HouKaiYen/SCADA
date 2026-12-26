@@ -16,13 +16,13 @@ public sealed class OpenApiOrderingTests
                 ["/api/sessions"] = new OpenApiPathItem(),
                 ["/api/alarms/{id}"] = new OpenApiPathItem(),
                 ["/api/alarms"] = new OpenApiPathItem(),
-                ["/api/point-previews"] = new OpenApiPathItem(),
+                ["/api/roles"] = new OpenApiPathItem(),
             },
         };
 
         ScadaControllers.SortPaths(document);
 
-        Assert.Equal(["/api/alarms", "/api/alarms/{id}", "/api/point-previews", "/api/sessions"], document.Paths.Keys);
+        Assert.Equal(["/api/alarms", "/api/alarms/{id}", "/api/roles", "/api/sessions"], document.Paths.Keys);
     }
 
     [Fact]

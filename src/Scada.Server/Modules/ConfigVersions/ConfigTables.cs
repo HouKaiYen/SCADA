@@ -56,7 +56,6 @@ internal static class ConfigTables
         ["scada_point_samples"] = "歷史讀值",
         ["scada_reliability_carryovers"] = "歷史讀值的累計",
         ["scada_history_retention"] = "縮短期限會刪除讀值，不可因退回版本或匯入專案檔改變",
-        ["scada_point_binding_changes"] = "變更紀錄",
         ["scada_point_arming"] = "執行狀態：警報開關",
         ["scada_alarm_events"] = "警報事件",
         ["scada_equipment_control_audit"] = "控制紀錄",
@@ -65,7 +64,6 @@ internal static class ConfigTables
         ["scada_demand_shedding_active"] = "執行狀態",
         ["scada_demand_shedding_commands"] = "執行紀錄",
         ["scada_demand_shedding_events"] = "執行紀錄",
-        ["scada_demand_simulation_runs"] = "試算紀錄",
         ["scada_meter_comparisons"] = "個人偏好",
         ["scada_meter_comparison_subjects"] = "個人偏好"
     };

@@ -17,7 +17,6 @@ internal static class VirtualTargets
 
     public static bool TryGroup(string? target, out Guid id) => TryRead(target, GroupPrefix, out id);
 
-    public static bool IsVirtual(string? target) => TryButton(target, out _) || TryGroup(target, out _);
 
     /// <summary>識別碼統一為小寫連字號寫法，供引用查詢比對；不是按鍵或群組時原樣回傳。</summary>
     public static string Canonical(string target) => TryButton(target, out Guid button) ? Button(button)

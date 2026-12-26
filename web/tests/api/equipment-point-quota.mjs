@@ -13,6 +13,7 @@ async function verifyEquipmentQuota(url, cookie, client) {
   const device = randomUUID();
   try {
     const equipment = await addEquipment('額度電盤');
+    const rivals = [await addEquipment('額度電盤 甲'), await addEquipment('額度電盤 乙')];
     await client.query("INSERT INTO scada_modbus_connections (id, transport, host, port) VALUES ($1, 'tcp', '127.0.0.1', 29)", [link]);
     await client.query("INSERT INTO scada_devices (id, category_code, name, protocol) VALUES ($1, 'hvac', '額度模組', 'modbus')", [device]);
     await client.query("INSERT INTO scada_modbus_devices (device_id, connection_id, transport, unit_id) VALUES ($1, $2, 'tcp', 1)", [device, link]);
@@ -45,6 +46,15 @@ async function verifyEquipmentQuota(url, cookie, client) {
     unplug = await plugLicensedDrive(url, cookie, client, before + 5);
     await status(200, await send('PUT', path, body));
     assert.equal(await total(), before + 5);
+
+    // 剩 1 點時兩台設備同時各分配 1 個位址：只有一台成功
+    await unplug();
+    unplug = await plugLicensedDrive(url, cookie, client, before + 6);
+    const spare = [await address('holdingRegister', 20), await address('holdingRegister', 21)];
+    const results = await Promise.all(rivals.map((id, index) => send('PUT', `/api/equipment/${id}/points`,
+      { ...body, points: [point('讀值', spare[index], { mode: 'registers', format: 'uint16' })] })));
+    assert.deepEqual(results.map(response => response.status).sort(), [200, 400]);
+    assert.equal(await total(), before + 6);
     console.log('PASS: equipment-points / 額度依啟用的位址數計算、超出點位額度');
   } finally {
     await unplug?.();

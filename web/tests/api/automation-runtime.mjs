@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { insertAlarmRule } from './point-fixtures.mjs';
 
 const id = {
   temperature: 'a7a70000-0000-4000-8000-000000000001',
@@ -47,11 +48,9 @@ async function verifyAutomationRuntime(client, url, administrator) {
   await set('temperature', 25);
   await set('setpoint', 26);
   await set('fire', 0);
-  const created = await send('POST', '/api/alarm-rules', {
-    name: 'BDD 連動火警', priority: 1, category: 'fire', pagePath: null, sources: [{ pointId: id.fire, activeValue: 1 }],
+  const group = await insertAlarmRule(client, {
+    name: 'BDD 連動火警', category: 'fire', sources: [{ pointId: id.fire, activeValue: 1 }],
   });
-  assert.equal(created.status, 201);
-  const group = (await created.json()).id;
 
   const node = (name, config) => ({ id: name, config, x: 0, y: 0 });
   const definition = {
@@ -152,10 +151,6 @@ async function verifyAutomationRuntime(client, url, administrator) {
   await sleep(1100);
   assert.equal(await records(), before, '停用期間不寫紀錄');
   await set('temperature', 20);
-  // 節點圖規則引用的點位列入點位引用
-  const uses = async pointId => (await (await send('GET', `/api/points/${pointId}/references`)).json()).references
-    .filter(item => item.kind === 'interlock' && item.resourceId === rule).map(item => item.use);
-  assert.deepEqual([await uses(id.temperature), await uses(id.fan)], [['condition'], ['action']]);
   console.log('PASS: automation-runtime / alarm group input, disabling and enabling without replay');
   await verifyOscillation();
 

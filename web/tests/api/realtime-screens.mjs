@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { addConnection, addModule, startSlave } from './modbus-slave.mjs';
 import { openSocket } from './page-subscriptions.mjs';
+import { insertAlarmRule, insertDecodedPoint } from './point-fixtures.mjs';
 import { roleBody } from './role-fixtures.mjs';
 
 /**
@@ -81,25 +82,14 @@ export async function verifyRealtimeScreens(
     201,
   );
   // 同一台設備的兩個點位，都由模擬點位直接換算；沒有解碼設定的點位不會出現在快照
-  const {
-    rows: [{ device_id: deviceId }],
-  } = await database.query('SELECT device_id FROM scada_points WHERE id = $1', [
-    sourceId,
-  ]);
   const [pointId, other] = [crypto.randomUUID(), crypto.randomUUID()];
   for (const [order, id] of [pointId, other].entries()) {
-    const decoded = await api(
-      '/api/points/' + id + '/decoding',
-      administrator,
-      'PUT',
-      {
-        revision: 0,
-        deviceId,
-        name: 'EF-' + order,
-        rule: { mode: 'registers', sources: [sourceId], format: 'uInt16' },
-      },
-    );
-    assert.ok(decoded.ok, await decoded.text());
+    await insertDecodedPoint(database, {
+      id,
+      name: 'EF-' + order,
+      source: sourceId,
+      rule: { mode: 'registers', format: 'uInt16' },
+    });
     await database.query(
       `INSERT INTO scada_equipment_points (point_id, equipment_id, display_order, off_text, on_text, unit)
        VALUES ($1, $2, $3, '', '', '')`,
@@ -441,18 +431,12 @@ export async function verifyRealtimeScreens(
         ).status,
         201,
       );
-      const decoded = await api(
-        '/api/points/' + foreign.point + '/decoding',
-        administrator,
-        'PUT',
-        {
-          revision: 0,
-          deviceId,
-          name: 'P-0',
-          rule: { mode: 'registers', sources: [sourceId], format: 'uInt16' },
-        },
-      );
-      assert.ok(decoded.ok, await decoded.text());
+      await insertDecodedPoint(database, {
+        id: foreign.point,
+        name: 'P-0',
+        source: sourceId,
+        rule: { mode: 'registers', format: 'uInt16' },
+      });
       await database.query(
         `INSERT INTO scada_equipment_points (point_id, equipment_id, display_order, off_text, on_text, unit)
          VALUES ($1, $2, 0, '', '', '')`,
@@ -666,14 +650,11 @@ export async function verifyOverview(database, url, administrator) {
       204,
     );
   await set(0);
-  const created = await api('/api/alarm-rules', administrator, 'POST', {
+  const rule = await insertAlarmRule(database, {
     name: '總覽照明故障',
-    priority: 1,
     category: 'lighting',
-    sources: [{ pointId: point.point_id, address, activeValue: 1 }],
+    sources: [{ pointId: point.point_id, activeValue: 1 }],
   });
-  assert.equal(created.status, 201);
-  const rule = (await created.json()).id;
 
   const saveRole = async (ids) =>
     assert.equal(

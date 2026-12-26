@@ -5,12 +5,12 @@
 //   沒有這行匯出的檔案視為輔助／測試資料或獨立腳本（modbus-slave.mjs、camera-stream.mjs、camera-mediamtx.mjs 等），不會被載入。
 //
 //   export const scenario = {
-//     name: 'point-quota',          // 必填：唯一名稱，失敗時用來辨識情境
+//     name: 'site-pages',           // 必填：唯一名稱，失敗時用來辨識情境
 //     order: 40,                    // 必填：整數，同一階段內由小到大執行；現有值以 10 為間隔，方便插入
 //     phase: 'main',                // 選填：'main'（預設，管理員登入並重啟後）或 'afterRestart'（main 全部跑完後再重啟一次）
 //     settings: { Key__Name: 'v' }, // 選填：伺服器環境變數，物件或 (ctx) => 物件（可為 async，於重啟前呼叫）
 //     whileStopped: async (ctx) => { ... }, // 選填：'afterRestart' 情境在伺服器停止後、重新啟動前執行
-//     needs: ['point-quota'],       // 選填：須在同一組先跑過的情境（分組平行執行時不會被拆開）
+//     needs: ['site-pages'],        // 選填：須在同一組先跑過的情境（分組平行執行時不會被拆開）
 //     seconds: 60,                  // 選填：估計秒數，分組時用來平均分配；預設 10
 //     run: async (ctx) => { ... },  // 必填：驗收內容；失敗請 throw（assert），成功請 console.log('PASS: ...')
 //   };

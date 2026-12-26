@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { generateKeyPairSync } from 'node:crypto';
+import { generateKeyPairSync, randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { energyContext } from './energy-context.mjs';
 import { unthrottled } from './role-fixtures.mjs';
 
 const newKeys = () => generateKeyPairSync('rsa', {
@@ -78,21 +79,31 @@ async function verifyLicensing(url, cookie, client) {
     SET last_present_at = now() - make_interval(hours => $1), missing_seconds = $1 * 3600`, [hours]);
   const used = async () => (await client.query(
     'SELECT count(*)::int AS total FROM scada_points WHERE enabled AND NOT is_calculated')).rows[0].total;
-  const activate = (pointIds, enabled) => send('PATCH', '/api/points', { pointIds, enabled });
   const { rows: versions } = await client.query('SELECT id FROM scada_config_versions');
   const { rows: [device] } = await client.query(
     `INSERT INTO scada_devices (category_code, name, protocol) VALUES ('hvac', 'LIC-1', 'modbus') RETURNING id`);
   const { rows } = await client.query(`INSERT INTO scada_points (device_id, name, enabled)
     SELECT $1, 'LIC ' || value, false FROM generate_series(1, 3) AS value RETURNING id`, [device.id]);
   const points = rows.map(row => row.id);
+  await client.query(`INSERT INTO scada_modbus_points (point_id, area, address)
+    SELECT id, 'holdingRegister', ordinal - 1 FROM unnest($1::uuid[]) WITH ORDINALITY AS item(id, ordinal)`, [points]);
+  const context = await energyContext(client, url, cookie);
+  const equipment = await context.addEquipment('LIC 設備');
+  /** 設備改為只使用這些位址：使用的位址會啟用，不再使用的改回不啟用。 */
+  const use = async addresses => {
+    const path = `/api/equipment/${equipment}/points`;
+    const { revision } = await ok(await send('GET', path));
+    return send('PUT', path, { revision, runPointId: null, cardRows: [], points: addresses.map((addressId, index) =>
+      ({ id: randomUUID(), name: `LIC ${index + 1}`, addressId, decode: { mode: 'registers', format: 'uint16' } })) });
+  };
   try {
     // 沒有授權：不限制點數；沒有序號的隨身碟不能申請
     plug('VID_0781&PID_5581,6&2A1B3C4D&0&2');
     const none = await status();
     assert.deepEqual([none.pointLimit, none.drives.map(drive => drive.id)], [null, [null]]);
     pull('VID_0781&PID_5581,6&2A1B3C4D&0&2');
-    assert.equal((await activate(points, true)).status, 200);
-    assert.equal((await activate(points, false)).status, 200);
+    assert.equal((await use(points)).status, 200);
+    assert.equal((await use([])).status, 200);
     const base = await used();
     assert.equal((await status()).usedPoints, base);
     console.log('PASS: access-and-licensing / 沒有授權時不限制可啟用的點數');
@@ -121,15 +132,12 @@ async function verifyLicensing(url, cookie, client) {
     assert.equal((await status()).pointLimit, base + 1);
     console.log('PASS: access-and-licensing / 離線驗證授權');
 
-    // 額度：整批拒絕，不部分啟用；計算點不計
-    const over = await ok(await activate(points, true), 409);
+    // 額度：整批拒絕，不部分啟用；設備點位本身不計，只計使用的位址
+    const over = await ok(await use(points), 400);
     assert.match(JSON.stringify(over), new RegExp(`需要 ${base + 3} 點，授權 ${base + 1} 點`));
     assert.equal(await used(), base);
-    assert.equal((await activate(points.slice(0, 1), true)).status, 200);
-    await client.query('UPDATE scada_points SET is_calculated = true WHERE id = $1', [points[1]]);
-    assert.equal((await activate([points[1]], true)).status, 200);
-    assert.equal((await activate([points[1]], false)).status, 200);
-    await client.query('UPDATE scada_points SET is_calculated = false WHERE id = $1', [points[1]]);
+    assert.equal((await use(points.slice(0, 1))).status, 200);
+    assert.equal(await used(), base + 1);
     console.log('PASS: access-and-licensing / 點位額度驗收');
 
     // 增加點數：匯入同一支隨身碟較新的授權；隨身碟內的舊檔不會蓋回
@@ -140,9 +148,9 @@ async function verifyLicensing(url, cookie, client) {
     console.log('PASS: access-and-licensing / 增加點數');
 
     // 套用設定版本超過額度時整份拒絕
-    assert.equal((await activate(points, true)).status, 200);
+    assert.equal((await use(points)).status, 200);
     const version = await ok(await send('POST', '/api/config/versions', { name: '額度', note: null }), 201);
-    assert.equal((await activate(points, false)).status, 200);
+    assert.equal((await use([])).status, 200);
     await ok(await upload(issue(request, base + 2)));
     const count = async () => (await client.query('SELECT count(*)::int AS total FROM scada_config_versions')).rows[0].total;
     const before = await count();
@@ -163,8 +171,8 @@ async function verifyLicensing(url, cookie, client) {
     pull(customer);
     await missing(73);
     assert.equal((await status()).pointLimit, null);
-    assert.equal((await activate(points, true)).status, 200);
-    assert.equal((await activate(points, false)).status, 200);
+    assert.equal((await use(points)).status, 200);
+    assert.equal((await use([])).status, 200);
     console.log('PASS: access-and-licensing / 接觸不良、超過 72 小時、授權檔複製到另一支隨身碟');
 
     // 期限：到期後不能啟用新點位，已啟用的保留；調回時間仍為到期
@@ -172,16 +180,18 @@ async function verifyLicensing(url, cookie, client) {
     const day = offset => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
     const expiring = await ok(await upload(issue(request, base + 3, { expiresOn: day(5) })));
     assert.deepEqual([expiring.expiresOn, expiring.expired], [day(5), false]);
-    assert.equal((await activate(points.slice(0, 1), true)).status, 200);
+    assert.equal((await use(points.slice(0, 1))).status, 200);
     await client.query(`UPDATE scada_offline_license SET latest_at = now() + interval '7 days'`);
     assert.equal((await status()).expired, true);
-    assert.match(JSON.stringify(await ok(await activate(points, true), 409)), /已於 .* 到期/);
+    assert.match(JSON.stringify(await ok(await use(points), 400)), /已於 .* 到期/);
     assert.equal(await used(), base + 1);
-    assert.equal((await activate(points.slice(0, 1), false)).status, 200);
+    assert.equal((await use([])).status, 200);
     console.log('PASS: access-and-licensing / 授權到期、調回電腦時間');
   } finally {
     for (const name of [customer, other]) pull(name);
     await client.query('DELETE FROM scada_offline_license');
+    await context.cleanup();
+    await client.query('DELETE FROM scada_modbus_points WHERE point_id = ANY($1::uuid[])', [points]);
     await client.query('DELETE FROM scada_points WHERE device_id = $1', [device.id]);
     await client.query('DELETE FROM scada_devices WHERE id = $1', [device.id]);
     await client.query('DELETE FROM scada_config_versions WHERE NOT id = ANY($1::uuid[])', [versions.map(item => item.id)]);

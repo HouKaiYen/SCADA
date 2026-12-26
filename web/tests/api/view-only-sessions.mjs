@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { addConnection, addModule } from './modbus-slave.mjs';
 import { openSocket } from './page-subscriptions.mjs';
+import { insertAlarmRule } from './point-fixtures.mjs';
 import { roleBody, unthrottled } from './role-fixtures.mjs';
 
 const lifetimeSeconds = 10;
@@ -105,9 +106,8 @@ async function prepare({ url, client: database, administrator, shared }) {
   await database.query(
     `INSERT INTO scada_equipment_points (point_id, equipment_id, display_order, off_text, on_text, unit)
      VALUES ($1, $2, 0, '', '', '')`, [point.point_id, equipment]);
-  const rule = await api('/api/alarm-rules', administrator, 'POST', { name: '僅供查看故障', priority: 1,
-    category: 'ventilation', sources: [{ pointId: point.point_id, address, activeValue: 1 }] });
-  assert.equal(rule.status, 201);
+  await insertAlarmRule(database, { name: '僅供查看故障', category: 'ventilation',
+    sources: [{ pointId: point.point_id, activeValue: 1 }] });
   const module = await addModule(database, await addConnection(database, 64999), 1, '僅供查看診斷模組', []);
 
   assert.equal((await api('/api/roles/view-watch', administrator, 'PUT', roleBody('View watch',

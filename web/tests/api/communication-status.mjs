@@ -7,6 +7,7 @@ import {
   waitFor,
 } from './modbus-slave.mjs';
 import { startBacnetSlave } from './bacnet-slave.mjs';
+import { insertDecodedPoint } from './point-fixtures.mjs';
 
 // OpenSpec add-communication-status-page / 通訊狀態頁：停用與恢復、狀態讀取與異常原因。
 export async function verifyCommunicationStatus(client, url, administrator) {
@@ -312,23 +313,13 @@ async function verifyDisabledPolling(client, url, administrator) {
     );
 
     // 由停用模組的位址換算的設備點位，也要是已停用而不是讀不到
-    const {
-      rows: [{ device_id: deviceId }],
-    } = await client.query('SELECT device_id FROM scada_points WHERE id = $1', [
-      meter.points[0],
-    ]);
     const derived = crypto.randomUUID();
-    const created = await fetch(url + '/api/points/' + derived + '/decoding', {
-      method: 'PUT',
-      headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        revision: 0,
-        deviceId,
-        name: '停用測試換算點位',
-        rule: { mode: 'registerBit', sources: [meter.points[0]], bit: 2 },
-      }),
+    await insertDecodedPoint(client, {
+      id: derived,
+      name: '停用測試換算點位',
+      source: meter.points[0],
+      rule: { mode: 'registerBit', bit: 2 },
     });
-    assert.equal(created.status, 200, await created.clone().text());
     await waitFor(
       async () => (await quality([derived]))[0] === 'good',
       '換算點位通訊正常',

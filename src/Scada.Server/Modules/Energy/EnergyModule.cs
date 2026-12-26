@@ -7,7 +7,6 @@ internal static class EnergyModule
 {
     public static void AddEnergy(this IServiceCollection services)
     {
-        services.AddScoped<EnergyUsageService>();
         services.AddScoped<MeterService>();
         services.AddScoped<VirtualMeterService>();
         services.AddScoped<TariffBilling>();
@@ -19,7 +18,6 @@ internal static class EnergyModule
         services.AddScoped<MeterUsageService>();
         services.AddScoped<IScreenResolver, MeterScreenResolver>();
         services.AddScoped<IAuditTargetNameSource, EnergyAuditTargetNames>();
-        services.AddScoped<DemandSimulationHistory>();
         services.AddScoped<DemandSheddingSettingsService>();
         services.AddScoped<DemandMeter>();
         services.AddScoped<DemandSheddingExecution>();

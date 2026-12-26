@@ -27,7 +27,7 @@
 
 ### Requirement: 點位編輯與匯入
 
-系統 SHALL 支援 Excel 與 CSV 匯入，以固定點位 ID 更新既有項目，並顯示驗證結果、衝突和受影響的引用。
+系統 SHALL 支援 Excel 與 CSV 匯入，以固定點位 ID 更新既有項目，並顯示驗證結果與衝突。
 
 #### Scenario: 點位編輯與匯入驗收
 

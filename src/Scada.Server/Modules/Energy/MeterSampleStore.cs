@@ -29,8 +29,8 @@ internal sealed class MeterSampleStore(ScadaDbContext database)
     }
 
     /// <summary>
-    /// 累計讀值的區間用量：相鄰兩筆都正常且沒有倒退（換表、歸零）才計入，歸在後一筆所在區間，
-    /// 規則同 EnergyUsageTrend；起點前的最後一筆作為第一段的基準。
+    /// 累計讀值的區間用量：相鄰兩筆都正常且沒有倒退（換表、歸零）才計入，歸在後一筆所在區間；
+    /// 起點前的最後一筆作為第一段的基準。
     /// </summary>
     public async Task<Dictionary<DateTime, double>> IncreasesAsync(Guid[] points, DateTime from, DateTime to, TimeSpan step,
         DateTime origin, CancellationToken token)
