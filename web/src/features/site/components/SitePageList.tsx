@@ -206,7 +206,7 @@ export function SitePageList({
           pages={pages}
           onApply={(next, text) => {
             onChange(next);
-            setMessage(`${text}按「儲存案場配置」後生效。`);
+            setMessage(`${text}按右上角「儲存」後生效。`);
           }}
           onClose={() => setPlanFloorId(undefined)}
         />

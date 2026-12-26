@@ -69,7 +69,7 @@ const button = (name: string | RegExp) =>
 
 it('在開關下新增燈具、改名後儲存', async () => {
   const onDirtyChange = open();
-  expect(button('儲存圖控').disabled).toBe(true);
+  expect(button('儲存').disabled).toBe(true);
 
   fireEvent.click(screen.getAllByRole('button', { name: '＋ 點燈' })[1]);
   const name = screen.getByRole('textbox', { name: /點燈名稱/ });
@@ -77,7 +77,7 @@ it('在開關下新增燈具、改名後儲存', async () => {
   expect(name).toHaveProperty('value', '門口燈');
   expect(screen.getByText('有未儲存的變更。')).toBeTruthy();
 
-  fireEvent.click(button('儲存圖控'));
+  fireEvent.click(button('儲存'));
   expect(
     await screen.findByText('已儲存，監控圖控重新載入後更新。'),
   ).toBeTruthy();
@@ -89,7 +89,7 @@ it('儲存被他人更新擋下時顯示原因', async () => {
   store.save.mockRejectedValue(new ConflictError(undefined as never));
   open();
   fireEvent.click(screen.getAllByRole('button', { name: '＋ 區域' })[0]);
-  fireEvent.click(button('儲存圖控'));
+  fireEvent.click(button('儲存'));
 
   expect((await screen.findByRole('alert')).textContent).toBe(
     '這個頁面已被其他人更新，請重新整理頁面讀取後再修改。',

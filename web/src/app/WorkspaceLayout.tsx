@@ -10,6 +10,7 @@ import { loginUrl } from '@/shared/api';
 import { PageBarSlotContext, PageSaveBar, PageSaveProvider } from '@/shared/ui';
 import { MonitoringNavigation } from './MonitoringNavigation';
 import { showsAlarmNotice } from './alarm-notice-pages';
+import { monitoringMenuId, useMonitoringMenu } from './use-monitoring-menu';
 
 type Crumb = { label: string; href?: string };
 
@@ -61,7 +62,8 @@ export function WorkspaceLayout({
   const path = location.pathname.replace(/\/$/, '') || '/';
   const header = useRef<HTMLElement>(null);
   const [pageBarSlot, setPageBarSlot] = useState<HTMLElement | null>(null);
-  const showMonitoringBar = !overview && !engineering && path !== '/icons';
+  const menu = useMonitoringMenu();
+  const hasMonitoringMenu = !overview && !engineering && path !== '/icons';
   const monitoring = overview || path.startsWith('/monitoring');
   // 能源管理與電梯為可捲動的卡片頁，不套用平面圖的單頁版面
   const isGraphic =
@@ -181,6 +183,19 @@ export function WorkspaceLayout({
             )}
           </div>
           <nav className="page-bar" aria-label="目前位置">
+            {hasMonitoringMenu && (
+              <button
+                type="button"
+                className="page-bar__menu"
+                aria-expanded={!menu.collapsed}
+                aria-controls={monitoringMenuId}
+                title={menu.collapsed ? '展開選單' : '收合選單'}
+                onClick={menu.toggle}
+              >
+                <span aria-hidden="true">☰</span>
+                選單
+              </button>
+            )}
             <ol>
               {crumbs.map((crumb, index) => {
                 const last = index === crumbs.length - 1;
@@ -212,14 +227,18 @@ export function WorkspaceLayout({
             {/* 監控區每一頁常駐 */}
             {monitoring && <AutoJumpSwitch onOverview={overview} />}
           </nav>
-          {showMonitoringBar && <MonitoringNavigation path={path} />}
         </header>
         {showsAlarmNotice(path) && <AlarmMonitor />}
-        <main className="content">
-          <PageBarSlotContext.Provider value={pageBarSlot}>
-            {children}
-          </PageBarSlotContext.Provider>
-        </main>
+        <div className="workspace-body">
+          {hasMonitoringMenu && !menu.collapsed && (
+            <MonitoringNavigation path={path} />
+          )}
+          <main className="content">
+            <PageBarSlotContext.Provider value={pageBarSlot}>
+              {children}
+            </PageBarSlotContext.Provider>
+          </main>
+        </div>
       </div>
     </PageSaveProvider>
   );

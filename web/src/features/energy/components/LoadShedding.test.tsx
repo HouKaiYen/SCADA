@@ -270,7 +270,9 @@ it('修改設定後提示未儲存，減少階段列出移除內容，可還原'
   expect(screen.getByRole('option', { name: '合計（虛擬電表）' })).toBeTruthy();
 
   fireEvent.click(screen.getByRole('button', { name: '2 階段' }));
-  expect(screen.getByText(/還有 [0-9]+ 個問題待處理|有未儲存的變更/)).toBeTruthy();
+  expect(
+    screen.getByText(/還有 [0-9]+ 個問題待處理|有未儲存的變更/),
+  ).toBeTruthy();
   expect(screen.getByText(/儲存後將移除第 3 階段/)).toBeTruthy();
   fireEvent.change(screen.getByLabelText(/卸載門檻/), {
     target: { value: '440' },

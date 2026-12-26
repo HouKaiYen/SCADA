@@ -205,12 +205,6 @@
 .site-settings-errors:empty {
   display: none;
 }
-.site-settings-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-12);
-  align-items: center;
-}
 
 .displaced-list {
   display: grid;

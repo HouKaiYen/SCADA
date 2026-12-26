@@ -44,9 +44,6 @@ html {
   flex-direction: column;
   min-height: 100svh;
 }
-.workspace-shell > .content {
-  flex: 1;
-}
 .workspace-header {
   position: sticky;
   top: 0;
@@ -65,6 +62,9 @@ html {
   white-space: nowrap;
 }
 .page-bar {
+  box-sizing: border-box;
+  /* 有沒有儲存鈕都一樣高，切換時內容不移動 */
+  min-height: 41px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -104,54 +104,77 @@ html {
 .page-bar a:focus-visible {
   text-decoration: underline;
 }
-.monitoring-bar {
+/* 選單與內容並排；選單只往下排，項目再多也不換行或左右移動 */
+.workspace-body {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-8) var(--space-20);
-  padding: var(--space-4) clamp(14px, 4vw, 38px);
-  border-bottom: 1px solid var(--color-divider);
+  flex: 1;
+  min-width: 0;
+}
+.workspace-body > .content {
+  min-width: 0;
+}
+.monitoring-menu {
+  flex: none;
+  width: 140px;
+  box-sizing: border-box;
+  border-right: 1px solid var(--color-divider);
   background: var(--color-gray-18);
 }
-.monitoring-bar section {
-  display: flex;
-  flex: 0 1 auto;
-  flex-wrap: wrap;
-  align-items: center;
+.monitoring-menu__list {
+  position: sticky;
+  top: var(--header-height);
+  display: grid;
+  gap: var(--space-10);
+  box-sizing: border-box;
+  max-height: calc(100dvh - var(--header-height));
+  overflow-y: auto;
+  padding: var(--space-10) var(--space-8);
+}
+.monitoring-menu section {
+  display: grid;
   gap: var(--space-2);
-  white-space: nowrap;
 }
-.monitoring-bar section + section {
-  padding-left: var(--space-20);
-  border-left: 1px solid var(--color-divider);
+.monitoring-menu section + section {
+  padding-top: var(--space-10);
+  border-top: 1px solid var(--color-divider);
 }
-.monitoring-bar h2 {
-  margin: 0 var(--space-8) 0 0;
+.monitoring-menu h2 {
+  margin: 0 0 var(--space-2);
+  padding: 0 var(--space-10);
   color: var(--color-text-muted);
   font-size: var(--font-size-813);
 }
-.monitoring-bar p {
+.monitoring-menu p {
   margin: 0;
   color: var(--color-text-muted);
 }
+.page-bar__menu {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: 28px;
+  padding: 0 var(--space-10);
+  font-size: var(--font-size-880);
+}
 .workspace-nav a,
-.monitoring-bar a {
+.monitoring-menu a {
   padding: 9px var(--space-12);
   border-radius: var(--radius-6);
   color: var(--color-text-secondary);
   text-decoration: none;
 }
-.monitoring-bar a {
-  padding: var(--space-6) var(--space-10);
+.monitoring-menu a {
+  padding: 5px var(--space-10);
 }
 .workspace-nav a:hover,
 .workspace-nav a:focus-visible,
-.monitoring-bar a:hover,
-.monitoring-bar a:focus-visible {
+.monitoring-menu a:hover,
+.monitoring-menu a:focus-visible {
   background: var(--color-primary-bg-light);
 }
 .workspace-nav [aria-current='page'],
-.monitoring-bar [aria-current='page'] {
+.monitoring-menu [aria-current='page'] {
   background: var(--color-primary-bg);
   color: var(--color-primary-strong);
   font-weight: 700;
@@ -161,6 +184,10 @@ html {
     height: 100dvh;
     min-height: 0;
     overflow: hidden;
+  }
+
+  .workspace-shell--graphic .workspace-body {
+    min-height: 0;
   }
 
   .workspace-shell--graphic .content {
@@ -177,6 +204,10 @@ html {
     height: 100dvh;
     min-height: 0;
     overflow: hidden;
+  }
+
+  .workspace-shell--lighting .workspace-body {
+    min-height: 0;
   }
 
   .workspace-shell--lighting .content {
@@ -236,6 +267,34 @@ html {
 .login-panel h1 {
   margin: var(--space-10) 0;
 }
+/* 寬度不足以並排時，監控選單移到內容上方 */
+@media (max-width: 1000px) {
+  .workspace-body {
+    flex-direction: column;
+  }
+  .workspace-body > .content {
+    flex: 1;
+  }
+  .monitoring-menu {
+    width: 100%;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-divider);
+  }
+  .monitoring-menu__list {
+    position: static;
+    gap: var(--space-4);
+    max-height: none;
+    padding: var(--space-4) clamp(14px, 4vw, 38px);
+  }
+  .monitoring-menu section {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .monitoring-menu section + section {
+    padding-top: var(--space-4);
+  }
+}
 /* 選單放不下時換行，不出現橫向捲軸 */
 @media (max-width: 1400px) {
   .topbar-site {
@@ -264,9 +323,6 @@ html {
   }
   .workspace-nav a {
     padding: var(--space-8);
-  }
-  .monitoring-bar h2 {
-    display: none;
   }
 }
 

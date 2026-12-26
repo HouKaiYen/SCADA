@@ -7,12 +7,6 @@
   margin: 0;
 }
 .site-basics__row,
-.site-basics__confirm {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-8) var(--space-14);
-}
 .site-basics__row label,
 .site-basics__years {
   display: inline-flex;
