@@ -2,6 +2,9 @@
 export type TrendSample = {
   readonly time: number;
   readonly value: number | null;
+  /** 該區段的最低與最高；數據設了 band 時畫成範圍 */
+  readonly low?: number | null;
+  readonly high?: number | null;
 };
 
 export type TrendSeries = {
@@ -12,6 +15,12 @@ export type TrendSeries = {
   readonly digits?: number;
   /** line：連續量；column：區間量（每段用電量） */
   readonly form?: 'line' | 'column';
+  /** 有值時在線後畫出各點 low～high 的淡色範圍，文字是圖例上的說明 */
+  readonly band?: string;
+  /** Y 軸貼近資料範圍，不從 0 起；同一圖層的數據都設定才生效 */
+  readonly fit?: boolean;
+  /** false：斷開處也不逐點標記，點數很多的曲線使用 */
+  readonly markers?: boolean;
   /** 固定的色票順序：顏色跟著數據，不隨勾選數量改變 */
   readonly colorIndex: number;
   readonly points: readonly TrendSample[];

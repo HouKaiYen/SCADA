@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   autoRange,
+  fitRange,
   hitTest,
   niceCeil,
   panRange,
@@ -104,5 +105,21 @@ describe('圖層與滑鼠區域', () => {
     expect(hitTest(200, first.top + first.height + 5, 400, 500, 2).zone).toBe(
       'outside',
     );
+  });
+});
+
+describe('貼近資料的 Y 範圍', () => {
+  it('上下留邊距並取整齊的刻度', () => {
+    expect(fitRange([21.3, 27.8])).toEqual({ min: 20, max: 30 });
+    expect(fitRange([1002, 1018])).toEqual({ min: 1000, max: 1020 });
+  });
+
+  it('數值固定不變時仍有高度；非負資料不跌到 0 以下', () => {
+    const flat = fitRange([5, 5]);
+    expect(flat.min).toBeLessThan(5);
+    expect(flat.max).toBeGreaterThan(5);
+    expect(fitRange([0, 40]).min).toBe(0);
+    expect(fitRange([-8, -2]).max).toBeLessThanOrEqual(0);
+    expect(fitRange([])).toEqual({ min: 0, max: 1 });
   });
 });

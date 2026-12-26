@@ -169,3 +169,11 @@
   border-radius: var(--radius-6);
   font-variant-numeric: tabular-nums;
 }
+
+.period-steps {
+  display: flex;
+  gap: var(--space-4);
+}
+.period-steps button {
+  flex: 1;
+}

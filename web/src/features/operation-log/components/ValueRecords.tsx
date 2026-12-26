@@ -1,7 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
-import { siteInfo } from '@/features/equipment';
-import { LoadError, LoadingBlock } from '@/shared/ui';
+import { LoadError, LoadingBlock, SegmentedTabs } from '@/shared/ui';
 import { DateField } from '@/shared/date-fields';
 import { loadValues, recordedPointsQuery } from '../api/value-source';
 import {
@@ -11,8 +10,11 @@ import {
   recentDays,
   sampleText,
   type DayRange,
+  type PickedPoint,
   type RecordedPoint,
 } from '../model/value-records';
+import { ValuePointFields, type PointFieldsProps } from './ValuePointFields';
+import { ValueTrend } from './ValueTrend';
 import './operation-log.css';
 
 const ranges = [
@@ -51,84 +53,41 @@ export function ValueRecords() {
         目前沒有記錄中的數值。工程人員可在工程區的「資料儲存」選擇要記錄哪些數值。
       </p>
     );
-  return <ValueSearch points={points.data} />;
+  return <ValueViews points={points.data} />;
 }
 
-function ValueSearch({ points }: { points: readonly RecordedPoint[] }) {
-  const id = useId();
-  const [picked, setPicked] = useState<{
-    subsystem?: string;
-    equipment?: string;
-    point?: string;
-  }>({});
-  const [range, setRange] = useState(() => recentDays(7));
-  const { equipment, equipmentId, choices, point } = pickPoint(points, picked);
-  const problem = rangeProblem(range);
-  const subsystems = siteInfo().enabledSubsystems.filter((item) =>
-    points.some(({ subsystemId }) => subsystemId === item.id),
+/** 清單與曲線共用選取的點位，切換時不必重選。 */
+function ValueViews({ points }: { points: readonly RecordedPoint[] }) {
+  const [view, setView] = useState<'list' | 'trend'>('list');
+  const [picked, setPicked] = useState<PickedPoint>({});
+  const View = view === 'list' ? ValueSearch : ValueTrend;
+  return (
+    <div className="operation-log">
+      <SegmentedTabs
+        small
+        label="檢視方式"
+        options={[
+          { value: 'list', label: '清單' },
+          { value: 'trend', label: '曲線' },
+        ]}
+        value={view}
+        onChange={setView}
+      />
+      <View points={points} picked={picked} onPick={setPicked} />
+    </div>
   );
+}
+
+function ValueSearch({ points, picked, onPick }: PointFieldsProps) {
+  const id = useId();
+  const [range, setRange] = useState(() => recentDays(7));
+  const { point } = pickPoint(points, picked);
+  const problem = rangeProblem(range);
 
   return (
     <div className="operation-log">
       <div className="filter-bar">
-        {subsystems.length > 1 && (
-          <span className="rule-field">
-            <label htmlFor={`${id}-subsystem`}>子系統</label>
-            <select
-              id={`${id}-subsystem`}
-              value={picked.subsystem ?? ''}
-              onChange={(event) =>
-                setPicked({ subsystem: event.target.value || undefined })
-              }
-            >
-              <option value="">全部</option>
-              {subsystems.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </span>
-        )}
-        <span className="rule-field">
-          <label htmlFor={`${id}-equipment`}>設備</label>
-          <select
-            id={`${id}-equipment`}
-            value={equipmentId}
-            onChange={(event) =>
-              setPicked({
-                subsystem: picked.subsystem,
-                equipment: event.target.value,
-              })
-            }
-          >
-            {equipment.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </span>
-        <span className="rule-field">
-          <label htmlFor={`${id}-point`}>數值</label>
-          <select
-            id={`${id}-point`}
-            value={point.id}
-            onChange={(event) =>
-              setPicked({
-                ...picked,
-                equipment: equipmentId,
-                point: event.target.value,
-              })
-            }
-          >
-            {choices.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </span>
+        <ValuePointFields points={points} picked={picked} onPick={onPick} />
         {(['from', 'to'] as const).map((side) => (
           <span key={side} className="rule-field">
             <label htmlFor={`${id}-${side}`}>

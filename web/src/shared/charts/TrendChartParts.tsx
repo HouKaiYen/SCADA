@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { seriesColor } from './chart-theme';
 import { formatNumber } from './trend-data';
 import type { TrendSeries } from './trend-types';
@@ -10,15 +11,27 @@ export function TrendLegend({
   return (
     <ul className="chart__legend" aria-label="圖例">
       {series.map((item) => (
-        <li key={item.id}>
-          <span
-            className="chart__legend-key"
-            style={{ background: seriesColor(item.colorIndex) }}
-            aria-hidden="true"
-          />
-          {item.label}
-          {item.unit && <small>（{item.unit}）</small>}
-        </li>
+        <Fragment key={item.id}>
+          <li>
+            <span
+              className="chart__legend-key"
+              style={{ background: seriesColor(item.colorIndex) }}
+              aria-hidden="true"
+            />
+            {item.label}
+            {item.unit && <small>（{item.unit}）</small>}
+          </li>
+          {item.band && (
+            <li>
+              <span
+                className="chart__legend-key chart__legend-key--band"
+                style={{ background: seriesColor(item.colorIndex) }}
+                aria-hidden="true"
+              />
+              {item.band}
+            </li>
+          )}
+        </Fragment>
       ))}
     </ul>
   );
@@ -47,6 +60,18 @@ export function TrendLiveStatus({
   );
 }
 
+/** 有範圍的數據多列出最低與最高。 */
+const columnsOf = ({ label, band }: TrendSeries) =>
+  [
+    ['value', label],
+    ...(band
+      ? ([
+          ['low', '最低'],
+          ['high', '最高'],
+        ] as const)
+      : []),
+  ] as const;
+
 export function TrendTable({
   series,
   formatTime,
@@ -62,23 +87,27 @@ export function TrendTable({
           <thead>
             <tr>
               <th scope="col">時間</th>
-              {series.map((item) => (
-                <th scope="col" key={item.id}>
-                  {item.label}
-                  {item.unit && `（${item.unit}）`}
-                </th>
-              ))}
+              {series.flatMap((item) =>
+                columnsOf(item).map(([key, label]) => (
+                  <th scope="col" key={`${item.id}-${key}`}>
+                    {label}
+                    {item.unit && `（${item.unit}）`}
+                  </th>
+                )),
+              )}
             </tr>
           </thead>
           <tbody>
             {(series[0]?.points ?? []).map(({ time }, row) => (
               <tr key={time}>
                 <th scope="row">{formatTime(time)}</th>
-                {series.map((item) => (
-                  <td key={item.id}>
-                    {formatNumber(item.points[row]?.value, item.digits ?? 1)}
-                  </td>
-                ))}
+                {series.flatMap((item) =>
+                  columnsOf(item).map(([key]) => (
+                    <td key={`${item.id}-${key}`}>
+                      {formatNumber(item.points[row]?.[key], item.digits ?? 1)}
+                    </td>
+                  )),
+                )}
               </tr>
             ))}
           </tbody>

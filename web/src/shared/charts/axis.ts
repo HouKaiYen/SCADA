@@ -55,6 +55,25 @@ export const autoRange = (values: readonly number[]): Range => ({
   max: niceCeil(Math.max(0, ...values) * 1.05),
 });
 
+/** 貼近資料的 Y 範圍：上下留邊距，端點取整齊數字；資料不跨 0 時範圍也不跨 0。 */
+export function fitRange(values: readonly number[]): Range {
+  if (values.length === 0) return { min: 0, max: 1 };
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const pad =
+    high > low ? (high - low) * 0.08 : Math.max(Math.abs(high) * 0.05, 0.5);
+  const rough = (high - low + pad * 2) / 5;
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 5, 10].find((item) => item * power >= rough)! * power;
+  const tidy = (value: number) => Math.round(value * 1e9) / 1e9;
+  const min = tidy(Math.floor((low - pad) / step) * step);
+  const max = tidy(Math.ceil((high + pad) / step) * step);
+  return {
+    min: low >= 0 ? Math.max(min, 0) : min,
+    max: high <= 0 ? Math.min(max, 0) : max,
+  };
+}
+
 export type Zone = 'plot' | 'xAxis' | 'yAxis' | 'outside';
 
 /** 繪圖區在容器內的固定邊界（像素），與圖表的 grid 設定一致。 */

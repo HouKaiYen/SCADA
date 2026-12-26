@@ -61,10 +61,16 @@ export const sampleText = ({ value, quality }: ValueSample, unit: string) =>
     ? (qualityNames[quality] ?? '沒有數值')
     : `${value.toLocaleString('zh-TW', { maximumFractionDigits: 6 })} ${unit}`.trim();
 
+export type PickedPoint = {
+  readonly subsystem?: string;
+  readonly equipment?: string;
+  readonly point?: string;
+};
+
 /** 選取的設備與點位；選取的不在篩選結果中時改用第一個。 */
 export function pickPoint(
   points: readonly RecordedPoint[],
-  picked: { subsystem?: string; equipment?: string; point?: string },
+  picked: PickedPoint,
 ) {
   const inSubsystem = points.filter(
     ({ subsystemId }) => !picked.subsystem || subsystemId === picked.subsystem,

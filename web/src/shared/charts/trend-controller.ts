@@ -1,4 +1,4 @@
-import { autoRange, sameRange, type Range } from './axis';
+import { autoRange, fitRange, sameRange, type Range } from './axis';
 import { echarts } from './echarts-setup';
 import { extentOf, type Panel } from './trend-data';
 import { attachTrendInteraction } from './trend-interaction';
@@ -37,10 +37,12 @@ export function createTrendController(initial: Latest) {
       const visible = panel.series.flatMap((item) => [
         ...item.points
           .filter(({ time }) => time >= x.min && time <= x.max)
-          .map(({ value }) => value ?? 0),
+          .flatMap(({ value, low, high }) => [value, low, high])
+          .filter((value) => typeof value === 'number'),
         ...(item.references ?? []).map(({ value }) => value),
       ]);
-      return autoRange(visible);
+      const fit = panel.series.every((item) => item.fit);
+      return (fit ? fitRange : autoRange)(visible);
     });
     return { x, ys, full };
   };
@@ -128,6 +130,8 @@ export function createTrendController(initial: Latest) {
             item.colorIndex,
             item.references?.length ?? 0,
             (item.events?.length ?? 0) > 0,
+            item.band !== undefined,
+            item.fit,
           ]),
         ]),
       ]);

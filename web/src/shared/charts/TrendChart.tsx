@@ -59,7 +59,9 @@ export function TrendChart({
   return (
     <figure className="chart">
       <div className="chart__axes">
-        {series.length > 1 && <TrendLegend series={series} />}
+        {(series.length > 1 || series.some(({ band }) => band)) && (
+          <TrendLegend series={series} />
+        )}
         {live && <TrendLiveStatus live={live} />}
         <button type="button" onClick={controller.reset}>
           自動

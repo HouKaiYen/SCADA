@@ -56,11 +56,17 @@ export function trendOption({
         const current = latest().series;
         const rows = current
           .map((item) => {
-            const value = item.points.find(
-              (point) => point.time === time,
-            )?.value;
-            if (value === undefined) return '';
-            return `<div><span class="chart-tooltip__key" style="background:${seriesColor(item.colorIndex)}"></span><strong>${formatNumber(value, item.digits ?? 1)} ${value === null ? '' : escapeHtml(item.unit)}</strong><span>${escapeHtml(item.label)}</span></div>`;
+            const point = item.points.find((each) => each.time === time);
+            if (point === undefined) return '';
+            const row = (value: number | null, label: string) =>
+              `<div><span class="chart-tooltip__key" style="background:${seriesColor(item.colorIndex)}"></span><strong>${formatNumber(value, item.digits ?? 1)} ${value === null ? '' : escapeHtml(item.unit)}</strong><span>${escapeHtml(label)}</span></div>`;
+            return (
+              row(point.value, item.label) +
+              (item.band
+                ? row(point.low ?? null, '最低') +
+                  row(point.high ?? null, '最高')
+                : '')
+            );
           })
           .join('');
         const events = current
@@ -115,7 +121,7 @@ export function trendOption({
           value.toLocaleString('en-US', { maximumFractionDigits: 2 }),
       },
     })),
-    series: metas.map(({ item, panelIndex, panel }) => {
+    series: metas.flatMap(({ item, panelIndex, panel }) => {
       const color = seriesColor(item.colorIndex);
       const data = item.points.map(({ time, value }) => [time, value]);
       const base = {
@@ -124,70 +130,107 @@ export function trendOption({
         yAxisIndex: panelIndex,
         data,
       };
-      return item.form === 'column'
-        ? {
-            ...base,
-            type: 'bar',
-            barMaxWidth: chartTheme.barMaxSize,
-            itemStyle: {
-              color,
-              borderRadius: [chartTheme.barRadius, chartTheme.barRadius, 0, 0],
-            },
-          }
-        : {
-            ...base,
-            type: 'line',
-            // 有斷開處時標出每一點，單獨一筆的資料才看得到
-            showSymbol: item.points.some(({ value }) => value === null),
-            symbolSize: chartTheme.marker * 2,
-            lineStyle: { width: chartTheme.lineWidth, color },
-            itemStyle: {
-              color,
-              borderColor: chartTheme.surface,
-              borderWidth: 2,
-            },
-            markLine: item.references?.length
-              ? {
-                  silent: true,
-                  symbol: 'none',
-                  data: item.references.map((reference) => ({
-                    yAxis: reference.value,
-                    lineStyle: {
-                      color: seriesColor(reference.colorIndex),
-                      width: 1.5,
-                      type: 'solid',
-                    },
-                    label: {
-                      // 文字用文字色，線的顏色負責區分
-                      formatter: `${reference.label} ${formatNumber(reference.value, item.digits ?? 1)}`,
-                      position: 'insideEndTop',
-                      color: chartTheme.text.secondary,
-                      fontSize: chartTheme.fontSize,
-                    },
-                  })),
-                }
-              : undefined,
-            markPoint: item.events?.length
-              ? {
-                  silent: true,
-                  symbol: 'circle',
-                  symbolSize: chartTheme.marker * 2 + 2,
-                  data: item.events.map((event) => ({
-                    coord: [event.time, event.value],
-                    itemStyle: {
-                      color: seriesColor(event.colorIndex),
-                      borderColor: chartTheme.surface,
-                      borderWidth: 2,
-                    },
-                    label: { show: false },
-                  })),
-                }
-              : undefined,
-            // 一個圖層只有一條線時才加淡色面積，多條線重疊會混濁
-            ...(panel.series.length === 1
-              ? { areaStyle: { color, opacity: chartTheme.areaOpacity } }
-              : {}),
-          };
+      const main =
+        item.form === 'column'
+          ? {
+              ...base,
+              type: 'bar',
+              barMaxWidth: chartTheme.barMaxSize,
+              itemStyle: {
+                color,
+                borderRadius: [
+                  chartTheme.barRadius,
+                  chartTheme.barRadius,
+                  0,
+                  0,
+                ],
+              },
+            }
+          : {
+              ...base,
+              type: 'line',
+              // 有斷開處時標出每一點，單獨一筆的資料才看得到
+              showSymbol:
+                item.markers !== false &&
+                item.points.some(({ value }) => value === null),
+              symbolSize: chartTheme.marker * 2,
+              lineStyle: { width: chartTheme.lineWidth, color },
+              itemStyle: {
+                color,
+                borderColor: chartTheme.surface,
+                borderWidth: 2,
+              },
+              markLine: item.references?.length
+                ? {
+                    silent: true,
+                    symbol: 'none',
+                    data: item.references.map((reference) => ({
+                      yAxis: reference.value,
+                      lineStyle: {
+                        color: seriesColor(reference.colorIndex),
+                        width: 1.5,
+                        type: 'solid',
+                      },
+                      label: {
+                        // 文字用文字色，線的顏色負責區分
+                        formatter: `${reference.label} ${formatNumber(reference.value, item.digits ?? 1)}`,
+                        position: 'insideEndTop',
+                        color: chartTheme.text.secondary,
+                        fontSize: chartTheme.fontSize,
+                      },
+                    })),
+                  }
+                : undefined,
+              markPoint: item.events?.length
+                ? {
+                    silent: true,
+                    symbol: 'circle',
+                    symbolSize: chartTheme.marker * 2 + 2,
+                    data: item.events.map((event) => ({
+                      coord: [event.time, event.value],
+                      itemStyle: {
+                        color: seriesColor(event.colorIndex),
+                        borderColor: chartTheme.surface,
+                        borderWidth: 2,
+                      },
+                      label: { show: false },
+                    })),
+                  }
+                : undefined,
+              // 一個圖層只有一條線時才加淡色面積，多條線重疊會混濁
+              ...(panel.series.length === 1 && !item.band
+                ? { areaStyle: { color, opacity: chartTheme.areaOpacity } }
+                : {}),
+            };
+      return item.band ? [...bandSeries(item, panelIndex), main] : [main];
     }),
   };
+}
+
+/** 最低到最高的範圍：看不見的下緣疊上差值，只有差值鋪色；沒有資料處兩者一起斷開。 */
+function bandSeries(item: TrendSeries, panelIndex: number) {
+  const layer = (data: (number | null)[][]) => ({
+    type: 'line',
+    xAxisIndex: panelIndex,
+    yAxisIndex: panelIndex,
+    // 負值也要往上疊
+    stack: `${item.id}-band`,
+    stackStrategy: 'all',
+    symbol: 'none',
+    silent: true,
+    lineStyle: { opacity: 0 },
+    data,
+  });
+  return [
+    layer(item.points.map(({ time, low }) => [time, low ?? null])),
+    {
+      ...layer(
+        item.points.map(({ time, low, high }) => [
+          time,
+          low == null || high == null ? null : high - low,
+        ]),
+      ),
+      areaStyle: { color: seriesColor(item.colorIndex), opacity: 0.18 },
+    },
+  ];
 }

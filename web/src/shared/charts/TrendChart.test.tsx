@@ -245,3 +245,58 @@ it('卸載時釋放圖表', () => {
 
   expect(chart.dispose).toHaveBeenCalled();
 });
+
+const temperature: TrendSeries = {
+  id: 'avg',
+  label: '平均',
+  unit: '°C',
+  colorIndex: 0,
+  band: '最低到最高範圍',
+  fit: true,
+  points: [
+    { time: 1000, value: 24, low: 22, high: 26 },
+    { time: 2000, value: null, low: null, high: null },
+    { time: 3000, value: 25, low: 23, high: 28 },
+  ],
+};
+
+it('範圍畫成最低到最高的淡色帶，斷線處一起斷開，平均線不另外鋪底', () => {
+  render(<TrendChart series={[temperature]} formatTime={formatTime} />);
+  const [low, span, line] = built().series;
+  expect(low.data).toEqual([
+    [1000, 22],
+    [2000, null],
+    [3000, 23],
+  ]);
+  expect(span.data).toEqual([
+    [1000, 4],
+    [2000, null],
+    [3000, 5],
+  ]);
+  expect(span.areaStyle).toBeTruthy();
+  expect(low.areaStyle).toBeUndefined();
+  expect(line.areaStyle).toBeUndefined();
+});
+
+it('提示框、圖例與表格列出平均、最低、最高', () => {
+  render(<TrendChart series={[temperature]} formatTime={formatTime} />);
+  const html = built().tooltip.formatter([{ value: [1000, 22] }]);
+  expect(html).toMatch(/24\.0.*平均.*22\.0.*最低.*26\.0.*最高/s);
+  expect(screen.getByRole('list', { name: '圖例' }).textContent).toContain(
+    '最低到最高範圍',
+  );
+  expect(
+    [...document.querySelectorAll('.chart__table thead th')].map(
+      (cell) => cell.textContent,
+    ),
+  ).toEqual(['時間', '平均（°C）', '最低（°C）', '最高（°C）']);
+});
+
+it('貼近資料的圖層 Y 軸不從 0 起，其他圖層照舊', () => {
+  render(<TrendChart series={[temperature, power]} formatTime={formatTime} />);
+  const [fitted, zeroBased] = built().yAxis;
+  expect(fitted.min).toBeGreaterThan(0);
+  expect(fitted.min).toBeLessThanOrEqual(22);
+  expect(fitted.max).toBeGreaterThanOrEqual(28);
+  expect(zeroBased.min).toBe(0);
+});
