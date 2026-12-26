@@ -4,11 +4,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { sessionQuery } from '@/features/auth';
 import type { AlarmLevel } from '@/features/equipment';
 import { useRealtime } from '@/shared/realtime';
-import { activeAlarmsQuery, alarmsKey } from '../api/alarm-queries';
+import { activeAlarmsQuery, refreshAlarms } from '../api/alarm-queries';
 import { latestReactions } from '../api/alarm-reactions';
 import type { AlarmReactions } from '../api/alarm-store';
 import { useAcknowledgeAlarm } from '../hooks/use-acknowledge-alarm';
 import { useAlarmEvents } from '../hooks/use-alarm-events';
+import { useAlarmRefresh } from '../hooks/use-alarm-refresh';
 import {
   useAlarmReactions,
   useAlarmReactionsSync,
@@ -40,7 +41,7 @@ export function AlarmMonitor() {
   useEffect(() => {
     latest.current = ringing;
   });
-  const refresh = () => void client.invalidateQueries({ queryKey: alarmsKey });
+  const refresh = useAlarmRefresh();
 
   const remind = (alarm: AlarmEvent, current: AlarmReactions) => {
     const level = reactionLevel(alarm.level);
@@ -51,6 +52,7 @@ export function AlarmMonitor() {
   };
 
   useAlarmEvents((event) => {
+    // 通知、閃爍與聲音直接用推送的內容，不等清單重讀
     refresh();
     setRinging((current) => applyAlarmEvent(current, event, reactions));
     if (event.change === 'acknowledged') markHandled(event.id);
@@ -87,17 +89,14 @@ export function AlarmMonitor() {
     synchronize.current();
     if (!connection) return;
     const cleanups = [
-      connection.on(
-        'AlarmsChanged',
-        () => void client.invalidateQueries({ queryKey: alarmsKey }),
-      ),
+      connection.on('AlarmsChanged', refresh),
       connection.onReconnected(() => {
-        void client.invalidateQueries({ queryKey: alarmsKey });
+        void refreshAlarms(client);
         synchronize.current();
       }),
     ];
     return () => cleanups.forEach((cleanup) => cleanup());
-  }, [client, connection]);
+  }, [client, connection, refresh]);
 
   const sound = repeatingSound(ringing, reactions);
   useEffect(() => playAlarmSound(sound), [sound]);

@@ -1,6 +1,11 @@
-import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useId, useState } from 'react';
-import { LoadError, LoadingBlock } from '@/shared/ui';
+import { pauseWhenPaged, showLatestPage } from '@/shared/api';
+import { LoadError, LoadingBlock, PausedUpdates } from '@/shared/ui';
 import { loadConflicts } from '../api/conflict-source';
 import {
   conflictReason,
@@ -29,14 +34,17 @@ const timeText = (iso: string) =>
 export function ControlConflicts() {
   const id = useId();
   const [filter, setFilter] = useState(defaults);
+  const client = useQueryClient();
+  const queryKey = ['control-conflicts', filter];
   const list = useInfiniteQuery({
-    queryKey: ['control-conflicts', filter],
+    queryKey,
     queryFn: ({ pageParam }) => loadConflicts(filter, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.next ?? undefined,
     placeholderData: keepPreviousData,
-    refetchInterval: 15_000,
+    ...pauseWhenPaged(15_000),
   });
+  const paused = (list.data?.pages.length ?? 0) > 1;
   const shown = list.data?.pages.flatMap(({ items }) => items) ?? [];
 
   return (
@@ -85,6 +93,11 @@ export function ControlConflicts() {
             {list.hasNextPage
               ? `已列出 ${shown.length} 筆，還有更早的紀錄`
               : `共 ${shown.length} 筆`}
+            {paused && (
+              <PausedUpdates
+                onResume={() => void showLatestPage(client, queryKey)}
+              />
+            )}
           </p>
           <div className="list-scroll">
             <table className="operation-log__table">

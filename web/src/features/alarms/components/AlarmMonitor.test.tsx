@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from '@tanstack/react-query';
 import {
   act,
   cleanup,
@@ -14,6 +18,7 @@ import {
   RealtimeProvider,
   type HubLike,
 } from '@/shared/realtime';
+import { activeAlarmsQuery } from '../api/alarm-queries';
 import { AlarmMonitor } from './AlarmMonitor';
 import { flashMs } from './AlarmToast';
 
@@ -242,4 +247,84 @@ it('讀取清單途中他人已確認的警報不再通知', async () => {
   });
   expect(await screen.findByText('另一則')).toBeTruthy();
   expect(screen.queryByText('空調箱故障')).toBeNull();
+});
+
+/** 畫面上另有顯示即時警報清單的區塊 */
+function ActiveList() {
+  return <p>清單 {useQuery(activeAlarmsQuery).data?.length}</p>;
+}
+const listReads = () =>
+  vi
+    .mocked(fetch)
+    .mock.calls.filter(([request]) =>
+      (request as Request).url.includes('/api/alarms'),
+    ).length;
+
+it('一輪多則警報立即通知，清單合併成一次重讀', async () => {
+  vi.useFakeTimers();
+  const { connection, emit } = fakeHub();
+  view(
+    connection,
+    <>
+      <AlarmMonitor />
+      <ActiveList />
+    </>,
+  );
+  await act(() => vi.advanceTimersByTimeAsync(1000));
+  const before = listReads();
+
+  for (let i = 0; i < 5; i++) emit('AlarmEvent', { ...alarm, id: `a${i}` });
+  emit('AlarmsChanged');
+  expect(screen.getAllByRole('alert')).toHaveLength(3);
+  expect(screen.getByText('另有 2 則，查看即時警報')).toBeTruthy();
+
+  await act(() => vi.advanceTimersByTimeAsync(300));
+  expect(listReads()).toBe(before + 1);
+  await act(() => vi.advanceTimersByTimeAsync(1000));
+  expect(listReads()).toBe(before + 1);
+});
+
+it('警報持續不斷時清單仍定期重讀，不會一直延後', async () => {
+  vi.useFakeTimers();
+  const { connection, emit } = fakeHub();
+  view(
+    connection,
+    <>
+      <AlarmMonitor />
+      <ActiveList />
+    </>,
+  );
+  await act(() => vi.advanceTimersByTimeAsync(1000));
+  const before = listReads();
+
+  for (let i = 0; i < 12; i++) {
+    emit('AlarmEvent', { ...alarm, id: `a${i}` });
+    await act(() => vi.advanceTimersByTimeAsync(100));
+  }
+  expect(listReads() - before).toBeGreaterThanOrEqual(3);
+  expect(listReads() - before).toBeLessThanOrEqual(4);
+});
+
+it('等待合併時離開頁面，仍會重新讀取清單', async () => {
+  vi.useFakeTimers();
+  const { connection, emit } = fakeHub();
+  const client = new QueryClient();
+  const show = (monitoring: boolean) => (
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <RealtimeProvider connection={connection}>
+          {monitoring && <AlarmMonitor />}
+          <ActiveList />
+        </RealtimeProvider>
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+  const { rerender } = render(show(true));
+  await act(() => vi.advanceTimersByTimeAsync(1000));
+  const before = listReads();
+
+  emit('AlarmsChanged');
+  rerender(show(false));
+  await act(() => vi.advanceTimersByTimeAsync(300));
+  expect(listReads()).toBe(before + 1);
 });

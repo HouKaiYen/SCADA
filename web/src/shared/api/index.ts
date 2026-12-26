@@ -9,6 +9,7 @@ export {
   send,
 } from './client';
 export { onIdentityReset, resetIdentityStores } from './identity-stores';
+export { hasEarlierPages, pauseWhenPaged, showLatestPage } from './paged-list';
 export { createQueryClient } from './query-client';
 export { saveFailure } from './save-failure';
 export {

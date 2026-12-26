@@ -12,29 +12,74 @@ import {
   canViewSubsystem,
   sessionQuery,
 } from '@/features/auth';
-import { AlarmHistory, LiveAlarms } from '@/features/alarms';
-import { AlarmLocationPage } from '@/features/alarm-location';
-import { CommunicationStatusPage } from '@/features/communication';
-import { DeviceFileEditor } from '@/features/device-templates';
-import { ElevatorEditor, ElevatorMonitor } from '@/features/elevator';
-import {
-  EnergyEditor,
-  EnergyMonitor,
-  TariffRatesPage,
-} from '@/features/energy';
-import { ConfigVersionsPage } from '@/features/config-versions';
-import { LicensePage } from '@/features/licensing';
-import { RecordsPage } from '@/features/operation-log';
-import { ReliabilityEditor, ReliabilityReport } from '@/features/reliability';
 import { isConfigured, subsystems } from '@/features/subsystems';
-import { monitoringControlSummary } from './pages/control-summary';
-import { EquipmentIconGallery } from './pages/gallery/EquipmentIconGallery';
-import { GraphicPage } from './pages/graphics/GraphicPages';
-import { ScheduleAutomationTabs } from './pages/ScheduleAutomationTabs';
-import { EngineeringSetup } from './pages/setup/EngineeringSetup';
-import { Overview } from './Overview';
+import { lazyPage } from './lazy-page';
 import { routeTable } from './route-table';
 import type { PageHandle } from './page-title';
+
+// 每一頁開啟時才下載自己的程式，登入頁不必先載入工程區、圖表與連動畫布。
+// 一律下載 pages/ 的模組：直接下載功能的 index.ts 會把該功能沒用到的頁面也併進入口。
+const Overview = lazyPage(async () => (await import('./Overview')).Overview);
+const LiveAlarms = lazyPage(
+  async () => (await import('./pages/live-alarms')).LiveAlarms,
+);
+const AlarmHistory = lazyPage(
+  async () => (await import('./pages/alarm-history')).AlarmHistory,
+);
+const AlarmLocation = lazyPage(
+  async () => (await import('./pages/AlarmLocation')).AlarmLocation,
+);
+const CommunicationStatusPage = lazyPage(
+  async () =>
+    (await import('./pages/communication-status')).CommunicationStatusPage,
+);
+const DeviceFileEditor = lazyPage(
+  async () => (await import('./pages/device-files')).DeviceFileEditor,
+);
+const ElevatorMonitorPage = lazyPage(
+  async () => (await import('./pages/ElevatorPages')).ElevatorMonitorPage,
+);
+const ElevatorEditorPage = lazyPage(
+  async () => (await import('./pages/ElevatorPages')).ElevatorEditorPage,
+);
+const EnergyMonitor = lazyPage(
+  async () => (await import('./pages/energy-monitor')).EnergyMonitor,
+);
+const EnergyEditor = lazyPage(
+  async () => (await import('./pages/energy-editor')).EnergyEditor,
+);
+const TariffRatesPage = lazyPage(
+  async () => (await import('./pages/energy-editor')).TariffRatesPage,
+);
+const ConfigVersionsPage = lazyPage(
+  async () => (await import('./pages/config-versions')).ConfigVersionsPage,
+);
+const LicensePage = lazyPage(
+  async () => (await import('./pages/license')).LicensePage,
+);
+const RecordsPage = lazyPage(
+  async () => (await import('./pages/records')).RecordsPage,
+);
+const ReliabilityReport = lazyPage(
+  async () => (await import('./pages/reliability')).ReliabilityReport,
+);
+const ReliabilityEditor = lazyPage(
+  async () => (await import('./pages/reliability')).ReliabilityEditor,
+);
+const EquipmentIconGallery = lazyPage(
+  async () =>
+    (await import('./pages/gallery/EquipmentIconGallery')).EquipmentIconGallery,
+);
+const GraphicPage = lazyPage(
+  async () => (await import('./pages/graphics/GraphicPages')).GraphicPage,
+);
+const ScheduleAutomationTabs = lazyPage(
+  async () =>
+    (await import('./pages/ScheduleAutomationTabs')).ScheduleAutomationTabs,
+);
+const EngineeringSetup = lazyPage(
+  async () => (await import('./pages/setup/EngineeringSetup')).EngineeringSetup,
+);
 
 const notFoundTitle = '找不到頁面';
 const subsystemOf = (id: string | undefined) =>
@@ -82,8 +127,7 @@ function MonitoringSubsystem({ water = false }: { water?: boolean }) {
     return <NotFound />;
   if (item.id === 'energy')
     return <EnergyMonitor kind={water ? 'water' : 'electric'} />;
-  if (item.id === 'elevator')
-    return <ElevatorMonitor controlSummary={monitoringControlSummary} />;
+  if (item.id === 'elevator') return <ElevatorMonitorPage />;
   return (
     <GraphicPage key={pageKey(item.id)} subsystem={item} editing={false} />
   );
@@ -110,7 +154,7 @@ function GraphicEditor({ water = false }: { water?: boolean }) {
       {item.id === 'energy' ? (
         <EnergyEditor kind={water ? 'water' : 'electric'} />
       ) : item.id === 'elevator' ? (
-        <ElevatorEditor controlSummary={monitoringControlSummary} />
+        <ElevatorEditorPage />
       ) : (
         <GraphicPage key={pageKey(item.id)} subsystem={item} editing />
       )}
@@ -126,7 +170,7 @@ const pages: Record<
   'monitoring-overview': { title: '案場總覽', element: <Overview /> },
   'alarm-location': {
     title: '警報位置與攝影機',
-    element: <AlarmLocationPage controlSummary={monitoringControlSummary} />,
+    element: <AlarmLocation />,
   },
   'live-alarms': { title: '即時警報', element: <LiveAlarms view="live" /> },
   'alarm-history': { title: '警報歷史', element: <AlarmHistory /> },

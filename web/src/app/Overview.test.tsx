@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
 import { sessionQuery } from '@/features/auth';
@@ -14,6 +21,7 @@ import { Overview } from './Overview';
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -32,6 +40,7 @@ function renderOverview(fetch: (request: Request) => Promise<Response>) {
     onreconnected: () => undefined,
     onclose: () => undefined,
   };
+  const connection = new RealtimeConnection(hub);
   const client = new QueryClient();
   client.setQueryData(sessionQuery.queryKey, {
     username: 'op',
@@ -48,14 +57,14 @@ function renderOverview(fetch: (request: Request) => Promise<Response>) {
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <RealtimeProvider connection={new RealtimeConnection(hub)}>
+        <RealtimeProvider connection={connection}>
           <Overview />
         </RealtimeProvider>
       </MemoryRouter>
     </QueryClientProvider>,
   );
 
-  return handlers;
+  return Object.assign(handlers, { connection });
 }
 
 it('推送的需量或階段改變時重新讀取需量卸載狀態', async () => {
@@ -85,6 +94,71 @@ it('推送的需量或階段改變時重新讀取需量卸載狀態', async () =
   );
 
   await waitFor(() => expect(reads()).toBeGreaterThan(before));
+});
+
+it('連線期間直接顯示推送的需量，不重抓狀態；階段改變或斷線才重新讀取', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const settings = {
+    revision: 1,
+    enabled: true,
+    contractKw: 500,
+    thresholdKw: 450,
+    restoreBelowKw: 400,
+    stages: [],
+  };
+  let demandKw = 440;
+  const body = (url: string) => {
+    if (url.includes('/overview/snapshot'))
+      return { subsystems: [], loadShedding: { demandKw: 440, stage: 0 } };
+    if (url.includes('/demand-shedding/settings')) return settings;
+    if (url.includes('/demand-shedding/state'))
+      return { enabled: true, demandKw, stages: [], events: [] };
+    return [];
+  };
+  const fetch = vi.fn((request: Request) =>
+    Promise.resolve(Response.json(body(request.url))),
+  );
+  const handlers = renderOverview(fetch);
+  await act(() => handlers.connection.start());
+  const reads = () =>
+    fetch.mock.calls.filter(([request]) =>
+      request.url.includes('/demand-shedding/state'),
+    ).length;
+  const push = (kilowatts: number | null, stage: number) =>
+    act(async () =>
+      handlers.get('OverviewChanged')?.({
+        subsystems: [],
+        loadShedding: { demandKw: kilowatts, stage },
+      }),
+    );
+  const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  const card = within(await screen.findByLabelText('需量卸載'));
+  await card.findByText('440');
+  await pass(100);
+  const before = reads();
+
+  for (let i = 1; i <= 9; i++) {
+    await push(440 + i / 10, 0);
+    await pass(1000);
+  }
+  expect(card.getByText('440.9')).toBeTruthy();
+  await push(null, 0);
+  expect(await card.findByText('讀不到需量')).toBeTruthy();
+  await pass(10_000);
+  expect(reads()).toBe(before);
+
+  await push(470, 1);
+  await pass(100);
+  expect(reads()).toBe(before + 1);
+  expect(card.getByText('470')).toBeTruthy();
+
+  // 斷線時沒有推送，改回定期讀取
+  demandKw = 430;
+  await act(() => handlers.connection.stop());
+  expect(await card.findByText('430')).toBeTruthy();
+  const offline = reads();
+  await pass(20_000);
+  expect(reads()).toBeGreaterThan(offline);
 });
 
 it('子系統卡片依伺服器快照與 OverviewChanged 顯示狀態，沒有示範警報', async () => {

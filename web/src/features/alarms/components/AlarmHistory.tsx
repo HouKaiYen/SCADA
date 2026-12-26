@@ -2,12 +2,14 @@ import {
   keepPreviousData,
   useInfiniteQuery,
   useQuery,
+  useQueryClient,
 } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { sessionQuery } from '@/features/auth';
 import { loadEquipmentData, siteInfo } from '@/features/equipment';
-import { LoadError, LoadingBlock } from '@/shared/ui';
+import { pauseWhenPaged, showLatestPage } from '@/shared/api';
+import { LoadError, LoadingBlock, PausedUpdates } from '@/shared/ui';
 import { DateField } from '@/shared/date-fields';
 import { alarmsKey } from '../api/alarm-queries';
 import { historyPageSize, loadAlarmHistory } from '../api/alarm-source';
@@ -136,8 +138,10 @@ function HistoryFilters({
 /** 警報歷史：依時間、等級、子系統、設備與點位查詢，新的在前。 */
 export function AlarmHistory() {
   const [filter, setFilter] = useState<AlarmHistoryFilter>({});
+  const client = useQueryClient();
+  const queryKey = [...alarmsKey, 'history', filter];
   const list = useInfiniteQuery({
-    queryKey: [...alarmsKey, 'history', filter],
+    queryKey,
     queryFn: ({ pageParam }) => loadAlarmHistory(filter, pageParam),
     initialPageParam: 0,
     getNextPageParam: (page, pages) =>
@@ -145,8 +149,13 @@ export function AlarmHistory() {
         ? undefined
         : pages.length * historyPageSize,
     placeholderData: keepPreviousData,
+    ...pauseWhenPaged(),
   });
-  const alarms = list.data?.pages.flat();
+  // 翻頁以筆數計算位置，期間有新警報時下一頁開頭會與前一頁重疊
+  const alarms = list.data && [
+    ...new Map(list.data.pages.flat().map((item) => [item.id, item])).values(),
+  ];
+  const paused = (list.data?.pages.length ?? 0) > 1;
 
   return (
     <section className="panel" data-wide>
@@ -163,6 +172,11 @@ export function AlarmHistory() {
               : list.hasNextPage
                 ? `已列出 ${alarms.length} 筆，還有更早的警報`
                 : `共 ${alarms.length} 筆`}
+            {paused && (
+              <PausedUpdates
+                onResume={() => void showLatestPage(client, queryKey)}
+              />
+            )}
           </p>
           <ul className="alarm-lines list-scroll" aria-label="警報紀錄">
             {alarms.map((item) => (

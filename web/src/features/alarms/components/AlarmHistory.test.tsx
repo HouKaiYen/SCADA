@@ -1,12 +1,19 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { MemoryRouter } from 'react-router';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { sessionQuery } from '@/features/auth';
 import { createQueryClient } from '@/shared/api';
+import { refreshAlarms } from '../api/alarm-queries';
 import { AlarmHistory } from './AlarmHistory';
 
 vi.mock('@/features/equipment', async (original) => ({
@@ -48,14 +55,18 @@ const entry = (index: number) => ({
 
 const requests: URLSearchParams[] = [];
 let total = 3;
+/** 開啟頁面後新發生的警報數，排在最前面 */
+let added = 0;
 const server = setupServer(
   http.get('*/api/alarms', ({ request }) => {
     const query = new URL(request.url).searchParams;
     requests.push(query);
     const offset = Number(query.get('offset') ?? 0);
-    const count = Math.min(Number(query.get('limit')), total - offset);
+    const count = Math.min(Number(query.get('limit')), total + added - offset);
     return HttpResponse.json(
-      Array.from({ length: Math.max(0, count) }, (_, i) => entry(offset + i)),
+      Array.from({ length: Math.max(0, count) }, (_, i) =>
+        entry(offset + i - added),
+      ),
     );
   }),
 );
@@ -64,6 +75,7 @@ afterEach(() => {
   cleanup();
   requests.length = 0;
   total = 3;
+  added = 0;
 });
 afterAll(() => server.close());
 
@@ -81,6 +93,7 @@ function open(session: object = {}) {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  return client;
 }
 const choose = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -142,4 +155,49 @@ it('沒有符合條件的警報時說明，僅供查看時不提供匯出', asyn
   open({ viewOnly: true });
   await screen.findByText('沒有符合條件的警報。');
   expect(screen.queryByRole('link', { name: '匯出' })).toBeNull();
+});
+
+const loadEarlier = async () => {
+  await screen.findByText('已列出 100 筆，還有更早的警報');
+  fireEvent.click(screen.getByRole('button', { name: '載入更早的警報' }));
+};
+
+it('只有第一頁時，新警報到達會更新清單', async () => {
+  const client = open();
+  await screen.findByText('共 3 筆');
+  added = 1;
+  await act(() => refreshAlarms(client));
+
+  expect(await screen.findByText('共 4 筆')).toBeTruthy();
+  expect(screen.getByText('警報 -1')).toBeTruthy();
+});
+
+it('載入較早的警報後，新警報到達不重抓每一頁；可回到最新並恢復更新', async () => {
+  total = 130;
+  const client = open();
+  await loadEarlier();
+  await screen.findByText(/^共 130 筆/);
+  const before = requests.length;
+  added = 1;
+  await act(() => refreshAlarms(client));
+  expect(requests).toHaveLength(before);
+
+  fireEvent.click(screen.getByRole('button', { name: '回到最新' }));
+  expect(await screen.findByText('警報 -1')).toBeTruthy();
+  expect(requests).toHaveLength(before + 1);
+  expect(screen.queryByRole('button', { name: '回到最新' })).toBeNull();
+});
+
+it('翻頁期間有新警報時，較早的一頁不重複也不漏列', async () => {
+  total = 130;
+  open();
+  await screen.findByText('已列出 100 筆，還有更早的警報');
+  added = 2;
+  await loadEarlier();
+
+  await screen.findByText(/^共 130 筆/);
+  const names = screen
+    .getAllByRole('listitem')
+    .map((item) => /警報 \d+/.exec(item.textContent ?? '')?.[0]);
+  expect(names).toEqual(Array.from({ length: 130 }, (_, i) => `警報 ${i}`));
 });

@@ -1,26 +1,49 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { canViewSubsystem, grantsQuery, sessionQuery } from '@/features/auth';
 import { saveFailure } from '@/shared/api';
 import { confirmAction, LoadError, LoadingBlock } from '@/shared/ui';
 import {
   demandSettingsQuery,
+  demandStateInterval,
   demandStateQuery,
   switchDemandShedding,
   type DemandSettings,
   type DemandState,
 } from '../api/demand-shedding';
-import { DemandTrend } from './DemandTrend';
 import { Events, Stages } from './SheddingDetails';
 import { kw } from './shedding-format';
 import './load-shedding-card.css';
+
+function TrendLoadFailed() {
+  return (
+    <LoadError
+      what="需量趨勢圖"
+      error={new Error('系統可能已更新，或目前連不上伺服器。')}
+      onRetry={() => window.location.reload()}
+    />
+  );
+}
+
+/** 展開卡片才下載圖表程式，監控總覽不必先載入 */
+const DemandTrend = lazy(() =>
+  import('./DemandTrend').then(
+    (module) => ({ default: module.DemandTrend }),
+    () => ({ default: TrendLoadFailed }),
+  ),
+);
 
 /**
  * 監控總覽與電表頁的需量卸載卡片：契約容量、目前需量與使用率、
  * 需量趨勢圖（含契約容量、門檻、復歸線與卸載復歸標記）、各階段狀態與警報、最近事件。
  * 未啟用時仍顯示卡片並說明設定位置；不登入的訪客與不能查看能源的帳號不顯示。
  */
-export function LoadSheddingCard() {
+export function LoadSheddingCard({
+  pushedKw,
+}: {
+  /** 即時推送的需量，null 為讀不到需量；沒有推送的頁面或斷線時不提供，改為定期讀取 */
+  pushedKw?: number | null;
+}) {
   const { data: session } = useQuery(sessionQuery);
   const allowed = !session?.visitor && canViewSubsystem(session, 'energy');
   const settings = useQuery({
@@ -28,7 +51,12 @@ export function LoadSheddingCard() {
     enabled: allowed,
     refetchInterval: 60_000,
   });
-  const state = useQuery({ ...demandStateQuery, enabled: allowed });
+  const pushed = pushedKw !== undefined;
+  const state = useQuery({
+    ...demandStateQuery,
+    enabled: allowed,
+    refetchInterval: (query) => demandStateInterval(query.state.data, pushed),
+  });
   if (!allowed) return null;
   if (!settings.data || !state.data) {
     const failed = [settings, state].find((query) => query.isError);
@@ -45,7 +73,7 @@ export function LoadSheddingCard() {
   return (
     <Card
       settings={settings.data}
-      state={state.data}
+      state={pushed ? { ...state.data, demandKw: pushedKw } : state.data}
       stale={state.isError || settings.isError}
     />
   );
@@ -202,7 +230,9 @@ function Card({
             />
           </div>
 
-          <DemandTrend settings={settings} events={state.events} />
+          <Suspense fallback={<LoadingBlock what="需量趨勢" minHeight={260} />}>
+            <DemandTrend settings={settings} events={state.events} />
+          </Suspense>
 
           <div className="shedding-card__body">
             <Stages settings={settings} state={state} />
