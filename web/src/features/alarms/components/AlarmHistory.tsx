@@ -8,6 +8,7 @@ import { Link } from 'react-router';
 import { sessionQuery } from '@/features/auth';
 import { loadEquipmentData, siteInfo } from '@/features/equipment';
 import { LoadError, LoadingBlock } from '@/shared/ui';
+import { DateField } from '@/shared/date-fields';
 import { alarmsKey } from '../api/alarm-queries';
 import { historyPageSize, loadAlarmHistory } from '../api/alarm-source';
 import {
@@ -68,11 +69,11 @@ function HistoryFilters({
   const date = (key: 'from' | 'to', label: string) => (
     <span className="rule-field">
       <label htmlFor={`${id}-${key}`}>{label}</label>
-      <input
+      <DateField
         id={`${id}-${key}`}
-        type="date"
+        clearable
         value={filter[key] ?? ''}
-        onChange={(event) => set({ [key]: event.target.value || undefined })}
+        onChange={(value) => set({ [key]: value || undefined })}
       />
     </span>
   );

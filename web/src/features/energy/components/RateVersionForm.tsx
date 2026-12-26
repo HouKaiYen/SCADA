@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { allMessages, ValidationError, saveFailure } from '@/shared/api';
+import { DateField } from '@/shared/date-fields';
 import type { RateVersionInput } from '../api/tariff-rates';
 import type { RateVersion } from '../model/rate-periods';
 import { fieldLabel, rateFields, type RateTable } from '../model/tariff-fields';
@@ -90,12 +91,9 @@ export function RateVersionForm({
     <form className="rates__form" noValidate onSubmit={submit}>
       <label className="rates__date">
         生效日期
-        <input
-          type="date"
+        <DateField
           value={draft.effectiveFrom}
-          onChange={(event) =>
-            setDraft({ ...draft, effectiveFrom: event.target.value })
-          }
+          onChange={(value) => setDraft({ ...draft, effectiveFrom: value })}
         />
       </label>
       <table className="rates__table">

@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { TimeField } from '@/shared/date-fields';
 import { dayNames } from '../model/control-target';
 
 export function TimeFields({
@@ -42,20 +43,18 @@ export function TimeFields({
       </fieldset>
       <span className="rule-field rule-field--labeled">
         <label htmlFor={`${id}-from`}>從</label>
-        <input
+        <TimeField
           id={`${id}-from`}
-          type="time"
           value={from}
-          onChange={(event) => onChange({ days, from: event.target.value, to })}
+          onChange={(value) => onChange({ days, from: value, to })}
         />
       </span>
       <span className="rule-field rule-field--labeled">
         <label htmlFor={`${id}-to`}>到</label>
-        <input
+        <TimeField
           id={`${id}-to`}
-          type="time"
           value={to}
-          onChange={(event) => onChange({ days, from, to: event.target.value })}
+          onChange={(value) => onChange({ days, from, to: value })}
         />
       </span>
       {from > to && <small className="hint">跨午夜：到隔天 {to}</small>}

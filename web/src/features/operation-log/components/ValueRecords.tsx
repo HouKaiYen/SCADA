@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { siteInfo } from '@/features/equipment';
 import { LoadError, LoadingBlock } from '@/shared/ui';
+import { DateField } from '@/shared/date-fields';
 import { loadValues, recordedPointsQuery } from '../api/value-source';
 import {
   pageSize,
@@ -133,13 +134,10 @@ function ValueSearch({ points }: { points: readonly RecordedPoint[] }) {
             <label htmlFor={`${id}-${side}`}>
               {side === 'from' ? '從' : '到'}
             </label>
-            <input
+            <DateField
               id={`${id}-${side}`}
-              type="date"
               value={range[side]}
-              onChange={(event) =>
-                setRange({ ...range, [side]: event.target.value })
-              }
+              onChange={(value) => setRange({ ...range, [side]: value })}
             />
           </span>
         ))}

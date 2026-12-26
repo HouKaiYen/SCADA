@@ -1,3 +1,4 @@
+import { DateField } from '@/shared/date-fields';
 import { useId } from 'react';
 import { loadEquipmentData, siteInfo } from '@/features/equipment';
 
@@ -64,24 +65,20 @@ export function TargetFields({
       )}
       <span className="rule-field">
         <label htmlFor={`${id}-from`}>從</label>
-        <input
+        <DateField
           id={`${id}-from`}
-          type="date"
+          clearable
           value={filter.from ?? ''}
-          onChange={(event) =>
-            onChange({ from: event.target.value || undefined })
-          }
+          onChange={(value) => onChange({ from: value || undefined })}
         />
       </span>
       <span className="rule-field">
         <label htmlFor={`${id}-to`}>到</label>
-        <input
+        <DateField
           id={`${id}-to`}
-          type="date"
+          clearable
           value={filter.to ?? ''}
-          onChange={(event) =>
-            onChange({ to: event.target.value || undefined })
-          }
+          onChange={(value) => onChange({ to: value || undefined })}
         />
       </span>
     </>

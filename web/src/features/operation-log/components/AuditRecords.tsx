@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState, type FormEvent } from 'react';
+import { DateTimeField } from '@/shared/date-fields';
 import {
   loadConfigRecords,
   loadLoginRecords,
@@ -79,20 +80,20 @@ function AuditRecords({
       <form className="filter-bar" onSubmit={submit}>
         <span className="rule-field">
           <label htmlFor={`${id}-from`}>從</label>
-          <input
+          <DateTimeField
             id={`${id}-from`}
-            type="datetime-local"
+            label="從"
             value={draft.from}
-            onChange={(event) => set({ from: event.target.value })}
+            onChange={(from) => set({ from })}
           />
         </span>
         <span className="rule-field">
           <label htmlFor={`${id}-to`}>到（不含）</label>
-          <input
+          <DateTimeField
             id={`${id}-to`}
-            type="datetime-local"
+            label="到"
             value={draft.to}
-            onChange={(event) => set({ to: event.target.value })}
+            onChange={(to) => set({ to })}
           />
         </span>
         <span className="rule-field">

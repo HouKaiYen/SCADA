@@ -1,4 +1,5 @@
 import { dayNames } from '@/features/control-targets';
+import { DateField } from '@/shared/date-fields';
 import type { ScheduleDefinition } from '../model/schedule';
 
 /** 每週勾選星期，或單次指定日期。 */
@@ -39,14 +40,11 @@ export function ScheduleWhen({
       ) : (
         <span className="rule-field">
           <label htmlFor={`${idPrefix}-date`}>日期</label>
-          <input
+          <DateField
             id={`${idPrefix}-date`}
-            type="date"
             readOnly={!editable}
             value={draft.date ?? ''}
-            onChange={(event) =>
-              onChange({ ...draft, date: event.target.value })
-            }
+            onChange={(value) => onChange({ ...draft, date: value })}
           />
         </span>
       )}

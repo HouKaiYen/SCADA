@@ -21,6 +21,7 @@
     "hls.js": "^1.7.4",
     "openapi-fetch": "^0.17.0",
     "react": "^19",
+    "react-day-picker": "^10.0.3",
     "react-dom": "^19",
     "react-router": "^8.5.5"
   },

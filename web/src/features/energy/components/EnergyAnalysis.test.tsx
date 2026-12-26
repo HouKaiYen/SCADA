@@ -442,7 +442,7 @@ describe('查看其他月份', () => {
     server.use(subjects, ...tariffReads(), monthly('electric', asked));
     open({ view: 'cost' });
     expect(await screen.findByText('本月至今電費試算')).toBeTruthy();
-    expect(month().value).toBe('2026-12');
+    expect(month().value).toBe('2026/12');
     expect(screen.getByRole('button', { name: '下個月' })).toHaveProperty(
       'disabled',
       true,
@@ -476,7 +476,7 @@ describe('查看其他月份', () => {
     open({ view: 'cost' });
     await screen.findByText('本月至今電費試算');
     select('2026-07');
-    expect(month().value).toBe('2026-07');
+    expect(month().value).toBe('2026/07');
     const table = screen.getByRole('region', { name: '各方案電費' });
     expect(within(table).getByText('本月至今電費試算')).toBeTruthy();
     expect(table.closest('[aria-busy="true"]')).toBeTruthy();
@@ -492,7 +492,7 @@ describe('查看其他月份', () => {
     await screen.findByText('本月至今電費試算');
     select('2027-01');
     fireEvent.blur(month());
-    expect(month().value).toBe('2026-12');
+    expect(month().value).toBe('2026/12');
     select('2025-09');
     expect(
       await screen.findByText('2025 年 9 月沒有保存的用量，無法試算。'),

@@ -175,6 +175,11 @@ export default tseslint.config(
           selector: 'ExportAllDeclaration',
           message: '不寫 export *：在 index.ts 逐一具名匯出公開的名稱',
         },
+        {
+          selector:
+            'JSXAttribute[name.name="type"][value.value=/^(date|month|week|time|datetime-local)$/]',
+          message: '日期與時間一律使用 @/shared/date-fields 的欄位',
+        },
       ],
       'import-x/no-useless-path-segments': 'error',
 

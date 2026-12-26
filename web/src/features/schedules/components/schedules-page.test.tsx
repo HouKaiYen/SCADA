@@ -304,7 +304,7 @@ describe('排程頁', () => {
     fireEvent.click(button('單次'));
     expect(button('單次').getAttribute('aria-pressed')).toBe('true');
     expect((screen.getByLabelText('日期') as HTMLInputElement).value).toMatch(
-      /^\d{4}-\d{2}-\d{2}$/,
+      /^\d{4}\/\d{2}\/\d{2}$/,
     );
     expect(screen.getByText('未儲存')).toBeTruthy();
   });

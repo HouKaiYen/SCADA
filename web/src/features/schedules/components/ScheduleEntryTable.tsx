@@ -4,6 +4,7 @@ import {
   type ControlTargetCatalog,
 } from '@/features/control-targets';
 import { RemoveButton } from '@/shared/ui';
+import { TimeField } from '@/shared/date-fields';
 import type { ScheduleDefinition, validate } from '../model/schedule';
 import { removeTarget, setEntry, setValue } from '../model/schedule-edit';
 import { targetLabel } from '../model/schedule-text';
@@ -50,16 +51,15 @@ export function ScheduleEntryTable({
           return (
             <tr key={index} data-problem={problem ? true : undefined}>
               <td>
-                <input
-                  type="time"
+                <TimeField
                   aria-label={`第 ${index + 1} 列時間`}
                   value={entry.time}
                   readOnly={!editable}
-                  onChange={(event) =>
+                  onChange={(value) =>
                     onChange(
                       setEntry(draft, index, {
                         ...entry,
-                        time: event.target.value,
+                        time: value,
                       }),
                     )
                   }

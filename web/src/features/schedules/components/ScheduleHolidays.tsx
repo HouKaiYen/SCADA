@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { RemoveButton } from '@/shared/ui';
+import { DateField } from '@/shared/date-fields';
 import type { ScheduleDefinition } from '../model/schedule';
 
 /** 假日例外日期。 */
@@ -37,12 +38,12 @@ export function ScheduleHolidays({
       <label className="visually-hidden" htmlFor={`${idPrefix}-holiday`}>
         新增假日例外日期
       </label>
-      <input
+      <DateField
         id={`${idPrefix}-holiday`}
-        type="date"
+        clearable
         disabled={!editable}
         value={holiday}
-        onChange={(event) => setHoliday(event.target.value)}
+        onChange={setHoliday}
       />
       <button
         type="button"

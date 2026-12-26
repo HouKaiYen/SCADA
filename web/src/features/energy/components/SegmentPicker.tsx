@@ -1,5 +1,6 @@
 import { seriesColor } from '@/shared/charts';
 import { RemoveButton } from '@/shared/ui';
+import { DateField } from '@/shared/date-fields';
 import {
   dayCount,
   maxSegments,
@@ -64,20 +65,18 @@ export function SegmentPicker({
               style={{ background: seriesColor(index) }}
             />
             <strong>{name}</strong>
-            <input
-              type="date"
+            <DateField
               aria-label={`${name}開始日期`}
               value={segment.from}
               max={today}
-              onChange={(event) => patch({ from: event.target.value })}
+              onChange={(value) => patch({ from: value })}
             />
             ～
-            <input
-              type="date"
+            <DateField
               aria-label={`${name}結束日期`}
               value={segment.to}
               max={today}
-              onChange={(event) => patch({ to: event.target.value })}
+              onChange={(value) => patch({ to: value })}
             />
             {problem ? (
               <span className="field-error" role="alert">

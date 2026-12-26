@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { sessionQuery } from '@/features/auth';
 import type { MeterKind } from '@/features/equipment';
 import { KeepContent, LoadError, LoadingBlock } from '@/shared/ui';
+import { MonthField } from '@/shared/date-fields';
 import { billingUsageQuery, type BillingUsage } from '../api/analysis';
 import { demandSettingsQuery } from '../api/demand-shedding';
 import { useTariff } from '../hooks/use-tariff';
@@ -131,21 +132,15 @@ export function MonthCost({
         </label>
         <label>
           月份
-          <input
-            type="month"
-            value={month}
-            max={thisMonth}
-            onChange={(event) => setMonth(event.target.value)}
-          />
+          <MonthField value={month} max={thisMonth} onChange={setMonth} />
         </label>
         <label>
           跟
-          <input
-            type="month"
+          <MonthField
             aria-label="對照月份"
             value={other}
             max={thisMonth}
-            onChange={(event) => setOther(event.target.value)}
+            onChange={setOther}
           />
           比
         </label>

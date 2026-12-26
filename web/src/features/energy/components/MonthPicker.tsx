@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { MonthField } from '@/shared/date-fields';
 import { currentMonth, shiftMonth } from '../model/range-comparison';
 
 /** 選擇試算的月份；month 未給為本月至今。 */
@@ -9,13 +9,10 @@ export function MonthPicker({
   month: string | undefined;
   onChange: (month: string | undefined) => void;
 }) {
-  // 逐字輸入年份時的暫時內容，離開欄位後還原成目前的月份
-  const [typed, setTyped] = useState<string>();
   const thisMonth = currentMonth();
   const value = month ?? thisMonth;
 
   function select(next: string) {
-    setTyped(undefined);
     onChange(next === thisMonth ? undefined : next);
   }
 
@@ -23,17 +20,13 @@ export function MonthPicker({
     <div className="panel analysis__row">
       <label>
         月份
-        <input
-          type="month"
-          value={typed ?? value}
+        <MonthField
+          value={value}
           min="2000-01"
           max={thisMonth}
-          onChange={({ target }) => {
-            if (target.value >= '2000-01' && target.value <= thisMonth)
-              select(target.value);
-            else setTyped(target.value);
+          onChange={(next) => {
+            if (next >= '2000-01' && next <= thisMonth) select(next);
           }}
-          onBlur={() => setTyped(undefined)}
         />
       </label>
       <button type="button" onClick={() => select(shiftMonth(value, -1))}>
