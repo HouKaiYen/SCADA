@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { chartTheme, seriesColor } from './chart-theme';
 import { echarts } from './echarts-setup';
+import { shareTooltip, type ShareTip } from './share-tooltip';
 import './charts.css';
 
 export type ShareSlice = { readonly label: string; readonly value: number };
@@ -45,8 +46,7 @@ export function SharePie({
         animation: false,
         tooltip: {
           trigger: 'item',
-          formatter: ({ name, value, percent }: never) =>
-            `${name}<br/><b>${Number(value).toLocaleString('en-US', { maximumFractionDigits: 1 })}</b> ${unit}（${percent}%）`,
+          formatter: (slice: unknown) => shareTooltip(slice as ShareTip, unit),
         },
         series: [
           {

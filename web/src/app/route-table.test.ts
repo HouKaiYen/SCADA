@@ -96,6 +96,8 @@ describe('登入後返回的網址', () => {
       'https://evil.test',
       '//evil.test',
       '/\\evil.test',
+      '/\t/evil.test',
+      '/\n/evil.test',
       '/login',
     ])
       expect(redirectTarget(unsafe, '/monitoring')).toBe('/monitoring');

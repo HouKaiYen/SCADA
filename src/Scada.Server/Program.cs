@@ -106,6 +106,7 @@ if (generatingOpenApi)
 
 WebApplication app = builder.Build();
 
+app.UseSecurityHeaders();
 deploymentAccess.Apply(app, proxyAccess);
 app.UseDefaultFiles();
 StaticFileOptions webFiles = new()

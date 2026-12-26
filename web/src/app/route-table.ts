@@ -110,7 +110,9 @@ export function redirectTarget(value: string | null, fallback: string) {
     !value ||
     !value.startsWith('/') ||
     value.startsWith('//') ||
-    value.includes('\\')
+    // 反斜線與控制字元會被瀏覽器改成斜線或略過，可能變成其他網站
+    // eslint-disable-next-line no-control-regex
+    /[\\\u0000-\u001f]/.test(value)
   )
     return fallback;
   const path = value.split(/[?#]/)[0];

@@ -13,6 +13,11 @@ export async function verifyClientPages(url) {
     // 更新版本後，已開過的瀏覽器要取得新的首頁
     assert.equal(response.headers.get('cache-control'), 'no-cache', path);
     assert.match(await response.text(), /id="root"/, path);
+    // 只執行本站的程式檔，混進網頁的程式不執行；其他網站不能嵌入
+    const policy = response.headers.get('content-security-policy') ?? '';
+    assert.match(policy, /script-src 'self';/, path);
+    assert.match(policy, /frame-ancestors 'none'/, path);
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff', path);
   }
   // 正式打包的程式要含完整應用程式，不是只有外框
   const html = await (await fetch(url + '/login')).text();
