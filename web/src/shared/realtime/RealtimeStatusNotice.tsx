@@ -2,11 +2,11 @@ import { useSyncExternalStore } from 'react';
 import type { RealtimeConnection } from './connection';
 import './realtime-status.css';
 
-/** 連線狀態。 */
-export function useRealtimeStatus(connection: RealtimeConnection) {
+/** 連線狀態；沒有即時連線時為 idle。 */
+export function useRealtimeStatus(connection: RealtimeConnection | null) {
   return useSyncExternalStore(
-    (listener) => connection.subscribe(listener),
-    () => connection.status,
+    (listener) => connection?.subscribe(listener) ?? (() => undefined),
+    () => connection?.status ?? 'idle',
   );
 }
 

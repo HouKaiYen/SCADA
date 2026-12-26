@@ -13,18 +13,20 @@ import {
   SubsystemStatus,
   useOverview,
 } from '@/features/subsystems';
+import { useRealtime, useRealtimeStatus } from '@/shared/realtime';
 
 export function Overview() {
   const { data: session } = useQuery(sessionQuery);
   const overview = useOverview();
   const client = useQueryClient();
   const demand = overview.loadShedding;
-  const demandKey = demand && `${demand.demandKw}/${demand.stage}`;
-  // 推送的需量或階段改變時，卡片立即重讀；事件與命令結果仍由卡片自己定期讀取
+  const connected = useRealtimeStatus(useRealtime()) === 'connected';
+  const stage = demand?.stage;
+  // 需量直接顯示推送的數字；階段改變、斷線與恢復時才重讀各階段與事件，命令結果由卡片自己定期讀取
   useEffect(() => {
-    if (demandKey)
+    if (stage !== undefined)
       void client.invalidateQueries({ queryKey: demandStateQuery.queryKey });
-  }, [client, demandKey]);
+  }, [client, stage, connected]);
   return (
     <div className="overview">
       <SubsystemList
@@ -42,7 +44,7 @@ export function Overview() {
           無法讀取子系統狀態。
         </p>
       )}
-      <LoadSheddingCard />
+      <LoadSheddingCard pushedKw={connected ? demand?.demandKw : undefined} />
       <LiveAlarms view="summary" />
       <Link className="panel overview-entry" to="/monitoring/alarms/history">
         <h2>警報歷史</h2>

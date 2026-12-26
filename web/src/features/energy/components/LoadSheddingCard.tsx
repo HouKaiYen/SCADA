@@ -5,6 +5,7 @@ import { saveFailure } from '@/shared/api';
 import { confirmAction, LoadError, LoadingBlock } from '@/shared/ui';
 import {
   demandSettingsQuery,
+  demandStateInterval,
   demandStateQuery,
   switchDemandShedding,
   type DemandSettings,
@@ -37,7 +38,12 @@ const DemandTrend = lazy(() =>
  * 需量趨勢圖（含契約容量、門檻、復歸線與卸載復歸標記）、各階段狀態與警報、最近事件。
  * 未啟用時仍顯示卡片並說明設定位置；不登入的訪客與不能查看能源的帳號不顯示。
  */
-export function LoadSheddingCard() {
+export function LoadSheddingCard({
+  pushedKw,
+}: {
+  /** 即時推送的需量，null 為讀不到需量；沒有推送的頁面或斷線時不提供，改為定期讀取 */
+  pushedKw?: number | null;
+}) {
   const { data: session } = useQuery(sessionQuery);
   const allowed = !session?.visitor && canViewSubsystem(session, 'energy');
   const settings = useQuery({
@@ -45,7 +51,12 @@ export function LoadSheddingCard() {
     enabled: allowed,
     refetchInterval: 60_000,
   });
-  const state = useQuery({ ...demandStateQuery, enabled: allowed });
+  const pushed = pushedKw !== undefined;
+  const state = useQuery({
+    ...demandStateQuery,
+    enabled: allowed,
+    refetchInterval: (query) => demandStateInterval(query.state.data, pushed),
+  });
   if (!allowed) return null;
   if (!settings.data || !state.data) {
     const failed = [settings, state].find((query) => query.isError);
@@ -62,7 +73,7 @@ export function LoadSheddingCard() {
   return (
     <Card
       settings={settings.data}
-      state={state.data}
+      state={pushed ? { ...state.data, demandKw: pushedKw } : state.data}
       stale={state.isError || settings.isError}
     />
   );

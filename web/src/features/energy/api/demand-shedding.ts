@@ -79,6 +79,23 @@ export const demandSettingsQuery = queryOptions({
   },
 });
 
+/** 一般讀取間隔；總覽有推送時只需偶爾讀取，例如他人停用 */
+const stateIntervalMs = 10_000;
+const pushedStateIntervalMs = 60_000;
+
+/** 有推送的需量時放慢讀取；命令結果沒有推送，等待回報期間仍照一般間隔。 */
+export const demandStateInterval = (
+  state: DemandState | undefined,
+  pushed: boolean,
+) => {
+  const waiting =
+    state?.enabled &&
+    state.events.some(({ commands }) =>
+      commands.some(({ result }) => result === 'pending'),
+    );
+  return pushed && !waiting ? pushedStateIntervalMs : stateIntervalMs;
+};
+
 export const demandStateQuery = queryOptions({
   queryKey: ['demand-shedding', 'state'],
   queryFn: async () => {
@@ -87,7 +104,7 @@ export const demandStateQuery = queryOptions({
     );
     return body as DemandState;
   },
-  refetchInterval: 10_000,
+  refetchInterval: stateIntervalMs,
 });
 
 export const loadSwitchesQuery = (equipmentIds: readonly string[]) =>
