@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useState } from 'react';
 import { allMessages } from '@/shared/api';
+import { Dialog, DialogClose } from '@/shared/ui';
 import {
   applyPointTable,
   previewPointTable,
@@ -30,16 +31,10 @@ export function PointTableDialog({
   onImported: (message: string) => void;
   onCancel: () => void;
 }) {
-  const titleId = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
   const [fileName, setFileName] = useState<string>();
   const [preview, setPreview] = useState<PointTablePreview>();
   const [rejected, setRejected] = useState<readonly string[]>([]);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
 
   /** 送出期間鎖住按鈕；失敗時預覽作廢，須重新選檔。 */
   async function run(work: () => Promise<void>) {
@@ -74,14 +69,8 @@ export function PointTableDialog({
   const ready = preview !== undefined && !problems.length && !!summary;
 
   return (
-    <dialog
-      ref={dialog}
-      className="icon-dialog point-table-dialog"
-      aria-labelledby={titleId}
-      onClose={onCancel}
-    >
+    <Dialog title="匯入點表" closeOnBackdrop={false} onClose={onCancel}>
       <form
-        className="icon-dialog-body"
         onSubmit={(event) => {
           event.preventDefault();
           if (!ready || busy) return;
@@ -91,9 +80,6 @@ export function PointTableDialog({
           });
         }}
       >
-        <header className="icon-dialog-head">
-          <h3 id={titleId}>匯入點表</h3>
-        </header>
         <p className="hint">
           建議先「下載點表」，在 Excel 修改或加列後再匯入（.xlsx 或
           .csv）。空白的格子保留原設定，沒有列出的點位不變，也不會刪除點位。
@@ -160,15 +146,13 @@ export function PointTableDialog({
           </>
         )}
 
-        <div className="connection-actions">
+        <div className="dialog__actions">
           <button className="primary" disabled={!ready || busy}>
             套用
           </button>
-          <button type="button" onClick={() => dialog.current?.close()}>
-            取消
-          </button>
+          <DialogClose>取消</DialogClose>
         </div>
       </form>
-    </dialog>
+    </Dialog>
   );
 }

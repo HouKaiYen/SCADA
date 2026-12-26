@@ -291,9 +291,6 @@
 .template-points td {
   padding: var(--space-4) var(--space-6);
 }
-.device-import-dialog {
-  width: min(640px, 92vw);
-}
 .import-grid {
   display: grid;
   grid-template-columns: max-content 1fr;

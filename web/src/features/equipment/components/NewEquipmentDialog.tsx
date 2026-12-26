@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { HomePageOptions } from './HomePageOptions';
 import type { Equipment, EquipmentData, MeterKind } from '../model/equipment';
@@ -11,6 +11,7 @@ import {
 import { ModuleOptions } from '@/features/communication';
 import { siteInfo } from '../model/point-shared';
 import { SubsystemSelect } from '@/features/subsystems';
+import { Dialog, DialogClose } from '@/shared/ui';
 import './equipment.css';
 
 /** 新增設備的彈出視窗。點背景不關閉，避免誤觸遺失輸入；以取消或 Esc 離開。 */
@@ -33,8 +34,6 @@ export function NewEquipmentDialog({
   onCancel: () => void;
 }) {
   const site = siteInfo();
-  const titleId = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
   const [subsystemId, setSubsystemId] = useState(
     defaultSubsystem ?? site.enabledSubsystems[0]?.id ?? '',
@@ -59,19 +58,18 @@ export function NewEquipmentDialog({
   const ready = name.trim() !== '' && validFloor && !duplicate;
 
   useEffect(() => {
-    dialog.current?.showModal();
     nameInput.current?.focus();
   }, []);
 
   return (
-    <dialog
-      ref={dialog}
-      className="icon-dialog new-equipment-dialog"
-      aria-labelledby={titleId}
+    <Dialog
+      title="新增設備"
+      width={440}
+      closeOnBackdrop={false}
       onClose={onCancel}
     >
       <form
-        className="icon-dialog-body new-equipment-form"
+        className="new-equipment-form"
         onSubmit={(event) => {
           event.preventDefault();
           if (ready && subsystemId)
@@ -83,9 +81,6 @@ export function NewEquipmentDialog({
             });
         }}
       >
-        <header className="icon-dialog-head">
-          <h3 id={titleId}>新增設備</h3>
-        </header>
         <label>
           子系統
           <SubsystemSelect
@@ -174,15 +169,13 @@ export function NewEquipmentDialog({
             </span>
           )}
         </label>
-        <div className="new-equipment-actions">
+        <div className="dialog__actions">
           <button className="primary" disabled={!ready}>
             建立設備
           </button>
-          <button type="button" onClick={() => dialog.current?.close()}>
-            取消
-          </button>
+          <DialogClose>取消</DialogClose>
         </div>
       </form>
-    </dialog>
+    </Dialog>
   );
 }

@@ -306,15 +306,6 @@
   display: flex;
   gap: var(--space-8);
 }
-.icon-dialog.new-equipment-dialog {
-  width: min(440px, calc(100vw - 32px));
-}
-.new-equipment-form .new-equipment-actions {
-  justify-content: flex-end;
-}
-.new-equipment-form .new-equipment-actions button {
-  margin: 0;
-}
 .equipment-detail {
   display: grid;
   gap: var(--space-12);
@@ -436,38 +427,9 @@
   width: 32px;
   height: 32px;
 }
-.icon-dialog {
-  width: min(640px, calc(100vw - 32px));
-  max-height: min(80vh, 720px);
-  padding: 0;
-  border: 1px solid var(--color-border-accent);
-  border-radius: var(--radius-12);
-  box-shadow: 0 16px 40px var(--color-slate-822-a25);
-  color: inherit;
-}
-.icon-dialog::backdrop {
-  background: var(--color-slate-822-a40);
-}
-.icon-dialog-body {
+.icon-options {
   display: grid;
   gap: var(--space-12);
-  padding: var(--space-16) var(--space-18) var(--space-18);
-}
-.icon-dialog-head {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin: -16px -18px 0;
-  padding: var(--space-12) var(--space-18);
-  background: var(--color-white);
-  border-bottom: 1px solid var(--color-border-light);
-}
-.icon-dialog-head h3 {
-  margin: 0;
-  font-size: var(--font-size-1000);
 }
 .icon-group {
   display: grid;
@@ -1132,13 +1094,7 @@
 
 /* 資料型別說明 */
 .data-type-help__panel {
-  margin-top: var(--space-6);
-  padding: var(--space-10);
-  border: 1px solid var(--color-slate-114);
-  border-radius: var(--radius-8);
-  background: var(--color-gray-22);
-  font-size: var(--font-size-813);
-  line-height: 1.5;
+  font-size: var(--font-size-875);
 }
 
 .data-type-help__panel p,
@@ -1250,19 +1206,6 @@
 
 .data-type-help__panel details {
   margin-bottom: var(--space-8);
-}
-
-.data-type-dialog {
-  width: min(720px, calc(100vw - 32px));
-  max-height: min(86vh, 860px);
-}
-
-.data-type-dialog .data-type-help__panel {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: var(--font-size-875);
 }
 
 .decode-group {

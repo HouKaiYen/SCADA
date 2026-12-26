@@ -30,6 +30,10 @@ beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
   };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
 });
 afterEach(() => {
   server.resetHandlers();
@@ -111,6 +115,23 @@ describe('登入到期', () => {
     fireEvent.click(screen.getByRole('button', { name: '重新登入' }));
     expect(screen.getByRole('dialog')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '繼續查看' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('重新登入可按 Esc 略過並繼續查看，點背景不關閉', () => {
+    render(
+      <Harness value={session({ viewOnly: true, expiresInSeconds: 0 })} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: '重新登入' }));
+    const dialog = screen.getByRole<HTMLDialogElement>('dialog', {
+      name: '重新登入',
+    });
+
+    fireEvent.click(dialog);
+    expect(dialog.open).toBe(true);
+    // 瀏覽器按 Esc 時送出 cancel，沒有被阻擋才關閉
+    if (fireEvent(dialog, new Event('cancel', { cancelable: true })))
+      dialog.close();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 

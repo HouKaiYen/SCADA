@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef } from 'react';
 import type { ModbusConnection } from '@/features/communication';
 import type { EquipmentData } from '@/features/equipment';
+import { Dialog, DialogClose } from '@/shared/ui';
 import { useDeviceImport } from '../hooks/use-device-import';
 import { DeviceFileField } from './DeviceFileField';
 import { ImportPreview } from './ImportPreview';
@@ -22,34 +22,18 @@ export function DeviceImportDialog({
   onImported: (message: string) => void;
   onCancel: () => void;
 }) {
-  const titleId = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
   const form = useDeviceImport(connections, data, onImported);
   const { template, plan, problems, sending, setRejected, submit } = form;
 
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
-
   return (
-    <dialog
-      ref={dialog}
-      className="icon-dialog device-import-dialog"
-      aria-labelledby={titleId}
-      onClose={onCancel}
-    >
+    <Dialog title="匯入設備" closeOnBackdrop={false} onClose={onCancel}>
       <form
-        className="icon-dialog-body"
         onSubmit={(event) => {
           event.preventDefault();
           void submit();
         }}
         onChange={() => setRejected([])}
       >
-        <header className="icon-dialog-head">
-          <h3 id={titleId}>匯入設備</h3>
-        </header>
-
         <div className="import-grid">
           <DeviceFileField form={form} />
 
@@ -64,18 +48,16 @@ export function DeviceImportDialog({
 
         <ImportPreview form={form} />
 
-        <div className="connection-actions">
+        <div className="dialog__actions">
           <button
             className="primary"
             disabled={!plan || problems.length > 0 || sending}
           >
             {plan ? `匯入 ${plan.equipment.length} 台設備` : '匯入'}
           </button>
-          <button type="button" onClick={() => dialog.current?.close()}>
-            取消
-          </button>
+          <DialogClose>取消</DialogClose>
         </div>
       </form>
-    </dialog>
+    </Dialog>
   );
 }

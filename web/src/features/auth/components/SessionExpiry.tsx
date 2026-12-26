@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { onSessionExpired } from '@/shared/api';
+import { Dialog, DialogClose } from '@/shared/ui';
 import type { Session } from '../model/session';
 import { SignInFields } from './SignInFields';
 import './session-expiry.css';
@@ -87,26 +88,16 @@ function ReloginDialog({
   onCancel: () => void;
   onSignedIn: (username: string) => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
-
   return (
-    <dialog
-      ref={dialog}
-      className="relogin-dialog"
-      aria-labelledby="relogin-title"
+    <Dialog
+      title="重新登入"
+      width={360}
+      closeOnBackdrop={false}
       onClose={onCancel}
     >
-      <div className="login-panel">
-        <h2 id="relogin-title">重新登入</h2>
-        <p>登入後留在這一頁；剛才的操作沒有送出，需要時請再按一次。</p>
-        <SignInFields defaultUsername={username} onSignedIn={onSignedIn} />
-        <button type="button" onClick={onCancel}>
-          繼續查看
-        </button>
-      </div>
-    </dialog>
+      <p>登入後留在這一頁；剛才的操作沒有送出，需要時請再按一次。</p>
+      <SignInFields defaultUsername={username} onSignedIn={onSignedIn} />
+      <DialogClose>繼續查看</DialogClose>
+    </Dialog>
   );
 }
