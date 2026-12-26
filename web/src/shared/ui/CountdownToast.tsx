@@ -1,3 +1,4 @@
+import { CloseButton } from './CloseButton';
 import './countdown-toast.css';
 
 /**
@@ -17,9 +18,7 @@ export function CountdownToast({
         !
       </span>
       <p role="alert">{message}</p>
-      <button type="button" aria-label="關閉提示" onClick={onClose}>
-        ✕
-      </button>
+      <CloseButton label="關閉提示" onClick={onClose} />
       <span
         className="countdown-toast-bar"
         aria-hidden="true"

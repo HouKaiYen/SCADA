@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { canViewSubsystem, sessionQuery } from '@/features/auth';
+import { AlarmLevelBadge } from '@/shared/ui';
 import type { Alarm } from '../api/alarm-source';
 import { jumpHref } from '../model/auto-jump';
 import './alarm-step.css';
@@ -70,9 +71,7 @@ export function AlarmLine({
       <time className="alarm-line__time" dateTime={item.raisedAt}>
         {timeText(item.raisedAt)}
       </time>
-      <span className="alarm-badge" data-level={item.level}>
-        {item.level ?? '未分級'}
-      </span>
+      <AlarmLevelBadge level={item.level} />
       <span
         className="alarm-line__title"
         title={item.location ? `${item.title}｜${item.location}` : item.title}

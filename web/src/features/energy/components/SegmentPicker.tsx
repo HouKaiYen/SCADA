@@ -1,4 +1,5 @@
 import { seriesColor } from '@/shared/charts';
+import { RemoveButton } from '@/shared/ui';
 import {
   dayCount,
   maxSegments,
@@ -88,15 +89,12 @@ export function SegmentPicker({
             {index === 0 ? (
               <small>主要區間，跟下面各段比</small>
             ) : (
-              <button
-                type="button"
-                aria-label={`移除${name}`}
+              <RemoveButton
+                label={`移除${name}`}
                 onClick={() =>
                   onChange(segments.filter(({ id }) => id !== segment.id))
                 }
-              >
-                移除
-              </button>
+              />
             )}
           </div>
         );

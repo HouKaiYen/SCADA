@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { AlarmLevel } from '@/features/equipment';
+import { AlarmLevelBadge } from '@/shared/ui';
 import { playAlarmSound } from '../model/alarm-sound';
 import type { AlarmReaction } from '../api/alarm-store';
 import { AlarmFlash, AlarmToast, AlarmToasts } from './AlarmToast';
@@ -33,9 +34,7 @@ export function AlarmTrial({
   if (!popup)
     return (
       <p className="alarm-trial" role="status">
-        <span className="alarm-badge" data-level={trial.level}>
-          {trial.level}
-        </span>
+        <AlarmLevelBadge level={trial.level} />
         <span>
           {trial.title}：不顯示通知，只列入即時警報
           {sound !== 'none' && '並發出聲音'}

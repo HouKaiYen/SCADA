@@ -118,7 +118,7 @@ it('列出成員各自的值；點位已刪除的成員保留原本名稱並提�
   expect(slider.value).toBe('60');
   expect(
     screen.getByText('已失效，套用時略過').closest('tr')?.textContent,
-  ).toBe('B 燈開關—已失效，套用時略過—移除');
+  ).toBe('B 燈開關—已失效，套用時略過—✕');
   expect(screen.getByText(/有 1 個成員失效/)).toBeTruthy();
   expect(screen.getByText('2 個點位')).toBeTruthy();
 });

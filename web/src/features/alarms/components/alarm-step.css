@@ -117,12 +117,6 @@
   border-radius: var(--radius-6);
   background: var(--color-surface-muted);
 }
-.alarm-group__members button {
-  min-height: 28px;
-  padding: 0 var(--space-8);
-  border-color: transparent;
-  background: transparent;
-}
 .alarm-step__status {
   position: sticky;
   bottom: 12px;

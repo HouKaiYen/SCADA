@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { canViewSubsystem, sessionQuery } from '@/features/auth';
+import { AlarmLevelBadge } from '@/shared/ui';
 import { activeAlarmsQuery, alarmHistoryQuery } from '../api/alarm-queries';
 import { useAcknowledgeAlarm } from '../hooks/use-acknowledge-alarm';
 import { jumpHref } from '../model/auto-jump';
@@ -43,9 +44,7 @@ export function LiveAlarms({ view }: { view: 'summary' | 'live' | 'event' }) {
       <section className="panel">
         <h2>警報事件詳情</h2>
         <p>
-          <span className="alarm-badge" data-level={latest.level}>
-            {latest.level ?? '未分級'}
-          </span>
+          <AlarmLevelBadge level={latest.level} />
         </p>
         <strong>{latest.title}</strong>
         <p>

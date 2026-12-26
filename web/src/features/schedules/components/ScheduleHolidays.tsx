@@ -1,6 +1,6 @@
 import { useState } from 'react';
+import { RemoveButton } from '@/shared/ui';
 import type { ScheduleDefinition } from '../model/schedule';
-import { RemoveButton } from './RemoveButton';
 
 /** 假日例外日期。 */
 export function ScheduleHolidays({

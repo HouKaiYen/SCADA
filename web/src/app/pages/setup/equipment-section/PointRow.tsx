@@ -12,6 +12,7 @@ import {
   type EquipmentData,
   type Point,
 } from '@/features/equipment';
+import { AlarmLevelBadge, RemoveButton, StatusBadge } from '@/shared/ui';
 import { stateText } from './point-text';
 
 /** 點位列中有自己作用的控制項；點其餘位置（含空白處）都開啟點位設定。 */
@@ -65,7 +66,12 @@ export function PointRow({
           <strong className="address-ref">{rangeLabel(item, data)}</strong>
         )}
         <small className="point-sub">{moduleSource(module, connections)}</small>
-        {!module?.online && <span className="lost"> ✕ 中斷</span>}
+        {!module?.online && (
+          <>
+            {' '}
+            <StatusBadge status="offline" />
+          </>
+        )}
         {problem && (
           <span className="lost" title={problem}>
             {' '}
@@ -77,22 +83,14 @@ export function PointRow({
         {item.writable ? '控制' : '唯讀'}
       </td>
       <td title={alarmSummary(item) || undefined}>
-        {alarmLevelOf(item) && (
-          <span className="alarm-badge" data-level={alarmLevelOf(item)}>
-            ⚠ {alarmLevelOf(item)}
-          </span>
-        )}
+        {alarmLevelOf(item) && <AlarmLevelBadge level={alarmLevelOf(item)} />}
       </td>
       <td>
         {check ?? (
-          <button
-            type="button"
-            className="row-remove"
-            aria-label={`移除點位 ${item.pointName || '（未命名）'}`}
+          <RemoveButton
+            label={`移除點位 ${item.pointName || '（未命名）'}`}
             onClick={onRemove}
-          >
-            ✕
-          </button>
+          />
         )}
       </td>
     </tr>

@@ -61,7 +61,7 @@ it('新增點位接在上一點之後，移除後送出其餘點位', () => {
     offset: 1,
     format: 'uint16',
   });
-  fireEvent.click(screen.getByRole('button', { name: '移除' }));
+  fireEvent.click(screen.getByRole('button', { name: '移除第 1 點 電壓' }));
   expect(onChange.mock.lastCall?.[0].points).toEqual([]);
 });
 

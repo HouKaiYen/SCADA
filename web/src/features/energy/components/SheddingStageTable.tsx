@@ -1,4 +1,5 @@
 import { levels, type AlarmLevel } from '@/features/equipment';
+import { RemoveButton } from '@/shared/ui';
 import type { LoadSwitch } from '../api/demand-shedding';
 import {
   activeStages,
@@ -101,15 +102,12 @@ export function SheddingStageTable({
                         onChange(chooseSwitch(config, index, id, pointId))
                       }
                     />
-                    <button
-                      type="button"
-                      aria-label={`從第 ${index + 1} 階段移除${nameOf(id)}`}
+                    <RemoveButton
+                      label={`從第 ${index + 1} 階段移除${nameOf(id)}`}
                       onClick={() =>
                         onChange(unassignEquipment(config, index, id))
                       }
-                    >
-                      ×
-                    </button>
+                    />
                   </li>
                 ))}
                 <li>

@@ -1,6 +1,7 @@
 import { Fragment, useId, useState } from 'react';
 import { type AlarmLevel, IconPicker } from '@/features/equipment';
 import type { SitePage } from '@/features/site';
+import { RemoveButton } from '@/shared/ui';
 import { groupIcon, groupRows, type AlarmGroup } from '../model/alarm-groups';
 import { alarmLevels, type AlarmRow } from '../model/alarm-rows';
 
@@ -242,9 +243,8 @@ export function AlarmGroupTable({
                                 return (
                                   <li key={key}>
                                     {name}
-                                    <button
-                                      type="button"
-                                      aria-label={`將 ${name} 移出 ${group.name}`}
+                                    <RemoveButton
+                                      label={`將 ${name} 移出 ${group.name}`}
                                       onClick={() =>
                                         patch(group.id, {
                                           members: group.members.filter(
@@ -252,9 +252,7 @@ export function AlarmGroupTable({
                                           ),
                                         })
                                       }
-                                    >
-                                      ✕
-                                    </button>
+                                    />
                                   </li>
                                 );
                               })}

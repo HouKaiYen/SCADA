@@ -41,7 +41,7 @@ describe('代碼對照表', () => {
       code: '2',
       text: '',
     });
-    fireEvent.click(screen.getAllByRole('button', { name: '刪除代碼' })[0]!);
+    fireEvent.click(screen.getByRole('button', { name: '移除代碼 0' }));
     expect(onChange.mock.lastCall?.[0]).toEqual([codes[1]]);
     fireEvent.click(screen.getAllByRole('radio', { name: '開' })[0]!);
     expect(onChange.mock.lastCall?.[0].map((row) => row.on)).toEqual([

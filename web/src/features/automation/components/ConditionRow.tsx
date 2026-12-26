@@ -6,9 +6,9 @@ import {
   TimeFields,
   type ControlTargetCatalog,
 } from '@/features/control-targets';
+import { RemoveButton } from '@/shared/ui';
 import { newCondition, type ConditionType } from '../model/form-condition';
 import type { FormCondition, FormGroup } from '../model/rule-graph';
-import { RemoveButton } from './RemoveButton';
 
 const conditionTypes: readonly { type: ConditionType; text: string }[] = [
   { type: 'point', text: '點位數值或狀態' },
@@ -18,11 +18,14 @@ const conditionTypes: readonly { type: ConditionType; text: string }[] = [
 
 export function ConditionRow({
   catalog,
+  number,
   item,
   onChange,
   onRemove,
 }: {
   catalog: ControlTargetCatalog;
+  /** 在表單中的編號，例如 2 或 2-1 */
+  number: string;
   item: Exclude<FormCondition, FormGroup>;
   onChange: (next: FormCondition) => void;
   onRemove: () => void;
@@ -137,7 +140,7 @@ export function ConditionRow({
         />
         反向
       </label>
-      <RemoveButton label="移除條件" onClick={onRemove} />
+      <RemoveButton label={`移除條件 ${number}`} onClick={onRemove} />
     </li>
   );
 }

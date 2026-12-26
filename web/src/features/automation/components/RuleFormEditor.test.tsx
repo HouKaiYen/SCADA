@@ -105,7 +105,7 @@ describe('RuleFormEditor 條件與動作', () => {
     });
     click('＋群組', 1);
     expect(screen.getAllByRole('button', { name: '＋群組' })).toHaveLength(2);
-    click('移除條件群組');
+    click('移除條件群組 2');
     expect(last().when.items).toHaveLength(1);
   });
 
@@ -122,7 +122,7 @@ describe('RuleFormEditor 條件與動作', () => {
     });
     fireEvent.click(screen.getAllByRole('checkbox', { name: '反向' })[1]);
     expect(last().when.items[1]).toMatchObject({ negate: true });
-    click('移除條件', 1);
+    click('移除條件 2');
     expect(last().when.items).toHaveLength(1);
   });
 
@@ -132,14 +132,14 @@ describe('RuleFormEditor 條件與動作', () => {
     expect(last().actions).toEqual([
       { pointId: '', arming: false, onTrue: null, onFalse: null },
     ]);
-    click('移除動作');
+    click('移除動作 1');
     expect(last().actions).toEqual([]);
     click('＋警報／紀錄');
     fireEvent.change(screen.getByLabelText('說明'), {
       target: { value: '火警' },
     });
     expect(last().notices).toEqual([{ level: '一般', text: '火警' }]);
-    click('移除警報／紀錄');
+    click('移除警報／紀錄 1');
     expect(last().notices).toEqual([]);
     fireEvent.change(screen.getByLabelText('連續成立'), {
       target: { value: '30' },

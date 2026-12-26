@@ -84,14 +84,8 @@
   color: var(--color-blue-584);
   font-size: var(--font-size-875);
 }
-.alarm-toast .alarm-toast__close {
+.alarm-toast > .close-button {
   align-self: start;
-  min-width: 36px;
-  min-height: 36px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: 1.125rem;
 }
 .alarm-toast__actions {
   grid-column: 1 / -1;

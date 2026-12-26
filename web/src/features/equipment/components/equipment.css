@@ -391,10 +391,6 @@
   justify-self: start;
 }
 
-.row-remove {
-  min-height: 30px;
-  padding: 0 var(--space-10);
-}
 .equipment-detail .assignment-table td,
 .equipment-detail .assignment-table th {
   white-space: normal;
@@ -615,9 +611,6 @@
   padding: var(--space-12) var(--space-20);
   background: var(--color-white);
   border-bottom: 1px solid var(--color-border-light);
-}
-.side-editor-head button {
-  min-height: 34px;
 }
 .side-editor .point-editor {
   border-top: 0;
@@ -920,23 +913,6 @@
 }
 .address-cell {
   white-space: nowrap;
-}
-.alarm-badge {
-  display: inline-block;
-  border-radius: var(--radius-4);
-  padding: 1px var(--space-6);
-  font-size: var(--font-size-780);
-  white-space: nowrap;
-  background: var(--color-amber-63);
-  color: var(--color-warning-text);
-}
-.alarm-badge[data-level='重大'] {
-  background: var(--color-red-53);
-  color: var(--color-alarm);
-}
-.row-remove {
-  min-width: 30px;
-  padding: 0 var(--space-6);
 }
 
 /* 設備清單一律精簡；版面欄寬 */

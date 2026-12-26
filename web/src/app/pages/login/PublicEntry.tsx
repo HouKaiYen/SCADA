@@ -8,6 +8,7 @@ import {
 } from '@/features/alarms';
 import { sessionQuery } from '@/features/auth';
 import { RealtimeProvider, type RealtimeConnection } from '@/shared/realtime';
+import { AlarmLevelBadge } from '@/shared/ui';
 import './public-entry.css';
 
 /** 使用者正在輸入帳號密碼時不自動切換畫面，只顯示通知。 */
@@ -66,9 +67,7 @@ function VisitorEntry({ connection }: { connection: RealtimeConnection }) {
       >
         免登入查看
         {!!alarms?.length && (
-          <span className="alarm-badge" data-level="重大">
-            警報 {alarms.length}
-          </span>
+          <AlarmLevelBadge level="重大" text={`警報 ${alarms.length}`} />
         )}
       </button>
       <label>

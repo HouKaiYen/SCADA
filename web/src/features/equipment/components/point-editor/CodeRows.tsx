@@ -9,6 +9,7 @@ import {
   onOffCodes,
   type CodeState,
 } from '@/features/equipment/model/equipment';
+import { RemoveButton } from '@/shared/ui';
 import { IconPicker } from '../IconPicker';
 
 /** 代碼對照表：代碼與顯示文字，可新增與刪除；代碼可用 10 或 16 進位輸入，切換時自動換算。 */
@@ -121,16 +122,13 @@ export function CodeRows({
               onChange={(icon, iconState) => patch(index, { icon, iconState })}
             />
           )}
-          <button
-            type="button"
-            aria-label="刪除代碼"
+          <RemoveButton
+            label={`移除代碼 ${formatCode(row.code, radix)}`}
             onClick={() => {
               setDrafts({});
               onChange(codes.filter((_, i) => i !== index));
             }}
-          >
-            ✕
-          </button>
+          />
         </div>
       ))}
       {Object.keys(drafts).length > 0 && (
