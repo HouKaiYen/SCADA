@@ -1,35 +1,11 @@
-.history-dialog {
-  width: min(1280px, 96vw);
-  max-height: 94vh;
-  padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-10);
-}
-.history-dialog::backdrop {
-  background: var(--color-slate-873-a45);
-}
-.history-dialog__body {
-  display: grid;
-  gap: var(--space-10);
-  padding: var(--space-16) var(--space-20);
-}
-.history-dialog header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-12);
-}
-.history-dialog h3 {
-  margin: 0;
-}
-.history-dialog small {
-  color: var(--color-text-muted);
-}
 .history-dialog__filters {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-8) var(--space-20);
+}
+.history-dialog__filters small {
+  color: var(--color-text-muted);
 }
 .history-dialog__filters > label {
   display: inline-flex;

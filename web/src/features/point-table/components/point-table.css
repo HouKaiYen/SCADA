@@ -7,12 +7,6 @@
   min-height: 32px;
   padding: 0 var(--space-12);
 }
-.point-table-dialog {
-  width: min(640px, 92vw);
-}
-.point-table-dialog p {
-  margin: 0;
-}
 .point-table-file {
   display: flex;
   flex-wrap: wrap;

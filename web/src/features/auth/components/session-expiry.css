@@ -10,19 +10,3 @@
   border-radius: var(--radius-6);
   background: var(--color-amber-61);
 }
-.relogin-dialog {
-  width: min(360px, calc(100vw - 32px));
-  box-sizing: border-box;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-8);
-  padding: 0;
-}
-.relogin-dialog::backdrop {
-  background: var(--color-slate-853-a45);
-}
-.relogin-dialog .login-panel {
-  display: grid;
-  gap: var(--space-8);
-  width: 100%;
-  padding: var(--space-20);
-}

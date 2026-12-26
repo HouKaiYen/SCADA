@@ -6,6 +6,7 @@ export {
   LoadError,
   LoadingBlock,
 } from './DataFeedback';
+export { Dialog, DialogClose } from './Dialog';
 export { EquipmentIcon, isEquipmentAlarmState } from './EquipmentIcon';
 export { PageBarPortal, PageBarSlotContext } from './PageBarSlot';
 export { PageTabs } from './PageTabs';

@@ -26,27 +26,6 @@
   object-fit: contain;
 }
 
-.page-plan-dialog {
-  width: min(720px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
-  box-sizing: border-box;
-  padding: 0;
-  border: 1px solid var(--color-border-accent);
-  border-radius: var(--radius-12);
-  box-shadow: 0 16px 40px var(--color-slate-822-a25);
-  color: inherit;
-}
-.page-plan-dialog::backdrop {
-  background: var(--color-slate-822-a40);
-}
-.page-plan-body {
-  display: grid;
-  gap: var(--space-12);
-  padding: var(--space-18);
-}
-.page-plan-body :is(h3, p) {
-  margin: 0;
-}
 .page-plan-drop {
   display: grid;
   grid-template: 100% / 100%;
@@ -57,6 +36,9 @@
   border-radius: var(--radius-8);
   background: var(--color-surface-muted);
   color: var(--color-text-muted);
+}
+.page-plan-drop p {
+  margin: 0;
 }
 .page-plan-drop[data-dragging] {
   border-color: var(--color-primary);
@@ -69,8 +51,7 @@
   object-fit: contain;
 }
 .page-plan-file,
-.page-plan-quick,
-.page-plan-actions {
+.page-plan-quick {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -79,8 +60,9 @@
 .page-plan-file .hint {
   overflow-wrap: anywhere;
 }
-.page-plan-actions > span {
-  flex: 1;
+/* 與取消、套用分開，靠左 */
+.page-plan-remove {
+  margin-right: auto;
 }
 .page-plan-targets {
   display: grid;

@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent } from 'react';
+import { Dialog } from '@/shared/ui';
 import { usePlayback, type PlaybackState } from '../hooks/use-playback';
 import { playlistOf, type VideoSource } from '../model/cameras';
 import './cameras.css';
@@ -61,31 +62,21 @@ export function CameraFeedDialog({
   camera: VideoSource;
   onClose: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
   return (
-    <dialog
-      ref={dialog}
-      className="camera-dialog"
-      aria-labelledby="camera-dialog-title"
+    <Dialog
+      title={
+        <>
+          {camera.name} <small>{camera.code}</small>
+        </>
+      }
+      // 影像維持 16:9，視窗高度不足時跟著縮窄
+      width="min(1200px, calc((100dvh - 130px) * 16 / 9))"
+      closeButton
       onClose={onClose}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) event.currentTarget.close();
-      }}
     >
-      <div className="camera-dialog__body">
-        <header>
-          <h2 id="camera-dialog-title">
-            {camera.name} <small>{camera.code}</small>
-          </h2>
-          <button type="button" onClick={() => dialog.current?.close()}>
-            關閉
-          </button>
-        </header>
+      <div className="camera-dialog">
         <CameraFeed camera={camera} />
       </div>
-    </dialog>
+    </Dialog>
   );
 }

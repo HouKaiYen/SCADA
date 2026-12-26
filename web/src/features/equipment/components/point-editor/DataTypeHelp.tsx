@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   defaultNumber,
   type NumberDecoding,
@@ -12,6 +12,7 @@ import {
   sampleRegisters,
   type DecodeStep,
 } from '@/features/communication';
+import { Dialog } from '@/shared/ui';
 import '../equipment.css';
 
 /** 各資料型別的說明：佔用暫存器數、數值範圍與常見用途。 */
@@ -158,10 +159,7 @@ export function DataTypeHelp({
   /** 點位使用的暫存器位址，依序，例如 40001、40002 */
   refs: readonly string[];
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  // 視窗開啟時才渲染內容，每次開啟試算都從預設讀值開始
   const [open, setOpen] = useState(false);
-  const titleId = useId();
   const current = decode.format;
   const sample = explainRegisters(sampleRegisters[current], {
     ...defaultNumber,
@@ -173,97 +171,82 @@ export function DataTypeHelp({
         type="button"
         className="link-button"
         aria-haspopup="dialog"
-        onClick={() => {
-          setOpen(true);
-          dialog.current?.showModal();
-        }}
+        onClick={() => setOpen(true)}
       >
         ⓘ 資料型別怎麼選？看計算範例
       </button>
-      <dialog
-        ref={dialog}
-        className="icon-dialog data-type-dialog"
-        aria-labelledby={titleId}
-        onClose={() => setOpen(false)}
-        onClick={(event) => {
-          // 點選背景（dialog 本身）時關閉
-          if (event.target === event.currentTarget) dialog.current?.close();
-        }}
-      >
-        <div className="icon-dialog-body">
-          <header className="icon-dialog-head">
-            <h3 id={titleId}>資料型別說明（目前：{current}）</h3>
-            <button type="button" onClick={() => dialog.current?.close()}>
-              關閉
-            </button>
-          </header>
-          {open && (
-            <div className="data-type-help__panel">
-              <p>
-                設備回傳的是暫存器裡的原始數字（每個 16
-                位元，0–65535）。資料型別決定這些數字怎麼組合、怎麼判讀成數值；32
-                位元的型別連續佔用 2 個暫存器、64 位元佔用 4 個。
-              </p>
-              <h5>範例：{current} 讀值怎麼變成數值</h5>
-              <Steps steps={sample.steps} value={sample.value} />
-              <p className="hint">
-                範例未套用字組順序、位元組交換與放大倍率；關閉視窗切換資料型別可看其他型別的範例。
-              </p>
-              <h5>用現場讀值試算</h5>
-              <p className="hint">
-                輸入通訊軟體（例如 Modbus Poll）讀到的暫存器值，可用十進位或 0x
-                開頭的 16
-                進位；會套用目前的字組順序、位元組交換、無效值、小數位與放大倍率。
-              </p>
-              <RegisterTrial
-                key={`${current}-${decode.lowWordFirst}`}
-                decode={decode}
-                refs={refs}
-              />
-              <details>
-                <summary>各型別一覽</summary>
-                <ul className="data-type-help__list">
-                  {rows.map((row) => (
-                    <li
-                      key={row.format}
-                      aria-current={row.format === current || undefined}
-                    >
-                      <span className="data-type-help__head">
-                        <code>{row.format}</code>
-                        <span>
-                          {row.words} 個暫存器｜{row.range}
-                        </span>
+      {open && (
+        <Dialog
+          title={`資料型別說明（目前：${current}）`}
+          width={720}
+          closeButton
+          onClose={() => setOpen(false)}
+        >
+          <div className="data-type-help__panel">
+            <p>
+              設備回傳的是暫存器裡的原始數字（每個 16
+              位元，0–65535）。資料型別決定這些數字怎麼組合、怎麼判讀成數值；32
+              位元的型別連續佔用 2 個暫存器、64 位元佔用 4 個。
+            </p>
+            <h5>範例：{current} 讀值怎麼變成數值</h5>
+            <Steps steps={sample.steps} value={sample.value} />
+            <p className="hint">
+              範例未套用字組順序、位元組交換與放大倍率；關閉視窗切換資料型別可看其他型別的範例。
+            </p>
+            <h5>用現場讀值試算</h5>
+            <p className="hint">
+              輸入通訊軟體（例如 Modbus Poll）讀到的暫存器值，可用十進位或 0x
+              開頭的 16
+              進位；會套用目前的字組順序、位元組交換、無效值、小數位與放大倍率。
+            </p>
+            <RegisterTrial
+              key={`${current}-${decode.lowWordFirst}`}
+              decode={decode}
+              refs={refs}
+            />
+            <details>
+              <summary>各型別一覽</summary>
+              <ul className="data-type-help__list">
+                {rows.map((row) => (
+                  <li
+                    key={row.format}
+                    aria-current={row.format === current || undefined}
+                  >
+                    <span className="data-type-help__head">
+                      <code>{row.format}</code>
+                      <span>
+                        {row.words} 個暫存器｜{row.range}
                       </span>
-                      <span>{row.usage}</span>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-              <p>
-                <strong>怎麼判斷：</strong>
-              </p>
-              <ul>
-                <li>
-                  看廠商文件的 Format、Type、Data Type 欄位；只寫「1
-                  Word」通常是 uint16，「2 Word」或「Long」是 32 位元。
-                </li>
-                <li>
-                  有 signed、±、可能為負，選 int；有 Float、Real、小數，選
-                  float32。
-                </li>
-                <li>
-                  32 位元讀出的數字大得離譜（例如 65536
-                  的倍數）時，勾「低字組在前」再試。
-                </li>
-                <li>
-                  不確定時先選 uint16，到現場用讀值和儀表顯示比對；數值要乘以
-                  0.1 這類情況在下方的小數位或放大倍率設定。
-                </li>
+                    </span>
+                    <span>{row.usage}</span>
+                  </li>
+                ))}
               </ul>
-            </div>
-          )}
-        </div>
-      </dialog>
+            </details>
+            <p>
+              <strong>怎麼判斷：</strong>
+            </p>
+            <ul>
+              <li>
+                看廠商文件的 Format、Type、Data Type 欄位；只寫「1 Word」通常是
+                uint16，「2 Word」或「Long」是 32 位元。
+              </li>
+              <li>
+                有 signed、±、可能為負，選 int；有 Float、Real、小數，選
+                float32。
+              </li>
+              <li>
+                32 位元讀出的數字大得離譜（例如 65536
+                的倍數）時，勾「低字組在前」再試。
+              </li>
+              <li>
+                不確定時先選 uint16，到現場用讀值和儀表顯示比對；數值要乘以 0.1
+                這類情況在下方的小數位或放大倍率設定。
+              </li>
+            </ul>
+          </div>
+        </Dialog>
+      )}
     </div>
   );
 }

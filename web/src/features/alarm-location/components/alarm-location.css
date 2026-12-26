@@ -87,11 +87,6 @@
 }
 
 /* 選擇攝影機的彈出視窗 */
-.camera-picker h3 small {
-  margin-left: var(--space-6);
-  color: var(--color-text-muted);
-  font-weight: 400;
-}
 .camera-picker__list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));

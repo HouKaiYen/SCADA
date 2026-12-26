@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { seriesColor, TrendChart, type TrendSeries } from '@/shared/charts';
-import { LoadError, LoadingBlock } from '@/shared/ui';
+import { Dialog, LoadError, LoadingBlock } from '@/shared/ui';
 import { meterHistoryQuery } from '../api/meter-history';
 import type { MeterKind } from '@/features/equipment';
 import {
@@ -36,7 +36,6 @@ export function MeterHistoryDialog({
   place: string;
   onClose: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [range, setRange] = useState<HistoryRange>('day');
   const [custom, setCustom] = useState(false);
   // 重新選同一個範圍時也要還原圖表
@@ -52,10 +51,6 @@ export function MeterHistoryDialog({
   const [height] = useState(() =>
     Math.max(Math.round(window.innerHeight * 0.52), 320),
   );
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
-
   // 即時更新：每隔一段時間重新讀取，圖表保留你的縮放與平移
   const [paused, setPaused] = useState(false);
   const history = useQuery(
@@ -90,104 +85,94 @@ export function MeterHistoryDialog({
   );
 
   return (
-    <dialog
-      ref={dialog}
-      className="history-dialog"
-      aria-labelledby="history-title"
+    <Dialog
+      title={
+        <>
+          {name} 歷史趨勢{place && <small>{place}</small>}
+        </>
+      }
+      width={1280}
+      closeButton
       onClose={onClose}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) event.currentTarget.close();
-      }}
     >
-      <div className="history-dialog__body">
-        <header>
-          <div>
-            <h3 id="history-title">{name} 歷史趨勢</h3>
-            {place && <small>{place}</small>}
-          </div>
-          <button type="button" onClick={() => dialog.current?.close()}>
-            關閉
-          </button>
-        </header>
-        <div className="history-dialog__filters">
-          <label>
-            時間範圍
-            <select
-              value={custom ? 'custom' : range}
-              onChange={(event) => {
-                setRange(event.target.value as HistoryRange);
-                setCustom(false);
-                setToken(token + 1);
-              }}
-            >
-              {historyRanges.map(({ key, label }) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-              {/* 縮放或平移後才出現；選預設範圍即還原 */}
-              {custom && <option value="custom">自訂</option>}
-            </select>
-          </label>
-          <fieldset className="history-dialog__measures">
-            <legend>顯示數據</legend>
-            {measures.map((measure, index) => {
-              const on = selected.includes(measure.key);
-              return (
-                <label key={measure.key}>
-                  <input
-                    type="checkbox"
-                    checked={on}
-                    // 至少保留一項
-                    disabled={on && selected.length === 1}
-                    onChange={() =>
-                      setSelected(
-                        on
-                          ? selected.filter((key) => key !== measure.key)
-                          : [...selected, measure.key],
-                      )
-                    }
-                  />
-                  <span
-                    className="history-dialog__key"
-                    style={{ background: seriesColor(index) }}
-                    aria-hidden="true"
-                  />
-                  {measure.label}
-                  {measure.unit && <small>（{measure.unit}）</small>}
-                </label>
-              );
-            })}
-          </fieldset>
-        </div>
-        {series.length > 0 ? (
-          <>
-            {series.every(({ points }) =>
-              points.every(({ value }) => value === null),
-            ) && <p className="hint">這段時間沒有保存的資料。</p>}
-            <TrendChart
-              key={`${range}-${token}`}
-              series={series}
-              height={height}
-              formatTime={(time) => formatHistoryTime(range, time)}
-              onCustomChange={setCustom}
-              live={{
-                updatedAt: history.dataUpdatedAt,
-                paused,
-                onTogglePause: () => setPaused(!paused),
-              }}
-            />
-          </>
-        ) : history.isError ? (
-          <LoadError
-            what="歷史趨勢"
-            error={history.error}
-            onRetry={() => void history.refetch()}
-          />
-        ) : (
-          <LoadingBlock what="歷史趨勢" minHeight={height} />
-        )}
+      <div className="history-dialog__filters">
+        <label>
+          時間範圍
+          <select
+            value={custom ? 'custom' : range}
+            onChange={(event) => {
+              setRange(event.target.value as HistoryRange);
+              setCustom(false);
+              setToken(token + 1);
+            }}
+          >
+            {historyRanges.map(({ key, label }) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+            {/* 縮放或平移後才出現；選預設範圍即還原 */}
+            {custom && <option value="custom">自訂</option>}
+          </select>
+        </label>
+        <fieldset className="history-dialog__measures">
+          <legend>顯示數據</legend>
+          {measures.map((measure, index) => {
+            const on = selected.includes(measure.key);
+            return (
+              <label key={measure.key}>
+                <input
+                  type="checkbox"
+                  checked={on}
+                  // 至少保留一項
+                  disabled={on && selected.length === 1}
+                  onChange={() =>
+                    setSelected(
+                      on
+                        ? selected.filter((key) => key !== measure.key)
+                        : [...selected, measure.key],
+                    )
+                  }
+                />
+                <span
+                  className="history-dialog__key"
+                  style={{ background: seriesColor(index) }}
+                  aria-hidden="true"
+                />
+                {measure.label}
+                {measure.unit && <small>（{measure.unit}）</small>}
+              </label>
+            );
+          })}
+        </fieldset>
       </div>
-    </dialog>
+      {series.length > 0 ? (
+        <>
+          {series.every(({ points }) =>
+            points.every(({ value }) => value === null),
+          ) && <p className="hint">這段時間沒有保存的資料。</p>}
+          <TrendChart
+            key={`${range}-${token}`}
+            series={series}
+            height={height}
+            formatTime={(time) => formatHistoryTime(range, time)}
+            onCustomChange={setCustom}
+            live={{
+              updatedAt: history.dataUpdatedAt,
+              paused,
+              onTogglePause: () => setPaused(!paused),
+            }}
+          />
+        </>
+      ) : history.isError ? (
+        <LoadError
+          what="歷史趨勢"
+          error={history.error}
+          onRetry={() => void history.refetch()}
+        />
+      ) : (
+        <LoadingBlock what="歷史趨勢" minHeight={height} />
+      )}
+    </Dialog>
   );
 }

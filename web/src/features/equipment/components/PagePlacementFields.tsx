@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   hasEquipmentPlan,
   isPrimary,
@@ -11,6 +11,7 @@ import { isBoardHome } from '../model/home-page';
 import type { Equipment, Point, PagePlacement } from '../model/equipment';
 import { siteInfo } from '../model/point-shared';
 import { boardPages, type BoardPageRef, type SitePage } from '@/features/site';
+import { Dialog, DialogClose } from '@/shared/ui';
 import './page-placement.css';
 
 /** 每個已啟用子系統一列：可放標記的平面圖頁與點位總表。 */
@@ -77,7 +78,6 @@ function PlacementDialog({
   onPlacementsChange: (placements: readonly PagePlacement[]) => void;
   onClose: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -92,103 +92,84 @@ function PlacementDialog({
       setSaving(false);
     }
   }
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
-
   return (
-    <dialog
-      ref={dialog}
-      className="page-plan-dialog placement-dialog"
-      aria-labelledby="placement-title"
-      onClose={onClose}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) event.currentTarget.close();
-      }}
-    >
-      <div className="page-plan-body">
-        <h3 id="placement-title">{title} 出現的頁面</h3>
-        <p className="hint">
-          可放到任何子系統的平面圖頁或點位總表，勾選後立即生效。點位總表的分區與順序在「圖控」調整。
-        </p>
-        {rows.length === 0 ? (
-          <p>尚無可放置的頁面，請先在「子系統及頁面」設定。</p>
-        ) : (
-          <table className="placement-table">
-            <tbody>
-              {rows.map(({ subsystemId, name, plans, boards }) => (
-                <tr key={subsystemId}>
-                  <th scope="row">{name}</th>
-                  <td>
-                    {plans.map((page) => {
-                      const at = { subsystemId, pageId: page.id };
-                      const primary =
-                        !!target.primary && isPrimary(target.primary, at);
-                      return (
-                        <label key={page.id}>
-                          <input
-                            type="checkbox"
-                            aria-label={`${name} ${page.name}`}
-                            checked={
-                              primary ||
-                              placedOn({ placements: target.placements }, at)
-                            }
-                            disabled={primary}
-                            onChange={(event) =>
-                              onPlacementsChange(
-                                setPlaced(
-                                  target.placements,
-                                  at,
-                                  event.currentTarget.checked,
-                                ),
-                              )
-                            }
-                          />
-                          {page.name}
-                          {primary && <small>所在頁面</small>}
-                        </label>
-                      );
-                    })}
-                    {boards.map((ref) => (
-                      <label key={ref.page.id} className="placement-board">
+    <Dialog title={`${title} 出現的頁面`} width={720} onClose={onClose}>
+      <p className="hint">
+        可放到任何子系統的平面圖頁或點位總表，勾選後立即生效。點位總表的分區與順序在「圖控」調整。
+      </p>
+      {rows.length === 0 ? (
+        <p>尚無可放置的頁面，請先在「子系統及頁面」設定。</p>
+      ) : (
+        <table className="placement-table">
+          <tbody>
+            {rows.map(({ subsystemId, name, plans, boards }) => (
+              <tr key={subsystemId}>
+                <th scope="row">{name}</th>
+                <td>
+                  {plans.map((page) => {
+                    const at = { subsystemId, pageId: page.id };
+                    const primary =
+                      !!target.primary && isPrimary(target.primary, at);
+                    return (
+                      <label key={page.id}>
                         <input
                           type="checkbox"
-                          aria-label={`${name} ${ref.page.name}`}
-                          checked={boardPlacement.shows(ref, target.item)}
-                          disabled={saving || !boardPlacement.ready(ref)}
+                          aria-label={`${name} ${page.name}`}
+                          checked={
+                            primary ||
+                            placedOn({ placements: target.placements }, at)
+                          }
+                          disabled={primary}
                           onChange={(event) =>
-                            void setBoard(ref, event.currentTarget.checked)
+                            onPlacementsChange(
+                              setPlaced(
+                                target.placements,
+                                at,
+                                event.currentTarget.checked,
+                              ),
+                            )
                           }
                         />
-                        {ref.page.name}
-                        <small>點位總表</small>
-                        {target.primary &&
-                          isPrimary(target.primary, {
-                            subsystemId,
-                            pageId: ref.page.id,
-                          }) && <small>所在頁面</small>}
+                        {page.name}
+                        {primary && <small>所在頁面</small>}
                       </label>
-                    ))}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        {error && (
-          <p className="field-error" role="alert">
-            {error}
-          </p>
-        )}
-        <button
-          type="button"
-          className="primary"
-          onClick={() => dialog.current?.close()}
-        >
-          完成
-        </button>
+                    );
+                  })}
+                  {boards.map((ref) => (
+                    <label key={ref.page.id} className="placement-board">
+                      <input
+                        type="checkbox"
+                        aria-label={`${name} ${ref.page.name}`}
+                        checked={boardPlacement.shows(ref, target.item)}
+                        disabled={saving || !boardPlacement.ready(ref)}
+                        onChange={(event) =>
+                          void setBoard(ref, event.currentTarget.checked)
+                        }
+                      />
+                      {ref.page.name}
+                      <small>點位總表</small>
+                      {target.primary &&
+                        isPrimary(target.primary, {
+                          subsystemId,
+                          pageId: ref.page.id,
+                        }) && <small>所在頁面</small>}
+                    </label>
+                  ))}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {error && (
+        <p className="field-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="dialog__actions">
+        <DialogClose className="primary">完成</DialogClose>
       </div>
-    </dialog>
+    </Dialog>
   );
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { Dialog, DialogClose } from '@/shared/ui';
 import type { Displaced } from '../model/placed-equipment';
 import './site-settings.css';
 
@@ -23,52 +23,40 @@ export function DisplacedEquipmentDialog({
   onOpen: (equipmentId: string) => void;
   onClose: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
-
   return (
-    <dialog
-      ref={dialog}
-      className="displaced-dialog"
-      aria-labelledby="displaced-title"
+    <Dialog
+      title={`無法儲存：還有 ${rows.length} 台設備使用中`}
+      width={520}
       onClose={onClose}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) event.currentTarget.close();
-      }}
     >
-      <div className="displaced-body">
-        <h3 id="displaced-title">無法儲存：還有 {rows.length} 台設備使用中</h3>
-        <p className="hint">
-          請先到 ③
-          更換設備的子系統或頁面，或刪除設備，再回來儲存；或關閉視窗，把勾選改回來。
-        </p>
-        <ul>
-          {rows.map(({ equipment, reason, place, href }) => (
-            <li key={equipment.id}>
-              <a
-                href={href}
-                onClick={(event) => {
-                  event.preventDefault();
-                  onOpen(equipment.id);
-                }}
-              >
-                <span>
-                  <strong>{equipment.name}</strong>
-                  <small>
-                    {place}｜{reasons[reason]}
-                  </small>
-                </span>
-                <span>前往設備 →</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-        <button type="button" onClick={() => dialog.current?.close()}>
-          關閉
-        </button>
+      <p className="hint">
+        請先到 ③
+        更換設備的子系統或頁面，或刪除設備，再回來儲存；或關閉視窗，把勾選改回來。
+      </p>
+      <ul className="displaced-list">
+        {rows.map(({ equipment, reason, place, href }) => (
+          <li key={equipment.id}>
+            <a
+              href={href}
+              onClick={(event) => {
+                event.preventDefault();
+                onOpen(equipment.id);
+              }}
+            >
+              <span>
+                <strong>{equipment.name}</strong>
+                <small>
+                  {place}｜{reasons[reason]}
+                </small>
+              </span>
+              <span>前往設備 →</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <div className="dialog__actions">
+        <DialogClose>關閉</DialogClose>
       </div>
-    </dialog>
+    </Dialog>
   );
 }
