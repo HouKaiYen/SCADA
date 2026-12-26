@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { type ControlTargetCatalog } from '@/features/control-targets';
+import { useHistory } from '@/shared/lib';
 import { useCanvasDrag } from '../hooks/use-canvas-drag';
 import { useNodeSizes } from '../hooks/use-node-sizes';
-import { useRuleHistory } from '../hooks/use-rule-history';
 import { boardSize, snap } from '../model/canvas-geometry';
 import { defaultConfig } from '../model/default-config';
 import { createNodeId } from '../model/rule';
@@ -45,8 +45,8 @@ export function RuleCanvas({
   const [zoom, setZoom] = useState(1);
   const [selected, setSelected] = useState<string>();
   const [selectedEdge, setSelectedEdge] = useState<number>();
-  const { commit, record } = useRuleHistory({
-    graph,
+  const { commit, record } = useHistory({
+    value: graph,
     onChange,
     readOnly,
     onRestore: () => setSelectedEdge(undefined),

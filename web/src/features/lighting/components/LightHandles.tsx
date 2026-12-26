@@ -11,8 +11,7 @@ import {
   type Position,
   type VertexKey,
 } from '../model/lighting';
-
-export type EditMode = 'vertex' | 'edge' | 'face';
+import type { EditMode } from '../model/edit-mode';
 
 type PickHandler = (
   event: PointerEvent,

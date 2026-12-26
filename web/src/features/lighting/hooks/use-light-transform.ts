@@ -1,8 +1,9 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import {
   alongAxis,
-  moveLight,
+  moveLights,
   moveVertices,
+  replaceLights,
   type Axis,
   type Light,
   type PlanSize,
@@ -11,65 +12,92 @@ import {
 } from '../model/lighting';
 
 /** 移動未超過此距離（畫面像素）視為點選 */
-const dragThreshold = 3;
+export const dragThreshold = 3;
 
-type Client = { readonly clientX: number; readonly clientY: number };
+export type Client = { readonly clientX: number; readonly clientY: number };
 export type Transform = {
   /** drag：按住拖曳，放開完成；grab：按 G 後跟著指標移動，點擊完成 */
   readonly kind: 'drag' | 'grab';
-  /** 取消時還原 */
-  readonly original: Light;
-  /** 套用位移的起始形狀，新增角點時與 original 不同 */
-  readonly base: Light;
-  /** 移動的角點；空白為整盞燈 */
+  /** 移動前的全部燈具；取消時還原 */
+  readonly before: readonly Light[];
+  /** 移動的燈具套用位移前的形狀，新增角點時與 before 不同 */
+  readonly base: readonly Light[];
+  /** 移動的角點，只用於單一區域；空白為整個燈具 */
   readonly keys: readonly VertexKey[];
   readonly from: Client;
   readonly axis?: Axis;
   readonly moved: boolean;
   /** 圖面座標的位移，尚未套用軸向 */
   readonly offset: Position;
+  /** 放開時沒有移動，視為點選 */
+  readonly onClick?: () => void;
 };
 
 export function translate(
-  light: Light,
+  lights: readonly Light[],
   keys: readonly VertexKey[],
   dx: number,
   dy: number,
   size: PlanSize,
-): Light {
-  return light.kind === 'area' && keys.length
-    ? moveVertices(light, keys, dx, dy, size)
-    : moveLight(light, dx, dy, size);
+): Light[] {
+  const [light] = lights;
+  return light?.kind === 'area' && keys.length
+    ? [moveVertices(light, keys, dx, dy, size)]
+    : moveLights(lights, dx, dy, size);
 }
 
 /** Blender 式的移動：進行中按 X／Y 鎖定軸向，再按一次解除，Esc 或右鍵取消。 */
 export function useLightTransform({
   svg,
   size,
-  onChange,
+  lights,
+  onPreview,
+  onMoved,
 }: {
   svg: RefObject<SVGSVGElement | null>;
   size: PlanSize;
-  onChange: (light: Light) => void;
+  lights: readonly Light[];
+  /** 移動中與取消時的內容 */
+  onPreview: (lights: readonly Light[]) => void;
+  /** 完成移動；before 為移動前的內容 */
+  onMoved: (before: readonly Light[]) => void;
 }) {
   const [transform, setTransform] = useState<Transform>();
+  // 移動後立刻放開時畫面可能還沒重繪，完成與取消以此為準
+  const latest = useRef<Transform>(undefined);
+
+  function update(next: Transform | undefined) {
+    latest.current = next;
+    setTransform(next);
+  }
 
   function apply(next: Transform) {
-    setTransform(next);
+    update(next);
     if (next.moved)
-      onChange(
-        translate(
-          next.base,
-          next.keys,
-          ...alongAxis(next.offset.x, next.offset.y, next.axis),
-          size,
+      onPreview(
+        replaceLights(
+          next.before,
+          translate(
+            next.base,
+            next.keys,
+            ...alongAxis(next.offset.x, next.offset.y, next.axis),
+            size,
+          ),
         ),
       );
   }
 
   function cancel() {
-    if (transform?.moved) onChange(transform.original);
-    setTransform(undefined);
+    const ended = latest.current;
+    update(undefined);
+    if (ended?.moved) onPreview(ended.before);
+  }
+
+  function finish() {
+    const ended = latest.current;
+    update(undefined);
+    if (ended?.moved) onMoved(ended.before);
+    else ended?.onClick?.();
   }
 
   // 每次繪製後重新註冊，讓監聽使用最新的狀態
@@ -77,42 +105,44 @@ export function useLightTransform({
     if (!transform) return;
     function move(event: PointerEvent) {
       const matrix = svg.current?.getScreenCTM();
-      if (!transform || !matrix) return;
-      const x = event.clientX - transform.from.clientX;
-      const y = event.clientY - transform.from.clientY;
-      const moved = transform.moved || Math.hypot(x, y) >= dragThreshold;
+      const current = latest.current;
+      if (!current || !matrix) return;
+      const x = event.clientX - current.from.clientX;
+      const y = event.clientY - current.from.clientY;
+      const moved = current.moved || Math.hypot(x, y) >= dragThreshold;
       if (moved)
         apply({
-          ...transform,
+          ...current,
           moved,
           offset: { x: x / matrix.a, y: y / matrix.d },
         });
     }
     function up() {
-      if (transform?.kind === 'drag') setTransform(undefined);
+      if (transform?.kind === 'drag') finish();
     }
     function down(event: PointerEvent) {
       if (transform?.kind !== 'grab') return;
       event.preventDefault();
       event.stopPropagation();
-      if (event.button === 0) setTransform(undefined);
+      if (event.button === 0) finish();
       else cancel();
     }
     function menu(event: MouseEvent) {
       event.preventDefault();
     }
     function key(event: KeyboardEvent) {
-      if (!transform) return;
+      const current = latest.current;
+      if (!current) return;
       // 以實體鍵位判斷，中文輸入法開啟時也能使用
       const axis =
         event.code === 'KeyX' ? 'x' : event.code === 'KeyY' ? 'y' : undefined;
       if (axis)
         apply({
-          ...transform,
-          axis: transform.axis === axis ? undefined : axis,
+          ...current,
+          axis: current.axis === axis ? undefined : axis,
         });
       else if (event.code === 'Escape') cancel();
-      else if (event.code === 'Enter') setTransform(undefined);
+      else if (event.code === 'Enter') finish();
       event.preventDefault();
       event.stopPropagation();
     }
@@ -134,15 +164,16 @@ export function useLightTransform({
 
   function start(
     kind: Transform['kind'],
-    original: Light,
+    base: readonly Light[],
     keys: readonly VertexKey[],
     from: Client,
-    { axis, base = original }: { axis?: Axis; base?: Light } = {},
+    { axis, onClick }: Pick<Transform, 'axis' | 'onClick'> = {},
   ) {
-    setTransform({
+    update({
       kind,
-      original,
+      before: lights,
       base,
+      onClick,
       keys,
       from: { clientX: from.clientX, clientY: from.clientY },
       axis,

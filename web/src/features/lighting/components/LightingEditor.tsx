@@ -3,6 +3,7 @@ import { useState, type PointerEvent } from 'react';
 import type { FloorPlanImage } from '@/shared/floor-plan';
 import { liveReadings, loadEquipmentData } from '@/features/equipment';
 import type { SitePage } from '@/features/site';
+import { useHistory } from '@/shared/lib';
 import { confirmAction } from '@/shared/ui';
 import {
   defaultLights,
@@ -10,6 +11,7 @@ import {
   lightingSwitches,
   newLight,
   planSize,
+  replaceLights,
   scaleLights,
   type Light,
 } from '../model/lighting';
@@ -50,21 +52,30 @@ export function LightingEditor({
   );
   const placedDefaults = () =>
     scaleLights(defaultLights(switches), planSize, image);
-  const [lights, setLights] = useState(
+  const [lights, setLights] = useState<readonly Light[]>(
     () => loadLights(pageId, image) ?? placedDefaults(),
   );
-  const [selectedId, setSelectedId] = useState<string>();
+  const [savedLights, setSavedLights] = useState(lights);
+  const [pickedIds, setPickedIds] = useState<readonly string[]>([]);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [hovered, setHovered] = useState<Hovered>({});
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<string>();
   const { groups, orphans } = groupLights(switches, lights);
-  const activeSwitchId = lights.find(({ id }) => id === selectedId)?.switchId;
+  // 復原後可能已沒有原本選取的燈具
+  const selection = lights.filter(({ id }) => pickedIds.includes(id));
+  const selectedIds = selection.map(({ id }) => id);
+  const selectedSwitches = new Set(selection.map(({ switchId }) => switchId));
+  const activeSwitchId =
+    selection.length === 1 ? selection[0].switchId : undefined;
 
-  /** 選取燈具時展開所屬開關，確保看得到設定。 */
-  function select(id: string | undefined) {
-    setSelectedId(id);
-    const owner = lights.find((light) => light.id === id)?.switchId;
+  /** 只選一個燈具時展開所屬開關，確保看得到設定。 */
+  function select(ids: readonly string[]) {
+    setPickedIds(ids);
+    const owner =
+      ids.length === 1
+        ? lights.find((light) => light.id === ids[0])?.switchId
+        : undefined;
     if (owner === undefined || !collapsed.has(owner)) return;
     const next = new Set(collapsed);
     next.delete(owner);
@@ -75,7 +86,11 @@ export function LightingEditor({
     const next = new Set(collapsed);
     if (!next.delete(id)) {
       next.add(id);
-      if (id === activeSwitchId) setSelectedId(undefined);
+      setPickedIds(
+        selection
+          .filter(({ switchId }) => switchId !== id)
+          .map((light) => light.id),
+      );
     }
     setCollapsed(next);
   }
@@ -83,31 +98,35 @@ export function LightingEditor({
   const allCollapsed = switches.every(({ id }) => collapsed.has(id));
   function toggleAll() {
     setCollapsed(new Set(allCollapsed ? [] : switches.map(({ id }) => id)));
-    if (!allCollapsed) setSelectedId(undefined);
+    if (!allCollapsed) setPickedIds([]);
   }
 
-  function update(change: (current: Light[]) => Light[]) {
-    setLights(change);
+  function show(next: readonly Light[]) {
+    setLights(next);
     setSaved(false);
-    onDirtyChange(true);
+    onDirtyChange(next !== savedLights);
   }
-  const replace = (next: Light) =>
-    update((current) =>
-      current.map((light) => (light.id === next.id ? next : light)),
-    );
+  const { commit, record } = useHistory({ value: lights, onChange: show });
   function add(kind: Light['kind'], switchId: string) {
     const light = newLight(kind, switchId, lights, image);
-    update((current) => [...current, light]);
-    setSelectedId(light.id);
+    commit([...lights, light]);
+    setPickedIds([light.id]);
+  }
+  function remove(ids: readonly string[]) {
+    commit(lights.filter(({ id }) => !ids.includes(id)));
+    setPickedIds([]);
   }
   const listProps = {
-    selectedId,
-    onSelect: setSelectedId,
-    onChange: replace,
-    onRemove: (removed: string) => {
-      update((current) => current.filter(({ id }) => id !== removed));
-      setSelectedId(undefined);
+    selectedIds,
+    onSelect: (id: string, adding: boolean) => {
+      if (!adding) setPickedIds([id]);
+      else if (selectedIds.includes(id))
+        setPickedIds(selectedIds.filter((other) => other !== id));
+      else setPickedIds([...selectedIds, id]);
     },
+    onChange: (next: Light, step?: string) =>
+      commit(replaceLights(lights, [next]), step),
+    onRemove: (id: string) => remove([id]),
   };
 
   return (
@@ -117,13 +136,15 @@ export function LightingEditor({
           pageName={floor.name}
           image={image}
           lights={lights}
-          selectedId={selectedId}
+          selectedIds={selectedIds}
           activeSwitchId={activeSwitchId}
           isHighlighted={({ id, switchId }) =>
             id === hovered.lightId || switchId === hovered.switchId
           }
           onSelect={select}
-          onChange={replace}
+          onPreview={show}
+          onMoved={record}
+          onChange={commit}
         />
       </div>
       <form
@@ -135,6 +156,7 @@ export function LightingEditor({
           void saveLights(pageId, lights, image).then(
             () => {
               onDirtyChange(false);
+              setSavedLights(lights);
               setSaved(true);
               setSaveError(undefined);
             },
@@ -211,6 +233,18 @@ export function LightingEditor({
             />
           </section>
         )}
+        {selection.length > 1 && (
+          <div className="light-selection" role="status">
+            <strong>
+              已選取 {selection.length} 個燈具，分屬 {selectedSwitches.size}{' '}
+              個開關
+            </strong>
+            <p>可在圖面上一起拖曳、按 G 或用方向鍵移動。</p>
+            <button type="button" onClick={() => remove(selectedIds)}>
+              刪除 {selection.length} 個燈具
+            </button>
+          </div>
+        )}
         {switches.length > 0 && (
           <button
             type="button"
@@ -223,8 +257,8 @@ export function LightingEditor({
                 }))
               )
                 return;
-              update(placedDefaults);
-              setSelectedId(undefined);
+              commit(placedDefaults());
+              setPickedIds([]);
             }}
           >
             恢復本頁預設

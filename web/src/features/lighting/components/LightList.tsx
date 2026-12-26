@@ -8,28 +8,38 @@ import {
 /** 燈具清單；選取的燈具展開名稱與刪除。 */
 export function LightList({
   lights,
-  selectedId,
+  selectedIds,
   orphanTargets,
   onSelect,
   onChange,
   onRemove,
 }: {
   lights: readonly Light[];
-  selectedId?: string;
+  /** 只選一個時展開它的設定，選取多個時只標示 */
+  selectedIds: readonly string[];
   /** 原開關已移除的燈具可改放到這些開關底下 */
   orphanTargets?: readonly LightingSwitch[];
-  onSelect: (id: string) => void;
-  onChange: (light: Light) => void;
+  /** adding：按住 Shift 或 Ctrl，加入或移除而不是改選 */
+  onSelect: (id: string, adding: boolean) => void;
+  /** step 相同的連續變更算同一步 */
+  onChange: (light: Light, step?: string) => void;
   onRemove: (id: string) => void;
 }) {
   return (
     <ul className="light-editor__list">
       {lights.map((light) => {
         const kind = light.kind === 'area' ? '區域' : '點燈';
-        if (light.id !== selectedId)
+        const selected = selectedIds.includes(light.id);
+        if (!selected || selectedIds.length > 1)
           return (
             <li key={light.id} data-light-id={light.id}>
-              <button type="button" onClick={() => onSelect(light.id)}>
+              <button
+                type="button"
+                aria-pressed={selected}
+                onClick={(event) =>
+                  onSelect(light.id, event.shiftKey || event.ctrlKey)
+                }
+              >
                 <span>
                   {light.id} {light.name}
                 </span>
@@ -44,7 +54,10 @@ export function LightList({
               <input
                 value={light.name}
                 onChange={(event) =>
-                  onChange({ ...light, name: event.target.value })
+                  onChange(
+                    { ...light, name: event.target.value },
+                    `name-${light.id}`,
+                  )
                 }
               />
             </label>

@@ -119,6 +119,13 @@
   stroke: var(--color-blue-622);
   stroke-width: 2.5px;
 }
+.light-marquee {
+  fill: var(--color-blue-622-a13);
+  stroke: var(--color-blue-622);
+  stroke-width: 2px;
+  stroke-dasharray: 8 5;
+  pointer-events: none;
+}
 .light-gizmo [data-axis='x'],
 .light-guide[data-axis='x'] {
   --axis-color: var(--color-red-502);
@@ -173,7 +180,9 @@
   color: var(--color-text-muted);
 }
 .light-editable[data-selected='true'] :is(polygon, circle) {
+  stroke: var(--color-blue-622);
   stroke-width: 8px;
+  stroke-dasharray: none;
 }
 .light-editable[data-highlighted='true'] :is(polygon, circle) {
   fill: var(--color-blue-363);
@@ -233,6 +242,21 @@
   gap: var(--space-8);
   width: 100%;
   text-align: left;
+}
+.light-editor__list button[aria-pressed='true'] {
+  border-color: var(--color-blue-622);
+  background: var(--color-blue-622-a13);
+}
+/* 放在清單之後並固定在畫面底部，選取時不推動清單 */
+.light-selection {
+  position: sticky;
+  bottom: var(--space-8);
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-10) var(--space-12);
+  border: 1px solid var(--color-blue-622);
+  border-radius: var(--radius-8);
+  background: var(--color-white);
 }
 @media (max-width: 900px) {
   .light-editor {

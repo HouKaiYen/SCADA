@@ -27,8 +27,8 @@ vi.mock('../model/lighting', async (original) => ({
   ],
 }));
 vi.mock('./LightEditorPlan', () => ({
-  LightEditorPlan: ({ onSelect }: { onSelect: (id: string) => void }) => (
-    <button type="button" onClick={() => onSelect('L1')}>
+  LightEditorPlan: ({ onSelect }: { onSelect: (ids: string[]) => void }) => (
+    <button type="button" onClick={() => onSelect(['L1'])}>
       圖面選取
     </button>
   ),

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { FloorPlanImage } from '@/shared/floor-plan';
-import { SegmentedTabs } from '@/shared/ui';
 import {
-  alongAxis,
+  lightsInBox,
   removeVertices,
+  replaceLights,
   ringKeys,
   ringsOf,
   selectionCenter,
@@ -11,63 +11,47 @@ import {
   type Light,
   type VertexKey,
 } from '../model/lighting';
+import { arrows, editModes, type EditMode } from '../model/edit-mode';
 import { LightingPlan, LightShape } from './LightingPlan';
-import {
-  AreaHandles,
-  AxisGizmo,
-  AxisGuide,
-  type EditMode,
-} from './LightHandles';
+import { AreaHandles, AxisGizmo, AxisGuide } from './LightHandles';
+import { LightCanvasToolbar } from './LightCanvasToolbar';
+import { useLightMarquee } from '../hooks/use-light-marquee';
 import { translate, useLightTransform } from '../hooks/use-light-transform';
-
-const modes = [
-  { mode: 'vertex', label: '點', code: 'Digit1' },
-  { mode: 'edge', label: '線', code: 'Digit2' },
-  { mode: 'face', label: '面', code: 'Digit3' },
-] as const;
-
-const shortcuts = [
-  ['G', '移動'],
-  ['X／Y', '鎖定軸向'],
-  ['Shift', '多選'],
-  ['A', '全選'],
-  ['Delete', '刪除'],
-] as const;
-
-const arrows: Partial<Record<string, readonly [number, number]>> = {
-  ArrowLeft: [-1, 0],
-  ArrowRight: [1, 0],
-  ArrowUp: [0, -1],
-  ArrowDown: [0, 1],
-};
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof Element && target.closest('input, select, textarea');
 
-/** 照明編輯圖面：點、線、面模式選取，拖曳或按 G 移動，可鎖定 X、Y 軸。 */
+/** 照明編輯圖面：框選或多選燈具，單選區域時以點、線、面調整形狀；拖曳或按 G 移動，可鎖定 X、Y 軸。 */
 export function LightEditorPlan({
   pageName,
   image,
   lights,
-  selectedId,
+  selectedIds,
   activeSwitchId,
   isHighlighted,
   onSelect,
+  onPreview,
+  onMoved,
   onChange,
 }: {
   pageName: string;
   image: FloorPlanImage;
   lights: readonly Light[];
-  selectedId?: string;
+  selectedIds: readonly string[];
   /** 以藍框標示此開關控制的所有燈具 */
   activeSwitchId?: string;
   /** 滑鼠在側邊清單指到的燈具，或所指開關控制的燈具 */
   isHighlighted: (light: Light) => boolean;
-  onSelect: (id: string | undefined) => void;
-  onChange: (light: Light) => void;
+  onSelect: (ids: readonly string[]) => void;
+  /** 移動中的內容，尚不算一步 */
+  onPreview: (lights: readonly Light[]) => void;
+  onMoved: (before: readonly Light[]) => void;
+  /** step 相同的連續變更算同一步 */
+  onChange: (lights: readonly Light[], step?: string) => void;
 }) {
   const svg = useRef<SVGSVGElement>(null);
   const pointer = useRef({ clientX: 0, clientY: 0 });
+  const nudges = useRef(0);
   const [mode, setMode] = useState<EditMode>('vertex');
   const [pick, setPick] = useState<{
     id: string;
@@ -76,15 +60,24 @@ export function LightEditorPlan({
   const { transform, start } = useLightTransform({
     svg,
     size: image,
-    onChange,
+    lights,
+    onPreview,
+    onMoved,
   });
-  const selected = lights.find(({ id }) => id === selectedId);
-  const existing =
-    selected?.kind === 'area'
-      ? ringsOf(selected).flatMap((_, ring) => ringKeys(selected, ring))
-      : [];
+  const { box, startMarquee } = useLightMarquee(svg);
+  const boxed = box && lightsInBox(lights, box).map(({ id }) => id);
+  const marked = boxed ?? selectedIds;
+  const selection = lights.filter(({ id }) => selectedIds.includes(id));
+  // 只選一個區域時才編輯形狀
+  const selected =
+    selection.length === 1 && selection[0].kind === 'area'
+      ? selection[0]
+      : undefined;
+  const existing = selected
+    ? ringsOf(selected).flatMap((_, ring) => ringKeys(selected, ring))
+    : [];
   const picked =
-    pick && pick.id === selectedId
+    pick && pick.id === selected?.id
       ? pick.keys.filter((key) => existing.includes(key))
       : [];
   const setPicked = (id: string, keys: readonly VertexKey[]) =>
@@ -93,6 +86,50 @@ export function LightEditorPlan({
   function changeMode(next: EditMode) {
     setMode(next);
     setPick(undefined);
+  }
+
+  function toggle(id: string) {
+    onSelect(
+      selectedIds.includes(id)
+        ? selectedIds.filter((other) => other !== id)
+        : [...selectedIds, id],
+    );
+  }
+
+  /** 從空白處或按住 Shift 開始框選；沒有拖曳時視為點選 light。 */
+  function beginMarquee(event: PointerEvent, light?: Light) {
+    if (event.button !== 0) return;
+    event.stopPropagation();
+    const adding = event.shiftKey || event.ctrlKey;
+    startMarquee(event, {
+      onClick: () => {
+        if (light) toggle(light.id);
+        else if (!adding) onSelect([]);
+      },
+      onFinish: (area) => {
+        const ids = lightsInBox(lights, area).map(({ id }) => id);
+        onSelect(adding ? [...new Set([...selectedIds, ...ids])] : ids);
+      },
+    });
+  }
+
+  function dragLight(event: PointerEvent, light: Light) {
+    if (event.shiftKey || event.ctrlKey) {
+      beginMarquee(event, light);
+      return;
+    }
+    if (event.button !== 0) return;
+    event.stopPropagation();
+    setPick(undefined);
+    // 拖曳多選中的燈具時整組一起移動，只點一下則改為只選它
+    if (selection.length > 1 && selectedIds.includes(light.id)) {
+      start('drag', selection, [], event, {
+        onClick: () => onSelect([light.id]),
+      });
+      return;
+    }
+    onSelect([light.id]);
+    start('drag', [light], [], event);
   }
 
   function pickAndDrag(
@@ -116,14 +153,23 @@ export function LightEditorPlan({
     // 拖曳已選取的元素時，整組一起移動
     const next = included ? picked : keys;
     setPicked(light.id, next);
-    start('drag', light, next, event, { base });
+    start('drag', [base ?? light], next, event);
   }
 
   function removePicked(light: AreaLight, keys: readonly VertexKey[]) {
     const next = removeVertices(light, keys);
     if (next.points === light.points && next.holes === light.holes) return;
-    onChange(next);
+    onChange(replaceLights(lights, [next]));
     setPick(undefined);
+  }
+
+  function removeSelection() {
+    if (selected && picked.length) {
+      removePicked(selected, picked);
+      return;
+    }
+    onChange(lights.filter((light) => !selection.includes(light)));
+    onSelect([]);
   }
 
   // 每次繪製後重新註冊，讓快捷鍵使用最新的選取
@@ -140,23 +186,26 @@ export function LightEditorPlan({
         isTyping(event.target)
       )
         return;
-      const nextMode = modes.find(({ code }) => code === event.code);
+      const nextMode = editModes.find(({ code }) => code === event.code);
       const arrow = arrows[event.code];
       if (nextMode) changeMode(nextMode.mode);
-      else if (!selected) return;
+      else if (event.code === 'KeyA') {
+        if (selected) setPicked(selected.id, existing);
+        else onSelect(lights.map(({ id }) => id));
+      } else if (!selection.length) return;
       else if (event.code === 'KeyG')
-        start('grab', selected, picked, pointer.current);
-      else if (event.code === 'KeyA') setPicked(selected.id, existing);
+        start('grab', selection, picked, pointer.current);
       else if (event.code === 'Escape') {
         if (picked.length) setPick(undefined);
-        else onSelect(undefined);
-      } else if (event.code === 'Delete') {
-        if (selected.kind === 'area') removePicked(selected, picked);
-      } else if (arrow) {
+        else onSelect([]);
+      } else if (event.code === 'Delete') removeSelection();
+      else if (arrow) {
         const step = event.shiftKey ? 20 : 2;
-        onChange(
-          translate(selected, picked, arrow[0] * step, arrow[1] * step, image),
-        );
+        // 按住不放算同一步
+        if (!event.repeat) nudges.current += 1;
+        const [x, y] = [arrow[0] * step, arrow[1] * step];
+        const moved = translate(selection, picked, x, y, image);
+        onChange(replaceLights(lights, moved), `nudge-${nudges.current}`);
       } else return;
       event.preventDefault();
     }
@@ -168,80 +217,40 @@ export function LightEditorPlan({
     };
   });
 
-  const [dx, dy] = transform
-    ? alongAxis(transform.offset.x, transform.offset.y, transform.axis)
-    : [0, 0];
-
   return (
     <div className="light-canvas">
-      <div className="light-canvas__toolbar">
-        <SegmentedTabs
-          label="編輯模式"
-          options={modes.map(({ mode: value, label }, index) => ({
-            value,
-            label: (
-              <>
-                {label} <kbd>{index + 1}</kbd>
-              </>
-            ),
-          }))}
-          value={mode}
-          onChange={changeMode}
-        />
-        <p aria-live="polite">
-          {transform && (transform.moved || transform.kind === 'grab') ? (
-            <>
-              <strong>
-                {transform.axis
-                  ? `沿 ${transform.axis.toUpperCase()} 軸移動`
-                  : '移動中'}
-                ：X {Math.round(dx)}、Y {Math.round(-dy)}
-              </strong>
-              <span>X／Y 鎖定軸向</span>
-              <span>Esc 取消</span>
-            </>
-          ) : (
-            shortcuts.map(([key, label]) => (
-              <span key={key}>
-                <kbd>{key}</kbd> {label}
-              </span>
-            ))
-          )}
-        </p>
-      </div>
+      <LightCanvasToolbar
+        mode={mode}
+        onModeChange={changeMode}
+        transform={transform}
+      />
       <LightingPlan
         image={image}
         ref={svg}
         aria-label={`${pageName} 照明編輯圖面`}
-        onPointerDown={() => onSelect(undefined)}
+        onPointerDown={beginMarquee}
       >
         {lights.map((light) => (
           <g
             key={light.id}
             className="lighting-preview__circuit light-editable"
             data-previewed={light.switchId === activeSwitchId}
-            data-selected={light.id === selectedId}
+            data-selected={marked.includes(light.id)}
             data-highlighted={isHighlighted(light)}
             tabIndex={0}
             role="button"
-            aria-pressed={light.id === selectedId}
+            aria-pressed={marked.includes(light.id)}
             aria-label={`${light.name} ${light.id}，方向鍵移動`}
-            onPointerDown={(event) => {
-              if (event.button !== 0) return;
-              event.stopPropagation();
-              onSelect(light.id);
-              setPick(undefined);
-              start('drag', light, [], event);
-            }}
+            onPointerDown={(event) => dragLight(event, light)}
             onFocus={(event) => {
               if (event.currentTarget.matches(':focus-visible'))
-                onSelect(light.id);
+                onSelect([light.id]);
             }}
           >
             <LightShape light={light} />
           </g>
         ))}
-        {selected?.kind === 'area' && (
+        {selected && !box && (
           <AreaHandles
             light={selected}
             mode={mode}
@@ -253,21 +262,30 @@ export function LightEditorPlan({
             onRemove={(keys) => removePicked(selected, keys)}
           />
         )}
-        {selected && transform?.axis && (
+        {transform?.axis && (
           <AxisGuide
             axis={transform.axis}
             size={image}
             center={selectionCenter(transform.base, transform.keys)}
           />
         )}
-        {selected && transform?.kind !== 'grab' && (
+        {selection.length > 0 && !box && transform?.kind !== 'grab' && (
           <AxisGizmo
-            center={selectionCenter(selected, picked)}
+            center={selectionCenter(selection, picked)}
             onStart={(event, axis) => {
               if (event.button !== 0) return;
               event.stopPropagation();
-              start('drag', selected, picked, event, { axis });
+              start('drag', selection, picked, event, { axis });
             }}
+          />
+        )}
+        {box && (
+          <rect
+            className="light-marquee"
+            x={box.left}
+            y={box.top}
+            width={box.right - box.left}
+            height={box.bottom - box.top}
           />
         )}
       </LightingPlan>

@@ -120,6 +120,49 @@ export function moveLight(
   };
 }
 
+/** 燈具佔用的範圍，以角點表示。 */
+const outline = (light: Light): Ring =>
+  light.kind === 'area'
+    ? light.points
+    : [-pointLightRadius, pointLightRadius].map((offset) => ({
+        x: light.x + offset,
+        y: light.y + offset,
+      }));
+
+/** 一起移動多個燈具：保持相對位置，任何一個都不超出圖面。 */
+export function moveLights(
+  lights: readonly Light[],
+  dx: number,
+  dy: number,
+  size: PlanSize,
+): Light[] {
+  if (!lights.length) return [];
+  const [stepX, stepY] = limitStep(lights.flatMap(outline), dx, dy, size);
+  return lights.map((light) => moveLight(light, stepX, stepY, size));
+}
+
+export type Box = {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+};
+
+/** 完全在框內的燈具；點燈以中心判斷。 */
+export const lightsInBox = (lights: readonly Light[], box: Box) =>
+  lights.filter((light) =>
+    (light.kind === 'area' ? light.points : [light]).every(
+      ({ x, y }) =>
+        x >= box.left && x <= box.right && y >= box.top && y <= box.bottom,
+    ),
+  );
+
+/** 以 changed 取代同編號的燈具。 */
+export const replaceLights = (
+  lights: readonly Light[],
+  changed: readonly Light[],
+) => lights.map((light) => changed.find(({ id }) => id === light.id) ?? light);
+
 /** 依圖面高度換算垂直座標。 */
 export function scaleLights(
   lights: readonly Light[],
@@ -202,14 +245,14 @@ export function moveVertices(
   );
 }
 
-/** 選取範圍的中心；沒有選取角點時為整盞燈。 */
+/** 選取範圍的中心；沒有選取角點時為全部選取的燈具。 */
 export function selectionCenter(
-  light: Light,
+  lights: readonly Light[],
   keys: readonly VertexKey[],
 ): Position {
-  if (light.kind === 'point') return { x: light.x, y: light.y };
-  const picked = pickedPoints(light, keys);
-  const { x, y } = bounds(picked.length ? picked : light.points);
+  const [light] = lights;
+  const picked = light?.kind === 'area' ? pickedPoints(light, keys) : [];
+  const { x, y } = bounds(picked.length ? picked : lights.flatMap(outline));
   return { x, y };
 }
 

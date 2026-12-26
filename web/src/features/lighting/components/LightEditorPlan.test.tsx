@@ -21,9 +21,11 @@ function open() {
       pageName="1F"
       image={{ src: '', width: 1000, height: 800, alt: '' }}
       lights={[light]}
-      selectedId="L1"
+      selectedIds={['L1']}
       isHighlighted={() => false}
       onSelect={onSelect}
+      onPreview={() => {}}
+      onMoved={() => {}}
       onChange={onChange}
     />,
   );
@@ -54,5 +56,5 @@ it('注音輸入法開啟時快捷鍵仍可切換模式與移動', () => {
   zhuyin('Escape');
   expect(screen.queryByText(/沿 X 軸移動/)).toBeNull();
   zhuyin('Escape');
-  expect(onSelect).toHaveBeenCalledWith(undefined);
+  expect(onSelect).toHaveBeenCalledWith([]);
 });
