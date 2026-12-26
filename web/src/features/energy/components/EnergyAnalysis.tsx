@@ -202,7 +202,9 @@ function Comparison({
           colorOf={colorOf}
         />
       )}
-      {view === 'compare' && <MonthCost key={kind} kind={kind} />}
+      {view === 'compare' && (
+        <MonthCost key={kind} kind={kind} subjects={subjects} />
+      )}
     </div>
   );
 }

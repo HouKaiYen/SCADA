@@ -131,10 +131,12 @@ describe('用量比較', () => {
     }),
   );
   const months = http.get('*/api/billing-usages/electric', ({ request }) => {
-    const month = new URL(request.url).searchParams.get('month')!;
+    const query = new URL(request.url).searchParams;
+    const month = query.get('month') ?? '2026-12';
+    const other = query.get('meterId') === 'b';
     return HttpResponse.json({
-      billingId: 'a',
-      name: '總表',
+      billingId: other ? 'b' : 'a',
+      name: other ? '空調' : '總表',
       virtual: false,
       from: `${month}-01T00:00:00+08:00`,
       to: `${month}-28T00:00:00+08:00`,
@@ -142,7 +144,11 @@ describe('用量比較', () => {
         month === '2026-10'
           ? [{ at: `${month}-02T01:00:00+08:00`, usage: null, maxKw: null }]
           : [
-              { at: `${month}-02T01:00:00+08:00`, usage: 100, maxKw: null },
+              {
+                at: `${month}-02T01:00:00+08:00`,
+                usage: other ? 40 : 100,
+                maxKw: null,
+              },
               { at: `${month}-26T01:00:00+08:00`, usage: 900, maxKw: null },
             ],
       maxDemand: null,
@@ -212,6 +218,16 @@ describe('用量比較', () => {
       .map(({ textContent }) => textContent);
     expect(amounts.slice(1)).toEqual(['100', '100', '0', '持平']);
     expect(screen.getByText(/只算 1 日到 25 日/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('計算費用的表'), {
+      target: { value: 'b' },
+    });
+    expect(await screen.findByText(/假設單獨計費的試算/)).toBeTruthy();
+    expect(
+      within(screen.getByRole('table', { name: '電費月份比較' })).getAllByRole(
+        'cell',
+        { name: '40' },
+      ),
+    ).toHaveLength(2);
     fireEvent.change(screen.getByLabelText('對照月份'), {
       target: { value: '2026-10' },
     });

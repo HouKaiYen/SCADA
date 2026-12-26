@@ -30,6 +30,10 @@
   border-color: var(--color-primary);
 }
 
+.analysis__table td.ranges__amount {
+  text-align: right;
+}
+
 .ranges__amount small {
   display: block;
   color: var(--color-text-muted);

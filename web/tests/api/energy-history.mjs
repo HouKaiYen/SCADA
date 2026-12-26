@@ -128,6 +128,12 @@ async function verifyEnergyHistory(client, url, administrator) {
     const march = await read('/api/billing-usages/electric?month=2025-03');
     assert.deepEqual([march.hours.length, march.hours.reduce((sum, entry) => sum + (entry.usage ?? 0), 0), march.maxDemand],
       [744, 39, null]);
+    // 改看其他表，不影響計費表設定
+    const other = await read(`/api/billing-usages/electric?month=2025-03&meterId=${meterB}`);
+    assert.deepEqual([other.billingId, other.hours.reduce((sum, entry) => sum + (entry.usage ?? 0), 0)], [meterB, 4]);
+    assert.equal((await read('/api/billing-usages/electric')).billingId, virtualId);
+    await status(404, await send('GET', `/api/billing-usages/electric?meterId=${crypto.randomUUID()}`));
+    await status(404, await send('GET', `/api/billing-usages/water?meterId=${meterB}`));
     for (const month of ['2099-01', '2025-13'])
       await status(400, await send('GET', `/api/billing-usages/electric?month=${month}`));
     const water = await read('/api/billing-usages/water');

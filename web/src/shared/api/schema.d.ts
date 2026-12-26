@@ -1257,6 +1257,7 @@ export interface paths {
       parameters: {
         query?: {
           month?: string;
+          meterId?: string;
         };
         header?: never;
         path: {

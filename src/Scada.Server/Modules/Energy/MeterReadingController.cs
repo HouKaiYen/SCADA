@@ -56,8 +56,9 @@ internal sealed class MeterReadingController(MeterHistoryService history, MeterU
     [HttpGet("billing-usages/{kind}")]
     [AllowViewing]
     [AllowVisitor]
-    public Task<IResult> GetBillingUsageAsync([FromRoute] string kind, [FromQuery] string? month, CancellationToken token)
+    public Task<IResult> GetBillingUsageAsync([FromRoute] string kind, [FromQuery] string? month,
+        [FromQuery] Guid? meterId, CancellationToken token)
     {
-        return ViewAsync(() => usage.BillingAsync(kind, month, token).ToHttpAsync(), token);
+        return ViewAsync(() => usage.BillingAsync(kind, month, meterId, token).ToHttpAsync(), token);
     }
 }

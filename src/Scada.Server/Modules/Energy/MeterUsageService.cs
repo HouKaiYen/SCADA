@@ -90,8 +90,8 @@ internal sealed class MeterUsageService(ScadaDbContext database, MeterSampleStor
         })]));
     }
 
-    /// <summary>計費表指定月份（yyyy-MM，預設本月至今）的逐時用量與最高需量。</summary>
-    public async Task<OperationResult> BillingAsync(string kind, string? month, CancellationToken token)
+    /// <summary>計費表或指定的表在某月份（yyyy-MM，預設本月至今）的逐時用量與最高需量。</summary>
+    public async Task<OperationResult> BillingAsync(string kind, string? month, Guid? meterId, CancellationToken token)
     {
         TimeZoneInfo zone = ScheduleDefinitionRules.SiteTimeZone(configuration);
         DateTime now = clock.GetUtcNow().UtcDateTime;
@@ -101,7 +101,14 @@ internal sealed class MeterUsageService(ScadaDbContext database, MeterSampleStor
             return OperationResult.Invalid;
         }
 
-        MeterSubject? subject = await billing.ResolveAsync(kind, token);
+        MeterSubject? subject = meterId is Guid chosen
+            ? (await billing.SubjectsAsync(kind, token)).SingleOrDefault(item => item.Id == chosen)
+            : await billing.ResolveAsync(kind, token);
+        if (subject is null && meterId is not null)
+        {
+            return OperationResult.Missing;
+        }
+
         if (subject is null)
         {
             return OperationResult.Completed(new BillingUsageView(null, null, false, from, to, [], null));

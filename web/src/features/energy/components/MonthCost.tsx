@@ -6,7 +6,7 @@ import { LoadError, LoadingBlock } from '@/shared/ui';
 import { billingUsageQuery, type BillingUsage } from '../api/analysis';
 import { demandSettingsQuery } from '../api/demand-shedding';
 import { useTariff } from '../hooks/use-tariff';
-import { units } from '../model/energy-analysis';
+import { units, type Subject } from '../model/energy-analysis';
 import {
   change,
   dayStart,
@@ -24,7 +24,15 @@ const monthName = (month: string) =>
   `${month.slice(0, 4)} 年 ${Number(month.slice(5))} 月`;
 
 /** 電費或水費：任選一個月，與上個月、去年同月或指定的月份比較。 */
-export function MonthCost({ kind }: { kind: MeterKind }) {
+export function MonthCost({
+  kind,
+  subjects,
+}: {
+  kind: MeterKind;
+  /** 可以計算費用的表，包含總表與虛擬電表 */
+  subjects: readonly Subject[];
+}) {
+  const [meterId, setMeterId] = useState<string>();
   const [now] = useState(() => Date.now());
   const tariff = useTariff(kind);
   const { data: session } = useQuery(sessionQuery);
@@ -41,7 +49,7 @@ export function MonthCost({ kind }: { kind: MeterKind }) {
   const valid = !!month && !!other && month <= thisMonth && other <= thisMonth;
   const usages = useQueries({
     queries: [month, other].map((value) => ({
-      ...billingUsageQuery(kind, value),
+      ...billingUsageQuery(kind, value, meterId),
       enabled: valid,
     })),
   });
@@ -95,11 +103,34 @@ export function MonthCost({ kind }: { kind: MeterKind }) {
   const current = first!.data && costOf(month, first!.data);
   const base = second!.data && costOf(other, second!.data);
   const unit = units[kind].amount;
+  const billingId = tariff.billing.billingId;
 
   return (
     <section className="panel ranges">
       <h3>{what}月份比較</h3>
       <div className="analysis__row">
+        <label>
+          對象
+          <select
+            aria-label="計算費用的表"
+            value={meterId ?? billingId ?? ''}
+            onChange={(event) =>
+              setMeterId(
+                event.target.value === billingId
+                  ? undefined
+                  : event.target.value,
+              )
+            }
+          >
+            {!billingId && <option value="">未設定計費表</option>}
+            {subjects.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+                {id === billingId && '（計費表）'}
+              </option>
+            ))}
+          </select>
+        </label>
         <label>
           月份
           <input
@@ -210,8 +241,11 @@ export function MonthCost({ kind }: { kind: MeterKind }) {
             </tbody>
           </table>
           <p className="hint">
-            依計費表「{first!.data.name ?? '未設定'}」與當月的費率計算
-            {kind === 'electric' && '；契約容量以目前設定試算'}。
+            {meterId
+              ? `「${first!.data.name}」不是計費表，金額是假設單獨計費的試算，基本費仍以整份契約計`
+              : `依計費表「${first!.data.name ?? '未設定'}」計算`}
+            ；費率用當月的版本
+            {kind === 'electric' && '，契約容量用目前的設定'}。
           </p>
           {partial && (
             <p className="analysis__warn">

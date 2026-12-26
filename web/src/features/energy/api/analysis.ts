@@ -124,13 +124,18 @@ export const periodUsageQuery = (
   });
 
 /** 計費表的逐時用量，未指定月份（YYYY-MM）為本月至今；電費以小時計算，每分鐘更新即可。 */
-export const billingUsageQuery = (kind: MeterKind, month?: string) =>
+export const billingUsageQuery = (
+  kind: MeterKind,
+  month?: string,
+  /** 改看其他表；未指定為計費表 */
+  meterId?: string,
+) =>
   queryOptions({
-    queryKey: ['billing-usages', kind, ...(month ? [month] : [])],
+    queryKey: ['billing-usages', kind, ...(month ? [month, meterId] : [])],
     queryFn: async () => {
       const body: unknown = await send(
         api.GET('/api/billing-usages/{kind}', {
-          params: { path: { kind }, query: { month } },
+          params: { path: { kind }, query: { month, meterId } },
         }),
       );
       return body as BillingUsage;
