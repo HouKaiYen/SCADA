@@ -43,14 +43,13 @@ internal sealed partial class AlarmWorker(
     {
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
         ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
-        DbSet<PointSample> samples = database.Set<PointSample>();
+        IQueryable<PointSample> samples = LatestSamples.All(database);
         // 先取得進度再查讀值：查到的讀值一定不早於這一輪
         SamplingRound? lastRound = sampling.LastRound;
         List<Reading> stored = await (
             from source in database.Set<AlarmSource>()
             join point in database.Set<Point>() on source.PointId equals point.Id
-            select new Reading(source, point.Enabled, samples.Where(sample => sample.PointId == point.Id)
-                .OrderByDescending(sample => sample.SampledAt).FirstOrDefault(),
+            select new Reading(source, point.Enabled, samples.SingleOrDefault(sample => sample.PointId == point.Id),
                 // 沒有保存值時視為開啟
                 !database.Set<PointArming>().Any(arming => arming.PointId == point.Id && !arming.Armed)))
             .AsNoTracking().ToListAsync(cancellationToken);

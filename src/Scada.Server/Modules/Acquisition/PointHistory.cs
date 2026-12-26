@@ -14,6 +14,7 @@ internal sealed record PointHistory(HistorySampling Rule, PointSample? Kept)
         IEnumerable<Guid> excluded, CancellationToken token)
     {
         Guid[] skipped = [.. excluded];
+        IQueryable<PointSample> kept = LatestSamples.Kept(database);
         var points = await (from setting in database.Set<EquipmentPoint>()
                             join equipment in database.Set<EquipmentItem>() on setting.EquipmentId equals equipment.Id
                             let isMeter = equipment.SubsystemId == MeterCatalog.Subsystem
@@ -25,9 +26,7 @@ internal sealed record PointHistory(HistorySampling Rule, PointSample? Kept)
                                 IsMeter = isMeter,
                                 setting.HistoryPeriodSec,
                                 setting.HistoryChangeBy,
-                                Kept = database.Set<PointSample>()
-                                    .Where(sample => sample.PointId == setting.PointId && !sample.CurrentOnly)
-                                    .OrderByDescending(sample => sample.SampledAt).FirstOrDefault()
+                                Kept = kept.SingleOrDefault(sample => sample.PointId == setting.PointId)
                             }).AsNoTracking().ToListAsync(token);
         if (points.Count == 0)
         {

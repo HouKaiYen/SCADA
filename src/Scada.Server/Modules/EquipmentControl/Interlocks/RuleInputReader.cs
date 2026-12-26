@@ -49,15 +49,14 @@ internal sealed class RuleSnapshot
             .. alarmPoints,
             .. sources.Select(source => source.PointId)
         ];
-        DbSet<PointSample> samples = database.Set<PointSample>();
+        IQueryable<PointSample> samples = LatestSamples.Of(database, pointIds);
         var points = await database.Set<Point>().AsNoTracking().Where(point => pointIds.Contains(point.Id))
             .Select(point => new
             {
                 point.Id,
                 point.Name,
                 Latest = point.Enabled
-                    ? samples.Where(sample => sample.PointId == point.Id).OrderByDescending(sample => sample.SampledAt)
-                        .FirstOrDefault()
+                    ? samples.SingleOrDefault(sample => sample.PointId == point.Id)
                     : null
             }).ToListAsync(token);
         Guid[] alarmRules = [.. sources.Select(source => source.RuleId).Distinct()];

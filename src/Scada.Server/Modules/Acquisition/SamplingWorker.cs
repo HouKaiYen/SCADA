@@ -87,7 +87,7 @@ internal sealed partial class SamplingWorker(
     {
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
         ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
-        DbSet<PointSample> samples = database.Set<PointSample>();
+        IQueryable<PointSample> samples = LatestSamples.All(database);
         Dictionary<Guid, PointSample> readings = [];
         HashSet<Guid> waiting = [];
         List<PointSample> superseded = [];
@@ -104,8 +104,7 @@ internal sealed partial class SamplingWorker(
             join point in database.Set<Point>() on binding.PointId equals point.Id
             join device in database.Set<Device>() on point.DeviceId equals device.Id
             where point.Enabled && !point.IsCalculated && device.Protocol == "simulation"
-            select new Target(point.Id, binding.Address, samples.Where(sample => sample.PointId == point.Id)
-                .OrderByDescending(sample => sample.SampledAt).FirstOrDefault()))
+            select new Target(point.Id, binding.Address, samples.SingleOrDefault(sample => sample.PointId == point.Id)))
             .AsNoTracking().ToListAsync(cancellationToken);
 
         foreach (Target target in targets)
@@ -128,8 +127,7 @@ internal sealed partial class SamplingWorker(
             join connection in database.Set<ModbusConnection>() on device.ConnectionId equals connection.Id
             where point.Enabled && !point.IsCalculated && equipment.Protocol == "modbus"
             orderby device.ConnectionId, device.UnitId, point.Id
-            select new ModbusTarget(connection, device, binding, samples.Where(sample => sample.PointId == point.Id)
-                .OrderByDescending(sample => sample.SampledAt).FirstOrDefault()))
+            select new ModbusTarget(connection, device, binding, samples.SingleOrDefault(sample => sample.PointId == point.Id)))
             .AsNoTracking().ToListAsync(cancellationToken);
         List<BacnetTarget> bacnetTargets = await (
             from binding in database.Set<BacnetPoint>()
@@ -137,8 +135,7 @@ internal sealed partial class SamplingWorker(
             join equipment in database.Set<Device>() on point.DeviceId equals equipment.Id
             join device in database.Set<BacnetDevice>() on equipment.Id equals device.DeviceId
             where point.Enabled && !point.IsCalculated && equipment.Protocol == "bacnetIp"
-            select new BacnetTarget(device, binding, samples.Where(sample => sample.PointId == point.Id)
-                .OrderByDescending(sample => sample.SampledAt).FirstOrDefault()))
+            select new BacnetTarget(device, binding, samples.SingleOrDefault(sample => sample.PointId == point.Id)))
             .AsNoTracking().ToListAsync(cancellationToken);
 
         if (stopped)
@@ -234,8 +231,7 @@ internal sealed partial class SamplingWorker(
             from configuration in database.Set<PointDecodingConfiguration>()
             join point in database.Set<Point>() on configuration.PointId equals point.Id
             where point.Enabled && point.IsCalculated
-            select new DerivedTarget(configuration, samples.Where(sample => sample.PointId == point.Id)
-                .OrderByDescending(sample => sample.SampledAt).FirstOrDefault()))
+            select new DerivedTarget(configuration, samples.SingleOrDefault(sample => sample.PointId == point.Id)))
             .AsNoTracking().ToListAsync(cancellationToken);
         // 等待連線期間才新增或啟用的來源，本輪還沒讀；留到下一輪，不當成通訊中斷
         Guid[] unread = [.. derived.SelectMany(target => target.Configuration.ReadRule().SourceIds())
@@ -341,7 +337,7 @@ internal sealed partial class SamplingWorker(
                 }
             }
             PointSample reading = new(pointId, sampledAt, value, quality) { Bits = bits, CurrentOnly = !keep };
-            samples.Add(reading);
+            database.Add(reading);
             return reading;
         }
     }

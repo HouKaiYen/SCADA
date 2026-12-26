@@ -60,7 +60,7 @@ internal sealed class OverviewService(ScadaDbContext database, RoleAccess access
                 Unacknowledged = grouped.Count(item => item.AcknowledgedAt == null)
             }).ToDictionaryAsync(row => row.Key, token);
 
-        DbSet<PointSample> samples = database.Set<PointSample>();
+        IQueryable<PointSample> samples = LatestSamples.All(database);
         // 每台設備各有哪幾種最新品質（沒有讀值為 null）
         var qualities = await (
             from card in database.Set<EquipmentPoint>()
@@ -71,8 +71,8 @@ internal sealed class OverviewService(ScadaDbContext database, RoleAccess access
             {
                 item.SubsystemId,
                 item.Id,
-                Quality = samples.Where(sample => sample.PointId == point.Id).OrderByDescending(sample => sample.SampledAt)
-                    .Select(sample => sample.Quality).FirstOrDefault()
+                Quality = samples.Where(sample => sample.PointId == point.Id)
+                    .Select(sample => sample.Quality).SingleOrDefault()
             }).Distinct().ToListAsync(token);
         var monitored = qualities.Where(row => row.Quality != SamplingWorker.DisabledQuality).ToLookup(row => row.SubsystemId);
 

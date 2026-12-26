@@ -17,9 +17,7 @@ internal sealed record DeviceLink(int Total, int Used, string Status)
             .Where(point => !point.IsCalculated && deviceIds.Contains(point.DeviceId))
             .Select(point => new { point.Id, point.DeviceId, point.Enabled }).ToListAsync(token);
         Guid[] enabledIds = [.. points.Where(point => point.Enabled).Select(point => point.Id)];
-        Dictionary<Guid, string> quality = (await database.Set<PointSample>().FromSql(
-                $"SELECT DISTINCT ON (point_id) point_id, sampled_at, value, quality, current_only FROM scada_point_samples WHERE point_id = ANY({enabledIds}) ORDER BY point_id, sampled_at DESC")
-            .AsNoTracking().ToListAsync(token)).ToDictionary(sample => sample.PointId, sample => sample.Quality);
+        Dictionary<Guid, string> quality = (await LatestSamples.Of(database, enabledIds).AsNoTracking().ToListAsync(token)).ToDictionary(sample => sample.PointId, sample => sample.Quality);
         return points.GroupBy(point => point.DeviceId).ToDictionary(group => group.Key, group =>
         {
             string[] states = [.. group.Where(point => point.Enabled).Select(point => quality.GetValueOrDefault(point.Id)).OfType<string>()];

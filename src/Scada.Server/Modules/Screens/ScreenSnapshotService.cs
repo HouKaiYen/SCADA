@@ -34,10 +34,9 @@ internal sealed class ScreenSnapshotService(ScadaDbContext database, EquipmentPo
                 content.Equipment.Contains(item.Id) ? null : content.Points[item.Id], token));
         }
 
-        DbSet<PointSample> samples = database.Set<PointSample>();
+        IQueryable<PointSample> samples = LatestSamples.Of(database, pointIds);
         List<SampleRow> readings = await database.Set<Point>().AsNoTracking().Where(point => pointIds.Contains(point.Id))
-            .Select(point => new SampleRow(point.Id, point.Enabled, samples.Where(item => item.PointId == point.Id)
-                .OrderByDescending(item => item.SampledAt).FirstOrDefault())).ToListAsync(token);
+            .Select(point => new SampleRow(point.Id, point.Enabled, samples.SingleOrDefault(item => item.PointId == point.Id))).ToListAsync(token);
 
         IReadOnlyDictionary<Guid, string> bits = await decoding.UndefinedCombinationsAsync(
             [.. readings.Where(item => item.Enabled && item.Sample?.Quality == PointDecoder.Indeterminate)
