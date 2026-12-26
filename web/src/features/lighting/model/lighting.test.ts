@@ -8,7 +8,6 @@ import {
 import {
   addHole,
   addVertex,
-  alongAxis,
   defaultLights,
   edgeKeys,
   groupLights,
@@ -18,8 +17,6 @@ import {
   switchIdsOf,
   lightingDimmers,
   lightingSwitches,
-  moveLight,
-  moveVertices,
   newLight,
   planSize,
   removeHole,
@@ -27,9 +24,24 @@ import {
   ringKeys,
   scaleLights,
   type AreaLight,
+  type PlanSize,
+  type VertexKey,
   rawToKelvin,
   rawToPercent,
 } from './lighting';
+
+import { lightTouches } from './box-touch';
+import { amountOf, movePicks } from './light-transform';
+
+const moveLight = (light: AreaLight, dx: number, dy: number, size: PlanSize) =>
+  movePicks([light], [{ id: light.id }], dx, dy, size)[0] as AreaLight;
+const moveVertices = (
+  light: AreaLight,
+  keys: readonly VertexKey[],
+  dx: number,
+  dy: number,
+  size: PlanSize,
+) => movePicks([light], [{ id: light.id, keys }], dx, dy, size)[0] as AreaLight;
 
 const area: AreaLight = {
   id: 'L-01',
@@ -95,9 +107,16 @@ describe('照明圖形', () => {
   });
 
   it('鎖定軸向時只沿該軸移動', () => {
-    expect(alongAxis(30, 40, undefined)).toEqual([30, 40]);
-    expect(alongAxis(30, 40, 'x')).toEqual([30, 0]);
-    expect(alongAxis(30, 40, 'y')).toEqual([0, 40]);
+    const drag = {
+      operation: 'move',
+      typed: '',
+      center: { x: 0, y: 0 },
+      from: { x: 0, y: 0 },
+      at: { x: 30, y: 40 },
+    } as const;
+    expect(amountOf(drag)).toEqual([30, -40]);
+    expect(amountOf({ ...drag, axis: 'x' })).toEqual([30, 0]);
+    expect(amountOf({ ...drag, axis: 'y' })).toEqual([0, -40]);
   });
 
   it('可插入與刪除角點，輪廓至少保留三個角點', () => {
@@ -610,4 +629,28 @@ describe('調光的寫入值與亮度百分比', () => {
     expect(rawToPercent(dimmer, -5)).toBe(0);
     expect(rawToPercent({ ...dimmer, max: 0 }, 5)).toBe(0);
   });
+});
+
+it('框選碰到區域即選取，整個框在挖空範圍內時不選取', () => {
+  const box = (left: number, top: number) => ({
+    left,
+    top,
+    right: left + 10,
+    bottom: top + 10,
+  });
+  const square = (from: number, to: number) => [
+    { x: from, y: from },
+    { x: to, y: from },
+    { x: to, y: to },
+    { x: from, y: to },
+  ];
+  const ring: AreaLight = {
+    ...area,
+    points: square(100, 300),
+    holes: [square(150, 250)],
+  };
+  expect(lightTouches(ring, box(110, 110))).toBe(true);
+  expect(lightTouches(ring, box(195, 195))).toBe(false);
+  expect(lightTouches(ring, box(145, 200))).toBe(true);
+  expect(lightTouches(ring, box(80, 80))).toBe(false);
 });

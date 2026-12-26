@@ -11,10 +11,10 @@ import {
   lightingSwitches,
   newLight,
   planSize,
-  replaceLights,
   scaleLights,
   type Light,
 } from '../model/lighting';
+import { replaceLights } from '../model/light-selection';
 import { loadLights, saveLights } from '../api/lighting-store';
 import { saveFailure } from './light-save-failure';
 import { LightEditorPlan } from './LightEditorPlan';

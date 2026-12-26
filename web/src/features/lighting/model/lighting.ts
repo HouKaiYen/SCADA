@@ -58,23 +58,11 @@ export type PlanSize = { readonly width: number; readonly height: number };
 export const planSize: PlanSize = { width: 1515, height: 1080 };
 export const pointLightRadius = 21;
 
-const clamp = (value: number, min: number, max: number) =>
+export const clamp = (value: number, min: number, max: number) =>
   Math.round(Math.min(max, Math.max(min, value)));
 
-const inside = (
-  { x, y }: Position,
-  margin: number,
-  size: PlanSize,
-): Position => ({
-  x: clamp(x, margin, size.width - margin),
-  y: clamp(y, margin, size.height - margin),
-});
-
-const shift = (ring: Ring, dx: number, dy: number): Ring =>
-  ring.map(({ x, y }) => ({ x: x + dx, y: y + dy }));
-
 /** 外接框的中心與範圍。 */
-function bounds(ring: Ring) {
+export function bounds(ring: Ring) {
   const xs = ring.map(({ x }) => x);
   const ys = ring.map(({ y }) => y);
   const [left, right] = [Math.min(...xs), Math.max(...xs)];
@@ -88,80 +76,6 @@ function bounds(ring: Ring) {
     y: (top + bottom) / 2,
   };
 }
-
-/** 移動時不超出圖面的位移。 */
-function limitStep(ring: Ring, dx: number, dy: number, size: PlanSize) {
-  const { left, right, top, bottom } = bounds(ring);
-  return [
-    clamp(dx, -left, size.width - right),
-    clamp(dy, -top, size.height - bottom),
-  ] as const;
-}
-
-/** 移動整盞燈；區域保持形狀，不超出圖面。 */
-export function moveLight(
-  light: Light,
-  dx: number,
-  dy: number,
-  size: PlanSize,
-): Light {
-  if (light.kind === 'point')
-    return {
-      ...light,
-      ...inside({ x: light.x + dx, y: light.y + dy }, pointLightRadius, size),
-    };
-  const [stepX, stepY] = limitStep(light.points, dx, dy, size);
-  return {
-    ...light,
-    points: shift(light.points, stepX, stepY),
-    ...(light.holes && {
-      holes: light.holes.map((hole) => shift(hole, stepX, stepY)),
-    }),
-  };
-}
-
-/** 燈具佔用的範圍，以角點表示。 */
-const outline = (light: Light): Ring =>
-  light.kind === 'area'
-    ? light.points
-    : [-pointLightRadius, pointLightRadius].map((offset) => ({
-        x: light.x + offset,
-        y: light.y + offset,
-      }));
-
-/** 一起移動多個燈具：保持相對位置，任何一個都不超出圖面。 */
-export function moveLights(
-  lights: readonly Light[],
-  dx: number,
-  dy: number,
-  size: PlanSize,
-): Light[] {
-  if (!lights.length) return [];
-  const [stepX, stepY] = limitStep(lights.flatMap(outline), dx, dy, size);
-  return lights.map((light) => moveLight(light, stepX, stepY, size));
-}
-
-export type Box = {
-  readonly left: number;
-  readonly right: number;
-  readonly top: number;
-  readonly bottom: number;
-};
-
-/** 完全在框內的燈具；點燈以中心判斷。 */
-export const lightsInBox = (lights: readonly Light[], box: Box) =>
-  lights.filter((light) =>
-    (light.kind === 'area' ? light.points : [light]).every(
-      ({ x, y }) =>
-        x >= box.left && x <= box.right && y >= box.top && y <= box.bottom,
-    ),
-  );
-
-/** 以 changed 取代同編號的燈具。 */
-export const replaceLights = (
-  lights: readonly Light[],
-  changed: readonly Light[],
-) => lights.map((light) => changed.find(({ id }) => id === light.id) ?? light);
 
 /** 依圖面高度換算垂直座標。 */
 export function scaleLights(
@@ -204,12 +118,7 @@ export const edgeKeys = (
   `${ring}:${(index + 1) % ringsOf(light)[ring].length}`,
 ];
 
-const pickedPoints = (light: AreaLight, keys: readonly VertexKey[]): Ring =>
-  ringsOf(light).flatMap((points, ring) =>
-    points.filter((_, index) => keys.includes(`${ring}:${index}`)),
-  );
-
-function mapRings(
+export function mapRings(
   light: AreaLight,
   change: (points: Ring, ring: number) => Ring,
 ): AreaLight {
@@ -218,43 +127,6 @@ function mapRings(
 }
 
 export type Axis = 'x' | 'y';
-
-export const alongAxis = (
-  dx: number,
-  dy: number,
-  axis: Axis | undefined,
-): [number, number] => [axis === 'y' ? 0 : dx, axis === 'x' ? 0 : dy];
-
-/** 移動選取的角點，彼此距離不變且不超出圖面。 */
-export function moveVertices(
-  light: AreaLight,
-  keys: readonly VertexKey[],
-  dx: number,
-  dy: number,
-  size: PlanSize,
-): AreaLight {
-  const picked = pickedPoints(light, keys);
-  if (!picked.length) return light;
-  const [stepX, stepY] = limitStep(picked, dx, dy, size);
-  return mapRings(light, (points, ring) =>
-    points.map((point, index) =>
-      keys.includes(`${ring}:${index}`)
-        ? { x: point.x + stepX, y: point.y + stepY }
-        : point,
-    ),
-  );
-}
-
-/** 選取範圍的中心；沒有選取角點時為全部選取的燈具。 */
-export function selectionCenter(
-  lights: readonly Light[],
-  keys: readonly VertexKey[],
-): Position {
-  const [light] = lights;
-  const picked = light?.kind === 'area' ? pickedPoints(light, keys) : [];
-  const { x, y } = bounds(picked.length ? picked : lights.flatMap(outline));
-  return { x, y };
-}
 
 /** 角點 index 與下一個角點之間的中點。 */
 export function midpoint(points: Ring, index: number): Position {
@@ -325,16 +197,21 @@ export function labelPosition(light: Light): Position {
   return { x: outer.x, y: (outer.top + Math.max(outer.top, holeTop)) / 2 + 8 };
 }
 
+/** 尚未使用的燈具編號。 */
+export function nextLightId(existing: readonly Light[]) {
+  let number = 1;
+  const idOf = () => `L-${String(number).padStart(2, '0')}`;
+  while (existing.some(({ id }) => id === idOf())) number++;
+  return idOf();
+}
+
 export function newLight(
   kind: Light['kind'],
   switchId: string,
   existing: readonly Light[],
   size: PlanSize,
 ): Light {
-  let number = 1;
-  const idOf = () => `L-${String(number).padStart(2, '0')}`;
-  while (existing.some(({ id }) => id === idOf())) number++;
-  const id = idOf();
+  const id = nextLightId(existing);
   const x = Math.round(size.width / 2);
   const y = Math.round(size.height / 2);
   return kind === 'point'

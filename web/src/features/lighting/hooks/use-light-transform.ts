@@ -1,52 +1,65 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import type { Picks } from '../model/light-selection';
 import {
-  alongAxis,
-  moveLights,
-  moveVertices,
-  replaceLights,
-  type Axis,
-  type Light,
-  type PlanSize,
-  type Position,
-  type VertexKey,
-} from '../model/lighting';
+  applyGesture,
+  picksCenter,
+  type Operation,
+} from '../model/light-transform';
+import type { Axis, Light, PlanSize, Position } from '../model/lighting';
 
 /** 移動未超過此距離（畫面像素）視為點選 */
 export const dragThreshold = 3;
 
 export type Client = { readonly clientX: number; readonly clientY: number };
 export type Transform = {
-  /** drag：按住拖曳，放開完成；grab：按 G 後跟著指標移動，點擊完成 */
+  readonly operation: Operation;
+  /** drag：按住拖曳，放開完成；grab：由按鍵開始並跟著指標，點擊或 Enter 完成 */
   readonly kind: 'drag' | 'grab';
-  /** 移動前的全部燈具；取消時還原 */
+  /** 開始前的全部燈具；取消時還原 */
   readonly before: readonly Light[];
-  /** 移動的燈具套用位移前的形狀，新增角點時與 before 不同 */
+  /** 套用變形的起始內容，新增角點或複製時與 before 不同 */
   readonly base: readonly Light[];
-  /** 移動的角點，只用於單一區域；空白為整個燈具 */
-  readonly keys: readonly VertexKey[];
-  readonly from: Client;
+  readonly picks: Picks;
+  readonly center: Position;
+  readonly from: Position;
+  readonly at: Position;
   readonly axis?: Axis;
+  readonly typed: string;
   readonly moved: boolean;
-  /** 圖面座標的位移，尚未套用軸向 */
-  readonly offset: Position;
   /** 放開時沒有移動，視為點選 */
   readonly onClick?: () => void;
+  readonly onCancel?: () => void;
 };
 
-export function translate(
-  lights: readonly Light[],
-  keys: readonly VertexKey[],
-  dx: number,
-  dy: number,
-  size: PlanSize,
-): Light[] {
-  const [light] = lights;
-  return light?.kind === 'area' && keys.length
-    ? [moveVertices(light, keys, dx, dy, size)]
-    : moveLights(lights, dx, dy, size);
+/** 畫面像素換成圖面座標。 */
+export function planPosition(
+  svg: SVGSVGElement | null,
+  { clientX, clientY }: Client,
+): Position {
+  const matrix = svg?.getScreenCTM();
+  return matrix
+    ? { x: (clientX - matrix.e) / matrix.a, y: (clientY - matrix.f) / matrix.d }
+    : { x: 0, y: 0 };
 }
 
-/** Blender 式的移動：進行中按 X／Y 鎖定軸向，再按一次解除，Esc 或右鍵取消。 */
+const typedKeys: Partial<Record<string, string>> = {
+  Minus: '-',
+  NumpadSubtract: '-',
+  Period: '.',
+  NumpadDecimal: '.',
+};
+
+/** 變形中按下的數值鍵；以實體鍵位判斷，中文輸入法開啟時也能使用。 */
+function typeInto(typed: string, code: string): string | undefined {
+  if (code === 'Backspace') return typed.slice(0, -1);
+  const digit = /^(?:Digit|Numpad)(\d)$/.exec(code)?.[1];
+  const text = digit ?? typedKeys[code];
+  if (text === undefined) return undefined;
+  if (text === '-') return typed.startsWith('-') ? typed.slice(1) : `-${typed}`;
+  return text === '.' && typed.includes('.') ? typed : typed + text;
+}
+
+/** Blender 式的變形：進行中按 X／Y 鎖定軸向，可直接輸入數值，Esc 或右鍵取消。 */
 export function useLightTransform({
   svg,
   size,
@@ -57,9 +70,9 @@ export function useLightTransform({
   svg: RefObject<SVGSVGElement | null>;
   size: PlanSize;
   lights: readonly Light[];
-  /** 移動中與取消時的內容 */
+  /** 變形中與取消時的內容 */
   onPreview: (lights: readonly Light[]) => void;
-  /** 完成移動；before 為移動前的內容 */
+  /** 完成變形；before 為開始前的內容 */
   onMoved: (before: readonly Light[]) => void;
 }) {
   const [transform, setTransform] = useState<Transform>();
@@ -73,24 +86,16 @@ export function useLightTransform({
 
   function apply(next: Transform) {
     update(next);
-    if (next.moved)
-      onPreview(
-        replaceLights(
-          next.before,
-          translate(
-            next.base,
-            next.keys,
-            ...alongAxis(next.offset.x, next.offset.y, next.axis),
-            size,
-          ),
-        ),
-      );
+    if (!next.moved) return;
+    const changed = applyGesture(next.base, next.picks, next, size);
+    if (changed) onPreview(changed);
   }
 
   function cancel() {
     const ended = latest.current;
     update(undefined);
     if (ended?.moved) onPreview(ended.before);
+    ended?.onCancel?.();
   }
 
   function finish() {
@@ -104,18 +109,15 @@ export function useLightTransform({
   useEffect(() => {
     if (!transform) return;
     function move(event: PointerEvent) {
-      const matrix = svg.current?.getScreenCTM();
       const current = latest.current;
-      if (!current || !matrix) return;
-      const x = event.clientX - current.from.clientX;
-      const y = event.clientY - current.from.clientY;
-      const moved = current.moved || Math.hypot(x, y) >= dragThreshold;
-      if (moved)
-        apply({
-          ...current,
-          moved,
-          offset: { x: x / matrix.a, y: y / matrix.d },
-        });
+      if (!current) return;
+      const at = planPosition(svg.current, event);
+      const scale = svg.current?.getScreenCTM()?.a ?? 1;
+      const { from } = current;
+      const moved =
+        current.moved ||
+        Math.hypot(at.x - from.x, at.y - from.y) * scale >= dragThreshold;
+      if (moved) apply({ ...current, moved, at });
     }
     function up() {
       if (transform?.kind === 'drag') finish();
@@ -133,7 +135,7 @@ export function useLightTransform({
     function key(event: KeyboardEvent) {
       const current = latest.current;
       if (!current) return;
-      // 以實體鍵位判斷，中文輸入法開啟時也能使用
+      const typed = typeInto(current.typed, event.code);
       const axis =
         event.code === 'KeyX' ? 'x' : event.code === 'KeyY' ? 'y' : undefined;
       if (axis)
@@ -141,8 +143,9 @@ export function useLightTransform({
           ...current,
           axis: current.axis === axis ? undefined : axis,
         });
+      else if (typed !== undefined) apply({ ...current, typed, moved: true });
       else if (event.code === 'Escape') cancel();
-      else if (event.code === 'Enter') finish();
+      else if (event.code === 'Enter' || event.code === 'NumpadEnter') finish();
       event.preventDefault();
       event.stopPropagation();
     }
@@ -164,21 +167,33 @@ export function useLightTransform({
 
   function start(
     kind: Transform['kind'],
-    base: readonly Light[],
-    keys: readonly VertexKey[],
-    from: Client,
-    { axis, onClick }: Pick<Transform, 'axis' | 'onClick'> = {},
+    picks: Picks,
+    pointer: Client,
+    {
+      operation = 'move',
+      base = lights,
+      moved = false,
+      ...rest
+    }: Partial<
+      Pick<
+        Transform,
+        'operation' | 'base' | 'moved' | 'axis' | 'onClick' | 'onCancel'
+      >
+    > = {},
   ) {
+    const from = planPosition(svg.current, pointer);
     update({
       kind,
+      operation,
       before: lights,
       base,
-      onClick,
-      keys,
-      from: { clientX: from.clientX, clientY: from.clientY },
-      axis,
-      moved: false,
-      offset: { x: 0, y: 0 },
+      picks,
+      center: picksCenter(base, picks),
+      from,
+      at: from,
+      typed: '',
+      moved,
+      ...rest,
     });
   }
 

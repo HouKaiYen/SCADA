@@ -30,6 +30,15 @@
   cursor: grab;
   touch-action: none;
 }
+.lighting-plan[data-armed],
+.lighting-plan[data-armed] * {
+  cursor: crosshair;
+}
+/* 編輯模式中不在編輯範圍的燈具 */
+.light-editable[data-inactive] {
+  opacity: 0.4;
+  pointer-events: none;
+}
 .light-editable:focus {
   outline: none;
 }
@@ -55,6 +64,19 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-850);
   font-variant-numeric: tabular-nums;
+}
+/* 快捷鍵說明與移動狀態疊在同一格，切換時高度不變 */
+.light-canvas__hints {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.light-canvas__hints > p {
+  grid-area: 1 / 1;
+  align-content: start;
+}
+.light-canvas__hints > [data-hidden='true'] {
+  visibility: hidden;
 }
 .light-canvas kbd {
   padding: 1px 5px;
@@ -179,14 +201,15 @@
 .light-editor__side :is(p, small) {
   color: var(--color-text-muted);
 }
-.light-editable[data-selected='true'] :is(polygon, circle) {
+.light-editable[data-highlighted='true'] :is(polygon, circle) {
+  fill: var(--color-blue-363);
   stroke: var(--color-blue-622);
   stroke-width: 8px;
   stroke-dasharray: none;
 }
-.light-editable[data-highlighted='true'] :is(polygon, circle) {
-  fill: var(--color-blue-363);
-  stroke: var(--color-blue-622);
+/* 選取的燈具用橘框，與同一開關的藍框區分 */
+.light-editable[data-selected='true'] :is(polygon, circle) {
+  stroke: var(--color-orange-478);
   stroke-width: 8px;
   stroke-dasharray: none;
 }

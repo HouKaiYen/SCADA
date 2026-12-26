@@ -1,68 +1,143 @@
 import { SegmentedTabs } from '@/shared/ui';
 import type { Transform } from '../hooks/use-light-transform';
-import { editModes, type EditMode } from '../model/edit-mode';
-import { alongAxis } from '../model/lighting';
+import { editModes, type EditorMode } from '../model/edit-mode';
+import { amountOf } from '../model/light-transform';
 
-const shortcuts = [
-  ['拖曳空白處', '框選'],
-  ['Shift', '多選'],
+type Hints = readonly (readonly [key: string, label: string])[];
+
+const common: Hints = [
+  ['B／拖曳', '框選'],
+  ['Shift', '加選'],
+  ['Ctrl', '減選'],
   ['A', '全選'],
   ['G', '移動'],
-  ['X／Y', '鎖定軸向'],
-  ['Delete', '刪除'],
+  ['R', '旋轉'],
+  ['S', '縮放'],
+];
+const objectHints: Hints = [
+  ['Tab', '編輯形狀'],
+  ...common,
+  ['Shift+D', '複製'],
+  ['X', '刪除'],
   ['Ctrl+Z', '復原'],
-  ['Ctrl+Y', '重做'],
-] as const;
+];
+const editHints: Hints = [
+  ['Tab', '回到物件'],
+  ...common,
+  ['X', '刪除'],
+  ['Ctrl+Z', '復原'],
+];
 
-/** 編輯模式與快捷鍵說明；移動中改顯示位移。 */
+const modeOptions = [
+  { value: 'object' as EditorMode, label: '物件' },
+  ...editModes.map(({ mode, label, key }) => ({
+    value: mode as EditorMode,
+    label: (
+      <>
+        {label} <kbd>{key}</kbd>
+      </>
+    ),
+  })),
+];
+
+const labels = { move: '移動', rotate: '旋轉', scale: '縮放' } as const;
+
+function amountText(transform: Transform) {
+  const [first, second] = amountOf(transform);
+  if (transform.operation === 'rotate') return `${Math.round(first)}°`;
+  if (transform.operation === 'scale')
+    return first === second
+      ? `${first.toFixed(2)} 倍`
+      : `X ${first.toFixed(2)}、Y ${second.toFixed(2)} 倍`;
+  return `X ${Math.round(first)}、Y ${Math.round(second)}`;
+}
+
+/** 目前狀態；沒有進行中的操作時為空值。 */
+function Status({
+  transform,
+  armed,
+}: {
+  transform?: Transform;
+  armed: boolean;
+}) {
+  if (transform && (transform.moved || transform.kind === 'grab')) {
+    const { operation, axis, typed } = transform;
+    return (
+      <>
+        <strong>
+          {axis
+            ? `沿 ${axis.toUpperCase()} 軸${labels[operation]}`
+            : `${labels[operation]}中`}
+          ：{amountText(transform)}
+        </strong>
+        {typed && <span>輸入 {typed}</span>}
+        {operation !== 'rotate' && (
+          <span>
+            <kbd>X</kbd>／<kbd>Y</kbd> 鎖定軸向
+          </span>
+        )}
+        <span>可輸入數值</span>
+        <span>
+          <kbd>Enter</kbd> 完成
+        </span>
+        <span>
+          <kbd>Esc</kbd>／右鍵 取消
+        </span>
+      </>
+    );
+  }
+  if (armed)
+    return (
+      <>
+        <strong>框選：在圖面上拖曳範圍</strong>
+        <span>
+          <kbd>Esc</kbd>／右鍵 取消
+        </span>
+      </>
+    );
+  return null;
+}
+
+/** 模式切換與快捷鍵說明；各種說明疊在同一格並保留位置，切換時圖面不跳動。 */
 export function LightCanvasToolbar({
   mode,
   onModeChange,
   transform,
+  armed,
 }: {
-  mode: EditMode;
-  onModeChange: (mode: EditMode) => void;
+  mode: EditorMode;
+  onModeChange: (mode: EditorMode) => void;
   transform?: Transform;
+  armed: boolean;
 }) {
-  const [dx, dy] = transform
-    ? alongAxis(transform.offset.x, transform.offset.y, transform.axis)
-    : [0, 0];
+  const busy =
+    armed ||
+    (transform !== undefined && (transform.moved || transform.kind === 'grab'));
+  const hints = (items: Hints, shown: boolean) => (
+    <p data-hidden={!shown} aria-hidden={!shown}>
+      {items.map(([key, label]) => (
+        <span key={key}>
+          <kbd>{key}</kbd> {label}
+        </span>
+      ))}
+    </p>
+  );
 
   return (
     <div className="light-canvas__toolbar">
       <SegmentedTabs
         label="編輯模式"
-        options={editModes.map(({ mode: value, label }, index) => ({
-          value,
-          label: (
-            <>
-              {label} <kbd>{index + 1}</kbd>
-            </>
-          ),
-        }))}
+        options={modeOptions}
         value={mode}
         onChange={onModeChange}
       />
-      <p aria-live="polite">
-        {transform && (transform.moved || transform.kind === 'grab') ? (
-          <>
-            <strong>
-              {transform.axis
-                ? `沿 ${transform.axis.toUpperCase()} 軸移動`
-                : '移動中'}
-              ：X {Math.round(dx)}、Y {Math.round(-dy)}
-            </strong>
-            <span>X／Y 鎖定軸向</span>
-            <span>Esc 取消</span>
-          </>
-        ) : (
-          shortcuts.map(([key, label]) => (
-            <span key={key}>
-              <kbd>{key}</kbd> {label}
-            </span>
-          ))
-        )}
-      </p>
+      <div className="light-canvas__hints">
+        {hints(objectHints, !busy && mode === 'object')}
+        {hints(editHints, !busy && mode !== 'object')}
+        <p aria-live="polite">
+          <Status transform={transform} armed={armed} />
+        </p>
+      </div>
     </div>
   );
 }
