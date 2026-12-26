@@ -62,3 +62,6 @@
   justify-content: flex-end;
   gap: var(--space-8);
 }
+.dialog__actions .primary {
+  margin-top: 0;
+}
