@@ -13,7 +13,10 @@ import { Switch, Toast } from '@/shared/ui';
 
 type Place = { subsystemId: string; pageId: string };
 
+/** 開關型按鍵的狀態可能由他人或連動改變，有按鍵時照這個間隔更新 */
 const refreshInterval = 3000;
+/** 本頁沒有按鍵時只需偶爾確認有沒有新增 */
+const idleInterval = 30_000;
 
 /**
  * 圖控上的虛擬按鍵：本頁專屬的排前面，子系統共用的接在後面。
@@ -43,16 +46,20 @@ function ButtonBar({
   canControl,
 }: Place & { canControl: boolean }) {
   const client = useQueryClient();
+  const onPage = (button: VirtualButton) =>
+    shownOn(button, subsystemId, pageId);
   const buttons =
-    useQuery({ ...buttonsQuery, refetchInterval: refreshInterval }).data ?? [];
+    useQuery({
+      ...buttonsQuery,
+      refetchInterval: ({ state }) =>
+        state.data && !state.data.some(onPage) ? idleInterval : refreshInterval,
+    }).data ?? [];
   const press = useMutation({
     mutationFn: (button: VirtualButton) => pressButton(button.id),
     onSettled: () =>
       client.invalidateQueries({ queryKey: buttonsQuery.queryKey }),
   });
-  const shown = buttons.filter((button) =>
-    shownOn(button, subsystemId, pageId),
-  );
+  const shown = buttons.filter(onPage);
   if (shown.length === 0) return null;
   const own = shown.filter(({ placement }) => placement.scope === 'page');
   const shared = shown.filter(

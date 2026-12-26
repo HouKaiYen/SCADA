@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -14,6 +15,7 @@ import { VirtualButtonBar } from './VirtualButtonBar';
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -210,4 +212,26 @@ it('沒有控制權時開關看得到狀態但不能切換', async () => {
     name: '空調連動開關',
   });
   expect(item.disabled).toBe(true);
+});
+
+it('本頁有按鍵時每 3 秒更新狀態；沒有按鍵時放慢，新增後仍會出現', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const shown = [button('b1', '全棟全關')];
+  const request = open({ canControl: true }, shown);
+  const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  await find();
+  await pass(6_500);
+  expect(request.mock.calls.length).toBeGreaterThanOrEqual(3);
+
+  // 只剩其他子系統的按鍵，本頁沒有可顯示的
+  shown.splice(0, 1, button('b2', '其他', { subsystemId: 'hvac' }));
+  await pass(3_500);
+  expect(screen.queryByRole('group')).toBeNull();
+  const before = request.mock.calls.length;
+  await pass(20_000);
+  expect(request.mock.calls.length).toBe(before);
+
+  shown.push(button('b3', '新按鍵'));
+  await pass(15_000);
+  expect(await find(/新按鍵/)).toBeTruthy();
 });
