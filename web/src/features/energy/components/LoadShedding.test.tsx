@@ -99,6 +99,8 @@ const state = {
 const writes: { method: string; body: unknown }[] = [];
 const server = setupServer();
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+// 圖表展開時才下載；先載入一次，結果不受主機忙碌影響
+beforeAll(async () => void (await import('./DemandTrend')), 30_000);
 afterEach(() => {
   cleanup();
   writes.length = 0;

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import {
   Link,
   Navigate,
@@ -28,10 +28,26 @@ import { EquipmentGate } from '@/features/equipment';
 import { SiteConfigGate, siteQuery } from '@/features/site';
 import { LoadError, LoadingBlock } from '@/shared/ui';
 import { queryClient, realtime } from './app-clients';
-import { EquipmentIconGallery } from './pages/gallery/EquipmentIconGallery';
+import { lazyPage } from './lazy-page';
 import { pageTitle, type PageHandle } from './page-title';
 import { routeAccess } from './route-table';
 import { WorkspaceLayout } from './WorkspaceLayout';
+
+const EquipmentIconGallery = lazyPage(
+  async () =>
+    (await import('./pages/gallery/EquipmentIconGallery')).EquipmentIconGallery,
+);
+
+/** 頁面程式下載期間佔住內容區；換頁時沿用原畫面，下載完才切換 */
+const pageLoading = <LoadingBlock what="頁面" minHeight={240} />;
+
+function PageOutlet() {
+  return (
+    <Suspense fallback={pageLoading}>
+      <Outlet />
+    </Suspense>
+  );
+}
 
 /** 未登入時的圖例頁 */
 function PublicIcons() {
@@ -41,7 +57,9 @@ function PublicIcons() {
         <Link to="/login">登入 SCADA</Link>
       </p>
       <h1>設備與狀態圖例</h1>
-      <EquipmentIconGallery />
+      <Suspense fallback={pageLoading}>
+        <EquipmentIconGallery />
+      </Suspense>
     </main>
   );
 }
@@ -184,11 +202,11 @@ export function Workspace() {
             {signedIn.canEngineer ? (
               <CommunicationGate passive={signedIn.viewOnly}>
                 <EquipmentGate passive={signedIn.viewOnly}>
-                  <Outlet />
+                  <PageOutlet />
                 </EquipmentGate>
               </CommunicationGate>
             ) : (
-              <Outlet />
+              <PageOutlet />
             )}
           </SiteConfigGate>
         )}

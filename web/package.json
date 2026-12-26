@@ -2,6 +2,11 @@
   "name": "scada-web",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "**/*.css",
+    "./src/main.tsx",
+    "./src/app/component-styles.ts"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build --outDir ../src/Scada.Server/wwwroot --emptyOutDir",

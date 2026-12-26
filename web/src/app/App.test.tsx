@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import {
   cleanup,
+  configure,
   fireEvent,
   render,
   screen,
@@ -61,6 +62,8 @@ const server = setupServer(
 );
 // 第一次載入整個應用程式的轉譯較久
 vi.setConfig({ testTimeout: 30_000 });
+// 頁面開啟時才下載，第一次開啟較久
+configure({ asyncUtilTimeout: 15_000 });
 beforeAll(() => server.listen());
 afterEach(() => {
   cleanup();

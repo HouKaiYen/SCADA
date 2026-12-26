@@ -1,4 +1,6 @@
 import '@/shared/styles/common.css';
+import './component-styles';
+import { Suspense } from 'react';
 import {
   QueryClientProvider,
   useQuery,
@@ -23,7 +25,7 @@ import {
 } from '@/features/auth';
 import { loginUrl, onUnauthorized } from '@/shared/api';
 import { loginRealtime, queryClient } from './app-clients';
-import { Workspace } from './Workspace';
+import { lazyPage } from './lazy-page';
 import { LoadingBlock } from '@/shared/ui';
 import { PublicEntry } from './pages/login/PublicEntry';
 import { appRoutes } from './app-routes';
@@ -32,6 +34,8 @@ import { redirectTarget } from './route-table';
 import '@/shared/styles/tokens.css';
 import '@/shared/styles/base.css';
 import './layout.css';
+
+const Workspace = lazyPage(async () => (await import('./Workspace')).Workspace);
 
 /** 登入後的預設頁：可進工程區者到工程區，其餘到監控總覽。 */
 const homeOf = (session: Session | null) =>
@@ -129,7 +133,11 @@ const router = createBrowserRouter(
     entry: <Entry />,
     login: <Login />,
     'change-password': <ChangePassword />,
-    workspace: <Workspace />,
+    workspace: (
+      <Suspense fallback={<LoadingBlock what="登入資訊" minHeight={240} />}>
+        <Workspace />
+      </Suspense>
+    ),
   }),
 );
 

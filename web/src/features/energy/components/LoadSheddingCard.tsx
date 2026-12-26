@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { canViewSubsystem, grantsQuery, sessionQuery } from '@/features/auth';
 import { saveFailure } from '@/shared/api';
 import { confirmAction, LoadError, LoadingBlock } from '@/shared/ui';
@@ -10,10 +10,27 @@ import {
   type DemandSettings,
   type DemandState,
 } from '../api/demand-shedding';
-import { DemandTrend } from './DemandTrend';
 import { Events, Stages } from './SheddingDetails';
 import { kw } from './shedding-format';
 import './load-shedding-card.css';
+
+function TrendLoadFailed() {
+  return (
+    <LoadError
+      what="需量趨勢圖"
+      error={new Error('系統可能已更新，或目前連不上伺服器。')}
+      onRetry={() => window.location.reload()}
+    />
+  );
+}
+
+/** 展開卡片才下載圖表程式，監控總覽不必先載入 */
+const DemandTrend = lazy(() =>
+  import('./DemandTrend').then(
+    (module) => ({ default: module.DemandTrend }),
+    () => ({ default: TrendLoadFailed }),
+  ),
+);
 
 /**
  * 監控總覽與電表頁的需量卸載卡片：契約容量、目前需量與使用率、
@@ -202,7 +219,9 @@ function Card({
             />
           </div>
 
-          <DemandTrend settings={settings} events={state.events} />
+          <Suspense fallback={<LoadingBlock what="需量趨勢" minHeight={260} />}>
+            <DemandTrend settings={settings} events={state.events} />
+          </Suspense>
 
           <div className="shedding-card__body">
             <Stages settings={settings} state={state} />
