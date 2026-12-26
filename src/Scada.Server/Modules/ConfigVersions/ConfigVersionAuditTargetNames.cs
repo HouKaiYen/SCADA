@@ -14,6 +14,8 @@ internal sealed class ConfigVersionAuditTargetNames(ScadaDbContext database) : I
     {
         Guid[] wanted = [.. ids];
         return await database.Set<ConfigVersion>().AsNoTracking().Where(item => wanted.Contains(item.Id))
+            // 不讀版本內容（整份設定），只取名稱
+            .Select(item => new { item.Id, item.Name })
             .ToDictionaryAsync(item => item.Id, item => item.Name, token);
     }
 }

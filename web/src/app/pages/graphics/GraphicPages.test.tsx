@@ -37,8 +37,10 @@ const server = setupServer(
       { id: 'ahu', name: 'AHU', subsystemId: 'hvac', pageId: 'b', revision: 1 },
     ]),
   ),
-  http.get('*/api/equipment/ahu/points', () =>
-    HttpResponse.json({ revision: 1, points: [temperature] }),
+  http.get('*/api/equipment/points', () =>
+    HttpResponse.json([
+      { equipmentId: 'ahu', revision: 1, points: [temperature] },
+    ]),
   ),
   http.get('*/api/screens/:screen/snapshot', () => {
     snapshotReads++;

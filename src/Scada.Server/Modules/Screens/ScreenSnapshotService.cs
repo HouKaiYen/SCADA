@@ -27,12 +27,8 @@ internal sealed class ScreenSnapshotService(ScadaDbContext database, EquipmentPo
             .Where(item => equipmentIds.Contains(item.Id))
             .OrderBy(item => item.Name).ThenBy(item => item.Id).ToListAsync(token);
 
-        List<object> equipment = [];
-        foreach (EquipmentItem item in items)
-        {
-            equipment.Add(await equipmentPoints.MonitoringViewAsync(item,
-                content.Equipment.Contains(item.Id) ? null : content.Points[item.Id], token));
-        }
+        object[] equipment = await equipmentPoints.MonitoringViewsAsync([.. items.Select(item =>
+            (item, content.Equipment.Contains(item.Id) ? null : content.Points[item.Id]))], token);
 
         IQueryable<PointSample> samples = LatestSamples.Of(database, pointIds);
         List<SampleRow> readings = await database.Set<Point>().AsNoTracking().Where(point => pointIds.Contains(point.Id))

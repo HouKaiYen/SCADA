@@ -94,38 +94,39 @@ describe('loadEquipmentState', () => {
           },
         ]),
       ),
-      http.get(base + '/api/equipment/e1/points', () =>
-        HttpResponse.json({
-          equipmentId: 'e1',
-          revision: 4,
-          runPointId: 'p1',
-          cardRows: [['p1']],
-          points: [
-            {
-              id: 'p1',
-              name: '運轉',
-              addressId: 'a1',
-              decode: { mode: 'direct', invert: false },
-              offText: '停止',
-              onText: '運轉',
-              unit: '',
-              writable: true,
-              states: [],
-              alarm: null,
-            },
-          ],
-        }),
+      // 一次讀完全部設備的點位，不逐台請求
+      http.get(base + '/api/equipment/points', () =>
+        HttpResponse.json([
+          {
+            equipmentId: 'e1',
+            revision: 4,
+            runPointId: 'p1',
+            cardRows: [['p1']],
+            points: [
+              {
+                id: 'p1',
+                name: '運轉',
+                addressId: 'a1',
+                decode: { mode: 'direct', invert: false },
+                offText: '停止',
+                onText: '運轉',
+                unit: '',
+                writable: true,
+                states: [],
+                alarm: null,
+              },
+            ],
+          },
+          {
+            equipmentId: 'e2',
+            revision: 0,
+            runPointId: null,
+            cardRows: [],
+            points: [],
+          },
+        ]),
       ),
       http.get(base + '/api/meters', () => HttpResponse.json([])),
-      http.get(base + '/api/equipment/e2/points', () =>
-        HttpResponse.json({
-          equipmentId: 'e2',
-          revision: 0,
-          runPointId: null,
-          cardRows: [],
-          points: [],
-        }),
-      ),
     );
     const state = await loadEquipmentState(client);
     expect(state.revisions).toEqual({ e1: 4, e2: 0 });
@@ -331,14 +332,17 @@ describe('另外出現的平面圖頁（placements）', () => {
           },
         ]),
       ),
-      http.get(base + '/api/equipment/e1/points', () =>
-        HttpResponse.json({
-          revision: 1,
-          points: [
-            { id: 'p1', name: '故障', decode: {}, placements: [at] },
-            { id: 'p2', name: '運轉', decode: {}, placements: [] },
-          ],
-        }),
+      http.get(base + '/api/equipment/points', () =>
+        HttpResponse.json([
+          {
+            equipmentId: 'e1',
+            revision: 1,
+            points: [
+              { id: 'p1', name: '故障', decode: {}, placements: [at] },
+              { id: 'p2', name: '運轉', decode: {}, placements: [] },
+            ],
+          },
+        ]),
       ),
     );
     const state = await loadEquipmentState(client);

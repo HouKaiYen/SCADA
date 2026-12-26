@@ -228,8 +228,10 @@ describe('紀錄頁', () => {
 describe('最近開關紀錄', () => {
   it('只列出成功的連動啟停與總開關操作', async () => {
     server.use(
-      http.get(at('/api/operation-log'), () =>
-        HttpResponse.json({
+      http.get(at('/api/operation-log'), ({ request }) => {
+        // 由伺服器篩選動作與結果，不必翻完全部紀錄
+        const query = new URL(request.url).searchParams;
+        return HttpResponse.json({
           items: [
             operation({
               id: '1',
@@ -249,10 +251,14 @@ describe('最近開關紀錄', () => {
               action: 'control.interlock-pause-all',
               result: 'failed',
             }),
-          ],
+          ].filter(
+            ({ action, result }) =>
+              query.getAll('action').includes(action) &&
+              query.get('result') === result,
+          ),
           next: null,
-        }),
-      ),
+        });
+      }),
     );
     render(
       <QueryClientProvider client={createQueryClient()}>

@@ -22,8 +22,8 @@ const server = setupServer(
   http.get('*/api/equipment', () =>
     HttpResponse.json([{ ...meter, revision: 1 }]),
   ),
-  http.get('*/api/equipment/w/points', () =>
-    HttpResponse.json({ revision: 1, points: [point] }),
+  http.get('*/api/equipment/points', () =>
+    HttpResponse.json([{ equipmentId: 'w', revision: 1, points: [point] }]),
   ),
   http.get('*/api/meters', () =>
     HttpResponse.json([
@@ -93,9 +93,6 @@ it('用箭頭或拖曳調整卡片順序並儲存', async () => {
         { ...meter, revision: 1 },
         { ...second, revision: 1 },
       ]),
-    ),
-    http.get('*/api/equipment/w2/points', () =>
-      HttpResponse.json({ revision: 1, points: [] }),
     ),
     http.get('*/api/meters', () =>
       HttpResponse.json(

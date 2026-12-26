@@ -30,6 +30,10 @@ internal sealed class EquipmentControlAuditConfiguration : IEntityTypeConfigurat
         // 依對象查最近紀錄
         entry.HasIndex(item => new { item.PointId, item.TargetKind, item.AcceptedAt }).IsDescending(false, false, true);
         entry.HasIndex(item => item.ScheduleId);
+        // 操作紀錄與稽核依時間由新到舊分頁
+        entry.HasIndex(item => new { item.AcceptedAt, item.Id });
+        // 控制衝突只看被覆蓋的指令
+        entry.HasIndex(item => item.OverriddenById).HasFilter("\"OverriddenById\" IS NOT NULL");
         entry.ToTable(table =>
         {
             table.HasComment("設備控制紀錄：每個受理的控制指令一筆");

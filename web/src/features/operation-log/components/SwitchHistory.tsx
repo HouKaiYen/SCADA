@@ -22,16 +22,11 @@ const timeText = (iso: string) =>
 export function SwitchHistory() {
   const list = useQuery({
     queryKey: ['operation-log', 'interlock-switches'],
-    // 規則與總開關的對象名稱都含「連動」
-    queryFn: () => loadOperations({ source: 'manual', text: '連動' }),
+    queryFn: () =>
+      loadOperations({ actions: switchActions, result: 'success' }),
     refetchInterval: 15_000,
   });
-  const records = (list.data?.items ?? [])
-    .filter(
-      ({ action, result }) =>
-        switchActions.includes(action) && result === 'success',
-    )
-    .slice(0, 10);
+  const records = (list.data?.items ?? []).slice(0, 10);
   return (
     <details className="automation__toggles" open={records.length > 0}>
       <summary>最近開關紀錄（{records.length}）</summary>

@@ -36,6 +36,7 @@ const server = setupServer(
     }),
   ),
   http.get('*/api/equipment', () => HttpResponse.json([])),
+  http.get('*/api/equipment/points', () => HttpResponse.json([])),
   http.get('*/api/screens/:screen/snapshot', ({ params }) =>
     HttpResponse.json({
       screen: params.screen,

@@ -115,6 +115,8 @@ export type RecordFilter = {
   readonly subsystem?: string;
   /** 設備識別碼 */
   readonly equipment?: string;
+  /** 只列這些動作 */
+  readonly actions?: readonly string[];
 };
 
 export const pageSize = 50;
@@ -130,6 +132,7 @@ export function operationQuery(
     ...(filter.result && { result: filter.result }),
     ...(filter.subsystem && { subsystem: filter.subsystem }),
     ...(filter.equipment && { equipment: filter.equipment }),
+    ...(filter.actions && { action: [...filter.actions] }),
     ...(text && { text }),
     ...(filter.from && { from: dayStart(filter.from) }),
     ...(filter.to && { to: dayStart(filter.to, 1) }),

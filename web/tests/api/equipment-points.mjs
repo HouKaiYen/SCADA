@@ -500,6 +500,21 @@ async function verifyPointPublishing(
     await send('GET', '/api/equipment?subsystem=hvac')
   ).json();
   assert.equal(listed.find((item) => item.id === ahu).pointCount, 6);
+  // 一次讀完全部設備，每台內容與單獨讀取相同
+  const everything = await (await send('GET', '/api/equipment/points')).json();
+  const everyEquipment = await (await send('GET', '/api/equipment')).json();
+  assert.deepEqual(
+    everything.map((item) => item.equipmentId).sort(),
+    everyEquipment.map((item) => item.id).sort(),
+  );
+  assert.deepEqual(
+    everything.find((item) => item.equipmentId === ahu),
+    await (await send('GET', path)).json(),
+  );
+  assert.equal(
+    (await send('GET', '/api/equipment/points', undefined, '')).status,
+    401,
+  );
   console.log(
     'PASS: equipment-points / publish cross-module points, register bits and multiplier source activation',
   );

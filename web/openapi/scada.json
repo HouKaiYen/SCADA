@@ -2981,6 +2981,18 @@
         }
       }
     },
+    "/api/equipment/points": {
+      "get": {
+        "tags": [
+          "EquipmentPoint"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/equipment/{id}": {
       "put": {
         "tags": [
@@ -3937,6 +3949,16 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           },
           {

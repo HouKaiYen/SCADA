@@ -16,7 +16,7 @@ namespace Scada.Server.Modules.Equipment;
 
 /// <summary>設備點位的讀取與整批發布。</summary>
 internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPointStore store,
-    EquipmentPlacementService placements, AlarmRuleRemoval removal, PointQuota quota)
+    EquipmentContentReader contents, EquipmentPlacementService placements, AlarmRuleRemoval removal, PointQuota quota)
 {
     private const int MaxPoints = 500;
     private const int DisplayOrderShift = 1_000_000;
@@ -163,81 +163,69 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
     {
         var item = await database.Set<EquipmentItem>().AsNoTracking().Where(entry => entry.Id == equipmentId)
             .Select(entry => new { entry.Revision, entry.RunPointId }).SingleOrDefaultAsync(token);
-        return item is null ? null : new PublishInput(item.Revision, item.RunPointId, await CardRowsAsync(equipmentId, token),
-            [.. await ReadPointsAsync(equipmentId, token)], await LightingAsync(equipmentId, token));
-    }
-
-    private async Task<Guid[][]> CardRowsAsync(Guid equipmentId, CancellationToken token, Guid[]? only = null)
-    {
-        List<EquipmentCardCell> cells = await database.Set<EquipmentCardCell>().AsNoTracking()
-            .Where(cell => cell.EquipmentId == equipmentId && (only == null || only.Contains(cell.PointId))).ToListAsync(token);
-        return [.. cells.GroupBy(cell => cell.RowIndex).OrderBy(row => row.Key)
-            .Select(row => row.OrderBy(cell => cell.ColumnIndex).Select(cell => cell.PointId).ToArray())];
-    }
-
-    private async Task<object> ViewAsync(EquipmentItem item, CancellationToken token)
-    {
-        int revision = await database.Set<EquipmentItem>().AsNoTracking().Where(entry => entry.Id == item.Id)
-            .Select(entry => entry.Revision).SingleAsync(token);
-        Guid? runPointId = await database.Set<EquipmentItem>().AsNoTracking().Where(entry => entry.Id == item.Id)
-            .Select(entry => entry.RunPointId).SingleAsync(token);
-        List<PointInput> points = await ReadPointsAsync(item.Id, token);
-        ILookup<Guid, PagePlacement> placed = await placements.OfPointsAsync([.. points.Select(point => point.Id!.Value)], token);
-        return new
-        {
-            equipmentId = item.Id,
-            revision,
-            runPointId,
-            cardRows = await CardRowsAsync(item.Id, token),
-            lighting = await LightingAsync(item.Id, token),
-            points = points.Select(point => point with { Placements = [.. placed[point.Id!.Value]] })
-        };
-    }
-
-    /// <summary>照明功能格的內容；沒有設定（沒有資料列）為 null。</summary>
-    private async Task<LightingInput?> LightingAsync(Guid equipmentId, CancellationToken token)
-    {
-        EquipmentLighting? row = await database.Set<EquipmentLighting>().AsNoTracking()
-            .SingleOrDefaultAsync(entry => entry.EquipmentId == equipmentId, token);
-        if (row is null)
+        if (item is null)
         {
             return null;
         }
+        EquipmentContent content = await contents.ReadAsync(equipmentId, token);
+        return new PublishInput(item.Revision, item.RunPointId, content.CardRows, [.. content.Points], content.Lighting);
+    }
 
-        List<DimmerStep> steps = await database.Set<DimmerStep>().AsNoTracking()
-            .Where(step => step.EquipmentId == equipmentId).OrderBy(step => step.StepOrder).ToListAsync(token);
-        List<ColorTempStep> colorTempSteps = await database.Set<ColorTempStep>().AsNoTracking()
-            .Where(step => step.EquipmentId == equipmentId).OrderBy(step => step.StepOrder).ToListAsync(token);
-        return new LightingInput(row.SwitchPointId,
-            row.DimmerMode is null ? null : new DimmerInput(row.DimmerMode, row.DimmerPointId, row.DimmerMin, row.DimmerMax,
-                [.. steps.Select(step => new DimmerStepInput(step.Name, step.Value))]),
-            row.ColorTempMode is null ? null : new ColorTempInput(row.ColorTempMode, row.ColorTempPointId, row.ColorTempMin,
-                row.ColorTempMax, row.ColorTempKelvinMin, row.ColorTempKelvinMax,
-                [.. colorTempSteps.Select(step => new ColorTempStepInput(step.Name, step.Value, step.Kelvin))]));
+    /// <summary>全部設備的點位內容；工程畫面一次讀完，不必每台設備各發一次請求。</summary>
+    public async Task<OperationResult> ListAsync(CancellationToken token) => OperationResult.Completed(
+        await ViewsAsync(await database.Set<EquipmentItem>().AsNoTracking().OrderBy(item => item.Id).ToListAsync(token), token));
+
+    private async Task<object> ViewAsync(EquipmentItem item, CancellationToken token) =>
+        (await ViewsAsync([await database.Set<EquipmentItem>().AsNoTracking().SingleAsync(entry => entry.Id == item.Id, token)],
+            token))[0];
+
+    private async Task<object[]> ViewsAsync(List<EquipmentItem> items, CancellationToken token)
+    {
+        IReadOnlyDictionary<Guid, EquipmentContent> all = await contents.ReadAsync([.. items.Select(item => item.Id)], token);
+        ILookup<Guid, PagePlacement> placed = await placements.OfPointsAsync(
+            [.. all.Values.SelectMany(content => content.Points).Select(point => point.Id!.Value)], token);
+        return [.. items.Select(item => new
+        {
+            equipmentId = item.Id,
+            revision = item.Revision,
+            runPointId = item.RunPointId,
+            cardRows = all[item.Id].CardRows,
+            lighting = all[item.Id].Lighting,
+            points = all[item.Id].Points.Select(point => point with { Placements = [.. placed[point.Id!.Value]] })
+        })];
     }
 
     /// <summary>
     /// 監控畫面使用的設備內容：與設定畫面相同的點位與解碼設定，但不含通訊位址與位址來源，操作員不需要也不該看到。
     /// </summary>
-    /// <param name="only">有值時只帶這些點位（單獨放到其他頁面的點位）。</param>
-    internal async Task<object> MonitoringViewAsync(EquipmentItem item, Guid[]? only, CancellationToken token)
+    /// <param name="items">設備與要帶的點位；點位為 null 時帶全部，有值時只帶這些（單獨放到其他頁面的點位）。</param>
+    internal async Task<object[]> MonitoringViewsAsync(IReadOnlyList<(EquipmentItem Item, Guid[]? Only)> items,
+        CancellationToken token)
     {
-        return new
+        Guid[] ids = [.. items.Select(entry => entry.Item.Id)];
+        IReadOnlyDictionary<Guid, EquipmentContent> all = await contents.ReadAsync(ids, token);
+        Dictionary<Guid, AlarmCameras> cameras = await AlarmCameraStore.ReadAsync(database, ids, token);
+        return [.. items.Select(entry =>
         {
-            id = item.Id,
-            name = item.Name,
-            subsystemId = item.SubsystemId,
-            pageId = item.PageId,
-            icon = item.Icon,
-            showBesidePlan = item.ShowBesidePlan,
-            alarmTarget = item.AlarmTarget,
-            alarmCameras = await AlarmCameraStore.ReadAsync(database, item.Id, token),
-            runPointId = item.RunPointId,
-            cardRows = await CardRowsAsync(item.Id, token, only),
-            lighting = await LightingAsync(item.Id, token),
-            points = (await ReadPointsAsync(item.Id, token))
-                .Where(point => only is null || only.Contains(point.Id!.Value)).Select(WithoutAddresses)
-        };
+            (EquipmentItem item, Guid[]? only) = entry;
+            EquipmentContent content = all[item.Id];
+            return new
+            {
+                id = item.Id,
+                name = item.Name,
+                subsystemId = item.SubsystemId,
+                pageId = item.PageId,
+                icon = item.Icon,
+                showBesidePlan = item.ShowBesidePlan,
+                alarmTarget = item.AlarmTarget,
+                alarmCameras = cameras.GetValueOrDefault(item.Id),
+                runPointId = item.RunPointId,
+                cardRows = only is null ? content.CardRows
+                    : [.. content.CardRows.Select(row => row.Where(only.Contains).ToArray()).Where(row => row.Length > 0)],
+                lighting = content.Lighting,
+                points = content.Points.Where(point => only is null || only.Contains(point.Id!.Value)).Select(WithoutAddresses)
+            };
+        })];
     }
 
     /// <summary>監控畫面不帶通訊位址；多位元組合改帶位元數，供畫面把組合代碼換成組合位元。</summary>
@@ -253,59 +241,11 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         }
     };
 
-    private async Task<List<PointInput>> ReadPointsAsync(Guid equipmentId, CancellationToken token)
-    {
-        List<EquipmentPoint> settings = await database.Set<EquipmentPoint>().AsNoTracking()
-            .Where(point => point.EquipmentId == equipmentId).OrderBy(point => point.DisplayOrder).ToListAsync(token);
-        Guid[] ids = [.. settings.Select(point => point.PointId)];
-        Dictionary<Guid, string> names = await database.Set<Point>().AsNoTracking().Where(point => ids.Contains(point.Id))
-            .ToDictionaryAsync(point => point.Id, point => point.Name, token);
-        Dictionary<Guid, PointDecodingRule> rules = (await database.Set<PointDecodingConfiguration>().AsNoTracking()
-                .Where(configuration => ids.Contains(configuration.PointId)).ToListAsync(token))
-            .ToDictionary(configuration => configuration.PointId, configuration => configuration.ReadRule());
-        ILookup<Guid, PointState> states = (await database.Set<PointState>().AsNoTracking()
-            .Where(state => ids.Contains(state.PointId)).OrderBy(state => state.Code).ToListAsync(token))
-            .ToLookup(state => state.PointId);
-        Dictionary<Guid, PointAlarm> alarms = await database.Set<PointAlarm>().AsNoTracking()
-            .Where(alarm => ids.Contains(alarm.PointId)).ToDictionaryAsync(alarm => alarm.PointId, token);
-        return [.. settings.Where(point => rules.ContainsKey(point.PointId)).Select(point => View(point,
-            names.GetValueOrDefault(point.PointId, ""), rules[point.PointId], states[point.PointId],
-            alarms.GetValueOrDefault(point.PointId)))];
-    }
-
-    private static PointInput View(EquipmentPoint point, string name, PointDecodingRule rule, IEnumerable<PointState> states,
-        PointAlarm? alarm) => new(
-        point.PointId, name, rule.Sources[0], DecodeOf(rule), point.Icon, point.OffText, point.OnText, point.Unit,
-        point.Writable, point.Pulse, point.FeedbackPointId, point.FeedbackTimeoutMs, point.CodeRadix,
-        point.HistoryPeriodSec is null && point.HistoryChangeBy is null ? null
-            : new HistoryInput(point.HistoryPeriodSec, point.HistoryChangeBy),
-        [.. states.Select(state => new StateInput(state.Code, state.Text, state.Level, state.Icon, state.IconState, state.IsOn))],
-        alarm is null ? null
-            : new AlarmInput(alarm.Enabled, alarm.Condition, alarm.Threshold, alarm.Text, alarm.Level, alarm.ArmingSwitch),
-        point.AlarmTarget);
-
-    private static DecodeInput DecodeOf(PointDecodingRule rule) => new(
-        rule.Mode switch
-        {
-            PointDecodingMode.Direct => "direct",
-            PointDecodingMode.Analog => "analog",
-            PointDecodingMode.RegisterBit => "registerBit",
-            PointDecodingMode.Registers => "registers",
-            PointDecodingMode.CodeMap => "codeMap",
-            PointDecodingMode.BitField => "bitField",
-            PointDecodingMode.BitCombo => "bitCombo",
-            _ => rule.Mode.ToString()
-        },
-        rule.Bit, rule.Format?.ToString().ToLowerInvariant(), rule.LowWordFirst, rule.SwapBytes, rule.DecimalPlaces,
-        rule.DecimalPlacesSource, rule.Multiplier, rule.MultiplierSource, rule.Invert,
-        BitCount: rule.BitCount, InvalidRaw: rule.InvalidRaw, MultiplierIsPower: rule.MultiplierIsPower,
-        AdditionalAddressIds: rule.Mode == PointDecodingMode.BitCombo ? [.. rule.Sources.Skip(1)] : null);
-
     private async Task<Evaluation> EvaluateAsync(Guid equipmentId, PublishInput input, CancellationToken token)
     {
         PointInput[] points = input.Points!;
         List<Problem> problems = [];
-        List<PointInput> existing = await ReadPointsAsync(equipmentId, token);
+        List<PointInput> existing = (await contents.ReadAsync(equipmentId, token)).Points;
         HashSet<Guid> existingIds = [.. existing.Select(point => point.Id!.Value)];
         HashSet<Guid> inputIds = [.. points.Where(point => point.Id is Guid id && id != Guid.Empty).Select(point => point.Id!.Value)];
 

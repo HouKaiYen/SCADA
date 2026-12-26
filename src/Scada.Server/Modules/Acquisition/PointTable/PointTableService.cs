@@ -15,7 +15,7 @@ namespace Scada.Server.Modules.Acquisition.PointTable;
 /// 有任何問題或只是預覽時整批回滾。沒有列出的設備與點位不變，也不刪除資料。
 /// </summary>
 internal sealed class PointTableService(ScadaDbContext database, EquipmentService equipment, EquipmentPointService points,
-    ModbusConfigurationService modbus, BacnetConfigurationService bacnet, ScreenPointCache screens, PointQuota quota)
+    EquipmentContentReader contents, ModbusConfigurationService modbus, BacnetConfigurationService bacnet, ScreenPointCache screens, PointQuota quota)
 {
     private const int MaxAddressBatch = 500;
 
@@ -33,12 +33,13 @@ internal sealed class PointTableService(ScadaDbContext database, EquipmentServic
     {
         PointTableDirectory directory = await PointTableDirectory.LoadAsync(database, token);
         List<string[]> rows = [[.. Columns.All]];
+        IReadOnlyDictionary<Guid, EquipmentContent> all = await contents.ReadAsync([.. directory.Equipment.Select(item => item.Id)], token);
         foreach ((string subsystemId, string subsystem) in directory.Subsystems)
         {
             foreach (EquipmentItem item in directory.Equipment.Where(item => item.SubsystemId == subsystemId)
                 .OrderBy(item => directory.Pages.FirstOrDefault(page => page.Id == item.PageId)?.SortOrder ?? -1))
             {
-                PointInput[] current = (await points.ReadForEditAsync(item.Id, token))?.Points ?? [];
+                List<PointInput> current = all[item.Id].Points;
                 foreach (PointInput point in current)
                 {
                     Dictionary<string, string> cells = PointTableMapping.Describe(point);

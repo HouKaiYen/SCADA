@@ -4,7 +4,8 @@ using Scada.Server.Database;
 namespace Scada.Server.Modules.Acquisition;
 
 /// <summary>
-/// 每個點位最新的一筆樣本，供其他查詢以 <c>SingleOrDefault(sample =&gt; sample.PointId == ...)</c> 取用。
+/// 每個點位最新的一筆樣本，供其他查詢以 <c>SingleOrDefault(sample =&gt; sample.PointId == ...)</c> 取用整筆，或以 join 連接。
+/// 不可在子查詢中只取單一欄位（Select(...).SingleOrDefault()）：每一列都會重算全部點位。
 /// 逐點位由索引取一筆；直接對樣本表寫 OrderByDescending(...).FirstOrDefault() 的子查詢會掃過全部歷史，紀錄越多越慢。
 /// </summary>
 internal static class LatestSamples

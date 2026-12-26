@@ -22,7 +22,7 @@ internal sealed class OperationLogController(OperationLogQuery log, RoleAccess a
     [AllowVisitor]
     public async Task<IResult> ListAsync([FromQuery] DateTimeOffset? from, [FromQuery] DateTimeOffset? to,
         [FromQuery] string? source, [FromQuery] string? result, [FromQuery] string? text, [FromQuery] string? subsystem,
-        [FromQuery] Guid? equipment, [FromQuery] string? before, [FromQuery] int? limit, CancellationToken token)
+        [FromQuery] Guid? equipment, [FromQuery] string[]? action, [FromQuery] string? before, [FromQuery] int? limit, CancellationToken token)
     {
         string[]? visible = await access.VisibleSubsystemsAsync(User, token);
         if (visible is { Length: 0 })
@@ -40,7 +40,7 @@ internal sealed class OperationLogController(OperationLogQuery log, RoleAccess a
         }
 
         OperationFilter filter = new(from?.ToUniversalTime(), to?.ToUniversalTime(), Empty(source), Empty(result), Empty(text?.Trim()),
-            Empty(subsystem), equipment);
+            Empty(subsystem), equipment, action is { Length: > 0 } ? action : null);
         IReadOnlySet<Guid>? named = VisitorPrincipal.Is(User) ? await schedules.VisibleIdsAsync(User, token) : null;
         return Results.Ok(await log.ListAsync(filter, cursor, limit ?? 50, visible, named, token));
 

@@ -56,18 +56,21 @@ const serve = (subsystemId: string, meters?: unknown[]) =>
         { id: 'm1', name: 'B1 總電表', subsystemId, pageId: null, revision: 2 },
       ]),
     ),
-    http.get(base + '/api/equipment/m1/points', () =>
-      HttpResponse.json({
-        revision: 2,
-        points: [
-          {
-            id: 'p1',
-            name: '功率',
-            addressId: 'a1',
-            decode: { mode: 'direct' },
-          },
-        ],
-      }),
+    http.get(base + '/api/equipment/points', () =>
+      HttpResponse.json([
+        {
+          equipmentId: 'm1',
+          revision: 2,
+          points: [
+            {
+              id: 'p1',
+              name: '功率',
+              addressId: 'a1',
+              decode: { mode: 'direct' },
+            },
+          ],
+        },
+      ]),
     ),
     ...(meters
       ? [http.get(base + '/api/meters', () => HttpResponse.json(meters))]

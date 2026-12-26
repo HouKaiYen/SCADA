@@ -689,6 +689,9 @@ namespace Scada.Server.Database.Migrations
 
                     b.HasIndex("RaisedAt", "Id");
 
+                    b.HasIndex(new[] { "RaisedAt" }, "ix_scada_alarm_events_open")
+                        .HasFilter("recovered_at IS NULL OR acknowledged_at IS NULL");
+
                     b.HasIndex(new[] { "RuleId" }, "ix_scada_alarm_events_rule_id");
 
                     b.ToTable("scada_alarm_events", null, t =>
@@ -2916,7 +2919,12 @@ namespace Scada.Server.Database.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OverriddenById")
+                        .HasFilter("\"OverriddenById\" IS NOT NULL");
+
                     b.HasIndex("ScheduleId");
+
+                    b.HasIndex("AcceptedAt", "Id");
 
                     b.HasIndex("PointId", "TargetKind", "AcceptedAt")
                         .IsDescending(false, false, true);

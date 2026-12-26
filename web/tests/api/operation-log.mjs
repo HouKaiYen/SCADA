@@ -110,6 +110,10 @@ async function verifyOperationLog(client, url, administrator) {
   assert.deepEqual(paged.map(item => item.id), all.map(item => item.id));
   assert.ok(all.every((item, index) => index === 0 || Date.parse(all[index - 1].at) >= Date.parse(item.at)));
   assert.equal((await read(`?subsystem=hvac&text=${encodeURIComponent(name)}`)).items.length, 0);
+  // 只查指定的動作
+  const switched = (await read('?action=control.interlock-enable&action=control.interlock-disable&limit=200')).items;
+  assert.ok(switched.some(item => item.action === 'control.interlock-enable' && item.target.includes(name)));
+  assert.ok(switched.every(item => ['control.interlock-enable', 'control.interlock-disable'].includes(item.action)));
   assert.equal((await send('GET', '/api/operation-log?limit=0')).status, 400);
   assert.equal((await send('GET', '/api/operation-log?source=nobody')).status, 400);
   console.log('PASS: operation-log / filters and cursor paging');

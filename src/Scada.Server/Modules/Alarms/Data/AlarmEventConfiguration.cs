@@ -12,6 +12,9 @@ internal sealed class AlarmEventConfiguration : IEntityTypeConfiguration<AlarmEv
         entity.HasIndex(item => item.RuleId).IsUnique().HasFilter("recovered_at IS NULL");
         entity.HasIndex(item => item.RuleId, "ix_scada_alarm_events_rule_id");
         entity.HasIndex(item => new { item.RaisedAt, item.Id });
+        // 即時警報與總覽只看未恢復或未確認的事件，不隨歷史筆數變慢
+        entity.HasIndex(item => item.RaisedAt, "ix_scada_alarm_events_open")
+            .HasFilter("recovered_at IS NULL OR acknowledged_at IS NULL");
         entity.Property(item => item.Id).HasColumnName("id")
             .HasComment("事件識別碼");
         entity.Property(item => item.RuleId).HasColumnName("rule_id")

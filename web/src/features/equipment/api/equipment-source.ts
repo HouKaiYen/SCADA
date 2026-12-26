@@ -61,24 +61,25 @@ export async function loadEquipmentHome(
 export async function loadEquipmentState(
   client: Client = api,
 ): Promise<EquipmentState> {
-  const summaries = list(await send(client.GET('/api/equipment'))).map(record);
+  // 點位一次讀完全部設備，請求數不隨設備數增加
+  const [summaries, details] = await Promise.all([
+    send(client.GET('/api/equipment')).then((body) => list(body).map(record)),
+    send(client.GET('/api/equipment/points')).then(
+      (body) =>
+        new Map(
+          list(body)
+            .map(record)
+            .map((detail) => [String(detail.equipmentId), detail]),
+        ),
+    ),
+  ]);
   const equipment: Equipment[] = [];
   const points: Point[] = [];
   const revisions: Record<string, number> = {};
-  const details = await Promise.all(
-    summaries.map(async (summary) => ({
-      summary,
-      detail: record(
-        await send(
-          client.GET('/api/equipment/{id}/points', {
-            params: { path: { id: String(summary.id) } },
-          }),
-        ),
-      ),
-    })),
-  );
-  for (const { summary, detail } of details) {
+  for (const summary of summaries) {
     const id = String(summary.id);
+    // 兩次讀取之間才新增的設備還沒有點位
+    const detail = details.get(id) ?? {};
     revisions[id] = Number(detail.revision ?? summary.revision);
     const cardRows = list(detail.cardRows).map((row) => list(row).map(String));
     equipment.push({

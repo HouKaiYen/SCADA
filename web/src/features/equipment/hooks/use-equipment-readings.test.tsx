@@ -35,11 +35,11 @@ const server = setupServer(
       item('meter', 'energy', null),
     ]),
   ),
-  http.get('*/api/equipment/:id/points', ({ params }) =>
-    HttpResponse.json({
-      revision: 1,
-      points: params.id === 'ahu' ? [temperature] : [],
-    }),
+  http.get('*/api/equipment/points', () =>
+    HttpResponse.json([
+      { equipmentId: 'ahu', revision: 1, points: [temperature] },
+      { equipmentId: 'meter', revision: 1, points: [] },
+    ]),
   ),
   http.get('*/api/meters', () =>
     HttpResponse.json([

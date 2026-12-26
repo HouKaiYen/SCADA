@@ -22,26 +22,27 @@ export async function loadTestEquipment(
         equipment('pump', '泵'),
       ]),
     ),
-    http.get('*/api/equipment/:id/points', ({ params }) =>
-      HttpResponse.json({
-        revision: 1,
-        points:
-          params.id === 'panel'
-            ? [
-                {
-                  id: 'smoke',
-                  name: '偵煙',
-                  decode: { mode: 'direct' },
-                  alarm: {
-                    enabled: true,
-                    condition: 'on',
-                    text: '火警',
-                    level: 1,
-                  },
-                },
-              ]
-            : [],
-      }),
+    http.get('*/api/equipment/points', () =>
+      HttpResponse.json([
+        { equipmentId: 'pump', revision: 1, points: [] },
+        {
+          equipmentId: 'panel',
+          revision: 1,
+          points: [
+            {
+              id: 'smoke',
+              name: '偵煙',
+              decode: { mode: 'direct' },
+              alarm: {
+                enabled: true,
+                condition: 'on',
+                text: '火警',
+                level: 1,
+              },
+            },
+          ],
+        },
+      ]),
     ),
   );
   await new QueryClient().fetchQuery(equipmentQuery);

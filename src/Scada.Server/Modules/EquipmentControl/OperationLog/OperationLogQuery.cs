@@ -23,7 +23,7 @@ internal sealed record OperationRecord(Guid Id, DateTimeOffset At, string Source
 internal sealed record OperationPage(IReadOnlyList<OperationRecord> Items, string? Next);
 
 internal sealed record OperationFilter(DateTimeOffset? From, DateTimeOffset? To, string? Source, string? Result, string? Text,
-    string? Subsystem, Guid? Equipment);
+    string? Subsystem, Guid? Equipment, string[]? Actions = null);
 
 /// <summary>分頁位置：上一頁最後一筆的時間與識別碼。</summary>
 internal sealed record OperationCursor(DateTimeOffset At, Guid Id)
@@ -45,16 +45,6 @@ internal sealed record OperationCursor(DateTimeOffset At, Guid Id)
 
 internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTargets targets, IConfiguration configuration)
 {
-    private const int Batch = 500;
-
-    /// <summary>列入操作紀錄的受稽核操作；其他操作屬於「設定變更」。</summary>
-    private static readonly string[] Operations =
-    [
-        "schedule.publish", "schedule.enable", "schedule.disable", "schedule.delete",
-        "control.interlock-publish", "control.interlock-enable", "control.interlock-disable", "control.interlock-delete",
-        "control.interlock-pause-all", "control.interlock-resume-all", "alarm.acknowledge"
-    ];
-
     /// <summary>
     /// <paramref name="named"/> 有值代表訪客：只列控制紀錄（不含稽核操作與連動規則紀錄），
     /// 只顯示其中這些排程的名稱，連動名稱與內部說明不回傳。
@@ -62,19 +52,14 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
     public async Task<OperationPage> ListAsync(OperationFilter filter, OperationCursor? cursor, int limit,
         string[]? visible, IReadOnlySet<Guid>? named, CancellationToken token)
     {
+        OperationCandidates candidates = await OperationCandidates.CreateAsync(database, filter, visible, named is not null, token);
         List<OperationRecord> found = [];
         while (true)
         {
-            List<EquipmentControlAudit> commands = await CommandsAsync(filter, cursor, token);
-            List<AuditEvent> events = named is null ? await EventsAsync(filter, cursor, token) : [];
+            List<EquipmentControlAudit> commands = await candidates.CommandsAsync(cursor, token);
+            List<AuditEvent> events = await candidates.EventsAsync(cursor, token);
             // 某一來源還有更舊的資料時，只能處理到它這批最舊的位置，合併後才不漏筆
-            OperationCursor? floor = new OperationCursor?[]
-                {
-                    commands.Count == Batch ? new(commands[^1].AcceptedAt, commands[^1].Id) : null,
-                    events.Count == Batch ? new(events[^1].OccurredAt, events[^1].Id) : null
-                }
-                .OfType<OperationCursor>().OrderByDescending(item => item.At).ThenByDescending(item => item.Id.ToString("N"))
-                .FirstOrDefault();
+            OperationCursor? floor = candidates.Floor;
             bool Ready(DateTimeOffset at, Guid id) => (cursor is null || cursor.Precedes(at, id))
                 && (floor is null || !floor.Precedes(at, id));
             List<OperationRecord> records =
@@ -106,27 +91,9 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
         && (filter.Result is null || item.Result == filter.Result)
         && (filter.Subsystem is null || item.SubsystemId == filter.Subsystem)
         && (filter.Equipment is null || item.EquipmentId == filter.Equipment)
+        && (filter.Actions is null || filter.Actions.Contains(item.Action))
         && (filter.Text is null || item.Actor.Contains(filter.Text, StringComparison.OrdinalIgnoreCase)
             || item.Target.Contains(filter.Text, StringComparison.OrdinalIgnoreCase));
-
-    private async Task<List<EquipmentControlAudit>> CommandsAsync(OperationFilter filter, OperationCursor? cursor,
-        CancellationToken token)
-    {
-        DateTimeOffset? upper = cursor?.At;
-        return await database.Set<EquipmentControlAudit>().AsNoTracking()
-            .Where(item => item.Outcome != "pending" && (filter.From == null || item.AcceptedAt >= filter.From)
-                && (filter.To == null || item.AcceptedAt < filter.To) && (upper == null || item.AcceptedAt <= upper))
-            .OrderByDescending(item => item.AcceptedAt).ThenByDescending(item => item.Id).Take(Batch).ToListAsync(token);
-    }
-
-    private async Task<List<AuditEvent>> EventsAsync(OperationFilter filter, OperationCursor? cursor, CancellationToken token)
-    {
-        DateTimeOffset? upper = cursor?.At;
-        return await database.Set<AuditEvent>().AsNoTracking()
-            .Where(item => Operations.Contains(item.Operation) && (filter.From == null || item.OccurredAt >= filter.From)
-                && (filter.To == null || item.OccurredAt < filter.To) && (upper == null || item.OccurredAt <= upper))
-            .OrderByDescending(item => item.OccurredAt).ThenByDescending(item => item.Id).Take(Batch).ToListAsync(token);
-    }
 
     private async Task<IEnumerable<OperationRecord>> ControlRecordsAsync(List<EquipmentControlAudit> items, string[]? visible,
         IReadOnlySet<Guid>? named, CancellationToken token)
@@ -159,9 +126,9 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
 
             string source = SourceCode(item.Source);
             string target = rule ? item.SourceName ?? Deleted(item.PointId)
-                : item.TargetKind == VirtualTargets.ButtonKind ? $"虛擬按鍵－{button?.Name ?? Deleted(item.PointId)}"
+                : item.TargetKind == VirtualTargets.ButtonKind ? ButtonTarget(button?.Name ?? Deleted(item.PointId))
                 : item.TargetKind == VirtualTargets.GroupKind
-                    ? $"群組－{groups.GetValueOrDefault(item.PointId) ?? Deleted(item.PointId)}"
+                    ? GroupTarget(groups.GetValueOrDefault(item.PointId) ?? Deleted(item.PointId))
                 : texts.Target(item.PointId);
             string? text = item.TargetKind switch
             {
@@ -253,6 +220,8 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
     internal static string SourceCode(string source) =>
         source switch { "Schedule" => "schedule", "Interlock" => "rule", "LoadShedding" => "loadShedding", _ => "manual" };
 
+    internal static string ButtonTarget(string name) => $"虛擬按鍵－{name}";
+    internal static string GroupTarget(string name) => $"群組－{name}";
     private static string Short(Guid id) => id.ToString()[..8];
     private static string Deleted(Guid id) => AuditTargetNames.Deleted(id);
     private static string RemovedTarget(string kind, Guid id, string? savedName) =>
