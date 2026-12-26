@@ -76,47 +76,7 @@ it('在名稱欄按 Enter 只儲存名稱，不送出整頁', async () => {
   await waitFor(() => expect(sent).toHaveLength(1));
 });
 
-it('延長期限直接儲存', async () => {
-  const { sent } = show();
-  await screen.findByLabelText('能源管理資料');
-  type('能源管理資料', '10');
-  click('儲存期限');
-  await screen.findByText('期限已儲存');
-  expect(sent[0]!.body).toEqual({
-    revision: 4,
-    pointYears: 3,
-    energyYears: 10,
-    confirmRemoval: false,
-  });
-});
-
-it('縮短期限先說明會刪除哪一天以前的讀值，確認後才儲存', async () => {
-  const { sent } = show();
-  await screen.findByLabelText('一般點位');
-  type('一般點位', '1');
-  click('儲存期限');
-  expect(screen.getByRole('alert').textContent).toContain(
-    '一般點位 2025-12-26 以前的讀值會永久刪除',
-  );
-  expect(sent).toEqual([]);
-  click('取消');
-  expect(screen.queryByRole('alert')).toBeNull();
-
-  click('儲存期限');
-  click('永久刪除並儲存');
-  await screen.findByText('期限已儲存');
-  expect(sent[0]!.body).toMatchObject({ pointYears: 1, confirmRemoval: true });
-});
-
-it('年數超出範圍時不能儲存', async () => {
+it('只設定案場名稱，保存期限在資料儲存步驟', () => {
   show();
-  await screen.findByLabelText('一般點位');
-  for (const years of ['0', '21', '1.5', '']) {
-    type('一般點位', years);
-    expect(
-      (screen.getByRole('button', { name: '儲存期限' }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
-  }
-  expect(screen.getByText('請輸入 1 到 20 年的整數')).toBeTruthy();
+  expect(screen.queryByText(/期限/)).toBeNull();
 });

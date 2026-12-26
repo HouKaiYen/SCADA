@@ -9,7 +9,7 @@ import {
 } from './setup-steps';
 
 describe('setupSteps', () => {
-  it('依序為八個步驟', () => {
+  it('依序為九個步驟', () => {
     expect(setupSteps.map((step) => `${step.number}${step.title}`)).toEqual([
       '1子系統及頁面',
       '2通訊連線',
@@ -18,7 +18,8 @@ describe('setupSteps', () => {
       '5排程與連動',
       '6圖控',
       '7帳號與權限',
-      '8備份與還原',
+      '8資料儲存',
+      '9完整備份',
     ]);
   });
 });
@@ -41,6 +42,8 @@ describe('stepStatuses', () => {
     expect(statuses.accounts).toBe('none');
     expect(statuses.graphics).toBe('none');
     expect(statuses.schedules).toBe('none');
+    expect(statuses.storage).toBe('none');
+    expect(statuses.backup).toBe('pending');
     expect(stepStatuses({ siteReady: true }).pages).toBe('done');
   });
 });

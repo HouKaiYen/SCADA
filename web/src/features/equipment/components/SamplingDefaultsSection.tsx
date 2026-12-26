@@ -90,11 +90,8 @@ function Editor({
   const rows = valid ? dailyRows(points, draft) : undefined;
 
   return (
-    <details className="sampling-panel">
-      <summary>
-        水電表歷史儲存預設：每 {formatPeriod(saved.periodSec)}
-        {saved.changeBy > 0 ? `，變化超過 ${saved.changeBy} 時立即儲存` : ''}
-      </summary>
+    <section className="panel sampling-panel">
+      <h2>水電表多久存一次</h2>
       <div className="sampling-panel__body">
         <label>
           儲存週期
@@ -124,7 +121,7 @@ function Editor({
           （各點位的單位；0 為不依變化儲存）
         </label>
         <p className="hint">
-          除了固定週期，數值變化超過門檻也會立即存一筆；歷史資料只保存水表與電表；個別點位可在「設備與點位」的點位設定中自訂。資料保存期限之後另外設定。
+          除了固定週期，數值變化超過門檻也會立即存一筆；個別水電表點位可在「設備與點位」自訂。其他設備不需設定週期：開關、故障等狀態在改變時記錄，溫度、壓力等數值只保留目前值。
         </p>
         {periodError && (
           <p className="history-fields__error" role="alert">
@@ -174,6 +171,6 @@ function Editor({
           </output>
         </div>
       </div>
-    </details>
+    </section>
   );
 }

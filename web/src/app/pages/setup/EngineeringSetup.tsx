@@ -5,6 +5,7 @@ import { AccountsPage } from '@/features/accounts';
 import { AlarmPage } from './AlarmPage';
 import { CommunicationPage } from './CommunicationPage';
 import { AssignmentPage } from './AssignmentPage';
+import { DataStoragePage } from './DataStoragePage';
 import { ScheduleAutomationTabs } from '../ScheduleAutomationTabs';
 import { schedulesQuery } from '@/features/schedules';
 import { rulesQuery } from '@/features/automation';
@@ -274,6 +275,8 @@ function StepContent({
       return <ScheduleAutomationTabs editing />;
     case 'accounts':
       return <AccountsPage />;
+    case 'storage':
+      return <DataStoragePage />;
     default:
       return (
         <section className="panel setup-placeholder">

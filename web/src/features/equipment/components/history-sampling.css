@@ -36,17 +36,10 @@
   background: var(--color-yellow-59);
   font-size: var(--font-size-850);
 }
-.sampling-panel {
-  margin-bottom: var(--space-12);
-  padding: var(--space-6) var(--space-12);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-8);
-  background: var(--color-white);
+.sampling-panel h2 {
+  margin: 0;
 }
-.sampling-panel summary {
-  cursor: pointer;
-  font-weight: 600;
-}
+
 .sampling-panel__body {
   display: grid;
   gap: var(--space-8);

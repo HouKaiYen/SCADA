@@ -13,8 +13,6 @@ import {
   meterKindNames,
   meterSettings,
   siteInfo,
-  meterPoints,
-  SamplingDefaultsSection,
 } from '@/features/equipment';
 import {
   energySettingsQuery,
@@ -133,7 +131,6 @@ function Editor({
 
   return (
     <>
-      <SamplingDefaultsSection points={meterPoints(data)} />
       <form
         className="energy"
         onSubmit={(event) => {

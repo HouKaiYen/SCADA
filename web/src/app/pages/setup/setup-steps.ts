@@ -6,6 +6,7 @@ export type StepKey =
   | 'alarms'
   | 'schedules'
   | 'accounts'
+  | 'storage'
   | 'backup';
 
 /**
@@ -80,10 +81,16 @@ export const setupSteps: readonly SetupStep[] = [
     items: ['使用者帳號', '角色與子系統、圖控權限'],
   },
   {
-    key: 'backup',
+    key: 'storage',
     number: 8,
-    title: '備份與還原',
-    items: ['專案備份', '還原與驗證'],
+    title: '資料儲存',
+    items: ['歷史讀值保存多久', '水電表多久存一次'],
+  },
+  {
+    key: 'backup',
+    number: 9,
+    title: '完整備份',
+    items: ['設定連同帳號、權限與歷史紀錄一起備份', '主機故障時整份還原'],
   },
 ];
 
@@ -112,6 +119,7 @@ export function stepStatuses({
     alarms: 'none',
     schedules: 'none',
     accounts: 'none',
+    storage: 'none',
     backup: 'pending',
   };
 }
