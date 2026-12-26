@@ -85,7 +85,7 @@
 | `GET /api/subsystem-graphics/{subsystemId}/settings`、`PUT` 同路徑 | 子系統的標記大小與名稱顯示 `{revision,markerSize,showLabels}` |
 | `GET /api/screens/{screen}/snapshot` | 畫面（例如 `page:{子系統}:{頁面}`）的設備與點位最新讀值 |
 | `GET /api/alarms?state=active` | 即時警報快照，只含可查看子系統的警報；每筆附 `href`（與 `AlarmEvent` 相同，沒有目標時為 null） |
-| `GET /api/alarms` | 預設 `state=all`（歷史）；選填 `from,to,category,pointId,deviceId,priority,limit,offset`；`format=csv` 匯出。清單與匯出都先依子系統查看權過濾，再套用分頁 |
+| `GET /api/alarms` | 預設 `state=all`（歷史）；選填 `from,to,category,pointId,deviceId,priority,limit,offset`。先依子系統查看權過濾，再套用分頁；匯出見 `POST /api/exports` |
 | `GET /api/alarms/{id}` | `{alarm,playlistPath}`，未具攝影機權限時不提供播放清單路徑；無權查看的警報回 404 |
 | `PUT /api/alarms/{id}/acknowledgement` | 具控制權限可確認警報，重複確認仍回 204；無權查看的警報回 404 且不寫入 |
 | `GET /api/cameras/{camera}/{asset}` | 具攝影機權限可讀取同來源 HLS 播放清單或影像分段 |

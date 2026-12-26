@@ -1050,13 +1050,6 @@
             }
           },
           {
-            "name": "format",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "from",
             "in": "query",
             "schema": {

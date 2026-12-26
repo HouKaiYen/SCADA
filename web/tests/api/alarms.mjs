@@ -412,15 +412,6 @@ export async function verifyAlarmAccess(database, url, administrator) {
     }
     assert.equal((await json('/api/alarms?state=all&limit=1', operator))[0].id, hvac.id, '先過濾再分頁');
     assert.deepEqual(await json('/api/alarms?state=all&subsystem=fire', operator), []);
-    for (const state of ['active', 'all']) {
-      const exported = await api('/api/alarms?format=csv&state=' + state, operator);
-      assert.equal(exported.status, 200);
-      const csv = await exported.text();
-      assert.ok(csv.includes('權限空調警報'), state);
-      assert.ok(!csv.includes('權限消防警報'), state + ' 匯出不含無權的警報');
-      const local = new Date(hvac.raisedAt).toLocaleString('sv-SE', { timeZone: 'Asia/Taipei' });
-      assert.ok(csv.includes(local), '匯出的時間為案場時間 ' + local);
-    }
     assert.equal((await api('/api/alarms/' + hvac.id, operator)).status, 200);
     assert.equal((await api('/api/alarms/' + fire.id, operator)).status, 404);
     assert.equal((await api('/api/alarms/' + fire.id + '/acknowledgement', operator, 'PUT')).status, 404);

@@ -69,7 +69,6 @@ internal sealed partial class AlarmService(ScadaDbContext database, IConfigurati
 
     private const int DefaultTake = 100;
     private const int MaxTake = 1000;
-    private const int MaxExport = 10000;
 
     /// <summary>
     /// 只留下可查看子系統的警報；與 <c>AlarmEvent</c> 推送同一規則：有所在頁面者依該子系統的頁面，
@@ -132,42 +131,6 @@ internal sealed partial class AlarmService(ScadaDbContext database, IConfigurati
         ApplyPageAccess(entries, visiblePages);
         await RedactAsync(entries, visitor ? visibleSubsystems : null, cancellationToken);
         return OperationResult.Completed(entries);
-    }
-
-    /// <summary>
-    /// 匯出符合條件的警報為 CSV（UTF-8，含 BOM 以便試算表開啟），最多一萬筆，欄位為警報事件的快照內容。
-    /// </summary>
-    public async Task<OperationResult> ExportAsync(Filter filter, bool active, int? limit, string[]? visibleSubsystems,
-        CancellationToken cancellationToken)
-    {
-        int take = limit ?? MaxExport;
-        if (take is < 1 or > MaxExport || !filter.IsValid)
-        {
-            return OperationResult.Invalid;
-        }
-
-        IQueryable<AlarmEntry> query = Visible(Filtered(Entries(database), filter), visibleSubsystems);
-        if (active)
-        {
-            query = query.Where(item => item.RecoveredAt == null || item.AcknowledgedAt == null);
-        }
-
-        List<AlarmEntry> entries = await query.OrderByDescending(item => item.RaisedAt).ThenByDescending(item => item.Id)
-            .Take(take).ToListAsync(cancellationToken);
-        TimeZoneInfo zone = ScheduleDefinitionRules.SiteTimeZone(configuration);
-        string[] header = ["發生時間", "等級", "子系統", "頁面", "設備", "點位", "狀態", "觸發值", "警報文字", "恢復時間", "確認時間", "確認人"];
-        IEnumerable<string[]> rows = entries.Select(entry => new[]
-        {
-            Time(entry.RaisedAt), entry.Level ?? "", entry.SubsystemName ?? "", entry.PageName ?? "", entry.EquipmentName ?? "",
-            entry.PointName ?? "", entry.StateText ?? "",
-            entry.TriggerValue?.ToString("0.######", CultureInfo.InvariantCulture) ?? "", entry.AlarmText ?? entry.Name,
-            Time(entry.RecoveredAt), Time(entry.AcknowledgedAt), entry.AcknowledgedBy ?? ""
-        });
-        return OperationResult.Completed(AlarmCsv.Format(header, rows));
-
-        string Time(DateTime? value) => value is DateTime utc
-            ? TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zone)
-                .ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) : "";
     }
 
     private IQueryable<AlarmEntry> Filtered(IQueryable<AlarmEntry> query, Filter filter)

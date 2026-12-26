@@ -2132,32 +2132,27 @@ async function verifyAlarmEventSnapshots(client, url, send, f5, f6) {
     ).status,
     400,
   );
-  const exported = await send(
-    'GET',
-    '/api/alarms?state=all&format=csv&equipmentId=' + ahu,
-  );
-  assert.equal(exported.status, 200);
-  assert.ok(exported.headers.get('content-type').startsWith('text/csv'));
-  const lines = (await exported.text()).replace(/^﻿/, '').trim().split(/\r?\n/);
-  assert.ok(
-    lines[0].startsWith(
-      '發生時間,等級,子系統,頁面,設備,點位,狀態,觸發值,警報文字,恢復時間,確認時間,確認人',
-    ),
-  );
-  assert.ok(
-    lines.some((line) =>
-      line.includes('重大,空調,5F,空調箱 AHU-S1,故障,故障,1,快照空調箱故障'),
-    ),
-  );
-  assert.ok(
-    lines.some((line) =>
-      line.includes('一般,空調,5F,空調箱 AHU-S1A,故障,故障,1,快照空調箱故障'),
-    ),
-  );
-  assert.equal(
-    (await send('GET', '/api/alarms?state=all&format=xml')).status,
-    400,
-  );
+  const recorded = await (
+    await send('GET', '/api/alarms?state=all&equipmentId=' + ahu)
+  ).json();
+  for (const [level, equipmentName] of [
+    ['重大', '空調箱 AHU-S1'],
+    ['一般', '空調箱 AHU-S1A'],
+  ])
+    assert.ok(
+      recorded.some(
+        (item) =>
+          item.level === level &&
+          item.equipmentName === equipmentName &&
+          item.subsystemName === '空調' &&
+          item.pageName === '5F' &&
+          item.pointName === '故障' &&
+          item.stateText === '故障' &&
+          item.triggerValue === 1 &&
+          item.alarmText === '快照空調箱故障',
+      ),
+      equipmentName + ' 改名與改等級後，紀錄保留發生當時的內容',
+    );
   console.log(
     'PASS: equipment-points / alarm events filter by page, level, subsystem and equipment and export to CSV',
   );

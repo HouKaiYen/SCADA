@@ -1,4 +1,3 @@
-using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Modules.Audit;
@@ -18,12 +17,11 @@ internal sealed class AlarmsController(AlarmService alarms, IAuthorizationServic
 {
     /// <summary>
     /// 警報集合：state 為 active（未復歸或未確認）或 all（歷史，預設）；可依時間、等級、子系統、頁面、設備、點位篩選。
-    /// format 為 csv 時以同一集合的 CSV 表示匯出，最多一萬筆。
     /// </summary>
     [HttpGet("api/alarms")]
     [AllowViewing]
     [AllowVisitor]
-    public async Task<IResult> ListAsync([FromQuery] string? state, [FromQuery] string? format,
+    public async Task<IResult> ListAsync([FromQuery] string? state,
         [FromQuery] DateTimeOffset? from, [FromQuery] DateTimeOffset? to,
         [FromQuery] string? category, [FromQuery] Guid[]? pointId, [FromQuery] Guid? deviceId,
         [FromQuery] int? priority, [FromQuery] string? level, [FromQuery] string? subsystem,
@@ -34,35 +32,12 @@ internal sealed class AlarmsController(AlarmService alarms, IAuthorizationServic
         bool visitor = VisitorPrincipal.Is(User);
         AlarmService.Filter filter = new(from, to, category, pointId, deviceId, priority, level, subsystem, pageId, equipmentId,
             acknowledged, recovered);
-        if (state is not (null or "active" or "all") || format is not (null or "json" or "csv")
-            || order is not (null or "newest"))
+        if (state is not (null or "active" or "all") || order is not (null or "newest"))
         {
             return await Task.FromResult(OperationResult.Invalid).ToHttpAsync();
         }
 
         string[]? visibleSubsystems = await access.VisibleSubsystemsAsync(User, cancellationToken);
-        if (format == "csv")
-        {
-            // 匯出不是查看畫面，僅供查看時要先重新登入。
-            if (visitor)
-            {
-                return Results.Unauthorized();
-            }
-
-            if (!sessions.IsActive(User))
-            {
-                return Results.Json(new { code = AccountsModule.SessionExpiredCode },
-                    statusCode: StatusCodes.Status401Unauthorized);
-            }
-
-            OperationResult exported = await alarms.ExportAsync(filter, state == "active", limit, visibleSubsystems,
-                cancellationToken);
-            return exported.Status == OperationStatus.Completed
-                ? Results.File([.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes((string)exported.Data!)],
-                    "text/csv; charset=utf-8", "alarms.csv")
-                : await Task.FromResult(exported).ToHttpAsync();
-        }
-
         string[]? visiblePages = await access.VisiblePagesAsync(User, cancellationToken);
         return state == "active"
             ? await alarms.LiveAsync(filter, limit, after, order == "newest", visibleSubsystems, visiblePages, visitor,

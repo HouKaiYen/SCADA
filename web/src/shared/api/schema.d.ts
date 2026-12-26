@@ -1075,7 +1075,6 @@ export interface paths {
       parameters: {
         query?: {
           state?: string;
-          format?: string;
           from?: string;
           to?: string;
           category?: string;

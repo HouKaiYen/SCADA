@@ -28,15 +28,4 @@ public sealed class AlarmSnapshotTests
         Assert.Equal("低於 20cm", AlarmSnapshots.StateTextOf(new AlarmSource(Rule, Point, 0, "below", 20), null, null, "cm", NoCodes));
         Assert.Null(AlarmSnapshots.StateTextOf(new AlarmSource(Rule, Point, 1), "", "", null, NoCodes));
     }
-
-    [Fact]
-    public void CsvQuotesSpecialCharactersAndNeutralizesFormulas()
-    {
-        Assert.Equal("a", AlarmCsv.Cell("a"));
-        Assert.Equal("\"a,b\"", AlarmCsv.Cell("a,b"));
-        Assert.Equal("\"say \"\"hi\"\"\"", AlarmCsv.Cell("say \"hi\""));
-        Assert.Equal("'=SUM(A1)", AlarmCsv.Cell("=SUM(A1)"));
-        Assert.Equal("-3.5", AlarmCsv.Cell("-3.5"));
-        Assert.Equal("a\r\nb\r\n", AlarmCsv.Format(["a"], [["b"]]));
-    }
 }
