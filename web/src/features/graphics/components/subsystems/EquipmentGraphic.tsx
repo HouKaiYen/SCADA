@@ -88,6 +88,7 @@ export function EquipmentGraphic({
             )
       }
     >
+      {monitored.controlNotice}
       <DevicePlan
         image={image}
         notice={notice}

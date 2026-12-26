@@ -1,4 +1,5 @@
 import type { FloorDevice } from '@/shared/floor-plan';
+import { ControlErrorNotice } from '../components/device-controls/ControlErrorNotice';
 import { DeviceControls } from '../components/device-controls/DeviceControls';
 import type { ControlPermission } from '../model/control-permission';
 import type { Equipment, EquipmentData, Point } from '../model/equipment';
@@ -20,7 +21,17 @@ export function useEquipmentDevice({
   equipment,
   ...options
 }: DeviceOptions & { equipment: Equipment }): FloorDevice {
-  return useEquipmentDevices(options).deviceOf(equipment);
+  const { deviceOf, controlNotice } = useEquipmentDevices(options);
+  const device = deviceOf(equipment);
+  return {
+    ...device,
+    controls: device.controls && (
+      <>
+        {controlNotice}
+        {device.controls}
+      </>
+    ),
+  };
 }
 
 type DeviceOptions = {
@@ -109,6 +120,8 @@ export function useEquipmentDevices({
 
   return {
     deviceOf,
+    /** 控制失敗的提示，整頁放一次；操作後卡片可能已收起，所以不放在卡片裡 */
+    controlNotice: <ControlErrorNotice commands={commands} />,
     isOffline: readings.isOffline,
     isDisabled: readings.isDisabled,
     isArmed: readings.armedOf,

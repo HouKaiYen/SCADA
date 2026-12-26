@@ -76,20 +76,23 @@ export function PinnedEquipment({
   controlSummary: PointLinks['controlSummary'];
 }) {
   const data = useEquipmentData();
-  const { deviceOf, acknowledge } = useMonitoredDevices(data, {
+  const { deviceOf, acknowledge, controlNotice } = useMonitoredDevices(data, {
     controlSummary,
   });
   return (
-    <PinnedCards
-      devices={data.equipment
-        .filter(
-          (item) =>
-            item.subsystemId === subsystemId &&
-            item.pageId === pageId &&
-            isPinned(item),
-        )
-        .map((item) => deviceOf(item))}
-      onAcknowledge={acknowledge}
-    />
+    <>
+      {controlNotice}
+      <PinnedCards
+        devices={data.equipment
+          .filter(
+            (item) =>
+              item.subsystemId === subsystemId &&
+              item.pageId === pageId &&
+              isPinned(item),
+          )
+          .map((item) => deviceOf(item))}
+        onAcknowledge={acknowledge}
+      />
+    </>
   );
 }

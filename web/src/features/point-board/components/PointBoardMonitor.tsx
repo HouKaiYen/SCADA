@@ -98,6 +98,7 @@ function MonitoredBoard({
 
   return (
     <div className="point-board">
+      {boardView.controlNotice}
       <div className="point-board__toolbar">
         <span className="hint">點選格子查看明細。</span>
       </div>

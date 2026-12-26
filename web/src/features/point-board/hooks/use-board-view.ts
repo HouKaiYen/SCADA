@@ -161,6 +161,7 @@ export function useBoardView(
   const { alarmState } = monitored;
   return {
     view,
+    controlNotice: monitored.controlNotice,
     stateOf,
     isPending: (entry: BoardEntry) => view(entry).pending.length > 0,
     /** 確認這些警報事件；沒有權限時為 undefined */
