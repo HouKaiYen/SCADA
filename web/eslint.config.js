@@ -14,6 +14,7 @@ const featureLayers = {
   subsystems: 1,
   site: 2,
   communication: 2,
+  'record-export': 2,
   equipment: 3,
   alarms: 4,
   'virtual-buttons': 4,

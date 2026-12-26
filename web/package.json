@@ -30,7 +30,8 @@
     "react": "^19",
     "react-day-picker": "^10.0.3",
     "react-dom": "^19",
-    "react-router": "^8.5.5"
+    "react-router": "^8.5.5",
+    "write-excel-file": "^4.1.23"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -43,6 +44,7 @@
     "eslint-plugin-check-file": "^3.3.2",
     "eslint-plugin-import-x": "^4.20.2",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "fflate": "^0.8.4",
     "jsdom": "^31.3.0",
     "madge": "8.0.0",
     "msw": "^2.15.0",
