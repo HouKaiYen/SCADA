@@ -8,8 +8,10 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.EquipmentControl;
+using Scada.Server.Modules.EquipmentControl.History;
 using Scada.Server.Modules.EquipmentControl.Interlocks;
 using Scada.Server.Modules.EquipmentControl.OperationLog;
+using Scada.Server.Modules.EquipmentControl.Schedules;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Screens;
 
@@ -108,6 +110,40 @@ public sealed class QueryScalePostgresTests
             recorder.Commands.Clear();
             await log.ListAsync(new(start, null, null, null, null, null, null, ["control.interlock-enable"]), null, 50, null, null, default);
             Assert.DoesNotContain(recorder.Commands, command => command.Contains("FROM scada_equipment_control_audit", StringComparison.Ordinal));
+        });
+    }
+
+    [SkippableFact]
+    public async Task ControlSummariesUseTheSameNumberOfQueriesForAnyNumberOfPoints()
+    {
+        await RunAsync(async (database, recorder, equipment) =>
+        {
+            DateTimeOffset start = DateTimeOffset.UtcNow.AddMinutes(-10);
+            Guid[] points = await database.Set<EquipmentPoint>().Where(item => equipment.Contains(item.EquipmentId))
+                .OrderBy(item => item.PointId).Select(item => item.PointId).ToArrayAsync();
+            EquipmentControlAudit released = new(Guid.NewGuid(), points[1], "newest", "Manual", 0, start.AddMinutes(2))
+            {
+                Outcome = "written",
+                TargetKind = EquipmentControlService.ReleaseKind,
+            };
+            database.AddRange(Command(points[0], "older", start), Command(points[0], "newest", start.AddMinutes(1)),
+                Command(points[1], "older", start), released);
+            await database.SaveChangesAsync();
+            IConfiguration configuration = new ConfigurationBuilder().Build();
+            ControlHistoryReader reader = new(database, new UpcomingSchedules(database, configuration, TimeProvider.System));
+
+            recorder.Commands.Clear();
+            await reader.SummariesAsync([points[0]], "control", null, default);
+            int single = recorder.Commands.Count;
+            recorder.Commands.Clear();
+            IReadOnlyList<ControlSummary> all = await reader.SummariesAsync(points, "control", null, default);
+
+            Assert.Equal(single, recorder.Commands.Count);
+            Assert.Equal(points, all.Select(item => item.PointId));
+            Assert.Equal("newest", all[0].Last?.Actor);
+            Assert.True(all[1].Last?.Released);
+            Assert.Null(all[2].Last);
+            Assert.All(all, item => Assert.NotNull(item.Current));
         });
     }
 

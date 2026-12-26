@@ -2550,6 +2550,38 @@
         }
       }
     },
+    "/api/control/targets": {
+      "get": {
+        "tags": [
+          "ControlTarget"
+        ],
+        "parameters": [
+          {
+            "name": "pointId",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/control/targets/{pointId}/history": {
       "get": {
         "tags": [
@@ -2598,36 +2630,6 @@
                 "string"
               ],
               "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/api/control/targets/{pointId}/summary": {
-      "get": {
-        "tags": [
-          "ControlTarget"
-        ],
-        "parameters": [
-          {
-            "name": "pointId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "kind",
-            "in": "query",
-            "schema": {
-              "type": "string"
             }
           }
         ],

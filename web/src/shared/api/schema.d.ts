@@ -2575,7 +2575,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/control/targets/{pointId}/history': {
+  '/api/control/targets': {
     parameters: {
       query?: never;
       header?: never;
@@ -2585,15 +2585,11 @@ export interface paths {
     get: {
       parameters: {
         query?: {
+          pointId?: string[];
           kind?: string;
-          from?: string;
-          to?: string;
-          take?: number | string;
         };
         header?: never;
-        path: {
-          pointId: string;
-        };
+        path?: never;
         cookie?: never;
       };
       requestBody?: never;
@@ -2615,7 +2611,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/control/targets/{pointId}/summary': {
+  '/api/control/targets/{pointId}/history': {
     parameters: {
       query?: never;
       header?: never;
@@ -2626,6 +2622,9 @@ export interface paths {
       parameters: {
         query?: {
           kind?: string;
+          from?: string;
+          to?: string;
+          take?: number | string;
         };
         header?: never;
         path: {

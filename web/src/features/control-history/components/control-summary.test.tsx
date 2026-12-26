@@ -22,10 +22,13 @@ const record = {
 };
 
 let summary: object = { last: null, next: null };
+let requested: string[][] = [];
 const server = setupServer(
-  http.get(url('/api/control/targets/ir/summary'), ({ request }) => {
-    expect(new URL(request.url).searchParams.get('kind')).toBe('arming');
-    return HttpResponse.json(summary);
+  http.get(url('/api/control/targets'), ({ request }) => {
+    const query = new URL(request.url).searchParams;
+    expect(query.get('kind')).toBe('arming');
+    requested.push(query.getAll('pointId'));
+    return HttpResponse.json([{ pointId: 'ir', ...summary }]);
   }),
   http.get(url('/api/control/targets/ir/history'), () =>
     HttpResponse.json([record]),
@@ -103,4 +106,19 @@ describe('控制摘要', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(view.container.textContent).toBe('');
   });
+});
+
+it('同時顯示多張卡片時只送一次請求；伺服器沒有的點位不顯示', async () => {
+  requested = [];
+  summary = { last: record, next: null };
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      {['ir', 'unsaved', 'other'].map((id) => (
+        <ControlSummary key={id} pointId={id} arming />
+      ))}
+    </QueryClientProvider>,
+  );
+  expect(await screen.findAllByText(/最後：排程/)).toHaveLength(1);
+  expect(requested).toEqual([['ir', 'unsaved', 'other']]);
+  expect(screen.queryByText(/讀取失敗/)).toBeNull();
 });

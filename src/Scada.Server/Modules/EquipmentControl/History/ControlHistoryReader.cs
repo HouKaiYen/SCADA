@@ -28,17 +28,42 @@ internal sealed class ControlHistoryReader(ScadaDbContext database, UpcomingSche
 {
     public const int MaxRecords = 20;
 
+    /// <summary>其中實際存在的點位。</summary>
+    public Task<Guid[]> ExistingPointsAsync(Guid[] pointIds, CancellationToken token) =>
+        database.Set<Point>().Where(point => pointIds.Contains(point.Id)).Select(point => point.Id).ToArrayAsync(token);
+
     public Task<bool> PointExistsAsync(Guid pointId, CancellationToken token) =>
         database.Set<Point>().AnyAsync(point => point.Id == pointId, token);
 
-    /// <summary><paramref name="named"/> 有值時（訪客），其他排程與連動的名稱、下一次執行一律不回傳。</summary>
-    public async Task<ControlSummary> SummaryAsync(Guid pointId, string kind, IReadOnlySet<Guid>? named, CancellationToken token)
+    /// <summary>
+    /// 多個對象的摘要，順序與 <paramref name="pointIds"/> 相同；查詢次數固定，不隨對象數增加。
+    /// <paramref name="named"/> 有值時（訪客），其他排程與連動的名稱、下一次執行一律不回傳。
+    /// </summary>
+    public async Task<IReadOnlyList<ControlSummary>> SummariesAsync(Guid[] pointIds, string kind, IReadOnlySet<Guid>? named,
+        CancellationToken token)
     {
-        IReadOnlyList<ControlRecord> last = await HistoryAsync(pointId, kind, null, null, 1, named, token);
-        UpcomingRun? next = (await upcoming.ReadAsync(target => target.PointId == pointId && target.Kind == kind, token))
-            .Where(run => named?.Contains(run.ScheduleId) != false).MinBy(run => run.At);
-        return new(pointId, kind, await StateAsync(pointId, kind, token), last.Count == 0 ? null : last[0],
-            next is null ? null : new(next.At, next.Value, next.ScheduleId, next.Name));
+        string[] kinds = KindsOf(kind);
+        // 每個對象與種類各由索引取一筆，不掃過全部紀錄
+        List<EquipmentControlAudit> latest = await database.Set<EquipmentControlAudit>().FromSql($"""
+            SELECT latest.* FROM unnest({pointIds}) AS target(id) CROSS JOIN unnest({kinds}) AS kind(name) CROSS JOIN LATERAL (
+                SELECT * FROM scada_equipment_control_audit AS item
+                WHERE item."PointId" = target.id AND item."TargetKind" = kind.name
+                ORDER BY item."AcceptedAt" DESC, item."Id" DESC LIMIT 1) AS latest
+            """).AsNoTracking().ToListAsync(token);
+        EquipmentControlAudit[] rows = [.. latest.GroupBy(item => item.PointId)
+            .Select(items => items.OrderByDescending(item => item.AcceptedAt).ThenByDescending(item => item.Id).First())];
+        Dictionary<Guid, ControlRecord> last = [];
+        foreach ((EquipmentControlAudit row, ControlRecord record) in rows.Zip(await RecordsAsync(rows, named, token)))
+        {
+            last[row.PointId] = record;
+        }
+
+        HashSet<Guid> wanted = [.. pointIds];
+        ILookup<Guid, UpcomingRun> next = (await upcoming.ReadAsync(target => wanted.Contains(target.PointId) && target.Kind == kind, token))
+            .Where(run => named?.Contains(run.ScheduleId) != false).ToLookup(run => run.PointId);
+        Dictionary<Guid, ControlState> states = await StatesAsync(pointIds, kind, token);
+        return [.. pointIds.Select(id => new ControlSummary(id, kind, states.GetValueOrDefault(id), last.GetValueOrDefault(id),
+            next[id].MinBy(run => run.At) is { } run ? new(run.At, run.Value, run.ScheduleId, run.Name) : null))];
     }
 
     /// <summary>依受理時間由新到舊，最多 take 筆；from 含、to 不含。</summary>
@@ -46,13 +71,21 @@ internal sealed class ControlHistoryReader(ScadaDbContext database, UpcomingSche
         DateTimeOffset? to, int take, IReadOnlySet<Guid>? named, CancellationToken token)
     {
         DateTimeOffset? since = from?.ToUniversalTime(), until = to?.ToUniversalTime();
+        string[] kinds = KindsOf(kind);
         List<EquipmentControlAudit> rows = await database.Set<EquipmentControlAudit>().AsNoTracking()
-            .Where(item => item.PointId == pointId
-                // 交還設備自動控制併入設備控制的紀錄
-                && (item.TargetKind == kind || (kind == ScheduleDefinitionRules.ControlKind
-                    && item.TargetKind == EquipmentControlService.ReleaseKind))
+            .Where(item => item.PointId == pointId && kinds.Contains(item.TargetKind)
                 && (since == null || item.AcceptedAt >= since) && (until == null || item.AcceptedAt < until))
             .OrderByDescending(item => item.AcceptedAt).ThenByDescending(item => item.Id).Take(take).ToListAsync(token);
+        return await RecordsAsync(rows, named, token);
+    }
+
+    /// <summary>交還設備自動控制併入設備控制的紀錄。</summary>
+    private static string[] KindsOf(string kind) =>
+        kind == ScheduleDefinitionRules.ControlKind ? [kind, EquipmentControlService.ReleaseKind] : [kind];
+
+    private async Task<IReadOnlyList<ControlRecord>> RecordsAsync(IReadOnlyList<EquipmentControlAudit> rows,
+        IReadOnlySet<Guid>? named, CancellationToken token)
+    {
         Guid[] overriders = [.. rows.Select(item => item.OverriddenById).OfType<Guid>().Distinct()];
         Dictionary<Guid, EquipmentControlAudit> byId = await database.Set<EquipmentControlAudit>().AsNoTracking()
             .Where(item => overriders.Contains(item.Id)).ToDictionaryAsync(item => item.Id, token);
@@ -63,25 +96,25 @@ internal sealed class ControlHistoryReader(ScadaDbContext database, UpcomingSche
                 : null, item.TargetKind == EquipmentControlService.ReleaseKind))];
     }
 
-    private async Task<ControlState?> StateAsync(Guid pointId, string kind, CancellationToken token)
+    /// <summary>沒有讀值的點位、沒有警報開關的點位不在結果內。</summary>
+    private async Task<Dictionary<Guid, ControlState>> StatesAsync(Guid[] pointIds, string kind, CancellationToken token)
     {
         if (kind == ScheduleDefinitionRules.ControlKind)
         {
-            PointSample? sample = await database.Set<PointSample>().AsNoTracking().Where(item => item.PointId == pointId)
-                .OrderByDescending(item => item.SampledAt).FirstOrDefaultAsync(token);
-            return sample is null ? null
-                : new(sample.Value, new DateTimeOffset(DateTime.SpecifyKind(sample.SampledAt, DateTimeKind.Utc)), sample.Quality);
+            return (await LatestSamples.Of(database, pointIds).AsNoTracking().ToListAsync(token)).ToDictionary(sample => sample.PointId,
+                sample => new ControlState(sample.Value,
+                    new DateTimeOffset(DateTime.SpecifyKind(sample.SampledAt, DateTimeKind.Utc)), sample.Quality));
         }
 
-        if (!await database.Set<PointAlarm>().AnyAsync(item => item.PointId == pointId && item.Enabled && item.ArmingSwitch, token))
-        {
-            return null;
-        }
-
+        Guid[] switchable = await database.Set<PointAlarm>()
+            .Where(item => pointIds.Contains(item.PointId) && item.Enabled && item.ArmingSwitch)
+            .Select(item => item.PointId).Distinct().ToArrayAsync(token);
+        Dictionary<Guid, PointArming> saved = await database.Set<PointArming>().AsNoTracking()
+            .Where(item => switchable.Contains(item.PointId)).ToDictionaryAsync(item => item.PointId, token);
         // 從未切換時開啟
-        PointArming? saved = await database.Set<PointArming>().AsNoTracking()
-            .SingleOrDefaultAsync(item => item.PointId == pointId, token);
-        return new(saved?.Armed ?? true ? 1 : 0, saved?.UpdatedAt, "good");
+        return switchable.ToDictionary(id => id, id => saved.GetValueOrDefault(id) is { } item
+            ? new ControlState(item.Armed ? 1 : 0, item.UpdatedAt, "good")
+            : new ControlState(1, null, "good"));
     }
 
     private static string Source(EquipmentControlAudit item) => item.Source.ToLowerInvariant();

@@ -30,7 +30,7 @@ const viewable = [
   'GET /api/control/schedules/{id}',
   'GET /api/control/schedules/{id}/occurrences',
   'GET /api/control/targets/{pointId}/history',
-  'GET /api/control/targets/{pointId}/summary',
+  'GET /api/control/targets',
   'GET /api/elevator-cameras',
   'GET /api/meter-card-orders/{kind}',
   'GET /api/meter-comparisons/{kind}',

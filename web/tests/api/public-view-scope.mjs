@@ -20,7 +20,7 @@ const viewable = [
   'GET /api/control/schedules/{id}',
   'GET /api/control/schedules/{id}/occurrences',
   'GET /api/control/targets/{pointId}/history',
-  'GET /api/control/targets/{pointId}/summary',
+  'GET /api/control/targets',
   'GET /api/meter-card-orders/{kind}',
   'GET /api/meter-period-usages',
   'GET /api/meter-sampling-defaults',
@@ -304,10 +304,12 @@ async function verifyContent({ url, shared }) {
   assert.deepEqual(history.map(item => item.name).sort(),
     [null, null, 'public-open-schedule', 'public-view-engineer'].sort());
   await read(`/api/control/targets/${open.point}/history?kind=arming`);
-  const summary = await read(`/api/control/targets/${open.point}/summary?kind=arming`);
+  // 未開放子系統的點位不列入
+  const [summary, ...hidden] = await read(`/api/control/targets?kind=arming&pointId=${open.point}&pointId=${closed.point}`);
+  assert.deepEqual(hidden, []);
+  assert.equal(summary.pointId, open.point);
   assert.equal(summary.next.scheduleId, schedules.open);
   await read(`/api/control/targets/${closed.point}/history`, 403);
-  await read(`/api/control/targets/${closed.point}/summary`, 403);
 
   const log = await read('/api/operation-log?limit=200');
   assert.ok(log.items.length >= 4);

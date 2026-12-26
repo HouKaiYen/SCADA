@@ -61,7 +61,8 @@ async function verifyControlHistory(client, url, administrator) {
     { revision: 0, runPointId: null, cardRows: [], points });
   assert.equal(saved.status, 200, await saved.clone().text());
 
-  const summaryPath = (point, kind = 'arming') => `/api/control/targets/${point}/summary?kind=${kind}`;
+  const summaryPath = (point, kind = 'arming') => `/api/control/targets?pointId=${point}&kind=${kind}`;
+  const summaryOf = async (point, kind) => (await read(summaryPath(point, kind)))[0];
   const historyPath = (point, query = '') => `/api/control/targets/${point}/history?kind=arming${query}`;
   const command = async (point, value) => {
     const response = await send('POST', `/api/points/${point}/commands`, { kind: 'arming', value });
@@ -70,13 +71,17 @@ async function verifyControlHistory(client, url, administrator) {
   };
 
   // 沒有排程、沒有紀錄
-  const untouched = await read(summaryPath(id.c));
+  const untouched = await summaryOf(id.c);
   assert.deepEqual([untouched.current.value, untouched.last, untouched.next], [1, null, null]);
   assert.deepEqual(await read(historyPath(id.c)), []);
   // 控制對象的目前狀態取點位最新樣本
-  await waitFor(async () => (await read(summaryPath(id.c, 'control'))).current?.value === 1, '沒有回傳點位最新值', 100);
+  await waitFor(async () => (await summaryOf(id.c, 'control')).current?.value === 1, '沒有回傳點位最新值', 100);
   assert.equal((await send('GET', summaryPath(id.c, 'bogus'))).status, 400);
-  assert.equal((await send('GET', summaryPath(crypto.randomUUID()))).status, 404);
+  assert.deepEqual(await read('/api/control/targets'), []);
+  // 一次查多個對象：不存在的不列入，其餘與單獨查相同
+  const several = await read(`${summaryPath(id.a)}&pointId=${id.c}&pointId=${crypto.randomUUID()}`);
+  assert.deepEqual(several.map(item => item.pointId).sort(), [id.a, id.c].sort());
+  assert.deepEqual(several.find(item => item.pointId === id.c), untouched);
   console.log('PASS: control-history / summary of a target without schedule or records');
 
   // 排程清單與草稿預覽
@@ -123,7 +128,7 @@ async function verifyControlHistory(client, url, administrator) {
   assert.deepEqual([enabled.enabled, enabled.hasUnpublishedChanges, Date.parse(enabled.next.at)], [true, true, first.getTime()]);
   assert.deepEqual(enabled.next.actions, [
     { kind: 'arming', pointId: id.a, value: 0 }, { kind: 'arming', pointId: id.b, value: 0 }]);
-  const scheduled = await read(summaryPath(id.a));
+  const scheduled = await summaryOf(id.a);
   assert.deepEqual([scheduled.next.scheduleId, scheduled.next.name, scheduled.next.value, Date.parse(scheduled.next.at)],
     [weeklyId, 'BDD 保全區上下班', 0, first.getTime()]);
   console.log('PASS: control-history / next run follows the published version');
@@ -142,7 +147,7 @@ async function verifyControlHistory(client, url, administrator) {
 
   // 手動之後由排程覆蓋，再由手動覆蓋排程
   const manual = await command(id.a, 0);
-  const afterManual = await read(summaryPath(id.a));
+  const afterManual = await summaryOf(id.a);
   assert.deepEqual([afterManual.current.value, afterManual.last.source, afterManual.last.actor, afterManual.last.name,
     afterManual.last.outcome], [0, 'manual', 'admin', 'admin', 'written']);
   const onceId = crypto.randomUUID();
@@ -155,7 +160,7 @@ async function verifyControlHistory(client, url, administrator) {
   assert.equal((await send('POST', once + '/revisions?revision=1', {})).status, 201);
   assert.equal((await send('PATCH', once + '?revision=2', { enabled: true })).status, 200);
   const fired = await waitFor(async () => {
-    const summary = await read(summaryPath(id.a));
+    const summary = await summaryOf(id.a);
     return summary.last.source === 'schedule' && summary.last.outcome === 'written' && summary;
   }, '單次排程沒有執行', 900);
   assert.deepEqual([fired.current.value, fired.last.name, fired.last.scheduleId, fired.last.actor, fired.last.value],
@@ -200,7 +205,9 @@ async function verifyControlHistory(client, url, administrator) {
   }, '登入持續受限', 40);
   assert.equal(session.status, 204);
   const cookie = session.headers.get('set-cookie').split(';')[0];
-  const paths = ['/api/control/schedules', weekly + '/occurrences', summaryPath(id.a), historyPath(id.a)];
+  assert.deepEqual(await read(summaryPath(id.a), cookie), []);
+  assert.equal((await send('GET', summaryPath(id.a), undefined, '')).status, 401);
+  const paths = ['/api/control/schedules', weekly + '/occurrences', historyPath(id.a)];
   for (const path of paths) {
     assert.equal((await send('GET', path, undefined, cookie)).status, 403, path);
     assert.equal((await send('GET', path, undefined, '')).status, 401, path);
@@ -208,6 +215,7 @@ async function verifyControlHistory(client, url, administrator) {
   assert.equal((await send('PUT', '/api/roles/history-role',
     roleBody('History role', { subsystems: [{ id: 'hvac', actions: ['view'] }] }))).status, 200);
   for (const path of paths) await read(path, cookie);
+  assert.equal((await read(summaryPath(id.a), cookie)).length, 1);
   assert.ok((await read('/api/control/schedules', cookie)).some(item => item.id === weeklyId));
   console.log('PASS: control-history / view permission is required');
 
@@ -218,7 +226,7 @@ async function verifyControlHistory(client, url, administrator) {
   assert.deepEqual(toggles.map(item => item.outcome), ['written', 'written']);
   const [later, earlier] = await read(historyPath(id.c));
   assert.deepEqual([later.overriddenBy, earlier.overriddenBy?.id], [null, later.id]);
-  assert.equal((await read(summaryPath(id.c))).current.value, later.value);
+  assert.equal((await summaryOf(id.c)).current.value, later.value);
   console.log('PASS: control-history / simultaneous commands run in acceptance order');
   assert.equal((await send('DELETE', '/api/equipment/' + equipment)).status, 204);
 }

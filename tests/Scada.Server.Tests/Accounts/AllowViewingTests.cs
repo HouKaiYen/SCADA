@@ -31,7 +31,7 @@ public sealed class AllowViewingTests
         "ControlGroupController.GetAsync",
         "ControlGroupController.ListAsync",
         "ControlTargetController.HistoryAsync",
-        "ControlTargetController.SummaryAsync",
+        "ControlTargetController.SummariesAsync",
         "ElevatorCameraController.ListAsync",
         "EquipmentInterlockController.GetAsync",
         "EquipmentInterlockController.ListAsync",

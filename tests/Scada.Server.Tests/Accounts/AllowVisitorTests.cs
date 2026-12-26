@@ -19,7 +19,7 @@ public sealed class AllowVisitorTests
         "AlarmsController.EventAsync",
         "AlarmsController.ListAsync",
         "ControlTargetController.HistoryAsync",
-        "ControlTargetController.SummaryAsync",
+        "ControlTargetController.SummariesAsync",
         "MeterController.GetAsync",
         "MeterController.ListAsync",
         "MeterReadingController.GetBillingUsageAsync",

@@ -149,6 +149,7 @@ const server = setupServer(
   ),
   http.get('*/api/plans/:id', () => new HttpResponse(null, { status: 404 })),
   http.get('*/api/equipment', () => HttpResponse.json([])),
+  http.get('*/api/equipment/points', () => HttpResponse.json([])),
   http.get('*/api/alarm-groups', () =>
     HttpResponse.json({
       revision: 1,

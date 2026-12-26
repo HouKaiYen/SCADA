@@ -57,9 +57,12 @@ const server = setupServer(
       arming: [],
     }),
   ),
-  http.get('*/api/control/targets/:id/summary', ({ params }) => {
-    summaries.push(String(params.id));
-    return HttpResponse.json({ last: null, next: null });
+  http.get('*/api/control/targets', ({ request }) => {
+    const ids = new URL(request.url).searchParams.getAll('pointId');
+    summaries.push(...ids);
+    return HttpResponse.json(
+      ids.map((pointId) => ({ pointId, last: null, next: null })),
+    );
   }),
   http.post('*/api/points/:id/commands', async () => {
     await new Promise<void>((resolve) => (answer = resolve));
