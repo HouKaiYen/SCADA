@@ -151,8 +151,8 @@ function BoardDraft({
     );
 
   return (
-    <div className="point-board">
-      <div className="point-board__inspector">
+    <div className="point-board point-board--editor">
+      <div className="panel point-board__inspector">
         <div className="point-board__toolbar">
           <span className="hint">
             {section

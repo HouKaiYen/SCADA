@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { seriesColor, chartTheme } from '@/shared/charts';
 import type { MeterKind } from '@/features/equipment';
-import { LoadError, LoadingBlock } from '@/shared/ui';
+import { KeepContent, LoadError, LoadingBlock } from '@/shared/ui';
 import { liveRefreshSec, meterUsagesQuery } from '../api/analysis';
 import type { EnergySettings } from '../api/energy-store';
 import { useComparison } from '../hooks/use-comparison';
@@ -184,9 +184,7 @@ function Comparison({
         )}
         {problem && <p role="alert">選擇沒有存到帳號：{problem}</p>}
       </section>
-      {updating ? (
-        <LoadingBlock what="用量" minHeight={200} />
-      ) : !selected.length ? (
+      {!selected.length ? (
         <p className="panel">請勾選至少一個比較對象。</p>
       ) : view === 'compare' ? (
         <UsageComparison
@@ -196,18 +194,23 @@ function Comparison({
           totalId={selection.totalId}
         />
       ) : (
-        <ShareView
-          selected={selected}
-          total={total}
-          valueOf={(item) => (view === 'usage' ? item.usage : item.live)}
-          title={
-            view === 'usage'
-              ? `${unit.amountName}（${historyRanges.find(({ key: value }) => value === range)!.label}）`
-              : `目前${unit.rateName}（每 ${liveRefreshSec} 秒更新）`
-          }
-          unit={view === 'usage' ? unit.amount : unit.rate}
-          colorOf={colorOf}
-        />
+        <KeepContent
+          loading={updating}
+          placeholder={<LoadingBlock what="用量" minHeight={200} />}
+        >
+          <ShareView
+            selected={selected}
+            total={total}
+            valueOf={(item) => (view === 'usage' ? item.usage : item.live)}
+            title={
+              view === 'usage'
+                ? `${unit.amountName}（${historyRanges.find(({ key: value }) => value === range)!.label}）`
+                : `目前${unit.rateName}（每 ${liveRefreshSec} 秒更新）`
+            }
+            unit={view === 'usage' ? unit.amount : unit.rate}
+            colorOf={colorOf}
+          />
+        </KeepContent>
       )}
       {view === 'compare' && (
         <MonthCost key={kind} kind={kind} subjects={subjects} />

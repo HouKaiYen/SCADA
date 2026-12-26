@@ -51,6 +51,7 @@
 
 .subsystem-summary {
   grid-column: 1 / -1;
+  min-height: 27px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

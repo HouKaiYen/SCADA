@@ -54,6 +54,10 @@ select {
   color: inherit;
   padding: 0 var(--space-12);
 }
+/* 勾選框用原本大小，不把所在的列撐高 */
+input:is([type='checkbox'], [type='radio']) {
+  min-height: 0;
+}
 /* 內距會讓滑桿拉到底時停在中途 */
 input[type='range'] {
   padding: 0;

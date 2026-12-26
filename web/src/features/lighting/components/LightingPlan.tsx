@@ -1,4 +1,9 @@
-import { useId, type ComponentProps, type ReactNode } from 'react';
+import {
+  useId,
+  type ComponentProps,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import type { FloorPlanImage } from '@/shared/floor-plan';
 import {
   labelPosition,
@@ -82,6 +87,7 @@ export function LightingPlan({
     <svg
       {...props}
       className="lighting-plan"
+      style={{ '--plan-ratio': image.width / image.height } as CSSProperties}
       viewBox={`0 0 ${image.width} ${image.height}`}
     >
       <image href={image.src} width={image.width} height={image.height} />

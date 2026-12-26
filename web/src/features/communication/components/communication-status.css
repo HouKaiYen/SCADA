@@ -22,11 +22,6 @@
   background: var(--color-red-53);
   color: var(--color-alarm);
 }
-.comm-status__error {
-  margin: var(--space-10) 0 0;
-  font-size: var(--font-size-850);
-  color: var(--color-alarm);
-}
 .comm-list,
 .comm-group ul {
   list-style: none;

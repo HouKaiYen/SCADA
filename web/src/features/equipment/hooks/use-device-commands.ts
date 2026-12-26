@@ -113,6 +113,7 @@ export function useDeviceCommands(
     pulses,
     setPulses,
     controlError,
+    clearControlError: () => setControlError(undefined),
     reportFailure,
     requestArming,
     requestRelease,

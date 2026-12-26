@@ -1,0 +1,8 @@
+.keep-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: inherit;
+}
+.keep-content[aria-busy='true'] {
+  opacity: 0.5;
+}

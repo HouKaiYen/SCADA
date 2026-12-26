@@ -2,7 +2,7 @@ import { useQueries } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { MeterKind } from '@/features/equipment';
 import { CompareBars, seriesColor } from '@/shared/charts';
-import { LoadError, LoadingBlock } from '@/shared/ui';
+import { KeepContent, LoadError, LoadingBlock } from '@/shared/ui';
 import { periodUsageQuery } from '../api/analysis';
 import { units, type Subject } from '../model/energy-analysis';
 import {
@@ -57,17 +57,20 @@ export function UsageComparison({
           error={failed.error}
           onRetry={() => queries.forEach((query) => void query.refetch())}
         />
-      ) : loaded.length < valid.length ? (
-        <LoadingBlock what="用量" minHeight={200} />
       ) : (
-        loaded.length > 0 && (
-          <Result
-            kind={kind}
-            selected={selected}
-            totalId={totalId}
-            segments={loaded}
-          />
-        )
+        <KeepContent
+          loading={loaded.length < valid.length}
+          placeholder={<LoadingBlock what="用量" minHeight={200} />}
+        >
+          {loaded.length > 0 && (
+            <Result
+              kind={kind}
+              selected={selected}
+              totalId={totalId}
+              segments={loaded}
+            />
+          )}
+        </KeepContent>
       )}
     </section>
   );

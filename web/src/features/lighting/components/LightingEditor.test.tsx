@@ -98,8 +98,12 @@ it('儲存被他人更新擋下時顯示原因', async () => {
 
 it('收合開關會取消選取，從圖面選取時展開', () => {
   open();
+  // 設定區在清單之外且一直保留，選取時清單不移動
+  const settings = () => document.querySelector('.light-selection');
+  expect(settings()).toBeTruthy();
   fireEvent.click(button(/^L1/));
-  expect(button('刪除 L1')).toBeTruthy();
+  expect(settings()?.contains(button('刪除 L1'))).toBe(true);
+  expect(settings()?.contains(button(/^L1/))).toBe(false);
 
   fireEvent.click(button('全部收合'));
   expect(screen.queryByRole('button', { name: '刪除 L1' })).toBeNull();

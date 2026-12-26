@@ -102,7 +102,12 @@ describe('CommunicationPage', () => {
 
   it('編輯連線送出後同步並顯示訊息', async () => {
     const { container } = show();
+    const row = screen
+      .getAllByRole('button', { name: '編輯' })[0]!
+      .closest('tr');
     click('編輯');
+    // 表單開在該列下方，不推動上方的內容
+    expect(row?.nextElementSibling?.querySelector('form')).toBeTruthy();
     fireEvent.submit(container.querySelector('form')!);
     expect(await screen.findByText(/^已更新「/)).toBeTruthy();
     expect(syncModbus).toHaveBeenCalledOnce();

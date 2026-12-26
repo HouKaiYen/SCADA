@@ -122,12 +122,13 @@ export function CanvasNode({
           {formulaOf(catalog, graph, node.id)}
         </code>
       )}
-      {value !== undefined && (
-        <small className="rule-node__value">
-          {value}
-          {remaining !== undefined && `（還有 ${remaining} 秒）`}
-        </small>
-      )}
+      {/* 沒有目前值時也保留這一行，節點高度與接點位置不變 */}
+      <small className="rule-node__value">
+        {value}
+        {value !== undefined &&
+          remaining !== undefined &&
+          `（還有 ${remaining} 秒）`}
+      </small>
       {problem && <small className="rule-node__problem">{problem}</small>}
       {outputType(kind) && (
         <span

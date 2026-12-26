@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { canViewSubsystem, sessionQuery } from '@/features/auth';
-import { AlarmLevelBadge } from '@/shared/ui';
+import { AlarmLevelBadge, Toast } from '@/shared/ui';
 import { activeAlarmsQuery, alarmHistoryQuery } from '../api/alarm-queries';
 import { useAcknowledgeAlarm } from '../hooks/use-acknowledge-alarm';
 import { jumpHref } from '../model/auto-jump';
@@ -25,9 +25,13 @@ export function LiveAlarms({ view }: { view: 'summary' | 'live' | 'event' }) {
   const onAcknowledge = (id: string) =>
     session?.canControl ? () => acknowledge.mutate(id) : undefined;
   const failure = acknowledge.isError && (
-    <p className="field-error" role="alert">
-      確認失敗，請再試一次。
-    </p>
+    <Toast
+      key={acknowledge.submittedAt}
+      tone="error"
+      sticky
+      title="確認失敗，請再試一次。"
+      onClose={() => acknowledge.reset()}
+    />
   );
 
   if (view === 'event') {

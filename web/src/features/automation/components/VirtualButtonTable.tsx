@@ -67,34 +67,39 @@ export function VirtualButtonTable({
                   ? '尚未建立'
                   : `${used.length} 條（啟用 ${active}）`}
               </td>
-              <td className="virtual-buttons-admin__row-actions">
-                {editing && (
-                  <>
-                    <button type="button" onClick={() => onCreateRule(button)}>
-                      ＋ 建立{button.kind === 'switch' ? '開／關' : '按下'}
-                      時的連動
-                    </button>
-                    <button type="button" onClick={() => onEdit(button)}>
-                      編輯
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={async () => {
-                        if (
-                          await confirmAction({
-                            action: '刪除',
-                            message: `刪除虛擬按鍵「${button.name}」？`,
-                            danger: true,
-                          })
-                        )
-                          onDelete(button);
-                      }}
-                    >
-                      刪除
-                    </button>
-                  </>
-                )}
+              <td>
+                <div className="virtual-buttons-admin__row-actions">
+                  {editing && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onCreateRule(button)}
+                      >
+                        ＋ 建立{button.kind === 'switch' ? '開／關' : '按下'}
+                        時的連動
+                      </button>
+                      <button type="button" onClick={() => onEdit(button)}>
+                        編輯
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={async () => {
+                          if (
+                            await confirmAction({
+                              action: '刪除',
+                              message: `刪除虛擬按鍵「${button.name}」？`,
+                              danger: true,
+                            })
+                          )
+                            onDelete(button);
+                        }}
+                      >
+                        刪除
+                      </button>
+                    </>
+                  )}
+                </div>
               </td>
             </tr>
           );

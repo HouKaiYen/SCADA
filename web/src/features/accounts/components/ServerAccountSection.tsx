@@ -63,11 +63,6 @@ export function ServerAccountSection() {
   return (
     <section className="panel" aria-label="帳號">
       <h2>帳號</h2>
-      {message && (
-        <p className="accounts__alert" role="alert">
-          {message}
-        </p>
-      )}
       <table className="accounts__table accounts__accounts">
         <thead>
           <tr>
@@ -174,6 +169,12 @@ export function ServerAccountSection() {
           新增帳號
         </button>
       </form>
+      {/* 放在最下方，出現時不推動帳號表 */}
+      {message && (
+        <p className="accounts__alert" role="alert">
+          {message}
+        </p>
+      )}
     </section>
   );
 }

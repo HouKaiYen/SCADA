@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { seriesColor, TrendChart, type TrendSeries } from '@/shared/charts';
-import { Dialog, LoadError, LoadingBlock } from '@/shared/ui';
+import { Dialog, LoadError, LoadingBlock, KeepContent } from '@/shared/ui';
 import { meterHistoryQuery } from '../api/meter-history';
 import type { MeterKind } from '@/features/equipment';
 import {
@@ -146,33 +146,36 @@ export function MeterHistoryDialog({
           })}
         </fieldset>
       </div>
-      {series.length > 0 ? (
-        <>
-          {series.every(({ points }) =>
-            points.every(({ value }) => value === null),
-          ) && <p className="hint">這段時間沒有保存的資料。</p>}
-          <TrendChart
-            key={`${range}-${token}`}
-            series={series}
-            height={height}
-            formatTime={(time) => formatHistoryTime(range, time)}
-            onCustomChange={setCustom}
-            live={{
-              updatedAt: history.dataUpdatedAt,
-              paused,
-              onTogglePause: () => setPaused(!paused),
-            }}
+      <div className="history-dialog__chart" style={{ height: height + 120 }}>
+        {history.isError && !series.length ? (
+          <LoadError
+            what="歷史趨勢"
+            error={history.error}
+            onRetry={() => void history.refetch()}
           />
-        </>
-      ) : history.isError ? (
-        <LoadError
-          what="歷史趨勢"
-          error={history.error}
-          onRetry={() => void history.refetch()}
-        />
-      ) : (
-        <LoadingBlock what="歷史趨勢" minHeight={height} />
-      )}
+        ) : (
+          <KeepContent
+            loading={!series.length}
+            placeholder={<LoadingBlock what="歷史趨勢" minHeight={height} />}
+          >
+            {series.every(({ points }) =>
+              points.every(({ value }) => value === null),
+            ) && <p className="hint">這段時間沒有保存的資料。</p>}
+            <TrendChart
+              key={`${range}-${token}`}
+              series={series}
+              height={height}
+              formatTime={(time) => formatHistoryTime(range, time)}
+              onCustomChange={setCustom}
+              live={{
+                updatedAt: history.dataUpdatedAt,
+                paused,
+                onTogglePause: () => setPaused(!paused),
+              }}
+            />
+          </KeepContent>
+        )}
+      </div>
     </Dialog>
   );
 }

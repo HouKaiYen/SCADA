@@ -258,22 +258,10 @@
 .equipment-list small {
   color: var(--color-text-muted);
 }
-.new-equipment {
-  display: grid;
-  gap: var(--space-8);
-  padding: var(--space-10);
-  margin-bottom: var(--space-10);
-  border: 1px solid var(--color-border-accent);
-  border-radius: var(--radius-8);
-  background: var(--color-slate-22-b);
-}
-.new-equipment label,
 .new-equipment-form label {
   display: grid;
   gap: var(--space-4);
 }
-.new-equipment input,
-.new-equipment select,
 .new-equipment-form input,
 .new-equipment-form select {
   width: 100%;
@@ -533,15 +521,15 @@
 }
 .side-editor-head {
   position: sticky;
-  top: -20px;
+  top: -10px;
   z-index: 2;
   display: flex;
-  flex-direction: row-reverse;
   justify-content: space-between;
   gap: var(--space-10);
   align-items: center;
-  margin: -20px -20px 0;
-  padding: var(--space-12) var(--space-20);
+  min-height: 34px;
+  margin: -10px -12px 0;
+  padding: var(--space-8) var(--space-12);
   background: var(--color-white);
   border-bottom: 1px solid var(--color-border-light);
 }
@@ -1378,7 +1366,9 @@
   font-size: var(--font-size-800);
 }
 .equipment-step .side-editor {
+  grid-template-columns: minmax(0, 1fr);
   overflow-x: hidden;
+  scrollbar-gutter: stable;
 }
 
 /* ③ 圖控預覽一律在點位表下方（不移到上方或側欄），並壓縮上下空間 */

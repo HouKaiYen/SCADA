@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { sessionQuery } from '@/features/auth';
-import { LoadError, LoadingBlock } from '@/shared/ui';
+import { LoadError, LoadingBlock, Toast } from '@/shared/ui';
 import { communicationStatusQuery } from '../api/communication-status-queries';
 import {
   setConnectionEnabled,
@@ -126,9 +126,13 @@ export function CommunicationStatusPage() {
         )}
       </p>
       {toggle.isError && (
-        <p role="alert" className="comm-status__error">
-          停用或恢復失敗，請稍後再試。
-        </p>
+        <Toast
+          key={toggle.submittedAt}
+          tone="error"
+          sticky
+          title="停用或恢復失敗，請稍後再試。"
+          onClose={() => toggle.reset()}
+        />
       )}
       {rows.length === 0 ? (
         <p>

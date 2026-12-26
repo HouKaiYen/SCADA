@@ -9,6 +9,7 @@ export {
 } from './DataFeedback';
 export { Dialog, DialogClose } from './Dialog';
 export { EquipmentIcon, isEquipmentAlarmState } from './EquipmentIcon';
+export { KeepContent } from './KeepContent';
 export { PageBarPortal, PageBarSlotContext } from './PageBarSlot';
 export { PageTabs } from './PageTabs';
 export { PointStatusBadge } from './PointStatusBadge';

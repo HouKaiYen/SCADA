@@ -19,6 +19,7 @@ import { loadLights, saveLights } from '../api/lighting-store';
 import { saveFailure } from './light-save-failure';
 import { LightEditorPlan } from './LightEditorPlan';
 import { LightList } from './LightList';
+import { LightSettings } from './LightSettings';
 import './lighting.css';
 
 type Hovered = { lightId?: string; switchId?: string };
@@ -65,7 +66,6 @@ export function LightingEditor({
   // 復原後可能已沒有原本選取的燈具
   const selection = lights.filter(({ id }) => pickedIds.includes(id));
   const selectedIds = selection.map(({ id }) => id);
-  const selectedSwitches = new Set(selection.map(({ switchId }) => switchId));
   const activeSwitchId =
     selection.length === 1 ? selection[0].switchId : undefined;
 
@@ -124,9 +124,6 @@ export function LightingEditor({
         setPickedIds(selectedIds.filter((other) => other !== id));
       else setPickedIds([...selectedIds, id]);
     },
-    onChange: (next: Light, step?: string) =>
-      commit(replaceLights(lights, [next]), step),
-    onRemove: (id: string) => remove([id]),
   };
 
   return (
@@ -174,99 +171,100 @@ export function LightingEditor({
         ) : (
           <p>在開關底下新增它控制的區域與點燈，可加入多個。</p>
         )}
-        {switches.length > 1 && (
-          <button type="button" onClick={toggleAll}>
-            {allCollapsed ? '全部展開' : '全部收合'}
-          </button>
-        )}
-        {groups.map(({ control, lights: own }) => (
-          <section
-            key={control.id}
-            className="light-switch"
-            data-switch-id={control.id}
-            data-active={control.id === activeSwitchId}
-            aria-label={`${control.equipment} ${control.name}`}
-          >
-            <h3>
-              <button
-                type="button"
-                className="light-switch__toggle"
-                aria-expanded={!collapsed.has(control.id)}
-                onClick={() => toggleSwitch(control.id)}
-              >
-                <span>
-                  {control.name}
-                  <small>
-                    {control.equipment} · 控制 {own.length} 個
-                  </small>
-                </span>
-              </button>
-            </h3>
-            {!collapsed.has(control.id) && (
-              <>
-                <LightList lights={own} {...listProps} />
-                <div className="light-switch__add">
-                  <button type="button" onClick={() => add('area', control.id)}>
-                    ＋ 區域
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => add('point', control.id)}
-                  >
-                    ＋ 點燈
-                  </button>
-                </div>
-              </>
-            )}
-          </section>
-        ))}
-        {orphans.length > 0 && (
-          <section className="light-switch" aria-label="開關已移除">
-            <h3>
-              開關已移除
-              <small>原本的開關已不在「設備與點位」，監控區不會亮起。</small>
-            </h3>
-            <LightList
-              lights={orphans}
-              orphanTargets={switches}
-              {...listProps}
-            />
-          </section>
-        )}
-        {selection.length > 1 && (
-          <div className="light-selection" role="status">
-            <strong>
-              已選取 {selection.length} 個燈具，分屬 {selectedSwitches.size}{' '}
-              個開關
-            </strong>
-            <p>可在圖面上一起拖曳、按 G 或用方向鍵移動。</p>
-            <button type="button" onClick={() => remove(selectedIds)}>
-              刪除 {selection.length} 個燈具
+        <div className="light-editor__groups">
+          {switches.length > 1 && (
+            <button type="button" onClick={toggleAll}>
+              {allCollapsed ? '全部展開' : '全部收合'}
             </button>
-          </div>
-        )}
-        {switches.length > 0 && (
-          <button
-            type="button"
-            onClick={async () => {
-              if (
-                !(await confirmAction({
-                  action: '恢復預設',
-                  message: '要恢復本頁的預設燈具嗎？儲存後才會生效。',
-                  danger: true,
-                }))
-              )
-                return;
-              commit(placedDefaults());
-              setPickedIds([]);
-            }}
-          >
-            恢復本頁預設
+          )}
+          {groups.map(({ control, lights: own }) => (
+            <section
+              key={control.id}
+              className="light-switch"
+              data-switch-id={control.id}
+              data-active={control.id === activeSwitchId}
+              aria-label={`${control.equipment} ${control.name}`}
+            >
+              <h3>
+                <button
+                  type="button"
+                  className="light-switch__toggle"
+                  aria-expanded={!collapsed.has(control.id)}
+                  onClick={() => toggleSwitch(control.id)}
+                >
+                  <span>
+                    {control.name}
+                    <small>
+                      {control.equipment} · 控制 {own.length} 個
+                    </small>
+                  </span>
+                </button>
+              </h3>
+              {!collapsed.has(control.id) && (
+                <>
+                  <LightList lights={own} {...listProps} />
+                  <div className="light-switch__add">
+                    <button
+                      type="button"
+                      onClick={() => add('area', control.id)}
+                    >
+                      ＋ 區域
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => add('point', control.id)}
+                    >
+                      ＋ 點燈
+                    </button>
+                  </div>
+                </>
+              )}
+            </section>
+          ))}
+          {orphans.length > 0 && (
+            <section className="light-switch" aria-label="開關已移除">
+              <h3>
+                開關已移除
+                <small>原本的開關已不在「設備與點位」，監控區不會亮起。</small>
+              </h3>
+              <LightList lights={orphans} {...listProps} />
+            </section>
+          )}
+        </div>
+        <LightSettings
+          selection={selection}
+          orphanTargets={
+            orphans.some(({ id }) => id === selectedIds[0])
+              ? switches
+              : undefined
+          }
+          onChange={(next, step) => commit(replaceLights(lights, [next]), step)}
+          onRemove={remove}
+        />
+        <div className="light-editor__actions">
+          {switches.length > 0 && (
+            <button
+              type="button"
+              onClick={async () => {
+                if (
+                  !(await confirmAction({
+                    action: '恢復預設',
+                    message: '要恢復本頁的預設燈具嗎？儲存後才會生效。',
+                    danger: true,
+                  }))
+                )
+                  return;
+                commit(placedDefaults());
+                setPickedIds([]);
+              }}
+            >
+              恢復本頁預設
+            </button>
+          )}
+          <button className="primary" disabled={!dirty}>
+            儲存圖控
           </button>
-        )}
-        <button className="primary" disabled={!dirty}>
-          儲存圖控
-        </button>
+        </div>
         <output aria-live="polite">
           {dirty
             ? '有未儲存的變更。'

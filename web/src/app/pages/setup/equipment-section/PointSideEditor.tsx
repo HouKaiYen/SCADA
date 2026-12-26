@@ -57,13 +57,13 @@ export function PointSideEditor({
     >
       <fieldset className="lock-scope" disabled={locked}>
         <div className="side-editor-head">
+          <strong>{equipment?.name ?? '點位設定'}</strong>
           {sideOpen && (
             <CloseButton
               label="關閉點位設定，回到設備清單"
               onClick={closeSide}
             />
           )}
-          <strong>{equipment?.name ?? '點位設定'}</strong>
         </div>
         {!sideOpen && (
           <p className="hint side-editor-empty">

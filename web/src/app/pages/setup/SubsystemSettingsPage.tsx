@@ -197,16 +197,6 @@ function SubsystemSettingsForm({
         void submit();
       }}
     >
-      <div className="wide">
-        <ConflictNotice
-          error={save.error}
-          onReload={() => void reloadLatest()}
-        />
-        <FormErrors
-          error={save.error instanceof ConflictError ? undefined : save.error}
-          labelOf={(path) => describePath(path, draft, nameOf)}
-        />
-      </div>
       <SitePageList
         pages={draft.pages}
         errors={{ ...server.pages, ...(attempted ? floorErrors : {}) }}
@@ -239,6 +229,16 @@ function SubsystemSettingsForm({
           ({ id }) => draft.enabled[id],
         )}
       />
+      <div className="wide site-settings-errors">
+        <ConflictNotice
+          error={save.error}
+          onReload={() => void reloadLatest()}
+        />
+        <FormErrors
+          error={save.error instanceof ConflictError ? undefined : save.error}
+          labelOf={(path) => describePath(path, draft, nameOf)}
+        />
+      </div>
       <div className="wide site-settings-actions">
         <button className="primary" disabled={save.isPending}>
           {save.isPending ? '儲存中…' : '儲存案場配置'}

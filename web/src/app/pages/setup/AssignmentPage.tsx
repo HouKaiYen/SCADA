@@ -10,7 +10,7 @@ import {
   loadEquipmentData,
   saveEquipmentData,
 } from '@/features/equipment';
-import { SegmentedTabs } from '@/shared/ui';
+import { SegmentedTabs, Toast } from '@/shared/ui';
 import { pointLinks } from './point-links';
 import { EquipmentSection } from './EquipmentSection';
 
@@ -76,7 +76,13 @@ export function AssignmentPage({
         </span>
         <PointTableActions onImported={(text) => void imported(text)} />
       </div>
-      {message && <p role="status">{message}</p>}
+      {message && (
+        <Toast
+          key={message}
+          title={message}
+          onClose={() => setMessage(undefined)}
+        />
+      )}
 
       {view === 'equipment' ? (
         <EquipmentSection

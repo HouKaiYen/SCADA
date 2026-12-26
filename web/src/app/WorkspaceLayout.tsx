@@ -162,7 +162,6 @@ export function WorkspaceLayout({
             {siteName && `${siteName} · `}
             {engineering ? '工程區' : '監控區'}
           </span>
-          {status}
           <span className="topbar-user">{user}</span>
           {visitor ? (
             <Link to={loginUrl(location)}>登入</Link>
@@ -200,13 +199,17 @@ export function WorkspaceLayout({
             </Link>
           )}
           <div className="page-bar__extra" ref={setPageBarSlot} />
+          {/* 放在這一列的空位，出現與消失都不推動內容 */}
+          <div className="page-bar__notices">
+            {status}
+            {monitoring && <AlarmStateNotice />}
+          </div>
           {/* 監控區每一頁常駐 */}
           {monitoring && <AutoJumpSwitch onOverview={overview} />}
         </nav>
         {showMonitoringBar && <MonitoringNavigation path={path} />}
       </header>
       {showsAlarmNotice(path) && <AlarmMonitor />}
-      {monitoring && <AlarmStateNotice />}
       <main className="content">
         <PageBarSlotContext.Provider value={pageBarSlot}>
           {children}

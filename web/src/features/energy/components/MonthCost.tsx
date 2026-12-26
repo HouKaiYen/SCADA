@@ -2,7 +2,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { sessionQuery } from '@/features/auth';
 import type { MeterKind } from '@/features/equipment';
-import { LoadError, LoadingBlock } from '@/shared/ui';
+import { KeepContent, LoadError, LoadingBlock } from '@/shared/ui';
 import { billingUsageQuery, type BillingUsage } from '../api/analysis';
 import { demandSettingsQuery } from '../api/demand-shedding';
 import { useTariff } from '../hooks/use-tariff';
@@ -185,10 +185,11 @@ export function MonthCost({
           error={failed.error}
           onRetry={() => usages.forEach((query) => void query.refetch())}
         />
-      ) : !first!.data || !second!.data ? (
-        <LoadingBlock what={what} minHeight={120} />
       ) : (
-        <>
+        <KeepContent
+          loading={!first!.data || !second!.data}
+          placeholder={<LoadingBlock what={what} minHeight={120} />}
+        >
           <table className="analysis__table" aria-label={`${what}月份比較`}>
             <thead>
               <tr>
@@ -240,8 +241,8 @@ export function MonthCost({
           </table>
           <p className="hint">
             {meterId
-              ? `「${first!.data.name}」不是計費表，金額是假設單獨計費的試算，基本費仍以整份契約計`
-              : `依計費表「${first!.data.name ?? '未設定'}」計算`}
+              ? `「${first!.data?.name}」不是計費表，金額是假設單獨計費的試算，基本費仍以整份契約計`
+              : `依計費表「${first!.data?.name ?? '未設定'}」計算`}
             ；費率用當月的版本
             {kind === 'electric' && '，契約容量用目前的設定'}。
           </p>
@@ -251,7 +252,7 @@ export function MonthCost({
               日；基本費以整月計。
             </p>
           )}
-        </>
+        </KeepContent>
       )}
     </section>
   );

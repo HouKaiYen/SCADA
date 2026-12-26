@@ -284,7 +284,7 @@ button.board-tile__body {
 }
 
 /* 監控頁固定一頁高度時，總表在主區域內捲動 */
-.graphic-workbench--board > .graphic-workbench__main {
+.workspace-shell--graphic .graphic-workbench--board > .graphic-workbench__main {
   overflow: auto;
 }
 
@@ -373,15 +373,61 @@ button.board-tile__body {
   touch-action: none;
 }
 
-/* 編輯：設定列固定在上方，不佔用版面寬度 */
+/* 編輯：設定固定在右側並自己捲動，選取時不推動總表 */
+.point-board--editor {
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: start;
+}
 .point-board__inspector {
   position: sticky;
-  top: 0;
-  z-index: 6;
+  top: calc(var(--header-height, 116px) + 12px);
+  grid-area: 1 / 2;
+  box-sizing: border-box;
   display: grid;
-  gap: var(--space-6);
-  padding: var(--space-6) 0;
-  background: var(--color-gray-33);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-10);
+  max-height: calc(100dvh - var(--header-height, 116px) - 24px);
+  padding: var(--space-12);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.point-board__inspector .hint {
+  margin: 0;
+}
+.point-board__inspector .point-board__toolbar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.point-board__inspector .point-board__toolbar > :is(.hint, .primary, output) {
+  grid-column: 1 / -1;
+}
+.point-board__inspector .point-board__toolbar button {
+  margin: 0;
+  padding-inline: var(--space-8);
+}
+.point-board__inspector .tile-settings > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.point-board__inspector .tile-settings > :is(.hint, .point-board__add) {
+  flex-basis: 100%;
+}
+.point-board__inspector :is(select, input) {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.point-board__inspector output {
+  min-height: 1.5em;
+}
+@media (max-width: 900px) {
+  .point-board--editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .point-board__inspector {
+    position: static;
+    grid-area: auto;
+    max-height: none;
+  }
 }
 
 /* 監控：明細覆蓋在右側，不擠壓版面 */
@@ -390,11 +436,12 @@ button.board-tile__body {
 }
 .point-board__detail {
   position: fixed;
-  top: 150px;
+  top: calc(var(--header-height, 139px) + 11px);
   right: 16px;
   z-index: 20;
-  width: min(380px, calc(100vw - 32px));
-  max-height: calc(100dvh - 170px);
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - var(--header-height, 139px) - 31px);
   box-shadow: 0 12px 32px var(--color-slate-804-a22);
 }
 

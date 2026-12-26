@@ -3,6 +3,7 @@ import type { FloorPlanImage } from '@/shared/floor-plan';
 import type { SitePage } from '@/features/site';
 import { defaultLights, planSize, scaleLights } from '../model/lighting';
 import { loadLights } from '../api/lighting-store';
+import { Toast } from '@/shared/ui';
 import { useLightingControls } from '../hooks/use-lighting-controls';
 import { useLightingFocus } from '../hooks/use-lighting-focus';
 import { LightingEquipmentCards } from './LightingEquipmentCards';
@@ -23,8 +24,15 @@ export function LightingGraphic({
   /** 沒有平面圖時取代圖面，開關照常可用 */
   notice?: ReactNode;
 }) {
-  const { switches, dimmers, colorTemps, toggle, dim, controlError } =
-    useLightingControls(floor.id);
+  const {
+    switches,
+    dimmers,
+    colorTemps,
+    toggle,
+    dim,
+    controlError,
+    clearControlError,
+  } = useLightingControls(floor.id);
   const focus = useLightingFocus(switches);
   const [lights] = useState(
     () =>
@@ -36,6 +44,9 @@ export function LightingGraphic({
     previewed.includes(switchId),
   );
   const rangeNames = controlled.map(({ name }) => name).join('、');
+  const hint = active
+    ? `${active.equipment} 的控制範圍：${rangeNames || '尚未設定'}${selected === active.equipmentId ? '（已固定，再點一下或按 Esc 取消）' : ''}`
+    : '滑過圖面上的範圍或右側的設備可互相對照，點一下固定。';
 
   return (
     <section
@@ -73,10 +84,12 @@ export function LightingGraphic({
                 />
               </LightingPlan>
               <LightingLegend />
-              <p className="lighting-preview__hint" aria-live="polite">
-                {active
-                  ? `${active.equipment} 的控制範圍：${rangeNames || '尚未設定'}${selected === active.equipmentId ? '（已固定，再點一下或按 Esc 取消）' : ''}`
-                  : '滑過圖面上的範圍或右側的設備可互相對照，點一下固定。'}
+              <p
+                className="lighting-preview__hint"
+                aria-live="polite"
+                title={hint}
+              >
+                {hint}
               </p>
             </>
           ) : (
@@ -85,7 +98,16 @@ export function LightingGraphic({
         </div>
         <div>
           <h3 className="lighting-preview__controls-title">照明控制</h3>
-          {controlError && <p role="alert">{controlError}</p>}
+          {controlError && (
+            <Toast
+              tone="error"
+              sticky
+              title="控制沒有執行"
+              onClose={clearControlError}
+            >
+              <p>{controlError}</p>
+            </Toast>
+          )}
           {switches.length === 0 && (
             <p>本頁尚無照明開關，請由工程人員在「設備與點位」新增。</p>
           )}

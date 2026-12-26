@@ -135,6 +135,14 @@ describe('EquipmentSection', () => {
     expect(screen.getByDisplayValue('冰水主機')).toBeTruthy();
   });
 
+  it('複製設備在視窗中填寫，不推動點位表', () => {
+    show();
+    fireEvent.click(button('複製設備'));
+    expect(
+      screen.getByRole('dialog').contains(screen.getByLabelText('位址位移')),
+    ).toBe(true);
+  });
+
   it('點選點位列開啟設定，關閉後收合；移除點位需確認', async () => {
     show();
     fireEvent.click(button('運轉'));

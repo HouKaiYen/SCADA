@@ -20,8 +20,13 @@
 }
 .light-editor__plan .lighting-plan {
   display: block;
-  width: 100%;
+  /* 整張圖放進畫面高度，不必上下捲動 */
+  width: min(
+    100%,
+    max(420px, 100dvh - var(--header-height, 116px) - 184px) * var(--plan-ratio)
+  );
   height: auto;
+  margin-inline: auto;
   border: 1px solid var(--color-slate-424);
   border-radius: var(--radius-8);
   user-select: none;
@@ -243,14 +248,6 @@
 .light-switch__add button {
   min-height: 34px;
 }
-.light-item {
-  display: grid;
-  gap: var(--space-8);
-  padding: var(--space-10);
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius-6);
-  background: var(--color-white);
-}
 .light-editor__list {
   display: grid;
   gap: var(--space-6);
@@ -270,16 +267,57 @@
   border-color: var(--color-blue-622);
   background: var(--color-blue-622-a13);
 }
-/* 放在清單之後並固定在畫面底部，選取時不推動清單 */
-.light-selection {
-  position: sticky;
-  bottom: var(--space-8);
+.light-editor__groups {
   display: grid;
+  align-content: start;
+  gap: var(--space-10);
+}
+.light-editor__actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--space-8);
+}
+.light-editor__actions .primary {
+  margin: 0;
+  padding-inline: var(--space-8);
+}
+.light-editor__side output {
+  min-height: 1.5em;
+}
+.light-selection {
+  display: grid;
+  align-content: start;
   gap: var(--space-8);
   padding: var(--space-10) var(--space-12);
   border: 1px solid var(--color-blue-622);
   border-radius: var(--radius-8);
   background: var(--color-white);
+}
+.light-selection__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+/* 側欄固定高度：清單自己捲動，選取的設定保留同樣高度，頁面長度不隨選取改變 */
+@media (min-width: 901px) and (min-height: 560px) {
+  .light-editor__side {
+    position: sticky;
+    top: calc(var(--header-height, 116px) + 12px);
+    box-sizing: border-box;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+    height: calc(100dvh - var(--header-height, 116px) - 106px);
+    padding: var(--space-12);
+  }
+  .light-editor__groups {
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+  .light-selection {
+    box-sizing: border-box;
+    height: 160px;
+    overflow-y: auto;
+  }
 }
 @media (max-width: 900px) {
   .light-editor {

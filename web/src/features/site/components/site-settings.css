@@ -189,6 +189,10 @@
   opacity: 0.45;
 }
 
+/* 儲存失敗的原因緊接在儲存鈕上方；沒有錯誤時不佔位 */
+.site-settings-errors:empty {
+  display: none;
+}
 .site-settings-actions {
   display: flex;
   flex-wrap: wrap;

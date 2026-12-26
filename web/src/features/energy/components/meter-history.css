@@ -53,3 +53,8 @@
   background: transparent;
   cursor: pointer;
 }
+/* 固定高度：勾選數據或換時間範圍時，視窗與勾選列不移動 */
+.history-dialog__chart {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}

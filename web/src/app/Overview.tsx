@@ -32,7 +32,9 @@ export function Overview() {
         showReliability={canViewReliability(session)}
         detail={(id) => {
           const summary = overview.summaryOf(id);
-          return summary && <SubsystemStatus summary={summary} />;
+          if (summary) return <SubsystemStatus summary={summary} />;
+          // 讀到前先保留狀態列的高度
+          return overview.loading && <span className="subsystem-summary" />;
         }}
       />
       {overview.failed && (

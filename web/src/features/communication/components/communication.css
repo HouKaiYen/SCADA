@@ -68,6 +68,14 @@
   background: var(--color-gray-18);
   padding: var(--space-6) var(--space-10) var(--space-10) 28px;
 }
+/* 欄寬固定：展開編輯表單時欄位不左右移動 */
+.module-list > table {
+  width: 100%;
+  table-layout: fixed;
+}
+.module-list > table > thead th:first-child {
+  width: 80px;
+}
 .attached-devices table {
   border-collapse: collapse;
 }

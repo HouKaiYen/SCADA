@@ -57,7 +57,7 @@
   display: flex;
   justify-content: flex-end;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-6);
   margin-bottom: var(--space-6);
 }
@@ -79,9 +79,6 @@
   margin: var(--space-4) 0 0;
   color: var(--color-text-subtle);
   font-size: var(--font-size-780);
-}
-.chart__axes {
-  align-items: flex-start;
 }
 .chart__legend {
   display: flex;

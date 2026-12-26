@@ -64,5 +64,6 @@ export function useLightingControls(pageId: string) {
     toggle,
     dim,
     controlError,
+    clearControlError: () => setControlError(undefined),
   };
 }

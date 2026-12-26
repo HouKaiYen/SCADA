@@ -1,5 +1,8 @@
 import { Fragment, type ReactNode } from 'react';
-import { VirtualButtonBar } from '@/features/automation';
+import {
+  useVirtualButtonsReady,
+  VirtualButtonBar,
+} from '@/features/automation';
 import {
   GraphicFloorRail,
   GraphicLockScope,
@@ -39,6 +42,8 @@ export function GraphicWorkbench({
   onRefresh: () => void;
   children: ReactNode;
 }) {
+  // 按鍵列的高度確定後才畫圖面，避免圖面先大後小
+  const ready = useVirtualButtonsReady() || editing;
   // 編輯版面要先登記這一頁；沒有圖面可擺放時沒有東西可改
   const lockable =
     editing && (isBoardPage(floor) || Boolean(floor.plan && src));
@@ -72,7 +77,7 @@ export function GraphicWorkbench({
             <Fragment key={epoch}>{children}</Fragment>
           </GraphicLockScope>
         ) : (
-          children
+          ready && children
         )}
       </div>
     </div>

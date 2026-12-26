@@ -159,8 +159,12 @@
   cursor: pointer;
 }
 
+/* 固定一行，範圍名稱多時不壓縮圖面；完整內容在提示文字 */
 .lighting-preview__hint {
+  overflow: hidden;
   margin: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: var(--space-6) var(--space-10);
   color: var(--color-text-muted);
   font-size: var(--font-size-850);

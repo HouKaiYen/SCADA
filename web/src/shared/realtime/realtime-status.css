@@ -1,4 +1,5 @@
 .realtime-status {
+  white-space: nowrap;
   border-radius: var(--radius-5);
   padding: var(--space-2) var(--space-8);
   background: var(--color-amber-63);

@@ -3,9 +3,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-12);
-}
-
-.legend {
   padding: 0;
   list-style: none;
 }
@@ -19,6 +16,20 @@
   grid-template-columns: minmax(76px, auto) minmax(0, 1fr);
   align-items: start;
   gap: var(--space-16);
+}
+/* 工程區圖控善用畫面寬度，與建置流程相同 */
+.workspace-shell:not(.workspace-shell--graphic)
+  > .content:has(.graphic-workbench) {
+  width: min(100%, 1760px);
+  padding-inline: clamp(10px, 1.6vw, 24px);
+}
+/* 「某某編輯中」在欄寬內換行，不撐寬頁面欄 */
+.graphic-floor-rail .edit-lock-badge {
+  width: 0;
+  min-width: 100%;
+}
+.graphic-editor output {
+  min-height: 1.5em;
 }
 .graphic-workbench__main {
   min-width: 0;
@@ -39,10 +50,6 @@
   font-size: var(--font-size-813);
   text-align: center;
 }
-.graphic-floor-rail button {
-  max-width: 136px;
-  overflow-wrap: anywhere;
-}
 .graphic-floor-rail ul {
   display: grid;
   gap: var(--space-4);
@@ -52,6 +59,8 @@
 }
 .graphic-floor-rail button {
   width: 100%;
+  max-width: 136px;
+  overflow-wrap: anywhere;
   min-height: 34px;
   padding: var(--space-4);
   border: 1px solid transparent;
@@ -90,6 +99,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-8);
+  min-height: 42px;
+}
+.graphic-toolbar > p {
+  margin: 0;
 }
 .graphic-board__body {
   display: grid;
@@ -203,6 +216,10 @@
     width: clamp(280px, 26vw, 360px);
     min-height: 0;
     overflow-y: auto;
+  }
+  /* 工程區：圖面依畫面高度決定，不隨側欄內容改變 */
+  .workspace-shell:not(.workspace-shell--graphic) .graphic-board__body {
+    height: max(420px, calc(100dvh - var(--header-height, 116px) - 152px));
   }
 }
 @media (max-width: 700px) {

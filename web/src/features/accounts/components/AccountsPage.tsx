@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Toast } from '@/shared/ui';
 import {
   roleChanges,
   type AccountState,
@@ -69,9 +70,13 @@ export function AccountsPage() {
         <p>角色、授權與帳號都由伺服器保存，修改後立即生效。</p>
       </div>
       {message && (
-        <p className="accounts__alert" role="alert">
-          {message}
-        </p>
+        <Toast
+          key={message}
+          tone="error"
+          sticky
+          title={message}
+          onClose={() => setMessage('')}
+        />
       )}
       <div className="accounts__layout">
         <RoleSection

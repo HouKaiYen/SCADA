@@ -5,6 +5,7 @@ import { formatRef } from '@/features/communication';
 import { type Equipment, type EquipmentData } from '../model/equipment';
 import { hasPages } from '@/features/subsystems';
 import { siteInfo } from '../model/point-shared';
+import { Dialog, DialogClose } from '@/shared/ui';
 import { HomePageOptions } from './HomePageOptions';
 import './equipment.css';
 
@@ -52,99 +53,102 @@ export function EquipmentCopyForm({
   });
 
   return (
-    <form
-      className="new-equipment"
-      aria-label="複製設備"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!name.trim() || !validOffset) return;
-        const result = copyEquipment(
-          data,
-          equipment.id,
-          { name: name.trim(), pageId, offset },
-          () => crypto.randomUUID(),
-        );
-        setMissing(result.missing);
-        if (!result.equipment) return;
-        const copy = result.equipment;
-        const placeOf = (item: Equipment) => ({
-          floor: site.pageName(item.pageId),
-          subsystemId: item.subsystemId,
-          equipmentName: item.name,
-        });
-        // 仍為預設值的警報文字改為新設備的名稱與頁面
-        const refreshed = refreshAlarmTexts(
-          result.data.points.filter((item) => item.equipmentId === copy.id),
-          placeOf(equipment),
-          placeOf(copy),
-        );
-        onCopied(
-          {
-            ...result.data,
-            points: result.data.points.map(
-              (item) => refreshed.find((p) => p.id === item.id) ?? item,
-            ),
-          },
-          copy.id,
-        );
-      }}
+    <Dialog
+      title={`複製「${equipment.name}」`}
+      width={440}
+      closeOnBackdrop={false}
+      onClose={onCancel}
     >
-      <strong>複製「{equipment.name}」</strong>
-      <label>
-        設備名稱
-        <input
-          value={name}
-          autoFocus
-          onChange={(event) => setName(event.target.value)}
-        />
-      </label>
-      {hasPages(equipment.subsystemId) && (
+      <form
+        className="new-equipment-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!name.trim() || !validOffset) return;
+          const result = copyEquipment(
+            data,
+            equipment.id,
+            { name: name.trim(), pageId, offset },
+            () => crypto.randomUUID(),
+          );
+          setMissing(result.missing);
+          if (!result.equipment) return;
+          const copy = result.equipment;
+          const placeOf = (item: Equipment) => ({
+            floor: site.pageName(item.pageId),
+            subsystemId: item.subsystemId,
+            equipmentName: item.name,
+          });
+          // 仍為預設值的警報文字改為新設備的名稱與頁面
+          const refreshed = refreshAlarmTexts(
+            result.data.points.filter((item) => item.equipmentId === copy.id),
+            placeOf(equipment),
+            placeOf(copy),
+          );
+          onCopied(
+            {
+              ...result.data,
+              points: result.data.points.map(
+                (item) => refreshed.find((p) => p.id === item.id) ?? item,
+              ),
+            },
+            copy.id,
+          );
+        }}
+      >
         <label>
-          頁面
-          <select
-            value={pageId}
-            onChange={(event) => setFloorId(event.target.value)}
-          >
-            <HomePageOptions pages={pages} />
-          </select>
+          設備名稱
+          <input
+            value={name}
+            autoFocus
+            onChange={(event) => setName(event.target.value)}
+          />
         </label>
-      )}
-      <label>
-        位址位移
-        <input
-          inputMode="numeric"
-          value={offsetText}
-          onChange={(event) => {
-            setOffsetText(event.target.value);
-            setMissing([]);
-          }}
-        />
-      </label>
-      <p className="hint">
-        點位位址在同模組、同區段往後移動，例如對講機每戶 16 點填
-        16。小數位與放大倍率來源維持原位址。
-      </p>
-      {ranges.map((item) => (
-        <p key={item} className="hint">
-          {item}
+        {hasPages(equipment.subsystemId) && (
+          <label>
+            頁面
+            <select
+              value={pageId}
+              onChange={(event) => setFloorId(event.target.value)}
+            >
+              <HomePageOptions pages={pages} />
+            </select>
+          </label>
+        )}
+        <label>
+          位址位移
+          <input
+            inputMode="numeric"
+            value={offsetText}
+            onChange={(event) => {
+              setOffsetText(event.target.value);
+              setMissing([]);
+            }}
+          />
+        </label>
+        <p className="hint">
+          點位位址在同模組、同區段往後移動，例如對講機每戶 16 點填
+          16。小數位與放大倍率來源維持原位址。
         </p>
-      ))}
-      {missing.length > 0 && (
-        <p className="field-error">
-          ② 尚未建立 {missing.join('、')}，請先建立通訊位址或調整位移。
-        </p>
-      )}
-      <div className="new-equipment-actions">
-        <button
-          className="primary"
-          disabled={name.trim() === '' || !validOffset}
-        >
-          複製設備
-        </button>
-        <button type="button" onClick={onCancel}>
-          取消
-        </button>
-      </div>
-    </form>
+        {ranges.map((item) => (
+          <p key={item} className="hint">
+            {item}
+          </p>
+        ))}
+        {missing.length > 0 && (
+          <p className="field-error">
+            ② 尚未建立 {missing.join('、')}，請先建立通訊位址或調整位移。
+          </p>
+        )}
+        <div className="new-equipment-actions">
+          <button
+            className="primary"
+            disabled={name.trim() === '' || !validOffset}
+          >
+            複製設備
+          </button>
+          <DialogClose>取消</DialogClose>
+        </div>
+      </form>
+    </Dialog>
   );
 }

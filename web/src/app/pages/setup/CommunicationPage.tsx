@@ -128,9 +128,9 @@ export function CommunicationPage() {
           />
         )}
 
-        <output className="communication-message" aria-live="polite">
-          {message}
-        </output>
+        {message && (
+          <Toast key={message} title={message} onClose={() => setMessage('')} />
+        )}
 
         {rejection && (
           <Toast
@@ -153,6 +153,7 @@ export function CommunicationPage() {
 
         <ConnectionTable
           title="Modbus TCP"
+          editingId={original?.id}
           form={formOf('tcp')}
           io={io}
           usage={usage}
@@ -173,6 +174,7 @@ export function CommunicationPage() {
         />
         <ConnectionTable
           title="Modbus RTU 匯流排"
+          editingId={original?.id}
           form={formOf('rtu')}
           io={io}
           usage={usage}
