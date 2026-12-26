@@ -47,6 +47,7 @@ export {
   EquipmentPagesField,
   PointPagesField,
 } from './components/PagePlacementFields';
+export { PointRecordingSection } from './components/PointRecordingSection';
 export { SamplingDefaultsSection } from './components/SamplingDefaultsSection';
 export { AddressPicker } from './components/point-editor/AddressPicker';
 export { PointAlarmFields } from './components/point-editor/PointAlarmFields';

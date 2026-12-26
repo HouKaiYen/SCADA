@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Address } from '@/features/communication';
 import {
@@ -67,6 +67,31 @@ const reject = (field: string | undefined, message: string): PointProblem => ({
   pointId: 'p1',
   ...(field !== undefined && { field }),
   message,
+});
+
+it('數值點位可選擇記錄方式，狀態點位沒有這個選項', () => {
+  problems = [];
+  expect(show().queryByLabelText('記錄方式')).toBeNull();
+  cleanup();
+  const temperature: Point = {
+    ...point,
+    decode: { kind: 'analog', decimals: 1 },
+    unit: '°C',
+  };
+  const onChange = vi.fn();
+  const { getByLabelText } = render(
+    <PointEditor
+      point={temperature}
+      address={{ ...address, area: 'analogInput' }}
+      data={{ ...data, points: [temperature] }}
+      onChange={onChange}
+      onRemoved={vi.fn()}
+      links={links}
+    />,
+  );
+  fireEvent.change(getByLabelText('記錄方式'), { target: { value: 'change' } });
+  const saved = onChange.mock.lastCall?.[0] as EquipmentData;
+  expect(saved.points[0]?.history).toEqual({ changeBy: 0 });
 });
 
 describe('PointEditor 的伺服器錯誤顯示', () => {
