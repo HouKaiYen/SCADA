@@ -19,6 +19,7 @@ import {
   it,
   vi,
 } from 'vitest';
+import { answerConfirm } from '@/shared/test';
 import { createQueryClient } from '@/shared/api';
 import { AutomationRules } from './AutomationRules';
 
@@ -199,9 +200,9 @@ describe('連動頁', () => {
         return HttpResponse.json({}, { status: 409 });
       }),
     );
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     open();
     fireEvent.click(await screen.findByRole('button', { name: '刪除' }));
+    await answerConfirm(true);
     expect(await screen.findByText(/其他人已修改或刪除/)).toBeTruthy();
     expect(await row('別人改的名稱')).toBeTruthy();
   });
@@ -249,14 +250,13 @@ describe('連動頁', () => {
         return HttpResponse.json({ paused });
       }),
     );
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     open();
     const master = await screen.findByRole('switch', { name: /連動總開關/ });
     fireEvent.click(master);
-    expect(confirm).toHaveBeenCalled();
+    await answerConfirm(false);
     expect(sent).toEqual([]);
-    confirm.mockReturnValue(true);
     fireEvent.click(master);
+    await answerConfirm(true);
     expect(await screen.findByText(/已暫停所有連動/)).toBeTruthy();
     expect(sent).toEqual([{ paused: true }]);
     // 規則清單的狀態也會顯示「全部暫停」，這裡只看總開關
@@ -337,7 +337,6 @@ describe('虛擬按鍵管理', () => {
 
   it('使用中的按鍵刪除被拒時，列出使用它的連動與排程', async () => {
     buttons = [button];
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     server.use(
       http.delete(url('/api/virtual-buttons/b1'), () =>
         HttpResponse.json(
@@ -353,6 +352,7 @@ describe('虛擬按鍵管理', () => {
     open();
     const line = (await screen.findByText('全棟全開')).closest('tr')!;
     fireEvent.click(within(line).getByRole('button', { name: '刪除' }));
+    await answerConfirm(true);
     expect((await screen.findByRole('alert')).textContent).toContain(
       '連動「火警停空調」',
     );

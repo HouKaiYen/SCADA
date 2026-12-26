@@ -9,7 +9,7 @@ export function EnergyPages({
 }: {
   current: MeterKind | 'tariffs';
   engineering?: boolean;
-  onLeave?: () => boolean;
+  onLeave?: () => true | Promise<boolean>;
 }) {
   const base = engineering
     ? '/engineering/graphics/energy'

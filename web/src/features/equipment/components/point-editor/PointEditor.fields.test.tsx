@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { answerConfirm } from '@/shared/test';
 import type { Address } from '@/features/communication';
 import {
   emptyAlarm,
@@ -65,13 +66,13 @@ const choose = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 describe('PointEditor 的欄位', () => {
-  it('改為唯讀前確認受影響的使用處，取消時不送出', () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  it('改為唯讀前確認受影響的使用處，取消時不送出', async () => {
     const { onChange, changed } = show(bitPoint);
     choose('讀寫', 'read');
+    await answerConfirm(false);
     expect(onChange).not.toHaveBeenCalled();
-    confirm.mockReturnValue(true);
     choose('讀寫', 'read');
+    await answerConfirm(true);
     expect(changed()?.writable).toBe(false);
   });
 
@@ -93,14 +94,14 @@ describe('PointEditor 的欄位', () => {
     expect(changed()?.alarm.condition).toBe('code');
   });
 
-  it('移除點位需確認', () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  it('移除點位需確認', async () => {
     const { onChange, onRemoved } = show(bitPoint);
     const remove = screen.getByRole('button', { name: /^移除此點位/ });
     fireEvent.click(remove);
+    await answerConfirm(false);
     expect(onRemoved).not.toHaveBeenCalled();
-    confirm.mockReturnValue(true);
     fireEvent.click(remove);
+    await answerConfirm(true);
     expect(onChange.mock.lastCall?.[0].points).toEqual([]);
     expect(onRemoved).toHaveBeenCalledOnce();
   });

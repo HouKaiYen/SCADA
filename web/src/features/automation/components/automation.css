@@ -9,11 +9,6 @@
   background: transparent;
   color: var(--color-primary-strong);
 }
-.automation .danger {
-  border-color: var(--color-alarm-accent);
-  color: var(--color-red-586);
-  background: var(--color-white);
-}
 .automation__table tbody th .link-button {
   font-weight: 700;
   text-align: left;

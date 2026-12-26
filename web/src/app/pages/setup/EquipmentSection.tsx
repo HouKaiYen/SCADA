@@ -10,6 +10,7 @@ import {
   type EquipmentData,
 } from '@/features/equipment';
 import { useBoardPlacement } from '@/features/point-board';
+import { confirmAction } from '@/shared/ui';
 import { EquipmentAddForms } from './equipment-section/EquipmentAddForms';
 import { EquipmentDetail } from './equipment-section/EquipmentDetail';
 import { EquipmentList } from './equipment-section/EquipmentList';
@@ -51,15 +52,17 @@ export function EquipmentSection({
   const equipment = data.equipment.find((item) => item.id === selected);
   const binding = usePointBinding({ data, equipment, onChange, selection });
 
-  function removeEquipment() {
+  async function removeEquipment() {
     if (!equipment) return;
     const count = data.points.filter(
       (item) => item.equipmentId === equipment.id,
     ).length;
     if (
-      !window.confirm(
-        `確定刪除「${equipment.name}」及其 ${count} 個點位？通訊位址會保留為未使用。`,
-      )
+      !(await confirmAction({
+        action: '刪除',
+        message: `確定刪除「${equipment.name}」及其 ${count} 個點位？通訊位址會保留為未使用。`,
+        danger: true,
+      }))
     )
       return;
     onChange({

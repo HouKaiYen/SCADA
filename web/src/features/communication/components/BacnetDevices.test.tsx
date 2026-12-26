@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { answerConfirm } from '@/shared/test';
 import type { AddressUsage } from '../model/address-usage';
 import type { CommunicationData } from '../model/communication-data';
 import { BacnetDevices } from './BacnetDevices';
@@ -60,10 +61,10 @@ describe('BacnetDevices', () => {
     expect(onChange.mock.lastCall?.[0].modules).toHaveLength(2);
   });
 
-  it('確認後刪除設備', () => {
+  it('確認後刪除設備', async () => {
     const onChange = show();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     click('刪除');
+    await answerConfirm(true);
     expect(onChange.mock.lastCall?.[0].modules).toEqual([]);
     expect(screen.getByText('已刪除「CH-01」。')).toBeTruthy();
   });

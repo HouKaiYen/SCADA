@@ -22,11 +22,6 @@
   background: var(--color-red-53);
   color: var(--color-alarm);
 }
-.comm-status .danger {
-  border-color: var(--color-alarm-accent);
-  color: var(--color-red-586);
-  background: var(--color-white);
-}
 .comm-status__error {
   margin: var(--space-10) 0 0;
   font-size: var(--font-size-850);

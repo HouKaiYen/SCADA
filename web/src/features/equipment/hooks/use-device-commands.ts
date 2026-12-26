@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { confirmAction } from '@/shared/ui';
 import { noteArmingSwitched } from '../api/equipment-store';
 import {
   controlFailure,
@@ -35,7 +36,11 @@ export function useDeviceCommands(
     );
   }
   /** 確認後送出警報開關命令；成功才改變畫面。 */
-  function requestArming(equipment: Equipment, point: Point, armed: boolean) {
+  async function requestArming(
+    equipment: Equipment,
+    point: Point,
+    armed: boolean,
+  ) {
     const name = point.pointName || '（未命名）';
     const target = `「${equipment.name}－${name}」的警報開關`;
     const triggered =
@@ -44,7 +49,14 @@ export function useDeviceCommands(
     const message = armed
       ? `確定開啟${target}？${triggered ? `\n${name} 目前正在偵測，開啟後會立即產生警報。` : ''}`
       : `確定關閉${target}？\n關閉後偵測不產生警報。`;
-    if (!window.confirm(message)) return;
+    if (
+      !(await confirmAction({
+        action: armed ? '開啟警報' : '關閉警報',
+        message,
+        danger: !armed,
+      }))
+    )
+      return;
     setControlError(undefined);
     switchArming(point.id, armed).then(
       () => {
@@ -55,12 +67,13 @@ export function useDeviceCommands(
     );
   }
   /** 確認後交還設備自動控制；送出的值不再有效，改以讀值為準。 */
-  function requestRelease(equipment: Equipment, point: Point) {
+  async function requestRelease(equipment: Equipment, point: Point) {
     const name = point.pointName || '（未命名）';
     if (
-      !window.confirm(
-        `確定將「${equipment.name}－${name}」交還設備自動控制？\n交還後由設備自己的排程或程式決定狀態。`,
-      )
+      !(await confirmAction({
+        action: '交還',
+        message: `確定將「${equipment.name}－${name}」交還設備自動控制？\n交還後由設備自己的排程或程式決定狀態。`,
+      }))
     )
       return;
     reportFailure(

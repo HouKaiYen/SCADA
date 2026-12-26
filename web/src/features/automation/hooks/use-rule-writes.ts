@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { currentActor } from '@/features/auth';
+import { confirmAction } from '@/shared/ui';
 import {
   automationSwitchQuery,
   deleteRule,
@@ -81,7 +82,14 @@ export function useRuleWrites({
   }
 
   async function switchAll(next: boolean) {
-    if (next && !window.confirm('暫停所有連動？暫停期間所有規則都不會執行。'))
+    if (
+      next &&
+      !(await confirmAction({
+        action: '全部暫停',
+        message: '暫停所有連動？暫停期間所有規則都不會執行。',
+        danger: true,
+      }))
+    )
       return;
     const failed = await send('', () => setAutomationPaused(next));
     if (!failed)

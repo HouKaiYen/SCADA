@@ -17,6 +17,7 @@ import {
   it,
   vi,
 } from 'vitest';
+import { answerConfirm } from '@/shared/test';
 import { DeviceCard } from '@/shared/floor-plan';
 import { applyArming, applyReadings } from '../api/equipment-store';
 import { emptyAlarm, type EquipmentData } from '../model/equipment';
@@ -129,11 +130,11 @@ describe('監控卡片的警報開關', () => {
   it('關閉前確認設備、點位與影響，確認後才送出命令', async () => {
     applyReadings({ ir: 0 }, []);
     applyArming({ ir: { armed: true } });
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<Card />);
     fireEvent.click(armingSwitch());
-    expect(confirm.mock.calls[0]![0]).toContain('3F 保全區－紅外線 A');
-    expect(confirm.mock.calls[0]![0]).toContain('關閉後偵測不產生警報');
+    const message = await answerConfirm(true);
+    expect(message).toContain('3F 保全區－紅外線 A');
+    expect(message).toContain('關閉後偵測不產生警報');
     await waitFor(() =>
       expect(armingSwitch().getAttribute('aria-checked')).toBe('false'),
     );
@@ -141,11 +142,11 @@ describe('監控卡片的警報開關', () => {
     expect(screen.getByTestId('card').textContent).toContain('最後變更：手動');
   });
 
-  it('取消確認時不送出命令，狀態不變', () => {
+  it('取消確認時不送出命令，狀態不變', async () => {
     applyArming({ ir: { armed: true } });
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
     render(<Card />);
     fireEvent.click(armingSwitch());
+    await answerConfirm(false);
     expect(armingSwitch().getAttribute('aria-checked')).toBe('true');
     expect(commands).toEqual([]);
   });
@@ -153,13 +154,12 @@ describe('監控卡片的警報開關', () => {
   it.each([
     [1, true],
     [0, false],
-  ])('開啟時讀值為 %i，立即警報提醒為 %s', (value, warned) => {
+  ])('開啟時讀值為 %i，立即警報提醒為 %s', async (value, warned) => {
     applyReadings({ ir: value }, []);
     applyArming({ ir: { armed: false } });
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     render(<Card />);
     fireEvent.click(armingSwitch());
-    const message = String(confirm.mock.calls[0]![0]);
+    const message = await answerConfirm(false);
     expect(message).toContain('3F 保全區－紅外線 A');
     expect(message.includes('開啟後會立即產生警報')).toBe(warned);
   });
@@ -167,9 +167,9 @@ describe('監控卡片的警報開關', () => {
   it('命令被拒絕時顯示原因，開關維持原狀', async () => {
     status = 403;
     applyArming({ ir: { armed: true } });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<Card />);
     fireEvent.click(armingSwitch());
+    await answerConfirm(true);
     expect((await screen.findByRole('alert')).textContent).toContain('權限');
     expect(armingSwitch().getAttribute('aria-checked')).toBe('true');
   });
@@ -183,10 +183,9 @@ describe('監控卡片的警報開關', () => {
   });
 
   it('預覽不送出命令', () => {
-    const confirm = vi.spyOn(window, 'confirm');
     render(<Card armingControl={false} />);
     fireEvent.click(armingSwitch());
-    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(commands).toEqual([]);
   });
 });

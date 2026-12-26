@@ -105,7 +105,9 @@ describe('彈出視窗', () => {
       .filter((file) =>
         /<dialog\b|showModal/.test(readFileSync(join('src', file), 'utf8')),
       )
-      .map((file) => file.replaceAll('\\', '/'));
+      .map((file) => file.replaceAll('\\', '/'))
+      // 測試環境補上 jsdom 缺少的方法，不是視窗組件
+      .filter((file) => !file.startsWith('shared/test/'));
     expect(using).toEqual(['shared/ui/Dialog.tsx']);
   });
 });

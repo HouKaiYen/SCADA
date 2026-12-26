@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { confirmAction } from '@/shared/ui';
 import {
   templateProblems,
   type DeviceTemplate,
@@ -53,8 +54,15 @@ export function DeviceFileEditor() {
   const [openProblems, setOpenProblems] = useState<string>();
   const problems = doc ? templateProblems(doc.template) : [];
 
-  function replace(template: DeviceTemplate, fileName?: string) {
-    if (doc?.dirty && !window.confirm('目前的設定檔尚未存檔，確定要放棄變更？'))
+  async function replace(template: DeviceTemplate, fileName?: string) {
+    if (
+      doc?.dirty &&
+      !(await confirmAction({
+        action: '放棄變更',
+        message: '目前的設定檔尚未存檔，確定要放棄變更？',
+        danger: true,
+      }))
+    )
       return false;
     setDoc({
       template,

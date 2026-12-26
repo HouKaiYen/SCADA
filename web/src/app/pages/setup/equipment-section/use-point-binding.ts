@@ -19,6 +19,7 @@ import {
   type MeterItem,
   type Point,
 } from '@/features/equipment';
+import { confirmAction } from '@/shared/ui';
 import { withUsage } from './point-text';
 import type { EquipmentSelection } from './use-equipment-selection';
 
@@ -85,33 +86,47 @@ export function usePointBinding({
     setPicking(undefined);
   }
 
-  function toggleItem(item: MeterItem, shown: boolean) {
+  async function toggleItem(item: MeterItem, shown: boolean) {
     if (!equipment) return;
     const bound = points.find((entry) => entry.meterItem === item.key);
     if (
       !shown &&
       bound &&
-      !window.confirm(withUsage(removeConfirmText(data, bound), bound.id))
+      !(await confirmAction({
+        action: '移除',
+        message: withUsage(removeConfirmText(data, bound), bound.id),
+        danger: true,
+      }))
     )
       return;
     onChange(toggleMeterItem(data, equipment, item.key, shown));
     if (!shown && bound?.id === selectedPoint) setSelectedPoint(undefined);
   }
 
-  function clearSlot(slot: LightingSlot) {
+  async function clearSlot(slot: LightingSlot) {
     if (!equipment) return;
     const bound = slotPoint(withSlots(equipment, points), points, slot);
     if (
       bound &&
-      !window.confirm(withUsage(removeConfirmText(data, bound), bound.id))
+      !(await confirmAction({
+        action: '移除',
+        message: withUsage(removeConfirmText(data, bound), bound.id),
+        danger: true,
+      }))
     )
       return;
     onChange(unbindSlot(data, equipment, slot));
     if (bound?.id === selectedPoint) setSelectedPoint(undefined);
   }
 
-  function remove(item: Point) {
-    if (!window.confirm(withUsage(removeConfirmText(data, item), item.id)))
+  async function remove(item: Point) {
+    if (
+      !(await confirmAction({
+        action: '移除',
+        message: withUsage(removeConfirmText(data, item), item.id),
+        danger: true,
+      }))
+    )
       return;
     onChange(removePoint(data, item.id));
     if (selectedPoint === item.id) setSelectedPoint(undefined);

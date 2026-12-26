@@ -5,7 +5,7 @@ import { loadMarkerSize, saveMarkerSize } from '@/features/graphics';
 import { MarkerSizeFields } from '@/features/graphics';
 import type { SitePage } from '@/features/site';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { LoadError, LoadingBlock } from '@/shared/ui';
+import { confirmAction, LoadError, LoadingBlock } from '@/shared/ui';
 import {
   type Camera,
   camerasQuery,
@@ -172,8 +172,15 @@ function CameraEditor({
               />
               <button
                 type="button"
-                onClick={() => {
-                  if (!window.confirm(`確定刪除「${selected.name}」？`)) return;
+                onClick={async () => {
+                  if (
+                    !(await confirmAction({
+                      action: '刪除',
+                      message: `確定刪除「${selected.name}」？`,
+                      danger: true,
+                    }))
+                  )
+                    return;
                   const rest = cameras.filter(({ id }) => id !== selected.id);
                   update(() => rest);
                   setSelectedId(rest[0]?.id);

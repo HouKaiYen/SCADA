@@ -1,4 +1,5 @@
 import { Fragment, useState, type ReactNode } from 'react';
+import { confirmAction } from '@/shared/ui';
 import { modulesOf, type CommunicationModule } from '../model/address';
 import { moduleStatus, type AddressUsage } from '../model/address-usage';
 import type { LinkStatus } from '../model/communication';
@@ -61,7 +62,7 @@ export function ModuleSection({
     setEditing(undefined);
   }
 
-  function remove(module: CommunicationModule) {
+  async function remove(module: CommunicationModule) {
     const ids = new Set(
       data.addresses
         .filter((item) => item.moduleId === module.id)
@@ -74,7 +75,13 @@ export function ModuleSection({
       );
       return;
     }
-    if (!window.confirm(`確定刪除「${module.name}」及其 ${ids.size} 個位址？`))
+    if (
+      !(await confirmAction({
+        action: '刪除',
+        message: `確定刪除「${module.name}」及其 ${ids.size} 個位址？`,
+        danger: true,
+      }))
+    )
       return;
     onChange(
       {

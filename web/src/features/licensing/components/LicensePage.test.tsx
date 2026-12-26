@@ -1,12 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import {
@@ -18,6 +12,7 @@ import {
   it,
   vi,
 } from 'vitest';
+import { answerConfirm } from '@/shared/test';
 import { createQueryClient } from '@/shared/api';
 import { LicensePage } from './LicensePage';
 
@@ -141,16 +136,15 @@ describe('LicensePage', () => {
   });
 
   it('增加額度：先顯示新舊額度與期限，確認後取代', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
     open(licensed);
     answer({ ...licensed, pointLimit: 500 });
     await upload({ pointLimit: 500 });
-    await waitFor(() => expect(confirm).toHaveBeenCalledOnce());
-    expect(confirm.mock.calls[0]![0]).toContain('目前授權：200 點、永久有效');
-    expect(confirm.mock.calls[0]![0]).toContain('新的授權：500 點、永久有效');
+    const message = await answerConfirm(false);
+    expect(message).toContain('目前授權：200 點、永久有效');
+    expect(message).toContain('新的授權：500 點、永久有效');
     expect(screen.getByText('12 ／ 200')).toBeTruthy();
-    confirm.mockReturnValueOnce(true);
     await upload({ pointLimit: 500 });
+    await answerConfirm(true);
     expect((await screen.findByRole('status')).textContent).toBe(
       '已更新授權，由 200 點、永久有效 改為 500 點、永久有效。',
     );

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { loadEquipmentData, siteInfo } from '@/features/equipment';
-import { LoadError, LoadingBlock } from '@/shared/ui';
+import { confirmAction, LoadError, LoadingBlock } from '@/shared/ui';
 import { virtualFailure } from '../api/virtual-button-api';
 import { useGroups } from '../hooks/use-groups';
 import {
@@ -119,8 +119,14 @@ export function ControlGroups({ editing }: { editing: boolean }) {
                   type="button"
                   className="danger"
                   disabled={write.isPending}
-                  onClick={() => {
-                    if (window.confirm(`刪除群組「${group.name}」？`))
+                  onClick={async () => {
+                    if (
+                      await confirmAction({
+                        action: '刪除',
+                        message: `刪除群組「${group.name}」？`,
+                        danger: true,
+                      })
+                    )
                       write.mutate({ group, remove: true });
                   }}
                 >

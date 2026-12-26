@@ -65,3 +65,7 @@
 .dialog__actions .primary {
   margin-top: 0;
 }
+.confirm-dialog__message {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

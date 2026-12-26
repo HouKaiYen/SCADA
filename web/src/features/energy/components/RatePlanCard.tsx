@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { saveFailure } from '@/shared/api';
+import { confirmAction } from '@/shared/ui';
 import {
   deleteRateVersion,
   saveRateVersion,
@@ -28,9 +29,11 @@ export function RatePlanCard({
 
   async function remove(versionId: string, date: string) {
     if (
-      !window.confirm(
-        `確定刪除「${table.title}」${date} 起的費率？能源管理的試算會立即改用其他版本。`,
-      )
+      !(await confirmAction({
+        action: '刪除',
+        message: `確定刪除「${table.title}」${date} 起的費率？能源管理的試算會立即改用其他版本。`,
+        danger: true,
+      }))
     )
       return;
     setProblem('');

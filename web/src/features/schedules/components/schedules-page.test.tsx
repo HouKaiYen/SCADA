@@ -10,15 +10,8 @@ import {
 } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { answerConfirm } from '@/shared/test';
 import { createQueryClient } from '@/shared/api';
 import type { EditMode } from './ScheduleEditor';
 import { Schedules } from './Schedules';
@@ -353,14 +346,12 @@ describe('排程頁', () => {
       }),
     );
     await editor();
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     fireEvent.click(button('刪除'));
-    expect(confirm).toHaveBeenCalledWith('刪除排程「公共區照明」？');
+    expect(await answerConfirm(false)).toBe('刪除排程「公共區照明」？');
     expect(deleted).toBe(0);
-    confirm.mockReturnValue(true);
     fireEvent.click(button('刪除'));
+    await answerConfirm(true);
     await waitFor(() => expect(deleted).toBe(1));
-    confirm.mockRestore();
   });
 
   it('清單的開關停用排程並顯示結果', async () => {

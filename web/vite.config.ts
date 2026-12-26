@@ -7,7 +7,10 @@ const backend = process.env.SCADA_BACKEND ?? 'http://localhost:50193';
 export default defineConfig({
   resolve: { tsconfigPaths: true },
   // 畫面時間依瀏覽器時區顯示；測試固定用案場時區，結果不隨執行主機而變
-  test: { env: { TZ: 'Asia/Taipei' } },
+  test: {
+    env: { TZ: 'Asia/Taipei' },
+    setupFiles: './src/shared/test/setup.ts',
+  },
   server: {
     proxy: {
       '/api': { target: backend },

@@ -3,6 +3,7 @@ import type { PointProblem } from '@/features/equipment/api/equipment-source';
 import type { Point } from '@/features/equipment/model/equipment';
 import type { PointLinks } from '@/features/equipment/model/point-links';
 import { pointNameProblem } from '@/features/equipment/model/point-name';
+import { confirmAction } from '@/shared/ui';
 import { FieldFault } from '../FieldFault';
 
 /** 點位名稱與讀寫，附只能讀取的原因。 */
@@ -56,7 +57,7 @@ export function PointAccessFields({
             <select
               value={point.writable ? 'write' : 'read'}
               disabled={!writableArea || readOnlyKind}
-              onChange={(event) => {
+              onChange={async (event) => {
                 const writable = event.target.value === 'write';
                 if (!writable && point.writable) {
                   const warning = links.usageWarning(
@@ -66,8 +67,11 @@ export function PointAccessFields({
                   );
                   if (
                     warning &&
-                    !window.confirm(`${warning}
-確定改為唯讀？`)
+                    !(await confirmAction({
+                      action: '改為唯讀',
+                      message: `${warning}
+確定改為唯讀？`,
+                    }))
                   )
                     return;
                 }

@@ -3,6 +3,7 @@ import { useState, type PointerEvent } from 'react';
 import type { FloorPlanImage } from '@/shared/floor-plan';
 import { liveReadings, loadEquipmentData } from '@/features/equipment';
 import type { SitePage } from '@/features/site';
+import { confirmAction } from '@/shared/ui';
 import {
   defaultLights,
   groupLights,
@@ -213,8 +214,14 @@ export function LightingEditor({
         {switches.length > 0 && (
           <button
             type="button"
-            onClick={() => {
-              if (!window.confirm('要恢復本頁的預設燈具嗎？儲存後才會生效。'))
+            onClick={async () => {
+              if (
+                !(await confirmAction({
+                  action: '恢復預設',
+                  message: '要恢復本頁的預設燈具嗎？儲存後才會生效。',
+                  danger: true,
+                }))
+              )
                 return;
               update(placedDefaults);
               setSelectedId(undefined);

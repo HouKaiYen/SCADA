@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { answerConfirm } from '@/shared/test';
 import { emptyAlarm, type EquipmentData } from '@/features/equipment';
 import { EquipmentSection } from './EquipmentSection';
 
@@ -121,30 +122,30 @@ afterEach(() => {
 });
 
 describe('EquipmentSection', () => {
-  it('改名與刪除設備，刪除後改選下一台', () => {
+  it('改名與刪除設備，刪除後改選下一台', async () => {
     show();
     fireEvent.change(screen.getByLabelText('設備名稱'), {
       target: { value: 'AHU-02' },
     });
     expect(latest.equipment[0]?.name).toBe('AHU-02');
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     fireEvent.click(button('刪除設備'));
+    await answerConfirm(true);
     expect(latest.equipment.map((item) => item.id)).toEqual(['e2']);
     expect(latest.points).toEqual([]);
     expect(screen.getByDisplayValue('冰水主機')).toBeTruthy();
   });
 
-  it('點選點位列開啟設定，關閉後收合；移除點位需確認', () => {
+  it('點選點位列開啟設定，關閉後收合；移除點位需確認', async () => {
     show();
     fireEvent.click(button('運轉'));
     expect(screen.getByText('編輯 運轉')).toBeTruthy();
     fireEvent.click(button('關閉點位設定，回到設備清單'));
     expect(screen.queryByText('編輯 運轉')).toBeNull();
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     fireEvent.click(button('移除點位 運轉'));
+    await answerConfirm(false);
     expect(latest.points).toHaveLength(1);
-    confirm.mockReturnValue(true);
     fireEvent.click(button('移除點位 運轉'));
+    await answerConfirm(true);
     expect(latest.points).toEqual([]);
   });
 
@@ -155,7 +156,7 @@ describe('EquipmentSection', () => {
     expect(button('＋ 綁定點位').hasAttribute('disabled')).toBe(true);
   });
 
-  it('照明功能格：綁定位址建立點位，清空時移除', () => {
+  it('照明功能格：綁定位址建立點位，清空時移除', async () => {
     show({
       ...initial,
       equipment: [
@@ -167,8 +168,8 @@ describe('EquipmentSection', () => {
     fireEvent.click(button('挑選 a2'));
     expect(latest.points.map((item) => item.addressId)).toEqual(['a2']);
     expect(screen.queryByText('挑選 a2')).toBeNull();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     fireEvent.click(button(/^清空/));
+    await answerConfirm(true);
     expect(latest.points).toEqual([]);
   });
 

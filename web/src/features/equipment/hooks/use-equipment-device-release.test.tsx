@@ -17,6 +17,7 @@ import {
   it,
   vi,
 } from 'vitest';
+import { answerConfirm } from '@/shared/test';
 import { DeviceCard } from '@/shared/floor-plan';
 import { applyReadings, applyReleasable } from '../api/equipment-store';
 import { emptyAlarm, type EquipmentData } from '../model/equipment';
@@ -93,14 +94,13 @@ describe('交還設備自動控制', () => {
   it('確認後送出交還，並說明交還前排程不會生效', async () => {
     applyReleasable(['fan']);
     applyReadings({ fan: 1 }, []);
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     render(<Card />);
     expect(screen.getByText(/設備自己的排程不會生效/)).toBeTruthy();
     fireEvent.click(button()!);
-    expect(confirm).toHaveBeenCalledOnce();
+    await answerConfirm(false);
     expect(commands).toEqual([]);
-    confirm.mockReturnValue(true);
     fireEvent.click(button()!);
+    await answerConfirm(true);
     await waitFor(() => expect(commands).toEqual([{ kind: 'release' }]));
   });
 
@@ -108,9 +108,9 @@ describe('交還設備自動控制', () => {
     applyReleasable(['fan']);
     applyReadings({ fan: 1 }, []);
     status = 502;
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<Card />);
     fireEvent.click(button()!);
+    await answerConfirm(true);
     expect((await screen.findByRole('alert')).textContent).toContain(
       '送風機：設備沒有回應',
     );

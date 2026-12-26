@@ -10,7 +10,7 @@ import {
 } from '@/features/communication';
 import { DeviceImportDialog } from '@/features/device-templates';
 import { addressUsage } from '@/features/equipment';
-import { StatusBadge, Toast } from '@/shared/ui';
+import { confirmAction, StatusBadge, Toast } from '@/shared/ui';
 import { ConnectionChoice } from './communication-page/ConnectionChoice';
 import { ConnectionTable } from './communication-page/ConnectionTable';
 import type { Editing } from './communication-page/editing';
@@ -39,7 +39,7 @@ export function CommunicationPage() {
   } = useCommunicationChanges(() => setEditing(undefined));
   const usage = addressUsage(io);
 
-  function remove(connection: ModbusConnection) {
+  async function remove(connection: ModbusConnection) {
     const count = modulesOf(io.modules, connection.id).length;
     if (count > 0) {
       reject(
@@ -47,7 +47,14 @@ export function CommunicationPage() {
       );
       return;
     }
-    if (!window.confirm(`確定刪除「${connectionLabel(connection)}」？`)) return;
+    if (
+      !(await confirmAction({
+        action: '刪除',
+        message: `確定刪除「${connectionLabel(connection)}」？`,
+        danger: true,
+      }))
+    )
+      return;
     commit(
       connections.filter((item) => item.id !== connection.id),
       `已刪除「${connectionLabel(connection)}」。`,

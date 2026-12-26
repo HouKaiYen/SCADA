@@ -9,6 +9,7 @@ import {
 } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { answerConfirm } from '@/shared/test';
 import { CommunicationPage } from './CommunicationPage';
 
 const { syncModbus } = vi.hoisted(() => ({
@@ -111,9 +112,9 @@ describe('CommunicationPage', () => {
     syncModbus.mockImplementation(() =>
       Promise.reject(new Error('伺服器拒絕')),
     );
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     show();
     click('刪除');
+    await answerConfirm(true);
     expect(await screen.findByText(/伺服器拒絕|儲存失敗/)).toBeTruthy();
   });
 

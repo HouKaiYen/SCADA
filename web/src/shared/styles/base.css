@@ -31,6 +31,12 @@ select {
 button {
   cursor: pointer;
 }
+/* 刪除、停用等難以復原的動作 */
+button.danger {
+  border-color: var(--color-alarm-accent);
+  background: var(--color-white);
+  color: var(--color-red-586);
+}
 /* 不能操作的控制項要一眼看得出來 */
 button:disabled,
 input:disabled,

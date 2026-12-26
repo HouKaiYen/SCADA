@@ -12,6 +12,7 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import type { ComponentProps, ReactNode } from 'react';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { answerConfirm } from '@/shared/test';
 import { grantsQuery, sessionQuery } from '@/features/auth';
 import type { TrendChart } from '@/shared/charts';
 import { LoadSheddingCard } from './LoadSheddingCard';
@@ -207,7 +208,6 @@ it('未啟用時說明設定位置；不登入的訪客不顯示卡片', async (
 
 it('有開關權限的帳號可停用，沒有權限時看不到按鈕', async () => {
   respond();
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
   open(<LoadSheddingCard />);
   await screen.findByText('卸載中');
   expect(screen.queryByRole('button', { name: '停用' })).toBeNull();
@@ -215,6 +215,7 @@ it('有開關權限的帳號可停用，沒有權限時看不到按鈕', async (
 
   open(<LoadSheddingCard />, {}, { switches: ['loadSheddingSwitch'] });
   fireEvent.click(await screen.findByRole('button', { name: '停用' }));
+  expect(await answerConfirm(true)).toContain('需由人員自行開啟');
   await waitFor(() =>
     expect(writes).toEqual([
       { method: 'patch', body: { revision: 4, enabled: false } },

@@ -4,6 +4,7 @@ import {
   objectTypeOf,
   type Address,
 } from '@/features/communication';
+import { confirmAction } from '@/shared/ui';
 import { PointAlarmFields } from './PointAlarmFields';
 import { hasHistory } from '@/features/equipment/model/history-sampling';
 import { isRecordable } from '@/features/equipment/model/point-recording';
@@ -197,8 +198,15 @@ export function PointEditor({
 
       <button
         type="button"
-        onClick={() => {
-          if (!window.confirm(removeConfirmText(data, point))) return;
+        onClick={async () => {
+          if (
+            !(await confirmAction({
+              action: '移除',
+              message: removeConfirmText(data, point),
+              danger: true,
+            }))
+          )
+            return;
           onChange(removePoint(data, point.id));
           onRemoved();
         }}

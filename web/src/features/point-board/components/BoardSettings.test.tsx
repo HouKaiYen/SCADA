@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
+import { answerConfirm } from '@/shared/test';
 import type { BoardContext } from '../model/board-context';
 import type { PointBoard } from '../model/point-board';
 import { SectionSettings } from './SectionSettings';
@@ -135,15 +136,14 @@ it('固定位置的分區可改寬度或改回自動排列', () => {
   expect(last()[0].layout).toBeUndefined();
 });
 
-it('刪除有格子的分區先確認', () => {
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+it('刪除有格子的分區先確認', async () => {
   const { onChange, onRemoved, last } = openSection(board);
   fireEvent.click(button('刪除分區'));
-  expect(confirm).toHaveBeenCalledWith('刪除「一區」及其中 2 格？');
+  expect(await answerConfirm(false)).toBe('刪除「一區」及其中 2 格？');
   expect(onChange).not.toHaveBeenCalled();
 
-  confirm.mockReturnValue(true);
   fireEvent.click(button('刪除分區'));
+  await answerConfirm(true);
   expect(last().map(({ id }) => id)).toEqual(['b']);
   expect(onRemoved).toHaveBeenCalled();
 });

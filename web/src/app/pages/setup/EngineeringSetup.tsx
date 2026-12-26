@@ -29,7 +29,7 @@ import {
   type StepKey,
   type StepStatus,
 } from './setup-steps';
-import { PageBarPortal } from '@/shared/ui';
+import { ConfirmDialog, PageBarPortal } from '@/shared/ui';
 import './engineering-setup.css';
 
 const statusLabels: Record<StepStatus, { icon: string; text: string }> = {
@@ -100,13 +100,6 @@ export function EngineeringSetup() {
         nextLocation.pathname + nextLocation.search,
   );
   useEffect(() => {
-    if (leave.state !== 'blocked') return;
-    if (window.confirm(leaveMessage)) {
-      dirty.current = false;
-      leave.proceed();
-    } else leave.reset();
-  }, [leave]);
-  useEffect(() => {
     function onBeforeUnload(event: BeforeUnloadEvent) {
       if (dirty.current) event.preventDefault();
     }
@@ -128,6 +121,19 @@ export function EngineeringSetup() {
 
   return (
     <div className="setup">
+      {leave.state === 'blocked' && (
+        <ConfirmDialog
+          action="放棄並離開"
+          message={leaveMessage}
+          danger
+          onAnswer={(accepted) => {
+            if (accepted) {
+              dirty.current = false;
+              leave.proceed();
+            } else leave.reset();
+          }}
+        />
+      )}
       <PageBarPortal>
         <nav className="setup-steps" aria-label="建置步驟">
           <ol ref={stepList}>

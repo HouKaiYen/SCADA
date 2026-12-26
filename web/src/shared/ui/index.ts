@@ -1,4 +1,5 @@
 export { AlarmLevelBadge } from './AlarmLevelBadge';
+export { ConfirmDialog, confirmAction, confirmDiscard } from './ConfirmDialog';
 export { CloseButton } from './CloseButton';
 export {
   ConflictNotice,

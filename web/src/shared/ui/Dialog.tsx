@@ -13,6 +13,8 @@ export function Dialog({
   width = 640,
   closeButton,
   closeOnBackdrop = true,
+  role,
+  describedBy,
   onClose,
   children,
 }: {
@@ -24,6 +26,10 @@ export function Dialog({
   closeButton?: boolean;
   /** 有輸入內容的視窗設為 false，避免誤點背景遺失輸入 */
   closeOnBackdrop?: boolean;
+  /** 需要立即回答的確認使用 alertdialog */
+  role?: 'alertdialog';
+  /** 說明文字的 id，開啟時一併朗讀 */
+  describedBy?: string;
   /** 視窗關閉後通知，由使用端移除組件 */
   onClose: () => void;
   children: ReactNode;
@@ -39,6 +45,8 @@ export function Dialog({
       ref={dialog}
       className="dialog"
       style={{ width }}
+      role={role}
+      aria-describedby={describedBy}
       aria-labelledby={titleId}
       onClose={onClose}
       onClick={(event) => {

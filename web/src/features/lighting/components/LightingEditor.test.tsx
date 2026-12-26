@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { answerConfirm } from '@/shared/test';
 import { ConflictError } from '@/shared/api';
 import type { Light } from '../model/lighting';
 import { LightingEditor } from './LightingEditor';
@@ -110,8 +111,7 @@ it('收合開關會取消選取，從圖面選取時展開', () => {
   expect(screen.queryByRole('button', { name: '刪除 L1' })).toBeNull();
 });
 
-it('開關已移除的燈具可改放，恢復預設先確認', () => {
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+it('開關已移除的燈具可改放，恢復預設先確認', async () => {
   open();
   fireEvent.click(button(/^L9/));
   fireEvent.change(screen.getByRole('combobox', { name: '移到開關' }), {
@@ -122,5 +122,5 @@ it('開關已移除的燈具可改放，恢復預設先確認', () => {
   fireEvent.click(button('刪除 L9'));
   expect(screen.queryByRole('button', { name: /^L9/ })).toBeNull();
   fireEvent.click(button('恢復本頁預設'));
-  expect(confirm).toHaveBeenCalled();
+  expect(await answerConfirm(false)).toContain('儲存後才會生效');
 });

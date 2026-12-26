@@ -20,6 +20,7 @@ import {
   it,
   vi,
 } from 'vitest';
+import { answerConfirm } from '@/shared/test';
 import { createQueryClient, toApiError } from '@/shared/api';
 import { downloadProjectFile, importProjectFile } from '../api/config-versions';
 import { ConfigVersionsPage } from './ConfigVersionsPage';
@@ -131,16 +132,15 @@ it('存檔：名稱必填，送出後清空輸入', async () => {
 });
 
 it('還原前先確認；取消時不送出，完成後顯示結果', async () => {
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
   open();
   const button = (await row('通訊與設備完成')).getByRole('button', {
     name: '還原成這份設定',
   });
   fireEvent.click(button);
-  expect(confirm.mock.calls[0][0]).toContain('歷史讀值也會一併刪除');
+  expect(await answerConfirm(false)).toContain('歷史讀值也會一併刪除');
   expect(requests).toEqual([]);
-  confirm.mockReturnValue(true);
   fireEvent.click(button);
+  await answerConfirm(true);
   expect(await screen.findByText('已還原成「通訊與設備完成」。')).toBeTruthy();
   expect(requests).toEqual([
     {
@@ -153,13 +153,13 @@ it('還原前先確認；取消時不送出，完成後顯示結果', async () =
 
 it('還原失敗時顯示伺服器說明的原因', async () => {
   restoreStatus = 409;
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
   open();
   fireEvent.click(
     (await row('通訊與設備完成')).getByRole('button', {
       name: '還原成這份設定',
     }),
   );
+  await answerConfirm(true);
   await waitFor(() =>
     expect(screen.getByRole('alert').textContent).toContain('存檔內容無法套用'),
   );
@@ -261,11 +261,11 @@ it('匯入含攝影機密碼的專案檔：可重新輸入密碼，或不帶密�
 });
 
 it('刪除手動存檔', async () => {
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
   open();
   fireEvent.click(
     (await row('通訊與設備完成')).getByRole('button', { name: '刪除' }),
   );
+  await answerConfirm(true);
   expect(await screen.findByText('已刪除「通訊與設備完成」。')).toBeTruthy();
   expect(requests.map(({ method, path }) => [method, path])).toEqual([
     ['DELETE', '/api/config/versions/b'],

@@ -1,5 +1,6 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import './communication.css';
+import { confirmAction } from '@/shared/ui';
 import { isBacnet, type BacnetDevice } from '../model/address';
 import { moduleStatus, type AddressUsage } from '../model/address-usage';
 import type { BacnetDraft } from '../model/bacnet';
@@ -90,7 +91,7 @@ export function BacnetDevices({
     setEditing(undefined);
   }
 
-  function remove(device: BacnetDevice) {
+  async function remove(device: BacnetDevice) {
     const { count, assigned } = usageOf(device);
     if (assigned > 0) {
       reject(
@@ -98,7 +99,13 @@ export function BacnetDevices({
       );
       return;
     }
-    if (!window.confirm(`確定刪除「${device.name}」及其 ${count} 個物件？`))
+    if (
+      !(await confirmAction({
+        action: '刪除',
+        message: `確定刪除「${device.name}」及其 ${count} 個物件？`,
+        danger: true,
+      }))
+    )
       return;
     change(
       {

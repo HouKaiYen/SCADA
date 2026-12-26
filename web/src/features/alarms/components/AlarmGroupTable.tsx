@@ -1,7 +1,7 @@
 import { Fragment, useId, useState } from 'react';
 import { type AlarmLevel, IconPicker } from '@/features/equipment';
 import type { SitePage } from '@/features/site';
-import { RemoveButton } from '@/shared/ui';
+import { confirmAction, RemoveButton } from '@/shared/ui';
 import { groupIcon, groupRows, type AlarmGroup } from '../model/alarm-groups';
 import { alarmLevels, type AlarmRow } from '../model/alarm-rows';
 
@@ -78,11 +78,13 @@ export function AlarmGroupTable({
             <button
               type="button"
               disabled={!selected.length}
-              onClick={() => {
+              onClick={async () => {
                 if (
-                  !window.confirm(
-                    `要解散 ${selected.length} 個群組嗎？點位會恢復各自警報。`,
-                  )
+                  !(await confirmAction({
+                    action: '解散群組',
+                    message: `要解散 ${selected.length} 個群組嗎？點位會恢復各自警報。`,
+                    danger: true,
+                  }))
                 )
                   return;
                 onChange(groups.filter(({ id }) => !picked.has(id)));

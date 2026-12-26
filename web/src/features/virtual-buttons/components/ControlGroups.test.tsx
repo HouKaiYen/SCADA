@@ -8,6 +8,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { answerConfirm } from '@/shared/test';
 import type { ControlGroup } from '../model/virtual-button';
 import { ControlGroups } from './ControlGroups';
 
@@ -184,7 +185,6 @@ it('同名在畫面上擋下，不送出', async () => {
 });
 
 it('使用中的群組刪除被拒時列出使用它的連動與排程', async () => {
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
   refuse = Response.json(
     {
       code: 'inUse',
@@ -195,6 +195,7 @@ it('使用中的群組刪除被拒時列出使用它的連動與排程', async (
   );
   open();
   fireEvent.click(await screen.findByRole('button', { name: '刪除群組' }));
+  await answerConfirm(true);
   expect((await screen.findByRole('alert')).textContent).toContain(
     '排程「每日會議」',
   );

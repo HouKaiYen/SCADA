@@ -3,7 +3,7 @@ import {
   targetValid,
   type ControlTargetCatalog,
 } from '@/features/control-targets';
-import { SegmentedTabs } from '@/shared/ui';
+import { confirmAction, SegmentedTabs } from '@/shared/ui';
 import type { Schedule } from '../api/schedule-api';
 import { useScheduleDraft } from '../hooks/use-schedule-draft';
 import {
@@ -220,8 +220,14 @@ export function ScheduleEditor({
             type="button"
             className="danger"
             disabled={busy}
-            onClick={() => {
-              if (window.confirm(`刪除排程「${schedule.name}」？`))
+            onClick={async () => {
+              if (
+                await confirmAction({
+                  action: '刪除',
+                  message: `刪除排程「${schedule.name}」？`,
+                  danger: true,
+                })
+              )
                 onDelete(revision);
             }}
           >

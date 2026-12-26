@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { allMessages } from '@/shared/api';
-import { LoadError, LoadingBlock } from '@/shared/ui';
+import { confirmAction, LoadError, LoadingBlock } from '@/shared/ui';
 import { licenseStatusQuery, useImportLicense } from '../api/license-queries';
 import { describeTerms, readLicenseFile } from '../model/license';
 import { LicenseDrivesSection } from './LicenseDrivesSection';
@@ -34,9 +34,10 @@ export function LicensePage() {
     const before = status.pointLimit === null ? null : describeTerms(status);
     if (
       before !== null &&
-      !window.confirm(
-        `目前授權：${before}\n新的授權：${describeTerms(result.terms)}\n\n要以新的授權取代嗎？`,
-      )
+      !(await confirmAction({
+        action: '取代',
+        message: `目前授權：${before}\n新的授權：${describeTerms(result.terms)}\n\n要以新的授權取代嗎？`,
+      }))
     )
       return;
     try {

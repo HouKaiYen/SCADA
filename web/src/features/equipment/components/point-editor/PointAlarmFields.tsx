@@ -13,6 +13,7 @@ import {
 } from '@/features/equipment/model/equipment';
 import { levels, siteInfo } from '@/features/equipment/model/point-shared';
 import { withStates } from '@/features/equipment/model/with-states';
+import { confirmAction } from '@/shared/ui';
 import { StateAlarmFields } from './StateAlarmFields';
 import type { PointLinks } from '@/features/equipment/model/point-links';
 import '../equipment.css';
@@ -66,7 +67,7 @@ export function PointAlarmFields({
         <input
           type="checkbox"
           checked={point.alarm.armingSwitch === true}
-          onChange={(event) => {
+          onChange={async (event) => {
             const checked = event.target.checked;
             if (!checked && point.alarm.armingSwitch) {
               const warning = links.usageWarning(
@@ -76,8 +77,11 @@ export function PointAlarmFields({
               );
               if (
                 warning &&
-                !window.confirm(`${warning}
-確定取消警報開關？`)
+                !(await confirmAction({
+                  action: '取消警報開關',
+                  message: `${warning}
+確定取消警報開關？`,
+                }))
               )
                 return;
             }

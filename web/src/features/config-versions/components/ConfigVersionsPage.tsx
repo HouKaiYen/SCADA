@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { allMessages } from '@/shared/api';
-import { LoadError, LoadingBlock } from '@/shared/ui';
+import { confirmAction, LoadError, LoadingBlock } from '@/shared/ui';
 import {
   configVersionsQuery,
   deleteConfigVersion,
@@ -107,16 +107,17 @@ export function ConfigVersionsPage() {
     });
   }
 
-  function restore(version: ConfigVersion) {
-    if (
-      !window.confirm(
+  async function restore(version: ConfigVersion) {
+    const accepted = await confirmAction({
+      action: '還原',
+      message:
         `確定還原成「${version.name}」（${timeOf(version.savedAt)}）？\n\n` +
-          '整個案場的工程設定會換成這份存檔，所有人立即套用，還沒儲存的修改會放棄。\n' +
-          '這份存檔沒有的點位會移除，它們的歷史讀值也會一併刪除，之後無法復原。\n' +
-          '目前的設定會先自動存檔，還原錯了可以再換回來。',
-      )
-    )
-      return;
+        '整個案場的工程設定會換成這份存檔，所有人立即套用，還沒儲存的修改會放棄。\n' +
+        '這份存檔沒有的點位會移除，它們的歷史讀值也會一併刪除，之後無法復原。\n' +
+        '目前的設定會先自動存檔，還原錯了可以再換回來。',
+      danger: true,
+    });
+    if (!accepted) return;
     change.mutate({
       run: () => restoreConfigVersion(version.id),
       done: async () => {
@@ -130,11 +131,13 @@ export function ConfigVersionsPage() {
     });
   }
 
-  function remove(version: ConfigVersion) {
-    if (
-      !window.confirm(`確定刪除存檔「${version.name}」？目前的設定不受影響。`)
-    )
-      return;
+  async function remove(version: ConfigVersion) {
+    const accepted = await confirmAction({
+      action: '刪除',
+      message: `確定刪除存檔「${version.name}」？目前的設定不受影響。`,
+      danger: true,
+    });
+    if (!accepted) return;
     change.mutate({
       run: () => deleteConfigVersion(version.id),
       done: () => setNotice(`已刪除「${version.name}」。`),

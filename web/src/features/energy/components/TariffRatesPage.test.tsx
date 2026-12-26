@@ -12,6 +12,7 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { MemoryRouter } from 'react-router';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { answerConfirm } from '@/shared/test';
 import { builtPlans, builtVersion } from '../model/rate-fixtures';
 import { TariffRatesPage } from './TariffRatesPage';
 
@@ -153,12 +154,12 @@ it('確認後刪除版本；只剩一個版本時不能刪除', async () => {
       return HttpResponse.json(withTwoVersions[9]);
     }),
   );
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
   open();
   const high = await card('高壓電力 二段式時間電價');
   fireEvent.click(
     within(high).getByRole('button', { name: '刪除 2099/01/01 版本' }),
   );
+  await answerConfirm(true);
   await waitFor(() => expect(sent).toHaveLength(1));
   expect(sent[0].url).toBe(
     '/api/tariff-plans/high-two/rate-versions/high-two%402099-01-01?revision=3',

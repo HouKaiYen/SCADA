@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/ui';
 import { hasUnpublished, type AutomationRule } from '../model/rule';
 
 /** 儲存草稿、發布、啟停與刪除。 */
@@ -59,8 +60,15 @@ export function RuleEditorActions({
         type="button"
         className="danger"
         disabled={busy}
-        onClick={() => {
-          if (window.confirm(`刪除連動規則「${rule.name}」？`)) onDelete();
+        onClick={async () => {
+          if (
+            await confirmAction({
+              action: '刪除',
+              message: `刪除連動規則「${rule.name}」？`,
+              danger: true,
+            })
+          )
+            onDelete();
         }}
       >
         刪除

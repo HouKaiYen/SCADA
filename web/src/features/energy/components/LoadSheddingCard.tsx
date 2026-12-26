@@ -2,7 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { canViewSubsystem, grantsQuery, sessionQuery } from '@/features/auth';
 import { saveFailure } from '@/shared/api';
-import { LoadError, LoadingBlock } from '@/shared/ui';
+import { confirmAction, LoadError, LoadingBlock } from '@/shared/ui';
 import {
   demandSettingsQuery,
   demandStateQuery,
@@ -70,8 +70,9 @@ function SwitchButton({ settings }: { settings: DemandSettings }) {
       <button
         type="button"
         disabled={toggle.isPending}
-        onClick={() => {
-          if (window.confirm(message)) toggle.mutate();
+        onClick={async () => {
+          const action = settings.enabled ? '停用' : '啟用';
+          if (await confirmAction({ action, message })) toggle.mutate();
         }}
       >
         {settings.enabled ? '停用' : '啟用'}

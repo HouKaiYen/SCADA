@@ -3,15 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  expect,
-  it,
-  vi,
-} from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { SurveillanceEditor } from './SurveillanceEditor';
 
 vi.mock('./CameraPlan', () => ({ CameraPlan: () => null }));
@@ -54,7 +46,6 @@ const server = setupServer(
   }),
 );
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-beforeEach(() => vi.spyOn(window, 'confirm').mockReturnValue(true));
 afterEach(() => {
   cleanup();
   sent.length = 0;

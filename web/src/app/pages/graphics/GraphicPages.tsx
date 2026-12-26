@@ -19,7 +19,7 @@ import { SurveillanceEditor } from '@/features/surveillance';
 import { SurveillanceGraphic } from '@/features/surveillance';
 import type { Subsystem } from '@/features/subsystems';
 import { subsystemGraphicsQuery } from '@/features/graphics';
-import { LoadError, LoadingBlock } from '@/shared/ui';
+import { confirmDiscard, LoadError, LoadingBlock } from '@/shared/ui';
 import { useGraphicLocks } from '@/features/graphics';
 import { camerasQuery } from '@/features/cameras';
 import { GraphicEditor } from './GraphicEditor';
@@ -126,10 +126,9 @@ function GraphicPages({
     load,
   } = useGraphicLayout(subsystem.id, initialFloor);
 
-  function selectFloor(selected: SitePage) {
+  async function selectFloor(selected: SitePage) {
     if (selected.id === floor.id) return;
-    if (dirty && !window.confirm('有未儲存的變更，要放棄並切換頁面嗎？'))
-      return;
+    if (dirty && !(await confirmDiscard())) return;
     floorId.current = selected.id;
     setFloor(selected);
     load(selected);

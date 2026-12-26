@@ -14,6 +14,7 @@ import {
   meterSettings,
   siteInfo,
 } from '@/features/equipment';
+import { confirmDiscard } from '@/shared/ui';
 import {
   energySettingsQuery,
   saveCardOrder,
@@ -142,9 +143,7 @@ function Editor({
           <EnergyPages
             engineering
             current={kind}
-            onLeave={() =>
-              !dirty || window.confirm('有未儲存的變更，要放棄並切換頁面嗎？')
-            }
+            onLeave={() => !dirty || confirmDiscard()}
           />
           <Link to="/engineering?step=points">
             ＋ 到「設備與點位」新增{meterKindNames[kind]}
@@ -153,9 +152,8 @@ function Editor({
         <AnalysisViews
           kind={kind}
           current={view}
-          onChange={(next) => {
-            if (!dirty || window.confirm('有未儲存的變更，要放棄並切換嗎？'))
-              setView(next);
+          onChange={async (next) => {
+            if (!dirty || (await confirmDiscard())) setView(next);
           }}
         />
         {cards.length === 0 ? (

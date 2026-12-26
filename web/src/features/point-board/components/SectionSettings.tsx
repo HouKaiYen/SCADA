@@ -1,4 +1,5 @@
 import type { PagePlacement } from '@/features/equipment';
+import { confirmAction } from '@/shared/ui';
 import { AddItem } from './AddBoardItem';
 import { autoArrange } from '../model/auto-arrange';
 import type { BoardContext } from '../model/board-context';
@@ -169,12 +170,14 @@ export function SectionSettings({
       </button>
       <button
         type="button"
-        onClick={() => {
+        onClick={async () => {
           if (
             section.items.length &&
-            !window.confirm(
-              `刪除「${title}」及其中 ${section.items.length} 格？`,
-            )
+            !(await confirmAction({
+              action: '刪除',
+              message: `刪除「${title}」及其中 ${section.items.length} 格？`,
+              danger: true,
+            }))
           )
             return;
           onChange(removeSection(board, section.id));

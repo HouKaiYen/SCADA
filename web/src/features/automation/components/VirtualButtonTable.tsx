@@ -4,6 +4,7 @@ import {
   placementText,
   type VirtualButton,
 } from '@/features/virtual-buttons';
+import { confirmAction } from '@/shared/ui';
 import type { AutomationRule } from '../model/rule';
 import type { RuleGraph } from '../model/rule-graph';
 
@@ -79,8 +80,14 @@ export function VirtualButtonTable({
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => {
-                        if (window.confirm(`刪除虛擬按鍵「${button.name}」？`))
+                      onClick={async () => {
+                        if (
+                          await confirmAction({
+                            action: '刪除',
+                            message: `刪除虛擬按鍵「${button.name}」？`,
+                            danger: true,
+                          })
+                        )
                           onDelete(button);
                       }}
                     >
