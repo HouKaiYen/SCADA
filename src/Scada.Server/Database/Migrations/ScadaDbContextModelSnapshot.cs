@@ -2518,12 +2518,12 @@ namespace Scada.Server.Database.Migrations
                     b.Property<double?>("HistoryChangeBy")
                         .HasColumnType("double precision")
                         .HasColumnName("history_change_by")
-                        .HasComment("數值變化超過此值就立即儲存；空值沿用案場預設");
+                        .HasComment("數值變化超過此值就儲存。水電表：空值沿用案場預設、0 不依變化；其他數值點位：空值不依變化、0 有變動就儲存");
 
                     b.Property<int?>("HistoryPeriodSec")
                         .HasColumnType("integer")
                         .HasColumnName("history_period_sec")
-                        .HasComment("歷史固定儲存週期（秒）；空值沿用案場預設");
+                        .HasComment("歷史固定儲存週期（秒）；空值：水電表沿用案場預設，其他數值點位不依週期記錄");
 
                     b.Property<string>("Icon")
                         .HasMaxLength(64)

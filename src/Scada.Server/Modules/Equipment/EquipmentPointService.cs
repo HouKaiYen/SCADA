@@ -465,7 +465,7 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         }
         if (point.Icon is { Length: 0 or > 64 } || point.OffText is { Length: > 64 } || point.OnText is { Length: > 64 }
             || point.Unit is { Length: > 32 } || point.CodeRadix is not (null or 10 or 16)
-            || point.History is { PeriodSec: < MeterSampling.MinPeriodSec or > MeterSampling.MaxPeriodSec }
+            || point.History is { PeriodSec: < HistorySampling.MinPeriodSec or > HistorySampling.MaxPeriodSec }
                 or { ChangeBy: < 0 })
         {
             problems.Add(new Problem(id, "invalidSettings"));

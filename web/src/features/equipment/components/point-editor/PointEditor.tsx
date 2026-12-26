@@ -6,7 +6,9 @@ import {
 } from '@/features/communication';
 import { PointAlarmFields } from './PointAlarmFields';
 import { hasHistory } from '@/features/equipment/model/history-sampling';
+import { isRecordable } from '@/features/equipment/model/point-recording';
 import { PointHistoryFields } from './PointHistoryFields';
+import { PointRecordingFields } from './PointRecordingFields';
 import {
   pointProblem,
   rangeLabel,
@@ -176,6 +178,14 @@ export function PointEditor({
         />
       </FieldFault>
 
+      {isRecordable(data, point) && (
+        <PointRecordingFields
+          key={`recording-${point.id}`}
+          point={point}
+          data={data}
+          onChange={onChange}
+        />
+      )}
       {hasHistory(data, point) && (
         <PointHistoryFields
           key={point.id}

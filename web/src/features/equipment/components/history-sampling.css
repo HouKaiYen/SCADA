@@ -63,3 +63,25 @@
   align-items: center;
   gap: var(--space-8);
 }
+
+.recording-list {
+  max-height: 360px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-6);
+}
+.recording-list input,
+.sampling-panel__body .recording-list input {
+  width: auto;
+}
+.sampling-panel__body .recording-search {
+  width: 14em;
+}
+.recording-list th:first-child,
+.recording-list td:first-child {
+  width: 40px;
+}
+.point-editor .history-fields label.history-fields__row {
+  display: flex;
+  flex-direction: row;
+}

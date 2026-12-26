@@ -131,6 +131,33 @@ async function verifyEnergySampling(client, url, administrator) {
     await waitFor(async () => kept(await rows(point.meter)).filter(value => value === 500).length >= 2,
       '每 5 秒留存一筆', 200);
 
+    // 其他子系統的數值點位：預設不記錄，選了才依變動或週期留存
+    const bitInput = { id: point.bit, name: '運轉', addressId: module.points[2], decode: { mode: 'registerBit', bit: 0 } };
+    const record = async (revision, history) => status(200, await publish(lighting, revision,
+      [input(point.other, { alarm: otherAlarm, history }, 1), bitInput]));
+    await record(1, { changeBy: 0 });
+    for (const value of [501, 502]) {
+      set(value);
+      await latest(point.other, value);
+    }
+    assert.deepEqual(kept(await rows(point.other)).slice(-2), [501, 502], '有變動就記錄');
+    await record(2, { changeBy: 10 });
+    set(505);
+    assert.equal((await latest(point.other, 505)).at(-1).current_only, true, '變動未超過門檻');
+    set(520);
+    assert.equal((await latest(point.other, 520)).at(-1).current_only, false, '變動超過門檻');
+    await record(3, { periodSec: 5 });
+    set(600);
+    await waitFor(async () => kept(await rows(point.other)).filter(value => value === 600).length >= 2,
+      '其他數值點每 5 秒留存一筆', 200);
+    await record(4, null);
+    set(700);
+    assert.equal((await latest(point.other, 700)).at(-1).current_only, true, '改回不記錄');
+    // 狀態點位不受影響，仍每次變化留存
+    state(0);
+    assert.equal((await latest(point.bit, 0)).at(-1).current_only, false);
+    console.log('PASS: 其他子系統的數值點位可選擇不記錄、固定週期或變動時記錄');
+
     console.log('PASS: 水電表依週期與變化門檻留存，即時值與警報不受影響');
   } finally {
     await client.query('DELETE FROM scada_meter_sampling_defaults').catch(() => {});

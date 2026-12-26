@@ -26,16 +26,16 @@ internal sealed class MeterSettingsService(ScadaDbContext database, TariffBillin
     {
         MeterSamplingDefaults? saved = await database.Set<MeterSamplingDefaults>().AsNoTracking().SingleOrDefaultAsync(token);
         return saved is null
-            ? new(0, (int)MeterSampling.Default.Period.TotalSeconds, MeterSampling.Default.ChangeBy)
+            ? new(0, (int)HistorySampling.Default.Period.TotalSeconds, HistorySampling.Default.ChangeBy)
             : new(saved.Revision, saved.PeriodSec, saved.ChangeBy);
     }
 
     public async Task<OperationResult> SaveSamplingAsync(SamplingDefaultsInput input, CancellationToken token)
     {
         ValidationFailure failure = new();
-        if (input.PeriodSec is not int period || !MeterSampling.IsPeriod(period))
+        if (input.PeriodSec is not int period || !HistorySampling.IsPeriod(period))
         {
-            failure.Add("periodSec", $"儲存週期須為 {MeterSampling.MinPeriodSec} 到 {MeterSampling.MaxPeriodSec} 秒的整數");
+            failure.Add("periodSec", $"儲存週期須為 {HistorySampling.MinPeriodSec} 到 {HistorySampling.MaxPeriodSec} 秒的整數");
         }
 
         if (input.ChangeBy is not double changeBy || !double.IsFinite(changeBy) || changeBy < 0)

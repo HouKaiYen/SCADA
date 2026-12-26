@@ -45,8 +45,8 @@ internal sealed class EquipmentPointConfiguration : IEntityTypeConfiguration<Equ
         entity.Property(item => item.FeedbackTimeoutMs).HasColumnName("feedback_timeout_ms").HasComment("等待實際值的逾時毫秒數，100–60000；空值用系統預設");
         entity.Property(item => item.CodeRadix).HasColumnName("code_radix").HasDefaultValue((short)10).HasSentinel((short)0)
             .HasComment("代碼輸入與顯示的進位：10 或 16；保存的代碼一律十進位");
-        entity.Property(item => item.HistoryPeriodSec).HasColumnName("history_period_sec").HasComment("歷史固定儲存週期（秒）；空值沿用案場預設");
-        entity.Property(item => item.HistoryChangeBy).HasColumnName("history_change_by").HasComment("數值變化超過此值就立即儲存；空值沿用案場預設");
+        entity.Property(item => item.HistoryPeriodSec).HasColumnName("history_period_sec").HasComment("歷史固定儲存週期（秒）；空值：水電表沿用案場預設，其他數值點位不依週期記錄");
+        entity.Property(item => item.HistoryChangeBy).HasColumnName("history_change_by").HasComment("數值變化超過此值就儲存。水電表：空值沿用案場預設、0 不依變化；其他數值點位：空值不依變化、0 有變動就儲存");
         entity.HasOne<Point>().WithOne().HasForeignKey<EquipmentPoint>(item => item.PointId)
             .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_equipment_points_point");
         entity.HasOne<EquipmentItem>().WithMany().HasForeignKey(item => item.EquipmentId)

@@ -98,7 +98,7 @@ internal sealed partial class SamplingWorker(
         HashSet<Guid> states = [];
         IReadOnlyDictionary<Guid, TimeSpan> heartbeats = await ReliabilityService.HeartbeatIntervalsAsync(database, cancellationToken);
         // 可靠度綁定的點位每一筆（含心跳）都要留存：累計時數與缺口判斷依這些紀錄
-        IReadOnlyDictionary<Guid, MeterHistory> meters = await MeterHistory.LoadAsync(database, heartbeats.Keys, cancellationToken);
+        IReadOnlyDictionary<Guid, PointHistory> recorded = await PointHistory.LoadAsync(database, heartbeats.Keys, cancellationToken);
         List<Target> targets = await (
             from binding in database.Set<PointBinding>()
             join point in database.Set<Point>() on binding.PointId equals point.Id
@@ -308,20 +308,20 @@ internal sealed partial class SamplingWorker(
         }
 
         // 值或品質改變（或心跳到期）時寫一筆作為目前值，另決定這筆是否留存為歷史：
-        // 水電表的數值點依儲存週期與門檻；其他數值點只在第一筆與品質改變時；狀態點位與可靠度綁定的點位每筆都留存
+        // 水電表與選擇要記錄的數值點依儲存週期與門檻；其他數值點只在第一筆與品質改變時；狀態點位與可靠度綁定的點位每筆都留存
         PointSample AddSample(Guid pointId, double? value, string quality, PointSample? previous,
             IReadOnlyDictionary<Guid, TimeSpan> intervals, bool changed = false, string? bits = null)
         {
             DateTime sampledAt = clock.GetUtcNow().UtcDateTime;
             sampledAt = sampledAt.AddTicks(-(sampledAt.Ticks % TimeSpan.TicksPerMicrosecond));
-            MeterHistory? meter = states.Contains(pointId) ? null : meters.GetValueOrDefault(pointId);
-            bool keep = meter is not null
-                ? meter.Rule.Keeps(meter.Kept, value, quality, sampledAt)
+            PointHistory? history = states.Contains(pointId) ? null : recorded.GetValueOrDefault(pointId);
+            bool keep = history is not null
+                ? history.Rule.Keeps(history.Kept, value, quality, sampledAt)
                 : !measurements.Contains(pointId) || heartbeats.ContainsKey(pointId) || previous?.Quality != quality;
             bool unchanged = !changed && previous is not null && previous.Value == value && previous.Quality == quality
                 && (!value.HasValue || !intervals.TryGetValue(pointId, out TimeSpan interval)
                     || sampledAt - previous.SampledAt < interval);
-            if (unchanged && (meter is null || !keep))
+            if (unchanged && (history is null || !keep))
             {
                 return previous!;
             }
