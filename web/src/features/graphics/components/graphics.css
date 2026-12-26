@@ -67,6 +67,9 @@
   background: transparent;
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
+  transition:
+    background-color 200ms ease-out,
+    border-color 200ms ease-out;
 }
 .graphic-floor-rail button:hover,
 .graphic-floor-rail button:focus-visible {

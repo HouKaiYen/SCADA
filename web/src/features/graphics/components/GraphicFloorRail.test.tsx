@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { SitePage } from '@/features/site';
 import { GraphicFloorRail } from './GraphicBoard';
@@ -87,5 +87,64 @@ it('窄螢幕的頁面橫向排列時，滾輪維持捲動網頁', () => {
   );
   render(<Rail initial="3F" />);
   expect(roll(100)).toBe(true);
+  expect(current()).toBe('3F');
+});
+
+function Workbench({ initial }: { initial: string }) {
+  const area = useRef<HTMLDivElement>(null);
+  const [selected, setSelected] = useState(initial);
+  return (
+    <div ref={area}>
+      <GraphicFloorRail
+        pages={pages}
+        selectedId={selected}
+        onSelect={({ id }) => setSelected(id)}
+        wheelArea={area}
+      />
+      <div data-testid="content" style={{ overflowY: 'auto' }}>
+        <p>平面圖</p>
+        <input aria-label="溫度設定" />
+        <dialog open>明細</dialog>
+      </div>
+    </div>
+  );
+}
+/** 在內容區滾一格。 */
+function rollContent(deltaY: number, after = 1000, text = '平面圖') {
+  vi.advanceTimersByTime(after);
+  return fireEvent.wheel(screen.getByText(text), { deltaY });
+}
+
+it('指定範圍後，在旁邊的內容區滾動也會換頁', () => {
+  render(<Workbench initial="3F" />);
+  expect(rollContent(100)).toBe(false);
+  expect(current()).toBe('2F');
+  rollContent(-100);
+  expect(current()).toBe('3F');
+});
+
+it('內容還能捲動時先捲內容，捲到底停一下再滾才換頁', () => {
+  render(<Workbench initial="3F" />);
+  const content = screen.getByTestId('content');
+  Object.defineProperties(content, {
+    scrollHeight: { value: 900 },
+    clientHeight: { value: 400 },
+  });
+  expect(rollContent(100)).toBe(true);
+  content.scrollTop = 500;
+  // 同一次滾動到底後繼續滾，不可突然換頁
+  rollContent(100, 100);
+  rollContent(100, 100);
+  expect(current()).toBe('3F');
+  rollContent(100);
+  expect(current()).toBe('2F');
+});
+
+it('正在輸入或在彈出視窗內滾動時不換頁', () => {
+  render(<Workbench initial="3F" />);
+  rollContent(100, 1000, '明細');
+  expect(current()).toBe('3F');
+  screen.getByLabelText('溫度設定').focus();
+  rollContent(100);
   expect(current()).toBe('3F');
 });

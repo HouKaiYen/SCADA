@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef, type ReactNode, type RefObject } from 'react';
 import {
   StatusMarker,
   iconMarker,
@@ -25,6 +25,7 @@ export function GraphicFloorRail({
   selectedId,
   onSelect,
   holders,
+  wheelArea,
 }: {
   /** 清單由下到上 */
   pages: readonly SitePage[];
@@ -32,11 +33,13 @@ export function GraphicFloorRail({
   onSelect: (floor: SitePage) => void;
   /** 他人正在編輯的頁面與編輯者 */
   holders?: Readonly<Record<string, string>>;
+  /** 滾輪可換頁的範圍；省略時只有這份清單 */
+  wheelArea?: RefObject<HTMLElement | null>;
 }) {
   const rail = useRef<HTMLElement>(null);
   // 畫面由上到下的順序
   const ordered = [...pages].reverse();
-  useWheelPaging(rail, (direction) => {
+  const turnPage = (direction: 1 | -1) => {
     const index = ordered.findIndex(({ id }) => id === selectedId) + direction;
     const next = ordered[index];
     if (!next) return;
@@ -44,10 +47,11 @@ export function GraphicFloorRail({
     // 頁面多到清單需要捲動時，讓選到的頁面保持看得見
     const buttons = rail.current?.querySelectorAll('button');
     buttons?.item(index).scrollIntoView({ block: 'nearest' });
-  });
+  };
+  useWheelPaging({ list: rail, area: wheelArea, onStep: turnPage });
   return (
     <nav className="graphic-floor-rail" aria-label="頁面" ref={rail}>
-      <h2 title="在這裡滾動滑鼠滾輪可切換頁面">頁面</h2>
+      <h2 title="滾動滑鼠滾輪可切換頁面">頁面</h2>
       <ul>
         {ordered.map((item) => (
           <li key={item.id}>

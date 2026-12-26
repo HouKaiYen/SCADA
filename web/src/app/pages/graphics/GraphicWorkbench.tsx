@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useRef, type ReactNode } from 'react';
 import {
   useVirtualButtonsReady,
   VirtualButtonBar,
@@ -9,6 +9,7 @@ import {
   useGraphicLocks,
 } from '@/features/graphics';
 import { isBoardPage, type SitePage } from '@/features/site';
+import { usePageSlide } from './use-page-slide';
 
 /** 圖控工作區：頁面導覽、監控的虛擬按鍵列與編輯鎖。 */
 export function GraphicWorkbench({
@@ -47,15 +48,19 @@ export function GraphicWorkbench({
   // 編輯版面要先登記這一頁；沒有圖面可擺放時沒有東西可改
   const lockable =
     editing && (isBoardPage(floor) || Boolean(floor.plan && src));
+  const area = useRef<HTMLDivElement>(null);
+  const content = usePageSlide(pages, floor.id);
   return (
-    <div className={`graphic-workbench ${className}`}>
+    <div className={`graphic-workbench ${className}`} ref={area}>
       <GraphicFloorRail
         pages={pages}
         selectedId={floor.id}
         onSelect={onSelectFloor}
         holders={editing ? holders : undefined}
+        // 編輯時只有清單可滾動換頁，避免擺放途中離開
+        wheelArea={editing ? undefined : area}
       />
-      <div className="graphic-workbench__main">
+      <div className="graphic-workbench__main" ref={content}>
         {!editing && (
           <VirtualButtonBar
             // 與圖面元件同層，key 不可和它們的 floor.id 重複，否則切換樓層時舊的按鍵列會殘留
