@@ -97,6 +97,22 @@ it('通知不擋住畫面，點內容跳到警報所在畫面；沒有目標時�
   expect(link('沒有位置的警報')).toBe('/monitoring/alarms');
 });
 
+it('通知只顯示級別、警報文字、位置與時刻', () => {
+  const { connection, emit } = fakeHub();
+  view(connection, <AlarmMonitor />);
+  emit('AlarmEvent', {
+    ...alarm,
+    pageName: '3F',
+    equipmentName: 'AHU-01',
+    rule: '高溫排風',
+    raisedAt: new Date(2026, 0, 5, 9, 42).toISOString(),
+  });
+  const card = screen.getByRole('alert');
+  expect(card.querySelector('a')!.textContent).toBe(
+    '⚠ 重大空調箱故障3F／AHU-01 · 2026/1/5 09:42',
+  );
+});
+
 it('發生時閃爍四周，播完即移除；閃爍中再發生不重新開始', () => {
   vi.useFakeTimers();
   const { connection, emit } = fakeHub();

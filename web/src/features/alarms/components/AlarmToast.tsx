@@ -19,7 +19,7 @@ export function AlarmToasts({ children }: { children: ReactNode }) {
 /** 一則警報通知；點內容直接跳到警報所在的畫面。 */
 export function AlarmToast({
   level,
-  label = '警報發生',
+  label,
   title,
   href,
   newTab = false,
@@ -29,6 +29,7 @@ export function AlarmToast({
   actions,
 }: {
   level: AlarmLevel | null | undefined;
+  /** 警報以外的用途說明，例如試播 */
   label?: string;
   title: string;
   /** 警報所在的畫面 */
@@ -47,9 +48,6 @@ export function AlarmToast({
       </span>
       <strong>{title}</strong>
       {children}
-      {(href || onOpen) && (
-        <span className="alarm-toast__go">點此跳到警報畫面 →</span>
-      )}
     </>
   );
   return (

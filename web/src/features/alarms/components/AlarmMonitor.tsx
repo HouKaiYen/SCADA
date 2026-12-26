@@ -18,6 +18,7 @@ import { playAlarmSound } from '../model/alarm-sound';
 import { jumpHref } from '../model/auto-jump';
 import { loadHandled, markHandled } from '../model/handled-alarms';
 import { applyAlarmEvent, catchUp, repeatingSound } from '../model/ringing';
+import { timeText } from './AlarmLine';
 import { AlarmFlash, AlarmToast, AlarmToasts } from './AlarmToast';
 import './alarms.css';
 
@@ -154,10 +155,11 @@ function EventToast({
             <button
               type="button"
               className="primary"
+              aria-label="確認警報"
               disabled={acknowledge.isPending}
               onClick={() => acknowledge.mutate(alarm.id)}
             >
-              確認警報
+              確認
             </button>
             {acknowledge.isError && (
               <span className="field-error" role="alert">
@@ -169,11 +171,10 @@ function EventToast({
       }
     >
       <span>
-        {new Date(alarm.raisedAt).toLocaleString('zh-TW')}
-        {place.length > 0 && ` · ${place.join('／')}`}
+        {[place.join('／'), timeText(alarm.raisedAt)]
+          .filter(Boolean)
+          .join(' · ')}
       </span>
-      {alarm.rule && <span>由連動觸發：{alarm.rule}</span>}
-      {session?.visitor && <span>確認警報需要登入</span>}
     </AlarmToast>
   );
 }
