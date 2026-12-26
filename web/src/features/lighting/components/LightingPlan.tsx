@@ -95,19 +95,3 @@ export function LightingPlan({
     </svg>
   );
 }
-
-export function LightingLegend() {
-  return (
-    <p className="lighting-preview__legend">
-      <span aria-hidden="true">▰</span> 區域照明{' '}
-      <span aria-hidden="true">●</span> 點燈
-      <span className="lighting-preview__legend-lit" aria-hidden="true" />{' '}
-      已開啟
-      <span
-        className="lighting-preview__legend-range"
-        aria-hidden="true"
-      />{' '}
-      控制範圍
-    </p>
-  );
-}

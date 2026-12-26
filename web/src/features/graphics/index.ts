@@ -14,11 +14,7 @@ export {
 } from './api/graphic-layout-queries';
 export { useGraphicLocks } from './api/graphic-locks';
 export { DevicePlan } from './components/DevicePlan';
-export {
-  GraphicBoard,
-  GraphicFloorRail,
-  type LegendItem,
-} from './components/GraphicBoard';
+export { GraphicBoard, GraphicFloorRail } from './components/GraphicBoard';
 export { GraphicLockScope } from './components/GraphicLockScope';
 export { MarkerSizeFields } from './components/MarkerSizeFields';
 export { PinnedEquipment } from './components/PinnedCards';

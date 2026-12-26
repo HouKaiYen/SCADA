@@ -26,15 +26,15 @@ export function LightingRanges({
 }) {
   return lights.map((light) => {
     const owner = equipmentOfLight(light, switches);
+    const control = switches.find(({ id }) => id === light.switchId);
     return (
       <g
         key={light.id}
         className="lighting-preview__circuit"
         data-previewed={previewed.includes(light.switchId)}
         data-linked={owner ? true : undefined}
-        data-lit={switches.some(
-          ({ id, on, online }) => online && on && id === light.switchId,
-        )}
+        data-lit={Boolean(control?.online && control.on)}
+        data-offline={(control && !control.online) || undefined}
         onPointerEnter={(event) => {
           if (owner && event.pointerType === 'mouse')
             onHover(owner.equipmentId);

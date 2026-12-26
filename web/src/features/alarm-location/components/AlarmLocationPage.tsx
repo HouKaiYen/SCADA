@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import type { PointLinks } from '@/features/equipment';
 import { useState } from 'react';
 import { sessionQuery } from '@/features/auth';
-import { summarizeDevice, StatusMarker } from '@/shared/floor-plan';
+import { PlanLegend, StatusMarker, summarizeDevice } from '@/shared/floor-plan';
 import { useScreenSubscription } from '@/shared/realtime';
 import { pageLayoutQuery, useMonitoredDevices } from '@/features/graphics';
 import {
@@ -22,6 +22,7 @@ import { LoadError, LoadingBlock } from '@/shared/ui';
 import { ForbiddenError } from '@/shared/api';
 import type { Camera } from '@/features/cameras';
 import { locationOf } from '../model/alarm-location';
+import { locationLegend } from '../model/location-legend';
 import { LocationPlan } from './LocationPlan';
 import './alarm-location.css';
 
@@ -148,6 +149,7 @@ function AlarmLocation({
         </span>
         <Link to={pageHref}>前往 {floor.name} 圖控</Link>
       </header>
+      {src && <PlanLegend items={locationLegend(summary.icon)} />}
       <div className="alarm-location__body">
         {src ? (
           <LocationPlan

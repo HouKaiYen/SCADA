@@ -1,4 +1,4 @@
-import type { LegendItem } from '@/features/graphics';
+import type { LegendItem } from '@/shared/floor-plan';
 
 export const cameraLegend: readonly LegendItem[] = [
   { kind: 'camera', state: 'normal', label: '攝影機，藍色扇形為朝向與視角' },

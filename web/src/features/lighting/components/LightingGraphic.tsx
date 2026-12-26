@@ -7,7 +7,8 @@ import { Toast } from '@/shared/ui';
 import { useLightingControls } from '../hooks/use-lighting-controls';
 import { useLightingFocus } from '../hooks/use-lighting-focus';
 import { LightingEquipmentCards } from './LightingEquipmentCards';
-import { LightingLegend, LightingPlan } from './LightingPlan';
+import { LightingLegend } from './LightingLegend';
+import { LightingPlan } from './LightingPlan';
 import { LightingRanges } from './LightingRanges';
 
 /**
@@ -53,12 +54,10 @@ export function LightingGraphic({
       className="panel wide lighting-preview lighting-preview--primary"
       aria-labelledby="lighting-title"
     >
-      <h2 id="lighting-title">照明控制範圍</h2>
-      <p>
-        {image
-          ? '滑過設備可查看它的控制範圍，滑過圖面上的範圍也能看到對應的設備，點一下固定。'
-          : '點選開關可切換燈光。'}
-      </p>
+      <h2 id="lighting-title" className="visually-hidden">
+        照明控制範圍
+      </h2>
+      {image ? <LightingLegend /> : <p>點選開關可切換燈光。</p>}
       <div className="lighting-preview__layout">
         <div
           className="lighting-preview__drawing"
@@ -83,7 +82,6 @@ export function LightingGraphic({
                   onSelect={focus.select}
                 />
               </LightingPlan>
-              <LightingLegend />
               <p
                 className="lighting-preview__hint"
                 aria-live="polite"

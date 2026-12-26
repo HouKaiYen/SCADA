@@ -19,9 +19,12 @@ const server = setupServer(
   http.get('*/api/site/configuration', () =>
     HttpResponse.json({
       revision: 1,
-      plans: [],
-      pages: [{ id: 'p3', name: '3F', planId: null, kind: 'plan' }],
-      subsystems: [{ id: 'fire', enabled: true, pageIds: ['p3'] }],
+      plans: [{ id: 'plan4', name: '4F', width: 800, height: 600 }],
+      pages: [
+        { id: 'p3', name: '3F', planId: null, kind: 'plan' },
+        { id: 'p4', name: '4F', planId: 'plan4', kind: 'plan' },
+      ],
+      subsystems: [{ id: 'fire', enabled: true, pageIds: ['p3', 'p4'] }],
     }),
   ),
   http.get('*/api/equipment', () =>
@@ -31,6 +34,13 @@ const server = setupServer(
         name: 'FP-01',
         subsystemId: 'fire',
         pageId: 'p3',
+        revision: 1,
+      },
+      {
+        id: 'fp4',
+        name: 'FP-04',
+        subsystemId: 'fire',
+        pageId: 'p4',
         revision: 1,
       },
     ]),
@@ -46,12 +56,19 @@ const server = setupServer(
           pageId: 'p3',
           points: [fault],
         },
+        {
+          id: 'fp4',
+          name: 'FP-04',
+          subsystemId: 'fire',
+          pageId: 'p4',
+          points: [{ ...fault, id: 'fault4' }],
+        },
       ],
       samples: [],
       arming: [],
     }),
   ),
-  http.get('*/api/subsystem-graphics/fire/pages/p3', () =>
+  http.get('*/api/subsystem-graphics/fire/pages/:page', () =>
     HttpResponse.json({ version: 0, layout: {}, positions: {} }),
   ),
   http.get('*/api/subsystem-graphics/fire/settings', () =>
@@ -98,5 +115,17 @@ it('設備已刪除時說明找不到', async () => {
 
   expect(
     await screen.findByText('找不到這則警報的設備或所在頁面。'),
+  ).toBeTruthy();
+});
+
+it('有平面圖時，上方直接顯示警報狀態與攝影機的圖例', async () => {
+  await open('point=fault4&equipment=fp4');
+
+  const plan = await screen.findByRole('img', { name: '4F 平面圖' });
+  const legend = screen.getByRole('list', { name: '本頁圖例' });
+  expect(legend.textContent).toContain('警報未確認');
+  expect(legend.textContent).toContain('攝影機');
+  expect(
+    legend.compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
 });

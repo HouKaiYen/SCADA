@@ -24,6 +24,18 @@
   border-radius: var(--radius-10);
   background: var(--color-white);
 }
+/* 整張圖在一個畫面內看完；108px 為標題列、圖例與上下留白 */
+@media (min-width: 901px) and (min-height: 480px) {
+  .alarm-location__body > .alarm-location__plan {
+    width: min(
+      100%,
+      calc((100dvh - var(--header-height, 116px) - 108px) * var(--plan-ratio))
+    );
+    box-sizing: border-box;
+    justify-self: center;
+  }
+}
+
 .alarm-location__plan img {
   display: block;
   width: 100%;

@@ -1,24 +1,8 @@
 import { useRef, type ReactNode, type RefObject } from 'react';
-import {
-  StatusMarker,
-  iconMarker,
-  type AlarmAcknowledgement,
-  type IconKind,
-  type IconState,
-} from '@/shared/floor-plan';
+import { PlanLegend, type LegendItem } from '@/shared/floor-plan';
 import type { SitePage } from '@/features/site';
 import { useWheelPaging } from '../hooks/use-wheel-paging';
 import './graphics.css';
-
-export type LegendItem = {
-  kind: IconKind;
-  state: IconState;
-  label: string;
-  alarm?: AlarmAcknowledgement;
-  offline?: boolean;
-  disabled?: boolean;
-  disarmed?: boolean;
-};
 
 export function GraphicFloorRail({
   pages,
@@ -80,37 +64,7 @@ export function GraphicFloorRail({
   );
 }
 
-function GraphicLegend({ items }: { items: readonly LegendItem[] }) {
-  return (
-    <details className="graphic-legend">
-      <summary>本頁圖例</summary>
-      <div className="panel graphic-legend__card">
-        <ul className="legend">
-          {items.map(
-            ({ label, alarm, offline, disabled, disarmed, kind, state }) => (
-              <li className="graphic-legend-item" key={label}>
-                <StatusMarker
-                  {...iconMarker(
-                    { kind, state },
-                    {
-                      ...(alarm && { alarm: true, acknowledgement: alarm }),
-                      ...(offline && { offline }),
-                      ...(disabled && { disabled }),
-                    },
-                  )}
-                  disarmed={disarmed}
-                />
-                <span>{label}</span>
-              </li>
-            ),
-          )}
-        </ul>
-      </div>
-    </details>
-  );
-}
-
-/** 子系統圖控的共用版面：工具列、本頁圖例、平面圖與側邊面板。 */
+/** 子系統圖控的共用版面：工具列與本頁圖例在平面圖上方，側邊面板在旁。 */
 export function GraphicBoard({
   toolbar,
   legend,
@@ -126,7 +80,7 @@ export function GraphicBoard({
     <div className="graphic-board">
       <div className="graphic-toolbar">
         {toolbar}
-        {legend.length > 0 && <GraphicLegend items={legend} />}
+        <PlanLegend items={legend} />
       </div>
       <div className="graphic-board__body">
         <div className="graphic-stage">

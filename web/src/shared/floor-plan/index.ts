@@ -13,6 +13,7 @@ export { DeviceCard } from './DeviceCard';
 export { summarizeDevice } from './device-status';
 export { FloorPlan, type FloorPlanImage } from './FloorPlan';
 export { useAcknowledgements, useSimulatedCommands } from './hooks';
+export { PlanLegend, type LegendItem } from './PlanLegend';
 export type { MarkerPosition } from './marker-position';
 export { defaultMarkerBaseSize, markerSize } from './marker-scale';
 export {

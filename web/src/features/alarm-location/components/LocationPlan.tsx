@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { StatusMarker, type MarkerPosition } from '@/shared/floor-plan';
 import { coverageRatio } from '@/features/cameras';
 import { coveragePath, type Camera } from '@/features/cameras';
@@ -39,7 +39,12 @@ export function LocationPlan({
   return (
     <div
       className="alarm-location__plan"
-      style={{ aspectRatio: `${size.width} / ${size.height}` }}
+      style={
+        {
+          aspectRatio: `${size.width} / ${size.height}`,
+          '--plan-ratio': size.width / size.height,
+        } as CSSProperties
+      }
     >
       <img src={src} alt={alt} />
       <svg

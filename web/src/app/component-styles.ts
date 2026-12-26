@@ -37,7 +37,9 @@ import.meta.glob('../features/equipment/components/lighting-slots.css', {
   eager: true,
 });
 import.meta.glob('../shared/floor-plan/status-marker.css', { eager: true });
-import.meta.glob('../shared/floor-plan/floor-plan.css', { eager: true });
+import.meta.glob('../shared/floor-plan/{floor-plan,plan-legend}.css', {
+  eager: true,
+});
 import.meta.glob('../features/intercom/components/*.css', { eager: true });
 import.meta.glob('../features/graphics/components/*.css', { eager: true });
 import.meta.glob('../features/alarms/components/{alarm-step,alarms}.css', {

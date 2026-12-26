@@ -227,7 +227,7 @@ html {
     min-height: 0;
     overflow: auto;
     scrollbar-gutter: stable;
-    padding-block: var(--space-12);
+    padding-block: var(--space-6);
   }
 }
 @media (min-height: 480px) {

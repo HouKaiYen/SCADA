@@ -51,6 +51,15 @@
   stroke-dasharray: none;
 }
 
+/* 離線：點線與較深的灰色，和已關閉的虛線淺灰分開 */
+.lighting-preview__circuit[data-offline] :is(polygon, circle) {
+  fill: var(--color-disabled);
+  stroke: var(--color-offline);
+  stroke-width: 3px;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+
 .lighting-preview__circuit[data-previewed='true'] :is(polygon, circle) {
   stroke: var(--color-blue-622);
   stroke-width: 5px;
@@ -61,16 +70,6 @@
   .lighting-preview__circuit :is(polygon, circle) {
     transition: fill 160ms ease-out;
   }
-}
-
-.lighting-preview__legend {
-  margin: 0;
-  padding: var(--space-4) var(--space-12) var(--space-12);
-  font-size: var(--font-size-875);
-}
-
-.lighting-preview__legend span {
-  margin-inline: 0.35em;
 }
 
 .lighting-preview__switches {
@@ -400,7 +399,7 @@
     flex-direction: column;
     flex: 1;
     min-height: 0;
-    padding: var(--space-10) var(--space-12);
+    padding: var(--space-4) var(--space-8) var(--space-8);
   }
 
   .lighting-preview--primary > :is(h2, p) {
@@ -424,10 +423,6 @@
   .lighting-preview--primary .lighting-preview__drawing svg {
     flex: 1;
     min-height: 0;
-  }
-
-  .lighting-preview--primary .lighting-preview__legend {
-    padding: var(--space-2) var(--space-6) var(--space-4);
   }
 
   .lighting-preview--primary .lighting-preview__switch-row {
