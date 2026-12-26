@@ -4518,6 +4518,48 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/reports/{period}/{date}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: {
+          include?: string[];
+        };
+        header?: never;
+        path: {
+          period: string;
+          date: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ReportView'];
+            'application/json': components['schemas']['ReportView'];
+            'text/json': components['schemas']['ReportView'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/roles': {
     parameters: {
       query?: never;
@@ -5993,6 +6035,11 @@ export interface components {
       /** @default false */
       armingSwitch: boolean;
     };
+    AlarmLevelTotal: {
+      level: string;
+      /** Format: int32 */
+      count: number | string;
+    };
     AlarmReactionServiceEdit: {
       /** Format: int32 */
       revision: null | number | string;
@@ -6026,11 +6073,34 @@ export interface components {
       /** Format: int32 */
       unacknowledged: number | string;
     };
+    AlarmSubsystemTotal: {
+      id: null | string;
+      name: null | string;
+      /** Format: int32 */
+      count: number | string;
+    };
+    AlarmSummary: {
+      /** Format: int32 */
+      total: number | string;
+      /** Format: int32 */
+      unacknowledged: number | string;
+      /** Format: double */
+      averageAckMinutes: null | number | string;
+      levels: components['schemas']['AlarmLevelTotal'][];
+      subsystems: components['schemas']['AlarmSubsystemTotal'][];
+      top: components['schemas']['AlarmTotal'][];
+    };
     AlarmTarget: {
       kind: null | string;
       subsystemId?: null | string;
       /** Format: uuid */
       pageId?: null | string;
+    };
+    AlarmTotal: {
+      name: string;
+      equipmentName: null | string;
+      /** Format: int32 */
+      count: number | string;
     };
     AutomationSwitchInput: {
       paused: null | boolean;
@@ -6300,6 +6370,18 @@ export interface components {
       /** @default false */
       takeover: boolean;
     };
+    EquipmentRuntime: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      subsystemId: string;
+      /** Format: double */
+      operatingSeconds: null | number | string;
+      /** Format: double */
+      overloadSeconds: null | number | string;
+      /** Format: double */
+      offlineSeconds: null | number | string;
+    };
     EquipmentServiceCreate: {
       /** Format: uuid */
       id: null | string;
@@ -6464,6 +6546,12 @@ export interface components {
       dimmer: null | components['schemas']['DimmerInput'];
       colorTemp?: null | components['schemas']['ColorTempInput'];
     };
+    MaxDemand: {
+      /** Format: date-time */
+      at: string;
+      /** Format: double */
+      kw: number | string;
+    };
     MeterComparisonValue: {
       subjectIds: null | string[];
       /** Format: uuid */
@@ -6483,6 +6571,15 @@ export interface components {
       /** Format: uuid */
       pointId: string;
       item: null | string;
+    };
+    MeterReport: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** Format: double */
+      usage: null | number | string;
+      partial: boolean;
+      peak: null | components['schemas']['MaxDemand'];
     };
     ModbusConfigurationServiceAddressInput: {
       from: null | string;
@@ -6656,6 +6753,38 @@ export interface components {
       /** Format: int32 */
       validForSeconds?: null | number | string;
     };
+    ReportValue: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      unit: string;
+      /** Format: uuid */
+      equipmentId: string;
+      equipmentName: string;
+      subsystemId: string;
+      /** Format: double */
+      minimum: null | number | string;
+      /** Format: double */
+      average: null | number | string;
+      /** Format: double */
+      maximum: null | number | string;
+    };
+    ReportView: {
+      period: string;
+      /** Format: date */
+      from: string;
+      /** Format: date */
+      to: string;
+      /** Format: date-time */
+      generatedAt: string;
+      /** Format: date-time */
+      asOf: null | string;
+      subsystems: null | string[];
+      usage: null | components['schemas']['UsageReport'][];
+      values: null | components['schemas']['ReportValue'][];
+      alarms: null | components['schemas']['AlarmSummary'];
+      equipment: null | components['schemas']['EquipmentRuntime'][];
+    };
     RolesControllerAssignment: {
       roleId: null | string;
     };
@@ -6823,6 +6952,12 @@ export interface components {
       /** Format: int32 */
       caliber: null | number | string;
       shownPlanIds: null | string[];
+    };
+    UsageReport: {
+      kind: string;
+      total: null | components['schemas']['MeterReport'];
+      meters: components['schemas']['MeterReport'][];
+      details: (null | number | string)[];
     };
     UsbDrive: {
       id: null | string;

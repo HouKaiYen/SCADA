@@ -16,6 +16,7 @@ internal static class EnergyModule
         services.AddScoped<MeterSampleStore>();
         services.AddScoped<MeterHistoryService>();
         services.AddScoped<MeterUsageService>();
+        services.AddScoped<MeterReportService>();
         services.AddScoped<IScreenResolver, MeterScreenResolver>();
         services.AddScoped<IAuditTargetNameSource, EnergyAuditTargetNames>();
         services.AddScoped<DemandSheddingSettingsService>();

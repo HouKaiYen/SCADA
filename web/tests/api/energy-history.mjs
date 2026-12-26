@@ -107,6 +107,25 @@ async function verifyEnergyHistory(client, url, administrator) {
       'kind=electric&from=2025-03-01&to=2099-01-01'])
       await status(400, await send('GET', `/api/meter-period-usages?${query}`));
 
+    // 報表的用電：各表、總表、最高需量與能源管理頁的同一期間相同
+    await ok(await send('PUT', '/api/tariff-settings/electric', { revision: 0, billingId: virtualId, shownPlanIds: [] }));
+    const electricOf = async path => (await read(path)).usage.find(item => item.kind === 'electric');
+    const marchReport = await electricOf('/api/reports/month/2025-03-15?include=usage');
+    assert.deepEqual([marchReport.total.id, marchReport.total.usage, marchReport.total.partial], [virtualId, 39, true]);
+    assert.deepEqual([marchReport.details.length, marchReport.details.slice(0, 3)], [31, [10, 29, null]]);
+    const wholeMonth = await read('/api/meter-period-usages?kind=electric&from=2025-03-01&to=2025-03-31');
+    for (const id of [meterA, meterB])
+      assert.equal(marchReport.meters.find(item => item.id === id).usage, wholeMonth.items.find(item => item.id === id).total);
+    assert.equal(marchReport.meters.some(item => item.id === virtualId), false, '虛擬電表只作為總表');
+    const day = await electricOf('/api/reports/day/2025-03-02?include=usage');
+    assert.deepEqual([day.total.usage, day.details.length, day.details[9]], [29, 24, 4]);
+    const year = await electricOf('/api/reports/year/2025-03-02?include=usage');
+    assert.deepEqual([year.details.length, year.details.slice(0, 4)], [12, [null, null, 39, null]]);
+    const thisMonth = new Date(now).toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
+    assert.deepEqual((await electricOf(`/api/reports/month/${thisMonth}?include=usage`)).total.peak,
+      (await read('/api/billing-usages/electric')).maxDemand);
+    await client.query("DELETE FROM scada_tariff_settings WHERE kind = 'electric'");
+
     // 計費表本月逐時用量
     await ok(await send('PUT', '/api/tariff-settings/electric',
       { revision: 0, billingId: virtualId, shownPlanIds: [] }));

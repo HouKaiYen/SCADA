@@ -228,6 +228,25 @@ async function verifyPointHistory({ client, url, administrator }) {
     await status(403, await send('GET', trendPath(point.temperature, 'day', '2026-12-20'), undefined, viewer));
     await status(401, await send('GET', trendPath(point.temperature, 'day', '2026-12-20'), undefined, ''));
     console.log('PASS: point-history / 日月年曲線的時區、斷線、平均與查看權限');
+
+    // 規格 management-reports：環境與設備數值和同一期間的曲線相同
+    for (const [period, date, same] of [
+      ['day', '2026-12-20', day],
+      ['month', '2026-12-05', month],
+      ['year', '2026-07-01', year],
+    ]) {
+      const report = await read(`/api/reports/${period}/${date}?include=values`);
+      const value = report.values.find(({ id }) => id === point.temperature);
+      assert.deepEqual([value.minimum, value.maximum], [same.minimum, same.maximum]);
+      assert.ok(Math.abs(value.average - same.average) < 0.001, period);
+      assert.deepEqual([report.usage, report.alarms, report.equipment], [null, null, null], '只含要求的項目');
+      assert.ok(!report.values.some(({ id }) => id === point.meter), '水電表列在用電用水');
+    }
+    const limited = await read('/api/reports/month/2026-12-05', viewer);
+    assert.ok(!limited.values.some(({ id }) => id === point.temperature), '只含可查看的子系統');
+    assert.equal(limited.usage, null, '不能查看能源管理時沒有用電用水');
+    assert.ok(!limited.subsystems.includes('hvac'));
+    console.log('PASS: point-history / 報表的數值與曲線相同，且只含可查看的子系統');
     console.log(
       'PASS: 數值點位的歷史可依日期查詢並接續載入，只列出可查看且有保存的點位',
     );

@@ -130,6 +130,16 @@ export async function verifyEquipmentReliability(client, url, administrator) {
   assert.equal(detail.offlineSeconds, 3600);
   assert.equal(detail.intervals.at(-1).state, 'missing');
 
+  // 報表的運轉時數與可靠度分析的同一期間相同
+  const day = new Date(at(0)).toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
+  const report = await read(`/api/reports/day/${day}?include=equipment`);
+  const midnight = Date.parse(`${day}T00:00:00+08:00`);
+  const sameDay = await read(`/api/reliability/equipment/${equipment.id}/report?`
+    + new URLSearchParams({ from: new Date(midnight).toISOString(), to: new Date(midnight + 86_400_000).toISOString() }));
+  const runtime = report.equipment.find((item) => item.id === equipment.id);
+  assert.deepEqual([runtime.operatingSeconds, runtime.overloadSeconds], [sameDay.operatingSeconds, sameDay.overloadSeconds]);
+  assert.ok(Math.abs(runtime.offlineSeconds - sameDay.offlineSeconds) < 1, '離線時數相同');
+
   // 只移除過載點位：運轉點位維持原選擇，要求重新選擇過載點位，且不顯示結果
   const removed = await send('PUT', `/api/equipment/${equipment.id}/points`,
     { revision: equipment.revision, runPointId: null, cardRows: [], points: [point.run, point.command] });

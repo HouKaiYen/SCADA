@@ -40,11 +40,9 @@ internal sealed class PointTrendService(ScadaDbContext database, PointHourStore 
             recordedFrom, [.. range.Buckets.Select((at, index) => Merge(at, [.. byBucket[index]]))]));
     }
 
-    private static PointTrendValue Merge(DateTime at, List<TrendBucket> parts) => parts.Count == 0
-        ? new(at, null, null, null)
-        : new(at, parts.Min(part => part.Minimum),
-            parts.Sum(part => part.Average * part.Seconds) / parts.Sum(part => part.Seconds),
-            parts.Max(part => part.Maximum));
+    private static PointTrendValue Merge(DateTime at, List<TrendBucket> parts) =>
+        TrendBucket.Merge(at, parts) is { } total ? new(at, total.Minimum, total.Average, total.Maximum)
+            : new(at, null, null, null);
 
     private static int IndexOf(IReadOnlyList<DateTime> buckets, DateTime at)
     {

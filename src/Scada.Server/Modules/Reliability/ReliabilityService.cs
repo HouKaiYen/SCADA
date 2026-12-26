@@ -227,6 +227,39 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
     }
 
     /// <summary>依生效時間排序的各版設定在查詢區間內各自涵蓋的時段。</summary>
+    /// <summary>各設備在一段期間內的運轉、過載與離線時數，算法與可靠度分析相同；subsystems 為 null 代表不受限。</summary>
+    public async Task<IReadOnlyList<EquipmentRuntime>> RuntimesAsync(DateTime from, DateTime to, string[]? subsystems,
+        CancellationToken token)
+    {
+        ILookup<Guid, ReliabilityBinding> all = await AllRevisionsAsync(token);
+        Guid[] bound = [.. all.Select(group => group.Key)];
+        List<EquipmentItem> equipment = await database.Set<EquipmentItem>().AsNoTracking()
+            .Where(item => bound.Contains(item.Id) && (subsystems == null || subsystems.Contains(item.SubsystemId)))
+            .OrderBy(item => item.Name).ThenBy(item => item.Id).ToListAsync(token);
+        Dictionary<(Guid, DateTime), ReliabilityCarryover> carryovers = await CarryoversAsync(token);
+        List<EquipmentRuntime> runtimes = [];
+        foreach (EquipmentItem item in equipment)
+        {
+            ReliabilityBinding[] revisions = [.. all[item.Id]];
+            ReliabilityTotal total = ReliabilityTotal.Zero;
+            if (!revisions[^1].NeedsReselection)
+            {
+                foreach ((ReliabilityBinding binding, DateTime start, DateTime end) in Periods(revisions, from, to))
+                {
+                    total = total.Add(await totals.AccumulateAsync(binding, start, end, Now(clock), SamplesAsync,
+                        carryovers.GetValueOrDefault((binding.EquipmentId, binding.EffectiveAt)), token));
+                }
+            }
+
+            runtimes.Add(total.HasAccumulatedTime
+                ? new(item.Id, item.Name, item.SubsystemId, total.Operating.TotalSeconds, total.Overload.TotalSeconds,
+                    total.Offline.TotalSeconds)
+                : new(item.Id, item.Name, item.SubsystemId, null, null, null));
+        }
+
+        return runtimes;
+    }
+
     private static IEnumerable<(ReliabilityBinding Binding, DateTime From, DateTime To)> Periods(
         IReadOnlyList<ReliabilityBinding> revisions, DateTime fromUtc, DateTime toUtc)
     {

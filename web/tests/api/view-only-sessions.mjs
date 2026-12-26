@@ -45,6 +45,7 @@ const viewable = [
   'GET /api/operation-log',
   'GET /api/points/{pointId}/history',
   'GET /api/points/{pointId}/trend',
+  'GET /api/reports/{period}/{date}',
   'GET /api/recorded-points',
   'GET /api/run-status',
   'GET /api/screens/{screen}/snapshot',

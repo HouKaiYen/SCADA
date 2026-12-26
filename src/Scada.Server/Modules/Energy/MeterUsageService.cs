@@ -71,9 +71,36 @@ internal sealed class MeterUsageService(ScadaDbContext database, MeterSampleStor
             return OperationResult.Invalid;
         }
 
-        List<MeterSubject> subjects = [.. (await billing.SubjectsAsync(kind!, token))
-            .Where(item => ids.Length == 0 || ids.Contains(item.Id))];
-        string counter = MeterCatalog.MainItems(kind!).Counter;
+        return OperationResult.Completed(new MeterPeriodUsageView(period.From, period.To, await PeriodAsync(kind!, period,
+            [.. (await billing.SubjectsAsync(kind!, token)).Where(item => ids.Length == 0 || ids.Contains(item.Id))], token)));
+    }
+
+    /// <summary>指定的表在一段案場日期內的用量；尚未到的日子不計，整段都未到時為空。</summary>
+    public async Task<MeterPeriodUsageItem[]> PeriodAsync(string kind, DateOnly from, DateOnly to,
+        IReadOnlyList<MeterSubject> subjects, CancellationToken token) =>
+        Elapsed(from, to) is { } period ? await PeriodAsync(kind, period, subjects, token) : [];
+
+    /// <summary>電表在一段案場日期內的最高需量，沒有功率資料時為 null。</summary>
+    public async Task<MaxDemand?> PeakAsync(MeterSubject subject, DateOnly from, DateOnly to, CancellationToken token) =>
+        Elapsed(from, to) is { } period
+            ? Highest(await DemandsAsync(subject, period.Start, period.End, token)) : null;
+
+    private UsagePeriod? Elapsed(DateOnly from, DateOnly to)
+    {
+        DateTime now = clock.GetUtcNow().UtcDateTime;
+        TimeZoneInfo zone = ScheduleDefinitionRules.SiteTimeZone(configuration);
+        DateOnly today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now, zone));
+        return UsagePeriod.Of(from, to < today ? to : today, now, zone);
+    }
+
+    private static MaxDemand? Highest(Dictionary<DateTime, double> demands) =>
+        demands.OrderByDescending(item => item.Value).ThenBy(item => item.Key)
+            .Select(item => new MaxDemand(item.Key, item.Value)).FirstOrDefault();
+
+    private async Task<MeterPeriodUsageItem[]> PeriodAsync(string kind, UsagePeriod period,
+        IReadOnlyList<MeterSubject> subjects, CancellationToken token)
+    {
+        string counter = MeterCatalog.MainItems(kind).Counter;
         Guid[] equipment = [.. subjects.SelectMany(item => item.Members).Distinct()];
         List<MeterPointItem> counters = await database.Set<MeterPointItem>().AsNoTracking()
             .Where(item => equipment.Contains(item.EquipmentId) && item.Item == counter).ToListAsync(token);
@@ -81,13 +108,13 @@ internal sealed class MeterUsageService(ScadaDbContext database, MeterSampleStor
         ILookup<Guid, HourUsage> usages = await samples.PointIncreasesAsync(points, period.Start, period.End,
             TimeSpan.FromHours(1), period.Start, token);
         HashSet<Guid> recorded = await samples.RecordedByAsync(points, period.Start.AddDays(1), token);
-        return OperationResult.Completed(new MeterPeriodUsageView(period.From, period.To, [.. subjects.Select(subject =>
+        return [.. subjects.Select(subject =>
         {
             Guid[] own = [.. counters.Where(item => subject.Members.Contains(item.EquipmentId)).Select(item => item.PointId)];
             UsageBreakdown usage = period.Summarize(own.SelectMany(point => usages[point]));
             return new MeterPeriodUsageItem(subject.Id, subject.Name, subject.Virtual, usage.Total,
                 !own.All(recorded.Contains), usage.Days, usage.Hours);
-        })]));
+        })];
     }
 
     /// <summary>計費表或指定的表在某月份（yyyy-MM，預設本月至今）的逐時用量與最高需量。</summary>
@@ -130,8 +157,7 @@ internal sealed class MeterUsageService(ScadaDbContext database, MeterSampleStor
             [.. Enumerable.Range(0, count).Select(index => from + hour * index)
                 .Select(at => new BillingHour(at, usage.TryGetValue(at, out double value) ? value : null,
                     hourly.TryGetValue(at, out double kw) ? kw : null))],
-            demands.OrderByDescending(item => item.Value).ThenBy(item => item.Key)
-                .Select(item => new MaxDemand(item.Key, item.Value)).FirstOrDefault()));
+            Highest(demands)));
     }
 
     /// <summary>台電以每 15 分鐘的平均功率計算需量；各成員相加。</summary>

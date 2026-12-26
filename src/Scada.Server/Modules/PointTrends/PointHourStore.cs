@@ -5,7 +5,21 @@ using Scada.Server.Modules.Acquisition;
 namespace Scada.Server.Modules.PointTrends;
 
 /// <summary>一個時間區間的統計；At 為區間起點，Seconds 為有有效讀值的秒數。</summary>
-internal sealed record TrendBucket(DateTime At, double Minimum, double Average, double Maximum, double Seconds);
+internal sealed record TrendBucket(DateTime At, double Minimum, double Average, double Maximum, double Seconds)
+{
+    /// <summary>合併成一個區間，平均以持續時間加權；沒有資料時為 null。</summary>
+    public static TrendBucket? Merge(DateTime at, IReadOnlyCollection<TrendBucket> parts)
+    {
+        if (parts.Count == 0)
+        {
+            return null;
+        }
+
+        double seconds = parts.Sum(part => part.Seconds);
+        return new(at, parts.Min(part => part.Minimum), parts.Sum(part => part.Average * part.Seconds) / seconds,
+            parts.Max(part => part.Maximum), seconds);
+    }
+}
 
 /// <summary>由原始讀值計算區間統計，並保存每小時統計。</summary>
 internal sealed class PointHourStore(ScadaDbContext database)
