@@ -12,12 +12,29 @@ https://{$SCADA_PROXY_PUBLIC_IP}:{$SCADA_PROXY_HTTPS_PORT:443} {
 
 	@approved {
 		remote_ip {$SCADA_PROXY_ALLOWED_CIDRS:192.0.2.255/32}
-		path / /index.html /assets/* /graphics /graphics/* /events/* /reliability /energy/demand /energy/demand/
-		path /api/sessions /api/sessions/current /api/accounts
-		path /api/capabilities /api/roles /api/roles/* /api/accounts/*/role
-		path /api/alarms /api/alarms/* /api/cameras/* /api/points/*
-		path /api/reliability/* /api/licensing/* /api/control/interlocks/* /api/audit /api/energy/*
-		path /api/control/schedules /api/control/schedules/* /api/control/targets/*
+		# 網頁與靜態檔（畫面網址與 Program.cs 的 clientPages 相同）
+		path / /index.html /assets/* /login /change-password /icons
+		path /monitoring /monitoring/* /engineering /engineering/*
+		path /graphics /graphics/* /events/* /reliability /energy/demand /energy/demand/
+		# 登入、帳號與權限
+		path /api/sessions /api/sessions/current /api/sessions/current/password
+		path /api/visitor-access /api/visitor-sessions /api/capabilities
+		path /api/accounts /api/accounts/* /api/roles /api/roles/*
+		# 監控與控制
+		path /api/alarms /api/alarms/* /api/alarm-groups /api/alarm-reactions
+		path /api/points/* /api/screens/* /api/reliability/* /api/control/* /api/control-conflicts
+		path /api/control-groups /api/control-groups/* /api/virtual-buttons /api/virtual-buttons/*
+		path /api/cameras /api/cameras/* /api/camera-previews /api/camera-previews/* /api/elevator-cameras /api/elevator-cameras/*
+		path /api/communication-status /api/communication-status/* /api/run-status /api/recorded-points
+		path /api/audit /api/operation-log
+		# 能源
+		path /api/energy/* /api/billing-usages/* /api/meter-card-orders/* /api/meter-comparisons/*
+		path /api/meters /api/meters/* /api/virtual-meters /api/virtual-meters/* /api/tariff-plans /api/tariff-plans/* /api/tariff-settings/*
+		path /api/meter-period-usages /api/meter-sampling-defaults /api/meter-usages
+		# 工程設定
+		path /api/equipment /api/equipment/* /api/acquisition/* /api/config/* /api/licensing/* /api/site/* /api/subsystem-graphics/*
+		path /api/history-retention
+		# 即時連線
 		path /hubs/realtime /hubs/realtime/negotiate
 	}
 

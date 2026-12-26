@@ -27,7 +27,7 @@ caddy validate --config tools/deployment/Caddyfile.scada --adapter caddyfile
 caddy run --config tools/deployment/Caddyfile.scada --adapter caddyfile
 ```
 
-範本先清除客戶端傳來的代理資訊，再以 TCP 對端設定來源 IP，並限制轉送到明列的網站、API、SignalR 與 HLS 路徑。本機改密、模擬器與健康檢查維持本機使用。代理關閉管理端口和 HTTP 轉址，並支援 WebSocket 升級。 [Caddy 代理設定](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
+範本先清除客戶端傳來的代理資訊，再以 TCP 對端設定來源 IP，並限制轉送到明列的網站、API、SignalR 與 HLS 路徑。新增 API 或畫面網址時須同步更新清單，`web/tests/deployment/external-entry.test.mjs` 會核對清單與伺服器現況。能連到 API 不代表有權限，伺服器仍逐次檢查登入與角色。模擬器與健康檢查只限本機；初始管理員密碼也只能在主機本機更換，由伺服器檢查。代理關閉管理端口和 HTTP 轉址，並支援 WebSocket 升級。 [Caddy 代理設定](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
 
 將上述 `SCADA_PROXY_*` 變數放進部署用的 Caddy 環境檔，每行一筆 `NAME=value`。含空白的值以雙引號括起。限制代理執行檔及設定目錄的寫入權限，並授予 Windows `LOCAL SERVICE` 必要的讀取權限，包含環境檔、憑證和私鑰。環境檔與私鑰須存放在案場的受保護目錄。完成後以管理員執行下列命令註冊開機工作。
 
