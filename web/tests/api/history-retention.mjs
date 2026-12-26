@@ -79,6 +79,16 @@ async function verifyHistoryRetention({ client, url, administrator }) {
       ['4 years', 1],
     ]);
 
+    // 每小時統計與讀值一起到期
+    for (const name of ['溫度', '用電量'])
+      await client.query(
+        `INSERT INTO scada_point_hours (point_id, hour_at, minimum, average, maximum, good_seconds)
+        SELECT $1, date_trunc('hour', now() - age::interval), 1, 1, 1, 3600 FROM unnest(ARRAY['4 years', '1 day']) AS item(age)`,
+        [points[name]],
+      );
+    const hours = async (name) =>
+      (await client.query('SELECT 1 FROM scada_point_hours WHERE point_id = $1', [points[name]])).rowCount;
+
     // 可靠度：四年前起運轉，其中一段過載；每 10 分鐘一筆心跳
     const [run, trip] = [
       await addPoint('運轉', fan),
@@ -148,6 +158,7 @@ async function verifyHistoryRetention({ client, url, administrator }) {
       '刪除過期讀值',
     );
     assert.deepEqual(await values(points['溫度']), [4, 5]);
+    await until(async () => (await hours('溫度')) === 1, '刪除過期的每小時統計');
     await until(
       async () => (await values(points['久未變化'])).length === 1,
       '刪除久未變化點位的舊讀值',
@@ -158,6 +169,7 @@ async function verifyHistoryRetention({ client, url, administrator }) {
       [1, 2, 3, 4, 5],
       '電表保存 5 年，期限前的最後一筆也保留',
     );
+    assert.equal(await hours('用電量'), 2);
     console.log(
       'PASS: history-retention / 能源資料保存較久、縮短期限需確認、長期沒有變化的點位',
     );

@@ -49,6 +49,7 @@ public sealed class AllowViewingTests
         "MeterSettingsController.GetSamplingAsync",
         "MeterSettingsController.GetTariffAsync",
         "OperationLogController.ListAsync",
+        "PointTrendsController.ReadAsync",
         "RealtimeHub",
         "RealtimeHub.SubscribeScreen",
         "RealtimeHub.UnsubscribeScreen",

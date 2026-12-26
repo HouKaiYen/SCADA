@@ -3428,6 +3428,77 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.PointTrends.PointHour", b =>
+                {
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id")
+                        .HasComment("點位識別碼");
+
+                    b.Property<DateTime>("HourAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("hour_at")
+                        .HasComment("整點起始時間");
+
+                    b.Property<double>("Average")
+                        .HasColumnType("double precision")
+                        .HasColumnName("average")
+                        .HasComment("依各數值持續時間加權的平均值");
+
+                    b.Property<double>("GoodSeconds")
+                        .HasColumnType("double precision")
+                        .HasColumnName("good_seconds")
+                        .HasComment("該小時有有效讀值的秒數");
+
+                    b.Property<double>("Maximum")
+                        .HasColumnType("double precision")
+                        .HasColumnName("maximum")
+                        .HasComment("該小時最高值");
+
+                    b.Property<double>("Minimum")
+                        .HasColumnType("double precision")
+                        .HasColumnName("minimum")
+                        .HasComment("該小時最低值");
+
+                    b.HasKey("PointId", "HourAt")
+                        .HasName("scada_point_hours_pkey");
+
+                    b.ToTable("scada_point_hours", null, t =>
+                        {
+                            t.HasComment("點位每小時統計，供月、年曲線與報表使用");
+
+                            t.HasCheckConstraint("scada_point_hours_values_check", "minimum <= maximum AND good_seconds > 0 AND good_seconds <= 3600");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.PointTrends.PointRecording", b =>
+                {
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id")
+                        .HasComment("點位識別碼");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at")
+                        .HasComment("這一段開始記錄的時間");
+
+                    b.Property<DateTime>("RecordedUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_until")
+                        .HasComment("最後一次確認仍在記錄的時間；停機、停止記錄後不再更新");
+
+                    b.HasKey("PointId", "StartedAt")
+                        .HasName("scada_point_recordings_pkey");
+
+                    b.ToTable("scada_point_recordings", null, t =>
+                        {
+                            t.HasComment("點位實際持續記錄的時段；時段以外不可沿用前一筆讀值");
+
+                            t.HasCheckConstraint("scada_point_recordings_range_check", "recorded_until >= started_at");
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Points.Device", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4662,6 +4733,26 @@ namespace Scada.Server.Database.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_graphic_settings_subsystem");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.PointTrends.PointHour", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Points.Point", null)
+                        .WithMany()
+                        .HasForeignKey("PointId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("scada_point_hours_point_id_fkey");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.PointTrends.PointRecording", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Points.Point", null)
+                        .WithMany()
+                        .HasForeignKey("PointId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("scada_point_recordings_point_id_fkey");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Points.Device", b =>

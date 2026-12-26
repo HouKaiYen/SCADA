@@ -189,6 +189,45 @@ async function verifyPointHistory({ client, url, administrator }) {
       ),
     );
     await status(401, await send('GET', '/api/recorded-points', undefined, ''));
+
+    // 規格 point-value-trends：台北時間 12/20 09:00 到 13:00 有記錄，其中 10:00 到 11:00 通訊中斷
+    await client.query(
+      'INSERT INTO scada_point_recordings (point_id, started_at, recorded_until) VALUES ($1, $2, $3)',
+      [point.temperature, '2026-12-20T01:00:00Z', '2026-12-20T05:00:00Z'],
+    );
+    const trendPath = (id, period, date) =>
+      `/api/points/${id}/trend?period=${period}&date=${date}`;
+    const trend = (period, date) =>
+      read(trendPath(point.temperature, period, date));
+    const day = await trend('day', '2026-12-20');
+    assert.equal(day.points.length, 288);
+    assert.equal(day.from, '2026-12-19T16:00:00Z', '以案場時區的一天為準');
+    const average = (hour, minute = 0) =>
+      day.points[hour * 12 + minute / 5].average;
+    assert.equal(average(8, 55), null);
+    assert.equal(average(9, 30), 22);
+    assert.equal(average(10, 30), null, '通訊中斷時斷開');
+    assert.equal(average(12, 55), 23, '沒有變動時沿用最後一筆');
+    assert.equal(average(13), null, '停止記錄後斷開');
+    assert.deepEqual([day.minimum, day.maximum], [21, 23]);
+    assert.ok(Math.abs(day.average - (22 + 23 * 2) / 3) < 0.001);
+    const month = await trend('month', '2026-12-05');
+    assert.equal(month.points.length, 744);
+    assert.equal(month.points.filter((item) => item.average !== null).length, 3);
+    const year = await trend('year', '2026-07-01');
+    assert.equal(year.points.length, 365);
+    assert.ok(Math.abs(year.average - day.average) < 0.001);
+    const empty = await trend('month', '2026-11-01');
+    assert.deepEqual([empty.average, empty.recordedFrom], [null, '2026-12-20T01:00:00.123456Z']);
+    for (const [period, date] of [
+      ['week', '2026-12-20'],
+      ['day', '2099-01-01'],
+      ['day', 'yesterday'],
+    ])
+      await status(400, await send('GET', trendPath(point.temperature, period, date)));
+    await status(403, await send('GET', trendPath(point.temperature, 'day', '2026-12-20'), undefined, viewer));
+    await status(401, await send('GET', trendPath(point.temperature, 'day', '2026-12-20'), undefined, ''));
+    console.log('PASS: point-history / 日月年曲線的時區、斷線、平均與查看權限');
     console.log(
       'PASS: 數值點位的歷史可依日期查詢並接續載入，只列出可查看且有保存的點位',
     );

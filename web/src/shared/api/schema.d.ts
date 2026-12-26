@@ -4234,6 +4234,48 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/points/{pointId}/trend': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: {
+          period?: string;
+          date?: string;
+        };
+        header?: never;
+        path: {
+          pointId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['PointTrend'];
+            'application/json': components['schemas']['PointTrend'];
+            'text/json': components['schemas']['PointTrend'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/recorded-points': {
     parameters: {
       query?: never;
@@ -6493,6 +6535,31 @@ export interface components {
     };
     PointTableControllerImportPatch: {
       status: null | string;
+    };
+    PointTrend: {
+      /** Format: date-time */
+      from: string;
+      /** Format: date-time */
+      to: string;
+      /** Format: double */
+      minimum: null | number | string;
+      /** Format: double */
+      average: null | number | string;
+      /** Format: double */
+      maximum: null | number | string;
+      /** Format: date-time */
+      recordedFrom: null | string;
+      points: components['schemas']['PointTrendValue'][];
+    };
+    PointTrendValue: {
+      /** Format: date-time */
+      at: string;
+      /** Format: double */
+      minimum: null | number | string;
+      /** Format: double */
+      average: null | number | string;
+      /** Format: double */
+      maximum: null | number | string;
     };
     ProjectFileExportInput: {
       password: null | string;

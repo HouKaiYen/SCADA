@@ -4,11 +4,12 @@ using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Energy;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Points;
+using Scada.Server.Modules.PointTrends;
 using Scada.Server.Modules.Reliability;
 
 namespace Scada.Server.Modules.HistoryRetention;
 
-/// <summary>刪除超過保存期限的歷史讀值。</summary>
+/// <summary>刪除超過保存期限的歷史讀值與它的每小時統計。</summary>
 internal sealed class ExpiredSamples(ScadaDbContext database, ReliabilityService reliability, TimeProvider clock)
 {
     /// <summary>每批各自提交，避免長時間占用資料表影響採集。</summary>
@@ -34,7 +35,11 @@ internal sealed class ExpiredSamples(ScadaDbContext database, ReliabilityService
         int removed = 0;
         foreach (Guid point in await database.Set<Point>().Select(point => point.Id).ToListAsync(token))
         {
-            removed += await RemoveAsync(point, energyPoints.Contains(point) ? energyCutoff : pointCutoff, token);
+            DateTime cutoff = energyPoints.Contains(point) ? energyCutoff : pointCutoff;
+            removed += await RemoveAsync(point, cutoff, token);
+            await database.Set<PointHour>().Where(hour => hour.PointId == point && hour.HourAt < cutoff).ExecuteDeleteAsync(token);
+            await database.Set<PointRecording>().Where(part => part.PointId == point && part.RecordedUntil < cutoff)
+                .ExecuteDeleteAsync(token);
         }
 
         return removed;
