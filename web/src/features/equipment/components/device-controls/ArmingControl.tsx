@@ -4,7 +4,7 @@ import { armingText } from '@/features/equipment/model/arming';
 import { rangeLabel, type Point } from '@/features/equipment/model/equipment';
 import type { ControlContext } from './control-context';
 
-/** 點位的警報開關；沒有切換權限時只顯示狀態。 */
+/** 點位的警報開關；沒有切換權限時反灰，只看得到狀態。 */
 export function ArmingControl({
   point,
   canArm,
@@ -25,21 +25,15 @@ export function ArmingControl({
   const unknown = armingControl && !state;
   return (
     <div className="device-control">
-      {canArm ? (
-        <Switch
-          label={`${label} ${rangeLabel(point, data)} 警報開關`}
-          on={armed}
-          onToggle={() => onToggle(!armed)}
-          onText="警報開啟"
-          offText="警報關閉"
-          disabled={unknown}
-          text={unknown ? '狀態未知' : undefined}
-        />
-      ) : (
-        <strong>
-          {unknown ? '狀態未知' : armed ? '警報開啟' : '警報關閉'}
-        </strong>
-      )}
+      <Switch
+        label={`${label} ${rangeLabel(point, data)} 警報開關`}
+        on={armed}
+        onToggle={() => onToggle(!armed)}
+        onText="警報開啟"
+        offText="警報關閉"
+        disabled={unknown || !canArm}
+        text={unknown ? '狀態未知' : undefined}
+      />
       <span className="device-control__feedback">{label}</span>
       {armingControl && (
         <span className="device-control__feedback">{armingText(state)}</span>

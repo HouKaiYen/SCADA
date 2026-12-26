@@ -10,7 +10,7 @@ import {
 } from '@/features/communication';
 import { DeviceImportDialog } from '@/features/device-templates';
 import { addressUsage } from '@/features/equipment';
-import { CountdownToast, StatusBadge } from '@/shared/ui';
+import { StatusBadge, Toast } from '@/shared/ui';
 import { ConnectionChoice } from './communication-page/ConnectionChoice';
 import { ConnectionTable } from './communication-page/ConnectionTable';
 import type { Editing } from './communication-page/editing';
@@ -126,9 +126,10 @@ export function CommunicationPage() {
         </output>
 
         {rejection && (
-          <CountdownToast
+          <Toast
             key={rejection.id}
-            message={rejection.text}
+            tone="error"
+            title={rejection.text}
             onClose={closeRejection}
           />
         )}

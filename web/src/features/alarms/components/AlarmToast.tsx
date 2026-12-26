@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { AlarmLevel } from '@/features/equipment';
-import { AlarmLevelBadge, CloseButton } from '@/shared/ui';
+import { AlarmLevelBadge, CloseButton, ToastArea } from '@/shared/ui';
 import './alarm-toast.css';
 
 /** 比兩種動畫（兩下 1.4 秒、減少動態 1.6 秒）略長 */
@@ -10,9 +10,11 @@ export const flashMs = 1700;
 /** 右下角的通知區；不擋住畫面操作，依急迫順序由上而下。 */
 export function AlarmToasts({ children }: { children: ReactNode }) {
   return (
-    <div className="alarm-toasts" role="region" aria-label="警報通知">
-      {children}
-    </div>
+    <ToastArea>
+      <div className="alarm-toasts" role="region" aria-label="警報通知">
+        {children}
+      </div>
+    </ToastArea>
   );
 }
 

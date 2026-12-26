@@ -3,7 +3,11 @@ import { cleanup, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DeviceCard, summarizeDevice } from '@/shared/floor-plan';
 import { applyArming, applyReadings } from '../api/equipment-store';
-import { emptyAlarm, type EquipmentData } from '../model/equipment';
+import {
+  defaultNumber,
+  emptyAlarm,
+  type EquipmentData,
+} from '../model/equipment';
 import type { ControlPermission } from '../model/control-permission';
 import { useEquipmentDevice } from './use-equipment-device';
 
@@ -37,7 +41,7 @@ const data = {
     point('set', '溫度設定', {
       writable: true,
       unit: '°C',
-      decode: { kind: 'uint16', multiplier: 1, decimals: 0 },
+      decode: { ...defaultNumber, decimals: 0 },
     }),
     point('ir', '紅外線', {
       writable: false,
@@ -86,16 +90,21 @@ it.each([true, false])(
 );
 
 describe('設備卡片依權限顯示控制', () => {
-  it('沒有控制權限時不顯示任何控制，仍顯示目前的值', () => {
+  it('沒有控制權限時控制項反灰不能操作，仍顯示目前的值', () => {
     applyReadings({ run: 1, set: 24, ir: 0 }, []);
     const { container } = render(
       <Card permission={{ point: () => false, arming: () => false }} />,
     );
-    expect(screen.queryByRole('switch')).toBeNull();
-    expect(screen.queryByRole('spinbutton')).toBeNull();
-    expect(screen.queryByRole('button', { name: /送出/ })).toBeNull();
+    const controls = container.querySelectorAll(
+      '[role="switch"], input, .device-control button',
+    );
+    expect(controls.length).toBeGreaterThan(2);
+    for (const item of controls) expect(item.matches(':disabled')).toBe(true);
     expect(container.textContent).toMatch(/啟停/);
-    expect(container.textContent).toMatch(/24 °C溫度設定/);
+    expect(
+      screen.getByRole<HTMLInputElement>('textbox', { name: '溫度設定設定值' })
+        .value,
+    ).toBe('24');
   });
 
   it('沒有切換權限時仍顯示警報開關的狀態與下次變更', () => {
@@ -111,12 +120,13 @@ describe('設備卡片依權限顯示控制', () => {
     const { container } = render(
       <Card permission={{ point: () => false, arming: () => false }} />,
     );
-    expect(screen.queryByRole('switch')).toBeNull();
+    const arming = screen.getByRole('switch', { name: /警報開關/ });
+    expect(arming.matches(':disabled')).toBe(true);
     expect(container.textContent).toMatch(/警報關閉紅外線/);
     expect(container.textContent).toMatch(/下次：12\/24\s18:00 警報開啟/);
   });
 
-  it('只顯示有權限的那一種控制', () => {
+  it('只有具備權限的那一種控制可以操作', () => {
     applyReadings({ run: 1, set: 24, ir: 0 }, []);
     render(
       <Card
@@ -126,7 +136,10 @@ describe('設備卡片依權限顯示控制', () => {
         }}
       />,
     );
-    expect(screen.getAllByRole('switch')).toHaveLength(1);
-    expect(screen.queryByRole('button', { name: /送出/ })).toBeNull();
+    const usable = screen
+      .getAllByRole('switch')
+      .filter((item) => !item.matches(':disabled'));
+    expect(usable).toHaveLength(1);
+    expect(screen.getByRole('textbox').matches(':disabled')).toBe(true);
   });
 });

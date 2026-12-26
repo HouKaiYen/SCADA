@@ -31,8 +31,10 @@ select {
 button {
   cursor: pointer;
 }
-/* 不能按的按鈕與開關要一眼看得出來 */
-button:disabled {
+/* 不能操作的控制項要一眼看得出來 */
+button:disabled,
+input:disabled,
+select:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }

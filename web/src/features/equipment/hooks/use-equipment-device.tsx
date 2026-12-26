@@ -63,9 +63,7 @@ export function useEquipmentDevices({
       ? points.filter(({ id }) => id === onlyPointId)
       : points;
     const runPoint = points.find((item) => item.id === equipment.runPointId);
-    const controllable = (point: Point) =>
-      point.writable && permission.point(equipment, point);
-    const controlPoints = shown.filter(controllable);
+    const controlPoints = shown.filter(({ writable }) => writable);
     // 具備警報開關的點位：開關顯示在卡片控制區，以點位名稱標示
     const armingPoints = shown.filter(
       (point) => point.alarm.enabled && point.alarm.armingSwitch,
@@ -81,7 +79,7 @@ export function useEquipmentDevices({
       x: 50,
       y: 50,
       points: shown
-        .filter((point) => !controllable(point))
+        .filter(({ writable }) => !writable)
         .map((point) => floorPointOf(point, data, readings, runPoint?.id)),
       offlineControls: controlPoints.filter(
         (point) => readings.isOffline(point) && !readings.isDisabled(point),
@@ -99,6 +97,7 @@ export function useEquipmentDevices({
             equipment={equipment}
             armingPoints={armingPoints}
             controlPoints={controlPoints}
+            canControl={(point) => permission.point(equipment, point)}
             canArm={permission.arming(equipment)}
             armingControl={armingControl}
             onArm={onArm}

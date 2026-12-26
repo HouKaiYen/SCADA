@@ -41,6 +41,8 @@ export type LightingSwitch = {
   readonly controllable: boolean;
   /** 設備沒有控制點位，只顯示狀態 */
   readonly statusOnly: boolean;
+  /** 目前帳號沒有控制權限 */
+  readonly locked?: boolean;
   /** 有另外的狀態點位；只綁開關控制時開關本身就是狀態，不另外顯示狀態圖示 */
   readonly separateStatus: boolean;
 };
@@ -380,7 +382,8 @@ export function lightingSwitches(
 
 export type LightingDimmer = {
   /** 沒有控制權限：只顯示目前的值 */
-  readonly readOnly?: boolean;
+  /** 目前帳號沒有控制權限 */
+  readonly locked?: boolean;
   readonly id: string;
   readonly name: string;
   readonly equipmentId: string;
@@ -662,7 +665,7 @@ const permits =
     return !!equipment && !!point && permission.point(equipment, point);
   };
 
-/** 沒有控制權限的開關只顯示亮滅。 */
+/** 沒有控制權限的開關反灰，不能操作。 */
 export function permittedSwitches(
   switches: readonly LightingSwitch[],
   data: EquipmentData,
@@ -670,11 +673,11 @@ export function permittedSwitches(
 ): LightingSwitch[] {
   const permitted = permits(data, permission);
   return switches.map((item) =>
-    permitted(item) ? item : { ...item, controllable: false, statusOnly: true },
+    permitted(item) ? item : { ...item, locked: true },
   );
 }
 
-/** 沒有控制權限的調光與色溫只顯示目前的值。 */
+/** 沒有控制權限的調光與色溫反灰，不能操作。 */
 export function permittedDimmers(
   dimmers: readonly LightingDimmer[],
   data: EquipmentData,
@@ -682,6 +685,6 @@ export function permittedDimmers(
 ): LightingDimmer[] {
   const permitted = permits(data, permission);
   return dimmers.map((item) =>
-    permitted(item) ? item : { ...item, readOnly: true },
+    permitted(item) ? item : { ...item, locked: true },
   );
 }

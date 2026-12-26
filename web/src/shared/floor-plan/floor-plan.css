@@ -348,6 +348,12 @@
 }
 
 /* 控制項 */
+.device-control__name {
+  font-size: var(--font-size-850);
+}
+.device-control-lock {
+  display: contents;
+}
 .device-control {
   display: inline-flex;
   flex-wrap: wrap;

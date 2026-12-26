@@ -116,7 +116,7 @@ describe('交還設備自動控制', () => {
     );
   });
 
-  it('不能交還、沒有控制權或預覽時不顯示', () => {
+  it('不能交還或預覽時不顯示；沒有控制權時反灰', () => {
     applyReadings({ fan: 1 }, []);
     const { rerender } = render(<Card />);
     expect(button()).toBeNull();
@@ -124,7 +124,7 @@ describe('交還設備自動控制', () => {
     rerender(
       <Card permission={{ ...previewPermission, point: () => false }} />,
     );
-    expect(button()).toBeNull();
+    expect(button()?.matches(':disabled')).toBe(true);
     rerender(<Card monitoring={false} />);
     expect(button()).toBeNull();
   });

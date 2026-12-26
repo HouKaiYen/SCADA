@@ -148,12 +148,14 @@ describe('連動頁', () => {
     expect(third.getByText('輸入資料不可用：回風溫度')).toBeTruthy();
   });
 
-  it('只能查看的帳號不提供開關、總開關與編輯', async () => {
+  it('只能查看的帳號開關與總開關反灰，不提供編輯', async () => {
     engineer = false;
     stored = [rule()];
     open(false);
     await row('火警停空調');
-    expect(screen.queryAllByRole('switch')).toHaveLength(0);
+    const switches = screen.getAllByRole('switch');
+    expect(switches).toHaveLength(2);
+    for (const item of switches) expect(item.matches(':disabled')).toBe(true);
     expect(screen.queryByRole('button', { name: '＋ 新增連動' })).toBeNull();
     expect(screen.queryByRole('button', { name: '發布' })).toBeNull();
   });

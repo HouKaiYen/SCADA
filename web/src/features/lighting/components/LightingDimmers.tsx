@@ -24,21 +24,6 @@ const levelText = (dimmer: LightingDimmer, value: number) =>
     ? `${rawToKelvin(dimmer, value)}K`
     : `${rawToPercent(dimmer, value)}%`;
 
-/** 沒有控制權限時只顯示目前的亮度、色溫或檔位。 */
-function DimmerReading({ dimmer, compact }: Pick<Props, 'dimmer' | 'compact'>) {
-  const step = dimmer.steps.find(({ code }) => code === dimmer.value);
-  const text =
-    dimmer.kind === 'stepless'
-      ? levelText(dimmer, dimmer.value)
-      : step?.text || String(dimmer.value);
-  return (
-    <div className="lighting-preview__dimmer">
-      <Name dimmer={dimmer} compact={compact} />
-      <output>{dimmer.online ? text : '離線'}</output>
-    </div>
-  );
-}
-
 /** 無段調光：拖曳滑桿，放開或按方向鍵後送出，拖曳中只顯示數值。 */
 function SteplessDimmer({ dimmer, onSet, compact }: Props) {
   const [draft, setDraft] = useState<number>();
@@ -58,7 +43,7 @@ function SteplessDimmer({ dimmer, onSet, compact }: Props) {
           max={dimmer.max}
           step={1}
           value={shown}
-          disabled={!dimmer.online}
+          disabled={!dimmer.online || dimmer.locked}
           aria-label={`${dimmer.equipment} ${dimmer.name}`}
           onChange={(event) => setDraft(Number(event.currentTarget.value))}
           onPointerUp={commit}
@@ -87,7 +72,7 @@ function StepsDimmer({ dimmer, onSet, compact }: Props) {
             title={kelvin ? `${kelvin}K` : undefined}
             type="button"
             aria-pressed={dimmer.value === code}
-            disabled={!dimmer.online}
+            disabled={!dimmer.online || dimmer.locked}
             onClick={() => onSet(dimmer.id, code)}
           >
             {text || String(code)}
@@ -100,7 +85,6 @@ function StepsDimmer({ dimmer, onSet, compact }: Props) {
 
 /** 調光控制：無段為滑桿，按鍵為幾個檔位按鈕。 */
 export function DimmerControl(props: Props) {
-  if (props.dimmer.readOnly) return <DimmerReading {...props} />;
   return props.dimmer.kind === 'stepless' ? (
     <SteplessDimmer {...props} />
   ) : (

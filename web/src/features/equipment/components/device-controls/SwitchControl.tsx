@@ -13,15 +13,19 @@ export function SwitchControl({
   const { data, points, readings, commands } = context;
   const command = commands.isSwitchedOn(point);
   const feedback = points.find((item) => item.id === point.feedbackPointId);
+  const label = point.pointName || '（未命名）';
   const control = (
-    <Switch
-      label={`${point.pointName || '（未命名）'} ${rangeLabel(point, data)}`}
-      on={command}
-      onToggle={() => commands.sendSwitch(point, !command)}
-      onText={point.onText || '開啟'}
-      offText={point.offText || '關閉'}
-      disabled={context.readings.isOffline(point)}
-    />
+    <>
+      <strong className="device-control__name">{label}</strong>
+      <Switch
+        label={`${label} ${rangeLabel(point, data)}`}
+        on={command}
+        onToggle={() => commands.sendSwitch(point, !command)}
+        onText={point.onText || '開啟'}
+        offText={point.offText || '關閉'}
+        disabled={context.readings.isOffline(point)}
+      />
+    </>
   );
   if (!feedback)
     return (

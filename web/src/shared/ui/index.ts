@@ -1,6 +1,5 @@
 export { AlarmLevelBadge } from './AlarmLevelBadge';
 export { CloseButton } from './CloseButton';
-export { CountdownToast } from './CountdownToast';
 export {
   ConflictNotice,
   FieldError,
@@ -16,4 +15,5 @@ export { PointStatusBadge } from './PointStatusBadge';
 export { RemoveButton } from './RemoveButton';
 export { SegmentedTabs } from './SegmentedTabs';
 export { Switch } from './Switch';
+export { Toast, ToastArea } from './Toast';
 export { StatusBadge, type BadgeStatus } from './StatusBadge';

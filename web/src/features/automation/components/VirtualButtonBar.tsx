@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import { sessionQuery } from '@/features/auth';
 import {
   buttonsQuery,
@@ -8,7 +9,7 @@ import {
   type PressResult,
   type VirtualButton,
 } from '@/features/virtual-buttons';
-import { Switch } from '@/shared/ui';
+import { Switch, Toast } from '@/shared/ui';
 
 type Place = { subsystemId: string; pageId: string };
 
@@ -30,7 +31,8 @@ const titleOf = ({ name, kind, value }: PressResult) =>
 
 function summaryOf({ outcome, rules, results }: PressResult) {
   if (outcome === 'paused') return '連動全部暫停中，沒有執行。';
-  if (outcome === 'noRules') return '沒有已啟用的連動使用這顆按鍵。';
+  if (outcome === 'noRules')
+    return '沒有已啟用的連動使用這顆按鍵，設備不會動作。';
   const failed = results.filter(({ ok }) => !ok).length;
   return `觸發 ${rules.length} 條連動，${results.length - failed} 項完成${failed ? `，${failed} 項失敗` : ''}。`;
 }
@@ -57,9 +59,14 @@ function ButtonBar({
     ({ placement }) => placement.scope === 'subsystem',
   );
   const result = press.data;
+  const failed = !!result?.results.some(({ ok }) => !ok);
+  // 送出中不改變外觀，只是不重複送出
+  const send = (button: VirtualButton) => {
+    if (!press.isPending) press.mutate(button);
+  };
 
   const render = (button: VirtualButton) => {
-    const disabled = !canControl || !button.canPress || press.isPending;
+    const disabled = !canControl || !button.canPress;
     return button.kind === 'switch' ? (
       <span key={button.id} className="virtual-switch">
         {button.name}
@@ -69,7 +76,7 @@ function ButtonBar({
           onText="開"
           offText="關"
           disabled={disabled}
-          onToggle={() => press.mutate(button)}
+          onToggle={() => send(button)}
         />
       </span>
     ) : (
@@ -78,7 +85,7 @@ function ButtonBar({
         type="button"
         className="virtual-button"
         disabled={disabled}
-        onClick={() => press.mutate(button)}
+        onClick={() => send(button)}
       >
         {button.name}
       </button>
@@ -103,19 +110,32 @@ function ButtonBar({
         <small>目前帳號只能查看，不能操作</small>
       )}
       {press.isError && (
-        <p role="alert">
-          「{press.variables.name}」沒有執行：{virtualFailure(press.error)}
-        </p>
+        <Toast
+          key={press.submittedAt}
+          tone="error"
+          sticky
+          title={`「${press.variables.name}」沒有執行`}
+          onClose={() => press.reset()}
+        >
+          <p>{virtualFailure(press.error)}</p>
+        </Toast>
       )}
       {result && (
-        <div className="virtual-buttons__result" role="status">
-          <span>
-            {titleOf(result)}：{summaryOf(result)}
-          </span>
+        <Toast
+          key={press.submittedAt}
+          tone={failed ? 'error' : 'info'}
+          sticky={failed}
+          title={titleOf(result)}
+          onClose={() => press.reset()}
+        >
+          <p>{summaryOf(result)}</p>
+          {result.outcome !== 'executed' && (
+            <Link to="/monitoring/schedules?view=rules">到「連動」查看</Link>
+          )}
           {result.results.length > 0 && (
-            <details open={result.results.some((item) => !item.ok)}>
+            <details open={failed}>
               <summary>逐台結果</summary>
-              <ul>
+              <ul className="virtual-buttons__results">
                 {result.results.map((item, index) => (
                   <li key={index} data-ok={item.ok}>
                     {item.ok ? '✓' : '✕'} {item.device}
@@ -126,10 +146,7 @@ function ButtonBar({
               </ul>
             </details>
           )}
-          <button type="button" onClick={() => press.reset()}>
-            關閉
-          </button>
-        </div>
+        </Toast>
       )}
     </div>
   );

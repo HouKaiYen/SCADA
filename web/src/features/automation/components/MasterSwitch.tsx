@@ -19,7 +19,7 @@ export function MasterSwitch({
     <div className="automation__master" data-paused={paused || undefined}>
       {!state.data ? (
         <span>連動總開關：{state.isError ? '無法讀取' : '讀取中'}</span>
-      ) : canToggle ? (
+      ) : (
         <>
           <strong>連動總開關</strong>
           <Switch
@@ -27,12 +27,10 @@ export function MasterSwitch({
             on={!paused}
             onText="運作中"
             offText="全部暫停"
-            disabled={busy}
+            disabled={busy || !canToggle}
             onToggle={() => onPause(!paused)}
           />
         </>
-      ) : (
-        <span>連動總開關：{paused ? '全部暫停' : '運作中'}</span>
       )}
       {paused && (
         <small>暫停期間所有規則都不執行，恢復後依當下狀態判斷，不補做。</small>

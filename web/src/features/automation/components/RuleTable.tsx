@@ -88,18 +88,16 @@ export function RuleTable({
               <td>
                 {!item.published ? (
                   <small title="發布後才能啟用">—</small>
-                ) : canToggle ? (
+                ) : (
                   <Switch
                     small
                     label={`啟用「${item.name}」`}
                     on={item.enabled}
                     onText="開"
                     offText="關"
-                    disabled={busy}
+                    disabled={busy || !canToggle}
                     onToggle={() => onEnabledChange(item, !item.enabled)}
                   />
-                ) : (
-                  <small>{item.enabled ? '啟用' : '停用'}</small>
                 )}
               </td>
               <th scope="row">

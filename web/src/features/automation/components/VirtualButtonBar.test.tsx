@@ -7,6 +7,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
 import { sessionQuery } from '@/features/auth';
 import { VirtualButtonBar } from './VirtualButtonBar';
@@ -45,7 +46,9 @@ function open(
   client.setQueryData(sessionQuery.queryKey, session as never);
   render(
     <QueryClientProvider client={client}>
-      <VirtualButtonBar subsystemId="lighting" pageId="p" />
+      <MemoryRouter>
+        <VirtualButtonBar subsystemId="lighting" pageId="p" />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
   return request;
@@ -107,10 +110,11 @@ it('按下後列出觸發的連動與失敗的設備及原因', async () => {
     ],
   });
   fireEvent.click(await find());
-  const status = await screen.findByRole('status');
-  expect(status.textContent).toContain(
-    '「全棟全關」：觸發 1 條連動，1 項完成，1 項失敗。',
-  );
+  // 有設備失敗時以警示呈現，留到使用者關閉
+  const status = await screen.findByRole('alert');
+  expect(status.textContent).toContain('「全棟全關」');
+  expect(status.textContent).toContain('觸發 1 條連動，1 項完成，1 項失敗。');
+  expect(document.querySelector('.toast__timer')).toBeNull();
   expect(status.textContent).toContain('B 燈 開關：寫入失敗');
   expect(status.querySelector('details')?.open).toBe(true);
   expect(
@@ -128,9 +132,14 @@ it('沒有連動使用與連動全部暫停各有說明', async () => {
   };
   open({ canControl: true }, undefined, { ...base, outcome: 'noRules' });
   fireEvent.click(await find());
-  expect((await screen.findByRole('status')).textContent).toContain(
-    '「走道」開：沒有已啟用的連動使用這顆按鍵。',
+  const notice = await screen.findByRole('status');
+  expect(notice.textContent).toContain('「走道」開');
+  expect(notice.textContent).toContain(
+    '沒有已啟用的連動使用這顆按鍵，設備不會動作。',
   );
+  expect(
+    screen.getByRole('link', { name: '到「連動」查看' }).getAttribute('href'),
+  ).toBe('/monitoring/schedules?view=rules');
   cleanup();
   open({ canControl: true }, undefined, { ...base, outcome: 'paused' });
   fireEvent.click(await find());

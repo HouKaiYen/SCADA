@@ -67,19 +67,22 @@ const open = (allowed: (id: string) => boolean) => {
 };
 
 describe('照明卡片依權限顯示控制', () => {
-  it('沒有控制權限時只顯示狀態、亮度與檔位', () => {
+  it('沒有控制權限時開關、亮度與檔位反灰，仍看得到目前的值', () => {
     const { container } = open(() => false);
-    expect(screen.queryByRole('switch')).toBeNull();
-    expect(screen.queryByRole('slider')).toBeNull();
-    expect(screen.queryByRole('button', { name: '強' })).toBeNull();
-    expect(container.textContent).toMatch(/開關亮/);
+    const locked = [
+      screen.getByRole('switch'),
+      screen.getByRole('slider'),
+      screen.getByRole('button', { name: '強' }),
+    ];
+    for (const item of locked) expect(item.matches(':disabled')).toBe(true);
+    expect(locked[0]!.textContent).toBe('開啟');
     expect(container.textContent).toMatch(/亮度40%/);
-    expect(container.textContent).toMatch(/段數強/);
+    expect(locked[2]!.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('有開關權但不能調整設定值時，只有開關可操作', () => {
     open((id) => id === 'sw');
-    expect(screen.getByRole('switch')).toBeTruthy();
-    expect(screen.queryByRole('slider')).toBeNull();
+    expect(screen.getByRole('switch').matches(':disabled')).toBe(false);
+    expect(screen.getByRole('slider').matches(':disabled')).toBe(true);
   });
 });

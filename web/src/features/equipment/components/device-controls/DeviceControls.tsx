@@ -10,6 +10,7 @@ export function DeviceControls({
   equipment,
   armingPoints,
   controlPoints,
+  canControl,
   canArm,
   armingControl,
   onArm,
@@ -19,6 +20,8 @@ export function DeviceControls({
   equipment: Equipment;
   armingPoints: readonly Point[];
   controlPoints: readonly Point[];
+  /** 沒有權限的控制照樣顯示，但反灰不能操作 */
+  canControl: (point: Point) => boolean;
   canArm: boolean;
   armingControl?: boolean;
   onArm?: (pointId: string, armed: boolean) => void;
@@ -51,21 +54,27 @@ export function DeviceControls({
       ))}
       {controlPoints.map((point) => (
         <div key={`ctl-${point.id}`} className="device-control-group">
-          <PointControl point={point} context={context} />
-          {armingControl && releasablePoints.has(point.id) && (
-            <div className="device-control">
-              <button
-                type="button"
-                aria-label={`${point.pointName || '（未命名）'} 交還設備自動控制`}
-                onClick={() => commands.requestRelease(equipment, point)}
-              >
-                交還設備自動控制
-              </button>
-              <span className="device-control__feedback">
-                按下交還前，設備自己的排程不會生效
-              </span>
-            </div>
-          )}
+          <fieldset
+            className="device-control-lock"
+            disabled={!canControl(point)}
+            title={canControl(point) ? undefined : '目前帳號沒有控制權限'}
+          >
+            <PointControl point={point} context={context} />
+            {armingControl && releasablePoints.has(point.id) && (
+              <div className="device-control">
+                <button
+                  type="button"
+                  aria-label={`${point.pointName || '（未命名）'} 交還設備自動控制`}
+                  onClick={() => commands.requestRelease(equipment, point)}
+                >
+                  交還設備自動控制
+                </button>
+                <span className="device-control__feedback">
+                  按下交還前，設備自己的排程不會生效
+                </span>
+              </div>
+            )}
+          </fieldset>
           {controlSummary(point.id, false)}
         </div>
       ))}

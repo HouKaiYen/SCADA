@@ -24,6 +24,7 @@ export function LightingSwitchRow({
     online,
     controllable,
     statusOnly,
+    locked,
     separateStatus,
   } = item;
   return (
@@ -56,6 +57,7 @@ export function LightingSwitchRow({
           label={`${equipment} ${name}`}
           on={on}
           offline={!controllable}
+          disabled={locked}
           onFocus={(event) => {
             if (event.currentTarget.matches(':focus-visible')) onFocus?.(id);
           }}
