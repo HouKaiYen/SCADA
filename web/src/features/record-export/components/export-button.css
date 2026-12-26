@@ -35,12 +35,18 @@
   text-align: left;
 }
 .record-export__message {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 20;
   display: flex;
-  flex-basis: 100%;
+  width: max-content;
+  max-width: min(420px, 80vw);
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-8) var(--space-12);
   padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--color-border-strong);
   border-left: 4px solid var(--color-primary);
   background: var(--color-primary-bg-light);
   font-weight: 600;

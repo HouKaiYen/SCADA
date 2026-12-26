@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -166,4 +167,26 @@ it('無法記錄時不下載', async () => {
     '無法記錄這次匯出',
   );
   expect(save).not.toHaveBeenCalled();
+});
+
+it('完成的訊息幾秒後自動消失；失敗的訊息保留到使用者關閉', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    const button = show();
+    choose(button, 'CSV');
+    await vi.waitFor(() =>
+      expect(screen.getByRole('status').textContent).toContain('已匯出'),
+    );
+    act(() => void vi.advanceTimersByTime(5000));
+    expect(screen.queryByRole('status')).toBeNull();
+
+    recordStatus = 503;
+    choose(button, 'CSV');
+    await vi.waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+    act(() => void vi.advanceTimersByTime(60_000));
+    fireEvent.click(screen.getByRole('button', { name: '關閉訊息' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
 });

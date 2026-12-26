@@ -46,10 +46,7 @@ describe('CSV', () => {
     const sheet: ExportSheet = {
       name: '公式',
       headers: ['文字', '數字'],
-      rows: ['=a', '+a', '-a', '@a', '\t=a', 'a=b'].map((value) => [
-        value,
-        -1,
-      ]),
+      rows: ['=a', '+a', '-a', '@a', '\t=a', 'a=b'].map((value) => [value, -1]),
     };
     expect((await text('csv', [sheet])).split('\r\n').slice(1, -1)).toEqual([
       "'=a,-1",

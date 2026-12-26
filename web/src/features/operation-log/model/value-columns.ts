@@ -6,6 +6,10 @@ import {
 } from './value-records';
 import type { TrendBucket } from './value-trend';
 
+/** 與畫面相同，最多六位小數；避免換算留下的一長串尾數。 */
+const rounded = (value: number | null) =>
+  value === null ? null : Number(value.toFixed(6));
+
 const pointColumns = (point: RecordedPoint) => [
   { name: '設備', value: () => point.equipmentName },
   { name: '點位', value: () => point.name },
@@ -16,7 +20,7 @@ export const valueColumns = (
 ): readonly ExportColumn<ValueSample>[] => [
   { name: '時間', value: (sample) => timeValue(sample.sampledAt) },
   ...pointColumns(point),
-  { name: '數值', value: (sample) => sample.value },
+  { name: '數值', value: (sample) => rounded(sample.value) },
   { name: '單位', value: () => point.unit },
   { name: '說明', value: missingText },
 ];
@@ -27,8 +31,8 @@ export const trendColumns = (
 ): readonly ExportColumn<TrendBucket>[] => [
   { name: '時間', value: (bucket) => new Date(bucket.time) },
   ...pointColumns(point),
-  { name: '最低', value: (bucket) => bucket.min },
-  { name: '平均', value: (bucket) => bucket.avg },
-  { name: '最高', value: (bucket) => bucket.max },
+  { name: '最低', value: (bucket) => rounded(bucket.min) },
+  { name: '平均', value: (bucket) => rounded(bucket.avg) },
+  { name: '最高', value: (bucket) => rounded(bucket.max) },
   { name: '單位', value: () => point.unit },
 ];

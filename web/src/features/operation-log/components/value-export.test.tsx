@@ -181,7 +181,7 @@ it('曲線匯出畫面上的各時段，沒有資料的時段留空，不含尚�
     points: [
       bucket(0, 18),
       bucket(1, null),
-      bucket(2, 20),
+      { ...bucket(2, 20), minimum: 20.000000000000004, average: 20.51234567 },
       bucket(3, null),
       bucket(4, null),
     ],
@@ -193,7 +193,7 @@ it('曲線匯出畫面上的各時段，沒有資料的時段留空，不含尚�
     '時間,設備,點位,最低,平均,最高,單位',
     `${text(begin)},空調箱,'=送風溫度,18,18.5,19,°C`,
     `${text(begin + step)},空調箱,'=送風溫度,,,,°C`,
-    `${text(begin + 2 * step)},空調箱,'=送風溫度,20,20.5,21,°C`,
+    `${text(begin + 2 * step)},空調箱,'=送風溫度,20,20.512346,21,°C`,
   ]);
   expect(recorded).toEqual([
     { content: 'value-trend', format: 'csv', rows: 3 },

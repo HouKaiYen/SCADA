@@ -29,6 +29,9 @@ export type ExportState =
 const limitMessage = `符合條件的紀錄超過 ${exportLimit.toLocaleString('zh-TW')} 筆，沒有產生檔案。請縮小期間或條件。`;
 export const expiredMessage = '登入已到期，目前只能查看。請重新登入後再匯出。';
 
+/** 完成與取消的訊息停留的時間。 */
+const noticeTime = 5000;
+
 /** 讀取全部紀錄、留下操作紀錄、產生檔案並下載；任何一步失敗都不下載。 */
 export function useRecordExport(
   content: ExportContent,
@@ -37,6 +40,11 @@ export function useRecordExport(
   const [state, setState] = useState<ExportState>({ kind: 'idle' });
   const running = useRef<AbortController>(null);
   useEffect(() => () => running.current?.abort(), []);
+  useEffect(() => {
+    if (state.kind !== 'done' && state.kind !== 'cancelled') return;
+    const timer = setTimeout(() => setState({ kind: 'idle' }), noticeTime);
+    return () => clearTimeout(timer);
+  }, [state]);
 
   async function start(format: ExportFormat) {
     const abort = new AbortController();
@@ -86,6 +94,7 @@ export function useRecordExport(
     state,
     start,
     cancel: () => running.current?.abort(),
+    dismiss: () => setState({ kind: 'idle' }),
     askToSignIn: (message: string) => setState({ kind: 'signIn', message }),
   };
 }

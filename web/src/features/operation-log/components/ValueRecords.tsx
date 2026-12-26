@@ -142,9 +142,6 @@ function ValueSearch({ points, picked, onPick }: PointFieldsProps) {
           ]}
         />
       </div>
-      {!point.recording && (
-        <p className="hint">這個數值已停止記錄，只能查到先前保存的資料。</p>
-      )}
       {problem ? (
         <p role="alert">{problem}</p>
       ) : (
@@ -179,6 +176,7 @@ function ValueTable({
         {list.hasNextPage
           ? `已列出 ${shown.length} 筆，還有更早的紀錄`
           : `共 ${shown.length} 筆`}
+        {!point.recording && '　這個數值已停止記錄，只能查到先前保存的資料。'}
       </p>
       <div className="list-scroll">
         <table className="operation-log__table">

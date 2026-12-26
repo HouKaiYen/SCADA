@@ -24,12 +24,15 @@ type Props = {
 
 /**
  * 各紀錄頁共用的匯出按鈕與格式選單；放在篩選列的最後。
- * 進度與錯誤訊息佔篩選列下方整行。
+ * 進度與結果浮在按鈕下方，不推動頁面內容；完成的訊息自動消失，失敗的由使用者關閉。
  */
 export function ExportButton({ content, empty, load }: Props) {
   const reasonId = useId();
   const { data: session } = useQuery(sessionQuery);
-  const { state, start, cancel, askToSignIn } = useRecordExport(content, load);
+  const { state, start, cancel, dismiss, askToSignIn } = useRecordExport(
+    content,
+    load,
+  );
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -83,48 +86,46 @@ export function ExportButton({ content, empty, load }: Props) {
   }
 
   return (
-    <>
-      <div className="record-export" ref={root}>
-        {empty && (
-          <span id={reasonId} className="record-export__reason">
-            沒有可匯出的紀錄
-          </span>
-        )}
-        <button
-          ref={trigger}
-          type="button"
-          className="record-export__button"
-          aria-haspopup="menu"
-          aria-expanded={open}
-          aria-describedby={empty ? reasonId : undefined}
-          disabled={empty || reading}
-          onClick={() => setOpen(!open)}
+    <div className="record-export" ref={root}>
+      {empty && (
+        <span id={reasonId} className="record-export__reason">
+          沒有可匯出的紀錄
+        </span>
+      )}
+      <button
+        ref={trigger}
+        type="button"
+        className="record-export__button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-describedby={empty ? reasonId : undefined}
+        disabled={empty || reading}
+        onClick={() => setOpen(!open)}
+      >
+        匯出
+        <span aria-hidden="true"> ▾</span>
+      </button>
+      {open && (
+        <div
+          className="record-export__menu"
+          role="menu"
+          aria-label="匯出格式"
+          onKeyDown={move}
         >
-          匯出
-          <span aria-hidden="true"> ▾</span>
-        </button>
-        {open && (
-          <div
-            className="record-export__menu"
-            role="menu"
-            aria-label="匯出格式"
-            onKeyDown={move}
-          >
-            {exportFormats.map((format) => (
-              <button
-                key={format.value}
-                type="button"
-                role="menuitem"
-                tabIndex={-1}
-                onClick={() => pick(format.value)}
-              >
-                {format.label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-      {state.kind !== 'idle' && (
+          {exportFormats.map((format) => (
+            <button
+              key={format.value}
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              onClick={() => pick(format.value)}
+            >
+              {format.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {state.kind !== 'idle' && !open && (
         <div
           className="record-export__message"
           data-kind={state.kind}
@@ -154,8 +155,13 @@ export function ExportButton({ content, empty, load }: Props) {
               </a>
             </>
           )}
+          {(state.kind === 'error' || state.kind === 'signIn') && (
+            <button type="button" aria-label="關閉訊息" onClick={dismiss}>
+              關閉
+            </button>
+          )}
         </div>
       )}
-    </>
+    </div>
   );
 }
