@@ -1,3 +1,4 @@
+import { AlarmLevelBadge } from '@/shared/ui';
 import type {
   DemandEvent,
   DemandSettings,
@@ -35,12 +36,10 @@ export function Stages({
               <td>{stage?.deviceIds.length ?? 0} 台</td>
               <td>
                 {shedAt && stage ? (
-                  <span
-                    className="shedding-card__alarm"
-                    data-level={stage.alarmLevel}
-                  >
-                    {stage.alarmLevel}・{stage.alarmText}
-                  </span>
+                  <>
+                    <AlarmLevelBadge level={stage.alarmLevel} />{' '}
+                    {stage.alarmText}
+                  </>
                 ) : (
                   '—'
                 )}

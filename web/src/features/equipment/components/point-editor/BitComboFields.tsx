@@ -15,6 +15,7 @@ import {
   type EquipmentData,
   type Point,
 } from '@/features/equipment/model/equipment';
+import { RemoveButton } from '@/shared/ui';
 
 type ComboDecode = Extract<Point['decode'], { kind: 'bitCombo' }>;
 
@@ -128,8 +129,8 @@ export function ComboDecodeFields({
                   patchState(index, { text: event.target.value })
                 }
               />
-              <button
-                type="button"
+              <RemoveButton
+                label={`移除組合 ${row.code}`}
                 disabled={decode.states.length === 1}
                 onClick={() => {
                   setDrafts({});
@@ -138,9 +139,7 @@ export function ComboDecodeFields({
                     states: decode.states.filter((_, i) => i !== index),
                   });
                 }}
-              >
-                移除
-              </button>
+              />
             </div>
           ) : (
             <label key={row.code} className="pair-state">

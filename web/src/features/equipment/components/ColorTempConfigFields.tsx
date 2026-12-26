@@ -1,3 +1,4 @@
+import { RemoveButton } from '@/shared/ui';
 import type { ColorTempConfig } from '../model/equipment';
 
 type Steps = Extract<ColorTempConfig, { mode: 'steps' }>['steps'];
@@ -128,9 +129,8 @@ export function ColorTempConfigFields({
                     }
                   />
                 </label>
-                <button
-                  type="button"
-                  aria-label={`移除檔位 ${step.text}`}
+                <RemoveButton
+                  label={`移除檔位 ${step.text}`}
                   disabled={config.steps.length <= 2}
                   onClick={() =>
                     onChange({
@@ -138,9 +138,7 @@ export function ColorTempConfigFields({
                       steps: config.steps.filter((_, at) => at !== index),
                     })
                   }
-                >
-                  移除
-                </button>
+                />
               </div>
             );
           })}

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { AlarmLevel } from '@/features/equipment';
+import { AlarmLevelBadge } from '@/shared/ui';
 import { alarmLevels } from '../model/alarm-rows';
 import type {
   AlarmReaction,
@@ -55,9 +56,7 @@ export function AlarmReactionTable({
               return (
                 <tr key={level}>
                   <th scope="row">
-                    <span className="alarm-badge" data-level={level}>
-                      {level}
-                    </span>
+                    <AlarmLevelBadge level={level} />
                   </th>
                   <td>
                     <input

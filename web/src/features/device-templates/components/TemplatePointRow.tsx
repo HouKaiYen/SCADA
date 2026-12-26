@@ -9,6 +9,7 @@ import {
   type RegisterFormat,
 } from '@/features/communication';
 import type { meterItems } from '@/features/equipment';
+import { RemoveButton } from '@/shared/ui';
 import type { TemplatePoint } from '../model/device-template';
 import { areaLabel } from './area-label';
 import { NumberInput } from './NumberInput';
@@ -152,9 +153,10 @@ export function TemplatePointRow({
         )}
       </td>
       <td>
-        <button type="button" className="link-button" onClick={onRemove}>
-          移除
-        </button>
+        <RemoveButton
+          label={`移除第 ${index + 1} 點 ${point.name}`.trim()}
+          onClick={onRemove}
+        />
       </td>
     </tr>
   );

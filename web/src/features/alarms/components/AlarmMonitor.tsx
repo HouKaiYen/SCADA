@@ -141,12 +141,10 @@ function EventToast({
 }) {
   const { data: session } = useQuery(sessionQuery);
   const acknowledge = useAcknowledgeAlarm(onDone);
-  const level = reactionLevel(alarm.level);
   const place = [alarm.pageName, alarm.equipmentName].filter(Boolean);
   return (
     <AlarmToast
-      level={level}
-      badge={alarm.level ?? '未分級'}
+      level={alarm.level}
       title={alarm.text}
       href={alarm.href ? jumpHref(alarm.href) : '/monitoring/alarms'}
       onClose={onDone}

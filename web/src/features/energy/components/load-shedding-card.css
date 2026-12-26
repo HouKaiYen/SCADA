@@ -92,20 +92,6 @@
 .shedding-card__stages tr[data-shed] {
   background: var(--color-orange-25);
 }
-.shedding-card__alarm {
-  padding: 1px var(--space-8);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-sunken);
-  font-size: var(--font-size-850);
-}
-.shedding-card__alarm[data-level='重大'] {
-  background: var(--color-red-55);
-  color: var(--color-red-669);
-}
-.shedding-card__alarm[data-level='一般'] {
-  background: var(--color-amber-80);
-  color: var(--color-amber-761);
-}
 .shedding-card__events ul {
   display: grid;
   gap: var(--space-4);

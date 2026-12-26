@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { AlarmLevel } from '@/features/equipment';
+import { AlarmLevelBadge, CloseButton } from '@/shared/ui';
 import './alarm-toast.css';
 
 /** 比兩種動畫（兩下 1.4 秒、減少動態 1.6 秒）略長 */
@@ -18,7 +19,6 @@ export function AlarmToasts({ children }: { children: ReactNode }) {
 /** 一則警報通知；點內容直接跳到警報所在的畫面。 */
 export function AlarmToast({
   level,
-  badge = level,
   label = '警報發生',
   title,
   href,
@@ -28,8 +28,7 @@ export function AlarmToast({
   children,
   actions,
 }: {
-  level: AlarmLevel;
-  badge?: string;
+  level: AlarmLevel | null | undefined;
   label?: string;
   title: string;
   /** 警報所在的畫面 */
@@ -43,9 +42,7 @@ export function AlarmToast({
   const body = (
     <>
       <span className="alarm-toast__level">
-        <span className="alarm-badge" data-level={level}>
-          {badge}
-        </span>
+        <AlarmLevelBadge level={level} />
         {label}
       </span>
       <strong>{title}</strong>
@@ -56,7 +53,11 @@ export function AlarmToast({
     </>
   );
   return (
-    <article className="alarm-toast" data-level={level} role="alert">
+    <article
+      className="alarm-toast"
+      data-level={level ?? undefined}
+      role="alert"
+    >
       {href ? (
         <Link
           className="alarm-toast__body"
@@ -73,14 +74,7 @@ export function AlarmToast({
       ) : (
         <div className="alarm-toast__body">{body}</div>
       )}
-      <button
-        type="button"
-        className="alarm-toast__close"
-        aria-label={`關閉通知：${title}`}
-        onClick={onClose}
-      >
-        ×
-      </button>
+      <CloseButton label={`關閉通知：${title}`} onClick={onClose} />
       {actions && <div className="alarm-toast__actions">{actions}</div>}
     </article>
   );

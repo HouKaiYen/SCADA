@@ -3,10 +3,10 @@ import {
   valueText,
   type ControlTargetCatalog,
 } from '@/features/control-targets';
+import { RemoveButton } from '@/shared/ui';
 import type { ScheduleDefinition, validate } from '../model/schedule';
 import { removeTarget, setEntry, setValue } from '../model/schedule-edit';
 import { targetLabel } from '../model/schedule-text';
-import { RemoveButton } from './RemoveButton';
 
 /** 時間表：每列一個時間，每欄一個控制對象。 */
 export function ScheduleEntryTable({

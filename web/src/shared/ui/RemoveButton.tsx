@@ -1,8 +1,12 @@
+import './icon-buttons.css';
+
+/** 全站共用的移除鈕，移除清單或表格中的一項。 */
 export function RemoveButton({
   label,
   onClick,
   disabled,
 }: {
+  /** 無障礙名稱與提示，需指明移除對象 */
   label: string;
   onClick: () => void;
   disabled?: boolean;
@@ -10,7 +14,7 @@ export function RemoveButton({
   return (
     <button
       type="button"
-      className="rule-remove"
+      className="remove-button"
       aria-label={label}
       title={label}
       disabled={disabled}

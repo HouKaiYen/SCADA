@@ -7,6 +7,7 @@ import {
   type EquipmentData,
 } from '@/features/equipment';
 import type { useBoardPlacement } from '@/features/point-board';
+import { CloseButton } from '@/shared/ui';
 import { pointLinks } from '../point-links';
 import type { EquipmentSelection } from './use-equipment-selection';
 import type { usePointBinding } from './use-point-binding';
@@ -57,13 +58,10 @@ export function PointSideEditor({
       <fieldset className="lock-scope" disabled={locked}>
         <div className="side-editor-head">
           {sideOpen && (
-            <button
-              type="button"
-              aria-label="關閉點位設定，回到設備清單"
+            <CloseButton
+              label="關閉點位設定，回到設備清單"
               onClick={closeSide}
-            >
-              ✕ 關閉
-            </button>
+            />
           )}
           <strong>{equipment?.name ?? '點位設定'}</strong>
         </div>

@@ -3,8 +3,8 @@ import {
   NoticeFields,
   type ControlTargetCatalog,
 } from '@/features/control-targets';
+import { RemoveButton } from '@/shared/ui';
 import type { RuleForm } from '../model/rule-graph';
-import { RemoveButton } from './RemoveButton';
 
 /** 「執行」區塊：控制動作與警報／紀錄。 */
 export function FormActions({
@@ -38,7 +38,7 @@ export function FormActions({
                 }
               />
               <RemoveButton
-                label="移除動作"
+                label={`移除動作 ${index + 1}`}
                 onClick={() =>
                   onChange({
                     ...form,
@@ -65,7 +65,7 @@ export function FormActions({
                   }
                 />
                 <RemoveButton
-                  label="移除警報／紀錄"
+                  label={`移除警報／紀錄 ${index + 1}`}
                   onClick={() =>
                     onChange({
                       ...form,

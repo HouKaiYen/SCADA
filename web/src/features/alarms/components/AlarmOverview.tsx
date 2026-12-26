@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { type AlarmLevel, type siteInfo } from '@/features/equipment';
 import { SubsystemSelect } from '@/features/subsystems';
+import { AlarmLevelBadge } from '@/shared/ui';
 import { groupOf, type AlarmGroup } from '../model/alarm-groups';
 import { alarmLevels, type AlarmRow } from '../model/alarm-rows';
 import { AlarmBulkBar } from './AlarmBulkBar';
@@ -223,12 +224,7 @@ export function AlarmOverview({
                     <>
                       <td>{row.condition}</td>
                       <td>
-                        <span
-                          className="alarm-badge"
-                          data-level={shownLevel(row)}
-                        >
-                          {shownLevel(row)}
-                        </span>
+                        <AlarmLevelBadge level={shownLevel(row)} />
                       </td>
                       <td className="alarm-cell--text">
                         <span title={group ? undefined : row.text}>

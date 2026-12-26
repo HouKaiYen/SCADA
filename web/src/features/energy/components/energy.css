@@ -160,12 +160,6 @@
   border-radius: var(--radius-pill);
   background: var(--color-surface-sunken);
 }
-.shedding__devices button {
-  min-height: 0;
-  padding: 0 var(--space-4);
-  border: 0;
-  background: transparent;
-}
 .shedding__warn {
   margin: var(--space-8) 0 0;
   padding: var(--space-6) var(--space-10);

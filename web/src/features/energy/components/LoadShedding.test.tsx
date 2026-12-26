@@ -177,7 +177,8 @@ it('卡片顯示實際需量、已卸載的階段與沒有成功的設備', asyn
 
   const shed = screen.getByRole('row', { name: /第 1 階段/ });
   expect(within(shed).getByText(/^已卸載（/)).toBeTruthy();
-  expect(within(shed).getByText(/一般・第 1 階段已卸載/)).toBeTruthy();
+  expect(within(shed).getByText('一般')).toBeTruthy();
+  expect(within(shed).getByText(/第 1 階段已卸載/)).toBeTruthy();
   expect(screen.getByText(/空調箱：設備沒有接受命令（逾時）/)).toBeTruthy();
   expect(screen.getByText('結束第 2 階段')).toBeTruthy();
 

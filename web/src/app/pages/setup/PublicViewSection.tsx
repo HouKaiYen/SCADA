@@ -6,6 +6,7 @@ import {
   type PublicNetwork,
   type PublicView,
 } from '@/features/site';
+import { RemoveButton } from '@/shared/ui';
 import './public-view.css';
 
 const publicViewKey = ['site', 'public-view'] as const;
@@ -214,16 +215,13 @@ function NetworkRow({
             title={item.description}
           >
             {item.network}
-            <button
-              type="button"
-              aria-label={`移除 ${item.network}`}
+            <RemoveButton
+              label={`移除 ${item.network}`}
               disabled={disabled}
               onClick={() =>
                 onChange(networks.filter((other) => other !== item))
               }
-            >
-              ×
-            </button>
+            />
           </span>
         ))}
       <input

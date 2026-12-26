@@ -1,0 +1,28 @@
+/* 各頁會以「.頁面 button」調整一般按鈕，尺寸須優先才能全站一致 */
+.remove-button,
+.close-button {
+  min-width: 24px !important;
+  min-height: 24px !important;
+  padding: 0 !important;
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-800) !important;
+}
+.close-button {
+  min-width: 32px !important;
+  min-height: 32px !important;
+  font-size: var(--font-size-900) !important;
+}
+.remove-button:hover:enabled {
+  background: var(--color-alarm-bg);
+  color: var(--color-red-586);
+}
+.close-button:hover:enabled {
+  background: var(--color-surface-muted);
+  color: inherit;
+}
+.remove-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

@@ -553,6 +553,10 @@
   padding: 0 var(--space-8) !important;
   font-size: var(--font-size-800) !important;
 }
+.rule-condition > .remove-button,
+.rule-group__head > .remove-button {
+  margin-left: auto;
+}
 .rule-conditions,
 .rule-actions {
   gap: 3px;

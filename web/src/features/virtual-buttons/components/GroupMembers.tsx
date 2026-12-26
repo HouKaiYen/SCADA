@@ -1,3 +1,4 @@
+import { RemoveButton } from '@/shared/ui';
 import {
   memberKindLabel,
   type groupMembers,
@@ -68,13 +69,10 @@ export function GroupMembers({
                   <td>{candidate ? place(candidate) : '—'}</td>
                   {editing && (
                     <td>
-                      <button
-                        type="button"
-                        aria-label={`移除 ${equipmentName} ${pointName}`}
+                      <RemoveButton
+                        label={`移除 ${equipmentName} ${pointName}`}
                         onClick={() => onRemove(setting)}
-                      >
-                        移除
-                      </button>
+                      />
                     </td>
                   )}
                 </tr>

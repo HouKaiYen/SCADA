@@ -36,14 +36,6 @@
   font-size: var(--font-size-750);
   font-weight: 700;
 }
-.countdown-toast button {
-  min-width: 28px;
-  min-height: 28px;
-  padding: 0;
-  border-color: transparent;
-  background: transparent;
-  font-size: var(--font-size-800);
-}
 /* 進度條同時是計時器，減少動態效果時也須保留 */
 .countdown-toast-bar {
   position: absolute;
