@@ -149,7 +149,7 @@ export function PublicViewSection({
             <p className="field-error">
               {value.externalEntry
                 ? '沒有內部網段，現場內部網路的人仍要登入。'
-                : '沒有內部網段，除了伺服器這台電腦，其他人都要登入。'}
+                : '沒有內部網段，目前所有人都要登入，包括伺服器這台電腦。'}
             </p>
           )}
           <dl className="public-view__scope">

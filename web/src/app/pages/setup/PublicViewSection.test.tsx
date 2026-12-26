@@ -69,7 +69,7 @@ it('預設全部要登入；勾選後立即存到伺服器並列出可看與仍�
   fireEvent.click(box);
   expect(await screen.findByText(/通風的圖控與即時狀態/)).toBeTruthy();
   expect(screen.getByText(/控制設備、確認警報、攝影機畫面/)).toBeTruthy();
-  expect(screen.getByText(/除了伺服器這台電腦/)).toBeTruthy();
+  expect(screen.getByText(/目前所有人都要登入/)).toBeTruthy();
   expect(saved).toEqual([
     {
       revision: 1,
@@ -111,5 +111,5 @@ it('外部入口預設要登入；另外開啟時說明風險並立即儲存', a
   fireEvent.click(box);
   expect(await screen.findByText(/從外部連進來的人都能看到通風/)).toBeTruthy();
   expect(saved[0].externalEntry).toBe(true);
-  expect(screen.queryByText(/除了伺服器這台電腦/)).toBeNull();
+  expect(screen.queryByText(/目前所有人都要登入/)).toBeNull();
 });
