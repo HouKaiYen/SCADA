@@ -44,13 +44,13 @@ async function verifyEnergyHistory(client, url, administrator) {
     const add = (id, time, value) => client.query(
       'INSERT INTO scada_point_samples (point_id, sampled_at, value, quality) VALUES ($1, $2, $3, $4)',
       [id, time, value, value === null ? 'communicationLost' : 'good']);
-    const yearAgo = time => { const date = new Date(time); date.setUTCFullYear(date.getUTCFullYear() - 1); return date; };
     for (const [id, samples] of [
       [point.aEnergy, [
-        [yearAgo(at(-24)), 1], [yearAgo(at(-2)), 9], [at(-26), null], [at(-25), 40], [at(-25, 30), 47],
+        ['2025-03-01T00:00+08:00', 100], ['2025-03-01T08:30+08:00', 110], ['2025-03-02T08:10+08:00', 130],
+        ['2025-03-02T20:00+08:00', 135], [at(-26), null], [at(-25), 40], [at(-25, 30), 47],
         [at(-4), null], [at(-3, 10), 100], [at(-3, 50), 110], [at(-2, 10), 125], [at(-2, 20), null],
         [at(-2, 30), 130], [at(-1, 10), 150], [at(-1, 20), 5], [at(-1, 30), 8]]],
-      [point.bEnergy, [[at(-3, 5), 1000], [at(-3, 55), 1004]]],
+      [point.bEnergy, [['2025-03-02T09:00+08:00', 10], ['2025-03-02T09:30+08:00', 14], [at(-26), null], [at(-3, 5), 1000], [at(-3, 55), 1004]]],
       [point.aPower, [[at(-3, 10), 10], [at(-3, 40), 20], [at(-2, 10), 30], [at(-1, 30), 33]]],
       [point.bPower, [[at(-3, 15), 5], [at(-2, 15), null]]],
     ]) for (const [time, value] of samples) await add(id, time, value);
@@ -78,19 +78,34 @@ async function verifyEnergyHistory(client, url, administrator) {
     await status(400, await send('GET', `/api/virtual-meters/${virtualId}/history?range=day&measure=voltage`));
     await status(404, await send('GET', `/api/meters/${crypto.randomUUID()}/history?range=day`));
 
-    // 期間用量、即時值與基準期
+    // 期間用量與即時值
     const usage = await read('/api/meter-usages?kind=electric&range=day');
     const of = id => usage.items.find(item => item.id === id);
-    const figures = ({ live, usage: current, previous, lastYear }) => [live, current, previous, lastYear];
-    assert.deepEqual(figures(of(meterA)), [33, 48, 7, 8]);
-    assert.deepEqual(figures(of(meterB)), [null, 4, null, null]);
-    // 虛擬電表：有成員沒有去年資料時視為沒有去年資料
-    assert.deepEqual(figures(of(virtualId)), [33, 52, 7, null]);
+    const figures = ({ live, usage: current }) => [live, current];
+    assert.deepEqual(figures(of(meterA)), [33, 48]);
+    assert.deepEqual(figures(of(meterB)), [null, 4]);
+    assert.deepEqual(figures(of(virtualId)), [33, 52]);
     assert.equal(usage.items[0].id, virtualId);
     const chosen = await read(`/api/meter-usages?kind=electric&range=month&id=${meterB}`);
     assert.deepEqual(chosen.items.map(item => item.id), [meterB]);
     await status(400, await send('GET', '/api/meter-usages?kind=electric&range=year'));
     await status(400, await send('GET', '/api/meter-usages?kind=gas&range=day'));
+
+    // 指定日期區間：合計、逐日與各時段平均，依案場當地日期
+    const periodPath = '/api/meter-period-usages?kind=electric&from=2025-03-01&to=2025-03-03';
+    const period = await read(periodPath);
+    const figuresOf = id => { const { total, days, partial } = period.items.find(item => item.id === id); return [total, days, partial]; };
+    assert.deepEqual(figuresOf(meterA), [35, [10, 25, null], false]);
+    // 開始後才有讀值的表與含有它的虛擬電表標示為不完整
+    assert.deepEqual(figuresOf(meterB), [4, [null, 4, null], true]);
+    assert.deepEqual(figuresOf(virtualId), [39, [10, 29, null], true]);
+    const { hours } = period.items.find(item => item.id === meterA);
+    assert.deepEqual([hours.length, hours[8], hours[20], hours[0]], [24, 15, 5, null]);
+    assert.deepEqual((await read(`${periodPath}&id=${meterB}`)).items.map(item => item.id), [meterB]);
+    for (const query of ['kind=gas&from=2025-03-01&to=2025-03-03', 'kind=electric&from=2025-03-01',
+      'kind=electric&from=2025-03-03&to=2025-03-01', 'kind=electric&from=2023-01-01&to=2025-03-01',
+      'kind=electric&from=2025-03-01&to=2099-01-01'])
+      await status(400, await send('GET', `/api/meter-period-usages?${query}`));
 
     // 計費表本月逐時用量
     await ok(await send('PUT', '/api/tariff-settings/electric',
@@ -109,6 +124,12 @@ async function verifyEnergyHistory(client, url, administrator) {
     // 逐時的最高需量，供分時段判斷超約
     if (at(-1) >= new Date(billing.from))
       assert.equal(billing.hours.find(entry => Date.parse(entry.at) === at(-1).getTime())?.maxKw, 33);
+    // 指定月份：整月逐時
+    const march = await read('/api/billing-usages/electric?month=2025-03');
+    assert.deepEqual([march.hours.length, march.hours.reduce((sum, entry) => sum + (entry.usage ?? 0), 0), march.maxDemand],
+      [744, 39, null]);
+    for (const month of ['2099-01', '2025-13'])
+      await status(400, await send('GET', `/api/billing-usages/electric?month=${month}`));
     const water = await read('/api/billing-usages/water');
     assert.deepEqual([water.hours, water.maxDemand], [[], null]);
 
@@ -116,7 +137,8 @@ async function verifyEnergyHistory(client, url, administrator) {
     const viewer = await createUser('eh-viewer', [{ id: 'energy', actions: ['view'] }]);
     const outsider = await createUser('eh-outsider', [{ id: 'lighting', actions: ['view'] }]);
     const paths = [`/api/meters/${meterA}/history?range=day`, `/api/virtual-meters/${virtualId}/history?range=day`,
-      '/api/meter-usages?kind=electric&range=day', '/api/billing-usages/electric'];
+      '/api/meter-usages?kind=electric&range=day', '/api/billing-usages/electric',
+      '/api/meter-period-usages?kind=electric&from=2025-03-01&to=2025-03-03'];
     for (const path of paths) {
       await status(200, await send('GET', path, undefined, viewer));
       await status(403, await send('GET', path, undefined, outsider));

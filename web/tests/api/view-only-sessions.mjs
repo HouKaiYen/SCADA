@@ -34,6 +34,7 @@ const viewable = [
   'GET /api/meter-card-orders/{kind}',
   'GET /api/meter-comparisons/{kind}',
   'GET /api/meter-sampling-defaults',
+  'GET /api/meter-period-usages',
   'GET /api/meter-usages',
   'GET /api/meters',
   'GET /api/meters/{id}',

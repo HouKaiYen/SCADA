@@ -1,17 +1,20 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.EquipmentControl.Schedules;
 
 namespace Scada.Server.Modules.Energy;
 
-/// <summary>
-/// Live 為目前功率或瞬間流量；Usage、Previous、LastYear 為本期、上一期與去年同期用量。
-/// 沒有資料為 null；LastYear 為 null 代表沒有去年資料。
-/// </summary>
-internal sealed record MeterUsageItem(Guid Id, string Name, bool Virtual, double? Live, double? Usage, double? Previous,
-    double? LastYear);
+/// <summary>Live 為目前功率或瞬間流量；Usage 為期間用量。沒有資料為 null。</summary>
+internal sealed record MeterUsageItem(Guid Id, string Name, bool Virtual, double? Live, double? Usage);
 
 internal sealed record MeterUsageView(DateTime From, DateTime To, MeterUsageItem[] Items);
+
+/// <summary>Partial 表示有成員在開始一天後才有讀值，這一段的用量不完整。</summary>
+internal sealed record MeterPeriodUsageItem(Guid Id, string Name, bool Virtual, double? Total, bool Partial,
+    double?[] Days, double?[] Hours);
+
+internal sealed record MeterPeriodUsageView(DateOnly From, DateOnly To, MeterPeriodUsageItem[] Items);
 
 /// <summary>MaxKw 為該小時內最高的 15 分鐘平均功率，沒有功率資料時為 null。</summary>
 internal sealed record BillingHour(DateTime At, double? Usage, double? MaxKw);
@@ -42,8 +45,6 @@ internal sealed class MeterUsageService(ScadaDbContext database, MeterSampleStor
             .ToListAsync(token);
         Dictionary<Guid, double> live = await samples.LatestAsync(
             [.. points.Where(item => item.Item == rate).Select(item => item.PointId)], token);
-        HashSet<Guid> yearOld = await samples.RecordedByAsync(
-            [.. points.Where(item => item.Item == counter).Select(item => item.PointId)], period.LastYear.From, token);
 
         List<MeterUsageItem> items = [];
         foreach (MeterSubject subject in subjects)
@@ -54,29 +55,56 @@ internal sealed class MeterUsageService(ScadaDbContext database, MeterSampleStor
             double[] rates = [.. own[rate].Where(live.ContainsKey).Select(point => live[point])];
             items.Add(new MeterUsageItem(subject.Id, subject.Name, subject.Virtual,
                 rates.Length == 0 ? null : rates.Sum(),
-                await TotalAsync(counters, period, token),
-                await TotalAsync(counters, period.Previous, token),
-                // 任一成員上線未滿一年時不能與去年比較
-                counters.All(yearOld.Contains) ? await TotalAsync(counters, period.LastYear, token) : null));
+                await TotalAsync(counters, period, token)));
         }
 
         return OperationResult.Completed(new MeterUsageView(period.From, period.To, [.. items]));
     }
 
-    /// <summary>計費表本月至今的逐時用量與最高需量。</summary>
-    public async Task<OperationResult> BillingAsync(string kind, CancellationToken token)
+    /// <summary>指定日期區間內各表的合計、逐日與各時段平均用量。</summary>
+    public async Task<OperationResult> ReadPeriodAsync(string? kind, DateOnly? from, DateOnly? to, Guid[] ids,
+        CancellationToken token)
     {
-        if (!MeterCatalog.IsKind(kind))
+        if (!MeterCatalog.IsKind(kind) || UsagePeriod.Of(from, to, clock.GetUtcNow().UtcDateTime,
+            ScheduleDefinitionRules.SiteTimeZone(configuration)) is not { } period)
         {
             return OperationResult.Invalid;
         }
 
+        List<MeterSubject> subjects = [.. (await billing.SubjectsAsync(kind!, token))
+            .Where(item => ids.Length == 0 || ids.Contains(item.Id))];
+        string counter = MeterCatalog.MainItems(kind!).Counter;
+        Guid[] equipment = [.. subjects.SelectMany(item => item.Members).Distinct()];
+        List<MeterPointItem> counters = await database.Set<MeterPointItem>().AsNoTracking()
+            .Where(item => equipment.Contains(item.EquipmentId) && item.Item == counter).ToListAsync(token);
+        Guid[] points = [.. counters.Select(item => item.PointId)];
+        ILookup<Guid, HourUsage> usages = await samples.PointIncreasesAsync(points, period.Start, period.End,
+            TimeSpan.FromHours(1), period.Start, token);
+        HashSet<Guid> recorded = await samples.RecordedByAsync(points, period.Start.AddDays(1), token);
+        return OperationResult.Completed(new MeterPeriodUsageView(period.From, period.To, [.. subjects.Select(subject =>
+        {
+            Guid[] own = [.. counters.Where(item => subject.Members.Contains(item.EquipmentId)).Select(item => item.PointId)];
+            UsageBreakdown usage = period.Summarize(own.SelectMany(point => usages[point]));
+            return new MeterPeriodUsageItem(subject.Id, subject.Name, subject.Virtual, usage.Total,
+                !own.All(recorded.Contains), usage.Days, usage.Hours);
+        })]));
+    }
+
+    /// <summary>計費表指定月份（yyyy-MM，預設本月至今）的逐時用量與最高需量。</summary>
+    public async Task<OperationResult> BillingAsync(string kind, string? month, CancellationToken token)
+    {
+        TimeZoneInfo zone = ScheduleDefinitionRules.SiteTimeZone(configuration);
         DateTime now = clock.GetUtcNow().UtcDateTime;
-        DateTime from = MeterPeriod.MonthStart(now, ScheduleDefinitionRules.SiteTimeZone(configuration));
+        month ??= TimeZoneInfo.ConvertTimeFromUtc(now, zone).ToString("yyyy-MM", CultureInfo.InvariantCulture);
+        if (!MeterCatalog.IsKind(kind) || UsagePeriod.OfMonth(month, now, zone) is not { Start: DateTime from, End: DateTime to })
+        {
+            return OperationResult.Invalid;
+        }
+
         MeterSubject? subject = await billing.ResolveAsync(kind, token);
         if (subject is null)
         {
-            return OperationResult.Completed(new BillingUsageView(null, null, false, from, now, [], null));
+            return OperationResult.Completed(new BillingUsageView(null, null, false, from, to, [], null));
         }
 
         string counter = MeterCatalog.MainItems(kind).Counter;
@@ -84,14 +112,14 @@ internal sealed class MeterUsageService(ScadaDbContext database, MeterSampleStor
             .Where(item => subject.Members.Contains(item.EquipmentId) && item.Item == counter)
             .Select(item => item.PointId).ToArrayAsync(token);
         TimeSpan hour = TimeSpan.FromHours(1);
-        Dictionary<DateTime, double> usage = await samples.IncreasesAsync(points, from, now, hour, from, token);
+        Dictionary<DateTime, double> usage = await samples.IncreasesAsync(points, from, to, hour, from, token);
         Dictionary<DateTime, double> demands = kind == MeterCatalog.Electric
-            ? await DemandsAsync(subject, from, now, token) : [];
+            ? await DemandsAsync(subject, from, to, token) : [];
         Dictionary<DateTime, double> hourly = demands
             .GroupBy(item => from + hour * ((item.Key - from).Ticks / hour.Ticks))
             .ToDictionary(group => group.Key, group => group.Max(item => item.Value));
-        int count = (int)((now - from).Ticks / hour.Ticks) + 1;
-        return OperationResult.Completed(new BillingUsageView(subject.Id, subject.Name, subject.Virtual, from, now,
+        int count = (int)((to - from).Ticks / hour.Ticks) + 1;
+        return OperationResult.Completed(new BillingUsageView(subject.Id, subject.Name, subject.Virtual, from, to,
             [.. Enumerable.Range(0, count).Select(index => from + hour * index)
                 .Select(at => new BillingHour(at, usage.TryGetValue(at, out double value) ? value : null,
                     hourly.TryGetValue(at, out double kw) ? kw : null))],

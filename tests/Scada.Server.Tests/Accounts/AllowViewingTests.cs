@@ -39,6 +39,7 @@ public sealed class AllowViewingTests
         "MeterController.ListAsync",
         "MeterReadingController.GetBillingUsageAsync",
         "MeterReadingController.GetMeterHistoryAsync",
+        "MeterReadingController.GetPeriodUsagesAsync",
         "MeterReadingController.GetUsagesAsync",
         "MeterReadingController.GetVirtualMeterHistoryAsync",
         "MeterSettingsController.GetCardOrderAsync",

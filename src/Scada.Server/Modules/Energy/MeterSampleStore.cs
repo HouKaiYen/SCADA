@@ -8,6 +8,8 @@ internal sealed class MeterSampleStore(ScadaDbContext database)
 {
     private sealed record Bucket(DateTime At, double Value);
 
+    private sealed record PointBucket(Guid PointId, DateTime At, double Value);
+
     private sealed record Reading(Guid PointId, double? Value);
 
     /// <summary>瞬時量：各點位在區間內的平均，再跨點位相加；沒有正常讀值的點位不計入。</summary>
@@ -33,7 +35,15 @@ internal sealed class MeterSampleStore(ScadaDbContext database)
     public async Task<Dictionary<DateTime, double>> IncreasesAsync(Guid[] points, DateTime from, DateTime to, TimeSpan step,
         DateTime origin, CancellationToken token)
     {
-        return await database.Database.SqlQuery<Bucket>($"""
+        return (await PointIncreasesAsync(points, from, to, step, origin, token)).SelectMany(item => item)
+            .GroupBy(item => item.At).ToDictionary(group => group.Key, group => group.Sum(item => item.Value));
+    }
+
+    /// <summary>同 IncreasesAsync，但各點位分開回傳。</summary>
+    public async Task<ILookup<Guid, HourUsage>> PointIncreasesAsync(Guid[] points, DateTime from, DateTime to, TimeSpan step,
+        DateTime origin, CancellationToken token)
+    {
+        return (await database.Database.SqlQuery<PointBucket>($"""
             WITH samples AS (
                 SELECT chosen.point_id, sample.sampled_at, sample.value, sample.quality
                 FROM unnest({points}) AS chosen(point_id)
@@ -46,17 +56,18 @@ internal sealed class MeterSampleStore(ScadaDbContext database)
                      WHERE point_id = chosen.point_id AND sampled_at >= {from} AND sampled_at <= {to})
                 ) AS sample
             ), pairs AS (
-                SELECT sampled_at, value, quality,
+                SELECT point_id, sampled_at, value, quality,
                     lag(value) OVER previous AS previous_value, lag(quality) OVER previous AS previous_quality
                 FROM samples
                 WINDOW previous AS (PARTITION BY point_id ORDER BY sampled_at)
             )
-            SELECT date_bin({step}, sampled_at, {origin}) AS "At", SUM(value - previous_value) AS "Value"
+            SELECT point_id AS "PointId", date_bin({step}, sampled_at, {origin}) AS "At",
+                SUM(value - previous_value) AS "Value"
             FROM pairs
             WHERE sampled_at >= {from} AND quality = 'good' AND previous_quality = 'good'
                 AND previous_value >= 0 AND value >= previous_value
-            GROUP BY 1
-            """).ToDictionaryAsync(row => row.At, row => row.Value, token);
+            GROUP BY 1, 2
+            """).ToListAsync(token)).ToLookup(row => row.PointId, row => new HourUsage(row.At, row.Value));
     }
 
     /// <summary>各點位目前的讀值；最新一筆不是正常讀值時不列出。</summary>

@@ -16,7 +16,7 @@ async function verifyEnergyVisitor(client, url, administrator) {
     for (const path of [`/api/meters/${meter}`, `/api/meters/${meter}/history?range=day`,
       `/api/virtual-meters/${virtualId}`, `/api/virtual-meters/${virtualId}/history?range=day`,
       '/api/meters', '/api/virtual-meters', '/api/meter-usages?kind=electric&range=day',
-      '/api/billing-usages/electric', '/api/tariff-settings/electric', '/api/meter-sampling-defaults',
+      '/api/billing-usages/electric', '/api/meter-period-usages?kind=electric&from=2025-03-01&to=2025-03-03', '/api/tariff-settings/electric', '/api/meter-sampling-defaults',
       '/api/meter-card-orders/electric'])
       await status(200, await send('GET', path, undefined, ''));
     await status(401, await send('GET', '/api/meter-comparisons/electric', undefined, ''));

@@ -44,11 +44,20 @@ internal sealed class MeterReadingController(MeterHistoryService history, MeterU
         return ViewAsync(() => usage.ReadAsync(kind, range, id ?? [], token).ToHttpAsync(), token);
     }
 
+    [HttpGet("meter-period-usages")]
+    [AllowViewing]
+    [AllowVisitor]
+    public Task<IResult> GetPeriodUsagesAsync([FromQuery] string? kind, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to,
+        [FromQuery] Guid[]? id, CancellationToken token)
+    {
+        return ViewAsync(() => usage.ReadPeriodAsync(kind, from, to, id ?? [], token).ToHttpAsync(), token);
+    }
+
     [HttpGet("billing-usages/{kind}")]
     [AllowViewing]
     [AllowVisitor]
-    public Task<IResult> GetBillingUsageAsync([FromRoute] string kind, CancellationToken token)
+    public Task<IResult> GetBillingUsageAsync([FromRoute] string kind, [FromQuery] string? month, CancellationToken token)
     {
-        return ViewAsync(() => usage.BillingAsync(kind, token).ToHttpAsync(), token);
+        return ViewAsync(() => usage.BillingAsync(kind, month, token).ToHttpAsync(), token);
     }
 }

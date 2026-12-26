@@ -23,17 +23,5 @@ public sealed class MeterPeriodTests
     }
 
     [Fact]
-    public void BaselinesShiftByTheSameLengthOrOneYear()
-    {
-        MeterPeriod day = MeterPeriod.Of("day", Now, Taipei)!;
-        Assert.Equal((Utc(2026, 12, 23, 7), Now.AddHours(-24)), (day.Previous.From, day.Previous.To));
-        Assert.Equal((Utc(2025, 12, 24, 7), Now.AddYears(-1)), (day.LastYear.From, day.LastYear.To));
-    }
-
-    [Fact]
     public void UnknownRangeIsRejected() => Assert.Null(MeterPeriod.Of("year", Now, Taipei));
-
-    [Fact]
-    public void BillingMonthStartsAtSiteLocalMidnight() =>
-        Assert.Equal(Utc(2026, 11, 30, 16), MeterPeriod.MonthStart(Now, Taipei));
 }
