@@ -1,7 +1,30 @@
-.ranges {
+.ranges__result {
   display: grid;
-  gap: var(--space-10);
-  min-width: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-12);
+}
+.ranges__trend {
+  grid-column: 1 / -1;
+}
+.ranges__presets {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-4);
+}
+.ranges__presets button {
+  padding: 0 var(--space-4);
+  font-size: var(--font-size-850);
+}
+.ranges__dates {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: space-between;
+}
+@media (max-width: 1300px) {
+  .ranges__result {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .ranges__segments {
@@ -35,6 +58,6 @@
 }
 
 .ranges__amount small {
-  display: block;
+  margin-left: var(--space-8);
   color: var(--color-text-muted);
 }

@@ -86,12 +86,12 @@ function Monitor({
   const [view, setView] = useAnalysisView(kind);
 
   return (
-    <div className="energy">
+    <div className="energy" data-wide>
       <div className="energy__toolbar">
         <EnergyPages current={kind} />
+        <AnalysisViews kind={kind} current={view} onChange={setView} />
         {view === 'cards' && <span>點卡片查看歷史趨勢</span>}
       </div>
-      <AnalysisViews kind={kind} current={view} onChange={setView} />
       {view !== 'cards' ? (
         <EnergyAnalysis kind={kind} view={view} settings={settings} />
       ) : (

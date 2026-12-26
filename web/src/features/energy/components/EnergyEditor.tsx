@@ -116,11 +116,11 @@ function Editor({
 
   if (view !== 'cards')
     return (
-      <div className="energy">
+      <div className="energy" data-wide>
         <div className="energy__toolbar">
           <EnergyPages engineering current={kind} />
+          <AnalysisViews kind={kind} current={view} onChange={setView} />
         </div>
-        <AnalysisViews kind={kind} current={view} onChange={setView} />
         <EnergyAnalysis
           kind={kind}
           view={view}

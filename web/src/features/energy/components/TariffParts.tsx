@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Subject } from '../model/energy-analysis';
 import {
   builtInFrom,
@@ -63,13 +64,12 @@ export function BillingMeter({
   const { settings, billing } = tariff;
   if (!engineering)
     return (
-      <>
-        {label}
-        <strong>{billing.name}</strong>
-      </>
+      <span>
+        {label} <strong>{billing.name}</strong>
+      </span>
     );
   return (
-    <label>
+    <label className="analysis__field">
       {label}
       <select
         value={settings.billingId ?? settings.effectiveBillingId ?? ''}
@@ -158,5 +158,60 @@ export function SaveTariff({
         {tariff.dirty ? '有未儲存的變更。' : tariff.notice}
       </output>
     </div>
+  );
+}
+
+/** 右側上方的重點數字。 */
+export function Tile({
+  label,
+  note,
+  children,
+}: {
+  label: string;
+  note?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>
+        {children}
+        {note && <small>{note}</small>}
+      </dd>
+    </div>
+  );
+}
+
+/** 方案名稱、最省標示與採用的費率。 */
+export function PlanCell({
+  plan,
+  best,
+  periods,
+  now,
+}: {
+  plan: { readonly group: string; readonly name: string };
+  best: boolean;
+  periods: readonly RatePeriod[];
+  now: number;
+}) {
+  return (
+    <td>
+      <small>{plan.group}</small> {plan.name}
+      {best && <span className="analysis__best">最省</span>}
+      <RateNote periods={periods} now={now} />
+    </td>
+  );
+}
+
+/** 合計金額，底下的長條依最高的方案等比例，方便上下比較。 */
+export function TotalCell({ total, max }: { total: number; max: number }) {
+  return (
+    <td className="analysis__total">
+      <strong>{money(total)}</strong>
+      <span
+        className="analysis__bar"
+        style={{ width: `${max > 0 ? (total / max) * 100 : 0}%` }}
+      />
+    </td>
   );
 }

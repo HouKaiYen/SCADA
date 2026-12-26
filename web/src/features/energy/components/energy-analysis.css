@@ -1,37 +1,21 @@
-.analysis {
-  display: grid;
-  gap: var(--space-12);
-}
-/* 換月份時保留原本的內容，讀到新資料前變淡 */
-.analysis[aria-busy='true'] {
-  opacity: 0.5;
-}
-.analysis h3 {
+.analysis-split__main h3 {
   display: flex;
   align-items: baseline;
   gap: var(--space-8);
   margin: 0 0 var(--space-8);
   font-size: var(--font-size-1000);
 }
-.analysis h3 small {
+.analysis-split__main h3 small {
   margin-left: auto;
   color: var(--color-text-muted);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
-}
-.analysis__pick {
-  display: grid;
-  gap: var(--space-8);
 }
 .analysis__row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-8);
-}
-/* 固定另起一行，文字長短不影響下方位置 */
-.analysis__summary {
-  flex-basis: 100%;
 }
 .analysis__row label {
   display: inline-flex;
@@ -63,7 +47,6 @@
 .analysis__charts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  align-items: start;
   gap: var(--space-12);
 }
 .analysis__warn {
@@ -106,8 +89,37 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-850);
 }
-.analysis__rate {
+/* 方案較多時一列只佔一行，盡量不捲動就看完 */
+.analysis__table--bills td {
+  padding-block: 5px;
+}
+.analysis__table--bills .analysis__bands span {
+  display: inline-block;
+  margin-left: var(--space-10);
+}
+.analysis__table th.analysis__plan {
+  text-align: left;
+}
+@media (min-width: 1500px) {
+  .analysis__table--bills {
+    white-space: nowrap;
+  }
+}
+.analysis__total {
+  width: 12%;
+}
+.analysis__bar {
   display: block;
+  height: 5px;
+  margin: 2px 0 0 auto;
+  border-radius: 3px;
+  background: var(--color-primary);
+}
+.analysis__source {
+  color: var(--color-text-muted);
+}
+.analysis__rate {
+  margin-left: var(--space-6);
   color: var(--color-text-muted);
 }
 .analysis__best {

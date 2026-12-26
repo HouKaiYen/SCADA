@@ -2,7 +2,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { seriesColor, chartTheme } from '@/shared/charts';
 import type { MeterKind } from '@/features/equipment';
-import { KeepContent, LoadError, LoadingBlock } from '@/shared/ui';
+import {
+  KeepContent,
+  LoadError,
+  LoadingBlock,
+  SegmentedTabs,
+} from '@/shared/ui';
 import { liveRefreshSec, meterUsagesQuery } from '../api/analysis';
 import type { EnergySettings } from '../api/energy-store';
 import { useComparison } from '../hooks/use-comparison';
@@ -13,11 +18,13 @@ import {
   type Subject,
 } from '../model/energy-analysis';
 import { historyRanges, type HistoryRange } from '../model/meter-history';
+import { AnalysisSplit } from './AnalysisSplit';
 import { MonthCost } from './MonthCost';
 import { MonthPicker } from './MonthPicker';
 import { ShareView } from './ShareSection';
+import { SubjectPicker } from './SubjectPicker';
 import { TariffSection } from './TariffSection';
-import { UsageComparison } from './UsageComparison';
+import { noSubject, UsageComparison } from './UsageComparison';
 import { WaterTariffSection } from './WaterTariffSection';
 import './energy-analysis.css';
 
@@ -56,12 +63,12 @@ export function EnergyAnalysis({
   if (view === 'cost') {
     const Section = kind === 'electric' ? TariffSection : WaterTariffSection;
     return (
-      <div className="analysis">
-        {subjects.length > 0 && (
-          <MonthPicker month={month} onChange={setMonth} />
-        )}
-        <Section subjects={subjects} engineering={engineering} month={month} />
-      </div>
+      <Section
+        subjects={subjects}
+        engineering={engineering}
+        month={month}
+        picker={<MonthPicker month={month} onChange={setMonth} />}
+      />
     );
   }
   if (!subjects.length) return <p className="panel">尚未建立可分析的表。</p>;
@@ -94,6 +101,7 @@ function Comparison({
   updating: boolean;
 }) {
   const { loading, selection, problem, change } = useComparison(kind, subjects);
+  const [compared, setCompared] = useState<'usage' | 'cost'>('usage');
   const unit = units[kind];
 
   const colorOf = useMemo(() => {
@@ -110,46 +118,70 @@ function Comparison({
   );
   const total = subjects.find(({ id }) => id === selection.totalId);
 
+  const targets = (
+    <SubjectPicker
+      subjects={subjects}
+      chosenIds={selection.subjectIds}
+      colorOf={view === 'compare' ? undefined : colorOf}
+      onChange={(subjectIds) => change({ subjectIds })}
+    />
+  );
+  const failure = problem && <p role="alert">選擇沒有存到帳號：{problem}</p>;
+
+  if (view === 'compare') {
+    const mode = (
+      <SegmentedTabs
+        label="比較內容"
+        options={[
+          { value: 'usage', label: '用量' },
+          { value: 'cost', label: kind === 'electric' ? '電費' : '水費' },
+        ]}
+        value={compared}
+        onChange={setCompared}
+      />
+    );
+    return compared === 'cost' ? (
+      <MonthCost key={kind} kind={kind} subjects={subjects} mode={mode} />
+    ) : (
+      <UsageComparison
+        key={kind}
+        kind={kind}
+        selected={selected}
+        totalId={selection.totalId}
+        targets={
+          <>
+            {mode}
+            {targets}
+            {failure}
+          </>
+        }
+      />
+    );
+  }
+
   return (
-    <div className="analysis">
-      <section className="panel analysis__pick" aria-label="比較對象">
-        <div className="analysis__row">
-          <strong>比較對象</strong>
-          <button
-            type="button"
-            onClick={() => change({ subjectIds: subjects.map(({ id }) => id) })}
-          >
-            全選
-          </button>
-          <button type="button" onClick={() => change({ subjectIds: [] })}>
-            全不選
-          </button>
-        </div>
-        <div className="analysis__subjects">
-          {subjects.map(({ id, name, virtual }) => (
-            <label key={id}>
-              <input
-                type="checkbox"
-                checked={selection.subjectIds.includes(id)}
+    <AnalysisSplit
+      side={
+        <>
+          {view === 'usage' && (
+            <label className="analysis__field">
+              期間
+              <select
+                value={range}
                 onChange={(event) =>
-                  change({
-                    subjectIds: event.target.checked
-                      ? [...selection.subjectIds, id]
-                      : selection.subjectIds.filter((item) => item !== id),
-                  })
+                  onRange(event.target.value as HistoryRange)
                 }
-              />
-              <span
-                className="analysis__swatch"
-                style={{ background: colorOf(name) }}
-              />
-              {name}
-              {virtual && <small>虛擬</small>}
+              >
+                {historyRanges.map(({ key: value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
             </label>
-          ))}
-        </div>
-        {view !== 'compare' && (
-          <label className="analysis__row">
+          )}
+          {targets}
+          <label className="analysis__field">
             圓餅總表（100%）
             <select
               value={selection.totalId ?? ''}
@@ -166,33 +198,12 @@ function Comparison({
               ))}
             </select>
           </label>
-        )}
-        {view === 'usage' && (
-          <div className="analysis__row">
-            期間
-            <select
-              value={range}
-              onChange={(event) => onRange(event.target.value as HistoryRange)}
-            >
-              {historyRanges.map(({ key: value, label }) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-        {problem && <p role="alert">選擇沒有存到帳號：{problem}</p>}
-      </section>
+          {failure}
+        </>
+      }
+    >
       {!selected.length ? (
-        <p className="panel">請勾選至少一個比較對象。</p>
-      ) : view === 'compare' ? (
-        <UsageComparison
-          key={kind}
-          kind={kind}
-          selected={selected}
-          totalId={selection.totalId}
-        />
+        <p className="panel">{noSubject}</p>
       ) : (
         <KeepContent
           loading={updating}
@@ -212,9 +223,6 @@ function Comparison({
           />
         </KeepContent>
       )}
-      {view === 'compare' && (
-        <MonthCost key={kind} kind={kind} subjects={subjects} />
-      )}
-    </div>
+    </AnalysisSplit>
   );
 }

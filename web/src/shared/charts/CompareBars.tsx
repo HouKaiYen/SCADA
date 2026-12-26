@@ -25,7 +25,7 @@ export function CompareBars({
   readonly label: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const rowHeight = 22 + series.length * 18;
+  const rowHeight = 14 + series.length * 14;
   const height = Math.max(categories.length * rowHeight + 60, 160);
 
   useEffect(() => {

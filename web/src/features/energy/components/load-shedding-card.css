@@ -1,3 +1,9 @@
+.shedding-card.panel {
+  padding: var(--space-12) var(--space-14);
+}
+.shedding-card > :last-child {
+  margin-bottom: 0;
+}
 .shedding-card header {
   display: flex;
   flex-wrap: wrap;

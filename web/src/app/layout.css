@@ -194,6 +194,11 @@ html {
   margin-inline: auto;
   padding: clamp(12px, 2vw, 20px) clamp(16px, 4vw, 40px) clamp(16px, 4vw, 40px);
 }
+/* 圖表與卡片較多的頁面用滿寬度，少捲動 */
+.content:has([data-wide]) {
+  width: min(100%, 1760px);
+  padding-block: var(--space-12);
+}
 .workspace-shell--graphic .content {
   width: 100%;
   padding: var(--space-16) clamp(10px, 2vw, 24px);

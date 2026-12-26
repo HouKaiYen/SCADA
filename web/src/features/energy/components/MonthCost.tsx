@@ -1,5 +1,5 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { sessionQuery } from '@/features/auth';
 import type { MeterKind } from '@/features/equipment';
 import { KeepContent, LoadError, LoadingBlock } from '@/shared/ui';
@@ -19,6 +19,7 @@ import {
 } from '../model/range-comparison';
 import { billOf, plans, usesOf } from '../model/tariffs';
 import { waterBillOf, waterPlans } from '../model/water-tariffs';
+import { AnalysisSplit } from './AnalysisSplit';
 import { ChangeText } from './ChangeText';
 import { money } from './TariffParts';
 
@@ -26,8 +27,11 @@ import { money } from './TariffParts';
 export function MonthCost({
   kind,
   subjects,
+  mode,
 }: {
   kind: MeterKind;
+  /** 左側最上方的比較內容切換 */
+  mode: ReactNode;
   /** 可以計算費用的表，包含總表與虛擬電表 */
   subjects: readonly Subject[];
 }) {
@@ -53,10 +57,14 @@ export function MonthCost({
     })),
   });
   if (!tariff.ready)
-    return tariff.error ? (
-      <LoadError what={what} error={tariff.error} onRetry={tariff.retry} />
-    ) : (
-      <LoadingBlock what={what} minHeight={160} />
+    return (
+      <AnalysisSplit side={mode}>
+        {tariff.error ? (
+          <LoadError what={what} error={tariff.error} onRetry={tariff.retry} />
+        ) : (
+          <LoadingBlock what={what} minHeight={160} />
+        )}
+      </AnalysisSplit>
     );
 
   const all: readonly { id: string; name: string; group?: string }[] =
@@ -105,150 +113,154 @@ export function MonthCost({
   const billingId = tariff.billing.billingId;
 
   return (
-    <section className="panel ranges">
-      <h3>{what}月份比較</h3>
-      <div className="analysis__row">
-        <label>
-          對象
-          <select
-            aria-label="計算費用的表"
-            value={meterId ?? billingId ?? ''}
-            onChange={(event) =>
-              setMeterId(
-                event.target.value === billingId
-                  ? undefined
-                  : event.target.value,
-              )
-            }
-          >
-            {!billingId && <option value="">未設定計費表</option>}
-            {subjects.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-                {id === billingId && '（計費表）'}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          月份
-          <MonthField value={month} max={thisMonth} onChange={setMonth} />
-        </label>
-        <label>
-          跟
-          <MonthField
-            aria-label="對照月份"
-            value={other}
-            max={thisMonth}
-            onChange={setOther}
+    <AnalysisSplit
+      side={
+        <>
+          {mode}
+          <section aria-label="比較月份">
+            <label className="analysis__field">
+              對象
+              <select
+                aria-label="計算費用的表"
+                value={meterId ?? billingId ?? ''}
+                onChange={(event) =>
+                  setMeterId(
+                    event.target.value === billingId
+                      ? undefined
+                      : event.target.value,
+                  )
+                }
+              >
+                {!billingId && <option value="">未設定計費表</option>}
+                {subjects.map(({ id, name }) => (
+                  <option key={id} value={id}>
+                    {name}
+                    {id === billingId && '（計費表）'}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="analysis__field">
+              月份
+              <MonthField value={month} max={thisMonth} onChange={setMonth} />
+            </label>
+            <label className="analysis__field">
+              對照月份
+              <MonthField value={other} max={thisMonth} onChange={setOther} />
+            </label>
+            <div className="ranges__presets">
+              <button
+                type="button"
+                disabled={!month}
+                onClick={() => setOther(shiftMonth(month, -1))}
+              >
+                上個月
+              </button>
+              <button
+                type="button"
+                disabled={!month}
+                onClick={() => setOther(shiftMonth(month, -12))}
+              >
+                去年同月
+              </button>
+            </div>
+            <label className="analysis__field">
+              計價方式
+              <select
+                value={planId}
+                onChange={(event) => setChosen(event.target.value)}
+              >
+                {options.map(({ id, name, group }) => (
+                  <option key={id} value={id}>
+                    {group ? `${group} ${name}` : name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </section>
+        </>
+      }
+    >
+      <section className="panel" aria-label={`${what}比較`}>
+        <h3>{what}月份比較</h3>
+        {!valid ? (
+          <p className="field-error">請選擇兩個不晚於本月的月份。</p>
+        ) : failed ? (
+          <LoadError
+            what={what}
+            error={failed.error}
+            onRetry={() => usages.forEach((query) => void query.refetch())}
           />
-          比
-        </label>
-        <button
-          type="button"
-          disabled={!month}
-          onClick={() => setOther(shiftMonth(month, -1))}
-        >
-          上個月
-        </button>
-        <button
-          type="button"
-          disabled={!month}
-          onClick={() => setOther(shiftMonth(month, -12))}
-        >
-          去年同月
-        </button>
-        <label>
-          計價方式
-          <select
-            value={planId}
-            onChange={(event) => setChosen(event.target.value)}
+        ) : (
+          <KeepContent
+            loading={!first!.data || !second!.data}
+            placeholder={<LoadingBlock what={what} minHeight={120} />}
           >
-            {options.map(({ id, name, group }) => (
-              <option key={id} value={id}>
-                {group ? `${group} ${name}` : name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {!valid ? (
-        <p className="field-error">請選擇兩個不晚於本月的月份。</p>
-      ) : failed ? (
-        <LoadError
-          what={what}
-          error={failed.error}
-          onRetry={() => usages.forEach((query) => void query.refetch())}
-        />
-      ) : (
-        <KeepContent
-          loading={!first!.data || !second!.data}
-          placeholder={<LoadingBlock what={what} minHeight={120} />}
-        >
-          <table className="analysis__table" aria-label={`${what}月份比較`}>
-            <thead>
-              <tr>
-                <th>項目</th>
-                <th>{monthName(month)}</th>
-                <th>{monthName(other)}</th>
-                <th>相差</th>
-                <th>增減</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(
-                [
-                  [`用量（${unit}）`, 'amount', money],
-                  [`${what}合計（元）`, 'total', money],
-                  ['平均每度（元）', 'average', (v: number) => v.toFixed(2)],
-                ] as const
-              ).map(([label, key, text]) => {
-                const cell = (cost: typeof current) =>
-                  cost ? text(cost[key]) : '無資料';
-                const raw = current && base ? current[key] - base[key] : 0;
-                // 不到最小顯示單位的差距視為 0，避免出現 -0.00
-                const diff = Math.abs(raw) < 0.005 ? 0 : raw;
-                return (
-                  <tr key={key}>
-                    <td>{label}</td>
-                    <td>
-                      <strong>{cell(current)}</strong>
-                    </td>
-                    <td>{cell(base)}</td>
-                    <td>
-                      {current && base
-                        ? `${diff > 0 ? '+' : ''}${text(diff)}`
-                        : '—'}
-                    </td>
-                    <td>
-                      <ChangeText
-                        value={
-                          current && base
-                            ? change(current[key], base[key])
-                            : undefined
-                        }
-                      />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <p className="hint">
-            {meterId
-              ? `「${first!.data?.name}」不是計費表，金額是假設單獨計費的試算，基本費仍以整份契約計`
-              : `依計費表「${first!.data?.name ?? '未設定'}」計算`}
-            ；費率用當月的版本
-            {kind === 'electric' && '，契約容量用目前的設定'}。
-          </p>
-          {partial && (
-            <p className="analysis__warn">
-              本月還沒過完，兩個月的用量都只算 1 日到 {days}{' '}
-              日；基本費以整月計。
+            <table className="analysis__table" aria-label={`${what}月份比較`}>
+              <thead>
+                <tr>
+                  <th>項目</th>
+                  <th>{monthName(month)}</th>
+                  <th>{monthName(other)}</th>
+                  <th>相差</th>
+                  <th>增減</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(
+                  [
+                    [`用量（${unit}）`, 'amount', money],
+                    [`${what}合計（元）`, 'total', money],
+                    ['平均每度（元）', 'average', (v: number) => v.toFixed(2)],
+                  ] as const
+                ).map(([label, key, text]) => {
+                  const cell = (cost: typeof current) =>
+                    cost ? text(cost[key]) : '無資料';
+                  const raw = current && base ? current[key] - base[key] : 0;
+                  // 不到最小顯示單位的差距視為 0，避免出現 -0.00
+                  const diff = Math.abs(raw) < 0.005 ? 0 : raw;
+                  return (
+                    <tr key={key}>
+                      <td>{label}</td>
+                      <td>
+                        <strong>{cell(current)}</strong>
+                      </td>
+                      <td>{cell(base)}</td>
+                      <td>
+                        {current && base
+                          ? `${diff > 0 ? '+' : ''}${text(diff)}`
+                          : '—'}
+                      </td>
+                      <td>
+                        <ChangeText
+                          value={
+                            current && base
+                              ? change(current[key], base[key])
+                              : undefined
+                          }
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <p className="hint">
+              {meterId
+                ? `「${first!.data?.name}」不是計費表，金額是假設單獨計費的試算，基本費仍以整份契約計`
+                : `依計費表「${first!.data?.name ?? '未設定'}」計算`}
+              ；費率用當月的版本
+              {kind === 'electric' && '，契約容量用目前的設定'}。
             </p>
-          )}
-        </KeepContent>
-      )}
-    </section>
+            {partial && (
+              <p className="analysis__warn">
+                本月還沒過完，兩個月的用量都只算 1 日到 {days}{' '}
+                日；基本費以整月計。
+              </p>
+            )}
+          </KeepContent>
+        )}
+      </section>
+    </AnalysisSplit>
   );
 }

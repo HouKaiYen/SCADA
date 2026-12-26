@@ -1,0 +1,113 @@
+.analysis-split {
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-12);
+}
+.analysis-split .panel {
+  padding: var(--space-14);
+}
+/* 條件較多時在欄內捲動，右側的數據不跟著移動 */
+.analysis-split__side {
+  position: sticky;
+  top: calc(var(--header-height) + var(--space-12));
+  box-sizing: border-box;
+  display: grid;
+  gap: var(--space-12);
+  max-height: calc(100dvh - var(--header-height) - 80px);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.analysis-split__side > section {
+  display: grid;
+  gap: var(--space-6);
+}
+.analysis-split__side h3 {
+  margin: 0;
+  font-size: var(--font-size-1000);
+}
+.analysis-split__side :is(button, input, select) {
+  min-height: 34px;
+}
+.analysis-split__side :is(input[type='checkbox'], .month-grid button) {
+  min-height: 0;
+}
+.analysis-split__side .month-grid {
+  width: 100%;
+}
+.analysis-split__side select {
+  min-width: 0;
+  max-width: 100%;
+}
+.analysis-split__side .analysis__field {
+  display: grid;
+  gap: var(--space-2);
+}
+.analysis__field .date-field {
+  display: flex;
+}
+.analysis__field .date-field > input {
+  width: 100%;
+}
+.analysis-split__side .analysis__subjects {
+  display: grid;
+}
+.analysis-split__side p {
+  margin: 0;
+  font-size: var(--font-size-850);
+}
+.analysis-split__steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4);
+}
+.analysis-split__steps button {
+  padding: 0;
+}
+.analysis-split__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
+}
+/* 換月份時保留原本的內容，讀到新資料前變淡 */
+.analysis-split__main[aria-busy='true'] {
+  opacity: 0.5;
+}
+
+.analysis__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--space-12);
+  margin: 0;
+}
+.analysis__tiles > div {
+  padding: var(--space-10) var(--space-14);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-10);
+  background: var(--color-white);
+}
+.analysis__tiles dt,
+.analysis__tiles small {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-850);
+}
+.analysis__tiles dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.analysis__tiles small {
+  margin-left: var(--space-6);
+  font-weight: 400;
+}
+
+@media (max-width: 1000px) {
+  .analysis-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .analysis-split__side {
+    position: static;
+    max-height: none;
+  }
+}

@@ -36,8 +36,9 @@ export function SegmentPicker({
         from === segments[index]!.from && to === segments[index]!.to,
     );
   return (
-    <div className="ranges__segments">
-      <div className="analysis__row" role="group" aria-label="常用比較">
+    <section className="ranges__segments" aria-label="比較區間">
+      <h3>比較區間</h3>
+      <div className="ranges__presets" role="group" aria-label="常用比較">
         {presets(today).map((preset) => (
           <button
             key={preset.key}
@@ -65,29 +66,16 @@ export function SegmentPicker({
               style={{ background: seriesColor(index) }}
             />
             <strong>{name}</strong>
-            <DateField
-              aria-label={`${name}開始日期`}
-              value={segment.from}
-              max={today}
-              onChange={(value) => patch({ from: value })}
-            />
-            ～
-            <DateField
-              aria-label={`${name}結束日期`}
-              value={segment.to}
-              max={today}
-              onChange={(value) => patch({ to: value })}
-            />
             {problem ? (
               <span className="field-error" role="alert">
                 {problem}
               </span>
             ) : (
-              <span>{dayCount(segment)} 天</span>
+              <span>
+                {dayCount(segment)} 天{index === 0 && '，跟下面各段比'}
+              </span>
             )}
-            {index === 0 ? (
-              <small>主要區間，跟下面各段比</small>
-            ) : (
+            {index > 0 && (
               <RemoveButton
                 label={`移除${name}`}
                 onClick={() =>
@@ -95,11 +83,25 @@ export function SegmentPicker({
                 }
               />
             )}
+            <span className="ranges__dates">
+              <DateField
+                aria-label={`${name}開始日期`}
+                value={segment.from}
+                max={today}
+                onChange={(value) => patch({ from: value })}
+              />
+              ～
+              <DateField
+                aria-label={`${name}結束日期`}
+                value={segment.to}
+                max={today}
+                onChange={(value) => patch({ to: value })}
+              />
+            </span>
           </div>
         );
       })}
-      <div className="analysis__row">
-        加入比較：
+      <div className="ranges__presets" role="group" aria-label="加入比較">
         {(Object.keys(shiftNames) as Shift[]).map((shift) => (
           <button
             key={shift}
@@ -117,8 +119,8 @@ export function SegmentPicker({
         >
           ＋ 自選日期
         </button>
-        {full && <small>最多比較 {maxSegments} 段</small>}
       </div>
-    </div>
+      {full && <small>最多比較 {maxSegments} 段</small>}
+    </section>
   );
 }

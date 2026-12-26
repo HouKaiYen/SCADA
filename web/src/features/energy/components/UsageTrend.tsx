@@ -56,7 +56,7 @@ export function UsageTrend({
       </div>
       <TrendChart
         key={look}
-        height={300}
+        height={180}
         formatTime={(time) =>
           look === 'days'
             ? `第 ${Math.floor((time - origin) / day) + 1} 天`

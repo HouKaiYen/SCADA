@@ -59,6 +59,12 @@ const settings = {
     water: { revision: 0, equipmentIds: [] },
   },
 };
+/** 右側上方重點數字的內容 */
+const tile = (label: string) =>
+  screen
+    .getByText(label, { selector: 'dt' })
+    .nextElementSibling?.textContent.replace(/\s/g, ' ');
+
 function open(props: Partial<ComponentProps<typeof EnergyAnalysis>>) {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
@@ -211,6 +217,7 @@ describe('用量比較', () => {
       ...tariffReads(),
     );
     open({});
+    fireEvent.click(await screen.findByRole('button', { name: '電費' }));
     const costs = await screen.findByRole('table', { name: '電費月份比較' });
     // 26 日的 900 度還沒過完，不計入
     const amounts = within(within(costs).getByRole('row', { name: /用量/ }))
@@ -281,8 +288,8 @@ it('電價分析使用計費表本月用量與需量卸載的契約容量，缺�
   );
   open({ view: 'cost' });
   expect(await screen.findByText('總表')).toBeTruthy();
-  expect(screen.getByText(/契約容量 250 kW/)).toBeTruthy();
-  expect(screen.getByText(/最高需量 280 kW（12\/1 10:15）/)).toBeTruthy();
+  expect(tile('契約容量')).toBe('250 kW取自需量卸載');
+  expect(tile('最高需量')).toBe('280 kW12/1 10:15');
   expect(screen.getByText(/1 小時沒有保存的用量/)).toBeTruthy();
   expect(screen.getAllByRole('row')).toHaveLength(2);
   // 超出 30 kW：25 kW 按 2 倍、5 kW 按 3 倍
@@ -433,27 +440,42 @@ describe('查看其他月份', () => {
         maxDemand: empty ? null : { at, kw: 90 },
       });
     });
-  const month = () => screen.getByLabelText<HTMLInputElement>('月份');
-  const select = (value: string) =>
-    fireEvent.change(month(), { target: { value } });
+  const month = () =>
+    screen
+      .getByRole('button', { name: /^\d+ 年 \d+ 月$/, pressed: true })
+      .getAttribute('aria-label');
+  const select = (value: string) => {
+    const [year, order] = value.split('-').map(Number);
+    const shown = () =>
+      Number.parseInt(screen.getByText(/^\d{4} 年$/).textContent!);
+    while (shown() !== year)
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: shown() > year! ? '上一年' : '下一年',
+        }),
+      );
+    fireEvent.click(
+      screen.getByRole('button', { name: `${year} 年 ${order} 月` }),
+    );
+  };
 
   it('電費依選擇的月份以當月季節試算，可逐月切換並回到本月', async () => {
     const asked: (string | null)[] = [];
     server.use(subjects, ...tariffReads(), monthly('electric', asked));
     open({ view: 'cost' });
     expect(await screen.findByText('本月至今電費試算')).toBeTruthy();
-    expect(month().value).toBe('2026/12');
+    expect(month()).toBe('2026 年 12 月');
     expect(screen.getByRole('button', { name: '下個月' })).toHaveProperty(
       'disabled',
       true,
     );
-    expect(screen.getByText(/ · 非夏月$/)).toBeTruthy();
+    expect(tile('季節')).toBe('非夏月');
 
     select('2026-07');
     expect(await screen.findByText('2026 年 7 月電費試算')).toBeTruthy();
-    expect(screen.getByText(/最高需量 90 kW（7\/3 10:00）/)).toBeTruthy();
-    expect(screen.getByText(/ · 夏月$/)).toBeTruthy();
-    expect(screen.getByText(/250 kW（需量卸載目前的設定）/)).toBeTruthy();
+    expect(tile('最高需量')).toBe('90 kW7/3 10:00');
+    expect(tile('季節')).toBe('夏月');
+    expect(tile('契約容量')).toBe('250 kW需量卸載目前的設定');
     // 週五 10 時為高壓二段式尖峰，夏月每度 6.75 元
     const row = screen.getByRole('row', { name: /高壓電力/ });
     expect(within(row).getByText('675')).toBeTruthy();
@@ -461,9 +483,8 @@ describe('查看其他月份', () => {
     fireEvent.click(screen.getByRole('button', { name: '上個月' }));
     expect(await screen.findByText('2026 年 6 月電費試算')).toBeTruthy();
     select('2026-10');
-    expect(
-      await screen.findByText(/表燈與低壓非夏月、高壓以上夏月轉非夏月$/),
-    ).toBeTruthy();
+    expect(await screen.findByText('2026 年 10 月電費試算')).toBeTruthy();
+    expect(tile('季節')).toBe('表燈與低壓非夏月、高壓以上夏月轉非夏月');
     fireEvent.click(screen.getByRole('button', { name: '回到本月' }));
     expect(await screen.findByText('本月至今電費試算')).toBeTruthy();
     expect(asked).toEqual([null, '2026-07', '2026-06', '2026-10']);
@@ -476,7 +497,7 @@ describe('查看其他月份', () => {
     open({ view: 'cost' });
     await screen.findByText('本月至今電費試算');
     select('2026-07');
-    expect(month().value).toBe('2026/07');
+    expect(month()).toBe('2026 年 7 月');
     const table = screen.getByRole('region', { name: '各方案電費' });
     expect(within(table).getByText('本月至今電費試算')).toBeTruthy();
     expect(table.closest('[aria-busy="true"]')).toBeTruthy();
@@ -490,15 +511,18 @@ describe('查看其他月份', () => {
     server.use(subjects, ...tariffReads(), monthly('electric', asked));
     open({ view: 'cost' });
     await screen.findByText('本月至今電費試算');
-    select('2027-01');
-    fireEvent.blur(month());
-    expect(month().value).toBe('2026/12');
+    expect(screen.getByRole('button', { name: '下一年' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    expect(month()).toBe('2026 年 12 月');
     select('2025-09');
     expect(
       await screen.findByText('2025 年 9 月沒有保存的用量，無法試算。'),
     ).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.queryByText(/最高需量|0 度/)).toBeNull();
+    expect(tile('2025 年 9 月用電')).toBe('沒有用量');
     expect(asked).toEqual([null, '2025-09']);
   });
 
@@ -515,6 +539,6 @@ describe('查看其他月份', () => {
     await screen.findByText('本月至今水費試算');
     select('2026-07');
     expect(await screen.findByText('2026 年 7 月水費試算')).toBeTruthy();
-    expect(screen.getByText(/2026 年 7 月用水/)).toBeTruthy();
+    expect(tile('2026 年 7 月用水')).toBe('100 度（m³）');
   });
 });
