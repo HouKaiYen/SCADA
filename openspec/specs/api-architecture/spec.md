@@ -62,22 +62,13 @@ API 路徑 SHALL 只由資源名詞（集合用複數、kebab-case）與識別�
 - **WHEN** 操作員對可控制點位呼叫 `POST /api/points/{id}/commands`
 - **THEN** 授權、衝突、寫入與稽核行為與改名前相同
 
-### Requirement: 預覽以資源表示
-
-「檢查但不保存」的功能 SHALL 以 POST 建立預覽資源表示（路徑以 `-previews` 結尾），回傳檢查結果與錯誤清單，SHALL NOT 修改任何保存的資料、點位額度或稽核以外的狀態。預覽與實際保存 SHALL 使用相同的驗證規則。
-
-#### Scenario: 設備點位預覽
-
-- **WHEN** 工程人員呼叫 `POST /api/equipment/{id}/point-previews`，內容含位址衝突
-- **THEN** 回傳與儲存時相同的錯誤清單，資料庫中的設備點位不變
-
 ### Requirement: 兩段式匯入
 
 匯入 SHALL 先以 `POST` 建立匯入資源（狀態 `preview`），回傳匯入識別碼、每列檢查結果與錯誤列，不修改正式資料；再以 `PATCH` 將狀態改為 `applied` 套用。套用 SHALL 使用建立時檢查過的內容，正式資料在建立後已被他人修改時 SHALL 回 409 且不部分套用。未套用的匯入 SHALL 在 30 分鐘後失效，之後套用回 404。
 
 #### Scenario: 預覽後套用點位匯入
 
-- **WHEN** 工程人員 `POST /api/point-binding-imports` 上傳點表，確認結果後 `PATCH /api/point-binding-imports/{id}` 內容 `{"status": "applied"}`
+- **WHEN** 工程人員 `POST /api/equipment/point-table-imports` 上傳點表，確認結果後 `PATCH /api/equipment/point-table-imports/{id}` 內容 `{"status": "applied"}`
 - **THEN** 建立時正式點位不變；套用後點位依點表建立，回傳狀態 `applied`
 
 #### Scenario: 匯入已失效
@@ -93,3 +84,21 @@ API SHALL 依下列規則回傳狀態碼：建立成功 201（附 `Location`）�
 
 - **WHEN** 兩位工程人員以相同修訂號先後 `PUT /api/equipment/{id}/points`
 - **THEN** 第二個請求回 409，資料維持第一個請求的內容
+
+### Requirement: 同一份設定只有一個寫入入口
+
+點位的通訊位址、解碼、啟用與單點警報 SHALL 只由設備點位（`PUT /api/equipment/{id}/points`）、點表匯入、設備匯入與套用設定版本修改；多點警報 SHALL 只由警報群組修改。伺服器 SHALL NOT 提供繞過這些檢查的其他寫入 API。
+
+#### Scenario: 呼叫已移除的 API
+
+- **WHEN** 工程人員呼叫 `PATCH /api/points`、`PUT /api/points/{id}/binding`、`PUT /api/points/{id}/decoding` 或 `POST /api/alarm-rules`
+- **THEN** 伺服器回 404 或 405，點位與警報設定不變
+
+### Requirement: 檢查但不保存以預覽資源表示
+
+「檢查但不保存」的功能 SHALL 以 POST 建立預覽資源表示（路徑以 `-previews` 結尾），回傳檢查結果與錯誤清單，SHALL NOT 修改任何保存的資料、點位額度或稽核以外的狀態。預覽與實際保存 SHALL 使用相同的驗證規則。
+
+#### Scenario: 連動規則試算
+
+- **WHEN** 工程人員呼叫 `POST /api/control/interlocks/{id}/evaluation-previews`，內容含未接上輸入的節點
+- **THEN** 回傳與發布時相同的錯誤清單，規則的草稿與發布版本不變，也不送出控制
