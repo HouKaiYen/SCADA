@@ -79,13 +79,12 @@ export function RuleEditor({
     useState<Readonly<Record<string, NodeResult>>>();
   const [saved, setSaved] = useState('');
   const [rejected, setRejected] = useState<readonly GraphProblem[]>([]);
-  const { revision, name, setName, graph, setGraph, dirty, unsaved } =
-    useRuleDraft({
-      rule,
-      catalog,
-      readOnly,
-      onReplaced: () => setFormKey((key) => key + 1),
-    });
+  const { revision, name, setName, graph, setGraph, unsaved } = useRuleDraft({
+    rule,
+    catalog,
+    readOnly,
+    onReplaced: () => setFormKey((key) => key + 1),
+  });
 
   const problems = validate(
     graph,
@@ -244,8 +243,8 @@ export function RuleEditor({
             blocked={problems.length > 0}
             busy={busy}
             canToggle={canToggle}
-            status={dirty ? '未儲存' : saved}
-            onSave={(publish) => void save(publish)}
+            status={saved}
+            onSave={save}
             onEnabled={onEnabled}
             onDelete={onDelete}
           />

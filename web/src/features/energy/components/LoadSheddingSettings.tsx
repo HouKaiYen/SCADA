@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { loadEquipmentData } from '@/features/equipment';
 import { ConflictError, saveFailure } from '@/shared/api';
-import { LoadError, LoadingBlock, SegmentedTabs } from '@/shared/ui';
+import { LoadError, LoadingBlock, SegmentedTabs, PageSave } from '@/shared/ui';
 import {
   demandSettingsQuery,
   loadSwitchesQuery,
@@ -220,31 +220,21 @@ function Editor({
           ))}
         </ul>
       )}
-      <div className="energy__toolbar">
-        <button
-          type="button"
-          className="primary"
-          disabled={!dirty || saving || problems.length > 0}
-          onClick={() => void save()}
-        >
-          儲存需量卸載
-        </button>
-        <button
-          type="button"
-          disabled={!edited}
-          onClick={() => {
-            setConfig(undefined);
-            setNotice('');
-            setFailure('');
-          }}
-        >
-          還原
-        </button>
-        {failure && <p role="alert">{failure}</p>}
-        <output aria-live="polite">
-          {dirty ? '有未儲存的變更。' : notice}
-        </output>
-      </div>
+      <PageSave
+        dirty={dirty}
+        saving={saving}
+        blocked={
+          problems.length > 0 && `還有 ${problems.length} 個問題待處理。`
+        }
+        status={notice}
+        error={failure}
+        onSave={save}
+        onRevert={() => {
+          setConfig(undefined);
+          setNotice('');
+          setFailure('');
+        }}
+      />
     </section>
   );
 }

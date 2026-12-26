@@ -3,7 +3,7 @@ import {
   targetValid,
   type ControlTargetCatalog,
 } from '@/features/control-targets';
-import { confirmAction, SegmentedTabs } from '@/shared/ui';
+import { confirmAction, SegmentedTabs, PageSave } from '@/shared/ui';
 import type { Schedule } from '../api/schedule-api';
 import { useScheduleDraft } from '../hooks/use-schedule-draft';
 import {
@@ -63,7 +63,6 @@ export function ScheduleEditor({
     revision,
     name,
     draft,
-    dirty,
     unsaved,
     saved,
     setSaved,
@@ -193,28 +192,25 @@ export function ScheduleEditor({
         </div>
       )}
       <div className="rule-editor__actions">
-        <button
-          type="button"
-          disabled={busy || !editable || !unsaved}
-          onClick={() => void save(false)}
-        >
-          儲存草稿
-        </button>
-        <button
-          type="button"
-          className="primary"
-          disabled={
-            busy ||
-            !rights.publish ||
-            (unsaved && !editable) ||
-            problems.length > 0 ||
-            !name.trim() ||
-            (!unsaved && !schedule.hasDraft)
-          }
-          onClick={() => void save(true)}
-        >
-          發布
-        </button>
+        <PageSave
+          label="儲存草稿"
+          dirty={unsaved}
+          saving={busy}
+          blocked={!editable && '只有查看權限，不能修改。'}
+          status={saved}
+          error={error && '尚未儲存，請看排程下方的說明。'}
+          onSave={() => save(false)}
+          action={{
+            label: '發布',
+            disabled:
+              !rights.publish ||
+              (unsaved && !editable) ||
+              problems.length > 0 ||
+              !name.trim() ||
+              (!unsaved && !schedule.hasDraft),
+            onClick: () => void save(true),
+          }}
+        />
         {full && (
           <button
             type="button"
@@ -234,7 +230,6 @@ export function ScheduleEditor({
             刪除
           </button>
         )}
-        <output aria-live="polite">{dirty ? '未儲存' : saved}</output>
       </div>
     </section>
   );

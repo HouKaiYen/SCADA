@@ -1,3 +1,4 @@
+import { PageSave } from '@/shared/ui';
 import type { siteInfo } from '@/features/equipment';
 import type { VirtualButton } from '@/features/virtual-buttons';
 
@@ -98,14 +99,16 @@ export function VirtualButtonForm({
         </select>
       </label>
       <div className="virtual-buttons-admin__actions">
-        <button
-          type="button"
-          className="primary"
-          disabled={!draft.name.trim() || duplicate || busy}
-          onClick={onSave}
-        >
-          儲存
-        </button>
+        <PageSave
+          dirty
+          saving={busy}
+          blocked={
+            duplicate
+              ? '同一子系統已有同名按鍵'
+              : !draft.name.trim() && '請填寫按鍵名稱。'
+          }
+          onSave={onSave}
+        />
         <button type="button" onClick={onCancel}>
           取消
         </button>

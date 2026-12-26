@@ -1,4 +1,8 @@
+import { PageSave } from '@/shared/ui';
 import { MarkerSizeFields } from '@/features/graphics';
+
+/** 完整原因與重新讀取在編輯區，頁首只提醒沒有存成功。 */
+const saveProblem = '尚未儲存，請看圖控編輯的說明。';
 
 export function GraphicEditor({
   markerBaseSize,
@@ -66,16 +70,11 @@ export function GraphicEditor({
           </label>
           <small>套用到此子系統的所有頁面。</small>
         </fieldset>
-        <button className="primary" disabled={!dirty}>
-          儲存圖控
-        </button>
-        <output aria-live="polite">
-          {dirty
-            ? '有未儲存的變更。'
-            : saved
-              ? '已儲存，監控圖控重新載入後更新。'
-              : ''}
-        </output>
+        <PageSave
+          dirty={dirty}
+          status={saved ? '已儲存，監控圖控重新載入後更新。' : ''}
+          error={error && saveProblem}
+        />
         {error && (
           <p role="alert">
             {error}

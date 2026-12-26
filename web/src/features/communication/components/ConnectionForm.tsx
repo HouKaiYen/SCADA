@@ -1,3 +1,4 @@
+import { PageSave } from '@/shared/ui';
 import { useState, type ReactNode } from 'react';
 import './communication.css';
 import {
@@ -226,7 +227,7 @@ export function ConnectionForm({
       </details>
 
       <div className="connection-actions">
-        <button className="primary">{editing ? '儲存變更' : '新增連線'}</button>
+        <PageSave dirty />
         <button type="button" onClick={onCancel}>
           取消
         </button>

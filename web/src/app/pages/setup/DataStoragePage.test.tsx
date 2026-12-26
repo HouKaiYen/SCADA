@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { PageSaveBar, PageSaveProvider } from '@/shared/ui';
+import { answerConfirm } from '@/shared/test';
 import { DataStoragePage } from './DataStoragePage';
 
 beforeEach(() => {
@@ -30,7 +38,10 @@ function show() {
   });
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <DataStoragePage />
+      <PageSaveProvider>
+        <PageSaveBar />
+        <DataStoragePage />
+      </PageSaveProvider>
     </QueryClientProvider>,
   );
   return { sent };
@@ -61,7 +72,7 @@ it('延長期限直接儲存', async () => {
   const { sent } = show();
   await screen.findByLabelText('能源管理資料');
   type('能源管理資料', '10');
-  click('儲存期限');
+  click('儲存');
   await screen.findByText('期限已儲存');
   expect(sent[0]!.body).toEqual({
     revision: 4,
@@ -75,16 +86,15 @@ it('縮短期限先說明會刪除哪一天以前的讀值，確認後才儲存'
   const { sent } = show();
   await screen.findByLabelText('一般點位');
   type('一般點位', '1');
-  click('儲存期限');
-  expect(screen.getByRole('alert').textContent).toContain(
-    '一般點位 2025-12-26 以前的讀值會永久刪除',
-  );
+  click('儲存');
+  expect(
+    await screen.findByText(/一般點位 2025-12-26 以前的讀值會永久刪除/),
+  ).toBeTruthy();
+  await answerConfirm(false);
   expect(sent).toEqual([]);
-  click('取消');
-  expect(screen.queryByRole('alert')).toBeNull();
 
-  click('儲存期限');
-  click('永久刪除並儲存');
+  click('儲存');
+  await answerConfirm(true);
   await screen.findByText('期限已儲存');
   expect(sent[0]!.body).toMatchObject({ pointYears: 1, confirmRemoval: true });
 });
@@ -95,9 +105,32 @@ it('年數超出範圍時不能儲存', async () => {
   for (const years of ['0', '21', '1.5', '']) {
     type('一般點位', years);
     expect(
-      (screen.getByRole('button', { name: '儲存期限' }) as HTMLButtonElement)
+      (screen.getByRole('button', { name: '儲存' }) as HTMLButtonElement)
         .disabled,
     ).toBe(true);
   }
   expect(screen.getByText('請輸入 1 到 20 年的整數')).toBeTruthy();
+});
+
+it('同時改了期限與水電表週期，按一次儲存兩個都存', async () => {
+  const { sent } = show();
+  await screen.findByLabelText('能源管理資料');
+  type('能源管理資料', '10');
+  fireEvent.change(await screen.findByLabelText(/儲存週期/), {
+    target: { value: '120' },
+  });
+  click('儲存');
+  await waitFor(() => expect(sent).toHaveLength(2));
+  expect(sent.map(({ path }) => path.split('/').pop())).toEqual(
+    expect.arrayContaining(['history-retention', 'meter-sampling-defaults']),
+  );
+});
+
+it('還原放棄還沒儲存的期限', async () => {
+  const { sent } = show();
+  const field = await screen.findByLabelText<HTMLInputElement>('一般點位');
+  type('一般點位', '9');
+  click('還原');
+  expect(field.value).toBe('3');
+  expect(sent).toEqual([]);
 });

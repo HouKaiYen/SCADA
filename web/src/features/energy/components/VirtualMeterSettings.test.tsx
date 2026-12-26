@@ -59,7 +59,7 @@ async function rejectedWith(code: string, latest: SavedVirtualMeter) {
   fireEvent.change(screen.getByLabelText('虛擬電表名稱'), {
     target: { value: '動力' },
   });
-  fireEvent.click(screen.getByRole('button', { name: '儲存虛擬電表' }));
+  fireEvent.click(screen.getByRole('button', { name: '儲存' }));
   return screen.findByRole('alert');
 }
 const nameField = () => screen.getByLabelText<HTMLInputElement>('虛擬電表名稱');
@@ -80,8 +80,7 @@ it('名稱已被使用時保留輸入，可以修正後再存', async () => {
   expect(nameField().value).toBe('動力');
   await vi.waitFor(() =>
     expect(
-      screen.getByRole<HTMLButtonElement>('button', { name: '儲存虛擬電表' })
-        .disabled,
+      screen.getByRole<HTMLButtonElement>('button', { name: '儲存' }).disabled,
     ).toBe(false),
   );
 });

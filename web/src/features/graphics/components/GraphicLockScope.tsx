@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { PageSaveLock } from '@/shared/ui';
 import { EditLockNotice, useClaim } from '@/shared/edit-lock';
 import {
   graphicLock,
@@ -55,7 +56,9 @@ export function GraphicLockScope({
         </button>
       </EditLockNotice>
       <div className="edit-lock-scope" inert={state.status === 'blocked'}>
-        {children}
+        <PageSaveLock locked={state.status === 'blocked'}>
+          {children}
+        </PageSaveLock>
       </div>
     </>
   );

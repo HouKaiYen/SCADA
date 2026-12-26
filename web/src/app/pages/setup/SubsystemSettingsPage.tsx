@@ -7,6 +7,7 @@ import {
   FormErrors,
   LoadError,
   LoadingBlock,
+  PageSave,
 } from '@/shared/ui';
 import { loadEquipmentData } from '@/features/equipment';
 import {
@@ -239,14 +240,13 @@ function SubsystemSettingsForm({
           labelOf={(path) => describePath(path, draft, nameOf)}
         />
       </div>
-      <div className="wide site-settings-actions">
-        <button className="primary" disabled={save.isPending}>
-          {save.isPending ? '儲存中…' : '儲存案場配置'}
-        </button>
-        <output aria-live="polite">
-          {status || (dirty ? '有未儲存的變更。' : '')}
-        </output>
-      </div>
+      <PageSave
+        dirty={dirty}
+        saving={save.isPending}
+        status={status}
+        error={dirty ? status : ''}
+        onSave={() => submit()}
+      />
       {layouts.length > 0 && (
         <RemoveLayoutsDialog
           places={layouts}

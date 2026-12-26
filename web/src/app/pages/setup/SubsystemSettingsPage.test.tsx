@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { createQueryClient } from '@/shared/api';
+import { PageSaveBar, PageSaveProvider } from '@/shared/ui';
 import { SubsystemSettingsPage } from './SubsystemSettingsPage';
 
 const server = setupServer();
@@ -63,13 +64,19 @@ it('會刪除版面時先列出子系統與頁面；取消不儲存，確認後�
   );
   render(
     <QueryClientProvider client={createQueryClient()}>
-      <SubsystemSettingsPage
-        equipmentHref={(id) => id}
-        onOpenEquipment={() => undefined}
-      />
+      <PageSaveProvider>
+        <PageSaveBar />
+        <SubsystemSettingsPage
+          equipmentHref={(id) => id}
+          onOpenEquipment={() => undefined}
+        />
+      </PageSaveProvider>
     </QueryClientProvider>,
   );
-  const save = await screen.findByRole('button', { name: '儲存案場配置' });
+  fireEvent.change(await screen.findByDisplayValue('3F'), {
+    target: { value: '3 樓' },
+  });
+  const save = screen.getByRole('button', { name: '儲存' });
 
   fireEvent.click(save);
   expect(await screen.findByText('照明／3F')).toBeTruthy();

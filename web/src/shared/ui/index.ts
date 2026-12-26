@@ -11,6 +11,12 @@ export { Dialog, DialogClose } from './Dialog';
 export { EquipmentIcon, isEquipmentAlarmState } from './EquipmentIcon';
 export { KeepContent } from './KeepContent';
 export { PageBarPortal, PageBarSlotContext } from './PageBarSlot';
+export {
+  PageSave,
+  PageSaveBar,
+  PageSaveLock,
+  PageSaveProvider,
+} from './PageSave';
 export { PageTabs } from './PageTabs';
 export { PointStatusBadge } from './PointStatusBadge';
 export { RemoveButton } from './RemoveButton';

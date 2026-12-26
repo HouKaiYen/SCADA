@@ -1,4 +1,4 @@
-import { confirmAction } from '@/shared/ui';
+import { confirmAction, PageSave } from '@/shared/ui';
 import { hasUnpublished, type AutomationRule } from '../model/rule';
 
 /** 儲存草稿、發布、啟停與刪除。 */
@@ -22,29 +22,26 @@ export function RuleEditorActions({
   busy: boolean;
   canToggle: boolean;
   status: string;
-  onSave: (publish: boolean) => void;
+  onSave: (publish: boolean) => unknown;
   onEnabled: (enabled: boolean) => void;
   onDelete: () => void;
 }) {
   return (
     <div className="rule-editor__actions">
-      <button
-        type="button"
-        disabled={!unsaved || busy || !name.trim()}
-        onClick={() => onSave(false)}
-      >
-        儲存草稿
-      </button>
-      <button
-        type="button"
-        className="primary"
-        disabled={
-          blocked || busy || !name.trim() || (!unsaved && !hasUnpublished(rule))
-        }
-        onClick={() => onSave(true)}
-      >
-        發布
-      </button>
+      <PageSave
+        label="儲存草稿"
+        dirty={unsaved}
+        saving={busy}
+        blocked={!name.trim() && '請填寫規則名稱。'}
+        status={status}
+        onSave={() => onSave(false)}
+        action={{
+          label: '發布',
+          disabled:
+            blocked || !name.trim() || (!unsaved && !hasUnpublished(rule)),
+          onClick: () => onSave(true),
+        }}
+      />
       {rule.published && canToggle && (
         <label>
           <input
@@ -73,7 +70,6 @@ export function RuleEditorActions({
       >
         刪除
       </button>
-      <output aria-live="polite">{status}</output>
     </div>
   );
 }

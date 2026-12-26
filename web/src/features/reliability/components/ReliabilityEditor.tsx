@@ -6,7 +6,7 @@ import {
   siteInfo,
 } from '@/features/equipment';
 import { orderedSubsystems } from '@/features/subsystems';
-import { LoadError, LoadingBlock } from '@/shared/ui';
+import { LoadError, LoadingBlock, PageSave } from '@/shared/ui';
 import {
   bindingErrors,
   hasSignal,
@@ -270,14 +270,12 @@ function ReliabilityForm({ saved }: { saved: ReliabilityBindings }) {
           </tbody>
         </table>
       </div>
-      <div className="reliability__actions">
-        <button className="primary" disabled={!dirty || save.isPending}>
-          {save.isPending ? '儲存中…' : '儲存可靠度設定'}
-        </button>
-        <output aria-live="polite">
-          {status || (dirty ? '有未儲存的變更。' : '')}
-        </output>
-      </div>
+      <PageSave
+        dirty={dirty}
+        saving={save.isPending}
+        status={status}
+        error={dirty ? status : ''}
+      />
     </form>
   );
 }

@@ -219,7 +219,7 @@ describe('可靠度分析', () => {
         target: { value: JSON.stringify(['b-trip', '1']) },
       },
     );
-    fireEvent.click(screen.getByRole('button', { name: '儲存可靠度設定' }));
+    fireEvent.click(screen.getByRole('button', { name: '儲存' }));
     await screen.findByText(/已儲存/);
     expect(requests).toEqual([
       'PUT /api/reliability/equipment/b/binding',
@@ -240,9 +240,9 @@ describe('可靠度分析', () => {
       name: '主機一',
     });
     fireEvent.click(box);
-    fireEvent.click(screen.getByRole('button', { name: '儲存可靠度設定' }));
+    fireEvent.click(screen.getByRole('button', { name: '儲存' }));
     await waitFor(() =>
-      expect(screen.getByRole('status').textContent).toContain('儲存失敗'),
+      expect(screen.getByRole('alert').textContent).toContain('儲存失敗'),
     );
     expect(box.checked).toBe(false);
   });

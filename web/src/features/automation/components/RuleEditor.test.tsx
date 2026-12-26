@@ -46,7 +46,7 @@ describe('RuleEditor 與伺服器內容同步', () => {
     fireEvent.change(name(), { target: { value: '我改的' } });
     rerender(editor(rule({ revision: 2, name: '別人改的' })));
     expect(name().value).toBe('我改的');
-    expect(screen.getByText('未儲存')).toBeTruthy();
+    expect(screen.getByText('有未儲存的變更。')).toBeTruthy();
   });
 
   it('可切換節點檢視；唯讀時沒有試算與操作按鈕', () => {

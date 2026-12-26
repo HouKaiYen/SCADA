@@ -12,7 +12,7 @@ import {
   useSourceDraft,
   type VideoSource,
 } from '@/features/cameras';
-import { LoadError, LoadingBlock } from '@/shared/ui';
+import { LoadError, LoadingBlock, PageSave } from '@/shared/ui';
 import {
   camerasOf,
   elevatorCamerasQuery,
@@ -151,12 +151,12 @@ function CameraEditor({
               onChange={(next) => update(selected.id, next)}
             />
           )}
-          <button className="primary" disabled={!dirty || saving}>
-            儲存圖控
-          </button>
-          <output aria-live="polite">
-            {status || (dirty ? '有未儲存的變更。' : '')}
-          </output>
+          <PageSave
+            dirty={dirty}
+            saving={saving}
+            status={status}
+            error={dirty ? status : ''}
+          />
         </form>
       </div>
     </div>

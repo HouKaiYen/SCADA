@@ -111,7 +111,7 @@ export function TariffSection({
               subjects={subjects}
               engineering={engineering}
             />
-            {engineering && <SaveTariff label="儲存電價設定" tariff={tariff} />}
+            {engineering && <SaveTariff tariff={tariff} />}
             {contractKw === undefined && (
               <p className="analysis__warn">
                 沒有契約容量，依容量計收的基本電費與超約附加未計入，無法比較哪個方案最省。

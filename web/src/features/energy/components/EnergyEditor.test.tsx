@@ -136,7 +136,7 @@ it('用箭頭或拖曳調整卡片順序並儲存', async () => {
       .getAllByRole('button', { name: /往前移$/ })
       .map((button) => button.getAttribute('aria-label'));
   const save = () =>
-    screen.getByRole<HTMLButtonElement>('button', { name: '儲存圖控' });
+    screen.getByRole<HTMLButtonElement>('button', { name: '儲存' });
 
   fireEvent.click(
     await screen.findByRole('button', { name: '支線水表往前移' }),

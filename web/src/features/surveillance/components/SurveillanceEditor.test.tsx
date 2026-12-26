@@ -74,7 +74,7 @@ async function open() {
 const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const save = () =>
-  fireEvent.click(screen.getByRole('button', { name: '儲存圖控' }));
+  fireEvent.click(screen.getByRole('button', { name: '儲存' }));
 
 it('沒有重新輸入密碼時沿用，清除時送出空白', async () => {
   await open();

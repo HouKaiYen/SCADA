@@ -7,7 +7,7 @@ import {
   AutoJumpSwitch,
 } from '@/features/alarms';
 import { loginUrl } from '@/shared/api';
-import { PageBarSlotContext } from '@/shared/ui';
+import { PageBarSlotContext, PageSaveBar, PageSaveProvider } from '@/shared/ui';
 import { MonitoringNavigation } from './MonitoringNavigation';
 import { showsAlarmNotice } from './alarm-notice-pages';
 
@@ -95,126 +95,132 @@ export function WorkspaceLayout({
   }, []);
 
   return (
-    <div className={shellClassName}>
-      <header className="workspace-header" ref={header}>
-        <div className="topbar">
-          <Link className="brand" to="/">
-            SCADA
-          </Link>
-          <nav className="workspace-nav" aria-label="工作區導覽">
-            <Link to="/monitoring" aria-current={overview ? 'page' : undefined}>
-              監控總覽
+    <PageSaveProvider>
+      <div className={shellClassName}>
+        <header className="workspace-header" ref={header}>
+          <div className="topbar">
+            <Link className="brand" to="/">
+              SCADA
             </Link>
-            <Link
-              to="/icons"
-              aria-current={path === '/icons' ? 'page' : undefined}
-            >
-              設備與狀態圖例
-            </Link>
-            {canEngineer && (
+            <nav className="workspace-nav" aria-label="工作區導覽">
               <Link
-                to="/engineering"
-                aria-current={
-                  engineering &&
-                  path !== '/engineering/license' &&
-                  path !== '/engineering/versions' &&
-                  path !== '/engineering/device-files'
-                    ? 'page'
-                    : undefined
-                }
+                to="/monitoring"
+                aria-current={overview ? 'page' : undefined}
               >
-                工程工作區
+                監控總覽
               </Link>
+              <Link
+                to="/icons"
+                aria-current={path === '/icons' ? 'page' : undefined}
+              >
+                設備與狀態圖例
+              </Link>
+              {canEngineer && (
+                <Link
+                  to="/engineering"
+                  aria-current={
+                    engineering &&
+                    path !== '/engineering/license' &&
+                    path !== '/engineering/versions' &&
+                    path !== '/engineering/device-files'
+                      ? 'page'
+                      : undefined
+                  }
+                >
+                  工程工作區
+                </Link>
+              )}
+              {canEngineer && (
+                <Link
+                  to="/engineering/device-files"
+                  aria-current={
+                    path === '/engineering/device-files' ? 'page' : undefined
+                  }
+                >
+                  設定檔編輯器
+                </Link>
+              )}
+              {canEngineer && (
+                <Link
+                  to="/engineering/versions"
+                  aria-current={
+                    path === '/engineering/versions' ? 'page' : undefined
+                  }
+                >
+                  設定存檔與還原
+                </Link>
+              )}
+              {canEngineer && (
+                <Link
+                  to="/engineering/license"
+                  aria-current={
+                    path === '/engineering/license' ? 'page' : undefined
+                  }
+                >
+                  軟體授權
+                </Link>
+              )}
+            </nav>
+            {showsAlarmNotice(path) && <AlarmBell />}
+            <span className="topbar-site">
+              {siteName && `${siteName} · `}
+              {engineering ? '工程區' : '監控區'}
+            </span>
+            <span className="topbar-user">{user}</span>
+            {visitor ? (
+              <Link to={loginUrl(location)}>登入</Link>
+            ) : (
+              <>
+                <Link
+                  to={`/change-password?redirect=${encodeURIComponent(location.pathname + location.search)}`}
+                >
+                  換密碼
+                </Link>
+                <button onClick={onLogout}>登出</button>
+              </>
             )}
-            {canEngineer && (
-              <Link
-                to="/engineering/device-files"
-                aria-current={
-                  path === '/engineering/device-files' ? 'page' : undefined
-                }
-              >
-                設定檔編輯器
-              </Link>
-            )}
-            {canEngineer && (
-              <Link
-                to="/engineering/versions"
-                aria-current={
-                  path === '/engineering/versions' ? 'page' : undefined
-                }
-              >
-                設定存檔與還原
-              </Link>
-            )}
-            {canEngineer && (
-              <Link
-                to="/engineering/license"
-                aria-current={
-                  path === '/engineering/license' ? 'page' : undefined
-                }
-              >
-                軟體授權
-              </Link>
-            )}
-          </nav>
-          {showsAlarmNotice(path) && <AlarmBell />}
-          <span className="topbar-site">
-            {siteName && `${siteName} · `}
-            {engineering ? '工程區' : '監控區'}
-          </span>
-          <span className="topbar-user">{user}</span>
-          {visitor ? (
-            <Link to={loginUrl(location)}>登入</Link>
-          ) : (
-            <>
-              <Link
-                to={`/change-password?redirect=${encodeURIComponent(location.pathname + location.search)}`}
-              >
-                換密碼
-              </Link>
-              <button onClick={onLogout}>登出</button>
-            </>
-          )}
-        </div>
-        <nav className="page-bar" aria-label="目前位置">
-          <ol>
-            {crumbs.map((crumb, index) => {
-              const last = index === crumbs.length - 1;
-              return (
-                <li key={`${crumb.label}-${index}`}>
-                  {last ? (
-                    <h1 aria-current="page">{crumb.label}</h1>
-                  ) : crumb.href ? (
-                    <Link to={crumb.href}>{crumb.label}</Link>
-                  ) : (
-                    <span>{crumb.label}</span>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-          {fromAlarm && (
-            <Link className="page-bar__back" to="/monitoring">
-              ← 返回監控總覽
-            </Link>
-          )}
-          <div className="page-bar__extra" ref={setPageBarSlot} />
-          {/* 放在這一列的空位，出現與消失都不推動內容 */}
-          <div className="page-bar__notices">
-            {status}
-            {monitoring && <AlarmStateNotice />}
           </div>
-          {/* 監控區每一頁常駐 */}
-          {monitoring && <AutoJumpSwitch onOverview={overview} />}
-        </nav>
-        {showMonitoringBar && <MonitoringNavigation path={path} />}
-      </header>
-      {showsAlarmNotice(path) && <AlarmMonitor />}
-      <main className="content">
-        <PageBarSlotContext.Provider value={pageBarSlot}>
-          {children}
-        </PageBarSlotContext.Provider>
-      </main>
-    </div>
+          <nav className="page-bar" aria-label="目前位置">
+            <ol>
+              {crumbs.map((crumb, index) => {
+                const last = index === crumbs.length - 1;
+                return (
+                  <li key={`${crumb.label}-${index}`}>
+                    {last ? (
+                      <h1 aria-current="page">{crumb.label}</h1>
+                    ) : crumb.href ? (
+                      <Link to={crumb.href}>{crumb.label}</Link>
+                    ) : (
+                      <span>{crumb.label}</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+            {fromAlarm && (
+              <Link className="page-bar__back" to="/monitoring">
+                ← 返回監控總覽
+              </Link>
+            )}
+            <div className="page-bar__extra" ref={setPageBarSlot} />
+            {/* 放在這一列的空位，出現與消失都不推動內容 */}
+            <div className="page-bar__notices">
+              {status}
+              {monitoring && <AlarmStateNotice />}
+            </div>
+            <PageSaveBar />
+            {/* 監控區每一頁常駐 */}
+            {monitoring && <AutoJumpSwitch onOverview={overview} />}
+          </nav>
+          {showMonitoringBar && <MonitoringNavigation path={path} />}
+        </header>
+        {showsAlarmNotice(path) && <AlarmMonitor />}
+        <main className="content">
+          <PageBarSlotContext.Provider value={pageBarSlot}>
+            {children}
+          </PageBarSlotContext.Provider>
+        </main>
+      </div>
+    </PageSaveProvider>
   );
 }

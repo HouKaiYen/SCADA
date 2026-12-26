@@ -4,7 +4,7 @@ import type { FloorPlanImage } from '@/shared/floor-plan';
 import { liveReadings, loadEquipmentData } from '@/features/equipment';
 import type { SitePage } from '@/features/site';
 import { useHistory } from '@/shared/lib';
-import { confirmAction } from '@/shared/ui';
+import { confirmAction, PageSave } from '@/shared/ui';
 import {
   defaultLights,
   groupLights,
@@ -261,18 +261,12 @@ export function LightingEditor({
               恢復本頁預設
             </button>
           )}
-          <button className="primary" disabled={!dirty}>
-            儲存圖控
-          </button>
         </div>
-        <output aria-live="polite">
-          {dirty
-            ? '有未儲存的變更。'
-            : saved
-              ? '已儲存，監控圖控重新載入後更新。'
-              : ''}
-        </output>
-        {saveError && <p role="alert">{saveError}</p>}
+        <PageSave
+          dirty={dirty}
+          status={saved ? '已儲存，監控圖控重新載入後更新。' : ''}
+          error={saveError}
+        />
       </form>
     </div>
   );

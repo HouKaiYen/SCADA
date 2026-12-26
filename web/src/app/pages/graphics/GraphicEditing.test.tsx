@@ -118,7 +118,7 @@ async function open() {
 
 const labels = () =>
   screen.getByRole('checkbox', { name: '在標記下方顯示設備名稱' });
-const save = () => screen.getByRole('button', { name: '儲存圖控' });
+const save = () => screen.getByRole('button', { name: '儲存' });
 
 it('修改後可儲存並顯示已儲存', async () => {
   await open();
@@ -144,7 +144,7 @@ it('儲存失敗顯示原因，可重新讀取', async () => {
   fireEvent.click(labels());
   fireEvent.click(save());
 
-  await screen.findByRole('alert');
+  await screen.findByText('尚未儲存，請看圖控編輯的說明。');
   fireEvent.click(screen.getByRole('button', { name: '重新讀取' }));
 
   await vi.waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
@@ -170,7 +170,7 @@ it('放棄變更切換頁面後，不留下上一頁的儲存錯誤', async () =
   await open();
   fireEvent.click(labels());
   fireEvent.click(save());
-  await screen.findByRole('alert');
+  await screen.findByText('尚未儲存，請看圖控編輯的說明。');
 
   fireEvent.click(screen.getByRole('button', { name: /2F/ }));
   await answerConfirm(true);

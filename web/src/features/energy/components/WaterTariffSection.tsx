@@ -92,7 +92,7 @@ export function WaterTariffSection({
                     ))}
                   </select>
                 </label>
-                <SaveTariff label="儲存水費設定" tariff={tariff} />
+                <SaveTariff tariff={tariff} />
               </>
             )}
             <UsageNotes tariff={tariff} />

@@ -1,3 +1,4 @@
+import { PageSave } from '@/shared/ui';
 import { useState } from 'react';
 import { subsystems } from '@/features/subsystems';
 import { problemText } from '../api/use-sync-status';
@@ -200,27 +201,23 @@ export function PointRecordingSection({
                 個；全選會包含全部符合的點位。
               </p>
             )}
-            <div className="sampling-panel__actions">
-              <button
-                type="button"
-                className="primary"
-                disabled={changed.length === 0 || drafts.invalid}
-                onClick={drafts.save}
-              >
-                儲存{changed.length > 0 && ` ${changed.length} 個點位`}
-              </button>
-              {changed.length > 0 && (
-                <button type="button" onClick={drafts.cancel}>
-                  取消變更
-                </button>
-              )}
-              {unlisted > 0 && (
-                <span className="hint">
-                  其中 {unlisted} 個不在目前清單中，也會一起儲存。
-                </span>
-              )}
-              {drafts.notice && <output>{drafts.notice}</output>}
-            </div>
+            {changed.length > 0 && (
+              <p className="hint">
+                已變更 {changed.length} 個點位
+                {unlisted > 0 && `，其中 ${unlisted} 個不在目前清單中`}
+                ，按右上角「儲存」一起存。
+              </p>
+            )}
+            <PageSave
+              dirty={changed.length > 0}
+              blocked={drafts.invalid && '有點位的記錄設定不正確。'}
+              status={drafts.notice}
+              error={
+                problems.length > 0 ? '有點位沒有存成功，請看清單下方。' : ''
+              }
+              onSave={drafts.save}
+              onRevert={drafts.cancel}
+            />
             {problems.length > 0 && (
               <p className="history-fields__error" role="alert">
                 伺服器不接受，設定未儲存：

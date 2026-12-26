@@ -1,3 +1,4 @@
+import { PageSave } from '@/shared/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { saveSiteName, siteQuery } from '@/features/site';
@@ -15,7 +16,8 @@ export function SiteBasicsSection({ name: saved }: { name: string }) {
         (site) => site && { ...site, name: value },
       ),
   });
-  const submit = () => save.mutate(name.trim());
+  // 失敗原因顯示在頁首的儲存列
+  const submit = () => save.mutateAsync(name.trim()).catch(() => undefined);
   return (
     <section className="wide panel site-basics">
       <h2>案場名稱</h2>
@@ -34,16 +36,17 @@ export function SiteBasicsSection({ name: saved }: { name: string }) {
               if (event.key !== 'Enter' || event.nativeEvent.isComposing)
                 return;
               event.preventDefault();
-              submit();
+              void submit();
             }}
           />
         </label>
-        <button type="button" disabled={save.isPending} onClick={submit}>
-          儲存名稱
-        </button>
-        <output aria-live="polite">
-          {save.isSuccess ? '名稱已儲存' : (save.error?.message ?? '')}
-        </output>
+        <PageSave
+          dirty={name.trim() !== saved}
+          saving={save.isPending}
+          status={save.isSuccess ? '名稱已儲存' : ''}
+          error={save.error?.message}
+          onSave={submit}
+        />
       </div>
     </section>
   );

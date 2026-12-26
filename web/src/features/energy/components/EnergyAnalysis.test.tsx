@@ -341,7 +341,7 @@ it('工程區儲存水表口徑', async () => {
     target: { value: '75' },
   });
   expect(screen.getByText('有未儲存的變更。')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: '儲存水費設定' }));
+  fireEvent.click(screen.getByRole('button', { name: '儲存' }));
   await waitFor(() =>
     expect(puts[0]?.body).toEqual({
       revision: 3,

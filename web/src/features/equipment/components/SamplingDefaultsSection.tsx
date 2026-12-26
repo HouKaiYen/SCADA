@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ConflictError, saveFailure } from '@/shared/api';
-import { LoadError, LoadingBlock } from '@/shared/ui';
+import { LoadError, LoadingBlock, PageSave } from '@/shared/ui';
 import type { Point } from '../model/equipment';
 import {
   changeProblem,
@@ -145,31 +145,19 @@ function Editor({
               : '。'}
           </p>
         )}
-        <div className="sampling-panel__actions">
-          <button
-            type="button"
-            className="primary"
-            disabled={!valid || !dirty || saving}
-            onClick={() => void save()}
-          >
-            儲存預設
-          </button>
-          <button
-            type="button"
-            disabled={!dirty}
-            onClick={() => {
-              setEdited({});
-              setNotice('');
-              setProblem('');
-            }}
-          >
-            還原
-          </button>
-          {problem && <p role="alert">{problem}</p>}
-          <output aria-live="polite">
-            {dirty ? '有未儲存的變更。' : notice}
-          </output>
-        </div>
+        <PageSave
+          dirty={dirty}
+          saving={saving}
+          blocked={!valid && '水電表的儲存週期或門檻不正確。'}
+          status={notice}
+          error={problem}
+          onSave={save}
+          onRevert={() => {
+            setEdited({});
+            setNotice('');
+            setProblem('');
+          }}
+        />
       </div>
     </section>
   );

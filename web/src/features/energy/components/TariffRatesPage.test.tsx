@@ -92,7 +92,7 @@ it('新增版本帶入目前單價，只改有變的部分', async () => {
     target: { value: '2027-01-01' },
   });
   fireEvent.change(peak, { target: { value: '7.5' } });
-  fireEvent.click(within(high).getByRole('button', { name: '儲存版本' }));
+  fireEvent.click(within(high).getByRole('button', { name: '儲存' }));
   await waitFor(() => expect(sent).toHaveLength(1));
   expect(sent[0].body).toEqual({
     revision: 3,
@@ -111,7 +111,7 @@ it('欄位錯誤一次列出全部，不送出', async () => {
   fireEvent.change(within(high).getByLabelText('離峰 非夏月'), {
     target: { value: '' },
   });
-  fireEvent.click(within(high).getByRole('button', { name: '儲存版本' }));
+  fireEvent.click(within(high).getByRole('button', { name: '儲存' }));
   const alert = within(high).getByRole('alert').textContent;
   expect(alert).toContain('請填寫生效日期');
   expect(alert).toContain('尖峰 夏月：單價不可為負');
@@ -141,7 +141,7 @@ it('伺服器的驗證訊息以欄位名稱列出', async () => {
   fireEvent.click(
     within(high).getByRole('button', { name: '修改 2099/01/01 版本' }),
   );
-  fireEvent.click(within(high).getByRole('button', { name: '儲存版本' }));
+  fireEvent.click(within(high).getByRole('button', { name: '儲存' }));
   await waitFor(() =>
     expect(within(high).getByRole('alert').textContent).toContain(
       '離峰 夏月：單價須小於一億且最多 4 位小數',
@@ -198,7 +198,7 @@ it('右側只顯示左側選取的方案；編輯中換方案先詢問', async (
   const low = screen.getByRole('button', { name: '低壓電力 非時間電價' });
   fireEvent.click(low);
   await answerConfirm(false);
-  expect(within(high).getByRole('button', { name: '儲存版本' })).toBeTruthy();
+  expect(within(high).getByRole('button', { name: '儲存' })).toBeTruthy();
 
   fireEvent.click(low);
   await answerConfirm(true);
@@ -206,5 +206,5 @@ it('右側只顯示左側選取的方案；編輯中換方案先詢問', async (
     await screen.findByRole('region', { name: '低壓電力 非時間電價' }),
   ).toBeTruthy();
   expect(low.getAttribute('aria-pressed')).toBe('true');
-  expect(screen.queryByRole('button', { name: '儲存版本' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '儲存' })).toBeNull();
 });

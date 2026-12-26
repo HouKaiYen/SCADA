@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { allMessages, ConflictError } from '@/shared/api';
-import { LoadError, LoadingBlock } from '@/shared/ui';
+import { LoadError, LoadingBlock, PageSave } from '@/shared/ui';
 import type { SitePage } from '@/features/site';
 import {
   pointBoardKey,
@@ -177,17 +177,13 @@ function BoardDraft({
           >
             整頁自動排版
           </button>
-          <button
-            type="button"
-            className="primary"
-            disabled={!dirty || saving}
-            onClick={() => void save()}
-          >
-            儲存圖控
-          </button>
-          <output aria-live="polite">
-            {dirty ? '有未儲存的變更。' : status}
-          </output>
+          <PageSave
+            dirty={dirty}
+            saving={saving}
+            status={status}
+            error={failure && '尚未儲存，請看編輯區的說明。'}
+            onSave={save}
+          />
         </div>
         {failure && (
           <div className="data-feedback data-feedback--error" role="alert">

@@ -1,0 +1,35 @@
+.page-save {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-8);
+  max-width: 100%;
+  margin-left: auto;
+}
+.page-save button {
+  flex: none;
+  min-height: 32px;
+  margin: 0;
+  padding: 0 var(--space-12);
+}
+/* 文字改為「儲存中…」時寬度不變 */
+.page-save .primary {
+  min-width: 84px;
+}
+.page-save__status,
+.page-save__error {
+  overflow: hidden;
+  min-width: 0;
+  max-width: 22em;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-880);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.page-save__error {
+  color: var(--color-alarm);
+}
+.page-save__submit {
+  display: none;
+}

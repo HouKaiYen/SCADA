@@ -1,3 +1,4 @@
+import { PageSave } from '@/shared/ui';
 import { useState, type FormEvent } from 'react';
 import { allMessages, ValidationError, saveFailure } from '@/shared/api';
 import { DateField } from '@/shared/date-fields';
@@ -141,9 +142,7 @@ export function RateVersionForm({
         </ul>
       )}
       <div className="rates__actions">
-        <button type="submit" className="primary" disabled={saving}>
-          儲存版本
-        </button>
+        <PageSave dirty saving={saving} />
         <button type="button" onClick={close}>
           取消
         </button>

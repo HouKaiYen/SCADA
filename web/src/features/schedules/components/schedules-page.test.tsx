@@ -140,9 +140,11 @@ describe('排程頁', () => {
     await screen.findByRole('button', { name: '儲存草稿' });
     fireEvent.change(time(), { target: { value: '17:30' } });
     fireEvent.click(button('儲存草稿'));
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      '其他人已修改或刪除這筆排程，已重新讀取最新內容。',
-    );
+    expect(
+      await screen.findByText(
+        '其他人已修改或刪除這筆排程，已重新讀取最新內容。',
+      ),
+    ).toBeTruthy();
     await waitFor(() => expect(time().value).toBe('19:00'));
     expect(sent).toMatchObject({ revision: 2 });
   });
@@ -158,9 +160,7 @@ describe('排程頁', () => {
     await screen.findByRole('button', { name: '儲存草稿' });
     fireEvent.change(time(), { target: { value: '17:30' } });
     fireEvent.click(button('儲存草稿'));
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      '時間列重複：17:30',
-    );
+    expect(await screen.findByText('時間列重複：17:30')).toBeTruthy();
     expect(time().value).toBe('17:30');
   });
 
@@ -306,7 +306,7 @@ describe('排程頁', () => {
     expect((screen.getByLabelText('日期') as HTMLInputElement).value).toMatch(
       /^\d{4}\/\d{2}\/\d{2}$/,
     );
-    expect(screen.getByText('未儲存')).toBeTruthy();
+    expect(screen.getByText('有未儲存的變更。')).toBeTruthy();
   });
 
   it('假日例外可新增與移除，重複日期不能再加', async () => {

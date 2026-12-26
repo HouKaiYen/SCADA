@@ -1,3 +1,4 @@
+import { confirmAction, PageSave } from '@/shared/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type KeyboardEvent } from 'react';
 import {
@@ -47,6 +48,11 @@ export function HistoryRetentionSection() {
   );
 }
 
+const yearsOf = ({ pointYears, energyYears }: HistoryRetention): Years => ({
+  pointYears: String(pointYears),
+  energyYears: String(energyYears),
+});
+
 const isYears = (text: string) =>
   /^\d+$/.test(text) && Number(text) >= 1 && Number(text) <= 20;
 
@@ -71,11 +77,7 @@ function RetentionRow({
   onSaved: (value: HistoryRetention) => void;
 }) {
   const client = useQueryClient();
-  const [years, setYears] = useState<Years>({
-    pointYears: String(saved.pointYears),
-    energyYears: String(saved.energyYears),
-  });
-  const [confirming, setConfirming] = useState(false);
+  const [years, setYears] = useState(() => yearsOf(saved));
   const save = useMutation({
     mutationFn: saveHistoryRetention,
     onSuccess: onSaved,
@@ -83,20 +85,37 @@ function RetentionRow({
     onError: () => client.invalidateQueries({ queryKey: retentionKey }),
   });
   const valid = fields.every(([field]) => isYears(years[field]));
+  const dirty = fields.some(([field]) => years[field] !== String(saved[field]));
   const shortened = fields.filter(
     ([field]) => Number(years[field]) < saved[field],
   );
 
-  function submit(confirmRemoval: boolean) {
+  async function submit() {
     if (!valid || save.isPending) return;
-    if (shortened.length > 0 && !confirmRemoval) return setConfirming(true);
-    setConfirming(false);
-    save.mutate({
-      revision: saved.revision,
-      pointYears: Number(years.pointYears),
-      energyYears: Number(years.energyYears),
-      confirmRemoval,
-    });
+    const confirmRemoval = shortened.length > 0;
+    if (
+      confirmRemoval &&
+      !(await confirmAction({
+        action: '永久刪除並儲存',
+        message: `${shortened
+          .map(
+            ([field, label]) =>
+              `${label} ${cutoff(Number(years[field]))} 以前的讀值會永久刪除`,
+          )
+          .join('；')}，無法復原。`,
+        danger: true,
+      }))
+    )
+      return;
+    await save
+      .mutateAsync({
+        revision: saved.revision,
+        pointYears: Number(years.pointYears),
+        energyYears: Number(years.energyYears),
+        confirmRemoval,
+      })
+      // 失敗原因顯示在頁首的儲存列
+      .catch(() => undefined);
   }
 
   return (
@@ -113,54 +132,34 @@ function RetentionRow({
                 value={years[field]}
                 onChange={(event) => {
                   setYears({ ...years, [field]: event.target.value });
-                  setConfirming(false);
                   onEdit();
                   save.reset();
                 }}
                 onKeyDown={(event: KeyboardEvent) => {
-                  if (event.key === 'Enter') submit(false);
+                  if (event.key === 'Enter') void submit();
                 }}
               />
             </label>
             年
           </span>
         ))}
-        <button
-          type="button"
-          disabled={!valid || save.isPending}
-          onClick={() => submit(false)}
-        >
-          儲存期限
-        </button>
-        <output aria-live="polite">{save.error?.message ?? status}</output>
+        <PageSave
+          dirty={dirty}
+          saving={save.isPending}
+          blocked={!valid && '保存期限不正確。'}
+          status={status}
+          error={save.error?.message}
+          onSave={submit}
+          onRevert={() => {
+            setYears(yearsOf(saved));
+            save.reset();
+          }}
+        />
       </div>
       {!valid && <p className="field-error">請輸入 1 到 20 年的整數</p>}
       <p className="hint">
         超過期限的歷史讀值每天自動刪除，之後查不到那段時間的趨勢與用電用水量。設備累計運轉時數，以及警報、控制與操作紀錄不受影響。
       </p>
-      {confirming && (
-        <div className="site-basics__confirm" role="alert">
-          <strong>
-            {shortened
-              .map(
-                ([field, label]) =>
-                  `${label} ${cutoff(Number(years[field]))} 以前的讀值會永久刪除`,
-              )
-              .join('；')}
-            ，無法復原。
-          </strong>
-          <button type="button" onClick={() => setConfirming(false)}>
-            取消
-          </button>
-          <button
-            type="button"
-            className="primary"
-            onClick={() => submit(true)}
-          >
-            永久刪除並儲存
-          </button>
-        </div>
-      )}
     </>
   );
 }

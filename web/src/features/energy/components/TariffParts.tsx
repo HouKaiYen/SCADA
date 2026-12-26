@@ -1,3 +1,4 @@
+import { PageSave } from '@/shared/ui';
 import type { ReactNode } from 'react';
 import type { Subject } from '../model/energy-analysis';
 import {
@@ -136,28 +137,16 @@ export function ShownCheckbox({
   );
 }
 
-export function SaveTariff({
-  label,
-  tariff,
-}: {
-  label: string;
-  tariff: Tariff;
-}) {
+/** 計費設定的儲存，按鈕在頁首右側。 */
+export function SaveTariff({ tariff }: { tariff: Tariff }) {
   return (
-    <div className="energy__toolbar">
-      <button
-        type="button"
-        className="primary"
-        disabled={!tariff.dirty || tariff.saving}
-        onClick={() => void tariff.save()}
-      >
-        {label}
-      </button>
-      {tariff.problem && <p role="alert">{tariff.problem}</p>}
-      <output aria-live="polite">
-        {tariff.dirty ? '有未儲存的變更。' : tariff.notice}
-      </output>
-    </div>
+    <PageSave
+      dirty={tariff.dirty}
+      saving={tariff.saving}
+      status={tariff.notice}
+      error={tariff.problem}
+      onSave={tariff.save}
+    />
   );
 }
 

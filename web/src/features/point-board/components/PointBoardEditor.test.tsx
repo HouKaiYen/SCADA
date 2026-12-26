@@ -64,13 +64,13 @@ it('按儲存才送出，帶讀到的版本；下一次儲存帶伺服器回傳�
   const onDirtyChange = open();
   fireEvent.click(await button('＋ 新增分區'));
   expect(sent).toEqual([]);
-  fireEvent.click(await button('儲存圖控'));
+  fireEvent.click(await button('儲存'));
   await screen.findByText(/已儲存/);
   expect(sent[0].version).toBe(3);
   expect(sent[0].sections.map(({ title }) => title)).toEqual(['甲', '新分區']);
   expect(onDirtyChange).toHaveBeenLastCalledWith(false);
   fireEvent.click(await button('＋ 新增分區'));
-  fireEvent.click(await button('儲存圖控'));
+  fireEvent.click(await button('儲存'));
   await waitFor(() => expect(sent[1]?.version).toBe(4));
 });
 
@@ -89,10 +89,8 @@ it('被別人更新（409）時說明並保留畫面內容，按重新讀取才�
   );
   const onDirtyChange = open();
   fireEvent.click(await button('＋ 新增分區'));
-  fireEvent.click(await button('儲存圖控'));
-  expect((await screen.findByRole('alert')).textContent).toContain(
-    '已被其他人更新',
-  );
+  fireEvent.click(await button('儲存'));
+  expect(await screen.findByText(/已被其他人更新/)).toBeTruthy();
   expect(screen.getByRole('heading', { name: /新分區/ })).toBeTruthy();
   expect(puts).toBe(1);
   fireEvent.click(await button('重新讀取'));
@@ -113,10 +111,8 @@ it('引用的對象已不存在（400）時顯示伺服器說明', async () => {
   );
   open();
   fireEvent.click(await button('＋ 新增分區'));
-  fireEvent.click(await button('儲存圖控'));
-  expect((await screen.findByRole('alert')).textContent).toContain(
-    '有設備或點位已不存在',
-  );
+  fireEvent.click(await button('儲存'));
+  expect(await screen.findByText('有設備或點位已不存在')).toBeTruthy();
 });
 
 it('只能加入選了這張總表的設備，加入後移到新的分區並儲存', async () => {
@@ -143,7 +139,7 @@ it('只能加入選了這張總表的設備，加入後移到新的分區並儲�
   expect(select.textContent).not.toContain('受信總機');
   fireEvent.change(select, { target: { value: 'equipment:pump' } });
   fireEvent.click(await button('加入'));
-  fireEvent.click(await button('儲存圖控'));
+  fireEvent.click(await button('儲存'));
   await screen.findByText(/已儲存/);
   expect(sent.map(({ items }) => items.map(({ id }) => id))).toEqual([
     [],

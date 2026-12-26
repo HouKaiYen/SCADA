@@ -1,3 +1,4 @@
+import { PageSave } from '@/shared/ui';
 import { useState } from 'react';
 import type { CommunicationModule } from '../model/address';
 import './address.css';
@@ -142,7 +143,7 @@ export function ModuleForm({
               )}
             </label>
           ))}
-          <button className="primary">{module ? '儲存' : '新增模組'}</button>
+          <PageSave dirty />
           <button type="button" onClick={onCancel}>
             取消
           </button>

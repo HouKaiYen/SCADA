@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from '@tanstack/react-query';
 import {
   cleanup,
   fireEvent,
@@ -29,6 +33,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** 與設定頁相同：名稱取自案場配置，儲存後隨之更新 */
+function Section() {
+  const { data } = useQuery({ ...siteQuery, staleTime: Infinity });
+  return <SiteBasicsSection name={data?.name ?? ''} />;
+}
+
 function show() {
   const sent: { path: string; body: unknown }[] = [];
   vi.stubGlobal('fetch', async (request: Request) => {
@@ -45,7 +55,7 @@ function show() {
   client.setQueryData(siteQuery.queryKey, settings);
   render(
     <QueryClientProvider client={client}>
-      <SiteBasicsSection name={settings.name ?? ''} />
+      <Section />
     </QueryClientProvider>,
   );
   return { sent, client };
@@ -59,7 +69,7 @@ const click = (name: string) =>
 it('儲存案場名稱後頁首使用的資料立即更新', async () => {
   const { sent, client } = show();
   type('案場名稱', ' 信義大樓 ');
-  click('儲存名稱');
+  click('儲存');
   await screen.findByText('名稱已儲存');
   expect(sent).toEqual([
     { path: '/api/site/configuration/name', body: { name: '信義大樓' } },

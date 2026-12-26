@@ -102,7 +102,7 @@ it('改回原本的設定就不算變更，也可以全部取消', () => {
   set('AHU-01 送風溫度 記錄方式', 'none');
   expect(screen.queryByText('未儲存')).toBeNull();
   set('揚水泵 壓力 記錄方式', 'both');
-  fireEvent.click(screen.getByRole('button', { name: '取消變更' }));
+  fireEvent.click(screen.getByRole('button', { name: '還原' }));
   expect(
     screen.getByLabelText<HTMLSelectElement>('揚水泵 壓力 記錄方式').value,
   ).toBe('none');
@@ -174,5 +174,5 @@ it('存完後釋放設備的編輯登記，其他人與重新整理後都能立�
 it('伺服器不接受時說明是哪個點位', () => {
   problems = [{ equipmentId: 'pump', pointId: 'p1', message: '名稱重複' }];
   show();
-  expect(screen.getByRole('alert').textContent).toContain('壓力（名稱重複）');
+  expect(screen.getByText(/壓力（名稱重複）/)).toBeTruthy();
 });

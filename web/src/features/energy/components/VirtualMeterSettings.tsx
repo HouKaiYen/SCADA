@@ -1,3 +1,4 @@
+import { PageSave } from '@/shared/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ConflictError, saveFailure } from '@/shared/api';
@@ -181,11 +182,6 @@ export function VirtualMeterSettings({
           」目前是需量卸載的來源電表，請先到「需量卸載」改選其他來源再刪除。
         </p>
       )}
-      {problem && (
-        <p className="shedding__warn" role="alert">
-          {problem}
-        </p>
-      )}
       {problems.length > 0 && (
         <ul className="shedding__problems" role="alert">
           {problems.map((text) => (
@@ -193,34 +189,23 @@ export function VirtualMeterSettings({
           ))}
         </ul>
       )}
-      <div className="energy__toolbar">
-        <button
-          type="button"
-          className="primary"
-          disabled={
-            !dirty || saving || problems.length > 0 || blocked !== undefined
-          }
-          onClick={() => {
-            void save();
-          }}
-        >
-          儲存虛擬電表
-        </button>
-        <button
-          type="button"
-          disabled={!dirty}
-          onClick={() => {
-            setDraft(undefined);
-            setNotice('');
-            setProblem('');
-          }}
-        >
-          還原
-        </button>
-        <output aria-live="polite">
-          {dirty ? '有未儲存的變更。' : notice}
-        </output>
-      </div>
+      <PageSave
+        dirty={dirty}
+        saving={saving}
+        blocked={
+          blocked
+            ? '需量卸載正在使用這個電表。'
+            : problems.length > 0 && `還有 ${problems.length} 個問題待處理。`
+        }
+        status={notice}
+        error={problem}
+        onSave={save}
+        onRevert={() => {
+          setDraft(undefined);
+          setNotice('');
+          setProblem('');
+        }}
+      />
       {saved.length > 0 && (
         <ul className="energy__cards virtual__cards">
           {saved.map((item) => (

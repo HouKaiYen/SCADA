@@ -53,11 +53,11 @@ describe('BacnetDevices', () => {
   it('新增設備前驗證欄位，通過後送出', () => {
     const onChange = show();
     click('＋ 新增 BACnet 設備');
-    click('新增設備');
+    click('儲存');
     expect(onChange).not.toHaveBeenCalled();
     type(/^設備名稱/, 'CH-02');
     type(/^IP/, '192.168.1.6');
-    click('新增設備');
+    click('儲存');
     expect(onChange.mock.lastCall?.[0].modules).toHaveLength(2);
   });
 

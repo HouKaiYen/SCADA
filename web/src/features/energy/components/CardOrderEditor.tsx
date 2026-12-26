@@ -1,3 +1,4 @@
+import { PageSave } from '@/shared/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { saveFailure } from '@/shared/api';
@@ -108,17 +109,11 @@ export function CardOrderEditor({
               <p className="energy__hint">
                 拖曳卡片到另一張卡片上，即可移到該位置；也可用箭頭按鈕調整。監控區依此順序顯示。
               </p>
-              <button className="primary" disabled={!dirty}>
-                儲存圖控
-              </button>
-              {problem && (
-                <p className="shedding__warn" role="alert">
-                  {problem}
-                </p>
-              )}
-              <output aria-live="polite">
-                {dirty ? '有未儲存的變更。' : saved ? '已儲存。' : ''}
-              </output>
+              <PageSave
+                dirty={dirty}
+                status={saved ? '已儲存。' : ''}
+                error={problem}
+              />
             </div>
             <ul
               className="energy__cards"

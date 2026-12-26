@@ -1,3 +1,4 @@
+import { PageSave } from '@/shared/ui';
 import { useState } from 'react';
 import type { BacnetDevice } from '../model/address';
 import {
@@ -64,9 +65,7 @@ export function BacnetDeviceForm({
         ))}
       </div>
       <div className="connection-actions">
-        <button className="primary">
-          {original ? '儲存變更' : '新增設備'}
-        </button>
+        <PageSave dirty />
         <button type="button" onClick={onCancel}>
           取消
         </button>

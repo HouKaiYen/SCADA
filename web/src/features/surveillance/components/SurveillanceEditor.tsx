@@ -5,7 +5,7 @@ import { loadMarkerSize, saveMarkerSize } from '@/features/graphics';
 import { MarkerSizeFields } from '@/features/graphics';
 import type { SitePage } from '@/features/site';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { confirmAction, LoadError, LoadingBlock } from '@/shared/ui';
+import { confirmAction, LoadError, LoadingBlock, PageSave } from '@/shared/ui';
 import {
   type Camera,
   camerasQuery,
@@ -197,12 +197,12 @@ function CameraEditor({
               touch();
             }}
           />
-          <button className="primary" disabled={!dirty || saving}>
-            儲存圖控
-          </button>
-          <output aria-live="polite">
-            {status || (dirty ? '有未儲存的變更。' : '')}
-          </output>
+          <PageSave
+            dirty={dirty}
+            saving={saving}
+            status={status}
+            error={dirty ? status : ''}
+          />
         </form>
       }
     >
