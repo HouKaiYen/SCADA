@@ -91,7 +91,7 @@ internal sealed partial class ConfigVersionService(ScadaDbContext database, Conf
         }
 
         ProjectFile.Manifest manifest = project.Manifest;
-        string note = $"由專案檔匯入，原版本由 {manifest.SavedBy} 於 {manifest.SavedAt.ToLocalTime():yyyy/MM/dd HH:mm} 儲存。{manifest.Note}";
+        string note = $"由專案檔匯入，原存檔由 {manifest.SavedBy} 於 {manifest.SavedAt.ToLocalTime():yyyy/MM/dd HH:mm} 儲存。{manifest.Note}";
         ConfigVersion version = new()
         {
             Id = Guid.NewGuid(),
@@ -136,10 +136,10 @@ internal sealed partial class ConfigVersionService(ScadaDbContext database, Conf
         if ((await snapshot.IncompatibleAsync(token)).Contains(target.Id))
         {
             return OperationResult.ConflictBecause("incompatible",
-                $"「{target.Name}」是由不同版本的軟體儲存，含有目前軟體沒有的設定，或缺少必要的設定，無法退回。");
+                $"「{target.Name}」是由不同版本的軟體儲存，含有目前軟體沒有的設定，或缺少必要的設定，無法還原。");
         }
 
-        ConfigVersion before = await SaveAsync(Shorten($"退回「{target.Name}」之前"), null, ConfigVersion.Automatic, user, token);
+        ConfigVersion before = await SaveAsync(Shorten($"還原「{target.Name}」之前"), null, ConfigVersion.Automatic, user, token);
         try
         {
             await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(token);
@@ -163,8 +163,8 @@ internal sealed partial class ConfigVersionService(ScadaDbContext database, Conf
             await DiscardAsync(before);
             return OperationResult.ConflictBecause("restoreFailed", error.SqlState is PostgresErrorCodes.LockNotAvailable
                     or PostgresErrorCodes.DeadlockDetected
-                ? "設定正在使用中，暫時無法退回；目前的設定沒有改變，請稍後再試。"
-                : "版本內容無法套用，目前的設定沒有改變。");
+                ? "設定正在使用中，暫時無法還原；目前的設定沒有改變，請稍後再試。"
+                : "存檔內容無法套用，目前的設定沒有改變。");
         }
 
         await PruneAsync(CancellationToken.None);

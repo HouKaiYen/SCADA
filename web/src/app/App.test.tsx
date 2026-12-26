@@ -126,7 +126,9 @@ it('原費率網址轉到工程區能源管理，頁首不另列費率', async (
   await open('/engineering/tariffs');
 
   const header = await screen.findByRole('navigation', { name: '工作區導覽' });
-  expect(within(header).getByRole('link', { name: '設定版本' })).toBeTruthy();
+  expect(
+    within(header).getByRole('link', { name: '設定存檔與還原' }),
+  ).toBeTruthy();
   expect(within(header).queryByRole('link', { name: '費率' })).toBeNull();
   await waitFor(() =>
     expect(window.location.pathname).toBe(

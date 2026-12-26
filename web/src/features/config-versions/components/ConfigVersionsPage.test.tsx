@@ -40,9 +40,9 @@ beforeEach(() => {
   requests.length = 0;
   restoreStatus = 200;
   versions = [
-    version('a', '退回「初版」之前', { kind: 'auto' }),
+    version('a', '還原「初版」之前', { kind: 'auto' }),
     version('b', '通訊與設備完成', { note: '第一階段' }),
-    version('c', '舊軟體的版本', { compatible: false }),
+    version('c', '舊軟體的存檔', { compatible: false }),
   ];
   server.use(
     http.get('*/api/config/versions', () => HttpResponse.json(versions)),
@@ -53,7 +53,7 @@ beforeEach(() => {
       requests.push({ method: request.method, path, body });
       if (path.endsWith('restorations') && restoreStatus !== 200)
         return HttpResponse.json(
-          { code: 'restoreFailed', detail: '版本內容無法套用' },
+          { code: 'restoreFailed', detail: '存檔內容無法套用' },
           { status: restoreStatus },
         );
       return HttpResponse.json({});
@@ -99,21 +99,21 @@ const open = () =>
 const row = async (name: string) =>
   within((await screen.findByText(name)).closest('tr')!);
 
-it('清單標示類型與說明，不相容的版本不能退回，自動版本不能刪除', async () => {
+it('清單標示類型與說明，不相容的存檔不能還原，自動存檔不能刪除', async () => {
   open();
-  const automatic = await row('退回「初版」之前');
+  const automatic = await row('還原「初版」之前');
   expect(automatic.getByText('自動')).toBeTruthy();
   expect(automatic.queryByRole('button', { name: '刪除' })).toBeNull();
   expect((await row('通訊與設備完成')).getByText('第一階段')).toBeTruthy();
-  const old = (await row('舊軟體的版本')).getByRole('button', {
-    name: '退回這一版',
+  const old = (await row('舊軟體的存檔')).getByRole('button', {
+    name: '還原成這份設定',
   });
   expect((old as HTMLButtonElement).disabled).toBe(true);
 });
 
-it('存版本：名稱必填，送出後清空輸入', async () => {
+it('存檔：名稱必填，送出後清空輸入', async () => {
   open();
-  const save = await screen.findByRole('button', { name: '存版本' });
+  const save = await screen.findByRole('button', { name: '存檔' });
   fireEvent.click(save);
   expect(screen.getByRole('alert').textContent).toBe('名稱不可空白');
   const name = screen.getByLabelText<HTMLInputElement>('名稱');
@@ -130,18 +130,18 @@ it('存版本：名稱必填，送出後清空輸入', async () => {
   expect(name.value).toBe('');
 });
 
-it('退回前先確認；取消時不送出，完成後顯示結果', async () => {
+it('還原前先確認；取消時不送出，完成後顯示結果', async () => {
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
   open();
   const button = (await row('通訊與設備完成')).getByRole('button', {
-    name: '退回這一版',
+    name: '還原成這份設定',
   });
   fireEvent.click(button);
   expect(confirm.mock.calls[0][0]).toContain('歷史讀值也會一併刪除');
   expect(requests).toEqual([]);
   confirm.mockReturnValue(true);
   fireEvent.click(button);
-  expect(await screen.findByText('已退回「通訊與設備完成」。')).toBeTruthy();
+  expect(await screen.findByText('已還原成「通訊與設備完成」。')).toBeTruthy();
   expect(requests).toEqual([
     {
       method: 'POST',
@@ -151,22 +151,24 @@ it('退回前先確認；取消時不送出，完成後顯示結果', async () =
   ]);
 });
 
-it('退回失敗時顯示伺服器說明的原因', async () => {
+it('還原失敗時顯示伺服器說明的原因', async () => {
   restoreStatus = 409;
   vi.spyOn(window, 'confirm').mockReturnValue(true);
   open();
   fireEvent.click(
-    (await row('通訊與設備完成')).getByRole('button', { name: '退回這一版' }),
+    (await row('通訊與設備完成')).getByRole('button', {
+      name: '還原成這份設定',
+    }),
   );
   await waitFor(() =>
-    expect(screen.getByRole('alert').textContent).toContain('版本內容無法套用'),
+    expect(screen.getByRole('alert').textContent).toContain('存檔內容無法套用'),
   );
 });
 
 it('可下載專案檔；匯入後說明尚未套用，壞檔顯示原因', async () => {
   open();
   fireEvent.click(
-    (await row('通訊與設備完成')).getByRole('button', { name: '下載…' }),
+    (await row('通訊與設備完成')).getByRole('button', { name: '匯出專案檔…' }),
   );
   const link = screen.getByRole('link', { name: '下載（不含攝影機密碼）' });
   expect(link.getAttribute('href')).toBe('/api/config/versions/b/file');
@@ -188,14 +190,14 @@ it('可下載專案檔；匯入後說明尚未套用，壞檔顯示原因', asyn
   vi.mocked(importProjectFile).mockResolvedValueOnce('另一台主機');
   pick();
   expect((await screen.findByRole('status')).textContent).toBe(
-    '已匯入「另一台主機」。目前的設定沒有改變，要套用請按「退回這一版」。',
+    '已匯入「另一台主機」。目前的設定沒有改變，要套用請按「還原成這份設定」。',
   );
 });
 
 it('下載含攝影機密碼的專案檔前，檢查專案檔密碼', async () => {
   open();
   fireEvent.click(
-    (await row('通訊與設備完成')).getByRole('button', { name: '下載…' }),
+    (await row('通訊與設備完成')).getByRole('button', { name: '匯出專案檔…' }),
   );
   const type = (password: string, again: string) => {
     fireEvent.change(screen.getByLabelText('專案檔密碼'), {
@@ -258,7 +260,7 @@ it('匯入含攝影機密碼的專案檔：可重新輸入密碼，或不帶密�
   expect(screen.queryByLabelText('專案檔密碼')).toBeNull();
 });
 
-it('刪除手動版本', async () => {
+it('刪除手動存檔', async () => {
   vi.spyOn(window, 'confirm').mockReturnValue(true);
   open();
   fireEvent.click(
@@ -270,9 +272,9 @@ it('刪除手動版本', async () => {
   ]);
 });
 
-it('新電腦還沒有版本時，也看得到搬移步驟', async () => {
+it('新電腦還沒有存檔時，也看得到搬移步驟', async () => {
   server.use(http.get('*/api/config/versions', () => HttpResponse.json([])));
   open();
-  await screen.findByText('還沒有版本。');
-  expect(screen.getByText(/搬到另一台電腦/)).toBeTruthy();
+  await screen.findByText('還沒有存檔。');
+  expect(screen.getByText(/搬到另一台電腦：/)).toBeTruthy();
 });

@@ -55,7 +55,7 @@ internal sealed class ProjectFile(ScadaDbContext database, ProjectPasswords pass
 
         if (!saved[0])
         {
-            failure.Add("password", "這個版本是較早儲存的，沒有攝影機密碼；請重新存一版再下載。");
+            failure.Add("password", "這份存檔是較早儲存的，沒有攝影機密碼；請重新存檔再匯出。");
         }
 
         return failure;

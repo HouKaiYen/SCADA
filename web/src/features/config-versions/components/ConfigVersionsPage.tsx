@@ -20,7 +20,7 @@ import './config-versions.css';
 const timeOf = (value: string) =>
   new Date(value).toLocaleString('zh-TW', { hour12: false });
 
-/** 設定版本：做到一個階段存一版，之後可以整份退回。 */
+/** 設定存檔與還原：做到一個階段存檔一次，之後可以整份還原。 */
 export function ConfigVersionsPage() {
   const client = useQueryClient();
   const navigate = useNavigate();
@@ -91,7 +91,7 @@ export function ConfigVersionsPage() {
       done: () => {
         if (name !== undefined)
           setNotice(
-            `已匯入「${name}」。目前的設定沒有改變，要套用請按「退回這一版」。`,
+            `已匯入「${name}」。目前的設定沒有改變，要套用請按「還原成這份設定」。`,
           );
       },
     });
@@ -110,10 +110,10 @@ export function ConfigVersionsPage() {
   function restore(version: ConfigVersion) {
     if (
       !window.confirm(
-        `確定退回「${version.name}」（${timeOf(version.savedAt)}）？\n\n` +
-          '整個案場的工程設定會換成這一版，所有人立即套用，還沒儲存的修改會放棄。\n' +
-          '這一版沒有的點位會移除，它們的歷史讀值也會一併刪除，之後無法復原。\n' +
-          '目前的設定會先自動存成一版，退錯了可以再退回來。',
+        `確定還原成「${version.name}」（${timeOf(version.savedAt)}）？\n\n` +
+          '整個案場的工程設定會換成這份存檔，所有人立即套用，還沒儲存的修改會放棄。\n' +
+          '這份存檔沒有的點位會移除，它們的歷史讀值也會一併刪除，之後無法復原。\n' +
+          '目前的設定會先自動存檔，還原錯了可以再換回來。',
       )
     )
       return;
@@ -132,7 +132,7 @@ export function ConfigVersionsPage() {
 
   function remove(version: ConfigVersion) {
     if (
-      !window.confirm(`確定刪除版本「${version.name}」？目前的設定不受影響。`)
+      !window.confirm(`確定刪除存檔「${version.name}」？目前的設定不受影響。`)
     )
       return;
     change.mutate({
@@ -144,24 +144,24 @@ export function ConfigVersionsPage() {
   if (!versions.data)
     return versions.isError ? (
       <LoadError
-        what="設定版本"
+        what="設定存檔"
         error={versions.error}
         onRetry={() => void versions.refetch()}
       />
     ) : (
-      <LoadingBlock what="設定版本" minHeight={200} />
+      <LoadingBlock what="設定存檔" minHeight={200} />
     );
 
   const message =
-    notice || (state?.restored ? `已退回「${state.restored}」。` : '');
+    notice || (state?.restored ? `已還原成「${state.restored}」。` : '');
   const busy = change.isPending;
 
   return (
     <div className="versions">
       <section className="panel" aria-labelledby="version-save">
-        <h2 id="version-save">儲存目前的設定</h2>
+        <h2 id="version-save">把目前的設定存檔</h2>
         <p>
-          做到一個階段就存一版，之後可以整份退回。包含頁面、通訊、設備點位、警報、圖控、攝影機、排程連動與能源設定；不含帳號角色、授權、歷史讀值與事件。
+          做到一個階段就存檔一次，之後改錯了可以整份還原，也可以匯出成專案檔搬到另一台電腦。包含頁面、通訊、設備點位、警報、圖控、攝影機、排程連動與能源設定；不含帳號角色、授權、歷史讀值與事件。
         </p>
         <form className="versions__form" onSubmit={save}>
           <label>
@@ -182,7 +182,7 @@ export function ConfigVersionsPage() {
             />
           </label>
           <button type="submit" disabled={busy}>
-            存版本
+            存檔
           </button>
         </form>
         {message && !problem && <p role="status">{message}</p>}
@@ -210,7 +210,7 @@ export function ConfigVersionsPage() {
       )}
       <section className="panel" aria-labelledby="version-list">
         <div className="versions__head">
-          <h2 id="version-list">版本清單</h2>
+          <h2 id="version-list">存檔清單</h2>
           <label className="file-button">
             匯入專案檔…
             <input
@@ -226,7 +226,7 @@ export function ConfigVersionsPage() {
           </label>
         </div>
         {versions.data.length === 0 ? (
-          <p>還沒有版本。</p>
+          <p>還沒有存檔。</p>
         ) : (
           <>
             <table>
@@ -246,7 +246,7 @@ export function ConfigVersionsPage() {
                       {version.name}
                       {version.note && <small>{version.note}</small>}
                       {!version.compatible && (
-                        <small>由不同版本的軟體儲存，無法退回</small>
+                        <small>由不同版本的軟體儲存，無法還原</small>
                       )}
                     </td>
                     <td>{version.kind === 'auto' ? '自動' : '手動'}</td>
@@ -258,14 +258,14 @@ export function ConfigVersionsPage() {
                         disabled={busy || !version.compatible}
                         onClick={() => restore(version)}
                       >
-                        退回這一版
+                        還原成這份設定
                       </button>
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => setExporting(version)}
                       >
-                        下載…
+                        匯出專案檔…
                       </button>
                       {version.kind === 'manual' && (
                         <button
@@ -282,12 +282,12 @@ export function ConfigVersionsPage() {
               </tbody>
             </table>
             <p>
-              自動版本在退回前產生，只保留最近 20 個；手動版本不會自動刪除。
+              每次還原前會自動存檔，只保留最近 20 份；手動存檔不會自動刪除。
             </p>
           </>
         )}
         <p>
-          搬到另一台電腦：先儲存版本並按「下載」，到另一台電腦按「匯入專案檔…」，再對該版本按「退回這一版」套用。專案檔包含設備、點位、圖控與平面圖；下載時設定專案檔密碼，攝影機密碼也會加密帶過去。帳號、角色權限、授權與歷史資料不在內，須在另一台電腦重新設定。
+          搬到另一台電腦：先存檔並按「匯出專案檔…」，到另一台電腦按「匯入專案檔…」，再對匯入的存檔按「還原成這份設定」套用。專案檔包含設備、點位、圖控與平面圖；匯出時設定專案檔密碼，攝影機密碼也會加密帶過去。帳號、角色權限、授權與歷史資料不在內，須在另一台電腦重新設定。
         </p>
       </section>
     </div>

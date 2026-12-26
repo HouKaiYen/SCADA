@@ -159,7 +159,10 @@ const pages: Record<
   },
   'engineering-setup': { title: '工程建置流程', element: <EngineeringSetup /> },
   license: { title: '軟體授權', element: <LicensePage /> },
-  'config-versions': { title: '設定版本', element: <ConfigVersionsPage /> },
+  'config-versions': {
+    title: '設定存檔與還原',
+    element: <ConfigVersionsPage />,
+  },
   // 費率原本獨立一頁，已移到能源管理
   'legacy-tariffs': {
     title: '費率',

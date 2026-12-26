@@ -142,7 +142,7 @@ export function WorkspaceLayout({
                   path === '/engineering/versions' ? 'page' : undefined
                 }
               >
-                設定版本
+                設定存檔與還原
               </Link>
             )}
             {canEngineer && (
