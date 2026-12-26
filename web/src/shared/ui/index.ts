@@ -18,6 +18,7 @@ export {
   PageSaveProvider,
 } from './PageSave';
 export { PageTabs } from './PageTabs';
+export { PausedUpdates } from './PausedUpdates';
 export { PointStatusBadge } from './PointStatusBadge';
 export { RemoveButton } from './RemoveButton';
 export { SegmentedTabs } from './SegmentedTabs';
