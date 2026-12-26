@@ -5,7 +5,8 @@
   "sideEffects": [
     "**/*.css",
     "./src/main.tsx",
-    "./src/app/component-styles.ts"
+    "./src/app/component-styles.ts",
+    "./src/shared/charts/echarts-setup.ts"
   ],
   "scripts": {
     "dev": "vite",
