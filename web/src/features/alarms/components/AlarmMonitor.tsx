@@ -175,6 +175,7 @@ function EventToast({
           .filter(Boolean)
           .join(' · ')}
       </span>
+      {session?.visitor && <span>確認警報需要登入</span>}
     </AlarmToast>
   );
 }

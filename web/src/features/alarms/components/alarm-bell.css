@@ -30,7 +30,8 @@
   inset: auto;
   top: var(--header-height);
   right: var(--space-12);
-  width: min(460px, 100vw - 24px);
+  box-sizing: border-box;
+  width: min(460px, 100vw - 40px);
   max-height: min(70svh, 560px);
   padding: var(--space-12);
   overflow: hidden auto;
