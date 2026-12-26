@@ -25,7 +25,7 @@
   margin-right: var(--space-6);
 }
 
-.ranges button[aria-pressed='true'] {
+.ranges__segments button[aria-pressed='true'] {
   font-weight: 700;
   border-color: var(--color-primary);
 }

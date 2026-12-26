@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { loadEquipmentData } from '@/features/equipment';
 import { ConflictError, saveFailure } from '@/shared/api';
-import { LoadError, LoadingBlock } from '@/shared/ui';
+import { LoadError, LoadingBlock, SegmentedTabs } from '@/shared/ui';
 import {
   demandSettingsQuery,
   loadSwitchesQuery,
@@ -21,6 +21,11 @@ import {
 import type { VirtualMeter } from '../model/virtual-meter';
 import { SheddingSharedFields } from './SheddingSharedFields';
 import { SheddingStageTable } from './SheddingStageTable';
+
+const stageCounts: readonly { value: StageCount; label: string }[] = [
+  { value: 2, label: '2 階段' },
+  { value: 3, label: '3 階段' },
+];
 
 /** 電表頁的需量卸載設定：開啟、階段數、共用門檻，以及各階段的設備群組與警報。 */
 export function LoadSheddingSettings({
@@ -157,18 +162,12 @@ function Editor({
             ))}
           </select>
         </label>
-        <div className="segmented" role="group" aria-label="階段數">
-          {([2, 3] as StageCount[]).map((count) => (
-            <button
-              key={count}
-              type="button"
-              aria-pressed={config.stageCount === count}
-              onClick={() => change(setStageCount(config, count))}
-            >
-              {count} 階段
-            </button>
-          ))}
-        </div>
+        <SegmentedTabs
+          label="階段數"
+          options={stageCounts}
+          value={config.stageCount}
+          onChange={(count) => change(setStageCount(config, count))}
+        />
       </div>
       {server.needsReview && (
         <p className="shedding__warn" role="status">

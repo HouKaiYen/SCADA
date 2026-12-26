@@ -54,19 +54,6 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-800);
 }
-.segmented {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
-.segmented button {
-  min-height: 36px;
-}
-.segmented button[aria-selected='true'] {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-white);
-}
 .filter-bar {
   display: flex;
   flex-wrap: wrap;

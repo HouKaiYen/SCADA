@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { FloorPlanImage } from '@/shared/floor-plan';
+import { SegmentedTabs } from '@/shared/ui';
 import {
   alongAxis,
   removeVertices,
@@ -174,18 +175,19 @@ export function LightEditorPlan({
   return (
     <div className="light-canvas">
       <div className="light-canvas__toolbar">
-        <div role="group" aria-label="編輯模式">
-          {modes.map(({ mode: value, label }, index) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={mode === value}
-              onClick={() => changeMode(value)}
-            >
-              {label} <kbd>{index + 1}</kbd>
-            </button>
-          ))}
-        </div>
+        <SegmentedTabs
+          label="編輯模式"
+          options={modes.map(({ mode: value, label }, index) => ({
+            value,
+            label: (
+              <>
+                {label} <kbd>{index + 1}</kbd>
+              </>
+            ),
+          }))}
+          value={mode}
+          onChange={changeMode}
+        />
         <p aria-live="polite">
           {transform && (transform.moved || transform.kind === 'grab') ? (
             <>

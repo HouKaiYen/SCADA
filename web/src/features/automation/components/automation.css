@@ -2,30 +2,6 @@
   display: grid;
   gap: var(--space-12);
 }
-.automation-tabs__bar,
-.rule-editor .segmented {
-  display: inline-flex;
-  gap: 0;
-  border: 1px solid var(--color-slate-210);
-  border-radius: var(--radius-8);
-  overflow: hidden;
-  justify-self: start;
-}
-.automation-tabs__bar button,
-.rule-editor .segmented button {
-  min-height: 34px;
-  padding: 0 var(--space-18);
-  border: 0;
-  border-radius: 0;
-  background: var(--color-white);
-  color: var(--color-primary-strong);
-  font-weight: 700;
-}
-.automation-tabs__bar button[aria-pressed='true'],
-.rule-editor .segmented button[aria-pressed='true'] {
-  background: var(--color-primary);
-  color: var(--color-white);
-}
 .automation .link-button {
   min-height: 30px;
   padding: 0 var(--space-4);
@@ -480,10 +456,6 @@
   min-height: 30px;
   padding: var(--space-2) var(--space-8);
   font-size: var(--font-size-900);
-}
-.rule-editor .segmented button {
-  min-height: 30px;
-  padding: 0 var(--space-14);
 }
 
 /* 表單：標題在左欄，每個條件一行 */

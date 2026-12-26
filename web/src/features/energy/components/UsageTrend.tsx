@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { TrendChart } from '@/shared/charts';
+import { SegmentedTabs } from '@/shared/ui';
 import type { Subject } from '../model/energy-analysis';
 import { segmentText, type LoadedSegment } from '../model/range-comparison';
 
 const looks = [
-  ['days', '每天用量'],
-  ['hours', '一天各時段（平均）'],
+  { value: 'days', label: '每天用量' },
+  { value: 'hours', label: '一天各時段（平均）' },
 ] as const;
 const day = 86_400_000;
 /** 各段日期不同，圖上以「第幾天」或「幾點」對齊；從當地午夜起算刻度才會落在整天。 */
@@ -46,16 +47,12 @@ export function UsageTrend({
             ))}
           </select>
         </label>
-        {looks.map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={look === key}
-            onClick={() => setLook(key)}
-          >
-            {label}
-          </button>
-        ))}
+        <SegmentedTabs
+          label="走勢檢視"
+          options={looks}
+          value={look}
+          onChange={setLook}
+        />
       </div>
       <TrendChart
         key={look}

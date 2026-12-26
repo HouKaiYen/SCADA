@@ -38,19 +38,6 @@
   background: var(--color-white);
   white-space: normal;
 }
-.address-methods {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
-.address-methods button {
-  min-height: 36px;
-}
-.address-methods button[aria-selected='true'] {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-white);
-}
 .method-form {
   display: flex;
   flex-wrap: wrap;

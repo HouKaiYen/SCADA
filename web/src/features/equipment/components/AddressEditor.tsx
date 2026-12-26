@@ -4,6 +4,7 @@ import {
   isRegister,
   type Address,
 } from '@/features/communication';
+import { SegmentedTabs } from '@/shared/ui';
 import {
   bitLabel,
   newPoint,
@@ -84,20 +85,18 @@ export function AddressEditor({
       )}
 
       {own.length > 0 && (
-        <div className="point-tabs" role="tablist" aria-label="此位址的點位">
-          {own.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={item.id === selectedPoint}
-              onClick={() => onSelectPoint(item.id)}
-            >
-              {item.pointName || '（未命名）'}
-              {bitLabel(item.decode) ? ` ${bitLabel(item.decode)}` : ''}
-            </button>
-          ))}
-        </div>
+        <SegmentedTabs
+          tabs
+          label="此位址的點位"
+          options={own.map(({ id, pointName, decode }) => ({
+            value: id,
+            label: [pointName || '（未命名）', bitLabel(decode)]
+              .filter(Boolean)
+              .join(' '),
+          }))}
+          value={selectedPoint}
+          onChange={onSelectPoint}
+        />
       )}
 
       {canAdd && (

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { sessionQuery } from '@/features/auth';
+import { SegmentedTabs } from '@/shared/ui';
 import {
   categoryNames,
   recordCategories,
@@ -21,19 +22,16 @@ export function RecordsPage() {
     <section className="panel records-page">
       <h2>紀錄</h2>
       {categories.length > 1 && (
-        <div className="segmented" role="tablist" aria-label="紀錄分類">
-          {categories.map((item) => (
-            <button
-              key={item}
-              type="button"
-              role="tab"
-              aria-selected={item === category}
-              onClick={() => setPicked(item)}
-            >
-              {categoryNames[item]}
-            </button>
-          ))}
-        </div>
+        <SegmentedTabs
+          tabs
+          label="紀錄分類"
+          options={categories.map((item) => ({
+            value: item,
+            label: categoryNames[item],
+          }))}
+          value={category}
+          onChange={setPicked}
+        />
       )}
       {category === 'operation' && <OperationLog />}
       {category === 'value' && <ValueRecords />}

@@ -5,8 +5,16 @@ import { Schedules } from '@/features/schedules';
 import { AutomationRules } from '@/features/automation';
 import { ControlConflicts, SwitchHistory } from '@/features/operation-log';
 import { ControlGroups } from '@/features/virtual-buttons';
+import { SegmentedTabs } from '@/shared/ui';
 
 type Tab = 'schedules' | 'rules' | 'groups' | 'conflicts';
+
+/** 控制群組不在切換列，選取時切換列沒有選項亮起 */
+const views: readonly { value: Tab; label: string }[] = [
+  { value: 'schedules', label: '排程' },
+  { value: 'rules', label: '連動' },
+  { value: 'conflicts', label: '控制衝突' },
+];
 
 const tabOf = (view: string | null): Tab =>
   view === 'rules' || view === 'groups' || view === 'conflicts'
@@ -34,33 +42,12 @@ export function ScheduleAutomationTabs({ editing }: { editing: boolean }) {
   return (
     <div className="automation-tabs">
       <div className="automation-tabs__head">
-        <div
-          className="segmented automation-tabs__bar"
-          role="group"
-          aria-label="排程與連動"
-        >
-          <button
-            type="button"
-            aria-pressed={tab === 'schedules'}
-            onClick={() => open('schedules')}
-          >
-            排程
-          </button>
-          <button
-            type="button"
-            aria-pressed={tab === 'rules'}
-            onClick={() => open('rules')}
-          >
-            連動
-          </button>
-          <button
-            type="button"
-            aria-pressed={tab === 'conflicts'}
-            onClick={() => open('conflicts')}
-          >
-            控制衝突
-          </button>
-        </div>
+        <SegmentedTabs
+          label="排程與連動"
+          options={views}
+          value={tab}
+          onChange={(next) => open(next)}
+        />
         {/* 控制群組是排程與連動共用的資源，不與它們並列，放在右側 */}
         <button
           type="button"

@@ -3,6 +3,7 @@ import {
   targetValid,
   type ControlTargetCatalog,
 } from '@/features/control-targets';
+import { SegmentedTabs } from '@/shared/ui';
 import type { Schedule } from '../api/schedule-api';
 import { useScheduleDraft } from '../hooks/use-schedule-draft';
 import {
@@ -120,28 +121,23 @@ export function ScheduleEditor({
             onChange={(event) => rename(event.target.value)}
           />
         </span>
-        <div className="segmented" role="group" aria-label="方式">
-          {(['weekly', 'once'] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={draft.mode === value}
-              disabled={!full}
-              onClick={() =>
-                change({
-                  ...draft,
-                  mode: value,
-                  date:
-                    value === 'once'
-                      ? (draft.date ?? dateKey(now))
-                      : draft.date,
-                })
-              }
-            >
-              {value === 'weekly' ? '每週' : '單次'}
-            </button>
-          ))}
-        </div>
+        <SegmentedTabs
+          small
+          label="方式"
+          options={[
+            { value: 'weekly', label: '每週' },
+            { value: 'once', label: '單次' },
+          ]}
+          value={draft.mode}
+          disabled={!full}
+          onChange={(mode) =>
+            change({
+              ...draft,
+              mode,
+              date: mode === 'once' ? (draft.date ?? dateKey(now)) : draft.date,
+            })
+          }
+        />
         {!full && (
           <small className="hint">
             {editable

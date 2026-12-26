@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { type AlarmLevel, type siteInfo } from '@/features/equipment';
 import { SubsystemSelect } from '@/features/subsystems';
+import { SegmentedTabs } from '@/shared/ui';
 import { groupOf, type AlarmGroup } from '../model/alarm-groups';
 import { alarmLevels, type AlarmRow } from '../model/alarm-rows';
 import { AlarmBulkBar } from './AlarmBulkBar';
@@ -83,19 +84,15 @@ export function AlarmOverview({
         點選點位名稱可在側邊欄修改警報條件、等級與文字；這裡批次改的等級也會同步到點位。
       </p>
       <div className="alarm-filters">
-        <div className="segmented" role="group" aria-label="顯示">
-          {(Object.keys(views) as View[]).map((key) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={view === key}
-              onClick={() => setView(key)}
-            >
-              {views[key]}（{placed.filter((row) => viewOf(row) === key).length}
-              ）
-            </button>
-          ))}
-        </div>
+        <SegmentedTabs
+          label="顯示"
+          options={(Object.keys(views) as View[]).map((key) => ({
+            value: key,
+            label: `${views[key]}（${placed.filter((row) => viewOf(row) === key).length}）`,
+          }))}
+          value={view}
+          onChange={setView}
+        />
         <SubsystemSelect
           aria-label="篩選子系統"
           items={site.enabledSubsystems}

@@ -5,6 +5,7 @@ import {
   targetValid,
   type ControlTargetCatalog,
 } from '@/features/control-targets';
+import { SegmentedTabs } from '@/shared/ui';
 import {
   fromForm,
   toForm,
@@ -150,25 +151,19 @@ export function RuleEditor({
             }}
           />
         </span>
-        <div className="segmented" role="group" aria-label="檢視">
-          <button
-            type="button"
-            aria-pressed={view === 'form'}
-            onClick={() => {
-              setView('form');
-              setFormKey((key) => key + 1);
-            }}
-          >
-            表單
-          </button>
-          <button
-            type="button"
-            aria-pressed={view === 'nodes'}
-            onClick={() => setView('nodes')}
-          >
-            節點
-          </button>
-        </div>
+        <SegmentedTabs
+          small
+          label="檢視"
+          options={[
+            { value: 'form', label: '表單' },
+            { value: 'nodes', label: '節點' },
+          ]}
+          value={view}
+          onChange={(next) => {
+            setView(next);
+            if (next === 'form') setFormKey((key) => key + 1);
+          }}
+        />
         {!readOnly && (
           <label className="rule-editor__trial">
             <input

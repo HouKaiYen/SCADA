@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router';
 import type { MeterKind } from '@/features/equipment';
+import { SegmentedTabs } from '@/shared/ui';
 import { analysisViews, type AnalysisView } from '../model/energy-analysis';
-import './energy-analysis.css';
 
 const viewOf = (kind: MeterKind, value: string | null): AnalysisView => {
   return analysisViews(kind).some(({ key }) => key === value)
@@ -38,17 +38,14 @@ export function AnalysisViews({
   onChange: (view: AnalysisView) => void;
 }) {
   return (
-    <div className="analysis-views" role="group" aria-label="顯示內容">
-      {analysisViews(kind).map(({ key, label }) => (
-        <button
-          key={key}
-          type="button"
-          aria-pressed={key === current}
-          onClick={() => onChange(key)}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
+    <SegmentedTabs
+      label="顯示內容"
+      options={analysisViews(kind).map(({ key, label }) => ({
+        value: key,
+        label,
+      }))}
+      value={current}
+      onChange={onChange}
+    />
   );
 }

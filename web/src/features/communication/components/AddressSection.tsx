@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SegmentedTabs } from '@/shared/ui';
 import {
   generateProtocolRange,
   generateRange,
@@ -61,31 +62,19 @@ export function AddressSection({
 
   return (
     <div className="address-panel">
-      <div
-        className="address-methods"
-        role="tablist"
-        aria-label={`新增${noun}方式`}
-      >
-        {(
-          [
-            ['range', `加入${noun}範圍`],
-            ['import', '匯入 CSV／貼上'],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={method === key}
-            onClick={() => {
-              setMethod(key);
-              setError('');
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <SegmentedTabs
+        tabs
+        label={`新增${noun}方式`}
+        options={[
+          { value: 'range', label: `加入${noun}範圍` },
+          { value: 'import', label: '匯入 CSV／貼上' },
+        ]}
+        value={method}
+        onChange={(next) => {
+          setMethod(next);
+          setError('');
+        }}
+      />
       <div className="address-method-body" role="tabpanel">
         {method === 'range' && bacnet && (
           <ObjectRangeForm

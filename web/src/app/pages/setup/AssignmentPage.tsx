@@ -10,10 +10,15 @@ import {
   loadEquipmentData,
   saveEquipmentData,
 } from '@/features/equipment';
+import { SegmentedTabs } from '@/shared/ui';
 import { pointLinks } from './point-links';
 import { EquipmentSection } from './EquipmentSection';
 
 type View = 'equipment' | 'address';
+const views: readonly { value: View; label: string }[] = [
+  { value: 'equipment', label: '設備' },
+  { value: 'address', label: '位址檢查' },
+];
 
 /** 建置流程 ③ 設備與點位：以設備為主，位址檢查為輔。 */
 export function AssignmentPage({
@@ -54,27 +59,17 @@ export function AssignmentPage({
   return (
     <div className="assignment">
       <div className="assignment-toolbar">
-        <div className="segmented" role="tablist" aria-label="檢視方式">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'equipment'}
-            onClick={() => setView('equipment')}
-          >
-            設備
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'address'}
-            onClick={() => {
-              setFocusAddress(undefined);
-              setView('address');
-            }}
-          >
-            位址檢查
-          </button>
-        </div>
+        <SegmentedTabs
+          tabs
+          small
+          label="檢視方式"
+          options={views}
+          value={view}
+          onChange={(next) => {
+            if (next === 'address') setFocusAddress(undefined);
+            setView(next);
+          }}
+        />
         <span className="hint">
           {data.equipment.length} 台設備、{data.points.length} 個點位｜已使用{' '}
           {usedCount}／{data.addresses.length} 個通訊位址

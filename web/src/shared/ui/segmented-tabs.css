@@ -1,0 +1,18 @@
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.segmented > button {
+  min-height: 36px;
+}
+.segmented[data-small] > button {
+  min-height: 30px;
+  padding: 0 var(--space-12);
+  font-size: var(--font-size-900);
+}
+.segmented > :is([aria-selected='true'], [aria-pressed='true']) {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-white);
+}
