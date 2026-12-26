@@ -27,7 +27,12 @@
   border-color: var(--color-alarm);
 }
 .reliability__pick,
-.reliability__filter,
+.reliability__filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
 .reliability__pick input {
   width: 20px;
   min-height: 20px;
