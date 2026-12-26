@@ -1,5 +1,5 @@
 import { defaultMarkerBaseSize } from '@/shared/floor-plan';
-import { isBoardPage, type SitePage } from '@/features/site';
+import type { SitePage } from '@/features/site';
 import type { MarkerPositions } from '../model/subsystems/graphic-view';
 import {
   emptyLayout,
@@ -33,22 +33,25 @@ const defaults: GraphicSettings = {
 const pageKey = (subsystemId: string, pageId: string) =>
   `${subsystemId}:${pageId}`;
 
-/** 讀取子系統的設定與各平面圖頁的版面並放入快取；點位總表的內容另外讀取。 */
-export async function fetchSubsystemGraphics(
+/** 讀取一頁平面圖的版面並放入快取；點位總表的內容另外讀取。 */
+export async function fetchPageLayout(
   subsystemId: string,
-  sitePages: readonly SitePage[],
+  pageId: string,
+  signal?: AbortSignal,
 ) {
-  const pageIds = sitePages
-    .filter((page) => !isBoardPage(page))
-    .map(({ id }) => id);
-  const [loaded, ...layouts] = await Promise.all([
-    loadGraphicSettings(subsystemId),
-    ...pageIds.map((id) => loadPageLayout(subsystemId, id)),
-  ]);
-  settings.set(subsystemId, loaded);
-  pageIds.forEach((id, index) =>
-    pages.set(pageKey(subsystemId, id), layouts[index]),
+  pages.set(
+    pageKey(subsystemId, pageId),
+    await loadPageLayout(subsystemId, pageId, signal),
   );
+  return true;
+}
+
+/** 讀取子系統各頁面共用的標記設定並放入快取。 */
+export async function fetchGraphicSettings(
+  subsystemId: string,
+  signal?: AbortSignal,
+) {
+  settings.set(subsystemId, await loadGraphicSettings(subsystemId, signal));
   return true;
 }
 

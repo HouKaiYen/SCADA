@@ -45,13 +45,16 @@ export const sameItem = (a: BoardItem, b: BoardItem) =>
 
 export const itemKey = ({ kind, id }: BoardItem) => `${kind}:${id}`;
 
+/** 唯一有預設內容的子系統 */
+export const defaultBoardSubsystem = 'fire';
+
 /** 尚未設定時的內容：消防先放入所在頁面是點位總表的設備警報群組（受信總機），取代原本的受信總機頁。 */
 export function defaultBoard(
   subsystemId: string,
   groups: readonly AlarmGroup[],
   rows: readonly AlarmRow[],
 ): PointBoard {
-  if (subsystemId !== 'fire') return [];
+  if (subsystemId !== defaultBoardSubsystem) return [];
   const panelGroups = groups.filter((group) =>
     groupRows(group, rows).some(({ equipment }) => isBoardHome(equipment)),
   );

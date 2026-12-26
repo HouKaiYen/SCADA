@@ -29,7 +29,11 @@ export function PointBoardMonitor(props: {
   subsystemId: string;
   page: SitePage;
 }) {
-  const query = useQuery(pointBoardQuery(props.subsystemId, props.page.id));
+  const query = useQuery({
+    ...pointBoardQuery(props.subsystemId, props.page.id),
+    // 圖控換頁時已先讀取，掛載時不重複請求；內容變更時由圖控通知重讀
+    refetchOnMount: false,
+  });
   if (query.data) return <MonitoredBoard {...props} stored={query.data} />;
   return query.isError ? (
     <LoadError

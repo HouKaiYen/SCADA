@@ -11,7 +11,8 @@ import {
 } from 'vitest';
 import { ConflictError } from '@/shared/api';
 import {
-  fetchSubsystemGraphics,
+  fetchGraphicSettings,
+  fetchPageLayout,
   loadGraphicLayout,
   saveGraphicLayout,
   savePageLights,
@@ -90,6 +91,16 @@ function fakeServer() {
   return { puts };
 }
 
+/** 進入子系統的頁面時讀取的內容 */
+const fetchSubsystemGraphics = (
+  subsystemId: string,
+  pages: readonly { readonly id: string }[],
+) =>
+  Promise.all([
+    fetchGraphicSettings(subsystemId),
+    ...pages.map(({ id }) => fetchPageLayout(subsystemId, id)),
+  ]);
+
 beforeEach(async () => {
   fakeServer();
   await fetchSubsystemGraphics('power', [third, fourth]);
@@ -164,25 +175,4 @@ test('版本已被他人更新時儲存失敗，保留原快取', async () => {
     }),
   ).rejects.toBeInstanceOf(ConflictError);
   expect(loadGraphicLayout('power', third).positions).toEqual({});
-});
-
-test('有點位總表頁時只讀取平面圖頁的版面', async () => {
-  const requested: string[] = [];
-  server.use(
-    http.get(
-      at('/api/subsystem-graphics/:subsystem/pages/:page'),
-      ({ params }) => {
-        requested.push(String(params.page));
-        return HttpResponse.json({ version: 0, positions: [], lights: [] });
-      },
-    ),
-  );
-  const board = {
-    id: 'board',
-    name: '總表',
-    plan: null,
-    kind: 'board' as const,
-  };
-  await fetchSubsystemGraphics('power', [third, board]);
-  expect(requested).toEqual([third.id]);
 });

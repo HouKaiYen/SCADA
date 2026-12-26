@@ -20,6 +20,22 @@ import {
   type ScreenSnapshot,
 } from './screen-source';
 
+/**
+ * 一頁的監控快照。只讀取、不套用，預抓其他頁時不影響目前頁；顯示該頁前由 `usePageSnapshots` 套用。
+ * 何時重讀由圖控決定（換到該頁、收到 ScreenSnapshotRequired），因此不會自行過期。
+ */
+export const pageSnapshotQuery = (subsystemId: string, pageId: string) =>
+  queryOptions({
+    queryKey: ['screens', 'page', subsystemId, pageId],
+    queryFn: ({ signal }) => loadPageScreen(subsystemId, pageId, signal),
+    staleTime: Infinity,
+    refetchOnMount: 'always',
+    // 離開圖控或換到更遠的頁面就丟棄，下次以伺服器目前的內容為準
+    gcTime: 0,
+    // 內容相同也視為新的快照，確保重讀後一定套用
+    structuralSharing: false,
+  });
+
 /** 把快照的讀值與開關狀態放進共用的讀值表；`applyEquipment` 為 true 時也以快照的設備取代快取。 */
 function applyScreens(
   subsystemId: string,
@@ -57,9 +73,9 @@ export const pageScreensQuery = (
 ) =>
   queryOptions({
     queryKey: ['screens', subsystemId, ...pageIds, applyEquipment],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const screens = await Promise.all(
-        pageIds.map((id) => loadPageScreen(subsystemId, id)),
+        pageIds.map((id) => loadPageScreen(subsystemId, id, signal)),
       );
       return applyScreens(subsystemId, pageIds, screens, applyEquipment);
     },

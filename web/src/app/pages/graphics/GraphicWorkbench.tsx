@@ -9,6 +9,7 @@ import {
   useGraphicLocks,
 } from '@/features/graphics';
 import { isBoardPage, type SitePage } from '@/features/site';
+import { LoadingBlock } from '@/shared/ui';
 import { usePageSlide } from './use-page-slide';
 
 /** 圖控工作區：頁面導覽、監控的虛擬按鍵列與編輯鎖。 */
@@ -82,8 +83,10 @@ export function GraphicWorkbench({
           >
             <Fragment key={epoch}>{children}</Fragment>
           </GraphicLockScope>
+        ) : ready ? (
+          children
         ) : (
-          ready && children
+          <LoadingBlock what="圖控版面" minHeight={200} />
         )}
       </div>
     </div>

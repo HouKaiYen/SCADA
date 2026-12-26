@@ -17,9 +17,11 @@ export {
   meterScreen,
   meterScreenQuery,
   pageScreensQuery,
+  pageSnapshotQuery,
 } from './api/screen-queries';
 export { controlFailure, switchValue } from './api/point-control';
 export { useSentValues } from './hooks/use-sent-values';
+export { usePageSnapshots } from './hooks/use-page-snapshots';
 export { useEquipmentData } from './hooks/use-equipment-data';
 export { EquipmentGate } from './components/EquipmentGate';
 export { useServerEquipment } from './hooks/use-server-equipment';
