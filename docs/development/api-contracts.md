@@ -27,6 +27,7 @@
 | `GET /api/licensing/status` | 管理員查詢授權狀態或額度 |
 | `PUT /api/licensing/license` | 管理員提交 `{payload,signature}` 簽章授權 |
 | `GET /api/audit?limit=50` | 管理員唯讀查詢，`limit` 為 1–200 |
+| `POST /api/exports` | 紀錄匯出稽核：`{content, format, rows}`，內容為固定代碼、格式 `xlsx`／`csv`／`json`、筆數 1–100,000，成功 `204`，寫入失敗 `503`（畫面不匯出）。需登入，訪客與登入到期後僅供查看不可用；`login-records`、`config-records` 限工程人員 |
 
 ## 案場配置
 
