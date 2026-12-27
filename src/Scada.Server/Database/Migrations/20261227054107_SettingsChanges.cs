@@ -16,7 +16,7 @@ namespace Scada.Server.Database.Migrations
             "scada_point_decoding_sources", "scada_equipment", "scada_equipment_points", "scada_meter_sampling_defaults",
             "scada_reliability_bindings", "scada_alarm_rules", "scada_alarm_sources", "scada_alarm_groups",
             "scada_point_arming", "scada_automation_settings", "scada_virtual_buttons", "scada_virtual_button_states",
-            "scada_control_groups"
+            "scada_control_groups", "scada_managed_schedules"
         ];
 
         /// <inheritdoc />

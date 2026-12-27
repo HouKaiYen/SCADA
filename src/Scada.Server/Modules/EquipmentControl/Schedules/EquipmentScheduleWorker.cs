@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
+using Scada.Server.Database.Changes;
 
 using Scada.Server.Modules.EquipmentControl.Interlocks;
 using Scada.Server.Modules.Licensing;
@@ -10,6 +11,11 @@ internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scope
     IEquipmentControl control, IScheduledActivation automation, TimeProvider clock, IRunPermit permit,
     ILogger<EquipmentScheduleWorker> logger) : BackgroundService
 {
+    private readonly DataWatch watch = new(clock);
+
+    /// <summary>全部排程中最早的下一次時間。</summary>
+    private DateTimeOffset nextDue;
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         DateTimeOffset startedAt = clock.GetUtcNow();
@@ -25,6 +31,7 @@ internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scope
             {
                 // 停止期間錯過的排程只留紀錄，恢復後不補執行
                 startedAt = clock.GetUtcNow();
+                watch.Reset();
                 continue;
             }
 
@@ -34,16 +41,24 @@ internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scope
             }
             catch (Exception error) when (!stoppingToken.IsCancellationRequested)
             {
+                watch.Reset();
                 LogProcessingFailed(logger, error);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 
-    private async Task PollAsync(DateTimeOffset startedAt, CancellationToken token)
+    /// <summary>設定沒有變更且還沒到任何排程的時間時不處理。</summary>
+    internal async Task PollAsync(DateTimeOffset startedAt, CancellationToken token)
     {
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
         ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
+        DataChanges changes = await watch.CheckAsync(database, token);
+        if (!changes.Settings && clock.GetUtcNow() < nextDue)
+        {
+            return;
+        }
+
         await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction claim = await database.Database.BeginTransactionAsync(token);
         // A schedule edit or disable can take effect before or after a claim, never during it.
         await database.Database.ExecuteSqlRawAsync("LOCK TABLE scada_managed_schedules IN SHARE MODE", token);
@@ -62,6 +77,7 @@ internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scope
                 ActorOf(row.Id, item, targets))));
         }
 
+        DateTimeOffset next = DateTimeOffset.MaxValue;
         foreach (Planned plan in schedules)
         {
             (EquipmentSchedule schedule, DateTimeOffset effectiveAt, _, Guid scheduleId, _) = plan;
@@ -93,11 +109,17 @@ internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scope
 
                 occurrence = schedule.GetNext(run.ScheduledAt, effectiveAt);
             }
+
+            if (occurrence is not null && occurrence.At < next)
+            {
+                next = occurrence.At;
+            }
         }
 
         // Claim each occurrence before sending so a process restart cannot replay it.
         await database.SaveChangesAsync(token);
         await claim.CommitAsync(token);
+        nextDue = next;
         await Task.WhenAll(due.Select(item => SubmitAsync(item.Run, item.Plan, item.Value, token)));
         // 送出期間排程可能已被刪除、紀錄隨之移除：以更新寫回結果，找不到的紀錄直接略過
         foreach ((EquipmentScheduleRun run, _, _) in due)
