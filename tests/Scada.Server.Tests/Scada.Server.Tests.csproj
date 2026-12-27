@@ -23,5 +23,7 @@
   <ItemGroup>
     <!-- 前後端共用的規則評估向量 -->
     <None Include="../rule-vectors.json" Link="rule-vectors.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 尚未處理的模組分層項目 -->
+    <None Update="Architecture/ModuleLayerBacklog.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

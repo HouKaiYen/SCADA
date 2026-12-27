@@ -106,7 +106,21 @@ web/src/
 - `Scada.Server` 根目錄放 `Program.cs` 及主機或專案設定。`Program.cs` 組合服務、啟動流程、中介軟體及路由。
 - 業務程式放在 `Modules/<Module>/`，模組名稱維持現有名稱（與前端名稱的對照見術語表）。小型功能可採扁平目錄；模組內出現具有獨立用途的業務功能時，使用具業務名稱的子目錄並同步調整命名空間，例如 `Accounts/Roles`、`EquipmentControl/Schedules`、`EquipmentControl/Interlocks`。共用命令契約、派送與稽核留在設備控制模組。
 - 模組根目錄只放入口（`*Module`、主要 Controller 與 Service）與整個模組共用的檔案。同一資料夾最多直接放 15 個檔案（`Data/` 除外），單一檔案最多 400 行；超過時依業務用途分到子目錄，或依讀取、填寫規則、存檔等職責分檔。由 `tests/Test-CodeOrganization.ps1` 檢查。
-- 模組內型別使用 `internal`。跨模組透過具名服務或授權政策，共用元件須有實際跨功能使用者。
+- 模組內型別使用 `internal`。共用元件須有實際跨功能使用者。
+- 模組分成六層，上層可使用下層，下層不可使用上層，同層不可互相使用（A 用 B 時，B 不可直接或間接用 A）：
+
+  | 層 | 模組 |
+  |---|---|
+  | 6 流程與彙整 | Sampling、DataImport、CommunicationStatus、Screens、Reports、ConfigVersions、HistoryRetention |
+  | 5 業務功能 | Alarms、EquipmentControl、Energy、Graphics、Cameras、PointTrends、Reliability |
+  | 4 案場與設備 | Site、Equipment |
+  | 3 通訊 | Communication（Modbus、BACnet） |
+  | 2 點位 | Points（點位、解碼、讀值紀錄） |
+  | 1 共用基礎 | Accounts、Audit、EditLocks、Licensing、Realtime |
+
+- 其他模組只使用模組最上層的型別與資料表類別（`Data/`），子資料夾內的其他型別只供模組自己使用。只屬於單一功能的 Controller 跟著功能放；約 10 個檔案以內的小模組不必分資料夾。
+- 下層需要上層配合時，由下層定義小型介面、上層實作並註冊，並維持在同一筆交易內。放錯層的型別移到使用者共同的下層；不複製程式，也不以字串代替型別。
+- 分層由 `ModuleLayerTests` 檢查，新增模組須在 `ModuleLayers` 指定層級。`ModuleLayerBacklog.txt` 列出尚未處理的項目，只能減少，不可新增。
 - 採檔案範圍命名空間並對應相對目錄；例外：`Data/` 的實體與設定沿用所屬模組的命名空間（不加 `.Data`），呼叫端不需另外引用。主要型別與檔名一致，緊密相關的小型 DTO 可放在同一契約檔。非同步方法用 `Async` 後綴，外部 I/O 向下傳遞 `CancellationToken`。
 - 共用遷移入口與編號 SQL 放在 `Database/`。功能模組以具名入口參與遷移交易。
 
@@ -170,7 +184,7 @@ public Task<IResult> ListAsync(CancellationToken cancellationToken)
 - 共同建置設定放在儲存庫根目錄的 `Directory.Build.props`：可空性、隱含 using、警告視為錯誤、.NET 分析器（`latest-recommended`）、建置時檢查程式碼風格。個別降級的分析規則須寫明原因。
 - 套件版本集中在 `Directory.Packages.props`，各專案只寫套件名稱。
 - 單元與整合測試使用 xUnit，放在 `tests/Scada.Server.Tests/`，目錄對應 `Modules/<Module>`；需要 PostgreSQL 的測試以環境變數判斷是否執行，CI 一律執行。
-- 架構測試（ArchUnitNET）放在 `tests/Scada.Server.Tests/Architecture/`，檢查 Controller 不依賴 `ScadaDbContext`、業務類別只在 `Modules/` 內、根命名空間沒有型別、Controller／Hub／背景服務 `Worker` 後綴（對外提供服務介面者以明確清單豁免）與禁止的後綴。
+- 架構測試（ArchUnitNET）放在 `tests/Scada.Server.Tests/Architecture/`，檢查 Controller 不依賴 `ScadaDbContext`、業務類別只在 `Modules/` 內、根命名空間沒有型別、Controller／Hub／背景服務 `Worker` 後綴（對外提供服務介面者以明確清單豁免）、禁止的後綴，以及模組分層與對外入口。
 - PowerShell、SQL 與部署驗證放在儲存庫根目錄的 `tests/`。
 
 ## 重構方式
@@ -204,6 +218,6 @@ public Task<IResult> ListAsync(CancellationToken cancellationToken)
 | 前端功能結構與術語表改名 | 審閱 | 已完成（任務 3.1–3.9） |
 | 後端建置設定 | `Directory.Build.props`（警告視為錯誤、分析器 `latest-recommended`、建置時檢查程式碼風格）、`Directory.Packages.props`；`dotnet format` 檢查程式碼風格與明確型別 | 已導入（任務 4.1）；EF Core 遷移檔以 `.editorconfig` 的 `generated_code` 排除 |
 | 後端 xUnit 測試 | 本機 `dotnet test SCADA.slnx`；CI 在 Linux 執行 `tests/Scada.Server.Tests`（含 PostgreSQL 情境），在 Windows 執行 `tests/Scada.Tray.Tests` | 已導入（任務 4.2）；PostgreSQL 情境需設定 `SCADA_INTERLOCK_TEST_CONNECTION`、`SCADA_SITE_TEST_CONNECTION` 並指向專用測試資料庫，本機未設定時略過，CI 未設定時失敗 |
-| 後端架構規則 | 架構測試（ArchUnitNET，`tests/Scada.Server.Tests/Architecture`）：Controller 不直接用 `ScadaDbContext`、業務類別只在 `Modules/`、根命名空間無型別、Controller／Hub 後綴；背景服務 `Worker` 後綴、禁止的後綴；`pwsh -File tests/Test-CodeOrganization.ps1` 檢查根目錄只放 `Program.cs` 與 Controller action 區塊寫法 | 已導入（任務 4.3、5.1） |
+| 後端架構規則 | 架構測試（ArchUnitNET，`tests/Scada.Server.Tests/Architecture`）：Controller 不直接用 `ScadaDbContext`、業務類別只在 `Modules/`、根命名空間無型別、Controller／Hub 後綴；背景服務 `Worker` 後綴、禁止的後綴；模組分層與對外入口；`pwsh -File tests/Test-CodeOrganization.ps1` 檢查根目錄只放 `Program.cs` 與 Controller action 區塊寫法 | 已導入（任務 4.3、5.1） |
 | 後端實體檔案 | 審閱；資料表對應不變以空遷移驗證 | 已完成（任務 5.2） |
 | 設計變數、共用樣式（`shared/styles/common.css`）、組件檔 300 行上限與組件測試 | — | 第二階段（任務 7.x） |
