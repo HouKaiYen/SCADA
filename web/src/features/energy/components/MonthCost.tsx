@@ -8,6 +8,7 @@ import { billingUsageQuery, type BillingUsage } from '../api/analysis';
 import { demandSettingsQuery } from '../api/demand-shedding';
 import { useTariff } from '../hooks/use-tariff';
 import { units, type Subject } from '../model/energy-analysis';
+import { monthlyCharge, planLabel, shownPlans } from '../model/monthly-charge';
 import {
   change,
   dayStart,
@@ -17,8 +18,7 @@ import {
   monthSegment,
   shiftMonth,
 } from '../model/range-comparison';
-import { billOf, plans, usesOf } from '../model/tariffs';
-import { waterBillOf, waterPlans } from '../model/water-tariffs';
+import { usesOf } from '../model/tariffs';
 import { AnalysisSplit } from './AnalysisSplit';
 import { ChangeText } from './ChangeText';
 import { money } from './TariffParts';
@@ -67,12 +67,7 @@ export function MonthCost({
       </AnalysisSplit>
     );
 
-  const all: readonly { id: string; name: string; group?: string }[] =
-    kind === 'electric' ? plans : waterPlans;
-  const shown = all.filter(({ id }) =>
-    tariff.settings.shownPlanIds.includes(id),
-  );
-  const options = shown.length ? shown : all;
+  const options = shownPlans(kind, tariff.settings.shownPlanIds);
   const planId = chosen ?? options[0]!.id;
   // 其中一個月還沒過完時，兩邊只算相同的天數
   const partial = month === thisMonth || other === thisMonth;
@@ -85,23 +80,17 @@ export function MonthCost({
     if (hours.every((hour) => hour.usage === null)) return undefined;
     const uses = usesOf(hours);
     const until = Math.min(end - 1000, now);
-    const versions = tariff.versionsOf(planId);
-    const total =
-      kind === 'electric'
-        ? billOf(
-            plans.find(({ id }) => id === planId)!,
-            versions,
-            uses,
-            demand.data?.contractKw ?? undefined,
-            until,
-          ).total
-        : waterBillOf(
-            waterPlans.find(({ id }) => id === planId)!,
-            versions,
-            uses,
-            tariff.settings.caliber ?? 50,
-            until,
-          ).total;
+    const total = monthlyCharge(
+      kind,
+      planId,
+      tariff.versionsOf(planId),
+      uses,
+      {
+        contractKw: demand.data?.contractKw,
+        caliber: tariff.settings.caliber,
+      },
+      until,
+    );
     const amount = uses.reduce((sum, { kwh }) => sum + kwh, 0);
     return { amount, total, average: amount ? total / amount : 0 };
   };
@@ -170,9 +159,9 @@ export function MonthCost({
                 value={planId}
                 onChange={(event) => setChosen(event.target.value)}
               >
-                {options.map(({ id, name, group }) => (
-                  <option key={id} value={id}>
-                    {group ? `${group} ${name}` : name}
+                {options.map((plan) => (
+                  <option key={plan.id} value={plan.id}>
+                    {planLabel(plan)}
                   </option>
                 ))}
               </select>

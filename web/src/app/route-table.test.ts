@@ -22,6 +22,7 @@ describe('路由表涵蓋現有網址', () => {
     ['/monitoring/alarms/history', 'alarm-history'],
     ['/monitoring/alarms/event', 'alarm-event'],
     ['/monitoring/records', 'records'],
+    ['/monitoring/reports', 'reports'],
     ['/monitoring/communication', 'communication-status'],
     ['/monitoring/schedules', 'monitoring-schedules'],
     ['/monitoring/schedules/lighting', 'schedule-detail'],

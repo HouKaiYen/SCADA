@@ -52,7 +52,7 @@ web/src/
 | 層 | 功能 |
 |---|---|
 | 9 組合 | `app`（含 `app/pages/`） |
-| 8 跨功能畫面 | `point-board` |
+| 8 跨功能畫面 | `point-board`、`reports` |
 | 7 紀錄與定位 | `alarm-location`、`control-history`、`control-usage`、`operation-log` |
 | 6 畫面 | `lighting`、`surveillance`、`intercom`、`elevator`、`schedules`、`automation`、`device-templates`、`point-table` |
 | 5 領域 | `graphics`（看板、版面、標記等核心）、`cameras`（攝影機畫面與串流來源）、`energy`、`control-targets`、`reliability`、`accounts`、`licensing` |

@@ -8,3 +8,4 @@ export { demandStateQuery } from './api/demand-shedding';
 export { LoadSheddingCard } from './components/LoadSheddingCard';
 export { MeterPreview } from './components/MeterPreview';
 export { TariffRatesPage } from './components/TariffRatesPage';
+export { loadPeriodCharge, type PeriodCharge } from './api/period-charge';

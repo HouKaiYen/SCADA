@@ -60,6 +60,9 @@ const LicensePage = lazyPage(
 const RecordsPage = lazyPage(
   async () => (await import('./pages/records')).RecordsPage,
 );
+const ReportsPage = lazyPage(
+  async () => (await import('./pages/reports')).ReportsPage,
+);
 const ReliabilityReport = lazyPage(
   async () => (await import('./pages/reliability')).ReliabilityReport,
 );
@@ -176,6 +179,7 @@ const pages: Record<
   'alarm-history': { title: '警報歷史', element: <AlarmHistory /> },
   'alarm-event': { title: '警報詳情', element: <LiveAlarms view="event" /> },
   records: { title: '紀錄', element: <RecordsPage /> },
+  reports: { title: '報表', element: <ReportsPage /> },
   'communication-status': {
     title: '通訊狀態',
     element: <CommunicationStatusPage />,

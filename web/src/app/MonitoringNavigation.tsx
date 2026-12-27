@@ -15,6 +15,7 @@ const monitoringLinks = [
   { path: '/monitoring/alarms/history', label: '警報歷史' },
   { path: '/monitoring/schedules', label: '排程與連動' },
   { path: '/monitoring/records', label: '紀錄' },
+  { path: '/monitoring/reports', label: '報表' },
   { path: '/monitoring/communication', label: '通訊狀態' },
   { path: '/monitoring/reliability', label: '可靠度分析' },
 ];
@@ -72,7 +73,9 @@ export function MonitoringNavigation({
               ({ path: href }) =>
                 (href !== '/monitoring/reliability' ||
                   canViewReliability(session)) &&
-                (href !== '/monitoring/communication' || !session?.visitor),
+                (!session?.visitor ||
+                  (href !== '/monitoring/communication' &&
+                    href !== '/monitoring/reports')),
             )
             .map(({ path: href, label }) => (
               <Link

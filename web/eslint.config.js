@@ -39,6 +39,7 @@ const featureLayers = {
   'control-usage': 7,
   'operation-log': 7,
   'point-board': 8,
+  reports: 8,
 };
 
 const toPattern = (names) =>
