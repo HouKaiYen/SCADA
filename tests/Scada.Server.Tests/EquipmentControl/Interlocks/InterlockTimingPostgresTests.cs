@@ -83,6 +83,29 @@ public sealed class InterlockTimingPostgresTests
         Assert.Equal(1, await site.FiredAsync());
     }
 
+    [SkippableFact]
+    public async Task PausedRuleAlarmStaysWhenSettingsChangeInTheSamePass()
+    {
+        await using Site site = await Site.CreateAsync(new CompareNode("eq", 1));
+        await site.RoundAsync(0);
+        for (int change = 1; change <= 10; change++)
+        {
+            await site.RoundAsync(change % 2);
+        }
+
+        Assert.Empty(site.Alarms.Active);
+        await using (ScadaDbContext database = site.Database.Open())
+        {
+            await database.Set<EquipmentInterlockRule>()
+                .ExecuteUpdateAsync(setters => setters.SetProperty(rule => rule.Name, "Renamed"));
+        }
+
+        await site.RoundAsync(1);
+        Assert.Equal(["連動規則暫停：Renamed"], site.Alarms.Active.Values);
+        await site.PassAsync(TimeSpan.FromSeconds(31));
+        Assert.Single(site.Alarms.Active);
+    }
+
     private sealed class Site(TemporaryDatabase database, ServiceProvider services, Guid point) : IAsyncDisposable
     {
         private readonly WorkerClock clock = new();
@@ -91,6 +114,8 @@ public sealed class InterlockTimingPostgresTests
         private EquipmentInterlockWorker? worker;
 
         public TemporaryDatabase Database => database;
+
+        public ActiveAutomationAlarms Alarms { get; } = services.GetRequiredService<ActiveAutomationAlarms>();
 
         /// <summary>建立一條「點位 → 各條件 → 寫入操作紀錄」的規則並啟動連動服務。</summary>
         public static async Task<Site> CreateAsync(params RuleNodeConfig[] conditions)
@@ -117,7 +142,8 @@ public sealed class InterlockTimingPostgresTests
 
             ServiceCollection collection = new();
             temporary.AddTo(collection);
-            collection.AddScoped<IAutomationAlarms, NoAutomationAlarms>();
+            collection.AddSingleton<ActiveAutomationAlarms>();
+            collection.AddSingleton<IAutomationAlarms>(provider => provider.GetRequiredService<ActiveAutomationAlarms>());
             Site site = new(temporary, collection.BuildServiceProvider(), point);
             site.worker = new EquipmentInterlockWorker(site.Scopes, new NoControl(), new ConfigurationBuilder().Build(), site.clock,
                 new TestRunPermit(), site.progress, site.readings, NullLogger<EquipmentInterlockWorker>.Instance);

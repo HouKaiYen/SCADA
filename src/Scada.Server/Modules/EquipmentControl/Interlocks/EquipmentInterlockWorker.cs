@@ -52,7 +52,7 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
     private static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(500);
 
     /// <summary>設定沒有變更時共用的規則與引用對象。</summary>
-    private sealed record Loaded(bool Paused, List<EquipmentInterlockRule> Active, RuleReferences References, HashSet<Guid> PausedAlarms);
+    private sealed record Loaded(bool Paused, List<EquipmentInterlockRule> Active, RuleReferences References);
 
     private readonly DataWatch watch = new(clock);
     private Loaded? loaded;
@@ -104,6 +104,10 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
         await Task.WhenAll(plan.Commands.Select(command => control.ExecuteAsync(command, token)));
         if (alarmRules is not null)
         {
+            // 已暫停規則的系統警報在重新啟用前保留；判斷後才讀取，才包含這一次剛暫停的規則
+            alarmRules.UnionWith((await database.Set<EquipmentInterlockRule>().AsNoTracking()
+                .Where(rule => rule.PausedReason != null).Select(rule => rule.Id).ToListAsync(token))
+                .Select(id => AlarmRuleId(id, PausedKey)));
             await scope.ServiceProvider.GetRequiredService<IAutomationAlarms>().RecoverExceptAsync(alarmRules, token);
         }
     }
@@ -215,8 +219,7 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
         }
 
         judged = failed ? null : values;
-        // 已暫停規則的系統警報在重新啟用前保留
-        return reloaded ? [.. loaded.PausedAlarms, .. running.SelectMany(item => item.Value.Graph.Nodes
+        return reloaded ? [.. running.SelectMany(item => item.Value.Graph.Nodes
             .Where(node => node.Config is NotifyNode { Level: not null }).Select(node => AlarmRuleId(item.Key, node.Id)))] : null;
     }
 
@@ -235,11 +238,7 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
             }
         }
 
-        HashSet<Guid> pausedAlarms = [.. (await database.Set<EquipmentInterlockRule>().AsNoTracking()
-            .Where(rule => rule.PausedReason != null).Select(rule => rule.Id).ToListAsync(token))
-            .Select(id => AlarmRuleId(id, PausedKey))];
-        return new(paused, active, await RuleReferences.LoadAsync(database, [.. running.Values.Select(item => item.Graph)], token),
-            pausedAlarms);
+        return new(paused, active, await RuleReferences.LoadAsync(database, [.. running.Values.Select(item => item.Graph)], token));
     }
 
     /// <summary>判斷一條規則；要做的動作加入 fired。</summary>
