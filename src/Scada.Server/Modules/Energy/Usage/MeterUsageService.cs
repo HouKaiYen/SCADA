@@ -1,9 +1,9 @@
+using Scada.Server.Hosting;
 using Scada.Server.Modules.Energy.Meters;
 using Scada.Server.Modules.Energy.Tariffs;
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
-using Scada.Server.Modules.EquipmentControl.Schedules;
 
 namespace Scada.Server.Modules.Energy.Usage;
 
@@ -32,7 +32,7 @@ internal sealed class MeterUsageService(ScadaDbContext database, MeterSampleStor
 {
     public async Task<OperationResult> ReadAsync(string? kind, string? range, Guid[] ids, CancellationToken token)
     {
-        TimeZoneInfo zone = ScheduleDefinitionRules.SiteTimeZone(configuration);
+        TimeZoneInfo zone = SiteTimeZone.From(configuration);
         if (!MeterCatalog.IsKind(kind) || MeterPeriod.Of(range, clock.GetUtcNow().UtcDateTime, zone) is not { } period)
         {
             return OperationResult.Invalid;
@@ -68,7 +68,7 @@ internal sealed class MeterUsageService(ScadaDbContext database, MeterSampleStor
         CancellationToken token)
     {
         if (!MeterCatalog.IsKind(kind) || UsagePeriod.Of(from, to, clock.GetUtcNow().UtcDateTime,
-            ScheduleDefinitionRules.SiteTimeZone(configuration)) is not { } period)
+            SiteTimeZone.From(configuration)) is not { } period)
         {
             return OperationResult.Invalid;
         }
@@ -90,7 +90,7 @@ internal sealed class MeterUsageService(ScadaDbContext database, MeterSampleStor
     private UsagePeriod? Elapsed(DateOnly from, DateOnly to)
     {
         DateTime now = clock.GetUtcNow().UtcDateTime;
-        TimeZoneInfo zone = ScheduleDefinitionRules.SiteTimeZone(configuration);
+        TimeZoneInfo zone = SiteTimeZone.From(configuration);
         DateOnly today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now, zone));
         return UsagePeriod.Of(from, to < today ? to : today, now, zone);
     }
@@ -122,7 +122,7 @@ internal sealed class MeterUsageService(ScadaDbContext database, MeterSampleStor
     /// <summary>計費表或指定的表在某月份（yyyy-MM，預設本月至今）的逐時用量與最高需量。</summary>
     public async Task<OperationResult> BillingAsync(string kind, string? month, Guid? meterId, CancellationToken token)
     {
-        TimeZoneInfo zone = ScheduleDefinitionRules.SiteTimeZone(configuration);
+        TimeZoneInfo zone = SiteTimeZone.From(configuration);
         DateTime now = clock.GetUtcNow().UtcDateTime;
         month ??= TimeZoneInfo.ConvertTimeFromUtc(now, zone).ToString("yyyy-MM", CultureInfo.InvariantCulture);
         if (!MeterCatalog.IsKind(kind) || UsagePeriod.OfMonth(month, now, zone) is not { Start: DateTime from, End: DateTime to })

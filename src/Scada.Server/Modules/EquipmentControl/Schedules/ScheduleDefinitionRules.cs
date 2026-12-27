@@ -5,7 +5,7 @@ using Scada.Server.Modules.EquipmentControl.VirtualButtons;
 
 namespace Scada.Server.Modules.EquipmentControl.Schedules;
 
-/// <summary>排程定義版本 2 的驗證、舊格式轉換與案場時區。</summary>
+/// <summary>排程定義版本 2 的驗證與舊格式轉換。</summary>
 internal static class ScheduleDefinitionRules
 {
     internal const string WeeklyMode = "weekly", OnceMode = "once";
@@ -33,20 +33,6 @@ internal static class ScheduleDefinitionRules
     internal const string UpgradedTimeFormat = "HH:mm:ss.FFFFFFF";
 
     private const int MaxTargets = 64, MaxEntries = 64, MaxHolidays = 366, MaxNameLength = 64;
-
-    /// <summary>案場時區（設定 Site:TimeZone，預設 Asia/Taipei）。</summary>
-    internal static TimeZoneInfo SiteTimeZone(IConfiguration configuration)
-    {
-        string id = configuration["Site:TimeZone"] is { Length: > 0 } configured ? configured : "Asia/Taipei";
-        try
-        {
-            return TimeZoneInfo.FindSystemTimeZoneById(id);
-        }
-        catch (Exception error) when (error is TimeZoneNotFoundException or InvalidTimeZoneException)
-        {
-            throw new InvalidOperationException($"Site:TimeZone '{id}' is not a known time zone.", error);
-        }
-    }
 
     /// <summary>
     /// 舊格式轉為每週（首次時間的星期）或單次的版本 2；已是版本 2 者原樣回傳。

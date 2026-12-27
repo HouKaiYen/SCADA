@@ -1,8 +1,8 @@
+using Scada.Server.Hosting;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
 using System.Text.Json;
 using Scada.Server.Database;
-using Scada.Server.Modules.EquipmentControl.Schedules;
 
 namespace Scada.Server.Modules.EquipmentControl.Interlocks;
 
@@ -54,7 +54,7 @@ internal sealed class InterlockPreview(ScadaDbContext database, InterlockTargets
 
         RuleSnapshot snapshot = await RuleSnapshot.ReadAsync(database, readings, [graph], token);
         DateTimeOffset now = TimeZoneInfo.ConvertTime(input.At ?? clock.GetUtcNow(),
-            ScheduleDefinitionRules.SiteTimeZone(configuration));
+            SiteTimeZone.From(configuration));
         // 點位識別碼大小寫不拘，與節點圖的寫法一致
         Dictionary<string, double?> given = new(input.Points ?? [], StringComparer.OrdinalIgnoreCase);
         RuleInputs inputs = new(

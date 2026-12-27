@@ -1,7 +1,7 @@
+using Scada.Server.Hosting;
 using Scada.Server.Modules.Energy.Meters;
 using Scada.Server.Modules.Energy.Usage;
 using Scada.Server.Modules.Alarms;
-using Scada.Server.Modules.EquipmentControl.Schedules;
 using Scada.Server.Modules.PointTrends;
 using Scada.Server.Modules.Reliability;
 
@@ -31,7 +31,7 @@ internal sealed class ReportService(MeterReportService meters, RecordedPoints re
     {
         DateTime now = clock.GetUtcNow().UtcDateTime;
         if (include.Except(Sections).Any()
-            || ReportPeriod.Of(kind, date, now, ScheduleDefinitionRules.SiteTimeZone(configuration)) is not { } period)
+            || ReportPeriod.Of(kind, date, now, SiteTimeZone.From(configuration)) is not { } period)
         {
             return OperationResult.Invalid;
         }

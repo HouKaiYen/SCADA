@@ -1,7 +1,7 @@
+using Scada.Server.Hosting;
 using Scada.Server.Modules.Points;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
-using Scada.Server.Modules.EquipmentControl.Schedules;
 
 namespace Scada.Server.Modules.PointTrends;
 
@@ -23,7 +23,7 @@ internal sealed class PointTrendService(ScadaDbContext database, PointHourStore 
     public async Task<OperationResult> ReadAsync(Guid point, string period, DateOnly date, CancellationToken token)
     {
         if (TrendPeriod.Of(period, date, clock.GetUtcNow().UtcDateTime,
-            ScheduleDefinitionRules.SiteTimeZone(configuration)) is not { } range)
+            SiteTimeZone.From(configuration)) is not { } range)
         {
             return OperationResult.Invalid;
         }

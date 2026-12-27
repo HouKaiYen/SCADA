@@ -1,3 +1,4 @@
+using Scada.Server.Hosting;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Scada.Server.Modules.EquipmentControl.Schedules;
@@ -135,8 +136,8 @@ public sealed class ScheduleDefinitionTests
         static IConfiguration Settings(string? zone) => new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Site:TimeZone"] = zone }).Build();
 
-        Assert.Equal(TimeSpan.FromHours(8), ScheduleDefinitionRules.SiteTimeZone(Settings(null)).BaseUtcOffset);
-        Assert.Equal(TimeSpan.FromHours(9), ScheduleDefinitionRules.SiteTimeZone(Settings("Asia/Tokyo")).BaseUtcOffset);
-        Assert.Throws<InvalidOperationException>(() => ScheduleDefinitionRules.SiteTimeZone(Settings("Mars/Olympus")));
+        Assert.Equal(TimeSpan.FromHours(8), SiteTimeZone.From(Settings(null)).BaseUtcOffset);
+        Assert.Equal(TimeSpan.FromHours(9), SiteTimeZone.From(Settings("Asia/Tokyo")).BaseUtcOffset);
+        Assert.Throws<InvalidOperationException>(() => SiteTimeZone.From(Settings("Mars/Olympus")));
     }
 }

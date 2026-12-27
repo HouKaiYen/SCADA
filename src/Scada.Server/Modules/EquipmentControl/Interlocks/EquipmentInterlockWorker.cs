@@ -1,10 +1,10 @@
+using Scada.Server.Hosting;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Database.Changes;
-using Scada.Server.Modules.EquipmentControl.Schedules;
 using Scada.Server.Modules.Licensing;
 
 namespace Scada.Server.Modules.EquipmentControl.Interlocks;
@@ -157,7 +157,7 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
         // 中途失敗時不留下已判斷的紀錄，下次全部重新判斷
         judged = null;
         RuleSnapshot snapshot = new(loaded.References, activeAlarms, values);
-        DateTimeOffset now = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), ScheduleDefinitionRules.SiteTimeZone(configuration));
+        DateTimeOffset now = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), SiteTimeZone.From(configuration));
         Context context = new(database, alarms, token);
         List<(EquipmentInterlockRule Rule, RuleDispatch Dispatch)> fired = [];
         bool failed = false;

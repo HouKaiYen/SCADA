@@ -1,8 +1,8 @@
+using Scada.Server.Hosting;
 using Scada.Server.Modules.Licensing.LicenseFiles;
 using Scada.Server.Modules.Licensing.UsbDrives;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Scada.Server.Modules.EquipmentControl.Schedules;
 
 namespace Scada.Server.Modules.Licensing;
 
@@ -14,7 +14,7 @@ internal sealed partial class LicenseWorker(IServiceScopeFactory scopes, IUsbDri
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     private readonly SemaphoreSlim turn = new(1, 1);
-    private readonly TimeZoneInfo zone = ScheduleDefinitionRules.SiteTimeZone(configuration);
+    private readonly TimeZoneInfo zone = SiteTimeZone.From(configuration);
     private long? lastRefresh;
 
     private sealed record Candidate(LicenseDocument Document, LicenseGrant Grant);

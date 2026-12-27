@@ -1,8 +1,8 @@
+using Scada.Server.Hosting;
 using Scada.Server.Modules.Energy.Meters;
 using Scada.Server.Modules.Energy.Tariffs;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
-using Scada.Server.Modules.EquipmentControl.Schedules;
 
 namespace Scada.Server.Modules.Energy.Usage;
 
@@ -47,7 +47,7 @@ internal sealed class MeterHistoryService(ScadaDbContext database, MeterSampleSt
             return OperationResult.Invalid;
         }
 
-        TimeZoneInfo zone = ScheduleDefinitionRules.SiteTimeZone(configuration);
+        TimeZoneInfo zone = SiteTimeZone.From(configuration);
         DateTime from;
         DateTime to;
         TimeSpan step;

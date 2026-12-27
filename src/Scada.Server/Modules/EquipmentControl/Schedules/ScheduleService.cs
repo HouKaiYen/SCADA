@@ -1,3 +1,4 @@
+using Scada.Server.Hosting;
 using Scada.Server.Modules.DataImport.PointTable;
 using System.Globalization;
 using System.Text.Json;
@@ -238,7 +239,7 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
     /// <summary>讀取保存的定義，舊格式轉為版本 2（動作名稱依目前控制設定轉為寫入值）。</summary>
     internal static Definition? Read(string? value, IConfiguration configuration) => value is null ? null
         : ScheduleDefinitionRules.Upgrade(JsonSerializer.Deserialize<Definition>(value, Json)!,
-            ScheduleDefinitionRules.SiteTimeZone(configuration),
+            SiteTimeZone.From(configuration),
             (point, action) => double.TryParse(configuration[$"EquipmentControl:Points:{point}:ManualActions:{action}"],
                 NumberStyles.Float, CultureInfo.InvariantCulture, out double configured) && double.IsFinite(configured)
                     ? configured : null);
@@ -270,7 +271,7 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
             .ToDictionaryAsync(button => button.Id, button => button.Kind == VirtualButtonKinds.Switch, token);
         HashSet<Guid> groups = [.. await database.Set<ControlGroup>().Where(group => ids.Contains(group.Id))
             .Select(group => group.Id).ToListAsync(token)];
-        TimeZoneInfo zone = ScheduleDefinitionRules.SiteTimeZone(configuration);
+        TimeZoneInfo zone = SiteTimeZone.From(configuration);
         return [.. definition.Targets.Select((target, index) =>
         {
             Func<string, double, bool>? accepts =

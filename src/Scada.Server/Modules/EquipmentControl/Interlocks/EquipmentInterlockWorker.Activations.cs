@@ -1,8 +1,8 @@
+using Scada.Server.Hosting;
 using Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.EquipmentControl.ControlGroups;
-using Scada.Server.Modules.EquipmentControl.Schedules;
 using Scada.Server.Modules.EquipmentControl.VirtualButtons;
 
 namespace Scada.Server.Modules.EquipmentControl.Interlocks;
@@ -164,7 +164,7 @@ internal sealed partial class EquipmentInterlockWorker : IScheduledActivation
         }
 
         RuleSnapshot snapshot = await RuleSnapshot.ReadAsync(database, readings, [.. used.Select(rule => running[rule.Id].Graph)], token);
-        DateTimeOffset now = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), ScheduleDefinitionRules.SiteTimeZone(configuration));
+        DateTimeOffset now = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), SiteTimeZone.From(configuration));
         string pressed = VirtualTargets.Button(buttonId);
         List<(EquipmentInterlockRule Rule, RuleDispatch Dispatch)> fired = [];
         foreach (EquipmentInterlockRule rule in used)
