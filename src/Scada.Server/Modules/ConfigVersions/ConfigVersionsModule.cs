@@ -11,6 +11,7 @@ internal static class ConfigVersionsModule
         services.AddScoped<ProjectFile>();
         services.AddSingleton<ProjectPasswords>();
         services.AddScoped<ConfigVersionService>();
+        services.AddScoped<ProjectImportService>();
         services.AddScoped<ISitePlanUsage, VersionPlanUsage>();
         services.AddScoped<IAuditTargetNameSource, ConfigVersionAuditTargetNames>();
     }

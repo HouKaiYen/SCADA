@@ -38,10 +38,7 @@ internal sealed class SitePlansController(SitePlanService plans, RoleAccess acce
     {
         bool visitor = VisitorPrincipal.Is(User);
         string[]? visible = await access.VisibleSubsystemsAsync(User, token);
-        bool hidden = visible is not null && (visitor
-            ? !await plans.IsUsedByAsync(id, visible, token)
-            : await plans.IsHiddenFromAsync(id, visible, token));
-        SitePlan? plan = hidden ? null : await plans.FindAsync(id, token);
+        SitePlan? plan = await plans.FindVisibleAsync(id, visible, visitor, token);
         if (plan is null)
         {
             return Results.NotFound();

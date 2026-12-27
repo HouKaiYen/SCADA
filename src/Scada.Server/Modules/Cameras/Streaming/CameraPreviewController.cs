@@ -15,50 +15,22 @@ internal sealed record CameraPreviewView(Guid Id, string PlaylistPath);
 [Controller]
 [Authorize(Policy = AccountsModule.Import)]
 [Route("api/camera-previews")]
-internal sealed class CameraPreviewController(CameraPreviews previews, CameraSources sources, MediaRelay relay,
-    CameraRelaySignal signal, CameraVideoOptions options, CameraPlayback playback) : ControllerBase
+internal sealed class CameraPreviewController(CameraPreviewService service, CameraPreviews previews,
+    CameraPlayback playback) : ControllerBase
 {
     [HttpPost]
     [AuditedOperation("camera.preview")]
     public async Task<IResult> OpenAsync([FromBody] CameraPreviewInput input, CancellationToken token)
     {
-        ValidationFailure failure = new();
-        VideoSource.Check(input.Source, options, failure);
-        if (!failure.HasErrors && string.IsNullOrWhiteSpace(input.Source!.Url))
-        {
-            failure.Add("source.url", "請先填寫影像連結");
-        }
-
-        if (failure.HasErrors)
+        CameraPreviewService.Outcome outcome = await service.OpenAsync(input, token);
+        if (outcome.Invalid is { } failure)
         {
             return await Task.FromResult(OperationResult.Rejected(failure)).ToHttpAsync();
         }
 
-        if (options.RelayPassword is null)
+        if (outcome.Id is not { } id)
         {
-            return Unavailable("伺服器尚未啟用影像轉發");
-        }
-
-        string address = await sources.DraftAsync(input.Source!, input.CameraId, token);
-        if (await sources.ReachesLocalAsync(address, token))
-        {
-            failure.Add("source.url", VideoAddress.LocalProblem);
-            return await Task.FromResult(OperationResult.Rejected(failure)).ToHttpAsync();
-        }
-
-        if (previews.Open(address) is not { } id)
-        {
-            return Unavailable("同時預覽的影像太多，請先關閉其他預覽");
-        }
-
-        try
-        {
-            await relay.PutAsync(MediaRelay.PathOf(id), address, token);
-        }
-        catch (Exception error) when (error is HttpRequestException or OperationCanceledException)
-        {
-            previews.Close(id);
-            return Unavailable("影像轉發程式沒有回應，請確認服務已啟動");
+            return Unavailable(outcome.Unavailable!);
         }
 
         return Results.Ok(new CameraPreviewView(id, $"{Prefix(id)}index.m3u8"));
@@ -68,8 +40,7 @@ internal sealed class CameraPreviewController(CameraPreviews previews, CameraSou
     [AuditedOperation("camera.preview-close")]
     public IResult Close([FromRoute] Guid id)
     {
-        previews.Close(id);
-        signal.Changed();
+        service.Close(id);
         return Results.NoContent();
     }
 

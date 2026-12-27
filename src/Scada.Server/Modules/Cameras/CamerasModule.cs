@@ -22,6 +22,7 @@ internal static class CamerasModule
         services.AddSingleton<CameraPlayback>();
         services.AddSingleton<CameraReachability>();
         services.AddScoped<CameraSources>();
+        services.AddScoped<CameraPreviewService>();
         services.AddScoped<CameraService>();
         services.AddScoped<ElevatorCameraService>();
         services.AddScoped<ISiteLayoutSource, CameraSiteLayouts>();
