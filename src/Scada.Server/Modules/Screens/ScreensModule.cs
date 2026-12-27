@@ -16,6 +16,7 @@ internal static class ScreensModule
         services.AddScoped<IScreenResolver, SubsystemScreenResolver>();
         services.AddScoped<IScreenResolver, OverviewScreenResolver>();
         services.AddScoped<IScreenResolver, DiagnosticScreenResolver>();
+        services.AddScoped<IScreenResolver, MeterScreenResolver>();
         services.AddHostedService<OverviewWorker>();
         services.AddHostedService<DiagnosticWorker>();
     }
