@@ -1,6 +1,6 @@
 using Scada.Server.Modules.Points;
 
-namespace Scada.Server.Modules.Sampling;
+namespace Scada.Server.Modules.Sampling.Acquisition;
 
 /// <summary>採集進度：記錄最近一輪成功完成的採集，並通知等待新讀值的警報與連動。</summary>
 internal sealed class SamplingProgress : ISamplingProgress

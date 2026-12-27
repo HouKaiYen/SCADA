@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Sampling.Acquisition;
 using Scada.Server.Modules.Sampling;
 using Scada.Server.Modules.Alarms.Detection;
 using Microsoft.EntityFrameworkCore;

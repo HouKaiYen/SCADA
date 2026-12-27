@@ -3,7 +3,7 @@ using Scada.Server.Modules.Communication;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Realtime;
 
-namespace Scada.Server.Modules.Sampling;
+namespace Scada.Server.Modules.Sampling.Acquisition;
 
 /// <summary>決定每個點位目前的讀值與品質，並交給警報、連動與畫面；何時讀取與存檔由呼叫端安排。</summary>
 internal sealed class ReadingEvaluator(

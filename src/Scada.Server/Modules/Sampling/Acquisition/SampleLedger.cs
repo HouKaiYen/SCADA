@@ -1,6 +1,6 @@
 using Scada.Server.Modules.Points;
 
-namespace Scada.Server.Modules.Sampling;
+namespace Scada.Server.Modules.Sampling.Acquisition;
 
 /// <summary>判斷讀值是否存檔需要的設定。</summary>
 /// <param name="PointIds">會寫入讀值的全部點位。</param>

@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Sampling.Acquisition;
 using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Communication.Modbus;
 using Scada.Server.Modules.Communication.Bacnet;

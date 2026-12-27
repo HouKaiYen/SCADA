@@ -4,7 +4,7 @@ using Scada.Server.Modules.Energy;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Points;
 
-namespace Scada.Server.Modules.Sampling;
+namespace Scada.Server.Modules.Sampling.Acquisition;
 
 /// <summary>一個數值點位的儲存規則，以及上一筆留存的歷史。</summary>
 internal sealed record PointHistory(HistorySampling Rule, PointSample? Kept)

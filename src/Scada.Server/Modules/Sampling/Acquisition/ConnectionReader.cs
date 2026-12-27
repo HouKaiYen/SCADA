@@ -2,7 +2,7 @@ using Scada.Server.Modules.Communication.Modbus;
 using Scada.Server.Modules.Communication.Bacnet;
 using Scada.Server.Modules.Communication;
 
-namespace Scada.Server.Modules.Sampling;
+namespace Scada.Server.Modules.Sampling.Acquisition;
 
 /// <summary>一個位址的一次讀取；Target 是讀取當時的通訊設定，與目前不同時不採用。</summary>
 internal sealed record AddressRead(SamplingPlan.AddressTarget Target, double? Value, CommunicationFailure? Failure, DateTime ReadAt);
