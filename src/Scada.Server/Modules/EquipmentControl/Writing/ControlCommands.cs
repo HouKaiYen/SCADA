@@ -30,13 +30,16 @@ internal sealed record BacnetTarget(EquipmentPoint Setting, PointDecodingRule Ru
 /// <summary>模擬點位的控制目標。</summary>
 internal sealed record Target(Guid PointId, Guid DeviceId, string Address);
 
-internal sealed record ModbusWrite(ModbusTarget Target, ControlPlan Plan);
+/// <summary>實體設備的寫入內容，由各協定定義。</summary>
+internal abstract record DeviceWrite(DeviceTarget Equipment);
 
-internal sealed record BacnetWrite(BacnetTarget Target, BacnetValue Value);
+internal sealed record ModbusWrite(ModbusTarget Target, ControlPlan Plan) : DeviceWrite(Target);
 
-/// <summary>已通過檢查、等待寫入的一筆命令。</summary>
+internal sealed record BacnetWrite(BacnetTarget Target, BacnetValue Value) : DeviceWrite(Target);
+
+/// <summary>已通過檢查、等待寫入的一筆命令；Write 為 null 表示模擬點位。</summary>
 internal sealed record Prepared(EquipmentControlAudit Audit, EquipmentCommandSource Source, Target Target,
-    string FeedbackAddress, TimeSpan Timeout, ModbusWrite? Modbus = null, BacnetWrite? Bacnet = null)
+    string FeedbackAddress, TimeSpan Timeout, DeviceWrite? Write = null)
 {
-    public DeviceTarget? Equipment => (DeviceTarget?)Modbus?.Target ?? Bacnet?.Target;
+    public DeviceTarget? Equipment => Write?.Equipment;
 }

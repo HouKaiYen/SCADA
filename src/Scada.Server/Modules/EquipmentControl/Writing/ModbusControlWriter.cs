@@ -7,6 +7,7 @@ namespace Scada.Server.Modules.EquipmentControl.Writing;
 
 /// <summary>Modbus 設備點位的寫入內容與寫入。</summary>
 internal sealed class ModbusControlWriter(ModbusDriver modbus, FeedbackConfirmation confirmation, TimeProvider clock)
+    : IPointControlWriter
 {
     public static async Task<ModbusWrite?> EncodeModbusAsync(ScadaDbContext database, ModbusTarget target, double value,
         CancellationToken token)
@@ -31,9 +32,11 @@ internal sealed class ModbusControlWriter(ModbusDriver modbus, FeedbackConfirmat
         ? area == "coil" : area == "holdingRegister";
 
     /// <summary>寫入 Modbus 後，以實際值點位（預設為點位本身）的解碼讀值確認；逾時未達成為 timedOut。</summary>
-    public async Task WriteModbusAsync(ScadaDbContext database, Prepared item, CancellationToken token)
+    public bool Handles(Prepared item) => item.Write is ModbusWrite;
+
+    public async Task WriteAsync(ScadaDbContext database, Prepared item, CancellationToken token)
     {
-        ModbusWrite write = item.Modbus!;
+        ModbusWrite write = (ModbusWrite)item.Write!;
         ModbusTarget target = write.Target;
         try
         {

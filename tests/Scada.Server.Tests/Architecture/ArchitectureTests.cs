@@ -6,7 +6,11 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Hosting;
 using Scada.Server.Database;
+using Scada.Server.Modules.Communication;
+using Scada.Server.Modules.Communication.Bacnet;
+using Scada.Server.Modules.Communication.Modbus;
 using Scada.Server.Modules.EquipmentControl;
+using Scada.Server.Modules.EquipmentControl.Writing;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 
 namespace Scada.Server.Tests.Architecture;
@@ -33,6 +37,16 @@ public sealed class ArchitectureTests
         IArchRule rule = Classes().That().HaveNameEndingWith("Controller")
             .Should().NotDependOnAny(Types().That().Are(typeof(ScadaDbContext)))
             .Because("Controller 經同模組的 Service 或 Store 存取資料");
+        rule.Check(Server);
+    }
+
+    [Fact]
+    public void ControlServiceDoesNotKnowIndividualProtocols()
+    {
+        IArchRule rule = Classes().That().Are(typeof(EquipmentControlService))
+            .Should().NotDependOnAny(Types().That().Are(typeof(ModbusControlWriter), typeof(BacnetControlWriter),
+                typeof(ModbusDriver), typeof(BacnetDriver), typeof(SimulatedPointDriver)))
+            .Because("控制服務透過 IPointControlWriter 送出命令，新增協定時不需修改");
         rule.Check(Server);
     }
 

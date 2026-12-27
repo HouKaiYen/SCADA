@@ -61,9 +61,8 @@ public sealed class SimulatedControlPostgresTests
         ]).Build();
         using ModbusDriver modbus = new();
         TestRunPermit permit = new();
-        using EquipmentControlService control = new(provider.GetRequiredService<IServiceScopeFactory>(), configuration,
-            new SimulatedPointDriver(), modbus, new BacnetDriver(TimeProvider.System), TimeProvider.System, permit,
-            NullLogger<EquipmentControlService>.Instance);
+        using EquipmentControlService control = TestControl.Create(provider.GetRequiredService<IServiceScopeFactory>(), configuration,
+            new SimulatedPointDriver(), modbus, permit);
         await control.StartAsync(default);
 
         Task<EquipmentControlAudit> Send(Point point, double value = 1, string actor = "ghost",

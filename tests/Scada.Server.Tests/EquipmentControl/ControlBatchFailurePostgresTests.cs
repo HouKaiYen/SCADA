@@ -60,9 +60,8 @@ public sealed class ControlBatchFailurePostgresTests
             [new($"EquipmentControl:Points:{lamp.Id}:Writable", "true")]).Build();
         // 序列埠被其他程式占用時的錯誤
         using ModbusDriver modbus = new(_ => throw new UnauthorizedAccessException("Access to the port 'COM9' is denied."));
-        using EquipmentControlService control = new(provider.GetRequiredService<IServiceScopeFactory>(), configuration,
-            new SimulatedPointDriver(), modbus, new BacnetDriver(TimeProvider.System), TimeProvider.System,
-            new TestRunPermit(), NullLogger<EquipmentControlService>.Instance);
+        using EquipmentControlService control = TestControl.Create(provider.GetRequiredService<IServiceScopeFactory>(), configuration,
+            new SimulatedPointDriver(), modbus, new TestRunPermit());
 
         // 先排入再啟動，兩筆在同一批處理
         Task<EquipmentControlAudit> first = Send(pump), second = Send(lamp);

@@ -2,8 +2,10 @@ using Scada.Server.Modules.Audit;
 using Scada.Server.Modules.EquipmentControl.ControlGroups;
 using Scada.Server.Modules.EquipmentControl.History;
 using Scada.Server.Modules.EquipmentControl.Interlocks;
+using Scada.Server.Modules.EquipmentControl.Permissions;
 using Scada.Server.Modules.EquipmentControl.Schedules;
 using Scada.Server.Modules.EquipmentControl.VirtualButtons;
+using Scada.Server.Modules.EquipmentControl.Writing;
 
 namespace Scada.Server.Modules.EquipmentControl;
 
@@ -11,6 +13,12 @@ internal static class EquipmentControlModule
 {
     public static void AddEquipmentControl(this IServiceCollection services)
     {
+        services.AddSingleton<ManualControlAuthorization>();
+        services.AddSingleton<FeedbackConfirmation>();
+        services.AddSingleton<SimulatedControl>();
+        services.AddSingleton<IPointControlWriter>(provider => provider.GetRequiredService<SimulatedControl>());
+        services.AddSingleton<IPointControlWriter, ModbusControlWriter>();
+        services.AddSingleton<IPointControlWriter, BacnetControlWriter>();
         services.AddSingleton<EquipmentControlService>();
         services.AddSingleton<IEquipmentControl>(provider => provider.GetRequiredService<EquipmentControlService>());
         services.AddHostedService(provider => provider.GetRequiredService<EquipmentControlService>());

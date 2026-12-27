@@ -7,7 +7,7 @@ namespace Scada.Server.Modules.EquipmentControl.Writing;
 
 /// <summary>模擬點位的控制：受理階段檢查並產生待寫入的命令，之後寫入與確認回饋。</summary>
 internal sealed class SimulatedControl(IConfiguration configuration, ManualControlAuthorization authorization,
-    SimulatedPointDriver driver, TimeProvider clock)
+    SimulatedPointDriver driver, TimeProvider clock) : IPointControlWriter
 {
     /// <summary>不是模擬點位、值無法寫入、未設定可寫入、沒有授權或找不到回饋位址時為 null。</summary>
     public async Task<Prepared?> PrepareAsync(ScadaDbContext database, RoleAccess access, Target? target,
@@ -38,7 +38,9 @@ internal sealed class SimulatedControl(IConfiguration configuration, ManualContr
         return new Prepared(audit, request.Source, target, feedbackAddress, timeout);
     }
 
-    public async Task WriteSimulatedAsync(ScadaDbContext database, Prepared item, CancellationToken token)
+    public bool Handles(Prepared item) => item.Write is null;
+
+    public async Task WriteAsync(ScadaDbContext database, Prepared item, CancellationToken token)
     {
         driver.SetReading(item.Target.Address, item.Audit.Value);
         item.Audit.ExecutedAt = clock.GetUtcNow();

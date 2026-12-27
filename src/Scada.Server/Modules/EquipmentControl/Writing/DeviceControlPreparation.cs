@@ -23,18 +23,14 @@ internal static class DeviceControlPreparation
             return null;
         }
 
-        ModbusWrite? modbusWrite = null;
-        BacnetWrite? bacnetWrite = null;
-        if (target is ModbusTarget register)
+        DeviceWrite? write = target switch
         {
-            modbusWrite = await ModbusControlWriter.EncodeModbusAsync(database, register, request.Value, token);
-        }
-        else if (target is BacnetTarget item)
-        {
-            bacnetWrite = BacnetControlWriter.EncodeBacnet(item, release, request.Value);
-        }
+            ModbusTarget register => await ModbusControlWriter.EncodeModbusAsync(database, register, request.Value, token),
+            BacnetTarget item => BacnetControlWriter.EncodeBacnet(item, release, request.Value),
+            _ => null
+        };
 
-        if (modbusWrite is null && bacnetWrite is null)
+        if (write is null)
         {
             return null;
         }
@@ -53,7 +49,6 @@ internal static class DeviceControlPreparation
             return null;
         }
 
-        return new Prepared(audit, request.Source, new Target(request.PointId, target.EquipmentId, ""), "", target.Timeout,
-            modbusWrite, bacnetWrite);
+        return new Prepared(audit, request.Source, new Target(request.PointId, target.EquipmentId, ""), "", target.Timeout, write);
     }
 }

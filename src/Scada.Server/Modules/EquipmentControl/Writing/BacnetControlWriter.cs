@@ -8,6 +8,7 @@ namespace Scada.Server.Modules.EquipmentControl.Writing;
 
 /// <summary>BACnet 的控制寫入與交還（OpenSpec add-bacnet-objects 決策 6）。</summary>
 internal sealed class BacnetControlWriter(BacnetDriver bacnet, FeedbackConfirmation confirmation, TimeProvider clock)
+    : IPointControlWriter
 {
     /// <summary>BACnet 的人工操作優先權：蓋過設備自己的排程，直到寫入 NULL 交還。</summary>
     private const byte WritePriority = 8;
@@ -43,9 +44,11 @@ internal sealed class BacnetControlWriter(BacnetDriver bacnet, FeedbackConfirmat
     }
 
     /// <summary>只送出一次；設備回錯誤、沒有回應或送不出時如實記錄為寫入失敗。</summary>
-    public async Task WriteBacnetAsync(ScadaDbContext database, Prepared item, CancellationToken token)
+    public bool Handles(Prepared item) => item.Write is BacnetWrite;
+
+    public async Task WriteAsync(ScadaDbContext database, Prepared item, CancellationToken token)
     {
-        BacnetWrite write = item.Bacnet!;
+        BacnetWrite write = (BacnetWrite)item.Write!;
         BacnetTarget target = write.Target;
         try
         {

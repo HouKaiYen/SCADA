@@ -13,8 +13,8 @@ using Scada.Server.Modules.Licensing;
 namespace Scada.Server.Modules.EquipmentControl;
 
 /// <summary>設備控制的共用入口：依受理順序排入佇列、整批檢查並寫入，結果留下控制紀錄。</summary>
-internal sealed partial class EquipmentControlService(IServiceScopeFactory scopes, IConfiguration configuration,
-    SimulatedPointDriver driver, ModbusDriver modbus, BacnetDriver bacnet, TimeProvider clock, IRunPermit permit,
+internal sealed partial class EquipmentControlService(IServiceScopeFactory scopes, ManualControlAuthorization authorization,
+    SimulatedControl simulated, IEnumerable<IPointControlWriter> writers, TimeProvider clock, IRunPermit permit,
     ILogger<EquipmentControlService> logger)
     : BackgroundService, IEquipmentControl
 {
@@ -25,11 +25,6 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
         new BoundedChannelOptions(256) { SingleReader = true });
     private readonly SemaphoreSlim accepting = new(1, 1);
     private DateTimeOffset lastAccepted;
-    private readonly ManualControlAuthorization authorization = new(configuration);
-    private readonly SimulatedControl simulated =
-        new(configuration, new ManualControlAuthorization(configuration), driver, clock);
-    private readonly ModbusControlWriter modbusWriter = new(modbus, new FeedbackConfirmation(clock), clock);
-    private readonly BacnetControlWriter bacnetWriter = new(bacnet, new FeedbackConfirmation(clock), clock);
 
     public async Task<EquipmentControlAudit> ExecuteAsync(EquipmentControlRequest request, CancellationToken cancellationToken)
     {
@@ -267,21 +262,10 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
         }
     }
 
-    private async Task WriteAsync(ScadaDbContext database, Prepared item, CancellationToken token)
+    private Task WriteAsync(ScadaDbContext database, Prepared item, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (item.Modbus is not null)
-        {
-            await modbusWriter.WriteModbusAsync(database, item, token);
-            return;
-        }
-
-        if (item.Bacnet is not null)
-        {
-            await bacnetWriter.WriteBacnetAsync(database, item, token);
-            return;
-        }
-        await simulated.WriteSimulatedAsync(database, item, token);
+        return writers.Single(writer => writer.Handles(item)).WriteAsync(database, item, token);
     }
 
     public override void Dispose()
