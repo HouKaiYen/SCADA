@@ -1,26 +1,19 @@
 import { createElement } from 'react';
 import { ControlSummary } from '@/features/control-history';
-import { summarizeDevice } from '@/shared/floor-plan';
-import {
-  groupIcon,
-  groupStatus,
-  highestAlarmLevel,
-  type AlarmRow,
-} from '@/features/alarms';
-import { pointMarker, useMonitoredDevices } from '@/features/graphics';
-import {
-  defaultPointIcon,
-  displayValue,
-  pointsOf,
-  type Point,
-} from '@/features/equipment';
+import { highestAlarmLevel, type AlarmRow } from '@/features/alarms';
+import { useMonitoredDevices } from '@/features/graphics';
+import { pointsOf, type Point } from '@/features/equipment';
 import {
   rowState,
   type BoardContext,
   type BoardEntry,
 } from '../model/board-context';
-import type { TileTone, TileView } from '../model/tile-view';
-import { boardStatusText } from '../model/point-board';
+import {
+  equipmentTile,
+  groupTile,
+  pointTile,
+  type TileView,
+} from '../model/tile-view';
 
 /** 點位總表的狀態、標記與確認；監控與工程預覽共用。`entries` 為畫面上的格子。 */
 export function useBoardView(
@@ -80,88 +73,25 @@ export function useBoardView(
   }
 
   function tileOf(entry: BoardEntry): TileView {
-    const { count, level, pending } = alarmsOf(entry);
-    if (entry.kind === 'group') {
-      const status = groupStatus(entry.alarms, stateOf);
-      const active = status.state === 'active';
-      // 有離線或沒有任何點位時無法判斷，不以正常呈現
-      const unclear = status.state === 'incomplete' || status.state === 'none';
-      const frame = active
-        ? pending.length
-          ? 'unacknowledged'
-          : 'acknowledged'
-        : undefined;
-      return {
-        status: boardStatusText(status),
-        tone: active
-          ? (level ?? entry.group.level)
-          : unclear
-            ? 'offline'
-            : 'normal',
-        pending,
-        marker: {
-          kind: groupIcon(entry.group),
-          state: active ? 'fault' : unclear ? 'offline' : 'normal',
-          frame,
-          badge:
-            frame && status.active.length > 1
-              ? { type: 'count', value: status.active.length, tone: frame }
-              : frame
-                ? { type: frame }
-                : status.offline
-                  ? { type: 'offline' }
-                  : null,
-        },
-      };
-    }
-    const tone: TileTone = count ? (level ?? '一般') : 'normal';
-    if (entry.kind === 'equipment') {
-      const device = monitored.deviceOf(entry.equipment);
-      const summary = summarizeDevice(device);
-      const points = pointsOf(context.data.points, entry.equipment.id);
-      const empty = points.length === 0;
-      const run = points.find(({ id }) => id === entry.equipment.runPointId);
-      return {
-        status: count
-          ? `${count} 則警報`
-          : empty
-            ? '無點位'
-            : summary.offline
-              ? '有點位離線'
-              : run
-                ? displayValue(run, monitored.valueOf(run))
-                : '正常',
-        tone:
-          tone === 'normal' && (empty || summary.offline) ? 'offline' : tone,
-        pending,
-        marker: { ...summary.icon, frame: summary.frame, badge: summary.badge },
-        device,
-      };
-    }
-    const offline = monitored.isOffline(entry.point);
-    const disabled = monitored.isDisabled(entry.point);
-    const single = pointMarker(
-      monitored.deviceOf(entry.equipment),
-      entry.point.id,
-    );
-    // 可控制的點位不在卡片的點位中，標記改用點位的圖示
-    const summary = single && summarizeDevice(single);
-    return {
-      status: disabled
-        ? '已停用'
-        : offline
-          ? '離線'
-          : displayValue(entry.point, monitored.valueOf(entry.point)),
-      tone: tone === 'normal' && offline ? 'offline' : tone,
-      pending,
-      marker: summary
-        ? { ...summary.icon, frame: summary.frame, badge: summary.badge }
-        : {
-            kind: entry.point.icon ?? defaultPointIcon(entry.point.decode.kind),
-            state: offline ? 'offline' : 'normal',
-          },
+    const alarms = alarmsOf(entry);
+    if (entry.kind === 'group') return groupTile(entry, stateOf, alarms);
+    if (entry.kind === 'equipment')
+      return equipmentTile({
+        alarms,
+        device: monitored.deviceOf(entry.equipment),
+        points: pointsOf(context.data.points, entry.equipment.id),
+        runPointId: entry.equipment.runPointId,
+        valueOf: monitored.valueOf,
+      });
+    return pointTile({
+      alarms,
+      point: entry.point,
+      offline: monitored.isOffline(entry.point),
+      disabled: monitored.isDisabled(entry.point),
+      value: monitored.valueOf(entry.point),
+      own: monitored.deviceOf(entry.equipment),
       device: monitored.deviceOf(entry.equipment, entry.point.id),
-    };
+    });
   }
 
   const { alarmState } = monitored;
