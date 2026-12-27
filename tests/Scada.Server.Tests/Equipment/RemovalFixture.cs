@@ -1,3 +1,9 @@
+using Microsoft.Extensions.Configuration;
+using Scada.Server.Modules.Communication;
+using Scada.Server.Modules.Communication.Modbus;
+using Scada.Server.Modules.Communication.Bacnet;
+using Scada.Server.Modules.DataImport;
+using Scada.Server.Modules.Licensing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Scada.Server.Database;
@@ -59,6 +65,18 @@ internal sealed class RemovalFixture : IAsyncDisposable
         services.AddEnergy();
         services.AddCameras();
         services.AddConfigVersions();
+        services.AddLogging();
+        services.AddPoints();
+        services.AddCommunication();
+        services.AddModbus();
+        services.AddBacnet();
+        services.AddDataImport();
+        services.AddSingleton<ScreenPointCache>();
+        // 使用資料夾代替隨身碟；背景工作不會啟動
+        IConfiguration configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection([new("Licensing:TestDrives", Path.GetTempPath())]).Build();
+        services.AddSingleton(configuration);
+        services.AddLicensing(configuration);
         RemovalFixture fixture = new(temporary, services.BuildServiceProvider()) { Updates = updates };
         await fixture.SeedAsync();
         return fixture;

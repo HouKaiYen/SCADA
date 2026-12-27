@@ -1,6 +1,7 @@
 using Scada.Server.Modules.Realtime;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
+using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Licensing;
 
 namespace Scada.Server.Modules.DataImport.PointTable;
@@ -10,7 +11,8 @@ namespace Scada.Server.Modules.DataImport.PointTable;
 /// 有任何問題或只是預覽時整批回滾。沒有列出的設備與點位不變，也不刪除資料。
 /// </summary>
 internal sealed class PointTableService(ScadaDbContext database, PointTableBatchService drafting, PointTableAddressService addressing,
-    PointTablePublishService publishing, ScreenPointCache screens, PointQuota quota)
+    PointTablePublishService publishing, ScreenPointCache screens, PointQuota quota,
+    IPointAlarms alarms)
 {
     /// <param name="Touched">有變更的設備與讀到的修訂號（新增為 null），套用前用來確認資料沒有被別人改過。</param>
     internal sealed record Outcome(IReadOnlyList<PointTableProblem> Problems, IReadOnlyList<PointTableEquipment> Equipment,
@@ -30,6 +32,7 @@ internal sealed class PointTableService(ScadaDbContext database, PointTableBatch
         {
             await transaction.CommitAsync(token);
             screens.Invalidate();
+            await alarms.PublishAsync();
         }
         else
         {

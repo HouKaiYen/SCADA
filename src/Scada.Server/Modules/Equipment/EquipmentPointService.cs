@@ -57,8 +57,9 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         if (transaction is not null)
         {
             await transaction.CommitAsync(token);
+            // 整批匯入時由匯入服務在整批存檔後通知；預覽或失敗會回滾，不可先告訴操作席警報已復歸
+            await pointAlarms.PublishAsync();
         }
-        await pointAlarms.PublishAsync();
         database.ChangeTracker.Clear();
         return OperationResult.Completed(await reader.ViewAsync(item, token));
     }

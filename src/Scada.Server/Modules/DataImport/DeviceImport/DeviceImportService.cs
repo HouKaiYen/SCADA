@@ -15,7 +15,8 @@ namespace Scada.Server.Modules.DataImport.DeviceImport;
 /// </summary>
 internal sealed class DeviceImportService(ScadaDbContext database, ModbusConfigurationService configuration,
     ModbusAddressService addresses, BacnetConfigurationService bacnet, BacnetObjectService bacnetObjects,
-    EquipmentService equipment, EquipmentPointService points, MeterService meters, ScreenPointCache screens, PointQuota quota)
+    EquipmentService equipment, EquipmentPointService points, MeterService meters, ScreenPointCache screens, PointQuota quota,
+    IPointAlarms alarms)
 {
     private const int MaxEquipment = 64;
     private const int MaxPoints = 500;
@@ -38,6 +39,7 @@ internal sealed class DeviceImportService(ScadaDbContext database, ModbusConfigu
         {
             await transaction.CommitAsync(token);
             screens.Invalidate();
+            await alarms.PublishAsync();
         }
         else
         {
