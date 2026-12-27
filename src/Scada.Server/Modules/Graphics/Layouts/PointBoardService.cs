@@ -4,7 +4,7 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Site;
 
-namespace Scada.Server.Modules.Graphics;
+namespace Scada.Server.Modules.Graphics.Layouts;
 
 /// <summary>點位總表頁面的分區與格子，存在該子系統頁面的圖控版面中。</summary>
 internal sealed class PointBoardService(ScadaDbContext database)

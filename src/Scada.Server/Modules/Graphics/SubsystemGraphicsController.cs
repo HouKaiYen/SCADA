@@ -5,10 +5,12 @@ using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Audit;
 using Scada.Server.Modules.EditLocks;
+using Scada.Server.Modules.Graphics.Layouts;
 
 namespace Scada.Server.Modules.Graphics;
 
-/// <summary>子系統頁面的圖控版面與子系統的標記設定；讀取要有該子系統的「查看」授權，寫入限工程人員。</summary>
+/// <summary>子系統頁面的圖控版面與子系統的標記設定；讀取要有該子系統的「查看」授權，寫入限工程人員。
+/// 也處理頁面的編輯登記（取得或續期、釋放、工程人員強制接手；分頁代號由標頭 X-Client-Id 帶入）。</summary>
 [Controller]
 [Route("api/subsystem-graphics/{subsystemId}")]
 [Authorize]
@@ -74,4 +76,34 @@ internal sealed class SubsystemGraphicsController(SubsystemGraphicsService graph
     {
         return graphics.SaveSettingsAsync(subsystemId, input, token).ToHttpAsync();
     }
+
+    [HttpGet("~/api/subsystem-graphics/locks")]
+    [Tags("GraphicsEditLock")]
+    [Authorize(Policy = AccountsModule.Import)]
+    public IResult ListLocks()
+    {
+        return Results.Ok(locks.List(EditLockKind.GraphicPage).Select(EditLockResponse.Describe));
+    }
+
+    [HttpPut("pages/{pageId:guid}/lock")]
+    [Tags("GraphicsEditLock")]
+    [Authorize(Policy = AccountsModule.Import)]
+    public IResult ClaimLock([FromRoute] string subsystemId, [FromRoute] Guid pageId,
+        [FromBody] GraphicsLockClaimRequest? body = null)
+    {
+        return locks.ClaimOrTakeOver(EditLockKey.GraphicPage(subsystemId, pageId), this, body?.Takeover == true,
+            "graphics.lock.takeover");
+    }
+
+    [HttpDelete("pages/{pageId:guid}/lock")]
+    [Tags("GraphicsEditLock")]
+    [Authorize(Policy = AccountsModule.Import)]
+    public IResult ReleaseLock([FromRoute] string subsystemId, [FromRoute] Guid pageId)
+    {
+        locks.Release(EditLockKey.GraphicPage(subsystemId, pageId), User.Identity!.Name!, Request.ClientOf());
+        return Results.NoContent();
+    }
 }
+
+/// <summary>取得圖控頁面編輯鎖的內容；省略或 takeover 為 false 為一般取得，true 為強制接手。</summary>
+internal sealed record GraphicsLockClaimRequest(bool Takeover = false);

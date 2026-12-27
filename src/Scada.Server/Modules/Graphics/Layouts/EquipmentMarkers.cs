@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Equipment;
 
-namespace Scada.Server.Modules.Graphics;
+namespace Scada.Server.Modules.Graphics.Layouts;
 
 internal sealed class EquipmentMarkers(ScadaDbContext database) : IEquipmentMarkers
 {
