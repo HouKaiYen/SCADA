@@ -3,13 +3,12 @@ import { PagePlanDialog } from './PagePlanDialog';
 import { PlanButton } from './PlanButton';
 import {
   addFloorRange,
+  addPage,
   isBoardPage,
   movePage,
   type SitePage,
 } from '../model/site-pages';
 import './site-settings.css';
-
-const nameKey = (name: string) => name.trim().toLowerCase();
 
 /** 案場頁面清單：頁面可為樓層、棟別樓層、機房或系統圖，可改名、排序、刪除及新增。 */
 export function SitePageList({
@@ -32,9 +31,6 @@ export function SitePageList({
   const [planFloorId, setPlanFloorId] = useState<string>();
   const planFloor = pages.find(({ id }) => id === planFloorId);
 
-  const exists = (name: string) =>
-    pages.some((item) => nameKey(item.name) === nameKey(name));
-
   function rename(id: string, name: string) {
     onChange(pages.map((item) => (item.id === id ? { ...item, name } : item)));
   }
@@ -54,14 +50,12 @@ export function SitePageList({
   function addOne(kind?: 'board') {
     const name = newName.trim();
     if (name === '') return;
-    if (exists(name)) {
-      setMessage(`${name} 已存在。`);
+    const result = addPage(pages, name, kind, () => crypto.randomUUID());
+    if (!result.ok) {
+      setMessage(result.error);
       return;
     }
-    onChange([
-      ...pages,
-      { id: crypto.randomUUID(), name, ...(kind && { kind }) },
-    ]);
+    onChange(result.pages);
     setNewName('');
     setMessage(
       kind
