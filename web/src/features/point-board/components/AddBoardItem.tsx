@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { isPrimary, type PagePlacement } from '@/features/equipment';
+import { nameOrUnnamed } from '@/shared/lib';
 import type { BoardContext } from '../model/board-context';
 import {
   isOnBoard,
@@ -56,7 +57,7 @@ function choicesOf(
       points: data.points
         .filter(({ equipmentId }) => equipmentId === entry.id)
         .map(({ id, pointName }) =>
-          labelled({ kind: 'point', id }, pointName || '（未命名）'),
+          labelled({ kind: 'point', id }, nameOrUnnamed(pointName)),
         )
         .filter(({ item }) => selectable(item, atHome(entry))),
     }))

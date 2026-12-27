@@ -5,6 +5,7 @@ import {
   type PointLinks,
   PointAlarmFields,
 } from '@/features/equipment';
+import { nameOrUnnamed } from '@/shared/lib';
 
 /**
  * 「警報」步驟的點位側邊欄：直接修改點位的警報設定，不離開這一步。
@@ -43,7 +44,7 @@ export function PointAlarmDrawer({
   const moduleName = data.modules.find(
     ({ id }) => id === address?.moduleId,
   )?.name;
-  const name = point.pointName || '（未命名）';
+  const name = nameOrUnnamed(point.pointName);
 
   return (
     <aside

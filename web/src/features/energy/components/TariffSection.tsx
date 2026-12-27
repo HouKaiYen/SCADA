@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { sessionQuery } from '@/features/auth';
 import { LoadError, LoadingBlock } from '@/shared/ui';
+import { shortDateTime } from '@/shared/lib';
 import { demandSettingsQuery } from '../api/demand-shedding';
 import { useTariff } from '../hooks/use-tariff';
 import type { Subject } from '../model/energy-analysis';
@@ -20,15 +21,6 @@ import {
   TotalCell,
   UsageNotes,
 } from './TariffParts';
-
-const demandTime = (at: string) =>
-  new Date(at).toLocaleString('zh-TW', {
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
 
 /** 當月 1 日到 now 的季節；高壓以上與表燈、低壓的夏月起迄不同，不一致時分開列出。 */
 function seasonText(now: number) {
@@ -135,7 +127,7 @@ export function TariffSection({
         {!tariff.empty && (
           <Tile
             label="最高需量"
-            note={maxDemand ? demandTime(maxDemand.at) : '以每小時平均估算'}
+            note={maxDemand ? shortDateTime(maxDemand.at) : '以每小時平均估算'}
           >
             {maxDemand ? `${money(maxDemand.kw)} kW` : '沒有功率資料'}
           </Tile>

@@ -7,6 +7,7 @@ import {
   LoadingBlock,
   PausedUpdates,
 } from '@/shared/ui';
+import { shortDateTime } from '@/shared/lib';
 import { useRecordPages } from '../hooks/use-record-pages';
 import { loadAllOperations, loadOperations } from '../api/operation-source';
 import {
@@ -23,15 +24,6 @@ import {
 import { operationColumns } from '../model/record-columns';
 import { TargetFields } from './TargetFields';
 import './operation-log.css';
-
-const timeText = (iso: string) =>
-  new Date(iso).toLocaleString('zh-TW', {
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
 
 /** 操作類：手動、排程與連動的每一次操作與結果，含該執行卻未執行的情況。 */
 export function OperationLog() {
@@ -155,7 +147,7 @@ export function OperationLog() {
                       key={record.id}
                       data-result={resultNames[record.result]}
                     >
-                      <td data-label="時間">{timeText(record.at)}</td>
+                      <td data-label="時間">{shortDateTime(record.at)}</td>
                       <td data-label="來源">
                         <span
                           className="operation-log__source"
@@ -175,7 +167,9 @@ export function OperationLog() {
                           {resultNames[record.result]}
                         </span>
                         {record.scheduledAt && (
-                          <small>原定 {timeText(record.scheduledAt)}</small>
+                          <small>
+                            原定 {shortDateTime(record.scheduledAt)}
+                          </small>
                         )}
                         {reason && <small>{reason}</small>}
                       </td>

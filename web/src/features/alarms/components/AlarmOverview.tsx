@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { type AlarmLevel, type siteInfo } from '@/features/equipment';
 import { SubsystemSelect } from '@/features/subsystems';
 import { AlarmLevelBadge, SegmentedTabs } from '@/shared/ui';
+import { nameOrUnnamed } from '@/shared/lib';
 import { groupOf, type AlarmGroup } from '../model/alarm-groups';
 import { alarmLevels, type AlarmRow } from '../model/alarm-rows';
 import { AlarmBulkBar } from './AlarmBulkBar';
@@ -179,7 +180,7 @@ export function AlarmOverview({
             {visible.map((row) => {
               const { key, point, equipment } = row;
               const group = groupOf(groups, key);
-              const name = point.pointName || '（未命名）';
+              const name = nameOrUnnamed(point.pointName);
               return (
                 <tr
                   key={key}

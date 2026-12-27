@@ -2,6 +2,7 @@ import { Fragment, useId, useState } from 'react';
 import { type AlarmLevel, IconPicker } from '@/features/equipment';
 import type { SitePage } from '@/features/site';
 import { confirmAction, RemoveButton } from '@/shared/ui';
+import { nameOrUnnamed } from '@/shared/lib';
 import { groupIcon, groupRows, type AlarmGroup } from '../model/alarm-groups';
 import { alarmLevels, type AlarmRow } from '../model/alarm-rows';
 
@@ -241,7 +242,7 @@ export function AlarmGroupTable({
                             <ul className="alarm-group__members">
                               {members.map((row) => {
                                 const { key, equipment, point } = row;
-                                const name = `${equipment.name}／${point.pointName || '（未命名）'}：${row.condition}`;
+                                const name = `${equipment.name}／${nameOrUnnamed(point.pointName)}：${row.condition}`;
                                 return (
                                   <li key={key}>
                                     {name}

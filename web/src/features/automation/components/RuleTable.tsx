@@ -3,6 +3,7 @@ import {
   type ControlTargetCatalog,
 } from '@/features/control-targets';
 import { Switch } from '@/shared/ui';
+import { shortDateTime } from '@/shared/lib';
 import { describe, groupOfKind } from '../model/rule-catalog';
 import type { RuleGraph } from '../model/rule-graph';
 import { hasUnpublished, type AutomationRule } from '../model/rule';
@@ -19,16 +20,7 @@ function summary(
   return items.length ? items.join('、') : '—';
 }
 
-const timeText = (iso?: string) =>
-  iso
-    ? new Date(iso).toLocaleString('zh-TW', {
-        month: 'numeric',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-      })
-    : '—';
+const timeText = (iso?: string) => (iso ? shortDateTime(iso) : '—');
 
 /** 連動規則清單。 */
 export function RuleTable({
