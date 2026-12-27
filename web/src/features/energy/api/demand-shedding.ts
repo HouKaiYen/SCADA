@@ -70,8 +70,11 @@ export type LoadSwitch = {
   }[];
 };
 
+/** 需量卸載所有查詢共用的鍵，寫入後以它整批重新讀取。 */
+export const demandSheddingKey = ['demand-shedding'] as const;
+
 export const demandSettingsQuery = queryOptions({
-  queryKey: ['demand-shedding', 'settings'],
+  queryKey: [...demandSheddingKey, 'settings'],
   queryFn: async () => {
     const body: unknown = await send(
       api.GET('/api/energy/demand-shedding/settings'),
@@ -98,7 +101,7 @@ export const demandStateInterval = (
 };
 
 export const demandStateQuery = queryOptions({
-  queryKey: ['demand-shedding', 'state'],
+  queryKey: [...demandSheddingKey, 'state'],
   queryFn: async () => {
     const body: unknown = await send(
       api.GET('/api/energy/demand-shedding/state'),
@@ -110,7 +113,7 @@ export const demandStateQuery = queryOptions({
 
 export const loadSwitchesQuery = (equipmentIds: readonly string[]) =>
   queryOptions({
-    queryKey: ['demand-shedding', 'load-switches', ...equipmentIds],
+    queryKey: [...demandSheddingKey, 'load-switches', ...equipmentIds],
     queryFn: async () => {
       if (!equipmentIds.length) return [];
       const body: unknown = await send(
@@ -132,7 +135,7 @@ export const demandTrendQuery = (
   paused: boolean,
 ) =>
   queryOptions({
-    queryKey: ['demand-shedding', 'trend', source?.id],
+    queryKey: [...demandSheddingKey, 'trend', source?.id],
     queryFn: async (): Promise<readonly TrendSample[]> => {
       const now = Date.now();
       const series = await loadMeterHistory(source!, {

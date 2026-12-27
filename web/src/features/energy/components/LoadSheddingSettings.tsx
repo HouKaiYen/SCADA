@@ -5,13 +5,16 @@ import { useRevisionDraft } from '@/shared/lib';
 import { LoadError, LoadingBlock, SegmentedTabs, PageSave } from '@/shared/ui';
 import {
   demandSettingsQuery,
+  demandSheddingKey,
   loadSwitchesQuery,
   saveDemandSettings,
   type DemandSettings,
 } from '../api/demand-shedding';
 import {
+  controllableEquipment,
+  droppedStages,
+  needsSaving,
   problemsOf,
-  removedStages,
   setStageCount,
   toDraft,
   toSettings,
@@ -71,7 +74,7 @@ function Editor({
   const form = useRevisionDraft<LoadShedding>({
     saved,
     save: (content) => saveDemandSettings(toSettings(content, server.revision)),
-    reload: () => client.invalidateQueries({ queryKey: ['demand-shedding'] }),
+    reload: () => client.invalidateQueries({ queryKey: demandSheddingKey }),
     savedNotice: '已儲存需量卸載設定。',
   });
   const { current: config, change } = form;
@@ -85,14 +88,7 @@ function Editor({
   const meters = data.equipment.filter(
     ({ meter }) => meter?.kind === 'electric',
   );
-  // 可卸載的設備：有可控制（寫入）點位的設備，不含電表本身
-  const controllable = data.equipment.filter(
-    ({ id, meter }) =>
-      !meter &&
-      data.points.some(
-        ({ equipmentId, writable }) => equipmentId === id && writable,
-      ),
-  );
+  const controllable = controllableEquipment(data.equipment, data.points);
   const nameOf = (id: string) =>
     data.equipment.find((item) => item.id === id)?.name ?? '（已不存在）';
   const known = {
@@ -105,17 +101,9 @@ function Editor({
     })),
   };
   const problems = problemsOf(config, known);
-  // 第一次設定時帶入的建議值也還沒儲存
-  const dirty =
-    server.revision === 0 ||
-    server.needsReview ||
-    JSON.stringify(config) !== JSON.stringify(saved);
+  const dirty = needsSaving(server, config, saved);
   useDirtyReport(dirty, onDirtyChange);
-  // 目前儲存的設定比選擇的階段數多時，列出將被移除的階段與設備
-  const dropped =
-    saved.stageCount > config.stageCount
-      ? removedStages(saved, config.stageCount)
-      : [];
+  const dropped = droppedStages(saved, config.stageCount);
 
   return (
     <section className="panel shedding" aria-label="需量卸載">

@@ -10,6 +10,7 @@ import { saveFailure } from '@/shared/api';
 import { confirmAction, LoadError, LoadingBlock } from '@/shared/ui';
 import {
   demandSettingsQuery,
+  demandSheddingKey,
   demandStateInterval,
   demandStateQuery,
   switchDemandShedding,
@@ -91,7 +92,7 @@ function SwitchButton({ settings }: { settings: DemandSettings }) {
     mutationFn: () =>
       switchDemandShedding(settings.revision, !settings.enabled),
     onSettled: (_data, _error, _input, _result, { client }) =>
-      client.invalidateQueries({ queryKey: ['demand-shedding'] }),
+      client.invalidateQueries({ queryKey: demandSheddingKey }),
   });
   if (!hasSwitch(grants, 'loadSheddingSwitch')) return null;
   const message = settings.enabled
