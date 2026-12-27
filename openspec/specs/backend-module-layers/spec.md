@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change layer-backend-modules. Update Purpose after archive.
+規範後端模組的分層、呼叫方向與對外入口：上層可使用下層，下層不可使用上層，其他模組只使用模組最上層的型別。避免修改一個模組時牽動不相關的模組，並讓通訊模組只負責連線、讀取與寫入。
 
 ## Requirements
 
