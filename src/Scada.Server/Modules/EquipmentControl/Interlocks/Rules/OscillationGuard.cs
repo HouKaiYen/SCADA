@@ -1,4 +1,4 @@
-namespace Scada.Server.Modules.EquipmentControl.Interlocks;
+namespace Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
 
 /// <summary>震盪保護：同一規則 1 分鐘內最多執行 10 次，只在記憶體累計。</summary>
 internal sealed class OscillationGuard

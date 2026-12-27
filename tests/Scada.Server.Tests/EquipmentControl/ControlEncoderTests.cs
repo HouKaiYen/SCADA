@@ -1,6 +1,5 @@
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Acquisition.Decoding;
-using Scada.Server.Modules.EquipmentControl;
 using Scada.Server.Modules.EquipmentControl.ValueEncoding;
 
 namespace Scada.Server.Tests.EquipmentControl;

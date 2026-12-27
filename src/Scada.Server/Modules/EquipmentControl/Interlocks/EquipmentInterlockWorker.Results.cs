@@ -1,3 +1,4 @@
+using Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 

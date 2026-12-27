@@ -1,4 +1,4 @@
-namespace Scada.Server.Modules.EquipmentControl.Interlocks;
+namespace Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
 
 /// <param name="Results">本輪各節點結果。</param>
 /// <param name="Baselines">本輪第一次得到已知結果的警報／紀錄節點與其結果：只作為起始狀態，不算觸發。</param>

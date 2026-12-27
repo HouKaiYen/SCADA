@@ -1,6 +1,6 @@
+using Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
 using System.Globalization;
 using System.Text.Json;
-using Scada.Server.Modules.EquipmentControl.Interlocks;
 
 namespace Scada.Server.Tests.EquipmentControl.Interlocks;
 

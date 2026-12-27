@@ -10,7 +10,7 @@ namespace Scada.Server.Modules.Acquisition.PointTable;
 [Controller]
 [Authorize(Policy = AccountsModule.Import)]
 [Route("api/equipment")]
-internal sealed class PointTableController(PointTableService table, PointTableExportReader export, PointTableImports imports) : ControllerBase
+internal sealed class PointTableController(PointTableExportReader export, PointTableImports imports) : ControllerBase
 {
     private const int MaxFileBytes = 4_000_000;
 

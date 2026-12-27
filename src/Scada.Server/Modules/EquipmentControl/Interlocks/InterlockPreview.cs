@@ -1,3 +1,4 @@
+using Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
 using System.Text.Json;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;

@@ -6,7 +6,7 @@ using Scada.Server.Modules.EquipmentControl.ControlGroups;
 using Scada.Server.Modules.EquipmentControl.VirtualButtons;
 using Scada.Server.Modules.Points;
 
-namespace Scada.Server.Modules.EquipmentControl.Interlocks;
+namespace Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
 
 /// <summary>規則引用的點位、警報來源、虛擬按鍵與群組；設定沒有變更時共用，不重新查詢。</summary>
 internal sealed class RuleReferences

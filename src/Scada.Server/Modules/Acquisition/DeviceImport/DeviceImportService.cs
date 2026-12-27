@@ -7,7 +7,6 @@ using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.Energy;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Licensing;
-using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Screens;
 
 namespace Scada.Server.Modules.Acquisition.DeviceImport;

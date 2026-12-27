@@ -52,9 +52,11 @@ internal sealed class AlarmsController(AlarmService alarms, AlarmCountReader cou
     [AllowVisitor]
     [ProducesResponseType<AlarmService.AlarmCounts>(StatusCodes.Status200OK)]
     public async Task<IResult> CountAsync([FromQuery] string? level, [FromQuery] string? subsystem,
-        CancellationToken cancellationToken) =>
-        await counts.CountAsync(new(Level: level, Subsystem: subsystem),
+        CancellationToken cancellationToken)
+    {
+        return await counts.CountAsync(new(Level: level, Subsystem: subsystem),
             await access.VisibleSubsystemsAsync(User, cancellationToken), VisitorPrincipal.Is(User), cancellationToken).ToHttpAsync();
+    }
 
     [HttpGet("api/alarms/{id:guid}")]
     [AllowViewing]

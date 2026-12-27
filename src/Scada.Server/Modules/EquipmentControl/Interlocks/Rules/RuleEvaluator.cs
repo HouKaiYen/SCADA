@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Scada.Server.Modules.EquipmentControl.Interlocks;
+namespace Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
 
 /// <param name="Point">點位值；null 為資料不可用。</param>
 /// <param name="Alarm">依來源（group、point）與識別碼取得是否發生中；null 為未知。</param>

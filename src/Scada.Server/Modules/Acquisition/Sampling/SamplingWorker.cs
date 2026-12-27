@@ -21,13 +21,11 @@ internal sealed partial class SamplingWorker(
     /// <summary>兩次處理讀取結果的最短間隔；累積的結果一起處理，讀取很快時也不會不斷重複判斷。</summary>
     private static readonly TimeSpan CollectFor = TimeSpan.FromMilliseconds(100);
 
-
     private readonly ConnectionLoops<IReadOnlyList<AddressRead>> loops =
         new(clock, (error, connectionId) => LogReadFailed(logger, error, connectionId));
     private readonly SampleLedger ledger = new();
     private readonly ConnectionReader devices = new(modbus, bacnet, clock, logger);
     private readonly SamplingStore store = new(scopes, clock, updates, progress);
-
 
     /// <summary>每個位址以目前設定最近一次的讀取。</summary>
     private readonly Dictionary<Guid, AddressRead> latest = [];
@@ -53,7 +51,6 @@ internal sealed partial class SamplingWorker(
     private DateTimeOffset nextTick = DateTimeOffset.MinValue;
     private bool checkDue;
     private bool saveBlocked;
-
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {

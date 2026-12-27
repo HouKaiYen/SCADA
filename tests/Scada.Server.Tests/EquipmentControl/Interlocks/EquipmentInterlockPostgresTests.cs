@@ -1,3 +1,4 @@
+using Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
 using Scada.Server.Tests.Database;
 using Scada.Server.Modules.Acquisition.Sampling;
 using Scada.Server.Modules.Alarms.Detection;

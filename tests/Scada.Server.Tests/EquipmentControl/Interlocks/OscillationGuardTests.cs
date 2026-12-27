@@ -1,4 +1,4 @@
-using Scada.Server.Modules.EquipmentControl.Interlocks;
+using Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
 
 namespace Scada.Server.Tests.EquipmentControl.Interlocks;
 

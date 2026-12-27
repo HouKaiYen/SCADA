@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Scada.Server.Modules.EquipmentControl.VirtualButtons;
 
-namespace Scada.Server.Modules.EquipmentControl.Interlocks;
+namespace Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
 
 /// <summary>舊版（v1）規則：條件全部或任一成立時寫入點位；只用於讀取既有資料。</summary>
 internal sealed record InterlockCondition(Guid PointId, string Comparison, double Value);

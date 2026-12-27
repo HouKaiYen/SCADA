@@ -1,6 +1,6 @@
 using Scada.Server.Modules.EquipmentControl.VirtualButtons;
 
-namespace Scada.Server.Modules.EquipmentControl.Interlocks;
+namespace Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
 
 /// <summary>發布時檢查規則引用的對象。</summary>
 internal sealed record RuleTargets(Func<string, bool> PointExists, Func<string, bool, bool> TargetValid,

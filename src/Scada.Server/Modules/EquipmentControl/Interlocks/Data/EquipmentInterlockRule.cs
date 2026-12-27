@@ -1,3 +1,5 @@
+using Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
+
 namespace Scada.Server.Modules.EquipmentControl.Interlocks;
 
 internal sealed class EquipmentInterlockRule

@@ -1,3 +1,4 @@
+using Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
@@ -17,7 +18,6 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
     IConfiguration configuration, TimeProvider clock, IRunPermit permit, ISamplingProgress sampling, CurrentReadings readings,
     ILogger<EquipmentInterlockWorker> logger) : BackgroundService
 {
-
     private readonly Dictionary<Guid, Running> running = [];
     // 背景判斷與按下按鍵共用執行狀態，一次只有一方
     private readonly SemaphoreSlim gate = new(1, 1);

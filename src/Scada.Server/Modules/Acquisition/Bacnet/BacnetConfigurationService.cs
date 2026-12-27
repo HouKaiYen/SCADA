@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition.Status;
