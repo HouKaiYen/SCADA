@@ -20,6 +20,8 @@ import {
   describePath,
   serverFieldErrors,
   siteQuery,
+  PublicViewSection,
+  SiteBasicsSection,
   SitePageList,
   SubsystemPageMatrix,
   type SiteSettings,
@@ -29,8 +31,6 @@ import {
   validatePageNames,
 } from '@/features/site';
 import { hasPages, subsystems } from '@/features/subsystems';
-import { PublicViewSection } from './PublicViewSection';
-import { SiteBasicsSection } from './SiteBasicsSection';
 
 const subsystemIds = subsystems.map((item) => item.id);
 

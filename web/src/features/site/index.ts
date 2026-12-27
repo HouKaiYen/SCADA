@@ -1,19 +1,10 @@
 import './components/page-plan.css';
 export { boardPages, type BoardPageRef } from './api/board-pages';
 export { sampleFloorImage } from './api/sample-floor';
-export {
-  loadHistoryRetention,
-  saveHistoryRetention,
-  saveSiteName,
-  type HistoryRetention,
-} from './api/site-basics';
-export {
-  loadPublicView,
-  savePublicView,
-  type PublicNetwork,
-  type PublicView,
-} from './api/public-view';
 export { siteQuery, useSaveSite } from './api/site-queries';
+export { HistoryRetentionSection } from './components/HistoryRetentionSection';
+export { PublicViewSection } from './components/PublicViewSection';
+export { SiteBasicsSection } from './components/SiteBasicsSection';
 export { type SiteSettings } from './api/site-source';
 export { currentSiteConfig } from './api/site-store';
 export {

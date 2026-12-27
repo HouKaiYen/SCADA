@@ -1,14 +1,12 @@
 import { confirmAction, PageSave } from '@/shared/ui';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type KeyboardEvent } from 'react';
 import {
-  loadHistoryRetention,
-  saveHistoryRetention,
-  type HistoryRetention,
-} from '@/features/site';
+  useHistoryRetention,
+  useSaveHistoryRetention,
+} from '../api/settings-queries';
+import { type HistoryRetention } from '../api/site-basics';
 import './site-basics.css';
 
-const retentionKey = ['history-retention'] as const;
 const fields = [
   ['pointYears', '一般點位'],
   ['energyYears', '能源管理資料'],
@@ -17,12 +15,8 @@ type Years = Record<(typeof fields)[number][0], string>;
 
 /** 歷史讀值保存幾年；一般點位與能源管理資料分開設定。 */
 export function HistoryRetentionSection() {
-  const client = useQueryClient();
   const [savedNow, setSavedNow] = useState(false);
-  const retention = useQuery({
-    queryKey: retentionKey,
-    queryFn: loadHistoryRetention,
-  });
+  const retention = useHistoryRetention();
   return (
     <section className="panel site-basics">
       <h2>歷史讀值保存多久</h2>
@@ -32,10 +26,7 @@ export function HistoryRetentionSection() {
           saved={retention.data}
           status={savedNow ? '期限已儲存' : ''}
           onEdit={() => setSavedNow(false)}
-          onSaved={(value) => {
-            client.setQueryData(retentionKey, value);
-            setSavedNow(true);
-          }}
+          onSaved={() => setSavedNow(true)}
         />
       ) : retention.isError ? (
         <p className="field-error" role="alert">
@@ -74,16 +65,10 @@ function RetentionRow({
   saved: HistoryRetention;
   status: string;
   onEdit: () => void;
-  onSaved: (value: HistoryRetention) => void;
+  onSaved: () => void;
 }) {
-  const client = useQueryClient();
   const [years, setYears] = useState(() => yearsOf(saved));
-  const save = useMutation({
-    mutationFn: saveHistoryRetention,
-    onSuccess: onSaved,
-    // 例如他人剛改過（409）：重新讀取伺服器上的設定
-    onError: () => client.invalidateQueries({ queryKey: retentionKey }),
-  });
+  const save = useSaveHistoryRetention(onSaved);
   const valid = fields.every(([field]) => isYears(years[field]));
   const dirty = fields.some(([field]) => years[field] !== String(saved[field]));
   const shortened = fields.filter(

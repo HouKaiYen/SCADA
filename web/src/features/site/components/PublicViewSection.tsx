@@ -1,26 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import {
-  loadPublicView,
-  savePublicView,
-  type PublicNetwork,
-  type PublicView,
-} from '@/features/site';
+import { usePublicView } from '../api/settings-queries';
+import { type PublicNetwork, type PublicView } from '../api/public-view';
+import { isNetwork } from '../model/network';
 import { RemoveButton } from '@/shared/ui';
 import './public-view.css';
-
-const publicViewKey = ['site', 'public-view'] as const;
-
-/** IPv4 網段，例如 192.168.1.0/24；單一電腦可省略斜線。 */
-export function isNetwork(text: string) {
-  const match = /^(\d+)\.(\d+)\.(\d+)\.(\d+)(?:\/(\d+))?$/.exec(text);
-  return (
-    !!match &&
-    match.slice(1, 5).every((part) => Number(part) <= 255) &&
-    Number(match[5] ?? 32) <= 32 &&
-    Number(match[5] ?? 32) >= 8
-  );
-}
 
 export function PublicViewSection({
   subsystems,
@@ -28,17 +11,7 @@ export function PublicViewSection({
   /** 已啟用的子系統，依顯示順序 */
   subsystems: readonly { readonly id: string; readonly name: string }[];
 }) {
-  const client = useQueryClient();
-  const query = useQuery({
-    queryKey: publicViewKey,
-    queryFn: loadPublicView,
-  });
-  const save = useMutation({
-    mutationFn: savePublicView,
-    onSuccess: (saved) => client.setQueryData(publicViewKey, saved),
-    // 例如他人剛改過（409）：重新讀取伺服器上的設定
-    onError: () => client.invalidateQueries({ queryKey: publicViewKey }),
-  });
+  const { query, save } = usePublicView();
   if (!query.data)
     return (
       <section className="wide panel public-view">

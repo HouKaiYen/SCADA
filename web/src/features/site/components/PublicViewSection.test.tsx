@@ -8,7 +8,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { isNetwork, PublicViewSection } from './PublicViewSection';
+import { PublicViewSection } from './PublicViewSection';
 
 afterEach(() => {
   cleanup();
@@ -51,15 +51,6 @@ const add = (label: string, button: string, text: string) => {
   fireEvent.change(screen.getByLabelText(label), { target: { value: text } });
   fireEvent.click(screen.getByRole('button', { name: button }));
 };
-
-it('只接受 /8 到 /32 的 IPv4 網段', () => {
-  expect(
-    ['192.168.1.0/24', '10.0.0.0/8', '192.168.1.20'].every(isNetwork),
-  ).toBe(true);
-  expect(
-    ['192.168.1.300/24', '0.0.0.0/0', '192.168.1', 'abc'].some(isNetwork),
-  ).toBe(false);
-});
 
 it('預設全部要登入；勾選後立即存到伺服器並列出可看與仍要登入的內容', async () => {
   const saved = show();
