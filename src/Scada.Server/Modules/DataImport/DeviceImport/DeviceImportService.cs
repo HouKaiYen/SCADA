@@ -10,15 +10,41 @@ namespace Scada.Server.Modules.DataImport.DeviceImport;
 /// <summary>
 /// 整批匯入：在單一交易中依序呼叫通訊設備、位址、設備、點位與電表既有的服務，沿用它們的驗證。
 /// 一步失敗仍繼續檢查其餘內容以一次回報；有任何問題或只是預覽時整批回滾。
+/// 分兩段：建立時試跑並暫存內容（記憶體、30 分鐘），套用時以暫存內容重新檢查。
 /// </summary>
 internal sealed class DeviceImportService(ScadaDbContext database, DeviceImportProtocols protocols,
     EquipmentService equipment, EquipmentPointService points, MeterService meters, ScreenPointCache screens, PointQuota quota,
-    IPointAlarms alarms)
+    IPointAlarms alarms, ImportStaging staging)
 {
     private const int MaxEquipment = 64;
     private const int MaxPoints = 500;
 
     internal sealed record Outcome(DeviceImportProblem[] Problems, DeviceImportSummary Summary);
+
+    public async Task<DeviceImportView> CreateAsync(DeviceImportInput input, CancellationToken token)
+    {
+        Outcome outcome = await RunAsync(input, commit: false, token);
+        Guid id = Guid.NewGuid();
+        staging.Keep(id, input);
+        return new DeviceImportView(id, "preview", outcome.Problems, outcome.Summary);
+    }
+
+    public Task<OperationResult> ApplyAsync(Guid id, CancellationToken token) =>
+        staging.ApplyAsync<DeviceImportInput>(id, async input =>
+        {
+            Outcome outcome = await RunAsync(input, commit: true, token);
+            if (outcome.Problems.Length > 0)
+            {
+                ValidationFailure failure = new();
+                foreach (DeviceImportProblem problem in outcome.Problems)
+                {
+                    failure.Add(problem.Path, problem.Message);
+                }
+                return OperationResult.Rejected(failure);
+            }
+
+            return OperationResult.Completed(new DeviceImportView(id, "applied", [], outcome.Summary));
+        });
 
     /// <param name="commit">false 為預覽：照樣執行全部步驟後回滾。</param>
     public async Task<Outcome> RunAsync(DeviceImportInput input, bool commit, CancellationToken token)

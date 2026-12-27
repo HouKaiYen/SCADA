@@ -9,7 +9,7 @@ namespace Scada.Server.Modules.DataImport.DeviceImport;
 [Controller]
 [Authorize(Policy = AccountsModule.Import)]
 [Route("api/acquisition/device-imports")]
-internal sealed class DeviceImportController(DeviceImports imports) : ControllerBase
+internal sealed class DeviceImportController(DeviceImportService imports) : ControllerBase
 {
     internal sealed record ImportPatch(string? Status);
 

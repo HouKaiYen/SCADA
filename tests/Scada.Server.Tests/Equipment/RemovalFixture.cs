@@ -3,6 +3,7 @@ using Scada.Server.Modules.Communication;
 using Scada.Server.Modules.Communication.Modbus;
 using Scada.Server.Modules.Communication.Bacnet;
 using Scada.Server.Modules.DataImport;
+using Scada.Server.Modules.EditLocks;
 using Scada.Server.Modules.Licensing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -71,6 +72,8 @@ internal sealed class RemovalFixture : IAsyncDisposable
         services.AddModbus();
         services.AddBacnet();
         services.AddDataImport();
+        services.AddEditLocks();
+        services.AddMemoryCache();
         services.AddSingleton<ScreenPointCache>();
         // 使用資料夾代替隨身碟；背景工作不會啟動
         IConfiguration configuration = new ConfigurationBuilder()

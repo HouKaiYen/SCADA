@@ -10,7 +10,7 @@ namespace Scada.Server.Modules.DataImport.PointTable;
 [Controller]
 [Authorize(Policy = AccountsModule.Import)]
 [Route("api/equipment")]
-internal sealed class PointTableController(PointTableExportReader export, PointTableImports imports) : ControllerBase
+internal sealed class PointTableController(PointTableService service) : ControllerBase
 {
     private const int MaxFileBytes = 4_000_000;
 
@@ -20,7 +20,7 @@ internal sealed class PointTableController(PointTableExportReader export, PointT
     [HttpGet("point-table")]
     public async Task<IResult> DownloadAsync(CancellationToken token)
     {
-        byte[] workbook = await export.DownloadAsync(token);
+        byte[] workbook = await service.DownloadAsync(token);
         return Results.File(workbook, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "點表.xlsx");
     }
 
@@ -38,7 +38,7 @@ internal sealed class PointTableController(PointTableExportReader export, PointT
         await file.CopyToAsync(source, token);
         source.Position = 0;
         PointTableFile content = PointTableFile.Read(source, Path.GetExtension(file.FileName).ToLowerInvariant());
-        PointTableImportView preview = await imports.CreateAsync(content, token);
+        PointTableImportView preview = await service.CreateAsync(content, token);
         return Results.Created($"/api/equipment/point-table-imports/{preview.Id}", preview);
     }
 
@@ -51,7 +51,7 @@ internal sealed class PointTableController(PointTableExportReader export, PointT
             return Results.BadRequest();
         }
 
-        OperationResult result = await imports.ApplyAsync(id, User.Identity!.Name!, Request.ClientOf(), token);
+        OperationResult result = await service.ApplyAsync(id, User.Identity!.Name!, Request.ClientOf(), token);
         if (result.Data is PointTableImportView view)
         {
             HttpContext.Items[AuditedOperationAttribute.SummaryKey] = $"匯入點表：新增 {view.Equipment.Count(item => item.Added)} 台設備、"
