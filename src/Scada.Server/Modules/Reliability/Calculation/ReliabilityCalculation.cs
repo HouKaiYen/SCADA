@@ -1,6 +1,6 @@
 using Scada.Server.Modules.Points;
 
-namespace Scada.Server.Modules.Reliability;
+namespace Scada.Server.Modules.Reliability.Calculation;
 
 internal sealed record ReliabilityInterval(DateTime From, DateTime To, string State, DateTime BindingEffectiveAt);
 

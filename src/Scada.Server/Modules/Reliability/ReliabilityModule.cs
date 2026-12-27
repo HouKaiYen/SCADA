@@ -1,3 +1,5 @@
+using Scada.Server.Modules.Reliability.Calculation;
+
 namespace Scada.Server.Modules.Reliability;
 
 internal static class ReliabilityModule

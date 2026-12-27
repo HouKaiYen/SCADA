@@ -1,7 +1,7 @@
 using Scada.Server.Modules.Points;
 using Microsoft.Extensions.Caching.Memory;
 
-namespace Scada.Server.Modules.Reliability;
+namespace Scada.Server.Modules.Reliability.Calculation;
 
 /// <summary>某一版設定在一段時間內的累計，不含逐段明細。</summary>
 internal sealed record ReliabilityTotal(TimeSpan Operating, TimeSpan Overload, TimeSpan Offline)

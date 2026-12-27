@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Reliability.Calculation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;

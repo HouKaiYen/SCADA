@@ -1,8 +1,9 @@
+using Scada.Server.Modules.Reliability.Calculation;
 using Scada.Server.Modules.Points;
 using Microsoft.Extensions.Caching.Memory;
 using Scada.Server.Modules.Reliability;
 
-namespace Scada.Server.Tests.Reliability;
+namespace Scada.Server.Tests.Reliability.Calculation;
 
 public sealed class ReliabilityTotalsTests : IDisposable
 {

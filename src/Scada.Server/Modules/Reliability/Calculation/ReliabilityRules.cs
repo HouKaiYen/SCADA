@@ -1,4 +1,4 @@
-namespace Scada.Server.Modules.Reliability;
+namespace Scada.Server.Modules.Reliability.Calculation;
 
 /// <summary>可靠度設定的填寫規則、時間精度與累計時段。</summary>
 internal static class ReliabilityRules
