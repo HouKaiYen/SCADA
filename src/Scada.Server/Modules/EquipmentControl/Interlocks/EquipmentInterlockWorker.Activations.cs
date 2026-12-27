@@ -135,17 +135,12 @@ internal sealed partial class EquipmentInterlockWorker : IScheduledActivation
             string target = VirtualTargets.Button(buttonId);
             used = [.. active.Where(rule => running.TryGetValue(rule.Id, out Running? entry)
                 && entry.Graph.Nodes.Any(node => node.Config is PointNode point && point.PointId == target))];
-            if (toggle)
-            {
-                if (state is null)
-                {
-                    database.Add(state = new VirtualButtonState { ButtonId = buttonId, ChangedBy = "" });
-                }
+        }
 
-                state.On = after == 1;
-                state.ChangedBy = origin.User ?? label;
-                state.ChangedAt = clock.GetUtcNow();
-            }
+        // 開關狀態在此只登記變更，由下面寫控制紀錄時同一次存檔，兩者一起成立或一起失敗
+        if (toggle && !paused)
+        {
+            SwitchWithoutSaving(database, state, buttonId, after == 1, origin.User ?? label);
         }
 
         Guid record = await RecordAsync(context, buttonId, VirtualTargets.ButtonKind, toggle ? after : 1, from,
@@ -164,9 +159,38 @@ internal sealed partial class EquipmentInterlockWorker : IScheduledActivation
             return;
         }
 
+        List<(EquipmentInterlockRule Rule, RuleDispatch Dispatch)> fired =
+            await JudgePressAsync(context, used, button, before, after, plan);
+        foreach ((EquipmentInterlockRule rule, RuleDispatch dispatch) in fired)
+        {
+            // 由連動身分執行；排程按下時沿用排程來源
+            await ExpandAsync(context, rule, dispatch, from, depth, plan);
+        }
+    }
+
+    /// <summary>切換開關狀態但不存檔，呼叫端須在同一次存檔中寫入控制紀錄。</summary>
+    private void SwitchWithoutSaving(ScadaDbContext database, VirtualButtonState? state, Guid buttonId, bool on,
+        string changedBy)
+    {
+        if (state is null)
+        {
+            database.Add(state = new VirtualButtonState { ButtonId = buttonId, ChangedBy = "" });
+        }
+
+        state.On = on;
+        state.ChangedBy = changedBy;
+        state.ChangedAt = clock.GetUtcNow();
+    }
+
+    /// <summary>以這次按下判斷使用此按鍵的規則，回傳要展開的動作；無法執行的原因記入 <paramref name="plan"/>。</summary>
+    private async Task<List<(EquipmentInterlockRule Rule, RuleDispatch Dispatch)>> JudgePressAsync(Context context,
+        List<EquipmentInterlockRule> used, VirtualButton button, double before, double after, ActivationPlan plan)
+    {
+        (ScadaDbContext database, _, CancellationToken token) = context;
         RuleSnapshot snapshot = await RuleSnapshot.ReadAsync(database, readings, [.. used.Select(rule => running[rule.Id].Graph)], token);
         DateTimeOffset now = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), SiteTimeZone.From(configuration));
-        string pressed = VirtualTargets.Button(buttonId);
+        string pressed = VirtualTargets.Button(button.Id);
+        bool toggle = button.Kind == VirtualButtonKinds.Switch;
         List<(EquipmentInterlockRule Rule, RuleDispatch Dispatch)> fired = [];
         foreach (EquipmentInterlockRule rule in used)
         {
@@ -211,11 +235,7 @@ internal sealed partial class EquipmentInterlockWorker : IScheduledActivation
             }
         }
 
-        foreach ((EquipmentInterlockRule rule, RuleDispatch dispatch) in fired)
-        {
-            // 由連動身分執行；排程按下時沿用排程來源
-            await ExpandAsync(context, rule, dispatch, from, depth, plan);
-        }
+        return fired;
     }
 
     private async Task ApplyCoreAsync(Context context, Guid groupId, ActivationOrigin origin, string actor,
