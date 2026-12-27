@@ -5,7 +5,8 @@ import { moduleStatus, type AddressUsage } from '../model/address-usage';
 import type { LinkStatus } from '../model/communication';
 import type { CommunicationData } from '../model/communication-data';
 import { AddressSection } from './AddressSection';
-import { ModuleForm, type ModuleValues } from './ModuleForm';
+import { type ModuleValues } from '../model/module-form';
+import { ModuleForm } from './ModuleForm';
 import './address.css';
 
 /** ② 連線底下的通訊模組，展開可管理模組的通訊位址。 */
