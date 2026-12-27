@@ -33,3 +33,7 @@ export function allows(
     device ?? grants.subsystems.find((item) => item.id === subsystemId);
   return !!granted && granted.actions.includes(action);
 }
+
+/** 是否有某項開關權：工程人員一律有，其他角色要另外授予。授權載入前一律不可。 */
+export const hasSwitch = (grants: Grants | undefined, name: string) =>
+  !!grants && (grants.fullAccess || !!grants.switches?.includes(name));
