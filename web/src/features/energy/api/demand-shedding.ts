@@ -27,6 +27,7 @@ export type DemandSettings = {
   readonly delaySec: number | null;
   readonly restoreBelowKw: number | null;
   readonly restoreDelaySec: number | null;
+  readonly sampleIntervalSec: number | null;
   readonly stages: readonly DemandStage[];
   /** 由舊版轉換而來，工程人員確認並儲存後才能啟用 */
   readonly needsReview: boolean;

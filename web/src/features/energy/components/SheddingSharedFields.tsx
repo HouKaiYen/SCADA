@@ -2,9 +2,14 @@ import type { LoadShedding } from '../model/load-shedding';
 import { numberOf } from './number-input';
 
 type SharedKey =
-  'contractKw' | 'threshold' | 'delaySec' | 'restoreBelow' | 'restoreDelaySec';
+  | 'contractKw'
+  | 'threshold'
+  | 'delaySec'
+  | 'restoreBelow'
+  | 'restoreDelaySec'
+  | 'sampleIntervalSec';
 
-/** 所有階段共用的設定：契約容量、卸載門檻與延遲、復歸值與延遲。 */
+/** 所有階段共用的設定：契約容量、卸載門檻與延遲、復歸值與延遲、需量取樣間隔。 */
 const sharedFields: readonly {
   key: SharedKey;
   label: string;
@@ -15,6 +20,7 @@ const sharedFields: readonly {
   { key: 'delaySec', label: '卸載延遲', unit: '秒' },
   { key: 'restoreBelow', label: '復歸低於', unit: 'kW' },
   { key: 'restoreDelaySec', label: '復歸延遲', unit: '秒' },
+  { key: 'sampleIntervalSec', label: '需量取樣間隔', unit: '秒（1～30）' },
 ];
 
 export function SheddingSharedFields({

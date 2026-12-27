@@ -6,7 +6,8 @@ using Scada.Server.Modules.Alarms;
 namespace Scada.Server.Modules.Energy;
 
 /// <summary>需量來源電表目前的功率。</summary>
-internal sealed class DemandMeter(ScadaDbContext database, ISamplingProgress sampling, TimeProvider clock)
+internal sealed class DemandMeter(ScadaDbContext database, ISamplingProgress sampling, CurrentReadings readings,
+    TimeProvider clock)
 {
     /// <summary>採集超過這段時間沒有完成任何一輪時，保存的讀值視為過期。</summary>
     private static readonly TimeSpan Fresh = TimeSpan.FromSeconds(10);
@@ -33,13 +34,11 @@ internal sealed class DemandMeter(ScadaDbContext database, ISamplingProgress sam
             return null;
         }
 
+        IReadOnlyDictionary<Guid, PointSample> latest = readings.Of(points);
         double total = 0;
         foreach (Guid point in points)
         {
-            PointSample? latest = await database.Set<PointSample>().AsNoTracking()
-                .Where(sample => sample.PointId == point).OrderByDescending(sample => sample.SampledAt)
-                .FirstOrDefaultAsync(token);
-            if (latest is not { Quality: "good", Value: double value })
+            if (!latest.TryGetValue(point, out PointSample? sample) || sample is not { Quality: "good", Value: double value })
             {
                 return null;
             }

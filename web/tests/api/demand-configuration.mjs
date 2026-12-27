@@ -25,13 +25,14 @@ export async function verifyDemandConfiguration(client, url, administrator) {
     const initial = await read(`${root}/settings`);
     assert.deepEqual([initial.revision, initial.enabled, initial.stageCount, initial.sourceId, initial.needsReview],
       [0, false, 3, null, false]);
+    assert.equal(initial.sampleIntervalSec, 5, '需量取樣間隔預設 5 秒');
     assert.deepEqual(initial.stages.map(stage => stage.deviceIds), [[], [], []]);
 
     const stage = (deviceIds, estimatedKw, alarmLevel = '一般') =>
       ({ deviceIds, estimatedKw, alarmLevel, alarmText: '需量過高' });
     const settings = {
       revision: 0, enabled: true, stageCount: 3, sourceId: virtualMeter, contractKw: 500,
-      thresholdKw: 450, delaySec: 60, restoreBelowKw: 400, restoreDelaySec: 300,
+      thresholdKw: 450, delaySec: 60, restoreBelowKw: 400, restoreDelaySec: 300, sampleIntervalSec: 10,
       stages: [stage([devices[0]], 30, '提示'), stage([devices[1]], 40), stage([devices[2]], 50, '重大')],
     };
     const save = (body, cookie) => send('PUT', `${root}/settings`, body, cookie);
@@ -40,6 +41,7 @@ export async function verifyDemandConfiguration(client, url, administrator) {
     for (const [broken, field] of [
       [{ thresholdKw: 600 }, 'thresholdKw'], [{ contractKw: 0 }, 'contractKw'], [{ restoreBelowKw: 450 }, 'restoreBelowKw'],
       [{ delaySec: 59 }, 'delaySec'], [{ restoreDelaySec: null }, 'restoreDelaySec'], [{ sourceId: null }, 'sourceId'],
+      [{ sampleIntervalSec: 0 }, 'sampleIntervalSec'], [{ sampleIntervalSec: 31 }, 'sampleIntervalSec'],
       [{ sourceId: water }, 'sourceId'], [{ sourceId: crypto.randomUUID() }, 'sourceId'], [{ stageCount: 4 }, 'stageCount'],
       [{ stages: [stage([], 30), stage([devices[1]], 40), stage([devices[2]], 50)] }, 'stages[0].deviceIds'],
       [{ stages: [stage([devices[0]], 30), stage([devices[0]], 40), stage([devices[2]], 50)] }, 'stages[1].deviceIds'],

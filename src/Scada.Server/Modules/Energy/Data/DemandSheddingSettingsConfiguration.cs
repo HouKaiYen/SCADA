@@ -15,6 +15,7 @@ internal sealed class DemandSheddingSettingsConfiguration : IEntityTypeConfigura
             table.HasCheckConstraint("ck_demand_shedding_settings_stage_count", "stage_count IN (2, 3)");
             table.HasCheckConstraint("ck_demand_shedding_settings_source",
                 "source_equipment_id IS NULL OR source_virtual_meter_id IS NULL");
+            table.HasCheckConstraint("ck_demand_shedding_settings_sample_interval", "sample_interval_sec BETWEEN 1 AND 30");
         });
         entity.HasKey(item => item.Id).HasName("pk_demand_shedding_settings");
         entity.Property(item => item.Id).HasColumnName("id").ValueGeneratedNever().HasComment("固定為 1");
@@ -28,6 +29,8 @@ internal sealed class DemandSheddingSettingsConfiguration : IEntityTypeConfigura
         entity.Property(item => item.DelaySec).HasColumnName("delay_sec").HasComment("共用卸載延遲（秒）");
         entity.Property(item => item.RestoreBelowKw).HasColumnName("restore_below_kw").HasComment("共用復歸值（kW）");
         entity.Property(item => item.RestoreDelaySec).HasColumnName("restore_delay_sec").HasComment("共用復歸延遲（秒）");
+        entity.Property(item => item.SampleIntervalSec).HasColumnName("sample_interval_sec")
+            .HasDefaultValue(DemandSheddingSettings.DefaultSampleIntervalSec).HasComment("需量取樣間隔（秒，1 到 30）");
         entity.Property(item => item.NeedsReview).HasColumnName("needs_review").HasComment("由舊版設定遷移，待工程人員確認");
         entity.HasOne<EquipmentItem>().WithMany().HasForeignKey(item => item.SourceEquipmentId)
             .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_demand_shedding_settings_equipment");

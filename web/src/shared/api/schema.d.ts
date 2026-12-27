@@ -6300,6 +6300,8 @@ export interface components {
       /** Format: int32 */
       restoreDelaySec: null | number | string;
       stages: null | components['schemas']['DemandStageSettings'][];
+      /** Format: int32 */
+      sampleIntervalSec?: null | number | string;
     };
     DemandStageSettings: {
       deviceIds: null | string[];

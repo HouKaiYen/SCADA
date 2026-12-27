@@ -20,11 +20,12 @@ internal sealed record DemandSwitchInput(int Revision, bool? Enabled);
 
 /// <summary>Stages 可只送使用中的階段，或連同保留的第三階段一起送。</summary>
 internal sealed record DemandSettingsInput(int Revision, bool? Enabled, int? StageCount, Guid? SourceId, double? ContractKw,
-    double? ThresholdKw, int? DelaySec, double? RestoreBelowKw, int? RestoreDelaySec, DemandStageSettings[]? Stages);
+    double? ThresholdKw, int? DelaySec, double? RestoreBelowKw, int? RestoreDelaySec, DemandStageSettings[]? Stages,
+    int? SampleIntervalSec = null);
 
 internal sealed record DemandSettingsView(int Revision, bool Enabled, int StageCount, Guid? SourceId, double? ContractKw,
     double? ThresholdKw, int? DelaySec, double? RestoreBelowKw, int? RestoreDelaySec, DemandStageSettings[] Stages,
-    bool NeedsReview)
+    int SampleIntervalSec, bool NeedsReview)
 {
     /// <summary>計算用的共用門檻；尚未填齊時為 null。</summary>
     public DemandLimits? Limits() =>
@@ -40,6 +41,7 @@ internal sealed class DemandSheddingSettingsService(ScadaDbContext database, ILo
     private const int MaxDevices = 500;
     private const int MinDelaySec = 60;
     private const int MaxDelaySec = 86400;
+    private const int MaxSampleIntervalSec = 30;
     private const int MaxText = 200;
     private static readonly string[] Levels = ["提示", "一般", "重大"];
 
@@ -59,7 +61,7 @@ internal sealed class DemandSheddingSettingsService(ScadaDbContext database, ILo
                     stage.AlarmLevel, stage.AlarmText, [.. devices[number].Where(item => item.SwitchPointId is not null)
                         .Select(item => new DemandSwitchPoint(item.EquipmentId, item.SwitchPointId!.Value))])
                 : new DemandStageSettings([], null, Levels[number - 1], $"需量卸載：第 {number} 階段已卸載", []))],
-            settings.NeedsReview);
+            settings.SampleIntervalSec, settings.NeedsReview);
     }
 
     /// <summary>只保存設定，不對設備下任何命令。</summary>
@@ -105,6 +107,7 @@ internal sealed class DemandSheddingSettingsService(ScadaDbContext database, ILo
         settings.DelaySec = input.DelaySec;
         settings.RestoreBelowKw = input.RestoreBelowKw;
         settings.RestoreDelaySec = input.RestoreDelaySec;
+        settings.SampleIntervalSec = input.SampleIntervalSec ?? DemandSheddingSettings.DefaultSampleIntervalSec;
         settings.NeedsReview = false;
 
         await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(token);
@@ -137,7 +140,8 @@ internal sealed class DemandSheddingSettingsService(ScadaDbContext database, ILo
         if (enabled)
         {
             DemandSettingsInput check = new(current.Revision, true, current.StageCount, current.SourceId, current.ContractKw,
-                current.ThresholdKw, current.DelaySec, current.RestoreBelowKw, current.RestoreDelaySec, current.Stages);
+                current.ThresholdKw, current.DelaySec, current.RestoreBelowKw, current.RestoreDelaySec, current.Stages,
+                current.SampleIntervalSec);
             failure = await CheckAsync(check, true, token);
             if (current.NeedsReview)
             {
@@ -244,6 +248,11 @@ internal sealed class DemandSheddingSettingsService(ScadaDbContext database, ILo
         if (input.Revision < 0)
         {
             failure.Add("", "修訂號不正確");
+        }
+
+        if (input.SampleIntervalSec is < 1 or > MaxSampleIntervalSec)
+        {
+            failure.Add("sampleIntervalSec", $"需量取樣間隔須為 1 到 {MaxSampleIntervalSec} 秒");
         }
 
         if (count is not (2 or 3))

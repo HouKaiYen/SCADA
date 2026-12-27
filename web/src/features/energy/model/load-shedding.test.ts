@@ -89,6 +89,16 @@ describe('預設與驗證', () => {
     );
   });
 
+  it('需量取樣間隔預設 5 秒，須為 1 到 30 秒的整數', () => {
+    expect(defaultLoadShedding().sampleIntervalSec).toBe(5);
+    for (const sampleIntervalSec of [null, 0, 31, 2.5])
+      expect(problemsOf({ ...ready(), sampleIntervalSec }, known)).toContain(
+        '需量取樣間隔須為 1 到 30 秒的整數。',
+      );
+    for (const sampleIntervalSec of [1, 30])
+      expect(problemsOf({ ...ready(), sampleIntervalSec }, known)).toEqual([]);
+  });
+
   it('卸載延遲至少 60 秒，沒有填的數值要提醒', () => {
     expect(problemsOf({ ...ready(), delaySec: 59 }, known)).toContain(
       '卸載延遲至少 60 秒。',

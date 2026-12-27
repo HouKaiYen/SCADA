@@ -1555,6 +1555,13 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("revision")
                         .HasComment("修訂號，偵測多人同時修改");
 
+                    b.Property<int>("SampleIntervalSec")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(5)
+                        .HasColumnName("sample_interval_sec")
+                        .HasComment("需量取樣間隔（秒，1 到 30）");
+
                     b.Property<Guid?>("SourceEquipmentId")
                         .HasColumnType("uuid")
                         .HasColumnName("source_equipment_id")
@@ -1581,6 +1588,8 @@ namespace Scada.Server.Database.Migrations
                     b.ToTable("scada_demand_shedding_settings", null, t =>
                         {
                             t.HasComment("需量卸載的全案場共用設定，只有一列");
+
+                            t.HasCheckConstraint("ck_demand_shedding_settings_sample_interval", "sample_interval_sec BETWEEN 1 AND 30");
 
                             t.HasCheckConstraint("ck_demand_shedding_settings_single", "id = 1");
 

@@ -102,7 +102,7 @@ async function setUp(client, url, administrator, label = 'LS') {
     const current = await read(`${root}/settings`);
     const response = await send('PUT', `${root}/settings`, {
       revision: current.revision, enabled: true, stageCount: 2, sourceId: virtualMeter, contractKw: 500,
-      thresholdKw: 450, delaySec: 60, restoreBelowKw: 400, restoreDelaySec: delaySec,
+      thresholdKw: 450, delaySec: 60, restoreBelowKw: 400, restoreDelaySec: delaySec, sampleIntervalSec: 1,
       stages: [
         { deviceIds: [loads[0].equipment, loads[1].equipment], estimatedKw: 30, alarmLevel: '提示', alarmText: 'LS 第一階段' },
         { deviceIds: [loads[2].equipment, loads[3].equipment, unswitched], estimatedKw: 40, alarmLevel: '一般', alarmText: 'LS 第二階段' },

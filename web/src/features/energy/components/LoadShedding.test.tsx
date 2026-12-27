@@ -61,6 +61,7 @@ const settings = {
   delaySec: 60,
   restoreBelowKw: 400,
   restoreDelaySec: 300,
+  sampleIntervalSec: 5,
   stages: [stage(['ahu'], 1), stage(['pump'], 2), stage([], 3)],
   needsReview: false,
 };

@@ -39,6 +39,8 @@ export type LoadShedding = {
   readonly restoreBelow: number | null;
   /** 低於復歸值持續多久才復歸一個階段（秒） */
   readonly restoreDelaySec: number | null;
+  /** 每隔幾秒依需量判斷一次 */
+  readonly sampleIntervalSec: number | null;
   /** 固定保存三組，只有前 stageCount 組生效；改回三階段時可保留原設定 */
   readonly stages: readonly [Stage, Stage, Stage];
 };
@@ -64,6 +66,7 @@ export const defaultLoadShedding = (): LoadShedding => ({
   delaySec: 60,
   restoreBelow: 400,
   restoreDelaySec: 300,
+  sampleIntervalSec: 5,
   stages: [stage(1, 30, '提示'), stage(2, 40, '一般'), stage(3, 50, '重大')],
 });
 
@@ -80,6 +83,7 @@ export function toDraft(settings: DemandSettings): LoadShedding {
     delaySec: settings.delaySec,
     restoreBelow: settings.restoreBelowKw,
     restoreDelaySec: settings.restoreDelaySec,
+    sampleIntervalSec: settings.sampleIntervalSec,
     stages: base.stages.map((item, index) => {
       const saved = settings.stages[index];
       return saved
@@ -113,6 +117,7 @@ export const toSettings = (
   delaySec: config.delaySec,
   restoreBelowKw: config.restoreBelow,
   restoreDelaySec: config.restoreDelaySec,
+  sampleIntervalSec: config.sampleIntervalSec,
   stages: config.stages.map(({ equipmentIds, switchPoints, ...item }) => ({
     ...item,
     deviceIds: equipmentIds,
@@ -244,6 +249,9 @@ export function problemsOf(
   if (!((config.delaySec ?? 0) >= 60)) problems.push('卸載延遲至少 60 秒。');
   if (!((config.restoreDelaySec ?? -1) >= 0))
     problems.push('請填復歸延遲，且不可為負。');
+  const interval = config.sampleIntervalSec ?? 0;
+  if (!Number.isInteger(interval) || interval < 1 || interval > 30)
+    problems.push('需量取樣間隔須為 1 到 30 秒的整數。');
   const used = new Set<string>();
   activeStages(config).forEach((item, index) => {
     const label = `第 ${index + 1} 階段`;

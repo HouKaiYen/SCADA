@@ -4,6 +4,7 @@ namespace Scada.Server.Modules.Energy;
 internal sealed class DemandSheddingSettings
 {
     public const short SiteId = 1;
+    public const int DefaultSampleIntervalSec = 5;
 
     public short Id { get; init; } = SiteId;
     public int Revision { get; set; }
@@ -16,6 +17,9 @@ internal sealed class DemandSheddingSettings
     public int? DelaySec { get; set; }
     public double? RestoreBelowKw { get; set; }
     public int? RestoreDelaySec { get; set; }
+
+    /// <summary>每隔幾秒依需量判斷一次。</summary>
+    public int SampleIntervalSec { get; set; } = DefaultSampleIntervalSec;
 
     /// <summary>由舊版設定遷移而來，工程人員尚未儲存確認。</summary>
     public bool NeedsReview { get; set; }
