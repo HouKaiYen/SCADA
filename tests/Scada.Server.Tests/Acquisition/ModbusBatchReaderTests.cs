@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using Scada.Server.Modules.Acquisition.Modbus;
@@ -94,6 +95,25 @@ public class ModbusBatchReaderTests
         Assert.Equal(3, gateway.Connections);
     }
 
+    /// <summary>前一次詢問結束到下一次開始至少間隔設定的時間；只改部分位元的寫入先讀再寫，中間也要間隔。</summary>
+    [Fact]
+    public async Task ExchangesOnOneConnectionKeepTheConfiguredPause()
+    {
+        await using FakeGateway gateway = new();
+        using ModbusDriver driver = new();
+        ModbusConnection connection = gateway.Connection() with { RequestPauseMs = 150 };
+        ModbusDevice device = new(Guid.NewGuid(), connection.Id, "tcp", 1);
+
+        await driver.ReadBlockAsync(connection, device, "holdingRegister", 0, 1, default);
+        await driver.ReadBlockAsync(connection, device, "holdingRegister", 1, 1, default);
+        await driver.WriteAsync(connection, device, new ModbusPoint(Guid.NewGuid(), "holdingRegister", 2), 1, default);
+        await driver.WriteMaskedRegisterAsync(connection, device, 3, 1, 1, default);
+
+        Assert.Equal(5, gateway.Received.Count);
+        Assert.All(gateway.Received.Zip(gateway.Received.Skip(1)), pair =>
+            Assert.InRange(Stopwatch.GetElapsedTime(pair.First, pair.Second).TotalMilliseconds, 145, 5000));
+    }
+
     private static ModbusBatchReader.Request[] Requests(ModbusConnection connection, int unit, params int[] addresses)
     {
         ModbusDevice device = new(Guid.NewGuid(), connection.Id, "tcp", unit);
@@ -106,7 +126,7 @@ public class ModbusBatchReaderTests
 
     private static Task<IReadOnlyList<ModbusBatchReader.Result>> ReadAsync(ModbusDriver driver,
         ModbusConnection connection, ModbusBatchReader.Request[] requests) =>
-        ModbusBatchReader.ReadAsync(driver, connection, requests, TimeProvider.System, (_, _) => { }, default);
+        ModbusBatchReader.ReadAsync(driver, connection, requests, new SilentStations(), TimeProvider.System, (_, _) => { }, default);
 
     /// <summary>只回應讀保持暫存器的閘道，值為位址加 100；記下每個請求與連線數。</summary>
     private sealed class FakeGateway : IAsyncDisposable
@@ -126,6 +146,9 @@ public class ModbusBatchReaderTests
         public int? Silent { get; init; }
         public bool CloseAfterReply { get; init; }
         public List<(int Unit, int Start, int Count)> Requests { get; } = [];
+
+        /// <summary>收到每個請求的時間。</summary>
+        public List<long> Received { get; } = [];
         public int Connections => Volatile.Read(ref connections);
 
         public ModbusConnection Connection(int timeout = 20_000) => new(Guid.NewGuid(), "tcp", "127.0.0.1",
@@ -172,10 +195,18 @@ public class ModbusBatchReaderTests
                         int count = BinaryPrimitives.ReadUInt16BigEndian(request.AsSpan(10));
                         lock (Requests)
                         {
+                            Received.Add(Stopwatch.GetTimestamp());
                             Requests.Add((request[6], start, count));
                         }
                         if (start == Silent)
                         {
+                            continue;
+                        }
+
+                        // 單一暫存器寫入的回應與請求相同
+                        if (request[7] == 6)
+                        {
+                            await stream.WriteAsync(request, stopping.Token);
                             continue;
                         }
 

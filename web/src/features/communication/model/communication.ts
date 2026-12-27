@@ -13,12 +13,16 @@ export type AttachedDevice = QualityCount & {
 type ConnectionBase = {
   readonly id: string;
   readonly devices: readonly AttachedDevice[];
-  /** 等待回應的逾時（ms）；未設定為 1000 */
+  /** 等待回應的逾時（毫秒）；未設定為 1000 */
   readonly timeoutMs?: number;
   /** 逾時後的重試次數；未設定為 1 */
   readonly retries?: number;
-  /** 每輪讀完後的休息時間（ms）；未設定時依通訊類型決定 */
+  /** 每輪讀完後的休息時間（毫秒）；未設定時依通訊類型決定 */
   readonly roundPauseMs?: number;
+  /** 同線還有其他設備正常時，斷線的設備隔多久再試（秒）；未設定為 10 */
+  readonly retryAfterSeconds?: number;
+  /** 前一次詢問結束到下一次詢問至少隔多久（毫秒）；未設定為 0 */
+  readonly requestPauseMs?: number;
 };
 
 export const defaultTimeoutMs = 1000;
@@ -59,11 +63,16 @@ export type ConnectionDraft = {
   timeoutMs: string;
   retries: string;
   roundPauseMs: string;
+  retryAfterSeconds: string;
+  requestPauseMs: string;
 };
 
 export type ConnectionErrors = Partial<Record<keyof ConnectionDraft, string>>;
 
 export const baudRates = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200];
+
+const defaultRetryAfterSeconds = 10;
+const defaultRequestPauseMs = 0;
 
 const parityCodes: Record<Parity, string> = { none: 'N', even: 'E', odd: 'O' };
 
@@ -101,11 +110,20 @@ export function validateConnection(
     errors.transport = '建立後不可變更通訊類型';
   const timeout = Number(draft.timeoutMs);
   if (!isInteger(draft.timeoutMs) || timeout < 100 || timeout > 10000)
-    errors.timeoutMs = '逾時須為 100–10000 ms 的整數';
+    errors.timeoutMs = '逾時須為 100–10000 毫秒的整數';
   if (!isInteger(draft.retries) || Number(draft.retries) > 5)
     errors.retries = '重試須為 0–5 次';
   const pauseError = roundPauseError(draft.roundPauseMs);
   if (pauseError) errors.roundPauseMs = pauseError;
+  const retryAfter = Number(draft.retryAfterSeconds);
+  if (
+    !isInteger(draft.retryAfterSeconds) ||
+    retryAfter < 1 ||
+    retryAfter > 3600
+  )
+    errors.retryAfterSeconds = '斷線後多久再試須為 1–3600 秒的整數';
+  if (!isInteger(draft.requestPauseMs) || Number(draft.requestPauseMs) > 5000)
+    errors.requestPauseMs = '每次詢問間隔須為 0–5000 毫秒的整數';
 
   if (draft.transport === 'tcp') {
     const host = draft.host.trim();
@@ -149,23 +167,31 @@ export function connectionLabel(connection: ModbusConnection) {
     : connection.serialPort;
 }
 
-/** 逾時與重試的摘要，例如「1000 ms｜重試 1」。 */
+/** 逾時與重試的摘要，例如「1000 毫秒｜重試 1」。 */
 export function timingLabel(connection: ModbusConnection) {
-  return `${connection.timeoutMs ?? defaultTimeoutMs} ms｜重試 ${connection.retries ?? defaultRetries}`;
+  return `${connection.timeoutMs ?? defaultTimeoutMs} 毫秒｜重試 ${connection.retries ?? defaultRetries}`;
 }
 
-/** 連線表的欄位文字：逾時、重試或每輪間隔改過預設值時才附上，不另佔一欄。 */
+/** 連線表的欄位文字：逾時、重試與各種間隔改過預設值時才附上，不另佔一欄。 */
 export function withTiming(text: string, connection: ModbusConnection) {
   const custom =
     (connection.timeoutMs ?? defaultTimeoutMs) !== defaultTimeoutMs ||
     (connection.retries ?? defaultRetries) !== defaultRetries;
   const pause = connection.roundPauseMs;
+  const retryAfter = connection.retryAfterSeconds ?? defaultRetryAfterSeconds;
+  const requestPause = connection.requestPauseMs ?? defaultRequestPauseMs;
   return [
     text,
     ...(custom ? [timingLabel(connection)] : []),
     ...(pause !== undefined &&
     pause !== defaultRoundPauseMs(connection.transport)
-      ? [`間隔 ${pause} ms`]
+      ? [`間隔 ${pause} 毫秒`]
+      : []),
+    ...(retryAfter !== defaultRetryAfterSeconds
+      ? [`斷線後 ${retryAfter} 秒再試`]
+      : []),
+    ...(requestPause !== defaultRequestPauseMs
+      ? [`詢問間隔 ${requestPause} 毫秒`]
       : []),
   ].join('｜');
 }
@@ -203,6 +229,8 @@ export function toConnection(
     timeoutMs: Number(draft.timeoutMs),
     retries: Number(draft.retries),
     roundPauseMs: Number(draft.roundPauseMs),
+    retryAfterSeconds: Number(draft.retryAfterSeconds),
+    requestPauseMs: Number(draft.requestPauseMs),
   };
   return draft.transport === 'tcp'
     ? {
@@ -234,6 +262,8 @@ export function toDraft(connection?: ModbusConnection): ConnectionDraft {
     timeoutMs: String(defaultTimeoutMs),
     retries: String(defaultRetries),
     roundPauseMs: String(networkRoundPauseMs),
+    retryAfterSeconds: String(defaultRetryAfterSeconds),
+    requestPauseMs: String(defaultRequestPauseMs),
   };
   if (!connection) return empty;
   const timing = {
@@ -242,6 +272,10 @@ export function toDraft(connection?: ModbusConnection): ConnectionDraft {
     roundPauseMs: String(
       connection.roundPauseMs ?? defaultRoundPauseMs(connection.transport),
     ),
+    retryAfterSeconds: String(
+      connection.retryAfterSeconds ?? defaultRetryAfterSeconds,
+    ),
+    requestPauseMs: String(connection.requestPauseMs ?? defaultRequestPauseMs),
   };
   return connection.transport === 'tcp'
     ? {

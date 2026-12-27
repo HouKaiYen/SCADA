@@ -21,6 +21,9 @@ internal sealed record ModbusFailure(string Kind, int? ExceptionCode)
     /// <summary>BACnet 設備回應錯誤或無法解讀的值。</summary>
     public const string DeviceError = "deviceError";
 
+    /// <summary>設備沒有回應：等待逾時，或閘道回覆目標設備沒有回應（例外碼 10、11）。</summary>
+    public bool NoResponse => Kind == Timeout || (Kind == ModbusException && ExceptionCode is 10 or 11);
+
     public static ModbusFailure Classify(Exception error) => error switch
     {
         SlaveException slave => new ModbusFailure(ModbusException, slave.SlaveExceptionCode),

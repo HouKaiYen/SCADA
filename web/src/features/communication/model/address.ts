@@ -33,7 +33,7 @@ export type BacnetDevice = {
   readonly name: string;
   readonly host: string;
   readonly port: number;
-  /** 每輪讀完後的休息時間（ms）；未設定為 100 */
+  /** 每輪讀完後的休息時間（毫秒）；未設定為 100 */
   readonly roundPauseMs?: number;
   /** 設備通訊是否正常；由伺服器的通訊狀態推得，尚無資料時視為正常 */
   readonly online: boolean;

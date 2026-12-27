@@ -44,6 +44,8 @@ function toConnection(
     timeoutMs: Number(item.timeoutMs),
     retries: Number(item.retries),
     roundPauseMs: Number(item.roundPauseMs),
+    retryAfterSeconds: Number(item.retryAfterSeconds),
+    requestPauseMs: Number(item.requestPauseMs),
   };
   return item.transport === 'tcp'
     ? {
@@ -142,6 +144,8 @@ function connectionBody(connection: ModbusConnection) {
     timeoutMs: connection.timeoutMs,
     retries: connection.retries,
     roundPauseMs: connection.roundPauseMs,
+    retryAfterSeconds: connection.retryAfterSeconds,
+    requestPauseMs: connection.requestPauseMs,
   };
   return connection.transport === 'tcp'
     ? { ...base, host: connection.host, port: connection.port }

@@ -19,7 +19,8 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
 
     internal sealed record ConnectionInput(
         Guid? Id, string? Transport, string? Host, int? Port, string? SerialPort, int? BaudRate, int? DataBits,
-        string? Parity, int? StopBits, int? TimeoutMs, int? Retries, int? RoundPauseMs = null);
+        string? Parity, int? StopBits, int? TimeoutMs, int? Retries, int? RoundPauseMs = null,
+        int? RetryAfterSeconds = null, int? RequestPauseMs = null);
 
     internal sealed record ModuleInput(string? Name, int? UnitId, Guid? Id = null, int? RegisterBlock = null,
         int? CoilBlock = null);
@@ -413,7 +414,8 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
         (await ReadAsync(token)).Single(item => item.Id == id);
 
     private sealed record ConnectionView(Guid Id, string Transport, string? Host, int? Port, string? SerialPort,
-        int? BaudRate, int? DataBits, string? Parity, int? StopBits, int TimeoutMs, int Retries, int RoundPauseMs, string Status,
+        int? BaudRate, int? DataBits, string? Parity, int? StopBits, int TimeoutMs, int Retries, int RoundPauseMs,
+        int RetryAfterSeconds, int RequestPauseMs, string Status,
         List<ModuleView> Modules);
 
     private sealed record ModuleView(Guid Id, string Name, int UnitId, int? RegisterBlock, int? CoilBlock, int AddressCount,
@@ -454,7 +456,8 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
                 : states.All(state => state == "offline") ? "offline" : "partial";
             return new ConnectionView(connection.Id, connection.Transport, connection.Host, connection.Port,
                 connection.SerialPort, connection.BaudRate, connection.DataBits, connection.Parity,
-                connection.StopBits, connection.TimeoutMs, connection.Retries, connection.RoundPauseMs, status, own);
+                connection.StopBits, connection.TimeoutMs, connection.Retries, connection.RoundPauseMs,
+                connection.RetryAfterSeconds, connection.RequestPauseMs, status, own);
         })];
     }
 
@@ -478,7 +481,7 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
         int retries = input.Retries ?? 1;
         if (timeout is < 100 or > 10000)
         {
-            failure.Add("timeoutMs", "逾時須為 100–10000 ms 的整數");
+            failure.Add("timeoutMs", "逾時須為 100–10000 毫秒的整數");
         }
 
         if (retries is < 0 or > 5)
@@ -487,6 +490,19 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
         }
 
         int pause = RoundPause.Validate(input.RoundPauseMs, original?.RoundPauseMs ?? RoundPause.DefaultFor(transport), failure);
+        // 沒有送出的欄位保留原設定
+        int retryAfter = input.RetryAfterSeconds ?? original?.RetryAfterSeconds ?? ModbusConnection.DefaultRetryAfterSeconds;
+        if (retryAfter is < 1 or > ModbusConnection.LongestRetryAfterSeconds)
+        {
+            failure.Add("retryAfterSeconds", $"斷線後多久再試須為 1–{ModbusConnection.LongestRetryAfterSeconds} 秒的整數");
+        }
+
+        int requestPause = input.RequestPauseMs ?? original?.RequestPauseMs ?? 0;
+        if (requestPause is < 0 or > ModbusConnection.LongestRequestPauseMs)
+        {
+            failure.Add("requestPauseMs", $"每次詢問間隔須為 0–{ModbusConnection.LongestRequestPauseMs} 毫秒的整數");
+        }
+
         string? host = null;
         string? serial = null;
         string? parity = null;
@@ -538,11 +554,15 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
             return (null, failure);
         }
 
-        return (transport == "tcp"
-            ? new ModbusConnection(id, "tcp", host, input.Port, null, null, null, null, null, timeout, retries) { RoundPauseMs = pause }
-            : new ModbusConnection(id, "rtu", null, null, serial, input.BaudRate, 8, parity, input.StopBits,
-                timeout, retries)
-            { RoundPauseMs = pause }, failure);
+        ModbusConnection connection = transport == "tcp"
+            ? new(id, "tcp", host, input.Port, null, null, null, null, null, timeout, retries)
+            : new(id, "rtu", null, null, serial, input.BaudRate, 8, parity, input.StopBits, timeout, retries);
+        return (connection with
+        {
+            RoundPauseMs = pause,
+            RetryAfterSeconds = retryAfter,
+            RequestPauseMs = requestPause
+        }, failure);
     }
 
     private static ValidationFailure ValidateModule(ModuleInput input, string transport)

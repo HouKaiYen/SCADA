@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Collections.Concurrent;
 using System.IO.Ports;
 using System.Net.Sockets;
@@ -150,6 +151,8 @@ internal sealed class ModbusDriver : IDisposable
             byte unit = checked((byte)device.UnitId);
             ushort register = checked((ushort)address);
             ushort current = master.ReadHoldingRegisters(unit, register, 1)[0];
+            // 讀與寫之間不能插入其他詢問，只能在此等待
+            Thread.Sleep(connection.RequestPauseMs);
             master.WriteSingleRegister(unit, register, (ushort)((current & ~mask) | (value & mask)));
             return true;
         }, cancellationToken, write: true);
@@ -176,6 +179,7 @@ internal sealed class ModbusDriver : IDisposable
                     channel.Open(await OpenAsync(connection, cancellationToken), connection);
                 }
 
+                await channel.PauseAsync(connection.RequestPauseMs, cancellationToken);
                 try
                 {
                     return Exchange(channel.Master!, connection, exchange, cancellationToken);
@@ -195,6 +199,10 @@ internal sealed class ModbusDriver : IDisposable
                     {
                         throw;
                     }
+                }
+                finally
+                {
+                    channel.Finished();
                 }
             }
         }
@@ -275,6 +283,7 @@ internal sealed class ModbusDriver : IDisposable
     {
         public readonly SemaphoreSlim Gate = new(1, 1);
         public int Holds;
+        private long? lastExchange;
 
         public IModbusMaster? Master { get; private set; }
         public ModbusConnection? Settings { get; private set; }
@@ -284,6 +293,19 @@ internal sealed class ModbusDriver : IDisposable
             Master = master;
             Settings = settings;
         }
+
+        /// <summary>與前一次詢問結束至少間隔設定的時間，讓處理較慢的設備與轉換器來得及回應。</summary>
+        public async Task PauseAsync(int pauseMs, CancellationToken cancellationToken)
+        {
+            if (pauseMs > 0 && lastExchange is { } last
+                && TimeSpan.FromMilliseconds(pauseMs) - Stopwatch.GetElapsedTime(last) is { Ticks: > 0 } left)
+            {
+                // 計時器可能略為提早，進位到整毫秒再多等 1 毫秒
+                await Task.Delay((int)Math.Ceiling(left.TotalMilliseconds) + 1, cancellationToken);
+            }
+        }
+
+        public void Finished() => lastExchange = Stopwatch.GetTimestamp();
 
         public void Close()
         {

@@ -395,12 +395,26 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("port")
                         .HasComment("TCP 埠號（rtu 時為空）");
 
+                    b.Property<int>("RequestPauseMs")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("request_pause_ms")
+                        .HasComment("前一次詢問結束到下一次詢問之間至少隔多久（毫秒），0–5000；0 為不等待");
+
                     b.Property<int>("Retries")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
                         .HasDefaultValue(1)
                         .HasColumnName("retries")
                         .HasComment("逾時後的重試次數，0–5");
+
+                    b.Property<int>("RetryAfterSeconds")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(10)
+                        .HasColumnName("retry_after_sec")
+                        .HasComment("同線還有其他設備正常時，斷線的設備隔多久再試（秒），1–3600");
 
                     b.Property<int>("RoundPauseMs")
                         .ValueGeneratedOnAdd()
@@ -448,7 +462,11 @@ namespace Scada.Server.Database.Migrations
 
                             t.HasCheckConstraint("ck_modbus_connection_parameters", "(transport = 'tcp' AND host IS NOT NULL AND btrim(host) <> ''\r\n    AND port IS NOT NULL AND port BETWEEN 1 AND 65535\r\n    AND serial_port IS NULL AND baud_rate IS NULL AND data_bits IS NULL\r\n    AND parity IS NULL AND stop_bits IS NULL)\r\nOR\r\n(transport = 'rtu' AND host IS NULL AND port IS NULL\r\n    AND serial_port IS NOT NULL AND serial_port ~ '^COM[1-9][0-9]*$'\r\n    AND baud_rate IS NOT NULL AND baud_rate > 0 AND data_bits = 8 AND data_bits IS NOT NULL\r\n    AND parity IS NOT NULL AND parity IN ('none', 'even', 'odd')\r\n    AND stop_bits IS NOT NULL AND stop_bits IN (1, 2))");
 
+                            t.HasCheckConstraint("ck_modbus_connection_request_pause", "request_pause_ms BETWEEN 0 AND 5000");
+
                             t.HasCheckConstraint("ck_modbus_connection_retries", "retries BETWEEN 0 AND 5");
+
+                            t.HasCheckConstraint("ck_modbus_connection_retry_after", "retry_after_sec BETWEEN 1 AND 3600");
 
                             t.HasCheckConstraint("ck_modbus_connection_round_pause", "round_pause_ms BETWEEN 0 AND 60000");
 

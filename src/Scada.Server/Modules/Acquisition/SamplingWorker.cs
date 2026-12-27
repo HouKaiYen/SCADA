@@ -56,6 +56,8 @@ internal sealed partial class SamplingWorker(
     /// </summary>
     private HashSet<Guid> timed = [];
 
+    private readonly SilentStations silentStations = new();
+
     /// <summary>目前使用的設定，以及開始檢查設定的時間：早於此刻提交的變更都已包含。</summary>
     private SamplingPlan? plan;
     private DateTime planAsOf;
@@ -216,6 +218,7 @@ internal sealed partial class SamplingWorker(
             }
         }
 
+        silentStations.Keep(jobs.Keys.ToHashSet());
         loops.Run(jobs);
     }
 
@@ -498,7 +501,7 @@ internal sealed partial class SamplingWorker(
     {
         IReadOnlyList<ModbusBatchReader.Result> results = await ModbusBatchReader.ReadAsync(modbus, targets[0].Connection,
             [.. targets.Select(target => new ModbusBatchReader.Request(target.Point.PointId, target.Device, target.Point))],
-            clock, (error, pointId) => LogModbusReadFailed(logger, error, pointId), cancellationToken);
+            silentStations, clock, (error, pointId) => LogModbusReadFailed(logger, error, pointId), cancellationToken);
         return [.. results.Select(result => new AddressRead(settings.Addresses[result.PointId], result.Value,
             result.Failure, result.ReadAt))];
     }

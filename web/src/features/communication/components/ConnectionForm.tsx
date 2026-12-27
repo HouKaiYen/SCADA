@@ -195,10 +195,12 @@ export function ConnectionForm({
         open={
           errors.timeoutMs !== undefined ||
           errors.retries !== undefined ||
-          errors.roundPauseMs !== undefined
+          errors.roundPauseMs !== undefined ||
+          errors.retryAfterSeconds !== undefined ||
+          errors.requestPauseMs !== undefined
         }
       >
-        <summary>進階：逾時、重試與每輪間隔</summary>
+        <summary>進階：逾時、重試與間隔</summary>
         <p className="hint">
           同一連線下的模組共用。設備回應慢或經過慢速閘道時調高逾時；判定中斷的時間約為逾時
           ×（重試＋1）。
@@ -207,10 +209,13 @@ export function ConnectionForm({
           系統會持續讀取：全部位址讀完一輪後，休息「每輪間隔」再讀下一輪，0
           為立即再讀。設備來不及回應時調大。
         </p>
+        <p className="hint">
+          同線有設備斷線時會先跳過它，隔「斷線後多久再試」再確認，不拖慢其他設備。設備連續詢問時會漏回應，才需要調大「每次詢問間隔」。
+        </p>
         <div className="connection-fields">
           {field(
             'timeoutMs',
-            '逾時（ms）',
+            '逾時（毫秒）',
             <input
               inputMode="numeric"
               value={draft.timeoutMs}
@@ -232,13 +237,35 @@ export function ConnectionForm({
           )}
           {field(
             'roundPauseMs',
-            '每輪間隔（ms）',
+            '每輪間隔（毫秒）',
             <input
               inputMode="numeric"
               value={draft.roundPauseMs}
               aria-invalid={errors.roundPauseMs ? true : undefined}
               aria-describedby={describedBy('roundPauseMs')}
               onChange={(event) => set('roundPauseMs', event.target.value)}
+            />,
+          )}
+          {field(
+            'retryAfterSeconds',
+            '斷線後多久再試（秒）',
+            <input
+              inputMode="numeric"
+              value={draft.retryAfterSeconds}
+              aria-invalid={errors.retryAfterSeconds ? true : undefined}
+              aria-describedby={describedBy('retryAfterSeconds')}
+              onChange={(event) => set('retryAfterSeconds', event.target.value)}
+            />,
+          )}
+          {field(
+            'requestPauseMs',
+            '每次詢問間隔（毫秒）',
+            <input
+              inputMode="numeric"
+              value={draft.requestPauseMs}
+              aria-invalid={errors.requestPauseMs ? true : undefined}
+              aria-describedby={describedBy('requestPauseMs')}
+              onChange={(event) => set('requestPauseMs', event.target.value)}
             />,
           )}
         </div>

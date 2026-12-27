@@ -25,6 +25,8 @@ internal sealed class ModbusConnectionConfiguration : IEntityTypeConfiguration<M
             table.HasCheckConstraint("ck_modbus_connection_timeout", "timeout_ms BETWEEN 100 AND 10000");
             table.HasCheckConstraint("ck_modbus_connection_retries", "retries BETWEEN 0 AND 5");
             table.HasCheckConstraint("ck_modbus_connection_round_pause", "round_pause_ms BETWEEN 0 AND 60000");
+            table.HasCheckConstraint("ck_modbus_connection_retry_after", "retry_after_sec BETWEEN 1 AND 3600");
+            table.HasCheckConstraint("ck_modbus_connection_request_pause", "request_pause_ms BETWEEN 0 AND 5000");
         });
         entity.HasKey(item => item.Id);
         entity.HasAlternateKey(item => new { item.Id, item.Transport });
@@ -56,6 +58,11 @@ internal sealed class ModbusConnectionConfiguration : IEntityTypeConfiguration<M
         // 0 是有效的設定；以 -1 代表未指定，才不會存成預設值
         entity.Property(item => item.RoundPauseMs).HasColumnName("round_pause_ms").HasDefaultValue(RoundPause.Network)
             .HasSentinel(-1).HasComment("每輪讀完後的休息時間（毫秒），0–60000；0 為立即再讀");
+        entity.Property(item => item.RetryAfterSeconds).HasColumnName("retry_after_sec")
+            .HasDefaultValue(ModbusConnection.DefaultRetryAfterSeconds)
+            .HasComment("同線還有其他設備正常時，斷線的設備隔多久再試（秒），1–3600");
+        entity.Property(item => item.RequestPauseMs).HasColumnName("request_pause_ms").HasDefaultValue(0)
+            .HasComment("前一次詢問結束到下一次詢問之間至少隔多久（毫秒），0–5000；0 為不等待");
         entity.Property(item => item.Enabled).HasColumnName("enabled").HasDefaultValue(true)
             .HasComment("是否啟用輪詢；停用時採集不讀取此連線下任何站號，其點位品質為已停用");
         entity.ToTable(table => table.HasComment("Modbus 連線：TCP 主機或 RTU 序列埠"));

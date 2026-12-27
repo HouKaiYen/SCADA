@@ -14,7 +14,7 @@ const fields = [
   { key: 'port', label: '連接埠', placeholder: String(defaultBacnetPort) },
   {
     key: 'roundPauseMs',
-    label: '每輪間隔（ms）',
+    label: '每輪間隔（毫秒）',
     placeholder: String(networkRoundPauseMs),
   },
 ] as const;

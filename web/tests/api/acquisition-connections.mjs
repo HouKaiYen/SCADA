@@ -48,7 +48,7 @@ export async function verifyAcquisitionConnections(client, url, administrator) {
   const gateway = await created('/connections', tcpBody);
   assert.deepEqual({ ...gateway, id: undefined }, {
     id: undefined, transport: 'tcp', host: '192.168.10.20', port: 502, serialPort: null, baudRate: null,
-    dataBits: null, parity: null, stopBits: null, timeoutMs: 1000, retries: 1, roundPauseMs: 100, status: 'noData', modules: [],
+    dataBits: null, parity: null, stopBits: null, timeoutMs: 1000, retries: 1, roundPauseMs: 100, retryAfterSeconds: 10, requestPauseMs: 0, status: 'noData', modules: [],
   });
   const bus = await created('/connections', {
     transport: 'rtu', serialPort: 'COM3', baudRate: 9600, dataBits: 8, parity: 'none', stopBits: 1,
@@ -85,7 +85,7 @@ export async function verifyAcquisitionConnections(client, url, administrator) {
   assert.equal(await invalid({ ...tcpBody, host: ' ', port: 5020 }, 'host'), 'IP 不可空白');
   assert.equal(await invalid({ ...tcpBody, host: '10.0.0.1', port: 0 }, 'port'), '連接埠須為 1–65535 的整數');
   await invalid({ ...tcpBody, host: '10.0.0.1', port: 70000 }, 'port');
-  assert.equal(await invalid({ ...tcpBody, host: '10.0.0.1', timeoutMs: 50 }, 'timeoutMs'), '逾時須為 100–10000 ms 的整數');
+  assert.equal(await invalid({ ...tcpBody, host: '10.0.0.1', timeoutMs: 50 }, 'timeoutMs'), '逾時須為 100–10000 毫秒的整數');
   assert.equal(await invalid({ ...tcpBody, host: '10.0.0.1', retries: 6 }, 'retries'), '重試須為 0–5 次');
   for (const roundPauseMs of [-1, 70000]) {
     assert.equal(await invalid({ ...tcpBody, host: '10.0.0.1', roundPauseMs }, 'roundPauseMs'), '每輪間隔須為 0–60000 毫秒的整數');
@@ -120,6 +120,16 @@ export async function verifyAcquisitionConnections(client, url, administrator) {
     assert.equal((await call(administrator, 'PUT', `/connections/${gateway.id}`, body)).status, 200);
     assert.equal((await connections()).find(item => item.id === gateway.id).roundPauseMs, 0);
   }
+  // 斷線後多久再試與每次詢問間隔：未設定時用預設值，沒有送出時保留原本的設定
+  const timing = async () => (({ retryAfterSeconds, requestPauseMs }) => [retryAfterSeconds, requestPauseMs])(
+    (await connections()).find(item => item.id === gateway.id));
+  assert.deepEqual(await timing(), [10, 0]);
+  for (const body of [{ ...tcpBody, retryAfterSeconds: 30, requestPauseMs: 50 }, tcpBody]) {
+    assert.equal((await call(administrator, 'PUT', `/connections/${gateway.id}`, body)).status, 200);
+    assert.deepEqual(await timing(), [30, 50]);
+  }
+  await invalid({ ...tcpBody, host: '10.0.0.1', retryAfterSeconds: 0 }, 'retryAfterSeconds');
+  await invalid({ ...tcpBody, host: '10.0.0.1', requestPauseMs: 5001 }, 'requestPauseMs');
   assert.equal((await call(administrator, 'PUT', `/connections/${crypto.randomUUID()}`, tcpBody)).status, 404);
   console.log('PASS: communication / connection validation 400, duplicates 409, type change 400');
 

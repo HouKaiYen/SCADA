@@ -6613,6 +6613,10 @@ export interface components {
       retries: null | number | string;
       /** Format: int32 */
       roundPauseMs?: null | number | string;
+      /** Format: int32 */
+      retryAfterSeconds?: null | number | string;
+      /** Format: int32 */
+      requestPauseMs?: null | number | string;
     };
     ModbusConfigurationServiceModuleInput: {
       name: null | string;

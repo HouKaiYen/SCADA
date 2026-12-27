@@ -43,6 +43,8 @@ const tcpDraft = (patch: Partial<ConnectionDraft> = {}): ConnectionDraft => ({
   timeoutMs: '1000',
   retries: '1',
   roundPauseMs: '100',
+  retryAfterSeconds: '10',
+  requestPauseMs: '0',
   ...patch,
 });
 
@@ -163,13 +165,58 @@ describe('每輪間隔', () => {
     const connection = tcp('a', 'x', 502);
     expect(withTiming('502', { ...connection, roundPauseMs: 100 })).toBe('502');
     expect(withTiming('502', { ...connection, roundPauseMs: 0 })).toBe(
-      '502｜間隔 0 ms',
+      '502｜間隔 0 毫秒',
     );
   });
 });
 
+describe('斷線後再試與詢問間隔', () => {
+  it('新增時預設 10 秒與 0 毫秒，儲存為數字', () => {
+    expect(toDraft()).toMatchObject({
+      retryAfterSeconds: '10',
+      requestPauseMs: '0',
+    });
+    expect(
+      toConnection(
+        tcpDraft({ retryAfterSeconds: '30', requestPauseMs: '50' }),
+        'a',
+      ),
+    ).toMatchObject({ retryAfterSeconds: 30, requestPauseMs: 50 });
+  });
+
+  it('須為 1–3600 秒與 0–5000 毫秒的整數', () => {
+    for (const retryAfterSeconds of ['0', '3601', '1.5', ''])
+      expect(
+        validateConnection(tcpDraft({ retryAfterSeconds }), [])
+          .retryAfterSeconds,
+      ).toBe('斷線後多久再試須為 1–3600 秒的整數');
+    for (const requestPauseMs of ['-1', '5001', ''])
+      expect(
+        validateConnection(tcpDraft({ requestPauseMs }), []).requestPauseMs,
+      ).toBe('每次詢問間隔須為 0–5000 毫秒的整數');
+  });
+
+  it('連線表只在改過預設值時附上', () => {
+    const connection = tcp('a', 'x', 502);
+    expect(
+      withTiming('502', {
+        ...connection,
+        retryAfterSeconds: 10,
+        requestPauseMs: 0,
+      }),
+    ).toBe('502');
+    expect(
+      withTiming('502', {
+        ...connection,
+        retryAfterSeconds: 60,
+        requestPauseMs: 50,
+      }),
+    ).toBe('502｜斷線後 60 秒再試｜詢問間隔 50 毫秒');
+  });
+});
+
 describe('逾時與重試', () => {
-  it('未填時使用預設 1000 ms、重試 1 次', () => {
+  it('未填時使用預設 1000 毫秒、重試 1 次', () => {
     const connection = toConnection(tcpDraft(), 'a');
     expect(connection.timeoutMs).toBe(1000);
     expect(connection.retries).toBe(1);
@@ -179,11 +226,11 @@ describe('逾時與重試', () => {
     });
   });
 
-  it('逾時須為 100–10000 ms、重試須為 0–5 次', () => {
+  it('逾時須為 100–10000 毫秒、重試須為 0–5 次', () => {
     expect(
       validateConnection(tcpDraft({ timeoutMs: '50', retries: '6' }), []),
     ).toEqual({
-      timeoutMs: '逾時須為 100–10000 ms 的整數',
+      timeoutMs: '逾時須為 100–10000 毫秒的整數',
       retries: '重試須為 0–5 次',
     });
     expect(
@@ -196,14 +243,14 @@ describe('逾時與重試', () => {
       tcpDraft({ timeoutMs: '2500', retries: '3' }),
       'a',
     );
-    expect(timingLabel(connection)).toBe('2500 ms｜重試 3');
-    expect(timingLabel(tcp('b', 'x', 502))).toBe('1000 ms｜重試 1');
+    expect(timingLabel(connection)).toBe('2500 毫秒｜重試 3');
+    expect(timingLabel(tcp('b', 'x', 502))).toBe('1000 毫秒｜重試 1');
   });
 
   it('連線表只在改過預設值時附上逾時與重試，避免多一欄', () => {
     expect(withTiming('502', tcp('a', 'x', 502))).toBe('502');
     expect(withTiming('502', { ...tcp('a', 'x', 502), retries: 3 })).toBe(
-      '502｜1000 ms｜重試 3',
+      '502｜1000 毫秒｜重試 3',
     );
   });
 });
