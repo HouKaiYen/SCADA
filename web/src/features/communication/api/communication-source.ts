@@ -7,11 +7,11 @@ import {
   type ModbusArea,
 } from '../model/address';
 import { isBacnetArea } from '../model/bacnet-objects';
-import type {
-  AttachedDevice,
-  LinkStatus,
-  ModbusConnection,
-  Parity,
+import {
+  countsOf,
+  type AttachedDevice,
+  type ModbusConnection,
+  type Parity,
 } from '../model/communication';
 import type { CommunicationData } from '../model/communication-data';
 import { asLinkStatus, list, record } from './communication-values';
@@ -24,16 +24,6 @@ export type ModbusState = {
   readonly modules: readonly CommunicationModule[];
   readonly addresses: readonly Address[];
 };
-
-/** 通訊狀態換成品質計數，讓既有的彙總規則沿用。 */
-const countsOf = (status: LinkStatus) =>
-  status === 'online'
-    ? { good: 1, lost: 0 }
-    : status === 'offline'
-      ? { good: 0, lost: 1 }
-      : status === 'partial'
-        ? { good: 1, lost: 1 }
-        : { good: 0, lost: 0 };
 
 function toConnection(
   item: Record<string, unknown>,

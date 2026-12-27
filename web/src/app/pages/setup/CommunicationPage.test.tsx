@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -54,7 +55,14 @@ vi.mock('@/features/equipment', async (importActual) => ({
   ...(await importActual<typeof import('@/features/equipment')>()),
   loadEquipmentData: () => ({
     modules: [
-      { id: 'm1', connectionId: 'c2', name: 'M1', unitId: 1, online: true },
+      {
+        id: 'm1',
+        connectionId: 'c2',
+        name: 'M1',
+        unitId: 1,
+        online: true,
+        status: 'partial',
+      },
     ],
     addresses: [],
     equipment: [],
@@ -121,6 +129,12 @@ describe('CommunicationPage', () => {
     click('刪除');
     await answerConfirm(true);
     expect(await screen.findByText(/伺服器拒絕|儲存失敗/)).toBeTruthy();
+  });
+
+  it('模組部分中斷時，連線也顯示部分中斷', () => {
+    show();
+    const row = screen.getByText(/COM3/).closest('tr')!;
+    expect(within(row).getByText('部分中斷')).toBeTruthy();
   });
 
   it('底下仍有模組的連線不可刪除；可展開模組清單', async () => {

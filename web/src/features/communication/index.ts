@@ -52,6 +52,7 @@ export { type CommunicationData } from './model/communication-data';
 export { changedNotes, withNotes } from './model/address-notes';
 export {
   aggregateStatus,
+  countsOf,
   connectionLabel,
   defaultRetries,
   defaultTimeoutMs,

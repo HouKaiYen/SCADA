@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import {
   aggregateStatus,
+  countsOf,
   ModuleSection,
   modulesOf,
   moduleStatus,
@@ -93,14 +94,9 @@ export function ConnectionTable({
                     <td>
                       <StatusBadge
                         status={aggregateStatus(
-                          modulesOf(io.modules, item.id).map((module) => {
-                            const status = moduleStatus(module, usage);
-                            return status === 'online'
-                              ? { good: 1, lost: 0 }
-                              : status === 'offline'
-                                ? { good: 0, lost: 1 }
-                                : { good: 0, lost: 0 };
-                          }),
+                          modulesOf(io.modules, item.id).map((module) =>
+                            countsOf(moduleStatus(module, usage)),
+                          ),
                         )}
                       />
                     </td>

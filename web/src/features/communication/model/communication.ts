@@ -196,6 +196,16 @@ export function withTiming(text: string, connection: ModbusConnection) {
   ].join('｜');
 }
 
+/** 通訊狀態換成品質計數，讓既有的彙總規則沿用。 */
+export const countsOf = (status: LinkStatus) =>
+  status === 'online'
+    ? { good: 1, lost: 0 }
+    : status === 'offline'
+      ? { good: 0, lost: 1 }
+      : status === 'partial'
+        ? { good: 1, lost: 1 }
+        : { good: 0, lost: 0 };
+
 /** 依點位品質彙總通訊狀態。 */
 export function aggregateStatus(items: readonly QualityCount[]): LinkStatus {
   const good = items.reduce((sum, item) => sum + item.good, 0);
