@@ -116,7 +116,7 @@ internal sealed class OperationCandidates
                 && (filter.To == null || item.AcceptedAt < filter.To));
         if (filter.Source is not null)
         {
-            string? automatic = AutomaticSources.SingleOrDefault(source => ControlOperationRecords.SourceCode(source) == filter.Source);
+            string? automatic = AutomaticSources.SingleOrDefault(source => OperationLogQuery.SourceCode(source) == filter.Source);
             items = automatic is null ? items.Where(item => !AutomaticSources.Contains(item.Source))
                 : items.Where(item => item.Source == automatic);
         }
@@ -172,11 +172,11 @@ internal sealed class OperationCandidates
         }
         foreach (VirtualButton button in await database.Set<VirtualButton>().AsNoTracking().ToListAsync(token))
         {
-            names[button.Id] = ControlOperationRecords.ButtonTarget(button.Name);
+            names[button.Id] = OperationLogQuery.ButtonTarget(button.Name);
         }
         foreach (ControlGroup group in await database.Set<ControlGroup>().AsNoTracking().ToListAsync(token))
         {
-            names[group.Id] = ControlOperationRecords.GroupTarget(group.Name);
+            names[group.Id] = OperationLogQuery.GroupTarget(group.Name);
         }
 
         Guid[] matching = [.. names.Where(target => target.Value.Contains(text, StringComparison.OrdinalIgnoreCase))

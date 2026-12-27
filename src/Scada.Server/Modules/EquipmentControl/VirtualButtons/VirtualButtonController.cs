@@ -12,8 +12,7 @@ namespace Scada.Server.Modules.EquipmentControl.VirtualButtons;
 [Controller]
 [Authorize]
 [Route("api/virtual-buttons")]
-internal sealed class VirtualButtonController(VirtualButtonService buttons, VirtualButtonPresses presses,
-    RoleAccess access) : ControllerBase
+internal sealed class VirtualButtonController(VirtualButtonService buttons, RoleAccess access) : ControllerBase
 {
     /// <summary>按下內容；Value 只用於開關型（0 關、1 開），省略時切換。</summary>
     internal sealed record PressInput(int? Value = null);
@@ -69,7 +68,7 @@ internal sealed class VirtualButtonController(VirtualButtonService buttons, Virt
         }
 
         return await buttons.CanPressAsync(User, subsystem, token)
-            ? await presses.PressAsync(id, input.Value, User.Identity!.Name!, token).ToHttpAsync()
+            ? await buttons.PressAsync(id, input.Value, User.Identity!.Name!, token).ToHttpAsync()
             : Results.StatusCode(StatusCodes.Status403Forbidden);
     }
 }

@@ -1,7 +1,7 @@
 using Scada.Server.Modules.Points;
 using System.Buffers.Binary;
 
-namespace Scada.Server.Modules.EquipmentControl.ValueEncoding;
+namespace Scada.Server.Modules.EquipmentControl.Writing;
 
 /// <summary>控制寫入的方式：寫一個 Coil、依位址順序寫一或多個暫存器，或只改暫存器中的部分位元。</summary>
 internal enum ControlWriteKind { Coil, Registers, MaskedRegister }

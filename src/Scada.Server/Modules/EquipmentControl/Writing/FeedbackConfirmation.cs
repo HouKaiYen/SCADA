@@ -1,7 +1,6 @@
 using Scada.Server.Modules.Points;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
-using Scada.Server.Modules.EquipmentControl.Targets;
 
 namespace Scada.Server.Modules.EquipmentControl.Writing;
 

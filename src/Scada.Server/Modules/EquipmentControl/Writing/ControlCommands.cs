@@ -1,9 +1,10 @@
-using Scada.Server.Modules.Communication.Modbus;
+using System.IO.BACnet;
 using Scada.Server.Modules.Communication.Bacnet;
-using Scada.Server.Modules.Points;
+using Scada.Server.Modules.Communication.Modbus;
 using Scada.Server.Modules.Equipment;
+using Scada.Server.Modules.Points;
 
-namespace Scada.Server.Modules.EquipmentControl.Targets;
+namespace Scada.Server.Modules.EquipmentControl.Writing;
 
 /// <summary>
 /// 設備點位的控制目標：點位的解碼規則反推要寫入的內容。授權與稽核以設備為單位。
@@ -28,3 +29,14 @@ internal sealed record BacnetTarget(EquipmentPoint Setting, PointDecodingRule Ru
 
 /// <summary>模擬點位的控制目標。</summary>
 internal sealed record Target(Guid PointId, Guid DeviceId, string Address);
+
+internal sealed record ModbusWrite(ModbusTarget Target, ControlPlan Plan);
+
+internal sealed record BacnetWrite(BacnetTarget Target, BacnetValue Value);
+
+/// <summary>已通過檢查、等待寫入的一筆命令。</summary>
+internal sealed record Prepared(EquipmentControlAudit Audit, EquipmentCommandSource Source, Target Target,
+    string FeedbackAddress, TimeSpan Timeout, ModbusWrite? Modbus = null, BacnetWrite? Bacnet = null)
+{
+    public DeviceTarget? Equipment => (DeviceTarget?)Modbus?.Target ?? Bacnet?.Target;
+}

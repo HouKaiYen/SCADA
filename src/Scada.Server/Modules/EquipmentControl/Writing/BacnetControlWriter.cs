@@ -1,9 +1,8 @@
-using Scada.Server.Modules.Communication.Bacnet;
 using System.IO.BACnet;
 using System.Net.Sockets;
 using Scada.Server.Database;
-using Scada.Server.Modules.EquipmentControl.Targets;
-using Scada.Server.Modules.EquipmentControl.ValueEncoding;
+using Scada.Server.Modules.Communication.Bacnet;
+using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.EquipmentControl.Writing;
 
@@ -17,8 +16,30 @@ internal sealed class BacnetControlWriter(BacnetDriver bacnet, FeedbackConfirmat
     {
         BacnetValue? encoded = release
             ? new BacnetValue(BacnetApplicationTags.BACNET_APPLICATION_TAG_NULL, null)
-            : BacnetControlEncoder.Encode(target.Rule, value);
+            : Encode(target.Rule, value);
         return encoded is { } written ? new BacnetWrite(target, written) : null;
+    }
+
+    /// <summary>
+    /// 把要控制的邏輯值換成 BACnet Present_Value：類比為 REAL，二進位為列舉 0／1，多狀態為不帶號整數代碼。
+    /// 解碼方式已由物件類型決定；值無法寫入時為 null。
+    /// </summary>
+    private static BacnetValue? Encode(PointDecodingRule rule, double value)
+    {
+        if (!ControlEncoder.Accepts(rule, value))
+        {
+            return null;
+        }
+
+        return rule.Mode switch
+        {
+            PointDecodingMode.Analog => new BacnetValue((float)value),
+            PointDecodingMode.Direct => new BacnetValue(BacnetApplicationTags.BACNET_APPLICATION_TAG_ENUMERATED,
+                (uint)(rule.Invert ? 1 - value : value)),
+            PointDecodingMode.CodeMap when value >= 1 => new BacnetValue(
+                BacnetApplicationTags.BACNET_APPLICATION_TAG_UNSIGNED_INT, (uint)value),
+            _ => null
+        };
     }
 
     /// <summary>只送出一次；設備回錯誤、沒有回應或送不出時如實記錄為寫入失敗。</summary>

@@ -58,6 +58,6 @@ internal sealed class ControlConflictQuery(ScadaDbContext database)
     }
 
     private static ConflictCommand Command(EquipmentControlAudit item, ControlTargetTexts texts) =>
-        new(item.AcceptedAt, ControlOperationRecords.SourceCode(item.Source), item.SourceName ?? item.Actor, item.Detail, item.Value,
+        new(item.AcceptedAt, OperationLogQuery.SourceCode(item.Source), item.SourceName ?? item.Actor, item.Detail, item.Value,
             texts.Value(item));
 }

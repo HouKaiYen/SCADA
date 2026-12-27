@@ -71,7 +71,7 @@ internal sealed partial class EquipmentInterlockWorker
 
         foreach (RuleNotice baseline in step.Baselines.Where(item => item.Level is not null && !item.OnTrue))
         {
-            await alarms.RecoverAsync(InterlockAlarmRules.AlarmRuleId(rule.Id, baseline.NodeId), token);
+            await alarms.RecoverAsync(AlarmRuleId(rule.Id, baseline.NodeId), token);
         }
 
         if (step.Dispatches.Count == 0 && step.Notices.Count == 0)

@@ -84,7 +84,7 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
             // 已暫停規則的系統警報在重新啟用前保留；判斷後才讀取，才包含這一次剛暫停的規則
             alarmRules.UnionWith((await database.Set<EquipmentInterlockRule>().AsNoTracking()
                 .Where(rule => rule.PausedReason != null).Select(rule => rule.Id).ToListAsync(token))
-                .Select(id => InterlockAlarmRules.AlarmRuleId(id, InterlockAlarmRules.PausedKey)));
+                .Select(id => AlarmRuleId(id, PausedKey)));
             await scope.ServiceProvider.GetRequiredService<IAutomationAlarms>().RecoverExceptAsync(alarmRules, token);
         }
     }
@@ -204,7 +204,7 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
 
         judged = failed ? null : values;
         return reloaded ? [.. running.SelectMany(item => item.Value.Graph.Nodes
-            .Where(node => node.Config is NotifyNode { Level: not null }).Select(node => InterlockAlarmRules.AlarmRuleId(item.Key, node.Id)))] : null;
+            .Where(node => node.Config is NotifyNode { Level: not null }).Select(node => AlarmRuleId(item.Key, node.Id)))] : null;
     }
 
     private async Task<Loaded> LoadAsync(ScadaDbContext database, CancellationToken token)

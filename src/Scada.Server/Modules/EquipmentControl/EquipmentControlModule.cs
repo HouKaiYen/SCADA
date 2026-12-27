@@ -30,7 +30,6 @@ internal static class EquipmentControlModule
         services.AddSingleton<IScheduledActivation>(provider => provider.GetRequiredService<EquipmentInterlockWorker>());
         services.AddHostedService(provider => provider.GetRequiredService<EquipmentInterlockWorker>());
         services.AddScoped<VirtualButtonService>();
-        services.AddScoped<VirtualButtonPresses>();
         services.AddScoped<ControlGroupService>();
         services.AddScoped<IAuditTargetNameSource, ControlAuditTargetNames>();
         services.AddScoped<IAuditEntrySource, ControlAuditEntrySource>();

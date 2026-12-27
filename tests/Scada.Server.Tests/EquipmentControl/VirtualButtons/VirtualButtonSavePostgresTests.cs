@@ -24,8 +24,8 @@ public sealed class VirtualButtonSavePostgresTests
             using ScadaDbContext other = temporary.Open();
             other.Set<VirtualButton>().ExecuteUpdate(update => update.SetProperty(item => item.Revision, item => item.Revision + 1));
         };
-        // 儲存失敗時不會用到權限與工作階段
-        VirtualButtonService service = new(database, null!, null!, new ConfigurationBuilder().Build());
+        // 儲存失敗時不會用到權限、工作階段、連動與控制
+        VirtualButtonService service = new(database, null!, null!, new ConfigurationBuilder().Build(), null!, null!);
 
         OperationResult result = await service.SaveAsync(id, new VirtualButtonInput(1, "全棟全開", VirtualButtonKinds.Button,
             "lighting", new ButtonPlacement(VirtualButtonKinds.SubsystemScope)), new ClaimsPrincipal(), CancellationToken.None);

@@ -13,15 +13,15 @@ public sealed class ScheduleTimeChangeTests
     [InlineData("08:00,18:00", "08:00", "移除 18:00")]
     [InlineData("18:00,08:00", "08:00,18:00", null)]
     public void DescribesOnlyTheTimesThatChanged(string before, string after, string? expected) =>
-        Assert.Equal(expected, ScheduleTimeChange.Describe(Weekly(before), Weekly(after)));
+        Assert.Equal(expected, ScheduleDefinitions.DescribeTimeChange(Weekly(before), Weekly(after)));
 
     [Fact]
     public void TheFirstPublicationHasNothingToCompare() =>
-        Assert.Null(ScheduleTimeChange.Describe(null, Weekly("08:00")));
+        Assert.Null(ScheduleDefinitions.DescribeTimeChange(null, Weekly("08:00")));
 
     [Fact]
     public void AOneTimeScheduleIncludesItsDate() => Assert.Equal("2026-12-25 08:00 → 2026-12-26 08:00",
-        ScheduleTimeChange.Describe(Weekly("08:00") with { Mode = "once", Date = new(2026, 12, 25) },
+        ScheduleDefinitions.DescribeTimeChange(Weekly("08:00") with { Mode = "once", Date = new(2026, 12, 25) },
             Weekly("08:00") with { Mode = "once", Date = new(2026, 12, 26) }));
 
     private static ScheduleService.Definition Weekly(string times) => new([], Mode: "weekly", Entries:

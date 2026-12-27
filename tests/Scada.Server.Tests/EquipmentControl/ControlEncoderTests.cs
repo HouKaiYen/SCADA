@@ -1,5 +1,5 @@
 using Scada.Server.Modules.Points;
-using Scada.Server.Modules.EquipmentControl.ValueEncoding;
+using Scada.Server.Modules.EquipmentControl.Writing;
 
 namespace Scada.Server.Tests.EquipmentControl;
 

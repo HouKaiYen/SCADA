@@ -7,7 +7,6 @@ using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.EquipmentControl.Arming;
 using Scada.Server.Modules.EquipmentControl.Permissions;
-using Scada.Server.Modules.EquipmentControl.Targets;
 using Scada.Server.Modules.EquipmentControl.Writing;
 using Scada.Server.Modules.Licensing;
 
@@ -27,9 +26,8 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
     private readonly SemaphoreSlim accepting = new(1, 1);
     private DateTimeOffset lastAccepted;
     private readonly ManualControlAuthorization authorization = new(configuration);
-    private readonly SimulatedControlPreparation simulatedPreparation =
-        new(configuration, new ManualControlAuthorization(configuration));
-    private readonly SimulatedControlWriter simulatedWriter = new(driver, clock);
+    private readonly SimulatedControl simulated =
+        new(configuration, new ManualControlAuthorization(configuration), driver, clock);
     private readonly ModbusControlWriter modbusWriter = new(modbus, new FeedbackConfirmation(clock), clock);
     private readonly BacnetControlWriter bacnetWriter = new(bacnet, new FeedbackConfirmation(clock), clock);
 
@@ -155,7 +153,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
 
             Prepared? planned = equipmentTarget is not null
                 ? await DeviceControlPreparation.PrepareDeviceAsync(database, access, equipmentTarget, audit, request, token)
-                : await simulatedPreparation.PrepareAsync(database, access, targets.GetValueOrDefault(request.PointId),
+                : await simulated.PrepareAsync(database, access, targets.GetValueOrDefault(request.PointId),
                     audit, request, token);
             if (planned is null)
             {
@@ -283,7 +281,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
             await bacnetWriter.WriteBacnetAsync(database, item, token);
             return;
         }
-        await simulatedWriter.WriteSimulatedAsync(database, item, token);
+        await simulated.WriteSimulatedAsync(database, item, token);
     }
 
     public override void Dispose()
