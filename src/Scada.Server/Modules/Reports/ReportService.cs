@@ -18,6 +18,27 @@ internal sealed record ReportView(string Period, DateOnly From, DateOnly To, Dat
     string[]? Subsystems, IReadOnlyList<UsageReport>? Usage, IReadOnlyList<ReportValue>? Values, AlarmSummary? Alarms,
     IReadOnlyList<EquipmentRuntime>? Equipment);
 
+/// <summary>報表的一天、一個月或一年；From、To 為案場日期（都包含），Start、End 為對應的 UTC 時刻，Until 不超過現在。</summary>
+internal sealed record ReportPeriod(string Kind, DateOnly From, DateOnly To, DateTime Start, DateTime End, DateTime Until)
+{
+    /// <summary>期間尚未結束，數字還會變動。</summary>
+    public bool Ongoing => Until < End;
+
+    /// <summary>種類與期間的規則和數值曲線相同；未來的期間與未知的種類為 null。</summary>
+    public static ReportPeriod? Of(string kind, DateOnly date, DateTime now, TimeZoneInfo zone)
+    {
+        if (TrendPeriod.Of(kind, date, now, zone) is not { } range)
+        {
+            return null;
+        }
+
+        DateOnly from = LocalDate(range.From);
+        return new(kind, from, LocalDate(range.To).AddDays(-1), range.From, range.To, range.ReadTo);
+
+        DateOnly LocalDate(DateTime at) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(at, zone));
+    }
+}
+
 /// <summary>組合各模組的彙整結果；用量、警報與運轉時數的算法都在所屬模組，與各頁面相同。</summary>
 internal sealed class ReportService(MeterReportService meters, RecordedPoints recorded, PointHourStore hours,
     AlarmSummaryReader alarms, ReliabilityService reliability, IConfiguration configuration, TimeProvider clock)
