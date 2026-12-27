@@ -1,4 +1,4 @@
-using Scada.Server.Modules.Equipment.PointSettings;
+using Scada.Server.Modules.Equipment;
 
 namespace Scada.Server.Modules.DataImport.DeviceImport;
 

@@ -1,7 +1,7 @@
+using Scada.Server.Modules.Equipment.PointSettings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
-using Scada.Server.Modules.Alarms.Detection;
 using Scada.Server.Modules.Equipment.AlarmSettings;
 using Scada.Server.Modules.Equipment.Placements;
 using Scada.Server.Modules.Licensing;
@@ -9,12 +9,12 @@ using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Site;
 using static Scada.Server.Modules.Equipment.PointSettings.EquipmentPointValidator;
 
-namespace Scada.Server.Modules.Equipment.PointSettings;
+namespace Scada.Server.Modules.Equipment;
 
 /// <summary>設備點位的整批發布。</summary>
 internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPointStore store,
     EquipmentPointValidator validator, EquipmentPointReader reader, EquipmentPlacementService placements,
-    AlarmRuleRemoval removal, PointQuota quota)
+    IPointAlarms pointAlarms, PointQuota quota)
 {
     private const int MaxPoints = 500;
     private const int DisplayOrderShift = 1_000_000;
@@ -59,7 +59,7 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         {
             await transaction.CommitAsync(token);
         }
-        await removal.PublishAsync();
+        await pointAlarms.PublishAsync();
         database.ChangeTracker.Clear();
         return OperationResult.Completed(await reader.ViewAsync(item, token));
     }
@@ -180,9 +180,8 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
 
         string? pageName = await database.Set<SitePage>().AsNoTracking().Where(page => page.Id == item.PageId)
             .Select(page => page.Name).SingleOrDefaultAsync(token);
-        await store.SyncAlarmsAsync(ids,
-            PointAlarmRules.Desired(item, pageName,
-                evaluation.Plans.Where(plan => plan.Point.Alarm is not null).Select(plan => SettingsOf(plan.Point))), token);
+        await pointAlarms.SyncAsync(item, pageName, ids,
+            evaluation.Plans.Where(plan => plan.Point.Alarm is not null).Select(plan => SettingsOf(plan.Point)), token);
 
         await database.Set<EquipmentCardCell>().Where(cell => cell.EquipmentId == equipmentId).ExecuteDeleteAsync(token);
         database.AddRange(input.CardRows!.SelectMany((row, rowIndex) => row.Select((pointId, columnIndex) =>
@@ -230,11 +229,11 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         await store.ReleaseAddressesAsync([.. oldSources.Except(wanted)], token);
     }
 
-    private static PointAlarmRules.Settings SettingsOf(PointInput point)
+    private static PointAlarmSettings SettingsOf(PointInput point)
     {
         AlarmInput alarm = point.Alarm!;
         return new(point.Id!.Value, alarm.Enabled, alarm.Condition!, alarm.Threshold, alarm.Text!, alarm.Level ?? 0,
             alarm.ArmingSwitch, [.. (point.States ?? []).Select(state =>
-                new PointAlarmRules.State(state.Code!.Value, state.Text!, state.Level))]);
+                new PointAlarmState(state.Code!.Value, state.Text!, state.Level))]);
     }
 }

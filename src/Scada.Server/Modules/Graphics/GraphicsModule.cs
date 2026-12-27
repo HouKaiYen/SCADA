@@ -1,3 +1,6 @@
+using Scada.Server.Modules.Equipment;
+using Scada.Server.Modules.Site;
+
 namespace Scada.Server.Modules.Graphics;
 
 internal static class GraphicsModule
@@ -6,5 +9,8 @@ internal static class GraphicsModule
     {
         services.AddScoped<SubsystemGraphicsService>();
         services.AddScoped<PointBoardService>();
+        services.AddScoped<IEquipmentMarkers, EquipmentMarkers>();
+        services.AddScoped<IPointBoardContents, PointBoardContents>();
+        services.AddScoped<ISiteLayoutSource, GraphicSiteLayouts>();
     }
 }

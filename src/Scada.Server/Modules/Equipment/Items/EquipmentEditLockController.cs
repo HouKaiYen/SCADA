@@ -4,7 +4,7 @@ using Scada.Server.Modules.EditLocks;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Audit;
 
-namespace Scada.Server.Modules.Equipment;
+namespace Scada.Server.Modules.Equipment.Items;
 
 /// <summary>設備編輯登記：查詢全部、取得或續期、釋放，管理員可強制接手。分頁代號由標頭 X-Client-Id 帶入。</summary>
 [Controller]

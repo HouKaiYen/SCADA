@@ -3,7 +3,7 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Equipment.AlarmSettings;
 using Scada.Server.Modules.Equipment.Placements;
 
-namespace Scada.Server.Modules.Equipment;
+namespace Scada.Server.Modules.Equipment.Items;
 
 /// <summary>讀取設備清單與單一設備摘要，含點位數、平面圖位置與警報設定。</summary>
 internal sealed class EquipmentReader(ScadaDbContext database, EquipmentPlacementService placements)

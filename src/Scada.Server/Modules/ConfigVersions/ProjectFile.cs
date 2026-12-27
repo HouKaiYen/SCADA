@@ -5,7 +5,6 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Site;
-using Scada.Server.Modules.Site.Plans;
 
 namespace Scada.Server.Modules.ConfigVersions;
 
@@ -152,7 +151,7 @@ internal sealed class ProjectFile(ScadaDbContext database, ProjectPasswords pass
             List<SitePlan> images = [];
             foreach (Plan plan in plans)
             {
-                byte[] image = await ReadAsync(archive, PlanEntry(plan.Id), SitePlanService.MaxBytes, token);
+                byte[] image = await ReadAsync(archive, PlanEntry(plan.Id), PlanImage.MaxBytes, token);
                 if (Hash(image) != plan.Sha256 || PlanImage.Read(image) is not { } read)
                 {
                     return null;

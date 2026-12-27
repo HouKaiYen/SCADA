@@ -1,7 +1,7 @@
 using Scada.Server.Modules.Communication.Bacnet;
 using Scada.Server.Modules.Points;
 
-namespace Scada.Server.Modules.Equipment.PointSettings;
+namespace Scada.Server.Modules.Equipment;
 
 /// <summary>設備點位發布前的純規則：由起始位址與解碼設定組出解碼規則，並檢查位址衝突。</summary>
 internal static class EquipmentPointPlanner

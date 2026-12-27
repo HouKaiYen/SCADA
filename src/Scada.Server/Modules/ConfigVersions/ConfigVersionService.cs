@@ -1,5 +1,5 @@
 using Scada.Server.Modules.Points;
-using Scada.Server.Modules.Alarms.Detection;
+using Scada.Server.Modules.Alarms;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;

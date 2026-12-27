@@ -4,6 +4,8 @@ using Npgsql;
 using Scada.Server.Database;
 using Scada.Server.Modules.Realtime;
 
+using Scada.Server.Modules.Site.Configuration;
+
 namespace Scada.Server.Modules.Site;
 
 /// <summary>案場頁面與子系統配置的讀取與整份替換。</summary>

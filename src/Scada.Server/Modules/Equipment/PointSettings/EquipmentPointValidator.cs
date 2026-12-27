@@ -4,13 +4,14 @@ using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Equipment.AlarmSettings;
 using Scada.Server.Modules.Points;
-using static Scada.Server.Modules.Equipment.PointSettings.EquipmentPointPlanner;
+using static Scada.Server.Modules.Equipment.EquipmentPointPlanner;
 using static Scada.Server.Modules.Equipment.PointSettings.EquipmentPointRules;
 
 namespace Scada.Server.Modules.Equipment.PointSettings;
 
 /// <summary>檢查要發布的點位：填寫規則、通訊位址、重複使用、警報跳轉與照明功能。</summary>
-internal sealed class EquipmentPointValidator(ScadaDbContext database, EquipmentContentReader contents)
+internal sealed class EquipmentPointValidator(ScadaDbContext database, EquipmentContentReader contents,
+    IPointBoardContents boards)
 {
     public sealed record Plan(PointInput Point, Address Address, PointDecodingRule Rule);
 
@@ -109,7 +110,7 @@ internal sealed class EquipmentPointValidator(ScadaDbContext database, Equipment
         List<Problem> problems = [];
         foreach (PointInput point in changed)
         {
-            if (!await AlarmTargetRules.AllowsAsync(database, item, ids, point.AlarmTarget!, token))
+            if (!await AlarmTargetCheck.AllowsAsync(database, boards, item, ids, point.AlarmTarget!, token))
             {
                 problems.Add(new Problem(point.Id, "invalidAlarmTarget", "alarmTarget"));
             }

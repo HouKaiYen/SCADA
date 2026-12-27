@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Audit;
+using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.Cameras;
 
@@ -23,6 +24,7 @@ internal static class CamerasModule
         services.AddScoped<CameraSources>();
         services.AddScoped<CameraService>();
         services.AddScoped<ElevatorCameraService>();
+        services.AddScoped<ISiteLayoutSource, CameraSiteLayouts>();
         services.AddScoped<IAuditTargetNameSource, CameraAuditTargetNames>();
         services.AddHostedService<CameraRelayWorker>();
         services.AddHostedService<CameraReachabilityWorker>();

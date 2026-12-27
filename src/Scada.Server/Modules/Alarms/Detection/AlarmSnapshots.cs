@@ -1,4 +1,4 @@
-using Scada.Server.Modules.Equipment.AlarmSettings;
+using Scada.Server.Modules.Alarms.PointRules;
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;

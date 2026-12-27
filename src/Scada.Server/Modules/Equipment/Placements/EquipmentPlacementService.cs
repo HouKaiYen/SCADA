@@ -2,13 +2,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using Scada.Server.Database;
-using Scada.Server.Modules.Graphics;
 using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.Equipment.Placements;
 
 /// <summary>設備與點位另外出現的平面圖頁；放上點位總表的內容存在總表本身。</summary>
-internal sealed class EquipmentPlacementService(ScadaDbContext database)
+internal sealed class EquipmentPlacementService(ScadaDbContext database, IEquipmentMarkers markers)
 {
     private const int MaxPlacements = 500;
 
@@ -41,7 +40,7 @@ internal sealed class EquipmentPlacementService(ScadaDbContext database)
 
         EquipmentPlacement[] removed = [.. stored.Except(wanted)];
         database.RemoveRange(removed);
-        await RemoveMarkersAsync(removed, token);
+        await markers.RemoveAsync(removed, token);
         database.AddRange(wanted.Except(stored));
         return await CommitAsync(transaction, wanted.Select(entry => (entry.SubsystemId, entry.PageId)), token);
     }
@@ -77,7 +76,7 @@ internal sealed class EquipmentPlacementService(ScadaDbContext database)
 
         PointPlacement[] removed = [.. stored.Except(wanted)];
         database.RemoveRange(removed);
-        await RemoveMarkersAsync(removed, token);
+        await markers.RemoveAsync(removed, token);
         database.AddRange(wanted.Except(stored));
         return await CommitAsync(transaction, wanted.Select(entry => (entry.SubsystemId, entry.PageId)), token);
     }
@@ -93,7 +92,7 @@ internal sealed class EquipmentPlacementService(ScadaDbContext database)
             .Where(entry => boardHome || IsHome(item, entry.SubsystemId, entry.PageId))];
         database.RemoveRange(equipment);
         // 移到原本另外放置的頁面時，已擺好的標記位置留給所在頁面使用
-        await RemoveMarkersAsync([.. equipment.Where(entry => !IsHome(item, entry.SubsystemId, entry.PageId))], token);
+        await markers.RemoveAsync([.. equipment.Where(entry => !IsHome(item, entry.SubsystemId, entry.PageId))], token);
 
         List<EquipmentPoint> points = await database.Set<EquipmentPoint>().AsNoTracking()
             .Where(point => point.EquipmentId == item.Id).ToListAsync(token);
@@ -103,7 +102,7 @@ internal sealed class EquipmentPlacementService(ScadaDbContext database)
                 .Where(entry => pointIds.Contains(entry.PointId)).ToListAsync(token))
             .Where(entry => boardHome || writable.Contains(entry.PointId))];
         database.RemoveRange(single);
-        await RemoveMarkersAsync(single, token);
+        await markers.RemoveAsync(single, token);
     }
 
     /// <summary>這些設備另外出現的頁面。</summary>
@@ -185,26 +184,6 @@ internal sealed class EquipmentPlacementService(ScadaDbContext database)
         "homePage" => "設備的所在頁面已固定出現",
         _ => "子系統尚未啟用"
     };
-
-    private async Task RemoveMarkersAsync(EquipmentPlacement[] removed, CancellationToken token)
-    {
-        foreach (EquipmentPlacement entry in removed)
-        {
-            database.RemoveRange(await database.Set<GraphicEquipmentMarker>().Where(marker =>
-                marker.EquipmentId == entry.EquipmentId && marker.SubsystemId == entry.SubsystemId
-                && marker.PageId == entry.PageId).ToListAsync(token));
-        }
-    }
-
-    private async Task RemoveMarkersAsync(PointPlacement[] removed, CancellationToken token)
-    {
-        foreach (PointPlacement entry in removed)
-        {
-            database.RemoveRange(await database.Set<GraphicPointMarker>().Where(marker =>
-                marker.PointId == entry.PointId && marker.SubsystemId == entry.SubsystemId
-                && marker.PageId == entry.PageId).ToListAsync(token));
-        }
-    }
 
     private async Task<OperationResult> CommitAsync(IDbContextTransaction transaction,
         IEnumerable<(string SubsystemId, Guid PageId)> saved, CancellationToken token)

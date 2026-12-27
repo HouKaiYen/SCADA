@@ -1,11 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
-using Scada.Server.Modules.ConfigVersions;
 
-namespace Scada.Server.Modules.Site;
+namespace Scada.Server.Modules.Site.Configuration;
 
 /// <summary>寫入整份案場配置並清除不再使用的平面圖；交易由呼叫端管理。</summary>
-internal sealed class SiteConfigurationStore(ScadaDbContext database, TimeProvider clock)
+internal sealed class SiteConfigurationStore(ScadaDbContext database, TimeProvider clock,
+    IEnumerable<ISitePlanUsage> usages)
 {
     public async Task ReplaceAsync(SiteConfigurationRules.Plan plan, List<SiteSubsystemPage> existingLinks, CancellationToken token)
     {
@@ -59,9 +59,13 @@ internal sealed class SiteConfigurationStore(ScadaDbContext database, TimeProvid
     public async Task RemoveStalePlansAsync(CancellationToken token)
     {
         DateTimeOffset cutoff = clock.GetUtcNow().AddDays(-1);
-        await database.Set<SitePlan>()
-            .Where(plan => plan.CreatedAt < cutoff && !database.Set<SitePage>().Any(page => page.PlanId == plan.Id)
-                && !database.Set<ConfigVersionPlan>().Any(used => used.PlanId == plan.Id))
-            .ExecuteDeleteAsync(token);
+        IQueryable<SitePlan> stale = database.Set<SitePlan>()
+            .Where(plan => plan.CreatedAt < cutoff && !database.Set<SitePage>().Any(page => page.PlanId == plan.Id));
+        foreach (ISitePlanUsage usage in usages)
+        {
+            IQueryable<Guid> used = usage.UsedPlanIds();
+            stale = stale.Where(plan => !used.Any(id => id == plan.Id));
+        }
+        await stale.ExecuteDeleteAsync(token);
     }
 }

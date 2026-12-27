@@ -2,7 +2,7 @@ using Scada.Server.Modules.Equipment.AlarmSettings;
 using Scada.Server.Modules.Equipment.Placements;
 using System.Text.Json.Serialization;
 
-namespace Scada.Server.Modules.Equipment.PointSettings;
+namespace Scada.Server.Modules.Equipment;
 
 /// <summary>整批發布或預覽的設備點位內容；點位順序即顯示順序。</summary>
 internal sealed record PublishInput(int? Revision, Guid? RunPointId, Guid[][]? CardRows, PointInput[]? Points,

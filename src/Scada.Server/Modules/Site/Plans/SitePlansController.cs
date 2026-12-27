@@ -10,7 +10,7 @@ namespace Scada.Server.Modules.Site.Plans;
 [Route("api/site/plans")]
 internal sealed class SitePlansController(SitePlanService plans, RoleAccess access) : ControllerBase
 {
-    private const long RequestLimit = SitePlanService.MaxBytes + 1024 * 1024;
+    private const long RequestLimit = PlanImage.MaxBytes + 1024 * 1024;
 
     [HttpPost]
     [Authorize(Policy = AccountsModule.Import)]

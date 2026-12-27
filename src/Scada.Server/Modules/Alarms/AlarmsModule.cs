@@ -2,6 +2,9 @@ using Scada.Server.Modules.Alarms.AlarmGroups;
 using Scada.Server.Modules.Alarms.Detection;
 using Scada.Server.Modules.Alarms.Reactions;
 
+using Scada.Server.Modules.Alarms.PointRules;
+using Scada.Server.Modules.Equipment;
+
 namespace Scada.Server.Modules.Alarms;
 
 internal static class AlarmsModule
@@ -17,6 +20,8 @@ internal static class AlarmsModule
         services.AddScoped<AlarmReactionService>();
         services.AddScoped<AlarmGroupService>();
         services.AddScoped<AlarmRuleRemoval>();
+        services.AddScoped<PointAlarms>();
+        services.AddScoped<IPointAlarms, PointAlarms>();
         services.AddScoped<IAutomationAlarms, AutomationAlarms>();
         services.AddScoped<IStageAlarms, DemandStageAlarms>();
     }

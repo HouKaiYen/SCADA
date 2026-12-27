@@ -1,5 +1,5 @@
+using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.DataImport.PointTable;
-using Scada.Server.Modules.Equipment.PointSettings;
 
 namespace Scada.Server.Tests.DataImport;
 

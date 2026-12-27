@@ -96,9 +96,9 @@ public sealed class ModbusConnectionReuseTests
         public async ValueTask DisposeAsync()
         {
             await stop.CancelAsync();
+            await accepting;
             listener.Stop();
             DropAll();
-            await accepting;
             stop.Dispose();
         }
 
@@ -118,7 +118,7 @@ public sealed class ModbusConnectionReuseTests
                     _ = ServeAsync(client);
                 }
             }
-            catch (Exception error) when (error is OperationCanceledException or SocketException or ObjectDisposedException)
+            catch (Exception error) when (error is OperationCanceledException or SocketException)
             {
                 // 測試結束
             }

@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Realtime;
 
-namespace Scada.Server.Modules.Alarms.Detection;
+namespace Scada.Server.Modules.Alarms;
 
 /// <summary>
 /// 移除警報規則：發生中的事件先記錄復歸，來源隨規則刪除，事件保留並清空規則關聯。

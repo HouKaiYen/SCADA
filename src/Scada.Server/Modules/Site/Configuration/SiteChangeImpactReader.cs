@@ -1,12 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
-using Scada.Server.Modules.Cameras;
-using Scada.Server.Modules.Graphics;
 
-namespace Scada.Server.Modules.Site;
+namespace Scada.Server.Modules.Site.Configuration;
 
 /// <summary>讀取案場配置變更會波及的設備、圖控版面與攝影機。</summary>
-internal sealed class SiteChangeImpactReader(ScadaDbContext database, ISiteEquipmentSource equipment)
+internal sealed class SiteChangeImpactReader(ScadaDbContext database, ISiteEquipmentSource equipment,
+    IEnumerable<ISiteLayoutSource> layouts)
 {
     /// <summary>因這次變更失去子系統或頁面的設備；Reason 為 subsystem（停用子系統）或 floor（取消頁面）。</summary>
     internal sealed record RemovedLayout(string SubsystemId, string SubsystemName, Guid PageId, string PageName);
@@ -47,14 +46,13 @@ internal sealed class SiteChangeImpactReader(ScadaDbContext database, ISiteEquip
         HashSet<(string, Guid)> wanted = [.. plan.Links.Select(link => (link.SubsystemId, link.PageId))];
         Dictionary<Guid, (int Order, string Name)> pages = storedPages
             .ToDictionary(page => page.Id, page => (page.SortOrder, page.Name));
-        var drawn = await database.Set<GraphicPage>().AsNoTracking()
-            .Select(page => new { page.SubsystemId, page.PageId }).ToListAsync(token);
-        // 攝影機跟著頁面本身，頁面刪除時才會移除
-        HashSet<Guid> remaining = [.. plan.Pages.Select(page => page.Id)];
-        Guid[] filmed = await database.Set<Camera>().Select(camera => camera.PageId).Distinct().ToArrayAsync(token);
-        return [.. drawn.Where(page => !wanted.Contains((page.SubsystemId, page.PageId)))
-            .Union(filmed.Where(page => !remaining.Contains(page))
-                .Select(page => new { SubsystemId = CameraService.Subsystem, PageId = page }))
+        SiteLayoutChange change = new(plan.Pages.Select(page => page.Id).ToHashSet(), wanted);
+        List<SiteLayout> removed = [];
+        foreach (ISiteLayoutSource source in layouts)
+        {
+            removed.AddRange(await source.RemovedByAsync(change, token));
+        }
+        return [.. removed.Distinct()
             .OrderBy(page => Array.IndexOf(SiteConfigurationService.SubsystemIds, page.SubsystemId)).ThenBy(page => pages[page.PageId].Order)
             .Select(page => new RemovedLayout(page.SubsystemId, SiteConfigurationService.SubsystemNameOf(page.SubsystemId), page.PageId,
                 pages[page.PageId].Name))];

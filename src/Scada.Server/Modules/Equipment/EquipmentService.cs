@@ -1,4 +1,4 @@
-using Scada.Server.Modules.Alarms.Detection;
+using Scada.Server.Modules.Equipment.Items;
 using Scada.Server.Modules.Equipment.AlarmSettings;
 using Scada.Server.Modules.Equipment.Placements;
 using Scada.Server.Modules.Equipment.PointSettings;
@@ -7,15 +7,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using Scada.Server.Database;
-using Scada.Server.Modules.Graphics;
-using Scada.Server.Modules.Energy;
 using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.Equipment;
 
 /// <summary>設備的新增、修改與刪除。</summary>
 internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointStore points,
-    EquipmentPlacementService placements, AlarmRuleRemoval removal, EquipmentValidator validator, EquipmentReader reader)
+    EquipmentPlacementService placements, IPointAlarms alarms, IEquipmentMarkers markers,
+    IEnumerable<IEquipmentDeletionGuard> deletionGuards, EquipmentValidator validator, EquipmentReader reader)
 {
     internal sealed record Create(Guid? Id, string? Name, string? SubsystemId, Guid? PageId, string? Icon = null,
         bool ShowBesidePlan = false, AlarmTarget? AlarmTarget = null,
@@ -108,8 +107,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         if (previous.PageId is Guid left && previous != (item.SubsystemId, item.PageId))
         {
             // 換頁後原頁面不再出現這台設備，其位置與設備的變更同一次儲存移除
-            database.RemoveRange(await database.Set<GraphicEquipmentMarker>().Where(marker => marker.EquipmentId == id
-                && marker.SubsystemId == previous.SubsystemId && marker.PageId == left).ToListAsync(token));
+            await markers.RemoveAsync([new EquipmentPlacement(id, previous.SubsystemId, left)], token);
         }
         OperationResult? failure = await SaveAsync(token);
         return failure ?? OperationResult.Completed(await reader.SummaryAsync(id, token));
@@ -125,10 +123,12 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
             return OperationResult.Missing;
         }
 
-        // 設備列已鎖定，外鍵會擋下同時把它選為來源的儲存
-        if (await database.Set<DemandSheddingSettings>().AnyAsync(settings => settings.SourceEquipmentId == id, token))
+        foreach (IEquipmentDeletionGuard guard in deletionGuards)
         {
-            return OperationResult.ConflictBecause("inUse", "這個電表是需量卸載的需量來源，請先在需量卸載設定改用其他電表。");
+            if (await guard.CheckAsync(id, token) is { } blocked)
+            {
+                return blocked;
+            }
         }
 
         Guid[] pointIds = [.. await database.Set<EquipmentPoint>().Where(point => point.EquipmentId == id)
@@ -136,7 +136,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         await points.RemovePointsAsync(pointIds, token);
         await database.Set<EquipmentItem>().Where(entry => entry.Id == id).ExecuteDeleteAsync(token);
         await transaction.CommitAsync(token);
-        await removal.PublishAsync();
+        await alarms.PublishAsync();
         return OperationResult.Applied;
     }
 

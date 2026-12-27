@@ -6,8 +6,6 @@ namespace Scada.Server.Modules.Site.Plans;
 /// <summary>頁面平面圖的上傳與讀取；圖與頁面的對應隨案場配置儲存。</summary>
 internal sealed class SitePlanService(ScadaDbContext database, TimeProvider clock)
 {
-    public const int MaxBytes = 20 * 1024 * 1024;
-
     public async Task<OperationResult> UploadAsync(
         string? fileName, long length, Stream stream, CancellationToken token)
     {
@@ -17,7 +15,7 @@ internal sealed class SitePlanService(ScadaDbContext database, TimeProvider cloc
         {
             failure.Add("file", "請選擇圖檔");
         }
-        else if (length > MaxBytes)
+        else if (length > PlanImage.MaxBytes)
         {
             failure.Add("file", "圖檔超過 20 MB，請先縮小。");
         }
