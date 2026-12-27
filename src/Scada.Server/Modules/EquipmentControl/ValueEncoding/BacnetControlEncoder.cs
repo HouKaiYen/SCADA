@@ -1,7 +1,7 @@
 using System.IO.BACnet;
 using Scada.Server.Modules.Acquisition.Decoding;
 
-namespace Scada.Server.Modules.EquipmentControl;
+namespace Scada.Server.Modules.EquipmentControl.ValueEncoding;
 
 /// <summary>
 /// 把要控制的邏輯值換成 BACnet Present_Value：類比為 REAL，二進位為列舉 0／1，多狀態為不帶號整數代碼。

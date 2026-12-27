@@ -3,7 +3,7 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Equipment;
 
-namespace Scada.Server.Modules.EquipmentControl;
+namespace Scada.Server.Modules.EquipmentControl.Arming;
 
 /// <summary>
 /// 點位警報開關的控制：經共用控制入口，手動須有所屬設備的啟動與停止權限，只更新 <see cref="PointArming"/>，不呼叫通訊驅動。

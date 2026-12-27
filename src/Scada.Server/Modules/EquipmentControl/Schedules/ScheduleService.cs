@@ -7,6 +7,7 @@ using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.EquipmentControl.ControlGroups;
+using Scada.Server.Modules.EquipmentControl.Targets;
 using Scada.Server.Modules.EquipmentControl.VirtualButtons;
 using Scada.Server.Modules.Points;
 
@@ -253,7 +254,7 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
     {
         Guid[] ids = [.. definition.Targets.Select(item => item.PointId)];
         Dictionary<Guid, Func<bool, double, bool>> equipment =
-            await EquipmentControlService.EquipmentActionsAsync(database, ids, token);
+            await ControlTargetReader.EquipmentActionsAsync(database, ids, token);
         HashSet<Guid> simulated = [.. (await database.Set<Point>()
             .Where(point => ids.Contains(point.Id) && point.Enabled && !point.IsCalculated)
             .Select(point => point.Id).ToListAsync(token))
