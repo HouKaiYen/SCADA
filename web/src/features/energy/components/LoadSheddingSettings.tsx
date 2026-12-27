@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { loadEquipmentData } from '@/features/equipment';
-import { ConflictError, saveFailure } from '@/shared/api';
+import { useRevisionDraft } from '@/shared/lib';
 import { LoadError, LoadingBlock, SegmentedTabs, PageSave } from '@/shared/ui';
 import {
   demandSettingsQuery,
@@ -68,12 +68,13 @@ function Editor({
   const client = useQueryClient();
   const [data] = useState(loadEquipmentData);
   const saved = toDraft(server);
-  // 尚未儲存的內容；沒有修改時跟著伺服器
-  const [edited, setConfig] = useState<LoadShedding>();
-  const config = edited ?? saved;
-  const [notice, setNotice] = useState('');
-  const [failure, setFailure] = useState('');
-  const [saving, setSaving] = useState(false);
+  const form = useRevisionDraft<LoadShedding>({
+    saved,
+    save: (content) => saveDemandSettings(toSettings(content, server.revision)),
+    reload: () => client.invalidateQueries({ queryKey: ['demand-shedding'] }),
+    savedNotice: '已儲存需量卸載設定。',
+  });
+  const { current: config, change } = form;
   const switches =
     useQuery(
       loadSwitchesQuery(
@@ -115,29 +116,6 @@ function Editor({
     saved.stageCount > config.stageCount
       ? removedStages(saved, config.stageCount)
       : [];
-
-  const change = (next: LoadShedding) => {
-    setConfig(next);
-    setNotice('');
-    setFailure('');
-  };
-
-  async function save() {
-    setSaving(true);
-    setFailure('');
-    let keep = false;
-    try {
-      await saveDemandSettings(toSettings(config, server.revision));
-      setNotice('已儲存需量卸載設定。');
-    } catch (error) {
-      setFailure(saveFailure(error));
-      // 他人已修改時改顯示最新內容；其他原因保留輸入，修正後可再儲存
-      keep = !(error instanceof ConflictError);
-    }
-    await client.invalidateQueries({ queryKey: ['demand-shedding'] });
-    if (!keep) setConfig(undefined);
-    setSaving(false);
-  }
 
   return (
     <section className="panel shedding" aria-label="需量卸載">
@@ -222,18 +200,14 @@ function Editor({
       )}
       <PageSave
         dirty={dirty}
-        saving={saving}
+        saving={form.saving}
         blocked={
           problems.length > 0 && `還有 ${problems.length} 個問題待處理。`
         }
-        status={notice}
-        error={failure}
-        onSave={save}
-        onRevert={() => {
-          setConfig(undefined);
-          setNotice('');
-          setFailure('');
-        }}
+        status={form.notice}
+        error={form.problem}
+        onSave={form.submit}
+        onRevert={form.revert}
       />
     </section>
   );

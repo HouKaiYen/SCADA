@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { useState, type PointerEvent } from 'react';
+import { useRef, useState, type PointerEvent } from 'react';
 import type { FloorPlanImage } from '@/shared/floor-plan';
 import { liveReadings, loadEquipmentData } from '@/features/equipment';
 import type { SitePage } from '@/features/site';
@@ -57,6 +57,8 @@ export function LightingEditor({
     () => loadLights(pageId, image) ?? placedDefaults(),
   );
   const [savedLights, setSavedLights] = useState(lights);
+  // 儲存完成時用來判斷途中有沒有再修改
+  const latestLights = useRef(lights);
   const [pickedIds, setPickedIds] = useState<readonly string[]>([]);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [hovered, setHovered] = useState<Hovered>({});
@@ -102,6 +104,7 @@ export function LightingEditor({
   }
 
   function show(next: readonly Light[]) {
+    latestLights.current = next;
     setLights(next);
     setSaved(false);
     onDirtyChange(next !== savedLights);
@@ -152,9 +155,10 @@ export function LightingEditor({
           event.preventDefault();
           void saveLights(pageId, lights, image).then(
             () => {
-              onDirtyChange(false);
+              const unchanged = latestLights.current === lights;
+              onDirtyChange(!unchanged);
               setSavedLights(lights);
-              setSaved(true);
+              setSaved(unchanged);
               setSaveError(undefined);
             },
             (error: unknown) => setSaveError(saveFailure(error)),

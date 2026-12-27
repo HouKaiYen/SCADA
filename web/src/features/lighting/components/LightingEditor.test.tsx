@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { answerConfirm } from '@/shared/test';
@@ -83,6 +89,28 @@ it('在開關下新增燈具、改名後儲存', async () => {
   ).toBeTruthy();
   expect(onDirtyChange).toHaveBeenLastCalledWith(false);
   expect(store.save.mock.lastCall![1]).toHaveLength(3);
+});
+
+it('儲存途中又新增燈具時仍標示未儲存', async () => {
+  let finish: () => void = () => undefined;
+  store.save.mockReturnValue(
+    new Promise<void>((resolve) => {
+      finish = resolve;
+    }),
+  );
+  const onDirtyChange = open();
+  const add = () =>
+    fireEvent.click(screen.getAllByRole('button', { name: '＋ 點燈' })[1]);
+  add();
+  fireEvent.click(button('儲存'));
+  add();
+  await act(async () => {
+    finish();
+    await Promise.resolve();
+  });
+  expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+  expect(screen.getByText('有未儲存的變更。')).toBeTruthy();
+  expect(screen.queryByText('已儲存，監控圖控重新載入後更新。')).toBeNull();
 });
 
 it('儲存被他人更新擋下時顯示原因', async () => {

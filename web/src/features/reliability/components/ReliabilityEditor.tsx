@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   type Equipment,
   loadEquipmentData,
@@ -153,6 +153,8 @@ function ReliabilityForm({ saved }: { saved: ReliabilityBindings }) {
   const [site] = useState(siteInfo);
   // 尚未修改時跟著伺服器的內容
   const [draft, setDraft] = useState<ReliabilityBindings>();
+  // 儲存完成時用來判斷途中有沒有再修改
+  const latestDraft = useRef(draft);
   const bindings = draft ?? saved;
   const save = useSaveReliability();
   const [subsystemId, setSubsystemId] = useState('');
@@ -170,6 +172,7 @@ function ReliabilityForm({ saved }: { saved: ReliabilityBindings }) {
   const dirty = draft !== undefined;
 
   function update(next: ReliabilityBindings) {
+    latestDraft.current = next;
     setDraft(next);
     setStatus('');
   }
@@ -208,6 +211,7 @@ function ReliabilityForm({ saved }: { saved: ReliabilityBindings }) {
       },
       {
         onSuccess: () => {
+          if (latestDraft.current !== draft) return;
           setDraft(undefined);
           setAttempted(false);
           setStatus('已儲存，監控區的可靠度分析會列出這些設備。');

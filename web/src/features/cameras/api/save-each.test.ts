@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { adoptLatest, saveEach } from './save-each';
+import { adoptLatest, carryEdits, saveEach } from './save-each';
 
 type Item = { id: string; name: string; revision: number };
 const item = (id: string, revision = 1, name = id): Item => ({
@@ -24,6 +24,35 @@ function server(fail?: string) {
     remove: async (target: Item) => void (await answer('remove', target)),
   };
 }
+
+it('儲存途中又修改的項目保留內容並接上新的修訂號，下次才送得出去', async () => {
+  const sent = [
+    { ...a, name: '甲' },
+    { ...b, name: '乙' },
+  ];
+  const result = await saveEach([a, b, c], sent, server());
+  const added = item('n', 0);
+  const current = [sent[0], { ...sent[1], name: '乙二' }, added];
+
+  const next = carryEdits(result, sent, current);
+  expect(next.items).toEqual([
+    { id: 'a', name: '甲', revision: 2 },
+    { id: 'b', name: '乙二', revision: 2 },
+    added,
+  ]);
+  const api = server();
+  await saveEach(next.base, next.items, api);
+  expect(api.calls).toEqual(['put b', 'put n']);
+});
+
+it('儲存途中刪除的項目，下次儲存時刪除', async () => {
+  const sent = [a, { ...b, name: '乙' }];
+  const result = await saveEach([a, b], sent, server());
+  const next = carryEdits(result, sent, [sent[1]]);
+  const api = server();
+  await saveEach(next.base, next.items, api);
+  expect(api.calls).toEqual(['remove a']);
+});
 
 it('先刪除再儲存有變更的，沒有變更的不送出', async () => {
   const api = server();

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -225,6 +226,48 @@ describe('可靠度分析', () => {
       'PUT /api/reliability/equipment/b/binding',
       'DELETE /api/reliability/equipment/a/binding',
     ]);
+  });
+
+  it('儲存途中又勾選設備時保留該修改，不顯示已儲存', async () => {
+    serve([]);
+    let finish: () => void = () => undefined;
+    server.use(
+      http.put(at('/api/reliability/equipment/:id/binding'), async () => {
+        await new Promise<void>((resolve) => {
+          finish = resolve;
+        });
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    open(<ReliabilityEditor />);
+    fireEvent.click(await screen.findByRole('checkbox', { name: '主機一' }));
+    for (const [name, id] of [
+      ['主機一 運轉點位', 'a-run'],
+      ['主機一 過載點位', 'a-trip'],
+    ])
+      fireEvent.change(screen.getByRole('combobox', { name }), {
+        target: { value: JSON.stringify([id, '1']) },
+      });
+    fireEvent.click(screen.getByRole('button', { name: '儲存' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: '主機二' }));
+    let reads = 0;
+    server.use(
+      http.get(at('/api/reliability/equipment'), () => {
+        reads += 1;
+        return HttpResponse.json([bound('a')]);
+      }),
+    );
+    await waitFor(() => {
+      finish();
+      expect(reads).toBe(1);
+    });
+    // 等儲存後的重新讀取套用到畫面
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(
+      screen.getByRole<HTMLInputElement>('checkbox', { name: /主機二/ })
+        .checked,
+    ).toBe(true);
+    expect(screen.queryByText(/^已儲存，/)).toBeNull();
   });
 
   it('伺服器拒絕時保留修改並顯示原因', async () => {

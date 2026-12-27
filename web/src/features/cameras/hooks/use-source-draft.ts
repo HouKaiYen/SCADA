@@ -1,11 +1,14 @@
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ConflictError, NotFoundError, saveFailure } from '@/shared/api';
-import { adoptLatest, type SaveResult } from '../api/save-each';
+import {
+  adoptLatest,
+  carryEdits,
+  type Draft,
+  type SaveResult,
+} from '../api/save-each';
 import type { VideoSource } from '../model/cameras';
 import { streamUrlError } from '../model/stream-source';
-
-type Draft<T> = Pick<SaveResult<T>, 'base' | 'items'>;
 
 /** 一組影像來源的編輯草稿：未編輯時跟著伺服器，編輯後保留到儲存成功。 */
 export function useSourceDraft<T extends VideoSource>({
@@ -24,15 +27,23 @@ export function useSourceDraft<T extends VideoSource>({
 }) {
   const client = useQueryClient();
   const [draft, setDraft] = useState<Draft<T>>();
+  // 儲存完成時用來判斷途中有沒有再修改
+  const latest = useRef(draft);
   const [saving, setSaving] = useState(false);
   const items = draft?.items ?? saved;
 
   function update(change: (current: readonly T[]) => readonly T[]) {
-    setDraft((current) => ({
+    const current = latest.current;
+    replace({
       base: current?.base ?? saved,
       items: change(current?.items ?? saved),
-    }));
+    });
     onDirtyChange(true);
+  }
+
+  function replace(next: Draft<T> | undefined) {
+    latest.current = next;
+    setDraft(next);
   }
 
   /** 儲存成功回傳 undefined，否則回傳說明與要選取的項目。 */
@@ -50,13 +61,22 @@ export function useSourceDraft<T extends VideoSource>({
     try {
       const result = await save(draft.base, draft.items);
       client.setQueryData(queryKey, result.base);
+      const carried = carryEdits(
+        result,
+        draft.items,
+        latest.current?.items ?? draft.items,
+      );
+      if (!result.failed && latest.current !== draft) {
+        replace(carried);
+        return undefined;
+      }
       if (!result.failed) {
-        setDraft(undefined);
+        replace(undefined);
         onDirtyChange(false);
         return undefined;
       }
       const { item, error } = result.failed;
-      setDraft(result);
+      replace(carried);
       // 他人持有編輯登記：保留修改，不換成伺服器內容
       if (
         !(error instanceof ConflictError || error instanceof NotFoundError) ||
@@ -72,9 +92,9 @@ export function useSourceDraft<T extends VideoSource>({
           id: item.id,
           message: `「${item.name}」尚未儲存，請再按一次儲存。`,
         };
-      const latest = await read();
-      const found = latest.find(({ id }) => id === item.id);
-      setDraft(adoptLatest(result, item.id, found));
+      const newest = await read();
+      const found = newest.find(({ id }) => id === item.id);
+      replace(adoptLatest(carried, item.id, found));
       return {
         id: found?.id,
         message: found

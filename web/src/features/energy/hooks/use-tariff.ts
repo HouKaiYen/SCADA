@@ -3,9 +3,8 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useState } from 'react';
 import type { MeterKind } from '@/features/equipment';
-import { ConflictError, saveFailure } from '@/shared/api';
+import { useRevisionDraft } from '@/shared/lib';
 import {
   billingUsageQuery,
   saveTariffSettings,
@@ -20,6 +19,8 @@ type Edit = Partial<
   Pick<TariffSettings, 'billingId' | 'caliber' | 'shownPlanIds'>
 >;
 
+const unedited: Edit = {};
+
 /** 電價或水費分析：計費設定（含工程區未儲存的修改）與計費表在某月份的用量，未指定月份為本月至今。 */
 export function useTariff(kind: MeterKind, month?: string) {
   const client = useQueryClient();
@@ -30,10 +31,16 @@ export function useTariff(kind: MeterKind, month?: string) {
     placeholderData: keepPreviousData,
   });
   const rates = useQuery(tariffPlansQuery);
-  const [draft, setDraft] = useState<Edit>();
-  const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState('');
-  const [problem, setProblem] = useState('');
+  const form = useRevisionDraft<Edit>({
+    saved: unedited,
+    save: (edit) => saveTariffSettings(kind, { ...settings.data!, ...edit }),
+    reload: () =>
+      Promise.all([
+        client.invalidateQueries(tariffSettingsQuery(kind)),
+        client.invalidateQueries(billingUsageQuery(kind)),
+      ]),
+    savedNotice: '已儲存。',
+  });
   const failed = [settings, usage, rates].find((query) => query.isError);
 
   if (!settings.data || !usage.data || !rates.data)
@@ -49,7 +56,7 @@ export function useTariff(kind: MeterKind, month?: string) {
     };
 
   const saved = settings.data;
-  const current = { ...saved, ...draft };
+  const current = { ...saved, ...form.current };
   const uses = usesOf(usage.data.hours);
   const now = Date.parse(usage.data.to);
   // 以已讀到的資料為準，讀取新月份時不會標錯
@@ -66,7 +73,8 @@ export function useTariff(kind: MeterKind, month?: string) {
     billing: usage.data,
     /** 改選了計費表但尚未儲存，試算仍為原本的表 */
     billingChanged:
-      !!draft?.billingId && draft.billingId !== saved.effectiveBillingId,
+      !!form.current.billingId &&
+      form.current.billingId !== saved.effectiveBillingId,
     uses,
     /** 沒有保存用量的小時數，未計入試算 */
     missingHours: usage.data.hours.filter((hour) => hour.usage === null).length,
@@ -78,34 +86,12 @@ export function useTariff(kind: MeterKind, month?: string) {
     empty: past && usage.data.hours.every((hour) => hour.usage === null),
     /** 換了月份，新資料還沒讀到 */
     switching: usage.isPlaceholderData,
-    dirty: draft !== undefined,
-    saving,
-    notice,
-    problem,
-    change(patch: Edit) {
-      setDraft({ ...draft, ...patch });
-      setNotice('');
-      setProblem('');
-    },
-    async save() {
-      setSaving(true);
-      setProblem('');
-      let keep = false;
-      try {
-        await saveTariffSettings(kind, current);
-        setNotice('已儲存。');
-      } catch (error) {
-        setProblem(saveFailure(error));
-        // 他人已修改時改顯示最新內容；其他原因保留輸入，修正後可再儲存
-        keep = !(error instanceof ConflictError);
-      }
-      await Promise.all([
-        client.invalidateQueries(tariffSettingsQuery(kind)),
-        client.invalidateQueries(billingUsageQuery(kind)),
-      ]);
-      if (!keep) setDraft(undefined);
-      setSaving(false);
-    },
+    dirty: form.edited,
+    saving: form.saving,
+    notice: form.notice,
+    problem: form.problem,
+    change: (patch: Edit) => form.change({ ...form.current, ...patch }),
+    save: form.submit,
   };
 }
 export type Tariff = Extract<ReturnType<typeof useTariff>, { ready: true }>;

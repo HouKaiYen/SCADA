@@ -1,7 +1,8 @@
 import { PageSave } from '@/shared/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ConflictError, saveFailure } from '@/shared/api';
+import { ConflictError } from '@/shared/api';
+import { useRevisionDraft } from '@/shared/lib';
 import { liveReadings, loadEquipmentData } from '@/features/equipment';
 import { saveVirtualMeters } from '../api/energy-store';
 import { demandSettingsQuery } from '../api/demand-shedding';
@@ -31,12 +32,16 @@ export function VirtualMeterSettings({
   onDirtyChange?: (dirty: boolean) => void;
 }) {
   const [data] = useState(loadEquipmentData);
-  // 尚未儲存的內容；沒有修改時跟著伺服器
-  const [edited, setDraft] = useState<readonly VirtualMeter[]>();
-  const draft = edited ?? saved;
-  const [notice, setNotice] = useState('');
-  const [problem, setProblem] = useState('');
-  const [saving, setSaving] = useState(false);
+  const form = useRevisionDraft<readonly VirtualMeter[]>({
+    saved,
+    save: (meters) => saveVirtualMeters(saved, meters),
+    reload: onReload,
+    savedNotice: '已儲存虛擬電表。',
+    // 名稱重複可以自己修正，不必放棄輸入
+    keeps: (error) =>
+      !(error instanceof ConflictError) || error.code === 'nameTaken',
+  });
+  const draft = form.current;
   const [open, setOpen] = useState<VirtualMeter>();
 
   const cards = meterCards(data, liveReadings, 'electric');
@@ -52,29 +57,10 @@ export function VirtualMeterSettings({
     (item) => source === item.id && !draft.some(({ id }) => id === item.id),
   );
 
-  const edit = (id: string, patch: Partial<VirtualMeter>) => {
-    setDraft(
+  const edit = (id: string, patch: Partial<VirtualMeter>) =>
+    form.change(
       draft.map((item) => (item.id === id ? { ...item, ...patch } : item)),
     );
-    setNotice('');
-  };
-
-  async function save() {
-    setSaving(true);
-    setProblem('');
-    let keep = false;
-    try {
-      await saveVirtualMeters(saved, draft);
-      setNotice('已儲存虛擬電表。');
-    } catch (error) {
-      setProblem(saveFailure(error));
-      // 他人已修改時改顯示最新內容；其他原因保留輸入，修正後可再儲存
-      keep = !(error instanceof ConflictError) || error.code === 'nameTaken';
-    }
-    await onReload();
-    if (!keep) setDraft(undefined);
-    setSaving(false);
-  }
 
   return (
     <section className="panel virtual" aria-label="虛擬電表">
@@ -83,7 +69,7 @@ export function VirtualMeterSettings({
         <button
           type="button"
           onClick={() => {
-            setDraft([
+            form.change([
               ...draft,
               {
                 id: crypto.randomUUID(),
@@ -91,7 +77,6 @@ export function VirtualMeterSettings({
                 memberIds: [],
               },
             ]);
-            setNotice('');
           }}
         >
           ＋ 新增虛擬電表
@@ -119,8 +104,7 @@ export function VirtualMeterSettings({
                 type="button"
                 className="danger"
                 onClick={() => {
-                  setDraft(draft.filter(({ id }) => id !== item.id));
-                  setNotice('');
+                  form.change(draft.filter(({ id }) => id !== item.id));
                 }}
               >
                 刪除
@@ -191,20 +175,16 @@ export function VirtualMeterSettings({
       )}
       <PageSave
         dirty={dirty}
-        saving={saving}
+        saving={form.saving}
         blocked={
           blocked
             ? '需量卸載正在使用這個電表。'
             : problems.length > 0 && `還有 ${problems.length} 個問題待處理。`
         }
-        status={notice}
-        error={problem}
-        onSave={save}
-        onRevert={() => {
-          setDraft(undefined);
-          setNotice('');
-          setProblem('');
-        }}
+        status={form.notice}
+        error={form.problem}
+        onSave={form.submit}
+        onRevert={form.revert}
       />
       {saved.length > 0 && (
         <ul className="energy__cards virtual__cards">
