@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Equipment;
+using Scada.Server.Modules.EquipmentControl.Targets;
 using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.EquipmentControl.ControlGroups;
@@ -20,7 +21,7 @@ internal static class GroupTargets
         Guid[] ids, CancellationToken token)
     {
         Dictionary<Guid, Func<bool, double, bool>> equipment =
-            await EquipmentControlService.EquipmentActionsAsync(database, ids, token);
+            await ControlTargetReader.EquipmentActionsAsync(database, ids, token);
         var points = await database.Set<Point>().AsNoTracking().Where(point => ids.Contains(point.Id))
             .Select(point => new { point.Id, point.Name, point.Enabled, point.IsCalculated }).ToListAsync(token);
         var cards = await (

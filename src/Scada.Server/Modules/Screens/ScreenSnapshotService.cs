@@ -5,7 +5,8 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Equipment;
-using Scada.Server.Modules.EquipmentControl;
+using Scada.Server.Modules.EquipmentControl.Arming;
+using Scada.Server.Modules.EquipmentControl.Targets;
 using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Screens;
@@ -43,7 +44,7 @@ internal sealed class ScreenSnapshotService(ScadaDbContext database, EquipmentPo
         ArmingState[] arming = [.. (await pointArming.ReadAsync(equipmentIds, token)).Where(item => pointIds.Contains(item.PointId))];
         // 訪客不能控制，不需要知道哪些點位可交還
         Guid[] releasable = only is null
-            ? await EquipmentControlService.ReleasablePointsAsync(database, pointIds, token) : [];
+            ? await ControlTargetReader.ReleasablePointsAsync(database, pointIds, token) : [];
         return new
         {
             screen,

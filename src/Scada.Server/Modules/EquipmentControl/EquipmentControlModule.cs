@@ -1,5 +1,6 @@
 using Scada.Server.Modules.Energy.DemandShedding;
 using Scada.Server.Modules.Audit;
+using Scada.Server.Modules.EquipmentControl.Arming;
 using Scada.Server.Modules.EquipmentControl.ControlGroups;
 using Scada.Server.Modules.EquipmentControl.History;
 using Scada.Server.Modules.EquipmentControl.Interlocks;
