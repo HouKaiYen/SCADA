@@ -1,8 +1,8 @@
+using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Communication.Modbus;
 using Scada.Server.Modules.Communication.Bacnet;
 using Scada.Server.Modules.CommunicationStatus;
 using Scada.Server.Modules.Communication;
-using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Licensing;
 using Scada.Server.Modules.Realtime;
 
@@ -21,23 +21,13 @@ internal sealed partial class SamplingWorker(
 
     private readonly ConnectionLoops<IReadOnlyList<AddressRead>> loops =
         new(clock, (error, connectionId) => LogReadFailed(logger, error, connectionId));
-    private readonly SampleLedger ledger = new();
     private readonly ConnectionReader devices = new(modbus, bacnet, clock, logger);
     private readonly SamplingStore store = new(scopes, clock, updates, progress);
 
-    /// <summary>每個位址以目前設定最近一次的讀取。</summary>
-    private readonly Dictionary<Guid, AddressRead> latest = [];
+    private readonly ReadingEvaluator evaluator = new(reader, clock, progress, current, health, rawReadings);
 
-    /// <summary>還沒以目前設定讀過的位址，以及使用它們的點位；published 是交給警報與連動的複本。</summary>
-    private HashSet<Guid> waiting = [];
-    private HashSet<Guid> published = [];
-    private bool waitingChanged;
-
-    /// <summary>
-    /// 沒有變化也要處理的位址：自己或由其換算的點位要依週期或心跳記錄。其他位址讀到相同的值時略過，
-    /// 設備讀取很快，絕大多數讀值沒有變化。
-    /// </summary>
-    private HashSet<Guid> timed = [];
+    /// <summary>每個點位目前的讀值，以及等待存檔的紀錄。</summary>
+    private SampleLedger Ledger => evaluator.Ledger;
 
     /// <summary>目前使用的設定，以及開始檢查設定的時間：早於此刻提交的變更都已包含。</summary>
     private SamplingPlan? plan;
@@ -119,7 +109,7 @@ internal sealed partial class SamplingWorker(
             {
                 stopped = !permit.Allowed;
                 refresh = true;
-                latest.Clear();
+                evaluator.ForgetReads();
                 if (stopped)
                 {
                     // 先通知停止再改寫讀值，警報與連動才不會把停用當成通訊中斷
@@ -134,25 +124,25 @@ internal sealed partial class SamplingWorker(
 
             if (tick || refresh)
             {
-                await EvaluateSimulatedAsync(settings, cancellationToken);
+                await evaluator.EvaluateSimulatedAsync(settings, stopped, cancellationToken);
             }
 
             if (refresh)
             {
-                EvaluateAll(settings);
+                evaluator.EvaluateAll(settings, stopped);
             }
 
             foreach ((_, IReadOnlyList<AddressRead> reads) in results)
             {
-                Evaluate(settings, reads);
+                evaluator.Evaluate(settings, reads, stopped);
             }
 
-            Publish(settings, tick || refresh);
+            evaluator.Publish(settings, tick || refresh, stopped, planAsOf);
         }
 
-        if (working is null && (checkDue || (ledger.HasUnsaved && !saveBlocked)))
+        if (working is null && (checkDue || (Ledger.HasUnsaved && !saveBlocked)))
         {
-            working = store.WorkAsync(ledger.TakeUnsaved(), checkDue, plan is not null && !stopped, cancellationToken);
+            working = store.WorkAsync(Ledger.TakeUnsaved(), checkDue, plan is not null && !stopped, cancellationToken);
             checkDue = false;
         }
     }
@@ -164,156 +154,9 @@ internal sealed partial class SamplingWorker(
     {
         modbus.Keep(stopped ? new HashSet<Guid>() : settings.KeptConnections);
         bacnet.Keep(stopped ? [] : settings.KeptBacnetDevices);
-        rawReadings.Forget(settings.Addresses.Keys.ToHashSet());
-        // 停止採集時通訊狀態未知，不沿用停止前的結果
-        health.Forget(stopped ? [] : settings.ModuleIds);
-        // 停用、刪除或改過設定的位址不沿用舊讀值
-        foreach (Guid stale in latest.Where(item => !IsCurrent(settings, item.Value)).Select(item => item.Key).ToArray())
-        {
-            latest.Remove(stale);
-        }
+        evaluator.Forget(settings, stopped);
 
         loops.Run(devices.JobsFor(settings, stopped));
-    }
-
-    /// <summary>更新模擬點位與由其換算的點位；停止採集時標示為停用。</summary>
-    private async Task EvaluateSimulatedAsync(SamplingPlan settings, CancellationToken cancellationToken)
-    {
-        foreach (SamplingPlan.SimulatedTarget target in settings.Simulated)
-        {
-            double? value = stopped ? null : await reader.ReadAsync(target.Address, cancellationToken);
-            ledger.Set(target.PointId, value, stopped ? PointSample.DisabledQuality : QualityOf(value), Now);
-        }
-
-        EvaluateDerived(settings, settings.Simulated.Select(target => target.PointId));
-    }
-
-    /// <summary>設定改變或停止採集後，重新決定全部點位的讀值。</summary>
-    private void EvaluateAll(SamplingPlan settings)
-    {
-        waiting = [.. settings.Unlisted];
-        foreach (SamplingPlan.AddressTarget target in settings.Addresses.Values)
-        {
-            if (stopped || !target.Enabled)
-            {
-                SetIfChanged(target.PointId, null, PointSample.DisabledQuality);
-            }
-            else if (latest.TryGetValue(target.PointId, out AddressRead? read))
-            {
-                SetIfChanged(target.PointId, read.Value, QualityOf(read.Value));
-            }
-            else
-            {
-                waiting.Add(target.PointId);
-            }
-        }
-
-        waitingChanged = true;
-        foreach (SamplingPlan.DerivedTarget target in settings.Derived)
-        {
-            EvaluateDerived(target);
-        }
-
-        // 這些不是新的讀取，不因記錄週期到了而再留存一筆
-        void SetIfChanged(Guid pointId, double? value, string quality)
-        {
-            if (ledger.Latest.GetValueOrDefault(pointId) is not { } before || before.Value != value || before.Quality != quality)
-            {
-                ledger.Set(pointId, value, quality, Now);
-            }
-        }
-    }
-
-    /// <summary>套用一條連線剛讀完的一輪，以及由其換算的點位。</summary>
-    private void Evaluate(SamplingPlan settings, IReadOnlyList<AddressRead> reads)
-    {
-        List<Guid> updated = new(reads.Count);
-        Dictionary<Guid, List<CommunicationFailure?>> outcomes = [];
-        foreach (AddressRead read in reads)
-        {
-            // 讀取期間停用、刪除、停止採集或改過設定的位址不採用
-            if (stopped || !IsCurrent(settings, read))
-            {
-                continue;
-            }
-
-            SamplingPlan.AddressTarget target = read.Target;
-            Guid pointId = target.PointId;
-            bool unchanged = latest.TryGetValue(pointId, out AddressRead? before) && before.Value == read.Value;
-            latest[pointId] = read;
-            rawReadings.Record(pointId, new RawReading(target.Area, target.Address, read.ReadAt, read.Value, read.Failure));
-            if (!unchanged || timed.Contains(pointId))
-            {
-                updated.Add(pointId);
-                waitingChanged |= waiting.Remove(pointId);
-                ledger.Set(pointId, read.Value, QualityOf(read.Value), Now);
-            }
-
-            if (!outcomes.TryGetValue(target.DeviceId, out List<CommunicationFailure?>? own))
-            {
-                outcomes[target.DeviceId] = own = [];
-            }
-
-            own.Add(read.Failure);
-        }
-
-        foreach ((Guid moduleId, List<CommunicationFailure?> results) in outcomes)
-        {
-            health.Record(moduleId, results, Now);
-        }
-
-        EvaluateDerived(settings, updated);
-    }
-
-    private void EvaluateDerived(SamplingPlan settings, IEnumerable<Guid> updated)
-    {
-        foreach (SamplingPlan.DerivedTarget target in updated.SelectMany(source => settings.DerivedFrom[source]).Distinct())
-        {
-            EvaluateDerived(target);
-        }
-    }
-
-    private void EvaluateDerived(SamplingPlan.DerivedTarget target)
-    {
-        // 來源位址還沒以目前設定讀過：不以過去的讀值計算
-        if (target.Sources.Any(waiting.Contains))
-        {
-            waitingChanged |= waiting.Add(target.PointId);
-            return;
-        }
-
-        waitingChanged |= waiting.Remove(target.PointId);
-        IReadOnlyDictionary<Guid, PointSample> readings = ledger.Latest;
-        DecodedReading result = PointDecoder.Evaluate(target.Rule, readings);
-        // 多位元組合不可判定時值與品質可能不變，但組合位元或來源品質變了仍要記一筆，畫面才會更新
-        bool sourceChanged = target.Rule.Mode == PointDecodingMode.BitCombo && result.Value is null
-            && target.Rule.Sources.Any(id => readings.TryGetValue(id, out PointSample? source)
-                && source.SampledAt > readings.GetValueOrDefault(target.PointId)?.SampledAt);
-        ledger.Set(target.PointId, result.Value, result.Quality, Now, sourceChanged,
-            PointDecoder.UndefinedCombination(target.Rule, readings));
-    }
-
-    /// <summary>讓警報與連動使用最新讀值，不等待存檔。</summary>
-    private void Publish(SamplingPlan settings, bool due)
-    {
-        if (due)
-        {
-            ledger.RecordMeasurements(Now);
-        }
-
-        IReadOnlyList<PointSample> changed = ledger.TakeChanged();
-        current.Apply(changed);
-        if (waitingChanged)
-        {
-            published = waiting.ToHashSet();
-        }
-
-        if (!stopped && (due || waitingChanged || changed.Count > 0))
-        {
-            progress.Completed(new SamplingRound(planAsOf, published));
-        }
-
-        waitingChanged = false;
     }
 
     /// <summary>套用已完成的資料庫工作；重讀了設定時回傳 true。</summary>
@@ -335,17 +178,16 @@ internal sealed partial class SamplingWorker(
             }
 
             plan = loaded.Plan;
-            timed = [.. plan.Heartbeats.Keys, .. loaded.Histories.Keys];
-            timed.UnionWith(plan.Derived.Where(target => timed.Contains(target.PointId)).SelectMany(target => target.Sources).ToArray());
-            ledger.Load(new SampleRules(plan.PointIds, plan.Measurements, plan.States, plan.Heartbeats),
+            evaluator.Load(plan, loaded.Histories.Keys);
+            Ledger.Load(new SampleRules(plan.PointIds, plan.Measurements, plan.States, plan.Heartbeats),
                 loaded.Stored, loaded.Histories);
-            current.Replace(ledger.Latest.Values);
+            current.Replace(Ledger.Latest.Values);
             return true;
         }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested)
         {
             // 下一秒由資料庫重讀設定，並補存還沒存入的讀值
-            ledger.RestoreUnsaved();
+            Ledger.RestoreUnsaved();
             store.Reset();
             saveBlocked = true;
             LogSaveFailed(logger, error);
@@ -363,14 +205,14 @@ internal sealed partial class SamplingWorker(
                 await ((Task)working).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
                 if (!working.IsCompletedSuccessfully)
                 {
-                    ledger.RestoreUnsaved();
+                    Ledger.RestoreUnsaved();
                 }
             }
 
-            ledger.RecordMeasurements(Now);
-            if (ledger.HasUnsaved)
+            Ledger.RecordMeasurements(Now);
+            if (Ledger.HasUnsaved)
             {
-                await store.SaveAsync(ledger.TakeUnsaved());
+                await store.SaveAsync(Ledger.TakeUnsaved());
             }
         }
         catch (Exception error)
@@ -378,12 +220,6 @@ internal sealed partial class SamplingWorker(
             LogSaveFailed(logger, error);
         }
     }
-
-    private static string QualityOf(double? value) => value.HasValue ? "good" : "communicationLost";
-
-    private static bool IsCurrent(SamplingPlan settings, AddressRead read) =>
-        settings.Addresses.TryGetValue(read.Target.PointId, out SamplingPlan.AddressTarget? own) && own.Enabled
-        && (ReferenceEquals(own, read.Target) || own.Settings.Equals(read.Target.Settings));
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Unable to process SCADA readings.")]
     private static partial void LogProcessingFailed(ILogger logger, Exception error);
