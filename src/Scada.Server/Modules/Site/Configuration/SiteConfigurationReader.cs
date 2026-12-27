@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 
-namespace Scada.Server.Modules.Site;
+namespace Scada.Server.Modules.Site.Configuration;
 
 /// <summary>讀出回傳給前端的案場配置。</summary>
 internal sealed class SiteConfigurationReader(ScadaDbContext database)

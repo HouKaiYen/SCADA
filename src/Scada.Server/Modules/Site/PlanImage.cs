@@ -1,8 +1,11 @@
-namespace Scada.Server.Modules.Site.Plans;
+namespace Scada.Server.Modules.Site;
 
 /// <summary>依檔案內容（不看副檔名與宣告的類型）判斷平面圖格式並讀出尺寸，支援 PNG 與 JPEG。</summary>
 internal static class PlanImage
 {
+    /// <summary>單張平面圖的大小上限。</summary>
+    public const int MaxBytes = 20 * 1024 * 1024;
+
     public const string Png = "image/png";
     public const string Jpeg = "image/jpeg";
 

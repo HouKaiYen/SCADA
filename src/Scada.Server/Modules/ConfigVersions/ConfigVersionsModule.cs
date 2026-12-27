@@ -1,4 +1,5 @@
 using Scada.Server.Modules.Audit;
+using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.ConfigVersions;
 
@@ -10,6 +11,7 @@ internal static class ConfigVersionsModule
         services.AddScoped<ProjectFile>();
         services.AddSingleton<ProjectPasswords>();
         services.AddScoped<ConfigVersionService>();
+        services.AddScoped<ISitePlanUsage, VersionPlanUsage>();
         services.AddScoped<IAuditTargetNameSource, ConfigVersionAuditTargetNames>();
     }
 }

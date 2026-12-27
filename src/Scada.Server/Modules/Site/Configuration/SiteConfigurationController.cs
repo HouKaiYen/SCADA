@@ -4,7 +4,7 @@ using Scada.Server.Api;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Audit;
 
-namespace Scada.Server.Modules.Site;
+namespace Scada.Server.Modules.Site.Configuration;
 
 [Controller]
 [Route("api/site/configuration")]

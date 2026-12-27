@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Scada.Server.Database;
 using Scada.Server.Modules.Alarms;
+using Scada.Server.Modules.Cameras;
+using Scada.Server.Modules.ConfigVersions;
 using Scada.Server.Modules.Energy;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Graphics;
@@ -55,6 +57,8 @@ internal sealed class RemovalFixture : IAsyncDisposable
         services.AddAlarms();
         services.AddGraphics();
         services.AddEnergy();
+        services.AddCameras();
+        services.AddConfigVersions();
         RemovalFixture fixture = new(temporary, services.BuildServiceProvider()) { Updates = updates };
         await fixture.SeedAsync();
         return fixture;

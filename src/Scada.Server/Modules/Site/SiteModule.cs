@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Site.Configuration;
 using Scada.Server.Modules.Site.Plans;
 using Scada.Server.Modules.Site.PublicViewing;
 

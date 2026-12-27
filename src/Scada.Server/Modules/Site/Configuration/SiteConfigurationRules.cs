@@ -1,4 +1,4 @@
-namespace Scada.Server.Modules.Site;
+namespace Scada.Server.Modules.Site.Configuration;
 
 /// <summary>案場配置的填寫規則，以及把填寫內容轉成要儲存的配置。</summary>
 internal static class SiteConfigurationRules
