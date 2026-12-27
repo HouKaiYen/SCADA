@@ -11,14 +11,14 @@ namespace Scada.Server.Modules.Equipment;
 
 [Controller]
 [Route("api/equipment")]
-internal sealed class EquipmentController(EquipmentService equipment, EquipmentPlacementService placements,
-    EditLockService locks, RoleAccess access) : ControllerBase
+internal sealed class EquipmentController(EquipmentService equipment, EquipmentReader reader,
+    EquipmentPlacementService placements, EditLockService locks, RoleAccess access) : ControllerBase
 {
     [HttpGet]
     [Authorize]
     public async Task<IResult> ListAsync([FromQuery] string? subsystem, [FromQuery] Guid? page, CancellationToken token)
     {
-        return await equipment.ListAsync(subsystem, page, await access.VisibleSubsystemsAsync(User, token), token)
+        return await reader.ListAsync(subsystem, page, await access.VisibleSubsystemsAsync(User, token), token)
             .ToHttpAsync();
     }
 

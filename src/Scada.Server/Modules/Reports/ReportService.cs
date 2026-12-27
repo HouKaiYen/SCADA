@@ -22,7 +22,7 @@ internal sealed record ReportView(string Period, DateOnly From, DateOnly To, Dat
 
 /// <summary>組合各模組的彙整結果；用量、警報與運轉時數的算法都在所屬模組，與各頁面相同。</summary>
 internal sealed class ReportService(MeterReportService meters, RecordedPoints recorded, PointHourStore hours,
-    AlarmService alarms, ReliabilityService reliability, IConfiguration configuration, TimeProvider clock)
+    AlarmSummaryReader alarms, ReliabilityService reliability, IConfiguration configuration, TimeProvider clock)
 {
     private static readonly string[] Sections = ["usage", "values", "alarms", "equipment"];
 

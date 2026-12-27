@@ -134,11 +134,13 @@ public sealed class QueryScalePostgresTests
                 FROM generate_series(1, 20000) AS number
                 """);
             await database.Database.ExecuteSqlRawAsync("ANALYZE scada_alarm_events");
-            AlarmService alarms = new(database, new ConfigurationBuilder().Build(), TimeProvider.System, null!, null!);
+            AlarmEntryReader reader = new(database);
+            AlarmService alarms = new(database, new ConfigurationBuilder().Build(), null!, reader);
+            AlarmCountReader counter = new(reader);
             long before = await WholeTableReadsAsync();
 
             AlarmService.AlarmCounts counts = Assert.IsType<AlarmService.AlarmCounts>(
-                (await alarms.CountAsync(new(Subsystem: "energy", Level: "一般"), null, false, default)).Data);
+                (await counter.CountAsync(new(Subsystem: "energy", Level: "一般"), null, false, default)).Data);
             await alarms.LiveAsync(new(), null, null, false, null, null, false, default);
             await alarms.LiveAsync(new(PointIds: [point], Recovered: false), null, null, false, null, null, false, default);
             await alarms.LiveAsync(new(Level: "一般", Acknowledged: false), null, null, true, null, null, false, default);
