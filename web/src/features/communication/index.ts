@@ -49,6 +49,7 @@ export {
   objectTypes,
 } from './model/bacnet-objects';
 export { type CommunicationData } from './model/communication-data';
+export { changedNotes, withNotes } from './model/address-notes';
 export {
   aggregateStatus,
   connectionLabel,

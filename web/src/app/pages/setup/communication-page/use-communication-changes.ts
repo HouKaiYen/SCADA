@@ -1,11 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
+  changedNotes,
   communicationQuery,
   loadConnections,
   readingsKey,
   syncBacnet,
   syncModbus,
+  withNotes,
   type CommunicationData,
   type ModbusConnection,
 } from '@/features/communication';
@@ -26,24 +28,60 @@ export function useCommunicationChanges(onApplied: () => void) {
   const [rejection, setRejection] = useState<{ id: number; text: string }>();
   const closeRejection = () => setRejection(undefined);
   const [io, setIo] = useState(loadEquipmentData);
+  // 伺服器目前的內容；排隊中的修改送出時以此比對
+  const stored = useRef({ connections, io });
+  const queue = useRef(Promise.resolve());
+  // 已顯示在畫面上、還沒存完的備註
+  const [pendingNotes] = useState(() => new Map<string, string>());
 
-  /**
-   * 把修改送到伺服器並立即生效；通訊設定須先於引用它的設備點位。
-   * 失敗時不套用並提示原因；不論成功或失敗，畫面都以伺服器目前的內容為準。
-   */
+  /** 依序送出，前一項存完才送下一項。 */
+  function enqueue(work: () => Promise<void>) {
+    queue.current = queue.current.then(work);
+    return queue.current;
+  }
+
   async function apply(
     nextConnections: ModbusConnection[],
     nextIo: EquipmentData,
     text: string,
   ) {
+    // 編輯備註時不擋其他操作，也不被其他操作擋下
+    const notes =
+      nextConnections === connections ? changedNotes(io, nextIo) : undefined;
+    if (notes) return saveNotes(notes);
     if (saving) return;
     setSaving(true);
+    await enqueue(() => send(nextConnections, nextIo, text));
+    setSaving(false);
+  }
+
+  function saveNotes(notes: ReadonlyMap<string, string>) {
+    for (const [id, note] of notes) pendingNotes.set(id, note);
+    setIo(withNotes(io, notes));
+    return enqueue(async () => {
+      for (const [id, note] of notes)
+        if (pendingNotes.get(id) === note) pendingNotes.delete(id);
+      const current = stored.current;
+      await send(current.connections, withNotes(current.io, notes), '');
+    });
+  }
+
+  /**
+   * 把修改送到伺服器並立即生效；通訊設定須先於引用它的設備點位。
+   * 失敗時不套用並提示原因；不論成功或失敗，畫面都以伺服器目前的內容為準。
+   */
+  async function send(
+    nextConnections: ModbusConnection[],
+    nextIo: EquipmentData,
+    text: string,
+  ) {
+    const before = stored.current;
     try {
       await syncModbus(
-        { connections, data: io },
+        { connections: before.connections, data: before.io },
         { connections: nextConnections, data: nextIo },
       );
-      await syncBacnet(io, nextIo);
+      await syncBacnet(before.io, nextIo);
       saveEquipmentData(nextIo);
       onApplied();
       if (text) setMessage(text);
@@ -58,7 +96,6 @@ export function useCommunicationChanges(onApplied: () => void) {
       );
     } finally {
       await reload();
-      setSaving(false);
     }
   }
 
@@ -66,8 +103,12 @@ export function useCommunicationChanges(onApplied: () => void) {
     await queryClient.refetchQueries({ queryKey: communicationQuery.queryKey });
     // 新增的位址或改過的站號立即重讀，不必等下一次推送
     void queryClient.invalidateQueries({ queryKey: readingsKey });
-    setConnections(loadConnections());
-    setIo(loadEquipmentData());
+    stored.current = {
+      connections: loadConnections(),
+      io: loadEquipmentData(),
+    };
+    setConnections(stored.current.connections);
+    setIo(withNotes(stored.current.io, pendingNotes));
   }
 
   /** 匯入在伺服器完成：設備與點位、通訊資料都重新讀取 */

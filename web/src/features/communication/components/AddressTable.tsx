@@ -1,8 +1,10 @@
 import { addressRef, type Address } from '../model/address';
+import { withNotes } from '../model/address-notes';
 import type { AddressUsage } from '../model/address-usage';
 import { objectTypeOf } from '../model/bacnet-objects';
 import type { CommunicationData } from '../model/communication-data';
 import type { useModuleReadings } from './DiagnosticReadings';
+import { NoteInput } from './NoteInput';
 import { RawValueCell } from './RawValueCell';
 
 /** 位址或物件清單：備註、原始值、使用情形與刪除。 */
@@ -57,21 +59,11 @@ export function AddressTable({
                   )}
                 </th>
                 <td>
-                  <input
-                    aria-label={`${addressRef(item)} 備註`}
-                    value={item.note}
-                    onChange={(event) =>
-                      onChange(
-                        {
-                          ...data,
-                          addresses: data.addresses.map((a) =>
-                            a.id === item.id
-                              ? { ...a, note: event.target.value }
-                              : a,
-                          ),
-                        },
-                        '',
-                      )
+                  <NoteInput
+                    label={`${addressRef(item)} 備註`}
+                    note={item.note}
+                    onSave={(note) =>
+                      onChange(withNotes(data, new Map([[item.id, note]])), '')
                     }
                   />
                 </td>
