@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Modules.EditLocks;
 using Scada.Server.Modules.Accounts;
-using Scada.Server.Modules.Audit;
 
 namespace Scada.Server.Modules.Equipment.Items;
 
@@ -21,21 +20,8 @@ internal sealed class EquipmentEditLockController(EditLockService locks) : Contr
     [HttpPut("{id:guid}/lock")]
     public IResult Claim([FromRoute] Guid id, [FromBody] EquipmentLockClaimRequest? body = null)
     {
-        string user = User.Identity!.Name!;
-        if (body?.Takeover != true)
-        {
-            EditLockResult result = locks.Claim(EditLockKey.Equipment(id), user, Request.ClientOf());
-            return result.Held ? EditLockResponse.Held(result.Holder) : EditLockResponse.LockedBy(result.Holder);
-        }
-
-        // 接手只有工程人員可用；只在接手時留稽核，一般取得與續期不留。
-        HttpContext.Items[AuditedOperationAttribute.RuntimeOperationKey] = "equipment.lock.takeover";
-        if (!User.IsInRole(AccountsModule.Engineer))
-        {
-            return Results.Forbid();
-        }
-
-        return EditLockResponse.Held(locks.TakeOver(EditLockKey.Equipment(id), user, Request.ClientOf()).Holder);
+        return locks.ClaimOrTakeOver(EditLockKey.Equipment(id), this, body?.Takeover == true,
+            "equipment.lock.takeover");
     }
 
     [HttpDelete("{id:guid}/lock")]
