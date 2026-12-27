@@ -167,6 +167,8 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
         // Commit every accepted or rejected request before any simulated write can occur.
         await database.SaveChangesAsync(token);
         await PointArmingControl.ApplyAsync(database, armings, clock.GetUtcNow(), token);
+        // 先存入結果，同一批的下一筆才查得到前一筆
+        await database.SaveChangesAsync(token);
         foreach (EquipmentControlAudit armed in audits.Where(item => item.Outcome == "written"))
         {
             await ControlLanes.MarkOverriddenAsync(database, armed, token);

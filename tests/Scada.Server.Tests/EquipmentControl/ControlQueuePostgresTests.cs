@@ -6,6 +6,7 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Communication;
 using Scada.Server.Modules.Communication.Modbus;
+using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.EquipmentControl;
 using Scada.Server.Modules.EquipmentControl.Writing;
 using Scada.Server.Modules.Points;
@@ -96,6 +97,25 @@ public sealed class ControlQueuePostgresTests
     }
 
     [SkippableFact]
+    public async Task SimultaneousArmingRecordsWhichOneWasOverridden()
+    {
+        await using Bench bench = await Bench.CreateAsync();
+        await using ScadaDbContext database = bench.Database.Open();
+        EquipmentItem fan = new() { Id = Guid.NewGuid(), Name = "Fan", SubsystemId = "ventilation" };
+        database.AddRange(fan, new EquipmentPoint { PointId = bench.Fan, EquipmentId = fan.Id },
+            new PointAlarm(bench.Fan, true, "on", null, "Fan", 1, true));
+        await database.SaveChangesAsync();
+
+        EquipmentControlAudit[] audits = await Task.WhenAll(
+            bench.SendAsync(bench.Fan, 0, EquipmentControlKind.Arming), bench.SendAsync(bench.Fan, 1, EquipmentControlKind.Arming))
+            .WaitAsync(Prompt);
+
+        Assert.All(audits, audit => Assert.Equal("written", audit.Outcome));
+        Assert.Equal([audits[1].Id, null], await database.Set<EquipmentControlAudit>().AsNoTracking()
+            .OrderBy(item => item.AcceptedAt).Select(item => item.OverriddenById).ToArrayAsync());
+    }
+
+    [SkippableFact]
     public async Task StoppingCancelsCommandsStillWaiting()
     {
         await using Bench bench = await Bench.CreateAsync();
@@ -157,8 +177,9 @@ public sealed class ControlQueuePostgresTests
             return new(temporary, provider, control, modbus, field, [.. points.Select(point => point.Id)]);
         }
 
-        public Task<EquipmentControlAudit> SendAsync(Guid point, double value) => control.ExecuteAsync(
-            new EquipmentControlRequest(point, value, "測試", EquipmentCommandSource.Schedule), default);
+        public Task<EquipmentControlAudit> SendAsync(Guid point, double value,
+            EquipmentControlKind kind = EquipmentControlKind.Control) => control.ExecuteAsync(
+            new EquipmentControlRequest(point, value, "測試", EquipmentCommandSource.Schedule, kind), default);
 
         public async ValueTask DisposeAsync()
         {
