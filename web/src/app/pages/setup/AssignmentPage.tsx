@@ -5,10 +5,8 @@ import { useState } from 'react';
 import {
   AddressCheck,
   pointsOnAddress,
-  type EquipmentData,
   equipmentQuery,
-  loadEquipmentData,
-  saveEquipmentData,
+  useEquipmentDraft,
 } from '@/features/equipment';
 import { SegmentedTabs, Toast } from '@/shared/ui';
 import { pointLinks } from './point-links';
@@ -30,16 +28,11 @@ export function AssignmentPage({
   /** 進入時開啟設定的點位 id */
   initialPoint?: string;
 }) {
-  const [data, setData] = useState(loadEquipmentData);
+  const { data, change, reload } = useEquipmentDraft();
   const [view, setView] = useState<View>('equipment');
   const client = useQueryClient();
   const [message, setMessage] = useState<string>();
   const [focusAddress, setFocusAddress] = useState<string>();
-
-  function change(next: EquipmentData) {
-    setData(next);
-    saveEquipmentData(next);
-  }
 
   /** 匯入在伺服器完成：重新讀取通訊位址、設備與點位 */
   async function imported(text: string) {
@@ -48,7 +41,7 @@ export function AssignmentPage({
         client.refetchQueries({ queryKey }),
       ),
     );
-    setData(loadEquipmentData());
+    reload();
     setMessage(text);
   }
 

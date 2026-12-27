@@ -4,9 +4,7 @@ import { allMessages, ConflictError } from '@/shared/api';
 import { LoadError, LoadingBlock } from '@/shared/ui';
 import {
   type AlarmLevel,
-  type EquipmentData,
-  loadEquipmentData,
-  saveEquipmentData,
+  useEquipmentDraft,
   placeOf,
   siteInfo,
   groupTarget,
@@ -43,7 +41,7 @@ export function AlarmPage({
   const [site] = useState(siteInfo);
   const { shows: boardShows } = useBoardPlacement();
   const boardGroups = useBoardGroups();
-  const [data, setData] = useState(loadEquipmentData);
+  const { data, change: changeData } = useEquipmentDraft();
   const reactions = useAlarmReactions();
   const [trial, setTrial] = useState<Trial>();
   const [status, setStatus] = useState('');
@@ -58,10 +56,6 @@ export function AlarmPage({
   const groups = shared.data?.groups ?? [];
   const context = { pages: site.pages, createId: () => crypto.randomUUID() };
 
-  function changeData(next: EquipmentData) {
-    setData(next);
-    saveEquipmentData(next);
-  }
   async function changeGroups(
     next: readonly AlarmGroup[],
     message = '已儲存警報群組。',

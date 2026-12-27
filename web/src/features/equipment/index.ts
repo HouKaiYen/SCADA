@@ -11,6 +11,7 @@ export {
 export { currentEquipmentState } from './api/equipment-snapshot';
 export { equipmentHomeQuery, equipmentQuery } from './api/equipment-queries';
 export { useEquipmentReadings } from './hooks/use-equipment-readings';
+export { useEquipmentDraft } from './hooks/use-equipment-draft';
 export { toPointBody } from './api/point-mapping';
 export {
   applyScreenChanges,
