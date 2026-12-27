@@ -32,7 +32,7 @@
 
 ## 5. 驗證
 
-- [ ] 5.1 `docs/development/code-organization.md` 補上檔案職責
+- [x] 5.1 `docs/development/code-organization.md` 補上檔案職責
 - [ ] 5.2 後端全部測試、分層檢查、格式與結構檢查通過，沒有待產生的資料庫變更
 - [ ] 5.3 前端測試、型別、lint 與建置通過
 - [ ] 5.4 整合測試通過，並在瀏覽器確認備註輸入與卡片排序

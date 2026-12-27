@@ -97,6 +97,9 @@ web/src/
 
 - 組件只處理畫面與互動，計算與規則放在 `model/` 的純函式並寫單元測試。
 - 伺服器資料經 `api/` 的 Query hook 取得，組件不直接呼叫 `fetch` 或存取 `localStorage`；編輯中的草稿放組件狀態。
+- 有修訂號的設定頁使用 `shared/lib` 的 `useRevisionDraft`：儲存途中又修改會保留為未儲存，他人已更新時改顯示最新內容。不要在各頁自己管理草稿、儲存中與衝突處理。
+- 多步驟的流程（重連後補齊、排隊儲存、逐秒試算）放在該功能的 `hooks/`，組件只取結果顯示。
+- `app/pages/` 只組合各功能；某個領域的規則或讀寫放回該功能。
 - 以組合取代布林切換：同一組件因 `isX` 走兩套行為時，拆成共用的小組件與兩個具體組件。
 
 ## 後端（`src/Scada.Server`）
@@ -139,6 +142,8 @@ web/src/
 | 設定 | `Options` | 繫結 `appsettings` 的設定類別 |
 | 協定驅動 | `Driver` | Modbus、BACnet 等通訊 |
 
+- 不需要查資料庫的判斷獨立成可單獨測試的類別，不留在 Controller、Service 或 Worker 內：檢查填寫內容用 `Rules`，依輸入算出狀態用 `Evaluation` 或領域名詞。
+- 同一條規則或對照只寫一次，多個模組共用時放在擁有它的模組最上層，例如 `Points/AlarmLevels`、`Site/SubsystemCatalog`。
 - 領域計算類別以領域名詞命名，不加通用後綴，例如 `ReliabilityCalculation`、`PointDecoder`。
 - 不使用 `Helper`、`Utils`、`Manager`、`ApiService`、`Management`、`Queries` 等含義不明或與上表重疊的後綴。
 
