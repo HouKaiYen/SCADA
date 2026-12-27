@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Alarms.Detection;
 using Scada.Server.Modules.Equipment.AlarmSettings;
 using Scada.Server.Modules.Equipment.Placements;
@@ -11,6 +12,7 @@ internal static class EquipmentModule
 {
     public static void AddEquipment(this IServiceCollection services)
     {
+        services.AddScoped<IEquipmentScope, EquipmentAccessScope>();
         services.AddScoped<EquipmentPointStore>();
         services.AddScoped<EquipmentContentReader>();
         services.AddScoped<Alarms.Detection.IPointAlarmRules, PointAlarmRules>();

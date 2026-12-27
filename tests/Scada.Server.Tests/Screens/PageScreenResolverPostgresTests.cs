@@ -47,7 +47,7 @@ public sealed class PageScreenResolverPostgresTests
             new EquipmentPoint { PointId = otherSubsystem, EquipmentId = third, DisplayOrder = 0 });
         await database.SaveChangesAsync();
 
-        PageScreenResolver resolver = new(database, new PageContentReader(database), new RoleAccess(database));
+        PageScreenResolver resolver = new(database, new PageContentReader(database), new RoleAccess(database, new EquipmentAccessScope(database), new SiteAccessScope(database)));
 
         Assert.True(resolver.Handles($"page:{subsystem}:{page}"));
         Assert.False(resolver.Handles("energy:electric"));

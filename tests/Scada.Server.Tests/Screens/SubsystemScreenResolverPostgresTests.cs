@@ -48,7 +48,7 @@ public sealed class SubsystemScreenResolverPostgresTests
             new EquipmentPoint { PointId = foreignPoint, EquipmentId = foreign, DisplayOrder = 0 });
         await database.SaveChangesAsync();
 
-        SubsystemScreenResolver resolver = new(database, new RoleAccess(database));
+        SubsystemScreenResolver resolver = new(database, new RoleAccess(database, new EquipmentAccessScope(database), new SiteAccessScope(database)));
         string screen = $"subsystem:{subsystem}";
         Assert.True(resolver.Handles(screen));
         Assert.False(resolver.Handles($"page:{subsystem}:{lower}"));

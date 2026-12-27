@@ -108,8 +108,8 @@ public sealed class RoleAccessPostgresTests
             this.transaction = transaction;
         }
 
-        public RoleAccess Access => new(database);
-        public RoleService Roles => new(database);
+        public RoleAccess Access => new(database, new EquipmentAccessScope(database), new SiteAccessScope(database));
+        public RoleService Roles => new(database, new EquipmentAccessScope(database), new SiteAccessScope(database));
         public string Open { get; } = $"t{Guid.NewGuid():N}"[..12];
         public string Closed { get; } = $"t{Guid.NewGuid():N}"[..12];
         public string Disabled { get; } = $"t{Guid.NewGuid():N}"[..12];
