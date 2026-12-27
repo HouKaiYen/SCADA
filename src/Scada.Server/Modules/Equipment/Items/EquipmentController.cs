@@ -56,7 +56,6 @@ internal sealed class EquipmentController(EquipmentService equipment, EquipmentR
     }
 
     [HttpGet("locks")]
-    [Tags("EquipmentEditLock")]
     [Authorize(Policy = AccountsModule.Import)]
     public IResult ListLocks()
     {
@@ -64,7 +63,6 @@ internal sealed class EquipmentController(EquipmentService equipment, EquipmentR
     }
 
     [HttpPut("{id:guid}/lock")]
-    [Tags("EquipmentEditLock")]
     [Authorize(Policy = AccountsModule.Import)]
     public IResult ClaimLock([FromRoute] Guid id, [FromBody] EquipmentLockClaimRequest? body = null)
     {
@@ -73,7 +71,6 @@ internal sealed class EquipmentController(EquipmentService equipment, EquipmentR
     }
 
     [HttpDelete("{id:guid}/lock")]
-    [Tags("EquipmentEditLock")]
     [Authorize(Policy = AccountsModule.Import)]
     public IResult ReleaseLock([FromRoute] Guid id)
     {

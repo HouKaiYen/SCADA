@@ -1463,7 +1463,7 @@
     "/api/cameras/{camera}/{asset}": {
       "get": {
         "tags": [
-          "CameraStream"
+          "Camera"
         ],
         "parameters": [
           {
@@ -1569,7 +1569,7 @@
     "/api/cameras/{id}/{asset}": {
       "get": {
         "tags": [
-          "CameraStream"
+          "Camera"
         ],
         "parameters": [
           {
@@ -1600,7 +1600,7 @@
     "/api/capabilities": {
       "get": {
         "tags": [
-          "Capabilities"
+          "Accounts"
         ],
         "responses": {
           "200": {
@@ -2997,7 +2997,7 @@
     "/api/equipment/locks": {
       "get": {
         "tags": [
-          "EquipmentEditLock"
+          "Equipment"
         ],
         "responses": {
           "200": {
@@ -3193,7 +3193,7 @@
     "/api/equipment/{id}/lock": {
       "put": {
         "tags": [
-          "EquipmentEditLock"
+          "Equipment"
         ],
         "parameters": [
           {
@@ -3254,7 +3254,7 @@
       },
       "delete": {
         "tags": [
-          "EquipmentEditLock"
+          "Equipment"
         ],
         "parameters": [
           {
@@ -3675,7 +3675,7 @@
     "/api/meter-card-orders/{kind}": {
       "get": {
         "tags": [
-          "MeterSettings"
+          "Meter"
         ],
         "parameters": [
           {
@@ -3695,7 +3695,7 @@
       },
       "put": {
         "tags": [
-          "MeterSettings"
+          "Meter"
         ],
         "parameters": [
           {
@@ -3737,7 +3737,7 @@
     "/api/meter-comparisons/{kind}": {
       "get": {
         "tags": [
-          "MeterComparison"
+          "MeterReading"
         ],
         "parameters": [
           {
@@ -3757,7 +3757,7 @@
       },
       "put": {
         "tags": [
-          "MeterComparison"
+          "MeterReading"
         ],
         "parameters": [
           {
@@ -3847,7 +3847,7 @@
     "/api/meter-sampling-defaults": {
       "get": {
         "tags": [
-          "MeterSettings"
+          "Meter"
         ],
         "responses": {
           "200": {
@@ -3857,7 +3857,7 @@
       },
       "put": {
         "tags": [
-          "MeterSettings"
+          "Meter"
         ],
         "requestBody": {
           "content": {
@@ -5026,7 +5026,7 @@
     "/api/subsystem-graphics/locks": {
       "get": {
         "tags": [
-          "GraphicsEditLock"
+          "SubsystemGraphics"
         ],
         "responses": {
           "200": {
@@ -5198,7 +5198,7 @@
     "/api/subsystem-graphics/{subsystemId}/pages/{pageId}/lock": {
       "put": {
         "tags": [
-          "GraphicsEditLock"
+          "SubsystemGraphics"
         ],
         "parameters": [
           {
@@ -5267,7 +5267,7 @@
       },
       "delete": {
         "tags": [
-          "GraphicsEditLock"
+          "SubsystemGraphics"
         ],
         "parameters": [
           {
@@ -5506,7 +5506,7 @@
     "/api/tariff-settings/{kind}": {
       "get": {
         "tags": [
-          "MeterSettings"
+          "Meter"
         ],
         "parameters": [
           {
@@ -5526,7 +5526,7 @@
       },
       "put": {
         "tags": [
-          "MeterSettings"
+          "Meter"
         ],
         "parameters": [
           {
@@ -10833,12 +10833,6 @@
       "name": "CameraPreview"
     },
     {
-      "name": "CameraStream"
-    },
-    {
-      "name": "Capabilities"
-    },
-    {
       "name": "CommunicationStatus"
     },
     {
@@ -10869,9 +10863,6 @@
       "name": "EquipmentControl"
     },
     {
-      "name": "EquipmentEditLock"
-    },
-    {
       "name": "EquipmentInterlock"
     },
     {
@@ -10879,9 +10870,6 @@
     },
     {
       "name": "Exports"
-    },
-    {
-      "name": "GraphicsEditLock"
     },
     {
       "name": "HistoryRetention"
@@ -10893,13 +10881,7 @@
       "name": "Meter"
     },
     {
-      "name": "MeterComparison"
-    },
-    {
       "name": "MeterReading"
-    },
-    {
-      "name": "MeterSettings"
     },
     {
       "name": "ModbusConfiguration"

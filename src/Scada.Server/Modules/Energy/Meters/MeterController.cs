@@ -39,7 +39,6 @@ internal sealed class MeterController(MeterService meters, MeterSettingsService 
 
     // 分類沿用原本的名稱，API 文件內容不變
     [HttpGet("meter-sampling-defaults")]
-    [Tags("MeterSettings")]
     [AllowViewing]
     [AllowVisitor]
     public Task<IResult> GetSamplingAsync(CancellationToken token)
@@ -48,7 +47,6 @@ internal sealed class MeterController(MeterService meters, MeterSettingsService 
     }
 
     [HttpPut("meter-sampling-defaults")]
-    [Tags("MeterSettings")]
     [Authorize(Policy = AccountsModule.Import)]
     [AuditedOperation("energy.sampling-defaults")]
     public Task<IResult> SaveSamplingAsync([FromBody] SamplingDefaultsInput input, CancellationToken token)
@@ -57,7 +55,6 @@ internal sealed class MeterController(MeterService meters, MeterSettingsService 
     }
 
     [HttpGet("tariff-settings/{kind}")]
-    [Tags("MeterSettings")]
     [AllowViewing]
     [AllowVisitor]
     public Task<IResult> GetTariffAsync([FromRoute] string kind, CancellationToken token)
@@ -66,7 +63,6 @@ internal sealed class MeterController(MeterService meters, MeterSettingsService 
     }
 
     [HttpPut("tariff-settings/{kind}")]
-    [Tags("MeterSettings")]
     [Authorize(Policy = AccountsModule.Import)]
     [AuditedOperation("energy.tariff-settings")]
     public Task<IResult> SaveTariffAsync([FromRoute] string kind, [FromBody] TariffSettingsInput input, CancellationToken token)
@@ -75,7 +71,6 @@ internal sealed class MeterController(MeterService meters, MeterSettingsService 
     }
 
     [HttpGet("meter-card-orders/{kind}")]
-    [Tags("MeterSettings")]
     [AllowViewing]
     [AllowVisitor]
     public Task<IResult> GetCardOrderAsync([FromRoute] string kind, CancellationToken token)
@@ -84,7 +79,6 @@ internal sealed class MeterController(MeterService meters, MeterSettingsService 
     }
 
     [HttpPut("meter-card-orders/{kind}")]
-    [Tags("MeterSettings")]
     [Authorize(Policy = AccountsModule.Import)]
     [AuditedOperation("energy.card-order")]
     public Task<IResult> SaveCardOrderAsync([FromRoute] string kind, [FromBody] CardOrderInput input, CancellationToken token)

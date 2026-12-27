@@ -64,7 +64,6 @@ internal sealed class MeterReadingController(MeterHistoryService history, MeterU
 
     /// <summary>目前登入帳號自己的比較對象與總表；屬個人偏好，不開放訪客、不記稽核。</summary>
     [HttpGet("meter-comparisons/{kind}")]
-    [Tags("MeterComparison")]
     [AllowViewing]
     public Task<IResult> GetComparisonAsync([FromRoute] string kind, CancellationToken token)
     {
@@ -72,7 +71,6 @@ internal sealed class MeterReadingController(MeterHistoryService history, MeterU
     }
 
     [HttpPut("meter-comparisons/{kind}")]
-    [Tags("MeterComparison")]
     public Task<IResult> SaveComparisonAsync([FromRoute] string kind, [FromBody] MeterComparisonValue input, CancellationToken token)
     {
         return ViewAsync(() => comparisons.SaveAsync(User.Identity!.Name!, kind, input, token).ToHttpAsync(), token);

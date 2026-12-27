@@ -47,7 +47,6 @@ internal sealed class CameraController(CameraService cameras, RoleAccess access,
 
     /// <summary>在圖控設定的攝影機，或以電梯識別碼播放車廂監視器；要有所屬子系統的查看授權。</summary>
     [HttpGet("{id:guid}/{asset}")]
-    [Tags("CameraStream")]
     [AllowViewing]
     public async Task PlayAsync([FromRoute] Guid id, [FromRoute] string asset, CancellationToken token)
     {
@@ -64,7 +63,6 @@ internal sealed class CameraController(CameraService cameras, RoleAccess access,
 
     /// <summary>主機設定 CameraVideo:Streams 中以代號對應的攝影機。</summary>
     [HttpGet("{camera}/{asset}")]
-    [Tags("CameraStream")]
     [Authorize(Policy = CameraPlayback.AliasPolicy)]
     public Task PlayAliasAsync([FromRoute] string camera, [FromRoute] string asset, CancellationToken token)
     {

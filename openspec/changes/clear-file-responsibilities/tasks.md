@@ -36,13 +36,13 @@
 ## 5. 合併過度拆分的類別
 
 - [x] 5.1 規格與程式碼規範寫明何時才拆
-- [ ] 5.2 Alarms、Audit、Accounts、Realtime、Screens、Sampling、PointTrends、Reports、Points：合併小類別，內部檔案收進子資料夾
-- [ ] 5.3 Communication、DataImport、ConfigVersions、Site、Equipment、Graphics、Cameras、Licensing：合併小類別，內部檔案收進子資料夾
-- [ ] 5.4 EquipmentControl、Energy、Reliability：合併小類別與 Controller
+- [x] 5.2 Alarms、Audit、Accounts、Realtime、Screens、Sampling、PointTrends、Reports、Points：合併小類別，內部檔案收進子資料夾
+- [x] 5.3 Communication、DataImport、ConfigVersions、Site、Equipment、Graphics、Cameras、Licensing：合併小類別，內部檔案收進子資料夾
+- [x] 5.4 EquipmentControl、Energy、Reliability：合併小類別與 Controller
 
 ## 6. 驗證
 
 - [x] 6.1 `docs/development/code-organization.md` 補上檔案職責
-- [ ] 6.2 後端全部測試、分層檢查、格式與結構檢查通過，沒有待產生的資料庫變更
+- [x] 6.2 後端全部測試、分層檢查、格式與結構檢查通過，沒有待產生的資料庫變更
 - [x] 6.3 前端測試、型別、lint 與建置通過
 - [ ] 6.4 整合測試通過，並在瀏覽器確認備註輸入與卡片排序

@@ -78,7 +78,6 @@ internal sealed class SubsystemGraphicsController(SubsystemGraphicsService graph
     }
 
     [HttpGet("~/api/subsystem-graphics/locks")]
-    [Tags("GraphicsEditLock")]
     [Authorize(Policy = AccountsModule.Import)]
     public IResult ListLocks()
     {
@@ -86,7 +85,6 @@ internal sealed class SubsystemGraphicsController(SubsystemGraphicsService graph
     }
 
     [HttpPut("pages/{pageId:guid}/lock")]
-    [Tags("GraphicsEditLock")]
     [Authorize(Policy = AccountsModule.Import)]
     public IResult ClaimLock([FromRoute] string subsystemId, [FromRoute] Guid pageId,
         [FromBody] GraphicsLockClaimRequest? body = null)
@@ -96,7 +94,6 @@ internal sealed class SubsystemGraphicsController(SubsystemGraphicsService graph
     }
 
     [HttpDelete("pages/{pageId:guid}/lock")]
-    [Tags("GraphicsEditLock")]
     [Authorize(Policy = AccountsModule.Import)]
     public IResult ReleaseLock([FromRoute] string subsystemId, [FromRoute] Guid pageId)
     {

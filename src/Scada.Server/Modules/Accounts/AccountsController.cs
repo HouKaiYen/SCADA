@@ -122,7 +122,6 @@ internal sealed class AccountsController(AccountService accounts, AccountSignIn 
     [HttpGet("capabilities")]
     [Authorize]
     [AllowViewing]
-    [Tags("Capabilities")]
     public async Task<IResult> CapabilitiesAsync(CancellationToken token)
     {
         return Results.Ok(await access.CapabilitiesAsync(User, token));
