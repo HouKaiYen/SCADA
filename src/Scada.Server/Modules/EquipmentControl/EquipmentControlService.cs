@@ -12,10 +12,9 @@ using Scada.Server.Modules.Licensing;
 
 namespace Scada.Server.Modules.EquipmentControl;
 
-/// <summary>設備控制的共用入口：依受理順序排入佇列、整批檢查並寫入，結果留下控制紀錄。</summary>
-internal sealed partial class EquipmentControlService(IServiceScopeFactory scopes, ManualControlAuthorization authorization,
-    SimulatedControl simulated, IEnumerable<IPointControlWriter> writers, TimeProvider clock, IRunPermit permit,
-    ILogger<EquipmentControlService> logger)
+/// <summary>設備控制的共用入口：依受理順序檢查並建立控制紀錄，再交由各通訊連線寫入。</summary>
+internal sealed partial class EquipmentControlService(IServiceScopeFactory scopes, SimulatedControl simulated,
+    ControlLanes lanes, TimeProvider clock, ILogger<EquipmentControlService> logger)
     : BackgroundService, IEquipmentControl
 {
     /// <summary>交還設備自動控制的紀錄種類。</summary>
@@ -31,6 +30,9 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
         Submission submission = await AcceptAsync(request, cancellationToken);
         return await submission.Result.Task.WaitAsync(cancellationToken);
     }
+
+    public Task QueueAsync(EquipmentControlRequest request, CancellationToken cancellationToken) =>
+        AcceptAsync(request, cancellationToken);
 
     /// <summary>
     /// 受理時間與排入佇列一併完成，執行順序即受理順序；時間至少相差 1 微秒（資料庫精度），紀錄排序才固定。
@@ -98,6 +100,8 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
             {
                 submission.Result.TrySetCanceled(stoppingToken);
             }
+
+            await lanes.DrainAsync();
         }
     }
 
@@ -112,7 +116,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
         Guid[] physical = [.. points.Where(id => !targets.ContainsKey(id))];
         Dictionary<Guid, ModbusTarget> modbusTargets = await ControlTargetReader.ModbusTargetsAsync(database, physical, token);
         Dictionary<Guid, BacnetTarget> bacnetTargets = await ControlTargetReader.BacnetTargetsAsync(database, physical, token);
-        List<Prepared> prepared = [];
+        List<QueuedWrite> writes = [];
         List<PointArmingControl.Prepared> armings = [];
         List<EquipmentControlAudit> audits = [];
         for (int index = 0; index < batch.Count; index++)
@@ -156,45 +160,25 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
             }
             else
             {
-                prepared.Add(planned);
+                writes.Add(new(planned, submission.Result));
             }
         }
 
         // Commit every accepted or rejected request before any simulated write can occur.
         await database.SaveChangesAsync(token);
         await PointArmingControl.ApplyAsync(database, armings, clock.GetUtcNow(), token);
-        // 依受理順序逐筆執行，後受理的命令覆蓋先前的值
-        foreach (Prepared item in prepared)
+        foreach (EquipmentControlAudit armed in audits.Where(item => item.Outcome == "written"))
         {
-            if (!permit.Allowed)
-            {
-                Reject(item.Audit, ControlReasons.TrialEnded);
-                continue;
-            }
-
-            if (item.Source == EquipmentCommandSource.Manual && !await authorization.AllowedManuallyAsync(access, item, token))
-            {
-                Reject(item.Audit, ControlReasons.Forbidden);
-                continue;
-            }
-
-            try
-            {
-                await WriteAsync(database, item, token);
-            }
-            catch (Exception error) when (!token.IsCancellationRequested)
-            {
-                // 一筆出錯不影響同一批其他設備的命令，例如序列埠被其他程式占用
-                LogWriteFailed(logger, item.Audit.PointId, error);
-                MarkFailed(item.Audit);
-            }
+            await ControlLanes.MarkOverriddenAsync(database, armed, token);
         }
 
-        await MarkOverriddenAsync(database, audits, token);
         await database.SaveChangesAsync(token);
-        for (int index = 0; index < batch.Count; index++)
+        // 交給各連線後，紀錄由寫入流程更新，不再經過這裡的資料庫內容
+        database.ChangeTracker.Clear();
+        lanes.Enqueue(writes, token);
+        foreach (Submission submission in batch.ExceptBy(writes.Select(write => write.Result), item => item.Result))
         {
-            batch[index].Result.TrySetResult(audits[index]);
+            submission.Result.TrySetResult(audits[batch.IndexOf(submission)]);
         }
     }
 
@@ -223,51 +207,6 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
         audit.Reason ??= reason;
     }
 
-    /// <summary>尚未寫入者記為寫入失敗；已寫入、在確認回饋時出錯者記為未確認。</summary>
-    private static void MarkFailed(EquipmentControlAudit audit)
-    {
-        if (audit.Outcome == "written")
-        {
-            audit.Feedback = "timedOut";
-            audit.Reason = ControlReasons.TimedOut;
-            return;
-        }
-
-        audit.Outcome = "failed";
-        audit.Reason = ControlReasons.WriteFailed;
-    }
-
-    /// <summary>已寫入的命令依受理順序覆蓋同一對象上一筆值不同的已寫入命令，含同一批受理者。</summary>
-    private static async Task MarkOverriddenAsync(ScadaDbContext database, List<EquipmentControlAudit> batch,
-        CancellationToken token)
-    {
-        Guid[] current = [.. batch.Select(item => item.Id)];
-        foreach (IGrouping<(Guid PointId, string TargetKind), EquipmentControlAudit> target in batch
-            .Where(item => item.Outcome == "written").GroupBy(item => (item.PointId, item.TargetKind)))
-        {
-            (Guid pointId, string kind) = target.Key;
-            EquipmentControlAudit? previous = await database.Set<EquipmentControlAudit>()
-                .Where(item => item.PointId == pointId && item.TargetKind == kind
-                    && item.Outcome == "written" && !current.Contains(item.Id))
-                .OrderByDescending(item => item.AcceptedAt).FirstOrDefaultAsync(token);
-            foreach (EquipmentControlAudit written in target)
-            {
-                if (previous is not null && previous.Value != written.Value)
-                {
-                    previous.OverriddenById = written.Id;
-                }
-
-                previous = written;
-            }
-        }
-    }
-
-    private Task WriteAsync(ScadaDbContext database, Prepared item, CancellationToken token)
-    {
-        token.ThrowIfCancellationRequested();
-        return writers.Single(writer => writer.Handles(item)).WriteAsync(database, item, token);
-    }
-
     public override void Dispose()
     {
         accepting.Dispose();
@@ -278,9 +217,6 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
     {
         public TaskCompletionSource<EquipmentControlAudit> Result { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
-
-    [LoggerMessage(Level = LogLevel.Error, Message = "Writing point {PointId} failed.")]
-    private static partial void LogWriteFailed(ILogger logger, Guid pointId, Exception error);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Equipment command dispatch failed.")]
     private static partial void LogDispatchFailed(ILogger logger, Exception error);

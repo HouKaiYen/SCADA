@@ -2,7 +2,11 @@ namespace Scada.Server.Modules.EquipmentControl;
 
 internal interface IEquipmentControl
 {
+    /// <summary>送出命令並等到有結果：被拒絕、寫入失敗，或寫入後的回饋確認。</summary>
     Task<EquipmentControlAudit> ExecuteAsync(EquipmentControlRequest request, CancellationToken cancellationToken);
+
+    /// <summary>只依序受理，不等待寫入與回饋；結果留在控制紀錄。</summary>
+    Task QueueAsync(EquipmentControlRequest request, CancellationToken cancellationToken);
 }
 
 /// <summary>

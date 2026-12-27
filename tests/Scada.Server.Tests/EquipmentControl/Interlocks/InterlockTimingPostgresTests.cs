@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Scada.Server.Modules.Sampling.Acquisition;
 using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Sampling;
@@ -108,29 +109,46 @@ public sealed class InterlockTimingPostgresTests
         Assert.Single(site.Alarms.Active);
     }
 
+    [SkippableFact]
+    public async Task DeviceWithoutFeedbackDoesNotStopJudging()
+    {
+        await using Site site = await Site.CreateAsync(new CompareNode("eq", 1),
+            new ActionNode(Site.Output.ToString(), false, 1, 0));
+        await site.RoundAsync(0);
+        await site.RoundAsync(1);
+        await site.RoundAsync(0);
+
+        Assert.Equal([1, 0], site.Control.Queued.Select(request => request.Value));
+    }
+
     private sealed class Site(TemporaryDatabase database, ServiceProvider services, Guid point) : IAsyncDisposable
     {
         private readonly WorkerClock clock = new();
         private readonly SamplingProgress progress = new();
         private readonly CurrentReadings readings = new();
+        /// <summary>可作為控制對象的點位。</summary>
+        public static readonly Guid Output = Guid.NewGuid();
         private EquipmentInterlockWorker? worker;
 
         public TemporaryDatabase Database => database;
+        public SilentControl Control { get; } = new();
 
         public ActiveAutomationAlarms Alarms { get; } = services.GetRequiredService<ActiveAutomationAlarms>();
 
-        /// <summary>建立一條「點位 → 各條件 → 寫入操作紀錄」的規則並啟動連動服務。</summary>
+        /// <summary>建立一條「點位 → 各條件 → 寫入操作紀錄」的規則並啟動連動服務；最後指定控制動作時改為控制設備。</summary>
         public static async Task<Site> CreateAsync(params RuleNodeConfig[] conditions)
         {
             TemporaryDatabase temporary = await TemporaryDatabase.CreateAsync();
             Guid device = Guid.NewGuid(), point = Guid.NewGuid();
-            RuleNodeConfig[] chain = [new PointNode(point.ToString()), .. conditions, new NotifyNode(null, "fired")];
+            RuleNodeConfig[] chain = [new PointNode(point.ToString()), .. conditions,
+                .. conditions[^1] is ActionNode ? Array.Empty<RuleNodeConfig>() : [new NotifyNode(null, "fired")]];
             RuleGraph graph = new([.. chain.Select((config, index) => new RuleNode($"n{index}", config, 0, 0))],
                 [.. chain.Skip(1).Select((_, index) => new RuleEdge($"n{index}", $"n{index + 1}"))]);
             await using (ScadaDbContext setup = temporary.Open())
             {
                 setup.Add(new Device(device, "ventilation", "Fixture", "simulation"));
                 setup.Add(new Point(point, device, "Input", true, false));
+                setup.Add(new Point(Output, device, "Output", true, false));
                 setup.Add(new EquipmentInterlockRule
                 {
                     Id = Guid.NewGuid(),
@@ -147,7 +165,7 @@ public sealed class InterlockTimingPostgresTests
             collection.AddSingleton<ActiveAutomationAlarms>();
             collection.AddSingleton<IAutomationAlarms>(provider => provider.GetRequiredService<ActiveAutomationAlarms>());
             Site site = new(temporary, collection.BuildServiceProvider(), point);
-            site.worker = new EquipmentInterlockWorker(site.Scopes, new NoControl(), new ConfigurationBuilder().Build(), site.clock,
+            site.worker = new EquipmentInterlockWorker(site.Scopes, site.Control, new ConfigurationBuilder().Build(), site.clock,
                 new TestRunPermit(), site.progress, site.readings, NullLogger<EquipmentInterlockWorker>.Instance);
             await site.clock.WakeAsync(() => site.worker.StartAsync(default));
             return site;
@@ -182,9 +200,22 @@ public sealed class InterlockTimingPostgresTests
         }
     }
 
-    private sealed class NoControl : IEquipmentControl
+    /// <summary>設備始終沒有回饋：等待結果的呼叫不會結束。</summary>
+    private sealed class SilentControl : IEquipmentControl
     {
-        public Task<EquipmentControlAudit> ExecuteAsync(EquipmentControlRequest request, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
+        public ConcurrentQueue<EquipmentControlRequest> Queued { get; } = new();
+
+        public async Task<EquipmentControlAudit> ExecuteAsync(EquipmentControlRequest request, CancellationToken cancellationToken)
+        {
+            await QueueAsync(request, cancellationToken);
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            throw new InvalidOperationException();
+        }
+
+        public Task QueueAsync(EquipmentControlRequest request, CancellationToken cancellationToken)
+        {
+            Queued.Enqueue(request);
+            return Task.CompletedTask;
+        }
     }
 }

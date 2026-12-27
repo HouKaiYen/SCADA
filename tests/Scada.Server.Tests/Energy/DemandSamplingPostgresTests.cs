@@ -132,5 +132,8 @@ public sealed class DemandSamplingPostgresTests
     {
         public Task<EquipmentControlAudit> ExecuteAsync(EquipmentControlRequest request, CancellationToken cancellationToken) =>
             throw new NotSupportedException("沒有設備，不會送出控制");
+
+        public Task QueueAsync(EquipmentControlRequest request, CancellationToken cancellationToken) =>
+            ExecuteAsync(request, cancellationToken);
     }
 }

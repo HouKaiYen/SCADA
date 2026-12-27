@@ -6,7 +6,7 @@ using Scada.Server.Database;
 namespace Scada.Server.Modules.EquipmentControl.Writing;
 
 /// <summary>Modbus 設備點位的寫入內容與寫入。</summary>
-internal sealed class ModbusControlWriter(ModbusDriver modbus, FeedbackConfirmation confirmation, TimeProvider clock)
+internal sealed class ModbusControlWriter(ModbusDriver modbus, CurrentReadings readings)
     : IPointControlWriter
 {
     public static async Task<ModbusWrite?> EncodeModbusAsync(ScadaDbContext database, ModbusTarget target, double value,
@@ -34,7 +34,10 @@ internal sealed class ModbusControlWriter(ModbusDriver modbus, FeedbackConfirmat
     /// <summary>寫入 Modbus 後，以實際值點位（預設為點位本身）的解碼讀值確認；逾時未達成為 timedOut。</summary>
     public bool Handles(Prepared item) => item.Write is ModbusWrite;
 
-    public async Task WriteAsync(ScadaDbContext database, Prepared item, CancellationToken token)
+    public Task<double?> ObserveAsync(Prepared item, CancellationToken token) =>
+        Task.FromResult(FeedbackConfirmation.Reading(readings, item));
+
+    public async Task<bool> WriteAsync(Prepared item, CancellationToken token)
     {
         ModbusWrite write = (ModbusWrite)item.Write!;
         ModbusTarget target = write.Target;
@@ -57,14 +60,9 @@ internal sealed class ModbusControlWriter(ModbusDriver modbus, FeedbackConfirmat
         catch (Exception error) when (error is IOException or TimeoutException or System.Net.Sockets.SocketException
             or NModbus.SlaveException)
         {
-            item.Audit.Outcome = "failed";
-            item.Audit.Reason = ControlReasons.WriteFailed;
-            return;
+            return false;
         }
 
-        item.Audit.ExecutedAt = clock.GetUtcNow();
-        item.Audit.Outcome = "written";
-        await database.SaveChangesAsync(token);
-        await confirmation.ConfirmAsync(database, item.Audit, target, token);
+        return true;
     }
 }

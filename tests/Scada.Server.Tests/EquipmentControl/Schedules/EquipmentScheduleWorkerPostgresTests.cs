@@ -39,6 +39,9 @@ public sealed class EquipmentScheduleWorkerPostgresTests
             await OnExecute(request);
             return new(Guid.NewGuid(), request.PointId, request.Actor, "Schedule", request.Value, DateTimeOffset.UtcNow);
         }
+
+        public Task QueueAsync(EquipmentControlRequest request, CancellationToken cancellationToken) =>
+            ExecuteAsync(request, cancellationToken);
     }
 
     [SkippableFact]

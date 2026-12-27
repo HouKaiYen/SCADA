@@ -19,6 +19,7 @@ internal static class EquipmentControlModule
         services.AddSingleton<IPointControlWriter>(provider => provider.GetRequiredService<SimulatedControl>());
         services.AddSingleton<IPointControlWriter, ModbusControlWriter>();
         services.AddSingleton<IPointControlWriter, BacnetControlWriter>();
+        services.AddSingleton<ControlLanes>();
         services.AddSingleton<EquipmentControlService>();
         services.AddSingleton<IEquipmentControl>(provider => provider.GetRequiredService<EquipmentControlService>());
         services.AddHostedService(provider => provider.GetRequiredService<EquipmentControlService>());

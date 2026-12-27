@@ -78,7 +78,12 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
         }
 
         // 已決定的控制先送出，不受後續警報處理影響
-        await Task.WhenAll(plan.Commands.Select(command => control.ExecuteAsync(command, token)));
+        foreach (EquipmentControlRequest command in plan.Commands)
+        {
+            // 不等設備回饋，才能繼續判斷其他規則
+            await control.QueueAsync(command, token);
+        }
+
         if (alarmRules is not null)
         {
             // 已暫停規則的系統警報在重新啟用前保留；判斷後才讀取，才包含這一次剛暫停的規則

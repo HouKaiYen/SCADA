@@ -85,5 +85,8 @@ public sealed class ScheduleTimingPostgresTests
             return Task.FromResult(new EquipmentControlAudit(Guid.NewGuid(), request.PointId, request.Actor, "Schedule",
                 request.Value, DateTimeOffset.UtcNow));
         }
+
+        public Task QueueAsync(EquipmentControlRequest request, CancellationToken cancellationToken) =>
+            ExecuteAsync(request, cancellationToken);
     }
 }
