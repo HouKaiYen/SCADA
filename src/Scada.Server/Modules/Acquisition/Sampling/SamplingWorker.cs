@@ -1,18 +1,9 @@
-using Scada.Server.Modules.Acquisition.History;
-using Scada.Server.Modules.Alarms.Detection;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
-using System.Net.Sockets;
-using Scada.Server.Database;
-using Scada.Server.Database.Changes;
 using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.Acquisition.Status;
 using Scada.Server.Modules.Licensing;
-using Scada.Server.Modules.Reliability;
 using Scada.Server.Modules.Realtime;
-using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Acquisition.Sampling;
 
@@ -21,9 +12,6 @@ internal sealed partial class SamplingWorker(
     TimeProvider clock, IRealtimeUpdates updates, SamplingProgress progress, CurrentReadings current, CommunicationHealth health,
     RawReadingCache rawReadings, IRunPermit permit, ILogger<SamplingWorker> logger) : BackgroundService
 {
-    /// <summary>一個位址的一次讀取；Target 是讀取當時的通訊設定，與目前不同時不採用。</summary>
-    private sealed record AddressRead(SamplingPlan.AddressTarget Target, double? Value, ModbusFailure? Failure, DateTime ReadAt);
-
     /// <summary>連線或模組被停用時，其點位的取樣品質。</summary>
     internal const string DisabledQuality = "disabled";
 
@@ -33,16 +21,13 @@ internal sealed partial class SamplingWorker(
     /// <summary>兩次處理讀取結果的最短間隔；累積的結果一起處理，讀取很快時也不會不斷重複判斷。</summary>
     private static readonly TimeSpan CollectFor = TimeSpan.FromMilliseconds(100);
 
-    /// <summary>最多為等待設備回應準備的執行緒數。</summary>
-    private const int MostBlockedThreads = 1000;
-
-    /// <summary>完全讀不到的連線至少隔多久再試。</summary>
-    private static readonly TimeSpan SilentRetry = TimeSpan.FromSeconds(1);
 
     private readonly ConnectionLoops<IReadOnlyList<AddressRead>> loops =
         new(clock, (error, connectionId) => LogReadFailed(logger, error, connectionId));
     private readonly SampleLedger ledger = new();
-    private readonly DataWatch watch = new(clock);
+    private readonly ConnectionReader devices = new(modbus, bacnet, clock, logger);
+    private readonly SamplingStore store = new(scopes, clock, updates, progress);
+
 
     /// <summary>每個位址以目前設定最近一次的讀取。</summary>
     private readonly Dictionary<Guid, AddressRead> latest = [];
@@ -58,22 +43,17 @@ internal sealed partial class SamplingWorker(
     /// </summary>
     private HashSet<Guid> timed = [];
 
-    private readonly SilentStations silentStations = new();
-
     /// <summary>目前使用的設定，以及開始檢查設定的時間：早於此刻提交的變更都已包含。</summary>
     private SamplingPlan? plan;
     private DateTime planAsOf;
     private bool stopped;
 
     /// <summary>進行中的資料庫工作；一次只做一件，資料庫變慢時不影響讀取與判斷。</summary>
-    private Task<DatabaseWork>? working;
+    private Task<SamplingStore.DatabaseWork>? working;
     private DateTimeOffset nextTick = DateTimeOffset.MinValue;
     private bool checkDue;
     private bool saveBlocked;
 
-    /// <summary>一次資料庫工作的結果；AsOf 為開始檢查設定的時間，Loaded 為重讀的設定；沒有檢查或沒有變更時為 null。</summary>
-    private sealed record DatabaseWork(DateTime? AsOf, Loaded? Loaded);
-    private sealed record Loaded(SamplingPlan Plan, IReadOnlyDictionary<Guid, PointHistory> Histories, List<PointSample> Stored);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -177,7 +157,7 @@ internal sealed partial class SamplingWorker(
 
         if (working is null && (checkDue || (ledger.HasUnsaved && !saveBlocked)))
         {
-            working = WorkAsync(ledger.TakeUnsaved(), checkDue, plan is not null && !stopped, cancellationToken);
+            working = store.WorkAsync(ledger.TakeUnsaved(), checkDue, plan is not null && !stopped, cancellationToken);
             checkDue = false;
         }
     }
@@ -198,47 +178,7 @@ internal sealed partial class SamplingWorker(
             latest.Remove(stale);
         }
 
-        Dictionary<Guid, ConnectionLoops<IReadOnlyList<AddressRead>>.Job> jobs = [];
-        if (!stopped)
-        {
-            foreach (IGrouping<Guid, SamplingPlan.ModbusTarget> connection in settings.Modbus.Where(target => target.Enabled)
-                .GroupBy(target => target.Connection.Id))
-            {
-                SamplingPlan.ModbusTarget[] targets = [.. connection];
-                jobs[connection.Key] = new(token => ReadModbusAsync(settings, targets, token),
-                    reads => PauseAfter(reads, targets[0].Connection.RoundPauseMs));
-            }
-
-            AllowBlockedThreads(jobs.Count);
-            // 每台 BACnet/IP 設備各自讀取，沒有回應的設備不拖慢其他設備
-            foreach (IGrouping<Guid, SamplingPlan.BacnetTarget> device in settings.Bacnet.Where(target => target.Enabled)
-                .GroupBy(target => target.Device.DeviceId))
-            {
-                SamplingPlan.BacnetTarget[] targets = [.. device];
-                jobs[device.Key] = new(token => ReadBacnetAsync(settings, targets, token),
-                    reads => PauseAfter(reads, targets[0].Device.RoundPauseMs));
-            }
-        }
-
-        silentStations.Keep(jobs.Keys.ToHashSet());
-        loops.Run(jobs);
-    }
-
-    /// <summary>
-    /// Modbus 等待回應時會占住執行緒。執行緒集區預設只準備與處理器相同的數量，不足時每秒只增加一兩條，
-    /// 連線多時會互相等待，連警報與網頁也變慢；因此依連線數先放寬。
-    /// </summary>
-    private static void AllowBlockedThreads(int connections)
-    {
-        ThreadPool.GetMinThreads(out int workers, out int completions);
-        ThreadPool.SetMinThreads(Math.Max(workers, Environment.ProcessorCount + Math.Min(connections, MostBlockedThreads)), completions);
-    }
-
-    /// <summary>完全讀不到的連線不立即重試，避免離線設備占用線路。</summary>
-    private static TimeSpan PauseAfter(IReadOnlyList<AddressRead> reads, int pauseMs)
-    {
-        TimeSpan pause = TimeSpan.FromMilliseconds(pauseMs);
-        return pause < SilentRetry && reads.All(read => read.Failure is not null) ? SilentRetry : pause;
+        loops.Run(devices.JobsFor(settings, stopped));
     }
 
     /// <summary>更新模擬點位與由其換算的點位；停止採集時標示為停用。</summary>
@@ -381,52 +321,6 @@ internal sealed partial class SamplingWorker(
         waitingChanged = false;
     }
 
-    /// <summary>存入讀值並推送到畫面；check 為 true 時接著檢查設定，有變更就重讀。</summary>
-    private async Task<DatabaseWork> WorkAsync(SampleBatch batch, bool check, bool sampling, CancellationToken cancellationToken)
-    {
-        DateTime asOf = Now;
-        await using AsyncServiceScope scope = scopes.CreateAsyncScope();
-        ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
-        if (batch.Added.Count > 0)
-        {
-            try
-            {
-                await batch.SaveAsync(database, cancellationToken);
-            }
-            finally
-            {
-                // 存檔後才推送：部分頁面收到通知會重新查詢資料庫。存檔失敗時畫面仍要更新
-                await updates.PointSamplesChangedAsync(batch.Newest());
-            }
-        }
-
-        if (!check)
-        {
-            return new DatabaseWork(null, null);
-        }
-
-        if (sampling)
-        {
-            progress.Saved(asOf);
-        }
-
-        DataChanges changes = await watch.CheckAsync(database, cancellationToken);
-        if (!changes.Settings)
-        {
-            return new DatabaseWork(asOf, null);
-        }
-
-        if (changes.All)
-        {
-            await DataRevision.TrimAsync(database, cancellationToken);
-        }
-
-        SamplingPlan loaded = await SamplingPlan.LoadAsync(database, cancellationToken);
-        return new DatabaseWork(asOf, new Loaded(loaded,
-            await PointHistory.LoadAsync(database, loaded.Heartbeats.Keys, cancellationToken),
-            await LatestSamples.All(database).AsNoTracking().ToListAsync(cancellationToken)));
-    }
-
     /// <summary>套用已完成的資料庫工作；重讀了設定時回傳 true。</summary>
     private async Task<bool> FinishDatabaseWorkAsync(CancellationToken cancellationToken)
     {
@@ -438,7 +332,7 @@ internal sealed partial class SamplingWorker(
         working = null;
         try
         {
-            DatabaseWork work = await finished;
+            SamplingStore.DatabaseWork work = await finished;
             planAsOf = work.AsOf ?? planAsOf;
             if (work.Loaded is not { } loaded)
             {
@@ -457,7 +351,7 @@ internal sealed partial class SamplingWorker(
         {
             // 下一秒由資料庫重讀設定，並補存還沒存入的讀值
             ledger.RestoreUnsaved();
-            watch.Reset();
+            store.Reset();
             saveBlocked = true;
             LogSaveFailed(logger, error);
             return false;
@@ -481,8 +375,7 @@ internal sealed partial class SamplingWorker(
             ledger.RecordMeasurements(Now);
             if (ledger.HasUnsaved)
             {
-                await using AsyncServiceScope scope = scopes.CreateAsyncScope();
-                await ledger.TakeUnsaved().SaveAsync(scope.ServiceProvider.GetRequiredService<ScadaDbContext>(), CancellationToken.None);
+                await store.SaveAsync(ledger.TakeUnsaved());
             }
         }
         catch (Exception error)
@@ -497,38 +390,6 @@ internal sealed partial class SamplingWorker(
         settings.Addresses.TryGetValue(read.Target.PointId, out SamplingPlan.AddressTarget? own) && own.Enabled
         && (ReferenceEquals(own, read.Target) || own.Settings.Equals(read.Target.Settings));
 
-    /// <summary>讀取一條連線的位址，相鄰位址合併讀取。</summary>
-    private async Task<IReadOnlyList<AddressRead>> ReadModbusAsync(SamplingPlan settings, SamplingPlan.ModbusTarget[] targets,
-        CancellationToken cancellationToken)
-    {
-        IReadOnlyList<ModbusBatchReader.Result> results = await ModbusBatchReader.ReadAsync(modbus, targets[0].Connection,
-            [.. targets.Select(target => new ModbusBatchReader.Request(target.Point.PointId, target.Device, target.Point))],
-            silentStations, clock, (error, pointId) => LogModbusReadFailed(logger, error, pointId), cancellationToken);
-        return [.. results.Select(result => new AddressRead(settings.Addresses[result.PointId], result.Value,
-            result.Failure, result.ReadAt))];
-    }
-
-    /// <summary>讀取一台 BACnet/IP 設備的物件，多個物件合併讀取。</summary>
-    private async Task<IReadOnlyList<AddressRead>> ReadBacnetAsync(SamplingPlan settings, SamplingPlan.BacnetTarget[] targets,
-        CancellationToken cancellationToken)
-    {
-        IReadOnlyList<BacnetRead> reads = await bacnet.TryReadAsync(targets[0].Device,
-            [.. targets.Select(target => target.Point)], cancellationToken);
-        DateTime readAt = clock.GetUtcNow().UtcDateTime;
-        List<AddressRead> results = new(targets.Length);
-        foreach ((SamplingPlan.BacnetTarget target, BacnetRead read) in targets.Zip(reads))
-        {
-            if (read.Error is { } error)
-            {
-                LogBacnetReadFailed(logger, error, target.Point.PointId);
-            }
-
-            results.Add(new AddressRead(settings.Addresses[target.Point.PointId], read.Value, read.Failure, readAt));
-        }
-
-        return results;
-    }
-
     [LoggerMessage(Level = LogLevel.Error, Message = "Unable to process SCADA readings.")]
     private static partial void LogProcessingFailed(ILogger logger, Exception error);
 
@@ -538,9 +399,4 @@ internal sealed partial class SamplingWorker(
     [LoggerMessage(Level = LogLevel.Warning, Message = "Unable to save SCADA samples.")]
     private static partial void LogSaveFailed(ILogger logger, Exception error);
 
-    [LoggerMessage(Level = LogLevel.Debug, Message = "Unable to read Modbus point {PointId}.")]
-    private static partial void LogModbusReadFailed(ILogger logger, Exception error, Guid pointId);
-
-    [LoggerMessage(Level = LogLevel.Debug, Message = "Unable to read BACnet point {PointId}.")]
-    private static partial void LogBacnetReadFailed(ILogger logger, Exception error, Guid pointId);
 }
