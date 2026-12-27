@@ -1,4 +1,4 @@
-namespace Scada.Server.Modules.Licensing;
+namespace Scada.Server.Modules.Licensing.Tracking;
 
 /// <summary>
 /// 這次啟動已試用多久。只累計試用模式下的執行時間，有授權時不計；重新啟動才會重算。

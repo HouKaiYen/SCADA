@@ -2,7 +2,7 @@ using Scada.Server.Modules.Licensing.LicenseFiles;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 
-namespace Scada.Server.Modules.Licensing;
+namespace Scada.Server.Modules.Licensing.Tracking;
 
 /// <summary>保存目前採用的授權檔與隨身碟移除時間，拔除隨身碟後仍可繼續判斷。</summary>
 internal sealed class PostgresLicenseStore(ScadaDbContext database)

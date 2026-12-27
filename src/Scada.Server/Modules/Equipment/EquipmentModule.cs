@@ -24,6 +24,7 @@ internal static class EquipmentModule
         services.AddScoped<EquipmentPointValidator>();
         services.AddScoped<EquipmentPointService>();
         services.AddScoped<IAuditTargetNameSource, EquipmentAuditTargetNames>();
+        services.AddScoped<IAuditTargetNameSource, PointAuditTargetNames>();
         services.AddScoped<ISiteEquipmentSource, EquipmentSiteSource>();
     }
 }

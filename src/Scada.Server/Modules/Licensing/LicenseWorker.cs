@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Licensing.Tracking;
 using Scada.Server.Hosting;
 using Scada.Server.Modules.Licensing.LicenseFiles;
 using Scada.Server.Modules.Licensing.UsbDrives;

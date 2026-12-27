@@ -1,7 +1,8 @@
+using Scada.Server.Modules.Licensing.Tracking;
 using Scada.Server.Modules.Licensing;
 using Xunit;
 
-namespace Scada.Server.Tests.Licensing;
+namespace Scada.Server.Tests.Licensing.Tracking;
 
 // 規格 access-and-licensing：試用模式。
 public sealed class TrialClockTests
