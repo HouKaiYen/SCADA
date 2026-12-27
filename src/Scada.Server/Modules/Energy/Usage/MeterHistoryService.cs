@@ -1,5 +1,4 @@
 using Scada.Server.Hosting;
-using Scada.Server.Modules.Energy.Tariffs;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 
@@ -16,7 +15,7 @@ internal sealed record MeterHistorySeries(string Measure, string Unit, MeterHist
 
 internal sealed record MeterHistoryView(DateTime From, DateTime To, int Step, MeterHistorySeries[] Series);
 
-internal sealed class MeterHistoryService(ScadaDbContext database, MeterSampleStore samples, TariffBilling billing,
+internal sealed class MeterHistoryService(ScadaDbContext database, MeterSampleStore samples, MeterSubjects meterSubjects,
     IConfiguration configuration, TimeProvider clock)
 {
     private const int MaximumBuckets = 2000;
@@ -31,7 +30,7 @@ internal sealed class MeterHistoryService(ScadaDbContext database, MeterSampleSt
             : (await MeterDirectory.ReadAsync(database, token)).SingleOrDefault(item => item.EquipmentId == id)?.Kind;
         MeterSubject? subject = kind is null
             ? null
-            : (await billing.SubjectsAsync(kind, token)).SingleOrDefault(item => item.Id == id && item.Virtual == virtualMeter);
+            : (await meterSubjects.ListAsync(kind, token)).SingleOrDefault(item => item.Id == id && item.Virtual == virtualMeter);
         if (subject is null)
         {
             return OperationResult.Missing;
