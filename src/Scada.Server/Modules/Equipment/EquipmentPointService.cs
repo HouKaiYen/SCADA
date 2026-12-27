@@ -42,7 +42,7 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         Evaluation evaluation = await validator.EvaluateAsync(equipmentId, input, token);
         if (evaluation.Problems.Count > 0)
         {
-            return OperationResult.Rejected(EquipmentPointProblems.ToFailure(evaluation.Problems, input.Points!));
+            return OperationResult.Rejected(EquipmentPointValidator.ToFailure(evaluation.Problems, input.Points!));
         }
 
         await SaveAsync(item, input, evaluation, token);

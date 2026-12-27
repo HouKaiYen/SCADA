@@ -16,7 +16,6 @@ internal static class EquipmentModule
         services.AddScoped<EquipmentContentReader>();
         services.AddScoped<EquipmentPlacementService>();
         services.AddScoped<EquipmentReader>();
-        services.AddScoped<EquipmentValidator>();
         services.AddScoped<EquipmentService>();
         services.AddScoped<EquipmentPointReader>();
         services.AddScoped<EquipmentPointValidator>();
