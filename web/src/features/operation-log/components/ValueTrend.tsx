@@ -16,7 +16,7 @@ import {
   valueText,
 } from '../model/value-trend';
 import { ValuePointFields, type PointFieldsProps } from './ValuePointFields';
-import { useFillHeight } from './use-fill-height';
+import { useFillHeight } from '../hooks/use-fill-height';
 import './value-trend.css';
 
 /** 單一點位的日、月、年趨勢曲線：左邊選、右邊看。 */

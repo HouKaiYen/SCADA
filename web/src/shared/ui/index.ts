@@ -1,6 +1,7 @@
 export { AlarmLevelBadge } from './AlarmLevelBadge';
 export { ConfirmDialog, confirmAction, confirmDiscard } from './ConfirmDialog';
 export { CloseButton } from './CloseButton';
+export { ListedCount, LoadEarlierButton } from './PagedList';
 export {
   ConflictNotice,
   FormErrors,
