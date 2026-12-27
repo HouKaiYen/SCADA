@@ -93,3 +93,22 @@ export function withDisplay(
     live,
   );
 }
+
+/** 設備識別碼對應卡片自選的顯示項目 */
+export type CardDisplays = Readonly<Record<string, readonly MeterItemKey[]>>;
+
+/** 把卡片自選的顯示項目寫回設備資料，其他內容不變。 */
+export const withDisplays = (
+  data: EquipmentData,
+  displays: CardDisplays,
+): EquipmentData => ({
+  ...data,
+  equipment: data.equipment.map((item) =>
+    displays[item.id]
+      ? {
+          ...item,
+          meter: { ...meterSettings(item, data), display: displays[item.id] },
+        }
+      : item,
+  ),
+});

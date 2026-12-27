@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { MemoryRouter } from 'react-router';
@@ -160,6 +166,121 @@ it('用箭頭或拖曳調整卡片順序並儲存', async () => {
   fireEvent.click(save());
   expect(await screen.findByText('已儲存。')).toBeTruthy();
   expect(orders).toEqual([{ revision: 0, equipmentIds: ['w2', 'w'] }]);
+});
+
+it('他人先儲存順序時改顯示最新順序，再按儲存不會蓋掉', async () => {
+  const orders: { revision: number; equipmentIds: string[] }[] = [];
+  let stored = { revision: 0, equipmentIds: ['w', 'w2'] };
+  server.use(
+    http.get('*/api/equipment', () =>
+      HttpResponse.json([
+        { ...meter, revision: 1 },
+        { ...meter, id: 'w2', name: '支線水表', revision: 1 },
+      ]),
+    ),
+    http.get('*/api/meters', () =>
+      HttpResponse.json(
+        ['w', 'w2'].map((equipmentId) => ({
+          equipmentId,
+          revision: 1,
+          kind: 'water',
+          moduleId: null,
+          items: ['flow'],
+          display: null,
+          points: [],
+        })),
+      ),
+    ),
+    http.get('*/api/meter-card-orders/water', () => HttpResponse.json(stored)),
+    http.put('*/api/meter-card-orders/water', async ({ request }) => {
+      const body = (await request.json()) as (typeof orders)[number];
+      if (body.revision !== stored.revision)
+        return HttpResponse.json(
+          { code: 'revisionConflict', message: '已被其他人更新' },
+          { status: 409 },
+        );
+      orders.push(body);
+      return HttpResponse.json(body);
+    }),
+  );
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+  });
+  client.setQueryData(sessionQuery.queryKey, {
+    username: 'engineer',
+    canEngineer: true,
+  } as never);
+  await client.fetchQuery(equipmentQuery);
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <EnergyEditor kind="water" />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  const names = () =>
+    screen
+      .getAllByRole('button', { name: /往前移$/ })
+      .map((button) => button.getAttribute('aria-label'));
+  fireEvent.click(
+    await screen.findByRole('button', { name: '支線水表往前移' }),
+  );
+  // 另一人先儲存（順序與畫面上一次讀到的相同，但修訂號已更新）
+  stored = { revision: 1, equipmentIds: ['w', 'w2'] };
+  fireEvent.click(screen.getByRole('button', { name: '儲存' }));
+
+  expect((await screen.findByRole('alert')).textContent).toMatch(/其他人/);
+  expect(names()).toEqual(['總水表往前移', '支線水表往前移']);
+  expect(
+    screen.getByRole<HTMLButtonElement>('button', { name: '儲存' }).disabled,
+  ).toBe(true);
+  expect(orders).toEqual([]);
+});
+
+it('儲存顯示項目時立即送出，且以伺服器最新的設備資料為準', async () => {
+  const sent: string[] = [];
+  let name = '總水表';
+  server.use(
+    http.get('*/api/equipment', () =>
+      HttpResponse.json([
+        { ...meter, name, revision: name === '總水表' ? 1 : 2 },
+      ]),
+    ),
+    http.put('*/api/meter-card-orders/water', async ({ request }) =>
+      HttpResponse.json({ ...((await request.json()) as object), revision: 1 }),
+    ),
+    http.put('*/api/equipment/:id', () => {
+      sent.push('equipment');
+      return HttpResponse.json({});
+    }),
+    http.put('*/api/meters/:id', async ({ request }) => {
+      sent.push('meter');
+      return HttpResponse.json(await request.json());
+    }),
+  );
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+  });
+  client.setQueryData(sessionQuery.queryKey, {
+    username: 'engineer',
+    canEngineer: true,
+  } as never);
+  await client.fetchQuery(equipmentQuery);
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <EnergyEditor kind="water" />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  fireEvent.click((await screen.findAllByRole('checkbox'))[0]);
+  // 開著畫面時，另一人把設備改名
+  name = '改名後的水表';
+  await client.refetchQueries({ queryKey: equipmentQuery.queryKey });
+  fireEvent.click(screen.getByRole('button', { name: '儲存' }));
+
+  await waitFor(() => expect(sent).toContain('meter'));
+  expect(sent).not.toContain('equipment');
 });
 
 it('電表的虛擬電表與需量卸載各自一頁；有未儲存的變更時先詢問', async () => {

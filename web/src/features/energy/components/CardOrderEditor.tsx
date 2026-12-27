@@ -1,17 +1,15 @@
 import { PageSave } from '@/shared/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { saveFailure } from '@/shared/api';
-import { moveTo } from '@/shared/lib';
+import { moveTo, useRevisionDraft } from '@/shared/lib';
 import {
-  type MeterItemKey,
   type MeterKind,
+  flushStagedSync,
   liveReadings,
   loadEquipmentData,
   saveEquipmentData,
   displayedItems,
   meterKindNames,
-  meterSettings,
   siteInfo,
 } from '@/features/equipment';
 import { saveCardOrder, type EnergySettings } from '../api/energy-store';
@@ -21,7 +19,19 @@ import { useDirtyReport } from '../hooks/use-dirty-report';
 import { MeterDisplayPicker } from './MeterDisplayPicker';
 import { MeterHistoryDialog } from './MeterHistoryDialog';
 import { EnergyMeterCard } from './EnergyMeterCard';
-import { meterCards, withDisplay, type MeterCard } from '../model/meters';
+import {
+  meterCards,
+  withDisplay,
+  withDisplays,
+  type CardDisplays,
+  type MeterCard,
+} from '../model/meters';
+
+type CardDraft = {
+  readonly equipmentIds: readonly string[];
+  /** 各卡片自選的顯示項目；只影響畫面，不動點位 */
+  readonly displays: CardDisplays;
+};
 
 /** 工程區的卡片分頁：調整順序與每張卡片的顯示項目。 */
 export function CardOrderEditor({
@@ -37,60 +47,37 @@ export function CardOrderEditor({
   onDirtyChange: (dirty: boolean) => void;
 }) {
   const order = settings.orders[kind];
-  const [data] = useState(loadEquipmentData);
-  const [cards, setCards] = useState(() =>
-    orderCards(meterCards(data, liveReadings, kind), order.equipmentIds),
+  const [data, setData] = useState(loadEquipmentData);
+  const form = useRevisionDraft<CardDraft>({
+    saved: { equipmentIds: order.equipmentIds, displays: {} },
+    save: async ({ equipmentIds, displays }) => {
+      await saveCardOrder(kind, { revision: order.revision, equipmentIds });
+      if (Object.keys(displays).length === 0) return;
+      // 以目前的設備資料為準，開著畫面時別人改過的設備不會被改回去
+      const next = withDisplays(loadEquipmentData(), displays);
+      saveEquipmentData(next);
+      flushStagedSync();
+      setData(next);
+    },
+    reload: onReload,
+    savedNotice: '已儲存。',
+  });
+  const { displays } = form.current;
+  const cards = orderCards(
+    meterCards(data, liveReadings, kind),
+    form.current.equipmentIds,
   );
-  // 各卡片自選的顯示項目（尚未儲存的變更）；只影響畫面，不動點位
-  const [displays, setDisplays] = useState<
-    Readonly<Record<string, readonly MeterItemKey[]>>
-  >({});
   const [site] = useState(siteInfo);
   const [history, setHistory] = useState<MeterCard>();
-  const [dirty, setDirty] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [problem, setProblem] = useState('');
   const ids = cards.map(({ equipment }) => equipment.id);
-  useDirtyReport(dirty, onDirtyChange);
+  useDirtyReport(form.edited, onDirtyChange);
 
   function move(id: string, index: number) {
     if (ids.indexOf(id) === index) return;
-    setCards(orderCards(cards, moveTo(ids, id, index)));
-    setDirty(true);
-    setSaved(false);
+    form.change({ displays, equipmentIds: moveTo(ids, id, index) });
   }
 
   const { drag, start, over, finish } = useCardDrag(ids, move);
-
-  async function save() {
-    setProblem('');
-    try {
-      await saveCardOrder(kind, {
-        revision: order.revision,
-        equipmentIds: ids,
-      });
-      if (Object.keys(displays).length)
-        saveEquipmentData({
-          ...data,
-          equipment: data.equipment.map((item) =>
-            displays[item.id]
-              ? {
-                  ...item,
-                  meter: {
-                    ...meterSettings(item, data),
-                    display: displays[item.id],
-                  },
-                }
-              : item,
-          ),
-        });
-      setDirty(false);
-      setSaved(true);
-    } catch (error) {
-      setProblem(saveFailure(error));
-    }
-    await onReload();
-  }
 
   return (
     <>
@@ -98,7 +85,7 @@ export function CardOrderEditor({
         className="energy energy--dense"
         onSubmit={(event) => {
           event.preventDefault();
-          void save();
+          void form.submit();
         }}
       >
         {cards.length === 0 ? (
@@ -110,9 +97,10 @@ export function CardOrderEditor({
                 拖曳卡片到另一張卡片上，即可移到該位置；也可用箭頭按鈕調整。監控區依此順序顯示。
               </p>
               <PageSave
-                dirty={dirty}
-                status={saved ? '已儲存。' : ''}
-                error={problem}
+                dirty={form.edited}
+                saving={form.saving}
+                status={form.notice}
+                error={form.problem}
               />
             </div>
             <ul
@@ -174,11 +162,12 @@ export function CardOrderEditor({
                     <MeterDisplayPicker
                       kind={kind}
                       shown={shown}
-                      onChange={(next) => {
-                        setDisplays({ ...displays, [id]: next });
-                        setDirty(true);
-                        setSaved(false);
-                      }}
+                      onChange={(next) =>
+                        form.change({
+                          equipmentIds: ids,
+                          displays: { ...displays, [id]: next },
+                        })
+                      }
                     />
                     <EnergyMeterCard
                       card={card}

@@ -156,3 +156,4 @@ export {
   type Simulation,
   simValue,
 } from './model/simulation';
+export { flushStagedSync } from './api/equipment-sync';
