@@ -9,7 +9,7 @@ import { createNodeId } from '../model/rule';
 import {
   connect,
   connectProblem,
-  inputAt,
+  defaultInputPort,
   nodeById,
   nodeHeight,
   type InputPort,
@@ -147,16 +147,7 @@ export function useCanvasDrag({
       '[data-port]',
     );
     const inPort = (hit?.dataset.port as InputPort | undefined) ?? undefined;
-    // 比較節點沒有指定接點時：a 空著接 a，否則 b 空著接 b，都有則取代 a
-    const target = nodeById(graph, to);
-    const wanted: InputPort =
-      inPort ??
-      (target?.config.kind === 'compare' &&
-      inputAt(graph, to, 'a') &&
-      !inputAt(graph, to, 'b') &&
-      target.config.op !== 'between'
-        ? 'b'
-        : 'a');
+    const wanted: InputPort = inPort ?? defaultInputPort(graph, to);
     const problem = connectProblem(graph, drag.from, to, wanted);
     if (problem) setMessage(`無法連接：${problem}`);
     else {
