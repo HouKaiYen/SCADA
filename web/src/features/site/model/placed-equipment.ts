@@ -7,6 +7,13 @@ export type PlacedEquipment = {
   readonly pageId: string;
 };
 
+/** 「設備使用中」清單的一列。 */
+export type DisplacedRow = Displaced & {
+  /** 子系統與頁面，例如「空調／B1」 */
+  readonly place: string;
+  readonly href: string;
+};
+
 export type Placement = {
   readonly enabled: Readonly<Record<string, boolean>>;
   readonly subsystemPages: SubsystemPages;
