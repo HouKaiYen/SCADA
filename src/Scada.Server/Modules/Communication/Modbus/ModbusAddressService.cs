@@ -11,10 +11,6 @@ internal sealed class ModbusAddressService(ScadaDbContext database)
 {
     internal sealed record AddressView(Guid Id, Guid ModuleId, string Area, int Offset, string Ref, string Note, bool Enabled);
 
-    private const int MaxBatch = 500;
-
-    private const int MaxNoteLength = 200;
-
     public async Task<OperationResult> AddressesAsync(Guid moduleId, CancellationToken token)
     {
         if (!await database.Set<ModbusDevice>().AnyAsync(item => item.DeviceId == moduleId, token))
@@ -52,70 +48,9 @@ internal sealed class ModbusAddressService(ScadaDbContext database)
         }
 
         ValidationFailure failure = new();
-        List<(string Area, int Offset, string Note, Guid? Id)> wanted = [];
-        List<object> errors = [];
-        if (input.Rows is { } rows)
-        {
-            if (rows.Length is 0 or > MaxBatch)
-            {
-                failure.Add("rows", $"單次最多 {MaxBatch} 個位址");
-            }
-
-            for (int index = 0; index < rows.Length && !failure.HasErrors; index++)
-            {
-                string cell = rows[index]?.Address?.Trim() ?? "";
-                if (ModbusReference.Parse(cell) is not { } parsed)
-                {
-                    if (index != 0)
-                    {
-                        errors.Add(new { line = index + 1, message = $"位址「{cell}」不正確" });
-                    }
-
-                    continue;
-                }
-
-                wanted.Add((parsed.Area, parsed.Offset, Clean(rows[index].Note), rows[index].Id));
-            }
-        }
-        else
-        {
-            string note = Clean(input.Note);
-            if (ModbusReference.Parse(input.From?.Trim() ?? "") is not { } start)
-            {
-                failure.Add("from", "位址須為 00001、10001、30001、40001 這類格式");
-            }
-            else if (ModbusReference.Parse(string.IsNullOrWhiteSpace(input.To) ? input.From!.Trim() : input.To.Trim()) is not { } end)
-            {
-                failure.Add("to", "位址須為 00001、10001、30001、40001 這類格式");
-            }
-            else if (start.Area != end.Area)
-            {
-                failure.Add("to", "起訖位址須在同一區段（首碼相同）");
-            }
-            else if (end.Offset < start.Offset)
-            {
-                failure.Add("to", "結束位址不可小於起始位址");
-            }
-            else if (end.Offset - start.Offset + 1 > MaxBatch)
-            {
-                failure.Add("to", $"單次最多 {MaxBatch} 個位址");
-            }
-            else
-            {
-                int count = end.Offset - start.Offset + 1;
-                wanted.AddRange(Enumerable.Range(start.Offset, count)
-                    .Select(offset => (start.Area, offset, count == 1 ? note : "", (Guid?)null)));
-            }
-        }
-
+        (List<ModbusAddressRules.Wanted> wanted, List<object> errors) = ModbusAddressRules.Read(input, failure);
         if (failure.HasErrors)
         {
-            return OperationResult.Rejected(failure);
-        }
-
-        if (wanted.Any(item => item.Note.Length > MaxNoteLength))
-        {
-            failure.Add("note", $"備註不可超過 {MaxNoteLength} 字");
             return OperationResult.Rejected(failure);
         }
 
@@ -158,11 +93,10 @@ internal sealed class ModbusAddressService(ScadaDbContext database)
             return OperationResult.Missing;
         }
 
-        string note = Clean(input.Note);
-        if (note.Length > MaxNoteLength)
+        ValidationFailure failure = new();
+        string note = ModbusAddressRules.ReadNote(input.Note, failure);
+        if (failure.HasErrors)
         {
-            ValidationFailure failure = new();
-            failure.Add("note", $"備註不可超過 {MaxNoteLength} 字");
             return OperationResult.Rejected(failure);
         }
 
@@ -205,6 +139,4 @@ internal sealed class ModbusAddressService(ScadaDbContext database)
         await database.Set<ModbusPoint>().Where(item => pointIds.Contains(item.PointId)).ExecuteDeleteAsync(token);
         await database.Set<Point>().Where(item => pointIds.Contains(item.Id)).ExecuteDeleteAsync(token);
     }
-
-    private static string Clean(string? note) => note?.Trim() ?? "";
 }
