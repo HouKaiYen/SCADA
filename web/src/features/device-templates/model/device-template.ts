@@ -15,7 +15,7 @@ import {
 } from '@/features/communication';
 import {
   bacnetDecode,
-  defaultEquipmentIcon,
+  equipmentIconFor,
   defaultNumber,
   newPoint,
   pointsOnAddress,
@@ -540,10 +540,7 @@ export function applyDeviceImport(
         name: item.name,
         subsystemId: template.subsystemId,
         pageId: plan.pageId,
-        icon:
-          template.meterKind === 'water'
-            ? 'waterMeter'
-            : defaultEquipmentIcon(template.subsystemId),
+        icon: equipmentIconFor(template.subsystemId, template.meterKind),
         ...(template.subsystemId === energySubsystem && {
           meter: { kind: template.meterKind ?? 'electric', moduleId: module },
         }),

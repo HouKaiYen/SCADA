@@ -4,6 +4,7 @@ import {
   EquipmentPagesField,
   type Equipment,
   type EquipmentData,
+  updatedEquipmentData,
 } from '@/features/equipment';
 import type { useBoardPlacement } from '@/features/point-board';
 import { pointLinks } from '../point-links';
@@ -11,7 +12,6 @@ import { EquipmentDisplayFields } from './EquipmentDisplayFields';
 import { EquipmentHeadFields } from './EquipmentHeadFields';
 import { EquipmentLivePreview } from './EquipmentLivePreview';
 import { EquipmentPointsSection } from './EquipmentPointsSection';
-import { updatedEquipmentData } from './equipment-update';
 import type { EquipmentSelection } from './use-equipment-selection';
 import type { usePointBinding } from './use-point-binding';
 
