@@ -11,9 +11,6 @@ internal static class SiteModule
     {
         services.AddScoped<ISiteViewingScope, SiteAccessScope>();
         services.AddScoped<SiteConfigurationService>();
-        services.AddScoped<SiteConfigurationReader>();
-        services.AddScoped<SiteChangeImpactReader>();
-        services.AddScoped<SiteConfigurationStore>();
         services.AddScoped<SitePlanService>();
         services.AddScoped<PublicViewService>();
     }

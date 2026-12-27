@@ -1,4 +1,5 @@
 using Scada.Server.Modules.Equipment;
+using Scada.Server.Modules.Graphics.Layouts;
 using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.Graphics;

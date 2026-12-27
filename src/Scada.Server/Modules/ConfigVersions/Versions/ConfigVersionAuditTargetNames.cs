@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Audit;
 
-namespace Scada.Server.Modules.ConfigVersions;
+namespace Scada.Server.Modules.ConfigVersions.Versions;
 
 /// <summary>提供稽核紀錄的工程設定存檔名稱。</summary>
 internal sealed class ConfigVersionAuditTargetNames(ScadaDbContext database) : IAuditTargetNameSource

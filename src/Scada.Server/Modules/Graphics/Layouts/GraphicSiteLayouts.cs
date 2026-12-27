@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Site;
 
-namespace Scada.Server.Modules.Graphics;
+namespace Scada.Server.Modules.Graphics.Layouts;
 
 /// <summary>圖控版面跟著子系統使用的頁面。</summary>
 internal sealed class GraphicSiteLayouts(ScadaDbContext database) : ISiteLayoutSource

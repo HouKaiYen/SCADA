@@ -4,10 +4,14 @@ using Scada.Server.Modules.Licensing.LicenseFiles;
 using Scada.Server.Modules.Licensing.UsbDrives;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Scada.Server.Database;
 
 namespace Scada.Server.Modules.Licensing;
 
-/// <summary>定期讀取插著的隨身碟與授權檔，維持目前的授權狀態。</summary>
+/// <summary>
+/// 定期讀取插著的隨身碟與授權檔，維持目前的授權狀態。
+/// 保存目前採用的授權檔與隨身碟移除時間，拔除隨身碟後仍可繼續判斷。
+/// </summary>
 internal sealed partial class LicenseWorker(IServiceScopeFactory scopes, IUsbDrives drives, LicenseVerifier verifier,
     IConfiguration configuration, TimeProvider clock, ILogger<LicenseWorker> logger) : BackgroundService, IRunPermit
 {
@@ -93,7 +97,7 @@ internal sealed partial class LicenseWorker(IServiceScopeFactory scopes, IUsbDri
     private async Task<LicenseState> RefreshCoreAsync(Candidate? imported, CancellationToken token)
     {
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
-        PostgresLicenseStore store = scope.ServiceProvider.GetRequiredService<PostgresLicenseStore>();
+        ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
         IReadOnlyList<UsbDrive> connected = drives.Connected();
         DateTimeOffset now = clock.GetUtcNow();
         TimeSpan elapsed = lastRefresh is { } last ? clock.GetElapsedTime(last) : TimeSpan.Zero;
@@ -101,7 +105,7 @@ internal sealed partial class LicenseWorker(IServiceScopeFactory scopes, IUsbDri
         Trial = Trial.Advance(Current.IsTrial, elapsed);
         lastRefresh = clock.GetTimestamp();
 
-        (LicenseDocument Document, LicenseTrack Track)? stored = await store.ReadAsync(token);
+        (LicenseDocument Document, LicenseTrack Track)? stored = await ReadStoredAsync(database, token);
         Candidate? current = stored is { } item && verifier.Verify(item.Document) is { } grant
             ? new(item.Document, grant) : null;
         List<Candidate> found = [.. drives.LicenseFiles().Select(Read).OfType<Candidate>()];
@@ -128,7 +132,7 @@ internal sealed partial class LicenseWorker(IServiceScopeFactory scopes, IUsbDri
 
         if (current is not null)
         {
-            await store.SaveAsync(current.Document, track!, token);
+            await SaveStoredAsync(database, current.Document, track!, token);
         }
 
         int used = await scope.ServiceProvider.GetRequiredService<PointQuota>().UsedAsync(token);
@@ -136,6 +140,30 @@ internal sealed partial class LicenseWorker(IServiceScopeFactory scopes, IUsbDri
         bool active = current is not null && track!.GraceLeft > TimeSpan.Zero;
         return Current = new(active ? current!.Grant : null, present, active ? track!.GraceLeft : TimeSpan.Zero,
             active && track!.IsExpired(current!.Grant, zone), !present && found.Count > 0, connected, used);
+    }
+
+    private static async Task<(LicenseDocument Document, LicenseTrack Track)?> ReadStoredAsync(ScadaDbContext database,
+        CancellationToken token)
+    {
+        StoredLicense? stored = await database.Set<StoredLicense>().AsNoTracking().SingleOrDefaultAsync(token);
+        return stored is null ? null : (new(stored.Payload, stored.Signature),
+            new(stored.LastPresentAt, TimeSpan.FromSeconds(stored.MissingSeconds), stored.LatestAt));
+    }
+
+    private static Task<int> SaveStoredAsync(ScadaDbContext database, LicenseDocument document, LicenseTrack track,
+        CancellationToken token)
+    {
+        DateTimeOffset seen = track.LastPresentAt.ToUniversalTime();
+        DateTimeOffset latest = track.LatestAt.ToUniversalTime();
+        // 秒數只增不減地取整，避免每次更新都少算
+        int missing = (int)Math.Min(Math.Ceiling(track.Missing.TotalSeconds), int.MaxValue);
+        return database.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO scada_offline_license (payload, signature, last_present_at, missing_seconds, latest_at)
+            VALUES ({document.Payload}, {document.Signature}, {seen}, {missing}, {latest})
+            ON CONFLICT (singleton) DO UPDATE SET payload = excluded.payload, signature = excluded.signature,
+                last_present_at = excluded.last_present_at, missing_seconds = excluded.missing_seconds,
+                latest_at = excluded.latest_at
+            """, token);
     }
 
     private static TimeSpan? TrialLimit(IConfiguration configuration)

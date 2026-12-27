@@ -10,7 +10,6 @@ internal static class LicensingModule
     {
         AddDrives(services, configuration);
         services.AddSingleton<LicenseVerifier>();
-        services.AddScoped<PostgresLicenseStore>();
         services.AddScoped<PointQuota>();
         services.AddSingleton<LicenseWorker>();
         services.AddSingleton<IRunPermit>(provider => provider.GetRequiredService<LicenseWorker>());

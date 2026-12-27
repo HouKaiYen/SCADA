@@ -25,7 +25,7 @@ public sealed class AllowViewingTests
         "AlarmsController.EventAsync",
         "AlarmsController.ListAsync",
         "CameraController.ListAsync",
-        "CameraStreamController.PlayAsync",
+        "CameraController.PlayAsync",
         "CommunicationStatusController.ListAsync",
         "ControlConflictController.ListAsync",
         "ControlGroupController.GetAsync",

@@ -10,7 +10,7 @@ public sealed class ModbusAddressRulesTests
     public void RowsSkipHeaderAndReportOtherBadLines()
     {
         ValidationFailure failure = new();
-        (List<ModbusAddressRules.Wanted>? addresses, List<object>? errors) = ModbusAddressRules.Read(
+        (List<ModbusAddressService.Wanted>? addresses, List<object>? errors) = ModbusAddressService.ReadInput(
             new(null, null, null, [new("位址", null), new(" 40001 ", " 電壓 "), new("abc", null)]), failure);
 
         Assert.False(failure.HasErrors);
@@ -22,7 +22,7 @@ public sealed class ModbusAddressRulesTests
     public void RangeExpandsWithoutNoteWhenMoreThanOne()
     {
         ValidationFailure failure = new();
-        (List<ModbusAddressRules.Wanted>? addresses, _) = ModbusAddressRules.Read(new("40001", "40003", "電壓", null), failure);
+        (List<ModbusAddressService.Wanted>? addresses, _) = ModbusAddressService.ReadInput(new("40001", "40003", "電壓", null), failure);
 
         Assert.False(failure.HasErrors);
         Assert.Equal([0, 1, 2], addresses.Select(item => item.Offset));
@@ -37,7 +37,7 @@ public sealed class ModbusAddressRulesTests
     public void BadRangeIsRejected(string from, string? to)
     {
         ValidationFailure failure = new();
-        ModbusAddressRules.Read(new(from, to, null, null), failure);
+        ModbusAddressService.ReadInput(new(from, to, null, null), failure);
 
         Assert.True(failure.HasErrors);
     }
@@ -46,7 +46,7 @@ public sealed class ModbusAddressRulesTests
     public void NoteOverTwoHundredCharactersIsRejected()
     {
         ValidationFailure failure = new();
-        ModbusAddressRules.Read(new("40001", null, new string('a', 201), null), failure);
+        ModbusAddressService.ReadInput(new("40001", null, new string('a', 201), null), failure);
 
         Assert.True(failure.HasErrors);
     }

@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Api;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Audit;
+using Scada.Server.Modules.ConfigVersions.ProjectFiles;
+using Scada.Server.Modules.ConfigVersions.Versions;
 
 namespace Scada.Server.Modules.ConfigVersions;
 
@@ -10,7 +12,7 @@ namespace Scada.Server.Modules.ConfigVersions;
 [Controller]
 [Route("api/config")]
 [Authorize(Policy = AccountsModule.Import)]
-internal sealed class ConfigVersionController(ConfigVersionService versions, ProjectImportService imports,
+internal sealed class ConfigVersionController(ConfigVersionService versions,
     ProjectFile projects) : ControllerBase
 {
     [HttpGet("versions")]
@@ -69,7 +71,7 @@ internal sealed class ConfigVersionController(ConfigVersionService versions, Pro
         [FromForm] bool withoutPasswords, CancellationToken token)
     {
         await using Stream? stream = file?.OpenReadStream();
-        return await imports.ImportAsync(new(stream, password, withoutPasswords), User.Identity!.Name!, RecordTarget, token).ToHttpAsync();
+        return await versions.ImportAsync(new(stream, password, withoutPasswords), User.Identity!.Name!, RecordTarget, token).ToHttpAsync();
     }
 
     /// <summary>整份退回到指定的版本；成功時回傳退回前自動儲存的版本。</summary>

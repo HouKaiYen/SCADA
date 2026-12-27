@@ -1,3 +1,4 @@
+using Scada.Server.Modules.ConfigVersions.Snapshots;
 using System.Globalization;
 using System.IO.Compression;
 using System.Security.Cryptography;
@@ -6,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Site;
 
-namespace Scada.Server.Modules.ConfigVersions;
+namespace Scada.Server.Modules.ConfigVersions.ProjectFiles;
 
 /// <summary>
 /// 專案檔：把一個設定版本連同平面圖存成 ZIP，供另一台主機匯入成版本後退回。內容只在記憶體中檢查，不解壓到磁碟；

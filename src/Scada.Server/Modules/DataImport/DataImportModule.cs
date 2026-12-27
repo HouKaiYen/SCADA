@@ -10,12 +10,7 @@ internal static class DataImportModule
         services.AddScoped<DeviceImportService>();
         services.AddScoped<ImportStaging>();
         services.AddScoped<DeviceImportProtocols>();
-        services.AddScoped<DeviceImports>();
-        services.AddScoped<PointTableExportReader>();
         services.AddScoped<PointTableBatchService>();
-        services.AddScoped<PointTableAddressService>();
-        services.AddScoped<PointTablePublishService>();
         services.AddScoped<PointTableService>();
-        services.AddScoped<PointTableImports>();
     }
 }

@@ -5,6 +5,7 @@ using Scada.Server.Modules;
 using Scada.Server.Modules.Cameras;
 using Scada.Server.Modules.ConfigVersions;
 using Scada.Server.Modules.Site;
+using Scada.Server.Modules.Site.Configuration;
 using Scada.Server.Tests.Equipment;
 
 namespace Scada.Server.Tests.Site;

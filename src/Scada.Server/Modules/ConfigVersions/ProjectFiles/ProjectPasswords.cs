@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Scada.Server.Modules.Cameras;
 
-namespace Scada.Server.Modules.ConfigVersions;
+namespace Scada.Server.Modules.ConfigVersions.ProjectFiles;
 
 /// <summary>
 /// 攝影機密碼在兩種保護之間轉換：版本內以本機金鑰加密，專案檔內以使用者設定的專案檔密碼加密。
