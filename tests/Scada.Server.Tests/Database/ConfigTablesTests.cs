@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Scada.Server.Database;
 using Scada.Server.Modules.ConfigVersions;
+using Scada.Server.Modules.ConfigVersions.Snapshots;
 
 namespace Scada.Server.Tests.Database;
 

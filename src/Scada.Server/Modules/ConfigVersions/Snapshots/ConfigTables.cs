@@ -1,4 +1,4 @@
-namespace Scada.Server.Modules.ConfigVersions;
+namespace Scada.Server.Modules.ConfigVersions.Snapshots;
 
 /// <summary>
 /// 版本範圍：哪些資料表是工程設定。新增資料表時須歸入其中一類，單元測試會檢查沒有遺漏。

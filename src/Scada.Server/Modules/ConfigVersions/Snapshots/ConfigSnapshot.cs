@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
 
-namespace Scada.Server.Modules.ConfigVersions;
+namespace Scada.Server.Modules.ConfigVersions.Snapshots;
 
 /// <summary>
 /// 在資料庫內匯出與整份取代工程設定。資料表的欄位、主鍵、外鍵都取自資料庫目錄，新增欄位不需要修改這裡。
