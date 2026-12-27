@@ -122,6 +122,7 @@ it('原費率網址轉到工程區能源管理，頁首不另列費率', async (
     ...[
       'acquisition/connections',
       'acquisition/bacnet-devices',
+      'acquisition/addresses',
       'equipment',
       'equipment/points',
       'meters',
