@@ -1,3 +1,5 @@
+using Scada.Server.Modules.Licensing.LicenseFiles;
+using Scada.Server.Modules.Licensing.UsbDrives;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Modules.EquipmentControl.Schedules;

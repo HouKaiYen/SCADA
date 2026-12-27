@@ -6,7 +6,7 @@ using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Accounts.Visitors;
 using Scada.Server.Modules.Site;
 
-namespace Scada.Server.Modules.Screens;
+namespace Scada.Server.Modules.Screens.Resolvers;
 
 /// <summary>子系統頁面 <c>page:{子系統代碼}:{頁面識別碼}</c>：該頁上出現的設備點位，含另外放置與點位總表的格子。</summary>
 internal sealed partial class PageScreenResolver(ScadaDbContext database, PageContentReader contents, RoleAccess access) : IContentScreenResolver

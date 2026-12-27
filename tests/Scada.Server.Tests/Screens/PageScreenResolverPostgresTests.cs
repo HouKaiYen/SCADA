@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Screens.Resolvers;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Tests.Database;
 using Scada.Server.Database;

@@ -1,3 +1,5 @@
+using Scada.Server.Modules.Licensing.LicenseFiles;
+
 namespace Scada.Server.Modules.Licensing;
 
 /// <summary>

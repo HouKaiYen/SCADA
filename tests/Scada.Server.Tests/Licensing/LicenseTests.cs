@@ -1,3 +1,5 @@
+using Scada.Server.Modules.Licensing.LicenseFiles;
+using Scada.Server.Modules.Licensing.UsbDrives;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;

@@ -1,4 +1,4 @@
-namespace Scada.Server.Modules.Licensing;
+namespace Scada.Server.Modules.Licensing.LicenseFiles;
 
 /// <summary>隨身碟根目錄的授權檔。</summary>
 internal static class LicenseFile

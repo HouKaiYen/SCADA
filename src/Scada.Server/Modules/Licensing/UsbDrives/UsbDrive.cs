@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Scada.Server.Modules.Licensing;
+namespace Scada.Server.Modules.Licensing.UsbDrives;
 
 /// <summary>插著的 USB 隨身碟；沒有自身序號、不能用來授權時 Id 為 null。</summary>
 internal sealed record UsbDrive(string? Id, string Name)

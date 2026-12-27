@@ -1,3 +1,6 @@
+using Scada.Server.Modules.Licensing.LicenseFiles;
+using Scada.Server.Modules.Licensing.UsbDrives;
+
 namespace Scada.Server.Modules.Licensing;
 
 /// <summary>

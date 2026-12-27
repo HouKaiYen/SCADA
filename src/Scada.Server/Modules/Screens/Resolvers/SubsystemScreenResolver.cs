@@ -7,7 +7,7 @@ using Scada.Server.Modules.Accounts.Visitors;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Site;
 
-namespace Scada.Server.Modules.Screens;
+namespace Scada.Server.Modules.Screens.Resolvers;
 
 /// <summary>整個子系統 <c>subsystem:{子系統代碼}</c>：不分頁面的全部設備與其點位，供不分頁面顯示的電梯頁使用。</summary>
 internal sealed partial class SubsystemScreenResolver(ScadaDbContext database, RoleAccess access) : IContentScreenResolver

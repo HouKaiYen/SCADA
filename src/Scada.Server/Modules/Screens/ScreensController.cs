@@ -1,9 +1,8 @@
+using Scada.Server.Modules.Screens.Resolvers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Api;
-using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Accounts;
-using Scada.Server.Modules.Accounts.Visitors;
 
 namespace Scada.Server.Modules.Screens;
 

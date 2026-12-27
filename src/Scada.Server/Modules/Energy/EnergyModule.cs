@@ -1,10 +1,10 @@
+using Scada.Server.Modules.Screens.Resolvers;
 using Scada.Server.Modules.Energy.DemandShedding;
 using Scada.Server.Modules.Energy.Meters;
 using Scada.Server.Modules.Energy.Tariffs;
 using Scada.Server.Modules.Energy.Usage;
 using Scada.Server.Modules.Energy.VirtualMeters;
 using Scada.Server.Modules.Audit;
-using Scada.Server.Modules.Screens;
 
 namespace Scada.Server.Modules.Energy;
 

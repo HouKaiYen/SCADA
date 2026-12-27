@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Licensing.LicenseFiles;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 

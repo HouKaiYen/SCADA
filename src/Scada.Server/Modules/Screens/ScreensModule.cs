@@ -1,3 +1,5 @@
+using Scada.Server.Modules.Screens.Resolvers;
+
 namespace Scada.Server.Modules.Screens;
 
 internal static class ScreensModule

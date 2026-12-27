@@ -1,6 +1,6 @@
 using System.Security.Claims;
 
-namespace Scada.Server.Modules.Screens;
+namespace Scada.Server.Modules.Screens.Resolvers;
 
 /// <summary>一種監控畫面的點位解析：判斷帳號能否查看，並算出畫面目前包含的點位。</summary>
 internal interface IScreenResolver

@@ -1,7 +1,8 @@
+using Scada.Server.Modules.Licensing.LicenseFiles;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
-namespace Scada.Server.Modules.Licensing;
+namespace Scada.Server.Modules.Licensing.UsbDrives;
 
 /// <summary>由 Windows 裝置清單讀取目前插著、以 USB 儲存驅動程式運作的裝置；不需要系統管理員權限。</summary>
 [SupportedOSPlatform("windows")]

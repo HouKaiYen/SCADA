@@ -1,3 +1,5 @@
+using Scada.Server.Modules.Licensing.LicenseFiles;
+using Scada.Server.Modules.Licensing.UsbDrives;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

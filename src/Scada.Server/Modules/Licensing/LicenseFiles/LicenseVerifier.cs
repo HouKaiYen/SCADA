@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 
-namespace Scada.Server.Modules.Licensing;
+namespace Scada.Server.Modules.Licensing.LicenseFiles;
 
 /// <summary>以內建公鑰離線驗證授權檔。只有偵錯版本可由設定指定公鑰，正式版本忽略該設定。</summary>
 internal sealed class LicenseVerifier

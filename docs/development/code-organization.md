@@ -105,6 +105,7 @@ web/src/
 
 - `Scada.Server` 根目錄放 `Program.cs` 及主機或專案設定。`Program.cs` 組合服務、啟動流程、中介軟體及路由。
 - 業務程式放在 `Modules/<Module>/`，模組名稱維持現有名稱（與前端名稱的對照見術語表）。小型功能可採扁平目錄；模組內出現具有獨立用途的業務功能時，使用具業務名稱的子目錄並同步調整命名空間，例如 `Accounts/Roles`、`EquipmentControl/Schedules`、`EquipmentControl/Interlocks`。共用命令契約、派送與稽核留在設備控制模組。
+- 模組根目錄只放入口（`*Module`、主要 Controller 與 Service）與整個模組共用的檔案。同一資料夾最多直接放 15 個檔案（`Data/` 除外），單一檔案最多 400 行；超過時依業務用途分到子目錄，或依讀取、填寫規則、存檔等職責分檔。由 `tests/Test-CodeOrganization.ps1` 檢查。
 - 模組內型別使用 `internal`。跨模組透過具名服務或授權政策，共用元件須有實際跨功能使用者。
 - 採檔案範圍命名空間並對應相對目錄；例外：`Data/` 的實體與設定沿用所屬模組的命名空間（不加 `.Data`），呼叫端不需另外引用。主要型別與檔名一致，緊密相關的小型 DTO 可放在同一契約檔。非同步方法用 `Async` 後綴，外部 I/O 向下傳遞 `CancellationToken`。
 - 共用遷移入口與編號 SQL 放在 `Database/`。功能模組以具名入口參與遷移交易。

@@ -5,7 +5,7 @@ using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition.Modbus;
 
-namespace Scada.Server.Modules.Screens;
+namespace Scada.Server.Modules.Screens.Resolvers;
 
 /// <summary>診斷訂閱限工程角色；不含任何點位，位址原始值由 <c>ModuleReadingsChanged</c> 另行推送。</summary>
 internal sealed class DiagnosticScreenResolver(ScadaDbContext database) : IScreenResolver

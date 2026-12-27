@@ -19,7 +19,9 @@ internal sealed class ReportsController(ReportService reports, RoleAccess access
     [AllowViewing]
     [ProducesResponseType<ReportView>(StatusCodes.Status200OK)]
     public async Task<IResult> ReadAsync([FromRoute] string period, [FromRoute] DateOnly date,
-        [FromQuery] string[]? include, CancellationToken cancellationToken) =>
-        await reports.ReadAsync(period, date, include ?? [],
+        [FromQuery] string[]? include, CancellationToken cancellationToken)
+    {
+        return await reports.ReadAsync(period, date, include ?? [],
             await access.VisibleSubsystemsAsync(User, cancellationToken), cancellationToken).ToHttpAsync();
+    }
 }

@@ -26,4 +26,25 @@ if ($expressionActions) {
     throw ("Use a block body for public HTTP Controller actions: " + ($expressionActions -join ', '))
 }
 
+# 檔案堆在同一層或單一檔案過長時不易看出職責，須依業務用途分到子資料夾或依職責分檔。
+$maxFilesPerDirectory = 15
+$maxLinesPerFile = 400
+$modules = Join-Path $server 'Modules'
+$sources = Get-ChildItem -LiteralPath $modules -File -Recurse -Filter '*.cs'
+
+$crowded = $sources | Where-Object { $_.Directory.Name -cne 'Data' } | Group-Object DirectoryName |
+    Where-Object Count -GT $maxFilesPerDirectory |
+    ForEach-Object { "$([IO.Path]::GetRelativePath($modules, $_.Name)): $($_.Count)" }
+if ($crowded) {
+    throw ("Group files into business subdirectories (at most $maxFilesPerDirectory per directory): " + ($crowded -join ', '))
+}
+
+$long = $sources | ForEach-Object {
+    $lines = [IO.File]::ReadAllLines($_.FullName).Length
+    if ($lines -gt $maxLinesPerFile) { "$([IO.Path]::GetRelativePath($modules, $_.FullName)): $lines" }
+}
+if ($long) {
+    throw ("Split files by responsibility (at most $maxLinesPerFile lines): " + ($long -join ', '))
+}
+
 Write-Output 'SCADA server code organization passed.'
