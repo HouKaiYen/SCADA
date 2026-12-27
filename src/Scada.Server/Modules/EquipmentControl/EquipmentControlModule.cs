@@ -1,4 +1,3 @@
-using Scada.Server.Modules.Energy.DemandShedding;
 using Scada.Server.Modules.Audit;
 using Scada.Server.Modules.EquipmentControl.Arming;
 using Scada.Server.Modules.EquipmentControl.ControlGroups;
@@ -22,7 +21,6 @@ internal static class EquipmentControlModule
         services.AddScoped<UpcomingSchedules>();
         services.AddScoped<ControlHistoryReader>();
         services.AddScoped<PointArmingReader>();
-        services.AddScoped<ILoadSwitches, EquipmentLoadSwitches>();
         services.AddScoped<InterlockService>();
         services.AddScoped<InterlockTargets>();
         services.AddScoped<InterlockPreview>();

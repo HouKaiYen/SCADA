@@ -1,10 +1,10 @@
-using Scada.Server.Modules.Energy.DemandShedding;
+using Scada.Server.Modules.EquipmentControl;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Points;
 
-namespace Scada.Server.Modules.EquipmentControl;
+namespace Scada.Server.Modules.Energy.DemandShedding;
 
 /// <summary>
 /// 需量卸載用的設備啟停點：可寫入、非按鈕式、寫 1／0 代表啟動／停止的點位（與控制授權的判斷相同）。

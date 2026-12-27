@@ -1,5 +1,3 @@
-using Scada.Server.Modules.EquipmentControl;
-
 namespace Scada.Server.Modules.Alarms;
 
 /// <summary>連動「警報／紀錄」動作要產生的警報。</summary>

@@ -28,6 +28,7 @@ internal static class EnergyModule
         services.AddScoped<DemandSettingsValidator>();
         services.AddScoped<DemandSheddingSettingsService>();
         services.AddScoped<DemandMeter>();
+        services.AddScoped<ILoadSwitches, EquipmentLoadSwitches>();
         services.AddScoped<DemandSheddingExecution>();
         services.AddScoped<DemandSheddingState>();
         services.AddHostedService<DemandSheddingWorker>();
