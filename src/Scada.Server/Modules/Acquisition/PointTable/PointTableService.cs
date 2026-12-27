@@ -17,7 +17,7 @@ namespace Scada.Server.Modules.Acquisition.PointTable;
 /// </summary>
 internal sealed class PointTableService(ScadaDbContext database, EquipmentService equipment, EquipmentPointService points,
     EquipmentPointReader pointReader, EquipmentContentReader contents, ModbusConfigurationService modbus, ModbusAddressService addresses,
-    BacnetConfigurationService bacnet, ScreenPointCache screens, PointQuota quota)
+    BacnetConfigurationService bacnet, BacnetObjectService bacnetObjects, ScreenPointCache screens, PointQuota quota)
 {
     private const int MaxAddressBatch = 500;
 
@@ -248,7 +248,7 @@ internal sealed class PointTableService(ScadaDbContext database, EquipmentServic
             .GroupBy(item => item.draft.Place!.ModuleId).ToArray())
         {
             DeviceImportProtocol protocol = directory.Modules.Single(module => module.Id == group.Key).Bacnet
-                ? new BacnetImportProtocol(database, bacnet)
+                ? new BacnetImportProtocol(database, bacnet, bacnetObjects)
                 : new ModbusImportProtocol(database, modbus, addresses);
             Dictionary<PointTableDirectory.Place, string> missing = [];
             foreach ((Draft draft, string name) in group)

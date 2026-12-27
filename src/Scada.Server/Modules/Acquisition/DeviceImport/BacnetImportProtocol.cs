@@ -6,7 +6,8 @@ using Scada.Server.Modules.Points;
 namespace Scada.Server.Modules.Acquisition.DeviceImport;
 
 /// <summary>BACnet/IP：點位的 Area 為物件類型、Offset 為物件編號。</summary>
-internal sealed class BacnetImportProtocol(ScadaDbContext database, BacnetConfigurationService configuration)
+internal sealed class BacnetImportProtocol(ScadaDbContext database, BacnetConfigurationService configuration,
+    BacnetObjectService objects)
     : DeviceImportProtocol
 {
     public override string InvalidAddress => "物件類型或編號不正確";
@@ -44,7 +45,7 @@ internal sealed class BacnetImportProtocol(ScadaDbContext database, BacnetConfig
         BacnetObjects.Format((int)BacnetObjects.ByArea(area)!.Type, offset);
 
     public override Task<OperationResult> AddAsync(Guid deviceId, (string Area, int Offset, string Note)[] rows,
-        CancellationToken token) => configuration.AddObjectsAsync(deviceId,
+        CancellationToken token) => objects.AddObjectsAsync(deviceId,
             new BacnetConfigurationService.ObjectsInput([.. rows.Select(row =>
                 new BacnetConfigurationService.ObjectInput(row.Area, row.Offset, row.Note))]), token);
 
