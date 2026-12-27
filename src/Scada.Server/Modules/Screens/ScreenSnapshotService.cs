@@ -14,7 +14,7 @@ namespace Scada.Server.Modules.Screens;
 /// 監控畫面的資料快照：一個畫面上有哪些設備與點位（不含通訊位址）以及各點位目前的讀值，以及提供警報開關的點位的開關狀態。
 /// 內容由 <see cref="IContentScreenResolver"/> 依畫面識別算出。
 /// </summary>
-internal sealed class ScreenSnapshotService(ScadaDbContext database, EquipmentPointService equipmentPoints,
+internal sealed class ScreenSnapshotService(ScadaDbContext database, EquipmentPointReader equipmentPoints,
     PointArmingReader pointArming, PointDecodingService decoding)
 {
     private sealed record SampleRow(Guid PointId, bool Enabled, PointSample? Sample);

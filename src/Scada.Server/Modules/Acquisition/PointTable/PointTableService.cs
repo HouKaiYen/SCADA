@@ -16,7 +16,7 @@ namespace Scada.Server.Modules.Acquisition.PointTable;
 /// 有任何問題或只是預覽時整批回滾。沒有列出的設備與點位不變，也不刪除資料。
 /// </summary>
 internal sealed class PointTableService(ScadaDbContext database, EquipmentService equipment, EquipmentPointService points,
-    EquipmentContentReader contents, ModbusConfigurationService modbus, BacnetConfigurationService bacnet, ScreenPointCache screens, PointQuota quota)
+    EquipmentPointReader pointReader, EquipmentContentReader contents, ModbusConfigurationService modbus, BacnetConfigurationService bacnet, ScreenPointCache screens, PointQuota quota)
 {
     private const int MaxAddressBatch = 500;
 
@@ -127,7 +127,7 @@ internal sealed class PointTableService(ScadaDbContext database, EquipmentServic
     {
         if (target.Id is Guid existing)
         {
-            return await points.ReadForEditAsync(existing, token) is { } input ? (existing, input) : null;
+            return await pointReader.ReadForEditAsync(existing, token) is { } input ? (existing, input) : null;
         }
 
         OperationResult result = await equipment.CreateAsync(
