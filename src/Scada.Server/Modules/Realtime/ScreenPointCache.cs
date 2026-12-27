@@ -9,6 +9,8 @@ namespace Scada.Server.Modules.Realtime;
 internal sealed class ScreenPointCache : IDisposable
 {
     private readonly MemoryCache cache = new(new MemoryCacheOptions());
+    private readonly Lock turn = new();
+    private int version;
 
     public event Action? Invalidated;
 
@@ -18,19 +20,31 @@ internal sealed class ScreenPointCache : IDisposable
         {
             return cached;
         }
+        int before = Volatile.Read(ref version);
         Guid[]? points = await resolve();
         if (points is null)
         {
             return null;
         }
         HashSet<Guid> set = [.. points];
-        cache.Set(screen, (IReadOnlySet<Guid>)set, TimeSpan.FromMinutes(10));
+        // 查詢途中內容已變更：這次結果可能是舊的，不留給後續使用
+        lock (turn)
+        {
+            if (before == version)
+            {
+                cache.Set(screen, (IReadOnlySet<Guid>)set, TimeSpan.FromMinutes(10));
+            }
+        }
         return set;
     }
 
     public void Invalidate()
     {
-        cache.Clear();
+        lock (turn)
+        {
+            version++;
+            cache.Clear();
+        }
         Invalidated?.Invoke();
     }
 

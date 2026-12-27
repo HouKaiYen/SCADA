@@ -65,6 +65,21 @@ public sealed class ScreenPointServiceTests
     }
 
     [Fact]
+    public async Task PointsReadBeforeAChangeAreNotKept()
+    {
+        using ScreenPointCache cache = new();
+        Guid[] old = [Guid.NewGuid()], updated = [Guid.NewGuid()];
+        TaskCompletionSource<Guid[]?> reading = new();
+
+        Task<IReadOnlySet<Guid>?> first = cache.GetOrCreateAsync("page:hvac:1", () => reading.Task);
+        cache.Invalidate();
+        reading.SetResult(old);
+        await first;
+
+        Assert.Equal(updated, (await cache.GetOrCreateAsync("page:hvac:1", () => Task.FromResult<Guid[]?>(updated)))!);
+    }
+
+    [Fact]
     public async Task CachesPointsUntilContentChanges()
     {
         (ScreenPointService service, FakeResolver page, ScreenPointCache cache) = Create();
