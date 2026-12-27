@@ -141,7 +141,7 @@ async function verifyControlHistory(client, url, administrator) {
   } })).status, 200);
   const refused = await send('POST', past + '/revisions?revision=1', {});
   assert.equal(refused.status, 400);
-  assert.equal((await refused.json()).error, '單次排程的時間已過');
+  assert.deepEqual((await refused.json()).errors, { '': ['單次排程的時間已過'] });
   assert.equal((await send('DELETE', past + '?revision=1')).status, 204);
   console.log('PASS: control-history / a one-off schedule in the past cannot be published');
 
