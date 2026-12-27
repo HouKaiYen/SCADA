@@ -4,6 +4,7 @@ using Scada.Server.Modules.Alarms.Reactions;
 
 using Scada.Server.Modules.Alarms.PointRules;
 using Scada.Server.Modules.Equipment;
+using Scada.Server.Modules.Realtime;
 
 namespace Scada.Server.Modules.Alarms;
 
@@ -17,6 +18,7 @@ internal static class AlarmsModule
         services.AddScoped<AlarmCountReader>();
         services.AddScoped<AlarmSummaryReader>();
         services.AddScoped<AlarmAcknowledgementService>();
+        services.AddScoped<IAlarmAudience, AlarmAudience>();
         services.AddScoped<AlarmReactionService>();
         services.AddScoped<AlarmGroupService>();
         services.AddScoped<AlarmRuleRemoval>();

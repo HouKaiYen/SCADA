@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Realtime;
 
 namespace Scada.Server.Tests.Alarms;
@@ -17,7 +18,7 @@ public sealed class AlarmPushLimitTests
             .. Enumerable.Range(497, 3).Select(second => Push("hvac", "重大", second))];
         AlarmPush[] fire = [.. Enumerable.Range(0, 20).Select(second => Push("fire", "提示", second))];
 
-        IReadOnlyList<AlarmPush> pushed = AlarmPush.MostUrgent([.. cooling, .. fire]);
+        IReadOnlyList<AlarmPush> pushed = AlarmAudience.MostUrgent([.. cooling, .. fire]);
 
         AlarmPush[] hvac = [.. pushed.Where(item => item.SubsystemId == "hvac")];
         Assert.Equal(20, hvac.Length);
@@ -33,6 +34,6 @@ public sealed class AlarmPushLimitTests
         AlarmPush[] recovered = [.. Enumerable.Range(0, 30).Select(second => Push("hvac", "重大", second, "recovered"))];
         AlarmPush raised = Push("hvac", "提示", 40);
 
-        Assert.Contains(raised, AlarmPush.MostUrgent([.. recovered, raised]));
+        Assert.Contains(raised, AlarmAudience.MostUrgent([.. recovered, raised]));
     }
 }
