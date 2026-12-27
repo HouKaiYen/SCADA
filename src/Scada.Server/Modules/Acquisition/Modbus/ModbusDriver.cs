@@ -13,6 +13,7 @@ internal sealed class ModbusDriver : IDisposable
 
     // 每條連線一把鎖：採集、診斷與控制在同一條連線上排隊，不同連線互不等待。
     private readonly ConcurrentDictionary<Guid, Channel> channels = new();
+    private volatile IReadOnlySet<Guid> kept = new HashSet<Guid>();
 
     public ModbusDriver() : this(OpenSerial) { }
 
@@ -27,14 +28,45 @@ internal sealed class ModbusDriver : IDisposable
     }
 
     /// <summary>
-    /// 保留這條連線：放開之前，同一連線的讀寫共用同一條 TCP 連線或序列埠；放開時關閉。
+    /// 設定持續採集的連線：讀取後保持開啟，供之後各輪沿用；不在其中的連線用完即關閉。
+    /// 每秒重新連線時，結束的連線仍會佔用連線編號一段時間，設備多時會全部用光。
+    /// </summary>
+    public void Keep(IReadOnlySet<Guid> connectionIds)
+    {
+        kept = connectionIds;
+        foreach ((Guid id, Channel channel) in channels)
+        {
+            // 使用中的連線由使用者結束時關閉
+            if (channel.Master is not null && !IsNeeded(id, channel) && channel.Gate.Wait(0))
+            {
+                Release(id, channel);
+            }
+        }
+    }
+
+    private bool IsNeeded(Guid connectionId, Channel channel) =>
+        Volatile.Read(ref channel.Holds) > 0 || kept.Contains(connectionId);
+
+    /// <summary>用完連線：不再需要時關閉，並讓下一個使用。</summary>
+    private void Release(Guid connectionId, Channel channel)
+    {
+        if (!IsNeeded(connectionId, channel))
+        {
+            channel.Close();
+        }
+
+        channel.Gate.Release();
+    }
+
+    /// <summary>
+    /// 保留這條連線：放開之前，同一連線的讀寫共用同一條 TCP 連線或序列埠；放開時關閉，持續採集的連線除外。
     /// 沒有保留時，每次讀寫各自開啟與關閉。
     /// </summary>
     public IAsyncDisposable Hold(Guid connectionId)
     {
         Channel channel = channels.GetOrAdd(connectionId, _ => new Channel());
         Interlocked.Increment(ref channel.Holds);
-        return new Held(channel);
+        return new Held(this, connectionId, channel);
     }
 
     public Task<double> ReadAsync(ModbusConnection connection, ModbusDevice device, ModbusPoint point,
@@ -168,12 +200,7 @@ internal sealed class ModbusDriver : IDisposable
         }
         finally
         {
-            if (Volatile.Read(ref channel.Holds) == 0)
-            {
-                channel.Close();
-            }
-
-            channel.Gate.Release();
+            Release(connection.Id, channel);
         }
     }
 
@@ -272,23 +299,13 @@ internal sealed class ModbusDriver : IDisposable
         }
     }
 
-    private sealed class Held(Channel channel) : IAsyncDisposable
+    private sealed class Held(ModbusDriver driver, Guid connectionId, Channel channel) : IAsyncDisposable
     {
         public async ValueTask DisposeAsync()
         {
             Interlocked.Decrement(ref channel.Holds);
             await channel.Gate.WaitAsync();
-            try
-            {
-                if (Volatile.Read(ref channel.Holds) == 0)
-                {
-                    channel.Close();
-                }
-            }
-            finally
-            {
-                channel.Gate.Release();
-            }
+            driver.Release(connectionId, channel);
         }
     }
 

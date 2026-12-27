@@ -319,7 +319,7 @@ export async function verifyAlarmGroups(client, url, administrator) {
     await graphic.remove();
   } finally {
     for (const socket of sockets) socket.destroy();
-    await Promise.all(slaves.map((slave) => new Promise((resolve) => slave.server.close(resolve))));
+    await Promise.all(slaves.map((slave) => slave.close()));
   }
 }
 

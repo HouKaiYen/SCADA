@@ -167,7 +167,7 @@ async function verifyEnergySampling(client, url, administrator) {
     await cleanup();
     if (moduleId) await send('DELETE', `/api/acquisition/modules/${moduleId}`);
     if (connection) await send('DELETE', `/api/acquisition/connections/${connection}`);
-    slave.server.close();
+    await slave.close();
   }
 }
 

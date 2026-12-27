@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { entry, nextMinute, siteTime } from './schedule-fixtures.mjs';
-import { releaseEndpoint } from './modbus-slave.mjs';
+import { releaseEndpoint, shutdownOf } from './modbus-slave.mjs';
 
 /** 會記錄寫入的 Modbus TCP 從站（站號 1）：支援讀 Coil／暫存器與寫單一 Coil、單一暫存器、多個暫存器。 */
 export function startSlave() {
@@ -74,8 +74,9 @@ export function startSlave() {
       }
     });
   });
+  const close = shutdownOf(server);
   server.listen(0, '127.0.0.1');
-  return { server, coils, registers, writes, failing, refused };
+  return { server, coils, registers, writes, failing, refused, close };
 }
 
 // OpenSpec add-equipment-point-mapping / 控制：設備點位依解碼的反向寫入 Modbus，並以實際值確認。
@@ -644,7 +645,7 @@ export async function verifyEquipmentPointControl(client, url, administrator) {
       204,
     );
   } finally {
-    await new Promise((resolve) => slave.server.close(resolve));
+    await slave.close();
   }
 }
 

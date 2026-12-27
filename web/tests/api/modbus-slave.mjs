@@ -1,6 +1,19 @@
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 
+/** 回傳關閉函式：和設備斷電一樣直接中斷所有連線，不等後端先斷開（採集期間後端會保持連線）。 */
+export function shutdownOf(server) {
+  const sockets = new Set();
+  server.on('connection', (socket) => {
+    sockets.add(socket);
+    socket.once('close', () => sockets.delete(socket));
+  });
+  return () => new Promise((resolve) => {
+    server.close(resolve);
+    for (const socket of sockets) socket.destroy();
+  });
+}
+
 /**
  * 行程內的 Modbus TCP 從站，回應讀取（功能碼 1–4）與單一寫入（5、6）。
  * behavior(unit, address, code, attempt) 回傳該位址的值（位元位址為 0／1）、{ exception: 碼 } 讓設備回應例外，
@@ -73,12 +86,13 @@ export async function startSlave(behavior, onWrite = () => {}) {
       }
     });
   });
+  const close = shutdownOf(server);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   return {
     port: server.address().port,
     requests,
-    close: () => new Promise((resolve) => { server.close(resolve); server.closeAllConnections?.(); }),
+    close,
   };
 }
 

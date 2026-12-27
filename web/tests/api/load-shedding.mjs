@@ -120,7 +120,7 @@ async function setUp(client, url, administrator, label = 'LS') {
     await client.query(`DELETE FROM scada_alarm_events WHERE alarm_text LIKE 'LS %'`);
     await client.query(`DELETE FROM scada_alarm_rules WHERE name LIKE 'LS %'`);
     await client.query('UPDATE scada_modbus_connections SET enabled = false WHERE id = $1', [connection]);
-    slave.server.close();
+    await slave.close();
   };
   return { context, slave, connection, power, loads, ambiguous, demand, state, settled, writesTo, waitDemand, alarms, settings, shorten, close };
 }

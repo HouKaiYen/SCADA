@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
-import { addConnection, addModule, closedPort, startSlave, waitFor, releaseEndpoint } from './modbus-slave.mjs';
+import { addConnection, addModule, closedPort, startSlave, waitFor, releaseEndpoint, shutdownOf } from './modbus-slave.mjs';
 
 export async function verifyModbusTcp(client, url, administrator) {
   const gateway = createServer((socket) => {
@@ -29,6 +29,7 @@ export async function verifyModbusTcp(client, url, administrator) {
       }
     });
   });
+  const shutdown = shutdownOf(gateway);
   gateway.listen(0, '127.0.0.1');
   await once(gateway, 'listening');
   try {
@@ -73,7 +74,7 @@ export async function verifyModbusTcp(client, url, administrator) {
     }
     assert.fail('Modbus TCP values and timeout quality did not match');
   } finally {
-    await new Promise((resolve) => gateway.close(resolve));
+    await shutdown();
   }
 }
 

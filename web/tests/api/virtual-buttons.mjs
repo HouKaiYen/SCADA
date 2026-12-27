@@ -346,7 +346,7 @@ async function verifyVirtualButtons(client, url, administrator) {
     await client.query("DELETE FROM scada_roles WHERE id LIKE 'vbutton-%'");
     await pageB.remove().catch(() => {});
     await pageA.remove().catch(() => {});
-    slave.server.close();
+    await slave.close();
     slave.server.unref();
   }
 }
