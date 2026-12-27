@@ -1,6 +1,4 @@
 using Scada.Server.Modules.Realtime;
-using Scada.Server.Modules.Communication.Modbus;
-using Scada.Server.Modules.Communication.Bacnet;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
 using Scada.Server.Modules.Energy;
@@ -13,14 +11,12 @@ namespace Scada.Server.Modules.DataImport.DeviceImport;
 /// 整批匯入：在單一交易中依序呼叫通訊設備、位址、設備、點位與電表既有的服務，沿用它們的驗證。
 /// 一步失敗仍繼續檢查其餘內容以一次回報；有任何問題或只是預覽時整批回滾。
 /// </summary>
-internal sealed class DeviceImportService(ScadaDbContext database, ModbusConfigurationService configuration,
-    ModbusAddressService addresses, BacnetConfigurationService bacnet, BacnetObjectService bacnetObjects,
+internal sealed class DeviceImportService(ScadaDbContext database, DeviceImportProtocols protocols,
     EquipmentService equipment, EquipmentPointService points, MeterService meters, ScreenPointCache screens, PointQuota quota,
     IPointAlarms alarms)
 {
     private const int MaxEquipment = 64;
     private const int MaxPoints = 500;
-    private const int MaxAddressBatch = 500;
 
     internal sealed record Outcome(DeviceImportProblem[] Problems, DeviceImportSummary Summary);
 
@@ -59,9 +55,7 @@ internal sealed class DeviceImportService(ScadaDbContext database, ModbusConfigu
             return;
         }
 
-        DeviceImportProtocol protocol = input.Bacnet is null
-            ? new ModbusImportProtocol(database, configuration, addresses)
-            : new BacnetImportProtocol(database, bacnet, bacnetObjects);
+        DeviceImportProtocol protocol = protocols.For(input.Bacnet is not null);
         Guid? deviceId = await protocol.DeviceAsync(input, run, token);
         for (int index = 0; index < items.Length; index++)
         {
@@ -151,25 +145,14 @@ internal sealed class DeviceImportService(ScadaDbContext database, ModbusConfigu
         Dictionary<(string Area, int Offset), string> notes = [];
         foreach (ImportPoint point in item.Points!)
         {
-            string note = $"{item.Name?.Trim()} {point.Settings!.Name?.Trim()}";
-            for (int word = 0; word < protocol.Words(point.Settings.Decode!); word++)
-            {
-                (string, int) key = (point.Area!, point.Offset + word);
-                if (word == 0 || !notes.ContainsKey(key))
-                {
-                    notes[key] = word == 0 ? note[..Math.Min(note.Length, 200)] : "";
-                }
-            }
+            protocol.Occupy(notes, point.Area!, point.Offset, point.Settings!.Decode!,
+                $"{item.Name?.Trim()} {point.Settings.Name?.Trim()}");
         }
 
-        foreach ((string Area, int Offset, string Note)[] rows in notes.Select(address => (address.Key.Area, address.Key.Offset, address.Value))
-            .Chunk(MaxAddressBatch))
+        if (!await protocol.AddInBatchesAsync(deviceId, notes,
+            added => run.Succeeded(added, $"{path}.points", $"「{item.Name?.Trim()}」的位址"), token))
         {
-            OperationResult added = await protocol.AddAsync(deviceId, rows, token);
-            if (!run.Succeeded(added, $"{path}.points", $"「{item.Name?.Trim()}」的位址"))
-            {
-                return null;
-            }
+            return null;
         }
 
         return await protocol.AddressesAsync(deviceId, token);
@@ -178,9 +161,7 @@ internal sealed class DeviceImportService(ScadaDbContext database, ModbusConfigu
     /// <summary>欄位路徑 points[i]… 換成「點位名稱（位址）」。</summary>
     private static string Describe(string key, ImportPoint[] wanted, DeviceImportProtocol protocol)
     {
-        int open = key.IndexOf('['), close = key.IndexOf(']');
-        if (!key.StartsWith("points[", StringComparison.Ordinal)
-            || !int.TryParse(key.AsSpan(open + 1, close - open - 1), out int index) || index >= wanted.Length)
+        if (PointPath.Index(key) is not { } index || index >= wanted.Length)
         {
             return "";
         }

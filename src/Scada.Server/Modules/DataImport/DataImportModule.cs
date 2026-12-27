@@ -8,6 +8,8 @@ internal static class DataImportModule
     public static void AddDataImport(this IServiceCollection services)
     {
         services.AddScoped<DeviceImportService>();
+        services.AddScoped<ImportStaging>();
+        services.AddScoped<DeviceImportProtocols>();
         services.AddScoped<DeviceImports>();
         services.AddScoped<PointTableExportReader>();
         services.AddScoped<PointTableBatchService>();

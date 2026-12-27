@@ -1,16 +1,10 @@
-using Scada.Server.Modules.Communication.Modbus;
-using Scada.Server.Modules.Communication.Bacnet;
 using Scada.Server.Modules.DataImport.DeviceImport;
-using Scada.Server.Database;
 
 namespace Scada.Server.Modules.DataImport.PointTable;
 
 /// <summary>匯入時在通訊模組上建立缺少的通訊位址。</summary>
-internal sealed class PointTableAddressService(ScadaDbContext database, ModbusConfigurationService modbus, ModbusAddressService addresses,
-    BacnetConfigurationService bacnet, BacnetObjectService bacnetObjects)
+internal sealed class PointTableAddressService(DeviceImportProtocols protocols)
 {
-    private const int MaxAddressBatch = 500;
-
     /// <summary>補齊模組上還沒有的位址（多字組的點位含後續位址），回傳全部位址與新增數量。</summary>
     internal async Task<(Dictionary<PointTableDirectory.Place, Guid>, int)> AddressesAsync(List<Batch> batches,
         PointTableDirectory directory, PointTableProblemLog problems, CancellationToken token)
@@ -21,36 +15,27 @@ internal sealed class PointTableAddressService(ScadaDbContext database, ModbusCo
             .SelectMany(batch => batch.Drafts.Where(draft => draft.Place is not null).Select(draft => (draft, batch.Target.Name)))
             .GroupBy(item => item.draft.Place!.ModuleId).ToArray())
         {
-            DeviceImportProtocol protocol = directory.Modules.Single(module => module.Id == group.Key).Bacnet
-                ? new BacnetImportProtocol(database, bacnet, bacnetObjects)
-                : new ModbusImportProtocol(database, modbus, addresses);
-            Dictionary<PointTableDirectory.Place, string> missing = [];
+            DeviceImportProtocol protocol = protocols.For(directory.Modules.Single(module => module.Id == group.Key).Bacnet);
+            Dictionary<(string Area, int Offset), string> notes = [];
             foreach ((Draft draft, string name) in group)
             {
-                int words = protocol.Words(draft.After.Decode!);
                 if (!protocol.Accepts(new ImportPoint(draft.Place!.Area, draft.Place.Offset, null, draft.After)))
                 {
                     problems.Add(draft.Row, "位址超出範圍");
                     continue;
                 }
-                for (int word = 0; word < words; word++)
-                {
-                    PointTableDirectory.Place place = draft.Place with { Offset = draft.Place.Offset + word };
-                    if (!known.ContainsKey(place))
-                    {
-                        string note = $"{name} {draft.After.Name}";
-                        missing[place] = word == 0 ? note[..Math.Min(note.Length, 200)] : missing.GetValueOrDefault(place, "");
-                    }
-                }
+                protocol.Occupy(notes, draft.Place.Area, draft.Place.Offset, draft.After.Decode!, $"{name} {draft.After.Name}");
             }
-            foreach ((string Area, int Offset, string Note)[] rows in missing
-                .Select(item => (item.Key.Area, item.Key.Offset, item.Value)).Chunk(MaxAddressBatch))
+            KeyValuePair<(string Area, int Offset), string>[] missing = [.. notes.Where(item =>
+                !known.ContainsKey(new PointTableDirectory.Place(group.Key, item.Key.Area, item.Key.Offset)))];
+            await protocol.AddInBatchesAsync(group.Key, missing, added =>
             {
-                problems.Fail(await protocol.AddAsync(group.Key, rows, token), _ => group.First().Draft.Row);
-            }
-            if (missing.Count > 0)
+                problems.Fail(added, _ => group.First().Draft.Row);
+                return true;
+            }, token);
+            if (missing.Length > 0)
             {
-                added += missing.Count;
+                added += missing.Length;
                 foreach (((string area, int offset), Guid id) in await protocol.AddressesAsync(group.Key, token))
                 {
                     known[new PointTableDirectory.Place(group.Key, area, offset)] = id;

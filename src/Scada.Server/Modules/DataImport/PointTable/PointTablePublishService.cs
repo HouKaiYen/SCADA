@@ -43,7 +43,7 @@ internal sealed class PointTablePublishService(EquipmentPointService points)
         {
             PublishInput input = batch.Current with { Points = [.. wanted] };
             OperationResult result = await points.PublishAsync(batch.Id, input, token);
-            problems.Fail(result, key => PointIndex(key) is { } index && index < wanted.Count
+            problems.Fail(result, key => PointPath.Index(key) is { } index && index < wanted.Count
                 ? rows.GetValueOrDefault(wanted[index].Id!.Value) ?? batch.Drafts[0].Row
                 : batch.Drafts[0].Row);
         }
@@ -70,10 +70,4 @@ internal sealed class PointTablePublishService(EquipmentPointService points)
         return point;
     }
 
-    /// <summary>欄位路徑 points[3].addressId 中的 3。</summary>
-    private static int? PointIndex(string key)
-    {
-        int close = key.IndexOf(']', StringComparison.Ordinal);
-        return key.StartsWith("points[", StringComparison.Ordinal) && int.TryParse(key.AsSpan(7, close - 7), out int index) ? index : null;
-    }
 }

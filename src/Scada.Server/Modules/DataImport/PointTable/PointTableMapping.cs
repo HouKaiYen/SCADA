@@ -8,7 +8,7 @@ namespace Scada.Server.Modules.DataImport.PointTable;
 
 /// <summary>
 /// 點位設定與點表文字的互相轉換。空白與「（進階）」代表不修改；點表沒有的設定（代碼對照、位元組合、按鈕控制等）維持原樣。
-/// 位址與實際值點位需要對照其他資料，由 <see cref="PointTableService"/> 處理。
+/// 位址要對照通訊目錄，由 <see cref="PointTableBatchService"/> 處理；實際值要對照同一設備的點位，由 <see cref="PointTablePublishService"/> 處理。
 /// </summary>
 internal static class PointTableMapping
 {
