@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { HomePageOptions } from './HomePageOptions';
 import type { Equipment, EquipmentData, MeterKind } from '../model/equipment';
+import { isNameTaken } from '../model/equipment-edit';
 import {
   defaultMeterModule,
   energySubsystem,
@@ -48,13 +49,11 @@ export function NewEquipmentDialog({
   // 能源管理的設備不指定頁面
   const validFloor = isMeter || pages.some((item) => item.id === pageId);
 
-  // 與伺服器的規則相同：同一子系統同一頁面不可同名，不分大小寫
-  const duplicate = data.equipment.some(
-    (item) =>
-      item.subsystemId === subsystemId &&
-      (item.pageId || '') === (isMeter ? '' : pageId) &&
-      item.name.toLowerCase() === name.trim().toLowerCase(),
-  );
+  const duplicate = isNameTaken(data.equipment, {
+    name,
+    subsystemId,
+    pageId: isMeter ? '' : pageId,
+  });
   const ready = name.trim() !== '' && validFloor && !duplicate;
 
   useEffect(() => {

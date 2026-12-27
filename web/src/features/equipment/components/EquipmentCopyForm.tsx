@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { equipmentPlace, refreshAlarmTexts } from '../model/alarm-defaults';
 import { copyEquipment, suggestedOffset } from '../model/equipment-copy';
+import { isNameTaken } from '../model/equipment-edit';
 import { formatRef } from '@/features/communication';
 import { type Equipment, type EquipmentData } from '../model/equipment';
 import { hasPages } from '@/features/subsystems';
@@ -31,6 +32,14 @@ export function EquipmentCopyForm({
   const [missing, setMissing] = useState<string[]>([]);
   const offset = Number(offsetText);
   const validOffset = Number.isInteger(offset) && offsetText.trim() !== '';
+
+  const paged = hasPages(equipment.subsystemId);
+  const duplicate = isNameTaken(data.equipment, {
+    name,
+    subsystemId: equipment.subsystemId,
+    pageId: paged ? pageId : '',
+  });
+  const ready = name.trim() !== '' && validOffset && !duplicate;
 
   // 位址範圍預覽：依區段列出起訖
   const used = data.points
@@ -63,7 +72,7 @@ export function EquipmentCopyForm({
         className="new-equipment-form"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!name.trim() || !validOffset) return;
+          if (!ready) return;
           const result = copyEquipment(
             data,
             equipment.id,
@@ -95,10 +104,16 @@ export function EquipmentCopyForm({
           <input
             value={name}
             autoFocus
+            aria-invalid={duplicate || undefined}
             onChange={(event) => setName(event.target.value)}
           />
+          {duplicate && (
+            <span className="field-error" role="alert">
+              {paged ? '此頁面已有相同名稱的設備' : '已有相同名稱的設備'}
+            </span>
+          )}
         </label>
-        {hasPages(equipment.subsystemId) && (
+        {paged && (
           <label>
             頁面
             <select
@@ -135,10 +150,7 @@ export function EquipmentCopyForm({
           </p>
         )}
         <div className="new-equipment-actions">
-          <button
-            className="primary"
-            disabled={name.trim() === '' || !validOffset}
-          >
+          <button className="primary" disabled={!ready}>
             複製設備
           </button>
           <DialogClose>取消</DialogClose>

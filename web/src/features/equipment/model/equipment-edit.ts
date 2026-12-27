@@ -15,6 +15,22 @@ export const newEquipment = (
   icon: equipmentIconFor(values.subsystemId, values.meter?.kind),
 });
 
+/** 同一子系統同一頁面不可同名、不分大小寫，與伺服器的規則相同。 */
+export const isNameTaken = (
+  equipment: readonly Equipment[],
+  {
+    name,
+    subsystemId,
+    pageId,
+  }: Pick<Equipment, 'name' | 'subsystemId' | 'pageId'>,
+) =>
+  equipment.some(
+    (item) =>
+      item.subsystemId === subsystemId &&
+      (item.pageId || '') === pageId &&
+      item.name.toLowerCase() === name.trim().toLowerCase(),
+  );
+
 /** 可當設備狀態點的點位：唯讀，且是組合位元或有開關兩態。 */
 export const runPointCandidates = (points: readonly Point[]) =>
   points.filter(
