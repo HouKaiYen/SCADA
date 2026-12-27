@@ -24,6 +24,7 @@ internal sealed class ModbusConnectionConfiguration : IEntityTypeConfiguration<M
         {
             table.HasCheckConstraint("ck_modbus_connection_timeout", "timeout_ms BETWEEN 100 AND 10000");
             table.HasCheckConstraint("ck_modbus_connection_retries", "retries BETWEEN 0 AND 5");
+            table.HasCheckConstraint("ck_modbus_connection_round_pause", "round_pause_ms BETWEEN 0 AND 60000");
         });
         entity.HasKey(item => item.Id);
         entity.HasAlternateKey(item => new { item.Id, item.Transport });
@@ -52,6 +53,9 @@ internal sealed class ModbusConnectionConfiguration : IEntityTypeConfiguration<M
             .HasComment("等待回應的逾時（毫秒），100–10000");
         entity.Property(item => item.Retries).HasColumnName("retries").HasDefaultValue(1)
             .HasComment("逾時後的重試次數，0–5");
+        // 0 是有效的設定；以 -1 代表未指定，才不會存成預設值
+        entity.Property(item => item.RoundPauseMs).HasColumnName("round_pause_ms").HasDefaultValue(RoundPause.Network)
+            .HasSentinel(-1).HasComment("每輪讀完後的休息時間（毫秒），0–60000；0 為立即再讀");
         entity.Property(item => item.Enabled).HasColumnName("enabled").HasDefaultValue(true)
             .HasComment("是否啟用輪詢；停用時採集不讀取此連線下任何站號，其點位品質為已停用");
         entity.ToTable(table => table.HasComment("Modbus 連線：TCP 主機或 RTU 序列埠"));

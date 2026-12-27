@@ -48,7 +48,7 @@ export async function verifyAcquisitionConnections(client, url, administrator) {
   const gateway = await created('/connections', tcpBody);
   assert.deepEqual({ ...gateway, id: undefined }, {
     id: undefined, transport: 'tcp', host: '192.168.10.20', port: 502, serialPort: null, baudRate: null,
-    dataBits: null, parity: null, stopBits: null, timeoutMs: 1000, retries: 1, status: 'noData', modules: [],
+    dataBits: null, parity: null, stopBits: null, timeoutMs: 1000, retries: 1, roundPauseMs: 100, status: 'noData', modules: [],
   });
   const bus = await created('/connections', {
     transport: 'rtu', serialPort: 'COM3', baudRate: 9600, dataBits: 8, parity: 'none', stopBits: 1,
@@ -57,6 +57,7 @@ export async function verifyAcquisitionConnections(client, url, administrator) {
   assert.equal(bus.serialPort, 'COM3');
   assert.equal(bus.timeoutMs, 3000);
   assert.equal(bus.retries, 2);
+  assert.equal(bus.roundPauseMs, 0, '序列線預設讀完立即再讀');
   assert.equal((await connections()).length, before + 2);
   console.log('PASS: communication / connections are saved with defaults and listed with status');
 
@@ -86,6 +87,9 @@ export async function verifyAcquisitionConnections(client, url, administrator) {
   await invalid({ ...tcpBody, host: '10.0.0.1', port: 70000 }, 'port');
   assert.equal(await invalid({ ...tcpBody, host: '10.0.0.1', timeoutMs: 50 }, 'timeoutMs'), '逾時須為 100–10000 ms 的整數');
   assert.equal(await invalid({ ...tcpBody, host: '10.0.0.1', retries: 6 }, 'retries'), '重試須為 0–5 次');
+  for (const roundPauseMs of [-1, 70000]) {
+    assert.equal(await invalid({ ...tcpBody, host: '10.0.0.1', roundPauseMs }, 'roundPauseMs'), '每輪間隔須為 0–60000 毫秒的整數');
+  }
   const rtu = { transport: 'rtu', serialPort: 'COM4', baudRate: 9600, dataBits: 8, parity: 'none', stopBits: 1 };
   await invalid({ ...rtu, serialPort: 'ttyS0' }, 'serialPort');
   await invalid({ ...rtu, baudRate: 0 }, 'baudRate');
@@ -111,6 +115,11 @@ export async function verifyAcquisitionConnections(client, url, administrator) {
   const edited = await call(administrator, 'PUT', `/connections/${gateway.id}`, { ...tcpBody, timeoutMs: 2500, retries: 0 });
   assert.equal(edited.status, 200);
   assert.deepEqual([(await edited.json()).timeoutMs, (await get(administrator, '/connections')).find(c => c.id === gateway.id).retries], [2500, 0]);
+  // 每輪間隔 0 照實儲存；沒有送出此欄位時保留原本的設定
+  for (const body of [{ ...tcpBody, roundPauseMs: 0 }, { ...tcpBody, timeoutMs: 2500, retries: 0 }]) {
+    assert.equal((await call(administrator, 'PUT', `/connections/${gateway.id}`, body)).status, 200);
+    assert.equal((await connections()).find(item => item.id === gateway.id).roundPauseMs, 0);
+  }
   assert.equal((await call(administrator, 'PUT', `/connections/${crypto.randomUUID()}`, tcpBody)).status, 404);
   console.log('PASS: communication / connection validation 400, duplicates 409, type change 400');
 

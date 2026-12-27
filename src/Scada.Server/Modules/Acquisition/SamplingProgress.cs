@@ -6,20 +6,22 @@ namespace Scada.Server.Modules.Acquisition;
 internal sealed class SamplingProgress : ISamplingProgress
 {
     private volatile SamplingRound? lastRound;
-    private volatile SamplingRound? lastCompleted;
+    private volatile SamplingRound? lastSaved;
     private TaskCompletionSource next = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public SamplingRound? LastRound => lastRound;
 
-    public DateTime? LastCompleted => lastCompleted is { } round ? round.StartedAt : null;
+    public DateTime? LastSaved => lastSaved?.StartedAt;
 
     public Task NextRound => Volatile.Read(ref next).Task;
 
     public void Completed(SamplingRound round)
     {
-        lastCompleted = round;
         Report(round);
     }
+
+    /// <summary>此刻以前的讀值都已存入資料庫。</summary>
+    public void Saved(DateTime at) => lastSaved = new SamplingRound(at, new HashSet<Guid>());
 
     /// <summary>停止採集：之後的讀值不能用來判斷，直到完成新的一輪。</summary>
     public void Stopped()

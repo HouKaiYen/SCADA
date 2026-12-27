@@ -6566,6 +6566,15 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "roundPauseMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -8920,6 +8929,15 @@
             "format": "int32"
           },
           "retries": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "roundPauseMs": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",

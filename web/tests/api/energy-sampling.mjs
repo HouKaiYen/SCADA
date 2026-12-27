@@ -133,8 +133,12 @@ async function verifyEnergySampling(client, url, administrator) {
 
     // 其他子系統的數值點位：預設不記錄，選了才依變動或週期留存
     const bitInput = { id: point.bit, name: '運轉', addressId: module.points[2], decode: { mode: 'registerBit', bit: 0 } };
-    const record = async (revision, history) => status(200, await publish(lighting, revision,
-      [input(point.other, { alarm: otherAlarm, history }, 1), bitInput]));
+    const record = async (revision, history) => {
+      await status(200, await publish(lighting, revision,
+        [input(point.other, { alarm: otherAlarm, history }, 1), bitInput]));
+      // 新規則在一秒內生效；設備持續讀取，太早改變數值會以舊規則判斷
+      await sleep(2000);
+    };
     await record(1, { changeBy: 0 });
     for (const value of [501, 502]) {
       set(value);

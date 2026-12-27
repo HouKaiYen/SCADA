@@ -63,6 +63,7 @@ export function BacnetDevices({
       name: draft.name.trim(),
       host: draft.host.trim(),
       port: Number(draft.port),
+      roundPauseMs: Number(draft.roundPauseMs),
     };
     if (original) {
       change(

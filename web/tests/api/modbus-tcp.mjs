@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
-import { addConnection, addModule, closedPort, startSlave, waitFor, releaseEndpoint, shutdownOf } from './modbus-slave.mjs';
+import { addConnection, addModule, closedPort, sleep, startSlave, waitFor, releaseEndpoint, shutdownOf } from './modbus-slave.mjs';
 
 export async function verifyModbusTcp(client, url, administrator) {
   const gateway = createServer((socket) => {
@@ -345,6 +345,62 @@ async function verifyBatchReading(client, url, administrator) {
   }
 }
 
+/** 持續讀取：各連線依自己的速度與每輪間隔讀取，沒有回應的連線至少隔 1 秒再試。 */
+async function verifyContinuousReading(client, url, administrator) {
+  let changing = 0;
+  const fast = await startSlave(() => ++changing % 1000);
+  const slow = await startSlave(() => ({ delay: 1500, value: 7 }));
+  const silent = await startSlave(() => 'silent');
+  const slaves = [fast, slow, silent];
+  const modules = [];
+  try {
+    const links = [];
+    for (const [slave, name, timeoutMs] of [[fast, '快速', 300], [slow, '慢速', 3000], [silent, '不回應', 100]]) {
+      links.push(await addConnection(client, slave.port, timeoutMs));
+      modules.push(await addModule(client, links.at(-1), 1, name, [0]));
+    }
+    await waitFor(() => fast.requests.length > 0 && slow.requests.length > 0 && silent.requests.length > 1, '三條連線都開始讀取');
+
+    const count = async (slave, milliseconds) => {
+      const before = slave.requests.length;
+      await sleep(milliseconds);
+      return slave.requests.length - before;
+    };
+    const [fastRounds, slowRounds, silentRounds] = await Promise.all(slaves.map(slave => count(slave, 4000)));
+    assert.ok(fastRounds >= 16 && fastRounds <= 42, `間隔 100 毫秒時每秒讀取多次，不受慢的連線影響：${fastRounds}`);
+    assert.ok(slowRounds >= 2 && slowRounds <= 3, `慢的連線讀完才讀下一輪：${slowRounds}`);
+    assert.ok(silentRounds >= 2 && silentRounds <= 4, `不回應的連線至少隔 1 秒再試：${silentRounds}`);
+    console.log('PASS: modbus-tcp / each connection reads continuously at its own speed');
+
+    // 數值每次都不同，仍最多每秒存一筆目前值；讀值保持更新
+    const latest = async () => (await client.query(
+      'SELECT count(*)::int AS rows, max(sampled_at) AS at, max(value) AS value FROM scada_point_samples WHERE point_id = $1',
+      [modules[0].points[0]])).rows[0];
+    const seen = new Set();
+    for (let check = 0; check < 40; check++) {
+      seen.add((await latest()).at?.toISOString());
+      await sleep(100);
+    }
+    assert.ok(seen.size >= 3 && seen.size <= 6, `4 秒內最多每秒存一筆：${seen.size}`);
+    assert.ok((await latest()).rows <= 3, '被取代的目前值不留在資料庫');
+    console.log('PASS: modbus-tcp / fast-changing measurements are stored at most once per second');
+
+    // 調大間隔後立即套用，其他連線不變
+    const response = await fetch(url + '/api/acquisition/connections/' + links[0], {
+      method: 'PUT', headers: { Cookie: administrator, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transport: 'tcp', host: '127.0.0.1', port: fast.port, timeoutMs: 300, retries: 0, roundPauseMs: 1000 }),
+    });
+    assert.equal(response.status, 200, await response.clone().text());
+    await sleep(2000);
+    const slowed = await count(fast, 4000);
+    assert.ok(slowed >= 3 && slowed <= 5, `間隔 1 秒時每秒約一輪：${slowed}`);
+    console.log('PASS: modbus-tcp / the round pause applies as soon as it is saved');
+  } finally {
+    await client.query('UPDATE scada_points SET enabled = false WHERE device_id = ANY($1)', [modules.map(module => module.id)]);
+    for (const slave of slaves) await slave.close();
+  }
+}
+
 // 情境描述（bdd.mjs 自動載入；契約見 bdd.mjs 檔頭）
 export const scenario = {
   name: 'modbus-tcp',
@@ -353,5 +409,6 @@ export const scenario = {
     await verifyModbusTcp(client, url, administrator);
     await verifyAcquisitionTargets(client, url, administrator);
     await verifyBatchReading(client, url, administrator);
+    await verifyContinuousReading(client, url, administrator);
   },
 };

@@ -19,13 +19,13 @@ internal sealed class BacnetConfigurationService(ScadaDbContext database)
     private const int MaxNameLength = 64;
     private const int MaxNoteLength = 200;
 
-    internal sealed record DeviceInput(string? Name, string? Host, int? Port, Guid? Id = null);
+    internal sealed record DeviceInput(string? Name, string? Host, int? Port, Guid? Id = null, int? RoundPauseMs = null);
     internal sealed record ObjectInput(string? Type, int? Instance, string? Note, Guid? Id = null);
     internal sealed record ObjectsInput(ObjectInput[]? Objects);
     internal sealed record NoteInput(string? Note);
 
     private sealed record DeviceView(
-        Guid Id, string Name, string Host, int Port, int ObjectCount, int UsedCount, string Status);
+        Guid Id, string Name, string Host, int Port, int RoundPauseMs, int ObjectCount, int UsedCount, string Status);
 
     // ---- 設備 ----
 
@@ -64,7 +64,7 @@ internal sealed class BacnetConfigurationService(ScadaDbContext database)
             return OperationResult.Missing;
         }
 
-        (BacnetDevice? settings, ValidationFailure failure) = Validate(id, input);
+        (BacnetDevice? settings, ValidationFailure failure) = Validate(id, input, current);
         if (settings is null)
         {
             return OperationResult.Rejected(failure);
@@ -225,13 +225,14 @@ internal sealed class BacnetConfigurationService(ScadaDbContext database)
             join device in database.Set<Device>().AsNoTracking() on settings.DeviceId equals device.Id
             where only == null || device.Id == only
             orderby device.Name, device.Id
-            select new { device.Id, device.Name, settings.Address, settings.Port }).ToListAsync(token);
+            select new { device.Id, device.Name, settings.Address, settings.Port, settings.RoundPauseMs }).ToListAsync(token);
         IReadOnlyDictionary<Guid, DeviceLink> links = await DeviceLink.ReadAsync(
             database, [.. devices.Select(device => device.Id)], token);
         return [.. devices.Select(device =>
         {
             DeviceLink link = links.GetValueOrDefault(device.Id, DeviceLink.None);
-            return new DeviceView(device.Id, device.Name, device.Address.ToString(), device.Port, link.Total, link.Used, link.Status);
+            return new DeviceView(device.Id, device.Name, device.Address.ToString(), device.Port, device.RoundPauseMs,
+                link.Total, link.Used, link.Status);
         })];
     }
 
@@ -240,7 +241,8 @@ internal sealed class BacnetConfigurationService(ScadaDbContext database)
             ? await database.Set<Point>().SingleOrDefaultAsync(point => point.Id == id && !point.IsCalculated, token)
             : null;
 
-    private static (BacnetDevice? Settings, ValidationFailure Failure) Validate(Guid id, DeviceInput input)
+    private static (BacnetDevice? Settings, ValidationFailure Failure) Validate(Guid id, DeviceInput input,
+        BacnetDevice? original = null)
     {
         ValidationFailure failure = new();
         string name = input.Name?.Trim() ?? "";
@@ -267,7 +269,8 @@ internal sealed class BacnetConfigurationService(ScadaDbContext database)
             failure.Add("port", "連接埠須為 1–65535 的整數");
         }
 
-        return failure.HasErrors ? (null, failure) : (new BacnetDevice(id, address!, port), failure);
+        int pause = RoundPause.Validate(input.RoundPauseMs, original?.RoundPauseMs ?? RoundPause.Network, failure);
+        return failure.HasErrors ? (null, failure) : (new BacnetDevice(id, address!, port) { RoundPauseMs = pause }, failure);
     }
 
     private static ValidationFailure Validate(ObjectInput[] objects)

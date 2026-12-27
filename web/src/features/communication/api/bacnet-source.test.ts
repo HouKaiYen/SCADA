@@ -21,6 +21,7 @@ const device = (
   name: `設備 ${id}`,
   host: '10.0.0.9',
   port: 47808,
+  roundPauseMs: 100,
   online: true,
   ...extra,
 });
@@ -60,6 +61,7 @@ describe('loadBacnetState', () => {
             name: '冰水主機',
             host: '10.0.0.9',
             port: 47809,
+            roundPauseMs: 250,
             status: 'offline',
           },
         ]),
@@ -75,6 +77,7 @@ describe('loadBacnetState', () => {
         device('b1', {
           name: '冰水主機',
           port: 47809,
+          roundPauseMs: 250,
           online: false,
           status: 'offline',
         }),
@@ -115,6 +118,7 @@ describe('syncBacnet', () => {
       name: '設備 b1',
       host: '10.0.0.9',
       port: 47808,
+      roundPauseMs: 100,
     });
     const { objects } = bodies[1] as { objects: unknown[] };
     expect(objects).toHaveLength(500);

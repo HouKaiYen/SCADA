@@ -19,7 +19,7 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
 
     internal sealed record ConnectionInput(
         Guid? Id, string? Transport, string? Host, int? Port, string? SerialPort, int? BaudRate, int? DataBits,
-        string? Parity, int? StopBits, int? TimeoutMs, int? Retries);
+        string? Parity, int? StopBits, int? TimeoutMs, int? Retries, int? RoundPauseMs = null);
 
     internal sealed record ModuleInput(string? Name, int? UnitId, Guid? Id = null, int? RegisterBlock = null,
         int? CoilBlock = null);
@@ -413,7 +413,7 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
         (await ReadAsync(token)).Single(item => item.Id == id);
 
     private sealed record ConnectionView(Guid Id, string Transport, string? Host, int? Port, string? SerialPort,
-        int? BaudRate, int? DataBits, string? Parity, int? StopBits, int TimeoutMs, int Retries, string Status,
+        int? BaudRate, int? DataBits, string? Parity, int? StopBits, int TimeoutMs, int Retries, int RoundPauseMs, string Status,
         List<ModuleView> Modules);
 
     private sealed record ModuleView(Guid Id, string Name, int UnitId, int? RegisterBlock, int? CoilBlock, int AddressCount,
@@ -454,7 +454,7 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
                 : states.All(state => state == "offline") ? "offline" : "partial";
             return new ConnectionView(connection.Id, connection.Transport, connection.Host, connection.Port,
                 connection.SerialPort, connection.BaudRate, connection.DataBits, connection.Parity,
-                connection.StopBits, connection.TimeoutMs, connection.Retries, status, own);
+                connection.StopBits, connection.TimeoutMs, connection.Retries, connection.RoundPauseMs, status, own);
         })];
     }
 
@@ -486,6 +486,7 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
             failure.Add("retries", "重試須為 0–5 次");
         }
 
+        int pause = RoundPause.Validate(input.RoundPauseMs, original?.RoundPauseMs ?? RoundPause.DefaultFor(transport), failure);
         string? host = null;
         string? serial = null;
         string? parity = null;
@@ -538,9 +539,10 @@ internal sealed partial class ModbusConfigurationService(ScadaDbContext database
         }
 
         return (transport == "tcp"
-            ? new ModbusConnection(id, "tcp", host, input.Port, null, null, null, null, null, timeout, retries)
+            ? new ModbusConnection(id, "tcp", host, input.Port, null, null, null, null, null, timeout, retries) { RoundPauseMs = pause }
             : new ModbusConnection(id, "rtu", null, null, serial, input.BaudRate, 8, parity, input.StopBits,
-                timeout, retries), failure);
+                timeout, retries)
+            { RoundPauseMs = pause }, failure);
     }
 
     private static ValidationFailure ValidateModule(ModuleInput input, string transport)

@@ -44,7 +44,7 @@ export async function startSlave(behavior, onWrite = () => {}) {
           continue;
         }
         const count = frame.readUInt16BE(10);
-        requests.push({ unit, address, count, connection });
+        requests.push({ unit, address, count, connection, at: Date.now() });
         attempt++;
         let delay = 0;
         // 多個暫存器時逐一詢問；任何一個要求例外或不回應，整個請求就是例外或不回應（與真實設備相同）

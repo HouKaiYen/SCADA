@@ -6112,6 +6112,8 @@ export interface components {
       port: null | number | string;
       /** Format: uuid */
       id?: null | string;
+      /** Format: int32 */
+      roundPauseMs?: null | number | string;
     };
     BacnetConfigurationServiceNoteInput: {
       note: null | string;
@@ -6609,6 +6611,8 @@ export interface components {
       timeoutMs: null | number | string;
       /** Format: int32 */
       retries: null | number | string;
+      /** Format: int32 */
+      roundPauseMs?: null | number | string;
     };
     ModbusConfigurationServiceModuleInput: {
       name: null | string;

@@ -26,6 +26,7 @@ export async function loadBacnetDevices(
         name: String(row.name),
         host: String(row.host),
         port: Number(row.port),
+        roundPauseMs: Number(row.roundPauseMs),
         online: status !== 'offline',
         status,
       };
@@ -73,10 +74,11 @@ function bacnetPart(data: CommunicationData) {
 
 const byId = <T extends { id: string }>(items: readonly T[]) =>
   new Map(items.map((item) => [item.id, item]));
-const deviceBody = ({ name, host, port }: BacnetDevice) => ({
+const deviceBody = ({ name, host, port, roundPauseMs }: BacnetDevice) => ({
   name,
   host,
   port,
+  roundPauseMs,
 });
 const maxBatch = 500;
 

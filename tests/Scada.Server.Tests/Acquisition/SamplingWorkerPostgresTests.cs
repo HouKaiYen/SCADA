@@ -45,19 +45,44 @@ public sealed class SamplingWorkerPostgresTests
     }
 
     [SkippableFact]
-    public async Task ReadingThatWasNotSavedIsNotUsedAndIsSavedLater()
+    public async Task ReadingIsUsedWhileTheDatabaseIsDownAndSavedLater()
     {
         await using Site site = await Site.CreateAsync();
         await site.RoundAsync(1);
 
         site.Database.Unavailable = true;
+        DateTime? saved = site.Progress.LastSaved;
         await site.RoundAsync(2);
-        Assert.Equal(1, site.Current.Find(site.First)?.Value);
+        await site.RoundAsync(3);
+        Assert.Equal(3, site.Current.Find(site.First)?.Value);
+        Assert.Equal(saved, site.Progress.LastSaved);
 
         site.Database.Unavailable = false;
+        await site.RoundAsync(3);
+        Assert.Equal(3, site.Current.Find(site.First)?.Value);
+        Assert.Equal(3, await site.StoredAsync(site.First));
+    }
+
+    [SkippableFact]
+    public async Task DeletedPointDoesNotStopOtherReadingsFromBeingSaved()
+    {
+        await using Site site = await Site.CreateAsync();
+        await using (ScadaDbContext database = site.Database.Open())
+        {
+            await database.Set<Point>().Where(point => point.Id == site.Second)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(point => point.Enabled, true));
+        }
+
+        await site.RoundAsync(1);
+        await using (ScadaDbContext database = site.Database.Open())
+        {
+            await database.Set<PointSample>().Where(sample => sample.PointId == site.First).ExecuteDeleteAsync();
+            await database.Set<PointBinding>().Where(binding => binding.PointId == site.First).ExecuteDeleteAsync();
+            await database.Set<Point>().Where(point => point.Id == site.First).ExecuteDeleteAsync();
+        }
+
         await site.RoundAsync(2);
-        Assert.Equal(2, site.Current.Find(site.First)?.Value);
-        Assert.Equal(2, await site.StoredAsync(site.First));
+        Assert.Equal(2, await site.StoredAsync(site.Second));
     }
 
     [SkippableFact]

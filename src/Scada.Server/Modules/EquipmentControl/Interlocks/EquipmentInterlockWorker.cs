@@ -55,6 +55,7 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
     private sealed record Loaded(bool Paused, List<EquipmentInterlockRule> Active, RuleReferences References);
 
     private readonly DataWatch watch = new(clock);
+    private readonly ReadingWatch inputs = new(readings, clock, Interval);
     private Loaded? loaded;
     private ActiveAlarms? activeAlarms;
     private IReadOnlyDictionary<Guid, double>? judged;
@@ -71,6 +72,7 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
             catch (Exception error) when (!token.IsCancellationRequested)
             {
                 watch.Reset();
+                inputs.Reset();
                 LogProcessingFailed(logger, error);
             }
 
@@ -133,6 +135,12 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
             return null;
         }
 
+        SamplingRound? round = sampling.LastRound;
+        if (permit.Allowed && loaded is not null && judged is not null && inputs.IsUnchanged(round, loaded.References.PointIds))
+        {
+            return null;
+        }
+
         DataChanges changes = await watch.CheckAsync(database, token);
         bool reloaded = changes.Settings || loaded is null;
         if (reloaded)
@@ -162,6 +170,7 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
             judged = null;
         }
 
+        inputs.Judged(round, loaded.References.PointIds);
         IReadOnlyDictionary<Guid, double> values = RuleSnapshot.ValuesOf(loaded.References, readings);
         if (sampling.LastRound is null)
         {

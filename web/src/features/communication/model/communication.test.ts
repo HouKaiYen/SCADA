@@ -8,6 +8,7 @@ import {
   toDraft,
   validateConnection,
   withTiming,
+  withTransport,
   type ConnectionDraft,
   type ModbusConnection,
 } from './communication';
@@ -41,6 +42,7 @@ const tcpDraft = (patch: Partial<ConnectionDraft> = {}): ConnectionDraft => ({
   stopBits: '1',
   timeoutMs: '1000',
   retries: '1',
+  roundPauseMs: '100',
   ...patch,
 });
 
@@ -131,6 +133,37 @@ describe('formatSerial', () => {
     );
     expect(formatSerial({ baudRate: 19200, parity: 'even', stopBits: 2 })).toBe(
       '19200 8E2',
+    );
+  });
+});
+
+describe('每輪間隔', () => {
+  it('新增 TCP 預設 100 毫秒，切換為序列線時改為 0，改過的值保留', () => {
+    const empty = toDraft();
+    expect(empty.roundPauseMs).toBe('100');
+    expect(withTransport(empty, 'rtu').roundPauseMs).toBe('0');
+    expect(
+      withTransport({ ...empty, roundPauseMs: '250' }, 'rtu').roundPauseMs,
+    ).toBe('250');
+  });
+
+  it('須為 0–60000 毫秒的整數', () => {
+    for (const roundPauseMs of ['70000', '-1', '1.5', '']) {
+      expect(
+        validateConnection(tcpDraft({ roundPauseMs }), []).roundPauseMs,
+      ).toBe('每輪間隔須為 0–60000 毫秒的整數');
+    }
+    expect(validateConnection(tcpDraft({ roundPauseMs: '0' }), [])).toEqual({});
+    expect(
+      toConnection(tcpDraft({ roundPauseMs: '0' }), 'a').roundPauseMs,
+    ).toBe(0);
+  });
+
+  it('連線表只在改過預設值時附上間隔', () => {
+    const connection = tcp('a', 'x', 502);
+    expect(withTiming('502', { ...connection, roundPauseMs: 100 })).toBe('502');
+    expect(withTiming('502', { ...connection, roundPauseMs: 0 })).toBe(
+      '502｜間隔 0 ms',
     );
   });
 });

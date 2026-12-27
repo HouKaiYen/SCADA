@@ -21,7 +21,7 @@ internal sealed partial class PointTrendWorker(IServiceScopeFactory scopes, ISam
     /// <summary>採集有新進度才算仍在記錄；試用到期、停機或採集停頓時不延長。</summary>
     private async Task ExtendAsync(IServiceProvider services, CancellationToken token)
     {
-        if (progress.LastCompleted is not DateTime at || at == extended)
+        if (progress.LastSaved is not DateTime at || at == extended)
         {
             return;
         }

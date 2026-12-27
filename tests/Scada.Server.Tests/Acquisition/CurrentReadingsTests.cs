@@ -69,15 +69,16 @@ public sealed class CurrentReadingsTests
     }
 
     [Fact]
-    public void StoppedSamplingHasNoUsableRoundButRemembersWhenItLastCompleted()
+    public void StoppedSamplingHasNoUsableRoundButRemembersUntilWhenReadingsWereSaved()
     {
         SamplingProgress progress = new();
         progress.Completed(new(At, new HashSet<Guid>()));
+        progress.Saved(At);
 
         progress.Stopped();
 
         Assert.Null(progress.LastRound);
-        Assert.Equal(At, progress.LastCompleted);
+        Assert.Equal(At, progress.LastSaved);
     }
 
     private static PointSample Sample(Guid point, double value) => new(point, At.AddSeconds(value), value, "good");

@@ -6,6 +6,7 @@ import {
   connectionLabel,
   toDraft,
   validateConnection,
+  withTransport,
   type ConnectionDraft,
   type ConnectionErrors,
   type ModbusConnection,
@@ -27,9 +28,7 @@ export function ConnectionForm({
   onCancel: () => void;
 }) {
   const [draft, setDraft] = useState(() =>
-    original
-      ? toDraft(original)
-      : { ...toDraft(), transport: transport ?? 'tcp' },
+    original ? toDraft(original) : withTransport(toDraft(), transport ?? 'tcp'),
   );
   const [errors, setErrors] = useState<ConnectionErrors>({});
   const editing = original !== undefined;
@@ -88,7 +87,7 @@ export function ConnectionForm({
             type="radio"
             name="transport"
             checked={draft.transport === 'tcp'}
-            onChange={() => set('transport', 'tcp')}
+            onChange={() => setDraft(withTransport(draft, 'tcp'))}
           />
           Modbus TCP（閘道或 TCP 設備）
         </label>
@@ -97,7 +96,7 @@ export function ConnectionForm({
             type="radio"
             name="transport"
             checked={draft.transport === 'rtu'}
-            onChange={() => set('transport', 'rtu')}
+            onChange={() => setDraft(withTransport(draft, 'rtu'))}
           />
           Modbus RTU 匯流排（RS-485）
         </label>
@@ -193,12 +192,20 @@ export function ConnectionForm({
 
       <details
         className="connection-advanced"
-        open={errors.timeoutMs !== undefined || errors.retries !== undefined}
+        open={
+          errors.timeoutMs !== undefined ||
+          errors.retries !== undefined ||
+          errors.roundPauseMs !== undefined
+        }
       >
-        <summary>進階：逾時與重試</summary>
+        <summary>進階：逾時、重試與每輪間隔</summary>
         <p className="hint">
           同一連線下的模組共用。設備回應慢或經過慢速閘道時調高逾時；判定中斷的時間約為逾時
           ×（重試＋1）。
+        </p>
+        <p className="hint">
+          系統會持續讀取：全部位址讀完一輪後，休息「每輪間隔」再讀下一輪，0
+          為立即再讀。設備來不及回應時調大。
         </p>
         <div className="connection-fields">
           {field(
@@ -221,6 +228,17 @@ export function ConnectionForm({
               aria-invalid={errors.retries ? true : undefined}
               aria-describedby={describedBy('retries')}
               onChange={(event) => set('retries', event.target.value)}
+            />,
+          )}
+          {field(
+            'roundPauseMs',
+            '每輪間隔（ms）',
+            <input
+              inputMode="numeric"
+              value={draft.roundPauseMs}
+              aria-invalid={errors.roundPauseMs ? true : undefined}
+              aria-describedby={describedBy('roundPauseMs')}
+              onChange={(event) => set('roundPauseMs', event.target.value)}
             />,
           )}
         </div>

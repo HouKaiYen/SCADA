@@ -277,11 +277,20 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("port")
                         .HasComment("UDP 埠號，1–65535");
 
+                    b.Property<int>("RoundPauseMs")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(100)
+                        .HasColumnName("round_pause_ms")
+                        .HasComment("每輪讀完後的休息時間（毫秒），0–60000；0 為立即再讀");
+
                     b.HasKey("DeviceId");
 
                     b.ToTable("scada_bacnet_devices", null, t =>
                         {
                             t.HasComment("BACnet/IP 設備的連線位址");
+
+                            t.HasCheckConstraint("ck_bacnet_device_round_pause", "round_pause_ms BETWEEN 0 AND 60000");
 
                             t.HasCheckConstraint("ck_bacnet_ip_endpoint", "family(address) = 4 AND masklen(address) = 32 AND port BETWEEN 1 AND 65535");
                         });
@@ -393,6 +402,13 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("retries")
                         .HasComment("逾時後的重試次數，0–5");
 
+                    b.Property<int>("RoundPauseMs")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(100)
+                        .HasColumnName("round_pause_ms")
+                        .HasComment("每輪讀完後的休息時間（毫秒），0–60000；0 為立即再讀");
+
                     b.Property<string>("SerialPort")
                         .HasColumnType("text")
                         .HasColumnName("serial_port")
@@ -433,6 +449,8 @@ namespace Scada.Server.Database.Migrations
                             t.HasCheckConstraint("ck_modbus_connection_parameters", "(transport = 'tcp' AND host IS NOT NULL AND btrim(host) <> ''\r\n    AND port IS NOT NULL AND port BETWEEN 1 AND 65535\r\n    AND serial_port IS NULL AND baud_rate IS NULL AND data_bits IS NULL\r\n    AND parity IS NULL AND stop_bits IS NULL)\r\nOR\r\n(transport = 'rtu' AND host IS NULL AND port IS NULL\r\n    AND serial_port IS NOT NULL AND serial_port ~ '^COM[1-9][0-9]*$'\r\n    AND baud_rate IS NOT NULL AND baud_rate > 0 AND data_bits = 8 AND data_bits IS NOT NULL\r\n    AND parity IS NOT NULL AND parity IN ('none', 'even', 'odd')\r\n    AND stop_bits IS NOT NULL AND stop_bits IN (1, 2))");
 
                             t.HasCheckConstraint("ck_modbus_connection_retries", "retries BETWEEN 0 AND 5");
+
+                            t.HasCheckConstraint("ck_modbus_connection_round_pause", "round_pause_ms BETWEEN 0 AND 60000");
 
                             t.HasCheckConstraint("ck_modbus_connection_timeout", "timeout_ms BETWEEN 100 AND 10000");
                         });

@@ -27,6 +27,9 @@ internal sealed class SamplingPlan
         public object Settings { get; } = (Device, Point);
     }
 
+    /// <summary>一個通訊位址：所屬設備、位置與讀取時的通訊設定。</summary>
+    internal sealed record AddressTarget(Guid PointId, Guid DeviceId, string Area, int Address, bool Enabled, object Settings);
+
     internal sealed record DerivedTarget(Guid PointId, PointDecodingRule Rule, Guid[] Sources);
 
     private sealed record Decoding(PointDecodingConfiguration Configuration);
@@ -51,10 +54,11 @@ internal sealed class SamplingPlan
     /// <summary>狀態點位（位元、代碼對照、位元組合）：每次變化都留存，在水電表上也不套用週期與門檻。</summary>
     public required IReadOnlySet<Guid> States { get; init; }
 
-    /// <summary>通訊啟用中的位址與其設定。</summary>
-    public required IReadOnlyDictionary<Guid, object> Settings { get; init; }
+    /// <summary>全部通訊位址，包含停用中的。</summary>
+    public required IReadOnlyDictionary<Guid, AddressTarget> Addresses { get; init; }
 
-    public required IReadOnlySet<Guid> AddressIds { get; init; }
+    /// <summary>由各來源換算的點位。</summary>
+    public required ILookup<Guid, DerivedTarget> DerivedFrom { get; init; }
 
     /// <summary>採集期間保持開啟的 TCP 連線；RTU 匯流排每輪用完即放開序列埠。</summary>
     public required IReadOnlySet<Guid> KeptConnections { get; init; }
@@ -125,10 +129,13 @@ internal sealed class SamplingPlan
                 .. derived.Where(target => target.Rule.IsNumeric()).Select(target => target.PointId)
             ]),
             States = new HashSet<Guid>(derived.Where(target => !target.Rule.IsNumeric()).Select(target => target.PointId)),
-            Settings = modbus.Where(target => target.Enabled).Select(target => (target.Point.PointId, target.Settings))
-                .Concat(bacnet.Where(target => target.Enabled).Select(target => (target.Point.PointId, target.Settings)))
-                .ToDictionary(item => item.PointId, item => item.Settings),
-            AddressIds = addresses,
+            Addresses = modbus.Select(target => new AddressTarget(target.Point.PointId, target.Device.DeviceId,
+                    target.Point.Area, target.Point.Address, target.Enabled, target.Settings))
+                .Concat(bacnet.Select(target => new AddressTarget(target.Point.PointId, target.Device.DeviceId,
+                    target.Point.Area(), target.Point.ObjectInstance, target.Enabled, target.Settings)))
+                .ToDictionary(target => target.PointId),
+            DerivedFrom = derived.SelectMany(target => target.Sources.Distinct().Select(source => (source, target)))
+                .ToLookup(item => item.source, item => item.target),
             KeptConnections = modbus.Where(target => target.Enabled && target.Connection.Transport != "rtu")
                 .Select(target => target.Connection.Id).ToHashSet(),
             KeptBacnetDevices = bacnet.Where(target => target.Enabled).Select(target => target.Device).ToHashSet(),

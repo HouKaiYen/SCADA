@@ -29,6 +29,7 @@ internal sealed partial class AlarmWorker(
     }
 
     private readonly DataWatch watch = new(clock);
+    private readonly ReadingWatch inputs = new(readings, clock, DataWatch.FullCheck);
     private readonly AlarmSourceSettling settling = new();
     private Settings? settings;
 
@@ -47,6 +48,7 @@ internal sealed partial class AlarmWorker(
             catch (Exception error) when (!stoppingToken.IsCancellationRequested)
             {
                 watch.Reset();
+                inputs.Reset();
                 LogEvaluateFailed(logger, error);
             }
 
@@ -63,6 +65,11 @@ internal sealed partial class AlarmWorker(
             return;
         }
 
+        if (settings is not null && inputs.IsUnchanged(lastRound, settings.PointIds))
+        {
+            return;
+        }
+
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
         ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
         DataChanges changes = await watch.CheckAsync(database, cancellationToken);
@@ -73,6 +80,7 @@ internal sealed partial class AlarmWorker(
             settling.Observe(settings.Sources, clock.GetUtcNow().UtcDateTime);
         }
 
+        inputs.Judged(lastRound, settings.PointIds);
         IReadOnlyDictionary<Guid, PointSample> latest = readings.Of(settings.PointIds);
         if (sampling.LastRound is null)
         {

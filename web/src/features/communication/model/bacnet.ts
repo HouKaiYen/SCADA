@@ -5,13 +5,19 @@ import {
   type BacnetArea,
 } from './bacnet-objects';
 import { maxBatch, type BacnetDevice, type Address } from './address';
+import { roundPauseError } from './communication';
 
 type NewObject = Omit<Address, 'id'>;
 
 export const defaultBacnetPort = 47808;
 
 /** 表單欄位以字串保存，儲存前驗證並轉換。 */
-export type BacnetDraft = { name: string; host: string; port: string };
+export type BacnetDraft = {
+  name: string;
+  host: string;
+  port: string;
+  roundPauseMs: string;
+};
 
 const isIpv4 = (text: string) => {
   const parts = text.split('.');
@@ -35,6 +41,8 @@ export function validateBacnetDevice(
   if (!isIpv4(host)) errors.host = 'IP 須為 192.168.20.31 這類格式';
   if (!/^\d+$/.test(draft.port.trim()) || port < 1 || port > 65535)
     errors.port = '連接埠須為 1–65535 的整數';
+  const pauseError = roundPauseError(draft.roundPauseMs);
+  if (pauseError) errors.roundPauseMs = pauseError;
   if (errors.host || errors.port) return errors;
   const used = existing.find(
     (item) =>

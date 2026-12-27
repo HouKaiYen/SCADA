@@ -17,10 +17,18 @@ type ConnectionBase = {
   readonly timeoutMs?: number;
   /** 逾時後的重試次數；未設定為 1 */
   readonly retries?: number;
+  /** 每輪讀完後的休息時間（ms）；未設定時依通訊類型決定 */
+  readonly roundPauseMs?: number;
 };
 
 export const defaultTimeoutMs = 1000;
 export const defaultRetries = 1;
+export const networkRoundPauseMs = 100;
+export const longestRoundPauseMs = 60000;
+
+/** 序列線的速度已受鮑率限制，預設讀完立即再讀。 */
+export const defaultRoundPauseMs = (transport: 'tcp' | 'rtu') =>
+  transport === 'rtu' ? 0 : networkRoundPauseMs;
 
 export type ModbusTcpConnection = ConnectionBase & {
   readonly transport: 'tcp';
@@ -50,6 +58,7 @@ export type ConnectionDraft = {
   stopBits: string;
   timeoutMs: string;
   retries: string;
+  roundPauseMs: string;
 };
 
 export type ConnectionErrors = Partial<Record<keyof ConnectionDraft, string>>;
@@ -59,6 +68,27 @@ export const baudRates = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200];
 const parityCodes: Record<Parity, string> = { none: 'N', even: 'E', odd: 'O' };
 
 const isInteger = (value: string) => /^\d+$/.test(value.trim());
+
+export const roundPauseError = (value: string) =>
+  isInteger(value) && Number(value) <= longestRoundPauseMs
+    ? undefined
+    : `每輪間隔須為 0–${longestRoundPauseMs} 毫秒的整數`;
+
+/** 新增時切換通訊類型：間隔沒有改過就換成該類型的預設值。 */
+export function withTransport(
+  draft: ConnectionDraft,
+  transport: 'tcp' | 'rtu',
+): ConnectionDraft {
+  const untouched =
+    draft.roundPauseMs === String(defaultRoundPauseMs(draft.transport));
+  return {
+    ...draft,
+    transport,
+    roundPauseMs: untouched
+      ? String(defaultRoundPauseMs(transport))
+      : draft.roundPauseMs,
+  };
+}
 
 export function validateConnection(
   draft: ConnectionDraft,
@@ -74,6 +104,8 @@ export function validateConnection(
     errors.timeoutMs = '逾時須為 100–10000 ms 的整數';
   if (!isInteger(draft.retries) || Number(draft.retries) > 5)
     errors.retries = '重試須為 0–5 次';
+  const pauseError = roundPauseError(draft.roundPauseMs);
+  if (pauseError) errors.roundPauseMs = pauseError;
 
   if (draft.transport === 'tcp') {
     const host = draft.host.trim();
@@ -122,12 +154,20 @@ export function timingLabel(connection: ModbusConnection) {
   return `${connection.timeoutMs ?? defaultTimeoutMs} ms｜重試 ${connection.retries ?? defaultRetries}`;
 }
 
-/** 連線表的欄位文字：逾時或重試改過預設值時才附上，不另佔一欄。 */
+/** 連線表的欄位文字：逾時、重試或每輪間隔改過預設值時才附上，不另佔一欄。 */
 export function withTiming(text: string, connection: ModbusConnection) {
   const custom =
     (connection.timeoutMs ?? defaultTimeoutMs) !== defaultTimeoutMs ||
     (connection.retries ?? defaultRetries) !== defaultRetries;
-  return custom ? `${text}｜${timingLabel(connection)}` : text;
+  const pause = connection.roundPauseMs;
+  return [
+    text,
+    ...(custom ? [timingLabel(connection)] : []),
+    ...(pause !== undefined &&
+    pause !== defaultRoundPauseMs(connection.transport)
+      ? [`間隔 ${pause} ms`]
+      : []),
+  ].join('｜');
 }
 
 /** 依點位品質彙總通訊狀態。 */
@@ -162,6 +202,7 @@ export function toConnection(
     devices,
     timeoutMs: Number(draft.timeoutMs),
     retries: Number(draft.retries),
+    roundPauseMs: Number(draft.roundPauseMs),
   };
   return draft.transport === 'tcp'
     ? {
@@ -192,11 +233,15 @@ export function toDraft(connection?: ModbusConnection): ConnectionDraft {
     stopBits: '1',
     timeoutMs: String(defaultTimeoutMs),
     retries: String(defaultRetries),
+    roundPauseMs: String(networkRoundPauseMs),
   };
   if (!connection) return empty;
   const timing = {
     timeoutMs: String(connection.timeoutMs ?? defaultTimeoutMs),
     retries: String(connection.retries ?? defaultRetries),
+    roundPauseMs: String(
+      connection.roundPauseMs ?? defaultRoundPauseMs(connection.transport),
+    ),
   };
   return connection.transport === 'tcp'
     ? {

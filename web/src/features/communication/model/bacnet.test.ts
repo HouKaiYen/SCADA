@@ -104,7 +104,22 @@ describe('BACnet 設備驗證', () => {
     port: 47808,
     online: true,
   };
-  const draft = { name: 'CH-02', host: '192.168.20.12', port: '47808' };
+  const draft = {
+    name: 'CH-02',
+    host: '192.168.20.12',
+    port: '47808',
+    roundPauseMs: '100',
+  };
+
+  it('每輪間隔須為 0–60000 毫秒的整數', () => {
+    expect(
+      validateBacnetDevice({ ...draft, roundPauseMs: '70000' }, [])
+        .roundPauseMs,
+    ).toBe('每輪間隔須為 0–60000 毫秒的整數');
+    expect(validateBacnetDevice({ ...draft, roundPauseMs: '0' }, [])).toEqual(
+      {},
+    );
+  });
 
   it('合法設定沒有錯誤', () => {
     expect(validateBacnetDevice(draft, [facp])).toEqual({});
@@ -113,9 +128,10 @@ describe('BACnet 設備驗證', () => {
   it('名稱、IP 與連接埠', () => {
     expect(
       Object.keys(
-        validateBacnetDevice({ name: ' ', host: '192.168.20.256', port: '0' }, [
-          facp,
-        ]),
+        validateBacnetDevice(
+          { ...draft, name: ' ', host: '192.168.20.256', port: '0' },
+          [facp],
+        ),
       ),
     ).toEqual(['name', 'host', 'port']);
     expect(

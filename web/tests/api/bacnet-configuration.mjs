@@ -33,7 +33,7 @@ async function verifyBacnetConfiguration(client, url, administrator) {
     const chosen = crypto.randomUUID();
     const chiller = await add({ id: chosen, name: ' 冰水主機 CH-02 ', host: '192.0.2.12' });
     assert.deepEqual(chiller, {
-      id: chosen, name: '冰水主機 CH-02', host: '192.0.2.12', port: 47808, objectCount: 0, usedCount: 0, status: 'noData',
+      id: chosen, name: '冰水主機 CH-02', host: '192.0.2.12', port: 47808, roundPauseMs: 100, objectCount: 0, usedCount: 0, status: 'noData',
     });
     assert.equal((await refused(409, await send('POST', root, { id: chosen, name: '重複識別碼', host: '192.0.2.13' }))).code,
       'duplicateId');
@@ -41,6 +41,7 @@ async function verifyBacnetConfiguration(client, url, administrator) {
       ['name', { name: ' ', host: '192.0.2.14' }], ['host', { name: '甲', host: 'chiller.local' }],
       ['host', { name: '甲', host: '10.1' }], ['host', { name: '甲', host: '::1' }],
       ['port', { name: '甲', host: '192.0.2.14', port: 0 }], ['port', { name: '甲', host: '192.0.2.14', port: 65536 }],
+      ['roundPauseMs', { name: '甲', host: '192.0.2.14', roundPauseMs: 70000 }],
     ]) {
       assert.ok((await refused(400, await send('POST', root, body))).errors[field], field);
     }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
-import { addConnection, addModule, startSlave } from './modbus-slave.mjs';
+import { addConnection, addModule, startSlave, waitFor } from './modbus-slave.mjs';
 import { openSocket } from './page-subscriptions.mjs';
 import { insertAlarmRule, insertDecodedPoint } from './point-fixtures.mjs';
 import { roleBody } from './role-fixtures.mjs';
@@ -476,6 +476,17 @@ export async function verifyRealtimeScreens(
           .map((sample) => sample.pointId)
           .sort(),
         [pointId, foreign.point].sort(),
+      );
+      // 新點位要先以自己的設定讀過一次，之後才會與來源同時更新
+      await waitFor(
+        async () =>
+          (
+            await database.query(
+              'SELECT 1 FROM scada_point_samples WHERE point_id = $1',
+              [foreign.point],
+            )
+          ).rowCount > 0,
+        '新點位的第一筆讀值',
       );
       await change(89);
       await expect(operator, screenBoard, 89, [pointId, foreign.point]);
