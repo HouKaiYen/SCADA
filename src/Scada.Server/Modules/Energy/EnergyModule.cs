@@ -5,6 +5,7 @@ using Scada.Server.Modules.Energy.Tariffs;
 using Scada.Server.Modules.Energy.Usage;
 using Scada.Server.Modules.Energy.VirtualMeters;
 using Scada.Server.Modules.Audit;
+using Scada.Server.Modules.Equipment;
 
 namespace Scada.Server.Modules.Energy;
 
@@ -25,6 +26,7 @@ internal static class EnergyModule
         services.AddScoped<IScreenResolver, MeterScreenResolver>();
         services.AddScoped<IAuditTargetNameSource, EnergyAuditTargetNames>();
         services.AddScoped<DemandSettingsReader>();
+        services.AddScoped<IEquipmentDeletionGuard, DemandSourceGuard>();
         services.AddScoped<DemandSettingsValidator>();
         services.AddScoped<DemandSheddingSettingsService>();
         services.AddScoped<DemandMeter>();

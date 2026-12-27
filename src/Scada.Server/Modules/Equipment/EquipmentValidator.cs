@@ -6,7 +6,7 @@ using Scada.Server.Modules.Site;
 namespace Scada.Server.Modules.Equipment;
 
 /// <summary>檢查設備的名稱、圖示、所屬子系統與頁面，以及警報跳轉目標與攝影機調整。</summary>
-internal sealed class EquipmentValidator(ScadaDbContext database)
+internal sealed class EquipmentValidator(ScadaDbContext database, IPointBoardContents boards)
 {
     private const int MaxNameLength = 160;
     private const int MaxIconLength = 64;
@@ -79,9 +79,9 @@ internal sealed class EquipmentValidator(ScadaDbContext database)
         {
             Guid[] pointIds = [.. await database.Set<EquipmentPoint>().Where(point => point.EquipmentId == item.Id)
                 .Select(point => point.PointId).ToListAsync(token)];
-            if (!await AlarmTargetRules.AllowsAsync(database, item, pointIds, target, token))
+            if (!await AlarmTargetCheck.AllowsAsync(database, boards, item, pointIds, target, token))
             {
-                Reject("invalidAlarmTarget", "alarmTarget", AlarmTargetRules.Message);
+                Reject("invalidAlarmTarget", "alarmTarget", AlarmTargetCheck.Message);
             }
         }
         if (cameras is not null && !cameras.IsValid())

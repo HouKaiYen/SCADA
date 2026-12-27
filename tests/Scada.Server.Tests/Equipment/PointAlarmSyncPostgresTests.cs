@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Scada.Server.Database;
 using Scada.Server.Modules.Alarms;
-using Scada.Server.Modules.Alarms.Detection;
+using Scada.Server.Modules.Alarms.PointRules;
 using Scada.Server.Modules.Equipment;
 
 namespace Scada.Server.Tests.Equipment;
@@ -42,7 +42,7 @@ public sealed class PointAlarmSyncPostgresTests
         await using AsyncServiceScope scope = fixture.Scope();
         await using ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
         await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync();
-        await scope.ServiceProvider.GetRequiredService<IPointAlarmRules>().SyncAsync([fixture.Point], CancellationToken.None);
+        await scope.ServiceProvider.GetRequiredService<PointAlarms>().SyncAsync([fixture.Point], CancellationToken.None);
         await transaction.CommitAsync();
     }
 }

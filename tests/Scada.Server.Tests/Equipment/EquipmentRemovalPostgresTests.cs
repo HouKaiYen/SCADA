@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Scada.Server.Database;
 using Scada.Server.Modules;
 using Scada.Server.Modules.Alarms;
-using Scada.Server.Modules.Alarms.Detection;
 using Scada.Server.Modules.Energy;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Equipment.Placements;

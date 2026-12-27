@@ -1,5 +1,6 @@
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Alarms.Detection;
+using Scada.Server.Modules.Alarms.PointRules;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
@@ -11,7 +12,7 @@ using Scada.Server.Modules.Site;
 namespace Scada.Server.Modules.Alarms.AlarmGroups;
 
 /// <summary>警報群組整份讀寫；儲存後以點位儲存相同的步驟重建規則來源。</summary>
-internal sealed class AlarmGroupService(ScadaDbContext database, IPointAlarmRules pointRules, AlarmRuleRemoval removal,
+internal sealed class AlarmGroupService(ScadaDbContext database, PointAlarms pointAlarms, AlarmRuleRemoval removal,
     RoleAccess access, IRealtimeUpdates updates, ScreenPointCache screens)
 {
     private const int NameLength = 160;
@@ -77,7 +78,7 @@ internal sealed class AlarmGroupService(ScadaDbContext database, IPointAlarmRule
             [.. item.Members!.Select(member => new MemberView(member.PointId!.Value, member.Code))]))];
         await removal.RemoveAsync([.. before.Groups.Select(group => group.Id).Except(after.Select(group => group.Id))], token);
         await WriteAsync(after, [.. before.Groups.Select(group => group.Id)], token);
-        await pointRules.SyncAsync(
+        await pointAlarms.SyncAsync(
             [.. before.Groups.Concat(after).SelectMany(group => group.Members).Select(member => member.PointId).Distinct()],
             token);
         await database.Set<AlarmGroupRevision>().ExecuteUpdateAsync(

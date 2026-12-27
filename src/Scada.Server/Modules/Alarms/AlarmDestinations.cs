@@ -91,6 +91,7 @@ internal static class AlarmDestinations
         ILookup<Guid, EquipmentPoint> points = (await database.Set<EquipmentPoint>().AsNoTracking()
                 .Where(point => customized.Contains(point.EquipmentId)).ToListAsync(cancellationToken))
             .ToLookup(point => point.EquipmentId);
+        PointBoardContents boards = new(database);
         Dictionary<(Guid, AlarmTarget), bool> allowed = [];
         foreach ((Guid equipmentId, Guid? pointId) in sources.Where(source => source.EquipmentId is Guid id && equipment.ContainsKey(id))
             .Select(source => (source.EquipmentId!.Value, source.PointId)).Distinct())
@@ -102,7 +103,7 @@ internal static class AlarmDestinations
             {
                 if (!allowed.TryGetValue((equipmentId, target), out bool valid))
                 {
-                    valid = await AlarmTargetRules.AllowsAsync(database, item,
+                    valid = await AlarmTargetCheck.AllowsAsync(database, boards, item,
                         [.. points[equipmentId].Select(point => point.PointId)], target, cancellationToken);
                     allowed[(equipmentId, target)] = valid;
                 }
