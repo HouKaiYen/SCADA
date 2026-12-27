@@ -27,6 +27,8 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
     private readonly SemaphoreSlim accepting = new(1, 1);
     private DateTimeOffset lastAccepted;
     private readonly ManualControlAuthorization authorization = new(configuration);
+    private readonly SimulatedControlPreparation simulatedPreparation =
+        new(configuration, new ManualControlAuthorization(configuration));
     private readonly SimulatedControlWriter simulatedWriter = new(driver, clock);
     private readonly ModbusControlWriter modbusWriter = new(modbus, new FeedbackConfirmation(clock), clock);
     private readonly BacnetControlWriter bacnetWriter = new(bacnet, new FeedbackConfirmation(clock), clock);
@@ -124,19 +126,7 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
         {
             Submission submission = batch[index];
             EquipmentControlRequest request = submission.Request;
-            EquipmentControlAudit audit = new(Guid.NewGuid(), request.PointId, request.Actor, request.Source.ToString(),
-                request.Value, submission.AcceptedAt)
-            {
-                TargetKind = request.Kind switch
-                {
-                    EquipmentControlKind.Arming => "arming",
-                    EquipmentControlKind.Release => ReleaseKind,
-                    _ => "control"
-                },
-                SourceName = request.Source == EquipmentCommandSource.Manual ? request.Actor : request.SourceName,
-                ScheduleId = request.ScheduleId,
-                Detail = request.Detail
-            };
+            EquipmentControlAudit audit = NewAudit(submission);
             audits.Add(audit);
             database.Add(audit);
             if (request.Kind == EquipmentControlKind.Arming)
@@ -163,46 +153,18 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
                 continue;
             }
 
-            if (equipmentTarget is not null)
-            {
-                Prepared? planned = await DeviceControlPreparation.PrepareDeviceAsync(database, access, equipmentTarget, audit, request, token);
-                if (planned is null)
-                {
-                    Reject(audit);
-                }
-                else
-                {
-                    prepared.Add(planned);
-                }
-
-                continue;
-            }
-
-            IConfigurationSection settings = configuration.GetSection($"EquipmentControl:Points:{request.PointId}");
-            if (!double.IsFinite(request.Value) || !Enum.IsDefined(request.Source)
-                || !targets.TryGetValue(request.PointId, out Target? target) || !settings.GetValue<bool>("Writable"))
+            Prepared? planned = equipmentTarget is not null
+                ? await DeviceControlPreparation.PrepareDeviceAsync(database, access, equipmentTarget, audit, request, token)
+                : await simulatedPreparation.PrepareAsync(database, access, targets.GetValueOrDefault(request.PointId),
+                    audit, request, token);
+            if (planned is null)
             {
                 Reject(audit);
-                continue;
             }
-
-            if (request.Source == EquipmentCommandSource.Manual
-                && !await authorization.CanWriteManuallyAsync(access, request.Actor, target, request.Value, token))
+            else
             {
-                Reject(audit, ControlReasons.Forbidden);
-                continue;
+                prepared.Add(planned);
             }
-
-            Guid feedbackId = settings.GetValue<Guid?>("FeedbackPointId") ?? request.PointId;
-            string? feedbackAddress = await ControlTargetReader.FeedbackAddressAsync(database, target.DeviceId, feedbackId, token);
-            if (feedbackAddress is null)
-            {
-                Reject(audit);
-                continue;
-            }
-
-            TimeSpan timeout = TimeSpan.FromMilliseconds(Math.Clamp(settings.GetValue("FeedbackTimeoutMs", 1000), 50, 10000));
-            prepared.Add(new Prepared(audit, request.Source, target, feedbackAddress, timeout));
         }
 
         // Commit every accepted or rejected request before any simulated write can occur.
@@ -232,6 +194,25 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
         {
             batch[index].Result.TrySetResult(audits[index]);
         }
+    }
+
+    /// <summary>每一筆受理的命令都先建立紀錄，是否寫入於檢查後填入。</summary>
+    private static EquipmentControlAudit NewAudit(Submission submission)
+    {
+        EquipmentControlRequest request = submission.Request;
+        return new(Guid.NewGuid(), request.PointId, request.Actor, request.Source.ToString(), request.Value,
+            submission.AcceptedAt)
+        {
+            TargetKind = request.Kind switch
+            {
+                EquipmentControlKind.Arming => "arming",
+                EquipmentControlKind.Release => ReleaseKind,
+                _ => "control"
+            },
+            SourceName = request.Source == EquipmentCommandSource.Manual ? request.Actor : request.SourceName,
+            ScheduleId = request.ScheduleId,
+            Detail = request.Detail
+        };
     }
 
     private static void Reject(EquipmentControlAudit audit, string reason = ControlReasons.InvalidTarget)

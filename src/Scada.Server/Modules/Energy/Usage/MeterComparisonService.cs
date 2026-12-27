@@ -1,4 +1,3 @@
-using Scada.Server.Modules.Energy.Tariffs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
@@ -8,7 +7,7 @@ namespace Scada.Server.Modules.Energy.Usage;
 /// <summary>SubjectIds 為 null 代表尚未選過（由畫面套用預設）；TotalId 為 null 代表不指定總表。</summary>
 internal sealed record MeterComparisonValue(Guid[]? SubjectIds, Guid? TotalId);
 
-internal sealed class MeterComparisonService(ScadaDbContext database, TariffBilling billing)
+internal sealed class MeterComparisonService(ScadaDbContext database, MeterSubjects meterSubjects)
 {
     public async Task<OperationResult> GetAsync(string username, string kind, CancellationToken token)
     {
@@ -40,7 +39,7 @@ internal sealed class MeterComparisonService(ScadaDbContext database, TariffBill
             return OperationResult.Invalid;
         }
 
-        Dictionary<Guid, MeterSubject> known = (await billing.SubjectsAsync(kind, token)).ToDictionary(item => item.Id);
+        Dictionary<Guid, MeterSubject> known = (await meterSubjects.ListAsync(kind, token)).ToDictionary(item => item.Id);
         ValidationFailure failure = new();
         if (input.SubjectIds is null || !input.SubjectIds.All(known.ContainsKey))
         {

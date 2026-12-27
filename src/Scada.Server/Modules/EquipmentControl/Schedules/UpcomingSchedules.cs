@@ -19,15 +19,15 @@ internal sealed class UpcomingSchedules(ScadaDbContext database, IConfiguration 
             .Where(item => item.Enabled && item.Published != null).ToListAsync(token);
         foreach (ManagedSchedule row in schedules)
         {
-            ScheduleService.Definition definition = ScheduleService.Read(row.Published, configuration)!;
+            ScheduleService.Definition definition = ScheduleDefinitions.Read(row.Published, configuration)!;
             if (!definition.Targets.Any(relevant))
             {
                 continue;
             }
 
-            EquipmentSchedule[] targets = await ScheduleService.ResolveAsync(database, configuration, definition, token);
+            EquipmentSchedule[] targets = await ScheduleDefinitions.ResolveAsync(database, configuration, definition, token);
             DateTimeOffset from = row.EffectiveAt > now ? row.EffectiveAt.Value : now;
-            string name = ScheduleService.DisplayName(row.Id, definition);
+            string name = ScheduleDefinitions.DisplayName(row.Id, definition);
             for (int index = 0; index < targets.Length; index++)
             {
                 if (relevant(definition.Targets[index]) && targets[index].GetUpcoming(from) is { } upcoming)

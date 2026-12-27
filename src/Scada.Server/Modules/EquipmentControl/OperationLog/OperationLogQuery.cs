@@ -1,14 +1,6 @@
-using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
-using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Audit;
-using Scada.Server.Modules.Equipment;
-using Scada.Server.Modules.EquipmentControl.ControlGroups;
-using Scada.Server.Modules.EquipmentControl.History;
-using Scada.Server.Modules.EquipmentControl.VirtualButtons;
 using Scada.Server.Modules.EquipmentControl.Interlocks;
-using Scada.Server.Modules.EquipmentControl.Schedules;
-using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.EquipmentControl.OperationLog;
 
@@ -24,24 +16,6 @@ internal sealed record OperationPage(IReadOnlyList<OperationRecord> Items, strin
 
 internal sealed record OperationFilter(DateTimeOffset? From, DateTimeOffset? To, string? Source, string? Result, string? Text,
     string? Subsystem, Guid? Equipment, string[]? Actions = null);
-
-/// <summary>分頁位置：上一頁最後一筆的時間與識別碼。</summary>
-internal sealed record OperationCursor(DateTimeOffset At, Guid Id)
-{
-    public override string ToString() => $"{At.UtcTicks}_{Id:N}";
-
-    public static OperationCursor? Parse(string value)
-    {
-        string[] parts = value.Split('_');
-        return parts.Length == 2 && long.TryParse(parts[0], out long ticks) && ticks >= 0
-            && ticks <= DateTimeOffset.MaxValue.UtcTicks && Guid.TryParseExact(parts[1], "N", out Guid id)
-                ? new(new DateTimeOffset(ticks, TimeSpan.Zero), id) : null;
-    }
-
-    /// <summary>排序在本位置之後（較舊）；同時間依識別碼由大到小，與資料庫 uuid 排序一致。</summary>
-    public bool Precedes(DateTimeOffset at, Guid id) =>
-        at < At || (at == At && string.CompareOrdinal(id.ToString("N"), Id.ToString("N")) < 0);
-}
 
 internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTargets targets, IConfiguration configuration)
 {
@@ -64,9 +38,9 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
                 && (floor is null || !floor.Precedes(at, id));
             List<OperationRecord> records =
             [
-                .. await ControlRecordsAsync(
+                .. await ControlOperationRecords.ReadAsync(database, targets,
                     [.. commands.Where(item => Ready(item.AcceptedAt, item.Id))], visible, named, token),
-                .. await EventRecordsAsync(
+                .. await EventOperationRecords.ReadAsync(database, targets, configuration,
                     [.. events.Where(item => Ready(item.OccurredAt, item.Id))], visible, token)
             ];
             found.AddRange(records.Where(item => Matches(item, filter))
@@ -94,143 +68,4 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
         && (filter.Actions is null || filter.Actions.Contains(item.Action))
         && (filter.Text is null || item.Actor.Contains(filter.Text, StringComparison.OrdinalIgnoreCase)
             || item.Target.Contains(filter.Text, StringComparison.OrdinalIgnoreCase));
-
-    private async Task<IEnumerable<OperationRecord>> ControlRecordsAsync(List<EquipmentControlAudit> items, string[]? visible,
-        IReadOnlySet<Guid>? named, CancellationToken token)
-    {
-        Guid[] points = [.. items.Where(item => item.TargetKind != "rule").Select(item => item.PointId).Distinct()];
-        ControlTargetTexts texts = await ControlTargetTexts.LoadAsync(database, points, token);
-        Guid[] ruleIds = [.. items.Where(item => item.TargetKind == "rule").Select(item => item.PointId).Distinct()];
-        List<EquipmentInterlockRule> rules = await database.Set<EquipmentInterlockRule>().AsNoTracking()
-            .Where(rule => ruleIds.Contains(rule.Id)).ToListAsync(token);
-        HashSet<Guid> visibleRules = await targets.VisibleAsync(rules, visible, token);
-
-        Dictionary<Guid, VirtualButton> buttons = await database.Set<VirtualButton>().AsNoTracking()
-            .Where(button => points.Contains(button.Id)).ToDictionaryAsync(button => button.Id, token);
-        Dictionary<Guid, string> groups = await database.Set<ControlGroup>().AsNoTracking()
-            .Where(group => points.Contains(group.Id)).ToDictionaryAsync(group => group.Id, group => group.Name, token);
-
-        return items.Select(item =>
-        {
-            bool rule = item.TargetKind == "rule";
-            ControlTargetTexts.Card? card = rule ? null : texts.CardOf(item.PointId);
-            VirtualButton? button = item.TargetKind == VirtualTargets.ButtonKind ? buttons.GetValueOrDefault(item.PointId) : null;
-            string? subsystem = button?.SubsystemId ?? card?.SubsystemId;
-            // 不屬於任何子系統（或已刪除）的對象只有不受限的帳號看得到
-            bool allowed = visible is null || (rule ? visibleRules.Contains(item.PointId)
-                : subsystem is not null && visible.Contains(subsystem));
-            if (!allowed || (named is not null && rule))
-            {
-                return null;
-            }
-
-            string source = SourceCode(item.Source);
-            string target = rule ? item.SourceName ?? Deleted(item.PointId)
-                : item.TargetKind == VirtualTargets.ButtonKind ? ButtonTarget(button?.Name ?? Deleted(item.PointId))
-                : item.TargetKind == VirtualTargets.GroupKind
-                    ? GroupTarget(groups.GetValueOrDefault(item.PointId) ?? Deleted(item.PointId))
-                : texts.Target(item.PointId);
-            string? text = item.TargetKind switch
-            {
-                VirtualTargets.ButtonKind => button?.Kind == VirtualButtonKinds.Switch ? item.Value == 1 ? "開" : "關" : "按下",
-                VirtualTargets.GroupKind => "套用",
-                _ => texts.Value(item)
-            };
-            string action = rule ? item.Outcome == "written" ? "log" : "rule"
-                : item.TargetKind is VirtualTargets.ButtonKind or VirtualTargets.GroupKind ? "control" : item.TargetKind;
-            bool notExecuted = item.Outcome == "skipped";
-            string result = notExecuted ? item.Reason == ControlReasons.Missed ? "missed" : "skipped"
-                : item.Reason == ControlReasons.TimedOut || item.Feedback == "timeout" ? "timeout"
-                : item.Outcome == "written" ? "success" : "failed";
-            string actor = named is null ? item.SourceName ?? item.Actor : source switch
-            {
-                "schedule" => item.ScheduleId is Guid id && named.Contains(id) ? item.SourceName ?? "排程" : "排程",
-                "rule" => "連動",
-                "loadShedding" => "需量卸載",
-                _ => item.Actor
-            };
-            return new OperationRecord(item.Id, item.AcceptedAt, source, actor, target, action,
-                rule || item.TargetKind == EquipmentControlService.ReleaseKind ? null : item.Value, text, result, item.Reason, named is null && item.TargetKind is not ("control" or "arming") ? item.Detail : null,
-                source == "schedule" && notExecuted ? item.AcceptedAt : null, subsystem, card?.EquipmentId);
-        }).OfType<OperationRecord>();
-    }
-
-    private async Task<IEnumerable<OperationRecord>> EventRecordsAsync(List<AuditEvent> items, string[]? visible,
-        CancellationToken token)
-    {
-        Guid[] ids = [.. items.Select(item => Guid.TryParse(item.Target, out Guid id) ? id : Guid.Empty).Distinct()];
-        List<EquipmentInterlockRule> rules = await database.Set<EquipmentInterlockRule>().AsNoTracking()
-            .Where(rule => ids.Contains(rule.Id)).ToListAsync(token);
-        HashSet<Guid> visibleRules = await targets.VisibleAsync(rules, visible, token);
-        Dictionary<Guid, (string Name, Guid[] Points)> schedules = (await database.Set<ManagedSchedule>().AsNoTracking()
-            .Where(item => ids.Contains(item.Id)).ToListAsync(token)).ToDictionary(item => item.Id, item =>
-            {
-                ScheduleService.Definition definition = ScheduleService.Read(item.Published ?? item.Draft, configuration)!;
-                return (ScheduleService.DisplayName(item.Id, definition),
-                    definition.Targets.Select(target => target.PointId).ToArray());
-            });
-        Guid[] schedulePoints = [.. schedules.Values.SelectMany(item => item.Points).Distinct()];
-        Dictionary<Guid, string> subsystems = await (
-            from card in database.Set<EquipmentPoint>().AsNoTracking()
-            join equipment in database.Set<EquipmentItem>().AsNoTracking() on card.EquipmentId equals equipment.Id
-            where schedulePoints.Contains(card.PointId)
-            select new { card.PointId, equipment.SubsystemId }).ToDictionaryAsync(row => row.PointId, row => row.SubsystemId, token);
-        var alarms = await database.Set<AlarmEvent>().AsNoTracking().Where(item => ids.Contains(item.Id))
-            .Select(item => new { item.Id, item.AlarmText, item.SubsystemId }).ToDictionaryAsync(item => item.Id, token);
-
-        return items.Select(item =>
-        {
-            Guid id = Guid.TryParse(item.Target, out Guid parsed) ? parsed : Guid.Empty;
-            string target;
-            string? subsystem = null;
-            bool allowed;
-            if (item.Operation is "control.interlock-pause-all" or "control.interlock-resume-all")
-            {
-                (target, allowed) = ("連動總開關", true);
-            }
-            else if (item.Operation == "alarm.acknowledge-all")
-            {
-                // 沒有指定子系統時，範圍是操作人可查看的全部警報
-                subsystem = item.Target;
-                target = subsystem is null ? "全部警報" : SubsystemCatalog.NameOf(subsystem) + "警報";
-                allowed = visible is null || subsystem is null || visible.Contains(subsystem);
-            }
-            else if (item.Operation == "alarm.acknowledge")
-            {
-                var alarm = alarms.GetValueOrDefault(id);
-                subsystem = alarm?.SubsystemId;
-                target = alarm?.AlarmText ?? "警報 " + Short(id);
-                allowed = visible is null || (subsystem is not null && visible.Contains(subsystem));
-            }
-            else if (item.Operation.StartsWith("schedule.", StringComparison.Ordinal))
-            {
-                bool exists = schedules.TryGetValue(id, out (string Name, Guid[] Points) schedule);
-                target = exists ? $"排程「{schedule.Name}」" : RemovedTarget("排程", id, item.TargetName);
-                allowed = visible is null || (exists && schedule.Points.All(point =>
-                    subsystems.TryGetValue(point, out string? owner) && visible.Contains(owner)));
-            }
-            else
-            {
-                EquipmentInterlockRule? rule = rules.FirstOrDefault(candidate => candidate.Id == id);
-                target = rule is null ? RemovedTarget("連動", id, item.TargetName) : $"連動「{rule.Name}」";
-                allowed = visible is null || visibleRules.Contains(id);
-            }
-
-            return allowed
-                ? new OperationRecord(item.Id, item.OccurredAt, "manual", item.Actor, target, item.Operation, null, null,
-                    item.StatusCode is >= 200 and < 300 ? "success" : "failed", null, item.Summary, null, subsystem, null)
-                : null;
-        }).OfType<OperationRecord>();
-    }
-
-    /// <summary>控制紀錄的來源代碼。</summary>
-    internal static string SourceCode(string source) =>
-        source switch { "Schedule" => "schedule", "Interlock" => "rule", "LoadShedding" => "loadShedding", _ => "manual" };
-
-    internal static string ButtonTarget(string name) => $"虛擬按鍵－{name}";
-    internal static string GroupTarget(string name) => $"群組－{name}";
-    private static string Short(Guid id) => id.ToString()[..8];
-    private static string Deleted(Guid id) => AuditTargetNames.Deleted(id);
-    private static string RemovedTarget(string kind, Guid id, string? savedName) =>
-        savedName is null ? $"{kind} {Deleted(id)}" : $"{kind}「{AuditTargetNames.Deleted(id, savedName)}」";
 }

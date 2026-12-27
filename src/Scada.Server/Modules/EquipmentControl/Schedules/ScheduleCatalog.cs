@@ -76,7 +76,7 @@ internal sealed class ScheduleCatalog(ScadaDbContext database, IConfiguration co
             Dictionary<(string Kind, Guid PointId), bool> validity = [];
             foreach (ScheduleService.Definition definition in new[] { draft, published }.OfType<ScheduleService.Definition>())
             {
-                EquipmentSchedule[] resolved = await ScheduleService.ResolveAsync(database, configuration, definition, token);
+                EquipmentSchedule[] resolved = await ScheduleDefinitions.ResolveAsync(database, configuration, definition, token);
                 for (int index = 0; index < resolved.Length; index++)
                 {
                     (string, Guid) key = (definition.Targets[index].Kind!, definition.Targets[index].PointId);
@@ -90,8 +90,8 @@ internal sealed class ScheduleCatalog(ScadaDbContext database, IConfiguration co
                 : null;
             result.Add(new(row.Id, row.Revision, row.Enabled, draft with { FirstAt = null },
                 published is null ? null : published with { FirstAt = null },
-                published is null || JsonSerializer.Serialize(draft, ScheduleService.Json)
-                    != JsonSerializer.Serialize(published, ScheduleService.Json),
+                published is null || JsonSerializer.Serialize(draft, ScheduleDefinitions.Json)
+                    != JsonSerializer.Serialize(published, ScheduleDefinitions.Json),
                 targets, next));
         }
 
@@ -124,7 +124,7 @@ internal sealed class ScheduleCatalog(ScadaDbContext database, IConfiguration co
         }
         ScheduleService.Definition draft = content!;
 
-        EquipmentSchedule[] targets = await ScheduleService.ResolveAsync(database, configuration, draft, token);
+        EquipmentSchedule[] targets = await ScheduleDefinitions.ResolveAsync(database, configuration, draft, token);
         DateTimeOffset now = clock.GetUtcNow(), end = now.AddDays(days);
         return Results.Ok(targets
             .SelectMany(target => target.From(now).TakeWhile(item => item.At < end).Select(item => (target, item)))
@@ -142,8 +142,8 @@ internal sealed class ScheduleCatalog(ScadaDbContext database, IConfiguration co
         List<(ManagedSchedule, ScheduleService.Definition, ScheduleService.Definition?)> visible = [];
         foreach (ManagedSchedule row in await database.Set<ManagedSchedule>().AsNoTracking().ToListAsync(token))
         {
-            ScheduleService.Definition draft = ScheduleService.Read(row.Draft, configuration)!;
-            ScheduleService.Definition? published = ScheduleService.Read(row.Published, configuration);
+            ScheduleService.Definition draft = ScheduleDefinitions.Read(row.Draft, configuration)!;
+            ScheduleService.Definition? published = ScheduleDefinitions.Read(row.Published, configuration);
             if (!VisitorPrincipal.Is(principal))
             {
                 if (await schedules.CanViewAsync(principal.Identity!.Name!, draft, published, token))
@@ -171,8 +171,8 @@ internal sealed class ScheduleCatalog(ScadaDbContext database, IConfiguration co
             return (Results.NotFound(), null, null);
         }
 
-        ScheduleService.Definition draft = ScheduleService.Read(row.Draft, configuration)!;
-        ScheduleService.Definition? published = ScheduleService.Read(row.Published, configuration);
+        ScheduleService.Definition draft = ScheduleDefinitions.Read(row.Draft, configuration)!;
+        ScheduleService.Definition? published = ScheduleDefinitions.Read(row.Published, configuration);
         bool allowed = visitor
             ? await VisitorCanViewAsync(principal, draft, published!, token)
             : await schedules.CanViewAsync(principal.Identity!.Name!, draft, published, token);

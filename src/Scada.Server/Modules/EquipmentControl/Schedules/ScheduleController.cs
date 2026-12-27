@@ -39,14 +39,14 @@ internal sealed class ScheduleController(ScheduleService schedules, ScheduleCata
     {
         return VisitorPrincipal.Is(User)
             ? catalog.PublishedAsync(id, User, token)
-            : schedules.ExecuteAsync(id, User.Identity!.Name!, "view", 0, null, token);
+            : schedules.ViewAsync(id, User.Identity!.Name!, token);
     }
 
     [HttpPut("{id:guid}/draft")]
     [AuditedOperation("schedule.edit")]
     public Task<IResult> EditAsync([FromRoute] Guid id, [FromBody] ScheduleService.Edit edit, CancellationToken token)
     {
-        return schedules.ExecuteAsync(id, User.Identity!.Name!, "edit", edit.Revision, edit.Definition, token);
+        return schedules.EditAsync(id, User.Identity!.Name!, edit.Revision, edit.Definition, token);
     }
 
     /// <summary>發布草稿為新版本，成功回 201。</summary>
@@ -54,8 +54,8 @@ internal sealed class ScheduleController(ScheduleService schedules, ScheduleCata
     [AuditedOperation("schedule.publish")]
     public Task<IResult> PublishAsync([FromRoute] Guid id, [FromQuery] int revision, CancellationToken token)
     {
-        return schedules.ExecuteAsync(id, User.Identity!.Name!, "publish", revision, null, token,
-            summary => HttpContext.Items[AuditedOperationAttribute.SummaryKey] = summary);
+        return schedules.PublishAsync(id, User.Identity!.Name!, revision,
+            summary => HttpContext.Items[AuditedOperationAttribute.SummaryKey] = summary, token);
     }
 
     /// <summary>啟用或停用排程，回傳更新後的排程；稽核操作名稱預設 schedule.update（未登入等未進入動作的請求），動作內依 enabled 覆寫為 schedule.enable 或 schedule.disable。</summary>
@@ -69,16 +69,15 @@ internal sealed class ScheduleController(ScheduleService schedules, ScheduleCata
             return Task.FromResult(Results.BadRequest());
         }
 
-        string operation = enabled ? "enable" : "disable";
-        HttpContext.Items[AuditedOperationAttribute.RuntimeOperationKey] = "schedule." + operation;
-        return schedules.ExecuteAsync(id, User.Identity!.Name!, operation, revision, null, token);
+        HttpContext.Items[AuditedOperationAttribute.RuntimeOperationKey] = enabled ? "schedule.enable" : "schedule.disable";
+        return schedules.SetEnabledAsync(id, User.Identity!.Name!, revision, enabled, token);
     }
 
     [HttpDelete("{id:guid}")]
     [AuditedOperation("schedule.delete")]
     public Task<IResult> DeleteAsync([FromRoute] Guid id, [FromQuery] int revision, CancellationToken token)
     {
-        return schedules.ExecuteAsync(id, User.Identity!.Name!, "delete", revision, null, token);
+        return schedules.DeleteAsync(id, User.Identity!.Name!, revision, token);
     }
 }
 

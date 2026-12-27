@@ -1,5 +1,4 @@
 using Scada.Server.Modules.Energy.Usage;
-using Scada.Server.Modules.Energy.Tariffs;
 
 namespace Scada.Server.Modules.Energy;
 
@@ -14,7 +13,7 @@ internal sealed record UsageReport(string Kind, MeterReport? Total, IReadOnlyLis
     IReadOnlyList<double?> Details);
 
 /// <summary>報表的用電用水；用量、需量與總表的算法都與能源管理頁相同。</summary>
-internal sealed class MeterReportService(MeterUsageService usages, TariffBilling billing)
+internal sealed class MeterReportService(MeterUsageService usages, MeterSubjects meterSubjects)
 {
     /// <summary>period 為 day、month 或 year；from、to 為整個期間的案場日期，尚未到的日子不計。</summary>
     public async Task<IReadOnlyList<UsageReport>> ReadAsync(string period, DateOnly from, DateOnly to, CancellationToken token)
@@ -30,8 +29,8 @@ internal sealed class MeterReportService(MeterUsageService usages, TariffBilling
 
     private async Task<UsageReport> ReadKindAsync(string kind, string period, DateOnly from, DateOnly to, CancellationToken token)
     {
-        List<MeterSubject> subjects = await billing.SubjectsAsync(kind, token);
-        Guid? total = (await billing.ResolveAsync(kind, token))?.Id;
+        List<MeterSubject> subjects = await meterSubjects.ListAsync(kind, token);
+        Guid? total = (await meterSubjects.BillingAsync(kind, token))?.Id;
         Dictionary<Guid, MeterPeriodUsageItem> found = (await usages.PeriodAsync(kind, from, to, subjects, token))
             .ToDictionary(item => item.Id);
         List<(MeterReport Report, bool Virtual)> reports = [];

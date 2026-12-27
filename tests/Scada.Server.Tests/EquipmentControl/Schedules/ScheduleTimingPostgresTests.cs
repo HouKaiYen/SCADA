@@ -73,7 +73,7 @@ public sealed class ScheduleTimingPostgresTests
 
     private static string At(Guid point, DateTimeOffset due) => JsonSerializer.Serialize(new ScheduleService.Definition(
         [new(point, Kind: "control")], Name: "公共區照明", Mode: "once", Date: DateOnly.FromDateTime(due.DateTime),
-        Entries: [new(due.ToString("HH:mm", CultureInfo.InvariantCulture), [new(0, "set", 1)])]), ScheduleService.Json);
+        Entries: [new(due.ToString("HH:mm", CultureInfo.InvariantCulture), [new(0, "set", 1)])]), ScheduleDefinitions.Json);
 
     private sealed class Control : IEquipmentControl
     {

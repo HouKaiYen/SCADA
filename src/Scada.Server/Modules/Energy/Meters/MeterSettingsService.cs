@@ -21,7 +21,7 @@ internal sealed record CardOrderInput(int Revision, Guid[]? EquipmentIds);
 internal sealed record CardOrderView(int Revision, Guid[] EquipmentIds);
 
 /// <summary>能源管理的案場工程設定。</summary>
-internal sealed class MeterSettingsService(ScadaDbContext database, TariffBilling billing)
+internal sealed class MeterSettingsService(ScadaDbContext database, MeterSubjects meterSubjects)
 {
     public async Task<SamplingDefaultsView> SamplingAsync(CancellationToken token)
     {
@@ -84,7 +84,7 @@ internal sealed class MeterSettingsService(ScadaDbContext database, TariffBillin
                 .ToArrayAsync(token);
         return OperationResult.Completed(new TariffSettingsView(saved?.Revision ?? 0,
             saved?.BillingEquipmentId ?? saved?.BillingVirtualMeterId,
-            (await billing.ResolveAsync(kind, token))?.Id,
+            (await meterSubjects.BillingAsync(kind, token))?.Id,
             kind == MeterCatalog.Water ? saved?.Caliber ?? TariffCatalog.DefaultCaliber : null,
             [.. TariffCatalog.Plans(kind).Intersect(shown)]));
     }
@@ -109,7 +109,7 @@ internal sealed class MeterSettingsService(ScadaDbContext database, TariffBillin
         }
 
         MeterSubject? subject = input.BillingId is Guid id
-            ? (await billing.SubjectsAsync(kind, token)).FirstOrDefault(item => item.Id == id)
+            ? (await meterSubjects.ListAsync(kind, token)).FirstOrDefault(item => item.Id == id)
             : null;
         if (input.BillingId is not null && subject is null)
         {

@@ -165,12 +165,7 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
                 results.Add(new(group.Key, from, to, null, null, null, null, false, true));
                 continue;
             }
-            ReliabilityTotal total = ReliabilityTotal.Zero;
-            foreach ((ReliabilityBinding binding, DateTime start, DateTime end) in ReliabilityRules.Periods(revisions, from, to))
-            {
-                total = total.Add(await totals.AccumulateAsync(binding, start, end, to, reader.SamplesAsync,
-                    carryovers.GetValueOrDefault((binding.EquipmentId, binding.EffectiveAt)), token));
-            }
+            ReliabilityTotal total = await TotalAsync(revisions, from, to, to, carryovers, token);
             results.Add(new(group.Key, from, to, total.Operating.TotalSeconds, total.Overload.TotalSeconds,
                 total.Offline.TotalSeconds, total.Percent, total.HasAccumulatedTime, false));
         }
@@ -191,16 +186,9 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
         foreach (EquipmentItem item in equipment)
         {
             ReliabilityBinding[] revisions = [.. all[item.Id]];
-            ReliabilityTotal total = ReliabilityTotal.Zero;
-            if (!revisions[^1].NeedsReselection)
-            {
-                foreach ((ReliabilityBinding binding, DateTime start, DateTime end) in ReliabilityRules.Periods(revisions, from, to))
-                {
-                    total = total.Add(await totals.AccumulateAsync(binding, start, end, ReliabilityRules.Now(clock), reader.SamplesAsync,
-                        carryovers.GetValueOrDefault((binding.EquipmentId, binding.EffectiveAt)), token));
-                }
-            }
-
+            ReliabilityTotal total = revisions[^1].NeedsReselection
+                ? ReliabilityTotal.Zero
+                : await TotalAsync(revisions, from, to, ReliabilityRules.Now(clock), carryovers, token);
             runtimes.Add(total.HasAccumulatedTime
                 ? new(item.Id, item.Name, item.SubsystemId, total.Operating.TotalSeconds, total.Overload.TotalSeconds,
                     total.Offline.TotalSeconds)
@@ -208,6 +196,19 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
         }
 
         return runtimes;
+    }
+
+    /// <summary>一台設備各版設定在期間內的累計；接續保存的結轉值與快取，不必重讀全部取樣。</summary>
+    private async Task<ReliabilityTotal> TotalAsync(IReadOnlyList<ReliabilityBinding> revisions, DateTime from,
+        DateTime to, DateTime now, Dictionary<(Guid, DateTime), ReliabilityCarryover> carryovers, CancellationToken token)
+    {
+        ReliabilityTotal total = ReliabilityTotal.Zero;
+        foreach ((ReliabilityBinding binding, DateTime start, DateTime end) in ReliabilityRules.Periods(revisions, from, to))
+        {
+            total = total.Add(await totals.AccumulateAsync(binding, start, end, now, reader.SamplesAsync,
+                carryovers.GetValueOrDefault((binding.EquipmentId, binding.EffectiveAt)), token));
+        }
+        return total;
     }
 
     /// <summary>查詢區間的累計與逐段明細。</summary>

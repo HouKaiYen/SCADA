@@ -1,5 +1,4 @@
 using Scada.Server.Hosting;
-using Scada.Server.Modules.Energy.Tariffs;
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
@@ -26,7 +25,7 @@ internal sealed record MaxDemand(DateTime At, double Kw);
 internal sealed record BillingUsageView(Guid? BillingId, string? Name, bool Virtual, DateTime From, DateTime To,
     BillingHour[] Hours, MaxDemand? MaxDemand);
 
-internal sealed class MeterUsageService(ScadaDbContext database, MeterSampleStore samples, TariffBilling billing,
+internal sealed class MeterUsageService(ScadaDbContext database, MeterSampleStore samples, MeterSubjects meterSubjects,
     IConfiguration configuration, TimeProvider clock)
 {
     public async Task<OperationResult> ReadAsync(string? kind, string? range, Guid[] ids, CancellationToken token)
@@ -37,7 +36,7 @@ internal sealed class MeterUsageService(ScadaDbContext database, MeterSampleStor
             return OperationResult.Invalid;
         }
 
-        List<MeterSubject> subjects = [.. (await billing.SubjectsAsync(kind!, token))
+        List<MeterSubject> subjects = [.. (await meterSubjects.ListAsync(kind!, token))
             .Where(item => ids.Length == 0 || ids.Contains(item.Id))];
         (string rate, string counter) = MeterCatalog.MainItems(kind!);
         Guid[] equipment = [.. subjects.SelectMany(item => item.Members).Distinct()];
@@ -73,7 +72,7 @@ internal sealed class MeterUsageService(ScadaDbContext database, MeterSampleStor
         }
 
         return OperationResult.Completed(new MeterPeriodUsageView(period.From, period.To, await PeriodAsync(kind!, period,
-            [.. (await billing.SubjectsAsync(kind!, token)).Where(item => ids.Length == 0 || ids.Contains(item.Id))], token)));
+            [.. (await meterSubjects.ListAsync(kind!, token)).Where(item => ids.Length == 0 || ids.Contains(item.Id))], token)));
     }
 
     /// <summary>指定的表在一段案場日期內的用量；尚未到的日子不計，整段都未到時為空。</summary>
@@ -130,8 +129,8 @@ internal sealed class MeterUsageService(ScadaDbContext database, MeterSampleStor
         }
 
         MeterSubject? subject = meterId is Guid chosen
-            ? (await billing.SubjectsAsync(kind, token)).SingleOrDefault(item => item.Id == chosen)
-            : await billing.ResolveAsync(kind, token);
+            ? (await meterSubjects.ListAsync(kind, token)).SingleOrDefault(item => item.Id == chosen)
+            : await meterSubjects.BillingAsync(kind, token);
         if (subject is null && meterId is not null)
         {
             return OperationResult.Missing;

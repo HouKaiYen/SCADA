@@ -89,7 +89,7 @@ public sealed class EquipmentScheduleWorkerPostgresTests
             string definition = JsonSerializer.Serialize(new ScheduleService.Definition(
                 [new(point, Kind: "control")], Name: "公共區照明", Mode: "once", Date: DateOnly.FromDateTime(due.DateTime),
                 Entries: [new(due.ToString("HH:mm", CultureInfo.InvariantCulture), [new(0, "set", 1)])]),
-                ScheduleService.Json);
+                ScheduleDefinitions.Json);
             database.Add(new ManagedSchedule
             {
                 Id = id,
