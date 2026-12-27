@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Points;
 using Microsoft.EntityFrameworkCore;
 
 namespace Scada.Server.Modules.Alarms;
@@ -24,7 +25,7 @@ internal sealed class AlarmCountReader(AlarmEntryReader reader)
             })
             .ToListAsync(cancellationToken);
         return OperationResult.Completed(new AlarmService.AlarmCounts(rows.Max(row => row.Through),
-            [.. AlarmService.Filter.Levels.Select((level, rank) => rows.Find(row => row.Rank == rank) is { } row
+            [.. AlarmLevels.All.Select((level, rank) => rows.Find(row => row.Rank == rank) is { } row
                 ? new AlarmService.LevelCount(level, row.Active, row.Unacknowledged) : new AlarmService.LevelCount(level, 0, 0))]));
     }
 }

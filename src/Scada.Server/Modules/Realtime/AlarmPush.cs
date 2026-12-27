@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Points;
 using System.Text.Json.Serialization;
 
 namespace Scada.Server.Modules.Realtime;
@@ -21,6 +22,6 @@ internal sealed record AlarmPush(Guid Id, string Change, string? Level, string T
     internal static IReadOnlyList<AlarmPush> MostUrgent(IReadOnlyList<AlarmPush> events) =>
         [.. events.GroupBy(item => (item.SubsystemId, item.Change)).SelectMany(group => group.Count() <= MaxPerSubsystem
             ? group
-            : group.OrderBy(item => item.Level switch { "重大" => 0, "提示" => 2, _ => 1 })
+            : group.OrderBy(item => AlarmLevels.RankOf(item.Level))
                 .ThenBy(item => item.RaisedAt).ThenBy(item => item.Id).Take(MaxPerSubsystem))];
 }

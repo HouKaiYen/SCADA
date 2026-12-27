@@ -33,7 +33,7 @@ internal sealed class SiteConfigurationReader(ScadaDbContext database)
             plans,
             pages = pages.Select(page => new { page.Id, page.Name, page.PlanId, page.Kind }),
             // 尚未儲存過順序時依預設順序；已儲存者依 sort_order。
-            subsystems = SiteConfigurationService.SubsystemIds.Select((id, index) => (id, index))
+            subsystems = SubsystemCatalog.Ids.Select((id, index) => (id, index))
                 .Where(item => only is null || only.Contains(item.id))
                 .OrderBy(item => stored.TryGetValue(item.id, out SiteSubsystem? row) ? row.SortOrder : item.index)
                 .Select(item => item.id).Select(id => new

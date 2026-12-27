@@ -97,7 +97,7 @@ internal sealed class AlarmGroupService(ScadaDbContext database, PointAlarms poi
         await database.Set<AlarmGroupMember>().ExecuteDeleteAsync(token);
         foreach ((int position, Group group) in groups.Index())
         {
-            int priority = PriorityOf(group.Level);
+            int priority = AlarmLevels.PriorityOf(group.Level);
             if (existing.Contains(group.Id))
             {
                 await database.Set<AlarmRule>().Where(rule => rule.Id == group.Id).ExecuteUpdateAsync(update => update
@@ -153,7 +153,7 @@ internal sealed class AlarmGroupService(ScadaDbContext database, PointAlarms poi
             {
                 failure.Add($"{path}.name", $"群組名稱須為 1 到 {NameLength} 字");
             }
-            if (!AlarmService.Filter.Levels.Contains(item.Level))
+            if (!AlarmLevels.All.Contains(item.Level))
             {
                 failure.Add($"{path}.level", $"群組「{name}」的等級須為重大、一般或提示");
             }
@@ -200,13 +200,11 @@ internal sealed class AlarmGroupService(ScadaDbContext database, PointAlarms poi
         ILookup<Guid, AlarmGroupMember> members = (await database.Set<AlarmGroupMember>().AsNoTracking()
             .OrderBy(member => member.Id).ToListAsync(token)).ToLookup(member => member.RuleId);
         return new View(revision, [.. rows.Select(row => new Group(row.rule.Id, row.rule.Name,
-            AlarmSnapshots.LevelOf(row.rule.Priority)!, row.entry.PageId, row.entry.Category, row.rule.Icon,
+            AlarmLevels.NameOf(row.rule.Priority)!, row.entry.PageId, row.entry.Category, row.rule.Icon,
             [.. members[row.rule.Id].Select(member => new MemberView(member.PointId, member.Code))]))]);
     }
 
     private static string? Trimmed(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-
-    private static int PriorityOf(string level) => level switch { "重大" => 1, "一般" => 3, _ => 5 };
 
     /// <summary>變更紀錄列出新增、修改、刪除的群組名稱。</summary>
     private static string Summary(Group[] before, Group[] after)

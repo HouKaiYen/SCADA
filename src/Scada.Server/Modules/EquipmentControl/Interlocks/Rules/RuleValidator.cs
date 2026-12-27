@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Points;
 using Scada.Server.Modules.EquipmentControl.VirtualButtons;
 
 namespace Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
@@ -113,7 +114,7 @@ internal static class RuleValidator
                         Add("未填寫說明");
                     }
 
-                    if (notify.Level is not (null or "重大" or "一般" or "提示"))
+                    if (notify.Level is not null && !AlarmLevels.All.Contains(notify.Level))
                     {
                         Add("警報等級無效");
                     }

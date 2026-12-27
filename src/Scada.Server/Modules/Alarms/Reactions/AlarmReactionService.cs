@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Points;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
@@ -19,7 +20,7 @@ internal sealed class AlarmReactionService(ScadaDbContext database, IRealtimeUpd
 
     public async Task<OperationResult> SaveAsync(Edit input, CancellationToken token)
     {
-        string[] levels = AlarmService.Filter.Levels;
+        string[] levels = AlarmLevels.All;
         if (input.Revision is not int revision || input.Reactions is not { } reactions
             || reactions.Length != levels.Length
             || reactions.Any(item => item is not { Popup: not null, Jump: not null } || !Sounds.Contains(item.Sound))
@@ -55,6 +56,6 @@ internal sealed class AlarmReactionService(ScadaDbContext database, IRealtimeUpd
         // 版本先讀：之間有人儲存時版本偏舊，以此版本送出會得到 409 而不是覆蓋
         int revision = await database.Set<AlarmReactionRevision>().Select(item => item.Revision).SingleAsync(token);
         AlarmReaction[] stored = await database.Set<AlarmReaction>().AsNoTracking().ToArrayAsync(token);
-        return new View(revision, [.. stored.OrderBy(item => Array.IndexOf(AlarmService.Filter.Levels, item.Level))]);
+        return new View(revision, [.. stored.OrderBy(item => Array.IndexOf(AlarmLevels.All, item.Level))]);
     }
 }

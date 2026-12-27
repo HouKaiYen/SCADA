@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
 using Microsoft.EntityFrameworkCore;
@@ -64,7 +65,7 @@ internal sealed partial class EquipmentInterlockWorker
                 .SetProperty(item => item.PausedReason, "1 分鐘內執行超過 10 次，已自動暫停"), token);
         if (paused == 1)
         {
-            await alarms.RaiseAsync(InterlockAlarmRules.Alarm(rule, graph, InterlockAlarmRules.PausedKey, "一般", "連動規則暫停：" + rule.Name), token);
+            await alarms.RaiseAsync(InterlockAlarmRules.Alarm(rule, graph, InterlockAlarmRules.PausedKey, AlarmLevels.Normal, "連動規則暫停：" + rule.Name), token);
         }
     }
 

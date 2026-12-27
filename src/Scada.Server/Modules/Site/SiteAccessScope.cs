@@ -8,7 +8,7 @@ namespace Scada.Server.Modules.Site;
 
 internal sealed class SiteAccessScope(ScadaDbContext database) : ISiteViewingScope
 {
-    public bool IsSubsystem(string subsystemId) => SiteConfigurationService.SubsystemIds.Contains(subsystemId);
+    public bool IsSubsystem(string subsystemId) => SubsystemCatalog.Ids.Contains(subsystemId);
 
     public async Task<string[]> PublicSubsystemsAsync(RequestSource source, CancellationToken token)
     {

@@ -28,7 +28,7 @@ internal sealed class AlarmEntryReader(ScadaDbContext database)
             TriggeredPointIds = occurrence.TriggeredPointIds,
             AlarmText = occurrence.AlarmText ?? occurrence.RuleName,
             Level = occurrence.Level,
-            Rank = occurrence.Level == "重大" ? 0 : occurrence.Level == "提示" ? 2 : 1,
+            Rank = occurrence.Level == AlarmLevels.Critical ? 0 : occurrence.Level == AlarmLevels.Notice ? 2 : 1,
             SubsystemId = occurrence.SubsystemId,
             SubsystemName = occurrence.SubsystemName,
             PageId = occurrence.PageId,
@@ -126,7 +126,7 @@ internal sealed class AlarmEntryReader(ScadaDbContext database)
             .Where(item => item.RecoveredAt == null || item.AcknowledgedAt == null);
         if (filter.Level is string level)
         {
-            query = query.Where(item => (item.Level ?? "一般") == level);
+            query = query.Where(item => (item.Level ?? AlarmLevels.Normal) == level);
         }
         if (!string.IsNullOrWhiteSpace(filter.Subsystem))
         {

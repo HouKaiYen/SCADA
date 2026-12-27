@@ -17,15 +17,6 @@ internal static class AlarmSnapshots
     /// <summary>一次警報產生：規則、觸發的來源（依點位識別碼排序）與當下各點位的工程值。</summary>
     internal sealed record Raise(Guid RuleId, IReadOnlyList<AlarmSource> Sources, IReadOnlyDictionary<Guid, double?> Values);
 
-    /// <summary>點位警報的等級：1 重大、3 一般、5 提示；其他值不是點位警報等級。</summary>
-    internal static string? LevelOf(int priority) => priority switch
-    {
-        1 => "重大",
-        3 => "一般",
-        5 => "提示",
-        _ => null
-    };
-
     /// <summary>卡片在觸發時顯示的值：多狀態為代碼文字，數位為開／關文字，數值為高於或低於門檻與單位。</summary>
     internal static string? StateTextOf(AlarmSource source, string? offText, string? onText, string? unit,
         IReadOnlyDictionary<long, string> codeTexts)
@@ -116,9 +107,9 @@ internal static class AlarmSnapshots
                 RaisedAt = raisedAt,
                 AlarmText = alarmText,
                 Priority = rule.Priority,
-                Level = rule.OriginPointId is null && !groups.Contains(rule.Id) ? null : LevelOf(rule.Priority),
+                Level = rule.OriginPointId is null && !groups.Contains(rule.Id) ? null : AlarmLevels.NameOf(rule.Priority),
                 SubsystemId = subsystemId,
-                SubsystemName = SiteConfigurationService.SubsystemNameOf(subsystemId),
+                SubsystemName = SubsystemCatalog.NameOf(subsystemId),
                 PageId = owner?.PageId,
                 PageName = owner?.PageId is Guid page ? pageNames.GetValueOrDefault(page) : null,
                 EquipmentId = owner?.Id,

@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Alarms.Detection;
 
 namespace Scada.Server.Modules.Alarms.PointRules;
@@ -10,7 +11,7 @@ internal static class StateAlarmText
 
     public static string Compose(int priority, string? pageName, string equipmentName, string stateText)
     {
-        string text = string.Join('-', new[] { AlarmSnapshots.LevelOf(priority), pageName, equipmentName, stateText }
+        string text = string.Join('-', new[] { AlarmLevels.NameOf(priority), pageName, equipmentName, stateText }
             .Where(part => !string.IsNullOrEmpty(part)));
         return text.Length <= MaxLength ? text : text[..MaxLength];
     }

@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Points;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Equipment;
@@ -13,7 +14,7 @@ internal sealed class DemandSettingsValidator(ScadaDbContext database, ILoadSwit
     private const int MaxDelaySec = 86400;
     private const int MaxSampleIntervalSec = 30;
     private const int MaxText = 200;
-    internal static readonly string[] Levels = ["提示", "一般", "重大"];
+    internal static readonly string[] DefaultStageLevels = [AlarmLevels.Notice, AlarmLevels.Normal, AlarmLevels.Critical];
 
     /// <summary>儲存與重播共用的檢查；enabled 為 false 時只檢查資料本身是否可保存。</summary>
     public async Task<ValidationFailure> CheckAsync(DemandSettingsInput input, bool enabled, CancellationToken token)
@@ -64,7 +65,7 @@ internal sealed class DemandSettingsValidator(ScadaDbContext database, ILoadSwit
                 }
             }
 
-            if (!Levels.Contains(stage.AlarmLevel))
+            if (!AlarmLevels.All.Contains(stage.AlarmLevel))
             {
                 failure.Add(path + ".alarmLevel", "警報等級只能是提示、一般或重大");
             }

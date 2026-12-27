@@ -8,8 +8,6 @@ internal static class EquipmentPointRules
 {
     private static readonly string[] Conditions = ["on", "off", "above", "below", "code"];
 
-    private static readonly short[] Levels = [1, 3, 5];
-
     public static List<Problem> ValidateFields(PointInput point, HashSet<Guid> seen, Guid[] taken)
     {
         List<Problem> problems = [];
@@ -44,7 +42,7 @@ internal static class EquipmentPointRules
 
         StateInput[] states = point.States ?? [];
         if (states.Any(state => state is null || state.Code is null || state.Text?.Trim() is not { Length: > 0 and <= 64 }
-                || state.Level is not null && !Levels.Contains(state.Level.Value)
+                || state.Level is not null && !AlarmLevels.Priorities.Contains(state.Level.Value)
                 || state.Icon is { Length: 0 or > 64 } || state.IconState is { Length: 0 or > 32 })
             || states.Where(state => state?.Code is not null).GroupBy(state => state.Code).Any(group => group.Count() > 1)
             || states.Count(state => state?.IsOn == true) > 1
@@ -64,7 +62,7 @@ internal static class EquipmentPointRules
                 && (alarm.Threshold is not null) == numeric
                 // 多狀態點位的警報文字可留白，依各狀態的預設格式產生
                 && alarm.Text?.Trim() is { Length: <= 160 } text && (text.Length > 0 || condition == "code")
-                && alarm.Level is short level && Levels.Contains(level);
+                && alarm.Level is short level && AlarmLevels.Priorities.Contains(level);
             if (!valid)
             {
                 problems.Add(new Problem(id, "invalidAlarm", "alarm"));

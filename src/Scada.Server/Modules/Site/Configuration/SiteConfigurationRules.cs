@@ -71,19 +71,19 @@ internal static class SiteConfigurationRules
         {
             SiteConfigurationService.SubsystemInput subsystem = subsystems[index];
             string? id = subsystem.Id;
-            if (id is null || !SiteConfigurationService.SubsystemIds.Contains(id))
+            if (id is null || !SubsystemCatalog.Ids.Contains(id))
             {
                 Reject($"subsystems[{index}].id", "沒有這個子系統", new Error("subsystem", id, "unknownSubsystem"));
                 continue;
             }
             if (!seen.Add(id))
             {
-                Reject($"subsystems[{index}].id", $"子系統「{SiteConfigurationService.SubsystemNames[id]}」重複",
+                Reject($"subsystems[{index}].id", $"子系統「{SubsystemCatalog.Names[id]}」重複",
                     new Error("subsystem", id, "duplicateSubsystem"));
             }
-            if (subsystem.Enabled == true && subsystem.PageIds!.Length == 0 && !SiteConfigurationService.WithoutPages.Contains(id))
+            if (subsystem.Enabled == true && subsystem.PageIds!.Length == 0 && !SubsystemCatalog.WithoutPages.Contains(id))
             {
-                Reject($"subsystems[{index}].pageIds", $"已啟用的子系統「{SiteConfigurationService.SubsystemNames[id]}」至少要配置一個頁面",
+                Reject($"subsystems[{index}].pageIds", $"已啟用的子系統「{SubsystemCatalog.Names[id]}」至少要配置一個頁面",
                     new Error("subsystem", id, "noPages"));
             }
             foreach (Guid pageId in subsystem.PageIds!.Distinct().Where(pageId => !pageIds.Contains(pageId)))
@@ -93,7 +93,7 @@ internal static class SiteConfigurationRules
                     removedInUse.TryAdd(pageId, []);
                     removedInUse[pageId].Add(id);
                     failure.Add($"subsystems[{index}].pageIds",
-                        $"頁面「{removed.Name}」已從清單刪除，但子系統「{SiteConfigurationService.SubsystemNames[id]}」仍配置此頁面");
+                        $"頁面「{removed.Name}」已從清單刪除，但子系統「{SubsystemCatalog.Names[id]}」仍配置此頁面");
                 }
                 else
                 {
@@ -103,7 +103,7 @@ internal static class SiteConfigurationRules
         }
 
         details.AddRange(removedInUse.Select(item => new Error("page", item.Key.ToString(), "inUse",
-            [.. SiteConfigurationService.SubsystemIds.Where(item.Value.Contains)])));
+            [.. SubsystemCatalog.Ids.Where(item.Value.Contains)])));
         failure.Details = details;
         return failure;
     }
@@ -114,7 +114,7 @@ internal static class SiteConfigurationRules
         SitePage[] sitePages = [.. pages.Select((page, index) => new SitePage(page.Id!.Value, page.Name!.Trim(), index, page.PlanId,
             page.Kind ?? SitePage.Plan))];
         // 順序依請求中的排列；沒有列出的子系統依預設順序接在後面。
-        string[] order = [.. subsystems.Select(item => item.Id!).Distinct().Concat(SiteConfigurationService.SubsystemIds).Distinct()];
+        string[] order = [.. subsystems.Select(item => item.Id!).Distinct().Concat(SubsystemCatalog.Ids).Distinct()];
         SiteSubsystem[] siteSubsystems = [.. subsystems.GroupBy(item => item.Id!).Select(group => group.First())
             .Select(item => new SiteSubsystem(item.Id!, item.Enabled!.Value, Array.IndexOf(order, item.Id)))];
         SiteSubsystemPage[] links = [.. subsystems.SelectMany(item => item.PageIds!.Distinct()

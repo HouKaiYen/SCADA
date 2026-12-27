@@ -21,7 +21,7 @@ internal sealed class DemandSettingsReader(ScadaDbContext database)
                 ? new DemandStageSettings([.. devices[number].Select(item => item.EquipmentId)], stage.EstimatedKw,
                     stage.AlarmLevel, stage.AlarmText, [.. devices[number].Where(item => item.SwitchPointId is not null)
                         .Select(item => new DemandSwitchPoint(item.EquipmentId, item.SwitchPointId!.Value))])
-                : new DemandStageSettings([], null, DemandSettingsValidator.Levels[number - 1], $"需量卸載：第 {number} 階段已卸載", []))],
+                : new DemandStageSettings([], null, DemandSettingsValidator.DefaultStageLevels[number - 1], $"需量卸載：第 {number} 階段已卸載", []))],
             settings.SampleIntervalSec, settings.NeedsReview);
     }
 }

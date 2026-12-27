@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Points;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Equipment;
@@ -39,7 +40,7 @@ internal sealed class AutomationAlarms(ScadaDbContext database, IRealtimeUpdates
             ? await database.Set<SitePage>().AsNoTracking().Where(page => page.Id == pageId).Select(page => page.Name)
                 .SingleOrDefaultAsync(token)
             : null;
-        int priority = alarm.Level switch { "重大" => 1, "一般" => 3, _ => 5 };
+        int priority = AlarmLevels.PriorityOf(alarm.Level);
 
         AlarmRule rule = new(alarm.AlarmRuleId, alarm.Text, subsystemId, priority, null)
         {
@@ -66,7 +67,7 @@ internal sealed class AutomationAlarms(ScadaDbContext database, IRealtimeUpdates
             Priority = priority,
             Level = alarm.Level,
             SubsystemId = subsystemId,
-            SubsystemName = SiteConfigurationService.SubsystemNameOf(subsystemId),
+            SubsystemName = SubsystemCatalog.NameOf(subsystemId),
             PageId = owner?.PageId,
             PageName = pageName,
             EquipmentId = owner?.Id,

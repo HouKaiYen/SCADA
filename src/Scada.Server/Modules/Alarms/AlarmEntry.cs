@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Points;
 using System.Text.Json.Serialization;
 
 namespace Scada.Server.Modules.Alarms;
@@ -23,7 +24,7 @@ internal sealed class AlarmEntry
     // 發生當下的快照；遷移前的舊事件可能為空
     public string? AlarmText { get; init; }
     public string? Level { get; init; }
-    /// <summary>急迫順序：重大、一般（含沒有分級）、提示，與 <see cref="AlarmService.Filter.Levels"/> 的順序相同。</summary>
+    /// <summary>急迫順序：重大、一般（含沒有分級）、提示，與 <see cref="AlarmLevels.All"/> 的順序相同。</summary>
     [JsonIgnore]
     public int Rank { get; init; }
     public string? SubsystemId { get; init; }

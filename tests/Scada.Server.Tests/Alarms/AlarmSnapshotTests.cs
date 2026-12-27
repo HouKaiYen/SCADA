@@ -10,15 +10,6 @@ public sealed class AlarmSnapshotTests
     private static readonly Dictionary<long, string> NoCodes = [];
 
     [Fact]
-    public void PointAlarmLevelsAreNamedFromPriority()
-    {
-        Assert.Equal("重大", AlarmSnapshots.LevelOf(1));
-        Assert.Equal("一般", AlarmSnapshots.LevelOf(3));
-        Assert.Equal("提示", AlarmSnapshots.LevelOf(5));
-        Assert.Null(AlarmSnapshots.LevelOf(2));
-    }
-
-    [Fact]
     public void StateTextIsWhatTheCardShowsWhenTriggered()
     {
         Assert.Equal("故障", AlarmSnapshots.StateTextOf(new AlarmSource(Rule, Point, 1), "正常", "故障", null, NoCodes));

@@ -20,6 +20,6 @@ internal sealed class EquipmentAuditTargetNames(ScadaDbContext database) : IAudi
             from page in pages.DefaultIfEmpty()
             select new { item.Id, item.Name, item.SubsystemId, PageName = page == null ? null : page.Name }).ToListAsync(token);
         return rows.ToDictionary(row => row.Id, row => string.Join(" / ",
-            new[] { SiteConfigurationService.SubsystemNameOf(row.SubsystemId), row.PageName, row.Name }.Where(part => part is not null)));
+            new[] { SubsystemCatalog.NameOf(row.SubsystemId), row.PageName, row.Name }.Where(part => part is not null)));
     }
 }

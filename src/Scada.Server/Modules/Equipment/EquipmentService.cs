@@ -141,7 +141,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
     }
 
     private static Guid? PageOf(string? subsystemId, Guid? pageId) =>
-        subsystemId is not null && SiteConfigurationService.UsesPages(subsystemId) ? pageId : null;
+        subsystemId is not null && SubsystemCatalog.UsesPages(subsystemId) ? pageId : null;
 
     private async Task<OperationResult?> SaveAsync(CancellationToken token)
     {

@@ -192,7 +192,7 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
             {
                 // 沒有指定子系統時，範圍是操作人可查看的全部警報
                 subsystem = item.Target;
-                target = subsystem is null ? "全部警報" : SiteConfigurationService.SubsystemNameOf(subsystem) + "警報";
+                target = subsystem is null ? "全部警報" : SubsystemCatalog.NameOf(subsystem) + "警報";
                 allowed = visible is null || subsystem is null || visible.Contains(subsystem);
             }
             else if (item.Operation == "alarm.acknowledge")

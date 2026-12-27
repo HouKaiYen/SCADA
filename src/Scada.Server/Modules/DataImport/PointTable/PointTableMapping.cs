@@ -31,8 +31,6 @@ internal static class PointTableMapping
         ["below"] = "低於"
     };
 
-    private static readonly Dictionary<short, string> Levels = new() { [1] = "重大", [3] = "一般", [5] = "提示" };
-
     public static Dictionary<string, string> Describe(PointInput point)
     {
         DecodeInput decode = point.Decode!;
@@ -53,7 +51,7 @@ internal static class PointTableMapping
             [Columns.AlarmCondition] = alarm is not { Enabled: true } ? None : Conditions.GetValueOrDefault(alarm.Condition ?? "", Advanced),
             [Columns.AlarmThreshold] = alarm is { Enabled: true, Threshold: { } threshold } ? threshold.ToString("G29", CultureInfo.InvariantCulture) : "",
             [Columns.AlarmText] = alarm is { Enabled: true } ? alarm.Text ?? "" : "",
-            [Columns.AlarmLevel] = alarm is { Enabled: true, Level: { } level } ? Levels.GetValueOrDefault(level, "") : "",
+            [Columns.AlarmLevel] = alarm is { Enabled: true, Level: { } level } ? AlarmLevels.NameOf(level) ?? "" : "",
             [Columns.PointId] = point.Id?.ToString() ?? ""
         };
     }
@@ -240,10 +238,10 @@ internal static class PointTableMapping
         }
 
         short? severity = level.Length == 0 ? current?.Level ?? DefaultLevel
-            : Levels.FirstOrDefault(item => item.Value == level) is { Value: not null } known ? known.Key : null;
+            : AlarmLevels.All.Contains(level) ? AlarmLevels.PriorityOf(level) : null;
         if (severity is null)
         {
-            problem($"警報等級只能填「{string.Join("」「", Levels.Values)}」");
+            problem($"警報等級只能填「{string.Join("」「", AlarmLevels.All)}」");
         }
         string message = Keep(text, current?.Text) is { Length: > 0 } given || condition == "code"
             ? Keep(text, current?.Text) ?? ""

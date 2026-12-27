@@ -33,7 +33,7 @@ internal sealed class SiteConfigurationStore(ScadaDbContext database, TimeProvid
         }
 
         List<SiteSubsystem> subsystems = await database.Set<SiteSubsystem>().ToListAsync(token);
-        foreach (string id in SiteConfigurationService.SubsystemIds)
+        foreach (string id in SubsystemCatalog.Ids)
         {
             SiteSubsystem desired = plan.Subsystems.FirstOrDefault(item => item.Id == id)
                 ?? new SiteSubsystem(id, false, plan.Order.IndexOf(id));

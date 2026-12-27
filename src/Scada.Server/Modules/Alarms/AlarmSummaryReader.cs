@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Points;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 
@@ -44,7 +45,7 @@ internal sealed class AlarmSummaryReader(ScadaDbContext database, AlarmEntryRead
             .Select(group => new AlarmTotal(group.Key.Name, group.Key.EquipmentName, group.Count()))
             .ToListAsync(token);
         return new(levels.Sum(level => level.Count), levels.Sum(level => level.Unacknowledged), minutes,
-            [.. AlarmService.Filter.Levels.Select((level, rank) => new AlarmLevelTotal(level,
+            [.. AlarmLevels.All.Select((level, rank) => new AlarmLevelTotal(level,
                 levels.Find(row => row.Rank == rank)?.Count ?? 0))], subsystems, top);
     }
 }

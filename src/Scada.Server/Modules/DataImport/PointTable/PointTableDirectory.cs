@@ -60,7 +60,7 @@ internal sealed class PointTableDirectory
 
         return new PointTableDirectory
         {
-            Subsystems = [.. subsystems.Select(item => (item.Id, SiteConfigurationService.SubsystemNameOf(item.Id)))],
+            Subsystems = [.. subsystems.Select(item => (item.Id, SubsystemCatalog.NameOf(item.Id)))],
             Pages = await database.Set<SitePage>().AsNoTracking().OrderBy(page => page.SortOrder).ToListAsync(token),
             // 同名的模組加上位置才分得出是哪一個
             Modules = [.. modules.Select(item => new Module(item.Id, repeated.Contains(item.Name) ? $"{item.Name}（{item.Detail}）" : item.Name, item.Bacnet))],

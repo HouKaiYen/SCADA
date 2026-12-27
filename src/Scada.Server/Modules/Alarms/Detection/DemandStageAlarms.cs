@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Points;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Realtime;
@@ -22,7 +23,7 @@ internal sealed class DemandStageAlarms(ScadaDbContext database, IRealtimeUpdate
             return;
         }
 
-        int priority = level switch { "重大" => 1, "一般" => 3, _ => 5 };
+        int priority = AlarmLevels.PriorityOf(level);
         AlarmRule rule = new(ruleId, text, Subsystem, priority, null);
         AlarmRule? existing = await database.Set<AlarmRule>().FindAsync([ruleId], token);
         if (existing is null)
@@ -45,7 +46,7 @@ internal sealed class DemandStageAlarms(ScadaDbContext database, IRealtimeUpdate
             Priority = priority,
             Level = level,
             SubsystemId = Subsystem,
-            SubsystemName = SiteConfigurationService.SubsystemNameOf(Subsystem)
+            SubsystemName = SubsystemCatalog.NameOf(Subsystem)
         };
         database.Add(occurrence);
         await database.SaveChangesAsync(token);

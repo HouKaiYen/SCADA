@@ -154,7 +154,7 @@ internal sealed class EquipmentPlacementService(ScadaDbContext database, IEquipm
                 : blocked is not null ? blocked
                 : !linked.Contains(target) ? "pageNotConfigured"
                 : boards.Contains(target.PageId) ? "boardPage"
-                : !SiteConfigurationService.HasEquipmentPlan(target.SubsystemId) ? "dedicatedScreen"
+                : !SubsystemCatalog.HasEquipmentPlan(target.SubsystemId) ? "dedicatedScreen"
                 : !homeAllowed && IsHome(item, target.SubsystemId, target.PageId) ? "homePage"
                 // 子系統停用前已放置的可以原樣保留
                 : !enabled.Contains(target.SubsystemId) && !stored.Contains(target) ? "subsystemDisabled"

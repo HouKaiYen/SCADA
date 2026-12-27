@@ -10,8 +10,8 @@
 
 ## 2. 後端共用對照（先完成，供後續引用）
 
-- [ ] 2.1 警報等級的名稱、優先序與排序合併到 `Points/AlarmLevels`
-- [ ] 2.2 子系統清單移到 `Site/SubsystemCatalog`
+- [x] 2.1 警報等級的名稱、優先序與排序合併到 `Points/AlarmLevels`
+- [x] 2.2 子系統清單移到 `Site/SubsystemCatalog`
 
 ## 3. 後端職責整理
 

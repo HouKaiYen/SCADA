@@ -44,7 +44,7 @@ internal sealed class EquipmentValidator(ScadaDbContext database, IPointBoardCon
         {
             Reject("subsystemDisabled", "subsystemId", "子系統尚未啟用");
         }
-        else if (!SiteConfigurationService.UsesPages(subsystem.Id))
+        else if (!SubsystemCatalog.UsesPages(subsystem.Id))
         {
             if (pageId is Guid given && given != Guid.Empty)
             {

@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Cameras;
 using Scada.Server.Modules.Accounts;
 using Microsoft.EntityFrameworkCore;
@@ -17,12 +18,10 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         Guid[]? PointIds = null, Guid? DeviceId = null, int? Priority = null, string? Level = null, string? Subsystem = null,
         Guid? PageId = null, Guid? EquipmentId = null, bool? Acknowledged = null, bool? Recovered = null)
     {
-        internal static readonly string[] Levels = ["重大", "一般", "提示"];
-
         /// <summary>一次最多查詢的點位數。</summary>
         private const int MaxPoints = 100;
 
-        public bool IsValid => Priority is null or >= 1 and <= 5 && (Level is null || Levels.Contains(Level)) && !(From > To)
+        public bool IsValid => Priority is null or >= 1 and <= 5 && (Level is null || AlarmLevels.All.Contains(Level)) && !(From > To)
             && !(PointIds?.Length > MaxPoints);
     }
 

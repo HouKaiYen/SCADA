@@ -32,11 +32,11 @@ internal sealed class SiteChangeImpactReader(ScadaDbContext database, ISiteEquip
                 : item.PageId is Guid page && unlinked.Contains((item.SubsystemId, page)) ? "floor"
                 : null))
             .Where(entry => entry.Reason is not null)
-            .OrderBy(entry => Array.IndexOf(SiteConfigurationService.SubsystemIds, entry.Item.SubsystemId))
+            .OrderBy(entry => Array.IndexOf(SubsystemCatalog.Ids, entry.Item.SubsystemId))
             .ThenBy(entry => entry.Item.PageId is Guid page ? pages[page].Order : -1)
             .ThenBy(entry => entry.Item.Name, StringComparer.Ordinal)
             .Select(entry => new DisplacedEquipment(entry.Item.Id, entry.Item.Name, entry.Item.SubsystemId,
-                SiteConfigurationService.SubsystemNameOf(entry.Item.SubsystemId), entry.Item.PageId,
+                SubsystemCatalog.NameOf(entry.Item.SubsystemId), entry.Item.PageId,
                 entry.Item.PageId is Guid page ? pages[page].Name : null, entry.Reason!))];
     }
 
@@ -53,8 +53,8 @@ internal sealed class SiteChangeImpactReader(ScadaDbContext database, ISiteEquip
             removed.AddRange(await source.RemovedByAsync(change, token));
         }
         return [.. removed.Distinct()
-            .OrderBy(page => Array.IndexOf(SiteConfigurationService.SubsystemIds, page.SubsystemId)).ThenBy(page => pages[page.PageId].Order)
-            .Select(page => new RemovedLayout(page.SubsystemId, SiteConfigurationService.SubsystemNameOf(page.SubsystemId), page.PageId,
+            .OrderBy(page => Array.IndexOf(SubsystemCatalog.Ids, page.SubsystemId)).ThenBy(page => pages[page.PageId].Order)
+            .Select(page => new RemovedLayout(page.SubsystemId, SubsystemCatalog.NameOf(page.SubsystemId), page.PageId,
                 pages[page.PageId].Name))];
     }
 }
