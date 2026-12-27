@@ -14,6 +14,7 @@ import {
   useOverview,
 } from '@/features/subsystems';
 import { useRealtime, useRealtimeStatus } from '@/shared/realtime';
+import { linkShown } from './route-table';
 
 export function Overview() {
   const { data: session } = useQuery(sessionQuery);
@@ -54,7 +55,7 @@ export function Overview() {
         <h2>{session?.visitor ? '排程' : '排程與連動'}</h2>
         <span aria-hidden="true">→</span>
       </Link>
-      {!session?.visitor && (
+      {linkShown(session, '/monitoring/communication') && (
         <Link className="panel overview-entry" to="/monitoring/communication">
           <h2>通訊狀態</h2>
           <span aria-hidden="true">→</span>

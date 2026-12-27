@@ -93,6 +93,15 @@ const visitorPaths = new Set([
   '/icons',
 ]);
 
+/**
+ * 監控選單與總覽是否列出這個連結：訪客只列出可開的頁面，與路由權限用同一份清單。
+ * 子系統與可靠度分析另依開放清單判斷。
+ */
+export const linkShown = (
+  session: Pick<RouteSession, 'visitor'> | null | undefined,
+  path: string,
+) => !session?.visitor || visitorPaths.has(path);
+
 function visitorMayOpen(path: string, session: RouteSession) {
   const subsystem = /^\/monitoring\/subsystems\/([^/]+)/.exec(path)?.[1];
   return subsystem
