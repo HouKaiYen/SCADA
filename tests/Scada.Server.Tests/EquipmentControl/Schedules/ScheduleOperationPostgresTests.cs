@@ -18,6 +18,10 @@ public sealed class ScheduleOperationPostgresTests
 {
     private sealed record Response(int Status, string Body, string Location);
 
+    /// <summary>整份排程的錯誤說明：errors 的空字串鍵，畫面讀取這個位置。</summary>
+    private static string? Problem(Response response) => System.Text.Json.JsonElement.Parse(response.Body)
+        .GetProperty("errors").GetProperty("")[0].GetString();
+
     [SkippableFact]
     public async Task OperationsCheckValidationThenPermissionThenRevision()
     {
@@ -79,7 +83,7 @@ public sealed class ScheduleOperationPostgresTests
         Assert.Equal(404, (await Delete(0)).Status);
 
         Response missing = await Edit(9, null, "ghost");
-        Assert.Equal((400, """{"error":"缺少排程定義"}"""), (missing.Status, missing.Body));
+        Assert.Equal((400, "缺少排程定義"), (missing.Status, Problem(missing)));
         Assert.Equal(403, (await Edit(9, Weekly(point.Id), "ghost")).Status);
         Response unknownTarget = await Edit(9, Weekly(Guid.NewGuid()));
         Assert.Equal((400, ""), (unknownTarget.Status, unknownTarget.Body));
@@ -117,7 +121,7 @@ public sealed class ScheduleOperationPostgresTests
         Assert.Equal(200, (await Edit(6, past)).Status);
         // 單次時間已過先於版本檢查
         Response expired = await Publish(9);
-        Assert.Equal((400, """{"error":"單次排程的時間已過"}"""), (expired.Status, expired.Body));
+        Assert.Equal((400, "單次排程的時間已過"), (expired.Status, Problem(expired)));
 
         Assert.Equal(403, (await Delete(9, "ghost")).Status);
         Assert.Equal(409, (await Delete(9)).Status);

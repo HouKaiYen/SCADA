@@ -59,7 +59,7 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
         (ManagedSchedule? row, Definition? draft, Definition? published) = await LoadAsync(id, token);
         if ((input is null ? "缺少排程定義" : ScheduleDefinitionRules.Validate(input)) is string error)
         {
-            return Results.BadRequest(new { error });
+            return Invalid(error);
         }
         if (!await AuthorizedAsync(actor, "edit", draft, published, input, token))
         {
@@ -107,7 +107,7 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
         }
         if (IsPast(draft!, targets))
         {
-            return Results.BadRequest(new { error = "單次排程的時間已過" });
+            return Invalid("單次排程的時間已過");
         }
         if (row.Revision != revision)
         {
@@ -206,13 +206,17 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
 
     private static IResult Forbidden() => Results.StatusCode(StatusCodes.Status403Forbidden);
 
+    /// <summary>400：整份排程的錯誤說明放在 errors 的空字串鍵。</summary>
+    private static IResult Invalid(string error) =>
+        Results.ValidationProblem(new Dictionary<string, string[]> { [""] = [error] }, title: "內容不符合規則");
+
     /// <summary>儲存草稿與發布要求全部對象與動作有效。</summary>
     private static bool AllValid(EquipmentSchedule[] targets) => targets.All(target => target.IsValid);
 
     /// <summary>對象或動作無效；色溫超出範圍時說明是哪個時間與可用範圍。</summary>
     private async Task<IResult> InvalidAsync(Definition definition, CancellationToken token) =>
         await ScheduleDefinitions.ColorTempProblemAsync(database, definition, token) is string error
-            ? Results.BadRequest(new { error }) : Results.BadRequest();
+            ? Invalid(error) : Results.BadRequest();
 
     /// <summary>單次排程已沒有任何可執行的時間點（全部已過或為假日例外）。</summary>
     private bool IsPast(Definition definition, EquipmentSchedule[] targets) =>
