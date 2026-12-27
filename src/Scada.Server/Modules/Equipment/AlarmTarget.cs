@@ -1,4 +1,5 @@
-namespace Scada.Server.Modules.Equipment.AlarmSettings;
+
+namespace Scada.Server.Modules.Equipment;
 
 /// <summary>警報跳轉目標：page 為子系統的頁面（不使用頁面的子系統 PageId 為空），locate 為警報位置與攝影機畫面。</summary>
 internal sealed record AlarmTarget(string? Kind, string? SubsystemId = null, Guid? PageId = null)

@@ -12,10 +12,10 @@
 
 ## 3. 其他模組的反向與互相呼叫
 
-- [ ] 3.1 共用基礎：Accounts、Audit、Licensing、Realtime。
-- [ ] 3.2 案場與設備：Site、Equipment。
-- [ ] 3.3 業務功能：Alarms、EquipmentControl、Energy、Graphics、Cameras。
-- [ ] 3.4 Licensing、Reliability、Site、Realtime 最上層的內部檔案移入功能子資料夾；讀取資料庫的 Rules 改以用途命名。
+- [x] 3.1 共用基礎：Accounts、Audit、Licensing、Realtime。
+- [x] 3.2 案場與設備：Site、Equipment。
+- [x] 3.3 業務功能：Alarms、EquipmentControl、Energy、Graphics、Cameras。
+- [x] 3.4 Licensing、Reliability、Site、Realtime 最上層的內部檔案移入功能子資料夾；讀取資料庫的 Rules 改以用途命名。
 
 ## 4. 驗證
 

@@ -18,8 +18,8 @@
 | 5 業務功能 | Alarms、EquipmentControl、Energy、Graphics、Cameras、PointTrends、Reliability |
 | 4 案場與設備 | Site、Equipment |
 | 3 通訊 | Communication、Communication/Modbus、Communication/Bacnet |
-| 2 點位 | Points（點位、解碼、讀值紀錄） |
-| 1 共用基礎 | Accounts、Audit、EditLocks、Licensing、Realtime |
+| 2 點位 | Points（點位、解碼、讀值紀錄）、Realtime（即時推送的內容是點位讀值，可使用 Points，Points 不可使用 Realtime） |
+| 1 共用基礎 | Accounts、Audit、EditLocks、Licensing |
 
 點位在通訊之下：通訊位址與模組設定都存在點位的資料表上，通訊需要知道點位，點位不需要知道以哪種協定讀取。
 
@@ -41,7 +41,9 @@
 
 ### 4. 自動檢查
 
-以現有的 ArchUnitNET 測試檢查，先加檢查再搬移，處理期間不會再增加。尚未處理的反向呼叫、互相呼叫與直接使用內部型別列成清單，清單只能縮短：清單外的新違反會失敗，已解決卻仍列著也會失敗。完成時清單為空並移除。
+以現有的 ArchUnitNET 測試檢查，先加檢查再搬移，處理期間不會再增加。尚未處理的反向呼叫、互相呼叫與直接使用內部型別列成清單，清單只能縮短：清單外的新違反會失敗，已解決卻仍列著也會失敗。完成時清單為空並移除，之後任何違反都直接失敗。
+
+編譯後常數只剩數值，型別檢查看不到，因此另外檢查原始碼的 `using`；2026-12-27 以此多找出稽核與帳號互相使用、點位解碼使用取樣常數兩處。
 
 ### 5. 資料庫
 

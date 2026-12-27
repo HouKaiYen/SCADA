@@ -1,4 +1,3 @@
-using Scada.Server.Modules.Alarms;
 
 namespace Scada.Server.Modules.Points;
 

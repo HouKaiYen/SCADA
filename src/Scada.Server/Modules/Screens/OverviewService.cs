@@ -1,6 +1,5 @@
 using Scada.Server.Modules.Sampling;
 using Scada.Server.Modules.Accounts;
-using Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
@@ -74,7 +73,7 @@ internal sealed class OverviewService(ScadaDbContext database, RoleAccess access
             point.Id,
             latest.GetValueOrDefault(point.PointId)?.Quality
         }).Distinct().ToList();
-        var monitored = qualities.Where(row => row.Quality != SamplingWorker.DisabledQuality).ToLookup(row => row.SubsystemId);
+        var monitored = qualities.Where(row => row.Quality != PointSample.DisabledQuality).ToLookup(row => row.SubsystemId);
 
         return new Overview([.. subsystems.Select(id => new SubsystemSummary(id, alarms.GetValueOrDefault(id)?.Unacknowledged ?? 0,
             alarms.GetValueOrDefault(id)?.Active ?? 0,

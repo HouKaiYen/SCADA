@@ -1,14 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Scada.Server.Modules.Accounts;
-using Scada.Server.Modules.Screens;
 
 namespace Scada.Server.Modules.Realtime;
 
 [Authorize]
 [AllowViewing]
 [AllowVisitor]
-internal sealed class RealtimeHub(RealtimeSubscriptions subscriptions, AccountSessions sessions, ScreenPointService screens,
+internal sealed class RealtimeHub(RealtimeSubscriptions subscriptions, AccountSessions sessions, IScreenPoints screens,
     VisitorConnections visitors) : Hub
 {
     public override Task OnConnectedAsync()
@@ -57,6 +56,6 @@ internal sealed class RealtimeHub(RealtimeSubscriptions subscriptions, AccountSe
 
     /// <summary>工程診斷只接受登入有效期間內的連線。</summary>
     private bool MayWatch(string screen) =>
-        DiagnosticScreen.IsDiagnostic(screen) ? sessions.IsActive(Context.User)
+        screens.RequiresActiveSession(screen) ? sessions.IsActive(Context.User)
             : VisitorPrincipal.Is(Context.User) || sessions.CanView(Context.User);
 }

@@ -1,4 +1,6 @@
+using Scada.Server.Modules.Equipment.Items;
 using Scada.Server.Modules.Alarms;
+using Scada.Server.Modules.Site;
 using Scada.Server.Modules.Communication.Modbus;
 using Scada.Server.Modules.Communication.Bacnet;
 using Scada.Server.Modules.Sampling;
@@ -55,6 +57,8 @@ public sealed class EquipmentInterlockPostgresTests
         services.AddLogging();
         services.AddDbContext<ScadaDbContext>(options => options.UseNpgsql(connection));
         services.AddScoped<RoleAccess>();
+        services.AddScoped<IEquipmentScope, EquipmentAccessScope>();
+        services.AddScoped<ISiteViewingScope, SiteAccessScope>();
         services.AddScoped<IAutomationAlarms, FailingAlarms>();
         await using ServiceProvider provider = services.BuildServiceProvider();
         await using AsyncServiceScope scope = provider.CreateAsyncScope();

@@ -13,9 +13,6 @@ internal sealed partial class SamplingWorker(
     TimeProvider clock, IRealtimeUpdates updates, SamplingProgress progress, CurrentReadings current, CommunicationHealth health,
     RawReadingCache rawReadings, IRunPermit permit, ILogger<SamplingWorker> logger) : BackgroundService
 {
-    /// <summary>連線或模組被停用時，其點位的取樣品質。</summary>
-    internal const string DisabledQuality = "disabled";
-
     /// <summary>檢查設定、讀取模擬點位與存入數值點位的週期；通訊讀取不受此限制。</summary>
     private static readonly TimeSpan Tick = TimeSpan.FromSeconds(1);
 
@@ -185,7 +182,7 @@ internal sealed partial class SamplingWorker(
         foreach (SamplingPlan.SimulatedTarget target in settings.Simulated)
         {
             double? value = stopped ? null : await reader.ReadAsync(target.Address, cancellationToken);
-            ledger.Set(target.PointId, value, stopped ? DisabledQuality : QualityOf(value), Now);
+            ledger.Set(target.PointId, value, stopped ? PointSample.DisabledQuality : QualityOf(value), Now);
         }
 
         EvaluateDerived(settings, settings.Simulated.Select(target => target.PointId));
@@ -199,7 +196,7 @@ internal sealed partial class SamplingWorker(
         {
             if (stopped || !target.Enabled)
             {
-                SetIfChanged(target.PointId, null, DisabledQuality);
+                SetIfChanged(target.PointId, null, PointSample.DisabledQuality);
             }
             else if (latest.TryGetValue(target.PointId, out AddressRead? read))
             {

@@ -1,12 +1,12 @@
+using Scada.Server.Api;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Scada.Server.Modules.Accounts;
 
 namespace Scada.Server.Modules.Audit;
 
 [Controller]
 [Route("api/audit")]
-[Authorize(Roles = AccountsModule.Engineer)]
+[Authorize(Roles = AccountRoles.Engineer)]
 internal sealed class AuditController(AuditStore queries) : ControllerBase
 {
     [HttpGet]

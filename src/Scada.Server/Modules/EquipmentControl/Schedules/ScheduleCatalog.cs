@@ -1,4 +1,3 @@
-using Scada.Server.Modules.DataImport.PointTable;
 using Scada.Server.Modules.Accounts;
 using System.Text.Json;
 using System.Security.Claims;

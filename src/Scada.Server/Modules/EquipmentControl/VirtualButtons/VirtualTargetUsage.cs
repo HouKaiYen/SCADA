@@ -1,4 +1,3 @@
-using Scada.Server.Modules.DataImport.PointTable;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;

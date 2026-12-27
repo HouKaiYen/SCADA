@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
-using Scada.Server.Modules.Equipment.AlarmSettings;
 using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.Equipment.Items;

@@ -1,4 +1,3 @@
-using Scada.Server.Modules.Energy.Meters;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;

@@ -6,7 +6,6 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Realtime;
-using Scada.Server.Modules.Screens;
 using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.Alarms.AlarmGroups;

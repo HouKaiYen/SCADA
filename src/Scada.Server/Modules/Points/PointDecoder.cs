@@ -1,4 +1,3 @@
-using Scada.Server.Modules.Sampling;
 using System.Buffers.Binary;
 
 namespace Scada.Server.Modules.Points;
@@ -13,9 +12,9 @@ internal static class PointDecoder
     {
         // 來源的通訊被人為停用：點位也是已停用，不是讀不到
         if (rule.IsValid() && rule.SourceIds().Any(id => samples.TryGetValue(id, out PointSample? source)
-            && source.Quality == SamplingWorker.DisabledQuality))
+            && source.Quality == PointSample.DisabledQuality))
         {
-            return new DecodedReading(null, SamplingWorker.DisabledQuality);
+            return new DecodedReading(null, PointSample.DisabledQuality);
         }
 
         if (!rule.IsValid() || rule.SourceIds().Any(id => !samples.TryGetValue(id, out PointSample? source)

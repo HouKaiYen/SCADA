@@ -2,7 +2,6 @@ using Scada.Server.Modules.Equipment.PointSettings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
-using Scada.Server.Modules.Equipment.AlarmSettings;
 using Scada.Server.Modules.Equipment.Placements;
 using Scada.Server.Modules.Licensing;
 using Scada.Server.Modules.Points;

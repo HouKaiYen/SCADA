@@ -1,6 +1,6 @@
 using Scada.Server.Modules.Licensing.LicenseFiles;
 
-namespace Scada.Server.Modules.Licensing;
+namespace Scada.Server.Modules.Licensing.Tracking;
 
 /// <summary>
 /// 授權隨身碟移除多久與曾到達的最晚時間。移除時間取時鐘與累計執行時間較大者，重新啟動或調整時鐘都不會重算。

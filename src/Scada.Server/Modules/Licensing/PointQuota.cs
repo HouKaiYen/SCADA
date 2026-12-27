@@ -1,16 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
-using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Licensing;
 
 /// <summary>點位額度：每個啟用的通訊位址計 1 點，計算點與虛擬點不計。</summary>
-internal sealed class PointQuota(ScadaDbContext database, LicenseWorker license)
+internal sealed class PointQuota(ScadaDbContext database, IPointUsage usage, LicenseWorker license)
 {
     private const long LockKey = 0x5343_4144_4151_5441;
 
-    public Task<int> UsedAsync(CancellationToken token) =>
-        database.Set<Point>().CountAsync(point => point.Enabled && !point.IsCalculated, token);
+    public Task<int> UsedAsync(CancellationToken token) => usage.CountBillableAsync(token);
 
     /// <summary>在交易開始時呼叫：排隊等候其他啟用操作完成，並回傳目前已用的點數。</summary>
     public async Task<int> BeginAsync(CancellationToken token)

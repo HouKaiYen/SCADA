@@ -1,4 +1,3 @@
-using Scada.Server.Modules.Equipment.AlarmSettings;
 
 namespace Scada.Server.Modules.Equipment;
 

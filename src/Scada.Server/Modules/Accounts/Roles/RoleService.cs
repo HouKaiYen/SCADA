@@ -1,12 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
-using Scada.Server.Modules.Equipment;
-using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.Accounts.Roles;
 
-internal sealed class RoleService(ScadaDbContext database)
+internal sealed class RoleService(ScadaDbContext database, IEquipmentScope equipmentScope, ISiteViewingScope siteScope)
 {
     internal sealed record SubsystemInput(string? Id, string[]? Actions);
     internal sealed record DeviceInput(Guid? EquipmentId, string[]? Actions);
@@ -37,7 +35,7 @@ internal sealed class RoleService(ScadaDbContext database)
             return OperationResult.Conflict;
         }
         Guid[] equipment = [.. input.Devices!.Select(device => device!.EquipmentId!.Value)];
-        if (await database.Set<EquipmentItem>().CountAsync(item => equipment.Contains(item.Id), token) != equipment.Length)
+        if (await equipmentScope.CountExistingAsync(equipment, token) != equipment.Length)
         {
             return OperationResult.Invalid;
         }
@@ -126,14 +124,14 @@ internal sealed class RoleService(ScadaDbContext database)
         return OperationResult.Completed(new { username, roleId });
     }
 
-    private static bool ValidGrants(RoleInput input)
+    private bool ValidGrants(RoleInput input)
     {
         if (input.Subsystems is not { Length: <= 100 } subsystems || input.Devices is not { Length: <= 2000 } devices
             || input.Switches is not { } switches)
         {
             return false;
         }
-        return subsystems.All(item => item is { Id: { } id, Actions: { } actions } && SiteConfigurationService.SubsystemIds.Contains(id)
+        return subsystems.All(item => item is { Id: { } id, Actions: { } actions } && siteScope.IsSubsystem(id)
                 && actions.All(RoleActions.Subsystem.Contains) && actions.Distinct().Count() == actions.Length
                 && RoleActions.SubsystemConsistent(actions))
             && subsystems.Select(item => item!.Id).Distinct().Count() == subsystems.Length

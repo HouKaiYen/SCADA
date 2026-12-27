@@ -1,4 +1,5 @@
 using Scada.Server.Modules.Equipment.Items;
+using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Equipment.Placements;
 using Scada.Server.Modules.Equipment.PointSettings;
 using Scada.Server.Modules.Audit;
@@ -10,6 +11,7 @@ internal static class EquipmentModule
 {
     public static void AddEquipment(this IServiceCollection services)
     {
+        services.AddScoped<IEquipmentScope, EquipmentAccessScope>();
         services.AddScoped<EquipmentPointStore>();
         services.AddScoped<EquipmentContentReader>();
         services.AddScoped<EquipmentPlacementService>();
@@ -20,6 +22,7 @@ internal static class EquipmentModule
         services.AddScoped<EquipmentPointValidator>();
         services.AddScoped<EquipmentPointService>();
         services.AddScoped<IAuditTargetNameSource, EquipmentAuditTargetNames>();
+        services.AddScoped<IAuditTargetNameSource, PointAuditTargetNames>();
         services.AddScoped<ISiteEquipmentSource, EquipmentSiteSource>();
     }
 }

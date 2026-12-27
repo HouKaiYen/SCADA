@@ -1,6 +1,6 @@
 using Scada.Server.Modules.Energy.Tariffs;
 
-namespace Scada.Server.Modules.Energy.Meters;
+namespace Scada.Server.Modules.Energy;
 
 /// <summary>水電表的類型與量測項目，順序即卡片顯示順序。</summary>
 internal static class MeterCatalog

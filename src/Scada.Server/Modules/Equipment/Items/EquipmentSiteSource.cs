@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Site;
 
-namespace Scada.Server.Modules.Equipment;
+namespace Scada.Server.Modules.Equipment.Items;
 
 /// <summary>提供案場配置所需的設備所在位置。</summary>
 internal sealed class EquipmentSiteSource(ScadaDbContext database) : ISiteEquipmentSource

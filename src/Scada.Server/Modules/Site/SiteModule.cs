@@ -1,4 +1,5 @@
 using Scada.Server.Modules.Site.Configuration;
+using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Site.Plans;
 using Scada.Server.Modules.Site.PublicViewing;
 
@@ -8,6 +9,7 @@ internal static class SiteModule
 {
     public static void AddSite(this IServiceCollection services)
     {
+        services.AddScoped<ISiteViewingScope, SiteAccessScope>();
         services.AddScoped<SiteConfigurationService>();
         services.AddScoped<SiteConfigurationReader>();
         services.AddScoped<SiteChangeImpactReader>();

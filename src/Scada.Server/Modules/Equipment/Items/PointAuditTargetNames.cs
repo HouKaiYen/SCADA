@@ -1,9 +1,9 @@
+using Scada.Server.Modules.Points;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Audit;
-using Scada.Server.Modules.Equipment;
 
-namespace Scada.Server.Modules.Points;
+namespace Scada.Server.Modules.Equipment.Items;
 
 /// <summary>提供稽核紀錄的點位名稱：所屬設備（沒有則為模組）／點位。</summary>
 internal sealed class PointAuditTargetNames(ScadaDbContext database) : IAuditTargetNameSource

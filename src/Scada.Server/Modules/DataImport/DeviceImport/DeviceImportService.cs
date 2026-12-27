@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Realtime;
 using Scada.Server.Modules.Communication.Modbus;
 using Scada.Server.Modules.Communication.Bacnet;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -5,7 +6,6 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Energy;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Licensing;
-using Scada.Server.Modules.Screens;
 
 namespace Scada.Server.Modules.DataImport.DeviceImport;
 

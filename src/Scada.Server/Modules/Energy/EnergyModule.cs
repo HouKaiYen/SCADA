@@ -1,4 +1,3 @@
-using Scada.Server.Modules.Screens.Resolvers;
 using Scada.Server.Modules.Energy.DemandShedding;
 using Scada.Server.Modules.Energy.Meters;
 using Scada.Server.Modules.Energy.Tariffs;
@@ -23,7 +22,6 @@ internal static class EnergyModule
         services.AddScoped<MeterHistoryService>();
         services.AddScoped<MeterUsageService>();
         services.AddScoped<MeterReportService>();
-        services.AddScoped<IScreenResolver, MeterScreenResolver>();
         services.AddScoped<IAuditTargetNameSource, EnergyAuditTargetNames>();
         services.AddScoped<DemandSettingsReader>();
         services.AddScoped<IEquipmentDeletionGuard, DemandSourceGuard>();

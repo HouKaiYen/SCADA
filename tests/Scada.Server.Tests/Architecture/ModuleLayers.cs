@@ -14,8 +14,8 @@ internal static class ModuleLayers
 
     private static readonly string[][] Layers =
     [
-        ["Accounts", "Audit", "EditLocks", "Licensing", "Realtime"],
-        ["Points"],
+        ["Accounts", "Audit", "EditLocks", "Licensing"],
+        ["Points", "Realtime"],
         ["Communication", "Communication.Modbus", "Communication.Bacnet"],
         ["Site", "Equipment"],
         ["Alarms", "EquipmentControl", "Energy", "Graphics", "Cameras", "PointTrends", "Reliability"],

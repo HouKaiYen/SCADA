@@ -1,4 +1,3 @@
-using Scada.Server.Modules.Equipment.AlarmSettings;
 using Scada.Server.Modules.Equipment.Placements;
 using System.Text.Json.Serialization;
 

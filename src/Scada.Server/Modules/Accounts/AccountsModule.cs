@@ -1,3 +1,4 @@
+using Scada.Server.Api;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Globalization;
@@ -12,8 +13,8 @@ internal static class AccountsModule
 {
     internal const string Control = "equipment-control";
     internal const string Import = "point-import";
-    internal const string Engineer = "engineer";
-    internal const string Administrator = "administrator";
+    internal const string Engineer = AccountRoles.Engineer;
+    internal const string Administrator = AccountRoles.Administrator;
     internal const string CredentialRequests = "credential-requests";
     internal const string InitialPasswordSession = "scada-initial-password";
     internal const string SessionExpiredCode = "sessionExpired";

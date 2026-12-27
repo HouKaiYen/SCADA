@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Caching.Memory;
 
-namespace Scada.Server.Modules.Screens;
+namespace Scada.Server.Modules.Realtime;
 
 /// <summary>
 /// 各畫面的點位集合快取。設備、頁面或圖控內容儲存後呼叫 <see cref="Invalidate"/>：

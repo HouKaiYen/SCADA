@@ -1,13 +1,12 @@
+using Scada.Server.Modules.Energy;
 using Scada.Server.Modules.Accounts;
-using Scada.Server.Modules.Screens.Resolvers;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Equipment;
-using Scada.Server.Modules.Screens;
 
-namespace Scada.Server.Modules.Energy.Meters;
+namespace Scada.Server.Modules.Screens.Resolvers;
 
 /// <summary>能源管理的電表頁 <c>energy:electric</c> 與水表頁 <c>energy:water</c>：該類型全部的表與其點位，虛擬電表的成員也在其中。</summary>
 internal sealed class MeterScreenResolver(ScadaDbContext database, RoleAccess access) : IContentScreenResolver

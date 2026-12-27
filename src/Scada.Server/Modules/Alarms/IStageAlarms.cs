@@ -1,4 +1,3 @@
-using Scada.Server.Modules.Energy;
 
 namespace Scada.Server.Modules.Alarms;
 

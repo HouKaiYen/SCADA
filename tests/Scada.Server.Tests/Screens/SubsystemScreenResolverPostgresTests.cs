@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Equipment.Items;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Screens.Resolvers;
 using System.Security.Claims;
@@ -48,7 +49,7 @@ public sealed class SubsystemScreenResolverPostgresTests
             new EquipmentPoint { PointId = foreignPoint, EquipmentId = foreign, DisplayOrder = 0 });
         await database.SaveChangesAsync();
 
-        SubsystemScreenResolver resolver = new(database, new RoleAccess(database));
+        SubsystemScreenResolver resolver = new(database, new RoleAccess(database, new EquipmentAccessScope(database), new SiteAccessScope(database)));
         string screen = $"subsystem:{subsystem}";
         Assert.True(resolver.Handles(screen));
         Assert.False(resolver.Handles($"page:{subsystem}:{lower}"));

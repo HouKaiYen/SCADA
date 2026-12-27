@@ -1,5 +1,4 @@
 using Scada.Server.Hosting;
-using Scada.Server.Modules.Energy.Meters;
 using Scada.Server.Modules.Energy.Tariffs;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;

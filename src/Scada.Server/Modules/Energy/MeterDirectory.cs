@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Equipment;
 
-namespace Scada.Server.Modules.Energy.Meters;
+namespace Scada.Server.Modules.Energy;
 
 /// <summary>能源管理的實體水電表清單：能源管理子系統的設備，未設定類型者視為電表。</summary>
 internal static class MeterDirectory

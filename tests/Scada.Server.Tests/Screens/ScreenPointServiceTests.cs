@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Realtime;
 using Scada.Server.Modules.Screens.Resolvers;
 using System.Security.Claims;
 using Scada.Server.Modules.Screens;

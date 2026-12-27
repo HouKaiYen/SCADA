@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using ArchUnitNET.Domain;
 using ArchUnitNET.Loader;
 using Microsoft.EntityFrameworkCore;
@@ -5,8 +6,8 @@ using Scada.Server.Database;
 
 namespace Scada.Server.Tests.Architecture;
 
-/// <summary>以實際程式檢查模組分層；尚未處理的項目列在 ModuleLayerBacklog.txt，清單只能縮短。</summary>
-public sealed class ModuleLayerTests
+/// <summary>以實際程式檢查模組分層。</summary>
+public sealed partial class ModuleLayerTests
 {
     private static readonly ArchUnitNET.Domain.Architecture Server =
         new ArchLoader().LoadAssemblies(typeof(ScadaDbContext).Assembly).Build();
@@ -20,17 +21,10 @@ public sealed class ModuleLayerTests
     }
 
     [Fact]
-    public void ModulesFollowLayersExceptTheBacklog()
+    public void ModulesFollowLayers()
     {
-        string[] actual = ModuleLayers.FindViolations(References());
-        string[] backlog = File.ReadAllLines(BacklogPath()).Where(line => line.Length > 0).ToArray();
-
-        string[] added = actual.Except(backlog).ToArray();
-        string[] resolved = backlog.Except(actual).ToArray();
-
-        Assert.True(added.Length == 0 && resolved.Length == 0,
-            $"新增的違反（請修正，不可加入清單）：\n{string.Join('\n', added)}\n\n" +
-            $"已解決（請從 ModuleLayerBacklog.txt 移除）：\n{string.Join('\n', resolved)}");
+        string[] violations = ModuleLayers.FindViolations(References().Concat(UsingReferences()));
+        Assert.True(violations.Length == 0, $"違反模組分層或直接使用其他模組的內部型別：\n{string.Join('\n', violations)}");
     }
 
     private static IEnumerable<ModuleReference> References()
@@ -41,6 +35,41 @@ public sealed class ModuleLayerTests
             from target in type.Dependencies.Select(dependency => dependency.Target)
             where IsInModule(target)
             select new ModuleReference(NameOf(type), NameOf(target), data.Contains(NameOf(target)));
+    }
+
+    /// <summary>
+    /// 原始碼的 using。編譯後常數只剩數值，nameof 只剩文字，型別檢查看不到，因此另外檢查引用的命名空間。
+    /// </summary>
+    private static IEnumerable<ModuleReference> UsingReferences()
+    {
+        string modules = Path.Combine(RepositoryRoot(), "src", "Scada.Server", "Modules");
+        (string File, string Text, string Namespace)[] sources = Directory.EnumerateFiles(modules, "*.cs", SearchOption.AllDirectories)
+            .Select(file => (File: file, Text: File.ReadAllText(file)))
+            .Select(item => (item.File, item.Text, Namespace: ModuleNamespace().Match(item.Text).Groups[1].Value))
+            .Where(item => item.Namespace.Length > 0).ToArray();
+        HashSet<string> data = sources.Where(item => Path.GetFileName(Path.GetDirectoryName(item.File)) == "Data")
+            .Select(item => item.Namespace).ToHashSet();
+        return
+            from source in sources
+            from Match match in ModuleUsing().Matches(source.Text)
+            let target = match.Groups[1].Value
+            select new ModuleReference($"{source.Namespace}.{Path.GetFileNameWithoutExtension(source.File)}", $"{target}.*", data.Contains(target));
+    }
+
+    [GeneratedRegex(@"^namespace Scada\.Server\.Modules\.([\w.]+);", RegexOptions.Multiline)]
+    private static partial Regex ModuleNamespace();
+
+    [GeneratedRegex(@"^using (?:static )?Scada\.Server\.Modules\.([\w.]+);", RegexOptions.Multiline)]
+    private static partial Regex ModuleUsing();
+
+    private static string RepositoryRoot()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "SCADA.slnx")))
+        {
+            directory = directory.Parent;
+        }
+        return directory?.FullName ?? throw new InvalidOperationException("找不到 SCADA.slnx。");
     }
 
     private static IEnumerable<IType> ModuleTypes() => Server.Types.Where(IsInModule);
@@ -73,7 +102,4 @@ public sealed class ModuleLayerTests
         type.IsArray ? Unwrap(type.GetElementType()!)
         : type.IsGenericType ? type.GetGenericArguments().SelectMany(Unwrap)
         : [type];
-
-    private static string BacklogPath() =>
-        Path.Combine(AppContext.BaseDirectory, "Architecture", "ModuleLayerBacklog.txt");
 }

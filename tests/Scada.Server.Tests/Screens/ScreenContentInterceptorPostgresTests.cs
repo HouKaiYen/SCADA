@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Realtime;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Tests.Database;

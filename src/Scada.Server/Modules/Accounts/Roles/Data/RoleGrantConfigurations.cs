@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Scada.Server.Modules.Equipment;
 
 namespace Scada.Server.Modules.Accounts.Roles;
 
@@ -33,7 +32,6 @@ internal sealed class RoleEquipmentExceptionConfiguration : IEntityTypeConfigura
         exception.Property(item => item.RoleId).HasColumnName("role_id").HasMaxLength(64).HasComment("角色代碼");
         exception.Property(item => item.EquipmentId).HasColumnName("equipment_id").HasComment("設備識別碼");
         exception.HasOne<AccessRole>().WithMany().HasForeignKey(item => item.RoleId).OnDelete(DeleteBehavior.Cascade);
-        exception.HasOne<EquipmentItem>().WithMany().HasForeignKey(item => item.EquipmentId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 

@@ -1,4 +1,3 @@
-using Scada.Server.Modules.DataImport.PointTable;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Alarms;

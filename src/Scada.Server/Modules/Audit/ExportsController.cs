@@ -1,8 +1,8 @@
+using Scada.Server.Api;
 using System.Globalization;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Scada.Server.Modules.Accounts;
 
 namespace Scada.Server.Modules.Audit;
 
@@ -54,7 +54,7 @@ internal sealed class ExportsController(ExportAudit audit, TimeProvider clock) :
             return Results.BadRequest();
         }
 
-        if (content.EngineerOnly && !User.IsInRole(AccountsModule.Engineer))
+        if (content.EngineerOnly && !User.IsInRole(AccountRoles.Engineer))
         {
             return Results.StatusCode(StatusCodes.Status403Forbidden);
         }

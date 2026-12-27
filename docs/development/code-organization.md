@@ -115,12 +115,12 @@ web/src/
   | 5 業務功能 | Alarms、EquipmentControl、Energy、Graphics、Cameras、PointTrends、Reliability |
   | 4 案場與設備 | Site、Equipment |
   | 3 通訊 | Communication（共用）、Communication/Modbus、Communication/Bacnet（每個協定各為一個模組） |
-  | 2 點位 | Points（點位、解碼、讀值紀錄） |
-  | 1 共用基礎 | Accounts、Audit、EditLocks、Licensing、Realtime |
+  | 2 點位 | Points（點位、解碼、讀值紀錄）、Realtime（即時推送，可使用 Points） |
+  | 1 共用基礎 | Accounts、Audit、EditLocks、Licensing |
 
 - 其他模組只使用模組最上層的型別與資料表類別（`Data/`），子資料夾內的其他型別只供模組自己使用。只屬於單一功能的 Controller 跟著功能放；約 10 個檔案以內的小模組不必分資料夾。
 - 下層需要上層配合時，由下層定義小型介面、上層實作並註冊，並維持在同一筆交易內。放錯層的型別移到使用者共同的下層；不複製程式，也不以字串代替型別。
-- 分層由 `ModuleLayerTests` 檢查，新增模組須在 `ModuleLayers` 指定層級。`ModuleLayerBacklog.txt` 列出尚未處理的項目，只能減少，不可新增。
+- 分層由 `ModuleLayerTests` 檢查，新增模組須在 `ModuleLayers` 指定層級。檢查同時看編譯後的型別與原始碼的 `using`，因此只用到常數的引用也算。
 - 採檔案範圍命名空間並對應相對目錄；例外：`Data/` 的實體與設定沿用所屬模組的命名空間（不加 `.Data`），呼叫端不需另外引用。主要型別與檔名一致，緊密相關的小型 DTO 可放在同一契約檔。非同步方法用 `Async` 後綴，外部 I/O 向下傳遞 `CancellationToken`。
 - 共用遷移入口與編號 SQL 放在 `Database/`。功能模組以具名入口參與遷移交易。
 

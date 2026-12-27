@@ -2,7 +2,6 @@ using Scada.Server.Modules.Communication.Modbus;
 using Scada.Server.Modules.Communication.Bacnet;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
-using Scada.Server.Modules.Equipment.AlarmSettings;
 using Scada.Server.Modules.Points;
 using static Scada.Server.Modules.Equipment.EquipmentPointPlanner;
 using static Scada.Server.Modules.Equipment.PointSettings.EquipmentPointRules;
