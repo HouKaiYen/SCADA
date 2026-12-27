@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Realtime;
 
-namespace Scada.Server.Modules.Alarms;
+namespace Scada.Server.Modules.Alarms.LiveAlarms;
 
 /// <summary>由已儲存的事件快照組出即時推送內容。</summary>
 internal static class AlarmPushes

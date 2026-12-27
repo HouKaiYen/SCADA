@@ -4,7 +4,7 @@ using Scada.Server.Database;
 using Scada.Server.Database.Changes;
 using Scada.Server.Modules.Realtime;
 
-namespace Scada.Server.Modules.Sampling;
+namespace Scada.Server.Modules.Sampling.Acquisition;
 
 /// <summary>取樣的資料庫工作：存入讀值並推送到畫面、檢查設定是否變更並重讀。一次只能執行一件，由呼叫端控制。</summary>
 internal sealed class SamplingStore(

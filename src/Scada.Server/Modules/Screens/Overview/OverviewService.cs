@@ -10,7 +10,7 @@ using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Site;
 
-namespace Scada.Server.Modules.Screens;
+namespace Scada.Server.Modules.Screens.Overview;
 
 /// <summary>
 /// 一個子系統的狀態彙總；有作用中警報（未恢復或未確認）或離線設備時為 abnormal。

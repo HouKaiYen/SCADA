@@ -4,7 +4,7 @@ using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Realtime;
 
-namespace Scada.Server.Modules.Alarms;
+namespace Scada.Server.Modules.Alarms.LiveAlarms;
 
 /// <summary>
 /// <c>AlarmEvent</c> 推送給誰、送什麼內容；查看範圍與警報清單（<see cref="AlarmEntryReader.Visible"/>）同一規則。

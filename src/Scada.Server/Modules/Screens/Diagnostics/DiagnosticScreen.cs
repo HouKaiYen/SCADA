@@ -1,4 +1,4 @@
-namespace Scada.Server.Modules.Screens;
+namespace Scada.Server.Modules.Screens.Diagnostics;
 
 /// <summary>② 位址原始值的診斷訂閱：<c>diagnostic:{模組識別碼}[,{模組識別碼}…]</c>，一次最多 4 個模組。</summary>
 internal static class DiagnosticScreen

@@ -1,7 +1,7 @@
 using Scada.Server.Modules.Points;
 using System.Text.Json.Serialization;
 
-namespace Scada.Server.Modules.Alarms;
+namespace Scada.Server.Modules.Alarms.LiveAlarms;
 
 internal sealed record TriggeredSource(Guid PointId, string PointName, Guid DeviceId, string DeviceName);
 

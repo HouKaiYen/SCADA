@@ -6,7 +6,7 @@ using Scada.Server.Modules.Communication;
 using Scada.Server.Modules.Licensing;
 using Scada.Server.Modules.Realtime;
 
-namespace Scada.Server.Modules.Sampling;
+namespace Scada.Server.Modules.Sampling.Acquisition;
 
 internal sealed partial class SamplingWorker(
     IServiceScopeFactory scopes, IPointReader reader, ModbusDriver modbus, BacnetDriver bacnet,

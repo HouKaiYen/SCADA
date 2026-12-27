@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Alarms.LiveAlarms;
 using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Realtime;
 

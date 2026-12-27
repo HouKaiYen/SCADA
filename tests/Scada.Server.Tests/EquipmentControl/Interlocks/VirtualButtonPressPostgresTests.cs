@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Sampling.Acquisition;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;

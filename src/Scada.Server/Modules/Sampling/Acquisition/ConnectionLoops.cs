@@ -1,6 +1,6 @@
 using System.Threading.Channels;
 
-namespace Scada.Server.Modules.Sampling;
+namespace Scada.Server.Modules.Sampling.Acquisition;
 
 /// <summary>
 /// 每條連線各自持續讀取：讀完把結果放進佇列，休息後立即再讀，不等待其他連線。

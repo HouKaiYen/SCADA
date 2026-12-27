@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Alarms.LiveAlarms;
 using Scada.Server.Modules.Cameras;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,8 +11,8 @@ namespace Scada.Server.Modules.Alarms;
 [Controller]
 
 [Authorize]
-internal sealed class AlarmsController(AlarmService alarms, AlarmCountReader counts,
-    AlarmAcknowledgementService acknowledgements, IAuthorizationService authorization, RoleAccess access, AccountSessions sessions) : ControllerBase
+internal sealed class AlarmsController(AlarmService alarms,
+    IAuthorizationService authorization, RoleAccess access, AccountSessions sessions) : ControllerBase
 {
     /// <summary>
     /// 警報集合：state 為 active（未復歸或未確認）或 all（歷史，預設）；可依時間、等級、子系統、頁面、設備、點位篩選。
@@ -52,7 +53,7 @@ internal sealed class AlarmsController(AlarmService alarms, AlarmCountReader cou
     public async Task<IResult> CountAsync([FromQuery] string? level, [FromQuery] string? subsystem,
         CancellationToken cancellationToken)
     {
-        return await counts.CountAsync(new(Level: level, Subsystem: subsystem),
+        return await alarms.CountAsync(new(Level: level, Subsystem: subsystem),
             await access.VisibleSubsystemsAsync(User, cancellationToken), VisitorPrincipal.Is(User), cancellationToken).ToHttpAsync();
     }
 
@@ -72,7 +73,7 @@ internal sealed class AlarmsController(AlarmService alarms, AlarmCountReader cou
     [AuditedOperation("alarm.acknowledge")]
     public async Task<IResult> AcknowledgeAsync([FromRoute] Guid id, CancellationToken cancellationToken)
     {
-        return await acknowledgements.AcknowledgeAsync(id, User.Identity!.Name!,
+        return await alarms.AcknowledgeAsync(id, User.Identity!.Name!,
             await access.VisibleSubsystemsAsync(User, cancellationToken), cancellationToken).ToHttpAsync();
     }
 
@@ -92,7 +93,7 @@ internal sealed class AlarmsController(AlarmService alarms, AlarmCountReader cou
             return await Task.FromResult(OperationResult.Invalid).ToHttpAsync();
         }
 
-        int acknowledged = await acknowledgements.AcknowledgeAllAsync(filter, through, User.Identity!.Name!,
+        int acknowledged = await alarms.AcknowledgeAllAsync(filter, through, User.Identity!.Name!,
             await access.VisibleSubsystemsAsync(User, cancellationToken), cancellationToken);
         HttpContext.Items[AuditedOperationAttribute.TargetKey] = input.Subsystem;
         HttpContext.Items[AuditedOperationAttribute.SummaryKey] = string.Join(' ',

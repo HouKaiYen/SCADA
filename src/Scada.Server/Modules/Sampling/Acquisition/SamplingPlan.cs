@@ -5,7 +5,7 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Reliability;
 
-namespace Scada.Server.Modules.Sampling;
+namespace Scada.Server.Modules.Sampling.Acquisition;
 
 /// <summary>一次讀入的全部採集設定；設定沒有變更時各輪採集共用，不重新查詢。</summary>
 internal sealed class SamplingPlan

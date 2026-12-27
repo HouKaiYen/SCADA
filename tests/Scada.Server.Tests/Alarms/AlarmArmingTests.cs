@@ -13,9 +13,9 @@ public sealed class AlarmArmingTests
     public void SwitchOffSilencesOnlySourcesThatOfferASwitch()
     {
         AlarmSource withSwitch = new(Rule, Point, 1, HasArming: true);
-        Assert.True(AlarmEvaluation.IsDisarmed(withSwitch, armed: false), "有開關且關閉，不產生警報");
-        Assert.False(AlarmEvaluation.IsDisarmed(withSwitch, armed: true), "有開關且開啟，依條件判斷");
-        Assert.False(AlarmEvaluation.IsDisarmed(new AlarmSource(Rule, Point, 1), armed: false),
+        Assert.True(AlarmWorker.IsDisarmed(withSwitch, armed: false), "有開關且關閉，不產生警報");
+        Assert.False(AlarmWorker.IsDisarmed(withSwitch, armed: true), "有開關且開啟，依條件判斷");
+        Assert.False(AlarmWorker.IsDisarmed(new AlarmSource(Rule, Point, 1), armed: false),
             "取消提供警報開關後，殘留的關閉狀態不再影響警報");
     }
 }

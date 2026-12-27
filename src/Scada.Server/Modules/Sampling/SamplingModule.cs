@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Sampling.Acquisition;
 using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Sampling;

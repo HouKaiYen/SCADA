@@ -15,6 +15,7 @@ public sealed class AllowViewingTests
     /// </summary>
     private static readonly string[] Allowed =
     [
+        "AccountsController.CapabilitiesAsync",
         "AccountsController.LoginAsync",
         "AccountsController.LogoutAsync",
         "AccountsController.PermissionsAsync",
@@ -25,7 +26,6 @@ public sealed class AllowViewingTests
         "AlarmsController.ListAsync",
         "CameraController.ListAsync",
         "CameraStreamController.PlayAsync",
-        "CapabilitiesController.GetAsync",
         "CommunicationStatusController.ListAsync",
         "ControlConflictController.ListAsync",
         "ControlGroupController.GetAsync",
@@ -50,10 +50,10 @@ public sealed class AllowViewingTests
         "OperationLogController.ListAsync",
         "PointReadingsController.HistoryAsync",
         "PointTrendsController.ReadAsync",
+        "PointTrendsController.RecordedAsync",
         "RealtimeHub",
         "RealtimeHub.SubscribeScreen",
         "RealtimeHub.UnsubscribeScreen",
-        "RecordedPointsController.RecordedAsync",
         "ReportsController.ReadAsync",
         "RunStatusController.Read",
         "ScheduleController.GetAsync",
