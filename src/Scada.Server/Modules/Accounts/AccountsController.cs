@@ -12,7 +12,7 @@ namespace Scada.Server.Modules.Accounts;
 [Controller]
 [Route("api")]
 internal sealed class AccountsController(AccountService accounts, AccountSignIn signIn,
-    IAuthorizationService authorization, AccountSessions sessions) : ControllerBase
+    IAuthorizationService authorization, AccountSessions sessions, RoleAccess access) : ControllerBase
 {
     [HttpPost("sessions")]
     [AllowViewing] // 僅供查看時重新登入：需要知道舊工作階段才能結束它
@@ -116,6 +116,16 @@ internal sealed class AccountsController(AccountService accounts, AccountSignIn 
             // 無條件進位：畫面在倒數結束後再詢問一次時，登入一定已經到期。
             expiresInSeconds = (int)Math.Ceiling(sessions.Remaining(User).TotalSeconds)
         });
+    }
+
+    /// <summary>目前身分可查看與操作的範圍。</summary>
+    [HttpGet("capabilities")]
+    [Authorize]
+    [AllowViewing]
+    [Tags("Capabilities")]
+    public async Task<IResult> CapabilitiesAsync(CancellationToken token)
+    {
+        return Results.Ok(await access.CapabilitiesAsync(User, token));
     }
 
     private static IResult MapSaveResult(AccountService.SaveResult result, int successStatus) => result switch
