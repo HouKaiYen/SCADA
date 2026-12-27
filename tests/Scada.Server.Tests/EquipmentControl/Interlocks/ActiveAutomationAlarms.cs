@@ -1,5 +1,5 @@
+using Scada.Server.Modules.Alarms;
 using System.Collections.Concurrent;
-using Scada.Server.Modules.EquipmentControl.Interlocks;
 
 namespace Scada.Server.Tests.EquipmentControl.Interlocks;
 

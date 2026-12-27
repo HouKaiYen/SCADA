@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Alarms;
 using Scada.Server.Hosting;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.EquipmentControl.Interlocks.Rules;

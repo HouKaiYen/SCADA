@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
 using System.Security.Cryptography;
 using System.Text;

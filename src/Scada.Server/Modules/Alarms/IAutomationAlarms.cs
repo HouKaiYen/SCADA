@@ -1,4 +1,6 @@
-namespace Scada.Server.Modules.EquipmentControl.Interlocks;
+using Scada.Server.Modules.EquipmentControl;
+
+namespace Scada.Server.Modules.Alarms;
 
 /// <summary>連動「警報／紀錄」動作要產生的警報。</summary>
 /// <param name="AlarmRuleId">由規則與節點推得的固定識別碼；同一節點同時只有一則發生中。</param>

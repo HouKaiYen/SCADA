@@ -1,4 +1,6 @@
-namespace Scada.Server.Modules.Energy.DemandShedding;
+using Scada.Server.Modules.Energy;
+
+namespace Scada.Server.Modules.Alarms;
 
 internal interface IStageAlarms
 {

@@ -1,8 +1,6 @@
 using Scada.Server.Modules.Alarms.AlarmGroups;
 using Scada.Server.Modules.Alarms.Detection;
 using Scada.Server.Modules.Alarms.Reactions;
-using Scada.Server.Modules.Energy.DemandShedding;
-using Scada.Server.Modules.EquipmentControl.Interlocks;
 
 namespace Scada.Server.Modules.Alarms;
 
