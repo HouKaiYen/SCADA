@@ -193,6 +193,12 @@ export async function verifyAcquisitionConnections(client, url, administrator) {
   assert.equal(addresses.length, 18);
   assert.deepEqual(addresses.slice(-4).map(item => item.ref), ['10001', '10002', '40001', '40002']);
   assert.equal(addresses[0].note, '', '範圍多筆時不帶備註');
+  // 一次取回全部模組的位址：內容與逐一讀取相同，權限也相同
+  const everyAddress = await get(administrator, '/addresses');
+  assert.deepEqual(everyAddress.filter(item => item.moduleId === io.id), addresses);
+  assert.ok(new Set(everyAddress.map(item => item.moduleId)).size > 1, '包含其他模組的位址');
+  assert.equal((await call(operator, 'GET', '/addresses')).status, 403);
+  assert.equal((await call('', 'GET', '/addresses')).status, 401);
   assert.equal(addresses.find(item => item.ref === '10001').note, 'DI1');
   const summary = (await modules(bus.id)).find(item => item.id === io.id);
   assert.deepEqual([summary.addressCount, summary.usedCount], [18, 0]);

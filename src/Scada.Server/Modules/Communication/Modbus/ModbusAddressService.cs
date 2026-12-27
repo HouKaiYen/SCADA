@@ -9,6 +9,8 @@ namespace Scada.Server.Modules.Communication.Modbus;
 /// <summary>通訊模組底下的 Modbus 位址。新增時不啟用，由設備點位使用時才啟用。</summary>
 internal sealed class ModbusAddressService(ScadaDbContext database)
 {
+    internal sealed record AddressView(Guid Id, Guid ModuleId, string Area, int Offset, string Ref, string Note, bool Enabled);
+
     private const int MaxBatch = 500;
 
     private const int MaxNoteLength = 200;
@@ -20,23 +22,26 @@ internal sealed class ModbusAddressService(ScadaDbContext database)
             return OperationResult.Missing;
         }
 
+        return OperationResult.Completed(await ViewsAsync(
+            database.Set<Point>().Where(point => point.DeviceId == moduleId), token));
+    }
+
+    /// <summary>全部模組的位址，依模組、區段與位址排列；一次取回，請求次數不隨模組數量增加。</summary>
+    public async Task<IReadOnlyList<AddressView>> AllAsync(CancellationToken token) =>
+        await ViewsAsync(database.Set<Point>(), token);
+
+    private async Task<List<AddressView>> ViewsAsync(IQueryable<Point> points, CancellationToken token)
+    {
         var rows = await (
-            from point in database.Set<Point>().AsNoTracking()
+            from point in points.AsNoTracking()
             join address in database.Set<ModbusPoint>().AsNoTracking() on point.Id equals address.PointId
-            where point.DeviceId == moduleId && !point.IsCalculated
-            select new { point.Id, address.Area, address.Address, point.Note, point.Enabled }).ToListAsync(token);
-        return OperationResult.Completed(rows
-            .OrderBy(item => Array.IndexOf(ModbusReference.Areas, item.Area)).ThenBy(item => item.Address)
-            .Select(item => new
-            {
-                item.Id,
-                moduleId,
-                item.Area,
-                Offset = item.Address,
-                Ref = ModbusReference.Format(item.Area, item.Address),
-                Note = item.Note ?? "",
-                item.Enabled
-            }).ToList());
+            where !point.IsCalculated
+            select new { point.Id, point.DeviceId, address.Area, address.Address, point.Note, point.Enabled }).ToListAsync(token);
+        return [.. rows
+            .OrderBy(item => item.DeviceId)
+            .ThenBy(item => Array.IndexOf(ModbusReference.Areas, item.Area)).ThenBy(item => item.Address)
+            .Select(item => new AddressView(item.Id, item.DeviceId, item.Area, item.Address,
+                ModbusReference.Format(item.Area, item.Address), item.Note ?? "", item.Enabled))];
     }
 
     public async Task<OperationResult> AddAddressesAsync(Guid moduleId, ModbusAddressInput input, CancellationToken token)

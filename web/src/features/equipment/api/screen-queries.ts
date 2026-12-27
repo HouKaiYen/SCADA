@@ -1,4 +1,9 @@
-import { queryOptions, skipToken } from '@tanstack/react-query';
+import {
+  queryOptions,
+  skipToken,
+  type QueryClient,
+} from '@tanstack/react-query';
+import { equipmentQuery } from './equipment-queries';
 import {
   applyMonitoredPages,
   currentEquipmentState,
@@ -39,12 +44,15 @@ export const pageSnapshotQuery = (subsystemId: string, pageId: string) =>
 
 /** 把快照的讀值與開關狀態放進共用的讀值表；`applyEquipment` 為 true 時也以快照的設備取代快取。 */
 function applyScreens(
+  client: QueryClient,
   subsystemId: string,
   pageIds: readonly string[],
   screens: readonly ScreenSnapshot[],
   applyEquipment: boolean,
 ) {
-  if (applyEquipment)
+  // 讀取途中完整資料可能已先載入，此時不再以快照取代，避免誤判為已修改
+  const partial = client.getQueryData(equipmentQuery.queryKey) === undefined;
+  if (applyEquipment && partial)
     applyMonitoredPages(
       subsystemId,
       pageIds,
@@ -65,7 +73,7 @@ function applyScreens(
 /**
  * 子系統各頁面的監控快照（設備、點位與讀值）。
  * 讀值之後由即時推送更新（`applyScreenChanges`），收到 ScreenSnapshotRequired 或切換頁面時重新讀取。
- * `applyEquipment` 為 true 時（操作員）以快照的設備取代快取；工程人員已有完整的設備清單，只更新讀值。
+ * `applyEquipment` 為 true 時（沒有完整設備清單）以快照的設備取代快取；已有完整清單時只更新讀值。
  */
 export const pageScreensQuery = (
   subsystemId: string,
@@ -74,11 +82,17 @@ export const pageScreensQuery = (
 ) =>
   queryOptions({
     queryKey: ['screens', subsystemId, ...pageIds, applyEquipment],
-    queryFn: async ({ signal }) => {
+    queryFn: async ({ client, signal }) => {
       const screens = await Promise.all(
         pageIds.map((id) => loadPageScreen(subsystemId, id, signal)),
       );
-      return applyScreens(subsystemId, pageIds, screens, applyEquipment);
+      return applyScreens(
+        client,
+        subsystemId,
+        pageIds,
+        screens,
+        applyEquipment,
+      );
     },
     refetchOnWindowFocus: false,
     // 快取只供同步讀取，每次進入頁面都以伺服器目前的內容為準
@@ -96,7 +110,7 @@ export const subsystemScreenQuery = (
 ) =>
   queryOptions({
     queryKey: ['screens', 'subsystem', subsystemId, applyEquipment],
-    queryFn: async ({ signal }) => {
+    queryFn: async ({ client, signal }) => {
       const screen = await loadScreen(subsystemScreen(subsystemId), signal);
       // 快取中原有的頁面也要取代，設備已全部移走的頁面才不會留下舊設備
       const pageIds = [
@@ -107,6 +121,7 @@ export const subsystemScreenQuery = (
         ),
       ];
       return applyScreens(
+        client,
         subsystemId,
         pageIds,
         pageIds.map(() => screen),
@@ -124,12 +139,13 @@ export const meterScreen = (kind: MeterKind) => `energy:${kind}`;
 export const meterScreenQuery = (kind: MeterKind, applyEquipment: boolean) =>
   queryOptions({
     queryKey: ['screens', energySubsystem, kind, applyEquipment],
-    queryFn: async () => {
+    queryFn: async ({ client }) => {
       const [screen, meters] = await Promise.all([
         loadScreen(meterScreen(kind)),
         applyEquipment ? loadMeters() : [],
       ]);
       return applyScreens(
+        client,
         energySubsystem,
         [''],
         [withMeters(screen, meters)],
@@ -153,7 +169,8 @@ export const equipmentScreenQuery = (screen: string | null) =>
   queryOptions({
     queryKey: ['screens', 'equipment', screen],
     queryFn: screen
-      ? async () => applyScreens('', [], [await loadScreen(screen)], false)
+      ? async ({ client }) =>
+          applyScreens(client, '', [], [await loadScreen(screen)], false)
       : skipToken,
     refetchOnWindowFocus: false,
     gcTime: 0,

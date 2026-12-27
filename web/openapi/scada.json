@@ -131,6 +131,18 @@
         }
       }
     },
+    "/api/acquisition/addresses": {
+      "get": {
+        "tags": [
+          "ModbusConfiguration"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/acquisition/addresses/{id}": {
       "patch": {
         "tags": [

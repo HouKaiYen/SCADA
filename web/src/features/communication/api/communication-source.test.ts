@@ -98,7 +98,7 @@ describe('loadModbusState', () => {
           },
         ]),
       ),
-      http.get(base + '/api/acquisition/modules/m1/addresses', () =>
+      http.get(base + '/api/acquisition/addresses', () =>
         HttpResponse.json([
           {
             id: 'a1',
@@ -110,9 +110,6 @@ describe('loadModbusState', () => {
             enabled: false,
           },
         ]),
-      ),
-      http.get(base + '/api/acquisition/modules/m2/addresses', () =>
-        HttpResponse.json([]),
       ),
     );
     const state = await loadModbusState(client);

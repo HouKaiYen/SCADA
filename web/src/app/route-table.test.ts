@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { matchRoutes } from 'react-router';
-import { redirectTarget, routeAccess, routeTable } from './route-table';
+import {
+  redirectTarget,
+  routeAccess,
+  routeTable,
+  needsEngineeringData,
+} from './route-table';
 
 const matched = (url: string) => {
   const matches = matchRoutes(routeTable, url) ?? [];
@@ -158,5 +163,36 @@ describe('免登入查看的訪客', () => {
       '/change-password',
     ])
       expect(routeAccess(path, visitor), path).toBe('login');
+  });
+});
+
+describe('完整設備資料的載入', () => {
+  it('即時監控頁面只載入目前頁面的內容', () => {
+    for (const path of [
+      '/monitoring',
+      '/monitoring/',
+      '/monitoring/alarms',
+      '/monitoring/alarms/event',
+      '/monitoring/alarm-location',
+      '/monitoring/communication',
+      '/monitoring/subsystems/hvac',
+      '/monitoring/subsystems/energy/water',
+    ])
+      expect(needsEngineeringData(path), path).toBe(false);
+  });
+
+  it('工程頁面與要從全部設備中選擇的頁面載入完整資料', () => {
+    for (const path of [
+      '/engineering',
+      '/engineering/graphics/hvac',
+      '/monitoring/alarms/history',
+      '/monitoring/records',
+      '/monitoring/reports',
+      '/monitoring/schedules',
+      '/monitoring/schedules/lighting',
+      '/monitoring/reliability',
+      '/monitoring/new-page',
+    ])
+      expect(needsEngineeringData(path), path).toBe(true);
   });
 });

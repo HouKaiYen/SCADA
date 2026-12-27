@@ -99,28 +99,18 @@ export async function loadModbusState(
       });
     }
   }
-  const addresses = (
-    await Promise.all(
-      modules.map(async ({ id }) =>
-        list(
-          await send(
-            client.GET('/api/acquisition/modules/{id}/addresses', {
-              params: { path: { id } },
-            }),
-          ),
-        ).map((item): Address => {
-          const address = record(item);
-          return {
-            id: String(address.id),
-            moduleId: id,
-            area: String(address.area) as ModbusArea,
-            offset: Number(address.offset),
-            note: String(address.note ?? ''),
-          };
-        }),
-      ),
-    )
-  ).flat();
+  const addresses = list(
+    await send(client.GET('/api/acquisition/addresses')),
+  ).map((item): Address => {
+    const address = record(item);
+    return {
+      id: String(address.id),
+      moduleId: String(address.moduleId),
+      area: String(address.area) as ModbusArea,
+      offset: Number(address.offset),
+      note: String(address.note ?? ''),
+    };
+  });
   return { connections, modules, addresses };
 }
 

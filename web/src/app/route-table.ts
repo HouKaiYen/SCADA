@@ -51,6 +51,24 @@ export const routeTable: RouteObject[] = [
   },
 ];
 
+/** 只顯示目前頁面內容的監控頁；子系統頁另外判斷 */
+const livePaths = new Set([
+  '/monitoring',
+  '/monitoring/alarms',
+  '/monitoring/alarms/event',
+  '/monitoring/alarm-location',
+  '/monitoring/communication',
+]);
+
+/**
+ * 工程人員開啟這一頁前是否要載入全部設備、點位與通訊設定。
+ * 沒有列為即時監控頁的一律載入：漏列只會多等，不會少功能。
+ */
+export function needsEngineeringData(path: string) {
+  const page = path.replace(/\/$/, '');
+  return !livePaths.has(page) && !page.startsWith('/monitoring/subsystems/');
+}
+
 /** 不需登入的頁面 */
 const publicPaths = new Set(['/', '/login']);
 

@@ -73,6 +73,13 @@ internal sealed class ModbusConfigurationController(
         return configuration.DeleteModuleAsync(id, token).ToHttpAsync();
     }
 
+    /// <summary>全部模組的位址。</summary>
+    [HttpGet("addresses")]
+    public async Task<IResult> AllAddressesAsync(CancellationToken token)
+    {
+        return Results.Ok(await addresses.AllAsync(token));
+    }
+
     [HttpGet("modules/{id:guid}/addresses")]
     public Task<IResult> AddressesAsync([FromRoute] Guid id, CancellationToken token)
     {

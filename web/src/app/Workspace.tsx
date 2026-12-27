@@ -30,7 +30,7 @@ import { LoadError, LoadingBlock } from '@/shared/ui';
 import { queryClient, realtime } from './app-clients';
 import { lazyPage } from './lazy-page';
 import { pageTitle, type PageHandle } from './page-title';
-import { routeAccess } from './route-table';
+import { needsEngineeringData, routeAccess } from './route-table';
 import { WorkspaceLayout } from './WorkspaceLayout';
 
 const EquipmentIconGallery = lazyPage(
@@ -198,10 +198,16 @@ export function Workspace() {
           <Link to="/monitoring">返回監控總覽</Link>
         ) : (
           <SiteConfigGate>
-            {/* 通訊位址不對操作員公開，只有工程人員載入通訊設定 */}
+            {/* 通訊位址不對操作員公開，只有工程人員在需要的頁面載入通訊設定與完整設備 */}
             {signedIn.canEngineer ? (
-              <CommunicationGate passive={signedIn.viewOnly}>
-                <EquipmentGate passive={signedIn.viewOnly}>
+              <CommunicationGate
+                needed={needsEngineeringData(path)}
+                passive={signedIn.viewOnly}
+              >
+                <EquipmentGate
+                  needed={needsEngineeringData(path)}
+                  passive={signedIn.viewOnly}
+                >
                   <PageOutlet />
                 </EquipmentGate>
               </CommunicationGate>
