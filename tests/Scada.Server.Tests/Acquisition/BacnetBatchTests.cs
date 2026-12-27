@@ -12,12 +12,12 @@ namespace Scada.Server.Tests.Acquisition;
 public sealed class BacnetBatchTests
 {
     [Fact]
-    public void ObjectsAreReadTogetherAndOneMissingObjectOnlyFailsItself()
+    public async Task ObjectsAreReadTogetherAndOneMissingObjectOnlyFailsItself()
     {
         using FakeDevice device = new(largestBatch: 20) { Missing = [7] };
         BacnetPoint[] points = Points(45);
 
-        IReadOnlyList<BacnetRead> reads = new BacnetDriver(TimeProvider.System).TryRead(device.Settings, points, default);
+        IReadOnlyList<BacnetRead> reads = await new BacnetDriver(TimeProvider.System).TryReadAsync(device.Settings, points, default);
 
         Assert.Equal([20, 20, 5], device.Batches);
         Assert.Equal(0, device.SingleReads);
@@ -29,64 +29,84 @@ public sealed class BacnetBatchTests
     [Theory]
     [InlineData(5, new[] { 20, 5, 5, 5, 5, 5 }, 0)]
     [InlineData(1, new[] { 20, 5 }, 25)]
-    public void SmallerBatchesAreUsedWhenTheDeviceRefuses(int largest, int[] batches, int singles)
+    public async Task SmallerBatchesAreUsedWhenTheDeviceRefuses(int largest, int[] batches, int singles)
     {
         using FakeDevice device = new(largest);
         FakeTimeProvider clock = new();
         BacnetDriver driver = new(clock);
         BacnetPoint[] points = Points(25);
 
-        Assert.All(driver.TryRead(device.Settings, points, default), read => Assert.Null(read.Failure));
+        Assert.All(await driver.TryReadAsync(device.Settings, points, default), read => Assert.Null(read.Failure));
         Assert.Equal(batches, device.Batches);
         Assert.Equal(singles, device.SingleReads);
 
         // 記住可用的數量，不再每輪重試；一段時間後才再試
         device.Batches.Clear();
-        driver.TryRead(device.Settings, points, default);
+        await driver.TryReadAsync(device.Settings, points, default);
         Assert.DoesNotContain(20, device.Batches);
         clock.Advance(TimeSpan.FromMinutes(11));
-        driver.TryRead(device.Settings, points, default);
+        await driver.TryReadAsync(device.Settings, points, default);
         Assert.Contains(20, device.Batches);
     }
 
     [Fact]
-    public void DeviceThatIgnoresBatchesIsReadOneByOne()
+    public async Task DeviceThatIgnoresBatchesIsReadOneByOne()
     {
         using FakeDevice device = new(largestBatch: 0);
         BacnetDriver driver = new(TimeProvider.System);
 
-        Assert.All(driver.TryRead(device.Settings, Points(10), default), read => Assert.Null(read.Failure));
+        Assert.All(await driver.TryReadAsync(device.Settings, Points(10), default), read => Assert.Null(read.Failure));
     }
 
     [Fact]
-    public void OfflineDeviceFinishesInSecondsAndRecoversAtOnce()
+    public async Task OfflineDeviceFinishesInSecondsAndRecoversAtOnce()
     {
         using FakeDevice device = new(largestBatch: 20) { Offline = true };
         BacnetDriver driver = new(TimeProvider.System);
         BacnetPoint[] points = Points(100);
         Stopwatch elapsed = Stopwatch.StartNew();
 
-        Assert.All(driver.TryRead(device.Settings, points, default),
+        Assert.All(await driver.TryReadAsync(device.Settings, points, default),
             read => Assert.Equal(ModbusFailure.Timeout, read.Failure?.Kind));
         Assert.True(elapsed.Elapsed < TimeSpan.FromSeconds(12), $"離線判斷花了 {elapsed.Elapsed}");
 
         device.Offline = false;
         device.Batches.Clear();
-        Assert.All(driver.TryRead(device.Settings, points, default), read => Assert.Null(read.Failure));
+        Assert.All(await driver.TryReadAsync(device.Settings, points, default), read => Assert.Null(read.Failure));
         Assert.Equal([20, 20, 20, 20, 20], device.Batches);
     }
 
     [Fact]
-    public void SilentObjectsAtTheFrontDoNotHideTheOthers()
+    public async Task SilentObjectsAtTheFrontDoNotHideTheOthers()
     {
         using FakeDevice device = new(largestBatch: 0) { Silent = [1, 2] };
         BacnetDriver driver = new(TimeProvider.System);
         BacnetPoint[] points = Points(5);
 
-        driver.TryRead(device.Settings, points, default);
-        IReadOnlyList<BacnetRead> reads = driver.TryRead(device.Settings, points, default);
+        await driver.TryReadAsync(device.Settings, points, default);
+        IReadOnlyList<BacnetRead> reads = await driver.TryReadAsync(device.Settings, points, default);
 
         Assert.Equal([null, null, 3, 4, 5], reads.Select(read => read.Value));
+    }
+
+    [Fact]
+    public async Task SampledDeviceKeepsOneConnectionUntilItIsNoLongerSampled()
+    {
+        using FakeDevice device = new(largestBatch: 20);
+        using BacnetDriver driver = new(TimeProvider.System);
+        driver.Keep([device.Settings]);
+
+        for (int round = 0; round < 3; round++)
+        {
+            await driver.TryReadAsync(device.Settings, Points(25), default);
+        }
+
+        Assert.Single(device.Callers);
+
+        driver.Keep([]);
+        await driver.TryReadAsync(device.Settings, Points(25), default);
+        await driver.TryReadAsync(device.Settings, Points(25), default);
+        Assert.Equal(3, device.Callers.Count);
     }
 
     private static BacnetPoint[] Points(int count) => [.. Enumerable.Range(1, count).Select(instance => new BacnetPoint(
@@ -125,6 +145,7 @@ public sealed class BacnetBatchTests
                 }
 
                 Batches.Add(items.Count);
+                Callers.Add(remote.ToString());
                 if (items.Count > largestBatch || largestBatch == 1)
                 {
                     sender.ErrorResponse(remote, BacnetConfirmedServices.SERVICE_CONFIRMED_READ_PROP_MULTIPLE, invoke,
@@ -150,6 +171,9 @@ public sealed class BacnetBatchTests
         public HashSet<int> Silent { get; init; } = [];
         public volatile bool Offline;
         public List<int> Batches { get; } = [];
+
+        /// <summary>用過的來源位址與連接埠；每條連線各不相同。</summary>
+        public HashSet<string> Callers { get; } = [];
         public int SingleReads { get; private set; }
 
         public void Dispose() => server.Dispose();

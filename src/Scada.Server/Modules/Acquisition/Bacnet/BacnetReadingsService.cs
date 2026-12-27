@@ -69,21 +69,15 @@ internal sealed class BacnetReadingsService(
             }
         }
 
-        // 驅動為同步讀取，移到背景執行以免佔住要求的執行緒
-        await Task.Run(() => Diagnose(device, toRead, results, token), token);
-        return [.. objects.Select(item => results[item.Object.PointId])];
-    }
-
-    private void Diagnose(
-        BacnetDevice device, List<BacnetPoint> toRead, Dictionary<Guid, Reading> results, CancellationToken token)
-    {
-        IReadOnlyList<BacnetRead> reads = bacnet.TryRead(device, toRead, token);
+        IReadOnlyList<BacnetRead> reads = await bacnet.TryReadAsync(device, toRead, token);
         DateTime readAt = clock.GetUtcNow().UtcDateTime;
         foreach ((BacnetPoint item, BacnetRead read) in toRead.Zip(reads))
         {
             results[item.PointId] = Create(item, readAt, read.Value,
-                read.Failure is { } failure ? ReadingFault.From(failure) : null);
+                read.Failure is { } reason ? ReadingFault.From(reason) : null);
         }
+
+        return [.. objects.Select(item => results[item.Object.PointId])];
     }
 
     private static Reading Create(BacnetPoint item, DateTime? readAt, double? value, ReadingFault? fault) =>

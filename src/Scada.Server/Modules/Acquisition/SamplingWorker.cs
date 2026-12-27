@@ -262,6 +262,7 @@ internal sealed partial class SamplingWorker(
     private async Task<HashSet<Guid>> ReadAsync(SamplingPlan settings, bool stopped, CancellationToken cancellationToken)
     {
         modbus.Keep(stopped ? new HashSet<Guid>() : settings.KeptConnections);
+        bacnet.Keep(stopped ? [] : settings.KeptBacnetDevices);
         Dictionary<Guid, Func<Task<IReadOnlyList<AddressRead>>>> reads = [];
         if (!stopped)
         {
@@ -274,8 +275,7 @@ internal sealed partial class SamplingWorker(
             foreach (IGrouping<Guid, SamplingPlan.BacnetTarget> device in settings.Bacnet.Where(target => target.Enabled)
                 .GroupBy(target => target.Device.DeviceId))
             {
-                reads[device.Key] = () => Task.Run<IReadOnlyList<AddressRead>>(
-                    () => ReadBacnet([.. device], cancellationToken), cancellationToken);
+                reads[device.Key] = () => ReadBacnetAsync([.. device], cancellationToken);
             }
         }
         else
@@ -358,10 +358,12 @@ internal sealed partial class SamplingWorker(
             result.Failure, result.ReadAt))];
     }
 
-    private List<AddressRead> ReadBacnet(SamplingPlan.BacnetTarget[] targets, CancellationToken cancellationToken)
+    /// <summary>讀取一台 BACnet/IP 設備的物件，多個物件合併讀取。</summary>
+    private async Task<IReadOnlyList<AddressRead>> ReadBacnetAsync(SamplingPlan.BacnetTarget[] targets,
+        CancellationToken cancellationToken)
     {
-        IReadOnlyList<BacnetRead> reads = bacnet.TryRead(targets[0].Device, [.. targets.Select(target => target.Point)],
-            cancellationToken);
+        IReadOnlyList<BacnetRead> reads = await bacnet.TryReadAsync(targets[0].Device,
+            [.. targets.Select(target => target.Point)], cancellationToken);
         DateTime readAt = clock.GetUtcNow().UtcDateTime;
         List<AddressRead> results = new(targets.Length);
         foreach ((SamplingPlan.BacnetTarget target, BacnetRead read) in targets.Zip(reads))

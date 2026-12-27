@@ -59,6 +59,9 @@ internal sealed class SamplingPlan
     /// <summary>採集期間保持開啟的 TCP 連線；RTU 匯流排每輪用完即放開序列埠。</summary>
     public required IReadOnlySet<Guid> KeptConnections { get; init; }
 
+    /// <summary>採集期間保留連線的 BACnet/IP 設備。</summary>
+    public required IReadOnlySet<BacnetDevice> KeptBacnetDevices { get; init; }
+
     public required IReadOnlyCollection<Guid> ModuleIds { get; init; }
 
     /// <summary>會寫入讀值的全部點位。</summary>
@@ -128,6 +131,7 @@ internal sealed class SamplingPlan
             AddressIds = addresses,
             KeptConnections = modbus.Where(target => target.Enabled && target.Connection.Transport != "rtu")
                 .Select(target => target.Connection.Id).ToHashSet(),
+            KeptBacnetDevices = bacnet.Where(target => target.Enabled).Select(target => target.Device).ToHashSet(),
             ModuleIds = new HashSet<Guid>(modbus.Select(target => target.Device.DeviceId)
                 .Concat(bacnet.Select(target => target.Device.DeviceId))),
             PointIds = [.. listed, .. derived.Select(target => target.PointId)]

@@ -10,7 +10,7 @@ namespace Scada.Server.Modules.Acquisition.Bacnet;
 /// <summary>一次物件讀取的結果；失敗時沒有值，帶原因與原始錯誤。</summary>
 internal readonly record struct BacnetRead(double? Value, ModbusFailure? Failure, Exception? Error);
 
-internal sealed class BacnetDriver(TimeProvider clock)
+internal sealed class BacnetDriver(TimeProvider clock) : IDisposable
 {
     /// <summary>連續幾次沒有回應就視為設備沒有回應，其餘物件不再逐一等待逾時。</summary>
     private const int MaxSilent = 2;
@@ -30,19 +30,54 @@ internal sealed class BacnetDriver(TimeProvider clock)
 
     private readonly ConcurrentDictionary<Guid, Habit> habits = [];
 
+    /// <summary>採集中的設備目前沒有在用的連線；使用時取出，用完放回，同一條連線不會同時使用。</summary>
+    private readonly ConcurrentDictionary<BacnetDevice, BacnetClient> idle = [];
+    private volatile HashSet<BacnetDevice> kept = [];
+
+    /// <summary>設定持續採集的設備：讀取後保留連線供下一輪沿用；重新開啟的成本比讀取高，設備多時會占滿處理器。</summary>
+    public void Keep(IEnumerable<BacnetDevice> devices)
+    {
+        kept = [.. devices];
+        CloseUnneeded();
+    }
+
+    public void Dispose()
+    {
+        kept = [];
+        CloseUnneeded();
+    }
+
+    private void CloseUnneeded()
+    {
+        foreach (BacnetDevice device in idle.Keys.Where(device => !kept.Contains(device)))
+        {
+            if (idle.TryRemove(device, out BacnetClient? client))
+            {
+                client.Dispose();
+            }
+        }
+    }
+
     /// <summary>
     /// 讀取同一台設備的物件，結果順序與 <paramref name="points"/> 相同；沒回應、連不上或回應錯誤時回傳原因，不拋出例外。
-    /// 設備不接受合併讀取時自動縮小數量，最後逐一讀取。
+    /// 設備不接受合併讀取時自動縮小數量，最後逐一讀取。等待回應時不佔用執行緒，上百台設備可同時讀取。
     /// </summary>
-    public IReadOnlyList<BacnetRead> TryRead(BacnetDevice device, IReadOnlyList<BacnetPoint> points,
+    public async Task<IReadOnlyList<BacnetRead>> TryReadAsync(BacnetDevice device, IReadOnlyList<BacnetPoint> points,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         BacnetRead[] reads = new BacnetRead[points.Count];
+        BacnetClient? client = null;
+        bool reusable = false;
         try
         {
-            using BacnetClient client = OpenClient(device);
-            ReadAll(new Session(client, Address(device), points, reads, cancellationToken), device);
+            if (!idle.TryRemove(device, out client))
+            {
+                client = OpenClient(device);
+            }
+
+            await ReadAllAsync(new Session(client, Address(device), points, reads, cancellationToken), device);
+            reusable = reads.Any(read => read.Failure?.Kind != ModbusFailure.Timeout);
         }
         catch (Exception error) when (error is IOException or SocketException)
         {
@@ -53,6 +88,14 @@ internal sealed class BacnetDriver(TimeProvider clock)
                 reads[index] = reads[index] == default ? failed : reads[index];
             }
         }
+        finally
+        {
+            // 沒有回應時下次重新開啟，本機網路改變後才能恢復
+            if (client is not null && !(reusable && kept.Contains(device) && idle.TryAdd(device, client)))
+            {
+                client.Dispose();
+            }
+        }
 
         return reads;
     }
@@ -61,7 +104,7 @@ internal sealed class BacnetDriver(TimeProvider clock)
     private sealed record Session(BacnetClient Client, BacnetAddress Address, IReadOnlyList<BacnetPoint> Points,
         BacnetRead[] Reads, CancellationToken Token);
 
-    private void ReadAll(Session session, BacnetDevice device)
+    private async Task ReadAllAsync(Session session, BacnetDevice device)
     {
         DateTimeOffset now = clock.GetUtcNow();
         Habit habit = habits.TryGetValue(device.DeviceId, out Habit? known) && known.Device == device
@@ -80,7 +123,7 @@ internal sealed class BacnetDriver(TimeProvider clock)
             int count = Math.Min(batch, session.Points.Count - next);
             try
             {
-                ReadBatch(session, next, count);
+                await ReadBatchAsync(session, next, count);
                 next += count;
             }
             catch (TimeoutException)
@@ -98,7 +141,7 @@ internal sealed class BacnetDriver(TimeProvider clock)
 
         if (next < session.Points.Count)
         {
-            (bool answered, int first) = ReadEach(session, next, habit.First);
+            (bool answered, int first) = await ReadEachAsync(session, next, habit.First);
             habit = habit with { First = first };
             if (silent && answered)
             {
@@ -113,7 +156,7 @@ internal sealed class BacnetDriver(TimeProvider clock)
     /// 逐一讀取第 <paramref name="start"/> 個以後的物件。設備沒有回應時其餘標示逾時，下次改由後面的物件試起，
     /// 才不會因為前面的物件不存在而一直讀不到其他物件。
     /// </summary>
-    private static (bool Answered, int First) ReadEach(Session session, int start, int first)
+    private static async Task<(bool Answered, int First)> ReadEachAsync(Session session, int start, int first)
     {
         int count = session.Points.Count - start, silent = 0;
         int offset = first >= start && first < session.Points.Count ? first - start : 0;
@@ -122,7 +165,7 @@ internal sealed class BacnetDriver(TimeProvider clock)
         {
             session.Token.ThrowIfCancellationRequested();
             int index = start + (offset + step) % count;
-            BacnetRead read = session.Reads[index] = ReadOne(session, index);
+            BacnetRead read = session.Reads[index] = await ReadOneAsync(session, index);
             if (read.Failure?.Kind != ModbusFailure.Timeout)
             {
                 answered ??= index;
@@ -136,7 +179,7 @@ internal sealed class BacnetDriver(TimeProvider clock)
             }
 
             // 有回應過的物件仍有回應時，只是這幾個物件不存在
-            if (answered is int alive && ReadOne(session, alive).Failure?.Kind != ModbusFailure.Timeout)
+            if (answered is int alive && (await ReadOneAsync(session, alive)).Failure?.Kind != ModbusFailure.Timeout)
             {
                 silent = 0;
                 continue;
@@ -153,16 +196,18 @@ internal sealed class BacnetDriver(TimeProvider clock)
         return (answered is not null, answered ?? start);
     }
 
-    private static void ReadBatch(Session session, int start, int count)
+    private static async Task ReadBatchAsync(Session session, int start, int count)
     {
         BacnetReadAccessSpecification[] requests = [.. session.Points.Skip(start).Take(count).Select(point =>
             new BacnetReadAccessSpecification(Object(point),
                 [new BacnetPropertyReference((BacnetPropertyIds)point.PropertyId, WholeProperty)]))];
-        if (!session.Client.ReadPropertyMultipleRequest(session.Address, requests, out IList<BacnetReadAccessResult> results))
-        {
-            throw NoResponse();
-        }
-
+        IList<BacnetReadAccessResult> results = await RequestAsync(session,
+            () => session.Client.BeginReadPropertyMultipleRequest(session.Address, requests, waitForTransmit: true),
+            result =>
+            {
+                session.Client.EndReadPropertyMultipleRequest(result, out IList<BacnetReadAccessResult> found, out Exception? error);
+                return (found, error);
+            });
         ILookup<(BacnetObjectId, uint), IList<BacnetValue>> values = results
             .SelectMany(result => result.values.Select(item => (Key: (result.objectIdentifier, item.property.propertyIdentifier), item.value)))
             .ToLookup(item => item.Key, item => item.value);
@@ -173,18 +218,41 @@ internal sealed class BacnetDriver(TimeProvider clock)
         }
     }
 
-    private static BacnetRead ReadOne(Session session, int index)
+    private static async Task<BacnetRead> ReadOneAsync(Session session, int index)
     {
         BacnetPoint point = session.Points[index];
         try
         {
-            return session.Client.ReadPropertyRequest(session.Address, Object(point), (BacnetPropertyIds)point.PropertyId,
-                out IList<BacnetValue> values) ? Convert(values) : Failed(NoResponse());
+            return Convert(await RequestAsync(session,
+                () => session.Client.BeginReadPropertyRequest(session.Address, Object(point),
+                    (BacnetPropertyIds)point.PropertyId, waitForTransmit: true),
+                result =>
+                {
+                    session.Client.EndReadPropertyRequest(result, out IList<BacnetValue> found, out Exception? error);
+                    return (found, error);
+                }));
         }
-        catch (Exception error) when (IsDeviceError(error))
+        catch (Exception error) when (error is TimeoutException || IsDeviceError(error))
         {
             return Failed(error);
         }
+    }
+
+    /// <summary>送出要求並等待回應，等待時不佔用執行緒；沒有回應時重送一次，仍沒有則為逾時。</summary>
+    private static async Task<T> RequestAsync<T>(Session session, Func<IAsyncResult> send,
+        Func<IAsyncResult, (T Value, Exception? Error)> read)
+    {
+        for (int attempt = 0; attempt <= session.Client.Retries; attempt++)
+        {
+            using BacnetAsyncResult result = (BacnetAsyncResult)send();
+            if (await result.GetResultOrTimeout(session.Client.Timeout, session.Token))
+            {
+                (T value, Exception? error) = read(result);
+                return error is null ? value : throw error;
+            }
+        }
+
+        throw new TimeoutException("BACnet/IP did not respond.");
     }
 
     private static BacnetRead Convert(IList<BacnetValue>? values)
@@ -212,8 +280,6 @@ internal sealed class BacnetDriver(TimeProvider clock)
 
     /// <summary>套件以 Exception 本身回報設備的錯誤回應。</summary>
     private static bool IsDeviceError(Exception error) => error.GetType() == typeof(Exception);
-
-    private static TimeoutException NoResponse() => new("BACnet/IP did not respond.");
 
     [SuppressMessage("Performance", "CA1822", Justification = "以 DI 注入的通訊驅動，保留執行個體方法以便替換與測試")]
     public void Write(BacnetDevice device, BacnetPoint point, BacnetValue value, byte? priority,
