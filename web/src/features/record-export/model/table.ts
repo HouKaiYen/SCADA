@@ -14,6 +14,10 @@ export type ExportSheet = {
   readonly rows: readonly (readonly ExportValue[])[];
 };
 
+/** 去掉計算產生的長尾小數。 */
+const rounded = (value: ExportValue) =>
+  typeof value === 'number' ? Number(value.toFixed(6)) : value;
+
 export function exportSheet<T>(
   name: string,
   columns: readonly ExportColumn<T>[],
@@ -26,7 +30,9 @@ export function exportSheet<T>(
   return {
     name,
     headers,
-    rows: items.map((item) => columns.map((column) => column.value(item))),
+    rows: items.map((item) =>
+      columns.map((column) => rounded(column.value(item))),
+    ),
   };
 }
 
