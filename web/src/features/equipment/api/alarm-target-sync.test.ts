@@ -1,13 +1,9 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it } from 'vitest';
-import { clearLegacyColorTemp, withLegacyColorTemp } from './legacy-color-temp';
+import { expect, it } from 'vitest';
 import { fromPointBody, toPointBody } from './point-mapping';
 import { toScreenSnapshot } from './screen-source';
-import type { Equipment, EquipmentData } from '../model/equipment';
+import type { EquipmentData } from '../model/equipment';
 import { copyEquipment } from '../model/equipment-copy';
-
-const key = 'scada-preview-equipment-extras-v1';
-afterEach(() => localStorage.clear());
 
 const page = { kind: 'page', subsystemId: 'fire', pageId: 'f' } as const;
 const locate = { kind: 'locate', subsystemId: null, pageId: null };
@@ -51,24 +47,6 @@ it('監控畫面帶出設備的跳轉目標與攝影機調整', () => {
     alarmTarget: { kind: 'page', subsystemId: 'energy', pageId: '' },
     alarmCameras: cameras,
   });
-});
-
-it('瀏覽器裡的舊跳轉目標不再套用，也不刪除', () => {
-  const legacy = {
-    equipment: { e: { alarmTarget: page, alarmCameras: { include: ['c'] } } },
-    points: { p: { alarmTarget: page } },
-  };
-  localStorage.setItem(key, JSON.stringify(legacy));
-  const equipment = { id: 'e', name: '泵' } as Equipment;
-  const point = fromPointBody(body, 'e');
-  const merged = withLegacyColorTemp({
-    equipment: [equipment],
-    points: [point],
-  });
-  expect(merged.equipment[0].alarmTarget).toBeUndefined();
-  expect(merged.points[0].alarmTarget).toBeUndefined();
-  clearLegacyColorTemp();
-  expect(JSON.parse(localStorage.getItem(key)!)).toEqual(legacy);
 });
 
 it('複製設備時不沿用指定頁面，只沿用警報位置畫面', () => {

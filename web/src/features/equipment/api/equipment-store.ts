@@ -5,7 +5,6 @@ import type { EquipmentData, Point } from '../model/equipment';
 import { indexById } from '../model/equipment-index';
 import { currentEquipmentState } from './equipment-snapshot';
 import { stageEquipmentSync } from './equipment-sync';
-import { clearLegacyColorTemp, withLegacyColorTemp } from './legacy-color-temp';
 
 /**
  * 設備與點位：伺服器保存的內容（`EquipmentGate` 載入後同步讀取），
@@ -15,7 +14,8 @@ export function loadEquipmentData(): EquipmentData {
   const { equipment, points } = currentEquipmentState();
   return {
     ...loadCommunicationData(),
-    ...withLegacyColorTemp({ equipment: [...equipment], points: [...points] }),
+    equipment: [...equipment],
+    points: [...points],
   };
 }
 
@@ -24,7 +24,6 @@ export function loadEquipmentData(): EquipmentData {
  * 連線、模組與位址由通訊頁以 `syncModbus`、`syncBacnet` 送出，需先於引用它們的點位。
  */
 export function saveEquipmentData({ equipment, points }: EquipmentData) {
-  clearLegacyColorTemp();
   stageEquipmentSync({ equipment, points });
 }
 

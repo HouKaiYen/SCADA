@@ -50,7 +50,7 @@ describe('設備與點位的資料', () => {
     });
   });
 
-  it('讀取伺服器的設備與點位；瀏覽器舊暫存的電表設定不再讀取', () => {
+  it('讀取伺服器的設備與點位；瀏覽器舊暫存的電表與色溫設定不再讀取', () => {
     applyEquipmentState({
       equipment: [equipment],
       points: [point],
@@ -59,7 +59,12 @@ describe('設備與點位的資料', () => {
     store.set(
       'scada-preview-equipment-extras-v1',
       JSON.stringify({
-        equipment: { e1: { meter: { kind: 'water' } } },
+        equipment: {
+          e1: {
+            meter: { kind: 'water' },
+            colorTemp: { mode: 'stepless', pointId: 'p1', min: 0, max: 100 },
+          },
+        },
         points: { p1: { meterItem: 'power' } },
       }),
     );
@@ -68,6 +73,9 @@ describe('設備與點位的資料', () => {
       points: [point],
     });
     expect(loadEquipmentData().equipment[0].meter).toBeUndefined();
+    expect(
+      loadEquipmentData().equipment[0].lighting?.colorTemp,
+    ).toBeUndefined();
     expect(loadEquipmentData().points[0].meterItem).toBeUndefined();
   });
 
