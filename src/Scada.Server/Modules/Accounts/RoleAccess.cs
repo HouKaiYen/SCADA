@@ -194,6 +194,12 @@ internal sealed class RoleAccess(ScadaDbContext database, IEquipmentScope equipm
         database.Accounts.Where(account => account.Username == username)
             .Select(account => (string?)account.Role).SingleOrDefaultAsync(token);
 
+    /// <summary>決定權限的身分資料；值相同的連線在同一次更新內可共用權限查詢的結果。</summary>
+    internal static ViewerIdentity IdentityOf(ClaimsPrincipal principal) => new(principal.Identity?.Name,
+        principal.HasClaim(AccountsModule.InitialPasswordSession, "true"), VisitorPrincipal.SourceOf(principal));
+
+    internal readonly record struct ViewerIdentity(string? Username, bool InitialPassword, RequestSource? Visitor);
+
     private Task<string?> CurrentRoleAsync(ClaimsPrincipal principal, CancellationToken token)
     {
         bool initial = principal.HasClaim(AccountsModule.InitialPasswordSession, "true");

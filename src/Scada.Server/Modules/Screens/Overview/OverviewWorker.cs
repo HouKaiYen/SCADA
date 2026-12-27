@@ -32,7 +32,7 @@ internal sealed partial class OverviewWorker(IHubContext<RealtimeHub> hub, Realt
         }
     }
 
-    private async Task PublishAsync(CancellationToken stoppingToken)
+    internal async Task PublishAsync(CancellationToken stoppingToken)
     {
         KeyValuePair<string, Connection>[] viewers = [.. subscriptions.Connections
             .Where(item => item.Value.Screen == OverviewService.Screen && CanView(item.Value.Principal))];
@@ -52,10 +52,19 @@ internal sealed partial class OverviewWorker(IHubContext<RealtimeHub> hub, Realt
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
         OverviewService overviews = scope.ServiceProvider.GetRequiredService<OverviewService>();
         Overview all = await overviews.SummarizeAsync(token);
+        // 每次更新重新查權限，取消權限才會立即生效；同一帳號的多個畫面只查一次
+        Dictionary<RoleAccess.ViewerIdentity, (Overview Visible, string Content)> audiences = [];
         foreach ((string id, Connection connection) in viewers.Where(item => !dropped.Contains(item.Key)))
         {
-            Overview visible = await overviews.VisibleToAsync(connection.Principal, all, token);
-            string content = JsonSerializer.Serialize(visible);
+            RoleAccess.ViewerIdentity identity = RoleAccess.IdentityOf(connection.Principal);
+            if (!audiences.TryGetValue(identity, out (Overview Visible, string Content) audience))
+            {
+                Overview shown = await overviews.VisibleToAsync(connection.Principal, all, token);
+                audience = (shown, JsonSerializer.Serialize(shown));
+                audiences.Add(identity, audience);
+            }
+
+            (Overview visible, string content) = audience;
             if (sent.TryGetValue(id, out (Connection Connection, string Content) last) && ReferenceEquals(last.Connection, connection) && last.Content == content)
             {
                 continue;

@@ -15,6 +15,7 @@ using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Audit;
 using Scada.Server.Modules.Realtime;
 using Scada.Server.Tests.Database;
+using Scada.Server.Tests.Realtime;
 
 namespace Scada.Server.Tests.Alarms;
 
@@ -42,7 +43,7 @@ public sealed class AlarmPushAudiencePostgresTests
         await database.SaveChangesAsync();
 
         Guid linked = Guid.NewGuid(), unlinked = Guid.NewGuid();
-        RecordingHub hub = new();
+        RecordingHub<AlarmPush> hub = new("AlarmEvent");
         AccountSessions sessions = new(TimeProvider.System, new SilentAudit());
         ServiceCollection services = new();
         services.AddDbContext<ScadaDbContext>(options => options.UseNpgsql(connection));
@@ -75,10 +76,10 @@ public sealed class AlarmPushAudiencePostgresTests
         hub.Reset();
         await updates.AlarmEventsAsync(events);
 
-        Assert.Equal(["open-page"], hub.TextsFor("visitor"));
-        Assert.Equal(["group-mine", "mine"], hub.TextsFor("viewer"));
-        Assert.Equal(["group-mine", "group-open", "mine", "open-page", "open-unlinked", "other"], hub.TextsFor("engineer"));
-        Assert.Empty(hub.TextsFor("ended"));
+        Assert.Equal(["open-page"], Texts(hub, "visitor"));
+        Assert.Equal(["group-mine", "mine"], Texts(hub, "viewer"));
+        Assert.Equal(["group-mine", "group-open", "mine", "open-page", "open-unlinked", "other"], Texts(hub, "engineer"));
+        Assert.Empty(Texts(hub, "ended"));
 
         AlarmPush hidden = Assert.Single(hub.For("visitor"));
         Assert.Null(hidden.AcknowledgedBy);
@@ -119,45 +120,11 @@ public sealed class AlarmPushAudiencePostgresTests
             throw new NotSupportedException();
     }
 
+    private static string[] Texts(RecordingHub<AlarmPush> hub, string id) =>
+        [.. hub.For(id).Select(item => item.Text).Order(StringComparer.Ordinal)];
+
     private sealed class SilentAudit : IAuditLog
     {
         public Task WriteAsync(AuditEvent entry, CancellationToken cancellationToken) => Task.CompletedTask;
-    }
-
-    private sealed class RecordingHub : IHubContext<RealtimeHub>, IHubClients
-    {
-        private readonly ConcurrentDictionary<string, ConcurrentQueue<AlarmPush>> sent = new();
-
-        public void Reset() => sent.Clear();
-        public IHubClients Clients => this;
-        public IGroupManager Groups => throw new NotSupportedException();
-
-        public AlarmPush[] For(string id) => sent.TryGetValue(id, out ConcurrentQueue<AlarmPush>? items) ? [.. items] : [];
-        public string[] TextsFor(string id) => [.. For(id).Select(item => item.Text).Order(StringComparer.Ordinal)];
-
-        ISingleClientProxy IHubClients.Client(string connectionId) => new Proxy(sent.GetOrAdd(connectionId, _ => new()));
-        IClientProxy IHubClients<IClientProxy>.Client(string connectionId) => ((IHubClients)this).Client(connectionId);
-        public IClientProxy All => throw new NotSupportedException();
-        public IClientProxy AllExcept(IReadOnlyList<string> excludedConnectionIds) => throw new NotSupportedException();
-        IClientProxy IHubClients<IClientProxy>.Clients(IReadOnlyList<string> connectionIds) => throw new NotSupportedException();
-        public IClientProxy Group(string groupName) => throw new NotSupportedException();
-        public IClientProxy GroupExcept(string groupName, IReadOnlyList<string> excludedConnectionIds) =>
-            throw new NotSupportedException();
-        IClientProxy IHubClients<IClientProxy>.Groups(IReadOnlyList<string> groupNames) => throw new NotSupportedException();
-        public IClientProxy User(string userId) => throw new NotSupportedException();
-        public IClientProxy Users(IReadOnlyList<string> userIds) => throw new NotSupportedException();
-    }
-
-    private sealed class Proxy(ConcurrentQueue<AlarmPush> items) : ISingleClientProxy
-    {
-        public Task SendCoreAsync(string method, object?[] args, CancellationToken cancellationToken = default)
-        {
-            Assert.Equal("AlarmEvent", method);
-            items.Enqueue((AlarmPush)args[0]!);
-            return Task.CompletedTask;
-        }
-
-        public Task<T> InvokeCoreAsync<T>(string method, object?[] args, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
     }
 }
