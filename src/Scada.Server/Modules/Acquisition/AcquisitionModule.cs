@@ -35,6 +35,10 @@ internal static class AcquisitionModule
         services.AddScoped<ModbusConfigurationService>();
         services.AddScoped<DeviceImportService>();
         services.AddScoped<DeviceImports>();
+        services.AddScoped<PointTable.PointTableExportReader>();
+        services.AddScoped<PointTable.PointTableBatchService>();
+        services.AddScoped<PointTable.PointTableAddressService>();
+        services.AddScoped<PointTable.PointTablePublishService>();
         services.AddScoped<PointTable.PointTableService>();
         services.AddScoped<PointTable.PointTableImports>();
         services.AddScoped<Status.CommunicationStatusService>();

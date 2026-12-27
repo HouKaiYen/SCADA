@@ -10,7 +10,7 @@ namespace Scada.Server.Modules.Acquisition.PointTable;
 [Controller]
 [Authorize(Policy = AccountsModule.Import)]
 [Route("api/equipment")]
-internal sealed class PointTableController(PointTableService table, PointTableImports imports) : ControllerBase
+internal sealed class PointTableController(PointTableService table, PointTableExportReader export, PointTableImports imports) : ControllerBase
 {
     private const int MaxFileBytes = 4_000_000;
 
@@ -20,7 +20,7 @@ internal sealed class PointTableController(PointTableService table, PointTableIm
     [HttpGet("point-table")]
     public async Task<IResult> DownloadAsync(CancellationToken token)
     {
-        byte[] workbook = await table.DownloadAsync(token);
+        byte[] workbook = await export.DownloadAsync(token);
         return Results.File(workbook, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "點表.xlsx");
     }
 
