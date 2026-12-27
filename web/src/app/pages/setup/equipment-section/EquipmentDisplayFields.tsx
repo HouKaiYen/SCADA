@@ -7,6 +7,7 @@ import {
   type Equipment,
   type Point,
 } from '@/features/equipment';
+import { nameOrUnnamed } from '@/shared/lib';
 
 /** 設備在監控畫面的顯示方式：圖示、狀態點位與是否固定在平面圖旁。 */
 export function EquipmentDisplayFields({
@@ -38,7 +39,7 @@ export function EquipmentDisplayFields({
             <option value="">（無，圖示固定顯示停止）</option>
             {runPointCandidates(points).map((item) => (
               <option key={item.id} value={item.id}>
-                {item.pointName || '（未命名）'}
+                {nameOrUnnamed(item.pointName)}
               </option>
             ))}
           </select>

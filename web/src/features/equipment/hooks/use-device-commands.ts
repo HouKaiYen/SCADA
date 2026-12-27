@@ -12,6 +12,7 @@ import type { Equipment, Point } from '../model/equipment';
 import { isAlarm } from '../model/simulation';
 import type { DeviceReadings } from '../api/device-readings';
 import { useSentValues } from './use-sent-values';
+import { nameOrUnnamed } from '@/shared/lib';
 
 /** 監控卡片送出的控制：已送出的值、脈衝次數與失敗原因。 */
 export function useDeviceCommands(
@@ -31,7 +32,7 @@ export function useDeviceCommands(
     setControlError(undefined);
     sending.catch((error: unknown) =>
       setControlError(
-        `${point.pointName || '（未命名）'}：${controlFailure(error)}`,
+        `${nameOrUnnamed(point.pointName)}：${controlFailure(error)}`,
       ),
     );
   }
@@ -41,7 +42,7 @@ export function useDeviceCommands(
     point: Point,
     armed: boolean,
   ) {
-    const name = point.pointName || '（未命名）';
+    const name = nameOrUnnamed(point.pointName);
     const target = `「${equipment.name}－${name}」的警報開關`;
     const triggered =
       !readings.isOffline(point) &&
@@ -68,7 +69,7 @@ export function useDeviceCommands(
   }
   /** 確認後交還設備自動控制；送出的值不再有效，改以讀值為準。 */
   async function requestRelease(equipment: Equipment, point: Point) {
-    const name = point.pointName || '（未命名）';
+    const name = nameOrUnnamed(point.pointName);
     if (
       !(await confirmAction({
         action: '交還',

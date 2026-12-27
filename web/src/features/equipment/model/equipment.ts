@@ -15,6 +15,7 @@ import {
 } from '@/features/communication';
 import type { CodeRadix } from './code-radix';
 import { addressAfter, indexById } from './equipment-index';
+import { nameOrUnnamed } from '@/shared/lib';
 
 export type AlarmLevel = '重大' | '一般' | '提示';
 export type AlarmCondition = 'on' | 'off' | 'high' | 'low' | 'code';
@@ -668,7 +669,7 @@ export function removeConfirmText(data: EquipmentData, point: Point) {
     (item) => item.feedbackPointId === point.id,
   );
   return (
-    `確定移除點位「${point.pointName || '（未命名）'}」？通訊位址會保留為未使用。` +
+    `確定移除點位「${nameOrUnnamed(point.pointName)}」？通訊位址會保留為未使用。` +
     (dependents.length
       ? `
 「${dependents.map((item) => item.pointName).join('」、「')}」以它作為實際值，將改為無實際值。`

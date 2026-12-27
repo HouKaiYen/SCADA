@@ -13,6 +13,7 @@ import {
 } from '../model/equipment';
 import { AddressEditor } from './AddressEditor';
 import type { PointLinks } from '../model/point-links';
+import { nameOrUnnamed } from '@/shared/lib';
 import './equipment.css';
 
 /** ③ 的輔助檢視：依通訊位址檢查使用情形、衝突與未分配，也可直接分配。 */
@@ -133,7 +134,7 @@ export function AddressCheck({
                                   ? `（${bitLabel(point.decode)}）`
                                   : '';
                             const warn = pointProblem(point, data) ? ' ⚠' : '';
-                            return `${equipment?.name}｜${point.pointName || '（未命名）'}${tail}${warn}`;
+                            return `${equipment?.name}｜${nameOrUnnamed(point.pointName)}${tail}${warn}`;
                           })
                           .concat(
                             sources.map(

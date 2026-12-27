@@ -3,6 +3,7 @@ import { armingStates } from '@/features/equipment/api/equipment-store';
 import { armingText } from '@/features/equipment/model/arming';
 import { rangeLabel, type Point } from '@/features/equipment/model/equipment';
 import type { ControlContext } from './control-context';
+import { nameOrUnnamed } from '@/shared/lib';
 
 /** 點位的警報開關；沒有切換權限時反灰，只看得到狀態。 */
 export function ArmingControl({
@@ -19,7 +20,7 @@ export function ArmingControl({
   onToggle: (armed: boolean) => void;
   context: ControlContext;
 }) {
-  const label = point.pointName || '（未命名）';
+  const label = nameOrUnnamed(point.pointName);
   const armed = readings.armedOf(point);
   const state = armingStates[point.id];
   const unknown = armingControl && !state;

@@ -11,6 +11,7 @@ import {
   type Point,
 } from '@/features/equipment/model/equipment';
 import { levels } from '@/features/equipment/model/point-shared';
+import { nameOrUnnamed } from '@/shared/lib';
 
 /** 多狀態點位的警報：各代碼分別設定等級，警報文字依觸發的代碼產生。 */
 export function StateAlarmFields({
@@ -36,7 +37,7 @@ export function StateAlarmFields({
                   ? comboValueLabel(row.code)
                   : codeLabel(row.code, radixOf(point.decode))}
               </code>
-              {row.text || '（未命名）'}
+              {nameOrUnnamed(row.text)}
             </span>
             <select
               aria-label={`代碼 ${row.code} 警報等級`}

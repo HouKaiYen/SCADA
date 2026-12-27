@@ -1,6 +1,7 @@
 import { Switch } from '@/shared/ui';
 import { rangeLabel, type Point } from '@/features/equipment/model/equipment';
 import type { ControlContext } from './control-context';
+import { nameOrUnnamed } from '@/shared/lib';
 
 /** 數位點位的開關，附實際值是否相符。 */
 export function SwitchControl({
@@ -13,7 +14,7 @@ export function SwitchControl({
   const { data, points, readings, commands } = context;
   const command = commands.isSwitchedOn(point);
   const feedback = points.find((item) => item.id === point.feedbackPointId);
-  const label = point.pointName || '（未命名）';
+  const label = nameOrUnnamed(point.pointName);
   const control = (
     <>
       <strong className="device-control__name">{label}</strong>

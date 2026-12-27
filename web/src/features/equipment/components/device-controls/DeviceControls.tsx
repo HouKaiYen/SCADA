@@ -4,6 +4,7 @@ import type { PointLinks } from '@/features/equipment/model/point-links';
 import { ArmingControl } from './ArmingControl';
 import type { ControlContext } from './control-context';
 import { PointControl } from './PointControl';
+import { nameOrUnnamed } from '@/shared/lib';
 
 /** 監控卡片的控制區：警報開關在前，接著各控制點位與交還自動控制。 */
 export function DeviceControls({
@@ -59,7 +60,7 @@ export function DeviceControls({
               <div className="device-control">
                 <button
                   type="button"
-                  aria-label={`${point.pointName || '（未命名）'} 交還設備自動控制`}
+                  aria-label={`${nameOrUnnamed(point.pointName)} 交還設備自動控制`}
                   onClick={() => commands.requestRelease(equipment, point)}
                 >
                   交還設備自動控制

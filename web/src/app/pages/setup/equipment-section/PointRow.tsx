@@ -14,6 +14,7 @@ import {
   stateText,
 } from '@/features/equipment';
 import { AlarmLevelBadge, RemoveButton, StatusBadge } from '@/shared/ui';
+import { nameOrUnnamed } from '@/shared/lib';
 
 /** 點位列中有自己作用的控制項；點其餘位置（含空白處）都開啟點位設定。 */
 const isRowControl = (target: EventTarget) =>
@@ -57,7 +58,7 @@ export function PointRow({
     >
       <th scope="row">
         <button type="button" className="link-button">
-          {item.pointName || '（未命名）'}
+          {nameOrUnnamed(item.pointName)}
         </button>
         <small className="point-sub">{stateText(item)}</small>
       </th>
@@ -88,7 +89,7 @@ export function PointRow({
       <td>
         {check ?? (
           <RemoveButton
-            label={`移除點位 ${item.pointName || '（未命名）'}`}
+            label={`移除點位 ${nameOrUnnamed(item.pointName)}`}
             onClick={onRemove}
           />
         )}

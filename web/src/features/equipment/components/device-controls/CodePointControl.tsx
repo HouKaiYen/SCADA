@@ -4,6 +4,7 @@ import type { CodeControl } from '@/features/equipment/model/code-control';
 import { rangeLabel, type Point } from '@/features/equipment/model/equipment';
 import { CodeFeedback } from './ControlFeedback';
 import type { ControlContext } from './control-context';
+import { nameOrUnnamed } from '@/shared/lib';
 
 /** 代碼對照點位：兩個代碼為開關，三個以上為選單。 */
 export function CodePointControl({
@@ -16,7 +17,7 @@ export function CodePointControl({
   context: ControlContext;
 }) {
   const { data, readings, commands } = context;
-  const label = point.pointName || '（未命名）';
+  const label = nameOrUnnamed(point.pointName);
   const code = rangeLabel(point, data);
   const command =
     commands.codeCommands.sentValue(point.id) ??

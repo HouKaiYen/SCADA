@@ -4,6 +4,7 @@ import { rangeLabel, type Point } from '@/features/equipment/model/equipment';
 import { liveValue } from '@/features/equipment/model/simulation';
 import { ActualValue } from './ControlFeedback';
 import type { ControlContext } from './control-context';
+import { nameOrUnnamed } from '@/shared/lib';
 
 const numericReading = (value: number | string | undefined) =>
   value === undefined || value === '' || !Number.isFinite(Number(value))
@@ -21,7 +22,7 @@ export function SetpointControl({
   context: ControlContext;
 }) {
   const { data, readings, commands } = context;
-  const label = point.pointName || '（未命名）';
+  const label = nameOrUnnamed(point.pointName);
   const code = rangeLabel(point, data);
   const current =
     commands.setpoints.sentValue(point.id) ??

@@ -3,6 +3,7 @@ import { controlPoint } from '@/features/equipment/api/point-control';
 import { rangeLabel, type Point } from '@/features/equipment/model/equipment';
 import { ActualValue } from './ControlFeedback';
 import type { ControlContext } from './control-context';
+import { nameOrUnnamed } from '@/shared/lib';
 
 /** 只送出開的按鈕，顯示已送出次數。 */
 export function PulseControl({
@@ -14,7 +15,7 @@ export function PulseControl({
 }) {
   const { data, readings, commands } = context;
   const { pulses, setPulses } = commands;
-  const label = point.pointName || '（未命名）';
+  const label = nameOrUnnamed(point.pointName);
   const sent = pulses[point.id] ?? 0;
   return (
     <ControlButton

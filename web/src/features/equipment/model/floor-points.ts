@@ -14,6 +14,7 @@ import { indexById } from './equipment-index';
 import { binaryLook, defaultEquipmentIcon, defaultPointIcon } from './icons';
 import { displayValue, hasOnOff, isAlarm } from './simulation';
 import type { DeviceReadings } from '../api/device-readings';
+import { nameOrUnnamed } from '@/shared/lib';
 
 function signalOf(point: Point, data: EquipmentData): SignalType {
   const address = indexById(data.addresses).get(point.addressId);
@@ -57,7 +58,7 @@ export function floorPointOf(
   return {
     id: point.id,
     code: rangeLabel(point, data),
-    label: point.pointName || '（未命名）',
+    label: nameOrUnnamed(point.pointName),
     value: offline ? offlineText(point) : displayValue(point, value),
     level: isDisabled(point)
       ? 'disabled'

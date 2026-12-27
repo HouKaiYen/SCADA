@@ -18,6 +18,7 @@ import {
 import { PointEditor } from './point-editor/PointEditor';
 import { decodeFor, decodeKinds } from '../model/point-shared';
 import type { PointLinks } from '../model/point-links';
+import { nameOrUnnamed } from '@/shared/lib';
 
 /** 單一通訊位址上的點位：查看使用情形、分配與編輯。 */
 export function AddressEditor({
@@ -90,7 +91,7 @@ export function AddressEditor({
           label="此位址的點位"
           options={own.map(({ id, pointName, decode }) => ({
             value: id,
-            label: [pointName || '（未命名）', bitLabel(decode)]
+            label: [nameOrUnnamed(pointName), bitLabel(decode)]
               .filter(Boolean)
               .join(' '),
           }))}

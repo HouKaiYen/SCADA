@@ -12,6 +12,7 @@ import type { Equipment, Point, PagePlacement } from '../model/equipment';
 import { siteInfo } from '../model/point-shared';
 import { boardPages, type BoardPageRef, type SitePage } from '@/features/site';
 import { Dialog, DialogClose } from '@/shared/ui';
+import { nameOrUnnamed } from '@/shared/lib';
 import './page-placement.css';
 
 /** 每個已啟用子系統一列：可放標記的平面圖頁與點位總表。 */
@@ -257,7 +258,7 @@ export function PointPagesField({
 }) {
   return (
     <PlacementField
-      title={point.pointName || '（未命名）'}
+      title={nameOrUnnamed(point.pointName)}
       target={{
         placements: point.placements,
         item: { kind: 'point', id: point.id },

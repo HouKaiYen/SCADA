@@ -4,6 +4,7 @@ import type {
   Point,
 } from '@/features/equipment/model/equipment';
 import { FieldFault } from '../FieldFault';
+import { nameOrUnnamed } from '@/shared/lib';
 
 /** 可控制點位的控制方式與回授的實際值。 */
 export function PointControlFields({
@@ -64,7 +65,7 @@ export function PointControlFields({
                 )
                 .map((item) => (
                   <option key={item.id} value={item.id}>
-                    {item.pointName || '（未命名）'}
+                    {nameOrUnnamed(item.pointName)}
                   </option>
                 ))}
             </select>

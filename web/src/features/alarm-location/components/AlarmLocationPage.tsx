@@ -25,6 +25,7 @@ import type { Camera } from '@/features/cameras';
 import { locationOf } from '../model/alarm-location';
 import { locationLegend } from '../model/location-legend';
 import { LocationPlan } from './LocationPlan';
+import { nameOrUnnamed } from '@/shared/lib';
 import './alarm-location.css';
 
 const notFound = <p className="panel">找不到這則警報的設備或所在頁面。</p>;
@@ -146,7 +147,7 @@ function AlarmLocation({
       <header className="alarm-location__head">
         <h2>
           {equipment.name}
-          {point && `／${point.pointName || '（未命名）'}`}
+          {point && `／${nameOrUnnamed(point.pointName)}`}
         </h2>
         <span className="hint">
           {site.subsystemName(equipment.subsystemId)}｜{floor.name}
