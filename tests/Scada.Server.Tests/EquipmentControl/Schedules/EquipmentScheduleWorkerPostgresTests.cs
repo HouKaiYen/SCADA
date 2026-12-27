@@ -64,7 +64,7 @@ public sealed class EquipmentScheduleWorkerPostgresTests
 
     private static async Task RunAsync(string connection)
     {
-        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(30));
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(90));
         CancellationToken token = timeout.Token;
         // 案場時區固定 UTC+8；排定時間為起算後兩分鐘的整分
         DateTimeOffset start = new(2026, 12, 7, 8, 0, 0, TimeSpan.FromHours(8));

@@ -199,7 +199,7 @@ public sealed class QueryScalePostgresTests
         Recorder recorder = new();
         await using ScadaDbContext database = new(new DbContextOptionsBuilder<ScadaDbContext>().UseNpgsql(connection)
             .AddInterceptors(recorder).Options);
-        await database.Database.MigrateAsync();
+        await SharedDatabase.MigrateAsync(database);
         await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync();
 
         Guid device = Guid.NewGuid();

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Scada.Server.Tests.Database;
 using Scada.Server.Database;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Screens;
@@ -30,7 +31,7 @@ public sealed class ScreenContentInterceptorPostgresTests
         int invalidated = 0;
         cache.Invalidated += () => invalidated++;
         await using ScadaDbContext database = Create(cache)!;
-        await database.Database.MigrateAsync();
+        await SharedDatabase.MigrateAsync(database);
 
         database.Add(new Device(Guid.NewGuid(), "ventilation", "Unrelated module", "simulation"));
         await database.SaveChangesAsync();
@@ -49,7 +50,7 @@ public sealed class ScreenContentInterceptorPostgresTests
         int invalidated = 0;
         cache.Invalidated += () => invalidated++;
         await using ScadaDbContext database = Create(cache)!;
-        await database.Database.MigrateAsync();
+        await SharedDatabase.MigrateAsync(database);
 
         await using (IDbContextTransaction transaction = await database.Database.BeginTransactionAsync())
         {

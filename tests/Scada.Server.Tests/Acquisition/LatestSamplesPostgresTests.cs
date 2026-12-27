@@ -1,3 +1,4 @@
+using Scada.Server.Tests.Database;
 using Scada.Server.Modules.Acquisition.History;
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
@@ -24,7 +25,7 @@ public sealed class LatestSamplesPostgresTests
             "CI 未設定 SCADA_SITE_TEST_CONNECTION，PostgreSQL 情境不得略過。");
         Skip.If(connection is null, "未設定 SCADA_SITE_TEST_CONNECTION，略過 PostgreSQL 情境。");
         await using ScadaDbContext database = new(new DbContextOptionsBuilder<ScadaDbContext>().UseNpgsql(connection).Options);
-        await database.Database.MigrateAsync();
+        await SharedDatabase.MigrateAsync(database);
 
         // 變更全部復原，不在共用的測試資料庫留下大量樣本
         await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync();

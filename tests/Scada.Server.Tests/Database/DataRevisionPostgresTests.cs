@@ -97,7 +97,7 @@ public sealed class DataRevisionPostgresTests
             "CI 未設定 SCADA_SITE_TEST_CONNECTION，PostgreSQL 情境不得略過。");
         Skip.If(connection is null, "未設定 SCADA_SITE_TEST_CONNECTION，略過 PostgreSQL 情境。");
         ScadaDbContext database = new(new DbContextOptionsBuilder<ScadaDbContext>().UseNpgsql(connection).Options);
-        await database.Database.MigrateAsync();
+        await SharedDatabase.MigrateAsync(database);
         return database;
     }
 }

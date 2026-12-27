@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Scada.Server.Tests.Database;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Points;
@@ -20,7 +21,7 @@ public sealed class PointDecodingSourcePostgresTests
             "CI 未設定 SCADA_SITE_TEST_CONNECTION，PostgreSQL 情境不得略過。");
         Skip.If(connection is null, "未設定 SCADA_SITE_TEST_CONNECTION，略過 PostgreSQL 情境。");
         await using ScadaDbContext database = new(new DbContextOptionsBuilder<ScadaDbContext>().UseNpgsql(connection).Options);
-        await database.Database.MigrateAsync();
+        await SharedDatabase.MigrateAsync(database);
 
         Guid device = Guid.NewGuid();
         Guid high = Guid.NewGuid();

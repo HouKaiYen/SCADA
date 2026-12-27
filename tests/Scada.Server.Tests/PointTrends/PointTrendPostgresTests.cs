@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
+using Scada.Server.Tests.Database;
 using Scada.Server.Database;
 using Scada.Server.Modules.PointTrends;
 using Scada.Server.Modules.Points;
@@ -175,7 +176,7 @@ public sealed class PointTrendPostgresTests
             "CI 未設定 SCADA_SITE_TEST_CONNECTION，PostgreSQL 情境不得略過。");
         Skip.If(connection is null, "未設定 SCADA_SITE_TEST_CONNECTION，略過 PostgreSQL 情境。");
         await using ScadaDbContext database = new(new DbContextOptionsBuilder<ScadaDbContext>().UseNpgsql(connection).Options);
-        await database.Database.MigrateAsync();
+        await SharedDatabase.MigrateAsync(database);
         await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync();
         Guid device = Guid.NewGuid();
         Guid point = Guid.NewGuid();

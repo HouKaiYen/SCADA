@@ -1,3 +1,4 @@
+using Scada.Server.Tests.Database;
 using Scada.Server.Modules.Acquisition.Sampling;
 using Scada.Server.Modules.Alarms.Detection;
 using System.Text.Json;
@@ -58,7 +59,7 @@ public sealed class EquipmentInterlockPostgresTests
         await using ServiceProvider provider = services.BuildServiceProvider();
         await using AsyncServiceScope scope = provider.CreateAsyncScope();
         ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
-        await database.Database.MigrateAsync(token);
+        await SharedDatabase.MigrateAsync(database, token);
         string operatorName = $"fixture-{ruleId:N}";
         database.Accounts.Add(new Account { Username = operatorName, PasswordHash = "fixture", Role = "operator" });
         database.AddRange(new Device(ventilation, "ventilation", "Fixture ventilation", "simulation"),
