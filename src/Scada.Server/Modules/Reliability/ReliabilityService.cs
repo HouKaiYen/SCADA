@@ -6,6 +6,10 @@ using Scada.Server.Modules.Equipment;
 
 namespace Scada.Server.Modules.Reliability;
 
+/// <summary>一台設備在一段期間內的運轉時數；期間內無法判斷狀態，或設定需要重新選擇點位時，三個秒數為 null。</summary>
+internal sealed record EquipmentRuntime(Guid Id, string Name, string SubsystemId, double? OperatingSeconds,
+    double? OverloadSeconds, double? OfflineSeconds);
+
 /// <summary>以設備為單位的可靠度設定與累計結果。</summary>
 internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider clock, ReliabilityTotals totals,
     ReliabilityReader reader)
@@ -19,6 +23,9 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
     internal sealed record ResultResponse(Guid EquipmentId, DateTime From, DateTime To, double? OperatingSeconds,
         double? OverloadSeconds, double? OfflineSeconds, double? Percent, bool HasAccumulatedTime,
         bool NeedsReselection);
+
+    /// <summary>畫面不設定有效期限時使用；採集每半個期限補記一筆，通訊中斷則立即記錄。</summary>
+    private const int DefaultValidForSeconds = 600;
 
     /// <summary>點位已移除時該點位的值一併不回傳，另一個點位維持原選擇。</summary>
     private static BindingResponse ToResponse(ReliabilityBinding binding) =>
@@ -37,7 +44,7 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
     public async Task<OperationResult> SaveAsync(Guid equipmentId, BindingInput input,
         CancellationToken token)
     {
-        if (!ReliabilityRules.TryRead(input, out double operatingValue, out double faultValue, out int validFor))
+        if (!TryRead(input, out double operatingValue, out double faultValue, out int validFor))
         {
             return OperationResult.Invalid;
         }
@@ -56,7 +63,7 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
         }
 
         ReliabilityBinding? latest = await reader.Revisions(equipmentId).LastOrDefaultAsync(token);
-        DateTime effectiveAt = ReliabilityRules.Now(clock);
+        DateTime effectiveAt = Now(clock);
         ReliabilityBinding binding = new(equipmentId, effectiveAt, input.OperatingPointId, operatingValue,
             input.FaultPointId, faultValue, validFor);
         if (latest is not null && latest with { EffectiveAt = effectiveAt } == binding)
@@ -84,13 +91,13 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
     /// <summary>刪除過期讀值前，把各版設定到 <paramref name="cutoff"/> 為止的累計存起來，刪除後的時數與可靠度才不會改變。</summary>
     public async Task CarryForwardAsync(DateTime cutoff, CancellationToken token)
     {
-        DateTime now = ReliabilityRules.Now(clock);
+        DateTime now = Now(clock);
         Dictionary<(Guid, DateTime), ReliabilityCarryover> carryovers = await reader.CarryoversAsync(token);
         foreach (IGrouping<Guid, ReliabilityBinding> group in await reader.AllRevisionsAsync(token))
         {
             List<ReliabilityBinding> revisions = [.. group];
             foreach ((ReliabilityBinding binding, DateTime start, DateTime end) in
-                ReliabilityRules.Periods(revisions, revisions[0].EffectiveAt, cutoff))
+                Periods(revisions, revisions[0].EffectiveAt, cutoff))
             {
                 ReliabilityCarryover? saved = carryovers.GetValueOrDefault((binding.EquipmentId, binding.EffectiveAt));
                 if (saved?.Through >= end)
@@ -153,7 +160,7 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
     /// <summary>各設備自第一版設定累計到現在的結果；需重新選擇點位的設備不提供時數。</summary>
     public async Task<OperationResult> ResultsAsync(CancellationToken token)
     {
-        DateTime to = ReliabilityRules.Now(clock);
+        DateTime to = Now(clock);
         Dictionary<(Guid, DateTime), ReliabilityCarryover> carryovers = await reader.CarryoversAsync(token);
         List<ResultResponse> results = [];
         foreach (IGrouping<Guid, ReliabilityBinding> group in (await reader.AllRevisionsAsync(token)).OrderBy(group => group.Key))
@@ -188,7 +195,7 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
             ReliabilityBinding[] revisions = [.. all[item.Id]];
             ReliabilityTotal total = revisions[^1].NeedsReselection
                 ? ReliabilityTotal.Zero
-                : await TotalAsync(revisions, from, to, ReliabilityRules.Now(clock), carryovers, token);
+                : await TotalAsync(revisions, from, to, Now(clock), carryovers, token);
             runtimes.Add(total.HasAccumulatedTime
                 ? new(item.Id, item.Name, item.SubsystemId, total.Operating.TotalSeconds, total.Overload.TotalSeconds,
                     total.Offline.TotalSeconds)
@@ -203,7 +210,7 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
         DateTime to, DateTime now, Dictionary<(Guid, DateTime), ReliabilityCarryover> carryovers, CancellationToken token)
     {
         ReliabilityTotal total = ReliabilityTotal.Zero;
-        foreach ((ReliabilityBinding binding, DateTime start, DateTime end) in ReliabilityRules.Periods(revisions, from, to))
+        foreach ((ReliabilityBinding binding, DateTime start, DateTime end) in Periods(revisions, from, to))
         {
             total = total.Add(await totals.AccumulateAsync(binding, start, end, now, reader.SamplesAsync,
                 carryovers.GetValueOrDefault((binding.EquipmentId, binding.EffectiveAt)), token));
@@ -218,7 +225,7 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
     {
         ReliabilityTotal total = ReliabilityTotal.Zero;
         List<ReliabilityInterval> intervals = [];
-        foreach ((ReliabilityBinding binding, DateTime start, DateTime end) in ReliabilityRules.Periods(revisions, fromUtc, toUtc))
+        foreach ((ReliabilityBinding binding, DateTime start, DateTime end) in Periods(revisions, fromUtc, toUtc))
         {
             ReliabilityReport report = await ReliabilityTotals.CalculateAsync(
                 binding, start, end, reader.SamplesAsync, cancellationToken);
@@ -242,4 +249,39 @@ internal sealed class ReliabilityService(ScadaDbContext database, TimeProvider c
             hasAccumulatedTime = total.Total.HasAccumulatedTime,
             total.Intervals,
         };
+
+    /// <summary>運轉與過載可用同一點位的不同值，不可是同一訊號。</summary>
+    private static bool TryRead(BindingInput input, out double operatingValue, out double faultValue, out int validFor)
+    {
+        operatingValue = input.OperatingValue ?? double.NaN;
+        faultValue = input.FaultValue ?? double.NaN;
+        validFor = input.ValidForSeconds ?? DefaultValidForSeconds;
+        return validFor is >= 1 and <= 86400 && double.IsFinite(operatingValue) && double.IsFinite(faultValue)
+            && (input.OperatingPointId != input.FaultPointId || operatingValue != faultValue);
+    }
+
+    /// <summary>PostgreSQL 時間只到微秒。</summary>
+    private static DateTime Now(TimeProvider clock)
+    {
+        DateTime current = clock.GetUtcNow().UtcDateTime;
+        return current.AddTicks(-(current.Ticks % TimeSpan.TicksPerMicrosecond));
+    }
+
+    /// <summary>依生效時間排序的各版設定在查詢區間內各自涵蓋的時段。</summary>
+    private static IEnumerable<(ReliabilityBinding Binding, DateTime From, DateTime To)> Periods(
+        IReadOnlyList<ReliabilityBinding> revisions, DateTime fromUtc, DateTime toUtc)
+    {
+        for (int index = 0; index < revisions.Count; index++)
+        {
+            ReliabilityBinding binding = revisions[index];
+            DateTime start = binding.EffectiveAt > fromUtc ? binding.EffectiveAt : fromUtc;
+            DateTime end = index + 1 < revisions.Count && revisions[index + 1].EffectiveAt < toUtc
+                ? revisions[index + 1].EffectiveAt : toUtc;
+            // 等待重新選擇點位的期間不累計
+            if (end > start && !binding.NeedsReselection)
+            {
+                yield return (binding, start, end);
+            }
+        }
+    }
 }
