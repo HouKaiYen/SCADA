@@ -39,7 +39,7 @@ internal sealed partial class DemandSheddingWorker(IServiceScopeFactory scopes, 
     internal async Task PollAsync(CancellationToken token)
     {
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
-        DemandSettingsView settings = await scope.ServiceProvider.GetRequiredService<DemandSheddingSettingsService>()
+        DemandSettingsView settings = await scope.ServiceProvider.GetRequiredService<DemandSettingsReader>()
             .ReadAsync(token);
         DemandSheddingExecution execution = scope.ServiceProvider.GetRequiredService<DemandSheddingExecution>();
         if (!reconciled)

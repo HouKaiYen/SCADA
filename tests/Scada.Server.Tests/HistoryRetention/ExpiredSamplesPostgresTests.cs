@@ -117,7 +117,7 @@ public sealed class ExpiredSamplesPostgresTests
             temporary.AddTo(collection);
             collection.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(Now)));
             collection.AddMemoryCache();
-            collection.AddScoped<ReliabilityTotals>().AddScoped<ReliabilityService>().AddScoped<ExpiredSamples>();
+            collection.AddScoped<ReliabilityTotals>().AddScoped<ReliabilityReader>().AddScoped<ReliabilityService>().AddScoped<ExpiredSamples>();
             Site site = new(temporary, collection.BuildServiceProvider());
             await using ScadaDbContext setup = temporary.Open();
             setup.Add(new Device(site.device, "ventilation", "Fixture", "simulation"));

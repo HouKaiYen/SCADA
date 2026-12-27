@@ -37,7 +37,7 @@ public sealed class DemandSamplingPostgresTests
         temporary.AddTo(services);
         services.AddSingleton<TimeProvider>(clock).AddSingleton<ISamplingProgress>(progress).AddSingleton(readings)
             .AddSingleton<IStageAlarms>(alarms).AddSingleton<ILoadSwitches, NoSwitches>()
-            .AddSingleton<IEquipmentControl, NoControl>().AddScoped<DemandSheddingSettingsService>()
+            .AddSingleton<IEquipmentControl, NoControl>().AddScoped<DemandSettingsReader>()
             .AddScoped<DemandMeter>().AddScoped<DemandSheddingExecution>();
         await using ServiceProvider provider = services.BuildServiceProvider();
         using DemandSheddingWorker worker = new(provider.GetRequiredService<IServiceScopeFactory>(), clock,

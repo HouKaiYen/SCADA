@@ -11,12 +11,12 @@ namespace Scada.Server.Modules.Energy.DemandShedding;
 [Route("api/energy/demand-shedding")]
 [Authorize]
 internal sealed class DemandSheddingController(DemandSheddingSettingsService settings,
-    DemandSheddingState state, ILoadSwitches switches, RoleAccess access) : ControllerBase
+    DemandSettingsReader reader, DemandSheddingState state, ILoadSwitches switches, RoleAccess access) : ControllerBase
 {
     [HttpGet("settings")]
     public async Task<IResult> GetSettingsAsync(CancellationToken token)
     {
-        return Results.Ok(await settings.ReadAsync(token));
+        return Results.Ok(await reader.ReadAsync(token));
     }
 
     [HttpPut("settings")]
