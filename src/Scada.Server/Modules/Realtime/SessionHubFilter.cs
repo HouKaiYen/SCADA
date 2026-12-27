@@ -1,7 +1,6 @@
 using System.Reflection;
 using Microsoft.AspNetCore.SignalR;
 using Scada.Server.Modules.Accounts;
-using Scada.Server.Modules.Accounts.Visitors;
 
 namespace Scada.Server.Modules.Realtime;
 

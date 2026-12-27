@@ -1,13 +1,13 @@
+using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Deployment;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
-using Scada.Server.Modules.Accounts.Visitors;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Site;
 using Scada.Server.Modules.Site.PublicViewing;
 
-namespace Scada.Server.Modules.Accounts.Roles;
+namespace Scada.Server.Modules.Accounts;
 
 /// <summary>
 /// 依角色目前的授權判斷可做什麼。工程人員不受限；其他角色依「子系統授權＋設備例外」即時展開，

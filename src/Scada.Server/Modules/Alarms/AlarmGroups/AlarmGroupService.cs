@@ -1,8 +1,8 @@
+using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Alarms.Detection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
-using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Realtime;
 using Scada.Server.Modules.Screens;

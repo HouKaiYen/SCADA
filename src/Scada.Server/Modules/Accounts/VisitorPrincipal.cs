@@ -2,7 +2,7 @@ using System.Net;
 using System.Security.Claims;
 using Scada.Server.Deployment;
 
-namespace Scada.Server.Modules.Accounts.Visitors;
+namespace Scada.Server.Modules.Accounts;
 
 /// <summary>
 /// 未登入訪客的身分：沒有帳號、角色與權限，只記下連線的來源。

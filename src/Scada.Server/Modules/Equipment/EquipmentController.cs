@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Api;
 using Scada.Server.Modules.EditLocks;
 using Scada.Server.Modules.Accounts;
-using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Audit;
 
 namespace Scada.Server.Modules.Equipment;

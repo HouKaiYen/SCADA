@@ -15,7 +15,6 @@ using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.EquipmentControl;
 using Scada.Server.Modules.EquipmentControl.Interlocks;
-using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Accounts;

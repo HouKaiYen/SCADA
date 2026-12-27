@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Scada.Server.Modules.Accounts;
-using Scada.Server.Modules.Accounts.Visitors;
 using Scada.Server.Modules.Screens;
 
 namespace Scada.Server.Modules.Realtime;

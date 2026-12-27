@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Modules.Accounts;
-using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.EquipmentControl.OperationLog;
 
 namespace Scada.Server.Modules.EquipmentControl.Conflicts;

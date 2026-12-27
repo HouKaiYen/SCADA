@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Deployment;
-using Scada.Server.Modules.Accounts.Roles;
 
 namespace Scada.Server.Modules.Accounts.Visitors;
 

@@ -1,8 +1,8 @@
+using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Screens.Resolvers;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Tests.Database;
 using Scada.Server.Database;
-using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Screens;
