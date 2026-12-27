@@ -5,8 +5,14 @@ import {
   defaultAlarmText,
   stateAlarmTexts,
   refreshAlarmTexts,
+  placesIn,
 } from './alarm-defaults';
-import { defaultNumber, emptyAlarm, type Point } from './equipment';
+import {
+  defaultNumber,
+  emptyAlarm,
+  type Equipment,
+  type Point,
+} from './equipment';
 
 const place = (equipmentId: string) =>
   equipmentId === 'fire-1'
@@ -217,5 +223,25 @@ describe('警報開關預設', () => {
     expect(
       on({ icon: 'infrared', alarm: { ...emptyAlarm, armingSwitch: false } }),
     ).toBe(false);
+  });
+});
+
+describe('placesIn', () => {
+  const equipment = [
+    { id: 'p1', name: '泵浦', subsystemId: 'fire', pageId: 'b1' },
+  ] as Equipment[];
+  const at = placesIn(equipment, (pageId) => (pageId === 'b1' ? 'B1' : ''));
+
+  it('取得設備的位置與名稱，找不到時各欄為空', () => {
+    expect(at('p1')).toEqual({
+      floor: 'B1',
+      subsystemId: 'fire',
+      equipmentName: '泵浦',
+    });
+    expect(at('none')).toEqual({
+      floor: '',
+      subsystemId: '',
+      equipmentName: '',
+    });
   });
 });

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   applyAlarmDefaults,
+  placesIn,
   defaultAlarmText,
 } from '@/features/equipment/model/alarm-defaults';
 import {
@@ -43,14 +44,8 @@ export function PointAlarmFields({
   const states = multiStates(point);
   const equipment = data.equipment.find(({ id }) => id === point.equipmentId);
 
-  function place(equipmentId: string) {
-    const equipment = data.equipment.find((item) => item.id === equipmentId);
-    return {
-      floor: site.pageName(equipment?.pageId ?? ''),
-      subsystemId: equipment?.subsystemId ?? '',
-      equipmentName: equipment?.name ?? '',
-    };
-  }
+  const place = placesIn(data.equipment, site.pageName);
+
   function patch(values: Partial<Point>) {
     const next = applyAlarmDefaults(point, { ...point, ...values }, place);
     onChange({

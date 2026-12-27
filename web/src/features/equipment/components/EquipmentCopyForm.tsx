@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { refreshAlarmTexts } from '../model/alarm-defaults';
+import { equipmentPlace, refreshAlarmTexts } from '../model/alarm-defaults';
 import { copyEquipment, suggestedOffset } from '../model/equipment-copy';
 import { formatRef } from '@/features/communication';
 import { type Equipment, type EquipmentData } from '../model/equipment';
@@ -73,16 +73,11 @@ export function EquipmentCopyForm({
           setMissing(result.missing);
           if (!result.equipment) return;
           const copy = result.equipment;
-          const placeOf = (item: Equipment) => ({
-            floor: site.pageName(item.pageId),
-            subsystemId: item.subsystemId,
-            equipmentName: item.name,
-          });
           // 仍為預設值的警報文字改為新設備的名稱與頁面
           const refreshed = refreshAlarmTexts(
             result.data.points.filter((item) => item.equipmentId === copy.id),
-            placeOf(equipment),
-            placeOf(copy),
+            equipmentPlace(equipment, site.pageName),
+            equipmentPlace(copy, site.pageName),
           );
           onCopied(
             {
