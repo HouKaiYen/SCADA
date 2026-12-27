@@ -1,5 +1,6 @@
 import { api, send } from '@/shared/api';
 import {
+  formatRef,
   isBacnet,
   type Address,
   type CommunicationModule,
@@ -150,16 +151,6 @@ function connectionBody(connection: ModbusConnection) {
 }
 
 const maxBatch = 500;
-const refOf = (area: ModbusArea, offset: number) => {
-  const prefix = {
-    coil: '0',
-    discreteInput: '1',
-    inputRegister: '3',
-    holdingRegister: '4',
-  }[area];
-  const number = offset + 1;
-  return `${prefix}${String(number).padStart(number > 9999 ? 5 : 4, '0')}`;
-};
 
 /**
  * 把畫面上修改前後的差異送到伺服器：先刪除（位址、模組、連線），再新增與修改（連線、模組、位址）。
@@ -263,7 +254,7 @@ export async function syncModbus(
           body: {
             rows: group.slice(start, start + maxBatch).map((item) => ({
               id: item.id,
-              address: refOf(item.area as ModbusArea, item.offset),
+              address: formatRef(item.area, item.offset),
               note: item.note,
             })),
           } as never,
