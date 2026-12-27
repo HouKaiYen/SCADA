@@ -24,6 +24,35 @@ namespace Scada.Server.Database.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Scada.Server.Database.Changes.DataChange", b =>
+                {
+                    b.Property<string>("Kind")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind")
+                        .HasComment("變更種類：settings 設定、alarms 警報事件");
+
+                    b.Property<ulong>("TransactionId")
+                        .HasColumnType("xid8")
+                        .HasColumnName("transaction_id")
+                        .HasComment("寫入的交易編號，同一筆交易只留一列");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at")
+                        .HasDefaultValueSql("clock_timestamp()")
+                        .HasComment("寫入時間，供清除舊記號");
+
+                    b.HasKey("Kind", "TransactionId")
+                        .HasName("scada_settings_changes_pkey");
+
+                    b.ToTable("scada_settings_changes", null, t =>
+                        {
+                            t.HasComment("設定與警報的變更記號，由觸發程序寫入；背景工作據此決定是否重讀");
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Accounts.Account", b =>
                 {
                     b.Property<string>("Username")
