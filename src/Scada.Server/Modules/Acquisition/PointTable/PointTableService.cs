@@ -16,7 +16,8 @@ namespace Scada.Server.Modules.Acquisition.PointTable;
 /// 有任何問題或只是預覽時整批回滾。沒有列出的設備與點位不變，也不刪除資料。
 /// </summary>
 internal sealed class PointTableService(ScadaDbContext database, EquipmentService equipment, EquipmentPointService points,
-    EquipmentPointReader pointReader, EquipmentContentReader contents, ModbusConfigurationService modbus, BacnetConfigurationService bacnet, ScreenPointCache screens, PointQuota quota)
+    EquipmentPointReader pointReader, EquipmentContentReader contents, ModbusConfigurationService modbus, ModbusAddressService addresses,
+    BacnetConfigurationService bacnet, ScreenPointCache screens, PointQuota quota)
 {
     private const int MaxAddressBatch = 500;
 
@@ -248,7 +249,7 @@ internal sealed class PointTableService(ScadaDbContext database, EquipmentServic
         {
             DeviceImportProtocol protocol = directory.Modules.Single(module => module.Id == group.Key).Bacnet
                 ? new BacnetImportProtocol(database, bacnet)
-                : new ModbusImportProtocol(database, modbus);
+                : new ModbusImportProtocol(database, modbus, addresses);
             Dictionary<PointTableDirectory.Place, string> missing = [];
             foreach ((Draft draft, string name) in group)
             {

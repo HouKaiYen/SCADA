@@ -185,9 +185,9 @@ export interface paths {
       };
       requestBody: {
         content: {
-          'application/json': components['schemas']['ModbusConfigurationServiceNoteInput'];
-          'text/json': components['schemas']['ModbusConfigurationServiceNoteInput'];
-          'application/*+json': components['schemas']['ModbusConfigurationServiceNoteInput'];
+          'application/json': components['schemas']['ModbusAddressNoteInput'];
+          'text/json': components['schemas']['ModbusAddressNoteInput'];
+          'application/*+json': components['schemas']['ModbusAddressNoteInput'];
         };
       };
       responses: {
@@ -508,9 +508,9 @@ export interface paths {
       };
       requestBody: {
         content: {
-          'application/json': components['schemas']['ModbusConfigurationServiceConnectionInput'];
-          'text/json': components['schemas']['ModbusConfigurationServiceConnectionInput'];
-          'application/*+json': components['schemas']['ModbusConfigurationServiceConnectionInput'];
+          'application/json': components['schemas']['ModbusConnectionInput'];
+          'text/json': components['schemas']['ModbusConnectionInput'];
+          'application/*+json': components['schemas']['ModbusConnectionInput'];
         };
       };
       responses: {
@@ -548,9 +548,9 @@ export interface paths {
       };
       requestBody: {
         content: {
-          'application/json': components['schemas']['ModbusConfigurationServiceConnectionInput'];
-          'text/json': components['schemas']['ModbusConfigurationServiceConnectionInput'];
-          'application/*+json': components['schemas']['ModbusConfigurationServiceConnectionInput'];
+          'application/json': components['schemas']['ModbusConnectionInput'];
+          'text/json': components['schemas']['ModbusConnectionInput'];
+          'application/*+json': components['schemas']['ModbusConnectionInput'];
         };
       };
       responses: {
@@ -609,9 +609,9 @@ export interface paths {
       };
       requestBody: {
         content: {
-          'application/json': components['schemas']['ModbusConfigurationServiceModuleInput'];
-          'text/json': components['schemas']['ModbusConfigurationServiceModuleInput'];
-          'application/*+json': components['schemas']['ModbusConfigurationServiceModuleInput'];
+          'application/json': components['schemas']['ModbusModuleInput'];
+          'text/json': components['schemas']['ModbusModuleInput'];
+          'application/*+json': components['schemas']['ModbusModuleInput'];
         };
       };
       responses: {
@@ -729,9 +729,9 @@ export interface paths {
       };
       requestBody: {
         content: {
-          'application/json': components['schemas']['ModbusConfigurationServiceModuleInput'];
-          'text/json': components['schemas']['ModbusConfigurationServiceModuleInput'];
-          'application/*+json': components['schemas']['ModbusConfigurationServiceModuleInput'];
+          'application/json': components['schemas']['ModbusModuleInput'];
+          'text/json': components['schemas']['ModbusModuleInput'];
+          'application/*+json': components['schemas']['ModbusModuleInput'];
         };
       };
       responses: {
@@ -809,9 +809,9 @@ export interface paths {
       };
       requestBody: {
         content: {
-          'application/json': components['schemas']['ModbusConfigurationServiceAddressInput'];
-          'text/json': components['schemas']['ModbusConfigurationServiceAddressInput'];
-          'application/*+json': components['schemas']['ModbusConfigurationServiceAddressInput'];
+          'application/json': components['schemas']['ModbusAddressInput'];
+          'text/json': components['schemas']['ModbusAddressInput'];
+          'application/*+json': components['schemas']['ModbusAddressInput'];
         };
       };
       responses: {
@@ -6585,14 +6585,22 @@ export interface components {
       partial: boolean;
       peak: null | components['schemas']['MaxDemand'];
     };
-    ModbusConfigurationServiceAddressInput: {
+    ModbusAddressInput: {
       from: null | string;
       to: null | string;
       note: null | string;
-      rows:
-        null | components['schemas']['ModbusConfigurationServiceRowInput'][];
+      rows: null | components['schemas']['ModbusAddressRowInput'][];
     };
-    ModbusConfigurationServiceConnectionInput: {
+    ModbusAddressNoteInput: {
+      note: null | string;
+    };
+    ModbusAddressRowInput: {
+      address: null | string;
+      note: null | string;
+      /** Format: uuid */
+      id?: null | string;
+    };
+    ModbusConnectionInput: {
       /** Format: uuid */
       id: null | string;
       transport: null | string;
@@ -6618,7 +6626,7 @@ export interface components {
       /** Format: int32 */
       requestPauseMs?: null | number | string;
     };
-    ModbusConfigurationServiceModuleInput: {
+    ModbusModuleInput: {
       name: null | string;
       /** Format: int32 */
       unitId: null | number | string;
@@ -6628,15 +6636,6 @@ export interface components {
       registerBlock?: null | number | string;
       /** Format: int32 */
       coilBlock?: null | number | string;
-    };
-    ModbusConfigurationServiceNoteInput: {
-      note: null | string;
-    };
-    ModbusConfigurationServiceRowInput: {
-      address: null | string;
-      note: null | string;
-      /** Format: uuid */
-      id?: null | string;
     };
     PagePlacement: {
       subsystemId: null | string;

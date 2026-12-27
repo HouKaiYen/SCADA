@@ -7,7 +7,8 @@ using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Acquisition.DeviceImport;
 
-internal sealed class ModbusImportProtocol(ScadaDbContext database, ModbusConfigurationService configuration)
+internal sealed class ModbusImportProtocol(ScadaDbContext database, ModbusConfigurationService configuration,
+    ModbusAddressService addresses)
     : DeviceImportProtocol
 {
     private static readonly string[] Areas = ["coil", "discreteInput", "inputRegister", "holdingRegister"];
@@ -28,12 +29,12 @@ internal sealed class ModbusImportProtocol(ScadaDbContext database, ModbusConfig
         ? EquipmentPointPlanner.WordCount(format)
         : 1;
 
-    public override string Format(string area, int offset) => ModbusConfigurationService.Format(area, offset);
+    public override string Format(string area, int offset) => ModbusReference.Format(area, offset);
 
     public override Task<OperationResult> AddAsync(Guid deviceId, (string Area, int Offset, string Note)[] rows,
-        CancellationToken token) => configuration.AddAddressesAsync(deviceId,
-            new ModbusConfigurationService.AddressInput(null, null, null, [.. rows.Select(row =>
-                new ModbusConfigurationService.RowInput(Format(row.Area, row.Offset), row.Note))]), token);
+        CancellationToken token) => addresses.AddAddressesAsync(deviceId,
+            new ModbusAddressInput(null, null, null, [.. rows.Select(row =>
+                new ModbusAddressRowInput(Format(row.Area, row.Offset), row.Note))]), token);
 
     public override async Task<Dictionary<(string Area, int Offset), Guid>> AddressesAsync(Guid deviceId,
         CancellationToken token) => (await (
@@ -57,7 +58,7 @@ internal sealed class ModbusImportProtocol(ScadaDbContext database, ModbusConfig
         }
 
         Guid id = Guid.NewGuid();
-        OperationResult result = await configuration.CreateConnectionAsync(new ModbusConfigurationService.ConnectionInput(
+        OperationResult result = await configuration.CreateConnectionAsync(new ModbusConnectionInput(
             id, "tcp", input?.Host, input?.Port, null, null, null, null, null, null, null), token);
         if (!run.Succeeded(result, "connection", "連線"))
         {
@@ -85,7 +86,7 @@ internal sealed class ModbusImportProtocol(ScadaDbContext database, ModbusConfig
 
         Guid id = Guid.NewGuid();
         OperationResult result = await configuration.CreateModuleAsync(connectionId,
-            new ModbusConfigurationService.ModuleInput(input.Module?.Name, input.Module?.UnitId, id, input.RegisterBlock,
+            new ModbusModuleInput(input.Module?.Name, input.Module?.UnitId, id, input.RegisterBlock,
                 input.CoilBlock), token);
         if (!run.Succeeded(result, "module", "通訊模組"))
         {

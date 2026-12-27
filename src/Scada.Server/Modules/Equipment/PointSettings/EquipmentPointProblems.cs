@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.Equipment.AlarmSettings;
 using static Scada.Server.Modules.Equipment.PointSettings.EquipmentPointPlanner;
 
@@ -33,7 +34,7 @@ internal static class EquipmentPointProblems
     private static string Message(Problem problem) => problem switch
     {
         { Code: "missingRegister", Detail: MissingRegister missing } =>
-            $"需要連續的暫存器，尚未建立 {ModbusAddressText(missing.Area, missing.Address)}",
+            $"需要連續的暫存器，尚未建立 {ModbusReference.Format(missing.Area, missing.Address)}",
         { Code: "conflict", Detail: Holder { EquipmentName: string equipment } holder } =>
             $"位址已被「{equipment}」的「{holder.PointName}」使用",
         { Code: "conflict", Detail: Holder holder } => $"位址已被「{holder.PointName}」使用",
@@ -66,19 +67,4 @@ internal static class EquipmentPointProblems
         { Code: "invalidLighting", Field: "lighting.colorTemp.steps" } => "按鍵色溫需要 2 到 12 個檔位，名稱不超過 40 字，每檔都要有色溫，寫入的值不可重複",
         _ => "點位設定不正確"
     };
-
-    /// <summary>Modbus 慣用位址寫法：Coil 00001、Discrete Input 10001、Input Register 30001、Holding Register 40001。</summary>
-    private static string ModbusAddressText(string area, int address)
-    {
-        string prefix = area switch
-        {
-            "coil" => "0",
-            "discreteInput" => "1",
-            "inputRegister" => "3",
-            "holdingRegister" => "4",
-            _ => ""
-        };
-        int number = address + 1;
-        return prefix + number.ToString(number > 9999 ? "D5" : "D4", System.Globalization.CultureInfo.InvariantCulture);
-    }
 }

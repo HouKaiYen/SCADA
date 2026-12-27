@@ -71,7 +71,7 @@ internal sealed class PointTableDirectory
 
     public string Format(Place place) => Modules.Single(module => module.Id == place.ModuleId).Bacnet
         ? BacnetObjects.Format((int)BacnetObjects.ByArea(place.Area)!.Type, place.Offset)
-        : ModbusConfigurationService.Format(place.Area, place.Offset);
+        : ModbusReference.Format(place.Area, place.Offset);
 
     /// <summary>找出一列指的設備；子系統或頁面空白時，設備名稱必須只有一台相符。</summary>
     public EquipmentTarget? Find(PointTableRow row, Action<string> problem)

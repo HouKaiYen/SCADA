@@ -151,17 +151,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ModbusConfigurationServiceNoteInput"
+                "$ref": "#/components/schemas/ModbusAddressNoteInput"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/ModbusConfigurationServiceNoteInput"
+                "$ref": "#/components/schemas/ModbusAddressNoteInput"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/ModbusConfigurationServiceNoteInput"
+                "$ref": "#/components/schemas/ModbusAddressNoteInput"
               }
             }
           },
@@ -471,17 +471,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ModbusConfigurationServiceConnectionInput"
+                "$ref": "#/components/schemas/ModbusConnectionInput"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/ModbusConfigurationServiceConnectionInput"
+                "$ref": "#/components/schemas/ModbusConnectionInput"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/ModbusConfigurationServiceConnectionInput"
+                "$ref": "#/components/schemas/ModbusConnectionInput"
               }
             }
           },
@@ -514,17 +514,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ModbusConfigurationServiceConnectionInput"
+                "$ref": "#/components/schemas/ModbusConnectionInput"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/ModbusConfigurationServiceConnectionInput"
+                "$ref": "#/components/schemas/ModbusConnectionInput"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/ModbusConfigurationServiceConnectionInput"
+                "$ref": "#/components/schemas/ModbusConnectionInput"
               }
             }
           },
@@ -578,17 +578,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ModbusConfigurationServiceModuleInput"
+                "$ref": "#/components/schemas/ModbusModuleInput"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/ModbusConfigurationServiceModuleInput"
+                "$ref": "#/components/schemas/ModbusModuleInput"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/ModbusConfigurationServiceModuleInput"
+                "$ref": "#/components/schemas/ModbusModuleInput"
               }
             }
           },
@@ -696,17 +696,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ModbusConfigurationServiceModuleInput"
+                "$ref": "#/components/schemas/ModbusModuleInput"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/ModbusConfigurationServiceModuleInput"
+                "$ref": "#/components/schemas/ModbusModuleInput"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/ModbusConfigurationServiceModuleInput"
+                "$ref": "#/components/schemas/ModbusModuleInput"
               }
             }
           },
@@ -781,17 +781,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ModbusConfigurationServiceAddressInput"
+                "$ref": "#/components/schemas/ModbusAddressInput"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/ModbusConfigurationServiceAddressInput"
+                "$ref": "#/components/schemas/ModbusAddressInput"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/ModbusConfigurationServiceAddressInput"
+                "$ref": "#/components/schemas/ModbusAddressInput"
               }
             }
           },
@@ -8798,7 +8798,7 @@
           }
         }
       },
-      "ModbusConfigurationServiceAddressInput": {
+      "ModbusAddressInput": {
         "required": [
           "from",
           "to",
@@ -8831,12 +8831,54 @@
               "array"
             ],
             "items": {
-              "$ref": "#/components/schemas/ModbusConfigurationServiceRowInput"
+              "$ref": "#/components/schemas/ModbusAddressRowInput"
             }
           }
         }
       },
-      "ModbusConfigurationServiceConnectionInput": {
+      "ModbusAddressNoteInput": {
+        "required": [
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ModbusAddressRowInput": {
+        "required": [
+          "address",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "ModbusConnectionInput": {
         "required": [
           "id",
           "transport",
@@ -8966,7 +9008,7 @@
           }
         }
       },
-      "ModbusConfigurationServiceModuleInput": {
+      "ModbusModuleInput": {
         "required": [
           "name",
           "unitId"
@@ -9012,48 +9054,6 @@
               "string"
             ],
             "format": "int32"
-          }
-        }
-      },
-      "ModbusConfigurationServiceNoteInput": {
-        "required": [
-          "note"
-        ],
-        "type": "object",
-        "properties": {
-          "note": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        }
-      },
-      "ModbusConfigurationServiceRowInput": {
-        "required": [
-          "address",
-          "note"
-        ],
-        "type": "object",
-        "properties": {
-          "address": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "note": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "id": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "uuid"
           }
         }
       },

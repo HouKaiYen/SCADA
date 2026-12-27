@@ -131,7 +131,7 @@ internal static partial class PointTableAddress
         if (!bacnet)
         {
             // Excel 會把 00001 存成數字 1，補回開頭的 0
-            return ModbusConfigurationService.Parse(text.All(char.IsAsciiDigit) ? text.PadLeft(5, '0') : text);
+            return ModbusReference.Parse(text.All(char.IsAsciiDigit) ? text.PadLeft(5, '0') : text);
         }
 
         Match match = BacnetPattern().Match(text);

@@ -31,6 +31,7 @@ internal static class AcquisitionModule
         services.AddHostedService<SamplingWorker>();
         services.AddScoped<AcquisitionService>();
         services.AddScoped<RecordedPoints>();
+        services.AddScoped<ModbusAddressService>();
         services.AddScoped<ModbusConfigurationService>();
         services.AddScoped<DeviceImportService>();
         services.AddScoped<DeviceImports>();

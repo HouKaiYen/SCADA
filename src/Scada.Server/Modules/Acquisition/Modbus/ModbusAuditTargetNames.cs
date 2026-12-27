@@ -40,7 +40,7 @@ internal sealed class ModbusAuditTargetNames(ScadaDbContext database) : IAuditTa
                         join address in database.Set<ModbusPoint>().AsNoTracking() on point.Id equals address.PointId
                         join device in database.Set<Device>().AsNoTracking() on point.DeviceId equals device.Id
                         select new { point.Id, device.Name, address.Area, address.Address }).ToListAsync(token);
-                    return rows.ToDictionary(row => row.Id, row => row.Name + " " + ModbusConfigurationService.Format(row.Area, row.Address));
+                    return rows.ToDictionary(row => row.Id, row => row.Name + " " + ModbusReference.Format(row.Area, row.Address));
                 }
         }
     }

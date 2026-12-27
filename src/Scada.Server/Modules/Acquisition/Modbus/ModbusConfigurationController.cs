@@ -11,7 +11,7 @@ namespace Scada.Server.Modules.Acquisition.Modbus;
 [Route("api/acquisition")]
 [Authorize(Policy = AccountsModule.Import)]
 internal sealed class ModbusConfigurationController(
-    ModbusConfigurationService configuration, ModbusReadingsService readings) : ControllerBase
+    ModbusConfigurationService configuration, ModbusAddressService addresses, ModbusReadingsService readings) : ControllerBase
 {
     /// <summary>位址原始值快照：不帶參數為模組所有位址，帶 area、offset、count（≤ 4）為指定區段。</summary>
     [HttpGet("modules/{id:guid}/readings")]
@@ -30,7 +30,7 @@ internal sealed class ModbusConfigurationController(
     [HttpPost("connections")]
     [AuditedOperation("acquisition.connection.create", "modbus-connection")]
     public Task<IResult> CreateConnectionAsync(
-        [FromBody] ModbusConfigurationService.ConnectionInput input, CancellationToken token)
+        [FromBody] ModbusConnectionInput input, CancellationToken token)
     {
         return configuration.CreateConnectionAsync(input, token).ToHttpAsync();
     }
@@ -38,7 +38,7 @@ internal sealed class ModbusConfigurationController(
     [HttpPut("connections/{id:guid}")]
     [AuditedOperation("acquisition.connection.update", "modbus-connection")]
     public Task<IResult> UpdateConnectionAsync(
-        [FromRoute] Guid id, [FromBody] ModbusConfigurationService.ConnectionInput input, CancellationToken token)
+        [FromRoute] Guid id, [FromBody] ModbusConnectionInput input, CancellationToken token)
     {
         return configuration.UpdateConnectionAsync(id, input, token).ToHttpAsync();
     }
@@ -53,7 +53,7 @@ internal sealed class ModbusConfigurationController(
     [HttpPost("connections/{id:guid}/modules")]
     [AuditedOperation("acquisition.module.create", "modbus-module")]
     public Task<IResult> CreateModuleAsync(
-        [FromRoute] Guid id, [FromBody] ModbusConfigurationService.ModuleInput input, CancellationToken token)
+        [FromRoute] Guid id, [FromBody] ModbusModuleInput input, CancellationToken token)
     {
         return configuration.CreateModuleAsync(id, input, token).ToHttpAsync();
     }
@@ -61,7 +61,7 @@ internal sealed class ModbusConfigurationController(
     [HttpPut("modules/{id:guid}")]
     [AuditedOperation("acquisition.module.update", "modbus-module")]
     public Task<IResult> UpdateModuleAsync(
-        [FromRoute] Guid id, [FromBody] ModbusConfigurationService.ModuleInput input, CancellationToken token)
+        [FromRoute] Guid id, [FromBody] ModbusModuleInput input, CancellationToken token)
     {
         return configuration.UpdateModuleAsync(id, input, token).ToHttpAsync();
     }
@@ -76,29 +76,29 @@ internal sealed class ModbusConfigurationController(
     [HttpGet("modules/{id:guid}/addresses")]
     public Task<IResult> AddressesAsync([FromRoute] Guid id, CancellationToken token)
     {
-        return configuration.AddressesAsync(id, token).ToHttpAsync();
+        return addresses.AddressesAsync(id, token).ToHttpAsync();
     }
 
     [HttpPost("modules/{id:guid}/addresses")]
     [AuditedOperation("acquisition.address.create", "modbus-address")]
     public Task<IResult> AddAddressesAsync(
-        [FromRoute] Guid id, [FromBody] ModbusConfigurationService.AddressInput input, CancellationToken token)
+        [FromRoute] Guid id, [FromBody] ModbusAddressInput input, CancellationToken token)
     {
-        return configuration.AddAddressesAsync(id, input, token).ToHttpAsync();
+        return addresses.AddAddressesAsync(id, input, token).ToHttpAsync();
     }
 
     [HttpPatch("addresses/{id:guid}")]
     [AuditedOperation("acquisition.address.update", "modbus-address")]
     public Task<IResult> UpdateAddressNoteAsync(
-        [FromRoute] Guid id, [FromBody] ModbusConfigurationService.NoteInput input, CancellationToken token)
+        [FromRoute] Guid id, [FromBody] ModbusAddressNoteInput input, CancellationToken token)
     {
-        return configuration.UpdateAddressNoteAsync(id, input, token).ToHttpAsync();
+        return addresses.UpdateAddressNoteAsync(id, input, token).ToHttpAsync();
     }
 
     [HttpDelete("addresses/{id:guid}")]
     [AuditedOperation("acquisition.address.delete", "modbus-address")]
     public Task<IResult> DeleteAddressAsync([FromRoute] Guid id, CancellationToken token)
     {
-        return configuration.DeleteAddressAsync(id, token).ToHttpAsync();
+        return addresses.DeleteAddressAsync(id, token).ToHttpAsync();
     }
 }

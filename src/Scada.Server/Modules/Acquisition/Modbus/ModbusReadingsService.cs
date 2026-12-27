@@ -230,5 +230,5 @@ internal sealed class ModbusReadingsService(
     private static Reading Fault(Slot slot, DateTime? readAt, string kind, int? code) =>
         new(Reference(slot), slot.Area, slot.Offset, slot.PointId, readAt, null, new ReadingFault(kind, code));
 
-    private static string Reference(Slot slot) => ModbusConfigurationService.Format(slot.Area, slot.Offset);
+    private static string Reference(Slot slot) => ModbusReference.Format(slot.Area, slot.Offset);
 }
