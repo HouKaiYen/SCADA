@@ -10,6 +10,7 @@ import {
   type AccountState,
   type PermissionAction,
   type Result,
+  isActionLocked,
 } from '../model/account-model';
 import { subsystemIds, subsystemName } from '../api/account-store';
 import { DeviceGrantRow } from './DeviceGrantRow';
@@ -34,12 +35,8 @@ export function GrantMatrix({
     equipment.filter(({ subsystemId }) => subsystemId === id);
   const has = (id: string, action: PermissionAction) =>
     (role.grants[id] ?? []).includes(action);
-  // 沒有查看權限時，其他動作不可勾選
   const disabled = (id: string, action: PermissionAction) =>
-    locked ||
-    (action !== 'view' && !has(id, 'view')) ||
-    ((action === 'scheduleTargets' || action === 'schedulePublish') &&
-      !has(id, 'scheduleTime'));
+    locked || isActionLocked(action, role.grants[id] ?? [], has(id, 'view'));
 
   return (
     <section className="panel accounts__matrix" aria-label="授權設定">

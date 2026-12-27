@@ -4,6 +4,7 @@ import {
   clearDeviceException,
   deviceActionsOf,
   hasDeviceException,
+  isActionLocked,
   normalizeActions,
   removeRole,
   renameRole,
@@ -340,5 +341,21 @@ describe('roleChanges', () => {
       save: [],
       remove: [],
     });
+  });
+});
+
+describe('isActionLocked', () => {
+  it('沒有查看權限時只有查看可勾選', () => {
+    expect(isActionLocked('view', [], false)).toBe(false);
+    expect(isActionLocked('controlStart', [], false)).toBe(true);
+    expect(isActionLocked('scheduleTime', [], false)).toBe(true);
+  });
+
+  it('增刪排程設備與發布須先能調整排程時間', () => {
+    expect(isActionLocked('scheduleTargets', ['view'], true)).toBe(true);
+    expect(isActionLocked('schedulePublish', ['view'], true)).toBe(true);
+    expect(
+      isActionLocked('schedulePublish', ['view', 'scheduleTime'], true),
+    ).toBe(false);
   });
 });

@@ -3,6 +3,7 @@ import {
   deviceActions,
   deviceActionsOf,
   hasDeviceException,
+  isActionLocked,
   permissionActions,
   toggleDeviceGrant,
   type AccountState,
@@ -54,12 +55,7 @@ export function DeviceGrantRow({
               type="checkbox"
               aria-label={`${device.name} ${label}`}
               checked={actions.includes(key)}
-              disabled={
-                locked ||
-                !canView ||
-                ((key === 'scheduleTargets' || key === 'schedulePublish') &&
-                  !actions.includes('scheduleTime'))
-              }
+              disabled={locked || isActionLocked(key, actions, canView)}
               onChange={() =>
                 apply(
                   toggleDeviceGrant(
