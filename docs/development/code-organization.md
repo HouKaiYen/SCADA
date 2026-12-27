@@ -108,7 +108,7 @@ web/src/
 
 - `Scada.Server` 根目錄放 `Program.cs` 及主機或專案設定。`Program.cs` 組合服務、啟動流程、中介軟體及路由。
 - 業務程式放在 `Modules/<Module>/`，模組名稱維持現有名稱（與前端名稱的對照見術語表）。小型功能可採扁平目錄；模組內出現具有獨立用途的業務功能時，使用具業務名稱的子目錄並同步調整命名空間，例如 `Accounts/Roles`、`EquipmentControl/Schedules`、`EquipmentControl/Interlocks`。共用命令契約、派送與稽核留在設備控制模組。
-- 模組根目錄只放入口（`*Module`、主要 Controller 與 Service）與整個模組共用的檔案。同一資料夾最多直接放 15 個檔案（`Data/` 除外），單一檔案最多 400 行；超過時依業務用途分到子目錄，或依讀取、填寫規則、存檔等職責分檔。由 `tests/Test-CodeOrganization.ps1` 檢查。
+- 模組根目錄只放 `*Module`、Controller 與其他模組要用的型別；只有模組自己使用的檔案達四個以上時，收進依業務用途命名的子資料夾。同一資料夾最多直接放 15 個檔案（`Data/` 除外），單一檔案最多 400 行；超過時依業務用途分到子目錄，或依讀取、填寫規則、存檔等職責分檔。由 `tests/Test-CodeOrganization.ps1` 檢查。
 - 模組內型別使用 `internal`。共用元件須有實際跨功能使用者。
 - 模組分成六層，上層可使用下層，下層不可使用上層，同層不可互相使用（A 用 B 時，B 不可直接或間接用 A）：
 
@@ -142,7 +142,8 @@ web/src/
 | 設定 | `Options` | 繫結 `appsettings` 的設定類別 |
 | 協定驅動 | `Driver` | Modbus、BACnet 等通訊 |
 
-- 不需要查資料庫的判斷獨立成可單獨測試的類別，不留在 Controller、Service 或 Worker 內：檢查填寫內容用 `Rules`，依輸入算出狀態用 `Evaluation` 或領域名詞。
+- 除非必要不拆類別：同一個資源以一個 Controller 加一個 Service 為原則。有兩個以上的地方使用、合併後約超過 300 行，或背景工作、中介程式、SignalR 與介面替換等框架需要時才拆；只有一處使用且很短的併回使用它的檔案。
+- 不需要查資料庫的判斷要能單獨測試：只有一處使用時寫成該類別的 `internal static` 方法；多處使用或較長時才獨立成類別，檢查填寫內容用 `Rules`，依輸入算出狀態用 `Evaluation` 或領域名詞。
 - 同一條規則或對照只寫一次，多個模組共用時放在擁有它的模組最上層，例如 `Points/AlarmLevels`、`Site/SubsystemCatalog`。
 - 領域計算類別以領域名詞命名，不加通用後綴，例如 `ReliabilityCalculation`、`PointDecoder`。
 - 不使用 `Helper`、`Utils`、`Manager`、`ApiService`、`Management`、`Queries` 等含義不明或與上表重疊的後綴。

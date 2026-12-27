@@ -2,12 +2,26 @@
 
 ### Requirement: 後端檔案職責
 
-Controller SHALL 只檢查請求、呼叫 Service 並轉換回應；跨多個步驟的流程與交易 SHALL 放在 Service。不需要查資料庫的判斷 SHALL 放在可單獨測試的規則類別。
+Controller SHALL 只檢查請求、呼叫 Service 並轉換回應；跨多個步驟的流程與交易 SHALL 放在 Service。不需要查資料庫的判斷 SHALL 可以單獨測試。
 
 #### Scenario: 開啟攝影機預覽
 
 - **WHEN** 工程人員開啟攝影機預覽，但同時預覽的數量已滿
 - **THEN** 由 Service 判斷並回報名額已滿，Controller 只轉成 503 回應
+
+### Requirement: 除非必要不拆分類別
+
+同一個資源的請求入口與流程 SHALL 以一個 Controller 與一個 Service 為原則。只有在兩個以上的地方使用、合併後約超過 300 行，或框架與介面替換需要時，才 SHALL 拆成獨立類別。模組最上層 SHALL 只放模組註冊、Controller 與其他模組使用的型別；只有模組自己使用的檔案達四個以上時 SHALL 收進子資料夾。
+
+#### Scenario: 確認警報
+
+- **WHEN** 開發人員要查看警報的查詢、則數與確認流程
+- **THEN** 三者都在 `AlarmService`，不必開啟其他 Service
+
+#### Scenario: 檢視模組最上層
+
+- **WHEN** 開發人員展開警報模組
+- **THEN** 最上層只有模組註冊、Controller 與其他模組使用的型別，其餘在子資料夾
 
 ### Requirement: 規則只有一份
 
