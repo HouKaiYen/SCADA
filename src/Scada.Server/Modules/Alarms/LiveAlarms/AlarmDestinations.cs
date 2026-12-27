@@ -4,7 +4,7 @@ using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Graphics;
 using Scada.Server.Modules.Site;
 
-namespace Scada.Server.Modules.Alarms;
+namespace Scada.Server.Modules.Alarms.LiveAlarms;
 
 /// <summary>
 /// 警報要切到的監控畫面，推送與清單共用。單點警報依序取點位的設定、設備的設定、設備的所在頁面；

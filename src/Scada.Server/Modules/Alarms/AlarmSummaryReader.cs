@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Alarms.LiveAlarms;
 using Scada.Server.Modules.Points;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;

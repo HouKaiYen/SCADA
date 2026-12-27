@@ -8,6 +8,10 @@ namespace Scada.Server.Modules.Alarms.PointRules;
 /// <summary>讓警報規則與點位警報設定、群組成員一致；點位儲存與群組儲存共用，呼叫端負責交易。</summary>
 internal sealed class PointAlarms(ScadaDbContext database, AlarmRuleRemoval removal) : IPointAlarms
 {
+    /// <summary>點位警報應有的一條規則；多狀態點位每個有等級的代碼一條，Code 為該代碼。</summary>
+    internal sealed record Desired(Guid PointId, long? Code, string Name, string Category, int Priority,
+        string PagePath, string Condition, double ActiveValue, double? Threshold, bool HasArming);
+
     /// <summary>依已儲存的點位警報設定重建；在呼叫端的交易內執行。</summary>
     public async Task SyncAsync(Guid[] pointIds, CancellationToken token)
     {
@@ -26,11 +30,11 @@ internal sealed class PointAlarms(ScadaDbContext database, AlarmRuleRemoval remo
             .Where(state => pointIds.Contains(state.PointId)).OrderBy(state => state.Code).ToListAsync(token))
             .ToLookup(state => state.PointId);
 
-        List<PointAlarmRules.Desired> desired = [];
+        List<Desired> desired = [];
         foreach (EquipmentItem item in equipment)
         {
             string? pageName = item.PageId is Guid page ? pageNames.GetValueOrDefault(page) : null;
-            desired.AddRange(PointAlarmRules.Of(item, pageName,
+            desired.AddRange(DesiredRules(item, pageName,
                 cards.Where(card => card.EquipmentId == item.Id && alarms.ContainsKey(card.PointId)).Select(card =>
                 {
                     PointAlarm alarm = alarms[card.PointId];
@@ -45,7 +49,7 @@ internal sealed class PointAlarms(ScadaDbContext database, AlarmRuleRemoval remo
 
     public Task SyncAsync(EquipmentItem item, string? pageName, Guid[] pointIds,
         IEnumerable<PointAlarmSettings> settings, CancellationToken token) =>
-        WriteAsync(pointIds, PointAlarmRules.Of(item, pageName, settings), token);
+        WriteAsync(pointIds, DesiredRules(item, pageName, settings), token);
 
     public async Task DetachAsync(Guid[] pointIds, CancellationToken token)
     {
@@ -66,10 +70,50 @@ internal sealed class PointAlarms(ScadaDbContext database, AlarmRuleRemoval remo
     public Task PublishAsync() => removal.PublishAsync();
 
     /// <summary>
+    /// 點位警報對應的規則：數位與數值點位一條（名稱為警報文字、優先級為等級），多狀態點位每個有等級的代碼一條，
+    /// 名稱為「警報文字：狀態」，警報文字留白時為「等級-頁面-設備名稱-狀態」。
+    /// 跳轉頁面為設備所在子系統的圖控頁面。
+    /// </summary>
+    internal static List<Desired> DesiredRules(EquipmentItem item, string? pageName,
+        IEnumerable<PointAlarmSettings> points)
+    {
+        string page = $"/monitoring/subsystems/{item.SubsystemId}" + (item.PageId is null ? "" : $"?page={item.PageId}");
+        List<Desired> desired = [];
+        foreach (PointAlarmSettings point in points.Where(point => point.Enabled))
+        {
+            Guid id = point.PointId;
+            string text = point.Text.Trim();
+            bool arming = point.HasArming;
+            switch (point.Condition)
+            {
+                case "on":
+                case "off":
+                    desired.Add(new(id, null, text, item.SubsystemId, point.Level, page, "equals",
+                        point.Condition == "on" ? 1 : 0, null, arming));
+                    break;
+                case "above":
+                case "below":
+                    desired.Add(new(id, null, text, item.SubsystemId, point.Level, page, point.Condition,
+                        0, (double)point.Threshold!.Value, arming));
+                    break;
+                case "code":
+                    desired.AddRange(point.States.Where(state => state.Level is not null).Select(state =>
+                        new Desired(id, state.Code,
+                            text.Length > 0 ? $"{text}：{state.Text.Trim()}"
+                                : StateAlarmText.Compose(state.Level!.Value, pageName, item.Name, state.Text.Trim()),
+                            item.SubsystemId, state.Level!.Value, page, "equals", state.Code, null, arming)));
+                    break;
+            }
+        }
+
+        return desired;
+    }
+
+    /// <summary>
     /// 讓這些點位的警報規則與設定一致：新增或更新需要的規則與來源，不再需要的規則移除。
     /// 加入警報群組的點位警報寫成群組規則的來源，沒有群組的寫成單點規則；手動規則不受影響。
     /// </summary>
-    private async Task WriteAsync(Guid[] pointIds, IReadOnlyList<PointAlarmRules.Desired> desired, CancellationToken token)
+    private async Task WriteAsync(Guid[] pointIds, IReadOnlyList<Desired> desired, CancellationToken token)
     {
         // 與群組儲存依序進行，避免依舊的成員清單寫出單點規則
         await database.Database
@@ -82,7 +126,7 @@ internal sealed class PointAlarms(ScadaDbContext database, AlarmRuleRemoval remo
             && pointIds.Contains(rule.OriginPointId.Value)).ToListAsync(token);
         Dictionary<(Guid, long?), AlarmRule> byKey = existing.ToDictionary(rule => (rule.OriginPointId!.Value, rule.OriginCode));
         List<AlarmSource> sources = [];
-        foreach (PointAlarmRules.Desired alarm in desired)
+        foreach (Desired alarm in desired)
         {
             if (memberOf.TryGetValue((alarm.PointId, alarm.Code), out Guid groupRuleId))
             {

@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Alarms.LiveAlarms;
 using Scada.Server.Modules.Alarms.AlarmGroups;
 using Scada.Server.Modules.Alarms.Detection;
 using Scada.Server.Modules.Alarms.Reactions;
@@ -15,9 +16,7 @@ internal static class AlarmsModule
         services.AddHostedService<AlarmWorker>();
         services.AddScoped<AlarmEntryReader>();
         services.AddScoped<AlarmService>();
-        services.AddScoped<AlarmCountReader>();
         services.AddScoped<AlarmSummaryReader>();
-        services.AddScoped<AlarmAcknowledgementService>();
         services.AddScoped<IAlarmAudience, AlarmAudience>();
         services.AddScoped<AlarmReactionService>();
         services.AddScoped<AlarmGroupService>();

@@ -19,13 +19,13 @@ public sealed class AlarmJudgeTests
             [disabled] = new(disabled, DateTime.UtcNow, 1, "good"),
         };
 
-        AlarmEvaluation.Outcome outcome = AlarmEvaluation.Judge(
+        AlarmWorker.Outcome outcome = AlarmWorker.Judge(
             [Input(triggered), Input(bad), Input(disabled, enabled: false)], latest);
 
         Assert.True(outcome.Incomplete);
         Assert.Equal([triggered], outcome.Triggered);
     }
 
-    private static AlarmEvaluation.Input Input(Guid point, bool enabled = true) =>
+    private static AlarmWorker.Input Input(Guid point, bool enabled = true) =>
         new(new AlarmSource(Rule, point, 1), enabled, Armed: true);
 }

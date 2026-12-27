@@ -4,7 +4,7 @@ using Scada.Server.Modules.Alarms.AlarmGroups;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Site;
 
-namespace Scada.Server.Modules.Alarms;
+namespace Scada.Server.Modules.Alarms.LiveAlarms;
 
 /// <summary>組出警報事件的查詢：可見範圍、篩選條件與觸發來源，供清單、則數、統計與確認共用。</summary>
 internal sealed class AlarmEntryReader(ScadaDbContext database)

@@ -3,15 +3,16 @@ using Scada.Server.Modules.Cameras;
 using Scada.Server.Modules.Accounts;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
+using Scada.Server.Modules.Realtime;
 
-namespace Scada.Server.Modules.Alarms;
+namespace Scada.Server.Modules.Alarms.LiveAlarms;
 
 /// <summary>
-/// 警報清單與查詢：單一事件、歷史與即時警報（仍在觸發或尚未確認的事件）。
+/// 警報清單、查詢與確認：單一事件、歷史與即時警報（仍在觸發或尚未確認的事件）、各等級則數。
 /// 沒有分級的警報比照一般等級，與警報反應相同。
 /// </summary>
 internal sealed class AlarmService(ScadaDbContext database, IConfiguration configuration, RoleAccess access,
-    AlarmEntryReader reader)
+    AlarmEntryReader reader, TimeProvider clock, IRealtimeUpdates updates)
 {
     /// <summary>警報查詢條件；等級為「重大、一般、提示」，子系統為子系統代碼。</summary>
     internal sealed record Filter(DateTimeOffset? From = null, DateTimeOffset? To = null, string? Category = null,
@@ -122,6 +123,79 @@ internal sealed class AlarmService(ScadaDbContext database, IConfiguration confi
         ApplyPageAccess(entries, visiblePages);
         await RedactAsync(entries, visitor ? visibleSubsystems : null, cancellationToken);
         return OperationResult.Completed(entries);
+    }
+
+    /// <summary>各等級的即時警報則數。</summary>
+    public async Task<OperationResult> CountAsync(Filter filter, string[]? visibleSubsystems, bool visitor,
+        CancellationToken cancellationToken)
+    {
+        if (!filter.IsValid)
+        {
+            return OperationResult.Invalid;
+        }
+
+        var rows = await reader.Open(filter, visibleSubsystems, visitor)
+            .GroupBy(item => item.Rank)
+            .Select(group => new
+            {
+                Rank = group.Key,
+                Active = group.Count(),
+                Unacknowledged = group.Count(item => item.AcknowledgedAt == null),
+                Through = group.Max(item => item.AcknowledgedAt == null ? item.RaisedAt : (DateTime?)null)
+            })
+            .ToListAsync(cancellationToken);
+        return OperationResult.Completed(new AlarmCounts(rows.Max(row => row.Through),
+            [.. AlarmLevels.All.Select((level, rank) => rows.Find(row => row.Rank == rank) is { } row
+                ? new LevelCount(level, row.Active, row.Unacknowledged) : new LevelCount(level, 0, 0))]));
+    }
+
+    /// <summary>確認單一警報事件。</summary>
+    public async Task<OperationResult> AcknowledgeAsync(Guid id, string username, string[]? visibleSubsystems,
+        CancellationToken cancellationToken)
+    {
+        if (!await reader.Visible(AlarmEntryReader.Entries(database).Where(item => item.Id == id), visibleSubsystems).AnyAsync(cancellationToken))
+        {
+            return OperationResult.Missing;
+        }
+
+        DateTime timestamp = clock.GetUtcNow().UtcDateTime;
+        IQueryable<AlarmEvent> events = database.Set<AlarmEvent>().Where(item => item.Id == id);
+        int updated = await events.Where(item => item.AcknowledgedAt == null).ExecuteUpdateAsync(setters => setters
+            .SetProperty(item => item.AcknowledgedAt, timestamp)
+            .SetProperty(item => item.AcknowledgedBy, username), cancellationToken);
+
+        if (updated > 0)
+        {
+            await updates.AlarmsChangedAsync();
+            // 確認已寫入：即使請求中斷，仍要讓其他操作員停止彈窗與警報聲
+            await updates.AlarmEventsAsync(await AlarmPushes.LoadAsync(database, [id], "acknowledged", CancellationToken.None));
+        }
+
+        return OperationResult.Applied;
+    }
+
+    /// <summary>
+    /// 以單一指令確認範圍內截至 <paramref name="through"/> 發生的警報；他人已確認的保留原紀錄。
+    /// 完成後只通知一次，由各操作席重新讀取。
+    /// </summary>
+    public async Task<int> AcknowledgeAllAsync(Filter filter, DateTimeOffset through, string username,
+        string[]? visibleSubsystems, CancellationToken cancellationToken)
+    {
+        DateTime last = through.UtcDateTime;
+        DateTime timestamp = clock.GetUtcNow().UtcDateTime;
+        IQueryable<Guid> waiting = reader.Open(filter with { Acknowledged = false }, visibleSubsystems, visitor: false)
+            .Where(item => item.RaisedAt <= last).Select(item => item.Id);
+        int updated = await database.Set<AlarmEvent>()
+            .Where(item => item.AcknowledgedAt == null && waiting.Contains(item.Id))
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(item => item.AcknowledgedAt, timestamp)
+                .SetProperty(item => item.AcknowledgedBy, username), cancellationToken);
+        if (updated > 0)
+        {
+            await updates.AlarmsAcknowledgedAsync();
+        }
+
+        return updated;
     }
 
     /// <summary>
