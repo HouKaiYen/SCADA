@@ -5,11 +5,12 @@ using Scada.Server.Modules.Accounts;
 
 namespace Scada.Server.Modules.Energy.Usage;
 
-/// <summary>水電表與虛擬電表的歷史與用量查詢。</summary>
+/// <summary>水電表與虛擬電表的歷史與用量查詢，以及個人的比較對象。</summary>
 [Controller]
 [Authorize]
 [Route("api")]
-internal sealed class MeterReadingController(MeterHistoryService history, MeterUsageService usage, RoleAccess access)
+internal sealed class MeterReadingController(MeterHistoryService history, MeterUsageService usage,
+    MeterComparisonService comparisons, RoleAccess access)
     : EnergyViewController(access)
 {
     [HttpGet("meters/{id:guid}/history")]
@@ -59,5 +60,21 @@ internal sealed class MeterReadingController(MeterHistoryService history, MeterU
         [FromQuery] Guid? meterId, CancellationToken token)
     {
         return ViewAsync(() => usage.BillingAsync(kind, month, meterId, token).ToHttpAsync(), token);
+    }
+
+    /// <summary>目前登入帳號自己的比較對象與總表；屬個人偏好，不開放訪客、不記稽核。</summary>
+    [HttpGet("meter-comparisons/{kind}")]
+    [Tags("MeterComparison")]
+    [AllowViewing]
+    public Task<IResult> GetComparisonAsync([FromRoute] string kind, CancellationToken token)
+    {
+        return ViewAsync(() => comparisons.GetAsync(User.Identity!.Name!, kind, token).ToHttpAsync(), token);
+    }
+
+    [HttpPut("meter-comparisons/{kind}")]
+    [Tags("MeterComparison")]
+    public Task<IResult> SaveComparisonAsync([FromRoute] string kind, [FromBody] MeterComparisonValue input, CancellationToken token)
+    {
+        return ViewAsync(() => comparisons.SaveAsync(User.Identity!.Name!, kind, input, token).ToHttpAsync(), token);
     }
 }

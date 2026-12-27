@@ -10,8 +10,8 @@ namespace Scada.Server.Modules.Energy.DemandShedding;
 [Controller]
 [Route("api/energy/demand-shedding")]
 [Authorize]
-internal sealed class DemandSheddingController(DemandSheddingSettingsService settings,
-    DemandSettingsReader reader, DemandSheddingState state, ILoadSwitches switches, RoleAccess access) : ControllerBase
+internal sealed class DemandSheddingController(DemandSheddingService shedding,
+    DemandSettingsReader reader, ILoadSwitches switches, RoleAccess access) : ControllerBase
 {
     [HttpGet("settings")]
     public async Task<IResult> GetSettingsAsync(CancellationToken token)
@@ -24,7 +24,7 @@ internal sealed class DemandSheddingController(DemandSheddingSettingsService set
     [AuditedOperation("energy.demand-shedding-settings")]
     public Task<IResult> SaveSettingsAsync([FromBody] DemandSettingsInput input, CancellationToken token)
     {
-        return settings.SaveAsync(input, token).ToHttpAsync();
+        return shedding.SaveAsync(input, token).ToHttpAsync();
     }
 
     /// <summary>啟用或停用；依角色的「開關需量卸載連動」授權，不需要工程權限。</summary>
@@ -39,7 +39,7 @@ internal sealed class DemandSheddingController(DemandSheddingSettingsService set
         }
 
         return await access.CanSwitchAsync(User, RoleActions.LoadSheddingSwitch, token)
-            ? await settings.SwitchAsync(input, token).ToHttpAsync()
+            ? await shedding.SwitchAsync(input, token).ToHttpAsync()
             : Results.StatusCode(StatusCodes.Status403Forbidden);
     }
 
@@ -54,6 +54,6 @@ internal sealed class DemandSheddingController(DemandSheddingSettingsService set
     [HttpGet("state")]
     public async Task<IResult> GetStateAsync(CancellationToken token)
     {
-        return Results.Ok(await state.ReadAsync(token));
+        return Results.Ok(await shedding.ReadStateAsync(token));
     }
 }
