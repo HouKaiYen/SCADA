@@ -30,6 +30,9 @@ internal sealed partial class TemporaryDatabase : IAsyncDisposable
     /// <summary>由 <see cref="AddTo"/> 註冊的資料庫連線讀寫過的資料表。</summary>
     public IReadOnlyCollection<string> TouchedTables => [.. recorder.Tables.Keys.Order()];
 
+    /// <summary>由 <see cref="AddTo"/> 註冊的資料庫連線執行過的指令數。</summary>
+    public int Commands => recorder.Commands;
+
     /// <summary>設為 true 時，由 <see cref="AddTo"/> 註冊的資料庫連線一律失敗。</summary>
     public bool Unavailable
     {
@@ -56,7 +59,11 @@ internal sealed partial class TemporaryDatabase : IAsyncDisposable
     public void AddTo(IServiceCollection services) =>
         services.AddDbContext<ScadaDbContext>(options => options.UseNpgsql(connection).AddInterceptors(recorder));
 
-    public void ForgetTouchedTables() => recorder.Tables.Clear();
+    public void ForgetTouchedTables()
+    {
+        recorder.Tables.Clear();
+        recorder.Commands = 0;
+    }
 
     public async ValueTask DisposeAsync()
     {
@@ -81,6 +88,8 @@ internal sealed partial class TemporaryDatabase : IAsyncDisposable
 
         public volatile bool Unavailable;
 
+        public volatile int Commands;
+
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command,
             CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
         {
@@ -102,6 +111,7 @@ internal sealed partial class TemporaryDatabase : IAsyncDisposable
                 throw new InvalidOperationException("模擬資料庫中斷。");
             }
 
+            Interlocked.Increment(ref Commands);
             foreach (Match table in TableName().Matches(command.CommandText))
             {
                 Tables[table.Groups[1].Value] = true;
