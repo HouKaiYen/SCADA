@@ -360,17 +360,20 @@ internal sealed partial class SamplingWorker(
 
     private List<AddressRead> ReadBacnet(SamplingPlan.BacnetTarget[] targets, CancellationToken cancellationToken)
     {
+        IReadOnlyList<BacnetRead> reads = bacnet.TryRead(targets[0].Device, [.. targets.Select(target => target.Point)],
+            cancellationToken);
+        DateTime readAt = clock.GetUtcNow().UtcDateTime;
         List<AddressRead> results = new(targets.Length);
-        foreach (SamplingPlan.BacnetTarget target in targets)
+        foreach ((SamplingPlan.BacnetTarget target, BacnetRead read) in targets.Zip(reads))
         {
-            BacnetRead read = bacnet.TryRead(target.Device, target.Point, cancellationToken);
             if (read.Error is { } error)
             {
                 LogBacnetReadFailed(logger, error, target.Point.PointId);
             }
-            results.Add(new AddressRead(
-                target.Point.PointId, target.Settings, read.Value, read.Failure, clock.GetUtcNow().UtcDateTime));
+
+            results.Add(new AddressRead(target.Point.PointId, target.Settings, read.Value, read.Failure, readAt));
         }
+
         return results;
     }
 

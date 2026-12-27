@@ -107,7 +107,7 @@ public sealed class EquipmentInterlockPostgresTests
         IServiceScopeFactory scopes = provider.GetRequiredService<IServiceScopeFactory>();
         ILoggerFactory logs = provider.GetRequiredService<ILoggerFactory>();
         using ModbusDriver modbus = new();
-        using EquipmentControlService control = new(scopes, configuration, driver, modbus, new BacnetDriver(), TimeProvider.System,
+        using EquipmentControlService control = new(scopes, configuration, driver, modbus, new BacnetDriver(TimeProvider.System), TimeProvider.System,
             new TestRunPermit(), logs.CreateLogger<EquipmentControlService>());
         using EquipmentInterlockWorker worker = new(scopes, control, configuration, TimeProvider.System,
             new TestRunPermit(), progress, readings, logs.CreateLogger<EquipmentInterlockWorker>());

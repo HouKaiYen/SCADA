@@ -2,6 +2,7 @@ import { createSocket } from 'node:dgram';
 import { once } from 'node:events';
 
 const readProperty = 12;
+const readPropertyMultiple = 14;
 const writeProperty = 15;
 const presentValue = 85;
 
@@ -37,12 +38,52 @@ export async function startBacnetSlave(values) {
   const writes = [];
   const failures = new Map();
   const own = { ...values };
+  const send = (target, body) => {
+    const header = Buffer.from([0x81, 0x0a, 0, 0]);
+    header.writeUInt16BE(body.length + 6, 2);
+    socket.send(
+      Buffer.concat([header, Buffer.from([0x01, 0x00]), body]),
+      target.port,
+      target.address,
+    );
+  };
+  /** 合併讀取：每個物件只讀 present-value；其中有不回應的物件時整筆不回應。 */
+  const readMultiple = (apdu) => {
+    const parts = [Buffer.from([0x30, apdu[2], readPropertyMultiple])];
+    // 每個物件 9 位元組：物件編號 5、開啟標籤、屬性 2、關閉標籤
+    for (let at = 4; at < apdu.length; at += 9) {
+      const object = apdu.readUInt32BE(at + 1);
+      const type = object >>> 22;
+      const key = `${type}:${object & 0x3fffff}`;
+      const failure = failures.get(key);
+      if (failure === 'silent' || (!failure && values[key] === undefined))
+        return null;
+      parts.push(
+        apdu.subarray(at, at + 5),
+        Buffer.from([0x1e, 0x29, presentValue]),
+        failure === 'error'
+          ? Buffer.from([0x5e, 0x91, 0x02, 0x91, 0x20, 0x5f])
+          : Buffer.concat([
+              Buffer.from([0x4e]),
+              encode(type, values[key]),
+              Buffer.from([0x4f]),
+            ]),
+        Buffer.from([0x1f]),
+      );
+    }
+    return Buffer.concat(parts);
+  };
   socket.on('message', (message, sender) => {
     // BVLC 4 位元組、NPDU 2 位元組，其後為確認式請求
     const apdu = message.subarray(6);
     if (message[0] !== 0x81 || apdu[0] >> 4 !== 0) return;
     const service = apdu[3];
     requests.push(service);
+    if (service === readPropertyMultiple) {
+      const body = readMultiple(apdu);
+      if (body) send(sender, body);
+      return;
+    }
     if (
       (service !== readProperty && service !== writeProperty) ||
       apdu[4] !== 0x0c ||
@@ -52,15 +93,7 @@ export async function startBacnetSlave(values) {
     const object = apdu.readUInt32BE(5);
     const type = object >>> 22;
     const key = `${type}:${object & 0x3fffff}`;
-    const reply = (body) => {
-      const header = Buffer.from([0x81, 0x0a, 0, 0]);
-      header.writeUInt16BE(body.length + 6, 2);
-      socket.send(
-        Buffer.concat([header, Buffer.from([0x01, 0x00]), body]),
-        sender.port,
-        sender.address,
-      );
-    };
+    const reply = (body) => send(sender, body);
     if (service === writeProperty) {
       // 內容為開啟標籤 3、值、關閉標籤 3，最後是內容標籤 4 的優先權
       const end = apdu.lastIndexOf(0x3f);

@@ -197,7 +197,7 @@ public sealed class SamplingWorkerPostgresTests
         public async Task RoundAsync(double value)
         {
             reader.Value = value;
-            worker ??= new SamplingWorker(Scopes, reader, modbus, new BacnetDriver(), clock, new NoRealtimeUpdates(), Progress, Current,
+            worker ??= new SamplingWorker(Scopes, reader, modbus, new BacnetDriver(TimeProvider.System), clock, new NoRealtimeUpdates(), Progress, Current,
                 new CommunicationHealth(), new RawReadingCache(), Permit, NullLogger<SamplingWorker>.Instance);
             clock.Advance(TimeSpan.FromSeconds(1));
             await worker.RunRoundAsync(default);

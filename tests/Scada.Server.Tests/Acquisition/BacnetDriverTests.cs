@@ -35,16 +35,16 @@ public sealed class BacnetDriverTests
         };
         simulator.Start();
 
-        BacnetDriver driver = new();
+        BacnetDriver driver = new(TimeProvider.System);
         BacnetDevice device = new(Guid.NewGuid(), IPAddress.Loopback, port);
         BacnetPoint point = new(Guid.NewGuid(), (int)BacnetObjectTypes.OBJECT_ANALOG_VALUE, 1,
             (int)BacnetPropertyIds.PROP_PRESENT_VALUE);
-        Assert.Equal(21.5, driver.Read(device, point, default));
+        Assert.Equal(21.5, driver.TryRead(device, [point], default)[0].Value);
         driver.Write(device, point, new BacnetValue(32.5f), 8, default);
-        Assert.Equal(32.5, driver.Read(device, point, default));
+        Assert.Equal(32.5, driver.TryRead(device, [point], default)[0].Value);
 
         BacnetPoint silent = point with { ObjectInstance = 2 };
-        Assert.Throws<TimeoutException>(() => driver.Read(device, silent, default));
+        Assert.IsType<TimeoutException>(driver.TryRead(device, [silent], default)[0].Error);
         Assert.Throws<TimeoutException>(() => driver.Write(device, silent, new BacnetValue(0f), 8, default));
     }
 }

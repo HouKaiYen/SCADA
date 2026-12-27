@@ -13,9 +13,6 @@ namespace Scada.Server.Modules.Acquisition.Bacnet;
 internal sealed class BacnetReadingsService(
     ScadaDbContext database, BacnetDriver bacnet, RawReadingCache cache, TimeProvider clock) : IModuleReadings
 {
-    /// <summary>連續幾個物件沒有回應就視為設備沒有回應，其餘不再逐一等待逾時。</summary>
-    internal const int MaxSilent = 2;
-
     internal sealed record Reading(
         string Ref, Guid AddressId,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTime? ReadAt,
@@ -80,20 +77,12 @@ internal sealed class BacnetReadingsService(
     private void Diagnose(
         BacnetDevice device, List<BacnetPoint> toRead, Dictionary<Guid, Reading> results, CancellationToken token)
     {
-        int silent = 0;
-        ReadingFault? fault = null;
-        foreach (BacnetPoint item in toRead)
+        IReadOnlyList<BacnetRead> reads = bacnet.TryRead(device, toRead, token);
+        DateTime readAt = clock.GetUtcNow().UtcDateTime;
+        foreach ((BacnetPoint item, BacnetRead read) in toRead.Zip(reads))
         {
-            double? value = null;
-            if (silent < MaxSilent)
-            {
-                BacnetRead read = bacnet.TryRead(device, item, token);
-                value = read.Value;
-                fault = read.Failure is { } failure ? ReadingFault.From(failure) : null;
-                silent = fault is { Kind: ReadingFault.Timeout or ReadingFault.Offline } ? silent + 1 : 0;
-            }
-
-            results[item.PointId] = Create(item, clock.GetUtcNow().UtcDateTime, value, fault);
+            results[item.PointId] = Create(item, readAt, read.Value,
+                read.Failure is { } failure ? ReadingFault.From(failure) : null);
         }
     }
 
