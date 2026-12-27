@@ -272,3 +272,35 @@ export function problemsOf(
   });
   return [...new Set(problems)];
 }
+
+/** 可卸載的設備：有可控制（寫入）點位的設備，不含電表本身。 */
+export const controllableEquipment = <
+  T extends { readonly id: string; readonly meter?: unknown },
+>(
+  equipment: readonly T[],
+  points: readonly {
+    readonly equipmentId: string;
+    readonly writable?: boolean;
+  }[],
+): T[] =>
+  equipment.filter(
+    ({ id, meter }) =>
+      !meter &&
+      points.some(
+        ({ equipmentId, writable }) => equipmentId === id && writable,
+      ),
+  );
+
+/** 是否需要儲存；第一次設定時帶入的建議值也還沒儲存。 */
+export const needsSaving = (
+  server: Pick<DemandSettings, 'revision' | 'needsReview'>,
+  draft: LoadShedding,
+  saved: LoadShedding,
+) =>
+  server.revision === 0 ||
+  server.needsReview ||
+  JSON.stringify(draft) !== JSON.stringify(saved);
+
+/** 目前儲存的設定比選擇的階段數多時，將被移除的階段與設備。 */
+export const droppedStages = (saved: LoadShedding, next: StageCount) =>
+  saved.stageCount > next ? removedStages(saved, next) : [];

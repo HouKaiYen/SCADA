@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   assignEquipment,
   chooseSwitch,
+  controllableEquipment,
   defaultLoadShedding,
+  droppedStages,
+  needsSaving,
   problemsOf,
   removedStages,
   setStageCount,
@@ -151,5 +154,36 @@ describe('改為兩階段', () => {
     ]);
     expect(removedStages(config, 3)).toEqual([]);
     expect(setStageCount(config, 2).stages[2].equipmentIds).toEqual(['e3']);
+  });
+});
+
+describe('編輯畫面的規則', () => {
+  it('可卸載的設備要有可控制點位，且不是電表', () => {
+    const equipment = [{ id: 'e1' }, { id: 'e2' }, { id: 'm1', meter: {} }];
+    const points = [
+      { equipmentId: 'e1', writable: true },
+      { equipmentId: 'e2', writable: false },
+      { equipmentId: 'm1', writable: true },
+    ];
+    expect(controllableEquipment(equipment, points)).toEqual([{ id: 'e1' }]);
+  });
+
+  it('有改過、尚未儲存過或需要重新確認時要儲存', () => {
+    const saved = ready();
+    const server = { revision: 1, needsReview: false };
+    expect(needsSaving(server, saved, saved)).toBe(false);
+    expect(needsSaving({ ...server, revision: 0 }, saved, saved)).toBe(true);
+    expect(needsSaving({ ...server, needsReview: true }, saved, saved)).toBe(
+      true,
+    );
+    expect(needsSaving(server, setStageCount(saved, 2), saved)).toBe(true);
+  });
+
+  it('只有減少階段數才列出將被移除的階段', () => {
+    const saved = ready();
+    expect(droppedStages(saved, 2)).toEqual([
+      { number: 3, equipmentIds: ['e3'] },
+    ]);
+    expect(droppedStages(saved, 3)).toEqual([]);
   });
 });

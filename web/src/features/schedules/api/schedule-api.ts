@@ -2,8 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 import {
   allMessages,
   api,
-  ConflictError,
-  NotFoundError,
+  isStale,
   onIdentityReset,
   send,
   ValidationError,
@@ -202,10 +201,6 @@ export const deleteSchedule = (
       params: at(id, revision),
     }),
   );
-
-/** 畫面上的排程已經過期：他人改過（409）或刪除（404）。 */
-export const isStale = (error: unknown) =>
-  error instanceof ConflictError || error instanceof NotFoundError;
 
 /** 寫入失敗的說明，顯示在表單旁。 */
 export function scheduleFailure(error: unknown) {

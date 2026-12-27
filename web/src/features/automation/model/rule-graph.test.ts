@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   connect,
   connectProblem,
+  defaultInputPort,
+  disconnect,
+  disconnectPort,
   fromForm,
   toForm,
   validate,
@@ -287,5 +290,38 @@ describe('自動排列', () => {
         .filter(({ config }) => config.kind === 'action')
         .every(({ x }) => x === right),
     ).toBe(true);
+  });
+});
+
+describe('接點與拔線', () => {
+  const compare = (op: 'gt' | 'between'): RuleGraph => ({
+    nodes: [
+      {
+        id: 'c',
+        config: { kind: 'compare', op } as RuleGraph['nodes'][number]['config'],
+        x: 0,
+        y: 0,
+      },
+    ],
+    edges: [{ from: 'p', to: 'c', toPort: 'a' }],
+  });
+
+  it('比較節點 a 已接時預設接 b，區間比較仍接 a', () => {
+    expect(defaultInputPort(compare('gt'), 'c')).toBe('b');
+    expect(defaultInputPort({ ...compare('gt'), edges: [] }, 'c')).toBe('a');
+    expect(defaultInputPort(compare('between'), 'c')).toBe('a');
+  });
+
+  it('拔線只移除指定的接點或節點間的線', () => {
+    const graph: RuleGraph = {
+      nodes: [],
+      edges: [
+        { from: 'p', to: 'c' },
+        { from: 'q', to: 'c', toPort: 'b' },
+      ],
+    };
+    expect(disconnectPort(graph, 'c', 'a').edges).toEqual([graph.edges[1]]);
+    expect(disconnect(graph, 'q', 'c').edges).toEqual([graph.edges[0]]);
+    expect(graph.edges).toHaveLength(2);
   });
 });

@@ -2,8 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 import {
   allMessages,
   api,
-  ConflictError,
-  NotFoundError,
+  isStale,
   onIdentityReset,
   send,
   ValidationError,
@@ -202,10 +201,6 @@ export async function previewRule(
   );
   return body as PreviewResult;
 }
-
-/** 畫面上的規則已經過期：他人改過（409，含震盪保護自動停用）或刪除（404）。 */
-export const isStale = (error: unknown) =>
-  error instanceof ConflictError || error instanceof NotFoundError;
 
 /** 發布檢查的問題；nodeId 指出是哪個節點。 */
 export function publishProblems(error: unknown): GraphProblem[] {

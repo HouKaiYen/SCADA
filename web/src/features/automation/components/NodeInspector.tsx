@@ -4,6 +4,8 @@ import { type ControlTargetCatalog } from '@/features/control-targets';
 import {
   connect,
   connectProblem,
+  disconnect,
+  disconnectPort,
   inputAt,
   inputType,
   inputsOf,
@@ -68,12 +70,7 @@ export function NodeInspector({
     onChange(
       from
         ? connect(graph, from, node.id, port)
-        : {
-            ...graph,
-            edges: graph.edges.filter(
-              (edge) => !(edge.to === node.id && (edge.toPort ?? 'a') === port),
-            ),
-          },
+        : disconnectPort(graph, node.id, port),
     );
 
   return (
@@ -205,15 +202,7 @@ export function NodeInspector({
                   <button
                     type="button"
                     className="link-button"
-                    onClick={() =>
-                      onChange({
-                        ...graph,
-                        edges: graph.edges.filter(
-                          (edge) =>
-                            !(edge.from === from && edge.to === node.id),
-                        ),
-                      })
-                    }
+                    onClick={() => onChange(disconnect(graph, from, node.id))}
                   >
                     斷開
                   </button>

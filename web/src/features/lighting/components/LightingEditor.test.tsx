@@ -120,8 +120,18 @@ it('儲存被他人更新擋下時顯示原因', async () => {
   fireEvent.click(button('儲存'));
 
   expect((await screen.findByRole('alert')).textContent).toBe(
-    '這個頁面已被其他人更新，請重新整理頁面讀取後再修改。',
+    '這個頁面已被其他人更新，請重新讀取後再修改。',
   );
+});
+
+it('版面引用的項目已刪除時顯示伺服器訊息', async () => {
+  const message = '有設備或點位已不存在，請重新讀取圖控版面。';
+  store.save.mockRejectedValue(new ConflictError('missingReference', message));
+  open();
+  fireEvent.click(screen.getAllByRole('button', { name: '＋ 區域' })[0]);
+  fireEvent.click(button('儲存'));
+
+  expect((await screen.findByRole('alert')).textContent).toBe(message);
 });
 
 it('收合開關會取消選取，從圖面選取時展開', () => {

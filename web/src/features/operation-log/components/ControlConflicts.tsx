@@ -1,12 +1,13 @@
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { ExportButton, exportSheet } from '@/features/record-export';
-import { pauseWhenPaged, showLatestPage } from '@/shared/api';
-import { LoadError, LoadingBlock, PausedUpdates } from '@/shared/ui';
+import {
+  ListedCount,
+  LoadEarlierButton,
+  LoadError,
+  LoadingBlock,
+  PausedUpdates,
+} from '@/shared/ui';
+import { useRecordPages } from '../hooks/use-record-pages';
 import { loadAllConflicts, loadConflicts } from '../api/conflict-source';
 import {
   conflictReason,
@@ -36,19 +37,10 @@ const timeText = (iso: string) =>
 export function ControlConflicts() {
   const id = useId();
   const [filter, setFilter] = useState(defaults);
-  const client = useQueryClient();
-  const queryKey = ['control-conflicts', filter];
-  const list = useInfiniteQuery({
-    queryKey,
-    queryFn: ({ pageParam }) => loadConflicts(filter, pageParam),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (page) => page.next ?? undefined,
-    placeholderData: keepPreviousData,
-    ...pauseWhenPaged(15_000),
-  });
-  const paused = (list.data?.pages.length ?? 0) > 1;
-  const shown = list.data?.pages.flatMap(({ items }) => items) ?? [];
-
+  const { list, shown, paused, resume } = useRecordPages(
+    ['control-conflicts', filter],
+    (before) => loadConflicts(filter, before),
+  );
   return (
     <div className="operation-log">
       <p className="hint">
@@ -102,16 +94,13 @@ export function ControlConflicts() {
         )
       ) : (
         <>
-          <p className="operation-log__count" aria-live="polite">
-            {list.hasNextPage
-              ? `已列出 ${shown.length} 筆，還有更早的紀錄`
-              : `共 ${shown.length} 筆`}
-            {paused && (
-              <PausedUpdates
-                onResume={() => void showLatestPage(client, queryKey)}
-              />
-            )}
-          </p>
+          <ListedCount
+            className="operation-log__count"
+            count={shown.length}
+            hasMore={list.hasNextPage}
+          >
+            {paused && <PausedUpdates onResume={resume} />}
+          </ListedCount>
           <div className="list-scroll">
             <table className="operation-log__table">
               <thead>
@@ -140,15 +129,7 @@ export function ControlConflicts() {
               </tbody>
             </table>
           </div>
-          {list.hasNextPage && (
-            <button
-              type="button"
-              disabled={list.isFetchingNextPage}
-              onClick={() => void list.fetchNextPage()}
-            >
-              {list.isFetchingNextPage ? '讀取中…' : '載入更早的紀錄'}
-            </button>
-          )}
+          <LoadEarlierButton list={list} busyLabel="讀取中…" />
         </>
       )}
     </div>

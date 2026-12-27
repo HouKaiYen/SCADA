@@ -8,17 +8,14 @@ import { billingUsageQuery, type BillingUsage } from '../api/analysis';
 import { demandSettingsQuery } from '../api/demand-shedding';
 import { useTariff } from '../hooks/use-tariff';
 import { units, type Subject } from '../model/energy-analysis';
+import { comparedDays, costGap, monthCost } from '../model/month-cost';
 import { monthlyCharge, planLabel, shownPlans } from '../model/monthly-charge';
 import {
   change,
-  dayStart,
   dayText,
-  fullDays,
   monthName,
-  monthSegment,
   shiftMonth,
 } from '../model/range-comparison';
-import { usesOf } from '../model/tariffs';
 import { AnalysisSplit } from './AnalysisSplit';
 import { ChangeText } from './ChangeText';
 import { money } from './TariffParts';
@@ -70,30 +67,23 @@ export function MonthCost({
   const options = shownPlans(kind, tariff.settings.shownPlanIds);
   const planId = chosen ?? options[0]!.id;
   // 其中一個月還沒過完時，兩邊只算相同的天數
-  const partial = month === thisMonth || other === thisMonth;
-  const days = partial ? fullDays(today) : undefined;
+  const days = comparedDays(month, other, today);
 
   /** 沒有保存用量的月份無法計算。 */
-  const costOf = (value: string, usage: BillingUsage) => {
-    const end = dayStart(monthSegment(value, days).to).getTime() + 86_400_000;
-    const hours = usage.hours.filter(({ at }) => Date.parse(at) < end);
-    if (hours.every((hour) => hour.usage === null)) return undefined;
-    const uses = usesOf(hours);
-    const until = Math.min(end - 1000, now);
-    const total = monthlyCharge(
-      kind,
-      planId,
-      tariff.versionsOf(planId),
-      uses,
-      {
-        contractKw: demand.data?.contractKw,
-        caliber: tariff.settings.caliber,
-      },
-      until,
+  const costOf = (value: string, usage: BillingUsage) =>
+    monthCost(value, days, usage.hours, now, (uses, until) =>
+      monthlyCharge(
+        kind,
+        planId,
+        tariff.versionsOf(planId),
+        uses,
+        {
+          contractKw: demand.data?.contractKw,
+          caliber: tariff.settings.caliber,
+        },
+        until,
+      ),
     );
-    const amount = uses.reduce((sum, { kwh }) => sum + kwh, 0);
-    return { amount, total, average: amount ? total / amount : 0 };
-  };
   const [first, second] = usages;
   const failed = usages.find((query) => query.isError);
   const current = first!.data && costOf(month, first!.data);
@@ -205,9 +195,8 @@ export function MonthCost({
                 ).map(([label, key, text]) => {
                   const cell = (cost: typeof current) =>
                     cost ? text(cost[key]) : '無資料';
-                  const raw = current && base ? current[key] - base[key] : 0;
-                  // 不到最小顯示單位的差距視為 0，避免出現 -0.00
-                  const diff = Math.abs(raw) < 0.005 ? 0 : raw;
+                  const diff =
+                    current && base ? costGap(current[key], base[key]) : 0;
                   return (
                     <tr key={key}>
                       <td>{label}</td>
@@ -241,7 +230,7 @@ export function MonthCost({
               ；費率用當月的版本
               {kind === 'electric' && '，契約容量用目前的設定'}。
             </p>
-            {partial && (
+            {days !== undefined && (
               <p className="analysis__warn">
                 本月還沒過完，兩個月的用量都只算 1 日到 {days}{' '}
                 日；基本費以整月計。

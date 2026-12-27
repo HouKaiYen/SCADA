@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { grantsQuery, sessionQuery } from '@/features/auth';
+import { grantsQuery, hasSwitch, sessionQuery } from '@/features/auth';
 import { useServerEquipment } from '@/features/equipment';
 import { LoadError, LoadingBlock } from '@/shared/ui';
 import { automationSwitchQuery, rulesQuery } from '../api/rule-api';
@@ -39,9 +39,7 @@ export function AutomationRules({
   const session = useQuery(sessionQuery).data;
   const grants = useQuery(grantsQuery).data;
   // 工程人員與有「開關連動」權的帳號（含連動總開關）
-  const canToggle =
-    !!grants &&
-    (grants.fullAccess || !!grants.switches?.includes('automationSwitch'));
+  const canToggle = hasSwitch(grants, 'automationSwitch');
   const fromServer = useServerEquipment(session);
   const catalog = useControlCatalog(!!session && fromServer);
   const [selected, setSelected] = useState(initialRuleId);

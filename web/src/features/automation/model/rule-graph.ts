@@ -200,6 +200,39 @@ export function connect(
   return { ...graph, edges: [...kept, { from, to }] };
 }
 
+/** 放到節點上沒有指定接點時接哪一個：比較節點 a 已接、b 空著且不是區間比較時接 b，其餘接 a。 */
+export function defaultInputPort(graph: RuleGraph, to: string): InputPort {
+  const target = nodeById(graph, to);
+  return target?.config.kind === 'compare' &&
+    inputAt(graph, to, 'a') &&
+    !inputAt(graph, to, 'b') &&
+    target.config.op !== 'between'
+    ? 'b'
+    : 'a';
+}
+
+/** 拔掉某個輸入接點的線。 */
+export const disconnectPort = (
+  graph: RuleGraph,
+  to: string,
+  port: InputPort,
+): RuleGraph => ({
+  ...graph,
+  edges: graph.edges.filter(
+    (edge) => !(edge.to === to && (edge.toPort ?? 'a') === port),
+  ),
+});
+
+/** 拔掉兩個節點之間的線。 */
+export const disconnect = (
+  graph: RuleGraph,
+  from: string,
+  to: string,
+): RuleGraph => ({
+  ...graph,
+  edges: graph.edges.filter((edge) => !(edge.from === from && edge.to === to)),
+});
+
 export function removeNode(graph: RuleGraph, id: string): RuleGraph {
   return {
     nodes: graph.nodes.filter((node) => node.id !== id),

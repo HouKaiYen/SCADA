@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { shortDateTime } from '@/shared/lib';
 import { loadOperations } from '../api/operation-source';
 import { actionText } from '../model/operation-log';
 
@@ -8,15 +9,6 @@ const switchActions = [
   'control.interlock-pause-all',
   'control.interlock-resume-all',
 ];
-
-const timeText = (iso: string) =>
-  new Date(iso).toLocaleString('zh-TW', {
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
 
 /** 最近的連動開關紀錄，取自伺服器的操作紀錄。 */
 export function SwitchHistory() {
@@ -38,7 +30,7 @@ export function SwitchHistory() {
         <ol>
           {records.map((record) => (
             <li key={record.id}>
-              <time>{timeText(record.at)}</time>
+              <time>{shortDateTime(record.at)}</time>
               <strong>{record.actor}</strong>
               {actionText(record)}
               <span>

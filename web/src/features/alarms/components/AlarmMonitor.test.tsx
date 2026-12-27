@@ -32,7 +32,8 @@ function fakeHub() {
     on: (event, handler) => void handlers.set(event, handler),
     off: (event) => void handlers.delete(event),
     onreconnecting: () => undefined,
-    onreconnected: () => undefined,
+    onreconnected: (handler) =>
+      void handlers.set('reconnected', () => handler()),
     onclose: () => undefined,
   };
   return {
@@ -367,6 +368,25 @@ it('仍有未確認的重大警報不在推送內容中時持續發聲，全部�
   emit('AlarmsAcknowledged');
   await vi.waitFor(() => expect(close).toHaveBeenCalled());
   expect(screen.queryByText('空調箱故障')).toBeNull();
+});
+
+it('重新連線後補齊錯過的警報，移除斷線期間已確認的通知', async () => {
+  const close = fakeSound();
+  const rows: ServedAlarm[] = [{ ...unacknowledged }];
+  serve(...rows);
+  const { connection, emit } = fakeHub();
+  await connection.start();
+  view(connection, <AlarmMonitor />);
+  await screen.findByText('空調箱故障');
+
+  rows[0].acknowledgedAt = 'now';
+  serve(rows[0], { ...unacknowledged, id: 'a2', alarmText: '冰水主機跳脫' });
+  emit('reconnected');
+
+  await screen.findByText('冰水主機跳脫');
+  expect(screen.queryByText('空調箱故障')).toBeNull();
+  // 仍有未確認的重大警報，聲音不中斷
+  expect(close).not.toHaveBeenCalled();
 });
 
 it('關閉通知後不再為該警報發聲', async () => {

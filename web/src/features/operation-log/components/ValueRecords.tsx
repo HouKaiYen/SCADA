@@ -1,21 +1,22 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { ExportButton, exportSheet } from '@/features/record-export';
-import { LoadError, LoadingBlock, SegmentedTabs } from '@/shared/ui';
-import { DateField } from '@/shared/date-fields';
 import {
-  loadAllValues,
-  loadValues,
-  recordedPointsQuery,
-} from '../api/value-source';
+  ListedCount,
+  LoadEarlierButton,
+  LoadError,
+  LoadingBlock,
+  SegmentedTabs,
+} from '@/shared/ui';
+import { useValues } from '../hooks/use-values';
+import { DateField } from '@/shared/date-fields';
+import { loadAllValues, recordedPointsQuery } from '../api/value-source';
 import { valueColumns } from '../model/value-columns';
 import {
-  olderThan,
   pickPoint,
   rangeProblem,
   recentDays,
   sampleText,
-  type DayRange,
   type PickedPoint,
   type RecordedPoint,
 } from '../model/value-records';
@@ -82,20 +83,6 @@ function ValueViews({ points }: { points: readonly RecordedPoint[] }) {
       <View points={points} picked={picked} onPick={setPicked} />
     </div>
   );
-}
-
-/** 一段日期內保存的數值；可接續載入更早的。 */
-function useValues(point: RecordedPoint, range: DayRange, enabled: boolean) {
-  return useInfiniteQuery({
-    queryKey: ['point-values', point.id, range],
-    queryFn: ({ pageParam }) => loadValues(point.id, range, pageParam),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (page) => olderThan(page, range),
-    enabled,
-    // 換日期時保留舊內容；換點位時不可把別的點位的數值掛在新點位下
-    placeholderData: (previous, query) =>
-      query?.queryKey[1] === point.id ? previous : undefined,
-  });
 }
 
 function ValueSearch({ points, picked, onPick }: PointFieldsProps) {
@@ -172,12 +159,13 @@ function ValueTable({
 
   return (
     <>
-      <p className="operation-log__count" aria-live="polite">
-        {list.hasNextPage
-          ? `已列出 ${shown.length} 筆，還有更早的紀錄`
-          : `共 ${shown.length} 筆`}
+      <ListedCount
+        className="operation-log__count"
+        count={shown.length}
+        hasMore={list.hasNextPage}
+      >
         {!point.recording && '　這個數值已停止記錄，只能查到先前保存的資料。'}
-      </p>
+      </ListedCount>
       <div className="list-scroll">
         <table className="operation-log__table">
           <thead>
@@ -207,15 +195,7 @@ function ValueTable({
           </tbody>
         </table>
       </div>
-      {list.hasNextPage && (
-        <button
-          type="button"
-          disabled={list.isFetchingNextPage}
-          onClick={() => void list.fetchNextPage()}
-        >
-          {list.isFetchingNextPage ? '讀取中…' : '載入更早的紀錄'}
-        </button>
-      )}
+      <LoadEarlierButton list={list} busyLabel="讀取中…" />
     </>
   );
 }

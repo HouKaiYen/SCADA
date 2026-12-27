@@ -8,6 +8,7 @@ import {
   type LiveReadings,
   pointOnline,
 } from '@/features/equipment';
+import { nameOrUnnamed } from '@/shared/lib';
 
 /** 圖面座標，單位為原圖像素 */
 export type Position = { readonly x: number; readonly y: number };
@@ -266,7 +267,7 @@ export function lightingSwitches(
         statusOnly = false,
       ) => ({
         id: point.id,
-        name: point.pointName || '（未命名）',
+        name: nameOrUnnamed(point.pointName),
         equipmentId: equipment.id,
         equipment: equipment.name,
         on: isOn(status, live),
@@ -374,7 +375,7 @@ function lightingFunctions(
       return [
         {
           id: point.id,
-          name: point.pointName || '（未命名）',
+          name: nameOrUnnamed(point.pointName),
           equipmentId: equipment.id,
           equipment: equipment.name,
           kind: config.mode,

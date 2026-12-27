@@ -1,21 +1,17 @@
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { loadEquipmentData, siteInfo } from '@/features/equipment';
 import { ExportButton, exportSheet } from '@/features/record-export';
-import { pauseWhenPaged, showLatestPage } from '@/shared/api';
-import { LoadError, LoadingBlock, PausedUpdates } from '@/shared/ui';
-import { DateField } from '@/shared/date-fields';
-import { alarmsKey } from '../api/alarm-queries';
 import {
-  historyPageSize,
-  loadAlarmHistory,
-  loadAllAlarmHistory,
-} from '../api/alarm-source';
+  ListedCount,
+  LoadEarlierButton,
+  LoadError,
+  LoadingBlock,
+  PausedUpdates,
+} from '@/shared/ui';
+import { DateField } from '@/shared/date-fields';
+import { loadAllAlarmHistory } from '../api/alarm-source';
+import { useAlarmHistory } from '../hooks/use-alarm-history';
 import { alarmColumns } from '../model/alarm-columns';
 import type { AlarmHistoryFilter } from '../model/alarm-history';
 import { alarmLevels } from '../model/alarm-rows';
@@ -113,25 +109,7 @@ function HistoryFilters({
 /** 警報歷史：依時間、等級、子系統、設備與點位查詢，新的在前。 */
 export function AlarmHistory() {
   const [filter, setFilter] = useState<AlarmHistoryFilter>({});
-  const client = useQueryClient();
-  const queryKey = [...alarmsKey, 'history', filter];
-  const list = useInfiniteQuery({
-    queryKey,
-    queryFn: ({ pageParam }) => loadAlarmHistory(filter, pageParam),
-    initialPageParam: 0,
-    getNextPageParam: (page, pages) =>
-      page.length < historyPageSize
-        ? undefined
-        : pages.length * historyPageSize,
-    placeholderData: keepPreviousData,
-    ...pauseWhenPaged(),
-  });
-  // 翻頁以筆數計算位置，期間有新警報時下一頁開頭會與前一頁重疊
-  const alarms = list.data && [
-    ...new Map(list.data.pages.flat().map((item) => [item.id, item])).values(),
-  ];
-  const paused = (list.data?.pages.length ?? 0) > 1;
-
+  const { list, alarms, paused, resume } = useAlarmHistory(filter);
   return (
     <section className="panel" data-wide>
       <div className="alarm-section-heading">
@@ -145,32 +123,21 @@ export function AlarmHistory() {
       />
       {alarms ? (
         <>
-          <p className="alarm-history__count" aria-live="polite">
-            {alarms.length === 0
-              ? '沒有符合條件的警報。'
-              : list.hasNextPage
-                ? `已列出 ${alarms.length} 筆，還有更早的警報`
-                : `共 ${alarms.length} 筆`}
-            {paused && (
-              <PausedUpdates
-                onResume={() => void showLatestPage(client, queryKey)}
-              />
-            )}
-          </p>
+          <ListedCount
+            className="alarm-history__count"
+            count={alarms.length}
+            hasMore={list.hasNextPage}
+            noun="警報"
+            empty="沒有符合條件的警報。"
+          >
+            {paused && <PausedUpdates onResume={resume} />}
+          </ListedCount>
           <ul className="alarm-lines list-scroll" aria-label="警報紀錄">
             {alarms.map((item) => (
               <AlarmLine key={item.id} item={item} />
             ))}
           </ul>
-          {list.hasNextPage && (
-            <button
-              type="button"
-              disabled={list.isFetchingNextPage}
-              onClick={() => void list.fetchNextPage()}
-            >
-              載入更早的警報
-            </button>
-          )}
+          <LoadEarlierButton list={list} label="載入更早的警報" />
         </>
       ) : list.isError ? (
         <LoadError

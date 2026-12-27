@@ -1,10 +1,16 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useState } from 'react';
-import { canViewSubsystem, grantsQuery, sessionQuery } from '@/features/auth';
+import {
+  canViewSubsystem,
+  grantsQuery,
+  hasSwitch,
+  sessionQuery,
+} from '@/features/auth';
 import { saveFailure } from '@/shared/api';
 import { confirmAction, LoadError, LoadingBlock } from '@/shared/ui';
 import {
   demandSettingsQuery,
+  demandSheddingKey,
   demandStateInterval,
   demandStateQuery,
   switchDemandShedding,
@@ -86,10 +92,9 @@ function SwitchButton({ settings }: { settings: DemandSettings }) {
     mutationFn: () =>
       switchDemandShedding(settings.revision, !settings.enabled),
     onSettled: (_data, _error, _input, _result, { client }) =>
-      client.invalidateQueries({ queryKey: ['demand-shedding'] }),
+      client.invalidateQueries({ queryKey: demandSheddingKey }),
   });
-  if (!grants?.fullAccess && !grants?.switches?.includes('loadSheddingSwitch'))
-    return null;
+  if (!hasSwitch(grants, 'loadSheddingSwitch')) return null;
   const message = settings.enabled
     ? '停用後，已卸載的設備會維持停止，需由人員自行開啟。確定停用需量卸載？'
     : '啟用後，需量超過門檻時會自動停止各階段的設備。確定啟用需量卸載？';

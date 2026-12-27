@@ -1,3 +1,4 @@
+import { nameOrUnnamed } from '@/shared/lib';
 import type { ControlGroup } from '../model/virtual-button';
 
 /** 群組清單與新增。 */
@@ -39,7 +40,7 @@ export function GroupList({
                 aria-pressed={item.id === selectedId}
                 onClick={() => onSelect(item.id)}
               >
-                <span>{item.name || '（未命名）'}</span>
+                <span>{nameOrUnnamed(item.name)}</span>
                 <small>{item.members.length} 個點位</small>
               </button>
             </li>

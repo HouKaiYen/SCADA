@@ -3,6 +3,7 @@ import { useRef, useState, type PointerEvent } from 'react';
 import type { FloorPlanImage } from '@/shared/floor-plan';
 import { liveReadings, loadEquipmentData } from '@/features/equipment';
 import type { SitePage } from '@/features/site';
+import { saveFailure } from '@/features/graphics';
 import { useHistory } from '@/shared/lib';
 import { confirmAction, PageSave } from '@/shared/ui';
 import {
@@ -16,7 +17,6 @@ import {
 } from '../model/lighting';
 import { replaceLights } from '../model/light-selection';
 import { loadLights, saveLights } from '../api/lighting-store';
-import { saveFailure } from './light-save-failure';
 import { LightEditorPlan } from './LightEditorPlan';
 import { LightList } from './LightList';
 import { LightSettings } from './LightSettings';

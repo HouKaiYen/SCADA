@@ -102,6 +102,10 @@ function toFieldErrors(value: unknown): FieldErrors {
   );
 }
 
+/** 畫面上的項目已經過期：他人改過（409，含震盪保護自動停用）或刪除（404）。 */
+export const isStale = (error: unknown) =>
+  error instanceof ConflictError || error instanceof NotFoundError;
+
 /** 依狀態碼與 problem+json 內容轉成對應的錯誤。 */
 export function toApiError(status: number, body: unknown): ApiError {
   const problem = asProblem(body);

@@ -15,6 +15,7 @@ import {
   isAlarm,
   simValue,
 } from '@/features/equipment';
+import { nameOrUnnamed } from '@/shared/lib';
 import {
   defaultBoard,
   defaultBoardSubsystem,
@@ -112,7 +113,7 @@ export function resolveItem(
       kind: 'point',
       point,
       equipment,
-      name: `${equipment.name} ${point.pointName || '（未命名）'}`,
+      name: `${equipment.name} ${nameOrUnnamed(point.pointName)}`,
       detail: placeOf(equipment),
       alarms: rows.filter((row) => row.level && row.point.id === point.id),
     }

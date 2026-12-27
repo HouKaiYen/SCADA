@@ -1,43 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
 import { describe } from '../model/rule-catalog';
-import {
-  valueText,
-  type ControlTargetCatalog,
-} from '@/features/control-targets';
-import { previewRule, ruleFailure, type PreviewState } from '../api/rule-api';
-import {
-  isActionKind,
-  type NodeResult,
-  type RuleGraph,
-} from '../model/rule-graph';
-import { alarmKey, demoInputs, unavailable } from '../model/trial';
+import type { ControlTargetCatalog } from '@/features/control-targets';
+import { useRuleTrial } from '../hooks/use-rule-trial';
+import type { NodeResult, RuleGraph } from '../model/rule-graph';
+import { alarmKey, unavailable } from '../model/trial';
 
 type Unavailable = typeof unavailable;
-
-type LogEntry = { readonly time: string; readonly text: string };
-
-/** 試算要送給伺服器的輸入：每個輸入節點都帶指定值，不沿用現場讀值。 */
-function requestInputs(
-  graph: RuleGraph,
-  inputs: ReturnType<typeof demoInputs>,
-) {
-  const points: Record<string, number | null> = {};
-  const alarms: Record<string, boolean | null> = {};
-  const window: Record<string, boolean> = {};
-  for (const { id, config } of graph.nodes) {
-    if (config.kind === 'point' && config.pointId) {
-      const value = inputs.points[config.pointId] ?? 0;
-      points[config.pointId] = value === unavailable ? null : value;
-    } else if (config.kind === 'alarm' && config.id) {
-      const key = alarmKey(config.source, config.id);
-      alarms[key] = key in inputs.alarms ? (inputs.alarms[key] ?? null) : false;
-    } else if (config.kind === 'time') {
-      const mode = inputs.windows[id];
-      if (mode === 'on' || mode === 'off') window[id] = mode === 'on';
-    }
-  }
-  return { points, alarms, window };
-}
 
 /** 試算：手動指定輸入，每秒由伺服器重新判斷，列出會送出的動作；不送出任何控制。 */
 export function TrialSection({
@@ -51,77 +18,12 @@ export function TrialSection({
   graph: RuleGraph;
   onResults: (results: Readonly<Record<string, NodeResult>>) => void;
 }) {
-  const [inputs, setInputs] = useState(() => demoInputs(catalog, graph));
-  const [log, setLog] = useState<readonly LogEntry[]>([]);
-  const [failure, setFailure] = useState('');
-  const last = useRef<PreviewState | undefined>(undefined);
-
-  useEffect(() => {
-    let stopped = false;
-    let busy = false;
-    const tick = async () => {
-      if (busy) return;
-      busy = true;
-      try {
-        const previous = last.current;
-        const next = await previewRule(ruleId, {
-          definition: graph,
-          ...requestInputs(graph, inputs),
-          ...(previous && { previous }),
-        });
-        if (stopped) return;
-        setFailure('');
-        last.current = {
-          results: Object.fromEntries(
-            graph.nodes
-              .filter(({ config }) => isActionKind(config.kind))
-              .map(({ id }) => [id, next.results[id] ?? null])
-              .filter(([, value]) => typeof value !== 'number'),
-          ),
-          timers: next.timers,
-        };
-        onResults(
-          Object.fromEntries(
-            Object.entries(next.results).map(([id, value]) => [
-              id,
-              { value: value ?? undefined, remaining: next.remaining[id] },
-            ]),
-          ),
-        );
-        // 第一次只建立起始狀態，不算觸發
-        if (!previous) return;
-        if (next.dispatches.length + next.notices.length === 0) return;
-        const time = new Date().toLocaleTimeString('zh-TW', { hour12: false });
-        setLog((entries) =>
-          [
-            ...next.dispatches.map((item) => ({
-              time,
-              text: `${item.onTrue ? '成立' : '解除'}：${
-                catalog.point(item.pointId)?.label ?? item.pointId
-              }${item.arming ? ' 警報開關' : ''} → ${valueText(catalog, item.pointId, item.value, item.arming)}`,
-            })),
-            ...next.notices.map((item) => ({
-              time,
-              text: item.level
-                ? `${item.onTrue ? `產生${item.level}警報` : '警報恢復'}：${item.text}（由連動觸發）`
-                : `寫入操作紀錄：${item.text}（${item.onTrue ? '成立' : '解除'}，由連動觸發）`,
-            })),
-            ...entries,
-          ].slice(0, 20),
-        );
-      } catch (error) {
-        if (!stopped) setFailure(ruleFailure(error));
-      } finally {
-        busy = false;
-      }
-    };
-    void tick();
-    const timer = window.setInterval(() => void tick(), 1000);
-    return () => {
-      stopped = true;
-      window.clearInterval(timer);
-    };
-  }, [ruleId, catalog, graph, inputs, onResults]);
+  const { inputs, setInputs, log, failure } = useRuleTrial(
+    ruleId,
+    catalog,
+    graph,
+    onResults,
+  );
 
   const pointIds = [
     ...new Set(
