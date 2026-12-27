@@ -15,6 +15,8 @@ internal static class EquipmentModule
         services.AddScoped<EquipmentContentReader>();
         services.AddScoped<Alarms.Detection.IPointAlarmRules, PointAlarmRules>();
         services.AddScoped<EquipmentPlacementService>();
+        services.AddScoped<EquipmentReader>();
+        services.AddScoped<EquipmentValidator>();
         services.AddScoped<EquipmentService>();
         services.AddScoped<EquipmentPointReader>();
         services.AddScoped<EquipmentPointValidator>();

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Scada.Server.Database;
 
 namespace Scada.Server.Modules.Alarms;
 
@@ -14,14 +15,14 @@ internal sealed record AlarmSummary(int Total, int Unacknowledged, double? Avera
     IReadOnlyList<AlarmLevelTotal> Levels, IReadOnlyList<AlarmSubsystemTotal> Subsystems, IReadOnlyList<AlarmTotal> Top);
 
 /// <summary>一段期間內發生的警報統計，範圍與警報歷史相同。</summary>
-internal sealed partial class AlarmService
+internal sealed class AlarmSummaryReader(ScadaDbContext database, AlarmEntryReader reader)
 {
     private const int TopAlarms = 10;
 
     public async Task<AlarmSummary> SummaryAsync(DateTime from, DateTime to, string[]? visibleSubsystems,
         CancellationToken token)
     {
-        IQueryable<AlarmEntry> query = Visible(Entries(database), visibleSubsystems)
+        IQueryable<AlarmEntry> query = reader.Visible(AlarmEntryReader.Entries(database), visibleSubsystems)
             .Where(item => item.RaisedAt >= from && item.RaisedAt < to);
         var levels = await query.GroupBy(item => item.Rank)
             .Select(group => new
@@ -43,7 +44,7 @@ internal sealed partial class AlarmService
             .Select(group => new AlarmTotal(group.Key.Name, group.Key.EquipmentName, group.Count()))
             .ToListAsync(token);
         return new(levels.Sum(level => level.Count), levels.Sum(level => level.Unacknowledged), minutes,
-            [.. Filter.Levels.Select((level, rank) => new AlarmLevelTotal(level,
+            [.. AlarmService.Filter.Levels.Select((level, rank) => new AlarmLevelTotal(level,
                 levels.Find(row => row.Rank == rank)?.Count ?? 0))], subsystems, top);
     }
 }

@@ -13,13 +13,10 @@ using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.Equipment;
 
-/// <summary>設備的查詢、新增、修改與刪除。</summary>
+/// <summary>設備的新增、修改與刪除。</summary>
 internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointStore points,
-    EquipmentPlacementService placements, AlarmRuleRemoval removal)
+    EquipmentPlacementService placements, AlarmRuleRemoval removal, EquipmentValidator validator, EquipmentReader reader)
 {
-    private const int MaxNameLength = 160;
-    private const int MaxIconLength = 64;
-
     internal sealed record Create(Guid? Id, string? Name, string? SubsystemId, Guid? PageId, string? Icon = null,
         bool ShowBesidePlan = false, AlarmTarget? AlarmTarget = null,
         AlarmCameras? AlarmCameras = null);
@@ -32,27 +29,6 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AlarmTarget? AlarmTarget = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AlarmCameras? AlarmCameras = null);
 
-    /// <summary><paramref name="visible"/> 有值時只回這些子系統的設備；null 代表不受限。</summary>
-    public async Task<OperationResult> ListAsync(string? subsystem, Guid? page, string[]? visible, CancellationToken token)
-    {
-        IQueryable<EquipmentItem> query = database.Set<EquipmentItem>().AsNoTracking();
-        if (visible is not null)
-        {
-            query = query.Where(item => visible.Contains(item.SubsystemId));
-        }
-        if (subsystem is not null)
-        {
-            query = query.Where(item => item.SubsystemId == subsystem);
-        }
-        if (page is Guid pageId)
-        {
-            query = query.Where(item => item.PageId == pageId);
-        }
-
-        List<Summary> items = await Summaries(query.OrderBy(item => item.Name)).ToListAsync(token);
-        return OperationResult.Completed(await WithPlacementsAsync(items, token));
-    }
-
     public async Task<OperationResult> CreateAsync(Create input, CancellationToken token)
     {
         if (input.Id == Guid.Empty)
@@ -61,7 +37,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         }
 
         string name = input.Name?.Trim() ?? "";
-        ValidationFailure rejected = await ValidateAsync(name, input.SubsystemId, input.PageId, input.Icon, token);
+        ValidationFailure rejected = await validator.ValidateAsync(name, input.SubsystemId, input.PageId, input.Icon, token);
         if (rejected.HasErrors)
         {
             return OperationResult.Rejected(rejected);
@@ -77,7 +53,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
             ShowBesidePlan = input.ShowBesidePlan,
             AlarmTarget = input.AlarmTarget
         };
-        rejected = await ValidateAlarmAsync(item, input.AlarmTarget, input.AlarmCameras, token);
+        rejected = await validator.ValidateAlarmAsync(item, input.AlarmTarget, input.AlarmCameras, token);
         if (rejected.HasErrors)
         {
             return OperationResult.Rejected(rejected);
@@ -86,7 +62,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         database.Add(item);
         AlarmCameraStore.Add(database, item.Id, input.AlarmCameras);
         OperationResult? failure = await SaveAsync(token);
-        return failure ?? OperationResult.Created(await SummaryAsync(item.Id, token));
+        return failure ?? OperationResult.Created(await reader.SummaryAsync(item.Id, token));
     }
 
     public async Task<OperationResult> UpdateAsync(Guid id, Edit input, CancellationToken token)
@@ -106,7 +82,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         }
 
         string name = input.Name?.Trim() ?? "";
-        ValidationFailure rejected = await ValidateAsync(name, input.SubsystemId, input.PageId, input.Icon, token);
+        ValidationFailure rejected = await validator.ValidateAsync(name, input.SubsystemId, input.PageId, input.Icon, token);
         if (rejected.HasErrors)
         {
             return OperationResult.Rejected(rejected);
@@ -119,7 +95,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         item.Icon = input.Icon;
         item.ShowBesidePlan = input.ShowBesidePlan;
         // 只檢查改過的跳轉目標：之前指定、現在不再出現的頁面照樣保留，不擋其他修改
-        rejected = await ValidateAlarmAsync(item, input.AlarmTarget == item.AlarmTarget ? null : input.AlarmTarget,
+        rejected = await validator.ValidateAlarmAsync(item, input.AlarmTarget == item.AlarmTarget ? null : input.AlarmTarget,
             input.AlarmCameras, token);
         if (rejected.HasErrors)
         {
@@ -136,7 +112,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
                 && marker.SubsystemId == previous.SubsystemId && marker.PageId == left).ToListAsync(token));
         }
         OperationResult? failure = await SaveAsync(token);
-        return failure ?? OperationResult.Completed(await SummaryAsync(id, token));
+        return failure ?? OperationResult.Completed(await reader.SummaryAsync(id, token));
     }
 
     public async Task<OperationResult> DeleteAsync(Guid id, CancellationToken token)
@@ -164,88 +140,8 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         return OperationResult.Applied;
     }
 
-    private async Task<ValidationFailure> ValidateAlarmAsync(EquipmentItem item, AlarmTarget? target,
-        AlarmCameras? cameras, CancellationToken token)
-    {
-        List<Error> errors = [];
-        ValidationFailure failure = new() { Details = errors };
-        void Reject(string code, string field, string message)
-        {
-            errors.Add(new Error(code, field));
-            failure.Add(field, message);
-        }
-
-        if (target is not null)
-        {
-            Guid[] pointIds = [.. await database.Set<EquipmentPoint>().Where(point => point.EquipmentId == item.Id)
-                .Select(point => point.PointId).ToListAsync(token)];
-            if (!await AlarmTargetRules.AllowsAsync(database, item, pointIds, target, token))
-            {
-                Reject("invalidAlarmTarget", "alarmTarget", AlarmTargetRules.Message);
-            }
-        }
-        if (cameras is not null && !cameras.IsValid())
-        {
-            Reject("invalidAlarmCameras", "alarmCameras", "攝影機調整不正確：同一台不可重複加入或排除");
-        }
-        return failure;
-    }
-
     private static Guid? PageOf(string? subsystemId, Guid? pageId) =>
         subsystemId is not null && SiteConfigurationService.UsesPages(subsystemId) ? pageId : null;
-
-    private async Task<ValidationFailure> ValidateAsync(string name, string? subsystemId, Guid? pageId,
-        string? icon, CancellationToken token)
-    {
-        List<Error> errors = [];
-        ValidationFailure failure = new() { Details = errors };
-        void Reject(string code, string field, string message)
-        {
-            errors.Add(new Error(code, field));
-            failure.Add(field, message);
-        }
-
-        if (name.Length == 0)
-        {
-            Reject("blank", "name", "設備名稱不可空白");
-        }
-        else if (name.Length > MaxNameLength)
-        {
-            Reject("tooLong", "name", $"設備名稱不可超過 {MaxNameLength} 字");
-        }
-        if (icon is { Length: 0 or > MaxIconLength })
-        {
-            Reject("invalidIcon", "icon", "設備圖示不正確");
-        }
-
-        SiteSubsystem? subsystem = subsystemId is null ? null
-            : await database.Set<SiteSubsystem>().AsNoTracking().SingleOrDefaultAsync(item => item.Id == subsystemId, token);
-        if (subsystem is null)
-        {
-            Reject("unknownSubsystem", "subsystemId", "沒有這個子系統，請先在「子系統及頁面」設定");
-        }
-        else if (!subsystem.Enabled)
-        {
-            Reject("subsystemDisabled", "subsystemId", "子系統尚未啟用");
-        }
-        else if (!SiteConfigurationService.UsesPages(subsystem.Id))
-        {
-            if (pageId is Guid given && given != Guid.Empty)
-            {
-                Reject("pageNotConfigured", "pageId", "此子系統不使用頁面");
-            }
-        }
-        else if (pageId is null || pageId == Guid.Empty)
-        {
-            Reject("pageNotConfigured", "pageId", "請選擇設備所在的頁面");
-        }
-        else if (pageId is not Guid page || !await database.Set<SiteSubsystemPage>()
-            .AnyAsync(link => link.SubsystemId == subsystemId && link.PageId == page, token))
-        {
-            Reject("pageNotConfigured", "pageId", "此頁面不在子系統配置的頁面中");
-        }
-        return failure;
-    }
 
     private async Task<OperationResult?> SaveAsync(CancellationToken token)
     {
@@ -274,32 +170,5 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         {
             return OperationResult.Conflict;
         }
-    }
-
-    private async Task<Summary> SummaryAsync(Guid id, CancellationToken token) =>
-        (await WithPlacementsAsync([await Summaries(database.Set<EquipmentItem>().AsNoTracking()
-            .Where(item => item.Id == id)).SingleAsync(token)], token))[0];
-
-    private async Task<List<Summary>> WithPlacementsAsync(List<Summary> items, CancellationToken token)
-    {
-        Guid[] ids = [.. items.Select(item => item.Id)];
-        ILookup<Guid, PagePlacement> placed = await placements.OfEquipmentAsync(ids, token);
-        Dictionary<Guid, AlarmTarget?> targets = await database.Set<EquipmentItem>().AsNoTracking()
-            .Where(item => ids.Contains(item.Id)).ToDictionaryAsync(item => item.Id, item => item.AlarmTarget, token);
-        Dictionary<Guid, AlarmCameras> cameras = await AlarmCameraStore.ReadAsync(database, ids, token);
-        return [.. items.Select(item => item with
-        {
-            Placements = [.. placed[item.Id]],
-            AlarmTarget = targets[item.Id],
-            AlarmCameras = cameras.GetValueOrDefault(item.Id)
-        })];
-    }
-
-    private IQueryable<Summary> Summaries(IQueryable<EquipmentItem> query)
-    {
-        IQueryable<EquipmentPoint> equipmentPoints = database.Set<EquipmentPoint>();
-        return query.Select(item => new Summary(item.Id, item.Name, item.SubsystemId, item.PageId, item.Icon,
-            item.ShowBesidePlan, item.Revision,
-            equipmentPoints.Count(point => point.EquipmentId == item.Id)));
     }
 }

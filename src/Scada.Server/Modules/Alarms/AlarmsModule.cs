@@ -11,7 +11,11 @@ internal static class AlarmsModule
     public static void AddAlarms(this IServiceCollection services)
     {
         services.AddHostedService<AlarmWorker>();
+        services.AddScoped<AlarmEntryReader>();
         services.AddScoped<AlarmService>();
+        services.AddScoped<AlarmCountReader>();
+        services.AddScoped<AlarmSummaryReader>();
+        services.AddScoped<AlarmAcknowledgementService>();
         services.AddScoped<AlarmReactionService>();
         services.AddScoped<AlarmGroupService>();
         services.AddScoped<AlarmRuleRemoval>();
