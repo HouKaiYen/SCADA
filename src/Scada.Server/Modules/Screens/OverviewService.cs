@@ -1,3 +1,5 @@
+using Scada.Server.Modules.Acquisition.Sampling;
+using Scada.Server.Modules.Energy.DemandShedding;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;

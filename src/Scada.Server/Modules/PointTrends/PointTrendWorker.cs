@@ -1,5 +1,5 @@
-using Scada.Server.Modules.Acquisition;
-using Scada.Server.Modules.Alarms;
+using Scada.Server.Modules.Acquisition.History;
+using Scada.Server.Modules.Alarms.Detection;
 
 namespace Scada.Server.Modules.PointTrends;
 

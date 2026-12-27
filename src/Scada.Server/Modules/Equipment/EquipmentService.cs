@@ -1,10 +1,13 @@
+using Scada.Server.Modules.Alarms.Detection;
+using Scada.Server.Modules.Equipment.AlarmSettings;
+using Scada.Server.Modules.Equipment.Placements;
+using Scada.Server.Modules.Equipment.PointSettings;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using Scada.Server.Database;
 using Scada.Server.Modules.Graphics;
-using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Energy;
 using Scada.Server.Modules.Site;
 

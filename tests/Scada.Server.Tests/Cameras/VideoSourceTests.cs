@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Cameras.Streaming;
 using Microsoft.AspNetCore.DataProtection;
 using Scada.Server.Modules.Cameras;
 

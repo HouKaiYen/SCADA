@@ -1,8 +1,8 @@
+using Scada.Server.Modules.Energy.DemandShedding;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Acquisition.Decoding;
-using Scada.Server.Modules.Energy;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Points;
 

@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Acquisition.Sampling;
 using System.Buffers.Binary;
 
 namespace Scada.Server.Modules.Acquisition.Decoding;

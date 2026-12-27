@@ -1,9 +1,9 @@
+using Scada.Server.Modules.Alarms.Detection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition;
-using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Licensing;
 using Scada.Server.Modules.Realtime;
 using Scada.Server.Modules.Screens;

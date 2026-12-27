@@ -1,5 +1,5 @@
+using Scada.Server.Modules.Equipment.PointSettings;
 using Scada.Server.Modules.Acquisition.PointTable;
-using Scada.Server.Modules.Equipment;
 
 namespace Scada.Server.Tests.Acquisition;
 

@@ -1,3 +1,5 @@
+using Scada.Server.Modules.Cameras.Streaming;
+
 namespace Scada.Server.Modules.Cameras;
 
 /// <summary>監視頁面上的一台攝影機。</summary>

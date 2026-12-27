@@ -1,3 +1,7 @@
+using Scada.Server.Modules.Alarms.Detection;
+using Scada.Server.Modules.Equipment.AlarmSettings;
+using Scada.Server.Modules.Equipment.Placements;
+using Scada.Server.Modules.Equipment.PointSettings;
 using Scada.Server.Modules.Audit;
 using Scada.Server.Modules.Site;
 
@@ -9,7 +13,7 @@ internal static class EquipmentModule
     {
         services.AddScoped<EquipmentPointStore>();
         services.AddScoped<EquipmentContentReader>();
-        services.AddScoped<Alarms.IPointAlarmRules, PointAlarmRules>();
+        services.AddScoped<Alarms.Detection.IPointAlarmRules, PointAlarmRules>();
         services.AddScoped<EquipmentPlacementService>();
         services.AddScoped<EquipmentService>();
         services.AddScoped<EquipmentPointService>();

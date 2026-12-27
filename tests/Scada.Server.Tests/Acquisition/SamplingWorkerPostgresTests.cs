@@ -1,3 +1,5 @@
+using Scada.Server.Modules.Acquisition.Sampling;
+using Scada.Server.Modules.Alarms.Detection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -232,8 +234,8 @@ public sealed class SamplingWorkerPostgresTests
         public async Task EvaluateAlarmsAndInterlocksAsync()
         {
             WorkerClock alarmClock = new();
-            using Scada.Server.Modules.Alarms.AlarmWorker alarms = new(Scopes, alarmClock, new NoRealtimeUpdates(), Progress, Current,
-                NullLogger<Scada.Server.Modules.Alarms.AlarmWorker>.Instance);
+            using Scada.Server.Modules.Alarms.Detection.AlarmWorker alarms = new(Scopes, alarmClock, new NoRealtimeUpdates(), Progress, Current,
+                NullLogger<Scada.Server.Modules.Alarms.Detection.AlarmWorker>.Instance);
             await alarmClock.WakeAsync(() => alarms.StartAsync(default));
             await alarms.StopAsync(default);
             WorkerClock interlockClock = new();

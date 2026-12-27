@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Acquisition;

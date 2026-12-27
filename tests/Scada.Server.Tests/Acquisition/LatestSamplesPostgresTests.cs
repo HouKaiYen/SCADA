@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Acquisition.History;
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;

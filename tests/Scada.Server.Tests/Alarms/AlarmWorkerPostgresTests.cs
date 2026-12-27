@@ -1,3 +1,5 @@
+using Scada.Server.Modules.Acquisition.Sampling;
+using Scada.Server.Modules.Alarms.Detection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;

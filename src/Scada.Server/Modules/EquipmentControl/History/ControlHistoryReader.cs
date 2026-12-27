@@ -1,6 +1,6 @@
+using Scada.Server.Modules.Acquisition.History;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
-using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.EquipmentControl.Schedules;
 using Scada.Server.Modules.Points;

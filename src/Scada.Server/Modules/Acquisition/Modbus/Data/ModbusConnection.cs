@@ -1,3 +1,5 @@
+using Scada.Server.Modules.Acquisition.Sampling;
+
 namespace Scada.Server.Modules.Acquisition.Modbus;
 
 internal sealed record ModbusConnection(

@@ -1,4 +1,3 @@
-using Scada.Server.Modules.Acquisition.Decoding;
 
 namespace Scada.Server.Modules.Acquisition;
 

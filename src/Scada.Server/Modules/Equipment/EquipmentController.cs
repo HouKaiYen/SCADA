@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Equipment.Placements;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Api;

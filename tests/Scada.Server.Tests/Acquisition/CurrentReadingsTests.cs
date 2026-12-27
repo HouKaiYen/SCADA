@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Acquisition.Sampling;
 using Scada.Server.Modules.Acquisition;
 
 namespace Scada.Server.Tests.Acquisition;

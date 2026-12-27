@@ -1,4 +1,4 @@
-using Scada.Server.Modules.Energy;
+using Scada.Server.Modules.Energy.DemandShedding;
 
 namespace Scada.Server.Tests.Energy;
 

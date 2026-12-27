@@ -1,5 +1,5 @@
+using Scada.Server.Modules.Energy.Usage;
 using System.Globalization;
-using Scada.Server.Modules.Energy;
 
 namespace Scada.Server.Tests.Energy;
 

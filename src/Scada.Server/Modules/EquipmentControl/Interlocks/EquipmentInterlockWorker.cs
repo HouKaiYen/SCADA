@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Alarms.Detection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -7,7 +8,6 @@ using Scada.Server.Modules.EquipmentControl.Schedules;
 using Scada.Server.Modules.Licensing;
 using Scada.Server.Database.Changes;
 using Scada.Server.Modules.Acquisition;
-using Scada.Server.Modules.Alarms;
 
 namespace Scada.Server.Modules.EquipmentControl.Interlocks;
 

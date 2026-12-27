@@ -1,6 +1,7 @@
-using Scada.Server.Modules.Acquisition;
+using Scada.Server.Modules.Acquisition.History;
+using Scada.Server.Modules.Energy.Meters;
+using Scada.Server.Modules.Energy.Usage;
 using Scada.Server.Modules.Alarms;
-using Scada.Server.Modules.Energy;
 using Scada.Server.Modules.EquipmentControl.Schedules;
 using Scada.Server.Modules.PointTrends;
 using Scada.Server.Modules.Reliability;

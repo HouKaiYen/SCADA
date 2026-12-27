@@ -1,5 +1,5 @@
+using Scada.Server.Modules.Cameras.Streaming;
 using Microsoft.Extensions.Time.Testing;
-using Scada.Server.Modules.Cameras;
 
 namespace Scada.Server.Tests.Cameras;
 

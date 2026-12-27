@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Acquisition.Sampling;
 using System.Net;
 using System.Net.Sockets;
 using Microsoft.EntityFrameworkCore;

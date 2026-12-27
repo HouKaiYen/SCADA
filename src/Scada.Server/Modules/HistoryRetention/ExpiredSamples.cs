@@ -1,6 +1,6 @@
+using Scada.Server.Modules.Energy.Meters;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
-using Scada.Server.Modules.Energy;
 using Scada.Server.Modules.Reliability;
 
 namespace Scada.Server.Modules.HistoryRetention;

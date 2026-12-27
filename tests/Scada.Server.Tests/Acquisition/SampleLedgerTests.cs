@@ -1,3 +1,5 @@
+using Scada.Server.Modules.Acquisition.History;
+using Scada.Server.Modules.Acquisition.Sampling;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Points;
 

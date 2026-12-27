@@ -1,5 +1,5 @@
+using Scada.Server.Modules.Acquisition.Sampling;
 using Microsoft.Extensions.Time.Testing;
-using Scada.Server.Modules.Acquisition;
 
 namespace Scada.Server.Tests.Acquisition;
 

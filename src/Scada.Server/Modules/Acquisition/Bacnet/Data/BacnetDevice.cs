@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Acquisition.Sampling;
 using System.Net;
 
 namespace Scada.Server.Modules.Acquisition.Bacnet;

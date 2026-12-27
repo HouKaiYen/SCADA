@@ -1,7 +1,7 @@
+using Scada.Server.Modules.Equipment.PointSettings;
 using System.Globalization;
 using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition.Decoding;
-using Scada.Server.Modules.Equipment;
 using Columns = Scada.Server.Modules.Acquisition.PointTable.PointTableColumns;
 
 namespace Scada.Server.Modules.Acquisition.PointTable;

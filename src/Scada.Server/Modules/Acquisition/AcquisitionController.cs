@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Acquisition.History;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Modules.Accounts;

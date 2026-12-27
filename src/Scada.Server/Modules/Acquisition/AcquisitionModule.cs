@@ -1,3 +1,6 @@
+using Scada.Server.Modules.Acquisition.History;
+using Scada.Server.Modules.Acquisition.Sampling;
+using Scada.Server.Modules.Alarms.Detection;
 using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Audit;
 using Scada.Server.Modules.Acquisition.Decoding;
@@ -24,7 +27,7 @@ internal static class AcquisitionModule
         services.AddSingleton<SamplingProgress>();
         services.AddSingleton<CurrentReadings>();
         services.AddSingleton<Status.CommunicationHealth>();
-        services.AddSingleton<Alarms.ISamplingProgress>(provider => provider.GetRequiredService<SamplingProgress>());
+        services.AddSingleton<Alarms.Detection.ISamplingProgress>(provider => provider.GetRequiredService<SamplingProgress>());
         services.AddHostedService<SamplingWorker>();
         services.AddScoped<AcquisitionService>();
         services.AddScoped<RecordedPoints>();

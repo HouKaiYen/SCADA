@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Alarms.Detection;
 using Scada.Server.Modules.Alarms;
 
 namespace Scada.Server.Tests.Alarms;

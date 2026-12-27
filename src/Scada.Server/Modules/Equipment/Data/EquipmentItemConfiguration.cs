@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Equipment.AlarmSettings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Scada.Server.Modules.Site;

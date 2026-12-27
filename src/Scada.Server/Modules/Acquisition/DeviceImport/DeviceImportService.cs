@@ -1,3 +1,5 @@
+using Scada.Server.Modules.Equipment.PointSettings;
+using Scada.Server.Modules.Energy.Meters;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
 using Scada.Server.Modules.Acquisition.Bacnet;

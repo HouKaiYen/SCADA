@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Acquisition.Sampling;
 using System.Threading.Channels;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;

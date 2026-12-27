@@ -1,3 +1,5 @@
+using Scada.Server.Modules.Equipment.AlarmSettings;
+
 namespace Scada.Server.Modules.Equipment;
 
 /// <summary>設備點位的顯示、控制與歷史設定；點位本身是 scada_points 的計算點位。</summary>

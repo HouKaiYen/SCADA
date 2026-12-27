@@ -1,6 +1,6 @@
+using Scada.Server.Modules.Alarms.Detection;
 using Microsoft.Extensions.Time.Testing;
 using Scada.Server.Modules.Acquisition;
-using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Tests.Acquisition;

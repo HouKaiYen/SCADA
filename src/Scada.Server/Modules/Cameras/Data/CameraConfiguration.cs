@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Cameras.Streaming;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Scada.Server.Modules.Equipment;

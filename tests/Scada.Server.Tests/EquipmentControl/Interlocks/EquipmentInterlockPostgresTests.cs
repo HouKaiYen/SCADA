@@ -1,3 +1,5 @@
+using Scada.Server.Modules.Acquisition.Sampling;
+using Scada.Server.Modules.Alarms.Detection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +11,6 @@ using Scada.Server.Modules;
 using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Acquisition.Modbus;
-using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.EquipmentControl;
 using Scada.Server.Modules.EquipmentControl.Interlocks;
 using Scada.Server.Modules.Accounts.Roles;

@@ -1,4 +1,4 @@
-using Scada.Server.Modules.Cameras;
+using Scada.Server.Modules.Cameras.Streaming;
 
 namespace Scada.Server.Tests.Cameras;
 

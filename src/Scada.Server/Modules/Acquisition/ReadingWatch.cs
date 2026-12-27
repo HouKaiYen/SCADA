@@ -1,4 +1,4 @@
-using Scada.Server.Modules.Alarms;
+using Scada.Server.Modules.Alarms.Detection;
 
 namespace Scada.Server.Modules.Acquisition;
 

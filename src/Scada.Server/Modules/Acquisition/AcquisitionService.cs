@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Acquisition.Sampling;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Points;

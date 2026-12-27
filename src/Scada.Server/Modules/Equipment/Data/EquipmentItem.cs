@@ -1,3 +1,5 @@
+using Scada.Server.Modules.Equipment.AlarmSettings;
+
 namespace Scada.Server.Modules.Equipment;
 
 /// <summary>實體設備（例如 AHU、冰水主機），由多個設備點位組成。類別不叫 Equipment 以免與命名空間同名。</summary>
