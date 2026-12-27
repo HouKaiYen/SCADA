@@ -110,6 +110,8 @@ internal sealed class VirtualButtonService(ScadaDbContext database, RoleAccess a
             return NameTaken;
         }
 
+        // 清除開關狀態與按鍵的修改一起生效；儲存失敗時保留原本的狀態
+        await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(token);
         if (button is null)
         {
             button = new VirtualButton
@@ -143,6 +145,7 @@ internal sealed class VirtualButtonService(ScadaDbContext database, RoleAccess a
         try
         {
             await database.SaveChangesAsync(token);
+            await transaction.CommitAsync(token);
         }
         catch (DbUpdateException error) when (error is DbUpdateConcurrencyException)
         {
