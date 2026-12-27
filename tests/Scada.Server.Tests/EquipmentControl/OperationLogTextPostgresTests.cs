@@ -48,7 +48,7 @@ public sealed class OperationLogTextPostgresTests
             Event("control.interlock-delete", Removed.ToString(), 204));
         await database.SaveChangesAsync();
 
-        OperationLogQuery log = new(database, new InterlockTargets(database, new ConfigurationBuilder().Build()),
+        OperationLogReader log = new(database, new InterlockTargets(database, new ConfigurationBuilder().Build()),
             new ConfigurationBuilder().Build());
         async Task<string> ListAsync(IReadOnlySet<Guid>? named) => string.Join('\n',
             (await log.ListAsync(new(null, null, null, null, null, null, null), null, 50, null, named, default)).Items

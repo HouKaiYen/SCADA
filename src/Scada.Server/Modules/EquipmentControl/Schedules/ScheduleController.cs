@@ -8,7 +8,7 @@ namespace Scada.Server.Modules.EquipmentControl.Schedules;
 [Controller]
 [Authorize]
 [Route("api/control/schedules")]
-internal sealed class ScheduleController(ScheduleService schedules, ScheduleCatalog catalog, RoleAccess access) : ControllerBase
+internal sealed class ScheduleController(ScheduleService schedules, ScheduleReader reader, RoleAccess access) : ControllerBase
 {
     /// <summary>可查看的排程清單；沒有任何子系統查看權為 403。</summary>
     [HttpGet]
@@ -18,7 +18,7 @@ internal sealed class ScheduleController(ScheduleService schedules, ScheduleCata
     {
         return await access.VisibleSubsystemsAsync(User, token) is { Length: 0 }
             ? Results.StatusCode(StatusCodes.Status403Forbidden)
-            : Results.Ok(await catalog.ListAsync(User, token));
+            : Results.Ok(await reader.ListAsync(User, token));
     }
 
     /// <summary>草稿未來 days 天（1–31，預設 7）的執行時間點。</summary>
@@ -29,7 +29,7 @@ internal sealed class ScheduleController(ScheduleService schedules, ScheduleCata
     {
         return days is < 1 or > 31
             ? Results.BadRequest()
-            : await catalog.OccurrencesAsync(id, User, days ?? 7, token);
+            : await reader.OccurrencesAsync(id, User, days ?? 7, token);
     }
 
     [HttpGet("{id:guid}")]
@@ -38,7 +38,7 @@ internal sealed class ScheduleController(ScheduleService schedules, ScheduleCata
     public Task<IResult> GetAsync([FromRoute] Guid id, CancellationToken token)
     {
         return VisitorPrincipal.Is(User)
-            ? catalog.PublishedAsync(id, User, token)
+            ? reader.PublishedAsync(id, User, token)
             : schedules.ViewAsync(id, User.Identity!.Name!, token);
     }
 

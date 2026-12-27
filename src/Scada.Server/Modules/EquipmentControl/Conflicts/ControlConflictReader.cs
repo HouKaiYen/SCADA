@@ -22,7 +22,7 @@ internal sealed record ControlConflictFilter(TimeSpan Within, DateTimeOffset? Fr
     Guid? Equipment);
 
 /// <summary>由控制紀錄列出短時間內被另一個來源改成不同值的控制。</summary>
-internal sealed class ControlConflictQuery(ScadaDbContext database)
+internal sealed class ControlConflictReader(ScadaDbContext database)
 {
     /// <summary><paramref name="visible"/> 有值時只列出這些子系統的設備。</summary>
     public async Task<ControlConflictPage> ListAsync(ControlConflictFilter filter, OperationCursor? cursor, int limit,
@@ -58,6 +58,6 @@ internal sealed class ControlConflictQuery(ScadaDbContext database)
     }
 
     private static ConflictCommand Command(EquipmentControlAudit item, ControlTargetTexts texts) =>
-        new(item.AcceptedAt, OperationLogQuery.SourceCode(item.Source), item.SourceName ?? item.Actor, item.Detail, item.Value,
+        new(item.AcceptedAt, OperationLogReader.SourceCode(item.Source), item.SourceName ?? item.Actor, item.Detail, item.Value,
             texts.Value(item));
 }

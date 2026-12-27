@@ -25,7 +25,7 @@ internal sealed record ScheduleOccurrenceAction(string Kind, Guid PointId, doubl
 internal sealed record ScheduleOccurrenceView(DateTimeOffset At, bool Holiday, ScheduleOccurrenceAction[] Actions);
 
 /// <summary>排程清單與草稿的未來執行時間；查看權限與單筆排程相同。</summary>
-internal sealed class ScheduleCatalog(ScadaDbContext database, IConfiguration configuration, TimeProvider clock,
+internal sealed class ScheduleReader(ScadaDbContext database, IConfiguration configuration, TimeProvider clock,
     ScheduleService schedules, UpcomingSchedules upcoming, RoleAccess access)
 {
     /// <summary>

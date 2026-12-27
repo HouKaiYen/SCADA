@@ -24,7 +24,7 @@ internal static class EquipmentControlModule
         services.AddHostedService(provider => provider.GetRequiredService<EquipmentControlService>());
         services.AddHostedService<EquipmentScheduleWorker>();
         services.AddScoped<ScheduleService>();
-        services.AddScoped<ScheduleCatalog>();
+        services.AddScoped<ScheduleReader>();
         services.AddScoped<UpcomingSchedules>();
         services.AddScoped<ControlHistoryReader>();
         services.AddScoped<PointArmingReader>();
@@ -32,8 +32,8 @@ internal static class EquipmentControlModule
         services.AddScoped<InterlockTargets>();
         services.AddScoped<InterlockPreview>();
         services.AddScoped<AutomationSwitch>();
-        services.AddScoped<OperationLog.OperationLogQuery>();
-        services.AddScoped<Conflicts.ControlConflictQuery>();
+        services.AddScoped<OperationLog.OperationLogReader>();
+        services.AddScoped<Conflicts.ControlConflictReader>();
         services.AddSingleton<EquipmentInterlockWorker>();
         services.AddSingleton<IScheduledActivation>(provider => provider.GetRequiredService<EquipmentInterlockWorker>());
         services.AddHostedService(provider => provider.GetRequiredService<EquipmentInterlockWorker>());

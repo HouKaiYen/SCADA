@@ -10,7 +10,7 @@ namespace Scada.Server.Modules.EquipmentControl.OperationLog;
 
 /// <summary>
 /// 由新到舊分批取出可能符合篩選的控制紀錄與稽核操作。條件盡量交給資料庫，符合的很少時才不必翻完全部歷史；
-/// 取出的可能比需要的多（例如對象已刪除、名稱要組合後才知道），由 <see cref="OperationLogQuery"/> 做最後判斷。
+/// 取出的可能比需要的多（例如對象已刪除、名稱要組合後才知道），由 <see cref="OperationLogReader"/> 做最後判斷。
 /// </summary>
 internal sealed class OperationCandidates
 {
@@ -116,7 +116,7 @@ internal sealed class OperationCandidates
                 && (filter.To == null || item.AcceptedAt < filter.To));
         if (filter.Source is not null)
         {
-            string? automatic = AutomaticSources.SingleOrDefault(source => OperationLogQuery.SourceCode(source) == filter.Source);
+            string? automatic = AutomaticSources.SingleOrDefault(source => OperationLogReader.SourceCode(source) == filter.Source);
             items = automatic is null ? items.Where(item => !AutomaticSources.Contains(item.Source))
                 : items.Where(item => item.Source == automatic);
         }
@@ -172,11 +172,11 @@ internal sealed class OperationCandidates
         }
         foreach (VirtualButton button in await database.Set<VirtualButton>().AsNoTracking().ToListAsync(token))
         {
-            names[button.Id] = OperationLogQuery.ButtonTarget(button.Name);
+            names[button.Id] = OperationLogReader.ButtonTarget(button.Name);
         }
         foreach (ControlGroup group in await database.Set<ControlGroup>().AsNoTracking().ToListAsync(token))
         {
-            names[group.Id] = OperationLogQuery.GroupTarget(group.Name);
+            names[group.Id] = OperationLogReader.GroupTarget(group.Name);
         }
 
         Guid[] matching = [.. names.Where(target => target.Value.Contains(text, StringComparison.OrdinalIgnoreCase))

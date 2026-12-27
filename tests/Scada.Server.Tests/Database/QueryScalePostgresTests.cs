@@ -88,7 +88,7 @@ public sealed class QueryScalePostgresTests
             ];
             database.AddRange(created);
             await database.SaveChangesAsync();
-            OperationLogQuery log = new(database, new InterlockTargets(database, new ConfigurationBuilder().Build()),
+            OperationLogReader log = new(database, new InterlockTargets(database, new ConfigurationBuilder().Build()),
                 new ConfigurationBuilder().Build());
 
             foreach (OperationFilter filter in new OperationFilter[]

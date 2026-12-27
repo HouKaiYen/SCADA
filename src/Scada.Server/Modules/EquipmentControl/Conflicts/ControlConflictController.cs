@@ -9,7 +9,7 @@ namespace Scada.Server.Modules.EquipmentControl.Conflicts;
 [Controller]
 [Authorize]
 [Route("api/control-conflicts")]
-internal sealed class ControlConflictController(ControlConflictQuery conflicts, RoleAccess access) : ControllerBase
+internal sealed class ControlConflictController(ControlConflictReader conflicts, RoleAccess access) : ControllerBase
 {
     private const int DefaultWithinSeconds = 600;
     private const int MaxWithinSeconds = 3600;

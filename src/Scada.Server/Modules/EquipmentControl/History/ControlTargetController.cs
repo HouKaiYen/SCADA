@@ -10,7 +10,7 @@ namespace Scada.Server.Modules.EquipmentControl.History;
 [Authorize]
 [Route("api/control/targets")]
 internal sealed class ControlTargetController(ControlHistoryReader history, RoleAccess access,
-    ScheduleCatalog schedules) : ControllerBase
+    ScheduleReader schedules) : ControllerBase
 {
     /// <summary>一次查詢的點位上限。</summary>
     public const int MaxTargets = 200;

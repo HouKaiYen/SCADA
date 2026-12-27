@@ -9,7 +9,7 @@ namespace Scada.Server.Modules.EquipmentControl.OperationLog;
 [Controller]
 [Authorize]
 [Route("api/operation-log")]
-internal sealed class OperationLogController(OperationLogQuery log, RoleAccess access, ScheduleCatalog schedules)
+internal sealed class OperationLogController(OperationLogReader log, RoleAccess access, ScheduleReader schedules)
     : ControllerBase
 {
     private static readonly string[] Sources = ["manual", "schedule", "rule", "loadShedding"];
