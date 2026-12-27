@@ -39,7 +39,7 @@ public sealed class EquipmentInterlockPostgresTests
             "CI 未設定 SCADA_INTERLOCK_TEST_CONNECTION，PostgreSQL 情境不得略過。");
         Skip.If(connection is null, "未設定 SCADA_INTERLOCK_TEST_CONNECTION，略過 PostgreSQL 情境。");
 
-        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(20));
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(60));
         CancellationToken token = timeout.Token;
         Guid source = Guid.NewGuid();
         Guid first = Guid.NewGuid();

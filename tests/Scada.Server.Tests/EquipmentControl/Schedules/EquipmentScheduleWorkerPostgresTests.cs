@@ -119,6 +119,12 @@ public sealed class EquipmentScheduleWorkerPostgresTests
             return worker;
         }
 
+        // 執行紀錄：排程、點位、種類與是否記下控制紀錄
+        async Task<List<string>> RunsAsync() => await database.Database.SqlQueryRaw<string>("""
+            SELECT concat_ws(':', "ScheduleId", "PointId", "Kind", "Outcome", ("CommandId" IS NOT NULL)::int) AS "Value"
+            FROM scada_equipment_schedule_runs
+            """).ToListAsync(token);
+
         using (EquipmentScheduleWorker worker = await StartAsync())
         {
             // 刪除尚未提交時背景工作等待；提交後讀到的已不含該排程
@@ -135,16 +141,16 @@ public sealed class EquipmentScheduleWorkerPostgresTests
                 await transaction.CommitAsync(token);
             }
 
-            await Task.Delay(2000, token);
+            // 等兩筆都送出並記下結果；之後再留一段時間，確認沒有多送
+            while (control.Requests.Count < 2 || (await RunsAsync()).Count == 0)
+            {
+                await Task.Delay(50, token);
+            }
+            await Task.Delay(1000, token);
             await worker.StopAsync(token);
         }
 
         Assert.Equal(new[] { deletedWhileSending, kept }.Order(), control.Requests.Select(item => item.ScheduleId!.Value).Order());
-        // 執行紀錄：排程、點位、種類與是否記下控制紀錄
-        async Task<List<string>> RunsAsync() => await database.Database.SqlQueryRaw<string>("""
-            SELECT concat_ws(':', "ScheduleId", "PointId", "Kind", "Outcome", ("CommandId" IS NOT NULL)::int) AS "Value"
-            FROM scada_equipment_schedule_runs
-            """).ToListAsync(token);
         string[] expected = [$"{kept}:{points[2]}:control:submitted:1"];
         Assert.Equal(expected, await RunsAsync());
 
