@@ -1,11 +1,9 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
 import { currentActor } from '@/features/auth';
+import { useItemWrites } from '@/shared/lib';
 import { confirmAction } from '@/shared/ui';
 import {
   automationSwitchQuery,
   deleteRule,
-  isStale,
   publishProblems,
   publishRule,
   ruleFailure,
@@ -29,47 +27,17 @@ export function useRuleWrites({
   onCreated: (id: string) => void;
   onRemoved: () => void;
 }) {
-  const client = useQueryClient();
-  const [pending, setPending] = useState<readonly AutomationRule[]>([]);
-  const [notice, setNotice] = useState('');
-  const [failure, setFailure] = useState<{ id: string; text: string }>();
-  // 他人改過的規則重新讀取後，編輯畫面整個換成伺服器的內容
-  const [reloads, setReloads] = useState(0);
-  const write = useMutation({
-    mutationFn: (action: () => Promise<unknown>) => action(),
-    onSettled: () =>
-      Promise.all(
-        [
-          rulesQuery.queryKey,
-          automationSwitchQuery.queryKey,
-          ['operation-log'],
-          ['control-targets'],
-        ].map((queryKey) => client.invalidateQueries({ queryKey })),
-      ),
+  const writes = useItemWrites<AutomationRule>({
+    invalidates: [
+      rulesQuery.queryKey,
+      automationSwitchQuery.queryKey,
+      ['operation-log'],
+      ['control-targets'],
+    ],
+    savedKey: rulesQuery.queryKey,
+    describeFailure: ruleFailure,
   });
-
-  /** 送出寫入；失敗時在該規則旁顯示原因，並回傳錯誤 */
-  async function send(id: string, action: () => Promise<unknown>) {
-    setFailure(undefined);
-    setNotice('');
-    try {
-      await write.mutateAsync(action);
-      return undefined;
-    } catch (error) {
-      setFailure({ id, text: ruleFailure(error) });
-      if (isStale(error)) {
-        setPending((items) => items.filter((item) => item.id !== id));
-        setReloads((count) => count + 1);
-      }
-      return { error };
-    } finally {
-      // 已存到伺服器的新規則改由清單提供
-      const saved = client.getQueryData(rulesQuery.queryKey) ?? [];
-      setPending((items) =>
-        items.filter(({ id }) => !saved.some((item) => item.id === id)),
-      );
-    }
-  }
+  const { send, setNotice } = writes;
 
   async function setEnabled(target: AutomationRule, enabled: boolean) {
     const failed = await send(target.id, () =>
@@ -121,23 +89,22 @@ export function useRuleWrites({
   }
 
   async function remove(target: AutomationRule) {
-    if (target.revision) {
-      const failed = await send(target.id, () =>
-        deleteRule(target.id, target.revision ?? 0),
-      );
-      if (failed) return;
-    }
-    setPending((items) => items.filter((item) => item.id !== target.id));
-    onRemoved();
+    const removed = await writes.remove(
+      target.id,
+      target.revision
+        ? () => deleteRule(target.id, target.revision ?? 0)
+        : undefined,
+    );
+    if (removed) onRemoved();
   }
 
   return {
-    pending,
-    add: (next: AutomationRule) => setPending((items) => [...items, next]),
-    notice,
-    failure,
-    reloads,
-    busy: write.isPending,
+    pending: writes.pending,
+    add: writes.add,
+    notice: writes.notice,
+    failure: writes.failure,
+    reloads: writes.reloads,
+    busy: writes.busy,
     setEnabled,
     switchAll,
     save,

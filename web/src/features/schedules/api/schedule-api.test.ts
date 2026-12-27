@@ -1,10 +1,9 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { createApiClient } from '@/shared/api';
+import { createApiClient, isStale } from '@/shared/api';
 import {
   deleteSchedule,
-  isStale,
   loadSchedules,
   publishSchedule,
   saveDraft,

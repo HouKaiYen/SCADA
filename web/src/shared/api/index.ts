@@ -25,4 +25,5 @@ export {
   toApiError,
   UnauthorizedError,
   ValidationError,
+  isStale,
 } from './errors';
