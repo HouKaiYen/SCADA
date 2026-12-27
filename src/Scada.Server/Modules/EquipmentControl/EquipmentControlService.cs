@@ -185,7 +185,16 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
                 continue;
             }
 
-            await WriteAsync(database, item, token);
+            try
+            {
+                await WriteAsync(database, item, token);
+            }
+            catch (Exception error) when (!token.IsCancellationRequested)
+            {
+                // 一筆出錯不影響同一批其他設備的命令，例如序列埠被其他程式占用
+                LogWriteFailed(logger, item.Audit.PointId, error);
+                MarkFailed(item.Audit);
+            }
         }
 
         await MarkOverriddenAsync(database, audits, token);
@@ -219,6 +228,20 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
     {
         audit.Outcome = "rejected";
         audit.Reason ??= reason;
+    }
+
+    /// <summary>尚未寫入者記為寫入失敗；已寫入、在確認回饋時出錯者記為未確認。</summary>
+    private static void MarkFailed(EquipmentControlAudit audit)
+    {
+        if (audit.Outcome == "written")
+        {
+            audit.Feedback = "timedOut";
+            audit.Reason = ControlReasons.TimedOut;
+            return;
+        }
+
+        audit.Outcome = "failed";
+        audit.Reason = ControlReasons.WriteFailed;
     }
 
     /// <summary>已寫入的命令依受理順序覆蓋同一對象上一筆值不同的已寫入命令，含同一批受理者。</summary>
@@ -273,6 +296,9 @@ internal sealed partial class EquipmentControlService(IServiceScopeFactory scope
     {
         public TaskCompletionSource<EquipmentControlAudit> Result { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Writing point {PointId} failed.")]
+    private static partial void LogWriteFailed(ILogger logger, Guid pointId, Exception error);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Equipment command dispatch failed.")]
     private static partial void LogDispatchFailed(ILogger logger, Exception error);
