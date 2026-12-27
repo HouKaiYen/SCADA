@@ -11,7 +11,8 @@ namespace Scada.Server.Modules.Acquisition.Bacnet;
 [Route("api/acquisition")]
 [Authorize(Policy = AccountsModule.Import)]
 internal sealed class BacnetConfigurationController(
-    BacnetConfigurationService configuration, BacnetReadingsService readings) : ControllerBase
+    BacnetConfigurationService configuration, BacnetObjectService objects,
+    BacnetReadingsService readings) : ControllerBase
 {
     [HttpGet("bacnet-devices")]
     public Task<IResult> ListAsync(CancellationToken token)
@@ -52,7 +53,7 @@ internal sealed class BacnetConfigurationController(
     [HttpGet("bacnet-devices/{id:guid}/objects")]
     public Task<IResult> ObjectsAsync([FromRoute] Guid id, CancellationToken token)
     {
-        return configuration.ObjectsAsync(id, token).ToHttpAsync();
+        return objects.ObjectsAsync(id, token).ToHttpAsync();
     }
 
     /// <summary>一次新增最多 500 個物件；同設備已有的物件略過並回報數量。</summary>
@@ -61,7 +62,7 @@ internal sealed class BacnetConfigurationController(
     public Task<IResult> AddObjectsAsync(
         [FromRoute] Guid id, [FromBody] BacnetConfigurationService.ObjectsInput input, CancellationToken token)
     {
-        return configuration.AddObjectsAsync(id, input, token).ToHttpAsync();
+        return objects.AddObjectsAsync(id, input, token).ToHttpAsync();
     }
 
     [HttpPatch("bacnet-objects/{id:guid}")]
@@ -69,13 +70,13 @@ internal sealed class BacnetConfigurationController(
     public Task<IResult> UpdateObjectNoteAsync(
         [FromRoute] Guid id, [FromBody] BacnetConfigurationService.NoteInput input, CancellationToken token)
     {
-        return configuration.UpdateObjectNoteAsync(id, input, token).ToHttpAsync();
+        return objects.UpdateObjectNoteAsync(id, input, token).ToHttpAsync();
     }
 
     [HttpDelete("bacnet-objects/{id:guid}")]
     [AuditedOperation("acquisition.bacnetObject.delete", "bacnet-object")]
     public Task<IResult> DeleteObjectAsync([FromRoute] Guid id, CancellationToken token)
     {
-        return configuration.DeleteObjectAsync(id, token).ToHttpAsync();
+        return objects.DeleteObjectAsync(id, token).ToHttpAsync();
     }
 }

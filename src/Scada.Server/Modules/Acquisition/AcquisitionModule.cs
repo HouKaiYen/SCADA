@@ -40,6 +40,7 @@ internal static class AcquisitionModule
         services.AddScoped<Status.CommunicationStatusService>();
         services.AddScoped<IAuditTargetNameSource, ModbusAuditTargetNames>();
         services.AddScoped<BacnetConfigurationService>();
+        services.AddScoped<BacnetObjectService>();
         services.AddScoped<IAuditTargetNameSource, BacnetAuditTargetNames>();
     }
 }

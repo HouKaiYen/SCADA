@@ -17,8 +17,8 @@ namespace Scada.Server.Modules.Acquisition.DeviceImport;
 /// 一步失敗仍繼續檢查其餘內容以一次回報；有任何問題或只是預覽時整批回滾。
 /// </summary>
 internal sealed class DeviceImportService(ScadaDbContext database, ModbusConfigurationService configuration,
-    ModbusAddressService addresses, BacnetConfigurationService bacnet, EquipmentService equipment, EquipmentPointService points,
-    MeterService meters, ScreenPointCache screens, PointQuota quota)
+    ModbusAddressService addresses, BacnetConfigurationService bacnet, BacnetObjectService bacnetObjects,
+    EquipmentService equipment, EquipmentPointService points, MeterService meters, ScreenPointCache screens, PointQuota quota)
 {
     private const int MaxEquipment = 64;
     private const int MaxPoints = 500;
@@ -62,7 +62,7 @@ internal sealed class DeviceImportService(ScadaDbContext database, ModbusConfigu
 
         DeviceImportProtocol protocol = input.Bacnet is null
             ? new ModbusImportProtocol(database, configuration, addresses)
-            : new BacnetImportProtocol(database, bacnet);
+            : new BacnetImportProtocol(database, bacnet, bacnetObjects);
         Guid? deviceId = await protocol.DeviceAsync(input, run, token);
         for (int index = 0; index < items.Length; index++)
         {
