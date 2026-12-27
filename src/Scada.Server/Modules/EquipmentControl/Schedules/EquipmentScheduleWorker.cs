@@ -67,25 +67,26 @@ internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scope
         List<Planned> schedules = [];
         List<ManagedSchedule> published = await database.Set<ManagedSchedule>().AsNoTracking()
             .Where(item => item.Enabled && item.Published != null).ToListAsync(token);
-        foreach (ManagedSchedule row in published)
+        ScheduleService.Definition[] definitions =
+            [.. published.Select(row => ScheduleDefinitions.Read(row.Published, configuration)!)];
+        EquipmentSchedule[][] resolved = await ScheduleDefinitions.ResolveAsync(database, configuration, definitions, token);
+        foreach ((ManagedSchedule row, ScheduleService.Definition definition, EquipmentSchedule[] targets)
+            in published.Zip(definitions, resolved))
         {
-            ScheduleService.Definition definition = ScheduleDefinitions.Read(row.Published, configuration)!;
-            EquipmentSchedule[] targets = await ScheduleDefinitions.ResolveAsync(database, configuration, definition, token);
             // 沒有啟用時間時只從服務啟動起算
             string name = ScheduleDefinitions.DisplayName(row.Id, definition);
             schedules.AddRange(targets.Select(item => new Planned(item, row.EffectiveAt ?? startedAt, name, row.Id,
                 ActorOf(row.Id, item, targets))));
         }
 
+        Dictionary<RunTarget, DateTimeOffset?> previousRuns = await PreviousRunsAsync(database, schedules, token);
         DateTimeOffset next = DateTimeOffset.MaxValue;
         foreach (Planned plan in schedules)
         {
             (EquipmentSchedule schedule, DateTimeOffset effectiveAt, _, Guid scheduleId, _) = plan;
             Guid pointId = schedule.PointId;
             string kind = ScheduleDefinitionRules.KindOf(schedule.Kind);
-            DateTimeOffset? previous = await database.Set<EquipmentScheduleRun>()
-                .Where(run => run.ScheduleId == scheduleId && run.PointId == pointId && run.Kind == kind)
-                .MaxAsync(run => (DateTimeOffset?)run.ScheduledAt, token);
+            DateTimeOffset? previous = previousRuns[new(scheduleId, pointId, kind)];
             ScheduledOccurrence? occurrence = schedule.GetNext(previous, effectiveAt);
             // Catch up the audit in bounded batches. Missed commands are never submitted.
             for (int count = 0; count < 64 && occurrence is not null && occurrence.At <= now; count++)
@@ -138,6 +139,29 @@ internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scope
             && targets.Any(other => other.PointId == target.PointId && other.Kind != target.Kind) ? ":arming" : "");
 
     /// <summary>一個對象的排程：時間表、啟用時間，以及寫入控制紀錄的排程名稱、識別碼與操作者代碼。</summary>
+    /// <summary>各對象上次排定執行的時間；一次查完，每個對象只由索引取最後一筆，不隨歷史紀錄變慢。</summary>
+    private static async Task<Dictionary<RunTarget, DateTimeOffset?>> PreviousRunsAsync(ScadaDbContext database,
+        List<Planned> schedules, CancellationToken token)
+    {
+        RunTarget[] targets = [.. schedules.Select(plan => new RunTarget(plan.ScheduleId, plan.Schedule.PointId,
+            ScheduleDefinitionRules.KindOf(plan.Schedule.Kind))).Distinct()];
+        Guid[] scheduleIds = [.. targets.Select(target => target.ScheduleId)];
+        Guid[] pointIds = [.. targets.Select(target => target.PointId)];
+        string[] kinds = [.. targets.Select(target => target.Kind)];
+        List<PreviousRun> runs = await database.Database.SqlQuery<PreviousRun>($"""
+            SELECT chosen.schedule_id AS "ScheduleId", chosen.point_id AS "PointId", chosen.kind AS "Kind",
+                (SELECT max(run."ScheduledAt") FROM scada_equipment_schedule_runs AS run
+                    WHERE run."ScheduleId" = chosen.schedule_id AND run."PointId" = chosen.point_id
+                        AND run."Kind" = chosen.kind) AS "At"
+            FROM unnest({scheduleIds}, {pointIds}, {kinds}) AS chosen(schedule_id, point_id, kind)
+            """).ToListAsync(token);
+        return runs.ToDictionary(run => new RunTarget(run.ScheduleId, run.PointId, run.Kind), run => run.At);
+    }
+
+    private readonly record struct RunTarget(Guid ScheduleId, Guid PointId, string Kind);
+
+    private sealed record PreviousRun(Guid ScheduleId, Guid PointId, string Kind, DateTimeOffset? At);
+
     private sealed record Planned(EquipmentSchedule Schedule, DateTimeOffset EffectiveAt, string Name, Guid ScheduleId,
         string Actor);
 

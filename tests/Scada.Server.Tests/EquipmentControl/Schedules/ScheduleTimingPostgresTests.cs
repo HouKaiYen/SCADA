@@ -71,9 +71,54 @@ public sealed class ScheduleTimingPostgresTests
         Assert.Single(control.Requests);
     }
 
-    private static string At(Guid point, DateTimeOffset due) => JsonSerializer.Serialize(new ScheduleService.Definition(
-        [new(point, Kind: "control")], Name: "公共區照明", Mode: "once", Date: DateOnly.FromDateTime(due.DateTime),
-        Entries: [new(due.ToString("HH:mm", CultureInfo.InvariantCulture), [new(0, "set", 1)])]), ScheduleDefinitions.Json);
+    [SkippableFact]
+    public async Task NumberOfQueriesDoesNotGrowWithSchedulesOrTargets()
+    {
+        await using TemporaryDatabase temporary = await TemporaryDatabase.CreateAsync();
+        await using ScadaDbContext database = temporary.Open();
+        Device device = new(Guid.NewGuid(), "lighting", "Fixture", "simulation");
+        database.Add(device);
+
+        async Task<int> CommandsAsync(int schedules, int targets)
+        {
+            for (int schedule = 0; schedule < schedules; schedule++)
+            {
+                Point[] points = [.. Enumerable.Range(0, targets).Select(index =>
+                    new Point(Guid.NewGuid(), device.Id, $"Lamp {index}", true, false))];
+                database.AddRange(points);
+                string definition = At([.. points.Select(point => point.Id)], Start.AddHours(1));
+                database.Add(new ManagedSchedule
+                {
+                    Id = Guid.NewGuid(),
+                    Draft = definition,
+                    Published = definition,
+                    Enabled = true,
+                    EffectiveAt = Start.ToUniversalTime()
+                });
+            }
+
+            await database.SaveChangesAsync();
+            ServiceCollection services = new();
+            temporary.AddTo(services);
+            await using ServiceProvider provider = services.BuildServiceProvider();
+            using EquipmentScheduleWorker worker = new(provider.GetRequiredService<IServiceScopeFactory>(),
+                new ConfigurationBuilder().Build(), new Control(), null!, new FakeTimeProvider(Start), new TestRunPermit(),
+                NullLogger<EquipmentScheduleWorker>.Instance);
+            temporary.ForgetTouchedTables();
+            await worker.PollAsync(Start, default);
+            Assert.Contains("scada_equipment_schedule_runs", temporary.TouchedTables);
+            return temporary.Commands;
+        }
+
+        int single = await CommandsAsync(1, 1);
+        Assert.Equal(single, await CommandsAsync(4, 10));
+    }
+
+    private static string At(Guid point, DateTimeOffset due) => At([point], due);
+
+    private static string At(Guid[] points, DateTimeOffset due) => JsonSerializer.Serialize(new ScheduleService.Definition(
+        [.. points.Select(point => new ScheduleService.Target(point, Kind: "control"))], Name: "公共區照明", Mode: "once", Date: DateOnly.FromDateTime(due.DateTime),
+        Entries: [new(due.ToString("HH:mm", CultureInfo.InvariantCulture), [.. points.Select((_, index) => new ScheduleService.EntryAction(index, "set", 1))])]), ScheduleDefinitions.Json);
 
     private sealed class Control : IEquipmentControl
     {

@@ -34,9 +34,14 @@ internal static class ScheduleDefinitions
     /// 或 appsettings 設定可寫入的非計算（模擬）點位；警報開關為提供警報開關的點位。
     /// </summary>
     internal static async Task<EquipmentSchedule[]> ResolveAsync(ScadaDbContext database, IConfiguration configuration,
-        Definition definition, CancellationToken token)
+        Definition definition, CancellationToken token) =>
+        (await ResolveAsync(database, configuration, [definition], token))[0];
+
+    /// <summary>一次查出所有排程的控制對象，結果依排程的順序。</summary>
+    internal static async Task<EquipmentSchedule[][]> ResolveAsync(ScadaDbContext database, IConfiguration configuration,
+        IReadOnlyCollection<Definition> definitions, CancellationToken token)
     {
-        Guid[] ids = [.. definition.Targets.Select(item => item.PointId)];
+        Guid[] ids = [.. definitions.SelectMany(definition => definition.Targets).Select(item => item.PointId).Distinct()];
         Dictionary<Guid, Func<bool, double, bool>> equipment =
             await ControlTargetReader.EquipmentActionsAsync(database, ids, token);
         HashSet<Guid> simulated = [.. (await database.Set<Point>()
@@ -54,7 +59,7 @@ internal static class ScheduleDefinitions
         HashSet<Guid> groups = [.. await database.Set<ControlGroup>().Where(group => ids.Contains(group.Id))
             .Select(group => group.Id).ToListAsync(token)];
         TimeZoneInfo zone = SiteTimeZone.From(configuration);
-        return [.. definition.Targets.Select((target, index) =>
+        return [.. definitions.Select(definition => definition.Targets.Select((target, index) =>
         {
             Func<string, double, bool>? accepts =
                 target.Kind == VirtualTargets.ButtonKind
@@ -69,7 +74,7 @@ internal static class ScheduleDefinitions
                 : simulated.Contains(target.PointId) ? (op, _) => op == ScheduleDefinitionRules.SetOp : null;
             return EquipmentSchedule.For(definition, index, zone, accepts ?? ((_, _) => false))
                 with { TargetValid = accepts is not null };
-        })];
+        }).ToArray())];
     }
 
     /// <summary>超出色溫範圍的第一個動作與可用範圍；沒有超出時為 null。</summary>
