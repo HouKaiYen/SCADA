@@ -34,6 +34,7 @@ internal sealed class EquipmentPointValidator(ScadaDbContext database, Equipment
             .ToListAsync(token)];
 
         List<Plan> plans = [];
+        List<Address> following = [];
         HashSet<Guid> seen = [];
         foreach (PointInput point in points)
         {
@@ -65,7 +66,8 @@ internal sealed class EquipmentPointValidator(ScadaDbContext database, Equipment
                         own.Add(new Problem(id, "bacnetSource", "decode"));
                     }
                 }
-                Resolution resolution = ResolveRule(address, point.Decode, point.States ?? [], Finder(addresses),
+                await LoadFollowingAsync(following, address, point.Decode.Format, token);
+                Resolution resolution = ResolveRule(address, point.Decode, point.States ?? [], Finder(addresses, following),
                     sourceId => addresses.GetValueOrDefault(sourceId));
                 own.AddRange(resolution.Problems.Select(problem => problem with { PointId = id }));
                 if (point.Writable && address.Area is string area && !CanWrite(area))
@@ -167,27 +169,27 @@ internal sealed class EquipmentPointValidator(ScadaDbContext database, Equipment
                     item.Modbus?.Address ?? item.Bacnet?.ObjectInstance), token);
     }
 
-    private AddressFinder Finder(Dictionary<Guid, Address> cache) => (deviceId, area, number) =>
+    /// <summary>規則解析是同步的，多暫存器格式要用到的後續位址先在這裡讀進來。</summary>
+    private async Task LoadFollowingAsync(List<Address> following, Address start, string? format, CancellationToken token)
     {
-        Address? known = cache.Values.FirstOrDefault(item =>
-            item.DeviceId == deviceId && item.Area == area && item.Number == number);
-        if (known is not null)
+        if (!Enum.TryParse(format, ignoreCase: true, out RegisterFormat parsed) || WordCount(parsed) == 1
+            || start is not { Area: string area, Number: int number })
         {
-            return known;
+            return;
         }
 
-        Address? found = (from point in database.Set<Point>().AsNoTracking()
-                          join modbus in database.Set<ModbusPoint>() on point.Id equals modbus.PointId
-                          where point.DeviceId == deviceId && !point.IsCalculated && modbus.Area == area
-                              && modbus.Address == number
-                          orderby point.Id
-                          select new Address(point.Id, point.DeviceId, modbus.Area, modbus.Address)).FirstOrDefault();
-        if (found is not null)
-        {
-            cache[found.Id] = found;
-        }
-        return found;
-    };
+        int last = number + WordCount(parsed) - 1;
+        following.AddRange(await (from point in database.Set<Point>().AsNoTracking()
+                                  join modbus in database.Set<ModbusPoint>() on point.Id equals modbus.PointId
+                                  where point.DeviceId == start.DeviceId && !point.IsCalculated && modbus.Area == area
+                                      && modbus.Address > number && modbus.Address <= last
+                                  orderby point.Id
+                                  select new Address(point.Id, point.DeviceId, modbus.Area, modbus.Address)).ToListAsync(token));
+    }
+
+    private static AddressFinder Finder(Dictionary<Guid, Address> referenced, List<Address> following) => (deviceId, area, number) =>
+        referenced.Values.Concat(following).FirstOrDefault(item =>
+            item.DeviceId == deviceId && item.Area == area && item.Number == number);
 
     private async Task<List<Usage>> OtherUsagesAsync(Guid equipmentId, Guid[] ownPointIds, Guid[] sources,
         CancellationToken token)

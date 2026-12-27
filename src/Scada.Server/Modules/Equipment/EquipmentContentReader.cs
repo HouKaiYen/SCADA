@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
+using Scada.Server.Modules.Equipment.PointSettings;
 using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Equipment;
@@ -17,36 +18,12 @@ internal sealed class EquipmentContentReader(ScadaDbContext database)
     {
         ILookup<Guid, EquipmentCardCell> cells = (await database.Set<EquipmentCardCell>().AsNoTracking()
             .Where(cell => equipmentIds.Contains(cell.EquipmentId)).ToListAsync(token)).ToLookup(cell => cell.EquipmentId);
-        Dictionary<Guid, LightingInput> lighting = await LightingAsync(equipmentIds, token);
+        Dictionary<Guid, LightingInput> lighting = await EquipmentLightingStore.LoadAsync(database, equipmentIds, token);
         ILookup<Guid, PointInput> points = await PointsAsync(equipmentIds, token);
         return equipmentIds.ToDictionary(id => id, id => new EquipmentContent(
             [.. cells[id].GroupBy(cell => cell.RowIndex).OrderBy(row => row.Key)
                 .Select(row => row.OrderBy(cell => cell.ColumnIndex).Select(cell => cell.PointId).ToArray())],
             lighting.GetValueOrDefault(id), [.. points[id]]));
-    }
-
-    /// <summary>照明功能格的內容；沒有設定（沒有資料列）的設備不在結果中。</summary>
-    private async Task<Dictionary<Guid, LightingInput>> LightingAsync(Guid[] equipmentIds, CancellationToken token)
-    {
-        List<EquipmentLighting> rows = await database.Set<EquipmentLighting>().AsNoTracking()
-            .Where(entry => equipmentIds.Contains(entry.EquipmentId)).ToListAsync(token);
-        if (rows.Count == 0)
-        {
-            return [];
-        }
-
-        ILookup<Guid, DimmerStep> steps = (await database.Set<DimmerStep>().AsNoTracking()
-            .Where(step => equipmentIds.Contains(step.EquipmentId)).OrderBy(step => step.StepOrder).ToListAsync(token))
-            .ToLookup(step => step.EquipmentId);
-        ILookup<Guid, ColorTempStep> colorTempSteps = (await database.Set<ColorTempStep>().AsNoTracking()
-            .Where(step => equipmentIds.Contains(step.EquipmentId)).OrderBy(step => step.StepOrder).ToListAsync(token))
-            .ToLookup(step => step.EquipmentId);
-        return rows.ToDictionary(row => row.EquipmentId, row => new LightingInput(row.SwitchPointId,
-            row.DimmerMode is null ? null : new DimmerInput(row.DimmerMode, row.DimmerPointId, row.DimmerMin, row.DimmerMax,
-                [.. steps[row.EquipmentId].Select(step => new DimmerStepInput(step.Name, step.Value))]),
-            row.ColorTempMode is null ? null : new ColorTempInput(row.ColorTempMode, row.ColorTempPointId, row.ColorTempMin,
-                row.ColorTempMax, row.ColorTempKelvinMin, row.ColorTempKelvinMax,
-                [.. colorTempSteps[row.EquipmentId].Select(step => new ColorTempStepInput(step.Name, step.Value, step.Kelvin))])));
     }
 
     private async Task<ILookup<Guid, PointInput>> PointsAsync(Guid[] equipmentIds, CancellationToken token)

@@ -187,38 +187,7 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         database.AddRange(input.CardRows!.SelectMany((row, rowIndex) => row.Select((pointId, columnIndex) =>
             new EquipmentCardCell(equipmentId, rowIndex, columnIndex, pointId))));
 
-        await database.Set<EquipmentLighting>().Where(row => row.EquipmentId == equipmentId).ExecuteDeleteAsync(token);
-        if (input.Lighting is LightingInput lighting)
-        {
-            DimmerInput? dimmer = lighting.Dimmer;
-            ColorTempInput? colorTemp = lighting.ColorTemp;
-            bool steplessTemp = colorTemp?.Mode == "stepless";
-            database.Add(new EquipmentLighting
-            {
-                EquipmentId = equipmentId,
-                SwitchPointId = lighting.SwitchPointId,
-                DimmerMode = dimmer?.Mode,
-                DimmerPointId = dimmer?.PointId,
-                DimmerMin = dimmer?.Mode == "stepless" ? dimmer.Min : null,
-                DimmerMax = dimmer?.Mode == "stepless" ? dimmer.Max : null,
-                ColorTempMode = colorTemp?.Mode,
-                ColorTempPointId = colorTemp?.PointId,
-                ColorTempMin = steplessTemp ? colorTemp!.Min : null,
-                ColorTempMax = steplessTemp ? colorTemp!.Max : null,
-                ColorTempKelvinMin = steplessTemp ? colorTemp!.KelvinMin : null,
-                ColorTempKelvinMax = steplessTemp ? colorTemp!.KelvinMax : null
-            });
-            if (dimmer?.Mode == "steps")
-            {
-                database.AddRange(dimmer.Steps!.Select((step, index) =>
-                    new DimmerStep(equipmentId, index, (step.Name ?? "").Trim(), step.Value!.Value)));
-            }
-            if (colorTemp?.Mode == "steps")
-            {
-                database.AddRange(colorTemp.Steps!.Select((step, index) =>
-                    new ColorTempStep(equipmentId, index, (step.Name ?? "").Trim(), step.Value!.Value, step.Kelvin!.Value)));
-            }
-        }
+        await EquipmentLightingStore.ReplaceAsync(database, equipmentId, input.Lighting, token);
 
         item.RunPointId = input.RunPointId;
         item.Revision++;
