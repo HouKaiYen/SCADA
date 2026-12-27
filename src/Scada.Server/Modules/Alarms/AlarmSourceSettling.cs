@@ -30,8 +30,14 @@ internal sealed class AlarmSourceSettling
 /// <summary>警報判斷需要知道的採集進度（由採集模組實作）。</summary>
 internal interface ISamplingProgress
 {
-    /// <summary>最近一輪完成的採集；尚未完成任何一輪時為 null。</summary>
+    /// <summary>最近一輪完成的採集；尚未完成任何一輪或停止採集時為 null。</summary>
     SamplingRound? LastRound { get; }
+
+    /// <summary>最近一次成功完成一輪採集的時間；停止採集後仍保留，供判斷記錄到何時為止。</summary>
+    DateTime? LastCompleted { get; }
+
+    /// <summary>下一輪採集完成或停止採集時結束；先取得再判斷，判斷期間完成的一輪才不會錯過。</summary>
+    Task NextRound { get; }
 }
 
 /// <summary>一輪採集：開始時間，以及所屬連線還沒讀完、尚無目前設定讀值的點位。</summary>

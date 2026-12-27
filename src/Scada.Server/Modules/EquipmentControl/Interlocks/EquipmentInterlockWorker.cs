@@ -5,6 +5,9 @@ using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.EquipmentControl.Schedules;
 using Scada.Server.Modules.Licensing;
+using Scada.Server.Database.Changes;
+using Scada.Server.Modules.Acquisition;
+using Scada.Server.Modules.Alarms;
 
 namespace Scada.Server.Modules.EquipmentControl.Interlocks;
 
@@ -13,7 +16,7 @@ namespace Scada.Server.Modules.EquipmentControl.Interlocks;
 /// 啟用、改版與伺服器啟動後的第一次已知結果只作為起始狀態，不補送。
 /// </summary>
 internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scopes, IEquipmentControl control,
-    IConfiguration configuration, TimeProvider clock, IRunPermit permit,
+    IConfiguration configuration, TimeProvider clock, IRunPermit permit, ISamplingProgress sampling, CurrentReadings readings,
     ILogger<EquipmentInterlockWorker> logger) : BackgroundService
 {
     private static readonly JsonSerializerOptions StatusOptions = new(JsonSerializerDefaults.Web);
@@ -26,7 +29,13 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
         public RuleGraph Graph { get; } = graph;
         public RuleRuntime Runtime { get; set; } = new(graph);
         public string? Status { get; set; }
+
+        /// <summary>已寫入資料庫的即時狀態。</summary>
+        public string? SavedStatus { get; set; }
         public OscillationGuard Guard { get; } = new();
+
+        /// <summary>結果會隨時間改變，輸入沒有變化時仍要判斷。</summary>
+        public bool Timed { get; } = graph.Nodes.Any(node => node.Config is TimeNode or SustainNode or OffDelayNode);
     }
 
     private sealed record Status(Dictionary<string, object?> Results, Dictionary<string, int> Remaining, string? Reason);
@@ -39,19 +48,33 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
     private readonly SemaphoreSlim gate = new(1, 1);
     private bool cleared;
 
+    /// <summary>時間條件與虛擬按鍵、警報變更的檢查間隔；讀值改變時由採集通知，不等待這個間隔。</summary>
+    private static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>設定沒有變更時共用的規則與引用對象。</summary>
+    private sealed record Loaded(bool Paused, List<EquipmentInterlockRule> Active, RuleReferences References, HashSet<Guid> PausedAlarms);
+
+    private readonly DataWatch watch = new(clock);
+    private Loaded? loaded;
+    private ActiveAlarms? activeAlarms;
+    private IReadOnlyDictionary<Guid, double>? judged;
+
     protected override async Task ExecuteAsync(CancellationToken token)
     {
-        using PeriodicTimer timer = new(TimeSpan.FromMilliseconds(500), clock);
-        while (await timer.WaitForNextTickAsync(token))
+        while (!token.IsCancellationRequested)
         {
+            Task next = sampling.NextRound;
             try
             {
                 await PollAsync(token);
             }
             catch (Exception error) when (!token.IsCancellationRequested)
             {
+                watch.Reset();
                 LogProcessingFailed(logger, error);
             }
+
+            await next.WaitAsync(Interval, clock, token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
     }
 
@@ -64,14 +87,13 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
     private async Task PollAsync(CancellationToken token)
     {
         ActivationPlan plan = new();
-        HashSet<Guid> alarmRules = [];
+        await using AsyncServiceScope scope = scopes.CreateAsyncScope();
+        ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
+        HashSet<Guid>? alarmRules;
         await gate.WaitAsync(token);
         try
         {
-            if (!await DecideAsync(plan, alarmRules, token))
-            {
-                return;
-            }
+            alarmRules = await DecideAsync(database, scope.ServiceProvider.GetRequiredService<IAutomationAlarms>(), plan, token);
         }
         finally
         {
@@ -80,21 +102,19 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
 
         // 已決定的控制先送出，不受後續警報處理影響
         await Task.WhenAll(plan.Commands.Select(command => control.ExecuteAsync(command, token)));
-        await using AsyncServiceScope scope = scopes.CreateAsyncScope();
-        ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
-        // 已暫停規則的系統警報在重新啟用前保留
-        alarmRules.UnionWith((await database.Set<EquipmentInterlockRule>().AsNoTracking()
-            .Where(rule => rule.PausedReason != null).Select(rule => rule.Id).ToListAsync(token))
-            .Select(id => AlarmRuleId(id, PausedKey)));
-        await scope.ServiceProvider.GetRequiredService<IAutomationAlarms>().RecoverExceptAsync(alarmRules, token);
+        if (alarmRules is not null)
+        {
+            await scope.ServiceProvider.GetRequiredService<IAutomationAlarms>().RecoverExceptAsync(alarmRules, token);
+        }
     }
 
-    /// <summary>判斷全部啟用中的規則；總開關暫停時不判斷並回傳 false。</summary>
-    private async Task<bool> DecideAsync(ActivationPlan plan, HashSet<Guid> alarmRules, CancellationToken token)
+    /// <summary>
+    /// 判斷輸入有變化的規則，以及有時間條件的規則。設定剛重讀時回傳仍要保留的連動警報，其餘的由呼叫端恢復；
+    /// 總開關暫停、試用結束或尚未完成任何一輪採集時不判斷。
+    /// </summary>
+    private async Task<HashSet<Guid>?> DecideAsync(ScadaDbContext database, IAutomationAlarms alarms, ActivationPlan plan,
+        CancellationToken token)
     {
-        await using AsyncServiceScope scope = scopes.CreateAsyncScope();
-        ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
-        IAutomationAlarms alarms = scope.ServiceProvider.GetRequiredService<IAutomationAlarms>();
         DbSet<EquipmentInterlockRule> rules = database.Set<EquipmentInterlockRule>();
         if (!cleared)
         {
@@ -103,31 +123,68 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
             cleared = true;
         }
 
-        // 試用結束或總開關暫停時丟棄執行狀態，恢復後以當下結果為起始狀態；已發生的連動警報保留
-        if (!permit.Allowed || await database.Set<AutomationSetting>().AnyAsync(item => item.Paused, token))
+        if (permit.Allowed && sampling.LastRound is null)
         {
-            running.Clear();
-            await rules.Where(rule => rule.RuntimeStateJson != null)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(rule => rule.RuntimeStateJson, (string?)null), token);
-            return false;
+            // 啟動後還沒有任何讀值
+            return null;
         }
 
-        List<EquipmentInterlockRule> active = await rules.AsNoTracking()
-            .Where(rule => rule.Enabled && rule.DefinitionJson != null).OrderBy(rule => rule.Id).ToListAsync(token);
-        Track(active);
-        RuleSnapshot snapshot = await RuleSnapshot.ReadAsync(database, [.. running.Values.Select(item => item.Graph)], token);
+        DataChanges changes = await watch.CheckAsync(database, token);
+        bool reloaded = changes.Settings || loaded is null;
+        if (reloaded)
+        {
+            loaded = null;
+            loaded = await LoadAsync(database, token);
+        }
+
+        // 試用結束或總開關暫停時丟棄執行狀態，恢復後以當下結果為起始狀態；已發生的連動警報保留
+        if (!permit.Allowed || loaded!.Paused)
+        {
+            if (running.Count > 0)
+            {
+                await rules.Where(rule => rule.RuntimeStateJson != null)
+                    .ExecuteUpdateAsync(setters => setters.SetProperty(rule => rule.RuntimeStateJson, (string?)null), token);
+                running.Clear();
+            }
+            judged = null;
+            return null;
+        }
+
+        Track(loaded.Active);
+        if (reloaded || changes.Alarms || activeAlarms is null)
+        {
+            activeAlarms = null;
+            activeAlarms = await ActiveAlarms.LoadAsync(database, loaded.References, token);
+            judged = null;
+        }
+
+        IReadOnlyDictionary<Guid, double> values = RuleSnapshot.ValuesOf(loaded.References, readings);
+        if (sampling.LastRound is null)
+        {
+            // 取讀值期間停止採集：讀值可能已改成停用
+            return null;
+        }
+
+        bool changed = judged is null || judged.Count != values.Count
+            || values.Any(item => !judged.TryGetValue(item.Key, out double before) || before != item.Value);
+        // 中途失敗時不留下已判斷的紀錄，下次全部重新判斷
+        judged = null;
+        RuleSnapshot snapshot = new(loaded.References, activeAlarms, values);
         DateTimeOffset now = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), ScheduleDefinitionRules.SiteTimeZone(configuration));
         Context context = new(database, alarms, token);
         List<(EquipmentInterlockRule Rule, RuleDispatch Dispatch)> fired = [];
-        foreach (EquipmentInterlockRule rule in active)
+        bool failed = false;
+        foreach (EquipmentInterlockRule rule in loaded.Active.Where(rule =>
+            running.TryGetValue(rule.Id, out Running? entry) && (changed || entry.Timed)))
         {
             try
             {
-                await EvaluateAsync(context, rule, snapshot, now, fired, alarmRules);
+                await EvaluateAsync(context, rule, snapshot, now, fired);
             }
             catch (Exception error) when (!token.IsCancellationRequested)
             {
                 // 單一規則失敗不影響其他規則；未存入的紀錄不可帶到下一條規則
+                failed = true;
                 database.ChangeTracker.Clear();
                 LogRuleFailed(logger, error, rule.Id);
             }
@@ -146,12 +203,48 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
             }
         }
 
-        return true;
+        try
+        {
+            await SaveStatusesAsync(database, token);
+        }
+        catch (Exception error) when (!token.IsCancellationRequested)
+        {
+            // 已決定的控制仍要送出；即時狀態下次再寫入
+            failed = true;
+            LogProcessingFailed(logger, error);
+        }
+
+        judged = failed ? null : values;
+        // 已暫停規則的系統警報在重新啟用前保留
+        return reloaded ? [.. loaded.PausedAlarms, .. running.SelectMany(item => item.Value.Graph.Nodes
+            .Where(node => node.Config is NotifyNode { Level: not null }).Select(node => AlarmRuleId(item.Key, node.Id)))] : null;
     }
 
-    /// <summary>判斷一條規則；要做的動作加入 fired，仍存在的連動警報加入 alarmRules。</summary>
+    private async Task<Loaded> LoadAsync(ScadaDbContext database, CancellationToken token)
+    {
+        bool paused = await database.Set<AutomationSetting>().AnyAsync(item => item.Paused, token);
+        List<EquipmentInterlockRule> active = await database.Set<EquipmentInterlockRule>().AsNoTracking()
+            .Where(rule => rule.Enabled && rule.DefinitionJson != null).OrderBy(rule => rule.Id).ToListAsync(token);
+        Track(active);
+        // 即時狀態被其他操作清除的規則要重新寫入
+        foreach (EquipmentInterlockRule rule in active.Where(rule => rule.RuntimeStateJson is null))
+        {
+            if (running.TryGetValue(rule.Id, out Running? entry))
+            {
+                entry.SavedStatus = null;
+            }
+        }
+
+        HashSet<Guid> pausedAlarms = [.. (await database.Set<EquipmentInterlockRule>().AsNoTracking()
+            .Where(rule => rule.PausedReason != null).Select(rule => rule.Id).ToListAsync(token))
+            .Select(id => AlarmRuleId(id, PausedKey))];
+        return new(paused, active, await RuleReferences.LoadAsync(database, [.. running.Values.Select(item => item.Graph)], token),
+            pausedAlarms);
+    }
+
+    /// <summary>判斷一條規則；要做的動作加入 fired。</summary>
     private async Task EvaluateAsync(Context context, EquipmentInterlockRule rule, RuleSnapshot snapshot, DateTimeOffset now,
-        List<(EquipmentInterlockRule Rule, RuleDispatch Dispatch)> fired, HashSet<Guid> alarmRules)
+        List<(EquipmentInterlockRule Rule, RuleDispatch Dispatch)> fired)
     {
         (ScadaDbContext database, IAutomationAlarms alarms, CancellationToken token) = context;
         if (!running.TryGetValue(rule.Id, out Running? entry))
@@ -159,8 +252,6 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
             return;
         }
 
-        alarmRules.UnionWith(entry.Graph.Nodes.Where(node => node.Config is NotifyNode { Level: not null })
-            .Select(node => AlarmRuleId(rule.Id, node.Id)));
         if (!snapshot.Refers(entry.Graph))
         {
             // 對象恢復後重新取得起始狀態
@@ -171,13 +262,13 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
                 await LogAsync(database, rule, "skipped", ControlReasons.InvalidTarget, null, token);
             }
 
-            await SaveStatusAsync(database, rule, entry, new([], [], "對象無效"), token);
+            Report(entry, new([], [], "對象無效"));
             return;
         }
 
         RuleStep step = entry.Runtime.Step(new RuleInputs(snapshot.Point, snapshot.Alarm, now));
         Status status = Describe(entry.Graph, step, snapshot);
-        await SaveStatusAsync(database, rule, entry, status, token);
+        Report(entry, status);
         entry.Invalid = false;
         // 只在輸入由可用變為不可用時記錄一次；啟用或重啟時尚未取樣不算
         if (status.Reason is null)
@@ -318,19 +409,29 @@ internal sealed partial class EquipmentInterlockWorker(IServiceScopeFactory scop
             unavailable.Length == 0 ? null : "輸入資料不可用：" + string.Join('、', unavailable));
     }
 
-    /// <summary>即時狀態只在改變時寫入。</summary>
-    private static async Task SaveStatusAsync(ScadaDbContext database, EquipmentInterlockRule rule, Running entry,
-        Status status, CancellationToken token)
+    private static void Report(Running entry, Status status) => entry.Status = JsonSerializer.Serialize(status, StatusOptions);
+
+    /// <summary>一次寫入本輪改變的即時狀態；已改版的規則不寫。</summary>
+    private async Task SaveStatusesAsync(ScadaDbContext database, CancellationToken token)
     {
-        string json = JsonSerializer.Serialize(status, StatusOptions);
-        if (json == entry.Status && rule.RuntimeStateJson is not null)
+        KeyValuePair<Guid, Running>[] changed = [.. running.Where(item => item.Value.Status != item.Value.SavedStatus)];
+        if (changed.Length == 0)
         {
             return;
         }
 
-        await database.Set<EquipmentInterlockRule>().Where(item => item.Id == rule.Id && item.RunVersion == rule.RunVersion)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.RuntimeStateJson, json), token);
-        entry.Status = json;
+        Guid[] ids = [.. changed.Select(item => item.Key)];
+        int[] versions = [.. changed.Select(item => item.Value.Version)];
+        string[] statuses = [.. changed.Select(item => item.Value.Status!)];
+        await database.Database.ExecuteSqlAsync($"""
+            UPDATE scada_equipment_interlock_rules AS rule SET "RuntimeStateJson" = changed.status::jsonb
+            FROM unnest({ids}, {versions}, {statuses}) AS changed(id, version, status)
+            WHERE rule."Id" = changed.id AND rule."RunVersion" = changed.version
+            """, token);
+        foreach ((_, Running entry) in changed)
+        {
+            entry.SavedStatus = entry.Status;
+        }
     }
 
     private static AutomationAlarm Alarm(EquipmentInterlockRule rule, RuleGraph graph, string nodeId, string level, string text)

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Scada.Server.Database;
+using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.EquipmentControl.Schedules;
 
 namespace Scada.Server.Modules.EquipmentControl.Interlocks;
@@ -17,7 +18,7 @@ internal sealed record InterlockPreviewResult(Dictionary<string, object?> Result
 
 /// <summary>以指定輸入判斷一次規則：不保存任何內容，也不送出控制。</summary>
 internal sealed class InterlockPreview(ScadaDbContext database, InterlockTargets targets, IConfiguration configuration,
-    TimeProvider clock)
+    CurrentReadings readings, TimeProvider clock)
 {
     public async Task<OperationResult> EvaluateAsync(Guid id, InterlockPreviewInput input, CancellationToken token)
     {
@@ -50,7 +51,7 @@ internal sealed class InterlockPreview(ScadaDbContext database, InterlockTargets
             return OperationResult.Completed(new InterlockPreviewResult([], [], new Dictionary<string, long>(), [], [], problems));
         }
 
-        RuleSnapshot snapshot = await RuleSnapshot.ReadAsync(database, [graph], token);
+        RuleSnapshot snapshot = await RuleSnapshot.ReadAsync(database, readings, [graph], token);
         DateTimeOffset now = TimeZoneInfo.ConvertTime(input.At ?? clock.GetUtcNow(),
             ScheduleDefinitionRules.SiteTimeZone(configuration));
         // 點位識別碼大小寫不拘，與節點圖的寫法一致

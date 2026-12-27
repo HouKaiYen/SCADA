@@ -162,7 +162,7 @@ internal sealed partial class EquipmentInterlockWorker : IScheduledActivation
             return;
         }
 
-        RuleSnapshot snapshot = await RuleSnapshot.ReadAsync(database, [.. used.Select(rule => running[rule.Id].Graph)], token);
+        RuleSnapshot snapshot = await RuleSnapshot.ReadAsync(database, readings, [.. used.Select(rule => running[rule.Id].Graph)], token);
         DateTimeOffset now = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), ScheduleDefinitionRules.SiteTimeZone(configuration));
         string pressed = VirtualTargets.Button(buttonId);
         List<(EquipmentInterlockRule Rule, RuleDispatch Dispatch)> fired = [];

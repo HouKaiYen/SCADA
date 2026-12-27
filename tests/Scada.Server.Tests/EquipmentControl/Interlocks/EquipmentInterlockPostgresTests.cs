@@ -9,6 +9,7 @@ using Scada.Server.Modules;
 using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Acquisition.Modbus;
+using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.EquipmentControl;
 using Scada.Server.Modules.EquipmentControl.Interlocks;
 using Scada.Server.Modules.Accounts.Roles;
@@ -74,10 +75,16 @@ public sealed class EquipmentInterlockPostgresTests
         database.Add(new EquipmentPoint { PointId = first, EquipmentId = equipment, DisplayOrder = 0, Writable = true });
         await database.SaveChangesAsync(token);
 
+        CurrentReadings readings = new();
+        SamplingProgress progress = new();
         async Task SampleAsync(double value)
         {
-            database.Add(new PointSample(source, DateTime.UtcNow, value, "good"));
+            PointSample sample = new(source, DateTime.UtcNow, value, "good");
+            database.Add(sample);
             await database.SaveChangesAsync(token);
+            // 採集服務存檔後更新目前讀值並通知
+            readings.Apply([sample]);
+            progress.Completed(new SamplingRound(sample.SampledAt, new HashSet<Guid>()));
         }
 
         async Task<List<EquipmentControlAudit>> AuditAsync(int expected)
@@ -103,7 +110,7 @@ public sealed class EquipmentInterlockPostgresTests
         using EquipmentControlService control = new(scopes, configuration, driver, modbus, new BacnetDriver(), TimeProvider.System,
             new TestRunPermit(), logs.CreateLogger<EquipmentControlService>());
         using EquipmentInterlockWorker worker = new(scopes, control, configuration, TimeProvider.System,
-            new TestRunPermit(), logs.CreateLogger<EquipmentInterlockWorker>());
+            new TestRunPermit(), progress, readings, logs.CreateLogger<EquipmentInterlockWorker>());
         InterlockService interlocks = new(database, new InterlockTargets(database, configuration), new FailingAlarms());
         // 來源大於 9 且小於 20 時寫入動作點位
         static JsonElement Definition(Guid source, params (Guid Point, double Value)[] actions) => JsonSerializer.SerializeToElement(

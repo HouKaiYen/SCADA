@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using System.Net.Sockets;
 using Scada.Server.Database;
+using Scada.Server.Database.Changes;
 using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Acquisition.Modbus;
@@ -15,32 +16,11 @@ namespace Scada.Server.Modules.Acquisition;
 
 internal sealed partial class SamplingWorker(
     IServiceScopeFactory scopes, IPointReader reader, ModbusDriver modbus, BacnetDriver bacnet,
-    TimeProvider clock, IRealtimeUpdates updates, SamplingProgress progress, CommunicationHealth health,
+    TimeProvider clock, IRealtimeUpdates updates, SamplingProgress progress, CurrentReadings current, CommunicationHealth health,
     RawReadingCache rawReadings, IRunPermit permit, ILogger<SamplingWorker> logger) : BackgroundService
 {
-    private sealed record Target(Guid PointId, string Address, PointSample? Previous);
-    private sealed record ModbusTarget(ModbusConnection Connection, ModbusDevice Device, ModbusPoint Point, PointSample? Previous)
-    {
-        /// <summary>試用已結束，全部停止採集。</summary>
-        public bool Stopped { get; init; }
-
-        public bool Disabled => Stopped || !Connection.Enabled || !Device.Enabled;
-        public object Settings => (Connection, Device, Point);
-    }
-
-    private sealed record BacnetTarget(BacnetDevice Device, BacnetPoint Point, PointSample? Previous)
-    {
-        /// <summary>試用已結束，全部停止採集。</summary>
-        public bool Stopped { get; init; }
-
-        public bool Disabled => Stopped || !Device.Enabled;
-        public object Settings => (Device, Point);
-    }
-
     /// <summary>一個位址的一次讀取；Settings 是讀取當時的通訊設定，與目前不同時不採用。</summary>
     private sealed record AddressRead(Guid PointId, object Settings, double? Value, ModbusFailure? Failure, DateTime ReadAt);
-
-    private sealed record DerivedTarget(PointDecodingConfiguration Configuration, PointSample? Previous);
 
     /// <summary>連線或模組被停用時，其點位的取樣品質。</summary>
     internal const string DisabledQuality = "disabled";
@@ -48,172 +28,84 @@ internal sealed partial class SamplingWorker(
     /// <summary>每輪最多等待各連線讀完的時間；沒讀完的連線留到之後的輪次。</summary>
     private static readonly TimeSpan RoundPatience = TimeSpan.FromSeconds(1);
 
-    private static readonly IReadOnlyDictionary<Guid, TimeSpan> NoHeartbeats = new Dictionary<Guid, TimeSpan>();
-
     private readonly ConnectionPolls<IReadOnlyList<AddressRead>> polls = new(RoundPatience, clock);
 
     /// <summary>每個位址最近一次的讀取，供所屬連線還沒讀完的輪次沿用。</summary>
     private readonly Dictionary<Guid, AddressRead> latest = [];
+
+    /// <summary>目前使用的設定；讀取或存檔失敗後，下一輪由資料庫重讀。</summary>
+    private SamplingPlan? plan;
+    private readonly DataWatch watch = new(clock);
+
+    /// <summary>需要留存歷史的點位，以及各自上一筆留存的歷史。</summary>
+    private Dictionary<Guid, PointHistory> recorded = [];
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using PeriodicTimer timer = new(TimeSpan.FromSeconds(1), clock);
         do
         {
-            try
-            {
-                if (!permit.Allowed)
-                {
-                    // 不讀取設備，只把點位標示為停用，避免最後的數值被當成即時值；不算完成一輪採集
-                    await SampleAsync(true, stoppingToken);
-                    continue;
-                }
-
-                // 先記下開始時間：這一輪讀到的設定一定不早於此刻已提交的內容
-                DateTime startedAt = clock.GetUtcNow().UtcDateTime;
-                IReadOnlySet<Guid> waiting = await SampleAsync(false, stoppingToken);
-                progress.Completed(new Alarms.SamplingRound(startedAt, waiting));
-            }
-            catch (Exception error) when (!stoppingToken.IsCancellationRequested)
-            {
-                LogSaveFailed(logger, error);
-            }
+            await RunRoundAsync(stoppingToken);
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 
-    /// <summary>執行一輪取樣，回傳還沒有目前設定讀值的點位。</summary>
-    private async Task<IReadOnlySet<Guid>> SampleAsync(bool stopped, CancellationToken cancellationToken)
+    /// <summary>執行一輪；失敗時下一輪由資料庫重讀設定與讀值。</summary>
+    internal async Task RunRoundAsync(CancellationToken cancellationToken)
     {
+        try
+        {
+            // 試用結束時不讀取設備，只把點位標示為停用，避免最後的數值被當成即時值；不算完成一輪採集
+            await SampleAsync(!permit.Allowed, cancellationToken);
+        }
+        catch (Exception error) when (!cancellationToken.IsCancellationRequested)
+        {
+            watch.Reset();
+            LogSaveFailed(logger, error);
+        }
+    }
+
+    /// <summary>執行一輪取樣；存檔後先通知警報與連動，再推送到畫面。</summary>
+    private async Task SampleAsync(bool stopped, CancellationToken cancellationToken)
+    {
+        if (stopped)
+        {
+            // 先通知停止再改寫讀值，警報與連動才不會把停用當成通訊中斷
+            progress.Stopped();
+        }
+
+        // 先記下開始時間：這一輪讀到的設定一定不早於此刻已提交的內容
+        DateTime startedAt = clock.GetUtcNow().UtcDateTime;
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
         ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
-        IQueryable<PointSample> samples = LatestSamples.All(database);
-        Dictionary<Guid, PointSample> readings = [];
-        HashSet<Guid> waiting = [];
+        SamplingPlan settings = await PlanAsync(database, cancellationToken);
+        IReadOnlyDictionary<Guid, PointSample> previous = current.Of(settings.PointIds);
+        Dictionary<Guid, PointSample> readings = new(settings.PointIds.Count);
+        HashSet<Guid> waiting = [.. settings.Unlisted];
+        List<PointSample> added = [];
         List<PointSample> superseded = [];
         List<PointSample> promoted = [];
-        // 數值型的量測（暫存器、BACnet 類比物件與數值解碼點位）只在品質改變時留存；類型直接取自本輪載入的設定
-        HashSet<Guid> measurements = [];
-        // 狀態點位（位元、代碼對照、位元組合）每次變化都留存，在水電表上也不套用週期與門檻
-        HashSet<Guid> states = [];
-        IReadOnlyDictionary<Guid, TimeSpan> heartbeats = await ReliabilityService.HeartbeatIntervalsAsync(database, cancellationToken);
-        // 可靠度綁定的點位每一筆（含心跳）都要留存：累計時數與缺口判斷依這些紀錄
-        IReadOnlyDictionary<Guid, PointHistory> recorded = await PointHistory.LoadAsync(database, heartbeats.Keys, cancellationToken);
-        List<Target> targets = await (
-            from binding in database.Set<PointBinding>()
-            join point in database.Set<Point>() on binding.PointId equals point.Id
-            join device in database.Set<Device>() on point.DeviceId equals device.Id
-            where point.Enabled && !point.IsCalculated && device.Protocol == "simulation"
-            select new Target(point.Id, binding.Address, samples.SingleOrDefault(sample => sample.PointId == point.Id)))
-            .AsNoTracking().ToListAsync(cancellationToken);
 
-        foreach (Target target in targets)
+        foreach (SamplingPlan.SimulatedTarget target in settings.Simulated)
         {
             if (stopped)
             {
-                RecordRawReading(target.PointId, null, target.Previous, DisabledQuality);
+                RecordRawReading(target.PointId, null, DisabledQuality);
                 continue;
             }
 
-            double? value = await reader.ReadAsync(target.Address, cancellationToken);
-            RecordRawReading(target.PointId, value, target.Previous);
+            RecordRawReading(target.PointId, await reader.ReadAsync(target.Address, cancellationToken));
         }
 
-        List<ModbusTarget> modbusTargets = await (
-            from binding in database.Set<ModbusPoint>()
-            join point in database.Set<Point>() on binding.PointId equals point.Id
-            join equipment in database.Set<Device>() on point.DeviceId equals equipment.Id
-            join device in database.Set<ModbusDevice>() on equipment.Id equals device.DeviceId
-            join connection in database.Set<ModbusConnection>() on device.ConnectionId equals connection.Id
-            where point.Enabled && !point.IsCalculated && equipment.Protocol == "modbus"
-            orderby device.ConnectionId, device.UnitId, point.Id
-            select new ModbusTarget(connection, device, binding, samples.SingleOrDefault(sample => sample.PointId == point.Id)))
-            .AsNoTracking().ToListAsync(cancellationToken);
-        List<BacnetTarget> bacnetTargets = await (
-            from binding in database.Set<BacnetPoint>()
-            join point in database.Set<Point>() on binding.PointId equals point.Id
-            join equipment in database.Set<Device>() on point.DeviceId equals equipment.Id
-            join device in database.Set<BacnetDevice>() on equipment.Id equals device.DeviceId
-            where point.Enabled && !point.IsCalculated && equipment.Protocol == "bacnetIp"
-            select new BacnetTarget(device, binding, samples.SingleOrDefault(sample => sample.PointId == point.Id)))
-            .AsNoTracking().ToListAsync(cancellationToken);
-
-        if (stopped)
-        {
-            modbusTargets = [.. modbusTargets.Select(target => target with { Stopped = true })];
-            bacnetTargets = [.. bacnetTargets.Select(target => target with { Stopped = true })];
-        }
-
-        // 不同連線同時讀取；同一條連線的位址依序分段讀取
-        Dictionary<Guid, Func<Task<IReadOnlyList<AddressRead>>>> reads = modbusTargets.Where(target => !target.Disabled)
-            .GroupBy(target => target.Connection.Id)
-            .ToDictionary(group => group.Key, group =>
-            {
-                ModbusTarget[] targets = [.. group];
-                return (Func<Task<IReadOnlyList<AddressRead>>>)(() => ReadModbusAsync(targets, cancellationToken));
-            });
-        // 每台 BACnet/IP 設備各自讀取，沒有回應的設備不拖慢其他設備
-        foreach (IGrouping<Guid, BacnetTarget> device in bacnetTargets.Where(item => !item.Disabled)
-            .GroupBy(item => item.Device.DeviceId))
-        {
-            BacnetTarget[] own = [.. device];
-            reads[device.Key] = () => Task.Run<IReadOnlyList<AddressRead>>(
-                () => ReadBacnet(own, cancellationToken), cancellationToken);
-        }
-        Dictionary<Guid, object> settings = modbusTargets.Where(target => !target.Disabled)
-            .Select(target => (target.Point.PointId, target.Settings))
-            .Concat(bacnetTargets.Where(target => !target.Disabled).Select(target => (target.Point.PointId, target.Settings)))
-            .ToDictionary(item => item.PointId, item => item.Settings);
-        // 讀取期間停用、刪除或改過設定的位址不採用
-        HashSet<Guid> fresh = [];
-        foreach (AddressRead read in (await polls.CollectAsync(reads, cancellationToken)).Values.SelectMany(items => items))
-        {
-            if (settings.TryGetValue(read.PointId, out object? current) && current.Equals(read.Settings))
-            {
-                latest[read.PointId] = read;
-                fresh.Add(read.PointId);
-            }
-        }
-        foreach (Guid stale in latest.Where(item => !settings.TryGetValue(item.Key, out object? current)
-            || !current.Equals(item.Value.Settings)).Select(item => item.Key).ToArray())
-        {
-            latest.Remove(stale);
-        }
-
+        HashSet<Guid> fresh = await ReadAsync(settings, stopped, cancellationToken);
         Dictionary<Guid, List<ModbusFailure?>> outcomes = [];
-        measurements.UnionWith(modbusTargets.Where(target => target.Point.IsRegister()).Select(target => target.Point.PointId));
-        measurements.UnionWith(bacnetTargets.Where(target => target.Point.IsAnalog()).Select(target => target.Point.PointId));
-        foreach (ModbusTarget target in modbusTargets)
+        foreach (SamplingPlan.ModbusTarget target in settings.Modbus)
         {
-            Guid pointId = target.Point.PointId;
-            if (target.Disabled)
-            {
-                RecordRawReading(pointId, null, target.Previous, DisabledQuality);
-                continue;
-            }
-
-            RecordLatest(pointId, target.Previous);
-            if (!fresh.Contains(pointId)) continue;
-            AddressRead read = latest[pointId];
-            rawReadings.Record(pointId, new RawReading(target.Point.Area, target.Point.Address, read.ReadAt,
-                read.Value, read.Failure));
-            Outcome(target.Device.DeviceId, read.Failure);
+            Record(target.Point.PointId, target.Device.DeviceId, target.Enabled, target.Point.Area, target.Point.Address);
         }
-        foreach (BacnetTarget target in bacnetTargets)
+        foreach (SamplingPlan.BacnetTarget target in settings.Bacnet)
         {
-            Guid pointId = target.Point.PointId;
-            if (target.Disabled)
-            {
-                RecordRawReading(pointId, null, target.Previous, DisabledQuality);
-                continue;
-            }
-
-            RecordLatest(pointId, target.Previous);
-            if (!fresh.Contains(pointId)) continue;
-            AddressRead read = latest[pointId];
-            rawReadings.Record(pointId, new RawReading(
-                target.Point.Area(), target.Point.ObjectInstance, read.ReadAt, read.Value, read.Failure));
-            Outcome(target.Device.DeviceId, read.Failure);
+            Record(target.Point.PointId, target.Device.DeviceId, target.Enabled, target.Point.Area(), target.Point.ObjectInstance);
         }
 
         DateTime finishedAt = clock.GetUtcNow().UtcDateTime;
@@ -222,80 +114,80 @@ internal sealed partial class SamplingWorker(
             health.Record(moduleId, results, finishedAt);
         }
         // 停止採集時通訊狀態未知，不沿用停止前的結果
-        health.Forget(stopped ? [] : [.. modbusTargets.Select(target => target.Device.DeviceId)
-            .Concat(bacnetTargets.Select(target => target.Device.DeviceId)).Distinct()]);
-        rawReadings.Forget(modbusTargets.Select(target => target.Point.PointId)
-            .Concat(bacnetTargets.Select(target => target.Point.PointId)).ToHashSet());
+        health.Forget(stopped ? [] : settings.ModuleIds);
 
-        List<DerivedTarget> derived = await (
-            from configuration in database.Set<PointDecodingConfiguration>()
-            join point in database.Set<Point>() on configuration.PointId equals point.Id
-            where point.Enabled && point.IsCalculated
-            select new DerivedTarget(configuration, samples.SingleOrDefault(sample => sample.PointId == point.Id)))
-            .AsNoTracking().ToListAsync(cancellationToken);
-        // 等待連線期間才新增或啟用的來源，本輪還沒讀；留到下一輪，不當成通訊中斷
-        Guid[] unread = [.. derived.SelectMany(target => target.Configuration.ReadRule().SourceIds())
-            .Where(id => !readings.ContainsKey(id)).Distinct()];
-        if (unread.Length > 0)
+        foreach (SamplingPlan.DerivedTarget target in settings.Derived)
         {
-            waiting.UnionWith(await database.Set<Point>()
-                .Where(point => unread.Contains(point.Id) && point.Enabled && !point.IsCalculated)
-                .Select(point => point.Id).ToListAsync(cancellationToken));
-        }
-
-        foreach (DerivedTarget target in derived)
-        {
-            PointDecodingRule rule = target.Configuration.ReadRule();
             // 來源位址還沒以目前設定讀過：不以過去的讀值計算
-            if (rule.SourceIds().Any(waiting.Contains))
+            if (target.Sources.Any(waiting.Contains))
             {
-                waiting.Add(target.Configuration.PointId);
+                waiting.Add(target.PointId);
                 continue;
             }
 
-            (rule.IsNumeric() ? measurements : states).Add(target.Configuration.PointId);
-
-            DecodedReading result = PointDecoder.Evaluate(rule, readings);
+            DecodedReading result = PointDecoder.Evaluate(target.Rule, readings);
             // 多位元組合不可判定時值與品質可能不變，但組合位元或來源品質變了仍要記一筆，畫面才會更新
-            bool sourceChanged = rule.Mode == PointDecodingMode.BitCombo && result.Value is null
-                && rule.Sources.Any(id => readings.TryGetValue(id, out PointSample? source)
-                    && source.SampledAt > target.Previous?.SampledAt);
-            AddSample(target.Configuration.PointId, result.Value, result.Quality, target.Previous, heartbeats,
-                sourceChanged, PointDecoder.UndefinedCombination(rule, readings));
+            bool sourceChanged = target.Rule.Mode == PointDecodingMode.BitCombo && result.Value is null
+                && target.Rule.Sources.Any(id => readings.TryGetValue(id, out PointSample? source)
+                    && source.SampledAt > previous.GetValueOrDefault(target.PointId)?.SampledAt);
+            AddSample(target.PointId, result.Value, result.Quality, sourceChanged,
+                PointDecoder.UndefinedCombination(target.Rule, readings));
         }
 
-        PointSample[] changed = database.ChangeTracker.Entries<PointSample>().Select(entry => entry.Entity).ToArray();
-        if (await SaveSamplesAsync(database, superseded, promoted, cancellationToken) > 0)
+        if (added.Count > 0)
         {
-            await updates.PointSamplesChangedAsync(changed);
+            database.AddRange(added);
+            await SaveSamplesAsync(database, superseded, promoted, cancellationToken);
+            Keep(promoted.Select(sample => sample with { CurrentOnly = false }));
+            Keep(added.Where(sample => !sample.CurrentOnly));
+            current.Apply(added);
         }
-        return waiting;
-
-        void Outcome(Guid deviceId, ModbusFailure? failure)
+        if (!stopped)
         {
+            progress.Completed(new Alarms.SamplingRound(startedAt, waiting));
+        }
+        if (added.Count > 0)
+        {
+            await updates.PointSamplesChangedAsync(added);
+        }
+
+        void Record(Guid pointId, Guid deviceId, bool enabled, string area, int address)
+        {
+            if (stopped || !enabled)
+            {
+                RecordRawReading(pointId, null, DisabledQuality);
+                return;
+            }
+
+            RecordLatest(pointId);
+            if (!fresh.Contains(pointId))
+            {
+                return;
+            }
+
+            AddressRead read = latest[pointId];
+            rawReadings.Record(pointId, new RawReading(area, address, read.ReadAt, read.Value, read.Failure));
             if (!outcomes.TryGetValue(deviceId, out List<ModbusFailure?>? own))
             {
                 outcomes[deviceId] = own = [];
             }
-            own.Add(failure);
+            own.Add(read.Failure);
         }
 
-        void RecordRawReading(Guid pointId, double? value, PointSample? previous, string? quality = null)
-        {
-            quality ??= value.HasValue ? "good" : "communicationLost";
-            readings[pointId] = AddSample(pointId, value, quality, previous, heartbeats);
-        }
+        void RecordRawReading(Guid pointId, double? value, string? quality = null) =>
+            readings[pointId] = AddSample(pointId, value, quality ?? (value.HasValue ? "good" : "communicationLost"));
 
         // 連線還沒讀完時沿用最近一次的讀值；數值相同不會重複存入，前一輪存檔失敗時則補存
-        void RecordLatest(Guid pointId, PointSample? previous)
+        void RecordLatest(Guid pointId)
         {
             if (latest.TryGetValue(pointId, out AddressRead? read))
             {
                 // 沿用的舊讀值不因週期到了而再留存一筆
                 string quality = read.Value.HasValue ? "good" : "communicationLost";
-                readings[pointId] = !fresh.Contains(pointId) && previous?.Value == read.Value && previous?.Quality == quality
-                    ? previous!
-                    : AddSample(pointId, read.Value, quality, previous, heartbeats);
+                PointSample? before = previous.GetValueOrDefault(pointId);
+                readings[pointId] = !fresh.Contains(pointId) && before?.Value == read.Value && before?.Quality == quality
+                    ? before!
+                    : AddSample(pointId, read.Value, quality);
             }
             else
             {
@@ -305,40 +197,117 @@ internal sealed partial class SamplingWorker(
 
         // 值或品質改變（或心跳到期）時寫一筆作為目前值，另決定這筆是否留存為歷史：
         // 水電表與選擇要記錄的數值點依儲存週期與門檻；其他數值點只在第一筆與品質改變時；狀態點位與可靠度綁定的點位每筆都留存
-        PointSample AddSample(Guid pointId, double? value, string quality, PointSample? previous,
-            IReadOnlyDictionary<Guid, TimeSpan> intervals, bool changed = false, string? bits = null)
+        PointSample AddSample(Guid pointId, double? value, string quality, bool changed = false, string? bits = null)
         {
             DateTime sampledAt = clock.GetUtcNow().UtcDateTime;
             sampledAt = sampledAt.AddTicks(-(sampledAt.Ticks % TimeSpan.TicksPerMicrosecond));
-            PointHistory? history = states.Contains(pointId) ? null : recorded.GetValueOrDefault(pointId);
+            PointSample? before = previous.GetValueOrDefault(pointId);
+            PointHistory? history = settings.States.Contains(pointId) ? null : recorded.GetValueOrDefault(pointId);
+            bool beats = settings.Heartbeats.TryGetValue(pointId, out TimeSpan interval);
             bool keep = history is not null
                 ? history.Rule.Keeps(history.Kept, value, quality, sampledAt)
-                : !measurements.Contains(pointId) || heartbeats.ContainsKey(pointId) || previous?.Quality != quality;
-            bool unchanged = !changed && previous is not null && previous.Value == value && previous.Quality == quality
-                && (!value.HasValue || !intervals.TryGetValue(pointId, out TimeSpan interval)
-                    || sampledAt - previous.SampledAt < interval);
+                : !settings.Measurements.Contains(pointId) || beats || before?.Quality != quality;
+            bool unchanged = !changed && before is not null && before.Value == value && before.Quality == quality
+                && (!value.HasValue || !beats || sampledAt - before.SampledAt < interval);
             if (unchanged && (history is null || !keep))
             {
-                return previous!;
+                return before!;
             }
 
-            if (previous is not null)
+            if (before is not null)
             {
-                DateTime nextTimestamp = previous.SampledAt.AddTicks(TimeSpan.TicksPerMicrosecond);
+                DateTime nextTimestamp = before.SampledAt.AddTicks(TimeSpan.TicksPerMicrosecond);
                 if (sampledAt < nextTimestamp)
                 {
                     sampledAt = nextTimestamp;
                 }
 
-                if (previous.CurrentOnly)
+                if (before.CurrentOnly)
                 {
                     // 品質改變前的最後一筆正常讀值改為歷史，累計讀值的最後一段用量才不會少算
-                    (previous.Quality == "good" && quality != previous.Quality ? promoted : superseded).Add(previous);
+                    (before.Quality == "good" && quality != before.Quality ? promoted : superseded).Add(before);
                 }
             }
             PointSample reading = new(pointId, sampledAt, value, quality) { Bits = bits, CurrentOnly = !keep };
-            database.Add(reading);
+            added.Add(reading);
             return reading;
+        }
+    }
+
+    /// <summary>取得目前的設定；設定有變更、滿檢查週期或前一輪失敗時由資料庫重讀設定與讀值。</summary>
+    private async Task<SamplingPlan> PlanAsync(ScadaDbContext database, CancellationToken cancellationToken)
+    {
+        DataChanges changes = await watch.CheckAsync(database, cancellationToken);
+        if (!changes.Settings && plan is not null)
+        {
+            return plan;
+        }
+        if (changes.All)
+        {
+            await DataRevision.TrimAsync(database, cancellationToken);
+        }
+
+        SamplingPlan loaded = await SamplingPlan.LoadAsync(database, cancellationToken);
+        recorded = new(await PointHistory.LoadAsync(database, loaded.Heartbeats.Keys, cancellationToken));
+        current.Replace(await LatestSamples.All(database).AsNoTracking().ToListAsync(cancellationToken));
+        // 停用、刪除或改過設定的位址不沿用舊讀值
+        foreach (Guid stale in latest.Where(item => !IsCurrent(loaded, item.Value)).Select(item => item.Key).ToArray())
+        {
+            latest.Remove(stale);
+        }
+        rawReadings.Forget(loaded.AddressIds);
+        return plan = loaded;
+    }
+
+    /// <summary>讀取通訊啟用中的位址，回傳這一輪有新讀取的位址。不同連線同時讀取；同一條連線的位址依序分段讀取。</summary>
+    private async Task<HashSet<Guid>> ReadAsync(SamplingPlan settings, bool stopped, CancellationToken cancellationToken)
+    {
+        modbus.Keep(stopped ? new HashSet<Guid>() : settings.KeptConnections);
+        Dictionary<Guid, Func<Task<IReadOnlyList<AddressRead>>>> reads = [];
+        if (!stopped)
+        {
+            foreach (IGrouping<Guid, SamplingPlan.ModbusTarget> connection in settings.Modbus.Where(target => target.Enabled)
+                .GroupBy(target => target.Connection.Id))
+            {
+                reads[connection.Key] = () => ReadModbusAsync([.. connection], cancellationToken);
+            }
+            // 每台 BACnet/IP 設備各自讀取，沒有回應的設備不拖慢其他設備
+            foreach (IGrouping<Guid, SamplingPlan.BacnetTarget> device in settings.Bacnet.Where(target => target.Enabled)
+                .GroupBy(target => target.Device.DeviceId))
+            {
+                reads[device.Key] = () => Task.Run<IReadOnlyList<AddressRead>>(
+                    () => ReadBacnet([.. device], cancellationToken), cancellationToken);
+            }
+        }
+        else
+        {
+            latest.Clear();
+        }
+
+        HashSet<Guid> fresh = [];
+        foreach (AddressRead read in (await polls.CollectAsync(reads, cancellationToken)).Values.SelectMany(items => items))
+        {
+            // 讀取期間停用、刪除或改過設定的位址不採用
+            if (!stopped && IsCurrent(settings, read))
+            {
+                latest[read.PointId] = read;
+                fresh.Add(read.PointId);
+            }
+        }
+        return fresh;
+    }
+
+    private static bool IsCurrent(SamplingPlan settings, AddressRead read) =>
+        settings.Settings.TryGetValue(read.PointId, out object? own) && own.Equals(read.Settings);
+
+    private void Keep(IEnumerable<PointSample> samples)
+    {
+        foreach (PointSample sample in samples)
+        {
+            if (recorded.TryGetValue(sample.PointId, out PointHistory? history))
+            {
+                recorded[sample.PointId] = history with { Kept = sample };
+            }
         }
     }
 
@@ -371,7 +340,7 @@ internal sealed partial class SamplingWorker(
     }
 
     /// <summary>讀取一條連線的位址，相鄰位址合併讀取。</summary>
-    private async Task<IReadOnlyList<AddressRead>> ReadModbusAsync(ModbusTarget[] targets, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<AddressRead>> ReadModbusAsync(SamplingPlan.ModbusTarget[] targets, CancellationToken cancellationToken)
     {
         Dictionary<Guid, object> settings = targets.ToDictionary(target => target.Point.PointId, target => target.Settings);
         IReadOnlyList<ModbusBatchReader.Result> results = await ModbusBatchReader.ReadAsync(modbus, targets[0].Connection,
@@ -381,10 +350,10 @@ internal sealed partial class SamplingWorker(
             result.Failure, result.ReadAt))];
     }
 
-    private List<AddressRead> ReadBacnet(IReadOnlyList<BacnetTarget> targets, CancellationToken cancellationToken)
+    private List<AddressRead> ReadBacnet(SamplingPlan.BacnetTarget[] targets, CancellationToken cancellationToken)
     {
-        List<AddressRead> results = new(targets.Count);
-        foreach (BacnetTarget target in targets)
+        List<AddressRead> results = new(targets.Length);
+        foreach (SamplingPlan.BacnetTarget target in targets)
         {
             BacnetRead read = bacnet.TryRead(target.Device, target.Point, cancellationToken);
             if (read.Error is { } error)

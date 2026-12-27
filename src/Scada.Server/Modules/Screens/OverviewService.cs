@@ -35,7 +35,7 @@ internal sealed record DemandSummary(double? DemandKw, int Stage);
 /// </summary>
 internal sealed record Overview(IReadOnlyList<SubsystemSummary> Subsystems, DemandSummary? LoadShedding);
 
-internal sealed class OverviewService(ScadaDbContext database, RoleAccess access, DemandMeter meter)
+internal sealed class OverviewService(ScadaDbContext database, RoleAccess access, DemandMeter meter, CurrentReadings readings)
 {
     internal const string Screen = "overview";
     private const string EnergySubsystem = "energy";
@@ -61,19 +61,19 @@ internal sealed class OverviewService(ScadaDbContext database, RoleAccess access
             }).ToDictionaryAsync(row => row.Key, token);
 
         // 每台設備各有哪幾種最新品質（沒有讀值為 null）
-        var qualities = await (
+        var points = await (
             from card in database.Set<EquipmentPoint>()
             join point in database.Set<Point>() on card.PointId equals point.Id
             join item in database.Set<EquipmentItem>() on card.EquipmentId equals item.Id
-            join sample in LatestSamples.All(database) on point.Id equals sample.PointId into latest
-            from sample in latest.DefaultIfEmpty()
             where point.Enabled
-            select new
-            {
-                item.SubsystemId,
-                item.Id,
-                Quality = (string?)sample.Quality
-            }).Distinct().ToListAsync(token);
+            select new { item.SubsystemId, item.Id, PointId = point.Id }).ToListAsync(token);
+        IReadOnlyDictionary<Guid, PointSample> latest = readings.Of([.. points.Select(point => point.PointId)]);
+        var qualities = points.Select(point => new
+        {
+            point.SubsystemId,
+            point.Id,
+            latest.GetValueOrDefault(point.PointId)?.Quality
+        }).Distinct().ToList();
         var monitored = qualities.Where(row => row.Quality != SamplingWorker.DisabledQuality).ToLookup(row => row.SubsystemId);
 
         return new Overview([.. subsystems.Select(id => new SubsystemSummary(id, alarms.GetValueOrDefault(id)?.Unacknowledged ?? 0,

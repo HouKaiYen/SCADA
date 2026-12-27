@@ -1,11 +1,11 @@
 using System.Data.Common;
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using Scada.Server.Database;
 using Scada.Server.Modules.Alarms;
+using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.EquipmentControl;
@@ -40,15 +40,13 @@ public sealed class QueryScalePostgresTests
     }
 
     [SkippableFact]
-    public async Task OverviewReadsTheLatestSampleOfEachPointOnce()
+    public async Task OverviewUsesTheReadingsInMemory()
     {
         await RunAsync(async (database, recorder, _) =>
         {
-            await new OverviewService(database, null!, null!).SummarizeAsync(default);
+            await new OverviewService(database, null!, null!, new CurrentReadings()).SummarizeAsync(default);
 
-            string query = Assert.Single(recorder.Commands, command => command.Contains("scada_point_samples", StringComparison.Ordinal));
-            int points = await database.Set<Point>().CountAsync();
-            Assert.InRange(await SampleLookupsAsync(database, query), Devices, points);
+            Assert.DoesNotContain(recorder.Commands, command => command.Contains("scada_point_samples", StringComparison.Ordinal));
         });
     }
 
@@ -190,21 +188,6 @@ public sealed class QueryScalePostgresTests
 
     private static EquipmentControlAudit Command(Guid point, string actor, DateTimeOffset at) =>
         new(Guid.NewGuid(), point, actor, "Manual", 1, at) { Outcome = "written", TargetKind = "control" };
-
-    /// <summary>執行計畫中讀取樣本表的總次數。</summary>
-    private static async Task<double> SampleLookupsAsync(ScadaDbContext database, string query)
-    {
-        await using DbCommand command = database.Database.GetDbConnection().CreateCommand();
-        command.Transaction = database.Database.CurrentTransaction!.GetDbTransaction();
-        command.CommandText = "EXPLAIN (ANALYZE, FORMAT JSON) " + query;
-        using JsonDocument plan = JsonDocument.Parse((string)(await command.ExecuteScalarAsync())!);
-        return Lookups(plan.RootElement[0].GetProperty("Plan"));
-
-        static double Lookups(JsonElement node) =>
-            (node.TryGetProperty("Relation Name", out JsonElement table) && table.GetString() == "scada_point_samples"
-                ? node.GetProperty("Actual Loops").GetDouble() : 0)
-            + (node.TryGetProperty("Plans", out JsonElement children) ? children.EnumerateArray().Sum(Lookups) : 0);
-    }
 
     /// <summary>建立多台各有一個點位與讀值的設備；變更全部復原，不留在共用的測試資料庫。</summary>
     private static async Task RunAsync(Func<ScadaDbContext, Recorder, Guid[], Task> verify)

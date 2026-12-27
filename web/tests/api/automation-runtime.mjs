@@ -175,13 +175,11 @@ async function verifyAutomationRuntime(client, url, administrator) {
   async function verifyOscillation() {
     const noisy = crypto.randomUUID();
     const noisyName = 'BDD 震盪';
-    // 震盪要求 1 分鐘內變化 11 次，不能受採集週期影響：用沒有通訊位址的點位直接寫入取樣
     const flag = crypto.randomUUID();
     await client.query("INSERT INTO scada_points(id, device_id, name, enabled) VALUES ($1, $2, 'flag', true)",
       [flag, device.id]);
-    const write = value => client.query(
-      "INSERT INTO scada_point_samples(point_id, sampled_at, value, quality) VALUES ($1, clock_timestamp(), $2, 'good')",
-      [flag, value]);
+    await client.query("INSERT INTO scada_point_bindings(point_id, address) VALUES ($1, 'automation-flag')", [flag]);
+    const write = value => set('flag', value);
     await write(0);
     await client.query(`
       INSERT INTO scada_equipment_interlock_rules ("Id", "Revision", "RunVersion", "Enabled", "Name", "DefinitionJson")

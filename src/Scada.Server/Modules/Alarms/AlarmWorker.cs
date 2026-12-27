@@ -1,142 +1,213 @@
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
+using Scada.Server.Database.Changes;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Equipment;
-using Scada.Server.Modules.Licensing;
-using Scada.Server.Modules.Realtime;
 using Scada.Server.Modules.Points;
+using Scada.Server.Modules.Realtime;
 
 namespace Scada.Server.Modules.Alarms;
 
+/// <summary>
+/// 每完成一輪採集就以記憶體中的讀值判斷全部警報，只有結果改變時才讀寫警報事件；設定只在變更時重讀。
+/// 停止採集期間不判斷，恢復後等新的一輪採集，避免把停止當成通訊中斷。
+/// </summary>
 internal sealed partial class AlarmWorker(
     IServiceScopeFactory scopes, TimeProvider clock, IRealtimeUpdates updates, ISamplingProgress sampling,
-    IRunPermit permit, ILogger<AlarmWorker> logger) : BackgroundService
+    CurrentReadings readings, ILogger<AlarmWorker> logger) : BackgroundService
 {
-    private sealed record Reading(AlarmSource Source, bool Enabled, PointSample? Latest, bool Armed = true);
+    /// <summary>一個實際判斷的來源；Armed 為警報開關，沒有保存值時視為開啟。</summary>
+    private sealed record Input(AlarmSource Source, bool Enabled, bool Armed);
 
-    private AlarmSourceSettling settling = new();
+    private sealed record Settings(IReadOnlyList<AlarmSource> Sources, Guid[] PointIds, ILookup<Guid, Input> Rules, HashSet<Guid> Groups);
+
+    /// <summary>一條規則的判斷結果。</summary>
+    private sealed record Outcome(bool Incomplete, Guid[] Triggered)
+    {
+        public bool Same(Outcome? other) =>
+            other is not null && Incomplete == other.Incomplete && Triggered.SequenceEqual(other.Triggered);
+    }
+
+    private readonly DataWatch watch = new(clock);
+    private readonly AlarmSourceSettling settling = new();
+    private Settings? settings;
+
+    /// <summary>各規則已存檔的判斷結果；不在其中的規則要與警報事件重新比對。</summary>
+    private readonly Dictionary<Guid, Outcome> applied = [];
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using PeriodicTimer timer = new(TimeSpan.FromSeconds(1), clock);
-        while (await timer.WaitForNextTickAsync(stoppingToken))
+        while (!stoppingToken.IsCancellationRequested)
         {
-            if (!permit.Allowed)
-            {
-                // 停止期間的讀值不更新；恢復後等新的一輪採集才判斷，避免把停止當成通訊中斷
-                settling = new();
-                continue;
-            }
-
+            Task next = sampling.NextRound;
             try
             {
                 await EvaluateAsync(stoppingToken);
             }
             catch (Exception error) when (!stoppingToken.IsCancellationRequested)
             {
+                watch.Reset();
                 LogEvaluateFailed(logger, error);
             }
+
+            // 沒有新的一輪採集時仍定期檢查
+            await next.WaitAsync(DataWatch.FullCheck, clock, stoppingToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
     }
 
     private async Task EvaluateAsync(CancellationToken cancellationToken)
     {
+        // 先取得進度再取讀值：取到的讀值一定不早於這一輪
+        if (sampling.LastRound is not { } lastRound)
+        {
+            return;
+        }
+
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
         ScadaDbContext database = scope.ServiceProvider.GetRequiredService<ScadaDbContext>();
-        IQueryable<PointSample> samples = LatestSamples.All(database);
-        // 先取得進度再查讀值：查到的讀值一定不早於這一輪
-        SamplingRound? lastRound = sampling.LastRound;
-        List<Reading> stored = await (
+        DataChanges changes = await watch.CheckAsync(database, cancellationToken);
+        if (changes.Settings || settings is null)
+        {
+            applied.Clear();
+            settings = await LoadAsync(database, cancellationToken);
+            settling.Observe(settings.Sources, clock.GetUtcNow().UtcDateTime);
+        }
+
+        IReadOnlyDictionary<Guid, PointSample> latest = readings.Of(settings.PointIds);
+        if (sampling.LastRound is null)
+        {
+            // 取讀值期間停止採集：讀值可能已改成停用
+            return;
+        }
+
+        Dictionary<Guid, Outcome> changed = [];
+        foreach (IGrouping<Guid, Input> rule in settings.Rules)
+        {
+            // 來源剛變更（例如改了訊號反向）：讀值可能還是舊設定算的，這一輪維持目前狀態
+            if (rule.All(input => settling.IsSettled(input.Source.PointId, lastRound.StartedAtFor(input.Source.PointId)))
+                && Judge(rule, latest) is var outcome && !outcome.Same(applied.GetValueOrDefault(rule.Key)))
+            {
+                changed[rule.Key] = outcome;
+            }
+        }
+
+        if (changed.Count > 0 || changes.Settings)
+        {
+            await ApplyAsync(database, settings, changed, latest, changes.Settings, cancellationToken);
+        }
+    }
+
+    private static async Task<Settings> LoadAsync(ScadaDbContext database, CancellationToken cancellationToken)
+    {
+        List<Input> stored = await (
             from source in database.Set<AlarmSource>()
             join point in database.Set<Point>() on source.PointId equals point.Id
-            select new Reading(source, point.Enabled, samples.SingleOrDefault(sample => sample.PointId == point.Id),
-                // 沒有保存值時視為開啟
+            select new Input(source, point.Enabled,
                 !database.Set<PointArming>().Any(arming => arming.PointId == point.Id && !arming.Armed)))
             .AsNoTracking().ToListAsync(cancellationToken);
         HashSet<Guid> generated = [.. await database.Set<AlarmRule>().Where(rule => rule.OriginPointId != null)
             .Select(rule => rule.Id).ToListAsync(cancellationToken)];
         HashSet<Guid> groups = [.. await database.Set<AlarmGroup>().Select(group => group.RuleId)
             .ToListAsync(cancellationToken)];
-        Dictionary<Guid, Reading> byPoint = stored.DistinctBy(item => item.Source.PointId)
+        Dictionary<Guid, Input> byPoint = stored.DistinctBy(item => item.Source.PointId)
             .ToDictionary(item => item.Source.PointId);
         // 群組的來源由規則同步步驟寫好，不再與單點規則合併
         AlarmSource[] configured = [.. stored.Select(item => item.Source)];
-        Reading[] readings = [.. EffectiveSources([.. configured.Where(source => !groups.Contains(source.RuleId))], generated)
-            .Concat(configured.Where(source => groups.Contains(source.RuleId)))
-            .Select(source => byPoint[source.PointId] with { Source = source })];
+        return new Settings(configured, [.. byPoint.Keys],
+            EffectiveSources([.. configured.Where(source => !groups.Contains(source.RuleId))], generated)
+                .Concat(configured.Where(source => groups.Contains(source.RuleId)))
+                .Select(source => byPoint[source.PointId] with { Source = source })
+                .ToLookup(input => input.Source.RuleId),
+            groups);
+    }
+
+    /// <summary>警報開關關閉的來源不判斷：不觸發，既有警報因沒有觸發來源而恢復；其讀值是否有效也不影響。</summary>
+    private static Outcome Judge(IEnumerable<Input> rule, IReadOnlyDictionary<Guid, PointSample> latest)
+    {
+        Input[] judged = [.. rule.Where(input => !IsDisarmed(input.Source, input.Armed))];
+        return new Outcome(judged.Any(input => !IsValid(input, latest.GetValueOrDefault(input.Source.PointId))),
+            [.. judged.Where(input => IsTriggered(input, latest)).Select(input => input.Source.PointId).Distinct().Order()]);
+    }
+
+    private static bool IsTriggered(Input input, IReadOnlyDictionary<Guid, PointSample> latest) =>
+        latest.GetValueOrDefault(input.Source.PointId) is { Value: double value } sample
+        && !IsDisarmed(input.Source, input.Armed) && IsValid(input, sample) && Matches(input.Source, value);
+
+    /// <summary>把改變的判斷結果寫入警報事件；設定剛重讀時一併處理失去全部來源的群組。</summary>
+    private async Task ApplyAsync(ScadaDbContext database, Settings settings, Dictionary<Guid, Outcome> changed,
+        IReadOnlyDictionary<Guid, PointSample> latest, bool reloaded, CancellationToken cancellationToken)
+    {
         DbSet<AlarmEvent> alarms = database.Set<AlarmEvent>();
-        Dictionary<Guid, AlarmEvent> active = await alarms.Where(item => item.RecoveredAt == null && item.RuleId != null)
+        IQueryable<AlarmEvent> open = alarms.Where(item => item.RecoveredAt == null && item.RuleId != null);
+        Dictionary<Guid, AlarmEvent> active = await (reloaded ? open : open.Where(item => changed.Keys.Contains(item.RuleId!.Value)))
             .ToDictionaryAsync(item => item.RuleId!.Value, cancellationToken);
         DateTime timestamp = clock.GetUtcNow().UtcDateTime;
-        settling.Observe(stored.Select(item => item.Source), timestamp);
-
         List<AlarmSnapshots.Raise> raises = [];
         List<Guid> recovered = [];
         List<Guid> raised = [];
-        Dictionary<Guid, (bool Incomplete, Guid[] Triggered)> raisedFlags = [];
-        foreach (IGrouping<Guid, Reading> group in readings.GroupBy(item => item.Source.RuleId))
+        foreach ((Guid ruleId, Outcome outcome) in changed)
         {
-            // 來源剛變更（例如改了訊號反向）：讀值可能還是舊設定算的，這一輪維持目前狀態
-            if (!group.All(item => settling.IsSettled(item.Source.PointId, lastRound?.StartedAtFor(item.Source.PointId)))) continue;
-
-            // 警報開關關閉的來源不判斷：不觸發，既有警報因沒有觸發來源而恢復；其讀值是否有效也不影響
-            Guid[] triggered = group.Where(item => !IsDisarmed(item.Source, item.Armed) && IsValid(item) && Matches(item.Source, item.Latest!.Value!.Value))
-                .Select(item => item.Source.PointId).Distinct().Order().ToArray();
-            bool incomplete = group.Any(item => !IsDisarmed(item.Source, item.Armed) && !IsValid(item));
-            if (!active.TryGetValue(group.Key, out AlarmEvent? existing))
+            if (!active.TryGetValue(ruleId, out AlarmEvent? existing))
             {
-                if (triggered.Length > 0)
+                if (outcome.Triggered.Length > 0)
                 {
-                    Reading[] matched = [.. group.Where(item => triggered.Contains(item.Source.PointId)
-                            && IsValid(item) && Matches(item.Source, item.Latest!.Value!.Value))
-                        .DistinctBy(item => item.Source.PointId).OrderBy(item => item.Source.PointId)];
-                    raises.Add(new AlarmSnapshots.Raise(group.Key, [.. matched.Select(item => item.Source)],
-                        matched.ToDictionary(item => item.Source.PointId, item => item.Latest?.Value)));
-                    raisedFlags[group.Key] = (incomplete, triggered);
+                    AlarmSource[] matched = [.. settings.Rules[ruleId].Where(input => IsTriggered(input, latest))
+                        .Select(input => input.Source).DistinctBy(source => source.PointId).OrderBy(source => source.PointId)];
+                    raises.Add(new AlarmSnapshots.Raise(ruleId, matched,
+                        matched.ToDictionary(source => source.PointId, source => latest[source.PointId].Value)));
                 }
                 continue;
             }
 
-            existing.Incomplete = incomplete;
-            if (!incomplete && triggered.Length == 0)
+            existing.Incomplete = outcome.Incomplete;
+            if (!outcome.Incomplete && outcome.Triggered.Length == 0)
             {
-                existing.RecoveredAt = timestamp < existing.RaisedAt ? existing.RaisedAt : timestamp;
-                recovered.Add(existing.Id);
+                Recover(existing);
+                continue;
             }
-            else
+
+            Guid[] sources = [.. existing.TriggeredPointIds.Union(outcome.Triggered).Order()];
+            if (!sources.SequenceEqual(existing.TriggeredPointIds))
             {
-                Guid[] sources = existing.TriggeredPointIds.Union(triggered).Order().ToArray();
-                if (!sources.SequenceEqual(existing.TriggeredPointIds))
-                {
-                    existing.TriggeredPointIds = sources;
-                }
+                existing.TriggeredPointIds = sources;
             }
         }
 
         // 沒有任何成員可判斷的群組（成員刪除或全部關閉警報）：進行中的警報復歸
-        foreach (AlarmEvent orphan in active.Where(item => groups.Contains(item.Key)
-            && readings.All(reading => reading.Source.RuleId != item.Key)).Select(item => item.Value))
+        foreach (AlarmEvent orphan in active.Values.Where(item => settings.Groups.Contains(item.RuleId!.Value)
+            && !settings.Rules.Contains(item.RuleId!.Value)))
         {
             orphan.Incomplete = false;
-            orphan.RecoveredAt = timestamp < orphan.RaisedAt ? orphan.RaisedAt : timestamp;
-            recovered.Add(orphan.Id);
+            Recover(orphan);
         }
 
         foreach (AlarmEvent created in (await AlarmSnapshots.BuildAsync(database, raises, timestamp, cancellationToken)).Values)
         {
-            (bool incomplete, Guid[] triggered) = raisedFlags[created.RuleId!.Value];
-            created.Incomplete = incomplete;
-            created.TriggeredPointIds = triggered;
+            Outcome outcome = changed[created.RuleId!.Value];
+            created.Incomplete = outcome.Incomplete;
+            created.TriggeredPointIds = outcome.Triggered;
             alarms.Add(created);
             raised.Add(created.Id);
         }
 
-        if (await database.SaveChangesAsync(cancellationToken) > 0)
+        bool saved = await database.SaveChangesAsync(cancellationToken) > 0;
+        foreach ((Guid ruleId, Outcome outcome) in changed)
+        {
+            applied[ruleId] = outcome;
+        }
+
+        if (saved)
         {
             await updates.AlarmsChangedAsync();
             await updates.AlarmEventsAsync([
                 .. await AlarmPushes.LoadAsync(database, raised, "raised", cancellationToken),
                 .. await AlarmPushes.LoadAsync(database, recovered, "recovered", cancellationToken)]);
+        }
+
+        void Recover(AlarmEvent alarm)
+        {
+            alarm.RecoveredAt = timestamp < alarm.RaisedAt ? alarm.RaisedAt : timestamp;
+            recovered.Add(alarm.Id);
         }
     }
 
@@ -167,8 +238,8 @@ internal sealed partial class AlarmWorker(
         _ => value == source.ActiveValue
     };
 
-    private static bool IsValid(Reading reading) =>
-        reading.Enabled && reading.Latest is { Quality: "good", Value: not null };
+    private static bool IsValid(Input input, PointSample? latest) =>
+        input.Enabled && latest is { Quality: "good", Value: not null };
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Unable to evaluate SCADA alarms.")]
     private static partial void LogEvaluateFailed(ILogger logger, Exception error);
