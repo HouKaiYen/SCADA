@@ -1,156 +1,184 @@
-using Scada.Server.Hosting;
-using System.Globalization;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Equipment;
-using Scada.Server.Modules.EquipmentControl.ControlGroups;
-using Scada.Server.Modules.EquipmentControl.Targets;
-using Scada.Server.Modules.EquipmentControl.VirtualButtons;
-using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.EquipmentControl.Schedules;
 
-internal sealed class ScheduleService(ScadaDbContext database, IConfiguration configuration, TimeProvider clock, RoleAccess access)
+internal sealed partial class ScheduleService(ScadaDbContext database, IConfiguration configuration, TimeProvider clock, RoleAccess access)
 {
-    /// <summary>控制對象。版本 2 以 <see cref="Kind"/>（control、arming）區分；舊格式以 <see cref="Action"/> 指定動作名稱。</summary>
-    internal sealed record Target(Guid PointId,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Action = null,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Kind = null);
-
-    /// <summary>時間列中一個對象的動作：Target 為 Targets 的索引，Value 只用於 set。</summary>
-    internal sealed record EntryAction(int Target, string Op,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Value = null);
-
-    /// <summary>時間列：案場時間 HH:mm；NextDay 表示在所屬那天的下一天執行。</summary>
-    internal sealed record Entry(string Time, EntryAction[] Actions, bool NextDay = false);
-
-    /// <summary>
-    /// 排程定義。版本 2 為每週（<see cref="Days"/>）或單次（<see cref="Date"/>）的時間列；
-    /// 舊格式只有首次時間、每週重複與各對象的動作名稱，沒有 <see cref="Entries"/>。
-    /// </summary>
-    internal sealed record Definition(Target[] Targets, DateOnly[]? Holidays = null,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Name = null,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Mode = null,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DayOfWeek[]? Days = null,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateOnly? Date = null,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Entry[]? Entries = null,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? FirstAt = null,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Weekly = null);
-
-    internal sealed record Edit(int Revision, Definition? Definition);
-    /// <summary>點位警報開關的排程動作：arm 開啟、disarm 關閉。</summary>
-    internal const string ArmAction = "arm", DisarmAction = "disarm";
-    internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
-    public async Task<IResult> ExecuteAsync(Guid id, string actor, string operation, int revision, Definition? input,
-        CancellationToken token, Action<string?>? summarize = null)
+    /// <summary>查看草稿與已發布版本；需要全部對象的查看權。</summary>
+    public async Task<IResult> ViewAsync(Guid id, string actor, CancellationToken token)
     {
-        ManagedSchedule? row = await database.Set<ManagedSchedule>().SingleOrDefaultAsync(item => item.Id == id, token);
-        if (row is null && operation != "edit")
+        (ManagedSchedule? row, Definition? draft, Definition? published) = await LoadAsync(id, token);
+        if (row is null)
         {
             return Results.NotFound();
         }
+        if (!await AuthorizedAsync(actor, "view", draft, published, null, token))
+        {
+            return Forbidden();
+        }
+        return Results.Ok(new { row.Id, row.Revision, row.Enabled, draft = Public(draft), published = Public(published) });
+    }
 
-        Definition? draft = Read(row?.Draft, configuration);
-        Definition? published = Read(row?.Published, configuration);
-        if (operation == "edit" && (input is null ? "缺少排程定義" : ScheduleDefinitionRules.Validate(input)) is string error)
+    /// <summary>儲存草稿，尚無此排程時新增。依序檢查定義、權限、對象與版本。</summary>
+    public async Task<IResult> EditAsync(Guid id, string actor, int revision, Definition? input, CancellationToken token)
+    {
+        (ManagedSchedule? row, Definition? draft, Definition? published) = await LoadAsync(id, token);
+        if ((input is null ? "缺少排程定義" : ScheduleDefinitionRules.Validate(input)) is string error)
         {
             return Results.BadRequest(new { error });
         }
-        if (!await AuthorizedAsync(actor, operation, draft, published, input, token))
+        if (!await AuthorizedAsync(actor, "edit", draft, published, input, token))
         {
-            return Results.StatusCode(403);
+            return Forbidden();
         }
-
-        Definition? effective = operation switch { "edit" => input, "publish" => draft, "enable" => published, _ => null };
-        if (effective is not null)
+        EquipmentSchedule[] targets = await ScheduleDefinitions.ResolveAsync(database, configuration, input!, token);
+        if (!AllValid(targets))
         {
-            EquipmentSchedule[] targets = await ResolveAsync(database, configuration, effective, token);
-            if (!IsAcceptable(operation, targets))
-            {
-                return Results.BadRequest();
-            }
-            if (operation == "publish" && IsPast(effective, targets))
-            {
-                return Results.BadRequest(new { error = "單次排程的時間已過" });
-            }
-        }
-
-        if (operation == "view")
-        {
-            return Results.Ok(new { row!.Id, row.Revision, row.Enabled, draft = Public(draft), published = Public(published) });
+            return Results.BadRequest();
         }
         if ((row?.Revision ?? 0) != revision)
         {
             return Results.Conflict();
         }
+
+        string saved = JsonSerializer.Serialize(input, ScheduleDefinitions.Json);
         if (row is null)
         {
-            row = new ManagedSchedule { Id = id, Draft = JsonSerializer.Serialize(input, Json) };
+            row = new ManagedSchedule { Id = id, Draft = saved };
             database.Add(row);
         }
+        row.Draft = saved;
+        return await SaveRevisionAsync(row, token)
+            ? Results.Ok(new { row.Id, row.Revision, row.Enabled })
+            : Results.Conflict();
+    }
 
-        switch (operation)
+    /// <summary>把草稿發布為新版本；<paramref name="summarize"/> 收到與前一版的時間差異，供稽核紀錄使用。</summary>
+    public async Task<IResult> PublishAsync(Guid id, string actor, int revision, Action<string?> summarize,
+        CancellationToken token)
+    {
+        (ManagedSchedule? row, Definition? draft, Definition? published) = await LoadAsync(id, token);
+        if (row is null)
         {
-            case "edit":
-                row.Draft = JsonSerializer.Serialize(input, Json);
-                break;
-            case "publish":
-                summarize?.Invoke(ScheduleTimeChange.Describe(published, draft!));
-                row.Published = row.Draft;
-                row.EffectiveAt = clock.GetUtcNow();
-                break;
-            case "enable" when row.Published is not null:
-                if (!row.Enabled) row.EffectiveAt = clock.GetUtcNow();
-                row.Enabled = true;
-                break;
-            case "disable":
-                row.Enabled = false;
-                break;
-            case "delete":
-                database.Remove(row);
-                break;
-            default:
-                return Results.Conflict();
+            return Results.NotFound();
+        }
+        if (!await AuthorizedAsync(actor, "publish", draft, published, null, token))
+        {
+            return Forbidden();
+        }
+        EquipmentSchedule[] targets = await ScheduleDefinitions.ResolveAsync(database, configuration, draft!, token);
+        if (!AllValid(targets))
+        {
+            return Results.BadRequest();
+        }
+        if (IsPast(draft!, targets))
+        {
+            return Results.BadRequest(new { error = "單次排程的時間已過" });
+        }
+        if (row.Revision != revision)
+        {
+            return Results.Conflict();
         }
 
+        summarize(ScheduleTimeChange.Describe(published, draft!));
+        row.Published = row.Draft;
+        row.EffectiveAt = clock.GetUtcNow();
+        return await SaveRevisionAsync(row, token)
+            ? Results.Created($"/api/control/schedules/{row.Id}", new { row.Id, row.Revision, row.Enabled })
+            : Results.Conflict();
+    }
+
+    /// <summary>
+    /// 啟用或停用已發布版本。啟用只在沒有任何動作可執行時拒絕，無效的部分在時間點略過並記錄，與啟用中發生失效時相同；
+    /// 尚未發布者不可啟用。
+    /// </summary>
+    public async Task<IResult> SetEnabledAsync(Guid id, string actor, int revision, bool enabled, CancellationToken token)
+    {
+        (ManagedSchedule? row, Definition? draft, Definition? published) = await LoadAsync(id, token);
+        if (row is null)
+        {
+            return Results.NotFound();
+        }
+        if (!await AuthorizedAsync(actor, enabled ? "enable" : "disable", draft, published, null, token))
+        {
+            return Forbidden();
+        }
+        if (enabled && published is not null)
+        {
+            EquipmentSchedule[] targets = await ScheduleDefinitions.ResolveAsync(database, configuration, published, token);
+            if (!targets.Any(target => target.Slots.Any(slot => slot.Valid)))
+            {
+                return Results.BadRequest();
+            }
+        }
+        if (row.Revision != revision || (enabled && row.Published is null))
+        {
+            return Results.Conflict();
+        }
+
+        if (enabled && !row.Enabled)
+        {
+            row.EffectiveAt = clock.GetUtcNow();
+        }
+        row.Enabled = enabled;
+        return await SaveRevisionAsync(row, token)
+            ? Results.Ok(new { row.Id, row.Revision, row.Enabled, draft = Public(draft), published = Public(published) })
+            : Results.Conflict();
+    }
+
+    public async Task<IResult> DeleteAsync(Guid id, string actor, int revision, CancellationToken token)
+    {
+        (ManagedSchedule? row, Definition? draft, Definition? published) = await LoadAsync(id, token);
+        if (row is null)
+        {
+            return Results.NotFound();
+        }
+        if (!await AuthorizedAsync(actor, "delete", draft, published, null, token))
+        {
+            return Forbidden();
+        }
+        if (row.Revision != revision)
+        {
+            return Results.Conflict();
+        }
+
+        database.Remove(row);
+        return await SaveRevisionAsync(row, token) ? Results.NoContent() : Results.Conflict();
+    }
+
+    private async Task<(ManagedSchedule? Row, Definition? Draft, Definition? Published)> LoadAsync(Guid id,
+        CancellationToken token)
+    {
+        ManagedSchedule? row = await database.Set<ManagedSchedule>().SingleOrDefaultAsync(item => item.Id == id, token);
+        return (row, ScheduleDefinitions.Read(row?.Draft, configuration),
+            ScheduleDefinitions.Read(row?.Published, configuration));
+    }
+
+    /// <summary>版本號加一並儲存；他人已先修改或新增同一排程時為 false。</summary>
+    private async Task<bool> SaveRevisionAsync(ManagedSchedule row, CancellationToken token)
+    {
         row.Revision++;
         try
         {
             await database.SaveChangesAsync(token);
+            return true;
         }
         catch (DbUpdateException failure) when (failure is DbUpdateConcurrencyException
             || failure.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
         {
-            return Results.Conflict();
+            return false;
         }
-        return operation switch
-        {
-            "delete" => Results.NoContent(),
-            "publish" => Results.Created($"/api/control/schedules/{row.Id}", new { row.Id, row.Revision, row.Enabled }),
-            "enable" or "disable" => Results.Ok(new
-            {
-                row.Id,
-                row.Revision,
-                row.Enabled,
-                draft = Public(draft),
-                published = Public(Read(row.Published, configuration))
-            }),
-            _ => Results.Ok(new { row.Id, row.Revision, row.Enabled }),
-        };
     }
 
-    /// <summary>
-    /// 儲存草稿與發布要求全部對象與動作有效；啟用已發布版本只在沒有任何動作可執行時拒絕，
-    /// 無效的部分在時間點略過並記錄，與啟用中發生失效時相同。
-    /// </summary>
-    private static bool IsAcceptable(string operation, EquipmentSchedule[] targets) => operation == "enable"
-        ? targets.Any(target => target.Slots.Any(slot => slot.Valid))
-        : targets.All(target => target.IsValid);
+    private static IResult Forbidden() => Results.StatusCode(StatusCodes.Status403Forbidden);
+
+    /// <summary>儲存草稿與發布要求全部對象與動作有效。</summary>
+    private static bool AllValid(EquipmentSchedule[] targets) => targets.All(target => target.IsValid);
 
     /// <summary>單次排程已沒有任何可執行的時間點（全部已過或為假日例外）。</summary>
     private bool IsPast(Definition definition, EquipmentSchedule[] targets) =>
@@ -160,9 +188,6 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
     /// <summary>帳號是否可查看此排程（草稿與發布版本的全部對象）。</summary>
     public Task<bool> CanViewAsync(string actor, Definition? draft, Definition? published, CancellationToken token) =>
         AuthorizedAsync(actor, "view", draft, published, null, token);
-
-    /// <summary>排程顯示名稱；舊格式沒有名稱時以識別碼前 8 碼代替。</summary>
-    internal static string DisplayName(Guid id, Definition definition) => definition.Name ?? "排程 " + id.ToString()[..8];
 
     /// <summary>
     /// 排程授權（以目標點位所屬設備判斷）：檢視需查看權；修改須對前後全部目標有調整排程時間，目標有增減另需增刪排程設備；
@@ -235,57 +260,6 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
         return [.. changed.Select(item => item.Point).Distinct()];
     }
 
-    /// <summary>讀取保存的定義，舊格式轉為版本 2（動作名稱依目前控制設定轉為寫入值）。</summary>
-    internal static Definition? Read(string? value, IConfiguration configuration) => value is null ? null
-        : ScheduleDefinitionRules.Upgrade(JsonSerializer.Deserialize<Definition>(value, Json)!,
-            SiteTimeZone.From(configuration),
-            (point, action) => double.TryParse(configuration[$"EquipmentControl:Points:{point}:ManualActions:{action}"],
-                NumberStyles.Float, CultureInfo.InvariantCulture, out double configured) && double.IsFinite(configured)
-                    ? configured : null);
-
     /// <summary>API 只回版本 2 欄位；轉換保留的首次時間僅供執行端判斷起點。</summary>
     private static Definition? Public(Definition? definition) => definition is null ? null : definition with { FirstAt = null };
-
-    /// <summary>
-    /// 各控制對象的時間表，並依目前資料庫控制設定標示無效的對象與動作。可控制對象為可寫入的設備點位，
-    /// 或 appsettings 設定可寫入的非計算（模擬）點位；警報開關為提供警報開關的點位。
-    /// </summary>
-    internal static async Task<EquipmentSchedule[]> ResolveAsync(ScadaDbContext database, IConfiguration configuration,
-        Definition definition, CancellationToken token)
-    {
-        Guid[] ids = [.. definition.Targets.Select(item => item.PointId)];
-        Dictionary<Guid, Func<bool, double, bool>> equipment =
-            await ControlTargetReader.EquipmentActionsAsync(database, ids, token);
-        HashSet<Guid> simulated = [.. (await database.Set<Point>()
-            .Where(point => ids.Contains(point.Id) && point.Enabled && !point.IsCalculated)
-            .Select(point => point.Id).ToListAsync(token))
-            .Where(id => configuration.GetValue<bool>($"EquipmentControl:Points:{id}:Writable"))];
-        HashSet<Guid> armable = [.. await (
-            from setting in database.Set<EquipmentPoint>()
-            join alarm in database.Set<PointAlarm>() on setting.PointId equals alarm.PointId
-            where ids.Contains(setting.PointId) && alarm.Enabled && alarm.ArmingSwitch
-            select setting.PointId).ToListAsync(token)];
-        // 按鈕型只能按下（1），開關型可指定關或開（0、1）
-        Dictionary<Guid, bool> switches = await database.Set<VirtualButton>().Where(button => ids.Contains(button.Id))
-            .ToDictionaryAsync(button => button.Id, button => button.Kind == VirtualButtonKinds.Switch, token);
-        HashSet<Guid> groups = [.. await database.Set<ControlGroup>().Where(group => ids.Contains(group.Id))
-            .Select(group => group.Id).ToListAsync(token)];
-        TimeZoneInfo zone = SiteTimeZone.From(configuration);
-        return [.. definition.Targets.Select((target, index) =>
-        {
-            Func<string, double, bool>? accepts =
-                target.Kind == VirtualTargets.ButtonKind
-                    ? switches.TryGetValue(target.PointId, out bool toggle)
-                        ? (_, value) => value == 1 || (toggle && value == 0) : null
-                : target.Kind == VirtualTargets.GroupKind
-                    ? groups.Contains(target.PointId) ? (_, value) => value == 1 : null
-                : target.Kind == ScheduleDefinitionRules.ArmingKind
-                    ? armable.Contains(target.PointId) ? (_, _) => true : null
-                : equipment.TryGetValue(target.PointId, out Func<bool, double, bool>? control)
-                    ? (op, value) => control(op == ScheduleDefinitionRules.PulseOp, value)
-                : simulated.Contains(target.PointId) ? (op, _) => op == ScheduleDefinitionRules.SetOp : null;
-            return EquipmentSchedule.For(definition, index, zone, accepts ?? ((_, _) => false))
-                with { TargetValid = accepts is not null };
-        })];
-    }
 }

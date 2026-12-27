@@ -69,10 +69,10 @@ internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scope
             .Where(item => item.Enabled && item.Published != null).ToListAsync(token);
         foreach (ManagedSchedule row in published)
         {
-            ScheduleService.Definition definition = ScheduleService.Read(row.Published, configuration)!;
-            EquipmentSchedule[] targets = await ScheduleService.ResolveAsync(database, configuration, definition, token);
+            ScheduleService.Definition definition = ScheduleDefinitions.Read(row.Published, configuration)!;
+            EquipmentSchedule[] targets = await ScheduleDefinitions.ResolveAsync(database, configuration, definition, token);
             // 沒有啟用時間時只從服務啟動起算
-            string name = ScheduleService.DisplayName(row.Id, definition);
+            string name = ScheduleDefinitions.DisplayName(row.Id, definition);
             schedules.AddRange(targets.Select(item => new Planned(item, row.EffectiveAt ?? startedAt, name, row.Id,
                 ActorOf(row.Id, item, targets))));
         }

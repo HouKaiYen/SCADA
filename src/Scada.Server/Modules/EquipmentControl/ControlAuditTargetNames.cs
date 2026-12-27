@@ -31,8 +31,8 @@ internal sealed class ControlAuditTargetNames(ScadaDbContext database, IConfigur
 
         return kind == AuditTargetKind.Schedule
             ? (await database.Set<ManagedSchedule>().AsNoTracking().Where(item => wanted.Contains(item.Id))
-                .ToListAsync(token)).ToDictionary(item => item.Id, item => ScheduleService.DisplayName(item.Id,
-                    ScheduleService.Read(item.Published ?? item.Draft, configuration)!))
+                .ToListAsync(token)).ToDictionary(item => item.Id, item => ScheduleDefinitions.DisplayName(item.Id,
+                    ScheduleDefinitions.Read(item.Published ?? item.Draft, configuration)!))
             : (await database.Set<EquipmentInterlockRule>().AsNoTracking().Where(item => wanted.Contains(item.Id))
                 .Select(item => new { item.Id, item.Name }).ToListAsync(token)).ToDictionary(item => item.Id, item => item.Name);
     }

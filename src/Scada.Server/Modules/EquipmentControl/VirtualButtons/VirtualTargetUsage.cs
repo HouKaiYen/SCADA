@@ -33,7 +33,7 @@ internal static class VirtualTargetUsage
                     || (item.Published != null && EF.Functions.JsonContains(item.Published, scheduled)))
                 .ToListAsync(token))
             .Select(item => new VirtualTargetUser("schedule", item.Id,
-                ScheduleService.DisplayName(item.Id, ScheduleService.Read(item.Published ?? item.Draft, configuration)!))));
+                ScheduleDefinitions.DisplayName(item.Id, ScheduleDefinitions.Read(item.Published ?? item.Draft, configuration)!))));
         return [.. users];
     }
 }

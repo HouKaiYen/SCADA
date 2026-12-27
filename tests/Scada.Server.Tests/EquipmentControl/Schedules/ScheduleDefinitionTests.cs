@@ -11,7 +11,7 @@ public sealed class ScheduleDefinitionTests
     private static readonly Guid Light = Guid.NewGuid(), Infrared = Guid.NewGuid();
 
     private static ScheduleService.Definition Read(string json) =>
-        JsonSerializer.Deserialize<ScheduleService.Definition>(json, ScheduleService.Json)!;
+        JsonSerializer.Deserialize<ScheduleService.Definition>(json, ScheduleDefinitions.Json)!;
 
     private static ScheduleService.Definition Weekly() => new(
         [new(Light, Kind: "control"), new(Infrared, Kind: "arming")], Holidays: [], Name: "保全區上下班", Mode: "weekly",
@@ -34,7 +34,7 @@ public sealed class ScheduleDefinitionTests
         Assert.Null(ScheduleDefinitionRules.Validate(read));
         Assert.Equal([DayOfWeek.Monday, DayOfWeek.Friday], read.Days);
         Assert.True(read.Entries![1].NextDay);
-        string json = JsonSerializer.Serialize(read, ScheduleService.Json);
+        string json = JsonSerializer.Serialize(read, ScheduleDefinitions.Json);
         Assert.Contains("\"days\":[1,5]", json);
         Assert.DoesNotContain("firstAt", json);
         Assert.DoesNotContain("\"action\"", json);

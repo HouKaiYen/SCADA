@@ -165,8 +165,8 @@ internal sealed class OperationLogQuery(ScadaDbContext database, InterlockTarget
         Dictionary<Guid, (string Name, Guid[] Points)> schedules = (await database.Set<ManagedSchedule>().AsNoTracking()
             .Where(item => ids.Contains(item.Id)).ToListAsync(token)).ToDictionary(item => item.Id, item =>
             {
-                ScheduleService.Definition definition = ScheduleService.Read(item.Published ?? item.Draft, configuration)!;
-                return (ScheduleService.DisplayName(item.Id, definition),
+                ScheduleService.Definition definition = ScheduleDefinitions.Read(item.Published ?? item.Draft, configuration)!;
+                return (ScheduleDefinitions.DisplayName(item.Id, definition),
                     definition.Targets.Select(target => target.PointId).ToArray());
             });
         Guid[] schedulePoints = [.. schedules.Values.SelectMany(item => item.Points).Distinct()];

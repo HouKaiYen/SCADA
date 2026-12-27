@@ -1,4 +1,5 @@
 using System.Globalization;
+using static Scada.Server.Modules.EquipmentControl.Schedules.ScheduleDefinitions;
 using static Scada.Server.Modules.EquipmentControl.Schedules.ScheduleService;
 
 using Scada.Server.Modules.EquipmentControl.VirtualButtons;

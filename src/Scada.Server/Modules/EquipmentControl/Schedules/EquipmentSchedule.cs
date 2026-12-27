@@ -38,8 +38,8 @@ internal sealed record EquipmentSchedule(Guid PointId, ScheduleSlot[] Slots, Day
     {
         double value = action.Op switch
         {
-            ScheduleService.ArmAction or ScheduleDefinitionRules.PulseOp => 1,
-            ScheduleService.DisarmAction => 0,
+            ScheduleDefinitions.ArmAction or ScheduleDefinitionRules.PulseOp => 1,
+            ScheduleDefinitions.DisarmAction => 0,
             _ => action.Value ?? double.NaN,
         };
         return new(TimeOnly.Parse(entry.Time, CultureInfo.InvariantCulture), entry.NextDay, value,
