@@ -13,4 +13,4 @@
 
 ## 4. 驗證
 
-- [ ] 4.1 後端、前端與整合測試，以及 `openspec validate --all --strict` 通過
+- [x] 4.1 後端、前端與整合測試，以及 `openspec validate --all --strict` 通過
