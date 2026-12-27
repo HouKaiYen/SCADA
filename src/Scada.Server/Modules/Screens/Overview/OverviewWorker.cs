@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.SignalR;
 using Scada.Server.Modules.Accounts;
 using Connection = Scada.Server.Modules.Realtime.RealtimeSubscriptions.Connection;
 
-namespace Scada.Server.Modules.Screens;
+namespace Scada.Server.Modules.Screens.Overview;
 
 /// <summary>
 /// 每秒為訂閱監控總覽的連線重算狀態彙總，只有該連線看得到的數字改變時才推送 <c>OverviewChanged</c>；

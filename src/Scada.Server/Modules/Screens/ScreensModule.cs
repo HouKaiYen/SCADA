@@ -1,3 +1,5 @@
+using Scada.Server.Modules.Screens.Diagnostics;
+using Scada.Server.Modules.Screens.Overview;
 using Scada.Server.Modules.Realtime;
 using Scada.Server.Modules.Screens.Resolvers;
 
