@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   overriddenManual,
   resultText,
+  sourceNames,
   toRecord,
   type ApiControlRecord,
 } from './control-history';
@@ -30,6 +31,29 @@ describe('控制紀錄', () => {
     expect(
       toRecord(record({ source: 'schedule', actor: null, name: '辦公區空調' })),
     ).toMatchObject({ source: 'schedule', actor: '辦公區空調' });
+  });
+
+  it('需量卸載的控制不標成手動，也不提示手動操作被改掉', () => {
+    const by = {
+      id: 'r2',
+      at: '2026-12-15T09:00:20Z',
+      source: 'manual',
+      actor: '王小明',
+      name: '王小明',
+      value: 1,
+    };
+    const shed = toRecord(
+      record({
+        source: 'loadshedding',
+        actor: null,
+        name: '需量卸載第 2 階段',
+        value: 0,
+        overriddenBy: by,
+      }),
+    );
+    expect(shed.source).toBe('loadShedding');
+    expect(sourceNames[shed.source]).toBe('需量卸載');
+    expect(overriddenManual([shed])).toBeUndefined();
   });
 
   it.each([

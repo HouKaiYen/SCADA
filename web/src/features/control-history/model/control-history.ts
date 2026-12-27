@@ -1,18 +1,19 @@
 /** 控制紀錄的顯示規則；資料由伺服器的控制稽核提供。 */
 
-export type CommandSource = 'manual' | 'schedule' | 'rule';
+export type CommandSource = 'manual' | 'schedule' | 'rule' | 'loadShedding';
 
 export const sourceNames: Record<CommandSource, string> = {
   manual: '手動',
   schedule: '排程',
   rule: '連動',
+  loadShedding: '需量卸載',
 };
 
 export type ApiControlCommand = {
   readonly id: string;
   /** ISO 時間 */
   readonly at: string;
-  /** manual、schedule、interlock */
+  /** manual、schedule、interlock、loadshedding */
   readonly source: string;
   readonly actor: string | null;
   /** 操作帳號、排程或連動規則名稱 */
@@ -72,6 +73,7 @@ const sources: Record<string, CommandSource> = {
   manual: 'manual',
   schedule: 'schedule',
   interlock: 'rule',
+  loadshedding: 'loadShedding',
 };
 
 const toCommand = (command: ApiControlCommand): ControlCommandView => ({
