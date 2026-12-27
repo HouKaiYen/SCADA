@@ -18,8 +18,8 @@
 | 5 業務功能 | Alarms、EquipmentControl、Energy、Graphics、Cameras、PointTrends、Reliability |
 | 4 案場與設備 | Site、Equipment |
 | 3 通訊 | Communication、Communication/Modbus、Communication/Bacnet |
-| 2 點位 | Points（點位、解碼、讀值紀錄） |
-| 1 共用基礎 | Accounts、Audit、EditLocks、Licensing、Realtime |
+| 2 點位 | Points（點位、解碼、讀值紀錄）、Realtime（即時推送的內容是點位讀值，可使用 Points，Points 不可使用 Realtime） |
+| 1 共用基礎 | Accounts、Audit、EditLocks、Licensing |
 
 點位在通訊之下：通訊位址與模組設定都存在點位的資料表上，通訊需要知道點位，點位不需要知道以哪種協定讀取。
 

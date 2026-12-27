@@ -3,7 +3,6 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.SignalR;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Accounts.Roles;
-using Scada.Server.Modules.Screens;
 using Connection = Scada.Server.Modules.Realtime.RealtimeSubscriptions.Connection;
 
 namespace Scada.Server.Modules.Realtime;
@@ -162,7 +161,7 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
             using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(2));
             CancellationToken token = timeout.Token;
             await using AsyncServiceScope scope = scopes.CreateAsyncScope();
-            ScreenPointService screens = scope.ServiceProvider.GetRequiredService<ScreenPointService>();
+            IScreenPoints screens = scope.ServiceProvider.GetRequiredService<IScreenPoints>();
             IReadOnlySet<Guid>? points = CanView(connection.Principal)
                 ? await screens.ResolveAsync(connection.Principal, connection.Screen!, token)
                 : null;

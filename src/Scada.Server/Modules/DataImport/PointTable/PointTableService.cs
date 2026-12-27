@@ -1,7 +1,7 @@
+using Scada.Server.Modules.Realtime;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
 using Scada.Server.Modules.Licensing;
-using Scada.Server.Modules.Screens;
 
 namespace Scada.Server.Modules.DataImport.PointTable;
 

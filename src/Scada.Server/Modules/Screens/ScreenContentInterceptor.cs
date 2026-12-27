@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Realtime;
 using System.Data.Common;
 using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;

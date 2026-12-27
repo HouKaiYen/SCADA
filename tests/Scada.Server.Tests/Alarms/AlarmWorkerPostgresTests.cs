@@ -6,7 +6,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Scada.Server.Database;
 using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Points;
-using Scada.Server.Modules.Realtime;
 using Scada.Server.Tests.Database;
 
 namespace Scada.Server.Tests.Alarms;

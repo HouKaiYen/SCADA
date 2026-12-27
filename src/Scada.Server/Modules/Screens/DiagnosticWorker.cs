@@ -1,11 +1,11 @@
+using Scada.Server.Modules.Realtime;
 using Scada.Server.Modules.Communication;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.SignalR;
 using Scada.Server.Modules.Accounts;
-using Scada.Server.Modules.Screens;
 using Connection = Scada.Server.Modules.Realtime.RealtimeSubscriptions.Connection;
 
-namespace Scada.Server.Modules.Realtime;
+namespace Scada.Server.Modules.Screens;
 
 /// <summary>
 /// 有連線訂閱 <c>diagnostic:</c> 畫面時，每 3 秒讀取訂閱中模組與 BACnet 設備的位址原始值（未啟用位址做診斷讀取、

@@ -115,8 +115,8 @@ web/src/
   | 5 業務功能 | Alarms、EquipmentControl、Energy、Graphics、Cameras、PointTrends、Reliability |
   | 4 案場與設備 | Site、Equipment |
   | 3 通訊 | Communication（共用）、Communication/Modbus、Communication/Bacnet（每個協定各為一個模組） |
-  | 2 點位 | Points（點位、解碼、讀值紀錄） |
-  | 1 共用基礎 | Accounts、Audit、EditLocks、Licensing、Realtime |
+  | 2 點位 | Points（點位、解碼、讀值紀錄）、Realtime（即時推送，可使用 Points） |
+  | 1 共用基礎 | Accounts、Audit、EditLocks、Licensing |
 
 - 其他模組只使用模組最上層的型別與資料表類別（`Data/`），子資料夾內的其他型別只供模組自己使用。只屬於單一功能的 Controller 跟著功能放；約 10 個檔案以內的小模組不必分資料夾。
 - 下層需要上層配合時，由下層定義小型介面、上層實作並註冊，並維持在同一筆交易內。放錯層的型別移到使用者共同的下層；不複製程式，也不以字串代替型別。

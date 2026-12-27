@@ -8,10 +8,9 @@ internal static class RealtimeModule
     {
         services.AddSingleton<RealtimeSubscriptions>();
         services.AddSingleton<VisitorConnections>();
+        services.AddSingleton<ScreenPointCache>();
         services.AddSingleton<SessionHubFilter>();
         services.Configure<HubOptions>(options => options.AddFilter<SessionHubFilter>());
         services.AddSingleton<IRealtimeUpdates, RealtimeUpdates>();
-        services.AddHostedService<OverviewWorker>();
-        services.AddHostedService<DiagnosticWorker>();
     }
 }
