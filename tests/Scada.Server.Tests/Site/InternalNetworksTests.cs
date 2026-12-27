@@ -1,5 +1,5 @@
 using System.Net;
-using Scada.Server.Modules.Site;
+using Scada.Server.Modules.Site.PublicViewing;
 
 namespace Scada.Server.Tests.Site;
 

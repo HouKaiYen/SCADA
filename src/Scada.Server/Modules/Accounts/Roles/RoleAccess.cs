@@ -5,6 +5,7 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Accounts.Visitors;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Site;
+using Scada.Server.Modules.Site.PublicViewing;
 
 namespace Scada.Server.Modules.Accounts.Roles;
 

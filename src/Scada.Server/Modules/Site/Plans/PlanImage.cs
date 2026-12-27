@@ -1,4 +1,4 @@
-namespace Scada.Server.Modules.Site;
+namespace Scada.Server.Modules.Site.Plans;
 
 /// <summary>依檔案內容（不看副檔名與宣告的類型）判斷平面圖格式並讀出尺寸，支援 PNG 與 JPEG。</summary>
 internal static class PlanImage

@@ -6,7 +6,7 @@ using Scada.Server.Modules.Accounts.Roles;
 using Scada.Server.Modules.Accounts.Visitors;
 using Scada.Server.Modules.Audit;
 
-namespace Scada.Server.Modules.Site;
+namespace Scada.Server.Modules.Site.Plans;
 
 [Controller]
 [Route("api/site/plans")]

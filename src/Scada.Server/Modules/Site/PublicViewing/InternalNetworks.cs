@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text.RegularExpressions;
 
-namespace Scada.Server.Modules.Site;
+namespace Scada.Server.Modules.Site.PublicViewing;
 
 /// <summary>免登入查看的內部網段與排除位址；只接受 IPv4 的 /8 到 /32。</summary>
 internal sealed partial class InternalNetworks
