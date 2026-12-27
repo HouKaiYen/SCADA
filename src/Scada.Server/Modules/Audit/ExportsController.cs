@@ -1,5 +1,3 @@
-using Scada.Server.Api;
-using System.Globalization;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,62 +11,30 @@ namespace Scada.Server.Modules.Audit;
 [Controller]
 [Authorize]
 [Route("api/exports")]
-internal sealed class ExportsController(ExportAudit audit, TimeProvider clock) : ControllerBase
+internal sealed class ExportsController(ExportAudit audit) : ControllerBase
 {
-    private const string Operation = "record.export";
-    private const int MaxRows = 100_000;
-
-    private sealed record ExportedContent(string Name, bool EngineerOnly = false);
-
-    private static readonly Dictionary<string, ExportedContent> Contents = new(StringComparer.Ordinal)
-    {
-        ["operation-log"] = new("操作紀錄"),
-        ["control-conflicts"] = new("控制衝突"),
-        ["value-records"] = new("數值清單"),
-        ["value-trend"] = new("數值曲線"),
-        ["login-records"] = new("登入紀錄", EngineerOnly: true),
-        ["config-records"] = new("設定變更紀錄", EngineerOnly: true),
-        ["alarm-history"] = new("警報歷史"),
-        ["management-report"] = new("管理報表"),
-    };
-
-    private static readonly Dictionary<string, string> Formats = new(StringComparer.Ordinal)
-    {
-        ["xlsx"] = "Excel",
-        ["csv"] = "CSV",
-        ["json"] = "JSON",
-    };
-
     internal sealed record ExportRequest(string? Content, string? Format,
         [property: JsonNumberHandling(JsonNumberHandling.Strict)] int? Rows);
 
     [HttpPost]
-    [AuditedOperation(Operation, DeniedOnly = true)]
+    [AuditedOperation(ExportAudit.Operation, DeniedOnly = true)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IResult> CreateAsync([FromBody] ExportRequest? request, CancellationToken token)
     {
-        if (!ModelState.IsValid || request is not { Content: { } code, Format: { } format, Rows: int rows }
-            || !Contents.TryGetValue(code, out ExportedContent? content) || !Formats.TryGetValue(format, out string? formatName)
-            || rows is < 1 or > MaxRows)
+        if (!ModelState.IsValid || request is null)
         {
             return Results.BadRequest();
         }
 
-        if (content.EngineerOnly && !User.IsInRole(AccountRoles.Engineer))
-        {
-            return Results.StatusCode(StatusCodes.Status403Forbidden);
-        }
-
-        // 不交給中介層記錄：那裡寫入失敗只記錄日誌，這裡必須讓畫面知道沒有記成。
-        AuditEvent entry = new(Guid.NewGuid(), clock.GetUtcNow(),
-            AuditRequestDetails.ChooseActor(null, User.Identity?.Name), Operation, code, StatusCodes.Status204NoContent,
+        ExportResult result = await audit.RecordAsync(request.Content, request.Format, request.Rows, User,
             AuditRequestDetails.SourceIpOf(HttpContext),
-            AuditRequestDetails.LimitUserAgent(Request.Headers.UserAgent.ToString()))
+            AuditRequestDetails.LimitUserAgent(Request.Headers.UserAgent.ToString()), token);
+        return result switch
         {
-            TargetName = string.Create(CultureInfo.InvariantCulture, $"{content.Name}、{formatName}、{rows} 筆"),
+            ExportResult.Recorded => Results.NoContent(),
+            ExportResult.Invalid => Results.BadRequest(),
+            ExportResult.Forbidden => Results.StatusCode(StatusCodes.Status403Forbidden),
+            _ => Results.StatusCode(StatusCodes.Status503ServiceUnavailable),
         };
-        return await audit.TryRecordAsync(entry, token)
-            ? Results.NoContent()
-            : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
     }
 }
