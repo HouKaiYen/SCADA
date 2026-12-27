@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Modules.Accounts;
-using Scada.Server.Modules.Audit;
 using Scada.Server.Modules.EditLocks;
 
 namespace Scada.Server.Modules.Graphics;
@@ -22,22 +21,8 @@ internal sealed class GraphicsEditLockController(EditLockService locks) : Contro
     public IResult Claim([FromRoute] string subsystemId, [FromRoute] Guid pageId,
         [FromBody] GraphicsLockClaimRequest? body = null)
     {
-        EditLockKey key = EditLockKey.GraphicPage(subsystemId, pageId);
-        string user = User.Identity!.Name!;
-        if (body?.Takeover != true)
-        {
-            EditLockResult result = locks.Claim(key, user, Request.ClientOf());
-            return result.Held ? EditLockResponse.Held(result.Holder) : EditLockResponse.LockedBy(result.Holder);
-        }
-
-        // 接手只有工程人員可用；只在接手時留稽核，一般取得與續期不留。
-        HttpContext.Items[AuditedOperationAttribute.RuntimeOperationKey] = "graphics.lock.takeover";
-        if (!User.IsInRole(AccountsModule.Engineer))
-        {
-            return Results.Forbid();
-        }
-
-        return EditLockResponse.Held(locks.TakeOver(key, user, Request.ClientOf()).Holder);
+        return locks.ClaimOrTakeOver(EditLockKey.GraphicPage(subsystemId, pageId), this, body?.Takeover == true,
+            "graphics.lock.takeover");
     }
 
     [HttpDelete("{subsystemId}/pages/{pageId:guid}/lock")]

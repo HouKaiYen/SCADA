@@ -26,7 +26,7 @@ public sealed class AlarmGroupSourceTests
     [Fact]
     public void PointsOutsideGroupsKeepTheirOwnRules()
     {
-        IReadOnlyList<AlarmSource> effective = AlarmWorker.EffectiveSources(PointSources, Generated);
+        IReadOnlyList<AlarmSource> effective = AlarmEvaluation.EffectiveSources(PointSources, Generated);
         Assert.Equal(PointSources, effective);
     }
 
@@ -35,7 +35,7 @@ public sealed class AlarmGroupSourceTests
     {
         AlarmSource[] sources = [.. PointSources, new(Group, Temperature, 1), new(Group, Mode, 1)];
 
-        IReadOnlyList<AlarmSource> effective = AlarmWorker.EffectiveSources(sources, Generated);
+        IReadOnlyList<AlarmSource> effective = AlarmEvaluation.EffectiveSources(sources, Generated);
 
         Assert.All(effective, source => Assert.Equal(Group, source.RuleId));
         Assert.Equal(
@@ -49,7 +49,7 @@ public sealed class AlarmGroupSourceTests
         AlarmSource plain = new(Group, Plain, 1);
         AlarmSource[] sources = [.. PointSources, plain, new(Group, Temperature, 1)];
 
-        IReadOnlyList<AlarmSource> effective = AlarmWorker.EffectiveSources(sources, Generated);
+        IReadOnlyList<AlarmSource> effective = AlarmEvaluation.EffectiveSources(sources, Generated);
 
         Assert.Contains(plain, effective);
         Assert.DoesNotContain(effective, source => source.RuleId == TemperatureRule);

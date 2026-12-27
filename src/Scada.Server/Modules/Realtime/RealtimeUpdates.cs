@@ -2,7 +2,6 @@ using Scada.Server.Modules.Points;
 using System.Security.Claims;
 using Microsoft.AspNetCore.SignalR;
 using Scada.Server.Modules.Accounts;
-using Scada.Server.Modules.Accounts.Roles;
 using Connection = Scada.Server.Modules.Realtime.RealtimeSubscriptions.Connection;
 
 namespace Scada.Server.Modules.Realtime;
@@ -11,7 +10,7 @@ namespace Scada.Server.Modules.Realtime;
 /// 即時推送：訂閱畫面的連線只收該畫面且有權查看的點位變化（<c>ScreenPointSamplesChanged</c>，
 /// 舊入口為 <c>PagePointSamplesChanged</c>）；從未訂閱的舊連線收全域 <c>PointSamplesChanged</c>。
 /// 畫面內容變更或推送失敗時送 <c>ScreenSnapshotRequired</c>（舊入口為 <c>PageSnapshotRequired</c>）。
-/// 警報事件（<c>AlarmEvent</c>）與訂閱的畫面無關，送給所有可查看該警報所在頁面的連線。
+/// 警報事件（<c>AlarmEvent</c>）與訂閱的畫面無關，收件與遮蔽依 <see cref="IAlarmAudience"/>。
 /// </summary>
 internal sealed partial class RealtimeUpdates : IRealtimeUpdates
 {
@@ -67,7 +66,8 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
         {
             return;
         }
-        IReadOnlyList<AlarmPush> urgent = AlarmPush.MostUrgent(events);
+        await using AsyncServiceScope scope = scopes.CreateAsyncScope();
+        IReadOnlyList<AlarmPush> urgent = scope.ServiceProvider.GetRequiredService<IAlarmAudience>().Select(events);
         await DropVisitorsAsync();
         await Parallel.ForEachAsync(subscriptions.Connections.ToArray(), PublicationLimit,
             (item, _) => new ValueTask(PublishAlarmsAsync(item.Key, item.Value.Principal, urgent)));
@@ -101,13 +101,11 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
             using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(2));
             CancellationToken token = timeout.Token;
             await using AsyncServiceScope scope = scopes.CreateAsyncScope();
-            RoleAccess access = scope.ServiceProvider.GetRequiredService<RoleAccess>();
+            IAlarmAudience audience = scope.ServiceProvider.GetRequiredService<IAlarmAudience>();
             foreach (AlarmPush alarm in events)
             {
-                if (CanView(principal) && await CanViewAsync(access, principal, alarm, token))
+                if (CanView(principal) && await audience.ViewForAsync(principal, alarm, token) is { } shown)
                 {
-                    // 訪客看不到帳號與連動規則
-                    AlarmPush shown = VisitorPrincipal.Is(principal) ? alarm with { AcknowledgedBy = null, Rule = null } : alarm;
                     await hub.Clients.Client(id).SendAsync("AlarmEvent", shown, token);
                 }
             }
@@ -117,34 +115,6 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
             // 客戶端重新連線後以即時警報 API 取得完整清單
             LogUpdateFailed(logger, error);
         }
-    }
-
-    /// <summary>
-    /// 頁面的可見性由所屬子系統決定；沒有所在頁面的警報依子系統查看權。
-    /// 群組警報另送給看得到任一成員子系統的帳號，訪客除外（與警報清單同一規則）。
-    /// </summary>
-    private static async Task<bool> CanViewAsync(RoleAccess access, ClaimsPrincipal principal, AlarmPush alarm,
-        CancellationToken token)
-    {
-        if (alarm.PageId is Guid page
-            ? await access.CanViewPageAsync(principal, RoleAccess.Slug(alarm.SubsystemId, page), token)
-            : await access.CanOnSubsystemAsync(principal, alarm.SubsystemId, RoleActions.View, token))
-        {
-            return true;
-        }
-
-        if (!VisitorPrincipal.Is(principal))
-        {
-            foreach (string subsystem in alarm.MemberSubsystems)
-            {
-                if (await access.CanOnSubsystemAsync(principal, subsystem, RoleActions.View, token))
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 
     private async Task ScreenContentChangedAsync()

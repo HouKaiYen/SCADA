@@ -1,20 +1,19 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Net;
+using Scada.Server.Modules.Accounts.SignIn;
 using Scada.Server.Modules.Audit;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Scada.Server.Modules.Accounts;
 
 [Controller]
 [Route("api")]
-internal sealed class AccountsController(AccountService accounts, IAuthorizationService authorization,
-    AccountSessions sessions) : ControllerBase
+internal sealed class AccountsController(AccountService accounts, AccountSignIn signIn,
+    IAuthorizationService authorization, AccountSessions sessions) : ControllerBase
 {
-
     [HttpPost("sessions")]
     [AllowViewing] // 僅供查看時重新登入：需要知道舊工作階段才能結束它
     [AuditedOperation("session.create", "local-accounts")]
@@ -29,28 +28,15 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
             return Results.Unauthorized();
         }
 
-        AccountService.Login? account = await accounts.AuthenticateAsync(input.Username, input.Password, cancellationToken);
-        if (account is null)
+        ClaimsPrincipal? principal = await signIn.LoginAsync(input.Username, input.Password, User,
+            AuditRequestDetails.SourceIpOf(HttpContext),
+            AuditRequestDetails.LimitUserAgent(Request.Headers.UserAgent.ToString()), cancellationToken);
+        if (principal is null)
         {
             return Results.Unauthorized();
         }
 
-        // 重新登入成功後，這個瀏覽器原本僅供查看的工作階段隨即結束。
-        if (sessions.StateOf(User) == SessionState.ViewOnly)
-        {
-            await sessions.EndAsync(User, null, cancellationToken);
-        }
-
-        List<Claim> claims = [new(ClaimTypes.Name, account.Username), new(ClaimTypes.Role, account.Role),
-            new(AccountSessions.ClaimType, sessions.Create(account.Username,
-                AuditRequestDetails.SourceIpOf(HttpContext), AuditRequestDetails.LimitUserAgent(Request.Headers.UserAgent.ToString()))),
-            sessions.ExpiryClaim()];
-        if (account.MustChange)
-        {
-            claims.Add(new Claim(AccountsModule.InitialPasswordSession, "true"));
-        }
-        ClaimsIdentity identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-        await HttpContext.SignInAsync(new ClaimsPrincipal(identity));
+        await HttpContext.SignInAsync(principal);
         return Results.NoContent();
     }
 
@@ -67,19 +53,11 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
             return Results.StatusCode(StatusCodes.Status403Forbidden);
         }
 
-        string username = signedIn ? User.Identity!.Name! : AccountService.DefaultAdmin;
-        AccountService.SaveResult result = await accounts.ChangePasswordAsync(
-            username, input.CurrentPassword, input.NewPassword, local, !signedIn, cancellationToken);
-        if (result == AccountService.SaveResult.Saved)
+        (AccountService.SaveResult result, ClaimsPrincipal? renewed) = await signIn.ChangePasswordAsync(
+            User, signedIn, input.CurrentPassword, input.NewPassword, local, cancellationToken);
+        if (renewed is not null)
         {
-            // 初始管理員密碼更換後連同目前工作階段一起失效；其他帳號保留目前工作階段。
-            bool initial = AccountService.IsInitialPassword(username, input.CurrentPassword!);
-            await sessions.RevokeAccountAsync(username, initial ? "initial-password-changed" : "password-changed",
-                cancellationToken, initial ? null : User);
-            if (!initial)
-            {
-                await KeepSignedInAsync();
-            }
+            await HttpContext.SignInAsync(renewed);
         }
         return MapSaveResult(result, StatusCodes.Status204NoContent);
     }
@@ -90,21 +68,9 @@ internal sealed class AccountsController(AccountService accounts, IAuthorization
     public async Task<IResult> ResetPasswordAsync(
         string username, [FromBody] PasswordReset input, CancellationToken cancellationToken)
     {
-        AccountService.SaveResult result = await accounts.ResetPasswordAsync(
+        AccountService.SaveResult result = await signIn.ResetPasswordAsync(
             username, User.Identity?.Name, input.Password, cancellationToken);
-        if (result == AccountService.SaveResult.Saved)
-        {
-            await sessions.RevokeAccountAsync(username.ToLowerInvariant(), "password-reset", cancellationToken);
-        }
         return MapSaveResult(result, StatusCodes.Status204NoContent);
-    }
-
-    /// <summary>重新簽發目前工作階段的 Cookie，移除「以須換密碼的密碼登入」的標記。</summary>
-    private Task KeepSignedInAsync()
-    {
-        ClaimsIdentity identity = new(User.Claims.Where(claim => claim.Type != AccountsModule.InitialPasswordSession),
-            CookieAuthenticationDefaults.AuthenticationScheme);
-        return HttpContext.SignInAsync(new ClaimsPrincipal(identity));
     }
 
     [HttpPost("accounts")]
