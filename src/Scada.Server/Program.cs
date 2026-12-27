@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Net;
 using Scada.Server.Api;
 using Scada.Server.Database;
+using Scada.Server.Hosting;
 using Scada.Server.Deployment;
 using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Accounts;
@@ -33,6 +34,7 @@ WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationO
     Args = args,
     ContentRootPath = WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : null
 });
+LoggingDefaults.AddTo(builder.Configuration);
 builder.Services.AddWindowsService(options => options.ServiceName = "SCADA");
 // 建置時產生 OpenAPI 文件會執行到這裡但不連線資料庫，給一個不使用的連線字串。
 bool generatingOpenApi = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
