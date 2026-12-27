@@ -189,7 +189,7 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Scada.Server.Modules.Acquisition.Modbus.ModbusConnection", b =>
+            modelBuilder.Entity("Scada.Server.Modules.Communication.Modbus.ModbusConnection", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -240,7 +240,7 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Scada.Server.Modules.Acquisition.Modbus.ModbusDevice", b =>
+            modelBuilder.Entity("Scada.Server.Modules.Communication.Modbus.ModbusDevice", b =>
                 {
                     b.Property<Guid>("DeviceId")
                         .HasColumnType("uuid")
@@ -270,7 +270,7 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Scada.Server.Modules.Acquisition.Modbus.ModbusPoint", b =>
+            modelBuilder.Entity("Scada.Server.Modules.Communication.Modbus.ModbusPoint", b =>
                 {
                     b.Property<Guid>("PointId")
                         .HasColumnType("uuid")
@@ -293,7 +293,7 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Scada.Server.Modules.Acquisition.PointSample", b =>
+            modelBuilder.Entity("Scada.Server.Modules.Points.PointSample", b =>
                 {
                     b.Property<Guid>("PointId")
                         .HasColumnType("uuid")
@@ -351,15 +351,15 @@ namespace Scada.Server.Database.Migrations
                         .HasConstraintName("scada_point_bindings_point_id_fkey");
                 });
 
-            modelBuilder.Entity("Scada.Server.Modules.Acquisition.Modbus.ModbusDevice", b =>
+            modelBuilder.Entity("Scada.Server.Modules.Communication.Modbus.ModbusDevice", b =>
                 {
                     b.HasOne("Scada.Server.Database.EquipmentData+Device", null)
                         .WithOne()
-                        .HasForeignKey("Scada.Server.Modules.Acquisition.Modbus.ModbusDevice", "DeviceId")
+                        .HasForeignKey("Scada.Server.Modules.Communication.Modbus.ModbusDevice", "DeviceId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("Scada.Server.Modules.Acquisition.Modbus.ModbusConnection", null)
+                    b.HasOne("Scada.Server.Modules.Communication.Modbus.ModbusConnection", null)
                         .WithMany()
                         .HasForeignKey("ConnectionId", "Transport")
                         .HasPrincipalKey("Id", "Transport")
@@ -367,16 +367,16 @@ namespace Scada.Server.Database.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Scada.Server.Modules.Acquisition.Modbus.ModbusPoint", b =>
+            modelBuilder.Entity("Scada.Server.Modules.Communication.Modbus.ModbusPoint", b =>
                 {
                     b.HasOne("Scada.Server.Database.EquipmentData+Point", null)
                         .WithOne()
-                        .HasForeignKey("Scada.Server.Modules.Acquisition.Modbus.ModbusPoint", "PointId")
+                        .HasForeignKey("Scada.Server.Modules.Communication.Modbus.ModbusPoint", "PointId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Scada.Server.Modules.Acquisition.PointSample", b =>
+            modelBuilder.Entity("Scada.Server.Modules.Points.PointSample", b =>
                 {
                     b.HasOne("Scada.Server.Database.EquipmentData+Point", null)
                         .WithMany()

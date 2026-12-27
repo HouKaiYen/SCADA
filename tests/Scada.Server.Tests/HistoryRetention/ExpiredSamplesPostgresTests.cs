@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Scada.Server.Database;
-using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.HistoryRetention;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.PointTrends;

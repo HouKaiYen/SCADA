@@ -1,5 +1,5 @@
+using Scada.Server.Modules.Points;
 using Microsoft.Extensions.Caching.Memory;
-using Scada.Server.Modules.Acquisition;
 
 namespace Scada.Server.Modules.Reliability;
 

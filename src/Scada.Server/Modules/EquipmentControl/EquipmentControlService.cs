@@ -1,10 +1,10 @@
+using Scada.Server.Modules.Communication.Modbus;
+using Scada.Server.Modules.Communication.Bacnet;
+using Scada.Server.Modules.Communication;
 using Scada.Server.Modules.Accounts;
 using System.Threading.Channels;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
-using Scada.Server.Modules.Acquisition.Bacnet;
-using Scada.Server.Modules.Acquisition.Modbus;
-using Scada.Server.Modules.Acquisition.Sampling;
 using Scada.Server.Modules.EquipmentControl.Arming;
 using Scada.Server.Modules.EquipmentControl.Permissions;
 using Scada.Server.Modules.EquipmentControl.Targets;

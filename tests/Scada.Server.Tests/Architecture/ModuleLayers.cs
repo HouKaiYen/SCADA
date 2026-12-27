@@ -16,24 +16,11 @@ internal static class ModuleLayers
     [
         ["Accounts", "Audit", "EditLocks", "Licensing", "Realtime"],
         ["Points"],
-        ["Communication"],
+        ["Communication", "Communication.Modbus", "Communication.Bacnet"],
         ["Site", "Equipment"],
         ["Alarms", "EquipmentControl", "Energy", "Graphics", "Cameras", "PointTrends", "Reliability"],
-        ["Acquisition", "Sampling", "DataImport", "CommunicationStatus", "Screens", "Reports", "ConfigVersions", "HistoryRetention"],
+        ["Sampling", "DataImport", "CommunicationStatus", "Screens", "Reports", "ConfigVersions", "HistoryRetention"],
     ];
-
-    /// <summary>Acquisition 拆開前，子資料夾先以預定的模組計算；拆完後移除。</summary>
-    private static readonly Dictionary<string, string> PlannedModules = new()
-    {
-        ["Acquisition.Modbus"] = "Communication",
-        ["Acquisition.Bacnet"] = "Communication",
-        ["Acquisition.Decoding"] = "Points",
-        ["Acquisition.History"] = "Points",
-        ["Acquisition.Sampling"] = "Sampling",
-        ["Acquisition.DeviceImport"] = "DataImport",
-        ["Acquisition.PointTable"] = "DataImport",
-        ["Acquisition.Status"] = "CommunicationStatus",
-    };
 
     private static readonly Dictionary<string, int> LayerOf = Layers
         .SelectMany((modules, layer) => modules.Select(module => (module, layer)))
@@ -41,13 +28,12 @@ internal static class ModuleLayers
 
     public static bool IsKnown(string module) => LayerOf.ContainsKey(module);
 
-    /// <summary>型別所屬的模組；type 為去掉 <see cref="Root"/> 的完整名稱，例如 Energy.Meters.MeterService。</summary>
+    /// <summary>型別所屬的模組；Communication 之下每個通訊協定各為一個模組。type 為去掉 <see cref="Root"/> 的完整名稱，例如 Energy.Meters.MeterService。</summary>
     public static string ModuleOf(string type)
     {
         string[] parts = type.Split('.');
-        return parts.Length > 2 && PlannedModules.TryGetValue($"{parts[0]}.{parts[1]}", out string? planned)
-            ? planned
-            : parts[0];
+        string nested = string.Join('.', parts.Take(2));
+        return parts.Length > 2 && LayerOf.ContainsKey(nested) ? nested : parts[0];
     }
 
     /// <summary>列出違反的引用，每項一行：「種類 使用者 -> 被使用的型別」。</summary>
@@ -77,7 +63,7 @@ internal static class ModuleLayers
                 violations.Add($"互相 {item.Source} -> {item.Target}");
             }
 
-            if (!item.TargetIsData && item.Target.Split('.').Length > 2)
+            if (!item.TargetIsData && item.Target[(ModuleOf(item.Target).Length + 1)..].Contains('.'))
             {
                 violations.Add($"內部 {item.Source} -> {item.Target}");
             }

@@ -1,6 +1,6 @@
+using Scada.Server.Modules.Points;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
-using Scada.Server.Modules.Acquisition;
 
 namespace Scada.Server.Modules.Reliability;
 

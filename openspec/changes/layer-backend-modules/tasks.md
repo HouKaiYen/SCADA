@@ -6,9 +6,9 @@
 
 ## 2. 拆開 Acquisition
 
-- [ ] 2.1 解碼、讀值與讀值紀錄移入 Points。
-- [ ] 2.2 Modbus 與 BACnet 移為 Communication，去除對取樣與通訊狀態的引用。
-- [ ] 2.3 取樣、設備匯入與點表、通訊狀態各自獨立，移除 Acquisition。
+- [x] 2.1 解碼、讀值與讀值紀錄移入 Points。
+- [x] 2.2 Modbus 與 BACnet 移為 Communication，去除對取樣與通訊狀態的引用。
+- [x] 2.3 取樣、設備匯入與點表、通訊狀態各自獨立，移除 Acquisition。
 
 ## 3. 其他模組的反向與互相呼叫
 

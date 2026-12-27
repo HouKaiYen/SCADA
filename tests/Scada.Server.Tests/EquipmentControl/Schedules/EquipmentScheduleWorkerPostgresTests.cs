@@ -1,3 +1,4 @@
+using Scada.Server.Modules.DataImport.PointTable;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.Json;

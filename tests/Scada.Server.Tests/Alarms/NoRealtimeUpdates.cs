@@ -1,4 +1,4 @@
-using Scada.Server.Modules.Acquisition;
+using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Realtime;
 
 namespace Scada.Server.Tests.Alarms;

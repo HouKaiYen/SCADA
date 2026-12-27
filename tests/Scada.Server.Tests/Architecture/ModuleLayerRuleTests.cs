@@ -48,6 +48,13 @@ public sealed class ModuleLayerRuleTests
     public void InternalTypesMayBeUsedWithinTheModule() =>
         AssertViolations([new("Energy.EnergyModule", "Energy.Meters.MeterService")]);
 
+    [Fact]
+    public void EachProtocolIsItsOwnModule() =>
+        AssertViolations(
+            [new("Sampling.Reader", "Communication.Modbus.ModbusDriver"), new("Communication.Modbus.ModbusDriver", "Communication.RoundPause"),
+                new("Sampling.Reader", "Communication.Modbus.Frames.Frame")],
+            "內部 Sampling.Reader -> Communication.Modbus.Frames.Frame");
+
     private static void AssertViolations(ModuleReference[] references, params string[] expected) =>
         Assert.Equal(expected, ModuleLayers.FindViolations(references));
 }

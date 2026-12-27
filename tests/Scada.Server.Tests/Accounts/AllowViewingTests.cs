@@ -1,3 +1,4 @@
+using Scada.Server.Modules.CommunicationStatus;
 using System.Reflection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
@@ -17,8 +18,6 @@ public sealed class AllowViewingTests
         "AccountsController.LoginAsync",
         "AccountsController.LogoutAsync",
         "AccountsController.PermissionsAsync",
-        "AcquisitionController.HistoryAsync",
-        "AcquisitionController.RecordedAsync",
         "AlarmGroupsController.GetAsync",
         "AlarmReactionsController.GetAsync",
         "AlarmsController.CountAsync",
@@ -49,10 +48,12 @@ public sealed class AllowViewingTests
         "MeterSettingsController.GetSamplingAsync",
         "MeterSettingsController.GetTariffAsync",
         "OperationLogController.ListAsync",
+        "PointReadingsController.HistoryAsync",
         "PointTrendsController.ReadAsync",
         "RealtimeHub",
         "RealtimeHub.SubscribeScreen",
         "RealtimeHub.UnsubscribeScreen",
+        "RecordedPointsController.RecordedAsync",
         "ReportsController.ReadAsync",
         "RunStatusController.Read",
         "ScheduleController.GetAsync",

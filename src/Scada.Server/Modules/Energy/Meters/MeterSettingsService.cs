@@ -1,4 +1,4 @@
-using Scada.Server.Modules.Acquisition.History;
+using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Energy.Tariffs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;

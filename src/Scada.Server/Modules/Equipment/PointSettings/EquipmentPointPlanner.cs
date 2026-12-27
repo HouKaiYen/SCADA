@@ -1,5 +1,5 @@
-using Scada.Server.Modules.Acquisition.Bacnet;
-using Scada.Server.Modules.Acquisition.Decoding;
+using Scada.Server.Modules.Communication.Bacnet;
+using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Equipment.PointSettings;
 

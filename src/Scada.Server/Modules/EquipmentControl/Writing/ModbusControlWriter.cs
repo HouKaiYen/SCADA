@@ -1,7 +1,7 @@
+using Scada.Server.Modules.Communication.Modbus;
+using Scada.Server.Modules.Points;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
-using Scada.Server.Modules.Acquisition;
-using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.EquipmentControl.Targets;
 using Scada.Server.Modules.EquipmentControl.ValueEncoding;
 

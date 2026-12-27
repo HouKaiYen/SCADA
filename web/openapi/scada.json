@@ -4822,17 +4822,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AcquisitionServiceSimulatorReading"
+                "$ref": "#/components/schemas/SimulatorServiceSimulatorReading"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/AcquisitionServiceSimulatorReading"
+                "$ref": "#/components/schemas/SimulatorServiceSimulatorReading"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/AcquisitionServiceSimulatorReading"
+                "$ref": "#/components/schemas/SimulatorServiceSimulatorReading"
               }
             }
           },
@@ -5990,23 +5990,6 @@
               "null",
               "string"
             ]
-          }
-        }
-      },
-      "AcquisitionServiceSimulatorReading": {
-        "required": [
-          "value"
-        ],
-        "type": "object",
-        "properties": {
-          "value": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "null",
-              "number",
-              "string"
-            ],
-            "format": "double"
           }
         }
       },
@@ -10158,6 +10141,23 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "SimulatorServiceSimulatorReading": {
+        "required": [
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },

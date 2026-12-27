@@ -1,6 +1,6 @@
+using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Accounts.Roles;
-using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.EquipmentControl.Targets;
 using Scada.Server.Modules.EquipmentControl.Writing;
 

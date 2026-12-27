@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
-using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Alarms.Detection;
 using Scada.Server.Modules.Equipment.AlarmSettings;
 using Scada.Server.Modules.Equipment.Placements;

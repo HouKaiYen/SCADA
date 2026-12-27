@@ -1,5 +1,4 @@
-using Scada.Server.Modules.Acquisition;
-using Scada.Server.Modules.Acquisition.Decoding;
+using Scada.Server.Modules.Points;
 using Scada.Server.Modules.EquipmentControl.ValueEncoding;
 
 namespace Scada.Server.Tests.EquipmentControl;
@@ -75,7 +74,7 @@ public sealed class ControlEncoderTests
             [a] = new PointSample(a, DateTime.UnixEpoch, plan.Words[0], "good"),
             [b] = new PointSample(b, DateTime.UnixEpoch, plan.Words[1], "good")
         };
-        Assert.Equal(12345.6, PointDecoder.Evaluate(rule, (IReadOnlyDictionary<Guid, Modules.Acquisition.PointSample>)samples).Value!.Value, 6);
+        Assert.Equal(12345.6, PointDecoder.Evaluate(rule, (IReadOnlyDictionary<Guid, Scada.Server.Modules.Points.PointSample>)samples).Value!.Value, 6);
     }
 
     [Fact]

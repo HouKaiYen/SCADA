@@ -1,3 +1,5 @@
+using Scada.Server.Modules.DataImport.PointTable;
+
 namespace Scada.Server.Modules.EquipmentControl.Schedules;
 
 internal sealed class ManagedSchedule

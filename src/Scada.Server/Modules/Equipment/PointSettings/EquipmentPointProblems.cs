@@ -1,4 +1,4 @@
-using Scada.Server.Modules.Acquisition.Modbus;
+using Scada.Server.Modules.Communication.Modbus;
 using Scada.Server.Modules.Equipment.AlarmSettings;
 using static Scada.Server.Modules.Equipment.PointSettings.EquipmentPointPlanner;
 

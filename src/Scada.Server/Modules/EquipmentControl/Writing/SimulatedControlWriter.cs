@@ -1,5 +1,5 @@
+using Scada.Server.Modules.Communication;
 using Scada.Server.Database;
-using Scada.Server.Modules.Acquisition.Sampling;
 
 namespace Scada.Server.Modules.EquipmentControl.Writing;
 

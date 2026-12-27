@@ -1,3 +1,4 @@
+using Scada.Server.Modules.DataImport.PointTable;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Alarms;
@@ -8,7 +9,6 @@ using Scada.Server.Modules.EquipmentControl.History;
 using Scada.Server.Modules.EquipmentControl.VirtualButtons;
 using Scada.Server.Modules.EquipmentControl.Interlocks;
 using Scada.Server.Modules.EquipmentControl.Schedules;
-using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.EquipmentControl.OperationLog;

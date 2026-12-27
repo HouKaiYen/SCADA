@@ -1,3 +1,5 @@
+using Scada.Server.Modules.Communication.Bacnet;
+
 namespace Scada.Server.Modules.Audit;
 
 /// <summary>稽核操作的識別碼指向哪一種對象；每種對象的名稱由擁有該資料的模組提供。</summary>

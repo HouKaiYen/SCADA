@@ -1,5 +1,5 @@
+using Scada.Server.Modules.Points;
 using System.Buffers.Binary;
-using Scada.Server.Modules.Acquisition.Decoding;
 
 namespace Scada.Server.Modules.EquipmentControl.ValueEncoding;
 

@@ -1,9 +1,9 @@
+using Scada.Server.Modules.Communication.Modbus;
+using Scada.Server.Modules.Communication.Bacnet;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Accounts;
-using Scada.Server.Modules.Acquisition.Bacnet;
-using Scada.Server.Modules.Acquisition.Modbus;
 
 namespace Scada.Server.Modules.Screens.Resolvers;
 

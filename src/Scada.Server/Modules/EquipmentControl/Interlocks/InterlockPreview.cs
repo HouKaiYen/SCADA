@@ -1,7 +1,7 @@
+using Scada.Server.Modules.Points;
 using Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
 using System.Text.Json;
 using Scada.Server.Database;
-using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.EquipmentControl.Schedules;
 
 namespace Scada.Server.Modules.EquipmentControl.Interlocks;

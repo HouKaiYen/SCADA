@@ -4872,9 +4872,9 @@ export interface paths {
       };
       requestBody: {
         content: {
-          'application/json': components['schemas']['AcquisitionServiceSimulatorReading'];
-          'text/json': components['schemas']['AcquisitionServiceSimulatorReading'];
-          'application/*+json': components['schemas']['AcquisitionServiceSimulatorReading'];
+          'application/json': components['schemas']['SimulatorServiceSimulatorReading'];
+          'text/json': components['schemas']['SimulatorServiceSimulatorReading'];
+          'application/*+json': components['schemas']['SimulatorServiceSimulatorReading'];
         };
       };
       responses: {
@@ -5994,10 +5994,6 @@ export interface components {
     AccountsControllerPasswordReset: {
       password: null | string;
     };
-    AcquisitionServiceSimulatorReading: {
-      /** Format: double */
-      value: null | number | string;
-    };
     AlarmCameras: {
       include: null | string[];
       exclude: null | string[];
@@ -6868,6 +6864,10 @@ export interface components {
       pointId: string;
       action?: null | string;
       kind?: null | string;
+    };
+    SimulatorServiceSimulatorReading: {
+      /** Format: double */
+      value: null | number | string;
     };
     SiteConfigurationControllerNameInput: {
       name: null | string;

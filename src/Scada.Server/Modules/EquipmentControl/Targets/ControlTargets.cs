@@ -1,6 +1,6 @@
-using Scada.Server.Modules.Acquisition.Bacnet;
-using Scada.Server.Modules.Acquisition.Decoding;
-using Scada.Server.Modules.Acquisition.Modbus;
+using Scada.Server.Modules.Communication.Modbus;
+using Scada.Server.Modules.Communication.Bacnet;
+using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Equipment;
 
 namespace Scada.Server.Modules.EquipmentControl.Targets;

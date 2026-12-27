@@ -1,10 +1,9 @@
+using Scada.Server.Modules.Points;
 using Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Database.Changes;
-using Scada.Server.Modules.Acquisition;
-using Scada.Server.Modules.Alarms.Detection;
 using Scada.Server.Modules.EquipmentControl.Schedules;
 using Scada.Server.Modules.Licensing;
 

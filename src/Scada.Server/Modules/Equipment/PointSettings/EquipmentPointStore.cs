@@ -1,8 +1,6 @@
 using Scada.Server.Modules.Alarms.Detection;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
-using Scada.Server.Modules.Acquisition;
-using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Points;
 

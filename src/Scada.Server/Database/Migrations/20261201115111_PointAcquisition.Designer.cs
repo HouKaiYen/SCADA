@@ -189,7 +189,7 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Scada.Server.Modules.Acquisition.PointSample", b =>
+            modelBuilder.Entity("Scada.Server.Modules.Points.PointSample", b =>
                 {
                     b.Property<Guid>("PointId")
                         .HasColumnType("uuid")
@@ -247,7 +247,7 @@ namespace Scada.Server.Database.Migrations
                         .HasConstraintName("scada_point_bindings_point_id_fkey");
                 });
 
-            modelBuilder.Entity("Scada.Server.Modules.Acquisition.PointSample", b =>
+            modelBuilder.Entity("Scada.Server.Modules.Points.PointSample", b =>
                 {
                     b.HasOne("Scada.Server.Database.EquipmentData+Point", null)
                         .WithMany()

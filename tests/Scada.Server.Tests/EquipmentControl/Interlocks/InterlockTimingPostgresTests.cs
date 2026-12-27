@@ -1,12 +1,10 @@
+using Scada.Server.Modules.Sampling;
 using Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
-using Scada.Server.Modules.Acquisition.Sampling;
-using Scada.Server.Modules.Alarms.Detection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Scada.Server.Database;
-using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.EquipmentControl;
 using Scada.Server.Modules.EquipmentControl.Interlocks;
 using Scada.Server.Modules.Points;

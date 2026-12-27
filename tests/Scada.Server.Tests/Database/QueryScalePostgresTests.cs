@@ -5,8 +5,6 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using Scada.Server.Database;
 using Scada.Server.Modules.Alarms;
-using Scada.Server.Modules.Acquisition;
-using Scada.Server.Modules.Acquisition.Decoding;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.EquipmentControl;
 using Scada.Server.Modules.EquipmentControl.History;

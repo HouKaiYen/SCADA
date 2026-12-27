@@ -1,4 +1,3 @@
-using Scada.Server.Modules.Acquisition.History;
 using Scada.Server.Modules.Energy.Meters;
 using Scada.Server.Modules.Energy.Usage;
 using Scada.Server.Modules.Alarms;

@@ -5,7 +5,7 @@
 ## What Changes
 
 - 模組分成六層，上層可呼叫下層，下層不可呼叫上層；同層不可互相呼叫。
-- Acquisition 拆開：通訊（Modbus、BACnet）獨立為 Communication；解碼與讀值移入 Points；取樣獨立為 Sampling；設備匯入與點表獨立為 DataImport；通訊狀態併入上層彙整。
+- Acquisition 拆開：通訊獨立為 Communication，其下 Modbus、BACnet 各為一個模組；解碼與讀值移入 Points；取樣獨立為 Sampling；設備匯入與點表獨立為 DataImport；通訊狀態併入上層彙整。
 - 下層需要通知上層時，由下層定義小型介面，上層實作。
 - 模組最上層放對外入口（註冊、共用的 Controller、供其他模組使用的 Service、介面與型別），其他模組不直接使用子資料夾內的型別。
 - 加入自動檢查，違反分層或直接使用其他模組內部時測試失敗。

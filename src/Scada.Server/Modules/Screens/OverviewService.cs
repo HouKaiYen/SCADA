@@ -1,12 +1,11 @@
+using Scada.Server.Modules.Sampling;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
-using Scada.Server.Modules.Acquisition.Sampling;
 using Scada.Server.Modules.Energy.DemandShedding;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
-using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.Energy;
 using Scada.Server.Modules.Equipment;

@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
-using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.EquipmentControl.ControlGroups;
 using Scada.Server.Modules.EquipmentControl.VirtualButtons;

@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Database.Changes;
-using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Realtime;

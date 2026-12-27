@@ -1,7 +1,7 @@
+using Scada.Server.Modules.Communication.Bacnet;
 using System.IO.BACnet;
 using System.Net.Sockets;
 using Scada.Server.Database;
-using Scada.Server.Modules.Acquisition.Bacnet;
 using Scada.Server.Modules.EquipmentControl.Targets;
 using Scada.Server.Modules.EquipmentControl.ValueEncoding;
 

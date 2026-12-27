@@ -1,5 +1,5 @@
+using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Equipment.PointSettings;
-using Scada.Server.Modules.Acquisition.Decoding;
 using static Scada.Server.Modules.Equipment.PointSettings.EquipmentPointPlanner;
 
 namespace Scada.Server.Tests.Equipment;

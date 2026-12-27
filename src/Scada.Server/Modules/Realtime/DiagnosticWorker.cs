@@ -1,8 +1,7 @@
+using Scada.Server.Modules.Communication;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.SignalR;
 using Scada.Server.Modules.Accounts;
-using Scada.Server.Modules.Acquisition;
-using Scada.Server.Modules.Acquisition.Modbus;
 using Scada.Server.Modules.Screens;
 using Connection = Scada.Server.Modules.Realtime.RealtimeSubscriptions.Connection;
 

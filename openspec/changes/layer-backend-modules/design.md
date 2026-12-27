@@ -17,11 +17,13 @@
 | 6 流程與彙整 | Sampling、DataImport、CommunicationStatus、Screens、Reports、ConfigVersions、HistoryRetention |
 | 5 業務功能 | Alarms、EquipmentControl、Energy、Graphics、Cameras、PointTrends、Reliability |
 | 4 案場與設備 | Site、Equipment |
-| 3 通訊 | Communication（Modbus、BACnet） |
+| 3 通訊 | Communication、Communication/Modbus、Communication/Bacnet |
 | 2 點位 | Points（點位、解碼、讀值紀錄） |
 | 1 共用基礎 | Accounts、Audit、EditLocks、Licensing、Realtime |
 
 點位在通訊之下：通訊位址與模組設定都存在點位的資料表上，通訊需要知道點位，點位不需要知道以哪種協定讀取。
+
+每個通訊協定各為一個模組，共用的讀取約定、失敗原因與模擬設備放在 Communication 最上層；新增協定時只加一個資料夾。若合為一個模組，最上層會超過單一資料夾 15 個檔案的上限。
 
 替代方案：各模組各自獨立、只以事件溝通。單一程式與單一資料庫下，會多出大量轉接程式且交易難以維持，不採用。
 

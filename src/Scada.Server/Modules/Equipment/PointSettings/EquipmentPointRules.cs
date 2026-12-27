@@ -1,4 +1,4 @@
-using Scada.Server.Modules.Acquisition.History;
+using Scada.Server.Modules.Points;
 using static Scada.Server.Modules.Equipment.PointSettings.EquipmentPointPlanner;
 
 namespace Scada.Server.Modules.Equipment.PointSettings;

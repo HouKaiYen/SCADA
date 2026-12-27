@@ -1,4 +1,4 @@
-using Scada.Server.Modules.Acquisition;
+using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Realtime;
 

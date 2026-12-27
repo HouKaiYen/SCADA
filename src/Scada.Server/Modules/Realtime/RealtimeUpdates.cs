@@ -1,8 +1,8 @@
+using Scada.Server.Modules.Points;
 using System.Security.Claims;
 using Microsoft.AspNetCore.SignalR;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Accounts.Roles;
-using Scada.Server.Modules.Acquisition;
 using Scada.Server.Modules.Screens;
 using Connection = Scada.Server.Modules.Realtime.RealtimeSubscriptions.Connection;
 
