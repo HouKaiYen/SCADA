@@ -73,7 +73,7 @@ internal sealed class SamplingPlan
 
     public static async Task<SamplingPlan> LoadAsync(ScadaDbContext database, CancellationToken token)
     {
-        IReadOnlyDictionary<Guid, TimeSpan> heartbeats = await ReliabilityService.HeartbeatIntervalsAsync(database, token);
+        IReadOnlyDictionary<Guid, TimeSpan> heartbeats = await ReliabilityReader.HeartbeatIntervalsAsync(database, token);
         List<SimulatedTarget> simulated = await (
             from binding in database.Set<PointBinding>()
             join point in database.Set<Point>() on binding.PointId equals point.Id

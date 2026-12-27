@@ -24,6 +24,8 @@ internal static class EnergyModule
         services.AddScoped<MeterReportService>();
         services.AddScoped<IScreenResolver, MeterScreenResolver>();
         services.AddScoped<IAuditTargetNameSource, EnergyAuditTargetNames>();
+        services.AddScoped<DemandSettingsReader>();
+        services.AddScoped<DemandSettingsValidator>();
         services.AddScoped<DemandSheddingSettingsService>();
         services.AddScoped<DemandMeter>();
         services.AddScoped<DemandSheddingExecution>();

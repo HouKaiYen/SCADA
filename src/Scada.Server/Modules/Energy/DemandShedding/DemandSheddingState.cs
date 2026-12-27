@@ -14,7 +14,7 @@ internal sealed record DemandEventView(int Stage, string Direction, DateTime At,
 /// <summary>DemandKw 為 null 代表目前讀不到需量；Events 由新到舊。</summary>
 internal sealed record DemandStateView(bool Enabled, double? DemandKw, DemandStageState[] Stages, DemandEventView[] Events);
 
-internal sealed class DemandSheddingState(ScadaDbContext database, DemandSheddingSettingsService settings, DemandMeter meter)
+internal sealed class DemandSheddingState(ScadaDbContext database, DemandSettingsReader settings, DemandMeter meter)
 {
     private const int RecentEvents = 20;
 
