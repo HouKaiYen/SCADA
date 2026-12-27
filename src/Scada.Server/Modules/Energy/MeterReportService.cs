@@ -1,7 +1,8 @@
+using Scada.Server.Modules.Energy.Usage;
 using Scada.Server.Modules.Energy.Meters;
 using Scada.Server.Modules.Energy.Tariffs;
 
-namespace Scada.Server.Modules.Energy.Usage;
+namespace Scada.Server.Modules.Energy;
 
 /// <summary>一個表的期間用量；沒有讀值時 Usage 為 null。Partial 表示開始一天後才有讀值，用量不完整。Peak 只有電表有。</summary>
 internal sealed record MeterReport(Guid Id, string Name, double? Usage, bool Partial, MaxDemand? Peak);

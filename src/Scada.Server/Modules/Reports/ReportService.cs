@@ -1,6 +1,6 @@
+using Scada.Server.Modules.Energy;
 using Scada.Server.Hosting;
 using Scada.Server.Modules.Energy.Meters;
-using Scada.Server.Modules.Energy.Usage;
 using Scada.Server.Modules.Alarms;
 using Scada.Server.Modules.PointTrends;
 using Scada.Server.Modules.Reliability;

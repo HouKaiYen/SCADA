@@ -2,7 +2,7 @@ using Scada.Server.Modules.Points;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 
-namespace Scada.Server.Modules.Energy.DemandShedding;
+namespace Scada.Server.Modules.Energy;
 
 /// <summary>需量來源電表目前的功率。</summary>
 internal sealed class DemandMeter(ScadaDbContext database, ISamplingProgress sampling, CurrentReadings readings,

@@ -3,7 +3,7 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.EquipmentControl.Schedules;
 
-namespace Scada.Server.Modules.EquipmentControl.Arming;
+namespace Scada.Server.Modules.EquipmentControl;
 
 /// <summary>警報開關下一次排程變更。</summary>
 internal sealed record ArmingChange(bool Armed, DateTimeOffset At);

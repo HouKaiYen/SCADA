@@ -1,3 +1,4 @@
+using Scada.Server.Modules.EquipmentControl.Targets;
 using Scada.Server.Modules.Communication.Modbus;
 using Scada.Server.Modules.Communication.Bacnet;
 using Microsoft.EntityFrameworkCore;
@@ -6,7 +7,7 @@ using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.EquipmentControl.ValueEncoding;
 using Scada.Server.Modules.Points;
 
-namespace Scada.Server.Modules.EquipmentControl.Targets;
+namespace Scada.Server.Modules.EquipmentControl;
 
 /// <summary>讀取可控制對象：模擬點位、Modbus 與 BACnet 設備點位，以及實際值點位的位址。</summary>
 internal static class ControlTargetReader

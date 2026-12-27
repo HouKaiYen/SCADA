@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Energy.Meters;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
@@ -5,7 +6,7 @@ using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Screens;
 
-namespace Scada.Server.Modules.Energy.Meters;
+namespace Scada.Server.Modules.Energy;
 
 internal sealed record MeterPointInput(Guid PointId, string? Item);
 

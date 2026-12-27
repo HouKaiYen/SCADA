@@ -1,7 +1,8 @@
+using Scada.Server.Modules.Cameras.Streaming;
 using System.Net;
 using System.Text.RegularExpressions;
 
-namespace Scada.Server.Modules.Cameras.Streaming;
+namespace Scada.Server.Modules.Cameras;
 
 /// <summary>把轉發程式的 HLS 影像轉成 SCADA 的同源位址；只轉送檢查過的清單與片段。</summary>
 internal sealed partial class CameraPlayback(IConfiguration configuration, IHttpClientFactory clients,

@@ -1,4 +1,4 @@
-using Scada.Server.Modules.Cameras.Streaming;
+using Scada.Server.Modules.Cameras;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Modules.Audit;

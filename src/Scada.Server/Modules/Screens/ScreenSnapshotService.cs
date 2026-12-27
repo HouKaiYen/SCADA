@@ -1,9 +1,8 @@
+using Scada.Server.Modules.EquipmentControl;
 using Scada.Server.Modules.Equipment.PointSettings;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Equipment;
-using Scada.Server.Modules.EquipmentControl.Arming;
-using Scada.Server.Modules.EquipmentControl.Targets;
 using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Screens;
