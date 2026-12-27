@@ -8,6 +8,7 @@ import {
 import { siteQuery } from '@/features/site';
 import { isConfigured, orderedSubsystems } from '@/features/subsystems';
 
+import { linkShown } from './route-table';
 import { monitoringMenuId } from './use-monitoring-menu';
 
 const monitoringLinks = [
@@ -69,13 +70,10 @@ export function MonitoringNavigation({
         <section aria-labelledby="monitoring-operations">
           <h2 id="monitoring-operations">警報與紀錄</h2>
           {monitoringLinks
-            .filter(
-              ({ path: href }) =>
-                (href !== '/monitoring/reliability' ||
-                  canViewReliability(session)) &&
-                (!session?.visitor ||
-                  (href !== '/monitoring/communication' &&
-                    href !== '/monitoring/reports')),
+            .filter(({ path: href }) =>
+              href === '/monitoring/reliability'
+                ? canViewReliability(session)
+                : linkShown(session, href),
             )
             .map(({ path: href, label }) => (
               <Link

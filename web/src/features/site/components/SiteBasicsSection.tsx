@@ -1,21 +1,12 @@
 import { PageSave } from '@/shared/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { saveSiteName, siteQuery } from '@/features/site';
+import { useSaveSiteName } from '../api/settings-queries';
 import './site-basics.css';
 
 /** 案場名稱，立即儲存。這一區在整頁的表單內，Enter 只儲存名稱，不送出整份案場配置。 */
 export function SiteBasicsSection({ name: saved }: { name: string }) {
-  const client = useQueryClient();
   const [name, setName] = useState(saved);
-  const save = useMutation({
-    mutationFn: saveSiteName,
-    onSuccess: (_, value) =>
-      client.setQueryData(
-        siteQuery.queryKey,
-        (site) => site && { ...site, name: value },
-      ),
-  });
+  const save = useSaveSiteName();
   // 失敗原因顯示在頁首的儲存列
   const submit = () => save.mutateAsync(name.trim()).catch(() => undefined);
   return (

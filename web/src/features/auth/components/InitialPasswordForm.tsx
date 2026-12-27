@@ -6,6 +6,7 @@ import {
   ValidationError,
 } from '@/shared/api';
 import { changeInitialPassword } from '../api/session-source';
+import { passwordProblem } from '../model/password';
 
 const failure = (error: unknown) =>
   error instanceof ForbiddenError
@@ -52,7 +53,7 @@ export function InitialPasswordForm({
             event.preventDefault();
             const data = new FormData(event.currentTarget);
             const next = String(data.get('next') ?? '');
-            if (next.length < 12 || next.length > 128 || !next.trim()) {
+            if (passwordProblem(next)) {
               setProblem('新密碼需 12–128 字');
               return;
             }

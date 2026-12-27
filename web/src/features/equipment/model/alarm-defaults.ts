@@ -1,4 +1,9 @@
-import { multiStates, type AlarmLevel, type Point } from './equipment';
+import {
+  multiStates,
+  type AlarmLevel,
+  type Equipment,
+  type Point,
+} from './equipment';
 
 /** 點位名稱中可直接作為觸發狀態的警報用語（較長者優先比對）。 */
 const alarmWords = [
@@ -61,6 +66,28 @@ export type PlaceInfo = {
   equipmentName: string;
 };
 type Place = (equipmentId: string) => PlaceInfo;
+
+/** 設備在警報文字中使用的位置與名稱；pageName 由呼叫端提供案場的頁面名稱。 */
+export const equipmentPlace = (
+  equipment: Equipment | undefined,
+  pageName: (pageId: string) => string,
+): PlaceInfo => ({
+  floor: pageName(equipment?.pageId ?? ''),
+  subsystemId: equipment?.subsystemId ?? '',
+  equipmentName: equipment?.name ?? '',
+});
+
+/** applyAlarmDefaults 用的查詢：依設備代號取得位置與名稱。 */
+export const placesIn =
+  (
+    equipment: readonly Equipment[],
+    pageName: (pageId: string) => string,
+  ): Place =>
+  (equipmentId) =>
+    equipmentPlace(
+      equipment.find(({ id }) => id === equipmentId),
+      pageName,
+    );
 
 /** 以「-」連接警報文字各段；沒有頁面的設備（能源管理）略過頁面。 */
 const alarmText = (

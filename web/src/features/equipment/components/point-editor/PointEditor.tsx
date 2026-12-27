@@ -1,4 +1,7 @@
-import { applyAlarmDefaults } from '@/features/equipment/model/alarm-defaults';
+import {
+  applyAlarmDefaults,
+  placesIn,
+} from '@/features/equipment/model/alarm-defaults';
 import {
   addressRef,
   objectTypeOf,
@@ -74,6 +77,7 @@ export function PointEditor({
   const nameProblem = pointNameProblem(point.pointName);
 
   function patch(values: Partial<Point>) {
+    const place = placesIn(data.equipment, site.pageName);
     commit(applyAlarmDefaults(point, { ...point, ...values }, place));
   }
   function commit(next: Point) {
@@ -81,14 +85,6 @@ export function PointEditor({
       ...data,
       points: data.points.map((item) => (item.id === point.id ? next : item)),
     });
-  }
-  function place(equipmentId: string) {
-    const equipment = data.equipment.find((item) => item.id === equipmentId);
-    return {
-      floor: site.pageName(equipment?.pageId ?? ''),
-      subsystemId: equipment?.subsystemId ?? '',
-      equipmentName: equipment?.name ?? '',
-    };
   }
 
   const patchDecode = (values: Partial<Decoding>) =>

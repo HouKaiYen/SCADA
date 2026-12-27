@@ -79,17 +79,29 @@ export function accountsOfRole(state: AccountState, roleId: string) {
   return state.accounts.filter((account) => account.roleId === roleId);
 }
 
-/** 動作之間的依賴：沒有查看就沒有其他權限；增刪排程設備與發布都須先能調整排程時間。 */
+/**
+ * 動作之間的依賴，畫面停用勾選與整理授權共用：
+ * 沒有查看就沒有其他權限；增刪排程設備與發布都須先能調整排程時間。
+ */
+export function isActionLocked(
+  action: PermissionAction,
+  granted: readonly PermissionAction[],
+  canView: boolean,
+): boolean {
+  if (action !== 'view' && !canView) return true;
+  return (
+    (action === 'scheduleTargets' || action === 'schedulePublish') &&
+    !granted.includes('scheduleTime')
+  );
+}
+
 export function normalizeActions(
   actions: readonly PermissionAction[],
 ): PermissionAction[] {
-  const set = new Set(actions);
-  if (!set.has('view')) return [];
-  if (!set.has('scheduleTime')) {
-    set.delete('scheduleTargets');
-    set.delete('schedulePublish');
-  }
-  return all.filter((key) => set.has(key));
+  const canView = actions.includes('view');
+  return all.filter(
+    (key) => actions.includes(key) && !isActionLocked(key, actions, canView),
+  );
 }
 
 export function toggleGrant(
@@ -245,15 +257,11 @@ export function summarize(role: Role, subsystemIds: readonly string[]) {
   };
 }
 
-/** 設備層級的相依：沒有調整排程時間就不能增刪排程設備或發布。 */
-const normalizeDevice = (actions: readonly PermissionAction[]) => {
-  const set = new Set(actions);
-  if (!set.has('scheduleTime')) {
-    set.delete('scheduleTargets');
-    set.delete('schedulePublish');
-  }
-  return deviceActions.filter((key) => set.has(key));
-};
+/** 設備層級只套排程相依；查看權限看子系統，由 deviceActionsOf 判斷。 */
+const normalizeDevice = (actions: readonly PermissionAction[]) =>
+  deviceActions.filter(
+    (key) => actions.includes(key) && !isActionLocked(key, actions, true),
+  );
 
 /** 設備實際允許的排程與控制動作：有例外用例外，否則沿用子系統；子系統沒有查看權時一律沒有。 */
 export function deviceActionsOf(

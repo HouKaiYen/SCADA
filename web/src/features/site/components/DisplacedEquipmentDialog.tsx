@@ -1,12 +1,6 @@
 import { Dialog, DialogClose } from '@/shared/ui';
-import type { Displaced } from '../model/placed-equipment';
+import { type Displaced, type DisplacedRow } from '../model/placed-equipment';
 import './site-settings.css';
-
-export type DisplacedRow = Displaced & {
-  /** 子系統與頁面，例如「空調／B1」 */
-  readonly place: string;
-  readonly href: string;
-};
 
 const reasons: Record<Displaced['reason'], string> = {
   subsystem: '停用子系統',

@@ -2,6 +2,7 @@ import {
   HomePageOptions,
   siteInfo,
   type Equipment,
+  subsystemChange,
 } from '@/features/equipment';
 import { hasPages, SubsystemSelect } from '@/features/subsystems';
 
@@ -33,12 +34,7 @@ export function EquipmentHeadFields({
           items={site.enabledSubsystems}
           value={equipment.subsystemId}
           onSelect={(subsystemId) =>
-            onUpdate({
-              subsystemId,
-              pageId: hasPages(subsystemId)
-                ? (site.homePagesOf(subsystemId)[0]?.id ?? equipment.pageId)
-                : '',
-            })
+            onUpdate(subsystemChange(equipment, subsystemId, site.homePagesOf))
           }
         />
       </label>

@@ -9,6 +9,7 @@ import {
   withSlots,
   type Equipment,
   type EquipmentData,
+  equipmentIconFor,
 } from '@/features/equipment';
 import { PointTable } from './PointTable';
 import type { EquipmentSelection } from './use-equipment-selection';
@@ -80,7 +81,7 @@ export function EquipmentPointsSection({
           onChange={(meter) =>
             onUpdate({
               meter,
-              icon: meter.kind === 'water' ? 'waterMeter' : 'meter',
+              icon: equipmentIconFor(equipment.subsystemId, meter.kind),
             })
           }
         />

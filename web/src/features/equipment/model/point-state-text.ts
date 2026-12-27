@@ -1,20 +1,5 @@
-import {
-  bitLabel,
-  codeLabel,
-  multiStates,
-  radixOf,
-  type Point,
-} from '@/features/equipment';
-import { pointLinks } from '../point-links';
-
-/** 刪除點位時一併說明受影響的排程與連動。 */
-export const withUsage = (text: string, pointId: string) => {
-  const warning = pointLinks.usageWarning(pointId, 'any', '刪除');
-  return warning
-    ? `${text}
-${warning}`
-    : text;
-};
+import { codeLabel } from './code-radix';
+import { bitLabel, multiStates, radixOf, type Point } from './equipment';
 
 /** 點位列名稱下方的狀態文字或單位。 */
 export function stateText(point: Point) {

@@ -1,9 +1,9 @@
 import {
   canPin,
   defaultEquipmentIcon,
-  hasOnOff,
   IconPicker,
   isPinned,
+  runPointCandidates,
   type Equipment,
   type Point,
 } from '@/features/equipment';
@@ -36,17 +36,11 @@ export function EquipmentDisplayFields({
             }
           >
             <option value="">（無，圖示固定顯示停止）</option>
-            {points
-              .filter(
-                (item) =>
-                  !item.writable &&
-                  (item.decode.kind === 'bitCombo' || hasOnOff(item)),
-              )
-              .map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.pointName || '（未命名）'}
-                </option>
-              ))}
+            {runPointCandidates(points).map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.pointName || '（未命名）'}
+              </option>
+            ))}
           </select>
         </label>
       )}

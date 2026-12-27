@@ -72,6 +72,22 @@ export function insertFloors(
 
 const nameKey = (name: string) => name.trim().toLowerCase();
 
+/** 在最上方新增一個頁面；名稱不分大小寫與前後空白，不可與現有頁面重複。 */
+export function addPage(
+  pages: readonly SitePage[],
+  name: string,
+  kind: SitePage['kind'],
+  createId: () => string,
+): { ok: true; pages: SitePage[] } | { ok: false; error: string } {
+  const trimmed = name.trim();
+  if (pages.some((item) => nameKey(item.name) === nameKey(trimmed)))
+    return { ok: false, error: `${trimmed} 已存在。` };
+  return {
+    ok: true,
+    pages: [...pages, { id: createId(), name: trimmed, ...(kind && { kind }) }],
+  };
+}
+
 /** 批次新增一段樓層，略過已存在的名稱。 */
 export function addFloorRange(
   pages: readonly SitePage[],

@@ -33,6 +33,10 @@ export const wordsOf = (format: RegisterFormat) =>
 /** BCD 資料型別：每 4 位元為一位十進位數字。 */
 export const isBcd = (format: RegisterFormat) => format.startsWith('bcd');
 
+/** 小數位的允許範圍，超出時 10 的次方已無實際意義。 */
+export const isDecimals = (value: number) =>
+  Number.isInteger(value) && value >= -15 && value <= 15;
+
 /** 工程值 = 原始值 × 10^(−小數位) × 倍率；小數位須為 −15–15 的整數。 */
 export function engineeringValue(
   raw: number,
@@ -40,8 +44,7 @@ export function engineeringValue(
   multiplier: number,
 ): number | undefined {
   if (!Number.isFinite(raw) || !Number.isFinite(multiplier)) return undefined;
-  if (!Number.isInteger(decimals) || decimals < -15 || decimals > 15)
-    return undefined;
+  if (!isDecimals(decimals)) return undefined;
   return raw * Math.pow(10, -decimals) * multiplier;
 }
 

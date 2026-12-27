@@ -5,6 +5,7 @@ import {
   routeAccess,
   routeTable,
   needsEngineeringData,
+  linkShown,
 } from './route-table';
 
 const matched = (url: string) => {
@@ -194,5 +195,16 @@ describe('完整設備資料的載入', () => {
       '/monitoring/new-page',
     ])
       expect(needsEngineeringData(path), path).toBe(true);
+  });
+});
+
+describe('監控連結', () => {
+  it('訪客只列出可開的頁面，登入者全部列出', () => {
+    const visitor = { visitor: true };
+    expect(linkShown(visitor, '/monitoring/records')).toBe(true);
+    expect(linkShown(visitor, '/monitoring/communication')).toBe(false);
+    expect(linkShown(visitor, '/monitoring/reports')).toBe(false);
+    expect(linkShown({}, '/monitoring/reports')).toBe(true);
+    expect(linkShown(undefined, '/monitoring/reports')).toBe(true);
   });
 });

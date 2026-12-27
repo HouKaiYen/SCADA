@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
+import { passwordProblem } from '@/features/auth';
 import { ValidationError } from '@/shared/api';
 import { resetAccountPassword } from '../api/account-source';
 
@@ -31,7 +32,7 @@ export function ResetPasswordForm({
       aria-label={`重設 ${username} 的密碼`}
       onSubmit={(event) => {
         event.preventDefault();
-        if (password.length < 12 || password.length > 128 || !password.trim()) {
+        if (passwordProblem(password)) {
           setProblem(RULE);
           return;
         }

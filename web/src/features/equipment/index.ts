@@ -11,6 +11,7 @@ export {
 export { currentEquipmentState } from './api/equipment-snapshot';
 export { equipmentHomeQuery, equipmentQuery } from './api/equipment-queries';
 export { useEquipmentReadings } from './hooks/use-equipment-readings';
+export { useEquipmentDraft } from './hooks/use-equipment-draft';
 export { toPointBody } from './api/point-mapping';
 export {
   applyScreenChanges,
@@ -72,13 +73,11 @@ export {
   applyAlarmDefaults,
   defaultAlarmText,
   type PlaceInfo,
-  refreshAlarmTexts,
   stateAlarmTexts,
 } from './model/alarm-defaults';
 export { groupTarget, resolveTarget, targetHref } from './model/alarm-target';
 export { bacnetDecode } from './model/bacnet-decode';
 export { canSwitch, isPulse } from './model/code-control';
-export { codeLabel } from './model/code-radix';
 export {
   type BoardPlacement,
   equipmentAppears,
@@ -91,7 +90,6 @@ export {
   alarmLevelOf,
   alarmSummary,
   type AlarmTarget,
-  bitLabel,
   type Decoding,
   decodeSummary,
   defaultNumber,
@@ -109,7 +107,6 @@ export {
   placeBits,
   pointProblem,
   pointsOnAddress,
-  radixOf,
   rangeLabel,
   removeConfirmText,
   removePoint,
@@ -122,6 +119,7 @@ export { meterPoints } from './model/history-sampling';
 export {
   binaryLook,
   defaultEquipmentIcon,
+  equipmentIconFor,
   defaultPointIcon,
   iconLabel,
   iconStateTexts,
@@ -146,10 +144,16 @@ export {
   type AlarmTargetFieldProps,
   type PointLinks,
 } from './model/point-links';
+export {
+  newEquipment,
+  runPointCandidates,
+  subsystemChange,
+  updatedEquipmentData,
+} from './model/equipment-edit';
+export { stateText } from './model/point-state-text';
 export { decodeFor, levels, placeOf, siteInfo } from './model/point-shared';
 export {
   displayValue,
-  hasOnOff,
   isAlarm,
   type LiveReadings,
   liveValue,

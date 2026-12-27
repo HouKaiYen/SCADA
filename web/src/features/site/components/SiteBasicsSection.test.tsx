@@ -12,7 +12,8 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { siteQuery, type SiteSettings } from '@/features/site';
+import { siteQuery } from '../api/site-queries';
+import { type SiteSettings } from '../api/site-source';
 import { SiteBasicsSection } from './SiteBasicsSection';
 
 const settings: SiteSettings = {

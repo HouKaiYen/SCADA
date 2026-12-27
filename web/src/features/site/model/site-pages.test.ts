@@ -13,6 +13,7 @@ import {
   toggleSubsystemPage,
   toggleSubsystemRow,
   validatePageNames,
+  addPage,
   type SitePage,
 } from './site-pages';
 
@@ -256,5 +257,21 @@ describe('selectAllWhenEmpty', () => {
   it('已有配置時沿用', () => {
     const current = { hvac: ['1F'] };
     expect(selectAllWhenEmpty(current, 'hvac', pages)).toBe(current);
+  });
+});
+
+describe('addPage', () => {
+  it('去掉前後空白後加在最上方', () => {
+    expect(addPage([floor('B1')], ' 2F ', undefined, () => 'x')).toEqual({
+      ok: true,
+      pages: [floor('B1'), floor('2F', 'x')],
+    });
+  });
+
+  it('不分大小寫的重名不新增', () => {
+    expect(addPage([floor('B1')], ' b1 ', 'board', () => 'x')).toEqual({
+      ok: false,
+      error: 'b1 已存在。',
+    });
   });
 });

@@ -1,5 +1,5 @@
 import {
-  defaultEquipmentIcon,
+  newEquipment,
   EquipmentCopyForm,
   NewEquipmentDialog,
   type Equipment,
@@ -54,17 +54,7 @@ export function EquipmentAddForms({
             const id = crypto.randomUUID();
             onChange({
               ...data,
-              equipment: [
-                ...data.equipment,
-                {
-                  id,
-                  ...values,
-                  icon:
-                    values.meter?.kind === 'water'
-                      ? 'waterMeter'
-                      : defaultEquipmentIcon(values.subsystemId),
-                },
-              ],
+              equipment: [...data.equipment, newEquipment(id, values)],
             });
             onClose();
             onCreated(id);

@@ -11,9 +11,9 @@ import {
   useSyncStatus,
   type EquipmentData,
   type Point,
+  stateText,
 } from '@/features/equipment';
 import { AlarmLevelBadge, RemoveButton, StatusBadge } from '@/shared/ui';
-import { stateText } from './point-text';
 
 /** 點位列中有自己作用的控制項；點其餘位置（含空白處）都開啟點位設定。 */
 const isRowControl = (target: EventTarget) =>

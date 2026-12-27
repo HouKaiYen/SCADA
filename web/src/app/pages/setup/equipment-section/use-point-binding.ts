@@ -20,7 +20,7 @@ import {
   type Point,
 } from '@/features/equipment';
 import { confirmAction } from '@/shared/ui';
-import { withUsage } from './point-text';
+import { withUsage } from './with-usage';
 import type { EquipmentSelection } from './use-equipment-selection';
 
 /** 設備底下點位的綁定、更換位址與移除。 */

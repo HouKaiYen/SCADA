@@ -80,6 +80,7 @@ export {
   isFloat,
   formats,
   isBcd,
+  isDecimals,
   type NumberConversion,
   type RegisterFormat,
   wordsOf,

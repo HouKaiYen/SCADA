@@ -1,12 +1,10 @@
 import { useState } from 'react';
 import {
   addressRef,
-  isBcd,
   isRegister,
   sortAddresses,
   type Address,
-  decodeBcd,
-  decodeNumber,
+  isDecimals,
   parseRawValue,
   rawHex,
 } from '@/features/communication';
@@ -14,6 +12,7 @@ import {
   type EquipmentData,
   type NumberDecoding,
 } from '@/features/equipment/model/equipment';
+import { previewScale } from '@/features/equipment/model/scale-preview';
 import '../equipment.css';
 
 /** 數值解碼的小數位、倍率與無效值：小數位與倍率可為固定值或取自另一個通訊位址，並提供試算。 */
@@ -71,29 +70,10 @@ export function ScaleFields({
     </select>
   );
 
-  const rawValue = parseRawValue(raw);
-  const result =
-    rawValue === undefined
-      ? undefined
-      : decodeNumber(rawValue, decode, {
-          decimals: Number(decimalsValue),
-          multiplier: Number(multiplierValue),
-        });
-  const reason =
-    rawValue === undefined
-      ? '原始值須為數字或 0x 開頭的 16 進位'
-      : decode.invalidValue !== undefined && rawValue === decode.invalidValue
-        ? '等於無效值'
-        : isBcd(decode.format) && decodeBcd(rawValue) === undefined
-          ? 'BCD 的位數須為 0–9'
-          : '小數位須為 −15–15 的整數';
-  const formula = [
-    isBcd(decode.format) ? 'BCD(原始值)' : '原始值',
-    '× 10^(−小數位)',
-    decode.multiplierSource && decode.multiplierPower
-      ? '× 10^(放大倍率來源)'
-      : '× 放大倍率',
-  ].join(' ');
+  const { result, reason, formula } = previewScale(raw, decode, {
+    decimals: Number(decimalsValue),
+    multiplier: Number(multiplierValue),
+  });
 
   return (
     <div className="scale-fields">
@@ -120,8 +100,7 @@ export function ScaleFields({
             value={decode.decimals}
             onChange={(event) => {
               const value = Number(event.target.value);
-              if (Number.isInteger(value) && value >= -15 && value <= 15)
-                onChange({ decimals: value });
+              if (isDecimals(value)) onChange({ decimals: value });
             }}
           />
         ) : (

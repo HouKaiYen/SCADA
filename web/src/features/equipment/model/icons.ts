@@ -115,6 +115,13 @@ const subsystemIcons: Record<string, IconKind> = {
 export const defaultEquipmentIcon = (subsystemId: string): IconKind =>
   subsystemIcons[subsystemId] ?? 'normal';
 
+/** 設備的預設圖示：水表另有圖示，其他依子系統。 */
+export const equipmentIconFor = (
+  subsystemId: string,
+  meterKind?: 'water' | 'electric',
+): IconKind =>
+  meterKind === 'water' ? 'waterMeter' : defaultEquipmentIcon(subsystemId);
+
 /** 未指定點位圖示時，數位與代碼點位用通用狀態，數值點位用電表。 */
 export const defaultPointIcon = (kind: Decoding['kind']): IconKind =>
   kind === 'number' || kind === 'analog' ? 'meter' : 'normal';
