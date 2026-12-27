@@ -3,7 +3,7 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Equipment.AlarmSettings;
 using Scada.Server.Modules.Site;
 
-namespace Scada.Server.Modules.Equipment;
+namespace Scada.Server.Modules.Equipment.Items;
 
 /// <summary>檢查設備的名稱、圖示、所屬子系統與頁面，以及警報跳轉目標與攝影機調整。</summary>
 internal sealed class EquipmentValidator(ScadaDbContext database, IPointBoardContents boards)

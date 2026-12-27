@@ -1,6 +1,6 @@
+using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Communication.Bacnet;
 using Scada.Server.Modules.Points;
-using Scada.Server.Modules.Equipment.PointSettings;
 using System.Globalization;
 using Columns = Scada.Server.Modules.DataImport.PointTable.PointTableColumns;
 

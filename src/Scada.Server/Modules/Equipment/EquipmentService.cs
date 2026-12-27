@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Equipment.Items;
 using Scada.Server.Modules.Equipment.AlarmSettings;
 using Scada.Server.Modules.Equipment.Placements;
 using Scada.Server.Modules.Equipment.PointSettings;

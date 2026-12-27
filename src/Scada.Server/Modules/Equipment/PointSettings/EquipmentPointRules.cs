@@ -1,5 +1,5 @@
 using Scada.Server.Modules.Points;
-using static Scada.Server.Modules.Equipment.PointSettings.EquipmentPointPlanner;
+using static Scada.Server.Modules.Equipment.EquipmentPointPlanner;
 
 namespace Scada.Server.Modules.Equipment.PointSettings;
 

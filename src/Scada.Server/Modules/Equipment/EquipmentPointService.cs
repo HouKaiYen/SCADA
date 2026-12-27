@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Equipment.PointSettings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
@@ -8,7 +9,7 @@ using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Site;
 using static Scada.Server.Modules.Equipment.PointSettings.EquipmentPointValidator;
 
-namespace Scada.Server.Modules.Equipment.PointSettings;
+namespace Scada.Server.Modules.Equipment;
 
 /// <summary>設備點位的整批發布。</summary>
 internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPointStore store,

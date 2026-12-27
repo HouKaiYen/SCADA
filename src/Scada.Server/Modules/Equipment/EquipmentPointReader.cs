@@ -3,7 +3,7 @@ using Scada.Server.Database;
 using Scada.Server.Modules.Equipment.AlarmSettings;
 using Scada.Server.Modules.Equipment.Placements;
 
-namespace Scada.Server.Modules.Equipment.PointSettings;
+namespace Scada.Server.Modules.Equipment;
 
 /// <summary>讀取設備的點位內容：工程編輯、設備清單與監控畫面。</summary>
 internal sealed class EquipmentPointReader(ScadaDbContext database, EquipmentContentReader contents,

@@ -1,6 +1,5 @@
 using Scada.Server.Database;
 using Scada.Server.Modules.Equipment;
-using Scada.Server.Modules.Equipment.PointSettings;
 using Columns = Scada.Server.Modules.DataImport.PointTable.PointTableColumns;
 
 namespace Scada.Server.Modules.DataImport.PointTable;

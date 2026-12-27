@@ -1,3 +1,4 @@
+using Scada.Server.Modules.Equipment.Items;
 using Scada.Server.Modules.Equipment.Placements;
 using Scada.Server.Modules.Equipment.PointSettings;
 using Scada.Server.Modules.Audit;

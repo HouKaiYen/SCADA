@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Equipment.AlarmSettings;
 using Scada.Server.Modules.Points;
-using static Scada.Server.Modules.Equipment.PointSettings.EquipmentPointPlanner;
+using static Scada.Server.Modules.Equipment.EquipmentPointPlanner;
 using static Scada.Server.Modules.Equipment.PointSettings.EquipmentPointRules;
 
 namespace Scada.Server.Modules.Equipment.PointSettings;

@@ -6,7 +6,7 @@ using Scada.Server.Modules.EditLocks;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Audit;
 
-namespace Scada.Server.Modules.Equipment;
+namespace Scada.Server.Modules.Equipment.Items;
 
 [Controller]
 [Route("api/equipment")]
