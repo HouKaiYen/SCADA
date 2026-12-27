@@ -213,7 +213,7 @@ internal sealed partial class AlarmWorker(
 
         void Recover(AlarmEvent alarm)
         {
-            alarm.RecoveredAt = timestamp < alarm.RaisedAt ? alarm.RaisedAt : timestamp;
+            alarm.RecoveredAt = AlarmOccurrences.RecoveryTime(timestamp, alarm.RaisedAt);
             recovered.Add(alarm.Id);
         }
     }

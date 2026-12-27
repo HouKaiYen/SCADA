@@ -2,7 +2,6 @@ using Scada.Server.Modules.Points;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Equipment;
-using Scada.Server.Modules.Realtime;
 using Scada.Server.Modules.Site;
 
 namespace Scada.Server.Modules.Alarms.Detection;
@@ -11,7 +10,7 @@ namespace Scada.Server.Modules.Alarms.Detection;
 /// 連動產生的警報與一般警報走同一套事件、確認與推送；每個動作節點對應一條沒有來源點位的警報規則，
 /// 因此不由警報背景工作判斷。
 /// </summary>
-internal sealed class AutomationAlarms(ScadaDbContext database, IRealtimeUpdates updates, TimeProvider clock,
+internal sealed class AutomationAlarms(ScadaDbContext database, AlarmOccurrences occurrences, TimeProvider clock,
     AlarmRuleRemoval removal)
     : IAutomationAlarms
 {
@@ -20,7 +19,7 @@ internal sealed class AutomationAlarms(ScadaDbContext database, IRealtimeUpdates
 
     public async Task RaiseAsync(AutomationAlarm alarm, CancellationToken token)
     {
-        if (await database.Set<AlarmEvent>().AnyAsync(item => item.RuleId == alarm.AlarmRuleId && item.RecoveredAt == null, token))
+        if (await occurrences.IsActiveAsync(alarm.AlarmRuleId, token))
         {
             return;
         }
@@ -46,16 +45,6 @@ internal sealed class AutomationAlarms(ScadaDbContext database, IRealtimeUpdates
         {
             AutomationRuleId = alarm.AutomationRuleId
         };
-        AlarmRule? existing = await database.Set<AlarmRule>().FindAsync([alarm.AlarmRuleId], token);
-        if (existing is null)
-        {
-            database.Add(rule);
-        }
-        else
-        {
-            database.Entry(existing).CurrentValues.SetValues(rule);
-        }
-
         AlarmEvent occurrence = new()
         {
             Id = Guid.NewGuid(),
@@ -74,18 +63,17 @@ internal sealed class AutomationAlarms(ScadaDbContext database, IRealtimeUpdates
             EquipmentName = owner?.Name,
             AutomationRule = alarm.RuleName
         };
-        database.Add(occurrence);
-        await database.SaveChangesAsync(token);
-        await PublishAsync([occurrence.Id], "raised", token);
+        await occurrences.RaiseAsync(rule, occurrence, token);
     }
 
     public Task RecoverAsync(Guid alarmRuleId, CancellationToken token) =>
-        RecoverAsync(database.Set<AlarmEvent>().Where(item => item.RuleId == alarmRuleId), token);
+        occurrences.RecoverAsync(database.Set<AlarmEvent>().Where(item => item.RuleId == alarmRuleId), token);
 
     public Task RecoverExceptAsync(IReadOnlyCollection<Guid> alarmRuleIds, CancellationToken token)
     {
         Guid[] kept = [.. alarmRuleIds];
-        return RecoverAsync(database.Set<AlarmEvent>().Where(item => item.RuleId != null && !kept.Contains(item.RuleId.Value)
+        return occurrences.RecoverAsync(database.Set<AlarmEvent>().Where(item => item.RuleId != null
+            && !kept.Contains(item.RuleId.Value)
             && database.Set<AlarmRule>().Any(rule => rule.Id == item.RuleId && rule.AutomationRuleId != null)), token);
     }
 
@@ -96,28 +84,4 @@ internal sealed class AutomationAlarms(ScadaDbContext database, IRealtimeUpdates
     }
 
     public Task PublishRemovedAsync() => removal.PublishAsync();
-
-    private async Task RecoverAsync(IQueryable<AlarmEvent> occurrences, CancellationToken token)
-    {
-        List<AlarmEvent> active = await occurrences.Where(item => item.RecoveredAt == null).ToListAsync(token);
-        if (active.Count == 0)
-        {
-            return;
-        }
-
-        DateTime now = clock.GetUtcNow().UtcDateTime;
-        foreach (AlarmEvent item in active)
-        {
-            item.RecoveredAt = now < item.RaisedAt ? item.RaisedAt : now;
-        }
-
-        await database.SaveChangesAsync(token);
-        await PublishAsync([.. active.Select(item => item.Id)], "recovered", token);
-    }
-
-    private async Task PublishAsync(List<Guid> ids, string change, CancellationToken token)
-    {
-        await updates.AlarmsChangedAsync();
-        await updates.AlarmEventsAsync(await AlarmPushes.LoadAsync(database, ids, change, token));
-    }
 }
