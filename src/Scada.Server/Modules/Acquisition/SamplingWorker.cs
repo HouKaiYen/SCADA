@@ -136,8 +136,7 @@ internal sealed partial class SamplingWorker(
 
         if (added.Count > 0)
         {
-            database.AddRange(added);
-            await SaveSamplesAsync(database, superseded, promoted, cancellationToken);
+            await SaveSamplesAsync(database, added, superseded, promoted, cancellationToken);
             Keep(promoted.Select(sample => sample with { CurrentOnly = false }));
             Keep(added.Where(sample => !sample.CurrentOnly));
             current.Apply(added);
@@ -311,17 +310,27 @@ internal sealed partial class SamplingWorker(
         }
     }
 
-    /// <summary>存入本輪讀值，同時刪除被取代的僅供目前值紀錄，或把其中要保留的改為歷史。</summary>
-    private static async Task<int> SaveSamplesAsync(ScadaDbContext database, List<PointSample> superseded,
-        List<PointSample> promoted, CancellationToken cancellationToken)
+    /// <summary>整批存入本輪讀值，同時刪除被取代的僅供目前值紀錄，或把其中要保留的改為歷史。</summary>
+    private static async Task SaveSamplesAsync(ScadaDbContext database, List<PointSample> added,
+        List<PointSample> superseded, List<PointSample> promoted, CancellationToken cancellationToken)
     {
+        Guid[] addedPoints = [.. added.Select(sample => sample.PointId)];
+        DateTime[] addedTimes = [.. added.Select(sample => sample.SampledAt)];
+        double?[] values = [.. added.Select(sample => sample.Value)];
+        string[] qualities = [.. added.Select(sample => sample.Quality)];
+        bool[] currentOnly = [.. added.Select(sample => sample.CurrentOnly)];
+        await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        // 一次敘述寫入全部讀值；上萬個點位同時改變時，逐筆新增會讓一輪採集超過一秒
+        await database.Database.ExecuteSqlAsync($"""
+            INSERT INTO scada_point_samples (point_id, sampled_at, value, quality, current_only)
+            SELECT * FROM unnest({addedPoints}, {addedTimes}, {values}, {qualities}, {currentOnly})
+            """, cancellationToken);
         if (superseded.Count == 0 && promoted.Count == 0)
         {
-            return await database.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return;
         }
 
-        await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(cancellationToken);
-        int saved = await database.SaveChangesAsync(cancellationToken);
         Guid[] points = [.. superseded.Select(sample => sample.PointId)];
         DateTime[] times = [.. superseded.Select(sample => sample.SampledAt)];
         await database.Database.ExecuteSqlAsync($"""
@@ -336,7 +345,6 @@ internal sealed partial class SamplingWorker(
             WHERE sample.point_id = old.point_id AND sample.sampled_at = old.sampled_at
             """, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return saved;
     }
 
     /// <summary>讀取一條連線的位址，相鄰位址合併讀取。</summary>
