@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { defaultReactions } from '../api/alarm-store';
 import type { AlarmEvent } from './alarm-event';
-import { applyAlarmEvent, catchUp, repeatingSound } from './ringing';
+import {
+  alarmSound,
+  applyAlarmEvent,
+  catchUp,
+  repeatingSound,
+  waitingCount,
+  withoutClosed,
+} from './ringing';
 
 const event = (
   id: string,
@@ -120,4 +127,21 @@ describe('提醒中的警報', () => {
       ),
     ).toEqual(['fresh']);
   });
+});
+
+const counts = {
+  through: null,
+  levels: [{ level: '重大' as const, active: 2, unacknowledged: 2 }],
+};
+
+it('仍要提醒的則數扣掉已關閉的；補齊前算 0', () => {
+  const closed = new Map([['a1', '重大' as const]]);
+  expect(waitingCount(counts, undefined, () => true)).toBe(0);
+  expect(waitingCount(counts, closed, () => true)).toBe(1);
+  expect(waitingCount(counts, withoutClosed(closed, 'a1'), () => true)).toBe(2);
+});
+
+it('本機沒有內容的未確認重大警報仍持續發聲', () => {
+  expect(alarmSound([], defaultReactions, counts, new Map())).toBe('repeat');
+  expect(alarmSound([], defaultReactions, counts, undefined)).toBe('none');
 });

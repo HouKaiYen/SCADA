@@ -1,3 +1,5 @@
+import type { AlarmLevel } from '@/features/equipment';
+import { unacknowledgedCount, type AlarmCounts } from './alarm-counts';
 import { reactionLevel, type AlarmEvent } from './alarm-event';
 import type { Alarm } from '../api/alarm-source';
 import { byUrgency } from './urgency';
@@ -76,3 +78,47 @@ export const repeatingSound = (
   )
     ? 'repeat'
     : 'none';
+
+/** 這個分頁已關閉通知但仍未確認的警報與其等級。 */
+export type ClosedAlarms = ReadonlyMap<string, AlarmLevel>;
+
+/**
+ * 依即時清單找出已關閉通知、仍在等待確認的警報。
+ * `acknowledged` 是讀取清單途中才收到確認的警報，清單上可能還是舊狀態。
+ */
+export const closedWaiting = (
+  waiting: readonly Alarm[],
+  handled: ReadonlySet<string>,
+  acknowledged: ReadonlySet<string>,
+): ClosedAlarms =>
+  new Map(
+    waiting
+      .filter(({ id }) => handled.has(id) && !acknowledged.has(id))
+      .map(({ id, level }) => [id, reactionLevel(level)]),
+  );
+
+export const withoutClosed = (closed: ClosedAlarms | undefined, id: string) =>
+  closed && new Map([...closed].filter(([key]) => key !== id));
+
+/** 指定等級中仍要提醒的則數，包含內容尚未讀取的；補齊前不知道哪些已關閉，先算 0。 */
+export const waitingCount = (
+  counts: AlarmCounts | undefined,
+  closed: ClosedAlarms | undefined,
+  included: (level: AlarmLevel) => boolean,
+) =>
+  counts && closed
+    ? unacknowledgedCount(counts, included) -
+      [...closed.values()].filter(included).length
+    : 0;
+
+/** 目前要持續播放的聲音；未確認的警報內容不在本機時，依伺服器的則數判斷。 */
+export const alarmSound = (
+  ringing: readonly AlarmEvent[],
+  reactions: AlarmReactions,
+  counts: AlarmCounts | undefined,
+  closed: ClosedAlarms | undefined,
+): AlarmSound =>
+  waitingCount(counts, closed, (level) => reactions[level].sound === 'repeat') >
+  0
+    ? 'repeat'
+    : repeatingSound(ringing, reactions);
