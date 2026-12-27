@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 
-namespace Scada.Server.Modules.Site;
+namespace Scada.Server.Modules.Site.Plans;
 
 /// <summary>頁面平面圖的上傳與讀取；圖與頁面的對應隨案場配置儲存。</summary>
 internal sealed class SitePlanService(ScadaDbContext database, TimeProvider clock)

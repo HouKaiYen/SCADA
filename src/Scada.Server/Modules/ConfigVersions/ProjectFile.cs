@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
 using Scada.Server.Modules.Site;
+using Scada.Server.Modules.Site.Plans;
 
 namespace Scada.Server.Modules.ConfigVersions;
 

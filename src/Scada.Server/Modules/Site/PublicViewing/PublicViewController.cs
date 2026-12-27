@@ -4,7 +4,7 @@ using Scada.Server.Api;
 using Scada.Server.Modules.Accounts;
 using Scada.Server.Modules.Audit;
 
-namespace Scada.Server.Modules.Site;
+namespace Scada.Server.Modules.Site.PublicViewing;
 
 /// <summary>免登入查看設定；讀寫都限工程人員。</summary>
 [Controller]

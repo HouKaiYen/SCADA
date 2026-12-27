@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Scada.Server.Database;
 using Scada.Server.Modules.Realtime;
 
-namespace Scada.Server.Modules.Site;
+namespace Scada.Server.Modules.Site.PublicViewing;
 
 /// <summary>免登入查看設定（開放的子系統、內部網段、排除位址與對外入口）的讀取與整份替換。</summary>
 internal sealed class PublicViewService(ScadaDbContext database, IRealtimeUpdates updates)
