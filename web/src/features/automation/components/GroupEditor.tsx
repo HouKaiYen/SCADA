@@ -2,7 +2,7 @@ import { useId } from 'react';
 import type { ControlTargetCatalog } from '@/features/control-targets';
 import { RemoveButton } from '@/shared/ui';
 import { newCondition } from '../model/form-condition';
-import type { FormCondition, FormGroup } from '../model/rule-graph';
+import type { FormCondition, FormGroup } from '../model/rule-form';
 import { ConditionRow } from './ConditionRow';
 
 function GroupAdd({

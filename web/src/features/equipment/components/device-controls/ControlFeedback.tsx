@@ -1,5 +1,6 @@
 import type { CodeControl } from '@/features/equipment/model/code-control';
-import { multiStates, type Point } from '@/features/equipment/model/equipment';
+import { multiStates } from '@/features/equipment/model/point-decoding';
+import { type Point } from '@/features/equipment/model/equipment';
 import { displayValue, isBinary } from '@/features/equipment/model/simulation';
 import type { ControlContext } from './control-context';
 

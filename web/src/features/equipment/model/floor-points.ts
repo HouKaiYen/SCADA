@@ -2,14 +2,8 @@ import type { FloorPoint, IconState, SignalType } from '@/shared/floor-plan';
 import { canWrite, isBitArea } from '@/features/communication';
 import { comboIconState } from './bit-combo';
 import { codeLook } from './code-look';
-import {
-  isNumeric,
-  multiStates,
-  rangeLabel,
-  type Equipment,
-  type EquipmentData,
-  type Point,
-} from './equipment';
+import { isNumeric, multiStates, rangeLabel } from './point-decoding';
+import { type Equipment, type EquipmentData, type Point } from './equipment';
 import { indexById } from './equipment-index';
 import { binaryLook, defaultEquipmentIcon, defaultPointIcon } from './icons';
 import { displayValue, hasOnOff, isAlarm } from './simulation';

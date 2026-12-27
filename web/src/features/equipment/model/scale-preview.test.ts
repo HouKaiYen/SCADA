@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultNumber } from './equipment';
+import { defaultNumber } from './point-draft';
 import { previewScale } from './scale-preview';
 
 const sources = { decimals: 2, multiplier: 1 };

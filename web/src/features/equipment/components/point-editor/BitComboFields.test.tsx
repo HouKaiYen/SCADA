@@ -2,8 +2,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { useState } from 'react';
+import { emptyAlarm } from '@/features/equipment/model/point-draft';
 import {
-  emptyAlarm,
   type EquipmentData,
   type Point,
 } from '@/features/equipment/model/equipment';

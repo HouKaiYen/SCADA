@@ -4,7 +4,7 @@ import {
   isBcd,
   parseRawValue,
 } from '@/features/communication';
-import { type NumberDecoding } from './equipment';
+import { type NumberDecoding } from './point-draft';
 
 /**
  * 數值解碼的試算：輸入原始值文字與位址來源的假設值，回傳工程值、算不出來的原因與公式。

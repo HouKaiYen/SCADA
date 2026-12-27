@@ -1,4 +1,4 @@
-import type { FormCondition } from './rule-graph';
+import type { FormCondition } from './rule-form';
 
 export type ConditionType = Exclude<FormCondition['type'], 'group'>;
 

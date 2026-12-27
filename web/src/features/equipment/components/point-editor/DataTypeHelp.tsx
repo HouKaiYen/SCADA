@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   defaultNumber,
   type NumberDecoding,
-} from '@/features/equipment/model/equipment';
+} from '@/features/equipment/model/point-draft';
 import {
   wordsOf,
   type RegisterFormat,

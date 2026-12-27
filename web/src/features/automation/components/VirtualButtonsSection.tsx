@@ -10,7 +10,7 @@ import {
   type VirtualButton,
 } from '@/features/virtual-buttons';
 import { emptyRule, type AutomationRule } from '../model/rule';
-import { fromForm } from '../model/rule-graph';
+import { fromForm } from '../model/rule-form';
 import {
   VirtualButtonForm,
   type VirtualButtonDraft,

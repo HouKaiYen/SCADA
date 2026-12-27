@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from 'vitest';
-import { emptyAlarm, type EquipmentData, type Point } from '../model/equipment';
+import { emptyAlarm } from '../model/point-draft';
+import { type EquipmentData, type Point } from '../model/equipment';
 import { applyReadings, pointOnline } from './equipment-store';
 
 const point: Point = {

@@ -18,7 +18,7 @@ vi.mock('@/features/equipment', async (original) => ({
   ...(await original<object>()),
   loadEquipmentData: () => ({}),
 }));
-vi.mock('../model/lighting', async (original) => ({
+vi.mock('../model/lighting-controls', async (original) => ({
   ...(await original<object>()),
   lightingSwitches: () => [
     { id: 's1', name: '大廳開關', equipment: '照明盤' },

@@ -1,7 +1,8 @@
 import { ControlSelect } from '@/shared/floor-plan';
 import { Switch } from '@/shared/ui';
 import type { CodeControl } from '@/features/equipment/model/code-control';
-import { rangeLabel, type Point } from '@/features/equipment/model/equipment';
+import { rangeLabel } from '@/features/equipment/model/point-decoding';
+import { type Point } from '@/features/equipment/model/equipment';
 import { CodeFeedback } from './ControlFeedback';
 import type { ControlContext } from './control-context';
 import { nameOrUnnamed } from '@/shared/lib';

@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildCatalog } from '@/features/control-targets';
-import type { RuleForm } from '../model/rule-graph';
+import type { RuleForm } from '../model/rule-form';
 import { RuleFormEditor } from './RuleFormEditor';
 
 afterEach(cleanup);

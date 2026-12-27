@@ -8,13 +8,12 @@ import { useHistory } from '@/shared/lib';
 import { confirmAction, PageSave } from '@/shared/ui';
 import {
   defaultLights,
-  groupLights,
-  lightingSwitches,
   newLight,
   planSize,
   scaleLights,
   type Light,
 } from '../model/lighting';
+import { groupLights, lightingSwitches } from '../model/lighting-controls';
 import { replaceLights } from '../model/light-selection';
 import { loadLights, saveLights } from '../api/lighting-store';
 import { LightEditorPlan } from './LightEditorPlan';

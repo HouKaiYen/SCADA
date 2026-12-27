@@ -6,7 +6,8 @@ import type { Equipment, Point } from '../model/equipment';
 import { indexById } from '../model/equipment-index';
 import type { PageSample } from '@/shared/realtime';
 import type { ReadingChange } from './equipment-store';
-import { comboCodeOf, fromPointBody, lightingFromBody } from './point-mapping';
+import { comboCodeOf, fromPointBody } from './point-mapping';
+import { lightingFromBody } from './lighting-mapping';
 
 type Client = typeof api;
 

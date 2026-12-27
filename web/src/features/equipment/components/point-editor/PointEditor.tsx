@@ -16,8 +16,12 @@ import { PointRecordingFields } from './PointRecordingFields';
 import {
   pointProblem,
   rangeLabel,
+} from '@/features/equipment/model/point-decoding';
+import {
   removeConfirmText,
   removePoint,
+} from '@/features/equipment/model/point-usage';
+import {
   type Decoding,
   type EquipmentData,
   type Point,

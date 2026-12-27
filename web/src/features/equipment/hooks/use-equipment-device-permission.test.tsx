@@ -3,11 +3,8 @@ import { cleanup, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DeviceCard, summarizeDevice } from '@/shared/floor-plan';
 import { applyArming, applyReadings } from '../api/equipment-store';
-import {
-  defaultNumber,
-  emptyAlarm,
-  type EquipmentData,
-} from '../model/equipment';
+import { defaultNumber, emptyAlarm } from '../model/point-draft';
+import { type EquipmentData } from '../model/equipment';
 import type { ControlPermission } from '../model/control-permission';
 import { useEquipmentDevice } from './use-equipment-device';
 

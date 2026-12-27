@@ -1,5 +1,6 @@
 import { beforeEach, expect, it } from 'vitest';
-import { emptyAlarm, type Equipment, type Point } from '../model/equipment';
+import { emptyAlarm } from '../model/point-draft';
+import { type Equipment, type Point } from '../model/equipment';
 import {
   applyEquipmentState,
   applyMonitoredPages,

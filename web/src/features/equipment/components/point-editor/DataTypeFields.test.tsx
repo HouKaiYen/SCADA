@@ -15,7 +15,7 @@ import type { Address } from '@/features/communication';
 import {
   defaultNumber,
   type NumberDecoding,
-} from '@/features/equipment/model/equipment';
+} from '@/features/equipment/model/point-draft';
 import { createQueryClient } from '@/shared/api';
 import { DataTypeFields } from './DataTypeFields';
 

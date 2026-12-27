@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyCommunicationState } from '@/features/communication';
-import { emptyAlarm, type Equipment, type Point } from '../model/equipment';
+import { emptyAlarm } from '../model/point-draft';
+import { type Equipment, type Point } from '../model/equipment';
 import { applyEquipmentState } from './equipment-snapshot';
 import { loadEquipmentData, saveEquipmentData } from './equipment-store';
 import * as sync from './equipment-sync';

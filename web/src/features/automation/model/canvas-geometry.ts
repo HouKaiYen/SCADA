@@ -1,9 +1,5 @@
-import {
-  nodeHeight,
-  nodeWidth,
-  type InputPort,
-  type RuleNode,
-} from './rule-graph';
+import { nodeHeight, nodeWidth } from './rule-layout';
+import { type InputPort, type RuleNode } from './rule-graph';
 
 export type NodeSizes = Readonly<
   Record<string, { width: number; height: number }>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { switchIdsOf, type LightingSwitch } from '../model/lighting';
+import { switchIdsOf } from '../model/lighting-controls';
+import { type LightingSwitch } from '../model/lighting';
 
 /**
  * 設備與圖面範圍互相對照：滑鼠移到設備卡片或圖面上的範圍、鍵盤聚焦開關、觸控卡片時標示；

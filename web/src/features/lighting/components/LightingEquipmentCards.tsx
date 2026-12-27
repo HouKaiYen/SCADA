@@ -1,8 +1,8 @@
 import {
   groupByEquipment,
   type LightingDimmer,
-  type LightingSwitch,
-} from '../model/lighting';
+} from '../model/lighting-controls';
+import { type LightingSwitch } from '../model/lighting';
 import { DimmerControl } from './LightingDimmers';
 import { LightingSwitchRow } from './LightingSwitchRow';
 

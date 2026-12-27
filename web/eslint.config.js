@@ -235,6 +235,12 @@ export default tseslint.config(
     ignores: ['src/**/*.test.tsx', 'src/shared/ui/equipment-icon-shapes.tsx'],
     rules: { 'max-lines': ['error', 300] },
   },
+  // 其他程式檔不超過 400 行，與後端相同；超過時按主題拆分
+  {
+    files: ['src/**/*.ts'],
+    ignores: ['src/**/*.test.ts', 'src/shared/api/schema.d.ts'],
+    rules: { 'max-lines': ['error', 400] },
+  },
   // model/ 是純邏輯與型別：不引用 React（型別可用 import type），hook 放 hooks/use-*
   {
     files: ['src/features/*/model/**/*.{ts,tsx}'],

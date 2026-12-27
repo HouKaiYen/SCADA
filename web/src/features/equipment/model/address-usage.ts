@@ -1,5 +1,6 @@
 import type { AddressUsage, UsedDecode } from '@/features/communication';
-import { pointsOnAddress, sourceUsers, type EquipmentData } from './equipment';
+import { pointsOnAddress, sourceUsers } from './point-usage';
+import { type EquipmentData } from './equipment';
 
 /** ② 位址表與模組狀態所需的點位使用情形。 */
 export function addressUsage(data: EquipmentData): AddressUsage {

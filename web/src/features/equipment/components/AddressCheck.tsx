@@ -4,13 +4,9 @@ import {
   sortAddresses,
   ModuleOptions,
 } from '@/features/communication';
-import {
-  bitLabel,
-  pointProblem,
-  pointsOnAddress,
-  sourceUsers,
-  type EquipmentData,
-} from '../model/equipment';
+import { bitLabel, pointProblem } from '../model/point-decoding';
+import { pointsOnAddress, sourceUsers } from '../model/point-usage';
+import { type EquipmentData } from '../model/equipment';
 import { AddressEditor } from './AddressEditor';
 import type { PointLinks } from '../model/point-links';
 import { nameOrUnnamed } from '@/shared/lib';

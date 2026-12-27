@@ -3,11 +3,10 @@ import { allMessages } from '@/shared/api';
 import type { ModbusConnection } from '@/features/communication';
 import { siteInfo, type EquipmentData } from '@/features/equipment';
 import { importDevices } from '../api/device-import-source';
+import { planDeviceImport, toImportRow } from '../model/device-import-plan';
 import {
-  planDeviceImport,
   readRequests,
   templateAddresses,
-  toImportRow,
   type DeviceTemplate,
 } from '../model/device-template';
 import { parseTemplateFile } from '../model/device-template-file';

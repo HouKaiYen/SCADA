@@ -8,10 +8,8 @@ import {
   parseRawValue,
   rawHex,
 } from '@/features/communication';
-import {
-  type EquipmentData,
-  type NumberDecoding,
-} from '@/features/equipment/model/equipment';
+import { type EquipmentData } from '@/features/equipment/model/equipment';
+import { type NumberDecoding } from '@/features/equipment/model/point-draft';
 import { previewScale } from '@/features/equipment/model/scale-preview';
 import '../equipment.css';
 

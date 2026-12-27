@@ -15,12 +15,8 @@ import type { CardRows, IconKind } from '@/shared/floor-plan';
 import type { Equipment, PagePlacement, Point } from '../model/equipment';
 import { energySubsystem } from '../model/meter';
 import { loadMeters, saveMeter, withMeters } from './meter-settings';
-import {
-  fromPointBody,
-  lightingFromBody,
-  lightingToBody,
-  toPointBody,
-} from './point-mapping';
+import { fromPointBody, toPointBody } from './point-mapping';
+import { lightingFromBody, lightingToBody } from './lighting-mapping';
 
 type Client = typeof api;
 

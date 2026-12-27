@@ -7,12 +7,8 @@ import {
   refreshAlarmTexts,
   placesIn,
 } from './alarm-defaults';
-import {
-  defaultNumber,
-  emptyAlarm,
-  type Equipment,
-  type Point,
-} from './equipment';
+import { defaultNumber, emptyAlarm } from './point-draft';
+import { type Equipment, type Point } from './equipment';
 
 const place = (equipmentId: string) =>
   equipmentId === 'fire-1'

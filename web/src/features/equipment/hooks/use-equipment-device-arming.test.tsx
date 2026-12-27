@@ -20,7 +20,8 @@ import {
 import { answerConfirm } from '@/shared/test';
 import { DeviceCard } from '@/shared/floor-plan';
 import { applyArming, applyReadings } from '../api/equipment-store';
-import { emptyAlarm, type EquipmentData } from '../model/equipment';
+import { emptyAlarm } from '../model/point-draft';
+import { type EquipmentData } from '../model/equipment';
 import { previewPermission } from '../model/control-permission';
 import { useEquipmentDevice } from './use-equipment-device';
 

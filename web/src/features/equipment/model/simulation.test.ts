@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { defaultNumber, emptyAlarm, type Point } from './equipment';
+import { defaultNumber, emptyAlarm } from './point-draft';
+import { type Point } from './equipment';
 import {
   displayValue,
   hasOnOff,

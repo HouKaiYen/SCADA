@@ -2,7 +2,8 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ConflictError, createApiClient } from '@/shared/api';
-import { emptyAlarm, type Equipment, type Point } from '../model/equipment';
+import { emptyAlarm } from '../model/point-draft';
+import { type Equipment, type Point } from '../model/equipment';
 import {
   loadEquipmentState,
   PlacementsRejectedError,

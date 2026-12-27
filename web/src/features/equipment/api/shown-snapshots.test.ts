@@ -1,6 +1,7 @@
 import { afterEach, expect, it } from 'vitest';
 import { resetIdentityStores } from '@/shared/api';
-import { emptyAlarm, type Point } from '../model/equipment';
+import { emptyAlarm } from '../model/point-draft';
+import { type Point } from '../model/equipment';
 import { currentEquipmentState } from './equipment-snapshot';
 import { applyReadingChanges, liveReadings } from './equipment-store';
 import type { ScreenSnapshot } from './screen-source';

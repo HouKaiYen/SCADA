@@ -4,8 +4,8 @@ import {
 } from '@/features/equipment/model/alarm-defaults';
 import { comboValueLabel } from '@/features/equipment/model/bit-combo';
 import { codeLabel } from '@/features/equipment/model/code-radix';
+import { radixOf } from '@/features/equipment/model/point-decoding';
 import {
-  radixOf,
   type AlarmLevel,
   type CodeState,
   type Point,

@@ -11,7 +11,7 @@ import {
   toApiError,
 } from '@/shared/api';
 import type { Point } from '../model/equipment';
-import { emptyAlarm } from '../model/equipment';
+import { emptyAlarm } from '../model/point-draft';
 import {
   controlFailure,
   controlPoint,

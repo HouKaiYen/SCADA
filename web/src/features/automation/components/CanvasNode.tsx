@@ -11,13 +11,12 @@ import {
 import {
   inputType,
   multiInput,
-  nodeHeight,
-  nodeWidth,
   outputType,
   type NodeResult,
   type RuleGraph,
   type RuleNode,
 } from '../model/rule-graph';
+import { nodeHeight, nodeWidth } from '../model/rule-layout';
 
 /** 畫布上的一個節點與其接點。 */
 export function CanvasNode({

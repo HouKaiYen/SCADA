@@ -1,9 +1,5 @@
-import {
-  multiStates,
-  type AlarmLevel,
-  type Equipment,
-  type Point,
-} from './equipment';
+import { multiStates } from './point-decoding';
+import { type AlarmLevel, type Equipment, type Point } from './equipment';
 
 /** 點位名稱中可直接作為觸發狀態的警報用語（較長者優先比對）。 */
 const alarmWords = [

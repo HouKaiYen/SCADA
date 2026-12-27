@@ -1,10 +1,6 @@
+import { defaultNumber, newPoint, replaceAddress } from './point-draft';
+import { pointsOnAddress, removePoint, sourceUsers } from './point-usage';
 import {
-  defaultNumber,
-  newPoint,
-  pointsOnAddress,
-  removePoint,
-  replaceAddress,
-  sourceUsers,
   type Equipment,
   type EquipmentData,
   type Point,

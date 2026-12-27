@@ -2,12 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   connect,
   connectProblem,
-  fromForm,
-  toForm,
   validate,
-  type RuleForm,
   type RuleGraph,
 } from './rule-graph';
+import { fromForm, toForm, type RuleForm } from './rule-form';
 import { formulaOf } from './rule-catalog';
 
 const ids = () => {

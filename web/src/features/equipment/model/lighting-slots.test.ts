@@ -1,11 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Address } from '@/features/communication';
-import {
-  emptyAlarm,
-  type Equipment,
-  type EquipmentData,
-  type Point,
-} from './equipment';
+import { emptyAlarm } from './point-draft';
+import { type Equipment, type EquipmentData, type Point } from './equipment';
 import {
   bindSlot,
   slotBindProblem,

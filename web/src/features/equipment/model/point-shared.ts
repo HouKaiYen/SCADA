@@ -8,8 +8,8 @@ import type { PlaceInfo } from './alarm-defaults';
 import { bacnetDecode } from './bacnet-decode';
 import { indexById } from './equipment-index';
 import { isBacnetArea, isBitArea, type Area } from '@/features/communication';
+import { defaultNumber } from './point-draft';
 import {
-  defaultNumber,
   type AlarmLevel,
   type Decoding,
   type Equipment,

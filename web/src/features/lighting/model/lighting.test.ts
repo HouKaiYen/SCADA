@@ -10,13 +10,7 @@ import {
   addVertex,
   defaultLights,
   edgeKeys,
-  groupLights,
   labelPosition,
-  equipmentOfLight,
-  groupByEquipment,
-  switchIdsOf,
-  lightingDimmers,
-  lightingSwitches,
   newLight,
   planSize,
   removeHole,
@@ -26,9 +20,17 @@ import {
   type AreaLight,
   type PlanSize,
   type VertexKey,
+} from './lighting';
+import {
+  groupLights,
+  equipmentOfLight,
+  groupByEquipment,
+  switchIdsOf,
+  lightingDimmers,
+  lightingSwitches,
   rawToKelvin,
   rawToPercent,
-} from './lighting';
+} from './lighting-controls';
 
 import { lightTouches } from './box-touch';
 import { amountOf, movePicks } from './light-transform';

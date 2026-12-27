@@ -1,5 +1,6 @@
 import { codeLabel } from './code-radix';
-import { bitLabel, multiStates, radixOf, type Point } from './equipment';
+import { bitLabel, multiStates, radixOf } from './point-decoding';
+import { type Point } from './equipment';
 
 /** 點位列名稱下方的狀態文字或單位。 */
 export function stateText(point: Point) {

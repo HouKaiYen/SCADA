@@ -8,7 +8,7 @@ import {
 } from '@/features/control-targets';
 import { RemoveButton } from '@/shared/ui';
 import { newCondition, type ConditionType } from '../model/form-condition';
-import type { FormCondition, FormGroup } from '../model/rule-graph';
+import type { FormCondition, FormGroup } from '../model/rule-form';
 
 const conditionTypes: readonly { type: ConditionType; text: string }[] = [
   { type: 'point', text: '點位數值或狀態' },

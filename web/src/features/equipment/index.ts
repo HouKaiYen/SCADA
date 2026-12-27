@@ -86,14 +86,14 @@ export {
 } from './model/equipment-pages';
 export {
   accessSummary,
+  pointsOnAddress,
+  removeConfirmText,
+  removePoint,
+} from './model/point-usage';
+export {
   type AlarmLevel,
-  alarmLevelOf,
-  alarmSummary,
   type AlarmTarget,
   type Decoding,
-  decodeSummary,
-  defaultNumber,
-  emptyAlarm,
   type Equipment,
   equipmentStatus,
   type ColorTempConfig,
@@ -101,17 +101,22 @@ export {
   type Point,
   type MeterItemKey,
   type MeterKind,
-  multiStates,
-  newPoint,
   type PagePlacement,
+} from './model/equipment';
+export { alarmLevelOf, alarmSummary } from './model/point-alarm';
+export {
+  decodeSummary,
+  multiStates,
   placeBits,
   pointProblem,
-  pointsOnAddress,
   rangeLabel,
-  removeConfirmText,
-  removePoint,
+} from './model/point-decoding';
+export {
+  defaultNumber,
+  emptyAlarm,
+  newPoint,
   replaceAddress,
-} from './model/equipment';
+} from './model/point-draft';
 export { indexById, pointsOf } from './model/equipment-index';
 export { isBoardHome, homePageLabel } from './model/home-page';
 export { HomePageOptions } from './components/HomePageOptions';

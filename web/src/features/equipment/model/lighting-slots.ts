@@ -1,11 +1,9 @@
 import { canWrite, isRegister, type Address } from '@/features/communication';
 import { canSwitch } from './code-control';
+import { defaultNumber, newPoint, replaceAddress } from './point-draft';
+import { placeBits } from './point-decoding';
+import { removePoint } from './point-usage';
 import {
-  defaultNumber,
-  newPoint,
-  placeBits,
-  removePoint,
-  replaceAddress,
   type Decoding,
   type Equipment,
   type EquipmentData,

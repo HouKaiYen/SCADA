@@ -4,11 +4,8 @@ import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { createApiClient, ValidationError } from '@/shared/api';
 import type { ModbusConnection } from '@/features/communication';
 import type { EquipmentData } from '@/features/equipment';
-import {
-  planDeviceImport,
-  toImportRow,
-  type DeviceTemplate,
-} from '../model/device-template';
+import { planDeviceImport, toImportRow } from '../model/device-import-plan';
+import { type DeviceTemplate } from '../model/device-template';
 import { importDevices } from './device-import-source';
 
 const base = 'http://scada.test';

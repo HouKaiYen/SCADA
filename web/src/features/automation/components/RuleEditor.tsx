@@ -6,9 +6,8 @@ import {
   type ControlTargetCatalog,
 } from '@/features/control-targets';
 import { SegmentedTabs } from '@/shared/ui';
+import { fromForm, toForm } from '../model/rule-form';
 import {
-  fromForm,
-  toForm,
   validate,
   type GraphProblem,
   type NodeResult,

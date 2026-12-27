@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { ModbusConnection } from '@/features/communication';
+import { applyDeviceImport } from './device-import-apply';
 import {
-  applyDeviceImport,
   parseLoops,
-  planDeviceImport,
   readRequests,
   templateProblems,
-  toImportRow,
   type DeviceTemplate,
+} from './device-template';
+import {
+  planDeviceImport,
+  toImportRow,
   type ImportRow,
   type ImportSite,
-} from './device-template';
+} from './device-import-plan';
 import type { EquipmentData } from '@/features/equipment';
 
 /** 測試用：以 CSV 列描述多台設備，逐列經過匯入表單的檢查。 */

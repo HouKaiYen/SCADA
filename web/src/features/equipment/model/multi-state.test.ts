@@ -1,17 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { stateAlarmTexts } from './alarm-defaults';
 import { codeControl, isPulse } from './code-control';
+import { alarmLevelOf } from './point-alarm';
 import {
-  alarmLevelOf,
   decodeSummary,
-  emptyAlarm,
   nextFreeBit,
   pointProblem,
   rangeLabel,
-  type Decoding,
-  type EquipmentData,
-  type Point,
-} from './equipment';
+} from './point-decoding';
+import { emptyAlarm } from './point-draft';
+import { type Decoding, type EquipmentData, type Point } from './equipment';
 import { displayValue, isAlarm, simValue } from './simulation';
 
 const point = (overrides: Partial<Point> & { decode: Decoding }): Point => ({

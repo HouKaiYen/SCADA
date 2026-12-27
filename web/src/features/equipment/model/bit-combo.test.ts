@@ -1,14 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import {
-  alarmSummary,
-  decodeSummary,
-  emptyAlarm,
-  type EquipmentData,
-  type Point,
-  pointProblem,
-  rangeLabel,
-  usedAddresses,
-} from './equipment';
+import { alarmSummary } from './point-alarm';
+import { decodeSummary, pointProblem, rangeLabel } from './point-decoding';
+import { emptyAlarm } from './point-draft';
+import { type EquipmentData, type Point } from './equipment';
+import { usedAddresses } from './point-usage';
 import { type Address } from '@/features/communication';
 import {
   comboAlarmLevel,

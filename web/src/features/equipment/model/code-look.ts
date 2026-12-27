@@ -1,5 +1,6 @@
 import type { IconKind, IconState } from '@/shared/floor-plan';
-import { multiStates, type Point } from './equipment';
+import { multiStates } from './point-decoding';
+import { type Point } from './equipment';
 
 /** 代碼對照點位目前代碼所指定的圖示。 */
 export function codeLook(

@@ -1,6 +1,7 @@
 import { ControlButton } from '@/shared/floor-plan';
 import { controlPoint } from '@/features/equipment/api/point-control';
-import { rangeLabel, type Point } from '@/features/equipment/model/equipment';
+import { rangeLabel } from '@/features/equipment/model/point-decoding';
+import { type Point } from '@/features/equipment/model/equipment';
 import { ActualValue } from './ControlFeedback';
 import type { ControlContext } from './control-context';
 import { nameOrUnnamed } from '@/shared/lib';

@@ -96,6 +96,7 @@ web/src/
 ### 組件與狀態
 
 - 組件只處理畫面與互動，計算與規則放在 `model/` 的純函式並寫單元測試。
+- 組件檔不超過 300 行、其他 `.ts` 檔不超過 400 行，由 ESLint 檢查（測試與產生的 `schema.d.ts` 除外）。超過時按主題拆分，例如連動的規則圖、表單、排列各一檔；不按「型別、預設值、驗證、轉換」分檔。
 - 伺服器資料經 `api/` 的 Query hook 取得，組件不直接呼叫 `fetch` 或存取 `localStorage`；編輯中的草稿放組件狀態。
 - 有修訂號的設定頁使用 `shared/lib` 的 `useRevisionDraft`：儲存途中又修改會保留為未儲存，他人已更新時改顯示最新內容。不要在各頁自己管理草稿、儲存中與衝突處理。
 - 多步驟的流程（重連後補齊、排隊儲存、逐秒試算）放在該功能的 `hooks/`，組件只取結果顯示。
@@ -136,6 +137,7 @@ web/src/
 | HTTP 端點 | `Controller` | 路由、繫結、授權政策、狀態碼、Cookie、結果轉譯 |
 | 業務流程 | `Service` | 驗證規則、流程、交易邊界 |
 | 資料存取 | `Store`（需替換時另有 `I<Name>Store`） | 參數化查詢、資料映射 |
+| 唯讀查詢 | `Reader` | 讀出資料供 Controller 或其他程式使用，不寫入；不用 `Query`、`Catalog`。領域名詞的對照表維持原名，例如 `SubsystemCatalog`、`VirtualTargets` |
 | 背景服務 | `Worker` | `BackgroundService` 的週期工作；同時對外提供服務介面者維持 `Service`（例如 `EquipmentControlService`） |
 | SignalR | `Hub` | 連線與訂閱入口 |
 | 模組組合 | `Module` | DI 註冊、授權政策 |
@@ -146,6 +148,7 @@ web/src/
 - 不需要查資料庫的判斷要能單獨測試：只有一處使用時寫成該類別的 `internal static` 方法；多處使用或較長時才獨立成類別，檢查填寫內容用 `Rules`，依輸入算出狀態用 `Evaluation` 或領域名詞。
 - 同一條規則或對照只寫一次，多個模組共用時放在擁有它的模組最上層，例如 `Points/AlarmLevels`、`Site/SubsystemCatalog`。
 - 領域計算類別以領域名詞命名，不加通用後綴，例如 `ReliabilityCalculation`、`PointDecoder`。
+- 設備控制以 `IPointControlWriter` 送出命令，每種協定各自實作並在模組註冊；新增協定時不修改 `EquipmentControlService`。
 - 不使用 `Helper`、`Utils`、`Manager`、`ApiService`、`Management`、`Queries` 等含義不明或與上表重疊的後綴。
 
 ### 資料存取與實體

@@ -1,6 +1,7 @@
 import { SetpointInput } from '@/shared/floor-plan';
 import { liveReadings } from '@/features/equipment/api/equipment-store';
-import { rangeLabel, type Point } from '@/features/equipment/model/equipment';
+import { rangeLabel } from '@/features/equipment/model/point-decoding';
+import { type Point } from '@/features/equipment/model/equipment';
 import { liveValue } from '@/features/equipment/model/simulation';
 import { ActualValue } from './ControlFeedback';
 import type { ControlContext } from './control-context';

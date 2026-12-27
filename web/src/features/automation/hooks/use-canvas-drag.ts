@@ -11,12 +11,12 @@ import {
   connectProblem,
   defaultInputPort,
   nodeById,
-  nodeHeight,
   type InputPort,
   type NodeKind,
   type RuleGraph,
   type RuleNode,
 } from '../model/rule-graph';
+import { nodeHeight } from '../model/rule-layout';
 
 type Drag =
   | {

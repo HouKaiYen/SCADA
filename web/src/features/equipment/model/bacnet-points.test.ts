@@ -7,15 +7,9 @@ import {
   type Address,
 } from '@/features/communication';
 import { bacnetDecode } from './bacnet-decode';
-import {
-  emptyAlarm,
-  isNumeric,
-  newPoint,
-  pointProblem,
-  replaceAddress,
-  type EquipmentData,
-  type Point,
-} from './equipment';
+import { emptyAlarm, newPoint, replaceAddress } from './point-draft';
+import { isNumeric, pointProblem } from './point-decoding';
+import { type EquipmentData, type Point } from './equipment';
 import { displayValue } from './simulation';
 
 const object = <T extends Area>(

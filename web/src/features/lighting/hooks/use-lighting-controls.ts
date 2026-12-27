@@ -13,7 +13,7 @@ import {
   lightingSwitches,
   permittedDimmers,
   permittedSwitches,
-} from '../model/lighting';
+} from '../model/lighting-controls';
 
 /**
  * 監控頁照明頁面的開關與調光：狀態取自伺服器的讀值；

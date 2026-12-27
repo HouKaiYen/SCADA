@@ -1,5 +1,6 @@
 import { Switch } from '@/shared/ui';
-import { rangeLabel, type Point } from '@/features/equipment/model/equipment';
+import { rangeLabel } from '@/features/equipment/model/point-decoding';
+import { type Point } from '@/features/equipment/model/equipment';
 import type { ControlContext } from './control-context';
 import { nameOrUnnamed } from '@/shared/lib';
 

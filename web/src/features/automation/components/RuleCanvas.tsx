@@ -6,12 +6,10 @@ import { useNodeSizes } from '../hooks/use-node-sizes';
 import { boardSize, snap } from '../model/canvas-geometry';
 import { defaultConfig } from '../model/default-config';
 import { createNodeId } from '../model/rule';
+import { autoLayout, nodeHeight, nodeWidth } from '../model/rule-layout';
 import {
-  autoLayout,
   followingKinds,
   nodeById,
-  nodeHeight,
-  nodeWidth,
   removeNode,
   type GraphProblem,
   type NodeKind,

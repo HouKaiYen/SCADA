@@ -1,8 +1,5 @@
-import {
-  equipmentOfLight,
-  type Light,
-  type LightingSwitch,
-} from '../model/lighting';
+import { equipmentOfLight } from '../model/lighting-controls';
+import { type Light, type LightingSwitch } from '../model/lighting';
 import { cardId } from './LightingEquipmentCards';
 import { LightShape } from './LightingPlan';
 

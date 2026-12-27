@@ -6,8 +6,8 @@ import {
   permittedDimmers,
   permittedSwitches,
   type LightingDimmer,
-  type LightingSwitch,
-} from '../model/lighting';
+} from '../model/lighting-controls';
+import { type LightingSwitch } from '../model/lighting';
 import { LightingEquipmentCards } from './LightingEquipmentCards';
 
 afterEach(cleanup);

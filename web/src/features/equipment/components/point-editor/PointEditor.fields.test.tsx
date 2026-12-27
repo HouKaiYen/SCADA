@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { answerConfirm } from '@/shared/test';
 import type { Address } from '@/features/communication';
+import { emptyAlarm } from '@/features/equipment/model/point-draft';
 import {
-  emptyAlarm,
   type EquipmentData,
   type Point,
 } from '@/features/equipment/model/equipment';

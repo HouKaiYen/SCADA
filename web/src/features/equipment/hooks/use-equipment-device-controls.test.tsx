@@ -13,12 +13,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { DeviceCard } from '@/shared/floor-plan';
 import { applyReadings } from '../api/equipment-store';
 import { previewPermission } from '../model/control-permission';
-import {
-  defaultNumber,
-  emptyAlarm,
-  type EquipmentData,
-  type Point,
-} from '../model/equipment';
+import { defaultNumber, emptyAlarm } from '../model/point-draft';
+import { type EquipmentData, type Point } from '../model/equipment';
 import { useEquipmentDevice } from './use-equipment-device';
 
 const commands: [string, unknown][] = [];

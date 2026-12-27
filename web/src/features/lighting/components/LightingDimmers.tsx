@@ -3,7 +3,7 @@ import {
   rawToKelvin,
   rawToPercent,
   type LightingDimmer,
-} from '../model/lighting';
+} from '../model/lighting-controls';
 
 type Props = {
   dimmer: LightingDimmer;

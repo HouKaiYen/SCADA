@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { copyEquipment, suggestedOffset } from './equipment-copy';
-import { emptyAlarm, type EquipmentData, type Point } from './equipment';
+import { emptyAlarm } from './point-draft';
+import { type EquipmentData, type Point } from './equipment';
 import { type Address } from '@/features/communication';
 
 const di = (offset: number): Address => ({

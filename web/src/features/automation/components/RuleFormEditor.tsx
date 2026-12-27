@@ -3,7 +3,7 @@ import {
   SecondsInput,
   type ControlTargetCatalog,
 } from '@/features/control-targets';
-import type { RuleForm } from '../model/rule-graph';
+import type { RuleForm } from '../model/rule-form';
 import { FormActions } from './FormActions';
 import { GroupEditor } from './GroupEditor';
 

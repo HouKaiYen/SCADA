@@ -1,17 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import {
-  alarmLevelOf,
-  alarmSummary,
-  defaultNumber,
-  emptyAlarm,
-  decodeSummary,
-  logicalBit,
-  newPoint,
-  pointProblem,
-  removePoint,
-  type EquipmentData,
-  type Point,
-} from './equipment';
+import { alarmLevelOf, alarmSummary } from './point-alarm';
+import { defaultNumber, emptyAlarm, newPoint } from './point-draft';
+import { decodeSummary, pointProblem } from './point-decoding';
+import { logicalBit, type EquipmentData, type Point } from './equipment';
+import { removePoint } from './point-usage';
 
 describe('pointProblem', () => {
   const data: EquipmentData = {

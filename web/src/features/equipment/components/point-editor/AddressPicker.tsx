@@ -8,12 +8,12 @@ import {
   type Address,
   ModuleOptions,
 } from '@/features/communication';
+import { bitLabel } from '@/features/equipment/model/point-decoding';
 import {
-  bitLabel,
   pointsOnAddress,
   sourceUsers,
-  type EquipmentData,
-} from '@/features/equipment/model/equipment';
+} from '@/features/equipment/model/point-usage';
+import { type EquipmentData } from '@/features/equipment/model/equipment';
 import '../equipment.css';
 
 /** 從 ② 建好的通訊位址挑選點位來源；預設只顯示未使用的位址。 */

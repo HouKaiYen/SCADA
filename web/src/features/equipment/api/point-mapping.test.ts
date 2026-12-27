@@ -1,16 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import {
-  emptyAlarm,
-  type Alarm,
-  type Decoding,
-  type Point,
-} from '../model/equipment';
-import {
-  fromPointBody,
-  lightingFromBody,
-  lightingToBody,
-  toPointBody,
-} from './point-mapping';
+import { emptyAlarm } from '../model/point-draft';
+import { type Alarm, type Decoding, type Point } from '../model/equipment';
+import { fromPointBody, toPointBody } from './point-mapping';
+import { lightingFromBody, lightingToBody } from './lighting-mapping';
 
 const point = (decode: Decoding, extra: Partial<Point> = {}): Point => ({
   id: 'p1',

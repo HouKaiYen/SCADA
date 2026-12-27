@@ -2,12 +2,8 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { applyReadings } from '../api/equipment-store';
-import {
-  defaultNumber,
-  emptyAlarm,
-  type EquipmentData,
-  type Point,
-} from '../model/equipment';
+import { defaultNumber, emptyAlarm } from '../model/point-draft';
+import { type EquipmentData, type Point } from '../model/equipment';
 import { previewPermission } from '../model/control-permission';
 import { useEquipmentDevice } from './use-equipment-device';
 

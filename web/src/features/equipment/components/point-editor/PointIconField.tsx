@@ -1,5 +1,6 @@
 import { comboStatesForIcon } from '@/features/equipment/model/bit-combo';
-import { isNumeric, type Point } from '@/features/equipment/model/equipment';
+import { isNumeric } from '@/features/equipment/model/point-decoding';
+import { type Point } from '@/features/equipment/model/equipment';
 import {
   defaultPointIcon,
   textsForIcon,

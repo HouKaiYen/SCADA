@@ -4,12 +4,12 @@
 
 ## 2. 命名
 
-- [ ] 2.1 `ControlConflictQuery`、`OperationLogQuery`、`ScheduleCatalog` 改為 `Reader`，並更新命名表
+- [x] 2.1 `ControlConflictQuery`、`OperationLogQuery`、`ScheduleCatalog` 改為 `Reader`，並更新命名表
 
 ## 3. 前端大檔
 
-- [ ] 3.1 五個大檔按主題拆分，對外匯出不變
-- [ ] 3.2 ESLint 檢查 `.ts` 檔不超過 400 行，並寫進程式組織說明
+- [x] 3.1 五個大檔按主題拆分，對外匯出不變
+- [x] 3.2 ESLint 檢查 `.ts` 檔不超過 400 行，並寫進程式組織說明
 
 ## 4. 驗證
 

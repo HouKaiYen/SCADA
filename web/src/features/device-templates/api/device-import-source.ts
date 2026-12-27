@@ -1,7 +1,8 @@
 import { api, send } from '@/shared/api';
 import type { ModbusConnection } from '@/features/communication';
 import { toPointBody, type EquipmentData } from '@/features/equipment';
-import { applyDeviceImport, type ImportPlan } from '../model/device-template';
+import { applyDeviceImport } from '../model/device-import-apply';
+import { type ImportPlan } from '../model/device-import-plan';
 
 type Client = typeof api;
 

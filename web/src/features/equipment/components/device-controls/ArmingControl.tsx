@@ -1,7 +1,8 @@
 import { Switch } from '@/shared/ui';
 import { armingStates } from '@/features/equipment/api/equipment-store';
 import { armingText } from '@/features/equipment/model/arming';
-import { rangeLabel, type Point } from '@/features/equipment/model/equipment';
+import { rangeLabel } from '@/features/equipment/model/point-decoding';
+import { type Point } from '@/features/equipment/model/equipment';
 import type { ControlContext } from './control-context';
 import { nameOrUnnamed } from '@/shared/lib';
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { emptyAlarm, type Point } from './equipment';
+import { emptyAlarm } from './point-draft';
+import { type Point } from './equipment';
 import { noReadingReason, noReadingText } from './no-reading';
 
 const point = (overrides: Partial<Point> = {}): Point => ({

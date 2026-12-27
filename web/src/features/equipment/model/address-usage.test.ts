@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { type Address } from '@/features/communication';
-import {
-  defaultNumber,
-  emptyAlarm,
-  pointsOnAddress,
-  sourceUsers,
-  type EquipmentData,
-  type Point,
-} from './equipment';
+import { defaultNumber, emptyAlarm } from './point-draft';
+import { pointsOnAddress, sourceUsers } from './point-usage';
+import { type EquipmentData, type Point } from './equipment';
 import { addressUsage } from './address-usage';
 
 const register = (offset: number, moduleId = 'm'): Address => ({

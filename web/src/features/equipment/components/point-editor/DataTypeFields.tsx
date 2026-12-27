@@ -17,7 +17,7 @@ import {
   restoreLive,
   type ManualRegisters,
 } from '@/features/equipment/model/live-registers';
-import { type NumberDecoding } from '@/features/equipment/model/equipment';
+import { type NumberDecoding } from '@/features/equipment/model/point-draft';
 import '../equipment.css';
 
 const validRegister = (value: number | undefined): value is number =>

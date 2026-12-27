@@ -2,7 +2,7 @@
 import { beforeEach, expect, it } from 'vitest';
 import type { EquipmentData } from '../model/equipment';
 import { clearLegacyColorTemp, withLegacyColorTemp } from './legacy-color-temp';
-import { lightingFromBody, lightingToBody } from './point-mapping';
+import { lightingFromBody, lightingToBody } from './lighting-mapping';
 
 const key = 'scada-preview-equipment-extras-v1';
 beforeEach(() => localStorage.clear());

@@ -1,8 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { NodeSizes } from '../model/canvas-geometry';
+import { nodeHeight, nodeWidth } from '../model/rule-layout';
 import {
-  nodeHeight,
-  nodeWidth,
   type GraphProblem,
   type NodeResult,
   type RuleNode,

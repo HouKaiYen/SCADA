@@ -5,16 +5,10 @@ import {
   type Address,
 } from '@/features/communication';
 import { SegmentedTabs } from '@/shared/ui';
-import {
-  bitLabel,
-  newPoint,
-  placeBits,
-  pointsOnAddress,
-  rangeLabel,
-  sourceUsers,
-  type Decoding,
-  type EquipmentData,
-} from '../model/equipment';
+import { bitLabel, placeBits, rangeLabel } from '../model/point-decoding';
+import { newPoint } from '../model/point-draft';
+import { pointsOnAddress, sourceUsers } from '../model/point-usage';
+import { type Decoding, type EquipmentData } from '../model/equipment';
 import { PointEditor } from './point-editor/PointEditor';
 import { decodeFor, decodeKinds } from '../model/point-shared';
 import type { PointLinks } from '../model/point-links';

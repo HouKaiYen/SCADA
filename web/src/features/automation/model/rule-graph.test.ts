@@ -5,12 +5,10 @@ import {
   defaultInputPort,
   disconnect,
   disconnectPort,
-  fromForm,
-  toForm,
   validate,
-  type RuleForm,
   type RuleGraph,
 } from './rule-graph';
+import { fromForm, toForm, type RuleForm } from './rule-form';
 
 const ids = () => {
   let next = 0;

@@ -4,9 +4,9 @@ import {
   sortAddresses,
   type Address,
 } from '@/features/communication';
+import { multiStates } from './point-decoding';
+import { pointsOnAddress } from './point-usage';
 import {
-  multiStates,
-  pointsOnAddress,
   type AlarmLevel,
   type CodeState,
   type EquipmentData,

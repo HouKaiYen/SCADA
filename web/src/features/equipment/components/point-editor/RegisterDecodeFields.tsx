@@ -3,7 +3,9 @@ import type { PointProblem } from '@/features/equipment/api/equipment-source';
 import {
   isNumeric,
   rangeLabel,
-  usedAddresses,
+} from '@/features/equipment/model/point-decoding';
+import { usedAddresses } from '@/features/equipment/model/point-usage';
+import {
   type Decoding,
   type EquipmentData,
   type Point,

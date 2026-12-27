@@ -1,5 +1,6 @@
 import { isFloat } from '@/features/communication';
-import { logicalBit, multiStates, onOffCodes, type Point } from './equipment';
+import { logicalBit, onOffCodes, type Point } from './equipment';
+import { multiStates } from './point-decoding';
 import type { ArmingState } from './arming';
 
 /** 逐點位的模擬值：數位為 0／1（邏輯值），數值與無代碼的位元欄位為數字，多狀態點位為代碼字串。 */

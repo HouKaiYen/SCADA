@@ -7,6 +7,8 @@ import {
 import {
   isNumeric,
   multiStates,
+} from '@/features/equipment/model/point-decoding';
+import {
   type AlarmCondition,
   type AlarmLevel,
   type EquipmentData,

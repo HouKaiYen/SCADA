@@ -6,7 +6,7 @@ import type {
 import { ColorTempConfigFields } from './ColorTempConfigFields';
 import { LightingFunctionConfig } from './LightingFunctionConfig';
 import './lighting-slots.css';
-import { rangeLabel } from '../model/equipment';
+import { rangeLabel } from '../model/point-decoding';
 import {
   lightingSlotLabel,
   slotPoint,

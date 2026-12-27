@@ -9,7 +9,7 @@ import {
   lightingColorTemps,
   lightingDimmers,
   lightingSwitches,
-} from '../model/lighting';
+} from '../model/lighting-controls';
 import { LightingEquipmentCards } from './LightingEquipmentCards';
 
 /**

@@ -4,7 +4,7 @@ import {
   type ControlTargetCatalog,
 } from '@/features/control-targets';
 import { RemoveButton } from '@/shared/ui';
-import type { RuleForm } from '../model/rule-graph';
+import type { RuleForm } from '../model/rule-form';
 
 /** 「執行」區塊：控制動作與警報／紀錄。 */
 export function FormActions({
