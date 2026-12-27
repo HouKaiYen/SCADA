@@ -17,17 +17,17 @@
 
 ## 3. 後端職責整理
 
-- [ ] 3.1 Alarms、Realtime：連動與需量警報共用產生與復歸；判斷規則移出 `AlarmWorker`；推送的可見範圍移到 Alarms
-- [ ] 3.2 Accounts、Audit、EditLocks：登入流程、工作階段檢查、匯出稽核、編輯鎖取得移出 Controller 與註冊檔
-- [ ] 3.3 Communication、Sampling：Modbus 位址解析規則、讀值判斷獨立
-- [ ] 3.4 DataImport、ConfigVersions：待套用匯入、補建位址共用；專案檔匯入獨立
-- [ ] 3.5 Site、Equipment、Graphics、Cameras：平面圖可見判斷、照明設定讀寫、圖控版面檢查、攝影機預覽流程
+- [x] 3.1 Alarms、Realtime：連動與需量警報共用產生與復歸；判斷規則移出 `AlarmWorker`；推送的可見範圍移到 Alarms
+- [x] 3.2 Accounts、Audit、EditLocks：登入流程、工作階段檢查、匯出稽核、編輯鎖取得移出 Controller 與註冊檔
+- [x] 3.3 Communication、Sampling：Modbus 位址解析規則、讀值判斷獨立
+- [x] 3.4 DataImport、ConfigVersions：待套用匯入、補建位址共用；專案檔匯入獨立
+- [x] 3.5 Site、Equipment、Graphics、Cameras：平面圖可見判斷、照明設定讀寫、圖控版面檢查、攝影機預覽流程
 - [ ] 3.6 EquipmentControl、Energy：模擬點位檢查、排程定義與回應、虛擬按鍵狀態、電表對象名稱
 
 ## 4. 前端職責整理
 
-- [ ] 4.1 帳號、登入：權限相依、密碼長度規則各一份
-- [ ] 4.2 設備、案場、通訊、授權：規則移到 `model/`；案場設定區塊移到 `features/site`；設備儲存流程共用
+- [x] 4.1 帳號、登入：權限相依、密碼長度規則各一份
+- [x] 4.2 設備、案場、通訊、授權：規則移到 `model/`；案場設定區塊移到 `features/site`；設備儲存流程共用
 - [ ] 4.3 警報、紀錄：警報提醒的同步與聲音分開；「載入更早」共用
 - [ ] 4.4 能源、連動、排程：電費比較、可控設備篩選、節點規則移到 `model/`；寫入流程共用
 - [ ] 4.5 圖控、照明、點位總表、版本：儲存失敗說明一份；內容計算移到 `model/`；版本頁拆分
