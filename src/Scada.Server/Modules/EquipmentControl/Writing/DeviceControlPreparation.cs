@@ -46,9 +46,8 @@ internal static class DeviceControlPreparation
             return null;
         }
 
-        if (!release && await database.Set<EquipmentLighting>().AsNoTracking().AnyAsync(row => row.EquipmentId == target.EquipmentId
-            && row.ColorTempPointId == request.PointId && row.ColorTempMode == "stepless"
-            && (request.Value < row.ColorTempMin || request.Value > row.ColorTempMax), token))
+        if (!release && (await ControlTargetReader.ColorTempRangesAsync(database, [request.PointId], token))
+            .GetValueOrDefault(request.PointId)?.Contains(request.Value) == false)
         {
             audit.Reason = ControlReasons.OutOfRange;
             return null;

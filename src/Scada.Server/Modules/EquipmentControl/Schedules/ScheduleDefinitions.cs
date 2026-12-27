@@ -72,6 +72,22 @@ internal static class ScheduleDefinitions
         })];
     }
 
+    /// <summary>超出色溫範圍的第一個動作與可用範圍；沒有超出時為 null。</summary>
+    internal static async Task<string?> ColorTempProblemAsync(ScadaDbContext database, Definition definition,
+        CancellationToken token)
+    {
+        Guid?[] targets = [.. definition.Targets.Select(target =>
+            target.Kind == ScheduleDefinitionRules.ControlKind ? target.PointId : (Guid?)null)];
+        Dictionary<Guid, ColorTempRange> ranges =
+            await ControlTargetReader.ColorTempRangesAsync(database, [.. targets.OfType<Guid>()], token);
+        return (from entry in definition.Entries ?? []
+                from action in entry.Actions
+                where action.Value is not null && targets[action.Target] is Guid
+                let problem = ranges.GetValueOrDefault(targets[action.Target]!.Value)?.Problem(action.Value!.Value)
+                where problem is not null
+                select $"{entry.Time} 的{problem}").FirstOrDefault();
+    }
+
     /// <summary>
     /// 發布時與前一個已發布版本比對時間，寫成操作紀錄的變更摘要；只比對時間，不含對象與動作。
     /// 例如「08:00 → 07:30」；首次發布或時間沒有改變時為 null。

@@ -5,10 +5,11 @@ namespace Scada.Server.Modules.EquipmentControl.Interlocks.Rules;
 
 /// <summary>發布時檢查規則引用的對象。</summary>
 internal sealed record RuleTargets(Func<string, bool> PointExists, Func<string, bool, bool> TargetValid,
-    Func<string, string, bool> AlarmExists, Func<string, bool> HasStates)
+    Func<string, string, bool> AlarmExists, Func<string, bool> HasStates,
+    Func<string, double, string?> ValueProblem)
 {
     /// <summary>不檢查對象（只看圖本身的結構）。</summary>
-    public static RuleTargets Any { get; } = new(_ => true, (_, _) => true, (_, _) => true, _ => false);
+    public static RuleTargets Any { get; } = new(_ => true, (_, _) => true, (_, _) => true, _ => false, (_, _) => null);
 }
 
 internal sealed record RuleProblem(string? NodeId, string Text);
@@ -192,6 +193,14 @@ internal static class RuleValidator
         else if (!targets.TargetValid(action.PointId, action.Arming))
         {
             add(action.Arming ? "對象無效：已不提供警報開關" : "對象無效：已不可控制");
+        }
+        else if (!action.Arming)
+        {
+            foreach (string problem in new[] { action.OnTrue, action.OnFalse }.OfType<double>().Distinct()
+                .Select(value => targets.ValueProblem(action.PointId, value)).OfType<string>())
+            {
+                add(problem);
+            }
         }
 
         if (action.OnTrue is null && action.OnFalse is null)

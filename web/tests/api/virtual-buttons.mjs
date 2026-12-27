@@ -283,6 +283,16 @@ async function verifyVirtualButtons(client, url, administrator) {
       entries: [entry(due.time, { target: 0, op: 'set', value: 1 }, { target: 1, op: 'set', value: 1 })],
     };
     await status(403, await send('PUT', schedulePath + '/draft', { revision: 0, definition }, operator));
+    // 色溫超出設定範圍：排程不可儲存；連動可存草稿、不可發布，並說明可用範圍
+    const tooWarm = await ok(await send('PUT', schedulePath + '/draft', { revision: 0, definition: { ...definition,
+      targets: [{ kind: 'control', pointId: id.temp }], entries: [entry(due.time, { target: 0, op: 'set', value: 150 })] } }), 400);
+    assert.deepEqual(tooWarm.errors, { '': [due.time + ' 的色溫 150 超出可用範圍 0–100'] });
+    const warmRule = pressedRule('BDD 色溫超出', 'all', id.temp, 150);
+    await ok(await send('PUT', warmRule.path + '/draft', { revision: 0, definition: warmRule.definition }));
+    cleanup.push(() => send('DELETE', warmRule.path + '?revision=1'));
+    const refusedRule = await ok(await send('POST', warmRule.path + '/revisions?revision=1'), 400);
+    assert.deepEqual(refusedRule.errors, { 'nodes.act': ['色溫 150 超出可用範圍 0–100'] });
+    console.log('PASS: virtual-buttons / color temperatures outside the range are refused on save');
     await status(200, await send('PUT', schedulePath + '/draft', { revision: 0, definition }));
     await status(201, await send('POST', schedulePath + '/revisions?revision=1'));
     await status(200, await send('PATCH', schedulePath + '?revision=2', { enabled: true }));

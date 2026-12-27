@@ -46,13 +46,15 @@ internal sealed class InterlockTargets(ScadaDbContext database, IConfiguration c
                 .Where(group => groupIds.Contains(group.Id)).Select(group => group.Id).ToListAsync(token))
             .Select(VirtualTargets.Group));
 
+        Dictionary<Guid, ColorTempRange> ranges = await ControlTargetReader.ColorTempRangesAsync(database, points, token);
         return new RuleTargets(
             id => virtualTargets.Contains(id) || (Guid.TryParse(id, out Guid point) && existing.Contains(point)),
             (id, armingSwitch) => (!armingSwitch && virtualTargets.Contains(id))
                 || (Guid.TryParse(id, out Guid point) && (armingSwitch ? arming : writable).Contains(point)),
             (source, id) => Guid.TryParse(id, out Guid key)
                 && sources.Any(item => source == "group" ? item.RuleId == key : item.PointId == key),
-            id => buttons.Contains(id) || (Guid.TryParse(id, out Guid point) && states.Contains(point)));
+            id => buttons.Contains(id) || (Guid.TryParse(id, out Guid point) && states.Contains(point)),
+            (id, value) => Guid.TryParse(id, out Guid point) ? ranges.GetValueOrDefault(point)?.Problem(value) : null);
     }
 
     /// <summary>

@@ -68,7 +68,7 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
         EquipmentSchedule[] targets = await ScheduleDefinitions.ResolveAsync(database, configuration, input!, token);
         if (!AllValid(targets))
         {
-            return Results.BadRequest();
+            return await InvalidAsync(input!, token);
         }
         if ((row?.Revision ?? 0) != revision)
         {
@@ -103,7 +103,7 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
         EquipmentSchedule[] targets = await ScheduleDefinitions.ResolveAsync(database, configuration, draft!, token);
         if (!AllValid(targets))
         {
-            return Results.BadRequest();
+            return await InvalidAsync(draft!, token);
         }
         if (IsPast(draft!, targets))
         {
@@ -208,6 +208,11 @@ internal sealed class ScheduleService(ScadaDbContext database, IConfiguration co
 
     /// <summary>儲存草稿與發布要求全部對象與動作有效。</summary>
     private static bool AllValid(EquipmentSchedule[] targets) => targets.All(target => target.IsValid);
+
+    /// <summary>對象或動作無效；色溫超出範圍時說明是哪個時間與可用範圍。</summary>
+    private async Task<IResult> InvalidAsync(Definition definition, CancellationToken token) =>
+        await ScheduleDefinitions.ColorTempProblemAsync(database, definition, token) is string error
+            ? Results.BadRequest(new { error }) : Results.BadRequest();
 
     /// <summary>單次排程已沒有任何可執行的時間點（全部已過或為假日例外）。</summary>
     private bool IsPast(Definition definition, EquipmentSchedule[] targets) =>

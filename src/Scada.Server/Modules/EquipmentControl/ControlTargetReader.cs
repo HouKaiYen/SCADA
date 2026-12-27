@@ -1,3 +1,4 @@
+using System.Globalization;
 using Scada.Server.Modules.EquipmentControl.Writing;
 using Scada.Server.Modules.Communication.Modbus;
 using Scada.Server.Modules.Communication.Bacnet;
@@ -29,15 +30,27 @@ internal static class ControlTargetReader
 
     /// <summary>
     /// 可控制的設備點位各自接受的動作（pulse 表示按鈕送出）：按鈕只能送出，其他對象的值須符合解碼規則。
-    /// 與控制入口讀取相同的資料庫控制設定；不在結果中的點位不是可控制的設備點位。
+    /// 規則與色溫範圍。與控制入口讀取相同的資料庫控制設定；不在結果中的點位不是可控制的設備點位。
     /// </summary>
     public static async Task<Dictionary<Guid, Func<bool, double, bool>>> EquipmentActionsAsync(ScadaDbContext database,
-        Guid[] ids, CancellationToken token) =>
-        (await ModbusTargetsAsync(database, ids, token)).Values.Cast<DeviceTarget>()
+        Guid[] ids, CancellationToken token)
+    {
+        Dictionary<Guid, ColorTempRange> ranges = await ColorTempRangesAsync(database, ids, token);
+        return (await ModbusTargetsAsync(database, ids, token)).Values.Cast<DeviceTarget>()
             .Concat((await BacnetTargetsAsync(database, ids, token)).Values)
             .ToDictionary(target => target.PointId,
                 target => (Func<bool, double, bool>)((pulse, value) =>
-                    pulse == target.Pulse && ControlEncoder.Accepts(target.Rule, value)));
+                    pulse == target.Pulse && ControlEncoder.Accepts(target.Rule, value)
+                    && ranges.GetValueOrDefault(target.PointId)?.Contains(value) != false));
+    }
+
+    /// <summary>無段色溫點位可寫入的範圍；其他點位不在結果中。</summary>
+    public static async Task<Dictionary<Guid, ColorTempRange>> ColorTempRangesAsync(ScadaDbContext database, Guid[] ids,
+        CancellationToken token) =>
+        (await database.Set<EquipmentLighting>().AsNoTracking()
+            .Where(row => row.ColorTempMode == "stepless" && row.ColorTempPointId != null && ids.Contains(row.ColorTempPointId.Value))
+            .Select(row => new { PointId = row.ColorTempPointId!.Value, Min = row.ColorTempMin!.Value, Max = row.ColorTempMax!.Value })
+            .ToListAsync(token)).ToDictionary(row => row.PointId, row => new ColorTempRange(row.Min, row.Max));
 
     /// <summary>可交還設備自動控制的點位：可控制且使用可寫入的 BACnet 物件。</summary>
     public static async Task<Guid[]> ReleasablePointsAsync(ScadaDbContext database, Guid[] ids, CancellationToken token) =>
@@ -106,4 +119,14 @@ internal static class ControlTargetReader
                 return new BacnetTarget(item.Setting, item.Rule, location.device, location.item, item.HasStates);
             });
     }
+}
+
+/// <summary>無段色溫的寫入值範圍。</summary>
+internal sealed record ColorTempRange(double Min, double Max)
+{
+    public bool Contains(double value) => value >= Min && value <= Max;
+
+    /// <summary>超出範圍時的說明；在範圍內為 null。</summary>
+    public string? Problem(double value) => Contains(value) ? null
+        : string.Create(CultureInfo.InvariantCulture, $"色溫 {value} 超出可用範圍 {Min}–{Max}");
 }
