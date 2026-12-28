@@ -10,6 +10,9 @@ internal sealed class AuditEventConfiguration : IEntityTypeConfiguration<AuditEv
         events.ToTable("scada_audit_events");
         events.HasKey(item => item.Id).HasName("pk_audit_events");
         events.HasIndex(item => item.OccurredAt).HasDatabaseName("ix_audit_events_occurred_at");
+        // 依操作名稱查最近的紀錄（系統設定的最近操作、上一次啟停），不掃過整份歷史
+        events.HasIndex(item => new { item.Operation, item.OccurredAt })
+            .HasDatabaseName("ix_audit_events_operation_occurred_at");
         events.Property(item => item.Id).HasColumnName("id").HasComment("紀錄識別碼");
         events.Property(item => item.OccurredAt).HasColumnName("occurred_at").HasComment("發生時間");
         events.Property(item => item.Actor).HasColumnName("actor").HasComment("操作者帳號");
