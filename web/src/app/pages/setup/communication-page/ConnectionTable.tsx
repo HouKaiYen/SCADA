@@ -28,6 +28,7 @@ export function ConnectionTable({
   editingId,
   startId,
   renderNewModule,
+  moduleActions,
 }: {
   title: string;
   /** 此類連線的新增或編輯表單 */
@@ -45,6 +46,8 @@ export function ConnectionTable({
   onDelete: (item: ModbusConnection) => void;
   /** 剛新增的連線：一開始就展開並打開新增模組的表單 */
   startId?: string;
+  /** 模組列另外的操作 */
+  moduleActions: (moduleId: string) => ReactNode;
   /** 某條連線的新增模組表單 */
   renderNewModule: (
     connection: ModbusConnection,
@@ -143,6 +146,7 @@ export function ConnectionTable({
                           onReject={onReject}
                           startNew={starting === item.id}
                           renderNew={(props) => renderNewModule(item, props)}
+                          renderActions={moduleActions}
                           renderStatus={(status) => (
                             <StatusBadge status={status} />
                           )}

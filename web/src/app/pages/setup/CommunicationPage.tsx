@@ -16,6 +16,7 @@ import { ConnectionChoice } from './communication-page/ConnectionChoice';
 import { ConnectionTable } from './communication-page/ConnectionTable';
 import type { Editing } from './communication-page/editing';
 import { ModbusConnectionForm } from './communication-page/ModbusConnectionForm';
+import { SaveAsTemplate } from './communication-page/SaveAsTemplate';
 import { useCommunicationChanges } from './communication-page/use-communication-changes';
 
 /** 建置流程 ② 通訊連線。 */
@@ -103,6 +104,10 @@ export function CommunicationPage() {
     />
   );
 
+  const moduleActions = (moduleId: string) => (
+    <SaveAsTemplate moduleId={moduleId} assigned={usage.boundTo(moduleId)} />
+  );
+
   return (
     <DiagnosticReadingsProvider>
       <div className="communication">
@@ -172,6 +177,7 @@ export function CommunicationPage() {
           key={tcp.some(({ id }) => id === started) ? started : 'tcp'}
           startId={started}
           renderNewModule={newModule}
+          moduleActions={moduleActions}
           form={formOf('tcp')}
           io={io}
           usage={usage}
@@ -196,6 +202,7 @@ export function CommunicationPage() {
           key={rtu.some(({ id }) => id === started) ? started : 'rtu'}
           startId={started}
           renderNewModule={newModule}
+          moduleActions={moduleActions}
           form={formOf('rtu')}
           io={io}
           usage={usage}
@@ -223,6 +230,7 @@ export function CommunicationPage() {
           onChange={(next) => changeCommunication(next, '')}
           onReject={reject}
           renderStatus={(status) => <StatusBadge status={status} />}
+          renderActions={moduleActions}
         />
 
         {importing && (

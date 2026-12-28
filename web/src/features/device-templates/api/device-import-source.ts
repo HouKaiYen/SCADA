@@ -3,6 +3,7 @@ import type { ModbusConnection } from '@/features/communication';
 import { toPointBody, type EquipmentData } from '@/features/equipment';
 import { applyDeviceImport } from '../model/device-import-apply';
 import { moduleNameOf, type ImportPlan } from '../model/device-import-plan';
+import { comboIds, sourceIds } from '../model/template-settings';
 
 type Client = typeof api;
 
@@ -86,6 +87,7 @@ function importBody(
         pageId: item.pageId || null,
         icon: item.icon ?? null,
         meter: item.meter ? { kind: item.meter.kind } : null,
+        runPointId: item.runPointId ?? null,
         points: result.data.points
           .filter((point) => point.equipmentId === item.id)
           .map((point) => {
@@ -95,6 +97,14 @@ function importBody(
               offset: address.offset,
               meterItem: point.meterItem ?? null,
               settings: toPointBody(point),
+              // 組合位元、小數位與倍率來源的位址
+              related: [
+                ...comboIds(point.decode),
+                ...sourceIds(point.decode),
+              ].map((id) => {
+                const { area, offset } = addresses.get(id)!;
+                return { id, area, offset };
+              }),
             };
           }),
       })),

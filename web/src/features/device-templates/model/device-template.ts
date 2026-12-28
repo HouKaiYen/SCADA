@@ -6,7 +6,19 @@ import {
   wordsOf,
   type Address,
 } from '@/features/communication';
-import type { MeterItemKey, MeterKind } from '@/features/equipment';
+import {
+  bitRange,
+  type MeterItemKey,
+  type MeterKind,
+} from '@/features/equipment';
+import {
+  comboIds,
+  parsePlace,
+  placeKey,
+  sourceIds,
+  type Place,
+  type TemplatePointSettings,
+} from './template-settings';
 
 /** 型號範本的一個點位；位址為第 1 迴路的協定位址（BACnet 為物件編號）。 */
 export type TemplatePoint = {
@@ -25,6 +37,8 @@ export type TemplatePoint = {
   readonly meterItem?: MeterItemKey;
   /** 可控制；僅可寫入的區段或物件有效 */
   readonly writable?: boolean;
+  /** 由現有設備帶入的其他設定；自己填寫的點位沒有 */
+  readonly settings?: TemplatePointSettings;
 };
 
 /** 型號範本：一種常用設備的點位表、迴路規則與讀取區塊大小。 */
@@ -50,7 +64,7 @@ export const maxRegisterBlock = 125;
 
 export const maxCoilBlock = 2000;
 
-const maxLoops = 64;
+export const maxLoops = 64;
 
 const maxModbusAddress = 65535;
 
@@ -65,9 +79,33 @@ const maxAddressOf = (template: DeviceTemplate) =>
 
 /** 點位使用的位址數：32、64 位元暫存器跨多個位址。 */
 export const pointWords = (point: TemplatePoint) =>
-  isBacnetArea(point.area) || isBitArea(point.area)
+  isBacnetArea(point.area) ||
+  isBitArea(point.area) ||
+  (point.settings && point.settings.decode.kind !== 'number')
     ? 1
     : wordsOf(point.format ?? 'uint16');
+
+const placesOf = (ids: readonly string[]) =>
+  ids.flatMap((id) => parsePlace(id) ?? []);
+
+/** 點位在第 1 迴路使用的位址：起始位址、其後的暫存器與組合的其他位元。 */
+export const pointPlaces = (point: TemplatePoint): Place[] => [
+  ...Array.from({ length: pointWords(point) }, (_, word) => ({
+    area: point.area,
+    offset: point.offset + word,
+  })),
+  ...(point.settings ? placesOf(comboIds(point.settings.decode)) : []),
+];
+
+/** 小數位與倍率的來源位址。 */
+const sourcePlaces = ({ settings }: TemplatePoint) =>
+  settings ? placesOf(sourceIds(settings.decode)) : [];
+
+/** 隨迴路位移的位址。 */
+const movingPlaces = (point: TemplatePoint) => [
+  ...pointPlaces(point),
+  ...(point.settings?.sourcesPerLoop ? sourcePlaces(point) : []),
+];
 
 /** 範本的設定問題，一次全部列出。 */
 export function templateProblems(template: DeviceTemplate): string[] {
@@ -94,14 +132,18 @@ export function templateProblems(template: DeviceTemplate): string[] {
     });
   });
   const span = loopSpan(template);
-  if (template.loops > 1 && template.loopStride < span)
+  if (
+    template.loops > 1 &&
+    template.loopStride < span &&
+    loopsCollide(template)
+  )
     problems.push(
       `迴路間距 ${template.loopStride} 小於每迴路使用的位址範圍 ${span}，迴路位址會重疊`,
     );
   outer: for (let loop = 1; loop <= Math.min(template.loops, maxLoops); loop++)
     for (const [index, point] of template.points.entries()) {
-      const end = loopOffset(template, point, loop) + pointWords(point) - 1;
-      if (end > max) {
+      const shift = (loop - 1) * template.loopStride;
+      if (movingPlaces(point).some(({ offset }) => offset + shift > max)) {
         problems.push(`第 ${loop} 迴路起，第 ${index + 1} 點的位址超出 ${max}`);
         break outer;
       }
@@ -113,19 +155,43 @@ export const inRange = (value: number, min: number, max: number) =>
   Number.isInteger(value) && value >= min && value <= max;
 
 function overlaps(a: TemplatePoint, b: TemplatePoint) {
-  if (a.area !== b.area) return false;
-  return (
-    a.offset < b.offset + pointWords(b) && b.offset < a.offset + pointWords(a)
+  const mine = a.settings && bitRange(a.settings.decode);
+  const theirs = b.settings && bitRange(b.settings.decode);
+  // 同一暫存器的不同位元
+  if (mine && theirs && (mine[1] < theirs[0] || theirs[1] < mine[0]))
+    return false;
+  const others = pointPlaces(b);
+  return pointPlaces(a).some((place) =>
+    others.some(
+      ({ area, offset }) => place.area === area && place.offset === offset,
+    ),
   );
 }
 
+/** 不同迴路用到同一位址；交錯排列（例如運轉 1–8、故障 9–16）不算重疊。 */
+function loopsCollide(template: DeviceTemplate) {
+  const used = new Set<string>();
+  for (let loop = 0; loop < Math.min(template.loops, maxLoops); loop++) {
+    const shift = loop * template.loopStride;
+    const keys = new Set(
+      template.points
+        .flatMap(pointPlaces)
+        .map(({ area, offset }) => placeKey({ area, offset: offset + shift })),
+    );
+    for (const key of keys) {
+      if (used.has(key)) return true;
+      used.add(key);
+    }
+  }
+  return false;
+}
+
 /** 每迴路使用的位址範圍：各區段起訖跨距的最大值。 */
-function loopSpan(template: DeviceTemplate) {
+export function loopSpan(template: Pick<DeviceTemplate, 'points'>) {
   const spans = new Map<Area, [number, number]>();
-  for (const point of template.points) {
-    const end = point.offset + pointWords(point) - 1;
-    const [from, to] = spans.get(point.area) ?? [point.offset, end];
-    spans.set(point.area, [Math.min(from, point.offset), Math.max(to, end)]);
+  for (const { area, offset } of template.points.flatMap(movingPlaces)) {
+    const [from, to] = spans.get(area) ?? [offset, offset];
+    spans.set(area, [Math.min(from, offset), Math.max(to, offset)]);
   }
   return Math.max(0, ...[...spans.values()].map(([from, to]) => to - from + 1));
 }
@@ -184,7 +250,7 @@ export function readRequests(
   return { batch, single };
 }
 
-/** 範本展開指定迴路後使用的全部位址，含 32 位元點位的第二個位址。 */
+/** 範本展開指定迴路後讀取的全部位址，含 32 位元點位的第二個位址與倍率來源。 */
 export function templateAddresses(
   template: DeviceTemplate,
   loops: readonly number[] = Array.from(
@@ -193,11 +259,12 @@ export function templateAddresses(
   ),
 ): Pick<Address, 'area' | 'offset'>[] {
   return loops.flatMap((loop) =>
-    template.points.flatMap((point) =>
-      Array.from({ length: pointWords(point) }, (_, word) => ({
-        area: point.area,
-        offset: loopOffset(template, point, loop) + word,
+    template.points.flatMap((point) => [
+      ...movingPlaces(point).map(({ area, offset }) => ({
+        area,
+        offset: offset + (loop - 1) * template.loopStride,
       })),
-    ),
+      ...(point.settings?.sourcesPerLoop ? [] : sourcePlaces(point)),
+    ]),
   );
 }

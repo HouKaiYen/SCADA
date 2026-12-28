@@ -98,3 +98,30 @@ it('刪除帶修訂號', async () => {
     '?revision=2',
   ]);
 });
+
+it('由設備帶入的其他設定以設備點位的欄位保存與讀回', async () => {
+  const settings = {
+    decode: { kind: 'registerBit' as const, bit: 3, invert: true },
+    offText: '正常',
+    onText: '故障',
+    feedback: 0,
+  };
+  const body = {
+    decode: { mode: 'registerBit', bit: 3, invert: true },
+    offText: '正常',
+    onText: '故障',
+    states: [],
+    feedback: 0,
+  };
+  const request = answer({
+    ...stored,
+    points: [{ ...stored.points[0], settings: body }],
+  });
+  const template = { ...own, points: [{ ...own.points[0]!, settings }] };
+  expect((await saveOwnTemplate(template)).points[0]!.settings).toEqual(
+    settings,
+  );
+  expect(await request.mock.calls[0]![0].json()).toMatchObject({
+    points: [{ settings: body }],
+  });
+});

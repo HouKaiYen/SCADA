@@ -17,6 +17,13 @@ import {
   loadOwnTemplates,
   saveOwnTemplate,
 } from '../api/template-library-source';
+import {
+  defaultNumber,
+  emptyAlarm,
+  loadEquipmentData,
+  type EquipmentData,
+  type Point,
+} from '@/features/equipment';
 import type { OwnTemplate } from '../model/template-library';
 import { DeviceFileEditor } from './DeviceFileEditor';
 
@@ -28,6 +35,11 @@ vi.mock('../api/template-library-source', () => ({
     queryKey: ['device-templates'],
     queryFn: () => loadOwnTemplates(),
   },
+}));
+
+vi.mock('@/features/equipment', async (original) => ({
+  ...(await original<typeof import('@/features/equipment')>()),
+  loadEquipmentData: vi.fn(),
 }));
 
 const own: OwnTemplate = {
@@ -58,20 +70,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function show() {
+async function show(path = '/') {
   const router = createMemoryRouter(
     [
       { path: '/', element: <DeviceFileEditor /> },
       { path: '/other', element: <p>其他頁面</p> },
     ],
-    { initialEntries: ['/'] },
+    { initialEntries: [path] },
   );
   render(
     <QueryClientProvider client={new QueryClient()}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  await screen.findByRole('row', { name: /三迴路電表/ });
+  if (path === '/') await screen.findByRole('row', { name: /三迴路電表/ });
   return router;
 }
 const row = (name: RegExp) => screen.getByRole('row', { name });
@@ -191,4 +203,132 @@ it('匯入檔案有問題時顯示原因', async () => {
     target: { files: [file] },
   });
   expect(await screen.findByText('x.json：不是型號範本檔')).toBeTruthy();
+});
+
+/** 模組 m 上有兩台風機與一台水泵；風機的故障用暫存器位元 */
+function siteData(): EquipmentData {
+  const names = ['風機 1', '風機 2', '水泵'];
+  const point = (
+    equipmentId: string,
+    pointName: string,
+    offset: number,
+    extra: Partial<Point>,
+  ): Point => ({
+    id: equipmentId + pointName,
+    addressId: `a${offset}`,
+    equipmentId,
+    pointName,
+    writable: false,
+    decode: defaultNumber,
+    offText: '',
+    onText: '',
+    unit: '',
+    alarm: emptyAlarm,
+    ...extra,
+  });
+  const fault: Partial<Point> = {
+    decode: { kind: 'registerBit', bit: 3, invert: true },
+    offText: '正常',
+    onText: '故障',
+    alarm: {
+      enabled: true,
+      condition: 'on',
+      threshold: '',
+      text: '',
+      level: '重大',
+    },
+  };
+  return {
+    modules: [
+      {
+        id: 'm',
+        connectionId: 'c',
+        name: '三迴路電表',
+        unitId: 1,
+        online: true,
+      },
+    ],
+    addresses: [0, 1, 10, 11, 20].map((offset) => ({
+      id: `a${offset}`,
+      moduleId: 'm',
+      area: 'holdingRegister',
+      offset,
+      note: '',
+    })),
+    equipment: names.map((name) => ({
+      id: name,
+      name,
+      subsystemId: 'ventilation',
+      pageId: 'p',
+    })),
+    points: [
+      point('風機 1', '轉速', 0, { unit: 'rpm' }),
+      point('風機 1', '故障', 1, fault),
+      point('風機 2', '轉速', 10, { unit: 'rpm' }),
+      point('風機 2', '故障', 11, fault),
+      point('水泵', '壓力', 20, { unit: 'bar' }),
+    ],
+  };
+}
+
+it('由模組帶入設備的設定，檢查後儲存成新的設定檔', async () => {
+  vi.mocked(loadEquipmentData).mockReturnValue(siteData());
+  const router = await show('/?module=m');
+  const name = await screen.findByLabelText<HTMLInputElement>(/型號名稱/);
+  expect(name.value).toBe('三迴路電表 (2)');
+  expect(screen.getByText(/由「風機 1」等 2 台設備建立/)).toBeTruthy();
+  expect(screen.getByLabelText('請確認').textContent).toContain(
+    '沒有帶入「水泵」',
+  );
+  expect(row(/位元 3/).querySelector('select')).toBeTruthy();
+  expect(
+    screen.getByText(
+      '位元 3｜反向；狀態 正常／故障；警報 重大｜故障｜文字依新設備產生',
+    ),
+  ).toBeTruthy();
+  expect(saveOwnTemplate).not.toHaveBeenCalled();
+
+  press('儲存');
+  expect(await screen.findByText('已儲存「三迴路電表 (2)」。')).toBeTruthy();
+  expect(vi.mocked(saveOwnTemplate).mock.calls[0]![0]).toMatchObject({
+    revision: 0,
+    loops: 2,
+    loopStride: 10,
+    points: [
+      { name: '轉速', unit: 'rpm' },
+      {
+        name: '故障',
+        settings: { decode: { kind: 'registerBit', bit: 3, invert: true } },
+      },
+    ],
+  });
+  // 重新整理不再帶入
+  await waitFor(() => expect(router.state.location.search).toBe(''));
+});
+
+it('可改選其他設備；修改過時先確認', async () => {
+  vi.mocked(loadEquipmentData).mockReturnValue(siteData());
+  await show('/?module=m');
+  await screen.findByDisplayValue('三迴路電表 (2)');
+  rename('改過');
+  const choose = () =>
+    fireEvent.change(screen.getByLabelText('以哪些設備建立'), {
+      target: { value: '1' },
+    });
+  choose();
+  await answerConfirm(false);
+  expect(screen.getByDisplayValue('改過')).toBeTruthy();
+  choose();
+  await answerConfirm(true);
+  expect(await screen.findByDisplayValue('壓力')).toBeTruthy();
+  expect(screen.queryByDisplayValue('改過')).toBeNull();
+});
+
+it('模組還沒有設備點位時說明並顯示清單', async () => {
+  vi.mocked(loadEquipmentData).mockReturnValue({ ...siteData(), points: [] });
+  await show('/?module=m');
+  expect(
+    await screen.findByText('這個模組還沒有設備點位，請先在 ③ 建立。'),
+  ).toBeTruthy();
+  expect(row(/三迴路電表/)).toBeTruthy();
 });

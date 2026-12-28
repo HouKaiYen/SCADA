@@ -32,6 +32,7 @@ export function ModuleSection({
   renderStatus,
   startNew = false,
   renderNew,
+  renderActions,
 }: {
   connectionId: string;
   transport: 'tcp' | 'rtu';
@@ -46,6 +47,8 @@ export function ModuleSection({
   startNew?: boolean;
   /** 以頁面的表單取代新增表單，例如可選設備設定檔 */
   renderNew?: (props: NewModuleProps) => ReactNode;
+  /** 模組列另外的操作，由頁面提供 */
+  renderActions?: (moduleId: string) => ReactNode;
 }) {
   const [editing, setEditing] = useState(startNew ? 'new' : undefined);
   const [open, setOpen] = useState<string>();
@@ -190,6 +193,7 @@ export function ModuleSection({
                       >
                         編輯
                       </button>
+                      {renderActions?.(module.id)}
                       <button type="button" onClick={() => remove(module)}>
                         刪除
                       </button>

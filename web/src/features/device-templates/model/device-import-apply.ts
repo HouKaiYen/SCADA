@@ -1,18 +1,16 @@
 import { type TemplatePoint, pointWords } from './device-template';
 import {
-  type Decoding,
-  bacnetDecode,
-  defaultNumber,
+  defaultAlarmText,
   type EquipmentData,
   type Equipment,
   type Point,
   equipmentIconFor,
   energySubsystem,
+  multiStates,
   newPoint,
+  siteInfo,
 } from '@/features/equipment';
 import {
-  isBacnetArea,
-  isBitArea,
   type ModbusConnection,
   type AddressSource,
   type Address,
@@ -26,23 +24,33 @@ import {
   type ImportPlan,
   type ConnectionTarget,
 } from './device-import-plan';
+import { templateDecode } from './template-decode';
+import { mapPlaces, parsePlace } from './template-settings';
 
-function templateDecode(point: TemplatePoint): Decoding {
-  if (isBacnetArea(point.area)) {
-    const decode = bacnetDecode(point.area);
-    return decode.kind === 'analog' && point.decimals !== undefined
-      ? { ...decode, decimals: point.decimals }
-      : decode;
-  }
-  if (isBitArea(point.area)) return { kind: 'bit' };
-  return {
-    ...defaultNumber,
-    format: point.format ?? 'uint16',
-    // 16 位元沒有字組順序
-    lowWordFirst: pointWords(point) > 1 && point.lowWordFirst === true,
-    swapBytes: point.swapBytes ?? false,
-    decimals: point.decimals ?? 0,
+/** 帶入的狀態文字、圖示、警報與歷史儲存；警報文字空白時依新設備產生。 */
+function withSettings(
+  point: Point,
+  { settings }: TemplatePoint,
+  pointIds: readonly string[],
+  place: Parameters<typeof defaultAlarmText>[1],
+): Point {
+  if (!settings) return point;
+  const { offText, onText, icon, pulse, history, alarm, feedback } = settings;
+  const next: Point = {
+    ...point,
+    offText,
+    onText,
+    ...(icon && { icon }),
+    ...(pulse && { pulse }),
+    ...(history && { history }),
+    ...(alarm && { alarm }),
+    ...(feedback !== undefined &&
+      pointIds[feedback] && { feedbackPointId: pointIds[feedback] }),
   };
+  // 多狀態點位的警報文字由伺服器依各狀態產生
+  return alarm && alarm.text === '' && !multiStates(next)
+    ? { ...next, alarm: { ...alarm, text: defaultAlarmText(next, place) } }
+    : next;
 }
 
 export type ImportResult = {
@@ -62,6 +70,7 @@ export function applyDeviceImport(
   connections: readonly ModbusConnection[],
   data: EquipmentData,
   createId: () => string,
+  pageName: (pageId: string) => string = (id) => siteInfo().pageName(id),
 ): ImportResult {
   const nextConnections = [...connections];
   const modules: AddressSource[] = [...data.modules];
@@ -146,8 +155,13 @@ export function applyDeviceImport(
     const module = moduleId(plan);
     const { template } = plan.row;
     for (const item of plan.equipment) {
+      const pointIds = item.points.map(() => createId());
+      const run = item.points.findIndex(
+        ({ template: point }) => point.settings?.run,
+      );
       const equipment: Equipment = {
         id: createId(),
+        ...(run >= 0 && { runPointId: pointIds[run] }),
         name: item.name,
         subsystemId: template.subsystemId,
         pageId: plan.pageId,
@@ -158,19 +172,43 @@ export function applyDeviceImport(
       };
       equipmentList.push(equipment);
       summary.equipment++;
-      for (const { template: point, offset } of item.points) {
+      const place = {
+        floor: pageName(plan.pageId),
+        equipmentName: item.name,
+      };
+      for (const [
+        index,
+        { template: point, offset },
+      ] of item.points.entries()) {
         const note = `${item.name} ${point.name}`;
         const start = addressId(module, point.area, offset, note);
         for (let word = 1; word < pointWords(point); word++)
           addressId(module, point.area, offset + word, '');
-        points.push({
-          ...newPoint(start, equipment.id, templateDecode(point)),
-          id: createId(),
-          pointName: point.name,
-          unit: point.unit,
-          writable: point.writable === true && canWrite(point.area),
-          ...(point.meterItem && { meterItem: point.meterItem }),
-        });
+        const shift = offset - point.offset;
+        const relatedId = (key: string, moved: number) => {
+          const related = parsePlace(key)!;
+          return addressId(module, related.area, related.offset + moved, '').id;
+        };
+        const decode = mapPlaces(
+          templateDecode(point),
+          (key) => relatedId(key, shift),
+          (key) => relatedId(key, point.settings?.sourcesPerLoop ? shift : 0),
+        );
+        points.push(
+          withSettings(
+            {
+              ...newPoint(start, equipment.id, decode),
+              id: pointIds[index]!,
+              pointName: point.name,
+              unit: point.unit,
+              writable: point.writable === true && canWrite(point.area),
+              ...(point.meterItem && { meterItem: point.meterItem }),
+            },
+            point,
+            pointIds,
+            place,
+          ),
+        );
         summary.points++;
       }
     }

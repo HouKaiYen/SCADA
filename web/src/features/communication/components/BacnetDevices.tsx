@@ -18,6 +18,7 @@ export function BacnetDevices({
   onChange,
   onReject,
   renderStatus,
+  renderActions,
 }: {
   data: CommunicationData;
   /** 位址被點位使用的情形，由頁面提供 */
@@ -28,6 +29,8 @@ export function BacnetDevices({
   /** 操作被拒，資料不變 */
   onReject: (message: string) => void;
   renderStatus: (status: LinkStatus) => ReactNode;
+  /** 設備列另外的操作，由頁面提供 */
+  renderActions?: (moduleId: string) => ReactNode;
 }) {
   const [editing, setEditing] = useState<string | undefined>(
     startNew ? 'new' : undefined,
@@ -198,6 +201,7 @@ export function BacnetDevices({
                           >
                             編輯
                           </button>
+                          {renderActions?.(device.id)}
                           <button type="button" onClick={() => remove(device)}>
                             刪除
                           </button>

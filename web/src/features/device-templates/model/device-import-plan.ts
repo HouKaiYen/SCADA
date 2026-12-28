@@ -6,7 +6,7 @@ import {
   parseLoops,
   type TemplatePoint,
   loopOffset,
-  pointWords,
+  pointPlaces,
 } from './device-template';
 import {
   type ModbusConnection,
@@ -269,12 +269,12 @@ function usedConflict(
   points: readonly PlannedPoint[],
 ) {
   for (const { template, offset } of points)
-    for (let word = 0; word < pointWords(template); word++) {
+    for (const place of pointPlaces(template)) {
       const address = data.addresses.find(
         (item) =>
           item.moduleId === moduleId &&
-          item.area === template.area &&
-          item.offset === offset + word,
+          item.area === place.area &&
+          item.offset === place.offset + offset - template.offset,
       );
       if (!address) continue;
       const [user] = pointsOnAddress(address.id, data);

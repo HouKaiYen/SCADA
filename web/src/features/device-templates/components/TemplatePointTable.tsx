@@ -50,10 +50,10 @@ export function TemplatePointTable({
           </tr>
         </thead>
         <tbody>
-          {draft.points.map((point, index) => (
+          {draft.points.map((_, index) => (
             <TemplatePointRow
               key={index}
-              point={point}
+              points={draft.points}
               index={index}
               modbus={modbus}
               areas={areas}

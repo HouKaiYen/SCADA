@@ -10,6 +10,7 @@ import {
   type TemplatePoint,
 } from './device-template';
 import { meterItems } from '@/features/equipment';
+import { fromSettingsBody, toSettingsBody } from './template-settings';
 
 /** 型號範本檔：一個型號一個 JSON 檔，可在各案場匯入；不含案場的 id、IP 與頁面。 */
 const fileFormat = 'scada-device-template';
@@ -22,6 +23,10 @@ export function toTemplateFile(template: DeviceTemplate): string {
       format: fileFormat,
       version: fileVersion,
       ...template,
+      points: template.points.map(({ settings, ...point }) => ({
+        ...point,
+        ...(settings && { settings: toSettingsBody(settings) }),
+      })),
       id: undefined,
       revision: undefined,
     },
@@ -115,6 +120,9 @@ export function parseTemplateFile(
         problems.push(`${at}型別「${String(raw.format)}」不正確`);
       if (raw.meterItem !== undefined && !meterKeys.has(String(raw.meterItem)))
         problems.push(`${at}量測項目「${String(raw.meterItem)}」不正確`);
+      const settings = fromSettingsBody(raw.settings);
+      if (raw.settings !== undefined && !settings)
+        problems.push(`${at}其他設定不正確`);
       return [
         {
           name: typeof raw.name === 'string' ? raw.name : '',
@@ -135,6 +143,7 @@ export function parseTemplateFile(
             meterItem: raw.meterItem as TemplatePoint['meterItem'],
           }),
           ...(raw.writable === true && { writable: true }),
+          ...(settings && { settings }),
         },
       ];
     },

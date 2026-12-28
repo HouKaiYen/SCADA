@@ -1,6 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { ConflictError, saveFailure } from '@/shared/api';
-import { confirmAction, LeaveGuard, PageSave, Toast } from '@/shared/ui';
+import { loadEquipmentData, siteInfo } from '@/features/equipment';
+import {
+  confirmAction,
+  LeaveGuard,
+  LoadingBlock,
+  PageSave,
+  Toast,
+} from '@/shared/ui';
 import { useTemplateLibrary } from '../hooks/use-template-library';
 import {
   templateProblems,
@@ -8,6 +16,11 @@ import {
 } from '../model/device-template';
 import { downloadTemplate } from '../model/device-template-file';
 import type { OwnTemplate } from '../model/template-library';
+import {
+  templatesFromModule,
+  type ModuleTemplate,
+} from '../model/template-from-module';
+import { ModuleTemplateNotes } from './ModuleTemplateNotes';
 import { TemplateEditor } from './TemplateEditor';
 import { TemplateList } from './TemplateList';
 import '@/features/communication';
@@ -29,19 +42,69 @@ const blank = (): OwnTemplate => ({
 
 const abandonMessage = '目前的設定檔尚未儲存，確定要放棄變更？';
 
-/** 設備設定檔：列出內建與自己匯入的型號，並可新增、修改自己的設定檔。 */
+/** 設備設定檔：網址帶模組時，以該模組上的設備建立新的設定檔。 */
 export function DeviceFileEditor() {
   const library = useTemplateLibrary();
+  const [search] = useSearchParams();
+  const moduleId = search.get('module');
+  // 名稱要避開現有的設定檔，等清單讀完再帶入
+  if (moduleId && library.query.isPending)
+    return <LoadingBlock what="設備設定檔" />;
+  return <DeviceFiles library={library} moduleId={moduleId} />;
+}
+
+const sourcesOf = (moduleId: string | null) =>
+  moduleId === null
+    ? []
+    : templatesFromModule(
+        moduleId,
+        loadEquipmentData(),
+        siteInfo().pageName,
+        () => crypto.randomUUID(),
+      );
+
+/** 列出內建與自己匯入的型號，並可新增、修改自己的設定檔。 */
+function DeviceFiles({
+  library,
+  moduleId,
+}: {
+  library: ReturnType<typeof useTemplateLibrary>;
+  moduleId: string | null;
+}) {
+  const [, setSearch] = useSearchParams();
+  // 由現有設備推算的設定檔，與目前選擇的一種
+  const [sources] = useState(() => sourcesOf(moduleId));
+  const [source, setSource] = useState<number | undefined>(
+    sources.length > 0 ? 0 : undefined,
+  );
+  const fromModule = ({ template }: ModuleTemplate): OwnTemplate => ({
+    ...template,
+    revision: 0,
+    name: library.freeName(template.name),
+  });
   // 編輯中的設定檔；沒有時顯示清單
-  const [draft, setDraft] = useState<OwnTemplate>();
-  const [dirty, setDirty] = useState(false);
+  const [draft, setDraft] = useState<OwnTemplate | undefined>(
+    () => sources[0] && fromModule(sources[0]),
+  );
+  const [dirty, setDirty] = useState(sources.length > 0);
+  // 帶入後又修改過，改選其他設備前要確認
+  const [edited, setEdited] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(
+    moduleId && sources.length === 0
+      ? '這個模組還沒有設備點位，請先在 ③ 建立。'
+      : '',
+  );
+  // 回到清單後，重新整理不再帶入同一個模組
+  useEffect(() => {
+    if (moduleId && !draft) setSearch({}, { replace: true });
+  }, [moduleId, draft, setSearch]);
   const problems = draft ? templateProblems(draft) : [];
 
   function open(template: OwnTemplate, changed: boolean) {
     setDraft(template);
+    setSource(undefined);
     setDirty(changed);
     setError(undefined);
     setMessage('');
@@ -58,6 +121,21 @@ export function DeviceFileEditor() {
       return;
     setDraft(undefined);
     setDirty(false);
+  }
+  async function choose(index: number) {
+    if (
+      edited &&
+      !(await confirmAction({
+        action: '改選設備',
+        message: '改選後會重新帶入，剛才的修改不保留。確定要改選？',
+        danger: true,
+      }))
+    )
+      return;
+    setSource(index);
+    setDraft(fromModule(sources[index]!));
+    setEdited(false);
+    setError(undefined);
   }
   async function save() {
     if (!draft || problems.length > 0 || saving) return;
@@ -85,7 +163,10 @@ export function DeviceFileEditor() {
       <LeaveGuard
         isDirty={() => dirty}
         message={abandonMessage}
-        onLeave={() => setDirty(false)}
+        onLeave={() => {
+          setDirty(false);
+          setDraft(undefined);
+        }}
       />
       {message && (
         <Toast key={message} title={message} onClose={() => setMessage('')} />
@@ -110,12 +191,20 @@ export function DeviceFileEditor() {
               </button>
             </div>
           </div>
+          {source !== undefined && (
+            <ModuleTemplateNotes
+              sources={sources}
+              selected={source}
+              onSelect={(index) => void choose(index)}
+            />
+          )}
           <TemplateEditor
             key={draft.id}
             value={draft}
             onChange={(next: DeviceTemplate) => {
               setDraft({ ...next, revision: draft.revision });
               setDirty(true);
+              setEdited(true);
               setError(undefined);
             }}
           />

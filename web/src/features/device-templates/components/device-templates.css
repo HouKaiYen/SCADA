@@ -18,6 +18,35 @@
   color: var(--color-text-muted);
 }
 
+.template-points tr:has(+ .point-settings) > td {
+  border-bottom: 0;
+}
+
+.template-points .point-settings td {
+  padding-top: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-850);
+  white-space: normal;
+}
+
+.template-source {
+  display: grid;
+  gap: var(--space-6);
+  margin-bottom: var(--space-10);
+}
+
+.template-source label {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+}
+
+.template-notes {
+  margin: 0;
+  padding-left: var(--space-18);
+  font-size: var(--font-size-900);
+}
+
 /* 欄位多，內距縮小才能不左右捲動。 */
 .template-points input:not([type='checkbox']),
 .template-points select {

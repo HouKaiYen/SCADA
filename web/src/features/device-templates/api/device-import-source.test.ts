@@ -3,7 +3,7 @@ import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { createApiClient, ValidationError } from '@/shared/api';
 import type { ModbusConnection } from '@/features/communication';
-import type { EquipmentData } from '@/features/equipment';
+import { defaultNumber, type EquipmentData } from '@/features/equipment';
 import { planDeviceImport, toImportRow } from '../model/device-import-plan';
 import { type DeviceTemplate } from '../model/device-template';
 import { importDevices } from './device-import-source';
@@ -247,4 +247,56 @@ it('BACnet 設備已存在時沿用', async () => {
   expect((calls[0]!.body as Record<string, unknown>).bacnet).toEqual({
     id: 'b1',
   });
+});
+
+it('帶上運轉狀態點位與另外用到的位址', async () => {
+  const { calls } = record([]);
+  const base = plan([]);
+  const [first] = base.equipment;
+  const source = {
+    ...first!.points[0]!.template,
+    settings: {
+      decode: {
+        ...defaultNumber,
+        decimalsSource: 'holdingRegister:90',
+      },
+      offText: '',
+      onText: '',
+      run: true as const,
+    },
+  };
+  await importDevices(
+    {
+      ...base,
+      equipment: [
+        {
+          ...first!,
+          points: [{ ...first!.points[0]!, template: source }],
+        },
+      ],
+    },
+    [],
+    data,
+    client,
+  );
+  const sent = calls[0]!.body as {
+    equipment: {
+      runPointId: string;
+      points: {
+        settings: { id: string; decode: { decimalPlacesSourceId: string } };
+        related: { id: string }[];
+      }[];
+    }[];
+  };
+  const [{ runPointId, points }] = sent.equipment as [
+    (typeof sent.equipment)[0],
+  ];
+  expect(runPointId).toBe(points[0]!.settings.id);
+  expect(points[0]!.related).toEqual([
+    {
+      id: points[0]!.settings.decode.decimalPlacesSourceId,
+      area: 'holdingRegister',
+      offset: 90,
+    },
+  ]);
 });

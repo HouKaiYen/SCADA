@@ -12,7 +12,7 @@ export { currentEquipmentState } from './api/equipment-snapshot';
 export { equipmentHomeQuery, equipmentQuery } from './api/equipment-queries';
 export { useEquipmentReadings } from './hooks/use-equipment-readings';
 export { useEquipmentDraft } from './hooks/use-equipment-draft';
-export { toPointBody } from './api/point-mapping';
+export { fromPointBody, toPointBody } from './api/point-mapping';
 export {
   applyScreenChanges,
   meterScreen,
@@ -104,7 +104,9 @@ export {
   type PagePlacement,
 } from './model/equipment';
 export { alarmLevelOf, alarmSummary } from './model/point-alarm';
+export { recordingText } from './model/point-recording';
 export {
+  bitRange,
   decodeSummary,
   multiStates,
   placeBits,

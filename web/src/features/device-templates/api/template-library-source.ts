@@ -2,10 +2,12 @@ import { queryOptions } from '@tanstack/react-query';
 import { api, send } from '@/shared/api';
 import type { DeviceTemplate, TemplatePoint } from '../model/device-template';
 import type { OwnTemplate } from '../model/template-library';
+import { fromSettingsBody, toSettingsBody } from '../model/template-settings';
 
 type Client = typeof api;
 type Nullable<T> = { readonly [K in keyof T]: T[K] | null };
-type ApiPoint = Nullable<Omit<TemplatePoint, 'offset'>> & {
+type ApiPoint = Nullable<Omit<TemplatePoint, 'offset' | 'settings'>> & {
+  readonly settings?: unknown;
   readonly address: number;
 };
 type ApiTemplate = Nullable<Omit<OwnTemplate, 'points'>> & {
@@ -21,9 +23,10 @@ const present = <T extends object>(value: T) =>
 const toOwn = ({ points, ...item }: ApiTemplate): OwnTemplate =>
   ({
     ...present(item),
-    points: points.map(({ address, ...point }) => ({
+    points: points.map(({ address, settings, ...point }) => ({
       ...present(point),
       offset: address,
+      ...(settings != null && { settings: fromSettingsBody(settings) }),
     })),
   }) as unknown as OwnTemplate;
 
@@ -47,9 +50,10 @@ export async function saveOwnTemplate(
       params: { path: { id } },
       body: {
         ...template,
-        points: points.map(({ offset, ...point }) => ({
+        points: points.map(({ offset, settings, ...point }) => ({
           ...point,
           address: offset,
+          ...(settings && { settings: toSettingsBody(settings) }),
         })),
       } as never,
     }),

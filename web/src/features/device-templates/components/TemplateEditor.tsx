@@ -18,6 +18,23 @@ import { TemplatePointTable } from './TemplatePointTable';
 
 const modbusAreas = Object.keys(areaNames) as ModbusArea[];
 
+/** 移除一點；實際值以順序指定，後面的點位往前移。 */
+const withoutPoint = (points: readonly TemplatePoint[], index: number) =>
+  points
+    .filter((_, at) => at !== index)
+    .map((point) => {
+      const feedback = point.settings?.feedback;
+      if (!point.settings || feedback === undefined || feedback < index)
+        return point;
+      return {
+        ...point,
+        settings: {
+          ...point.settings,
+          feedback: feedback === index ? undefined : feedback - 1,
+        },
+      };
+    });
+
 /** 編輯設備設定檔：基本設定、讀取區塊與點位表；問題全部列在下方。 */
 export function TemplateEditor({
   value: draft,
@@ -87,13 +104,19 @@ export function TemplateEditor({
         </p>
       )}
 
+      {draft.points.some((point) => point.settings) && (
+        <p className="hint">
+          點位下方的其他設定來自原設備；要修改時在 ③ 改好設備，再存一次設定檔。
+        </p>
+      )}
+
       <TemplatePointTable
         value={draft}
         areas={areas}
         meterOptions={meterOptions}
         onPatchPoint={setPoint}
         onRemovePoint={(index) =>
-          set({ points: draft.points.filter((_, at) => at !== index) })
+          set({ points: withoutPoint(draft.points, index) })
         }
       />
       <button type="button" onClick={addPoint}>
