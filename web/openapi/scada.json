@@ -4758,6 +4758,21 @@
         }
       }
     },
+    "/api/server-restarts": {
+      "post": {
+        "tags": [
+          "Host"
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        }
+      }
+    },
     "/api/sessions": {
       "post": {
         "tags": [

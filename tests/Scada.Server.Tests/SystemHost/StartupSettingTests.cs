@@ -90,7 +90,7 @@ public sealed class StartupSettingTests : IDisposable
     }
 
     private HostController Controller(bool installed) =>
-        new(new FakeServiceHost { Installed = installed }, Setting, null!, null!, null!, null!)
+        new(new FakeServiceHost { Installed = installed }, Setting, null!, null!, null!, null!, null!)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };

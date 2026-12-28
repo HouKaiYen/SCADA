@@ -31,6 +31,13 @@ async function verifySystemHost({ url, administrator, client }) {
     "SELECT status_code FROM scada_audit_events WHERE operation = 'startup-setting.update' ORDER BY occurred_at");
   assert.deepEqual(rows.map(row => row.status_code), [401, 400, 409]);
   console.log('PASS: system-settings / 非安裝版不可變更開機自動啟動');
+
+  assert.equal((await api('/api/server-restarts', '', 'POST')).status, 401);
+  const restart = await api('/api/server-restarts', administrator, 'POST');
+  assert.equal(restart.status, 409, await restart.clone().text());
+  assert.match((await restart.json()).detail, /安裝版/);
+  assert.equal((await api('/api/health')).status, 200);
+  console.log('PASS: system-settings / 非安裝版不可重新啟動');
 }
 
 export const scenario = {

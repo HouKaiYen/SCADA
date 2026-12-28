@@ -6,6 +6,7 @@ internal static class SystemHostModule
     {
         services.AddSingleton(StartupSettingFile.From(configuration));
         services.AddSingleton<IServiceHost, WindowsServiceHost>();
+        services.AddSingleton<ServerRestart>();
         services.AddAuthorizationBuilder().AddPolicy(HostController.StatusPolicy, policy => policy.RequireAssertion(
             context => context.Resource is HttpContext http && HostController.CanReadStatus(http)));
     }

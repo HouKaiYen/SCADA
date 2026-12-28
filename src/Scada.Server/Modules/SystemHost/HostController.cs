@@ -14,7 +14,8 @@ namespace Scada.Server.Modules.SystemHost;
 /// <summary>主機狀態與設定；系統設定頁與右下角圖示使用。</summary>
 [Controller]
 [Route("api")]
-internal sealed class HostController(IServiceHost host, StartupSettingFile startup, LicenseWorker license,
+internal sealed class HostController(IServiceHost host, StartupSettingFile startup, ServerRestart restart,
+    LicenseWorker license,
     DeploymentAccess access, IServer server, IConfiguration configuration) : ControllerBase
 {
     internal const string StatusPolicy = "host-status";
@@ -67,6 +68,24 @@ internal sealed class HostController(IServiceHost host, StartupSettingFile start
 
         startup.Write(input.StartsAtBoot);
         return Results.NoContent();
+    }
+
+    [HttpPost("server-restarts")]
+    [Authorize(Roles = AccountsModule.Engineer)]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [AuditedOperation("server.restart", "server")]
+    public IResult Restart()
+    {
+        if (!host.Installed)
+        {
+            return NotInstalled();
+        }
+
+        restart.Request(User.Identity!.Name!);
+        // 回覆送出後才關閉，畫面才收得到結果
+        Response.OnCompleted(restart.StopAsync);
+        return Results.Accepted();
     }
 
     private static IResult NotInstalled() =>
