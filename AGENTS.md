@@ -4,7 +4,7 @@
 
 OpenSpec 管規格與任務，superpowers 管每項任務的執行方式。設計與計畫只寫在 OpenSpec，不另寫 `docs/superpowers/specs/` 或 superpowers 計畫檔。
 
-1. 需求與設計：用 brainstorming 對話釐清；畫面需求先做可操作範例，使用者試過再寫 OpenSpec change（proposal、design、spec、tasks）。
+1. 需求與設計：用 brainstorming 對話釐清；畫面需求直接在實際畫面實作與驗證，除非使用者指定，不另做試用 HTML。需求確定後寫 OpenSpec change（proposal、design、spec、tasks）。
 2. 規格檢查：提交規格前執行 `openspec validate --all --strict`，並搜尋其他進行中的 change（排除 archive），找出重複的 API、功能或相反的決策。有衝突時列選項請使用者決定，再一併更新相關 change。
 3. 實作：以 `openspec-apply-change` 依 `tasks.md` 順序逐項進行，`tasks.md` 即計畫；單項過大時在當次對話拆小步驟，不另寫計畫檔。
 4. 每項任務內：
