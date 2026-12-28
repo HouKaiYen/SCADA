@@ -71,12 +71,12 @@ export async function verifyPasswordReset(url, administrator, database) {
   await session(chosen);
 
   // 稽核：成功與被拒都有紀錄，且不含任何密碼
-  const events = (await database.query('SELECT * FROM scada_audit_events WHERE "Operation" LIKE $1', ['account.password%'])).rows;
-  const statuses = (operation, actor) => events.filter((item) => item.Operation === operation && item.Actor === actor)
-    .map((item) => item.StatusCode);
+  const events = (await database.query('SELECT * FROM scada_audit_events WHERE operation LIKE $1', ['account.password%'])).rows;
+  const statuses = (operation, actor) => events.filter((item) => item.operation === operation && item.actor === actor)
+    .map((item) => item.status_code);
   assert.ok(statuses('account.password-reset', 'reset-target').includes(403));
   assert.ok(statuses('account.password-reset', 'admin').includes(204));
-  assert.ok(events.some((item) => item.Operation === 'account.password-reset' && item.StatusCode === 204 && item.Target === 'reset-target'));
+  assert.ok(events.some((item) => item.operation === 'account.password-reset' && item.status_code === 204 && item.target === 'reset-target'));
   assert.ok(statuses('account.password-change', 'reset-target').includes(204));
   assert.ok(statuses('account.password-change', 'reset-target').includes(401));
   const recorded = JSON.stringify(events);

@@ -157,7 +157,7 @@ async function verifyTariffRates(client, url, administrator) {
     assert.equal((await plan('high-two')).versions.length, 1);
 
     const audited = await client.query(
-      `SELECT DISTINCT "Operation" AS operation FROM scada_audit_events WHERE "Operation" LIKE 'energy.tariff-rate-%'`);
+      `SELECT DISTINCT operation FROM scada_audit_events WHERE operation LIKE 'energy.tariff-rate-%'`);
     assert.deepEqual(audited.rows.map(row => row.operation).sort(),
       ['energy.tariff-rate-create', 'energy.tariff-rate-delete', 'energy.tariff-rate-update']);
 

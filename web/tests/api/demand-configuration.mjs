@@ -111,14 +111,14 @@ export async function verifyDemandConfiguration(client, url, administrator) {
     assert.deepEqual([saved.revision, saved.enabled], [7, true]);
     for (const operation of ['enable', 'disable']) {
       const { rows: [entry] } = await client.query(
-        'SELECT count(*)::int AS count FROM scada_audit_events WHERE "Operation" = $1', [`energy.demand-shedding-${operation}`]);
+        'SELECT count(*)::int AS count FROM scada_audit_events WHERE operation = $1', [`energy.demand-shedding-${operation}`]);
       assert.ok(entry.count >= 1, operation);
     }
 
     // 儲存不對設備下命令，儲存記入設定變更
     assert.equal(await commands(), originalCommands);
     const audited = await client.query(
-      `SELECT count(*)::int AS count FROM scada_audit_events WHERE "Operation" = 'energy.demand-shedding-settings'`);
+      `SELECT count(*)::int AS count FROM scada_audit_events WHERE operation = 'energy.demand-shedding-settings'`);
     assert.ok(audited.rows[0].count >= 4);
     console.log('PASS: demand configuration / shared limits and stage rules');
   } finally {

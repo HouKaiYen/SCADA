@@ -41,8 +41,8 @@ async function run({ url, administrator, client: database }) {
 
   const builtIn = (await json('/api/roles')).find(item => item.id === 'operator');
   const { rows: previous } = await database.query(
-    'SELECT id, enabled FROM site_subsystems WHERE id = ANY($1)', [[subsystem, other]]);
-  await database.query(`INSERT INTO site_subsystems (id, enabled, sort_order) SELECT unnest($1::text[]), true, 0
+    'SELECT id, enabled FROM scada_site_subsystems WHERE id = ANY($1)', [[subsystem, other]]);
+  await database.query(`INSERT INTO scada_site_subsystems (id, enabled, sort_order) SELECT unnest($1::text[]), true, 0
     ON CONFLICT (id) DO UPDATE SET enabled = true`, [[subsystem, other]]);
   const role = grants => api('/api/roles/operator', administrator, 'PUT', roleBody(builtIn.name, grants));
   const accounts = { operator: 'live-alarms-operator', viewer: 'live-alarms-viewer' };
@@ -162,8 +162,8 @@ async function run({ url, administrator, client: database }) {
     await clear();
     for (const id of [subsystem, other]) {
       const row = previous.find(item => item.id === id);
-      if (row) await database.query('UPDATE site_subsystems SET enabled = $2 WHERE id = $1', [id, row.enabled]);
-      else await database.query('DELETE FROM site_subsystems WHERE id = $1', [id]);
+      if (row) await database.query('UPDATE scada_site_subsystems SET enabled = $2 WHERE id = $1', [id, row.enabled]);
+      else await database.query('DELETE FROM scada_site_subsystems WHERE id = $1', [id]);
     }
   }
 }

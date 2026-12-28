@@ -101,11 +101,11 @@ export async function verifyPointArming(client, url, administrator) {
   await saveRole(['view', 'controlStart']);
   assert.equal(await arming('ir'), undefined, '被拒絕時開關狀態不變');
   const rejected = await client.query(`
-    SELECT "Outcome", "TargetKind", "ExecutedAt" FROM scada_equipment_control_audit
-    WHERE "PointId" = $1 AND "Actor" = $2 ORDER BY "AcceptedAt"`, [id.ir, operator.username]);
+    SELECT outcome, target_kind, executed_at FROM scada_equipment_control_audit
+    WHERE point_id = $1 AND actor = $2 ORDER BY accepted_at`, [id.ir, operator.username]);
   assert.deepEqual(rejected.rows, [
-    { Outcome: 'rejected', TargetKind: 'arming', ExecutedAt: null },
-    { Outcome: 'rejected', TargetKind: 'arming', ExecutedAt: null }]);
+    { outcome: 'rejected', target_kind: 'arming', executed_at: null },
+    { outcome: 'rejected', target_kind: 'arming', executed_at: null }]);
 
   // 不是警報開關的對象或內容不正確
   assert.equal((await command('plain', 0)).status, 403, '點位沒有提供警報開關');
@@ -159,13 +159,13 @@ export async function verifyPointArming(client, url, administrator) {
   assert.equal(scheduled.source, 'schedule');
   assert.equal(scheduled.updated_by, null);
   const history = await client.query(`
-    SELECT "Source", "Value", "TargetKind", "Outcome", "Feedback" FROM scada_equipment_control_audit
-    WHERE "PointId" = $1 AND "Outcome" = 'written' ORDER BY "AcceptedAt"`, [id.ir]);
+    SELECT source, value, target_kind, outcome, feedback FROM scada_equipment_control_audit
+    WHERE point_id = $1 AND outcome = 'written' ORDER BY accepted_at`, [id.ir]);
   assert.deepEqual(history.rows, [
-    { Source: 'Manual', Value: 0, TargetKind: 'arming', Outcome: 'written', Feedback: 'confirmed' },
-    { Source: 'Manual', Value: 1, TargetKind: 'arming', Outcome: 'written', Feedback: 'confirmed' },
-    { Source: 'Manual', Value: 0, TargetKind: 'arming', Outcome: 'written', Feedback: 'confirmed' },
-    { Source: 'Schedule', Value: 1, TargetKind: 'arming', Outcome: 'written', Feedback: 'confirmed' }]);
+    { source: 'Manual', value: 0, target_kind: 'arming', outcome: 'written', feedback: 'confirmed' },
+    { source: 'Manual', value: 1, target_kind: 'arming', outcome: 'written', feedback: 'confirmed' },
+    { source: 'Manual', value: 0, target_kind: 'arming', outcome: 'written', feedback: 'confirmed' },
+    { source: 'Schedule', value: 1, target_kind: 'arming', outcome: 'written', feedback: 'confirmed' }]);
   const audit = await (await send('GET', '/api/audit?limit=200&operation=control.arming')).json();
   const recorded = audit.find(item => item.target === id.ir && item.source === 'Schedule');
   assert.ok(recorded, '異動紀錄要有排程來源的警報開關切換');
@@ -214,7 +214,7 @@ export async function verifyPointArming(client, url, administrator) {
   const legacy = async (point, action, holidays) => {
     const scheduleId = crypto.randomUUID();
     const text = JSON.stringify({ firstAt: due.toISOString(), weekly: true, holidays, targets: [{ pointId: point, action }] });
-    await client.query(`INSERT INTO scada_managed_schedules ("Id", "Revision", "Draft", "Published", "Enabled", "EffectiveAt")
+    await client.query(`INSERT INTO scada_managed_schedules (id, revision, draft, published, enabled, effective_at)
       VALUES ($1, 1, $2::jsonb, $2::jsonb, true, now())`, [scheduleId, text]);
     return scheduleId;
   };
@@ -224,13 +224,13 @@ export async function verifyPointArming(client, url, administrator) {
   assert.deepEqual([shown.mode, shown.days, shown.entries[0].actions, shown.firstAt],
     ['weekly', [siteTime(due).day], [{ target: 0, op: 'disarm' }], undefined]);
   const auditOf = async (scheduleId, point) => (await client.query(`
-    SELECT "Outcome", "Feedback", "Reason", "TargetKind", "Value", "ExecutedAt" IS NULL AS unsent FROM scada_equipment_control_audit
-    WHERE "Actor" = $1 AND "PointId" = $2`, ['managed:' + scheduleId.replaceAll('-', '') + ':' + point.replaceAll('-', ''), point])).rows[0];
-  await waitFor(async () => (await auditOf(executed, id.ir))?.Outcome === 'written', '版本 1 排程沒有照常執行', 300);
+    SELECT outcome, feedback, reason, target_kind, value, executed_at IS NULL AS unsent FROM scada_equipment_control_audit
+    WHERE actor = $1 AND point_id = $2`, ['managed:' + scheduleId.replaceAll('-', '') + ':' + point.replaceAll('-', ''), point])).rows[0];
+  await waitFor(async () => (await auditOf(executed, id.ir))?.outcome === 'written', '版本 1 排程沒有照常執行', 300);
   assert.deepEqual(await waitFor(() => auditOf(skipped, id.glass), '假日例外沒有寫入略過紀錄', 100),
-    { Outcome: 'skipped', Feedback: null, Reason: 'holiday', TargetKind: 'arming', Value: 0, unsent: true });
+    { outcome: 'skipped', feedback: null, reason: 'holiday', target_kind: 'arming', value: 0, unsent: true });
   assert.equal((await arming('glass'))?.armed ?? true, true, '假日例外不切換開關');
-  await client.query('DELETE FROM scada_managed_schedules WHERE "Id" = ANY($1::uuid[])', [[executed, skipped]]);
+  await client.query('DELETE FROM scada_managed_schedules WHERE id = ANY($1::uuid[])', [[executed, skipped]]);
   assert.equal((await command('ir', 0)).status, 200);
   console.log('PASS: equipment-points / point arming schedule target, history and audit record');
 

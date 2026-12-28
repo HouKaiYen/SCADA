@@ -130,8 +130,8 @@ export async function verifyAlarmGroups(client, url, administrator) {
     console.log('PASS: alarm-groups / duplicate or unknown members are rejected with their names');
 
     const { rows: [audit] } = await client.query(`
-      SELECT "Summary" AS summary FROM scada_audit_events
-      WHERE "Operation" = 'alarm.groups.save' AND "StatusCode" < 300 ORDER BY "OccurredAt" DESC LIMIT 1`);
+      SELECT summary FROM scada_audit_events
+      WHERE operation = 'alarm.groups.save' AND status_code < 300 ORDER BY occurred_at DESC LIMIT 1`);
     assert.ok(audit?.summary?.includes('4F 火警'), JSON.stringify(audit));
     console.log('PASS: alarm-groups / the change is recorded with the group name');
 
@@ -283,8 +283,8 @@ export async function verifyAlarmGroups(client, url, administrator) {
     console.log('PASS: alarm-groups / members outside the visible subsystems are not listed');
 
     // 成員跨子系統：看得到任一成員的子系統，就看得到這則群組警報與推送；訪客只看事件所屬的公開子系統
-    const { rows: [energy] } = await client.query("SELECT enabled FROM site_subsystems WHERE id = 'energy'");
-    await client.query(`INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ('energy', true, 0)
+    const { rows: [energy] } = await client.query("SELECT enabled FROM scada_site_subsystems WHERE id = 'energy'");
+    await client.query(`INSERT INTO scada_site_subsystems (id, enabled, sort_order) VALUES ('energy', true, 0)
       ON CONFLICT (id) DO UPDATE SET enabled = true`);
     const meter = crypto.randomUUID();
     const meterPoint = crypto.randomUUID();
@@ -312,7 +312,7 @@ export async function verifyAlarmGroups(client, url, administrator) {
     await quiet();
     console.log('PASS: alarm-groups / a group across subsystems is seen by viewers of any member subsystem');
     await ok(await send('DELETE', '/api/equipment/' + meter), 204);
-    await client.query('UPDATE site_subsystems SET enabled = $1 WHERE id = $2', [energy?.enabled ?? false, 'energy']);
+    await client.query('UPDATE scada_site_subsystems SET enabled = $1 WHERE id = $2', [energy?.enabled ?? false, 'energy']);
 
     await replace([]);
     await ok(await send('DELETE', '/api/equipment/' + equipment), 204);

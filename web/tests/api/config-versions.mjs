@@ -16,7 +16,7 @@ const runtimeTables = new Set([
   'scada_meter_comparison_subjects', 'scada_meter_comparisons', 'scada_offline_license', 'scada_point_arming',
   'scada_point_hours', 'scada_point_recordings', 'scada_point_samples', 'scada_settings_changes', 'scada_virtual_button_states',
   // 圖檔內容不會改變，版本只記錄用到哪幾張
-  'scada_config_version_plans', 'site_plans',
+  'scada_config_version_plans', 'scada_site_plans',
 ]);
 
 /** 全部工程設定資料表的內容（不含修訂號），用來確認退回前後完全相同。 */
@@ -25,7 +25,7 @@ async function configuration(client) {
     WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY table_name`);
   const contents = {};
   for (const { name } of rows.filter(row => !runtimeTables.has(row.name))) {
-    const result = await client.query(`SELECT to_jsonb(t) - 'revision' - 'Revision' - 'version' AS row
+    const result = await client.query(`SELECT to_jsonb(t) - 'revision' - 'version' AS row
       FROM "${name}" t ORDER BY 1`);
     contents[name] = result.rows.map(item => item.row);
   }
@@ -43,7 +43,7 @@ async function structure(client) {
 
 /** 必須真的有內容才算驗證到「專案檔可還原」的資料表：圖控、照明、攝影機、能源卡片、總表、點位與警報跳轉。 */
 const coveredTables = [
-  'site_pages', 'scada_graphic_equipment_markers', 'scada_graphic_settings', 'scada_equipment_placements',
+  'scada_site_pages', 'scada_graphic_equipment_markers', 'scada_graphic_settings', 'scada_equipment_placements',
   'scada_point_placements', 'scada_equipment_lighting', 'scada_cameras', 'scada_elevator_cameras',
   'scada_meter_card_orders', 'scada_meter_card_positions', 'scada_equipment', 'scada_equipment_points',
   'scada_equipment_card_cells', 'scada_equipment_alarm_cameras', 'scada_point_alarms', 'scada_point_decoding',
@@ -54,8 +54,8 @@ const coveredTables = [
 async function fillLayouts(client, page, board, equipmentId, [first, second]) {
   const camera = crypto.randomUUID();
   const tables = [
-    ['site_subsystem_pages', { subsystem_id: 'energy', page_id: page }],
-    ['site_subsystem_pages', { subsystem_id: 'energy', page_id: board }],
+    ['scada_site_subsystem_pages', { subsystem_id: 'energy', page_id: page }],
+    ['scada_site_subsystem_pages', { subsystem_id: 'energy', page_id: board }],
     ['scada_graphic_pages', { subsystem_id: 'energy', page_id: page, version: 1, layout: '{}' }],
     ['scada_graphic_settings', { subsystem_id: 'energy', marker_size: 64, show_labels: true, revision: 1 }],
     ['scada_graphic_equipment_markers', { subsystem_id: 'energy', page_id: page, equipment_id: equipmentId, x: 12.5, y: 80 }],
@@ -148,9 +148,9 @@ async function verifyConfigVersions(client, url, administrator) {
     // 版本用到的圖檔不會被清掉
     await clearLayouts();
     await saveSite(site.pages);
-    await client.query(`UPDATE site_plans SET created_at = now() - interval '2 days' WHERE id = $1`, [plan.id]);
+    await client.query(`UPDATE scada_site_plans SET created_at = now() - interval '2 days' WHERE id = $1`, [plan.id]);
     await saveSite(site.pages);
-    const stored = async () => (await client.query('SELECT content FROM site_plans WHERE id = $1', [plan.id])).rows[0]?.content;
+    const stored = async () => (await client.query('SELECT content FROM scada_site_plans WHERE id = $1', [plan.id])).rows[0]?.content;
     assert.ok(await stored(), '版本用到的平面圖要保留');
 
     // 損壞、不相容或內容不符的檔案一律拒絕，版本與設定不變
@@ -168,7 +168,7 @@ async function verifyConfigVersions(client, url, administrator) {
       const text = JSON.stringify(content);
       return manifested({ structure: 'other', contentSha256: createHash('sha256').update(text).digest('hex') }, { 'content.json': text });
     };
-    const partial = JSON.stringify({ site_pages: [] });
+    const partial = JSON.stringify({ scada_site_pages: [] });
     for (const [reason, bytes, code] of [
       ['不是壓縮檔', Buffer.from('not a zip'), 400],
       ['截斷', file.subarray(0, file.length - 200), 400],
@@ -179,8 +179,8 @@ async function verifyConfigVersions(client, url, administrator) {
       ['圖檔不是圖片', manifested({ plans: manifest.plans.map(item => ({ ...item, sha256: createHash('sha256').update('x').digest('hex') })) },
         { [`plans/${plan.id}`]: 'x' }), 400],
       ['多出路徑', repack({ '../evil.txt': 'x' }), 400],
-      ['含有未知設定', otherSoftware(content => content.site_pages.forEach(page => { page.removed_setting = 'x'; })), 409],
-      ['缺少必要設定', otherSoftware(content => content.site_pages.forEach(page => { delete page.name; })), 409],
+      ['含有未知設定', otherSoftware(content => content.scada_site_pages.forEach(page => { page.removed_setting = 'x'; })), 409],
+      ['缺少必要設定', otherSoftware(content => content.scada_site_pages.forEach(page => { delete page.name; })), 409],
     ]) {
       const response = await importFile(bytes);
       assert.equal(response.status, code, reason + ' ' + await response.text());
@@ -191,7 +191,7 @@ async function verifyConfigVersions(client, url, administrator) {
 
     // 較舊的軟體匯出的檔案：沒有之後新增的欄位與資料表
     const older = await ok(await importFile(otherSoftware(content => {
-      content.site_pages.forEach(page => { delete page.kind; });
+      content.scada_site_pages.forEach(page => { delete page.kind; });
       content.scada_equipment.forEach(item => { delete item.show_beside_plan; });
       delete content.scada_meter_sampling_defaults;
     })), 201);
@@ -199,15 +199,15 @@ async function verifyConfigVersions(client, url, administrator) {
     assert.equal(older.compatible, true);
     assert.equal((await read(versionsPath)).find(item => item.id === older.id).compatible, true);
     await ok(await restore(older.id));
-    const { rows: [{ kind }] } = await client.query(`INSERT INTO site_pages (id, name, sort_order)
+    const { rows: [{ kind }] } = await client.query(`INSERT INTO scada_site_pages (id, name, sort_order)
       VALUES (gen_random_uuid(), 'CV 預設值', 999) RETURNING kind`);
-    await client.query(`DELETE FROM site_pages WHERE name = 'CV 預設值'`);
+    await client.query(`DELETE FROM scada_site_pages WHERE name = 'CV 預設值'`);
     const upgraded = await configuration(client);
     const byId = rows => rows.toSorted((a, b) => a.id.localeCompare(b.id));
-    assert.deepEqual(byId(upgraded.site_pages), byId(original.site_pages.map(page => ({ ...page, kind }))));
+    assert.deepEqual(byId(upgraded.scada_site_pages), byId(original.scada_site_pages.map(page => ({ ...page, kind }))));
     assert.deepEqual(byId(upgraded.scada_equipment),
       byId(original.scada_equipment.map(item => ({ ...item, show_beside_plan: false }))));
-    const others = { site_pages: [], scada_equipment: [] };
+    const others = { scada_site_pages: [], scada_equipment: [] };
     assert.deepEqual({ ...upgraded, ...others }, { ...original, ...others });
     console.log('PASS: config-versions / a project file from older software is applied with defaults for newer settings');
 

@@ -32,7 +32,7 @@ async function verifySettings({ url, client: database, administrator }) {
   const engineer = await signIn('public-view-engineer');
   const staff = await signIn('public-view-staff');
   await database.query(
-    `INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ('water', true, 0), ('safety', false, 0)
+    `INSERT INTO scada_site_subsystems (id, enabled, sort_order) VALUES ('water', true, 0), ('safety', false, 0)
      ON CONFLICT (id) DO UPDATE SET enabled = EXCLUDED.enabled`);
 
   const initial = await json(await api(path, engineer));
@@ -74,8 +74,8 @@ async function verifySettings({ url, client: database, administrator }) {
   console.log('PASS: always-on-monitoring / 網段格式錯誤：拒絕並指出該網段，原設定不變');
 
   const { rows } = await database.query(
-    `SELECT "Actor" AS actor FROM scada_audit_events
-     WHERE "Operation" = 'site.public-view.save' AND "StatusCode" = 200`);
+    `SELECT actor FROM scada_audit_events
+     WHERE operation = 'site.public-view.save' AND status_code = 200`);
   assert.deepEqual(rows.map(row => row.actor), ['public-view-engineer']);
   console.log('PASS: always-on-monitoring / 免登入查看設定寫入設定變更紀錄');
 

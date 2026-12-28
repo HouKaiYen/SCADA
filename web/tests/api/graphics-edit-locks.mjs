@@ -24,13 +24,13 @@ export async function verifyGraphicsEditLocks(url, administrator, database) {
   const subsystem = 'surveillance';
   const [plan, other, board] = [randomUUID(), randomUUID(), randomUUID()];
   const created = await database.query(
-    'INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0) ON CONFLICT (id) DO NOTHING', [subsystem]);
+    'INSERT INTO scada_site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0) ON CONFLICT (id) DO NOTHING', [subsystem]);
   const energy = await database.query(
-    "INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ('energy', true, 0) ON CONFLICT (id) DO NOTHING");
+    "INSERT INTO scada_site_subsystems (id, enabled, sort_order) VALUES ('energy', true, 0) ON CONFLICT (id) DO NOTHING");
   for (const [page, kind] of [[plan, 'plan'], [other, 'plan'], [board, 'board']]) {
-    await database.query('INSERT INTO site_pages (id, name, sort_order, kind) VALUES ($1, $2, 0, $3)',
+    await database.query('INSERT INTO scada_site_pages (id, name, sort_order, kind) VALUES ($1, $2, 0, $3)',
       [page, 'lock-' + page.slice(0, 8), kind]);
-    await database.query('INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', [subsystem, page]);
+    await database.query('INSERT INTO scada_site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', [subsystem, page]);
   }
   const base = `/api/subsystem-graphics/${subsystem}`;
   const layout = (page) => `${base}/pages/${page}`;
@@ -103,7 +103,7 @@ export async function verifyGraphicsEditLocks(url, administrator, database) {
     assert.equal((await send('DELETE', `/api/cameras/${camera}?revision=${revision}`, engineer, 'tab-1')).status, 204);
 
     const { rows: [audit] } = await database.query(
-      'SELECT count(*)::int AS count FROM scada_audit_events WHERE "Operation" = \'graphics.lock.takeover\'');
+      'SELECT count(*)::int AS count FROM scada_audit_events WHERE operation = \'graphics.lock.takeover\'');
     assert.ok(audit.count > 0);
     assert.equal((await fetch(url + '/api/subsystem-graphics/locks')).status, 401);
   } finally {
@@ -112,10 +112,10 @@ export async function verifyGraphicsEditLocks(url, administrator, database) {
       await send('DELETE', lock(page), client === 'tab-1' ? engineer : administrator, client);
     }
     await database.query('DELETE FROM scada_cameras WHERE page_id = $1', [plan]);
-    await database.query('DELETE FROM site_subsystem_pages WHERE page_id = ANY($1::uuid[])', [[plan, other, board]]);
-    await database.query('DELETE FROM site_pages WHERE id = ANY($1::uuid[])', [[plan, other, board]]);
-    if (energy.rowCount === 1) await database.query("DELETE FROM site_subsystems WHERE id = 'energy'");
-    if (created.rowCount === 1) await database.query('DELETE FROM site_subsystems WHERE id = $1', [subsystem]);
+    await database.query('DELETE FROM scada_site_subsystem_pages WHERE page_id = ANY($1::uuid[])', [[plan, other, board]]);
+    await database.query('DELETE FROM scada_site_pages WHERE id = ANY($1::uuid[])', [[plan, other, board]]);
+    if (energy.rowCount === 1) await database.query("DELETE FROM scada_site_subsystems WHERE id = 'energy'");
+    if (created.rowCount === 1) await database.query('DELETE FROM scada_site_subsystems WHERE id = $1', [subsystem]);
   }
   console.log('PASS: graphics-edit-locks / claim, block, server enforcement on layout, board and cameras, takeover and release');
 }

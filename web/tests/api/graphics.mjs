@@ -10,11 +10,11 @@ export async function verifyPointBoard(url, administrator, database) {
   const subsystem = 'safety';
   const [plan, board] = [randomUUID(), randomUUID()];
   const created = await database.query(
-    'INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0) ON CONFLICT (id) DO NOTHING', [subsystem]);
+    'INSERT INTO scada_site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0) ON CONFLICT (id) DO NOTHING', [subsystem]);
   for (const [page, kind] of [[plan, 'plan'], [board, 'board']]) {
-    await database.query('INSERT INTO site_pages (id, name, sort_order, kind) VALUES ($1, $2, 0, $3)',
+    await database.query('INSERT INTO scada_site_pages (id, name, sort_order, kind) VALUES ($1, $2, 0, $3)',
       [page, 'board-fixture-' + kind, kind]);
-    await database.query('INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', [subsystem, page]);
+    await database.query('INSERT INTO scada_site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', [subsystem, page]);
   }
   const equipment = randomUUID();
   assert.equal((await request('/api/equipment', admin, 'POST',
@@ -92,16 +92,16 @@ export async function verifyPointBoard(url, administrator, database) {
     assert.deepEqual((await read()).sections.map(section => section.items.map(item => item.id)), [[], ['group-4f']]);
     // 稽核在回應送出後才寫入，因此留到最後查
     assert.equal((await database.query(
-      'SELECT count(*)::int AS count FROM scada_audit_events WHERE "Operation" = \'graphics.layout-save\' AND "StatusCode" = 409')).rows[0].count > 0, true);
+      'SELECT count(*)::int AS count FROM scada_audit_events WHERE operation = \'graphics.layout-save\' AND status_code = 409')).rows[0].count > 0, true);
   } finally {
     await request('/api/accounts/point-board-viewer/role', admin, 'PUT', { roleId: 'viewer' });
     await request('/api/roles/board-none', admin, 'DELETE');
     await database.query('DELETE FROM scada_equipment WHERE id = $1', [equipment]);
     await database.query('DELETE FROM scada_points WHERE device_id = $1', [device.id]);
     await database.query('DELETE FROM scada_devices WHERE id = $1', [device.id]);
-    await database.query('DELETE FROM site_subsystem_pages WHERE page_id = ANY($1)', [[plan, board]]);
-    await database.query('DELETE FROM site_pages WHERE id = ANY($1)', [[plan, board]]);
-    if (created.rowCount === 1) await database.query('DELETE FROM site_subsystems WHERE id = $1', [subsystem]);
+    await database.query('DELETE FROM scada_site_subsystem_pages WHERE page_id = ANY($1)', [[plan, board]]);
+    await database.query('DELETE FROM scada_site_pages WHERE id = ANY($1)', [[plan, board]]);
+    if (created.rowCount === 1) await database.query('DELETE FROM scada_site_subsystems WHERE id = $1', [subsystem]);
   }
   console.log('PASS: point-board / content is validated, versioned, authorized and skips removed items');
 }

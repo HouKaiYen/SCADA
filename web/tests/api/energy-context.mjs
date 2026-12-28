@@ -34,12 +34,12 @@ export async function energyContext(client, url, administrator) {
   const restores = [];
   /** 啟用子系統；清理時還原成原本的狀態（原本沒有的移除）。 */
   const enableSubsystem = async id => {
-    const { rows: [before] } = await client.query('SELECT enabled FROM site_subsystems WHERE id = $1', [id]);
-    await client.query(`INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0)
+    const { rows: [before] } = await client.query('SELECT enabled FROM scada_site_subsystems WHERE id = $1', [id]);
+    await client.query(`INSERT INTO scada_site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0)
       ON CONFLICT (id) DO UPDATE SET enabled = true`, [id]);
     restores.push(() => before
-      ? client.query('UPDATE site_subsystems SET enabled = $2 WHERE id = $1', [id, before.enabled])
-      : client.query('DELETE FROM site_subsystems WHERE id = $1', [id]));
+      ? client.query('UPDATE scada_site_subsystems SET enabled = $2 WHERE id = $1', [id, before.enabled])
+      : client.query('DELETE FROM scada_site_subsystems WHERE id = $1', [id]));
   };
   await enableSubsystem('energy');
 

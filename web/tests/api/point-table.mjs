@@ -132,7 +132,7 @@ export async function verifyPointTable(database, url, administrator) {
 
     assert.equal((await fetch(url + '/api/equipment/point-table')).status, 401);
     const { rows: [audit] } = await database.query(
-      `SELECT count(*)::int AS count FROM scada_audit_events WHERE "Operation" = 'equipment.point-table-import'`);
+      `SELECT count(*)::int AS count FROM scada_audit_events WHERE operation = 'equipment.point-table-import'`);
     assert.ok(audit.count >= 3, '套用留下操作紀錄');
     console.log('PASS: point-table / 需要點位設定權限並留下操作紀錄');
   } finally {

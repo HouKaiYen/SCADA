@@ -89,7 +89,7 @@ async function verifyEnergySettings(client, url, administrator) {
 
     // 稽核：工程設定要記，使用者偏好不記
     const audited = await client.query(
-      `SELECT DISTINCT "Operation" AS operation FROM scada_audit_events WHERE "Operation" LIKE 'energy.%'`);
+      `SELECT DISTINCT operation FROM scada_audit_events WHERE operation LIKE 'energy.%'`);
     const operations = audited.rows.map(row => row.operation);
     for (const name of ['energy.sampling-defaults', 'energy.tariff-settings', 'energy.card-order'])
       assert.ok(operations.includes(name), name);

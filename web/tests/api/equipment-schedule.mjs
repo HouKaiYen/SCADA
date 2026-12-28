@@ -59,15 +59,15 @@ async function verifyEquipmentSchedules(database, { schedules }) {
   let rows = [];
   for (let attempt = 0; attempt < 1500; attempt++) {
     ({ rows } = await database.query(`
-      SELECT run."ScheduleId", run."PointId", run."Kind", run."Outcome", audit."Source", audit."Feedback"
+      SELECT run.schedule_id, run.point_id, run.kind, run.outcome, audit.source, audit.feedback
       FROM scada_equipment_schedule_runs run
-      LEFT JOIN scada_equipment_control_audit audit ON audit."Id" = run."CommandId"
-      WHERE run."ScheduleId" = ANY($1::uuid[])`, [Object.values(schedules)]));
-    if (rows.length === 4 && rows.filter(row => row.Feedback === 'confirmed').length === 2) break;
+      LEFT JOIN scada_equipment_control_audit audit ON audit.id = run.command_id
+      WHERE run.schedule_id = ANY($1::uuid[])`, [Object.values(schedules)]));
+    if (rows.length === 4 && rows.filter(row => row.feedback === 'confirmed').length === 2) break;
     await new Promise(resolve => setTimeout(resolve, 100));
   }
-  assert.ok(rows.every(row => row.PointId === pointId && row.Kind === 'control'));
-  assert.deepEqual(Object.fromEntries(rows.map(row => [names[row.ScheduleId], [row.Outcome, row.Source, row.Feedback]])), {
+  assert.ok(rows.every(row => row.point_id === pointId && row.kind === 'control'));
+  assert.deepEqual(Object.fromEntries(rows.map(row => [names[row.schedule_id], [row.outcome, row.source, row.feedback]])), {
     holiday: ['holiday', null, null],
     missed: ['missed', null, null],
     once: ['submitted', 'Schedule', 'confirmed'],
@@ -75,11 +75,11 @@ async function verifyEquipmentSchedules(database, { schedules }) {
   });
   // 停機錯過的時間點寫入一筆「錯過執行」紀錄，不送出命令
   const { rows: skipped } = await database.query(
-    'SELECT "Outcome", "Reason", "SourceName" FROM scada_equipment_control_audit WHERE "ScheduleId" = $1',
+    'SELECT outcome, reason, source_name FROM scada_equipment_control_audit WHERE schedule_id = $1',
     [schedules.missed]);
-  assert.deepEqual(skipped, [{ Outcome: 'skipped', Reason: 'missed', SourceName: 'BDD 停機錯過' }]);
+  assert.deepEqual(skipped, [{ outcome: 'skipped', reason: 'missed', source_name: 'BDD 停機錯過' }]);
   const { rows: legacy } = await database.query(
-    `SELECT 1 FROM scada_equipment_control_audit WHERE "PointId" = $1 AND ("Actor" = 'bdd-legacy' OR "Value" = 50)`,
+    `SELECT 1 FROM scada_equipment_control_audit WHERE point_id = $1 AND (actor = 'bdd-legacy' OR value = 50)`,
     [pointId]);
   assert.deepEqual(legacy, [], '設定檔排程不執行');
   console.log('PASS: equipment-control / one-off and weekly schedules, holiday and missed audit');

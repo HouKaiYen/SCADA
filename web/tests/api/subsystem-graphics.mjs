@@ -10,15 +10,15 @@ export async function verifySubsystemGraphics(url, administrator, database) {
   const subsystem = 'surveillance';
   const pageId = randomUUID();
   const created = await database.query(
-    'INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0) ON CONFLICT (id) DO NOTHING',
+    'INSERT INTO scada_site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0) ON CONFLICT (id) DO NOTHING',
     [subsystem],
   );
   await database.query(
-    'INSERT INTO site_pages (id, name, sort_order) VALUES ($1, $2, 0)',
+    'INSERT INTO scada_site_pages (id, name, sort_order) VALUES ($1, $2, 0)',
     [pageId, 'graphic-layout-fixture'],
   );
   await database.query(
-    'INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)',
+    'INSERT INTO scada_site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)',
     [subsystem, pageId],
   );
   const base = `/api/subsystem-graphics/${subsystem}`;
@@ -178,13 +178,13 @@ export async function verifySubsystemGraphics(url, administrator, database) {
     // 只影響這個子系統：其他子系統仍是預設值
     const elsewhere = 'graphic-settings-other';
     await database.query(
-      'INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0)',
+      'INSERT INTO scada_site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0)',
       [elsewhere],
     );
     const untouched = await request(
       `/api/subsystem-graphics/${elsewhere}/settings`,
     );
-    await database.query('DELETE FROM site_subsystems WHERE id = $1', [
+    await database.query('DELETE FROM scada_site_subsystems WHERE id = $1', [
       elsewhere,
     ]);
     assert.deepEqual(await untouched.json(), {
@@ -245,16 +245,16 @@ export async function verifySubsystemGraphics(url, administrator, database) {
       equipment,
     ]);
     await database.query(
-      'DELETE FROM site_subsystem_pages WHERE page_id = $1',
+      'DELETE FROM scada_site_subsystem_pages WHERE page_id = $1',
       [pageId],
     );
-    await database.query('DELETE FROM site_pages WHERE id = $1', [pageId]);
+    await database.query('DELETE FROM scada_site_pages WHERE id = $1', [pageId]);
     await database.query(
       'DELETE FROM scada_graphic_settings WHERE subsystem_id = $1',
       [subsystem],
     );
     if (created.rowCount === 1)
-      await database.query('DELETE FROM site_subsystems WHERE id = $1', [
+      await database.query('DELETE FROM scada_site_subsystems WHERE id = $1', [
         subsystem,
       ]);
   }
@@ -271,16 +271,16 @@ export async function verifyGraphicMarkers(url, administrator, database) {
   const subsystem = 'surveillance';
   const [home, other] = [randomUUID(), randomUUID()];
   const created = await database.query(
-    'INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0) ON CONFLICT (id) DO NOTHING',
+    'INSERT INTO scada_site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0) ON CONFLICT (id) DO NOTHING',
     [subsystem],
   );
   for (const page of [home, other]) {
     await database.query(
-      'INSERT INTO site_pages (id, name, sort_order) VALUES ($1, $2, 0)',
+      'INSERT INTO scada_site_pages (id, name, sort_order) VALUES ($1, $2, 0)',
       [page, 'marker-' + page.slice(0, 8)],
     );
     await database.query(
-      'INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)',
+      'INSERT INTO scada_site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)',
       [subsystem, page],
     );
   }
@@ -356,7 +356,7 @@ export async function verifyGraphicMarkers(url, administrator, database) {
     const {
       rows: [audit],
     } = await database.query(
-      'SELECT count(*)::int AS count FROM scada_audit_events WHERE "Operation" = \'graphics.layout-save\'',
+      'SELECT count(*)::int AS count FROM scada_audit_events WHERE operation = \'graphics.layout-save\'',
     );
     assert.ok(audit.count > 0);
 
@@ -391,7 +391,7 @@ export async function verifyGraphicMarkers(url, administrator, database) {
     // 子系統未使用的頁面：404 且不建立資料
     const unused = randomUUID();
     await database.query(
-      'INSERT INTO site_pages (id, name, sort_order) VALUES ($1, $2, 0)',
+      'INSERT INTO scada_site_pages (id, name, sort_order) VALUES ($1, $2, 0)',
       [unused, 'marker-unused'],
     );
     assert.equal(
@@ -411,10 +411,10 @@ export async function verifyGraphicMarkers(url, administrator, database) {
       [unused],
     );
     assert.equal(stored.count, 0);
-    await database.query('DELETE FROM site_pages WHERE id = $1', [unused]);
+    await database.query('DELETE FROM scada_site_pages WHERE id = $1', [unused]);
 
     // 頁面改名：版面以頁面識別碼關聯，內容不變
-    await database.query('UPDATE site_pages SET name = $2 WHERE id = $1', [
+    await database.query('UPDATE scada_site_pages SET name = $2 WHERE id = $1', [
       home,
       'marker-renamed-' + home.slice(0, 8),
     ]);
@@ -467,10 +467,10 @@ export async function verifyGraphicMarkers(url, administrator, database) {
       [kept, removed],
     ]);
     await database.query(
-      'DELETE FROM site_subsystem_pages WHERE page_id = ANY($1)',
+      'DELETE FROM scada_site_subsystem_pages WHERE page_id = ANY($1)',
       [[home, other]],
     );
-    await database.query('DELETE FROM site_pages WHERE id = ANY($1)', [
+    await database.query('DELETE FROM scada_site_pages WHERE id = ANY($1)', [
       [home, other],
     ]);
     await database.query('DELETE FROM scada_points WHERE device_id = $1', [
@@ -480,7 +480,7 @@ export async function verifyGraphicMarkers(url, administrator, database) {
       device.id,
     ]);
     if (created.rowCount === 1)
-      await database.query('DELETE FROM site_subsystems WHERE id = $1', [
+      await database.query('DELETE FROM scada_site_subsystems WHERE id = $1', [
         subsystem,
       ]);
   }

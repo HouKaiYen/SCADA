@@ -179,9 +179,9 @@ async function verifyVirtualButtons(client, url, administrator) {
     console.log('PASS: virtual-buttons / only accounts with control of the subsystem may press');
 
     const commands = async name => (await client.query(
-      `SELECT "PointId" AS point, "Value" AS value, "Source" AS source, "Actor" AS actor, "Outcome" AS outcome
+      `SELECT point_id AS point, value, source, actor, outcome
        FROM scada_equipment_control_audit
-       WHERE "SourceName" = $1 AND "TargetKind" = 'control' ORDER BY "AcceptedAt"`, [name])).rows;
+       WHERE source_name = $1 AND target_kind = 'control' ORDER BY accepted_at`, [name])).rows;
     const none = await ok(await press('lonely', {}, operator), 201);
     assert.deepEqual([none.outcome, none.rules, none.results], ['noRules', [], []]);
     assert.deepEqual(await commands('虛擬按鍵「沒人用」（vbutton-operator）'), []);
@@ -315,7 +315,7 @@ async function verifyVirtualButtons(client, url, administrator) {
     const scheduled = await commands('BDD 按鍵排程／群組「會議」');
     assert.ok(scheduled.every(row => row.source === 'Schedule'));
     const { rows: runs } = await client.query(
-      'SELECT "Kind" AS kind, "Outcome" AS outcome FROM scada_equipment_schedule_runs WHERE "ScheduleId" = $1 ORDER BY "Kind"',
+      'SELECT kind, outcome FROM scada_equipment_schedule_runs WHERE schedule_id = $1 ORDER BY kind',
       [schedule]);
     assert.deepEqual(runs, [{ kind: 'button', outcome: 'submitted' }, { kind: 'group', outcome: 'submitted' }]);
     console.log('PASS: virtual-buttons / schedules press buttons and apply groups, recorded as schedule');
@@ -346,7 +346,7 @@ async function verifyVirtualButtons(client, url, administrator) {
     for (const equipment of [lamp, offline])
       await status(204, await send('DELETE', '/api/equipment/' + equipment));
     // 頁面取消使用時專屬按鍵一併刪除
-    await client.query('DELETE FROM site_subsystem_pages WHERE page_id = $1', [pageA.pageId]);
+    await client.query('DELETE FROM scada_site_subsystem_pages WHERE page_id = $1', [pageA.pageId]);
     assert.equal(await listed('meeting'), undefined);
     assert.ok(await listed('toggle'));
     console.log('PASS: virtual-buttons / deleting keeps equipment; page buttons go with their page');

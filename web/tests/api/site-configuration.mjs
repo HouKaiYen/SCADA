@@ -409,7 +409,7 @@ export async function verifySiteConfiguration(url, administrator, client) {
     '剛上傳的圖不被清除',
   );
   await client.query(
-    "UPDATE site_plans SET created_at = now() - interval '2 days'",
+    "UPDATE scada_site_plans SET created_at = now() - interval '2 days'",
   );
   assert.equal(
     (

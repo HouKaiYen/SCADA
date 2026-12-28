@@ -342,8 +342,8 @@ export async function verifyEquipmentPointControl(client, url, administrator) {
     assert.equal(slave.writes.length, count, '被拒絕的控制沒有送出任何寫入');
     // OpenSpec add-schedule-targets-and-control-history / 控制紀錄保存來源名稱與未執行原因
     const reasons =
-      await client.query(`SELECT "Actor" <> 'admin' AS viewer, "Reason" AS reason, "Value" AS value, "PointId" AS point
-      FROM scada_equipment_control_audit WHERE "Outcome" = 'rejected' ORDER BY "AcceptedAt"`);
+      await client.query(`SELECT actor <> 'admin' AS viewer, reason, value, point_id AS point
+      FROM scada_equipment_control_audit WHERE outcome = 'rejected' ORDER BY accepted_at`);
     assert.deepEqual(
       reasons.rows
         .filter((row) => Object.values(id).includes(row.point))
@@ -357,8 +357,8 @@ export async function verifyEquipmentPointControl(client, url, administrator) {
     );
 
     const manual = await client.query(
-      `SELECT DISTINCT "SourceName" AS name, "ScheduleId" AS schedule FROM scada_equipment_control_audit
-      WHERE "PointId" = ANY($1) AND "Actor" = 'admin'`,
+      `SELECT DISTINCT source_name AS name, schedule_id AS schedule FROM scada_equipment_control_audit
+      WHERE point_id = ANY($1) AND actor = 'admin'`,
       [Object.values(id)],
     );
     assert.deepEqual(manual.rows, [{ name: 'admin', schedule: null }]);
@@ -376,7 +376,7 @@ export async function verifyEquipmentPointControl(client, url, administrator) {
 
     // 稽核：每次控制（含被拒絕）都有紀錄
     const audit = await client.query(
-      'SELECT "Outcome" AS outcome, count(*)::int AS count FROM scada_equipment_control_audit WHERE "PointId" = ANY($1) GROUP BY "Outcome"',
+      'SELECT outcome, count(*)::int AS count FROM scada_equipment_control_audit WHERE point_id = ANY($1) GROUP BY outcome',
       [Object.values(id)],
     );
     const counts = Object.fromEntries(
@@ -514,9 +514,9 @@ export async function verifyEquipmentPointControl(client, url, administrator) {
       (
         await client.query(
           `
-      SELECT "Id" AS id, "PointId" AS point, "Outcome" AS outcome, "Feedback" AS feedback, "Reason" AS reason,
-        "SourceName" AS name, "ScheduleId" AS schedule, "OverriddenById" AS overridden FROM scada_equipment_control_audit
-      WHERE "Source" = 'Schedule' AND "PointId" = ANY($1)`,
+      SELECT id, point_id AS point, outcome, feedback, reason,
+        source_name AS name, schedule_id AS schedule, overridden_by_id AS overridden FROM scada_equipment_control_audit
+      WHERE source = 'Schedule' AND point_id = ANY($1)`,
           [Object.values(id)],
         )
       ).rows;
