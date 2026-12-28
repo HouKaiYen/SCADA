@@ -122,6 +122,37 @@ export async function verifyDeviceImport(client, url, administrator) {
     const moduleView = async () => (await read('/api/acquisition/connections'))
       .flatMap((item) => item.modules).find((item) => item.id === module.id);
     assert.equal((await moduleView()).templateName, '三迴路電表');
+    // ② 只建立模組與通訊位址，留到③再分配。
+    const only = {
+      connection: { id: module.connection_id },
+      module: { name: '通訊測試', unitId: 45, templateName: '通訊範例' },
+      addresses: [{ area: 'holdingRegister', offset: 0 }, { area: 'coil', offset: 1 }],
+    };
+    const base = await counts();
+    const proposed = await preview(only);
+    assert.deepEqual(proposed.problems, []);
+    assert.deepEqual(proposed.summary, { connections: 0, modules: 1, equipment: 0, points: 0 });
+    for (const invalid of [
+      { ...only, addresses: [] },
+      { ...only, addresses: [...only.addresses, { area: 'coil', offset: 65536 }] },
+      { ...only, addresses: [{ area: 'bad', offset: 1 }] },
+      { ...only, equipment: body.equipment },
+      { ...only, module: { id: module.id } },
+    ]) {
+      const rejected = await preview(invalid);
+      assert.ok(rejected.problems.length);
+      assert.notEqual((await apply(rejected.id)).status, 200);
+    }
+    assert.deepEqual(await counts(), base);
+    const done = await apply(proposed.id);
+    assert.equal(done.status, 200, await done.clone().text());
+    const onlyId = (await done.json()).moduleId;
+    const savedModule = (await read('/api/acquisition/connections')).flatMap(c => c.modules).find(m => m.id === onlyId);
+    assert.deepEqual([savedModule.templateName, savedModule.addressCount, savedModule.usedCount], ['通訊範例', 2, 0]);
+    assert.equal((await counts()).equipment, base.equipment);
+    assert.ok((await send('DELETE', '/api/acquisition/modules/' + onlyId)).ok);
+    console.log('PASS: 只建通訊模組與位址，錯誤時整批不建立');
+
     const renamed = await send('PUT', `/api/acquisition/modules/${module.id}`, { name: 'B1 電表', unitId: 1, registerBlock: 32 });
     assert.equal(renamed.status, 200, await renamed.clone().text());
     assert.deepEqual([(await moduleView()).name, (await moduleView()).templateName], ['B1 電表', '三迴路電表']);
@@ -178,7 +209,7 @@ export async function verifyDeviceImport(client, url, administrator) {
 
     const audit = await client.query(
       'SELECT summary FROM scada_audit_events WHERE operation = $1 AND status_code = 200', ['acquisition.device-import']);
-    assert.deepEqual(audit.rows, [{ summary: '匯入 3 台設備、6 個點位' }]);
+    assert.deepEqual(audit.rows.map(row => row.summary).sort(), ['匯入 3 台設備、6 個點位', '建立通訊模組與位址'].sort());
     console.log('PASS: device-import / applying is audited with the number of devices');
 
     const bacnetCounts = async () => ({

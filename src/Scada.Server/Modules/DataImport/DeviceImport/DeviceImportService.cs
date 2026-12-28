@@ -75,6 +75,19 @@ internal sealed class DeviceImportService(ScadaDbContext database, DeviceImportP
 
     private async Task ImportAsync(DeviceImportInput input, DeviceImportRun run, CancellationToken token)
     {
+        if (input.Addresses is { } addresses)
+        {
+            if (input.Bacnet is not null || input.Connection?.Id is null || input.Module is not { Id: null }
+                || input.Equipment is { Length: > 0 })
+            {
+                run.Add("addresses", "只建立位址時，須在既有連線新增通訊模組，且不可同時匯入設備");
+                return;
+            }
+
+            await protocols.Modbus.CreateWithAddressesAsync(input, addresses, run, token);
+            return;
+        }
+
         if (input.Equipment is not { Length: > 0 and <= MaxEquipment } items || items.Any(item => item is null))
         {
             run.Add("equipment", $"設備須為 1–{MaxEquipment} 台");

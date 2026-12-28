@@ -62,7 +62,9 @@ internal abstract class DeviceImportProtocol
 internal sealed class DeviceImportProtocols(ScadaDbContext database, ModbusConfigurationService modbus, ModbusAddressService addresses,
     BacnetConfigurationService bacnet, BacnetObjectService bacnetObjects)
 {
+    public ModbusImportProtocol Modbus => new(database, modbus, addresses);
+
     public DeviceImportProtocol For(bool isBacnet) => isBacnet
         ? new BacnetImportProtocol(database, bacnet, bacnetObjects)
-        : new ModbusImportProtocol(database, modbus, addresses);
+        : Modbus;
 }

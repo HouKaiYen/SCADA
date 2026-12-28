@@ -7853,6 +7853,15 @@
                 "$ref": "#/components/schemas/ImportBacnetDevice"
               }
             ]
+          },
+          "addresses": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ImportModuleAddress"
+            }
           }
         }
       },
@@ -9001,6 +9010,30 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ImportModuleAddress": {
+        "required": [
+          "area",
+          "offset"
+        ],
+        "type": "object",
+        "properties": {
+          "area": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "offset": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

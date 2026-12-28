@@ -20,6 +20,34 @@ internal sealed class ModbusImportProtocol(ScadaDbContext database, ModbusConfig
         return connectionId is Guid link ? await ModuleAsync(link, input, run, token) : null;
     }
 
+    public async Task CreateWithAddressesAsync(DeviceImportInput input, ImportModuleAddress[] rows,
+        DeviceImportRun run, CancellationToken token)
+    {
+        if (rows.Length == 0)
+        {
+            run.Add("addresses", "至少需要一個通訊位址");
+            return;
+        }
+
+        Dictionary<(string Area, int Offset), string> notes = [];
+        for (int i = 0; i < rows.Length; i++)
+        {
+            if (rows[i] is not { Area: string area, Offset: int offset }
+                || !Areas.Contains(area) || offset is < 0 or > 65535)
+            {
+                run.Add($"addresses[{i}]", $"第 {i + 1} 個通訊位址的區段或位移不正確");
+                continue;
+            }
+            notes.TryAdd((area, offset), "");
+        }
+
+        run.ModuleId = await DeviceAsync(input, run, token);
+        if (run.ModuleId is Guid id && run.Problems.Count == 0)
+        {
+            await AddInBatchesAsync(id, notes, result => run.Succeeded(result, "addresses", "通訊位址"), token);
+        }
+    }
+
     public override bool Accepts(ImportPoint point) =>
         Areas.Contains(point.Area) && point.Offset >= 0 && point.Offset + Words(point.Settings!.Decode!) <= 65536;
 

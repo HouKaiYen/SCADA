@@ -34,8 +34,9 @@ internal sealed class DeviceImportController(DeviceImportService imports) : Cont
         OperationResult result = await imports.ApplyAsync(id, token);
         if (result.Data is DeviceImportView view)
         {
-            HttpContext.Items[AuditedOperationAttribute.SummaryKey] =
-                $"匯入 {view.Summary.Equipment} 台設備、{view.Summary.Points} 個點位";
+            HttpContext.Items[AuditedOperationAttribute.SummaryKey] = view.Summary.Equipment == 0
+                ? "建立通訊模組與位址"
+                : $"匯入 {view.Summary.Equipment} 台設備、{view.Summary.Points} 個點位";
         }
 
         return await Task.FromResult(result).ToHttpAsync();

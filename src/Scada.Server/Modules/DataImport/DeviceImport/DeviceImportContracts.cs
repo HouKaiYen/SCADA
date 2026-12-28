@@ -5,7 +5,11 @@ namespace Scada.Server.Modules.DataImport.DeviceImport;
 /// <summary>依設備設定檔展開後的匯入內容；設定檔本身不送到伺服器。</summary>
 /// <remarks>有 Bacnet 時為 BACnet/IP 型號，不使用連線、模組與區塊大小。</remarks>
 internal sealed record DeviceImportInput(ImportConnection? Connection, ImportModule? Module, int? RegisterBlock,
-    int? CoilBlock, ImportEquipment[]? Equipment, ImportBacnetDevice? Bacnet = null);
+    int? CoilBlock, ImportEquipment[]? Equipment, ImportBacnetDevice? Bacnet = null,
+    ImportModuleAddress[]? Addresses = null);
+
+/// <summary>只建立通訊模組時使用的位址，尚未分配給設備。</summary>
+internal sealed record ImportModuleAddress(string? Area, int? Offset);
 
 /// <summary>既有連線只填 Id；新的 TCP 連線填 Host 與 Port。</summary>
 internal sealed record ImportConnection(Guid? Id, string? Host, int? Port);

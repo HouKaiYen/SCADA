@@ -6635,6 +6635,7 @@ export interface components {
       coilBlock: null | number | string;
       equipment: null | components['schemas']['ImportEquipment'][];
       bacnet?: null | components['schemas']['ImportBacnetDevice'];
+      addresses?: null | components['schemas']['ImportModuleAddress'][];
     };
     DeviceTemplateInput: {
       /** Format: int32 */
@@ -6879,6 +6880,11 @@ export interface components {
       unitId: null | number | string;
       name: null | string;
       templateName?: null | string;
+    };
+    ImportModuleAddress: {
+      area: null | string;
+      /** Format: int32 */
+      offset: null | number | string;
     };
     ImportPoint: {
       area: null | string;
