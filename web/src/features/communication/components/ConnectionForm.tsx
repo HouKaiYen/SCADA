@@ -272,7 +272,7 @@ export function ConnectionForm({
       </details>
 
       <div className="connection-actions">
-        <PageSave dirty />
+        <PageSave dirty beside />
         <button type="button" onClick={onCancel}>
           取消
         </button>

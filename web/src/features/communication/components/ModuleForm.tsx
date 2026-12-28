@@ -93,7 +93,7 @@ export function ModuleForm({
               )}
             </label>
           ))}
-          <PageSave dirty />
+          <PageSave dirty beside />
           <button type="button" onClick={onCancel}>
             取消
           </button>

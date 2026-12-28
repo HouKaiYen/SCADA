@@ -29,6 +29,8 @@ type PageSaveProps = {
   label?: string;
   /** 省略時送出所在的表單 */
   onSave?: () => unknown;
+  /** 清單中的小表單：欄位旁也顯示一顆送出表單的「儲存」 */
+  beside?: boolean;
   /** 放棄這一區的變更 */
   onRevert?: () => void;
   /** 儲存以外的主要動作，例如發布 */
@@ -115,7 +117,7 @@ export function PageSave(props: PageSaveProps) {
   const store = useContext(StoreContext);
   const locked = useContext(LockContext);
   const id = useId();
-  const { onSave } = props;
+  const { onSave, beside } = props;
   const entry: Entry = {
     ...props,
     locked,
@@ -131,15 +133,20 @@ export function PageSave(props: PageSaveProps) {
   return (
     <>
       {/* 留在表單內，按 Enter 仍可送出 */}
-      {!onSave && (
-        <button
-          id={id}
-          className="page-save__submit"
-          tabIndex={-1}
-          aria-hidden="true"
-          disabled={!canSave(entry)}
-        />
-      )}
+      {!onSave &&
+        (beside && store ? (
+          <button id={id} className="primary" disabled={!canSave(entry)}>
+            儲存
+          </button>
+        ) : (
+          <button
+            id={id}
+            className="page-save__submit"
+            tabIndex={-1}
+            aria-hidden="true"
+            disabled={!canSave(entry)}
+          />
+        ))}
       {!store && <SaveControls entries={[entry]} />}
     </>
   );

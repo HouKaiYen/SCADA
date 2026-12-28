@@ -78,7 +78,7 @@ export function BacnetDeviceForm({
         為立即再讀。設備來不及回應時調大。
       </p>
       <div className="connection-actions">
-        <PageSave dirty />
+        <PageSave dirty beside />
         <button type="button" onClick={onCancel}>
           取消
         </button>

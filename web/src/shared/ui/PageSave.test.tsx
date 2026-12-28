@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -208,4 +209,22 @@ it('離開頁面後頁首的儲存鈕消失', () => {
   );
   rerender(<Page>其他頁面</Page>);
   expect(screen.queryByRole('button')).toBeNull();
+});
+
+it('小表單可在欄位旁再放一顆儲存，與頁首的作用相同', async () => {
+  const submit = vi.fn((event: React.FormEvent) => event.preventDefault());
+  render(
+    <Page>
+      <form onSubmit={submit}>
+        <PageSave dirty beside />
+      </form>
+    </Page>,
+  );
+  const header = within(screen.getByRole('banner'));
+  const content = within(screen.getByRole('main'));
+
+  await click(content.getByRole('button', { name: '儲存' }));
+  expect(submit).toHaveBeenCalledTimes(1);
+  await click(header.getByRole('button', { name: '儲存' }));
+  expect(submit).toHaveBeenCalledTimes(2);
 });
