@@ -21,6 +21,21 @@ export const moduleBlocks = [
 export const unitRange = (transport: 'tcp' | 'rtu') =>
   transport === 'tcp' ? { min: 0, max: 255 } : { min: 1, max: 247 };
 
+/** 從剛儲存的站號往後找，超出範圍就從第一站找空號。 */
+export function nextUnitId(
+  modules: readonly CommunicationModule[],
+  transport: 'tcp' | 'rtu',
+  last: number,
+) {
+  const { min, max } = unitRange(transport);
+  const used = new Set(modules.map((m) => m.unitId));
+  for (let step = 1; step <= max - min; step++) {
+    const id = min + ((last - min + step) % (max - min + 1));
+    if (!used.has(id)) return String(id);
+  }
+  return '';
+}
+
 /** 表單初值；新增時 Unit ID 接在同一連線現有模組之後。 */
 export function moduleDraft(
   module: CommunicationModule | undefined,

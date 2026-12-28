@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   ModuleFields,
   ModuleFormRow,
-  moduleDraft,
+  useModuleDraft,
   moduleValues,
   validateModule,
   type ModbusConnection,
@@ -22,7 +22,7 @@ import {
   importModuleAddresses,
 } from '../api/device-import-source';
 import { useTemplateLibrary } from '../hooks/use-template-library';
-import { builtInTemplates } from '../model/built-in-templates';
+import { ModulePreview } from './ModulePreview';
 import { defaultEquipmentName } from '../model/device-import-plan';
 import {
   parseLoops,
@@ -54,8 +54,10 @@ export function NewModuleForm({
   const { transport } = connection;
   const site = siteInfo();
   const library = useTemplateLibrary();
-  const [draft, setDraft] = useState(() =>
-    moduleDraft(undefined, modules, transport),
+  const { draft, setDraft, nameRef, advance } = useModuleDraft(
+    undefined,
+    modules,
+    transport,
   );
   // 使用者自己填過名稱後，換設定檔不再覆蓋
   const [named, setNamed] = useState(false);
@@ -99,12 +101,36 @@ export function NewModuleForm({
     }
   }
 
-  function submitModule() {
-    const next = validateModule(draft, modules, transport);
-    setErrors(next);
-    if (Object.keys(next).length === 0) onSubmit(moduleValues(draft));
+  function continueAdding() {
+    advance();
+    setNamed(false);
+    if (withEquipment) setEquipmentName('');
   }
-  async function submitAddresses(chosen: DeviceTemplate) {
+  async function submit(again: boolean) {
+    if (saving) return;
+    try {
+      if (!template) {
+        const next = validateModule(draft, modules, transport);
+        setErrors(next);
+        if (Object.keys(next).length) return;
+        setSaving(true);
+        if (!(await onSubmit(moduleValues(draft), again))) return;
+      } else {
+        const created = withEquipment
+          ? await createEquipment(template)
+          : await createAddresses(template);
+        if (!created) return;
+        await onImported(created.message);
+        if (!again) onCreated(created.id, created.note);
+      }
+      if (again) continueAdding();
+    } catch (error) {
+      setProblems(allMessages(error).map(({ message }) => message));
+    } finally {
+      setSaving(false);
+    }
+  }
+  async function createAddresses(chosen: DeviceTemplate) {
     const issues = Object.values(validateModule(draft, modules, transport));
     if (!addresses?.length)
       issues.push('迴路須為 1–' + chosen.loops + ' 的編號');
@@ -112,27 +138,20 @@ export function NewModuleForm({
     if (issues.length || !addresses?.length) return;
     const { unitId, name, registerBlock, coilBlock } = moduleValues(draft);
     setSaving(true);
-    try {
-      const result = await importModuleAddresses({
-        connection: { id: connection.id },
-        module: { name, unitId, templateName: chosen.name },
-        registerBlock,
-        coilBlock,
-        addresses,
-      });
-      await onImported(
-        '已新增「' + name + '」和 ' + addresses.length + ' 個通訊位址。',
-      );
-      onCreated(
-        result.moduleId,
-        '已建立 ' + addresses.length + ' 個通訊位址，可到③分配給設備。',
-      );
-    } catch (error) {
-      setProblems(allMessages(error).map(({ message }) => message));
-      setSaving(false);
-    }
+    const { moduleId } = await importModuleAddresses({
+      connection: { id: connection.id },
+      module: { name, unitId, templateName: chosen.name },
+      registerBlock,
+      coilBlock,
+      addresses,
+    });
+    return {
+      id: moduleId,
+      message: `已新增「${name}」和 ${addresses.length} 個通訊位址。`,
+      note: `已建立 ${addresses.length} 個通訊位址，可到③分配給設備。`,
+    };
   }
-  async function submitWithTemplate(chosen: DeviceTemplate) {
+  async function createEquipment(chosen: DeviceTemplate) {
     const { plan, problems: found } = planNewModule(
       { template: chosen, draft, loops, equipmentName, pageId },
       connection,
@@ -142,22 +161,14 @@ export function NewModuleForm({
       site,
     );
     setProblems(found);
-    if (!plan || found.length > 0) return;
+    if (!plan || found.length) return;
     setSaving(true);
-    try {
-      const result = await importDevices(plan, connections, data);
-      const name = draft.name.trim();
-      await onImported(
-        `已新增「${name}」，並建立 ${result.equipment} 台設備、${result.points} 個點位。`,
-      );
-      onCreated(
-        result.moduleId,
-        `已一起建立 ${result.equipment} 台設備：${plan.equipment.map((item) => item.name).join('、')}。可到「③ 設備與點位」調整名稱與警報。`,
-      );
-    } catch (error) {
-      setProblems(allMessages(error).map(({ message }) => message));
-      setSaving(false);
-    }
+    const result = await importDevices(plan, connections, data);
+    return {
+      id: result.moduleId,
+      message: `已新增「${draft.name.trim()}」，並建立 ${result.equipment} 台設備、${result.points} 個點位。`,
+      note: `已一起建立 ${result.equipment} 台設備：${plan.equipment.map((item) => item.name).join('、')}。可到「③ 設備與點位」調整名稱與警報。`,
+    };
   }
 
   const chosenLoops = template && parseLoops(loops, template.loops);
@@ -169,37 +180,17 @@ export function NewModuleForm({
   return (
     <ModuleFormRow
       saving={saving}
-      onSubmit={() => {
-        if (saving) return;
-        if (template && !withEquipment) void submitAddresses(template);
-        else if (template) void submitWithTemplate(template);
-        else submitModule();
-      }}
+      adding
+      onSubmit={(again) => void submit(again)}
       onCancel={onCancel}
       notes={
         <>
-          {template ? (
-            <p className="hint">
-              {addresses && chosenLoops ? (
-                <>
-                  建立 1 個模組、{addresses.length} 個通訊位址
-                  {withEquipment
-                    ? '、' +
-                      chosenLoops.length +
-                      ' 台設備、' +
-                      chosenLoops.length * template.points.length +
-                      ' 個點位。'
-                    : '。設備與點位留到③再分配。'}
-                </>
-              ) : (
-                '請檢查迴路範圍。'
-              )}
-              {builtInTemplates.some(({ id }) => id === template.id) &&
-                '內建設定檔請先核對設備手冊的位址；不同時到設定檔編輯器複製一份修改。'}
-            </p>
-          ) : (
-            <p className="hint">儲存後會直接展開，讓你建立通訊位址。</p>
-          )}
+          <ModulePreview
+            template={template}
+            addresses={addresses}
+            chosenLoops={chosenLoops}
+            withEquipment={withEquipment}
+          />
           {problems.length > 0 && (
             <ul className="import-problems" role="alert">
               {problems.map((problem) => (
@@ -226,6 +217,7 @@ export function NewModuleForm({
       />
       <span className="break" />
       <ModuleFields
+        nameRef={nameRef}
         draft={draft}
         errors={errors}
         transport={transport}

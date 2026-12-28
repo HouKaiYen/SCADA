@@ -37,7 +37,7 @@ export function ConnectionTable({
   editingId?: string;
   io: CommunicationData;
   usage: AddressUsage;
-  onIoChange: (next: CommunicationData, message: string) => void;
+  onIoChange: (next: CommunicationData, message: string) => Promise<boolean>;
   onReject: (message: string) => void;
   connections: readonly ModbusConnection[];
   columns: readonly string[];

@@ -1,7 +1,7 @@
+import { useModuleDraft } from './use-module-draft';
 import { useState } from 'react';
 import type { CommunicationModule } from '../model/address';
 import {
-  moduleDraft,
   moduleValues,
   validateModule,
   type ModuleErrors,
@@ -22,24 +22,40 @@ export function ModuleForm({
   /** 同一連線的模組，檢查 Unit ID 是否重複 */
   modules: readonly CommunicationModule[];
   transport: 'tcp' | 'rtu';
-  onSubmit: (values: ModuleValues) => void;
+  onSubmit: (values: ModuleValues, again: boolean) => Promise<boolean>;
   onCancel: () => void;
 }) {
-  const [draft, setDraft] = useState(() =>
-    moduleDraft(module, modules, transport),
+  const { draft, setDraft, nameRef, advance } = useModuleDraft(
+    module,
+    modules,
+    transport,
   );
   const [errors, setErrors] = useState<ModuleErrors>({});
 
-  function submit() {
+  const [saving, setSaving] = useState(false);
+  async function submit(again: boolean) {
     const next = validateModule(draft, modules, transport, module);
     setErrors(next);
     if (Object.keys(next).length > 0) return;
-    onSubmit(moduleValues(draft));
+    setSaving(true);
+    try {
+      if ((await onSubmit(moduleValues(draft), again)) && again) {
+        advance();
+      }
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
-    <ModuleFormRow onSubmit={submit} onCancel={onCancel}>
+    <ModuleFormRow
+      saving={saving}
+      adding={!module}
+      onSubmit={(again) => void submit(again)}
+      onCancel={onCancel}
+    >
       <ModuleFields
+        nameRef={nameRef}
         draft={draft}
         errors={errors}
         transport={transport}

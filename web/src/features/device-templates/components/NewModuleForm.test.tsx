@@ -68,6 +68,13 @@ const own: OwnTemplate = {
 
 beforeEach(() => {
   applySubsystemSettings({ enabled: { energy: true }, order: [] });
+  vi.mocked(importModuleAddresses).mockReset().mockResolvedValue({
+    connections: 0,
+    modules: 1,
+    equipment: 0,
+    points: 0,
+    moduleId: 'm10',
+  });
   vi.mocked(loadOwnTemplates).mockReset().mockResolvedValue([]);
   vi.mocked(saveOwnTemplate)
     .mockReset()
@@ -89,8 +96,9 @@ function show() {
     onImported: vi.fn(),
     onCancel: vi.fn(),
   };
-  render(
-    <QueryClientProvider client={new QueryClient()}>
+  const client = new QueryClient();
+  const form = (next: number) => (
+    <QueryClientProvider client={client}>
       <table>
         <tbody>
           <NewModuleForm
@@ -102,7 +110,7 @@ function show() {
                 id: 'm1',
                 connectionId: 'c1',
                 name: 'IO-1',
-                unitId: 1,
+                unitId: next,
                 online: true,
               },
             ]}
@@ -110,9 +118,10 @@ function show() {
           />
         </tbody>
       </table>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
-  return calls;
+  const { rerender } = render(form(1));
+  return { ...calls, refresh: (id: number) => rerender(form(id)) };
 }
 const list = () =>
   screen.getByRole<HTMLSelectElement>('combobox', { name: '設備設定檔' });
@@ -178,6 +187,7 @@ it('不選設定檔時只建立模組', () => {
   save();
   expect(calls.onSubmit).toHaveBeenCalledWith(
     expect.objectContaining({ name: 'IO-2', unitId: 2 }),
+    false,
   );
   expect(importDevices).not.toHaveBeenCalled();
 });
@@ -243,13 +253,6 @@ it('在表單中匯入的設定檔存進系統並立即選用，重名時加上�
 
 it('預設只建模組和位址，不必啟用子系統或指定設備', async () => {
   applySubsystemSettings({ enabled: { energy: false }, order: [] });
-  vi.mocked(importModuleAddresses).mockResolvedValue({
-    connections: 0,
-    modules: 1,
-    equipment: 0,
-    points: 0,
-    moduleId: 'm10',
-  });
   const calls = show();
   choose('八迴路電表 PM-8');
   expect(screen.queryByLabelText(/^設備名稱/)).toBeNull();
@@ -273,4 +276,70 @@ it('預設只建模組和位址，不必啟用子系統或指定設備', async (
     offset: 113,
   });
   expect(importDevices).not.toHaveBeenCalled();
+});
+
+const enter = (extra = {}) =>
+  fireEvent.keyDown(field(/^Unit ID/), { key: 'Enter', ...extra });
+it('Enter 連續新增，儲存失敗保留輸入，成功才換下一站與聚焦', async () => {
+  const calls = show();
+  calls.onSubmit.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  fill(/^模組名稱/, 'TU5');
+  fill(/^Unit ID/, '5');
+  enter({ isComposing: true });
+  enter({ repeat: true });
+  expect(calls.onSubmit).not.toHaveBeenCalled();
+  enter();
+  enter();
+  await vi.waitFor(() => expect(calls.onSubmit).toHaveBeenCalledTimes(1));
+  expect(field(/^模組名稱/).value).toBe('TU5');
+  await vi.waitFor(() =>
+    expect(screen.getByRole('button', { name: '儲存' })).toBeTruthy(),
+  );
+  enter();
+  await vi.waitFor(() => expect(field(/^Unit ID/).value).toBe('6'));
+  expect(field(/^模組名稱/).value).toBe('');
+  expect(document.activeElement).toBe(field(/^模組名稱/));
+});
+it.each([false, true])(
+  'Enter 保留設定檔、迴路與建立方式，建立設備 %s',
+  async (all) => {
+    const calls = show();
+    choose('八迴路電表 PM-8');
+    if (all)
+      fireEvent.click(
+        screen.getByRole('button', { name: '同時建立設備與點位' }),
+      );
+    fill(/^迴路/, '1-2');
+    enter();
+    await vi.waitFor(() => expect(field(/^Unit ID/).value).toBe('3'));
+    expect(list().selectedOptions[0]!.textContent).toBe('八迴路電表 PM-8');
+    expect(field(/^迴路/).value).toBe('1-2');
+    expect(field(/^模組名稱/).value).toBe('');
+    if (all) expect(field(/^設備名稱/).value).toBe('');
+    else expect(screen.queryByLabelText(/^設備名稱/)).toBeNull();
+    expect(calls.onCreated).not.toHaveBeenCalled();
+    expect(calls.onImported).toHaveBeenCalledTimes(1);
+  },
+);
+
+it('等待儲存期間鎖住表單，成功後跳過重新讀取時已被占用的下一站', async () => {
+  const calls = show();
+  let finish!: (value: boolean) => void;
+  calls.onSubmit.mockReturnValue(
+    new Promise<boolean>((resolve) => {
+      finish = resolve;
+    }),
+  );
+  fill(/^模組名稱/, 'TU5');
+  fill(/^Unit ID/, '5');
+  enter();
+  expect(
+    field(/^模組名稱/)
+      .closest('form')!
+      .hasAttribute('inert'),
+  ).toBe(true);
+  calls.refresh(6);
+  finish(true);
+  await vi.waitFor(() => expect(field(/^Unit ID/).value).toBe('7'));
+  expect(document.activeElement).toBe(field(/^模組名稱/));
 });

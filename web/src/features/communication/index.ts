@@ -20,6 +20,7 @@ export { DiagnosticReadingsProvider } from './components/DiagnosticReadings';
 export { BacnetDevices } from './components/BacnetDevices';
 export { ConnectionForm } from './components/ConnectionForm';
 export { ModuleOptions } from './components/ModuleOptions';
+export { useModuleDraft } from './components/use-module-draft';
 export { ModuleFields } from './components/ModuleFields';
 export { ModuleFormRow } from './components/ModuleFormRow';
 export { ModuleSection, type NewModuleProps } from './components/ModuleSection';

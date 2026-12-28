@@ -15,7 +15,7 @@ export type NewModuleProps = {
   /** 同一連線的模組，檢查 Unit ID 是否重複 */
   readonly modules: readonly CommunicationModule[];
   /** 只建立模組 */
-  readonly onSubmit: (values: ModuleValues) => void;
+  readonly onSubmit: (values: ModuleValues, again: boolean) => Promise<boolean>;
   /** 已由頁面建立完成：展開該模組，並在上方顯示說明 */
   readonly onCreated: (moduleId: string, note: string) => void;
   readonly onCancel: () => void;
@@ -39,7 +39,10 @@ export function ModuleSection({
   data: CommunicationData;
   /** 位址被點位使用的情形，由頁面提供 */
   usage: AddressUsage;
-  onChange: (next: CommunicationData, message: string) => void;
+  onChange: (
+    next: CommunicationData,
+    message: string,
+  ) => Promise<boolean> | void;
   /** 操作被拒，資料不變 */
   onReject: (message: string) => void;
   renderStatus: (status: LinkStatus) => ReactNode;
@@ -57,10 +60,10 @@ export function ModuleSection({
     (a, b) => a.unitId - b.unitId,
   );
 
-  function submit(values: ModuleValues) {
+  async function submit(values: ModuleValues, again: boolean) {
     if (editing === 'new') {
       const id = crypto.randomUUID();
-      onChange(
+      const saved = await onChange(
         {
           ...data,
           modules: [
@@ -68,8 +71,15 @@ export function ModuleSection({
             { id, connectionId, online: true, ...values },
           ],
         },
-        `已新增「${values.name}」，請接著建立它的通訊位址。`,
+        again
+          ? `已新增「${values.name}」，請輸入下一個模組。`
+          : `已新增「${values.name}」，請接著建立它的通訊位址。`,
       );
+      if (saved === false) return false;
+      if (again) {
+        setOpen(undefined);
+        return true;
+      }
       setOpen(id);
     } else {
       onChange(
@@ -83,6 +93,7 @@ export function ModuleSection({
       );
     }
     setEditing(undefined);
+    return true;
   }
 
   async function remove(module: CommunicationModule) {

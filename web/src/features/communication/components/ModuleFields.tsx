@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import {
   moduleBlocks,
   unitRange,
@@ -7,11 +8,13 @@ import {
 
 /** 通訊模組的欄位：名稱、Unit ID 與一次讀取的數量。 */
 export function ModuleFields({
+  nameRef,
   draft,
   errors,
   transport,
   onChange,
 }: {
+  nameRef?: Ref<HTMLInputElement>;
   draft: ModuleDraft;
   errors: ModuleErrors;
   transport: 'tcp' | 'rtu';
@@ -23,6 +26,7 @@ export function ModuleFields({
       <label>
         模組名稱
         <input
+          ref={nameRef}
           value={draft.name}
           placeholder="例如 IO 模組 IO-B1B"
           aria-invalid={errors.name ? true : undefined}

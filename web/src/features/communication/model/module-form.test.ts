@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { type CommunicationModule } from './address';
-import { moduleDraft, moduleValues, validateModule } from './module-form';
+import {
+  nextUnitId,
+  moduleDraft,
+  moduleValues,
+  validateModule,
+} from './module-form';
 
 const modules = [
   { id: 'm1', name: 'DI 模組', unitId: 1 },
@@ -41,4 +46,10 @@ describe('通訊模組表單', () => {
       coilBlock: 8,
     });
   });
+});
+
+it('連續新增跳過已用站號，抵達上限後從合法範圍開頭再找', () => {
+  expect(nextUnitId(modules, 'tcp', 0)).toBe('2');
+  expect(nextUnitId(modules, 'tcp', 255)).toBe('0');
+  expect(nextUnitId(modules, 'rtu', 247)).toBe('2');
 });
