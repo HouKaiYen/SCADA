@@ -142,3 +142,7 @@ export function loadConfigRecords(
 ): Promise<AuditPage> {
   return loadAudit({ ...filter, category: 'config' }, client);
 }
+
+/** 系統設定頁的最近操作：最近 10 筆主機、試用與授權操作。 */
+export const loadSystemOperations = (client: Client = api) =>
+  requestAudit({ ...auditQuery({ category: 'system' }), limit: 10 }, client);

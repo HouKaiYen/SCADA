@@ -251,7 +251,7 @@ export type AuditFilter = {
   readonly actor?: string;
   readonly operation?: string;
   /** 伺服器端分類：session 為登入類，config 為設定變更類 */
-  readonly category?: 'session' | 'config';
+  readonly category?: 'session' | 'config' | 'system';
 };
 
 /** GET /api/audit 的查詢參數；時間為 [from, to)，轉成 UTC。 */

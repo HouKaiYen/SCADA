@@ -1,0 +1,47 @@
+.system-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  align-items: start;
+  gap: var(--space-12);
+  max-width: 1280px;
+}
+.system-settings__column {
+  display: grid;
+  gap: var(--space-12);
+  min-width: 0;
+}
+.system-settings .panel {
+  padding: var(--space-10) var(--space-14);
+}
+.system-settings h2 {
+  margin: 0 0 var(--space-6);
+  font-size: 1.05rem;
+}
+.system-settings h3 {
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: var(--font-size-850);
+}
+.system-settings p {
+  margin: var(--space-4) 0;
+}
+.system-settings__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-10);
+  margin: var(--space-4) 0;
+}
+.system-settings__grow {
+  flex: 1;
+}
+.system-settings__row code {
+  min-width: 16em;
+  overflow-wrap: anywhere;
+}
+.system-settings__row code + button {
+  min-height: 0;
+  padding: var(--space-2) var(--space-10);
+}
+.system-settings__error {
+  color: var(--color-red-669);
+}

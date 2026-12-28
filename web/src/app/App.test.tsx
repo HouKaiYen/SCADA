@@ -181,3 +181,12 @@ it('訪客沒有再次啟用試用', async () => {
   expect(await screen.findByRole('link', { name: '登入' })).toBeTruthy();
   expect(screen.queryByRole('button', renew)).toBeNull();
 });
+
+it('沒有工程權限的帳號開啟系統設定網址時被拒絕', async () => {
+  signedIn = true;
+  await open('/engineering/system');
+
+  expect(
+    await screen.findByRole('heading', { name: '無工程區權限' }),
+  ).toBeTruthy();
+});

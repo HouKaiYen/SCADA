@@ -54,6 +54,9 @@ const TariffRatesPage = lazyPage(
 const ConfigVersionsPage = lazyPage(
   async () => (await import('./pages/config-versions')).ConfigVersionsPage,
 );
+const SystemSettings = lazyPage(
+  async () => (await import('./pages/system-settings')).SystemSettings,
+);
 const LicensePage = lazyPage(
   async () => (await import('./pages/license')).LicensePage,
 );
@@ -207,6 +210,7 @@ const pages: Record<
   },
   'engineering-setup': { title: '工程建置流程', element: <EngineeringSetup /> },
   license: { title: '軟體授權', element: <LicensePage /> },
+  'system-settings': { title: '系統設定', element: <SystemSettings /> },
   'config-versions': {
     title: '設定存檔與還原',
     element: <ConfigVersionsPage />,
