@@ -31,6 +31,7 @@
 | `PUT /api/startup-setting` | 工程人員送 `{startsAtBoot}` 開關開機自動啟動，成功為 204；不是安裝版時 409 |
 | `POST /api/server-restarts` | 工程人員重新啟動 SCADA，成功為 202，回覆後服務正常關閉並以非零代碼結束，由服務恢復設定啟動；不是安裝版時 409 |
 | `GET /api/audit?limit=50` | 管理員唯讀查詢，`limit` 為 1–200 |
+| `GET /api/audit?category=system&limit=10` | 系統設定頁的最近操作：只含成功的重新啟動、開機自動啟動變更、再次啟用試用、授權匯入，以及服務啟動（`server.start`）、主機停止（`server.stop`，操作者為「主機」）與異常結束（`server.abnormal-end`） |
 | `POST /api/exports` | 紀錄匯出稽核：`{content, format, rows}`，內容為固定代碼、格式 `xlsx`／`csv`／`json`、筆數 1–100,000，成功 `204`，寫入失敗 `503`（畫面不匯出）。需登入，訪客與登入到期後僅供查看不可用；`login-records`、`config-records` 限工程人員 |
 | `GET /api/reports/{period}/{date}` | 管理報表：`period` 為 `day`／`month`／`year`，`date` 為期間內任一天；選填 `include`（`usage`、`values`、`alarms`、`equipment`，可重複，未指定為全部）。數字與能源管理、曲線、警報歷史、可靠度分析相同，只含可查看的子系統；未來期間、未知類型或項目回 400。登入到期後可查看，訪客不可。電費與水費由前端以 `billing-usages` 試算 |
 

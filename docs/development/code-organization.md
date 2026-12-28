@@ -115,7 +115,7 @@ web/src/
 
   | 層 | 模組 |
   |---|---|
-  | 6 流程與彙整 | Sampling、DataImport、CommunicationStatus、Screens、Reports、ConfigVersions、HistoryRetention |
+  | 6 流程與彙整 | Sampling、DataImport、CommunicationStatus、Screens、Reports、ConfigVersions、HistoryRetention、SystemHost |
   | 5 業務功能 | Alarms、EquipmentControl、Energy、Graphics、Cameras、PointTrends、Reliability |
   | 4 案場與設備 | Site、Equipment |
   | 3 通訊 | Communication（共用）、Communication/Modbus、Communication/Bacnet（每個協定各為一個模組） |

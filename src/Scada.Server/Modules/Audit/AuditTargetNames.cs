@@ -27,6 +27,8 @@ internal sealed class AuditTargetNames(IEnumerable<IAuditTargetNameSource> sourc
         ["graphic-pages"] = "全部圖控頁面",
         ["graphic-settings"] = "圖控設定",
         ["offline-license"] = "離線授權",
+        ["server"] = "SCADA 伺服器",
+        ["startup-setting"] = "開機自動啟動",
         ["point-batch"] = "點位批次",
         ["point-bindings"] = "點位綁定",
         ["local-accounts"] = "本機帳號",

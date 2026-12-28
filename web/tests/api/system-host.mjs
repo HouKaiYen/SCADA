@@ -38,6 +38,14 @@ async function verifySystemHost({ url, administrator, client }) {
   assert.match((await restart.json()).detail, /安裝版/);
   assert.equal((await api('/api/health')).status, 200);
   console.log('PASS: system-settings / 非安裝版不可重新啟動');
+
+  // 測試伺服器以強制結束重啟，先前的啟動沒有停止紀錄
+  const recent = await (await api('/api/audit?category=system&limit=200')).json();
+  for (const operation of ['server.start', 'server.abnormal-end']) {
+    assert.ok(recent.some(entry => entry.operation === operation && entry.actor === 'system'), operation);
+  }
+  assert.ok(recent.every(entry => entry.outcome.startsWith('2')), '只列出成功的操作');
+  console.log('PASS: system-settings / 最近操作');
 }
 
 export const scenario = {
