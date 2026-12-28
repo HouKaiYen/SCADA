@@ -55,31 +55,7 @@ internal sealed class RemovalFixture : IAsyncDisposable
     {
         TemporaryDatabase temporary = await TemporaryDatabase.CreateAsync();
         RecordingUpdates updates = new();
-        ServiceCollection services = new();
-        temporary.AddTo(services);
-        services.AddSingleton<IRealtimeUpdates>(updates);
-        services.AddSingleton(TimeProvider.System);
-        services.AddSite();
-        services.AddEquipment();
-        services.AddAlarms();
-        services.AddGraphics();
-        services.AddEnergy();
-        services.AddCameras();
-        services.AddConfigVersions();
-        services.AddLogging();
-        services.AddPoints();
-        services.AddCommunication();
-        services.AddModbus();
-        services.AddBacnet();
-        services.AddDataImport();
-        services.AddEditLocks();
-        services.AddMemoryCache();
-        services.AddSingleton<ScreenPointCache>();
-        // 使用資料夾代替隨身碟；背景工作不會啟動
-        IConfiguration configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection([new("Licensing:TestDrives", Path.GetTempPath())]).Build();
-        services.AddSingleton(configuration);
-        services.AddLicensing(configuration);
+        ServiceCollection services = ModuleServices.Create(temporary, updates);
         RemovalFixture fixture = new(temporary, services.BuildServiceProvider()) { Updates = updates };
         await fixture.SeedAsync();
         return fixture;

@@ -270,7 +270,7 @@ namespace Scada.Server.Database.Migrations
                         FROM pg_constraint AS entry
                         JOIN pg_class AS relation ON relation.oid = entry.conrelid
                         JOIN pg_attribute AS attribute ON attribute.attrelid = relation.oid AND attribute.attnum = entry.conkey[1]
-                        WHERE entry.contype = 'n' AND relation.relnamespace = current_schema()::regnamespace
+                        WHERE entry.contype = 'n' AND relation.relnamespace = quote_ident(current_schema())::regnamespace
                             AND (relation.relname = ANY (ARRAY[{Literals(tables)}])
                                 OR relation.relname || '.' || attribute.attname = ANY (ARRAY[{Literals(columns)}]))
                     LOOP

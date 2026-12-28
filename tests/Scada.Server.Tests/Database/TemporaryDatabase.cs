@@ -20,11 +20,17 @@ internal sealed partial class TemporaryDatabase : IAsyncDisposable
     private readonly string connection;
     private readonly TableRecorder recorder = new();
 
-    private TemporaryDatabase(string admin, string name)
+    private TemporaryDatabase(string admin, string name, string? schema)
     {
         this.admin = admin;
         this.name = name;
-        connection = new NpgsqlConnectionStringBuilder(admin) { Database = name }.ConnectionString;
+        NpgsqlConnectionStringBuilder builder = new(admin) { Database = name };
+        if (schema is not null)
+        {
+            builder.SearchPath = $"\"{schema}\"";
+        }
+
+        connection = builder.ConnectionString;
     }
 
     /// <summary>由 <see cref="AddTo"/> 註冊的資料庫連線讀寫過的資料表。</summary>
@@ -40,15 +46,21 @@ internal sealed partial class TemporaryDatabase : IAsyncDisposable
         set => recorder.Unavailable = value;
     }
 
-    public static async Task<TemporaryDatabase> CreateAsync(string? targetMigration = null)
+    public static async Task<TemporaryDatabase> CreateAsync(string? targetMigration = null, string? schema = null)
     {
         string? connection = Environment.GetEnvironmentVariable("SCADA_SITE_TEST_CONNECTION");
         Assert.False(connection is null && Environment.GetEnvironmentVariable("CI") == "true",
             "CI 未設定 SCADA_SITE_TEST_CONNECTION，PostgreSQL 情境不得略過。");
         Skip.If(connection is null, "未設定 SCADA_SITE_TEST_CONNECTION，略過 PostgreSQL 情境。");
-        TemporaryDatabase created = new(connection, $"scada_migration_{Guid.NewGuid():N}");
+        TemporaryDatabase created = new(connection, $"scada_migration_{Guid.NewGuid():N}", schema);
         await created.ExecuteAdminAsync($"CREATE DATABASE {created.name}");
         await using ScadaDbContext database = created.Open();
+        if (schema is not null)
+        {
+            string create = $"CREATE SCHEMA \"{schema}\"";
+            await database.Database.ExecuteSqlRawAsync(create);
+        }
+
         await database.Database.MigrateAsync(targetMigration);
         return created;
     }

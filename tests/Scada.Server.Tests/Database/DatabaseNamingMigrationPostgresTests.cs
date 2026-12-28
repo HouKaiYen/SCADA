@@ -16,7 +16,7 @@ namespace Scada.Server.Tests.Database;
 /// </summary>
 public sealed class DatabaseNamingMigrationPostgresTests
 {
-    private const string BeforeMigration = "20261227092127_ConnectionRetryAndRequestPause";
+    internal const string BeforeMigration = "20261227092127_ConnectionRetryAndRequestPause";
     private const string VersionId = "90000000-0000-0000-0000-000000000001";
 
     private static readonly (string Original, string Renamed)[] RenamedTables =
@@ -59,6 +59,28 @@ public sealed class DatabaseNamingMigrationPostgresTests
         INSERT INTO scada_equipment_control_audit ("Id", "PointId", "Actor", "Source", "Value", "AcceptedAt", "Outcome")
         VALUES ('80000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000001', 'admin', 'manual', 1,
             '2026-12-01Z', 'success');
+        INSERT INTO scada_equipment (id, name, subsystem_id, page_id, icon, revision)
+        VALUES ('a0000000-0000-0000-0000-000000000001', '冰水主機', 'hvac', '20000000-0000-0000-0000-000000000001', 'fan', 2);
+        INSERT INTO scada_equipment_points (point_id, equipment_id, display_order, off_text, on_text, unit)
+        VALUES ('40000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 0, '正常', '跳脫', '');
+        INSERT INTO scada_point_alarms (point_id, enabled, condition, text, level)
+        VALUES ('40000000-0000-0000-0000-000000000001', true, 'on', '跳脫警報', 1);
+        INSERT INTO scada_cameras (id, page_id, number, name, x, y, bearing, field_of_view, revision, url, username,
+            protected_password)
+        VALUES ('b0000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 1, '大門', 10, 20, 90, 60, 1,
+            'rtsp://camera/1', 'viewer', '__CAMERA__');
+        INSERT INTO scada_elevator_cameras (equipment_id, revision, url, username, protected_password)
+        VALUES ('a0000000-0000-0000-0000-000000000001', 1, 'rtsp://camera/2', 'viewer', '__ELEVATOR__');
+        INSERT INTO scada_graphic_pages (subsystem_id, page_id, version, layout)
+        VALUES ('hvac', '20000000-0000-0000-0000-000000000001', 3, '{"lights":[]}');
+        INSERT INTO scada_graphic_equipment_markers (subsystem_id, page_id, equipment_id, x, y)
+        VALUES ('hvac', '20000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 30, 40);
+        INSERT INTO scada_control_groups (id, revision, name) VALUES ('c0000000-0000-0000-0000-000000000001', 1, '全部開啟');
+        INSERT INTO scada_control_group_members (group_id, position, point_id, value, equipment_name, point_name)
+        VALUES ('c0000000-0000-0000-0000-000000000001', 0, '40000000-0000-0000-0000-000000000001', 1, '冰水主機', '跳脫');
+        INSERT INTO scada_virtual_buttons (id, revision, name, kind, subsystem_id, scope, page_id)
+        VALUES ('d0000000-0000-0000-0000-000000000001', 1, '一鍵啟動', 'button', 'hvac', 'page',
+            '20000000-0000-0000-0000-000000000001');
         UPDATE alarm_reactions SET popup = NOT popup;
         """;
 
@@ -85,6 +107,7 @@ public sealed class DatabaseNamingMigrationPostgresTests
         await AssertNotifiesAsync(database, "UPDATE scada_managed_schedules SET enabled = enabled");
         await AssertNotifiesAsync(database, "UPDATE scada_equipment_interlock_rules SET enabled = enabled");
         await AssertNotifiesAsync(database, "UPDATE scada_automation_settings SET paused = paused");
+        await AssertNotifiesAsync(database, "UPDATE scada_alarm_groups SET category = category");
 
         // 清掉上面寫入的變更記號，讓資料與升級前可比對
         await database.Database.ExecuteSqlRawAsync("DELETE FROM scada_settings_changes");
@@ -108,6 +131,11 @@ public sealed class DatabaseNamingMigrationPostgresTests
 
         await database.Database.ExecuteSqlRawAsync("""
             UPDATE scada_site_pages SET name = '改過';
+            UPDATE scada_equipment SET page_id = NULL, name = '改過';
+            DELETE FROM scada_virtual_buttons;
+            DELETE FROM scada_graphic_pages;
+            DELETE FROM scada_control_groups;
+            DELETE FROM scada_cameras;
             DELETE FROM scada_site_subsystem_pages;
             UPDATE scada_site_internal_networks SET description = '改過';
             UPDATE scada_alarm_reactions SET popup = NOT popup;
@@ -124,6 +152,7 @@ public sealed class DatabaseNamingMigrationPostgresTests
         {
             await snapshot.LockAsync(Guid.Parse(VersionId), default);
             await snapshot.ReplaceAsync(default);
+            await snapshot.RestorePasswordsAsync(Guid.Parse(VersionId), default);
             await transaction.CommitAsync();
         }
 
@@ -161,10 +190,23 @@ public sealed class DatabaseNamingMigrationPostgresTests
         Assert.Contains("\"scada_site_pages\"", contents!.Content, StringComparison.Ordinal);
     }
 
-    /// <summary>寫入舊結構的資料，並以改名前的匯出方式建立一個存檔；回傳存檔內容。</summary>
-    private static async Task<string> SeedVersionAsync(ScadaDbContext database)
+    [SkippableFact]
+    public async Task UpgradeWorksInASchemaWithUppercaseName()
     {
-        await database.Database.ExecuteSqlRawAsync(Seed.Replace("{", "{{").Replace("}", "}}"));
+        await using TemporaryDatabase temporary = await TemporaryDatabase.CreateAsync(BeforeMigration, "Scada Site");
+        await using ScadaDbContext database = temporary.Open();
+
+        await database.Database.MigrateAsync();
+
+        Assert.Empty(await database.Database.GetPendingMigrationsAsync());
+        Assert.Equal("Scada Site", await ScalarAsync(database,
+            "SELECT schemaname::text AS \"Value\" FROM pg_tables WHERE tablename = 'scada_site_pages'"));
+    }
+
+    /// <summary>寫入舊結構的資料，並以改名前的匯出方式建立一個存檔；回傳存檔內容。</summary>
+    internal static async Task<string> SeedVersionAsync(ScadaDbContext database, string camera = "camera", string elevator = "elevator")
+    {
+        await database.Database.ExecuteSqlRawAsync(Seed.Replace("__CAMERA__", camera).Replace("__ELEVATOR__", elevator).Replace("{", "{{").Replace("}", "}}"));
         Dictionary<string, string> originals = RenamedTables.ToDictionary(item => item.Renamed, item => item.Original);
         string entries = string.Join(" || ", ConfigTables.Included.Select(name => originals.GetValueOrDefault(name, name))
             .Select(name => $"jsonb_build_object('{name}', (SELECT coalesce(jsonb_agg(to_jsonb(entry_row) - 'protected_password'), '[]') "
@@ -173,6 +215,16 @@ public sealed class DatabaseNamingMigrationPostgresTests
             INSERT INTO scada_config_versions (id, name, kind, saved_by, saved_at, structure, content)
             SELECT '{VersionId}', '升級前', 'manual', 'admin', now(), 'before-rename', {entries}
             """.Replace("{", "{{").Replace("}", "}}"));
+        // 舊版存檔時另存以本機金鑰加密的攝影機密碼
+        await database.Database.ExecuteSqlRawAsync($"""
+            UPDATE scada_config_versions SET camera_passwords = (
+                SELECT jsonb_object_agg(key, protected_password) FROM (
+                    SELECT 'scada_cameras:' || id AS key, protected_password FROM scada_cameras
+                    UNION ALL
+                    SELECT 'scada_elevator_cameras:' || equipment_id, protected_password FROM scada_elevator_cameras
+                ) AS camera)
+            WHERE id = '{VersionId}'
+            """);
         await database.Database.ExecuteSqlRawAsync($"""
             INSERT INTO scada_config_version_plans (version_id, plan_id)
             VALUES ('{VersionId}', '10000000-0000-0000-0000-000000000001')
@@ -180,7 +232,7 @@ public sealed class DatabaseNamingMigrationPostgresTests
         return await ScalarAsync(database, $"SELECT content::text AS \"Value\" FROM scada_config_versions WHERE id = '{VersionId}'");
     }
 
-    private static Task<string> ScalarAsync(ScadaDbContext database, string sql) =>
+    internal static Task<string> ScalarAsync(ScadaDbContext database, string sql) =>
         database.Database.SqlQueryRaw<string>(sql.Replace("{", "{{").Replace("}", "}}")).SingleAsync();
 
     private static async Task<long[]> TablesAsync(ScadaDbContext database) => await database.Database.SqlQueryRaw<long>("""
@@ -282,14 +334,15 @@ public sealed class DatabaseNamingMigrationPostgresTests
             "SELECT count(*)::text AS \"Value\" FROM scada_settings_changes WHERE kind = 'settings'"));
     }
 
-    /// <summary>版本範圍內的全部設定；修訂號在退回版本時往上加，不比對。</summary>
-    private static async Task<string> SettingsAsync(ScadaDbContext database)
+    /// <summary>版本範圍內的全部設定；修訂號在退回版本時往上加，不比對。ignored 為另外不比對的欄位。</summary>
+    internal static async Task<string> SettingsAsync(ScadaDbContext database, string ignored = "revision")
     {
         StringBuilder settings = new();
         foreach (string table in ConfigTables.Included)
         {
             settings.Append(table).Append(':').AppendLine(await ScalarAsync(database,
-                $"SELECT coalesce(jsonb_agg(to_jsonb(entry_row) - 'revision' ORDER BY (to_jsonb(entry_row) - 'revision')::text), '[]')::text "
+                $"SELECT coalesce(jsonb_agg(to_jsonb(entry_row) - 'revision' - '{ignored}' "
+                + $"ORDER BY (to_jsonb(entry_row) - 'revision' - '{ignored}')::text), '[]')::text "
                 + $"AS \"Value\" FROM {table} AS entry_row"));
         }
 

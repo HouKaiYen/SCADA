@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -103,29 +102,6 @@ public sealed class ProjectFileFormatTests
 
     private static string Hash(byte[] content) => Convert.ToHexStringLower(SHA256.HashData(content));
 
-    private static MemoryStream Archive(int version, byte[] content, string contentHash, byte[]? cameraPasswords = null)
-    {
-        MemoryStream file = new();
-        using (ZipArchive archive = new(file, ZipArchiveMode.Create, leaveOpen: true))
-        {
-            Add(archive, "manifest.json", JsonSerializer.SerializeToUtf8Bytes(new ProjectFile.Manifest("scada-project", version,
-                "存檔", null, "admin", DateTime.UnixEpoch, "before", contentHash,
-                [new ProjectFile.Plan(Guid.Parse(PlanId), "一樓", Hash(Image))]), JsonSerializerOptions.Web));
-            Add(archive, "content.json", content);
-            Add(archive, $"plans/{PlanId}", Image);
-            if (cameraPasswords is not null)
-            {
-                Add(archive, "camera-passwords.json", cameraPasswords);
-            }
-        }
-
-        file.Position = 0;
-        return file;
-    }
-
-    private static void Add(ZipArchive archive, string name, byte[] content)
-    {
-        using Stream entry = archive.CreateEntry(name).Open();
-        entry.Write(content);
-    }
+    private static MemoryStream Archive(int version, byte[] content, string contentHash, byte[]? cameraPasswords = null) =>
+        ProjectArchive.Create(version, content, contentHash, [(Guid.Parse(PlanId), "一樓", Image)], cameraPasswords);
 }
