@@ -50,6 +50,6 @@ async function verifySystemHost({ url, administrator, client }) {
 
 export const scenario = {
   name: 'system-host',
-  order: 1100,
+  order: 1110,
   run: verifySystemHost,
 };
