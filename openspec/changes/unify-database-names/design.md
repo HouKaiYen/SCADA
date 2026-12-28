@@ -43,11 +43,19 @@
 | `scada_alarm_group_members` | `Id` → `id` |
 | `scada_meter_comparison_subjects` | `Id` → `id` |
 
+主鍵、索引與外鍵：Entity Framework 自動命名的項目全部明確指定名稱，沿用專案現有寫法，名稱不含 `scada_`：主鍵 `pk_<資料表>`、索引 `ix_<資料表>_<用途>`、唯一索引 `ux_<資料表>_<用途>`、外鍵 `fk_<資料表>_<對象>`，長度不超過 63 個字元，避免被截斷。共三類：
+
+- 主鍵 17 個：`roles`、`bacnet_devices`、`bacnet_points`、`point_decoding_sources`、`modbus_connections`、`modbus_devices`、`modbus_points`、`alarm_events`、`alarm_rules`、`alarm_sources`、`audit_events`、`equipment_control_audit`、`automation_settings`、`equipment_interlock_rules`、`equipment_schedule_runs`、`managed_schedules`、`reliability_bindings`。
+- 索引 15 個：`accounts`、`modbus_connections`、`modbus_devices`、`alarm_events`（4 個）、`alarm_rules`、`alarm_sources`、`audit_events`、`equipment_control_audit`（4 個）、`points`。
+- 外鍵 15 個：`accounts`、`role_equipment_exceptions`（2 個）、`role_equipment_exception_actions`、`role_subsystem_grants`、`role_switches`、`bacnet_devices`、`bacnet_points`、`point_decoding_sources`、`modbus_devices`（2 個）、`modbus_points`、`alarm_events`、`alarm_sources`（2 個）。
+
+已明確指定且為小寫的名稱（包含 `_pkey`、`_fkey`、`_check` 結尾者）不變。
+
 JSON 欄位（例如 `definition_json`）裡面的內容是程式資料，不轉換。
 
 ### 2. 以改名完成，不重建資料表
 
-遷移只使用改名操作，不複製資料，資料量大時也很快。主鍵、索引與檢查條件中由 EF 依欄位自動命名的，跟著改為模型要求的名稱；已明確命名的（`pk_`、`ix_`、`ck_`、`fk_`）維持不變。EF 若產生先刪後建的主鍵操作，改寫為 `ALTER … RENAME`，避免重建索引與影響外鍵。`Down` 反向還原名稱與存檔內容。
+遷移只使用改名操作，不複製資料，資料量大時也很快。主鍵、索引與外鍵依第 1 點改名。EF 若產生先刪後建的操作，改寫為 `ALTER … RENAME`，避免重建索引與重新檢查外鍵。`Down` 反向還原名稱與存檔內容。
 
 替代方案：以檢視表保留舊名稱。沒有已知的外部使用者，會留下兩套名稱，不採用。
 
@@ -67,7 +75,9 @@ JSON 欄位（例如 `definition_json`）裡面的內容是程式資料，不轉
 
 ### 5. 以模型檢查名稱
 
-單元測試從資料模型檢查全部資料表與欄位名稱，不需資料庫，一般測試與 CI 都會執行。
+單元測試從資料模型檢查全部資料表、欄位、主鍵、替代鍵、索引、外鍵與檢查條件的名稱，並確認都有明確指定、不是由 EF 產生，不需資料庫，一般測試與 CI 都會執行。遷移後另以 PostgreSQL 系統目錄檢查實際名稱，涵蓋模型以外的物件。
+
+`__EFMigrationsHistory` 是 EF 記錄更新進度的內部資料表，維持預設名稱：EF 啟動時先讀它判斷資料庫版本，改名會讓既有主機被誤認為空資料庫而更新失敗，欄位改名還需使用不受支援的內部 API。
 
 ### 6. 分工
 
@@ -75,6 +85,7 @@ JSON 欄位（例如 `definition_json`）裡面的內容是程式資料，不轉
 
 ## Risks / Trade-offs
 
+- [外鍵或索引被刪除後重建] → 測試比對遷移前後的物件識別碼（oid），確認是改名而非重建。
 - [SQL 字串中的舊名稱編譯時不會發現] → 完成後搜尋 `src`、`tests`、`web/tests`、`tools` 與 `docs`，並執行全部需要資料庫的測試。
 - [舊階段的遷移測試被一併改名] → `*MigrationPostgresTests` 在遷移前準備資料的 SQL 須維持舊名稱，只有遷移到最新版之後的查詢使用新名稱。既有遷移檔一律不修改。
 - [存檔漏轉換，還原時設定不完整] → 測試以遷移前的資料庫建立存檔，遷移後修改設定再還原，逐表比對。
