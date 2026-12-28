@@ -33,12 +33,21 @@ async function verifyTrialRenewal({ client, url, signInAdministrator }) {
     await status(401, await renew(''));
     assert.equal((await run()).running, false, '訪客不可恢復監控');
 
-    const sampled = async () => (await send('GET', `/api/points/${point}/latest`)).status === 200;
-    assert.equal(await sampled(), false);
+    // 停止期間仍會留下一筆「停用、沒有數值」的紀錄，只有品質正常的數值才算恢復採集
+    const latest = async () => {
+      const response = await send('GET', `/api/points/${point}/latest`);
+      return response.status === 200 ? response.json() : null;
+    };
+    await until(latest, '停止期間點位要標示為停用');
+    const stopped = await latest();
+    assert.deepEqual([stopped.quality, stopped.value], ['disabled', null]);
     const renewed = await ok(await renew(viewer), 201);
     assert.equal(renewed.running, true);
     assert.ok(renewed.trialSeconds > 0, JSON.stringify(renewed));
-    await until(sampled, '再次啟用後要恢復採集');
+    await until(async () => {
+      const sample = await latest();
+      return sample?.quality === 'good' && sample.value === 1;
+    }, '再次啟用後要恢復採集');
     const refused = await ok(await renew(viewer), 409);
     assert.match(refused.detail, /試用/);
     const { rows: [audit] } = await client.query(
