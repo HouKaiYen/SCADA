@@ -65,6 +65,7 @@ internal sealed class AuditTargetNames(IEnumerable<IAuditTargetNameSource> sourc
         "control.group" or "control.group-settings" or "control.group-delete" => AuditTargetKind.ControlGroup,
         "config.version.create" or "config.version.delete" or "config.version.export" or "config.version.import"
             or "config.restore" => AuditTargetKind.ConfigVersion,
+        "device-template.save" or "device-template.delete" => AuditTargetKind.DeviceTemplate,
         _ => null
     };
 

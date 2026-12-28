@@ -32,7 +32,7 @@ https://{$SCADA_PROXY_PUBLIC_IP}:{$SCADA_PROXY_HTTPS_PORT:443} {
 		path /api/meters /api/meters/* /api/virtual-meters /api/virtual-meters/* /api/tariff-plans /api/tariff-plans/* /api/tariff-settings/*
 		path /api/meter-period-usages /api/meter-sampling-defaults /api/meter-usages
 		# 工程設定
-		path /api/equipment /api/equipment/* /api/acquisition/* /api/config/* /api/licensing/* /api/site/* /api/subsystem-graphics/*
+		path /api/equipment /api/equipment/* /api/acquisition/* /api/config/* /api/licensing/* /api/site/* /api/subsystem-graphics/* /api/device-templates /api/device-templates/*
 		path /api/history-retention /api/host-status /api/startup-setting /api/server-restarts
 		# 即時連線
 		path /hubs/realtime /hubs/realtime/negotiate

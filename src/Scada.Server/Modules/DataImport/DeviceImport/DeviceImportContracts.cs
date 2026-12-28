@@ -10,8 +10,8 @@ internal sealed record DeviceImportInput(ImportConnection? Connection, ImportMod
 /// <summary>既有連線只填 Id；新的 TCP 連線填 Host 與 Port。</summary>
 internal sealed record ImportConnection(Guid? Id, string? Host, int? Port);
 
-/// <summary>既有模組只填 Id；新模組填 UnitId 與名稱。</summary>
-internal sealed record ImportModule(Guid? Id, int? UnitId, string? Name);
+/// <summary>既有模組只填 Id；新模組填 UnitId、名稱與選用的設備設定檔型號。</summary>
+internal sealed record ImportModule(Guid? Id, int? UnitId, string? Name, string? TemplateName = null);
 
 /// <summary>既有 BACnet 設備只填 Id；新設備填 Host、Port 與名稱。</summary>
 internal sealed record ImportBacnetDevice(Guid? Id, string? Host, int? Port, string? Name);
@@ -30,4 +30,6 @@ internal sealed record DeviceImportProblem(string Path, string Message);
 /// <summary>匯入會建立（或已建立）的數量。</summary>
 internal sealed record DeviceImportSummary(int Connections, int Modules, int Equipment, int Points);
 
-internal sealed record DeviceImportView(Guid Id, string Status, DeviceImportProblem[] Problems, DeviceImportSummary Summary);
+/// <summary>ModuleId 為套用後設備所在的通訊模組或 BACnet 設備；預覽時為空。</summary>
+internal sealed record DeviceImportView(Guid Id, string Status, DeviceImportProblem[] Problems, DeviceImportSummary Summary,
+    Guid? ModuleId = null);

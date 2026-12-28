@@ -141,6 +141,11 @@ internal static partial class ModbusConfigurationRules
             failure.Add("coilBlock", $"線圈區塊大小須為 1–{ModbusDevice.MaxCoilBlock}");
         }
 
+        if (input.TemplateName?.Length > ModbusDevice.TemplateNameLength)
+        {
+            failure.Add("templateName", $"設備設定檔名稱不可超過 {ModbusDevice.TemplateNameLength} 字");
+        }
+
         return failure;
     }
 

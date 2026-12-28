@@ -6,6 +6,9 @@ namespace Scada.Server.Modules.DataImport.DeviceImport;
 internal sealed class DeviceImportRun(ScadaDbContext database)
 {
     public List<DeviceImportProblem> Problems { get; } = [];
+    /// <summary>設備所在的通訊模組或 BACnet 設備。</summary>
+    public Guid? ModuleId { get; set; }
+
     public int Connections { get; set; }
     public int Modules { get; set; }
     public int Equipment { get; set; }

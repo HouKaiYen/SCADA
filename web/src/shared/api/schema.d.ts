@@ -2770,6 +2770,109 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/device-templates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['DeviceTemplateView'][];
+            'application/json': components['schemas']['DeviceTemplateView'][];
+            'text/json': components['schemas']['DeviceTemplateView'][];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/device-templates/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['DeviceTemplateInput'];
+          'text/json': components['schemas']['DeviceTemplateInput'];
+          'application/*+json': components['schemas']['DeviceTemplateInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['DeviceTemplateView'];
+            'application/json': components['schemas']['DeviceTemplateView'];
+            'text/json': components['schemas']['DeviceTemplateView'];
+          };
+        };
+      };
+    };
+    post?: never;
+    delete: {
+      parameters: {
+        query?: {
+          revision?: number | string;
+        };
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/elevator-cameras': {
     parameters: {
       query?: never;
@@ -6533,6 +6636,68 @@ export interface components {
       equipment: null | components['schemas']['ImportEquipment'][];
       bacnet?: null | components['schemas']['ImportBacnetDevice'];
     };
+    DeviceTemplateInput: {
+      /** Format: int32 */
+      revision: number | string;
+      name: null | string;
+      protocol: null | string;
+      subsystemId: null | string;
+      meterKind: null | string;
+      /** Format: int32 */
+      loops: number | string;
+      /** Format: int32 */
+      loopStride: number | string;
+      /** Format: int32 */
+      registerBlock: number | string;
+      /** Format: int32 */
+      coilBlock: number | string;
+      points: null | components['schemas']['DeviceTemplatePointInput'][];
+    };
+    DeviceTemplatePointInput: {
+      name: null | string;
+      area: null | string;
+      /** Format: int32 */
+      address: number | string;
+      format: null | string;
+      lowWordFirst: null | boolean;
+      /** Format: int32 */
+      decimals: null | number | string;
+      unit: null | string;
+      meterItem: null | string;
+      writable: null | boolean;
+    };
+    DeviceTemplatePointView: {
+      name: string;
+      area: string;
+      /** Format: int32 */
+      address: number | string;
+      format: null | string;
+      lowWordFirst: boolean;
+      /** Format: int32 */
+      decimals: null | number | string;
+      unit: string;
+      meterItem: null | string;
+      writable: boolean;
+    };
+    DeviceTemplateView: {
+      /** Format: uuid */
+      id: string;
+      /** Format: int32 */
+      revision: number | string;
+      name: string;
+      protocol: string;
+      subsystemId: string;
+      meterKind: null | string;
+      /** Format: int32 */
+      loops: number | string;
+      /** Format: int32 */
+      loopStride: number | string;
+      /** Format: int32 */
+      registerBlock: number | string;
+      /** Format: int32 */
+      coilBlock: number | string;
+      points: components['schemas']['DeviceTemplatePointView'][];
+    };
     DimmerInput: {
       mode: null | string;
       /** Format: uuid */
@@ -6700,6 +6865,7 @@ export interface components {
       /** Format: int32 */
       unitId: null | number | string;
       name: null | string;
+      templateName?: null | string;
     };
     ImportPoint: {
       area: null | string;
@@ -6857,6 +7023,7 @@ export interface components {
       registerBlock?: null | number | string;
       /** Format: int32 */
       coilBlock?: null | number | string;
+      templateName?: null | string;
     };
     PagePlacement: {
       subsystemId: null | string;

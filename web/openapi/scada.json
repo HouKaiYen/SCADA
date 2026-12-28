@@ -2771,6 +2771,137 @@
         }
       }
     },
+    "/api/device-templates": {
+      "get": {
+        "tags": [
+          "DeviceTemplate"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceTemplateView"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceTemplateView"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceTemplateView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/device-templates/{id}": {
+      "put": {
+        "tags": [
+          "DeviceTemplate"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceTemplateInput"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceTemplateInput"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceTemplateInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTemplateView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTemplateView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTemplateView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "DeviceTemplate"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/elevator-cameras": {
       "get": {
         "tags": [
@@ -7725,6 +7856,314 @@
           }
         }
       },
+      "DeviceTemplateInput": {
+        "required": [
+          "revision",
+          "name",
+          "protocol",
+          "subsystemId",
+          "meterKind",
+          "loops",
+          "loopStride",
+          "registerBlock",
+          "coilBlock",
+          "points"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "protocol": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subsystemId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "meterKind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "loops": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "loopStride": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "registerBlock": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "coilBlock": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "points": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DeviceTemplatePointInput"
+            }
+          }
+        }
+      },
+      "DeviceTemplatePointInput": {
+        "required": [
+          "name",
+          "area",
+          "address",
+          "format",
+          "lowWordFirst",
+          "decimals",
+          "unit",
+          "meterItem",
+          "writable"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "area": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "address": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "format": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lowWordFirst": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "decimals": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "unit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "meterItem": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "writable": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "DeviceTemplatePointView": {
+        "required": [
+          "name",
+          "area",
+          "address",
+          "format",
+          "lowWordFirst",
+          "decimals",
+          "unit",
+          "meterItem",
+          "writable"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "address": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "format": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lowWordFirst": {
+            "type": "boolean"
+          },
+          "decimals": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "meterItem": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "writable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DeviceTemplateView": {
+        "required": [
+          "id",
+          "revision",
+          "name",
+          "protocol",
+          "subsystemId",
+          "meterKind",
+          "loops",
+          "loopStride",
+          "registerBlock",
+          "coilBlock",
+          "points"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "subsystemId": {
+            "type": "string"
+          },
+          "meterKind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "loops": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "loopStride": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "registerBlock": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "coilBlock": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceTemplatePointView"
+            }
+          }
+        }
+      },
       "DimmerInput": {
         "required": [
           "mode",
@@ -8498,6 +8937,12 @@
               "null",
               "string"
             ]
+          },
+          "templateName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -9266,6 +9711,12 @@
               "string"
             ],
             "format": "int32"
+          },
+          "templateName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -11069,6 +11520,9 @@
     },
     {
       "name": "DeviceImport"
+    },
+    {
+      "name": "DeviceTemplate"
     },
     {
       "name": "ElevatorCamera"

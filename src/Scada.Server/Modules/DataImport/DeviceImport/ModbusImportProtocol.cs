@@ -86,7 +86,7 @@ internal sealed class ModbusImportProtocol(ScadaDbContext database, ModbusConfig
         Guid id = Guid.NewGuid();
         OperationResult result = await configuration.CreateModuleAsync(connectionId,
             new ModbusModuleInput(input.Module?.Name, input.Module?.UnitId, id, input.RegisterBlock,
-                input.CoilBlock), token);
+                input.CoilBlock, input.Module?.TemplateName), token);
         if (!run.Succeeded(result, "module", "通訊模組"))
         {
             return null;

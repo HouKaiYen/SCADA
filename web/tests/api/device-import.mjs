@@ -80,7 +80,7 @@ export async function verifyDeviceImport(client, url, administrator) {
     });
     const body = {
       connection: { host: '127.0.0.1', port: slave.port },
-      module: { unitId: 1, name: '三迴路電表 #1' },
+      module: { unitId: 1, name: '三迴路電表 #1', templateName: '三迴路電表' },
       registerBlock: 32,
       coilBlock: null,
       equipment: [meter(1), meter(2), meter(3)],
@@ -104,7 +104,8 @@ export async function verifyDeviceImport(client, url, administrator) {
 
     const applied = await apply(planned.id);
     assert.equal(applied.status, 200, await applied.clone().text());
-    assert.deepEqual((await applied.json()).summary, planned.summary);
+    const appliedView = await applied.json();
+    assert.deepEqual(appliedView.summary, planned.summary);
     assert.equal((await apply(planned.id)).status, 409, '同一筆匯入不可套用兩次');
     const after = await counts();
     assert.equal(after.connections - before.connections, 1);
@@ -116,6 +117,14 @@ export async function verifyDeviceImport(client, url, administrator) {
       SELECT d.device_id AS id, d.connection_id, d.register_block, d.coil_block FROM scada_modbus_devices d
       JOIN scada_modbus_connections c ON c.id = d.connection_id WHERE c.host = '127.0.0.1' AND c.port = $1`, [slave.port]);
     assert.deepEqual([module.register_block, module.coil_block], [32, null]);
+    assert.equal(appliedView.moduleId, module.id, '回傳建立的模組，畫面才能直接展開');
+    // 模組記得選用的設定檔；編輯模組不會改掉
+    const moduleView = async () => (await read('/api/acquisition/connections'))
+      .flatMap((item) => item.modules).find((item) => item.id === module.id);
+    assert.equal((await moduleView()).templateName, '三迴路電表');
+    const renamed = await send('PUT', `/api/acquisition/modules/${module.id}`, { name: 'B1 電表', unitId: 1, registerBlock: 32 });
+    assert.equal(renamed.status, 200, await renamed.clone().text());
+    assert.deepEqual([(await moduleView()).name, (await moduleView()).templateName], ['B1 電表', '三迴路電表']);
     const meters = (await read('/api/meters')).filter((item) => item.moduleId === module.id);
     assert.deepEqual(meters.map((item) => item.name).sort(), ['B1 匯入電表-1', 'B1 匯入電表-2', 'B1 匯入電表-3']);
     created.push(...meters.map((item) => item.equipmentId));

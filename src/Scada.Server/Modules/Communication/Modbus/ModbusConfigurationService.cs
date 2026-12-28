@@ -121,7 +121,7 @@ internal sealed class ModbusConfigurationService(ScadaDbContext database, Modbus
         Device device = new(moduleId, ModuleCategory, input.Name!.Trim(), "modbus");
         database.Add(device);
         database.Add(new ModbusDevice(device.Id, connectionId, connection.Transport, input.UnitId.Value,
-            RegisterBlock: input.RegisterBlock, CoilBlock: input.CoilBlock));
+            RegisterBlock: input.RegisterBlock, CoilBlock: input.CoilBlock, TemplateName: input.TemplateName));
         if (await SaveUniqueAsync(null, token) is { } conflict)
         {
             return conflict;
@@ -209,22 +209,23 @@ internal sealed class ModbusConfigurationService(ScadaDbContext database, Modbus
         int RetryAfterSeconds, int RequestPauseMs, string Status,
         List<ModuleView> Modules);
 
-    private sealed record ModuleView(Guid Id, string Name, int UnitId, int? RegisterBlock, int? CoilBlock, int AddressCount,
-        int UsedCount, string Status);
+    private sealed record ModuleView(Guid Id, string Name, int UnitId, int? RegisterBlock, int? CoilBlock,
+        string? TemplateName, int AddressCount, int UsedCount, string Status);
 
     private async Task<Dictionary<Guid, ModuleView>> ModulesAsync(CancellationToken token)
     {
         var modules = await (
             from settings in database.Set<ModbusDevice>().AsNoTracking()
             join device in database.Set<Device>().AsNoTracking() on settings.DeviceId equals device.Id
-            select new { device.Id, device.Name, settings.UnitId, settings.RegisterBlock, settings.CoilBlock }).ToListAsync(token);
+            select new { device.Id, device.Name, settings.UnitId, settings.RegisterBlock, settings.CoilBlock, settings.TemplateName })
+            .ToListAsync(token);
         IReadOnlyDictionary<Guid, DeviceLink> links = await DeviceLink.ReadAsync(
             database, [.. modules.Select(module => module.Id)], token);
         return modules.ToDictionary(module => module.Id, module =>
         {
             DeviceLink link = links.GetValueOrDefault(module.Id, DeviceLink.None);
             return new ModuleView(module.Id, module.Name, module.UnitId, module.RegisterBlock, module.CoilBlock,
-                link.Total, link.Used, link.Status);
+                module.TemplateName, link.Total, link.Used, link.Status);
         });
     }
 

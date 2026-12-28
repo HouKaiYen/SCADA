@@ -19,7 +19,7 @@ internal sealed class DeviceImportService(ScadaDbContext database, DeviceImportP
     private const int MaxEquipment = 64;
     private const int MaxPoints = 500;
 
-    internal sealed record Outcome(DeviceImportProblem[] Problems, DeviceImportSummary Summary);
+    internal sealed record Outcome(DeviceImportProblem[] Problems, DeviceImportSummary Summary, Guid? ModuleId);
 
     public async Task<DeviceImportView> CreateAsync(DeviceImportInput input, CancellationToken token)
     {
@@ -43,7 +43,7 @@ internal sealed class DeviceImportService(ScadaDbContext database, DeviceImportP
                 return OperationResult.Rejected(failure);
             }
 
-            return OperationResult.Completed(new DeviceImportView(id, "applied", [], outcome.Summary));
+            return OperationResult.Completed(new DeviceImportView(id, "applied", [], outcome.Summary, outcome.ModuleId));
         });
 
     /// <param name="commit">false 為預覽：照樣執行全部步驟後回滾。</param>
@@ -70,7 +70,7 @@ internal sealed class DeviceImportService(ScadaDbContext database, DeviceImportP
 
         database.ChangeTracker.Clear();
         return new Outcome([.. run.Problems],
-            new DeviceImportSummary(run.Connections, run.Modules, run.Equipment, run.Points));
+            new DeviceImportSummary(run.Connections, run.Modules, run.Equipment, run.Points), run.ModuleId);
     }
 
     private async Task ImportAsync(DeviceImportInput input, DeviceImportRun run, CancellationToken token)
@@ -83,6 +83,7 @@ internal sealed class DeviceImportService(ScadaDbContext database, DeviceImportP
 
         DeviceImportProtocol protocol = protocols.For(input.Bacnet is not null);
         Guid? deviceId = await protocol.DeviceAsync(input, run, token);
+        run.ModuleId = deviceId;
         for (int index = 0; index < items.Length; index++)
         {
             await EquipmentAsync(items[index], $"equipment[{index}]", protocol, deviceId, run, token);

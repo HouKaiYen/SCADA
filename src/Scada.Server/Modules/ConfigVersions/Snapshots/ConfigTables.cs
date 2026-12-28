@@ -51,6 +51,8 @@ internal static class ConfigTables
         ["scada_device_categories"] = "系統內建清單",
         ["scada_config_versions"] = "版本本身",
         ["scada_config_version_plans"] = "版本本身",
+        ["scada_device_templates"] = "這套系統共用的設備設定檔，不是案場設定；還原存檔不應讓後來做好的設定檔消失",
+        ["scada_device_template_points"] = "同設備設定檔",
         ["scada_site_plans"] = "圖檔上傳後不會改變，版本只記錄用到哪幾張並保留圖檔",
         ["scada_audit_events"] = "稽核紀錄",
         ["scada_point_samples"] = "歷史讀值",

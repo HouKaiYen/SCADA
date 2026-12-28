@@ -1202,6 +1202,12 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("register_block")
                         .HasComment("批次讀取每次最多的暫存器數（1–125），空值使用預設 64");
 
+                    b.Property<string>("TemplateName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("template_name")
+                        .HasComment("建立模組時選用的設備設定檔型號名稱；未使用為空，設定檔之後改名或刪除不影響");
+
                     b.Property<string>("Transport")
                         .IsRequired()
                         .HasColumnType("text")
@@ -1355,6 +1361,157 @@ namespace Scada.Server.Database.Migrations
                     b.ToTable("scada_config_version_plans", null, t =>
                         {
                             t.HasComment("工程設定版本用到的平面圖，使圖檔保留到版本刪除");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.DataImport.DeviceTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("設定檔識別碼");
+
+                    b.Property<int>("CoilBlock")
+                        .HasColumnType("integer")
+                        .HasColumnName("coil_block")
+                        .HasComment("一次最多讀取的線圈與接點數（1–2000）");
+
+                    b.Property<int>("LoopStride")
+                        .HasColumnType("integer")
+                        .HasColumnName("loop_stride")
+                        .HasComment("相鄰迴路的位址間距（BACnet 為物件編號間距）");
+
+                    b.Property<int>("Loops")
+                        .HasColumnType("integer")
+                        .HasColumnName("loops")
+                        .HasComment("最多迴路數（1–64）");
+
+                    b.Property<string>("MeterKind")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("meter_kind")
+                        .HasComment("能源管理的表類型：electric 電表、water 水表；其他子系統為空");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name")
+                        .HasComment("型號名稱，不可重複");
+
+                    b.Property<string>("Protocol")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("protocol")
+                        .HasComment("協定：modbus 或 bacnet");
+
+                    b.Property<int>("RegisterBlock")
+                        .HasColumnType("integer")
+                        .HasColumnName("register_block")
+                        .HasComment("一次最多讀取的暫存器數（1–125）");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision")
+                        .HasComment("修訂號，儲存時比對以偵測多人同時修改");
+
+                    b.Property<string>("SubsystemId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subsystem_id")
+                        .HasComment("建立設備時所屬的子系統代碼；子系統不需已啟用");
+
+                    b.HasKey("Id")
+                        .HasName("pk_device_templates");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ux_device_templates_name");
+
+                    b.ToTable("scada_device_templates", null, t =>
+                        {
+                            t.HasComment("自製的設備設定檔：一種型號的迴路規則與讀取數量；內建的設定檔不在此表");
+
+                            t.HasCheckConstraint("ck_device_templates_meter_kind", "meter_kind IN ('electric', 'water')");
+
+                            t.HasCheckConstraint("ck_device_templates_protocol", "protocol IN ('modbus', 'bacnet')");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.DataImport.DeviceTemplatePoint", b =>
+                {
+                    b.Property<Guid>("TemplateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("template_id")
+                        .HasComment("所屬設定檔");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position")
+                        .HasComment("在點位表中的順序，由 0 開始");
+
+                    b.Property<int>("Address")
+                        .HasColumnType("integer")
+                        .HasColumnName("address")
+                        .HasComment("第 1 迴路的協定位址，由 0 開始；BACnet 為物件編號");
+
+                    b.Property<string>("Area")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("area")
+                        .HasComment("Modbus 區段（例如 holdingRegister）或 BACnet 物件類型（例如 analogInput）");
+
+                    b.Property<int?>("Decimals")
+                        .HasColumnType("integer")
+                        .HasColumnName("decimals")
+                        .HasComment("小數位數；空值為 0");
+
+                    b.Property<string>("Format")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("format")
+                        .HasComment("暫存器的資料型別，例如 uint16、float32；空值為 uint16");
+
+                    b.Property<bool>("LowWordFirst")
+                        .HasColumnType("boolean")
+                        .HasColumnName("low_word_first")
+                        .HasComment("多個暫存器時低位字在前");
+
+                    b.Property<string>("MeterItem")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("meter_item")
+                        .HasComment("能源管理的表：此點位代表的量測項目；其他為空");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name")
+                        .HasComment("點位名稱");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("unit")
+                        .HasComment("單位");
+
+                    b.Property<bool>("Writable")
+                        .HasColumnType("boolean")
+                        .HasColumnName("writable")
+                        .HasComment("建立的點位可否控制");
+
+                    b.HasKey("TemplateId", "Position")
+                        .HasName("pk_device_template_points");
+
+                    b.ToTable("scada_device_template_points", null, t =>
+                        {
+                            t.HasComment("設備設定檔第 1 迴路的點位");
                         });
                 });
 
@@ -4340,6 +4497,16 @@ namespace Scada.Server.Database.Migrations
                         .HasConstraintName("fk_config_version_plans_version");
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.DataImport.DeviceTemplatePoint", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.DataImport.DeviceTemplate", null)
+                        .WithMany("Points")
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_device_template_points_template");
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.Energy.DemandSheddingActiveStage", b =>
                 {
                     b.HasOne("Scada.Server.Modules.Energy.DemandSheddingEvent", null)
@@ -5009,6 +5176,11 @@ namespace Scada.Server.Database.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_site_subsystem_pages_subsystem");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.DataImport.DeviceTemplate", b =>
+                {
+                    b.Navigation("Points");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Energy.TariffRateVersion", b =>

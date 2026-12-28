@@ -39,6 +39,8 @@ internal sealed class ModbusDeviceConfiguration : IEntityTypeConfiguration<Modbu
             .HasComment("批次讀取每次最多的暫存器數（1–125），空值使用預設 64");
         entity.Property(item => item.CoilBlock).HasColumnName("coil_block")
             .HasComment("批次讀取每次最多的線圈與接點數（1–2000），空值使用預設 512");
+        entity.Property(item => item.TemplateName).HasColumnName("template_name").HasMaxLength(ModbusDevice.TemplateNameLength)
+            .HasComment("建立模組時選用的設備設定檔型號名稱；未使用為空，設定檔之後改名或刪除不影響");
         entity.ToTable(table => table.HasComment("Modbus 站號：設備所用的連線與 Unit ID"));
     }
 }
