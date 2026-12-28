@@ -3,7 +3,7 @@ import type { ModbusConnection } from '@/features/communication';
 import { toPointBody, type EquipmentData } from '@/features/equipment';
 import { applyDeviceImport } from '../model/device-import-apply';
 import { moduleNameOf, type ImportPlan } from '../model/device-import-plan';
-import { comboIds, sourceIds } from '../model/template-settings';
+import { comboIds, sourceIds, type Place } from '../model/template-settings';
 
 type Client = typeof api;
 
@@ -121,9 +121,29 @@ export async function importDevices(
   data: EquipmentData,
   client: Client = api,
 ): Promise<DeviceImportResult> {
+  return submitImport(importBody(plan, connections, data), client);
+}
+
+export function importModuleAddresses(
+  body: {
+    connection: { id: string };
+    module: { unitId: number; name: string; templateName: string };
+    registerBlock?: number;
+    coilBlock?: number;
+    addresses: readonly Place[];
+  },
+  client: Client = api,
+) {
+  return submitImport(body, client);
+}
+
+async function submitImport(
+  body: unknown,
+  client: Client,
+): Promise<DeviceImportResult> {
   const preview = (await send(
     client.POST('/api/acquisition/device-imports', {
-      body: importBody(plan, connections, data) as never,
+      body: body as never,
     }),
   )) as unknown as Preview;
   if (preview.problems.length > 0)

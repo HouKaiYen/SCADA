@@ -10,7 +10,10 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ModbusConnection } from '@/features/communication';
 import { applySubsystemSettings } from '@/features/subsystems';
-import { importDevices } from '../api/device-import-source';
+import {
+  importDevices,
+  importModuleAddresses,
+} from '../api/device-import-source';
 import {
   loadOwnTemplates,
   saveOwnTemplate,
@@ -19,7 +22,10 @@ import { toTemplateFile } from '../model/device-template-file';
 import type { OwnTemplate } from '../model/template-library';
 import { NewModuleForm } from './NewModuleForm';
 
-vi.mock('../api/device-import-source', () => ({ importDevices: vi.fn() }));
+vi.mock('../api/device-import-source', () => ({
+  importDevices: vi.fn(),
+  importModuleAddresses: vi.fn(),
+}));
 vi.mock('../api/template-library-source', () => ({
   loadOwnTemplates: vi.fn(),
   saveOwnTemplate: vi.fn(),
@@ -125,6 +131,7 @@ const save = () => fireEvent.submit(list().form!);
 it('選內建設定檔後帶入名稱與讀取數量，儲存一次建立設備並展開模組', async () => {
   const calls = show();
   choose('八迴路電表 PM-8');
+  fireEvent.click(screen.getByRole('button', { name: '同時建立設備與點位' }));
   expect(field(/^模組名稱/).value).toBe('八迴路電表 PM-8');
   expect(field(/^一次讀取暫存器數/).value).not.toBe('');
   expect(screen.getByText(/核對設備手冊/)).toBeTruthy();
@@ -153,6 +160,7 @@ it('自己填過的名稱與讀取數量照用，不被設定檔覆蓋', async (
   const calls = show();
   fill(/^模組名稱/, 'B1 總盤');
   choose('八迴路電表 PM-8');
+  fireEvent.click(screen.getByRole('button', { name: '同時建立設備與點位' }));
   expect(field(/^模組名稱/).value).toBe('B1 總盤');
   fill(/^一次讀取暫存器數/, '20');
   save();
@@ -178,6 +186,7 @@ it('站號重複、迴路超出範圍與子系統未啟用一次列出，不送�
   applySubsystemSettings({ enabled: { energy: false }, order: [] });
   show();
   choose('八迴路電表 PM-8');
+  fireEvent.click(screen.getByRole('button', { name: '同時建立設備與點位' }));
   fill(/^Unit ID/, '1');
   fill(/^迴路/, '9');
   save();
@@ -194,6 +203,7 @@ it('伺服器拒絕時列出原因並可再次儲存', async () => {
   vi.mocked(importDevices).mockRejectedValue(new Error('點位額度不足'));
   const calls = show();
   choose('八迴路電表 PM-8');
+  fireEvent.click(screen.getByRole('button', { name: '同時建立設備與點位' }));
   save();
   expect(await screen.findByText('點位額度不足')).toBeTruthy();
   expect(calls.onCreated).not.toHaveBeenCalled();
@@ -229,4 +239,38 @@ it('在表單中匯入的設定檔存進系統並立即選用，重名時加上�
     revision: 0,
   });
   expect(list().selectedOptions[0]!.textContent).toBe('三迴路電表 (2)');
+});
+
+it('預設只建模組和位址，不必啟用子系統或指定設備', async () => {
+  applySubsystemSettings({ enabled: { energy: false }, order: [] });
+  vi.mocked(importModuleAddresses).mockResolvedValue({
+    connections: 0,
+    modules: 1,
+    equipment: 0,
+    points: 0,
+    moduleId: 'm10',
+  });
+  const calls = show();
+  choose('八迴路電表 PM-8');
+  expect(screen.queryByLabelText(/^設備名稱/)).toBeNull();
+  expect(screen.queryByLabelText(/^頁面/)).toBeNull();
+  fill(/^迴路/, '9');
+  save();
+  expect(screen.getByRole('alert').textContent).toContain('迴路');
+  expect(importModuleAddresses).not.toHaveBeenCalled();
+  fill(/^迴路/, '1-2');
+  expect(screen.getByText(/28 個通訊位址/)).toBeTruthy();
+  save();
+  await vi.waitFor(() => expect(calls.onCreated).toHaveBeenCalled());
+  const [body] = vi.mocked(importModuleAddresses).mock.calls[0]!;
+  expect(body).toMatchObject({
+    connection: { id: 'c1' },
+    module: { unitId: 2, templateName: '八迴路電表 PM-8' },
+  });
+  expect(body.addresses).toHaveLength(28);
+  expect(body.addresses).toContainEqual({
+    area: 'holdingRegister',
+    offset: 113,
+  });
+  expect(importDevices).not.toHaveBeenCalled();
 });

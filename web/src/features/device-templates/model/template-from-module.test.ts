@@ -1,3 +1,4 @@
+import { moduleAddresses } from './device-template';
 import { expect, it } from 'vitest';
 import type { Address, AddressSource } from '@/features/communication';
 import {
@@ -239,6 +240,11 @@ it('警報、狀態文字、反向、歷史儲存與關聯點位存進檔案後�
   if (!file.ok) throw new Error(file.problems.join());
   expect(file.template).toEqual(result!.template);
 
+  const addresses = moduleAddresses(file.template, [1]);
+  expect(addresses).toContainEqual({ area: 'holdingRegister', offset: 31 });
+  expect(addresses).toHaveLength(
+    new Set(addresses.map((a) => a.area + ':' + a.offset)).size,
+  );
   const { data: created, ref } = build(file.template, [1], '水泵 9');
   const byName = Object.fromEntries(
     created.points.map((item) => [item.pointName, item]),

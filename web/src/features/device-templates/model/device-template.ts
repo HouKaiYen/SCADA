@@ -279,3 +279,12 @@ export function templateAddresses(
     ]),
   );
 }
+
+/** 同一暫存器的多個位元、跨迴路共用的來源只需建立一次。 */
+export function moduleAddresses(
+  template: DeviceTemplate,
+  loops: readonly number[],
+) {
+  const places = templateAddresses(template, loops);
+  return [...new Map(places.map((place) => [placeKey(place), place])).values()];
+}

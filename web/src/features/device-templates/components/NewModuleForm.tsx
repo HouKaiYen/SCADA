@@ -16,13 +16,17 @@ import {
 } from '@/features/equipment';
 import { hasPages } from '@/features/subsystems';
 import { allMessages, saveFailure } from '@/shared/api';
-import { importDevices } from '../api/device-import-source';
+import { SegmentedTabs } from '@/shared/ui';
+import {
+  importDevices,
+  importModuleAddresses,
+} from '../api/device-import-source';
 import { useTemplateLibrary } from '../hooks/use-template-library';
 import { builtInTemplates } from '../model/built-in-templates';
 import { defaultEquipmentName } from '../model/device-import-plan';
 import {
   parseLoops,
-  templateAddresses,
+  moduleAddresses,
   type DeviceTemplate,
 } from '../model/device-template';
 import { planNewModule } from '../model/new-module';
@@ -56,6 +60,10 @@ export function NewModuleForm({
   // 使用者自己填過名稱後，換設定檔不再覆蓋
   const [named, setNamed] = useState(false);
   const [template, setTemplate] = useState<DeviceTemplate>();
+  const [scope, setScope] = useState<'communication' | 'equipment'>(
+    'communication',
+  );
+  const withEquipment = scope === 'equipment';
   const [loops, setLoops] = useState('');
   const [equipmentName, setEquipmentName] = useState('');
   const [pageId, setPageId] = useState('');
@@ -96,6 +104,34 @@ export function NewModuleForm({
     setErrors(next);
     if (Object.keys(next).length === 0) onSubmit(moduleValues(draft));
   }
+  async function submitAddresses(chosen: DeviceTemplate) {
+    const issues = Object.values(validateModule(draft, modules, transport));
+    if (!addresses?.length)
+      issues.push('迴路須為 1–' + chosen.loops + ' 的編號');
+    setProblems(issues);
+    if (issues.length || !addresses?.length) return;
+    const { unitId, name, registerBlock, coilBlock } = moduleValues(draft);
+    setSaving(true);
+    try {
+      const result = await importModuleAddresses({
+        connection: { id: connection.id },
+        module: { name, unitId, templateName: chosen.name },
+        registerBlock,
+        coilBlock,
+        addresses,
+      });
+      await onImported(
+        '已新增「' + name + '」和 ' + addresses.length + ' 個通訊位址。',
+      );
+      onCreated(
+        result.moduleId,
+        '已建立 ' + addresses.length + ' 個通訊位址，可到③分配給設備。',
+      );
+    } catch (error) {
+      setProblems(allMessages(error).map(({ message }) => message));
+      setSaving(false);
+    }
+  }
   async function submitWithTemplate(chosen: DeviceTemplate) {
     const { plan, problems: found } = planNewModule(
       { template: chosen, draft, loops, equipmentName, pageId },
@@ -125,14 +161,18 @@ export function NewModuleForm({
   }
 
   const chosenLoops = template && parseLoops(loops, template.loops);
-  const pages = template ? site.homePagesOf(template.subsystemId) : [];
+  const addresses =
+    template && chosenLoops && moduleAddresses(template, chosenLoops);
+  const pages =
+    template && withEquipment ? site.homePagesOf(template.subsystemId) : [];
 
   return (
     <ModuleFormRow
       saving={saving}
       onSubmit={() => {
         if (saving) return;
-        if (template) void submitWithTemplate(template);
+        if (template && !withEquipment) void submitAddresses(template);
+        else if (template) void submitWithTemplate(template);
         else submitModule();
       }}
       onCancel={onCancel}
@@ -140,10 +180,20 @@ export function NewModuleForm({
         <>
           {template ? (
             <p className="hint">
-              儲存後一次建立：模組、
-              {chosenLoops
-                ? `${templateAddresses(template, chosenLoops).length} 個通訊位址、${chosenLoops.length} 台設備、${chosenLoops.length * template.points.length} 個點位。`
-                : '通訊位址、設備與點位。'}
+              {addresses && chosenLoops ? (
+                <>
+                  建立 1 個模組、{addresses.length} 個通訊位址
+                  {withEquipment
+                    ? '、' +
+                      chosenLoops.length +
+                      ' 台設備、' +
+                      chosenLoops.length * template.points.length +
+                      ' 個點位。'
+                    : '。設備與點位留到③再分配。'}
+                </>
+              ) : (
+                '請檢查迴路範圍。'
+              )}
               {builtInTemplates.some(({ id }) => id === template.id) &&
                 '內建設定檔請先核對設備手冊的位址；不同時到設定檔編輯器複製一份修改。'}
             </p>
@@ -188,6 +238,19 @@ export function NewModuleForm({
       {template && (
         <>
           <span className="break" />
+          <SegmentedTabs
+            label="建立範圍"
+            value={scope}
+            disabled={saving}
+            options={[
+              { value: 'communication', label: '只建立模組和通訊位址' },
+              { value: 'equipment', label: '同時建立設備與點位' },
+            ]}
+            onChange={(value) => {
+              setScope(value);
+              setProblems([]);
+            }}
+          />
           <label>
             迴路（空白為全部）
             <input
@@ -199,17 +262,19 @@ export function NewModuleForm({
               }}
             />
           </label>
-          <label>
-            設備名稱（{'{n}'} 為迴路編號）
-            <input
-              value={equipmentName}
-              onChange={(event) => {
-                setEquipmentName(event.target.value);
-                setProblems([]);
-              }}
-            />
-          </label>
-          {hasPages(template.subsystemId) && (
+          {withEquipment && (
+            <label>
+              設備名稱（{'{n}'} 為迴路編號）
+              <input
+                value={equipmentName}
+                onChange={(event) => {
+                  setEquipmentName(event.target.value);
+                  setProblems([]);
+                }}
+              />
+            </label>
+          )}
+          {withEquipment && hasPages(template.subsystemId) && (
             <label>
               頁面
               <select
