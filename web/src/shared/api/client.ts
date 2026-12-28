@@ -43,6 +43,9 @@ export function onSessionExpired(handler: (operation: boolean) => void) {
   };
 }
 
+/** 畫面已知登入到期時，不送出操作，直接走與操作被拒絕相同的重新登入流程。 */
+export const requireSignIn = () => expired(true);
+
 const lockRejections = new Set<() => void>();
 
 /** 寫入被他人的編輯登記擋下（409 lockedByOther）時通知，讓持有登記的畫面立即重新確認；回傳取消函式。 */

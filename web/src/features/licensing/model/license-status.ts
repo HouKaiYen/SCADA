@@ -19,7 +19,7 @@ export function licenseNotices(status: LicenseStatus, today: Date): string[] {
   const found: string[] = [];
   if (status.trialSeconds === 0)
     found.push(
-      '試用已結束，監控與控制已停止；請重新啟動軟體，或插上授權隨身碟。工程設定仍可編輯。',
+      '試用已結束，監控與控制已停止；可再次啟用試用，或插上授權隨身碟。工程設定仍可編輯。',
     );
   if (pointLimit === null) {
     if (status.foreignLicense)

@@ -6,6 +6,7 @@ export {
   onLockRejected,
   onSessionExpired,
   onUnauthorized,
+  requireSignIn,
   send,
 } from './client';
 export { onIdentityReset, resetIdentityStores } from './identity-stores';

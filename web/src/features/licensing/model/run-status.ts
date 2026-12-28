@@ -21,7 +21,7 @@ export function runNotice(
   const { trialSeconds, graceSeconds, expiresOn } = status;
   if (!status.running)
     return {
-      text: '試用已結束，監控與控制已停止；請重新啟動軟體或插上授權隨身碟',
+      text: '試用已結束，監控與控制已停止；可再次啟用試用或插上授權隨身碟',
       urgent: true,
     };
   if (trialSeconds !== null)

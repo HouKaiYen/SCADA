@@ -141,3 +141,43 @@ it('原費率網址轉到工程區能源管理，頁首不另列費率', async (
     ),
   );
 });
+
+/** 試用已結束時的頁首提示 */
+const trialEnded = () =>
+  server.use(
+    http.get('*/api/run-status', () =>
+      HttpResponse.json({
+        running: false,
+        trialSeconds: 0,
+        graceSeconds: null,
+        expiresOn: null,
+      }),
+    ),
+  );
+const renew = { name: '再次啟用試用' };
+
+it('試用結束時沒有工程權限的帳號在頁首可再次啟用', async () => {
+  signedIn = true;
+  trialEnded();
+  await open('/monitoring');
+
+  expect(await screen.findByRole('button', renew)).toBeTruthy();
+});
+
+it('訪客沒有再次啟用試用', async () => {
+  signedIn = false;
+  trialEnded();
+  server.use(
+    http.get('*/api/visitor-access', () =>
+      HttpResponse.json({ subsystems: ['lighting'] }),
+    ),
+    http.post(
+      '*/api/visitor-sessions',
+      () => new HttpResponse(null, { status: 204 }),
+    ),
+  );
+  await open('/monitoring');
+
+  expect(await screen.findByRole('link', { name: '登入' })).toBeTruthy();
+  expect(screen.queryByRole('button', renew)).toBeNull();
+});

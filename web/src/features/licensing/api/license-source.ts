@@ -1,4 +1,4 @@
-import { api, send } from '@/shared/api';
+import { api, ConflictError, send } from '@/shared/api';
 import type { LicenseDocument, LicenseStatus } from '../model/license';
 import type { RunStatus } from '../model/run-status';
 
@@ -39,6 +39,15 @@ export async function loadRunStatus(client: Client = api): Promise<RunStatus> {
     graceSeconds: seconds(view.graceSeconds),
     expiresOn: view.expiresOn,
   };
+}
+
+/** 再次啟用試用；試用仍在進行（例如他人剛啟用）或授權足夠時伺服器回 409，視為已啟用。 */
+export async function renewTrial(client: Client = api) {
+  try {
+    await send(client.POST('/api/trials'));
+  } catch (error) {
+    if (!(error instanceof ConflictError)) throw error;
+  }
 }
 
 /** 申請檔的下載位址；內容只有格式版本與隨身碟識別碼。 */

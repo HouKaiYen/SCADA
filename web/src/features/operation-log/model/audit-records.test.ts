@@ -43,6 +43,10 @@ const runtimeOperations = [
   'acquisition.module.disable',
   'acquisition.module.enable',
   'control.interlock-enable',
+  'server.abnormal-end',
+  'server.start',
+  'server.stop',
+  'server.stop-for-restart',
   'control.interlock-disable',
   'control.interlock-pause-all',
   'control.interlock-resume-all',
@@ -124,6 +128,30 @@ describe('操作中文名稱', () => {
     expect(operationName('acquisition.module.enable')).toBe('通訊模組恢復');
     expect(operationName('control.arming')).toBe('警報開關切換');
     expect(operationName('future.thing')).toBe('future.thing');
+  });
+
+  it('主機與試用的操作有中文名稱', () => {
+    expect(
+      [
+        'server.restart',
+        'startup-setting.update',
+        'licensing.trial-renew',
+        'licensing.import',
+        'server.start',
+        'server.stop',
+        'server.stop-for-restart',
+        'server.abnormal-end',
+      ].map(operationName),
+    ).toEqual([
+      '重新啟動 SCADA',
+      '開機自動啟動變更',
+      '再次啟用試用',
+      '授權匯入',
+      '啟動 SCADA',
+      '停止 SCADA',
+      '停止 SCADA（重新啟動）',
+      'SCADA 異常結束',
+    ]);
   });
 
   it('伺服器現有的設定變更操作代碼都有中文名稱', () => {
