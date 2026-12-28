@@ -1,0 +1,88 @@
+## Context
+
+動機見 proposal.md。影響做法的現況：
+
+- 設定存檔（`scada_config_versions.content`）以資料表名稱為 JSON 的鍵、以欄位名稱為資料列的鍵。只改資料表而不轉換內容時，`ConfigSnapshot.IncompatibleAsync` 會判定舊存檔不相容；`Replace` 會略過找不到的資料表。
+- 專案檔（ZIP）的 `content.json` 是同樣的內容；`camera-passwords.json` 的加密綁定 `content.json` 原始位元組的 SHA-256。
+- 變更通知的觸發程序掛在資料表上，`scada_equipment_interlock_rules` 另以 `UPDATE OF` 指定欄位。PostgreSQL 改名時觸發程序、外鍵與索引會跟著資料表，不需重建。
+- 資料庫遷移在軟體啟動時自動執行。
+
+## Goals / Non-Goals
+
+**Goals:** 名稱一次統一；資料、存檔與舊專案檔都能用；之後由測試防止再出現例外。
+
+**Non-Goals:** 不改 C# 類別與屬性名稱、API 網址、前端名稱，也不調整資料型別、索引內容或資料表結構。`/api/acquisition`、`Interlock`／`automation` 與 `Target` 的命名另案處理。
+
+## Decisions
+
+### 1. 名稱對照
+
+資料表：
+
+| 原名 | 新名 |
+|---|---|
+| `alarm_reactions` | `scada_alarm_reactions` |
+| `alarm_reaction_revision` | `scada_alarm_reaction_revision` |
+| `site_configuration` | `scada_site_configuration` |
+| `site_internal_networks` | `scada_site_internal_networks` |
+| `site_pages` | `scada_site_pages` |
+| `site_plans` | `scada_site_plans` |
+| `site_subsystems` | `scada_site_subsystems` |
+| `site_subsystem_pages` | `scada_site_subsystem_pages` |
+
+欄位（資料表名稱不變），一律由大小寫混合改為小寫加底線：
+
+| 資料表 | 欄位 |
+|---|---|
+| `scada_audit_events` | `id`、`actor`、`occurred_at`、`operation`、`source_ip`、`status_code`、`summary`、`target`、`target_name`、`user_agent` |
+| `scada_equipment_control_audit` | `id`、`accepted_at`、`actor`、`detail`、`executed_at`、`feedback`、`observed_value`、`outcome`、`overridden_by_id`、`point_id`、`reason`、`schedule_id`、`source`、`source_name`、`target_kind`、`value` |
+| `scada_automation_settings` | `id`、`paused`、`updated_at`、`updated_by` |
+| `scada_equipment_interlock_rules` | `id`、`definition_json`、`draft_json`、`enabled`、`last_triggered_at`、`name`、`paused_reason`、`revision`、`run_version`、`runtime_state_json` |
+| `scada_equipment_schedule_runs` | `schedule_id`、`point_id`、`kind`、`scheduled_at`、`command_id`、`outcome` |
+| `scada_managed_schedules` | `id`、`draft`、`effective_at`、`enabled`、`published`、`revision` |
+| `scada_alarm_group_members` | `Id` → `id` |
+| `scada_meter_comparison_subjects` | `Id` → `id` |
+
+JSON 欄位（例如 `definition_json`）裡面的內容是程式資料，不轉換。
+
+### 2. 以改名完成，不重建資料表
+
+遷移只使用改名操作，不複製資料，資料量大時也很快。主鍵、索引與檢查條件中由 EF 依欄位自動命名的，跟著改為模型要求的名稱；已明確命名的（`pk_`、`ix_`、`ck_`、`fk_`）維持不變。EF 若產生先刪後建的主鍵操作，改寫為 `ALTER … RENAME`，避免重建索引與影響外鍵。`Down` 反向還原名稱與存檔內容。
+
+替代方案：以檢視表保留舊名稱。沒有已知的外部使用者，會留下兩套名稱，不採用。
+
+### 3. 同一筆遷移轉換既有存檔
+
+遷移以同一份對照轉換 `scada_config_versions.content` 的資料表鍵，以及上述資料表中資料列的欄位鍵；只轉換最上層欄位，不進入 JSON 欄位內部。`camera_passwords` 的鍵沒有使用改名的資料表，不變。
+
+`structure`（結構版號）保留原值：還原時本來就會對結構不同的存檔檢查內容是否能套用，轉換後的內容可通過。轉換與改名在同一筆交易，失敗時全部不變。
+
+### 4. 匯入舊專案檔時轉換
+
+新匯出的專案檔格式版號由 1 改為 2；讀取接受 1 與 2，格式 1 才轉換。順序固定為：先用原始內容核對檢查碼與解開攝影機密碼所需的雜湊，再轉換名稱，最後做既有的內容檢查。`Contents.ContentHash` 保持原始內容的雜湊，舊密碼才解得開。
+
+對照放在 `ConfigVersions` 模組內供匯入使用；遷移內另有自己的固定對照，因為遷移寫成後不可隨程式改變。以測試確認兩者結果相同。
+
+替代方案：拒絕舊專案檔。專案檔是目前唯一能搬移設定的方式，不採用。
+
+### 5. 以模型檢查名稱
+
+單元測試從資料模型檢查全部資料表與欄位名稱，不需資料庫，一般測試與 CI 都會執行。
+
+### 6. 分工
+
+後端與遷移必須一起才能建置與執行，由一個 Agent 完成；`web/tests/api` 的 SQL 只依賴上面的對照表，由另一個 Agent 同時修改。兩者檔案不重疊，合併後才執行 API 行為測試，再由第三個 Agent 獨立審查。
+
+## Risks / Trade-offs
+
+- [SQL 字串中的舊名稱編譯時不會發現] → 完成後搜尋 `src`、`tests`、`web/tests`、`tools` 與 `docs`，並執行全部需要資料庫的測試。
+- [舊階段的遷移測試被一併改名] → `*MigrationPostgresTests` 在遷移前準備資料的 SQL 須維持舊名稱，只有遷移到最新版之後的查詢使用新名稱。既有遷移檔一律不修改。
+- [存檔漏轉換，還原時設定不完整] → 測試以遷移前的資料庫建立存檔，遷移後修改設定再還原，逐表比對。
+- [更新後無法直接換回舊版軟體] → 更新前先備份資料庫；安裝程式的更新流程（`add-windows-installer`）已規劃自動備份。
+- [更新時資料表短暫鎖定] → 遷移在各背景服務啟動前執行，只有改名與少量存檔更新。
+
+## Migration Plan
+
+1. 在可清空的測試資料庫驗證遷移、`Down` 與還原。
+2. 使用者的試用資料庫 `scada_browser_check` 不由 Agent 更新；使用者以新版啟動時自動更新，啟動前先備份。
+3. 需要退回時還原備份，或以 `Down` 還原名稱後使用舊版軟體。
