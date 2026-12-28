@@ -66,5 +66,7 @@ export const scenario = {
   phase: 'trial',
   order: 2,
   seconds: 60,
+  // 與 trial-mode 相同的值：分組後可能單獨執行
+  settings: { Licensing__TrialMinutes: '0.3' },
   run: verifyTrialRenewal,
 };
