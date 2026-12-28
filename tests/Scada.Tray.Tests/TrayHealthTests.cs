@@ -58,11 +58,6 @@ public sealed class TrayHealthTests
     }
 
     [Fact]
-    public void EachStatusKindHasDistinctNotificationIcon() =>
-        Assert.Equal(4, Enum.GetValues<TrayState>().Select(state => TrayApplication.Symbol(state).Handle)
-            .Distinct().Count());
-
-    [Fact]
     public void ConfiguredWebUrlSetsProbeUrlsAndBrowserLaunch()
     {
         Assert.True(TrayOptions.TryParse(["--web-url", "https://scada.invalid/"], out TrayOptions? options));

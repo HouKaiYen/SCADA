@@ -9,6 +9,7 @@ internal sealed class TrayApplication : ApplicationContext
 {
     private readonly TrayOptions options;
     private readonly NotifyIcon icon;
+    private readonly TrayIcons icons = new();
     private readonly ContextMenuStrip menu = new() { ShowImageMargin = false };
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 2000 };
     private readonly CancellationTokenSource lifetime = new();
@@ -126,7 +127,7 @@ internal sealed class TrayApplication : ApplicationContext
     private void Show(TrayReading reading)
     {
         icon.Text = TrayMenu.Tooltip(reading.State);
-        icon.Icon = Symbol(reading.State);
+        icon.Icon = icons[reading.State];
         if (menu.Visible)
         {
             return;
@@ -148,14 +149,6 @@ internal sealed class TrayApplication : ApplicationContext
             menu.Items.Add(new ToolStripMenuItem(item.Text, null, (_, _) => Execute(item.Command)) { Enabled = item.Enabled });
         }
     }
-
-    internal static Icon Symbol(TrayState state) => state switch
-    {
-        TrayState.Ready => SystemIcons.Information,
-        TrayState.Starting => SystemIcons.Warning,
-        TrayState.Stopped => SystemIcons.Application,
-        _ => SystemIcons.Error,
-    };
 
     private async void Execute(TrayCommand command)
     {
@@ -248,6 +241,7 @@ internal sealed class TrayApplication : ApplicationContext
             lifetime.Cancel();
             timer.Dispose();
             icon.Dispose();
+            icons.Dispose();
             menu.Dispose();
             http.Dispose();
             lifetime.Dispose();
