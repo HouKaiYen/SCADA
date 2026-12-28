@@ -8025,7 +8025,8 @@
               "null",
               "boolean"
             ]
-          }
+          },
+          "settings": { }
         }
       },
       "DeviceTemplatePointView": {
@@ -8039,7 +8040,8 @@
           "decimals",
           "unit",
           "meterItem",
-          "writable"
+          "writable",
+          "settings"
         ],
         "type": "object",
         "properties": {
@@ -8089,6 +8091,16 @@
           },
           "writable": {
             "type": "boolean"
+          },
+          "settings": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
           }
         }
       },
@@ -8777,6 +8789,34 @@
         "type": "string",
         "format": "binary"
       },
+      "ImportAddress": {
+        "required": [
+          "id",
+          "area",
+          "offset"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "area": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "offset": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ImportBacnetDevice": {
         "required": [
           "id",
@@ -8902,6 +8942,13 @@
             "items": {
               "$ref": "#/components/schemas/ImportPoint"
             }
+          },
+          "runPointId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -8995,6 +9042,15 @@
                 "$ref": "#/components/schemas/PointInput"
               }
             ]
+          },
+          "related": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ImportAddress"
+            }
           }
         }
       },

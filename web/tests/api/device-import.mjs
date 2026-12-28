@@ -257,6 +257,63 @@ export async function verifyDeviceImport(client, url, administrator) {
     assert.equal((await apply(reused.id)).status, 400);
     assert.deepEqual(await bacnetCounts(), full, '失敗不留下部分資料');
     console.log('PASS: device-import / BACnet duplicate endpoint, used objects and wrong types leave no data');
+
+    // OpenSpec improve-module-setup / 把現有設備存成設定檔：完整設定一起帶入，暫時識別碼換成正式識別碼
+    const point = (name, decode, extra = {}) => ({ ...settings(name, 'uint16', ''), decode, ...extra });
+    const running = point('運轉', { mode: 'registerBit', bit: 0 }, { offText: '停止', onText: '運轉' });
+    const faultAlarm = { enabled: true, condition: 'on', threshold: null, text: '重大-情境水泵-故障', level: 1, armingSwitch: false };
+    const fault = point('故障', { mode: 'registerBit', bit: 1, invert: true },
+      { offText: '正常', onText: '故障', alarm: faultAlarm });
+    const command = point('啟停', { mode: 'codeMap' }, {
+      writable: true, feedbackPointId: running.id,
+      states: [{ code: 0, text: '停止' }, { code: 1, text: '啟動', isOn: true }],
+    });
+    const decimals = crypto.randomUUID();
+    const flow = point('流量', { ...settings('', 'uint16', '').decode, decimalPlacesSourceId: decimals },
+      { unit: 'm³/h', history: { periodSec: 60, changeBy: null } });
+    const second2 = crypto.randomUUID();
+    const mode = point('模式', { mode: 'bitCombo', additionalAddressIds: [second2] },
+      { states: [{ code: 0, text: '停用' }, { code: 1, text: '自動' }, { code: 2, text: '手動' }, { code: 3, text: '遠端' }] });
+    const pump = {
+      connection: { host: '127.0.0.1', port: slave.port }, module: { unitId: 7, name: '情境水泵' }, registerBlock: 32, coilBlock: null,
+      equipment: [{
+        name: '情境水泵', subsystemId: 'energy', pageId: null, runPointId: running.id,
+        points: [
+          { area: 'holdingRegister', offset: 10, settings: running },
+          { area: 'holdingRegister', offset: 10, settings: fault },
+          { area: 'holdingRegister', offset: 20, settings: command },
+          { area: 'holdingRegister', offset: 30, settings: flow, related: [{ id: decimals, area: 'holdingRegister', offset: 31 }] },
+          { area: 'coil', offset: 0, settings: mode, related: [{ id: second2, area: 'coil', offset: 1 }] },
+        ],
+      }],
+    };
+    pump.connection = { id: module.connection_id };
+    const wrong = structuredClone(pump);
+    wrong.equipment[0].points[3].related[0].offset = 65536;
+    assert.match((await preview(wrong)).problems[0].message, /第 4 個點位的區段或位址不正確/);
+    const pumpPreview = await preview(pump);
+    assert.deepEqual(pumpPreview.problems, []);
+    const pumpApplied = await apply(pumpPreview.id);
+    assert.equal(pumpApplied.status, 200, await pumpApplied.clone().text());
+    const pumpModule = (await pumpApplied.json()).moduleId;
+    const { rows: [pumpRow] } = await client.query("SELECT id FROM scada_equipment WHERE name = '情境水泵'");
+    created.push(pumpRow.id);
+    const { rows: places } = await client.query(`SELECT m.point_id AS id, m.area, m.address FROM scada_modbus_points m
+      JOIN scada_points p ON p.id = m.point_id WHERE p.device_id = $1`, [pumpModule]);
+    const placeOf = (id) => { const found = places.find((item) => item.id === id); return `${found.area}:${found.address}`; };
+    const saved = await read(`/api/equipment/${pumpRow.id}/points`);
+    const byName = Object.fromEntries(saved.points.map((item) => [item.name, item]));
+    assert.equal(saved.runPointId, byName['運轉'].id);
+    assert.equal(byName['啟停'].feedbackPointId, byName['運轉'].id);
+    assert.ok(saved.points.every((item) => pump.equipment[0].points.every((sent) => sent.settings.id !== item.id)));
+    assert.deepEqual([placeOf(byName['運轉'].addressId), placeOf(byName['故障'].addressId)],
+      ['holdingRegister:10', 'holdingRegister:10'], '同一暫存器的兩個位元');
+    assert.deepEqual([byName['故障'].decode.bit, byName['故障'].decode.invert, byName['故障'].onText], [1, true, '故障']);
+    assert.deepEqual([byName['故障'].alarm.level, byName['故障'].alarm.text], [1, faultAlarm.text]);
+    assert.equal(placeOf(byName['流量'].decode.decimalPlacesSourceId), 'holdingRegister:31');
+    assert.equal(byName['流量'].history.periodSec, 60);
+    assert.deepEqual(byName['模式'].decode.additionalAddressIds.map(placeOf), ['coil:1']);
+    console.log('PASS: device-templates / 匯入帶上解碼、警報、歷史儲存、實際值與運轉狀態點位');
   } finally {
     // 停止採集匯入的位址，避免影響其他情境
     await client.query(`UPDATE scada_points SET enabled = false WHERE device_id IN (

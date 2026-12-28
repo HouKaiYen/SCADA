@@ -1494,6 +1494,11 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("name")
                         .HasComment("點位名稱");
 
+                    b.Property<string>("Settings")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("settings")
+                        .HasComment("由現有設備帶入的其他設定：解碼方式、狀態文字、警報、歷史儲存等；沒有時為空");
+
                     b.Property<bool>("SwapBytes")
                         .HasColumnType("boolean")
                         .HasColumnName("swap_bytes")

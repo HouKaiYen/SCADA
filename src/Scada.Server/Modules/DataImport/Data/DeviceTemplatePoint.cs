@@ -15,4 +15,6 @@ internal sealed class DeviceTemplatePoint
     public required string Unit { get; set; }
     public string? MeterItem { get; set; }
     public bool Writable { get; set; }
+    /// <summary>由現有設備帶入的其他設定（JSON）。</summary>
+    public string? Settings { get; set; }
 }

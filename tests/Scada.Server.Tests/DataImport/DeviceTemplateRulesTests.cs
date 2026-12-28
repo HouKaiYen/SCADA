@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Scada.Server.Modules;
 using Scada.Server.Modules.DataImport.DeviceTemplates;
 
@@ -41,6 +42,18 @@ public sealed class DeviceTemplateRulesTests
 
     [Fact]
     public void UnknownProtocolIsRejected() => Assert.Contains("protocol", Paths(Meter(Point()) with { Protocol = "opc" }));
+
+    [Theory]
+    [InlineData("""{"decode":{"mode":"registerBit","bit":3}}""", false)]
+    [InlineData("""[1]""", true)]
+    [InlineData(""" "text" """, true)]
+    public void OtherSettingsMustBeAnObject(string json, bool rejected) => Assert.Equal(
+        rejected ? ["points[0].settings"] : [],
+        Paths(Meter(Point() with { Settings = JsonElement.Parse(json) })));
+
+    [Fact]
+    public void OversizedOtherSettingsAreRejected() => Assert.Equal(["points[0].settings"],
+        Paths(Meter(Point() with { Settings = JsonSerializer.SerializeToElement(new { text = new string('字', 20_000) }) })));
 
     [Fact]
     public void MissingRowIsRejected() => Assert.Equal(["points[0]"], Paths(Meter([null!])));

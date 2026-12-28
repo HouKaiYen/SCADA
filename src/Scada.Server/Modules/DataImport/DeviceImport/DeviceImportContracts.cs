@@ -16,14 +16,23 @@ internal sealed record ImportModule(Guid? Id, int? UnitId, string? Name, string?
 /// <summary>既有 BACnet 設備只填 Id；新設備填 Host、Port 與名稱。</summary>
 internal sealed record ImportBacnetDevice(Guid? Id, string? Host, int? Port, string? Name);
 
+/// <summary>一台設備；RunPointId 為運轉狀態點位，填該點位 Settings 的 Id。</summary>
 internal sealed record ImportEquipment(string? Name, string? SubsystemId, Guid? PageId, string? Icon, ImportMeter? Meter,
-    ImportPoint[]? Points);
+    ImportPoint[]? Points, Guid? RunPointId = null);
 
 /// <summary>能源管理的表；通訊模組為本次匯入的模組。</summary>
 internal sealed record ImportMeter(string? Kind);
 
 /// <summary>一個點位：起始位址（BACnet 的 Area 為物件類型、Offset 為物件編號）與設定；Settings 的 Id 與 AddressId 由伺服器指定。</summary>
-internal sealed record ImportPoint(string? Area, int Offset, string? MeterItem, PointInput? Settings);
+/// <remarks>
+/// Settings 的 Id 只用來在本次匯入內對應實際值與運轉狀態點位。解碼另外用到的位址（組合位元、小數位與倍率來源）列在
+/// Related，以其中的 Id 對應。
+/// </remarks>
+internal sealed record ImportPoint(string? Area, int Offset, string? MeterItem, PointInput? Settings,
+    ImportAddress[]? Related = null);
+
+/// <summary>點位另外用到的位址；Id 為本次匯入的暫時識別碼。</summary>
+internal sealed record ImportAddress(Guid Id, string? Area, int Offset);
 
 internal sealed record DeviceImportProblem(string Path, string Message);
 

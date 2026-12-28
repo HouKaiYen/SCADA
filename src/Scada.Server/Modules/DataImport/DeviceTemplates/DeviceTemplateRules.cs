@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Scada.Server.Modules.Communication.Bacnet;
 using Scada.Server.Modules.Communication.Modbus;
 using Scada.Server.Modules.Energy;
@@ -19,6 +20,7 @@ internal static class DeviceTemplateRules
     private const int MaxLoops = 64;
     private const int MaxPoints = 500;
     private const int MaxDecimals = 9;
+    private const int MaxSettings = 20_000;
     private const int MaxModbusAddress = 65535;
 
     private static readonly string[] ModbusAreas = ["coil", "discreteInput", "inputRegister", "holdingRegister"];
@@ -72,8 +74,12 @@ internal static class DeviceTemplateRules
             Require(point.Decimals is null or (>= 0 and <= MaxDecimals), $"{path}.decimals", $"{label}的小數位須為 0–{MaxDecimals}");
             Require((point.Unit?.Length ?? 0) <= MaxUnit, $"{path}.unit", $"{label}的單位不可超過 {MaxUnit} 字");
             Require(point.MeterItem is null || items.Contains(point.MeterItem), $"{path}.meterItem", $"{label}的量測項目不正確");
+            Require(point.Settings is not { } settings || IsSettings(settings), $"{path}.settings", $"{label}的其他設定不正確或內容過長");
         }
 
         return failure;
     }
+
+    private static bool IsSettings(JsonElement value) =>
+        value.ValueKind == JsonValueKind.Object && value.GetRawText().Length <= MaxSettings;
 }

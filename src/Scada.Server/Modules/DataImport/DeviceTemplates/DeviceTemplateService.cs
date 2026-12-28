@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Scada.Server.Database;
@@ -125,11 +126,13 @@ internal sealed class DeviceTemplateService(ScadaDbContext database)
             point.Unit = input.Unit ?? "";
             point.MeterItem = input.MeterItem;
             point.Writable = input.Writable ?? false;
+            point.Settings = input.Settings?.GetRawText();
         }
     }
 
     private static DeviceTemplateView View(DeviceTemplate item) => new(item.Id, item.Revision, item.Name, item.Protocol,
         item.SubsystemId, item.MeterKind, item.Loops, item.LoopStride, item.RegisterBlock, item.CoilBlock,
         [.. item.Points.OrderBy(point => point.Position).Select(point => new DeviceTemplatePointView(point.Name, point.Area,
-            point.Address, point.Format, point.LowWordFirst, point.SwapBytes, point.Decimals, point.Unit, point.MeterItem, point.Writable))]);
+            point.Address, point.Format, point.LowWordFirst, point.SwapBytes, point.Decimals, point.Unit, point.MeterItem, point.Writable,
+            point.Settings is null ? null : JsonSerializer.Deserialize<JsonElement>(point.Settings)))]);
 }

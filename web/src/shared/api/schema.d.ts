@@ -6666,6 +6666,7 @@ export interface components {
       unit: null | string;
       meterItem: null | string;
       writable: null | boolean;
+      settings?: unknown;
     };
     DeviceTemplatePointView: {
       name: string;
@@ -6680,6 +6681,7 @@ export interface components {
       unit: string;
       meterItem: null | string;
       writable: boolean;
+      settings: null | components['schemas']['JsonElement'];
     };
     DeviceTemplateView: {
       /** Format: uuid */
@@ -6834,6 +6836,13 @@ export interface components {
     };
     /** Format: binary */
     IFormFile: string;
+    ImportAddress: {
+      /** Format: uuid */
+      id: string;
+      area: null | string;
+      /** Format: int32 */
+      offset: number | string;
+    };
     ImportBacnetDevice: {
       /** Format: uuid */
       id: null | string;
@@ -6857,6 +6866,8 @@ export interface components {
       icon: null | string;
       meter: null | components['schemas']['ImportMeter'];
       points: null | components['schemas']['ImportPoint'][];
+      /** Format: uuid */
+      runPointId?: null | string;
     };
     ImportMeter: {
       kind: null | string;
@@ -6875,6 +6886,7 @@ export interface components {
       offset: number | string;
       meterItem: null | string;
       settings: null | components['schemas']['PointInput'];
+      related?: null | components['schemas']['ImportAddress'][];
     };
     InterlockPreviewInput: {
       definition: null | components['schemas']['JsonElement'];

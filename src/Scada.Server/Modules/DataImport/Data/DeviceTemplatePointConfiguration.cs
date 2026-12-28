@@ -24,5 +24,7 @@ internal sealed class DeviceTemplatePointConfiguration : IEntityTypeConfiguratio
         entity.Property(item => item.MeterItem).HasColumnName("meter_item").HasMaxLength(32)
             .HasComment("能源管理的表：此點位代表的量測項目；其他為空");
         entity.Property(item => item.Writable).HasColumnName("writable").HasComment("建立的點位可否控制");
+        entity.Property(item => item.Settings).HasColumnName("settings").HasColumnType("jsonb")
+            .HasComment("由現有設備帶入的其他設定：解碼方式、狀態文字、警報、歷史儲存等；沒有時為空");
     }
 }

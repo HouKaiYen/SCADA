@@ -18,9 +18,11 @@ async function run({ client, url, administrator }) {
     revision: 0, name, protocol: 'modbus', subsystemId: 'energy', meterKind: 'electric', loops: 3, loopStride: 100,
     registerBlock: 32, coilBlock: 512,
     points: [point('功率', 4, { unit: 'kW', meterItem: 'power', decimals: 1 }),
-      point('電量', 0, { format: 'uint32', unit: 'kWh', meterItem: 'energy', lowWordFirst: true, swapBytes: true })],
+      point('電量', 0, { format: 'uint32', unit: 'kWh', meterItem: 'energy', lowWordFirst: true, swapBytes: true }),
+      point('故障', 9, { settings })],
     ...extra,
   });
+  const settings = { decode: { mode: 'registerBit', bit: 3, invert: true }, onText: '故障', alarm: { enabled: true, level: 1 } };
   const id = crypto.randomUUID();
   const other = crypto.randomUUID();
   const created = [];
@@ -42,7 +44,9 @@ async function run({ client, url, administrator }) {
     assert.equal(view.revision, 1);
     assert.deepEqual((await list()).find((item) => item.id === id), view);
     assert.deepEqual(view.points.map((item) => [item.name, item.address, item.format, item.lowWordFirst, item.swapBytes, item.decimals]),
-      [['功率', 4, null, false, false, 1], ['電量', 0, 'uint32', true, true, null]], '點位維持填寫的順序');
+      [['功率', 4, null, false, false, 1], ['電量', 0, 'uint32', true, true, null], ['故障', 9, null, false, false, null]],
+      '點位維持填寫的順序');
+    assert.deepEqual(view.points.map((item) => item.settings), [null, null, settings], '其他設定原樣保存');
     console.log('PASS: device-templates / 儲存後可讀回，點位順序不變');
 
     const taken = await send('PUT', `${base}/${other}`, template('情境三迴路電表'));

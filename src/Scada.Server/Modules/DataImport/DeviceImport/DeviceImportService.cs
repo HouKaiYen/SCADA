@@ -121,13 +121,10 @@ internal sealed class DeviceImportService(ScadaDbContext database, DeviceImportP
             return;
         }
 
-        PointInput[] inputs = [.. wanted.Select(point => point.Settings! with
-        {
-            Id = Guid.NewGuid(),
-            AddressId = addresses[(point.Area!, point.Offset)]
-        })];
+        ImportReferences references = new(wanted, addresses);
+        PointInput[] inputs = [.. wanted.Select(references.Resolve)];
         OperationResult published = await points.PublishAsync(summary.Id,
-            new PublishInput(summary.Revision, null, [], inputs), token);
+            new PublishInput(summary.Revision, references.PointId(item.RunPointId), [], inputs), token);
         if (!run.Succeeded(published, path, label, key => Describe(key, wanted, protocol)))
         {
             return;
@@ -155,7 +152,7 @@ internal sealed class DeviceImportService(ScadaDbContext database, DeviceImportP
         for (int index = 0; index < wanted.Length; index++)
         {
             ImportPoint? point = wanted[index];
-            if (point?.Settings?.Decode is null || !protocol.Accepts(point))
+            if (point?.Settings?.Decode is null || !protocol.Accepts(point) || !RelatedValid(point, protocol))
             {
                 run.Add($"{path}.points[{index}]", $"{label}第 {index + 1} 個點位的{protocol.InvalidAddress}");
                 valid = false;
@@ -164,6 +161,11 @@ internal sealed class DeviceImportService(ScadaDbContext database, DeviceImportP
 
         return valid;
     }
+
+    /// <summary>另外用到的位址都是單一位址，不受點位的資料型別影響。</summary>
+    private static bool RelatedValid(ImportPoint point, DeviceImportProtocol protocol) =>
+        (point.Related ?? []).All(item => item is not null && protocol.Accepts(
+            new ImportPoint(item.Area, item.Offset, null, point.Settings! with { Decode = new DecodeInput("direct") })));
 
     /// <summary>在通訊設備上補齊這台設備用到的位址（已有的沿用），回傳區段與位移對應的位址識別碼。</summary>
     private static async Task<Dictionary<(string Area, int Offset), Guid>?> AddressesAsync(DeviceImportProtocol protocol,
@@ -174,6 +176,10 @@ internal sealed class DeviceImportService(ScadaDbContext database, DeviceImportP
         {
             protocol.Occupy(notes, point.Area!, point.Offset, point.Settings!.Decode!,
                 $"{item.Name?.Trim()} {point.Settings.Name?.Trim()}");
+        }
+        foreach (ImportAddress related in item.Points.SelectMany(point => point.Related ?? []))
+        {
+            notes.TryAdd((related.Area!, related.Offset), "");
         }
 
         if (!await protocol.AddInBatchesAsync(deviceId, notes,
