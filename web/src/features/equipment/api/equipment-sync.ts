@@ -73,7 +73,8 @@ const holderOf = (error: ConflictError) =>
     ? String((error.users as { user?: unknown } | undefined)?.user ?? '')
     : undefined;
 
-const refetchQuietly = () => Promise.resolve(refetch()).catch(() => undefined);
+export const refetchQuietly = () =>
+  Promise.resolve(refetch()).catch(() => undefined);
 
 let staged: Pick<EquipmentData, 'equipment' | 'points'> | undefined;
 

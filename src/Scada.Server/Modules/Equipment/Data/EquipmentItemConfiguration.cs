@@ -24,6 +24,7 @@ internal sealed class EquipmentItemConfiguration : IEntityTypeConfiguration<Equi
         entity.Property(item => item.PageId).HasColumnName("page_id").HasComment("所在頁面識別碼：警報文字與預設跳圖使用；不使用頁面的子系統（能源管理）為空");
         entity.Property(item => item.Icon).HasColumnName("icon").HasMaxLength(64).HasComment("圖控標記的設備圖示；空值依子系統預設");
         entity.Property(item => item.RunPointId).HasColumnName("run_point_id").HasComment("運轉狀態點位：設備圖示依此顯示運轉或停止；須為同設備的點位");
+        entity.Property(item => item.ShowMarkerName).HasColumnName("show_marker_name").HasDefaultValue(false).HasComment("在平面圖標記下方顯示設備名稱");
         entity.Property(item => item.ShowBesidePlan).HasColumnName("show_beside_plan").HasDefaultValue(false).HasComment("卡片固定顯示在監控頁平面圖旁");
         entity.Property(item => item.Revision).HasColumnName("revision").IsConcurrencyToken().HasComment("修訂號，整批發布時比對以偵測多人同時修改");
         entity.Ignore(item => item.AlarmTarget);

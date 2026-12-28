@@ -10,6 +10,7 @@ internal sealed class EquipmentItem
     public Guid? PageId { get; set; }
     public string? Icon { get; set; }
     public Guid? RunPointId { get; set; }
+    public bool ShowMarkerName { get; set; }
     public bool ShowBesidePlan { get; set; }
     public int Revision { get; set; }
     /// <summary>警報跳轉目標；三個欄位一起設定或一起為空。</summary>

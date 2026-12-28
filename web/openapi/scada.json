@@ -8316,6 +8316,26 @@
           }
         }
       },
+      "EquipmentDisplay": {
+        "required": [
+          "equipmentId",
+          "showMarkerName",
+          "showBesidePlan"
+        ],
+        "type": "object",
+        "properties": {
+          "equipmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "showMarkerName": {
+            "type": "boolean"
+          },
+          "showBesidePlan": {
+            "type": "boolean"
+          }
+        }
+      },
       "EquipmentInterlockControllerDraftInput": {
         "required": [
           "revision",
@@ -8527,8 +8547,10 @@
             ]
           },
           "showBesidePlan": {
-            "type": "boolean",
-            "default": false
+            "type": [
+              "null",
+              "boolean"
+            ]
           },
           "alarmTarget": {
             "oneOf": [
@@ -11265,6 +11287,15 @@
           },
           "showLabels": {
             "type": "boolean"
+          },
+          "equipmentDisplay": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EquipmentDisplay"
+            }
           }
         }
       },

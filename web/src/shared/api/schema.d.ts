@@ -6728,6 +6728,12 @@ export interface components {
       value?: null | number | string;
       kind?: null | string;
     };
+    EquipmentDisplay: {
+      /** Format: uuid */
+      equipmentId: string;
+      showMarkerName: boolean;
+      showBesidePlan: boolean;
+    };
     EquipmentInterlockControllerDraftInput: {
       /** Format: int32 */
       revision: number | string;
@@ -6773,8 +6779,7 @@ export interface components {
       /** Format: uuid */
       pageId: null | string;
       icon?: null | string;
-      /** @default false */
-      showBesidePlan: boolean;
+      showBesidePlan?: null | boolean;
       alarmTarget?: null | components['schemas']['AlarmTarget'];
       alarmCameras?: null | components['schemas']['AlarmCameras'];
     };
@@ -7349,6 +7354,7 @@ export interface components {
       /** Format: int32 */
       markerSize: number | string;
       showLabels: boolean;
+      equipmentDisplay?: null | components['schemas']['EquipmentDisplay'][];
     };
     SubsystemGraphicsServiceVertex: {
       /** Format: double */

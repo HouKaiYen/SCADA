@@ -10,6 +10,12 @@ import type { Subsystem } from '@/features/subsystems';
 
 export type MarkerPositions = Readonly<Record<string, MarkerPosition>>;
 
+export type EquipmentDisplay = {
+  readonly equipmentId: string;
+  readonly showMarkerName: boolean;
+  readonly showBesidePlan: boolean;
+};
+
 export type GraphicViewProps = {
   subsystem: Subsystem;
   floor: SitePage;
@@ -25,6 +31,7 @@ export type GraphicViewProps = {
   markerBaseSize: number;
   /** 標記下方顯示設備名稱 */
   showLabels: boolean;
+  equipmentDisplay?: readonly EquipmentDisplay[];
   /** 工程區的圖控編輯面板 */
   editor?: ReactNode;
   /** 設備卡片的控制摘要，由頁面提供（控制紀錄功能） */

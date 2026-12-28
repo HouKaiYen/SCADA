@@ -5,11 +5,12 @@ using Npgsql;
 using Scada.Server.Database;
 using Scada.Server.Modules.Equipment;
 using Scada.Server.Modules.Site;
+using Scada.Server.Modules.Realtime;
 
 namespace Scada.Server.Modules.Graphics.Layouts;
 
 /// <summary>子系統頁面的圖控版面（設備與單點位置、燈具）與子系統的標記設定；平面圖取自案場配置，不在這裡保存。</summary>
-internal sealed class SubsystemGraphicsService(ScadaDbContext database)
+internal sealed class SubsystemGraphicsService(ScadaDbContext database, ScreenPointCache screens)
 {
     /// <summary>燈具座標的基準圖面大小，與前端保存燈具時的圖面一致。</summary>
     private const double PlanWidth = 1515;
@@ -30,7 +31,8 @@ internal sealed class SubsystemGraphicsService(ScadaDbContext database)
         Vertex[]? Points, Vertex[][]? Holes);
     private sealed record LayoutBody(Light[] Lights);
     internal sealed record LayoutInput(int Version, Position[] Positions, Light[] Lights);
-    internal sealed record SettingsInput(int Revision, int MarkerSize, bool ShowLabels);
+    internal sealed record SettingsInput(int Revision, int MarkerSize, bool ShowLabels,
+        EquipmentDisplay[]? EquipmentDisplay = null);
 
     /// <summary><paramref name="only"/> 有值時（訪客）只回這些子系統的設備與點位標記。</summary>
     public async Task<OperationResult> GetLayoutAsync(string subsystemId, Guid pageId, string[]? only, CancellationToken token)
@@ -121,7 +123,7 @@ internal sealed class SubsystemGraphicsService(ScadaDbContext database)
         return OperationResult.Completed(new { version = page.Version, input.Positions, input.Lights });
     }
 
-    public async Task<OperationResult> GetSettingsAsync(string subsystemId, CancellationToken token)
+    public async Task<OperationResult> GetSettingsAsync(string subsystemId, string[]? visible, CancellationToken token)
     {
         if (!await database.Set<SiteSubsystem>().AnyAsync(item => item.Id == subsystemId, token))
         {
@@ -134,7 +136,8 @@ internal sealed class SubsystemGraphicsService(ScadaDbContext database)
         {
             revision = settings?.Revision ?? 0,
             markerSize = settings?.MarkerSize ?? DefaultMarkerSize,
-            showLabels = settings?.ShowLabels ?? false
+            showLabels = settings?.ShowLabels ?? false,
+            equipmentDisplay = await EquipmentDisplay.ReadAsync(database, subsystemId, visible, token)
         });
     }
 
@@ -154,6 +157,11 @@ internal sealed class SubsystemGraphicsService(ScadaDbContext database)
         {
             return OperationResult.Conflict;
         }
+        bool? legacy = (settings?.ShowLabels ?? false) != input.ShowLabels ? input.ShowLabels : null;
+        if (!await EquipmentDisplay.ApplyAsync(database, subsystemId, input.EquipmentDisplay, legacy, token))
+        {
+            return OperationResult.Invalid;
+        }
         if (settings is null)
         {
             settings = new GraphicSettings { SubsystemId = subsystemId, MarkerSize = input.MarkerSize, ShowLabels = input.ShowLabels, Revision = 1 };
@@ -166,7 +174,16 @@ internal sealed class SubsystemGraphicsService(ScadaDbContext database)
             settings.Revision++;
         }
 
-        return await SaveAsync(new { revision = settings.Revision, input.MarkerSize, input.ShowLabels }, token);
+        try
+        {
+            await database.SaveChangesAsync(token);
+        }
+        catch (DbUpdateException error) when (IsConcurrentSave(error))
+        {
+            return OperationResult.Conflict;
+        }
+        screens.Invalidate();
+        return await GetSettingsAsync(subsystemId, null, token);
     }
 
     /// <summary>這些子系統的設備與點位，以版面中的標記編號表示。</summary>
@@ -183,19 +200,6 @@ internal sealed class SubsystemGraphicsService(ScadaDbContext database)
     private Task<bool> PlanPageExistsAsync(string subsystemId, Guid pageId, CancellationToken token) =>
         database.Set<SiteSubsystemPage>().AnyAsync(link => link.SubsystemId == subsystemId && link.PageId == pageId
             && database.Set<SitePage>().Any(page => page.Id == pageId && page.Kind == SitePage.Plan), token);
-
-    private async Task<OperationResult> SaveAsync(object result, CancellationToken token)
-    {
-        try
-        {
-            await database.SaveChangesAsync(token);
-        }
-        catch (DbUpdateException error) when (IsConcurrentSave(error))
-        {
-            return OperationResult.Conflict;
-        }
-        return OperationResult.Completed(result);
-    }
 
     private static bool IsConcurrentSave(DbUpdateException error) => error is DbUpdateConcurrencyException
         || error.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };

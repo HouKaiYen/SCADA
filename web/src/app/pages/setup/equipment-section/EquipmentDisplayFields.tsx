@@ -1,15 +1,13 @@
 import {
-  canPin,
   defaultEquipmentIcon,
   IconPicker,
-  isPinned,
   runPointCandidates,
   type Equipment,
   type Point,
 } from '@/features/equipment';
 import { nameOrUnnamed } from '@/shared/lib';
 
-/** 設備在監控畫面的顯示方式：圖示、狀態點位與是否固定在平面圖旁。 */
+/** 設備在監控畫面的顯示方式：圖示與狀態點位。 */
 export function EquipmentDisplayFields({
   equipment,
   points,
@@ -43,19 +41,6 @@ export function EquipmentDisplayFields({
               </option>
             ))}
           </select>
-        </label>
-      )}
-      {canPin(equipment) && (
-        <label className="equipment-pin">
-          <input
-            type="checkbox"
-            checked={isPinned(equipment)}
-            onChange={(event) => onUpdate({ pinned: event.target.checked })}
-          />
-          <span>
-            顯示在平面圖旁
-            <small>監控頁右側固定顯示這張卡片</small>
-          </span>
         </label>
       )}
     </div>

@@ -1234,24 +1234,6 @@
   font-weight: 400;
 }
 
-.equipment-display .equipment-pin {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  min-height: 34px;
-}
-.equipment-summary .equipment-pin input {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  min-height: 0;
-  margin: 0;
-}
-.equipment-pin span {
-  display: grid;
-  line-height: 1.3;
-}
-
 /* ── ③ 緊湊化：設備清單一行一台、點位表一列一行、控制項縮小 ── */
 .equipment-step .panel {
   padding: var(--space-10) var(--space-12);

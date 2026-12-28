@@ -1,10 +1,12 @@
 import './components/graphics.css';
+export type { EquipmentDisplay } from './model/subsystems/graphic-view';
 export {
   type GraphicLayout,
   loadGraphicLayout,
   loadMarkerSize,
   saveGraphicLayout,
   saveMarkerSize,
+  saveEquipmentDisplay,
   currentPageLayout,
   savePageLights,
 } from './api/graphic-layout-store';

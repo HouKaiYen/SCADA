@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { useState } from 'react';
 import {
+  type Equipment,
   indexById,
   isPinned,
   placedOn,
@@ -32,6 +33,7 @@ export function EquipmentGraphic({
   onMove,
   markerBaseSize,
   showLabels,
+  equipmentDisplay,
   editor,
   controlSummary,
 }: GraphicViewProps) {
@@ -48,22 +50,37 @@ export function EquipmentGraphic({
     controlSummary,
     preview: editing,
   });
+  const display = new Map(
+    equipmentDisplay?.map((item) => [item.equipmentId, item]),
+  );
+  const deviceOf = (item: Equipment) => ({
+    ...monitored.deviceOf(item),
+    showMarkerName: display.get(item.id)?.showMarkerName,
+  });
   // 另外放上本頁的單一點位
   const pointMarkers = placedPoints.flatMap((point) => {
     const owner = indexById(data.equipment).get(point.equipmentId);
-    return (owner && pointMarker(monitored.deviceOf(owner), point.id)) ?? [];
+    return (owner && pointMarker(deviceOf(owner), point.id)) ?? [];
   });
-  const devices = [
-    ...equipment.map((item) => monitored.deviceOf(item)),
-    ...pointMarkers,
-  ].map((device, index) => ({
-    ...device,
-    ...spreadPosition(index),
-    // 對講機警報時自動展開，只列警報點位
-    alarmOnly: !editing && subsystem.id === 'intercom',
-    ...(editing && { controls: undefined }),
-  }));
-  const pinnedIds = new Set(equipment.filter(isPinned).map(({ id }) => id));
+  const devices = [...equipment.map(deviceOf), ...pointMarkers].map(
+    (device, index) => ({
+      ...device,
+      ...spreadPosition(index),
+      // 對講機警報時自動展開，只列警報點位
+      alarmOnly: !editing && subsystem.id === 'intercom',
+      ...(editing && { controls: undefined }),
+    }),
+  );
+  const pinnedIds = new Set(
+    equipment
+      .filter((item) =>
+        isPinned({
+          ...item,
+          pinned: display.get(item.id)?.showBesidePlan ?? item.pinned,
+        }),
+      )
+      .map(({ id }) => id),
+  );
   const pinned = devices.filter(({ id }) => pinnedIds.has(id));
 
   return (
@@ -77,19 +94,20 @@ export function EquipmentGraphic({
             新增。
           </span>
         ) : (
-          editing && <span>設備與旁邊顯示的卡片在{pointsLink}設定。</span>
+          editing && <span>設備與點位內容可到{pointsLink}調整。</span>
         )
       }
       side={
-        editing
-          ? editor
-          : pinned.length > 0 && (
-              <PinnedCards
-                devices={pinned}
-                onHighlight={setHighlighted}
-                onAcknowledge={monitored.acknowledge}
-              />
-            )
+        (editing || pinned.length > 0) && (
+          <>
+            {editing && editor}
+            <PinnedCards
+              devices={pinned}
+              onHighlight={setHighlighted}
+              onAcknowledge={monitored.acknowledge}
+            />
+          </>
+        )
       }
     >
       {monitored.controlNotice}

@@ -65,7 +65,8 @@ internal sealed class SubsystemGraphicsController(SubsystemGraphicsService graph
     public async Task<IResult> GetSettingsAsync([FromRoute] string subsystemId, CancellationToken token)
     {
         return await access.CanOnSubsystemAsync(User, subsystemId, RoleActions.View, token)
-            ? await graphics.GetSettingsAsync(subsystemId, token).ToHttpAsync() : Results.StatusCode(403);
+            ? await graphics.GetSettingsAsync(subsystemId, await access.VisibleSubsystemsAsync(User, token), token)
+                .ToHttpAsync() : Results.StatusCode(403);
     }
 
     [HttpPut("settings")]

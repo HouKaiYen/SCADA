@@ -1,5 +1,8 @@
 import { api, send, ServerError } from '@/shared/api';
-import type { MarkerPositions } from '../model/subsystems/graphic-view';
+import type {
+  EquipmentDisplay,
+  MarkerPositions,
+} from '../model/subsystems/graphic-view';
 
 type Client = typeof api;
 
@@ -16,6 +19,7 @@ export type GraphicSettings = {
   readonly revision: number;
   readonly markerBaseSize: number;
   readonly showLabels: boolean;
+  readonly equipmentDisplay: readonly EquipmentDisplay[];
 };
 
 const record = (value: unknown): Record<string, unknown> =>
@@ -51,6 +55,18 @@ function toSettings(body: unknown): GraphicSettings {
     revision: data.revision,
     markerBaseSize: Number(data.markerSize),
     showLabels: data.showLabels === true,
+    equipmentDisplay: Array.isArray(data.equipmentDisplay)
+      ? data.equipmentDisplay.map((item: unknown) => {
+          const { equipmentId, showMarkerName, showBesidePlan } = record(item);
+          if (
+            typeof equipmentId !== 'string' ||
+            typeof showMarkerName !== 'boolean' ||
+            typeof showBesidePlan !== 'boolean'
+          )
+            throw new ServerError(500);
+          return { equipmentId, showMarkerName, showBesidePlan };
+        })
+      : [],
   };
 }
 
@@ -125,6 +141,9 @@ export async function saveGraphicSettings(
           revision: settings.revision,
           markerSize: settings.markerBaseSize,
           showLabels: settings.showLabels,
+          ...(settings.equipmentDisplay.length > 0 && {
+            equipmentDisplay: [...settings.equipmentDisplay],
+          }),
         },
       }),
     ),

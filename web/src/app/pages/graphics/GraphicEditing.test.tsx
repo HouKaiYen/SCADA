@@ -19,6 +19,27 @@ import { equipmentQuery } from '@/features/equipment';
 import { siteQuery } from '@/features/site';
 import { GraphicPage } from './GraphicPages';
 
+const devices = ['冷氣一', '冷氣二', '冷氣三'].map((name, i) => ({
+  name,
+  id: 'e' + i,
+  subsystemId: 'hvac',
+  pageId: i === 2 ? 'f2' : 'f1',
+  revision: 1,
+  pointCount: 0,
+}));
+devices.push({
+  ...devices[0],
+  id: 'remote',
+  name: '外部設備',
+  subsystemId: 'water',
+  placements: [{ subsystemId: 'hvac', pageId: 'f1' }],
+} as (typeof devices)[number]);
+const equipmentDisplay = devices.map(({ id }) => ({
+  equipmentId: id,
+  showMarkerName: false,
+  showBesidePlan: false,
+}));
+let persisted = equipmentDisplay;
 const saved: unknown[] = [];
 let fail = false;
 const plan = { id: 'p1', name: '平面圖', width: 1515, height: 1080 };
@@ -35,7 +56,8 @@ const server = setupServer(
       subsystems: [{ id: 'hvac', enabled: true, pageIds: ['f1', 'f2'] }],
     }),
   ),
-  http.get('*/api/equipment', () => HttpResponse.json([])),
+  http.get('*/api/virtual-buttons', () => HttpResponse.json([])),
+  http.get('*/api/equipment', () => HttpResponse.json(devices)),
   http.get('*/api/equipment/points', () => HttpResponse.json([])),
   http.get('*/api/screens/:screen/snapshot', ({ params }) =>
     HttpResponse.json({
@@ -52,12 +74,31 @@ const server = setupServer(
     HttpResponse.json(layout(2)),
   ),
   http.get('*/api/subsystem-graphics/hvac/settings', () =>
-    HttpResponse.json({ revision: 1, markerSize: 24, showLabels: false }),
+    HttpResponse.json({
+      revision: 1,
+      markerSize: 24,
+      showLabels: false,
+      equipmentDisplay: persisted,
+    }),
   ),
   http.put('*/api/subsystem-graphics/hvac/settings', async ({ request }) => {
     if (fail) return HttpResponse.json({}, { status: 500 });
-    saved.push(await request.json());
-    return HttpResponse.json({ revision: 2, markerSize: 24, showLabels: true });
+    const body = (await request.json()) as {
+      equipmentDisplay: typeof equipmentDisplay;
+    };
+    saved.push(body);
+    persisted = equipmentDisplay.map(
+      (item) =>
+        body.equipmentDisplay.find(
+          (row) => row.equipmentId === item.equipmentId,
+        ) ?? item,
+    );
+    return HttpResponse.json({
+      revision: 2,
+      markerSize: 24,
+      showLabels: false,
+      equipmentDisplay: persisted,
+    });
   }),
   http.get('*/api/subsystem-graphics/locks', () => HttpResponse.json([])),
   http.put('*/api/subsystem-graphics/hvac/pages/:page/lock', () =>
@@ -76,6 +117,7 @@ const server = setupServer(
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 beforeEach(() => {
   fail = false;
+  persisted = equipmentDisplay;
   saved.length = 0;
   vi.stubGlobal(
     'ResizeObserver',
@@ -118,7 +160,7 @@ async function open() {
 }
 
 const labels = () =>
-  screen.getByRole('checkbox', { name: '在標記下方顯示設備名稱' });
+  screen.getByRole('checkbox', { name: /冷氣[一三].*在標記下方顯示設備名稱/ });
 const save = () => screen.getByRole('button', { name: '儲存' });
 
 it('修改後可儲存並顯示已儲存', async () => {
@@ -136,6 +178,11 @@ it('修改後可儲存並顯示已儲存', async () => {
     await screen.findByText('已儲存，監控圖控重新載入後更新。'),
   ).toBeTruthy();
   expect(saved).toHaveLength(1);
+  expect(saved[0]).toMatchObject({
+    equipmentDisplay: [
+      { equipmentId: 'e0', showMarkerName: true, showBesidePlan: false },
+    ],
+  });
   expect(save()).toHaveProperty('disabled', true);
 });
 
@@ -176,4 +223,36 @@ it('放棄變更切換頁面後，不留下上一頁的儲存錯誤', async () =
   fireEvent.click(screen.getByRole('button', { name: /2F/ }));
   await answerConfirm(true);
   expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('名稱與卡片逐台獨立，僅列出目前頁面', async () => {
+  await open();
+  fireEvent.click(labels());
+  fireEvent.click(
+    screen.getByRole('checkbox', { name: /冷氣二.*顯示在平面圖旁/ }),
+  );
+  expect(
+    screen.getByRole('checkbox', { name: /冷氣一.*顯示在平面圖旁/ }),
+  ).toHaveProperty('checked', false);
+  expect(
+    screen.getByRole('checkbox', { name: /冷氣二.*在標記下方/ }),
+  ).toHaveProperty('checked', false);
+  expect(screen.queryByRole('checkbox', { name: /冷氣三/ })).toBeNull();
+  expect(screen.queryByRole('checkbox', { name: /外部設備/ })).toBeNull();
+  fireEvent.click(save());
+  await vi.waitFor(() =>
+    expect(saved[0]).toMatchObject({
+      equipmentDisplay: [
+        { equipmentId: 'e0', showMarkerName: true, showBesidePlan: false },
+        { equipmentId: 'e1', showMarkerName: false, showBesidePlan: true },
+      ],
+    }),
+  );
+  await screen.findByText('已儲存，監控圖控重新載入後更新。');
+  cleanup();
+  await open();
+  expect(labels()).toHaveProperty('checked', true);
+  expect(
+    screen.getByRole('checkbox', { name: /冷氣二.*顯示在平面圖旁/ }),
+  ).toHaveProperty('checked', true);
 });

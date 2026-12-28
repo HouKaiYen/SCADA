@@ -125,7 +125,6 @@ const equipmentBody = (equipment: Equipment) => ({
   subsystemId: equipment.subsystemId,
   pageId: equipment.pageId === '' ? null : equipment.pageId,
   icon: equipment.icon ?? null,
-  showBesidePlan: equipment.pinned === true,
   alarmTarget: alarmTargetBody(equipment.alarmTarget),
   alarmCameras: alarmCamerasBody(equipment.alarmCameras),
 });
@@ -172,7 +171,11 @@ export async function syncEquipment(
     if (!previous) {
       await send(
         client.POST('/api/equipment', {
-          body: { id: equipment.id, ...equipmentBody(equipment) } as never,
+          body: {
+            id: equipment.id,
+            showBesidePlan: equipment.pinned === true,
+            ...equipmentBody(equipment),
+          } as never,
         }),
       );
       revision = 0;

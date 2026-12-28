@@ -185,7 +185,7 @@ export function FloorPlan({
       />
       {devices.map((device) => {
         const summary = summarizeDevice(device);
-        const label = markerLabel(device, showLabels);
+        const label = markerLabel(device, device.showMarkerName ?? showLabels);
         const isPinned = pinned.has(device.id);
         const isOpen =
           drag.draggingId === undefined &&

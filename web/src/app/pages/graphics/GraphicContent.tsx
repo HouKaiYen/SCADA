@@ -1,5 +1,10 @@
+import { EquipmentDisplayOptions } from './EquipmentDisplayOptions';
 import { monitoringControlSummary } from '../control-summary';
-import { EquipmentGraphic, type GraphicLayout } from '@/features/graphics';
+import {
+  saveEquipmentDisplay,
+  EquipmentGraphic,
+  type GraphicLayout,
+} from '@/features/graphics';
 import { LightingEditor, LightingGraphic } from '@/features/lighting';
 import { PointBoardEditor, PointBoardMonitor } from '@/features/point-board';
 import { isBoardPage, planSizeOf, type SitePage } from '@/features/site';
@@ -81,9 +86,21 @@ export function GraphicContent({
       />
     );
 
+  const displayFields = editing && (
+    <EquipmentDisplayOptions
+      subsystemId={subsystem.id}
+      pageId={floor.id}
+      layout={layout}
+      updateLayout={updateLayout}
+    />
+  );
   if (subsystem.id === 'surveillance')
     return editing && image ? (
       <SurveillanceEditor
+        displayFields={displayFields}
+        saveDisplay={() =>
+          saveEquipmentDisplay(subsystem.id, layout.equipmentDisplay)
+        }
         key={floor.id}
         floor={floor}
         image={image}
@@ -103,7 +120,7 @@ export function GraphicContent({
   const editor = editing && (
     <GraphicEditor
       markerBaseSize={layout.markerBaseSize}
-      showLabels={layout.showLabels}
+      displayFields={displayFields}
       moved={Object.keys(layout.positions).length > 0}
       dirty={dirty}
       saved={draft.saved}
@@ -111,9 +128,6 @@ export function GraphicContent({
       onReload={onReload}
       onMarkerSizeChange={(markerBaseSize) =>
         updateLayout((current) => ({ ...current, markerBaseSize }))
-      }
-      onShowLabelsChange={(showLabels) =>
-        updateLayout((current) => ({ ...current, showLabels }))
       }
       onResetPositions={() =>
         updateLayout((current) => ({ ...current, positions: {} }))
@@ -141,6 +155,7 @@ export function GraphicContent({
       }
       markerBaseSize={layout.markerBaseSize}
       showLabels={layout.showLabels}
+      equipmentDisplay={layout.equipmentDisplay}
       editor={editor}
     />
   );

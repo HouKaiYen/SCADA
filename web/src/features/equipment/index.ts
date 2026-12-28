@@ -167,4 +167,7 @@ export {
   type Simulation,
   simValue,
 } from './model/simulation';
-export { flushStagedSync } from './api/equipment-sync';
+export {
+  flushStagedSync,
+  refetchQuietly as refreshEquipment,
+} from './api/equipment-sync';

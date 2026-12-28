@@ -20,6 +20,8 @@ import { cameraLegend } from '../model/camera-legend';
 import './surveillance.css';
 
 type Props = {
+  displayFields?: React.ReactNode;
+  saveDisplay?: () => Promise<void>;
   floor: SitePage;
   image: FloorPlanImage;
   dirty: boolean;
@@ -46,6 +48,8 @@ function CameraEditor({
   image,
   dirty,
   onDirtyChange,
+  displayFields,
+  saveDisplay,
   saved,
 }: Props & { saved: readonly Camera[] }) {
   const client = useQueryClient();
@@ -87,9 +91,10 @@ function CameraEditor({
   async function save() {
     try {
       await saveMarkerSize('surveillance', markerBaseSize);
+      await saveDisplay?.();
     } catch {
       setStatus(
-        '尚未儲存：標記大小無法存到伺服器，可能已被他人更新或沒有權限。',
+        '尚未儲存：圖控設定無法存到伺服器，可能已被他人更新或沒有權限。',
       );
       return;
     }
@@ -197,6 +202,7 @@ function CameraEditor({
               touch();
             }}
           />
+          {displayFields}
           <PageSave
             dirty={dirty}
             saving={saving}

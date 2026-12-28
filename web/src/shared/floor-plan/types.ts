@@ -34,6 +34,8 @@ export type FloorPoint = {
 };
 
 export type FloorDevice = {
+  /** 單台設備的名稱顯示設定，未指定時沿用圖面設定。 */
+  showMarkerName?: boolean;
   id: string;
   /** 顯示用的編號或位置；未指定時為 id，空字串為不顯示 */
   code?: string;

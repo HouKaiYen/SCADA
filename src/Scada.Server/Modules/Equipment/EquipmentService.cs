@@ -23,7 +23,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         bool ShowBesidePlan = false, AlarmTarget? AlarmTarget = null,
         AlarmCameras? AlarmCameras = null);
     internal sealed record Edit(int? Revision, string? Name, string? SubsystemId, Guid? PageId, string? Icon = null,
-        bool ShowBesidePlan = false, AlarmTarget? AlarmTarget = null,
+        bool? ShowBesidePlan = null, AlarmTarget? AlarmTarget = null,
         AlarmCameras? AlarmCameras = null);
     internal sealed record Error(string Code, string? Field = null);
     internal sealed record Summary(Guid Id, string Name, string SubsystemId, Guid? PageId, string? Icon,
@@ -95,7 +95,7 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         item.SubsystemId = input.SubsystemId!;
         item.PageId = PageOf(input.SubsystemId, input.PageId);
         item.Icon = input.Icon;
-        item.ShowBesidePlan = input.ShowBesidePlan;
+        item.ShowBesidePlan = input.ShowBesidePlan ?? item.ShowBesidePlan;
         // 只檢查改過的跳轉目標：之前指定、現在不再出現的頁面照樣保留，不擋其他修改
         rejected = await ValidateAlarmAsync(item, input.AlarmTarget == item.AlarmTarget ? null : input.AlarmTarget,
             input.AlarmCameras, token);

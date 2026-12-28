@@ -44,7 +44,7 @@
 - 背景改為可空值：這類頁面的平面圖取自 `site_pages.plan_id`（見 `add-site-floor-config`）。既有自帶背景的圖控不變。
 - 首次儲存前沒有資料列，讀取時回傳空版面與版本 0。授權介面列出已配置的子系統頁面，不要求先儲存版面。
 - `layout` 依子系統保存設備位置或燈具，皆為 JSON。設備位置以 `equipmentId` 對應，設備刪除後忽略。（2026-12-24 更新：設備與點位位置改存獨立資料表並關聯，`layout` 只留燈具與總表分區，見 `normalize-table-relations`）
-- 標記大小與顯示名稱屬於子系統：新增 `scada_graphic_settings(subsystem_id PK, marker_size, show_labels, revision)`。
+- 標記大小屬於子系統，保留舊版名稱設定供相容：新增 `scada_graphic_settings(subsystem_id PK, marker_size, show_labels, revision)`。
 
 替代方案：另建子系統圖控資料表。會重做授權、訂閱與備份，不採用。
 
@@ -113,4 +113,4 @@
 ## Resolved Questions
 
 - 既有以 `slug` 建立、自帶背景的舊圖控：新圖控上線後移除（2026-12-14 決定）。目前沒有案場使用，「子系統及頁面」已可建立系統圖頁面，保留會讓授權、訂閱與備份維持兩種頁面。`GraphicPage` 資料表保留供子系統頁面使用。
-- 標記大小與顯示名稱依子系統保存、各頁共用（2026-12-14 決定），`split-scada-engineering-monitoring` 任務 5.3 已同步。
+- 標記大小依子系統保存。名稱與卡片各自依設備保存，沿用圖控 settings 的版本檢查，只送出變動的設備。EF Core 遷移將舊的名稱開關套到既有設備，保留原卡片設定。

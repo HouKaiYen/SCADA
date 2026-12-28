@@ -8,17 +8,22 @@ import {
   beforeEach,
   expect,
   test,
+  vi,
 } from 'vitest';
+import { refreshEquipment } from '@/features/equipment';
 import { ConflictError } from '@/shared/api';
 import {
   fetchGraphicSettings,
   fetchPageLayout,
   loadGraphicLayout,
   saveGraphicLayout,
+  saveMarkerSize,
+  saveEquipmentDisplay,
   savePageLights,
   currentPageLayout,
 } from './graphic-layout-store';
 
+vi.mock('@/features/equipment', () => ({ refreshEquipment: vi.fn() }));
 const server = setupServer();
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
@@ -102,6 +107,7 @@ const fetchSubsystemGraphics = (
   ]);
 
 beforeEach(async () => {
+  vi.clearAllMocks();
   fakeServer();
   await fetchSubsystemGraphics('power', [third, fourth]);
   await fetchSubsystemGraphics('hvac', [third]);
@@ -175,4 +181,99 @@ test('版本已被他人更新時儲存失敗，保留原快取', async () => {
     }),
   ).rejects.toBeInstanceOf(ConflictError);
   expect(loadGraphicLayout('power', third).positions).toEqual({});
+});
+
+test('只送有更動的設備，調整標記大小或位置不覆蓋其他設備的顯示設定', async () => {
+  const a = { equipmentId: 'a', showMarkerName: true, showBesidePlan: false };
+  const b = { equipmentId: 'b', showMarkerName: false, showBesidePlan: true };
+  const changed = { ...a, showBesidePlan: true };
+  const settingsUrl = at('/api/subsystem-graphics/power/settings');
+  const sent: unknown[] = [];
+  const { puts } = fakeServer();
+  server.use(
+    http.get(settingsUrl, () =>
+      HttpResponse.json({
+        revision: 2,
+        markerSize: 42,
+        showLabels: true,
+        equipmentDisplay: [a, b],
+      }),
+    ),
+    http.put(settingsUrl, async ({ request }) => {
+      const body = (await request.json()) as {
+        revision: number;
+        markerSize: number;
+      };
+      sent.push(body);
+      return HttpResponse.json({
+        ...body,
+        revision: body.revision + 1,
+        equipmentDisplay: [changed, b],
+      });
+    }),
+  );
+  await fetchGraphicSettings('power');
+  const layout = loadGraphicLayout('power', third);
+  expect(layout.equipmentDisplay).toEqual([a, b]);
+  await saveGraphicLayout('power', third, {
+    ...layout,
+    equipmentDisplay: [changed, { ...b }],
+  });
+  expect(puts).toHaveLength(0);
+  await saveEquipmentDisplay('power', [changed]);
+  await saveMarkerSize('power', 48);
+  const saved = loadGraphicLayout('power', fourth);
+  expect(saved.equipmentDisplay).toEqual([changed, b]);
+  await saveGraphicLayout('power', fourth, {
+    ...saved,
+    positions: { b: { x: 1, y: 2 } },
+  });
+  expect(sent).toEqual([
+    {
+      revision: 2,
+      markerSize: 42,
+      showLabels: true,
+      equipmentDisplay: [changed],
+    },
+    { revision: 3, markerSize: 48, showLabels: true },
+  ]);
+  expect(puts).toHaveLength(1);
+});
+
+test('普通圖控和監視卡片儲存後更新設備版本，未更動設備時不用重讀', async () => {
+  const item = {
+    equipmentId: 'a',
+    showMarkerName: false,
+    showBesidePlan: true,
+  };
+  await saveEquipmentDisplay('surveillance', [item]);
+  expect(refreshEquipment).toHaveBeenCalledTimes(1);
+  await saveEquipmentDisplay('surveillance', [item]);
+  await saveMarkerSize('power', 48);
+  expect(refreshEquipment).toHaveBeenCalledTimes(1);
+  await saveGraphicLayout('power', third, {
+    ...loadGraphicLayout('power', third),
+    equipmentDisplay: [{ ...item, showMarkerName: true }],
+  });
+  expect(refreshEquipment).toHaveBeenCalledTimes(2);
+});
+
+test('逐台顯示設定發生版本衝突時保留載入的設定', async () => {
+  const layout = loadGraphicLayout('power', third);
+  server.use(
+    http.put(
+      at('/api/subsystem-graphics/power/settings'),
+      () => new HttpResponse(null, { status: 409 }),
+    ),
+  );
+  await expect(
+    saveGraphicLayout('power', third, {
+      ...layout,
+      equipmentDisplay: [
+        { equipmentId: 'a', showMarkerName: true, showBesidePlan: false },
+      ],
+    }),
+  ).rejects.toBeInstanceOf(ConflictError);
+  expect(loadGraphicLayout('power', third).equipmentDisplay).toEqual([]);
+  expect(refreshEquipment).not.toHaveBeenCalled();
 });

@@ -1,6 +1,10 @@
+import { refreshEquipment } from '@/features/equipment';
 import { defaultMarkerBaseSize } from '@/shared/floor-plan';
 import type { SitePage } from '@/features/site';
-import type { MarkerPositions } from '../model/subsystems/graphic-view';
+import type {
+  EquipmentDisplay,
+  MarkerPositions,
+} from '../model/subsystems/graphic-view';
 import {
   emptyLayout,
   loadGraphicSettings,
@@ -11,12 +15,13 @@ import {
   type PageLayout,
 } from './graphic-layout-source';
 
-/** 位置依子系統與頁面保存，標記大小與文字顯示由子系統各頁面共用。 */
+/** 位置依子系統與頁面保存，標記大小由子系統共用，名稱與卡片依設備設定。 */
 export type GraphicLayout = {
   readonly positions: MarkerPositions;
   readonly markerBaseSize: number;
-  /** 標記下方顯示設備名稱 */
+  /** 舊版子系統的標記文字預設值 */
   readonly showLabels: boolean;
+  readonly equipmentDisplay: readonly EquipmentDisplay[];
 };
 
 /**
@@ -29,6 +34,7 @@ const defaults: GraphicSettings = {
   revision: 0,
   markerBaseSize: defaultMarkerBaseSize,
   showLabels: false,
+  equipmentDisplay: [],
 };
 const pageKey = (subsystemId: string, pageId: string) =>
   `${subsystemId}:${pageId}`;
@@ -69,44 +75,73 @@ export function loadGraphicLayout(
   subsystemId: string,
   floor: SitePage,
 ): GraphicLayout {
-  const { markerBaseSize, showLabels } = currentSettings(subsystemId);
+  const { markerBaseSize, showLabels, equipmentDisplay } =
+    currentSettings(subsystemId);
   return {
     positions: currentPageLayout(subsystemId, floor.id).positions,
     markerBaseSize,
     showLabels,
+    equipmentDisplay,
   };
 }
 
 /** 變更標記設定；與目前相同時不送出。被他人更新時丟出 ConflictError。 */
 async function saveSettings(
   subsystemId: string,
-  next: Pick<GraphicSettings, 'markerBaseSize' | 'showLabels'>,
+  next: Omit<GraphicSettings, 'revision'>,
 ) {
   const current = currentSettings(subsystemId);
+  const previous = new Map(
+    current.equipmentDisplay.map((item) => [item.equipmentId, item]),
+  );
+  const equipmentDisplay = next.equipmentDisplay.filter((item) => {
+    const before = previous.get(item.equipmentId);
+    return (
+      before?.showMarkerName !== item.showMarkerName ||
+      before.showBesidePlan !== item.showBesidePlan
+    );
+  });
   if (
+    !equipmentDisplay.length &&
     current.markerBaseSize === next.markerBaseSize &&
     current.showLabels === next.showLabels
   )
     return;
   settings.set(
     subsystemId,
-    await saveGraphicSettings(subsystemId, { ...current, ...next }),
+    await saveGraphicSettings(subsystemId, {
+      ...current,
+      ...next,
+      equipmentDisplay,
+    }),
   );
+  // 圖控會一併更新設備版本和常駐卡片，重讀比對基準並保留未送出的草稿。
+  if (equipmentDisplay.length) await refreshEquipment();
 }
 
 export const saveMarkerSize = (subsystemId: string, markerBaseSize: number) =>
   saveSettings(subsystemId, {
+    ...currentSettings(subsystemId),
     markerBaseSize,
-    showLabels: currentSettings(subsystemId).showLabels,
+  });
+
+export const saveEquipmentDisplay = (
+  subsystemId: string,
+  equipmentDisplay: readonly EquipmentDisplay[],
+) =>
+  saveSettings(subsystemId, {
+    ...currentSettings(subsystemId),
+    equipmentDisplay,
   });
 
 /** 儲存一頁的版面：位置連同該頁既有的燈具一起送出，另含子系統的標記設定。 */
 export async function saveGraphicLayout(
   subsystemId: string,
   floor: SitePage,
-  { positions, markerBaseSize, showLabels }: GraphicLayout,
+  { positions, ...nextSettings }: GraphicLayout,
 ) {
-  await saveSettings(subsystemId, { markerBaseSize, showLabels });
+  await saveSettings(subsystemId, nextSettings);
+  if (positions === currentPageLayout(subsystemId, floor.id).positions) return;
   pages.set(
     pageKey(subsystemId, floor.id),
     await savePageLayout(subsystemId, floor.id, {

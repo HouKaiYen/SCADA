@@ -2511,6 +2511,13 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("show_beside_plan")
                         .HasComment("卡片固定顯示在監控頁平面圖旁");
 
+                    b.Property<bool>("ShowMarkerName")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("show_marker_name")
+                        .HasComment("在平面圖標記下方顯示設備名稱");
+
                     b.Property<string>("SubsystemId")
                         .IsRequired()
                         .HasMaxLength(32)

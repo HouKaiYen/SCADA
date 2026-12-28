@@ -139,6 +139,13 @@ export async function verifySubsystemGraphics(url, administrator, database) {
       revision: 0,
       markerSize: 60,
       showLabels: false,
+      equipmentDisplay: [
+        {
+          equipmentId: equipment,
+          showMarkerName: false,
+          showBesidePlan: false,
+        },
+      ],
     });
     assert.equal(
       (
@@ -174,7 +181,41 @@ export async function verifySubsystemGraphics(url, administrator, database) {
       revision: 1,
       markerSize: 80,
       showLabels: true,
+      equipmentDisplay: [
+        { equipmentId: equipment, showMarkerName: true, showBesidePlan: false },
+      ],
     });
+    const display = {
+      equipmentId: equipment,
+      showMarkerName: false,
+      showBesidePlan: true,
+    };
+    const saveDisplay = (revision, equipmentDisplay) =>
+      request(base + '/settings', admin, 'PUT', {
+        revision,
+        markerSize: 80,
+        showLabels: true,
+        equipmentDisplay,
+      });
+    assert.equal((await saveDisplay(1, [display, display])).status, 400);
+    assert.equal(
+      (
+        await saveDisplay(1, [
+          display,
+          { ...display, equipmentId: randomUUID() },
+        ])
+      ).status,
+      400,
+    );
+    const stored = await saveDisplay(1, [display]);
+    assert.equal(stored.status, 200);
+    assert.deepEqual((await stored.json()).equipmentDisplay, [display]);
+    assert.equal((await saveDisplay(1, [])).status, 409);
+    assert.equal((await saveDisplay(2)).status, 200);
+    assert.deepEqual(
+      (await (await request(base + '/settings')).json()).equipmentDisplay,
+      [display],
+    );
     // 只影響這個子系統：其他子系統仍是預設值
     const elsewhere = 'graphic-settings-other';
     await database.query(
@@ -191,6 +232,7 @@ export async function verifySubsystemGraphics(url, administrator, database) {
       revision: 0,
       markerSize: 60,
       showLabels: false,
+      equipmentDisplay: [],
     });
     assert.equal(
       (await request('/api/subsystem-graphics/nowhere/settings')).status,
@@ -248,7 +290,9 @@ export async function verifySubsystemGraphics(url, administrator, database) {
       'DELETE FROM scada_site_subsystem_pages WHERE page_id = $1',
       [pageId],
     );
-    await database.query('DELETE FROM scada_site_pages WHERE id = $1', [pageId]);
+    await database.query('DELETE FROM scada_site_pages WHERE id = $1', [
+      pageId,
+    ]);
     await database.query(
       'DELETE FROM scada_graphic_settings WHERE subsystem_id = $1',
       [subsystem],
@@ -353,10 +397,82 @@ export async function verifyGraphicMarkers(url, administrator, database) {
       );
     }
     assert.deepEqual(sorted((await read(home)).positions), sorted(positions));
+    // 跨子系統放置設備與單點，各自沿用原設備的設定，只有原屬子系統可修改。
+    const foreign = 'graphic-marker-other';
+    const foreignBase = '/api/subsystem-graphics/' + foreign;
+    await database.query(
+      'INSERT INTO scada_site_subsystems (id, enabled, sort_order) VALUES ($1, true, 1)',
+      [foreign],
+    );
+    try {
+      await database.query(
+        'INSERT INTO scada_site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)',
+        [foreign, home],
+      );
+      assert.equal(
+        (
+          await request(foreignBase + '/pages/' + home, 'PUT', {
+            version: 0,
+            positions: [at(removed), at('point:' + points[0])],
+            lights: [],
+          })
+        ).status,
+        200,
+      );
+      const display = {
+        equipmentId: kept,
+        showMarkerName: true,
+        showBesidePlan: false,
+      };
+      const input = {
+        revision: 0,
+        markerSize: 60,
+        showLabels: false,
+        equipmentDisplay: [display],
+      };
+      assert.equal(
+        (await request(foreignBase + '/settings', 'PUT', input)).status,
+        400,
+      );
+      assert.equal(
+        (
+          await request(
+            '/api/subsystem-graphics/' + subsystem + '/settings',
+            'PUT',
+            input,
+          )
+        ).status,
+        200,
+      );
+      const shared = await (await request(foreignBase + '/settings')).json();
+      assert.deepEqual(
+        sorted(shared.equipmentDisplay),
+        sorted([
+          display,
+          {
+            equipmentId: removed,
+            showMarkerName: false,
+            showBesidePlan: false,
+          },
+        ]),
+      );
+    } finally {
+      await database.query(
+        'DELETE FROM scada_site_subsystem_pages WHERE subsystem_id = $1',
+        [foreign],
+      );
+      await database.query('DELETE FROM scada_site_subsystems WHERE id = $1', [
+        foreign,
+      ]);
+      await database.query(
+        'DELETE FROM scada_graphic_settings WHERE subsystem_id = $1',
+        [subsystem],
+      );
+    }
     const {
       rows: [audit],
     } = await database.query(
-      'SELECT count(*)::int AS count FROM scada_audit_events WHERE operation = \'graphics.layout-save\'',
+      "SELECT count(*)::int AS count FROM scada_audit_events WHERE operation = 'graphics.layout-save'",
     );
     assert.ok(audit.count > 0);
 
@@ -411,13 +527,15 @@ export async function verifyGraphicMarkers(url, administrator, database) {
       [unused],
     );
     assert.equal(stored.count, 0);
-    await database.query('DELETE FROM scada_site_pages WHERE id = $1', [unused]);
+    await database.query('DELETE FROM scada_site_pages WHERE id = $1', [
+      unused,
+    ]);
 
     // 頁面改名：版面以頁面識別碼關聯，內容不變
-    await database.query('UPDATE scada_site_pages SET name = $2 WHERE id = $1', [
-      home,
-      'marker-renamed-' + home.slice(0, 8),
-    ]);
+    await database.query(
+      'UPDATE scada_site_pages SET name = $2 WHERE id = $1',
+      [home, 'marker-renamed-' + home.slice(0, 8)],
+    );
     assert.deepEqual(await read(home), unchanged);
 
     // 刪除設備：只移除它的位置
