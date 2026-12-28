@@ -39,6 +39,7 @@ function show() {
       usage={usage}
       onChange={onChange}
       onReject={vi.fn()}
+      renderActions={(id) => <button type="button">存成設定檔 {id}</button>}
       renderStatus={() => null}
     />,
   );
@@ -50,6 +51,11 @@ const click = (name: string) =>
   fireEvent.click(screen.getByRole('button', { name }));
 
 describe('BacnetDevices', () => {
+  it('在設備列顯示該設備的設定檔操作', () => {
+    show();
+    expect(screen.getByRole('button', { name: '存成設定檔 b1' })).toBeTruthy();
+  });
+
   it('新增設備前驗證欄位，通過後送出', () => {
     const onChange = show();
     click('＋ 新增 BACnet 設備');

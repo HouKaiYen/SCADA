@@ -280,7 +280,9 @@ it('由模組帶入設備的設定，檢查後儲存成新的設定檔', async (
   expect(screen.getByLabelText('請確認').textContent).toContain(
     '沒有帶入「水泵」',
   );
-  expect(row(/位元 3/).querySelector('select')).toBeTruthy();
+  const faultRow = screen.getByDisplayValue('故障').closest('tr')!;
+  expect(within(faultRow).getByText('位元 3')).toBeTruthy();
+  expect(faultRow.querySelector('select')).toBeTruthy();
   expect(
     screen.getByText(
       '位元 3｜反向；狀態 正常／故障；警報 重大｜故障｜文字依新設備產生',

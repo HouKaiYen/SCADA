@@ -66,6 +66,7 @@ it('頁面可替換新增表單；建立完成後展開該模組並顯示說明'
         usage={usage}
         onChange={vi.fn()}
         onReject={vi.fn()}
+        renderActions={(id) => <button type="button">存成設定檔 {id}</button>}
         startNew
         renderNew={({ onCreated }) => (
           <tr>
@@ -82,6 +83,7 @@ it('頁面可替換新增表單；建立完成後展開該模組並顯示說明'
       />
     </QueryClientProvider>,
   );
+  expect(screen.getByRole('button', { name: '存成設定檔 m1' })).toBeTruthy();
   expect(screen.getByRole('cell', { name: '三迴路電表' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: '建立' }));
   expect(screen.queryByRole('button', { name: '建立' })).toBeNull();
