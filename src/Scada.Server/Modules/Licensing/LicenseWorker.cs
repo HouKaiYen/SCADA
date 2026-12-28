@@ -33,6 +33,13 @@ internal sealed partial class LicenseWorker(IServiceScopeFactory scopes, IUsbDri
 
     public bool IsConfigured => verifier.IsConfigured;
 
+    public LicenseSummary Summary()
+    {
+        LicenseState state = Current;
+        return new(state.IsTrial, state.IsTrial ? (int?)Trial.Left?.TotalSeconds : null, state.UsedPoints,
+            state.Grant?.PointLimit);
+    }
+
     public override void Dispose()
     {
         turn.Dispose();

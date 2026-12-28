@@ -182,6 +182,8 @@ async function verifyExternalEntry({ url }) {
   assert.equal(access.status, 200);
   assert.deepEqual(JSON.parse(access.text).subsystems, []);
   assert.equal((await throughProxy('/api/visitor-sessions', { method: 'POST' })).status, 401);
+  // 規格 tray-icon：外部入口雖由本機連入，未登入仍不可讀取主機詳細資訊
+  assert.equal((await throughProxy('/api/host-status')).status, 401);
   assert.equal((await throughProxy('/api/site/configuration')).status, 401);
   console.log('PASS: always-on-monitoring / 路由器轉發：經對外入口預設要登入');
 

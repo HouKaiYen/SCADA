@@ -72,8 +72,11 @@ internal sealed class DeploymentAccess
             return true;
         }
 
-        return https && approvedNetworks.Any(network => network.Contains(address));
+        return https && Approves(address);
     }
+
+    /// <summary>位址是否在核准的內部網段。</summary>
+    internal bool Approves(IPAddress address) => approvedNetworks.Any(network => network.Contains(address));
 
     internal static string RequireLocalDatabase(string connectionString)
     {

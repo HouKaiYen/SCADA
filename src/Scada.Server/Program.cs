@@ -33,6 +33,7 @@ using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Reliability;
 using Scada.Server.Modules.Realtime;
 using Scada.Server.Modules.Site;
+using Scada.Server.Modules.SystemHost;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
@@ -113,6 +114,8 @@ builder.Services.AddHistoryRetention();
 builder.Services.AddPointTrends();
 builder.Services.AddReports();
 builder.Services.AddSite();
+builder.Services.AddSingleton(deploymentAccess);
+builder.Services.AddSystemHost(builder.Configuration);
 builder.Services.AddEditLocks();
 builder.Services.AddEquipment();
 

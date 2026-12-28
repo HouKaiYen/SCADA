@@ -1,0 +1,49 @@
+using System.Diagnostics;
+using System.Net;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Mvc;
+using Scada.Server.Deployment;
+using Scada.Server.Modules.Accounts;
+using Scada.Server.Modules.Licensing;
+
+namespace Scada.Server.Modules.SystemHost;
+
+/// <summary>主機狀態與設定；系統設定頁與右下角圖示使用。</summary>
+[Controller]
+[Route("api")]
+internal sealed class HostController(IServiceHost host, StartupSettingFile startup, LicenseWorker license,
+    DeploymentAccess access, IServer server, IConfiguration configuration) : ControllerBase
+{
+    internal const string StatusPolicy = "host-status";
+
+    private static readonly DateTimeOffset StartedAt = Process.GetCurrentProcess().StartTime.ToUniversalTime();
+
+    /// <summary>
+    /// installed 為安裝版（Windows 服務）；running 為 false 表示試用已結束、監控已停止；
+    /// externalAddress 為對外連線設定的固定 IP，沒有設定時為 null。
+    /// </summary>
+    internal sealed record HostStatusView(bool Installed, bool Running, DateTimeOffset StartedAt,
+        IReadOnlyList<string> InternalAddresses, string? ExternalAddress, string Scheme, int Port, bool StartsAtBoot,
+        LicenseSummary License);
+
+    /// <summary>
+    /// 工程人員，或主機本機未登入的直接連線（右下角圖示）。經對外入口連入的請求即使來自本機位址也不算本機。
+    /// </summary>
+    internal static bool CanReadStatus(HttpContext context) => context.User.IsInRole(AccountsModule.Engineer)
+        || RequestOrigin.SourceOf(context) is { External: false } source && IPAddress.IsLoopback(source.Address)
+            && !context.Request.Cookies.ContainsKey(AccountsModule.SessionCookie);
+
+    [HttpGet("host-status")]
+    [Authorize(Policy = StatusPolicy)]
+    [ProducesResponseType<HostStatusView>(StatusCodes.Status200OK)]
+    public IResult Status()
+    {
+        ListeningEndpoint endpoint = ListeningEndpoint.Describe(
+            server.Features.Get<IServerAddressesFeature>()?.Addresses ?? [], ListeningEndpoint.Interfaces(), access.Approves);
+        return Results.Ok(new HostStatusView(host.Installed, license.Allowed, StartedAt, endpoint.InternalAddresses,
+            configuration["Deployment:Proxy:PublicIp"], endpoint.Scheme, endpoint.Port, startup.Read(),
+            license.Summary()));
+    }
+}

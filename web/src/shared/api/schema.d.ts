@@ -3642,6 +3642,43 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/host-status': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['HostControllerHostStatusView'];
+            'application/json': components['schemas']['HostControllerHostStatusView'];
+            'text/json': components['schemas']['HostControllerHostStatusView'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/licensing/license': {
     parameters: {
       query?: never;
@@ -6526,6 +6563,19 @@ export interface components {
       /** Format: int32 */
       energyYears: number | string;
     };
+    HostControllerHostStatusView: {
+      installed: boolean;
+      running: boolean;
+      /** Format: date-time */
+      startedAt: string;
+      internalAddresses: string[];
+      externalAddress: null | string;
+      scheme: string;
+      /** Format: int32 */
+      port: number | string;
+      startsAtBoot: boolean;
+      license: components['schemas']['LicenseSummary'];
+    };
     /** Format: binary */
     IFormFile: string;
     ImportBacnetDevice: {
@@ -6596,6 +6646,15 @@ export interface components {
     LicenseDocument: {
       payload: null | string;
       signature: null | string;
+    };
+    LicenseSummary: {
+      isTrial: boolean;
+      /** Format: int32 */
+      trialSeconds: null | number | string;
+      /** Format: int32 */
+      usedPoints: number | string;
+      /** Format: int32 */
+      pointLimit: null | number | string;
     };
     LicensingControllerLicenseStatusView: {
       /** Format: int32 */
