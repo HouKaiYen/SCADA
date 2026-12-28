@@ -17,6 +17,7 @@ namespace Scada.Server.Tests.Database;
 public sealed class DatabaseNamingMigrationPostgresTests
 {
     internal const string BeforeMigration = "20261227092127_ConnectionRetryAndRequestPause";
+    private const string NamingMigration = "20261228013334_UnifyDatabaseNames";
     private const string VersionId = "90000000-0000-0000-0000-000000000001";
 
     private static readonly (string Original, string Renamed)[] RenamedTables =
@@ -95,7 +96,7 @@ public sealed class DatabaseNamingMigrationPostgresTests
         string objects = await ObjectsAsync(database, tables);
         string names = await NamesAsync(database, tables);
 
-        await database.Database.MigrateAsync();
+        await database.Database.MigrateAsync(NamingMigration);
 
         Assert.Equal(data, await DataAsync(database, tables));
         // 資料表、索引、限制條件與觸發程序的 oid 與實體檔案不變，代表沒有刪除重建
