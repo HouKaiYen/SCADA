@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { applySubsystemSettings } from '@/features/subsystems';
@@ -139,4 +145,43 @@ it('伺服器拒絕時列出原因，改動欄位後清除', async () => {
     target: { value: '192.168.10.61' },
   });
   expect(screen.queryByText('位址已存在')).toBeNull();
+});
+
+it('可直接選內建設定檔，也可改用電腦中的檔案', async () => {
+  render(
+    <MemoryRouter>
+      <DeviceImportDialog
+        connections={[]}
+        data={{ modules: [], addresses: [], equipment: [], points: [] }}
+        onImported={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    </MemoryRouter>,
+  );
+  const list = screen.getByRole<HTMLSelectElement>('combobox', {
+    name: '內建設定檔',
+  });
+  const option = within(list).getByRole<HTMLOptionElement>('option', {
+    name: '八迴路電表 PM-8',
+  });
+  fireEvent.change(list, { target: { value: option.value } });
+
+  expect(screen.getByLabelText<HTMLInputElement>('設備名稱').value).toBe(
+    '八迴路電表 PM-8-L{n}',
+  );
+  expect(screen.getByText(/核對/)).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('IP'), {
+    target: { value: '192.168.10.50' },
+  });
+  expect(list.value).toBe(option.value);
+  expect(screen.getByRole('button', { name: '匯入 8 台設備' })).toBeTruthy();
+
+  const picked = new File([file], 'pm.json');
+  picked.text = () => Promise.resolve(file);
+  fireEvent.change(document.querySelector('input[type="file"]')!, {
+    target: { files: [picked] },
+  });
+  expect(await screen.findByText('pm.json')).toBeTruthy();
+  expect(list.value).toBe('');
+  expect(screen.queryByText(/核對/)).toBeNull();
 });

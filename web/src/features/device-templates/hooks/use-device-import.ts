@@ -21,7 +21,8 @@ export function useDeviceImport(
 ) {
   const site = siteInfo();
   const [file, setFile] = useState<{
-    name: string;
+    /** 從電腦選的檔名；內建設定檔沒有 */
+    name?: string;
     template?: DeviceTemplate;
     problems: readonly string[];
   }>();
@@ -47,8 +48,11 @@ export function useDeviceImport(
       setFile({ name: picked.name, problems: parsed.problems });
       return;
     }
-    const next = parsed.template;
-    setFile({ name: picked.name, template: next, problems: [] });
+    choose(parsed.template, picked.name);
+  }
+
+  function choose(next: DeviceTemplate, fileName?: string) {
+    setFile({ name: fileName, template: next, problems: [] });
     setName(next.loops > 1 ? `${next.name}-L{n}` : next.name);
     setLoops('');
     setFloorId('');
@@ -138,6 +142,7 @@ export function useDeviceImport(
     setRejected,
     sending,
     readFile,
+    choose,
     plan,
     problems,
     requests,
