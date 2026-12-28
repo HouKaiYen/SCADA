@@ -12,7 +12,7 @@ vi.mock('@/features/point-table', () => ({
     onImported,
   }: {
     onImported: (message: string) => void;
-  }) => <button onClick={() => onImported('已匯入點表')}>套用</button>,
+  }) => <button onClick={() => onImported('已匯入設備點位表')}>套用</button>,
 }));
 
 afterEach(cleanup);
@@ -27,7 +27,7 @@ it('點表套用後連同新建的通訊位址一起重新讀取', async () => {
   );
   fireEvent.click(screen.getByRole('button', { name: '套用' }));
 
-  expect(await screen.findByText('已匯入點表')).toBeTruthy();
+  expect(await screen.findByText('已匯入設備點位表')).toBeTruthy();
   const keys = refetch.mock.calls.map(([filters]) => filters?.queryKey);
   expect(keys).toContainEqual(communicationQuery.queryKey);
   expect(keys).toContainEqual(equipmentQuery.queryKey);

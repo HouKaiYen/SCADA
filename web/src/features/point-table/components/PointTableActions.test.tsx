@@ -69,8 +69,8 @@ afterAll(() => server.close());
 
 async function pick(onImported = vi.fn()) {
   render(<PointTableActions onImported={onImported} />);
-  fireEvent.click(screen.getByRole('button', { name: '匯入點表' }));
-  fireEvent.change(await screen.findByLabelText('選擇點表…'), {
+  fireEvent.click(screen.getByRole('button', { name: '匯入設備點位表' }));
+  fireEvent.change(await screen.findByLabelText('選擇設備點位表…'), {
     target: { files: [new File(['x'], '現場點表.xlsx')] },
   });
   await screen.findByText('現場點表.xlsx');
@@ -82,7 +82,7 @@ const applyButton = () =>
 it('提供目前點表的下載', () => {
   render(<PointTableActions onImported={vi.fn()} />);
   expect(
-    screen.getByRole('link', { name: '下載點表' }).getAttribute('href'),
+    screen.getByRole('link', { name: '下載設備點位表' }).getAttribute('href'),
   ).toBe('/api/equipment/point-table');
 });
 
@@ -122,7 +122,7 @@ it('預覽列出新增與修改的設備、點位和欄位，按套用才寫入'
   fireEvent.click(applyButton());
   await vi.waitFor(() =>
     expect(onImported).toHaveBeenCalledWith(
-      '已匯入點表：新增 1 台設備、1 個點位，修改 1 個點位，新建 2 個通訊位址。',
+      '已匯入設備點位表：新增 1 台設備、1 個點位，修改 1 個點位，新建 2 個通訊位址。',
     ),
   );
   expect(applied).toEqual(['i1']);
@@ -147,7 +147,7 @@ it('內容與目前相同時說明沒有變更', async () => {
   await pick();
 
   expect(
-    await screen.findByText('點表與目前的設定相同，沒有需要套用的變更。'),
+    await screen.findByText('設備點位表與目前的設定相同，沒有需要套用的變更。'),
   ).toBeTruthy();
   expect(applyButton().disabled).toBe(true);
 });

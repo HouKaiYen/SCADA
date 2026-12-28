@@ -14,10 +14,10 @@ export function PointTableActions({
   return (
     <div className="point-table-actions">
       <a href={pointTableUrl} download>
-        下載點表
+        下載設備點位表
       </a>
       <button type="button" onClick={() => setOpen(true)}>
-        匯入點表
+        匯入設備點位表
       </button>
       {open && (
         <PointTableDialog

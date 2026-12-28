@@ -69,24 +69,24 @@ export function PointTableDialog({
   const ready = preview !== undefined && !problems.length && !!summary;
 
   return (
-    <Dialog title="匯入點表" closeOnBackdrop={false} onClose={onCancel}>
+    <Dialog title="匯入設備點位表" closeOnBackdrop={false} onClose={onCancel}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
           if (!ready || busy) return;
           void run(async () => {
             await applyPointTable(preview.id);
-            onImported(`已匯入點表：${summary}`);
+            onImported(`已匯入設備點位表：${summary}`);
           });
         }}
       >
         <p className="hint">
-          建議先「下載點表」，在 Excel 修改或加列後再匯入（.xlsx 或
+          建議先「下載設備點位表」，在 Excel 修改或加列後再匯入（.xlsx 或
           .csv）。空白的格子保留原設定，沒有列出的點位不變，也不會刪除點位。
         </p>
         <div className="point-table-file">
           <label className="file-button">
-            選擇點表…
+            選擇設備點位表…
             <input
               type="file"
               accept=".xlsx,.csv"
@@ -116,7 +116,7 @@ export function PointTableDialog({
         {preview && !problems.length && (
           <>
             <p role="status">
-              {summary ?? '點表與目前的設定相同，沒有需要套用的變更。'}
+              {summary ?? '設備點位表與目前的設定相同，沒有需要套用的變更。'}
             </p>
             <div className="point-table-list">
               {preview.equipment.map((item, index) => (
