@@ -135,7 +135,7 @@ export async function verifyAcquisitionConnections(client, url, administrator) {
 
   // 通訊模組：Unit ID 範圍、同連線不可重複
   const meter = await created(`/connections/${gateway.id}/modules`, { name: '電表 PM-01', unitId: 10 });
-  assert.deepEqual({ ...meter, id: undefined }, { id: undefined, name: '電表 PM-01', unitId: 10, registerBlock: null, coilBlock: null, addressCount: 0, usedCount: 0, status: 'noData' });
+  assert.deepEqual({ ...meter, id: undefined }, { id: undefined, name: '電表 PM-01', templateName: null, unitId: 10, registerBlock: null, coilBlock: null, addressCount: 0, usedCount: 0, status: 'noData' });
   assert.match((await refused('POST', `/connections/${gateway.id}/modules`, { name: 'X', unitId: 10 }, 409)).detail,
     /Unit ID 10.*電表 PM-01/);
   const modules = async (connectionId) => (await connections()).find(item => item.id === connectionId).modules;
