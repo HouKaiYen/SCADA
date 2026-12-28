@@ -19,6 +19,7 @@ internal sealed class TrayApplication : ApplicationContext
     private readonly PendingOpen pendingOpen = new();
     private readonly SynchronizationContext ui;
     private bool confirming;
+    private bool disposed;
     private readonly HttpClient http = new(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false })
     {
         Timeout = TimeSpan.FromSeconds(2),
@@ -236,8 +237,10 @@ internal sealed class TrayApplication : ApplicationContext
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        // 訊息迴圈結束時與 Program 的 using 會各釋放一次
+        if (disposing && !disposed)
         {
+            disposed = true;
             lifetime.Cancel();
             timer.Dispose();
             icon.Dispose();
