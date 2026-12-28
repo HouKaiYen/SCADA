@@ -44,7 +44,7 @@ public sealed class QueryScalePostgresTests
     {
         await RunAsync(async (database, recorder, _) =>
         {
-            await new OverviewService(database, null!, null!, new CurrentReadings()).SummarizeAsync(default);
+            await new OverviewReader(database, null!, null!, new CurrentReadings()).SummarizeAsync(default);
 
             Assert.DoesNotContain(recorder.Commands, command => command.Contains("scada_point_samples", StringComparison.Ordinal));
         });
@@ -88,7 +88,7 @@ public sealed class QueryScalePostgresTests
             ];
             database.AddRange(created);
             await database.SaveChangesAsync();
-            OperationLogReader log = new(database, new InterlockTargets(database, new ConfigurationBuilder().Build()),
+            OperationLogReader log = new(database, new InterlockTargetReader(database, new ConfigurationBuilder().Build()),
                 new ConfigurationBuilder().Build());
 
             foreach (OperationFilter filter in new OperationFilter[]
@@ -170,7 +170,7 @@ public sealed class QueryScalePostgresTests
                 Command(points[1], "older", start), released);
             await database.SaveChangesAsync();
             IConfiguration configuration = new ConfigurationBuilder().Build();
-            ControlHistoryReader reader = new(database, new UpcomingSchedules(database, configuration, TimeProvider.System));
+            ControlHistoryReader reader = new(database, new UpcomingScheduleReader(database, configuration, TimeProvider.System));
 
             recorder.Commands.Clear();
             await reader.SummariesAsync([points[0]], "control", null, default);

@@ -28,7 +28,7 @@ internal sealed class MeterScreenResolver(ScadaDbContext database, RoleAccess ac
     public async Task<PageContent?> ContentAsync(string screen, string[]? only, CancellationToken token)
     {
         string kind = screen[Prefix.Length..];
-        HashSet<Guid> meters = [.. (await MeterDirectory.ReadAsync(database, token))
+        HashSet<Guid> meters = [.. (await MeterListReader.ReadAsync(database, token))
             .Where(meter => meter.Kind == kind).Select(meter => meter.EquipmentId)];
         var points = await database.Set<EquipmentPoint>().AsNoTracking()
             .Where(point => meters.Contains(point.EquipmentId))

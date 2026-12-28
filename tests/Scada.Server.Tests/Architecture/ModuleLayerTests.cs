@@ -62,7 +62,7 @@ public sealed partial class ModuleLayerTests
     [GeneratedRegex(@"^using (?:static )?Scada\.Server\.Modules\.([\w.]+);", RegexOptions.Multiline)]
     private static partial Regex ModuleUsing();
 
-    private static string RepositoryRoot()
+    internal static string RepositoryRoot()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "SCADA.slnx")))

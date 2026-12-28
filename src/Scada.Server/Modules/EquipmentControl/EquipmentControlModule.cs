@@ -15,8 +15,8 @@ internal static class EquipmentControlModule
     {
         services.AddSingleton<ManualControlAuthorization>();
         services.AddSingleton<FeedbackConfirmation>();
-        services.AddSingleton<SimulatedControl>();
-        services.AddSingleton<IPointControlWriter>(provider => provider.GetRequiredService<SimulatedControl>());
+        services.AddSingleton<SimulatedControlWriter>();
+        services.AddSingleton<IPointControlWriter>(provider => provider.GetRequiredService<SimulatedControlWriter>());
         services.AddSingleton<IPointControlWriter, ModbusControlWriter>();
         services.AddSingleton<IPointControlWriter, BacnetControlWriter>();
         services.AddSingleton<ControlLanes>();
@@ -26,11 +26,11 @@ internal static class EquipmentControlModule
         services.AddHostedService<EquipmentScheduleWorker>();
         services.AddScoped<ScheduleService>();
         services.AddScoped<ScheduleReader>();
-        services.AddScoped<UpcomingSchedules>();
+        services.AddScoped<UpcomingScheduleReader>();
         services.AddScoped<ControlHistoryReader>();
         services.AddScoped<PointArmingReader>();
         services.AddScoped<InterlockService>();
-        services.AddScoped<InterlockTargets>();
+        services.AddScoped<InterlockTargetReader>();
         services.AddScoped<InterlockPreview>();
         services.AddScoped<AutomationSwitch>();
         services.AddScoped<OperationLog.OperationLogReader>();

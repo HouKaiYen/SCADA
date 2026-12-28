@@ -102,7 +102,7 @@ internal static class AlarmDestinations
             {
                 if (!allowed.TryGetValue((equipmentId, target), out bool valid))
                 {
-                    valid = await AlarmTargetCheck.AllowsAsync(database, boards, item,
+                    valid = await AlarmTargetValidator.AllowsAsync(database, boards, item,
                         [.. points[equipmentId].Select(point => point.PointId)], target, cancellationToken);
                     allowed[(equipmentId, target)] = valid;
                 }

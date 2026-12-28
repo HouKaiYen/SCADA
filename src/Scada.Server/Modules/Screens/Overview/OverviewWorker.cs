@@ -35,7 +35,7 @@ internal sealed partial class OverviewWorker(IHubContext<RealtimeHub> hub, Realt
     internal async Task PublishAsync(CancellationToken stoppingToken)
     {
         KeyValuePair<string, Connection>[] viewers = [.. subscriptions.Connections
-            .Where(item => item.Value.Screen == OverviewService.Screen && CanView(item.Value.Principal))];
+            .Where(item => item.Value.Screen == OverviewReader.Screen && CanView(item.Value.Principal))];
         foreach (string gone in sent.Keys.Except(viewers.Select(item => item.Key)).ToArray())
         {
             sent.Remove(gone);
@@ -50,7 +50,7 @@ internal sealed partial class OverviewWorker(IHubContext<RealtimeHub> hub, Realt
         CancellationToken token = timeout.Token;
         IReadOnlyCollection<string> dropped = await visitors.EnforceAsync(token);
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
-        OverviewService overviews = scope.ServiceProvider.GetRequiredService<OverviewService>();
+        OverviewReader overviews = scope.ServiceProvider.GetRequiredService<OverviewReader>();
         Overview all = await overviews.SummarizeAsync(token);
         // 每次更新重新查權限，取消權限才會立即生效；同一帳號的多個畫面只查一次
         Dictionary<RoleAccess.ViewerIdentity, (Overview Visible, string Content)> audiences = [];

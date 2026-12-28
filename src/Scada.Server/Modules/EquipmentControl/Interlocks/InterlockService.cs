@@ -20,7 +20,7 @@ internal sealed record InterlockView(Guid Id, int Revision, string Name, bool En
     JsonElement? State);
 
 /// <summary>連動規則的草稿、發布、啟停與刪除；權限由入口檢查。</summary>
-internal sealed class InterlockService(ScadaDbContext database, InterlockTargets targets,
+internal sealed class InterlockService(ScadaDbContext database, InterlockTargetReader targets,
     IAutomationAlarms alarms)
 {
     private const int MaxName = 80;

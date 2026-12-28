@@ -7,7 +7,7 @@ namespace Scada.Server.Modules.Energy.Usage;
 /// <summary>SubjectIds 為 null 代表尚未選過（由畫面套用預設）；TotalId 為 null 代表不指定總表。</summary>
 internal sealed record MeterComparisonValue(Guid[]? SubjectIds, Guid? TotalId);
 
-internal sealed class MeterComparisonService(ScadaDbContext database, MeterSubjects meterSubjects)
+internal sealed class MeterComparisonService(ScadaDbContext database, MeterSubjectReader meterSubjects)
 {
     public async Task<OperationResult> GetAsync(string username, string kind, CancellationToken token)
     {

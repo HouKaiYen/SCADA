@@ -7,16 +7,16 @@ namespace Scada.Server.Modules.Audit;
 [Controller]
 [Route("api/audit")]
 [Authorize(Roles = AccountRoles.Engineer)]
-internal sealed class AuditController(AuditStore queries) : ControllerBase
+internal sealed class AuditController(AuditReader queries) : ControllerBase
 {
     [HttpGet]
     public async Task<IResult> ListAsync([FromQuery] int? limit, [FromQuery] DateTimeOffset? from, [FromQuery] DateTimeOffset? to,
         [FromQuery] string? actor, [FromQuery] string? operation, [FromQuery] string? category, CancellationToken token)
     {
-        AuditStore.Category? parsedCategory = null;
+        AuditReader.Category? parsedCategory = null;
         if (!string.IsNullOrEmpty(category))
         {
-            if (!AuditStore.TryParseCategory(category, out AuditStore.Category parsed))
+            if (!AuditReader.TryParseCategory(category, out AuditReader.Category parsed))
             {
                 return Results.BadRequest();
             }
@@ -29,7 +29,7 @@ internal sealed class AuditController(AuditStore queries) : ControllerBase
             return Results.BadRequest();
         }
 
-        AuditStore.Filter filter = new(from, to, string.IsNullOrEmpty(actor) ? null : actor, string.IsNullOrEmpty(operation) ? null : operation, parsedCategory);
+        AuditReader.Filter filter = new(from, to, string.IsNullOrEmpty(actor) ? null : actor, string.IsNullOrEmpty(operation) ? null : operation, parsedCategory);
         return Results.Ok(await queries.ListAsync(limit ?? 50, filter, token));
     }
 }

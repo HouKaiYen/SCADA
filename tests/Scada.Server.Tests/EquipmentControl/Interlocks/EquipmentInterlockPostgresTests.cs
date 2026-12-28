@@ -118,7 +118,7 @@ public sealed class EquipmentInterlockPostgresTests
             new TestRunPermit(), logs.CreateLogger<EquipmentControlService>());
         using EquipmentInterlockWorker worker = new(scopes, control, configuration, TimeProvider.System,
             new TestRunPermit(), progress, readings, logs.CreateLogger<EquipmentInterlockWorker>());
-        InterlockService interlocks = new(database, new InterlockTargets(database, configuration), new FailingAlarms());
+        InterlockService interlocks = new(database, new InterlockTargetReader(database, configuration), new FailingAlarms());
         // 來源大於 9 且小於 20 時寫入動作點位
         static JsonElement Definition(Guid source, params (Guid Point, double Value)[] actions) => JsonSerializer.SerializeToElement(
             JsonNode.Parse(RuleDefinition.Write(new RuleGraph(

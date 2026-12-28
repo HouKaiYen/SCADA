@@ -9,7 +9,7 @@ internal static class PointsModule
     {
         services.AddSingleton<CurrentReadings>();
         services.AddScoped<IPointUsage, PointUsage>();
-        services.AddScoped<PointDecodingService>();
-        services.AddScoped<PointReadingsService>();
+        services.AddScoped<PointDecodingReader>();
+        services.AddScoped<PointReadingReader>();
     }
 }

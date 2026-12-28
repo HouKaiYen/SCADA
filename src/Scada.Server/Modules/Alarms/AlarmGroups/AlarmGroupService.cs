@@ -11,7 +11,7 @@ using Scada.Server.Modules.Site;
 namespace Scada.Server.Modules.Alarms.AlarmGroups;
 
 /// <summary>警報群組整份讀寫；儲存後以點位儲存相同的步驟重建規則來源。</summary>
-internal sealed class AlarmGroupService(ScadaDbContext database, PointAlarms pointAlarms, AlarmRuleRemoval removal,
+internal sealed class AlarmGroupService(ScadaDbContext database, PointAlarms pointAlarms, AlarmRuleRemover removal,
     RoleAccess access, IRealtimeUpdates updates, ScreenPointCache screens)
 {
     private const int NameLength = 160;

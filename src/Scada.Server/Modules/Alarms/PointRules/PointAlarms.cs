@@ -6,7 +6,7 @@ using Scada.Server.Modules.Site;
 namespace Scada.Server.Modules.Alarms.PointRules;
 
 /// <summary>讓警報規則與點位警報設定、群組成員一致；點位儲存與群組儲存共用，呼叫端負責交易。</summary>
-internal sealed class PointAlarms(ScadaDbContext database, AlarmRuleRemoval removal) : IPointAlarms
+internal sealed class PointAlarms(ScadaDbContext database, AlarmRuleRemover removal) : IPointAlarms
 {
     /// <summary>點位警報應有的一條規則；多狀態點位每個有等級的代碼一條，Code 為該代碼。</summary>
     internal sealed record Desired(Guid PointId, long? Code, string Name, string Category, int Priority,

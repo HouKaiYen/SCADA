@@ -1,0 +1,36 @@
+using Microsoft.EntityFrameworkCore;
+using Scada.Server.Database;
+
+namespace Scada.Server.Modules.Equipment;
+
+/// <summary>跳轉目標只能是設備目前出現的頁面：所在頁面、另外放置的平面圖頁，或放了設備（或其點位）的點位總表。</summary>
+internal static class AlarmTargetValidator
+{
+    public const string Message = "警報只能跳到設備出現的頁面或警報位置畫面";
+
+    public static async Task<bool> AllowsAsync(ScadaDbContext database, IPointBoardContents boards, EquipmentItem item,
+        Guid[] pointIds, AlarmTarget target, CancellationToken token)
+    {
+        if (target.Kind == AlarmTarget.Locate)
+        {
+            return target.SubsystemId is null && target.PageId is null;
+        }
+        if (target.Kind != AlarmTarget.Page || target.SubsystemId is not string subsystem)
+        {
+            return false;
+        }
+        if (subsystem == item.SubsystemId && target.PageId == item.PageId)
+        {
+            return true;
+        }
+        if (target.PageId is not Guid page)
+        {
+            return false;
+        }
+        return await database.Set<EquipmentPlacement>().AnyAsync(placement => placement.EquipmentId == item.Id
+                && placement.SubsystemId == subsystem && placement.PageId == page, token)
+            || await database.Set<PointPlacement>().AnyAsync(placement => pointIds.Contains(placement.PointId)
+                && placement.SubsystemId == subsystem && placement.PageId == page, token)
+            || await boards.ShowsAnyAsync(subsystem, page, item.Id, pointIds, token);
+    }
+}

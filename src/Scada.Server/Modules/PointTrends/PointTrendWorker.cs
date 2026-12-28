@@ -25,7 +25,7 @@ internal sealed partial class PointTrendWorker(IServiceScopeFactory scopes, ISam
             return;
         }
 
-        Guid[] points = [.. (await services.GetRequiredService<RecordedPoints>().ListAsync(null, token))
+        Guid[] points = [.. (await services.GetRequiredService<RecordedPointReader>().ListAsync(null, token))
             .Where(point => point.Recording).Select(point => point.Id)];
         await services.GetRequiredService<PointRecordingStore>().ExtendAsync(points, at, token);
         extended = at;
@@ -41,7 +41,7 @@ internal sealed partial class PointTrendWorker(IServiceScopeFactory scopes, ISam
         }
 
         PointHourStore hours = services.GetRequiredService<PointHourStore>();
-        foreach (RecordedPoint point in await services.GetRequiredService<RecordedPoints>().ListAsync(null, token))
+        foreach (RecordedPoint point in await services.GetRequiredService<RecordedPointReader>().ListAsync(null, token))
         {
             await hours.SummarizeAsync(point.Id, hour, token);
         }

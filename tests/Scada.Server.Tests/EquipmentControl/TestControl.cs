@@ -22,7 +22,7 @@ internal static class TestControl
     {
         TimeProvider clock = TimeProvider.System;
         ManualControlAuthorization authorization = new(configuration);
-        SimulatedControl simulated = new(configuration, authorization, driver);
+        SimulatedControlWriter simulated = new(configuration, authorization, driver);
         CurrentReadings readings = new();
         IPointControlWriter[] writers = writer is null
             ? [simulated, new ModbusControlWriter(modbus, readings), new BacnetControlWriter(new BacnetDriver(clock), readings)]

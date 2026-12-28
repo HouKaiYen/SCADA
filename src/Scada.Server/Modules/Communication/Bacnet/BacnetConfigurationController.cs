@@ -12,7 +12,7 @@ namespace Scada.Server.Modules.Communication.Bacnet;
 [Authorize(Policy = AccountsModule.Import)]
 internal sealed class BacnetConfigurationController(
     BacnetConfigurationService configuration, BacnetObjectService objects,
-    BacnetReadingsService readings) : ControllerBase
+    BacnetReadingReader readings) : ControllerBase
 {
     [HttpGet("bacnet-devices")]
     public Task<IResult> ListAsync(CancellationToken token)

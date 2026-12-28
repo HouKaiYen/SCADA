@@ -128,16 +128,21 @@ web/src/
 - 採檔案範圍命名空間並對應相對目錄；例外：`Data/` 的實體與設定沿用所屬模組的命名空間（不加 `.Data`），呼叫端不需另外引用。主要型別與檔名一致，緊密相關的小型 DTO 可放在同一契約檔。非同步方法用 `Async` 後綴，外部 I/O 向下傳遞 `CancellationToken`。
 - 共用遷移入口與編號 SQL 放在 `Database/`。功能模組以具名入口參與遷移交易。
 
-帳號位於 `Modules/Accounts/`，包含 `AccountsModule`、`AccountsController`、`AccountService` 及 `EfAccountStore`。離線授權位於 `Modules/Licensing/`，由授權模組管理驗證流程，透過帳號模組的政策保護入口。
+帳號位於 `Modules/Accounts/`，包含 `AccountsModule`、`AccountController`、`AccountService` 及 `EfAccountStore`。離線授權位於 `Modules/Licensing/`，由授權模組管理驗證流程，透過帳號模組的政策保護入口。
 
 ### 類別命名
 
 | 角色 | 後綴 | 職責 |
 |---|---|---|
-| HTTP 端點 | `Controller` | 路由、繫結、授權政策、狀態碼、Cookie、結果轉譯 |
-| 業務流程 | `Service` | 驗證規則、流程、交易邊界 |
-| 資料存取 | `Store`（需替換時另有 `I<Name>Store`） | 參數化查詢、資料映射 |
+| HTTP 端點 | `Controller` | 路由、繫結、授權政策、狀態碼、Cookie、結果轉譯；名稱用單數並與同組的 `Service`、`Reader` 相同，例如 `AlarmGroupController`、`AlarmGroupService` |
+| 業務流程 | `Service` | 驗證規則、流程、交易邊界；只查資料時用 `Reader` |
+| 資料存取 | `Store`（需替換時另有 `I<Name>Store`） | 儲存與讀取資料；只讀取時用 `Reader` |
 | 唯讀查詢 | `Reader` | 讀出資料供 Controller 或其他程式使用，不寫入；不用 `Query`、`Catalog`。領域名詞的對照表維持原名，例如 `SubsystemCatalog`、`VirtualTargets` |
+| 送出寫入 | `Writer` | 把命令寫入設備，例如 `ModbusControlWriter` |
+| 移除資料 | `Remover` | 刪除資料並處理連帶影響，例如 `AlarmRuleRemover` |
+| 填寫檢查 | `Rules`、`Validator` | `Rules` 為不查資料庫的規則；`Validator` 檢查整份設定或需要對照其他資料 |
+| 請求與回應 | `Contracts` | 同一組端點的多個輸入、輸出型別放在同一個檔案 |
+| 請求管線 | `Middleware`、`Attribute`、`Filter` | 依 ASP.NET Core 慣例；`Attribute` 為標示在端點上的設定 |
 | 背景服務 | `Worker` | `BackgroundService` 的週期工作；同時對外提供服務介面者維持 `Service`（例如 `EquipmentControlService`） |
 | SignalR | `Hub` | 連線與訂閱入口 |
 | 模組組合 | `Module` | DI 註冊、授權政策 |
@@ -147,6 +152,7 @@ web/src/
 - 除非必要不拆類別：同一個資源以一個 Controller 加一個 Service 為原則。有兩個以上的地方使用、合併後約超過 300 行，或背景工作、中介程式、SignalR 與介面替換等框架需要時才拆；只有一處使用且很短的併回使用它的檔案。
 - 不需要查資料庫的判斷要能單獨測試：只有一處使用時寫成該類別的 `internal static` 方法；多處使用或較長時才獨立成類別，檢查填寫內容用 `Rules`，依輸入算出狀態用 `Evaluation` 或領域名詞。
 - 同一條規則或對照只寫一次，多個模組共用時放在擁有它的模組最上層，例如 `Points/AlarmLevels`、`Site/SubsystemCatalog`。
+- 檔名與裡面的主要型別相同；實作其他模組介面的類別沿用介面名稱，例如 `CameraAuditTargetNames` 實作 `IAuditTargetNameSource`。
 - 領域計算類別以領域名詞命名，不加通用後綴，例如 `ReliabilityCalculation`、`PointDecoder`。
 - 設備控制以 `IPointControlWriter` 送出命令，每種協定各自實作並在模組註冊；新增協定時不修改 `EquipmentControlService`。
 - 不使用 `Helper`、`Utils`、`Manager`、`ApiService`、`Management`、`Queries` 等含義不明或與上表重疊的後綴。
@@ -171,7 +177,7 @@ public Task<IResult> ListAsync(CancellationToken cancellationToken)
 
 - 模組端點使用屬性路由，Controller 放在功能模組內。以 `GraphicsController` 為例，內部類別加上 `[Controller]`，由 `Api/ScadaControllers.cs` 註冊的探索機制載入。主機以 `MapControllers()` 統一映射模組路由。部署探針 `GET /api/health` 與 SPA fallback 維持主機基礎設施的映射。
 - Controller 宣告 HTTP 方法、路徑、路由／查詢／JSON 繫結及授權政策，傳遞取消權杖，並負責 Cookie、回應標頭和結果轉譯。JSON 沿用 camelCase。格式錯誤回傳空白 400，非支援的請求媒體類型回傳 415。這些既有端點應保留目前的錯誤內文及狀態碼。
-- 請求與回應使用傳輸 DTO 或明確投影，資料庫實體不作為公開回應模型。模組服務透過建構函式注入，執行業務驗證及資料操作，回傳資料或操作結果，Controller 將結果轉成 HTTP 回應，可參考 `AlarmsController`。
+- 請求與回應使用傳輸 DTO 或明確投影，資料庫實體不作為公開回應模型。模組服務透過建構函式注入，執行業務驗證及資料操作，回傳資料或操作結果，Controller 將結果轉成 HTTP 回應，可參考 `AlarmController`。
 - 新增設備控制、排程或連動時，在對應模組新增 Controller 與服務。查看、控制、排程編輯及發布依各自的授權政策。排程和連動透過共用設備控制服務執行，沿用命令回饋與稽核。
 - 新增或修改 API 時，在 `web/tests/api/` 驗證 URL、方法、JSON 與錯誤契約，並用無權限帳號驗證拒絕後的資料或設備狀態；契約內容記錄在 [後端介面](./api-contracts.md)。
 
@@ -186,7 +192,7 @@ public Task<IResult> ListAsync(CancellationToken cancellationToken)
 - 介面由消費端定義，採 `I` 前綴，只暴露它需要的操作及契約型別。透過建構函式注入，在模組註冊處接上具體實作。
 - 帳號儲存以 `IAccountStore` 隔離 PostgreSQL，主機識別以 `IHostIdentity` 隔離平台讀取。Modbus、BACnet 與模擬設備以共同的小型驅動契約提供多型。
 - 以組合重用行為。介面適用於可替換的外部依賴及測試隔離，小型 DTO 和單一職責類別可直接使用具體型別。
-- Controller 可注入同模組的具體服務，例如 `AccountsController` 使用 `AccountService`，由後者透過 `IAccountStore` 隔離儲存。具備 Web、排程與連動等跨模組呼叫端時，由呼叫端共同需要的行為定義小型控制契約。
+- Controller 可注入同模組的具體服務，例如 `AccountController` 使用 `AccountService`，由後者透過 `IAccountStore` 隔離儲存。具備 Web、排程與連動等跨模組呼叫端時，由呼叫端共同需要的行為定義小型控制契約。
 
 ### 建置與測試
 

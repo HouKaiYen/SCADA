@@ -70,7 +70,7 @@ internal sealed partial class CameraRelayWorker(IServiceScopeFactory scopes, Med
     private async Task SyncAsync(CancellationToken token)
     {
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
-        CameraSources sources = scope.ServiceProvider.GetRequiredService<CameraSources>();
+        CameraSourceReader sources = scope.ServiceProvider.GetRequiredService<CameraSourceReader>();
         // 先讀轉發程式再讀設定，核對途中新增的預覽才不會被當成多餘的刪掉
         Dictionary<string, string> current = await relay.PathsAsync(token);
         Dictionary<string, string> wanted = await sources.AllAsync(token);

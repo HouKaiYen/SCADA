@@ -38,7 +38,7 @@ internal sealed class ControlTargetTexts
             .Where(point => points.Contains(point.Id)).ToDictionaryAsync(point => point.Id, point => point.Name, token);
         ILookup<Guid, PointState> states = (await database.Set<PointState>().AsNoTracking()
             .Where(state => points.Contains(state.PointId)).ToListAsync(token)).ToLookup(state => state.PointId);
-        return new(cards, pointNames, states, await GroupTargets.ScalesAsync(database, points, token));
+        return new(cards, pointNames, states, await GroupTargetReader.ScalesAsync(database, points, token));
     }
 
     public Card? CardOf(Guid point) => cards.GetValueOrDefault(point);

@@ -43,7 +43,7 @@ public sealed class OverviewAudiencePostgresTests
         services.AddScoped<IEquipmentScope, Modules.Equipment.Items.EquipmentAccessScope>();
         services.AddScoped<ISiteViewingScope, SiteAccessScope>();
         services.AddScoped<RoleAccess>();
-        services.AddScoped(provider => new OverviewService(provider.GetRequiredService<ScadaDbContext>(),
+        services.AddScoped(provider => new OverviewReader(provider.GetRequiredService<ScadaDbContext>(),
             provider.GetRequiredService<RoleAccess>(), null!, new CurrentReadings()));
         await using ServiceProvider provider = services.BuildServiceProvider();
         IServiceScopeFactory scopes = provider.GetRequiredService<IServiceScopeFactory>();
@@ -53,7 +53,7 @@ public sealed class OverviewAudiencePostgresTests
         void Open(string id, ClaimsPrincipal principal)
         {
             subscriptions.Add(id, principal);
-            subscriptions.Select(id, OverviewService.Screen);
+            subscriptions.Select(id, OverviewReader.Screen);
         }
         async Task<int> CommandsAsync()
         {

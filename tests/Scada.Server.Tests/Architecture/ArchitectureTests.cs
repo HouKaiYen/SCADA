@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using ArchUnitNET.Domain;
 using ArchUnitNET.Fluent;
 using ArchUnitNET.Loader;
@@ -18,7 +19,7 @@ namespace Scada.Server.Tests.Architecture;
 /// <summary>
 /// 後端結構規則（docs/development/code-organization.md「後端」）。
 /// </summary>
-public sealed class ArchitectureTests
+public sealed partial class ArchitectureTests
 {
     private const string ModulesNamespace = @"^Scada\.Server\.Modules(\..+)?$";
 
@@ -26,7 +27,7 @@ public sealed class ArchitectureTests
         new ArchLoader().LoadAssemblies(typeof(ScadaDbContext).Assembly).Build();
 
     private static readonly string[] BusinessSuffixes =
-        ["Controller", "Service", "Store", "Worker", "Hub", "Driver", "Module"];
+        ["Controller", "Service", "Store", "Reader", "Worker", "Hub", "Driver", "Module"];
 
     private static readonly string[] ForbiddenSuffixes =
         ["Helper", "Utils", "Manager", "ApiService", "Management", "Queries"];
@@ -101,6 +102,19 @@ public sealed class ArchitectureTests
         Types().Should().NotHaveNameMatching(SuffixPattern(ForbiddenSuffixes))
             .Because("以 Service、Store 等角色後綴或領域名詞命名")
             .Check(Server);
+
+    /// <summary>看到 Reader 就能確定只查資料：不存檔、不更新、不刪除。</summary>
+    [Fact]
+    public void ReadersDoNotWriteToTheDatabase()
+    {
+        string[] readers = Directory.GetFiles(Path.Combine(ModuleLayerTests.RepositoryRoot(), "src", "Scada.Server", "Modules"),
+            "*Reader.cs", SearchOption.AllDirectories);
+        Assert.NotEmpty(readers);
+        Assert.Empty(readers.Where(file => DatabaseWrite().IsMatch(File.ReadAllText(file))).Select(Path.GetFileName));
+    }
+
+    [GeneratedRegex(@"\b(SaveChanges|ExecuteUpdate|ExecuteDelete|ExecuteSql)")]
+    private static partial Regex DatabaseWrite();
 
     private static string SuffixPattern(IEnumerable<string> suffixes) => $"({string.Join('|', suffixes)})$";
 }

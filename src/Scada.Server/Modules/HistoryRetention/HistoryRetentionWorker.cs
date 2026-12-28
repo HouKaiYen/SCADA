@@ -43,7 +43,7 @@ internal sealed partial class HistoryRetentionWorker(IServiceScopeFactory scopes
                 if (permit.Allowed)
                 {
                     await using AsyncServiceScope scope = scopes.CreateAsyncScope();
-                    int removed = await scope.ServiceProvider.GetRequiredService<ExpiredSamples>().RemoveAsync(stoppingToken);
+                    int removed = await scope.ServiceProvider.GetRequiredService<ExpiredSampleRemover>().RemoveAsync(stoppingToken);
                     if (removed > 0)
                     {
                         LogRemoved(logger, removed);

@@ -245,9 +245,9 @@ internal sealed class EquipmentService(ScadaDbContext database, EquipmentPointSt
         {
             Guid[] pointIds = [.. await database.Set<EquipmentPoint>().Where(point => point.EquipmentId == item.Id)
                 .Select(point => point.PointId).ToListAsync(token)];
-            if (!await AlarmTargetCheck.AllowsAsync(database, boards, item, pointIds, target, token))
+            if (!await AlarmTargetValidator.AllowsAsync(database, boards, item, pointIds, target, token))
             {
-                Reject("invalidAlarmTarget", "alarmTarget", AlarmTargetCheck.Message);
+                Reject("invalidAlarmTarget", "alarmTarget", AlarmTargetValidator.Message);
             }
         }
         if (cameras is not null && !cameras.IsValid())

@@ -20,7 +20,7 @@ internal static class AlarmsModule
         services.AddScoped<IAlarmAudience, AlarmAudience>();
         services.AddScoped<AlarmReactionService>();
         services.AddScoped<AlarmGroupService>();
-        services.AddScoped<AlarmRuleRemoval>();
+        services.AddScoped<AlarmRuleRemover>();
         services.AddScoped<PointAlarms>();
         services.AddScoped<IPointAlarms, PointAlarms>();
         services.AddScoped<AlarmOccurrences>();

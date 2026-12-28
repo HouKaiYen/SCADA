@@ -11,9 +11,9 @@ internal static class ScreensModule
     {
         services.AddSingleton<ScreenContentInterceptor>();
         services.AddScoped<PageContentReader>();
-        services.AddScoped<ScreenSnapshotService>();
+        services.AddScoped<ScreenSnapshotReader>();
         services.AddScoped<IScreenPoints, ScreenPointService>();
-        services.AddScoped<OverviewService>();
+        services.AddScoped<OverviewReader>();
         services.AddScoped<IScreenResolver, PageScreenResolver>();
         services.AddScoped<IScreenResolver, SubsystemScreenResolver>();
         services.AddScoped<IScreenResolver, OverviewScreenResolver>();

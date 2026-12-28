@@ -43,7 +43,7 @@ internal sealed record OperationCursor(DateTimeOffset At, Guid Id)
         at < At || (at == At && string.CompareOrdinal(id.ToString("N"), Id.ToString("N")) < 0);
 }
 
-internal sealed class OperationLogReader(ScadaDbContext database, InterlockTargets targets, IConfiguration configuration)
+internal sealed class OperationLogReader(ScadaDbContext database, InterlockTargetReader targets, IConfiguration configuration)
 {
     /// <summary>
     /// <paramref name="named"/> 有值代表訪客：只列控制紀錄（不含稽核操作與連動規則紀錄），

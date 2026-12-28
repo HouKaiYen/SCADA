@@ -8,23 +8,23 @@
     "/api/accounts": {
       "post": {
         "tags": [
-          "Accounts"
+          "Account"
         ],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AccountsControllerNewAccount"
+                "$ref": "#/components/schemas/AccountControllerNewAccount"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/AccountsControllerNewAccount"
+                "$ref": "#/components/schemas/AccountControllerNewAccount"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/AccountsControllerNewAccount"
+                "$ref": "#/components/schemas/AccountControllerNewAccount"
               }
             }
           },
@@ -38,7 +38,7 @@
       },
       "get": {
         "tags": [
-          "Accounts"
+          "Account"
         ],
         "responses": {
           "200": {
@@ -50,7 +50,7 @@
     "/api/accounts/{username}/password": {
       "put": {
         "tags": [
-          "Accounts"
+          "Account"
         ],
         "parameters": [
           {
@@ -66,17 +66,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AccountsControllerPasswordReset"
+                "$ref": "#/components/schemas/AccountControllerPasswordReset"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/AccountsControllerPasswordReset"
+                "$ref": "#/components/schemas/AccountControllerPasswordReset"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/AccountsControllerPasswordReset"
+                "$ref": "#/components/schemas/AccountControllerPasswordReset"
               }
             }
           },
@@ -92,7 +92,7 @@
     "/api/accounts/{username}/role": {
       "put": {
         "tags": [
-          "Roles"
+          "Role"
         ],
         "parameters": [
           {
@@ -108,17 +108,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RolesControllerAssignment"
+                "$ref": "#/components/schemas/RoleControllerAssignment"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/RolesControllerAssignment"
+                "$ref": "#/components/schemas/RoleControllerAssignment"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/RolesControllerAssignment"
+                "$ref": "#/components/schemas/RoleControllerAssignment"
               }
             }
           },
@@ -873,23 +873,23 @@
     "/api/alarm-acknowledgements": {
       "post": {
         "tags": [
-          "Alarms"
+          "Alarm"
         ],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AlarmsControllerAcknowledgementInput"
+                "$ref": "#/components/schemas/AlarmControllerAcknowledgementInput"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/AlarmsControllerAcknowledgementInput"
+                "$ref": "#/components/schemas/AlarmControllerAcknowledgementInput"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/AlarmsControllerAcknowledgementInput"
+                "$ref": "#/components/schemas/AlarmControllerAcknowledgementInput"
               }
             }
           },
@@ -922,7 +922,7 @@
     "/api/alarm-counts": {
       "get": {
         "tags": [
-          "Alarms"
+          "Alarm"
         ],
         "parameters": [
           {
@@ -967,7 +967,7 @@
     "/api/alarm-groups": {
       "get": {
         "tags": [
-          "AlarmGroups"
+          "AlarmGroup"
         ],
         "responses": {
           "200": {
@@ -977,7 +977,7 @@
       },
       "put": {
         "tags": [
-          "AlarmGroups"
+          "AlarmGroup"
         ],
         "requestBody": {
           "content": {
@@ -1009,7 +1009,7 @@
     "/api/alarm-reactions": {
       "get": {
         "tags": [
-          "AlarmReactions"
+          "AlarmReaction"
         ],
         "responses": {
           "200": {
@@ -1019,7 +1019,7 @@
       },
       "put": {
         "tags": [
-          "AlarmReactions"
+          "AlarmReaction"
         ],
         "requestBody": {
           "content": {
@@ -1051,7 +1051,7 @@
     "/api/alarms": {
       "get": {
         "tags": [
-          "Alarms"
+          "Alarm"
         ],
         "parameters": [
           {
@@ -1209,7 +1209,7 @@
     "/api/alarms/{id}": {
       "get": {
         "tags": [
-          "Alarms"
+          "Alarm"
         ],
         "parameters": [
           {
@@ -1232,7 +1232,7 @@
     "/api/alarms/{id}/acknowledgement": {
       "put": {
         "tags": [
-          "Alarms"
+          "Alarm"
         ],
         "parameters": [
           {
@@ -1600,7 +1600,7 @@
     "/api/capabilities": {
       "get": {
         "tags": [
-          "Accounts"
+          "Account"
         ],
         "responses": {
           "200": {
@@ -3436,7 +3436,7 @@
     "/api/exports": {
       "post": {
         "tags": [
-          "Exports"
+          "Export"
         ],
         "requestBody": {
           "content": {
@@ -3447,7 +3447,7 @@
                     "type": "null"
                   },
                   {
-                    "$ref": "#/components/schemas/ExportsControllerExportRequest"
+                    "$ref": "#/components/schemas/ExportControllerExportRequest"
                   }
                 ]
               }
@@ -3459,7 +3459,7 @@
                     "type": "null"
                   },
                   {
-                    "$ref": "#/components/schemas/ExportsControllerExportRequest"
+                    "$ref": "#/components/schemas/ExportControllerExportRequest"
                   }
                 ]
               }
@@ -3471,7 +3471,7 @@
                     "type": "null"
                   },
                   {
-                    "$ref": "#/components/schemas/ExportsControllerExportRequest"
+                    "$ref": "#/components/schemas/ExportControllerExportRequest"
                   }
                 ]
               }
@@ -4327,7 +4327,7 @@
     "/api/points/{pointId}/trend": {
       "get": {
         "tags": [
-          "PointTrends"
+          "PointTrend"
         ],
         "parameters": [
           {
@@ -4549,7 +4549,7 @@
     "/api/reports/{period}/{date}": {
       "get": {
         "tags": [
-          "Reports"
+          "Report"
         ],
         "parameters": [
           {
@@ -4607,7 +4607,7 @@
     "/api/roles": {
       "get": {
         "tags": [
-          "Roles"
+          "Role"
         ],
         "responses": {
           "200": {
@@ -4619,7 +4619,7 @@
     "/api/roles/{id}": {
       "put": {
         "tags": [
-          "Roles"
+          "Role"
         ],
         "parameters": [
           {
@@ -4659,7 +4659,7 @@
       },
       "delete": {
         "tags": [
-          "Roles"
+          "Role"
         ],
         "parameters": [
           {
@@ -4710,7 +4710,7 @@
     "/api/screens/{screen}/snapshot": {
       "get": {
         "tags": [
-          "Screens"
+          "Screen"
         ],
         "parameters": [
           {
@@ -4732,23 +4732,23 @@
     "/api/sessions": {
       "post": {
         "tags": [
-          "Accounts"
+          "Account"
         ],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AccountsControllerCredentials"
+                "$ref": "#/components/schemas/AccountControllerCredentials"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/AccountsControllerCredentials"
+                "$ref": "#/components/schemas/AccountControllerCredentials"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/AccountsControllerCredentials"
+                "$ref": "#/components/schemas/AccountControllerCredentials"
               }
             }
           },
@@ -4764,7 +4764,7 @@
     "/api/sessions/current": {
       "delete": {
         "tags": [
-          "Accounts"
+          "Account"
         ],
         "responses": {
           "200": {
@@ -4774,7 +4774,7 @@
       },
       "get": {
         "tags": [
-          "Accounts"
+          "Account"
         ],
         "responses": {
           "200": {
@@ -4786,23 +4786,23 @@
     "/api/sessions/current/password": {
       "put": {
         "tags": [
-          "Accounts"
+          "Account"
         ],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AccountsControllerPasswordChange"
+                "$ref": "#/components/schemas/AccountControllerPasswordChange"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/AccountsControllerPasswordChange"
+                "$ref": "#/components/schemas/AccountControllerPasswordChange"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/AccountsControllerPasswordChange"
+                "$ref": "#/components/schemas/AccountControllerPasswordChange"
               }
             }
           },
@@ -4934,7 +4934,7 @@
     "/api/site/plans": {
       "post": {
         "tags": [
-          "SitePlans"
+          "SitePlan"
         ],
         "requestBody": {
           "content": {
@@ -4961,7 +4961,7 @@
     "/api/site/plans/{id}": {
       "get": {
         "tags": [
-          "SitePlans"
+          "SitePlan"
         ],
         "parameters": [
           {
@@ -5921,7 +5921,7 @@
   },
   "components": {
     "schemas": {
-      "AccountsControllerCredentials": {
+      "AccountControllerCredentials": {
         "required": [
           "username",
           "password"
@@ -5942,7 +5942,7 @@
           }
         }
       },
-      "AccountsControllerNewAccount": {
+      "AccountControllerNewAccount": {
         "required": [
           "username",
           "password",
@@ -5970,7 +5970,7 @@
           }
         }
       },
-      "AccountsControllerPasswordChange": {
+      "AccountControllerPasswordChange": {
         "required": [
           "currentPassword",
           "newPassword"
@@ -5991,7 +5991,7 @@
           }
         }
       },
-      "AccountsControllerPasswordReset": {
+      "AccountControllerPasswordReset": {
         "required": [
           "password"
         ],
@@ -6029,6 +6029,35 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "AlarmControllerAcknowledgementInput": {
+        "required": [
+          "subsystem",
+          "level",
+          "through"
+        ],
+        "type": "object",
+        "properties": {
+          "subsystem": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "level": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "through": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -6273,35 +6302,6 @@
               "null",
               "boolean"
             ]
-          }
-        }
-      },
-      "AlarmsControllerAcknowledgementInput": {
-        "required": [
-          "subsystem",
-          "level",
-          "through"
-        ],
-        "type": "object",
-        "properties": {
-          "subsystem": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "level": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "through": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date-time"
           }
         }
       },
@@ -7970,7 +7970,7 @@
           }
         }
       },
-      "ExportsControllerExportRequest": {
+      "ExportControllerExportRequest": {
         "required": [
           "content",
           "format",
@@ -9784,7 +9784,7 @@
           }
         }
       },
-      "RolesControllerAssignment": {
+      "RoleControllerAssignment": {
         "required": [
           "roleId"
         ],
@@ -10806,19 +10806,19 @@
   },
   "tags": [
     {
-      "name": "Accounts"
+      "name": "Account"
     },
     {
       "name": "Acquisition"
     },
     {
-      "name": "AlarmGroups"
+      "name": "Alarm"
     },
     {
-      "name": "AlarmReactions"
+      "name": "AlarmGroup"
     },
     {
-      "name": "Alarms"
+      "name": "AlarmReaction"
     },
     {
       "name": "Audit"
@@ -10869,7 +10869,7 @@
       "name": "EquipmentPoint"
     },
     {
-      "name": "Exports"
+      "name": "Export"
     },
     {
       "name": "HistoryRetention"
@@ -10893,7 +10893,7 @@
       "name": "PointTable"
     },
     {
-      "name": "PointTrends"
+      "name": "PointTrend"
     },
     {
       "name": "PublicView"
@@ -10902,10 +10902,10 @@
       "name": "Reliability"
     },
     {
-      "name": "Reports"
+      "name": "Report"
     },
     {
-      "name": "Roles"
+      "name": "Role"
     },
     {
       "name": "RunStatus"
@@ -10917,13 +10917,13 @@
       "name": "Schedule"
     },
     {
-      "name": "Screens"
+      "name": "Screen"
     },
     {
       "name": "SiteConfiguration"
     },
     {
-      "name": "SitePlans"
+      "name": "SitePlan"
     },
     {
       "name": "SubsystemGraphics"

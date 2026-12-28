@@ -33,7 +33,7 @@ public sealed class PointTrendPostgresTests
             """);
 
         public async Task<PointTrend> TrendAsync(string period, DateOnly date, DateTime now) =>
-            Assert.IsType<PointTrend>((await new PointTrendService(Database, Hours,
+            Assert.IsType<PointTrend>((await new PointTrendReader(Database, Hours,
                 new ConfigurationBuilder().AddInMemoryCollection([new("Site:TimeZone", "Asia/Taipei")]).Build(),
                 new FixedClock(now)).ReadAsync(Point, period, date, default)).Data);
     }

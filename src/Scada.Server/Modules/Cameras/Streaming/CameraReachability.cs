@@ -53,7 +53,7 @@ internal sealed partial class CameraReachabilityWorker(IServiceScopeFactory scop
         Dictionary<string, (string Host, int Port)> targets = [];
         await using (AsyncServiceScope scope = scopes.CreateAsyncScope())
         {
-            CameraSources sources = scope.ServiceProvider.GetRequiredService<CameraSources>();
+            CameraSourceReader sources = scope.ServiceProvider.GetRequiredService<CameraSourceReader>();
             foreach ((string name, string address) in await sources.AllAsync(token))
             {
                 if (VideoAddress.TcpTarget(address) is { } target && !await sources.ReachesLocalAsync(address, token))

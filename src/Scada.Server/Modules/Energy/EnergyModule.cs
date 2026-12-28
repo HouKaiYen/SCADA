@@ -14,20 +14,20 @@ internal static class EnergyModule
     {
         services.AddScoped<MeterService>();
         services.AddScoped<VirtualMeterService>();
-        services.AddScoped<MeterSubjects>();
+        services.AddScoped<MeterSubjectReader>();
         services.AddScoped<MeterSettingsService>();
         services.AddScoped<TariffRateService>();
         services.AddScoped<MeterComparisonService>();
-        services.AddScoped<MeterSampleStore>();
-        services.AddScoped<MeterHistoryService>();
-        services.AddScoped<MeterUsageService>();
-        services.AddScoped<MeterReportService>();
+        services.AddScoped<MeterSampleReader>();
+        services.AddScoped<MeterHistoryReader>();
+        services.AddScoped<MeterUsageReader>();
+        services.AddScoped<MeterReportReader>();
         services.AddScoped<IAuditTargetNameSource, EnergyAuditTargetNames>();
         services.AddScoped<DemandSettingsReader>();
         services.AddScoped<IEquipmentDeletionGuard, DemandSourceGuard>();
         services.AddScoped<DemandSettingsValidator>();
         services.AddScoped<DemandSheddingService>();
-        services.AddScoped<DemandMeter>();
+        services.AddScoped<DemandPowerReader>();
         services.AddScoped<ILoadSwitches, EquipmentLoadSwitches>();
         services.AddScoped<DemandSheddingExecution>();
         services.AddHostedService<DemandSheddingWorker>();

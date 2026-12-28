@@ -9,7 +9,7 @@ namespace Scada.Server.Modules.Energy.Usage;
 [Controller]
 [Authorize]
 [Route("api")]
-internal sealed class MeterReadingController(MeterHistoryService history, MeterUsageService usage,
+internal sealed class MeterReadingController(MeterHistoryReader history, MeterUsageReader usage,
     MeterComparisonService comparisons, RoleAccess access)
     : EnergyViewController(access)
 {

@@ -46,7 +46,7 @@ internal sealed record DemandEventView(int Stage, string Direction, DateTime At,
 internal sealed record DemandStateView(bool Enabled, double? DemandKw, DemandStageState[] Stages, DemandEventView[] Events);
 
 internal sealed class DemandSheddingService(ScadaDbContext database, DemandSettingsReader reader,
-    DemandSettingsValidator validator, DemandMeter meter)
+    DemandSettingsValidator validator, DemandPowerReader meter)
 {
     private const int RecentEvents = 20;
 

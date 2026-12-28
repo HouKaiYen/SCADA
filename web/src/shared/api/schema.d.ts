@@ -39,9 +39,9 @@ export interface paths {
       };
       requestBody: {
         content: {
-          'application/json': components['schemas']['AccountsControllerNewAccount'];
-          'text/json': components['schemas']['AccountsControllerNewAccount'];
-          'application/*+json': components['schemas']['AccountsControllerNewAccount'];
+          'application/json': components['schemas']['AccountControllerNewAccount'];
+          'text/json': components['schemas']['AccountControllerNewAccount'];
+          'application/*+json': components['schemas']['AccountControllerNewAccount'];
         };
       };
       responses: {
@@ -79,9 +79,9 @@ export interface paths {
       };
       requestBody: {
         content: {
-          'application/json': components['schemas']['AccountsControllerPasswordReset'];
-          'text/json': components['schemas']['AccountsControllerPasswordReset'];
-          'application/*+json': components['schemas']['AccountsControllerPasswordReset'];
+          'application/json': components['schemas']['AccountControllerPasswordReset'];
+          'text/json': components['schemas']['AccountControllerPasswordReset'];
+          'application/*+json': components['schemas']['AccountControllerPasswordReset'];
         };
       };
       responses: {
@@ -120,9 +120,9 @@ export interface paths {
       };
       requestBody: {
         content: {
-          'application/json': components['schemas']['RolesControllerAssignment'];
-          'text/json': components['schemas']['RolesControllerAssignment'];
-          'application/*+json': components['schemas']['RolesControllerAssignment'];
+          'application/json': components['schemas']['RoleControllerAssignment'];
+          'text/json': components['schemas']['RoleControllerAssignment'];
+          'application/*+json': components['schemas']['RoleControllerAssignment'];
         };
       };
       responses: {
@@ -920,9 +920,9 @@ export interface paths {
       };
       requestBody: {
         content: {
-          'application/json': components['schemas']['AlarmsControllerAcknowledgementInput'];
-          'text/json': components['schemas']['AlarmsControllerAcknowledgementInput'];
-          'application/*+json': components['schemas']['AlarmsControllerAcknowledgementInput'];
+          'application/json': components['schemas']['AlarmControllerAcknowledgementInput'];
+          'text/json': components['schemas']['AlarmControllerAcknowledgementInput'];
+          'application/*+json': components['schemas']['AlarmControllerAcknowledgementInput'];
         };
       };
       responses: {
@@ -3522,11 +3522,11 @@ export interface paths {
       requestBody?: {
         content: {
           'application/json':
-            null | components['schemas']['ExportsControllerExportRequest'];
+            null | components['schemas']['ExportControllerExportRequest'];
           'text/json':
-            null | components['schemas']['ExportsControllerExportRequest'];
+            null | components['schemas']['ExportControllerExportRequest'];
           'application/*+json':
-            null | components['schemas']['ExportsControllerExportRequest'];
+            null | components['schemas']['ExportControllerExportRequest'];
         };
       };
       responses: {
@@ -4776,9 +4776,9 @@ export interface paths {
       };
       requestBody: {
         content: {
-          'application/json': components['schemas']['AccountsControllerCredentials'];
-          'text/json': components['schemas']['AccountsControllerCredentials'];
-          'application/*+json': components['schemas']['AccountsControllerCredentials'];
+          'application/json': components['schemas']['AccountControllerCredentials'];
+          'text/json': components['schemas']['AccountControllerCredentials'];
+          'application/*+json': components['schemas']['AccountControllerCredentials'];
         };
       };
       responses: {
@@ -4864,9 +4864,9 @@ export interface paths {
       };
       requestBody: {
         content: {
-          'application/json': components['schemas']['AccountsControllerPasswordChange'];
-          'text/json': components['schemas']['AccountsControllerPasswordChange'];
-          'application/*+json': components['schemas']['AccountsControllerPasswordChange'];
+          'application/json': components['schemas']['AccountControllerPasswordChange'];
+          'text/json': components['schemas']['AccountControllerPasswordChange'];
+          'application/*+json': components['schemas']['AccountControllerPasswordChange'];
         };
       };
       responses: {
@@ -6011,25 +6011,31 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
-    AccountsControllerCredentials: {
+    AccountControllerCredentials: {
       username: null | string;
       password: null | string;
     };
-    AccountsControllerNewAccount: {
+    AccountControllerNewAccount: {
       username: null | string;
       password: null | string;
       role: null | string;
     };
-    AccountsControllerPasswordChange: {
+    AccountControllerPasswordChange: {
       currentPassword: null | string;
       newPassword: null | string;
     };
-    AccountsControllerPasswordReset: {
+    AccountControllerPasswordReset: {
       password: null | string;
     };
     AlarmCameras: {
       include: null | string[];
       exclude: null | string[];
+    };
+    AlarmControllerAcknowledgementInput: {
+      subsystem: null | string;
+      level: null | string;
+      /** Format: date-time */
+      through: null | string;
     };
     AlarmGroupServiceEdit: {
       /** Format: int32 */
@@ -6079,12 +6085,6 @@ export interface components {
       popup: null | boolean;
       sound: null | string;
       jump: null | boolean;
-    };
-    AlarmsControllerAcknowledgementInput: {
-      subsystem: null | string;
-      level: null | string;
-      /** Format: date-time */
-      through: null | string;
     };
     AlarmServiceAcknowledgedAlarms: {
       /** Format: int32 */
@@ -6441,7 +6441,7 @@ export interface components {
       alarmTarget?: null | components['schemas']['AlarmTarget'];
       alarmCameras?: null | components['schemas']['AlarmCameras'];
     };
-    ExportsControllerExportRequest: {
+    ExportControllerExportRequest: {
       content: null | string;
       format: null | string;
       /** Format: int32 */
@@ -6823,7 +6823,7 @@ export interface components {
       alarms: null | components['schemas']['AlarmSummary'];
       equipment: null | components['schemas']['EquipmentRuntime'][];
     };
-    RolesControllerAssignment: {
+    RoleControllerAssignment: {
       roleId: null | string;
     };
     RoleServiceDeviceInput: {

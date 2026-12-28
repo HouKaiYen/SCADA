@@ -160,7 +160,7 @@ internal sealed class ControlGroupService(ScadaDbContext database, IConfiguratio
             return null;
         }
 
-        Dictionary<Guid, GroupTarget> targets = await GroupTargets.ReadAsync(database, configuration, ids, token);
+        Dictionary<Guid, GroupTarget> targets = await GroupTargetReader.ReadAsync(database, configuration, ids, token);
         List<ControlGroupMember> rows = [];
         for (int index = 0; index < members.Length; index++)
         {
@@ -208,7 +208,7 @@ internal sealed class ControlGroupService(ScadaDbContext database, IConfiguratio
         Guid[] ids = [.. groups.Select(group => group.Id)];
         List<ControlGroupMember> members = await database.Set<ControlGroupMember>().AsNoTracking()
             .Where(member => ids.Contains(member.GroupId)).OrderBy(member => member.Position).ToListAsync(token);
-        Dictionary<Guid, GroupTarget> targets = await GroupTargets.ReadAsync(database, configuration,
+        Dictionary<Guid, GroupTarget> targets = await GroupTargetReader.ReadAsync(database, configuration,
             [.. members.Select(member => member.PointId).OfType<Guid>().Distinct()], token);
         ILookup<Guid, ControlGroupMember> byGroup = members.ToLookup(member => member.GroupId);
         return [.. groups

@@ -111,7 +111,7 @@ internal sealed class EquipmentPointValidator(ScadaDbContext database, Equipment
         List<Problem> problems = [];
         foreach (PointInput point in changed)
         {
-            if (!await AlarmTargetCheck.AllowsAsync(database, boards, item, ids, point.AlarmTarget!, token))
+            if (!await AlarmTargetValidator.AllowsAsync(database, boards, item, ids, point.AlarmTarget!, token))
             {
                 problems.Add(new Problem(point.Id, "invalidAlarmTarget", "alarmTarget"));
             }
@@ -262,7 +262,7 @@ internal sealed class EquipmentPointValidator(ScadaDbContext database, Equipment
         { Code: "multiStateCode" } => "BACnet 多狀態物件的代碼須自 1 起",
         { Code: "invalidDecoding" } => "解碼設定不正確",
         { Code: "invalidFeedback" } => "實際值必須是此設備的其他點位",
-        { Code: "invalidAlarmTarget" } => AlarmTargetCheck.Message,
+        { Code: "invalidAlarmTarget" } => AlarmTargetValidator.Message,
         { Code: "invalidRunPoint" } => "運轉狀態點位必須是此設備的唯讀點位",
         { Code: "invalidCardRows" } => "卡片排列包含不存在或重複的點位",
         { Code: "invalidLighting", Field: "lighting" } => "只有照明子系統的設備可以設定照明功能",

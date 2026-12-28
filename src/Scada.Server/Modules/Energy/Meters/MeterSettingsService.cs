@@ -21,7 +21,7 @@ internal sealed record CardOrderInput(int Revision, Guid[]? EquipmentIds);
 internal sealed record CardOrderView(int Revision, Guid[] EquipmentIds);
 
 /// <summary>能源管理的案場工程設定。</summary>
-internal sealed class MeterSettingsService(ScadaDbContext database, MeterSubjects meterSubjects)
+internal sealed class MeterSettingsService(ScadaDbContext database, MeterSubjectReader meterSubjects)
 {
     public async Task<SamplingDefaultsView> SamplingAsync(CancellationToken token)
     {
@@ -172,7 +172,7 @@ internal sealed class MeterSettingsService(ScadaDbContext database, MeterSubject
         }
 
         Guid[] ids = input.EquipmentIds ?? [];
-        HashSet<Guid> meters = [.. (await MeterDirectory.ReadAsync(database, token))
+        HashSet<Guid> meters = [.. (await MeterListReader.ReadAsync(database, token))
             .Where(item => item.Kind == kind).Select(item => item.EquipmentId)];
         if (input.EquipmentIds is null || ids.Distinct().Count() != ids.Length || !ids.All(meters.Contains))
         {

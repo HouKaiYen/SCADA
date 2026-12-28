@@ -1,7 +1,7 @@
 namespace Scada.Server.Modules.Cameras.Streaming;
 
 /// <summary>開啟與關閉儲存前的影像預覽：檢查來源、佔用名額、向轉發程式註冊。</summary>
-internal sealed class CameraPreviewService(CameraPreviews previews, CameraSources sources, MediaRelay relay,
+internal sealed class CameraPreviewService(CameraPreviews previews, CameraSourceReader sources, MediaRelay relay,
     CameraRelaySignal signal, CameraVideoOptions options)
 {
     /// <summary>三者恰有一個有值：預覽識別碼、輸入不合規定的內容，或暫時無法提供的原因。</summary>

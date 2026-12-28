@@ -29,12 +29,12 @@ internal sealed class MeterService(ScadaDbContext database, ScreenPointCache scr
         }
 
         return OperationResult.Completed(await ViewsAsync(
-            [.. (await MeterDirectory.ReadAsync(database, token)).Where(item => kind is null || item.Kind == kind)], token));
+            [.. (await MeterListReader.ReadAsync(database, token)).Where(item => kind is null || item.Kind == kind)], token));
     }
 
     public async Task<OperationResult> GetAsync(Guid equipmentId, CancellationToken token)
     {
-        MeterDirectory.Entry? entry = (await MeterDirectory.ReadAsync(database, token))
+        MeterListReader.Entry? entry = (await MeterListReader.ReadAsync(database, token))
             .SingleOrDefault(item => item.EquipmentId == equipmentId);
         return entry is null
             ? OperationResult.Missing
@@ -144,7 +144,7 @@ internal sealed class MeterService(ScadaDbContext database, ScreenPointCache scr
         return failure;
     }
 
-    private async Task<MeterView[]> ViewsAsync(List<MeterDirectory.Entry> entries, CancellationToken token)
+    private async Task<MeterView[]> ViewsAsync(List<MeterListReader.Entry> entries, CancellationToken token)
     {
         Guid[] ids = [.. entries.Select(entry => entry.EquipmentId)];
         Dictionary<Guid, Meter> meters = await database.Set<Meter>().AsNoTracking()

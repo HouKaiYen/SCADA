@@ -13,7 +13,7 @@ using Scada.Server.Modules.Licensing;
 namespace Scada.Server.Modules.EquipmentControl;
 
 /// <summary>設備控制的共用入口：依受理順序檢查並建立控制紀錄，再交由各通訊連線寫入。</summary>
-internal sealed partial class EquipmentControlService(IServiceScopeFactory scopes, SimulatedControl simulated,
+internal sealed partial class EquipmentControlService(IServiceScopeFactory scopes, SimulatedControlWriter simulated,
     ControlLanes lanes, TimeProvider clock, ILogger<EquipmentControlService> logger)
     : BackgroundService, IEquipmentControl
 {

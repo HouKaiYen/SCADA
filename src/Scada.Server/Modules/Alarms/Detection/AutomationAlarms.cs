@@ -11,7 +11,7 @@ namespace Scada.Server.Modules.Alarms.Detection;
 /// 因此不由警報背景工作判斷。
 /// </summary>
 internal sealed class AutomationAlarms(ScadaDbContext database, AlarmOccurrences occurrences, TimeProvider clock,
-    AlarmRuleRemoval removal)
+    AlarmRuleRemover removal)
     : IAutomationAlarms
 {
     /// <summary>規則引用的對象都沒有子系統時使用。</summary>

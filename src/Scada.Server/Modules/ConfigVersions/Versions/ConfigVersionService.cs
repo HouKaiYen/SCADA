@@ -13,7 +13,7 @@ using Scada.Server.Modules.Site;
 namespace Scada.Server.Modules.ConfigVersions.Versions;
 
 /// <summary>工程設定版本的儲存、清單、刪除與整份退回，以及把另一台電腦匯出的專案檔匯入成版本。</summary>
-internal sealed partial class ConfigVersionService(ScadaDbContext database, ConfigSnapshot snapshot, AlarmRuleRemoval alarmRules,
+internal sealed partial class ConfigVersionService(ScadaDbContext database, ConfigSnapshot snapshot, AlarmRuleRemover alarmRules,
     ScreenPointCache screens, PointQuota quota, IRealtimeUpdates updates, TimeProvider clock, ProjectPasswords passwords, ILogger<ConfigVersionService> logger)
 {
     private const int MaxNameLength = 100;

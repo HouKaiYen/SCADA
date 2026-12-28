@@ -23,7 +23,7 @@ internal sealed record ControlNext(DateTimeOffset At, double Value, Guid Schedul
 internal sealed record ControlSummary(Guid PointId, string Kind, ControlState? Current, ControlRecord? Last, ControlNext? Next);
 
 /// <summary>由控制稽核與排程推得控制對象的狀態摘要與紀錄；呼叫端負責查看權限。</summary>
-internal sealed class ControlHistoryReader(ScadaDbContext database, UpcomingSchedules upcoming)
+internal sealed class ControlHistoryReader(ScadaDbContext database, UpcomingScheduleReader upcoming)
 {
     public const int MaxRecords = 20;
 

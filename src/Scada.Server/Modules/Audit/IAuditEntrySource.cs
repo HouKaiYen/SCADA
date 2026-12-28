@@ -7,5 +7,5 @@ internal interface IAuditEntrySource
     /// 依查詢條件回傳最新的至多 limit 筆，新的在前（時間相同時以識別碼由大到小）。
     /// 設定分類（Category）的篩選只針對經稽核中介層記錄的操作；指定分類時此類紀錄不納入。
     /// </summary>
-    Task<List<AuditStore.Entry>> ListAsync(int limit, AuditStore.Filter filter, CancellationToken token);
+    Task<List<AuditReader.Entry>> ListAsync(int limit, AuditReader.Filter filter, CancellationToken token);
 }

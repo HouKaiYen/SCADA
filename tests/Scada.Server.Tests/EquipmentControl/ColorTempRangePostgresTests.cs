@@ -51,7 +51,7 @@ public sealed class ColorTempRangePostgresTests
         ], [new("time", "act")]);
 
         List<RuleProblem> problems = RuleValidator.Validate(graph,
-            await new InterlockTargets(database, Configuration).ForAsync(graph, default));
+            await new InterlockTargetReader(database, Configuration).ForAsync(graph, default));
 
         Assert.Equal(problem is null ? [] : [new RuleProblem("act", problem)], problems);
     }

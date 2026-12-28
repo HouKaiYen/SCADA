@@ -18,7 +18,7 @@ internal sealed record InterlockPreviewResult(Dictionary<string, object?> Result
     IReadOnlyList<RuleProblem> Problems);
 
 /// <summary>以指定輸入判斷一次規則：不保存任何內容，也不送出控制。</summary>
-internal sealed class InterlockPreview(ScadaDbContext database, InterlockTargets targets, IConfiguration configuration,
+internal sealed class InterlockPreview(ScadaDbContext database, InterlockTargetReader targets, IConfiguration configuration,
     CurrentReadings readings, TimeProvider clock)
 {
     public async Task<OperationResult> EvaluateAsync(Guid id, InterlockPreviewInput input, CancellationToken token)

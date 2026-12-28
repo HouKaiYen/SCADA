@@ -14,11 +14,11 @@ public sealed class AllowVisitorTests
     /// </summary>
     private static readonly string[] Allowed =
     [
-        "AlarmGroupsController.GetAsync",
-        "AlarmReactionsController.GetAsync",
-        "AlarmsController.CountAsync",
-        "AlarmsController.EventAsync",
-        "AlarmsController.ListAsync",
+        "AlarmController.CountAsync",
+        "AlarmController.EventAsync",
+        "AlarmController.ListAsync",
+        "AlarmGroupController.GetAsync",
+        "AlarmReactionController.GetAsync",
         "ControlTargetController.HistoryAsync",
         "ControlTargetController.SummariesAsync",
         "MeterController.GetAsync",
@@ -38,9 +38,9 @@ public sealed class AllowVisitorTests
         "ScheduleController.GetAsync",
         "ScheduleController.ListAsync",
         "ScheduleController.OccurrencesAsync",
-        "ScreensController.SnapshotAsync",
+        "ScreenController.SnapshotAsync",
         "SiteConfigurationController.GetAsync",
-        "SitePlansController.GetAsync",
+        "SitePlanController.GetAsync",
         "SubsystemGraphicsController.GetBoardAsync",
         "SubsystemGraphicsController.GetLayoutAsync",
         "SubsystemGraphicsController.GetSettingsAsync",

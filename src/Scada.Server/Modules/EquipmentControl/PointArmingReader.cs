@@ -12,7 +12,7 @@ internal sealed record ArmingChange(bool Armed, DateTimeOffset At);
 internal sealed record ArmingState(Guid PointId, bool Armed, string? Source, DateTimeOffset? ChangedAt, ArmingChange? Next);
 
 /// <summary>讀取提供警報開關的點位狀態與下次排程；呼叫端負責查看權限。</summary>
-internal sealed class PointArmingReader(ScadaDbContext database, UpcomingSchedules upcoming)
+internal sealed class PointArmingReader(ScadaDbContext database, UpcomingScheduleReader upcoming)
 {
     public async Task<IReadOnlyList<ArmingState>> ReadAsync(IReadOnlyCollection<Guid> equipmentIds, CancellationToken token)
     {

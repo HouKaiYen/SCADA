@@ -26,7 +26,7 @@ internal sealed record ScheduleOccurrenceView(DateTimeOffset At, bool Holiday, S
 
 /// <summary>排程清單與草稿的未來執行時間；查看權限與單筆排程相同。</summary>
 internal sealed class ScheduleReader(ScadaDbContext database, IConfiguration configuration, TimeProvider clock,
-    ScheduleService schedules, UpcomingSchedules upcoming, RoleAccess access)
+    ScheduleService schedules, UpcomingScheduleReader upcoming, RoleAccess access)
 {
     /// <summary>
     /// 可查看的排程（全部對象都有查看權），依名稱排序。訪客只看得到已發布的內容，未發布的草稿不回傳。

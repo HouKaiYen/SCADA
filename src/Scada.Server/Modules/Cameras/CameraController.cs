@@ -17,7 +17,7 @@ namespace Scada.Server.Modules.Cameras;
 [Authorize]
 [Route("api/cameras")]
 internal sealed class CameraController(CameraService cameras, RoleAccess access, IAuthorizationService authorization,
-    EditLockService locks, CameraPlayback playback, CameraSources sources) : ControllerBase
+    EditLockService locks, CameraPlayback playback, CameraSourceReader sources) : ControllerBase
 {
     [HttpGet]
     [AllowViewing]

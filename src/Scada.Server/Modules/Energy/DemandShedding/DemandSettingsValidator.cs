@@ -183,6 +183,6 @@ internal sealed class DemandSettingsValidator(ScadaDbContext database, ILoadSwit
 
     private async Task<bool> IsElectricSourceAsync(Guid id, CancellationToken token) =>
         await database.Set<VirtualMeter>().AnyAsync(item => item.Id == id, token)
-        || (await MeterDirectory.ReadAsync(database, token))
+        || (await MeterListReader.ReadAsync(database, token))
             .Any(item => item.EquipmentId == id && item.Kind == MeterCatalog.Electric);
 }

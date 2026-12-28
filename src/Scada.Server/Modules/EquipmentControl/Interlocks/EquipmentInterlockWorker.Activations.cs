@@ -252,7 +252,7 @@ internal sealed partial class EquipmentInterlockWorker : IScheduledActivation
 
         List<ControlGroupMember> members = await database.Set<ControlGroupMember>().AsNoTracking()
             .Where(member => member.GroupId == groupId).OrderBy(member => member.Position).ToListAsync(token);
-        Dictionary<Guid, GroupTarget> targets = await GroupTargets.ReadAsync(database, configuration,
+        Dictionary<Guid, GroupTarget> targets = await GroupTargetReader.ReadAsync(database, configuration,
             [.. members.Select(member => member.PointId).OfType<Guid>()], token);
         string label = (origin.Label is null ? "" : origin.Label + "／") + $"群組「{group.Name}」";
         List<string> skipped = [];

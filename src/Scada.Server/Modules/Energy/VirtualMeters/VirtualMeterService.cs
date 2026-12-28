@@ -50,7 +50,7 @@ internal sealed class VirtualMeterService(ScadaDbContext database)
             failure.Add("items", "請至少選功率或累計電量");
         }
 
-        HashSet<Guid> electric = [.. (await MeterDirectory.ReadAsync(database, token))
+        HashSet<Guid> electric = [.. (await MeterListReader.ReadAsync(database, token))
             .Where(item => item.Kind == MeterCatalog.Electric).Select(item => item.EquipmentId)];
         if (members.Length == 0)
         {
@@ -128,7 +128,7 @@ internal sealed class VirtualMeterService(ScadaDbContext database)
     private async Task<VirtualMeterView[]> ViewsAsync(List<VirtualMeter> meters, CancellationToken token)
     {
         Guid[] ids = [.. meters.Select(meter => meter.Id)];
-        List<MeterDirectory.Entry> electric = [.. (await MeterDirectory.ReadAsync(database, token))
+        List<MeterListReader.Entry> electric = [.. (await MeterListReader.ReadAsync(database, token))
             .Where(item => item.Kind == MeterCatalog.Electric)];
         ILookup<Guid, Guid> members = (await database.Set<VirtualMeterMember>().AsNoTracking()
                 .Where(item => ids.Contains(item.VirtualMeterId)).ToListAsync(token))

@@ -11,7 +11,7 @@ namespace Scada.Server.Modules.Communication.Modbus;
 [Route("api/acquisition")]
 [Authorize(Policy = AccountsModule.Import)]
 internal sealed class ModbusConfigurationController(
-    ModbusConfigurationService configuration, ModbusAddressService addresses, ModbusReadingsService readings) : ControllerBase
+    ModbusConfigurationService configuration, ModbusAddressService addresses, ModbusReadingReader readings) : ControllerBase
 {
     /// <summary>位址原始值快照：不帶參數為模組所有位址，帶 area、offset、count（≤ 4）為指定區段。</summary>
     [HttpGet("modules/{id:guid}/readings")]
