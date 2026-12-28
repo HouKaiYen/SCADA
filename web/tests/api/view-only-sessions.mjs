@@ -191,6 +191,8 @@ async function verify({ url, client: database, shared }) {
       }
     }
     assert.deepEqual(allowed.sort(), [...viewable, ...anonymous].sort());
+    // 規格 trial-renewal「登入已到期」：再次啟用試用須先重新登入
+    await expired(await api('/api/trials', operator, 'POST'), '到期後不能再次啟用試用');
 
     console.log('PASS: always-on-monitoring / 到期後直接呼叫控制 API：清單以外的端點一律拒絕');
 

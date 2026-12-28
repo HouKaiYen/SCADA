@@ -21,10 +21,15 @@ internal sealed class RunStatusController(LicenseWorker license) : ControllerBas
     [ProducesResponseType<RunStatusView>(StatusCodes.Status200OK)]
     public IResult Read()
     {
+        return Results.Ok(View(license, User.IsInRole(AccountsModule.Engineer)));
+    }
+
+    internal static RunStatusView View(LicenseWorker license, bool engineer)
+    {
         LicenseState state = license.Current;
-        return Results.Ok(new RunStatusView(license.Allowed,
+        return new(license.Allowed,
             state.IsTrial ? (int?)license.Trial.Left?.TotalSeconds : null,
             state is { IsTrial: false, DrivePresent: false } ? (int)state.GraceLeft.TotalSeconds : null,
-            User.IsInRole(AccountsModule.Engineer) ? state.Grant?.ExpiresOn : null));
+            engineer ? state.Grant?.ExpiresOn : null);
     }
 }

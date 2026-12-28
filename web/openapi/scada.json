@@ -5565,6 +5565,38 @@
         }
       }
     },
+    "/api/trials": {
+      "post": {
+        "tags": [
+          "Trials"
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunStatusControllerRunStatusView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunStatusControllerRunStatusView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunStatusControllerRunStatusView"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        }
+      }
+    },
     "/api/virtual-buttons": {
       "get": {
         "tags": [
@@ -10930,6 +10962,9 @@
     },
     {
       "name": "TariffRate"
+    },
+    {
+      "name": "Trials"
     },
     {
       "name": "VirtualButton"

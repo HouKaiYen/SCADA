@@ -5631,6 +5631,50 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/trials': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Created */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['RunStatusControllerRunStatusView'];
+            'application/json': components['schemas']['RunStatusControllerRunStatusView'];
+            'text/json': components['schemas']['RunStatusControllerRunStatusView'];
+          };
+        };
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/virtual-buttons': {
     parameters: {
       query?: never;

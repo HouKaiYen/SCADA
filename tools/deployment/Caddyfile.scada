@@ -25,7 +25,7 @@ https://{$SCADA_PROXY_PUBLIC_IP}:{$SCADA_PROXY_HTTPS_PORT:443} {
 		path /api/points/* /api/screens/* /api/reliability/* /api/control/* /api/control-conflicts
 		path /api/control-groups /api/control-groups/* /api/virtual-buttons /api/virtual-buttons/*
 		path /api/cameras /api/cameras/* /api/camera-previews /api/camera-previews/* /api/elevator-cameras /api/elevator-cameras/*
-		path /api/communication-status /api/communication-status/* /api/run-status /api/recorded-points
+		path /api/communication-status /api/communication-status/* /api/run-status /api/trials /api/recorded-points
 		path /api/audit /api/operation-log /api/exports /api/reports/*
 		# 能源
 		path /api/energy/* /api/billing-usages/* /api/meter-card-orders/* /api/meter-comparisons/*

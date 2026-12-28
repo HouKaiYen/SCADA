@@ -26,6 +26,7 @@
 | `GET /api/licensing/request` | 管理員下載授權申請 JSON |
 | `GET /api/licensing/status` | 管理員查詢授權狀態或額度 |
 | `PUT /api/licensing/license` | 管理員提交 `{payload,signature}` 簽章授權 |
+| `POST /api/trials` | 試用結束後再次啟用試用，任何角色的有效登入都可呼叫（訪客與到期的畫面為 401）。成功為 201，內容同 `GET /api/run-status`；試用尚未結束或授權足夠時 409 |
 | `GET /api/audit?limit=50` | 管理員唯讀查詢，`limit` 為 1–200 |
 | `POST /api/exports` | 紀錄匯出稽核：`{content, format, rows}`，內容為固定代碼、格式 `xlsx`／`csv`／`json`、筆數 1–100,000，成功 `204`，寫入失敗 `503`（畫面不匯出）。需登入，訪客與登入到期後僅供查看不可用；`login-records`、`config-records` 限工程人員 |
 | `GET /api/reports/{period}/{date}` | 管理報表：`period` 為 `day`／`month`／`year`，`date` 為期間內任一天；選填 `include`（`usage`、`values`、`alarms`、`equipment`，可重複，未指定為全部）。數字與能源管理、曲線、警報歷史、可靠度分析相同，只含可查看的子系統；未來期間、未知類型或項目回 400。登入到期後可查看，訪客不可。電費與水費由前端以 `billing-usages` 試算 |
