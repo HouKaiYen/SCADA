@@ -67,6 +67,8 @@ internal sealed class HostController(IServiceHost host, StartupSettingFile start
         }
 
         startup.Write(input.StartsAtBoot);
+        // 紀錄要看得出是開啟還是關閉；名稱由稽核的固定對象代碼提供
+        HttpContext.Items[AuditedOperationAttribute.TargetKey] = input.StartsAtBoot ? "startup-setting-on" : "startup-setting-off";
         return Results.NoContent();
     }
 

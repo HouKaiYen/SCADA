@@ -29,6 +29,8 @@ internal sealed class AuditTargetNames(IEnumerable<IAuditTargetNameSource> sourc
         ["offline-license"] = "離線授權",
         ["server"] = "SCADA 伺服器",
         ["startup-setting"] = "開機自動啟動",
+        ["startup-setting-on"] = "開機自動啟動（開啟）",
+        ["startup-setting-off"] = "開機自動啟動（關閉）",
         ["point-batch"] = "點位批次",
         ["point-bindings"] = "點位綁定",
         ["local-accounts"] = "本機帳號",

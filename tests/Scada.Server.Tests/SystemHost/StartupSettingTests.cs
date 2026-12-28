@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Scada.Server.Modules.Audit;
 using Scada.Server.Modules.SystemHost;
 
 namespace Scada.Server.Tests.SystemHost;
@@ -87,6 +88,21 @@ public sealed class StartupSettingTests : IDisposable
 
         Assert.IsType<NoContent>(accepted);
         Assert.False(Setting.Read());
+    }
+
+    // 最近操作要看得出是開啟還是關閉
+    [Theory]
+    [InlineData(true, "開機自動啟動（開啟）")]
+    [InlineData(false, "開機自動啟動（關閉）")]
+    public async Task RecordSaysWhetherItWasTurnedOnOrOff(bool startsAtBoot, string expected)
+    {
+        HostController controller = Controller(installed: true);
+        controller.UpdateStartup(new() { StartsAtBoot = startsAtBoot });
+        string? target = controller.HttpContext.Items[AuditedOperationAttribute.TargetKey] as string;
+
+        List<string?> names = await new AuditTargetNames([]).ResolveAsync([("startup-setting.update", target, null)], default);
+
+        Assert.Equal([expected], names);
     }
 
     private HostController Controller(bool installed) =>
