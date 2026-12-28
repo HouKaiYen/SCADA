@@ -36,7 +36,6 @@ const statusLabels: Record<StepStatus, { icon: string; text: string }> = {
   done: { icon: '✓', text: '已完成' },
   todo: { icon: '!', text: '未完成' },
   none: { icon: '•', text: '可設定' },
-  pending: { icon: '…', text: '建置中' },
 };
 
 const leaveMessage = '子系統及頁面有未儲存的變更，確定要離開嗎？';
@@ -283,18 +282,5 @@ function StepContent({
       return <AccountsPage />;
     case 'storage':
       return <DataStoragePage />;
-    default:
-      return (
-        <section className="panel setup-placeholder">
-          <p>
-            <strong>此步驟建置中。</strong>完成後將在這裡設定：
-          </p>
-          <ul>
-            {step.items.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </section>
-      );
   }
 }

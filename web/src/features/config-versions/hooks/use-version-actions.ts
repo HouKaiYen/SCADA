@@ -19,7 +19,7 @@ export type VersionJob = {
   done: () => Promise<void> | void;
 };
 
-/** 設定存檔的寫入操作，以及結果提示與失敗原因。 */
+/** 專案存檔的寫入操作，以及結果提示與失敗原因。 */
 export function useVersionActions() {
   const client = useQueryClient();
   const navigate = useNavigate();

@@ -4,7 +4,7 @@ using Scada.Server.Modules.Audit;
 
 namespace Scada.Server.Modules.ConfigVersions.Versions;
 
-/// <summary>提供稽核紀錄的工程設定存檔名稱。</summary>
+/// <summary>提供稽核紀錄的專案存檔名稱。</summary>
 internal sealed class ConfigVersionAuditTargetNames(ScadaDbContext database) : IAuditTargetNameSource
 {
     public IReadOnlyCollection<AuditTargetKind> Kinds { get; } = [AuditTargetKind.ConfigVersion];

@@ -9,7 +9,7 @@ import { VersionSaveForm } from './VersionSaveForm';
 import { VersionTable } from './VersionTable';
 import './config-versions.css';
 
-/** 設定存檔與還原：做到一個階段存檔一次，之後可以整份還原。 */
+/** 專案存檔與還原：做到一個階段存檔一次，之後可以整份還原。 */
 export function ConfigVersionsPage() {
   // 退回後全部資料重新載入，本頁也會重新掛載，結果訊息放在瀏覽紀錄狀態中保留
   const { state } = useLocation() as { state: { restored?: string } | null };
@@ -32,12 +32,12 @@ export function ConfigVersionsPage() {
   if (!versions.data)
     return versions.isError ? (
       <LoadError
-        what="設定存檔"
+        what="專案存檔"
         error={versions.error}
         onRetry={() => void versions.refetch()}
       />
     ) : (
-      <LoadingBlock what="設定存檔" minHeight={200} />
+      <LoadingBlock what="專案存檔" minHeight={200} />
     );
 
   const message =

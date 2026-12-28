@@ -8,7 +8,8 @@ it('除了工程工作區，每一頁都顯示警報通知', () => {
     '/monitoring/subsystems/hvac',
     '/icons',
     '/engineering/system',
-    '/engineering/versions',
+    '/engineering/system/versions',
+    '/engineering/system/backup',
     '/engineering/device-files',
   ])
     expect(showsAlarmNotice(path), path).toBe(true);

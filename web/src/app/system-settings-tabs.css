@@ -1,0 +1,4 @@
+.system-settings-tabs {
+  display: grid;
+  gap: var(--space-12);
+}

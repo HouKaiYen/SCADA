@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 
-/** 把目前的設定存檔；`children` 顯示操作結果。 */
+/** 把目前的專案存檔；`children` 顯示操作結果。 */
 export function VersionSaveForm({
   busy,
   onSave,
@@ -24,7 +24,7 @@ export function VersionSaveForm({
 
   return (
     <section className="panel" aria-labelledby="version-save">
-      <h2 id="version-save">把目前的設定存檔</h2>
+      <h2 id="version-save">把目前的專案存檔</h2>
       <p>
         做到一個階段就存檔一次，之後改錯了可以整份還原，也可以匯出成專案檔搬到另一台電腦。包含頁面、通訊、設備點位、警報、圖控、攝影機、排程連動與能源設定；不含帳號角色、授權、歷史讀值與事件。
       </p>

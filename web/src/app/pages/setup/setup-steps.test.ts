@@ -9,7 +9,7 @@ import {
 } from './setup-steps';
 
 describe('setupSteps', () => {
-  it('依序為九個步驟', () => {
+  it('依序為八個步驟，完整備份不在其中', () => {
     expect(setupSteps.map((step) => `${step.number}${step.title}`)).toEqual([
       '1子系統及頁面',
       '2通訊連線',
@@ -19,7 +19,6 @@ describe('setupSteps', () => {
       '6圖控',
       '7帳號與權限',
       '8資料儲存',
-      '9完整備份',
     ]);
   });
 });
@@ -33,7 +32,7 @@ describe('isSiteReady', () => {
 });
 
 describe('stepStatuses', () => {
-  it('第一步依案場狀態判斷，未實作步驟為建置中，已有內容但無完成條件的步驟為未判斷', () => {
+  it('第一步依案場狀態判斷，已有內容但無完成條件的步驟為未判斷', () => {
     const statuses = stepStatuses({ siteReady: false });
     expect(statuses.pages).toBe('todo');
     expect(statuses.communication).toBe('none');
@@ -43,7 +42,6 @@ describe('stepStatuses', () => {
     expect(statuses.graphics).toBe('none');
     expect(statuses.schedules).toBe('none');
     expect(statuses.storage).toBe('none');
-    expect(statuses.backup).toBe('pending');
     expect(stepStatuses({ siteReady: true }).pages).toBe('done');
   });
 });

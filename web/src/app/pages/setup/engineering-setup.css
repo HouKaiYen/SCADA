@@ -43,9 +43,6 @@
   color: var(--color-primary-strong);
   font-weight: 700;
 }
-.setup-steps button[data-status='pending'] {
-  color: var(--color-text-subtle);
-}
 .setup-step-number {
   display: grid;
   place-items: center;
@@ -93,11 +90,6 @@
   border-radius: var(--radius-6);
   background: var(--color-amber-41);
   font-size: var(--font-size-900);
-}
-
-.setup-placeholder ul {
-  margin: 0;
-  padding-left: 1.3rem;
 }
 
 .setup-pager {

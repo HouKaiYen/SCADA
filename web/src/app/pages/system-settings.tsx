@@ -3,6 +3,8 @@ import { LicenseSection } from '@/features/licensing';
 import { RecentSystemOperations } from '@/features/operation-log';
 import { SystemSettingsPage } from '@/features/system-settings';
 
+export { FullBackupPage } from '@/features/system-settings';
+
 export function SystemSettings() {
   return (
     <SystemSettingsPage

@@ -113,9 +113,7 @@ it('原費率網址轉到工程區能源管理，頁首不另列費率', async (
   await open('/engineering/tariffs');
 
   const header = await screen.findByRole('navigation', { name: '工作區導覽' });
-  expect(
-    within(header).getByRole('link', { name: '設定存檔與還原' }),
-  ).toBeTruthy();
+  expect(within(header).getByRole('link', { name: '系統設定' })).toBeTruthy();
   expect(within(header).queryByRole('link', { name: '費率' })).toBeNull();
   await waitFor(() =>
     expect(window.location.pathname).toBe(
@@ -142,6 +140,42 @@ it('舊授權網址轉到系統設定，頁首改由系統設定進入', async (
   expect(
     await screen.findByRole('region', { name: '授權與試用' }),
   ).toBeTruthy();
+});
+
+it('專案存檔與還原及完整備份位於系統設定的分頁，舊存檔網址轉址', async () => {
+  signedIn = true;
+  canEngineer = true;
+  serveEngineeringData();
+  server.use(
+    http.get('*/api/config/versions', () => HttpResponse.json([])),
+    http.get(
+      '*/api/host-status',
+      () => new HttpResponse(null, { status: 503 }),
+    ),
+  );
+  await open('/engineering/versions');
+
+  expect(await screen.findByRole('region', { name: '存檔清單' })).toBeTruthy();
+  expect(window.location.pathname).toBe('/engineering/system/versions');
+  const header = screen.getByRole('navigation', { name: '工作區導覽' });
+  const link = (name: string) => within(header).queryByRole('link', { name });
+  expect(link('系統設定')?.getAttribute('aria-current')).toBe('page');
+  expect(link('工程工作區')?.getAttribute('aria-current')).toBeNull();
+  expect(link('設定存檔與還原')).toBeNull();
+  expect(link('專案存檔與還原')).toBeNull();
+  const tab = (name: string) => screen.getByRole('tab', { name });
+  expect(tab('專案存檔與還原').getAttribute('aria-selected')).toBe('true');
+
+  fireEvent.click(tab('完整備份'));
+  expect(await screen.findByText(/建置中/)).toBeTruthy();
+  expect(window.location.pathname).toBe('/engineering/system/backup');
+  expect(tab('完整備份').getAttribute('aria-selected')).toBe('true');
+
+  fireEvent.click(tab('主機與授權'));
+  expect(
+    await screen.findByRole('region', { name: '授權與試用' }),
+  ).toBeTruthy();
+  expect(window.location.pathname).toBe('/engineering/system');
 });
 
 /** 進入工程區前先載入案場配置、通訊設定與設備 */

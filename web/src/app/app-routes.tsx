@@ -15,6 +15,7 @@ import {
 import { isConfigured, subsystems } from '@/features/subsystems';
 import { lazyPage } from './lazy-page';
 import { routeTable } from './route-table';
+import { SystemSettingsTabs } from './SystemSettingsTabs';
 import type { PageHandle } from './page-title';
 
 // 每一頁開啟時才下載自己的程式，登入頁不必先載入工程區、圖表與連動畫布。
@@ -56,6 +57,9 @@ const ConfigVersionsPage = lazyPage(
 );
 const SystemSettings = lazyPage(
   async () => (await import('./pages/system-settings')).SystemSettings,
+);
+const FullBackupPage = lazyPage(
+  async () => (await import('./pages/system-settings')).FullBackupPage,
 );
 const RecordsPage = lazyPage(
   async () => (await import('./pages/records')).RecordsPage,
@@ -112,6 +116,11 @@ function BackToGraphics({ children }: { children: ReactNode }) {
     </>
   );
 }
+
+const systemSettingsTab = (title: string, page: ReactNode) => ({
+  title,
+  element: <SystemSettingsTabs>{page}</SystemSettingsTabs>,
+});
 
 /** 子系統或網址指定的頁面（?page=）改變時重新開啟圖控，例如警報跳轉到同一子系統的另一頁 */
 function usePageKey() {
@@ -211,10 +220,16 @@ const pages: Record<
     title: '系統設定',
     element: <Navigate to="/engineering/system" replace />,
   },
-  'system-settings': { title: '系統設定', element: <SystemSettings /> },
-  'config-versions': {
-    title: '設定存檔與還原',
-    element: <ConfigVersionsPage />,
+  'system-settings': systemSettingsTab('系統設定', <SystemSettings />),
+  'config-versions': systemSettingsTab(
+    '專案存檔與還原',
+    <ConfigVersionsPage />,
+  ),
+  'full-backup': systemSettingsTab('完整備份', <FullBackupPage />),
+  // 存檔與還原原本獨立一頁，已移到系統設定
+  'legacy-versions': {
+    title: '專案存檔與還原',
+    element: <Navigate to="/engineering/system/versions" replace />,
   },
   // 費率原本獨立一頁，已移到能源管理
   'legacy-tariffs': {

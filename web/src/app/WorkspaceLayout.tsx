@@ -9,7 +9,7 @@ import {
 import { loginUrl } from '@/shared/api';
 import { PageBarSlotContext, PageSaveBar, PageSaveProvider } from '@/shared/ui';
 import { MonitoringNavigation } from './MonitoringNavigation';
-import { showsAlarmNotice } from './alarm-notice-pages';
+import { isEngineeringWorkspace, showsAlarmNotice } from './alarm-notice-pages';
 import { monitoringMenuId, useMonitoringMenu } from './use-monitoring-menu';
 
 type Crumb = { label: string; href?: string };
@@ -121,12 +121,7 @@ export function WorkspaceLayout({
                 <Link
                   to="/engineering"
                   aria-current={
-                    engineering &&
-                    path !== '/engineering/system' &&
-                    path !== '/engineering/versions' &&
-                    path !== '/engineering/device-files'
-                      ? 'page'
-                      : undefined
+                    isEngineeringWorkspace(path) ? 'page' : undefined
                   }
                 >
                   工程工作區
@@ -144,19 +139,11 @@ export function WorkspaceLayout({
               )}
               {canEngineer && (
                 <Link
-                  to="/engineering/versions"
-                  aria-current={
-                    path === '/engineering/versions' ? 'page' : undefined
-                  }
-                >
-                  設定存檔與還原
-                </Link>
-              )}
-              {canEngineer && (
-                <Link
                   to="/engineering/system"
                   aria-current={
-                    path === '/engineering/system' ? 'page' : undefined
+                    /^\/engineering\/system(\/|$)/.test(path)
+                      ? 'page'
+                      : undefined
                   }
                 >
                   系統設定
