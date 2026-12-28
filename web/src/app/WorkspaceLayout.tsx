@@ -122,7 +122,7 @@ export function WorkspaceLayout({
                   to="/engineering"
                   aria-current={
                     engineering &&
-                    path !== '/engineering/license' &&
+                    path !== '/engineering/system' &&
                     path !== '/engineering/versions' &&
                     path !== '/engineering/device-files'
                       ? 'page'
@@ -154,12 +154,12 @@ export function WorkspaceLayout({
               )}
               {canEngineer && (
                 <Link
-                  to="/engineering/license"
+                  to="/engineering/system"
                   aria-current={
-                    path === '/engineering/license' ? 'page' : undefined
+                    path === '/engineering/system' ? 'page' : undefined
                   }
                 >
-                  軟體授權
+                  系統設定
                 </Link>
               )}
             </nav>

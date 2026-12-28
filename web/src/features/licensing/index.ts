@@ -1,3 +1,3 @@
 import './components/licensing.css';
-export { LicensePage } from './components/LicensePage';
+export { LicenseSection } from './components/LicenseSection';
 export { RunStatusNotice } from './components/RunStatusNotice';

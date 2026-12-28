@@ -6,8 +6,8 @@ import type { LicenseStatus } from '../model/license';
 export function LicenseDrivesSection({ status }: { status: LicenseStatus }) {
   const [copied, setCopied] = useState<string>();
   return (
-    <section className="panel" aria-labelledby="license-drives">
-      <h2 id="license-drives">隨身碟</h2>
+    <section aria-labelledby="license-drives">
+      <h3 id="license-drives">隨身碟</h3>
       <p>
         授權綁定一支 USB
         隨身碟，換電腦時把它插到新電腦即可。增加點數或延長期限時，下載申請檔交給供應商；申請檔只含隨身碟識別碼，不含案場資料。

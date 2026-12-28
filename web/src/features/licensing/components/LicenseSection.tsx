@@ -8,8 +8,17 @@ import { LicenseDrivesSection } from './LicenseDrivesSection';
 import { LicenseStatusSection } from './LicenseStatusSection';
 import './licensing.css';
 
-/** 軟體授權：查看授權狀態與點位額度、下載申請檔、匯入授權檔。 */
-export function LicensePage() {
+/** 授權與試用：查看授權狀態與點位額度、再次啟用試用、下載申請檔、匯入授權檔。 */
+export function LicenseSection() {
+  return (
+    <section className="panel license" aria-labelledby="license-title">
+      <h2 id="license-title">授權與試用</h2>
+      <LicenseContent />
+    </section>
+  );
+}
+
+function LicenseContent() {
   const query = useQuery(licenseStatusQuery);
   const importer = useImportLicense();
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
@@ -60,11 +69,11 @@ export function LicensePage() {
   }
 
   return (
-    <div className="license">
+    <>
       <LicenseStatusSection status={status} />
       <LicenseDrivesSection status={status} />
-      <section className="panel" aria-labelledby="license-import">
-        <h2 id="license-import">匯入授權檔</h2>
+      <section aria-labelledby="license-import">
+        <h3 id="license-import">匯入授權檔</h3>
         <p>
           隨身碟內已有授權檔時會自動啟用，不需匯入。收到供應商重新簽發的授權檔（.json）時，插著同一支隨身碟並在這裡選擇檔案。
         </p>
@@ -90,6 +99,6 @@ export function LicensePage() {
           </p>
         )}
       </section>
-    </div>
+    </>
   );
 }

@@ -1,6 +1,6 @@
 /** 工程導覽中不屬於工程工作區的頁面。 */
 const standalone = [
-  '/engineering/license',
+  '/engineering/system',
   '/engineering/versions',
   '/engineering/device-files',
 ];

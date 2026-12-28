@@ -1,14 +1,11 @@
-.license {
-  display: grid;
-  gap: var(--space-12);
-  max-width: 880px;
+.license section {
+  margin-top: var(--space-8);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border-subtle);
 }
-.license .panel {
-  padding: var(--space-14) var(--space-16);
-}
-.license h2 {
-  margin: 0 0 var(--space-6);
-  font-size: 1.05rem;
+.license h3 {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-950);
 }
 .license p {
   margin: var(--space-4) 0 var(--space-8);
@@ -19,11 +16,13 @@
   gap: var(--space-10);
   margin-bottom: var(--space-8);
 }
-.license__head h2 {
+.license__head h3 {
   margin: 0;
 }
 .license__facts {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-16);
   gap: var(--space-8);
   margin: 0 0 var(--space-8);
 }

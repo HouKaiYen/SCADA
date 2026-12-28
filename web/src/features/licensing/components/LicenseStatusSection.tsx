@@ -10,6 +10,7 @@ import {
   licenseStateText,
   usageLevelText,
 } from '../model/license-status';
+import { RenewTrialButton } from './RenewTrialButton';
 
 /** 授權狀態、期限與點位額度。 */
 export function LicenseStatusSection({ status }: { status: LicenseStatus }) {
@@ -17,9 +18,9 @@ export function LicenseStatusSection({ status }: { status: LicenseStatus }) {
   const usage = usageOf(usedPoints, pointLimit);
   const problems = licenseNotices(status, new Date());
   return (
-    <section className="panel" aria-labelledby="license-status">
+    <section aria-labelledby="license-status">
       <header className="license__head">
-        <h2 id="license-status">授權狀態</h2>
+        <h3 id="license-status">授權狀態</h3>
         <span
           className="status"
           data-state={
@@ -34,6 +35,11 @@ export function LicenseStatusSection({ status }: { status: LicenseStatus }) {
           {text}
         </p>
       ))}
+      {status.trial && status.trialSeconds === 0 && (
+        <p>
+          <RenewTrialButton label="再次啟用試用（2 小時）" />
+        </p>
+      )}
       <dl className="license__facts">
         <div>
           <dt>點位額度</dt>
@@ -75,6 +81,11 @@ export function LicenseStatusSection({ status }: { status: LicenseStatus }) {
             style={{ width: `${Math.min(usage.percent, 100)}%` }}
           />
         </div>
+      )}
+      {status.trial && (
+        <p className="hint">
+          每次試用 2 小時，用完可再次啟用，次數不限，不需重新啟動軟體。
+        </p>
       )}
       <p className="hint">
         每個啟用的通訊位址計 1 點，多處共用只計一次；計算點與虛擬點不計。

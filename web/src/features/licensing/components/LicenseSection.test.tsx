@@ -14,7 +14,7 @@ import {
 } from 'vitest';
 import { answerConfirm } from '@/shared/test';
 import { createQueryClient } from '@/shared/api';
-import { LicensePage } from './LicensePage';
+import { LicenseSection } from './LicenseSection';
 
 const server = setupServer();
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
@@ -58,7 +58,7 @@ function open(status: object) {
   );
   render(
     <QueryClientProvider client={createQueryClient()}>
-      <LicensePage />
+      <LicenseSection />
     </QueryClientProvider>,
   );
 }
@@ -87,7 +87,7 @@ const answer = (body: object, status = 200) =>
     ),
   );
 
-describe('LicensePage', () => {
+describe('LicenseSection', () => {
   it('尚未授權：顯示已用數量、隨身碟與申請檔', async () => {
     open(none);
     expect(await screen.findByText('12 ／ —')).toBeTruthy();
@@ -103,6 +103,20 @@ describe('LicensePage', () => {
     open({ ...none, trialSeconds: 0 });
     expect(await screen.findByText('試用已結束')).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toContain('工程設定仍可編輯');
+  });
+
+  it('放在「授權與試用」區塊，試用結束時提供再次啟用', async () => {
+    open({ ...none, trialSeconds: 0 });
+    expect(
+      await screen.findByRole('button', { name: '再次啟用試用（2 小時）' }),
+    ).toBeTruthy();
+    expect(screen.getByRole('region', { name: '授權與試用' })).toBeTruthy();
+  });
+
+  it('試用進行中沒有再次啟用，並說明次數不限', async () => {
+    open(none);
+    expect(await screen.findByText(/次數不限/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /再次啟用試用/ })).toBeNull();
   });
 
   it('隨身碟沒有序號時請使用者換一支', async () => {
@@ -170,7 +184,7 @@ describe('LicensePage', () => {
     );
     render(
       <QueryClientProvider client={createQueryClient()}>
-        <LicensePage />
+        <LicenseSection />
       </QueryClientProvider>,
     );
     expect(

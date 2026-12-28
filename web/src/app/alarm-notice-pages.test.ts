@@ -7,7 +7,7 @@ it('除了工程工作區，每一頁都顯示警報通知', () => {
     '/monitoring/schedules',
     '/monitoring/subsystems/hvac',
     '/icons',
-    '/engineering/license',
+    '/engineering/system',
     '/engineering/versions',
     '/engineering/device-files',
   ])

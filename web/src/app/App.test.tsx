@@ -109,7 +109,43 @@ it('仍使用初始密碼的頁面可稍後再說回到預設頁', async () => {
 it('原費率網址轉到工程區能源管理，頁首不另列費率', async () => {
   signedIn = true;
   canEngineer = true;
-  // 進入工程區前先載入案場配置、通訊設定與設備
+  serveEngineeringData();
+  await open('/engineering/tariffs');
+
+  const header = await screen.findByRole('navigation', { name: '工作區導覽' });
+  expect(
+    within(header).getByRole('link', { name: '設定存檔與還原' }),
+  ).toBeTruthy();
+  expect(within(header).queryByRole('link', { name: '費率' })).toBeNull();
+  await waitFor(() =>
+    expect(window.location.pathname).toBe(
+      '/engineering/graphics/energy/tariffs',
+    ),
+  );
+});
+
+it('舊授權網址轉到系統設定，頁首改由系統設定進入', async () => {
+  signedIn = true;
+  canEngineer = true;
+  serveEngineeringData();
+  await open('/engineering/license');
+
+  const header = await screen.findByRole('navigation', { name: '工作區導覽' });
+  const link = (name: string) => within(header).queryByRole('link', { name });
+  // 網址先改變，畫面在系統設定頁下載完才切換
+  await waitFor(() =>
+    expect(link('系統設定')?.getAttribute('aria-current')).toBe('page'),
+  );
+  expect(window.location.pathname).toBe('/engineering/system');
+  expect(link('工程工作區')?.getAttribute('aria-current')).toBeNull();
+  expect(link('軟體授權')).toBeNull();
+  expect(
+    await screen.findByRole('region', { name: '授權與試用' }),
+  ).toBeTruthy();
+});
+
+/** 進入工程區前先載入案場配置、通訊設定與設備 */
+function serveEngineeringData() {
   server.use(
     http.get('*/api/site/configuration', () =>
       HttpResponse.json({
@@ -128,19 +164,7 @@ it('原費率網址轉到工程區能源管理，頁首不另列費率', async (
       'meters',
     ].map((path) => http.get(`*/api/${path}`, () => HttpResponse.json([]))),
   );
-  await open('/engineering/tariffs');
-
-  const header = await screen.findByRole('navigation', { name: '工作區導覽' });
-  expect(
-    within(header).getByRole('link', { name: '設定存檔與還原' }),
-  ).toBeTruthy();
-  expect(within(header).queryByRole('link', { name: '費率' })).toBeNull();
-  await waitFor(() =>
-    expect(window.location.pathname).toBe(
-      '/engineering/graphics/energy/tariffs',
-    ),
-  );
-});
+}
 
 /** 試用已結束時的頁首提示 */
 const trialEnded = () =>

@@ -68,7 +68,7 @@ function open(patch: Partial<typeof host> = {}) {
   const client = createQueryClient();
   render(
     <QueryClientProvider client={client}>
-      <SystemSettingsPage recent={null} />
+      <SystemSettingsPage licensing={null} recent={null} />
     </QueryClientProvider>,
   );
   return {

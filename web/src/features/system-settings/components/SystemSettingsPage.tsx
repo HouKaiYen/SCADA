@@ -10,8 +10,29 @@ import {
 import { externalUrl, formatUptime, internalUrls } from '../model/host';
 import './system-settings.css';
 
-/** 系統設定：伺服器狀態、開機啟動、連線資訊；授權與最近操作由呼叫端傳入。 */
-export function SystemSettingsPage({ recent }: { recent: ReactNode }) {
+/** 系統設定：左欄是主機狀態與設定；授權與最近操作由呼叫端傳入，主機狀態讀不到時照常顯示。 */
+export function SystemSettingsPage({
+  licensing,
+  recent,
+}: {
+  licensing: ReactNode;
+  recent: ReactNode;
+}) {
+  return (
+    <div className="system-settings">
+      <div className="system-settings__column">
+        <HostSections />
+      </div>
+      <div className="system-settings__column">
+        {licensing}
+        {recent}
+      </div>
+    </div>
+  );
+}
+
+/** 主機的狀態、開機啟動與連線資訊。 */
+function HostSections() {
   const queryClient = useQueryClient();
   const restart = useRestartServer();
   const startup = useStartupSetting();
@@ -80,76 +101,73 @@ export function SystemSettingsPage({ recent }: { recent: ReactNode }) {
   const internal = internalUrls(host);
 
   return (
-    <div className="system-settings">
-      <div className="system-settings__column">
-        <section className="panel" aria-labelledby="system-server">
-          <h2 id="system-server">伺服器狀態</h2>
-          <div className="system-settings__row">
-            <span role="status">
-              <span className="status" data-state={state}>
-                {stateText}
-              </span>
+    <>
+      <section className="panel" aria-labelledby="system-server">
+        <h2 id="system-server">伺服器狀態</h2>
+        <div className="system-settings__row">
+          <span role="status">
+            <span className="status" data-state={state}>
+              {stateText}
             </span>
-            <span className="system-settings__grow">
-              {!restarting &&
-                `已執行 ${formatUptime(
-                  (query.dataUpdatedAt - Date.parse(host.startedAt)) / 1000,
-                )}`}
-            </span>
-            <button
-              type="button"
-              disabled={!host.installed || restarting || restart.isPending}
-              onClick={() => void restartServer()}
-            >
-              重新啟動 SCADA
-            </button>
-          </div>
-          <ActionError error={restart.error} />
-          <p className="hint">
-            {host.installed
-              ? '重新啟動期間監控、警報、控制與排程會暫停，完成後需重新登入。'
-              : '目前不是以安裝版（Windows 服務）執行：重新啟動與開機自動啟動只有安裝版可以使用。'}
-          </p>
-        </section>
-        <section className="panel" aria-labelledby="system-startup">
-          <h2 id="system-startup">開機啟動</h2>
-          <div className="system-settings__row">
-            <span className="system-settings__grow">
-              電腦開機後自動啟動 SCADA
-            </span>
-            <Switch
-              label="電腦開機後自動啟動 SCADA"
-              on={host.startsAtBoot}
-              disabled={!host.installed || startup.isPending}
-              onToggle={() => void toggleStartup()}
-            />
-          </div>
-          <ActionError error={startup.error} />
-          <p className="hint">
-            {host.startsAtBoot
-              ? '停電或 Windows 更新重新開機後，不需登入 Windows 就會恢復監控。'
-              : '重新開機後不會監控，要有人到主機按兩下桌面的「SCADA」捷徑。'}
-          </p>
-        </section>
-        <section className="panel" aria-labelledby="system-addresses">
-          <h2 id="system-addresses">連線資訊</h2>
-          <p className="hint">連接埠 {host.port}（網頁與後端共用）</p>
-          <h3>內網</h3>
-          {internal.length === 0 ? (
-            <p>未開放</p>
-          ) : (
-            internal.map((url) => <Address key={url} url={url} />)
-          )}
-          <h3>對外</h3>
-          {external ? (
-            <Address url={external} />
-          ) : (
-            <p>未開放，只有內網的電腦可以連線。</p>
-          )}
-        </section>
-      </div>
-      <div className="system-settings__column">{recent}</div>
-    </div>
+          </span>
+          <span className="system-settings__grow">
+            {!restarting &&
+              `已執行 ${formatUptime(
+                (query.dataUpdatedAt - Date.parse(host.startedAt)) / 1000,
+              )}`}
+          </span>
+          <button
+            type="button"
+            disabled={!host.installed || restarting || restart.isPending}
+            onClick={() => void restartServer()}
+          >
+            重新啟動 SCADA
+          </button>
+        </div>
+        <ActionError error={restart.error} />
+        <p className="hint">
+          {host.installed
+            ? '重新啟動期間監控、警報、控制與排程會暫停，完成後需重新登入。'
+            : '目前不是以安裝版（Windows 服務）執行：重新啟動與開機自動啟動只有安裝版可以使用。'}
+        </p>
+      </section>
+      <section className="panel" aria-labelledby="system-startup">
+        <h2 id="system-startup">開機啟動</h2>
+        <div className="system-settings__row">
+          <span className="system-settings__grow">
+            電腦開機後自動啟動 SCADA
+          </span>
+          <Switch
+            label="電腦開機後自動啟動 SCADA"
+            on={host.startsAtBoot}
+            disabled={!host.installed || startup.isPending}
+            onToggle={() => void toggleStartup()}
+          />
+        </div>
+        <ActionError error={startup.error} />
+        <p className="hint">
+          {host.startsAtBoot
+            ? '停電或 Windows 更新重新開機後，不需登入 Windows 就會恢復監控。'
+            : '重新開機後不會監控，要有人到主機按兩下桌面的「SCADA」捷徑。'}
+        </p>
+      </section>
+      <section className="panel" aria-labelledby="system-addresses">
+        <h2 id="system-addresses">連線資訊</h2>
+        <p className="hint">連接埠 {host.port}（網頁與後端共用）</p>
+        <h3>內網</h3>
+        {internal.length === 0 ? (
+          <p>未開放</p>
+        ) : (
+          internal.map((url) => <Address key={url} url={url} />)
+        )}
+        <h3>對外</h3>
+        {external ? (
+          <Address url={external} />
+        ) : (
+          <p>未開放，只有內網的電腦可以連線。</p>
+        )}
+      </section>
+    </>
   );
 }
 
