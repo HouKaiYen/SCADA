@@ -73,7 +73,7 @@
 
 系統設定頁放在 `features/system-settings`，由 `app` 層把 `features/licensing` 的授權區塊傳入，避免功能之間直接依賴。`RunStatusNotice` 增加再次啟用按鈕，頁首與系統設定頁共用同一個確認與送出流程。`/engineering/license` 轉址到 `/engineering/system`。
 
-重新啟動後，畫面沿用「伺服器重新啟動後恢復顯示」的既有行為。
+重新啟動後，畫面沿用「伺服器重新啟動後恢復顯示」的既有行為：訪客畫面自動恢復，登入的畫面重新登入。
 
 ## Risks / Trade-offs
 

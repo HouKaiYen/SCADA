@@ -92,9 +92,10 @@ describe('伺服器狀態與重新啟動', () => {
     const { restarts, comeBack } = open();
     fireEvent.click(await restartButton());
     expect(await answerConfirm(true)).toBe(
-      '約需 10 秒，期間監控、警報、控制與排程會暫停，完成後自動恢復。',
+      '約需 10 秒，期間監控、警報、控制與排程會暫停。完成後監控自動恢復，需重新登入。',
     );
     expect(await screen.findByText('啟動中…')).toBeTruthy();
+    expect(screen.getByText(/超過 1 分鐘沒有恢復/)).toBeTruthy();
     expect((await restartButton()).hasAttribute('disabled')).toBe(true);
     expect(restarts).toHaveBeenCalledTimes(1);
 

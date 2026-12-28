@@ -70,7 +70,8 @@ function HostSections() {
   async function restartServer() {
     const accepted = await confirmAction({
       action: '重新啟動',
-      message: '約需 10 秒，期間監控、警報、控制與排程會暫停，完成後自動恢復。',
+      message:
+        '約需 10 秒，期間監控、警報、控制與排程會暫停。完成後監控自動恢復，需重新登入。',
     });
     if (accepted)
       restart.mutate(undefined, {
@@ -126,9 +127,11 @@ function HostSections() {
         </div>
         <ActionError error={restart.error} />
         <p className="hint">
-          {host.installed
-            ? '重新啟動期間監控、警報、控制與排程會暫停，完成後需重新登入。'
-            : '目前不是以安裝版（Windows 服務）執行：重新啟動與開機自動啟動只有安裝版可以使用。'}
+          {restarting
+            ? '超過 1 分鐘沒有恢復時，請到主機查看右下角的 SCADA 圖示。'
+            : host.installed
+              ? '重新啟動期間監控、警報、控制與排程會暫停，完成後需重新登入。'
+              : '目前不是以安裝版（Windows 服務）執行：重新啟動與開機自動啟動只有安裝版可以使用。'}
         </p>
       </section>
       <section className="panel" aria-labelledby="system-startup">
