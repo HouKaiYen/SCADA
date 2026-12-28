@@ -148,7 +148,7 @@ public sealed class QueryScalePostgresTests
             Assert.Equal(before, await WholeTableReadsAsync());
 
             Task<long> WholeTableReadsAsync() => database.Database.SqlQuery<long>($"""
-                SELECT seq_scan AS "Value" FROM pg_stat_xact_user_tables WHERE relname = 'scada_alarm_events'
+                SELECT seq_scan AS "Value" FROM pg_stat_xact_user_tables WHERE relid = 'scada_alarm_events'::regclass
                 """).SingleAsync();
         });
     }
