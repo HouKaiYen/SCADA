@@ -70,3 +70,35 @@ internal static class TrayMenu
             : time.TotalMinutes >= 1 ? $"{time.Minutes} 分" : "不到 1 分";
     }
 }
+
+internal enum OpenStep { Wait, Start, Open, Fail }
+
+/// <summary>捷徑要求開啟網頁：必要時啟動服務，可用後才開啟。</summary>
+internal sealed class PendingOpen
+{
+    private bool pending;
+    private bool started;
+
+    public void Request() => (pending, started) = (true, false);
+
+    public void Cancel() => pending = false;
+
+    public OpenStep Next(TrayReading reading, bool busy)
+    {
+        if (!pending || busy)
+        {
+            return OpenStep.Wait;
+        }
+
+        OpenStep step = reading switch
+        {
+            { State: TrayState.Ready or TrayState.TrialEnded } => OpenStep.Open,
+            { ServiceRunning: false } => started ? OpenStep.Fail : OpenStep.Start,
+            { State: TrayState.Failed } => OpenStep.Fail,
+            _ => OpenStep.Wait,
+        };
+        started |= step == OpenStep.Start;
+        pending = step is OpenStep.Wait or OpenStep.Start;
+        return step;
+    }
+}

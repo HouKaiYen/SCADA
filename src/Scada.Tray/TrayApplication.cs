@@ -15,6 +15,8 @@ internal sealed class TrayApplication : ApplicationContext
     private readonly WindowsServiceControl service = new();
     private readonly TrayHealth health = new(TimeProvider.System);
     private readonly TrayOperations operations;
+    private readonly PendingOpen pendingOpen = new();
+    private readonly SynchronizationContext ui;
     private bool confirming;
     private readonly HttpClient http = new(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false })
     {
@@ -25,6 +27,11 @@ internal sealed class TrayApplication : ApplicationContext
     {
         this.options = options;
         operations = new TrayOperations(service, Task.Delay);
+        ui = SynchronizationContext.Current!;
+        if (options.Open)
+        {
+            pendingOpen.Request();
+        }
         icon = new NotifyIcon { ContextMenuStrip = menu };
         icon.DoubleClick += (_, _) => OpenWeb();
         Show(new TrayReading(TrayState.Starting, null, true));
@@ -47,6 +54,7 @@ internal sealed class TrayApplication : ApplicationContext
                     reading = new(TrayState.Starting, null, true);
                 }
                 Show(reading);
+                ContinueOpen(reading);
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -58,6 +66,37 @@ internal sealed class TrayApplication : ApplicationContext
             {
                 timer.Start();
             }
+        }
+    }
+
+    /// <summary>另一個執行個體要求開啟網頁；由背景執行緒呼叫。</summary>
+    public void RequestOpen() => ui.Post(_ => pendingOpen.Request(), null);
+
+    private async void ContinueOpen(TrayReading reading)
+    {
+        switch (pendingOpen.Next(reading, operations.Busy || confirming))
+        {
+            case OpenStep.Open:
+                OpenWeb();
+                break;
+            case OpenStep.Fail:
+                MessageBox.Show("SCADA 服務異常，無法開啟網頁。", "SCADA", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                break;
+            case OpenStep.Start:
+                CancellationToken cancellationToken = lifetime.Token;
+                try
+                {
+                    OperationResult result = await operations.StartAsync(cancellationToken);
+                    if (!result.Succeeded)
+                    {
+                        pendingOpen.Cancel();
+                        Report(result);
+                    }
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                }
+                break;
         }
     }
 
