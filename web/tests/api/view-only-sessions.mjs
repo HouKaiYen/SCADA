@@ -88,11 +88,11 @@ async function prepare({ url, client: database, administrator, shared }) {
   const api = client(url);
   const subsystem = 'ventilation';
   await database.query(
-    `INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0)
+    `INSERT INTO scada_site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0)
      ON CONFLICT (id) DO UPDATE SET enabled = true`, [subsystem]);
   const page = crypto.randomUUID();
-  await database.query('INSERT INTO site_pages (id, name, sort_order) VALUES ($1, $2, 0)', [page, 'view-only-page']);
-  await database.query('INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', [subsystem, page]);
+  await database.query('INSERT INTO scada_site_pages (id, name, sort_order) VALUES ($1, $2, 0)', [page, 'view-only-page']);
+  await database.query('INSERT INTO scada_site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', [subsystem, page]);
   const equipment = crypto.randomUUID();
   assert.equal((await api('/api/equipment', administrator, 'POST',
     { id: equipment, name: 'AHU-view-only', subsystemId: subsystem, pageId: page })).status, 201);
@@ -218,8 +218,8 @@ async function verify({ url, client: database, shared }) {
     let audit = [];
     for (let attempt = 0; attempt < 60; attempt++) {
       ({ rows: audit } = await database.query(
-        `SELECT "Operation" AS operation, "OccurredAt" AS occurred_at FROM scada_audit_events
-         WHERE "Actor" = $1 AND "Operation" LIKE 'session.%' ORDER BY "OccurredAt"`, [accounts.operator]));
+        `SELECT operation, occurred_at FROM scada_audit_events
+         WHERE actor = $1 AND operation LIKE 'session.%' ORDER BY occurred_at`, [accounts.operator]));
       if (audit.filter(item => item.operation === 'session.expire').length >= 2) break;
       await delay(1000);
     }

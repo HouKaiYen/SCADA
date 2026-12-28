@@ -146,13 +146,13 @@ export async function verifyAlarmEvents(database, url, administrator) {
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const subsystem = 'ventilation';
-  const { rows: [previous] } = await database.query('SELECT enabled FROM site_subsystems WHERE id = $1', [subsystem]);
+  const { rows: [previous] } = await database.query('SELECT enabled FROM scada_site_subsystems WHERE id = $1', [subsystem]);
   await database.query(
-    `INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0)
+    `INSERT INTO scada_site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0)
      ON CONFLICT (id) DO UPDATE SET enabled = true`, [subsystem]);
   const page = crypto.randomUUID();
-  await database.query('INSERT INTO site_pages (id, name, sort_order) VALUES ($1, $2, 0)', [page, 'push-page']);
-  await database.query('INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', [subsystem, page]);
+  await database.query('INSERT INTO scada_site_pages (id, name, sort_order) VALUES ($1, $2, 0)', [page, 'push-page']);
+  await database.query('INSERT INTO scada_site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', [subsystem, page]);
   const equipment = crypto.randomUUID();
   assert.equal((await api('/api/equipment', administrator, 'POST',
     { id: equipment, name: 'EF-push', subsystemId: subsystem, pageId: page })).status, 201);
@@ -269,8 +269,8 @@ export async function verifyAlarmEvents(database, url, administrator) {
     const pageHref = target => `/monitoring/subsystems/${subsystem}?page=${target}`;
     const locateHref = `/monitoring/alarm-location?point=${fault.pointId}&equipment=${equipment}`;
     for (const [id, kind] of [[placed, 'plan'], [board, 'board']]) {
-      await database.query('INSERT INTO site_pages (id, name, sort_order, kind) VALUES ($1, $2, 0, $3)', [id, 'push-' + kind, kind]);
-      await database.query('INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', [subsystem, id]);
+      await database.query('INSERT INTO scada_site_pages (id, name, sort_order, kind) VALUES ($1, $2, 0, $3)', [id, 'push-' + kind, kind]);
+      await database.query('INSERT INTO scada_site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', [subsystem, id]);
     }
     await aim('scada_equipment', 'id', equipment, 'locate', null);
     assert.equal(await hrefOf(), locateHref);
@@ -321,10 +321,10 @@ export async function verifyAlarmEvents(database, url, administrator) {
     await database.query('DELETE FROM scada_equipment_points WHERE equipment_id = $1', [equipment]);
     await database.query('DELETE FROM scada_equipment WHERE id = $1', [equipment]);
     await database.query('DELETE FROM scada_graphic_pages WHERE page_id = $1', [board]);
-    await database.query('DELETE FROM site_subsystem_pages WHERE page_id = ANY($1)', [[page, placed, board]]);
-    await database.query('DELETE FROM site_pages WHERE id = ANY($1)', [[page, placed, board]]);
-    if (previous) await database.query('UPDATE site_subsystems SET enabled = $2 WHERE id = $1', [subsystem, previous.enabled]);
-    else await database.query('DELETE FROM site_subsystems WHERE id = $1', [subsystem]);
+    await database.query('DELETE FROM scada_site_subsystem_pages WHERE page_id = ANY($1)', [[page, placed, board]]);
+    await database.query('DELETE FROM scada_site_pages WHERE id = ANY($1)', [[page, placed, board]]);
+    if (previous) await database.query('UPDATE scada_site_subsystems SET enabled = $2 WHERE id = $1', [subsystem, previous.enabled]);
+    else await database.query('DELETE FROM scada_site_subsystems WHERE id = $1', [subsystem]);
   }
 }
 
@@ -343,15 +343,15 @@ export async function verifyAlarmAccess(database, url, administrator) {
     return response.json();
   };
   const { rows: previous } = await database.query(
-    "SELECT id, enabled FROM site_subsystems WHERE id IN ('hvac', 'fire')");
+    "SELECT id, enabled FROM scada_site_subsystems WHERE id IN ('hvac', 'fire')");
   for (const id of ['hvac', 'fire']) {
     await database.query(
-      `INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0)
+      `INSERT INTO scada_site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0)
        ON CONFLICT (id) DO UPDATE SET enabled = true`, [id]);
   }
   const page = crypto.randomUUID();
-  await database.query('INSERT INTO site_pages (id, name, sort_order) VALUES ($1, $2, 0)', [page, 'access-page']);
-  await database.query('INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', ['hvac', page]);
+  await database.query('INSERT INTO scada_site_pages (id, name, sort_order) VALUES ($1, $2, 0)', [page, 'access-page']);
+  await database.query('INSERT INTO scada_site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', ['hvac', page]);
   const equipment = crypto.randomUUID();
   assert.equal((await api('/api/equipment', administrator, 'POST',
     { id: equipment, name: 'AHU-access', subsystemId: 'hvac', pageId: page })).status, 201);
@@ -445,12 +445,12 @@ export async function verifyAlarmAccess(database, url, administrator) {
     await database.query('DELETE FROM scada_alarm_rules WHERE id = ANY($1)', [rules]);
     await database.query('DELETE FROM scada_equipment_points WHERE equipment_id = $1', [equipment]);
     await database.query('DELETE FROM scada_equipment WHERE id = $1', [equipment]);
-    await database.query('DELETE FROM site_subsystem_pages WHERE page_id = $1', [page]);
-    await database.query('DELETE FROM site_pages WHERE id = $1', [page]);
+    await database.query('DELETE FROM scada_site_subsystem_pages WHERE page_id = $1', [page]);
+    await database.query('DELETE FROM scada_site_pages WHERE id = $1', [page]);
     for (const id of ['hvac', 'fire']) {
       const row = previous.find(item => item.id === id);
-      if (row) await database.query('UPDATE site_subsystems SET enabled = $2 WHERE id = $1', [id, row.enabled]);
-      else await database.query('DELETE FROM site_subsystems WHERE id = $1', [id]);
+      if (row) await database.query('UPDATE scada_site_subsystems SET enabled = $2 WHERE id = $1', [id, row.enabled]);
+      else await database.query('DELETE FROM scada_site_subsystems WHERE id = $1', [id]);
     }
   }
 }

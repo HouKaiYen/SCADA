@@ -43,7 +43,7 @@ async function run({ url, administrator, client: database }) {
 
   // 記錄寫不進資料庫時回報失敗，畫面就不會產生檔案
   await database.query(`ALTER TABLE scada_audit_events
-    ADD CONSTRAINT record_export_blocked CHECK ("Operation" <> 'record.export') NOT VALID`);
+    ADD CONSTRAINT record_export_blocked CHECK (operation <> 'record.export') NOT VALID`);
   try {
     assert.equal((await send(valid)).status, 503);
   } finally {

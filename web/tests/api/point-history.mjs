@@ -17,7 +17,7 @@ async function verifyPointHistory({ client, url, administrator }) {
   const equipment = [];
   const addPlaced = async (name, subsystemId) => {
     const id = crypto.randomUUID();
-    await client.query('INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', [subsystemId, pageId]);
+    await client.query('INSERT INTO scada_site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', [subsystemId, pageId]);
     await status(201, await send('POST', '/api/equipment', { id, name, subsystemId, pageId }));
     equipment.push(id);
     return id;
@@ -27,7 +27,7 @@ async function verifyPointHistory({ client, url, administrator }) {
   try {
     await enableSubsystem('hvac');
     await enableSubsystem('ventilation');
-    await client.query('INSERT INTO site_pages (id, name, sort_order) VALUES ($1, \'point-history\', 0)', [pageId]);
+    await client.query('INSERT INTO scada_site_pages (id, name, sort_order) VALUES ($1, \'point-history\', 0)', [pageId]);
     connection = await addConnection(client, await closedPort());
     const module = await addModule(
       client,
@@ -252,8 +252,8 @@ async function verifyPointHistory({ client, url, administrator }) {
     );
   } finally {
     for (const id of equipment) await send('DELETE', `/api/equipment/${id}`);
-    await client.query('DELETE FROM site_subsystem_pages WHERE page_id = $1', [pageId]).catch(() => {});
-    await client.query('DELETE FROM site_pages WHERE id = $1', [pageId]).catch(() => {});
+    await client.query('DELETE FROM scada_site_subsystem_pages WHERE page_id = $1', [pageId]).catch(() => {});
+    await client.query('DELETE FROM scada_site_pages WHERE id = $1', [pageId]).catch(() => {});
     await cleanup();
     if (moduleId) await send('DELETE', `/api/acquisition/modules/${moduleId}`);
     if (connection)

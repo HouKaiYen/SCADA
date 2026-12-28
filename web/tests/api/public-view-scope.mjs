@@ -91,11 +91,11 @@ async function addArea({ url, database, api, engineer }, subsystem, label) {
   const page = crypto.randomUUID();
   const plan = await uploadPlan(url, engineer, `${label}-plan.png`);
   await database.query(
-    `INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0)
+    `INSERT INTO scada_site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0)
      ON CONFLICT (id) DO UPDATE SET enabled = true`, [subsystem]);
-  await database.query('INSERT INTO site_pages (id, name, sort_order, plan_id) VALUES ($1, $2, 0, $3)',
+  await database.query('INSERT INTO scada_site_pages (id, name, sort_order, plan_id) VALUES ($1, $2, 0, $3)',
     [page, `${label}-page`, plan]);
-  await database.query('INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', [subsystem, page]);
+  await database.query('INSERT INTO scada_site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', [subsystem, page]);
   const equipment = crypto.randomUUID();
   assert.equal((await api('/api/equipment', engineer, 'POST',
     { id: equipment, name: `${label}-equipment`, subsystemId: subsystem, pageId: page })).status, 201);
@@ -125,7 +125,7 @@ async function addSchedule(database, name, points, published = true) {
     targets: points.map(pointId => ({ pointId, kind: 'arming' })),
     entries: [{ time, actions: points.map((_, target) => ({ target, op: 'set', value: 1 })) }] });
   await database.query(
-    `INSERT INTO scada_managed_schedules ("Id", "Revision", "Draft", "Published", "Enabled", "EffectiveAt")
+    `INSERT INTO scada_managed_schedules (id, revision, draft, published, enabled, effective_at)
      VALUES ($1, 1, $2, $3, $4, now())`, [id, definition, published ? definition : null, published]);
   return id;
 }
@@ -134,7 +134,7 @@ async function addRecord(database, point, source, { sourceName = null, scheduleI
   const id = crypto.randomUUID();
   await database.query(
     `INSERT INTO scada_equipment_control_audit
-       ("Id", "PointId", "Actor", "Source", "TargetKind", "SourceName", "ScheduleId", "Value", "AcceptedAt", "Outcome", "Detail")
+       (id, point_id, actor, source, target_kind, source_name, schedule_id, value, accepted_at, outcome, detail)
      VALUES ($1, $2, $3, $4, 'control', $5, $6, 1, now(), 'written', $7)`,
     [id, point, actor, source, sourceName, scheduleId, detail]);
   return id;
@@ -167,8 +167,8 @@ async function prepare({ url, client: database, shared }) {
 
   // 開放子系統的點位總表上混入未開放的設備、點位與警報群組
   const board = crypto.randomUUID();
-  await database.query(`INSERT INTO site_pages (id, name, sort_order, kind) VALUES ($1, 'public-open-board', 0, 'board')`, [board]);
-  await database.query(`INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ('water', $1)`, [board]);
+  await database.query(`INSERT INTO scada_site_pages (id, name, sort_order, kind) VALUES ($1, 'public-open-board', 0, 'board')`, [board]);
+  await database.query(`INSERT INTO scada_site_subsystem_pages (subsystem_id, page_id) VALUES ('water', $1)`, [board]);
   const items = [open, closed].flatMap(area => [{ kind: 'equipment', id: area.equipment }, { kind: 'point', id: area.point }]);
   assert.equal((await api(`/api/subsystem-graphics/water/pages/${board}/board`, engineer, 'PUT', { version: 0,
     sections: [{ id: 'all', title: 'public-open-section', items: [...items, { kind: 'group', id: `${secret}-group` }] }] })).status, 200);
@@ -386,7 +386,7 @@ async function verifyRealtime({ url, client: database, shared }) {
     await publish(api, engineer, ['water']);
     const watching = await connect();
     assert.equal((await watching.call('SubscribeScreen', screen)).error, undefined);
-    await database.query(`UPDATE site_subsystems SET public_view = false WHERE id = 'water'`);
+    await database.query(`UPDATE scada_site_subsystems SET public_view = false WHERE id = 'water'`);
     watching.messages.length = 0;
     await raise(api, engineer, open, 0);
     assert.ok(await isClosed(watching), '下一次推送前中斷');

@@ -121,7 +121,7 @@ async function verifyEnergyMeters(client, url, administrator) {
 
     // 稽核
     const audited = await client.query(
-      `SELECT DISTINCT "Operation" AS operation FROM scada_audit_events WHERE "Operation" LIKE 'energy.%' ORDER BY 1`);
+      `SELECT DISTINCT operation FROM scada_audit_events WHERE operation LIKE 'energy.%' ORDER BY 1`);
     assert.deepEqual(audited.rows.map(row => row.operation), ['energy.meter-settings', 'energy.virtual-meter-delete', 'energy.virtual-meter-settings']);
 
     // 刪除設備時成員自動移除

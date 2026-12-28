@@ -56,45 +56,45 @@ async function verifyLoginRecords(url, client) {
     body: JSON.stringify({ username, password }),
   });
   const rows = async userAgent => (await client.query(
-    'SELECT * FROM scada_audit_events WHERE "Operation" = $1 AND "UserAgent" = $2 ORDER BY "OccurredAt"',
+    'SELECT * FROM scada_audit_events WHERE operation = $1 AND user_agent = $2 ORDER BY occurred_at',
     ['session.create', userAgent])).rows;
 
   assert.equal((await login('control-viewer', 'ControlViewer2026!', agent)).status, 204);
   const [success] = await rows(agent);
-  assert.equal(success.Actor, 'control-viewer');
-  assert.equal(success.StatusCode, 204);
-  assert.ok(success.SourceIp, '成功登入要記錄來源 IP');
-  assert.equal(success.UserAgent, agent);
+  assert.equal(success.actor, 'control-viewer');
+  assert.equal(success.status_code, 204);
+  assert.ok(success.source_ip, '成功登入要記錄來源 IP');
+  assert.equal(success.user_agent, agent);
 
   // 規格「主動登出」：登出寫入 session.delete，含帳號、來源 IP 與瀏覽器
   const cookie = (await login('control-viewer', 'ControlViewer2026!', agent)).headers.get('set-cookie').split(';')[0];
   assert.equal((await fetch(url + '/api/sessions/current', {
     method: 'DELETE', headers: { Cookie: cookie, 'User-Agent': agent } })).status, 204);
   const { rows: [logout] } = await client.query(
-    'SELECT * FROM scada_audit_events WHERE "Operation" = $1 AND "UserAgent" = $2', ['session.delete', agent]);
-  assert.equal(logout.Actor, 'control-viewer');
-  assert.equal(logout.StatusCode, 204);
-  assert.ok(logout.SourceIp);
+    'SELECT * FROM scada_audit_events WHERE operation = $1 AND user_agent = $2', ['session.delete', agent]);
+  assert.equal(logout.actor, 'control-viewer');
+  assert.equal(logout.status_code, 204);
+  assert.ok(logout.source_ip);
 
   // 伺服器啟動寫入 session.reset；初始密碼更換使舊工作階段失效時寫入 session.revoke 並註明原因
-  assert.ok((await client.query('SELECT 1 FROM scada_audit_events WHERE "Operation" = $1', ['session.reset'])).rowCount >= 1);
+  assert.ok((await client.query('SELECT 1 FROM scada_audit_events WHERE operation = $1', ['session.reset'])).rowCount >= 1);
   const { rows: revoked } = await client.query(
-    'SELECT "Actor", "Target" FROM scada_audit_events WHERE "Operation" = $1', ['session.revoke']);
-  assert.ok(revoked.some(row => row.Actor === 'admin' && row.Target === 'initial-password-changed'));
+    'SELECT actor, target FROM scada_audit_events WHERE operation = $1', ['session.revoke']);
+  assert.ok(revoked.some(row => row.actor === 'admin' && row.target === 'initial-password-changed'));
 
   const secret = 'Wrong-Secret-Password-9';
   const failedAgent = 'BddBrowser/1.0 (login-failed)';
   assert.equal((await login('typed-unknown-user', secret, failedAgent)).status, 401);
   const [failed] = await rows(failedAgent);
-  assert.equal(failed.Actor, 'typed-unknown-user', '帳號不存在時照實記錄輸入的帳號');
-  assert.equal(failed.StatusCode, 401);
+  assert.equal(failed.actor, 'typed-unknown-user', '帳號不存在時照實記錄輸入的帳號');
+  assert.equal(failed.status_code, 401);
   assert.ok(!JSON.stringify(failed).includes(secret), '紀錄不得含密碼');
 
   const longAgent = 'L'.repeat(600);
   assert.equal((await login('control-viewer', secret, longAgent)).status, 401);
   const [truncated] = (await client.query(
-    'SELECT "UserAgent" FROM scada_audit_events WHERE "Operation" = $1 AND "UserAgent" LIKE $2', ['session.create', 'LLLL%'])).rows;
-  assert.equal(truncated.UserAgent.length, 512);
+    'SELECT user_agent FROM scada_audit_events WHERE operation = $1 AND user_agent LIKE $2', ['session.create', 'LLLL%'])).rows;
+  assert.equal(truncated.user_agent.length, 512);
 }
 
 // 規格「追查某次登入」：依時間區間與帳號篩選，列出登入與登出及各自的來源 IP 與瀏覽器
@@ -132,14 +132,14 @@ export async function verifyThrottledLoginAudit(client, username, secret) {
   let rows = [];
   for (let attempt = 0; attempt < 20 && rows.length === 0; attempt++) {
     rows = (await client.query(
-      'SELECT * FROM scada_audit_events WHERE "Operation" = $1 AND "StatusCode" = 429 AND "Actor" = $2',
+      'SELECT * FROM scada_audit_events WHERE operation = $1 AND status_code = 429 AND actor = $2',
       ['session.create', username])).rows;
     if (rows.length === 0) await new Promise(resolve => setTimeout(resolve, 100));
   }
   assert.ok(rows.length >= 1, '被速率限制的登入要記錄輸入的帳號與 429');
   assert.ok(!JSON.stringify(rows).includes(secret), '紀錄不得含密碼');
   const { rowCount } = await client.query(
-    'SELECT 1 FROM scada_audit_events WHERE "Operation" = $1 AND "StatusCode" = 429 AND "Actor" = $2',
+    'SELECT 1 FROM scada_audit_events WHERE operation = $1 AND status_code = 429 AND actor = $2',
     ['session.create', 'anonymous']);
   assert.equal(rowCount, 0, '被限流的登入不應記成 anonymous');
   console.log('PASS: login-audit / rate-limited attempts record the typed account and status 429');

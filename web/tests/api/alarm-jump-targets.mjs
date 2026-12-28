@@ -16,9 +16,9 @@ export async function verifyAlarmJumpTargets(client, url, administrator) {
   const own = await createSubsystemGraphic(client, 'hvac');
   const other = await createSubsystemGraphic(client, 'fire');
   const boardPage = randomUUID();
-  await client.query(`INSERT INTO site_pages (id, name, sort_order, kind) VALUES ($1, $2, 0, 'board')`,
+  await client.query(`INSERT INTO scada_site_pages (id, name, sort_order, kind) VALUES ($1, $2, 0, 'board')`,
     [boardPage, 'jump-board-' + boardPage.slice(0, 8)]);
-  await client.query(`INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ('fire', $1)`, [boardPage]);
+  await client.query(`INSERT INTO scada_site_subsystem_pages (subsystem_id, page_id) VALUES ('fire', $1)`, [boardPage]);
   const id = randomUUID();
   const point = randomUUID();
   try {
@@ -107,8 +107,8 @@ export async function verifyAlarmJumpTargets(client, url, administrator) {
   } finally {
     await send('DELETE', '/api/equipment/' + id);
     await client.query('DELETE FROM scada_graphic_pages WHERE page_id = $1', [boardPage]);
-    await client.query('DELETE FROM site_subsystem_pages WHERE page_id = $1', [boardPage]);
-    await client.query('DELETE FROM site_pages WHERE id = $1', [boardPage]);
+    await client.query('DELETE FROM scada_site_subsystem_pages WHERE page_id = $1', [boardPage]);
+    await client.query('DELETE FROM scada_site_pages WHERE id = $1', [boardPage]);
     await other.remove();
     await own.remove();
   }

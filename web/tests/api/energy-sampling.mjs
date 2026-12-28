@@ -38,8 +38,8 @@ async function verifyEnergySampling(client, url, administrator) {
     moduleId = module.id;
     const meter = await addEquipment('EP 電表');
     await enableSubsystem('lighting');
-    await client.query('INSERT INTO site_pages (id, name, sort_order) VALUES ($1, \'energy-sampling\', 0)', [pageId]);
-    await client.query('INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES (\'lighting\', $1)', [pageId]);
+    await client.query('INSERT INTO scada_site_pages (id, name, sort_order) VALUES ($1, \'energy-sampling\', 0)', [pageId]);
+    await client.query('INSERT INTO scada_site_subsystem_pages (subsystem_id, page_id) VALUES (\'lighting\', $1)', [pageId]);
     lighting = crypto.randomUUID();
     await status(201, await send('POST', '/api/equipment',
       { id: lighting, name: 'EP 其他設備', subsystemId: 'lighting', pageId }));
@@ -166,8 +166,8 @@ async function verifyEnergySampling(client, url, administrator) {
   } finally {
     await client.query('DELETE FROM scada_meter_sampling_defaults').catch(() => {});
     if (lighting) await send('DELETE', `/api/equipment/${lighting}`);
-    await client.query('DELETE FROM site_subsystem_pages WHERE page_id = $1', [pageId]).catch(() => {});
-    await client.query('DELETE FROM site_pages WHERE id = $1', [pageId]).catch(() => {});
+    await client.query('DELETE FROM scada_site_subsystem_pages WHERE page_id = $1', [pageId]).catch(() => {});
+    await client.query('DELETE FROM scada_site_pages WHERE id = $1', [pageId]).catch(() => {});
     await cleanup();
     if (moduleId) await send('DELETE', `/api/acquisition/modules/${moduleId}`);
     if (connection) await send('DELETE', `/api/acquisition/connections/${connection}`);

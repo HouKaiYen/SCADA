@@ -58,10 +58,10 @@ export async function verifySiteLayouts(database, url, administrator) {
     { operatingPointId: fault, operatingValue: 0, faultPointId: fault, faultValue: 1 })).status, 200);
   const [schedule, interlock] = [crypto.randomUUID(), crypto.randomUUID()];
   await database.query(
-    'INSERT INTO scada_managed_schedules ("Id", "Revision", "Enabled", "Draft", "Published") VALUES ($1, 1, FALSE, $2, $2)',
+    'INSERT INTO scada_managed_schedules (id, revision, enabled, draft, published) VALUES ($1, 1, FALSE, $2, $2)',
     [schedule, JSON.stringify({ targets: [{ pointId: fault, action: 'start' }] })]);
   await database.query(
-    'INSERT INTO scada_equipment_interlock_rules ("Id", "Revision", "RunVersion", "Enabled", "Name", "DefinitionJson") VALUES ($1, 1, 1, FALSE, \'layout fixture\', $2)',
+    'INSERT INTO scada_equipment_interlock_rules (id, revision, run_version, enabled, name, definition_json) VALUES ($1, 1, 1, FALSE, \'layout fixture\', $2)',
     [interlock, JSON.stringify({ MatchAll: true, Conditions: [{ PointId: fault }], Actions: [] })]);
 
   const layout = (page) => `/api/subsystem-graphics/water/pages/${page}`;
@@ -136,8 +136,8 @@ export async function verifySiteLayouts(database, url, administrator) {
   assert.deepEqual(await read(layout(first)), firstLayout);
 
   // 收尾：刪除本情境的設備與頁面
-  await database.query('DELETE FROM scada_managed_schedules WHERE "Id" = $1', [schedule]);
-  await database.query('DELETE FROM scada_equipment_interlock_rules WHERE "Id" = $1', [interlock]);
+  await database.query('DELETE FROM scada_managed_schedules WHERE id = $1', [schedule]);
+  await database.query('DELETE FROM scada_equipment_interlock_rules WHERE id = $1', [interlock]);
   assert.equal((await request('/api/equipment/' + equipment, 'DELETE')).status, 204);
   const restored = await save((configuration) => ({
     ...configuration,

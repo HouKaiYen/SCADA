@@ -141,8 +141,8 @@ export async function verifyLightingFunctions(client, url, administrator) {
   const answer = await beyond.text();
   assert.equal(beyond.status, 400, answer);
   assert.match(JSON.parse(answer).errors.value[0], /超出設定的範圍/);
-  const { rows: [audit] } = await client.query(`SELECT "Outcome" AS outcome, "Reason" AS reason, "ExecutedAt" AS executed_at
-    FROM scada_equipment_control_audit WHERE "PointId" = $1 ORDER BY "AcceptedAt" DESC LIMIT 1`, [id.temp]);
+  const { rows: [audit] } = await client.query(`SELECT outcome, reason, executed_at
+    FROM scada_equipment_control_audit WHERE point_id = $1 ORDER BY accepted_at DESC LIMIT 1`, [id.temp]);
   assert.deepEqual(audit, { outcome: 'rejected', reason: 'outOfRange', executed_at: null }, answer);
   console.log('PASS: lighting-functions / color temperature outside the write range is rejected without writing');
 

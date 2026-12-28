@@ -217,13 +217,13 @@ async function verifyEngineerOnly(url, cookie, database) {
   assert.equal((await call('status')).status, 403);
   assert.equal((await call('license', { method: 'PUT', body: JSON.stringify(document) })).status, 403);
   const audited = async () => (await database.query(
-    'SELECT "Operation", "StatusCode" FROM scada_audit_events WHERE "Actor" = $1 AND "Operation" LIKE $2 ORDER BY "Operation"',
-    [account.username, 'licensing.%'])).rows.map((row) => [row.Operation, row.StatusCode]);
+    'SELECT operation, status_code FROM scada_audit_events WHERE actor = $1 AND operation LIKE $2 ORDER BY operation',
+    [account.username, 'licensing.%'])).rows.map((row) => [row.operation, row.status_code]);
   assert.deepEqual(await audited(), [['licensing.import', 403], ['licensing.read', 403], ['licensing.read', 403]]);
   // 工程人員正常查閱不寫稽核
-  const before = await database.query('SELECT count(*) FROM scada_audit_events WHERE "Operation" = $1', ['licensing.read']);
+  const before = await database.query('SELECT count(*) FROM scada_audit_events WHERE operation = $1', ['licensing.read']);
   assert.equal((await fetch(url + '/api/licensing/status', { headers: { Cookie: cookie } })).status, 200);
-  const after = await database.query('SELECT count(*) FROM scada_audit_events WHERE "Operation" = $1', ['licensing.read']);
+  const after = await database.query('SELECT count(*) FROM scada_audit_events WHERE operation = $1', ['licensing.read']);
   assert.equal(after.rows[0].count, before.rows[0].count);
   console.log('PASS: license-page / 只限工程設定權限');
 }

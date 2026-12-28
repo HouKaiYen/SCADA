@@ -62,15 +62,15 @@ export async function verifyPageSubscriptions(database, url, administrator) {
   };
 
   const subsystem = 'ventilation';
-  const { rows: [previous] } = await database.query('SELECT enabled FROM site_subsystems WHERE id = $1', [subsystem]);
+  const { rows: [previous] } = await database.query('SELECT enabled FROM scada_site_subsystems WHERE id = $1', [subsystem]);
   await database.query(
-    `INSERT INTO site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0)
+    `INSERT INTO scada_site_subsystems (id, enabled, sort_order) VALUES ($1, true, 0)
      ON CONFLICT (id) DO UPDATE SET enabled = true`, [subsystem]);
   // A 頁放示範點位所屬的設備，B 頁沒有設備
   const [a, b] = [crypto.randomUUID(), crypto.randomUUID()];
   for (const page of [a, b]) {
-    await database.query('INSERT INTO site_pages (id, name, sort_order) VALUES ($1, $2, 0)', [page, 'live-' + page.slice(0, 8)]);
-    await database.query('INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', [subsystem, page]);
+    await database.query('INSERT INTO scada_site_pages (id, name, sort_order) VALUES ($1, $2, 0)', [page, 'live-' + page.slice(0, 8)]);
+    await database.query('INSERT INTO scada_site_subsystem_pages (subsystem_id, page_id) VALUES ($1, $2)', [subsystem, page]);
   }
   const equipment = crypto.randomUUID();
   assert.equal((await api('/api/equipment', administrator, 'POST',
@@ -174,10 +174,10 @@ export async function verifyPageSubscriptions(database, url, administrator) {
     await saveRole([grant]);
     await database.query('DELETE FROM scada_equipment_points WHERE equipment_id = $1', [equipment]);
     await database.query('DELETE FROM scada_equipment WHERE id = $1', [equipment]);
-    await database.query('DELETE FROM site_subsystem_pages WHERE page_id = ANY($1)', [[a, b]]);
-    await database.query('DELETE FROM site_pages WHERE id = ANY($1)', [[a, b]]);
-    if (!previous) await database.query('DELETE FROM site_subsystems WHERE id = $1', [subsystem]);
-    else await database.query('UPDATE site_subsystems SET enabled = $2 WHERE id = $1', [subsystem, previous.enabled]);
+    await database.query('DELETE FROM scada_site_subsystem_pages WHERE page_id = ANY($1)', [[a, b]]);
+    await database.query('DELETE FROM scada_site_pages WHERE id = ANY($1)', [[a, b]]);
+    if (!previous) await database.query('DELETE FROM scada_site_subsystems WHERE id = $1', [subsystem]);
+    else await database.query('UPDATE scada_site_subsystems SET enabled = $2 WHERE id = $1', [subsystem, previous.enabled]);
   }
 }
 

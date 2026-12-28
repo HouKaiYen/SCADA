@@ -62,7 +62,7 @@ export async function verifyEquipmentControl(client, url, administrator) {
   let written = false;
   for (let attempt = 0; attempt < 100 && !written; attempt++) {
     const state = await client.query(
-      'SELECT "Outcome" FROM scada_equipment_control_audit WHERE "PointId" = $1 AND "Outcome" = $2 AND "Feedback" IS NULL',
+      'SELECT outcome FROM scada_equipment_control_audit WHERE point_id = $1 AND outcome = $2 AND feedback IS NULL',
       [speed, 'written'],
     );
     written = state.rowCount === 1;
@@ -76,17 +76,17 @@ export async function verifyEquipmentControl(client, url, administrator) {
   assert.equal(timedOutResult.outcome, 'written');
   assert.equal(timedOutResult.feedback, 'timedOut');
   const { rows } = await client.query(
-    'SELECT "Actor", "Outcome", "Feedback" FROM scada_equipment_control_audit WHERE "Id" = $1',
+    'SELECT actor, outcome, feedback FROM scada_equipment_control_audit WHERE id = $1',
     [timedOutResult.id],
   );
-  assert.deepEqual(rows, [{ Actor: 'admin', Outcome: 'written', Feedback: 'timedOut' }]);
+  assert.deepEqual(rows, [{ actor: 'admin', outcome: 'written', feedback: 'timedOut' }]);
   // 規格「最後一次為準」：同一批受理的兩筆啟停命令依受理順序都執行，先受理者記錄被後者覆蓋
   const responses = await queued;
   assert.deepEqual(responses.map(response => response.status), [200, 200]);
   const results = await Promise.all(responses.map(response => response.json()));
-  const { rows: ordered } = await client.query(`SELECT "Id" AS id, "Value" AS value, "Outcome" AS outcome, "Reason" AS reason,
-    "OverriddenById" AS overridden, "ExecutedAt" IS NOT NULL AS executed FROM scada_equipment_control_audit
-    WHERE "Id" = ANY($1) ORDER BY "AcceptedAt"`, [results.map(result => result.id)]);
+  const { rows: ordered } = await client.query(`SELECT id, value, outcome, reason,
+    overridden_by_id AS overridden, executed_at IS NOT NULL AS executed FROM scada_equipment_control_audit
+    WHERE id = ANY($1) ORDER BY accepted_at`, [results.map(result => result.id)]);
   assert.deepEqual(ordered.map(({ outcome, reason, executed }) => [outcome, reason, executed]),
     [['written', null, true], ['written', null, true]]);
   assert.deepEqual(ordered.map(row => row.overridden), [ordered[1].id, null]);
@@ -121,10 +121,10 @@ export async function verifyEquipmentControl(client, url, administrator) {
   assert.equal(stopped.status, 403);
   assert.equal((await control(run, 2, viewer)).status, 403);
   const denied = await client.query(
-    'SELECT "Outcome", "ExecutedAt" FROM scada_equipment_control_audit WHERE "Actor" = $1 AND "PointId" = $2 AND "Value" = 0',
+    'SELECT outcome, executed_at FROM scada_equipment_control_audit WHERE actor = $1 AND point_id = $2 AND value = 0',
     [account.username, run],
   );
-  assert.deepEqual(denied.rows, [{ Outcome: 'rejected', ExecutedAt: null }]);
+  assert.deepEqual(denied.rows, [{ outcome: 'rejected', executed_at: null }]);
 
   // 子系統授權涵蓋之後新增的設備：把 run 點位改掛到新建的設備 C，角色不變仍可啟動
   const equipmentC = crypto.randomUUID();
@@ -184,20 +184,20 @@ export async function verifyEquipmentControl(client, url, administrator) {
   assert.equal((await patch(schedule + '?revision=2', { enabled: true })).status, 401);
   assert.equal((await post(schedule + '/revisions?revision=2', {}, viewer)).status, 403);
   const rejectedState = await client.query(
-    'SELECT "Revision", "Published", "Enabled" FROM scada_managed_schedules WHERE "Id" = $1', [scheduleId],
+    'SELECT revision, published, enabled FROM scada_managed_schedules WHERE id = $1', [scheduleId],
   );
-  assert.deepEqual(rejectedState.rows, [{ Revision: 2, Published: null, Enabled: false }]);
+  assert.deepEqual(rejectedState.rows, [{ revision: 2, published: null, enabled: false }]);
   const rejectedRuns = await client.query(
-    'SELECT 1 FROM scada_equipment_schedule_runs WHERE "ScheduleId" = $1', [scheduleId],
+    'SELECT 1 FROM scada_equipment_schedule_runs WHERE schedule_id = $1', [scheduleId],
   );
   assert.equal(rejectedRuns.rowCount, 0);
   assert.equal((await post(schedule + '/revisions?revision=2', {}, administrator)).status, 201);
   // 啟停必須明確指定 enabled：缺少時回 400，排程狀態與修訂號不變
   assert.equal((await patch(schedule + '?revision=3', {}, administrator)).status, 400);
   const unchanged = await client.query(
-    'SELECT "Revision", "Enabled" FROM scada_managed_schedules WHERE "Id" = $1', [scheduleId],
+    'SELECT revision, enabled FROM scada_managed_schedules WHERE id = $1', [scheduleId],
   );
-  assert.deepEqual(unchanged.rows, [{ Revision: 3, Enabled: false }]);
+  assert.deepEqual(unchanged.rows, [{ revision: 3, enabled: false }]);
   assert.equal((await patch(schedule + '?revision=3', { enabled: true }, administrator)).status, 200);
   // 舊的動詞式路徑已移除
   for (const old of ['/publish', '/enable', '/disable']) {
@@ -207,14 +207,14 @@ export async function verifyEquipmentControl(client, url, administrator) {
   let executions;
   for (let attempt = 0; attempt < 800; attempt++) {
     executions = await client.query(
-      `SELECT "CommandId" FROM scada_equipment_schedule_runs
-       WHERE "ScheduleId" = $1 AND "PointId" = $2 AND "Kind" = 'control'`,
+      `SELECT command_id FROM scada_equipment_schedule_runs
+       WHERE schedule_id = $1 AND point_id = $2 AND kind = 'control'`,
       [scheduleId, run],
     );
-    if (executions.rows[0]?.CommandId) break;
+    if (executions.rows[0]?.command_id) break;
     await new Promise(resolve => setTimeout(resolve, 100));
   }
-  assert.ok(executions.rows[0]?.CommandId);
+  assert.ok(executions.rows[0]?.command_id);
   const disabled = await patch(schedule + '?revision=4', { enabled: false }, administrator);
   assert.equal(disabled.status, 200);
   const disabledBody = await disabled.json();
@@ -224,12 +224,12 @@ export async function verifyEquipmentControl(client, url, administrator) {
   assert.equal((await fetch(url + schedule + '?revision=5', { method: 'DELETE', headers: { Cookie: administrator } })).status, 204);
   // 刪除排程一併移除執行紀錄；操作紀錄仍保留控制結果與排程名稱
   assert.equal((await client.query(
-    'SELECT 1 FROM scada_equipment_schedule_runs WHERE "ScheduleId" = $1', [scheduleId])).rowCount, 0);
+    'SELECT 1 FROM scada_equipment_schedule_runs WHERE schedule_id = $1', [scheduleId])).rowCount, 0);
   const history = await client.query(
-    'SELECT "SourceName" FROM scada_equipment_control_audit WHERE "Id" = $1', [executions.rows[0].CommandId]);
-  assert.deepEqual(history.rows, [{ SourceName: 'BDD 排風機' }]);
+    'SELECT source_name FROM scada_equipment_control_audit WHERE id = $1', [executions.rows[0].command_id]);
+  assert.deepEqual(history.rows, [{ source_name: 'BDD 排風機' }]);
   const { rows: scheduleAudit } = await client.query(
-    'SELECT "Operation", "Actor", "StatusCode" FROM scada_audit_events WHERE "Target" = $1',
+    'SELECT operation, actor, status_code FROM scada_audit_events WHERE target = $1',
     [scheduleId],
   );
   for (const [operation, actor, status] of [
@@ -240,7 +240,7 @@ export async function verifyEquipmentControl(client, url, administrator) {
     ['schedule.enable', 'admin', 200],
     ['schedule.disable', 'admin', 200],
   ]) {
-    assert.ok(scheduleAudit.some(row => row.Operation === operation && row.Actor === actor && row.StatusCode === status),
+    assert.ok(scheduleAudit.some(row => row.operation === operation && row.actor === actor && row.status_code === status),
       `Missing audit for ${operation} by ${actor} with status ${status}`);
   }
   // 移除本情境建立的設備（含設備點位與角色例外），不影響後續設備情境

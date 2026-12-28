@@ -39,8 +39,8 @@ async function verifyProjectFilePasswords(client, url, administrator) {
   try {
     await enableSubsystem('surveillance');
     await enableSubsystem('elevator');
-    await client.query(`INSERT INTO site_pages (id, name, sort_order) VALUES ($1, 'PF 1F', 901)`, [page]);
-    await client.query(`INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ('surveillance', $1), ('elevator', $1)`, [page]);
+    await client.query(`INSERT INTO scada_site_pages (id, name, sort_order) VALUES ($1, 'PF 1F', 901)`, [page]);
+    await client.query(`INSERT INTO scada_site_subsystem_pages (subsystem_id, page_id) VALUES ('surveillance', $1), ('elevator', $1)`, [page]);
     await status(201, await send('POST', '/api/equipment', { id: lift, name: 'PF 電梯', subsystemId: 'elevator', pageId: page }));
     const source = password => ({ url: 'rtsp://192.168.1.10/s2', username: 'admin', password });
     const putCamera = async password => ok(await send('PUT', `/api/cameras/${camera}`,
@@ -109,8 +109,8 @@ async function verifyProjectFilePasswords(client, url, administrator) {
     await client.query('DELETE FROM scada_cameras WHERE id = $1', [camera]);
     await send('DELETE', `/api/equipment/${lift}`);
     await cleanup();
-    await client.query('DELETE FROM site_subsystem_pages WHERE page_id = $1', [page]);
-    await client.query('DELETE FROM site_pages WHERE id = $1', [page]);
+    await client.query('DELETE FROM scada_site_subsystem_pages WHERE page_id = $1', [page]);
+    await client.query('DELETE FROM scada_site_pages WHERE id = $1', [page]);
     await client.query('DELETE FROM scada_config_versions WHERE NOT id = ANY($1::uuid[])', [earlier.map(item => item.id)]);
   }
 }

@@ -168,7 +168,7 @@ export async function verifyDeviceImport(client, url, administrator) {
     console.log('PASS: device-import / every problem is reported at once and a failed import leaves no data');
 
     const audit = await client.query(
-      'SELECT "Summary" AS summary FROM scada_audit_events WHERE "Operation" = $1 AND "StatusCode" = 200', ['acquisition.device-import']);
+      'SELECT summary FROM scada_audit_events WHERE operation = $1 AND status_code = 200', ['acquisition.device-import']);
     assert.deepEqual(audit.rows, [{ summary: '匯入 3 台設備、6 個點位' }]);
     console.log('PASS: device-import / applying is audited with the number of devices');
 

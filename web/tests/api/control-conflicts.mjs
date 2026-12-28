@@ -144,7 +144,7 @@ async function verifyControlConflicts({ client, url, administrator }) {
         const row = randomUUID();
         await client.query(
           `INSERT INTO scada_equipment_control_audit
-          ("Id", "PointId", "Actor", "Source", "Value", "AcceptedAt", "Outcome", "SourceName", "TargetKind", "OverriddenById")
+          (id, point_id, actor, source, value, accepted_at, outcome, source_name, target_kind, overridden_by_id)
           VALUES ($1, $2, $3, $4, $5, now() - $6::interval, 'written', $3, 'control', $7)`,
           [row, id.fan, name, source, value, ago, next],
         );
@@ -229,7 +229,7 @@ async function verifyControlConflicts({ client, url, administrator }) {
     if (current?.revision)
       await send('DELETE', `${path}?revision=${current.revision}`);
     await client.query(
-      'DELETE FROM scada_equipment_control_audit WHERE "PointId" = ANY($1::uuid[])',
+      'DELETE FROM scada_equipment_control_audit WHERE point_id = ANY($1::uuid[])',
       [[...Object.values(id), rule]],
     );
     await client.query(

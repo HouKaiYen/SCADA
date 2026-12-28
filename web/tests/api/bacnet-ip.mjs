@@ -76,11 +76,11 @@ async function verifyBacnetControl(client, url, administrator) {
   try {
     await enableSubsystem('hvac');
     await client.query(
-      "INSERT INTO site_pages (id, name, sort_order) VALUES ($1, 'bacnet-control-page', 99)",
+      "INSERT INTO scada_site_pages (id, name, sort_order) VALUES ($1, 'bacnet-control-page', 99)",
       [page],
     );
     await client.query(
-      "INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ('hvac', $1)",
+      "INSERT INTO scada_site_subsystem_pages (subsystem_id, page_id) VALUES ('hvac', $1)",
       [page],
     );
     device = (
@@ -288,10 +288,10 @@ async function verifyBacnetControl(client, url, administrator) {
     await cleanup();
     if (device)
       await send('DELETE', `/api/acquisition/bacnet-devices/${device}`);
-    await client.query('DELETE FROM site_subsystem_pages WHERE page_id = $1', [
+    await client.query('DELETE FROM scada_site_subsystem_pages WHERE page_id = $1', [
       page,
     ]);
-    await client.query('DELETE FROM site_pages WHERE id = $1', [page]);
+    await client.query('DELETE FROM scada_site_pages WHERE id = $1', [page]);
     slave.close();
   }
 }

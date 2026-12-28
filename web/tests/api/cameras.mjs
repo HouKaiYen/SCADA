@@ -16,8 +16,8 @@ async function verifyCameras(client, url, administrator) {
   try {
     await enableSubsystem('surveillance');
     await enableSubsystem('elevator');
-    await client.query(`INSERT INTO site_pages (id, name, sort_order) VALUES ($1, 'CAM 5F', 900)`, [page]);
-    await client.query(`INSERT INTO site_subsystem_pages (subsystem_id, page_id) VALUES ('surveillance', $1), ('elevator', $1)`, [page]);
+    await client.query(`INSERT INTO scada_site_pages (id, name, sort_order) VALUES ($1, 'CAM 5F', 900)`, [page]);
+    await client.query(`INSERT INTO scada_site_subsystem_pages (subsystem_id, page_id) VALUES ('surveillance', $1), ('elevator', $1)`, [page]);
 
     // 編號由伺服器依頁面取下一個可用的號碼
     const created = await ok(await put(camera));
@@ -124,8 +124,8 @@ async function verifyCameras(client, url, administrator) {
     assert.equal(count, 0);
     console.log('PASS: surveillance-graphics / 刪除有攝影機的頁面前先提醒');
   } finally {
-    await client.query('DELETE FROM site_subsystem_pages WHERE page_id = $1', [page]);
-    await client.query('DELETE FROM site_pages WHERE id = $1', [page]);
+    await client.query('DELETE FROM scada_site_subsystem_pages WHERE page_id = $1', [page]);
+    await client.query('DELETE FROM scada_site_pages WHERE id = $1', [page]);
     await cleanup();
   }
 }

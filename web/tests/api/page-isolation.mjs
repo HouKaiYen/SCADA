@@ -32,7 +32,7 @@ export async function verifyPageIsolation(url, administrator, database) {
   for (const subsystem of ['ventilation', 'power']) {
     const graphic = await createSubsystemGraphic(database, subsystem);
     const plan = await upload();
-    await database.query('UPDATE site_pages SET plan_id = $1 WHERE id = $2', [plan, graphic.pageId]);
+    await database.query('UPDATE scada_site_pages SET plan_id = $1 WHERE id = $2', [plan, graphic.pageId]);
     const equipment = crypto.randomUUID();
     await database.query('INSERT INTO scada_equipment (id, name, subsystem_id, revision) VALUES ($1, $2, $3, 0)',
       [equipment, 'ISO ' + subsystem, subsystem]);
@@ -108,7 +108,7 @@ export async function verifyPageIsolation(url, administrator, database) {
       await database.query('DELETE FROM scada_points WHERE id = $1', [area.point]);
       await database.query('DELETE FROM scada_devices WHERE id = $1', [area.device]);
       await area.graphic.remove();
-      await database.query('DELETE FROM site_plans WHERE id = $1', [area.plan]);
+      await database.query('DELETE FROM scada_site_plans WHERE id = $1', [area.plan]);
     }
   }
 }

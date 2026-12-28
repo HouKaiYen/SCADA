@@ -126,7 +126,7 @@ async function verifyOperationLog(client, url, administrator) {
     ['written', 'timedOut', '2026-01-03T00:00:00Z'],
   ]) {
     await client.query(`INSERT INTO scada_equipment_control_audit
-      ("Id", "PointId", "Actor", "Source", "Value", "AcceptedAt", "Outcome", "Reason", "SourceName")
+      (id, point_id, actor, source, value, accepted_at, outcome, reason, source_name)
       VALUES ($1, $2, 'bdd-run', 'Schedule', 1, $3, $4, $5, $6)`,
       [crypto.randomUUID(), id.lamp, at, outcome, reason, scheduled]);
   }
@@ -170,7 +170,7 @@ async function verifyOperationLog(client, url, administrator) {
 
   // 沒有保存名稱的舊紀錄
   const forgotten = crypto.randomUUID();
-  await client.query(`INSERT INTO scada_audit_events ("Id", "OccurredAt", "Actor", "Operation", "Target", "StatusCode")
+  await client.query(`INSERT INTO scada_audit_events (id, occurred_at, actor, operation, target, status_code)
     VALUES ($1, now(), 'bdd-old', 'schedule.enable', $2, 200)`, [crypto.randomUUID(), forgotten]);
   assert.equal((await read('?text=bdd-old')).items[0].target, `排程 已刪除（${forgotten.slice(0, 8)}）`);
   console.log('PASS: operation-log / 對象已刪除：顯示操作當時的名稱');
