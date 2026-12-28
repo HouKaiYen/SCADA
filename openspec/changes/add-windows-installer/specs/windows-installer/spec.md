@@ -77,10 +77,11 @@
 
 ### Requirement: 開機自動執行
 
-安裝 SHALL 註冊開機自動啟動的資料庫與 SCADA 服務，並以低權限的服務帳號執行。服務異常結束時 SHALL 自動重新啟動。影像轉發程式 SHALL 隨 SCADA 服務啟動與停止，異常結束時 SHALL 自動恢復，且其異常 SHALL NOT 影響採集與警報。
+安裝 SHALL 註冊資料庫與 SCADA 服務，並以低權限的服務帳號執行。開機自動啟動 SCADA SHALL 預設開啟，工程人員可在系統設定頁關閉；更新時 SHALL 保留該設定。服務異常結束時 SHALL 自動重新啟動。影像轉發程式 SHALL 隨 SCADA 服務啟動與停止，異常結束時 SHALL 自動恢復，且其異常 SHALL NOT 影響採集與警報。
 
 #### Scenario: 重新開機後未登入 Windows
 
+- **GIVEN** 開機自動啟動為開啟
 - **WHEN** 主機重新開機並停在登入畫面
 - **THEN** 其他電腦可開啟 SCADA 並看到採集更新
 
@@ -88,6 +89,25 @@
 
 - **WHEN** 影像轉發程式被強制結束
 - **THEN** SCADA 重新啟動它並恢復影像，期間採集與警報持續運作
+
+### Requirement: 主機上的啟動與停止
+
+安裝 SHALL 允許登入主機的一般 Windows 使用者啟動與停止 SCADA 服務，SHALL NOT 允許其變更服務的執行檔、帳號或其他設定。安裝 SHALL 建立桌面與開始功能表的「SCADA」捷徑，並使右下角圖示在使用者登入 Windows 時出現，行為依 `tray-icon`。解除安裝 SHALL 移除捷徑、登入啟動與開機工作。
+
+#### Scenario: 一般使用者啟動與停止
+
+- **WHEN** 沒有管理員權限的 Windows 使用者由捷徑啟動、由圖示結束 SCADA
+- **THEN** 兩者都成功，不要求管理員帳號
+
+#### Scenario: 一般使用者變更服務設定
+
+- **WHEN** 同一使用者嘗試變更 SCADA 服務的執行檔或帳號
+- **THEN** Windows 拒絕
+
+#### Scenario: 解除安裝
+
+- **WHEN** 解除安裝完成
+- **THEN** 捷徑、右下角圖示的登入啟動與開機工作都已移除
 
 ### Requirement: 更新保留資料並可恢復
 

@@ -8,7 +8,7 @@
 
 ### Requirement: 離線安裝與自啟
 
-安裝包 SHALL 包含所需執行元件與 PostgreSQL，並註冊自動啟動的 Windows Service。
+安裝包 SHALL 包含所需執行元件與 PostgreSQL，並註冊 Windows Service。開機後 SHALL 預設自動啟動；工程人員可關閉，規則依 `system-settings`。
 
 #### Scenario: 離線安裝與自啟驗收
 
@@ -26,7 +26,7 @@
 
 ### Requirement: 通知區狀態
 
-通知區程式 SHALL 顯示啟動中、運行中或異常，並提供開啟 Web 的入口。
+通知區程式 SHALL 顯示啟動中、運行中或異常，並提供開啟 Web 的入口。提示、選單與啟動、結束的行為依 `tray-icon`。
 
 #### Scenario: 通知區狀態驗收
 
