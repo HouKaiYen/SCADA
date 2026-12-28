@@ -17,7 +17,8 @@ internal sealed class DeviceTemplatePointConfiguration : IEntityTypeConfiguratio
         entity.Property(item => item.Address).HasColumnName("address").HasComment("第 1 迴路的協定位址，由 0 開始；BACnet 為物件編號");
         entity.Property(item => item.Format).HasColumnName("format").HasMaxLength(8)
             .HasComment("暫存器的資料型別，例如 uint16、float32；空值為 uint16");
-        entity.Property(item => item.LowWordFirst).HasColumnName("low_word_first").HasComment("多個暫存器時低位字在前");
+        entity.Property(item => item.LowWordFirst).HasColumnName("low_word_first").HasComment("低字組在前（Word swap）：多個暫存器時低位字在前，16 位元不適用");
+        entity.Property(item => item.SwapBytes).HasColumnName("swap_bytes").HasComment("位元組交換（Byte swap）：每個暫存器的高低位元組對調");
         entity.Property(item => item.Decimals).HasColumnName("decimals").HasComment("小數位數；空值為 0");
         entity.Property(item => item.Unit).HasColumnName("unit").HasMaxLength(32).HasComment("單位");
         entity.Property(item => item.MeterItem).HasColumnName("meter_item").HasMaxLength(32)

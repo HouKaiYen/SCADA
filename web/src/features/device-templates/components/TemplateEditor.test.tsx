@@ -71,3 +71,42 @@ it('設定檔有問題時列在下方', () => {
   );
   expect(screen.getByRole('list', { name: '設定檔問題' })).toBeTruthy();
 });
+
+it('可設定低字組在前與位元組交換；16 位元不適用低字組在前', () => {
+  const onChange = vi.fn();
+  const edit = (format: 'uint16' | 'uint32') => {
+    cleanup();
+    render(
+      <TemplateEditor
+        value={{
+          ...template,
+          points: [{ ...template.points[0]!, format, lowWordFirst: true }],
+        }}
+        onChange={onChange}
+      />,
+    );
+  };
+  const box = (name: string) =>
+    screen.getByRole<HTMLInputElement>('checkbox', { name });
+  const last = () =>
+    (onChange.mock.lastCall![0] as DeviceTemplate).points.at(-1);
+
+  edit('uint16');
+  expect([
+    box('第 1 點低字組在前').disabled,
+    box('第 1 點低字組在前').checked,
+  ]).toEqual([true, false]);
+  fireEvent.click(box('第 1 點位元組交換'));
+  expect(last()).toMatchObject({ swapBytes: true });
+
+  edit('uint32');
+  expect(box('第 1 點低字組在前').checked).toBe(true);
+  fireEvent.click(box('第 1 點低字組在前'));
+  expect(last()).toMatchObject({ lowWordFirst: false });
+  fireEvent.click(screen.getByRole('button', { name: '＋ 點位' }));
+  expect(last()).toMatchObject({ format: 'uint32', lowWordFirst: true });
+  fireEvent.change(screen.getByLabelText('第 1 點型別'), {
+    target: { value: 'int16' },
+  });
+  expect(last()?.lowWordFirst).toBeUndefined();
+});

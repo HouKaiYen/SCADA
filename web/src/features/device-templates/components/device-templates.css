@@ -13,6 +13,11 @@
   margin: 0;
 }
 
+.template-points th small {
+  display: block;
+  color: var(--color-text-muted);
+}
+
 .template-list {
   width: 100%;
   border-collapse: collapse;

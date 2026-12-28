@@ -1479,7 +1479,7 @@ namespace Scada.Server.Database.Migrations
                     b.Property<bool>("LowWordFirst")
                         .HasColumnType("boolean")
                         .HasColumnName("low_word_first")
-                        .HasComment("多個暫存器時低位字在前");
+                        .HasComment("低字組在前（Word swap）：多個暫存器時低位字在前，16 位元不適用");
 
                     b.Property<string>("MeterItem")
                         .HasMaxLength(32)
@@ -1493,6 +1493,11 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name")
                         .HasComment("點位名稱");
+
+                    b.Property<bool>("SwapBytes")
+                        .HasColumnType("boolean")
+                        .HasColumnName("swap_bytes")
+                        .HasComment("位元組交換（Byte swap）：每個暫存器的高低位元組對調");
 
                     b.Property<string>("Unit")
                         .IsRequired()

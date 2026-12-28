@@ -10,6 +10,7 @@ internal sealed class DeviceTemplatePoint
     public int Address { get; set; }
     public string? Format { get; set; }
     public bool LowWordFirst { get; set; }
+    public bool SwapBytes { get; set; }
     public int? Decimals { get; set; }
     public required string Unit { get; set; }
     public string? MeterItem { get; set; }

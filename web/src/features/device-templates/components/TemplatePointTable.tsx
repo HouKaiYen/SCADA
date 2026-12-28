@@ -27,7 +27,19 @@ export function TemplatePointTable({
             <th scope="col">名稱</th>
             <th scope="col">{modbus ? '區段' : '物件類型'}</th>
             <th scope="col">{modbus ? '位址' : '編號'}</th>
-            {modbus && <th scope="col">型別</th>}
+            {modbus && (
+              <>
+                <th scope="col">型別</th>
+                <th scope="col">
+                  低字組在前
+                  <small>Word swap</small>
+                </th>
+                <th scope="col">
+                  位元組交換
+                  <small>Byte swap</small>
+                </th>
+              </>
+            )}
             <th scope="col">小數位</th>
             <th scope="col">單位</th>
             {meterOptions && <th scope="col">量測項目</th>}

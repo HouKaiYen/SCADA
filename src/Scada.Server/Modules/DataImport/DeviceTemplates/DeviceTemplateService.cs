@@ -120,6 +120,7 @@ internal sealed class DeviceTemplateService(ScadaDbContext database)
             point.Address = input.Address;
             point.Format = input.Format;
             point.LowWordFirst = input.LowWordFirst ?? false;
+            point.SwapBytes = input.SwapBytes ?? false;
             point.Decimals = input.Decimals;
             point.Unit = input.Unit ?? "";
             point.MeterItem = input.MeterItem;
@@ -130,5 +131,5 @@ internal sealed class DeviceTemplateService(ScadaDbContext database)
     private static DeviceTemplateView View(DeviceTemplate item) => new(item.Id, item.Revision, item.Name, item.Protocol,
         item.SubsystemId, item.MeterKind, item.Loops, item.LoopStride, item.RegisterBlock, item.CoilBlock,
         [.. item.Points.OrderBy(point => point.Position).Select(point => new DeviceTemplatePointView(point.Name, point.Area,
-            point.Address, point.Format, point.LowWordFirst, point.Decimals, point.Unit, point.MeterItem, point.Writable))]);
+            point.Address, point.Format, point.LowWordFirst, point.SwapBytes, point.Decimals, point.Unit, point.MeterItem, point.Writable))]);
 }

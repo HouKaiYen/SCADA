@@ -6,7 +6,7 @@ namespace Scada.Server.Tests.DataImport;
 public sealed class DeviceTemplateRulesTests
 {
     private static DeviceTemplatePointInput Point(string area = "holdingRegister", int address = 0, string? format = "uint32",
-        string? meterItem = null) => new("電量", area, address, format, null, 1, "kWh", meterItem, null);
+        string? meterItem = null) => new("電量", area, address, format, null, null, 1, "kWh", meterItem, null);
 
     private static DeviceTemplateInput Meter(params DeviceTemplatePointInput[] points) =>
         new(0, "三迴路電表", "modbus", "energy", "electric", 3, 100, 64, 512, points);

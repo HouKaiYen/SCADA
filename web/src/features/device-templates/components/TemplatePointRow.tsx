@@ -5,6 +5,7 @@ import {
   isBitArea,
   isFloat,
   isRegister,
+  wordsOf,
   type Area,
   type RegisterFormat,
 } from '@/features/communication';
@@ -35,6 +36,7 @@ export function TemplatePointRow({
 }) {
   const register = isRegister(point.area);
   const bit = isBitArea(point.area);
+  const single = wordsOf(point.format ?? 'uint16') === 1;
   return (
     <tr>
       <td>{index + 1}</td>
@@ -54,6 +56,11 @@ export function TemplatePointRow({
             onPatch({
               area: event.target.value as Area,
               writable: undefined,
+              // 線圈、接點與 BACnet 物件沒有字組與位元組順序
+              ...(!isRegister(event.target.value as Area) && {
+                lowWordFirst: undefined,
+                swapBytes: undefined,
+              }),
             })
           }
         >
@@ -86,6 +93,7 @@ export function TemplatePointRow({
                 onPatch({
                   format,
                   ...(isFloat(format) && { decimals: 0 }),
+                  ...(wordsOf(format) === 1 && { lowWordFirst: undefined }),
                 });
               }}
             >
@@ -97,6 +105,40 @@ export function TemplatePointRow({
             '位元'
           )}
         </td>
+      )}
+      {modbus && (
+        <>
+          <td>
+            {register ? (
+              <input
+                type="checkbox"
+                aria-label={`第 ${index + 1} 點低字組在前`}
+                title={single ? '16 位元不適用' : undefined}
+                disabled={single}
+                checked={!single && point.lowWordFirst === true}
+                onChange={(event) =>
+                  onPatch({ lowWordFirst: event.target.checked })
+                }
+              />
+            ) : (
+              '—'
+            )}
+          </td>
+          <td>
+            {register ? (
+              <input
+                type="checkbox"
+                aria-label={`第 ${index + 1} 點位元組交換`}
+                checked={point.swapBytes === true}
+                onChange={(event) =>
+                  onPatch({ swapBytes: event.target.checked })
+                }
+              />
+            ) : (
+              '—'
+            )}
+          </td>
+        </>
       )}
       <td>
         {bit ? (

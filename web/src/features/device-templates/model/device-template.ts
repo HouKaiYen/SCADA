@@ -15,7 +15,10 @@ export type TemplatePoint = {
   readonly offset: number;
   /** 暫存器的資料型別；未設定為 uint16 */
   readonly format?: RegisterFormat;
+  /** 低字組在前（Word swap）；只用於 32、64 位元 */
   readonly lowWordFirst?: boolean;
+  /** 位元組交換（Byte swap） */
+  readonly swapBytes?: boolean;
   readonly decimals?: number;
   readonly unit: string;
   /** 能源管理的表：此點位代表的量測項目 */

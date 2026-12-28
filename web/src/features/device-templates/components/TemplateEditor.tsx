@@ -60,6 +60,9 @@ export function TemplateEditor({
           area,
           offset: last ? last.offset + pointWords(last) : modbus ? 0 : 1,
           format: last?.format,
+          // 同一台設備的字組與位元組順序通常相同
+          lowWordFirst: last?.lowWordFirst,
+          swapBytes: last?.swapBytes,
           decimals: last?.decimals,
           unit: '',
         },

@@ -126,6 +126,9 @@ export function parseTemplateFile(
           ...(typeof raw.lowWordFirst === 'boolean' && {
             lowWordFirst: raw.lowWordFirst,
           }),
+          ...(typeof raw.swapBytes === 'boolean' && {
+            swapBytes: raw.swapBytes,
+          }),
           ...(typeof raw.decimals === 'number' && { decimals: raw.decimals }),
           unit: typeof raw.unit === 'string' ? raw.unit : '',
           ...(raw.meterItem !== undefined && {

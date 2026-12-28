@@ -7953,6 +7953,7 @@
           "address",
           "format",
           "lowWordFirst",
+          "swapBytes",
           "decimals",
           "unit",
           "meterItem",
@@ -7987,6 +7988,12 @@
             ]
           },
           "lowWordFirst": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "swapBytes": {
             "type": [
               "null",
               "boolean"
@@ -8028,6 +8035,7 @@
           "address",
           "format",
           "lowWordFirst",
+          "swapBytes",
           "decimals",
           "unit",
           "meterItem",
@@ -8056,6 +8064,9 @@
             ]
           },
           "lowWordFirst": {
+            "type": "boolean"
+          },
+          "swapBytes": {
             "type": "boolean"
           },
           "decimals": {

@@ -6660,6 +6660,7 @@ export interface components {
       address: number | string;
       format: null | string;
       lowWordFirst: null | boolean;
+      swapBytes: null | boolean;
       /** Format: int32 */
       decimals: null | number | string;
       unit: null | string;
@@ -6673,6 +6674,7 @@ export interface components {
       address: number | string;
       format: null | string;
       lowWordFirst: boolean;
+      swapBytes: boolean;
       /** Format: int32 */
       decimals: null | number | string;
       unit: string;

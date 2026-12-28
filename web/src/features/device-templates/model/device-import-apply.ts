@@ -38,7 +38,9 @@ function templateDecode(point: TemplatePoint): Decoding {
   return {
     ...defaultNumber,
     format: point.format ?? 'uint16',
-    lowWordFirst: point.lowWordFirst ?? false,
+    // 16 位元沒有字組順序
+    lowWordFirst: pointWords(point) > 1 && point.lowWordFirst === true,
+    swapBytes: point.swapBytes ?? false,
     decimals: point.decimals ?? 0,
   };
 }
