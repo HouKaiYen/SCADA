@@ -14,6 +14,8 @@ internal sealed class TrayApplication : ApplicationContext
     private readonly CancellationTokenSource lifetime = new();
     private readonly WindowsServiceControl service = new();
     private readonly TrayHealth health = new(TimeProvider.System);
+    private readonly TrayOperations operations;
+    private bool confirming;
     private readonly HttpClient http = new(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false })
     {
         Timeout = TimeSpan.FromSeconds(2),
@@ -22,6 +24,7 @@ internal sealed class TrayApplication : ApplicationContext
     public TrayApplication(TrayOptions options)
     {
         this.options = options;
+        operations = new TrayOperations(service, Task.Delay);
         icon = new NotifyIcon { ContextMenuStrip = menu };
         icon.DoubleClick += (_, _) => OpenWeb();
         Show(new TrayReading(TrayState.Starting, null, true));
@@ -39,6 +42,10 @@ internal sealed class TrayApplication : ApplicationContext
             TrayReading reading = await health.ReadAsync(service.Read(), ProbeAsync, ReadHostAsync, cancellationToken);
             if (!cancellationToken.IsCancellationRequested)
             {
+                if (operations.Starting && reading.State is TrayState.Stopped or TrayState.Failed)
+                {
+                    reading = new(TrayState.Starting, null, true);
+                }
                 Show(reading);
             }
         }
@@ -111,11 +118,75 @@ internal sealed class TrayApplication : ApplicationContext
         _ => SystemIcons.Error,
     };
 
-    private void Execute(TrayCommand command)
+    private async void Execute(TrayCommand command)
     {
         if (command == TrayCommand.Open)
         {
             OpenWeb();
+            return;
+        }
+        if (confirming || operations.Busy)
+        {
+            return;
+        }
+
+        CancellationToken cancellationToken = lifetime.Token;
+        try
+        {
+            switch (command)
+            {
+                case TrayCommand.Start:
+                    Report(await operations.StartAsync(cancellationToken));
+                    break;
+                case TrayCommand.Restart when Confirm("重新啟動 SCADA？",
+                    "約需 10 秒，期間監控、警報、控制、排程與連動會暫停，完成後自動恢復。", "重新啟動"):
+                    Report(await operations.RestartAsync(cancellationToken));
+                    break;
+                case TrayCommand.Quit when Confirm("結束 SCADA？",
+                    "結束後監控、警報、控制、排程與連動都會停止，所有電腦都無法開啟 SCADA。\n\n"
+                    + "右下角圖示也會消失，之後要從桌面或開始功能表的「SCADA」捷徑啟動。", "結束 SCADA"):
+                    OperationResult stopped = await operations.StopAsync(cancellationToken);
+                    if (stopped.Succeeded)
+                    {
+                        ExitThread();
+                    }
+                    Report(stopped);
+                    break;
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+    }
+
+    private bool Confirm(string heading, string text, string action)
+    {
+        TaskDialogButton proceed = new(action);
+        confirming = true;
+        try
+        {
+            return TaskDialog.ShowDialog(new TaskDialogPage
+            {
+                Caption = "SCADA",
+                Heading = heading,
+                Text = text,
+                Icon = TaskDialogIcon.Warning,
+                Buttons = { proceed, TaskDialogButton.Cancel },
+                DefaultButton = TaskDialogButton.Cancel,
+                AllowCancel = true,
+            }) == proceed;
+        }
+        finally
+        {
+            confirming = false;
+        }
+    }
+
+    private static void Report(OperationResult result)
+    {
+        if (result.Error is not null)
+        {
+            MessageBox.Show(result.Error, "SCADA", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 

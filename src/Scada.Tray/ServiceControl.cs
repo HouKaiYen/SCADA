@@ -7,6 +7,8 @@ namespace Scada.Tray;
 internal interface IServiceControl
 {
     ServiceSnapshot Read();
+    void Start();
+    void Stop();
 }
 
 /// <summary>以一般使用者權限查詢 SCADA Windows 服務。</summary>
@@ -29,6 +31,19 @@ internal sealed class WindowsServiceControl : IServiceControl
         {
             return new(null);
         }
+    }
+
+    public void Start()
+    {
+        using ServiceController service = new(Name);
+        service.Start();
+    }
+
+    public void Stop()
+    {
+        // 不列舉相依服務：圖示使用者只有查詢、啟動與停止權限
+        using ServiceController service = new(Name);
+        service.Stop(stopDependentServices: false);
     }
 
     // ServiceController 不提供結束代碼，用來區分正常停止與異常停止
