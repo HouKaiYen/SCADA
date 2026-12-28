@@ -5189,6 +5189,52 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/startup-setting': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['HostControllerStartupSettingInput'];
+          'text/json': components['schemas']['HostControllerStartupSettingInput'];
+          'application/*+json': components['schemas']['HostControllerStartupSettingInput'];
+        };
+      };
+      responses: {
+        /** @description No Content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/subsystem-graphics/locks': {
     parameters: {
       query?: never;
@@ -6575,6 +6621,9 @@ export interface components {
       port: number | string;
       startsAtBoot: boolean;
       license: components['schemas']['LicenseSummary'];
+    };
+    HostControllerStartupSettingInput: {
+      startsAtBoot: boolean;
     };
     /** Format: binary */
     IFormFile: string;

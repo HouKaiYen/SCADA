@@ -5052,6 +5052,41 @@
         }
       }
     },
+    "/api/startup-setting": {
+      "put": {
+        "tags": [
+          "Host"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HostControllerStartupSettingInput"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HostControllerStartupSettingInput"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/HostControllerStartupSettingInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        }
+      }
+    },
     "/api/subsystem-graphics/locks": {
       "get": {
         "tags": [
@@ -8259,6 +8294,17 @@
           },
           "license": {
             "$ref": "#/components/schemas/LicenseSummary"
+          }
+        }
+      },
+      "HostControllerStartupSettingInput": {
+        "required": [
+          "startsAtBoot"
+        ],
+        "type": "object",
+        "properties": {
+          "startsAtBoot": {
+            "type": "boolean"
           }
         }
       },

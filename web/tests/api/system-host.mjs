@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 // 規格 system-settings、tray-icon：主機詳細資訊（本機免登入讀取）。
-async function verifySystemHost({ url, administrator }) {
+async function verifySystemHost({ url, administrator, client }) {
   const api = (path, cookie = administrator, method = 'GET', body) => fetch(url + path, {
     method, headers: { ...(cookie ? { Cookie: cookie } : {}), 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -20,6 +20,17 @@ async function verifySystemHost({ url, administrator }) {
     assert.deepEqual(Object.keys(host.license).sort(), ['isTrial', 'pointLimit', 'trialSeconds', 'usedPoints']);
   }
   console.log('PASS: system-settings / 主機詳細資訊');
+
+  await client.query("DELETE FROM scada_audit_events WHERE operation = 'startup-setting.update'");
+  assert.equal((await api('/api/startup-setting', '', 'PUT', { startsAtBoot: false })).status, 401);
+  assert.equal((await api('/api/startup-setting', administrator, 'PUT', {})).status, 400);
+  const refused = await api('/api/startup-setting', administrator, 'PUT', { startsAtBoot: false });
+  assert.equal(refused.status, 409, await refused.clone().text());
+  assert.match((await refused.json()).detail, /安裝版/);
+  const { rows } = await client.query(
+    "SELECT status_code FROM scada_audit_events WHERE operation = 'startup-setting.update' ORDER BY occurred_at");
+  assert.deepEqual(rows.map(row => row.status_code), [401, 400, 409]);
+  console.log('PASS: system-settings / 非安裝版不可變更開機自動啟動');
 }
 
 export const scenario = {

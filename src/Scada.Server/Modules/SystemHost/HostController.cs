@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Mvc;
 using Scada.Server.Deployment;
 using Scada.Server.Modules.Accounts;
+using Scada.Server.Modules.Audit;
 using Scada.Server.Modules.Licensing;
 
 namespace Scada.Server.Modules.SystemHost;
@@ -19,6 +20,11 @@ internal sealed class HostController(IServiceHost host, StartupSettingFile start
     internal const string StatusPolicy = "host-status";
 
     private static readonly DateTimeOffset StartedAt = Process.GetCurrentProcess().StartTime.ToUniversalTime();
+
+    internal sealed record StartupSettingInput
+    {
+        public required bool StartsAtBoot { get; init; }
+    }
 
     /// <summary>
     /// installed 為安裝版（Windows 服務）；running 為 false 表示試用已結束、監控已停止；
@@ -46,4 +52,23 @@ internal sealed class HostController(IServiceHost host, StartupSettingFile start
             configuration["Deployment:Proxy:PublicIp"], endpoint.Scheme, endpoint.Port, startup.Read(),
             license.Summary()));
     }
+
+    [HttpPut("startup-setting")]
+    [Authorize(Roles = AccountsModule.Engineer)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [AuditedOperation("startup-setting.update", "startup-setting")]
+    public IResult UpdateStartup([FromBody] StartupSettingInput input)
+    {
+        if (!host.Installed)
+        {
+            return NotInstalled();
+        }
+
+        startup.Write(input.StartsAtBoot);
+        return Results.NoContent();
+    }
+
+    private static IResult NotInstalled() =>
+        Results.Problem("SCADA 不是以安裝版（Windows 服務）執行，只有安裝版可以使用。", statusCode: StatusCodes.Status409Conflict);
 }

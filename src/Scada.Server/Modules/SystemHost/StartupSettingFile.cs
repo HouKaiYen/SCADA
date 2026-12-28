@@ -26,4 +26,24 @@ internal sealed class StartupSettingFile(string path)
             return true;
         }
     }
+
+    /// <summary>先寫暫存檔再取代，寫入中斷時保留原本的設定。</summary>
+    public void Write(bool startsAtBoot)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        string temporary = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            using (FileStream stream = new(temporary, FileMode.CreateNew, FileAccess.Write))
+            {
+                JsonSerializer.Serialize(stream, new { startsAtBoot });
+                stream.Flush(flushToDisk: true);
+            }
+            File.Move(temporary, path, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(temporary);
+        }
+    }
 }
