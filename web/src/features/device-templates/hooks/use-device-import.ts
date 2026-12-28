@@ -3,7 +3,11 @@ import { allMessages } from '@/shared/api';
 import type { ModbusConnection } from '@/features/communication';
 import { siteInfo, type EquipmentData } from '@/features/equipment';
 import { importDevices } from '../api/device-import-source';
-import { planDeviceImport, toImportRow } from '../model/device-import-plan';
+import {
+  defaultEquipmentName,
+  planDeviceImport,
+  toImportRow,
+} from '../model/device-import-plan';
 import {
   readRequests,
   templateAddresses,
@@ -53,7 +57,7 @@ export function useDeviceImport(
 
   function choose(next: DeviceTemplate, fileName?: string) {
     setFile({ name: fileName, template: next, problems: [] });
-    setName(next.loops > 1 ? `${next.name}-L{n}` : next.name);
+    setName(defaultEquipmentName(next));
     setLoops('');
     setFloorId('');
     if (next.protocol === 'bacnet') {

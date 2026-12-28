@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useBlocker, useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { AccountsPage } from '@/features/accounts';
 import { AlarmPage } from './AlarmPage';
@@ -29,7 +29,7 @@ import {
   type StepKey,
   type StepStatus,
 } from './setup-steps';
-import { ConfirmDialog, PageBarPortal } from '@/shared/ui';
+import { LeaveGuard, PageBarPortal } from '@/shared/ui';
 import './engineering-setup.css';
 
 const statusLabels: Record<StepStatus, { icon: string; text: string }> = {
@@ -91,21 +91,6 @@ export function EngineeringSetup() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasStep]);
 
-  // 子系統及頁面有未儲存的變更時，切換步驟或離開工程區前確認；關閉或重新整理由瀏覽器確認
-  const leave = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      dirty.current &&
-      currentLocation.pathname + currentLocation.search !==
-        nextLocation.pathname + nextLocation.search,
-  );
-  useEffect(() => {
-    function onBeforeUnload(event: BeforeUnloadEvent) {
-      if (dirty.current) event.preventDefault();
-    }
-    window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, []);
-
   function go(key: StepKey, next: PointTarget = {}) {
     if (key === current) return;
     navigate(stepUrl(key, next));
@@ -120,19 +105,13 @@ export function EngineeringSetup() {
 
   return (
     <div className="setup">
-      {leave.state === 'blocked' && (
-        <ConfirmDialog
-          action="放棄並離開"
-          message={leaveMessage}
-          danger
-          onAnswer={(accepted) => {
-            if (accepted) {
-              dirty.current = false;
-              leave.proceed();
-            } else leave.reset();
-          }}
-        />
-      )}
+      <LeaveGuard
+        isDirty={() => dirty.current}
+        message={leaveMessage}
+        onLeave={() => {
+          dirty.current = false;
+        }}
+      />
       <PageBarPortal>
         <nav className="setup-steps" aria-label="建置步驟">
           <ol ref={stepList}>

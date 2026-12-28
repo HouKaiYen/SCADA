@@ -21,7 +21,11 @@ import {
   type Area,
   canWrite,
 } from '@/features/communication';
-import type { ImportPlan, ConnectionTarget } from './device-import-plan';
+import {
+  moduleNameOf,
+  type ImportPlan,
+  type ConnectionTarget,
+} from './device-import-plan';
 
 function templateDecode(point: TemplatePoint): Decoding {
   if (isBacnetArea(point.area)) {
@@ -108,7 +112,7 @@ export function applyDeviceImport(
         : {
             id,
             connectionId: parent,
-            name: `${row.template.name} #${row.unitId}`,
+            name: moduleNameOf(row),
             unitId: row.unitId ?? 1,
             online: true,
           },

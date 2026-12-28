@@ -7,7 +7,19 @@ import type { CommunicationData } from '../model/communication-data';
 import { AddressSection } from './AddressSection';
 import { type ModuleValues } from '../model/module-form';
 import { ModuleForm } from './ModuleForm';
+import { moduleColumns } from './ModuleFormRow';
 import './address.css';
+
+/** 頁面替換新增表單時取得的內容。 */
+export type NewModuleProps = {
+  /** 同一連線的模組，檢查 Unit ID 是否重複 */
+  readonly modules: readonly CommunicationModule[];
+  /** 只建立模組 */
+  readonly onSubmit: (values: ModuleValues) => void;
+  /** 已由頁面建立完成：展開該模組，並在上方顯示說明 */
+  readonly onCreated: (moduleId: string, note: string) => void;
+  readonly onCancel: () => void;
+};
 
 /** ② 連線底下的通訊模組，展開可管理模組的通訊位址。 */
 export function ModuleSection({
@@ -18,6 +30,8 @@ export function ModuleSection({
   onChange,
   onReject,
   renderStatus,
+  startNew = false,
+  renderNew,
 }: {
   connectionId: string;
   transport: 'tcp' | 'rtu';
@@ -28,9 +42,14 @@ export function ModuleSection({
   /** 操作被拒，資料不變 */
   onReject: (message: string) => void;
   renderStatus: (status: LinkStatus) => ReactNode;
+  /** 一開始就打開新增表單 */
+  startNew?: boolean;
+  /** 以頁面的表單取代新增表單，例如可選設備設定檔 */
+  renderNew?: (props: NewModuleProps) => ReactNode;
 }) {
-  const [editing, setEditing] = useState<string>();
+  const [editing, setEditing] = useState(startNew ? 'new' : undefined);
   const [open, setOpen] = useState<string>();
+  const [created, setCreated] = useState<{ id: string; note: string }>();
   const modules = modulesOf(data.modules, connectionId).sort(
     (a, b) => a.unitId - b.unitId,
   );
@@ -94,6 +113,18 @@ export function ModuleSection({
     );
   }
 
+  const newForm = () =>
+    renderNew?.({
+      modules,
+      onSubmit: submit,
+      onCreated(id, note) {
+        setEditing(undefined);
+        setOpen(id);
+        setCreated({ id, note });
+      },
+      onCancel: () => setEditing(undefined),
+    }) ?? formFor();
+
   const formFor = (module?: CommunicationModule) => (
     <ModuleForm
       module={module}
@@ -111,6 +142,7 @@ export function ModuleSection({
           <tr>
             <th scope="col">Unit ID</th>
             <th scope="col">通訊模組</th>
+            <th scope="col">設備設定檔</th>
             <th scope="col">通訊位址</th>
             <th scope="col">通訊狀態</th>
             <th scope="col">
@@ -121,7 +153,7 @@ export function ModuleSection({
         <tbody>
           {modules.length === 0 && editing !== 'new' && (
             <tr>
-              <td colSpan={5}>尚未建立通訊模組。</td>
+              <td colSpan={moduleColumns}>尚未建立通訊模組。</td>
             </tr>
           )}
           {modules.map((module) => {
@@ -137,6 +169,7 @@ export function ModuleSection({
                 <tr>
                   <td>{module.unitId}</td>
                   <th scope="row">{module.name}</th>
+                  <td>{module.templateName ?? '—'}</td>
                   <td>
                     <button
                       type="button"
@@ -165,7 +198,10 @@ export function ModuleSection({
                 </tr>
                 {expanded && (
                   <tr>
-                    <td colSpan={5}>
+                    <td colSpan={moduleColumns}>
+                      {created?.id === module.id && (
+                        <p className="module-created">{created.note}</p>
+                      )}
                       <AddressSection
                         module={module}
                         data={data}
@@ -179,7 +215,7 @@ export function ModuleSection({
               </Fragment>
             );
           })}
-          {editing === 'new' && formFor()}
+          {editing === 'new' && newForm()}
         </tbody>
       </table>
       {editing === undefined && (

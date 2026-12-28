@@ -14,8 +14,8 @@ const float = (
   meterItem,
 });
 
-/** 設定檔編輯器的範例：多迴路電表、水表與 BACnet 空調閘道。 */
-export const sampleTemplates: readonly DeviceTemplate[] = [
+/** 內建設定檔，隨軟體更新增加；新增型號時位址須取自設備手冊。 */
+export const builtInTemplates: readonly DeviceTemplate[] = [
   {
     id: 'tpl-pm8',
     name: '八迴路電表 PM-8',

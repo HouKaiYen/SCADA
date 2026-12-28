@@ -11,6 +11,7 @@ export {
 export { Dialog, DialogClose } from './Dialog';
 export { EquipmentIcon, isEquipmentAlarmState } from './EquipmentIcon';
 export { KeepContent } from './KeepContent';
+export { LeaveGuard } from './LeaveGuard';
 export { PageBarPortal, PageBarSlotContext } from './PageBarSlot';
 export {
   PageSave,

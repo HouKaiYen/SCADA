@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { CommunicationData } from '../model/communication-data';
@@ -33,4 +34,59 @@ it('在欄位按 Enter 新增模組；資料有誤時就近提示且不送出', 
   fireEvent.change(name(), { target: { value: 'IO-1' } });
   fireEvent.submit(name().form!);
   expect(onChange.mock.lastCall?.[0].modules[0].name).toBe('IO-1');
+});
+
+const usage = {
+  usersOf: () => [],
+  pointsOn: () => 0,
+  boundTo: () => 0,
+  decodesOf: () => [],
+};
+
+it('頁面可替換新增表單；建立完成後展開該模組並顯示說明', () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ModuleSection
+        connectionId="c1"
+        transport="tcp"
+        renderStatus={() => null}
+        data={{
+          modules: [
+            {
+              id: 'm1',
+              connectionId: 'c1',
+              name: 'B1 電表',
+              unitId: 1,
+              online: true,
+              templateName: '三迴路電表',
+            },
+          ],
+          addresses: [],
+        }}
+        usage={usage}
+        onChange={vi.fn()}
+        onReject={vi.fn()}
+        startNew
+        renderNew={({ onCreated }) => (
+          <tr>
+            <td>
+              <button
+                type="button"
+                onClick={() => onCreated('m1', '已一起建立 3 台設備')}
+              >
+                建立
+              </button>
+            </td>
+          </tr>
+        )}
+      />
+    </QueryClientProvider>,
+  );
+  expect(screen.getByRole('cell', { name: '三迴路電表' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '建立' }));
+  expect(screen.queryByRole('button', { name: '建立' })).toBeNull();
+  expect(screen.getByText('已一起建立 3 台設備')).toBeTruthy();
+  expect(
+    screen.getByRole('button', { name: /^0 個/ }).getAttribute('aria-expanded'),
+  ).toBe('true');
 });

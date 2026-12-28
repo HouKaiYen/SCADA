@@ -16,9 +16,15 @@ const fileFormat = 'scada-device-template';
 const fileVersion = 1;
 
 export function toTemplateFile(template: DeviceTemplate): string {
-  // id 為案場內部識別，不寫入檔案
+  // 識別碼與修訂號只在這套系統有意義，不寫入檔案
   return JSON.stringify(
-    { format: fileFormat, version: fileVersion, ...template, id: undefined },
+    {
+      format: fileFormat,
+      version: fileVersion,
+      ...template,
+      id: undefined,
+      revision: undefined,
+    },
     null,
     2,
   );
@@ -147,4 +153,16 @@ export function parseTemplateFile(
   };
   problems.push(...templateProblems(template));
   return problems.length ? { ok: false, problems } : { ok: true, template };
+}
+
+/** 下載設定檔：一個型號一個 JSON 檔，可在任何案場匯入。 */
+export function downloadTemplate(template: DeviceTemplate) {
+  const url = URL.createObjectURL(
+    new Blob([toTemplateFile(template)], { type: 'application/json' }),
+  );
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = templateFileName(template);
+  link.click();
+  URL.revokeObjectURL(url);
 }

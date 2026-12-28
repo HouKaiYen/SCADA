@@ -2,7 +2,7 @@ import { api, send } from '@/shared/api';
 import type { ModbusConnection } from '@/features/communication';
 import { toPointBody, type EquipmentData } from '@/features/equipment';
 import { applyDeviceImport } from '../model/device-import-apply';
-import { type ImportPlan } from '../model/device-import-plan';
+import { moduleNameOf, type ImportPlan } from '../model/device-import-plan';
 
 type Client = typeof api;
 
@@ -12,6 +12,11 @@ export type DeviceImportSummary = {
   readonly modules: number;
   readonly equipment: number;
   readonly points: number;
+};
+
+/** 建立完成的數量，與設備所在的通訊模組。 */
+export type DeviceImportResult = DeviceImportSummary & {
+  readonly moduleId: string;
 };
 
 type Preview = {
@@ -31,7 +36,8 @@ function modbusTarget({ row, connection, module }: ImportPlan) {
         ? { id: module.id }
         : {
             unitId: row.unitId,
-            name: `${row.template.name} #${row.unitId}`,
+            name: moduleNameOf(row),
+            templateName: row.template.name,
           },
     registerBlock: row.template.registerBlock,
     coilBlock: row.template.coilBlock,
@@ -104,7 +110,7 @@ export async function importDevices(
   connections: readonly ModbusConnection[],
   data: EquipmentData,
   client: Client = api,
-): Promise<DeviceImportSummary> {
+): Promise<DeviceImportResult> {
   const preview = (await send(
     client.POST('/api/acquisition/device-imports', {
       body: importBody(plan, connections, data) as never,
@@ -117,6 +123,9 @@ export async function importDevices(
       params: { path: { id: preview.id } },
       body: { status: 'applied' },
     }),
-  )) as unknown as { readonly summary: DeviceImportSummary };
-  return applied.summary;
+  )) as unknown as {
+    readonly summary: DeviceImportSummary;
+    readonly moduleId: string;
+  };
+  return { ...applied.summary, moduleId: applied.moduleId };
 }

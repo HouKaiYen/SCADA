@@ -44,15 +44,22 @@ export function useCommunicationChanges(onApplied: () => void) {
     nextConnections: ModbusConnection[],
     nextIo: EquipmentData,
     text: string,
-  ) {
+  ): Promise<boolean> {
     // 編輯備註時不擋其他操作，也不被其他操作擋下
     const notes =
       nextConnections === connections ? changedNotes(io, nextIo) : undefined;
-    if (notes) return saveNotes(notes);
-    if (saving) return;
+    if (notes) {
+      await saveNotes(notes);
+      return true;
+    }
+    if (saving) return false;
     setSaving(true);
-    await enqueue(() => send(nextConnections, nextIo, text));
+    let saved = false;
+    await enqueue(async () => {
+      saved = await send(nextConnections, nextIo, text);
+    });
     setSaving(false);
+    return saved;
   }
 
   function saveNotes(notes: ReadonlyMap<string, string>) {
@@ -74,7 +81,7 @@ export function useCommunicationChanges(onApplied: () => void) {
     nextConnections: ModbusConnection[],
     nextIo: EquipmentData,
     text: string,
-  ) {
+  ): Promise<boolean> {
     const before = stored.current;
     try {
       await syncModbus(
@@ -86,6 +93,7 @@ export function useCommunicationChanges(onApplied: () => void) {
       onApplied();
       if (text) setMessage(text);
       closeRejection();
+      return true;
     } catch (error) {
       reject(
         error instanceof Error
@@ -94,6 +102,7 @@ export function useCommunicationChanges(onApplied: () => void) {
               .join('；')
           : '儲存失敗',
       );
+      return false;
     } finally {
       await reload();
     }
@@ -121,6 +130,7 @@ export function useCommunicationChanges(onApplied: () => void) {
     closeRejection();
   }
 
+  /** 儲存連線；回傳是否成功 */
   const commit = (next: ModbusConnection[], text: string) =>
     apply(next, io, text);
 

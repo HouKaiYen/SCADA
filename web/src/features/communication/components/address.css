@@ -27,6 +27,18 @@
 .module-form-fields input {
   width: 11rem;
 }
+.module-form-fields .break,
+.module-form-notes {
+  flex-basis: 100%;
+}
+
+.module-created {
+  margin: var(--space-4) 0;
+  padding: var(--space-6) var(--space-12);
+  border-left: 4px solid var(--color-primary);
+  background: var(--color-white);
+  white-space: normal;
+}
 
 .address-panel {
   display: grid;

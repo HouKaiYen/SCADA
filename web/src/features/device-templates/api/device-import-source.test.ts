@@ -79,7 +79,12 @@ function record(problems: unknown[], applyStatus = 200) {
           { status: 201 },
         );
       return applyStatus === 200
-        ? HttpResponse.json({ id: 'i1', status: 'applied', summary })
+        ? HttpResponse.json({
+            id: 'i1',
+            status: 'applied',
+            summary,
+            moduleId: 'm1',
+          })
         : HttpResponse.json(
             { errors: { 'equipment[0].name': ['名稱已被使用'] } },
             { status: applyStatus },
@@ -92,9 +97,10 @@ function record(problems: unknown[], applyStatus = 200) {
 it('展開後的內容先預覽再套用', async () => {
   const { calls, summary } = record([]);
 
-  await expect(importDevices(plan([]), [], data, client)).resolves.toEqual(
-    summary,
-  );
+  await expect(importDevices(plan([]), [], data, client)).resolves.toEqual({
+    ...summary,
+    moduleId: 'm1',
+  });
 
   expect(calls.map(({ method, path }) => `${method} ${path}`)).toEqual([
     'POST /api/acquisition/device-imports',
@@ -103,7 +109,11 @@ it('展開後的內容先預覽再套用', async () => {
   expect(calls[1]!.body).toEqual({ status: 'applied' });
   expect(calls[0]!.body).toMatchObject({
     connection: { host: '192.168.10.50', port: 502 },
-    module: { unitId: 1, name: '三迴路電表 #1' },
+    module: {
+      unitId: 1,
+      name: '三迴路電表 #1',
+      templateName: '三迴路電表',
+    },
     registerBlock: 32,
     coilBlock: 256,
     equipment: [

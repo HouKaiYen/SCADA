@@ -8,6 +8,7 @@ import {
   type AddressUsage,
   type CommunicationData,
   type ModbusConnection,
+  type NewModuleProps,
 } from '@/features/communication';
 import { StatusBadge } from '@/shared/ui';
 
@@ -25,6 +26,8 @@ export function ConnectionTable({
   onDelete,
   form,
   editingId,
+  startId,
+  renderNewModule,
 }: {
   title: string;
   /** 此類連線的新增或編輯表單 */
@@ -40,8 +43,17 @@ export function ConnectionTable({
   cells: (item: ModbusConnection) => string[];
   onEdit: (item: ModbusConnection) => void;
   onDelete: (item: ModbusConnection) => void;
+  /** 剛新增的連線：一開始就展開並打開新增模組的表單 */
+  startId?: string;
+  /** 某條連線的新增模組表單 */
+  renderNewModule: (
+    connection: ModbusConnection,
+    props: NewModuleProps,
+  ) => ReactNode;
 }) {
-  const [expanded, setExpanded] = useState<string>();
+  const [expanded, setExpanded] = useState(startId);
+  // 收合後再展開時，不再自動打開新增表單
+  const [starting, setStarting] = useState(startId);
   if (connections.length === 0 && !form) return null;
   const span = columns.length + 3;
   return (
@@ -85,7 +97,10 @@ export function ConnectionTable({
                         className="link-button"
                         aria-expanded={open}
                         aria-controls={`modules-${item.id}`}
-                        onClick={() => setExpanded(open ? undefined : item.id)}
+                        onClick={() => {
+                          setExpanded(open ? undefined : item.id);
+                          setStarting(undefined);
+                        }}
                       >
                         {modulesOf(io.modules, item.id).length} 個
                         {open ? ' ▲' : ' ▼'}
@@ -126,6 +141,8 @@ export function ConnectionTable({
                           usage={usage}
                           onChange={onIoChange}
                           onReject={onReject}
+                          startNew={starting === item.id}
+                          renderNew={(props) => renderNewModule(item, props)}
                           renderStatus={(status) => (
                             <StatusBadge status={status} />
                           )}

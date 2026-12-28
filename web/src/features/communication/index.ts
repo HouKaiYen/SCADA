@@ -20,7 +20,18 @@ export { DiagnosticReadingsProvider } from './components/DiagnosticReadings';
 export { BacnetDevices } from './components/BacnetDevices';
 export { ConnectionForm } from './components/ConnectionForm';
 export { ModuleOptions } from './components/ModuleOptions';
-export { ModuleSection } from './components/ModuleSection';
+export { ModuleFields } from './components/ModuleFields';
+export { ModuleFormRow } from './components/ModuleFormRow';
+export { ModuleSection, type NewModuleProps } from './components/ModuleSection';
+export {
+  moduleBlocks,
+  moduleDraft,
+  moduleValues,
+  validateModule,
+  type ModuleDraft,
+  type ModuleErrors,
+  type ModuleValues,
+} from './model/module-form';
 export { faultText } from './model/address-readings';
 export {
   type AddressUsage,

@@ -170,9 +170,9 @@ describe('toImportRow', () => {
       { line: 1, message: '請選擇設備設定檔' },
       { line: 1, message: 'IP 或序列埠不可空白' },
       { line: 1, message: '連接埠須為 1–65535' },
-      { line: 1, message: '名稱不可空白' },
+      { line: 1, message: '設備名稱不可空白' },
       { line: 2, message: 'Modbus 型號須填 Unit ID' },
-      { line: 2, message: '名稱不可空白' },
+      { line: 2, message: '設備名稱不可空白' },
     ]);
   });
 

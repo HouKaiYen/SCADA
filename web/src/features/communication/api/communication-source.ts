@@ -85,6 +85,9 @@ export async function loadModbusState(
           registerBlock: Number(item.registerBlock),
         }),
         ...(item.coilBlock != null && { coilBlock: Number(item.coilBlock) }),
+        ...(typeof item.templateName === 'string' && {
+          templateName: item.templateName,
+        }),
         online: status !== 'offline',
         status,
       });

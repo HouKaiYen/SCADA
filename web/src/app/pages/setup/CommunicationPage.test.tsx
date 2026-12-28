@@ -13,7 +13,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerConfirm } from '@/shared/test';
 import { CommunicationPage } from './CommunicationPage';
 
-const { syncModbus } = vi.hoisted(() => ({
+const { syncModbus, added } = vi.hoisted(() => ({
+  /** 同步成功後伺服器多出的連線 */
+  added: [] as { id: string }[],
   syncModbus: vi.fn<(before: unknown, after: unknown) => Promise<void>>(),
 }));
 vi.mock('@/features/communication', async (importActual) => ({
@@ -39,6 +41,7 @@ vi.mock('@/features/communication', async (importActual) => ({
       retries: 1,
       devices: [],
     },
+    ...added,
   ],
   syncModbus,
   syncBacnet: () => Promise.resolve(),
@@ -47,8 +50,17 @@ vi.mock('@/features/communication', async (importActual) => ({
   BacnetDevices: ({ startNew }: { startNew: boolean }) => (
     <p>BACnet {startNew ? '新增中' : '清單'}</p>
   ),
-  ModuleSection: ({ connectionId }: { connectionId: string }) => (
-    <p>模組清單 {connectionId}</p>
+  ModuleSection: ({
+    connectionId,
+    startNew,
+  }: {
+    connectionId: string;
+    startNew: boolean;
+  }) => (
+    <p>
+      模組清單 {connectionId}
+      {startNew && '，新增中'}
+    </p>
   ),
 }));
 vi.mock('@/features/equipment', async (importActual) => ({
@@ -73,6 +85,7 @@ vi.mock('@/features/equipment', async (importActual) => ({
 
 beforeEach(() => {
   syncModbus.mockReset().mockResolvedValue();
+  added.length = 0;
 });
 afterEach(() => {
   cleanup();
@@ -129,6 +142,43 @@ describe('CommunicationPage', () => {
     click('刪除');
     await answerConfirm(true);
     expect(await screen.findByText(/伺服器拒絕|儲存失敗/)).toBeTruthy();
+  });
+
+  /** 填好新的 TCP 連線並儲存。 */
+  function addConnection(container: HTMLElement) {
+    click('＋ 新增連線');
+    click(/Modbus TCP/);
+    fireEvent.change(screen.getByLabelText(/^IP/), {
+      target: { value: '192.168.10.51' },
+    });
+    fireEvent.submit(container.querySelector('form')!);
+  }
+
+  it('新增連線儲存後展開它並打開新增模組的表單；收合再展開不會重開', async () => {
+    syncModbus.mockImplementation((_, after) => {
+      added.push(
+        (after as { connections: { id: string }[] }).connections.at(-1)!,
+      );
+      return Promise.resolve();
+    });
+    const { container } = show();
+    addConnection(container);
+    expect(await screen.findByText(/^模組清單 .+，新增中$/)).toBeTruthy();
+    expect(screen.getByText(/請接著新增通訊模組/)).toBeTruthy();
+    click(/^0 個 ▲/);
+    click(/^0 個 ▼/, 1);
+    expect(screen.getByText(/^模組清單/).textContent).not.toContain('新增中');
+  });
+
+  it('新增連線被拒絕時保留表單，不打開新增模組', async () => {
+    syncModbus.mockRejectedValue(new Error('伺服器拒絕'));
+    const { container } = show();
+    addConnection(container);
+    expect(await screen.findByText(/伺服器拒絕/)).toBeTruthy();
+    expect(screen.getByLabelText<HTMLInputElement>(/^IP/).value).toBe(
+      '192.168.10.51',
+    );
+    expect(screen.queryByText(/^模組清單/)).toBeNull();
   });
 
   it('模組部分中斷時，連線也顯示部分中斷', () => {

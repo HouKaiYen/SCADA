@@ -1,30 +1,21 @@
 import { useState } from 'react';
-import { confirmAction } from '@/shared/ui';
+import { ConflictError, saveFailure } from '@/shared/api';
+import { confirmAction, LeaveGuard, PageSave, Toast } from '@/shared/ui';
+import { useTemplateLibrary } from '../hooks/use-template-library';
 import {
   templateProblems,
   type DeviceTemplate,
 } from '../model/device-template';
-import {
-  parseTemplateFile,
-  templateFileName,
-  toTemplateFile,
-} from '../model/device-template-file';
-import { sampleTemplates } from '../model/device-file-samples';
+import { downloadTemplate } from '../model/device-template-file';
+import type { OwnTemplate } from '../model/template-library';
 import { TemplateEditor } from './TemplateEditor';
+import { TemplateList } from './TemplateList';
 import '@/features/communication';
 import './device-templates.css';
 
-type Document = {
-  readonly template: DeviceTemplate;
-  /** 開啟的檔名；新檔或範例為 undefined */
-  readonly fileName?: string;
-  readonly dirty: boolean;
-  /** 換文件時遞增，讓編輯欄位重新載入 */
-  readonly version: number;
-};
-
-const blank = (): DeviceTemplate => ({
-  id: 'file',
+const blank = (): OwnTemplate => ({
+  id: crypto.randomUUID(),
+  revision: 0,
   name: '',
   protocol: 'modbus',
   subsystemId: 'energy',
@@ -36,129 +27,127 @@ const blank = (): DeviceTemplate => ({
   points: [],
 });
 
-/** 下載設定檔：一個型號一個 JSON 檔，在任何案場的 ② 匯入設備使用。 */
-function download(template: DeviceTemplate) {
-  const url = URL.createObjectURL(
-    new Blob([toTemplateFile(template)], { type: 'application/json' }),
-  );
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = templateFileName(template);
-  link.click();
-  URL.revokeObjectURL(url);
-}
+const abandonMessage = '目前的設定檔尚未儲存，確定要放棄變更？';
 
-/** 設備設定檔編輯器：與案場資料無關，開啟、編輯並存成設定檔。 */
+/** 設備設定檔：列出內建與自己匯入的型號，並可新增、修改自己的設定檔。 */
 export function DeviceFileEditor() {
-  const [doc, setDoc] = useState<Document>();
-  const [openProblems, setOpenProblems] = useState<string>();
-  const problems = doc ? templateProblems(doc.template) : [];
+  const library = useTemplateLibrary();
+  // 編輯中的設定檔；沒有時顯示清單
+  const [draft, setDraft] = useState<OwnTemplate>();
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string>();
+  const [message, setMessage] = useState('');
+  const problems = draft ? templateProblems(draft) : [];
 
-  async function replace(template: DeviceTemplate, fileName?: string) {
+  function open(template: OwnTemplate, changed: boolean) {
+    setDraft(template);
+    setDirty(changed);
+    setError(undefined);
+    setMessage('');
+  }
+  async function back() {
     if (
-      doc?.dirty &&
+      dirty &&
       !(await confirmAction({
         action: '放棄變更',
-        message: '目前的設定檔尚未存檔，確定要放棄變更？',
+        message: abandonMessage,
         danger: true,
       }))
     )
-      return false;
-    setDoc({
-      template,
-      fileName,
-      dirty: false,
-      version: (doc?.version ?? 0) + 1,
-    });
-    setOpenProblems(undefined);
-    return true;
-  }
-
-  async function open(file: File) {
-    const parsed = parseTemplateFile(await file.text(), () => 'file');
-    if (!parsed.ok) {
-      setOpenProblems(`${file.name}：${parsed.problems.join('；')}`);
       return;
+    setDraft(undefined);
+    setDirty(false);
+  }
+  async function save() {
+    if (!draft || problems.length > 0 || saving) return;
+    setSaving(true);
+    setError(undefined);
+    try {
+      const saved = await library.save(draft);
+      setDraft(undefined);
+      setDirty(false);
+      setMessage(`已儲存「${saved.name}」。`);
+    } catch (reason) {
+      setError(
+        reason instanceof ConflictError && reason.code !== 'nameTaken'
+          ? '內容已被他人更新，請返回清單重新開啟後再修改。'
+          : saveFailure(reason),
+      );
+      void library.query.refetch();
+    } finally {
+      setSaving(false);
     }
-    replace(parsed.template, file.name);
   }
 
   return (
     <div className="device-files">
-      <div className="communication-toolbar">
-        <p className="hint">
-          一個設備型號一個設定檔：點位表、迴路與讀取區塊。設定檔不含 IP 與 Unit
-          ID，可帶到任何案場，在「② 通訊連線 → 匯入設備」使用。
-        </p>
-        <div className="row-actions">
-          <button type="button" onClick={() => replace(blank())}>
-            開新檔
-          </button>
-          <label className="file-button">
-            開啟檔案…
-            <input
-              type="file"
-              accept=".json,application/json"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.target.value = '';
-                if (file) void open(file);
-              }}
-            />
-          </label>
-          <select
-            aria-label="載入範例"
-            value=""
-            onChange={(event) => {
-              const sample = sampleTemplates.find(
-                (item) => item.id === event.target.value,
-              );
-              if (sample) replace(structuredClone(sample));
-            }}
-          >
-            <option value="">載入範例…</option>
-            {sampleTemplates.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            className="primary"
-            disabled={!doc || problems.length > 0}
-            title={problems.length > 0 ? '請先修正下方列出的問題' : undefined}
-            onClick={() => {
-              if (!doc) return;
-              download(doc.template);
-              setDoc({ ...doc, dirty: false });
-            }}
-          >
-            存成檔案
-          </button>
-        </div>
-      </div>
-
-      {openProblems && <p className="field-error">{openProblems}</p>}
-
-      {doc ? (
-        <section className="panel">
-          <h3>
-            {doc.fileName ?? templateFileName(doc.template)}
-            {doc.dirty && <small className="hint">（未存檔）</small>}
-          </h3>
+      <LeaveGuard
+        isDirty={() => dirty}
+        message={abandonMessage}
+        onLeave={() => setDirty(false)}
+      />
+      {message && (
+        <Toast key={message} title={message} onClose={() => setMessage('')} />
+      )}
+      {draft ? (
+        <section className="panel" aria-label="編輯設定檔">
+          <div className="communication-toolbar">
+            <h3>{draft.name.trim() || '新的設定檔'}</h3>
+            <div className="row-actions">
+              <button
+                type="button"
+                disabled={problems.length > 0}
+                title={
+                  problems.length > 0 ? '請先修正下方列出的問題' : undefined
+                }
+                onClick={() => downloadTemplate(draft)}
+              >
+                下載檔案
+              </button>
+              <button type="button" onClick={() => void back()}>
+                返回清單
+              </button>
+            </div>
+          </div>
           <TemplateEditor
-            key={doc.version}
-            value={doc.template}
-            onChange={(template) => setDoc({ ...doc, template, dirty: true })}
+            key={draft.id}
+            value={draft}
+            onChange={(next: DeviceTemplate) => {
+              setDraft({ ...next, revision: draft.revision });
+              setDirty(true);
+              setError(undefined);
+            }}
+          />
+          <PageSave
+            dirty={dirty}
+            saving={saving}
+            blocked={
+              dirty &&
+              problems.length > 0 &&
+              `還有 ${problems.length} 個問題待處理。`
+            }
+            error={error}
+            onSave={save}
           />
         </section>
       ) : (
-        <section className="panel">
-          <p>
-            按「開新檔」從空白開始，「開啟檔案」修改既有設定檔，或從「載入範例」挑一個改。
-          </p>
-        </section>
+        <TemplateList
+          library={library}
+          onNew={() => open(blank(), false)}
+          onEdit={(template) => open(template, false)}
+          onCopy={(template) =>
+            open(
+              {
+                ...structuredClone(template),
+                id: crypto.randomUUID(),
+                revision: 0,
+                name: library.freeName(`${template.name} 自訂`),
+              },
+              true,
+            )
+          }
+        />
       )}
     </div>
   );

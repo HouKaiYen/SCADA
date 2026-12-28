@@ -29,7 +29,16 @@ export type ImportRow = {
   readonly name: string;
   /** 頁面名稱；空白為子系統的第一個頁面 */
   readonly floor: string;
+  /** 新模組的名稱；省略時為「型號 #站號」 */
+  readonly moduleName?: string;
 };
+
+export const moduleNameOf = (row: ImportRow) =>
+  row.moduleName ?? `${row.template.name} #${row.unitId}`;
+
+/** 選了設定檔後預填的設備名稱。 */
+export const defaultEquipmentName = (template: DeviceTemplate) =>
+  template.loops > 1 ? `${template.name}-L{n}` : template.name;
 
 const isSerial = (host: string) => /^COM[1-9]\d*$/i.test(host);
 
@@ -88,7 +97,7 @@ export function toImportRow(
     found.push(
       `迴路須為 1–${template.loops} 的編號，例如 1-${template.loops} 或 1,3`,
     );
-  if (name.trim() === '') found.push('名稱不可空白');
+  if (name.trim() === '') found.push('設備名稱不可空白');
   if (found.length || !template || !loops) return { problems: found };
   return {
     row: {
@@ -150,6 +159,29 @@ const loopName = (row: ImportRow, loop: number) =>
       ? `${row.name}-${loop}`
       : row.name;
 
+/** 設備放在哪一頁；子系統未啟用或沒有頁面時列出原因。 */
+export function equipmentPage(
+  template: DeviceTemplate,
+  wanted: string,
+  site: ImportSite,
+) {
+  const paged = hasPages(template.subsystemId);
+  const pages = paged ? site.homePagesOf(template.subsystemId) : [];
+  const page =
+    wanted === ''
+      ? pages[0]
+      : pages.find((item) => item.name === wanted || item.id === wanted);
+  const subsystem = site.subsystemName(template.subsystemId);
+  const problems: string[] = [];
+  if (!site.isEnabled(template.subsystemId))
+    problems.push(`「${subsystem}」子系統尚未啟用，請先在「子系統及頁面」啟用`);
+  else if (paged && pages.length === 0)
+    problems.push(`「${subsystem}」子系統尚未配置頁面`);
+  else if (paged && !page)
+    problems.push(`頁面「${wanted}」不在「${subsystem}」子系統的頁面中`);
+  return { page, problems };
+}
+
 /** 比對既有連線、模組與位址，展開每個迴路並列出問題。 */
 export function planDeviceImport(
   rows: readonly ImportRow[],
@@ -160,24 +192,7 @@ export function planDeviceImport(
   const claimed = new Map<string, number>();
   return rows.map((row) => {
     const { template } = row;
-    const problems: string[] = [];
-    const paged = hasPages(template.subsystemId);
-    const pages = paged ? site.homePagesOf(template.subsystemId) : [];
-    const floor =
-      row.floor === ''
-        ? pages[0]
-        : pages.find(
-            (item) => item.name === row.floor || item.id === row.floor,
-          );
-    const subsystem = site.subsystemName(template.subsystemId);
-    if (!site.isEnabled(template.subsystemId))
-      problems.push(
-        `「${subsystem}」子系統尚未啟用，請先在「子系統及頁面」啟用`,
-      );
-    else if (paged && pages.length === 0)
-      problems.push(`「${subsystem}」子系統尚未配置頁面`);
-    else if (paged && !floor)
-      problems.push(`頁面「${row.floor}」不在「${subsystem}」子系統的頁面中`);
+    const { page: floor, problems } = equipmentPage(template, row.floor, site);
 
     let connection: ConnectionTarget | undefined;
     let module: ModuleTarget;

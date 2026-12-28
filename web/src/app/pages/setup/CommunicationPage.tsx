@@ -7,8 +7,9 @@ import {
   modulesOf,
   withTiming,
   type ModbusConnection,
+  type NewModuleProps,
 } from '@/features/communication';
-import { DeviceImportDialog } from '@/features/device-templates';
+import { DeviceImportDialog, NewModuleForm } from '@/features/device-templates';
 import { addressUsage } from '@/features/equipment';
 import { confirmAction, StatusBadge, Toast } from '@/shared/ui';
 import { ConnectionChoice } from './communication-page/ConnectionChoice';
@@ -25,6 +26,8 @@ export function CommunicationPage() {
   // 選擇 BACnet/IP 時遞增，讓 BACnet 區塊重新打開新增表單
   const [bacnetNew, setBacnetNew] = useState(0);
   const [importing, setImporting] = useState(false);
+  // 剛新增的連線，接著新增它的通訊模組
+  const [started, setStarted] = useState<string>();
   const {
     connections,
     io,
@@ -84,9 +87,21 @@ export function CommunicationPage() {
         original={original}
         connections={connections}
         onCancel={() => setEditing(undefined)}
-        onSave={commit}
+        onSave={async (next, text, addedId) => {
+          if ((await commit(next, text)) && addedId) setStarted(addedId);
+        }}
       />
     ) : undefined;
+
+  const newModule = (connection: ModbusConnection, props: NewModuleProps) => (
+    <NewModuleForm
+      {...props}
+      connection={connection}
+      connections={connections}
+      data={io}
+      onImported={imported}
+    />
+  );
 
   return (
     <DiagnosticReadingsProvider>
@@ -154,6 +169,9 @@ export function CommunicationPage() {
         <ConnectionTable
           title="Modbus TCP"
           editingId={original?.id}
+          key={tcp.some(({ id }) => id === started) ? started : 'tcp'}
+          startId={started}
+          renderNewModule={newModule}
           form={formOf('tcp')}
           io={io}
           usage={usage}
@@ -175,6 +193,9 @@ export function CommunicationPage() {
         <ConnectionTable
           title="Modbus RTU 匯流排"
           editingId={original?.id}
+          key={rtu.some(({ id }) => id === started) ? started : 'rtu'}
+          startId={started}
+          renderNewModule={newModule}
           form={formOf('rtu')}
           io={io}
           usage={usage}
