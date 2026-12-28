@@ -33,6 +33,14 @@ using Scada.Server.Modules.Points;
 using Scada.Server.Modules.Reliability;
 using Scada.Server.Modules.Realtime;
 using Scada.Server.Modules.Site;
+using Scada.Server.Modules.SystemHost;
+
+// 開機工作只啟動服務，不建立網站也不需要資料庫設定
+if (args is ["setup", "start-at-boot"])
+{
+    Environment.ExitCode = StartAtBootCommand.Run();
+    return;
+}
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
@@ -113,6 +121,8 @@ builder.Services.AddHistoryRetention();
 builder.Services.AddPointTrends();
 builder.Services.AddReports();
 builder.Services.AddSite();
+builder.Services.AddSingleton(deploymentAccess);
+builder.Services.AddSystemHost(builder.Configuration);
 builder.Services.AddEditLocks();
 builder.Services.AddEquipment();
 

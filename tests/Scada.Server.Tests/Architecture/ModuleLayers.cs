@@ -19,7 +19,7 @@ internal static class ModuleLayers
         ["Communication", "Communication.Modbus", "Communication.Bacnet"],
         ["Site", "Equipment"],
         ["Alarms", "EquipmentControl", "Energy", "Graphics", "Cameras", "PointTrends", "Reliability"],
-        ["Sampling", "DataImport", "CommunicationStatus", "Screens", "Reports", "ConfigVersions", "HistoryRetention"],
+        ["Sampling", "DataImport", "CommunicationStatus", "Screens", "Reports", "ConfigVersions", "HistoryRetention", "SystemHost"],
     ];
 
     private static readonly Dictionary<string, int> LayerOf = Layers

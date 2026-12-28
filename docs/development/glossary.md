@@ -58,6 +58,7 @@
 | 可靠度 | Reliability | `reliability` | `ReliabilityBinding`（不變） | `ReliabilityBinding` | — |
 | 帳號、角色 | Account、Role | `accounts` | `Account`、`Role`（不變） | `Account`、`AccessRole` | — |
 | 軟體授權 | License | `licensing` | `LicenseDocument`（不變） | `OfflineLicense` | — |
+| 系統設定（主機狀態、開機自動啟動、重新啟動） | SystemSettings／SystemHost | `system-settings` | `HostStatusView` | —（啟動設定存於 `startup.json`） | `/api/host-status`、`/api/startup-setting`、`/api/server-restarts` |
 
 ## 共用詞
 

@@ -43,5 +43,8 @@ internal sealed record TrialClock(TimeSpan? Limit, TimeSpan Used)
 
     public TimeSpan? Left => Limit is not { } limit ? null : limit > Used ? limit - Used : TimeSpan.Zero;
 
+    /// <summary>再次啟用試用：重新計算時間。</summary>
+    public TrialClock Renew() => this with { Used = TimeSpan.Zero };
+
     public TrialClock Advance(bool trial, TimeSpan elapsed) => trial ? this with { Used = Used + elapsed } : this;
 }

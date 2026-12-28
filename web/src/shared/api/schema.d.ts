@@ -3642,6 +3642,43 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/host-status': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['HostControllerHostStatusView'];
+            'application/json': components['schemas']['HostControllerHostStatusView'];
+            'text/json': components['schemas']['HostControllerHostStatusView'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/licensing/license': {
     parameters: {
       query?: never;
@@ -4758,6 +4795,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/server-restarts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Accepted */
+        202: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/sessions': {
     parameters: {
       query?: never;
@@ -5138,6 +5215,52 @@ export interface paths {
       responses: {
         /** @description OK */
         200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/startup-setting': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['HostControllerStartupSettingInput'];
+          'text/json': components['schemas']['HostControllerStartupSettingInput'];
+          'application/*+json': components['schemas']['HostControllerStartupSettingInput'];
+        };
+      };
+      responses: {
+        /** @description No Content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Conflict */
+        409: {
           headers: {
             [name: string]: unknown;
           };
@@ -5625,6 +5748,50 @@ export interface paths {
       };
     };
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/trials': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Created */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['RunStatusControllerRunStatusView'];
+            'application/json': components['schemas']['RunStatusControllerRunStatusView'];
+            'text/json': components['schemas']['RunStatusControllerRunStatusView'];
+          };
+        };
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
     delete?: never;
     options?: never;
     head?: never;
@@ -6482,6 +6649,22 @@ export interface components {
       /** Format: int32 */
       energyYears: number | string;
     };
+    HostControllerHostStatusView: {
+      installed: boolean;
+      running: boolean;
+      /** Format: date-time */
+      startedAt: string;
+      internalAddresses: string[];
+      externalAddress: null | string;
+      scheme: string;
+      /** Format: int32 */
+      port: number | string;
+      startsAtBoot: boolean;
+      license: components['schemas']['LicenseSummary'];
+    };
+    HostControllerStartupSettingInput: {
+      startsAtBoot: boolean;
+    };
     /** Format: binary */
     IFormFile: string;
     ImportBacnetDevice: {
@@ -6552,6 +6735,15 @@ export interface components {
     LicenseDocument: {
       payload: null | string;
       signature: null | string;
+    };
+    LicenseSummary: {
+      isTrial: boolean;
+      /** Format: int32 */
+      trialSeconds: null | number | string;
+      /** Format: int32 */
+      usedPoints: number | string;
+      /** Format: int32 */
+      pointLimit: null | number | string;
     };
     LicensingControllerLicenseStatusView: {
       /** Format: int32 */

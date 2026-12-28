@@ -26,12 +26,19 @@ internal sealed partial class LicenseWorker(IServiceScopeFactory scopes, IUsbDri
 
     public LicenseState Current { get; private set; } = LicenseState.None;
 
-    /// <summary>這次啟動的試用時間。</summary>
+    /// <summary>目前這一輪的試用時間。</summary>
     public TrialClock Trial { get; private set; } = new(TrialLimit(configuration), TimeSpan.Zero);
 
     public bool Allowed => !Current.IsTrial || !Trial.Ended;
 
     public bool IsConfigured => verifier.IsConfigured;
+
+    public LicenseSummary Summary()
+    {
+        LicenseState state = Current;
+        return new(state.IsTrial, state.IsTrial ? (int?)Trial.Left?.TotalSeconds : null, state.UsedPoints,
+            state.Grant?.PointLimit);
+    }
 
     public override void Dispose()
     {
@@ -62,6 +69,29 @@ internal sealed partial class LicenseWorker(IServiceScopeFactory scopes, IUsbDri
         try
         {
             return await RefreshCoreAsync(null, token);
+        }
+        finally
+        {
+            turn.Release();
+        }
+    }
+
+    /// <summary>
+    /// 試用結束後再次啟用；試用仍在進行或授權足夠時回傳 false。在更新授權的同一個鎖內判斷，同時啟用只有一次生效。
+    /// </summary>
+    public async Task<bool> RenewTrialAsync(CancellationToken token)
+    {
+        await turn.WaitAsync(token);
+        try
+        {
+            await RefreshCoreAsync(null, token);
+            if (Allowed)
+            {
+                return false;
+            }
+
+            Trial = Trial.Renew();
+            return true;
         }
         finally
         {

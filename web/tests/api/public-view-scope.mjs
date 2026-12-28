@@ -47,6 +47,8 @@ const energyOnly = /^GET \/api\/(billing-usages|meters|meter-usages|meter-period
 /** 本來就不需登入的端點。 */
 const anonymous = [
   'GET /api/health',
+  // 規格 tray-icon：主機本機不需登入即可讀取主機詳細資訊
+  'GET /api/host-status',
   'GET /api/visitor-access',
   'POST /api/sessions',
   'POST /api/visitor-sessions',

@@ -16,8 +16,17 @@ internal sealed class AuditReader(ScadaDbContext database, AuditTargetNames targ
         public string? TargetName { get; init; }
     }
 
-    /// <summary>分類：Session 為登入類（session.* 操作）；Config 為設定變更類（排除 session.* 與控制命令 control.execute）。</summary>
-    internal enum Category { Session, Config }
+    /// <summary>
+    /// 分類：Session 為登入類（session.* 操作）；Config 為設定變更類（排除 session.* 與控制命令 control.execute）；
+    /// System 為系統設定頁的最近操作（只含成功的項目）。
+    /// </summary>
+    internal enum Category { Session, Config, System }
+
+    private static readonly string[] SystemOperations =
+    [
+        "server.restart", "startup-setting.update", "licensing.trial-renew", "licensing.import",
+        "server.start", "server.stop", "server.abnormal-end",
+    ];
 
     public static bool TryParseCategory(string text, out Category category)
     {
@@ -28,6 +37,9 @@ internal sealed class AuditReader(ScadaDbContext database, AuditTargetNames targ
                 return true;
             case "config":
                 category = Category.Config;
+                return true;
+            case "system":
+                category = Category.System;
                 return true;
             default:
                 category = default;
@@ -47,8 +59,11 @@ internal sealed class AuditReader(ScadaDbContext database, AuditTargetNames targ
                 && (filter.Actor == null || item.Actor == filter.Actor)
                 && (filter.Operation == null || item.Operation == filter.Operation)
                 && (filter.Category == null
-                    || (filter.Category == Category.Session ? item.Operation.StartsWith("session.")
-                        : !item.Operation.StartsWith("session.") && item.Operation != "control.execute"))).Select(item => new
+                    || (filter.Category == Category.Session && item.Operation.StartsWith("session."))
+                    || (filter.Category == Category.Config && !item.Operation.StartsWith("session.")
+                        && item.Operation != "control.execute")
+                    || (filter.Category == Category.System && SystemOperations.Contains(item.Operation)
+                        && item.StatusCode >= 200 && item.StatusCode < 300))).Select(item => new
                         {
                             item.Id,
                             item.OccurredAt,
