@@ -40,16 +40,17 @@
 | `scada_equipment_interlock_rules` | `id`、`definition_json`、`draft_json`、`enabled`、`last_triggered_at`、`name`、`paused_reason`、`revision`、`run_version`、`runtime_state_json` |
 | `scada_equipment_schedule_runs` | `schedule_id`、`point_id`、`kind`、`scheduled_at`、`command_id`、`outcome` |
 | `scada_managed_schedules` | `id`、`draft`、`effective_at`、`enabled`、`published`、`revision` |
-| `scada_alarm_group_members` | `Id` → `id` |
-| `scada_meter_comparison_subjects` | `Id` → `id` |
 
-主鍵、索引與外鍵：Entity Framework 自動命名的項目全部明確指定名稱，沿用專案現有寫法，名稱不含 `scada_`：主鍵 `pk_<資料表>`、索引 `ix_<資料表>_<用途>`、唯一索引 `ux_<資料表>_<用途>`、外鍵 `fk_<資料表>_<對象>`，長度不超過 63 個字元，避免被截斷。共三類：
+主鍵、索引與外鍵：Entity Framework 自動命名的項目全部明確指定名稱，沿用專案現有寫法，名稱不含 `scada_`：主鍵 `pk_<資料表>`、索引 `ix_<資料表>_<用途>`、唯一索引 `ux_<資料表>_<用途>`、外鍵 `fk_<資料表>_<對象>`，長度不超過 63 個字元，避免被截斷。共四類：
 
-- 主鍵 17 個：`roles`、`bacnet_devices`、`bacnet_points`、`point_decoding_sources`、`modbus_connections`、`modbus_devices`、`modbus_points`、`alarm_events`、`alarm_rules`、`alarm_sources`、`audit_events`、`equipment_control_audit`、`automation_settings`、`equipment_interlock_rules`、`equipment_schedule_runs`、`managed_schedules`、`reliability_bindings`。
-- 索引 15 個：`accounts`、`modbus_connections`、`modbus_devices`、`alarm_events`（4 個）、`alarm_rules`、`alarm_sources`、`audit_events`、`equipment_control_audit`（4 個）、`points`。
-- 外鍵 15 個：`accounts`、`role_equipment_exceptions`（2 個）、`role_equipment_exception_actions`、`role_subsystem_grants`、`role_switches`、`bacnet_devices`、`bacnet_points`、`point_decoding_sources`、`modbus_devices`（2 個）、`modbus_points`、`alarm_events`、`alarm_sources`（2 個）。
+- 主鍵 17 個：`roles`、`bacnet_devices`、`bacnet_points`、`point_decoding`、`modbus_connections`、`modbus_devices`、`modbus_points`、`alarm_events`、`alarm_rules`、`alarm_sources`、`audit_events`、`equipment_control_audit`、`automation_settings`、`equipment_interlock_rules`、`equipment_schedule_runs`、`managed_schedules`、`reliability_bindings`。
+- 替代鍵 1 個：`modbus_connections`（`ak_<資料表>_<欄位>`）。
+- 索引 14 個：`accounts`、`modbus_connections`、`modbus_devices`、`alarm_events`（4 個）、`alarm_sources`、`audit_events`、`equipment_control_audit`（4 個）、`points`。
+- 外鍵 15 個：`accounts`、`role_equipment_exceptions`（2 個）、`role_equipment_exception_actions`、`role_subsystem_grants`、`role_switches`、`bacnet_devices`、`bacnet_points`、`point_decoding`、`modbus_devices`（2 個）、`modbus_points`、`alarm_events`、`alarm_sources`（2 個）。
 
 已明確指定且為小寫的名稱（包含 `_pkey`、`_fkey`、`_check` 結尾者）不變。
+
+非空條件：PostgreSQL 18 起會以「資料表_欄位_not_null」自動命名，改名時不會跟著變。改名的資料表與欄位所屬的非空條件一併改成新名稱；較舊的 PostgreSQL 沒有這類名稱，略過即可。
 
 JSON 欄位（例如 `definition_json`）裡面的內容是程式資料，不轉換。
 
