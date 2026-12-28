@@ -218,24 +218,8 @@ namespace Scada.Server.Database.Migrations
                 RenameIndex(migrationBuilder, original, renamed);
             }
 
-            // PostgreSQL 18 起非空條件也有名稱，欄位改名時不會跟著改；較舊版本沒有這類條件
-            migrationBuilder.Sql("""
-                DO $$
-                DECLARE item record;
-                BEGIN
-                    FOR item IN
-                        SELECT entry.conname, relation.relname, attribute.attname
-                        FROM pg_constraint AS entry
-                        JOIN pg_class AS relation ON relation.oid = entry.conrelid
-                        JOIN pg_attribute AS attribute ON attribute.attrelid = relation.oid AND attribute.attnum = entry.conkey[1]
-                        WHERE entry.contype = 'n' AND relation.relnamespace = current_schema()::regnamespace
-                            AND relation.relname <> '__EFMigrationsHistory' AND entry.conname <> lower(entry.conname)
-                    LOOP
-                        EXECUTE format('ALTER TABLE %I RENAME CONSTRAINT %I TO %I', item.relname, item.conname,
-                            item.relname || '_' || item.attname || '_not_null');
-                    END LOOP;
-                END $$
-                """);
+            RenameNotNullConstraints(migrationBuilder, Tables.Select(item => item.Renamed),
+                Columns.Select(item => $"{item.Table}.{item.Renamed}"));
 
             // 既有設定存檔以資料表與欄位名稱為鍵，與改名在同一筆交易轉換
             migrationBuilder.Sql(ConvertSavedVersions(reverse: false));
@@ -245,19 +229,6 @@ namespace Scada.Server.Database.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.Sql(ConvertSavedVersions(reverse: true));
-
-            foreach ((string table, string original, string renamed) in Columns)
-            {
-                migrationBuilder.Sql($"""
-                    DO $$
-                    BEGIN
-                        IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = '{table}'::regclass AND contype = 'n'
-                            AND conname = '{table}_{renamed}_not_null') THEN
-                            ALTER TABLE {table} RENAME CONSTRAINT {table}_{renamed}_not_null TO "{table}_{original}_not_null";
-                        END IF;
-                    END $$
-                    """);
-            }
 
             foreach ((string original, string renamed) in Indexes)
             {
@@ -278,7 +249,40 @@ namespace Scada.Server.Database.Migrations
             {
                 migrationBuilder.RenameTable(name: renamed, newName: original);
             }
+
+            RenameNotNullConstraints(migrationBuilder, Tables.Select(item => item.Original),
+                Columns.Select(item => $"{item.Table}.{item.Original}"));
         }
+
+        /// <summary>
+        /// PostgreSQL 18 起非空條件以「資料表_欄位_not_null」命名，改名時不會跟著改；把指定資料表與欄位
+        /// （資料表.欄位，皆為目前名稱）的條件改成目前名稱。超過 63 字元時截斷；較舊版本沒有這類條件，不做任何事。
+        /// </summary>
+        private static void RenameNotNullConstraints(MigrationBuilder migrationBuilder, IEnumerable<string> tables,
+            IEnumerable<string> columns) =>
+            migrationBuilder.Sql($"""
+                DO $$
+                DECLARE item record;
+                BEGIN
+                    FOR item IN
+                        SELECT relation.relname, entry.conname,
+                            left(relation.relname || '_' || attribute.attname || '_not_null', 63) AS expected
+                        FROM pg_constraint AS entry
+                        JOIN pg_class AS relation ON relation.oid = entry.conrelid
+                        JOIN pg_attribute AS attribute ON attribute.attrelid = relation.oid AND attribute.attnum = entry.conkey[1]
+                        WHERE entry.contype = 'n' AND relation.relnamespace = current_schema()::regnamespace
+                            AND (relation.relname = ANY (ARRAY[{Literals(tables)}])
+                                OR relation.relname || '.' || attribute.attname = ANY (ARRAY[{Literals(columns)}]))
+                    LOOP
+                        IF item.conname <> item.expected THEN
+                            EXECUTE format('ALTER TABLE %I RENAME CONSTRAINT %I TO %I', item.relname, item.conname, item.expected);
+                        END IF;
+                    END LOOP;
+                END $$
+                """);
+
+        private static string Literals(IEnumerable<string> values) =>
+            string.Join(',', values.Select(value => $"'{value}'"));
 
         private static void RenameConstraint(MigrationBuilder migrationBuilder, string table, string from, string to) =>
             migrationBuilder.Sql($"""ALTER TABLE {table} RENAME CONSTRAINT "{from}" TO "{to}";""");

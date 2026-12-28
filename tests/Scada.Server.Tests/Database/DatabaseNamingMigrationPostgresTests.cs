@@ -79,6 +79,7 @@ public sealed class DatabaseNamingMigrationPostgresTests
         // 資料表、索引、限制條件與觸發程序的 oid 與實體檔案不變，代表沒有刪除重建
         Assert.Equal(objects, await ObjectsAsync(database, tables));
         Assert.Empty(await UppercaseNamesAsync(database));
+        Assert.Empty(await StaleNotNullNamesAsync(database));
         string upgraded = Encoding.UTF8.GetString(Format1Content.Upgrade(Encoding.UTF8.GetBytes(oldContent)));
         Assert.True(await ContentIsAsync(database, upgraded), "遷移與匯入舊專案檔的轉換結果不同");
         await AssertNotifiesAsync(database, "UPDATE scada_managed_schedules SET enabled = enabled");
@@ -243,6 +244,31 @@ public sealed class DatabaseNamingMigrationPostgresTests
         SELECT conname::text FROM pg_constraint, history WHERE connamespace = current_schema()::regnamespace
             AND conrelid <> history.id AND conname <> lower(conname)
         """).ToListAsync();
+
+    /// <summary>
+    /// PostgreSQL 18 起非空條件有名稱：改名過的資料表與欄位須是「新資料表_新欄位_not_null」，且沒有條件沿用舊資料表名稱。
+    /// </summary>
+    private static Task<List<string>> StaleNotNullNamesAsync(ScadaDbContext database)
+    {
+        // site_plans 的內容不在版本內，不列於 RenamedTables
+        string[] originals = [.. RenamedTables.Select(item => item.Original), "site_plans"];
+        string[] renamed =
+        [
+            .. RenamedTables.Select(item => item.Renamed), "scada_site_plans", "scada_audit_events", "scada_automation_settings",
+            "scada_equipment_control_audit", "scada_equipment_interlock_rules", "scada_equipment_schedule_runs",
+            "scada_managed_schedules"
+        ];
+        return database.Database.SqlQuery<string>($"""
+            SELECT entry.conname::text AS "Value"
+            FROM pg_constraint AS entry
+            JOIN pg_class AS relation ON relation.oid = entry.conrelid
+            LEFT JOIN pg_attribute AS attribute ON attribute.attrelid = relation.oid AND attribute.attnum = entry.conkey[1]
+            WHERE entry.connamespace = current_schema()::regnamespace
+                AND (EXISTS (SELECT 1 FROM unnest({originals}) AS old (name) WHERE starts_with(entry.conname, old.name || '_'))
+                    OR entry.contype = 'n' AND relation.relname = ANY ({renamed})
+                    AND entry.conname <> relation.relname || '_' || attribute.attname || '_not_null')
+            """).ToListAsync();
+    }
 
     private static async Task<bool> ContentIsAsync(ScadaDbContext database, string expected) => await database.Database
         .SqlQuery<bool>($"SELECT content = {expected}::jsonb AS \"Value\" FROM scada_config_versions WHERE id = {Guid.Parse(VersionId)}")
