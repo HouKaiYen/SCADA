@@ -26,6 +26,40 @@ if ($expressionActions) {
     throw ("Use a block body for public HTTP Controller actions: " + ($expressionActions -join ', '))
 }
 
+# 檔名須讓人直接找到裡面的主要型別（docs/development/code-organization.md「類別命名」）。
+# 可用的檔名：檔內某個最上層型別的名稱、介面去掉 I 的名稱（介面與唯一實作同檔）、
+# partial 類別的「型別.用途」，以及集中放輸入輸出型別的 *Contracts。
+# 以下是訂規則前就有的合併檔，只減不增；新檔案不可加入。
+$groupedFiles = @(
+    'ControlCommands.cs'
+    'DemandSheddingRuntime.cs'
+    'DemandSheddingRuntimeConfiguration.cs'
+    'MeterSettings.cs'
+    'MeterSettingsConfiguration.cs'
+    'PushOnlyScreenResolvers.cs'
+    'RoleGrantConfigurations.cs'
+)
+$repository = Split-Path -Parent $PSScriptRoot
+$namedSources = 'src', 'tests' | ForEach-Object { Get-ChildItem -LiteralPath (Join-Path $repository $_) -File -Recurse -Filter '*.cs' } |
+    Where-Object { $_.FullName -notmatch '[\\/](bin|obj|Migrations)[\\/]' -and $_.Name -cnotin $groupedFiles }
+
+$misnamed = foreach ($file in $namedSources) {
+    $root = [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText([IO.File]::ReadAllText($file.FullName)).GetRoot()
+    $types = @($root.DescendantNodes() | Where-Object {
+            ($_ -is [Microsoft.CodeAnalysis.CSharp.Syntax.BaseTypeDeclarationSyntax] -or
+            $_ -is [Microsoft.CodeAnalysis.CSharp.Syntax.DelegateDeclarationSyntax]) -and
+            $_.Parent -isnot [Microsoft.CodeAnalysis.CSharp.Syntax.BaseTypeDeclarationSyntax]
+        } | ForEach-Object { $_.Identifier.ValueText })
+    $primary = $file.BaseName.Split('.')[0]
+    if ($types -and $types -cnotcontains $primary -and $types -cnotcontains "I$primary" -and
+        $file.BaseName -cnotmatch '^[A-Z][A-Za-z0-9]*Contracts$') {
+        "$([IO.Path]::GetRelativePath($repository, $file.FullName)) ($($types[0]))"
+    }
+}
+if ($misnamed) {
+    throw ("Name C# files after their main type: " + ($misnamed -join ', '))
+}
+
 # 檔案堆在同一層或單一檔案過長時不易看出職責，須依業務用途分到子資料夾或依職責分檔。
 $maxFilesPerDirectory = 15
 $maxLinesPerFile = 400

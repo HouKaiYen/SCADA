@@ -153,6 +153,8 @@ web/src/
 - 不需要查資料庫的判斷要能單獨測試：只有一處使用時寫成該類別的 `internal static` 方法；多處使用或較長時才獨立成類別，檢查填寫內容用 `Rules`，依輸入算出狀態用 `Evaluation` 或領域名詞。
 - 同一條規則或對照只寫一次，多個模組共用時放在擁有它的模組最上層，例如 `Points/AlarmLevels`、`Site/SubsystemCatalog`。
 - 檔名與裡面的主要型別相同；實作其他模組介面的類別沿用介面名稱，例如 `CameraAuditTargetNames` 實作 `IAuditTargetNameSource`。
+- 檔名由 `tests/Test-CodeOrganization.ps1` 檢查，須是檔內某個最上層型別的名稱。另可使用介面去掉 `I` 的名稱（`ServiceHost.cs` 放 `IServiceHost` 與其實作）、partial 類別的「型別.用途」及 `*Contracts`。訂規則前的合併檔列在該腳本的 `$groupedFiles`，只減不增。
+- 命名空間對應資料夾、型別用 PascalCase、介面加 `I`，由 `.editorconfig` 設定，違反時建置失敗。
 - 領域計算類別以領域名詞命名，不加通用後綴，例如 `ReliabilityCalculation`、`PointDecoder`。
 - 設備控制以 `IPointControlWriter` 送出命令，每種協定各自實作並在模組註冊；新增協定時不修改 `EquipmentControlService`。
 - 不使用 `Helper`、`Utils`、`Manager`、`ApiService`、`Management`、`Queries` 等含義不明或與上表重疊的後綴。
